@@ -7,7 +7,12 @@ export const BUILD_CARD_CSS = `
 .cs-b-bc-info { align-items: flex-start; display: flex; flex: 1 1 220px; flex-direction: column; gap: 8px; min-width: 0; }
 .cs-b-bc-title { color: var(--ui-text-primary); font-size: 14.5px; font-weight: 600; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
 .cs-b-bc.bad .cs-b-bc-title { color: var(--ui-red); }
+/* a build that is not the newest: its name, number and counts on one line */
+.cs-b-bc.line { align-items: stretch; flex-direction: column; flex-wrap: nowrap; gap: 10px; }
+.cs-b-bc.line .cs-b-bc-info { align-items: baseline; flex: none; flex-direction: row; flex-wrap: wrap; gap: 4px 20px; }
+.cs-b-bc.line .cs-b-bc-counts { display: flex; flex-wrap: wrap; }
 .cs-b-bc-meta { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font-size: 12px; gap: 4px 10px; margin-top: -5px; }
+.cs-b-bc.line .cs-b-bc-meta { margin-top: 0; }
 .cs-b-bn { border-radius: 5px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-secondary); flex: none; font: 700 10.5px/1 ${MONO}; padding: 4px 6px; }
 .cs-b-bn.old { color: var(--ui-text-tertiary); }
 .cs-b-bn.bad { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-red) 55%, transparent); color: var(--ui-red); }

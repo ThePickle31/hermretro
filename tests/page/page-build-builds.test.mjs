@@ -1,4 +1,4 @@
-// Build history folds older turns, replays captured frames, and offers exact or dated restores.
+// Build history keeps every turn in the conversation, replays captured frames, and offers exact or dated restores.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
@@ -6,9 +6,7 @@ import { runScenario } from './harness.mjs'
 await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click, dom, settle, key, mount, check, answered, installAnswer }) => {
   buildScenario({ selected: 'fff666fff666' })
   scenario.games = answered({ games: [{ id: 'fff666fff666', title: 'Frog Post', source: true, projectRoot: '/home/u/games/FrogPost', kind: 'gbstudio',
-    state: 'ready', rom: null, webExport: true, thumb: null, chat: null, error: null, session: { storedId: 'st-frog' } },
-    { id: 'ddd666ddd666', title: 'Cloud Hop', source: true, projectRoot: '/home/u/games/CloudHop', kind: 'gbstudio', state: 'ready',
-      rom: null, webExport: true, session: { storedId: 'st-cloud' } }],
+    state: 'ready', rom: null, webExport: true, thumb: null, chat: null, error: null, session: { storedId: 'st-frog' } }],
   device: { hardwareEnabled: false, skipped: true } })
   const callOf = (id, name) => ({ id, function: { name, arguments: '{}' } })
   scenario.byMethod['session.resume'] = params => ({ session_id: `rt-of-${params.session_id}`, running: false, messages: params.omit_messages ? [] : [
@@ -35,7 +33,7 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
   }
   const view = await mount(page)
   await settle(100)
-  await click('Details', view.node.querySelector('.cs-b-bc'))
+  await click('Details', view.node.querySelector('.cs-b-bc[data-build="2"]'))
   check('a captured frame sequence replays in its build’s details, with the work log folded', () => {
     assert.equal(view.node.querySelector('.cs-b-wk-head').getAttribute('aria-expanded'), 'false')
     assert.equal(view.node.querySelector('input[aria-label="Playtest frame"]').max, '3')
@@ -109,20 +107,16 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
   })
   await click('Builds', view.node.querySelector('.cs-b-head'))
   await settle()
-  check('the earlier build starts folded', () => {
-    assert.equal(view.node.querySelector('.cs-b-history-row').getAttribute('aria-expanded'), 'false')
+  check('the earlier build is one line in the conversation, with its turn above it', () => {
+    const earlier = view.node.querySelector('.cs-b-bc.line[data-build="1"]')
+    assert.match(earlier.querySelector('.cs-b-bc-info').textContent, /^make the frog jumpBuild #1 · /)
+    assert.ok(!earlier.querySelector('.cs-b-pc'), 'only the newest build has the game beside it')
+    assert.match(earlier.closest('.cs-b-turn').textContent, /It jumps\./)
   })
   await click('Show', view.node.querySelectorAll('.cs-b-brow')[1])
-  check('Show expands the earlier build in the transcript', () => {
-    assert.equal(view.node.querySelector('.cs-b-history-row').getAttribute('aria-expanded'), 'true')
-    assert.ok(view.node.querySelector('.cs-b-bc[data-build="1"]'))
-  })
-  await act(async () => view.node.querySelector('.cs-b-sw').click())
-  await click('Cloud Hop', view.node.querySelector('.cs-b-sw-pop'))
   await settle()
-  check('another game with the same turn keys starts with its own folded history', () => {
-    assert.equal(view.node.querySelector('.cs-b-sw h2').textContent, 'Cloud Hop')
-    assert.equal(view.node.querySelector('.cs-b-history-row').getAttribute('aria-expanded'), 'false')
+  check('Show scrolls to the earlier build and highlights its turn', () => {
+    assert.ok(view.node.querySelector('.cs-b-turn[data-flash] .cs-b-bc[data-build="1"]'))
   })
   await view.close()
 

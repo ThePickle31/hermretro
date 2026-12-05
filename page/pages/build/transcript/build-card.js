@@ -1,4 +1,5 @@
 // A build in the conversation: the game's picture with its name, number and test counts beside it, and Details under them.
+// A build that is not the newest is one line of the same.
 import { Button, Codicon, host, jsx, jsxs, useContext, useState } from '#sdk'
 import { AssetGame, forgetAsset, useAssetPreview } from '#pages/build/assets/cache.js'
 import { AssetThumb, SheetFrame } from '#pages/build/assets/images.js'
@@ -161,7 +162,7 @@ function Section({ heading, wide = false, children }) {
   return jsxs('div', { className: wide ? 'cs-b-bc-wide' : undefined, children: [jsx('span', { className: 'cs-eyebrow', children: heading }), children] })
 }
 
-export function BuildCard({ art, primary, replay, play, build, parts, report, at, isLast, chatBusy, onOpenAsset, onSend, playLabel }) {
+export function BuildCard({ art, primary, replay, play, build, parts, report, at, isLast, line = false, chatBusy, onOpenAsset, onSend, playLabel }) {
   const [details, setDetails] = useState(false)
   const failed = build?.state === 'failed'
   const { changes, edited } = art
@@ -180,12 +181,24 @@ export function BuildCard({ art, primary, replay, play, build, parts, report, at
     [notes.length, 'warning', 'warn', notes.length === 1 ? 'note' : 'notes']
   ].filter(([count]) => count)
   const hasDetails = summary || changes.length || counts.length || difficulty || unfinished || replay
+  const compared = pictures.map(path => jsx(BeforeAfter, {
+    actions: isLast && !chatBusy,
+    alone: !build && path === primary,
+    from: parts.startedAt,
+    onOpen: onOpenAsset,
+    onSend,
+    path,
+    to: parts.endedAt
+  }, path))
+  const oneLine = line && !failed
 
   return jsxs('div', {
-    className: failed ? 'cs-b-bc bad' : 'cs-b-bc',
+    className: failed ? 'cs-b-bc bad' : oneLine ? 'cs-b-bc line' : 'cs-b-bc',
     'data-build': build?.n ?? undefined,
     children: [
       failed ? null : play,
+      // On one line there is no room beside the name: what the turn edited goes above it.
+      ...(oneLine ? compared : []),
       jsxs('div', {
         className: 'cs-b-bc-info',
         children: [
@@ -203,15 +216,7 @@ export function BuildCard({ art, primary, replay, play, build, parts, report, at
               }),
           failed && parts.buildFailed ? jsx('pre', { className: 'cs-b-cmd', children: parts.buildFailed }) : null,
           play && parts.note ? jsx('p', { className: 'cs-b-bc-note', children: parts.note }) : null,
-          ...pictures.map(path => jsx(BeforeAfter, {
-            actions: isLast && !chatBusy,
-            alone: !build && path === primary,
-            from: parts.startedAt,
-            onOpen: onOpenAsset,
-            onSend,
-            path,
-            to: parts.endedAt
-          }, path)),
+          ...(oneLine ? [] : compared),
           counts.length
             ? jsx('ul', {
                 className: 'cs-b-bc-counts',

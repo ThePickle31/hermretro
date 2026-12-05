@@ -5,26 +5,26 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 4db93dcdf7fa3d2fbcef792944cc66616575c54167bc8a20a23454f9e9b36f52
- * body: sha256 c46120840af8f47dfa50a6d4fc2144ddbce56e99315e5897ea95402c2fb9e1c4
+ * sources: sha256 e3d01bf25e9cb96496324445f020031c2ffff93be615516932ccdefdc1b5ee75
+ * body: sha256 f821d40e66eec80786368029933a2719992684490a1feb83669101878a318cf4
  */
-var I0=Object.defineProperty;var o=(e,t)=>I0(e,"name",{value:t,configurable:!0});import{atom as he,Button as G,Codicon as q,CopyButton as Yo,Dialog as Jt,DialogContent as _t,DialogFooter as Pt,DialogHeader as Tt,DialogTitle as Ot,host as P,Input as Ho,ListRow as Hd,MessageTextContent as js,
-PALETTE_AREA as Vd,randomUuid as yr,ROUTES_AREA as Qd,SandboxedFrame as Xd,ScrollArea as Zd,SegmentedControl as Jd,SIDEBAR_NAV_AREA as _d,Tip as ot,useQuery as ve,useQueryClient as De,useTheme as $d,useValue as re}from"@hermes/plugin-sdk";
-import{createContext as bn,memo as Vo,useCallback as ge,useContext as ze,useEffect as U,useId as _r,useLayoutEffect as ke,useMemo as fe,useRef as F,useState as M,useSyncExternalStore as eu}from"react";
-import{jsx as a,jsxs as g}from"react/jsx-runtime";var L="hermretro",$r="/hermretro",lt="demo",Qo={id:lt,title:"Hello Color",kind:"gbdk",note:"ModRetro example"},we="hermretro",tu=`hermes plugins enable ${L}`,Ls=`/settings?tab=plugins&agent=${L}&profi\
-le=${we}`,es=`/capabilities?tab=plugins&plugin=${L}`,se="HermRetro";var be=Object.freeze({activity:`plugin.${L}.activity`,asset:`plugin.${L}.asset`,asset_info:`plugin.${L}.asset_info`,asset_restore:`plugin.${L}.asset_restore`,assets:`plugin.${L}.assets`,benchmark:`plu\
-gin.${L}.benchmark`,benchmark_lineup_delete:`plugin.${L}.benchmark_lineup_delete`,benchmark_lineup_save:`plugin.${L}.benchmark_lineup_save`,benchmark_prompt_delete:`plugin.${L}.benchmark_prompt_delete`,
-benchmark_prompt_save:`plugin.${L}.benchmark_prompt_save`,benchmark_run:`plugin.${L}.benchmark_run`,benchmark_run_start:`plugin.${L}.benchmark_run_start`,benchmark_run_stop:`plugin.${L}.benchmark_run_\
-stop`,benchmark_runs:`plugin.${L}.benchmark_runs`,benchmark_setup_save:`plugin.${L}.benchmark_setup_save`,build:`plugin.${L}.build`,build_restore:`plugin.${L}.build_restore`,builds:`plugin.${L}.builds`,
-capture_image:`plugin.${L}.capture_image`,captures:`plugin.${L}.captures`,device_install:`plugin.${L}.device_install`,doctor:`plugin.${L}.doctor`,first_run:`plugin.${L}.first_run`,game_build_status:`p\
-lugin.${L}.game_build_status`,game_delete:`plugin.${L}.game_delete`,game_go_back:`plugin.${L}.game_go_back`,game_image:`plugin.${L}.game_image`,game_inspect:`plugin.${L}.game_inspect`,game_install:`pl\
-ugin.${L}.game_install`,game_jobs:`plugin.${L}.game_jobs`,game_thumb:`plugin.${L}.game_thumb`,game_update:`plugin.${L}.game_update`,game_updates:`plugin.${L}.game_updates`,games:`plugin.${L}.games`,install:`\
-plugin.${L}.install`,player:`plugin.${L}.player`,presentations:`plugin.${L}.presentations`,releases:`plugin.${L}.releases`,remove_tools:`plugin.${L}.remove_tools`,reset:`plugin.${L}.reset`,reset_plan:`\
-plugin.${L}.reset_plan`,status:`plugin.${L}.status`,studio_claude_sign_in:`plugin.${L}.studio_claude_sign_in`,studio_profile:`plugin.${L}.studio_profile`}),ak=be.activity,nu=be.asset,ru=be.asset_info,
-Xo=be.asset_restore,su=be.assets,ou=be.benchmark,iu=be.benchmark_lineup_delete,au=be.benchmark_lineup_save,lu=be.benchmark_prompt_delete,cu=be.benchmark_prompt_save,lk=be.benchmark_run,du=be.benchmark_run_start,
-uu=be.benchmark_run_stop,pu=be.benchmark_runs,fu=be.benchmark_setup_save,mu=be.build,hu=be.build_restore,gu=be.builds,bu=be.capture_image,xu=be.captures,Au=be.device_install,Ys=be.doctor,Hn=be.first_run,
-yu=be.game_build_status,Hs=be.game_delete,wu=be.game_go_back,vu=be.game_image,ku=be.game_inspect,Ku=be.game_install,Eu=be.game_jobs,Su=be.game_thumb,_a=be.game_update,Nu=be.game_updates,Bu=be.games,xn=be.
-install,wr=be.player,Zo=be.presentations,Cu=be.releases,Jo=be.remove_tools,Ru=be.reset,$a=be.reset_plan,xt=be.status,ck=be.studio_claude_sign_in,_o=be.studio_profile;var vr,$o,It=he(0),ts=new Map,An=new Map;function Mu(e=null,t=0,n=!1){return{selection:e,scannedAt:t,ambientStudio:n,scan:null,adoption:null}}o(Mu,"newDiscovery");function ns(){try{return P.state.profile?.
+var O0=Object.defineProperty;var o=(e,t)=>O0(e,"name",{value:t,configurable:!0});import{atom as he,Button as W,Codicon as G,CopyButton as Yo,Dialog as Jt,DialogContent as _t,DialogFooter as Pt,DialogHeader as Tt,DialogTitle as Ot,host as P,Input as Ho,ListRow as Hd,MessageTextContent as js,
+PALETTE_AREA as Vd,randomUuid as yr,ROUTES_AREA as Qd,SandboxedFrame as Xd,ScrollArea as Zd,SegmentedControl as Jd,SIDEBAR_NAV_AREA as _d,Tip as ot,useQuery as we,useQueryClient as De,useTheme as $d,useValue as ne}from"@hermes/plugin-sdk";
+import{createContext as bn,memo as Vo,useCallback as be,useContext as ze,useEffect as U,useId as _r,useLayoutEffect as ve,useMemo as fe,useRef as F,useState as M,useSyncExternalStore as eu}from"react";
+import{jsx as a,jsxs as g}from"react/jsx-runtime";var j="hermretro",$r="/hermretro",lt="demo",Qo={id:lt,title:"Hello Color",kind:"gbdk",note:"ModRetro example"},ye="hermretro",tu=`hermes plugins enable ${j}`,Ls=`/settings?tab=plugins&agent=${j}&profi\
+le=${ye}`,es=`/capabilities?tab=plugins&plugin=${j}`,re="HermRetro";var ge=Object.freeze({activity:`plugin.${j}.activity`,asset:`plugin.${j}.asset`,asset_info:`plugin.${j}.asset_info`,asset_restore:`plugin.${j}.asset_restore`,assets:`plugin.${j}.assets`,benchmark:`plu\
+gin.${j}.benchmark`,benchmark_lineup_delete:`plugin.${j}.benchmark_lineup_delete`,benchmark_lineup_save:`plugin.${j}.benchmark_lineup_save`,benchmark_prompt_delete:`plugin.${j}.benchmark_prompt_delete`,
+benchmark_prompt_save:`plugin.${j}.benchmark_prompt_save`,benchmark_run:`plugin.${j}.benchmark_run`,benchmark_run_start:`plugin.${j}.benchmark_run_start`,benchmark_run_stop:`plugin.${j}.benchmark_run_\
+stop`,benchmark_runs:`plugin.${j}.benchmark_runs`,benchmark_setup_save:`plugin.${j}.benchmark_setup_save`,build:`plugin.${j}.build`,build_restore:`plugin.${j}.build_restore`,builds:`plugin.${j}.builds`,
+capture_image:`plugin.${j}.capture_image`,captures:`plugin.${j}.captures`,device_install:`plugin.${j}.device_install`,doctor:`plugin.${j}.doctor`,first_run:`plugin.${j}.first_run`,game_build_status:`p\
+lugin.${j}.game_build_status`,game_delete:`plugin.${j}.game_delete`,game_go_back:`plugin.${j}.game_go_back`,game_image:`plugin.${j}.game_image`,game_inspect:`plugin.${j}.game_inspect`,game_install:`pl\
+ugin.${j}.game_install`,game_jobs:`plugin.${j}.game_jobs`,game_thumb:`plugin.${j}.game_thumb`,game_update:`plugin.${j}.game_update`,game_updates:`plugin.${j}.game_updates`,games:`plugin.${j}.games`,install:`\
+plugin.${j}.install`,player:`plugin.${j}.player`,presentations:`plugin.${j}.presentations`,releases:`plugin.${j}.releases`,remove_tools:`plugin.${j}.remove_tools`,reset:`plugin.${j}.reset`,reset_plan:`\
+plugin.${j}.reset_plan`,status:`plugin.${j}.status`,studio_claude_sign_in:`plugin.${j}.studio_claude_sign_in`,studio_profile:`plugin.${j}.studio_profile`}),ok=ge.activity,nu=ge.asset,ru=ge.asset_info,
+Xo=ge.asset_restore,su=ge.assets,ou=ge.benchmark,iu=ge.benchmark_lineup_delete,au=ge.benchmark_lineup_save,lu=ge.benchmark_prompt_delete,cu=ge.benchmark_prompt_save,ik=ge.benchmark_run,du=ge.benchmark_run_start,
+uu=ge.benchmark_run_stop,pu=ge.benchmark_runs,fu=ge.benchmark_setup_save,mu=ge.build,hu=ge.build_restore,gu=ge.builds,bu=ge.capture_image,xu=ge.captures,Au=ge.device_install,Ys=ge.doctor,Yn=ge.first_run,
+yu=ge.game_build_status,Hs=ge.game_delete,wu=ge.game_go_back,vu=ge.game_image,ku=ge.game_inspect,Ku=ge.game_install,Eu=ge.game_jobs,Su=ge.game_thumb,_a=ge.game_update,Nu=ge.game_updates,Bu=ge.games,xn=ge.
+install,wr=ge.player,Zo=ge.presentations,Cu=ge.releases,Jo=ge.remove_tools,Ru=ge.reset,$a=ge.reset_plan,xt=ge.status,ak=ge.studio_claude_sign_in,_o=ge.studio_profile;var vr,$o,It=he(0),ts=new Map,An=new Map;function Mu(e=null,t=0,n=!1){return{selection:e,scannedAt:t,ambientStudio:n,scan:null,adoption:null}}o(Mu,"newDiscovery");function ns(){try{return P.state.profile?.
 get?.()??null}catch{return null}}o(ns,"activeProfile");var ni=o(()=>P.activeConnectionId?.()??P.state.connectionId?.get()??null,"ambientConnection");function Be(){let e=ni(),t=ns();if(vr?.connectionId!==
 e||vr?.profile!==t){let n=vr,r=JSON.stringify([e,t]);if(n){let i=n.discovery.selection;n.connectionId&&i?.route?.connectionId===n.connectionId?ts.set(n.key,i):ts.delete(n.key)}vr={connectionId:e,profile:t,
 key:r,stamp:Symbol(),discovery:Mu(ts.get(r))},n&&$o?.(n)}return vr}o(Be,"routingVisit");function Pu(e,t){$o=t;let n=P.state.connectionId?.listen?.(Be),r=P.state.profile?.listen?.(Be);e.onDispose?.(()=>{
@@ -34,59 +34,59 @@ owner:e=Be(),rescan:t=!1}={}){if(e!==Be())return null;let{ambientStudio:n,scanne
 outeStillPresent");async function tl(e,t,n={},r,i=It.get()){let s=ei(e,t),l=o(()=>!ti(s,i),"stillPresent");if(!l())return{stillPresent:l,revision:i};let c=An.get(s)??{deletedAt:0,pending:new Set};An.set(
 s,c);let{promise:d,resolve:u}=Promise.withResolvers();c.pending.add(u);let p;try{let f=t?P.requestProfile(t,xt,n,r):P.request(xt,n,r);p=await Promise.race([f,d])}catch(f){if(l())throw f}finally{c.pending.
 delete(u),!c.deletedAt&&!c.pending.size&&An.get(s)===c&&An.delete(s)}return{data:p,stillPresent:l,revision:i}}o(tl,"readRouteStatus");function Ou(e,t){let n=Be(),r=el(t?.connectionId??e.connectionId,Ge(
-t)??we),i=An.get(r)??{deletedAt:0,pending:new Set};i.deletedAt=It.get()+1,An.set(r,i);let s=o((c,d)=>c?.route&&el(c.route.connectionId??d,c.profile)===r,"matches");for(let[c,d]of ts)s(d)&&ts.delete(c);
+t)??ye),i=An.get(r)??{deletedAt:0,pending:new Set};i.deletedAt=It.get()+1,An.set(r,i);let s=o((c,d)=>c?.route&&el(c.route.connectionId??d,c.profile)===r,"matches");for(let[c,d]of ts)s(d)&&ts.delete(c);
 let l=n.discovery;s(l.selection,n.connectionId)&&(l.selection=null),l.scannedAt=0;for(let c of i.pending)c();It.set(i.deletedAt)}o(Ou,"forgetDeletedStudio");var $t=class extends Error{static{o(this,"S\
 tudioProfileMissing")}constructor(){super("The hermretro profile is not set up. Open HermRetro to repair it."),this.code="STUDIO_PROFILE_MISSING"}};function ct(){let{selection:e,ambientStudio:t}=et();
-return e?.profile===we?e:t||ns()===we?{route:null,profile:null}:null}o(ct,"studioTarget");var Iu=3e4;function Ge(e){return typeof e=="string"?e:e?.targetProfile??e?.profile??null}o(Ge,"routeProfile");
-async function D0(e,t){if(typeof P.profileRoutes!="function"||typeof P.requestProfile!="function")return[];let n=await P.profileRoutes().catch(()=>[])??[];if(!t())return[];let r=o(i=>+(Ge(i)===we)*2+ +(!!e.
-connectionId&&i?.connectionId===e.connectionId),"rank");return[...n].sort((i,s)=>r(s)-r(i))}o(D0,"profileRoutes");async function*Du(e,t,n){let r=It.get(),i=new Set;for(;t();){let s=It.get(),l=await D0(
-e,t),c=n?l.filter(d=>Ge(d)===we):l.filter(d=>(d?.profile??Ge(d))!==e.profile||e.connectionId&&d?.connectionId&&d.connectionId!==e.connectionId);for(let d of c){if(!t())return;let u=ei(e,d);if(!i.has(u)){
+return e?.profile===ye?e:t||ns()===ye?{route:null,profile:null}:null}o(ct,"studioTarget");var Iu=3e4;function Ge(e){return typeof e=="string"?e:e?.targetProfile??e?.profile??null}o(Ge,"routeProfile");
+async function I0(e,t){if(typeof P.profileRoutes!="function"||typeof P.requestProfile!="function")return[];let n=await P.profileRoutes().catch(()=>[])??[];if(!t())return[];let r=o(i=>+(Ge(i)===ye)*2+ +(!!e.
+connectionId&&i?.connectionId===e.connectionId),"rank");return[...n].sort((i,s)=>r(s)-r(i))}o(I0,"profileRoutes");async function*Du(e,t,n){let r=It.get(),i=new Set;for(;t();){let s=It.get(),l=await I0(
+e,t),c=n?l.filter(d=>Ge(d)===ye):l.filter(d=>(d?.profile??Ge(d))!==e.profile||e.connectionId&&d?.connectionId&&d.connectionId!==e.connectionId);for(let d of c){if(!t())return;let u=ei(e,d);if(!i.has(u)){
 i.add(u);try{let{data:p,stillPresent:f}=await tl(e,d,{},void 0,r),m=n?p?.ok&&p.profile?.is_studio:p&&typeof p=="object"&&"ok"in p;f()&&m&&(yield{data:p,route:d,profile:Ge(d),stillPresent:f,revision:r})}catch{}
 if(n&&!ti(u,r))return}}if(!c.some(d=>ti(ei(e,d),s)))return}}o(Du,"probeRoutes");async function nl(e){let{value:t}=await e.next();if(!t)return null;let n;return{...t,resume:o(()=>n??=nl(e),"resume")}}o(
-nl,"nextCandidate");function Uu(e,t){return nl(Du(e,t,!1))}o(Uu,"findRoute");function qu(e,t){return nl(Du(e,t,!0))}o(qu,"readStudioRoute");var oi=bn(()=>!0);function le(e){let t=String(e?.message??e??""),n=e?.code===-32601||/-32601|unknown method|method not found/i.test(t);return{message:t,notLoaded:n}}o(le,"describeRequestError");var Gu=he(
+nl,"nextCandidate");function Uu(e,t){return nl(Du(e,t,!1))}o(Uu,"findRoute");function qu(e,t){return nl(Du(e,t,!0))}o(qu,"readStudioRoute");var oi=bn(()=>!0);function ae(e){let t=String(e?.message??e??""),n=e?.code===-32601||/-32601|unknown method|method not found/i.test(t);return{message:t,notLoaded:n}}o(ae,"describeRequestError");var Gu=he(
 null);function zu(e,t){return e?{route:e,profile:t,connectionId:e.connectionId??null}:{route:null,profile:ns(),connectionId:ni()}}o(zu,"backendTarget");async function rl(e,t,n,r,i=null,s=null){let l=zu(
 i,s);return t===xt?{...await tl(e,i,n,r),profile:s,target:l}:{data:i?await P.requestProfile(i,t,n,r):await P.request(t,n,r),profile:s,target:l}}o(rl,"requestBackend");function At(e,t={},n){let r=Be(),
-i=r.discovery;return Fu(r,i,()=>et()===i,e,t,n)}o(At,"callBackend");function Wu(e,t){let n=t.then(r=>(!r&&e.scan===n&&(e.scan=null),r));e.scan=n}o(Wu,"keepFallbackProbe");async function U0(e,t,n,r){for(;!t.
+i=r.discovery;return Fu(r,i,()=>et()===i,e,t,n)}o(At,"callBackend");function Wu(e,t){let n=t.then(r=>(!r&&e.scan===n&&(e.scan=null),r));e.scan=n}o(Wu,"keepFallbackProbe");async function D0(e,t,n,r){for(;!t.
 selection?.route&&n();){if(!t.scan){if(Date.now()-t.scannedAt<Iu)return;t.scannedAt=Date.now(),Wu(t,Uu(e,()=>et()===t))}let i=t.scan,s=await i;if(!n()||!s||!t.scan)return;if(t.scan===i){if(!s.stillPresent()){
-Wu(t,s.resume());continue}t.selection===r&&(t.scan=null,t.selection={route:s.route,profile:s.profile});return}}}o(U0,"discoverFallback");async function Fu(e,t,n,r,i,s){let l=t.selection;if(l?.profile===
-we)try{return await rl(e,r,i,s,l.route,l.profile)}catch(d){if(!le(d).notLoaded||!n()||t.selection!==l)throw d;t.selection=null}let c=t.selection;try{let d=await rl(e,r,i,s);return n()&&d.stillPresent?.()!==
-!1&&(t.selection===c&&(t.selection=null),r===xt&&d.data?.ok&&!t.selection?.route&&(t.scan=null)),d}catch(d){if(!le(d).notLoaded||!n()||!t.selection?.route&&(await U0(e,t,n,c),!n()))throw d;let u=t.selection;
-if(!u?.route)throw d;try{return await rl(e,r,i,s,u.route,u.profile)}catch(p){throw le(p).notLoaded&&n()&&t.selection===u&&(t.selection=null),p}}}o(Fu,"callDiscoveredBackend");async function q0(e,t,n,r){
+Wu(t,s.resume());continue}t.selection===r&&(t.scan=null,t.selection={route:s.route,profile:s.profile});return}}}o(D0,"discoverFallback");async function Fu(e,t,n,r,i,s){let l=t.selection;if(l?.profile===
+ye)try{return await rl(e,r,i,s,l.route,l.profile)}catch(d){if(!ae(d).notLoaded||!n()||t.selection!==l)throw d;t.selection=null}let c=t.selection;try{let d=await rl(e,r,i,s);return n()&&d.stillPresent?.()!==
+!1&&(t.selection===c&&(t.selection=null),r===xt&&d.data?.ok&&!t.selection?.route&&(t.scan=null)),d}catch(d){if(!ae(d).notLoaded||!n()||!t.selection?.route&&(await D0(e,t,n,c),!n()))throw d;let u=t.selection;
+if(!u?.route)throw d;try{return await rl(e,r,i,s,u.route,u.profile)}catch(p){throw ae(p).notLoaded&&n()&&t.selection===u&&(t.selection=null),p}}}o(Fu,"callDiscoveredBackend");async function U0(e,t,n,r){
 let{data:i,profile:s,target:l,stillPresent:c,revision:d}=await Fu(e,t,n,xt,r?{chat:r}:{});if(!n())return null;if(c()&&i?.ok&&i.profile&&!i.profile.is_studio&&i.profile.studio?.installed&&t.selection?.
-profile!==we){let p=t.adoption??={first:qu(e,()=>et()===t),waiters:0};p.waiters++;let f;try{for(f=await p.first;n()&&f&&!f.stillPresent();)f=await f.resume()}finally{p.waiters--,p.waiters===0&&(t.adoption=
-null)}if(!n())return null;if(f?.stillPresent()&&(t.selection?.profile!==we&&(t.scan=null,t.selection={route:f.route,profile:we}),t.selection.route===f.route))return{data:{...f.data,via_profile:we,doctorTarget:zu(
-f.route,we)},stillPresent:f.stillPresent,revision:f.revision}}let u=s?{...i,via_profile:s}:i;return{data:u?.ok?{...u,doctorTarget:l}:u,stillPresent:c,revision:d}}o(q0,"fetchStatus");var kr=[L,"status"],
-Kr=[L,"doctor"],ri;function sl(e,t){return!t?.doctorTarget||en(e,t.doctorTarget.route,t.routeRevision)}o(sl,"statusTargetPresent");function ol(e,t){let n=e.discovery.selection;return n?.route?!!t.route&&
+profile!==ye){let p=t.adoption??={first:qu(e,()=>et()===t),waiters:0};p.waiters++;let f;try{for(f=await p.first;n()&&f&&!f.stillPresent();)f=await f.resume()}finally{p.waiters--,p.waiters===0&&(t.adoption=
+null)}if(!n())return null;if(f?.stillPresent()&&(t.selection?.profile!==ye&&(t.scan=null,t.selection={route:f.route,profile:ye}),t.selection.route===f.route))return{data:{...f.data,via_profile:ye,doctorTarget:zu(
+f.route,ye)},stillPresent:f.stillPresent,revision:f.revision}}let u=s?{...i,via_profile:s}:i;return{data:u?.ok?{...u,doctorTarget:l}:u,stillPresent:c,revision:d}}o(U0,"fetchStatus");var kr=[j,"status"],
+Kr=[j,"doctor"],ri;function sl(e,t){return!t?.doctorTarget||en(e,t.doctorTarget.route,t.routeRevision)}o(sl,"statusTargetPresent");function ol(e,t){let n=e.discovery.selection;return n?.route?!!t.route&&
 t.profile===n.profile&&(t.connectionId??e.connectionId)===(n.route.connectionId??e.connectionId):!t.route&&t.profile===e.profile&&t.connectionId===e.connectionId}o(ol,"statusMatchesSelection");function ju(e){
 Pu(e,n=>{ri?.cancelQueries({queryKey:kr,predicate:o(({queryKey:r})=>r[3]===n.profile&&r[4]===n.connectionId,"predicate")})});let t=It.listen(()=>{ri?.invalidateQueries({queryKey:kr,predicate:o(({queryKey:n,
 state:r})=>!sl({profile:n[3],connectionId:n[4]},r?.data),"predicate")},{cancelRefetch:!1})});e.onDispose?.(()=>{t(),ri=void 0})}o(ju,"startBackend");function si({client:e,queryKey:t,signal:n}){n.aborted||
-e.cancelQueries({queryKey:t,exact:!0})}o(si,"cancelQuery");async function G0(e,t,n,r){let i=Be();if(i.profile!==n||i.connectionId!==r)return si(e),null;let s=i.discovery,l=e.client.getQueryCache?.().find?.(
-{queryKey:e.queryKey,exact:!0}),c=l?.promise,d=o(()=>et()===s&&(!c||l.promise===c&&l.state.fetchStatus==="fetching"),"current");for(;d();){let u=await q0(i,s,d,t);if(!d()||!u)return null;if(u.stillPresent())
-return u.data?.ok?{...u.data,routeVisit:i.stamp,routeRevision:u.revision}:u.data}return null}o(G0,"fetchStatusForQuery");async function il(e,t,n){if(!t())return si(e),null;try{let r=await n();return t()?
-r:null}finally{t()||si(e)}}o(il,"fetchWhileCurrent");async function W0(e,t){if(e?.route)return P.requestProfile(e.route,Ys,{},6e4);if(!e)throw new Error("The toolchain profile is unavailable.");return il(
-t,()=>e.profile===ns()&&e.connectionId===ni(),()=>P.request(Ys,{},6e4))}o(W0,"fetchDoctor");function al(e,t=ns()){let n=e?.doctorTarget;return{queryKey:[...Kr,n?.profile??e?.via_profile??e?.profile?.name??
-t,n?.connectionId??null,e?.deps?.toolchain_root,e?.deps?.engine_root,e?.engine?.version],queryFn:o(r=>W0(n,r),"queryFn"),staleTime:o(r=>r.state.status==="success"&&r.state.data?.ok&&r.state.data.missing_required?.
-length===0?6e4:0,"staleTime"),retry:!1}}o(al,"doctorQueryOptions");function Lu({fast:e,pollDoctor:t,enabled:n=!0}){let r=De();U(()=>{ri=r},[r]);let i=re(P.state.gateway);re(P.state.connectionId??Gu),re(
-P.state.profile??Gu),re(It);let s=Be(),{connectionId:l,profile:c}=s,d=re(P.state.focusedSessionId),u=i==="open",p=o(()=>s===Be(),"isCurrentGateway"),f=ve({queryKey:[...kr,d??null,c,l],queryFn:o(E=>G0(
+e.cancelQueries({queryKey:t,exact:!0})}o(si,"cancelQuery");async function q0(e,t,n,r){let i=Be();if(i.profile!==n||i.connectionId!==r)return si(e),null;let s=i.discovery,l=e.client.getQueryCache?.().find?.(
+{queryKey:e.queryKey,exact:!0}),c=l?.promise,d=o(()=>et()===s&&(!c||l.promise===c&&l.state.fetchStatus==="fetching"),"current");for(;d();){let u=await U0(i,s,d,t);if(!d()||!u)return null;if(u.stillPresent())
+return u.data?.ok?{...u.data,routeVisit:i.stamp,routeRevision:u.revision}:u.data}return null}o(q0,"fetchStatusForQuery");async function il(e,t,n){if(!t())return si(e),null;try{let r=await n();return t()?
+r:null}finally{t()||si(e)}}o(il,"fetchWhileCurrent");async function G0(e,t){if(e?.route)return P.requestProfile(e.route,Ys,{},6e4);if(!e)throw new Error("The toolchain profile is unavailable.");return il(
+t,()=>e.profile===ns()&&e.connectionId===ni(),()=>P.request(Ys,{},6e4))}o(G0,"fetchDoctor");function al(e,t=ns()){let n=e?.doctorTarget;return{queryKey:[...Kr,n?.profile??e?.via_profile??e?.profile?.name??
+t,n?.connectionId??null,e?.deps?.toolchain_root,e?.deps?.engine_root,e?.engine?.version],queryFn:o(r=>G0(n,r),"queryFn"),staleTime:o(r=>r.state.status==="success"&&r.state.data?.ok&&r.state.data.missing_required?.
+length===0?6e4:0,"staleTime"),retry:!1}}o(al,"doctorQueryOptions");function Lu({fast:e,pollDoctor:t,enabled:n=!0}){let r=De();U(()=>{ri=r},[r]);let i=ne(P.state.gateway);ne(P.state.connectionId??Gu),ne(
+P.state.profile??Gu),ne(It);let s=Be(),{connectionId:l,profile:c}=s,d=ne(P.state.focusedSessionId),u=i==="open",p=o(()=>s===Be(),"isCurrentGateway"),f=we({queryKey:[...kr,d??null,c,l],queryFn:o(E=>q0(
 E,d,c,l),"queryFn"),enabled:n&&u,refetchInterval:e?4e3:3e4,staleTime:2e3,retry:!1}),m=f.data,h=!!m?.ok,b=m?.doctorTarget,y=o(()=>p()&&n&&u&&h&&!f.isError&&sl(s,m)&&(!b||ol(s,b)&&(m.routeVisit===s.stamp||
-!!b.route)),"canOpenPlayer"),x=!!(b&&sl(s,m)&&(b.route||b.connectionId===l&&b.profile===c)),K=ve({...al(f.data,c),enabled:n&&u&&h&&!f.isError&&x,refetchInterval:t?8e3:!1,refetchOnReconnect:!1,refetchOnWindowFocus:!1}),
-v="checking";return u?f.isError?v=le(f.error).notLoaded?"unavailable":"failed":f.data&&!f.data.ok?v="error":h&&(v="ok"):v="offline",{backend:v,canOpenPlayer:y,connected:u,doctor:K,gateway:i,isCurrentGateway:p,
+!!b.route)),"canOpenPlayer"),x=!!(b&&sl(s,m)&&(b.route||b.connectionId===l&&b.profile===c)),K=we({...al(f.data,c),enabled:n&&u&&h&&!f.isError&&x,refetchInterval:t?8e3:!1,refetchOnReconnect:!1,refetchOnWindowFocus:!1}),
+v="checking";return u?f.isError?v=ae(f.error).notLoaded?"unavailable":"failed":f.data&&!f.data.ok?v="error":h&&(v="ok"):v="offline",{backend:v,canOpenPlayer:y,connected:u,doctor:K,gateway:i,isCurrentGateway:p,
 status:f}}o(Lu,"useBackend");function Yu(e){if(!e)return{ok:!1,label:"Unknown"};let t=parseInt(String(e.required??"22"),10)||22,n=parseInt(String(e.version??"").replace(/^v/i,""),10);return{ok:!!e.found&&
 Number.isFinite(n)&&n>=t,required:t,version:e.found?e.version:null}}o(Yu,"nodeState");async function yt(e,t={},n){let r=et().selection?.route;return r?P.requestProfile(r,e,t,n):P.request(e,t,n)}o(yt,"\
 callStudio");function ii(e,t){let n=Be();return r=>n!==Be()||!t()?(si(r),null):yt(wr,{id:e},3e4)}o(ii,"studioPlayerRequest");async function Er(e=yt,{catalog:t=!1}={}){let n=await e(Bu,t?{summary:!0,catalog:!0}:
 {summary:!0});if(n?.ok!==!0||!Array.isArray(n.games))throw new Error(n?.error||"The games list could not be read.");return n}o(Er,"readGamesShelf");async function Oe(e,t={},n){let r=ct();if(!r)throw new $t;
-return r.route?P.requestProfile(r.route,e,t,n):P.request(e,t,n)}o(Oe,"callStudioOnly");function Je(e,t){let{message:n,notLoaded:r}=le(e);return r?`This hermretro backend cannot ${t} yet. Update the pl\
-ugin in the profile it runs in.`:n||"Unknown error"}o(Je,"studioError");function z0(){let e=new Map,t=new Map,n=o(r=>{if(!e.has(r))throw new Error(`unknown page event "${r}": declare it in the owning page's index.js (events: { '${r}': '...' })`)},"known");return{declare(r,i,s){
+return r.route?P.requestProfile(r.route,e,t,n):P.request(e,t,n)}o(Oe,"callStudioOnly");function Je(e,t){let{message:n,notLoaded:r}=ae(e);return r?`This hermretro backend cannot ${t} yet. Update the pl\
+ugin in the profile it runs in.`:n||"Unknown error"}o(Je,"studioError");function W0(){let e=new Map,t=new Map,n=o(r=>{if(!e.has(r))throw new Error(`unknown page event "${r}": declare it in the owning page's index.js (events: { '${r}': '...' })`)},"known");return{declare(r,i,s){
 if(e.has(r))throw new Error(`page event "${r}" is declared by both ${e.get(r).owner} and ${i}: one page owns each event`);e.set(r,{owner:i,doc:s})},declared:o(()=>new Map(e),"declared"),on(r,i){n(r);let s=t.
-get(r)??new Set;return t.set(r,s),s.add(i),()=>s.delete(i)},emit(r,i){n(r);for(let s of[...t.get(r)??[]])try{s(i)}catch(l){console.error(`[hermretro] a listener of "${r}" failed:`,l)}}}}o(z0,"createEv\
-ents");var Vs=z0(),rs=o((e,t)=>Vs.on(e,t),"on"),yn=o((e,t)=>Vs.emit(e,t),"emit");var Qs=null;function Hu(e){return Qs=e,()=>{Qs===e&&(Qs=null)}}o(Hu,"lendGo");async function cl(e,t){try{return await P.composer.insertText(e,t,{mode:"block"})===!0}catch{return!1}}o(cl,"insertText");
-async function F0(e,t,n,r){let i=o(s=>new Promise(l=>e.setTimeout(l,s)),"sleep");for(let s of[150,250,400,600,900]){if(await i(s),!r())return!1;if(await cl(t,n))return!0}return!1}o(F0,"insertWhenMount\
+get(r)??new Set;return t.set(r,s),s.add(i),()=>s.delete(i)},emit(r,i){n(r);for(let s of[...t.get(r)??[]])try{s(i)}catch(l){console.error(`[hermretro] a listener of "${r}" failed:`,l)}}}}o(W0,"createEv\
+ents");var Vs=W0(),rs=o((e,t)=>Vs.on(e,t),"on"),yn=o((e,t)=>Vs.emit(e,t),"emit");var Qs=null;function Hu(e){return Qs=e,()=>{Qs===e&&(Qs=null)}}o(Hu,"lendGo");async function cl(e,t){try{return await P.composer.insertText(e,t,{mode:"block"})===!0}catch{return!1}}o(cl,"insertText");
+async function z0(e,t,n,r){let i=o(s=>new Promise(l=>e.setTimeout(l,s)),"sleep");for(let s of[150,250,400,600,900]){if(await i(s),!r())return!1;if(await cl(t,n))return!0}return!1}o(z0,"insertWhenMount\
 ed");var ll=o(()=>P.notify({kind:"success",message:"Prompt added to the composer"}),"promptAdded");async function dl(e,t,{fresh:n=!1,target:r=ct(),canUseBackend:i=o(()=>!0,"canUseBackend")}={}){if(!i())
 return;if(!r){let c=await e.os.writeClipboard(t).catch(()=>!1);P.notify({kind:"warning",message:`The hermretro profile is not set up yet, so no chat can use this prompt. Open HermRetro to set up the s\
 tudio${c?"; the prompt is copied":""}.`});return}let s=r.profile;if(!s&&!n){if(await cl(null,t)){ll();return}if(!i())return;let c=P.state.focusedSessionId.get();if(c&&await cl(c,t)){ll();return}}if(!i())
-return;if(typeof P.newChat=="function")try{if(s?P.newChat(r.chatRoute??s):P.newChat(),await F0(e,"new",t,i)){ll();return}}catch{}if(!i())return;let l=await e.os.writeClipboard(t).catch(()=>!1);P.notify(
+return;if(typeof P.newChat=="function")try{if(s?P.newChat(r.chatRoute??s):P.newChat(),await z0(e,"new",t,i)){ll();return}}catch{}if(!i())return;let l=await e.os.writeClipboard(t).catch(()=>!1);P.notify(
 l?{kind:"info",message:"Prompt copied — paste it into a chat to use it."}:{kind:"warning",message:"Could not reach a chat composer or the clipboard. Copy the prompt from the page."})}o(dl,"sendPromp\
-tToChat");function j0(e){return typeof e.source=="boolean"?e.source:"install"in e?e.install?.mode!=="game":typeof e.projectRoot=="string"}o(j0,"hasSource");var dt=o(e=>!!e&&e.id!==lt&&!j0(e),"chatless");
+tToChat");function F0(e){return typeof e.source=="boolean"?e.source:"install"in e?e.install?.mode!=="game":typeof e.projectRoot=="string"}o(F0,"hasSource");var dt=o(e=>!!e&&e.id!==lt&&!F0(e),"chatless");
 function tn(e,t,n=null,r=()=>!0){if(r()){if(t.id===lt)return n?dl(e,n,{fresh:!0,canUseBackend:r}):void 0;if(!dt(t)){if(n&&yn("games.chatPromptRequested",{game:t,prompt:n}),Qs){Qs("build",t.id);return}
 try{e.storage.set("page","build"),e.storage.set("buildSelected",t.id)}catch{}P.navigate($r)}}}o(tn,"openGameChat");var Vu=`
 /* images */
@@ -163,7 +163,7 @@ dding: 7px 8px; text-align: left; transition: background .12s ease; }
 `;var kt={primary:"var(--ui-text-primary)",secondary:"var(--ui-text-secondary)",tertiary:"var(--ui-text-tertiary)",quaternary:"var(--ui-text-quaternary)",stroke:"var(--ui-stroke-tertiary)",fill:"var(--u\
 i-bg-quaternary)",good:"var(--ui-green)",warn:"var(--ui-yellow)",bad:"var(--ui-red)"},ul={row:{alignItems:"center",display:"flex",flexWrap:"wrap",gap:8},col:{display:"flex",flexDirection:"column",gap:6,
 minWidth:0},muted:{color:kt.tertiary,fontSize:12,lineHeight:1.5},faint:{color:kt.quaternary,fontSize:11,lineHeight:1.5},code:{background:kt.fill,borderRadius:4,color:kt.primary,fontSize:12,overflowWrap:"\
-anywhere",padding:"4px 8px",userSelect:"text"}},oe="var(--dt-font-mono, 'JetBrains Mono', ui-monospace, monospace)",Vn="'Hermretro Pixel', var(--dt-font-sans, system-ui), sans-serif";var Ju="96px",_u=`
+anywhere",padding:"4px 8px",userSelect:"text"}},se="var(--dt-font-mono, 'JetBrains Mono', ui-monospace, monospace)",Hn="'Hermretro Pixel', var(--dt-font-sans, system-ui), sans-serif";var Ju="96px",_u=`
 /* New Game shelf: the games being worked on, standing on the level's floor (--cs-at-ground, from the platformer background) */
 .cs-b-attract > .cs-b-shelf, .cs-b-attract > .cs-b-shelf-probe { position: absolute; }
 .cs-b-shelf-probe { height: 0; width: 0; }
@@ -189,48 +189,48 @@ verflow: ellipsis; white-space: nowrap; }
 .cs-b-shelf-cart .cap small .dot.new { background: var(--ui-accent); }
 .cs-b-shelf-cart .cap small .cs-b-spin { height: 8px; width: 8px; }
 .cs-b-shelf-more { align-items: center; aspect-ratio: 299 / 340; background: color-mix(in srgb, var(--cs-at-bg, var(--ui-bg-editor)) 55%, transparent); border: 2px dashed var(--ui-text-quaternary, var\
-(--ui-text-tertiary)); border-radius: 6px; color: var(--ui-text-secondary); cursor: pointer; display: grid; font: 700 18px ${oe}; justify-content: center; width: 100px; }
+(--ui-text-tertiary)); border-radius: 6px; color: var(--ui-text-secondary); cursor: pointer; display: grid; font: 700 18px ${se}; justify-content: center; width: 100px; }
 .cs-b-shelf-more:hover, .cs-b-shelf-more:focus-visible { border-color: var(--ui-accent); color: var(--ui-accent); }
 .cs-b-shelf-more:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 4px; }
 `;function ai(e,t){for(let n=e;n&&n.nodeType===1;n=n.parentElement){let r=t(n).backgroundColor,i=(r.match(/[\d.]+/g)||[]).map(Number),s=r.startsWith("color(")?255:1;if(i.length>=3&&(i.length<4||i[3]>.5))
-return{css:r,rgb:i.slice(0,3).map(l=>l*s)}}return{css:"rgb(16 18 24)",rgb:[16,18,24]}}o(ai,"backgroundOf");var L0=/^data:image\/png;base64,[A-Za-z0-9+/=]+$/,Y0=/^#[0-9a-f]{6}$/i;var Qn=o((e,t=300)=>typeof e=="string"?e.slice(0,t):"","text"),Xs=o(e=>typeof e=="string"&&e.length<=4e6&&L0.test(e)?e:"","cleanImage"),$u=o(e=>Array.isArray(e)?e.slice(0,4).filter(t=>typeof t=="strin\
-g"&&Y0.test(t)):null,"cleanColors");function ep(e){return!e||typeof e!="object"?{}:Object.fromEntries(Object.entries(e).slice(0,12).map(([t,n])=>[Qn(t,40),Number.isFinite(n)||typeof n=="boolean"?n:Qn(
-n,600)]))}o(ep,"cleanMetadata");function H0(e,t){let n=$u(e?.colors),r=$u(e?.original);return{n:Number.isInteger(e?.n)&&e.n>0&&e.n<=20?e.n:t+1,id:Qn(e?.id,200),name:Qn(e?.name,120),role:Qn(e?.role,40),
-metadata:ep(e?.metadata),colors:n,original:n&&r?.length===n.length?r:n,image:Xs(e?.image)}}o(H0,"cleanMark");var pl=o(e=>Array.isArray(e)?e.slice(0,20).map(H0).filter(t=>t.id):[],"cleanMarks");function tp(e){
-return{target:{name:Qn(e?.target?.name,120),role:Qn(e?.target?.role,40),metadata:ep(e?.target?.metadata)},note:Qn(e?.note,2e3),image:Xs(e?.image)}}o(tp,"cleanNote");var tt=Object.freeze({KEY:"key",SNAP:"snap",HOLD:"hold",RELEASE:"release",THEME:"theme",VIEW:"view",PRESS:"press",FINISH:"finish",ANNOTATE:"annotate",MARK_COLOR:"mark-color",MARK_REMOVE:"mark-remove",
-MARKS_TAKE:"marks-take"}),wn=Object.freeze({LISTENING:"listening",LOG:"log",FOCUS:"focus",SNAP:"snap",NOTE:"annotate",STATE:"state",MARKS:"marks",TAKEN:"marks-taken"}),jk=Object.freeze(["full","screen",
-"device"]),Lk=Object.freeze(["play","sound","restart","history","screenshot","record-video","annotate"]),fl=160,np=144,rp=850/1440,sp=.621177;var Q0=new Set(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","z","Z","x","X","Enter","Shift","p","P"]),X0="input, textarea, select, [contenteditable]",Z0="button, a[href], [role=button], [role=tab],\
- [role=radio], [role=menuitem], [role=menuitemradio]",J0="[role=tab], [role=radio], [role=menuitem], [role=menuitemradio]",op=Object.freeze({ready:!1,paused:!1,muted:!1,annotating:!1,recording:!1}),_0=2500;
-function $0(e){let t=getComputedStyle(e);return{accent:t.getPropertyValue("--ui-accent").trim()||"#3d7bff",background:ai(e.parentElement,getComputedStyle).css,ink:t.color}}o($0,"appColours");function eA({
-accent:e,background:t,ink:n}){return`:root{--hr-accent:${e}}body.codex-game-view-mounted{--cgv-background:${t}!important;--cgv-ink:${n}!important}`}o(eA,"themeCss");function ml(e){let t=e.target;return!Q0.
-has(e.key)||e.metaKey||e.ctrlKey||e.altKey||t?.closest?.(X0)?!1:e.key==="Enter"?!t?.closest?.(Z0):!e.key.startsWith("Arrow")||!t?.closest?.(J0)}o(ml,"forwardsGameKey");function ss({ctx:e,frameRef:t,visible:n,
-onAnnotate:r=null,scopeRef:i=null,frameKey:s=null}){let[l,c]=M(!1),[d,u]=M(op),[p,f]=M([]),m=F(new Map),h=F(0),b=F({}),y=F(!i),x=F(new Map);b.current={onAnnotate:r,visible:n};let K=ge(k=>{try{t.current?.
-contentWindow?.postMessage(k,"*")}catch{}},[]),v=ge((k,A={})=>K({cs:"cmd",...A,type:k}),[]),E=ge(()=>v(b.current.visible?tt.RELEASE:tt.HOLD),[]),w=F(""),S=ge(k=>{let A=t.current?eA($0(t.current)):"";A&&
-!(k&&A===w.current)&&(w.current=A,v(tt.THEME,{css:A}))},[]),C=ge(()=>{for(let[k,A]of x.current)v(tt.KEY,{key:k,code:A,down:!1});x.current.clear()},[]),R=ge(()=>{u(op),f([]),x.current.clear();for(let k of m.
+return{css:r,rgb:i.slice(0,3).map(l=>l*s)}}return{css:"rgb(16 18 24)",rgb:[16,18,24]}}o(ai,"backgroundOf");var j0=/^data:image\/png;base64,[A-Za-z0-9+/=]+$/,L0=/^#[0-9a-f]{6}$/i;var Vn=o((e,t=300)=>typeof e=="string"?e.slice(0,t):"","text"),Xs=o(e=>typeof e=="string"&&e.length<=4e6&&j0.test(e)?e:"","cleanImage"),$u=o(e=>Array.isArray(e)?e.slice(0,4).filter(t=>typeof t=="strin\
+g"&&L0.test(t)):null,"cleanColors");function ep(e){return!e||typeof e!="object"?{}:Object.fromEntries(Object.entries(e).slice(0,12).map(([t,n])=>[Vn(t,40),Number.isFinite(n)||typeof n=="boolean"?n:Vn(
+n,600)]))}o(ep,"cleanMetadata");function Y0(e,t){let n=$u(e?.colors),r=$u(e?.original);return{n:Number.isInteger(e?.n)&&e.n>0&&e.n<=20?e.n:t+1,id:Vn(e?.id,200),name:Vn(e?.name,120),role:Vn(e?.role,40),
+metadata:ep(e?.metadata),colors:n,original:n&&r?.length===n.length?r:n,image:Xs(e?.image)}}o(Y0,"cleanMark");var pl=o(e=>Array.isArray(e)?e.slice(0,20).map(Y0).filter(t=>t.id):[],"cleanMarks");function tp(e){
+return{target:{name:Vn(e?.target?.name,120),role:Vn(e?.target?.role,40),metadata:ep(e?.target?.metadata)},note:Vn(e?.note,2e3),image:Xs(e?.image)}}o(tp,"cleanNote");var tt=Object.freeze({KEY:"key",SNAP:"snap",HOLD:"hold",RELEASE:"release",THEME:"theme",VIEW:"view",PRESS:"press",FINISH:"finish",ANNOTATE:"annotate",MARK_COLOR:"mark-color",MARK_REMOVE:"mark-remove",
+MARKS_TAKE:"marks-take"}),wn=Object.freeze({LISTENING:"listening",LOG:"log",FOCUS:"focus",SNAP:"snap",NOTE:"annotate",STATE:"state",MARKS:"marks",TAKEN:"marks-taken"}),zk=Object.freeze(["full","screen",
+"device"]),Fk=Object.freeze(["play","sound","restart","history","screenshot","record-video","annotate"]),fl=160,np=144,rp=850/1440,sp=.621177;var V0=new Set(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","z","Z","x","X","Enter","Shift","p","P"]),Q0="input, textarea, select, [contenteditable]",X0="button, a[href], [role=button], [role=tab],\
+ [role=radio], [role=menuitem], [role=menuitemradio]",Z0="[role=tab], [role=radio], [role=menuitem], [role=menuitemradio]",op=Object.freeze({ready:!1,paused:!1,muted:!1,annotating:!1,recording:!1}),J0=2500;
+function _0(e){let t=getComputedStyle(e);return{accent:t.getPropertyValue("--ui-accent").trim()||"#3d7bff",background:ai(e.parentElement,getComputedStyle).css,ink:t.color}}o(_0,"appColours");function $0({
+accent:e,background:t,ink:n}){return`:root{--hr-accent:${e}}body.codex-game-view-mounted{--cgv-background:${t}!important;--cgv-ink:${n}!important}`}o($0,"themeCss");function ml(e){let t=e.target;return!V0.
+has(e.key)||e.metaKey||e.ctrlKey||e.altKey||t?.closest?.(Q0)?!1:e.key==="Enter"?!t?.closest?.(X0):!e.key.startsWith("Arrow")||!t?.closest?.(Z0)}o(ml,"forwardsGameKey");function ss({ctx:e,frameRef:t,visible:n,
+onAnnotate:r=null,scopeRef:i=null,frameKey:s=null}){let[l,c]=M(!1),[d,u]=M(op),[p,f]=M([]),m=F(new Map),h=F(0),b=F({}),y=F(!i),x=F(new Map);b.current={onAnnotate:r,visible:n};let K=be(k=>{try{t.current?.
+contentWindow?.postMessage(k,"*")}catch{}},[]),v=be((k,A={})=>K({cs:"cmd",...A,type:k}),[]),E=be(()=>v(b.current.visible?tt.RELEASE:tt.HOLD),[]),w=F(""),S=be(k=>{let A=t.current?$0(_0(t.current)):"";A&&
+!(k&&A===w.current)&&(w.current=A,v(tt.THEME,{css:A}))},[]),C=be(()=>{for(let[k,A]of x.current)v(tt.KEY,{key:k,code:A,down:!1});x.current.clear()},[]),R=be(()=>{u(op),f([]),x.current.clear();for(let k of m.
 current.values())k();m.current.clear()},[]);U(R,[s,R]),U(()=>{if(!i)return;let k=o(A=>{y.current=!!(i.current&&A.target&&i.current.contains(A.target)),y.current||C()},"arm");return window.addEventListener(
-"pointerdown",k,!0),window.addEventListener("focusin",k,!0),()=>{window.removeEventListener("pointerdown",k,!0),window.removeEventListener("focusin",k,!0)}},[]);let B=ge((k,A,I=_0)=>new Promise(D=>{let W=++h.
-current;m.current.set(W,(j=A)=>D(j)),v(k,{id:W}),e.setTimeout(()=>{m.current.has(W)&&(m.current.delete(W),D(A))},I)}),[]);U(()=>{let k=o((D,W)=>{let j=m.current.get(D);j&&(m.current.delete(D),j(W))},"\
+"pointerdown",k,!0),window.addEventListener("focusin",k,!0),()=>{window.removeEventListener("pointerdown",k,!0),window.removeEventListener("focusin",k,!0)}},[]);let N=be((k,A,I=J0)=>new Promise(D=>{let q=++h.
+current;m.current.set(q,(z=A)=>D(z)),v(k,{id:q}),e.setTimeout(()=>{m.current.has(q)&&(m.current.delete(q),D(A))},I)}),[]);U(()=>{let k=o((D,q)=>{let z=m.current.get(D);z&&(m.current.delete(D),z(q))},"\
 answer"),A={[wn.LISTENING]:()=>{R(),E()},[wn.FOCUS]:D=>c(!!D.value),[wn.SNAP]:D=>k(D.id,Xs(D.url)),[wn.STATE]:D=>{S(!1),u({ready:!0,paused:!!D.paused,muted:!!D.muted,annotating:!!D.annotating,recording:!!D.
 recording})},[wn.MARKS]:D=>f(pl(D.marks)),[wn.TAKEN]:D=>k(D.id,{image:Xs(D.image),marks:pl(D.marks)}),[wn.NOTE]:D=>{b.current.onAnnotate?.(tp(D))},[wn.LOG]:D=>D.level==="error"&&console.warn("[Chromat\
-ic player]",String(D.text??"").slice(0,500))},I=o(D=>{let W=t.current,j=D.data;W&&D.source===W.contentWindow&&j&&typeof j=="object"&&A[j.cs]?.(j)},"onMessage");return window.addEventListener("message",
+ic player]",String(D.text??"").slice(0,500))},I=o(D=>{let q=t.current,z=D.data;q&&D.source===q.contentWindow&&z&&typeof z=="object"&&A[z.cs]?.(z)},"onMessage");return window.addEventListener("message",
 I),()=>window.removeEventListener("message",I)},[]),U(()=>{if(!n)return;let k=o(A=>{let I=A.type==="keydown";if(!I&&x.current.has(A.key)){x.current.delete(A.key),v(tt.KEY,{key:A.key,code:A.code,down:!1});
 return}!t.current||!y.current||!ml(A)||(A.preventDefault(),A.repeat||(I&&x.current.set(A.key,A.code),v(tt.KEY,{key:A.key,code:A.code,down:I})))},"forward");return window.addEventListener("keydown",k),
 window.addEventListener("keyup",k),window.addEventListener("blur",C),()=>{window.removeEventListener("keydown",k),window.removeEventListener("keyup",k),window.removeEventListener("blur",C),C()}},[n]),
 U(()=>{if(typeof MutationObserver!="function")return;let k=new MutationObserver(()=>S(!0));return k.observe(document.documentElement,{attributes:!0,attributeFilter:["class","style","data-hermes-mode",
-"data-hermes-theme"]}),()=>k.disconnect()},[]),U(E,[n,s]);let N=ge(k=>v(tt.PRESS,{action:k}),[]),T=ge(()=>B(tt.SNAP,""),[]),O=ge(()=>B(tt.MARKS_TAKE,null,1e4),[]);return{focused:l,frame:{...d,press:N},
-marks:p,snap:T,send:v,press:N,takeMarks:O}}o(ss,"usePlayerBridge");var Zs="chromatic_present_game",Sr="chromatic_rom_build",ip=new Set([Sr,"chromatic_web_preview"]),li="chromatic_build_report",Xn="delegate_task";var hl=he(!1);function ut(){return!!hl.get()}o(ut,"isUpdating");function ci(){return!!re(hl)}o(ci,"useUpdating");function Ft(e){hl.set(!!e)}o(Ft,"setUpdating");var jt="hermretro is updating. You can s\
+"data-hermes-theme"]}),()=>k.disconnect()},[]),U(E,[n,s]);let B=be(k=>v(tt.PRESS,{action:k}),[]),T=be(()=>N(tt.SNAP,""),[]),O=be(()=>N(tt.MARKS_TAKE,null,1e4),[]);return{focused:l,frame:{...d,press:B},
+marks:p,snap:T,send:v,press:B,takeMarks:O}}o(ss,"usePlayerBridge");var Zs="chromatic_present_game",Sr="chromatic_rom_build",ip=new Set([Sr,"chromatic_web_preview"]),li="chromatic_build_report",Qn="delegate_task";var hl=he(!1);function ut(){return!!hl.get()}o(ut,"isUpdating");function ci(){return!!ne(hl)}o(ci,"useUpdating");function Ft(e){hl.set(!!e)}o(Ft,"setUpdating");var jt="hermretro is updating. You can s\
 tart again in a moment.";async function di(e,t){let n=await Oe(gu,{game:e,stored:t},2e4);return n?.ok&&Array.isArray(n.builds)?n.builds:!1}o(di,"requestBuildSnapshots");function ui(e,t){if(!Array.isArray(t))return null;let n=t.
 flatMap(r=>{let i=Array.isArray(r.buildRefs)?r.buildRefs:[],s=Array.isArray(r.buildCalls)?r.buildCalls:[];return(e.buildRef?[e.buildRef]:s.filter(c=>e.resultCall&&e.resultCall.id===c.id&&e.resultCall.
-timestamp===c.timestamp).map(c=>c.ref)).filter(c=>i.includes(c)).map(c=>({id:String(r.id),buildRef:c}))});return n.length===1?n[0]:null}o(ui,"snapshotFor");var Zn=o(e=>e.key??e.path,"attachmentKey");function gl(e,t){let n=new Set(e.map(Zn));return[...e,...t.filter(r=>!n.has(Zn(r)))]}o(gl,"mergeAttachments");var ap=o(e=>e.detail??`About ${e.path}:`,"attac\
-hmentLine");var pi=["subagent.spawn_requested","subagent.start","subagent.tool","subagent.thinking","subagent.progress","subagent.complete"],xl="async_delegation_complete",tA=/^\[ASYNC DELEGATION (?:BATCH COMPLETE|COMPLETE|TASK FAILED) — [^\]\n]+\]\r?\n(?:A background (?:fan-out unit|subagent) you dispatched earlier|One subagent in a background fan-out you dispatched)/;var Ie=o(e=>typeof e=="string"?e:"","text"),Lt=o(e=>typeof e=="number"&&Number.isFinite(e)?e:null,"number"),vn=o((e,t=220)=>{let n=Ie(e).replace(/\s+/g," ").trim();return n.length>t?`${n.slice(0,t-1)}\
+timestamp===c.timestamp).map(c=>c.ref)).filter(c=>i.includes(c)).map(c=>({id:String(r.id),buildRef:c}))});return n.length===1?n[0]:null}o(ui,"snapshotFor");var Xn=o(e=>e.key??e.path,"attachmentKey");function gl(e,t){let n=new Set(e.map(Xn));return[...e,...t.filter(r=>!n.has(Xn(r)))]}o(gl,"mergeAttachments");var ap=o(e=>e.detail??`About ${e.path}:`,"attac\
+hmentLine");var pi=["subagent.spawn_requested","subagent.start","subagent.tool","subagent.thinking","subagent.progress","subagent.complete"],xl="async_delegation_complete",eA=/^\[ASYNC DELEGATION (?:BATCH COMPLETE|COMPLETE|TASK FAILED) — [^\]\n]+\]\r?\n(?:A background (?:fan-out unit|subagent) you dispatched earlier|One subagent in a background fan-out you dispatched)/;var Ie=o(e=>typeof e=="string"?e:"","text"),Lt=o(e=>typeof e=="number"&&Number.isFinite(e)?e:null,"number"),vn=o((e,t=220)=>{let n=Ie(e).replace(/\s+/g," ").trim();return n.length>t?`${n.slice(0,t-1)}\
 …`:n},"oneLine");function Js(e,t=!1){return e==="completed"||e==="success"?"done":["interrupted","cancelled","canceled"].includes(e)?"stopped":t||["failed","error","timeout","rejected","stalled"].includes(
-e)?"failed":"working"}o(Js,"helperStatus");var cp=o(e=>e.status!=="working","settled");function nA(e,t){let n=e.at(-1);return n&&n.name===t.name&&n.text===t.text?e:[...e,t].slice(-4)}o(nA,"withTail");
-function rA(e,t,n,r){return n||(t==="subagent.thinking"?r??(e?.name?{...e,done:!0}:e):r&&!e?.name?r:e)}o(rA,"activityOf");function dp(e={},t,n=Date.now()){let r=t.payload??{},i=Ie(r.subagent_id);if(!i)
+e)?"failed":"working"}o(Js,"helperStatus");var cp=o(e=>e.status!=="working","settled");function tA(e,t){let n=e.at(-1);return n&&n.name===t.name&&n.text===t.text?e:[...e,t].slice(-4)}o(tA,"withTail");
+function nA(e,t,n,r){return n||(t==="subagent.thinking"?r??(e?.name?{...e,done:!0}:e):r&&!e?.name?r:e)}o(nA,"activityOf");function dp(e={},t,n=Date.now()){let r=t.payload??{},i=Ie(r.subagent_id);if(!i)
 return e;let s=e[i],l=t.type==="subagent.spawn_requested"||t.type==="subagent.start";if(!s&&!l&&t.type!=="subagent.complete"||s&&cp(s))return e;let c=t.type==="subagent.complete",d=c?Js(Ie(r.status),!0):
 "working",u=t.type==="subagent.tool"&&Ie(r.tool_name)?{name:r.tool_name,text:vn(r.tool_preview??r.text,160)}:null,p=(t.type==="subagent.thinking"||t.type==="subagent.progress")&&vn(r.text)?{text:vn(r.
 text)}:null,f=Lt(r.duration_seconds),m={id:i,parentId:Ie(r.parent_id)||s?.parentId||null,depth:Lt(r.depth)??s?.depth??1,goal:Ie(r.goal)||s?.goal||"",model:Ie(r.model)||s?.model||null,delegationId:Ie(r.
-delegation_id)||s?.delegationId||null,childSession:Ie(r.child_session_id)||s?.childSession||null,taskIndex:Lt(r.task_index)??s?.taskIndex??0,taskCount:Lt(r.task_count)??s?.taskCount??1,status:d,activity:rA(
-s?.activity??null,t.type,u,p),tail:u?nA(s?.tail??[],u):s?.tail??[],summary:c&&vn(r.summary||r.text,400)||null,startedAt:s?.startedAt??n,endedAt:c?n:null,duration:c?f:null},h={...e,[i]:m},b=Object.keys(
+delegation_id)||s?.delegationId||null,childSession:Ie(r.child_session_id)||s?.childSession||null,taskIndex:Lt(r.task_index)??s?.taskIndex??0,taskCount:Lt(r.task_count)??s?.taskCount??1,status:d,activity:nA(
+s?.activity??null,t.type,u,p),tail:u?tA(s?.tail??[],u):s?.tail??[],summary:c&&vn(r.summary||r.text,400)||null,startedAt:s?.startedAt??n,endedAt:c?n:null,duration:c?f:null},h={...e,[i]:m},b=Object.keys(
 h);for(let y of b.slice(0,Math.max(0,b.length-60)))delete h[y];return h}o(dp,"reduceHelpers");function up(e={},t=[],n=Date.now()){let r=e;for(let i of Array.isArray(t)?t:[]){let s=Ie(i?.subagent_id),l=r[s];
 if(!s||l&&cp(l))continue;let c=Js(Ie(i.status)),d=Lt(i.started_at),u=Ie(i.last_tool);r={...r,[s]:{tail:[],activity:u?{name:u,text:""}:null,summary:null,endedAt:c==="working"?null:n,duration:null,...l,
 id:s,parentId:Ie(i.parent_id)||l?.parentId||null,depth:Lt(i.depth)??l?.depth??1,goal:Ie(i.goal)||l?.goal||"",model:Ie(i.model)||l?.model||null,delegationId:Ie(i.delegation_id)||l?.delegationId||null,childSession:Ie(
@@ -239,24 +239,24 @@ index:Lt(e.task_index)??t,status:Js(Ie(e.status)||(e.error?"failed":"completed")
 e.model)||null}}o(lp,"outcomeOf");var bl=o(e=>Array.isArray(e)?e.filter(t=>t&&typeof t=="object"):[],"entries");function pp(e){if(!e||typeof e!="object")return null;let t=bl(e.results),n=Ie(e.delegation_id)||
 null;if(!n&&!t.length)return null;let r=Array.isArray(e.goals)?e.goals.map(d=>vn(d,400)):[],i=bl(e.refused).map(lp),s=Array.isArray(e.subagent_ids)?e.subagent_ids.map(d=>Ie(d)||null):[],l=r.length?r.map(
 (d,u)=>u).filter(d=>!i.some(u=>u.index===d)):s.map((d,u)=>u),c=[];return s.forEach((d,u)=>{c[l[u]??u]=d}),{delegationId:n,goals:r,started:l,subagentIds:Array.from(c,d=>d??null),refused:i,units:bl(e.units).
-map(d=>({delegationId:Ie(d.delegation_id)||null,indexes:Array.isArray(d.task_indexes)?d.task_indexes.filter(u=>Lt(u)!=null):[]})),results:t.map(lp)}}o(pp,"delegationOf");var sA={Completed:"done",Incomplete:"\
-done",Cancelled:"stopped",Interrupted:"stopped"},oA=/^Subagent Tasks? ([A-Za-z ]+?): ([\s\S]*?)(?: \(\d+ tasks\))?$/,iA=/^--- [✓✗⚠] TASK (\d+)\/\d+(?:: [\s\S]*?)? {2}\(status=([a-z_]+)[^\n]*\) ---\r?\n/gm;
-function aA(e){let t=e?.display_metadata;if(typeof t=="string")try{return JSON.parse(t)??{}}catch{return{}}return t&&typeof t=="object"?t:{}}o(aA,"metadataOf");function lA(e){if(e.startsWith("[ASYNC D\
-ELEGATION BATCH COMPLETE")){let s=[...e.matchAll(iA)];return s.map((l,c)=>{let d=s[c+1]?.index??e.length,u=e.slice(l.index+l[0].length,d).replace(/\nFull live transcript[^\n]*/g,""),p=/, ([\d.]+)s(?:,|\) ---)/.
+map(d=>({delegationId:Ie(d.delegation_id)||null,indexes:Array.isArray(d.task_indexes)?d.task_indexes.filter(u=>Lt(u)!=null):[]})),results:t.map(lp)}}o(pp,"delegationOf");var rA={Completed:"done",Incomplete:"\
+done",Cancelled:"stopped",Interrupted:"stopped"},sA=/^Subagent Tasks? ([A-Za-z ]+?): ([\s\S]*?)(?: \(\d+ tasks\))?$/,oA=/^--- [✓✗⚠] TASK (\d+)\/\d+(?:: [\s\S]*?)? {2}\(status=([a-z_]+)[^\n]*\) ---\r?\n/gm;
+function iA(e){let t=e?.display_metadata;if(typeof t=="string")try{return JSON.parse(t)??{}}catch{return{}}return t&&typeof t=="object"?t:{}}o(iA,"metadataOf");function aA(e){if(e.startsWith("[ASYNC D\
+ELEGATION BATCH COMPLETE")){let s=[...e.matchAll(oA)];return s.map((l,c)=>{let d=s[c+1]?.index??e.length,u=e.slice(l.index+l[0].length,d).replace(/\nFull live transcript[^\n]*/g,""),p=/, ([\d.]+)s(?:,|\) ---)/.
 exec(l[0])?.[1];return{index:Number(l[1])-1,status:Js(l[2],!0),summary:vn(u,400)||null,duration:p?Number(p):null}})}let t=/^Status: ([a-z_]+)/m.exec(e)?.[1],n=/^\[ASYNC DELEGATION TASK FAILED[^\]]*, task (\d+)\/\d+\]/.
 exec(e)?.[1],r=n?/^Error: (.*)$/m.exec(e)?.[1]??"":/^--- (?:RESULT|ERROR) ---\r?\n([\s\S]*)$/m.exec(e)?.[1]??"",i=/Duration: ([\d.]+)s/.exec(e)?.[1];return t?[{index:n?Number(n)-1:0,status:Js(t,!0),summary:vn(
-r,400)||null,duration:i?Number(i):null}]:[]}o(lA,"noticeTasks");function fi(e){return e?.display_kind?e.display_kind===xl:tA.test(Ie(e?.text??e?.content))}o(fi,"isHelperNotice");function mi(e,t=Ie(e?.
-text)||Ie(e?.content)){let n=aA(e),r=Ie(e?.display_text)||Ie(n.display_text),i=oA.exec(r.trim()),s=lA(t),l=Lt(n.task_count)??(s.length||1),d=(Lt(n.failed_count)??s.filter(p=>p.status==="failed").length)<
-l?"done":"failed",u=i?sA[i[1]]??(/Issues/.test(i[1])?d:"failed"):s.length?d:"done";return{delegationId:Ie(n.delegation_id)||/^\[ASYNC DELEGATION[^\]—]*— ([^\],]+)/.exec(t)?.[1]?.trim()||null,title:vn(
+r,400)||null,duration:i?Number(i):null}]:[]}o(aA,"noticeTasks");function fi(e){return e?.display_kind?e.display_kind===xl:eA.test(Ie(e?.text??e?.content))}o(fi,"isHelperNotice");function mi(e,t=Ie(e?.
+text)||Ie(e?.content)){let n=iA(e),r=Ie(e?.display_text)||Ie(n.display_text),i=sA.exec(r.trim()),s=aA(t),l=Lt(n.task_count)??(s.length||1),d=(Lt(n.failed_count)??s.filter(p=>p.status==="failed").length)<
+l?"done":"failed",u=i?rA[i[1]]??(/Issues/.test(i[1])?d:"failed"):s.length?d:"done";return{delegationId:Ie(n.delegation_id)||/^\[ASYNC DELEGATION[^\]—]*— ([^\],]+)/.exec(t)?.[1]?.trim()||null,title:vn(
 i?.[2]??/^Original goal: (.*)$/m.exec(t)?.[1]??"",200),outcome:u,line:l===1?s[0]?.summary??null:null,count:l,tasks:s,early:t.startsWith("[ASYNC DELEGATION TASK FAILED")}}o(mi,"helperNotice");function hi(e){
 let t=new Map;for(let n of e.map(r=>r.notice).filter(r=>r?.delegationId))t.set(n.delegationId,[...t.get(n.delegationId)??[],n]);return t}o(hi,"noticesOf");function gi(e,t,n){let r=[t.delegationId,...t.
 units.filter(s=>s.indexes.includes(n)).map(s=>s.delegationId)],i=null;for(let s of r.flatMap(l=>l?e.get(l)??[]:[]))i=s.tasks.find(l=>l.index===n)??(s.tasks.length||s.early?null:{index:n,status:s.outcome,
-summary:null,duration:null})??i;return i}o(gi,"noticedTask");var cA=new Set(["added","changed","removed"]),dA=new Set(["passed","failed","not run","blocked","needs review"]),uA=100,pA=9,fA=160,nn=o((e,t)=>typeof e=="string"&&e.trim()?e.trim().slice(0,t):null,"l\
-ine"),_s=o((e,t,n)=>Array.isArray(e)?e.map(r=>nn(r,n)).filter(Boolean).slice(0,t):[],"lines");function Al(e,t,n=null){let r=nn(e,fA);return r?{reason:r,notVerified:_s(t,8,300),notCurrent:nn(n,300)}:null}
+summary:null,duration:null})??i;return i}o(gi,"noticedTask");var lA=new Set(["added","changed","removed"]),cA=new Set(["passed","failed","not run","blocked","needs review"]),dA=100,uA=9,pA=160,nn=o((e,t)=>typeof e=="string"&&e.trim()?e.trim().slice(0,t):null,"l\
+ine"),_s=o((e,t,n)=>Array.isArray(e)?e.map(r=>nn(r,n)).filter(Boolean).slice(0,t):[],"lines");function Al(e,t,n=null){let r=nn(e,pA);return r?{reason:r,notVerified:_s(t,8,300),notCurrent:nn(n,300)}:null}
 o(Al,"normalizeUnfinished");function yl(...e){let t=e.filter(Boolean);return t.length?{reason:t[0].reason,notVerified:[...new Set(t.flatMap(n=>n.notVerified))],notCurrent:t.find(n=>n.notCurrent)?.notCurrent??
 null}:null}o(yl,"mergeUnfinished");function wl(e){if(!e||typeof e!="object")return null;let t=nn(e.title,60),n=nn(e.summary,400);if(!t&&!n)return null;let r=(Array.isArray(e.checks)?e.checks:[]).map(i=>({
-id:nn(i?.id,pA),text:nn(i?.text,100),result:dA.has(i?.result)?i.result:"not run"})).filter(i=>i.id&&i.text).slice(0,uA);return{title:t,summary:n,changes:(Array.isArray(e.changes)?e.changes:[]).map(i=>({
-kind:cA.has(i?.kind)?i.kind:"changed",text:nn(i?.text,140),asset:nn(i?.asset,4096)})).filter(i=>i.text).slice(0,8),tested:_s(e.tested,6,100),untested:_s(e.untested,6,100),checks:r,difficulty:nn(e.difficulty,
+id:nn(i?.id,uA),text:nn(i?.text,100),result:cA.has(i?.result)?i.result:"not run"})).filter(i=>i.id&&i.text).slice(0,dA);return{title:t,summary:n,changes:(Array.isArray(e.changes)?e.changes:[]).map(i=>({
+kind:lA.has(i?.kind)?i.kind:"changed",text:nn(i?.text,140),asset:nn(i?.asset,4096)})).filter(i=>i.text).slice(0,8),tested:_s(e.tested,6,100),untested:_s(e.untested,6,100),checks:r,difficulty:nn(e.difficulty,
 240),notes:_s(e.notes,3,200),suggestions:_s(e.suggestions,4,60),unfinished:Al(e.unfinished,e.notVerified)}}o(wl,"normalizeReport");var $s=o(e=>`${e.id} · ${e.text}`,"checkLine");function fp(e){let t=e?.
 checks??[],n=new Set(["passed","failed"]);return{tested:[...e?.tested??[],...t.filter(r=>r.result==="passed").map($s)],failed:t.filter(r=>r.result==="failed").map($s),untested:[...e?.untested??[],...t.
 filter(r=>!n.has(r.result)).map(r=>`${$s(r)}${r.result==="not run"?"":` (${r.result})`}`)]}}o(fp,"reportLines");var os=o((e,t)=>String(e??"")===li?wl(t):null,"reportOf");function kn(e){if(e&&typeof e=="object")return e._multimodal?kn(e.text_summary??e.content?.[0]?.text):e;if(typeof e=="string")try{let t=JSON.parse(e);return t&&typeof t=="object"?t:null}catch{return null}
@@ -265,76 +265,76 @@ tput>
 `)?n.split(/^Preview \(first [0-9]+ chars\):\n/m,2)[1]:t?.truncated===!0?n:null;return/^\{\s*"buildRef"\s*:\s*"([0-9a-f]{32})"\s*[,}]/.exec(r??"")?.[1]??null}o(hp,"toolBuildRef");function gp(e){if(typeof e==
 "string")try{return JSON.parse(e)}catch{return null}return e}o(gp,"jsonValue");function mp(e){let t=gp(e);return t&&typeof t=="object"?t:null}o(mp,"callArgs");function rn(e,t,n){let r=mp(n);if(t==="to\
 ol_call"){let i=gp(r?.calls??(r?.name?[r]:null)),s=Array.isArray(i)?i:i&&typeof i=="object"?[i]:[];if(s.length)return s.map((l,c)=>({id:e==null||s.length===1?e:`${e}:${c}`,name:String(l?.name??"tool").
-trim(),args:mp(l?.arguments)}))}return[{id:e,name:String(t??"tool"),args:r}]}o(rn,"unwrapCalls");function bi(e){let t=kn(e?.result);return!!(e?.error||e?.is_error===!0||t?.ok===!1||t?.isError===!0||t?.structuredContent?.success===!1||t&&typeof t.error=="string"&&t.error)}o(bi,"toolFailed");function mA(e,t){
-return t.success!==!1?null:(Array.isArray(t.diagnostics)?t.diagnostics:[]).find(i=>i?.severity==="error"&&typeof i.message=="string")?.message??(typeof e.result=="string"&&e.result?e.result:null)}o(mA,
-"engineError");var hA=["name","file_path","path","command","image_url","assetPath","outputPath","sourcePath","kind","query","url","question","questions","goal","sceneId","note","action"],gA=16;function Nr(e){
-if(!e||typeof e!="object")return null;let t={};for(let n of hA){let r=e[n];typeof r=="string"?t[n]=r.length>400?`${r.slice(0,400)}…`:r:n==="questions"&&Array.isArray(r)&&(t.questions=r.slice(0,8).map(
-i=>typeof i=="string"?i:String(i?.question??"")).filter(Boolean))}return Array.isArray(e.tasks)&&(t.goals=e.tasks.slice(0,gA).map(n=>String(n?.goal??"").trim().slice(0,400))),Object.keys(t).length?t:null}
+trim(),args:mp(l?.arguments)}))}return[{id:e,name:String(t??"tool"),args:r}]}o(rn,"unwrapCalls");function bi(e){let t=kn(e?.result);return!!(e?.error||e?.is_error===!0||t?.ok===!1||t?.isError===!0||t?.structuredContent?.success===!1||t&&typeof t.error=="string"&&t.error)}o(bi,"toolFailed");function fA(e,t){
+return t.success!==!1?null:(Array.isArray(t.diagnostics)?t.diagnostics:[]).find(i=>i?.severity==="error"&&typeof i.message=="string")?.message??(typeof e.result=="string"&&e.result?e.result:null)}o(fA,
+"engineError");var mA=["name","file_path","path","command","image_url","assetPath","outputPath","sourcePath","kind","query","url","question","questions","goal","sceneId","note","action"],hA=16;function Nr(e){
+if(!e||typeof e!="object")return null;let t={};for(let n of mA){let r=e[n];typeof r=="string"?t[n]=r.length>400?`${r.slice(0,400)}…`:r:n==="questions"&&Array.isArray(r)&&(t.questions=r.slice(0,8).map(
+i=>typeof i=="string"?i:String(i?.question??"")).filter(Boolean))}return Array.isArray(e.tasks)&&(t.goals=e.tasks.slice(0,hA).map(n=>String(n?.goal??"").trim().slice(0,400))),Object.keys(t).length?t:null}
 o(Nr,"stepArgs");function xi(e,t,n=!0){let r=kn(t),i=n&&e===Sr?hp(t,r):null;if(!r&&!i)return null;let s=r??{},l=s.structuredContent&&typeof s.structuredContent=="object"?s.structuredContent:{},c=o(h=>typeof h==
 "string"&&h?h:null,"text"),d=(Array.isArray(s.images)?s.images:[]).map(h=>typeof h?.file=="string"?h.file.replace(/^MEDIA:/,""):null).filter(Boolean),u=String(e??"")===li&&s.ok===!0?wl(s.report):null,
-p=String(e??"")===Zs&&s.ok===!0,f=(Array.isArray(l.imported)?l.imported:[]).map(h=>c(h?.assetPath)).filter(Boolean),m=String(e??"")===Xn?pp(s):null;return{error:(c(s.error)??mA(s,l))?.slice(0,400)??null,
+p=String(e??"")===Zs&&s.ok===!0,f=(Array.isArray(l.imported)?l.imported:[]).map(h=>c(h?.assetPath)).filter(Boolean),m=String(e??"")===Qn?pp(s):null;return{error:(c(s.error)??fA(s,l))?.slice(0,400)??null,
 projectRoot:c(l.projectRoot),assetPath:c(l.assetPath),...f.length?{assetPaths:f}:{},outputPath:c(l.outputPath)??(c(l.path)&&/\.(png|gif)$/i.test(l.path)?l.path:null),buildRef:i,images:/(?:^|_)emulator_/.
 test(String(e))?d:d.slice(0,8),note:p?c(s.studio?.note):null,unfinished:p?Al(s.unfinished?.request,s.unfinished?.notVerified,s.unfinished?.notCurrent):null,report:u,reportedAt:u&&Number.isFinite(s.reportedAt)&&
 s.reportedAt>0?s.reportedAt:null,...m?{helpers:m}:{}}}o(xi,"stepInfo");function Kn(e,t){if(!t||typeof t!="object")return e;let n=e.info??{},r={model:typeof t.model=="string"&&t.model?t.model:n.model??
 null,provider:typeof t.provider=="string"&&t.provider?t.provider:n.provider??null,effort:typeof t.reasoning_effort=="string"?t.reasoning_effort:n.effort??"",fast:typeof t.fast=="boolean"?t.fast:n.fast??
-!1};return r.model===n.model&&r.provider===n.provider&&r.effort===n.effort&&r.fast===n.fast?e:{...e,info:r}}o(Kn,"withInfo");var bA=new Set(["signature","projection","data","type"]);function vl(e,t){if(Array.isArray(e))e.forEach(n=>vl(n,t));else if(e&&typeof e=="object"){t(e.type==="reasoning.summary"?e.summary:e.type==="re\
-asoning.text"?e.text:e.thinking);for(let[n,r]of Object.entries(e))bA.has(n)||vl(r,t)}}o(vl,"nestedReasoning");function xA(e){let t=e;if(typeof t=="string"){if(!/^\s*[[{]/.test(t))return t.trim();try{t=
+!1};return r.model===n.model&&r.provider===n.provider&&r.effort===n.effort&&r.fast===n.fast?e:{...e,info:r}}o(Kn,"withInfo");var gA=new Set(["signature","projection","data","type"]);function vl(e,t){if(Array.isArray(e))e.forEach(n=>vl(n,t));else if(e&&typeof e=="object"){t(e.type==="reasoning.summary"?e.summary:e.type==="re\
+asoning.text"?e.text:e.thinking);for(let[n,r]of Object.entries(e))gA.has(n)||vl(r,t)}}o(vl,"nestedReasoning");function bA(e){let t=e;if(typeof t=="string"){if(!/^\s*[[{]/.test(t))return t.trim();try{t=
 JSON.parse(t)}catch{return""}}let n=[],r=o(i=>{let s=typeof i=="string"?i.trim():"";s&&!n.includes(s)&&n.push(s)},"keep");for(let i of Array.isArray(t)?t:[t])r(typeof i=="string"?i:[i?.summary,i?.thinking,
 i?.content,i?.text].find(s=>typeof s=="string"&&s.trim())),vl(i,r);return n.join(`
 
-`)}o(xA,"detailsText");function bp(e){return Array.isArray(e)?new Map(e.filter(t=>t?.row_id!=null).map(t=>[t.row_id,t])):null}o(bp,"displayRows");function xp(e,t){let n=t&&e.row_id!=null?t.get(e.row_id):
-e;return typeof n?.display_reasoning=="string"?n.display_reasoning.trim():[n?.reasoning,n?.reasoning_content].find(i=>typeof i=="string"&&i.trim())?.trim()??xA(n?.reasoning_details)}o(xp,"storedThough\
+`)}o(bA,"detailsText");function bp(e){return Array.isArray(e)?new Map(e.filter(t=>t?.row_id!=null).map(t=>[t.row_id,t])):null}o(bp,"displayRows");function xp(e,t){let n=t&&e.row_id!=null?t.get(e.row_id):
+e;return typeof n?.display_reasoning=="string"?n.display_reasoning.trim():[n?.reasoning,n?.reasoning_content].find(i=>typeof i=="string"&&i.trim())?.trim()??bA(n?.reasoning_details)}o(xp,"storedThough\
 t");function Ap(e,t){return t?e.map(n=>n.held?{...n,held:!1}:n):e.filter(n=>!n.held)}o(Ap,"settledThoughts");function yp(e,t,n){let r=e.at(-1)?.kind==="assistant"?e.length-1:e.length;return[...e.slice(
-0,r),{kind:"thought",open:!1,text:t,at:e[r]?.at??n},...e.slice(r)]}o(yp,"thoughtBeforeWords");var Ai=he(null),is=he({});function vp({gameId:e,...t}){is.set({...is.get(),[e]:t})}o(vp,"notePresented");var kl=o(()=>Ai.get(),"buildShowing"),Jn=he({});function as(e,t){let n=Jn.get();Jn.set({...n,[e]:{
-seq:(n[e]?.seq??0)+1,text:t}})}o(as,"injectBuildDraft");var Ke=he({}),yi=o(e=>!!(e?.runtime&&!e.busy&&!e.opening&&!e.queued?.length&&!e.lost?.length),"buildChatIdle"),_n=he(new Set),Dt=new Map,eo=o(e=>Dt.
+0,r),{kind:"thought",open:!1,text:t,at:e[r]?.at??n},...e.slice(r)]}o(yp,"thoughtBeforeWords");var Ai=he(null),is=he({});function vp({gameId:e,...t}){is.set({...is.get(),[e]:t})}o(vp,"notePresented");var kl=o(()=>Ai.get(),"buildShowing"),Zn=he({});function as(e,t){let n=Zn.get();Zn.set({...n,[e]:{
+seq:(n[e]?.seq??0)+1,text:t}})}o(as,"injectBuildDraft");var ke=he({}),yi=o(e=>!!(e?.runtime&&!e.busy&&!e.opening&&!e.queued?.length&&!e.lost?.length),"buildChatIdle"),Jn=he(new Set),Dt=new Map,eo=o(e=>Dt.
 has(e),"isBuildSession"),wp=new Map,kp=["message.start","message.delta","message.interim","message.complete","reasoning.delta","reasoning.available","thinking.delta","status.update","tool.generating",
 "tool.start","tool.progress","tool.complete","approval.request","clarify.request","approval.settled","clarify.settled","error","session.replay_gap","session.info",...pi],ls=he(null),wi=o((e,{key:t,id:n,
 origin:r})=>ls.set({stored:e,key:t,id:n,origin:r}),"openHelperPanel"),vi=o(()=>ls.set(null),"closeHelperPanel"),Kp=o(()=>typeof yr=="function"?yr():globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.
 random().toString(16).slice(2)}`,"newId");async function Kl(){let e=ct()?.route;if(!e||typeof P.retainProfile!="function")return;let t=Ge(e)??"default";if(!wp.has(t))try{wp.set(t,await P.retainProfile(
-e,{spawnPriority:"foreground"}))}catch(n){console.warn("[hermretro] could not keep the studio profile connection open:",le(n).message)}}o(Kl,"retainChatRoute");async function Ep(e,t){if(!Ke.get()[e]?.
+e,{spawnPriority:"foreground"}))}catch(n){console.warn("[hermretro] could not keep the studio profile connection open:",ae(n).message)}}o(Kl,"retainChatRoute");async function Ep(e,t){if(!ke.get()[e]?.
 items.some(r=>r.held))return;let n=(await Ue("config.get",{key:"show_reasoning",session_id:t},1e4).catch(()=>null))?.value;(n==="1"||n==="0")&&xe(e,r=>({...r,items:Ap(r.items,n==="1")}))}o(Ep,"settleT\
 houghts");async function Ue(e,t={},n){let r=ct();if(!r)throw new $t;let{route:i}=r;return i?P.requestProfile(i,e,t,n,{spawnPriority:"foreground"}):P.request(e,t,n)}o(Ue,"chatRequest");function Sp(e=[]){
-let t=new Set(e);for(let[n,r]of Dt)t.has(r)&&Dt.delete(n);for(let n of t)Ke.get()[n]&&xe(n,r=>({...r,runtime:null,opening:!1,busy:!1,missing:!0,deleted:!0}))}o(Sp,"forgetDeletedChats");function xe(e,t){
-let n=Ke.get(),r=n[e]??{stored:e,items:[],busy:!1,segments:{}},i=t(r);i!==r&&Ke.set({...n,[e]:i})}o(xe,"patchChat");var El=new Set(["openai-codex","openai-api"]),ki=o((e,t)=>El.has(e)&&t?.fast===!0,"hasFastMode"),Np=new Map;async function Ki(e,t){let n=Ke.get()[e];return n?.runtime?(xe(e,r=>({...r,heldPick:{...r.heldPick??
-{},...t}})),n.busy?{ok:!0,held:!0}:En(e)):{ok:!1}}o(Ki,"pickBuildModel");async function En(e,{confirmed:t=!1}={}){let n=Ke.get()[e],r=n?.heldPick;if(!n?.runtime||!r||n.applyingPick)return{ok:!1};xe(e,
+let t=new Set(e);for(let[n,r]of Dt)t.has(r)&&Dt.delete(n);for(let n of t)ke.get()[n]&&xe(n,r=>({...r,runtime:null,opening:!1,busy:!1,missing:!0,deleted:!0}))}o(Sp,"forgetDeletedChats");function xe(e,t){
+let n=ke.get(),r=n[e]??{stored:e,items:[],busy:!1,segments:{}},i=t(r);i!==r&&ke.set({...n,[e]:i})}o(xe,"patchChat");var El=new Set(["openai-codex","openai-api"]),ki=o((e,t)=>El.has(e)&&t?.fast===!0,"hasFastMode"),Np=new Map;async function Ki(e,t){let n=ke.get()[e];return n?.runtime?(xe(e,r=>({...r,heldPick:{...r.heldPick??
+{},...t}})),n.busy?{ok:!0,held:!0}:En(e)):{ok:!1}}o(Ki,"pickBuildModel");async function En(e,{confirmed:t=!1}={}){let n=ke.get()[e],r=n?.heldPick;if(!n?.runtime||!r||n.applyingPick)return{ok:!1};xe(e,
 i=>({...i,applyingPick:!0}));try{if(r.model&&r.provider){let l=await Ue("config.set",{session_id:n.runtime,key:"model",value:`${r.model} --provider ${r.provider} --session`,...t?{confirm_expensive_model:!0}:
 {}});if(l?.confirm_required)return xe(e,c=>({...c,applyingPick:!1,pickConfirm:{message:String(l.confirm_message||"This model costs more to run.")}})),{ok:!1,confirm:!0};xe(e,c=>Kn(c,{model:r.model,provider:r.
 provider}))}r.effort&&(await Ue("config.set",{session_id:n.runtime,key:"reasoning",value:r.effort}),xe(e,l=>Kn(l,{reasoning_effort:r.effort})));let i=r.fast===!0&&r.model&&r.fastOk===!1?!1:r.fast;typeof i==
 "boolean"&&(await Ue("config.set",{session_id:n.runtime,key:"fast",value:i?"fast":"normal"}),xe(e,l=>Kn(l,{fast:i}))),xe(e,l=>{let{heldPick:c,applyingPick:d,pickConfirm:u,...p}=l,f=c&&c!==r?c:null;return f?
-{...p,heldPick:f}:p});let s=Ke.get()[e];return s?.heldPick&&!s.busy&&En(e),{ok:!0}}catch(i){let{message:s}=le(i);return Np.set(e,Date.now()),xe(e,l=>{let{heldPick:c,applyingPick:d,pickConfirm:u,...p}=l;
-return p}),P.notify({kind:"error",message:`Could not switch: ${s}`}),{ok:!1}}}o(En,"applyBuildPick");async function Bp(e,t=3e4){let n=Date.now();for(;Date.now()-n<t;){let r=Ke.get()[e];if((Np.get(e)??
+{...p,heldPick:f}:p});let s=ke.get()[e];return s?.heldPick&&!s.busy&&En(e),{ok:!0}}catch(i){let{message:s}=ae(i);return Np.set(e,Date.now()),xe(e,l=>{let{heldPick:c,applyingPick:d,pickConfirm:u,...p}=l;
+return p}),P.notify({kind:"error",message:`Could not switch: ${s}`}),{ok:!1}}}o(En,"applyBuildPick");async function Bp(e,t=3e4){let n=Date.now();for(;Date.now()-n<t;){let r=ke.get()[e];if((Np.get(e)??
 0)>=n)return{ok:!1};if(!r?.heldPick||r.pickConfirm)return{ok:!0};r.applyingPick?await new Promise(i=>setTimeout(i,25)):await En(e)}return{ok:!0}}o(Bp,"settleBuildPick");function Cp(e){xe(e,t=>{let{heldPick:n,
-pickConfirm:r,applyingPick:i,...s}=t;return s})}o(Cp,"cancelBuildPick");var AA=200;function yA(e){let t=hi(e);return e.some(n=>n.kind==="tools"&&n.tools.some(r=>{let i=r.info?.helpers;return r.name===Xn&&(r.state==="running"||i&&!i.results.length&&i.started.some(s=>!gi(t,
-i,s)))}))}o(yA,"helpersMayRun");async function Rp(e){let t=Ke.get()[e];if(!(!t?.runtime||!yA(t.items??[])))try{let n=await Ue("subagent.list",{session_id:t.runtime});Array.isArray(n?.subagents)&&xe(e,
-r=>({...r,helpers:up(r.helpers,n.subagents)}))}catch{}}o(Rp,"refreshHelpers");async function Ei(e,t){let n=Ke.get()[e]?.runtime;if(!n||!t.length)return;let r=await Promise.all(t.map(s=>Ue("subagent.in\
-terrupt",{session_id:n,subagent_id:s}).then(l=>l?.found===!1?"It had already finished.":null,l=>le(l).message))),i=r.find(Boolean);i&&r.every(Boolean)&&P.notify({kind:"error",message:`Could not stop t\
-he helper: ${i}`})}o(Ei,"stopHelpers");async function Mp(e,t,n=null){let r=Ke.get()[e]?.runtime;return r?Ue("session.transcript",{session_id:r,subagent_id:t,order:"oldest",limit:AA,...n?{cursor:n}:{}}):
-null}o(Mp,"readHelperTranscript");function wA(e){return typeof e.text=="string"&&e.text?e.text:typeof e.content=="string"?e.content:Array.isArray(e.content)?e.content.map(t=>t?.type==="text"&&typeof t.text=="string"?t.text:"").join(""):
-""}o(wA,"messageText");function vA(e,t,n,r){if(!e)return null;let{steps:i,finished:s}=e;if(r===i.length){let c=i[n];return!s.has(c)&&(c.name===t.name||t.name==="tool")?c:null}let l=i.filter(c=>c.name===
-t.name&&!s.has(c));return l.length===1?l[0]:null}o(vA,"matchingStep");function Si(e,t=!1,n=null){let r=[],i=bp(n),s=new Map,l=!1,c=null,d=0,u=o(()=>{if(l){let f=r.findLast(m=>m.kind==="user"&&!m.followup)?.
+pickConfirm:r,applyingPick:i,...s}=t;return s})}o(Cp,"cancelBuildPick");var xA=200;function AA(e){let t=hi(e);return e.some(n=>n.kind==="tools"&&n.tools.some(r=>{let i=r.info?.helpers;return r.name===Qn&&(r.state==="running"||i&&!i.results.length&&i.started.some(s=>!gi(t,
+i,s)))}))}o(AA,"helpersMayRun");async function Rp(e){let t=ke.get()[e];if(!(!t?.runtime||!AA(t.items??[])))try{let n=await Ue("subagent.list",{session_id:t.runtime});Array.isArray(n?.subagents)&&xe(e,
+r=>({...r,helpers:up(r.helpers,n.subagents)}))}catch{}}o(Rp,"refreshHelpers");async function Ei(e,t){let n=ke.get()[e]?.runtime;if(!n||!t.length)return;let r=await Promise.all(t.map(s=>Ue("subagent.in\
+terrupt",{session_id:n,subagent_id:s}).then(l=>l?.found===!1?"It had already finished.":null,l=>ae(l).message))),i=r.find(Boolean);i&&r.every(Boolean)&&P.notify({kind:"error",message:`Could not stop t\
+he helper: ${i}`})}o(Ei,"stopHelpers");async function Mp(e,t,n=null){let r=ke.get()[e]?.runtime;return r?Ue("session.transcript",{session_id:r,subagent_id:t,order:"oldest",limit:xA,...n?{cursor:n}:{}}):
+null}o(Mp,"readHelperTranscript");function yA(e){return typeof e.text=="string"&&e.text?e.text:typeof e.content=="string"?e.content:Array.isArray(e.content)?e.content.map(t=>t?.type==="text"&&typeof t.text=="string"?t.text:"").join(""):
+""}o(yA,"messageText");function wA(e,t,n,r){if(!e)return null;let{steps:i,finished:s}=e;if(r===i.length){let c=i[n];return!s.has(c)&&(c.name===t.name||t.name==="tool")?c:null}let l=i.filter(c=>c.name===
+t.name&&!s.has(c));return l.length===1?l[0]:null}o(wA,"matchingStep");function Si(e,t=!1,n=null){let r=[],i=bp(n),s=new Map,l=!1,c=null,d=0,u=o(()=>{if(l){let f=r.findLast(m=>m.kind==="user"&&!m.followup)?.
 at??null;r.push({kind:"end",status:"complete",at:c,startedAt:f,history:!0})}l=!1,s.clear()},"closeTurn"),p=o((f,m)=>{let h={id:`history-${d++}`,gatewayId:f.id,name:f.name,args:Nr(f.args),report:os(f.name,
 f.args),state:f.name===Sr?"unknown":"done",startedAt:m},b=r[r.length-1];return b?.kind==="tools"?b.tools.push(h):r.push({kind:"tools",tools:[h]}),h},"addTool");for(let f of Array.isArray(e)?e:[]){if(!f||
-f.display_kind==="hidden")continue;let m=wA(f),h=Number.isFinite(f.timestamp)&&f.timestamp>0?f.timestamp:null,b=h===null?null:h*1e3;if(f.role==="user"){if(!m.trim())continue;if(fi({...f,text:m})){let x=mi(
+f.display_kind==="hidden")continue;let m=yA(f),h=Number.isFinite(f.timestamp)&&f.timestamp>0?f.timestamp:null,b=h===null?null:h*1e3;if(f.role==="user"){if(!m.trim())continue;if(fi({...f,text:m})){let x=mi(
 f,m);u(),r.push({kind:"user",text:x.title,at:b,notice:x});continue}let y=f.display_kind==="steer";y||u(),r.push({kind:"user",text:m,at:b,followup:y})}else if(f.role==="assistant"){l=!0;let y=xp(f,i);y&&
 r.push({kind:"thought",open:!1,held:!0,text:y,at:b}),m.trim()&&r.push({kind:"assistant",open:!1,text:m,at:b});for(let x of Array.isArray(f.tool_calls)?f.tool_calls:[]){let K=x?.id??null,v=x?.function?.
 name??x?.name,E=rn(K,v,x?.function?.arguments??x?.args).map(w=>p(w,b));K&&s.set(K,{name:v,steps:E,finished:new Set})}}else if(f.role==="tool"){l=!0;let y=f.tool_call_id??null,x=f.name??f.tool_name,K=s.
-get(y),v=rn(y,x,f.args),E=m||f.content,w=kn(E),S=bi({result:w}),C=v.length===1&&(!K||K.steps.length===1),R=K?.name==="tool_call"&&v.length===1&&["tool_call","tool"].includes(v[0].name),B;R&&(C||S)?B=K.
-steps.filter(N=>!K.finished.has(N)):B=v.map((N,T)=>{let O=vA(K,N,T,v.length)??p(N,b);return O.args=O.args??Nr(N.args),O});for(let N of B)N.finishedAt=b,b&&N.startedAt&&(N.duration=Math.max(0,(b-N.startedAt)/
-1e3)),C&&typeof y=="string"&&h!==null&&(N.resultCall={id:y,timestamp:h}),E&&(N.info=xi(N.name,E,C)??N.info,S?N.state="failed":N.state==="unknown"&&(N.info?.buildRef||w?.ok===!0||w?.structuredContent?.
-success===!0)&&(N.state="done")),K?.steps.includes(N)&&K.finished.add(N);K&&(R||K.finished.size===K.steps.length)&&s.delete(y)}b&&(c=b)}if(t)for(let[f,{steps:m,finished:h}]of s)for(let b of m.filter(y=>!h.
+get(y),v=rn(y,x,f.args),E=m||f.content,w=kn(E),S=bi({result:w}),C=v.length===1&&(!K||K.steps.length===1),R=K?.name==="tool_call"&&v.length===1&&["tool_call","tool"].includes(v[0].name),N;R&&(C||S)?N=K.
+steps.filter(B=>!K.finished.has(B)):N=v.map((B,T)=>{let O=wA(K,B,T,v.length)??p(B,b);return O.args=O.args??Nr(B.args),O});for(let B of N)B.finishedAt=b,b&&B.startedAt&&(B.duration=Math.max(0,(b-B.startedAt)/
+1e3)),C&&typeof y=="string"&&h!==null&&(B.resultCall={id:y,timestamp:h}),E&&(B.info=xi(B.name,E,C)??B.info,S?B.state="failed":B.state==="unknown"&&(B.info?.buildRef||w?.ok===!0||w?.structuredContent?.
+success===!0)&&(B.state="done")),K?.steps.includes(B)&&K.finished.add(B);K&&(R||K.finished.size===K.steps.length)&&s.delete(y)}b&&(c=b)}if(t)for(let[f,{steps:m,finished:h}]of s)for(let b of m.filter(y=>!h.
 has(y)))Object.assign(b,{state:"running",callId:f,turn:null});else u();return r}o(Si,"historyItems");var cs=o(e=>e.items[e.items.length-1],"lastItem");function Ye(e){let t=cs(e);return(t?.kind==="assistant"||t?.kind==="thought")&&t.open?{...e,items:[...e.items.slice(0,-1),{...t,open:!1}]}:e}o(Ye,"sea\
 lText");function Pp(e,t,n,r){let i=cs(e);return i?.kind===t&&i.open?{...e,items:[...e.items.slice(0,-1),{...i,text:i.text+n}]}:{...e,items:[...Ye(e).items,{kind:t,open:!0,text:n,at:r}]}}o(Pp,"appendTe\
 xt");function Sl(e,t,n){if(!t)return e;let r=o(i=>i.callId===t&&i.state==="running"&&i.turn===(e.turn??null),"matches");for(let i=e.items.length-1;i>=0;i--){let s=e.items[i];if(s.kind==="user"&&!s.followup||
 s.kind==="end")break;if(s.kind==="tools"&&s.tools.some(r)){let l=[...e.items];return l[i]={...s,tools:s.tools.map(c=>r(c)?n(c):c)},{...e,items:l}}}return e}o(Sl,"updateTool");function Br(e,t=Date.now()){
-return t-(e.lastEventAt??0)>500?{...e,lastEventAt:t}:e}o(Br,"touched");function kA(e){if(!e.busy)return!1;for(let t=e.items.length-1;t>=0;t--){let n=e.items[t];if(n.kind==="user"&&!n.followup||n.kind===
-"end")return!1;if(n.kind==="tools"&&n.tools.some(r=>r.name===Xn&&r.state==="running"))return!0}return!1}o(kA,"waitsOnHelpers");function to(e,t){return e.activity===t?e:{...e,activity:t}}o(to,"withActi\
+return t-(e.lastEventAt??0)>500?{...e,lastEventAt:t}:e}o(Br,"touched");function vA(e){if(!e.busy)return!1;for(let t=e.items.length-1;t>=0;t--){let n=e.items[t];if(n.kind==="user"&&!n.followup||n.kind===
+"end")return!1;if(n.kind==="tools"&&n.tools.some(r=>r.name===Qn&&r.state==="running"))return!0}return!1}o(vA,"waitsOnHelpers");function to(e,t){return e.activity===t?e:{...e,activity:t}}o(to,"withActi\
 vity");function Cr(e,t,n=Date.now()){let r=Ye(e).items.map(i=>i.kind==="tools"&&i.tools.some(s=>s.state==="running")?{...i,tools:i.tools.map(s=>s.state==="running"?{...s,state:t==="interrupted"?"stopp\
 ed":"done"}:s)}:i);return{...e,items:[...r,{kind:"end",status:t,at:n,startedAt:e.turnStartedAt??null}],busy:!1,waiting:!1,turnText:0,activity:null,turnStartedAt:null,lastCompleteAt:n,lastEventAt:n}}o(
 Cr,"endTurn");function Ni(e){return Array.isArray(e)?e.filter(t=>t?.status==="unknown"&&typeof t.admission_id=="string").map(t=>({id:t.admission_id})):[]}o(Ni,"lostTurns");function Tp(e,t){return(Array.
 isArray(e)?e:[]).filter(n=>n?.status==="queued"&&typeof n.text=="string"&&n.text).map(n=>fi(n)?{kind:"user",text:n.text,at:t,helperNotice:!0}:{kind:"user",text:n.text,at:t})}o(Tp,"queuedTurns");var Nl=o(
 e=>(e?.queued??[]).filter(t=>!t.helperNotice),"waitingMessages");function Op(e,t){let n=t.payload??{},r=t.replay_epoch??n.replay_epoch;if(typeof r=="string"&&r!==e.epoch&&(e={...e,epoch:r,seq:null,segments:{}}),
 typeof t.seq=="number"){if(typeof e.seq=="number"&&t.seq<=e.seq)return e;e={...e,seq:t.seq}}let i=Date.now();if(t.type?.startsWith("tool.")&&n.turn_id&&e.turn&&(n.turn_id!==e.turn||!e.busy&&cs(e)?.kind===
-"end"))return e;if(pi.includes(t.type)){let s=dp(e.helpers,t,i);return s===e.helpers?e:kA(e)?Br({...e,helpers:s},i):{...e,helpers:s}}switch(t.type){case"message.start":{let s=!e.busy||cs(e)?.kind==="e\
+"end"))return e;if(pi.includes(t.type)){let s=dp(e.helpers,t,i);return s===e.helpers?e:vA(e)?Br({...e,helpers:s},i):{...e,helpers:s}}switch(t.type){case"message.start":{let s=!e.busy||cs(e)?.kind==="e\
 nd",[l,...c]=s?e.queued??[]:[];if(n.display_kind===xl){let d=mi(n);e={...Ye(e),items:[...Ye(e).items,{kind:"user",text:d.title,at:i,notice:d}],queued:l?.helperNotice?c:e.queued}}else if(l){let d=l.helperNotice?
 {kind:"user",text:l.text,at:i}:{...l,at:i};e={...Ye(e),items:[...Ye(e).items,d],queued:c}}return{...Ye(e),busy:!0,turn:n.turn_id??null,turnText:0,segments:{},activity:"thinking",turnStartedAt:e.busy&&
 e.turnStartedAt?e.turnStartedAt:i,lastEventAt:i}}case"message.delta":{if(n.text==null)return Ye(e);let s=String(n.text);if(typeof n.offset=="number"){let l=`${n.turn_id??""}:${n.segment??0}`,c=e.segments?.[l]??
@@ -355,25 +355,25 @@ c?"error":"complete",i)}case"approval.request":case"clarify.request":{let s=n.re
 e).items,{kind:t.type==="approval.request"?"approval":"clarify",payload:n,requestId:s}]}}case"approval.settled":case"clarify.settled":{let s=n.request_id??n.prompt_id??null,l=e.items.map(c=>s&&c.requestId===
 s&&!c.answered?{...c,answered:"answered"}:c);return{...e,items:l,waiting:l.some(c=>c.requestId&&!c.answered)}}case"session.info":{let s=Kn(e,n);if(!Array.isArray(n.pending))return s;let l=Ni(n.pending),
 c=s.lost??[],u=l.length!==c.length||l.some((p,f)=>p.id!==c[f].id)?{...s,lost:l}:s;return l.length&&u.busy&&n.running===!1?{...u,busy:!1,waiting:!1,activity:null,turnStartedAt:null}:u}case"error":{let s={
-...Ye(e),items:[...Ye(e).items,{kind:"error",text:String(n.message??"Something went wrong.")}]};return e.busy?Cr(s,"error",i):{...s,busy:!1,waiting:!1}}default:return e}}o(Op,"reduceChat");var Bl=new Map;function KA(e){return!!(e?.busy&&e.items.some(t=>t.kind==="tools"&&t.tools.some(n=>n.state==="running")))}o(KA,"toolRunning");function EA(e,t){let n=new Set(t.map(l=>l.id)),r=new Set(e.
+...Ye(e),items:[...Ye(e).items,{kind:"error",text:String(n.message??"Something went wrong.")}]};return e.busy?Cr(s,"error",i):{...s,busy:!1,waiting:!1}}default:return e}}o(Op,"reduceChat");var Bl=new Map;function kA(e){return!!(e?.busy&&e.items.some(t=>t.kind==="tools"&&t.tools.some(n=>n.state==="running")))}o(kA,"toolRunning");function KA(e,t){let n=new Set(t.map(l=>l.id)),r=new Set(e.
 items.filter(l=>l.requestId).map(l=>l.requestId)),i=e.items.map(l=>l.requestId&&!l.answered&&!n.has(l.requestId)?{...l,answered:"answered elsewhere"}:l),s=t.filter(l=>!r.has(l.id)).map(l=>({kind:l.method===
 "approval"?"approval":"clarify",requestId:l.id,payload:l.params??{}}));return s.length||i.some((l,c)=>l!==e.items[c])?{...e,items:[...i,...s],waiting:s.length>0||i.some(l=>l.requestId&&!l.answered)}:e}
-o(EA,"mergeOpenRequests");async function SA(e){Bl.delete(e);let t=Ke.get()[e];if(!(!t?.runtime||!t.busy)){try{let n=await Ue("session.resume",{session_id:e,omit_messages:!0}),r=(Array.isArray(n?.open_requests)?
-n.open_requests:[]).filter(i=>i&&typeof i.id=="string"&&(i.method==="clarify"||i.method==="approval"));xe(e,i=>{let s=EA(i,r);return n?.running===!1&&!r.length&&s.busy?Cr(s,"complete"):s}),xe(e,i=>i.unreachable?
-{...i,unreachable:0}:i),!Ke.get()[e]?.busy&&Ke.get()[e]?.heldPick&&En(e)}catch{xe(e,n=>({...n,unreachable:(n.unreachable??0)+1}))}Ke.get()[e]?.busy&&ds(e,KA(Ke.get()[e])?2500:4e3)}}o(SA,"checkOpenRequ\
-ests");function ds(e,t=1200){Bl.has(e)||Bl.set(e,setTimeout(()=>{SA(e)},t))}o(ds,"schedulePromptCheck");var no={once:"Allow once",session:"Allow for this chat",always:"Always allow",deny:"Deny"};async function Bi(e,t){let n=Ke.get()[e];if(!(n?.runtime||n?.opening)){t??=n?.game,xe(e,r=>({...r,game:t,opening:!0,failure:null})),await Kl();try{let r=await Ue("session.resume",{session_id:e,display_projection:!0},
-6e4),i=r?.session_id;i&&Dt.set(i,e);let s=typeof r?.running=="boolean"?r.running:!!Ke.get()[e]?.busy,l=r?.pending??r?.info?.pending_submissions,c=Date.now(),d=Si(r?.messages,s,r?.display_messages);xe(
+o(KA,"mergeOpenRequests");async function EA(e){Bl.delete(e);let t=ke.get()[e];if(!(!t?.runtime||!t.busy)){try{let n=await Ue("session.resume",{session_id:e,omit_messages:!0}),r=(Array.isArray(n?.open_requests)?
+n.open_requests:[]).filter(i=>i&&typeof i.id=="string"&&(i.method==="clarify"||i.method==="approval"));xe(e,i=>{let s=KA(i,r);return n?.running===!1&&!r.length&&s.busy?Cr(s,"complete"):s}),xe(e,i=>i.unreachable?
+{...i,unreachable:0}:i),!ke.get()[e]?.busy&&ke.get()[e]?.heldPick&&En(e)}catch{xe(e,n=>({...n,unreachable:(n.unreachable??0)+1}))}ke.get()[e]?.busy&&ds(e,kA(ke.get()[e])?2500:4e3)}}o(EA,"checkOpenRequ\
+ests");function ds(e,t=1200){Bl.has(e)||Bl.set(e,setTimeout(()=>{EA(e)},t))}o(ds,"schedulePromptCheck");var no={once:"Allow once",session:"Allow for this chat",always:"Always allow",deny:"Deny"};async function Bi(e,t){let n=ke.get()[e];if(!(n?.runtime||n?.opening)){t??=n?.game,xe(e,r=>({...r,game:t,opening:!0,failure:null})),await Kl();try{let r=await Ue("session.resume",{session_id:e,display_projection:!0},
+6e4),i=r?.session_id;i&&Dt.set(i,e);let s=typeof r?.running=="boolean"?r.running:!!ke.get()[e]?.busy,l=r?.pending??r?.info?.pending_submissions,c=Date.now(),d=Si(r?.messages,s,r?.display_messages);xe(
 e,u=>({...Kn(u,r?.info),runtime:i,opening:!1,items:d,queued:Tp(l,c),lost:Ni(l),lostFailure:null,missing:!1,busy:s,turn:null,activity:s?u.activity??"thinking":null,turnStartedAt:s?u.turnStartedAt??Date.
-now():null,lastEventAt:Date.now(),unreachable:0})),t&&NA(e,t,d),Rp(e)}catch(r){let{message:i}=le(r),s=r?.code===4007||/^session not found$/i.test(i.trim());xe(e,l=>({...l,opening:!1,failure:i,missing:s}))}}}
-o(Bi,"openBuildChat");async function NA(e,t,n){let r=n.flatMap(l=>l.kind==="tools"?l.tools:[]).filter(l=>l.name===Sr&&l.state==="unknown"&&l.resultCall&&!l.args?.sourcePath);if(!r.length)return;let i=await di(
+now():null,lastEventAt:Date.now(),unreachable:0})),t&&SA(e,t,d),Rp(e)}catch(r){let{message:i}=ae(r),s=r?.code===4007||/^session not found$/i.test(i.trim());xe(e,l=>({...l,opening:!1,failure:i,missing:s}))}}}
+o(Bi,"openBuildChat");async function SA(e,t,n){let r=n.flatMap(l=>l.kind==="tools"?l.tools:[]).filter(l=>l.name===Sr&&l.state==="unknown"&&l.resultCall&&!l.args?.sourcePath);if(!r.length)return;let i=await di(
 t,e).catch(()=>!1),s=new Set(r.filter(l=>ui(l,i)));s.size&&xe(e,l=>({...l,items:l.items.map(c=>c.kind==="tools"&&c.tools.some(d=>s.has(d))?{...c,tools:c.tools.map(d=>s.has(d)?{...d,state:"done"}:d)}:c)}))}
-o(NA,"confirmStoredBuilds");async function ro(e){if(Ke.get()[e]?.opening)return;for(let[r,i]of Dt)i===e&&Dt.delete(r);xe(e,r=>({...r,runtime:null,seq:null,epoch:null,segments:{},failure:null})),await Bi(
-e);let n=Ke.get()[e];n?.runtime&&n.busy&&ds(e)}o(ro,"reopenBuildChat");async function Cl(e,t=null){await Kl();let n={...t?.model&&t?.provider?{model:t.model,provider:t.provider}:{},...t?.effort?{reasoning_effort:t.
+o(SA,"confirmStoredBuilds");async function ro(e){if(ke.get()[e]?.opening)return;for(let[r,i]of Dt)i===e&&Dt.delete(r);xe(e,r=>({...r,runtime:null,seq:null,epoch:null,segments:{},failure:null})),await Bi(
+e);let n=ke.get()[e];n?.runtime&&n.busy&&ds(e)}o(ro,"reopenBuildChat");async function Cl(e,t=null){await Kl();let n={...t?.model&&t?.provider?{model:t.model,provider:t.provider}:{},...t?.effort?{reasoning_effort:t.
 effort}:{},...typeof t?.fast=="boolean"&&El.has(t?.provider)?{fast:t.fast}:{}},r=await Ue("session.create",{hidden:!0,source:"gui",...n},6e4),i=r?.stored_session_id??r?.session_id,s=r?.session_id,l=r?.
 info;if(!i||!s)throw new Error("Hermes did not return a session.");if(r.message_count>0||r.messages?.length)throw new Error("Hermes returned an existing conversation. Your message was not sent.");if(n.
 model&&(l?.model!==n.model||l?.provider!==n.provider))throw new Error(`Hermes did not confirm ${n.model} (${n.provider}) for the new conversation. Your message was not sent.`);return Dt.set(s,i),xe(i,
-c=>({...Kn(c,l),runtime:s,title:e,items:[]})),i}o(Cl,"createBuildChat");async function Rr(e,t,n=t,r=[],{mustLand:i=!1,assetChange:s=null}={}){if(ut())return P.notify({kind:"warning",message:jt}),!1;if(!Ke.
-get()[e]?.runtime&&(await Bi(e),ut()))return P.notify({kind:"warning",message:jt}),!1;let l=Ke.get()[e],c=l?.runtime&&!l.busy&&l.heldPick?await Bp(e):{ok:!0},d=Ke.get()[e];if(s&&(d?.assetChange!==s||!yi(
+c=>({...Kn(c,l),runtime:s,title:e,items:[]})),i}o(Cl,"createBuildChat");async function Rr(e,t,n=t,r=[],{mustLand:i=!1,assetChange:s=null}={}){if(ut())return P.notify({kind:"warning",message:jt}),!1;if(!ke.
+get()[e]?.runtime&&(await Bi(e),ut()))return P.notify({kind:"warning",message:jt}),!1;let l=ke.get()[e],c=l?.runtime&&!l.busy&&l.heldPick?await Bp(e):{ok:!0},d=ke.get()[e];if(s&&(d?.assetChange!==s||!yi(
 d)))return!1;let u=Date.now(),p=!!d?.runtime,f=!!d?.lost?.length,m=!!d?.busy||f,h=Kp();if(xe(e,b=>({...b,busy:p&&!f,activity:p&&!f?"thinking":b.activity,turnStartedAt:p&&!f?b.busy&&b.turnStartedAt?b.turnStartedAt:
 u:b.turnStartedAt,lastEventAt:u,items:[...Ye(b).items,{kind:"user",text:n,at:u,submission:h,followup:!!b.busy,...s?{assetChange:s}:{},...b.info?.model?{model:b.info.model,effort:b.info.effort??""}:{},
 ...r.length?{attachments:r}:{}}]})),!d?.runtime)return xe(e,b=>({...b,items:[...b.items,{kind:"error",text:"This conversation could not be opened, so the message was not sent."}]})),!i;if(!c.ok)return xe(
@@ -382,92 +382,92 @@ map(ap).join(`
 `)}
 ${t}`:t,y=await Ue("prompt.submit",{session_id:d.runtime,submission_id:h,text:b});m&&(y?.status==="queued"||y?.status==="streaming")&&xe(e,x=>{let K=x.items.findIndex(C=>C.submission===h);if(K===-1)return x;
 let v={...x.items[K],followup:!1},E=x.items.filter(C=>C.submission!==h);if(y.status==="queued")return{...x,items:E,queued:[...x.queued??[],v]};let w=E.findIndex((C,R)=>R>=K&&C.kind==="end"),S=w===-1?K:
-w+1;return{...x,items:[...E.slice(0,S),v,...E.slice(S)]}})}catch(b){let{message:y}=le(b);return xe(e,x=>Cr({...x,items:[...x.items,{kind:"error",text:y,resend:{text:t,shown:n,attachments:r}}]},"error")),
-/not.?found|4007|unknown session/i.test(y)&&ro(e),!i}return!0}o(Rr,"sendBuildChat");async function Rl(e){let t=Ke.get()[e];t?.runtime&&await Ue("session.interrupt",{session_id:t.runtime}).catch(()=>{})}
-o(Rl,"stopBuildChat");async function Ip(e){let t=Ke.get()[e];if(!(!t?.runtime||t.resuming)){if(ut()){P.notify({kind:"warning",message:jt});return}xe(e,n=>({...n,resuming:!0,lostFailure:null}));try{let n=await Ue(
+w+1;return{...x,items:[...E.slice(0,S),v,...E.slice(S)]}})}catch(b){let{message:y}=ae(b);return xe(e,x=>Cr({...x,items:[...x.items,{kind:"error",text:y,resend:{text:t,shown:n,attachments:r}}]},"error")),
+/not.?found|4007|unknown session/i.test(y)&&ro(e),!i}return!0}o(Rr,"sendBuildChat");async function Rl(e){let t=ke.get()[e];t?.runtime&&await Ue("session.interrupt",{session_id:t.runtime}).catch(()=>{})}
+o(Rl,"stopBuildChat");async function Ip(e){let t=ke.get()[e];if(!(!t?.runtime||t.resuming)){if(ut()){P.notify({kind:"warning",message:jt});return}xe(e,n=>({...n,resuming:!0,lostFailure:null}));try{let n=await Ue(
 "session.resume",{session_id:e,omit_messages:!0},6e4),r=n?.session_id??t.runtime,i=n?.pending??n?.info?.pending_submissions??[];for(let l of Ni(i)){if(ut()){xe(e,c=>({...c,resuming:!1})),P.notify({kind:"\
 warning",message:jt});return}await Ue("prompt.resolve_unknown",{session_id:r,admission_id:l.id})}let s=Array.isArray(i)&&i.some(l=>l?.status==="queued");xe(e,l=>({...l,lost:[],resuming:!1})),s||await Rr(
-e,"Your last turn was cut off when Hermes restarted. Continue where you left off.","Continue")}catch(n){xe(e,r=>({...r,resuming:!1,lostFailure:le(n).message}))}}}o(Ip,"resumeBuildChat");async function Ml(e,t,n){
-let r=Ke.get()[e];if(!r?.runtime)return;let i=t.payload??{},s;if(t.requestId&&t.kind==="clarify")s=(async()=>{try{for(let[l,c]of Object.entries(n??{}))await Ue("clarify.lock",{request_id:t.requestId,question_id:l,
-answer:c??""})}catch(l){if(!le(l).notLoaded)throw l;if((await Ue("request.answer",{id:t.requestId,result:{answers:n,outcome:"submitted"}}))?.status==="expired")throw new Error("That question has alrea\
+e,"Your last turn was cut off when Hermes restarted. Continue where you left off.","Continue")}catch(n){xe(e,r=>({...r,resuming:!1,lostFailure:ae(n).message}))}}}o(Ip,"resumeBuildChat");async function Ml(e,t,n){
+let r=ke.get()[e];if(!r?.runtime)return;let i=t.payload??{},s;if(t.requestId&&t.kind==="clarify")s=(async()=>{try{for(let[l,c]of Object.entries(n??{}))await Ue("clarify.lock",{request_id:t.requestId,question_id:l,
+answer:c??""})}catch(l){if(!ae(l).notLoaded)throw l;if((await Ue("request.answer",{id:t.requestId,result:{answers:n,outcome:"submitted"}}))?.status==="expired")throw new Error("That question has alrea\
 dy closed.")}})();else if(t.kind==="approval")s=Ue("approval.respond",{session_id:r.runtime,choice:n,...i.request_id?{request_id:i.request_id}:{}});else{let l=i.prompt_id??i.request_id,c=typeof n=="st\
 ring"?n:Object.values(n??{}).filter(Boolean).join("; ");s=Ue("clarify.respond",{session_id:r.runtime,answer:c,...l?{request_id:l}:{}})}try{await s;let l=typeof n=="string"?n:Object.values(n??{}).map(d=>d??
 "skipped").join("; "),c=typeof n=="string"?[no[n]??n]:Object.values(n??{}).map(d=>String(d??"skipped"));xe(e,d=>({...d,waiting:!1,items:d.items.map(u=>u===t||t.requestId&&u.requestId===t.requestId?{...u,
-answered:l,answers:c}:u)}))}catch(l){P.notify({kind:"error",message:`Could not answer Hermes: ${le(l).message}`})}}o(Ml,"answerBuildPrompt");function Mr(e){let t=ct();t&&typeof P.openSession=="functio\
-n"&&P.openSession(e,t.profile?{profile:t.profile}:{}).catch(n=>P.notify({kind:"error",message:`Could not open the chat: ${le(n).message}`}))}o(Mr,"openInFullChat");var it=o(e=>String(e??"").split(/[\\/]/).filter(Boolean).pop()??"","baseName"),us=o(e=>typeof e=="string"&&(e.startsWith("/")||/^[a-zA-Z]:[\\/]/.test(e)||e.startsWith("file://")),"isAbsolute"),ps=o((e,t)=>e?
+answered:l,answers:c}:u)}))}catch(l){P.notify({kind:"error",message:`Could not answer Hermes: ${ae(l).message}`})}}o(Ml,"answerBuildPrompt");function Mr(e){let t=ct();t&&typeof P.openSession=="functio\
+n"&&P.openSession(e,t.profile?{profile:t.profile}:{}).catch(n=>P.notify({kind:"error",message:`Could not open the chat: ${ae(n).message}`}))}o(Mr,"openInFullChat");var it=o(e=>String(e??"").split(/[\\/]/).filter(Boolean).pop()??"","baseName"),us=o(e=>typeof e=="string"&&(e.startsWith("/")||/^[a-zA-Z]:[\\/]/.test(e)||e.startsWith("file://")),"isAbsolute"),ps=o((e,t)=>e?
 `${e.replace(/[\\/]+$/,"")}/${t.replace(/^\.?[\\/]+/,"")}`:null,"joinPath");function Ci({item:e,onRemove:t=null,disabled:n=!1}){let r=e.name||it(e.path);return g("span",{className:e.image?"cs-b-chip mention pic":"cs-b-chip mention",title:e.path,children:[e.image?a("img",{alt:"",
-src:e.image}):"@",r,t?a("button",{"aria-label":`Remove ${r}`,className:"cs-b-x",disabled:n,onClick:o(()=>t(e),"onClick"),type:"button",children:a(q,{name:"close",size:10})}):null]})}o(Ci,"AttachmentCh\
-ip");var Kt=bn(null),Sn=new Map,sn=new Map,Mi=new Set,$n=new Set,Ol=he(0),Dp=200,Pl=32*1024*1024,BA=15e3,so={state:"loading"},Up={state:"none"},Ri=0,Tl=0,Il=!1,qp=o((e,t,n)=>JSON.stringify([n,e,t]),"assetK\
-ey"),Dl=o(e=>Sn.get(e)??sn.get(e),"findAsset"),Gp=o(e=>!!e?.failedAt&&Date.now()-e.failedAt>BA,"expired");function Ul(e){let t=sn.get(e);t&&(Ri-=t.bytes,sn.delete(e),Mi.delete(e))}o(Ul,"dropCachedAsse\
-t");function CA(e){let{dataUrl:t="",...n}=e.result.asset??{},r=2*(e.key.length+t.length+JSON.stringify(n).length),i=sn.size<Dp&&Ri+r<=Pl;if(!(r>Pl||!e.listeners.size&&!i))for(e.bytes=r,sn.set(e.key,e),
-e.listeners.size||Mi.add(e.key),Ri+=r;sn.size>Dp||Ri>Pl;)Ul(Mi.values().next().value??sn.keys().next().value)}o(CA,"keepCachedAsset");async function RA(e){let{path:t,version:n,root:r}=e,i=Up;try{let s=typeof n==
+src:e.image}):"@",r,t?a("button",{"aria-label":`Remove ${r}`,className:"cs-b-x",disabled:n,onClick:o(()=>t(e),"onClick"),type:"button",children:a(G,{name:"close",size:10})}):null]})}o(Ci,"AttachmentCh\
+ip");var Kt=bn(null),Sn=new Map,sn=new Map,Mi=new Set,_n=new Set,Ol=he(0),Dp=200,Pl=32*1024*1024,NA=15e3,so={state:"loading"},Up={state:"none"},Ri=0,Tl=0,Il=!1,qp=o((e,t,n)=>JSON.stringify([n,e,t]),"assetK\
+ey"),Dl=o(e=>Sn.get(e)??sn.get(e),"findAsset"),Gp=o(e=>!!e?.failedAt&&Date.now()-e.failedAt>NA,"expired");function Ul(e){let t=sn.get(e);t&&(Ri-=t.bytes,sn.delete(e),Mi.delete(e))}o(Ul,"dropCachedAsse\
+t");function BA(e){let{dataUrl:t="",...n}=e.result.asset??{},r=2*(e.key.length+t.length+JSON.stringify(n).length),i=sn.size<Dp&&Ri+r<=Pl;if(!(r>Pl||!e.listeners.size&&!i))for(e.bytes=r,sn.set(e.key,e),
+e.listeners.size||Mi.add(e.key),Ri+=r;sn.size>Dp||Ri>Pl;)Ul(Mi.values().next().value??sn.keys().next().value)}o(BA,"keepCachedAsset");async function CA(e){let{path:t,version:n,root:r}=e,i=Up;try{let s=typeof n==
 "string"&&n.startsWith("reply:")&&Number(n.slice(6))||null,l=typeof n=="string"&&n.startsWith("kept:")?n.slice(5):null,c=await Oe(nu,{path:t,root:r,...l?{version:l}:s?{at:s}:{}},2e4);i=c?.ok&&typeof c.
 dataUrl=="string"?{state:"ok",asset:c}:{state:"none",code:c?.code??null}}catch{}if(Sn.get(e.key)===e&&!(!e.listeners.size&&(Sn.delete(e.key),i.state!=="ok"))){e.result=i,e.failedAt=i.state==="ok"?0:Date.
-now(),CA(e);for(let s of e.listeners)s(i)}}o(RA,"loadAsset");function MA(){for(Il=!1;Tl<4&&$n.size;){let e=$n.values().next().value;if($n.delete(e),!e.listeners.size){Sn.delete(e.key);continue}Tl+=1,RA(
-e).finally(()=>{Tl-=1,Wp()})}}o(MA,"pumpAssets");function Wp(){!Il&&$n.size&&(Il=!0,queueMicrotask(MA))}o(Wp,"scheduleAssetPump");function ql(e,t,n,r){let i=qp(e,t,n),s=Dl(i),l=Gp(s);if(s?l?(Ul(i),s.result=
-so,s.failedAt=0,$n.add(s)):sn.delete(i)&&(sn.set(i,s),Mi.delete(i)):(s={key:i,path:e,version:t,root:n,listeners:new Set,result:so,failedAt:0},$n.add(s)),Sn.set(i,s),s.listeners.add(r),Wp(),l)for(let c of s.
-listeners)c(s.result);else s.result!==so&&r(s.result);return()=>{s.listeners.delete(r),s.listeners.size||queueMicrotask(()=>{s.listeners.size||Sn.get(i)!==s||($n.delete(s)||s.result!==so)&&Sn.delete(i)})}}
+now(),BA(e);for(let s of e.listeners)s(i)}}o(CA,"loadAsset");function RA(){for(Il=!1;Tl<4&&_n.size;){let e=_n.values().next().value;if(_n.delete(e),!e.listeners.size){Sn.delete(e.key);continue}Tl+=1,CA(
+e).finally(()=>{Tl-=1,Wp()})}}o(RA,"pumpAssets");function Wp(){!Il&&_n.size&&(Il=!0,queueMicrotask(RA))}o(Wp,"scheduleAssetPump");function ql(e,t,n,r){let i=qp(e,t,n),s=Dl(i),l=Gp(s);if(s?l?(Ul(i),s.result=
+so,s.failedAt=0,_n.add(s)):sn.delete(i)&&(sn.set(i,s),Mi.delete(i)):(s={key:i,path:e,version:t,root:n,listeners:new Set,result:so,failedAt:0},_n.add(s)),Sn.set(i,s),s.listeners.add(r),Wp(),l)for(let c of s.
+listeners)c(s.result);else s.result!==so&&r(s.result);return()=>{s.listeners.delete(r),s.listeners.size||queueMicrotask(()=>{s.listeners.size||Sn.get(i)!==s||(_n.delete(s)||s.result!==so)&&Sn.delete(i)})}}
 o(ql,"subscribeAsset");function fs(...e){let t=new Set(e.filter(Boolean)),n=o(r=>t.has(r.path)||t.has(r.result.asset?.path),"matches");for(let[r,i]of sn)n(i)&&Ul(r);for(let[r,i]of Sn)n(i)&&(Sn.delete(
-r),$n.delete(i));Ol.set(Ol.get()+1)}o(fs,"forgetAsset");function Gl(){return re(Ol)}o(Gl,"usePutBack");function Ut(e,t){let n=Gl(),r=ze(Kt),i=e?qp(e,t,r):null,s=i?Gp(Dl(i)):!1,l=ge(c=>e?ql(e,t,r,c):()=>{},
-[e,t,r,n,s]);return eu(l,()=>i?Dl(i)?.result??so:Up)}o(Ut,"useAsset");function er(e,t){let n=ze(Kt),r=Ut(e,t),{state:i,asset:s}=r,l=F(null);ke(()=>{i!=="loading"&&(l.current=i==="ok"?{path:e,version:t,
-root:n,asset:s}:null)},[e,t,n,i,s]);let c=l.current;return i==="loading"&&c?.path===e&&c.version===t&&c.root===n?{state:"ok",asset:c.asset}:r}o(er,"useAssetPreview");var zp=new Map([[14743759,0],[8831084,1],[3172432,2],[464929,3]]),Fp=new WeakMap;function tr(e,t){let n=t?t.join(","):"plain",r=Fp.get(e);if(r||(r=new Map,Fp.set(e,r)),r.has(n))return r.get(n);let i=document.
+r),_n.delete(i));Ol.set(Ol.get()+1)}o(fs,"forgetAsset");function Gl(){return ne(Ol)}o(Gl,"usePutBack");function Ut(e,t){let n=Gl(),r=ze(Kt),i=e?qp(e,t,r):null,s=i?Gp(Dl(i)):!1,l=be(c=>e?ql(e,t,r,c):()=>{},
+[e,t,r,n,s]);return eu(l,()=>i?Dl(i)?.result??so:Up)}o(Ut,"useAsset");function $n(e,t){let n=ze(Kt),r=Ut(e,t),{state:i,asset:s}=r,l=F(null);ve(()=>{i!=="loading"&&(l.current=i==="ok"?{path:e,version:t,
+root:n,asset:s}:null)},[e,t,n,i,s]);let c=l.current;return i==="loading"&&c?.path===e&&c.version===t&&c.root===n?{state:"ok",asset:c.asset}:r}o($n,"useAssetPreview");var zp=new Map([[14743759,0],[8831084,1],[3172432,2],[464929,3]]),Fp=new WeakMap;function er(e,t){let n=t?t.join(","):"plain",r=Fp.get(e);if(r||(r=new Map,Fp.set(e,r)),r.has(n))return r.get(n);let i=document.
 createElement("canvas");i.width=e.naturalWidth,i.height=e.naturalHeight;let s=i.getContext("2d");if(!s)return e;s.drawImage(e,0,0);try{let l=s.getImageData(0,0,i.width,i.height),c=l.data,d=t?.map(u=>parseInt(
 String(u).replace("#",""),16));for(let u=0;u<c.length;u+=4){let p=c[u]<<16|c[u+1]<<8|c[u+2];if(p===6684416||c[u]<130&&c[u+1]>215&&c[u+2]<80)c[u+3]=0;else if(d&&zp.has(p)){let f=d[zp.get(p)];c[u]=f>>16&
-255,c[u+1]=f>>8&255,c[u+2]=f&255}}s.putImageData(l,0,0)}catch{}return r.set(n,i),i}o(tr,"paintSheet");function Wl(e){return e<16?0:e/2-8}o(Wl,"spriteOriginX");function Pr(e,t,n,{width:r,height:i,left:s,
+255,c[u+1]=f>>8&255,c[u+2]=f&255}}s.putImageData(l,0,0)}catch{}return r.set(n,i),i}o(er,"paintSheet");function Wl(e){return e<16?0:e/2-8}o(Wl,"spriteOriginX");function Pr(e,t,n,{width:r,height:i,left:s,
 top:l,scale:c,flip:d=!1}){let u=Wl(r);for(let p of n??[]){let f=u+(Number(p.x)||0),m=Number(p.y)||0,h=!!p.flipX!==d,b=d?r-f-8:f,y=i-16-m;e.save(),e.translate(s+(b+(h?8:0))*c,l+(y+(p.flipY?16:0))*c),e.
 scale(h?-1:1,p.flipY?-1:1),e.drawImage(t,Number(p.sliceX)||0,Number(p.sliceY)||0,8,16,0,0,8*c,16*c),e.restore()}}o(Pr,"drawSpriteFrame");function jp(e){let t=e?.animations??[],n=o(r=>r.some(i=>i.length),
 "filled");return t.map(r=>{if(n(r.frames))return{...r,flip:!1};if(e.flipLeft&&/left/i.test(r.name)){let i=t.find(s=>s.name===r.name.replace(/left/i,l=>l==="Left"?"Right":"right"));if(i&&n(i.frames))return{
 ...r,frames:i.frames,flip:!0}}return null}).filter(Boolean)}o(jp,"spriteAnimations");function Pi(e){let t=Number(e);return Number.isFinite(t)&&t>=0&&t<255?(t+1)*1e3/60:250}o(Pi,"spriteFrameMs");function Lp(e,t){
-return Object.assign(e,{naturalHeight:t.naturalHeight,naturalWidth:t.naturalWidth})}o(Lp,"canvasImage");function oo({asset:e,onOpen:t,size:n="sm",fresh:r=!1}){let{state:i,asset:s}=er(e.path,e.version);return i==="none"?null:i==="loading"?a("span",{"aria-hidden":!0,className:`cs-b-th ${n} loading`}):a("b\
+return Object.assign(e,{naturalHeight:t.naturalHeight,naturalWidth:t.naturalWidth})}o(Lp,"canvasImage");function oo({asset:e,onOpen:t,size:n="sm",fresh:r=!1}){let{state:i,asset:s}=$n(e.path,e.version);return i==="none"?null:i==="loading"?a("span",{"aria-hidden":!0,className:`cs-b-th ${n} loading`}):a("b\
 utton",{"aria-label":`Look closer at ${s.name}`,className:`cs-b-th ${n}${r?" fresh":""}`,onClick:o(l=>{l.stopPropagation(),t?.(e,l.currentTarget)},"onClick"),title:`${s.name} · ${s.width}×${s.height}`,
 type:"button",children:a(Nn,{animate:n==="lg",loaded:s})})}o(oo,"AssetThumb");function Yp({loaded:e,animate:t=!1,className:n="cs-b-spr"}){let r=F(null),i=zl(e.dataUrl),s=e.sprite,l=s.moving?.frames?.length>
 1?s.moving:null,c=t&&l?l.frames:null,[d,u]=M(0),p=Pi(s.animSpeed);U(()=>{if(!c)return;let y=setInterval(()=>u(x=>(x+1)%c.length),p);return()=>clearInterval(y)},[c?.length,p]);let f=c?c[d%c.length]:s.standing?.
-tiles,m=c?!!l.flip:!!s.standing?.flip,h=s.canvasWidth??s.frameWidth??16,b=s.canvasHeight??s.frameHeight??16;return ke(()=>{let y=r.current,x=y?.getContext?.("2d");if(!x||!i)return;let K=4;y.width=h*K,
-y.height=b*K,x.imageSmoothingEnabled=!1,x.clearRect(0,0,y.width,y.height);let v=tr(i,s.palette??null);f?.length?Pr(x,v,f,{flip:m,height:b,left:0,scale:K,top:0,width:h}):x.drawImage(v,0,0,s.frameWidth??
+tiles,m=c?!!l.flip:!!s.standing?.flip,h=s.canvasWidth??s.frameWidth??16,b=s.canvasHeight??s.frameHeight??16;return ve(()=>{let y=r.current,x=y?.getContext?.("2d");if(!x||!i)return;let K=4;y.width=h*K,
+y.height=b*K,x.imageSmoothingEnabled=!1,x.clearRect(0,0,y.width,y.height);let v=er(i,s.palette??null);f?.length?Pr(x,v,f,{flip:m,height:b,left:0,scale:K,top:0,width:h}):x.drawImage(v,0,0,s.frameWidth??
 h,s.frameHeight??b,0,0,h*K,b*K)},[i,f,m,h,b,s.palette?.join(",")]),a("canvas",{"aria-hidden":!0,className:n,ref:r,style:{aspectRatio:`${h} / ${b}`}})}o(Yp,"SpriteImage");function Nn({loaded:e,animate:t=!1}){
 return e.sprite?a(Yp,{animate:t,loaded:e}):a("img",{alt:"",draggable:!1,src:e.dataUrl})}o(Nn,"SheetFrame");function Hp({asset:e,className:t,fallback:n=null}){let{state:r,asset:i}=Ut(e.path,e.version);
 return r!=="ok"?n:i.sprite?a(Yp,{className:t?`cs-b-spr ${t}`:"cs-b-spr",loaded:i}):a("img",{alt:"",className:t,draggable:!1,src:i.dataUrl})}o(Hp,"AssetImage");function Vp({assets:e,onOpen:t,size:n="sm",
 max:r=6,freshFrom:i=null}){if(!e.length)return null;let s=e.slice(-r);return g("span",{className:"cs-b-strip",children:[...s.map(l=>a(oo,{asset:l,fresh:i!=null&&l.at!=null&&l.at>=i,onOpen:t,size:n},`${l.
 path}#${l.version}`)),e.length>s.length?a("span",{className:"cs-b-more",children:`+${e.length-s.length}`}):null]})}o(Vp,"AssetStrip");function zl(e){let[t,n]=M(null);return U(()=>{if(!e){n(null);return}
-let r=!0,i=document.createElement("img");return i.onload=()=>r&&n(i),i.src=e,()=>{r=!1}},[e]),t}o(zl,"useImage");function Qp({image:e,frame:t,scale:n,className:r}){let i=F(null);return ke(()=>{let s=i.
+let r=!0,i=document.createElement("img");return i.onload=()=>r&&n(i),i.src=e,()=>{r=!1}},[e]),t}o(zl,"useImage");function Qp({image:e,frame:t,scale:n,className:r}){let i=F(null);return ve(()=>{let s=i.
 current;if(!s||!e||!t?.w||!t?.h)return;let l=s.getContext?.("2d");l&&(s.width=t.w*n,s.height=t.h*n,l.imageSmoothingEnabled=!1,l.clearRect(0,0,s.width,s.height),l.drawImage(e,t.x,t.y,t.w,t.h,0,0,t.w*n,
 t.h*n))},[e,t?.x,t?.y,t?.w,t?.h,n]),a("canvas",{className:r,ref:i})}o(Qp,"FrameCanvas");function Xp(e,t=16){try{let n=document.createElement("canvas");n.width=Math.min(e.naturalWidth,512),n.height=Math.
 min(e.naturalHeight,512);let r=n.getContext("2d");if(!r)return[];r.drawImage(e,0,0);let{data:i}=r.getImageData(0,0,n.width,n.height),s=new Map;for(let l=0;l<i.length;l+=4){if(i[l+3]<128)continue;let c=`\
 #${[i[l],i[l+1],i[l+2]].map(d=>d.toString(16).padStart(2,"0")).join("")}`;if(s.set(c,(s.get(c)??0)+1),s.size>Math.max(64,t))break}return[...s].sort((l,c)=>c[1]-l[1]).slice(0,t).map(([l])=>l)}catch{return[]}}
-o(Xp,"imagePalette");var Zp=/(^|\s)@([^\s@]{0,40})$/,Fl=o(e=>typeof requestAnimationFrame=="function"?requestAnimationFrame(e):e(),"later"),PA={cover:"Game cover",sprite:"Sprite",background:"Background",ui:"Interface",image:"\
+o(Xp,"imagePalette");var Zp=/(^|\s)@([^\s@]{0,40})$/,Fl=o(e=>typeof requestAnimationFrame=="function"?requestAnimationFrame(e):e(),"later"),MA={cover:"Game cover",sprite:"Sprite",background:"Background",ui:"Interface",image:"\
 Image"};function Jp({items:e,query:t,index:n,onPick:r,onHover:i}){return g("div",{className:"cs-b-mention",role:"listbox",children:[g("div",{className:"cs-b-mention-head",children:[a("span",{className:"\
 cs-eyebrow",children:"Assets"}),a("span",{className:"cs-faint",children:e===null?"Loading…":t?`matching “${t}”`:`${e.length} in this game`})]}),e&&e.length?e.map((s,l)=>g("button",{"aria-selecte\
-d":l===n,className:"cs-b-mention-row",onClick:o(()=>r(s),"onClick"),onMouseDown:o(c=>c.preventDefault(),"onMouseDown"),onMouseEnter:o(()=>i(l),"onMouseEnter"),role:"option",type:"button",children:[a(TA,
-{asset:{path:s.path,version:`list:${s.modifiedAt}`}}),a("b",{children:s.name}),a("span",{className:"cs-faint",children:PA[s.kind]??"Image"})]},s.path)):e?a("p",{className:"cs-small cs-faint",children:t?
-"No asset matches that.":`No pictures yet. They show up here as ${se} draws them.`}):null]})}o(Jp,"MentionPicker");function _p(e,t){let[n,r]=M(null);return U(()=>{if(!e){r(!1);return}let i=!0;return Oe(
-su,{game:e},2e4).then(s=>i&&r(s?.ok&&Array.isArray(s.assets)?s.assets:!1)).catch(()=>i&&r(!1)),()=>{i=!1}},[e,t]),n}o(_p,"useProjectAssets");function TA({asset:e,size:t="sm",animate:n=!1}){let{state:r,
-asset:i}=Ut(e.path,e.version);return a("span",{"aria-hidden":!0,className:`cs-b-th ${t}${r==="loading"?" loading":""}`,children:r==="ok"?a(Nn,{animate:n,loaded:i}):null})}o(TA,"AssetTile");function Ti(e,t,n=""){let r=Jn.get(),i=r[e];Jn.set({...r,[e]:{seq:(i?.seq??0)+1,text:n,attach:t}})}o(Ti,"attachToBuild");function $p({busy:e,disabled:t,placeholder:n,onSend:r,onStop:i,stored:s=null,status:l=null,
-picker:c=null,game:d=null,fresh:u=!1,ask:p=null}){let[f,m]=M(""),[h,b]=M([]),[y,x]=M(null),[K,v]=M(0),E=re(Jn)[s??""]??null,w=F(null),S=_p(y&&d?d.id:null,y?"open":"closed"),C=(y?.query??"").toLowerCase(),
-R=Array.isArray(S)?S.filter(k=>!C||String(k.name).toLowerCase().includes(C)||String(k.file??"").toLowerCase().includes(C)).slice(0,8):S===!1?[]:null;U(()=>{if(E&&!E.used){Jn.set({...Jn.get(),[s??""]:{
+d":l===n,className:"cs-b-mention-row",onClick:o(()=>r(s),"onClick"),onMouseDown:o(c=>c.preventDefault(),"onMouseDown"),onMouseEnter:o(()=>i(l),"onMouseEnter"),role:"option",type:"button",children:[a(PA,
+{asset:{path:s.path,version:`list:${s.modifiedAt}`}}),a("b",{children:s.name}),a("span",{className:"cs-faint",children:MA[s.kind]??"Image"})]},s.path)):e?a("p",{className:"cs-small cs-faint",children:t?
+"No asset matches that.":`No pictures yet. They show up here as ${re} draws them.`}):null]})}o(Jp,"MentionPicker");function _p(e,t){let[n,r]=M(null);return U(()=>{if(!e){r(!1);return}let i=!0;return Oe(
+su,{game:e},2e4).then(s=>i&&r(s?.ok&&Array.isArray(s.assets)?s.assets:!1)).catch(()=>i&&r(!1)),()=>{i=!1}},[e,t]),n}o(_p,"useProjectAssets");function PA({asset:e,size:t="sm",animate:n=!1}){let{state:r,
+asset:i}=Ut(e.path,e.version);return a("span",{"aria-hidden":!0,className:`cs-b-th ${t}${r==="loading"?" loading":""}`,children:r==="ok"?a(Nn,{animate:n,loaded:i}):null})}o(PA,"AssetTile");function Ti(e,t,n=""){let r=Zn.get(),i=r[e];Zn.set({...r,[e]:{seq:(i?.seq??0)+1,text:n,attach:t}})}o(Ti,"attachToBuild");function $p({busy:e,disabled:t,placeholder:n,onSend:r,onStop:i,stored:s=null,status:l=null,
+picker:c=null,game:d=null,fresh:u=!1,ask:p=null}){let[f,m]=M(""),[h,b]=M([]),[y,x]=M(null),[K,v]=M(0),E=ne(Zn)[s??""]??null,w=F(null),S=_p(y&&d?d.id:null,y?"open":"closed"),C=(y?.query??"").toLowerCase(),
+R=Array.isArray(S)?S.filter(k=>!C||String(k.name).toLowerCase().includes(C)||String(k.file??"").toLowerCase().includes(C)).slice(0,8):S===!1?[]:null;U(()=>{if(E&&!E.used){Zn.set({...Zn.get(),[s??""]:{
 ...E,used:!0}}),E.attach?.length&&b(A=>gl(A,E.attach)),E.text&&m(A=>A.trim()?`${A.trimEnd()}
-${E.text}`:E.text);let k=o(()=>w.current?.focus?.(),"focus");typeof requestAnimationFrame=="function"?requestAnimationFrame(k):k()}},[E?.seq,s]),ke(()=>{let k=w.current;k&&(k.style.height="auto",k.style.
-height=`${Math.min(k.scrollHeight,200)}px`)},[f]);let B=o((k,A)=>{let I=d?Zp.exec(k.slice(0,A??k.length)):null;I?(x({start:(A??k.length)-I[2].length-1,query:I[2]}),v(0)):x(null)},"track"),N=o(k=>{if(!k||
-!y||t)return;let A=w.current,I=A?.selectionStart??f.length,D=`${f.slice(0,y.start)}${f.slice(I)}`.replace(/^\s+$/,"");m(D),b(W=>gl(W,[{path:k.path,name:k.name}])),x(null),Fl(()=>{A?.focus?.(),A?.setSelectionRange?.(
-y.start,y.start)})},"choose"),T=o(()=>{let k=w.current,A=k?.selectionStart??f.length,I=f.slice(0,A),D=I&&!/\s$/.test(I)?" @":"@",W=`${I}${D}${f.slice(A)}`;m(W),x({start:A+D.length-1,query:""}),v(0),Fl(
+${E.text}`:E.text);let k=o(()=>w.current?.focus?.(),"focus");typeof requestAnimationFrame=="function"?requestAnimationFrame(k):k()}},[E?.seq,s]),ve(()=>{let k=w.current;k&&(k.style.height="auto",k.style.
+height=`${Math.min(k.scrollHeight,200)}px`)},[f]);let N=o((k,A)=>{let I=d?Zp.exec(k.slice(0,A??k.length)):null;I?(x({start:(A??k.length)-I[2].length-1,query:I[2]}),v(0)):x(null)},"track"),B=o(k=>{if(!k||
+!y||t)return;let A=w.current,I=A?.selectionStart??f.length,D=`${f.slice(0,y.start)}${f.slice(I)}`.replace(/^\s+$/,"");m(D),b(q=>gl(q,[{path:k.path,name:k.name}])),x(null),Fl(()=>{A?.focus?.(),A?.setSelectionRange?.(
+y.start,y.start)})},"choose"),T=o(()=>{let k=w.current,A=k?.selectionStart??f.length,I=f.slice(0,A),D=I&&!/\s$/.test(I)?" @":"@",q=`${I}${D}${f.slice(A)}`;m(q),x({start:A+D.length-1,query:""}),v(0),Fl(
 ()=>{k?.focus?.(),k?.setSelectionRange?.(A+D.length,A+D.length)})},"openPicker"),O=o(async()=>{let k=f.trim();!k&&!h.length||t||u&&!await r(k,h)||(m(""),b([]),x(null),u||r(k,h))},"send");return p?g("d\
-iv",{className:"cs-b-comp asking",children:[l,p,e?a("div",{className:"cs-b-comp-row",children:[a("span",{className:"cs-grow"},"grow"),a(ot,{label:`Stop ${se}`,children:g("button",{"aria-label":"Stop",
+iv",{className:"cs-b-comp asking",children:[l,p,e?a("div",{className:"cs-b-comp-row",children:[a("span",{className:"cs-grow"},"grow"),a(ot,{label:`Stop ${re}`,children:g("button",{"aria-label":"Stop",
 className:"cs-b-stop",onClick:i,type:"button",children:[a("i",{}),a("span",{className:"cs-sr",children:"Stop"})]})},"stop")]}):null]}):g("div",{className:"cs-b-comp",children:[l,y&&d&&!t?a(Jp,{index:K,
-items:R,onHover:v,onPick:N,query:y.query}):null,h.length?a("div",{className:"cs-b-chips",children:h.map(k=>a(Ci,{item:k,disabled:t,onRemove:o(A=>b(I=>I.filter(D=>Zn(D)!==Zn(A))),"onRemove")},Zn(k)))}):
-null,a("textarea",{"aria-label":"Message Hermes",disabled:t,onBlur:o(()=>x(null),"onBlur"),onChange:o(k=>{m(k.target.value),B(k.target.value,k.target.selectionStart)},"onChange"),onKeyDown:o(k=>{if(y&&
+items:R,onHover:v,onPick:B,query:y.query}):null,h.length?a("div",{className:"cs-b-chips",children:h.map(k=>a(Ci,{item:k,disabled:t,onRemove:o(A=>b(I=>I.filter(D=>Xn(D)!==Xn(A))),"onRemove")},Xn(k)))}):
+null,a("textarea",{"aria-label":"Message Hermes",disabled:t,onBlur:o(()=>x(null),"onBlur"),onChange:o(k=>{m(k.target.value),N(k.target.value,k.target.selectionStart)},"onChange"),onKeyDown:o(k=>{if(y&&
 d){let A=R?.length??0;if(k.key==="Escape"){k.preventDefault(),x(null);return}if(A&&(k.key==="ArrowDown"||k.key==="ArrowUp")){k.preventDefault(),v(I=>(I+(k.key==="ArrowDown"?1:A-1))%A);return}if(A&&(k.
-key==="Enter"||k.key==="Tab")&&!k.shiftKey){k.preventDefault(),N(R[Math.min(K,A-1)]);return}}k.key==="Enter"&&!k.shiftKey&&!k.nativeEvent?.isComposing&&(k.preventDefault(),O())},"onKeyDown"),placeholder:n,
-ref:w,rows:1,value:f}),g("div",{className:"cs-b-comp-row",children:[d?a(ot,{label:"Point at a sprite, background or cover",children:a("span",{style:{display:"inline-flex"},children:g(G,{"aria-label":"\
-Mention an asset",disabled:t,onClick:T,size:"sm",variant:"ghost",children:["@",a("span",{className:"cs-lbl",children:"Asset"})]})})}):null,c,a("span",{className:"cs-grow"}),e?a(ot,{label:`Stop ${se}`,
+key==="Enter"||k.key==="Tab")&&!k.shiftKey){k.preventDefault(),B(R[Math.min(K,A-1)]);return}}k.key==="Enter"&&!k.shiftKey&&!k.nativeEvent?.isComposing&&(k.preventDefault(),O())},"onKeyDown"),placeholder:n,
+ref:w,rows:1,value:f}),g("div",{className:"cs-b-comp-row",children:[d?a(ot,{label:"Point at a sprite, background or cover",children:a("span",{style:{display:"inline-flex"},children:g(W,{"aria-label":"\
+Mention an asset",disabled:t,onClick:T,size:"sm",variant:"ghost",children:["@",a("span",{className:"cs-lbl",children:"Asset"})]})})}):null,c,a("span",{className:"cs-grow"}),e?a(ot,{label:`Stop ${re}`,
 children:g("button",{"aria-label":"Stop",className:"cs-b-stop",onClick:i,type:"button",children:[a("i",{}),a("span",{className:"cs-sr",children:"Stop"})]})}):null,a("button",{"aria-label":"Send",className:"\
-cs-b-send",disabled:t||!f.trim()&&!h.length,onClick:O,type:"button",children:[a(q,{name:"arrow-up",size:14},"icon"),a("span",{className:"cs-sr",children:"Send"},"label")]})]})]})}o($p,"BuildComposer");var Tr=[["none","Off","No extra thinking"],["minimal","Minimal","Fastest. Fine for small tweaks"],["low","Low","Quick edits: text, colours, timing"],["medium","Medium","Most changes"],["high","High","\
+cs-b-send",disabled:t||!f.trim()&&!h.length,onClick:O,type:"button",children:[a(G,{name:"arrow-up",size:14},"icon"),a("span",{className:"cs-sr",children:"Send"},"label")]})]})]})}o($p,"BuildComposer");var Tr=[["none","Off","No extra thinking"],["minimal","Minimal","Fastest. Fine for small tweaks"],["low","Low","Quick edits: text, colours, timing"],["medium","Medium","Most changes"],["high","High","\
 New mechanics, tricky bugs"],["xhigh","X-high","Big features, whole levels"],["max","Max","Slowest, uses the most of your plan"]],Oi=o(e=>Tr.find(([t])=>t===e)?.[1]??(e==="ultra"?"Ultra":e||"Default"),
 "effortLabel");function nt(e){let t=String(e??"").split("/").pop(),n=[];t=t.replace(/\[(\d+)m\]$/i,(s,l)=>(n.push(`${l}M`),"")),t=t.replace(/-(\d+)k$/i,(s,l)=>(n.push(`${l}K`),"")),t=t.replace(/-\d{8}$/,
 "");let r=[];for(let s of t.split("-").filter(Boolean)){let l=r[r.length-1];/^\d+$/.test(s)&&l&&/\d$/.test(l)?r[r.length-1]=`${l}.${s}`:r.push(s)}return{name:r.map(s=>/^gpt$/i.test(s)?"GPT":/^[a-z]/.test(
 s)?s[0].toUpperCase()+s.slice(1):s).join(" ").replace(/^GPT (\d)/,"GPT-$1")||String(e??""),tags:n}}o(nt,"modelName");var ef=o(e=>(String(e??"?").replace(/[^A-Za-z0-9]/g,"")[0]??"?").toUpperCase(),"pro\
 viderMark");function Or(e){let t=e.map(r=>String(r.name??r.slug??"?").replace(/[^A-Za-z0-9]/g,"")),n=t.map(r=>(r[0]??"?").toUpperCase());return new Map(e.map((r,i)=>[r.slug,n.filter(s=>s===n[i]).length>
 1?n[i]+(t[i][1]??"").toLowerCase():n[i]]))}o(Or,"providerMarks");var tf=o(e=>String(e?.name??"a").replace(/^hermretro:/,"").replace(/[-_]/g," "),"guideName"),jl=o((e,t,n="a file")=>r=>{let i=it(r?.path??r?.file_path)||n;return[`${e} ${i}`,`${t} ${i}`]},"fileWords"),
-OA={music:"music",sound:"sound","music sound":"music and sound"},IA=o(e=>{let t=[...new Set((Array.isArray(e?.assets)?e.assets:[e]).map(i=>i?.kind))].sort(),n=t.filter(i=>i==="music"||i==="sound"),r=n.
-length===0?"art":n.length===t.length?OA[n.join(" ")]:"assets";return[`Adding ${r} to the game`,`Added ${r} to the game`]},"importWords"),DA={project_create:["Creating the project","Created the project"],
+TA={music:"music",sound:"sound","music sound":"music and sound"},OA=o(e=>{let t=[...new Set((Array.isArray(e?.assets)?e.assets:[e]).map(i=>i?.kind))].sort(),n=t.filter(i=>i==="music"||i==="sound"),r=n.
+length===0?"art":n.length===t.length?TA[n.join(" ")]:"assets";return[`Adding ${r} to the game`,`Added ${r} to the game`]},"importWords"),IA={project_create:["Creating the project","Created the project"],
 project_create_blank:["Creating the project","Created the project"],project_select:["Opening the project","Opened the project"],project_inspect:["Reading the project","Read the project"],project_inventory:[
 "Listing what’s in the game","Listed what’s in the game"],project_discover:["Looking for the project","Found the project"],project_refresh:["Checking the project","Checked the project"],scene_create:[
 "Adding a scene","Added a scene"],scene_update:["Editing a scene","Edited a scene"],scene_apply:["Editing the scene","Edited the scene"],scene_inspect:["Looking at a scene","Looked at a scene"],scene_delete:[
@@ -475,7 +475,7 @@ project_create_blank:["Creating the project","Created the project"],project_sele
 at a character"],actor_delete:["Removing a character","Removed a character"],trigger_create:["Adding a trigger","Added a trigger"],trigger_update:["Editing a trigger","Edited a trigger"],trigger_inspect:[
 "Looking at a trigger","Looked at a trigger"],trigger_delete:["Removing a trigger","Removed a trigger"],script_edit:["Writing a script","Wrote a script"],script_inspect:["Reading a script","Read a scr\
 ipt"],script_transition:["Linking two scenes","Linked two scenes"],event_describe:["Looking up script events","Looked up script events"],dialogue_update:["Writing dialogue","Wrote dialogue"],dialogue_analyze:[
-"Checking the dialogue fits","Checked the dialogue fits"],dialogue_preview:["Previewing dialogue","Previewed dialogue"],asset_import:IA,asset_inspect:["Inspecting the asset","Inspected the asset"],music_compose:[
+"Checking the dialogue fits","Checked the dialogue fits"],dialogue_preview:["Previewing dialogue","Previewed dialogue"],asset_import:OA,asset_inspect:["Inspecting the asset","Inspected the asset"],music_compose:[
 "Writing music","Wrote music"],asset_update:["Updating the art","Updated the art"],asset_delete:["Removing art","Removed art"],sprite_edit:["Tuning a sprite","Tuned a sprite"],sprite_inspect:["Looking\
  at a sprite","Looked at a sprite"],sprite_preview:["Previewing a sprite","Previewed a sprite"],sprite_contact_sheet:["Laying out the animation","Laid out the animation"],palette_create:["Making a pal\
 ette","Made a palette"],palette_update:["Changing a palette","Changed a palette"],palette_assign:["Colouring the scene","Coloured the scene"],palette_paint:["Painting colours","Painted colours"],palette_inspect:[
@@ -500,7 +500,7 @@ Looked at ${t}`]},"vision_analyze"),web_search:["Searching the web","Searched th
 "Handing a task to a helper","A helper finished a task"],image_generate:["Generating an image","Generated an image"],desktop_preview:["Opening a preview","Opened a preview"],clarify:o(e=>{let t=Array.
 isArray(e?.questions)?e.questions.length:1;return["Asking you",`Asked you ${t===1?"a question":`${t} questions`}`]},"clarify")},Ii=new Set(["tool_describe","tool_search","todo","memory","skill_manage",
 "skills_list","session_search","tool_call","session_status","build_report"]),Ll=new Set(["rom_build","web_build","web_preview","present_game"]),_e=o(e=>String(e??"").replace(/^chromatic_/,""),"shortTo\
-ol");function wt(e){let t=_e(e.name),n=DA[t],r=typeof n=="function"?n(e.args??{}):n;if(e.state==="unknown")return[r?.[0]??"Building","Build outcome unknown"];if(r)return r;let i=t.replace(/[_.]/g," ");
+ol");function wt(e){let t=_e(e.name),n=IA[t],r=typeof n=="function"?n(e.args??{}):n;if(e.state==="unknown")return[r?.[0]??"Building","Build outcome unknown"];if(r)return r;let i=t.replace(/[_.]/g," ");
 return[`Using ${i}`,`Used ${i}`]}o(wt,"stepWords");function nf(e){if(e.state==="failed"&&e.info?.error)return e.info.error;if(e.progress?.message)return e.progress.message;if(_e(e.name)==="terminal"&&
 e.args?.command)return e.args.command.split(`
 `)[0];let t=e.summary??e.preview??"";return typeof t=="string"?t:""}o(nf,"stepDetail");function rf(e,t){return typeof e!="string"||!/\.(png|gif|jpe?g|webp)$/i.test(e)?null:us(e)?e.replace(/^file:\/\//,
@@ -508,63 +508,62 @@ e.args?.command)return e.args.command.split(`
 dFrames");function of(e,t){let n=[],r=o(i=>{let s=rf(i,t);s&&!n.includes(s)&&n.push(s)},"add");r(e.image);for(let i of e.info?.images??[])r(i);r(e.args?.image_url),r(e.info?.assetPath??e.args?.assetPath);
 for(let i of e.info?.assetPaths??[])r(i);return r(e.info?.outputPath??e.args?.outputPath),e.state==="failed"?[]:n}o(of,"stepImages");function Bn(e){let t=String(e??"");return/[\\/]assets[\\/]sprites[\\/]/.
 test(t)?"Sprite":/[\\/]assets[\\/]backgrounds[\\/]/.test(t)?"Background":/[\\/]assets[\\/](ui|fonts)[\\/]/.test(t)?"Interface":/[\\/](playtests|frames)[\\/]/.test(t)?"Playtest frame":"Image"}o(Bn,"ass\
-etKind");var UA=/^[ \t]*MEDIA:[ \t]*([`"']?)(.+?\.(?:png|gif|jpe?g|webp))\1[ \t]*$/gim;function af(e,t){let n=[],r=0;for(let i of String(e??"").matchAll(UA)){let s=i[2].trim().replace(/^file:\/\//,""),l=us(s)?
+etKind");var DA=/^[ \t]*MEDIA:[ \t]*([`"']?)(.+?\.(?:png|gif|jpe?g|webp))\1[ \t]*$/gim;function af(e,t){let n=[],r=0;for(let i of String(e??"").matchAll(DA)){let s=i[2].trim().replace(/^file:\/\//,""),l=us(s)?
 s:ps(t,s);l&&(n.push({type:"text",text:e.slice(r,i.index)}),n.push({type:"image",path:l,line:i[0]}),r=i.index+i[0].length)}return n.push({type:"text",text:String(e??"").slice(r)}),n.filter(i=>i.type===
 "image"||i.text.trim())}o(af,"replySegments");function io(e,t){return e.flatMap(n=>af(n.text,t).filter(r=>r.type==="image").map(r=>({path:r.path,version:`reply:${n.at??""}`,kind:Bn(r.path),step:"In th\
-e reply",at:n.at??null})))}o(io,"replyAssets");function qA({asset:e,line:t,onOpen:n,featured:r}){let i=_r(),{state:s,code:l,asset:c}=er(e.path,e.version);if(s==="none")return js?a(js,l==="OTHER_GAME"?
+e reply",at:n.at??null})))}o(io,"replyAssets");function UA({asset:e,line:t,onOpen:n,featured:r}){let i=_r(),{state:s,code:l,asset:c}=$n(e.path,e.version);if(s==="none")return js?a(js,l==="OTHER_GAME"?
 {media:!1,previewOnly:!0,text:t}:{text:t}):null;if(r)return null;if(s==="loading")return a("span",{"aria-hidden":!0,className:"cs-b-rchip loading"});let d=c.kind==="sprite"?"Sprite":c.kind==="backgrou\
 nd"?"Background":/(^|[\\/])cover\.png$/i.test(e.path)?"Game cover":e.kind;return g("button",{"aria-label":`Look closer at ${c.name}`,className:"cs-b-rchip",id:i,onClick:o(u=>{u.stopPropagation(),n?.(e,
 u.currentTarget)},"onClick"),title:`${c.name} · ${c.width}×${c.height}`,type:"button",children:[a("span",{className:"cs-b-th sm",children:a(Nn,{loaded:c})}),g("span",{className:"cs-col",children:[a(
-"b",{children:c.sprite?.name||c.name}),a("span",{children:`${d} · ${c.width}×${c.height}`})]})]})}o(qA,"ReplyImage");var nr=Vo(({item:e,root:t,onOpenAsset:n,featuredPaths:r})=>{let i=af(e.text,t),s=io(
-[e],t),l=[];return i.forEach((c,d)=>{if(c.type==="image"){let u=s.find(m=>m.path===c.path),p=a(qA,{asset:u,featured:r.includes(u.path),line:c.line,onOpen:n},`m${d}`),f=l[l.length-1];f?.images?f.images.
+"b",{children:c.sprite?.name||c.name}),a("span",{children:`${d} · ${c.width}×${c.height}`})]})]})}o(UA,"ReplyImage");var tr=Vo(({item:e,root:t,onOpenAsset:n,featuredPaths:r})=>{let i=af(e.text,t),s=io(
+[e],t),l=[];return i.forEach((c,d)=>{if(c.type==="image"){let u=s.find(m=>m.path===c.path),p=a(UA,{asset:u,featured:r.includes(u.path),line:c.line,onOpen:n},`m${d}`),f=l[l.length-1];f?.images?f.images.
 push(p):l.push({images:[p],key:`r${d}`})}else l.push(js?a(js,{text:c.text},`t${d}`):a("span",{children:c.text},`t${d}`))}),a("div",{className:"cs-b-agent",children:l.map(c=>c?.images?a("div",{className:"\
 cs-b-rimgs",children:c.images},c.key):c)})},(e,t)=>e.item.text===t.item.text&&e.root===t.root&&e.onOpenAsset===t.onOpenAsset&&e.featuredPaths.length===t.featuredPaths.length&&e.featuredPaths.every((n,r)=>n===
-t.featuredPaths[r]));function lf(e,t){let n=Math.max(0,Math.round(t/1e3-e));return n<5?"just now":n<60?`${n}s ago`:n<3600?`${Math.round(n/60)} min ago`:`${Math.round(n/3600)} h ago`}o(lf,"ago");function rr(e,t=1e3){let[n,
-r]=M(()=>Date.now());return U(()=>{if(!e)return;r(Date.now());let i=setInterval(()=>r(Date.now()),t);return()=>clearInterval(i)},[e,t]),n}o(rr,"useNow");function ms(e){let t=Math.max(0,Math.round(e/1e3));
+t.featuredPaths[r]));function lf(e,t){let n=Math.max(0,Math.round(t/1e3-e));return n<5?"just now":n<60?`${n}s ago`:n<3600?`${Math.round(n/60)} min ago`:`${Math.round(n/3600)} h ago`}o(lf,"ago");function nr(e,t=1e3){let[n,
+r]=M(()=>Date.now());return U(()=>{if(!e)return;r(Date.now());let i=setInterval(()=>r(Date.now()),t);return()=>clearInterval(i)},[e,t]),n}o(nr,"useNow");function ms(e){let t=Math.max(0,Math.round(e/1e3));
 if(t<60)return`${t}s`;let n=Math.floor(t/60);return n<60?`${n}m ${String(t%60).padStart(2,"0")}s`:`${Math.floor(n/60)}h ${n%60}m`}o(ms,"spanWords");function hs(e){let t=Math.max(0,Math.floor(e/1e3));return`${Math.
 floor(t/60)}:${String(t%60).padStart(2,"0")}`}o(hs,"clock");function on(e){if(!e)return"";try{return new Date(e).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}catch{return""}}o(on,"timeOfDa\
-y");var GA={failed:"error",stopped:"debug-stop",unknown:"question"};function Di({tool:e,assets:t,onOpenAsset:n,freshFrom:r,named:i=!1}){let[s,l]=wt(e),c=e.state==="running",d=nf(e),u=typeof e.progress?.percent==
+y");var qA={failed:"error",stopped:"debug-stop",unknown:"question"};function Di({tool:e,assets:t,onOpenAsset:n,freshFrom:r,named:i=!1}){let[s,l]=wt(e),c=e.state==="running",d=nf(e),u=typeof e.progress?.percent==
 "number"?Math.max(0,Math.min(100,e.progress.percent)):null;return g("div",{className:"cs-b-tool","data-state":e.state,children:[g("div",{className:"cs-b-tool-line",children:[a("span",{className:"cs-b-\
-ico",children:c?a("i",{className:"cs-b-spin"}):a(q,{name:GA[e.state]??"check",size:12})}),a("span",{className:c?"cs-b-tool-name cs-b-shimmer":"cs-b-tool-name",children:c?s:e.state==="failed"?`${s} fai\
+ico",children:c?a("i",{className:"cs-b-spin"}):a(G,{name:qA[e.state]??"check",size:12})}),a("span",{className:c?"cs-b-tool-name cs-b-shimmer":"cs-b-tool-name",children:c?s:e.state==="failed"?`${s} fai\
 led`:l}),i?a("code",{className:"cs-b-tool-id",children:_e(e.name)}):null,d?a("span",{className:"cs-b-tool-detail",title:d,children:d}):null,t.length?a(Vp,{assets:t,freshFrom:r,onOpen:n,size:"xs"}):null,
 a("span",{className:"cs-grow"}),c?null:typeof e.duration=="number"&&e.duration>=1?a("span",{className:"cs-b-dur",children:ms(e.duration*1e3)}):null]}),u!=null&&c?a("div",{className:"cs-b-bar",children:a(
 "i",{style:{width:`${u}%`}})}):null]})}o(Di,"StepRow");function gs(e){let t=[],n=null;return e.forEach((r,i)=>{r.kind==="user"&&!r.followup||!n||n.ended&&r.kind!=="end"?(n={key:`t${i}`,user:r.kind==="user"?r:null,items:r.kind==="user"?[]:[r],ended:!1},t.push(
 n)):n.items.push(r),r.kind==="end"&&(n.ended=!0)}),t}o(gs,"deriveTurns");function Ui(e,t){let n=[],r=[],i=[],s=null,l=null,c=null,d=e.items.some(C=>C.kind==="clarify");for(let C of e.items)if((C.kind===
-"assistant"||C.kind==="thought")&&!C.held&&C.text.trim())n.push({type:C.kind==="thought"?"thought":"text",item:C});else if(C.kind==="tools")for(let R of C.tools){let B=_e(R.name),N=B==="build_report"&&
-R.state!=="failed"?R.info?.report??R.report:null;N&&(l=N,c=R.info?.reportedAt??R.finishedAt??R.startedAt??null),!Ii.has(B)&&!(B==="clarify"&&d)&&n.push({type:"step",tool:R})}else C.kind==="clarify"||C.
+"assistant"||C.kind==="thought")&&!C.held&&C.text.trim())n.push({type:C.kind==="thought"?"thought":"text",item:C});else if(C.kind==="tools")for(let R of C.tools){let N=_e(R.name),B=N==="build_report"&&
+R.state!=="failed"?R.info?.report??R.report:null;B&&(l=B,c=R.info?.reportedAt??R.finishedAt??R.startedAt??null),!Ii.has(N)&&!(N==="clarify"&&d)&&n.push({type:"step",tool:R})}else C.kind==="clarify"||C.
 kind==="approval"?C.answered?n.push({type:"asked",item:C}):r.push(C):C.kind==="error"?i.push(C):C.kind==="end"&&(s=C);let u=n.length;for(;s&&u>0&&n[u-1].type==="thought";)u--;let p=n.findIndex(C=>C.type!==
 "text"),f=p===-1||p>=u?u:p,m=Math.max(f,n.slice(0,u).findLastIndex(C=>C.type!=="text")+1),h=n.slice(0,f),b=n.slice(m,u),y=[...n.slice(f,m),...n.slice(u)].map(C=>C.type==="text"?{type:"note",item:C.item}:
-C),x=y.filter(C=>C.type==="step").map(C=>C.tool),K=[],v=[];for(let C of x){let R=sf(C,t),B=new Map;for(let N of of(C,t)){let T=K.findIndex(A=>A.path===N),O=zA.test(_e(C.name))&&(T===-1||K[T].looked);T!==
--1&&K.splice(T,1);let k={path:N,version:C.id,kind:Bn(N),step:wt(C)[1],at:C.startedAt??null,looked:O};K.push(k),B.set(N,k),!R.length&&!O&&k.kind==="Playtest frame"&&v.push(k)}for(let N of R)v.push(B.get(
-N))}let E=x.filter(C=>Ll.has(_e(C.name))),w=E[E.length-1]??null,S=[...x].reverse().find(C=>_e(C.name)==="present_game"&&C.state==="done")??null;return{intro:h.map(C=>C.item),outro:b.map(C=>C.item),replies:n.
+C),x=y.filter(C=>C.type==="step").map(C=>C.tool),K=[],v=[];for(let C of x){let R=sf(C,t),N=new Map;for(let B of of(C,t)){let T=K.findIndex(A=>A.path===B),O=WA.test(_e(C.name))&&(T===-1||K[T].looked);T!==
+-1&&K.splice(T,1);let k={path:B,version:C.id,kind:Bn(B),step:wt(C)[1],at:C.startedAt??null,looked:O};K.push(k),N.set(B,k),!R.length&&!O&&k.kind==="Playtest frame"&&v.push(k)}for(let B of R)v.push(N.get(
+B))}let E=x.filter(C=>Ll.has(_e(C.name))),w=E[E.length-1]??null,S=[...x].reverse().find(C=>_e(C.name)==="present_game"&&C.state==="done")??null;return{intro:h.map(C=>C.item),outro:b.map(C=>C.item),replies:n.
 filter(C=>C.type==="text").map(C=>C.item),entries:y,steps:x,prompts:r,errors:i,end:s,assets:K,frames:v,built:E.some(C=>C.state==="done"),buildFailed:w?.state==="failed"?w.info?.error??"The build faile\
-d.":null,buildState:Hl(Yl(e)),report:l,reportAt:c,note:S?.info?.note??null,unfinished:yl(l?.unfinished,S?.info?.unfinished),running:x.find(C=>C.state==="running")??null}}o(Ui,"turnParts");var WA=new Set(
-["rom_build","web_build"]);function Yl(e){let t=null;for(let n of e.items)if(n.kind==="tools")for(let r of n.tools)WA.has(_e(r.name))&&["done","failed","unknown"].includes(r.state)&&(t=r);return t}o(Yl,
+d.":null,buildState:Hl(Yl(e)),report:l,reportAt:c,note:S?.info?.note??null,unfinished:yl(l?.unfinished,S?.info?.unfinished),running:x.find(C=>C.state==="running")??null}}o(Ui,"turnParts");var GA=new Set(
+["rom_build","web_build"]);function Yl(e){let t=null;for(let n of e.items)if(n.kind==="tools")for(let r of n.tools)GA.has(_e(r.name))&&["done","failed","unknown"].includes(r.state)&&(t=r);return t}o(Yl,
 "lastCompile");function Hl(e){return e?e.state==="done"?"built":e.state:null}o(Hl,"compileState");function cf(e){return _e(e.name)==="rom_build"&&e.state!=="failed"&&!e.args?.sourcePath}o(cf,"isGameBu\
-ild");function qi(e){let t=[];return e.forEach((n,r)=>{let i=Yl(n),s=Hl(i);if(!s)return;let l=null,c=null,d=null,u=n.user?.at??null,p=null;for(let m of n.items)if(m.kind==="end")d=m.at??d,u=u??m.startedAt??
-null;else if(m.kind==="tools")for(let h of m.tools){_e(h.name)==="build_report"&&h.state!=="failed"?l=h.info?.report??h.report??l:_e(h.name)==="present_game"&&h.state==="done"&&(c=h.info?.unfinished??
-null);for(let b of h.state==="failed"?[]:h.info?.images??[])Bn(b)==="Playtest frame"&&(p={path:b,version:h.id,kind:"Playtest frame"});u=u??h.startedAt??null}let f=String(n.user?.text??"").trim().split(
-`
-`)[0];t.push({n:t.length+1,key:n.key,index:r,state:s,title:l?.title??(f?f.length>48?`${f.slice(0,47)}…`:f:`Build ${t.length+1}`),startAt:u,endAt:d,unfinished:!!yl(l?.unfinished,c),buildRef:cf(i)?i.info?.
-buildRef??null:null,resultCall:cf(i)?i.resultCall??null:null,thumb:p})}),t}o(qi,"buildHistory");function df(e){let t=Hl(Yl(e));return(t===null||t==="built")&&e.items.some(n=>n.kind==="tools"&&n.tools.
-some(r=>r.state==="done"&&Ll.has(_e(r.name))))}o(df,"turnBuilt");var zA=/^(vision_analyze|read_file|search_files|browser_exec|.+_inspect|.+_analyze|graphics_analyze_scene)$/;function Gi(e,t){let n=e.assets.
-filter(r=>!r.looked&&r.kind!=="Playtest frame");for(let r of io(e.replies,t))r.kind!=="Playtest frame"&&!n.some(i=>i.path===r.path)&&n.push(r);return n}o(Gi,"madeAssets");var FA=o(e=>e.name===Xn&&(!e.args?.action||e.args.action==="spawn"),"spawns"),pf=o(e=>e.items.flatMap(t=>t.kind==="tools"?t.tools.filter(FA):[]),"spawnSteps"),Wi=o(e=>String(e??"").replace(/\s+/g," ").
+ild");function qi(e){let t=[];return e.forEach((n,r)=>{let i=Yl(n),s=Hl(i);if(!s)return;let l=null,c=null,d=null,u=null;for(let f of n.items)if(f.kind==="end")d=f.at??d;else if(f.kind==="tools")for(let m of f.
+tools){_e(m.name)==="build_report"&&m.state!=="failed"?l=m.info?.report??m.report??l:_e(m.name)==="present_game"&&m.state==="done"&&(c=m.info?.unfinished??null);for(let h of m.state==="failed"?[]:m.info?.
+images??[])Bn(h)==="Playtest frame"&&(u={path:h,version:m.id,kind:"Playtest frame"})}let p=String(n.user?.text??"").trim().split(`
+`)[0];t.push({n:t.length+1,key:n.key,index:r,state:s,title:l?.title??(p?p.length>48?`${p.slice(0,47)}…`:p:`Build ${t.length+1}`),endAt:d,unfinished:!!yl(l?.unfinished,c),buildRef:cf(i)?i.info?.buildRef??
+null:null,resultCall:cf(i)?i.resultCall??null:null,thumb:u})}),t}o(qi,"buildHistory");function df(e){let t=Hl(Yl(e));return(t===null||t==="built")&&e.items.some(n=>n.kind==="tools"&&n.tools.some(r=>r.
+state==="done"&&Ll.has(_e(r.name))))}o(df,"turnBuilt");var WA=/^(vision_analyze|read_file|search_files|browser_exec|.+_inspect|.+_analyze|graphics_analyze_scene)$/;function Gi(e,t){let n=e.assets.filter(
+r=>!r.looked&&r.kind!=="Playtest frame");for(let r of io(e.replies,t))r.kind!=="Playtest frame"&&!n.some(i=>i.path===r.path)&&n.push(r);return n}o(Gi,"madeAssets");var zA=o(e=>e.name===Qn&&(!e.args?.action||e.args.action==="spawn"),"spawns"),pf=o(e=>e.items.flatMap(t=>t.kind==="tools"?t.tools.filter(zA):[]),"spawnSteps"),Wi=o(e=>String(e??"").replace(/\s+/g," ").
 trim(),"plain"),uf=o((e,t)=>!!Wi(e)&&Wi(e).slice(0,400)===Wi(t).slice(0,400),"sameGoal");function ff(e,t,n,{found:r=null,task:i=null,result:s=null,id:l=null,origin:c=null,tool:d={}}){let u=r&&r.status!==
 "working"?r.status:i?.status??s?.status??(r||d.state==="running"?"working":"unknown");return{key:e,index:t,origin:c,id:r?.id??l,title:Wi(n||r?.goal).split(/(?<=[.!?])\s/)[0]||`Helper ${t+1}`,goal:r?.goal||
 n,model:r?.model??s?.model??null,status:u,activity:u==="working"?r?.activity??null:null,summary:r?.summary??i?.summary??s?.summary??null,tail:r?.tail??[],startedAt:r?.startedAt??d.startedAt??null,endedAt:r?.
-endedAt??null,duration:r?.duration??i?.duration??s?.duration??null,waited:d.state==="running",live:!!r,noticed:!!i}}o(ff,"helperOf");function jA(e,{live:t,claimed:n,named:r,notices:i}){let s=e.info?.helpers??
+endedAt??null,duration:r?.duration??i?.duration??s?.duration??null,waited:d.state==="running",live:!!r,noticed:!!i}}o(ff,"helperOf");function FA(e,{live:t,claimed:n,named:r,notices:i}){let s=e.info?.helpers??
 null,l=new Set([s?.delegationId,...s?.units.map(h=>h.delegationId)??[]].filter(Boolean)),c=e.args?.goals?.length?e.args.goals:e.args?.goal?[e.args.goal]:s?.goals??[],d=Math.max(c.length,s?.results.length??
 0,s?.subagentIds.length??0),u=s?.delegationId??null,p=e.gatewayId??e.id,f=[];for(let h=0;h<d;h++){let b=s?.refused.find(C=>C.index===h)??null,y=s?.results.find(C=>C.index===h)??b,x=s?.subagentIds[h]??
 y?.subagentId??null,K=c[h]??"",v=o(C=>x?C.id===x:!r.has(C.id)&&(l.size?l.has(C.delegationId)&&(C.taskIndex==null?uf(C.goal,K):C.taskIndex===h):(C.taskIndex==null||C.taskIndex===h)&&uf(C.goal,K)),"matc\
 hes"),E=b?null:t.find(C=>!n.has(C.id)&&v(C))??null;E&&n.add(E.id);let w=s?gi(i,s,h):null,S={delegationId:u,callId:p,index:h,goal:K};f.push(ff(`${e.id}:${h}`,h,K,{found:E,task:w,result:y,id:x,origin:S,
-tool:e}))}return(!!s||f.some(h=>h.live||h.noticed))&&f.length?{stepId:e.id,ids:l,delegation:s,helpers:f}:null}o(jA,"spawnHelpers");function LA(e,t){let n=e.find(i=>i.ids.has(t.delegationId)),r=t.tasks[0]?.
-index??n?.delegation?.units.find(i=>i.delegationId===t.delegationId)?.indexes[0]??0;return n?.helpers.find(i=>i.index===r)??null}o(LA,"noticedHelper");function YA(e){let t=e.flatMap(pf).flatMap(n=>{let r=n.
-info?.helpers;return r?[...r.subagentIds,...r.results.map(i=>i.subagentId)]:[]});return new Set(t.filter(Boolean))}o(YA,"namedIds");function zi(e,t={}){let n=Object.values(t??{}).filter(d=>!d.parentId||
-!t[d.parentId]),r={live:n,claimed:new Set,named:YA(e),notices:hi(e.map(d=>d.user).filter(Boolean))},i=new Map;for(let d of[...e].reverse()){let u=pf(d).reverse().map(p=>jA(p,r)).filter(Boolean).reverse();
+tool:e}))}return(!!s||f.some(h=>h.live||h.noticed))&&f.length?{stepId:e.id,ids:l,delegation:s,helpers:f}:null}o(FA,"spawnHelpers");function jA(e,t){let n=e.find(i=>i.ids.has(t.delegationId)),r=t.tasks[0]?.
+index??n?.delegation?.units.find(i=>i.delegationId===t.delegationId)?.indexes[0]??0;return n?.helpers.find(i=>i.index===r)??null}o(jA,"noticedHelper");function LA(e){let t=e.flatMap(pf).flatMap(n=>{let r=n.
+info?.helpers;return r?[...r.subagentIds,...r.results.map(i=>i.subagentId)]:[]});return new Set(t.filter(Boolean))}o(LA,"namedIds");function zi(e,t={}){let n=Object.values(t??{}).filter(d=>!d.parentId||
+!t[d.parentId]),r={live:n,claimed:new Set,named:LA(e),notices:hi(e.map(d=>d.user).filter(Boolean))},i=new Map;for(let d of[...e].reverse()){let u=pf(d).reverse().map(p=>FA(p,r)).filter(Boolean).reverse();
 u.length&&i.set(d.key,u)}let s=[...i.values()].flat(),l=n.filter(d=>!r.claimed.has(d.id)).map((d,u)=>ff(`stray:${d.id}`,u,d.goal,{found:d})),c=new Map;for(let d of e){let u=i.get(d.key)??[],p=[...u.flatMap(
-m=>m.helpers),...d===e.at(-1)?l:[]],f=d.user?.notice?{...d.user.notice,helper:LA(s,d.user.notice)}:null;(p.length||f)&&c.set(d.key,{key:d.key,helpers:p,stepIds:u.map(m=>m.stepId),notice:f})}return c}o(
-zi,"helperGroups");var HA=o((e,t)=>e.index===t.index&&e.goal===t.goal&&(e.delegationId&&t.delegationId?e.delegationId===t.delegationId:e.callId===t.callId),"sameOrigin");function Fi(e,t){let n=[...e.values()].
-flatMap(i=>i.helpers);if(t?.id)return n.find(i=>i.id===t.id)??null;let r=t?.origin?n.filter(i=>i.origin&&HA(i.origin,t.origin)):[];return r.length===1?r[0]:null}o(Fi,"findHelper");function mf(e,t){let n=new Set(
+m=>m.helpers),...d===e.at(-1)?l:[]],f=d.user?.notice?{...d.user.notice,helper:jA(s,d.user.notice)}:null;(p.length||f)&&c.set(d.key,{key:d.key,helpers:p,stepIds:u.map(m=>m.stepId),notice:f})}return c}o(
+zi,"helperGroups");var YA=o((e,t)=>e.index===t.index&&e.goal===t.goal&&(e.delegationId&&t.delegationId?e.delegationId===t.delegationId:e.callId===t.callId),"sameOrigin");function Fi(e,t){let n=[...e.values()].
+flatMap(i=>i.helpers);if(t?.id)return n.find(i=>i.id===t.id)??null;let r=t?.origin?n.filter(i=>i.origin&&YA(i.origin,t.origin)):[];return r.length===1?r[0]:null}o(Fi,"findHelper");function mf(e,t){let n=new Set(
 t);if(!n.size)return e;let r=e.entries.filter(s=>s.type!=="step"||!n.has(s.tool.id)),i=e.steps.filter(s=>!n.has(s.id));return{...e,entries:r,steps:i,running:i.find(s=>s.state==="running")??null}}o(mf,
 "withoutHelperSteps");var hf=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAAF1ElEQVR42qWYbWiVZRjHf+c552w7czm3qSsLp2wOsbZelJwv","y4gE5yCCohWtMCrqSxb1oYJKCBIK6kMUReQgSXohoqiQXlFKzGjarHxbrtZctpatbe7\
 lbOecpy//e1zePWfTeuDhOee5X67/","9fa/rvuJMfMVB3JAaN6VAyuBdcAaoBr4C+gGDgGfAHuAUbNH9ixkEZthLCYwAJcB9cD5wAngMPAzsAy4DbjH7BcK2HbgJWD4","XEDls4q71ktjZyV3DwLbgHmat1wgQgl2834CNmhO8H/AXCANLYisgFlwfwIbtaYa6NL7S\
@@ -897,7 +896,7 @@ ZascC","bDTVBy9s7dksQpj0c8xIUCNZO1zpXOFT93WBz6qyWGAOIok6UJWTidIHI3jLVeQoWG/mZbsL
 bdbMVZ0jxHd8MzIf3fbzvG4HDmH7B","rYZ4vyKtfcGWwQPyBQB8l0A6wvGE9Ozgod8wzoGosR1ELZZUeIhODrHSK9PcWPfQn+HxbyeOypvlOSuShcSwRHzQ7p4h7wGw","D0RtDjND8cWomZU5O01t8BHk/VRogvVFmUWnR6yu5TL3Q5kBJy8bNTU6Ku9SJSOZh5ZjL\
 mYkiWLSQQuoUmFXuMCDjpSpnjot","X1OBGg10Gy1jLmgU8AHrJRKHRWmSe8SYu3YMTebOnFcjfzpOnENsmmED7LRksdW0Uz95pCMHWsIBn6wZKPLUbls9Mj+P73/t","9pMF9uoAgQ2weoD6+LiEa/Iy3cNHAHM2gIImzwIoZQaaKrB70Zh9tpZHpb2nmXsIAH762CY\
 Gb63QUGoXrsvn9TsYCwWqPqNH","nNiIMnOXCl2vUyXr081dpKo4+Rpp7wqAdCCtJSd0I5Hy1OP2Td2UTxTecYAT5m+vXtI6u6mL+egIBUPtTVtq1ya8f17FVZIZ","g4sABjL8YYo2KhQDmrjMnqWG3puxtjPWgX4swQvITEv+Ju2/xP8Qsmxxkltj0SuBbI7NJPDcj\
-dKG566AWpLdPNncAS39jK+K","Ya/2qy4r1AKikaGEtfXZ1bIsuAT6BWjLzQUZUjTlAAAAAElFTkSuQmCC"].join("");var VA={nous:{name:"Nous Research",light:hf,dark:gf,source:"https://nousresearch.com/ (its header badge, the girl’s head only, as the owner asked: black, white on dark)"},fireworks:{name:"Fireworks \
+dKG566AWpLdPNncAS39jK+K","Ya/2qy4r1AKikaGEtfXZ1bIsuAT6BWjLzQUZUjTlAAAAAElFTkSuQmCC"].join("");var HA={nous:{name:"Nous Research",light:hf,dark:gf,source:"https://nousresearch.com/ (its header badge, the girl’s head only, as the owner asked: black, white on dark)"},fireworks:{name:"Fireworks \
 AI",light:Vl,dark:Vl,source:"https://fireworks.ai/icon.svg"},openrouter:{name:"OpenRouter",light:bf,dark:xf,source:"https://openrouter.ai/brand"},novita:{name:"Novita AI",light:Ql,dark:Ql,plate:"dark",
 source:"https://novita.ai/logo/logo_small.svg"},lmstudio:{name:"LM Studio",light:Xl,dark:Xl,source:"https://lmstudio.ai/brand"},anthropic:{name:"Anthropic",light:Af,dark:yf,source:"https://www.anthrop\
 ic.com/press-kit"},claude:{name:"Claude",light:Zl,dark:Zl,source:"https://www.anthropic.com/press-kit"},openai:{name:"OpenAI",light:wf,dark:vf,source:"https://openai.com/brand/"},xai:{name:"xAI (Grok)",
@@ -913,26 +912,26 @@ Cloud",light:uc,dark:uc,source:"https://www.gmicloud.ai/"},kilocode:{name:"Kilo 
 m/en-us/azure/architecture/icons/"},vercel:{name:"Vercel",light:Cf,dark:Rf,source:"https://vercel.com/geist/brands"},actual:{name:"Actual",light:Mf,dark:Pf,source:"https://actual.inc/favicon.svg"},commandcode:{
 name:"Command Code",light:hc,dark:hc,source:"https://commandcode.ai/brand"},deepinfra:{name:"DeepInfra",light:gc,dark:gc,source:"https://deepinfra.com/media-center"},meta:{name:"Meta",light:bc,dark:bc,
 source:"https://dev.meta.ai/"},nebius:{name:"Nebius",light:xc,dark:xc,source:"https://nebius.com/"},ramp:{name:"Ramp",light:Ac,dark:Ac,source:"https://router.com/"},upstage:{name:"Upstage",light:yc,dark:yc,
-source:"https://www.upstage.ai/resources/brand-resource-center"}},QA={nous:["nous"],fireworks:["fireworks","fireworks-ai","fw"],openrouter:["openrouter"],novita:["novita","novita-ai","novitaai"],lmstudio:[
+source:"https://www.upstage.ai/resources/brand-resource-center"}},VA={nous:["nous"],fireworks:["fireworks","fireworks-ai","fw"],openrouter:["openrouter"],novita:["novita","novita-ai","novitaai"],lmstudio:[
 "lmstudio"],anthropic:["anthropic"],claude:["claude-subscription-directsdk-experimental"],openai:["openai-api","openai-codex"],qwen:["alibaba","qwen-oauth"],xai:["xai","xai-oauth"],xiaomimimo:["xiaomi"],
 tencentcloud:["tencent-tokenhub","tencent-tokenplan"],nvidia:["nvidia"],huggingface:["huggingface"],gemini:["gemini"],vertexai:["vertex"],deepseek:["deepseek"],zai:["zai"],kimi:["kimi-coding","kimi-co\
 ding-cn"],stepfun:["stepfun"],minimax:["minimax","minimax-cn","minimax-oauth"],ollama:["ollama-cloud"],arcee:["arcee"],gmi:["gmi"],kilocode:["kilocode"],opencode:["opencode-go","opencode-zen"],bedrock:[
 "bedrock"],azurefoundry:["azure-foundry"],vercel:["ai-gateway"],actual:["actual"],alibabacloud:["alibaba-cloud-cn","alibaba-cn","alibaba-coding-cn","alibaba-coding-plan","alibaba-coding-plan-cn","alib\
 aba-token-plan","alibaba-token-plan-cn","dashscope-cn","dashscope-coding-cn","dashscope-token-plan","dashscope-token-plan-cn"],commandcode:["commandcode","commandcode-anthropic","commandcode-chat","co\
 mmandcode-claude"],deepinfra:["deep-infra","deepinfra","deepinfra-ai"],meta:["meta","meta-ai","model-api","msl","muse","muse-spark"],nebius:["nebius","nebius-tf","nebius-token-factory","nebius-tokenfa\
-ctory","token-factory","tokenfactory"],ramp:["ramp","ramp-router","router","router.com"],upstage:["solar","upstage"]},XA=new Map(Object.entries(QA).flatMap(([e,t])=>t.map(n=>[n,e]))),bs=o(e=>VA[XA.get(
+ctory","token-factory","tokenfactory"],ramp:["ramp","ramp-router","router","router.com"],upstage:["solar","upstage"]},QA=new Map(Object.entries(VA).flatMap(([e,t])=>t.map(n=>[n,e]))),bs=o(e=>HA[QA.get(
 String(e??"").toLowerCase())]??null,"providerLogo");function an({slug:e,letters:t,className:n}){let r=bs(e),i=$d().renderedMode==="dark";return r?a("span",{"aria-hidden":!0,className:`${n} cs-b-logo${r.plate===(i?"dark":"light")?" plate":""}`,"data-bra\
-nd":r.name,children:a("img",{alt:"",draggable:!1,src:i?r.dark:r.light})}):a("span",{"aria-hidden":!0,className:n,children:t})}o(an,"ProviderMark");function ao(e,t=!0){let n=re(P.state.gateway);return ve({queryKey:[L,"models",e??"profile"],queryFn:o(()=>Ue("model.options",e?{session_id:e}:{},3e4),"queryFn"),enabled:t&&n==="open",staleTime:5*6e4,refetchOnWindowFocus:!1,
-retry:1})}o(ao,"useModelOptions");var ZA=[[/^(gpt|o\d|codex|chatgpt)/,"openai-api"],[/^claude/,"anthropic"],[/^gemini/,"gemini"],[/^grok/,"xai"],[/^qwen/,"qwen-oauth"],[/^deepseek/,"deepseek"],[/^kimi/,"kimi-coding"],[/^glm/,"zai"],[/^minimax/,
-"minimax"],[/^llama/,"meta"]];function JA(e,t,n){let r=String(e??"").trim();if(!r)return null;if(t?.provider&&r===t.model)return t.provider;let i=(n??[]).filter(l=>l?.authenticated!==!1&&Array.isArray(
-l?.models)&&l.models.includes(r));if(i.length===1)return i[0].slug??null;let s=r.split("/").pop().toLowerCase();return ZA.find(([l])=>l.test(s))?.[1]??null}o(JA,"helperProvider");var _A=o(()=>null,"NO\
-NE"),lo=bn(_A);function ji(e){let n=ao(e?.runtime??null)?.data?.providers,r=e?.info?.model??null,i=e?.info?.provider??null;return fe(()=>{let s={model:r,provider:i};return l=>JA(l,s,Array.isArray(n)?n:
-[])},[r,i,n])}o(ji,"useHelperProviders");var Tf=o(e=>ze(lo)(e),"useHelperProvider");function Ir({status:e,model:t=null}){let n=Tf(t);return g("span",{"aria-hidden":!0,className:"cs-b-hp-av",children:[bs(n)?a(an,{className:"cs-b-hp-logo",slug:n}):a(q,{name:"hubot",size:13}),a("i",{className:"\
+nd":r.name,children:a("img",{alt:"",draggable:!1,src:i?r.dark:r.light})}):a("span",{"aria-hidden":!0,className:n,children:t})}o(an,"ProviderMark");function ao(e,t=!0){let n=ne(P.state.gateway);return we({queryKey:[j,"models",e??"profile"],queryFn:o(()=>Ue("model.options",e?{session_id:e}:{},3e4),"queryFn"),enabled:t&&n==="open",staleTime:5*6e4,refetchOnWindowFocus:!1,
+retry:1})}o(ao,"useModelOptions");var XA=[[/^(gpt|o\d|codex|chatgpt)/,"openai-api"],[/^claude/,"anthropic"],[/^gemini/,"gemini"],[/^grok/,"xai"],[/^qwen/,"qwen-oauth"],[/^deepseek/,"deepseek"],[/^kimi/,"kimi-coding"],[/^glm/,"zai"],[/^minimax/,
+"minimax"],[/^llama/,"meta"]];function ZA(e,t,n){let r=String(e??"").trim();if(!r)return null;if(t?.provider&&r===t.model)return t.provider;let i=(n??[]).filter(l=>l?.authenticated!==!1&&Array.isArray(
+l?.models)&&l.models.includes(r));if(i.length===1)return i[0].slug??null;let s=r.split("/").pop().toLowerCase();return XA.find(([l])=>l.test(s))?.[1]??null}o(ZA,"helperProvider");var JA=o(()=>null,"NO\
+NE"),lo=bn(JA);function ji(e){let n=ao(e?.runtime??null)?.data?.providers,r=e?.info?.model??null,i=e?.info?.provider??null;return fe(()=>{let s={model:r,provider:i};return l=>ZA(l,s,Array.isArray(n)?n:
+[])},[r,i,n])}o(ji,"useHelperProviders");var Tf=o(e=>ze(lo)(e),"useHelperProvider");function Ir({status:e,model:t=null}){let n=Tf(t);return g("span",{"aria-hidden":!0,className:"cs-b-hp-av",children:[bs(n)?a(an,{className:"cs-b-hp-logo",slug:n}):a(G,{name:"hubot",size:13}),a("i",{className:"\
 cs-b-hp-dot","data-status":e})]})}o(Ir,"HelperAvatar");var Of="buildHelperWidth",Li=320,qf=420,If=16,Df=o(e=>Number.isInteger(e)&&e>=Li?e:null,"saved"),Uf=o((e,t)=>Math.round(Math.max(Li,Math.min(e,t-qf))),"fitWidth");function Gf(e){let[t,n]=M(()=>{try{return Df(
-e?.storage?.get?.(Of,null))}catch{return null}}),r=ge((i,s=!0)=>{let l=Df(i);if(n(l),!!s)try{e?.storage?.set?.(Of,l)}catch{}},[]);return[t,r]}o(Gf,"useHelperWidth");var Wf=o(e=>e?{"--cs-hp-w":`${e}px`}:
-void 0,"widthStyle");function $A(e){let[t,n]=M({now:null,max:null});return ke(()=>{let r=e.current,i=r?.parentElement,s=r?.closest(".cs-b");if(!i||!s)return;let l=o(()=>{let d=Math.round(i.getBoundingClientRect().
+e?.storage?.get?.(Of,null))}catch{return null}}),r=be((i,s=!0)=>{let l=Df(i);if(n(l),!!s)try{e?.storage?.set?.(Of,l)}catch{}},[]);return[t,r]}o(Gf,"useHelperWidth");var Wf=o(e=>e?{"--cs-hp-w":`${e}px`}:
+void 0,"widthStyle");function _A(e){let[t,n]=M({now:null,max:null});return ve(()=>{let r=e.current,i=r?.parentElement,s=r?.closest(".cs-b");if(!i||!s)return;let l=o(()=>{let d=Math.round(i.getBoundingClientRect().
 width),u=Math.max(Li,s.clientWidth-qf);n(p=>p.now===d&&p.max===u?p:{now:d,max:u})},"read");if(l(),typeof ResizeObserver!="function")return;let c=new ResizeObserver(l);return c.observe(i),c.observe(s),
-()=>c.disconnect()},[]),t}o($A,"useBounds");function zf({width:e,onWidth:t}){let n=F(null),r=F(null),[i,s]=M(!1),l=$A(n),c=o(()=>{let u=r.current;u?.last&&u.last!==u.width?t(u.last,!0):u?.last&&t(u.saved,
+()=>c.disconnect()},[]),t}o(_A,"useBounds");function zf({width:e,onWidth:t}){let n=F(null),r=F(null),[i,s]=M(!1),l=_A(n),c=o(()=>{let u=r.current;u?.last&&u.last!==u.width?t(u.last,!0):u?.last&&t(u.saved,
 !1),r.current=null,s(!1)},"end"),d=o(u=>({room:u.closest(".cs-b")?.clientWidth??window.innerWidth,width:Math.round(u.parentElement.getBoundingClientRect().width)}),"measure");return a("div",{"aria-lab\
 el":"Resize","aria-orientation":"vertical","aria-valuemax":l.max??void 0,"aria-valuemin":Li,"aria-valuenow":l.now??void 0,className:"cs-b-hp-edge","data-dragging":i?"true":void 0,ref:n,role:"separator",
 tabIndex:0,onDoubleClick:o(()=>t(null),"onDoubleClick"),onKeyDown:o(u=>{let p=u.key==="ArrowLeft"?If:u.key==="ArrowRight"?-If:0;if(p&&!r.current){u.preventDefault();let{room:f,width:m}=d(u.currentTarget),
@@ -943,301 +942,300 @@ s(!0))},"onPointerDown"),onPointerMove:o(u=>{let p=r.current;p&&(p.last=Uf(p.wid
 let t=e.status==="working"&&!!e.activity?.name&&!e.activity.done;return e.tail.map((n,r)=>Ff(n,t&&r===e.tail.length-1))}o(Lf,"helperTail");function Cn(e,t){return typeof e.duration=="number"?e.duration*
 1e3:e.startedAt?e.endedAt?e.endedAt-e.startedAt:e.status==="working"?t-e.startedAt:null:null}o(Cn,"helperElapsed");function Yf(e,t){let n=e.map(l=>l.startedAt).filter(Boolean),r=e.map(l=>Cn(l,t)).filter(
 l=>l!=null);if(!n.length)return r.length?Math.max(...r):null;let i=Math.min(...n),s=e.map(l=>l.startedAt&&Cn(l,t)!=null?l.startedAt+Cn(l,t):null).filter(Boolean);return s.length?Math.max(...s)-i:null}
-o(Yf,"groupElapsed");var sr=o(e=>e==null?"":ms(e),"elapsedWords");var ey=2500,ty=10,ny=[],Hf=[];function ry(e,t,n,r){let[i,s]=M([]);return U(()=>{if(!n)return;let l=!1,c=null,d=null,u=[],p=o(async()=>{let f=!0;try{for(let m=0;m<ty;m++){let h=await Mp(e,n,d);if(l)return;
-if(h&&typeof h.available!="boolean"){f=!1;break}if(!h?.available||(u=h.reset?[...h.rows??[]]:[...u,...h.rows??[]],d=h.next_cursor??d,s(u),!h.rows?.length))break}}catch(m){f=!le(m).notLoaded}!l&&r&&f&&
-(c=setTimeout(p,ey))},"pull");return p(),()=>{l=!0,clearTimeout(c)}},[e,t,n,r]),i}o(ry,"useHelperTranscript");function sy(e,t){let n=[],r=[],i=o(()=>{r.length&&(n.push(a("div",{className:"cs-b-hp-step\
-s",children:r.map(s=>a(Di,{assets:ny,tool:s},s.id))},`s${n.length}`)),r=[])},"endRun");for(let s of e)s.kind==="assistant"?(i(),n.push(a(nr,{featuredPaths:Hf,item:s,onOpenAsset:null,root:t},`a${n.length}`))):
-s.kind==="tools"&&r.push(...s.tools.filter(l=>!Ii.has(_e(l.name))));return i(),n}o(sy,"transcriptBlocks");function Vf({chat:e,stored:t,picked:n,width:r,onWidth:i}){let s=ze(Kt),l=e?.items,c=e?.helpers,
-d=fe(()=>gs(l??[]),[l]),u=fe(()=>Fi(zi(d,c),n),[d,c,n]),p=u?.status==="working",f=rr(p),m=ji(e),h=ry(t,e?.runtime??null,u?.id??null,p),b=fe(()=>Si(h,p).filter(E=>E.kind!=="user"),[h,p]),y=F(null),x=F(
-!0);if(ke(()=>{x.current&&y.current&&(y.current.scrollTop=y.current.scrollHeight)},[b]),U(()=>{u||vi()},[u]),!u)return null;let K=Yi[u.status],v=sr(Cn(u,f));return a(lo.Provider,{value:m,children:g("a\
+o(Yf,"groupElapsed");var rr=o(e=>e==null?"":ms(e),"elapsedWords");var $A=2500,ey=10,ty=[],Hf=[];function ny(e,t,n,r){let[i,s]=M([]);return U(()=>{if(!n)return;let l=!1,c=null,d=null,u=[],p=o(async()=>{let f=!0;try{for(let m=0;m<ey;m++){let h=await Mp(e,n,d);if(l)return;
+if(h&&typeof h.available!="boolean"){f=!1;break}if(!h?.available||(u=h.reset?[...h.rows??[]]:[...u,...h.rows??[]],d=h.next_cursor??d,s(u),!h.rows?.length))break}}catch(m){f=!ae(m).notLoaded}!l&&r&&f&&
+(c=setTimeout(p,$A))},"pull");return p(),()=>{l=!0,clearTimeout(c)}},[e,t,n,r]),i}o(ny,"useHelperTranscript");function ry(e,t){let n=[],r=[],i=o(()=>{r.length&&(n.push(a("div",{className:"cs-b-hp-step\
+s",children:r.map(s=>a(Di,{assets:ty,tool:s},s.id))},`s${n.length}`)),r=[])},"endRun");for(let s of e)s.kind==="assistant"?(i(),n.push(a(tr,{featuredPaths:Hf,item:s,onOpenAsset:null,root:t},`a${n.length}`))):
+s.kind==="tools"&&r.push(...s.tools.filter(l=>!Ii.has(_e(l.name))));return i(),n}o(ry,"transcriptBlocks");function Vf({chat:e,stored:t,picked:n,width:r,onWidth:i}){let s=ze(Kt),l=e?.items,c=e?.helpers,
+d=fe(()=>gs(l??[]),[l]),u=fe(()=>Fi(zi(d,c),n),[d,c,n]),p=u?.status==="working",f=nr(p),m=ji(e),h=ny(t,e?.runtime??null,u?.id??null,p),b=fe(()=>Si(h,p).filter(E=>E.kind!=="user"),[h,p]),y=F(null),x=F(
+!0);if(ve(()=>{x.current&&y.current&&(y.current.scrollTop=y.current.scrollHeight)},[b]),U(()=>{u||vi()},[u]),!u)return null;let K=Yi[u.status],v=rr(Cn(u,f));return a(lo.Provider,{value:m,children:g("a\
 side",{"aria-label":u.title,className:"cs-b-hp-panel",children:[a(zf,{onWidth:i,width:r}),g("div",{className:"cs-b-hp-panel-head",children:[a(Ir,{model:u.model,status:u.status}),g("span",{className:"c\
 s-b-hp-main",children:[a("span",{className:"cs-b-hp-title",children:u.title}),a("span",{className:"cs-b-hp-line",children:u.model?`Helper · ${nt(u.model).name}`:"Helper"})]}),K?a("span",{className:"c\
-s-b-hp-word","data-status":u.status,children:K}):null,a("button",{"aria-label":"Close",className:"cs-b-hp-x",onClick:vi,type:"button",children:a(q,{name:"close",size:14})})]}),g("div",{className:"cs-b\
+s-b-hp-word","data-status":u.status,children:K}):null,a("button",{"aria-label":"Close",className:"cs-b-hp-x",onClick:vi,type:"button",children:a(G,{name:"close",size:14})})]}),g("div",{className:"cs-b\
 -hp-panel-body",onScroll:o(E=>{let w=E.currentTarget;x.current=w.scrollHeight-w.scrollTop-w.clientHeight<48},"onScroll"),ref:y,children:[u.goal?g("div",{className:"cs-b-hp-task",children:[a("b",{children:"\
-Task"}),u.goal]}):null,...sy(b,s),!p&&u.summary&&!b.some(E=>E.kind==="assistant")?a(nr,{featuredPaths:Hf,item:{text:u.summary},onOpenAsset:null,root:s},"summary"):null]}),g("div",{className:"cs-b-hp-p\
-anel-foot",children:[p?a("i",{className:"cs-b-spin"}):a(Ir,{model:u.model,status:u.status}),a("span",{children:[K,v].filter(Boolean).join(" · ")}),a("span",{className:"cs-grow"}),p&&u.id?a(G,{onClick:o(
-()=>{Ei(t,[u.id])},"onClick"),size:"sm",variant:"outline",children:"Stop"}):null,a(G,{onClick:vi,size:"sm",variant:"outline",children:"Back to chat"})]})]})})}o(Vf,"HelperPanel");var Et="*starred",ln=o((e,t)=>`${e}:${t}`,"starKey");function co(e,t,n,r){return fe(()=>{let i=o((l,c)=>({model:c,provider:l.slug,providerName:l.name,caps:l.capabilities?.[c]??null}),"row");if(n)return e.
+Task"}),u.goal]}):null,...ry(b,s),!p&&u.summary&&!b.some(E=>E.kind==="assistant")?a(tr,{featuredPaths:Hf,item:{text:u.summary},onOpenAsset:null,root:s},"summary"):null]}),g("div",{className:"cs-b-hp-p\
+anel-foot",children:[p?a("i",{className:"cs-b-spin"}):a(Ir,{model:u.model,status:u.status}),a("span",{children:[K,v].filter(Boolean).join(" · ")}),a("span",{className:"cs-grow"}),p&&u.id?a(W,{onClick:o(
+()=>{Ei(t,[u.id])},"onClick"),size:"sm",variant:"outline",children:"Stop"}):null,a(W,{onClick:vi,size:"sm",variant:"outline",children:"Back to chat"})]})]})})}o(Vf,"HelperPanel");var Et="*starred",ln=o((e,t)=>`${e}:${t}`,"starKey");function co(e,t,n,r){return fe(()=>{let i=o((l,c)=>({model:c,provider:l.slug,providerName:l.name,caps:l.capabilities?.[c]??null}),"row");if(n)return e.
 map(l=>({name:l.name,rows:l.models.filter(c=>c.toLowerCase().includes(n)||nt(c).name.toLowerCase().includes(n)).map(c=>i(l,c))})).filter(l=>l.rows.length);if(t===Et)return[{name:null,rows:e.flatMap(l=>l.
 models.filter(c=>r.has(ln(l.slug,c))).map(c=>i(l,c)))}];let s=e.find(l=>l.slug===t);return s?[{name:null,rows:s.models.map(l=>i(s,l))}]:[]},[e,t,n,r])}o(co,"useModelRows");function uo({providers:e,marks:t,
 tab:n,onTab:r,onConnect:i}){let s=o((l,c,d,u={})=>g("button",{"aria-label":c,"aria-pressed":n===l,className:`cs-b-mp-tile${u.className?` ${u.className}`:""}`,onClick:o(()=>r(l),"onClick"),title:c,type:"\
-button",children:[d,a("span",{className:"cs-sr cs-b-mp-pname",children:c})]},l),"tile");return g("div",{"aria-label":"Providers",className:"cs-b-mp-rail",role:"group",children:[s(Et,"Starred",a(q,{name:"\
+button",children:[d,a("span",{className:"cs-sr cs-b-mp-pname",children:c})]},l),"tile");return g("div",{"aria-label":"Providers",className:"cs-b-mp-rail",role:"group",children:[s(Et,"Starred",a(G,{name:"\
 star-full",size:14}),{className:"cs-b-mp-starred"}),a("span",{"aria-hidden":!0,className:"cs-b-mp-sep"}),...e.map(l=>s(l.slug,l.name,a(an,{className:"cs-b-mp-pmark",letters:t.get(l.slug),slug:l.slug}),
 {className:"cs-b-mp-prov"})),a("span",{className:"cs-grow"}),i?a("button",{"aria-label":"Connect another provider",className:"cs-b-mp-tile",onClick:i,title:"Connect another provider",type:"button",children:a(
-q,{name:"add",size:14})}):null]})}o(uo,"ProviderRail");function oy({row:e,mark:t,on:n,many:r,closed:i,starred:s,withProvider:l,onChoose:c,onStar:d}){let u=nt(e.model);return g("div",{className:`cs-b-m\
+G,{name:"add",size:14})}):null]})}o(uo,"ProviderRail");function sy({row:e,mark:t,on:n,many:r,closed:i,starred:s,withProvider:l,onChoose:c,onStar:d}){let u=nt(e.model);return g("div",{className:`cs-b-m\
 p-item${n?" on":""}${s?" starred":""}`,children:[g("button",{"aria-selected":n,className:"cs-b-mp-row",disabled:i,onClick:o(()=>c(e),"onClick"),role:"option",title:`${e.model} · ${e.providerName}`,type:"\
-button",children:[r?a("span",{"aria-hidden":!0,className:"cs-b-mp-tick",children:n?a(q,{name:"check",size:11}):null}):null,a(an,{className:"cs-b-mp-glyph",letters:t,slug:e.provider}),l?g("span",{className:"\
+button",children:[r?a("span",{"aria-hidden":!0,className:"cs-b-mp-tick",children:n?a(G,{name:"check",size:11}):null}):null,a(an,{className:"cs-b-mp-glyph",letters:t,slug:e.provider}),l?g("span",{className:"\
 cs-b-mp-label two",children:[a("span",{children:u.name}),a("small",{className:"cs-b-mp-from",children:e.providerName})]}):a("span",{className:"cs-b-mp-label",children:u.name}),...u.tags.map(p=>a("span",
-{className:"cs-b-mp-tag",children:p},p)),n&&!r?a("span",{className:"cs-b-mp-check",children:a(q,{name:"check",size:12})}):null]}),a("button",{"aria-label":s?`Unstar ${u.name}`:`Star ${u.name}`,"aria-p\
-ressed":s,className:"cs-b-mp-star",onClick:o(()=>d(e),"onClick"),title:s?"Unstar":"Star",type:"button",children:a(q,{name:s?"star-full":"star-empty",size:12})})]})}o(oy,"ModelRow");function po({groups:e,
+{className:"cs-b-mp-tag",children:p},p)),n&&!r?a("span",{className:"cs-b-mp-check",children:a(G,{name:"check",size:12})}):null]}),a("button",{"aria-label":s?`Unstar ${u.name}`:`Star ${u.name}`,"aria-p\
+ressed":s,className:"cs-b-mp-star",onClick:o(()=>d(e),"onClick"),title:s?"Unstar":"Star",type:"button",children:a(G,{name:s?"star-full":"star-empty",size:12})})]})}o(sy,"ModelRow");function po({groups:e,
 marks:t,head:n,search:r,query:i,setQuery:s,placeholder:l,picked:c,many:d=!1,full:u=!1,stars:p,onChoose:f,onStar:m,empty:h,withProvider:b}){let y=e[0]?.rows[0];return g("div",{className:"cs-b-mp-models",
-children:[g("label",{className:"cs-b-mp-search",children:[a(q,{name:"search",size:12}),a("input",{"aria-label":"Search models",onChange:o(x=>s(x.target.value),"onChange"),onKeyDown:o(x=>{x.key==="Ente\
+children:[g("label",{className:"cs-b-mp-search",children:[a(G,{name:"search",size:12}),a("input",{"aria-label":"Search models",onChange:o(x=>s(x.target.value),"onChange"),onKeyDown:o(x=>{x.key==="Ente\
 r"&&y&&!(u&&!c(y))&&(x.preventDefault(),f(y))},"onKeyDown"),placeholder:l,ref:r,value:i})]}),n?a("div",{className:"cs-b-mp-head",children:n}):null,a("div",{"aria-multiselectable":d||void 0,className:"\
-cs-b-mp-list",role:"listbox",children:e.some(x=>x.rows.length)?e.flatMap(x=>[x.name?a("div",{className:"cs-b-mp-group",children:x.name},`g:${x.name}`):null,...x.rows.map(K=>a(oy,{closed:u&&!c(K),many:d,
+cs-b-mp-list",role:"listbox",children:e.some(x=>x.rows.length)?e.flatMap(x=>[x.name?a("div",{className:"cs-b-mp-group",children:x.name},`g:${x.name}`):null,...x.rows.map(K=>a(sy,{closed:u&&!c(K),many:d,
 mark:t.get(K.provider),on:c(K),onChoose:f,onStar:m,row:K,starred:p.has(ln(K.provider,K.model)),withProvider:b},ln(K.provider,K.model)))]):a("p",{className:"cs-faint",children:h})})]})}o(po,"ModelList");
-var xs=o(e=>()=>{e(),P.navigate?.("/settings?tab=providers")},"connectProvider");var iy="Quicker replies. Uses more of your plan",ay={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1};function Qf(e,t,n,r,i){return{"data-key":e[n],tabIndex:(e.includes(t)?e[n]===t:n===0)?0:-1,onKeyDown:o(
-s=>{let l=ay[s.key];if(!l||i)return;s.preventDefault();let c=e[(n+l+e.length)%e.length];r(c),s.currentTarget.parentElement?.querySelector(`[data-key="${c}"]`)?.focus?.()},"onKeyDown")}}o(Qf,"radioProp\
+var xs=o(e=>()=>{e(),P.navigate?.("/settings?tab=providers")},"connectProvider");var oy="Quicker replies. Uses more of your plan",iy={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1};function Qf(e,t,n,r,i){return{"data-key":e[n],tabIndex:(e.includes(t)?e[n]===t:n===0)?0:-1,onKeyDown:o(
+s=>{let l=iy[s.key];if(!l||i)return;s.preventDefault();let c=e[(n+l+e.length)%e.length];r(c),s.currentTarget.parentElement?.querySelector(`[data-key="${c}"]`)?.focus?.()},"onKeyDown")}}o(Qf,"radioProp\
 s");function Xf({caps:e,shown:t,disabled:n,narrow:r,onEffort:i}){let s=e?e.reasoning===!1:!1,l=Tr.filter(([d])=>d!=="none"||e?.can_disable_reasoning!==!1),c=Tr.find(([d])=>d===t.effort);return g("div",
 {className:"cs-b-mp-effort",children:[g("div",{className:"cs-b-mp-ehead",children:[a("span",{children:"Effort"}),t.model?a("span",{className:"cs-b-mp-emodel",title:t.model,children:nt(t.model).name}):
 null]}),a("div",{"aria-label":"Effort",className:"cs-b-mp-levels",role:"radiogroup",children:l.map(([d,u,p],f)=>g("button",{...Qf(l.map(([m])=>m),t.effort,f,m=>m!==t.effort&&i(m),n||s),"aria-checked":t.
-effort===d,disabled:n||s,onClick:o(()=>d!==t.effort&&i(d),"onClick"),role:"radio",title:p,type:"button",children:[u,t.effort===d?a(q,{name:"check",size:12},"check"):null]},d))}),r?null:g("div",{className:"\
+effort===d,disabled:n||s,onClick:o(()=>d!==t.effort&&i(d),"onClick"),role:"radio",title:p,type:"button",children:[u,t.effort===d?a(G,{name:"check",size:12},"check"):null]},d))}),r?null:g("div",{className:"\
 cs-b-mp-enote",children:s?[a("b",{children:"Fixed"},"b"),"This model has a fixed effort"]:c?[a("b",{children:c[1]},"b"),c[2]]:[a("b",{children:"Default"},"b"),"The model’s own effort"]})]})}o(Xf,"Ef\
 fortColumn");function Zf({speed:e,fast:t,held:n,narrow:r,disabled:i,onFast:s,onManage:l}){return g("div",{className:"cs-b-mp-bar",children:[e?a("div",{"aria-label":"Speed",className:"cs-b-seg cs-b-mp-\
-speed",role:"radiogroup",children:[["normal",!1,"Standard","Standard speed"],["fast",!0,[a(q,{name:"zap",size:11},"zap"),"Fast"],iy]].map(([c,d,u,p],f)=>a("button",{...Qf(["normal","fast"],t?"fast":"n\
+speed",role:"radiogroup",children:[["normal",!1,"Standard","Standard speed"],["fast",!0,[a(G,{name:"zap",size:11},"zap"),"Fast"],oy]].map(([c,d,u,p],f)=>a("button",{...Qf(["normal","fast"],t?"fast":"n\
 ormal",f,m=>m==="fast"!==t&&s(m==="fast"),i),"aria-checked":t===d,className:d?"cs-b-mp-fast":void 0,disabled:i,onClick:o(()=>d!==t&&s(d),"onClick"),role:"radio",title:p,type:"button",children:u},c))}):
-null,a("span",{className:"cs-grow"}),n?a("span",{className:"cs-b-mp-held",children:r?"Switches after this turn":`Switches when ${se} finishes this turn`}):g("button",{className:"cs-b-mp-manage",onClick:l,
-type:"button",children:[r?"Providers":"Manage providers",a(q,{name:"chevron-right",size:11},"go")]})]})}o(Zf,"SpeedBar");var ly=560,cy=500,dy=440;function uy(e){let t=0,n=window.innerWidth||1200,r=null;for(let i=e.parentElement;i&&i!==document.body;i=i.parentElement){let s=i.getBoundingClientRect();if(s.width>0&&getComputedStyle(
-i).overflowX!=="visible"){t=Math.max(t,s.left),n=Math.min(n,s.right),r=i;break}}return{start:t,end:n,clip:r}}o(uy,"panelArea");function Hi(e){let[t,n]=M(()=>{try{let i=e?.storage?.get?.("buildModelSta\
+null,a("span",{className:"cs-grow"}),n?a("span",{className:"cs-b-mp-held",children:r?"Switches after this turn":`Switches when ${re} finishes this turn`}):g("button",{className:"cs-b-mp-manage",onClick:l,
+type:"button",children:[r?"Providers":"Manage providers",a(G,{name:"chevron-right",size:11},"go")]})]})}o(Zf,"SpeedBar");var ay=560,ly=500,cy=440;function dy(e){let t=0,n=window.innerWidth||1200,r=null;for(let i=e.parentElement;i&&i!==document.body;i=i.parentElement){let s=i.getBoundingClientRect();if(s.width>0&&getComputedStyle(
+i).overflowX!=="visible"){t=Math.max(t,s.left),n=Math.min(n,s.right),r=i;break}}return{start:t,end:n,clip:r}}o(dy,"panelArea");function Hi(e){let[t,n]=M(()=>{try{let i=e?.storage?.get?.("buildModelSta\
 rs",[]);return new Set(Array.isArray(i)?i:[])}catch{return new Set}});return[t,o(i=>{let s=new Set(t);s.has(i)?s.delete(i):s.add(i),n(s);try{e?.storage?.set?.("buildModelStars",[...s])}catch{}},"toggl\
 e")]}o(Hi,"useModelStars");function Jf({ctx:e,value:t,pending:n=null,waiting:r=!1,confirm:i=null,options:s,onPick:l,onEffort:c,onFast:d,onConfirm:u,onCancelConfirm:p,disabled:f=!1,up:m=!0,draft:h=!1}){
-let[b,y]=M(!1),[x,K]=M(null),[v,E]=M(""),[w,S]=Hi(e),C=F(null),R=F(null),B=s?.data,N=fe(()=>Array.isArray(B?.providers)?B.providers.filter(V=>V?.authenticated&&Array.isArray(V.models)&&V.models.length):
-[],[B]),T=h?null:B,O={model:n?.model??t?.model??T?.model??null,provider:n?.provider??t?.provider??T?.provider??null,effort:n?.effort??t?.effort??"",fast:n?.fast??t?.fast??!1},k=fe(()=>Or(N),[N]),A=N.find(
-V=>V.slug===O.provider)??null,I=!!(B&&O.provider&&!A&&Array.isArray(B.providers)),D=A?.capabilities?.[O.model]??null,W=x===Et||N.find(V=>V.slug===x)?x:A?.slug??N[0]?.slug??null,j=N.find(V=>V.slug===W)??
-null,Q=v.trim().toLowerCase(),ee=!Q&&W===O.provider&&ki(O.provider,D),H=co(N,W,Q,w),ne=O.model?nt(O.model).name:"Default model",[J,ie]=M(null),ce=!!(J&&J.width<cy),Ae=!!(J&&J.width<dy);ke(()=>{if(!b||
-!C.current?.getBoundingClientRect){ie(null);return}let V=o(()=>{if(!C.current)return null;let Me=C.current.getBoundingClientRect().left,{start:Ce,end:ye,clip:St}=uy(C.current),Re=Math.min(ly,ye-Ce-24),
-Ve=Math.max(Ce+12-Me,Math.min(0,ye-12-Me-Re));return ie(Nt=>Nt&&Nt.left===Ve&&Nt.width===Re?Nt:{left:Ve,width:Re}),St},"measure"),de=V(),Te=typeof ResizeObserver=="function"&&de?new ResizeObserver(()=>V()):
-null;return Te?.observe(de),window.addEventListener("resize",V),()=>{Te?.disconnect(),window.removeEventListener("resize",V)}},[b]),U(()=>{if(!b)return;E(""),K(null);let V=o(()=>R.current?.focus?.(),"\
-focus");typeof requestAnimationFrame=="function"?requestAnimationFrame(V):V();let de=o(Me=>{C.current&&!C.current.contains(Me.target)&&y(!1)},"away"),Te=o(Me=>{Me.key==="Escape"&&(Me.preventDefault(),
-y(!1))},"key");return document.addEventListener("mousedown",de),window.addEventListener("keydown",Te),()=>{document.removeEventListener("mousedown",de),window.removeEventListener("keydown",Te)}},[b]),
-U(()=>{i&&y(!0)},[i?.message]);let $=o(V=>{y(!1),!f&&(h||V.model!==O.model||V.provider!==O.provider)&&l({model:V.model,provider:V.provider,...O.fast&&!ki(V.provider,V.caps)?{fast:!1}:{}},V)},"choose"),
-Pe=o(()=>y(!1),"close"),z=j?j.total_models??j.models.length:0,te=Q?null:W===Et?[a("b",{children:"Starred"},"b"),ce?null:a("span",{children:"· from every provider"},"n")]:j?[a("b",{title:j.name,children:j.
-name},"b"),a("span",{children:ce?`· ${z}`:`· ${z} ${z===1?"model":"models"}`},"n")]:null,_=Q?"No model matches.":W===Et?"Star a model with its ☆ to keep it here.":!B&&!s?.isError?"Loading…":s?.isError?
+let[b,y]=M(!1),[x,K]=M(null),[v,E]=M(""),[w,S]=Hi(e),C=F(null),R=F(null),N=s?.data,B=fe(()=>Array.isArray(N?.providers)?N.providers.filter(X=>X?.authenticated&&Array.isArray(X.models)&&X.models.length):
+[],[N]),T=h?null:N,O={model:n?.model??t?.model??T?.model??null,provider:n?.provider??t?.provider??T?.provider??null,effort:n?.effort??t?.effort??"",fast:n?.fast??t?.fast??!1},k=fe(()=>Or(B),[B]),A=B.find(
+X=>X.slug===O.provider)??null,I=!!(N&&O.provider&&!A&&Array.isArray(N.providers)),D=A?.capabilities?.[O.model]??null,q=x===Et||B.find(X=>X.slug===x)?x:A?.slug??B[0]?.slug??null,z=B.find(X=>X.slug===q)??
+null,V=v.trim().toLowerCase(),$=!V&&q===O.provider&&ki(O.provider,D),Y=co(B,q,V,w),te=O.model?nt(O.model).name:"Default model",[_,ie]=M(null),de=!!(_&&_.width<ly),Q=!!(_&&_.width<cy);ve(()=>{if(!b||!C.
+current?.getBoundingClientRect){ie(null);return}let X=o(()=>{if(!C.current)return null;let Pe=C.current.getBoundingClientRect().left,{start:Re,end:Ae,clip:St}=dy(C.current),Me=Math.min(ay,Ae-Re-24),Ve=Math.
+max(Re+12-Pe,Math.min(0,Ae-12-Pe-Me));return ie(Nt=>Nt&&Nt.left===Ve&&Nt.width===Me?Nt:{left:Ve,width:Me}),St},"measure"),pe=X(),Te=typeof ResizeObserver=="function"&&pe?new ResizeObserver(()=>X()):null;
+return Te?.observe(pe),window.addEventListener("resize",X),()=>{Te?.disconnect(),window.removeEventListener("resize",X)}},[b]),U(()=>{if(!b)return;E(""),K(null);let X=o(()=>R.current?.focus?.(),"focus");
+typeof requestAnimationFrame=="function"?requestAnimationFrame(X):X();let pe=o(Pe=>{C.current&&!C.current.contains(Pe.target)&&y(!1)},"away"),Te=o(Pe=>{Pe.key==="Escape"&&(Pe.preventDefault(),y(!1))},
+"key");return document.addEventListener("mousedown",pe),window.addEventListener("keydown",Te),()=>{document.removeEventListener("mousedown",pe),window.removeEventListener("keydown",Te)}},[b]),U(()=>{i&&
+y(!0)},[i?.message]);let H=o(X=>{y(!1),!f&&(h||X.model!==O.model||X.provider!==O.provider)&&l({model:X.model,provider:X.provider,...O.fast&&!ki(X.provider,X.caps)?{fast:!1}:{}},X)},"choose"),le=o(()=>y(
+!1),"close"),ee=z?z.total_models??z.models.length:0,Ce=V?null:q===Et?[a("b",{children:"Starred"},"b"),de?null:a("span",{children:"· from every provider"},"n")]:z?[a("b",{title:z.name,children:z.name},
+"b"),a("span",{children:de?`· ${ee}`:`· ${ee} ${ee===1?"model":"models"}`},"n")]:null,Se=V?"No model matches.":q===Et?"Star a model with its ☆ to keep it here.":!N&&!s?.isError?"Loading…":s?.isError?
 "Could not list the models.":"No provider is connected.";return g("div",{className:"cs-b-mp",ref:C,children:[g("button",{"aria-expanded":b,"aria-haspopup":"dialog",className:`cs-b-mp-chip${b?" open":""}${I?
-" warn":""}`,disabled:f,onClick:o(()=>y(!b),"onClick"),title:O.model?`${O.model} · ${A?.name??O.provider??""}`:"Model and effort",type:"button",children:[I?a(q,{name:"warning",size:12}):a(an,{className:"\
-cs-b-mp-mark",letters:k.get(A?.slug)??ef(O.provider),slug:O.provider}),a("span",{className:"cs-b-mp-name",children:I?`${O.provider} is signed out`:ne}),I?null:a("span",{className:"cs-b-mp-dot",children:"\
-·"}),I?null:a("span",{className:"cs-b-mp-effortname",children:Oi(O.effort)}),!I&&O.fast?a("span",{"aria-label":"Fast mode",className:"cs-b-mp-bolt",role:"img",title:"Fast mode",children:a(q,{name:"za\
-p",size:11})}):null,r?a("span",{className:"cs-b-mp-next",title:`Switches when ${se} finishes this turn`,children:"next message"}):null,a(q,{name:"chevron-down",size:11})]}),b?g("div",{"aria-label":"Mo\
-del and effort",className:`cs-b-mp-pop${m?" up":""}${ce?" narrow":""}${Ae?" tiny":""}`,role:"dialog",style:J?{left:J.left,width:J.width}:void 0,children:[i?g("div",{className:"cs-b-mp-confirm",children:[
-a("span",{className:"cs-grow",children:i.message}),a(G,{onClick:u,size:"sm",children:"Use it"}),a(G,{onClick:p,size:"sm",variant:"ghost",children:"Cancel"})]}):null,g("div",{className:"cs-b-mp-body",children:[
-a(uo,{marks:k,onConnect:xs(Pe),onTab:o(V=>{K(V),E("")},"onTab"),providers:N,tab:Q?null:W}),a(po,{empty:_,groups:H,head:te,marks:k,onChoose:$,onStar:o(V=>S(ln(V.provider,V.model)),"onStar"),placeholder:"\
-Search models",query:v,search:R,setQuery:E,picked:o(V=>V.model===O.model&&V.provider===O.provider,"picked"),stars:w,withProvider:!Q&&W===Et}),a(Xf,{caps:D,disabled:f,narrow:ce,onEffort:c,shown:O})]}),
-a(Zf,{disabled:f||!!i,fast:O.fast,held:r,narrow:ce,onFast:o(V=>d(V,{model:O.model,provider:O.provider}),"onFast"),onManage:xs(Pe),speed:ee})]}):null]})}o(Jf,"ModelPicker");function _f({ctx:e,stored:t,
-chat:n,disabled:r}){let i=ao(n?.runtime??null);return a(Jf,{ctx:e,confirm:n?.pickConfirm??null,disabled:r,pending:n?.pickConfirm?null:n?.heldPick??null,waiting:!!(n?.busy&&n?.heldPick),onCancelConfirm:o(
-()=>Cp(t),"onCancelConfirm"),onConfirm:o(()=>{En(t,{confirmed:!0})},"onConfirm"),onEffort:o(s=>{Ki(t,{effort:s})},"onEffort"),onFast:o(s=>{Ki(t,{fast:s})},"onFast"),onPick:o((s,l)=>{Ki(t,{...s,fastOk:ki(
-l.provider,l.caps)})},"onPick"),options:i,value:n?.info??null})}o(_f,"ChatModelPicker");function wc({ctx:e,pick:t,onPick:n,options:r,up:i=!0,disabled:s=!1}){return a(Jf,{ctx:e,draft:!0,disabled:s,up:i,
-onEffort:o(l=>n({...t,effort:l}),"onEffort"),onFast:o(l=>n({...t,fast:l}),"onFast"),onPick:o(l=>n({...t,...l}),"onPick"),options:r,value:t})}o(wc,"DraftModelPicker");function $f(e,t){let n=ao(null,t),
-[r,i]=M(()=>{try{let c=e.storage.get("buildModel",null);return c&&typeof c=="object"?c:{}}catch{return{}}}),s=o(c=>{i(c);try{e.storage.set("buildModel",c)}catch{}},"update"),l=[r,n.data].find(c=>c?.model&&
-c?.provider&&c.provider!=="auto");return[{...r,model:l?.model,provider:l?.provider},s,n]}o($f,"useDraftPick");var vc=o(e=>`"${e.title}"${e.projectRoot?` (${e.projectRoot})`:""}`,"gameLabel");function fo(e){return`Build ${vc(e)} and its playable web player, so I can play it on the Emulator page of hermretro.`}
+" warn":""}`,disabled:f,onClick:o(()=>y(!b),"onClick"),title:O.model?`${O.model} · ${A?.name??O.provider??""}`:"Model and effort",type:"button",children:[I?a(G,{name:"warning",size:12}):a(an,{className:"\
+cs-b-mp-mark",letters:k.get(A?.slug)??ef(O.provider),slug:O.provider}),a("span",{className:"cs-b-mp-name",children:I?`${O.provider} is signed out`:te}),I?null:a("span",{className:"cs-b-mp-dot",children:"\
+·"}),I?null:a("span",{className:"cs-b-mp-effortname",children:Oi(O.effort)}),!I&&O.fast?a("span",{"aria-label":"Fast mode",className:"cs-b-mp-bolt",role:"img",title:"Fast mode",children:a(G,{name:"za\
+p",size:11})}):null,r?a("span",{className:"cs-b-mp-next",title:`Switches when ${re} finishes this turn`,children:"next message"}):null,a(G,{name:"chevron-down",size:11})]}),b?g("div",{"aria-label":"Mo\
+del and effort",className:`cs-b-mp-pop${m?" up":""}${de?" narrow":""}${Q?" tiny":""}`,role:"dialog",style:_?{left:_.left,width:_.width}:void 0,children:[i?g("div",{className:"cs-b-mp-confirm",children:[
+a("span",{className:"cs-grow",children:i.message}),a(W,{onClick:u,size:"sm",children:"Use it"}),a(W,{onClick:p,size:"sm",variant:"ghost",children:"Cancel"})]}):null,g("div",{className:"cs-b-mp-body",children:[
+a(uo,{marks:k,onConnect:xs(le),onTab:o(X=>{K(X),E("")},"onTab"),providers:B,tab:V?null:q}),a(po,{empty:Se,groups:Y,head:Ce,marks:k,onChoose:H,onStar:o(X=>S(ln(X.provider,X.model)),"onStar"),placeholder:"\
+Search models",query:v,search:R,setQuery:E,picked:o(X=>X.model===O.model&&X.provider===O.provider,"picked"),stars:w,withProvider:!V&&q===Et}),a(Xf,{caps:D,disabled:f,narrow:de,onEffort:c,shown:O})]}),
+a(Zf,{disabled:f||!!i,fast:O.fast,held:r,narrow:de,onFast:o(X=>d(X,{model:O.model,provider:O.provider}),"onFast"),onManage:xs(le),speed:$})]}):null]})}o(Jf,"ModelPicker");function _f({ctx:e,stored:t,chat:n,
+disabled:r}){let i=ao(n?.runtime??null);return a(Jf,{ctx:e,confirm:n?.pickConfirm??null,disabled:r,pending:n?.pickConfirm?null:n?.heldPick??null,waiting:!!(n?.busy&&n?.heldPick),onCancelConfirm:o(()=>Cp(
+t),"onCancelConfirm"),onConfirm:o(()=>{En(t,{confirmed:!0})},"onConfirm"),onEffort:o(s=>{Ki(t,{effort:s})},"onEffort"),onFast:o(s=>{Ki(t,{fast:s})},"onFast"),onPick:o((s,l)=>{Ki(t,{...s,fastOk:ki(l.provider,
+l.caps)})},"onPick"),options:i,value:n?.info??null})}o(_f,"ChatModelPicker");function wc({ctx:e,pick:t,onPick:n,options:r,up:i=!0,disabled:s=!1}){return a(Jf,{ctx:e,draft:!0,disabled:s,up:i,onEffort:o(
+l=>n({...t,effort:l}),"onEffort"),onFast:o(l=>n({...t,fast:l}),"onFast"),onPick:o(l=>n({...t,...l}),"onPick"),options:r,value:t})}o(wc,"DraftModelPicker");function $f(e,t){let n=ao(null,t),[r,i]=M(()=>{
+try{let c=e.storage.get("buildModel",null);return c&&typeof c=="object"?c:{}}catch{return{}}}),s=o(c=>{i(c);try{e.storage.set("buildModel",c)}catch{}},"update"),l=[r,n.data].find(c=>c?.model&&c?.provider&&
+c.provider!=="auto");return[{...r,model:l?.model,provider:l?.provider},s,n]}o($f,"useDraftPick");var vc=o(e=>`"${e.title}"${e.projectRoot?` (${e.projectRoot})`:""}`,"gameLabel");function fo(e){return`Build ${vc(e)} and its playable web player, so I can play it on the Emulator page of hermretro.`}
 o(fo,"buildPrompt");var As={node:"https://nodejs.org/",firmware:"https://support.modretro.com/en_us/articles/chromatic-firmware-updater-ryhoYnzCx",quickstart:"https://support.modretro.com/en_us/chromatic-codex-edition-qu\
-ickstart-guide-By1iOlcMg",releases:"https://github.com/ThePickle31/hermretro/releases"};function mo({ctx:e,href:t,children:n,variant:r="link"}){return g(G,{onClick:o(()=>{e.os.openExternal(t)},"onClic\
-k"),size:r==="link"?"inline":"sm",variant:r,children:[n,a(q,{name:"link-external",size:12})]})}o(mo,"ExternalLink");function em({command:e}){return g("div",{style:{...ul.row,gap:4},children:[a("code",
-{className:"font-mono",style:ul.code,children:e}),a(Yo,{appearance:"icon",label:"Copy command",text:e})]})}o(em,"CommandLine");function $e({children:e}){return a("p",{className:"cs-lede",children:e})}o($e,"Lede");function or({children:e,tone:t}){return a("p",{className:t==="warn"?"cs-small cs-warn":"cs-small",children:e})}o(or,
+ickstart-guide-By1iOlcMg",releases:"https://github.com/ThePickle31/hermretro/releases"};function mo({ctx:e,href:t,children:n,variant:r="link"}){return g(W,{onClick:o(()=>{e.os.openExternal(t)},"onClic\
+k"),size:r==="link"?"inline":"sm",variant:r,children:[n,a(G,{name:"link-external",size:12})]})}o(mo,"ExternalLink");function em({command:e}){return g("div",{style:{...ul.row,gap:4},children:[a("code",
+{className:"font-mono",style:ul.code,children:e}),a(Yo,{appearance:"icon",label:"Copy command",text:e})]})}o(em,"CommandLine");function $e({children:e}){return a("p",{className:"cs-lede",children:e})}o($e,"Lede");function sr({children:e,tone:t}){return a("p",{className:t==="warn"?"cs-small cs-warn":"cs-small",children:e})}o(sr,
 "Small");function tm({rows:e}){return a("dl",{className:"cs-facts",children:e.flatMap(([t,n])=>[a("dt",{children:t},`t-${t}`),a("dd",{children:n},`d-${t}`)])})}o(tm,"Facts");function nm({ctx:e}){return g("footer",{className:"cs-foot",children:[g("div",{className:"cs-row",style:{gap:16},children:[a(mo,{ctx:e,href:As.quickstart,children:"ModRetro Chromatic quickstart"})]}),
 a("p",{className:"cs-faint",children:"For original, user-created ROMs only. Do not use it for piracy or commercial games. Developer Mode is at your own risk. hermretro is an independent plugin and is \
 not made or endorsed by ModRetro."})]})}o(nm,"Footer");function ys({number:e,label:t,title:n,lede:r,children:i}){return g("div",{className:"cs-page-head",children:[g("div",{className:"cs-col",children:[
 t?g("p",{className:"cs-eyebrow",children:[a("span",{className:"cs-accent",children:e}),t]}):null,a("h2",{className:"cs-word cs-title",children:n}),r?a($e,{children:r}):null]}),i?a("div",{className:"cs\
 -row",children:i}):null]})}o(ys,"PageHead");function ws({run:e,disabled:t,icon:n,title:r,variant:i="outline",children:s}){let[l,c]=M(!1);return a(ot,{label:r??s,children:a("span",{style:{display:"inli\
-ne-flex"},children:g(G,{disabled:t||l,onClick:o(async()=>{c(!0);try{await e()}finally{c(!1)}},"onClick"),size:"sm",variant:i,"aria-label":n&&typeof s=="string"?s:void 0,children:[n?a(q,{name:l?"loadin\
+ne-flex"},children:g(W,{disabled:t||l,onClick:o(async()=>{c(!0);try{await e()}finally{c(!1)}},"onClick"),size:"sm",variant:i,"aria-label":n&&typeof s=="string"?s:void 0,children:[n?a(G,{name:l?"loadin\
 g":n,size:14,spinning:l}):null,n?a("span",{className:"cs-lbl",children:s}):s]})})})}o(ws,"AsyncButton");var rm="M0 0C.35-.6 1.15-.6 1.15 0S.35.6 0 0-1.15-.6-1.15 0-.35.6 0 0Z";function Fe({children:e,quiet:t=!1}){return g("div",{className:t?"cs-watch quiet":"cs-watch",role:"status",children:[g("svg",{"a\
 ria-hidden":!0,className:"cs-lem",viewBox:"-1.25 -0.62 2.5 1.24",children:[a("path",{className:"track",d:rm,pathLength:100}),a("path",{className:"run",d:rm,pathLength:100})]}),a("span",{children:e})]})}
-o(Fe,"Working");function kc(e){return e?.web===void 0?e?.rom?.sha256??null:e.web?.sha256??null}o(kc,"playableSha");function py(e){return e?.web?.buildId??kc(e)}o(py,"playableIdentity");function vs(e,t){let n=t?.url&&
-(t.buildId??t.romSha256),r=py(e),i=t?.buildId&&!e?.web?.buildId&&(r===t.romSha256||e?.web?.builtAt<t.builtAt);return n&&r!==n&&!i?r:null}o(vs,"playableUpdate");function sm(e,t){return t?.isError?le(t.
+o(Fe,"Working");function kc(e){return e?.web===void 0?e?.rom?.sha256??null:e.web?.sha256??null}o(kc,"playableSha");function uy(e){return e?.web?.buildId??kc(e)}o(uy,"playableIdentity");function vs(e,t){let n=t?.url&&
+(t.buildId??t.romSha256),r=uy(e),i=t?.buildId&&!e?.web?.buildId&&(r===t.romSha256||e?.web?.builtAt<t.builtAt);return n&&r!==n&&!i?r:null}o(vs,"playableUpdate");function sm(e,t){return t?.isError?ae(t.
 error).notLoaded?"This profile is running an older copy of the hermretro backend. Reload the plugin (Capabilities › Plugins, switch it off and on) and press Refresh.":Je(t.error,"run the player"):e?.
 id===lt&&t?.data?.error?String(t.data.error):null}o(sm,"playerFailure");function ks({game:e,gameError:t,player:n,onRefresh:r,refreshing:i}){let s=t||sm(e,n);return s?g("div",{className:"cs-rp-note",role:"\
-alert",children:[g("div",{children:[a("b",{children:"The player could not start"}),a("span",{children:s})]}),g(G,{disabled:i,onClick:r,size:"sm",variant:"outline",children:[a(q,{name:"refresh",size:14}),
+alert",children:[g("div",{children:[a("b",{children:"The player could not start"}),a("span",{children:s})]}),g(W,{disabled:i,onClick:r,size:"sm",variant:"outline",children:[a(G,{name:"refresh",size:14}),
 "Refresh"]})]}):null}o(ks,"PlayerNotice");function Ks({game:e,gameError:t,player:n,visible:r,frameRef:i,stageRef:s,frameKey:l,onLoad:c,ctx:d,query:u=""}){let p=null;if(e){let f=n?.data;sm(e,n)?p=a("di\
 v",{"aria-hidden":!0,className:"cs-rp-void"}):f?.error?p=g("div",{className:"cs-rp-msg",children:[a("p",{className:"cs-eyebrow",children:"The player could not start"}),a($e,{children:f.error}),dt(e)?null:
 a(ws,{icon:"comment-discussion",run:o(()=>tn(d,e,fo(e)),"run"),variant:"default",children:"Build it in chat"})]}):f?.url?p=a(Xd,{onLoad:c,ref:i,sandbox:"allow-scripts allow-downloads",src:u?`${f.url}?${u}`:
 f.url,title:`${e.title} in ModRetro's Chromatic player`},l):p=a("div",{className:"cs-rp-msg",children:a(Fe,{children:`Starting the player for ${e.title}…`})})}else t||(p=a("div",{className:"cs-rp-ms\
 g",children:a(Fe,{quiet:!0,children:"Reading your games…"})}));return a("div",{"aria-hidden":r?void 0:!0,className:r?"cs-rp-stage":"cs-rp-stage off",ref:s,children:p})}o(Ks,"PlayerStage");function Es({
 where:e,onBring:t}){return a("div",{className:"cs-rp-stage",children:g("div",{className:"cs-rp-msg cs-rp-away",children:[a("p",{className:"cs-eyebrow",children:e}),a($e,{children:"The game runs in one\
- place at a time. Bringing it here starts it again from the title screen."}),g(G,{onClick:t,size:"sm",variant:"default",children:[a(q,{name:"arrow-swap",size:14}),"Bring it here"]})]})})}o(Es,"PlayerA\
-way");var om=0,ho=bn(!0),Ss=bn({key:null,actionsReady:!0,canUseBackend:o(()=>!0,"canUseBackend")}),im=he(null),lm=he(null),cm=o(e=>e.state.dataUpdateCount+e.state.errorUpdateCount,"settledCount");async function fy(e,t,n,{
+ place at a time. Bringing it here starts it again from the title screen."}),g(W,{onClick:t,size:"sm",variant:"default",children:[a(G,{name:"arrow-swap",size:14}),"Bring it here"]})]})})}o(Es,"PlayerA\
+way");var om=0,ho=bn(!0),Ss=bn({key:null,actionsReady:!0,canUseBackend:o(()=>!0,"canUseBackend")}),im=he(null),lm=he(null),cm=o(e=>e.state.dataUpdateCount+e.state.errorUpdateCount,"settledCount");async function py(e,t,n,{
 promise:r,expectedCount:i},{target:s,isCurrent:l}){if(r&&await r.catch(()=>{}),!l()||P.state.gateway.get()!=="open"||!t.isActive()||cm(t)!==i||t.state.fetchStatus!=="idle"||t.state.status==="pending"||
 t.state.data?.url)return;let c={id:n},d=3e4;await e.fetchQuery({...t.options,staleTime:0,networkMode:"always",queryFn:o(()=>s.route?P.requestProfile(s.route,wr,c,d):P.request(wr,c,d),"queryFn")}).catch(
-()=>{})}o(fy,"recoverOpen");function dm(e,t,n){let r=o(l=>l.getObserversCount()>0&&!l.state.data?.url&&(l.state.fetchStatus!=="idle"||l.state.status!=="pending"),"predicate"),i=e.getQueryCache().findAll(
-{queryKey:[L,"player"],predicate:r});if(!i.length)return;let s=new WeakMap(i.map(l=>[l,{promise:l.promise,expectedCount:cm(l)+ +(l.state.fetchStatus!=="idle")}]));lm.set({target:t,isCurrent:n,attempts:s})}
+()=>{})}o(py,"recoverOpen");function dm(e,t,n){let r=o(l=>l.getObserversCount()>0&&!l.state.data?.url&&(l.state.fetchStatus!=="idle"||l.state.status!=="pending"),"predicate"),i=e.getQueryCache().findAll(
+{queryKey:[j,"player"],predicate:r});if(!i.length)return;let s=new WeakMap(i.map(l=>[l,{promise:l.promise,expectedCount:cm(l)+ +(l.state.fetchStatus!=="idle")}]));lm.set({target:t,isCurrent:n,attempts:s})}
 o(dm,"recoverPlayerOpens");function am(e,t){let n=t?.buildId&&e?.rom;return!!e&&!e.webExport&&!n}o(am,"unavailable");function Ns({scope:e,id:t,reload:n,enabled:r,game:i,queryFn:s,followBuild:l=!1,target:c=null,
-canRequest:d=!0}){let p=ze(ho)&&d,f=De(),m=re(lm);re(P.state.connectionId??im),re(P.state.profile??im);let h=Be(),[b,y]=M(null),[x,K]=M(()=>({target:c,visit:h,id:t,reload:n,enabled:r,empty:am(i,null),
+canRequest:d=!0}){let p=ze(ho)&&d,f=De(),m=ne(lm);ne(P.state.connectionId??im),ne(P.state.profile??im);let h=Be(),[b,y]=M(null),[x,K]=M(()=>({target:c,visit:h,id:t,reload:n,enabled:r,empty:am(i,null),
 key:++om})),v=b?.key===x.key?b:null,E=am(i,v),w=l&&p?vs(i,v):null,C=x.visit!==h&&(!v||c===null&&x.visit.connectionId!==h.connectionId)||x.target!==c||x.id!==t||x.reload!==n||x.enabled!==r||x.empty!==E||
-w&&w!==x.build,R=C?{target:c,visit:h,id:t,reload:n,enabled:r,empty:E,build:w,key:++om}:x;C&&K(R);let B=fe(()=>[L,"player",...e?[e]:[],t,n,R.key],[e,t,n,R.key]),N=ve({queryKey:B,queryFn:s,enabled:r&&p,
-staleTime:1/0,refetchOnWindowFocus:!1,refetchOnReconnect:!1,retry:!1}),{url:T,buildId:O,romSha256:k,builtAt:A}=N.data??{};return U(()=>{if(!r||!p||!m)return;let I=f.getQueryCache().find({queryKey:B,exact:!0}),
-D=m.attempts.get(I);D&&(m.attempts.delete(I),fy(f,I,t,D,m))},[r,p,m,f,B,t]),U(()=>{r&&T&&y({key:R.key,url:T,buildId:O,romSha256:k,builtAt:A})},[R.key,r,T,O,k,A]),N}o(Ns,"usePlayerQuery");var cn=he(null),dn=o(e=>{cn.get()!==e&&cn.set(e)},"claimLive"),ir=o(e=>{cn.get()===e&&cn.set(null)},"releaseLive");var my={sprite:"Sprite",background:"Background tile",window:"Window tile",frame:"Whole screen"};function Kc(e){return String(e??"").replace(/^game-/,"")||"frame"}o(Kc,"targetKind");function Vi(e,t){let n=Kc(
-t),r=/group;\s*(\d+)\s*parts/i.exec(String(e??""));return n==="sprite"?r?`Sprite · ${r[1]} parts`:"Sprite part":my[n]??"Part of the screen"}o(Vi,"targetLabel");function um(e){let t=/^(-?\d+),(-?\d+)\s+(\d+)x(\d+)px/.
+w&&w!==x.build,R=C?{target:c,visit:h,id:t,reload:n,enabled:r,empty:E,build:w,key:++om}:x;C&&K(R);let N=fe(()=>[j,"player",...e?[e]:[],t,n,R.key],[e,t,n,R.key]),B=we({queryKey:N,queryFn:s,enabled:r&&p,
+staleTime:1/0,refetchOnWindowFocus:!1,refetchOnReconnect:!1,retry:!1}),{url:T,buildId:O,romSha256:k,builtAt:A}=B.data??{};return U(()=>{if(!r||!p||!m)return;let I=f.getQueryCache().find({queryKey:N,exact:!0}),
+D=m.attempts.get(I);D&&(m.attempts.delete(I),py(f,I,t,D,m))},[r,p,m,f,N,t]),U(()=>{r&&T&&y({key:R.key,url:T,buildId:O,romSha256:k,builtAt:A})},[R.key,r,T,O,k,A]),B}o(Ns,"usePlayerQuery");var cn=he(null),dn=o(e=>{cn.get()!==e&&cn.set(e)},"claimLive"),or=o(e=>{cn.get()===e&&cn.set(null)},"releaseLive");var fy={sprite:"Sprite",background:"Background tile",window:"Window tile",frame:"Whole screen"};function Kc(e){return String(e??"").replace(/^game-/,"")||"frame"}o(Kc,"targetKind");function Vi(e,t){let n=Kc(
+t),r=/group;\s*(\d+)\s*parts/i.exec(String(e??""));return n==="sprite"?r?`Sprite · ${r[1]} parts`:"Sprite part":fy[n]??"Part of the screen"}o(Vi,"targetLabel");function um(e){let t=/^(-?\d+),(-?\d+)\s+(\d+)x(\d+)px/.
 exec(String(e?.Hardware??""));return t?{x:Number(t[1]),y:Number(t[2]),w:Number(t[3]),h:Number(t[4])}:null}o(um,"targetRect");async function Bs(e,t){if(!t)return{path:null,failure:"the frame could not be captured"};try{let n=await yt(bu,{id:e.id,png:t});return n?.path?{path:n.path,failure:null}:{path:null,failure:n?.error||"\
-no path returned"}}catch(n){return{path:null,failure:Je(n,"save screenshots")}}}o(Bs,"saveCapture");function hy(e,t,n){let r=t.target??{},i=String(r.role??"").replace(/^game-/,""),s=[`In ${e.title}, I\
+no path returned"}}catch(n){return{path:null,failure:Je(n,"save screenshots")}}}o(Bs,"saveCapture");function my(e,t,n){let r=t.target??{},i=String(r.role??"").replace(/^game-/,""),s=[`In ${e.title}, I\
  marked ${r.name||"part of the screen"}${i?` (${i})`:""}.`];return t.note&&s.push(String(t.note)),r.metadata&&typeof r.metadata=="object"&&Object.keys(r.metadata).length&&s.push(`Details: ${JSON.stringify(
 r.metadata).slice(0,800)}`),n&&s.push(`Screenshot: ${n}`),s.join(`
-`)}o(hy,"annotationText");async function Qi(e,t,n,r=()=>!0){if(!t||dt(t)||!r())return;let{path:i,failure:s}=await Bs(t,typeof n.image=="string"?n.image:"");r()&&(await tn(e,t,hy(t,n,i),r),s&&P.notify(
+`)}o(my,"annotationText");async function Qi(e,t,n,r=()=>!0){if(!t||dt(t)||!r())return;let{path:i,failure:s}=await Bs(t,typeof n.image=="string"?n.image:"");r()&&(await tn(e,t,my(t,n,i),r),s&&P.notify(
 {kind:"warning",message:`The screenshot was not saved: ${s}`}))}o(Qi,"annotateGame");async function Xi(e,t,n,r=()=>!0){if(!t||dt(t)||!r())return;let i=await n();if(!r())return;let{path:s,failure:l}=await Bs(
 t,i);if(!r())return;let c=[`Here is what ${t.title} shows right now.`,s?`Screenshot: ${s}`:null].filter(Boolean).join(`
 `)+`
-`;await tn(e,t,c,r),l&&P.notify({kind:"warning",message:`The screenshot was not saved: ${l}`})}o(Xi,"askAboutGame");function pm(e){let[t,n]=M({}),r=e.frame.annotating;return U(()=>{r||n({})},[r]),{active:r,marks:r?e.marks:[],notes:t,setNote:ge((i,s)=>n(l=>({...l,[i]:s})),[]),start:o(()=>e.send(tt.ANNOTATE,{on:!0}),
+`;await tn(e,t,c,r),l&&P.notify({kind:"warning",message:`The screenshot was not saved: ${l}`})}o(Xi,"askAboutGame");function pm(e){let[t,n]=M({}),r=e.frame.annotating;return U(()=>{r||n({})},[r]),{active:r,marks:r?e.marks:[],notes:t,setNote:be((i,s)=>n(l=>({...l,[i]:s})),[]),start:o(()=>e.send(tt.ANNOTATE,{on:!0}),
 "start"),cancel:o(()=>e.send(tt.ANNOTATE,{on:!1}),"cancel"),setColor:o((i,s,l)=>e.send(tt.MARK_COLOR,{id:i,index:s,value:l}),"setColor"),remove:o(i=>e.send(tt.MARK_REMOVE,{id:i}),"remove")}}o(pm,"useA\
-nnotate");function fm(e){let t=um(e);return t?`at ${t.x}, ${t.y} · ${t.w} × ${t.h}`:""}o(fm,"markPosition");function gy(e,t,n){let r=(e.colors??[]).some((s,l)=>s!==e.original?.[l]);return[`Marked ${e.
+nnotate");function fm(e){let t=um(e);return t?`at ${t.x}, ${t.y} · ${t.w} × ${t.h}`:""}o(fm,"markPosition");function hy(e,t,n){let r=(e.colors??[]).some((s,l)=>s!==e.original?.[l]);return[`Marked ${e.
 n}: ${e.name} (${Kc(e.role)})${t?` on the frame ${t}`:""}${n?`, build #${n}`:""}.`,e.metadata?.Hardware?`Hardware: ${e.metadata.Hardware}.`:null,e.metadata?.Build?`${e.metadata.Build}.`:null,r?`The us\
-er previewed new colours for it: ${e.original.join(" ")} → ${e.colors.join(" ")}.`:null].filter(Boolean).join(" ")}o(gy,"markDetail");async function mm({bridge:e,game:t,stored:n,build:r,notes:i,canUseBackend:s,
+er previewed new colours for it: ${e.original.join(" ")} → ${e.colors.join(" ")}.`:null].filter(Boolean).join(" ")}o(hy,"markDetail");async function mm({bridge:e,game:t,stored:n,build:r,notes:i,canUseBackend:s,
 sameFrame:l,defer:c}){if(!s())return;let d=await e.takeMarks();if(!l())return;if(!d){P.notify({kind:"warning",message:"The game did not hand over the marks in time. Mark them again, then Add to messag\
-e."});return}if(!d.marks.length)return;let u=null,p=o(async()=>{if(l()&&(s()&&(u??=await Bs(t,d.image)),!!l())){if(!s()){c(p);return}by({stored:n,build:r,notes:i,taken:d,capture:u})}},"submit");await p()}
-o(mm,"sendMarks");function by({stored:e,build:t,notes:n,taken:r,capture:i}){let{path:s,failure:l}=i,c=s||String(Date.now()),d=r.marks.map(p=>({key:`mark:${c}:${p.n}`,path:s??"",name:`${p.n} · ${Vi(p.
-name,p.role)}`,image:p.image,detail:gy(p,s,t)})),u=r.marks.map(p=>`${p.n}. ${(n[p.id]??"").trim()}`).join(`
-`);Ti(e,d,u),l&&P.notify({kind:"warning",message:`The frame was not saved: ${l}`})}o(by,"attachMarks");var hm={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1};function Cs(e,t,n){let r=[...t?.querySelectorAll(n)??[]].filter(l=>!l.disabled),i=r.indexOf(e.target),s=e.key==="Home"?r[0]:e.key==="End"?r.at(
+e."});return}if(!d.marks.length)return;let u=null,p=o(async()=>{if(l()&&(s()&&(u??=await Bs(t,d.image)),!!l())){if(!s()){c(p);return}gy({stored:n,build:r,notes:i,taken:d,capture:u})}},"submit");await p()}
+o(mm,"sendMarks");function gy({stored:e,build:t,notes:n,taken:r,capture:i}){let{path:s,failure:l}=i,c=s||String(Date.now()),d=r.marks.map(p=>({key:`mark:${c}:${p.n}`,path:s??"",name:`${p.n} · ${Vi(p.
+name,p.role)}`,image:p.image,detail:hy(p,s,t)})),u=r.marks.map(p=>`${p.n}. ${(n[p.id]??"").trim()}`).join(`
+`);Ti(e,d,u),l&&P.notify({kind:"warning",message:`The frame was not saved: ${l}`})}o(gy,"attachMarks");var hm={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1};function Cs(e,t,n){let r=[...t?.querySelectorAll(n)??[]].filter(l=>!l.disabled),i=r.indexOf(e.target),s=e.key==="Home"?r[0]:e.key==="End"?r.at(
 -1):hm[e.key]&&r.length?r[(i+hm[e.key]+r.length)%r.length]:null;return s?(e.preventDefault(),s.focus(),s):null}o(Cs,"moveFocus");var gm="[role^=menuitem]";function Ec({label:e,icon:t,text:n=null,items:r,onPick:i,disabled:s=!1}){let[l,c]=M(!1),d=F(null),u=F(null),p=o((f=!0)=>{c(!1),f&&u.current?.focus()},"close");return U(()=>{if(!l)
 return;let f=o(h=>{d.current?.contains(h.target)||c(!1)},"away"),m=o(h=>{h.key==="Escape"&&(h.stopPropagation(),p())},"escape");return d.current?.querySelector(gm)?.focus(),window.addEventListener("po\
 interdown",f,!0),window.addEventListener("keydown",m,!0),()=>{window.removeEventListener("pointerdown",f,!0),window.removeEventListener("keydown",m,!0)}},[l]),g("span",{className:"cs-ip-menu",ref:d,children:[
-g("button",{"aria-expanded":l,"aria-haspopup":"menu","aria-label":e,className:"cs-ip-btn",disabled:s,onClick:o(()=>c(!l),"onClick"),ref:u,title:e,type:"button",children:[a(q,{name:t,size:14}),n?a("spa\
+g("button",{"aria-expanded":l,"aria-haspopup":"menu","aria-label":e,className:"cs-ip-btn",disabled:s,onClick:o(()=>c(!l),"onClick"),ref:u,title:e,type:"button",children:[a(G,{name:t,size:14}),n?a("spa\
 n",{className:"cs-ip-lbl",children:n}):null]}),l?a("div",{className:"cs-ip-pop",onKeyDown:o(f=>f.key==="Tab"?p(!1):Cs(f,f.currentTarget,gm),"onKeyDown"),role:"menu",children:r.map(f=>g("button",{"aria\
 -checked":f.checked??void 0,className:"cs-ip-pop-row",disabled:f.disabled,onClick:o(()=>{p(),i(f.id)},"onClick"),role:f.checked===void 0?"menuitem":"menuitemradio",type:"button",children:[f.swatch?a("\
-i",{className:"cs-ip-swatch",style:{background:f.swatch}}):f.icon?a(q,{name:f.icon,size:13}):null,a("span",{children:f.label}),f.checked?a(q,{name:"check",size:12}):null]},f.id))}):null]})}o(Ec,"BarMe\
-nu");var Rs=Object.freeze(["fit",2,3,4]),xy=o(e=>({width:fl*e,height:np*e}),"screenAt"),Ay=o(e=>{let t=fl*e/sp;return{width:t,height:t/rp}},"deviceAt");function yy(e,t){let n=1;for(;n<12;){let r=e(n+1);if(r.
-width>t.width||r.height>t.height)break;n+=1}return n}o(yy,"largestStep");function bm(e,t,n){let r=e==="device"?Ay:xy,i=yy(r,n),s=t==="fit"||e==="device"?i:Math.min(Number(t)||i,i);return{...r(s),step:s,
-fits:Rs.filter(l=>l==="fit"||l<=i)}}o(bm,"playerSize");var wy=o(e=>e==="fit"?"Fit":`${e}×`,"scaleLabel");function rt({icon:e,label:t,text:n=null,onClick:r,pressed:i,disabled:s=!1,primary:l=!1,local:c=!1}){return g("button",{"aria-label":t,"aria-pressed":i,
-"data-player-local":c||void 0,className:`cs-ip-btn${l?" primary":""}`,disabled:s,onClick:r,title:t,type:"button",children:[a(q,{name:e,size:14}),n?a("span",{className:"cs-ip-lbl",children:n}):null]})}
-o(rt,"BarButton");function vy({scale:e,fits:t,onScale:n}){return a("span",{"aria-label":"Size",className:"cs-ip-seg",onKeyDown:o(i=>{let s=Cs(i,i.currentTarget,"[role=radio]");s&&n(Rs[Number(s.dataset.
+i",{className:"cs-ip-swatch",style:{background:f.swatch}}):f.icon?a(G,{name:f.icon,size:13}):null,a("span",{children:f.label}),f.checked?a(G,{name:"check",size:12}):null]},f.id))}):null]})}o(Ec,"BarMe\
+nu");var Rs=Object.freeze(["fit",2,3,4]),by=o(e=>({width:fl*e,height:np*e}),"screenAt"),xy=o(e=>{let t=fl*e/sp;return{width:t,height:t/rp}},"deviceAt");function Ay(e,t){let n=1;for(;n<12;){let r=e(n+1);if(r.
+width>t.width||r.height>t.height)break;n+=1}return n}o(Ay,"largestStep");function bm(e,t,n){let r=e==="device"?xy:by,i=Ay(r,n),s=t==="fit"||e==="device"?i:Math.min(Number(t)||i,i);return{...r(s),step:s,
+fits:Rs.filter(l=>l==="fit"||l<=i)}}o(bm,"playerSize");var yy=o(e=>e==="fit"?"Fit":`${e}×`,"scaleLabel");function rt({icon:e,label:t,text:n=null,onClick:r,pressed:i,disabled:s=!1,primary:l=!1,local:c=!1}){return g("button",{"aria-label":t,"aria-pressed":i,
+"data-player-local":c||void 0,className:`cs-ip-btn${l?" primary":""}`,disabled:s,onClick:r,title:t,type:"button",children:[a(G,{name:e,size:14}),n?a("span",{className:"cs-ip-lbl",children:n}):null]})}
+o(rt,"BarButton");function wy({scale:e,fits:t,onScale:n}){return a("span",{"aria-label":"Size",className:"cs-ip-seg",onKeyDown:o(i=>{let s=Cs(i,i.currentTarget,"[role=radio]");s&&n(Rs[Number(s.dataset.
 index)])},"pick"),role:"radiogroup",children:Rs.map((i,s)=>a("button",{"aria-checked":i===e,"data-index":s,disabled:!t.includes(i),onClick:o(()=>n(i),"onClick"),role:"radio",tabIndex:i===e?0:-1,title:i===
-"fit"?"As big as fits, in whole steps":`${i} times the Game Boy screen`,type:"button",children:wy(i)},String(i)))})}o(vy,"ScalePicker");function xm({title:e,hint:t,prefs:n,setPrefs:r,skins:i,finish:s,
+"fit"?"As big as fits, in whole steps":`${i} times the Game Boy screen`,type:"button",children:yy(i)},String(i)))})}o(wy,"ScalePicker");function xm({title:e,hint:t,prefs:n,setPrefs:r,skins:i,finish:s,
 fits:l,frame:c,ready:d,panelToggle:u,onAnnotate:p,onShot:f,onMore:m,onFull:h,onClose:b}){let y=i.find(x=>x.id===s);return g("div",{className:"cs-ip-bar",children:[a("span",{className:d&&!c.paused?"cs-\
 b-live on":"cs-b-live"}),a("b",{className:"cs-ip-title",children:`Playing ${e}`}),a("span",{className:"cs-faint cs-ip-hint",children:t}),a("span",{className:"cs-grow"}),n.view==="device"?y?a(Ec,{icon:"\
-symbol-color",items:i.map(x=>({id:x.id,label:x.name,swatch:x.swatch,checked:x.id===y.id})),label:"Chromatic finish",onPick:o(x=>r({finish:x}),"onPick"),text:y.name}):null:a(vy,{fits:l,onScale:o(x=>r({
+symbol-color",items:i.map(x=>({id:x.id,label:x.name,swatch:x.swatch,checked:x.id===y.id})),label:"Chromatic finish",onPick:o(x=>r({finish:x}),"onPick"),text:y.name}):null:a(wy,{fits:l,onScale:o(x=>r({
 scale:x}),"onScale"),scale:n.scale}),a(rt,{icon:"device-mobile",label:"Show the Chromatic around the game",onClick:o(()=>r({view:n.view==="device"?"screen":"device"}),"onClick"),pressed:n.view==="devi\
-ce",text:"Chromatic"}),u,a("span",{className:"cs-ip-sep"}),a(rt,{disabled:!d,icon:"inspect",label:`Annotate: point at things in the game for ${se}`,onClick:p,text:"Annotate"}),a(rt,{disabled:!d,icon:c.
+ce",text:"Chromatic"}),u,a("span",{className:"cs-ip-sep"}),a(rt,{disabled:!d,icon:"inspect",label:`Annotate: point at things in the game for ${re}`,onClick:p,text:"Annotate"}),a(rt,{disabled:!d,icon:c.
 muted?"mute":"unmute",label:c.muted?"Turn the sound on":"Mute",local:!0,onClick:o(()=>c.press("sound"),"onClick")}),a(rt,{disabled:!d,icon:c.paused?"play":"debug-pause",label:c.paused?"Resume":"Pause",
 local:!0,onClick:o(()=>c.press("play"),"onClick")}),a(rt,{disabled:!d,icon:"device-camera",label:"Screenshot into the game's captures",onClick:f}),a(Ec,{disabled:!d,icon:"ellipsis",items:[{id:"restart",
 icon:"debug-restart",label:"Restart the game"},{id:"record",icon:c.recording?"debug-stop":"record",label:c.recording?"Stop recording":"Record a video"}],label:"More",onPick:m}),a(rt,{disabled:!d,icon:"\
-screen-full",label:"Full screen",local:!0,onClick:h}),a(rt,{icon:"close",label:"Close the game",local:!0,onClick:b})]})}o(xm,"ControlBar");function Am({title:e,count:t,busy:n,onCancel:r,onDone:i}){return g("div",{className:"cs-ip-bar annotating",children:[a("span",{className:"cs-ip-ann-ic",children:a(q,{name:"inspect",size:14})}),a("b",{
+screen-full",label:"Full screen",local:!0,onClick:h}),a(rt,{icon:"close",label:"Close the game",local:!0,onClick:b})]})}o(xm,"ControlBar");function Am({title:e,count:t,busy:n,onCancel:r,onDone:i}){return g("div",{className:"cs-ip-bar annotating",children:[a("span",{className:"cs-ip-ann-ic",children:a(G,{name:"inspect",size:14})}),a("b",{
 className:"cs-ip-title",children:`Annotating ${e}`}),a("span",{className:t?"cs-ip-hint marked":"cs-faint cs-ip-hint",children:t?`${t} marked`:"click a sprite or tile · Esc to finish"}),a("span",{className:"\
 cs-grow"}),a(rt,{icon:"close",label:"Cancel and let the game run",local:!0,onClick:r,text:"Cancel"}),a(rt,{disabled:!t||n,icon:"arrow-right",label:"Add the marks to your message",onClick:i,primary:!0,
-text:"Add to message"})]})}o(Am,"AnnotateBar");function ky({mark:e,onColor:t}){let n=F(null),r=o((s,l)=>{let c=n.current===null;n.current={index:s,value:l},c&&requestAnimationFrame(()=>{let{index:d,value:u}=n.
+text:"Add to message"})]})}o(Am,"AnnotateBar");function vy({mark:e,onColor:t}){let n=F(null),r=o((s,l)=>{let c=n.current===null;n.current={index:s,value:l},c&&requestAnimationFrame(()=>{let{index:d,value:u}=n.
 current;n.current=null,t(e.id,d,u)})},"preview"),i=(e.colors??[]).some((s,l)=>s!==e.original?.[l]);return g("div",{className:"cs-ip-colors",children:[...(e.colors??[]).map((s,l)=>g("label",{className:s!==
 e.original?.[l]?"cs-ip-swatch-in changed":"cs-ip-swatch-in",title:`Colour ${l+1}: ${s}`,children:[a("i",{style:{background:s}}),a("input",{"aria-label":`Colour ${l+1}`,onChange:o(c=>r(l,c.target.value),
 "onChange"),type:"color",value:s})]},l)),i?a("button",{className:"cs-b-link",onClick:o(()=>e.colors.forEach((s,l)=>s!==e.original[l]&&t(e.id,l,null)),"onClick"),type:"button",children:"Reset"}):null]})}
-o(ky,"Colors");function Ky({mark:e,note:t,onNote:n,onColor:r,onRemove:i,onCancel:s}){return g("li",{className:"cs-ip-mark",children:[g("div",{className:"cs-ip-mark-head",children:[a("span",{className:"\
+o(vy,"Colors");function ky({mark:e,note:t,onNote:n,onColor:r,onRemove:i,onCancel:s}){return g("li",{className:"cs-ip-mark",children:[g("div",{className:"cs-ip-mark-head",children:[a("span",{className:"\
 cs-ip-n",children:e.n}),e.image?a("img",{alt:"",className:"cs-ip-crop",src:e.image}):null,g("div",{className:"cs-ip-mark-name",children:[a("b",{children:Vi(e.name,e.role)}),a("span",{className:"cs-fai\
-nt",children:fm(e.metadata)})]}),a("button",{"aria-label":`Remove mark ${e.n}`,className:"cs-b-x",onClick:o(()=>i(e.id),"onClick"),type:"button",children:a(q,{name:"close",size:12})})]}),e.colors?.length?
-a(ky,{mark:e,onColor:r}):null,a("textarea",{"aria-label":`What should change about mark ${e.n}`,className:"cs-ip-mark-note",onChange:o(l=>n(e.id,l.target.value),"onChange"),onKeyDown:o(l=>{l.stopPropagation(),
-l.key==="Escape"&&!l.nativeEvent.isComposing&&s()},"onKeyDown"),placeholder:"What should change here?",rows:2,value:t??""})]})}o(Ky,"MarkCard");function ym({layout:e,annotate:t}){return g("aside",{"ar\
+nt",children:fm(e.metadata)})]}),a("button",{"aria-label":`Remove mark ${e.n}`,className:"cs-b-x",onClick:o(()=>i(e.id),"onClick"),type:"button",children:a(G,{name:"close",size:12})})]}),e.colors?.length?
+a(vy,{mark:e,onColor:r}):null,a("textarea",{"aria-label":`What should change about mark ${e.n}`,className:"cs-ip-mark-note",onChange:o(l=>n(e.id,l.target.value),"onChange"),onKeyDown:o(l=>{l.stopPropagation(),
+l.key==="Escape"&&!l.nativeEvent.isComposing&&s()},"onKeyDown"),placeholder:"What should change here?",rows:2,value:t??""})]})}o(ky,"MarkCard");function ym({layout:e,annotate:t}){return g("aside",{"ar\
 ia-label":"Marked in the game",className:e==="side"?"cs-ip-panel":"cs-ip-panel tabs",children:[a("div",{className:"cs-ip-sh",children:a("span",{children:t.marks.length?`Marked ${t.marks.length}`:"Anno\
-tate"})}),t.marks.length?a("ol",{className:"cs-ip-marks",children:t.marks.map(n=>a(Ky,{mark:n,note:t.notes[n.id],onColor:t.setColor,onNote:t.setNote,onRemove:t.remove,onCancel:t.cancel},n.id))}):a("p",
-{className:"cs-ip-note",children:`The game is frozen. Click a sprite or a tile to mark it; each one gets a number and a note for ${se}. Change its colours here to try them on the frozen frame.`})]})}o(
-ym,"AnnotatePanel");var Ey=[["← ↑ ↓ →","move"],["Z","A"],["X","B"],["Enter","Start"],["Shift","Select"]];function Sc({className:e="cs-ip-keys"}){return a("div",{className:e,children:Ey.map(([t,n])=>g("span",{children:[
-a("kbd",{children:t}),` ${n}`]},n))})}o(Sc,"KeyHints");var Sy={untested:`${se} didn’t test this`,review:"Needs your review",failed:`Failed in ${se}’s test`,reported:`Reported · ${se} is on it`};function Ny({
-item:e,build:t,asking:n,onToggle:r,onWorked:i,onWrong:s}){let l=e.state==="fixed"?`Fixed in #${t} · check it again`:Sy[e.state];return g("li",{className:"cs-ip-check","data-state":e.state,children:[g(
+tate"})}),t.marks.length?a("ol",{className:"cs-ip-marks",children:t.marks.map(n=>a(ky,{mark:n,note:t.notes[n.id],onColor:t.setColor,onNote:t.setNote,onRemove:t.remove,onCancel:t.cancel},n.id))}):a("p",
+{className:"cs-ip-note",children:`The game is frozen. Click a sprite or a tile to mark it; each one gets a number and a note for ${re}. Change its colours here to try them on the frozen frame.`})]})}o(
+ym,"AnnotatePanel");var Ky=[["← ↑ ↓ →","move"],["Z","A"],["X","B"],["Enter","Start"],["Shift","Select"]];function Sc({className:e="cs-ip-keys"}){return a("div",{className:e,children:Ky.map(([t,n])=>g("span",{children:[
+a("kbd",{children:t}),` ${n}`]},n))})}o(Sc,"KeyHints");var Ey={untested:`${re} didn’t test this`,review:"Needs your review",failed:`Failed in ${re}’s test`,reported:`Reported · ${re} is on it`};function Sy({
+item:e,build:t,asking:n,onToggle:r,onWorked:i,onWrong:s}){let l=e.state==="fixed"?`Fixed in #${t} · check it again`:Ey[e.state];return g("li",{className:"cs-ip-check","data-state":e.state,children:[g(
 "label",{children:[a("input",{checked:e.state==="done",disabled:e.state==="reported",onChange:o(c=>r(e,c.target.checked),"onChange"),type:"checkbox"}),g("span",{children:[a("span",{className:"cs-ip-ch\
 eck-text",children:e.text}),l?a("em",{children:l}):null]})]}),n?g("div",{className:"cs-ip-ask",role:"group","aria-label":`What happened with ${e.text}`,children:[a("span",{children:"What happened?"}),
-g("div",{className:"cs-row",children:[a(rt,{icon:"check",label:"It worked",onClick:o(()=>i(e),"onClick"),text:"It worked"}),a(rt,{icon:"comment-discussion",label:`Something's wrong: tell ${se}`,onClick:o(
-()=>s(e),"onClick"),primary:!0,text:"Something’s wrong"})]})]}):null]})}o(Ny,"CheckItem");var By=new Set(["untested","review","failed","fixed"]);function Cy({playtest:e,build:t,onWrong:n}){let[r,i]=M(
-null),s=o((l,c)=>{c&&By.has(l.state)?i(r===l.key?null:l.key):e.tick(l.key,c)},"toggle");return a("ul",{className:"cs-ip-checks",children:e.items.map(l=>a(Ny,{asking:r===l.key,build:t,item:l,onToggle:s,
-onWorked:o(c=>{i(null),e.tick(c.key,!0)},"onWorked"),onWrong:o(c=>{i(null),n(c)},"onWrong")},l.key))})}o(Cy,"Checklist");function Ry({ready:e,onAsk:t,onAnnotate:n,onShot:r}){return g("div",{className:"\
-cs-row cs-ip-moment",children:[a(rt,{disabled:!e,icon:"comment-discussion",label:`Ask ${se} about what the game shows now`,onClick:t,primary:!0,text:`Ask ${se}`}),a(rt,{disabled:!e,icon:"inspect",label:"\
-Annotate",onClick:n,text:"Annotate"}),a(rt,{disabled:!e,icon:"device-camera",label:"Screenshot",onClick:r})]})}o(Ry,"Moment");var Zi=o(({children:e,extra:t=null})=>g("div",{className:"cs-ip-sh",children:[
+g("div",{className:"cs-row",children:[a(rt,{icon:"check",label:"It worked",onClick:o(()=>i(e),"onClick"),text:"It worked"}),a(rt,{icon:"comment-discussion",label:`Something's wrong: tell ${re}`,onClick:o(
+()=>s(e),"onClick"),primary:!0,text:"Something’s wrong"})]})]}):null]})}o(Sy,"CheckItem");var Ny=new Set(["untested","review","failed","fixed"]);function By({playtest:e,build:t,onWrong:n}){let[r,i]=M(
+null),s=o((l,c)=>{c&&Ny.has(l.state)?i(r===l.key?null:l.key):e.tick(l.key,c)},"toggle");return a("ul",{className:"cs-ip-checks",children:e.items.map(l=>a(Sy,{asking:r===l.key,build:t,item:l,onToggle:s,
+onWorked:o(c=>{i(null),e.tick(c.key,!0)},"onWorked"),onWrong:o(c=>{i(null),n(c)},"onWrong")},l.key))})}o(By,"Checklist");function Cy({ready:e,onAsk:t,onAnnotate:n,onShot:r}){return g("div",{className:"\
+cs-row cs-ip-moment",children:[a(rt,{disabled:!e,icon:"comment-discussion",label:`Ask ${re} about what the game shows now`,onClick:t,primary:!0,text:`Ask ${re}`}),a(rt,{disabled:!e,icon:"inspect",label:"\
+Annotate",onClick:n,text:"Annotate"}),a(rt,{disabled:!e,icon:"device-camera",label:"Screenshot",onClick:r})]})}o(Cy,"Moment");var Zi=o(({children:e,extra:t=null})=>g("div",{className:"cs-ip-sh",children:[
 a("span",{children:e}),t]}),"Heading");function wm({layout:e,note:t,playtest:n,build:r,ready:i,onWrong:s,onAsk:l,onAnnotate:c,onShot:d}){let[u,p]=M(n.items.length?"try":t?"note":"controls"),f=_r(),{done:m,
-total:h}=n.counts,b={note:t?g("div",{className:"cs-ip-sec",children:[e==="side"?a(Zi,{children:`${se}’s note`}):null,a("p",{className:"cs-ip-note",children:t})]}):null,try:h?g("div",{className:"cs-i\
-p-sec",children:[e==="side"?a(Zi,{extra:a("b",{className:"cs-ip-count",children:`${m}/${h}`}),children:"Try this"}):null,a(Cy,{build:r,onWrong:s,playtest:n})]}):null,controls:g("div",{className:"cs-ip\
--sec",children:[e==="side"?a(Zi,{children:"Controls"}):null,a(Sc,{className:"cs-ip-keys stacked"})]})},y=g("div",{className:"cs-ip-sec",children:[e==="side"?a(Zi,{children:"This moment"}):null,a(Ry,{onAnnotate:c,
+total:h}=n.counts,b={note:t?g("div",{className:"cs-ip-sec",children:[e==="side"?a(Zi,{children:`${re}’s note`}):null,a("p",{className:"cs-ip-note",children:t})]}):null,try:h?g("div",{className:"cs-i\
+p-sec",children:[e==="side"?a(Zi,{extra:a("b",{className:"cs-ip-count",children:`${m}/${h}`}),children:"Try this"}):null,a(By,{build:r,onWrong:s,playtest:n})]}):null,controls:g("div",{className:"cs-ip\
+-sec",children:[e==="side"?a(Zi,{children:"Controls"}):null,a(Sc,{className:"cs-ip-keys stacked"})]})},y=g("div",{className:"cs-ip-sec",children:[e==="side"?a(Zi,{children:"This moment"}):null,a(Cy,{onAnnotate:c,
 onAsk:l,onShot:d,ready:i})]});if(e==="side")return g("aside",{"aria-label":"Play-test",className:"cs-ip-panel",children:[b.note,b.try,b.controls,y]});let x=[["try",h?`Try this · ${m}/${h}`:null],["no\
 te",t?"Note":null],["controls","Controls"]].filter(([,v])=>v),K=b[u]?u:x[0][0];return g("div",{"aria-label":"Play-test",className:"cs-ip-panel tabs",children:[a("div",{"aria-label":"Play-test",className:"\
 cs-ip-tabs",onKeyDown:o(v=>{let E=Cs(v,v.currentTarget,"[role=tab]");E&&p(E.dataset.tab)},"onKeyDown"),role:"tablist",children:x.map(([v,E])=>a("button",{"aria-controls":`${f}-panel`,"aria-selected":v===
 K,"data-tab":v,id:`${f}-${v}`,onClick:o(()=>p(v),"onClick"),role:"tab",tabIndex:v===K?0:-1,type:"button",children:E},v))}),a("div",{"aria-labelledby":`${f}-${K}`,id:`${f}-panel`,role:"tabpanel",children:b[K]}),
-y]})}o(wm,"PlaytestPanel");function vm({counts:e,onOpen:t}){let n=e.complete;return g("button",{"aria-label":"Open the play-test panel",className:"cs-ip-fold",onClick:t,type:"button",children:[a(q,{name:"\
+y]})}o(wm,"PlaytestPanel");function vm({counts:e,onOpen:t}){let n=e.complete;return g("button",{"aria-label":"Open the play-test panel",className:"cs-ip-fold",onClick:t,type:"button",children:[a(G,{name:"\
 checklist",size:14}),e.total?a("span",{className:n?"cs-ip-pill ok":"cs-ip-pill",children:n?"✓":String(e.left)}):null,a("span",{className:"cs-ip-vt",children:n?"All checked":e.total?`Play-test · ${e.
 left} left`:"Play-test"})]})}o(vm,"FoldedPanel");var km="inlinePlayer",Km={view:"screen",scale:"fit",finish:"",panel:!0};function Em(e){let t={...Km,...e&&typeof e=="object"?e:{}};return{view:t.view==="device"?"device":"screen",scale:Rs.includes(t.scale)?
-t.scale:"fit",finish:/^[a-z0-9-]{1,40}$/.test(String(t.finish))?t.finish:Km.finish,panel:t.panel!==!1}}o(Em,"clean");function Sm(e){let[t,n]=M(()=>Em(e.storage.get(km,null))),r=ge(i=>n(s=>{let l=Em({...s,
+t.scale:"fit",finish:/^[a-z0-9-]{1,40}$/.test(String(t.finish))?t.finish:Km.finish,panel:t.panel!==!1}}o(Em,"clean");function Sm(e){let[t,n]=M(()=>Em(e.storage.get(km,null))),r=be(i=>n(s=>{let l=Em({...s,
 ...i});return e.storage.set(km,l),l}),[]);return[t,r]}o(Sm,"usePlayerPrefs");async function Nm({game:e,stored:t,image:n,text:r,canUseBackend:i}){if(!t||!i())return;let{path:s,failure:l}=await Bs(e,n);i()&&(s?Ti(t,[{key:s,path:s,name:"this frame"}],r):(as(t,r),P.notify({kind:"w\
 arning",message:`The screenshot was not saved: ${l}`})))}o(Nm,"attachFrame");async function Bm({bridge:e,game:t,stored:n,playtest:r,item:i,canUseBackend:s}){s()&&(r.report(i.key,i.text),await Nm({game:t,
 stored:n,canUseBackend:s,image:await e.snap(),text:`When I tried “${i.text}”, `}))}o(Bm,"reportCheck");async function Cm({bridge:e,game:t,stored:n,canUseBackend:r}){r()&&await Nm({game:t,stored:n,
-canUseBackend:r,image:await e.snap(),text:`About what ${t.title} shows here: `})}o(Cm,"askAboutMoment");var My=12,Rm=o(e=>String(e).trim().toLowerCase(),"keyOf"),Py={passed:"todo",failed:"failed","not run":"untested",blocked:"untested","needs review":"review"},Mm={failed:0,untested:1,review:1,todo:2};function Ty(e){
-let t=o((i,s)=>(i??[]).map(l=>({key:Rm(l),text:l,state:s})),"lines"),n=(e?.checks??[]).map(i=>({key:`#${Rm(i.id)}`,text:$s(i),state:Py[i.result]??"untested"})),r=new Set;return[...t(e?.untested,"untes\
-ted"),...t(e?.tested,"todo"),...n].filter(i=>i.key&&!r.has(i.key)&&r.add(i.key)).sort((i,s)=>Mm[i.state]-Mm[s.state])}o(Ty,"reportChecks");var Nc=o(()=>({ticks:{},reported:{}}),"emptyBuild");function Pm(e,t,n={}){
+canUseBackend:r,image:await e.snap(),text:`About what ${t.title} shows here: `})}o(Cm,"askAboutMoment");var Ry=12,Rm=o(e=>String(e).trim().toLowerCase(),"keyOf"),My={passed:"todo",failed:"failed","not run":"untested",blocked:"untested","needs review":"review"},Mm={failed:0,untested:1,review:1,todo:2};function Py(e){
+let t=o((i,s)=>(i??[]).map(l=>({key:Rm(l),text:l,state:s})),"lines"),n=(e?.checks??[]).map(i=>({key:`#${Rm(i.id)}`,text:$s(i),state:My[i.result]??"untested"})),r=new Set;return[...t(e?.untested,"untes\
+ted"),...t(e?.tested,"todo"),...n].filter(i=>i.key&&!r.has(i.key)&&r.add(i.key)).sort((i,s)=>Mm[i.state]-Mm[s.state])}o(Py,"reportChecks");var Nc=o(()=>({ticks:{},reported:{}}),"emptyBuild");function Pm(e,t,n={}){
 let r=n[t]??Nc(),i=[],s=new Set;for(let[l,c]of Object.entries(n))if(!(Number(l)>=t))for(let[d,u]of Object.entries(c.reported??{}))!Object.entries(n).some(([f,m])=>Number(f)>=Number(l)&&Number(f)<t&&m.
-ticks?.[d])&&!s.has(d)&&(s.add(d),i.push({key:d,text:u,state:r.ticks[d]?"done":"fixed",from:Number(l)}));for(let l of Ty(e)){if(s.has(l.key))continue;s.add(l.key);let c=r.ticks[l.key]?"done":r.reported[l.
+ticks?.[d])&&!s.has(d)&&(s.add(d),i.push({key:d,text:u,state:r.ticks[d]?"done":"fixed",from:Number(l)}));for(let l of Py(e)){if(s.has(l.key))continue;s.add(l.key);let c=r.ticks[l.key]?"done":r.reported[l.
 key]?"reported":l.state;i.push({key:l.key,text:l.text,state:c})}return i}o(Pm,"checklist");function Tm(e,t,n,r){let i=e[t]??Nc(),s={...i.ticks};return r?s[n]=!0:delete s[n],Im({...e,[t]:{...i,ticks:s}})}
 o(Tm,"withTick");function Om(e,t,n,r){let i=e[t]??Nc(),s={...i.ticks};return delete s[n],Im({...e,[t]:{ticks:s,reported:{...i.reported,[n]:r}}})}o(Om,"withReport");function Im(e){let t=Object.keys(e).
-map(Number).sort((n,r)=>r-n);return Object.fromEntries(t.slice(0,My).map(n=>[n,e[n]]))}o(Im,"trim");function Dm(e){let t=e.filter(r=>r.state==="done").length,n=e.filter(r=>r.state!=="done"&&r.state!==
-"reported").length;return{done:t,total:e.length,left:n,complete:e.length>0&&t===e.length}}o(Dm,"progress");var qm="playtest",Oy=40,Um=o(e=>{let t=e.storage.get(qm,null);return t&&typeof t=="object"?t:{}},"readAll");function Gm(e,t,n,r){let[i,s]=M(()=>Um(e)[t]??{}),l=ge(d=>{let u=Um(e),p=d(u[t]??{}),f=Object.
-entries(u).filter(([m])=>m!==t);e.storage.set(qm,Object.fromEntries([...f.slice(-(Oy-1)),[t,p]])),s(p)},[t]),c=fe(()=>n?Pm(r,n,i):[],[r,n,i]);return{items:c,counts:Dm(c),tick:ge((d,u)=>l(p=>Tm(p,n,d,u)),
-[l,n]),report:ge((d,u)=>l(p=>Om(p,n,d,u)),[l,n])}}o(Gm,"usePlaytest");var Iy=300,Dy=34,Uy=16,qy=760,Gy=.74;function Wy(e){let[t,n]=M({width:0,height:typeof window>"u"?800:window.innerHeight});return ke(()=>{let r=e.current;if(!r)return;let i=o(()=>n({width:r.clientWidth,
+map(Number).sort((n,r)=>r-n);return Object.fromEntries(t.slice(0,Ry).map(n=>[n,e[n]]))}o(Im,"trim");function Dm(e){let t=e.filter(r=>r.state==="done").length,n=e.filter(r=>r.state!=="done"&&r.state!==
+"reported").length;return{done:t,total:e.length,left:n,complete:e.length>0&&t===e.length}}o(Dm,"progress");var qm="playtest",Ty=40,Um=o(e=>{let t=e.storage.get(qm,null);return t&&typeof t=="object"?t:{}},"readAll");function Gm(e,t,n,r){let[i,s]=M(()=>Um(e)[t]??{}),l=be(d=>{let u=Um(e),p=d(u[t]??{}),f=Object.
+entries(u).filter(([m])=>m!==t);e.storage.set(qm,Object.fromEntries([...f.slice(-(Ty-1)),[t,p]])),s(p)},[t]),c=fe(()=>n?Pm(r,n,i):[],[r,n,i]);return{items:c,counts:Dm(c),tick:be((d,u)=>l(p=>Tm(p,n,d,u)),
+[l,n]),report:be((d,u)=>l(p=>Om(p,n,d,u)),[l,n])}}o(Gm,"usePlaytest");var Oy=300,Iy=34,Dy=16,Uy=760,qy=.74;function Gy(e){let[t,n]=M({width:0,height:typeof window>"u"?800:window.innerHeight});return ve(()=>{let r=e.current;if(!r)return;let i=o(()=>n({width:r.clientWidth,
 height:window.innerHeight}),"measure"),s=typeof ResizeObserver=="function"?new ResizeObserver(i):null;return s?.observe(r),window.addEventListener("resize",i),i(),()=>{s?.disconnect(),window.removeEventListener(
-"resize",i)}},[]),t}o(Wy,"useRoom");function zy(e){let[t,n]=M(!1);return U(()=>{let r=o(()=>n(!!e.current&&document.fullscreenElement===e.current),"change");return document.addEventListener("fullscree\
-nchange",r),()=>document.removeEventListener("fullscreenchange",r)},[]),t}o(zy,"useFullScreen");function Ms({ctx:e,game:t,stored:n,note:r,report:i,build:s,onClose:l,onFrame:c}){let d=`build:${t.id}`,u=re(
-cn),p=u===d,f=ze(oi);U(()=>{(u===null||u==="page")&&dn(d)},[u,d]),U(()=>()=>ir(d),[d]);let[m,h]=M(0),[b,y]=Sm(e),x=f(),K=ze(ho)&&x,{key:v,canUseBackend:E}=ze(Ss),w=Ns({scope:"build",id:t.id,reload:m,game:t,
-queryFn:ii(t.id,f),enabled:p,canRequest:x,followBuild:!0,target:v}),S=F(null),C=F(null),R=ge(Re=>{C.current=Re,c(Re)},[c]),B=F(null),N=`${v}:${t.id}:${w.data?.buildId??w.data?.romSha256}:${m}`,T=p&&w.
-data?.url?`${N}:${w.data.url}`:null,O=F([]);U(()=>{let Re=O.current.filter(Ve=>Ve.frame===C.current);if(O.current=K?[]:Re,K)for(let Ve of Re)Ve.submit()},[T,K]);let k=ss({ctx:e,frameKey:T,frameRef:C,scopeRef:S,
-visible:p}),A=pm(k),I=Gm(e,t.id,s?.n??null,i),[D,W]=M(()=>I.counts.left>0||b.panel&&!I.counts.complete),[j,Q]=M(!1),ee=Wy(S),H=zy(B),ne=ee.width>0&&ee.width<qy,J=A.active||D,ie=I.counts.complete;U(()=>{
-ie&&W(!1)},[ie]),U(()=>{if(!A.active)return;let Re=o(Ve=>{Ve.key==="Escape"&&!Ve.target?.closest?.("textarea, input")&&A.cancel()},"escape");return window.addEventListener("keydown",Re),()=>window.removeEventListener(
-"keydown",Re)},[A.active]);let ce=w.data?.skins??[],Ae=ce.some(Re=>Re.id===b.finish)?b.finish:w.data?.skin??"",$=fe(()=>`view=${b.view}&color=${Ae}`,[T]),Pe=!!w.data?.url&&k.frame.ready,z=o(()=>{k.send(
-tt.VIEW,{view:b.view}),k.send(tt.FINISH,{id:Ae})},"sync");U(()=>{Pe&&z()},[Pe,b.view,Ae]);let te=ne?0:J?Iy:Dy,_=H?{width:screen.width,height:screen.height}:{width:Math.max(160,ee.width-te-2*Uy),height:Math.
-max(144,Math.round(ee.height*Gy))},V=bm(b.view,b.scale,_),de=o(()=>{W(!D),y({panel:!D})},"togglePanel"),Te={onAsk:o(()=>{Cm({bridge:k,game:t,stored:n,canUseBackend:E})},"onAsk"),onAnnotate:A.start,onShot:o(
-()=>k.press("screenshot"),"onShot")},Me=o(async()=>{let Re=C.current;if(Re){Q(!0);try{await mm({bridge:k,build:s?.n??null,game:t,notes:A.notes,stored:n,canUseBackend:E,sameFrame:o(()=>C.current===Re,"\
-sameFrame"),defer:o(Ve=>O.current.push({frame:Re,submit:Ve}),"defer")})}finally{Q(!1)}}},"done"),Ce=A.active?a(ym,{annotate:A,layout:ne?"tabs":"side"}):D?a(wm,{...Te,build:s?.n??null,layout:ne?"tabs":
-"side",note:r,onWrong:o(Re=>{Bm({bridge:k,game:t,item:Re,playtest:I,stored:n,canUseBackend:E})},"onWrong"),playtest:I,ready:Pe}):ne?null:a(vm,{counts:I.counts,onOpen:de}),ye=A.active?a(Am,{busy:j,count:A.
-marks.length,onCancel:A.cancel,onDone:o(()=>{Me()},"onDone"),title:t.title}):a(xm,{...Te,fits:V.fits,finish:Ae,frame:k.frame,hint:k.focused?"keys go to the game":"click the game to play",onClose:l,onFull:o(
-()=>{B.current?.requestFullscreen?.()?.catch?.(()=>{})},"onFull"),onMore:o(Re=>Re==="restart"?k.press("restart"):k.press("record-video"),"onMore"),panelToggle:a(rt,{icon:"checklist",label:"Play-test p\
-anel",onClick:de,pressed:D,text:"Play-test"}),prefs:b,ready:Pe,setPrefs:y,skins:ce,title:t.title}),St=p?g("div",{className:"cs-ip-stage",children:[a(ks,{game:t,onRefresh:o(()=>h(Re=>Re+1),"onRefresh"),
-player:w,refreshing:w.isFetching}),a("div",{className:"cs-ip-screen","data-view":b.view,ref:B,children:a("div",{className:"cs-ip-fit",style:{width:`${V.width}px`,height:`${V.height}px`},children:a(Ks,
-{ctx:e,frameKey:N,frameRef:R,game:t,player:w,query:$,visible:!0})})})]}):a(Es,{onBring:o(()=>dn(d),"onBring"),where:"Playing beside the chat"});return g("div",{"aria-label":`Play ${t.title}`,className:ne?
-"cs-ip narrow":"cs-ip",ref:S,children:[ye,g("div",{className:"cs-ip-body",children:[St,ne?null:Ce]}),ne?Ce:null,J?null:a(Sc,{})]})}o(Ms,"InlinePlayer");var Ji=new Map,go;function Fy(e,t){if(typeof IntersectionObserver!="function"){t(!0);return}return go??=new IntersectionObserver(n=>{for(let r of n)Ji.get(r.target)?.(r.isIntersecting)}),Ji.set(e,t),go.
-observe(e),()=>{Ji.delete(e),go.unobserve(e),Ji.size||(go.disconnect(),go=null)}}o(Fy,"observe");var jy={get:o(()=>null,"get")};function Bc(e,t){let n=re(P.state.profile??jy),r=et().selection?.profile??
-n,i=e?.imageVersion,s=e?.id,l=ve({queryKey:[L,"gameImage",r,s,i],queryFn:o(async()=>{let c=await yt(vu,{id:s,version:i});if(c?.ok!==!0)throw Object.assign(new Error(c?.error||"Could not read the game \
+"resize",i)}},[]),t}o(Gy,"useRoom");function Wy(e){let[t,n]=M(!1);return U(()=>{let r=o(()=>n(!!e.current&&document.fullscreenElement===e.current),"change");return document.addEventListener("fullscree\
+nchange",r),()=>document.removeEventListener("fullscreenchange",r)},[]),t}o(Wy,"useFullScreen");function Ms({ctx:e,game:t,stored:n,note:r,report:i,build:s,onClose:l,onFrame:c}){let d=`build:${t.id}`,u=ne(
+cn),p=u===d,f=ze(oi);U(()=>{(u===null||u==="page")&&dn(d)},[u,d]),U(()=>()=>or(d),[d]);let[m,h]=M(0),[b,y]=Sm(e),x=f(),K=ze(ho)&&x,{key:v,canUseBackend:E}=ze(Ss),w=Ns({scope:"build",id:t.id,reload:m,game:t,
+queryFn:ii(t.id,f),enabled:p,canRequest:x,followBuild:!0,target:v}),S=F(null),C=F(null),R=be(Me=>{C.current=Me,c(Me)},[c]),N=F(null),B=`${v}:${t.id}:${w.data?.buildId??w.data?.romSha256}:${m}`,T=p&&w.
+data?.url?`${B}:${w.data.url}`:null,O=F([]);U(()=>{let Me=O.current.filter(Ve=>Ve.frame===C.current);if(O.current=K?[]:Me,K)for(let Ve of Me)Ve.submit()},[T,K]);let k=ss({ctx:e,frameKey:T,frameRef:C,scopeRef:S,
+visible:p}),A=pm(k),I=Gm(e,t.id,s?.n??null,i),[D,q]=M(()=>I.counts.left>0||b.panel&&!I.counts.complete),[z,V]=M(!1),$=Gy(S),Y=Wy(N),te=$.width>0&&$.width<Uy,_=A.active||D,ie=I.counts.complete;U(()=>{ie&&
+q(!1)},[ie]),U(()=>{if(!A.active)return;let Me=o(Ve=>{Ve.key==="Escape"&&!Ve.target?.closest?.("textarea, input")&&A.cancel()},"escape");return window.addEventListener("keydown",Me),()=>window.removeEventListener(
+"keydown",Me)},[A.active]);let de=w.data?.skins??[],Q=de.some(Me=>Me.id===b.finish)?b.finish:w.data?.skin??"",H=fe(()=>`view=${b.view}&color=${Q}`,[T]),le=!!w.data?.url&&k.frame.ready,ee=o(()=>{k.send(
+tt.VIEW,{view:b.view}),k.send(tt.FINISH,{id:Q})},"sync");U(()=>{le&&ee()},[le,b.view,Q]);let Ce=te?0:_?Oy:Iy,Se=Y?{width:screen.width,height:screen.height}:{width:Math.max(160,$.width-Ce-2*Dy),height:Math.
+max(144,Math.round($.height*qy))},X=bm(b.view,b.scale,Se),pe=o(()=>{q(!D),y({panel:!D})},"togglePanel"),Te={onAsk:o(()=>{Cm({bridge:k,game:t,stored:n,canUseBackend:E})},"onAsk"),onAnnotate:A.start,onShot:o(
+()=>k.press("screenshot"),"onShot")},Pe=o(async()=>{let Me=C.current;if(Me){V(!0);try{await mm({bridge:k,build:s?.n??null,game:t,notes:A.notes,stored:n,canUseBackend:E,sameFrame:o(()=>C.current===Me,"\
+sameFrame"),defer:o(Ve=>O.current.push({frame:Me,submit:Ve}),"defer")})}finally{V(!1)}}},"done"),Re=A.active?a(ym,{annotate:A,layout:te?"tabs":"side"}):D?a(wm,{...Te,build:s?.n??null,layout:te?"tabs":
+"side",note:r,onWrong:o(Me=>{Bm({bridge:k,game:t,item:Me,playtest:I,stored:n,canUseBackend:E})},"onWrong"),playtest:I,ready:le}):te?null:a(vm,{counts:I.counts,onOpen:pe}),Ae=A.active?a(Am,{busy:z,count:A.
+marks.length,onCancel:A.cancel,onDone:o(()=>{Pe()},"onDone"),title:t.title}):a(xm,{...Te,fits:X.fits,finish:Q,frame:k.frame,hint:k.focused?"keys go to the game":"click the game to play",onClose:l,onFull:o(
+()=>{N.current?.requestFullscreen?.()?.catch?.(()=>{})},"onFull"),onMore:o(Me=>Me==="restart"?k.press("restart"):k.press("record-video"),"onMore"),panelToggle:a(rt,{icon:"checklist",label:"Play-test p\
+anel",onClick:pe,pressed:D,text:"Play-test"}),prefs:b,ready:le,setPrefs:y,skins:de,title:t.title}),St=p?g("div",{className:"cs-ip-stage",children:[a(ks,{game:t,onRefresh:o(()=>h(Me=>Me+1),"onRefresh"),
+player:w,refreshing:w.isFetching}),a("div",{className:"cs-ip-screen","data-view":b.view,ref:N,children:a("div",{className:"cs-ip-fit",style:{width:`${X.width}px`,height:`${X.height}px`},children:a(Ks,
+{ctx:e,frameKey:B,frameRef:R,game:t,player:w,query:H,visible:!0})})})]}):a(Es,{onBring:o(()=>dn(d),"onBring"),where:"Playing beside the chat"});return g("div",{"aria-label":`Play ${t.title}`,className:te?
+"cs-ip narrow":"cs-ip",ref:S,children:[Ae,g("div",{className:"cs-ip-body",children:[St,te?null:Re]}),te?Re:null,_?null:a(Sc,{})]})}o(Ms,"InlinePlayer");var Ji=new Map,go;function zy(e,t){if(typeof IntersectionObserver!="function"){t(!0);return}return go??=new IntersectionObserver(n=>{for(let r of n)Ji.get(r.target)?.(r.isIntersecting)}),Ji.set(e,t),go.
+observe(e),()=>{Ji.delete(e),go.unobserve(e),Ji.size||(go.disconnect(),go=null)}}o(zy,"observe");var Fy={get:o(()=>null,"get")};function Bc(e,t){let n=ne(P.state.profile??Fy),r=et().selection?.profile??
+n,i=e?.imageVersion,s=e?.id,l=we({queryKey:[j,"gameImage",r,s,i],queryFn:o(async()=>{let c=await yt(vu,{id:s,version:i});if(c?.ok!==!0)throw Object.assign(new Error(c?.error||"Could not read the game \
 image."),{code:c?.code});return c},"queryFn"),enabled:!!(t&&s&&i),staleTime:1/0,refetchInterval:o(c=>t&&c.state.error?.code==="UNAVAILABLE"?3e4:!1,"refetchInterval"),retry:o((c,d)=>c<1&&!["CHANGED","N\
-O_GAME","INVALID"].includes(d?.code),"retry")});return i?l.data??null:e?{thumb:e.thumb,cover:e.cover}:null}o(Bc,"useGameImage");function ar(e){let t=F(null),[n,r]=M(!1),i=!!e?.imageVersion;return U(()=>{
-if(i&&t.current)return Fy(t.current,r)},[i]),[t,Bc(e,n)]}o(ar,"useVisibleGameImage");function Wm({game:e,image:t,className:n="cs-screen"}){return t?.thumb?a("img",{alt:`${e.title} ${t.cover?"cover art":"title screen"}`,className:n,src:t.thumb}):a("span",{"aria-hidden":!0,className:`${n}\
- ph`,children:e?.title??""})}o(Wm,"Screen");function zm(e,t){let n=(e?.web??e?.rom)?.builtAt;return!!(t?.startAt&&n&&n*1e3>=t.startAt-2e3)}o(zm,"playsBuild");function Rn(e,t=!1){return!!(e?.webExport&&kc(e)||t&&e?.rom)}o(Rn,"canPlayInBuild");function Ly({
-game:e}){let[t,n]=ar(e);return a("span",{className:"cs-b-pc-img",ref:t,children:a(Wm,{className:"cs-b-pc-img",game:e,image:n})})}o(Ly,"PlayScreen");function Dr({game:e,state:t,onPlay:n}){let r=t==="re\
-ady";return g("div",{className:`cs-b-pc ${t}`,children:[a("button",{"aria-label":r?`Play ${e?.title??"the game"}`:void 0,className:"cs-b-pc-screen",disabled:!r,onClick:n,tabIndex:-1,type:"button",children:a(
-Ly,{game:e})}),r?g("button",{className:"cs-b-pc-go",onClick:n,type:"button",children:[a(q,{name:"play",size:13}),"Play"]}):a("span",{className:"cs-b-pc-wait",children:"The playable copy is not ready y\
-et"})]})}o(Dr,"PlayCard");function Fm(e=null,t=void 0){let n=he(Number.isFinite(t)?t:void 0),r=null,i=o(()=>(n.get()==null&&!r&&(r=Oe(Zo,{cursorOnly:!0},3e3).then(s=>{n.set(s?.ok&&Number.isFinite(s.now)?s.now:null)}).catch(s=>n.
-set(le(s).notLoaded?-1/0:null)).finally(()=>{r=null})),r),"capture");return{openFor:null,seen:is.get(),since:n,capture:i,startedChat:e}}o(Fm,"selectionState");async function Cc(e,t){let n=Fm(e,t);return await n.
-capture(),n}o(Cc,"playerSelection");function _i(){let e=he(Fm()),t=he(null),n=null,r=o(i=>{n=null,e.set(i)},"accept");return{state:e,mountedGame:t,accept:r,async choose(i){let s=i?Cc():null;if(n=s,s){
-let l=await s;n===s&&(r(l),i())}}}}o(_i,"createBuildPlayerVisit");function jm({state:e,mountedGame:t},n,r,i){let s=n?.id,l=re(t),c=ge(v=>t.set(v?s:null),[t,s]),{openFor:d,since:u,capture:p}=re(e),f=re(
-u),m=re(is),h=m[s],b=h?.fromHistory?h:null;U(()=>{p()},[p,b]),U(()=>{if(!s||r?.busy||r?.opening)return;let v=e.get(),E=h&&h.seq>(v.seen[s]?.seq??0),w=v.startedChat&&[h?.sessionId,h?.conversationId].some(
+O_GAME","INVALID"].includes(d?.code),"retry")});return i?l.data??null:e?{thumb:e.thumb,cover:e.cover}:null}o(Bc,"useGameImage");function ir(e){let t=F(null),[n,r]=M(!1),i=!!e?.imageVersion;return U(()=>{
+if(i&&t.current)return zy(t.current,r)},[i]),[t,Bc(e,n)]}o(ir,"useVisibleGameImage");function Wm({game:e,image:t,className:n="cs-screen"}){return t?.thumb?a("img",{alt:`${e.title} ${t.cover?"cover art":"title screen"}`,className:n,src:t.thumb}):a("span",{"aria-hidden":!0,className:`${n}\
+ ph`,children:e?.title??""})}o(Wm,"Screen");function ar(e,t=!1){return!!(e?.webExport&&kc(e)||t&&e?.rom)}o(ar,"canPlayInBuild");function jy({game:e}){let[t,n]=ir(e);return a("span",{className:"cs-b-pc-img",ref:t,children:a(Wm,{className:"cs-b-p\
+c-img",game:e,image:n})})}o(jy,"PlayScreen");function Dr({game:e,state:t,onPlay:n}){let r=t==="ready";return g("div",{className:`cs-b-pc ${t}`,children:[a("button",{"aria-label":r?`Play ${e?.title??"t\
+he game"}`:void 0,className:"cs-b-pc-screen",disabled:!r,onClick:n,tabIndex:-1,type:"button",children:a(jy,{game:e})}),r?g("button",{className:"cs-b-pc-go",onClick:n,type:"button",children:[a(G,{name:"\
+play",size:13}),"Play"]}):a("span",{className:"cs-b-pc-wait",children:"The playable copy is not ready yet"})]})}o(Dr,"PlayCard");function zm(e=null,t=void 0){let n=he(Number.isFinite(t)?t:void 0),r=null,i=o(()=>(n.get()==null&&!r&&(r=Oe(Zo,{cursorOnly:!0},3e3).then(s=>{n.set(s?.ok&&Number.isFinite(s.now)?s.now:null)}).catch(s=>n.
+set(ae(s).notLoaded?-1/0:null)).finally(()=>{r=null})),r),"capture");return{openFor:null,seen:is.get(),since:n,capture:i,startedChat:e}}o(zm,"selectionState");async function Cc(e,t){let n=zm(e,t);return await n.
+capture(),n}o(Cc,"playerSelection");function _i(){let e=he(zm()),t=he(null),n=null,r=o(i=>{n=null,e.set(i)},"accept");return{state:e,mountedGame:t,accept:r,async choose(i){let s=i?Cc():null;if(n=s,s){
+let l=await s;n===s&&(r(l),i())}}}}o(_i,"createBuildPlayerVisit");function Fm({state:e,mountedGame:t},n,r,i){let s=n?.id,l=ne(t),c=be(v=>t.set(v?s:null),[t,s]),{openFor:d,since:u,capture:p}=ne(e),f=ne(
+u),m=ne(is),h=m[s],b=h?.fromHistory?h:null;U(()=>{p()},[p,b]),U(()=>{if(!s||r?.busy||r?.opening)return;let v=e.get(),E=h&&h.seq>(v.seen[s]?.seq??0),w=v.startedChat&&[h?.sessionId,h?.conversationId].some(
 C=>C===v.startedChat||Dt.get(C)===v.startedChat),S=Number.isFinite(h?.t)?typeof f=="number"&&h.t>f:!b&&f!==void 0;v.since===u&&E&&(w||S)&&e.set({...v,openFor:s,seen:m})},[e,s,m,h,b,u,f,r?.busy,r?.opening]);
-let y=f!==void 0,x=i&&!r?.busy&&!r?.opening&&!r?.missing&&!r?.failure;return{playerOpen:!!(y&&x&&s&&d===s&&Rn(n,l===s)),onFrame:c,onPlay:o(()=>s&&e.set({...e.get(),openFor:s}),"onPlay"),onClosePlayer:o(
-()=>e.set({...e.get(),openFor:null,seen:is.get()}),"onClosePlayer")}}o(jm,"useInlinePlayer");function Lm({chat:e,onStop:t}){let n=rr(!!e?.busy);if(!e?.busy)return null;let r=n-(e.lastEventAt??n),i=[...e.items].reverse().find(f=>f.kind==="tools"&&f.tools.some(m=>m.state==="running")),s=i?[...i.
+let y=f!==void 0,x=i&&!r?.busy&&!r?.opening&&!r?.missing&&!r?.failure;return{playerOpen:!!(y&&x&&s&&d===s&&ar(n,l===s)),onFrame:c,onPlay:o(()=>s&&e.set({...e.get(),openFor:s}),"onPlay"),onClosePlayer:o(
+()=>e.set({...e.get(),openFor:null,seen:is.get()}),"onClosePlayer")}}o(Fm,"useInlinePlayer");function jm({chat:e,onStop:t}){let n=nr(!!e?.busy);if(!e?.busy)return null;let r=n-(e.lastEventAt??n),i=[...e.items].reverse().find(f=>f.kind==="tools"&&f.tools.some(m=>m.state==="running")),s=i?[...i.
 tools].reverse().find(f=>f.state==="running"):null,l=e.waiting||e.items.some(f=>(f.kind==="clarify"||f.kind==="approval")&&!f.answered),c=s&&/rom_build|web_build|toolchain_prepare|emulator_step|emulator_replay|flash/.
-test(s.name),d="",u,p=null;return l?(d="wait",u=`${se} is waiting for your answer`):(e.unreachable??0)>=3?(d="warn",u="Reconnecting to Hermes…",p="The work carries on; this page catches up when it r\
-econnects."):(u=s?`${se} is ${wt(s)[0].replace(/^./,f=>f.toLowerCase())}`:e.activity==="writing"?`${se} is writing`:e.activity==="compacting"?`${se} is tidying up the conversation`:e.activity==="prepa\
-ring"?`${se} is getting the next step ready`:`${se} is thinking`,r>=(c?6e5:18e4)?(d="stuck",u=`${se} has been quiet for ${Math.floor(r/6e4)} minutes`,p="It may be stuck. Look in the full chat, or stop\
+test(s.name),d="",u,p=null;return l?(d="wait",u=`${re} is waiting for your answer`):(e.unreachable??0)>=3?(d="warn",u="Reconnecting to Hermes…",p="The work carries on; this page catches up when it r\
+econnects."):(u=s?`${re} is ${wt(s)[0].replace(/^./,f=>f.toLowerCase())}`:e.activity==="writing"?`${re} is writing`:e.activity==="compacting"?`${re} is tidying up the conversation`:e.activity==="prepa\
+ring"?`${re} is getting the next step ready`:`${re} is thinking`,r>=(c?6e5:18e4)?(d="stuck",u=`${re} has been quiet for ${Math.floor(r/6e4)} minutes`,p="It may be stuck. Look in the full chat, or stop\
  it."):r>=45e3?p=c?`Nothing new for ${Math.round(r/1e3)}s. That is normal for this step.`:`Nothing new for ${Math.round(r/1e3)}s. Still working.`:p=r<3e3?"just now":`last update ${Math.round(r/1e3)}s \
 ago`),!d&&r<45e3&&e.items.length?null:g("div",{"aria-live":"polite",className:`cs-b-status ${d}`,role:"status",children:[a("span",{className:d==="wait"?"cs-b-pulse wait":d==="stuck"||d==="warn"?"cs-b-\
 pulse off":"cs-b-pulse"}),a("b",{children:u}),p?a("span",{className:"cs-faint",children:p}):null,a("span",{className:"cs-grow"}),e.turnStartedAt?a("span",{className:"cs-b-dur",children:hs(n-e.turnStartedAt)}):
-null,d==="stuck"&&e.stored?a(G,{onClick:o(()=>Mr(e.stored),"onClick"),size:"sm",variant:"ghost",children:"Open full chat"}):null,d==="stuck"?a(G,{onClick:t,size:"sm",variant:"outline",children:"Stop"}):
-null]})}o(Lm,"BuildStatus");var Yy=new Set(["project_create","project_create_blank","project_select"]);function Ym(e,t){if(e?.projectRoot)return e.projectRoot;for(let n of t)for(let r of n.kind==="tools"?n.tools:[])if(Yy.has(_e(
-r.name))&&r.info?.projectRoot)return r.info.projectRoot;return null}o(Ym,"rootOf");var Rc=o(e=>yi(e)&&!e.assetChange,"canSendAssetChange"),Mc=o(e=>!!(e?.busy||e?.assetChange),"assetRestoreBlocked");async function Hm(e,t,n,r){if(!Rc(Ke.get()[e]))return!1;let i={path:r[0].path,text:n};
-xe(e,p=>({...p,assetChange:i}));let s=!1,l=!1,c=null,d=o(()=>{let p=Ke.get()[e];s||=p.items.at(-1)?.assetChange===i,l||=s&&!p.busy&&!p.opening,!(c===null||c&&!l)&&(u(),c&&fs(i.path),xe(e,f=>({...f,assetChange:null,
-...c?{lastAssetChange:i}:{}})))},"finish"),u=Ke.listen(d);try{return c=await Rr(e,t,n,r,{assetChange:i,mustLand:!0}),c}finally{c??=!1,d()}}o(Hm,"sendAssetChange");var bo=Symbol("live image");function Vm({path:e,original:t,edit:n,info:r,onRefresh:i,root:s,canRestore:l}){let c=fe(()=>({}),[s,e,t,n]),[d,u]=M({scope:c,picked:null}),[p,f]=M(!1);d.scope!==c&&u({scope:c,
-picked:null});let m=ge(B=>{u(N=>N.scope===c?{scope:c,picked:B}:N)},[c]),h=ge(()=>m(bo),[m]),b=(d.scope===c?d.picked:null)??(n?bo:null),{state:y,asset:x}=Ut(e,b===bo?null:b?`kept:${b}`:t),K=r?.versions??
-[],v=K.find(B=>B.current)?.id??null,E=(b===bo?null:b)??x?.versionId??null,w=K.find(B=>B.id===E)??null,S=w?K.indexOf(w)+1:null,C=b!==bo&&!!(w&&v&&w.id!==v);return{currentId:v,loaded:x,older:C,restore:o(
-async()=>{if(!(!w||p||!l())){f(!0);try{let B=await Oe(Xo,{path:e,root:s,version:w.id},2e4);if(!B?.ok)throw new Error(B?.error??"It could not be restored.");fs(e,B.path),h(),P.notify({kind:"success",message:`\
-v${S} is back in the game. Build again to play it.`}),i()}catch(B){P.notify({kind:"error",message:B instanceof Error?B.message:String(B)})}finally{f(!1)}}},"restore"),restoring:p,setPicked:m,showLive:h,
-shownEntry:w,shownId:E,shownNumber:S,state:y,versions:K}}o(Vm,"useVersionHistory");function xo(e){return e?.at?on(e.at):""}o(xo,"versionTime");function Hy({path:e,entry:t,number:n,selected:r,onPick:i}){
+null,d==="stuck"&&e.stored?a(W,{onClick:o(()=>Mr(e.stored),"onClick"),size:"sm",variant:"ghost",children:"Open full chat"}):null,d==="stuck"?a(W,{onClick:t,size:"sm",variant:"outline",children:"Stop"}):
+null]})}o(jm,"BuildStatus");var Ly=new Set(["project_create","project_create_blank","project_select"]);function Lm(e,t){if(e?.projectRoot)return e.projectRoot;for(let n of t)for(let r of n.kind==="tools"?n.tools:[])if(Ly.has(_e(
+r.name))&&r.info?.projectRoot)return r.info.projectRoot;return null}o(Lm,"rootOf");var Rc=o(e=>yi(e)&&!e.assetChange,"canSendAssetChange"),Mc=o(e=>!!(e?.busy||e?.assetChange),"assetRestoreBlocked");async function Ym(e,t,n,r){if(!Rc(ke.get()[e]))return!1;let i={path:r[0].path,text:n};
+xe(e,p=>({...p,assetChange:i}));let s=!1,l=!1,c=null,d=o(()=>{let p=ke.get()[e];s||=p.items.at(-1)?.assetChange===i,l||=s&&!p.busy&&!p.opening,!(c===null||c&&!l)&&(u(),c&&fs(i.path),xe(e,f=>({...f,assetChange:null,
+...c?{lastAssetChange:i}:{}})))},"finish"),u=ke.listen(d);try{return c=await Rr(e,t,n,r,{assetChange:i,mustLand:!0}),c}finally{c??=!1,d()}}o(Ym,"sendAssetChange");var bo=Symbol("live image");function Hm({path:e,original:t,edit:n,info:r,onRefresh:i,root:s,canRestore:l}){let c=fe(()=>({}),[s,e,t,n]),[d,u]=M({scope:c,picked:null}),[p,f]=M(!1);d.scope!==c&&u({scope:c,
+picked:null});let m=be(N=>{u(B=>B.scope===c?{scope:c,picked:N}:B)},[c]),h=be(()=>m(bo),[m]),b=(d.scope===c?d.picked:null)??(n?bo:null),{state:y,asset:x}=Ut(e,b===bo?null:b?`kept:${b}`:t),K=r?.versions??
+[],v=K.find(N=>N.current)?.id??null,E=(b===bo?null:b)??x?.versionId??null,w=K.find(N=>N.id===E)??null,S=w?K.indexOf(w)+1:null,C=b!==bo&&!!(w&&v&&w.id!==v);return{currentId:v,loaded:x,older:C,restore:o(
+async()=>{if(!(!w||p||!l())){f(!0);try{let N=await Oe(Xo,{path:e,root:s,version:w.id},2e4);if(!N?.ok)throw new Error(N?.error??"It could not be restored.");fs(e,N.path),h(),P.notify({kind:"success",message:`\
+v${S} is back in the game. Build again to play it.`}),i()}catch(N){P.notify({kind:"error",message:N instanceof Error?N.message:String(N)})}finally{f(!1)}}},"restore"),restoring:p,setPicked:m,showLive:h,
+shownEntry:w,shownId:E,shownNumber:S,state:y,versions:K}}o(Hm,"useVersionHistory");function xo(e){return e?.at?on(e.at):""}o(xo,"versionTime");function Yy({path:e,entry:t,number:n,selected:r,onPick:i}){
 let{state:s,asset:l}=Ut(e,`kept:${t.id}`);return g("button",{"aria-label":`Version ${n}${t.current?", in the game now":""}`,"aria-pressed":r,className:`cs-v-ver${r?" on":""}`,onClick:o(()=>i(t.id),"on\
 Click"),title:`v${n} · ${xo(t)}${t.current?" · in the game now":""}`,type:"button",children:[s==="ok"?a(Nn,{loaded:l}):a("span",{className:"cs-v-ver-ph"}),a("b",{children:`v${n}`}),t.current?a("i",{
-"aria-hidden":!0,className:"cs-v-now"}):null]})}o(Hy,"VersionThumb");function Qm({path:e,version:t,working:n}){let{versions:r,shownId:i,setPicked:s}=t;return r.length?g("div",{className:"cs-v-vers",children:[
-a("span",{className:"cs-eyebrow",children:"Versions"}),...r.map((l,c)=>a(Hy,{entry:l,number:c+1,onPick:s,path:e,selected:l.id===i},l.id)),n?g("span",{className:"cs-v-ver pending",title:"Being made now",
-children:[a("span",{className:"cs-b-spin"}),a("b",{children:`v${r.length+1}`})]}):null]}):null}o(Qm,"VersionHistory");function Xm({asset:e,checks:t,copyColour:n,gameColours:r,info:i,kind:s,palette:l,setGameColours:c,version:d,restoreBlocked:u}){let{currentId:p,older:f,restore:m,restoring:h,setPicked:b,shownEntry:y,shownNumber:x,
-versions:K}=d,v=e.step||e.at?g("div",{className:"cs-col cs-v-sec",children:[a("span",{className:"cs-eyebrow",children:e.step==="In the reply"?`Shown by ${se}`:`Made by ${se}`}),e.ask?a("span",{className:"\
+"aria-hidden":!0,className:"cs-v-now"}):null]})}o(Yy,"VersionThumb");function Vm({path:e,version:t,working:n}){let{versions:r,shownId:i,setPicked:s}=t;return r.length?g("div",{className:"cs-v-vers",children:[
+a("span",{className:"cs-eyebrow",children:"Versions"}),...r.map((l,c)=>a(Yy,{entry:l,number:c+1,onPick:s,path:e,selected:l.id===i},l.id)),n?g("span",{className:"cs-v-ver pending",title:"Being made now",
+children:[a("span",{className:"cs-b-spin"}),a("b",{children:`v${r.length+1}`})]}):null]}):null}o(Vm,"VersionHistory");function Qm({asset:e,checks:t,copyColour:n,gameColours:r,info:i,kind:s,palette:l,setGameColours:c,version:d,restoreBlocked:u}){let{currentId:p,older:f,restore:m,restoring:h,setPicked:b,shownEntry:y,shownNumber:x,
+versions:K}=d,v=e.step||e.at?g("div",{className:"cs-col cs-v-sec",children:[a("span",{className:"cs-eyebrow",children:e.step==="In the reply"?`Shown by ${re}`:`Made by ${re}`}),e.ask?a("span",{className:"\
 cs-v-quote",children:`“${e.ask.length>140?`${e.ask.slice(0,140)}…`:e.ask}”`}):null,a("span",{className:"cs-faint",children:[e.at?on(e.at):"",e.step&&e.step!=="In the reply"?e.step:""].filter(Boolean).
 join(" · ")})]}):null;return[f?g("div",{className:"cs-v-note",children:[a("span",{children:`This is v${x} from ${xo(y)}. The game uses v${K.findIndex(E=>E.current)+1}.`}),g("div",{className:"cs-row",
-style:{gap:6},children:[a(G,{disabled:h||u,onClick:o(()=>{m()},"onClick"),size:"sm",children:h?"Restoring…":`Restore v${x}`}),a(G,{onClick:o(()=>b(p),"onClick"),size:"sm",variant:"ghost",children:"S\
+style:{gap:6},children:[a(W,{disabled:h||u,onClick:o(()=>{m()},"onClick"),size:"sm",children:h?"Restoring…":`Restore v${x}`}),a(W,{onClick:o(()=>b(p),"onClick"),size:"sm",variant:"ghost",children:"S\
 how the current one"})]})]},"older"):null,v?a("div",{children:v},"made"):null,s==="sprite"&&i?.palette?g("div",{className:"cs-col cs-v-sec",children:[a("span",{className:"cs-eyebrow",children:"In-game\
  palette"}),g("div",{className:"cs-row",style:{gap:8},children:[a("div",{className:"cs-v-pal",children:i.palette.colors.map((E,w)=>a("button",{onClick:o(()=>{n(E)},"onClick"),style:{background:E},title:`${E}${w===
 2?" (not used by sprites)":""}`,type:"button"},w))}),i.palette.name?a("span",{className:"cs-tag",children:i.palette.name}):null]}),g("label",{className:"cs-v-toggle",children:[a("input",{checked:r,onChange:o(
 E=>c(E.target.checked),"onChange"),type:"checkbox"}),"Show it in these colours"]})]},"palette"):null,l.length?g("div",{className:"cs-col cs-v-sec",children:[a("span",{className:"cs-eyebrow",children:`\
 Colours in the file · ${l.length}${l.length>=32?"+":""}`}),a("div",{className:"cs-v-sw",children:l.map(E=>a("button",{onClick:o(()=>{n(E)},"onClick"),style:{background:E},title:`${E} · click to copy`,
 type:"button"},E))})]},"colours"):null,t.length?g("div",{className:"cs-col cs-v-sec",children:[a("span",{className:"cs-eyebrow",children:"Checks"}),...t.map((E,w)=>g("span",{className:`cs-v-check${E.ok?
-"":" bad"}`,children:[a(q,{name:E.ok?"check":"warning",size:12}),E.text]},w))]},"checks"):null,s==="cover"?g("div",{className:"cs-col cs-v-sec",children:[a("span",{className:"cs-eyebrow",children:"Sho\
+"":" bad"}`,children:[a(G,{name:E.ok?"check":"warning",size:12}),E.text]},w))]},"checks"):null,s==="cover"?g("div",{className:"cs-col cs-v-sec",children:[a("span",{className:"cs-eyebrow",children:"Sho\
 wn on"}),a("span",{className:"cs-v-text",children:"Its Games page card and the Build page"})]},"shown"):i?.usedIn?g("div",{className:"cs-col cs-v-sec",children:[a("span",{className:"cs-eyebrow",children:"\
 Used in"}),...i.usedIn.length?i.usedIn.map(E=>g("span",{className:"cs-v-text",children:[a("b",{children:E.scene}),` · ${E.count>1?`${E.count}: `:""}${E.as.join(", ")}`]},E.sceneId)):[a("span",{className:"\
-cs-faint",children:"Not placed in any scene yet"},"none")]]},"used"):null]}o(Xm,"AssetDetails");function Zm({active:e,area:t,asks:n,change:r,disabled:i,image:s,kind:l,loaded:c,name:d,onArea:u,onSend:p,path:f,progress:m,shownView:h,version:b}){let[y,x]=M(""),[K,v]=M(!0),E=F(null),{older:w,shownEntry:S,
-shownNumber:C}=b,R=e&&!r;if(U(()=>{R&&E.current?.focus()},[R]),!e)return null;let B=o(async()=>{let N=y.trim();if(!N||!p||i)return;let T=[];t&&s&&T.push(`Only change the area from (${t.x}, ${t.y}) to \
+cs-faint",children:"Not placed in any scene yet"},"none")]]},"used"):null]}o(Qm,"AssetDetails");function Xm({active:e,area:t,asks:n,change:r,disabled:i,image:s,kind:l,loaded:c,name:d,onArea:u,onSend:p,path:f,progress:m,shownView:h,version:b}){let[y,x]=M(""),[K,v]=M(!0),E=F(null),{older:w,shownEntry:S,
+shownNumber:C}=b,R=e&&!r;if(U(()=>{R&&E.current?.focus()},[R]),!e)return null;let N=o(async()=>{let B=y.trim();if(!B||!p||i)return;let T=[];t&&s&&T.push(`Only change the area from (${t.x}, ${t.y}) to \
 (${t.x+t.w-1}, ${t.y+t.h-1}), in pixels of the ${s.naturalWidth}×${s.naturalHeight} image. Keep everything outside it exactly as it is.`),w&&S&&T.push(`Start from version ${C} (from ${xo(S)}), kept a\
-t ${S.file}. The file in the game is a newer version.`),K&&(l==="sprite"||l==="background")&&T.push("When it is done, build the game and show it to me with chromatic_present_game.");let O=T.length?`${N}\
+t ${S.file}. The file in the game is a newer version.`),K&&(l==="sprite"||l==="background")&&T.push("When it is done, build the game and show it to me with chromatic_present_game.");let O=T.length?`${B}\
 
 
 ${T.map(k=>`- ${k}`).join(`
-`)}`:N;await p(O,t?`${N} (the marked area)`:N,[{path:f,name:c?.name??it(f)}])&&x("")},"send");return r?[g("div",{className:"cs-v-card",children:[a("span",{className:"cs-faint",children:"You asked"}),a(
-"span",{className:"cs-v-text",children:r.text})]},"asked"),g("div",{className:"cs-col cs-v-sec",children:[a("span",{className:"cs-eyebrow",children:"Progress"}),...(m.length?m:[]).map(N=>g("span",{className:`\
-cs-v-step ${N.state}`,children:[N.state==="running"?a("span",{className:"cs-b-spin"}):a(q,{name:N.state==="failed"?"error":"check",size:12}),wt(N)[N.state==="running"?0:1]]},N.id)),m.length?null:a("sp\
+`)}`:B;await p(O,t?`${B} (the marked area)`:B,[{path:f,name:c?.name??it(f)}])&&x("")},"send");return r?[g("div",{className:"cs-v-card",children:[a("span",{className:"cs-faint",children:"You asked"}),a(
+"span",{className:"cs-v-text",children:r.text})]},"asked"),g("div",{className:"cs-col cs-v-sec",children:[a("span",{className:"cs-eyebrow",children:"Progress"}),...(m.length?m:[]).map(B=>g("span",{className:`\
+cs-v-step ${B.state}`,children:[B.state==="running"?a("span",{className:"cs-b-spin"}):a(G,{name:B.state==="failed"?"error":"check",size:12}),wt(B)[B.state==="running"?0:1]]},B.id)),m.length?null:a("sp\
 an",{className:"cs-faint",children:"Starting…"})]},"progress"),a("span",{className:"cs-grow"},"grow"),a("span",{className:"cs-faint",children:"You can close this. The new version shows up here and i\
-n the chat."},"close")]:[a("textarea",{className:"cs-v-input",disabled:!p,onChange:o(N=>x(N.target.value),"onChange"),onKeyDown:o(N=>{N.key==="Enter"&&!N.shiftKey&&!N.nativeEvent?.isComposing&&(N.preventDefault(),
-B())},"onKeyDown"),placeholder:p?`What should ${se} change in ${d}?`:"Open this game’s conversation to ask for changes.",ref:E,rows:4,value:y},"input"),t?g("div",{className:"cs-row cs-v-sec",style:{
-gap:6},children:[a("span",{className:"cs-v-text",children:`Only the marked area · ${t.w}×${t.h}`}),a("span",{className:"cs-grow"}),a(G,{onClick:o(()=>u(null),"onClick"),size:"sm",variant:"ghost",children:"\
+n the chat."},"close")]:[a("textarea",{className:"cs-v-input",disabled:!p,onChange:o(B=>x(B.target.value),"onChange"),onKeyDown:o(B=>{B.key==="Enter"&&!B.shiftKey&&!B.nativeEvent?.isComposing&&(B.preventDefault(),
+N())},"onKeyDown"),placeholder:p?`What should ${re} change in ${d}?`:"Open this game’s conversation to ask for changes.",ref:E,rows:4,value:y},"input"),t?g("div",{className:"cs-row cs-v-sec",style:{
+gap:6},children:[a("span",{className:"cs-v-text",children:`Only the marked area · ${t.w}×${t.h}`}),a("span",{className:"cs-grow"}),a(W,{onClick:o(()=>u(null),"onClick"),size:"sm",variant:"ghost",children:"\
 Clear"})]},"area"):h==="Image"||h==="Sheet"?a("span",{className:"cs-faint",children:"Drag on the picture to change just one area."},"area"):null,w?a("span",{className:"cs-faint",children:`It starts fr\
-om v${C}, the version shown.`},"from"):null,l==="sprite"||l==="background"?g("label",{className:"cs-v-toggle",children:[a("input",{checked:K,onChange:o(N=>v(N.target.checked),"onChange"),type:"checkbo\
-x"}),"Build and show the game after"]},"rebuild"):null,g(G,{disabled:!p||i||!y.trim(),onClick:o(()=>{B()},"onClick"),size:"sm",children:[`Send to ${se}`,a("span",{className:"cs-v-kbd",children:"↵"})]},
-"send"),a("span",{className:"cs-grow"},"grow"),n.length?g("div",{className:"cs-col cs-v-sec",children:[a("span",{className:"cs-eyebrow",children:"Asked before"}),...n.slice(-4).map((N,T)=>a("span",{className:"\
-cs-faint",title:N,children:`“${N.length>80?`${N.slice(0,80)}…`:N}”`},T))]},"asks"):null]}o(Zm,"ChangeForm");function Jm(e,t,n){if(!e)return[];let r=e.naturalWidth,i=e.naturalHeight,s=[];try{let l=document.createElement("canvas");l.width=r,l.height=i;let c=l.getContext("2d");c.drawImage(e,0,0);let{data:d}=c.
+om v${C}, the version shown.`},"from"):null,l==="sprite"||l==="background"?g("label",{className:"cs-v-toggle",children:[a("input",{checked:K,onChange:o(B=>v(B.target.checked),"onChange"),type:"checkbo\
+x"}),"Build and show the game after"]},"rebuild"):null,g(W,{disabled:!p||i||!y.trim(),onClick:o(()=>{N()},"onClick"),size:"sm",children:[`Send to ${re}`,a("span",{className:"cs-v-kbd",children:"↵"})]},
+"send"),a("span",{className:"cs-grow"},"grow"),n.length?g("div",{className:"cs-col cs-v-sec",children:[a("span",{className:"cs-eyebrow",children:"Asked before"}),...n.slice(-4).map((B,T)=>a("span",{className:"\
+cs-faint",title:B,children:`“${B.length>80?`${B.slice(0,80)}…`:B}”`},T))]},"asks"):null]}o(Xm,"ChangeForm");function Zm(e,t,n){if(!e)return[];let r=e.naturalWidth,i=e.naturalHeight,s=[];try{let l=document.createElement("canvas");l.width=r,l.height=i;let c=l.getContext("2d");c.drawImage(e,0,0);let{data:d}=c.
 getImageData(0,0,r,i),u=o((m,h)=>{let b=(h*r+m)*4;return d[b+3]<128?-1:d[b]<<16|d[b+1]<<8|d[b+2]},"colour"),p=o((m,h,b)=>{let y=0,x=0,K=new Set;for(let v=0;v+h<=i;v+=h)for(let E=0;E+m<=r;E+=m){let w=new Set,
-S="";for(let C=v;C<v+h;C+=1)for(let R=E;R<E+m;R+=1){let B=u(R,C);S+=`${B},`,b(B)||w.add(B)}K.add(S),y=Math.max(y,w.size),x+=w.size>(b===f?4:3)?1:0}return{worst:y,over:x,unique:K.size}},"tileColours"),
+S="";for(let C=v;C<v+h;C+=1)for(let R=E;R<E+m;R+=1){let N=u(R,C);S+=`${N},`,b(N)||w.add(N)}K.add(S),y=Math.max(y,w.size),x+=w.size>(b===f?4:3)?1:0}return{worst:y,over:x,unique:K.size}},"tileColours"),
 f=o(()=>!1,"noSkip");if(t==="sprite"){let m=p(8,16,b=>b===-1||b===6684416||b>>16<130&&(b>>8&255)>215&&(b&255)<80);s.push(m.over?{ok:!1,text:`${m.over} ${m.over===1?"tile uses":"tiles use"} more than 3\
  colours (the hardware shows 3 + transparent)`}:{ok:!0,text:`At most ${m.worst} colours per 8×16 tile`});let h=n?.sprite;if(h){let b=h.canvasWidth%8===0&&h.canvasHeight%16===0,y=h.canvasWidth/8*Math.
 max(1,h.canvasHeight/16);s.push(b?{ok:!0,text:`${y} hardware ${y===1?"object":"objects"} per frame (8×16 mode)`}:{ok:!1,text:`Frame is ${h.canvasWidth}×${h.canvasHeight}: not a multiple of 8×16`}),
@@ -1245,138 +1243,138 @@ h.numTiles!=null&&s.push({ok:!0,text:`${h.numTiles} tiles in video memory`})}}el
 han 4 colours`}:{ok:!0,text:`At most ${m.worst} colours per 8×8 tile`}),s.push(m.unique>192?{ok:!1,text:`${m.unique} unique tiles (keep it at 192 or fewer)`}:{ok:!0,text:`${m.unique} unique tiles of \
 192`})}else if(t==="cover"){let m=new Set,h=!1;for(let b=0;b<i;b+=1)for(let y=0;y<r;y+=1){let x=u(y,b);x===-1?h=!0:m.add(x)}s.push(r===160&&i===144?{ok:!0,text:"160×144, the Chromatic screen size"}:{
 ok:!1,text:`${r}×${i}: covers are 160×144`}),s.push(m.size<=32?{ok:!0,text:`${m.size} colours (32 at most)`}:{ok:!1,text:`${m.size} colours: covers use 32 at most`}),s.push(h?{ok:!1,text:"Has transp\
-arent pixels: covers are opaque"}:{ok:!0,text:"Opaque"})}}catch{return[]}return s}o(Jm,"artChecks");var Pc={cover:"Game cover",sprite:"Sprite",background:"Background",ui:"Interface",frame:"Playtest frame",capture:"Capture",image:"Image"};function _m(e,t,n){let r=ze(Kt),[i,s]=M(null);return U(()=>{if(!e){
-s(null);return}let l=!0;return Oe(ru,{path:e,root:r},2e4).then(c=>l&&s(c?.ok?{path:e,root:r,answer:c}:null)).catch(()=>l&&s(null)),()=>{l=!1}},[e,r,t,n]),i&&i.path===e&&i.root===r?i.answer:null}o(_m,"\
-useAssetInfo");function $m(e,t){let n=ze(Kt),r=Gl(),[i,s]=M({}),l=e.join(`
+arent pixels: covers are opaque"}:{ok:!0,text:"Opaque"})}}catch{return[]}return s}o(Zm,"artChecks");var Pc={cover:"Game cover",sprite:"Sprite",background:"Background",ui:"Interface",frame:"Playtest frame",capture:"Capture",image:"Image"};function Jm(e,t,n){let r=ze(Kt),[i,s]=M(null);return U(()=>{if(!e){
+s(null);return}let l=!0;return Oe(ru,{path:e,root:r},2e4).then(c=>l&&s(c?.ok?{path:e,root:r,answer:c}:null)).catch(()=>l&&s(null)),()=>{l=!1}},[e,r,t,n]),i&&i.path===e&&i.root===r?i.answer:null}o(Jm,"\
+useAssetInfo");function _m(e,t){let n=ze(Kt),r=Gl(),[i,s]=M({}),l=e.join(`
 `);return U(()=>{let c=!0;s({});let d=e.map(u=>ql(u,t,n,({asset:p})=>{if(!p)return;let f=document.createElement("img");f.onload=()=>c&&s(m=>({...m,[u]:f})),f.src=p.dataUrl}));return()=>{c=!1;for(let u of d)
-u()}},[l,t,n,r]),i}o($m,"useImages");function eh({scene:e,scale:t,highlight:n,refresh:r}){let i=[...new Set([e.background,...(e.actors??[]).map(u=>u.sprite)].filter(Boolean))],s=$m(i,`scene:${r}`),l=F(null),c=(Number(e.width)||20)*8,d=(Number(
-e.height)||18)*8;return ke(()=>{let u=l.current,p=u?.getContext?.("2d");if(!p)return;u.width=c*t,u.height=d*t,p.imageSmoothingEnabled=!1,p.fillStyle="#111",p.fillRect(0,0,u.width,u.height);let f=e.background?
+u()}},[l,t,n,r]),i}o(_m,"useImages");function $m({scene:e,scale:t,highlight:n,refresh:r}){let i=[...new Set([e.background,...(e.actors??[]).map(u=>u.sprite)].filter(Boolean))],s=_m(i,`scene:${r}`),l=F(null),c=(Number(e.width)||20)*8,d=(Number(
+e.height)||18)*8;return ve(()=>{let u=l.current,p=u?.getContext?.("2d");if(!p)return;u.width=c*t,u.height=d*t,p.imageSmoothingEnabled=!1,p.fillStyle="#111",p.fillRect(0,0,u.width,u.height);let f=e.background?
 s[e.background]:null;f&&p.drawImage(f,0,0,f.naturalWidth*t,f.naturalHeight*t);for(let m of e.actors??[]){let h=s[m.sprite];if(!h)continue;let b=(Number(m.x)||0)*8-Wl(m.canvasWidth),y=((Number(m.y)||0)+
-1)*8-m.canvasHeight;Pr(p,tr(h,m.palette?.colors),m.tiles,{flip:m.flip,height:m.canvasHeight,left:b*t,scale:t,top:y*t,width:m.canvasWidth}),n&&m.spriteId===n&&(p.save(),p.strokeStyle="#fbbf24",p.lineWidth=
-2,p.setLineDash([5,4]),p.strokeRect(b*t-3,y*t-3,m.canvasWidth*t+6,m.canvasHeight*t+6),p.restore())}},[e,s,t,n,r,c,d]),a("canvas",{className:"cs-v-px",ref:l})}o(eh,"SceneCanvas");function th({image:e,game:t}){
+1)*8-m.canvasHeight;Pr(p,er(h,m.palette?.colors),m.tiles,{flip:m.flip,height:m.canvasHeight,left:b*t,scale:t,top:y*t,width:m.canvasWidth}),n&&m.spriteId===n&&(p.save(),p.strokeStyle="#fbbf24",p.lineWidth=
+2,p.setLineDash([5,4]),p.strokeRect(b*t-3,y*t-3,m.canvasWidth*t+6,m.canvasHeight*t+6),p.restore())}},[e,s,t,n,r,c,d]),a("canvas",{className:"cs-v-px",ref:l})}o($m,"SceneCanvas");function eh({image:e,game:t}){
 let n=t?.card??null,r=n?.title||t?.title||"Your game",i=e?.src??null;return g("div",{className:"cs-v-ingame",children:[g("figure",{children:[g("div",{className:"cs-v-gcard",children:[i?a("img",{alt:"",
 src:i}):a("span",{className:"cs-v-ver-ph"}),g("div",{className:"cs-col",style:{gap:3,padding:"9px 11px"},children:[a("b",{children:r}),n?.tagline?a("span",{className:"cs-faint",children:n.tagline}):null,
 n?.genres?.length?a("span",{className:"cs-row",style:{gap:5},children:n.genres.map(s=>a("span",{className:"cs-tag",children:s},s))}):null]})]}),a("figcaption",{children:"Games page"})]}),g("figure",{children:[
 g("div",{className:"cs-v-device",children:[a("div",{className:"cs-v-device-screen",children:i?a("img",{alt:"",src:i}):null}),a("span",{className:"cs-v-device-name",children:"CHROMATIC"}),g("div",{"ari\
-a-hidden":!0,className:"cs-v-device-pad",children:[a("i",{className:"dpad"}),g("span",{children:[a("i",{}),a("i",{})]})]})]}),a("figcaption",{children:"On a Chromatic"})]})]})}o(th,"CoverInGame");function $i({image:e,sprite:t,tiles:n,flip:r,scale:i,colors:s,under:l=null}){let c=F(null),d=t?.canvasWidth??16,u=t?.canvasHeight??16;return ke(()=>{let p=c.current,f=p?.getContext?.("2d");if(!f||!e)return;
-p.width=d*i,p.height=u*i,f.imageSmoothingEnabled=!1,f.clearRect(0,0,p.width,p.height);let m=tr(e,s);l&&(f.globalAlpha=.28,Pr(f,m,l,{flip:r,height:u,left:0,scale:i,top:0,width:d}),f.globalAlpha=1),Pr(f,
-m,n,{flip:r,height:u,left:0,scale:i,top:0,width:d})},[e,n,l,r,i,s?.join(","),d,u]),a("canvas",{className:"cs-v-px",ref:c})}o($i,"SpriteFrameCanvas");var Ao=[1,2,3,4,6,8,12,16];function nh(e){let[t,n]=M({width:0,height:0});return ke(()=>{let r=e.current;if(!r)return;let i=o(()=>n({width:r.clientWidth,height:r.clientHeight}),"measure");if(i(),typeof ResizeObserver>
-"u")return;let s=new ResizeObserver(i);return s.observe(r),()=>s.disconnect()},[]),t}o(nh,"useBoxSize");function rh(e,t,n,r=48){if(!e.width||!e.height||!t||!n)return 1;let i=Math.min((e.width-r)/t,(e.
-height-r)/n);return i>=1?Math.min(16,Math.floor(i)):Math.max(.1,i)}o(rh,"fitScale");function sh({image:e,scale:t,grid:n,gridSize:r=[8,8],area:i,onArea:s,picking:l}){let c=F(null),d=e?e.naturalWidth:0,
+a-hidden":!0,className:"cs-v-device-pad",children:[a("i",{className:"dpad"}),g("span",{children:[a("i",{}),a("i",{})]})]})]}),a("figcaption",{children:"On a Chromatic"})]})]})}o(eh,"CoverInGame");function $i({image:e,sprite:t,tiles:n,flip:r,scale:i,colors:s,under:l=null}){let c=F(null),d=t?.canvasWidth??16,u=t?.canvasHeight??16;return ve(()=>{let p=c.current,f=p?.getContext?.("2d");if(!f||!e)return;
+p.width=d*i,p.height=u*i,f.imageSmoothingEnabled=!1,f.clearRect(0,0,p.width,p.height);let m=er(e,s);l&&(f.globalAlpha=.28,Pr(f,m,l,{flip:r,height:u,left:0,scale:i,top:0,width:d}),f.globalAlpha=1),Pr(f,
+m,n,{flip:r,height:u,left:0,scale:i,top:0,width:d})},[e,n,l,r,i,s?.join(","),d,u]),a("canvas",{className:"cs-v-px",ref:c})}o($i,"SpriteFrameCanvas");var Ao=[1,2,3,4,6,8,12,16];function th(e){let[t,n]=M({width:0,height:0});return ve(()=>{let r=e.current;if(!r)return;let i=o(()=>n({width:r.clientWidth,height:r.clientHeight}),"measure");if(i(),typeof ResizeObserver>
+"u")return;let s=new ResizeObserver(i);return s.observe(r),()=>s.disconnect()},[]),t}o(th,"useBoxSize");function nh(e,t,n,r=48){if(!e.width||!e.height||!t||!n)return 1;let i=Math.min((e.width-r)/t,(e.
+height-r)/n);return i>=1?Math.min(16,Math.floor(i)):Math.max(.1,i)}o(nh,"fitScale");function rh({image:e,scale:t,grid:n,gridSize:r=[8,8],area:i,onArea:s,picking:l}){let c=F(null),d=e?e.naturalWidth:0,
 u=e?e.naturalHeight:0,p=o(f=>{let m=f.currentTarget.getBoundingClientRect();return{x:Math.max(0,Math.min(d,Math.round((f.clientX-m.left)/t))),y:Math.max(0,Math.min(u,Math.round((f.clientY-m.top)/t)))}},
 "point");return g("div",{className:`cs-v-canvas${l?" picking":""}`,onPointerDown:l?f=>{f.currentTarget.setPointerCapture?.(f.pointerId),c.current=p(f),s({x:c.current.x,y:c.current.y,w:0,h:0})}:void 0,
 onPointerMove:l?f=>{if(!c.current)return;let m=p(f);s({x:Math.min(m.x,c.current.x),y:Math.min(m.y,c.current.y),w:Math.abs(m.x-c.current.x),h:Math.abs(m.y-c.current.y)})}:void 0,onPointerUp:l?()=>{c.current=
 null,s(f=>f&&f.w>=2&&f.h>=2?f:null)}:void 0,style:{height:`${u*t}px`,width:`${d*t}px`},children:[e?a(Qp,{frame:{x:0,y:0,w:d,h:u},image:e,scale:t}):null,n&&t>=2?a("span",{"aria-hidden":!0,className:"cs\
 -v-grid",style:{backgroundSize:`${r[0]*t}px ${r[1]*t}px`}}):null,i?a("span",{"aria-hidden":!0,className:"cs-v-area",style:{height:`${i.h*t}px`,left:`${i.x*t}px`,top:`${i.y*t}px`,width:`${i.w*t}px`},children:a(
-"em",{children:`${i.w}×${i.h} at ${i.x}, ${i.y}`})}):null]})}o(sh,"ImageStage");function oh({area:e,children:t,kind:n,picking:r,running:i,shownView:s,stageRef:l,working:c,playback:d,scenePicker:u}){let p=F(null),{animation:f,animations:m,colors:h,frame:b,frames:y,image:x,onion:K,
-playing:v,setAnimationIndex:E,setFrame:w,setOnion:S,setPlaying:C,sprite:R}=d,{scene:B,scenes:N,setSceneIndex:T}=u,O=[];return s==="Animation"&&m.length&&O.push(a("div",{className:"cs-v-float tl",children:m.
+"em",{children:`${i.w}×${i.h} at ${i.x}, ${i.y}`})}):null]})}o(rh,"ImageStage");function sh({area:e,children:t,kind:n,picking:r,running:i,shownView:s,stageRef:l,working:c,playback:d,scenePicker:u}){let p=F(null),{animation:f,animations:m,colors:h,frame:b,frames:y,image:x,onion:K,
+playing:v,setAnimationIndex:E,setFrame:w,setOnion:S,setPlaying:C,sprite:R}=d,{scene:N,scenes:B,setSceneIndex:T}=u,O=[];return s==="Animation"&&m.length&&O.push(a("div",{className:"cs-v-float tl",children:m.
 map((k,A)=>a("button",{"aria-pressed":k===f,className:`cs-v-chip${k===f?" on":""}`,onClick:o(()=>E(A),"onClick"),type:"button",children:k.name},k.slot))},"anims"),g("div",{className:"cs-v-float tr",children:[
-a("button",{"aria-label":v?"Pause":"Play",className:"cs-v-chip",onClick:o(()=>C(k=>!k),"onClick"),type:"button",children:a(q,{name:v?"debug-pause":"play",size:12})}),a("span",{className:"cs-v-chip qui\
+a("button",{"aria-label":v?"Pause":"Play",className:"cs-v-chip",onClick:o(()=>C(k=>!k),"onClick"),type:"button",children:a(G,{name:v?"debug-pause":"play",size:12})}),a("span",{className:"cs-v-chip qui\
 et",title:"The speed the game plays it at",children:R?.animSpeed!=null&&Number(R.animSpeed)<255?`${Math.round(60/(Number(R.animSpeed)+1)*10)/10} fps`:"Not animated in game"}),a("button",{"aria-pressed":K,
 className:`cs-v-chip${K?" on":""}`,onClick:o(()=>S(k=>!k),"onClick"),type:"button",children:"Onion skin"})]},"play"),y.length>1?a("div",{className:"cs-v-float bottom",children:y.map((k,A)=>a("button",
 {"aria-label":`Frame ${A+1}`,"aria-pressed":A===b,className:`cs-v-frame${A===b?" on":""}`,onClick:o(()=>{C(!1),w(A)},"onClick"),type:"button",children:a($i,{colors:h,flip:f.flip,image:x,scale:Math.max(
-1,Math.floor(36/Math.max(R.canvasWidth,R.canvasHeight))),sprite:R,tiles:k})},A))},"frames"):null),s==="In game"&&n!=="cover"&&N.length&&O.push(g("div",{className:"cs-v-float tl",children:[...N.map((k,A)=>a(
-"button",{"aria-pressed":k===B,className:`cs-v-chip${k===B?" on":""}`,onClick:o(()=>T(A),"onClick"),type:"button",children:k.name},k.id??A))]},"scenes"),a("span",{className:"cs-v-float br cs-v-chip qu\
+1,Math.floor(36/Math.max(R.canvasWidth,R.canvasHeight))),sprite:R,tiles:k})},A))},"frames"):null),s==="In game"&&n!=="cover"&&B.length&&O.push(g("div",{className:"cs-v-float tl",children:[...B.map((k,A)=>a(
+"button",{"aria-pressed":k===N,className:`cs-v-chip${k===N?" on":""}`,onClick:o(()=>T(A),"onClick"),type:"button",children:k.name},k.id??A))]},"scenes"),a("span",{className:"cs-v-float br cs-v-chip qu\
 iet",children:"As the scene starts, from the project files"},"note")),r&&!e&&O.push(a("span",{className:"cs-v-float bottom cs-v-chip quiet",children:"Drag on the picture to mark the area to change"},"\
-hint")),c&&O.push(g("div",{className:"cs-v-working",children:[a("span",{className:"cs-b-spin"}),a("span",{children:i?`${se}: ${wt(i)[0]}`:`${se} is working on it`})]},"working")),g("div",{className:`c\
+hint")),c&&O.push(g("div",{className:"cs-v-working",children:[a("span",{className:"cs-b-spin"}),a("span",{children:i?`${re}: ${wt(i)[0]}`:`${re} is working on it`})]},"working")),g("div",{className:`c\
 s-v-stage${n==="sprite"&&s!=="In game"?" checker":""}`,children:[a("div",{className:`cs-v-scroll${r?"":" pannable"}`,onPointerDown:o(k=>{let A=l.current;r||k.button!==0||!A||A.scrollWidth<=A.clientWidth&&
 A.scrollHeight<=A.clientHeight||(p.current={x:k.clientX,y:k.clientY,left:A.scrollLeft,top:A.scrollTop},A.setPointerCapture?.(k.pointerId))},"onPointerDown"),onPointerMove:o(k=>{let A=l.current;p.current&&
 A&&(A.scrollLeft=p.current.left-(k.clientX-p.current.x),A.scrollTop=p.current.top-(k.clientY-p.current.y))},"onPointerMove"),onPointerUp:o(()=>{p.current=null},"onPointerUp"),ref:l,children:a("div",{className:"\
-cs-v-stage-in",children:t})}),...O]})}o(oh,"StageViewport");function ih({ctx:e,assets:t,index:n,onIndex:r,onClose:i,onSend:s,opener:l,chat:c,root:d,game:u,stored:p,turns:f}){let m=t[n],h=m?.path??null,[b,y]=M(0),x=c?.lastAssetChange,[K,v]=M(()=>({last:x,byPath:new Map}));
-x&&K.last!==x&&v({last:x,byPath:new Map(K.byPath).set(x.path,x)});let E=K.byPath.get(h),w=_m(h,b,E),S=Ut(h,m?.version),C=Vm({path:h,original:m?.version,edit:E,info:w,root:d,canRestore:o(()=>!Mc(Ke.get()[p]),
-"canRestore"),onRefresh:o(()=>y(Z=>Z+1),"onRefresh")}),{state:R,loaded:B,shownNumber:N}=C,T=zl(B?.dataUrl),O=w?.kind??(B?.sprite?"sprite":S.asset?.kind)??"image",k=w?.sprite??null,A=fe(()=>jp(k),[k]),
-I=w?.scenes??[],D=O==="cover"?["Image","In game"]:O==="sprite"?[...A.length?["Animation"]:[],"Sheet",...I.length?["In game"]:[]]:O==="background"&&I.length?["Image","In game"]:["Image"],[W,j]=M(null),
-Q=D.includes(W)?W:D[0],[ee,H]=M("Details"),[ne,J]=M("fit"),[ie,ce]=M(!1),[Ae,$]=M(null),[Pe,z]=M(!0),[te,_]=M(0),[V,de]=M(0),[Te,Me]=M(!0),[Ce,ye]=M(!1),[St,Re]=M(0),Ve=F(null),Nt=nh(Ve),Zt=F(null),xr=fe(
-()=>T?Xp(T,32):[],[T]),Gt=fe(()=>Jm(T,O,w),[T,O,w]),Bt=k?.name||B?.sprite?.name||B?.name||it(h??""),fn=A[Math.min(te,Math.max(0,A.length-1))]??null,Qe=fn?.frames??[],st=Pi(k?.animSpeed),je=Pe?w?.palette?.
-colors:null,Ct=c?.assetChange,Rt=Ct?.path===h,Ar=C.restoring||!Rc(c),zn=[...new Set(t.filter(Z=>Z.path===h&&Z.ask).map(Z=>Z.ask))];U(()=>{j(null),$(null),de(0),_(0),Re(0),J("fit")},[h,m?.version]),U(()=>de(
-0),[te]),U(()=>{if(!A.length)return;let Z=A.findIndex(pe=>/walk|run|moving/i.test(pe.name)&&pe.frames.length>1);_(Z===-1?Math.max(0,A.findIndex(pe=>pe.frames.length>1)):Z)},[A]),U(()=>{if(Q!=="Animati\
-on"||!Te||Qe.length<2)return;let Z=setInterval(()=>de(pe=>(pe+1)%Qe.length),st);return()=>clearInterval(Z)},[Q,Te,Qe.length,st]),U(()=>{ee!=="Change"&&$(null)},[ee]),ke(()=>{let Z=l??document.activeElement,
-pe=Zt.current;return pe?.focus({preventScroll:!0}),()=>{let bt=document.activeElement;Z?.isConnected&&(pe?.contains(bt)||bt===document.body)&&Z.focus({preventScroll:!0})}},[l]);let Wt=I[Math.min(St,Math.
-max(0,I.length-1))]??null,Fn=T?.naturalWidth??0,jn=T?.naturalHeight??0;Q==="Animation"&&k?(Fn=k.canvasWidth,jn=k.canvasHeight):Q==="In game"&&Wt&&(Fn=(Number(Wt.width)||20)*8,jn=(Number(Wt.height)||18)*
-8);let Ln=rh(Nt,Fn,jn,Q==="Animation"?140:48),gt=ne==="fit"?Ln:ne,Le=Q!=="In game"||O!=="cover";if(U(()=>{let Z=o(pe=>{let bt=/^(TEXTAREA|INPUT|SELECT)$/.test(pe.target?.tagName??"");if(pe.key==="Esca\
-pe")pe.preventDefault(),Ae?$(null):i();else{if(bt)return;pe.key==="ArrowRight"&&t.length>1?(pe.preventDefault(),r((n+1)%t.length)):pe.key==="ArrowLeft"&&t.length>1?(pe.preventDefault(),r((n-1+t.length)%
-t.length)):(pe.key===","||pe.key===".")&&Q==="Animation"&&Qe.length>1?(pe.preventDefault(),Me(!1),de(Ze=>(Ze+(pe.key==="."?1:Qe.length-1))%Qe.length)):pe.key===" "&&Q==="Animation"&&!pe.target?.closest?.(
-"button")?(pe.preventDefault(),Me(Ze=>!Ze)):pe.key==="+"||pe.key==="="?J(Ze=>Ao.find(We=>We>(Ze==="fit"?gt:Ze))??16):pe.key==="-"&&J(Ze=>[...Ao].reverse().find(We=>We<(Ze==="fit"?gt:Ze))??1)}},"onKey");
-return window.addEventListener("keydown",Z),()=>window.removeEventListener("keydown",Z)},[Ae,t.length,gt,Qe.length,n,i,r,Q]),U(()=>{let Z=Ve.current;if(!Z||!Le)return;let pe=o(bt=>{bt.preventDefault(),
-J(Ze=>{let We=Ze==="fit"?gt:Ze;return bt.deltaY<0?Ao.find(gn=>gn>We)??16:[...Ao].reverse().find(gn=>gn<We)??1})},"onWheel");return Z.addEventListener("wheel",pe,{passive:!1}),()=>Z.removeEventListener(
-"wheel",pe)},[Le,gt]),!m)return null;let vt=o(async()=>{if(!await e.os?.revealPath?.(h).catch(()=>!1)){let pe=await e.os?.writeClipboard?.(h).catch(()=>!1);P.notify({kind:"info",message:pe?"The file i\
-s on the computer running Hermes. Its path is copied.":h})}},"reveal"),Mt=o(async()=>{try{let Z=await(await fetch(B.dataUrl)).blob();await navigator.clipboard.write([new ClipboardItem({[Z.type]:Z})]),
-P.notify({kind:"success",message:"Image copied"})}catch{let Z=await e.os?.writeClipboard?.(h).catch(()=>!1);P.notify({kind:"info",message:Z?"The image could not be copied, so its path was.":"The image\
- could not be copied."})}},"copyImage"),mn=o(async Z=>{let pe=await e.os?.writeClipboard?.(Z).catch(()=>!1);P.notify({kind:pe?"success":"info",message:pe?`${Z} copied`:Z})},"copyColour"),hn=Rt?f.findLast(
-Z=>Z.user?.assetChange===Ct):null,X=hn?Ui(hn,d).steps.slice(-6):[],ue=X.find(Z=>Z.state==="running")??null,Ne=ee==="Change"&&(Q==="Image"||Q==="Sheet")&&!Rt,Se;if(R==="loading"||!T&&R!=="none")Se=a("s\
-pan",{className:"cs-b-th lg loading"});else if(!T)Se=a("p",{className:"cs-small",children:"This picture could not be loaded."});else if(Q==="Animation"&&fn){let Z=Qe[Math.min(V,Qe.length-1)]??[],pe=Ce&&
-Qe.length>1?Qe[(V+Qe.length-1)%Qe.length]:null;Se=a($i,{colors:je,flip:fn.flip,image:T,scale:gt,sprite:k,tiles:Z,under:pe})}else if(Q==="In game"&&O==="cover")Se=a(th,{game:u,image:T});else if(Q==="In\
- game"&&Wt)Se=a(eh,{highlight:O==="sprite"?k?.id:null,refresh:b,scale:gt,scene:Wt});else{let Z=O==="sprite"&&je?tr(T,je):null;Se=a(sh,{area:Ae,grid:ie,gridSize:O==="sprite"?[8,16]:[8,8],image:Z&&Z!==T?
-Lp(Z,T):T,onArea:$,picking:Ne,scale:gt})}return a("div",{className:"cs-b-dim",onClick:i,children:g("div",{"aria-label":`${Bt}, ${Pc[O]??"Image"}`,"aria-modal":"true",className:"cs-v",onClick:o(Z=>Z.stopPropagation(),
+cs-v-stage-in",children:t})}),...O]})}o(sh,"StageViewport");function oh({ctx:e,assets:t,index:n,onIndex:r,onClose:i,onSend:s,opener:l,chat:c,root:d,game:u,stored:p,turns:f}){let m=t[n],h=m?.path??null,[b,y]=M(0),x=c?.lastAssetChange,[K,v]=M(()=>({last:x,byPath:new Map}));
+x&&K.last!==x&&v({last:x,byPath:new Map(K.byPath).set(x.path,x)});let E=K.byPath.get(h),w=Jm(h,b,E),S=Ut(h,m?.version),C=Hm({path:h,original:m?.version,edit:E,info:w,root:d,canRestore:o(()=>!Mc(ke.get()[p]),
+"canRestore"),onRefresh:o(()=>y(J=>J+1),"onRefresh")}),{state:R,loaded:N,shownNumber:B}=C,T=zl(N?.dataUrl),O=w?.kind??(N?.sprite?"sprite":S.asset?.kind)??"image",k=w?.sprite??null,A=fe(()=>jp(k),[k]),
+I=w?.scenes??[],D=O==="cover"?["Image","In game"]:O==="sprite"?[...A.length?["Animation"]:[],"Sheet",...I.length?["In game"]:[]]:O==="background"&&I.length?["Image","In game"]:["Image"],[q,z]=M(null),
+V=D.includes(q)?q:D[0],[$,Y]=M("Details"),[te,_]=M("fit"),[ie,de]=M(!1),[Q,H]=M(null),[le,ee]=M(!0),[Ce,Se]=M(0),[X,pe]=M(0),[Te,Pe]=M(!0),[Re,Ae]=M(!1),[St,Me]=M(0),Ve=F(null),Nt=th(Ve),Zt=F(null),xr=fe(
+()=>T?Xp(T,32):[],[T]),Gt=fe(()=>Zm(T,O,w),[T,O,w]),Bt=k?.name||N?.sprite?.name||N?.name||it(h??""),fn=A[Math.min(Ce,Math.max(0,A.length-1))]??null,Qe=fn?.frames??[],st=Pi(k?.animSpeed),je=le?w?.palette?.
+colors:null,Ct=c?.assetChange,Rt=Ct?.path===h,Ar=C.restoring||!Rc(c),Wn=[...new Set(t.filter(J=>J.path===h&&J.ask).map(J=>J.ask))];U(()=>{z(null),H(null),pe(0),Se(0),Me(0),_("fit")},[h,m?.version]),U(
+()=>pe(0),[Ce]),U(()=>{if(!A.length)return;let J=A.findIndex(ue=>/walk|run|moving/i.test(ue.name)&&ue.frames.length>1);Se(J===-1?Math.max(0,A.findIndex(ue=>ue.frames.length>1)):J)},[A]),U(()=>{if(V!==
+"Animation"||!Te||Qe.length<2)return;let J=setInterval(()=>pe(ue=>(ue+1)%Qe.length),st);return()=>clearInterval(J)},[V,Te,Qe.length,st]),U(()=>{$!=="Change"&&H(null)},[$]),ve(()=>{let J=l??document.activeElement,
+ue=Zt.current;return ue?.focus({preventScroll:!0}),()=>{let bt=document.activeElement;J?.isConnected&&(ue?.contains(bt)||bt===document.body)&&J.focus({preventScroll:!0})}},[l]);let Wt=I[Math.min(St,Math.
+max(0,I.length-1))]??null,zn=T?.naturalWidth??0,Fn=T?.naturalHeight??0;V==="Animation"&&k?(zn=k.canvasWidth,Fn=k.canvasHeight):V==="In game"&&Wt&&(zn=(Number(Wt.width)||20)*8,Fn=(Number(Wt.height)||18)*
+8);let jn=nh(Nt,zn,Fn,V==="Animation"?140:48),gt=te==="fit"?jn:te,Le=V!=="In game"||O!=="cover";if(U(()=>{let J=o(ue=>{let bt=/^(TEXTAREA|INPUT|SELECT)$/.test(ue.target?.tagName??"");if(ue.key==="Esca\
+pe")ue.preventDefault(),Q?H(null):i();else{if(bt)return;ue.key==="ArrowRight"&&t.length>1?(ue.preventDefault(),r((n+1)%t.length)):ue.key==="ArrowLeft"&&t.length>1?(ue.preventDefault(),r((n-1+t.length)%
+t.length)):(ue.key===","||ue.key===".")&&V==="Animation"&&Qe.length>1?(ue.preventDefault(),Pe(!1),pe(Ze=>(Ze+(ue.key==="."?1:Qe.length-1))%Qe.length)):ue.key===" "&&V==="Animation"&&!ue.target?.closest?.(
+"button")?(ue.preventDefault(),Pe(Ze=>!Ze)):ue.key==="+"||ue.key==="="?_(Ze=>Ao.find(We=>We>(Ze==="fit"?gt:Ze))??16):ue.key==="-"&&_(Ze=>[...Ao].reverse().find(We=>We<(Ze==="fit"?gt:Ze))??1)}},"onKey");
+return window.addEventListener("keydown",J),()=>window.removeEventListener("keydown",J)},[Q,t.length,gt,Qe.length,n,i,r,V]),U(()=>{let J=Ve.current;if(!J||!Le)return;let ue=o(bt=>{bt.preventDefault(),
+_(Ze=>{let We=Ze==="fit"?gt:Ze;return bt.deltaY<0?Ao.find(gn=>gn>We)??16:[...Ao].reverse().find(gn=>gn<We)??1})},"onWheel");return J.addEventListener("wheel",ue,{passive:!1}),()=>J.removeEventListener(
+"wheel",ue)},[Le,gt]),!m)return null;let vt=o(async()=>{if(!await e.os?.revealPath?.(h).catch(()=>!1)){let ue=await e.os?.writeClipboard?.(h).catch(()=>!1);P.notify({kind:"info",message:ue?"The file i\
+s on the computer running Hermes. Its path is copied.":h})}},"reveal"),Mt=o(async()=>{try{let J=await(await fetch(N.dataUrl)).blob();await navigator.clipboard.write([new ClipboardItem({[J.type]:J})]),
+P.notify({kind:"success",message:"Image copied"})}catch{let J=await e.os?.writeClipboard?.(h).catch(()=>!1);P.notify({kind:"info",message:J?"The image could not be copied, so its path was.":"The image\
+ could not be copied."})}},"copyImage"),mn=o(async J=>{let ue=await e.os?.writeClipboard?.(J).catch(()=>!1);P.notify({kind:ue?"success":"info",message:ue?`${J} copied`:J})},"copyColour"),hn=Rt?f.findLast(
+J=>J.user?.assetChange===Ct):null,Z=hn?Ui(hn,d).steps.slice(-6):[],ce=Z.find(J=>J.state==="running")??null,Ne=$==="Change"&&(V==="Image"||V==="Sheet")&&!Rt,Ee;if(R==="loading"||!T&&R!=="none")Ee=a("sp\
+an",{className:"cs-b-th lg loading"});else if(!T)Ee=a("p",{className:"cs-small",children:"This picture could not be loaded."});else if(V==="Animation"&&fn){let J=Qe[Math.min(X,Qe.length-1)]??[],ue=Re&&
+Qe.length>1?Qe[(X+Qe.length-1)%Qe.length]:null;Ee=a($i,{colors:je,flip:fn.flip,image:T,scale:gt,sprite:k,tiles:J,under:ue})}else if(V==="In game"&&O==="cover")Ee=a(eh,{game:u,image:T});else if(V==="In\
+ game"&&Wt)Ee=a($m,{highlight:O==="sprite"?k?.id:null,refresh:b,scale:gt,scene:Wt});else{let J=O==="sprite"&&je?er(T,je):null;Ee=a(rh,{area:Q,grid:ie,gridSize:O==="sprite"?[8,16]:[8,8],image:J&&J!==T?
+Lp(J,T):T,onArea:H,picking:Ne,scale:gt})}return a("div",{className:"cs-b-dim",onClick:i,children:g("div",{"aria-label":`${Bt}, ${Pc[O]??"Image"}`,"aria-modal":"true",className:"cs-v",onClick:o(J=>J.stopPropagation(),
 "onClick"),ref:Zt,role:"dialog",tabIndex:-1,children:[g("div",{className:"cs-v-top",children:[a("span",{className:"cs-eyebrow",children:Pc[O]??"Image"}),a("b",{className:"cs-v-name",title:h,children:Bt}),
-a("span",{className:"cs-faint cs-b-ell",title:h,children:[w?.relative??B?.relative??B?.name??"",B?`${B.width}×${B.height}`:"",O==="sprite"&&k?`${A.length} ${A.length===1?"animation":"animations"} of ${k.
-canvasWidth}×${k.canvasHeight}`:"",N?`v${N}`:""].filter(Boolean).join(" · ")}),a("span",{className:"cs-grow"}),D.length>1?a("div",{className:"cs-v-seg",role:"tablist",children:D.map(Z=>a("button",{"\
-aria-selected":Z===Q,className:Z===Q?"on":"",onClick:o(()=>j(Z),"onClick"),role:"tab",type:"button",children:Z},Z))}):null,Le?g("div",{className:"cs-v-zoom",children:[a("button",{className:`cs-v-chip${ne===
-"fit"?" on":""}`,onClick:o(()=>J("fit"),"onClick"),title:"Fit (the biggest whole zoom that fits)",type:"button",children:"Fit"}),...[1,2,3,4,8].map(Z=>a("button",{className:`cs-v-chip${ne===Z?" on":""}`,
-onClick:o(()=>J(Z),"onClick"),type:"button",children:`${Z}×`},Z)),Q==="Image"||Q==="Sheet"?a("button",{"aria-pressed":ie,className:`cs-v-chip${ie?" on":""}`,onClick:o(()=>ce(Z=>!Z),"onClick"),title:O===
-"sprite"?"8×16 tile grid":"8×8 tile grid",type:"button",children:a(q,{name:"symbol-numeric",size:12})}):null]}):null,a("button",{"aria-label":"Close",className:"cs-b-x",onClick:i,type:"button",children:a(
-q,{name:"close",size:14})})]}),g("div",{className:"cs-v-body",children:[a(oh,{area:Ae,kind:O,picking:Ne,running:ue,shownView:Q,stageRef:Ve,working:Rt,playback:{animation:fn,animations:A,colors:je,frame:V,
-frames:Qe,image:T,onion:Ce,playing:Te,setAnimationIndex:_,setFrame:de,setOnion:ye,setPlaying:Me,sprite:k},scenePicker:{scene:Wt,scenes:I,setSceneIndex:Re},children:Se}),g("div",{className:"cs-v-side",
-children:[a("div",{className:"cs-v-tabs",role:"tablist",children:["Details","Change"].map(Z=>g("button",{"aria-selected":ee===Z,className:ee===Z?"on":"",onClick:o(()=>H(Z),"onClick"),role:"tab",type:"\
-button",children:[Z,Z==="Change"&&Rt?a("span",{className:"cs-b-spin"}):null]},Z))}),g("div",{className:"cs-v-pane",children:[ee==="Details"?a(Xm,{asset:m,checks:Gt,copyColour:mn,gameColours:Pe,info:w,
-kind:O,palette:xr,setGameColours:z,version:C,restoreBlocked:Mc(c)}):null,a(Zm,{active:ee==="Change",area:Ae,asks:zn,change:Rt?Ct:null,disabled:Ar,image:T,kind:O,loaded:B,name:Bt,onArea:$,onSend:s,path:h,
-progress:X,shownView:Q,version:C},h)]})]})]}),g("div",{className:"cs-v-foot",children:[a(Qm,{path:h,version:C,working:Rt}),a("span",{className:"cs-grow"}),t.length>1?a("span",{className:"cs-faint cs-v\
--nav",children:`← → other pictures · ${n+1} of ${t.length}`}):null,g(G,{onClick:o(()=>{vt()},"onClick"),size:"sm",variant:"ghost",children:[a(q,{name:"folder-opened",size:13}),"Show in folder"]}),
-B?g(G,{onClick:o(()=>{Mt()},"onClick"),size:"sm",variant:"ghost",children:[a(q,{name:"copy",size:13}),"Copy image"]}):null]})]})})}o(ih,"AssetViewer");var Vy={added:"+",changed:"~",removed:"−"};function ah(e,t,n){let r=e.asset?.replace(/^file:\/\//,""),i=r&&(us(r)?r:ps(t,r));return i?{path:i,version:n,kind:Bn(i),step:e.text}:null}o(ah,"changeImage");
-function lh(e,t){let n=Gi(e,t).filter(p=>p.kind!=="Image"||/cover\.png$/i.test(p.path)),i=(e.report?.changes??[]).map(p=>({...p,image:ah(p,t,e.reportAt?`reply:${e.reportAt}`:"card")})),s=i.find(p=>p.kind!==
+a("span",{className:"cs-faint cs-b-ell",title:h,children:[w?.relative??N?.relative??N?.name??"",N?`${N.width}×${N.height}`:"",O==="sprite"&&k?`${A.length} ${A.length===1?"animation":"animations"} of ${k.
+canvasWidth}×${k.canvasHeight}`:"",B?`v${B}`:""].filter(Boolean).join(" · ")}),a("span",{className:"cs-grow"}),D.length>1?a("div",{className:"cs-v-seg",role:"tablist",children:D.map(J=>a("button",{"\
+aria-selected":J===V,className:J===V?"on":"",onClick:o(()=>z(J),"onClick"),role:"tab",type:"button",children:J},J))}):null,Le?g("div",{className:"cs-v-zoom",children:[a("button",{className:`cs-v-chip${te===
+"fit"?" on":""}`,onClick:o(()=>_("fit"),"onClick"),title:"Fit (the biggest whole zoom that fits)",type:"button",children:"Fit"}),...[1,2,3,4,8].map(J=>a("button",{className:`cs-v-chip${te===J?" on":""}`,
+onClick:o(()=>_(J),"onClick"),type:"button",children:`${J}×`},J)),V==="Image"||V==="Sheet"?a("button",{"aria-pressed":ie,className:`cs-v-chip${ie?" on":""}`,onClick:o(()=>de(J=>!J),"onClick"),title:O===
+"sprite"?"8×16 tile grid":"8×8 tile grid",type:"button",children:a(G,{name:"symbol-numeric",size:12})}):null]}):null,a("button",{"aria-label":"Close",className:"cs-b-x",onClick:i,type:"button",children:a(
+G,{name:"close",size:14})})]}),g("div",{className:"cs-v-body",children:[a(sh,{area:Q,kind:O,picking:Ne,running:ce,shownView:V,stageRef:Ve,working:Rt,playback:{animation:fn,animations:A,colors:je,frame:X,
+frames:Qe,image:T,onion:Re,playing:Te,setAnimationIndex:Se,setFrame:pe,setOnion:Ae,setPlaying:Pe,sprite:k},scenePicker:{scene:Wt,scenes:I,setSceneIndex:Me},children:Ee}),g("div",{className:"cs-v-side",
+children:[a("div",{className:"cs-v-tabs",role:"tablist",children:["Details","Change"].map(J=>g("button",{"aria-selected":$===J,className:$===J?"on":"",onClick:o(()=>Y(J),"onClick"),role:"tab",type:"bu\
+tton",children:[J,J==="Change"&&Rt?a("span",{className:"cs-b-spin"}):null]},J))}),g("div",{className:"cs-v-pane",children:[$==="Details"?a(Qm,{asset:m,checks:Gt,copyColour:mn,gameColours:le,info:w,kind:O,
+palette:xr,setGameColours:ee,version:C,restoreBlocked:Mc(c)}):null,a(Xm,{active:$==="Change",area:Q,asks:Wn,change:Rt?Ct:null,disabled:Ar,image:T,kind:O,loaded:N,name:Bt,onArea:H,onSend:s,path:h,progress:Z,
+shownView:V,version:C},h)]})]})]}),g("div",{className:"cs-v-foot",children:[a(Vm,{path:h,version:C,working:Rt}),a("span",{className:"cs-grow"}),t.length>1?a("span",{className:"cs-faint cs-v-nav",children:`\
+← → other pictures · ${n+1} of ${t.length}`}):null,g(W,{onClick:o(()=>{vt()},"onClick"),size:"sm",variant:"ghost",children:[a(G,{name:"folder-opened",size:13}),"Show in folder"]}),N?g(W,{onClick:o(
+()=>{Mt()},"onClick"),size:"sm",variant:"ghost",children:[a(G,{name:"copy",size:13}),"Copy image"]}):null]})]})})}o(oh,"AssetViewer");var Hy={added:"+",changed:"~",removed:"−"};function ih(e,t,n){let r=e.asset?.replace(/^file:\/\//,""),i=r&&(us(r)?r:ps(t,r));return i?{path:i,version:n,kind:Bn(i),step:e.text}:null}o(ih,"changeImage");
+function ah(e,t){let n=Gi(e,t).filter(p=>p.kind!=="Image"||/cover\.png$/i.test(p.path)),i=(e.report?.changes??[]).map(p=>({...p,image:ih(p,t,e.reportAt?`reply:${e.reportAt}`:"card")})),s=i.find(p=>p.kind!==
 "removed"&&/\.(png|gif|jpe?g|webp)$/i.test(p.image?.path??""))?.image.path??e.assets.find(p=>!p.looked&&p.kind!=="Playtest frame")?.path??null,l=[...new Set([...i.filter(p=>p.kind==="changed"&&p.image).
 map(p=>p.image.path),...n.map(p=>p.path)])].slice(0,2),c=e.report&&e.end?.at?`reply:${e.end.at}`:"card",d=[...new Set([s,...n.map(p=>p.path)])].filter(p=>p&&!i.some(f=>f.image?.path===p)).slice(0,6);return{
-changes:[...i,...d.map(p=>({kind:"changed",text:it(p),unlisted:!0,image:ah({asset:p,text:it(p)},t,c)}))],edited:l,primary:s}}o(lh,"buildCardArt");function Qy({path:e,from:t,to:n,actions:r,alone:i=!1,onOpen:s,
-onSend:l}){let c=t?`reply:${t}`:null,d=n?`reply:${n}`:null,u=er(t?e:null,c),p=er(e,d),f=ze(Kt),[m,h]=M(null),b=u.state==="ok"&&u.asset.earlier;if(p.state!=="ok"||!b&&!i)return null;let y=p.asset.sprite?.
+changes:[...i,...d.map(p=>({kind:"changed",text:it(p),unlisted:!0,image:ih({asset:p,text:it(p)},t,c)}))],edited:l,primary:s}}o(ah,"buildCardArt");function Vy({path:e,from:t,to:n,actions:r,alone:i=!1,onOpen:s,
+onSend:l}){let c=t?`reply:${t}`:null,d=n?`reply:${n}`:null,u=$n(t?e:null,c),p=$n(e,d),f=ze(Kt),[m,h]=M(null),b=u.state==="ok"&&u.asset.earlier;if(p.state!=="ok"||!b&&!i)return null;let y=p.asset.sprite?.
 name||p.asset.name,x=o(async()=>{h("busy");try{let E=await Oe(Xo,{path:e,root:f,version:u.asset.versionId},2e4);if(!E?.ok)throw new Error(E?.error??"It could not be put back.");fs(e,E.path),h("undone")}catch(E){
-h(null),P.notify({kind:"error",message:`Could not undo ${y}: ${le(E).message}`})}},"undo"),K=o((E,w,S)=>a("button",{"aria-label":b?`Look closer at ${w.toLowerCase()} version of ${y}`:`Look closer at ${y}`,
+h(null),P.notify({kind:"error",message:`Could not undo ${y}: ${ae(E).message}`})}},"undo"),K=o((E,w,S)=>a("button",{"aria-label":b?`Look closer at ${w.toLowerCase()} version of ${y}`:`Look closer at ${y}`,
 className:S?"cs-b-ba-side now":"cs-b-ba-side",onClick:o(C=>s?.({path:e,version:S?d:c,kind:Bn(e),step:w},C.currentTarget),"onClick"),type:"button",children:a(Nn,{loaded:E})}),"side"),v=b&&r&&m!=="kept";
 return g("div",{className:"cs-b-ba",children:[g("div",{className:"cs-b-ba-pair",children:[b?K(u.asset,"Before",!1):null,b?a("span",{"aria-hidden":!0,className:"cs-b-ba-arrow",children:"→"}):null,K(p.
-asset,b?"After":y,!0),b?null:a("span",{className:"cs-b-ba-cap",children:y}),v&&m!=="undone"?a(G,{disabled:m==="busy",onClick:o(()=>h("kept"),"onClick"),size:"sm",variant:"outline",children:"Keep"}):null,
-v&&m!=="undone"?a(G,{disabled:m==="busy",onClick:o(()=>{x()},"onClick"),size:"sm",variant:"outline",children:m==="busy"?"Undoing…":"Undo"}):null]}),v&&m==="undone"?g("div",{className:"cs-row",children:[
-a("span",{className:"cs-small cs-grow",children:`Put back the earlier ${y}. Rebuild to see it in the game.`}),a(G,{onClick:o(()=>l?.(`I put back the earlier version of ${it(e)}. Please build the game \
-again.`),"onClick"),size:"sm",children:"Rebuild"})]}):null]})}o(Qy,"BeforeAfter");function ch({change:e,onOpen:t}){return g("li",{"data-kind":e.kind,children:[a("span",{"aria-hidden":!0,className:"cs-\
-b-bc-mark",children:Vy[e.kind]??"~"}),e.image?a(oo,{asset:e.image,onOpen:t,size:"xs"}):null,a("span",{children:e.text})]})}o(ch,"ChangeRow");function Xy({change:e,onOpen:t}){let{state:n}=er(e.image.path,
-e.image.version);return n==="none"?null:a(ch,{change:e,onOpen:t})}o(Xy,"UnlistedRow");function Zy({changes:e,onOpen:t}){return a("ul",{className:"cs-b-bc-changes",children:e.map((n,r)=>a(n.unlisted?Xy:
-ch,{change:n,onOpen:t},r))})}o(Zy,"ChangeList");function dh({icon:e,tone:t}){return a("span",{className:t?`cs-b-bc-ico ${t}`:"cs-b-bc-ico",children:a(q,{name:e,size:13})})}o(dh,"Mark");function Tc({icon:e,
-tone:t,lines:n,one:r=!1}){return a("ul",{className:r?"cs-b-bc-lines one":"cs-b-bc-lines",children:n.map((i,s)=>g("li",{children:[a(dh,{icon:e,tone:t}),a("span",{children:i})]},s))})}o(Tc,"Lines");function Ps({
-heading:e,wide:t=!1,children:n}){return g("div",{className:t?"cs-b-bc-wide":void 0,children:[a("span",{className:"cs-eyebrow",children:e}),n]})}o(Ps,"Section");function uh({art:e,primary:t,replay:n,play:r,
-build:i,parts:s,report:l,at:c,isLast:d,chatBusy:u,onOpenAsset:p,onSend:f,playLabel:m}){let[h,b]=M(!1),y=i?.state==="failed",{changes:x,edited:K}=e,{tested:v,failed:E,untested:w}=fp(l),S=l?.notes??[],C=l?.
-difficulty,R=s.unfinished,B=y?`Build #${i.n} didn’t finish`:l?.title??i?.title??(t?it(t):"Done"),N=l?.summary,T=[...new Set([t,...K])].filter(Boolean),O=[[v.length,"check","ok","play-tested"],[E.length,
-"close","bad","failed"],[w.length,"circle-large",null,"not tested"],[S.length,"warning","warn",S.length===1?"note":"notes"]].filter(([A])=>A),k=N||x.length||O.length||C||R||n;return g("div",{className:y?
-"cs-b-bc bad":"cs-b-bc","data-build":i?.n??void 0,children:[y?null:r,g("div",{className:"cs-b-bc-info",children:[a("b",{className:"cs-b-bc-title",children:B}),y?null:g("div",{className:"cs-b-bc-meta",
-children:[a("span",{children:[i?`Build #${i.n}`:null,c?on(c):null].filter(Boolean).join(" · ")}),i?.state==="unknown"?a("span",{children:"Outcome unknown"}):null,R?a("span",{className:"cs-b-bc-unfini\
-shed",children:"Unfinished"}):null,m]}),y&&s.buildFailed?a("pre",{className:"cs-b-cmd",children:s.buildFailed}):null,r&&s.note?a("p",{className:"cs-b-bc-note",children:s.note}):null,...T.map(A=>a(Qy,{
-actions:d&&!u,alone:!i&&A===t,from:s.startedAt,onOpen:p,onSend:f,path:A,to:s.endedAt},A)),O.length?a("ul",{className:"cs-b-bc-counts",children:O.map(([A,I,D,W])=>g("li",{children:[a(dh,{icon:I,tone:D}),
-a("b",{children:A}),a("span",{children:W})]},W))}):null,y&&d&&!u?a("div",{className:"cs-row",children:a(G,{onClick:o(()=>f?.("The build failed. Please fix it and build again."),"onClick"),size:"sm",variant:"\
-outline",children:`Ask ${se} to fix it`})}):null,k?g("button",{"aria-expanded":h,className:"cs-b-link cs-b-bc-more",onClick:o(()=>b(!h),"onClick"),type:"button",children:["Details",a(q,{name:h?"chevro\
-n-down":"chevron-right",size:11})]}):null]}),h?g("div",{className:"cs-b-bc-details",children:[N?a("p",{className:"cs-b-bc-sum cs-b-bc-wide",children:N}):null,R?g("div",{className:"cs-b-bc-unfinished-w\
-hy cs-b-bc-wide",children:[a("span",{className:"cs-eyebrow",children:"Unfinished"}),...[R.reason,R.notCurrent,...R.notVerified].filter(Boolean).map((A,I)=>a("p",{children:A},I))]}):null,x.length?a(Ps,
-{heading:x.every(A=>A.kind==="added")?"Made":"Changed",wide:!0,children:a(Zy,{changes:x,onOpen:p})}):null,n?a("div",{className:"cs-b-bc-wide",children:n}):null,v.length?a(Ps,{heading:"Play-tested",wide:!0,
-children:a(Tc,{icon:"check",lines:v,tone:"ok"})}):null,E.length?a(Ps,{heading:"Failed",wide:!0,children:a(Tc,{icon:"close",lines:E,tone:"bad"})}):null,w.length?a(Ps,{heading:"Not tested",children:a(Tc,
-{icon:"circle-large",lines:w,one:!0})}):null,S.length?a(Ps,{heading:"You might notice",children:S.map((A,I)=>a("p",{children:A},I))}):null,C?a(Ps,{heading:"Difficulty",children:a("p",{children:C})}):null]}):
-null]})}o(uh,"BuildCard");function ph({stored:e,suggestions:t}){return!e||!t?.length?null:a("div",{className:"cs-b-next-steps",children:t.map(n=>a("button",{className:"cs-b-sugg-chip",onClick:o(()=>as(
-e,n),"onClick"),type:"button",children:n},n))})}o(ph,"NextSteps");function fh({frames:e,onOpen:t}){let[n,r]=M(0),[i,s]=M(!1),l=Math.min(n,e.length-1),c=e[l],{state:d}=Ut(c.path,c.version),u=l===e.length-1;return U(()=>{if(!i||d==="loading")return;if(d==="none"){s(!1);
+asset,b?"After":y,!0),b?null:a("span",{className:"cs-b-ba-cap",children:y}),v&&m!=="undone"?a(W,{disabled:m==="busy",onClick:o(()=>h("kept"),"onClick"),size:"sm",variant:"outline",children:"Keep"}):null,
+v&&m!=="undone"?a(W,{disabled:m==="busy",onClick:o(()=>{x()},"onClick"),size:"sm",variant:"outline",children:m==="busy"?"Undoing…":"Undo"}):null]}),v&&m==="undone"?g("div",{className:"cs-row",children:[
+a("span",{className:"cs-small cs-grow",children:`Put back the earlier ${y}. Rebuild to see it in the game.`}),a(W,{onClick:o(()=>l?.(`I put back the earlier version of ${it(e)}. Please build the game \
+again.`),"onClick"),size:"sm",children:"Rebuild"})]}):null]})}o(Vy,"BeforeAfter");function lh({change:e,onOpen:t}){return g("li",{"data-kind":e.kind,children:[a("span",{"aria-hidden":!0,className:"cs-\
+b-bc-mark",children:Hy[e.kind]??"~"}),e.image?a(oo,{asset:e.image,onOpen:t,size:"xs"}):null,a("span",{children:e.text})]})}o(lh,"ChangeRow");function Qy({change:e,onOpen:t}){let{state:n}=$n(e.image.path,
+e.image.version);return n==="none"?null:a(lh,{change:e,onOpen:t})}o(Qy,"UnlistedRow");function Xy({changes:e,onOpen:t}){return a("ul",{className:"cs-b-bc-changes",children:e.map((n,r)=>a(n.unlisted?Qy:
+lh,{change:n,onOpen:t},r))})}o(Xy,"ChangeList");function ch({icon:e,tone:t}){return a("span",{className:t?`cs-b-bc-ico ${t}`:"cs-b-bc-ico",children:a(G,{name:e,size:13})})}o(ch,"Mark");function Tc({icon:e,
+tone:t,lines:n,one:r=!1}){return a("ul",{className:r?"cs-b-bc-lines one":"cs-b-bc-lines",children:n.map((i,s)=>g("li",{children:[a(ch,{icon:e,tone:t}),a("span",{children:i})]},s))})}o(Tc,"Lines");function Ps({
+heading:e,wide:t=!1,children:n}){return g("div",{className:t?"cs-b-bc-wide":void 0,children:[a("span",{className:"cs-eyebrow",children:e}),n]})}o(Ps,"Section");function dh({art:e,primary:t,replay:n,play:r,
+build:i,parts:s,report:l,at:c,isLast:d,line:u=!1,chatBusy:p,onOpenAsset:f,onSend:m,playLabel:h}){let[b,y]=M(!1),x=i?.state==="failed",{changes:K,edited:v}=e,{tested:E,failed:w,untested:S}=fp(l),C=l?.notes??
+[],R=l?.difficulty,N=s.unfinished,B=x?`Build #${i.n} didn’t finish`:l?.title??i?.title??(t?it(t):"Done"),T=l?.summary,O=[...new Set([t,...v])].filter(Boolean),k=[[E.length,"check","ok","play-tested"],
+[w.length,"close","bad","failed"],[S.length,"circle-large",null,"not tested"],[C.length,"warning","warn",C.length===1?"note":"notes"]].filter(([q])=>q),A=T||K.length||k.length||R||N||n,I=O.map(q=>a(Vy,
+{actions:d&&!p,alone:!i&&q===t,from:s.startedAt,onOpen:f,onSend:m,path:q,to:s.endedAt},q)),D=u&&!x;return g("div",{className:x?"cs-b-bc bad":D?"cs-b-bc line":"cs-b-bc","data-build":i?.n??void 0,children:[
+x?null:r,...D?I:[],g("div",{className:"cs-b-bc-info",children:[a("b",{className:"cs-b-bc-title",children:B}),x?null:g("div",{className:"cs-b-bc-meta",children:[a("span",{children:[i?`Build #${i.n}`:null,
+c?on(c):null].filter(Boolean).join(" · ")}),i?.state==="unknown"?a("span",{children:"Outcome unknown"}):null,N?a("span",{className:"cs-b-bc-unfinished",children:"Unfinished"}):null,h]}),x&&s.buildFailed?
+a("pre",{className:"cs-b-cmd",children:s.buildFailed}):null,r&&s.note?a("p",{className:"cs-b-bc-note",children:s.note}):null,...D?[]:I,k.length?a("ul",{className:"cs-b-bc-counts",children:k.map(([q,z,
+V,$])=>g("li",{children:[a(ch,{icon:z,tone:V}),a("b",{children:q}),a("span",{children:$})]},$))}):null,x&&d&&!p?a("div",{className:"cs-row",children:a(W,{onClick:o(()=>m?.("The build failed. Please fi\
+x it and build again."),"onClick"),size:"sm",variant:"outline",children:`Ask ${re} to fix it`})}):null,A?g("button",{"aria-expanded":b,className:"cs-b-link cs-b-bc-more",onClick:o(()=>y(!b),"onClick"),
+type:"button",children:["Details",a(G,{name:b?"chevron-down":"chevron-right",size:11})]}):null]}),b?g("div",{className:"cs-b-bc-details",children:[T?a("p",{className:"cs-b-bc-sum cs-b-bc-wide",children:T}):
+null,N?g("div",{className:"cs-b-bc-unfinished-why cs-b-bc-wide",children:[a("span",{className:"cs-eyebrow",children:"Unfinished"}),...[N.reason,N.notCurrent,...N.notVerified].filter(Boolean).map((q,z)=>a(
+"p",{children:q},z))]}):null,K.length?a(Ps,{heading:K.every(q=>q.kind==="added")?"Made":"Changed",wide:!0,children:a(Xy,{changes:K,onOpen:f})}):null,n?a("div",{className:"cs-b-bc-wide",children:n}):null,
+E.length?a(Ps,{heading:"Play-tested",wide:!0,children:a(Tc,{icon:"check",lines:E,tone:"ok"})}):null,w.length?a(Ps,{heading:"Failed",wide:!0,children:a(Tc,{icon:"close",lines:w,tone:"bad"})}):null,S.length?
+a(Ps,{heading:"Not tested",children:a(Tc,{icon:"circle-large",lines:S,one:!0})}):null,C.length?a(Ps,{heading:"You might notice",children:C.map((q,z)=>a("p",{children:q},z))}):null,R?a(Ps,{heading:"Dif\
+ficulty",children:a("p",{children:R})}):null]}):null]})}o(dh,"BuildCard");function uh({stored:e,suggestions:t}){return!e||!t?.length?null:a("div",{className:"cs-b-next-steps",children:t.map(n=>a("butt\
+on",{className:"cs-b-sugg-chip",onClick:o(()=>as(e,n),"onClick"),type:"button",children:n},n))})}o(uh,"NextSteps");function ph({frames:e,onOpen:t}){let[n,r]=M(0),[i,s]=M(!1),l=Math.min(n,e.length-1),c=e[l],{state:d}=Ut(c.path,c.version),u=l===e.length-1;return U(()=>{if(!i||d==="loading")return;if(d==="none"){s(!1);
 return}let p=setTimeout(()=>{l+1<e.length?r(l+1):s(!1)},350);return()=>clearTimeout(p)},[i,l,e.length,d]),g("div",{className:"cs-b-replay",children:[a(oo,{asset:c,onOpen:t,size:"lg"}),g("div",{className:"\
 cs-col",children:[a("b",{children:"Playtest"}),d==="none"?a("span",{className:"cs-faint cs-small",children:"Frame unavailable"}):null,e.length>1?g("div",{className:"cs-col",children:[a("span",{className:"\
 cs-faint cs-small",children:`Frame ${l+1} of ${e.length}`}),a("input",{"aria-label":"Playtest frame",max:e.length,min:1,onChange:o(p=>{s(!1),r(Number(p.target.value)-1)},"onChange"),type:"range",value:l+
-1}),g("button",{className:"cs-b-link",onClick:o(()=>{!i&&u&&r(0),s(!i)},"onClick"),type:"button",children:[a(q,{name:i?"debug-pause":"play",size:12}),i?"Pause":l>0&&!u?"Resume":"Replay frames"]})]}):null]})]})}
-o(fh,"FrameReplay");function mh({helper:e,now:t}){let n=Cn(e,t),r=Lf(e),i=[e.model?["Model",nt(e.model).name]:null,n!=null?[e.status==="working"?"Running":"Took",sr(n)]:null].filter(Boolean);return g("div",{className:"cs\
+1}),g("button",{className:"cs-b-link",onClick:o(()=>{!i&&u&&r(0),s(!i)},"onClick"),type:"button",children:[a(G,{name:i?"debug-pause":"play",size:12}),i?"Pause":l>0&&!u?"Resume":"Replay frames"]})]}):null]})]})}
+o(ph,"FrameReplay");function fh({helper:e,now:t}){let n=Cn(e,t),r=Lf(e),i=[e.model?["Model",nt(e.model).name]:null,n!=null?[e.status==="working"?"Running":"Took",rr(n)]:null].filter(Boolean);return g("div",{className:"cs\
 -b-hp-card",role:"tooltip",children:[a("span",{className:"cs-b-hp-title",children:e.title}),i.length?a("dl",{children:i.flatMap(([s,l])=>[a("dt",{children:s},`t${s}`),a("dd",{children:l},`d${s}`)])}):
 null,r.length?a("pre",{children:r.join(`
-`)}):null]})}o(mh,"HelperCard");function ea({helper:e,now:t,selected:n=!1,onOpen:r=null,card:i=!0,title:s=e.title,line:l=jf(e),time:c=null}){let[d,u]=M(!1),p=Yi[e.status];return g("div",{className:"cs-b-hp-item",onMouseEnter:o(()=>u(
+`)}):null]})}o(fh,"HelperCard");function ea({helper:e,now:t,selected:n=!1,onOpen:r=null,card:i=!0,title:s=e.title,line:l=jf(e),time:c=null}){let[d,u]=M(!1),p=Yi[e.status];return g("div",{className:"cs-b-hp-item",onMouseEnter:o(()=>u(
 !0),"onMouseEnter"),onMouseLeave:o(()=>u(!1),"onMouseLeave"),children:[g("button",{"aria-pressed":n,className:"cs-b-hp-row",onBlur:o(()=>u(!1),"onBlur"),disabled:!r,onClick:r??void 0,onFocus:o(()=>u(!0),
 "onFocus"),type:"button",children:[a(Ir,{model:e.model,status:e.status}),g("span",{className:"cs-b-hp-main",children:[a("span",{className:"cs-b-hp-title",children:s}),l?a("span",{className:"cs-b-hp-li\
-ne",children:l}):null]}),p?a("span",{className:"cs-b-hp-word","data-status":e.status,children:p}):null,a("span",{className:"cs-b-hp-time",children:c??sr(Cn(e,t))}),a("span",{className:"cs-b-hp-chev",children:a(
-q,{name:"chevron-right",size:12})})]}),d&&i?a(mh,{helper:e,now:t}):null]})}o(ea,"HelperRow");function Jy({helpers:e}){let t=o(i=>e.filter(s=>s.status===i).length,"count"),n=t("working"),r=[[t("done"),"finished"],[t("failed"),"failed"],[t("stopped"),"stopped"]].filter(([i])=>i).map(([i,s])=>`${i}\
- ${s}`).join(" · ");return a("span",{className:"cs-b-hp-sum",children:n?g("span",{children:[a("b",{children:`${n} working`}),r?` · ${r}`:""]}):r})}o(Jy,"Summary");function hh({helpers:e,stored:t,picked:n=null}){
-let[r,i]=M(!1),s=e.some(d=>d.status==="working"),l=rr(s),c=e.map(d=>a(ea,{helper:d,now:l,onOpen:o(()=>wi(t,d),"onOpen"),selected:d===n},d.key));return g("div",{className:"cs-b-hp-group","data-settled":s?
+ne",children:l}):null]}),p?a("span",{className:"cs-b-hp-word","data-status":e.status,children:p}):null,a("span",{className:"cs-b-hp-time",children:c??rr(Cn(e,t))}),a("span",{className:"cs-b-hp-chev",children:a(
+G,{name:"chevron-right",size:12})})]}),d&&i?a(fh,{helper:e,now:t}):null]})}o(ea,"HelperRow");function Zy({helpers:e}){let t=o(i=>e.filter(s=>s.status===i).length,"count"),n=t("working"),r=[[t("done"),"finished"],[t("failed"),"failed"],[t("stopped"),"stopped"]].filter(([i])=>i).map(([i,s])=>`${i}\
+ ${s}`).join(" · ");return a("span",{className:"cs-b-hp-sum",children:n?g("span",{children:[a("b",{children:`${n} working`}),r?` · ${r}`:""]}):r})}o(Zy,"Summary");function mh({helpers:e,stored:t,picked:n=null}){
+let[r,i]=M(!1),s=e.some(d=>d.status==="working"),l=nr(s),c=e.map(d=>a(ea,{helper:d,now:l,onOpen:o(()=>wi(t,d),"onOpen"),selected:d===n},d.key));return g("div",{className:"cs-b-hp-group","data-settled":s?
 void 0:"true",children:e.length===1?c:[g("button",{"aria-expanded":r,className:"cs-b-hp-head",onClick:o(()=>i(!r),"onClick"),type:"button",children:[a("span",{className:"cs-b-hp-stack",children:e.map(
-d=>a(Ir,{model:d.model,status:d.status},d.key))}),g("span",{className:"cs-b-hp-main",children:[a("span",{className:"cs-b-hp-title",children:`${e.length} helpers`}),a(Jy,{helpers:e})]}),a("span",{className:"\
-cs-b-hp-time",children:sr(Yf(e,l))}),a("span",{className:"cs-b-hp-chev",children:a(q,{name:r?"chevron-up":"chevron-down",size:12})})]},"head"),...r?c:[]]})}o(hh,"HelperGroup");function gh({notice:e,at:t,stored:n}){let i=`${e.count>1?"Helpers finished":"Helper finished"}${e.title?`: ${e.title}`:""}`;return a("div",{className:"cs-b-hp-group cs-b-hp-notice",children:a(ea,{card:!1,
-helper:{model:e.helper?.model??null,status:e.outcome,title:i,tail:[]},line:e.line??"",now:0,onOpen:e.helper&&n?()=>wi(n,e.helper):null,time:on(t),title:i})})}o(gh,"HelperNotice");function bh({helpers:e,stored:t}){let[n,r]=M(!1),i=e.map(l=>l.id).filter(Boolean),s=o(async()=>{r(!0);try{await Ei(t,i)}finally{r(!1)}},"stop");return g("div",{className:"cs-b-hp-wait",children:[a("i",
-{className:"cs-b-spin"}),a("span",{children:`Waiting on ${e.length} ${e.length===1?"helper":"helpers"}`}),i.length?a(G,{disabled:n,onClick:o(()=>{s()},"onClick"),size:"sm",variant:"outline",children:"\
-Stop"}):null]})}o(bh,"HelperWaiting");function ta({since:e}){let t=rr(!!e);return e?hs(t-e):""}o(ta,"Elapsed");var na=/\s*\((recommended|suggested)\)\s*$/i;function _y({stored:e,item:t}){let n=t.payload??{},r=Array.isArray(n.questions)&&n.questions.length?n.questions:[{qid:"q0",question:n.question??"",choices:n.
+d=>a(Ir,{model:d.model,status:d.status},d.key))}),g("span",{className:"cs-b-hp-main",children:[a("span",{className:"cs-b-hp-title",children:`${e.length} helpers`}),a(Zy,{helpers:e})]}),a("span",{className:"\
+cs-b-hp-time",children:rr(Yf(e,l))}),a("span",{className:"cs-b-hp-chev",children:a(G,{name:r?"chevron-up":"chevron-down",size:12})})]},"head"),...r?c:[]]})}o(mh,"HelperGroup");function hh({notice:e,at:t,stored:n}){let i=`${e.count>1?"Helpers finished":"Helper finished"}${e.title?`: ${e.title}`:""}`;return a("div",{className:"cs-b-hp-group cs-b-hp-notice",children:a(ea,{card:!1,
+helper:{model:e.helper?.model??null,status:e.outcome,title:i,tail:[]},line:e.line??"",now:0,onOpen:e.helper&&n?()=>wi(n,e.helper):null,time:on(t),title:i})})}o(hh,"HelperNotice");function gh({helpers:e,stored:t}){let[n,r]=M(!1),i=e.map(l=>l.id).filter(Boolean),s=o(async()=>{r(!0);try{await Ei(t,i)}finally{r(!1)}},"stop");return g("div",{className:"cs-b-hp-wait",children:[a("i",
+{className:"cs-b-spin"}),a("span",{children:`Waiting on ${e.length} ${e.length===1?"helper":"helpers"}`}),i.length?a(W,{disabled:n,onClick:o(()=>{s()},"onClick"),size:"sm",variant:"outline",children:"\
+Stop"}):null]})}o(gh,"HelperWaiting");function ta({since:e}){let t=nr(!!e);return e?hs(t-e):""}o(ta,"Elapsed");var na=/\s*\((recommended|suggested)\)\s*$/i;function Jy({stored:e,item:t}){let n=t.payload??{},r=Array.isArray(n.questions)&&n.questions.length?n.questions:[{qid:"q0",question:n.question??"",choices:n.
 choices??[]}],[i,s]=M({}),[l,c]=M({}),[d,u]=M(!1),p=r.every(b=>i[b.qid]),f=o((b,y)=>s(x=>({...x,[b]:y})),"pick"),m=F(null);U(()=>{let b=o(y=>{let x=y.target;if(y.metaKey||y.ctrlKey||y.altKey||x&&/^(INPUT|TEXTAREA|SELECT)$/.
 test(x.tagName??"")||x?.isContentEditable)return;let K=Number(y.key),v=r.find(w=>!i[w.qid])??r[r.length-1],E=Array.isArray(v?.choices)?v.choices:[];K>=1&&K<=E.length&&(y.preventDefault(),f(v.qid,E[K-1]))},
 "onKey");return window.addEventListener("keydown",b),()=>window.removeEventListener("keydown",b)},[i]);let h=o(async()=>{u(!0);try{await Ml(e,t,i)}finally{u(!1)}},"send");return g("div",{className:"cs\
@@ -1384,141 +1382,135 @@ test(x.tagName??"")||x?.isContentEditable)return;let K=Number(y.key),v=r.find(w=
 b.question]}),a("div",{className:"cs-b-choices",children:(Array.isArray(b.choices)?b.choices:[]).map((x,K)=>{let v=na.test(x),E=x.replace(na,"");return g("button",{"aria-pressed":i[b.qid]===x,className:"\
 cs-b-choice",onClick:o(()=>f(b.qid,x),"onClick"),type:"button",children:[a("kbd",{children:K+1}),a("span",{className:"cs-grow",children:E}),v?a("span",{className:"cs-b-sugg",children:"Suggested"}):null]},
 x)})}),a("input",{"aria-label":"Your own answer",className:"cs-b-own",onChange:o(x=>{let K=x.target.value;c(v=>({...v,[b.qid]:K})),f(b.qid,K.trim()?K:void 0)},"onChange"),placeholder:"Or type your own\
- answer",value:l[b.qid]??""})]},b.qid)),g("div",{className:"cs-row",children:[a(G,{disabled:!p||d,onClick:o(()=>{h()},"onClick"),size:"sm",variant:"outline",children:d?"Sending…":"Send answer"}),a("\
-span",{className:"cs-faint cs-grow",children:`${se} is waiting for you`}),a(G,{onClick:o(()=>Mr(e),"onClick"),size:"sm",variant:"ghost",children:"Answer in full chat"})]})]})}o(_y,"BuildQuestions");function xh({
+ answer",value:l[b.qid]??""})]},b.qid)),g("div",{className:"cs-row",children:[a(W,{disabled:!p||d,onClick:o(()=>{h()},"onClick"),size:"sm",variant:"outline",children:d?"Sending…":"Send answer"}),a("\
+span",{className:"cs-faint cs-grow",children:`${re} is waiting for you`}),a(W,{onClick:o(()=>Mr(e),"onClick"),size:"sm",variant:"ghost",children:"Answer in full chat"})]})]})}o(Jy,"BuildQuestions");function bh({
 stored:e,item:t}){let n=t.payload??{},r=t.kind==="approval",i=(Array.isArray(n.choices)&&n.choices.length?n.choices:["once","deny"]).filter(s=>no[s]);return g("div",{className:`cs-b-card ${r?"warn":"a\
-sk"}`,"data-prompt":"open",children:[g("div",{className:"cs-row",children:[a(q,{name:r?"shield":"comment-discussion",size:14}),a("b",{children:r?`${se} needs your OK`:`${se} is asking`})]}),r?a("p",{className:"\
-cs-small",children:n.description||n.tool_name||"A protected action"}):null,r&&n.command?a("pre",{className:"cs-b-cmd",children:n.command}):null,r?g("div",{className:"cs-row",children:[...i.map(s=>a(G,
-{onClick:o(()=>{Ml(e,t,s)},"onClick"),size:"sm",variant:s==="deny"?"ghost":"outline",children:no[s]},s)),a("span",{className:"cs-grow"}),a(G,{onClick:o(()=>Mr(e),"onClick"),size:"sm",variant:"ghost",children:"\
-Answer in full chat"})]}):a(_y,{item:t,stored:e})]})}o(xh,"BuildPromptCard");var $y=[];function e1({item:e,thought:t,root:n,onOpenAsset:r}){return a("div",{className:t?"cs-b-tool cs-b-thought":"cs-b-tool cs-b-note",children:g("div",{className:"cs-b-tool-line cs-b-said",children:[
-a("span",{className:"cs-b-ico",children:a(q,{name:t?"ellipsis":"comment",size:12})}),t?a("span",{className:"cs-b-said-text",children:e.text.trim()}):a(nr,{featuredPaths:$y,item:e,onOpenAsset:r,root:n})]})})}
-o(e1,"Said");function t1({item:e}){let t=e.answers??(e.answered&&e.answered!=="answered"&&e.answered!=="answered elsewhere"?[e.answered]:[]);return g("div",{className:"cs-b-tool","data-state":"done",children:[
-g("div",{className:"cs-b-tool-line",children:[a("span",{className:"cs-b-ico",children:a(q,{name:"check",size:12})}),a("span",{className:"cs-b-tool-name",children:e.kind==="approval"?"You answered an a\
-pproval":"You answered"})]}),t.length?a("div",{className:"cs-b-chips",children:t.map((n,r)=>a("span",{className:"cs-b-chip",children:String(n).replace(na,"")},r))}):null]})}o(t1,"Answered");function Ah({
-at:e,since:t,children:n}){return g("div",{className:"cs-b-tr",children:[a("span",{className:"cs-b-tr-at",children:e&&t?hs(e-t):""}),n]})}o(Ah,"TraceRow");function n1({assets:e,max:t=4}){let n=e.slice(
--t);return a("span",{"aria-hidden":!0,className:"cs-b-stack",children:n.map(r=>a("span",{className:"cs-b-stack-i",children:a(Hp,{asset:r})},`${r.path}#${r.version}`))})}o(n1,"AssetStack");function yh({
-parts:e,live:t,startedAt:n,endedAt:r,status:i,root:s,onOpenAsset:l}){let c=_r(),[d,u]=M(null),p=d?.live===t?d.shown:t,f=e.steps.length,m=t?Date.now()-4e3:null,h=t?a("i",{className:"cs-b-spin"}):a(q,{name:i===
+sk"}`,"data-prompt":"open",children:[g("div",{className:"cs-row",children:[a(G,{name:r?"shield":"comment-discussion",size:14}),a("b",{children:r?`${re} needs your OK`:`${re} is asking`})]}),r?a("p",{className:"\
+cs-small",children:n.description||n.tool_name||"A protected action"}):null,r&&n.command?a("pre",{className:"cs-b-cmd",children:n.command}):null,r?g("div",{className:"cs-row",children:[...i.map(s=>a(W,
+{onClick:o(()=>{Ml(e,t,s)},"onClick"),size:"sm",variant:s==="deny"?"ghost":"outline",children:no[s]},s)),a("span",{className:"cs-grow"}),a(W,{onClick:o(()=>Mr(e),"onClick"),size:"sm",variant:"ghost",children:"\
+Answer in full chat"})]}):a(Jy,{item:t,stored:e})]})}o(bh,"BuildPromptCard");var _y=[];function $y({item:e,thought:t,root:n,onOpenAsset:r}){return a("div",{className:t?"cs-b-tool cs-b-thought":"cs-b-tool cs-b-note",children:g("div",{className:"cs-b-tool-line cs-b-said",children:[
+a("span",{className:"cs-b-ico",children:a(G,{name:t?"ellipsis":"comment",size:12})}),t?a("span",{className:"cs-b-said-text",children:e.text.trim()}):a(tr,{featuredPaths:_y,item:e,onOpenAsset:r,root:n})]})})}
+o($y,"Said");function e1({item:e}){let t=e.answers??(e.answered&&e.answered!=="answered"&&e.answered!=="answered elsewhere"?[e.answered]:[]);return g("div",{className:"cs-b-tool","data-state":"done",children:[
+g("div",{className:"cs-b-tool-line",children:[a("span",{className:"cs-b-ico",children:a(G,{name:"check",size:12})}),a("span",{className:"cs-b-tool-name",children:e.kind==="approval"?"You answered an a\
+pproval":"You answered"})]}),t.length?a("div",{className:"cs-b-chips",children:t.map((n,r)=>a("span",{className:"cs-b-chip",children:String(n).replace(na,"")},r))}):null]})}o(e1,"Answered");function xh({
+at:e,since:t,children:n}){return g("div",{className:"cs-b-tr",children:[a("span",{className:"cs-b-tr-at",children:e&&t?hs(e-t):""}),n]})}o(xh,"TraceRow");function t1({assets:e,max:t=4}){let n=e.slice(
+-t);return a("span",{"aria-hidden":!0,className:"cs-b-stack",children:n.map(r=>a("span",{className:"cs-b-stack-i",children:a(Hp,{asset:r})},`${r.path}#${r.version}`))})}o(t1,"AssetStack");function Ah({
+parts:e,live:t,startedAt:n,endedAt:r,status:i,root:s,onOpenAsset:l}){let c=_r(),[d,u]=M(null),p=d?.live===t?d.shown:t,f=e.steps.length,m=t?Date.now()-4e3:null,h=t?a("i",{className:"cs-b-spin"}):a(G,{name:i===
 "interrupted"?"debug-stop":i==="error"?"error":"check",size:12}),b=n&&r?ms(r-n):null,y=t?e.running?wt(e.running)[0]:"Working…":i==="interrupted"?"Stopped":null,x=f?`${f} ${f===1?"step":"steps"}`:t?null:
 e.entries.every(E=>E.type==="thought")?"Thought":"Activity",K=new Map;for(let E of e.assets){let w=K.get(E.version)??[];w.push(E),K.set(E.version,w)}let v=Gi(e,s);return g("div",{className:`cs-b-wk${t?
 " live":""}`,"data-open":p?"true":"false",children:[g("div",{className:"cs-b-wk-row",children:[g("button",{"aria-expanded":p,title:p?"Hide steps":"Show steps",className:"cs-b-wk-head",onClick:o(()=>u(
 {live:t,shown:!p}),"onClick"),type:"button",children:[a("span",{className:`cs-b-ico ${i??""}`,children:h}),y?a("b",{children:y}):null,x?a("span",{children:x}):null,t?a("span",{className:"cs-b-dur",children:a(
-ta,{since:n})}):b?a("span",{className:"cs-b-dur",children:b}):null,a(q,{name:p?"chevron-down":"chevron-right",size:12})]}),v.length&&!p?g("button",{"aria-label":`See the ${v.length===1?"picture":`${v.
-length} pictures`} this made`,className:"cs-b-wk-assets",id:c,onClick:o(E=>l?.(v[0],E.currentTarget),"onClick"),type:"button",children:[a(n1,{assets:v}),a("span",{children:`${v.length} ${v.length===1?
-"asset":"assets"}`})]}):null]}),p&&e.entries.length?a("div",{className:"cs-b-wk-body",children:e.entries.map((E,w)=>E.type==="step"?a(Ah,{at:E.tool.startedAt,since:n,children:a(Di,{assets:K.get(E.tool.
-id)??[],freshFrom:m,named:!0,onOpenAsset:l,tool:E.tool})},E.tool.id??`step${w}`):a(Ah,{at:E.item.at,since:n,children:E.type==="asked"?a(t1,{item:E.item}):a(e1,{item:E.item,onOpenAsset:l,root:s,thought:E.
-type==="thought"})},`${E.type}${w}`))}):null]})}o(yh,"Worked");function wh({user:e,notice:t=null,stored:n}){return e.notice?a(gh,{at:e.at,notice:t??e.notice,stored:n}):g("div",{className:"cs-b-user",children:[e.attachments?.length?a("div",{className:"cs-b-chips",
-children:e.attachments.map(r=>a(Ci,{item:r},Zn(r)))}):null,a("span",{children:e.text})]})}o(wh,"UserMessage");function r1({turn:e,live:t,turnStartedAt:n=null,previousModel:r=null,chatBusy:i,latestBuild:s,
+ta,{since:n})}):b?a("span",{className:"cs-b-dur",children:b}):null,a(G,{name:p?"chevron-down":"chevron-right",size:12})]}),v.length&&!p?g("button",{"aria-label":`See the ${v.length===1?"picture":`${v.
+length} pictures`} this made`,className:"cs-b-wk-assets",id:c,onClick:o(E=>l?.(v[0],E.currentTarget),"onClick"),type:"button",children:[a(t1,{assets:v}),a("span",{children:`${v.length} ${v.length===1?
+"asset":"assets"}`})]}):null]}),p&&e.entries.length?a("div",{className:"cs-b-wk-body",children:e.entries.map((E,w)=>E.type==="step"?a(xh,{at:E.tool.startedAt,since:n,children:a(Di,{assets:K.get(E.tool.
+id)??[],freshFrom:m,named:!0,onOpenAsset:l,tool:E.tool})},E.tool.id??`step${w}`):a(xh,{at:E.item.at,since:n,children:E.type==="asked"?a(e1,{item:E.item}):a($y,{item:E.item,onOpenAsset:l,root:s,thought:E.
+type==="thought"})},`${E.type}${w}`))}):null]})}o(Ah,"Worked");function yh({user:e,notice:t=null,stored:n}){return e.notice?a(hh,{at:e.at,notice:t??e.notice,stored:n}):g("div",{className:"cs-b-user",children:[e.attachments?.length?a("div",{className:"cs-b-chips",
+children:e.attachments.map(r=>a(Ci,{item:r},Xn(r)))}):null,a("span",{children:e.text})]})}o(yh,"UserMessage");function n1({turn:e,live:t,turnStartedAt:n=null,previousModel:r=null,chatBusy:i,latestBuild:s,
 build:l=null,game:c,root:d,ctx:u,stored:p,playerOpen:f,onPlay:m,onClosePlayer:h,onFrame:b,onOpenAsset:y,onSend:x,isLast:K,helpers:v=null,pickedHelper:E=null}){let w=v?.helpers??[],S=mf(Ui(e,d),v?.stepIds??
-[]),C=w.filter(V=>V.status==="working"&&(V.waited||!t)),R=e.user,B=S.end,N=B?.at??null,T=t||e.items.length>0,O=R?.at??B?.startedAt??null,k=S.entries.length>0||t,A=B?.status==="complete"&&l?.state==="f\
-ailed"?"error":B?.status??null,I=S.report,D=!t&&(l||I),W=t?null:lh(S,d),j=l?.state==="failed"?null:W?.primary,Q=S.frames,ee=Q.at(-1)??null,H=[...S.assets];for(let V of[...Q,...io(S.replies,d),...W?.changes.
-map(de=>de.image)??[]])V&&!H.some(de=>de.path===V.path&&de.version===V.version)&&H.push(V);R?.text&&H.forEach((V,de)=>{H[de]={...V,ask:R.text}});let ne=F(null);ne.current={assets:H,ask:R?.text};let J=ge(
-(V,de)=>{let{assets:Te,ask:Me}=ne.current,Ce=Te.findIndex(ye=>ye.path===V.path&&ye.version===V.version);Ce===-1?y([...Te,{...V,ask:Me}],Te.length,de):y(Te,Ce,de)},[y]),ie=f&&!i,ce=!t&&l?.state!=="fail\
-ed"&&!j&&ee?a(fh,{frames:Q,onOpen:J}):null,Ae=j?l?[]:[j]:ce?Q.map(V=>V.path):[],$=null,Pe=null;s&&c?i?Pe=D?a("span",{children:`Playable again when ${se} finishes`}):null:ie?$=a(Ms,{build:l,ctx:u,game:c,
-note:S.note,onClose:h,onFrame:b,report:I,stored:p},`player:${c.id}`):Rn(c)?$=a(Dr,{game:c,onPlay:m,state:"ready"}):$=a(Dr,{game:c,state:"unplayable"}):l?.state==="built"&&!t&&(Pe=a("span",{children:"E\
-arlier build"}));let z=ie||D||j?null:$,te=D||j?a(uh,{art:W,primary:j,replay:ce,play:ie?null:$,at:N,build:l,chatBusy:i,isLast:K,onOpenAsset:J,onSend:x,parts:{...S,startedAt:O??null,endedAt:B?.at??null},
-playLabel:Pe,report:I}):ce,_=S.outro.map((V,de)=>a(nr,{item:V,featuredPaths:Ae,onOpenAsset:J,root:d},`o${de}`));return g("div",{className:"cs-b-turn-body",children:[R?a(wh,{notice:v?.notice,stored:p,user:R}):
-null,...e.items.filter(V=>V.kind==="user"&&V.followup).map((V,de)=>a(wh,{user:V},V.submission??`followup${de}`)),T?g("div",{className:"cs-b-her",children:[R?.model&&r&&(R.model!==r.model||(R.effort??"")!==
-(r.effort??""))?a("div",{className:"cs-b-who",children:`${nt(R.model).name}${R.effort?` · ${Oi(R.effort)}`:""}`}):null,...S.intro.map((V,de)=>a(nr,{item:V,featuredPaths:Ae,onOpenAsset:J,root:d},`i${de}`)),
-k?a(yh,{endedAt:B?.at??null,live:t,onOpenAsset:J,parts:S,root:d,startedAt:O??n??(t?Date.now():null),status:A},"worked"):null,w.length?a(hh,{helpers:w,picked:E,stored:p},"helpers"):null,C.length?a(bh,{
-helpers:C,stored:p},"waiting"):null,..._,te,ie?$:null,z&&S.note?g("div",{className:"cs-b-bc",children:[z,a("div",{className:"cs-b-bc-info",children:a("p",{className:"cs-b-bc-note",children:S.note})})]}):
-z,...S.errors.map((V,de)=>g("div",{className:"cs-b-card bad",children:[g("div",{className:"cs-row",children:[a(q,{name:"error",size:14}),a("b",{children:"Something went wrong"})]}),a("p",{className:"c\
-s-small",children:V.text}),K&&!i&&V.resend?a("div",{className:"cs-row",children:a(G,{onClick:o(()=>x(V.resend.text,V.resend.shown,V.resend.attachments??[]),"onClick"),size:"sm",variant:"outline",children:"\
-Try again"})}):null]},`e${de}`)),S.buildFailed&&!t&&!D?g("div",{className:"cs-b-card bad",children:[g("div",{className:"cs-row",children:[a(q,{name:"error",size:14}),a("b",{children:"The build failed"})]}),
-a("p",{className:"cs-small",children:S.buildFailed}),K&&!i?a("div",{className:"cs-row",children:a(G,{onClick:o(()=>x("The build failed. Please fix it and build again."),"onClick"),size:"sm",variant:"o\
-utline",children:`Ask ${se} to fix it`})}):null]}):null,B?.status==="interrupted"&&K&&!i?g("div",{className:"cs-b-stopped",children:[a("span",{children:"You stopped it here. Nothing is lost, and the l\
-ast build still plays."}),a(G,{onClick:o(()=>x("Please carry on where you left off."),"onClick"),size:"sm",variant:"outline",children:"Carry on"})]}):null,K&&!i&&!t?a(ph,{stored:p,suggestions:I?.suggestions}):
-null]}):null]})}o(r1,"TurnBody");function s1(e){let{turn:t,build:n,isLast:r,live:i,expanded:s,onToggleBuild:l,playerOpen:c,chatBusy:d,game:u,onPlay:p}=e,f=!!(n&&!r),m=c&&!d,h=!f||s||m,b=o(()=>{m&&e.onClosePlayer(),
-(!m||s)&&l(t.key)},"toggle");return g("section",{className:"cs-b-turn","data-history":f||void 0,"data-live":i||void 0,"data-turn":t.key,children:[f?g("div",{className:"cs-b-history",children:[g("butto\
-n",{"aria-expanded":h,className:"cs-b-history-row",onClick:b,type:"button",children:[a("span",{className:"cs-b-history-number",children:`#${n.n}`}),a("span",{className:"cs-b-history-title",children:n.
-title}),n.state==="failed"?a("span",{className:"cs-b-history-failed",children:"Failed"}):null,n.state==="unknown"?a("span",{className:"cs-faint",children:"Outcome unknown"}):null,a(q,{name:h?"chevron-\
-down":"chevron-right",size:12})]}),!h&&!d&&Rn(u)?a("button",{className:"cs-b-link cs-b-history-play",onClick:p,type:"button",children:zm(u,n)?`Play build #${n.n}`:"Play"}):null]}):null,h?a(r1,{...e}):
-null]})}o(s1,"TurnView");var o1=o((e,t)=>e.length===t.length&&e.every((n,r)=>n===t[r]),"sameItems"),vh=Vo(s1,(e,t)=>o1(e.turn.items,t.turn.items)&&e.turn.user===t.turn.user&&e.live===t.live&&e.turnStartedAt===
-t.turnStartedAt&&e.previousModel?.model===t.previousModel?.model&&e.previousModel?.effort===t.previousModel?.effort&&e.chatBusy===t.chatBusy&&e.latestBuild===t.latestBuild&&e.build===t.build&&e.isLast===
-t.isLast&&e.expanded===t.expanded&&e.playerOpen===t.playerOpen&&e.root===t.root&&e.stored===t.stored&&e.helpers===t.helpers&&e.pickedHelper===t.pickedHelper&&(!t.latestBuild||e.game===t.game)&&e.onFrame===
-t.onFrame&&e.onOpenAsset===t.onOpenAsset);var ra=40;function kh({ctx:e,chat:t,stored:n,game:r,playerOpen:i,onPlay:s,onClosePlayer:l,onFrame:c,onSend:d,empty:u,focusTurn:p=null,onFocusHandled:f}){let m=t?.items??[],h=fe(()=>gs(m),[m]),b=F(new Map),
-y=fe(()=>{let z=new Map;for(let te of qi(h)){let _=JSON.stringify(te),V=b.current.get(te.key),de=V&&V.sig===_?V.build:te;b.current.set(te.key,{sig:_,build:de}),z.set(te.index,de)}return z},[h]),x=F(new Map),
-K=fe(()=>{let z=new Map;for(let[te,_]of zi(h,t?.helpers)){let V=JSON.stringify(_),de=x.current.get(te);x.current.set(te,de&&de.sig===V?de:{sig:V,bundle:_}),z.set(te,x.current.get(te).bundle)}return z},
-[h,t?.helpers]),v=re(ls),E=fe(()=>v?.stored===n?Fi(K,v):null,[K,v,n]),w=ze(Kt),S=F(null),C=F(!0),[R,B]=M(!1),[N,T]=M(ra),[O,k]=M(null),[A,I]=M(()=>new Set),D=ge(z=>{C.current=!1,I(te=>{let _=new Set(te);
-return _.has(z)?_.delete(z):_.add(z),_})},[]),W=!!t?.busy;ke(()=>{C.current=!0,T(ra),B(!1),k(null)},[n]);let j=F(null);ke(()=>{let z=S.current;z&&(j.current!=null?(z.scrollTop=z.scrollHeight-j.current,
-j.current=null):C.current?z.scrollTop=z.scrollHeight:B(!0))},[m,t?.queued,N]),U(()=>{let z=S.current,te=z?.firstElementChild;if(!te||typeof ResizeObserver!="function")return;let _=new ResizeObserver(()=>{
-C.current&&j.current==null&&(z.scrollTop=z.scrollHeight)});return _.observe(te),()=>_.disconnect()},[n]);let Q=o(()=>{let z=S.current;if(!z)return;let te=z.scrollHeight-z.scrollTop-z.clientHeight<64;C.
-current=te,te&&R&&B(!1)},"onScroll"),ee=o(()=>{let z=S.current;C.current=!0,B(!1),z?.scrollTo?.({behavior:"smooth",top:z.scrollHeight})},"jump"),[H,ne]=M(null);U(()=>{if(!p)return;let z=h.findIndex(_=>_.
-key===p.key);if(z===-1)return;if(z<h.length-N){T(h.length-z);return}if(y.has(z)&&z<h.length-1&&!A.has(p.key)){C.current=!1,I(_=>new Set(_).add(p.key));return}let te=S.current?.querySelector?.(`[data-t\
-urn="${p.key}"]`);te&&(f(null),C.current=!1,te.scrollIntoView?.({behavior:"smooth",block:"start"}),ne({node:te}))},[p,N,A,y,h,f]),U(()=>{if(!H)return;let{node:z}=H;z.setAttribute("data-flash","true");
-let te=setTimeout(()=>z.removeAttribute("data-flash"),1600);return()=>{clearTimeout(te),z.removeAttribute("data-flash")}},[H]);let J=ge((z,te,_)=>k({assets:z,index:te,opener:_}),[]),ie=fe(()=>{for(let z=h.
-length-1;z>=0;z-=1)if(df(h[z]))return z;return-1},[h]),ce=Math.max(0,h.length-N),Ae=h.length-1,$=fe(()=>{let z=[],te=null;return h.forEach((_,V)=>{z[V]=te,_.user?.model&&(te={model:_.user.model,effort:_.
-user.effort??""})}),z},[h]),Pe=ji(t);return a(lo.Provider,{value:Pe,children:g("div",{className:"cs-b-txwrap",children:[a("div",{className:"cs-b-tx",onScroll:Q,ref:S,children:g("div",{className:"cs-b-\
-col",children:[ce>0?a("div",{className:"cs-b-earlier",children:a(G,{onClick:o(()=>{let z=S.current;j.current=z?z.scrollHeight-z.scrollTop:null,T(te=>te+ra)},"onClick"),size:"sm",variant:"ghost",children:`\
-Show ${Math.min(ce,ra)} earlier messages`})},"earlier"):null,h.length?null:u,...h.slice(ce).map((z,te)=>{let _=ce+te;return a(vh,{build:y.get(_)??null,chatBusy:W,ctx:e,game:_===ie?r:null,isLast:_===Ae,
-expanded:A.has(z.key),helpers:K.get(z.key)??null,pickedHelper:K.get(z.key)?.helpers.includes(E)?E:null,onToggleBuild:D,latestBuild:_===ie,live:W&&_===Ae,turnStartedAt:W&&_===Ae?t?.turnStartedAt??null:
-null,previousModel:$[_]??null,onClosePlayer:l,onFrame:c,onOpenAsset:J,onPlay:s,onSend:d,playerOpen:_===ie&&i,root:w,stored:n,turn:z},z.key)}),...Nl(t).map((z,te)=>g("div",{className:"cs-b-user queued",
-children:[a("span",{className:"cs-b-qlabel",children:t.lost?.length?"Waiting · sent when you continue":`Queued · ${se} reads this when it finishes`}),a("span",{children:z.text})]},`q${te}`)),t?.lost?.
-length&&!W?a(i1,{chat:t,stored:n},"lost"):null,ie===-1&&(i||Rn(r))&&h.length&&!W?a("div",{className:"cs-b-her",children:i?a(Ms,{ctx:e,game:r,note:null,onClose:l,onFrame:c,stored:n},`player:${r.id}`):a(
-Dr,{game:r,onPlay:s,state:"ready"})}):null]})}),R?g("button",{className:"cs-b-jump",onClick:ee,type:"button",children:[a(q,{name:"arrow-down",size:12}),"Latest"]}):null,O?a(ih,{assets:O.assets,chat:t,
-ctx:e,game:r,index:O.index,onClose:o(()=>k(null),"onClose"),onIndex:o(z=>k(te=>({...te,index:z})),"onIndex"),onSend:n?(...z)=>Hm(n,...z):null,opener:O.opener,root:w,stored:n,turns:h}):null]})})}o(kh,"\
-Transcript");function i1({chat:e,stored:t}){let n=Nl(e).length,r=ci();return g("div",{className:"cs-b-card warn",children:[g("div",{className:"cs-row",children:[a(q,{name:"debug-pause",size:14}),a("b",
-{children:`${se} stopped partway through`})]}),a("p",{className:"cs-small",children:`Hermes restarted while ${se} was working, so its last turn did not finish. What it already made is kept. ${n?`Conti\
-nue to send your ${n===1?"waiting message":`${n} waiting messages`}.`:`Continue to have ${se} pick up where it stopped.`}`}),e.lostFailure?a("p",{className:"cs-small",children:e.lostFailure}):null,a("\
-div",{className:"cs-row",children:a(G,{disabled:!!(e.resuming||r),onClick:o(()=>{Ip(t)},"onClick"),size:"sm",children:e.resuming?"Continuing…":"Continue"})})]})}o(i1,"LostTurnCard");var Kh="Ask the user a few quick questions in one short message, offering sensible defaults. Once they have answered, reply with a short list of what you will make (concept, controls, core loop, rooms\
+[]),C=w.filter(X=>X.status==="working"&&(X.waited||!t)),R=e.user,N=S.end,B=N?.at??null,T=t||e.items.length>0,O=R?.at??N?.startedAt??null,k=S.entries.length>0||t,A=N?.status==="complete"&&l?.state==="f\
+ailed"?"error":N?.status??null,I=S.report,D=!t&&(l||I),q=t?null:ah(S,d),z=l?.state==="failed"?null:q?.primary,V=S.frames,$=V.at(-1)??null,Y=[...S.assets];for(let X of[...V,...io(S.replies,d),...q?.changes.
+map(pe=>pe.image)??[]])X&&!Y.some(pe=>pe.path===X.path&&pe.version===X.version)&&Y.push(X);R?.text&&Y.forEach((X,pe)=>{Y[pe]={...X,ask:R.text}});let te=F(null);te.current={assets:Y,ask:R?.text};let _=be(
+(X,pe)=>{let{assets:Te,ask:Pe}=te.current,Re=Te.findIndex(Ae=>Ae.path===X.path&&Ae.version===X.version);Re===-1?y([...Te,{...X,ask:Pe}],Te.length,pe):y(Te,Re,pe)},[y]),ie=f&&!i,de=!t&&l?.state!=="fail\
+ed"&&!z&&$?a(ph,{frames:V,onOpen:_}):null,Q=z?l?[]:[z]:de?V.map(X=>X.path):[],H=null,le=null;s&&c&&(i?le=D?a("span",{children:`Playable again when ${re} finishes`}):null:ie?H=a(Ms,{build:l,ctx:u,game:c,
+note:S.note,onClose:h,onFrame:b,report:I,stored:p},`player:${c.id}`):ar(c)?H=a(Dr,{game:c,onPlay:m,state:"ready"}):H=a(Dr,{game:c,state:"unplayable"}));let ee=ie||D||z?null:H,Ce=D||z?a(dh,{art:q,primary:z,
+replay:de,play:ie?null:H,at:B,build:l,chatBusy:i,isLast:K,line:!!l&&!s,onOpenAsset:_,onSend:x,parts:{...S,startedAt:O??null,endedAt:N?.at??null},playLabel:le,report:I}):de,Se=S.outro.map((X,pe)=>a(tr,
+{item:X,featuredPaths:Q,onOpenAsset:_,root:d},`o${pe}`));return g("section",{className:"cs-b-turn","data-live":t||void 0,"data-turn":e.key,children:[R?a(yh,{notice:v?.notice,stored:p,user:R}):null,...e.
+items.filter(X=>X.kind==="user"&&X.followup).map((X,pe)=>a(yh,{user:X},X.submission??`followup${pe}`)),T?g("div",{className:"cs-b-her",children:[R?.model&&r&&(R.model!==r.model||(R.effort??"")!==(r.effort??
+""))?a("div",{className:"cs-b-who",children:`${nt(R.model).name}${R.effort?` · ${Oi(R.effort)}`:""}`}):null,...S.intro.map((X,pe)=>a(tr,{item:X,featuredPaths:Q,onOpenAsset:_,root:d},`i${pe}`)),k?a(Ah,
+{endedAt:N?.at??null,live:t,onOpenAsset:_,parts:S,root:d,startedAt:O??n??(t?Date.now():null),status:A},"worked"):null,w.length?a(mh,{helpers:w,picked:E,stored:p},"helpers"):null,C.length?a(gh,{helpers:C,
+stored:p},"waiting"):null,...Se,Ce,ie?H:null,ee&&S.note?g("div",{className:"cs-b-bc",children:[ee,a("div",{className:"cs-b-bc-info",children:a("p",{className:"cs-b-bc-note",children:S.note})})]}):ee,...S.
+errors.map((X,pe)=>g("div",{className:"cs-b-card bad",children:[g("div",{className:"cs-row",children:[a(G,{name:"error",size:14}),a("b",{children:"Something went wrong"})]}),a("p",{className:"cs-small",
+children:X.text}),K&&!i&&X.resend?a("div",{className:"cs-row",children:a(W,{onClick:o(()=>x(X.resend.text,X.resend.shown,X.resend.attachments??[]),"onClick"),size:"sm",variant:"outline",children:"Try \
+again"})}):null]},`e${pe}`)),S.buildFailed&&!t&&!D?g("div",{className:"cs-b-card bad",children:[g("div",{className:"cs-row",children:[a(G,{name:"error",size:14}),a("b",{children:"The build failed"})]}),
+a("p",{className:"cs-small",children:S.buildFailed}),K&&!i?a("div",{className:"cs-row",children:a(W,{onClick:o(()=>x("The build failed. Please fix it and build again."),"onClick"),size:"sm",variant:"o\
+utline",children:`Ask ${re} to fix it`})}):null]}):null,N?.status==="interrupted"&&K&&!i?g("div",{className:"cs-b-stopped",children:[a("span",{children:"You stopped it here. Nothing is lost, and the l\
+ast build still plays."}),a(W,{onClick:o(()=>x("Please carry on where you left off."),"onClick"),size:"sm",variant:"outline",children:"Carry on"})]}):null,K&&!i&&!t?a(uh,{stored:p,suggestions:I?.suggestions}):
+null]}):null]})}o(n1,"TurnView");var r1=o((e,t)=>e.length===t.length&&e.every((n,r)=>n===t[r]),"sameItems"),wh=Vo(n1,(e,t)=>r1(e.turn.items,t.turn.items)&&e.turn.user===t.turn.user&&e.live===t.live&&e.
+turnStartedAt===t.turnStartedAt&&e.previousModel?.model===t.previousModel?.model&&e.previousModel?.effort===t.previousModel?.effort&&e.chatBusy===t.chatBusy&&e.latestBuild===t.latestBuild&&e.build===t.
+build&&e.isLast===t.isLast&&e.playerOpen===t.playerOpen&&e.root===t.root&&e.stored===t.stored&&e.helpers===t.helpers&&e.pickedHelper===t.pickedHelper&&(!t.latestBuild||e.game===t.game)&&e.onFrame===t.
+onFrame&&e.onOpenAsset===t.onOpenAsset);var ra=40;function vh({ctx:e,chat:t,stored:n,game:r,playerOpen:i,onPlay:s,onClosePlayer:l,onFrame:c,onSend:d,empty:u,focusTurn:p=null,onFocusHandled:f}){let m=t?.items??[],h=fe(()=>gs(m),[m]),b=F(new Map),
+y=fe(()=>{let Q=new Map;for(let H of qi(h)){let le=JSON.stringify(H),ee=b.current.get(H.key),Ce=ee&&ee.sig===le?ee.build:H;b.current.set(H.key,{sig:le,build:Ce}),Q.set(H.index,Ce)}return Q},[h]),x=F(new Map),
+K=fe(()=>{let Q=new Map;for(let[H,le]of zi(h,t?.helpers)){let ee=JSON.stringify(le),Ce=x.current.get(H);x.current.set(H,Ce&&Ce.sig===ee?Ce:{sig:ee,bundle:le}),Q.set(H,x.current.get(H).bundle)}return Q},
+[h,t?.helpers]),v=ne(ls),E=fe(()=>v?.stored===n?Fi(K,v):null,[K,v,n]),w=ze(Kt),S=F(null),C=F(!0),[R,N]=M(!1),[B,T]=M(ra),[O,k]=M(null),A=!!t?.busy;ve(()=>{C.current=!0,T(ra),N(!1),k(null)},[n]);let I=F(
+null);ve(()=>{let Q=S.current;Q&&(I.current!=null?(Q.scrollTop=Q.scrollHeight-I.current,I.current=null):C.current?Q.scrollTop=Q.scrollHeight:N(!0))},[m,t?.queued,B]),U(()=>{let Q=S.current,H=Q?.firstElementChild;
+if(!H||typeof ResizeObserver!="function")return;let le=new ResizeObserver(()=>{C.current&&I.current==null&&(Q.scrollTop=Q.scrollHeight)});return le.observe(H),()=>le.disconnect()},[n]);let D=o(()=>{let Q=S.
+current;if(!Q)return;let H=Q.scrollHeight-Q.scrollTop-Q.clientHeight<64;C.current=H,H&&R&&N(!1)},"onScroll"),q=o(()=>{let Q=S.current;C.current=!0,N(!1),Q?.scrollTo?.({behavior:"smooth",top:Q.scrollHeight})},
+"jump"),[z,V]=M(null);U(()=>{if(!p)return;let Q=h.findIndex(le=>le.key===p.key);if(Q===-1)return;if(Q<h.length-B){T(h.length-Q);return}let H=S.current?.querySelector?.(`[data-turn="${p.key}"]`);H&&(f(
+null),C.current=!1,H.scrollIntoView?.({behavior:"smooth",block:"start"}),V({node:H}))},[p,B,h,f]),U(()=>{if(!z)return;let{node:Q}=z;Q.setAttribute("data-flash","true");let H=setTimeout(()=>Q.removeAttribute(
+"data-flash"),1600);return()=>{clearTimeout(H),Q.removeAttribute("data-flash")}},[z]);let $=be((Q,H,le)=>k({assets:Q,index:H,opener:le}),[]),Y=fe(()=>{for(let Q=h.length-1;Q>=0;Q-=1)if(df(h[Q]))return Q;
+return-1},[h]),te=Math.max(0,h.length-B),_=h.length-1,ie=fe(()=>{let Q=[],H=null;return h.forEach((le,ee)=>{Q[ee]=H,le.user?.model&&(H={model:le.user.model,effort:le.user.effort??""})}),Q},[h]),de=ji(
+t);return a(lo.Provider,{value:de,children:g("div",{className:"cs-b-txwrap",children:[a("div",{className:"cs-b-tx",onScroll:D,ref:S,children:g("div",{className:"cs-b-col",children:[te>0?a("div",{className:"\
+cs-b-earlier",children:a(W,{onClick:o(()=>{let Q=S.current;I.current=Q?Q.scrollHeight-Q.scrollTop:null,T(H=>H+ra)},"onClick"),size:"sm",variant:"ghost",children:`Show ${Math.min(te,ra)} earlier messag\
+es`})},"earlier"):null,h.length?null:u,...h.slice(te).map((Q,H)=>{let le=te+H;return a(wh,{build:y.get(le)??null,chatBusy:A,ctx:e,game:le===Y?r:null,isLast:le===_,helpers:K.get(Q.key)??null,pickedHelper:K.
+get(Q.key)?.helpers.includes(E)?E:null,latestBuild:le===Y,live:A&&le===_,turnStartedAt:A&&le===_?t?.turnStartedAt??null:null,previousModel:ie[le]??null,onClosePlayer:l,onFrame:c,onOpenAsset:$,onPlay:s,
+onSend:d,playerOpen:le===Y&&i,root:w,stored:n,turn:Q},Q.key)}),...Nl(t).map((Q,H)=>g("div",{className:"cs-b-user queued",children:[a("span",{className:"cs-b-qlabel",children:t.lost?.length?"Waiting · \
+sent when you continue":`Queued · ${re} reads this when it finishes`}),a("span",{children:Q.text})]},`q${H}`)),t?.lost?.length&&!A?a(s1,{chat:t,stored:n},"lost"):null,Y===-1&&(i||ar(r))&&h.length&&!A?
+a("div",{className:"cs-b-her",children:i?a(Ms,{ctx:e,game:r,note:null,onClose:l,onFrame:c,stored:n},`player:${r.id}`):a(Dr,{game:r,onPlay:s,state:"ready"})}):null]})}),R?g("button",{className:"cs-b-ju\
+mp",onClick:q,type:"button",children:[a(G,{name:"arrow-down",size:12}),"Latest"]}):null,O?a(oh,{assets:O.assets,chat:t,ctx:e,game:r,index:O.index,onClose:o(()=>k(null),"onClose"),onIndex:o(Q=>k(H=>({...H,
+index:Q})),"onIndex"),onSend:n?(...Q)=>Ym(n,...Q):null,opener:O.opener,root:w,stored:n,turns:h}):null]})})}o(vh,"Transcript");function s1({chat:e,stored:t}){let n=Nl(e).length,r=ci();return g("div",{className:"\
+cs-b-card warn",children:[g("div",{className:"cs-row",children:[a(G,{name:"debug-pause",size:14}),a("b",{children:`${re} stopped partway through`})]}),a("p",{className:"cs-small",children:`Hermes rest\
+arted while ${re} was working, so its last turn did not finish. What it already made is kept. ${n?`Continue to send your ${n===1?"waiting message":`${n} waiting messages`}.`:`Continue to have ${re} pi\
+ck up where it stopped.`}`}),e.lostFailure?a("p",{className:"cs-small",children:e.lostFailure}):null,a("div",{className:"cs-row",children:a(W,{disabled:!!(e.resuming||r),onClick:o(()=>{Ip(t)},"onClick"),
+size:"sm",children:e.resuming?"Continuing…":"Continue"})})]})}o(s1,"LostTurnCard");var kh="Ask the user a few quick questions in one short message, offering sensible defaults. Once they have answered, reply with a short list of what you will make (concept, controls, core loop, rooms\
  or levels, characters, how to win and lose, art and colours, what is left out) and end your turn: change the list whenever the user asks, and create nothing until they approve it. Once the user appro\
 ves the list, create the project, save the approved list in it as docs/game/FIRST-BUILD.md and build all of it in one go. Before presenting, check every item against the build: keep building while any\
  is missing, and name in the build report only an item no tool can make. Then playtest it yourself using chromatic_emulator_run and chromatic_emulator_step; fill in its game card with chromatic_game_i\
-nfo; show it with chromatic_present_game in the hermretro emulator; end the turn with chromatic_build_report.",Eh="Plan it first: load hermretro:game-planning, interview the user briefly, create the p\
+nfo; show it with chromatic_present_game in the hermretro emulator; end the turn with chromatic_build_report.",Kh="Plan it first: load hermretro:game-planning, interview the user briefly, create the p\
 roject, write the game brief, backlog and test plan into it, and wait for the user to approve the brief before authoring or building. Record the approval in the brief. Once the user approves the brief\
 , build everything in its scope in one go, then check the test plan against the build before presenting. Then playtest it yourself using chromatic_emulator_run and chromatic_emulator_step; fill in its\
- game card with chromatic_game_info; show it with chromatic_present_game in the hermretro emulator; end the turn with chromatic_build_report.";async function Ur(e){try{let t=await Oe(mu,e);if(t&&t.ok===!1)throw Object.assign(new Error(t.error||"The backend refused."),{code:t.code});return t}catch(t){if(le(t).notLoaded)return null;throw t}}o(
-Ur,"buildRpc");function Sh({name:e,idea:t,plan:n}){let r=t.trim()||"a small game",i=e.trim();return`Use hermretro to ${n?"help me plan":"make"} a new Game Boy Color game${i?` called "${i}"`:""}: ${r}.\
- ${n?Eh:Kh}`}o(Sh,"newGamePrompt");function Nh({builds:e,chat:t,game:n}){let r=e[e.length-1]??null,i=[...e].reverse().find(c=>c.state==="built")??null,s="quiet",l;return t?.busy?g("span",{className:"cs-b-pill busy",children:[a("i",{className:"\
+ game card with chromatic_game_info; show it with chromatic_present_game in the hermretro emulator; end the turn with chromatic_build_report.";async function Ur(e){try{let t=await Oe(mu,e);if(t&&t.ok===!1)throw Object.assign(new Error(t.error||"The backend refused."),{code:t.code});return t}catch(t){if(ae(t).notLoaded)return null;throw t}}o(
+Ur,"buildRpc");function Eh({name:e,idea:t,plan:n}){let r=t.trim()||"a small game",i=e.trim();return`Use hermretro to ${n?"help me plan":"make"} a new Game Boy Color game${i?` called "${i}"`:""}: ${r}.\
+ ${n?Kh:kh}`}o(Eh,"newGamePrompt");function Sh({builds:e,chat:t,game:n}){let r=e[e.length-1]??null,i=[...e].reverse().find(c=>c.state==="built")??null,s="quiet",l;return t?.busy?g("span",{className:"cs-b-pill busy",children:[a("i",{className:"\
 cs-b-spin"}),"Working · ",a(ta,{since:t.turnStartedAt??Date.now()})]}):(n?r?.state==="failed"?(s="bad",l=`Build #${r.n} didn’t finish`):r?.state==="unknown"?l=`Build #${r.n} · outcome unknown`:n.state===
 "changed"?(s="warn",l=i?`Edited since build #${i.n}`:"Edited since the last build"):i?(s="good",l=`Build #${i.n} · up to date`):n.state==="ready"?(s="good",l="Built · up to date"):n.state==="failed"?
-(s="bad",l="The last build failed"):l="No builds yet":l="Setting up",g("span",{className:`cs-b-pill ${s}`,children:[s==="quiet"?null:a("i",{className:"cs-b-pill-dot"}),l]}))}o(Nh,"BuildPill");var a1=new Intl.
-DateTimeFormat(void 0,{dateStyle:"medium",timeStyle:"medium"});function Bh({builds:e,busy:t,game:n,stored:r,onShow:i,onRestore:s}){let[l,c]=M(!1),[d,u]=M(null),[p,f]=M(null),[m,h]=M(!1),b=F(null);U(()=>{
+(s="bad",l="The last build failed"):l="No builds yet":l="Setting up",g("span",{className:`cs-b-pill ${s}`,children:[s==="quiet"?null:a("i",{className:"cs-b-pill-dot"}),l]}))}o(Sh,"BuildPill");var o1=new Intl.
+DateTimeFormat(void 0,{dateStyle:"medium",timeStyle:"medium"});function Nh({builds:e,busy:t,game:n,stored:r,onShow:i,onRestore:s}){let[l,c]=M(!1),[d,u]=M(null),[p,f]=M(null),[m,h]=M(!1),b=F(null);U(()=>{
 if(!l){f(null);return}let w=!0;u(null),di(n.id,r).then(R=>w&&u(R)).catch(()=>w&&u(!1));let S=o(R=>{b.current&&!b.current.contains(R.target)&&c(!1)},"onDown"),C=o(R=>{R.key==="Escape"&&c(!1)},"onKey");
 return window.addEventListener("mousedown",S),window.addEventListener("keydown",C),()=>{w=!1,window.removeEventListener("mousedown",S),window.removeEventListener("keydown",C)}},[l,n.id,r,e]);let y=e[e.
 length-1]??null,x=[...e].reverse().map(w=>({build:w,snapshot:ui(w,d),key:w.key})),K=x.find(({build:w,snapshot:S})=>w.state==="built"||w.state==="unknown"&&S)?.build??null,v=new Set(x.map(w=>w.snapshot?.
-id)),E=[];for(let w of Array.isArray(d)?d:[]){let S=String(w.id),C=w.builds?.length||w.reason==="build"&&!w.buildRefs?.length,R=w.reason==="before-restore"||Number.isFinite(w.backup?.at),B=Number.isFinite(
-w.backup?.at)?w.backup.at:w.at,N=new Date(B);(R||C&&!v.has(S))&&Number.isFinite(B)&&Number.isFinite(N.getTime())&&E.push({key:`snapshot:${S}`,snapshot:{id:S},at:B,savedAt:a1.format(N),backup:R})}return x.
-push(...E.sort((w,S)=>S.at-w.at)),g("div",{className:"cs-b-swwrap",ref:b,children:[g(G,{"aria-expanded":l,"aria-haspopup":"menu",onClick:o(()=>c(!l),"onClick"),size:"sm",variant:l?"secondary":"ghost",
-children:[a(q,{name:"history",size:13}),a("span",{className:"cs-lbl",children:"Builds"}),e.length?a("span",{className:"cs-faint",children:e.length}):null,a(q,{name:"chevron-down",size:11})]}),l?g("div",
+id)),E=[];for(let w of Array.isArray(d)?d:[]){let S=String(w.id),C=w.builds?.length||w.reason==="build"&&!w.buildRefs?.length,R=w.reason==="before-restore"||Number.isFinite(w.backup?.at),N=Number.isFinite(
+w.backup?.at)?w.backup.at:w.at,B=new Date(N);(R||C&&!v.has(S))&&Number.isFinite(N)&&Number.isFinite(B.getTime())&&E.push({key:`snapshot:${S}`,snapshot:{id:S},at:N,savedAt:o1.format(B),backup:R})}return x.
+push(...E.sort((w,S)=>S.at-w.at)),g("div",{className:"cs-b-swwrap",ref:b,children:[g(W,{"aria-expanded":l,"aria-haspopup":"menu",onClick:o(()=>c(!l),"onClick"),size:"sm",variant:l?"secondary":"ghost",
+children:[a(G,{name:"history",size:13}),a("span",{className:"cs-lbl",children:"Builds"}),e.length?a("span",{className:"cs-faint",children:e.length}):null,a(G,{name:"chevron-down",size:11})]}),l?g("div",
 {className:"cs-b-sw-pop cs-b-builds",role:"menu",children:[a("span",{className:"cs-eyebrow",children:"Builds"}),x.length?a("div",{className:"cs-b-sw-list",children:x.map(({build:w,snapshot:S,key:C,savedAt:R,
-backup:B})=>{let N=w===y,T=w===K,O=!w||w.state!=="failed"&&!(T&&N&&n.state!=="changed"),k=S?.id===p?.snapshot.id&&S?.buildRef===p?.snapshot.buildRef,A=w?.title??(B?"Before-restore backup":"Saved snaps\
+backup:N})=>{let B=w===y,T=w===K,O=!w||w.state!=="failed"&&!(T&&B&&n.state!=="changed"),k=S?.id===p?.snapshot.id&&S?.buildRef===p?.snapshot.buildRef,A=w?.title??(N?"Before-restore backup":"Saved snaps\
 hot"),I=w?`build #${w.n}`:`${A.toLowerCase()} from ${R}`,D=w?[w.endAt?on(w.endAt):null,w.unfinished?"unfinished":null,w.state==="failed"?"didn’t finish":w.state==="unknown"&&!S?"outcome unknown":T?n.
-state==="changed"?"playing now · edited since":"playing now":null].filter(Boolean).join(" · "):B?`${R} · ${S.id}`:R;return g("div",{className:N?"cs-b-brow on":"cs-b-brow",children:[w?a("span",{className:`\
-cs-b-bn${w.state==="failed"?" bad":N?"":" old"}`,children:`#${w.n}`}):a(q,{name:"history",size:16}),g("span",{className:"cs-col cs-grow",children:[a("b",{children:A}),a("small",{children:D})]}),p?.key===
-C?g("span",{className:"cs-b-brow-acts",children:[a(G,{"aria-label":m?"Restoring…":`Restore ${I}`,disabled:m||t||!k||!O,onClick:o(async()=>{h(!0);try{await s(S,I,w?.title)&&c(!1)}finally{h(!1)}},"onC\
-lick"),size:"sm",children:m?"Restoring…":w?`Restore #${w.n}`:"Restore snapshot"}),a(G,{disabled:m,onClick:o(()=>f(null),"onClick"),size:"sm",variant:"ghost",children:"Cancel"})]}):g("span",{className:"\
-cs-b-brow-acts",children:[w?a(G,{onClick:o(()=>{c(!1),i(C)},"onClick"),size:"sm",variant:"ghost",children:"Show"}):null,O?a(ot,{label:t?`Wait until ${se} finishes`:S?`Put the game back to ${I}`:d===null?
-"Looking for this build’s files…":d===!1?"Could not load saved builds":"No saved files match this build",children:a("span",{style:{display:"inline-flex"},children:a(G,{disabled:t||m||!S,onClick:o(
+state==="changed"?"playing now · edited since":"playing now":null].filter(Boolean).join(" · "):N?`${R} · ${S.id}`:R;return g("div",{className:B?"cs-b-brow on":"cs-b-brow",children:[w?a("span",{className:`\
+cs-b-bn${w.state==="failed"?" bad":B?"":" old"}`,children:`#${w.n}`}):a(G,{name:"history",size:16}),g("span",{className:"cs-col cs-grow",children:[a("b",{children:A}),a("small",{children:D})]}),p?.key===
+C?g("span",{className:"cs-b-brow-acts",children:[a(W,{"aria-label":m?"Restoring…":`Restore ${I}`,disabled:m||t||!k||!O,onClick:o(async()=>{h(!0);try{await s(S,I,w?.title)&&c(!1)}finally{h(!1)}},"onC\
+lick"),size:"sm",children:m?"Restoring…":w?`Restore #${w.n}`:"Restore snapshot"}),a(W,{disabled:m,onClick:o(()=>f(null),"onClick"),size:"sm",variant:"ghost",children:"Cancel"})]}):g("span",{className:"\
+cs-b-brow-acts",children:[w?a(W,{onClick:o(()=>{c(!1),i(C)},"onClick"),size:"sm",variant:"ghost",children:"Show"}):null,O?a(ot,{label:t?`Wait until ${re} finishes`:S?`Put the game back to ${I}`:d===null?
+"Looking for this build’s files…":d===!1?"Could not load saved builds":"No saved files match this build",children:a("span",{style:{display:"inline-flex"},children:a(W,{disabled:t||m||!S,onClick:o(
 ()=>f({key:C,snapshot:S}),"onClick"),size:"sm",variant:"outline",children:"Restore"})})}):null]})]},C)})}):d===null?null:a("p",{className:"cs-b-sw-empty cs-small cs-faint",children:d===!1?"Could not l\
 oad saved builds":"No builds yet."}),a("p",{className:"cs-b-sw-foot",children:p?"The game as it is now is saved first, then HermRetro builds the restored files as a new build.":"Restore puts back the \
-files from an earlier build."})]}):null]})}o(Bh,"BuildsMenu");async function Ch(e,t,n,r,i,s){let l=n[0].toUpperCase()+n.slice(1),c;try{c=await Oe(hu,{game:e,...t},6e4)}catch(d){return s(),P.notify({kind:"error",message:`Could not confirm restore of ${n}: ${le(d).
+files from an earlier build."})]}):null]})}o(Nh,"BuildsMenu");async function Bh(e,t,n,r,i,s){let l=n[0].toUpperCase()+n.slice(1),c;try{c=await Oe(hu,{game:e,...t},6e4)}catch(d){return s(),P.notify({kind:"error",message:`Could not confirm restore of ${n}: ${ae(d).
 message}`}),!0}if(c?.code==="PARTIAL"||c?.problems?.length){s();let d=c.problems?.[0],u=c.backup?` (snapshot ${c.backup})`:"";return P.notify({kind:"error",message:`Restore of ${n} was incomplete. The\
  previous files were saved${u}.${d?` ${d}`:""}`}),!0}if(!c||c.code==="ERROR")return s(),P.notify({kind:"error",message:`Could not confirm restore of ${n}: ${c?.error??"No restore result was returned."}`}),
 !0;if(!c.ok)return P.notify({kind:"error",message:`Could not restore ${n}: ${c.error??"Restore failed."}`}),!1;s();try{let d=r?`${n} ("${r}")`:`${n} (snapshot ${t.id})`;if(await i(`I restored the game\
  to ${d} from the hermretro Builds menu. The previous files are saved. Please build it again and check that it still works.`,r?`Restore ${n} · ${r}`:`Restore ${n}`))return!0}catch(d){return P.notify(
-{kind:"error",message:`${l} was restored, but the rebuild request failed: ${le(d).message}`}),!0}return P.notify({kind:"error",message:`${l} was restored. The rebuild request could not be confirmed.`}),
-!0}o(Ch,"restoreProjectBuild");var l1="/settings?tab=providers";function c1(e){return!!(e&&Array.isArray(e.providers)&&!e.providers.some(t=>t?.authenticated&&Array.isArray(t.models)&&t.models.length))}o(c1,"noProviderReady");function Rh(){
-let e=re(P.state.gateway),t=ve({queryKey:[L,"models","profile"],queryFn:o(()=>Ue("model.options",{},3e4),"queryFn"),enabled:e==="open",staleTime:5*6e4,refetchOnMount:"always",refetchOnWindowFocus:!1,retry:1});
-return t.isFetching||!c1(t.data)?null:g("div",{className:"cs-b-provider",role:"status",children:[a(q,{name:"warning",size:14}),g("span",{className:"cs-grow",children:[a("b",{children:`No model provide\
-r is signed in for the ${we} profile yet.`}),` ${se} needs one to answer. Your idea stays here until you send it.`,` In Settings › Providers, check that “Applies to” is ${we}.`]}),g(G,{onClick:o(
-()=>P.navigate?.(l1),"onClick"),size:"sm",variant:"outline",children:[a(q,{name:"settings-gear",size:14}),"Open provider settings"]})]})}o(Rh,"ProviderNotice");var Mn=he({idea:"",plan:!1,seq:0,rev:0}),yo=he(!1),Mh="buildNewGame",Oc=null,d1=o(e=>({idea:typeof e?.idea=="string"?e.idea:"",plan:e?.plan===!0,seq:Number.isFinite(e?.seq)?e.seq:0,rev:Number.isFinite(
-e?.rev)?e.rev:0}),"clean");function u1(e){try{Oc?.set(Mh,e.idea||e.plan?{idea:e.idea,plan:e.plan}:null)}catch{}}o(u1,"save");function Ph(e){Oc=e?.storage??null;try{let t=Oc?.get(Mh,null);t&&typeof t==
-"object"&&Mn.set({...d1(t),seq:Mn.get().seq,rev:Mn.get().rev})}catch{}}o(Ph,"restoreNewGameDraft");function sa(e){let t=Mn.get(),n={...t,...e,rev:t.rev+1};Mn.set(n),u1(n)}o(sa,"editNewGameDraft");function Th(e){
-Mn.get().rev===e&&sa({idea:"",plan:!1})}o(Th,"clearNewGameDraft");var p1=[{id:"build",title:"Build it",text:"Approve a short list before the project is created.",ends:"Ends with a game you can play"},{id:"plan",title:"Plan first",text:"Start a project for the brief,\
- backlog and test plan. Approve the brief before authoring begins.",ends:"Ends with a plan to review"}],Oh=0;function Ih({onStart:e,picker:t=null,updating:n=!1}){let r=re(Mn),i=r.idea,s=r.plan?"plan":
-"build",l=o(m=>sa({idea:m}),"setIdea"),c=o(m=>sa({plan:m==="plan"}),"setMode"),d=re(yo),u=F(null);U(()=>{let m=u.current;r.seq&&r.seq!==Oh&&m&&(Oh=r.seq,m.focus?.(),m.setSelectionRange?.(m.value.length,
-m.value.length))},[r.seq]),ke(()=>{let m=u.current;m&&(m.style.height="auto",m.style.height=`${Math.min(Math.max(m.scrollHeight,66),220)}px`)},[i]);let p=o(async()=>{if(yo.get()||!i.trim()||n)return;let{
-rev:m}=Mn.get();yo.set(!0);try{await e({idea:i,name:"",plan:s==="plan"})===!0&&Th(m)}finally{yo.set(!1)}},"start"),f=o(m=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(m.key)){m.preventDefault();
+{kind:"error",message:`${l} was restored, but the rebuild request failed: ${ae(d).message}`}),!0}return P.notify({kind:"error",message:`${l} was restored. The rebuild request could not be confirmed.`}),
+!0}o(Bh,"restoreProjectBuild");var i1="/settings?tab=providers";function a1(e){return!!(e&&Array.isArray(e.providers)&&!e.providers.some(t=>t?.authenticated&&Array.isArray(t.models)&&t.models.length))}o(a1,"noProviderReady");function Ch(){
+let e=ne(P.state.gateway),t=we({queryKey:[j,"models","profile"],queryFn:o(()=>Ue("model.options",{},3e4),"queryFn"),enabled:e==="open",staleTime:5*6e4,refetchOnMount:"always",refetchOnWindowFocus:!1,retry:1});
+return t.isFetching||!a1(t.data)?null:g("div",{className:"cs-b-provider",role:"status",children:[a(G,{name:"warning",size:14}),g("span",{className:"cs-grow",children:[a("b",{children:`No model provide\
+r is signed in for the ${ye} profile yet.`}),` ${re} needs one to answer. Your idea stays here until you send it.`,` In Settings › Providers, check that “Applies to” is ${ye}.`]}),g(W,{onClick:o(
+()=>P.navigate?.(i1),"onClick"),size:"sm",variant:"outline",children:[a(G,{name:"settings-gear",size:14}),"Open provider settings"]})]})}o(Ch,"ProviderNotice");var Rn=he({idea:"",plan:!1,seq:0,rev:0}),yo=he(!1),Rh="buildNewGame",Oc=null,l1=o(e=>({idea:typeof e?.idea=="string"?e.idea:"",plan:e?.plan===!0,seq:Number.isFinite(e?.seq)?e.seq:0,rev:Number.isFinite(
+e?.rev)?e.rev:0}),"clean");function c1(e){try{Oc?.set(Rh,e.idea||e.plan?{idea:e.idea,plan:e.plan}:null)}catch{}}o(c1,"save");function Mh(e){Oc=e?.storage??null;try{let t=Oc?.get(Rh,null);t&&typeof t==
+"object"&&Rn.set({...l1(t),seq:Rn.get().seq,rev:Rn.get().rev})}catch{}}o(Mh,"restoreNewGameDraft");function sa(e){let t=Rn.get(),n={...t,...e,rev:t.rev+1};Rn.set(n),c1(n)}o(sa,"editNewGameDraft");function Ph(e){
+Rn.get().rev===e&&sa({idea:"",plan:!1})}o(Ph,"clearNewGameDraft");var d1=[{id:"build",title:"Build it",text:"Approve a short list before the project is created.",ends:"Ends with a game you can play"},{id:"plan",title:"Plan first",text:"Start a project for the brief,\
+ backlog and test plan. Approve the brief before authoring begins.",ends:"Ends with a plan to review"}],Th=0;function Oh({onStart:e,picker:t=null,updating:n=!1}){let r=ne(Rn),i=r.idea,s=r.plan?"plan":
+"build",l=o(m=>sa({idea:m}),"setIdea"),c=o(m=>sa({plan:m==="plan"}),"setMode"),d=ne(yo),u=F(null);U(()=>{let m=u.current;r.seq&&r.seq!==Th&&m&&(Th=r.seq,m.focus?.(),m.setSelectionRange?.(m.value.length,
+m.value.length))},[r.seq]),ve(()=>{let m=u.current;m&&(m.style.height="auto",m.style.height=`${Math.min(Math.max(m.scrollHeight,66),220)}px`)},[i]);let p=o(async()=>{if(yo.get()||!i.trim()||n)return;let{
+rev:m}=Rn.get();yo.set(!0);try{await e({idea:i,name:"",plan:s==="plan"})===!0&&Ph(m)}finally{yo.set(!1)}},"start"),f=o(m=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(m.key)){m.preventDefault();
 let h=s==="build"?"plan":"build";c(h),m.currentTarget.parentElement?.querySelector(`[data-mode="${h}"]`)?.focus?.()}},"onModeKey");return g("section",{className:"cs-b-new",children:[g("h1",{className:"\
 cs-word cs-title",children:["What are we ",a("span",{className:"cs-accent",children:"making?"})]}),g("div",{className:"cs-b-comp",children:[a("textarea",{"aria-label":"Your game idea",disabled:d,onChange:o(
 m=>l(m.target.value),"onChange"),onKeyDown:o(m=>{m.key==="Enter"&&!m.shiftKey&&!m.nativeEvent?.isComposing&&(m.preventDefault(),p())},"onKeyDown"),placeholder:"A lighthouse keeper who has to keep the \
 lamp lit through one stormy night…",ref:u,rows:3,value:i}),g("div",{className:"cs-b-comp-row",children:[t,a("span",{className:"cs-grow"}),a("button",{"aria-label":s==="plan"?"Start planning":"Start \
 building",className:"cs-b-send",disabled:d||n||!i.trim(),onClick:o(()=>{p()},"onClick"),title:n?"hermretro is updating. You can start in a moment.":s==="plan"?"Start planning":"Start building",type:"b\
-utton",children:[a(q,{name:"arrow-up",size:14},"icon"),a("span",{className:"cs-sr",children:d?"Starting…":"Start"},"label")]})]})]}),a(Rh,{},"providers"),a("div",{"aria-label":"How to start",className:"\
-cs-b-opts",role:"radiogroup",children:p1.map(m=>g("button",{"aria-checked":s===m.id,className:s===m.id?"cs-b-opt on":"cs-b-opt","data-mode":m.id,onClick:o(()=>c(m.id),"onClick"),onKeyDown:f,role:"radi\
+utton",children:[a(G,{name:"arrow-up",size:14},"icon"),a("span",{className:"cs-sr",children:d?"Starting…":"Start"},"label")]})]})]}),a(Ch,{},"providers"),a("div",{"aria-label":"How to start",className:"\
+cs-b-opts",role:"radiogroup",children:d1.map(m=>g("button",{"aria-checked":s===m.id,className:s===m.id?"cs-b-opt on":"cs-b-opt","data-mode":m.id,onClick:o(()=>c(m.id),"onClick"),onKeyDown:f,role:"radi\
 o",tabIndex:s===m.id?0:-1,type:"button",children:[a("i",{"aria-hidden":!0,className:"cs-b-opt-dot"}),g("span",{children:[a("b",{children:m.title}),a("span",{children:m.text}),a("em",{children:m.ends})]})]},
-m.id))})]})}o(Ih,"BuildNewGame");var Ts=[],Ic=new Set,Dh=o(()=>{for(let e of Ic)e()},"changed");function Dc(){return Ts.length?Ts[Ts.length-1].id:null}o(Dc,"wantedBackground");function Uh(e){return Ic.add(e),()=>Ic.delete(e)}o(Uh,"on\
-BackgroundChange");function oa({id:e}){return ke(()=>{let t={id:e};return Ts.push(t),Dh(),()=>{Ts.splice(Ts.indexOf(t),1),Dh()}},[e]),null}o(oa,"Background");var qh=`
+m.id))})]})}o(Oh,"BuildNewGame");var Ts=[],Ic=new Set,Ih=o(()=>{for(let e of Ic)e()},"changed");function Dc(){return Ts.length?Ts[Ts.length-1].id:null}o(Dc,"wantedBackground");function Dh(e){return Ic.add(e),()=>Ic.delete(e)}o(Dh,"on\
+BackgroundChange");function oa({id:e}){return ve(()=>{let t={id:e};return Ts.push(t),Ih(),()=>{Ts.splice(Ts.indexOf(t),1),Ih()}},[e]),null}o(oa,"Background");var Uh=`
 /* games: Shelf of real cartridges */
 .cs-dev { align-items: center; background: var(--ui-bg-quaternary); display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 11px 14px; }
 .cs-dev .dot { background: var(--ui-text-quaternary); flex: none; height: 8px; width: 8px; }
@@ -1532,7 +1524,7 @@ BackgroundChange");function oa({id:e}){return ke(()=>{let t={id:e};return Ts.pus
 .cs-cart:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 4px; }
 .cs-cart .slot { border-radius: 1.5cqw; display: grid; height: 56.76%; left: 13.38%; overflow: hidden; place-items: center; position: absolute; top: 28.82%; width: 73.24%; }
 .cs-cart .slot img { display: block; height: 100%; image-rendering: pixelated; object-fit: cover; width: 100%; }
-.cs-cart .ph { align-content: center; background: var(--ui-bg-elevated); color: var(--ui-text-tertiary); display: grid; font: 700 5cqw/1.3 ${oe}; gap: 3cqw; height: 100%; letter-spacing: .06em; paddin\
+.cs-cart .ph { align-content: center; background: var(--ui-bg-elevated); color: var(--ui-text-tertiary); display: grid; font: 700 5cqw/1.3 ${se}; gap: 3cqw; height: 100%; letter-spacing: .06em; paddin\
 g: 6cqw; text-align: center; text-transform: uppercase; width: 100%; }
 .cs-cart .ph small { color: var(--ui-text-quaternary); font-size: 3.6cqw; }
 .cs-cart .hov { display: grid; inset: 0; opacity: 0; place-items: center; position: absolute; transition: opacity .15s; }
@@ -1541,16 +1533,16 @@ g: 6cqw; text-align: center; text-transform: uppercase; width: 100%; }
 .cs-cart.ghost::before { filter: grayscale(1); opacity: .28; }
 .cs-cart.ghost .slot { color: var(--ui-text-secondary); }
 .cs-gcard .info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.cs-gcard h3 { font: 700 20px/1 ${Vn}; letter-spacing: .03em; margin: 0; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.cs-gcard h3 { font: 700 20px/1 ${Hn}; letter-spacing: .03em; margin: 0; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .cs-gtag { color: var(--ui-text-secondary); font-size: 12px; line-height: 1.4; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-meta { color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font: 11px ${oe}; gap: 4px 12px; }
+.cs-meta { color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font: 11px ${se}; gap: 4px 12px; }
 .cs-gtag.none { color: var(--ui-text-quaternary); font-style: italic; }
 .cs-gtag.bad { color: var(--ui-red); }
-.cs-gline { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font: 11px ${oe}; gap: 4px 12px; min-height: 18px; }
-.cs-gst { align-items: center; display: inline-flex; font: 700 10px/1 ${oe}; gap: 6px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.cs-gline { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font: 11px ${se}; gap: 4px 12px; min-height: 18px; }
+.cs-gst { align-items: center; display: inline-flex; font: 700 10px/1 ${se}; gap: 6px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 .cs-gst i { background: currentColor; border-radius: 50%; height: 7px; width: 7px; }
 .cs-gst.good { color: var(--ui-green); } .cs-gst.warn { color: var(--ui-yellow); } .cs-gst.bad { color: var(--ui-red); } .cs-gst.quiet { color: var(--ui-text-tertiary); }
-.cs-cart .nocover { align-items: center; background: color-mix(in srgb, black 72%, transparent); border-radius: 1cqw; bottom: 17.5%; color: white; display: inline-flex; font: 700 3.4cqw/1 ${oe}; gap: \
+.cs-cart .nocover { align-items: center; background: color-mix(in srgb, black 72%, transparent); border-radius: 1cqw; bottom: 17.5%; color: white; display: inline-flex; font: 700 3.4cqw/1 ${se}; gap: \
 1.4cqw; letter-spacing: .08em; padding: 1.4cqw 2.2cqw; position: absolute; right: 16%; text-transform: uppercase; }
 .cs-split { display: inline-flex; position: relative; }
 .cs-split > button, .cs-split > span > button { align-items: center; appearance: none; border: 1px solid transparent; cursor: pointer; display: inline-flex; font: 500 12.5px/1 inherit; gap: 6px; heigh\
@@ -1574,7 +1566,7 @@ ize: 12.5px; gap: 9px; outline: none; padding: 7px 9px; text-align: left; white-
 .cs-gmenu button:disabled { color: var(--ui-text-quaternary); cursor: default; }
 .cs-gmenu em { color: var(--ui-text-quaternary); font-size: 11px; font-style: normal; margin-left: auto; padding-left: 12px; }
 .cs-hwchip { align-items: center; appearance: none; background: transparent; border: 1px solid var(--ui-stroke-tertiary); border-radius: 999px; color: var(--ui-text-secondary); display: inline-flex; f\
-ont: 700 10.5px/1 ${oe}; gap: 8px; letter-spacing: .08em; padding: 7px 11px; text-transform: uppercase; white-space: nowrap; }
+ont: 700 10.5px/1 ${se}; gap: 8px; letter-spacing: .08em; padding: 7px 11px; text-transform: uppercase; white-space: nowrap; }
 button.cs-hwchip { cursor: pointer; }
 button.cs-hwchip:hover { background: var(--ui-bg-quaternary); color: var(--ui-text-primary); }
 .cs-hwchip i { background: var(--ui-text-quaternary); border-radius: 50%; height: 7px; width: 7px; }
@@ -1584,7 +1576,7 @@ button.cs-hwchip:hover { background: var(--ui-bg-quaternary); color: var(--ui-te
 .cs-empty > .cs-art { max-width: 340px; }
 .cs-gfolder { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; min-width: 0; }
 .cs-gfolder > .cs-mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-`;var Gh=`
+`;var qh=`
 /* games: My games, and the Install on Chromatic and Delete dialogs (device/, delete/) */
 .cs-mine { display: flex; flex-direction: column; gap: 14px; }
 .cs-sr { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
@@ -1593,198 +1585,198 @@ button.cs-hwchip:hover { background: var(--ui-bg-quaternary); color: var(--ui-te
 .cs-flash-fact { display: contents; }
 .cs-flash-fact dt { color: var(--ui-text-tertiary); font-size: 12px; }
 .cs-flash-fact dd { color: var(--ui-text-primary); font-size: 12.5px; margin: 0; min-width: 0; }
-.cs-flash-fact dd.mono { font: 11.5px ${oe}; overflow-wrap: anywhere; }
+.cs-flash-fact dd.mono { font: 11.5px ${se}; overflow-wrap: anywhere; }
 .cs-flash-warn { color: var(--ui-yellow); font-size: 12.5px; margin: 0; }
 .cs-flash-notes { color: var(--ui-text-secondary); display: flex; flex-direction: column; font-size: 12px; gap: 4px; margin: 0; padding-left: 16px; }
 .cs-flash-devices { display: flex; flex-direction: column; gap: 6px; }
 .cs-delete .cs-why { font-size: 11px; font-style: normal; margin-left: 8px; opacity: .8; }
-`;async function Pn(e,t={},n){try{return await Oe(Au,{action:e,...t},n)}catch(r){return{ok:!1,error:Je(r,"install on your Chromatic")}}}o(Pn,"askDevice");var Uc=he(0),qc=he(0),wo=new Map,f1=["scanning","dispatching","flashing"],m1={succeeded:"Installed on Chromatic",failed:"Install failed",refused:"Install failed",unknown:"Install outcome unknown"},h1=o(
-()=>Uc.set(Uc.get()+1),"followFlashes"),Wh=o(()=>qc.set(qc.get()+1),"forgetDeviceStatus");function zh(e){e?.requestId&&wo.set(e.requestId,Yt(e)?"following":"told"),h1()}o(zh,"followFlash");var Yt=o(e=>!!e&&
-e.phase!=="settled","writing");function ia(e){return Yt(e)?e.stage?`Installing on Chromatic… (${e.stage})`:"Installing on Chromatic…":m1[e?.outcome]??null}o(ia,"flashLabel");function Fh(e){e.outcome===
+`;async function Mn(e,t={},n){try{return await Oe(Au,{action:e,...t},n)}catch(r){return{ok:!1,error:Je(r,"install on your Chromatic")}}}o(Mn,"askDevice");var Uc=he(0),qc=he(0),wo=new Map,u1=["scanning","dispatching","flashing"],p1={succeeded:"Installed on Chromatic",failed:"Install failed",refused:"Install failed",unknown:"Install outcome unknown"},f1=o(
+()=>Uc.set(Uc.get()+1),"followFlashes"),Gh=o(()=>qc.set(qc.get()+1),"forgetDeviceStatus");function Wh(e){e?.requestId&&wo.set(e.requestId,Yt(e)?"following":"told"),f1()}o(Wh,"followFlash");var Yt=o(e=>!!e&&
+e.phase!=="settled","writing");function ia(e){return Yt(e)?e.stage?`Installing on Chromatic… (${e.stage})`:"Installing on Chromatic…":p1[e?.outcome]??null}o(ia,"flashLabel");function zh(e){e.outcome===
 "succeeded"?P.notify({kind:"success",message:`Installed on Chromatic: ${e.title??"the game"}`}):(e.outcome==="failed"||e.outcome==="refused")&&P.notify({kind:"error",message:`Install failed${e.error?`\
-: ${e.error}`:"."}`})}o(Fh,"tell");function g1(e){for(let t of e){let n=wo.get(t.requestId);Yt(t)?n!=="told"&&wo.set(t.requestId,"following"):n==="following"&&(wo.set(t.requestId,"told"),Fh(t))}}o(g1,
-"observe");function Gc(e){let t=De(),n=re(Uc),r=re(qc),i=(e??[]).filter(u=>u.deviceOp).map(u=>({...u.deviceOp,game:u.id})),s=ve({queryKey:[L,"deviceInstall",r],queryFn:o(()=>Pn("status"),"queryFn"),enabled:n>
-0||i.some(Yt),refetchInterval:o(u=>{let p=u.state.data;return Object.values(p?.records??{}).some(Yt)||f1.includes(p?.session?.state)||i.some(Yt)?1e3:!1},"refetchInterval"),refetchOnWindowFocus:!1,retry:!1}),
-l=s.data?.ok===!0?Object.values(s.data.records??{}).filter(u=>u?.game):[],c=Object.fromEntries([...i,...l].map(u=>[u.game,u]));return U(()=>{n>0&&s.refetch?.()},[n]),U(()=>{g1(l),l.some(u=>u.phase==="\
-settled"&&wo.get(u.requestId)==="told")&&t.invalidateQueries({queryKey:[L,"games"]})},[s.data]),{ops:c,check:o(async u=>{let p=await Pn("check",{game:u.id});p.ok!==!0?P.notify({kind:"error",message:p.
-error||"The install could not be checked."}):p.record?.outcome==="unknown"?P.notify({kind:"info",message:"The install outcome is still unknown."}):p.record&&Fh(p.record),t.invalidateQueries({queryKey:[
-L,"games"]}),s.refetch?.()},"check")}}o(Gc,"useDeviceOps");function jh(){return a("div",{"aria-hidden":!0,className:"cs-art"})}o(jh,"Art");async function b1(e,t){if(!await e.os?.revealPath?.(t).catch(()=>!1)){let r=await e.os?.writeClipboard?.(t).catch(()=>!1);P.notify({kind:"info",message:r?"The games folder is on the computer running H\
-ermes. Its path is copied.":t})}}o(b1,"openFolder");function Lh({ctx:e,path:t}){return typeof t!="string"||!t?null:g("div",{className:"cs-gfolder",children:[a("span",{className:"cs-faint",children:"Ga\
-mes folder"}),a("span",{className:"cs-mono",title:t,children:t}),g(G,{onClick:o(()=>{b1(e,t)},"onClick"),size:"sm",variant:"ghost",children:[a(q,{name:"folder-opened",size:14}),"Open games folder"]})]})}
-o(Lh,"GamesFolder");function x1(){let e=new Map,t=new Map,n=o(r=>{if(!e.has(r))throw new Error(`unknown UI slot "${r}": declare it in the host page's index.js (slots: { '${r}': '...' })`)},"known");return{declare(r,i,s){
+: ${e.error}`:"."}`})}o(zh,"tell");function m1(e){for(let t of e){let n=wo.get(t.requestId);Yt(t)?n!=="told"&&wo.set(t.requestId,"following"):n==="following"&&(wo.set(t.requestId,"told"),zh(t))}}o(m1,
+"observe");function Gc(e){let t=De(),n=ne(Uc),r=ne(qc),i=(e??[]).filter(u=>u.deviceOp).map(u=>({...u.deviceOp,game:u.id})),s=we({queryKey:[j,"deviceInstall",r],queryFn:o(()=>Mn("status"),"queryFn"),enabled:n>
+0||i.some(Yt),refetchInterval:o(u=>{let p=u.state.data;return Object.values(p?.records??{}).some(Yt)||u1.includes(p?.session?.state)||i.some(Yt)?1e3:!1},"refetchInterval"),refetchOnWindowFocus:!1,retry:!1}),
+l=s.data?.ok===!0?Object.values(s.data.records??{}).filter(u=>u?.game):[],c=Object.fromEntries([...i,...l].map(u=>[u.game,u]));return U(()=>{n>0&&s.refetch?.()},[n]),U(()=>{m1(l),l.some(u=>u.phase==="\
+settled"&&wo.get(u.requestId)==="told")&&t.invalidateQueries({queryKey:[j,"games"]})},[s.data]),{ops:c,check:o(async u=>{let p=await Mn("check",{game:u.id});p.ok!==!0?P.notify({kind:"error",message:p.
+error||"The install could not be checked."}):p.record?.outcome==="unknown"?P.notify({kind:"info",message:"The install outcome is still unknown."}):p.record&&zh(p.record),t.invalidateQueries({queryKey:[
+j,"games"]}),s.refetch?.()},"check")}}o(Gc,"useDeviceOps");function Fh(){return a("div",{"aria-hidden":!0,className:"cs-art"})}o(Fh,"Art");async function h1(e,t){if(!await e.os?.revealPath?.(t).catch(()=>!1)){let r=await e.os?.writeClipboard?.(t).catch(()=>!1);P.notify({kind:"info",message:r?"The games folder is on the computer running H\
+ermes. Its path is copied.":t})}}o(h1,"openFolder");function jh({ctx:e,path:t}){return typeof t!="string"||!t?null:g("div",{className:"cs-gfolder",children:[a("span",{className:"cs-faint",children:"Ga\
+mes folder"}),a("span",{className:"cs-mono",title:t,children:t}),g(W,{onClick:o(()=>{h1(e,t)},"onClick"),size:"sm",variant:"ghost",children:[a(G,{name:"folder-opened",size:14}),"Open games folder"]})]})}
+o(jh,"GamesFolder");function g1(){let e=new Map,t=new Map,n=o(r=>{if(!e.has(r))throw new Error(`unknown UI slot "${r}": declare it in the host page's index.js (slots: { '${r}': '...' })`)},"known");return{declare(r,i,s){
 if(e.has(r))throw new Error(`UI slot "${r}" is declared by both ${e.get(r).owner} and ${i}: one page hosts each slot`);e.set(r,{owner:i,doc:s}),t.set(r,[])},declared:o(()=>new Map(e),"declared"),fill(r,i,s){
-if(n(r),typeof i!="function")throw new Error(`${s} contributes something that is not a component to the UI slot "${r}"`);t.get(r).push(i)},contributions(r){return n(r),t.get(r)}}}o(x1,"createSlots");var Wc=x1();
-function aa({name:e,props:t={},slots:n=Wc}){let r=n.contributions(e);return r.length?r.map((i,s)=>a(i,{...t},`${e}:${s}`)):null}o(aa,"Slot");function vo({game:e,...t}){let[n,r]=ar(e);return a(zc,{...t,image:r,imageRef:n})}o(vo,"Cartridge");function zc({image:e,imageRef:t,title:n,note:r=null,label:i,disabled:s=!1,play:l=!1,onClick:c,className:d=""}){
+if(n(r),typeof i!="function")throw new Error(`${s} contributes something that is not a component to the UI slot "${r}"`);t.get(r).push(i)},contributions(r){return n(r),t.get(r)}}}o(g1,"createSlots");var Wc=g1();
+function aa({name:e,props:t={},slots:n=Wc}){let r=n.contributions(e);return r.length?r.map((i,s)=>a(i,{...t},`${e}:${s}`)):null}o(aa,"Slot");function vo({game:e,...t}){let[n,r]=ir(e);return a(zc,{...t,image:r,imageRef:n})}o(vo,"Cartridge");function zc({image:e,imageRef:t,title:n,note:r=null,label:i,disabled:s=!1,play:l=!1,onClick:c,className:d=""}){
 let u=e?.thumb,p=e?.cover;return g("button",{"aria-label":i??n,className:d?`cs-cart ${d}`:"cs-cart",disabled:s,onClick:c,ref:t,type:"button",children:[a("span",{className:"slot",children:u?a("img",{alt:p?
-`${n} cover art`:`${n} title screen`,draggable:!1,src:u}):g("span",{className:"ph",children:[n,r?a("small",{children:r},"note"):null]})},"slot"),u&&!p?g("span",{className:"nocover",children:[a(q,{name:"\
-sparkle",size:9}),"No cover"]},"nocover"):null,l?a("span",{className:"hov",children:a("span",{children:a(q,{name:"play",size:22})})},"hov"):null]})}o(zc,"CartridgeButton");var qr=he(null),Yh=o(()=>re(qr),"useFlash"),A1={NOT_BUILT:"Build it first",CHANGED:"Changed since its build",ROM_CHANGED:"ROM changed",NO_PROVENANCE:"No checksum from its author",NOT_A_ROM:"Not a cart\
-ridge ROM"};function la(e,{hardwareOn:t,busy:n}){return t?n?"Busy":e.state==="unchecked"?null:e.flash?.ok===!1?A1[e.flash.code]??"Not ready":e.flash||e.rom?null:"Build it first":"Needs your Chromatic"}
-o(la,"installBlocked");var Fc=o(e=>qr.get()===e,"current");function Os(e,t){let n={...e,...t};return qr.set(n),n}o(Os,"show");async function ko(e,t){let n=Os({surface:t,game:e},{step:"finding"}),r=await Pn(
-"devices",{game:e.id},12e4);if(!Fc(n)){r.session&&Pn("cancel",{session:r.session});return}let i=Array.isArray(r.devices)?r.devices:[];if(r.ok!==!0||!i.length){r.ok===!0||r.code==="NO_DEVICE"?Os(n,{step:"\
+`${n} cover art`:`${n} title screen`,draggable:!1,src:u}):g("span",{className:"ph",children:[n,r?a("small",{children:r},"note"):null]})},"slot"),u&&!p?g("span",{className:"nocover",children:[a(G,{name:"\
+sparkle",size:9}),"No cover"]},"nocover"):null,l?a("span",{className:"hov",children:a("span",{children:a(G,{name:"play",size:22})})},"hov"):null]})}o(zc,"CartridgeButton");var qr=he(null),Lh=o(()=>ne(qr),"useFlash"),b1={NOT_BUILT:"Build it first",CHANGED:"Changed since its build",ROM_CHANGED:"ROM changed",NO_PROVENANCE:"No checksum from its author",NOT_A_ROM:"Not a cart\
+ridge ROM"};function la(e,{hardwareOn:t,busy:n}){return t?n?"Busy":e.state==="unchecked"?null:e.flash?.ok===!1?b1[e.flash.code]??"Not ready":e.flash||e.rom?null:"Build it first":"Needs your Chromatic"}
+o(la,"installBlocked");var Fc=o(e=>qr.get()===e,"current");function Os(e,t){let n={...e,...t};return qr.set(n),n}o(Os,"show");async function ko(e,t){let n=Os({surface:t,game:e},{step:"finding"}),r=await Mn(
+"devices",{game:e.id},12e4);if(!Fc(n)){r.session&&Mn("cancel",{session:r.session});return}let i=Array.isArray(r.devices)?r.devices:[];if(r.ok!==!0||!i.length){r.ok===!0||r.code==="NO_DEVICE"?Os(n,{step:"\
 none",diagnostics:r.diagnostics??[]}):(qr.set(null),P.notify({kind:"error",message:r.error||"Install on Chromatic could not start."}));return}let s=Os(n,{step:"choose",session:r.session,devices:i,diagnostics:r.
-diagnostics??[]});i.length===1&&await jc(s,i[0].choice)}o(ko,"startFlash");async function jc(e,t){let n=Os(e,{step:"reading"}),r=await Pn("confirm",{session:e.session,choice:t});if(Fc(n)){if(r.ok!==!0){
-ca(),P.notify({kind:"error",message:r.error||"The game could not be read."});return}Os(n,{step:"confirm",facts:r})}}o(jc,"chooseDevice");async function Hh(e){let t=Os(e,{step:"sending"}),n=await Pn("f\
-lash",{session:e.session,confirm:e.facts.confirm});Fc(t)&&qr.set(null),zh(n.record),n.ok!==!0&&P.notify({kind:"error",message:n.error||"Install failed."})}o(Hh,"confirmFlash");function ca(){let e=qr.get();
-!e||e.step==="sending"||(qr.set(null),e.session&&Pn("cancel",{session:e.session}))}o(ca,"closeFlash");var Vh="gameJobs",Ko=he(null),Lc=new Set,Gr=he({}),Wr=he(0),y1={install:"Installing…",update:"Updating…",go_back:"Going back…",delete:"Deleting…"},dr=o(e=>y1[e?.kind]??"Working…","jobLabel"),
-He=o(e=>e?.state==="running","running");function Qh(e){let t=typeof e.onEvent=="function"?e.onEvent:typeof P.onEvent=="function"?P.onEvent:null;t&&(t("plugin.hermretro.job",n=>{n?.payload?.id&&Yc(e,n.
-payload)}),t("plugin.hermretro.updates",()=>Wr.set(Wr.get()+1)))}o(Qh,"watchJobs");function Yc(e,t){let n=Gr.get()[t.id];Gr.set({...Gr.get(),[t.id]:t}),!He(t)&&n?.state!==t.state&&(Wr.set(Wr.get()+1),
-w1(t),v1(e,t))}o(Yc,"record");function w1(e){let t=e.kind==="delete"?e.result??e.error:null,n=e.kind==="install"&&e.state==="succeeded"?e.result?.replaced:null;if(t?.part&&(e.state==="succeeded"||t.trashed?.
+diagnostics??[]});i.length===1&&await jc(s,i[0].choice)}o(ko,"startFlash");async function jc(e,t){let n=Os(e,{step:"reading"}),r=await Mn("confirm",{session:e.session,choice:t});if(Fc(n)){if(r.ok!==!0){
+ca(),P.notify({kind:"error",message:r.error||"The game could not be read."});return}Os(n,{step:"confirm",facts:r})}}o(jc,"chooseDevice");async function Yh(e){let t=Os(e,{step:"sending"}),n=await Mn("f\
+lash",{session:e.session,confirm:e.facts.confirm});Fc(t)&&qr.set(null),Wh(n.record),n.ok!==!0&&P.notify({kind:"error",message:n.error||"Install failed."})}o(Yh,"confirmFlash");function ca(){let e=qr.get();
+!e||e.step==="sending"||(qr.set(null),e.session&&Mn("cancel",{session:e.session}))}o(ca,"closeFlash");var Hh="gameJobs",Ko=he(null),Lc=new Set,Gr=he({}),Wr=he(0),x1={install:"Installing…",update:"Updating…",go_back:"Going back…",delete:"Deleting…"},dr=o(e=>x1[e?.kind]??"Working…","jobLabel"),
+He=o(e=>e?.state==="running","running");function Vh(e){let t=typeof e.onEvent=="function"?e.onEvent:typeof P.onEvent=="function"?P.onEvent:null;t&&(t("plugin.hermretro.job",n=>{n?.payload?.id&&Yc(e,n.
+payload)}),t("plugin.hermretro.updates",()=>Wr.set(Wr.get()+1)))}o(Vh,"watchJobs");function Yc(e,t){let n=Gr.get()[t.id];Gr.set({...Gr.get(),[t.id]:t}),!He(t)&&n?.state!==t.state&&(Wr.set(Wr.get()+1),
+A1(t),y1(e,t))}o(Yc,"record");function A1(e){let t=e.kind==="delete"?e.result??e.error:null,n=e.kind==="install"&&e.state==="succeeded"?e.result?.replaced:null;if(t?.part&&(e.state==="succeeded"||t.trashed?.
 length)){let r=t.part==="everything"&&e.state==="succeeded";yn("games.removed",{id:e.game,part:t.part,deleted:t.deleted??[],left:r})}n&&yn("games.removed",{id:n.id,part:"everything",deleted:n.deleted??
-[],left:!1})}o(w1,"removed");function v1(e,t){lr(e)[t.id]&&(t.state==="failed"&&P.notify({kind:"error",message:t.error?.error||"The change did not finish."}),t.state==="succeeded"&&t.result?.warning&&
-P.notify({kind:"warning",message:t.result.warning}),t.state!=="needsChoice"&&cr(e,t.id))}o(v1,"settle");function lr(e){return Ko.get()===null&&Ko.set(e.storage.get(Vh,{})??{}),Ko.get()}o(lr,"started");
-function Hc(e,t){e.storage.set(Vh,t),Ko.set(t)}o(Hc,"keep");function cr(e,t){let{[t]:n,...r}=lr(e);Hc(e,r)}o(cr,"forget");function Vc(e){return lr(e),re(Ko)}o(Vc,"useStarted");async function ur(e,t,n){
-let r=yr();Hc(e,{...lr(e),[r]:{method:t,params:n}}),Lc.add(r);let i;try{i=await Oe(t,{...n,requestId:r})}catch(s){return s instanceof $t||le(s).notLoaded?(cr(e,r),{error:Je(s,"install games")}):{requestId:r}}finally{
-k1(e,r)}return i?.ok===!0&&i.job?(Yc(e,i.job),{job:i.job}):(cr(e,r),{error:i?.error||"The change could not start."})}o(ur,"startJob");function k1(e,t){Lc.delete(t);let n=lr(e)[t];n&&Hc(e,{...lr(e),[t]:{
-...n,sentAt:Date.now()}})}o(k1,"sent");function K1(e,t,n){return!Lc.has(t)&&(lr(e)[t]?.sentAt??0)<n}o(K1,"couldSee");function Xh(e,t,n){let r=De(),i=re(Gr),s=re(Wr),l=Vc(e),d=Object.keys(l??{}).some(p=>!i[p])||
-Object.values(i).some(He)||(n??[]).some(p=>He(p.job)),u=ve({queryKey:[L,"gameJobs",t],queryFn:o(async()=>{let p=Date.now();return{...await Oe(Eu,{}),askedAt:p}},"queryFn"),refetchOnMount:"always",refetchInterval:d?
-2e3:!1,refetchOnWindowFocus:!1,retry:!1});return U(()=>{if(u.data?.ok!==!0||!Array.isArray(u.data.jobs))return;let p=new Set(u.data.jobs.map(b=>b.id)),f=u.data.askedAt??0,m=o(b=>!p.has(b)&&K1(e,b,f),"\
+[],left:!1})}o(A1,"removed");function y1(e,t){lr(e)[t.id]&&(t.state==="failed"&&P.notify({kind:"error",message:t.error?.error||"The change did not finish."}),t.state==="succeeded"&&t.result?.warning&&
+P.notify({kind:"warning",message:t.result.warning}),t.state!=="needsChoice"&&cr(e,t.id))}o(y1,"settle");function lr(e){return Ko.get()===null&&Ko.set(e.storage.get(Hh,{})??{}),Ko.get()}o(lr,"started");
+function Hc(e,t){e.storage.set(Hh,t),Ko.set(t)}o(Hc,"keep");function cr(e,t){let{[t]:n,...r}=lr(e);Hc(e,r)}o(cr,"forget");function Vc(e){return lr(e),ne(Ko)}o(Vc,"useStarted");async function ur(e,t,n){
+let r=yr();Hc(e,{...lr(e),[r]:{method:t,params:n}}),Lc.add(r);let i;try{i=await Oe(t,{...n,requestId:r})}catch(s){return s instanceof $t||ae(s).notLoaded?(cr(e,r),{error:Je(s,"install games")}):{requestId:r}}finally{
+w1(e,r)}return i?.ok===!0&&i.job?(Yc(e,i.job),{job:i.job}):(cr(e,r),{error:i?.error||"The change could not start."})}o(ur,"startJob");function w1(e,t){Lc.delete(t);let n=lr(e)[t];n&&Hc(e,{...lr(e),[t]:{
+...n,sentAt:Date.now()}})}o(w1,"sent");function v1(e,t,n){return!Lc.has(t)&&(lr(e)[t]?.sentAt??0)<n}o(v1,"couldSee");function Qh(e,t,n){let r=De(),i=ne(Gr),s=ne(Wr),l=Vc(e),d=Object.keys(l??{}).some(p=>!i[p])||
+Object.values(i).some(He)||(n??[]).some(p=>He(p.job)),u=we({queryKey:[j,"gameJobs",t],queryFn:o(async()=>{let p=Date.now();return{...await Oe(Eu,{}),askedAt:p}},"queryFn"),refetchOnMount:"always",refetchInterval:d?
+2e3:!1,refetchOnWindowFocus:!1,retry:!1});return U(()=>{if(u.data?.ok!==!0||!Array.isArray(u.data.jobs))return;let p=new Set(u.data.jobs.map(b=>b.id)),f=u.data.askedAt??0,m=o(b=>!p.has(b)&&v1(e,b,f),"\
 gone");for(let b of u.data.jobs)Yc(e,b);for(let b of Object.keys(lr(e)))m(b)&&cr(e,b);let h=Object.values(Gr.get()).filter(b=>He(b)&&m(b.id));h.length&&(Gr.set(Object.fromEntries(Object.entries(Gr.get()).
-filter(([b])=>!h.some(y=>y.id===b)))),Wr.set(Wr.get()+1))},[u.data]),U(()=>{s&&(r.invalidateQueries({queryKey:[L,"games"]}),r.invalidateQueries({queryKey:[L,"gameBuildStatus"]}))},[s]),i}o(Xh,"useJobs");
-function pr(e,t){let n=t.job?e[t.job.id]??t.job:null;return Object.values(e).find(r=>r.game===t.id&&He(r))??n}o(pr,"jobFor");var E1=36e5;function Zh(e){let t=De(),n=ve({queryKey:[L,"gameUpdates",e],queryFn:o(()=>Oe(Nu,{}),"queryFn"),refetchOnMount:"always",refetchInterval:E1,refetchOnWindowFocus:!1,retry:!1});U(()=>{n.data&&
-t.invalidateQueries({queryKey:[L,"games"]})},[n.data])}o(Zh,"useUpdateCheck");function Jh(e){let{version:t,remoteVersion:n}=e??{};return t&&n&&t!==n?`Update available: ${t} → ${n}`:"Update available"}
-o(Jh,"updateLabel");function pt(e,{approx:t=!1,unit:n=null}={}){if(n==="MB"&&(e=e||0),!Number.isFinite(e)||e<0)return"";let r=e/1e6,i=n==="MB"?`${Math.round(r).toLocaleString()} MB`:n==="KB"?`${Math.max(1,Math.round(e/1024))}\
- KB`:r>=1e3?`${(r/1e3).toFixed(1)} GB`:r>=100?`${Math.round(r)} MB`:`${r.toFixed(1)} MB`;return t?`≈ ${i}`:i}o(pt,"formatBytes");var S1={gbstudio:"GB Studio",gbdk:"GBDK"},zr={ready:["good","Ready"],changed:["warn","Changed since last build"],failed:["bad","Build failed"],unbuilt:["quiet","Not built yet"],romChanged:["bad","ROM \
-changed"]};function Qc(e,{kind:t=!0,now:n=Date.now()}={}){return[t?S1[e.kind]??e.kind??null:null,e.rom?.size?pt(e.rom.size,{unit:"KB"}):null,e.rom?.builtAt?`built ${lf(e.rom.builtAt,n)}`:"never built"].
-filter(Boolean)}o(Qc,"gameMeta");function _h(e){return`The last build of ${vc(e)} failed${e.error?`:
+filter(([b])=>!h.some(y=>y.id===b)))),Wr.set(Wr.get()+1))},[u.data]),U(()=>{s&&(r.invalidateQueries({queryKey:[j,"games"]}),r.invalidateQueries({queryKey:[j,"gameBuildStatus"]}))},[s]),i}o(Qh,"useJobs");
+function pr(e,t){let n=t.job?e[t.job.id]??t.job:null;return Object.values(e).find(r=>r.game===t.id&&He(r))??n}o(pr,"jobFor");var k1=36e5;function Xh(e){let t=De(),n=we({queryKey:[j,"gameUpdates",e],queryFn:o(()=>Oe(Nu,{}),"queryFn"),refetchOnMount:"always",refetchInterval:k1,refetchOnWindowFocus:!1,retry:!1});U(()=>{n.data&&
+t.invalidateQueries({queryKey:[j,"games"]})},[n.data])}o(Xh,"useUpdateCheck");function Zh(e){let{version:t,remoteVersion:n}=e??{};return t&&n&&t!==n?`Update available: ${t} → ${n}`:"Update available"}
+o(Zh,"updateLabel");function pt(e,{approx:t=!1,unit:n=null}={}){if(n==="MB"&&(e=e||0),!Number.isFinite(e)||e<0)return"";let r=e/1e6,i=n==="MB"?`${Math.round(r).toLocaleString()} MB`:n==="KB"?`${Math.max(1,Math.round(e/1024))}\
+ KB`:r>=1e3?`${(r/1e3).toFixed(1)} GB`:r>=100?`${Math.round(r)} MB`:`${r.toFixed(1)} MB`;return t?`≈ ${i}`:i}o(pt,"formatBytes");var K1={gbstudio:"GB Studio",gbdk:"GBDK"},zr={ready:["good","Ready"],changed:["warn","Changed since last build"],failed:["bad","Build failed"],unbuilt:["quiet","Not built yet"],romChanged:["bad","ROM \
+changed"]};function Qc(e,{kind:t=!0,now:n=Date.now()}={}){return[t?K1[e.kind]??e.kind??null:null,e.rom?.size?pt(e.rom.size,{unit:"KB"}):null,e.rom?.builtAt?`built ${lf(e.rom.builtAt,n)}`:"never built"].
+filter(Boolean)}o(Qc,"gameMeta");function Jh(e){return`The last build of ${vc(e)} failed${e.error?`:
 ${e.error}
-`:". "}Find the cause, fix it, rebuild, and show me the result.`}o(_h,"fixPrompt");var eg="Make this game’s card: draw a 160x144 pixel-art cover in the game’s own palette and write its tagline, description and genres, with chromatic_game_info.",$h={ready:["good","Ready"],changed:[
-"warn","Changed"],failed:["bad","Build failed"],unbuilt:["quiet","Not built"],romChanged:["bad","ROM changed"]};function N1(e,t,n){return t.state==="romChanged"?{icon:"play",label:"Play",tone:"outline",
+`:". "}Find the cause, fix it, rebuild, and show me the result.`}o(Jh,"fixPrompt");var $h="Make this game’s card: draw a 160x144 pixel-art cover in the game’s own palette and write its tagline, description and genres, with chromatic_game_info.",_h={ready:["good","Ready"],changed:[
+"warn","Changed"],failed:["bad","Build failed"],unbuilt:["quiet","Not built"],romChanged:["bad","ROM changed"]};function E1(e,t,n){return t.state==="romChanged"?{icon:"play",label:"Play",tone:"outline",
 disabled:!0,title:"ROM changed since it was installed",run:o(()=>null,"run")}:dt(t)&&!["ready","unchecked"].includes(t.state)?{icon:"play",label:"Play",tone:"outline",disabled:!0,title:"No ROM to play",
-run:o(()=>null,"run")}:t.state==="failed"?{icon:"tools",label:"Fix in chat",tone:"outline",title:"Puts the build error in its chat, not sent",run:o(()=>tn(e,t,_h(t)),"run")}:t.state==="unbuilt"?{icon:"\
+run:o(()=>null,"run")}:t.state==="failed"?{icon:"tools",label:"Fix in chat",tone:"outline",title:"Puts the build error in its chat, not sent",run:o(()=>tn(e,t,Jh(t)),"run")}:t.state==="unbuilt"?{icon:"\
 play",label:"Build in chat",title:"Puts a build prompt in its chat, not sent",run:o(()=>tn(e,t,fo(t)),"run")}:t.state==="changed"?{icon:"play",label:"Build & play",title:`Edited since its last build: \
-puts a build prompt in its chat, not sent. ${se} shows it beside the chat when it is built.`,run:o(()=>tn(e,t,fo(t)),"run")}:{icon:"play",label:"Play",title:`Play ${t.displayTitle||t.title} on the Emu\
-lator page`,run:o(()=>n(t.id),"run")}}o(N1,"primaryAction");async function B1(e,t){let n=t.projectRoot;if(!await e.os?.revealPath?.(n).catch(()=>!1)){let i=await e.os?.writeClipboard?.(n).catch(()=>!1);
-P.notify({kind:"info",message:i?"The game is on the computer running Hermes. Its folder path is copied.":n})}}o(B1,"revealGame");function C1(e,t,n){let r=e.install;if(!r||!t)return[];let i=r.previous;
+puts a build prompt in its chat, not sent. ${re} shows it beside the chat when it is built.`,run:o(()=>tn(e,t,fo(t)),"run")}:{icon:"play",label:"Play",title:`Play ${t.displayTitle||t.title} on the Emu\
+lator page`,run:o(()=>n(t.id),"run")}}o(E1,"primaryAction");async function S1(e,t){let n=t.projectRoot;if(!await e.os?.revealPath?.(n).catch(()=>!1)){let i=await e.os?.writeClipboard?.(n).catch(()=>!1);
+P.notify({kind:"info",message:i?"The game is on the computer running Hermes. Its folder path is copied.":n})}}o(S1,"revealGame");function N1(e,t,n){let r=e.install;if(!r||!t)return[];let i=r.previous;
 return[r.update?.available?n("cloud-download","Update",()=>t.update(e)):null,i?n("history",i.version?`Go back to ${i.version}`:"Go back",()=>t.goBack(e)):null,r.repair?n("refresh","Reinstall",()=>t.reinstall(
-e)):null]}o(C1,"changeRows");function R1({ctx:e,game:t,image:n,busy:r,changes:i,deviceOp:s,hardwareOn:l,onInstall:c,onCheck:d,onDelete:u,onPlay:p,onMakeCover:f}){let[m,h]=M(!1),[b,y]=M(!1),x=F(null),K=t.
-displayTitle||t.title,v=N1(e,t,p),E=!["failed","unbuilt","romChanged"].includes(t.state),w=t.card??null,S=n?.cover??t.cover,C=w?.complete&&(t.imageVersion?S:!0),R=!dt(t),B=la(t,{hardwareOn:l,busy:r});
+e)):null]}o(N1,"changeRows");function B1({ctx:e,game:t,image:n,busy:r,changes:i,deviceOp:s,hardwareOn:l,onInstall:c,onCheck:d,onDelete:u,onPlay:p,onMakeCover:f}){let[m,h]=M(!1),[b,y]=M(!1),x=F(null),K=t.
+displayTitle||t.title,v=E1(e,t,p),E=!["failed","unbuilt","romChanged"].includes(t.state),w=t.card??null,S=n?.cover??t.cover,C=w?.complete&&(t.imageVersion?S:!0),R=!dt(t),N=la(t,{hardwareOn:l,busy:r});
 U(()=>{if(!m)return;let k=o(()=>[...x.current?.querySelectorAll?.(".cs-gmenu button:not(:disabled)")??[]],"items"),A=o(D=>{x.current&&!x.current.contains(D.target)&&h(!1)},"onDown"),I=o(D=>{if(D.key===
-"Escape")h(!1),x.current?.querySelector(".cs-split .caret")?.focus?.();else if(D.key==="ArrowDown"||D.key==="ArrowUp"){let W=k(),j=W.indexOf(document.activeElement);D.preventDefault(),W[(j+(D.key==="A\
-rrowDown"?1:W.length-1))%W.length]?.focus?.()}},"onKey");return k()[0]?.focus?.(),window.addEventListener("mousedown",A),window.addEventListener("keydown",I),()=>{window.removeEventListener("mousedown",
-A),window.removeEventListener("keydown",I)}},[m]);let N=o(async k=>{h(!1),y(!0);try{await k()}finally{y(!1)}},"run"),T=o((k,A,I,{disabled:D=!1,why:W}={})=>g("button",{disabled:D,onClick:o(()=>{N(I)},"\
-onClick"),role:"menuitem",title:W,type:"button",children:[a(q,{name:k,size:13}),a("span",{children:A}),W&&D?a("em",{children:W}):null]},A),"item"),O=[...C1(t,i,T),t.state==="changed"&&t.webExport?T("p\
-lay","Play last build",()=>p(t.id)):null,E?T("desktop-download","Install on Chromatic",()=>c(t),{disabled:!!B,why:B??void 0}):null,s?.outcome==="unknown"&&d?T("question","Check",()=>d(t)):null,R?T("co\
-mment-discussion","Open its chat",()=>tn(e,t)):null,R&&!C&&f?T("sparkle",S?"Finish card":"Make cover art",()=>f(t)):null,t.projectRoot?T("folder-opened","Show in folder",()=>B1(e,t)):null,u?T("trash",
+"Escape")h(!1),x.current?.querySelector(".cs-split .caret")?.focus?.();else if(D.key==="ArrowDown"||D.key==="ArrowUp"){let q=k(),z=q.indexOf(document.activeElement);D.preventDefault(),q[(z+(D.key==="A\
+rrowDown"?1:q.length-1))%q.length]?.focus?.()}},"onKey");return k()[0]?.focus?.(),window.addEventListener("mousedown",A),window.addEventListener("keydown",I),()=>{window.removeEventListener("mousedown",
+A),window.removeEventListener("keydown",I)}},[m]);let B=o(async k=>{h(!1),y(!0);try{await k()}finally{y(!1)}},"run"),T=o((k,A,I,{disabled:D=!1,why:q}={})=>g("button",{disabled:D,onClick:o(()=>{B(I)},"\
+onClick"),role:"menuitem",title:q,type:"button",children:[a(G,{name:k,size:13}),a("span",{children:A}),q&&D?a("em",{children:q}):null]},A),"item"),O=[...N1(t,i,T),t.state==="changed"&&t.webExport?T("p\
+lay","Play last build",()=>p(t.id)):null,E?T("desktop-download","Install on Chromatic",()=>c(t),{disabled:!!N,why:N??void 0}):null,s?.outcome==="unknown"&&d?T("question","Check",()=>d(t)):null,R?T("co\
+mment-discussion","Open its chat",()=>tn(e,t)):null,R&&!C&&f?T("sparkle",S?"Finish card":"Make cover art",()=>f(t)):null,t.projectRoot?T("folder-opened","Show in folder",()=>S1(e,t)):null,u?T("trash",
 "Delete",()=>u(t),{disabled:r,why:r?"Busy":void 0}):null,a(aa,{name:"games.cardMenu",props:{ctx:e,game:t,hardwareOn:l,item:T}},"more")].filter(Boolean);return g("div",{className:"cs-split",ref:x,children:[
-a(ot,{label:v.title,children:g("button",{className:`main ${v.tone??"solid"}`,disabled:r||b||v.disabled===!0,onClick:o(()=>{N(v.run)},"onClick"),type:"button",children:[a(q,{name:v.icon,size:13}),v.label]})}),
-a("button",{"aria-expanded":m,"aria-haspopup":"menu","aria-label":`More for ${K}`,className:`caret ${v.tone??"solid"}`,disabled:r,onClick:o(()=>h(!m),"onClick"),type:"button",children:a(q,{name:"chevr\
-on-down",size:12})}),m&&!r?a("div",{"aria-label":`${K} actions`,className:"cs-gmenu",role:"menu",children:O}):null]})}o(R1,"GameActions");function M1({layout:e}){let t=[...e?.problems??[],...e?.warnings??
+a(ot,{label:v.title,children:g("button",{className:`main ${v.tone??"solid"}`,disabled:r||b||v.disabled===!0,onClick:o(()=>{B(v.run)},"onClick"),type:"button",children:[a(G,{name:v.icon,size:13}),v.label]})}),
+a("button",{"aria-expanded":m,"aria-haspopup":"menu","aria-label":`More for ${K}`,className:`caret ${v.tone??"solid"}`,disabled:r,onClick:o(()=>h(!m),"onClick"),type:"button",children:a(G,{name:"chevr\
+on-down",size:12})}),m&&!r?a("div",{"aria-label":`${K} actions`,className:"cs-gmenu",role:"menu",children:O}):null]})}o(B1,"GameActions");function C1({layout:e}){let t=[...e?.problems??[],...e?.warnings??
 []];return t.length?g("span",{className:`cs-gst ${e.problems?.length?"bad":"warn"}`,title:t.map(n=>n.message||n.path||n.code).join(`
-`),children:[a("i",{}),"Layout"]}):null}o(M1,"LayoutTag");function P1({folders:e}){return e?.length?g("span",{className:"cs-gst warn",title:e.join(`
-`),children:[a("i",{}),"Same id"]}):null}o(P1,"DuplicateTag");var T1={succeeded:"good",failed:"bad",refused:"bad",unknown:"bad"};function O1({game:e,job:t,deviceOp:n}){if(He(t))return g("span",{className:"\
+`),children:[a("i",{}),"Layout"]}):null}o(C1,"LayoutTag");function R1({folders:e}){return e?.length?g("span",{className:"cs-gst warn",title:e.join(`
+`),children:[a("i",{}),"Same id"]}):null}o(R1,"DuplicateTag");var M1={succeeded:"good",failed:"bad",refused:"bad",unknown:"bad"};function P1({game:e,job:t,deviceOp:n}){if(He(t))return g("span",{className:"\
 cs-gst change warn",children:[a("i",{}),dr(t)]});let r=ia(n),i=o((s,l)=>g("span",{className:`cs-gst change ${s}`,children:[a("i",{}),l]}),"tag");return Yt(n)?i("warn",r):n?.outcome==="unknown"?i("bad",
-r):e.install?.update?.available?i("good",Jh(e.install.update)):r?i(T1[n.outcome]??"bad",r):null}o(O1,"ChangeTag");function tg({ctx:e,game:t,job:n=null,changes:r=null,deviceOp:i=null,hardwareOn:s,onInstall:l,
-onCheck:c,onDelete:d,onPlay:u,onMakeCover:p}){let[f,m]=ar(t),h=t.displayTitle||t.title,b=t.card??null,y=He(n)||Yt(i),x=!["unbuilt","failed","romChanged"].includes(t.state),K=x&&!y,[v,E]=$h[t.state]??(t.
-state==="unchecked"?[]:$h.unbuilt),w=E?Qc(t,{kind:!1}):[],S=w[w.length-1];return g("article",{className:"cs-gcard",children:[a(zc,{disabled:!K,image:m,imageRef:f,label:K?`Play ${h}`:h,note:x?"Title sc\
+r):e.install?.update?.available?i("good",Zh(e.install.update)):r?i(M1[n.outcome]??"bad",r):null}o(P1,"ChangeTag");function eg({ctx:e,game:t,job:n=null,changes:r=null,deviceOp:i=null,hardwareOn:s,onInstall:l,
+onCheck:c,onDelete:d,onPlay:u,onMakeCover:p}){let[f,m]=ir(t),h=t.displayTitle||t.title,b=t.card??null,y=He(n)||Yt(i),x=!["unbuilt","failed","romChanged"].includes(t.state),K=x&&!y,[v,E]=_h[t.state]??(t.
+state==="unchecked"?[]:_h.unbuilt),w=E?Qc(t,{kind:!1}):[],S=w[w.length-1];return g("article",{className:"cs-gcard",children:[a(zc,{disabled:!K,image:m,imageRef:f,label:K?`Play ${h}`:h,note:x?"Title sc\
 reen after first play":"No build yet",onClick:o(()=>u(t.id),"onClick"),play:K,title:h}),g("div",{className:"info",children:[a("h3",{title:h,children:h}),t.state==="failed"&&t.error?a("p",{className:"c\
 s-gtag bad",title:t.error,children:t.error}):b?.tagline?a("p",{className:"cs-gtag",title:[b.description||b.tagline,b.genres?.length?b.genres.join(" · "):null].filter(Boolean).join(`
 `),children:b.tagline}):a("p",{className:"cs-gtag none",children:"No description yet"}),g("div",{className:"cs-gline",title:w.join(" · "),children:[E?g("span",{className:`cs-gst ${v}`,children:[a("i",
-{}),E]}):null,a("span",{children:S}),a(O1,{deviceOp:i,game:t,job:n}),a(M1,{layout:t.layout}),a(P1,{folders:t.duplicateId})]})]}),a(R1,{ctx:e,game:t,image:m,busy:y,changes:r,deviceOp:i,hardwareOn:s,onCheck:c,
-onDelete:d,onInstall:l,onMakeCover:p,onPlay:u})]})}o(tg,"GameCard");var fr=he(null),I1={OUTSIDE_GAMES:"Not in the games folder",NESTED_GAME:"Holds another game",NO_ROM_SHA:"No checksum from its author",NO_CHECKED_ROM:"Its checked ROM is gone"};async function rg(e){let t={
+{}),E]}):null,a("span",{children:S}),a(P1,{deviceOp:i,game:t,job:n}),a(C1,{layout:t.layout}),a(R1,{folders:t.duplicateId})]})]}),a(B1,{ctx:e,game:t,image:m,busy:y,changes:r,deviceOp:i,hardwareOn:s,onCheck:c,
+onDelete:d,onInstall:l,onMakeCover:p,onPlay:u})]})}o(eg,"GameCard");var fr=he(null),T1={OUTSIDE_GAMES:"Not in the games folder",NESTED_GAME:"Holds another game",NO_ROM_SHA:"No checksum from its author",NO_CHECKED_ROM:"Its checked ROM is gone"};async function ng(e){let t={
 game:e,plan:null};fr.set(t);let n;try{n=await Oe(Hs,{action:"plan",id:e.id})}catch(r){n={ok:!1,error:Je(r,"delete games")}}if(fr.get()===t){if(n?.ok!==!0){fr.set(null),P.notify({kind:"error",message:n?.
-error||"The game could not be read."});return}fr.set({game:e,plan:n})}}o(rg,"askDelete");var ng=o((e,t)=>t?"Delete":{game:"Game",source:"Source",everything:"Both"}[e],"label");function D1(e,t){return t.
-trash?.ok===!1?"No trash for this folder":t.busy?"Busy":e.ok?null:I1[e.code]??"Not now"}o(D1,"why");function sg({ctx:e}){let t=re(fr),n=t?.plan,r=t?t.game.displayTitle||t.game.title:"",i=o(async l=>{fr.
-set(null);let c=await ur(e,Hs,{action:"delete",id:t.game.id,part:l,revision:n.revision});c.error&&P.notify({kind:"error",message:c.error})},"choose"),s=n?n.choices.map(l=>{let c=D1(l,n);return a(G,{disabled:!!c,
-onClick:o(()=>{i(l.part)},"onClick"),size:"sm",title:c??void 0,variant:"destructive",children:c?g("span",{children:[ng(l.part,n.choices.length===1),a("em",{className:"cs-why",children:c})]}):ng(l.part,
+error||"The game could not be read."});return}fr.set({game:e,plan:n})}}o(ng,"askDelete");var tg=o((e,t)=>t?"Delete":{game:"Game",source:"Source",everything:"Both"}[e],"label");function O1(e,t){return t.
+trash?.ok===!1?"No trash for this folder":t.busy?"Busy":e.ok?null:T1[e.code]??"Not now"}o(O1,"why");function rg({ctx:e}){let t=ne(fr),n=t?.plan,r=t?t.game.displayTitle||t.game.title:"",i=o(async l=>{fr.
+set(null);let c=await ur(e,Hs,{action:"delete",id:t.game.id,part:l,revision:n.revision});c.error&&P.notify({kind:"error",message:c.error})},"choose"),s=n?n.choices.map(l=>{let c=O1(l,n);return a(W,{disabled:!!c,
+onClick:o(()=>{i(l.part)},"onClick"),size:"sm",title:c??void 0,variant:"destructive",children:c?g("span",{children:[tg(l.part,n.choices.length===1),a("em",{className:"cs-why",children:c})]}):tg(l.part,
 n.choices.length===1)},l.part)}):[];return a(Jt,{open:!!t,onOpenChange:o(l=>{l||fr.set(null)},"onOpenChange"),children:t?g(_t,{className:"cs-delete",children:[a(Tt,{children:a(Ot,{children:`Delete ${r}\
-?`})}),n?null:a(Fe,{quiet:!0,children:"Reading the game…"}),a(Pt,{children:[...s,a(G,{onClick:o(()=>fr.set(null),"onClick"),size:"sm",variant:"outline",children:"Cancel"},"cancel")]})]}):null})}o(sg,
-"DeleteDialog");var og=o(e=>[`Player ${e?.player??"?"}`,e?.location].filter(Boolean).join(" · "),"deviceName");function U1(e){if(!e)return null;let t=e.gameVersion??String(e.romSha256??"").slice(0,12),n=e.device?.player?
-` (Player ${e.device.player})`:"";return`Last flashed from this computer: ${t}${n}`}o(U1,"lastFlashedLine");function da({label:e,value:t,mono:n=!1}){return g("div",{className:"cs-flash-fact",children:[
+?`})}),n?null:a(Fe,{quiet:!0,children:"Reading the game…"}),a(Pt,{children:[...s,a(W,{onClick:o(()=>fr.set(null),"onClick"),size:"sm",variant:"outline",children:"Cancel"},"cancel")]})]}):null})}o(rg,
+"DeleteDialog");var sg=o(e=>[`Player ${e?.player??"?"}`,e?.location].filter(Boolean).join(" · "),"deviceName");function I1(e){if(!e)return null;let t=e.gameVersion??String(e.romSha256??"").slice(0,12),n=e.device?.player?
+` (Player ${e.device.player})`:"";return`Last flashed from this computer: ${t}${n}`}o(I1,"lastFlashedLine");function da({label:e,value:t,mono:n=!1}){return g("div",{className:"cs-flash-fact",children:[
 a("dt",{children:e}),a("dd",{className:n?"mono":void 0,children:t})]})}o(da,"Fact");function ua({diagnostics:e}){return e?.length?a("ul",{className:"cs-flash-notes",children:e.map((t,n)=>a("li",{children:t?.
-message??String(t)},n))}):null}o(ua,"Notes");function q1(e){if(e.step==="finding")return a(Fe,{children:"Looking for your Chromatic…"});if(e.step==="none")return g("div",{className:"cs-col",children:[
+message??String(t)},n))}):null}o(ua,"Notes");function D1(e){if(e.step==="finding")return a(Fe,{children:"Looking for your Chromatic…"});if(e.step==="none")return g("div",{className:"cs-col",children:[
 a("p",{children:"No Chromatic found"}),a(ua,{diagnostics:e.diagnostics})]});if(e.step==="choose")return g("div",{className:"cs-col",children:[a("div",{className:"cs-flash-devices",role:"list",children:e.
-devices.map(t=>a(G,{onClick:o(()=>{jc(e,t.choice)},"onClick"),role:"listitem",size:"sm",variant:"outline",children:og(t)},t.choice))}),a(ua,{diagnostics:e.diagnostics})]});if(e.step==="confirm"||e.step===
-"sending"){let t=e.facts;return g("div",{className:"cs-col",children:[g("dl",{className:"cs-flash-facts",children:[a(da,{label:"Version",value:t.version??"—"}),a(da,{label:"Device",value:og(t.device)}),
-a(da,{label:"ROM size",value:pt(t.sizeBytes,{unit:"KB"})}),a(da,{label:"SHA-256",mono:!0,value:t.sha256})]}),t.lastFlashed?a("p",{className:"cs-faint",children:U1(t.lastFlashed)}):null,a("p",{className:"\
+devices.map(t=>a(W,{onClick:o(()=>{jc(e,t.choice)},"onClick"),role:"listitem",size:"sm",variant:"outline",children:sg(t)},t.choice))}),a(ua,{diagnostics:e.diagnostics})]});if(e.step==="confirm"||e.step===
+"sending"){let t=e.facts;return g("div",{className:"cs-col",children:[g("dl",{className:"cs-flash-facts",children:[a(da,{label:"Version",value:t.version??"—"}),a(da,{label:"Device",value:sg(t.device)}),
+a(da,{label:"ROM size",value:pt(t.sizeBytes,{unit:"KB"})}),a(da,{label:"SHA-256",mono:!0,value:t.sha256})]}),t.lastFlashed?a("p",{className:"cs-faint",children:I1(t.lastFlashed)}):null,a("p",{className:"\
 cs-flash-warn",role:"note",children:"This erases the game data on the cartridge, saves included."}),a(ua,{diagnostics:e.diagnostics})]})}return g("div",{className:"cs-col",children:[a(Fe,{children:"Re\
-ading the game…"}),a(ua,{diagnostics:e.diagnostics})]})}o(q1,"body");function G1(e){let t=a(G,{disabled:e.step==="sending",onClick:ca,size:"sm",variant:"outline",children:"Cancel"},"cancel");return e.
-step==="none"?[a(G,{onClick:o(()=>{ko(e.game,e.surface)},"onClick"),size:"sm",variant:"default",children:"Try again"},"again"),t]:e.step==="confirm"||e.step==="sending"?[a(G,{disabled:e.step==="sendin\
-g",onClick:o(()=>{Hh(e)},"onClick"),size:"sm",variant:"default",children:"Install"},"install"),t]:[t]}o(G1,"actions");function Xc({surface:e}){let t=Yh(),n=!!(t&&t.surface===e);return a(Jt,{open:n,onOpenChange:o(
-r=>{r||ca()},"onOpenChange"),children:n?g(_t,{className:"cs-flash",children:[a(Tt,{children:a(Ot,{children:t.facts?.title||t.game.displayTitle||t.game.title})}),q1(t),a(Pt,{children:G1(t)})]}):null})}
-o(Xc,"FlashDialog");var W1=[["keep_mine","Keep mine"],["take_theirs","Take theirs"],["keep_both","Keep both"]];function z1(e,t,n){let r=t.expect?.baseline??{},i=e?pr(n,e):null;return!e||He(i)&&i.id!==t.id||e.install?.commit!==
-r.commit||e.install?.mode!==r.mode}o(z1,"changedSince");function ig({ctx:e,jobs:t,games:n}){let r=Vc(e),i=Object.values(t).find(d=>d.state==="needsChoice"&&r[d.id])??null,s=i?n.find(d=>d.id===i.game)??
-null:null,l=i?z1(s,i,t):!1;U(()=>{i&&l&&cr(e,i.id)},[i?.id,l]);let c=o(async d=>{let u=r[i.id];if(cr(e,i.id),d==="keep_mine"||!u)return;let p=await ur(e,u.method,{...u.params,choice:d,expect:i.expect});
+ading the game…"}),a(ua,{diagnostics:e.diagnostics})]})}o(D1,"body");function U1(e){let t=a(W,{disabled:e.step==="sending",onClick:ca,size:"sm",variant:"outline",children:"Cancel"},"cancel");return e.
+step==="none"?[a(W,{onClick:o(()=>{ko(e.game,e.surface)},"onClick"),size:"sm",variant:"default",children:"Try again"},"again"),t]:e.step==="confirm"||e.step==="sending"?[a(W,{disabled:e.step==="sendin\
+g",onClick:o(()=>{Yh(e)},"onClick"),size:"sm",variant:"default",children:"Install"},"install"),t]:[t]}o(U1,"actions");function Xc({surface:e}){let t=Lh(),n=!!(t&&t.surface===e);return a(Jt,{open:n,onOpenChange:o(
+r=>{r||ca()},"onOpenChange"),children:n?g(_t,{className:"cs-flash",children:[a(Tt,{children:a(Ot,{children:t.facts?.title||t.game.displayTitle||t.game.title})}),D1(t),a(Pt,{children:U1(t)})]}):null})}
+o(Xc,"FlashDialog");var q1=[["keep_mine","Keep mine"],["take_theirs","Take theirs"],["keep_both","Keep both"]];function G1(e,t,n){let r=t.expect?.baseline??{},i=e?pr(n,e):null;return!e||He(i)&&i.id!==t.id||e.install?.commit!==
+r.commit||e.install?.mode!==r.mode}o(G1,"changedSince");function og({ctx:e,jobs:t,games:n}){let r=Vc(e),i=Object.values(t).find(d=>d.state==="needsChoice"&&r[d.id])??null,s=i?n.find(d=>d.id===i.game)??
+null:null,l=i?G1(s,i,t):!1;U(()=>{i&&l&&cr(e,i.id)},[i?.id,l]);let c=o(async d=>{let u=r[i.id];if(cr(e,i.id),d==="keep_mine"||!u)return;let p=await ur(e,u.method,{...u.params,choice:d,expect:i.expect});
 p.error&&P.notify({kind:"error",message:p.error})},"choose");return a(Jt,{open:!!(i&&!l),onOpenChange:o(d=>{!d&&i&&cr(e,i.id)},"onOpenChange"),children:g(_t,{className:"cs-dl-choice",children:[a(Tt,{children:a(
-Ot,{children:"You edited this game"})}),a(Pt,{children:W1.map(([d,u])=>a(G,{onClick:o(()=>{c(d)},"onClick"),size:"sm",variant:d==="keep_mine"?"outline":"default",children:u},d))})]})})}o(ig,"ChoiceDia\
-log");var F1=66e4;function ag(){let[e,t]=M(""),[n,r]=M(null),[i,s]=M(null),l=F(""),c=F(0);return{link:e,change:o(p=>{l.current=p,t(p),s(f=>f&&f.link!==p.trim()?null:f)},"change"),reading:n,read:o(async()=>{
-let p=l.current.trim();if(!p)return;let f=++c.current,m;r(p);try{m={link:p,answer:await Oe(ku,{link:p},F1)}}catch(h){m={link:p,error:Je(h,"read game links")}}f===c.current&&(r(null),l.current.trim()===
-p&&s(m))},"read"),review:i,close:o(()=>s(null),"close")}}o(ag,"useLinkReview");function lg({review:e}){let t=e.reading!==null&&e.reading===e.link.trim();return g("div",{className:"cs-dl-link",children:[
+Ot,{children:"You edited this game"})}),a(Pt,{children:q1.map(([d,u])=>a(W,{onClick:o(()=>{c(d)},"onClick"),size:"sm",variant:d==="keep_mine"?"outline":"default",children:u},d))})]})})}o(og,"ChoiceDia\
+log");var W1=66e4;function ig(){let[e,t]=M(""),[n,r]=M(null),[i,s]=M(null),l=F(""),c=F(0);return{link:e,change:o(p=>{l.current=p,t(p),s(f=>f&&f.link!==p.trim()?null:f)},"change"),reading:n,read:o(async()=>{
+let p=l.current.trim();if(!p)return;let f=++c.current,m;r(p);try{m={link:p,answer:await Oe(ku,{link:p},W1)}}catch(h){m={link:p,error:Je(h,"read game links")}}f===c.current&&(r(null),l.current.trim()===
+p&&s(m))},"read"),review:i,close:o(()=>s(null),"close")}}o(ig,"useLinkReview");function ag({review:e}){let t=e.reading!==null&&e.reading===e.link.trim();return g("div",{className:"cs-dl-link",children:[
 a("input",{"aria-label":"Game link",onChange:o(n=>e.change(n.target.value),"onChange"),onKeyDown:o(n=>{n.key==="Enter"&&(n.preventDefault(),t||e.read())},"onKeyDown"),placeholder:"Game link",spellCheck:!1,
-value:e.link}),a(G,{disabled:t||!e.link.trim(),onClick:o(()=>{e.read()},"onClick"),size:"sm",variant:"outline",children:t?"Reading…":"Read"})]})}o(lg,"LinkBox");function j1(e){return e.trash?.ok===!1?"No trash for this folder":e.busy?"Busy":e.choices?.find(t=>t.part==="everything")?.ok===!1?"Not now":null}o(j1,"blocker");var L1=60,cg=o(e=>e.toLowerCase().toUpperCase().
-toLowerCase(),"fold");function Y1(e,t){return[...e].length>L1?"Too long":t.some(n=>cg(n)===cg(e))?"Taken":null}o(Y1,"titleBlocker");var H1=o((e,t)=>`${e} ${t}${e===1?"":"s"}`,"plural");function Zc({title:e,
-items:t}){return t.length?g("section",{children:[a("h4",{children:e}),a("ul",{children:t.map(n=>a("li",{children:n},n))})]}):null}o(Zc,"List");function V1({changes:e,plan:t}){let n=t.chats?.length??0;
-return g("div",{className:"cs-dl-changes",children:[a(Zc,{items:[...e.deleted,...n?[H1(n,"chat")]:[]],title:"Deleted"}),a(Zc,{items:e.replaced,title:"Replaced"}),a(Zc,{items:e.added,title:"Added"})]})}
-o(V1,"Changes");function dg({conflict:e,mode:t,onChoose:n,onClose:r}){let[i,s]=M(null),{holder:l,rename:c}=e,d=t?e.changes?.[t]:null,u=i?.plan,[p,f]=M(()=>new Set);U(()=>f(new Set),[e]),U(()=>rs("game\
+value:e.link}),a(W,{disabled:t||!e.link.trim(),onClick:o(()=>{e.read()},"onClick"),size:"sm",variant:"outline",children:t?"Reading…":"Read"})]})}o(ag,"LinkBox");function z1(e){return e.trash?.ok===!1?"No trash for this folder":e.busy?"Busy":e.choices?.find(t=>t.part==="everything")?.ok===!1?"Not now":null}o(z1,"blocker");var F1=60,lg=o(e=>e.toLowerCase().toUpperCase().
+toLowerCase(),"fold");function j1(e,t){return[...e].length>F1?"Too long":t.some(n=>lg(n)===lg(e))?"Taken":null}o(j1,"titleBlocker");var L1=o((e,t)=>`${e} ${t}${e===1?"":"s"}`,"plural");function Zc({title:e,
+items:t}){return t.length?g("section",{children:[a("h4",{children:e}),a("ul",{children:t.map(n=>a("li",{children:n},n))})]}):null}o(Zc,"List");function Y1({changes:e,plan:t}){let n=t.chats?.length??0;
+return g("div",{className:"cs-dl-changes",children:[a(Zc,{items:[...e.deleted,...n?[L1(n,"chat")]:[]],title:"Deleted"}),a(Zc,{items:e.replaced,title:"Replaced"}),a(Zc,{items:e.added,title:"Added"})]})}
+o(Y1,"Changes");function cg({conflict:e,mode:t,onChoose:n,onClose:r}){let[i,s]=M(null),{holder:l,rename:c}=e,d=t?e.changes?.[t]:null,u=i?.plan,[p,f]=M(()=>new Set);U(()=>f(new Set),[e]),U(()=>rs("game\
 s.removed",E=>{E?.left&&f(w=>new Set(w).add(E.id))}),[]);let m=o(()=>{s(null),r()},"close"),h=o(E=>{s(null),n(E)},"choose"),b=o(async()=>{let E={plan:null};s(E);let w;try{w=await Oe(Hs,{action:"plan",
 id:l.id})}catch(S){w={ok:!1,error:Je(S,"overwrite games")}}if(w?.ok!==!0){m(),P.notify({kind:"error",message:w?.error||"The game could not be read."});return}s(S=>S===E?{plan:w}:S)},"overwrite"),y=o(()=>[
-a(Tt,{children:a(Ot,{children:`You already have ${l.title}`})},"head"),a(Pt,{children:[a(G,{onClick:o(()=>{b()},"onClick"),size:"sm",variant:"destructive",children:"Overwrite"},"overwrite"),a(G,{onClick:o(
-()=>s({title:c.title}),"onClick"),size:"sm",variant:"default",children:"Rename"},"rename"),a(G,{onClick:m,size:"sm",variant:"outline",children:"Skip"},"skip")]},"foot")],"asking"),x=o(()=>{let E=u?j1(
-u):null;return[a(Tt,{children:a(Ot,{children:`Overwrite ${l.title}?`})},"head"),u?a(V1,{changes:d,plan:u},"changes"):a(Fe,{quiet:!0,children:"Reading the game…"},"reading"),a(Pt,{children:[a(G,{disabled:!u||
+a(Tt,{children:a(Ot,{children:`You already have ${l.title}`})},"head"),a(Pt,{children:[a(W,{onClick:o(()=>{b()},"onClick"),size:"sm",variant:"destructive",children:"Overwrite"},"overwrite"),a(W,{onClick:o(
+()=>s({title:c.title}),"onClick"),size:"sm",variant:"default",children:"Rename"},"rename"),a(W,{onClick:m,size:"sm",variant:"outline",children:"Skip"},"skip")]},"foot")],"asking"),x=o(()=>{let E=u?z1(
+u):null;return[a(Tt,{children:a(Ot,{children:`Overwrite ${l.title}?`})},"head"),u?a(Y1,{changes:d,plan:u},"changes"):a(Fe,{quiet:!0,children:"Reading the game…"},"reading"),a(Pt,{children:[a(W,{disabled:!u||
 !!E,onClick:o(()=>h({choice:"overwrite",holder:l.id,revision:u.revision}),"onClick"),size:"sm",title:E??void 0,variant:"destructive",children:E?g("span",{children:["Overwrite",a("em",{className:"cs-wh\
-y",children:E})]}):"Overwrite"},"overwrite"),a(G,{onClick:m,size:"sm",variant:"outline",children:"Cancel"},"cancel")]},"foot")]},"confirmation"),K=o(()=>{let E=i.title.trim(),w=Y1(E,c.taken.filter(R=>!p.
+y",children:E})]}):"Overwrite"},"overwrite"),a(W,{onClick:m,size:"sm",variant:"outline",children:"Cancel"},"cancel")]},"foot")]},"confirmation"),K=o(()=>{let E=i.title.trim(),w=j1(E,c.taken.filter(R=>!p.
 has(R.id)).map(R=>R.title)),S=!!E&&!w,C=o(()=>{S&&h({choice:"rename",holder:l.id,title:E})},"submit");return[a(Tt,{children:a(Ot,{children:"Rename"})},"head"),a(Ho,{"aria-label":"Title",autoFocus:!0,onChange:o(
 R=>s({title:R.target.value}),"onChange"),onFocus:o(R=>R.target.select(),"onFocus"),onKeyDown:o(R=>{R.key==="Enter"&&!R.nativeEvent?.isComposing&&(R.preventDefault(),C())},"onKeyDown"),value:i.title},"\
-title"),a(Pt,{children:[a(G,{disabled:!S,onClick:C,size:"sm",title:w??void 0,variant:"default",children:w?g("span",{children:["Rename",a("em",{className:"cs-why",children:w})]}):"Rename"},"rename"),a(
-G,{onClick:m,size:"sm",variant:"outline",children:"Cancel"},"cancel")]},"foot")]},"renaming");return a(Jt,{open:!!(t&&d),onOpenChange:o(E=>{E||m()},"onOpenChange"),children:t&&d?a(_t,{className:"cs-dl\
--conflict",children:o(()=>i===null?y():"title"in i?K():x(),"shown")()}):null})}o(dg,"ConflictDialog");var ug=[["game","Install game"],["game+source","Install game + source"]];function pg(e){return e?e.ok?null:e.problems?.[0]?.message??"This game cannot be installed this way.":"This game has no source \
-to install."}o(pg,"blocker");var Jc=o(e=>pt(e,e<1e6?{unit:"KB"}:{}),"bytes");function Q1(e,t){let n=o(i=>e.modes?.[i]?.size,"size"),r=e.modes?.["game+source"]?.ok?n("game+source"):null;return t?n(t.mode)?
-Jc(n(t.mode)):null:[n("game")?Jc(n("game")):null,r?`${Jc(r)} with source`:null].filter(Boolean).join(", ")||null}o(Q1,"sizes");function X1(e){let t=new Set;return[...e.problems??[],...Object.values(e.
-modes??{}).flatMap(r=>r?.problems??[]),...e.warnings??[]].filter(r=>{let i=r.message??r.code;return t.has(i)?!1:t.add(i)})}o(X1,"findings");function fg({ctx:e,answer:t,jobs:n,games:r,onClose:i}){let[s,
-l]=M(null),[c,d]=M(null),u=s?n[s.requestId]:null,p=Object.values(n).find(N=>N.kind==="install"&&N.game===t.id&&He(N))??null,m=(t.alreadyInstalled??[]).find(N=>N.sameSource)??null,h=m?null:t.conflict??
-null,b=m?.id??h?.holder.id,y=b?r.find(N=>N.id===b):null,x=y?pr(n,y):null,K=u?.state==="failed"&&u.error?.code==="SOURCE_MOVED",v=He(u)||He(x)||!!p;U(()=>{(u?.state==="succeeded"||u?.state==="needsChoi\
-ce")&&i()},[u?.state]);let E=o(async(N,T={})=>{let O={source:t.source,commit:t.commit,mode:N,title:t.title,identity:t.id,...T},k=await ur(e,Ku,O);k.error?P.notify({kind:"error",message:k.error}):l({requestId:k.
-job?.id??k.requestId,mode:N})},"install"),w=o((N,T,O,k)=>a("span",{title:O??void 0,children:a(G,{disabled:!!O||v||K,onClick:k,size:"sm",variant:N==="game"?"default":"outline",children:He(u)&&s?.mode===
-N?dr(u):T})},N),"button"),S=!!m&&m.ref===t.source?.ref&&m.commit===t.commit,C=m?[S?w("installed","Installed","This version is installed.",null):w(m.mode,"Update",pg(t.modes?.[m.mode]),()=>E(m.mode,{holder:m.
-id}))]:ug.map(([N,T])=>w(N,T,pg(t.modes?.[N]),()=>h?d(N):E(N))),R=S?[]:m?[m.mode]:ug.map(([N])=>N),B=t.containsCode&&R.includes("game+source")?g("span",{className:"cs-gst warn",title:(t.plugins??[]).join(
+title"),a(Pt,{children:[a(W,{disabled:!S,onClick:C,size:"sm",title:w??void 0,variant:"default",children:w?g("span",{children:["Rename",a("em",{className:"cs-why",children:w})]}):"Rename"},"rename"),a(
+W,{onClick:m,size:"sm",variant:"outline",children:"Cancel"},"cancel")]},"foot")]},"renaming");return a(Jt,{open:!!(t&&d),onOpenChange:o(E=>{E||m()},"onOpenChange"),children:t&&d?a(_t,{className:"cs-dl\
+-conflict",children:o(()=>i===null?y():"title"in i?K():x(),"shown")()}):null})}o(cg,"ConflictDialog");var dg=[["game","Install game"],["game+source","Install game + source"]];function ug(e){return e?e.ok?null:e.problems?.[0]?.message??"This game cannot be installed this way.":"This game has no source \
+to install."}o(ug,"blocker");var Jc=o(e=>pt(e,e<1e6?{unit:"KB"}:{}),"bytes");function H1(e,t){let n=o(i=>e.modes?.[i]?.size,"size"),r=e.modes?.["game+source"]?.ok?n("game+source"):null;return t?n(t.mode)?
+Jc(n(t.mode)):null:[n("game")?Jc(n("game")):null,r?`${Jc(r)} with source`:null].filter(Boolean).join(", ")||null}o(H1,"sizes");function V1(e){let t=new Set;return[...e.problems??[],...Object.values(e.
+modes??{}).flatMap(r=>r?.problems??[]),...e.warnings??[]].filter(r=>{let i=r.message??r.code;return t.has(i)?!1:t.add(i)})}o(V1,"findings");function pg({ctx:e,answer:t,jobs:n,games:r,onClose:i}){let[s,
+l]=M(null),[c,d]=M(null),u=s?n[s.requestId]:null,p=Object.values(n).find(B=>B.kind==="install"&&B.game===t.id&&He(B))??null,m=(t.alreadyInstalled??[]).find(B=>B.sameSource)??null,h=m?null:t.conflict??
+null,b=m?.id??h?.holder.id,y=b?r.find(B=>B.id===b):null,x=y?pr(n,y):null,K=u?.state==="failed"&&u.error?.code==="SOURCE_MOVED",v=He(u)||He(x)||!!p;U(()=>{(u?.state==="succeeded"||u?.state==="needsChoi\
+ce")&&i()},[u?.state]);let E=o(async(B,T={})=>{let O={source:t.source,commit:t.commit,mode:B,title:t.title,identity:t.id,...T},k=await ur(e,Ku,O);k.error?P.notify({kind:"error",message:k.error}):l({requestId:k.
+job?.id??k.requestId,mode:B})},"install"),w=o((B,T,O,k)=>a("span",{title:O??void 0,children:a(W,{disabled:!!O||v||K,onClick:k,size:"sm",variant:B==="game"?"default":"outline",children:He(u)&&s?.mode===
+B?dr(u):T})},B),"button"),S=!!m&&m.ref===t.source?.ref&&m.commit===t.commit,C=m?[S?w("installed","Installed","This version is installed.",null):w(m.mode,"Update",ug(t.modes?.[m.mode]),()=>E(m.mode,{holder:m.
+id}))]:dg.map(([B,T])=>w(B,T,ug(t.modes?.[B]),()=>h?d(B):E(B))),R=S?[]:m?[m.mode]:dg.map(([B])=>B),N=t.containsCode&&R.includes("game+source")?g("span",{className:"cs-gst warn",title:(t.plugins??[]).join(
 `
 `)||void 0,children:[a("i",{}),"Contains code"]},"code"):null;return g("article",{"aria-label":t.title,className:"cs-dl-review",children:[t.cover?a("img",{alt:`${t.title} cover art`,className:"cover",
-src:t.cover}):null,g("div",{className:"cs-col",children:[a("h3",{children:t.title}),a("p",{className:"cs-dl-meta",children:[t.author,t.version,Q1(t,m),t.licence].filter(Boolean).join(" · ")}),a("ul",
-{className:"cs-dl-findings",children:X1(t).map(N=>a("li",{children:N.message},N.message??N.code))}),g("div",{className:"cs-dl-actions",children:[...C,p&&!(He(u)&&p.id===u.id)?g("span",{className:"cs-g\
-st",children:[a("i",{}),dr(p)]},"job"):null,B,a(G,{disabled:v,onClick:i,size:"sm",variant:"ghost",children:"Cancel"},"cancel")]})]}),h?a(dg,{conflict:h,mode:c,onChoose:o(N=>{let T=c;d(null),E(T,{conflict:N})},
-"onChoose"),onClose:o(()=>d(null),"onClose")}):null]})}o(fg,"ReviewCard");async function _c(e,t,n){let r=await ur(e,t,n);r.error&&P.notify({kind:"error",message:r.error})}o(_c,"changeGame");var mg=o(e=>({update:o(t=>_c(e,_a,{id:t.id}),"update"),goBack:o(t=>_c(e,wu,{id:t.id}),
-"goBack"),reinstall:o(t=>_c(e,_a,{id:t.id,repair:!0}),"reinstall")}),"gameChanges");function Z1({review:e}){let t=e.review;if(!t)return null;let n=t.error??(t.answer?.ok===!1&&!t.answer.problems?t.answer.
+src:t.cover}):null,g("div",{className:"cs-col",children:[a("h3",{children:t.title}),a("p",{className:"cs-dl-meta",children:[t.author,t.version,H1(t,m),t.licence].filter(Boolean).join(" · ")}),a("ul",
+{className:"cs-dl-findings",children:V1(t).map(B=>a("li",{children:B.message},B.message??B.code))}),g("div",{className:"cs-dl-actions",children:[...C,p&&!(He(u)&&p.id===u.id)?g("span",{className:"cs-g\
+st",children:[a("i",{}),dr(p)]},"job"):null,N,a(W,{disabled:v,onClick:i,size:"sm",variant:"ghost",children:"Cancel"},"cancel")]})]}),h?a(cg,{conflict:h,mode:c,onChoose:o(B=>{let T=c;d(null),E(T,{conflict:B})},
+"onChoose"),onClose:o(()=>d(null),"onClose")}):null]})}o(pg,"ReviewCard");async function _c(e,t,n){let r=await ur(e,t,n);r.error&&P.notify({kind:"error",message:r.error})}o(_c,"changeGame");var fg=o(e=>({update:o(t=>_c(e,_a,{id:t.id}),"update"),goBack:o(t=>_c(e,wu,{id:t.id}),
+"goBack"),reinstall:o(t=>_c(e,_a,{id:t.id,repair:!0}),"reinstall")}),"gameChanges");function Q1({review:e}){let t=e.review;if(!t)return null;let n=t.error??(t.answer?.ok===!1&&!t.answer.problems?t.answer.
 error:null);return n?a("p",{className:"cs-gtag bad",role:"alert",children:n}):t.answer?.ok===!1?a("ul",{className:"cs-dl-findings",role:"alert",children:t.answer.problems.map(r=>a("li",{children:r.message},
-r.message))}):null}o(Z1,"Read");function J1({job:e}){return g("article",{className:"cs-gcard",children:[a(vo,{disabled:!0,game:null,label:e.title,title:e.title}),g("div",{className:"info",children:[a(
-"h3",{title:e.title,children:e.title}),a("div",{className:"cs-gline",children:g("span",{className:"cs-gst warn",children:[a("i",{}),dr(e)]})})]})]})}o(J1,"Installing");function _1({jobs:e,games:t}){let n=Object.
+r.message))}):null}o(Q1,"Read");function X1({job:e}){return g("article",{className:"cs-gcard",children:[a(vo,{disabled:!0,game:null,label:e.title,title:e.title}),g("div",{className:"info",children:[a(
+"h3",{title:e.title,children:e.title}),a("div",{className:"cs-gline",children:g("span",{className:"cs-gst warn",children:[a("i",{}),dr(e)]})})]})]})}o(X1,"Installing");function Z1({jobs:e,games:t}){let n=Object.
 fromEntries(t.map(i=>[i.id,i.displayTitle||i.title])),r=[...t.map(i=>pr(e,i)),...Object.values(e).filter(i=>i.kind==="install")].filter(He).map(i=>`${n[i.game]??i.title}: ${dr(i)}`);return a("div",{"a\
-ria-live":"polite",className:"cs-sr",children:[...new Set(r)].join(". ")})}o(_1,"Announcer");function hg({ctx:e,cards:t=[],games:n,jobs:r}){let i=ag(),s=i.review?.answer?.ok?i.review.answer:null,l=Object.
+ria-live":"polite",className:"cs-sr",children:[...new Set(r)].join(". ")})}o(Z1,"Announcer");function mg({ctx:e,cards:t=[],games:n,jobs:r}){let i=ig(),s=i.review?.answer?.ok?i.review.answer:null,l=Object.
 values(r).filter(c=>c.kind==="install"&&He(c)&&c.game!==s?.id);return g("section",{"aria-label":"Downloaded",className:"cs-dl",children:[g("div",{className:"cs-dl-head",children:[a("h3",{className:"cs\
--dl-title",children:"Downloaded"}),a(lg,{review:i})]}),a(Z1,{review:i}),s?a(fg,{ctx:e,answer:s,games:n,jobs:r,onClose:i.close},`${i.review.link}:${s.commit}`):null,t.length||l.length?a("div",{className:"\
-cs-shelf",children:[...t,...l.map(c=>a(J1,{job:c},c.id))]}):null,a(ig,{ctx:e,games:n,jobs:r}),a(_1,{games:n,jobs:r})]})}o(hg,"Downloaded");function $1({hardwareOn:e,onSetUpDevice:t}){return e?g("div",{className:"cs-dev on",children:[a("span",{className:"dot"}),a("span",{className:"nm",children:"Chromatic hardware tools are on"})]}):g("di\
-v",{className:"cs-dev",children:[a("span",{className:"dot"}),a("span",{className:"nm",children:"Playing in the emulator."}),a("span",{className:"cs-grow"}),a(G,{onClick:t,size:"sm",variant:"outline",children:"\
-Set up my Chromatic"})]})}o($1,"DeviceStrip");function gg({ctx:e,game:t,hardwareOn:n,label:r="Install"}){let{ops:i}=Gc([t]),s=la(t,{hardwareOn:n,busy:He(t.job)||Yt(i[t.id]??t.deviceOp)});return[a(ws,{
-disabled:!!s,icon:"desktop-download",run:o(()=>ko(t,"bar"),"run"),title:s??void 0,variant:"outline",children:r},"install"),a(Xc,{surface:"bar"},"dialog")]}o(gg,"InstallButton");function ew({hardwareOn:e,
+-dl-title",children:"Downloaded"}),a(ag,{review:i})]}),a(Q1,{review:i}),s?a(pg,{ctx:e,answer:s,games:n,jobs:r,onClose:i.close},`${i.review.link}:${s.commit}`):null,t.length||l.length?a("div",{className:"\
+cs-shelf",children:[...t,...l.map(c=>a(X1,{job:c},c.id))]}):null,a(og,{ctx:e,games:n,jobs:r}),a(Z1,{games:n,jobs:r})]})}o(mg,"Downloaded");function J1({hardwareOn:e,onSetUpDevice:t}){return e?g("div",{className:"cs-dev on",children:[a("span",{className:"dot"}),a("span",{className:"nm",children:"Chromatic hardware tools are on"})]}):g("di\
+v",{className:"cs-dev",children:[a("span",{className:"dot"}),a("span",{className:"nm",children:"Playing in the emulator."}),a("span",{className:"cs-grow"}),a(W,{onClick:t,size:"sm",variant:"outline",children:"\
+Set up my Chromatic"})]})}o(J1,"DeviceStrip");function hg({ctx:e,game:t,hardwareOn:n,label:r="Install"}){let{ops:i}=Gc([t]),s=la(t,{hardwareOn:n,busy:He(t.job)||Yt(i[t.id]??t.deviceOp)});return[a(ws,{
+disabled:!!s,icon:"desktop-download",run:o(()=>ko(t,"bar"),"run"),title:s??void 0,variant:"outline",children:r},"install"),a(Xc,{surface:"bar"},"dialog")]}o(hg,"InstallButton");function _1({hardwareOn:e,
 onSetUpDevice:t}){return e?g("span",{className:"cs-hwchip on",children:[a("i",{}),"Chromatic tools on"]}):g("button",{className:"cs-hwchip",onClick:t,type:"button",children:[a("i",{}),"Emulator only ·\
- Set up my Chromatic"]})}o(ew,"DeviceChip");function tw({games:e,ops:t}){let n=e.map(r=>[r,ia(t[r.id]??r.deviceOp)]).filter(([,r])=>r);return a("div",{"aria-live":"polite",className:"cs-sr",children:n.
-map(([r,i])=>`${r.displayTitle||r.title}: ${i}`).join(". ")})}o(tw,"FlashAnnouncer");function nw({onNewGame:e}){return g("article",{className:"cs-gcard",children:[a("button",{"aria-label":"New game",className:"\
-cs-cart ghost",onClick:e,type:"button",children:a("span",{className:"slot",children:g("span",{className:"cs-col",style:{alignItems:"center",gap:8},children:[a(q,{name:"add",size:26}),a("span",{className:"\
+ Set up my Chromatic"]})}o(_1,"DeviceChip");function $1({games:e,ops:t}){let n=e.map(r=>[r,ia(t[r.id]??r.deviceOp)]).filter(([,r])=>r);return a("div",{"aria-live":"polite",className:"cs-sr",children:n.
+map(([r,i])=>`${r.displayTitle||r.title}: ${i}`).join(". ")})}o($1,"FlashAnnouncer");function ew({onNewGame:e}){return g("article",{className:"cs-gcard",children:[a("button",{"aria-label":"New game",className:"\
+cs-cart ghost",onClick:e,type:"button",children:a("span",{className:"slot",children:g("span",{className:"cs-col",style:{alignItems:"center",gap:8},children:[a(G,{name:"add",size:26}),a("span",{className:"\
 cs-eyebrow",children:"New game"})]})})}),g("div",{className:"info",children:[a("h3",{style:{color:"var(--ui-text-tertiary)"},children:"Blank cartridge"}),a("p",{className:"cs-gtag none",children:"Make\
- a new game with Hermes"})]})]})}o(nw,"NewGameCard");function rw({ctx:e,games:t,jobs:n={},device:r={ops:{},check:null},libraryError:i,hardwareOn:s,onPlay:l,onNewGame:c,onSetUpDevice:d,onMakeCover:u}){
-let p=t.data?.games,f=a(Lh,{ctx:e,path:t.data?.gamesDir},"folder"),m=mg(e),h=g(G,{onClick:c,size:"sm",variant:"default",children:[a(q,{name:"add",size:14}),"New game"]}),b=[a(Xc,{surface:"shelf"},"fla\
-sh"),a(sg,{ctx:e},"delete"),a(tw,{games:p??[],ops:r.ops},"announce")],y=o(v=>a(tg,{ctx:e,game:v,job:pr(n,v),changes:m,deviceOp:r.ops[v.id]??v.deviceOp??null,hardwareOn:s,onCheck:r.check,onDelete:rg,onInstall:o(
-E=>ko(E,"shelf"),"onInstall"),onMakeCover:u,onPlay:l},v.id),"card"),x=a(hg,{ctx:e,cards:(p??[]).filter(v=>v.section==="downloaded").map(y),games:p??[],jobs:n},"downloaded"),K=i?a($e,{children:i}):null;
+ a new game with Hermes"})]})]})}o(ew,"NewGameCard");function tw({ctx:e,games:t,jobs:n={},device:r={ops:{},check:null},libraryError:i,hardwareOn:s,onPlay:l,onNewGame:c,onSetUpDevice:d,onMakeCover:u}){
+let p=t.data?.games,f=a(jh,{ctx:e,path:t.data?.gamesDir},"folder"),m=fg(e),h=g(W,{onClick:c,size:"sm",variant:"default",children:[a(G,{name:"add",size:14}),"New game"]}),b=[a(Xc,{surface:"shelf"},"fla\
+sh"),a(rg,{ctx:e},"delete"),a($1,{games:p??[],ops:r.ops},"announce")],y=o(v=>a(eg,{ctx:e,game:v,job:pr(n,v),changes:m,deviceOp:r.ops[v.id]??v.deviceOp??null,hardwareOn:s,onCheck:r.check,onDelete:ng,onInstall:o(
+E=>ko(E,"shelf"),"onInstall"),onMakeCover:u,onPlay:l},v.id),"card"),x=a(mg,{ctx:e,cards:(p??[]).filter(v=>v.section==="downloaded").map(y),games:p??[],jobs:n},"downloaded"),K=i?a($e,{children:i}):null;
 return i&&!p?.length?[a(ys,{title:"Your games"},"head"),g("div",{className:"cs-col",style:{gap:12,maxWidth:"72ch"},children:[a("div",{role:"alert",children:K}),a("div",{children:h})]},"err")]:p?p.length?
-[a(ys,{title:"Your games",children:[a(ew,{hardwareOn:s,onSetUpDevice:d},"hw"),a("span",{style:{display:"contents"},children:h},"new")]},"head"),K?a("div",{role:"alert",children:K},"err"):null,g("secti\
+[a(ys,{title:"Your games",children:[a(_1,{hardwareOn:s,onSetUpDevice:d},"hw"),a("span",{style:{display:"contents"},children:h},"new")]},"head"),K?a("div",{role:"alert",children:K},"err"):null,g("secti\
 on",{"aria-label":"My games",className:"cs-mine",children:[a("h3",{className:"cs-dl-title",children:"My games"}),g("div",{className:"cs-shelf",children:[...p.filter(v=>v.section!=="downloaded").map(y),
-a(nw,{onNewGame:c},"new")]})]},"mine"),x,f,...b]:[a($1,{hardwareOn:s,onSetUpDevice:d},"dev"),g("div",{className:"cs-empty",children:[g("div",{className:"cs-col",children:[a("h2",{className:"cs-word cs\
--title",children:"No games yet"}),a($e,{children:"Games you make with Hermes land here, ready to play in the emulator or install on your Chromatic."}),a("div",{className:"cs-actions",children:a(G,{onClick:c,
-size:"sm",variant:"default",children:"Create a new game"})}),a("p",{className:"cs-faint",children:"Already have a GB Studio project? Ask Hermes to select it and it shows up here."}),f]}),a(jh,{})]},"e\
-mpty"),x,...b]:[a(ys,{title:"Your games"},"head"),a(Fe,{quiet:!0,children:"Reading your games…"},"wait")]}o(rw,"GamesPage");function bg({shell:e}){let t=e.games.data?.unavailable,n=Array.isArray(t)&&
-t.length?"Some games could not be read.":null,r=Xh(e.ctx,e.viaProfile,e.games.data?.games),i=Gc(e.games.data?.games);return Zh(e.viaProfile),a(rw,{ctx:e.ctx,games:e.games,jobs:r,device:i,libraryError:e.
-libraryError||n,hardwareOn:e.hardwareOn,onMakeCover:o(s=>{yn("games.coverRequested",{game:s,prompt:eg}),e.go("build",s.id)},"onMakeCover"),onNewGame:o(()=>e.go("build","new"),"onNewGame"),onPlay:e.play,
-onSetUpDevice:e.setUpDevice})}o(bg,"Games");var xg=`
+a(ew,{onNewGame:c},"new")]})]},"mine"),x,f,...b]:[a(J1,{hardwareOn:s,onSetUpDevice:d},"dev"),g("div",{className:"cs-empty",children:[g("div",{className:"cs-col",children:[a("h2",{className:"cs-word cs\
+-title",children:"No games yet"}),a($e,{children:"Games you make with Hermes land here, ready to play in the emulator or install on your Chromatic."}),a("div",{className:"cs-actions",children:a(W,{onClick:c,
+size:"sm",variant:"default",children:"Create a new game"})}),a("p",{className:"cs-faint",children:"Already have a GB Studio project? Ask Hermes to select it and it shows up here."}),f]}),a(Fh,{})]},"e\
+mpty"),x,...b]:[a(ys,{title:"Your games"},"head"),a(Fe,{quiet:!0,children:"Reading your games…"},"wait")]}o(tw,"GamesPage");function gg({shell:e}){let t=e.games.data?.unavailable,n=Array.isArray(t)&&
+t.length?"Some games could not be read.":null,r=Qh(e.ctx,e.viaProfile,e.games.data?.games),i=Gc(e.games.data?.games);return Xh(e.viaProfile),a(tw,{ctx:e.ctx,games:e.games,jobs:r,device:i,libraryError:e.
+libraryError||n,hardwareOn:e.hardwareOn,onMakeCover:o(s=>{yn("games.coverRequested",{game:s,prompt:$h}),e.go("build",s.id)},"onMakeCover"),onNewGame:o(()=>e.go("build","new"),"onNewGame"),onPlay:e.play,
+onSetUpDevice:e.setUpDevice})}o(gg,"Games");var bg=`
 /* games: the Downloaded section (install/) */
 .cs-dl { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
 .cs-dl-head { align-items: center; display: flex; flex-wrap: wrap; gap: 10px 18px; }
-.cs-dl-title { font: 700 13px/1 ${oe}; letter-spacing: .1em; margin: 0; text-transform: uppercase; }
+.cs-dl-title { font: 700 13px/1 ${se}; letter-spacing: .1em; margin: 0; text-transform: uppercase; }
 .cs-dl-link { align-items: center; display: flex; flex: 1 1 320px; gap: 8px; max-width: 560px; min-width: 0; }
-.cs-dl-link input { background: var(--ui-bg-secondary); border: 1px solid var(--ui-stroke-secondary); border-radius: 6px; color: var(--ui-text-primary); flex: 1; font: 12.5px ${oe}; height: 30px; min-\
+.cs-dl-link input { background: var(--ui-bg-secondary); border: 1px solid var(--ui-stroke-secondary); border-radius: 6px; color: var(--ui-text-primary); flex: 1; font: 12.5px ${se}; height: 30px; min-\
 width: 0; padding: 0 10px; }
 .cs-dl-link input:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
 .cs-dl-review { align-items: start; background: var(--ui-bg-quaternary); border-radius: 8px; display: grid; gap: 16px; grid-template-columns: auto minmax(0, 1fr); max-width: 720px; padding: 14px; }
 .cs-dl-review .cover { height: 144px; image-rendering: pixelated; width: 160px; }
-.cs-dl-review h3 { font: 700 20px/1 ${Vn}; letter-spacing: .03em; margin: 0; text-transform: uppercase; }
-.cs-dl-meta { color: var(--ui-text-tertiary); font: 11.5px ${oe}; margin: 0; }
+.cs-dl-review h3 { font: 700 20px/1 ${Hn}; letter-spacing: .03em; margin: 0; text-transform: uppercase; }
+.cs-dl-meta { color: var(--ui-text-tertiary); font: 11.5px ${se}; margin: 0; }
 .cs-dl-findings { color: var(--ui-text-secondary); display: flex; flex-direction: column; font-size: 12px; gap: 4px; margin: 0; padding-left: 16px; }
 .cs-dl-findings:empty { display: none; }
 .cs-dl-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 4px; }
@@ -1793,138 +1785,138 @@ width: 0; padding: 0 10px; }
 .cs-dl .cs-sr { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 .cs-dl-conflict .cs-why { font-size: 11px; font-style: normal; margin-left: 8px; opacity: .8; }
 .cs-dl-changes { display: flex; flex-direction: column; gap: 12px; max-height: 50vh; overflow-y: auto; }
-.cs-dl-changes h4 { font: 700 11px/1 ${oe}; letter-spacing: .08em; margin: 0 0 6px; text-transform: uppercase; }
-.cs-dl-changes ul { color: var(--ui-text-secondary); display: flex; flex-direction: column; font: 12px ${oe}; gap: 2px; margin: 0; overflow-wrap: anywhere; padding-left: 16px; }
+.cs-dl-changes h4 { font: 700 11px/1 ${se}; letter-spacing: .08em; margin: 0 0 6px; text-transform: uppercase; }
+.cs-dl-changes ul { color: var(--ui-text-secondary); display: flex; flex-direction: column; font: 12px ${se}; gap: 2px; margin: 0; overflow-wrap: anywhere; padding-left: 16px; }
 @container (max-width: 520px) { .cs-dl-review { grid-template-columns: 1fr; } }
-`;var Ag={id:"games",label:"Games",Page:bg,css:[qh,xg,Gh],register:Qh,listens:{"games.removed":Wh},events:{"games.coverRequested":"Make cover art (or Finish card) was picked for a game: { game, prompt }\
+`;var xg={id:"games",label:"Games",Page:gg,css:[Uh,bg,qh],register:Vh,listens:{"games.removed":Gh},events:{"games.coverRequested":"Make cover art (or Finish card) was picked for a game: { game, prompt }\
 . The game opens on Build with the prompt in its message box, not sent.","games.chatPromptRequested":"A prompt for a game's own Build conversation (Fix or Build in chat, the player's Ask Hermes and no\
 tes): { game, prompt }. Emitted by openGameChat (app/chat-insert.js), which opens the game on Build; the prompt waits in its message box, not sent, and sending it makes and binds the conversation when\
  it has none. Never for a game without its source, which has no chat.","games.removed":"A delete removed a game, its ROM or its source, or an install overwrote a game: { id, part ('everything', 'game'\
  or 'source'), deleted (the chat ids it deleted), left (the game left the library: a whole delete that finished) }. The Studio reads the library again whichever page is shown, Build lets go of the del\
 eted chats, and the emulator tab beside the chat reads the game again (gone: it closes; no ROM: its player unloads). A delete that failed part way tells what it moved too."},slots:{"games.cardMenu":"E\
 xtra items at the end of a game's arrow menu on the shelf. Props: { ctx, game, hardwareOn, item(icon, label, run, { disabled, why }) }; return item(...) for a menu button. icon is a Codicon name, e.g.\
- 'folder-opened', 'copy'."},contributes:{"emulator.barActions":[gg]}};function yg({game:e}){let[t,n]=ar(e);return a("span",{"aria-hidden":!0,className:n?.thumb?"cs-b-sw-thumb":"cs-b-sw-thumb ph",ref:t,children:n?.thumb?a("img",{alt:"",className:"cs-b-sw-thumb",draggable:!1,
-src:n.thumb}):a(q,{name:e?"game":"sparkle",size:12})})}o(yg,"SwitcherThumb");function wg(e,t,n,r){let i=o((s,l)=>s?.waiting?"Needs your answer":s?.busy?`${se} is working…`:s?.unread?"New reply":l,"s\
+ 'folder-opened', 'copy'."},contributes:{"emulator.barActions":[hg]}};function Ag({game:e}){let[t,n]=ir(e);return a("span",{"aria-hidden":!0,className:n?.thumb?"cs-b-sw-thumb":"cs-b-sw-thumb ph",ref:t,children:n?.thumb?a("img",{alt:"",className:"cs-b-sw-thumb",draggable:!1,
+src:n.thumb}):a(G,{name:e?"game":"sparkle",size:12})})}o(Ag,"SwitcherThumb");function yg(e,t,n,r){let i=o((s,l)=>s?.waiting?"Needs your answer":s?.busy?`${re} is working…`:s?.unread?"New reply":l,"s\
 ub");return[...t.map(s=>{let l=n[s.storedId]??null;return{key:`pending:${s.storedId}`,title:s.name||"New game",sub:i(l,"Setting up…"),state:l,game:null,pending:s,stored:s.storedId}}),...e.filter(s=>s.
 buildSession||s.id===r).map(s=>{let l=s.buildSession?n[s.buildSession]??null:null,c=!!s.buildSession&&s.session?.thisProfile!==!1;return{key:s.id,title:s.title,sub:s.buildSession?i(l,(zr[s.state]??zr.
-unbuilt)[1]):"New editing chat",state:l,game:s,stored:c?s.buildSession:null}})]}o(wg,"switcherEntries");var $c=o(e=>e?.waiting?a("i",{"aria-label":"Needs your answer",className:"dot wait"}):e?.busy?a(
-"i",{"aria-label":`${se} is working`,className:"cs-b-spin"}):e?.unread?a("i",{"aria-label":"New reply",className:"dot new"}):null,"statusMark"),sw=o(e=>(zr[e.state]??zr.unbuilt)[1],"libraryWhen");function vg({
+unbuilt)[1]):"New editing chat",state:l,game:s,stored:c?s.buildSession:null}})]}o(yg,"switcherEntries");var $c=o(e=>e?.waiting?a("i",{"aria-label":"Needs your answer",className:"dot wait"}):e?.busy?a(
+"i",{"aria-label":`${re} is working`,className:"cs-b-spin"}):e?.unread?a("i",{"aria-label":"New reply",className:"dot new"}):null,"statusMark"),nw=o(e=>(zr[e.state]??zr.unbuilt)[1],"libraryWhen");function wg({
 entries:e,library:t,selected:n,title:r,onSelect:i,onOpenChat:s,onStop:l,onDiscard:c,request:d=null,onRequestSeen:u=o(()=>{},"onRequestSeen")}){let[p,f]=M(!1),[m,h]=M("menu");U(()=>{d&&(h(d.view==="lib\
-rary"&&t.length?"library":"menu"),f(!0),u())},[d?.seq]);let[b,y]=M(""),[x,K]=M(null),v=F(null),E=F(null),w=e.filter(H=>H.key!==n),S=w.filter(H=>H.state?.waiting).length,C=w.filter(H=>H.state?.busy&&!H.
-state?.waiting).length,R=w.some(H=>H.state?.unread),B=b.trim().toLowerCase(),N=B?t.filter(H=>H.title.toLowerCase().includes(B)):t,T=o(()=>{f(!1),h("menu"),y(""),K(null)},"close");U(()=>{if(!p)return;let H=o(
-()=>[...v.current?.querySelectorAll?.(x?".cs-b-ctx button:not(:disabled)":".cs-b-sw-pop button")??[]],"items"),ne=o(ie=>{v.current&&!v.current.contains(ie.target)?T():x&&!ie.target.closest?.(".cs-b-ct\
-x")&&K(null)},"away"),J=o(ie=>{if(ie.key==="Escape")ie.preventDefault(),x?K(null):m==="library"?(h("menu"),y("")):(T(),v.current?.querySelector?.(".cs-b-sw")?.focus?.());else if(ie.key==="ArrowDown"||
-ie.key==="ArrowUp"){let ce=H(),Ae=ce.indexOf(document.activeElement);ie.preventDefault(),ce[(Ae+(ie.key==="ArrowDown"?1:-1)+ce.length)%ce.length]?.focus?.()}},"key");return document.addEventListener("\
-mousedown",ne),window.addEventListener("keydown",J),()=>{document.removeEventListener("mousedown",ne),window.removeEventListener("keydown",J)}},[p,m,!!x]),U(()=>{if(p)if(x)v.current?.querySelector?.("\
-.cs-b-ctx button:not(:disabled)")?.focus?.();else if(m==="library")v.current?.querySelector?.(".cs-b-sw-search input")?.focus?.();else{let H=[...v.current?.querySelectorAll?.(".cs-b-sw-pop button")??[]];
-(H.find(ne=>ne.getAttribute("aria-current")==="true")??H[0])?.focus?.()}},[p,m,x?.key]);let O=o(H=>{T(),i(H)},"pick"),k=o((H,ne,J)=>{if(!H.stored)return;let ie=E.current?.getBoundingClientRect?.();K({
-key:H.key,x:ie?ne-ie.left:16,y:ie?J-ie.top:16})},"openMenuAt"),A=x?e.find(H=>H.key===x.key):null,I=A?g("div",{"aria-label":`${A.title} options`,className:"cs-b-ctx",role:"menu",style:{left:Math.min(x.
-x,200),top:x.y},children:[g("button",{onClick:o(()=>{T(),s(A.stored)},"onClick"),role:"menuitem",type:"button",children:[a(q,{name:"link-external",size:12}),"Open in full chat"]}),a("hr",{}),g("button",
-{className:"danger",disabled:!!A.state?.busy,onClick:o(()=>{T(),A.pending?c(A.pending):l(A.game)},"onClick"),role:"menuitem",title:A.state?.busy?`Wait for ${se} to finish first`:void 0,type:"button",children:[
-a(q,{name:"close",size:12}),A.pending?"Discard":"Stop editing"]})]}):null,W=e.filter(H=>H.game).map(H=>H.title),j=W.length?W.length===1?`${W[0]} is already open above.`:W.length===2?`${W[0]} and ${W[1]}\
- are already open above.`:`${W.length} games you’re editing are already open above.`:null,Q=[g("button",{"aria-current":n==="new"?"true":void 0,className:"cs-b-game cs-b-sw-new",onClick:o(()=>O("new"),
-"onClick"),role:"menuitem",type:"button",children:[a("span",{className:"cs-b-sw-thumb add",children:a(q,{name:"add",size:14})}),a("b",{children:"New game"})]},"new"),t.length?g("button",{"aria-haspopu\
-p":"menu",className:"cs-b-game cs-b-sw-new",onClick:o(()=>h("library"),"onClick"),role:"menuitem",type:"button",children:[a("span",{className:"cs-b-sw-thumb edit",children:a(q,{name:"edit",size:12})}),
-g("span",{className:"nm",children:[a("b",{children:"Edit a game"}),a("small",{children:"Open one from your library"})]}),a("span",{className:"cs-b-sw-go",children:a(q,{name:"chevron-right",size:13})})]},
-"edit"):null,e.length?a("p",{className:"cs-eyebrow",children:"Editing now"},"eyebrow"):null,a("div",{className:"cs-b-sw-list",children:e.map((H,ne)=>g("button",{"aria-current":n===H.key?"true":void 0,
-className:`cs-b-game${H.state?.waiting?" wait":""}`,onClick:o(()=>O(H.key),"onClick"),onContextMenu:o(J=>{H.stored&&(J.preventDefault(),k(H,J.clientX,J.clientY))},"onContextMenu"),onKeyDown:o(J=>{if(H.
-stored&&(J.key==="ContextMenu"||J.shiftKey&&J.key==="F10")){J.preventDefault();let ie=J.currentTarget.getBoundingClientRect();k(H,ie.left+40,ie.bottom-4)}},"onKeyDown"),role:"menuitem",type:"button",children:[
-a(yg,{game:H.game}),g("span",{className:"nm",children:[a("b",{children:H.title}),a("small",{children:H.sub})]}),$c(H.state),ne<9?g("span",{className:"cs-b-sw-key",children:["Ctrl ",ne+1]}):null]},H.key))},
-"list"),e.length||t.length?null:a("p",{className:"cs-faint cs-b-sw-empty",children:"Games you make here show up in this list."},"empty")],ee=[g("button",{className:"cs-b-sw-back",onClick:o(()=>{h("men\
-u"),y("")},"onClick"),type:"button",children:[a(q,{name:"chevron-left",size:13}),"Edit a game"]},"back"),g("label",{className:"cs-b-sw-search",children:[a(q,{name:"search",size:12}),a("input",{"aria-l\
-abel":"Search your games",onChange:o(H=>y(H.target.value),"onChange"),onKeyDown:o(H=>{H.key==="Enter"&&N[0]&&(H.preventDefault(),O(N[0].id))},"onKeyDown"),placeholder:"Search your games",value:b})]},"\
-search"),a("div",{className:"cs-b-sw-list",children:N.map(H=>g("button",{className:"cs-b-game",onClick:o(()=>O(H.id),"onClick"),role:"menuitem",type:"button",children:[a(yg,{game:H}),g("span",{className:"\
-nm",children:[a("b",{children:H.title}),a("small",{children:sw(H)})]}),a("span",{className:"go",children:"Start editing"})]},H.id))},"shelf"),N.length?null:a("p",{className:"cs-faint cs-b-sw-empty",children:B?
-"No game by that name.":"Every game is already open above."},"none"),j?a("p",{className:"cs-b-sw-foot",children:j},"foot"):null];return g("div",{className:"cs-b-swwrap",ref:v,children:[g("button",{"ar\
-ia-expanded":p,"aria-haspopup":"menu","aria-label":`${r}: switch game`,className:`cs-b-sw${p?" open":""}`,onClick:o(()=>p?T():f(!0),"onClick"),type:"button",children:[a("h2",{className:"cs-word",children:r}),
-a(q,{name:"chevron-down",size:14})]}),S?a("button",{className:"cs-b-needs",onClick:o(()=>f(!0),"onClick"),title:w.filter(H=>H.state?.waiting).map(H=>H.title).join(", "),type:"button",children:`${S} ne\
+rary"&&t.length?"library":"menu"),f(!0),u())},[d?.seq]);let[b,y]=M(""),[x,K]=M(null),v=F(null),E=F(null),w=e.filter(Y=>Y.key!==n),S=w.filter(Y=>Y.state?.waiting).length,C=w.filter(Y=>Y.state?.busy&&!Y.
+state?.waiting).length,R=w.some(Y=>Y.state?.unread),N=b.trim().toLowerCase(),B=N?t.filter(Y=>Y.title.toLowerCase().includes(N)):t,T=o(()=>{f(!1),h("menu"),y(""),K(null)},"close");U(()=>{if(!p)return;let Y=o(
+()=>[...v.current?.querySelectorAll?.(x?".cs-b-ctx button:not(:disabled)":".cs-b-sw-pop button")??[]],"items"),te=o(ie=>{v.current&&!v.current.contains(ie.target)?T():x&&!ie.target.closest?.(".cs-b-ct\
+x")&&K(null)},"away"),_=o(ie=>{if(ie.key==="Escape")ie.preventDefault(),x?K(null):m==="library"?(h("menu"),y("")):(T(),v.current?.querySelector?.(".cs-b-sw")?.focus?.());else if(ie.key==="ArrowDown"||
+ie.key==="ArrowUp"){let de=Y(),Q=de.indexOf(document.activeElement);ie.preventDefault(),de[(Q+(ie.key==="ArrowDown"?1:-1)+de.length)%de.length]?.focus?.()}},"key");return document.addEventListener("mo\
+usedown",te),window.addEventListener("keydown",_),()=>{document.removeEventListener("mousedown",te),window.removeEventListener("keydown",_)}},[p,m,!!x]),U(()=>{if(p)if(x)v.current?.querySelector?.(".c\
+s-b-ctx button:not(:disabled)")?.focus?.();else if(m==="library")v.current?.querySelector?.(".cs-b-sw-search input")?.focus?.();else{let Y=[...v.current?.querySelectorAll?.(".cs-b-sw-pop button")??[]];
+(Y.find(te=>te.getAttribute("aria-current")==="true")??Y[0])?.focus?.()}},[p,m,x?.key]);let O=o(Y=>{T(),i(Y)},"pick"),k=o((Y,te,_)=>{if(!Y.stored)return;let ie=E.current?.getBoundingClientRect?.();K({
+key:Y.key,x:ie?te-ie.left:16,y:ie?_-ie.top:16})},"openMenuAt"),A=x?e.find(Y=>Y.key===x.key):null,I=A?g("div",{"aria-label":`${A.title} options`,className:"cs-b-ctx",role:"menu",style:{left:Math.min(x.
+x,200),top:x.y},children:[g("button",{onClick:o(()=>{T(),s(A.stored)},"onClick"),role:"menuitem",type:"button",children:[a(G,{name:"link-external",size:12}),"Open in full chat"]}),a("hr",{}),g("button",
+{className:"danger",disabled:!!A.state?.busy,onClick:o(()=>{T(),A.pending?c(A.pending):l(A.game)},"onClick"),role:"menuitem",title:A.state?.busy?`Wait for ${re} to finish first`:void 0,type:"button",children:[
+a(G,{name:"close",size:12}),A.pending?"Discard":"Stop editing"]})]}):null,q=e.filter(Y=>Y.game).map(Y=>Y.title),z=q.length?q.length===1?`${q[0]} is already open above.`:q.length===2?`${q[0]} and ${q[1]}\
+ are already open above.`:`${q.length} games you’re editing are already open above.`:null,V=[g("button",{"aria-current":n==="new"?"true":void 0,className:"cs-b-game cs-b-sw-new",onClick:o(()=>O("new"),
+"onClick"),role:"menuitem",type:"button",children:[a("span",{className:"cs-b-sw-thumb add",children:a(G,{name:"add",size:14})}),a("b",{children:"New game"})]},"new"),t.length?g("button",{"aria-haspopu\
+p":"menu",className:"cs-b-game cs-b-sw-new",onClick:o(()=>h("library"),"onClick"),role:"menuitem",type:"button",children:[a("span",{className:"cs-b-sw-thumb edit",children:a(G,{name:"edit",size:12})}),
+g("span",{className:"nm",children:[a("b",{children:"Edit a game"}),a("small",{children:"Open one from your library"})]}),a("span",{className:"cs-b-sw-go",children:a(G,{name:"chevron-right",size:13})})]},
+"edit"):null,e.length?a("p",{className:"cs-eyebrow",children:"Editing now"},"eyebrow"):null,a("div",{className:"cs-b-sw-list",children:e.map((Y,te)=>g("button",{"aria-current":n===Y.key?"true":void 0,
+className:`cs-b-game${Y.state?.waiting?" wait":""}`,onClick:o(()=>O(Y.key),"onClick"),onContextMenu:o(_=>{Y.stored&&(_.preventDefault(),k(Y,_.clientX,_.clientY))},"onContextMenu"),onKeyDown:o(_=>{if(Y.
+stored&&(_.key==="ContextMenu"||_.shiftKey&&_.key==="F10")){_.preventDefault();let ie=_.currentTarget.getBoundingClientRect();k(Y,ie.left+40,ie.bottom-4)}},"onKeyDown"),role:"menuitem",type:"button",children:[
+a(Ag,{game:Y.game}),g("span",{className:"nm",children:[a("b",{children:Y.title}),a("small",{children:Y.sub})]}),$c(Y.state),te<9?g("span",{className:"cs-b-sw-key",children:["Ctrl ",te+1]}):null]},Y.key))},
+"list"),e.length||t.length?null:a("p",{className:"cs-faint cs-b-sw-empty",children:"Games you make here show up in this list."},"empty")],$=[g("button",{className:"cs-b-sw-back",onClick:o(()=>{h("menu"),
+y("")},"onClick"),type:"button",children:[a(G,{name:"chevron-left",size:13}),"Edit a game"]},"back"),g("label",{className:"cs-b-sw-search",children:[a(G,{name:"search",size:12}),a("input",{"aria-label":"\
+Search your games",onChange:o(Y=>y(Y.target.value),"onChange"),onKeyDown:o(Y=>{Y.key==="Enter"&&B[0]&&(Y.preventDefault(),O(B[0].id))},"onKeyDown"),placeholder:"Search your games",value:b})]},"search"),
+a("div",{className:"cs-b-sw-list",children:B.map(Y=>g("button",{className:"cs-b-game",onClick:o(()=>O(Y.id),"onClick"),role:"menuitem",type:"button",children:[a(Ag,{game:Y}),g("span",{className:"nm",children:[
+a("b",{children:Y.title}),a("small",{children:nw(Y)})]}),a("span",{className:"go",children:"Start editing"})]},Y.id))},"shelf"),B.length?null:a("p",{className:"cs-faint cs-b-sw-empty",children:N?"No g\
+ame by that name.":"Every game is already open above."},"none"),z?a("p",{className:"cs-b-sw-foot",children:z},"foot"):null];return g("div",{className:"cs-b-swwrap",ref:v,children:[g("button",{"aria-ex\
+panded":p,"aria-haspopup":"menu","aria-label":`${r}: switch game`,className:`cs-b-sw${p?" open":""}`,onClick:o(()=>p?T():f(!0),"onClick"),type:"button",children:[a("h2",{className:"cs-word",children:r}),
+a(G,{name:"chevron-down",size:14})]}),S?a("button",{className:"cs-b-needs",onClick:o(()=>f(!0),"onClick"),title:w.filter(Y=>Y.state?.waiting).map(Y=>Y.title).join(", "),type:"button",children:`${S} ne\
 eds you`}):C?g("span",{className:"cs-b-others",children:[a("i",{className:"cs-b-spin"}),`${C} working`]}):R?a("i",{"aria-label":"Another game has a new reply",className:"cs-b-otherdot"}):null,p?g("div",
-{"aria-label":m==="library"?"Edit a game":"Your games",className:`cs-b-sw-pop${m==="library"?" lib":""}`,ref:E,role:"menu",children:[...m==="library"?ee:Q,I]}):null]})}o(vg,"BuildSwitcher");var ed=126,kg=560;function ow(e){let t=o(r=>r.state?.waiting?0:r.pending?1:2,"rank"),n=o(r=>r.pending?r.pending.createdAt??1/0:0,"started");return e.map((r,i)=>({entry:r,index:i})).sort((r,i)=>t(r.entry)-
-t(i.entry)||n(i.entry)-n(r.entry)||r.index-i.index).map(r=>r.entry)}o(ow,"shelfOrder");function iw(e){return e?e.state==="unbuilt"||e.state==="failed"?"No build yet":"Title screen after first play":"B\
-eing set up"}o(iw,"labelNote");function aw(e,t,n){let r=Math.max(1,Math.floor((e+26)/ed));return t+(n?1:0)<=r?t:Math.max(0,r-1)}o(aw,"shelfFit");function Kg({entries:e,others:t,onSelect:n,onAll:r}){let i=F(
-null),[s,l]=M({width:5*ed,height:kg});U(()=>{let p=i.current?.parentElement;if(!p||typeof ResizeObserver!="function")return;let f=o(()=>l({width:Math.min(p.clientWidth-48,8*ed),height:p.clientHeight}),
-"measure"),m=new ResizeObserver(f);return m.observe(p),f(),()=>m.disconnect()},[]);let c=ow(e);if(!c.length||s.height<kg)return a("div",{"aria-hidden":!0,className:"cs-b-shelf-probe",ref:i});let d=c.slice(
-0,aw(s.width,c.length,t.length>0)),u=c.length-d.length+t.length;return g("nav",{"aria-label":"Your games",className:"cs-b-shelf","data-at-flat":"",ref:i,children:[...d.map(p=>g("div",{className:`cs-b-\
-shelf-cart${p.state?.waiting?" wait":""}`,children:[a(vo,{game:p.game,label:`${p.title}, ${p.sub}`,note:iw(p.game),onClick:o(()=>n(p.key),"onClick"),title:p.title}),g("span",{className:"cap",children:[
+{"aria-label":m==="library"?"Edit a game":"Your games",className:`cs-b-sw-pop${m==="library"?" lib":""}`,ref:E,role:"menu",children:[...m==="library"?$:V,I]}):null]})}o(wg,"BuildSwitcher");var ed=126,vg=560;function rw(e){let t=o(r=>r.state?.waiting?0:r.pending?1:2,"rank"),n=o(r=>r.pending?r.pending.createdAt??1/0:0,"started");return e.map((r,i)=>({entry:r,index:i})).sort((r,i)=>t(r.entry)-
+t(i.entry)||n(i.entry)-n(r.entry)||r.index-i.index).map(r=>r.entry)}o(rw,"shelfOrder");function sw(e){return e?e.state==="unbuilt"||e.state==="failed"?"No build yet":"Title screen after first play":"B\
+eing set up"}o(sw,"labelNote");function ow(e,t,n){let r=Math.max(1,Math.floor((e+26)/ed));return t+(n?1:0)<=r?t:Math.max(0,r-1)}o(ow,"shelfFit");function kg({entries:e,others:t,onSelect:n,onAll:r}){let i=F(
+null),[s,l]=M({width:5*ed,height:vg});U(()=>{let p=i.current?.parentElement;if(!p||typeof ResizeObserver!="function")return;let f=o(()=>l({width:Math.min(p.clientWidth-48,8*ed),height:p.clientHeight}),
+"measure"),m=new ResizeObserver(f);return m.observe(p),f(),()=>m.disconnect()},[]);let c=rw(e);if(!c.length||s.height<vg)return a("div",{"aria-hidden":!0,className:"cs-b-shelf-probe",ref:i});let d=c.slice(
+0,ow(s.width,c.length,t.length>0)),u=c.length-d.length+t.length;return g("nav",{"aria-label":"Your games",className:"cs-b-shelf","data-at-flat":"",ref:i,children:[...d.map(p=>g("div",{className:`cs-b-\
+shelf-cart${p.state?.waiting?" wait":""}`,children:[a(vo,{game:p.game,label:`${p.title}, ${p.sub}`,note:sw(p.game),onClick:o(()=>n(p.key),"onClick"),title:p.title}),g("span",{className:"cap",children:[
 a("b",{title:p.title,children:p.title}),g("small",{children:[$c(p.state),p.sub]})]})]},p.key)),u?g("div",{className:"cs-b-shelf-cart all",children:[a("button",{"aria-label":`All games: ${u} more`,className:"\
 cs-b-shelf-more",onClick:o(()=>r(c.length>d.length?"menu":"library"),"onClick"),type:"button",children:`+${u}`}),g("span",{className:"cap",children:[a("b",{children:"All games"}),a("small",{children:t.
-length?"With your library":"Being worked on"})]})]},"all"):null]})}o(Kg,"CartShelf");var Eo=o(e=>e?.code===-32601,"buildStatusUnsupported");async function So(e,t){let n=await e(yu,{id:t,summary:!0});if(n?.ok===!0||n?.code==="NO_GAME")return n;throw new Error(n?.error||"Could not read \
-the game build.")}o(So,"readGameBuildStatus");async function Eg(e){try{return await So(yt,e)}catch(r){if(!Eo(r))throw r}let t=await Er();if(Array.isArray(t.unavailable)&&t.unavailable.includes(e))throw new Error(
-"Could not read the game build.");return{ok:!0,game:t.games.find(r=>r?.id===e)??null,device:t.device}}o(Eg,"readSideBuildStatus");function Sg(e,t,n){let[r]=M(()=>{if(t!==null)return t;try{return e.storage.get("buildSelected","new")||"new"}catch{return"new"}}),i=t??r;return U(()=>{if(t===null){n(i);return}try{e.storage.set("build\
-Selected",t)}catch{}},[e,n,i,t]),i}o(Sg,"useBuildSelection");function Ng(e,t){let n=Array.isArray(t),r=ve({queryKey:[L,"buildSelectionStatus",e],queryFn:o(()=>So(yt,e),"queryFn"),enabled:!!e&&!n,retry:!1});
+length?"With your library":"Being worked on"})]})]},"all"):null]})}o(kg,"CartShelf");var Eo=o(e=>e?.code===-32601,"buildStatusUnsupported");async function So(e,t){let n=await e(yu,{id:t,summary:!0});if(n?.ok===!0||n?.code==="NO_GAME")return n;throw new Error(n?.error||"Could not read \
+the game build.")}o(So,"readGameBuildStatus");async function Kg(e){try{return await So(yt,e)}catch(r){if(!Eo(r))throw r}let t=await Er();if(Array.isArray(t.unavailable)&&t.unavailable.includes(e))throw new Error(
+"Could not read the game build.");return{ok:!0,game:t.games.find(r=>r?.id===e)??null,device:t.device}}o(Kg,"readSideBuildStatus");function Eg(e,t,n){let[r]=M(()=>{if(t!==null)return t;try{return e.storage.get("buildSelected","new")||"new"}catch{return"new"}}),i=t??r;return U(()=>{if(t===null){n(i);return}try{e.storage.set("build\
+Selected",t)}catch{}},[e,n,i,t]),i}o(Eg,"useBuildSelection");function Sg(e,t){let n=Array.isArray(t),r=we({queryKey:[j,"buildSelectionStatus",e],queryFn:o(()=>So(yt,e),"queryFn"),enabled:!!e&&!n,retry:!1});
 if(!e)return{removed:!1,error:null};let i=n?!t.includes(e):r.data?.code==="NO_GAME"&&!r.isError&&!r.isFetching,s=n||r.isError||!!r.data&&!r.isFetching;return{removed:i,error:s&&!i?"Could not read the \
-selected game.":null}}o(Ng,"useMissingBuildGame");function Bg({ctx:e,games:t,selection:n,onSelect:r,pendingGames:i,localPending:s,changePending:l,loaded:c,libraryError:d,unavailable:u,onLibraryChanged:p,playerVisit:f,backendReady:m=!0,updating:h=!1}){
-let b=re(Ke),y=re(ls),[x,K]=Gf(e),v=re(_n),[E,w]=M({bound:{},released:{}}),S=Sg(e,n,r),C=fe(()=>t.map(X=>{let ue=X.session&&E.released[X.id]!==X.session.storedId?X.session:null,Ne=E.bound[X.id],Se=ue?.
-storedId,Z=(!Se||Se===Ne?.replaces?Ne?.stored:null)??Se??null;return{...X,session:ue,title:X.displayTitle||X.title,buildSession:Z}}),[t,E.bound,E.released]),R=fe(()=>[...Array.isArray(i)?i:[],...s.filter(
-X=>!(i??[]).some(ue=>ue.storedId===X.storedId))].filter(X=>!C.some(ue=>ue.buildSession===X.storedId)),[i,s,C]),B=S.startsWith("pending:")?S.slice(8):null,N=B?C.find(X=>X.buildSession===B):null;U(()=>{
-N&&r(N.id)},[N?.id]),U(()=>{R.some(X=>b[X.storedId]?.busy===!1)&&p()},[R.map(X=>b[X.storedId]?.busy).join(",")]);let T=N??C.find(X=>X.id===S)??null,O=R.find(X=>X.storedId===B)??null,k=S!=="new"&&!T&&!O,
-A=Ng(c&&k&&!B?S:null,u),I=c&&k&&(B?!b[B]?.busy:A.removed),D=k&&(!c||!B);U(()=>{I&&V("new")},[I,S]),U(()=>(Ai.set(T?.id??null),()=>Ai.set(null)),[T?.id]);let W=!!(T?.session&&T.session.thisProfile===!1),
-j=W?null:T?.buildSession??O?.storedId??null,Q=j?b[j]:null,[ee,H]=M({}),ne=T&&j&&ee[T.id]===j?j:null,J=!!(T&&!W&&(!j||ne));U(()=>{H(X=>{let ue=Object.entries(X).filter(([Ne,Se])=>C.some(Z=>Z.id===Ne&&Z.
-buildSession===Se));return ue.length===Object.keys(X).length?X:Object.fromEntries(ue)})},[C]);let[ie,ce,Ae]=$f(e,S==="new"||J),$=v.has(T?.id);U(()=>{j&&Q?.runtime&&Ep(j,Q.runtime),!(!j||Q?.runtime||Q?.
-opening||Q?.failure||Q?.deleted)&&(T?.session?.storedId===j&&T.session.exists===!1?xe(j,X=>X.missing?X:{...X,missing:!0}):Bi(j,T?.id))},[j,Q?.runtime]),U(()=>{j&&Q&&!Q.busy&&(Q.lastCompleteAt??0)>(Q.seenAt??
-0)&&xe(j,X=>({...X,seenAt:Date.now()}))},[j,Q?.lastCompleteAt,Q?.busy]);let{onClosePlayer:Pe,onFrame:z,onPlay:te,playerOpen:_}=jm(f,T,Q,!D&&!W),V=o(X=>{m&&f.choose(X===S?null:()=>r(X))},"select"),de=o(
-()=>ut()?(P.notify({kind:"warning",message:jt}),!0):!1,"refuseWhileUpdating"),Te=o(async({idea:X,name:ue,plan:Ne})=>{if(de())return!1;let Se=null;try{Se=await Cl(ue.trim()||"New game",ie);let Z=await Ur(
-{action:"start",stored:Se,name:ue.trim()||null,plan:Ne}),pe=await Cc(Se,Z?.pending?.createdAt),bt=Z?X.trim():Sh({idea:X,name:ue,plan:Ne});if(!await Rr(Se,bt,X.trim(),[],{mustLand:!0}))return Ur({action:"\
-cancel",stored:Se}).catch(()=>{}),ut()||P.notify({kind:"error",message:"Could not start the conversation: Hermes did not take the first message."}),!1;let Ze={storedId:Se,name:ue.trim()||null,createdAt:Date.
-now()/1e3};return l(We=>[...We,Ze]),f.accept(pe),r(`pending:${Se}`),p(),!0}catch(Z){return P.notify({kind:"error",message:`Could not start the conversation: ${le(Z).message}`}),Se&&Ur({action:"cancel",
-stored:Se}).catch(()=>{}),!1}},"startGame"),Me=o(async X=>{try{await Ur({action:"cancel",stored:X.storedId})}catch(ue){P.notify({kind:"error",message:`Could not discard it: ${le(ue).message}`});return}
-l(ue=>ue.filter(Ne=>Ne.storedId!==X.storedId)),V("new"),p()},"discard"),Ce=J?null:j,ye=Ce?Q:null,St=ye?.items??null,Re=E.bound[T?.id],Ve=Re&&Re.stored===j?Re.replaces??T.id:j??T?.id??"",[Nt,Zt]=M(null),
-[xr,Gt]=M(null),Bt=F(null);ye?.busy||(Bt.current=St);let fn=fe(()=>qi(gs(Bt.current??[])),[Bt.current]),Qe=o(async(X,ue=[],Ne=X,Se)=>{if(de())return!1;let Z=f.state.get().capture();if(!J)return Z&&await Z,
-j?Rr(j,X,Ne,ue,Se):!1;let{id:pe,title:bt,projectRoot:Ze}=T;if(_n.get().has(pe))return!1;_n.set(new Set([..._n.get(),pe]));try{let We=await Cl(bt,ie);if(de())return!1;let[gn]=await Promise.all([Ur({action:"\
-bind",game:pe,stored:We,...ne?{replace:ne}:{}}),Z]);return w(Jr=>({...Jr,bound:{...Jr.bound,[pe]:{stored:We,replaces:j}}})),p(),await Rr(We,gn?X:`Work on my existing hermretro game "${bt}" at ${Ze} (s\
-elect that project first). ${X}`,Ne,ue,Se)}catch(We){return P.notify({kind:"error",message:`Could not start the conversation: ${le(We).message}`}),!1}finally{_n.set(new Set([..._n.get()].filter(We=>We!==
-pe)))}},"send"),st=o(()=>{T&&j&&Q?.missing&&!_n.get().has(T.id)&&H(X=>({...X,[T.id]:j}))},"startOver"),je=o(async X=>{let ue=X?.buildSession;if(ue){try{await Ur({action:"unbind",game:X.id,stored:ue})}catch(Ne){
-P.notify({kind:"error",message:`Could not stop editing ${X.title}: ${le(Ne).message}`});return}Ue("session.set_hidden",{session_id:ue,hidden:!1}).catch(Ne=>console.warn("[hermretro] could not show the\
- old conversation in the sidebar:",le(Ne).message)),w(Ne=>{let Se={...Ne.bound};return delete Se[X.id],{...Ne,bound:Se,released:{...Ne.released,[X.id]:ue}}}),S===X.id&&V("new"),p()}},"stopEditing"),Ct=F(
-{key:"",value:{}}),Rt=fe(()=>{let X={};for(let[Ne,Se]of Object.entries(b))X[Ne]={busy:!!Se?.busy,waiting:!!Se?.items?.some(Z=>(Z.kind==="clarify"||Z.kind==="approval")&&!Z.answered),unread:Ne!==j&&(Se?.
-lastCompleteAt??0)>(Se?.seenAt??0)};let ue=JSON.stringify(X);return ue!==Ct.current.key&&(Ct.current={key:ue,value:X}),Ct.current.value},[b,j]),Ar=T?.title??O?.name??(D?"Build":"New game"),zn=fe(()=>wg(
-C,R,Rt,S),[C,R,Rt,S]),Wt=fe(()=>C.filter(X=>!X.buildSession&&X.id!==S),[C,S]);U(()=>{if(!m)return;let X=o(ue=>{if(!(ue.ctrlKey||ue.metaKey)||ue.altKey||ue.shiftKey||!/^[1-9]$/.test(ue.key))return;let Ne=zn[Number(
-ue.key)-1];Ne&&(ue.preventDefault(),V(Ne.key))},"onKey");return window.addEventListener("keydown",X),()=>window.removeEventListener("keydown",X)},[zn,m]);let Fn=a(vg,{entries:zn,library:Wt,onRequestSeen:o(
-()=>Gt(null),"onRequestSeen"),request:xr,onDiscard:o(X=>Me(X),"onDiscard"),onOpenChat:Mr,onSelect:V,onStop:je,selected:S,title:Ar}),jn=S==="new"?a("header",{className:"cs-b-head",children:Fn}):g("head\
-er",{className:"cs-b-head",children:[Fn,a(Nh,{builds:fn,chat:ye,game:T}),a("span",{className:"cs-grow"}),T&&!W?a(Bh,{builds:fn,busy:!!(ye?.busy||ye?.opening||ye?.missing||ye?.failure||$||h),game:T,stored:Ce,
-onRestore:o((X,ue,Ne)=>!de()&&Ch(T.id,X,ue,Ne,(Se,Z)=>Qe(Se,[],Z,{mustLand:!0}),p),"onRestore"),onShow:o(X=>Zt({key:X,stored:Ce}),"onShow")},T.id):null,O&&!ye?.busy?a(G,{onClick:o(()=>{Me(O)},"onClick"),
-size:"sm",variant:"ghost",children:"Discard"}):null]}),Ln=ye?.busy?ye.items?.find(X=>(X.kind==="clarify"||X.kind==="approval")&&!X.answered)??null:null,gt=a("div",{className:"cs-b-hello",children:g("d\
-iv",{className:"cs-col",children:[a("p",{className:"cs-small",children:Q?.opening?"Opening the conversation…":`Tell ${se} what to make or change in ${Ar}.`}),Q?.opening?a("div",{className:"cs-b-skel",
+selected game.":null}}o(Sg,"useMissingBuildGame");function Ng({ctx:e,games:t,selection:n,onSelect:r,pendingGames:i,localPending:s,changePending:l,loaded:c,libraryError:d,unavailable:u,onLibraryChanged:p,playerVisit:f,backendReady:m=!0,updating:h=!1}){
+let b=ne(ke),y=ne(ls),[x,K]=Gf(e),v=ne(Jn),[E,w]=M({bound:{},released:{}}),S=Eg(e,n,r),C=fe(()=>t.map(Z=>{let ce=Z.session&&E.released[Z.id]!==Z.session.storedId?Z.session:null,Ne=E.bound[Z.id],Ee=ce?.
+storedId,J=(!Ee||Ee===Ne?.replaces?Ne?.stored:null)??Ee??null;return{...Z,session:ce,title:Z.displayTitle||Z.title,buildSession:J}}),[t,E.bound,E.released]),R=fe(()=>[...Array.isArray(i)?i:[],...s.filter(
+Z=>!(i??[]).some(ce=>ce.storedId===Z.storedId))].filter(Z=>!C.some(ce=>ce.buildSession===Z.storedId)),[i,s,C]),N=S.startsWith("pending:")?S.slice(8):null,B=N?C.find(Z=>Z.buildSession===N):null;U(()=>{
+B&&r(B.id)},[B?.id]),U(()=>{R.some(Z=>b[Z.storedId]?.busy===!1)&&p()},[R.map(Z=>b[Z.storedId]?.busy).join(",")]);let T=B??C.find(Z=>Z.id===S)??null,O=R.find(Z=>Z.storedId===N)??null,k=S!=="new"&&!T&&!O,
+A=Sg(c&&k&&!N?S:null,u),I=c&&k&&(N?!b[N]?.busy:A.removed),D=k&&(!c||!N);U(()=>{I&&X("new")},[I,S]),U(()=>(Ai.set(T?.id??null),()=>Ai.set(null)),[T?.id]);let q=!!(T?.session&&T.session.thisProfile===!1),
+z=q?null:T?.buildSession??O?.storedId??null,V=z?b[z]:null,[$,Y]=M({}),te=T&&z&&$[T.id]===z?z:null,_=!!(T&&!q&&(!z||te));U(()=>{Y(Z=>{let ce=Object.entries(Z).filter(([Ne,Ee])=>C.some(J=>J.id===Ne&&J.buildSession===
+Ee));return ce.length===Object.keys(Z).length?Z:Object.fromEntries(ce)})},[C]);let[ie,de,Q]=$f(e,S==="new"||_),H=v.has(T?.id);U(()=>{z&&V?.runtime&&Ep(z,V.runtime),!(!z||V?.runtime||V?.opening||V?.failure||
+V?.deleted)&&(T?.session?.storedId===z&&T.session.exists===!1?xe(z,Z=>Z.missing?Z:{...Z,missing:!0}):Bi(z,T?.id))},[z,V?.runtime]),U(()=>{z&&V&&!V.busy&&(V.lastCompleteAt??0)>(V.seenAt??0)&&xe(z,Z=>({
+...Z,seenAt:Date.now()}))},[z,V?.lastCompleteAt,V?.busy]);let{onClosePlayer:le,onFrame:ee,onPlay:Ce,playerOpen:Se}=Fm(f,T,V,!D&&!q),X=o(Z=>{m&&f.choose(Z===S?null:()=>r(Z))},"select"),pe=o(()=>ut()?(P.
+notify({kind:"warning",message:jt}),!0):!1,"refuseWhileUpdating"),Te=o(async({idea:Z,name:ce,plan:Ne})=>{if(pe())return!1;let Ee=null;try{Ee=await Cl(ce.trim()||"New game",ie);let J=await Ur({action:"\
+start",stored:Ee,name:ce.trim()||null,plan:Ne}),ue=await Cc(Ee,J?.pending?.createdAt),bt=J?Z.trim():Eh({idea:Z,name:ce,plan:Ne});if(!await Rr(Ee,bt,Z.trim(),[],{mustLand:!0}))return Ur({action:"cancel",
+stored:Ee}).catch(()=>{}),ut()||P.notify({kind:"error",message:"Could not start the conversation: Hermes did not take the first message."}),!1;let Ze={storedId:Ee,name:ce.trim()||null,createdAt:Date.now()/
+1e3};return l(We=>[...We,Ze]),f.accept(ue),r(`pending:${Ee}`),p(),!0}catch(J){return P.notify({kind:"error",message:`Could not start the conversation: ${ae(J).message}`}),Ee&&Ur({action:"cancel",stored:Ee}).
+catch(()=>{}),!1}},"startGame"),Pe=o(async Z=>{try{await Ur({action:"cancel",stored:Z.storedId})}catch(ce){P.notify({kind:"error",message:`Could not discard it: ${ae(ce).message}`});return}l(ce=>ce.filter(
+Ne=>Ne.storedId!==Z.storedId)),X("new"),p()},"discard"),Re=_?null:z,Ae=Re?V:null,St=Ae?.items??null,Me=E.bound[T?.id],Ve=Me&&Me.stored===z?Me.replaces??T.id:z??T?.id??"",[Nt,Zt]=M(null),[xr,Gt]=M(null),
+Bt=F(null);Ae?.busy||(Bt.current=St);let fn=fe(()=>qi(gs(Bt.current??[])),[Bt.current]),Qe=o(async(Z,ce=[],Ne=Z,Ee)=>{if(pe())return!1;let J=f.state.get().capture();if(!_)return J&&await J,z?Rr(z,Z,Ne,
+ce,Ee):!1;let{id:ue,title:bt,projectRoot:Ze}=T;if(Jn.get().has(ue))return!1;Jn.set(new Set([...Jn.get(),ue]));try{let We=await Cl(bt,ie);if(pe())return!1;let[gn]=await Promise.all([Ur({action:"bind",game:ue,
+stored:We,...te?{replace:te}:{}}),J]);return w(Jr=>({...Jr,bound:{...Jr.bound,[ue]:{stored:We,replaces:z}}})),p(),await Rr(We,gn?Z:`Work on my existing hermretro game "${bt}" at ${Ze} (select that pro\
+ject first). ${Z}`,Ne,ce,Ee)}catch(We){return P.notify({kind:"error",message:`Could not start the conversation: ${ae(We).message}`}),!1}finally{Jn.set(new Set([...Jn.get()].filter(We=>We!==ue)))}},"se\
+nd"),st=o(()=>{T&&z&&V?.missing&&!Jn.get().has(T.id)&&Y(Z=>({...Z,[T.id]:z}))},"startOver"),je=o(async Z=>{let ce=Z?.buildSession;if(ce){try{await Ur({action:"unbind",game:Z.id,stored:ce})}catch(Ne){P.
+notify({kind:"error",message:`Could not stop editing ${Z.title}: ${ae(Ne).message}`});return}Ue("session.set_hidden",{session_id:ce,hidden:!1}).catch(Ne=>console.warn("[hermretro] could not show the o\
+ld conversation in the sidebar:",ae(Ne).message)),w(Ne=>{let Ee={...Ne.bound};return delete Ee[Z.id],{...Ne,bound:Ee,released:{...Ne.released,[Z.id]:ce}}}),S===Z.id&&X("new"),p()}},"stopEditing"),Ct=F(
+{key:"",value:{}}),Rt=fe(()=>{let Z={};for(let[Ne,Ee]of Object.entries(b))Z[Ne]={busy:!!Ee?.busy,waiting:!!Ee?.items?.some(J=>(J.kind==="clarify"||J.kind==="approval")&&!J.answered),unread:Ne!==z&&(Ee?.
+lastCompleteAt??0)>(Ee?.seenAt??0)};let ce=JSON.stringify(Z);return ce!==Ct.current.key&&(Ct.current={key:ce,value:Z}),Ct.current.value},[b,z]),Ar=T?.title??O?.name??(D?"Build":"New game"),Wn=fe(()=>yg(
+C,R,Rt,S),[C,R,Rt,S]),Wt=fe(()=>C.filter(Z=>!Z.buildSession&&Z.id!==S),[C,S]);U(()=>{if(!m)return;let Z=o(ce=>{if(!(ce.ctrlKey||ce.metaKey)||ce.altKey||ce.shiftKey||!/^[1-9]$/.test(ce.key))return;let Ne=Wn[Number(
+ce.key)-1];Ne&&(ce.preventDefault(),X(Ne.key))},"onKey");return window.addEventListener("keydown",Z),()=>window.removeEventListener("keydown",Z)},[Wn,m]);let zn=a(wg,{entries:Wn,library:Wt,onRequestSeen:o(
+()=>Gt(null),"onRequestSeen"),request:xr,onDiscard:o(Z=>Pe(Z),"onDiscard"),onOpenChat:Mr,onSelect:X,onStop:je,selected:S,title:Ar}),Fn=S==="new"?a("header",{className:"cs-b-head",children:zn}):g("head\
+er",{className:"cs-b-head",children:[zn,a(Sh,{builds:fn,chat:Ae,game:T}),a("span",{className:"cs-grow"}),T&&!q?a(Nh,{builds:fn,busy:!!(Ae?.busy||Ae?.opening||Ae?.missing||Ae?.failure||H||h),game:T,stored:Re,
+onRestore:o((Z,ce,Ne)=>!pe()&&Bh(T.id,Z,ce,Ne,(Ee,J)=>Qe(Ee,[],J,{mustLand:!0}),p),"onRestore"),onShow:o(Z=>Zt({key:Z,stored:Re}),"onShow")},T.id):null,O&&!Ae?.busy?a(W,{onClick:o(()=>{Pe(O)},"onClick"),
+size:"sm",variant:"ghost",children:"Discard"}):null]}),jn=Ae?.busy?Ae.items?.find(Z=>(Z.kind==="clarify"||Z.kind==="approval")&&!Z.answered)??null:null,gt=a("div",{className:"cs-b-hello",children:g("d\
+iv",{className:"cs-col",children:[a("p",{className:"cs-small",children:V?.opening?"Opening the conversation…":`Tell ${re} what to make or change in ${Ar}.`}),V?.opening?a("div",{className:"cs-b-skel",
 children:[a("i",{},"a"),a("i",{},"b"),a("i",{},"c")]}):null]})}),Le=d||A.error,vt=Le?a("p",{className:"cs-error cs-b-library-error",role:"alert",children:Le},"library-error"):null,Mt;D?Mt=Le?null:a("d\
-iv",{className:"cs-b-empty",children:a(Fe,{quiet:!0,children:"Reading your games…"})}):W?Mt=a("div",{className:"cs-b-empty",children:a("p",{className:"cs-small",children:`This game’s conversation is\
- in the ${T.session.profileName?`“${T.session.profileName}”`:"other"} Hermes profile. Switch to that profile to keep working on it here.`})}):ye?.missing?Mt=g("div",{className:"cs-b-empty",children:[
-a("p",{className:"cs-small",children:"This game’s conversation was removed from Hermes. The game itself is fine."}),T?a(G,{disabled:$,onClick:st,size:"sm",children:"Start a new conversation"}):null]}):
-ye?.failure?Mt=g("div",{className:"cs-b-empty",children:[a("p",{className:"cs-error",children:`Could not open this conversation: ${ye.failure}`}),a(G,{onClick:o(()=>{ro(Ce)},"onClick"),size:"sm",variant:"\
-outline",children:"Try again"})]}):!ye?.items?.length&&!ye?.busy?Mt=a("div",{className:"cs-b-tx",children:g("div",{className:"cs-b-col",children:[gt,(_||Rn(T))&&!Q?.opening?a("div",{className:"cs-b-he\
-r",children:_?a(Ms,{ctx:e,game:T,note:null,onClose:Pe,onFrame:z,stored:Ce},`player:${T.id}`):a(Dr,{game:T,onPlay:te,state:"ready"})}):null]})}):Mt=a(kh,{chat:ye,ctx:e,empty:gt,game:T,onClosePlayer:Pe,
-onFrame:z,onPlay:te,onSend:o((X,ue,Ne)=>{Qe(X,Ne??[],ue??X)},"onSend"),focusTurn:Nt?.stored===Ce?Nt:null,onFocusHandled:Zt,playerOpen:_,stored:Ce},Ce??"none");let mn=S==="new"?g("div",{className:"cs-b\
--chat cs-b-attract",children:[a(oa,{id:"platformer"},"level"),jn,vt,a(Ih,{onStart:Te,updating:h,picker:a(wc,{ctx:e,onPick:ce,options:Ae,pick:ie,up:!1})},"new"),a(Kg,{entries:zn,onAll:o(X=>Gt(ue=>({view:X,
-seq:(ue?.seq??0)+1})),"onAll"),onSelect:V,others:Wt},"shelf")]}):g("div",{className:"cs-b-chat",children:[jn,vt,Mt,!D&&a($p,{busy:!!ye?.busy,game:T,fresh:J,disabled:!!(!m||h||$||W||ye?.opening||ye?.missing||
-ye?.failure||!J&&!ye?.runtime),onSend:Qe,onStop:o(()=>{Rl(Ce)},"onStop"),picker:W||ye?.missing?null:J?a(wc,{ctx:e,disabled:$||h,onPick:ce,options:Ae,pick:ie}):Ce?a(_f,{chat:ye,ctx:e,disabled:!ye?.runtime,
-stored:Ce}):null,placeholder:h?"hermretro is updating. You can send again in a moment.":$?"Starting the conversation…":ye?.busy?`Reply to ${se}…`:`Tell ${se} what to change in ${Ar}…`,status:ye?
-a(Lm,{chat:{...ye,stored:Ce},onStop:o(()=>{Rl(Ce)},"onStop")}):null,ask:Ln&&Ce?a(xh,{item:Ln,stored:Ce},Ln.requestId??"prompt"):null,stored:Ce},`composer:${Ve}`)]}),hn=S!=="new"&&ye&&y?.stored===Ce?a(
-Vf,{chat:ye,onWidth:K,picked:y,stored:Ce,width:x},`helper:${Ce}:${y.key}`):null;return a(Kt.Provider,{value:Ym(T,ye?.items??[]),children:g("div",{className:"cs-b","data-helper":hn?"true":void 0,style:hn?
-Wf(x):void 0,children:[mn,hn]})})}o(Bg,"BuildPage");async function lw(e){if(ut())throw new Error(jt);let{data:t}=await At(_o,{create:!e.studio?.exists},24e4);if(!t?.ok)throw new Error(t?.error||"The profile could not be set up.")}o(lw,"createStudioProf\
-ile");var td=null;function nd(e){return td??=lw(e).finally(()=>{td=null}),td}o(nd,"createStudioProfileOnce");var fa=[L,"install"],No="installStartPending",Cg="start_admitted",cw=6e4,dw=new Set(["idle","running","done","failed","cancelled","interrupted"]),Vt="The install status could not be confirmed.",uw="Th\
-e game tools are being installed.";function Is(e,t=!1){let n=e?.install,r=typeof n?.run_id=="string"&&!!n.run_id.trim();return e?.ok===!0&&dw.has(n?.state)&&(!t||n.state!=="idle")&&(n.worker_left===void 0||
+iv",{className:"cs-b-empty",children:a(Fe,{quiet:!0,children:"Reading your games…"})}):q?Mt=a("div",{className:"cs-b-empty",children:a("p",{className:"cs-small",children:`This game’s conversation is\
+ in the ${T.session.profileName?`“${T.session.profileName}”`:"other"} Hermes profile. Switch to that profile to keep working on it here.`})}):Ae?.missing?Mt=g("div",{className:"cs-b-empty",children:[
+a("p",{className:"cs-small",children:"This game’s conversation was removed from Hermes. The game itself is fine."}),T?a(W,{disabled:H,onClick:st,size:"sm",children:"Start a new conversation"}):null]}):
+Ae?.failure?Mt=g("div",{className:"cs-b-empty",children:[a("p",{className:"cs-error",children:`Could not open this conversation: ${Ae.failure}`}),a(W,{onClick:o(()=>{ro(Re)},"onClick"),size:"sm",variant:"\
+outline",children:"Try again"})]}):!Ae?.items?.length&&!Ae?.busy?Mt=a("div",{className:"cs-b-tx",children:g("div",{className:"cs-b-col",children:[gt,(Se||ar(T))&&!V?.opening?a("div",{className:"cs-b-h\
+er",children:Se?a(Ms,{ctx:e,game:T,note:null,onClose:le,onFrame:ee,stored:Re},`player:${T.id}`):a(Dr,{game:T,onPlay:Ce,state:"ready"})}):null]})}):Mt=a(vh,{chat:Ae,ctx:e,empty:gt,game:T,onClosePlayer:le,
+onFrame:ee,onPlay:Ce,onSend:o((Z,ce,Ne)=>{Qe(Z,Ne??[],ce??Z)},"onSend"),focusTurn:Nt?.stored===Re?Nt:null,onFocusHandled:Zt,playerOpen:Se,stored:Re},Re??"none");let mn=S==="new"?g("div",{className:"cs\
+-b-chat cs-b-attract",children:[a(oa,{id:"platformer"},"level"),Fn,vt,a(Oh,{onStart:Te,updating:h,picker:a(wc,{ctx:e,onPick:de,options:Q,pick:ie,up:!1})},"new"),a(kg,{entries:Wn,onAll:o(Z=>Gt(ce=>({view:Z,
+seq:(ce?.seq??0)+1})),"onAll"),onSelect:X,others:Wt},"shelf")]}):g("div",{className:"cs-b-chat",children:[Fn,vt,Mt,!D&&a($p,{busy:!!Ae?.busy,game:T,fresh:_,disabled:!!(!m||h||H||q||Ae?.opening||Ae?.missing||
+Ae?.failure||!_&&!Ae?.runtime),onSend:Qe,onStop:o(()=>{Rl(Re)},"onStop"),picker:q||Ae?.missing?null:_?a(wc,{ctx:e,disabled:H||h,onPick:de,options:Q,pick:ie}):Re?a(_f,{chat:Ae,ctx:e,disabled:!Ae?.runtime,
+stored:Re}):null,placeholder:h?"hermretro is updating. You can send again in a moment.":H?"Starting the conversation…":Ae?.busy?`Reply to ${re}…`:`Tell ${re} what to change in ${Ar}…`,status:Ae?
+a(jm,{chat:{...Ae,stored:Re},onStop:o(()=>{Rl(Re)},"onStop")}):null,ask:jn&&Re?a(bh,{item:jn,stored:Re},jn.requestId??"prompt"):null,stored:Re},`composer:${Ve}`)]}),hn=S!=="new"&&Ae&&y?.stored===Re?a(
+Vf,{chat:Ae,onWidth:K,picked:y,stored:Re,width:x},`helper:${Re}:${y.key}`):null;return a(Kt.Provider,{value:Lm(T,Ae?.items??[]),children:g("div",{className:"cs-b","data-helper":hn?"true":void 0,style:hn?
+Wf(x):void 0,children:[mn,hn]})})}o(Ng,"BuildPage");async function iw(e){if(ut())throw new Error(jt);let{data:t}=await At(_o,{create:!e.studio?.exists},24e4);if(!t?.ok)throw new Error(t?.error||"The profile could not be set up.")}o(iw,"createStudioProf\
+ile");var td=null;function nd(e){return td??=iw(e).finally(()=>{td=null}),td}o(nd,"createStudioProfileOnce");var fa=[j,"install"],No="installStartPending",Bg="start_admitted",aw=6e4,lw=new Set(["idle","running","done","failed","cancelled","interrupted"]),Vt="The install status could not be confirmed.",cw="Th\
+e game tools are being installed.";function Is(e,t=!1){let n=e?.install,r=typeof n?.run_id=="string"&&!!n.run_id.trim();return e?.ok===!0&&lw.has(n?.state)&&(!t||n.state!=="idle")&&(n.worker_left===void 0||
 typeof n.worker_left=="boolean")&&(t?r:n.state!=="running"||r||e.legacy_progress===!0&&!Object.hasOwn(n,"run_id"))}o(Is,"confirmedInstall");function Ht(e){return e.storage.get(No,null)}o(Ht,"pendingSt\
-art");function Mg(e){return typeof e?.boot_id=="string"&&!!e.boot_id&&Number.isFinite(e.deadline)&&e.deadline>0}o(Mg,"validAdmission");function mr(e,t){return typeof e=="number"?e===t:Mg(e)&&e.boot_id===
-t?.boot_id&&e.deadline===t?.deadline}o(mr,"sameAdmission");function rd(e){return e?.install?.state==="running"||e?.install?.elsewhere===!0||e?.install?.worker_left===!0}o(rd,"installBusy");async function Rg(e,t,n=!1){
-let r;try{let s={action:"status"};t&&(s.admission=t.admission),n&&(s.retire_legacy=!0);let{data:l}=await At(xn,s,3e4);if(Is(l))return l;r=l}catch(s){let{message:l,notLoaded:c}=le(s);r={error:l,unsupported:c}}
-let i=e.getQueryData(fa);return{...i,...r,ok:!1,install:i?.install,legacy_progress:i?.legacy_progress,code:r?.code,expired_admission:void 0,unsupported:!!r?.unsupported,error:r?.error||Vt}}o(Rg,"fetch\
-Install");function pa(e,t){return e&&t?.ok===!0&&mr(e.admission,t.expired_admission)}o(pa,"expired");function sd({ctx:e,enabled:t,polling:n}){let r=De(),i=F(!1),[s,l]=M(null),c=Ht(e),d=ve({queryKey:fa,
-queryFn:o(()=>Rg(r,Ht(e)),"queryFn"),enabled:t,refetchInterval:t?E=>{let w=E?.state?E.state.data:E;return Ht(e)||w?.ok===!1||rd(w)?1500:n?5e3:!1}:!1,staleTime:1e3,retry:!1}),u=!d.isError&&Is(d.data),p=rd(
-d.data),f=!d.isError&&d.data?.code==="BROKER_LEGACY"&&!p,m=c&&!pa(c,d.data),h=s===!0||!!m&&mr(s,c.admission),b=d.isError?le(d.error).message:d.data?.error,y=m&&(c.error||Vt)||!u&&(b||d.data&&Vt)||null,
+art");function Rg(e){return typeof e?.boot_id=="string"&&!!e.boot_id&&Number.isFinite(e.deadline)&&e.deadline>0}o(Rg,"validAdmission");function mr(e,t){return typeof e=="number"?e===t:Rg(e)&&e.boot_id===
+t?.boot_id&&e.deadline===t?.deadline}o(mr,"sameAdmission");function rd(e){return e?.install?.state==="running"||e?.install?.elsewhere===!0||e?.install?.worker_left===!0}o(rd,"installBusy");async function Cg(e,t,n=!1){
+let r;try{let s={action:"status"};t&&(s.admission=t.admission),n&&(s.retire_legacy=!0);let{data:l}=await At(xn,s,3e4);if(Is(l))return l;r=l}catch(s){let{message:l,notLoaded:c}=ae(s);r={error:l,unsupported:c}}
+let i=e.getQueryData(fa);return{...i,...r,ok:!1,install:i?.install,legacy_progress:i?.legacy_progress,code:r?.code,expired_admission:void 0,unsupported:!!r?.unsupported,error:r?.error||Vt}}o(Cg,"fetch\
+Install");function pa(e,t){return e&&t?.ok===!0&&mr(e.admission,t.expired_admission)}o(pa,"expired");function sd({ctx:e,enabled:t,polling:n}){let r=De(),i=F(!1),[s,l]=M(null),c=Ht(e),d=we({queryKey:fa,
+queryFn:o(()=>Cg(r,Ht(e)),"queryFn"),enabled:t,refetchInterval:t?E=>{let w=E?.state?E.state.data:E;return Ht(e)||w?.ok===!1||rd(w)?1500:n?5e3:!1}:!1,staleTime:1e3,retry:!1}),u=!d.isError&&Is(d.data),p=rd(
+d.data),f=!d.isError&&d.data?.code==="BROKER_LEGACY"&&!p,m=c&&!pa(c,d.data),h=s===!0||!!m&&mr(s,c.admission),b=d.isError?ae(d.error).message:d.data?.error,y=m&&(c.error||Vt)||!u&&(b||d.data&&Vt)||null,
 x=!m&&!p&&(u||f);return U(()=>{pa(c,d.data)&&mr(c.admission,Ht(e)?.admission)&&e.storage.set(No,null)},[e,c,d.data]),{...d,busy:p,canStart:x,start:o(async()=>{if(!t||!x||i.current||Ht(e)||ut())return null;
-i.current=!0,l(!0);let E=null;try{let{data:w}=await At(xn,{action:"prepare_start"},3e4);if(w?.ok!==!0||!Mg(w.admission))return{ok:!1,error:w?.error||Vt};if(Ht(e)||ut())return null;if(e.storage.set(No,
-{admission:w.admission}),!mr(w.admission,Ht(e)?.admission))return{ok:!1,error:Vt};E=w.admission}catch(w){return{ok:!1,error:le(w).message||Vt}}finally{i.current=!1,l(E)}try{let w;try{w=(await At(xn,{action:Cg,
-admission:E},cw)).data}catch(R){w={error:le(R).message}}let S=mr(E,w?.admission)&&Is(w,!0),C=w?.ok===!1&&(mr(E,w.admission)&&typeof w.code=="string"&&!!w.code&&w.code!=="UNAVAILABLE"||w.error===`Unkno\
-wn action '${Cg}'.`);if(!mr(E,Ht(e)?.admission))return null;if(S){if(await r.cancelQueries({queryKey:fa}),!mr(E,Ht(e)?.admission))return null;r.setQueryData(fa,w)}if(S||C)e.storage.set(No,null);else{let R=w?.
+i.current=!0,l(!0);let E=null;try{let{data:w}=await At(xn,{action:"prepare_start"},3e4);if(w?.ok!==!0||!Rg(w.admission))return{ok:!1,error:w?.error||Vt};if(Ht(e)||ut())return null;if(e.storage.set(No,
+{admission:w.admission}),!mr(w.admission,Ht(e)?.admission))return{ok:!1,error:Vt};E=w.admission}catch(w){return{ok:!1,error:ae(w).message||Vt}}finally{i.current=!1,l(E)}try{let w;try{w=(await At(xn,{action:Bg,
+admission:E},aw)).data}catch(R){w={error:ae(R).message}}let S=mr(E,w?.admission)&&Is(w,!0),C=w?.ok===!1&&(mr(E,w.admission)&&typeof w.code=="string"&&!!w.code&&w.code!=="UNAVAILABLE"||w.error===`Unkno\
+wn action '${Bg}'.`);if(!mr(E,Ht(e)?.admission))return null;if(S){if(await r.cancelQueries({queryKey:fa}),!mr(E,Ht(e)?.admission))return null;r.setQueryData(fa,w)}if(S||C)e.storage.set(No,null);else{let R=w?.
 error||Vt;e.storage.set(No,{admission:E,error:R}),w={...w,ok:!1,code:"UNAVAILABLE",error:R}}return d.refetch?.(),w}finally{l(w=>w===E?null:w)}},"start"),starting:h,unavailable:y,confirmIdle:o(async()=>{
-let E=Ht(e),w=await Rg(r,E,!0),S=Ht(e);return i.current||rd(w)?uw:E&&!pa(E,w)||S&&!pa(S,w)?S?.error||E?.error||Vt:Is(w)?null:w.error},"confirmIdle"),updateBlock:f&&!m?null:y||(u?null:Vt)}}o(sd,"useIns\
-tall");var Pg=["firmware","devmode","devicecli","hardware"],pw=["profile","toolchain",...Pg],fw={profile:"Create the hermretro profile",toolchain:"Install the game toolchain",firmware:"Update your Chromatic",
+let E=Ht(e),w=await Cg(r,E,!0),S=Ht(e);return i.current||rd(w)?cw:E&&!pa(E,w)||S&&!pa(S,w)?S?.error||E?.error||Vt:Is(w)?null:w.error},"confirmIdle"),updateBlock:f&&!m?null:y||(u?null:Vt)}}o(sd,"useIns\
+tall");var Mg=["firmware","devmode","devicecli","hardware"],dw=["profile","toolchain",...Mg],uw={profile:"Create the hermretro profile",toolchain:"Install the game toolchain",firmware:"Update your Chromatic",
 devmode:"Activate Developer Mode",devicecli:"Install ModRetro's device software",hardware:"Turn on hardware tools"},ma={firmware:"firmwareDone",devmode:"devmodeDone"};function Bo(e){let[t,n]=M(()=>{try{
-return{...e.storage.get("setup",{})??{}}}catch{return{}}});return[t,o(i=>n(s=>{let l={...s,...i};try{e.storage.set("setup",l)}catch{}return l}),"update")]}o(Bo,"useSetupMemory");function Tg(e,t){let n=t.data,r=e.engine??{};return t.isError||n&&!n.ok?"error":n?(n.missing_required??[]).length||!r.present||r.verified===!1?"todo":"done":"checking"}o(Tg,"toolchainState");function Co({
+return{...e.storage.get("setup",{})??{}}}catch{return{}}});return[t,o(i=>n(s=>{let l={...s,...i};try{e.storage.set("setup",l)}catch{}return l}),"update")]}o(Bo,"useSetupMemory");function Pg(e,t){let n=t.data,r=e.engine??{};return t.isError||n&&!n.ok?"error":n?(n.missing_required??[]).length||!r.present||r.verified===!1?"todo":"done":"checking"}o(Pg,"toolchainState");function Co({
 backend:e,status:t,doctor:n,memory:r}){let i=e==="ok"?t.data:null,s=i?.deps?.device_cli,l={profile:i?!i.profile||i.profile.is_studio&&i.profile.studio?.claude_login?.signed_in!==!1?"done":"todo":"wait\
-ing",toolchain:i?Yu(i.node).ok?Tg(i,n):"blocked":"waiting",firmware:r.firmwareDone?"done":"todo",devmode:r.devmodeDone?"done":"todo",devicecli:s?s.state==="installed"||s.state==="bundled"?"done":s.state===
-"unsupported"?"blocked":"todo":"waiting",hardware:i?i.hardware_enabled?"done":"todo":"waiting"};return pw.map(c=>{let d=Pg.includes(c),u=d&&r.hardwareSkipped&&l[c]!=="done"?"skipped":l[c];return{id:c,
-title:fw[c],hardware:d,manual:c in ma,state:u,complete:u==="done"||u==="skipped"}})}o(Co,"computeSteps");var od={profile:"Studio profile",toolchain:"Game toolchain",firmware:"Firmware",devmode:"Develo\
-per Mode",devicecli:"Device software",hardware:"Hardware tools"};var Og=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAAPAAAAEGCAMAAABsN+gQAAABIFBMVEUJFSuaoJ8NFjA1WJyk2LY2WJvRoY1qlJU1VphobXOX","bG/y7NFTbZHko2bazqc3Wpj+xnE0TF5KZa4fLFVCZrNDZ7iJbYUjL2hOcc2WhXgVVmy\
+ing",toolchain:i?Yu(i.node).ok?Pg(i,n):"blocked":"waiting",firmware:r.firmwareDone?"done":"todo",devmode:r.devmodeDone?"done":"todo",devicecli:s?s.state==="installed"||s.state==="bundled"?"done":s.state===
+"unsupported"?"blocked":"todo":"waiting",hardware:i?i.hardware_enabled?"done":"todo":"waiting"};return dw.map(c=>{let d=Mg.includes(c),u=d&&r.hardwareSkipped&&l[c]!=="done"?"skipped":l[c];return{id:c,
+title:uw[c],hardware:d,manual:c in ma,state:u,complete:u==="done"||u==="skipped"}})}o(Co,"computeSteps");var od={profile:"Studio profile",toolchain:"Game toolchain",firmware:"Firmware",devmode:"Develo\
+per Mode",devicecli:"Device software",hardware:"Hardware tools"};var Tg=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAAPAAAAEGCAMAAABsN+gQAAABIFBMVEUJFSuaoJ8NFjA1WJyk2LY2WJvRoY1qlJU1VphobXOX","bG/y7NFTbZHko2bazqc3Wpj+xnE0TF5KZa4fLFVCZrNDZ7iJbYUjL2hOcc2WhXgVVmy\
 y6sFLPF9IbsRJb8RIb8UeLlIwO6ei","pcAUIDwZcuVugX4HDiEaJ0Q2T3kA//9/f3//AP8AAAA0VJUvTIkrMlItRXdGOFlCZrU6XKNFVnM+UHcqKlH+2ZQdKFA+YatJ","aJZoSWJWQV2hg5dmW4cpOmUeMFdHbcIOGDF0U2r956NKcckSHkqUhY7ZmYtTY3lsd4hSR\
 2krZHWReZDjp45PWoeomo3yx5Jr","pKP+4ZdvZ4vqtpBqaXcLFi0MFy+NZ3ILFSxmRV2zpJEMFy4XITv+86hNEj1kAAAAYHRSTlMe/+ce/17//5z////y///T//0d","5KRc/xck/wz//1jOnZMF/7MD/0VhhAECAQD+/v7///7+///+//7+/v/////+//77///+///\
 ///////////////////9wsf9P","//+Q+/+RVpqaAAAkVUlEQVR42u2dC0MaydL3HVxR1OBqErPJZvfsOe/zvFenZ2AG5KYoJCFACLhhiUSj3/9bvNX37pmeK+S2","a+8G0SDhN/+q6qrunu6Nk39Y23gAfgB+AH4AfgB+AH4AfgB+AP5egP/fb0//WcC/vH79++/7v\
@@ -1991,67 +1983,67 @@ xLK","7FbLgK0MZcakkJHdNQrGrIssacfagKnUn695KGP1pQhl6c0aGSVXR/BEZtliiWXvWwGzUNZrMK
 g","Hso+FxwWyhpsqKxmDmUoQuzV70f7msB0KAGHMjp+4vCig0utd1ChkVwPsdsrlVfxxNL5ToHpP7RxfV1wlKyMDCWIUBZYWGgO","Z0gHtrOsSPvawHwoIThUpoQy/f5+pA1D29qtw+r9aE7vOwZmoez68V2dZ2UNOuqvFB1I3x4sGMtR7nm0bwQs6kvYicrhPTV8",
 "8gttqAxF5+B8PibzPNo3BWajorS+dFn+3dDqS8PMKq8ptPvRPv8owGxU9LpQ0IbKQPYpCWUHwbPvxDeZtjn8roDVUVE6VOaE","hsoMKVjOebTvBliMit6lGyoTwx0/MLAMZdqoKADVakqlpe9Fm+H2rO8VmNSXn/4goUxKjeWcsgiOkFoMZ86zvkNgJrU+lEAK","T\
 EVqmqwkno/2AwGT+hJCWZ1CO43AqChuNXrT8N8GGNoLfVTUoQUm5N9krZFDNwzf+BsBi/qS2rfLpMbrdiBZgS+ZM+kfAlgO","lZHOmmdlDbpeqfD3BCaf9NP1x4+swAT7hmgGOjf+vsAiK6NDCa5Lho4yDeD9iMByggcHsEbveuPvD8xDGR5M+Lxx8k8BZmKf","/LO\
-A81WkD8APwA/AD8APwA/AD8APwF+n/X+apc0WXu32awAAAABJRU5ErkJggg=="].join("");var Ig=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAADkAAAAHCAYAAACyaOVYAAAAnUlEQVR42sVUwRGAIAxLOaZgATZxaDZhAdbAF3e9XilU8ewH","FUlKEqCUrw4ArRYCAPl+ugY+rx2uN30F/FStFpLCflXRo7zmdspXHyP/pj17ndZEsHi\
-0/1stFPhiqegsylb0tIZma1dHRROI","J8Di4RjRUs3azMwdzT0rjhqGN76rlMQTIE/P5HBT4p/mCzubG82cviCsmEo+OefBvAFV963KDkTfqQAAAABJRU5ErkJggg=="].join("");var ha=["Downloading and checking the new version","Loading it into the hermretro profile","Refreshing this page"],hr="update",Qt="updatePending",mw=3e5;function qt(e,t,n,r){return e.route?P.requestProfile(
+A81WkD8APwA/AD8APwA/AD8APwF+n/X+apc0WXu32awAAAABJRU5ErkJggg=="].join("");var Og=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAADkAAAAHCAYAAACyaOVYAAAAnUlEQVR42sVUwRGAIAxLOaZgATZxaDZhAdbAF3e9XilU8ewH","FUlKEqCUrw4ArRYCAPl+ugY+rx2uN30F/FStFpLCflXRo7zmdspXHyP/pj17ndZEsHi\
+0/1stFPhiqegsylb0tIZma1dHRROI","J8Di4RjRUs3azMwdzT0rjhqGN76rlMQTIE/P5HBT4p/mCzubG82cviCsmEo+OefBvAFV963KDkTfqQAAAABJRU5ErkJggg=="].join("");var ha=["Downloading and checking the new version","Loading it into the hermretro profile","Refreshing this page"],hr="update",Qt="updatePending",pw=3e5;function qt(e,t,n,r){return e.route?P.requestProfile(
 e.route,t,n,r):P.request(t,n,r)}o(qt,"requestOn");async function id(e){let t=e?.linked?null:e?.profile??null;if(!t)return null;let n=null;try{n=P.state.profile?.get?.()??null}catch{n=null}if(t===n)return{
 route:null,profile:t};if(typeof P.profileRoutes!="function"||typeof P.requestProfile!="function")return null;let i=(await P.profileRoutes().catch(()=>[])??[]).find(s=>Ge(s)===t);return i?{route:i,profile:t}:
-null}o(id,"installTarget");async function ga(e=!1){let t=Be(),n=ct();if(n)return{route:n.route,profile:we,owner:t};if(typeof P.profileRoutes!="function"||typeof P.requestProfile!="function"){if(e)throw new Error(
-"this Hermes cannot reach the hermretro profile from here");return null}let i=(await P.profileRoutes()??[]).find(s=>Ge(s)===we&&(s.connectionId??"local")===(t.connectionId??"local"));if(i)return{route:i,
-profile:we,owner:t};if(e)throw new Error("the hermretro profile is not reachable right now");return null}o(ga,"studioReloadTarget");var hw=new Set(["starting","working","waiting","streaming"]);async function Xt(e){
-if(!e)return[];let t=await qt(e,"session.active_list",{},15e3);if(!Array.isArray(t?.sessions))throw new Error("The studio could not confirm active chats.");return t.sessions.filter(n=>hw.has(n?.status)).
+null}o(id,"installTarget");async function ga(e=!1){let t=Be(),n=ct();if(n)return{route:n.route,profile:ye,owner:t};if(typeof P.profileRoutes!="function"||typeof P.requestProfile!="function"){if(e)throw new Error(
+"this Hermes cannot reach the hermretro profile from here");return null}let i=(await P.profileRoutes()??[]).find(s=>Ge(s)===ye&&(s.connectionId??"local")===(t.connectionId??"local"));if(i)return{route:i,
+profile:ye,owner:t};if(e)throw new Error("the hermretro profile is not reachable right now");return null}o(ga,"studioReloadTarget");var fw=new Set(["starting","working","waiting","streaming"]);async function Xt(e){
+if(!e)return[];let t=await qt(e,"session.active_list",{},15e3);if(!Array.isArray(t?.sessions))throw new Error("The studio could not confirm active chats.");return t.sessions.filter(n=>fw.has(n?.status)).
 map(n=>String(n.title||n.preview||"a chat").trim())}o(Xt,"busyChats");function Ds(e,t="update"){let n=e.slice(0,2).map(r=>`"${r}"`).join(" and ");return e.length===1?`A game is being built in ${n}. Yo\
-u can ${t} when it finishes.`:`Games are being built in ${e.length} chats (${n}${e.length>2?"…":""}). You can ${t} when they finish.`}o(Ds,"busySentence");function Dg(e){return(Array.isArray(e?.plugins)?
-e.plugins:[]).find(n=>n?.name===L||n?.key===L)??null}o(Dg,"pluginRow");async function ba(){let e=globalThis.window?.hermesDesktop?.reconcileDesktopPlugins;if(typeof e!="function")return!1;try{return await e(),
-!0}catch{return!1}}o(ba,"refreshDesktopHalf");async function gw(e){if(e.owner&&e.owner!==Be())return!1;let t=e.route;if(!t?.connectionId){let i=e.owner;if(!i||typeof P.profileRoutes!="function")return!1;
+u can ${t} when it finishes.`:`Games are being built in ${e.length} chats (${n}${e.length>2?"…":""}). You can ${t} when they finish.`}o(Ds,"busySentence");function Ig(e){return(Array.isArray(e?.plugins)?
+e.plugins:[]).find(n=>n?.name===j||n?.key===j)??null}o(Ig,"pluginRow");async function ba(){let e=globalThis.window?.hermesDesktop?.reconcileDesktopPlugins;if(typeof e!="function")return!1;try{return await e(),
+!0}catch{return!1}}o(ba,"refreshDesktopHalf");async function mw(e){if(e.owner&&e.owner!==Be())return!1;let t=e.route;if(!t?.connectionId){let i=e.owner;if(!i||typeof P.profileRoutes!="function")return!1;
 let s=Ge(t)??e.profile??i.profile;if(t=(await P.profileRoutes())?.find(c=>c.connectionId===(i.connectionId??"local")&&Ge(c)===s),!t||i!==Be())return!1}let n=o(i=>P.requestProfile(t,"plugins.manage",{action:"\
-toggle",name:L,enable:i},6e4),"toggle");await n(!1).catch(()=>null);let r=null;for(let i=0;i<2&&!r?.ok;i+=1)r=await n(!0).catch(()=>null);if(!r?.ok)throw new Error("hermretro could not be switched bac\
-k on in the hermretro profile.");return!!r.gateway_reloaded&&!r.restart_required}o(gw,"reloadStudio");async function Ug({install:e,studio:t,busy:n,confirmInstallIdle:r,onWaiting:i=o(()=>{},"onWaiting"),
-waitMs:s=2e3,checkTries:l=5}){if(e&&t.profile===we&&e.profile!==we){let d=await r();if(d)return{ok:!1,error:d};let u;try{u=await qt(e,_o,{},24e4)}catch(p){u={ok:!1,error:String(p?.message??p)}}if(!u?.
+toggle",name:j,enable:i},6e4),"toggle");await n(!1).catch(()=>null);let r=null;for(let i=0;i<2&&!r?.ok;i+=1)r=await n(!0).catch(()=>null);if(!r?.ok)throw new Error("hermretro could not be switched bac\
+k on in the hermretro profile.");return!!r.gateway_reloaded&&!r.restart_required}o(mw,"reloadStudio");async function Dg({install:e,studio:t,busy:n,confirmInstallIdle:r,onWaiting:i=o(()=>{},"onWaiting"),
+waitMs:s=2e3,checkTries:l=5}){if(e&&t.profile===ye&&e.profile!==ye){let d=await r();if(d)return{ok:!1,error:d};let u;try{u=await qt(e,_o,{},24e4)}catch(p){u={ok:!1,error:String(p?.message??p)}}if(!u?.
 ok)return{ok:!1,error:`the hermretro profile's settings were not updated (${u?.error??"no answer"})`}}for(let d=0;;){let u;try{u=await n(),d=0}catch(p){if(d+=1,d>=l)return{ok:!1,error:`Could not check\
  whether a game is being built (${String(p?.message??p)})`};u=null}if(u&&!u.length)break;u&&i(u),await new Promise(p=>globalThis.setTimeout(p,s))}i(null);let c=await r();if(c)return{ok:!1,error:c};try{
-return{ok:!0,reloaded:await gw(t)}}catch(d){return{ok:!1,error:String(d?.message??d)}}}o(Ug,"loadIntoStudio");async function xa({install:e,studio:t,options:n={},resume:r=!1,busy:i=o(async()=>[],"busy"),
+return{ok:!0,reloaded:await mw(t)}}catch(d){return{ok:!1,error:String(d?.message??d)}}}o(Dg,"loadIntoStudio");async function xa({install:e,studio:t,options:n={},resume:r=!1,busy:i=o(async()=>[],"busy"),
 confirmInstallIdle:s,onStep:l=o(()=>{},"onStep"),onWaiting:c=o(()=>{},"onWaiting"),installed:d=o(()=>{},"installed"),refused:u=o(()=>{},"refused"),remember:p=o(()=>{},"remember"),waitMs:f=2e3,checkTries:m=5}){
 let h;try{h=await i()}catch(v){return{kind:"failed",error:`Could not check whether a game is being built (${String(v?.message??v)})`}}if(h.length)return{kind:"busy",chats:h};let b=await s();if(b)return{
-kind:"failed",error:b};l(0),d();let y=o(v=>(r||u(),v),"refuse"),x;try{x=await qt(e,"plugins.manage",{action:"update",name:L,...n},mw)}catch(v){let E=String(v?.message??v??"The update did not finish.");
+kind:"failed",error:b};l(0),d();let y=o(v=>(r||u(),v),"refuse"),x;try{x=await qt(e,"plugins.manage",{action:"update",name:j,...n},pw)}catch(v){let E=String(v?.message??v??"The update did not finish.");
 return typeof v?.code=="number"?y({kind:"failed",error:E}):{kind:"partial",error:`Hermes's answer was lost (${E}), so the update may not have finished`}}if(x?.scan_blocked){let v=Array.isArray(x.scan_findings)?
 x.scan_findings:[];return y(x.scan_verdict==="caution"&&!n.force?{kind:"review",findings:v,lines:[],retry:{...n,force:!0}}:{kind:"blocked",error:`Hermes's security check stopped this version (${x.scan_verdict??
 "blocked"}).`})}if(x?.consent_required)return y(n.accept_capabilities?{kind:"failed",error:x.error??"Hermes did not apply the update."}:{kind:"review",findings:[],lines:Array.isArray(x.delta_lines)?x.
 delta_lines:[],retry:{...n,accept_capabilities:!0}});if(!x?.ok)return y({kind:"failed",error:x?.error??"The update did not finish."});if(x.unchanged&&!r)return y({kind:"current"});let K=!!x.restart_required;
-if(l(1),t&&t.profile!==e.profile){let v=await Ug({install:e,studio:t,busy:i,confirmInstallIdle:s,onWaiting:c,waitMs:f,checkTries:m});if(!v.ok)return{kind:"partial",error:v.error};K=!v.reloaded||K}return l(
+if(l(1),t&&t.profile!==e.profile){let v=await Dg({install:e,studio:t,busy:i,confirmInstallIdle:s,onWaiting:c,waitMs:f,checkTries:m});if(!v.ok)return{kind:"partial",error:v.error};K=!v.reloaded||K}return l(
 2),p({result:"updated",restart:K,at:Date.now()}),{kind:"updated",restart:K,pageRefreshed:await ba()}}o(xa,"runUpdate");async function Aa({install:e,studio:t,busy:n=o(async()=>[],"busy"),confirmInstallIdle:r,
 loadedNow:i=o(()=>{},"loadedNow"),onWaiting:s,waitMs:l,checkTries:c}){let d;try{d=await n()}catch(p){return{kind:"failed",error:`Could not check whether a game is being built (${String(p?.message??p)}\
-)`}}if(d.length)return{kind:"busy",chats:d};let u=await Ug({install:e,studio:t,busy:n,confirmInstallIdle:r,onWaiting:s,waitMs:l,checkTries:c});return u.ok?u.reloaded?(i(),{kind:"reloaded",pageRefreshed:await ba()}):
-{kind:"restart"}:{kind:"failed",error:u.error}}o(Aa,"runReload");function bw(e){if(e?.ok===!0)return e;throw Object.assign(new Error(e?.error||"HermRetro could not confirm setup."),{answered:e?.ok===!1,code:e?.code,browser:e?.browser,source:e?.source})}o(bw,"requir\
+)`}}if(d.length)return{kind:"busy",chats:d};let u=await Dg({install:e,studio:t,busy:n,confirmInstallIdle:r,onWaiting:s,waitMs:l,checkTries:c});return u.ok?u.reloaded?(i(),{kind:"reloaded",pageRefreshed:await ba()}):
+{kind:"restart"}:{kind:"failed",error:u.error}}o(Aa,"runReload");function hw(e){if(e?.ok===!0)return e;throw Object.assign(new Error(e?.error||"HermRetro could not confirm setup."),{answered:e?.ok===!1,code:e?.code,browser:e?.browser,source:e?.source})}o(hw,"requir\
 eAnswer");function Fr({owner:e,route:t,revision:n}){return e===Be()&&en(e,t,n)}o(Fr,"bindingCurrent");function ya(e){return e?.state==="repair_profile"||e?.profile_state==="owned"&&!e.studio_route&&["\
-installing","verify","connect","repair"].includes(e.state)}o(ya,"repairable");async function xw(e,t,n={},r=6e4){let{route:i}=e,s=o(()=>Fr(e),"current");if(!s())throw new Error("The studio connection c\
-hanged.");let l=i?await P.requestProfile(i,t,n,r):await P.request(t,n,r);if(!s())throw new Error("The studio connection changed.");return l}o(xw,"readAt");async function ft(e,t,n,r){return bw(await xw(
-e,t,n,r))}o(ft,"requestAt");async function wa(e){let t=It.get(),n={owner:e,revision:t,route:null},r;try{if(r=await ft(n,Hn),r.studio_route||["welcome","conflict"].includes(r.state))return{...n,data:r}}catch(l){
-if(!le(l).notLoaded)throw l}let s=((typeof P.profileRoutes=="function"?await P.profileRoutes():[])??[]).filter(l=>!l?.connectionId||l.connectionId===(e.connectionId??"local")).sort((l,c)=>+(Ge(c)===we)-
-+(Ge(l)===we));for(let l of s){if(r&&Ge(l)!==we)continue;let c={owner:e,revision:t,route:l},d;try{d=await ft(c,Hn)}catch(u){if(le(u).notLoaded)continue;throw u}if(!(r&&d.installation!==r.installation)&&
-(d.studio_route||!r))return{...c,data:d}}if(r)return{...n,data:r};for(let l of[...s.filter(c=>Ge(c)===we),null,...s.filter(c=>Ge(c)!==we)]){let c={owner:e,revision:t,route:l};try{let d=await ft(c,xt,{
+installing","verify","connect","repair"].includes(e.state)}o(ya,"repairable");async function gw(e,t,n={},r=6e4){let{route:i}=e,s=o(()=>Fr(e),"current");if(!s())throw new Error("The studio connection c\
+hanged.");let l=i?await P.requestProfile(i,t,n,r):await P.request(t,n,r);if(!s())throw new Error("The studio connection changed.");return l}o(gw,"readAt");async function ft(e,t,n,r){return hw(await gw(
+e,t,n,r))}o(ft,"requestAt");async function wa(e){let t=It.get(),n={owner:e,revision:t,route:null},r;try{if(r=await ft(n,Yn),r.studio_route||["welcome","conflict"].includes(r.state))return{...n,data:r}}catch(l){
+if(!ae(l).notLoaded)throw l}let s=((typeof P.profileRoutes=="function"?await P.profileRoutes():[])??[]).filter(l=>!l?.connectionId||l.connectionId===(e.connectionId??"local")).sort((l,c)=>+(Ge(c)===ye)-
++(Ge(l)===ye));for(let l of s){if(r&&Ge(l)!==ye)continue;let c={owner:e,revision:t,route:l},d;try{d=await ft(c,Yn)}catch(u){if(ae(u).notLoaded)continue;throw u}if(!(r&&d.installation!==r.installation)&&
+(d.studio_route||!r))return{...c,data:d}}if(r)return{...n,data:r};for(let l of[...s.filter(c=>Ge(c)===ye),null,...s.filter(c=>Ge(c)!==ye)]){let c={owner:e,revision:t,route:l};try{let d=await ft(c,xt,{
 sync:!1});if(d.plugin?.id==="hermretro"){let u=Ge(l)??d.profile?.name??e.profile,p=s.find(f=>f.connectionId===(e.connectionId??"local")&&f.targetProfile===u&&f.profile===(l?.profile??e.profile));return{
-...c,activationRoute:p,data:{state:"legacy",status:d}}}}catch(d){if(!le(d).notLoaded)throw d}}throw new Error("Reconnect to a gateway with the current HermRetro plugin.")}o(wa,"readFirstRun");async function Aw(e){let{status:t}=e.data,n=Ge(e.route)??e.owner.profile;if(t.profile?.studio?.exists&&!t.profile?.is_studio&&n!==we)throw new Error("Reconnect the hermretro profile before loading the\
+...c,activationRoute:p,data:{state:"legacy",status:d}}}}catch(d){if(!ae(d).notLoaded)throw d}}throw new Error("Reconnect to a gateway with the current HermRetro plugin.")}o(wa,"readFirstRun");async function bw(e){let{status:t}=e.data,n=Ge(e.route)??e.owner.profile;if(t.profile?.studio?.exists&&!t.profile?.is_studio&&n!==ye)throw new Error("Reconnect the hermretro profile before loading the\
  update.");let r=e.activationRoute;if(!r)throw new Error("Restart Hermes to load the updated plugin.");let i={profile:n,route:r},s=await Aa({install:null,studio:i,busy:o(()=>Xt(i),"busy"),loadedNow:o(
 ()=>{if(!Fr(e))throw new Error("The studio connection changed.")},"loadedNow"),confirmInstallIdle:o(async()=>{let l=await ft({...e,route:r},xn,{action:"status"});return Is(l)?l.install.state==="runnin\
 g"||l.install.elsewhere||l.install.worker_left?"The game tools are being installed.":null:Vt},"confirmInstallIdle")});if(s.kind==="busy")throw new Error(Ds(s.chats,"reload"));if(s.kind==="failed")throw new Error(
-s.error);if(s.kind==="restart")throw new Error("Restart Hermes to load the updated plugin.")}o(Aw,"activate");function qg({binding:e,reload:t}){let[n,r]=M(!1),[i,s]=M(""),l=o(async()=>{r(!0);try{await Aw(
+s.error);if(s.kind==="restart")throw new Error("Restart Hermes to load the updated plugin.")}o(bw,"activate");function Ug({binding:e,reload:t}){let[n,r]=M(!1),[i,s]=M(""),l=o(async()=>{r(!0);try{await bw(
 e),Fr(e)&&t()}catch(c){Fr(e)&&s(c.message)}finally{r(!1)}},"load");return g("section",{className:"cs-fr-state",children:[a("h2",{children:"Load the current HermRetro plugin"}),i&&a("p",{role:"alert",children:i}),
 e?.data.status.restart_needed&&a("button",{disabled:n,onClick:l,children:"Load updated plugin"}),a("button",{disabled:n,onClick:o(()=>P.navigate(es),"onClick"),children:"Open plugin settings"}),a("but\
-ton",{disabled:n,onClick:t,children:"Check again"})]})}o(qg,"LegacyGateway");var yw={api_key:"API key",token:"API token",shared_oauth:"Shared sign-in",sign_in:"Browser sign-in",unavailable:"Unavailable"};function va({request:e,onDone:t}){let[n,r]=M(null),[i,s]=M({}),[l,c]=M({}),
+ton",{disabled:n,onClick:t,children:"Check again"})]})}o(Ug,"LegacyGateway");var xw={api_key:"API key",token:"API token",shared_oauth:"Shared sign-in",sign_in:"Browser sign-in",unavailable:"Unavailable"};function va({request:e,onDone:t}){let[n,r]=M(null),[i,s]=M({}),[l,c]=M({}),
 [d,u]=M(null),[p,f]=M(""),[m,h]=M(""),[b,y]=M(""),[x,K]=M(!1),[v,E]=M(0),[w,S]=M(null);U(()=>{let A=!0;return r(null),s({}),c({}),h(""),S(null),y(""),e("discover_providers").then(I=>{A&&(u(I.model_revision),
 r(I.providers))},I=>{A&&y(I.message)}),()=>{A=!1}},[e,v]);let C=o(A=>A.sources.find(I=>I.id===l[A.provider])??A.sources.find(I=>I.kind!=="unavailable")??A.sources[0],"sourceFor"),R=(n??[]).filter(A=>i[A.
-provider]).map(C).filter(A=>A.kind!=="unavailable"),B=R.flatMap(A=>A.models.map(I=>({source:A.id,model:I}))),N=B.find(A=>JSON.stringify(A)===m),T=o(async A=>{K(!0),y("");try{A==="skip_providers"?await e(
-A):await e(A,{source:w?.source,sources:R.map(I=>I.id),default_model:N?{...N,revision:d}:null},A==="provider_sign_in"?315e3:void 0),t()}catch(I){y(I.message),S(I.code==="SIGN_IN_REQUIRED"?I:null)}finally{
+provider]).map(C).filter(A=>A.kind!=="unavailable"),N=R.flatMap(A=>A.models.map(I=>({source:A.id,model:I}))),B=N.find(A=>JSON.stringify(A)===m),T=o(async A=>{K(!0),y("");try{A==="skip_providers"?await e(
+A):await e(A,{source:w?.source,sources:R.map(I=>I.id),default_model:B?{...B,revision:d}:null},A==="provider_sign_in"?315e3:void 0),t()}catch(I){y(I.message),S(I.code==="SIGN_IN_REQUIRED"?I:null)}finally{
 K(!1)}},"perform"),O=o(()=>{S(null),y("")},"revise"),k=(n??[]).filter(A=>A.label.toLowerCase().includes(p.trim().toLowerCase()));return g("section",{className:"cs-fr-providers","aria-label":"Model pro\
 viders",children:[g("div",{className:"cs-fr-list-head",children:[a("h2",{children:"Model providers"}),n&&a("span",{children:`${n.length} found`})]}),n?.length>6&&a("input",{type:"search",placeholder:"\
-Find a provider…","aria-label":"Find a provider",value:p,onChange:o(A=>f(A.target.value),"onChange")}),a("div",{className:"cs-fr-list",children:k.map(A=>{let I=C(A),D=!!i[A.provider],W=bs(A.provider);
-return g("div",{className:"cs-fr-row","data-picked":D||void 0,children:[W?g("span",{className:"cs-fr-logo","aria-hidden":!0,children:[a("img",{alt:"",src:W.light}),a("img",{alt:"",src:W.dark??W.light})]}):
+Find a provider…","aria-label":"Find a provider",value:p,onChange:o(A=>f(A.target.value),"onChange")}),a("div",{className:"cs-fr-list",children:k.map(A=>{let I=C(A),D=!!i[A.provider],q=bs(A.provider);
+return g("div",{className:"cs-fr-row","data-picked":D||void 0,children:[q?g("span",{className:"cs-fr-logo","aria-hidden":!0,children:[a("img",{alt:"",src:q.light}),a("img",{alt:"",src:q.dark??q.light})]}):
 a("b",{"aria-hidden":!0,children:A.label.slice(0,1)}),g("div",{children:[a("strong",{children:A.label}),A.sources.length>1?a("select",{"aria-label":`Source for ${A.label}`,disabled:x,value:I.id,onChange:o(
-j=>{O(),c({...l,[A.provider]:j.target.value})},"onChange"),children:A.sources.map(j=>a("option",{value:j.id,children:j.profile},j.id))}):a("small",{children:I.profile})]}),a("small",{title:I.reason||void 0,
-children:yw[I.kind]}),a("button",{type:"button",disabled:x||I.kind==="unavailable","aria-label":`${D?"Remove":"Add"} ${A.label}`,"aria-pressed":D,onClick:o(()=>{O(),s({...i,[A.provider]:!D})},"onClick"),
+z=>{O(),c({...l,[A.provider]:z.target.value})},"onChange"),children:A.sources.map(z=>a("option",{value:z.id,children:z.profile},z.id))}):a("small",{children:I.profile})]}),a("small",{title:I.reason||void 0,
+children:xw[I.kind]}),a("button",{type:"button",disabled:x||I.kind==="unavailable","aria-label":`${D?"Remove":"Add"} ${A.label}`,"aria-pressed":D,onClick:o(()=>{O(),s({...i,[A.provider]:!D})},"onClick"),
 children:I.kind==="unavailable"?"–":D?"✓":"+"})]},A.provider)})}),n&&!k.length&&a("p",{children:n.length?"No matching providers":"No provider connections found"}),!n&&!b&&a("p",{role:"status",children:"\
-Finding providers…"}),!!B.length&&g("label",{className:"cs-fr-model",children:["Default model",g("select",{value:N?m:"",disabled:x,onChange:o(A=>h(A.target.value),"onChange"),children:[a("option",{value:"",
-children:"Choose a model"}),...B.map(A=>a("option",{value:JSON.stringify(A),children:A.model},JSON.stringify(A)))]})]}),b&&a("p",{role:"alert",children:b}),g("div",{className:"cs-fr-actions",children:[
+Finding providers…"}),!!N.length&&g("label",{className:"cs-fr-model",children:["Default model",g("select",{value:B?m:"",disabled:x,onChange:o(A=>h(A.target.value),"onChange"),children:[a("option",{value:"",
+children:"Choose a model"}),...N.map(A=>a("option",{value:JSON.stringify(A),children:A.model},JSON.stringify(A)))]})]}),b&&a("p",{role:"alert",children:b}),g("div",{className:"cs-fr-actions",children:[
 w?.browser&&a("button",{type:"button",disabled:x,onClick:o(()=>{T("provider_sign_in")},"onClick"),children:"Sign in"}),n&&a("button",{type:"button",className:"cs-fr-primary",disabled:x||n.length>0&&!R.
 length,onClick:o(()=>{T("import_providers")},"onClick"),children:n.length?`Import ${R.length||""} provider${R.length===1?"":"s"}`:"Continue"}),b&&a("button",{type:"button",disabled:x,onClick:o(()=>{O(),
 E(A=>A+1)},"onClick"),children:"Refresh"}),a("button",{type:"button",disabled:x,onClick:o(()=>{T("skip_providers")},"onClick"),children:"Skip for now"})]})]})}o(va,"ProviderPicker");var ka=`
@@ -2093,71 +2085,71 @@ hadow:0 2px 0 var(--ui-bg-editor); animation:cs-fr-finish 7.5s both; }
 @keyframes cs-fr-finish { 0%,100% {opacity:0} 12%,87% {opacity:1} }
 @container(max-width:520px) { .cs-fr-columns {grid-template-columns:1fr;gap:12px;padding-block:14px}.cs-fr-cart{width:100px;max-height:100px}.cs-fr-manual{padding:16px}.cs-fr-list{max-height:30vh} }
 @media(prefers-reduced-motion:reduce) { .cs-fr-ready {animation:none} }
-`;var ww=[["Studio profile","Create the hermretro profile in Hermes with its game-making skills. New Game opens after setup."],["Game tools","GB Studio, GBVM and GBDK build your games. uv installs Pytho\
-n, PyBoy and Pillow for playtesting."],["Model providers","Choose connections from your other Hermes profiles, or skip this step."]],vw={cli:"GB Studio",gbdk:"GBDK",uv:"uv",emulator:"Python and the em\
-ulator"},kw={profile:"Preparing the studio profile…",checking:"Checking HermRetro…",connect:"Connecting to the studio…",offline:"Reconnect to Hermes to continue.",conflict:"A different profile a\
-lready uses the name hermretro.",repair_profile:"The HermRetro studio profile needs repair."};function Kw({manifest:e,begin:t,busy:n}){return g("div",{className:"cs-fr-intro",children:[...ww.map(([r,i])=>g(
+`;var Aw=[["Studio profile","Create the hermretro profile in Hermes with its game-making skills. New Game opens after setup."],["Game tools","GB Studio, GBVM and GBDK build your games. uv installs Pytho\
+n, PyBoy and Pillow for playtesting."],["Model providers","Choose connections from your other Hermes profiles, or skip this step."]],yw={cli:"GB Studio",gbdk:"GBDK",uv:"uv",emulator:"Python and the em\
+ulator"},ww={profile:"Preparing the studio profile…",checking:"Checking HermRetro…",connect:"Connecting to the studio…",offline:"Reconnect to Hermes to continue.",conflict:"A different profile a\
+lready uses the name hermretro.",repair_profile:"The HermRetro studio profile needs repair."};function vw({manifest:e,begin:t,busy:n}){return g("div",{className:"cs-fr-intro",children:[...Aw.map(([r,i])=>g(
 "section",{children:[a("h2",{children:r}),a("p",{children:i})]},r)),g("div",{className:"cs-fr-spec",children:[e&&a("span",{children:`${pt(e.bytes,{approx:!0})} download · ${pt(e.disk_bytes,{approx:!0})}\
- on disk`}),a("button",{className:"cs-fr-primary",disabled:n,onClick:t,children:"Setup HermRetro"})]})]})}o(Kw,"Welcome");function ad({flow:e}){let[t,n]=M(!1),[r,i]=M(""),s=o(async m=>{if(!t){n(!0),i(
+ on disk`}),a("button",{className:"cs-fr-primary",disabled:n,onClick:t,children:"Setup HermRetro"})]})]})}o(vw,"Welcome");function ad({flow:e}){let[t,n]=M(!1),[r,i]=M(""),s=o(async m=>{if(!t){n(!0),i(
 "");try{await m(),e.reload()}catch(h){i(h.message)}finally{n(!1)}}},"act"),{state:l,data:c,progress:d}=e,u=Number.isFinite(d?.fraction)?Math.round(d.fraction*100):null,p=l==="installing",f=l==="arriva\
 l";return g("main",{className:"cs-fr","data-scene":l,style:p&&u!==null?{"--cs-fr-veil":String(1-.28*Math.min(100,Math.max(0,u))/100)}:void 0,children:[a("style",{children:ka}),a(oa,{id:"platformer"}),
 f?a("h1",{className:"cs-fr-ready","data-at-flat":"arrival",children:"HermRetro is ready"}):g("div",{className:"cs-fr-manual",children:[g("h1",{className:"cs-fr-title",children:["Setup ",a("span",{role:"\
-img","aria-label":"HermRetro",style:{maskImage:`url("${Ig}")`}})]}),g("div",{className:"cs-fr-columns",children:[a("img",{src:Og,alt:"",className:"cs-fr-cart"}),l==="welcome"?a(Kw,{manifest:c.manifest,
-busy:t,begin:o(()=>s(()=>e.request("begin")),"begin")}):l==="legacy"?a(qg,{binding:e.binding,reload:e.reload}):p&&c.provider_decision==="pending"?a(va,{request:e.request,onDone:e.reload},c.session):g(
-"section",{className:"cs-fr-state",children:[a("h2",{role:"status",children:kw[l]??(p?"Game tools":"Setup unavailable")}),(l==="error"||r)&&a("p",{role:"alert",children:r||e.error}),p&&!e.retry&&a("p",
+img","aria-label":"HermRetro",style:{maskImage:`url("${Og}")`}})]}),g("div",{className:"cs-fr-columns",children:[a("img",{src:Tg,alt:"",className:"cs-fr-cart"}),l==="welcome"?a(vw,{manifest:c.manifest,
+busy:t,begin:o(()=>s(()=>e.request("begin")),"begin")}):l==="legacy"?a(Ug,{binding:e.binding,reload:e.reload}):p&&c.provider_decision==="pending"?a(va,{request:e.request,onDone:e.reload},c.session):g(
+"section",{className:"cs-fr-state",children:[a("h2",{role:"status",children:ww[l]??(p?"Game tools":"Setup unavailable")}),(l==="error"||r)&&a("p",{role:"alert",children:r||e.error}),p&&!e.retry&&a("p",
 {children:d?.state==="done"?"Verifying your studio…":"Preparing your game tools…"}),ya(c)&&a("button",{disabled:t,onClick:o(()=>s(()=>e.request("repair_profile",{},24e4)),"onClick"),children:"Repa\
 ir studio profile"}),["error","offline","conflict"].includes(l)&&a("button",{onClick:e.reload,children:"Check again"})]})]}),r&&l!=="error"&&a("p",{role:"alert",children:r}),p&&g("footer",{className:"\
-cs-fr-progress",children:[g("div",{children:[a("span",{role:"status",children:e.retry?d.error||"Installation paused":d.current?`Installing ${vw[d.current]??d.current}`:d.state==="done"?"Game tools ins\
+cs-fr-progress",children:[g("div",{children:[a("span",{role:"status",children:e.retry?d.error||"Installation paused":d.current?`Installing ${yw[d.current]??d.current}`:d.state==="done"?"Game tools ins\
 talled":"Installing game tools"}),a("b",{children:u===null?"":`${u}%`}),a("progress",{max:100,value:u??void 0,"aria-label":"Game tools installed"})]}),e.retry?a("button",{disabled:t,onClick:o(()=>s(()=>e.
 request("retry_install")),"onClick"),children:"Resume install"}):d.state==="running"&&d.run_id===c.operation&&a("button",{disabled:t||!!d.cancel_requested_at,onClick:o(()=>s(e.cancel),"onClick"),children:"\
-Pause"})]})]})]})}o(ad,"FirstRunScreen");var Ew={get:Be,listen(e){let t=P.state.connectionId?.listen?.(e),n=P.state.profile?.listen?.(e);return()=>{t?.(),n?.()}}},Sw=new Set(["failed","cancelled","interrupted"]),Nw={state:"checking"};function ld(){
-let e=re(P.state.gateway),t=re(It),n=re(Ew),r=F(null),[i,s]=M(null),[l,c]=M(0),d=ge(()=>c(x=>x+1),[]),u=ge(async(x,K={},v)=>{let E=r.current;if(!E||E.owner!==n)throw new Error("Reconnect to the curren\
+Pause"})]})]})]})}o(ad,"FirstRunScreen");var kw={get:Be,listen(e){let t=P.state.connectionId?.listen?.(e),n=P.state.profile?.listen?.(e);return()=>{t?.(),n?.()}}},Kw=new Set(["failed","cancelled","interrupted"]),Ew={state:"checking"};function ld(){
+let e=ne(P.state.gateway),t=ne(It),n=ne(kw),r=F(null),[i,s]=M(null),[l,c]=M(0),d=be(()=>c(x=>x+1),[]),u=be(async(x,K={},v)=>{let E=r.current;if(!E||E.owner!==n)throw new Error("Reconnect to the curren\
 t studio.");let{session:w,operation:S,snapshot:C}=E.data;if(x==="maintain"&&(!E.data.studio_route||!E.data.completed||(await Xt(E)).length))throw Object.assign(new Error("The studio is in use."),{code:"\
-STUDIO_BUSY"});return ft(E,Hn,{session:w,operation:S,snapshot:C,...K,action:x},v)},[n]),p=F(null),f=F(null),m=F(null);U(()=>{let x=!0,K,v,E=o(C=>{x&&s({owner:n,revision:t,...C})},"publish"),w=o(C=>{x&&
-(K=setTimeout(S,C))},"later");async function S(){let C=!1;try{let R=v?{...v,data:await ft(v,Hn)}:await wa(n);if(!x)return;if(v){let A=v.data;if(R.data.state===A.state&&R.data.snapshot===A.snapshot&&R.
-data.session===A.session&&R.data.operation===A.operation){E({state:"error",data:R.data,error:"Studio verification could not be confirmed."}),w(4e3);return}v=null}r.current=R;let B=R.data,N=B.state;if(N===
-"ready"&&B.studio_route){p.current===B.session&&m.current!==B.session?(E({data:B,state:"arrival"}),K=setTimeout(()=>{m.current=B.session,w(0)},7500)):(E({data:B,state:N,arrived:m.current===B.session}),
-w(3e4));return}if(["welcome","conflict","legacy","repair_profile"].includes(N)){E({data:B,state:N}),w(4e3);return}if(!B.completed&&B.session&&B.provider_decision!=="legacy"&&(p.current=B.session),N===
-"recover"||N==="installing"&&B.profile_state==="missing"){E({data:B,state:"profile"}),await u("profile"),w(0);return}if(N==="verify"||N==="connect"){E({data:B,state:"connect"}),B.studio_route&&(C=!0,await u(
-"verify")),w(B.studio_route?0:1800);return}if(!["installing","repair"].includes(N))throw new Error("Reconnect to the updated HermRetro plugin.");let T=(await ft(R,xn,{action:"status"})).install;if(!x)
-return;if(!T||typeof T.state!="string")throw new Error("The installer could not be reached.");let O=T.state==="running"||T.elsewhere||T.worker_left;if(!O&&N==="repair"&&!B.repair_paused&&f.current!==B.
-operation){f.current=B.operation;let A=await u("retry_install",{automatic:!0});f.current=A.operation??B.operation,w(0);return}!O&&N==="installing"&&(!B.admitted||T.run_id!==B.operation)&&(T=(await u("\
-install")).install);let k=!O&&(Sw.has(T.state)||N==="repair");if(E({data:B,state:"installing",progress:T,retry:k}),k){w(4e3);return}T.state==="done"&&B.studio_route&&B.provider_decision!=="pending"&&!O?
-(C=!0,await u("verify"),w(0)):w(1500)}catch(R){if(R.code==="SETUP_CHANGED"||R.code==="INSTALL_IN_PROGRESS")w(1500);else if(x){let B=r.current,N=B?.owner===n&&B.revision===t?B.data:null;s(T=>T?.owner===
-n&&T.revision===t&&!C&&T.state==="installing"&&T.data.session===N?.session&&T.data.operation===N?.operation?T:{owner:n,revision:t,state:"error",error:R.message,data:N}),C&&!R.answered&&(v=B),(!C||v)&&
-w(4e3)}}}return o(S,"tick"),e==="open"&&S(),()=>{x=!1,clearTimeout(K)}},[e,n,t,l,u]);let h=i?.owner===n&&i.revision===t,b=h?i:Nw,y=!h&&i?.state==="ready";return{...b,reconciling:y,state:e==="open"||b.
+STUDIO_BUSY"});return ft(E,Yn,{session:w,operation:S,snapshot:C,...K,action:x},v)},[n]),p=F(null),f=F(null),m=F(null);U(()=>{let x=!0,K,v,E=o(C=>{x&&s({owner:n,revision:t,...C})},"publish"),w=o(C=>{x&&
+(K=setTimeout(S,C))},"later");async function S(){let C=!1;try{let R=v?{...v,data:await ft(v,Yn)}:await wa(n);if(!x)return;if(v){let A=v.data;if(R.data.state===A.state&&R.data.snapshot===A.snapshot&&R.
+data.session===A.session&&R.data.operation===A.operation){E({state:"error",data:R.data,error:"Studio verification could not be confirmed."}),w(4e3);return}v=null}r.current=R;let N=R.data,B=N.state;if(B===
+"ready"&&N.studio_route){p.current===N.session&&m.current!==N.session?(E({data:N,state:"arrival"}),K=setTimeout(()=>{m.current=N.session,w(0)},7500)):(E({data:N,state:B,arrived:m.current===N.session}),
+w(3e4));return}if(["welcome","conflict","legacy","repair_profile"].includes(B)){E({data:N,state:B}),w(4e3);return}if(!N.completed&&N.session&&N.provider_decision!=="legacy"&&(p.current=N.session),B===
+"recover"||B==="installing"&&N.profile_state==="missing"){E({data:N,state:"profile"}),await u("profile"),w(0);return}if(B==="verify"||B==="connect"){E({data:N,state:"connect"}),N.studio_route&&(C=!0,await u(
+"verify")),w(N.studio_route?0:1800);return}if(!["installing","repair"].includes(B))throw new Error("Reconnect to the updated HermRetro plugin.");let T=(await ft(R,xn,{action:"status"})).install;if(!x)
+return;if(!T||typeof T.state!="string")throw new Error("The installer could not be reached.");let O=T.state==="running"||T.elsewhere||T.worker_left;if(!O&&B==="repair"&&!N.repair_paused&&f.current!==N.
+operation){f.current=N.operation;let A=await u("retry_install",{automatic:!0});f.current=A.operation??N.operation,w(0);return}!O&&B==="installing"&&(!N.admitted||T.run_id!==N.operation)&&(T=(await u("\
+install")).install);let k=!O&&(Kw.has(T.state)||B==="repair");if(E({data:N,state:"installing",progress:T,retry:k}),k){w(4e3);return}T.state==="done"&&N.studio_route&&N.provider_decision!=="pending"&&!O?
+(C=!0,await u("verify"),w(0)):w(1500)}catch(R){if(R.code==="SETUP_CHANGED"||R.code==="INSTALL_IN_PROGRESS")w(1500);else if(x){let N=r.current,B=N?.owner===n&&N.revision===t?N.data:null;s(T=>T?.owner===
+n&&T.revision===t&&!C&&T.state==="installing"&&T.data.session===B?.session&&T.data.operation===B?.operation?T:{owner:n,revision:t,state:"error",error:R.message,data:B}),C&&!R.answered&&(v=N),(!C||v)&&
+w(4e3)}}}return o(S,"tick"),e==="open"&&S(),()=>{x=!1,clearTimeout(K)}},[e,n,t,l,u]);let h=i?.owner===n&&i.revision===t,b=h?i:Ew,y=!h&&i?.state==="ready";return{...b,reconciling:y,state:e==="open"||b.
 state==="ready"?b.state:"offline",request:u,reload:d,binding:h?r.current:null,cancel:o(async()=>{let x=r.current;if(!x||b.progress?.run_id!==x.data.operation)throw new Error("This install changed.");await ft(
-x,xn,{action:"cancel",run_id:x.data.operation}),d()},"cancel")}}o(ld,"useFirstRun");var sO={done:{icon:"pass-filled",color:kt.good,label:"Done"},todo:{icon:"circle-large-outline",color:kt.warn,label:"To do"},optional:{icon:"circle-large-outline",color:kt.quaternary,label:"Optional"},
+x,xn,{action:"cancel",run_id:x.data.operation}),d()},"cancel")}}o(ld,"useFirstRun");var nO={done:{icon:"pass-filled",color:kt.good,label:"Done"},todo:{icon:"circle-large-outline",color:kt.warn,label:"To do"},optional:{icon:"circle-large-outline",color:kt.quaternary,label:"Optional"},
 waiting:{icon:"circle-large-outline",color:kt.quaternary,label:"Waiting"},checking:{icon:"loading",color:kt.tertiary,label:"Checking",spinning:!0},error:{icon:"error",color:kt.bad,label:"Problem"},skipped:{
-icon:"dash",color:kt.quaternary,label:"Skipped"},blocked:{icon:"circle-slash",color:kt.warn,label:"Not available"}};function Gg({tone:e="",children:t}){return g("span",{className:`cs-chip ${e}`,children:[a("i",{}),t]})}o(Gg,"Chip");function Bw({ctx:e,prompt:t,chat:n,primaryLabel:r="Use in chat",primaryVariant:i="secondary"}){let[s,l]=M(!1),c=o(async()=>{if(!s){l(!0);try{await dl(e,t,n)}finally{l(!1)}}},"run");return g("div",{className:"\
-cs-actions",children:[g(G,{disabled:s,onClick:o(()=>{c()},"onClick"),size:"sm",variant:i,children:[a(q,{name:s?"loading":"comment-discussion",size:14,spinning:s}),r]}),a(Yo,{buttonSize:"sm",buttonVariant:"\
-outline",label:"Copy",text:t})]})}o(Bw,"PromptActions");function Wg({ctx:e,prompt:t,chat:n,label:r}){return g("div",{className:"cs-col",style:{gap:10},children:[a("p",{className:"cs-prompt",children:t}),
-a(Bw,{ctx:e,chat:n,primaryLabel:r,primaryVariant:"default",prompt:t})]})}o(Wg,"PromptBlock");var Cw="Install ModRetro's Chromatic device software for hermretro so I can use my physical Chromatic.";function Fg({step:e,update:t}){return e.state==="done"?a(G,{onClick:o(()=>t({[ma[e.id]]:!1}),"on\
-Click"),size:"sm",variant:"ghost",children:"Mark as not done"}):g(G,{onClick:o(()=>t({[ma[e.id]]:!0}),"onClick"),size:"sm",variant:"default",children:[a(q,{name:"check",size:14}),"I've done this"]})}o(
-Fg,"Confirm");function jg({ctx:e,step:t,update:n}){return g("div",{className:"cs-content",children:[a($e,{children:"Install the latest firmware with ModRetro's Chromatic Firmware Updater. This happens\
+icon:"dash",color:kt.quaternary,label:"Skipped"},blocked:{icon:"circle-slash",color:kt.warn,label:"Not available"}};function qg({tone:e="",children:t}){return g("span",{className:`cs-chip ${e}`,children:[a("i",{}),t]})}o(qg,"Chip");function Sw({ctx:e,prompt:t,chat:n,primaryLabel:r="Use in chat",primaryVariant:i="secondary"}){let[s,l]=M(!1),c=o(async()=>{if(!s){l(!0);try{await dl(e,t,n)}finally{l(!1)}}},"run");return g("div",{className:"\
+cs-actions",children:[g(W,{disabled:s,onClick:o(()=>{c()},"onClick"),size:"sm",variant:i,children:[a(G,{name:s?"loading":"comment-discussion",size:14,spinning:s}),r]}),a(Yo,{buttonSize:"sm",buttonVariant:"\
+outline",label:"Copy",text:t})]})}o(Sw,"PromptActions");function Gg({ctx:e,prompt:t,chat:n,label:r}){return g("div",{className:"cs-col",style:{gap:10},children:[a("p",{className:"cs-prompt",children:t}),
+a(Sw,{ctx:e,chat:n,primaryLabel:r,primaryVariant:"default",prompt:t})]})}o(Gg,"PromptBlock");var Nw="Install ModRetro's Chromatic device software for hermretro so I can use my physical Chromatic.";function zg({step:e,update:t}){return e.state==="done"?a(W,{onClick:o(()=>t({[ma[e.id]]:!1}),"on\
+Click"),size:"sm",variant:"ghost",children:"Mark as not done"}):g(W,{onClick:o(()=>t({[ma[e.id]]:!0}),"onClick"),size:"sm",variant:"default",children:[a(G,{name:"check",size:14}),"I've done this"]})}o(
+zg,"Confirm");function Fg({ctx:e,step:t,update:n}){return g("div",{className:"cs-content",children:[a($e,{children:"Install the latest firmware with ModRetro's Chromatic Firmware Updater. This happens\
  in ModRetro's app, not in Hermes, so confirm here when it is done."}),g("div",{className:"cs-actions",children:[a(mo,{ctx:e,href:As.firmware,variant:"outline",children:"Open the Firmware Updater guid\
-e"}),a(Fg,{step:t,update:n})]})]})}o(jg,"FirmwareBody");function zg({keys:e}){return g("span",{className:"cs-row",style:{gap:6},children:e.flatMap((t,n)=>[n?a("span",{className:"cs-faint",children:"+"},
-`p${n}`):null,a("kbd",{className:"cs-kbd",children:t},t)])})}o(zg,"Keys");function Lg({step:e,update:t}){return g("div",{className:"cs-content",children:[a($e,{children:"Developer Mode lets this compu\
-ter write your games to the cartridge. In ModRetro's Chromatic Firmware Updater press"}),g("div",{className:"cs-row",style:{gap:10},children:[a(zg,{keys:["Ctrl","I"]}),a("span",{className:"cs-faint",children:"\
-or, on macOS,"}),a(zg,{keys:["⌘","I"]})]}),a(or,{children:"then enter the activation code included with the Chromatic: Codex Edition."}),g("div",{className:"cs-warnline",children:[a("span",{children:a(
-q,{name:"warning",size:14})}),a("span",{children:"Activation happens only in ModRetro's Updater. Never type the code into a chat."})]}),a("div",{className:"cs-actions",children:a(Fg,{step:e,update:t})})]})}
-o(Lg,"DevModeBody");function Yg({ctx:e,step:t,status:n,chat:r}){let i=n.data?.deps?.device_cli;return i?t.state==="done"?a($e,{children:`ModRetro Chromatic CLI${i.version?` ${i.version}`:""} is instal\
-led in hermretro's folder.`}):i.state==="unsupported"?a(or,{tone:"warn",children:i.detail||"ModRetro does not publish its device software for this computer."}):g("div",{className:"cs-content",children:[
+e"}),a(zg,{step:t,update:n})]})]})}o(Fg,"FirmwareBody");function Wg({keys:e}){return g("span",{className:"cs-row",style:{gap:6},children:e.flatMap((t,n)=>[n?a("span",{className:"cs-faint",children:"+"},
+`p${n}`):null,a("kbd",{className:"cs-kbd",children:t},t)])})}o(Wg,"Keys");function jg({step:e,update:t}){return g("div",{className:"cs-content",children:[a($e,{children:"Developer Mode lets this compu\
+ter write your games to the cartridge. In ModRetro's Chromatic Firmware Updater press"}),g("div",{className:"cs-row",style:{gap:10},children:[a(Wg,{keys:["Ctrl","I"]}),a("span",{className:"cs-faint",children:"\
+or, on macOS,"}),a(Wg,{keys:["⌘","I"]})]}),a(sr,{children:"then enter the activation code included with the Chromatic: Codex Edition."}),g("div",{className:"cs-warnline",children:[a("span",{children:a(
+G,{name:"warning",size:14})}),a("span",{children:"Activation happens only in ModRetro's Updater. Never type the code into a chat."})]}),a("div",{className:"cs-actions",children:a(zg,{step:e,update:t})})]})}
+o(jg,"DevModeBody");function Lg({ctx:e,step:t,status:n,chat:r}){let i=n.data?.deps?.device_cli;return i?t.state==="done"?a($e,{children:`ModRetro Chromatic CLI${i.version?` ${i.version}`:""} is instal\
+led in hermretro's folder.`}):i.state==="unsupported"?a(sr,{tone:"warn",children:i.detail||"ModRetro does not publish its device software for this computer."}):g("div",{className:"cs-content",children:[
 a($e,{children:"hermretro talks to the device through ModRetro's own Chromatic CLI. It is ModRetro's software, so it is not included: Hermes downloads it from ModRetro, checks it, and keeps it in herm\
 retro's folder."}),a(tm,{rows:[["Source",g("span",{children:["ModRetro's npm package, checked against pinned hashes. ",i.terms?a(mo,{ctx:e,href:i.terms,children:"ModRetro's terms"}):null]})],["Approva\
-l","Hermes asks for your approval before downloading, unless Approvals are turned off."]]}),a(Wg,{ctx:e,chat:r,label:"Install in chat",prompt:Cw})]}):a(or,{children:n.data?.ok?"Not reported yet. Start\
- a new chat to finish loading the plugin.":"Checked once the plugin is on."})}o(Yg,"DeviceSoftwareBody");var Rw=["Detect the device","Stream","Flash a cartridge","Capture"];function Hg({step:e}){let t=e.
+l","Hermes asks for your approval before downloading, unless Approvals are turned off."]]}),a(Gg,{ctx:e,chat:r,label:"Install in chat",prompt:Nw})]}):a(sr,{children:n.data?.ok?"Not reported yet. Start\
+ a new chat to finish loading the plugin.":"Checked once the plugin is on."})}o(Lg,"DeviceSoftwareBody");var Bw=["Detect the device","Stream","Flash a cartridge","Capture"];function Yg({step:e}){let t=e.
 state==="done";return g("div",{className:"cs-content",children:[a($e,{children:t?"Hardware tools are on for this profile: device detection, streaming, flashing and capture are available.":'Device dete\
 ction, streaming, flashing and capture are off until you allow them. Turn on "Chromatic hardware tools" in the plugin settings; this page continues once it is on.'}),a("div",{className:"cs-row",style:{
-gap:6},children:Rw.map(n=>a(Gg,{tone:t?"good":"",children:n},n))}),a(or,{children:"Writing a cartridge, streaming and driver setup ask for your approval first, unless Approvals are turned off in Herme\
-s."}),a("div",{className:"cs-actions",children:g(G,{onClick:o(()=>P.navigate(Ls),"onClick"),size:"sm",variant:t?"outline":"default",children:[a(q,{name:"settings-gear",size:14}),"Open plugin settings"]})})]})}
-o(Hg,"HardwareBody");function Vg({status:e,removeTools:t}){let n=De(),[r,i]=M("idle"),s=ci(),l=o(async()=>{if(ut()){P.notify({kind:"error",message:jt}),i("idle");return}i("working");try{let c=t?await t():(await At(Jo,{},12e4)).
+gap:6},children:Bw.map(n=>a(qg,{tone:t?"good":"",children:n},n))}),a(sr,{children:"Writing a cartridge, streaming and driver setup ask for your approval first, unless Approvals are turned off in Herme\
+s."}),a("div",{className:"cs-actions",children:g(W,{onClick:o(()=>P.navigate(Ls),"onClick"),size:"sm",variant:t?"outline":"default",children:[a(G,{name:"settings-gear",size:14}),"Open plugin settings"]})})]})}
+o(Yg,"HardwareBody");function Hg({status:e,removeTools:t}){let n=De(),[r,i]=M("idle"),s=ci(),l=o(async()=>{if(ut()){P.notify({kind:"error",message:jt}),i("idle");return}i("working");try{let c=t?await t():(await At(Jo,{},12e4)).
 data;if(!c?.ok)throw new Error(c?.error||"The tools could not be removed.");P.notify({kind:"success",message:`Downloaded tools removed (${pt(c.removed_bytes,{unit:"MB"})}). Your games are untouched.`}),
-i("idle")}catch(c){let{message:d,notLoaded:u}=le(c);P.notify({kind:"error",message:u?"This hermretro backend cannot remove the tools yet. Restart Hermes, then try again.":d||String(c)}),i("idle")}finally{
+i("idle")}catch(c){let{message:d,notLoaded:u}=ae(c);P.notify({kind:"error",message:u?"This hermretro backend cannot remove the tools yet. Restart Hermes, then try again.":d||String(c)}),i("idle")}finally{
 e.refetch?.(),n.resetQueries({queryKey:Kr})}},"remove");return g("div",{className:"cs-col",style:{gap:8},children:[r==="confirm"?g("div",{className:"cs-actions",children:[a("span",{children:"Delete th\
-e downloaded tools? Your games stay. Building again needs a new install (about a minute)."}),a(G,{disabled:s,onClick:o(()=>{l()},"onClick"),size:"sm",variant:"destructive",children:"Remove"}),a(G,{onClick:o(
-()=>i("idle"),"onClick"),size:"sm",variant:"ghost",children:"Cancel"})]}):a("div",{children:a(G,{disabled:r==="working"||s,onClick:o(()=>i("confirm"),"onClick"),size:"sm",variant:"ghost",children:r===
-"working"?"Removing…":"Remove downloaded tools"})})]})}o(Vg,"RemoveTools");var Qg=["data:font/ttf;base64,","AAEAAAAKAIAAAwAgT1MvMl75WkAAAACsAAAAYGNtYXADywVpAAABDAAAAMxnbHlmYPJkWAAAAdgAAArSaGVhZGFPQ7YAAAys","AAAANmhoZWEFUgJCAAAM5AAAACRobXR4bqAAAAAADQgAAADkbG9jYQABOQ4AAA3sAAAA\
+e downloaded tools? Your games stay. Building again needs a new install (about a minute)."}),a(W,{disabled:s,onClick:o(()=>{l()},"onClick"),size:"sm",variant:"destructive",children:"Remove"}),a(W,{onClick:o(
+()=>i("idle"),"onClick"),size:"sm",variant:"ghost",children:"Cancel"})]}):a("div",{children:a(W,{disabled:r==="working"||s,onClick:o(()=>i("confirm"),"onClick"),size:"sm",variant:"ghost",children:r===
+"working"?"Removing…":"Remove downloaded tools"})})]})}o(Hg,"RemoveTools");var Vg=["data:font/ttf;base64,","AAEAAAAKAIAAAwAgT1MvMl75WkAAAACsAAAAYGNtYXADywVpAAABDAAAAMxnbHlmYPJkWAAAAdgAAArSaGVhZGFPQ7YAAAys","AAAANmhoZWEFUgJCAAAM5AAAACRobXR4bqAAAAAADQgAAADkbG9jYQABOQ4AAA3sAAAA\
 6G1heHAAPQAkAAAO1AAAACBuYW1l","Djgh+gAADvQAAADGcG9zdP+zAFAAAA+8AAAAIAAEAfECvAAFAAAB9AH0AAAASwH0AfQAAAFeAFABaAAAAAAAAAAAAAAAAAAA","AAEAAAAAAAAAAAAAAABOT05FACAAIAB6AyD/OAAAAyAAyAAAAAEAAAAAAtAC0AAAACAAAQ\
 AAAAEAAwABAAAADAAEAMAAAAAs","ACAABAAMACAAIQAiACYAJwApACoAKwAsAC0ALgAvADkAOwA9AD8AWgBbAF0AXwB6//8AAAAgACEAIgAmACcAKAAqACsALAAt","AC4ALwAwADoAPQA/AEEAWwBdAF8AYf///+EABgAJAA0AAwAIAAoAB//9////+gAA/+z/8//4\
 /+f/wf/c/9v/1/+hAAEAAAAA","AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAHgAtAACwAPAAAxETM1IRUzESMRIxERMzUj","UAFAUKCgoKACgFBQ/YABQP7AAZDwAAADAAAAAAHgAtAACwAPABMAADERIRUzFSMVMxUjFSczNS\
@@ -2186,44 +2178,44 @@ B5gAAAiwAAAJIAAACggAAArQAAALqAAADGgAAA14AAAOgAAAD6AAABAoAAAQ2AAAEaAAABKIAAATo","
 gAACVwAAAmSAAAJugAAChIAAApYAAAKfAAACpIAAAqyAAAK0gABAAAAOQAiAAMAAAAAAAIAAAAA","AAAAAAAAAAAAAAAAAAAABQBCAAMAAQQJAAEAHgAAAAMAAQQJAAIADgAeAAMAAQQJAAMAHgAsAAMAAQQJAAQAHgBKAAMAAQQJ","AAYAHABoAEgAZQByAG0AcgB\
 lAHQAcgBvACAAUABpAHgAZQBsAFIAZQBnAHUAbABhAHIASABlAHIAbQByAGUAdAByAG8AIABQ","AGkAeABlAGwASABlAHIAbQByAGUAdAByAG8AIABQAGkAeABlAGwASABlAHIAbQByAGUAdAByAG8AUABpAHgAZQBsAAAAAwAA","AAAAAP+wAFAAAAAAAAAAAAAAA\
 AAAAAAAAAAAAA=="].join("");var Ka=`
-@font-face { font-display: block; font-family: 'Hermretro Pixel'; font-weight: 100 900; src: url(${Qg}) format('truetype'); }
+@font-face { font-display: block; font-family: 'Hermretro Pixel'; font-weight: 100 900; src: url(${Vg}) format('truetype'); }
 .cs-page { container-type: inline-size; box-sizing: border-box; color: var(--ui-text-primary); display: flex; flex-direction: column; font-size: 13px; line-height: 1.55; min-height: 100%; overflow-x: \
 clip; position: relative; width: 100%; }
 .cs-page *, .cs-page *::before, .cs-page *::after { box-sizing: border-box; }
-.cs-eyebrow { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font: 700 10.5px/1.3 ${oe}; gap: 4px 10px; letter-spacing: .14em; margin: 0; text-transform: uppercas\
+.cs-eyebrow { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font: 700 10.5px/1.3 ${se}; gap: 4px 10px; letter-spacing: .14em; margin: 0; text-transform: uppercas\
 e; }
 .cs-accent { color: var(--ui-accent); }
-.cs-word { color: var(--ui-text-primary); font-family: ${Vn}; font-weight: 700; line-height: .92; margin: 0; text-transform: uppercase; text-wrap: balance; }
+.cs-word { color: var(--ui-text-primary); font-family: ${Hn}; font-weight: 700; line-height: .92; margin: 0; text-transform: uppercase; text-wrap: balance; }
 .cs-title { font-size: clamp(28px, 3.4cqi, 60px); }
 .cs-lede { color: var(--ui-text-secondary); font-size: 14px; line-height: 1.6; margin: 0; max-width: 62ch; text-wrap: pretty; }
 .cs-small { color: var(--ui-text-tertiary); font-size: 12px; line-height: 1.55; margin: 0; }
 .cs-faint { color: var(--ui-text-quaternary); font-size: 11.5px; line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
-.cs-mono { font-family: ${oe}; }
+.cs-mono { font-family: ${se}; }
 .cs-row { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
 .cs-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .cs-grow { flex: 1; }
-.cs-error { color: var(--ui-red); font: 12px/1.5 ${oe}; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.cs-error { color: var(--ui-red); font: 12px/1.5 ${se}; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .cs-warn { color: var(--ui-yellow); }
 .cs-bad { color: var(--ui-red); }
 .cs-good { color: var(--ui-green); }
 .cs-facts { display: grid; gap: 9px 22px; grid-template-columns: max-content 1fr; margin: 0; }
-.cs-facts dt { color: var(--ui-text-tertiary); font: 700 10px/2 ${oe}; letter-spacing: .12em; text-transform: uppercase; }
+.cs-facts dt { color: var(--ui-text-tertiary); font: 700 10px/2 ${se}; letter-spacing: .12em; text-transform: uppercase; }
 .cs-facts dd { color: var(--ui-text-secondary); margin: 0; }
 .cs-foot { border-top: 1px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; gap: 10px; padding-top: 16px; }
 .cs-screen { aspect-ratio: 10 / 9; background: var(--ui-bg-tertiary); display: block; image-rendering: pixelated; object-fit: cover; width: 100%; }
-.cs-screen.ph { align-content: center; color: var(--ui-text-quaternary); display: grid; font: 700 10px/1.4 ${oe}; letter-spacing: .1em; padding: 10px; text-align: center; text-transform: uppercase; }
-.cs-link { all: unset; color: var(--ui-accent); cursor: pointer; font: 700 10px ${oe}; letter-spacing: .12em; text-transform: uppercase; }
+.cs-screen.ph { align-content: center; color: var(--ui-text-quaternary); display: grid; font: 700 10px/1.4 ${se}; letter-spacing: .1em; padding: 10px; text-align: center; text-transform: uppercase; }
+.cs-link { all: unset; color: var(--ui-accent); cursor: pointer; font: 700 10px ${se}; letter-spacing: .12em; text-transform: uppercase; }
 .cs-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .cs-link:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 `;var Ea=`
 .cs-glyph .cs-dash { animation: cs-dash 1s linear infinite; }
 @keyframes cs-dash { to { stroke-dashoffset: -10; } }
-`;var Xg=`
+`;var Qg=`
 .cs-stage { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 .cs-stage-head { display: flex; flex-direction: column; gap: 14px; }
 .cs-content { display: flex; flex-direction: column; gap: 18px; }
 .cs-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-kbd { background: transparent; border: 1px solid var(--ui-stroke-tertiary); border-bottom-width: 3px; color: var(--ui-text-primary); display: inline-grid; font: 700 12px ${oe}; height: 30px; min-w\
+.cs-kbd { background: transparent; border: 1px solid var(--ui-stroke-tertiary); border-bottom-width: 3px; color: var(--ui-text-primary); display: inline-grid; font: 700 12px ${se}; height: 30px; min-w\
 idth: 30px; padding: 0 8px; place-items: center; }
 .cs-warnline { align-items: flex-start; color: var(--ui-text-primary); display: flex; font-weight: 500; gap: 10px; }
 .cs-warnline > span:first-child { color: var(--ui-yellow); display: inline-flex; padding-top: 2px; }
@@ -2232,34 +2224,34 @@ idth: 30px; padding: 0 8px; place-items: center; }
 .cs-choice > div + div { border-left: 1px solid var(--ui-stroke-tertiary); padding-left: 24px; padding-right: 0; }
 .cs-choice h3 { color: var(--ui-text-primary); font-size: 16px; font-weight: 600; margin: 0; }
 .cs-choice .cs-actions { margin-top: auto; padding-top: 8px; }
-`;var Mw={firmware:jg,devmode:Lg,devicecli:Yg,hardware:Hg};function cd({ctx:e}){let[t,n]=M(null),[r,i]=M(""),[s,l]=M(!1),[c,d]=M(!1),[u,p]=Bo(e),f=re(P.state.connectionId),m=re(P.state.profile),h=F(null),
-b=F(0),y=ge(async()=>{let B=++b.current;try{let N=await wa(Be()),T,O;N.data.completed&&N.data.studio_route&&(T=await ft(N,xt,{sync:!1}),O=await ft(N,Ys)),B===b.current&&(h.current=N,n({first:N.data,data:T,
-report:O}),i(""))}catch(N){B===b.current&&i(N.message)}},[]);U(()=>(h.current=null,n(null),d(!1),y(),()=>{b.current++}),[y,f,m]);let x=ge((B,N={},T)=>{let O=h.current,{session:k,snapshot:A,operation:I}=O.
-data;return ft(O,Hn,{session:k,snapshot:A,operation:I,...N,action:B},T)},[]),K=o(async B=>{l(!0);try{await B(),await y()}catch(N){i(N.message)}finally{l(!1)}},"act"),v=h.current,E=v?.data.studio_route?
+`;var Cw={firmware:Fg,devmode:jg,devicecli:Lg,hardware:Yg};function cd({ctx:e}){let[t,n]=M(null),[r,i]=M(""),[s,l]=M(!1),[c,d]=M(!1),[u,p]=Bo(e),f=ne(P.state.connectionId),m=ne(P.state.profile),h=F(null),
+b=F(0),y=be(async()=>{let N=++b.current;try{let B=await wa(Be()),T,O;B.data.completed&&B.data.studio_route&&(T=await ft(B,xt,{sync:!1}),O=await ft(B,Ys)),N===b.current&&(h.current=B,n({first:B.data,data:T,
+report:O}),i(""))}catch(B){N===b.current&&i(B.message)}},[]);U(()=>(h.current=null,n(null),d(!1),y(),()=>{b.current++}),[y,f,m]);let x=be((N,B={},T)=>{let O=h.current,{session:k,snapshot:A,operation:I}=O.
+data;return ft(O,Yn,{session:k,snapshot:A,operation:I,...B,action:N},T)},[]),K=o(async N=>{l(!0);try{await N(),await y()}catch(B){i(B.message)}finally{l(!1)}},"act"),v=h.current,E=v?.data.studio_route?
 {target:{profile:v.route?"hermretro":null,chatRoute:v.route},canUseBackend:o(()=>h.current===v&&Fr(v),"canUseBackend")}:void 0,w={data:t?.data,refetch:y},S={data:t?.report},C=(t?.report?.components??[]).
-filter(B=>B.detected),R=Co({backend:t?.data?"ok":"checking",status:w,doctor:S,memory:u});return g("section",{className:"cs-maintenance",children:[a("style",{children:Ka+Ea+Xg+ka}),a("h3",{className:"c\
-s-rst-head",children:"Studio maintenance"}),r&&a("p",{role:"alert",children:r}),t?.data&&a("p",{children:[t.data.plugin?.version&&`HermRetro ${t.data.plugin.version}`,...C.map(B=>`${B.label??B.id} ${B.
-detected}`)].filter(Boolean).join(" · ")}),a(G,{disabled:s,onClick:o(()=>{K(async()=>{t?.first.studio_route&&t.first.completed&&await x("verify")})},"onClick"),children:"Check again"}),t?.first.state===
-"repair"&&a(G,{disabled:s,onClick:o(()=>{K(()=>x("retry_install"))},"onClick"),children:"Repair game tools"}),ya(t?.first)&&a(G,{disabled:s,onClick:o(()=>{K(()=>x("repair_profile",{},24e4))},"onClick"),
-children:"Repair studio profile"}),t?.first.completed&&t.first.studio_route&&g("div",{children:[c?a(va,{request:x,onDone:o(()=>{d(!1),y()},"onDone")}):a(G,{disabled:s,onClick:o(()=>{K(async()=>{await x(
-"manage_providers"),d(!0)})},"onClick"),children:"Manage model providers"}),a(Vg,{status:w,removeTools:o(()=>ft(h.current,Jo,{},12e4),"removeTools")}),g("details",{open:u.hardwareWanted||void 0,children:[
-a("summary",{children:"Set up my Chromatic"}),...R.filter(B=>B.hardware).map(B=>g("section",{children:[a("h4",{children:B.title}),a(Mw[B.id],{ctx:e,step:B,status:w,update:p,chat:E})]},B.id))]})]})]})}
-o(cd,"SetupSettings");function Zg({status:e}){let t=e.data?.profile,[n,r]=M(!1),[i,s]=M(null),l=!!t?.studio?.exists,c=!!t?.studio?.installed&&!n,d=o(async()=>{if(!(n||!t)){r(!0),s(null);try{await nd(t),P.notify({kind:"succ\
+filter(N=>N.detected),R=Co({backend:t?.data?"ok":"checking",status:w,doctor:S,memory:u});return g("section",{className:"cs-maintenance",children:[a("style",{children:Ka+Ea+Qg+ka}),a("h3",{className:"c\
+s-rst-head",children:"Studio maintenance"}),r&&a("p",{role:"alert",children:r}),t?.data&&a("p",{children:[t.data.plugin?.version&&`HermRetro ${t.data.plugin.version}`,...C.map(N=>`${N.label??N.id} ${N.
+detected}`)].filter(Boolean).join(" · ")}),a(W,{disabled:s,onClick:o(()=>{K(async()=>{t?.first.studio_route&&t.first.completed&&await x("verify")})},"onClick"),children:"Check again"}),t?.first.state===
+"repair"&&a(W,{disabled:s,onClick:o(()=>{K(()=>x("retry_install"))},"onClick"),children:"Repair game tools"}),ya(t?.first)&&a(W,{disabled:s,onClick:o(()=>{K(()=>x("repair_profile",{},24e4))},"onClick"),
+children:"Repair studio profile"}),t?.first.completed&&t.first.studio_route&&g("div",{children:[c?a(va,{request:x,onDone:o(()=>{d(!1),y()},"onDone")}):a(W,{disabled:s,onClick:o(()=>{K(async()=>{await x(
+"manage_providers"),d(!0)})},"onClick"),children:"Manage model providers"}),a(Hg,{status:w,removeTools:o(()=>ft(h.current,Jo,{},12e4),"removeTools")}),g("details",{open:u.hardwareWanted||void 0,children:[
+a("summary",{children:"Set up my Chromatic"}),...R.filter(N=>N.hardware).map(N=>g("section",{children:[a("h4",{children:N.title}),a(Cw[N.id],{ctx:e,step:N,status:w,update:p,chat:E})]},N.id))]})]})]})}
+o(cd,"SetupSettings");function Xg({status:e}){let t=e.data?.profile,[n,r]=M(!1),[i,s]=M(null),l=!!t?.studio?.exists,c=!!t?.studio?.installed&&!n,d=o(async()=>{if(!(n||!t)){r(!0),s(null);try{await nd(t),P.notify({kind:"succ\
 ess",message:"hermretro profile ready"}),e.refetch?.()}catch(u){s(String(u?.message??u))}finally{r(!1)}}},"repair");return g("section",{className:"cs-studio-needed cs-content",role:"status",children:[
 a("h2",{children:l?"The hermretro profile needs repair":"The hermretro profile is not set up"}),a($e,{children:"Build chats run only in the hermretro profile, where the game-making tools and skills li\
 ve. "+(l?"It exists but is not answering as it should.":"It has not been created yet.")}),n?a(Fe,{children:l?"Repairing the profile…":"Creating the profile…"}):g("div",{className:"cs-col",children:[
-c?a(Fe,{children:"The profile is set up. Waiting for Hermes to start it…"}):null,a("div",{className:"cs-actions",children:a(G,{disabled:!t,onClick:d,size:"sm",variant:c?"ghost":"default",children:l?
-"Repair":"Set up the profile"})})]}),i?a("p",{className:"cs-error",children:i}):null]})}o(Zg,"StudioNeeded");function Jg(e){e.target.closest?.(".cs-ip [data-player-local]")||(e.preventDefault(),e.stopPropagation())}o(Jg,"blockRetainedControls");function Pw(e){e.key==="Tab"||e.key==="Escape"||e.target.closest?.(
-".cs-ip-stage")||e.target.closest?.(".cs-ip")&&ml(e)||Jg(e)}o(Pw,"blockRetainedKeys");function _g({shell:e}){let t=fe(()=>e.gameList.filter(i=>!dt(i)),[e.gameList]);if(!e.retainingBuild&&!ct())return a(
-Zg,{status:e.status},"studio-needed");let n=a(Bg,{ctx:e.ctx,games:t,loaded:!!e.games.data&&!e.games.isPlaceholderData&&!e.games.isError&&!e.retainingBuild,libraryError:e.libraryError,localPending:e.buildPending,
+c?a(Fe,{children:"The profile is set up. Waiting for Hermes to start it…"}):null,a("div",{className:"cs-actions",children:a(W,{disabled:!t,onClick:d,size:"sm",variant:c?"ghost":"default",children:l?
+"Repair":"Set up the profile"})})]}),i?a("p",{className:"cs-error",children:i}):null]})}o(Xg,"StudioNeeded");function Zg(e){e.target.closest?.(".cs-ip [data-player-local]")||(e.preventDefault(),e.stopPropagation())}o(Zg,"blockRetainedControls");function Rw(e){e.key==="Tab"||e.key==="Escape"||e.target.closest?.(
+".cs-ip-stage")||e.target.closest?.(".cs-ip")&&ml(e)||Zg(e)}o(Rw,"blockRetainedKeys");function Jg({shell:e}){let t=fe(()=>e.gameList.filter(i=>!dt(i)),[e.gameList]);if(!e.retainingBuild&&!ct())return a(
+Xg,{status:e.status},"studio-needed");let n=a(Ng,{ctx:e.ctx,games:t,loaded:!!e.games.data&&!e.games.isPlaceholderData&&!e.games.isError&&!e.retainingBuild,libraryError:e.libraryError,localPending:e.buildPending,
 changePending:e.changeBuildPending,onLibraryChanged:e.gamesChanged,onSelect:e.selectBuild,pendingGames:e.games.data?.pending??[],playerVisit:e.buildPlayer,backendReady:!e.retainingBuild,selection:e.buildSelection,
-unavailable:e.games.data?.unavailable,updating:e.pluginUpdate?.phase==="updating"},"build"),r=e.retainingBuild?Jg:void 0;return a("div",{onClickCapture:r,onKeyDownCapture:e.retainingBuild?Pw:void 0,onSubmitCapture:r,
-style:{display:"contents"},children:n})}o(_g,"Build");var Sa=new Map,Us=null,Tw=new Set(["message.delta","reasoning.delta","thinking.delta","tool.progress","subagent.tool","subagent.thinking","subagent.progress"]);function dd(){Us=null;let e=[...Sa];Sa.clear();
-for(let[t,n]of e){xe(t,i=>n.reduce(Op,i));let r=Ke.get()[t];r&&!r.busy&&r.heldPick&&En(t),n.some(i=>i.type==="message.start"||i.type==="tool.start"||i.type==="tool.generating")&&ds(t)}}o(dd,"flushChat\
-Events");function Ow(e,t){let n=Sa.get(e);if(n?n.push(t):Sa.set(e,[t]),!Tw.has(t.type)){Us&&Us.cancel(),dd();return}if(!Us)if((typeof document>"u"||document.visibilityState!=="hidden")&&typeof requestAnimationFrame==
-"function"){let i=requestAnimationFrame(dd);Us={cancel:o(()=>cancelAnimationFrame(i),"cancel")}}else{let i=setTimeout(dd,50);Us={cancel:o(()=>clearTimeout(i),"cancel")}}}o(Ow,"queueChatEvent");var ud=[];
-function $g(e){let t=typeof e.onEvent=="function"?e.onEvent:typeof P.onEvent=="function"?P.onEvent:null;for(let n of ud)try{n?.()}catch{}if(ud=[],!!t)for(let n of kp)ud.push(t(n,r=>{let i=Dt.get(r?.session_id);
-if(i){if(r.type==="session.replay_gap"){ro(i);return}Ow(i,r)}}))}o($g,"watchBuildChats");var eb=`
+unavailable:e.games.data?.unavailable,updating:e.pluginUpdate?.phase==="updating"},"build"),r=e.retainingBuild?Zg:void 0;return a("div",{onClickCapture:r,onKeyDownCapture:e.retainingBuild?Rw:void 0,onSubmitCapture:r,
+style:{display:"contents"},children:n})}o(Jg,"Build");var Sa=new Map,Us=null,Mw=new Set(["message.delta","reasoning.delta","thinking.delta","tool.progress","subagent.tool","subagent.thinking","subagent.progress"]);function dd(){Us=null;let e=[...Sa];Sa.clear();
+for(let[t,n]of e){xe(t,i=>n.reduce(Op,i));let r=ke.get()[t];r&&!r.busy&&r.heldPick&&En(t),n.some(i=>i.type==="message.start"||i.type==="tool.start"||i.type==="tool.generating")&&ds(t)}}o(dd,"flushChat\
+Events");function Pw(e,t){let n=Sa.get(e);if(n?n.push(t):Sa.set(e,[t]),!Mw.has(t.type)){Us&&Us.cancel(),dd();return}if(!Us)if((typeof document>"u"||document.visibilityState!=="hidden")&&typeof requestAnimationFrame==
+"function"){let i=requestAnimationFrame(dd);Us={cancel:o(()=>cancelAnimationFrame(i),"cancel")}}else{let i=setTimeout(dd,50);Us={cancel:o(()=>clearTimeout(i),"cancel")}}}o(Pw,"queueChatEvent");var ud=[];
+function _g(e){let t=typeof e.onEvent=="function"?e.onEvent:typeof P.onEvent=="function"?P.onEvent:null;for(let n of ud)try{n?.()}catch{}if(ud=[],!!t)for(let n of kp)ud.push(t(n,r=>{let i=Dt.get(r?.session_id);
+if(i){if(r.type==="session.replay_gap"){ro(i);return}Pw(i,r)}}))}o(_g,"watchBuildChats");var $g=`
 /* status and the message box */
 .cs-b-comp { align-self: center; background: var(--ui-bg-secondary); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); box-sizing: border-box; display: flex; flex-direction:\
  column; gap: 8px; margin: 0 clamp(14px, 3cqi, 28px) 16px; max-width: var(--cs-b-width); padding: 9px 9px 9px 14px; width: calc(100% - 2 * clamp(14px, 3cqi, 28px)); }
@@ -2284,7 +2276,7 @@ city .15s ease, transform .1s ease; width: 30px; }
 .cs-b-pulse.off { animation: none; background: var(--ui-text-quaternary); }
 @keyframes cs-b-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ui-green) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
 @keyframes cs-b-pulse-y { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ui-yellow) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
-`;var tb=`
+`;var eb=`
 /* @ assets */
 .cs-b-comp { position: relative; }
 .cs-b-chip.mention { background: color-mix(in srgb, var(--ui-accent) 15%, transparent); box-shadow: none; color: var(--ui-accent); }
@@ -2299,7 +2291,7 @@ hadow: 0 0 0 1px var(--ui-stroke-secondary), 0 18px 48px color-mix(in srgb, blac
 .cs-b-mention-row[aria-selected='true'] { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); }
 .cs-b-mention-row .cs-b-th { cursor: inherit; height: 28px; width: 28px; }
 .cs-b-mention p { margin: 6px; }
-`;var nb=`
+`;var tb=`
 /* model and effort: the button under the message box */
 .cs-b-mp { position: relative; min-width: 0; }
 .cs-b-mp-chip { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 8px; color: var(--ui-text-secondary); cursor: pointer; display: inline-flex; font: inherit; fo\
@@ -2405,7 +2397,7 @@ ont-size: 12px; gap: 4px; padding: 4px 6px; white-space: nowrap; }
 @container (max-width: 560px) { .cs-b-mp-name, .cs-b-mp-dot { display: none; } }
 .cs-sr { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 .cs-b-link { appearance: none; background: none; border: 0; color: var(--ui-accent); cursor: pointer; font: inherit; font-size: 12px; padding: 0; }
-`;var rb=`
+`;var nb=`
 /* the header: the game title and switcher (switcher.js), status pill and Builds menu (builds-menu.js) */
 .cs-b-swwrap { align-items: center; display: flex; gap: 10px; min-width: 0; position: relative; }
 .cs-b-sw { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 8px; color: var(--ui-text-primary); cursor: pointer; display: inline-flex; gap: 8px; margin-left: -\
@@ -2467,7 +2459,7 @@ ize: 12px; gap: 8px; outline: none; padding: 6px 9px; text-align: left; }
 .cs-b-brow b { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-b-brow small { color: var(--ui-text-quaternary); font-size: 11px; }
 .cs-b-brow-acts { display: flex; flex: none; gap: 4px; }
-`;var sb=`
+`;var rb=`
 /* the conversation */
 .cs-b-chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
 .cs-b-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; flex: none; gap: 10px; height: 50px; padding: 8px clamp(14px, 3cqi, 28px); \
@@ -2482,18 +2474,8 @@ ll-behavior: contain; scrollbar-gutter: stable; }
 .cs-b-col { box-sizing: border-box; display: flex; flex-direction: column; margin: 0 auto; max-width: calc(var(--cs-b-width) + 2 * clamp(14px, 3cqi, 28px)); padding: 22px clamp(14px, 3cqi, 28px) 18px;\
  width: 100%; }
 .cs-b-earlier { display: flex; justify-content: center; }
-.cs-b-turn, .cs-b-turn-body { display: flex; flex-direction: column; min-width: 0; }
-.cs-b-turn-body { gap: 14px; }
+.cs-b-turn { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .cs-b-turn + .cs-b-turn, .cs-b-turn + .cs-b-user, .cs-b-earlier { margin-block-start: 18px; }
-.cs-b-turn[data-history] + .cs-b-turn[data-history] { margin-block-start: 0; }
-.cs-b-history { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; gap: 8px; }
-.cs-b-history-row { align-items: center; appearance: none; background: transparent; border: 0; color: var(--ui-text-tertiary); cursor: pointer; display: flex; flex: 1; font: inherit; font-size: 12px; \
-gap: 10px; min-height: 30px; min-width: 0; padding: 3px 2px; text-align: start; }
-.cs-b-history-row:hover, .cs-b-history-row:focus-visible { color: var(--ui-text-primary); }
-.cs-b-history-number { color: var(--ui-accent); font-variant-numeric: tabular-nums; }
-.cs-b-history-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-b-history-failed { color: var(--ui-red); }
-.cs-b-history + .cs-b-turn-body { margin-block: 12px 18px; }
 .cs-b-turn:not([data-live]) { contain: layout style; }
 .cs-b-user { align-self: flex-end; animation: cs-b-in .18s ease-out; background: var(--ui-bg-quaternary); border-radius: 16px 16px 4px 16px; display: flex; flex-direction: column; gap: 6px; line-heigh\
 t: 1.55; max-width: min(78%, 640px); overflow-wrap: anywhere; padding: 9px 14px; white-space: pre-wrap; }
@@ -2512,7 +2494,7 @@ t: 1.55; max-width: min(78%, 640px); overflow-wrap: anywhere; padding: 9px 14px;
 .cs-b-agent .aui-md > :first-child { margin-top: 0; }
 .cs-b-agent .aui-md [data-slot='aui_markdown-image'] img { margin: 0; }
 @keyframes cs-b-in { from { opacity: 0; transform: translateY(4px); } }
-`;var ob=`
+`;var sb=`
 .cs-b[data-helper] { grid-template-columns: minmax(0, 1fr) clamp(320px, var(--cs-hp-w, min(420px, 45%)), max(320px, calc(100% - 420px))); }
 .cs-b-hp-panel { border-left: 1px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
 .cs-b-hp-edge { bottom: 0; cursor: col-resize; left: -4px; position: absolute; top: 0; touch-action: none; width: 7px; z-index: 2; }
@@ -2536,7 +2518,7 @@ pre-wrap; -webkit-user-select: text; user-select: text; }
   .cs-b-hp-panel { border-left: 0; }
   .cs-b-hp-edge { display: none; }
 }
-`;var ib=`
+`;var ob=`
 /* New Game: the Build page's composer, centred, with the two ways to start under it (centred only while it fits:
    "safe" starts it at the top when it is taller than the area, so scrolling reaches the title) */
 .cs-b-new { box-sizing: border-box; display: flex; flex: 1; flex-direction: column; gap: 18px; justify-content: safe center; margin: 0 auto; max-width: 680px; min-height: 0; overflow: auto; padding: 2\
@@ -2555,7 +2537,7 @@ x; padding: 12px 14px; text-align: left; }
 .cs-b-opt.on .cs-b-opt-dot { background: radial-gradient(var(--ui-accent) 42%, transparent 48%); box-shadow: inset 0 0 0 1px var(--ui-accent); }
 .cs-b-opt b { color: var(--ui-text-primary); display: block; font-size: 13.5px; font-weight: 600; }
 .cs-b-opt span span { color: var(--ui-text-tertiary); display: block; font-size: 12.5px; line-height: 1.45; margin-top: 2px; }
-.cs-b-opt em { color: var(--ui-text-quaternary, var(--ui-text-tertiary)); display: block; font: 700 10px/1.3 ${oe}; font-style: normal; letter-spacing: .1em; margin-top: 7px; text-transform: uppercase\
+.cs-b-opt em { color: var(--ui-text-quaternary, var(--ui-text-tertiary)); display: block; font: 700 10px/1.3 ${se}; font-style: normal; letter-spacing: .1em; margin-top: 7px; text-transform: uppercase\
 ; }
 /* No signed-in model provider in the studio profile: one frosted line with the way to fix it */
 .cs-b-provider { align-items: center; -webkit-backdrop-filter: blur(10px) saturate(.8); backdrop-filter: blur(10px) saturate(.8); background: var(--cs-at-glass, var(--ui-bg-tertiary)); box-shadow: ins\
@@ -2565,7 +2547,7 @@ et 0 0 0 1px color-mix(in srgb, var(--ui-yellow) 55%, transparent); color: var(-
 .cs-b-provider > i { flex: none; }
 .cs-b-provider b { color: var(--ui-text-primary); font-weight: 600; }
 .cs-b-provider > i:first-child { color: var(--ui-yellow); }
-`;var ab=`
+`;var ib=`
 /* the game, resting beside the newest build: its picture, Play at the corner */
 .cs-b-pc { animation: cs-b-in .2s ease-out; display: flex; flex: none; flex-direction: column; gap: 6px; max-width: 100%; position: relative; width: 208px; }
 .cs-b-pc-screen { appearance: none; background: none; border: 0; border-radius: 8px; cursor: pointer; display: block; overflow: hidden; padding: 0; width: 100%; }
@@ -2599,7 +2581,7 @@ xt-primary); }
 .cs-ip-btn.primary { background: var(--ui-accent); color: white; }
 .cs-ip-btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-accent) 85%, white); color: white; }
 .cs-ip-seg { border: 1px solid var(--ui-stroke-secondary); border-radius: 7px; display: inline-flex; flex: none; overflow: hidden; }
-.cs-ip-seg button { background: none; border: 0; color: var(--ui-text-secondary); cursor: pointer; font: 600 11px ${oe}; height: 24px; padding: 0 7px; }
+.cs-ip-seg button { background: none; border: 0; color: var(--ui-text-secondary); cursor: pointer; font: 600 11px ${se}; height: 24px; padding: 0 7px; }
 .cs-ip-seg button[aria-checked=true] { background: var(--ui-accent); color: white; }
 .cs-ip-seg button:disabled { cursor: default; opacity: .4; }
 .cs-ip-menu { flex: none; position: relative; }
@@ -2623,7 +2605,7 @@ ing: 6px 8px; text-align: left; }
 adding: 12px 14px; width: 300px; }
 .cs-ip-panel.tabs { border-left: 0; border-top: 1px solid var(--ui-stroke-tertiary); padding-top: 0; width: auto; }
 .cs-ip-sec { display: flex; flex-direction: column; gap: 6px; }
-.cs-ip-sh { align-items: center; color: var(--ui-text-quaternary); display: flex; font: 700 10px ${oe}; justify-content: space-between; letter-spacing: .08em; margin-top: 10px; text-transform: upperca\
+.cs-ip-sh { align-items: center; color: var(--ui-text-quaternary); display: flex; font: 700 10px ${se}; justify-content: space-between; letter-spacing: .08em; margin-top: 10px; text-transform: upperca\
 se; }
 .cs-ip-sec:first-child .cs-ip-sh, .cs-ip-panel > .cs-ip-sh:first-child { margin-top: 0; }
 .cs-ip-count { color: var(--ui-green); }
@@ -2643,7 +2625,7 @@ xt-secondary); display: flex; flex-direction: column; gap: 6px; margin: 6px 0 0 
 .cs-ip-keys { background: var(--ui-bg-secondary); border-top: 1px solid var(--ui-stroke-tertiary); color: var(--ui-text-quaternary); display: flex; flex-wrap: wrap; font-size: 11px; gap: 14px; padding\
 : 6px 12px; }
 .cs-ip-keys.stacked { background: none; border: 0; flex-direction: column; gap: 5px; padding: 0; }
-.cs-ip-keys kbd { border: 1px solid var(--ui-stroke-secondary); border-bottom-width: 2px; border-radius: 3px; color: var(--ui-text-tertiary); font: 600 10px ${oe}; padding: 0 4px; }
+.cs-ip-keys kbd { border: 1px solid var(--ui-stroke-secondary); border-bottom-width: 2px; border-radius: 3px; color: var(--ui-text-tertiary); font: 600 10px ${se}; padding: 0 4px; }
 .cs-ip-moment { flex-wrap: wrap; gap: 4px; }
 .cs-ip-tabs { border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; margin: 0 -14px 8px; padding: 0 6px; }
 .cs-ip-tabs button { background: none; border: 0; color: var(--ui-text-secondary); cursor: pointer; font: inherit; font-size: 12px; padding: 8px 10px; }
@@ -2651,12 +2633,12 @@ xt-secondary); display: flex; flex-direction: column; gap: 6px; margin: 6px 0 0 
 .cs-ip-fold { align-items: center; background: var(--ui-bg-secondary); border: 0; border-left: 1px solid var(--ui-stroke-tertiary); color: var(--ui-text-secondary); cursor: pointer; display: flex; fle\
 x: none; flex-direction: column; gap: 10px; padding: 12px 0; width: 34px; }
 .cs-ip-fold:hover { color: var(--ui-text-primary); }
-.cs-ip-pill { background: var(--ui-yellow); border-radius: 999px; color: black; font: 700 10px ${oe}; padding: 2px 5px; }
+.cs-ip-pill { background: var(--ui-yellow); border-radius: 999px; color: black; font: 700 10px ${se}; padding: 2px 5px; }
 .cs-ip-pill.ok { background: var(--ui-green); }
 .cs-ip-vt { font-size: 12px; writing-mode: vertical-rl; }
 .cs-ip-mark { border-radius: 8px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); display: flex; flex-direction: column; gap: 8px; padding: 8px; }
 .cs-ip-mark-head { align-items: center; display: flex; gap: 8px; }
-.cs-ip-n { background: var(--ui-accent); border-radius: 50%; color: white; display: grid; flex: none; font: 700 10.5px ${oe}; height: 18px; place-items: center; width: 18px; }
+.cs-ip-n { background: var(--ui-accent); border-radius: 50%; color: white; display: grid; flex: none; font: 700 10.5px ${se}; height: 18px; place-items: center; width: 18px; }
 .cs-ip-crop { border-radius: 5px; box-shadow: 0 0 0 1px var(--ui-stroke-secondary); flex: none; height: 44px; image-rendering: pixelated; object-fit: contain; width: 44px; }
 .cs-ip-mark-name { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .cs-ip-mark-name span { font-size: 11px; }
@@ -2670,15 +2652,20 @@ x: none; flex-direction: column; gap: 10px; padding: 12px 0; width: 34px; }
 .cs-ip-mark-note:focus { border-color: var(--ui-accent); outline: none; }
 @container (max-width: 640px) { .cs-ip-lbl, .cs-ip-hint { display: none; } }
 @media (prefers-reduced-motion: reduce) { .cs-ip, .cs-b-pc, .cs-b-live.on { animation: none; } }
-`;var lb=`
+`;var ab=`
 /* a build: the game's picture, with its name, number and counts beside it; no box around it */
 .cs-b-bc { align-items: flex-start; animation: cs-b-in .2s ease-out; display: flex; flex-wrap: wrap; gap: 14px 18px; min-width: 0; }
 .cs-b-bc.bad { border-left: 2px solid color-mix(in srgb, var(--ui-red) 70%, transparent); padding-left: 12px; }
 .cs-b-bc-info { align-items: flex-start; display: flex; flex: 1 1 220px; flex-direction: column; gap: 8px; min-width: 0; }
 .cs-b-bc-title { color: var(--ui-text-primary); font-size: 14.5px; font-weight: 600; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
 .cs-b-bc.bad .cs-b-bc-title { color: var(--ui-red); }
+/* a build that is not the newest: its name, number and counts on one line */
+.cs-b-bc.line { align-items: stretch; flex-direction: column; flex-wrap: nowrap; gap: 10px; }
+.cs-b-bc.line .cs-b-bc-info { align-items: baseline; flex: none; flex-direction: row; flex-wrap: wrap; gap: 4px 20px; }
+.cs-b-bc.line .cs-b-bc-counts { display: flex; flex-wrap: wrap; }
 .cs-b-bc-meta { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font-size: 12px; gap: 4px 10px; margin-top: -5px; }
-.cs-b-bn { border-radius: 5px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-secondary); flex: none; font: 700 10.5px/1 ${oe}; padding: 4px 6px; }
+.cs-b-bc.line .cs-b-bc-meta { margin-top: 0; }
+.cs-b-bn { border-radius: 5px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-secondary); flex: none; font: 700 10.5px/1 ${se}; padding: 4px 6px; }
 .cs-b-bn.old { color: var(--ui-text-tertiary); }
 .cs-b-bn.bad { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-red) 55%, transparent); color: var(--ui-red); }
 .cs-b-bn.live { box-shadow: inset 0 0 0 1px var(--ui-accent); color: var(--ui-accent); }
@@ -2703,7 +2690,7 @@ ax(min(240px, 100%), 1fr)); margin-left: 2px; padding: 2px 0 2px 14px; }
 .cs-b-bc-details .cs-b-bc-sum { margin: 0; }
 .cs-b-bc-changes { display: flex; flex-wrap: wrap; font-size: 12.5px; gap: 8px 20px; list-style: none; margin: 6px 0 0; padding: 0; }
 .cs-b-bc-changes li { align-items: center; color: var(--ui-text-secondary); display: flex; gap: 8px; min-width: 0; }
-.cs-b-bc-mark { color: var(--ui-yellow); flex: none; font: 700 12px ${oe}; text-align: center; width: 10px; }
+.cs-b-bc-mark { color: var(--ui-yellow); flex: none; font: 700 12px ${se}; text-align: center; width: 10px; }
 .cs-b-bc-changes li[data-kind='added'] .cs-b-bc-mark { color: var(--ui-green); }
 .cs-b-bc-changes li[data-kind='removed'] .cs-b-bc-mark { color: var(--ui-red); }
 .cs-b-ba { display: flex; flex-direction: column; gap: 8px; }
@@ -2726,7 +2713,7 @@ x-shadow: inset 0 0 0 1px var(--ui-stroke-tertiary); box-sizing: border-box; cur
 ize: 13px; line-height: 1.4; padding: 6px 13px; text-align: left; transition: border-color .12s ease, color .12s ease; }
 .cs-b-sugg-chip:hover:not(:disabled) { border-color: var(--ui-accent); color: var(--ui-text-primary); }
 .cs-b-sugg-chip:disabled { cursor: default; opacity: .5; }
-`;var cb=`
+`;var lb=`
 /* cards */
 .cs-b-card { animation: cs-b-in .2s ease-out; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
 /* a question or an approval, asked in the message box: no box of its own */
@@ -2746,14 +2733,14 @@ ize: 13px; line-height: 1.4; padding: 6px 13px; text-align: left; transition: bo
 .cs-b-choice { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 8px; color: var(--ui-text-secondary); cursor: pointer; display: flex; font: inherit; gap: 10px;\
  padding: 6px 8px; text-align: left; transition: background .12s ease, color .12s ease; }
 .cs-b-choice:hover { background: var(--ui-bg-quaternary); color: var(--ui-text-primary); }
-.cs-b-choice kbd { border: 1px solid var(--ui-stroke-secondary); border-bottom-width: 2px; border-radius: 3px; color: var(--ui-text-tertiary); font: 600 10px ${oe}; padding: 0 4px; }
+.cs-b-choice kbd { border: 1px solid var(--ui-stroke-secondary); border-bottom-width: 2px; border-radius: 3px; color: var(--ui-text-tertiary); font: 600 10px ${se}; padding: 0 4px; }
 .cs-b-choice[aria-pressed='true'] { background: var(--ui-bg-quaternary); color: var(--ui-text-primary); }
 .cs-b-choice[aria-pressed='true'] kbd { border-color: var(--ui-text-secondary); color: var(--ui-text-primary); }
 .cs-b-sugg { color: var(--ui-text-quaternary); flex: none; font-size: 11.5px; }
 .cs-b-own { background: transparent; border: 0; color: var(--ui-text-primary); font: inherit; outline: none; padding: 6px 8px 2px 36px; }
 .cs-b-own::placeholder { color: var(--ui-text-quaternary); }
 .cs-b-own:focus-visible { border-radius: 6px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); }
-.cs-b-cmd { background: var(--ui-bg-quaternary); border-radius: 6px; font: 11px/1.5 ${oe}; margin: 0; overflow: auto; padding: 8px 10px; white-space: pre-wrap; }
+.cs-b-cmd { background: var(--ui-bg-quaternary); border-radius: 6px; font: 11px/1.5 ${se}; margin: 0; overflow: auto; padding: 8px 10px; white-space: pre-wrap; }
 .cs-b-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .cs-b-chip { align-items: center; background: var(--ui-bg-secondary); border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-secondary); display: inline-fle\
 x; font-size: 11.5px; gap: 5px; max-width: 100%; overflow: hidden; padding: 2px 9px; text-overflow: ellipsis; white-space: nowrap; }
@@ -2771,7 +2758,7 @@ x; font-size: 11.5px; gap: 5px; max-width: 100%; overflow: hidden; padding: 2px 
 .cs-b-jump { align-items: center; appearance: none; background: var(--ui-bg-secondary); border: 0; border-radius: 999px; bottom: 12px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary), 0 6px 18p\
 x color-mix(in srgb, black 30%, transparent); color: var(--ui-text-primary); cursor: pointer; display: inline-flex; font: inherit; font-size: 12px; gap: 6px; left: 50%; padding: 5px 12px; position: ab\
 solute; transform: translateX(-50%); }
-`;var db=`
+`;var cb=`
 .cs-b-hp-group { border: 1px solid var(--ui-stroke-tertiary); border-radius: 10px; display: flex; flex-direction: column; transition: opacity .2s; }
 .cs-b-hp-group[data-settled] { opacity: .6; }
 .cs-b-hp-group[data-settled]:hover, .cs-b-hp-group[data-settled]:focus-within { opacity: 1; }
@@ -2822,7 +2809,7 @@ g: 6px 8px; white-space: pre-wrap; }
   .cs-b-hp-dot[data-status='working'] { animation: none; }
   .cs-b-hp-group { transition: none; }
 }
-`;var ub=`
+`;var db=`
 /* a turn's trace */
 .cs-b-wk { container-type: inline-size; display: flex; flex-direction: column; }
 .cs-b-wk-row { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 8px; }
@@ -2840,7 +2827,7 @@ flex; flex-wrap: wrap; font: inherit; font-size: 12px; gap: 7px; margin-left: -6
   .cs-b-tr .cs-b-tool-line:not(.cs-b-said) { flex-wrap: wrap; row-gap: 0; }
   .cs-b-tr .cs-b-tool-detail { flex-basis: 100%; order: 1; padding-left: 22px; }
 }
-.cs-b-tr-at { color: var(--ui-text-quaternary); font: 10.5px/20px ${oe}; font-variant-numeric: tabular-nums; padding-top: 3px; text-align: right; white-space: nowrap; }
+.cs-b-tr-at { color: var(--ui-text-quaternary); font: 10.5px/20px ${se}; font-variant-numeric: tabular-nums; padding-top: 3px; text-align: right; white-space: nowrap; }
 .cs-b-tool { animation: cs-b-in .16s ease-out; color: var(--ui-text-tertiary); display: flex; flex-direction: column; font-size: 12.5px; gap: 5px; padding: 3px 0; }
 .cs-b-tool-line { align-items: center; display: flex; gap: 8px; min-height: 20px; min-width: 0; }
 .cs-b-tool[data-state='running'] { color: var(--ui-text-primary); }
@@ -2849,7 +2836,7 @@ flex; flex-wrap: wrap; font: inherit; font-size: 12px; gap: 7px; margin-left: -6
 .cs-b-tool[data-state='stopped'] .cs-b-ico { color: var(--ui-text-quaternary); }
 .cs-b-tool-name { flex: none; }
 .cs-b-tr .cs-b-tool-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-b-tool-id { color: var(--ui-text-quaternary); flex: none; font: 11px ${oe}; }
+.cs-b-tool-id { color: var(--ui-text-quaternary); flex: none; font: 11px ${se}; }
 .cs-b-said { align-items: flex-start; }
 .cs-b-said .cs-b-ico { color: var(--ui-text-quaternary); height: 20px; }
 .cs-b-said-text { line-height: 20px; min-width: 0; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; white-space: pre-wrap; }
@@ -2858,9 +2845,9 @@ flex; flex-wrap: wrap; font: inherit; font-size: 12px; gap: 7px; margin-left: -6
 .cs-b-note .aui-md { color: var(--ui-text-secondary); }
 .cs-b-note .aui-md > * > :first-child { margin-top: 0; }
 .cs-b-tool-detail { color: var(--ui-text-quaternary); flex: 0 1 auto; font-size: 11.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-b-tr .cs-b-tool-detail { font: 11px ${oe}; }
+.cs-b-tr .cs-b-tool-detail { font: 11px ${se}; }
 .cs-b-tool[data-state='failed'] .cs-b-tool-detail { color: var(--ui-red); font-family: inherit; white-space: normal; }
-.cs-b-dur { color: var(--ui-text-quaternary); flex: none; font: 600 10.5px ${oe}; font-variant-numeric: tabular-nums; }
+.cs-b-dur { color: var(--ui-text-quaternary); flex: none; font: 600 10.5px ${se}; font-variant-numeric: tabular-nums; }
 .cs-b-bar { background: var(--ui-bg-quaternary); border-radius: 2px; height: 3px; margin-left: 22px; max-width: 220px; overflow: hidden; }
 .cs-b-bar i { background: var(--ui-accent); display: block; height: 100%; transition: width .3s ease; }
 .cs-b-shimmer { animation: cs-b-sheen 2.2s linear infinite; background: linear-gradient(90deg, var(--ui-text-secondary) 0%, var(--ui-text-primary) 40%, var(--ui-text-secondary) 60%) 0 0 / 200% 100%; -\
@@ -2886,7 +2873,7 @@ zoom-in; display: inline-flex; font: inherit; gap: 9px; max-width: 280px; min-wi
 .cs-b-turn[data-flash] .cs-b-her { animation: cs-b-flash 1.6s ease-out; border-radius: 10px; }
 @keyframes cs-b-flash { 0%, 40% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ui-accent) 16%, transparent); background: color-mix(in srgb, var(--ui-accent) 6%, transparent); } }
 .cs-b-badge { background: var(--ui-accent); border-radius: 999px; color: var(--ui-bg-editor); font-size: 10px; font-weight: 700; line-height: 16px; padding: 0 6px; }
-`;var pb=`
+`;var ub=`
 /* the asset viewer */
 .cs-b-dim { align-items: center; animation: cs-b-fade .15s ease-out; background: color-mix(in srgb, var(--ui-bg-editor) 78%, transparent); backdrop-filter: blur(3px); display: flex; inset: 0; justify-\
 content: center; padding: 20px; position: absolute; z-index: 20; }
@@ -3020,105 +3007,105 @@ ow: inset 0 0 0 1px var(--ui-stroke-secondary); cursor: pointer; display: inline
   .cs-v-zoom, .cs-v-nav { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .cs-v { animation: none; } }
-`;function fb({game:e,prompt:t}){if(dt(e))return;let n=e.session&&e.session.thisProfile!==!1&&e.session.exists!==!1;as(n?e.session.storedId:"",t)}o(fb,"coverRequested");var mb={id:"build",label:"Build",
-Page:_g,pad:"build",css:[Zu,ib,sb,ub,Vu,pb,ab,cb,eb,nb,lb,rb,tb,Qu,_u,db,ob,Xu],register:o(e=>{$g(e),Ph(e)},"register"),listens:{"games.coverRequested":fb,"games.chatPromptRequested":fb,"emulator.pres\
-ented":o(e=>vp(e),"emulator.presented"),"games.removed":o(e=>Sp(e?.deleted),"games.removed")}};function Dw({game:e,open:t}){let n=ve({queryKey:[L,"captures",e?.id??null],queryFn:o(()=>yt(xu,{id:e.id}),"queryFn"),enabled:!!(t&&e),refetchInterval:t?5e3:!1,retry:!1});if(!t)return null;let r=n.data?.
-captures??[];return a("div",{className:"cs-rp-caps",children:n.isError?a(or,{children:Je(n.error,"list captures")}):r.length?r.map(i=>g("figure",{children:[i.kind==="screenshot"||/\.png$/i.test(i.path??
-"")?a("img",{alt:"",src:i.url}):a("video",{controls:!0,src:i.url}),a("figcaption",{title:i.path,children:String(i.path??"").split("/").pop()})]},i.path??i.url)):a(or,{children:"Screenshots and videos \
-you take with the camera and video buttons beside the device land here and in the game's captures folder."})})}o(Dw,"Captures");function Na({ctx:e,game:t,player:n,focused:r,hardwareOn:i,rebuilt:s,capturesOpen:l,
+`;function pb({game:e,prompt:t}){if(dt(e))return;let n=e.session&&e.session.thisProfile!==!1&&e.session.exists!==!1;as(n?e.session.storedId:"",t)}o(pb,"coverRequested");var fb={id:"build",label:"Build",
+Page:Jg,pad:"build",css:[Zu,ob,rb,db,Vu,ub,ib,lb,$g,tb,ab,nb,eb,Qu,_u,cb,sb,Xu],register:o(e=>{_g(e),Mh(e)},"register"),listens:{"games.coverRequested":pb,"games.chatPromptRequested":pb,"emulator.pres\
+ented":o(e=>vp(e),"emulator.presented"),"games.removed":o(e=>Sp(e?.deleted),"games.removed")}};function Ow({game:e,open:t}){let n=we({queryKey:[j,"captures",e?.id??null],queryFn:o(()=>yt(xu,{id:e.id}),"queryFn"),enabled:!!(t&&e),refetchInterval:t?5e3:!1,retry:!1});if(!t)return null;let r=n.data?.
+captures??[];return a("div",{className:"cs-rp-caps",children:n.isError?a(sr,{children:Je(n.error,"list captures")}):r.length?r.map(i=>g("figure",{children:[i.kind==="screenshot"||/\.png$/i.test(i.path??
+"")?a("img",{alt:"",src:i.url}):a("video",{controls:!0,src:i.url}),a("figcaption",{title:i.path,children:String(i.path??"").split("/").pop()})]},i.path??i.url)):a(sr,{children:"Screenshots and videos \
+you take with the camera and video buttons beside the device land here and in the game's captures folder."})})}o(Ow,"Captures");function Na({ctx:e,game:t,player:n,focused:r,hardwareOn:i,rebuilt:s,capturesOpen:l,
 onAsk:c,onToggleCaptures:d,onFull:u,onReload:p,onLater:f,backendReady:m=!0}){let h=t?.id===lt;return[s?g("div",{className:"cs-reload",role:"status",children:[a("span",{className:"dot"}),g("span",{children:[
-a("b",{children:`Hermes rebuilt ${t.title}`}),a("span",{className:"cs-small",children:" · the player is still running the earlier build"})]}),a("span",{className:"cs-grow"}),g(G,{onClick:p,size:"sm",
-variant:"default",children:[a(q,{name:"refresh",size:14}),"Load the new build"]}),a(G,{onClick:f,size:"sm",variant:"ghost",children:"Later"})]},"reload"):null,g("div",{className:"cs-rp-bar",children:[
+a("b",{children:`Hermes rebuilt ${t.title}`}),a("span",{className:"cs-small",children:" · the player is still running the earlier build"})]}),a("span",{className:"cs-grow"}),g(W,{onClick:p,size:"sm",
+variant:"default",children:[a(G,{name:"refresh",size:14}),"Load the new build"]}),a(W,{onClick:f,size:"sm",variant:"ghost",children:"Later"})]},"reload"):null,g("div",{className:"cs-rp-bar",children:[
 a("span",{className:"cs-grow"}),a(ot,{label:"Lit while the player has keyboard focus. Keys typed on this page also reach the game.",children:g("span",{className:r?"cs-rp-focus on":"cs-rp-focus",children:[
 a("i",{}),a("span",{className:"cs-lbl",children:"Keyboard"})]})}),m&&t&&!h?a(aa,{name:"emulator.barActions",props:{ctx:e,game:t,hardwareOn:i}}):null,dt(t)?null:a(ws,{disabled:!m||!n?.data?.url,icon:"c\
 omment-discussion",run:c,title:"Puts this frame and a note into the game's chat, not sent",variant:"ghost",children:"Ask Hermes"}),a(ot,{label:"Screenshots and videos of this game",children:a("span",{
-style:{display:"inline-flex"},children:g(G,{"aria-label":"Captures",disabled:!m||!t,onClick:d,size:"sm",variant:l?"secondary":"ghost",children:[a(q,{name:"device-camera",size:14}),a("span",{className:"\
-cs-lbl",children:"Captures"})]})})}),a(ot,{label:"Full screen",children:a("span",{style:{display:"inline-flex"},children:a(G,{"aria-label":"Full screen",disabled:!n?.data?.url,onClick:u,size:"sm",variant:"\
-ghost",children:a(q,{name:"screen-full",size:14})})})})]},"bar"),a(Dw,{game:t,open:m&&l},"caps")]}o(Na,"EmulatorBar");var hb=`
+style:{display:"inline-flex"},children:g(W,{"aria-label":"Captures",disabled:!m||!t,onClick:d,size:"sm",variant:l?"secondary":"ghost",children:[a(G,{name:"device-camera",size:14}),a("span",{className:"\
+cs-lbl",children:"Captures"})]})})}),a(ot,{label:"Full screen",children:a("span",{style:{display:"inline-flex"},children:a(W,{"aria-label":"Full screen",disabled:!n?.data?.url,onClick:u,size:"sm",variant:"\
+ghost",children:a(G,{name:"screen-full",size:14})})})})]},"bar"),a(Ow,{game:t,open:m&&l},"caps")]}o(Na,"EmulatorBar");var mb=`
 .cs-bg[data-bg=platformer] canvas { bottom: 0; filter: saturate(.78); image-rendering: pixelated; image-rendering: crisp-edges; left: 0; opacity: .4; position: absolute; }
 `;function Ba(e){let t=e>>>0;return()=>{t=t+1831565813>>>0;let n=t;return n=Math.imul(n^n>>>15,n|1),n^=n+Math.imul(n^n>>>7,n|61),((n^n>>>14)>>>0)/4294967296}}o(Ba,"rngOf");var Xe=o((e,t)=>e.x<t.x+t.w&&e.
-x+e.w>t.x&&e.y<t.y+t.h&&e.y+e.h>t.y,"overlap"),mt=32;function gb(e){let t=Math.ceil(e.W/mt)+1,n=Math.ceil((e.H+64)/mt)+2,r=o(()=>Array.from({length:t*n},()=>[]),"mk"),i=o((s,l)=>{let c=Math.max(0,Math.
+x+e.w>t.x&&e.y<t.y+t.h&&e.y+e.h>t.y,"overlap"),mt=32;function hb(e){let t=Math.ceil(e.W/mt)+1,n=Math.ceil((e.H+64)/mt)+2,r=o(()=>Array.from({length:t*n},()=>[]),"mk"),i=o((s,l)=>{let c=Math.max(0,Math.
 floor(l.x/mt)),d=Math.min(t-1,Math.floor((l.x+l.w)/mt)),u=Math.max(0,Math.floor((l.y+64)/mt)),p=Math.min(n-1,Math.floor((l.y+l.h+64)/mt));for(let f=u;f<=p;f++)for(let m=c;m<=d;m++)s[f*t+m].push(l)},"p\
-ut");e.gw=t,e.gh=n,e.sGrid=r(),e.oGrid=r();for(let s of e.solids)i(e.sGrid,s);for(let s of e.oneways)s.mover||i(e.oGrid,s);e.stamp=0}o(gb,"indexColliders");function jr(e,t,n,r){let i=[],s=++e.stamp,l=Math.
+ut");e.gw=t,e.gh=n,e.sGrid=r(),e.oGrid=r();for(let s of e.solids)i(e.sGrid,s);for(let s of e.oneways)s.mover||i(e.oGrid,s);e.stamp=0}o(hb,"indexColliders");function jr(e,t,n,r){let i=[],s=++e.stamp,l=Math.
 max(0,Math.floor((n.x-8)/mt)),c=Math.min(e.gw-1,Math.floor((n.x+n.w+8)/mt)),d=Math.max(0,Math.floor((n.y-8+64)/mt)),u=Math.min(e.gh-1,Math.floor((n.y+n.h+8+64)/mt));for(let p=d;p<=u;p++)for(let f=l;f<=
 c;f++)for(let m of t[p*e.gw+f])m._st!==s&&(m._st=s,i.push(m));if(r)for(let p of r)i.push(p);return i}o(jr,"near");function ht(e,t,n,r=.25){let i=null,s=null,l=!1;t.vy=Math.min(t.vy+r,5);let c=e.sGrid?
 jr(e,e.sGrid,{x:t.x+Math.min(0,t.vx),y:t.y+Math.min(0,t.vy),w:t.w+Math.abs(t.vx),h:t.h+Math.abs(t.vy)}):e.solids,d=e.oGrid?jr(e,e.oGrid,{x:t.x+Math.min(0,t.vx),y:t.y,w:t.w+Math.abs(t.vx),h:t.h+Math.abs(
 t.vy)+2},e.movers):e.oneways,u=t.x;if(t.x+=t.vx,t.vx!==0){for(let m of c)Xe(t,m)&&(t.vx>0&&u+t.w<=m.x+.01?(t.x=m.x-t.w,l=!0):t.vx<0&&u>=m.x+m.w-.01&&(t.x=m.x+m.w,l=!0));t.x<0&&(t.x=0,l=!0),t.x+t.w>e.W&&
 (t.x=e.W-t.w,l=!0)}let p=t.y+t.h,f=t.y;t.y+=t.vy;for(let m of c)Xe(t,m)&&(t.vy>0&&p<=m.y+.01?(t.y=m.y-t.h,t.vy=0,i=m):t.vy<0&&f>=m.y+m.h-.01&&(t.y=m.y+m.h,t.vy=0,s=m));if(!n&&t.vy>=0)for(let m of d){let h=m.
-y;t.x+t.w>m.x&&t.x<m.x+m.w&&p<=h+.01+Math.max(0,m.dy||0)+(m.dy<0?-m.dy:0)&&t.y+t.h>=h&&(t.y=h-t.h,t.vy=0,i=m)}return{ground:i,bumped:s,wall:l}}o(ht,"physStep");function bb(e,t,n){let r={x:t,y:n,w:1,h:1};
-for(let i of jr(e,e.sGrid,r))if(t>=i.x&&t<i.x+i.w&&n>=i.y&&n<i.y+i.h)return!0;for(let i of jr(e,e.oGrid,r))if(t>=i.x&&t<i.x+i.w&&n>=i.y&&n<i.y+4)return!0;return!1}o(bb,"solidAt");var Lr=2,xb=1e3/60,Uw=150,qw=o(([e,t,n])=>.2126*e+.7152*t+.0722*n>140?"day":"night","skyFor");function Gw(e,t){let n=t.getBoundingClientRect(),r=[];for(let i of e.querySelectorAll("[data-at-flat]")){if(i.
-getAttribute?.("data-at-flat")==="arrival")continue;let s=i.getBoundingClientRect();s.width>=4&&r.push([Math.floor((s.left-n.left)/Lr),Math.ceil((s.right-n.left)/Lr)])}return r}o(Gw,"flatSpans");function Ab({
+y;t.x+t.w>m.x&&t.x<m.x+m.w&&p<=h+.01+Math.max(0,m.dy||0)+(m.dy<0?-m.dy:0)&&t.y+t.h>=h&&(t.y=h-t.h,t.vy=0,i=m)}return{ground:i,bumped:s,wall:l}}o(ht,"physStep");function gb(e,t,n){let r={x:t,y:n,w:1,h:1};
+for(let i of jr(e,e.sGrid,r))if(t>=i.x&&t<i.x+i.w&&n>=i.y&&n<i.y+i.h)return!0;for(let i of jr(e,e.oGrid,r))if(t>=i.x&&t<i.x+i.w&&n>=i.y&&n<i.y+4)return!0;return!1}o(gb,"solidAt");var Lr=2,bb=1e3/60,Iw=150,Dw=o(([e,t,n])=>.2126*e+.7152*t+.0722*n>140?"day":"night","skyFor");function Uw(e,t){let n=t.getBoundingClientRect(),r=[];for(let i of e.querySelectorAll("[data-at-flat]")){if(i.
+getAttribute?.("data-at-flat")==="arrival")continue;let s=i.getBoundingClientRect();s.width>=4&&r.push([Math.floor((s.left-n.left)/Lr),Math.ceil((s.right-n.left)/Lr)])}return r}o(Uw,"flatSpans");function xb({
 host:e,canvasEl:t,makeWorld:n,env:r,seed:i}){let{raf:s,caf:l,setTimer:c,clearTimer:d,afterPaint:u,getStyle:p,observeLayout:f,motion:m,isHidden:h,onVisibilityChange:b,onThemeChange:y}=r,x=null,K="",v="",
-E="",w=null,S=null,C=null,R=0,B=null,N=null,T=o(()=>!!m?.matches,"still");e.style.setProperty("--cs-at-ground",`${48*Lr}px`);let O=o(()=>{w!==null&&l(w),w=null,C=null},"pause"),k=o(ee=>{if(w=null,h()||
-T()){O();return}R+=Math.min(100,ee-(C??ee)),C=ee;let H=0;for(;R>=xb&&H<4;)x.step(),R-=xb,H++;H&&x.render(),w=s(k)},"frame"),A=o(()=>{if(S=null,h())return;let ee=e.getBoundingClientRect();if(ee.width<40||
-ee.height<40){O();return}let H=Math.ceil(ee.width/Lr),ne=Math.ceil(ee.height/Lr),J=!!e.querySelector?.('[data-at-flat="arrival"]'),ie=Gw(e,t),ce=JSON.stringify(ie),Ae=ai(e,p),$=qw(Ae.rgb);if(Ae.css!==
-E&&e.style.setProperty("--cs-at-bg",Ae.css),E=Ae.css,!x||x.W!==H||x.H!==ne||K!==ce){let Pe=x;if(x=n(i),x.build(H,ne,{flat:ie}),K=ce,t.style.width=`${H*Lr}px`,t.style.height=`${ne*Lr}px`,x.attach(t,$),
-T())for(let z=0;z<90;z++)x.step();Pe&&Object.assign(x,{score:Pe.score,coinsGot:Pe.coinsGot}),(J||Pe?.arriving)&&(x.arrive(),x.arriving=J),x.render()}else v!==$&&(x.setPalette($),x.render());!!x.arriving!==
-J&&(J&&x.arrive(),x.arriving=J,x.render()),v=$,!T()&&w===null&&(w=s(k))},"sync"),I=o((ee,H=!x)=>{h()||S!==null||B||(H?B=u(()=>{B=null,A()}):S=c(A,ee))},"schedule"),D=o(()=>{B?.(),B=null,S!==null&&d(S),
-S=null},"cancelSync"),W=o(()=>{(h()||T())&&O(),!B&&(D(),I(0))},"motionChanged"),j=o(()=>{if(h())O(),N?.(),N=null;else if(!N){let ee=f("data-at-flat",()=>I(Uw)),H=y(()=>I(0));N=o(()=>{ee(),H()},"unwatc\
-hPage")}D(),I(0,!0)},"visibilityChanged"),Q=b(j);return m?.addEventListener("change",W),j(),()=>{O(),D(),N?.(),Q(),e.style.removeProperty("--cs-at-bg"),e.style.removeProperty("--cs-at-ground"),m?.removeEventListener(
-"change",W)}}o(Ab,"runAttract");function wb(e){let t=[],n=o(s=>s>=1&&s<=8,"isTop");for(let s=0;s<e.rows;s++){let l=0;for(;l<e.cols;){let c=e.at(l,s);if(n(c)&&!n(e.at(l,s-1))){let d=l;for(;d+1<e.cols&&n(e.at(d+1,s))&&!n(e.at(d+1,s-1));)
-d++;t.push({x0:l*24,x1:(d+1)*24,y:e.oy+s*24}),l=d+1}else l++}}let r=[];for(let s of t){let l=Math.max(0,s.x0),c=Math.min(e.W,s.x1);c-l>=12&&r.push({...s,x0:l,x1:c})}let i=[];for(let s of r)for(let l of Ww(
-e,s))l.id=i.length,i.push(l);e.surfaces=i}o(wb,"buildSurfaces");function Ww(e,t){let n=o(c=>{let d={x:c-10/2,y:t.y-28,w:10,h:28-.5};for(let u of jr(e,e.sGrid,d))if(Xe(d,u))return!1;return!0},"standFre\
+E="",w=null,S=null,C=null,R=0,N=null,B=null,T=o(()=>!!m?.matches,"still");e.style.setProperty("--cs-at-ground",`${48*Lr}px`);let O=o(()=>{w!==null&&l(w),w=null,C=null},"pause"),k=o($=>{if(w=null,h()||
+T()){O();return}R+=Math.min(100,$-(C??$)),C=$;let Y=0;for(;R>=bb&&Y<4;)x.step(),R-=bb,Y++;Y&&x.render(),w=s(k)},"frame"),A=o(()=>{if(S=null,h())return;let $=e.getBoundingClientRect();if($.width<40||$.
+height<40){O();return}let Y=Math.ceil($.width/Lr),te=Math.ceil($.height/Lr),_=!!e.querySelector?.('[data-at-flat="arrival"]'),ie=Uw(e,t),de=JSON.stringify(ie),Q=ai(e,p),H=Dw(Q.rgb);if(Q.css!==E&&e.style.
+setProperty("--cs-at-bg",Q.css),E=Q.css,!x||x.W!==Y||x.H!==te||K!==de){let le=x;if(x=n(i),x.build(Y,te,{flat:ie}),K=de,t.style.width=`${Y*Lr}px`,t.style.height=`${te*Lr}px`,x.attach(t,H),T())for(let ee=0;ee<
+90;ee++)x.step();le&&Object.assign(x,{score:le.score,coinsGot:le.coinsGot}),(_||le?.arriving)&&(x.arrive(),x.arriving=_),x.render()}else v!==H&&(x.setPalette(H),x.render());!!x.arriving!==_&&(_&&x.arrive(),
+x.arriving=_,x.render()),v=H,!T()&&w===null&&(w=s(k))},"sync"),I=o(($,Y=!x)=>{h()||S!==null||N||(Y?N=u(()=>{N=null,A()}):S=c(A,$))},"schedule"),D=o(()=>{N?.(),N=null,S!==null&&d(S),S=null},"cancelSync"),
+q=o(()=>{(h()||T())&&O(),!N&&(D(),I(0))},"motionChanged"),z=o(()=>{if(h())O(),B?.(),B=null;else if(!B){let $=f("data-at-flat",()=>I(Iw)),Y=y(()=>I(0));B=o(()=>{$(),Y()},"unwatchPage")}D(),I(0,!0)},"vi\
+sibilityChanged"),V=b(z);return m?.addEventListener("change",q),z(),()=>{O(),D(),B?.(),V(),e.style.removeProperty("--cs-at-bg"),e.style.removeProperty("--cs-at-ground"),m?.removeEventListener("change",
+q)}}o(xb,"runAttract");function yb(e){let t=[],n=o(s=>s>=1&&s<=8,"isTop");for(let s=0;s<e.rows;s++){let l=0;for(;l<e.cols;){let c=e.at(l,s);if(n(c)&&!n(e.at(l,s-1))){let d=l;for(;d+1<e.cols&&n(e.at(d+1,s))&&!n(e.at(d+1,s-1));)
+d++;t.push({x0:l*24,x1:(d+1)*24,y:e.oy+s*24}),l=d+1}else l++}}let r=[];for(let s of t){let l=Math.max(0,s.x0),c=Math.min(e.W,s.x1);c-l>=12&&r.push({...s,x0:l,x1:c})}let i=[];for(let s of r)for(let l of qw(
+e,s))l.id=i.length,i.push(l);e.surfaces=i}o(yb,"buildSurfaces");function qw(e,t){let n=o(c=>{let d={x:c-10/2,y:t.y-28,w:10,h:28-.5};for(let u of jr(e,e.sGrid,d))if(Xe(d,u))return!1;return!0},"standFre\
 e"),r=Math.max(t.x0+4,10/2+1),i=Math.min(t.x1-4,e.W-10/2-1),s=[],l=null;for(let c=Math.ceil(r);c<=i+1;c++){let d=c<=i&&n(c);d&&l===null&&(l=c),!d&&l!==null&&(c-1-l>=2&&s.push({...t,x0:Math.max(t.x0,l-
-4),x1:Math.min(t.x1,c-1+4),l,r:c-1}),l=null)}return!s.length&&i<r&&n((t.x0+t.x1)/2)&&s.push({...t,l:(t.x0+t.x1)/2,r:(t.x0+t.x1)/2}),s}o(Ww,"standRuns");function zw(e,t){let n=o((s,l)=>{let c={x:s-10/2,
+4),x1:Math.min(t.x1,c-1+4),l,r:c-1}),l=null)}return!s.length&&i<r&&n((t.x0+t.x1)/2)&&s.push({...t,l:(t.x0+t.x1)/2,r:(t.x0+t.x1)/2}),s}o(qw,"standRuns");function Gw(e,t){let n=o((s,l)=>{let c={x:s-10/2,
 y:l-28,w:10,h:28-.5};for(let d of jr(e,e.sGrid,c))if(Xe(c,d))return!1;return!0},"standFree"),r=Math.max(t.x0+4,10/2+1),i=Math.min(t.x1-4,e.W-10/2-1);for(i<r&&(r=i=(t.x0+t.x1)/2);r<=i&&!n(r,t.y);)r++;for(;i>=
-r&&!n(i,t.y);)i--;return t.l=r,t.r=i,i>=r}o(zw,"trimSpan");function Hr(e,t,n){let r=null;for(let i of e.surfaces)Math.abs(i.y-n)<.6&&t>=i.x0-10/2&&t<=i.x1+10/2&&(!r||t>=i.x0&&t<=i.x1)&&(r=i);return r}
-o(Hr,"surfaceAt");function Tn(e,t,n,r,i){let s={x:t-10/2,y:n-28,w:10,h:28,vx:0,vy:r==="jump"||r==="djump"?-6.6:0},l=r!=="walk",c=r==="through"?14:0,d=n,u=r!=="djump";for(let p=0;p<200;p++){d=Math.min(
+r&&!n(i,t.y);)i--;return t.l=r,t.r=i,i>=r}o(Gw,"trimSpan");function Hr(e,t,n){let r=null;for(let i of e.surfaces)Math.abs(i.y-n)<.6&&t>=i.x0-10/2&&t<=i.x1+10/2&&(!r||t>=i.x0&&t<=i.x1)&&(r=i);return r}
+o(Hr,"surfaceAt");function Pn(e,t,n,r,i){let s={x:t-10/2,y:n-28,w:10,h:28,vx:0,vy:r==="jump"||r==="djump"?-6.6:0},l=r!=="walk",c=r==="through"?14:0,d=n,u=r!=="djump";for(let p=0;p<200;p++){d=Math.min(
 d,s.y+28),!u&&p>0&&s.vy>=-.5&&(s.vy=-5.2,u=!0);let f=s.x+10/2,m=Math.abs(i-f)>1.2?Math.sign(i-f):0;s.vx=m*1.4;let h=ht(e,s,c>0||!1,.25);if(c>0&&c--,s.y>e.H+10)return null;if(h.ground){if(h.ground.mover)
-return null;if(!l){if(m===0)return null;continue}if(p===0)continue;return{s:Hr(e,s.x+10/2,s.y+28),frames:p,rise:n-d}}l=!0}return null}o(Tn,"simulate");function vb(e,t,n,r){let i={x:t-10/2,y:n-28,w:10,
+return null;if(!l){if(m===0)return null;continue}if(p===0)continue;return{s:Hr(e,s.x+10/2,s.y+28),frames:p,rise:n-d}}l=!0}return null}o(Pn,"simulate");function wb(e,t,n,r){let i={x:t-10/2,y:n-28,w:10,
 h:28,vx:0,vy:-6.6},s=[];for(let l=0;l<200;l++){let c=i.x+10/2;i.vx=Math.abs(r-c)>1.2?Math.sign(r-c)*1.4:0;let d=ht(e,i,!1,.25);if(i.y>e.groundY+10)return null;if(s.push({x:i.x+10/2,y:i.y+28*.45}),d.ground&&
-l>0)return d.ground.mover?null:s}return null}o(vb,"trail");function fd(e,t,n){let r={x:t.x,y:t.y,w:10,h:28,vx:0,vy:t.vy};for(let i=0;i<200;i++){let s=r.x+10/2;r.vx=Math.abs(n-s)>1.2?Math.sign(n-s)*1.4:
-0;let l=ht(e,r,!1,.25);if(r.y>e.groundY+10)return null;if(l.ground)return l.ground.mover?null:Hr(e,r.x+10/2,r.y+28)}return null}o(fd,"landsFrom");var yb=[-120,-84,-60,-42,-27,-14,0,14,27,42,60,84,120];
-function kb(e,t){let n=new Map,r=o((c,d,u,p)=>{if(!c||!c.s||c.s===t)return;let f=c.frames+24+(p==="walk"?0:p==="djump"?16:6),m=n.get(c.s.id);(!m||f<m.cost)&&n.set(c.s.id,{to:c.s.id,tx:d,lx:u,mode:p,cost:f})},
+l>0)return d.ground.mover?null:s}return null}o(wb,"trail");function fd(e,t,n){let r={x:t.x,y:t.y,w:10,h:28,vx:0,vy:t.vy};for(let i=0;i<200;i++){let s=r.x+10/2;r.vx=Math.abs(n-s)>1.2?Math.sign(n-s)*1.4:
+0;let l=ht(e,r,!1,.25);if(r.y>e.groundY+10)return null;if(l.ground)return l.ground.mover?null:Hr(e,r.x+10/2,r.y+28)}return null}o(fd,"landsFrom");var Ab=[-120,-84,-60,-42,-27,-14,0,14,27,42,60,84,120];
+function vb(e,t){let n=new Map,r=o((c,d,u,p)=>{if(!c||!c.s||c.s===t)return;let f=c.frames+24+(p==="walk"?0:p==="djump"?16:6),m=n.get(c.s.id);(!m||f<m.cost)&&n.set(c.s.id,{to:c.s.id,tx:d,lx:u,mode:p,cost:f})},
 "keep"),i=new Set([Math.round(t.l),Math.round(t.r)]),s=Math.max(16,(t.r-t.l)/9);for(let c=t.l+s;c<t.r-6;c+=s)i.add(Math.round(c));let l=e.oneways.some(c=>!c.mover&&Math.abs(c.y-t.y)<.5&&c.x<=t.x0+1&&c.
-x+c.w>=t.x1-1);for(let c of i){for(let d of yb)r(Tn(e,c,t.y,"jump",c+d),c,c+d,"jump");for(let d of yb)r(Tn(e,c,t.y,"djump",c+d),c,c+d,"djump");if(l)for(let d of[-21,0,21])r(Tn(e,c,t.y,"through",c+d),c,
-c+d,"through")}for(let[c,d]of[[Math.round(t.l),-1],[Math.round(t.r),1]])for(let u of[18,36,60,90])r(Tn(e,c,t.y,"walk",c+d*u),c,c+d*u,"walk");return[...n.values()]}o(kb,"edgesFor");function Ra(e,t){let n=e.
-oneways,r=e.movers;e.oneways=e.oneways.filter(i=>!i.mover),e.movers=[];try{return t()}finally{e.oneways=n,e.movers=r}}o(Ra,"withoutMovers");function Kb(e){Ra(e,()=>{for(let t of e.surfaces)e.edges.set(
-t.id,kb(e,t))})}o(Kb,"buildEdges");function Eb(e,t){let n=e.surfaces.filter(c=>Math.abs(c.y-e.groundY)<1),r=o(()=>{let c=new Set;for(let d of n)if(!c.has(d.id))for(let u of Vr(e,d.id).dist.keys())c.add(
+x+c.w>=t.x1-1);for(let c of i){for(let d of Ab)r(Pn(e,c,t.y,"jump",c+d),c,c+d,"jump");for(let d of Ab)r(Pn(e,c,t.y,"djump",c+d),c,c+d,"djump");if(l)for(let d of[-21,0,21])r(Pn(e,c,t.y,"through",c+d),c,
+c+d,"through")}for(let[c,d]of[[Math.round(t.l),-1],[Math.round(t.r),1]])for(let u of[18,36,60,90])r(Pn(e,c,t.y,"walk",c+d*u),c,c+d*u,"walk");return[...n.values()]}o(vb,"edgesFor");function Ra(e,t){let n=e.
+oneways,r=e.movers;e.oneways=e.oneways.filter(i=>!i.mover),e.movers=[];try{return t()}finally{e.oneways=n,e.movers=r}}o(Ra,"withoutMovers");function kb(e){Ra(e,()=>{for(let t of e.surfaces)e.edges.set(
+t.id,vb(e,t))})}o(kb,"buildEdges");function Kb(e,t){let n=e.surfaces.filter(c=>Math.abs(c.y-e.groundY)<1),r=o(()=>{let c=new Set;for(let d of n)if(!c.has(d.id))for(let u of Vr(e,d.id).dist.keys())c.add(
 u);return c},"reach"),i=o(c=>Math.round((c-e.oy)/24),"rowOf"),s=new Set,l=0;for(let c=0;c<90;c++){let d=r(),u=e.surfaces.filter(S=>!d.has(S.id)&&!s.has(S.id)).sort((S,C)=>C.y-S.y);if(!u.length)break;let p=u[0],
 f=i(p.y),m=Math.floor(p.x0/24),h=Math.ceil(p.x1/24)-1,b=null,y=o((S,C)=>{if(S>=e.gTop-1||C<0||C+2>=e.cols)return!1;for(let R=C;R<C+3;R++)if(!t(R,S)||e.at(R,S)!==0||e.at(R,S-1)!==0||e.at(R,S-2)!==0||e.
 at(R,S+1)!==0||R>0&&e.at(R-1,S)!==0&&R===C||e.at(R+1,S)!==0&&R===C+2)return!1;return!0},"tryAt");for(let S of[3,2]){for(let C of[m-1,h-1,m-3,h+1,Math.floor((m+h)/2)-1,m-4,h+2])if(y(f+S,C)){b={r:f+S,c:C};
 break}if(b)break}if(!b){s.add(p.id);continue}let{r:x,c:K}=b;for(let S=K;S<K+3;S++)e.grid[x*e.cols+S]=5;let v={x:K*24,y:e.oy+x*24,w:72,h:8,kind:"ledge",step:!0};e.oneways.push(v);let E=e.gw;for(let S=Math.
 max(0,Math.floor((v.y+64)/mt));S<=Math.min(e.gh-1,Math.floor((v.y+v.h+64)/mt));S++)for(let C=Math.max(0,Math.floor(v.x/mt));C<=Math.min(E-1,Math.floor((v.x+v.w)/mt));C++)e.oGrid[S*E+C].push(v);let w={
-x0:v.x,x1:v.x+v.w,y:v.y,id:e.surfaces.length};if(!zw(e,w)){s.add(p.id);continue}e.surfaces.push(w),Ra(e,()=>{for(let S of e.surfaces)(S===w||Math.abs(S.y-w.y)<160&&S.x1>w.x0-160&&S.x0<w.x1+160)&&e.edges.
-set(S.id,kb(e,S))}),l++}return l}o(Eb,"connect");function Vr(e,t){let n=new Map([[t,0]]),r=new Map,i=new Set;for(;;){let s=null,l=1/0;for(let[c,d]of n)!i.has(c)&&d<l&&(l=d,s=c);if(s===null)break;i.add(
-s);for(let c of e.edges.get(s)||[]){let d=l+c.cost;d<(n.get(c.to)??1/0)&&(n.set(c.to,d),r.set(c.to,{from:s,e:c}))}}return{dist:n,prev:r}}o(Vr,"shortest");function Sb(e,t,n){let r=n,i=null,s=0;for(;r!==
-t&&s++<200;){let l=e.prev.get(r);if(!l)return null;i=l.e,r=l.from}return i}o(Sb,"firstEdge");function Nb(e,t){let n=e.W,r=e.H,i=e.cols;e.coinSpots=[],e.arcs=[];let s=o(b=>{for(let y of e.solids)if(Xe({x:b.x-2,y:b.y-2,w:b.w+4,h:b.h+4},y))return!0;for(let y of e.oneways)if(!y.mover&&Xe({x:b.x-1,
+x0:v.x,x1:v.x+v.w,y:v.y,id:e.surfaces.length};if(!Gw(e,w)){s.add(p.id);continue}e.surfaces.push(w),Ra(e,()=>{for(let S of e.surfaces)(S===w||Math.abs(S.y-w.y)<160&&S.x1>w.x0-160&&S.x0<w.x1+160)&&e.edges.
+set(S.id,vb(e,S))}),l++}return l}o(Kb,"connect");function Vr(e,t){let n=new Map([[t,0]]),r=new Map,i=new Set;for(;;){let s=null,l=1/0;for(let[c,d]of n)!i.has(c)&&d<l&&(l=d,s=c);if(s===null)break;i.add(
+s);for(let c of e.edges.get(s)||[]){let d=l+c.cost;d<(n.get(c.to)??1/0)&&(n.set(c.to,d),r.set(c.to,{from:s,e:c}))}}return{dist:n,prev:r}}o(Vr,"shortest");function Eb(e,t,n){let r=n,i=null,s=0;for(;r!==
+t&&s++<200;){let l=e.prev.get(r);if(!l)return null;i=l.e,r=l.from}return i}o(Eb,"firstEdge");function Sb(e,t){let n=e.W,r=e.H,i=e.cols;e.coinSpots=[],e.arcs=[];let s=o(b=>{for(let y of e.solids)if(Xe({x:b.x-2,y:b.y-2,w:b.w+4,h:b.h+4},y))return!0;for(let y of e.oneways)if(!y.mover&&Xe({x:b.x-1,
 y:b.y,w:b.w+2,h:b.h+3},y))return!0;return b.x<2||b.x+b.w>n-2||b.y<14},"blocked"),l=n*r>38e4?56:42,c=o(b=>e.coinSpots.some(y=>Math.hypot(y.x-b.x,y.y-b.y)<l),"crowded"),d=o((b,y)=>{let x=[];for(let K of b){
 let v={x:K.x,y:K.y,w:12,h:16};if(s(v)||c(v))return null;x.push(K)}for(let K of x)y&&(K.arc=y),e.coinSpots.push(K);return x},"add"),u=e.surfaces.map(b=>b.id).sort(()=>t()-.5),p=Math.max(3,Math.round(i/
 5));Ra(e,()=>{for(let b of u){if(e.arcs.length>=p)break;let y=e.surfaces[b],x=(e.edges.get(b)||[]).filter(K=>K.mode==="jump"&&Math.abs(K.lx-K.tx)>=40&&e.surfaces[K.to].y<=y.y+4).sort(()=>t()-.5);for(let K of x){
-let v=vb(e,K.tx,y.y,K.lx);if(!v)continue;let E=[],w=null;for(let N of v)(!w||Math.hypot(N.x-w.x,N.y-w.y)>=30)&&(E.push({x:Math.round(N.x)-6,y:Math.round(N.y)-8}),w=N);let S=E.slice(1,-1).filter(N=>!s(
-{x:N.x,y:N.y,w:12,h:16}));if(S.length<3)continue;let C=Math.floor((S.length-Math.min(4,S.length))/2),R={from:b,to:K.to,tx:K.tx,lx:K.lx,coins:[]},B=d(S.slice(C,C+Math.min(4,S.length)),R);if(B){R.coins=
-B,e.arcs.push(R);break}}}});let f=Math.max(30,Math.round(n*r/9e3)),m=[[],[],[],[]];for(let b of e.surfaces)b.r-b.l>=34&&m[Math.min(3,Math.floor(b.y/(e.groundY/4+.01)))].push(b);for(let b of m)b.sort(()=>t()-
+let v=wb(e,K.tx,y.y,K.lx);if(!v)continue;let E=[],w=null;for(let B of v)(!w||Math.hypot(B.x-w.x,B.y-w.y)>=30)&&(E.push({x:Math.round(B.x)-6,y:Math.round(B.y)-8}),w=B);let S=E.slice(1,-1).filter(B=>!s(
+{x:B.x,y:B.y,w:12,h:16}));if(S.length<3)continue;let C=Math.floor((S.length-Math.min(4,S.length))/2),R={from:b,to:K.to,tx:K.tx,lx:K.lx,coins:[]},N=d(S.slice(C,C+Math.min(4,S.length)),R);if(N){R.coins=
+N,e.arcs.push(R);break}}}});let f=Math.max(30,Math.round(n*r/9e3)),m=[[],[],[],[]];for(let b of e.surfaces)b.r-b.l>=34&&m[Math.min(3,Math.floor(b.y/(e.groundY/4+.01)))].push(b);for(let b of m)b.sort(()=>t()-
 .5);let h=[];for(let b=0;m.some(y=>y.length);b++){let y=m[b%4];y.length&&h.push(y.shift())}for(let b of h){if(e.coinSpots.length>=f)break;if(e.arcs.some(K=>K.from===b.id||K.to===b.id)&&t()<(l<50?.2:.6))
-continue;let y=Math.max(1,Math.floor((b.r-b.l)/200)),x=(b.r-b.l)/y;for(let K=0;K<y&&e.coinSpots.length<f;K++){let v=b.l+K*x,E=v+x,w=E-v>=90&&t()<.6?3:2,S=30,C=t()<.25?52:0,R=(w-1)*S,B=v+R/2+t()*Math.max(
-0,E-v-R);d(Array.from({length:w},(N,T)=>({x:Math.round(B+(T-(w-1)/2)*S)-6,y:b.y-22-C})))}}e.coinSpots=e.coinSpots.filter(b=>{if(b.arc)return!0;let y={x:b.x,y:b.y,w:12,h:16},x=null;for(let E of e.surfaces)
+continue;let y=Math.max(1,Math.floor((b.r-b.l)/200)),x=(b.r-b.l)/y;for(let K=0;K<y&&e.coinSpots.length<f;K++){let v=b.l+K*x,E=v+x,w=E-v>=90&&t()<.6?3:2,S=30,C=t()<.25?52:0,R=(w-1)*S,N=v+R/2+t()*Math.max(
+0,E-v-R);d(Array.from({length:w},(B,T)=>({x:Math.round(N+(T-(w-1)/2)*S)-6,y:b.y-22-C})))}}e.coinSpots=e.coinSpots.filter(b=>{if(b.arc)return!0;let y={x:b.x,y:b.y,w:12,h:16},x=null;for(let E of e.surfaces)
 b.x+6>=E.l-1&&b.x+6<=E.r+1&&E.y>=b.y+16&&(!x||E.y<x.y)&&(x=E);if(!x)return!1;let K={x:b.x+6-10/2,y:x.y-28,w:10,h:28,vx:0,vy:0};if(Xe(K,y))return!0;let v={...K,vy:-6.6};for(let E=0;E<90;E++){if(ht(e,v,
-!1),Xe(v,y))return!0;if(v.vy===0&&E>2)break}return!1})}o(Nb,"placeCoins");function Bb(e,t,n,{flat:r=[]}={}){let i=Ba(n),s=Math.ceil(e/24),l=Math.max(4,Math.floor(t/24)),c=t-l*24,d=new Uint8Array(s*l),u=o((k,A)=>k<0||k>=s||A<0||A>=l?0:d[A*s+k],"at"),p=o((k,A,I)=>{k>=0&&k<s&&
+!1),Xe(v,y))return!0;if(v.vy===0&&E>2)break}return!1})}o(Sb,"placeCoins");function Nb(e,t,n,{flat:r=[]}={}){let i=Ba(n),s=Math.ceil(e/24),l=Math.max(4,Math.floor(t/24)),c=t-l*24,d=new Uint8Array(s*l),u=o((k,A)=>k<0||k>=s||A<0||A>=l?0:d[A*s+k],"at"),p=o((k,A,I)=>{k>=0&&k<s&&
 A>=0&&A<l&&(d[A*s+k]=I)},"set"),f=o(k=>c+k*24,"cellY"),m=o((k,A)=>A>=1,"free"),h=l-2;for(let k=0;k<s;k++)p(k,h,1),p(k,h+1,2);let b=new Uint8Array(s),y=o((k,A)=>{for(let I=Math.max(0,k);I<=Math.min(s-1,
 A);I++)b[I]=1},"claim"),x=o((k,A)=>{for(let I=k;I<=A;I++)if(I<2||I>s-3||b[I])return!1;return!0},"open"),K=[],v=o((k,A,I)=>{for(let D=1;D<=I;D++)p(k,h-D,6),p(k+1,h-D,6);K.push({c:k,dir:A,h:I,x:k*24,y:f(
 h-I),timer:60+Math.floor(i()*300)}),y(k-1,k+2)},"pipe");for(let[k,A]of r)y(Math.floor(k/24)-1,Math.ceil(A/24));if(s>=10&&l>=6){!b[1]&&!b[2]&&(v(1,1,2),y(0,4)),!b[s-3]&&!b[s-2]&&(v(s-3,-1,2),y(s-5,s-1));
 let k=Math.floor(s/26);for(let A=0;A<k*3&&K.length<2+k;A++){let I=4+Math.floor(i()*(s-8));x(I-1,I+2)&&v(I,i()<.5?-1:1,2)}}let E=[];if(s>=14){let k=Math.max(1,Math.round(s/18));for(let A=0;A<k*6&&E.length<
-k;A++){let D=3+Math.floor(i()*(s-6-2));if(x(D-2,D+2+1)){for(let W=D;W<D+2;W++)p(W,h,0),p(W,h+1,0);E.push({c0:D,c1:D+2-1}),y(D-2,D+2+1)}}}if(l>=9){let k=Math.floor(s/22);for(let A=0,I=0;A<k*6&&I<k;A++){
-let D=2+Math.floor(i()*2),W=3+Math.floor(i()*(s-6-2*D));if(x(W-1,W+2*D)){for(let j=0;j<D;j++)for(let Q=0;Q<=j;Q++)p(W+j,h-1-Q,8),p(W+2*D-1-j,h-1-Q,8);y(W-1,W+2*D),I++}}}if(l>=18){let k=Math.floor(s/30);
-for(let A=0,I=0;A<k*8&&I<k;A++){let D=4+Math.floor(i()*Math.min(6,l/4)),W=4+Math.floor(i()*(s-9)),j=x(W-1,W+2);for(let Q=1;Q<=D+2&&j;Q++)for(let ee=W-1;ee<=W+2;ee++)(!m(ee,h-Q)||u(ee,h-Q)!==0)&&(j=!1);
-if(j){for(let Q=1;Q<=D;Q++)p(W,h-Q,8),p(W+1,h-Q,8);p(W-1,h-D,5),p(W+2,h-D,5),y(W-1,W+2),I++}}}let w=[],S=o((k,A,I=3)=>{for(let D=0;D<=I;D++)if(u(k,A+D)!==0&&D>0)return!1;return u(k,A)===0},"clear");{let k=[];
-for(let A=h-3;A>=1;A-=3)k.push(A);k[k.length-1]>1&&k.push(1),k.forEach((A,I)=>{let D=I===k.length-1,W=(I%2?0:3)+Math.floor(i()*2),j="";for(;W<s;){let Q=D?3+Math.floor(i()*3):3+Math.floor(i()*2),ee=[];
-for(let $=W;$<Math.min(s,W+Q);$++)ee.push($);let H=o($=>u($,A-1)===0&&(A<2||u($,A-2)===0),"head"),ne=ee.filter($=>m($,A)&&u($,A)===0&&H($)&&S($,A,2)),J=ee.filter($=>m($,A)&&u($,A)===0&&H($)&&S($,A,2)),
-ie=i();(D||I===0)&&(ie=0);let ce=ie<.52?"ledge":ie<.84?"brick":"qline";ce===j&&ce!=="ledge"&&(ce="ledge"),ce==="island"&&(A>h-4||J.length<3||J.some($=>!m($,A+1)||u($,A+1)!==0))&&(ce="ledge"),(ce==="br\
-ick"||ce==="qline")&&J.length<3&&(ce="ledge");let Ae=!1;if(ce==="ledge")for(let $ of ne)p($,A,5),Ae=!0;else if(ce==="brick"){for(let Pe of J)p(Pe,A,3);let $=J[1+Math.floor(i()*(J.length-2))];p($,A,4),
-Ae=!0}else if(ce==="island"){for(let $ of J)p($,A,1),p($,A+1,2);Ae=!0}else{for(let $=0;$<J.length;$+=2)p(J[$],A,4);Ae=!0}Ae&&(j=ce),W+=Q+(Ae?2+Math.floor(i()*2):1)}})}let C=[];if(e>=300&&l>=8)for(let k of[
-1,-1]){let A=Math.max(4,Math.floor(s/4)),I=[];for(let j=3;j<h-3;j++)for(let Q=0;Q<A;Q++){let ee=k>0?s-1-Q:Q;(u(ee,j)===5||u(ee,j)===3)&&u(ee,j-1)===0&&u(ee-k,j-1)===0&&m(ee,j-1)&&I.push([ee,j])}if(!I.
-length)continue;let[D,W]=I[Math.floor(i()*I.length)];p(D,W-1,7),C.push({c:D,r:W-1,x:D*24,y:f(W-1),timer:100+Math.floor(i()*200),dir:-k})}let R=null;if(s>=18){for(let k=s-5;k>s-11;k--)if(u(k,h)===1&&u(
-k,h-1)===0&&u(k+1,h-1)===0){R={x:k*24+11,y:f(h),h:Math.min(5,h-2)*24};break}}for(let k of E){let A=h-3,I=k.c0*24-40,D=(k.c1+1)*24-8+48;for(let W=Math.floor(I/24)-1;W<=Math.ceil(D/24);W++)for(let j of[
-A,A-1])u(W,j)===5&&p(W,j,0);for(let W=Math.floor(I/24)-2;W<=Math.ceil(D/24)+1;W++)for(let j of[A-2,A-3])(u(W,j)===3||u(W,j)===4)&&p(W,j,5)}let B=[],N=[];for(let k=0;k<l;k++){let A=0;for(;A<s;){let I=u(
-A,k);if(I===1||I===2||I===3||I===6||I===7||I===8){let D=A;for(;D+1<s&&[1,2,3,6,7,8].includes(u(D+1,k));)D++;B.push({x:A*24,y:f(k),w:(D-A+1)*24,h:24,kind:"tile"}),A=D+1}else if(I===4){let D={c:A,r:k,x:A*
-24,y:f(k),active:!0,bump:0,reset:0};w.push(D),B.push({x:D.x,y:D.y,w:24,h:24,kind:"block",ref:D}),A++}else if(I===5){let D=A;for(;D+1<s&&u(D+1,k)===5;)D++;N.push({x:A*24,y:f(k),w:(D-A+1)*24,h:8,kind:"l\
-edge"}),A=D+1}else A++}}let T=[];for(let k of E){let A=f(h-3);if(A<48)continue;let I=k.c0*24-40,D=(k.c1+1)*24-8,W={x:I,y:A,w:48,h:8,x0:I,x1:D,vx:.5,dx:0,dy:0,mover:!0,kind:"mover"};T.push(W),N.push(W)}
-let O={W:e,H:t,cols:s,rows:l,oy:c,gTop:h,grid:d,at:u,solids:B,oneways:N,surfaces:[],edges:new Map,blocks:w,pipes:K,pits:E,movers:T,cannons:C,flag:R,rng:i,groundY:f(h)};gb(O),wb(O),Kb(O),O.steps=Eb(O,m),
-Nb(O,i),O.decos=[];for(let k=0;k<s;k++){if(u(k,h)!==1||u(k,h-1)!==0)continue;let A=i();A<.22?O.decos.push({type:"bush",x:k*24,y:O.groundY}):A<.36?O.decos.push({type:"flower",x:k*24+4,y:O.groundY,ph:Math.
-floor(i()*60)}):A<.42&&O.decos.push({type:"tree",x:k*24,y:O.groundY})}return O}o(Bb,"buildLevel");var Cb={pickGoal(e){let t=this.L,n=this.girl,r=Vr(t,e.id),i=[],s=o((f,m,h)=>{let b=null;for(let y of t.surfaces)f>=y.x0-2&&f<=y.x1+2&&y.y>=m&&y.y-m<=h&&(!b||y.y<b.y)&&(b=y);return b},"below"),l=this.coinsLeft(),
+k;A++){let D=3+Math.floor(i()*(s-6-2));if(x(D-2,D+2+1)){for(let q=D;q<D+2;q++)p(q,h,0),p(q,h+1,0);E.push({c0:D,c1:D+2-1}),y(D-2,D+2+1)}}}if(l>=9){let k=Math.floor(s/22);for(let A=0,I=0;A<k*6&&I<k;A++){
+let D=2+Math.floor(i()*2),q=3+Math.floor(i()*(s-6-2*D));if(x(q-1,q+2*D)){for(let z=0;z<D;z++)for(let V=0;V<=z;V++)p(q+z,h-1-V,8),p(q+2*D-1-z,h-1-V,8);y(q-1,q+2*D),I++}}}if(l>=18){let k=Math.floor(s/30);
+for(let A=0,I=0;A<k*8&&I<k;A++){let D=4+Math.floor(i()*Math.min(6,l/4)),q=4+Math.floor(i()*(s-9)),z=x(q-1,q+2);for(let V=1;V<=D+2&&z;V++)for(let $=q-1;$<=q+2;$++)(!m($,h-V)||u($,h-V)!==0)&&(z=!1);if(z){
+for(let V=1;V<=D;V++)p(q,h-V,8),p(q+1,h-V,8);p(q-1,h-D,5),p(q+2,h-D,5),y(q-1,q+2),I++}}}let w=[],S=o((k,A,I=3)=>{for(let D=0;D<=I;D++)if(u(k,A+D)!==0&&D>0)return!1;return u(k,A)===0},"clear");{let k=[];
+for(let A=h-3;A>=1;A-=3)k.push(A);k[k.length-1]>1&&k.push(1),k.forEach((A,I)=>{let D=I===k.length-1,q=(I%2?0:3)+Math.floor(i()*2),z="";for(;q<s;){let V=D?3+Math.floor(i()*3):3+Math.floor(i()*2),$=[];for(let H=q;H<
+Math.min(s,q+V);H++)$.push(H);let Y=o(H=>u(H,A-1)===0&&(A<2||u(H,A-2)===0),"head"),te=$.filter(H=>m(H,A)&&u(H,A)===0&&Y(H)&&S(H,A,2)),_=$.filter(H=>m(H,A)&&u(H,A)===0&&Y(H)&&S(H,A,2)),ie=i();(D||I===0)&&
+(ie=0);let de=ie<.52?"ledge":ie<.84?"brick":"qline";de===z&&de!=="ledge"&&(de="ledge"),de==="island"&&(A>h-4||_.length<3||_.some(H=>!m(H,A+1)||u(H,A+1)!==0))&&(de="ledge"),(de==="brick"||de==="qline")&&
+_.length<3&&(de="ledge");let Q=!1;if(de==="ledge")for(let H of te)p(H,A,5),Q=!0;else if(de==="brick"){for(let le of _)p(le,A,3);let H=_[1+Math.floor(i()*(_.length-2))];p(H,A,4),Q=!0}else if(de==="isla\
+nd"){for(let H of _)p(H,A,1),p(H,A+1,2);Q=!0}else{for(let H=0;H<_.length;H+=2)p(_[H],A,4);Q=!0}Q&&(z=de),q+=V+(Q?2+Math.floor(i()*2):1)}})}let C=[];if(e>=300&&l>=8)for(let k of[1,-1]){let A=Math.max(4,
+Math.floor(s/4)),I=[];for(let z=3;z<h-3;z++)for(let V=0;V<A;V++){let $=k>0?s-1-V:V;(u($,z)===5||u($,z)===3)&&u($,z-1)===0&&u($-k,z-1)===0&&m($,z-1)&&I.push([$,z])}if(!I.length)continue;let[D,q]=I[Math.
+floor(i()*I.length)];p(D,q-1,7),C.push({c:D,r:q-1,x:D*24,y:f(q-1),timer:100+Math.floor(i()*200),dir:-k})}let R=null;if(s>=18){for(let k=s-5;k>s-11;k--)if(u(k,h)===1&&u(k,h-1)===0&&u(k+1,h-1)===0){R={x:k*
+24+11,y:f(h),h:Math.min(5,h-2)*24};break}}for(let k of E){let A=h-3,I=k.c0*24-40,D=(k.c1+1)*24-8+48;for(let q=Math.floor(I/24)-1;q<=Math.ceil(D/24);q++)for(let z of[A,A-1])u(q,z)===5&&p(q,z,0);for(let q=Math.
+floor(I/24)-2;q<=Math.ceil(D/24)+1;q++)for(let z of[A-2,A-3])(u(q,z)===3||u(q,z)===4)&&p(q,z,5)}let N=[],B=[];for(let k=0;k<l;k++){let A=0;for(;A<s;){let I=u(A,k);if(I===1||I===2||I===3||I===6||I===7||
+I===8){let D=A;for(;D+1<s&&[1,2,3,6,7,8].includes(u(D+1,k));)D++;N.push({x:A*24,y:f(k),w:(D-A+1)*24,h:24,kind:"tile"}),A=D+1}else if(I===4){let D={c:A,r:k,x:A*24,y:f(k),active:!0,bump:0,reset:0};w.push(
+D),N.push({x:D.x,y:D.y,w:24,h:24,kind:"block",ref:D}),A++}else if(I===5){let D=A;for(;D+1<s&&u(D+1,k)===5;)D++;B.push({x:A*24,y:f(k),w:(D-A+1)*24,h:8,kind:"ledge"}),A=D+1}else A++}}let T=[];for(let k of E){
+let A=f(h-3);if(A<48)continue;let I=k.c0*24-40,D=(k.c1+1)*24-8,q={x:I,y:A,w:48,h:8,x0:I,x1:D,vx:.5,dx:0,dy:0,mover:!0,kind:"mover"};T.push(q),B.push(q)}let O={W:e,H:t,cols:s,rows:l,oy:c,gTop:h,grid:d,
+at:u,solids:N,oneways:B,surfaces:[],edges:new Map,blocks:w,pipes:K,pits:E,movers:T,cannons:C,flag:R,rng:i,groundY:f(h)};hb(O),yb(O),kb(O),O.steps=Kb(O,m),Sb(O,i),O.decos=[];for(let k=0;k<s;k++){if(u(k,
+h)!==1||u(k,h-1)!==0)continue;let A=i();A<.22?O.decos.push({type:"bush",x:k*24,y:O.groundY}):A<.36?O.decos.push({type:"flower",x:k*24+4,y:O.groundY,ph:Math.floor(i()*60)}):A<.42&&O.decos.push({type:"t\
+ree",x:k*24,y:O.groundY})}return O}o(Nb,"buildLevel");var Bb={pickGoal(e){let t=this.L,n=this.girl,r=Vr(t,e.id),i=[],s=o((f,m,h)=>{let b=null;for(let y of t.surfaces)f>=y.x0-2&&f<=y.x1+2&&y.y>=m&&y.y-m<=h&&(!b||y.y<b.y)&&(b=y);return b},"below"),l=this.coinsLeft(),
 c=l.all?1-l.n/l.all:0;for(let f of this.coins){if(!f.on||f.arc||f.loose&&!f.rest||f.skipUntil>this.frame)continue;let m=s(f.x+6,f.y+16,70);if(!m)continue;let h=r.dist.get(m.id);h!==void 0&&i.push({kind:"\
 coin",ref:f,s:m,x:f.x+6,jump:f.y+16<m.y-28+2,w:(f.loose?2.2:1+this.rng()*.5)*(1+2*c),cost:h,far:c>.5})}for(let f of t.arcs){let m=f.live.filter(b=>b.on).length;if(!m||f.skipUntil>this.frame)continue;let h=r.
 dist.get(f.from);h!==void 0&&i.push({kind:"arc",ref:f,s:t.surfaces[f.from],x:f.tx,jump:!1,w:(.5+.35*m)*(1+2*c),cost:h,far:c>.5})}for(let f of t.blocks){if(!f.active||f.skipUntil>this.frame)continue;let m=s(
@@ -3146,28 +3133,28 @@ sign(t-i)===Math.sign(r.vx))return{x:t-Math.sign(r.vx)*6,stomp:!1,from:i,need:1/
 ground.mover?"mover":c?c.id:null;d!==null&&d!==e.pace?.key&&(e.pace={key:d,t:this.frame})}let r=e.pace&&this.frame-e.pace.t>1200;if(!r&&(!e.wd||Math.abs(t-e.wd.x)>40||Math.abs(n-e.wd.y)>40||e.stun>0)){
 e.wd={x:t,y:n,t:this.frame};return}if(!r&&this.frame-e.wd.t<360||!e.ground)return;e.wd={x:t,y:n,t:this.frame},e.pace&&(e.pace.t=this.frame),this.stats.unsticks++,e.goal&&(e.goal.ref&&(e.goal.ref.skipUntil=
 this.frame+2400),e.seen.set(e.goal.s.id,this.frame)),e.goal=null,e.exec=null,e.retreat=0,e.wait=0;let i=e.ground&&!e.ground.mover?Hr(this.L,t,n):null;if(!i){for(let c of["jump","djump","walk"])for(let d of[
-56,-56,84,-84,28,-28,40,-40]){let u=Tn(this.L,t,n,c,t+d);if(u&&u.s){this.startExec(c,t+d);return}}return}let s=Vr(this.L,i.id),l=this.L.surfaces.filter(c=>s.dist.has(c.id)&&Math.hypot((c.l+c.r)/2-t,c.
+56,-56,84,-84,28,-28,40,-40]){let u=Pn(this.L,t,n,c,t+d);if(u&&u.s){this.startExec(c,t+d);return}}return}let s=Vr(this.L,i.id),l=this.L.surfaces.filter(c=>s.dist.has(c.id)&&Math.hypot((c.l+c.r)/2-t,c.
 y-n)>160);if(l.length){let c=l[Math.floor(this.rng()*l.length)];e.goal={kind:"wander",s:c,x:(c.l+c.r)/2,jump:!1,w:1,cost:s.dist.get(c.id)},e.goalT=900,e.paths=s,e.pathsFrom=i.id}},updateGirl(){let e=this.
 girl,t=this.L;this.watchdog(),e.inv>0&&e.inv--,e.power>0&&(e.power--,this.frame%3===0&&this.parts.push({type:"spark",x:e.x+10/2-3+(this.rng()-.5)*8,y:e.y+6+this.rng()*14,t:0,life:14})),e.ground&&e.ground.
 mover&&(e.x+=e.ground.dx);let n=0,r=e.x+10/2,i=e.y+28;if(e.stun>0)e.stun--,n=0,e.vx*=.92,e.stun===0&&!e.ground&&this.replanAir();else if(e.exec){let c=e.exec;c.t++,!c.dj&&!e.ground&&e.vy>=-.5&&(c.dj=!0,
 e.vy=-5.2,e.spin=16,this.puff(r,i)),n=Math.abs(c.target-r)>1.2?Math.sign(c.target-r):0,e.ground||(c.left=!0),(e.ground&&c.left&&c.t>1||c.t>200)&&(e.exec=null,e.ground&&this.dust(r,i))}else if(e.ground){
-let c=e.ground.mover?null:Hr(t,r,i),d=this.threat(),u=null;if(d&&e.inv===0){let p=d.box?[d.x,...d.alt||[]]:[d.x,r,r-Math.sign(d.x-r)*42];for(let f of p)if(d.box?this.safeJump(r,i,f,d.box):(()=>{let m=Tn(
+let c=e.ground.mover?null:Hr(t,r,i),d=this.threat(),u=null;if(d&&e.inv===0){let p=d.box?[d.x,...d.alt||[]]:[d.x,r,r-Math.sign(d.x-r)*42];for(let f of p)if(d.box?this.safeJump(r,i,f,d.box):(()=>{let m=Pn(
 t,r,i,"jump",f);return m&&m.s&&m.rise>=d.need})()){u=f;break}if(u===null&&!e.retreat){let f=Math.max(c?c.l:r,Math.min(c?c.r:r,r+Math.sign(r-d.from||1)*60));Math.abs(f-r)>8&&(e.retreat=50,e.retreatTo=f)}}
 if(e.retreat>0)e.retreat--,n=Math.abs(e.retreatTo-r)>1.2?Math.sign(e.retreatTo-r):0,(n===0||e.retreat===0)&&(e.retreat=0);else if(u!==null)this.startExec("jump",u),n=Math.abs(u-r)>1.2?Math.sign(u-r):0;else if(c){
 e.seen.set(c.id,this.frame),e.goal&&e.goalT<=1&&e.goal.ref&&(e.goal.ref.skipUntil=this.frame+2400),(!this.goalValid(e.goal)||--e.goalT<=0)&&this.pickGoal(c);let p=e.goal;if(p)if(p.s.id===c.id){let f=p.
 x-r;Math.abs(f)<=1.4?(e.x=p.x-10/2,p.jump?e.wait>0?e.wait--:this.airBusy()||!this.jumpSafe(p.x)?e.wait=6:++e.goalTries>3?(p.ref&&(p.ref.skipUntil=this.frame+2400),e.goal=null):(this.startExec("jump",p.
 x),e.wait=4+Math.floor(this.rng()*10)):p.kind==="arc"?e.wait>0?e.wait--:this.airBusy()||!this.jumpSafe(p.ref.lx)?e.wait=6:++e.goalTries>3?(p.ref.skipUntil=this.frame+2400,e.goal=null):(this.startExec(
-"jump",p.ref.lx),e.goal=null):p.kind==="wander"?(e.idle++,e.idle>40+this.rng()*60&&(e.goal=null,e.idle=0)):e.goal=null):n=Math.sign(f)}else{e.pathsFrom!==c.id&&(e.paths=Vr(t,c.id),e.pathsFrom=c.id);let f=Sb(
+"jump",p.ref.lx),e.goal=null):p.kind==="wander"?(e.idle++,e.idle>40+this.rng()*60&&(e.goal=null,e.idle=0)):e.goal=null):n=Math.sign(f)}else{e.pathsFrom!==c.id&&(e.paths=Vr(t,c.id),e.pathsFrom=c.id);let f=Eb(
 e.paths,c.id,p.s.id);f?Math.abs(f.tx-r)<=1.4?(e.x=f.tx-10/2,e.wait>0?e.wait--:f.mode!=="walk"&&(this.airBusy()||!this.jumpSafe(f.lx,f.mode))?e.wait=6:(this.startExec(f.mode,f.lx),n=Math.abs(f.lx-r)>1.2?
 Math.sign(f.lx-r):0,e.wait=this.rng()<.3?4+Math.floor(this.rng()*14):0)):n=Math.sign(f.tx-r):e.goal=null}}else{let p=e.goal?e.goal.x:this.W/2,f=Math.sign(p-r)||1;if(e.ride=(e.ride||0)+1,this.frame%6===
-0){let m=e.ride>240?[f*56,f*28,0,-f*28,-f*56,f*84,-f*84]:[f*56,f*34],h=!1;for(let b of m){let y=Tn(t,r,i,"jump",r+b);if(y&&y.s){this.startExec("jump",r+b),e.ride=0,h=!0;break}}if(!h&&e.ride>120)for(let b of[
-f*40,-f*40,f*70,-f*70]){let y=Tn(t,r,i,"walk",r+b);if(y&&y.s){this.startExec("walk",r+b),e.ride=0;break}}}}}e.stun<=0&&(e.vx=n*1.4*(e.power>0,1)),n&&(e.face=n);let s=ht(t,e,e.through>0);e.through>0&&e.
+0){let m=e.ride>240?[f*56,f*28,0,-f*28,-f*56,f*84,-f*84]:[f*56,f*34],h=!1;for(let b of m){let y=Pn(t,r,i,"jump",r+b);if(y&&y.s){this.startExec("jump",r+b),e.ride=0,h=!0;break}}if(!h&&e.ride>120)for(let b of[
+f*40,-f*40,f*70,-f*70]){let y=Pn(t,r,i,"walk",r+b);if(y&&y.s){this.startExec("walk",r+b),e.ride=0;break}}}}}e.stun<=0&&(e.vx=n*1.4*(e.power>0,1)),n&&(e.face=n);let s=ht(t,e,e.through>0);e.through>0&&e.
 through--;let l=!e.ground;e.ground=s.ground,e.dist=(e.dist||0)+Math.abs(e.vx),s.ground&&l&&(e.landT=e.vy===0&&e.fallFrom&&e.y-e.fallFrom>36?8:4),s.ground?e.fallFrom=null:(l||(e.fallFrom=e.y),e.fallFrom=
 Math.min(e.fallFrom??e.y,e.y)),e.landT>0&&e.landT--,e.skidT>0&&e.skidT--,e.cheerT>0&&e.cheerT--,e.spin>0&&e.spin--,s.ground&&n&&e.lastInput&&n!==e.lastInput&&(e.skidT=7),n&&(e.lastInput=n),(--e.blinkT<=
 0||e.blinkT===void 0||isNaN(e.blinkT))&&(e.blinkT=150+Math.floor(this.rng()*200)),s.ground&&l&&!e.exec&&this.dust(e.x+10/2,e.y+28),s.bumped&&s.bumped.kind==="block"&&this.bumpBlock(s.bumped.ref),e.anim=
 e.ground?n?e.anim+1:0:e.anim;for(let c of this.coins)c.on&&Xe(e,c)&&(c.on=!1,this.coinsGot++,this.score+=100,this.sparkle(c.x,c.y),this.lastCoin=this.frame);if(!this.coins.some(c=>c.pending)){let{n:c,
 all:d}=this.coinsLeft();d&&c<=d*.1?(this.stats.waves90++,this.coinWave()):this.frame-this.lastCoin>4500&&this.coinWave()}for(let c of this.items)Xe(e,c)&&(c.got=!0,e.power=480,e.cheerT=32,this.addScore(
-1e3,c.x,c.y-6),this.sparkle(c.x+4,c.y,5));e.y>t.groundY+20&&(this.parts.push({type:"splash",x:e.x+5,y:t.groundY+14,t:0,life:22}),this.hit(!0))}};var Rb={hit(e,t){let n=this.girl;if(e?this.stats.falls++:this.stats.hits[t]=(this.stats.hits[t]||0)+1,this.hearts--,this.hearts<=0&&(this.hearts=3,this.sparkle(n.x,n.y,6)),e){this.respawn();return}n.inv=
+1e3,c.x,c.y-6),this.sparkle(c.x+4,c.y,5));e.y>t.groundY+20&&(this.parts.push({type:"splash",x:e.x+5,y:t.groundY+14,t:0,life:22}),this.hit(!0))}};var Cb={hit(e,t){let n=this.girl;if(e?this.stats.falls++:this.stats.hits[t]=(this.stats.hits[t]||0)+1,this.hearts--,this.hearts<=0&&(this.hearts=3,this.sparkle(n.x,n.y,6)),e){this.respawn();return}n.inv=
 120,n.stun=16,n.vy=-2.6,n.vx=-n.face*1.3,n.exec=null,n.ground=null},bumpBlock(e){if(e.active){e.active=!1,e.bump=8,this.lastCoin=this.frame,this.rng()<.22&&this.items.length===0?this.items.push({x:e.x+
 1,y:e.y,w:22,h:15,rise:18,got:!1,t:0}):(this.coinsGot++,this.score+=100,this.parts.push({type:"coinpop",x:e.x+6,y:e.y-12,vy:-3,g:.16,t:0,life:30}),this.parts.push({type:"text",s:"100",x:e.x+4,y:e.y-20,
 vy:-.4,t:-18,life:50}));for(let t of this.enemies)t.state==="walk"&&Math.abs(t.y+t.h-e.y)<2&&t.x+t.w>e.x&&t.x<e.x+24&&this.kill(t,!0)}},kill(e,t){t?(e.state="flip",e.vy=-2.5,e.vx=.6*Math.sign(e.vx||1),
@@ -3185,7 +3172,7 @@ pipeY-s.h,s.state="walk",s.noTurn=90);continue}if(s.noTurn>0&&s.noTurn--,s.state
 continue}if(s.state==="leave"){s.x+=s.vx,++s.leaveT>50&&(s.dead=!0);continue}if(s.kind==="blob"&&(this.blobStep(s),s.dead))continue;let l=s.kind==="blob"?s.res:ht(e,s,!1);if(l.wall&&s.t>500&&e.pipes.some(
 c=>s.y+s.h>c.y&&s.y<c.y+c.h*24&&(s.vx>0?Math.abs(s.x+s.w-c.x)<3:Math.abs(s.x-c.x-48)<3))){s.state="leave",s.leaveT=0;continue}if(l.wall&&s.kind!=="blob"&&(s.vx=-s.vx),e.tunnel&&l.ground&&Math.abs(s.y+
 s.h-e.groundY)<1){let c=s.vx>0?s.x+s.w:s.x;c>e.tunnel.x0&&c<e.tunnel.x1&&!(s.x+s.w>e.tunnel.x0&&s.x<e.tunnel.x1&&s.inTunnel)&&(s.vx=-s.vx,s.x+=s.vx*2,s.kind==="blob"&&(s.dir=-(s.dir||1))),s.inTunnel=s.
-x+s.w>e.tunnel.x0&&s.x<e.tunnel.x1}if(l.ground&&s.edgeTurn&&!(s.noTurn>0)&&s.kind!=="blob"){let c=s.vx>0?s.x+s.w+1:s.x-1;bb(e,c,s.y+s.h+1)||(s.vx=-s.vx)}s.y>e.groundY+16&&(s.dead=!0,this.parts.push({type:"\
+x+s.w>e.tunnel.x0&&s.x<e.tunnel.x1}if(l.ground&&s.edgeTurn&&!(s.noTurn>0)&&s.kind!=="blob"){let c=s.vx>0?s.x+s.w+1:s.x-1;gb(e,c,s.y+s.h+1)||(s.vx=-s.vx)}s.y>e.groundY+16&&(s.dead=!0,this.parts.push({type:"\
 splash",x:s.x+10,y:e.groundY+14,t:0,life:22})),Xe(t,s)&&(s.kind!=="spiny"&&t.vy>0&&t.y+28-s.y<11?(this.kill(s,!1),t.vy=-4.2,this.sparkle(s.x+7,s.y),this.replanAir()):t.power>0?this.kill(s,!0):t.inv===
 0&&this.hit(!1,s.kind))}for(let s=0;s<this.enemies.length;s++)for(let l=s+1;l<this.enemies.length;l++){let c=this.enemies[s],d=this.enemies[l];if(c.state!=="walk"||d.state!=="walk"||!Xe(c,d)||Math.abs(
 c.y-d.y)>3)continue;let u=Math.sign(c.x-d.x)||1;c.vx=Math.abs(c.vx)*u,d.vx=-Math.abs(d.vx)*u}this.enemies=this.enemies.filter(s=>!s.dead);for(let s of this.bats){if(s.dead){--s.dead===0&&(s.x=s.vx>0?-16:
@@ -3195,56 +3182,56 @@ Math.floor(n()*220),this.bullets.push({x:s.dir<0?s.x-17:s.x+27,y:s.y+5,vx:1*s.di
 bullets)s.x+=s.vx,Xe(t,s)&&(t.vy>0&&t.y+28-s.y<9?(s.dead=!0,t.vy=-4.2,this.addScore(200,s.x,s.y),this.replanAir()):t.power>0?s.dead=!0:t.inv===0&&this.hit(!1,"bullet")),(s.x<-20||s.x>this.W+20)&&(s.dead=
 !0);this.bullets=this.bullets.filter(s=>!s.dead)},addScore(e,t,n){this.score+=e,this.parts.push({type:"text",s:String(e),x:t,y:n,vy:-.5,t:0,life:45})},sparkle(e,t,n=1){for(let r=0;r<n;r++)this.parts.push(
 {type:"spark",x:e+(this.rng()-.5)*10*(n>1),y:t+(this.rng()-.5)*10*(n>1),t:-r*4,life:18})},dust(e,t){for(let n of[-1,1])this.parts.push({type:"dust",x:e,y:t,vx:n*.4,vy:-.15,t:0,life:14})},puff(e,t){for(let[
-n,r]of[[-1,.2],[1,.2],[-.5,.6],[.5,.6],[0,.8]])this.parts.push({type:"dust",x:e,y:t,vx:n,vy:r,t:0,life:16})}};var Mb={K:"#5a3214",Y:"#f7c548",W:"#fff6c0",y:"#c08a1e"},Ma={day:{sky:["#7cc8ff","#a6dbff","#d2efff"],stars:!1,cloud:["#ffffff","#cbe6f7"],hill:["#a8dcc4","#7cc79a"],grass:["#a6ec6e","#5cb24a","#2f7a3\
+n,r]of[[-1,.2],[1,.2],[-.5,.6],[.5,.6],[0,.8]])this.parts.push({type:"dust",x:e,y:t,vx:n,vy:r,t:0,life:16})}};var Rb={K:"#5a3214",Y:"#f7c548",W:"#fff6c0",y:"#c08a1e"},Ma={day:{sky:["#7cc8ff","#a6dbff","#d2efff"],stars:!1,cloud:["#ffffff","#cbe6f7"],hill:["#a8dcc4","#7cc79a"],grass:["#a6ec6e","#5cb24a","#2f7a3\
 a"],dirt:["#c98a4b","#9a5f2e","#6b3d1d"],brick:["#d0703c","#7a3318","#f2a272"],block:["#f7c548","#c08a1e","#fff2a8","#5a3214"],used:["#a0693a","#5a3214"],ledge:["#f0e0b8","#c09a62","#6b4f2a"],pipe:["#\
 5ec46a","#2f7f3c","#bdf2a4","#123a1a"],water:["#3a8fd8","#8fd0f8"],deco:["#3c9a4e","#1f6b33","#ff8fb0","#fff36a"],hud:["#10131c","#f4f4f0","#ff5a6e","#f7c548","#3a3f4e"],girl:{K:"#000000",W:"#ffffff"},
 girlLine:null,bug:{K:"#16131f",E:"#d84a4a",e:"#ff9a8a",d:"#7a2430",W:"#ffffff"},spiny:{K:"#1a1a24",S:"#6a4fb5",s:"#a890e8",P:"#ffffff",F:"#ffd8a8"},blob:{K:"#1a1a24",G:"#5ccf7a",g:"#2f8a4e",W:"#ffffff"},
-bat:{K:"#16131f",B:"#7a4fb5",W:"#ffe27a"},cannon:{K:"#1a1a24",B:"#3a3f4e",b:"#9aa2b4",R:"#626a7e",W:"#c98a4b",w:"#6b3d1d"},coin:Mb,bullet:{K:"#1a1a24",W:"#ffffff"},wing:{W:"#ffffff",K:"#16131f",Y:"#f7\
+bat:{K:"#16131f",B:"#7a4fb5",W:"#ffe27a"},cannon:{K:"#1a1a24",B:"#3a3f4e",b:"#9aa2b4",R:"#626a7e",W:"#c98a4b",w:"#6b3d1d"},coin:Rb,bullet:{K:"#1a1a24",W:"#ffffff"},wing:{W:"#ffffff",K:"#16131f",Y:"#f7\
 c548",y:"#c08a1e"},spark:"#ffffff",moon:null},night:{sky:["#070b22","#0e1640","#18245c","#243474"],stars:!0,cloud:["#2c3c7a","#1f2c62"],hill:["#18244e","#121c40"],grass:["#4ad0a0","#23907a","#124a46"],
 dirt:["#34305e","#252248","#17142e"],brick:["#5a4a92","#221c44","#8e7ec8"],block:["#4a84fe","#2448b0","#b0ccff","#070b22"],used:["#34305e","#17142e"],ledge:["#a8b8f0","#5a6aa8","#202a5a"],pipe:["#3fb0\
 c4","#1f6a82","#a6f0fa","#08283a"],water:["#1c3ea8","#4a84fe"],deco:["#23907a","#124a46","#ff6ad5","#fff36a"],hud:["#04060e","#e6edf3","#ff5a6e","#f7c548","#283050"],girl:{K:"#000000",W:"#ffffff"},girlLine:"\
 #ffffff",bug:{K:"#05060c",E:"#e05a7a",e:"#ffa0b8",d:"#702040",W:"#ffffff"},spiny:{K:"#05060c",S:"#e08a3a",s:"#ffc070",P:"#f4f1ea",F:"#ffe0b8"},blob:{K:"#05060c",G:"#5ad8e0",g:"#2a8aa0",W:"#ffffff"},bat:{
-K:"#05060c",B:"#8a6ad8",W:"#ffe27a"},cannon:{K:"#05060c",B:"#3a4262",b:"#9aa6cc",R:"#66729a",W:"#8a5a34",w:"#4a2c18"},coin:Mb,bullet:{K:"#05060c",W:"#e6edf3"},wing:{W:"#ffffff",K:"#05060c",Y:"#f7c548",
-y:"#c08a1e"},spark:"#ffffff",moon:"#f4f0d8"}};var Fw=["........KWWWKKK.......","......KKKKKWWWKKK.....","....KKKKKKKKKWWKKKK...","...KKKKKKKKKKKWWKKKK..","..KKWWKKKWWWKKWWKKWKK.","..KWWKKKWWKWKKKWWKKKK.",".KKKKKKKKKKKKKKKWWKKK.",".KKKKKKWKKKKKKKW\
+K:"#05060c",B:"#8a6ad8",W:"#ffe27a"},cannon:{K:"#05060c",B:"#3a4262",b:"#9aa6cc",R:"#66729a",W:"#8a5a34",w:"#4a2c18"},coin:Rb,bullet:{K:"#05060c",W:"#e6edf3"},wing:{W:"#ffffff",K:"#05060c",Y:"#f7c548",
+y:"#c08a1e"},spark:"#ffffff",moon:"#f4f0d8"}};var Ww=["........KWWWKKK.......","......KKKKKWWWKKK.....","....KKKKKKKKKWWKKKK...","...KKKKKKKKKKKWWKKKK..","..KKWWKKKWWWKKWWKKWKK.","..KWWKKKWWKWKKKWWKKKK.",".KKKKKKKKKKKKKKKWWKKK.",".KKKKKKWKKKKKKKW\
 KKWKK.",".KKKKKKKKKKKKKWKWWKWK.",".KKKWWWWWWWWWKWKKKKWK.","..KKWKKWWKKKWKKWKKWKK.","...KWKKWWKKWWKKKWWKKK.","...KWKKWWKKWWKKKKKKKK.","...KWWWWWWWWWKKKKKKKK.","....KWWKWWWWKKKKKKKKKK","....KKWWWWWKKKKK\
-KKKKKK","K....KKWWWKKKKKKKKKWKK","KWKKKKKWWKKKKKKKKKKKWK",".KWWKKKKKKKKKKKKKKKKKK","...KKK..KKKKK.....KKK."],md=Fw.map(e=>[...e].reverse().join("")),jw=22,Pa=12,Ta=15,hd=o(([e,t])=>[jw-1-e,t],"ngM"),gd={
-open:[[5,10],[6,10],[9,10],[10,10],[11,10],[5,12],[6,12],[9,12],[10,12]].map(hd),hurtK:[[9,10],[11,10],[10,11],[9,12],[11,12]].map(hd),hurtW:[[10,10],[9,11],[11,11],[10,12]].map(hd)},Pb=["...KKWKK...",
-".KKWWWWWKK.",".KKKKKKKKK.",".KWWWWWWWK.","..KKKKKKK.."],Lw={still:["..KKKKKKKKK..",".KKKKKKKKKKK.",".KKKKKKKKKKK."],sway:[".KKKKKKKKKK..","KKKKKKKKKKK..","KKKKKKKKKKK.."],lift:["..KKKKKKKKK..",".KKKK\
-KKKKKKK.","K.KKKKKKKK.K."]};function Ib(){return Array.from({length:40},()=>Array(30).fill("."))}o(Ib,"ngGrid");function On(e,t,n,r){t=Math.round(t),n=Math.round(n),t>=0&&n>=0&&t<30&&n<40&&(e[n][t]=r)}
-o(On,"ngPut");function Mo(e,t,n,r){t.forEach((i,s)=>{for(let l=0;l<i.length;l++)i[l]!=="."&&On(e,n+l,r+s,i[l])})}o(Mo,"ngStamp");function bd(e,t,n,r,i,s){t=Math.round(t),n=Math.round(n),r=Math.round(r),
-i=Math.round(i);let l=Math.abs(r-t),c=-Math.abs(i-n),d=t<r?1:-1,u=n<i?1:-1,p=l+c;for(;On(e,t,n,s),!(t===r&&n===i);){let f=2*p;f>=c&&(p+=c,t+=d),f<=l&&(p+=l,n+=u)}}o(bd,"ngLine");function Po(e,t,n,r,i,s){
-bd(e,t,n,r,i,s),bd(e,t+1,n,r+1,i,s)}o(Po,"ngThick");var Oa=o(e=>e*Math.PI/180,"ngRad");function Tb(e,t,n,r,i,s){let l=e+Math.sin(Oa(n))*i,c=t+Math.cos(Oa(n))*i,d=n+r;return{kx:l,ky:c,ex:l+Math.sin(Oa(
-d))*s,ey:c+Math.cos(Oa(d))*s}}o(Tb,"ngLimb");function Db(e){let t=[];for(let n=0;n<40;n++)for(let r=0;r<30;r++)e[n][r]==="."&&[[1,0],[-1,0],[0,1],[0,-1]].some(([i,s])=>e[n+s]&&e[n+s][r+i]==="W")&&t.push(
-[r,n]);for(let[n,r]of t)e[r][n]="K"}o(Db,"ngOutline");function Ia(e,t,n=()=>!0){let r=Ib();t(r),Db(r);for(let i=0;i<40;i++)for(let s=0;s<30;s++)r[i][s]!=="."&&n(s,i,r[i][s])&&(e[i][s]=r[i][s])}o(Ia,"n\
-gLayer");var Qr={thick:!1,upper:2,fore:2,dx:3,ink:"K",hand:!0};function Ob(e){let t=Ib(),n=14,r=3,i=4,s=38-r-i+(e.bob||0),l=["b","f"].map(B=>{let[N,T]=e.legs[B];return{k:B,...Tb(n+(B==="f"?1:-2),s,N,-T,
-r,i)}}),c=e.lift==null?38-Math.max(...l.map(B=>B.ey)):-e.lift;s+=c;for(let B of l)B.ky+=c,B.ey+=c;let d=e.lean||0,u=s-2,p=u-Pb.length,f=p+1,m=n-Pa+d,h=p-md.length+1+(e.lag||0),b=o(B=>{let N=n+d+(B==="\
-f"?Qr.dx:-Qr.dx),[T,O]=e.arms[B];return{sx:N,...Tb(N,f+1,T,O,Qr.upper,Qr.fore)}},"arm"),y=o((B,N)=>{let T=Qr.thick?Po:bd,O=Qr.ink||"W";T(B,N.sx,f+1,N.kx,N.ky,O),T(B,N.kx,N.ky,N.ex,N.ey,O),Qr.hand&&On(
-B,N.ex,N.ey+1,"W")},"drawArm"),x=o((B,N,T)=>{let O=Math.round(N.ex),k=Math.round(N.ey)+1;for(let A=-1;A<=(T?2:1);A++)On(B,O+A,k,"K");On(B,O,k-1,"K"),On(B,O+1,k-1,"K")},"shoe"),K=md.slice(Ta),v=K.map(B=>B.
-slice(0,Pa-1)),E=K.map(B=>".".repeat(Pa-1)+B.slice(Pa-1));Mo(t,v,m,h+Ta);let w=b("b");Ia(t,B=>y(B,w));let S=l[0];Ia(t,B=>{Po(B,n-2,s,S.kx,S.ky,"W"),Po(B,S.kx,S.ky,S.ex,S.ey,"W")}),x(t,S,!1),Mo(t,Lw[e.
-skirt||"still"],n-6,u),Mo(t,Pb,n-5+d,p);let C=l[1];if(Ia(t,B=>{Po(B,n+1,s+1,C.kx,C.ky,"W"),Po(B,C.kx,C.ky,C.ex,C.ey,"W")},(B,N,T)=>!(T==="K"&&N<s+1)),x(t,C,!0),Mo(t,md.slice(0,Ta),m,h),Mo(t,E,m,h+Ta),
-e.blink)for(let[B,N]of gd.open)On(t,m+B,h+N,"W");if(e.eyes==="x"){for(let[B,N]of gd.hurtW)On(t,m+B,h+N,"W");for(let[B,N]of gd.hurtK)On(t,m+B,h+N,"K")}let R=b("f");return Ia(t,B=>y(B,R)),Db(t),t.map(B=>B.
-join(""))}o(Ob,"ngDraw");var Yw=(()=>{let e={},t={f:[4,2],b:[-4,2]};e.idle=[0,0,1,1].map(n=>({legs:t,arms:{f:[8,6],b:[-8,6]},bob:n,lag:n,hair:"still"})),e.blink={...e.idle[0],blink:!0},e.run=[];for(let n=0;n<
+KKKKKK","K....KKWWWKKKKKKKKKWKK","KWKKKKKWWKKKKKKKKKKKWK",".KWWKKKKKKKKKKKKKKKKKK","...KKK..KKKKK.....KKK."],md=Ww.map(e=>[...e].reverse().join("")),zw=22,Pa=12,Ta=15,hd=o(([e,t])=>[zw-1-e,t],"ngM"),gd={
+open:[[5,10],[6,10],[9,10],[10,10],[11,10],[5,12],[6,12],[9,12],[10,12]].map(hd),hurtK:[[9,10],[11,10],[10,11],[9,12],[11,12]].map(hd),hurtW:[[10,10],[9,11],[11,11],[10,12]].map(hd)},Mb=["...KKWKK...",
+".KKWWWWWKK.",".KKKKKKKKK.",".KWWWWWWWK.","..KKKKKKK.."],Fw={still:["..KKKKKKKKK..",".KKKKKKKKKKK.",".KKKKKKKKKKK."],sway:[".KKKKKKKKKK..","KKKKKKKKKKK..","KKKKKKKKKKK.."],lift:["..KKKKKKKKK..",".KKKK\
+KKKKKKK.","K.KKKKKKKK.K."]};function Ob(){return Array.from({length:40},()=>Array(30).fill("."))}o(Ob,"ngGrid");function Tn(e,t,n,r){t=Math.round(t),n=Math.round(n),t>=0&&n>=0&&t<30&&n<40&&(e[n][t]=r)}
+o(Tn,"ngPut");function Mo(e,t,n,r){t.forEach((i,s)=>{for(let l=0;l<i.length;l++)i[l]!=="."&&Tn(e,n+l,r+s,i[l])})}o(Mo,"ngStamp");function bd(e,t,n,r,i,s){t=Math.round(t),n=Math.round(n),r=Math.round(r),
+i=Math.round(i);let l=Math.abs(r-t),c=-Math.abs(i-n),d=t<r?1:-1,u=n<i?1:-1,p=l+c;for(;Tn(e,t,n,s),!(t===r&&n===i);){let f=2*p;f>=c&&(p+=c,t+=d),f<=l&&(p+=l,n+=u)}}o(bd,"ngLine");function Po(e,t,n,r,i,s){
+bd(e,t,n,r,i,s),bd(e,t+1,n,r+1,i,s)}o(Po,"ngThick");var Oa=o(e=>e*Math.PI/180,"ngRad");function Pb(e,t,n,r,i,s){let l=e+Math.sin(Oa(n))*i,c=t+Math.cos(Oa(n))*i,d=n+r;return{kx:l,ky:c,ex:l+Math.sin(Oa(
+d))*s,ey:c+Math.cos(Oa(d))*s}}o(Pb,"ngLimb");function Ib(e){let t=[];for(let n=0;n<40;n++)for(let r=0;r<30;r++)e[n][r]==="."&&[[1,0],[-1,0],[0,1],[0,-1]].some(([i,s])=>e[n+s]&&e[n+s][r+i]==="W")&&t.push(
+[r,n]);for(let[n,r]of t)e[r][n]="K"}o(Ib,"ngOutline");function Ia(e,t,n=()=>!0){let r=Ob();t(r),Ib(r);for(let i=0;i<40;i++)for(let s=0;s<30;s++)r[i][s]!=="."&&n(s,i,r[i][s])&&(e[i][s]=r[i][s])}o(Ia,"n\
+gLayer");var Qr={thick:!1,upper:2,fore:2,dx:3,ink:"K",hand:!0};function Tb(e){let t=Ob(),n=14,r=3,i=4,s=38-r-i+(e.bob||0),l=["b","f"].map(N=>{let[B,T]=e.legs[N];return{k:N,...Pb(n+(N==="f"?1:-2),s,B,-T,
+r,i)}}),c=e.lift==null?38-Math.max(...l.map(N=>N.ey)):-e.lift;s+=c;for(let N of l)N.ky+=c,N.ey+=c;let d=e.lean||0,u=s-2,p=u-Mb.length,f=p+1,m=n-Pa+d,h=p-md.length+1+(e.lag||0),b=o(N=>{let B=n+d+(N==="\
+f"?Qr.dx:-Qr.dx),[T,O]=e.arms[N];return{sx:B,...Pb(B,f+1,T,O,Qr.upper,Qr.fore)}},"arm"),y=o((N,B)=>{let T=Qr.thick?Po:bd,O=Qr.ink||"W";T(N,B.sx,f+1,B.kx,B.ky,O),T(N,B.kx,B.ky,B.ex,B.ey,O),Qr.hand&&Tn(
+N,B.ex,B.ey+1,"W")},"drawArm"),x=o((N,B,T)=>{let O=Math.round(B.ex),k=Math.round(B.ey)+1;for(let A=-1;A<=(T?2:1);A++)Tn(N,O+A,k,"K");Tn(N,O,k-1,"K"),Tn(N,O+1,k-1,"K")},"shoe"),K=md.slice(Ta),v=K.map(N=>N.
+slice(0,Pa-1)),E=K.map(N=>".".repeat(Pa-1)+N.slice(Pa-1));Mo(t,v,m,h+Ta);let w=b("b");Ia(t,N=>y(N,w));let S=l[0];Ia(t,N=>{Po(N,n-2,s,S.kx,S.ky,"W"),Po(N,S.kx,S.ky,S.ex,S.ey,"W")}),x(t,S,!1),Mo(t,Fw[e.
+skirt||"still"],n-6,u),Mo(t,Mb,n-5+d,p);let C=l[1];if(Ia(t,N=>{Po(N,n+1,s+1,C.kx,C.ky,"W"),Po(N,C.kx,C.ky,C.ex,C.ey,"W")},(N,B,T)=>!(T==="K"&&B<s+1)),x(t,C,!0),Mo(t,md.slice(0,Ta),m,h),Mo(t,E,m,h+Ta),
+e.blink)for(let[N,B]of gd.open)Tn(t,m+N,h+B,"W");if(e.eyes==="x"){for(let[N,B]of gd.hurtW)Tn(t,m+N,h+B,"W");for(let[N,B]of gd.hurtK)Tn(t,m+N,h+B,"K")}let R=b("f");return Ia(t,N=>y(N,R)),Ib(t),t.map(N=>N.
+join(""))}o(Tb,"ngDraw");var jw=(()=>{let e={},t={f:[4,2],b:[-4,2]};e.idle=[0,0,1,1].map(n=>({legs:t,arms:{f:[8,6],b:[-8,6]},bob:n,lag:n,hair:"still"})),e.blink={...e.idle[0],blink:!0},e.run=[];for(let n=0;n<
 8;n++){let r=n/8*Math.PI*2,i=o(s=>[38*Math.sin(s),12+62*Math.max(0,Math.cos(s))*(.6+.4*Math.max(0,Math.sin(s)+.4))],"leg");e.run.push({legs:{f:i(r),b:i(r+Math.PI)},arms:{f:[-18*Math.sin(r),12],b:[10*Math.
 sin(r),8]},lean:1,skirt:n%4<2?"sway":"still"})}return e.jumpUp={legs:{f:[62,95],b:[-10,35]},arms:{f:[160,10],b:[-50,30]},lift:3,hair:"still",skirt:"still"},e.jumpTop={legs:{f:[35,60],b:[5,45]},arms:{f:[
 115,20],b:[-95,20]},lift:3,hair:"lift",skirt:"lift"},e.fall=[{legs:{f:[18,22],b:[-12,40]},arms:{f:[125,10],b:[-120,10]},lift:2,hair:"lift",skirt:"lift",lag:-1},{legs:{f:[8,34],b:[-4,24]},arms:{f:[135,
 10],b:[-130,10]},lift:2,hair:"lift",skirt:"lift",lag:-1}],e.land={legs:{f:[38,78],b:[-34,70]},arms:{f:[40,30],b:[-40,30]},bob:2,lag:3,hair:"still",lean:1},e.skid={legs:{f:[42,4],b:[-8,45]},arms:{f:[70,
 30],b:[-30,60]},lean:-1,hair:"lift",skirt:"sway"},e.hurt={legs:{f:[25,30],b:[-25,30]},arms:{f:[150,20],b:[-150,20]},lift:1,lean:-1,eyes:"x",hair:"lift",skirt:"lift"},e.cheer=[{legs:t,arms:{f:[170,0],b:[
--170,0]},hair:"still"},{legs:{f:[10,30],b:[-10,30]},arms:{f:[165,0],b:[-165,0]},lift:2,hair:"lift",skirt:"lift"}],e})();function Ub(){let e={};for(let[t,n]of Object.entries(Yw))e[t]=Array.isArray(n)?n.
-map(Ob):Ob(n);return e}o(Ub,"ngFrames");var qb=[["....KKKK....","...KYYYYK...","..KYYYYyyK..",".KYYYYYYyyK.","KYYWYYYYYyyK","KYYWYYyYYyyK","KYYWYYyYYyyK","YYYWYYyYYyyy","YYYWYYyYYyyy","KYYWYYyYYyyK","KYYWYYyYYyyK","KYYWYYYYyyyK",".KYYYYYyyy\
+-170,0]},hair:"still"},{legs:{f:[10,30],b:[-10,30]},arms:{f:[165,0],b:[-165,0]},lift:2,hair:"lift",skirt:"lift"}],e})();function Db(){let e={};for(let[t,n]of Object.entries(jw))e[t]=Array.isArray(n)?n.
+map(Tb):Tb(n);return e}o(Db,"ngFrames");var Ub=[["....KKKK....","...KYYYYK...","..KYYYYyyK..",".KYYYYYYyyK.","KYYWYYYYYyyK","KYYWYYyYYyyK","KYYWYYyYYyyK","YYYWYYyYYyyy","YYYWYYyYYyyy","KYYWYYyYYyyK","KYYWYYyYYyyK","KYYWYYYYyyyK",".KYYYYYyyy\
 K.","..KYYyyyyK..","...KYYyyK...","....KKKK...."],[".....KK.....","....KYYK....","...KYYYyK...","..KYYYYyyK..","..KYWYYYyK..","..KYWYYYyK..",".KYYWYYYyyK.",".KYYWYYYyyK.",".KYYWYYYyyK.",".KYYWYYYyyK.",
 "..KYWYYYyK..","..KYWYYyyK..","..KYYYYyyK..","...KYyyyK...","....KYyK....",".....KK....."],[".....KK.....",".....Ky.....",".....Ky.....",".....Ky.....",".....Ky.....",".....Ky.....",".....Ky.....","..\
 ...Ky.....",".....Ky.....",".....Ky.....",".....Ky.....",".....Ky.....",".....Ky.....",".....Ky.....",".....Ky.....",".....KK....."],[".....KK.....","....KYYK....","...KYYYyK...","..KYYYYyyK..","..KYW\
-YYYyK..","..KYWYYYyK..",".KYYWYYYyyK.",".KYYWYYYyyK.",".KYYWYYYyyK.",".KYYWYYYyyK.","..KYWYYYyK..","..KYWYYyyK..","..KYYYYyyK..","...KYyyyK...","....KYyK....",".....KK....."]],Gb=[".....KK...........",
+YYYyK..","..KYWYYYyK..",".KYYWYYYyyK.",".KYYWYYYyyK.",".KYYWYYYyyK.",".KYYWYYYyyK.","..KYWYYYyK..","..KYWYYyyK..","..KYYYYyyK..","...KYyyyK...","....KYyK....",".....KK....."]],qb=[".....KK...........",
 "..KKKKKKKKKKKKKWK.",".KKKKKKKKKKKKKKWK.",".KKKWWKKKKKKKKKWK.","KKKKWKKKKKKKKKKWK.","KKKKKKKKKKKKKKKWK.","KKKKKKKKKKKKKKKWK.","KKKKKKKKKKKKKKKWK.",".KKKKKKKKKKKKKKWK.",".KKKKKKKKKKKKKKWK.","..KKKKKKKK\
-KKKKKWK.",".....KK..........."],Wb=["........KKK...........","......KKWWWK..........","....KKWWWWWK..........","..KKWWWWWWWK..........",".KWWWWWWWWWKKKK.......","KWWWWWWWWWKYYYYKKK....",".KKWWWWWWYYYY\
+KKKKKWK.",".....KK..........."],Gb=["........KKK...........","......KKWWWK..........","....KKWWWWWK..........","..KKWWWWWWWK..........",".KWWWWWWWWWKKKK.......","KWWWWWWWWWKYYYYKKK....",".KKWWWWWWYYYY\
 YYYYYK...","...KKWWWYYYYYYYYYYYK..",".....KYYYYYYYYYYYYyYK.",".....KYYYYYYYYYYYYYyK.",".....KYYYYYYYYYYYYyyK.",".....KYYYYYYYYYYYyyyK.","......KYyyYYYYYyyyyK..",".......KYyyyyyyyyyK...","........KKKYy\
-yyKKK...."],xd=["..KKKKKK..",".KKKKKKKK.","KKK....KKK","KKK....KKK",".......KKK","......KKK.","....KKKK..","...KKK....","...KKK....","..........","..........","...KKK....","...KKK....","...KKK...."],zb=[
+yyKKK...."],xd=["..KKKKKK..",".KKKKKKKK.","KKK....KKK","KKK....KKK",".......KKK","......KKK.","....KKKK..","...KKK....","...KKK....","..........","..........","...KKK....","...KKK....","...KKK...."],Wb=[
 "..........................","..........................","..........................",".KKK......................","KRRRK..........KKKKKKKK...","KRRRKKKKKKKKKKKBBBBBBBBK..","KRRRBBBBBBBBBBBBRRBBBBBBK\
 .",".KRRBbbbbbbbbbbBRRBbbBBBK.",".KRRBBBBBBBBBBBBRRBBBBBBK.",".KRRBBBBBBBBBBBBRRBBBBBBBK",".KRRBBBBBBBBBBBBRRBBBBBBBB",".KRRBBBBBBBBBBBBRRBBBBBBBK",".KRRBBBBBBBBBBBBRRBBBBBBK.",".KRRBBBBBBBBBBBBRRBBBB\
 BBK.","KRRRBBBBBBBBBBwwRRBBBBBBK.","KRRRKKKKKKKKwwwwwwWWWWWK..","KRRRK.....KwwWWwWwwWWWWK..",".KKK......KwWWWwWWwWWWWK..",".........KwwWWWwWWwwWWWK..",".........KwwwwwbwwwwWWWK..","........KWwwWWWwWWw\
-wwwwK..",".........KKwwWWwWwwKKKK...","...........KwwwwwwK.......","............KKwwKK........"],Fb=["..KKKK..",".KYYYYK.","KYWYYYyK","KYWYYYyK","KYWYYYyK","KYWYYYyK",".KyyyyK.","..KKKK.."],Ad=[".KK.K\
-K.","KRRKRRK","KRRRRRK",".KRRRK.","..KRK..","...K..."],jb=[[".......",".......","...W...","..WWW..","...W...",".......","......."],["...W...","...W...",".......","WW.W.WW",".......","...W...","...W..."],
-["W.....W",".......","..W.W..",".......","..W.W..",".......","W.....W"]];var Lb=[["......................",".....KKKKK.KKK......KK","....KEEEEEKEEEK....K..","...KEEEEEEKEEEEK..K...","..KEEeeEEEKEddEEKKKK..",".KEEeeEEEEKEdEEEEEEEK.","KEEEeEEEEEKEEEEEEEWWEK","KEEEEEEEdEKEEEd\
+wwwwK..",".........KKwwWWwWwwKKKK...","...........KwwwwwwK.......","............KKwwKK........"],zb=["..KKKK..",".KYYYYK.","KYWYYYyK","KYWYYYyK","KYWYYYyK","KYWYYYyK",".KyyyyK.","..KKKK.."],Ad=[".KK.K\
+K.","KRRKRRK","KRRRRRK",".KRRRK.","..KRK..","...K..."],Fb=[[".......",".......","...W...","..WWW..","...W...",".......","......."],["...W...","...W...",".......","WW.W.WW",".......","...W...","...W..."],
+["W.....W",".......","..W.W..",".......","..W.W..",".......","W.....W"]];var jb=[["......................",".....KKKKK.KKK......KK","....KEEEEEKEEEK....K..","...KEEEEEEKEEEEK..K...","..KEEeeEEEKEddEEKKKK..",".KEEeeEEEEKEdEEEEEEEK.","KEEEeEEEEEKEEEEEEEWWEK","KEEEEEEEdEKEEEd\
 EEEWKWK","KEEEEEEEEEKEEEEEEEEEEK","KEEEEEEEEEKEEEEEEEEEEK","KEddddddddddddddEEEEK.",".KKKKKKKKKKKKKKKKKKK..",".....K....K....K......","....K.....K...K.......","....KK.....KK.KK......","...............\
 ......."],["......................",".....KKKKK.KKK......KK","....KEEEEEKEEEK....K..","...KEEEEEEKEEEEK..K...","..KEEeeEEEKEddEEKKKK..",".KEEeeEEEEKEdEEEEEEEK.","KEEEeEEEEEKEEEEEEEWWEK","KEEEEEEEdEKEE\
 EdEEEWKWK","KEEEEEEEEEKEEEEEEEEEEK","KEEEEEEEEEKEEEEEEEEEEK","KEddddddddddddddEEEEK.",".KKKKKKKKKKKKKKKKKKK..",".....K....K....K......",".....K....K....K......",".....KK...KK...KK.....",".............\
@@ -3252,55 +3239,55 @@ EdEEEWKWK","KEEEEEEEEEKEEEEEEEEEEK","KEEEEEEEEEKEEEEEEEEEEK","KEddddddddddddddEE
 EEEdEEEWKWK","KEEEEEEEEEKEEEEEEEEEEK","KEEEEEEEEEKEEEEEEEEEEK","KEddddddddddddddEEEEK.",".KKKKKKKKKKKKKKKKKKK..",".....K....K....K......",".....K...K.....K......","......KK.KK.....KK....","...........\
 ..........."],["......................",".....KKKKK.KKK......KK","....KEEEEEKEEEK....K..","...KEEEEEEKEEEEK..K...","..KEEeeEEEKEddEEKKKK..",".KEEeeEEEEKEdEEEEEEEK.","KEEEeEEEEEKEEEEEEEWWEK","KEEEEEEEd\
 EKEEEdEEEWKWK","KEEEEEEEEEKEEEEEEEEEEK","KEEEEEEEEEKEEEEEEEEEEK","KEddddddddddddddEEEEK.",".KKKKKKKKKKKKKKKKKKK..",".....K....K....K......",".....K....K....K......",".....KK...KK...KK.....",".........\
-............."]],Yb=[".......................",".........KKKK..........","...KKKKKKEEEEKKKKKK....",".KKEEEEEEEEEEEEEEEEKK..","KEEEEEeeeEEEEEEEEEEEEK.","KEdddddddddddddddddddK.","KEEEEEEEEEEEEEEEEEEEEK\
-.","KEEEEEEEEEEEEEEEEEEEEK."],Hb=[["....K...K...K...K.....","...KPK.KPK.KPK.KPK....","..KPPPKPPPKPPPKPPPK...","..KPPPKPPPKPPPKPPPK...",".KPPPPSSSSSSSSPPPPPK..","..KKSSSSSSSSSSSSKKK...","..KSSssSSSSSSS\
+............."]],Lb=[".......................",".........KKKK..........","...KKKKKKEEEEKKKKKK....",".KKEEEEEEEEEEEEEEEEKK..","KEEEEEeeeEEEEEEEEEEEEK.","KEdddddddddddddddddddK.","KEEEEEEEEEEEEEEEEEEEEK\
+.","KEEEEEEEEEEEEEEEEEEEEK."],Yb=[["....K...K...K...K.....","...KPK.KPK.KPK.KPK....","..KPPPKPPPKPPPKPPPK...","..KPPPKPPPKPPPKPPPK...",".KPPPPSSSSSSSSPPPPPK..","..KKSSSSSSSSSSSSKKK...","..KSSssSSSSSSS\
 SSFFFKK.",".KSSSsSSSSSSSSSFFFKFFK",".KSSSSSSSSSSSSFFFFKKFK","KSSSSSSSSSSSSSFFFFFFFK",".KSSSSSSSSSSSSSFFFFFK.",".KSSSSSSSSSSSSSSFFFK..","..KKKKKKKKKKKKKKKKK...",".....KFK......KFK.....",".....KKK......\
 KKK.....","......................"],["....K...K...K...K.....","...KPK.KPK.KPK.KPK....","..KPPPKPPPKPPPKPPPK...","..KPPPKPPPKPPPKPPPK...",".KPPPPSSSSSSSSPPPPPK..","..KKSSSSSSSSSSSSKKK...","..KSSssSSSSS\
 SSSSFFFKK.",".KSSSsSSSSSSSSSFFFKFFK",".KSSSSSSSSSSSSFFFFKKFK","KSSSSSSSSSSSSSFFFFFFFK",".KSSSSSSSSSSSSSFFFFFK.",".KSSSSSSSSSSSSSSFFFK..","..KKKKKKKKKKKKKKKKK...","......KFK....KFK......","......KKK...\
-.KKK......","......................"]],Vb=[["....................","....................",".......KKKKKK.......",".....KKGGGGGGKK.....","...KKGGGGGGGGGGKK...","..KGGGWWGGGGGGGGGK..",".KGGGGWGGGGGGGGGG\
+.KKK......","......................"]],Hb=[["....................","....................",".......KKKKKK.......",".....KKGGGGGGKK.....","...KKGGGGGGGGGGKK...","..KGGGWWGGGGGGGGGK..",".KGGGGWGGGGGGGGGG\
 GK.",".KGGGGGGGGGGGGGGGGK.","KGGGGGGGGGWGGGWGgGGK","KGGGGGGGGGKGGGKGggGK",".KGGGGGGGGGGKGGgggK.",".KGGgGGGGGGGGGgggGK.","..KGGgggGGGggggggK..","...KKGgggggggggKK...",".....KKGGgggGKK.....",".......KKK\
 KKK......."],["....................","....................","....................","....................","....................",".......KKKKKK.......","...KKKKGGGGGGKKKK...","..KGGGGGGGGGGGGGGK..",".\
 KGGGGWWGGGGGGGGGGK.","KGGGGGWGGGGGGGGGGGGK","GGGGGGGGGGWGGGWGGgGG","KGGGGGGGGGKGGGKGgggK","KGGggggGGGGGKgggggGK",".KKGgggggggggggggKK.","...KKKGGggggggKKK...","......KKKKKKKK......"],[".......KKKKKK..\
 .....",".....KKGGGGGGKK.....","....KGWWGGGGGGGK....","...KGGWGGGGGGGGGK...","...KGGGGGGGGGGGGK...","...KGGGGGGGGGGgGK...","..KGGGGGGGWGGGWGGK..","..KGGGGGGGKGGGKgGK..","..KGGGGGGGGGGGggGK..","..KGGGGG\
-GGGGGGggGK..","...KGGGGGGGGGgggK...","...KGGgGGGGGgggGK...","....KGGggggggggK....",".....KGGgggggGK.....","......KKKGGKKK......",".........KK........."]],Qb=["....................","..................\
-..","....KKKKKKKKKKKK....",".KKKGGGGGGGGGGGGKKK.","KGGGGGGGGGGGGGGGGGGK","GGGGGGGGGGGGGGGGGGGG","KGGGGGGGGGGGGGGGGGGK",".KKKGGGGGGGGGGGGKKK."],Xb=[["..KK.....K...K....KK..",".KBBKKK.KBK.KBKKKKBBK.","K\
+GGGGGGggGK..","...KGGGGGGGGGgggK...","...KGGgGGGGGgggGK...","....KGGggggggggK....",".....KGGgggggGK.....","......KKKGGKKK......",".........KK........."]],Vb=["....................","..................\
+..","....KKKKKKKKKKKK....",".KKKGGGGGGGGGGGGKKK.","KGGGGGGGGGGGGGGGGGGK","GGGGGGGGGGGGGGGGGGGG","KGGGGGGGGGGGGGGGGGGK",".KKKGGGGGGGGGGGGKKK."],Qb=[["..KK.....K...K....KK..",".KBBKKK.KBK.KBKKKKBBK.","K\
 BKBBBBKKBK.KBKBBBBKBK",".KBBBBBBKBKKKBBBBBBBK.","..KBKBBBBBBBBBBBBKBK..","...KKBBBBBBBBBBBBKK...",".....KKBBBWBWBBKK.....","......KBBBBBBBBK......",".......KBBBBBBK.......",".......KBBWBWBK.......",".\
 .......KBBBBK........",".........KKKK.........","......................","......................"],[".........K...K........","........KBK.KBK.......","........KBK.KBK.......",".KK.....KBKKKBK....KK.",
 "KBBKKKKKKBBBBKKKKKKBBK","KBKBBBBBBBBBBBBBBBBKBK",".KBBBBBBBBWBWBBBBBBBK.","..KBKBBBBBBBBBBBBKBK..","...KKBBBBBBBBBBBBKK...",".....KKKBBWBWBKKK.....","........KBBBBK........",".........KKKK.........",
 "......................","......................"],[".........K...K........","........KBK.KBK.......","........KBK.KBK.......","........KBKKKBK.......","........KBBBBK........",".......KBBBBBBK.......",
 ".....KKKBBWBWBKKK.....","...KKBBBBBBBBBBBBKK...","..KBKBBBBBBBBBBBBKBK..",".KBBBBBBBBWBWBBBBBBBK.","KBKBBBKKKBBBBKKKBBBKBK","KBBBKK...KKKK...KKBBBK","KBKK..............KKBK",".K..................K."],
 [".........K...K........","........KBK.KBK.......","........KBK.KBK.......",".KK.....KBKKKBK....KK.","KBBKKKKKKBBBBKKKKKKBBK","KBKBBBBBBBBBBBBBBBBKBK",".KBBBBBBBBWBWBBBBBBBK.","..KBKBBBBBBBBBBBBKBK..",
-"...KKBBBBBBBBBBBBKK...",".....KKKBBWBWBKKK.....","........KBBBBK........",".........KKKK.........","......................","......................"]];function Un(e,t){let n=document.createElement("canvas");return n.width=e,n.height=t,n}o(Un,"canvas");function Dn(e,t){let n=Un(e[0].length,e.length),r=n.getContext("2d");return e.forEach((i,s)=>{for(let l=0;l<
-i.length;l++){let c=i[l];c!=="."&&t[c]&&(r.fillStyle=t[c],r.fillRect(l,s,1,1))}}),n}o(Dn,"sprite");function Hw(e,t){let n=e.getContext("2d"),r=n.getImageData(0,0,e.width,e.height),i=e.width,s=e.height,
+"...KKBBBBBBBBBBBBKK...",".....KKKBBWBWBKKK.....","........KBBBBK........",".........KKKK.........","......................","......................"]];function Dn(e,t){let n=document.createElement("canvas");return n.width=e,n.height=t,n}o(Dn,"canvas");function In(e,t){let n=Dn(e[0].length,e.length),r=n.getContext("2d");return e.forEach((i,s)=>{for(let l=0;l<
+i.length;l++){let c=i[l];c!=="."&&t[c]&&(r.fillStyle=t[c],r.fillRect(l,s,1,1))}}),n}o(In,"sprite");function Lw(e,t){let n=e.getContext("2d"),r=n.getImageData(0,0,e.width,e.height),i=e.width,s=e.height,
 l=o((d,u)=>d>=0&&u>=0&&d<i&&u<s&&r.data[(u*i+d)*4+3]>0,"on"),c=[];for(let d=0;d<s;d++)for(let u=0;u<i;u++)!l(u,d)&&(l(u-1,d)||l(u+1,d)||l(u,d-1)||l(u,d+1))&&c.push([u,d]);n.fillStyle=t;for(let[d,u]of c)
-n.fillRect(d,u,1,1);return e}o(Hw,"outlined");function In(e,t){let n=Dn(e,t);return[n,Zb(n)]}o(In,"pair");function Zb(e){let t=Un(e.width,e.height),n=t.getContext("2d");return n.translate(e.width,0),n.
-scale(-1,1),n.drawImage(e,0,0),t}o(Zb,"flipped");var Vw=Ub();function Jb(e){let t=Ma[e],n=o((s,l)=>{let c=s[0].length+2,d=Dn([".".repeat(c),...s.map(u=>"."+u+"."),".".repeat(c)],l);return t.girlLine&&
-Hw(d,t.girlLine),[d,Zb(d)]},"pairO"),r=o(s=>Object.fromEntries(Object.entries(Vw).map(([l,c])=>[l,Array.isArray(c[0])?c.map(d=>n(d,s)):n(c,s)])),"set"),i=r(t.girl);return i.inv=r({K:"#ffffff",W:"#0000\
-00"}),{girl:i,bug:Lb.map(s=>In(s,t.bug)),bugFlat:In(Yb,t.bug),spiny:Hb.map(s=>In(s,t.spiny)),blob:Vb.map(s=>In(s,t.blob)),blobFlat:In(Qb,t.blob),bat:Xb.map(s=>In(s,t.bat)),bullet:In(Gb,t.bullet),cannon:In(
-zb,t.cannon),coin:qb.map(s=>Dn(s,t.coin)),coinHud:Dn(Fb,t.coin),wing:In(Wb,t.wing),heart:Dn(Ad,{K:t.hud[0],R:t.hud[2]}),heartOff:Dn(Ad,{K:t.hud[0],R:t.hud[4]}),spark:jb.map(s=>Dn(s,{W:t.spark})),q:Dn(
-xd,{K:t.block[3]}),qHi:Dn(xd,{K:t.block[2]})}}o(Jb,"makeSprites");var Qw={0:"01110 10001 10011 10101 11001 10001 01110",1:"00100 01100 00100 00100 00100 00100 01110",2:"01110 10001 00001 00010 00100 01000 11111",3:"11110 00001 00001 01110 00001 00001 11110",4:"00010\
+n.fillRect(d,u,1,1);return e}o(Lw,"outlined");function On(e,t){let n=In(e,t);return[n,Xb(n)]}o(On,"pair");function Xb(e){let t=Dn(e.width,e.height),n=t.getContext("2d");return n.translate(e.width,0),n.
+scale(-1,1),n.drawImage(e,0,0),t}o(Xb,"flipped");var Yw=Db();function Zb(e){let t=Ma[e],n=o((s,l)=>{let c=s[0].length+2,d=In([".".repeat(c),...s.map(u=>"."+u+"."),".".repeat(c)],l);return t.girlLine&&
+Lw(d,t.girlLine),[d,Xb(d)]},"pairO"),r=o(s=>Object.fromEntries(Object.entries(Yw).map(([l,c])=>[l,Array.isArray(c[0])?c.map(d=>n(d,s)):n(c,s)])),"set"),i=r(t.girl);return i.inv=r({K:"#ffffff",W:"#0000\
+00"}),{girl:i,bug:jb.map(s=>On(s,t.bug)),bugFlat:On(Lb,t.bug),spiny:Yb.map(s=>On(s,t.spiny)),blob:Hb.map(s=>On(s,t.blob)),blobFlat:On(Vb,t.blob),bat:Qb.map(s=>On(s,t.bat)),bullet:On(qb,t.bullet),cannon:On(
+Wb,t.cannon),coin:Ub.map(s=>In(s,t.coin)),coinHud:In(zb,t.coin),wing:On(Gb,t.wing),heart:In(Ad,{K:t.hud[0],R:t.hud[2]}),heartOff:In(Ad,{K:t.hud[0],R:t.hud[4]}),spark:Fb.map(s=>In(s,{W:t.spark})),q:In(
+xd,{K:t.block[3]}),qHi:In(xd,{K:t.block[2]})}}o(Zb,"makeSprites");var Hw={0:"01110 10001 10011 10101 11001 10001 01110",1:"00100 01100 00100 00100 00100 00100 01110",2:"01110 10001 00001 00010 00100 01000 11111",3:"11110 00001 00001 01110 00001 00001 11110",4:"00010\
  00110 01010 10010 11111 00010 00010",5:"11111 10000 11110 00001 00001 10001 01110",6:"00110 01000 10000 11110 10001 10001 01110",7:"11111 00001 00010 00100 01000 01000 01000",8:"01110 10001 10001 011\
 10 10001 10001 01110",9:"01110 10001 10001 01111 00001 00010 01100",A:"01110 10001 10001 11111 10001 10001 10001",C:"01110 10001 10000 10000 10000 10001 01110",D:"11110 10001 10001 10001 10001 10001 1\
 1110",E:"11111 10000 10000 11110 10000 10000 11111",L:"10000 10000 10000 10000 10000 10000 11111",M:"10001 11011 10101 10101 10001 10001 10001",O:"01110 10001 10001 10001 10001 10001 01110",P:"11110 1\
 0001 10001 11110 10000 10000 10000",R:"11110 10001 10001 11110 10100 10010 10001",S:"01111 10000 10000 01110 00001 00001 11110",W:"10001 10001 10001 10101 10101 10101 01010",Y:"10001 10001 01010 00100\
- 00100 00100 00100",x:"00000 00000 10001 01010 00100 01010 10001","-":"00000 00000 00000 11111 00000 00000 00000"},Xw={0:"111101101101111",1:"010110010010111",2:"111001111100111",3:"111001111001111",4:"\
-101101111001001",5:"111100111001111",6:"111100111101111",7:"111001001001001",8:"111101111101111",9:"111101111001111"},To=new Map;function _b(e,t){return To.has(e)||(To.size>300&&To.clear(),To.set(e,t())),
-To.get(e)}o(_b,"remember");function Da(e,t){return _b(`t|${e}|${t}`,()=>{let n=Un(e.length*6,7),r=n.getContext("2d");return r.fillStyle=t,[...e].forEach((i,s)=>{(Qw[i]?.split(" ")||[]).forEach((c,d)=>{
-for(let u=0;u<5;u++)c[u]==="1"&&r.fillRect(s*6+u,d,1,1)})}),n})}o(Da,"pixelText");function $b(e,t){return _b(`s|${e}|${t}`,()=>{let n=Un(e.length*4+2,7),r=n.getContext("2d");for(let i=0;i<e.length;i++){
-let s=Xw[e[i]];if(s)for(let l=0;l<15;l++){if(s[l]!=="1")continue;let c=i*4+l%3+1,d=Math.floor(l/3)+1;r.fillStyle="#000",r.fillRect(c+1,d+1,1,1),r.fillStyle=t,r.fillRect(c,d,1,1)}}return n})}o($b,"smal\
-lText");function ex(e,t){let n=e.p,r=e.W,i=e.H-10,s=e.spr;t.fillStyle=n.hud[0],t.fillRect(0,i,r,10),t.fillStyle=n.hud[4],t.fillRect(0,i,r,1);let l=6;for(let h=0;h<3;h++)t.drawImage(h<e.hearts?s.heart:
+ 00100 00100 00100",x:"00000 00000 10001 01010 00100 01010 10001","-":"00000 00000 00000 11111 00000 00000 00000"},Vw={0:"111101101101111",1:"010110010010111",2:"111001111100111",3:"111001111001111",4:"\
+101101111001001",5:"111100111001111",6:"111100111101111",7:"111001001001001",8:"111101111101111",9:"111101111001111"},To=new Map;function Jb(e,t){return To.has(e)||(To.size>300&&To.clear(),To.set(e,t())),
+To.get(e)}o(Jb,"remember");function Da(e,t){return Jb(`t|${e}|${t}`,()=>{let n=Dn(e.length*6,7),r=n.getContext("2d");return r.fillStyle=t,[...e].forEach((i,s)=>{(Hw[i]?.split(" ")||[]).forEach((c,d)=>{
+for(let u=0;u<5;u++)c[u]==="1"&&r.fillRect(s*6+u,d,1,1)})}),n})}o(Da,"pixelText");function _b(e,t){return Jb(`s|${e}|${t}`,()=>{let n=Dn(e.length*4+2,7),r=n.getContext("2d");for(let i=0;i<e.length;i++){
+let s=Vw[e[i]];if(s)for(let l=0;l<15;l++){if(s[l]!=="1")continue;let c=i*4+l%3+1,d=Math.floor(l/3)+1;r.fillStyle="#000",r.fillRect(c+1,d+1,1,1),r.fillStyle=t,r.fillRect(c,d,1,1)}}return n})}o(_b,"smal\
+lText");function $b(e,t){let n=e.p,r=e.W,i=e.H-10,s=e.spr;t.fillStyle=n.hud[0],t.fillRect(0,i,r,10),t.fillStyle=n.hud[4],t.fillRect(0,i,r,1);let l=6;for(let h=0;h<3;h++)t.drawImage(h<e.hearts?s.heart:
 s.heartOff,l,i+2),l+=9;l+=6,t.drawImage(s.coinHud,l,i+1),l+=10;let c=Da("x"+String(e.coinsGot%100).padStart(2,"0"),n.hud[3]);t.drawImage(c,l,i+2),l+=c.width+6;let d=Da("SCORE "+String(e.score%1e6).padStart(
 6,"0"),n.hud[1]),u=Da("DEMO PLAY",n.hud[3]),p=Da("WORLD 1-1",n.hud[1]),f=r-6-u.width;e.frame%70<48&&t.drawImage(u,f,i+2);let m=Math.round(r/2-d.width/2);m>l+8&&m+d.width<f-8&&t.drawImage(d,m,i+2),r>420&&
-l+14+p.width<m-12&&t.drawImage(p,l+14,i+2)}o(ex,"drawHud");var Zw=o(e=>[parseInt(e.slice(1,3),16),parseInt(e.slice(3,5),16),parseInt(e.slice(5,7),16)],"hexRgb"),tx={attach(e,t){this.cv=e,this.ctx=e.getContext("2d"),this.setPalette(t)},setPalette(e){this.palName=
-e,this.p=Ma[e],this.spr=Jb(e);for(let t of this.clouds||[])t.c=null;this.L&&this.cv&&this.prerender()},cloudCanvas(e){let{w:t,h:n,circles:r}=e,i=Un(t,n+2),s=i.getContext("2d");for(let l=0;l<n+2;l++)for(let c=0;c<
+l+14+p.width<m-12&&t.drawImage(p,l+14,i+2)}o($b,"drawHud");var Qw=o(e=>[parseInt(e.slice(1,3),16),parseInt(e.slice(3,5),16),parseInt(e.slice(5,7),16)],"hexRgb"),ex={attach(e,t){this.cv=e,this.ctx=e.getContext("2d"),this.setPalette(t)},setPalette(e){this.palName=
+e,this.p=Ma[e],this.spr=Zb(e);for(let t of this.clouds||[])t.c=null;this.L&&this.cv&&this.prerender()},cloudCanvas(e){let{w:t,h:n,circles:r}=e,i=Dn(t,n+2),s=i.getContext("2d");for(let l=0;l<n+2;l++)for(let c=0;c<
 t;c++){if(!(r.some(p=>(c-p.cx)**2+(l-p.cy)**2<=p.r*p.r)&&l<=n))continue;let u=!r.some(p=>(c-p.cx)**2+(l-2-p.cy)**2<=p.r*p.r);s.fillStyle=u||l>n-3?this.p.cloud[1]:this.p.cloud[0],s.fillRect(c,l,1,1)}return i},
-prerender(){let e=this.L,t=this.p,n=this.W,r=this.H;this.cv.width=n,this.cv.height=r;let i=this.bg=Un(n,r),s=i.getContext("2d");{let f=t.sky.length,m=s.createImageData(n,r),h=t.sky.map(Zw);for(let b=0;b<
+prerender(){let e=this.L,t=this.p,n=this.W,r=this.H;this.cv.width=n,this.cv.height=r;let i=this.bg=Dn(n,r),s=i.getContext("2d");{let f=t.sky.length,m=s.createImageData(n,r),h=t.sky.map(Qw);for(let b=0;b<
 r;b++){let y=b/r*f,x=Math.min(f-1,Math.floor(y)),K=y-x;for(let v=0;v<n;v++){let E=x;x<f-1&&K>.78&&(E=(v+b)%2===0?x+1:x),x<f-1&&K>.9&&(E=x+1-((v+b*3)%4===0?1:0));let w=(b*n+v)*4,S=h[E];m.data[w]=S[0],m.
 data[w+1]=S[1],m.data[w+2]=S[2],m.data[w+3]=255}}if(s.putImageData(m,0,0),t.dither)for(let b=0;b<r*.6;b+=4)for(let y=b/4%2*2;y<n;y+=4)s.fillStyle=t.dither,s.fillRect(y,b,1,1);if(t.moon){let b=Math.round(
 n*.84),y=Math.round(Math.min(40,r*.14));s.fillStyle=t.moon;for(let x=-9;x<=9;x++)for(let K=-9;K<=9;K++)K*K+x*x<=81&&(K+4)**2+(x-2)**2>40&&s.fillRect(b+K,y+x,1,1)}}if(this.stars=[],t.stars){let f=Math.
 round(n*r/1500);for(let m=0;m<f;m++){let h=this.rng();this.stars.push({x:Math.floor(this.rng()*n),y:Math.floor(this.rng()*r*.6),lvl:h<.7?0:1,tw:this.rng()<.12,per:420+Math.floor(this.rng()*480),ph:Math.
 floor(this.rng()*900),glint:h>.96})}}let l=e.groundY,c=o((f,m,h,b,y,x)=>{s.fillStyle=x;for(let K=0;K<n;K++){let v=Math.round(m+f*(.5+.5*Math.sin(K*h+y))+f*.35*Math.sin(K*b+y*2));s.fillRect(K,l-v,1,v)}},
-"hill");c(Math.min(40,r*.16),18,.017,.053,1.3,t.hill[0]),c(Math.min(22,r*.09),6,.031,.081,4.1,t.hill[1]);let d=this.tiles=Un(n,r),u=d.getContext("2d"),p=o(f=>f===1||f===2||f===3||f===4||f===6||f===7||
+"hill");c(Math.min(40,r*.16),18,.017,.053,1.3,t.hill[0]),c(Math.min(22,r*.09),6,.031,.081,4.1,t.hill[1]);let d=this.tiles=Dn(n,r),u=d.getContext("2d"),p=o(f=>f===1||f===2||f===3||f===4||f===6||f===7||
 f===8,"isSolidTop");for(let f of e.decos)f.type==="tree"&&this.drawTree(u,f.x,f.y);for(let f=0;f<e.rows;f++)for(let m=0;m<e.cols;m++){let h=e.at(m,f),b=m*24,y=e.oy+f*24;h===1?this.drawGround(u,b,y,!p(
 e.at(m,f-1)),e.at(m-1,f)===0,e.at(m+1,f)===0):h===2?this.drawDirt(u,b,y,e.at(m-1,f)===0,e.at(m+1,f)===0,f<e.gTop&&e.at(m,f+1)===0):h===3?this.drawBrick(u,b,y):h===5?this.drawLedge(u,b,y,e.at(m-1,f)!==
 5,e.at(m+1,f)!==5):h===8&&this.drawStone(u,b,y)}for(let f of e.pipes)this.drawPipe(u,f.x,f.y,f.h);for(let f of e.cannons)this.drawCannon(u,f.x,f.y,f.dir);e.flag&&this.drawPole(u,e.flag);for(let f of e.
@@ -3323,9 +3310,9 @@ length],Math.round(l+42*Math.cos(d)-6),Math.round(s.y-10-22*Math.sin(d)))}e.fill
 power>0&&(i>>2)%2?r.girl.inv:r.girl,d;this.arriving?d=c.cheer[i>>4&1]:s.stun>0?d=c.hurt:s.ground?s.cheerT>0?d=c.cheer[s.cheerT>>3&1]:s.landT>0?d=c.land:s.skidT>0&&s.vx!==0?d=c.skid:s.vx!==0?d=c.run[Math.
 floor((s.dist||0)/3)%8]:d=s.blinkT<8?c.blink:c.idle[(i>>4)%4]:d=s.vy<-1.6?c.jumpUp:s.vy<.9?c.jumpTop:c.fall[i>>3&1];let u=s.spin>0&&!s.ground&&(s.spin>>2)%2?-s.face:s.face;s.spin>0&&!s.stun&&!s.ground&&
 (d=c.jumpTop);let p=d[u>0?0:1];e.drawImage(p,Math.round(s.x+10/2-p.width/2),Math.round(s.y+28-p.height+1))}for(let l of this.parts)if(!(l.t<0)){if(l.type==="spark")e.drawImage(r.spark[Math.min(2,Math.
-floor(l.t/6))],Math.round(l.x),Math.round(l.y));else if(l.type==="text")e.drawImage($b(l.s,n.hud[1]),Math.round(l.x),Math.round(l.y));else if(l.type==="dust"){e.fillStyle=n.cloud[0];let c=l.t<7?2:1;e.
+floor(l.t/6))],Math.round(l.x),Math.round(l.y));else if(l.type==="text")e.drawImage(_b(l.s,n.hud[1]),Math.round(l.x),Math.round(l.y));else if(l.type==="dust"){e.fillStyle=n.cloud[0];let c=l.t<7?2:1;e.
 fillRect(Math.round(l.x),Math.round(l.y)-c,c,c)}else if(l.type==="coinpop")e.drawImage(r.coin[(l.t>>2)%4],Math.round(l.x),Math.round(l.y));else if(l.type==="splash"){e.fillStyle=n.water[1];for(let c of[
--6,-2,2,6])e.fillRect(Math.round(l.x+c*l.t*.15),Math.round(l.y-10*Math.sin(l.t/l.life*Math.PI)*(1-Math.abs(c)/10)),1,2)}}this.arriving||ex(this,e)},px(e,t,n,r,i=1,s=1){e.fillStyle=t,e.fillRect(n,r,i,s)},
+-6,-2,2,6])e.fillRect(Math.round(l.x+c*l.t*.15),Math.round(l.y-10*Math.sin(l.t/l.life*Math.PI)*(1-Math.abs(c)/10)),1,2)}}this.arriving||$b(this,e)},px(e,t,n,r,i=1,s=1){e.fillStyle=t,e.fillRect(n,r,i,s)},
 drawGround(e,t,n,r,i,s){let l=this.p;if(this.drawDirt(e,t,n,i,s),!!r){this.px(e,l.grass[0],t,n,24,1),this.px(e,l.grass[1],t,n+1,24,3);for(let c=0;c<24;c++){let d=(c*7+t)%5<2?1:0;this.px(e,l.grass[1],t+
 c,n+4,1,d+1),this.px(e,l.grass[2],t+c,n+5+d,1,1)}for(let c=1;c<24;c+=4)this.px(e,l.grass[0],t+c,n+2,1,1);i&&this.px(e,l.grass[2],t,n,1,6),s&&this.px(e,l.grass[2],t+24-1,n,1,6)}},drawDirt(e,t,n,r,i,s){
 let l=this.p;if(this.px(e,l.dirt[0],t,n,24,24),s){this.px(e,l.dirt[2],t,n+24-2,24,2);for(let d=1;d<24;d+=3)this.px(e,l.dirt[2],t+d,n+24,1,1+d%2)}let c=[[3,4],[13,3],[20,10],[7,13],[16,18],[4,20],[10,8],
@@ -3347,7 +3334,7 @@ state==="flip"?0:(t.t>>3)%4][i]:r==="spiny"?c=n.spiny[t.state==="flip"?0:t.t>>3&
 ip"){e.save(),e.translate(s,l),e.scale(1,-1),e.drawImage(c,0,0),e.restore();return}e.drawImage(c,s,l-c.height+(t.state==="squish"?0:r==="bug"?1:0))},drawLedgeLive(e,t,n,r){let i=this.p;this.px(e,i.ledge[0],
 t,n,r,1),this.px(e,i.ledge[1],t,n+1,r,6),this.px(e,i.ledge[0],t,n+2,r,1),this.px(e,i.ledge[2],t,n+7,r,1),this.px(e,i.ledge[2],t,n,1,8),this.px(e,i.ledge[2],t+r-1,n,1,8);for(let s=4;s<r-2;s+=8)this.px(
 e,i.ledge[2],t+s,n+4,2,2)}};var Oo=class{static{o(this,"World")}constructor(t=1){this.seed=t,this.frame=0,this.score=0,this.coinsGot=0,this.hearts=3,this.rng=Ba(t*7+1),this.stats={hits:{},falls:0,unsticks:0,waves:0,waves90:0}}build(t,n,r={}){
-this.W=t,this.H=n,this.L=Bb(t,n,this.seed,r);let i=this.L;this.coins=i.coinSpots.map(u=>({x:u.x,y:u.y,w:12,h:16,on:!0,t:0,loose:!1,arc:u.arc||null}));for(let u of i.arcs)u.live=this.coins.filter(p=>p.
+this.W=t,this.H=n,this.L=Nb(t,n,this.seed,r);let i=this.L;this.coins=i.coinSpots.map(u=>({x:u.x,y:u.y,w:12,h:16,on:!0,t:0,loose:!1,arc:u.arc||null}));for(let u of i.arcs)u.live=this.coins.filter(p=>p.
 arc===u);this.lastCoin=this.frame,this.enemies=[],this.bats=[],this.bullets=[],this.items=[],this.parts=[];let s=Math.max(1,Math.min(3,Math.round(t/320)));for(let u=0;u<s;u++)this.bats.push({x:this.rng()*
 t,baseY:30+this.rng()*Math.max(20,n*.5),vx:(this.rng()<.5?-1:1)*(.5+this.rng()*.3),t:this.rng()*400,w:20,h:12,dead:0,out:0});this.clouds=[];let l=Math.max(3,Math.round(t/90));for(let u=0;u<l;u++)this.
 clouds.push(this.makeCloud(this.rng()*t,12+this.rng()*n*.45,.04+this.rng()*.08));let c=i.surfaces.filter(u=>Math.abs(u.y-i.groundY)<1).sort((u,p)=>p.x1-p.x0-(u.x1-u.x0))[0]||i.surfaces[0];this.spawnSurface=
@@ -3360,8 +3347,8 @@ ground:null,inv:90,stun:0,power:0,exec:null,goal:null,goalT:0,wait:0,anim:0,aliv
 spin:0,exec:null,goal:null,face:1})}step(){if(this.frame++,this.arriving)return;let t=this.L;for(let n of t.movers){let r=n.x+n.vx;(r<n.x0||r>n.x1)&&(n.vx=-n.vx),n.dx=n.vx,n.x+=n.vx}for(let n of this.
 clouds)n.x+=n.vx,n.x>this.W+4&&(n.x=-n.w-4);this.updateGirl(),this.updateEnemies(),this.updateItems();for(let n of t.blocks)n.bump>0&&n.bump--;for(let n of this.coins){if(!n.on){n.pending&&--n.t<=0&&(n.
 on=!0,n.pending=!1,this.sparkle(n.x+2,n.y+4));continue}n.loose&&(n.rest||(ht(t,n,!1).ground&&(n.rest=!0,n.vx=0),n.vx*=.96),(--n.life<=0||n.y>this.H)&&(n.on=!1))}this.coins=this.coins.filter(n=>n.on||!n.
-loose),this.parts=this.parts.filter(n=>(n.t++,n.x+=n.vx||0,n.y+=n.vy||0,n.g&&(n.vy+=n.g),n.t<n.life))}};Object.assign(Oo.prototype,Cb,Rb,tx);var nx={id:"platformer",css:[hb],start({host:e,layer:t,env:n}){if(typeof CanvasRenderingContext2D!="function")return()=>{};let r=t.ownerDocument.createElement("canvas");t.append(r);let i=Ab({host:e,canvasEl:r,
-makeWorld:o(s=>new Oo(s),"makeWorld"),env:n,seed:1+Math.floor(Math.random()*1e6)});return()=>{i(),r.remove()}}};var Ua=[nx];var rx=`
+loose),this.parts=this.parts.filter(n=>(n.t++,n.x+=n.vx||0,n.y+=n.vy||0,n.g&&(n.vy+=n.g),n.t<n.life))}};Object.assign(Oo.prototype,Bb,Cb,ex);var tx={id:"platformer",css:[mb],start({host:e,layer:t,env:n}){if(typeof CanvasRenderingContext2D!="function")return()=>{};let r=t.ownerDocument.createElement("canvas");t.append(r);let i=xb({host:e,canvasEl:r,
+makeWorld:o(s=>new Oo(s),"makeWorld"),env:n,seed:1+Math.floor(Math.random()*1e6)});return()=>{i(),r.remove()}}};var Ua=[tx];var nx=`
 @container (max-width: 1000px) {
   .cs-setup { grid-template-columns: clamp(180px, 13cqi, 240px) minmax(0, 1fr); }
   .cs-setup > .cs-flyer { display: none; }
@@ -3406,7 +3393,7 @@ makeWorld:o(s=>new Oo(s),"makeWorld"),env:n,seed:1+Math.floor(Math.random()*1e6)
   .cs-flyer .wing.l { transform: rotate(10deg); }
   .cs-cart { transition: none; }
 }
-`;var sx=`
+`;var rx=`
 /* The flying Chromatic: the body and one wing drawn twice (the left one mirrored), each a 1-bit
    mask painted in the accent colour. Wings beat around the point where they meet the case; the
    whole thing lifts on each downstroke and drifts slowly, tilted like the old winged art. */
@@ -3430,7 +3417,7 @@ t: 24cqi; position: absolute; top: 98cqi; width: 46cqi; }
 @keyframes cs-fly-lift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.4cqi); } }
 @keyframes cs-fly-drift { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-7cqi) rotate(1.5deg); } }
 @keyframes cs-fly-shadow { 0%, 100% { opacity: .9; transform: scaleX(1); } 50% { opacity: .45; transform: scaleX(.7); } }
-`;var ox=`
+`;var sx=`
 .cs-watch { align-items: center; animation: cs-watch-in .2s ease-out .3s backwards; background: var(--ui-bg-quaternary); color: var(--ui-text-secondary); display: flex; gap: 12px; padding: 11px 14px; \
 }
 .cs-watch.quiet { background: transparent; color: var(--ui-text-tertiary); font-size: 12px; gap: 8px; padding: 0; }
@@ -3441,7 +3428,7 @@ t: 24cqi; position: absolute; top: 98cqi; width: 46cqi; }
 .cs-lem .run { animation: cs-lem 1.4s linear infinite; stroke: var(--ui-accent); stroke-dasharray: 18 82; stroke-linecap: round; stroke-width: .11; }
 @keyframes cs-watch-in { from { opacity: 0; } }
 @keyframes cs-lem { to { stroke-dashoffset: -100; } }
-`;var ix=`
+`;var ox=`
 @media (prefers-reduced-motion:no-preference) {
   .cs-page[data-first-run-handoff] .cs-b-new { animation:cs-first-game-enter .65s ease-out both }
   @keyframes cs-first-game-enter { from {opacity:0} to {opacity:1} }
@@ -3451,12 +3438,12 @@ t: 24cqi; position: absolute; top: 98cqi; width: 46cqi; }
 .cs-refresh { border:0; background:transparent; color:var(--ui-text-secondary); cursor:pointer; padding:4px; }
 .cs-top { align-items: center; background: var(--ui-bg-editor); border-bottom: 1px solid var(--ui-stroke-tertiary); display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);\
  padding: 14px clamp(16px, 3.5cqi, 64px); position: sticky; top: 0; z-index: 10; }
-.cs-brand { all: unset; color: var(--ui-text-primary); cursor: pointer; font: 700 18px/.9 ${Vn}; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.cs-brand { all: unset; color: var(--ui-text-primary); cursor: pointer; font: 700 18px/.9 ${Hn}; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
 .cs-brand span { color: var(--ui-accent); }
 .cs-brand:hover span { text-decoration: underline; text-underline-offset: 4px; }
 .cs-brand:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 4px; }
 .cs-seg { box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); display: inline-flex; margin: 0 auto; }
-.cs-seg button { align-items: center; appearance: none; background: transparent; border: 0; color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; font: 700 10.5px/1 ${oe}; gap: 7px; l\
+.cs-seg button { align-items: center; appearance: none; background: transparent; border: 0; color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; font: 700 10.5px/1 ${se}; gap: 7px; l\
 etter-spacing: .12em; padding: 7px 16px; text-transform: uppercase; white-space: nowrap; }
 .cs-seg button + button { box-shadow: inset 1px 0 0 var(--ui-stroke-secondary); }
 .cs-seg button:hover { background: var(--ui-bg-quaternary); color: var(--ui-text-primary); }
@@ -3472,13 +3459,13 @@ etter-spacing: .12em; padding: 7px 16px; text-transform: uppercase; white-space:
 .cs-bg { inset: 0; overflow: hidden; pointer-events: none; position: absolute; z-index: -1; }
 .cs-bg[hidden] { display: none !important; }
 .cs-pad.flush { gap: 0; padding: 0; }
-.cs-chip { align-items: center; background: var(--ui-bg-quaternary); color: var(--ui-text-secondary); display: inline-flex; font: 400 11px/1 ${oe}; gap: 6px; padding: 5px 8px; white-space: nowrap; }
+.cs-chip { align-items: center; background: var(--ui-bg-quaternary); color: var(--ui-text-secondary); display: inline-flex; font: 400 11px/1 ${se}; gap: 6px; padding: 5px 8px; white-space: nowrap; }
 .cs-chip > i { background: var(--ui-text-quaternary); display: block; flex: none; height: 6px; width: 6px; }
 .cs-chip.good > i { background: var(--ui-green); }
 .cs-chip.warn > i { background: var(--ui-yellow); }
 .cs-chip.bad > i { background: var(--ui-red); }
 .cs-chip.accent > i { background: var(--ui-accent); }
-.cs-tag { font: 700 9.5px/1 ${oe}; letter-spacing: .1em; padding: 4px 6px; text-transform: uppercase; white-space: nowrap; }
+.cs-tag { font: 700 9.5px/1 ${se}; letter-spacing: .1em; padding: 4px 6px; text-transform: uppercase; white-space: nowrap; }
 .cs-tag.good { background: color-mix(in srgb, var(--ui-green) 13%, transparent); color: var(--ui-green); }
 .cs-tag.warn { background: color-mix(in srgb, var(--ui-yellow) 12%, transparent); color: var(--ui-yellow); }
 .cs-tag.bad { background: color-mix(in srgb, var(--ui-red) 13%, transparent); color: var(--ui-red); }
@@ -3489,17 +3476,17 @@ etter-spacing: .12em; padding: 7px 16px; text-transform: uppercase; white-space:
   mask: var(--cs-hermes) center top / contain no-repeat, linear-gradient(currentColor 0 74%, transparent); mask-composite: intersect; }
 .cs-page-head { align-items: end; display: grid; gap: 16px 28px; grid-template-columns: minmax(0, 1fr) auto; }
 .cs-page-head > .cs-col { gap: 12px; }
-.cs-key { box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-tertiary); font: 700 10px ${oe}; padding: 2px 5px; }
+.cs-key { box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-tertiary); font: 700 10px ${se}; padding: 2px 5px; }
 .cs-note { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
 /* a page's tab bar (app/page-view.js), for pages that declare tabs */
 .cs-tabs { border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; gap: 4px; margin-top: -10px; }
-.cs-tabs button { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ui-text-tertiary); cursor: pointer; font: 700 10.5px/1 ${oe}; letter-spacing: .12em;\
+.cs-tabs button { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ui-text-tertiary); cursor: pointer; font: 700 10.5px/1 ${se}; letter-spacing: .12em;\
  padding: 8px 12px; text-transform: uppercase; }
 .cs-tabs button:hover { color: var(--ui-text-primary); }
 .cs-tabs button.on { border-bottom-color: var(--ui-accent); color: var(--ui-text-primary); }
 .cs-tabs button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 .cs-tab-body { display: contents; }
-`;var ax=`
+`;var ix=`
 .cs-top-end { align-items: center; gap: 10px; }
 .cs-upd { position: relative; }
 .cs-upd-chip { appearance: none; border: 0; color: var(--ui-text-primary); cursor: pointer; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
@@ -3522,7 +3509,7 @@ d; z-index: 80; }
 .cs-upd-card .cs-upd-head { padding: 16px 18px 12px; }
 .cs-upd-card .cs-upd-head h2 { font-size: 22px; }
 .cs-upd-head h2 span { color: var(--ui-accent); }
-.cs-upd-ver { align-items: center; color: var(--ui-text-secondary); display: flex; font: 700 11px ${oe}; gap: 8px; letter-spacing: .1em; }
+.cs-upd-ver { align-items: center; color: var(--ui-text-secondary); display: flex; font: 700 11px ${se}; gap: 8px; letter-spacing: .1em; }
 .cs-upd-ver b { background: color-mix(in srgb, var(--ui-accent) 16%, transparent); border-radius: 4px; color: var(--ui-text-primary); padding: 3px 7px; }
 .cs-upd-x { appearance: none; background: none; border: 0; color: var(--ui-text-tertiary); cursor: pointer; position: absolute; right: 14px; top: 14px; }
 .cs-upd-x:hover { color: var(--ui-text-primary); }
@@ -3533,10 +3520,10 @@ d; z-index: 80; }
 .cs-upd-rel { display: flex; flex-direction: column; gap: 10px; }
 .cs-upd-rel + .cs-upd-rel { border-top: 1px dashed var(--ui-stroke-secondary); padding-top: 16px; }
 .cs-upd-relh { align-items: baseline; display: flex; gap: 10px; }
-.cs-upd-relh b { color: var(--ui-text-primary); font: 700 12px ${oe}; letter-spacing: .08em; }
-.cs-upd-relh span { color: var(--ui-text-tertiary); font: 11px ${oe}; }
+.cs-upd-relh b { color: var(--ui-text-primary); font: 700 12px ${se}; letter-spacing: .08em; }
+.cs-upd-relh span { color: var(--ui-text-tertiary); font: 11px ${se}; }
 .cs-upd-grp { display: flex; flex-direction: column; gap: 6px; }
-.cs-upd-tag { align-self: flex-start; border-radius: 3px; font: 700 9.5px ${oe}; letter-spacing: .14em; padding: 2px 6px; text-transform: uppercase; }
+.cs-upd-tag { align-self: flex-start; border-radius: 3px; font: 700 9.5px ${se}; letter-spacing: .14em; padding: 2px 6px; text-transform: uppercase; }
 .cs-upd-tag[data-kind=new] { background: color-mix(in srgb, var(--ui-accent) 16%, transparent); color: var(--ui-accent); }
 .cs-upd-tag[data-kind=fixed] { background: color-mix(in srgb, var(--ui-green) 14%, transparent); color: var(--ui-green); }
 .cs-upd-grp ul { display: flex; flex-direction: column; gap: 5px; margin: 0; padding-left: 18px; }
@@ -3546,7 +3533,7 @@ d; z-index: 80; }
 .cs-upd-card .cs-upd-foot { padding: 12px 18px; }
 .cs-upd-fill { flex: 1; }
 .cs-upd-note { color: var(--ui-text-tertiary); font-size: 12px; }
-.cs-upd-ok { align-items: center; color: var(--ui-green); display: flex; font: 700 11px ${oe}; gap: 8px; letter-spacing: .12em; text-transform: uppercase; }
+.cs-upd-ok { align-items: center; color: var(--ui-green); display: flex; font: 700 11px ${se}; gap: 8px; letter-spacing: .12em; text-transform: uppercase; }
 .cs-upd-bar { background: var(--ui-bg-quaternary); height: 3px; overflow: hidden; }
 .cs-upd-bar i { background: var(--ui-accent); display: block; height: 100%; transition: width .3s; }
 .cs-upd-wait { align-items: flex-start; background: color-mix(in srgb, var(--ui-yellow) 10%, transparent); border-radius: 6px; color: var(--ui-text-primary); display: flex; font-size: 13px; gap: 8px; \
@@ -3559,51 +3546,51 @@ line-height: 1.45; margin: 0 24px 14px; padding: 9px 11px; }
 .cs-upd-steps li[data-state=done] { color: var(--ui-text-secondary); }
 .cs-upd-steps li[data-state=done] > :first-child { color: var(--ui-green); }
 .cs-upd-steps li[data-state=now] { color: var(--ui-text-primary); font-weight: 600; }
-.cs-upd-pre { background: var(--ui-bg-quaternary); font: 11.5px/1.5 ${oe}; margin: 0; max-height: 160px; overflow: auto; padding: 8px 10px; white-space: pre-wrap; }
-`;var lx="";function Jw(e){let t=o(n=>[...n.css??[],...(n.tabs??[]).flatMap(r=>r.css??[])],"chunks");return[Ka,ix,ax,sx,Ea,ox,...Ua.flatMap(n=>n.css??[]),...e.flatMap(t),rx].join("")}o(Jw,"composeStyles");
-function cx(e){lx=Jw(e)}o(cx,"installPageStyles");function qa(){return a("style",{children:lx})}o(qa,"PageStyle");var dx=he(!0),qn=he(0),Io=he({}),Xr=new Map,yd=new Set,wd=o(e=>`side:${e}`,"sideSurface"),ux=o(e=>`${L}.emulator.${e}`,"sideKey");function Ga(e,t){if(!t||typeof P.openWorkspace!="function")return!1;let n=ux(t.id),r=wd(t.id);dn(r);try{let i=P.openWorkspace(n,{dock:{pane:"workspace",pos:"right"},minWidth:"22rem",title:`Emulator · ${t.
-title}`,render:o(()=>a(_w,{ctx:e,initialGame:t,paneId:`plugin-workspace:${n}`}),"render"),onClose:o(()=>{Xr.delete(t.id),ir(r)},"onClose")});return Xr.set(t.id,typeof i=="function"?i:()=>{}),!0}catch(i){
-return ir(r),console.warn("[hermretro] the emulator could not open beside the chat:",String(i?.message??i)),!1}}o(Ga,"openSideEmulator");function _w({ctx:e,initialGame:t,paneId:n}){let r=t.id,i=r===lt,
-s=wd(r),l=re(cn),c=re(qn),[d]=M(()=>typeof P.paneVisibility=="function"?P.paneVisibility(n):dx),u=re(d)!==!1,p=l===s,f=p&&u&&!i;U(()=>{l===null&&u&&dn(s)},[l,u]),U(()=>()=>ir(s),[]);let m=ve({queryKey:[
-L,"gameBuildStatus","side",r],queryFn:o(()=>Eg(r),"queryFn"),enabled:f,refetchInterval:f?5e3:!1,staleTime:2e3,retry:!1}),h=F({checking:f,tick:c}),b=m.data?.code==="NO_GAME",y=m.data?.summary===!0;U(()=>rs(
-"games.removed",ne=>ne?.id===r&&void m.refetch?.()),[r]),U(()=>{if(!b)return;if(y&&!m.isError&&!m.isFetching){Xr.get(r)?.();return}if(y)return;let ne=!1;return Er().then(J=>{let ie=J.games.some(ce=>ce?.
-id===r)||(J.unavailable??[]).includes(r);!ne&&!ie&&Xr.get(r)?.()}).catch(()=>{}),()=>{ne=!0}},[b,y,m.isError,m.isFetching]),U(()=>{let ne=h.current;h.current={checking:f,tick:c},f&&(!ne.checking||c!==
-ne.tick)&&m.refetch?.({cancelRefetch:ne.checking})},[f,c]);let x=i?Qo:m.data?.game??(m.data?.code==="NO_GAME"?{id:r,title:t.title}:t),[K,v]=M(0),[E,w]=M(null),[S,C]=M(!1),R=re(Io)[r]??null,B=F(R?.seq??
-0),[N,T]=M(null);U(()=>{let ne=R?.seq??0;ne!==B.current&&(B.current=ne,w(null),v(J=>J+1))},[R?.seq]);let O=R?.note&&N!==R.seq?R.note:null,k=Ns({scope:"side",id:r,reload:K,game:m.data?.game,queryFn:o(async()=>(await At(
-wr,{id:r},3e4)).data,"queryFn"),enabled:p}),A=F(null),I=F(null),D=F(null),W=m.isError?null:vs(m.data?.game,k.data),j=!!(p&&W&&E!==W),Q=p&&k.data?.url?`${r}:${K}:${k.data.url}`:null,ee=ss({ctx:e,frameKey:Q,
-frameRef:A,onAnnotate:o(ne=>Qi(e,x,ne),"onAnnotate"),scopeRef:D,visible:p&&u}),H=!!m.data?.device?.hardwareEnabled;return g("div",{className:"cs-page cs-side","data-page":"emulator",ref:D,children:[a(
-qa,{},"style"),...p?[a(Na,{capturesOpen:S,ctx:e,focused:ee.focused,game:x,hardwareOn:H,onAsk:o(()=>Xi(e,x,ee.snap),"onAsk"),onFull:o(()=>{I.current?.requestFullscreen?.()?.catch?.(()=>{})},"onFull"),onLater:o(
-()=>w(W),"onLater"),onReload:o(()=>v(ne=>ne+1),"onReload"),onToggleCaptures:o(()=>C(ne=>!ne),"onToggleCaptures"),player:k,rebuilt:j},"bar"),O?g("div",{className:"cs-side-note",role:"note",children:[a(
-q,{name:"comment",size:14}),a("span",{className:"cs-side-note-text",children:O}),a("button",{"aria-label":"Dismiss note",className:"cs-side-note-x",onClick:o(()=>T(R.seq),"onClick"),title:"Dismiss",type:"\
-button",children:a(q,{name:"close",size:12})})]},"note"):null,a(ks,{game:x,onRefresh:o(()=>v(ne=>ne+1),"onRefresh"),player:k,refreshing:k.isFetching},"notice"),a(Ks,{ctx:e,frameKey:Q,frameRef:A,game:x,
-player:k,stageRef:I,visible:!0},"player")]:[a(Es,{onBring:o(()=>dn(s),"onBring"),where:"Playing in hermretro"},"away")]]})}o(_w,"SideEmulator");function px({ctx:e,game:t,canMovePlayer:n}){let r=typeof P.openWorkspace=="function";return g("div",{className:"cs-rp-foot",children:[a("span",{className:"cs-rp-hint",children:"Hermes shows your game \
-beside the chat when it is ready for you to try."}),a("span",{className:"cs-grow"}),r&&t?g(G,{onClick:o(()=>{n()&&Ga(e,t)},"onClick"),size:"sm",variant:"ghost",children:[a(q,{name:"split-horizontal",size:14}),
-"Open beside the chat"]}):null]})}o(px,"SideEmulatorRow");function $w(e){let t=e?.name==="tool_call"?rn(null,"tool_call",e.args)[0]?.name:e?.name;if(!e||t!==Zs||e.error)return null;let n=kn(e.result),r=n?.studio;return!n||n.ok!==!0||n.error||!r||typeof r.gameId!=
-"string"||!r.gameId?null:r}o($w,"presentedGame");function fx(e,{gameId:t,title:n,note:r,presentedAt:i},{fromBuild:s=!1,fromHistory:l=!1,sessionId:c,conversationId:d}={}){let u=`${t}:${i??""}`;if(i!=null&&
+.cs-upd-pre { background: var(--ui-bg-quaternary); font: 11.5px/1.5 ${se}; margin: 0; max-height: 160px; overflow: auto; padding: 8px 10px; white-space: pre-wrap; }
+`;var ax="";function Xw(e){let t=o(n=>[...n.css??[],...(n.tabs??[]).flatMap(r=>r.css??[])],"chunks");return[Ka,ox,ix,rx,Ea,sx,...Ua.flatMap(n=>n.css??[]),...e.flatMap(t),nx].join("")}o(Xw,"composeStyles");
+function lx(e){ax=Xw(e)}o(lx,"installPageStyles");function qa(){return a("style",{children:ax})}o(qa,"PageStyle");var cx=he(!0),Un=he(0),Io=he({}),Xr=new Map,yd=new Set,wd=o(e=>`side:${e}`,"sideSurface"),dx=o(e=>`${j}.emulator.${e}`,"sideKey");function Ga(e,t){if(!t||typeof P.openWorkspace!="function")return!1;let n=dx(t.id),r=wd(t.id);dn(r);try{let i=P.openWorkspace(n,{dock:{pane:"workspace",pos:"right"},minWidth:"22rem",title:`Emulator · ${t.
+title}`,render:o(()=>a(Zw,{ctx:e,initialGame:t,paneId:`plugin-workspace:${n}`}),"render"),onClose:o(()=>{Xr.delete(t.id),or(r)},"onClose")});return Xr.set(t.id,typeof i=="function"?i:()=>{}),!0}catch(i){
+return or(r),console.warn("[hermretro] the emulator could not open beside the chat:",String(i?.message??i)),!1}}o(Ga,"openSideEmulator");function Zw({ctx:e,initialGame:t,paneId:n}){let r=t.id,i=r===lt,
+s=wd(r),l=ne(cn),c=ne(Un),[d]=M(()=>typeof P.paneVisibility=="function"?P.paneVisibility(n):cx),u=ne(d)!==!1,p=l===s,f=p&&u&&!i;U(()=>{l===null&&u&&dn(s)},[l,u]),U(()=>()=>or(s),[]);let m=we({queryKey:[
+j,"gameBuildStatus","side",r],queryFn:o(()=>Kg(r),"queryFn"),enabled:f,refetchInterval:f?5e3:!1,staleTime:2e3,retry:!1}),h=F({checking:f,tick:c}),b=m.data?.code==="NO_GAME",y=m.data?.summary===!0;U(()=>rs(
+"games.removed",te=>te?.id===r&&void m.refetch?.()),[r]),U(()=>{if(!b)return;if(y&&!m.isError&&!m.isFetching){Xr.get(r)?.();return}if(y)return;let te=!1;return Er().then(_=>{let ie=_.games.some(de=>de?.
+id===r)||(_.unavailable??[]).includes(r);!te&&!ie&&Xr.get(r)?.()}).catch(()=>{}),()=>{te=!0}},[b,y,m.isError,m.isFetching]),U(()=>{let te=h.current;h.current={checking:f,tick:c},f&&(!te.checking||c!==
+te.tick)&&m.refetch?.({cancelRefetch:te.checking})},[f,c]);let x=i?Qo:m.data?.game??(m.data?.code==="NO_GAME"?{id:r,title:t.title}:t),[K,v]=M(0),[E,w]=M(null),[S,C]=M(!1),R=ne(Io)[r]??null,N=F(R?.seq??
+0),[B,T]=M(null);U(()=>{let te=R?.seq??0;te!==N.current&&(N.current=te,w(null),v(_=>_+1))},[R?.seq]);let O=R?.note&&B!==R.seq?R.note:null,k=Ns({scope:"side",id:r,reload:K,game:m.data?.game,queryFn:o(async()=>(await At(
+wr,{id:r},3e4)).data,"queryFn"),enabled:p}),A=F(null),I=F(null),D=F(null),q=m.isError?null:vs(m.data?.game,k.data),z=!!(p&&q&&E!==q),V=p&&k.data?.url?`${r}:${K}:${k.data.url}`:null,$=ss({ctx:e,frameKey:V,
+frameRef:A,onAnnotate:o(te=>Qi(e,x,te),"onAnnotate"),scopeRef:D,visible:p&&u}),Y=!!m.data?.device?.hardwareEnabled;return g("div",{className:"cs-page cs-side","data-page":"emulator",ref:D,children:[a(
+qa,{},"style"),...p?[a(Na,{capturesOpen:S,ctx:e,focused:$.focused,game:x,hardwareOn:Y,onAsk:o(()=>Xi(e,x,$.snap),"onAsk"),onFull:o(()=>{I.current?.requestFullscreen?.()?.catch?.(()=>{})},"onFull"),onLater:o(
+()=>w(q),"onLater"),onReload:o(()=>v(te=>te+1),"onReload"),onToggleCaptures:o(()=>C(te=>!te),"onToggleCaptures"),player:k,rebuilt:z},"bar"),O?g("div",{className:"cs-side-note",role:"note",children:[a(
+G,{name:"comment",size:14}),a("span",{className:"cs-side-note-text",children:O}),a("button",{"aria-label":"Dismiss note",className:"cs-side-note-x",onClick:o(()=>T(R.seq),"onClick"),title:"Dismiss",type:"\
+button",children:a(G,{name:"close",size:12})})]},"note"):null,a(ks,{game:x,onRefresh:o(()=>v(te=>te+1),"onRefresh"),player:k,refreshing:k.isFetching},"notice"),a(Ks,{ctx:e,frameKey:V,frameRef:A,game:x,
+player:k,stageRef:I,visible:!0},"player")]:[a(Es,{onBring:o(()=>dn(s),"onBring"),where:"Playing in hermretro"},"away")]]})}o(Zw,"SideEmulator");function ux({ctx:e,game:t,canMovePlayer:n}){let r=typeof P.openWorkspace=="function";return g("div",{className:"cs-rp-foot",children:[a("span",{className:"cs-rp-hint",children:"Hermes shows your game \
+beside the chat when it is ready for you to try."}),a("span",{className:"cs-grow"}),r&&t?g(W,{onClick:o(()=>{n()&&Ga(e,t)},"onClick"),size:"sm",variant:"ghost",children:[a(G,{name:"split-horizontal",size:14}),
+"Open beside the chat"]}):null]})}o(ux,"SideEmulatorRow");function Jw(e){let t=e?.name==="tool_call"?rn(null,"tool_call",e.args)[0]?.name:e?.name;if(!e||t!==Zs||e.error)return null;let n=kn(e.result),r=n?.studio;return!n||n.ok!==!0||n.error||!r||typeof r.gameId!=
+"string"||!r.gameId?null:r}o(Jw,"presentedGame");function px(e,{gameId:t,title:n,note:r,presentedAt:i},{fromBuild:s=!1,fromHistory:l=!1,sessionId:c,conversationId:d}={}){let u=`${t}:${i??""}`;if(i!=null&&
 yd.has(u))return!1;yd.add(u);let p=Io.get();if(Number.isFinite(i)&&p[t]?.t!=null&&i<p[t].t)return!1;let m={seq:(p[t]?.seq??0)+1,note:typeof r=="string"&&r.trim()?r.trim():null,t:i??null};return Io.set(
-{...p,[t]:m}),yn("emulator.presented",{gameId:t,...m,fromHistory:l,sessionId:c,conversationId:d}),qn.set(qn.get()+1),s||kl()===t?!1:Ga(e,{id:t,title:typeof n=="string"&&n?n:"Game"})}o(fx,"presentGame");
-function mx(e){let t=typeof e.onEvent=="function"?e.onEvent:typeof P.onEvent=="function"?P.onEvent:null;if(!t)return;let n=performance.now(),r=null,i=null;t("tool.complete",s=>{let l=s?.payload;if(!l||
-s.replayed)return;let d=(l.name==="tool_call"?rn(l.tool_id??null,"tool_call",l.args)[0]:null)?.name??l.name;if(ip.has(d))qn.set(qn.get()+1);else if(d===Zs){let u=$w(l);u&&fx(e,u,{fromBuild:u.buildConversation===
-!0||eo(s.session_id),sessionId:s.session_id})}}),t("message.complete",s=>{if(s?.replayed)return;i?.();let l=o(async()=>{qn.set(qn.get()+1);let d,u=r;try{d=(await At(Zo,{since:u??0})).data}catch{return}
+{...p,[t]:m}),yn("emulator.presented",{gameId:t,...m,fromHistory:l,sessionId:c,conversationId:d}),Un.set(Un.get()+1),s||kl()===t?!1:Ga(e,{id:t,title:typeof n=="string"&&n?n:"Game"})}o(px,"presentGame");
+function fx(e){let t=typeof e.onEvent=="function"?e.onEvent:typeof P.onEvent=="function"?P.onEvent:null;if(!t)return;let n=performance.now(),r=null,i=null;t("tool.complete",s=>{let l=s?.payload;if(!l||
+s.replayed)return;let d=(l.name==="tool_call"?rn(l.tool_id??null,"tool_call",l.args)[0]:null)?.name??l.name;if(ip.has(d))Un.set(Un.get()+1);else if(d===Zs){let u=Jw(l);u&&px(e,u,{fromBuild:u.buildConversation===
+!0||eo(s.session_id),sessionId:s.session_id})}}),t("message.complete",s=>{if(s?.replayed)return;i?.();let l=o(async()=>{Un.set(Un.get()+1);let d,u=r;try{d=(await At(Zo,{since:u??0})).data}catch{return}
 if(!d?.ok)return;Number.isFinite(d.now)&&(r=Math.max(r??0,d.now-1));let p=u??(Number.isFinite(d.now)?d.now-(performance.now()-n)/1e3-5:0),f=Array.isArray(d.presentations)?d.presentations:[],m=new Map;
-for(let h of f)h&&typeof h.gameId=="string"&&h.thisProfile!==!1&&h.t>p&&m.set(h.gameId,h);for(let h of m.values()){let b=h.buildConversation===!0||eo(h.sessionId)||eo(h.conversationId);fx(e,{gameId:h.
+for(let h of f)h&&typeof h.gameId=="string"&&h.thisProfile!==!1&&h.t>p&&m.set(h.gameId,h);for(let h of m.values()){let b=h.buildConversation===!0||eo(h.sessionId)||eo(h.conversationId);px(e,{gameId:h.
 gameId,title:h.title,note:h.note,presentedAt:h.t},{fromBuild:b,fromHistory:!0,sessionId:h.sessionId,conversationId:h.conversationId})}},"run"),c=e.setTimeout?.(()=>{l()},600);i=typeof c=="function"?c:
-null}),e.onDispose?.(()=>{for(let s of[...Xr.values()])try{s()}catch{}})}o(mx,"watchBuilds");function hx({shell:e}){let{ctx:t,hardwareOn:n,player:r}=e,{actionsReady:i}=ze(Ss);return[a(Na,{capturesOpen:r.capturesOpen,backendReady:e.backend==="ok"&&i,ctx:t,focused:r.focused,game:r.game,hardwareOn:n,
+null}),e.onDispose?.(()=>{for(let s of[...Xr.values()])try{s()}catch{}})}o(fx,"watchBuilds");function mx({shell:e}){let{ctx:t,hardwareOn:n,player:r}=e,{actionsReady:i}=ze(Ss);return[a(Na,{capturesOpen:r.capturesOpen,backendReady:e.backend==="ok"&&i,ctx:t,focused:r.focused,game:r.game,hardwareOn:n,
 onAsk:r.ask,onFull:r.fullScreen,onLater:r.later,onReload:r.reload,onToggleCaptures:r.toggleCaptures,player:r.query,rebuilt:r.rebuilt},"bar"),a(ks,{game:r.game,gameError:r.gameError,onRefresh:r.refresh,
-player:r.query,refreshing:r.query.isFetching},"notice")]}o(hx,"Emulator");var gx=`
+player:r.query,refreshing:r.query.isFetching},"notice")]}o(mx,"Emulator");var hx=`
 /* emulator: bar above ModRetro's real player */
 .cs-reload { align-items: center; background: var(--ui-bg-secondary); color: var(--ui-text-primary); display: flex; flex-wrap: wrap; gap: 12px; padding: 10px clamp(12px, 2cqi, 32px); }
 .cs-reload .dot { animation: cs-pulse 1.2s ease-in-out infinite; background: var(--ui-accent); flex: none; height: 8px; width: 8px; }
 @keyframes cs-pulse { 50% { opacity: .3; } }
 .cs-rp-bar { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; flex-wrap: wrap; gap: 6px; padding: 8px clamp(12px, 2cqi, 32px); }
-.cs-rp-focus { align-items: center; color: var(--ui-text-quaternary); display: inline-flex; font: 700 9.5px ${oe}; gap: 6px; letter-spacing: .1em; padding: 0 8px; text-transform: uppercase; }
+.cs-rp-focus { align-items: center; color: var(--ui-text-quaternary); display: inline-flex; font: 700 9.5px ${se}; gap: 6px; letter-spacing: .1em; padding: 0 8px; text-transform: uppercase; }
 .cs-rp-focus i { background: var(--ui-text-quaternary); border-radius: 50%; height: 7px; width: 7px; }
 .cs-rp-focus.on { color: var(--ui-green); }
 .cs-rp-focus.on i { background: var(--ui-green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-green) 25%, transparent); }
 .cs-rp-caps { background: var(--ui-bg-quaternary); border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; gap: 12px; overflow-x: auto; padding: 12px clamp(12px, 2cqi, 32px); }
 .cs-rp-caps figure { display: flex; flex: none; flex-direction: column; gap: 4px; margin: 0; }
 .cs-rp-caps img, .cs-rp-caps video { background: var(--ui-bg-tertiary); height: 120px; image-rendering: pixelated; }
-.cs-rp-caps figcaption { color: var(--ui-text-tertiary); font: 10px ${oe}; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-rp-caps figcaption { color: var(--ui-text-tertiary); font: 10px ${se}; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-rp-stage { height: max(560px, calc(100svh - 150px)); position: relative; }
 .cs-rp-stage.off { height: 600px; left: -99999px; pointer-events: none; position: absolute; top: 0; visibility: hidden; width: 900px; }
 .cs-rp-stage > iframe { border: 0; display: block; height: 100%; width: 100%; }
@@ -3630,67 +3617,67 @@ line-height: 1.4; padding: 5px clamp(10px, 2cqi, 20px); }
 .cs-side .cs-rp-bar, .cs-side .cs-reload { padding-left: 10px; padding-right: 10px; }
 .cs-side .cs-rp-note { margin: 8px 10px 0; }
 .cs-rp-msg { align-content: center; display: grid; gap: 14px; height: 100%; justify-items: start; margin: 0 auto; max-width: 560px; padding: 24px; }
-`;function ev({shell:e,canMovePlayer:t}){return a(px,{ctx:e.ctx,game:e.player.game,canMovePlayer:t})}o(ev,"BelowPlayer");function tv({nav:e}){return e.playing&&e.page!=="emulator"?a("i",{"aria-label":"a\
- game is loaded",className:"live",role:"img"}):null}o(tv,"EmulatorBadge");var bx={id:"emulator",label:"Emulator",Page:hx,Badge:tv,pad:"flush",BelowPlayer:ev,css:[gx],register:mx,events:{"emulator.pres\
+`;function _w({shell:e,canMovePlayer:t}){return a(ux,{ctx:e.ctx,game:e.player.game,canMovePlayer:t})}o(_w,"BelowPlayer");function $w({nav:e}){return e.playing&&e.page!=="emulator"?a("i",{"aria-label":"a\
+ game is loaded",className:"live",role:"img"}):null}o($w,"EmulatorBadge");var gx={id:"emulator",label:"Emulator",Page:mx,Badge:$w,pad:"flush",BelowPlayer:_w,css:[hx],register:fx,events:{"emulator.pres\
 ented":"The agent presented a game (chromatic_present_game): { gameId, seq, note, t, fromHistory, sessionId?, conversationId? }. Build uses the recorded time and the presenting conversation to decide \
 when to play."},slots:{"emulator.barActions":"Buttons in the bar above the player, after the keyboard light, for the user's own game (not the demo). Rendered on the Emulator page and in the emulator t\
-ab beside the chat. Props: { ctx, game, hardwareOn }."}};var nv="custom";function xx(e){let t=ve({queryKey:[L,"benchmarkModels",e.key],queryFn:o(()=>e.call("model.options",{}),"queryFn"),staleTime:6e4,refetchOnWindowFocus:!1,retry:1}),n=t.data?.providers;return fe(
-()=>{let r=Array.isArray(n)?n.filter(s=>s?.authenticated&&s.slug!==nv&&Array.isArray(s.models)&&s.models.length):[],i=Array.isArray(n);return{providers:r,known:i,failed:t.isError,available:o(s=>{let l=r.
-find(c=>c.slug===s.provider);return!i||!!(l&&(l.models.includes(s.model)||(l.total_models??0)>l.models.length))},"available")}},[n,t.isError])}o(xx,"useCatalog");var rv=600,sv=new Set(["STORE_CHANGED","FLAG_OFF"]),qs={prompt:{fields:["prompt","text"],kept:o((e,t)=>e.text===t.text,"kept")},models:{fields:["models"],kept:o((e,t)=>JSON.stringify(e.models)===JSON.
-stringify(t.models),"kept")},effort:{fields:["effort"],kept:o((e,t)=>e.effort===t.effort,"kept")}},Ax=o(e=>Object.keys(qs).find(t=>qs[t].fields.includes(e)),"groupOf"),ov={prompt:null,text:"",models:[],
-effort:"high"},vd=new Map;function iv(e,t){let n=new Set,r=new Set,i={...ov,...t},s=null,l={...i,problem:s,taken:0,alone:0},c=null,d=o(()=>{},"reread"),u=!1,p=!1,f=!1,m=0,h=0,b=0,y=0,x=null,K=o(()=>{l=
-{...i,problem:s,taken:h,alone:b},n.forEach(S=>S())},"show"),v=o(S=>{let C=JSON.stringify(i.models);for(let[R,{fields:B}]of Object.entries(qs))r.has(R)||(i={...i,...Object.fromEntries(B.filter(N=>N in S).
-map(N=>[N,S[N]]))});h+=JSON.stringify(i.models)===C?0:1},"refresh");async function E(){if(p){f=!0;return}if(u||!c||!r.size)return;let S=[...r],C=Object.fromEntries(S.flatMap(N=>qs[N].fields.map(T=>[T,
-i[T]]))),R=[];r.clear(),p=!0,f=!1;try{let N=await c(fu,{store:e,...C});if(N?.ok){s=null,R=S.filter(O=>!qs[O].fields.every(k=>k in N.setup)||!qs[O].kept(N.setup,C));let T=h;v(Object.fromEntries(Object.
-entries(N.setup).filter(([O])=>!S.includes(Ax(O))))),b=h===T?b:Date.now()}else R=S,sv.has(N?.code)?(u=!0,d()):s=N?.error||"The benchmark could not be saved.";K()}catch{R=S}finally{p=!1,y=Date.now()}let B=r.
-size>0||f;R.forEach(N=>r.add(N)),B&&E()}o(E,"send");let w=o(()=>{clearTimeout(x),x=setTimeout(()=>{E()},rv)},"later");return{get:o(()=>l,"get"),listen:o(S=>(n.add(S),()=>n.delete(S)),"listen"),change:o(
-S=>{m+="prompt"in S?1:0,Object.keys(S).forEach(C=>r.add(Ax(C))),i={...i,...S},K(),w()},"change"),choices:o(()=>m,"choices"),flush:o(()=>{clearTimeout(x),E()},"flush"),reach:o((S,C)=>{c=S,d=C},"reach"),
-answered:o((S,C)=>{u=!1,!p&&C>y&&(v(S),K()),r.size&&w()},"answered")}}o(iv,"makeDraft");function yx(e,t){let n=JSON.stringify([e,t.store]);return vd.has(n)||vd.set(n,iv(t.store,t.setup)),vd.get(n)}o(yx,
-"draftFor");function wx({ctx:e,catalog:t,models:n,full:r,settingsHere:i,onToggle:s}){let[l,c]=M(null),[d,u]=M(""),[p,f]=Hi(e),m=F(null),{providers:h}=t,b=fe(()=>Or(h),[h]),y=fe(()=>new Set(n.map(R=>ln(R.provider,
+ab beside the chat. Props: { ctx, game, hardwareOn }."}};var ev="custom";function bx(e){let t=we({queryKey:[j,"benchmarkModels",e.key],queryFn:o(()=>e.call("model.options",{}),"queryFn"),staleTime:6e4,refetchOnWindowFocus:!1,retry:1}),n=t.data?.providers;return fe(
+()=>{let r=Array.isArray(n)?n.filter(s=>s?.authenticated&&s.slug!==ev&&Array.isArray(s.models)&&s.models.length):[],i=Array.isArray(n);return{providers:r,known:i,failed:t.isError,available:o(s=>{let l=r.
+find(c=>c.slug===s.provider);return!i||!!(l&&(l.models.includes(s.model)||(l.total_models??0)>l.models.length))},"available")}},[n,t.isError])}o(bx,"useCatalog");var tv=600,nv=new Set(["STORE_CHANGED","FLAG_OFF"]),qs={prompt:{fields:["prompt","text"],kept:o((e,t)=>e.text===t.text,"kept")},models:{fields:["models"],kept:o((e,t)=>JSON.stringify(e.models)===JSON.
+stringify(t.models),"kept")},effort:{fields:["effort"],kept:o((e,t)=>e.effort===t.effort,"kept")}},xx=o(e=>Object.keys(qs).find(t=>qs[t].fields.includes(e)),"groupOf"),rv={prompt:null,text:"",models:[],
+effort:"high"},vd=new Map;function sv(e,t){let n=new Set,r=new Set,i={...rv,...t},s=null,l={...i,problem:s,taken:0,alone:0},c=null,d=o(()=>{},"reread"),u=!1,p=!1,f=!1,m=0,h=0,b=0,y=0,x=null,K=o(()=>{l=
+{...i,problem:s,taken:h,alone:b},n.forEach(S=>S())},"show"),v=o(S=>{let C=JSON.stringify(i.models);for(let[R,{fields:N}]of Object.entries(qs))r.has(R)||(i={...i,...Object.fromEntries(N.filter(B=>B in S).
+map(B=>[B,S[B]]))});h+=JSON.stringify(i.models)===C?0:1},"refresh");async function E(){if(p){f=!0;return}if(u||!c||!r.size)return;let S=[...r],C=Object.fromEntries(S.flatMap(B=>qs[B].fields.map(T=>[T,
+i[T]]))),R=[];r.clear(),p=!0,f=!1;try{let B=await c(fu,{store:e,...C});if(B?.ok){s=null,R=S.filter(O=>!qs[O].fields.every(k=>k in B.setup)||!qs[O].kept(B.setup,C));let T=h;v(Object.fromEntries(Object.
+entries(B.setup).filter(([O])=>!S.includes(xx(O))))),b=h===T?b:Date.now()}else R=S,nv.has(B?.code)?(u=!0,d()):s=B?.error||"The benchmark could not be saved.";K()}catch{R=S}finally{p=!1,y=Date.now()}let N=r.
+size>0||f;R.forEach(B=>r.add(B)),N&&E()}o(E,"send");let w=o(()=>{clearTimeout(x),x=setTimeout(()=>{E()},tv)},"later");return{get:o(()=>l,"get"),listen:o(S=>(n.add(S),()=>n.delete(S)),"listen"),change:o(
+S=>{m+="prompt"in S?1:0,Object.keys(S).forEach(C=>r.add(xx(C))),i={...i,...S},K(),w()},"change"),choices:o(()=>m,"choices"),flush:o(()=>{clearTimeout(x),E()},"flush"),reach:o((S,C)=>{c=S,d=C},"reach"),
+answered:o((S,C)=>{u=!1,!p&&C>y&&(v(S),K()),r.size&&w()},"answered")}}o(sv,"makeDraft");function Ax(e,t){let n=JSON.stringify([e,t.store]);return vd.has(n)||vd.set(n,sv(t.store,t.setup)),vd.get(n)}o(Ax,
+"draftFor");function yx({ctx:e,catalog:t,models:n,full:r,settingsHere:i,onToggle:s}){let[l,c]=M(null),[d,u]=M(""),[p,f]=Hi(e),m=F(null),{providers:h}=t,b=fe(()=>Or(h),[h]),y=fe(()=>new Set(n.map(R=>ln(R.provider,
 R.model))),[n]),x=l===Et||h.find(R=>R.slug===l)?l:h[0]?.slug??null,K=h.find(R=>R.slug===x)??null,v=d.trim().toLowerCase(),E=co(h,x,v,p),w=K?K.total_models??K.models.length:0,S=v?null:x===Et?[a("b",{children:"\
 Starred"},"b")]:K?[a("b",{title:K.name,children:K.name},"b"),a("span",{children:`· ${w} ${w===1?"model":"models"}`},"n")]:null,C=v?"No model matches.":x===Et?"No starred models.":t.failed?"Could not \
 list the models.":t.known?"No provider is connected.":"Loading…";return g("div",{"aria-label":"Add models",className:"cs-bm-panel",role:"group",children:[a(uo,{marks:b,onConnect:i?xs(()=>{}):null,onTab:o(
 R=>{c(R),u("")},"onTab"),providers:h,tab:v?null:x}),a(po,{empty:C,full:r,groups:E,head:S,many:!0,marks:b,onChoose:o(R=>s({provider:R.provider,model:R.model}),"onChoose"),onStar:o(R=>f(ln(R.provider,R.
-model)),"onStar"),picked:o(R=>y.has(ln(R.provider,R.model)),"picked"),placeholder:"Search models",query:d,search:m,setQuery:u,stars:p,withProvider:!v&&x===Et})]})}o(wx,"ModelPanel");var av=80;function Wa({what:e,items:t,chosen:n,savable:r,changed:i,busy:s,off:l=!1,onChoose:c,onSave:d,onDelete:u,children:p}){let[f,m]=M(null),h=`${e[0].toUpperCase()}${e.slice(1)}`,b=o(async(x,K)=>{
-await d(x,K)&&m(null)},"save"),y=f===null?[n?a(G,{disabled:s||l,onClick:u,size:"sm",variant:"ghost",children:"Delete"},"delete"):null,a(G,{disabled:s||l||!r||n!==null&&!i,onClick:o(()=>n?void b(n.name,
-n.id):m(""),"onClick"),size:"sm",variant:"outline",children:n?"Save changes":`Save ${e}`},"save")]:[a("input",{"aria-label":`${h} name`,autoFocus:!0,maxLength:av,onChange:o(x=>m(x.target.value),"onCha\
-nge"),onKeyDown:o(x=>{x.key==="Enter"&&f.trim()&&!s&&!l?b(f,null):x.key==="Escape"&&m(null)},"onKeyDown"),placeholder:`${h} name`,value:f},"name"),a(G,{onClick:o(()=>m(null),"onClick"),size:"sm",variant:"\
-ghost",children:"Cancel"},"cancel"),a(G,{disabled:s||l||!f.trim(),onClick:o(()=>{b(f,null)},"onClick"),size:"sm",children:"Save"},"save")];return g("div",{className:"cs-bm-bar",children:[g("select",{"\
+model)),"onStar"),picked:o(R=>y.has(ln(R.provider,R.model)),"picked"),placeholder:"Search models",query:d,search:m,setQuery:u,stars:p,withProvider:!v&&x===Et})]})}o(yx,"ModelPanel");var ov=80;function Wa({what:e,items:t,chosen:n,savable:r,changed:i,busy:s,off:l=!1,onChoose:c,onSave:d,onDelete:u,children:p}){let[f,m]=M(null),h=`${e[0].toUpperCase()}${e.slice(1)}`,b=o(async(x,K)=>{
+await d(x,K)&&m(null)},"save"),y=f===null?[n?a(W,{disabled:s||l,onClick:u,size:"sm",variant:"ghost",children:"Delete"},"delete"):null,a(W,{disabled:s||l||!r||n!==null&&!i,onClick:o(()=>n?void b(n.name,
+n.id):m(""),"onClick"),size:"sm",variant:"outline",children:n?"Save changes":`Save ${e}`},"save")]:[a("input",{"aria-label":`${h} name`,autoFocus:!0,maxLength:ov,onChange:o(x=>m(x.target.value),"onCha\
+nge"),onKeyDown:o(x=>{x.key==="Enter"&&f.trim()&&!s&&!l?b(f,null):x.key==="Escape"&&m(null)},"onKeyDown"),placeholder:`${h} name`,value:f},"name"),a(W,{onClick:o(()=>m(null),"onClick"),size:"sm",variant:"\
+ghost",children:"Cancel"},"cancel"),a(W,{disabled:s||l||!f.trim(),onClick:o(()=>{b(f,null)},"onClick"),size:"sm",children:"Save"},"save")];return g("div",{className:"cs-bm-bar",children:[g("select",{"\
 aria-label":`Saved ${e}`,disabled:s||l,onChange:o(x=>{m(null),c(x.target.value||null)},"onChange"),value:n?.id??"",children:[a("option",{value:"",children:`Unsaved ${e}`},"none"),...t.map(x=>a("option",
 {value:x.id,children:x.name},x.id))]}),p,a("span",{className:"cs-bm-grow"}),...y]})}o(Wa,"SavedBar");function Gs({call:e,store:t,reread:n}){let[r,i]=M(!1),[s,l]=M(null);return{busy:r,problem:s,forget:o(()=>l(null),"forget"),ask:o(async(d,u)=>{i(!0),l(null);try{let p=await e(d,{store:t,...u});if(p?.ok)
-return p;l(p?.error||"That did not work."),(p?.code==="STORE_CHANGED"||p?.code==="FLAG_OFF")&&n()}catch(p){l(String(p?.message??p))}finally{i(!1)}return null},"ask")}}o(Gs,"useStoreChange");var vx=24,kx=o((e,t)=>e.length===t.length&&e.every((n,r)=>n.provider===t[r].provider&&n.model===t[r].model),"sameModels");function lv({pair:e,mark:t,provider:n,missing:r,onRemove:i}){let{name:s}=nt(e.
+return p;l(p?.error||"That did not work."),(p?.code==="STORE_CHANGED"||p?.code==="FLAG_OFF")&&n()}catch(p){l(String(p?.message??p))}finally{i(!1)}return null},"ask")}}o(Gs,"useStoreChange");var wx=24,vx=o((e,t)=>e.length===t.length&&e.every((n,r)=>n.provider===t[r].provider&&n.model===t[r].model),"sameModels");function iv({pair:e,mark:t,provider:n,missing:r,onRemove:i}){let{name:s}=nt(e.
 model);return g("span",{className:`cs-bm-chip${r?" missing":""}`,title:`${e.model} · ${n?.name??e.provider}`,children:[r?a("span",{"aria-label":"Not available",className:"cs-bm-chip-mark",role:"img",
-title:"Not available",children:a(q,{name:"warning",size:12})}):a(an,{className:"cs-bm-chip-mark",letters:t,slug:e.provider}),a("span",{className:"cs-bm-chip-name",children:s}),a("button",{"aria-label":`\
-Remove ${s}`,onClick:i,title:"Remove",type:"button",children:a(q,{name:"close",size:11})})]})}o(lv,"ModelChip");function Kx({ctx:e,target:t,state:n,kept:r,draft:i,catalog:s,call:l,reread:c,show:d}){let u=n.
-lineups??[],{models:p,effort:f}=i,m=Gs({call:l,store:n.store,reread:c}),[h,b]=M(!1),[y,x]=M(null),K=n.lineups!==null&&n.asked>=i.alone,v=K?u.find(B=>y?B.id===y.id:kx(B.models,p))??null:null;U(()=>{x(null),
-n.asked<i.alone&&c()},[i.taken]);let E=fe(()=>Or(s.providers),[s.providers]),w=o(B=>{let N=p.filter(T=>T.provider!==B.provider||T.model!==B.model);(N.length<p.length||p.length<vx)&&(x({id:v?.id??null}),
-r.change({models:N.length<p.length?N:[...p,B]}))},"toggle"),S=o(async(B,N)=>{let T=await m.ask(au,{id:N,name:B,models:p});return T&&(d({lineups:T.lineups}),x({id:T.lineup})),!!T},"save"),C=o(async()=>{
-let B=await m.ask(iu,{id:v.id});B&&(d({lineups:B.lineups}),x({id:null}))},"remove"),R=o(B=>{let N=u.find(T=>T.id===B);m.forget(),x({id:N?.id??null}),N&&r.change({models:N.models})},"choose");return g(
+title:"Not available",children:a(G,{name:"warning",size:12})}):a(an,{className:"cs-bm-chip-mark",letters:t,slug:e.provider}),a("span",{className:"cs-bm-chip-name",children:s}),a("button",{"aria-label":`\
+Remove ${s}`,onClick:i,title:"Remove",type:"button",children:a(G,{name:"close",size:11})})]})}o(iv,"ModelChip");function kx({ctx:e,target:t,state:n,kept:r,draft:i,catalog:s,call:l,reread:c,show:d}){let u=n.
+lineups??[],{models:p,effort:f}=i,m=Gs({call:l,store:n.store,reread:c}),[h,b]=M(!1),[y,x]=M(null),K=n.lineups!==null&&n.asked>=i.alone,v=K?u.find(N=>y?N.id===y.id:vx(N.models,p))??null:null;U(()=>{x(null),
+n.asked<i.alone&&c()},[i.taken]);let E=fe(()=>Or(s.providers),[s.providers]),w=o(N=>{let B=p.filter(T=>T.provider!==N.provider||T.model!==N.model);(B.length<p.length||p.length<wx)&&(x({id:v?.id??null}),
+r.change({models:B.length<p.length?B:[...p,N]}))},"toggle"),S=o(async(N,B)=>{let T=await m.ask(au,{id:B,name:N,models:p});return T&&(d({lineups:T.lineups}),x({id:T.lineup})),!!T},"save"),C=o(async()=>{
+let N=await m.ask(iu,{id:v.id});N&&(d({lineups:N.lineups}),x({id:null}))},"remove"),R=o(N=>{let B=u.find(T=>T.id===N);m.forget(),x({id:B?.id??null}),B&&r.change({models:B.models})},"choose");return g(
 "div",{className:"cs-bm-box cs-bm-models",children:[g("div",{className:"cs-bm-head",children:[a("h3",{children:"Models"}),a("span",{className:"cs-bm-count",children:p.length?String(p.length):null}),a(
 "span",{className:"cs-bm-grow"}),a("span",{className:"cs-bm-label",id:"cs-bm-effort",children:"Effort"}),a("div",{"aria-labelledby":"cs-bm-effort",className:"cs-bm-effort",role:"radiogroup",children:Tr.
-map(([B,N])=>a("button",{"aria-checked":B===f,onClick:o(()=>r.change({effort:B}),"onClick"),role:"radio",type:"button",children:N},B))})]}),g("div",{"aria-label":"Lineup",className:"cs-bm-chips",role:"\
-group",children:[...p.map(B=>a(lv,{mark:E.get(B.provider)??B.provider.slice(0,1).toUpperCase(),missing:!s.available(B),onRemove:o(()=>w(B),"onRemove"),pair:B,provider:s.providers.find(N=>N.slug===B.provider)},
-`${B.provider}:${B.model}`)),g(G,{"aria-expanded":h,onClick:o(()=>b(!h),"onClick"),size:"sm",variant:"outline",children:[a(q,{name:h?"chevron-up":"add",size:12}),h?"Done":"Add models"]})]}),h?a(wx,{catalog:s,
-ctx:e,full:p.length>=vx,models:p,onToggle:w,settingsHere:t.here}):null,a(Wa,{busy:m.busy,changed:v?!kx(v.models,p):!0,chosen:v,items:u,off:!K,onChoose:R,onDelete:C,onSave:S,savable:p.length>0,what:"li\
-neup"}),m.problem?a("p",{className:"cs-bm-note",role:"alert",children:m.problem}):null]})}o(Kx,"ModelsBox");var cv=8e3;function Ex({state:e,kept:t,draft:n,call:r,reread:i,show:s}){let{prompts:l}=e,c=Gs({call:r,store:e.store,reread:i}),d=l.find(h=>h.id===n.prompt)??null,u=o(async(h,b)=>{let y=t.choices(),x=await c.
+map(([N,B])=>a("button",{"aria-checked":N===f,onClick:o(()=>r.change({effort:N}),"onClick"),role:"radio",type:"button",children:B},N))})]}),g("div",{"aria-label":"Lineup",className:"cs-bm-chips",role:"\
+group",children:[...p.map(N=>a(iv,{mark:E.get(N.provider)??N.provider.slice(0,1).toUpperCase(),missing:!s.available(N),onRemove:o(()=>w(N),"onRemove"),pair:N,provider:s.providers.find(B=>B.slug===N.provider)},
+`${N.provider}:${N.model}`)),g(W,{"aria-expanded":h,onClick:o(()=>b(!h),"onClick"),size:"sm",variant:"outline",children:[a(G,{name:h?"chevron-up":"add",size:12}),h?"Done":"Add models"]})]}),h?a(yx,{catalog:s,
+ctx:e,full:p.length>=wx,models:p,onToggle:w,settingsHere:t.here}):null,a(Wa,{busy:m.busy,changed:v?!vx(v.models,p):!0,chosen:v,items:u,off:!K,onChoose:R,onDelete:C,onSave:S,savable:p.length>0,what:"li\
+neup"}),m.problem?a("p",{className:"cs-bm-note",role:"alert",children:m.problem}):null]})}o(kx,"ModelsBox");var av=8e3;function Kx({state:e,kept:t,draft:n,call:r,reread:i,show:s}){let{prompts:l}=e,c=Gs({call:r,store:e.store,reread:i}),d=l.find(h=>h.id===n.prompt)??null,u=o(async(h,b)=>{let y=t.choices(),x=await c.
 ask(cu,{id:b,name:h,text:n.text});return x&&(s({prompts:x.prompts}),t.choices()===y&&t.change({prompt:x.prompt})),!!x},"save"),p=o(async()=>{let{id:h}=d,b=await c.ask(lu,{id:h});b&&(s({prompts:b.prompts}),
 t.get().prompt===h&&t.change({prompt:null}))},"remove"),f=o(h=>{let b=l.find(y=>y.id===h);c.forget(),t.change(b?{prompt:b.id,text:b.text}:{prompt:null})},"choose"),m=c.problem||n.problem;return g("div",
-{className:"cs-bm-box cs-bm-prompt",children:[a("textarea",{"aria-label":"Prompt",maxLength:cv,onChange:o(h=>t.change({text:h.target.value}),"onChange"),placeholder:"Describe the game to make",rows:6,
+{className:"cs-bm-box cs-bm-prompt",children:[a("textarea",{"aria-label":"Prompt",maxLength:av,onChange:o(h=>t.change({text:h.target.value}),"onChange"),placeholder:"Describe the game to make",rows:6,
 value:n.text}),a(Wa,{busy:c.busy,changed:d?.text!==n.text,chosen:d,items:l,onChoose:f,onDelete:p,onSave:u,savable:!!n.text.trim(),what:"prompt"}),m?a("p",{className:"cs-bm-note",role:"alert",children:m}):
-null]})}o(Ex,"PromptBox");var dv={waiting:"Waiting",running:"Running",finished:"Finished",failed:"Failed",stopped:"Stopped",not_run:"Not run",interrupted:"Interrupted"},uv=2e3,pv="plugin.hermretro.benchmark",Sx=o(()=>yr().replaceAll(
-"-","").slice(0,16),"requestId");function Nx({target:e,state:t,draft:n,reread:r}){let i=Gs({call:e.call,store:t.store,reread:r}),[s,l]=M(Sx),c=ve({queryKey:[L,"benchmarkRuns",e.key,t.store],queryFn:o(
-()=>e.call(pu,{store:t.store}),"queryFn"),refetchInterval:o(b=>b.state.data?.batches?.[0]?.state==="running"?uv:!1,"refetchInterval"),refetchOnWindowFocus:!1,retry:1}),{refetch:d}=c;U(()=>typeof P.onEvent==
-"function"?P.onEvent(pv,()=>{d()}):void 0,[d]);let u=c.data?.ok?c.data.batches[0]??null:null,p=u?.state==="running",f=t.prompts.find(b=>b.id===n.prompt&&b.text===n.text),m=o(async()=>{await i.ask(du,{
-request:s,prompt:{name:f?.name??null,text:n.text},models:n.models,effort:n.effort})&&l(Sx()),d()},"run"),h=o(async()=>{await i.ask(uu,{batch:u.id}),d()},"stop");return g("div",{className:"cs-bm-run",children:[
-g("div",{className:"cs-bm-bar",children:[a(G,{disabled:i.busy||p||!c.data?.ok||!n.text.trim()||!n.models.length,onClick:m,size:"sm",children:"Run"}),p?a(G,{disabled:i.busy,onClick:h,size:"sm",variant:"\
+null]})}o(Kx,"PromptBox");var lv={waiting:"Waiting",running:"Running",finished:"Finished",failed:"Failed",stopped:"Stopped",not_run:"Not run",interrupted:"Interrupted"},cv=2e3,dv="plugin.hermretro.benchmark",Ex=o(()=>yr().replaceAll(
+"-","").slice(0,16),"requestId");function Sx({target:e,state:t,draft:n,reread:r}){let i=Gs({call:e.call,store:t.store,reread:r}),[s,l]=M(Ex),c=we({queryKey:[j,"benchmarkRuns",e.key,t.store],queryFn:o(
+()=>e.call(pu,{store:t.store}),"queryFn"),refetchInterval:o(b=>b.state.data?.batches?.[0]?.state==="running"?cv:!1,"refetchInterval"),refetchOnWindowFocus:!1,retry:1}),{refetch:d}=c;U(()=>typeof P.onEvent==
+"function"?P.onEvent(dv,()=>{d()}):void 0,[d]);let u=c.data?.ok?c.data.batches[0]??null:null,p=u?.state==="running",f=t.prompts.find(b=>b.id===n.prompt&&b.text===n.text),m=o(async()=>{await i.ask(du,{
+request:s,prompt:{name:f?.name??null,text:n.text},models:n.models,effort:n.effort})&&l(Ex()),d()},"run"),h=o(async()=>{await i.ask(uu,{batch:u.id}),d()},"stop");return g("div",{className:"cs-bm-run",children:[
+g("div",{className:"cs-bm-bar",children:[a(W,{disabled:i.busy||p||!c.data?.ok||!n.text.trim()||!n.models.length,onClick:m,size:"sm",children:"Run"}),p?a(W,{disabled:i.busy,onClick:h,size:"sm",variant:"\
 outline",children:"Stop"}):null]}),i.problem?a("p",{className:"cs-bm-note",role:"alert",children:i.problem}):null,u?a("ol",{"aria-label":u.id,className:"cs-bm-runs",children:u.runs.map(b=>g("li",{"dat\
-a-state":b.state,children:[a("span",{children:nt(b.model).name}),a("span",{className:"cs-bm-state",children:dv[b.state]??b.state})]},b.folder))}):null]})}o(Nx,"RunBox");function Bx({ctx:e,target:t,state:n,reread:r,show:i}){let s=yx(t.key,n),l=re(s),c=xx(t),d={call:t.call,draft:l,kept:s,reread:r,show:i,state:n};U(()=>s.reach(t.call,r)),U(()=>s.answered(n.setup,n.asked),
-[s,n.setup,n.asked]),U(()=>()=>s.flush(),[s]);let u="models"in n.setup;return[a(Ex,d,"prompt"),u?a(Kx,{...d,catalog:c,ctx:e,target:t},"models"):null,u?a(Nx,{draft:l,reread:r,state:n,target:t},"run"):null]}
-o(Bx,"Setup");function Cx(){let e=Be(),t=ct(),n=t?.route??null;return{here:!!t&&!n,key:JSON.stringify([n?.connectionId??e.connectionId,!!t]),call:o(async(r,i={})=>{if(!t)throw new $t;if(Be()!==e)throw new Error("Th\
-e connection changed.");return n?P.requestProfile(n,r,i):P.request(r,i)},"call")}}o(Cx,"benchmarkTarget");function Rx({shell:e}){let t=De(),n=Cx(),r=[L,"benchmark",n.key],i=ve({queryKey:r,queryFn:o(async()=>{let l=Date.now();return{...await n.call(ou),asked:l}},"queryFn"),refetchOnWindowFocus:!1,retry:1}),
-s=a(ys,{title:"Benchmark"},"head");return i.data?.ok?[s,a(Bx,{ctx:e.ctx,target:n,state:i.data,reread:o(()=>{i.refetch()},"reread"),show:o(l=>t.setQueryData(r,c=>c?.ok?{...c,...l}:c),"show")},`${n.key}\
+a-state":b.state,children:[a("span",{children:nt(b.model).name}),a("span",{className:"cs-bm-state",children:lv[b.state]??b.state})]},b.folder))}):null]})}o(Sx,"RunBox");function Nx({ctx:e,target:t,state:n,reread:r,show:i}){let s=Ax(t.key,n),l=ne(s),c=bx(t),d={call:t.call,draft:l,kept:s,reread:r,show:i,state:n};U(()=>s.reach(t.call,r)),U(()=>s.answered(n.setup,n.asked),
+[s,n.setup,n.asked]),U(()=>()=>s.flush(),[s]);let u="models"in n.setup;return[a(Kx,d,"prompt"),u?a(kx,{...d,catalog:c,ctx:e,target:t},"models"):null,u?a(Sx,{draft:l,reread:r,state:n,target:t},"run"):null]}
+o(Nx,"Setup");function Bx(){let e=Be(),t=ct(),n=t?.route??null;return{here:!!t&&!n,key:JSON.stringify([n?.connectionId??e.connectionId,!!t]),call:o(async(r,i={})=>{if(!t)throw new $t;if(Be()!==e)throw new Error("Th\
+e connection changed.");return n?P.requestProfile(n,r,i):P.request(r,i)},"call")}}o(Bx,"benchmarkTarget");function Cx({shell:e}){let t=De(),n=Bx(),r=[j,"benchmark",n.key],i=we({queryKey:r,queryFn:o(async()=>{let l=Date.now();return{...await n.call(ou),asked:l}},"queryFn"),refetchOnWindowFocus:!1,retry:1}),
+s=a(ys,{title:"Benchmark"},"head");return i.data?.ok?[s,a(Nx,{ctx:e.ctx,target:n,state:i.data,reread:o(()=>{i.refetch()},"reread"),show:o(l=>t.setQueryData(r,c=>c?.ok?{...c,...l}:c),"show")},`${n.key}\
  ${i.data.store}`)]:i.data||i.isError?[s,a("p",{className:"cs-bm-note",role:"alert",children:i.data?.error||i.error?.message||"The benchmark could not be read."},"note")]:[s,a(Fe,{quiet:!0,children:"R\
-eading your prompts…"},"wait")]}o(Rx,"Benchmark");var Mx=`
+eading your prompts…"},"wait")]}o(Cx,"Benchmark");var Rx=`
 /* benchmark: the prompt box and the models box */
 .cs-bm-box { background: var(--ui-bg-secondary); border: 1px solid var(--ui-stroke-secondary); border-radius: 12px; display: flex; flex-direction: column; gap: 10px; max-width: 860px; padding: 14px 16\
 px 12px; }
@@ -3702,14 +3689,14 @@ width: 100%; }
 .cs-bm-bar { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
 .cs-bm-bar select, .cs-bm-bar input { background: var(--ui-bg-quaternary); border: 1px solid transparent; border-radius: 6px; color: var(--ui-text-primary); font: inherit; font-size: 13px; height: 30p\
 x; max-width: 260px; min-width: 0; padding: 0 10px; }
-.cs-bm-bar input { flex: 1 1 160px; font: 12.5px ${oe}; }
+.cs-bm-bar input { flex: 1 1 160px; font: 12.5px ${se}; }
 .cs-bm-bar select:focus-visible, .cs-bm-bar input:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
 .cs-bm-grow { flex: 1; }
 .cs-bm-note { color: var(--ui-text-secondary); font-size: 13px; margin: 0; }
 /* the models box: its heading with the effort, the lineup's chips, the panel that adds models */
 .cs-bm-head { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-bm-head h3, .cs-bm-label { color: var(--ui-text-tertiary); font: 700 11px/1 ${oe}; letter-spacing: .1em; margin: 0; text-transform: uppercase; }
-.cs-bm-count { color: var(--ui-text-quaternary); font: 700 11px/1 ${oe}; }
+.cs-bm-head h3, .cs-bm-label { color: var(--ui-text-tertiary); font: 700 11px/1 ${se}; letter-spacing: .1em; margin: 0; text-transform: uppercase; }
+.cs-bm-count { color: var(--ui-text-quaternary); font: 700 11px/1 ${se}; }
 .cs-bm-effort { background: var(--ui-bg-quaternary); border-radius: 7px; display: flex; flex-wrap: wrap; padding: 2px; }
 .cs-bm-effort button { appearance: none; background: transparent; border: 0; border-radius: 5px; color: var(--ui-text-tertiary); cursor: pointer; font: inherit; font-size: 12px; padding: 3px 9px; }
 .cs-bm-effort button:hover { color: var(--ui-text-primary); }
@@ -3731,34 +3718,34 @@ x; justify-content: center; width: 20px; }
 .cs-bm-runs { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 0; padding: 0; }
 .cs-bm-runs li { align-items: center; border-radius: 6px; color: var(--ui-text-primary); display: flex; font-size: 13px; gap: 12px; justify-content: space-between; padding: 5px 10px; }
 .cs-bm-runs li:nth-child(odd) { background: var(--ui-bg-secondary); }
-.cs-bm-state { color: var(--ui-text-tertiary); font: 700 11px/1 ${oe}; letter-spacing: .06em; text-transform: uppercase; }
+.cs-bm-state { color: var(--ui-text-tertiary); font: 700 11px/1 ${se}; letter-spacing: .06em; text-transform: uppercase; }
 .cs-bm-runs li[data-state='running'] .cs-bm-state { color: var(--ui-accent); }
-`;var Px={id:"benchmark",label:"Benchmark",Page:Rx,css:[Mx],flag:"benchmark"};var kd=[mb,Ag,bx,Px];var Tx=Object.freeze({benchmark:{hides:"the Benchmark page",setting:!1}}),Ox=o(e=>new Set(Array.isArray(e?.flags)?e.flags:[]),"flagsOn");var fv=new Set(["id","label","Page","tabs","Badge","pad","BelowPlayer","css","events","listens","slots","contributes","register","flag"]),mv=new Set(["id","label","Page","css","events","listens","slot\
-s","contributes","flag"]),Ix=/^[a-z][a-z0-9-]*$/,hv=/^[a-z][a-z0-9-]*\.[a-zA-Z][a-zA-Z0-9]*$/,Ws=o(e=>typeof e=="function","isFunction");function gv(e,t=Tx){let n=[],r=new Set,i={events:new Set,slots:new Set},
+`;var Mx={id:"benchmark",label:"Benchmark",Page:Cx,css:[Rx],flag:"benchmark"};var kd=[fb,xg,gx,Mx];var Px=Object.freeze({benchmark:{hides:"the Benchmark page",setting:!1}}),Tx=o(e=>new Set(Array.isArray(e?.flags)?e.flags:[]),"flagsOn");var uv=new Set(["id","label","Page","tabs","Badge","pad","BelowPlayer","css","events","listens","slots","contributes","register","flag"]),pv=new Set(["id","label","Page","css","events","listens","slot\
+s","contributes","flag"]),Ox=/^[a-z][a-z0-9-]*$/,fv=/^[a-z][a-z0-9-]*\.[a-zA-Z][a-zA-Z0-9]*$/,Ws=o(e=>typeof e=="function","isFunction");function mv(e,t=Px){let n=[],r=new Set,i={events:new Set,slots:new Set},
 s=[];e.forEach((l,c)=>{let d=`page/pages/${l?.id??`<#${c}>`}/index.js`;if(!l||typeof l!="object"){n.push(`page/pages/index.js lists something that is not a page descriptor at position ${c+1}`);return}
-(!Ix.test(l.id??"")||r.has(l.id))&&n.push(`${d}: id must be a unique lowercase name, got ${JSON.stringify(l.id)}`);let u=Array.isArray(l.tabs)?l.tabs:[],p=l.flag!=null||!Ws(l.Page)&&u.length>0&&u.every(
-m=>m?.flag!=null);c===0&&p&&n.push(`${d}: the first page cannot be hidden (no flag, and its own Page or a tab without a flag): a hidden page falls back to it`),r.add(l.id),s.push(...Dx(l,d,fv,n,t,p).map(
-m=>({...m,owner:l.id}))),!Ws(l.Page)&&!u.length&&n.push(`${d}: give the page a Page component, or tabs`);let f=new Set;for(let m of u){let h=`${d} (tab ${m?.id})`;(!Ix.test(m?.id??"")||f.has(m.id))&&n.
-push(`${h}: tab id must be a unique lowercase name within the page`),Ws(m?.Page)||n.push(`${h}: a tab needs a Page component`),f.add(m?.id),s.push(...Dx(m??{},h,mv,n,t,p||m?.flag!=null).map(b=>({...b,
-owner:l.id})))}});for(let{kind:l,name:c,where:d,owner:u}of s.filter(p=>p.kind==="events"||p.kind==="slots"))!hv.test(c)||!c.startsWith(`${u}.`)?n.push(`${d}: ${l} "${c}" must be named "${u}.<name>" (t\
+(!Ox.test(l.id??"")||r.has(l.id))&&n.push(`${d}: id must be a unique lowercase name, got ${JSON.stringify(l.id)}`);let u=Array.isArray(l.tabs)?l.tabs:[],p=l.flag!=null||!Ws(l.Page)&&u.length>0&&u.every(
+m=>m?.flag!=null);c===0&&p&&n.push(`${d}: the first page cannot be hidden (no flag, and its own Page or a tab without a flag): a hidden page falls back to it`),r.add(l.id),s.push(...Ix(l,d,uv,n,t,p).map(
+m=>({...m,owner:l.id}))),!Ws(l.Page)&&!u.length&&n.push(`${d}: give the page a Page component, or tabs`);let f=new Set;for(let m of u){let h=`${d} (tab ${m?.id})`;(!Ox.test(m?.id??"")||f.has(m.id))&&n.
+push(`${h}: tab id must be a unique lowercase name within the page`),Ws(m?.Page)||n.push(`${h}: a tab needs a Page component`),f.add(m?.id),s.push(...Ix(m??{},h,pv,n,t,p||m?.flag!=null).map(b=>({...b,
+owner:l.id})))}});for(let{kind:l,name:c,where:d,owner:u}of s.filter(p=>p.kind==="events"||p.kind==="slots"))!fv.test(c)||!c.startsWith(`${u}.`)?n.push(`${d}: ${l} "${c}" must be named "${u}.<name>" (t\
 he owning page's id, a dot, a camelCase name)`):i[l].has(c)&&n.push(`${d}: ${l} "${c}" is declared twice; one page owns each name`),i[l].add(c);for(let{kind:l,name:c,where:d,value:u}of s)l==="listens"&&
 !i.events.has(c)?n.push(`${d}: listens to "${c}", which no page declares in events`):l==="listens"&&!Ws(u)?n.push(`${d}: listens["${c}"] must be a function (payload, ctx) => ...`):l==="contributes"&&!i.
 slots.has(c)?n.push(`${d}: contributes to "${c}", which no page declares in slots`):l==="contributes"&&!(Array.isArray(u)&&u.length&&u.every(Ws))&&n.push(`${d}: contributes["${c}"] must be a list of c\
-omponents`);return n}o(gv,"pageProblems");function Dx(e,t,n,r,i,s){for(let c of Object.keys(e))n.has(c)||r.push(`${t}: unknown field "${c}" (known: ${[...n].join(", ")})`);(typeof e.label!="string"||!e.
+omponents`);return n}o(mv,"pageProblems");function Ix(e,t,n,r,i,s){for(let c of Object.keys(e))n.has(c)||r.push(`${t}: unknown field "${c}" (known: ${[...n].join(", ")})`);(typeof e.label!="string"||!e.
 label)&&r.push(`${t}: label must be the text its nav segment or tab shows`);for(let c of["Badge","BelowPlayer","register"])e[c]!=null&&!Ws(e[c])&&r.push(`${t}: ${c} must be a function`);if(e.flag!=null&&
 (typeof e.flag!="string"||!Object.hasOwn(i,e.flag))&&r.push(`${t}: flag ${JSON.stringify(e.flag)} is not in app/flags.js (known: ${Object.keys(i).join(", ")||"none"})`),s)for(let c of["listens","contr\
 ibutes","register"].filter(d=>e[d]!=null))r.push(`${t}: a page or tab flags can hide cannot have ${c}: it would run for users who cannot see it. FIX: add it when the flag ships`);e.css!=null&&!(Array.
 isArray(e.css)&&e.css.every(c=>typeof c=="string"))&&r.push(`${t}: css must be a list of stylesheet strings`);let l=[];for(let c of["events","slots","listens","contributes"])for(let[d,u]of Object.entries(
 e[c]??{}))(c==="events"||c==="slots")&&(typeof u!="string"||!u)&&r.push(`${t}: ${c}["${d}"] needs a one-line description (what it is, the payload or props)`),l.push({kind:c,name:d,value:u,where:t});return l}
-o(Dx,"describe");function bv(e,{events:t,slots:n}){let r=gv(e);if(r.length)throw new Error(`the page registry has problems:
+o(Ix,"describe");function hv(e,{events:t,slots:n}){let r=mv(e);if(r.length)throw new Error(`the page registry has problems:
   ${r.join(`
   `)}
 FIX: see .agents/skills/hermretro-dev-page/references/adding.md, "Adding to the page"`);let i=e.flatMap(s=>[{owner:s.id,item:s},...(s.tabs??[]).map(l=>({owner:s.id,item:l}))]);for(let{owner:s,item:l}of i)
 Object.entries(l.events??{}).forEach(([c,d])=>t.declare(c,s,d)),Object.entries(l.slots??{}).forEach(([c,d])=>n.declare(c,s,d));for(let{owner:s,item:l}of i)Object.entries(l.contributes??{}).forEach(([c,
 d])=>d.forEach(u=>n.fill(c,u,s)));return{pages:e,listeners:i.flatMap(({owner:s,item:l})=>Object.entries(l.listens??{}).map(([c,d])=>({name:c,fn:d,owner:s}))),registers:e.filter(s=>s.register).map(s=>s.
-register)}}o(bv,"wirePages");var Ed=bv(kd,{events:Vs,slots:Wc});cx(kd);var Ux=Ed.pages,qx=o(e=>Ux.find(t=>t.id===e)??null,"pageById");function Gx(e,t=Ux){let n=o(r=>r.flag==null||e.has(r.flag),"shown");
-return t.filter(n).flatMap(r=>{let i=r.tabs?.filter(n);return!i||i.length===r.tabs.length?[r]:i.length||r.Page?[{...r,tabs:i}]:[]})}o(Gx,"visiblePages");var Kd=[];function Wx(e){Kd.forEach(t=>t()),Kd=
-[];for(let t of Ed.registers)t(e);for(let{name:t,fn:n}of Ed.listeners)Kd.push(Vs.on(t,r=>n(r,e)))}o(Wx,"startPages");var zx=`
+register)}}o(hv,"wirePages");var Ed=hv(kd,{events:Vs,slots:Wc});lx(kd);var Dx=Ed.pages,Ux=o(e=>Dx.find(t=>t.id===e)??null,"pageById");function qx(e,t=Dx){let n=o(r=>r.flag==null||e.has(r.flag),"shown");
+return t.filter(n).flatMap(r=>{let i=r.tabs?.filter(n);return!i||i.length===r.tabs.length?[r]:i.length||r.Page?[{...r,tabs:i}]:[]})}o(qx,"visiblePages");var Kd=[];function Gx(e){Kd.forEach(t=>t()),Kd=
+[];for(let t of Ed.registers)t(e);for(let{name:t,fn:n}of Ed.listeners)Kd.push(Vs.on(t,r=>n(r,e)))}o(Gx,"startPages");var Wx=`
 .cs-rst-page { display: flex; flex-direction: column; gap: 8px; }
 .cs-rst-head { color: var(--ui-text-tertiary); font-size: 11.5px; font-weight: 600; letter-spacing: .06em; margin: 8px 0 0; text-transform: uppercase; }
 .cs-rst-card { border-radius: 8px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-red) 40%, transparent); padding: 0 14px; }
@@ -3796,69 +3783,69 @@ return t.filter(n).flatMap(r=>{let i=r.tabs?.filter(n);return!i||i.length===r.ta
 @media (max-width: 520px) { .cs-rst-cols { grid-template-columns: 1fr; } .cs-rst-part > :last-child { width: 120px; } }
 `;var Zr=[{id:"games",label:"Games"},{id:"history",label:"Build history"},{id:"chats",label:"Studio chats"},{id:"profile",label:"Studio profile"},{id:"settings",label:"Plugin settings"},{id:"toolchain",
 label:"Toolchain & engine"},{id:"logs",label:"Logs & captures"}],za=Object.fromEntries(Zr.map(e=>[e.id,e.id==="games"?"keep":"delete"]));function Uo(e){return e?.route?.connectionId||P.activeConnectionId?.()||
-"local"}o(Uo,"connectionOf");function Bd(){try{return P.state.profile?.get?.()??null}catch{return null}}o(Bd,"appProfile");var Do="resetDone",Fx=["history","logs","games","chats","settings","toolchain"],
-xv=6e5,Nd=o(e=>Zr.find(t=>t.id===e)?.label??e,"label");function jx(e,t={}){let n={...e},r={};for(let[l,c]of Object.entries(t))c&&(n[l]="keep",r[l]=c);let i=o((l,c,d)=>{n[l]==="delete"&&!r[c]&&(n[c]="d\
+"local"}o(Uo,"connectionOf");function Bd(){try{return P.state.profile?.get?.()??null}catch{return null}}o(Bd,"appProfile");var Do="resetDone",zx=["history","logs","games","chats","settings","toolchain"],
+gv=6e5,Nd=o(e=>Zr.find(t=>t.id===e)?.label??e,"label");function Fx(e,t={}){let n={...e},r={};for(let[l,c]of Object.entries(t))c&&(n[l]="keep",r[l]=c);let i=o((l,c,d)=>{n[l]==="delete"&&!r[c]&&(n[c]="d\
 elete",r[c]=d)},"takes");i("profile","chats","Deleted with the studio profile"),i("profile","settings","Deleted with the studio profile"),i("profile","history","Deleted with the studio profile"),i("ga\
 mes","history","Deleted with Games");let s={};return n.games==="delete"&&n.logs!=="delete"&&!r.logs&&(s.logs="Game captures go with Games"),n.chats==="delete"&&n.history!=="delete"&&!r.history&&(s.history=
-"Numbered builds go with the chats"),{choices:n,forced:r,notes:s}}o(jx,"settleChoices");function Cd(e){let t=o(n=>e[n]==="delete"&&!(n==="chats"&&e.profile==="delete"),"deleted");return[{id:"stop",label:"\
-Stopping the studio"},...Fx.filter(t).map(n=>({id:n,label:Nd(n)})),...t("profile")?[{id:"profile",label:Nd("profile")}]:[],{id:"update",label:"Updating hermretro"}]}o(Cd,"resetSteps");async function Av(e,t){
-if(typeof P.deleteProfile!="function")throw new Error("This Hermes cannot delete a profile from a plugin. Update Hermes, then try again.");await P.deleteProfile(e.route??we),Ou(t,e.route)}o(Av,"delete\
-StudioProfile");async function Sd(e,t){let n=await qt(e,Ru,{part:t},xv);if(!n?.ok)throw Object.assign(new Error(n?.error||`${Nd(t)} could not be deleted.`),{removed:Number(n?.removed_bytes)||0,partly:!!n?.
-partly});return Number(n.removed_bytes)||0}o(Sd,"backendPart");function Lx(e){try{let t=e.storage.get(Do,null);return t&&typeof t=="object"?t:null}catch{return null}}o(Lx,"pendingReset");function Rd(e){
-br(e,Do,null)}o(Rd,"forgetReset");function yv(e,t){return!e.profile||e.profile===t.profile&&e.connectionId===Uo(t)}o(yv,"sameInstall");function wv(e,t){try{return e.storage.get(t,null)}catch{return null}}
-o(wv,"stored");function br(e,t,n){try{e.storage.set(t,n)}catch{}}o(br,"remember");async function Yx({ctx:e,choices:t,here:n,ambient:r,target:i,studio:s,install:l,version:c,onStep:d=o(()=>{},"onStep")}){
+"Numbered builds go with the chats"),{choices:n,forced:r,notes:s}}o(Fx,"settleChoices");function Cd(e){let t=o(n=>e[n]==="delete"&&!(n==="chats"&&e.profile==="delete"),"deleted");return[{id:"stop",label:"\
+Stopping the studio"},...zx.filter(t).map(n=>({id:n,label:Nd(n)})),...t("profile")?[{id:"profile",label:Nd("profile")}]:[],{id:"update",label:"Updating hermretro"}]}o(Cd,"resetSteps");async function bv(e,t){
+if(typeof P.deleteProfile!="function")throw new Error("This Hermes cannot delete a profile from a plugin. Update Hermes, then try again.");await P.deleteProfile(e.route??ye),Ou(t,e.route)}o(bv,"delete\
+StudioProfile");async function Sd(e,t){let n=await qt(e,Ru,{part:t},gv);if(!n?.ok)throw Object.assign(new Error(n?.error||`${Nd(t)} could not be deleted.`),{removed:Number(n?.removed_bytes)||0,partly:!!n?.
+partly});return Number(n.removed_bytes)||0}o(Sd,"backendPart");function jx(e){try{let t=e.storage.get(Do,null);return t&&typeof t=="object"?t:null}catch{return null}}o(jx,"pendingReset");function Rd(e){
+br(e,Do,null)}o(Rd,"forgetReset");function xv(e,t){return!e.profile||e.profile===t.profile&&e.connectionId===Uo(t)}o(xv,"sameInstall");function Av(e,t){try{return e.storage.get(t,null)}catch{return null}}
+o(Av,"stored");function br(e,t,n){try{e.storage.set(t,n)}catch{}}o(br,"remember");async function Lx({ctx:e,choices:t,here:n,ambient:r,target:i,studio:s,install:l,version:c,onStep:d=o(()=>{},"onStep")}){
 let u=Be(),p=Cd(t),f=new Set,m=o(()=>Zr.filter(y=>!f.has(y.id)).map(y=>y.label),"kept"),h={deleted:0,kept:m(),failed:null,update:null,from:c,here:n,ambient:r,install:l},b=t.profile==="delete";for(let[
-y,x]of p.entries()){d(y);try{if(x.id!=="update"&&!f.has("profile")){let K=await Xt(s);if(K.length)throw new Error(Ds(K,"reset hermretro"))}if(x.id==="stop")await Sd(i,"stop");else if(Fx.includes(x.id))
-h.deleted+=await Sd(i,x.id);else if(x.id==="profile")await Av(s,u),f.add("profile").add("chats").add("history").add("settings"),h.kept=m(),h.ambient===we&&(h.ambient="default"),l&&await Sd(l,"links");else if(l){
-let K=wv(e,Qt);if(K&&!yv(K,l))throw new Error("Another hermretro update is unfinished. Finish it on the hermretro page first.");let v=o(E=>br(e,Qt,{at:Date.now(),error:E,connectionId:Uo(l),profile:l.profile}),
+y,x]of p.entries()){d(y);try{if(x.id!=="update"&&!f.has("profile")){let K=await Xt(s);if(K.length)throw new Error(Ds(K,"reset hermretro"))}if(x.id==="stop")await Sd(i,"stop");else if(zx.includes(x.id))
+h.deleted+=await Sd(i,x.id);else if(x.id==="profile")await bv(s,u),f.add("profile").add("chats").add("history").add("settings"),h.kept=m(),h.ambient===ye&&(h.ambient="default"),l&&await Sd(l,"links");else if(l){
+let K=Av(e,Qt);if(K&&!xv(K,l))throw new Error("Another hermretro update is unfinished. Finish it on the hermretro page first.");let v=o(E=>br(e,Qt,{at:Date.now(),error:E,connectionId:Uo(l),profile:l.profile}),
 "mark");br(e,Do,h),h.update=await xa({install:l,resume:!!K,studio:b?null:s,busy:o(()=>Xt(b?null:s),"busy"),confirmInstallIdle:o(async()=>null,"confirmInstallIdle"),installed:o(()=>v(null),"installed"),
 refused:o(()=>br(e,Qt,null),"refused"),remember:o(E=>{br(e,Qt,null),br(e,hr,{...E,from:c}),br(e,Do,{...h,update:{kind:"updated",restart:E.restart}})},"remember")}),h.update.kind==="partial"&&v(h.update.
 error??null)}}catch(K){h.failed={step:x.label,error:String(K?.message??K)},h.deleted+=K?.removed??0,K?.partly&&(f.add(x.id),h.kept=m());break}x.id!=="stop"&&x.id!=="update"&&(f.add(x.id),h.kept=m())}return h.
-update&&br(e,Do,h),h}o(Yx,"runReset");var vv=[{id:"keep",label:"Keep"},{id:"delete",label:"Delete"}],Vx="reset";function kv(e,t){let n=t[e]??{},r=n.bytes>0?pt(n.bytes):null;return e==="games"?[`${n.count??0} ${n.count===1?"game":"games"}`,
-r].filter(Boolean).join(" · "):e==="chats"?n.count==null?null:`${n.count} ${n.count===1?"chat":"chats"}`:e==="profile"?"Model, sign-in, SOUL":r}o(kv,"detail");function Kv({reset:e}){let{parts:t}=e.context;
-return a("ul",{className:"cs-rst-parts",children:Zr.map(({id:n,label:r})=>g("li",{className:"cs-rst-part",children:[g("div",{className:"cs-rst-name",children:[a("b",{children:r}),a("span",{children:[kv(
-n,t),e.forced[n]??e.notes[n]].filter(Boolean).join(" · ")})]}),a("div",{"aria-label":r,role:"group",children:a(Jd,{"aria-label":r,disabled:!!e.forced[n],onChange:o(i=>e.choose(n,i),"onChange"),options:vv,
-sizing:"equal",value:e.choices[n]})})]},n))})}o(Kv,"Choose");function Hx({title:e,kind:t,ids:n,parts:r,notes:i={}}){return g("div",{className:"cs-rst-col","data-kind":t,children:[a("h4",{children:e}),
-a("ul",{children:n.map(s=>g("li",{children:[a("span",{children:Zr.find(l=>l.id===s).label}),a("span",{children:i[s]??(r[s]?.bytes>0?pt(r[s].bytes):"")})]},s))})]})}o(Hx,"Column");function Ev({reset:e}){
-let t=Zr.map(r=>r.id),{parts:n}=e.context;return g("div",{className:"cs-rst-confirm",children:[g("div",{className:"cs-rst-cols",children:[a(Hx,{title:"Delete",kind:"delete",ids:t.filter(r=>e.choices[r]===
-"delete"),parts:n}),a(Hx,{title:"Keep",kind:"keep",ids:t.filter(r=>e.choices[r]!=="delete"),parts:n,notes:e.notes})]}),g("label",{className:"cs-rst-type",children:[g("span",{children:["Type ",a("b",{children:Vx})]}),
-a(Ho,{autoFocus:!0,onChange:o(r=>e.type(r.target.value),"onChange"),value:e.typed})]})]})}o(Ev,"Confirm");function Sv({reset:e}){return g("div",{children:[a("div",{className:"cs-rst-bar",children:a("i",
-{style:{width:`${(e.step+1)/e.steps.length*100}%`}})}),a("ol",{className:"cs-rst-steps",children:e.steps.map((t,n)=>g("li",{"data-state":n<e.step?"done":n===e.step?"now":"todo",children:[n<e.step?a(q,
-{name:"check",size:13}):n===e.step?a(q,{name:"loading",size:13,spinning:!0}):a("i",{}),t.label]},t.id))})]})}o(Sv,"Steps");function Nv(e,t,n){switch(e?.kind){case"updated":return e.restart?"Updated. R\
+update&&br(e,Do,h),h}o(Lx,"runReset");var yv=[{id:"keep",label:"Keep"},{id:"delete",label:"Delete"}],Hx="reset";function wv(e,t){let n=t[e]??{},r=n.bytes>0?pt(n.bytes):null;return e==="games"?[`${n.count??0} ${n.count===1?"game":"games"}`,
+r].filter(Boolean).join(" · "):e==="chats"?n.count==null?null:`${n.count} ${n.count===1?"chat":"chats"}`:e==="profile"?"Model, sign-in, SOUL":r}o(wv,"detail");function vv({reset:e}){let{parts:t}=e.context;
+return a("ul",{className:"cs-rst-parts",children:Zr.map(({id:n,label:r})=>g("li",{className:"cs-rst-part",children:[g("div",{className:"cs-rst-name",children:[a("b",{children:r}),a("span",{children:[wv(
+n,t),e.forced[n]??e.notes[n]].filter(Boolean).join(" · ")})]}),a("div",{"aria-label":r,role:"group",children:a(Jd,{"aria-label":r,disabled:!!e.forced[n],onChange:o(i=>e.choose(n,i),"onChange"),options:yv,
+sizing:"equal",value:e.choices[n]})})]},n))})}o(vv,"Choose");function Yx({title:e,kind:t,ids:n,parts:r,notes:i={}}){return g("div",{className:"cs-rst-col","data-kind":t,children:[a("h4",{children:e}),
+a("ul",{children:n.map(s=>g("li",{children:[a("span",{children:Zr.find(l=>l.id===s).label}),a("span",{children:i[s]??(r[s]?.bytes>0?pt(r[s].bytes):"")})]},s))})]})}o(Yx,"Column");function kv({reset:e}){
+let t=Zr.map(r=>r.id),{parts:n}=e.context;return g("div",{className:"cs-rst-confirm",children:[g("div",{className:"cs-rst-cols",children:[a(Yx,{title:"Delete",kind:"delete",ids:t.filter(r=>e.choices[r]===
+"delete"),parts:n}),a(Yx,{title:"Keep",kind:"keep",ids:t.filter(r=>e.choices[r]!=="delete"),parts:n,notes:e.notes})]}),g("label",{className:"cs-rst-type",children:[g("span",{children:["Type ",a("b",{children:Hx})]}),
+a(Ho,{autoFocus:!0,onChange:o(r=>e.type(r.target.value),"onChange"),value:e.typed})]})]})}o(kv,"Confirm");function Kv({reset:e}){return g("div",{children:[a("div",{className:"cs-rst-bar",children:a("i",
+{style:{width:`${(e.step+1)/e.steps.length*100}%`}})}),a("ol",{className:"cs-rst-steps",children:e.steps.map((t,n)=>g("li",{"data-state":n<e.step?"done":n===e.step?"now":"todo",children:[n<e.step?a(G,
+{name:"check",size:13}):n===e.step?a(G,{name:"loading",size:13,spinning:!0}):a("i",{}),t.label]},t.id))})]})}o(Kv,"Steps");function Ev(e,t,n){switch(e?.kind){case"updated":return e.restart?"Updated. R\
 estart Hermes to finish.":n&&t&&n!==t?`${t} → ${n}`:"Updated";case"current":return t?`${t}, up to date`:"Up to date";case"review":return"The update needs your review on the hermretro page";case"busy":
-return"Not updated: a game is being built";case void 0:case null:return t;default:return`Not updated: ${e.error??"the update did not finish"}`}}o(Nv,"versionLine");function Bv({reset:e}){let{summary:t}=e,
-n=[...t.failed?[["Stopped at",`${t.failed.step}: ${t.failed.error}`]]:[],["Deleted",pt(t.deleted)],["Kept",t.kept.join(", ")||"Nothing"],["Version",Nv(t.update,t.from,e.version)]].filter(([,r])=>r);return a(
-"dl",{className:"cs-rst-done",children:n.map(([r,i])=>g("div",{"data-error":r==="Stopped at"?"":void 0,children:[a("dt",{children:r}),a("dd",{children:i})]},r))})}o(Bv,"Done");function Cv(e){switch(e.
-phase){case"loading":return g("p",{className:"cs-rst-note",children:[a(q,{name:"loading",size:13,spinning:!0}),"Reading what hermretro keeps…"]});case"failed":return a("p",{className:"cs-rst-note","\
-data-error":"",children:e.error});case"choose":return a(Kv,{reset:e});case"confirm":return a(Ev,{reset:e});case"running":return a(Sv,{reset:e});default:return a(Bv,{reset:e})}}o(Cv,"body");function Rv(e){
-let t=a(G,{onClick:e.close,size:"sm",variant:"ghost",children:e.phase==="done"||e.phase==="failed"?"Close":"Cancel"},"cancel");switch(e.phase){case"choose":return[a(G,{className:"cs-rst-left",onClick:e.
-deleteAll,size:"sm",variant:"outline",children:"Delete everything"},"all"),t,a(G,{onClick:e.confirm,size:"sm",variant:"destructive",children:"Continue"},"go")];case"confirm":return[a(G,{className:"cs-\
-rst-left",onClick:e.back,size:"sm",variant:"outline",children:"Back"},"back"),t,a(G,{disabled:e.typed.trim().toLowerCase()!==Vx,onClick:e.run,size:"sm",variant:"destructive",children:"Reset"},"go")];case"\
-running":return[];case"done":return[t,a(G,{disabled:!e.canRestart||e.restarting,onClick:e.restart,size:"sm",variant:"default",children:e.restarting?"Restarting…":"Reload & restart gateway"},"restart")];default:
-return[t]}}o(Rv,"footer");var Mv={running:"Resetting hermretro",done:"hermretro is reset"};function Qx({reset:e}){let t=e.phase==="running",n=e.phase==="done"&&e.summary?.failed;return a(Jt,{open:e.phase!==
-"closed",onOpenChange:o(r=>{!r&&!t&&e.close()},"onOpenChange"),children:g(_t,{className:"cs-rst-dlg",showCloseButton:!t,children:[a(Tt,{children:a(Ot,{children:n?"The reset stopped":Mv[e.phase]??"Fact\
-ory reset hermretro"})}),Cv(e),a(Pt,{className:"cs-rst-foot",children:Rv(e)})]})})}o(Qx,"ResetDialog");var Pv="No studio profile",Tv="Not made by hermretro";async function Md(e,t){let r=(typeof P.profileRoutes=="function"?await P.profileRoutes()??[]:[]).find(i=>Ge(i)===e&&(i.connectionId||"local")===t);
-return r?{route:r,profile:e}:null}o(Md,"profileOn");async function Xx(e,t,n=[]){let i=(typeof P.profileRoutes=="function"?await P.profileRoutes()??[]:[]).filter(l=>(l.connectionId||"local")===e).map(Ge),
-s=[...new Set([we,t,...i].filter(l=>l&&!n.includes(l)))];for(let l of s){let c=await Md(l,e);if(c)try{let d=await qt(c,xt,{sync:!1},6e4);if(d?.ok)return{status:d,answered:c}}catch{}}return null}o(Xx,"\
-statusOn");async function Zx(e){let t;try{t=await qt(e,$a,{},12e4)}catch(n){throw le(n).notLoaded?new Error(`Turn hermretro on in the ${e.profile} profile (or update it there), then try again.`):n}if(!t?.
-ok)throw new Error(t?.error||"What hermretro keeps could not be read.");return t}o(Zx,"readPlan");async function Ov(){let e=Uo({route:null}),t=Bd(),n=await Xx(e,t);if(!n)throw new Error("hermretro did\
- not answer on this Hermes.");let{status:r,answered:i}=n,s=r.profile?.studio??{},l=!!(r.profile?.is_studio||s.exists&&s.ours&&s.installed),c=l?i.profile===we?i:await Md(we,e):null;if(l&&!c)throw new Error(
-"The hermretro profile cannot be reached right now.");let d=c??i,u=await Zx(d),p=!l&&!!s.exists;if(c&&!u.parts.profile?.ours){let K=await Xx(e,t,[we]);if(!K)throw new Error("hermretro answers only in \
-a profile named hermretro that it did not make.");c=null,p=!0,{status:r,answered:i}=K,d=i,u=await Zx(d)}let f=r.plugin?.installed_in??null,m=f?.linked?null:f?.profile??null,h=m?await Md(m,e):null;if(m&&
-!h)throw new Error(`The ${m} profile, where hermretro is installed, cannot be reached right now.`);let b=h?await qt(h,$a,{},12e4).then(K=>!!K?.ok,()=>!1):!1,y=c?null:p?Tv:Pv,x=!!f?.linked||f?.profile===
-we;return{here:e,ambient:t,target:d,studio:c,install:h,version:r.plugin?.version??null,parts:u.parts,locked:{chats:y,profile:y??(x?"hermretro is installed here":u.parts.profile?.holds?"Holds your game\
-s":typeof P.deleteProfile!="function"?"Update Hermes to delete it":b?null:`Turn hermretro on in ${m??"its profile"}`),toolchain:u.parts.toolchain?.custom?"A folder you chose":null}}}o(Ov,"readContext");
-function Jx(e){let t=De(),[n,r]=M(()=>{let x=Lx(e);return x?{phase:"done",summary:x}:{phase:"closed"}}),[i,s]=M(za),[l,c]=M(!1),[d,u]=M(""),p=n.context??null,f=jx(i,p?.locked);U(()=>{if(n.phase!=="loa\
-ding")return;let x=!0;return Ov().then(K=>x&&r({phase:"choose",context:K}),K=>x&&r({phase:"failed",error:String(K?.message??K)})),()=>{x=!1}},[n.phase]);let m=n.phase==="done"&&n.summary?.update?.kind===
+return"Not updated: a game is being built";case void 0:case null:return t;default:return`Not updated: ${e.error??"the update did not finish"}`}}o(Ev,"versionLine");function Sv({reset:e}){let{summary:t}=e,
+n=[...t.failed?[["Stopped at",`${t.failed.step}: ${t.failed.error}`]]:[],["Deleted",pt(t.deleted)],["Kept",t.kept.join(", ")||"Nothing"],["Version",Ev(t.update,t.from,e.version)]].filter(([,r])=>r);return a(
+"dl",{className:"cs-rst-done",children:n.map(([r,i])=>g("div",{"data-error":r==="Stopped at"?"":void 0,children:[a("dt",{children:r}),a("dd",{children:i})]},r))})}o(Sv,"Done");function Nv(e){switch(e.
+phase){case"loading":return g("p",{className:"cs-rst-note",children:[a(G,{name:"loading",size:13,spinning:!0}),"Reading what hermretro keeps…"]});case"failed":return a("p",{className:"cs-rst-note","\
+data-error":"",children:e.error});case"choose":return a(vv,{reset:e});case"confirm":return a(kv,{reset:e});case"running":return a(Kv,{reset:e});default:return a(Sv,{reset:e})}}o(Nv,"body");function Bv(e){
+let t=a(W,{onClick:e.close,size:"sm",variant:"ghost",children:e.phase==="done"||e.phase==="failed"?"Close":"Cancel"},"cancel");switch(e.phase){case"choose":return[a(W,{className:"cs-rst-left",onClick:e.
+deleteAll,size:"sm",variant:"outline",children:"Delete everything"},"all"),t,a(W,{onClick:e.confirm,size:"sm",variant:"destructive",children:"Continue"},"go")];case"confirm":return[a(W,{className:"cs-\
+rst-left",onClick:e.back,size:"sm",variant:"outline",children:"Back"},"back"),t,a(W,{disabled:e.typed.trim().toLowerCase()!==Hx,onClick:e.run,size:"sm",variant:"destructive",children:"Reset"},"go")];case"\
+running":return[];case"done":return[t,a(W,{disabled:!e.canRestart||e.restarting,onClick:e.restart,size:"sm",variant:"default",children:e.restarting?"Restarting…":"Reload & restart gateway"},"restart")];default:
+return[t]}}o(Bv,"footer");var Cv={running:"Resetting hermretro",done:"hermretro is reset"};function Vx({reset:e}){let t=e.phase==="running",n=e.phase==="done"&&e.summary?.failed;return a(Jt,{open:e.phase!==
+"closed",onOpenChange:o(r=>{!r&&!t&&e.close()},"onOpenChange"),children:g(_t,{className:"cs-rst-dlg",showCloseButton:!t,children:[a(Tt,{children:a(Ot,{children:n?"The reset stopped":Cv[e.phase]??"Fact\
+ory reset hermretro"})}),Nv(e),a(Pt,{className:"cs-rst-foot",children:Bv(e)})]})})}o(Vx,"ResetDialog");var Rv="No studio profile",Mv="Not made by hermretro";async function Md(e,t){let r=(typeof P.profileRoutes=="function"?await P.profileRoutes()??[]:[]).find(i=>Ge(i)===e&&(i.connectionId||"local")===t);
+return r?{route:r,profile:e}:null}o(Md,"profileOn");async function Qx(e,t,n=[]){let i=(typeof P.profileRoutes=="function"?await P.profileRoutes()??[]:[]).filter(l=>(l.connectionId||"local")===e).map(Ge),
+s=[...new Set([ye,t,...i].filter(l=>l&&!n.includes(l)))];for(let l of s){let c=await Md(l,e);if(c)try{let d=await qt(c,xt,{sync:!1},6e4);if(d?.ok)return{status:d,answered:c}}catch{}}return null}o(Qx,"\
+statusOn");async function Xx(e){let t;try{t=await qt(e,$a,{},12e4)}catch(n){throw ae(n).notLoaded?new Error(`Turn hermretro on in the ${e.profile} profile (or update it there), then try again.`):n}if(!t?.
+ok)throw new Error(t?.error||"What hermretro keeps could not be read.");return t}o(Xx,"readPlan");async function Pv(){let e=Uo({route:null}),t=Bd(),n=await Qx(e,t);if(!n)throw new Error("hermretro did\
+ not answer on this Hermes.");let{status:r,answered:i}=n,s=r.profile?.studio??{},l=!!(r.profile?.is_studio||s.exists&&s.ours&&s.installed),c=l?i.profile===ye?i:await Md(ye,e):null;if(l&&!c)throw new Error(
+"The hermretro profile cannot be reached right now.");let d=c??i,u=await Xx(d),p=!l&&!!s.exists;if(c&&!u.parts.profile?.ours){let K=await Qx(e,t,[ye]);if(!K)throw new Error("hermretro answers only in \
+a profile named hermretro that it did not make.");c=null,p=!0,{status:r,answered:i}=K,d=i,u=await Xx(d)}let f=r.plugin?.installed_in??null,m=f?.linked?null:f?.profile??null,h=m?await Md(m,e):null;if(m&&
+!h)throw new Error(`The ${m} profile, where hermretro is installed, cannot be reached right now.`);let b=h?await qt(h,$a,{},12e4).then(K=>!!K?.ok,()=>!1):!1,y=c?null:p?Mv:Rv,x=!!f?.linked||f?.profile===
+ye;return{here:e,ambient:t,target:d,studio:c,install:h,version:r.plugin?.version??null,parts:u.parts,locked:{chats:y,profile:y??(x?"hermretro is installed here":u.parts.profile?.holds?"Holds your game\
+s":typeof P.deleteProfile!="function"?"Update Hermes to delete it":b?null:`Turn hermretro on in ${m??"its profile"}`),toolchain:u.parts.toolchain?.custom?"A folder you chose":null}}}o(Pv,"readContext");
+function Zx(e){let t=De(),[n,r]=M(()=>{let x=jx(e);return x?{phase:"done",summary:x}:{phase:"closed"}}),[i,s]=M(za),[l,c]=M(!1),[d,u]=M(""),p=n.context??null,f=Fx(i,p?.locked);U(()=>{if(n.phase!=="loa\
+ding")return;let x=!0;return Pv().then(K=>x&&r({phase:"choose",context:K}),K=>x&&r({phase:"failed",error:String(K?.message??K)})),()=>{x=!1}},[n.phase]);let m=n.phase==="done"&&n.summary?.update?.kind===
 "updated";U(()=>{if(!m||n.version)return;let x=n.summary?.install;x&&qt(x,xt,{sync:!1},6e4).then(K=>K?.plugin?.version&&r(v=>({...v,version:K.plugin.version})),()=>{})},[m]);let h=o(async()=>{let x=Cd(
-f.choices);r(v=>({...v,phase:"running",steps:x,step:0})),Ft(!0);let K;try{K=await Yx({ctx:e,choices:f.choices,...p,onStep:o(v=>r(E=>({...E,step:v})),"onStep")})}finally{Ft(!1),f.choices.toolchain==="d\
+f.choices);r(v=>({...v,phase:"running",steps:x,step:0})),Ft(!0);let K;try{K=await Lx({ctx:e,choices:f.choices,...p,onStep:o(v=>r(E=>({...E,step:v})),"onStep")})}finally{Ft(!1),f.choices.toolchain==="d\
 elete"&&t.resetQueries({queryKey:Kr})}r(v=>({...v,phase:"done",summary:K}))},"run"),b=o(()=>{n.phase!=="running"&&(Rd(e),s(za),u(""),r({phase:"closed"}))},"close"),y=o(async()=>{c(!0);try{let x=n.summary?.
 here??n.context?.here,K=n.summary?.ambient??n.context?.ambient;if(x&&Uo({route:null})!==x||K&&Bd()!==K)throw new Error("Hermes is on another connection now.");await P.restartGateway()!==!1&&(Rd(e),await ba())}catch(x){
 P.notify({kind:"error",message:`The gateway did not restart: ${String(x?.message??x)}`})}finally{c(!1)}},"restart");return{...n,choices:f.choices,forced:f.forced,notes:f.notes,typed:d,type:u,choose:o(
 (x,K)=>s(v=>({...v,[x]:K})),"choose"),deleteAll:o(()=>s(Object.fromEntries(Object.keys(za).map(x=>[x,"delete"]))),"deleteAll"),open:o(()=>r({phase:"loading"}),"open"),confirm:o(()=>r(x=>({...x,phase:"\
 confirm"})),"confirm"),back:o(()=>{u(""),r(x=>({...x,phase:"choose"}))},"back"),close:b,run:o(()=>{h()},"run"),canRestart:typeof P.restartGateway=="function",restarting:l,restart:o(()=>{y()},"restart")}}
-o(Jx,"useReset");function _x({ctx:e}){let t=Jx(e);return g("div",{className:"cs-rst-page",children:[a("style",{children:zx}),a(cd,{ctx:e}),a("h3",{className:"cs-rst-head",children:"Reset"}),a("div",{className:"cs-rst-\
-card",children:a(Hd,{title:"Factory reset",action:a(G,{onClick:t.open,size:"sm",variant:"destructive",children:"Factory reset…"})})}),a(Qx,{reset:t})]})}o(_x,"SettingsPage");var $x=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAASsAAAFUCAYAAAB80BqgAACvQUlEQVR4nO39245lS3bm+YVHxN55TmaSTCaTWaoSUI8gQPfq","ggqtrlapBaEBPYAE6CWoC/Vj9AsIaEGFLqABAf0M6vu6KECiwEoeM5knMjN37HBhOP3\
+o(Zx,"useReset");function Jx({ctx:e}){let t=Zx(e);return g("div",{className:"cs-rst-page",children:[a("style",{children:Wx}),a(cd,{ctx:e}),a("h3",{className:"cs-rst-head",children:"Reset"}),a("div",{className:"cs-rst-\
+card",children:a(Hd,{title:"Factory reset",action:a(W,{onClick:t.open,size:"sm",variant:"destructive",children:"Factory reset…"})})}),a(Vx,{reset:t})]})}o(Jx,"SettingsPage");var _x=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAASsAAAFUCAYAAAB80BqgAACvQUlEQVR4nO39245lS3bm+YVHxN55TmaSTCaTWaoSUI8gQPfq","ggqtrlapBaEBPYAE6CWoC/Vj9AsIaEGFLqABAf0M6vu6KECiwEoeM5knMjN37HBhOP3\
 n/MfYc/khzoc1gAVfvuacNu0w7LNv","DBtmdvFf/9f/x6///d///f/i5z//+X/z6NGjH11cXDy+uLh49Pjx40eXl5dXn/nf3/l88cUXj377298++ta3vvVo5GJ+fPTo","6cXFxY8eP3782Zdffnn1/Hz+4R/+4dHnn38urS8uLi5+cnFx8Wweef78+dPnz5//6MmTJ\
 589f/78i8ePH//kyy+/fPbkyZPL","58+fz/VHT548mb8Xjx8/fvrs2bMfffbZZ5/N+ydNMmnPvdd5uXovmbyMTDpz39OnTx/95je/uSmf+/199uzZC2ldv3/+/eLZ","s2c/efz48bPPP//8ctIYUc6578mTJxd///d//3Tq8Wtf+9qU6So9aahHz8z3ua5enjx58uw\
 fi/OP5Zlr85myyst8pKl91NXI","3Dv1I//q5xvf+MbFb3/726u8PXr06LPWz5MnT754/vz5Ty4vL5/Ny6eO5pl5R+v4us2uPtWPSeMb3/jGvHdU4enl5eXVO9Tr","yOjL17/+9Zv8Vp98plzabvTh8vLySlceP358Odd/97vfPfrss89eaN/IxbNnz670aXRw6mHun\
@@ -4167,7 +4154,7 @@ d75X9vjLd","+T51JJ1Tn7K6fc6gjrddD/Ssg18ZTB392r67EBT86O1FnNpz3cqAzXzcWz1qG3cQtq/b
 2ZZ/ZR0","ro+2/uji4uIzyt1o384eqaA9DWmEakMd2amepcidtdl0dY+U0zHFX1FInZnCdKlHR8DdoGSbgR3dqiDbDGyM1M6vvzoJlsQ0","rZJYooI9MpnksU7XmoQ1N7E2Z8lReEyxdVi/i9F7Dx71e9Qd0JF0t1dH1pqBrVO6ROk7i9jBo+Xdu0wc6VOlroUCMsC\
 vDvf+","WguAf+qSmS0PR66N6gv9atyY93Zw3fk9Svsi21UXxCqecZ9npF1da9nrB1xA98Xz589/8vnnnz+7rvshO4MVn3UwPWUGbsaX","/vnFb3/725/85je/efb8+XMFfX55efmTp0+f/un3vve9/+l//B//X//QFn78r//1/+bz58+f/2gyMeUYRnV5eTmZ+dOLi\
 4sf","XV5e3m+O8YQcNeZD5Egh3+b7T+WjCvuQ9x/dv30gtz3/Kvl91TSP3lFge5l0j+qnafaeozrav21mu1nKm6iHj1ieX0/GjQU2","f0eusCHk5u5Evrqjxk26X3zxxU+uGda0zeU3v/nNZ59//vlP/of/4d9fmU//f28B5rINcwryAAAAAElFTkSuQmCC"].join(
-"");var e0=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAASwAAAIvAQMAAAD0z3QFAAAABlBMVEUAAAAAAAClZ7nPAAAAAXRSTlMAQObYZgAAOMpJREFU","eNqNvHlAE1f3Pv7MJMiACHHHlaioCC60te7KqFQjbojEBVzoXrUqXVQUJXGpUu2Ctlh\
+"");var $x=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAASwAAAIvAQMAAAD0z3QFAAAABlBMVEUAAAAAAAClZ7nPAAAAAXRSTlMAQObYZgAAOMpJREFU","eNqNvHlAE1f3Pv7MJMiACHHHlaioCC60te7KqFQjbojEBVzoXrUqXVQUJXGpUu2Ctlh\
 bbcVWKosobUVUxIxIW9xRQVCWxB3Z","EmVJQjJzfn/g9nl/L3m/959A5uTeszz3nHPvuXeAZ61bAv5fWozp/4mM9/x/IsuscPSUff6H3GEnMjBtXezflr6ubehp+/By","1/avrwhCjWuX9lpg9QxAU6qlUgDQUHPTUUvNBIARAK65ZwUAgHk5FNPMS3dAJjtqgR1qv\
 55b1f3Zdwj+FeuFF2Teq5tgglUE","K1sA+ODGWMu8OYc+MW/QeR1+2RsNG7LOAARpIW+lC7ltR/EKADJfS01ap7yXMrP7zDsUmyInDgS6cl9Ondf87RAiIjK+ogcN","PXWesnwCD3mnxjWAaoQWkNcdkLeqlF4hY5leBj4TbWcC/fhn32mffY5/1YLN1P6Qy3lBFrn\
 +m+JKarztD6UBtpQXVK0rZ/14","k6E+2mC8L4eshCzP1CwEqrJfUaxOC3A8Gwf2ThsO7ebMMR5fY4BUmzLjvp4ACFECmbQwtFNibIFzLDBBvmrz0qw1JJ5XksAE","EGWXpBSqC9OWpp6qWZy9//Jxr02sJ5DDHXxXR2KAWUOa1OVv0b+vDrp/v75EE5vAgeHbXdl5J\
@@ -4267,7 +4254,7 @@ Oddz0MMGSBHJ4CN0Yel/B5Rczik38amsx0u","tQOg7c4sYZ61sNuh7DBAvmv2TQ2j7PLFT3e77h+f+F
 t1jUdQBBu75oagfapWWXzh6V9MEkAJ++5","q+L5+VO/o2irBNhN3Peef0WgISTQy7VX3rQeAixjxmDcvbem/j7XKcj3QCJG8gCrbdrXetpVqp+fmrSv/E2n7uAg/M1sVn3I","yes+cRsa/jGCIgBcaL4VwwLMptXxal4LIDTO+9l5OikWzAAtwG5/VnGWqPEs88Gvv\
 dmQlEK3nzweMAzDbOyrSIDMVwvg2b1e","OZOqkqkCB/BKANC6tPVNSUnx/fKdWLj0A4CgF4fklYwbFM1TfWtf/sVty977AOC9/3iNjRYAAts8v5SZxHw5AgB6P6sBMmoV","E4y2z6idn/eW1Mk7AgCGPvtdG2qQ1pBZYyQi2lwTUGjTTLp1ev3DirYCAJl5UrElbum\
 8H29d8zn90LRbttzne4yaYzArJ31u","OcePcum0/7IAwFPZ/BZMl2XVTMSsjnwCAP92HnwnWcS81kxOBfsNAMjrP+365DAZ7uC7R+g4PfesAUCw/zbIib/UhANfsinN","r+g8ceRUTyfLd/DdNvf6d5usEbYVp3u2O6peWD/kstTePqv197EAINvo0otpd/Ct7eGBj\
-AIs/3XYURuv7By4CTwPbe90D+3z","NzE8e1EBx8jhyfMA5FsVPN98rtj1eUU3wPFlCMOzN6awSWBSPFWJ2nzIRABuaEjVxPNg0pvUrRt8BwIA/j81XV9RxbRU7QAA","AABJRU5ErkJggg=="].join("");var t0=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAAVQAAAFPAQMAAAAoTaSuAAAABlBMVEUAAAAAAAClZ7nPAAAAAXRSTlMAQObYZgAAHl1JREFU","eNqNW2lYE2fXPjOZJJOwDauIApMYNCACKqhVlgGhBlwKMUG0LtSlVVxKF6t1Y0CsqH0\
+AIs/3XYURuv7By4CTwPbe90D+3z","NzE8e1EBx8jhyfMA5FsVPN98rtj1eUU3wPFlCMOzN6awSWBSPFWJ2nzIRABuaEjVxPNg0pvUrRt8BwIA/j81XV9RxbRU7QAA","AABJRU5ErkJggg=="].join("");var e0=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAAVQAAAFPAQMAAAAoTaSuAAAABlBMVEUAAAAAAAClZ7nPAAAAAXRSTlMAQObYZgAAHl1JREFU","eNqNW2lYE2fXPjOZJJOwDauIApMYNCACKqhVlgGhBlwKMUG0LtSlVVxKF6t1Y0CsqH0\
 tUqi+2r6NFFqIIGhFqSLErcWlikoQ","KWhUVBaRsEQQQub70ff7vgIJML/v677u55z7Wc8ZgJF8GAAAoCPCTgMA1gixHgBgRo8IilQCgAU1Il52FQB4kSPi5VcBwCTN","iHh97gPANdWIeNUFAMgxChvJ0JLuAaD8Eenlyi4AcEpHpNcGOQzAPTaiXMwDDMBCGjsSr\
 A8AwJg8cgRYVoasHcCHE4uMwGS5","uQuWQs3DlhHEzP7iwh+BdVPZNgIN4UHflwOi3QSs4bGLnadblpuxr28ZwdDGq6lCsMnNVw2vgffZxZtaECIc1fAazFDNpMua","wraCqOF5fe0RDiA3yzpHoEHu3VxAoRmzRg8fB47a7g+vH1jfaP90GjYXnKLm23bg8Kv+ya/\
 DSpjsJzXLhMm+py8M78nj/+5y","VcLoT75rHj4Tbr+JrXEkq+aX6OFNdmCKSuLIsvVIz4Phxjb6+rlRmdVICGRMHFYv/viwzQrKIei977FhsQWzlB/LY/kTTkXC","cLlAgs29d+rNt3zb2/1xzjBYTk+fu+zlv72jnRWzC4db9b6+QWEcdNzR1NzY4ULmNzUHIjELj\
@@ -4321,7 +4308,7 @@ rJj3B/S+T3rlkUxTi2mxjl5aOc9XS","QxwSNSkB+aDJ6o75DxXCQAPODmC6bAuCGJMa5rvlEtNkPDhu
 uti68K+pRqT/vVZQvqUhyMIJFGu","sn3mNg4qk2EAgSjV7S5JX0KDwV6BylQs0/8XoFY+h3oSOrNWWVLAa7P0oZxzTWOfvGgdq925zDl+N+08qv3n2CZPk1iEyFnb","53e2G4h4lVNcCesH1MW0Xt5a8KMISpFKxXatxtwVCGX63wZWbO2HZ8tVACqfp33mDytYlEl\
 etPdyaRk4JqoiKau+KO1Bid40","LwCORStwICMhQZoKqD9Km44D6F12XMVTgKBKYq5jVrZ76SF4OVguiQHiA4G58wgQvYYheMH2bbKectWSAbnRWmyrEIb6I8Q5","2RfDwAd2ZtmTIIKheA1Xr5H6sSRAW5+PBuKHxDKxi8uxBg0FczrqU6B4SCyUPSb0JJSDsGRpN\
 VYLQ38VJeBIbgNdCnGKzBkG","G+qJ4lCLKNOwEtRxqCgAgJWntKEJbi2YNLZQQ1UPzWs3hTJHHhyQx0Jxl2IYDRZPQImcaJUWkzgfho4D6H7UxKNllm+QRsWQ","P3qwAIBRafQb/9xBul/rrBwOC4DHzxX43nq45ELDcBoA6sjIB+tfMs0+MPyHAmsBKy2WDSP7OqF\
-BBSP+XIcD/A8v1ejmzCkW","tAAAAABJRU5ErkJggg=="].join("");var n0=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAASwAAAGQAQMAAAAuu884AAAABlBMVEUAAAAAAAClZ7nPAAAAAXRSTlMAQObYZgAAI4hJREFU","eNrNe2lcVHXb//ecOcMc9gFBcQkOiIqQQWZlmxwIC7USlXE36H7uzCSX+mR6mzJHU8N\
+BBSP+XIcD/A8v1ejmzCkW","tAAAAABJRU5ErkJggg=="].join("");var t0=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAASwAAAGQAQMAAAAuu884AAAABlBMVEUAAAAAAAClZ7nPAAAAAXRSTlMAQObYZgAAI4hJREFU","eNrNe2lcVHXb//ecOcMc9gFBcQkOiIqQQWZlmxwIC7USlXE36H7uzCSX+mR6mzJHU8N\
 WNK2ebsvR1BBUrNySZIZsMW0hFTVQ","ZkAr9hmVYcZZzvV/MQOiDPW8/M8LPnC4znX9rn35XQP8f/9h/2//D/qHV7zPmE03H8m9Iw2t+78dKlTs9qjXk/rVRvwtM96n","7roFXSf7G64VraaIvzubwov0tVC7+gIAMGCpd2i3VuS6/uJ6A2PovEXxz0SZS2cn4pQTk\
 Ax/RxRLz5c2QALg+dGbePm4yj6G","in8Eu6ZM4ZBj8Dzie4B1MhVccZchdrHgEbC917OllnaYXUHKfyIKP/9CRftACZDgg2jnJ6ZKe5gq1Cldbwq+Dc5R2qzdW8D/","g7Er5SqyueI9mNS9myflaXNcrFrqpCj5Vtq083qZUCD+PVGmxlFC1AT1Pzhj68q+N7TWLlk\
 wvZAdo//dbCOJ610YAICB06xa","PUWw/xAIYjSyk0hiPKhYrnc1VK8kC3xbehfqNuHCkJGWIHglwsPlE5vKcZDc+eQBY3vxBYAz/hTZP41lDBYABEDt0+oUZuul","VD3p1P+g/IOOhaVEBgAQudtld/MU3z+b5XJBUKsBgwuCCQAQ0ANbdKnZ7c6z8LeY0l09DbNK3\
@@ -4384,50 +4371,50 @@ XCNeNNCBDSWSHjh","pAWOgbgj0rIYvOBYY5dwb9UrhptgIsbOgCO54AQGxQvm6/8SAZOMKKDsmW/E7n
 U6pInlygz","efcrw64cN+32K9TSidVt3W5jgY53B+w+cCXrqf918rFlTZV3JBie45cBR89Udt/loLOBP85n0t2aROWOyRaFeewPlTpVZKp5","1ZD8m9g4YMeoGjH7uHtEYvDFGf5Bf6W7rr6sbhXVfeZIN8F44H69X+LedTVnzl6v7GDaDpfzMaPsGw3Yc2ZVd12t1\
 Lojxw3t","11RQGL92CtHF0Ne3CSo2ldaycnfx/ifFnTZrcFTex4aFp0a5IC5DzGKoTHhtd7fdkBhnPl2dkRaR2rRZDGR/JdcD/QJdGYFr","9Mb0HOq2JKB4ARfCHpo4cb4Vd8zIbHA9fNrBBtlDFlf+cMzVjWh7M/rnvfP51qdmM+yOgo4iV5Afk8VfV5sqpG7XlDH\
 N02RN","7sZEd8ZmbFqdai+sH6kgg8KwlRKo2+pSTKtePvlG/GvuOA0y+ftl1A/tRwbl2hjjNnJ2I9ooUMeAoXciQaPkgx6XGVNICxLk","WSnCLnDdwPrrZHZO+ewbRxyK0R3G5QGshYdd/qPSMA8t3bZTQiREjzsXo+izhR0wICa90pBAUPsPXCyYcE3q7jHnJeyeV\
-pn5","YWxWgn3QiDWZgeRirclEZJOA/wdlkpII1K/nGAAAAABJRU5ErkJggg=="].join("");var qo={hermes:n0,cart:$x,chromBody:e0,chromWing:t0};function r0({enabled:e,showingGames:t,usingShelf:n,gamesProfile:r,metadataScope:i,readMetadata:s,selectedId:l}){let c=[L,"games",r,i],d=JSON.stringify(c),[u,p]=M(null);u&&e&&(u.scope!==d||u.id!==l)&&p(
-null);let f=o(w=>({enabled:e&&w,refetchInterval:w?3e4:!1,refetchOnWindowFocus:w,staleTime:2e3,retry:!1}),"rules"),m=ve({...f(t),queryKey:[...c,"catalog"],queryFn:o(w=>s(w,S=>Er(S,{catalog:!0})),"query\
-Fn")}),h=ve({...f(n&&!t),queryKey:c,queryFn:o(w=>s(w,Er),"queryFn"),placeholderData:o(()=>m.data,"placeholderData")}),b=!m.data&&h.data?{...m,data:h.data}:m,y=Array.isArray(h.data?.games)?h.data.games:
+pn5","YWxWgn3QiDWZgeRirclEZJOA/wdlkpII1K/nGAAAAABJRU5ErkJggg=="].join("");var qo={hermes:t0,cart:_x,chromBody:$x,chromWing:e0};function n0({enabled:e,showingGames:t,usingShelf:n,gamesProfile:r,metadataScope:i,readMetadata:s,selectedId:l}){let c=[j,"games",r,i],d=JSON.stringify(c),[u,p]=M(null);u&&e&&(u.scope!==d||u.id!==l)&&p(
+null);let f=o(w=>({enabled:e&&w,refetchInterval:w?3e4:!1,refetchOnWindowFocus:w,staleTime:2e3,retry:!1}),"rules"),m=we({...f(t),queryKey:[...c,"catalog"],queryFn:o(w=>s(w,S=>Er(S,{catalog:!0})),"query\
+Fn")}),h=we({...f(n&&!t),queryKey:c,queryFn:o(w=>s(w,Er),"queryFn"),placeholderData:o(()=>m.data,"placeholderData")}),b=!m.data&&h.data?{...m,data:h.data}:m,y=Array.isArray(h.data?.games)?h.data.games:
 [],x=(h.data??m.data)?.demo,K={...Qo,...x&&typeof x=="object"?x:{},id:lt},v=u?.scope===d&&u.id===l?m.data?.games.find(w=>w.id===l):null;return{games:h,demo:K,gameList:y,shelf:t?b:h,catalogPick:v,seedPlay:o(
-w=>p({id:w,scope:d}),"seedPlay")}}o(r0,"useGamesShelf");var s0=o(e=>[kr[1],Kr[1]].includes(e.queryKey[1]),"backendQuery");async function o0(e,t,n){if(!n())return;let r=Be(),i=Tu({rescan:!0}),s=o(()=>et()===i,"current");if(await e.invalidateQueries({queryKey:[
-L],predicate:s0,refetchType:"none"}),!s())return;let l=await t.refetch?.();if(s()){if(l?.isSuccess&&l.data?.ok&&l.data.doctorTarget){let{doctorTarget:c,routeRevision:d}=l.data,u=o(()=>s()&&en(r,c.route,
-d)&&ol(r,c),"routeCurrent");e.prefetchQuery(al(l.data)),dm(e,c,u)}e.invalidateQueries({queryKey:[L],predicate:o(c=>!s0(c)&&c.queryKey[1]!=="player","predicate")})}}o(o0,"refreshStudio");function i0(e){return new Promise(t=>{try{let n=new Image;n.onload=()=>{try{let r=document.createElement("canvas");r.width=160,r.height=144;let i=r.getContext("2d");i.imageSmoothingEnabled=!1,i.drawImage(
+w=>p({id:w,scope:d}),"seedPlay")}}o(n0,"useGamesShelf");var r0=o(e=>[kr[1],Kr[1]].includes(e.queryKey[1]),"backendQuery");async function s0(e,t,n){if(!n())return;let r=Be(),i=Tu({rescan:!0}),s=o(()=>et()===i,"current");if(await e.invalidateQueries({queryKey:[
+j],predicate:r0,refetchType:"none"}),!s())return;let l=await t.refetch?.();if(s()){if(l?.isSuccess&&l.data?.ok&&l.data.doctorTarget){let{doctorTarget:c,routeRevision:d}=l.data,u=o(()=>s()&&en(r,c.route,
+d)&&ol(r,c),"routeCurrent");e.prefetchQuery(al(l.data)),dm(e,c,u)}e.invalidateQueries({queryKey:[j],predicate:o(c=>!r0(c)&&c.queryKey[1]!=="player","predicate")})}}o(s0,"refreshStudio");function o0(e){return new Promise(t=>{try{let n=new Image;n.onload=()=>{try{let r=document.createElement("canvas");r.width=160,r.height=144;let i=r.getContext("2d");i.imageSmoothingEnabled=!1,i.drawImage(
 n,0,0,160,144);let s=i.getImageData(0,0,160,144).data,l=!1;for(let c=4;c<s.length&&!l;c+=4)l=s[c]!==s[0]||s[c+1]!==s[1]||s[c+2]!==s[2];t(l?r.toDataURL("image/png"):"")}catch{t("")}},n.onerror=()=>t(""),
-n.src=e}catch{t("")}})}o(i0,"shrinkFrame");function a0({ctx:e,frameRef:t,frameKey:n,gameId:r,playing:i,snap:s,canUseBackend:l}){let[c,d]=M(null),u=F(null),p=F(new Set),f=De();return ke(()=>{if(!r||!i||!c||c.frame!==t.current||c.key!==n||p.current.
+n.src=e}catch{t("")}})}o(o0,"shrinkFrame");function i0({ctx:e,frameRef:t,frameKey:n,gameId:r,playing:i,snap:s,canUseBackend:l}){let[c,d]=M(null),u=F(null),p=F(new Set),f=De();return ve(()=>{if(!r||!i||!c||c.frame!==t.current||c.key!==n||p.current.
 has(r))return;(u.current?.loaded!==c||u.current.gameId!==r)&&(u.current={gameId:r,loaded:c,attempts:0});let m=u.current,h=0,b,y=o(v=>v===h&&!document.hidden&&c.frame===t.current&&l(),"current"),x=o(async v=>{
-if(!y(v))return;let E=await s(),w=y(v)?await i0(E):"";if(y(v)){if(!w){m.attempts+=1,K();return}p.current.add(r);try{await yt(Su,{id:r,png:w}),f.invalidateQueries({queryKey:[L,"games"]})}catch(S){console.
-warn("[hermretro] title screen not saved:",le(S).message)}}},"capture"),K=o(()=>{let v=++h;b?.(),y(v)&&m.attempts<4&&!p.current.has(r)&&(b=e.setTimeout(()=>{x(v)},m.attempts?5e3:3e3))},"schedule");return document.
+if(!y(v))return;let E=await s(),w=y(v)?await o0(E):"";if(y(v)){if(!w){m.attempts+=1,K();return}p.current.add(r);try{await yt(Su,{id:r,png:w}),f.invalidateQueries({queryKey:[j,"games"]})}catch(S){console.
+warn("[hermretro] title screen not saved:",ae(S).message)}}},"capture"),K=o(()=>{let v=++h;b?.(),y(v)&&m.attempts<4&&!p.current.has(r)&&(b=e.setTimeout(()=>{x(v)},m.attempts?5e3:3e3))},"schedule");return document.
 addEventListener("visibilitychange",K),K(),()=>{h+=1,b?.(),document.removeEventListener("visibilitychange",K)}},[e,t,n,r,c,i,f,s]),m=>{m.currentTarget===t.current&&d({frame:m.currentTarget,key:n})}}o(
-a0,"useTitleScreen");var Iv=he(null),ja="emulatorGame";function l0(e){try{let t=e.storage.get(ja,null);return typeof t=="string"&&t?t:null}catch{return null}}o(l0,"pickedGame");function c0({frameRef:e,target:t,profile:n,selection:r,
-game:i,absent:s}){let l=F(null),c=l.current,d=c&&c.frame===e?.current&&c.target===t&&c.selection===r;return ke(()=>{let u=e?.current;u&&i&&i.id===r.id?l.current={frame:u,target:t,profile:n,selection:r,
-game:i}:(!u||!d||s)&&(l.current=null)}),i??(d&&c.profile!==n&&!s?c.game:null)}o(c0,"useMountedGame");function Go(e,t){let n=t?.route??null,r=n?.connectionId??e.connectionId,i=n?t.profile:e.profile;return{
-route:n,connection:r,key:JSON.stringify([r,i]),viaProfile:n?i:null}}o(Go,"playerBackend");var Fa=o((e,t)=>e.key===t.key&&e.viaProfile===t.viaProfile,"sameMetadataBackend");function d0({backend:e,canOpenPlayer:t,
+i0,"useTitleScreen");var Tv=he(null),ja="emulatorGame";function a0(e){try{let t=e.storage.get(ja,null);return typeof t=="string"&&t?t:null}catch{return null}}o(a0,"pickedGame");function l0({frameRef:e,target:t,profile:n,selection:r,
+game:i,absent:s}){let l=F(null),c=l.current,d=c&&c.frame===e?.current&&c.target===t&&c.selection===r;return ve(()=>{let u=e?.current;u&&i&&i.id===r.id?l.current={frame:u,target:t,profile:n,selection:r,
+game:i}:(!u||!d||s)&&(l.current=null)}),i??(d&&c.profile!==n&&!s?c.game:null)}o(l0,"useMountedGame");function Go(e,t){let n=t?.route??null,r=n?.connectionId??e.connectionId,i=n?t.profile:e.profile;return{
+route:n,connection:r,key:JSON.stringify([r,i]),viaProfile:n?i:null}}o(Go,"playerBackend");var Fa=o((e,t)=>e.key===t.key&&e.viaProfile===t.viaProfile,"sameMetadataBackend");function c0({backend:e,canOpenPlayer:t,
 status:n,page:r,buildPlayer:i}){let s=De(),l=F(null),c=F(!1),d=F(null),u=Be(),p=et().selection,f=Go(u,p),m=n.data?.routeRevision??0,h=e==="ok",b=h&&t()&&en(u,f.route,m),y=h||e==="checking",x=l.current,
 K=x&&en(x.owner,x.route,x.revision),v=K&&x.key===f.key,E=v||K&&x.owner===u&&x.connection===f.connection&&!!x.route!=!!f.route,w=K&&(y&&x.owner===u||(p?.route?v:u.connectionId===x.owner.connectionId&&(x.
-route||u.profile===x.owner.profile))),S=b?{...f,owner:u,revision:m,frameKey:E?x.frameKey:JSON.stringify([f.key,m]),token:v?x.token:{}}:(y||e==="failed")&&w?x:null,C=b;ke(()=>(l.current=S,c.current=C,()=>{
-c.current=!1}),[S,C]);let R=re(cn),B=R==="page",N=F(null),T=re(i?.mountedGame??Iv),O=!C&&!!(S&&B&&N.current),k=!C&&!!(S&&r==="build"&&i&&(T||d.current===i));ke(()=>{d.current=k?i:null},[k,i]);let A=o(
+route||u.profile===x.owner.profile))),S=b?{...f,owner:u,revision:m,frameKey:E?x.frameKey:JSON.stringify([f.key,m]),token:v?x.token:{}}:(y||e==="failed")&&w?x:null,C=b;ve(()=>(l.current=S,c.current=C,()=>{
+c.current=!1}),[S,C]);let R=ne(cn),N=R==="page",B=F(null),T=ne(i?.mountedGame??Tv),O=!C&&!!(S&&N&&B.current),k=!C&&!!(S&&r==="build"&&i&&(T||d.current===i));ve(()=>{d.current=k?i:null},[k,i]);let A=o(
 ()=>!!(S&&u===Be()&&l.current?.token===S.token&&en(S.owner,S.route,S.revision)),"stillCurrent"),I=o(()=>Go(u,et().selection).key===S.key,"onServingBackend"),D=o(()=>c.current&&A()&&t()&&I(),"canUseBac\
-kend"),W=o(()=>{if(!A()||!Fa(S,l.current))return!1;let ee=P.state.focusedSessionId.get()??null,H=s.getQueryData([...kr,ee,u.profile,u.connectionId]);return H?.routeVisit!==u.stamp||Fa(S,Go(u,H.doctorTarget))},
-"metadataCurrent");return{liveOwner:R,pageLive:B,frameRef:N,buildFrame:T,retainingEmulator:O,retainingBuild:k,canUseBackend:D,actionsReady:C,canMovePlayer:o(()=>W()&&Fa(S,Go(u,et().selection)),"canMov\
-ePlayer"),readMetadata:o((ee,H)=>il(ee,W,()=>H((ne,J)=>{let ie=Go(u,et().selection),ce=Fa(S,ie)?ie.route:S.route;return ce?P.requestProfile(ce,ne,J):P.request(ne,J)})),"readMetadata"),canHandoff:!!(S&&
-f.key===S.key),playerTarget:S?.frameKey??"null",gamesProfile:S?.viaProfile??null,metadataScope:S?.key??null}}o(d0,"usePlayerContinuity");var u0={idle:["accent","Update ready"],updating:["accent","Updating"],review:["warn","Needs a look"],failed:["bad","Update failed"],restart:["warn","Restart to finish"],partial:["bad","Finish update"],
-done:["good","Updated"]};function p0({update:e}){if(!e.visible)return null;let{open:t,phase:n,setOpen:r}=e,[i,s]=u0[n]??u0.idle;return a("span",{className:"cs-upd",children:g("button",{"aria-expanded":t,
-"aria-haspopup":"dialog","aria-label":`hermretro: ${s}`,className:`cs-chip cs-upd-chip ${i}`,"data-phase":n,onClick:o(()=>r(!0),"onClick"),title:s,type:"button",children:[n==="updating"?a(q,{name:"loa\
-ding",size:11,spinning:!0}):a("i",{}),a("span",{className:"cs-lbl",children:s})]})})}o(p0,"UpdateChip");function f0({pages:e,nav:t,onGo:n,onRefresh:r,viaProfile:i=null,update:s=null}){let l=t.page;return g("header",{className:"cs-top",children:[g("div",{className:"cs-top-start",children:[g("button",{"ar\
+kend"),q=o(()=>{if(!A()||!Fa(S,l.current))return!1;let $=P.state.focusedSessionId.get()??null,Y=s.getQueryData([...kr,$,u.profile,u.connectionId]);return Y?.routeVisit!==u.stamp||Fa(S,Go(u,Y.doctorTarget))},
+"metadataCurrent");return{liveOwner:R,pageLive:N,frameRef:B,buildFrame:T,retainingEmulator:O,retainingBuild:k,canUseBackend:D,actionsReady:C,canMovePlayer:o(()=>q()&&Fa(S,Go(u,et().selection)),"canMov\
+ePlayer"),readMetadata:o(($,Y)=>il($,q,()=>Y((te,_)=>{let ie=Go(u,et().selection),de=Fa(S,ie)?ie.route:S.route;return de?P.requestProfile(de,te,_):P.request(te,_)})),"readMetadata"),canHandoff:!!(S&&f.
+key===S.key),playerTarget:S?.frameKey??"null",gamesProfile:S?.viaProfile??null,metadataScope:S?.key??null}}o(c0,"usePlayerContinuity");var d0={idle:["accent","Update ready"],updating:["accent","Updating"],review:["warn","Needs a look"],failed:["bad","Update failed"],restart:["warn","Restart to finish"],partial:["bad","Finish update"],
+done:["good","Updated"]};function u0({update:e}){if(!e.visible)return null;let{open:t,phase:n,setOpen:r}=e,[i,s]=d0[n]??d0.idle;return a("span",{className:"cs-upd",children:g("button",{"aria-expanded":t,
+"aria-haspopup":"dialog","aria-label":`hermretro: ${s}`,className:`cs-chip cs-upd-chip ${i}`,"data-phase":n,onClick:o(()=>r(!0),"onClick"),title:s,type:"button",children:[n==="updating"?a(G,{name:"loa\
+ding",size:11,spinning:!0}):a("i",{}),a("span",{className:"cs-lbl",children:s})]})})}o(u0,"UpdateChip");function p0({pages:e,nav:t,onGo:n,onRefresh:r,viaProfile:i=null,update:s=null}){let l=t.page;return g("header",{className:"cs-top",children:[g("div",{className:"cs-top-start",children:[g("button",{"ar\
 ia-label":"hermretro: Build",className:"cs-brand",onClick:o(()=>n("build"),"onClick"),type:"button",children:["herm",a("span",{children:"retro"})]}),i?a(ot,{label:`Showing the "${i}" profile, where he\
-rmretro is switched on.`,children:g("span",{"aria-label":`Showing the "${i}" profile, where hermretro is switched on.`,className:"cs-top-profile",children:[a(q,{name:"account",size:12}),i]})}):null]}),
+rmretro is switched on.`,children:g("span",{"aria-label":`Showing the "${i}" profile, where hermretro is switched on.`,className:"cs-top-profile",children:[a(G,{name:"account",size:12}),i]})}):null]}),
 a("nav",{"aria-label":"Studio pages",className:"cs-seg",children:e.map(({id:c,label:d,Badge:u})=>g("button",{"aria-current":l===c?"page":void 0,onClick:o(()=>n(c),"onClick"),type:"button",children:[d,
-u?a(u,{nav:t}):null]},c))}),g("div",{className:"cs-top-end",children:[a("button",{type:"button",className:"cs-refresh",title:"Check studio connection",onClick:r,children:g("span",{children:[a(q,{name:"\
-refresh",size:14}),a("span",{className:"cs-sr",children:"Check studio connection"})]})}),s?a(p0,{update:s}):null]})]})}o(f0,"StudioNav");function m0({backend:e,status:t,gateway:n,onRefresh:r,refreshing:i}){let s=a("div",{className:"cs-actions",children:g(G,{disabled:i,onClick:r,size:"sm",variant:"default",children:[a(q,{name:"refresh",
+u?a(u,{nav:t}):null]},c))}),g("div",{className:"cs-top-end",children:[a("button",{type:"button",className:"cs-refresh",title:"Check studio connection",onClick:r,children:g("span",{children:[a(G,{name:"\
+refresh",size:14}),a("span",{className:"cs-sr",children:"Check studio connection"})]})}),s?a(u0,{update:s}):null]})]})}o(p0,"StudioNav");function f0({backend:e,status:t,gateway:n,onRefresh:r,refreshing:i}){let s=a("div",{className:"cs-actions",children:g(W,{disabled:i,onClick:r,size:"sm",variant:"default",children:[a(G,{name:"refresh",
 size:14,spinning:i}),"Refresh"]})}),l="Checking hermretro…",c=a(Fe,{children:"Asking the plugin for its status."});if(e==="offline")l="Waiting for Hermes",c=a(Fe,{children:`The connection to Hermes \
 is ${n||"idle"}. This page continues by itself.`});else if(e==="error")l="hermretro reported a problem",c=g("div",{className:"cs-content",children:[a("pre",{className:"cs-error",children:t.data?.error||
 "Unknown error"}),s]});else if(e==="failed")l="Could not read hermretro's status",c=g("div",{className:"cs-content",children:[a($e,{children:"The plugin is on, but its status request failed. Press Ref\
-resh; if this stays, report the message below."}),a("pre",{className:"cs-error",children:le(t.error).message||"Unknown error"}),s]});else if(e==="unavailable"){let{message:d,notLoaded:u}=le(t.error);l=
+resh; if this stays, report the message below."}),a("pre",{className:"cs-error",children:ae(t.error).message||"Unknown error"}),s]});else if(e==="unavailable"){let{message:d,notLoaded:u}=ae(t.error);l=
 "hermretro is not switched on in any profile",c=g("div",{className:"cs-content",children:[a($e,{children:"This page is visible, but the part of the plugin that does the work is off. Switch hermretro o\
-n in Capabilities → Plugins for the profile you want to use it in. This page continues by itself once it is on."}),a("div",{className:"cs-actions",children:g(G,{onClick:o(()=>P.navigate(es),"onClick"),
-size:"sm",variant:"default",children:[a(q,{name:"extensions",size:14}),"Open Capabilities → Plugins"]})}),g("div",{className:"cs-col",style:{gap:6},children:[a("span",{className:"cs-faint",children:"\
+n in Capabilities → Plugins for the profile you want to use it in. This page continues by itself once it is on."}),a("div",{className:"cs-actions",children:g(W,{onClick:o(()=>P.navigate(es),"onClick"),
+size:"sm",variant:"default",children:[a(G,{name:"extensions",size:14}),"Open Capabilities → Plugins"]})}),g("div",{className:"cs-col",style:{gap:6},children:[a("span",{className:"cs-faint",children:"\
 Or, from a terminal:"}),a(em,{command:tu})]}),!u&&d?a("span",{className:"cs-faint",children:`Details: ${d}`}):null]})}return a("section",{"aria-live":"polite",className:"cs-stage",style:{maxWidth:860},
 children:g("div",{className:"cs-stage",style:{display:"contents"},children:[g("div",{className:"cs-stage-head",children:[a("p",{className:"cs-eyebrow",children:"Status"}),a("h2",{className:"cs-word cs\
--title",children:l})]}),c]})})}o(m0,"NotRunning");var Pd=new Map(Ua.map(e=>[e.id,e]));function Dv(e){let t=e.ownerDocument,n=t.defaultView,r=e.parentElement;return{raf:o(i=>n.requestAnimationFrame(i),"raf"),caf:o(i=>n.cancelAnimationFrame(i),"caf"),setTimer:o(
+-title",children:l})]}),c]})})}o(f0,"NotRunning");var Pd=new Map(Ua.map(e=>[e.id,e]));function Ov(e){let t=e.ownerDocument,n=t.defaultView,r=e.parentElement;return{raf:o(i=>n.requestAnimationFrame(i),"raf"),caf:o(i=>n.cancelAnimationFrame(i),"caf"),setTimer:o(
 (i,s)=>n.setTimeout(i,s),"setTimer"),clearTimer:o(i=>n.clearTimeout(i),"clearTimer"),afterPaint:o(i=>{let s=null,l=new n.ResizeObserver(()=>{l.disconnect(),s=n.setTimeout(i,0)});return l.observe(r),()=>{
 l.disconnect(),s!==null&&n.clearTimeout(s)}},"afterPaint"),getStyle:o(i=>n.getComputedStyle(i),"getStyle"),isHidden:o(()=>t.hidden||e.hidden,"isHidden"),motion:n.matchMedia?.("(prefers-reduced-motion:\
  reduce)"),onVisibilityChange:o(i=>{let s=new n.MutationObserver(i);return s.observe(e,{attributes:!0,attributeFilter:["hidden"]}),t.addEventListener("visibilitychange",i),()=>{s.disconnect(),t.removeEventListener(
@@ -4437,128 +4424,128 @@ attributeFilter:[...d,"style"]});return t.addEventListener("transitionend",c),l?
 e",i)}},"onThemeChange"),observeLayout:o((i,s)=>{let l=`[${i}]`,c=n.ResizeObserver&&new n.ResizeObserver(s),d=new Set,u=o(()=>{let m=new Set(r.querySelectorAll(l));for(let h of d)m.has(h)||(c?.unobserve(
 h),d.delete(h));for(let h of m)d.has(h)||(c?.observe(h),d.add(h))},"collect"),p=o(m=>m.matches?.(l)||m.querySelector?.(l),"hasMarker"),f=new n.MutationObserver(m=>{m.some(h=>h.type==="attributes"||[...h.
 addedNodes,...h.removedNodes].some(p))&&(u(),s())});return c?.observe(r),u(),f.observe(r,{childList:!0,subtree:!0,attributes:!0,attributeFilter:[i]}),()=>{f.disconnect(),c?.disconnect()}},"observeLayo\
-ut")}}o(Dv,"browserEnv");function Uv({background:e,shown:t}){let n=F(null);return ke(()=>{let r=n.current;return e.start({host:r.parentElement,layer:r,env:Dv(r)})},[]),a("div",{"aria-hidden":!0,className:"\
-cs-bg","data-bg":e.id,hidden:!t,ref:n})}o(Uv,"BackgroundSlot");function h0(){let[e,t]=M(Dc),[n,r]=M([]);ke(()=>{let s=o(()=>t(Dc()),"update");return s(),Uh(s)},[]),e&&!Pd.has(e)&&console.warn(`[hermre\
-tro] no background "${e}" (page/backgrounds/index.js lists them)`);let i=e&&Pd.has(e)&&!n.includes(e)?[...n,e]:n;return ke(()=>{i!==n&&r(i)}),i.map(s=>a(Uv,{background:Pd.get(s),shown:s===e},s))}o(h0,
-"BackgroundLayer");function qv(e,t){try{let n=e?.storage?.get?.(`tab:${t.id}`,null);return typeof n=="string"&&n?n:t.tabs[0]?.id??null}catch{return t.tabs[0]?.id??null}}o(qv,"storedTab");function Gv({page:e,shell:t}){let[
-n,r]=M(()=>qv(t.ctx,e)),i=e.tabs.find(l=>l.id===n)??e.tabs[0],s=o(l=>{r(l);try{t.ctx?.storage?.set?.(`tab:${e.id}`,l)}catch{}},"pick");return[i?a("div",{"aria-label":`${e.label} tabs`,className:"cs-ta\
+ut")}}o(Ov,"browserEnv");function Iv({background:e,shown:t}){let n=F(null);return ve(()=>{let r=n.current;return e.start({host:r.parentElement,layer:r,env:Ov(r)})},[]),a("div",{"aria-hidden":!0,className:"\
+cs-bg","data-bg":e.id,hidden:!t,ref:n})}o(Iv,"BackgroundSlot");function m0(){let[e,t]=M(Dc),[n,r]=M([]);ve(()=>{let s=o(()=>t(Dc()),"update");return s(),Dh(s)},[]),e&&!Pd.has(e)&&console.warn(`[hermre\
+tro] no background "${e}" (page/backgrounds/index.js lists them)`);let i=e&&Pd.has(e)&&!n.includes(e)?[...n,e]:n;return ve(()=>{i!==n&&r(i)}),i.map(s=>a(Iv,{background:Pd.get(s),shown:s===e},s))}o(m0,
+"BackgroundLayer");function Dv(e,t){try{let n=e?.storage?.get?.(`tab:${t.id}`,null);return typeof n=="string"&&n?n:t.tabs[0]?.id??null}catch{return t.tabs[0]?.id??null}}o(Dv,"storedTab");function Uv({page:e,shell:t}){let[
+n,r]=M(()=>Dv(t.ctx,e)),i=e.tabs.find(l=>l.id===n)??e.tabs[0],s=o(l=>{r(l);try{t.ctx?.storage?.set?.(`tab:${e.id}`,l)}catch{}},"pick");return[i?a("div",{"aria-label":`${e.label} tabs`,className:"cs-ta\
 bs",role:"tablist",children:e.tabs.map(l=>a("button",{"aria-selected":l.id===i.id,className:l.id===i.id?"on":"",onClick:o(()=>s(l.id),"onClick"),role:"tab",type:"button",children:l.label},l.id))},"tab\
-s"):null,e.Page?a(e.Page,{shell:t,tab:i?.id??null},"page"):null,i?g("div",{className:"cs-tab-body",role:"tabpanel",children:[a(i.Page,{shell:t},i.id)]},"tab"):null]}o(Gv,"TabbedPage");function g0({page:e,
-shell:t}){return Array.isArray(e.tabs)?a(Gv,{page:e,shell:t}):a(e.Page,{shell:t})}o(g0,"PageView");function b0({emulator:e,inline:t,refetchBuild:n,refetchShelf:r,isCurrentGateway:i}){let s=De();U(()=>{let l=o(async()=>{let c=await n?.(),d=c?.data;(Eo(c?.error)||d?.code==="NO_GAME"&&!d.summary)&&i()&&
-r?.()},"refetchEmulator");return rs("games.removed",c=>{let d={queryKey:[L,"games"]},u=o(p=>p.queryKey.at(-1)==="catalog"&&p.state.data===void 0,"firstCatalog");s.cancelQueries({...d,predicate:u}),s.invalidateQueries(
-d),s.invalidateQueries({queryKey:[L,"gameBuildStatus"]}),!(!c?.id||!i())&&(c.id===t?r?.():c.id===e&&l())})},[s,e,t,n,r,i])}o(b0,"useRemovedGames");var Wv=[["new","New"],["fixed","Fixed"]];function zv({release:e,dated:t}){let n=Wv.map(([i,s])=>[i,s,e.notes.filter(l=>l.kind===i)]).filter(([,,i])=>i.length),r=e.date?new Date(e.date).toLocaleDateString(
+s"):null,e.Page?a(e.Page,{shell:t,tab:i?.id??null},"page"):null,i?g("div",{className:"cs-tab-body",role:"tabpanel",children:[a(i.Page,{shell:t},i.id)]},"tab"):null]}o(Uv,"TabbedPage");function h0({page:e,
+shell:t}){return Array.isArray(e.tabs)?a(Uv,{page:e,shell:t}):a(e.Page,{shell:t})}o(h0,"PageView");function g0({emulator:e,inline:t,refetchBuild:n,refetchShelf:r,isCurrentGateway:i}){let s=De();U(()=>{let l=o(async()=>{let c=await n?.(),d=c?.data;(Eo(c?.error)||d?.code==="NO_GAME"&&!d.summary)&&i()&&
+r?.()},"refetchEmulator");return rs("games.removed",c=>{let d={queryKey:[j,"games"]},u=o(p=>p.queryKey.at(-1)==="catalog"&&p.state.data===void 0,"firstCatalog");s.cancelQueries({...d,predicate:u}),s.invalidateQueries(
+d),s.invalidateQueries({queryKey:[j,"gameBuildStatus"]}),!(!c?.id||!i())&&(c.id===t?r?.():c.id===e&&l())})},[s,e,t,n,r,i])}o(g0,"useRemovedGames");var qv=[["new","New"],["fixed","Fixed"]];function Gv({release:e,dated:t}){let n=qv.map(([i,s])=>[i,s,e.notes.filter(l=>l.kind===i)]).filter(([,,i])=>i.length),r=e.date?new Date(e.date).toLocaleDateString(
 void 0,{day:"numeric",month:"short"}):"";return g("section",{className:"cs-upd-rel",children:[t?g("div",{className:"cs-upd-relh",children:[a("b",{children:`v${e.version}`}),r?a("span",{children:r}):null]}):
-null,...n.map(([i,s,l])=>g("div",{className:"cs-upd-grp",children:[a("span",{className:"cs-upd-tag","data-kind":i,children:s}),a("ul",{children:l.map((c,d)=>a("li",{children:c.text},d))})]},i))]})}o(zv,
-"Release");function Wo({releases:e}){let t=(e??[]).filter(n=>n.notes?.length);return t.length?a("div",{className:"cs-upd-notes",children:t.map(n=>a(zv,{dated:t.length>1,release:n},n.version))}):null}o(
+null,...n.map(([i,s,l])=>g("div",{className:"cs-upd-grp",children:[a("span",{className:"cs-upd-tag","data-kind":i,children:s}),a("ul",{children:l.map((c,d)=>a("li",{children:c.text},d))})]},i))]})}o(Gv,
+"Release");function Wo({releases:e}){let t=(e??[]).filter(n=>n.notes?.length);return t.length?a("div",{className:"cs-upd-notes",children:t.map(n=>a(Gv,{dated:t.length>1,release:n},n.version))}):null}o(
 Wo,"ReleaseNotes");function un({title:e,accent:t=null,from:n=null,to:r=null,onClose:i=null}){return g("div",{className:"cs-upd-head",children:[a("p",{className:"cs-eyebrow",children:"hermretro"}),g("h2",{className:"cs-w\
-ord",children:[e,t?a("span",{children:` ${t}`}):null]}),n&&r?g("div",{className:"cs-upd-ver",children:[n,a(q,{name:"arrow-right",size:12}),a("b",{children:r})]}):null,i?a("button",{"aria-label":"Close",
-className:"cs-upd-x",onClick:i,type:"button",children:a(q,{name:"close",size:16})}):null]})}o(un,"UpdateHead");var pn=o(({children:e})=>a("div",{className:"cs-upd-foot",children:e}),"UpdateFoot"),Gn=o(
-()=>a("span",{className:"cs-upd-fill"}),"Fill");function zo({text:e}){return e?g("p",{className:"cs-upd-wait",role:"status",children:[a(q,{name:"clock",size:13}),e]}):null}o(zo,"WaitLine");function La({
-update:e}){return e.queued?a(G,{disabled:!0,size:"sm",variant:"default",children:"Waiting…"}):a(G,{disabled:!!e.blocked&&!e.queueable,onClick:e.start,size:"sm",variant:"default",children:"Update"})}
-o(La,"UpdateButton");function x0({update:e}){let t=F(null),{card:n,later:r}=e,i=F(r);return i.current=r,U(()=>{if(!n)return;let s=o(c=>{t.current?.contains(c.target)||i.current()},"away"),l=o(c=>{c.key==="Escape"&&i.current()},
+ord",children:[e,t?a("span",{children:` ${t}`}):null]}),n&&r?g("div",{className:"cs-upd-ver",children:[n,a(G,{name:"arrow-right",size:12}),a("b",{children:r})]}):null,i?a("button",{"aria-label":"Close",
+className:"cs-upd-x",onClick:i,type:"button",children:a(G,{name:"close",size:16})}):null]})}o(un,"UpdateHead");var pn=o(({children:e})=>a("div",{className:"cs-upd-foot",children:e}),"UpdateFoot"),qn=o(
+()=>a("span",{className:"cs-upd-fill"}),"Fill");function zo({text:e}){return e?g("p",{className:"cs-upd-wait",role:"status",children:[a(G,{name:"clock",size:13}),e]}):null}o(zo,"WaitLine");function La({
+update:e}){return e.queued?a(W,{disabled:!0,size:"sm",variant:"default",children:"Waiting…"}):a(W,{disabled:!!e.blocked&&!e.queueable,onClick:e.start,size:"sm",variant:"default",children:"Update"})}
+o(La,"UpdateButton");function b0({update:e}){let t=F(null),{card:n,later:r}=e,i=F(r);return i.current=r,U(()=>{if(!n)return;let s=o(c=>{t.current?.contains(c.target)||i.current()},"away"),l=o(c=>{c.key==="Escape"&&i.current()},
 "escape");return window.addEventListener("pointerdown",s,!0),window.addEventListener("keydown",l,!0),()=>{window.removeEventListener("pointerdown",s,!0),window.removeEventListener("keydown",l,!0)}},[n]),
 n?a("div",{className:"cs-upd-card",ref:t,children:a("div",{"aria-label":"hermretro update",className:"cs-upd-dlg",role:"dialog",children:[a(un,{accent:"ready",from:e.version,onClose:r,title:"Update",to:e.
-latest},"h"),a(Wo,{releases:e.notes},"n"),a(zo,{text:e.blocked},"w"),a(pn,{children:[a(G,{onClick:r,size:"sm",variant:"ghost",children:"Later"},"later"),a(Gn,{},"fill"),a(La,{update:e},"go")]},"f")]})}):
-null}o(x0,"UpdateCard");function Fv({step:e,waiting:t}){let n=t?.length?ha.map((r,i)=>i===1?`Waiting for "${t[0]}" to finish building`:r):ha;return a("ol",{className:"cs-upd-steps",children:n.map((r,i)=>g("li",{"data-state":i<
-e?"done":i===e?"now":"todo",children:[i<e?a(q,{name:"check",size:13}):i===e?a(q,{name:"loading",size:13,spinning:!0}):a("i",{}),r]},r))})}o(Fv,"Steps");function jv({review:e}){let t=e.findings.length?
+latest},"h"),a(Wo,{releases:e.notes},"n"),a(zo,{text:e.blocked},"w"),a(pn,{children:[a(W,{onClick:r,size:"sm",variant:"ghost",children:"Later"},"later"),a(qn,{},"fill"),a(La,{update:e},"go")]},"f")]})}):
+null}o(b0,"UpdateCard");function Wv({step:e,waiting:t}){let n=t?.length?ha.map((r,i)=>i===1?`Waiting for "${t[0]}" to finish building`:r):ha;return a("ol",{className:"cs-upd-steps",children:n.map((r,i)=>g("li",{"data-state":i<
+e?"done":i===e?"now":"todo",children:[i<e?a(G,{name:"check",size:13}):i===e?a(G,{name:"loading",size:13,spinning:!0}):a("i",{}),r]},r))})}o(Wv,"Steps");function zv({review:e}){let t=e.findings.length?
 e.findings.slice(0,6).map(n=>`${String(n.severity??"").toUpperCase()}  ${n.file??""}:${n.line??""}  ${n.description||n.category||""}`):e.lines.slice(0,8);return t.length?a("pre",{className:"cs-upd-pre",
 children:t.join(`
-`)}):null}o(jv,"Findings");var Ya=o((e,t="p")=>a("p",{className:"cs-upd-text",children:e},t),"p");function Lv(e,t){let n={from:e.version,to:e.latest},r=a(G,{onClick:e.openPlugins,size:"sm",variant:"li\
+`)}):null}o(zv,"Findings");var Ya=o((e,t="p")=>a("p",{className:"cs-upd-text",children:e},t),"p");function Fv(e,t){let n={from:e.version,to:e.latest},r=a(W,{onClick:e.openPlugins,size:"sm",variant:"li\
 nk",children:"Open Capabilities → Plugins"},"plugins");switch(e.phase){case"updating":return[a(un,{title:"Updating",...n},"h"),a("div",{className:"cs-upd-bar",children:a("i",{style:{width:`${(e.step+
-1)/ha.length*100}%`}})},"bar"),a(Fv,{step:e.step,waiting:e.waiting},"s"),a(pn,{children:a("span",{className:"cs-upd-note",children:"You can keep using Hermes."})},"f")];case"review":return[a(un,{title:"\
+1)/ha.length*100}%`}})},"bar"),a(Wv,{step:e.step,waiting:e.waiting},"s"),a(pn,{children:a("span",{className:"cs-upd-note",children:"You can keep using Hermes."})},"f")];case"review":return[a(un,{title:"\
 Review the new version",onClose:t,...n},"h"),g("div",{className:"cs-upd-body",children:[Ya(e.review?.findings?.length?"Hermes's security check found something to look at before installing it. Nothing \
-has changed yet.":"The new version adds to what hermretro can do in Hermes. Nothing has changed yet."),e.review?a(jv,{review:e.review},"f"):null]},"b"),a(pn,{children:[a(G,{onClick:e.cancel,size:"sm",
-variant:"ghost",children:"Cancel"},"no"),a(Gn,{},"fill"),a(G,{disabled:!!e.blocked,onClick:e.agree,size:"sm",variant:"default",children:"Install anyway"},"yes")]},"f")];case"failed":return[a(un,{title:"\
+has changed yet.":"The new version adds to what hermretro can do in Hermes. Nothing has changed yet."),e.review?a(zv,{review:e.review},"f"):null]},"b"),a(pn,{children:[a(W,{onClick:e.cancel,size:"sm",
+variant:"ghost",children:"Cancel"},"no"),a(qn,{},"fill"),a(W,{disabled:!!e.blocked,onClick:e.agree,size:"sm",variant:"default",children:"Install anyway"},"yes")]},"f")];case"failed":return[a(un,{title:"\
 Couldn't update",onClose:t},"h"),a("div",{className:"cs-upd-body",children:Ya(`${e.error??"The update did not finish."} Nothing was changed${e.version?`; you are still on ${e.version}`:""}.`)},"b"),a(
-pn,{children:[r,a(Gn,{},"fill"),a(G,{disabled:!!e.blocked,onClick:e.start,size:"sm",variant:"default",children:"Try again"},"again")]},"f")];case"partial":return[a(un,{title:"Almost there",onClose:t},
+pn,{children:[r,a(qn,{},"fill"),a(W,{disabled:!!e.blocked,onClick:e.start,size:"sm",variant:"default",children:"Try again"},"again")]},"f")];case"partial":return[a(un,{title:"Almost there",onClose:t},
 "h"),a("div",{className:"cs-upd-body",children:Ya(`The new version is installed, but ${String(e.error??"its last steps did not finish").replace(/\.$/,"")}. Finish the update to load it everywhere.`)},
-"b"),a(zo,{text:e.blocked},"w"),a(pn,{children:[r,a(Gn,{},"fill"),a(G,{disabled:!!e.blocked,onClick:e.finish,size:"sm",variant:"default",children:"Finish update"},"finish")]},"f")];case"restart":return[
+"b"),a(zo,{text:e.blocked},"w"),a(pn,{children:[r,a(qn,{},"fill"),a(W,{disabled:!!e.blocked,onClick:e.finish,size:"sm",variant:"default",children:"Finish update"},"finish")]},"f")];case"restart":return[
 a(un,{title:"Almost done",onClose:t},"h"),a("div",{className:"cs-upd-body",children:Ya(`The new version is installed. ${e.restartAdvice} to finish loading it; until then hermretro keeps working.`)},"b"),
-a(pn,{children:[a(Gn,{},"fill"),a(G,{onClick:t,size:"sm",variant:"default",children:"Got it"},"ok")]},"f")];case"done":return[a(un,{title:"You’re on",accent:e.version,onClose:t},"h"),a(Wo,{releases:e.
-installedNotes},"n"),a(pn,{children:[g("span",{className:"cs-upd-ok",children:[a(q,{name:"check",size:13}),"Ready to use"]},"ok"),a(Gn,{},"fill"),a(G,{onClick:t,size:"sm",variant:"default",children:"D\
-one"},"done")]},"f")];default:return[a(un,{title:"A new version",accent:"is ready",onClose:t,...n},"h"),a(Wo,{releases:e.notes},"n"),e.notes.length?null:g(G,{className:"cs-upd-link",onClick:e.whatsNew,
-size:"sm",variant:"link",children:["What's new",a(q,{name:"link-external",size:12})]},"new"),a(zo,{text:e.blocked},"w"),a(pn,{children:[a(G,{onClick:e.queued?e.cancel:t,size:"sm",variant:"ghost",children:e.
-queued?"Cancel":"Later"},"later"),a(Gn,{},"fill"),a(La,{update:e},"go")]},"f")]}}o(Lv,"content");var Yv='button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';function A0({
+a(pn,{children:[a(qn,{},"fill"),a(W,{onClick:t,size:"sm",variant:"default",children:"Got it"},"ok")]},"f")];case"done":return[a(un,{title:"You’re on",accent:e.version,onClose:t},"h"),a(Wo,{releases:e.
+installedNotes},"n"),a(pn,{children:[g("span",{className:"cs-upd-ok",children:[a(G,{name:"check",size:13}),"Ready to use"]},"ok"),a(qn,{},"fill"),a(W,{onClick:t,size:"sm",variant:"default",children:"D\
+one"},"done")]},"f")];default:return[a(un,{title:"A new version",accent:"is ready",onClose:t,...n},"h"),a(Wo,{releases:e.notes},"n"),e.notes.length?null:g(W,{className:"cs-upd-link",onClick:e.whatsNew,
+size:"sm",variant:"link",children:["What's new",a(G,{name:"link-external",size:12})]},"new"),a(zo,{text:e.blocked},"w"),a(pn,{children:[a(W,{onClick:e.queued?e.cancel:t,size:"sm",variant:"ghost",children:e.
+queued?"Cancel":"Later"},"later"),a(qn,{},"fill"),a(La,{update:e},"go")]},"f")]}}o(Fv,"content");var jv='button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';function x0({
 update:e}){let{open:t,phase:n,setOpen:r}=e,i=n!=="updating",s=o(()=>r(!1),"close"),l=F(null),c=t&&!(n==="idle"&&!e.ready);return U(()=>{if(!c)return;let d=document.activeElement,u=o(()=>[...l.current?.
-querySelectorAll(Yv)??[]],"inside");(u()[0]??l.current)?.focus();let p=o(f=>{if(f.key!=="Tab")return;let m=u();if(!m.length){f.preventDefault();return}let h=m.indexOf(document.activeElement),b=f.shiftKey?
+querySelectorAll(jv)??[]],"inside");(u()[0]??l.current)?.focus();let p=o(f=>{if(f.key!=="Tab")return;let m=u();if(!m.length){f.preventDefault();return}let h=m.indexOf(document.activeElement),b=f.shiftKey?
 h<=0?m.length-1:h-1:h===-1||h===m.length-1?0:h+1;f.preventDefault(),m[b].focus()},"tab");return window.addEventListener("keydown",p,!0),()=>{window.removeEventListener("keydown",p,!0),d?.focus?.()}},[
 c]),U(()=>{if(!c||!i)return;let d=o(u=>{u.key==="Escape"&&r(!1)},"escape");return window.addEventListener("keydown",d,!0),()=>window.removeEventListener("keydown",d,!0)},[c,i]),c?a("div",{className:"c\
 s-upd-scrim",onPointerDown:o(d=>{i&&d.target===d.currentTarget&&s()},"onPointerDown"),children:a("div",{"aria-label":"hermretro update","aria-modal":"true",className:"cs-upd-dlg",ref:l,role:"dialog",tabIndex:-1,
-children:Lv(e,i?s:null)})}):null}o(A0,"UpdateDialog");function y0({maintain:e,running:t,ready:n,revision:r,enabled:i,blocked:s,busy:l,phase:c,sampledAt:d,confirmInstallIdle:u,queryClient:p}){let f=F(null),[m,h]=M(0);return U(()=>{!e||!t||!n||!r||!i||s||l.
-current||c!=="idle"||f.current===r||(f.current=r,l.current=!0,Ft(!0),(async()=>{let b=null;try{if(await u()){f.current=null;return}b=[L,"status"];let y=await e("maintain",{revision:r},315e3);b=["updat\
-ed","current"].includes(y.result)?[L]:null}catch{f.current=null}finally{l.current=!1,Ft(!1),h(y=>y+1),b&&p.invalidateQueries({queryKey:b})}})())},[t,n,r,d,s,c,e,i]),m}o(y0,"useMaintenance");function w0(e){let t=/^v?(\d+)\.(\d+)\.(\d+)$/.exec(String(e??"").trim());return t?t.slice(1).map(Number):null}o(w0,"parts");function v0(e,t){let[n,r]=[w0(e),w0(t)];if(!n||!r)return!1;let i=n.findIndex(
-(s,l)=>s!==r[l]);return i!==-1&&n[i]>r[i]}o(v0,"isNewer");function Td(e,t,n=null){return(Array.isArray(e)?e:[]).filter(r=>v0(r.version,t)&&(!n||!v0(r.version,n)))}o(Td,"releasesBetween");var Ha=30*6e4,Hv=15*6e4,Vv=5e3,Qv=o(e=>`The game tools are being installed. You can ${e} when that finishes.`,"installingSentence"),k0="updateLater";function Dd(e,t){try{return e.storage.get(t,null)}catch{
-return null}}o(Dd,"stored");function Od(e){let t=Dd(e,Qt);return t&&typeof t=="object"?t:null}o(Od,"pendingUpdate");function Xv(e){let t=Dd(e,hr);return t&&Wn(e,hr,null),t&&Date.now()-Number(t.at??0)<
-Hv?t:null}o(Xv,"takeMarker");function Wn(e,t,n){try{e.storage.set(t,n)}catch{}}o(Wn,"remember");function Zv(e,t){return t?"The game tools are being installed. The update starts as soon as that finishe\
-s.":e.length===1?`"${e[0]}" is building. The update starts as soon as it finishes.`:`Games are being built in ${e.length} chats. The update starts as soon as they finish.`}o(Zv,"queuedSentence");var Id={
-hermes:"Restart Hermes",app:"Quit and reopen Hermes"};function K0({ctx:e,status:t,running:n,installing:r=!1,installError:i=null,confirmInstallIdle:s,maintain:l}){let c=De(),d=t.data?.plugin?.installed_in??
-null,u=d&&!d.linked?d.profile??null:null,p=t.data?.plugin?.version??null,f=ve({queryKey:[L,"plugin-update",u],queryFn:o(async()=>{let z=await id(d);return z?{target:z,row:Dg(await qt(z,"plugins.manage",
-{action:"list"},6e4))}:{target:null,row:null}},"queryFn"),enabled:n&&!!u,refetchInterval:Ha,staleTime:Ha/2,refetchOnWindowFocus:!1,retry:!1}),m=ve({queryKey:[L,"releases"],queryFn:o(async()=>(await At(
-Cu,{},3e4)).data,"queryFn"),enabled:n&&!!u,refetchInterval:Ha,staleTime:Ha/2,refetchOnWindowFocus:!1,retry:!1}),[h,b]=M(()=>{let z=Xv(e);if(z)return{phase:z.restart?"restart":"done",step:0,announce:!!z.
-restart,restartFor:"hermes",from:z.from??null};let te=Od(e);return te?{phase:"partial",step:0,error:te.error??null}:{phase:"idle",step:0}}),[y,x]=M(()=>h.phase==="done"),[K,v]=M(()=>Dd(e,k0)),E=!!t.data?.
+children:Fv(e,i?s:null)})}):null}o(x0,"UpdateDialog");function A0({maintain:e,running:t,ready:n,revision:r,enabled:i,blocked:s,busy:l,phase:c,sampledAt:d,confirmInstallIdle:u,queryClient:p}){let f=F(null),[m,h]=M(0);return U(()=>{!e||!t||!n||!r||!i||s||l.
+current||c!=="idle"||f.current===r||(f.current=r,l.current=!0,Ft(!0),(async()=>{let b=null;try{if(await u()){f.current=null;return}b=[j,"status"];let y=await e("maintain",{revision:r},315e3);b=["updat\
+ed","current"].includes(y.result)?[j]:null}catch{f.current=null}finally{l.current=!1,Ft(!1),h(y=>y+1),b&&p.invalidateQueries({queryKey:b})}})())},[t,n,r,d,s,c,e,i]),m}o(A0,"useMaintenance");function y0(e){let t=/^v?(\d+)\.(\d+)\.(\d+)$/.exec(String(e??"").trim());return t?t.slice(1).map(Number):null}o(y0,"parts");function w0(e,t){let[n,r]=[y0(e),y0(t)];if(!n||!r)return!1;let i=n.findIndex(
+(s,l)=>s!==r[l]);return i!==-1&&n[i]>r[i]}o(w0,"isNewer");function Td(e,t,n=null){return(Array.isArray(e)?e:[]).filter(r=>w0(r.version,t)&&(!n||!w0(r.version,n)))}o(Td,"releasesBetween");var Ha=30*6e4,Lv=15*6e4,Yv=5e3,Hv=o(e=>`The game tools are being installed. You can ${e} when that finishes.`,"installingSentence"),v0="updateLater";function Dd(e,t){try{return e.storage.get(t,null)}catch{
+return null}}o(Dd,"stored");function Od(e){let t=Dd(e,Qt);return t&&typeof t=="object"?t:null}o(Od,"pendingUpdate");function Vv(e){let t=Dd(e,hr);return t&&Gn(e,hr,null),t&&Date.now()-Number(t.at??0)<
+Lv?t:null}o(Vv,"takeMarker");function Gn(e,t,n){try{e.storage.set(t,n)}catch{}}o(Gn,"remember");function Qv(e,t){return t?"The game tools are being installed. The update starts as soon as that finishe\
+s.":e.length===1?`"${e[0]}" is building. The update starts as soon as it finishes.`:`Games are being built in ${e.length} chats. The update starts as soon as they finish.`}o(Qv,"queuedSentence");var Id={
+hermes:"Restart Hermes",app:"Quit and reopen Hermes"};function k0({ctx:e,status:t,running:n,installing:r=!1,installError:i=null,confirmInstallIdle:s,maintain:l}){let c=De(),d=t.data?.plugin?.installed_in??
+null,u=d&&!d.linked?d.profile??null:null,p=t.data?.plugin?.version??null,f=we({queryKey:[j,"plugin-update",u],queryFn:o(async()=>{let ee=await id(d);return ee?{target:ee,row:Ig(await qt(ee,"plugins.ma\
+nage",{action:"list"},6e4))}:{target:null,row:null}},"queryFn"),enabled:n&&!!u,refetchInterval:Ha,staleTime:Ha/2,refetchOnWindowFocus:!1,retry:!1}),m=we({queryKey:[j,"releases"],queryFn:o(async()=>(await At(
+Cu,{},3e4)).data,"queryFn"),enabled:n&&!!u,refetchInterval:Ha,staleTime:Ha/2,refetchOnWindowFocus:!1,retry:!1}),[h,b]=M(()=>{let ee=Vv(e);if(ee)return{phase:ee.restart?"restart":"done",step:0,announce:!!ee.
+restart,restartFor:"hermes",from:ee.from??null};let Ce=Od(e);return Ce?{phase:"partial",step:0,error:Ce.error??null}:{phase:"idle",step:0}}),[y,x]=M(()=>h.phase==="done"),[K,v]=M(()=>Dd(e,v0)),E=!!t.data?.
 restart_needed,w=F(!1),S=F({tried:!1,after:-1}),C=!!(t.data?.profile?.is_studio||t.data?.profile?.studio?.exists);U(()=>{h.announce&&P.notify({kind:"warning",message:`hermretro was updated. ${Id.hermes}\
- to finish loading it.`})},[]);let R=f.data?.row??null,B=f.data?.target??null,N=m.data?.ok?m.data.releases:[],T=Td(N,p),O=T[0]?.version??null,k=!!B&&(R?.update_available===!0||T.length>0&&!!R&&!R.pinned_sha),
-A=R?.update_target??null,I=!!(K&&(O&&K.version===O||A&&K.target===A||!O&&!A&&K.version===null)),D=n&&E&&!!d&&!d.linked,W=ve({queryKey:[L,"update-busy"],queryFn:o(async()=>Xt(await ga(C)),"queryFn"),enabled:n&&
-(k&&h.phase==="idle"||h.phase==="partial"||D),refetchInterval:Vv,retry:!1}),j=h.raced&&(W.dataUpdatedAt??0)>h.racedAt,Q=!j&&h.raced||(Array.isArray(W.data)?W.data:[]);U(()=>{j&&b(z=>({...z,raced:void 0,
-racedAt:void 0}))},[j]);let ee=o(z=>r?Qv(z):i||(Q.length?Ds(Q,z):null),"blockedFor"),H=ee("update"),ne=y0({maintain:l,running:n,ready:k,revision:A??O,blocked:H,busy:w,phase:h.phase,enabled:!E&&t.data?.
-auto_update&&!d?.linked&&!R?.pinned_sha&&Array.isArray(W.data),sampledAt:W.dataUpdatedAt,confirmInstallIdle:s,queryClient:c}),J=o(()=>{let z={version:O,target:A};v(z),Wn(e,k0,z)},"later"),ie=o(async(z={})=>{
-if(w.current||!B)return;if(x(!0),H){i||b(de=>({...de,queued:z}));return}w.current=!0,Ft(!0),b({phase:"updating",step:0});let te=!!Od(e),_;try{let de=null;try{de=await ga(C)}catch(Te){_={kind:"failed",
-error:`Could not reach the hermretro profile (${String(Te?.message??Te)})`}}_??=await xa({install:B,studio:de,options:z,resume:te,busy:o(()=>Xt(de),"busy"),confirmInstallIdle:s,onStep:o(Te=>b(Me=>({...Me,
-step:Te})),"onStep"),onWaiting:o(Te=>b(Me=>({...Me,waiting:Te})),"onWaiting"),installed:o(()=>Wn(e,Qt,{at:Date.now(),error:null}),"installed"),refused:o(()=>Wn(e,Qt,null),"refused"),remember:o(Te=>{Wn(
-e,Qt,null),Wn(e,hr,{...Te,from:p})},"remember")})}finally{w.current=!1,Ft(!1)}c.invalidateQueries({queryKey:[L]}),_.kind==="partial"||Od(e)&&["failed","blocked"].includes(_.kind)?(Wn(e,Qt,{at:Date.now(),
-error:_.error??null}),b({phase:"partial",step:0,error:_.error??null})):_.kind==="updated"?b({phase:_.restart||!_.pageRefreshed?"restart":"done",step:2,restartFor:_.restart?"hermes":"app",from:p}):_.kind===
-"current"?(b({phase:"idle",step:0}),x(!1),J(),P.notify({kind:"success",message:"hermretro is already up to date."})):_.kind==="busy"?b(de=>({phase:te?"partial":"idle",step:0,error:te?de.error??null:null,
-queued:te?!1:z,raced:_.chats,racedAt:W.dataUpdatedAt??0})):_.kind==="review"?b({phase:"review",step:0,review:_}):b({phase:"failed",step:0,error:_.error})},"start"),ce=o(async()=>{if(w.current)return;w.
-current=!0,Ft(!0),b({phase:"updating",step:1});let z;try{let te=null;try{let V=Be();te=await ga(C)??{...V.discovery.selection,owner:V}}catch(V){z={kind:"failed",error:`Could not reach the hermretro pr\
-ofile (${String(V?.message??V)})`}}let _=await id(d);!z&&!_&&u&&u!==we&&(z={kind:"failed",error:`Could not reach the ${u} profile, where hermretro is installed`}),z??=await Aa({install:_,studio:te,busy:o(
-()=>Xt(te),"busy"),confirmInstallIdle:s,loadedNow:o(()=>Wn(e,hr,{result:"updated",restart:!1,at:Date.now(),from:p}),"loadedNow")})}finally{w.current=!1,Ft(!1)}(z.kind!=="reloaded"||!z.pageRefreshed)&&
-Wn(e,hr,null),z.kind==="busy"?(S.current={tried:!1,after:Date.now()},b({phase:"idle",step:0})):z.kind==="failed"?b({phase:"partial",step:0,error:z.error,reloadOnly:!0}):b({phase:z.kind==="reloaded"&&z.
-pageRefreshed?"done":"restart",step:2,restartFor:z.kind==="restart"?"hermes":"app",from:p}),c.invalidateQueries({queryKey:[L]})},"reload"),Ae=D&&["idle","failed"].includes(h.phase)&&Array.isArray(W.data)&&
-(W.dataUpdatedAt??0)>S.current.after&&!ee("reload");U(()=>{E||(S.current={tried:!1,after:-1})},[E]),U(()=>{Ae&&!S.current.tried&&!w.current&&(S.current={...S.current,tried:!0},ce())},[Ae,ne]),U(()=>{h.
-queued&&h.phase==="idle"&&!H&&!w.current&&ie(h.queued)},[h.queued,h.phase,H]);let $=h.phase,Pe=o(()=>b(z=>z.phase==="done"?{phase:"idle",step:0}:z),"finished");return{visible:$!=="idle"||k,ready:k,card:k&&
-$==="idle"&&!h.queued&&!y&&!I,checked:!!R,linked:!!d?.linked,phase:$,step:h.step,blocked:h.queued&&H&&!i?Zv(Q,r):H,queued:!!h.queued,queueable:!i,waiting:h.waiting??null,error:h.error??null,review:h.review??
-null,version:p,latest:O,notes:T,installedNotes:h.from?Td(N,h.from,p):N.filter(z=>z.version===p),restartAdvice:Id[h.restartFor]??Id.hermes,open:y,setOpen:o(z=>{x(z),z||Pe()},"setOpen"),start:o(()=>{ie()},
-"start"),finish:o(()=>{h.reloadOnly?ce():ie()},"finish"),agree:o(()=>{ie(h.review?.retry??{})},"agree"),cancel:o(()=>{b({phase:"idle",step:0}),x(!1)},"cancel"),later:J,whatsNew:o(()=>{e.os?.openExternal?.(
-As.releases)},"whatsNew"),openPlugins:o(()=>P.navigate(es),"openPlugins")}}o(K0,"usePluginUpdate");function Ud(e,t,n=null){let r=e==="build";return{page:e,visit:t,buildSelection:r?n:null,buildPending:[],buildPlayer:r?_i():null}}o(Ud,"pageVisit");function E0({ctx:e}){let[t,n]=M({fast:!0,pollDoctor:!1}),
-r=ld(),i=Lu({...t,enabled:r.state==="ready"||r.state==="arrival"});return a(ho.Provider,{value:i.backend==="ok",children:a(oi.Provider,{value:i.canOpenPlayer,children:a(Jv,{ctx:e,backendState:i,setPolling:n,
-flow:r})})})}o(E0,"StudioPage");function Jv({ctx:e,backendState:t,setPolling:n,flow:r}){let i=De(),[s,l]=Bo(e),[{page:c,buildSelection:d,buildPending:u,buildPlayer:p,visit:f},m]=M(()=>{let ae="build";
-try{ae=e.storage.get("page","build")}catch{}return Ud(qx(ae)?ae:"build",0)}),h=ge(ae=>{m(qe=>qe.page==="build"&&qe.visit===f?ae(qe):qe)},[f]),b=ge(ae=>{h(qe=>qe.buildSelection===ae?qe:{...qe,buildSelection:ae})},
-[h]),y=o(ae=>{h(qe=>({...qe,buildPending:ae(qe.buildPending)}))},"changeBuildPending"),{backend:x,canOpenPlayer:K,doctor:v,gateway:E,isCurrentGateway:w,status:S}=t,C=S.isFetching||v.isFetching,R=x==="\
-ok",B=Co({backend:x,doctor:v,memory:s,status:S}),N=R?S.data.via_profile??null:null;R&&(et().ambientStudio=!N&&!!S.data.profile?.is_studio);let T=F(null);(T.current===null||S.data&&!S.isFetching)&&(T.current=
-Ox(S.data));let O=Gx(T.current),k=O.find(ae=>ae.id===c)??O[0],A=k.id;R&&A!==c&&m(ae=>ae.page===c?Ud(A,ae.visit+1):ae);let I=!!S.data?.hardware_enabled,D=R&&(!!v.data||v.isError),W=r.state!=="ready"&&!r.
-reconciling,j=B.find(ae=>ae.id==="toolchain"),Q=R&&j?.state==="todo",ee=r.state==="ready"&&R,H=sd({ctx:e,enabled:ee,polling:ee&&Q}),ne=H.data?.install?.state??null,J=!!H.data?.install?.elsewhere,ie=K0(
-{ctx:e,installing:H.starting||H.busy,installError:H.updateBlock,confirmInstallIdle:H.confirmIdle,maintain:r.request,running:ee,status:S}),ce=F(J),Ae=H.data?.install?.finished_at??null,$=ee&&ne==="done"?
-`${H.data?.install?.run_id??""}@${Ae??""}`:null,Pe=F(null),z=F({fetching:!1,at:0,answerAt:0});U(()=>{let ae=z.current;v.isFetching&&!ae.fetching?ae.at=Date.now():!v.isFetching&&ae.fetching&&(ae.answerAt=
-ae.at),ae.fetching=!!v.isFetching},[v.isFetching]),U(()=>{let ae=ce.current;ce.current=J,ee&&ae&&!J&&v.refetch?.()},[J,ee]),U(()=>{if(!$||Pe.current===$)return;let ae=Number(Ae)*1e3||0,qe=z.current,zt=qe.
-answerAt||Math.max(v.dataUpdatedAt??0,v.errorUpdatedAt??0),O0=v.isFetching?qe.at>=ae:!!(v.data||v.isError)&&zt>=ae;Pe.current=$,(!ae||!O0)&&v.refetch?.()},[$,v.isFetching]),U(()=>{let ae=j&&j.state!==
-"done"&&j.state!=="checking",qe={fast:!!ae,pollDoctor:!!ae&&J};n(zt=>zt.fast===qe.fast&&zt.pollDoctor===qe.pollDoctor?zt:qe)},[j?.state,J]);let te=o((ae,qe=null)=>{if(O.some(zt=>zt.id===ae)){m(zt=>ae===
-zt.page&&qe===null?zt:Ud(ae,zt.visit+1,qe));try{e.storage.set("page",ae)}catch{}}},"go"),_=F(te);_.current=te,U(()=>Hu((ae,qe)=>_.current(ae,qe)),[]),U(()=>{r.state==="arrival"&&_.current("build","new")},
-[r.state]);let V=o(()=>o0(i,S,w),"refresh"),de=o(()=>{l({hardwareSkipped:!1,hardwareWanted:!0}),P.navigate(Ls)},"setUpDevice"),{liveOwner:Te,pageLive:Me,frameRef:Ce,buildFrame:ye,playerTarget:St,gamesProfile:Re,
-metadataScope:Ve,readMetadata:Nt,retainingEmulator:Zt,retainingBuild:xr,actionsReady:Gt,canUseBackend:Bt,canHandoff:fn,canMovePlayer:Qe}=d0({backend:x,canOpenPlayer:K,status:S,page:A,buildPlayer:p}),st=A===
-"emulator",[je,Ct]=M(()=>({id:l0(e),reload:0})),[Rt,Ar]=M(!1),[zn,Wt]=M(null),[Fn,jn]=M(!1),Ln=!!(je.id&&je.id!==lt),gt=Gt&&Ln,Le=ve({queryKey:[L,"gameBuildStatus",Re,je.id,Ve],queryFn:o(ae=>Nt(ae,qe=>So(
-qe,je.id)),"queryFn"),enabled:gt,refetchInterval:gt&&st&&Me?5e3:!1,refetchOnWindowFocus:st&&Me,retry:!1}),vt=Le.data?.game,Mt=!!(vt&&"imageVersion"in vt),mn=Eo(Le.error),hn=vt&&!Mt||Le.data?.code==="N\
-O_GAME"&&!Le.data.summary,X=A==="games"||A==="build"||st&&(mn||hn),{games:ue,shelf:Ne,demo:Se,gameList:Z,catalogPick:pe,seedPlay:bt}=r0({enabled:Gt,showingGames:A==="games",usingShelf:!!X,gamesProfile:Re,
-metadataScope:Ve,readMetadata:Nt,selectedId:je.id});b0({emulator:Zt?je.id:null,inline:xr?ye:null,refetchBuild:Le.refetch,refetchShelf:ue.refetch,isCurrentGateway:w});let Ze=Ne.isError?Je(Ne.error,"lis\
-t your games"):null,We=Z.find(ae=>ae.id===je.id),gn=Array.isArray(ue.data?.unavailable)&&ue.data.unavailable.includes(je.id),Jr=ue.data?.ok===!0&&!ue.isFetching&&!ue.isError,S0=Le.data?.code==="NO_GAM\
-E"&&!Le.isFetching&&!Le.isError,Va=Ln&&(R||Zt)&&S0&&(Le.data.summary===!0||Jr&&!We&&!gn),Fo=Va||je.id===lt||!je.id?Se:vt?{...pe??We,...vt}:pe??We??null,at=c0({frameRef:Me?Ce:null,target:St,profile:Re,
-selection:je,game:Fo,absent:mn&&Jr&&!We&&!gn}),qd=at?null:Le.isError?Je(Le.error,"read the game build"):Ze;U(()=>{if(Va){Ct(ae=>({id:null,reload:ae.reload}));try{e.storage.set(ja,null)}catch{}}},[Va,je.
-id]),U(()=>{st&&at&&Ar(!0)},[st,at?.id]),U(()=>{st&&R&&Te===null&&dn("page")},[st,R,Te]),U(()=>()=>ir("page"),[]);let Yn=Ns({id:at?.id??null,reload:je.reload,game:vt,queryFn:ii(at?.id,()=>!!Fo&&K()),enabled:(R||
-Zt)&&Rt&&!!at&&Me,canRequest:Gt&&!!Fo,target:St}),Gd=F(null),N0=mn&&!ue.isError&&ue.data?.ok===!0?We:null,Qa=vs(Le.isError?N0:vt,Yn.data),B0=!!(Me&&Qa&&zn!==Qa),Xa=R&&!W&&(Rt||st),zs=(Xa||Zt)&&Me&&at&&
-Yn.data?.url&&!Yn.isError&&!Yn.data.error?`${St}:${at.id}:${je.reload}:${Yn.data.url}`:null,jo=!!(Xa||zs)&&Me&&st,Wd=xr||!R&&jo,Fs=ss({ctx:e,frameKey:zs,frameRef:Ce,onAnnotate:o(ae=>Qi(e,at,ae,Bt),"on\
-Annotate"),visible:jo}),C0=o(()=>Xi(e,at,Fs.snap,Bt),"ask"),Za=Mt&&!mn?Le.isError?null:vt:(mn||hn)&&Jr&&!gn?We:null,zd=Bc(Za,Gt&&st&&Me),R0=Gt&&st&&Me&&Za?.id===at?.id&&zd&&!zd.thumb?Za?.id:null,M0=jo&&
-Fs.frame.ready&&!Fs.frame.paused,P0=a0({ctx:e,frameKey:zs,frameRef:Ce,gameId:R0,playing:M0,snap:Fs.snap,canUseBackend:Bt}),Fd={ctx:e,page:A,go:te,refresh:V,refreshing:C,backend:x,doctor:v,gateway:E,status:S,
-viaProfile:N,install:H,pluginUpdate:ie,hardwareOn:I,setUpDevice:de,buildSelection:d,buildPending:u,buildPlayer:p,retainingBuild:xr,changeBuildPending:y,selectBuild:b,games:Ne,gameList:Z,libraryError:Ze,
-gamesChanged:o(()=>{i.invalidateQueries({queryKey:[L,"games"]})},"gamesChanged"),play:o(ae=>{bt(ae),Ct(qe=>({id:ae,reload:qe.reload+1}));try{e.storage.set(ja,ae)}catch{}te("emulator")},"play"),player:{
-game:at,gameError:qd,query:Yn,focused:Fs.focused,rebuilt:B0,capturesOpen:Fn,ask:C0,fullScreen:o(()=>{Gd.current?.requestFullscreen?.()?.catch?.(()=>{})},"fullScreen"),later:o(()=>Wt(Qa),"later"),reload:o(
-()=>Ct(ae=>({id:at.id,reload:ae.reload+1})),"reload"),refresh:o(()=>{V(),Ct(ae=>({id:ae.id,reload:ae.reload+1}))},"refresh"),toggleCaptures:o(()=>jn(ae=>!ae),"toggleCaptures")}},jd=!W&&(R||Wd),Ld=R?null:
-a(m0,{backend:x,gateway:E,onRefresh:V,refreshing:C,status:S},"off"),T0=jd?a(Ss.Provider,{value:{key:St,actionsReady:Gt,canUseBackend:Bt},children:a(g0,{page:k,shell:Fd},A)},"page"):W?a(ad,{flow:r},"fi\
-rst-run"):Ld,Lo=W?"cs-fr-pad":jd?k.pad??null:null,Ja=R&&D&&!W?B.find(ae=>!ae.hardware&&!ae.complete):null,Yd=Xa||zs?Me?a(Ks,{ctx:e,frameKey:zs,frameRef:Ce,game:at,gameError:qd,onLoad:P0,player:Yn,stageRef:Gd,
+ to finish loading it.`})},[]);let R=f.data?.row??null,N=f.data?.target??null,B=m.data?.ok?m.data.releases:[],T=Td(B,p),O=T[0]?.version??null,k=!!N&&(R?.update_available===!0||T.length>0&&!!R&&!R.pinned_sha),
+A=R?.update_target??null,I=!!(K&&(O&&K.version===O||A&&K.target===A||!O&&!A&&K.version===null)),D=n&&E&&!!d&&!d.linked,q=we({queryKey:[j,"update-busy"],queryFn:o(async()=>Xt(await ga(C)),"queryFn"),enabled:n&&
+(k&&h.phase==="idle"||h.phase==="partial"||D),refetchInterval:Yv,retry:!1}),z=h.raced&&(q.dataUpdatedAt??0)>h.racedAt,V=!z&&h.raced||(Array.isArray(q.data)?q.data:[]);U(()=>{z&&b(ee=>({...ee,raced:void 0,
+racedAt:void 0}))},[z]);let $=o(ee=>r?Hv(ee):i||(V.length?Ds(V,ee):null),"blockedFor"),Y=$("update"),te=A0({maintain:l,running:n,ready:k,revision:A??O,blocked:Y,busy:w,phase:h.phase,enabled:!E&&t.data?.
+auto_update&&!d?.linked&&!R?.pinned_sha&&Array.isArray(q.data),sampledAt:q.dataUpdatedAt,confirmInstallIdle:s,queryClient:c}),_=o(()=>{let ee={version:O,target:A};v(ee),Gn(e,v0,ee)},"later"),ie=o(async(ee={})=>{
+if(w.current||!N)return;if(x(!0),Y){i||b(pe=>({...pe,queued:ee}));return}w.current=!0,Ft(!0),b({phase:"updating",step:0});let Ce=!!Od(e),Se;try{let pe=null;try{pe=await ga(C)}catch(Te){Se={kind:"faile\
+d",error:`Could not reach the hermretro profile (${String(Te?.message??Te)})`}}Se??=await xa({install:N,studio:pe,options:ee,resume:Ce,busy:o(()=>Xt(pe),"busy"),confirmInstallIdle:s,onStep:o(Te=>b(Pe=>({
+...Pe,step:Te})),"onStep"),onWaiting:o(Te=>b(Pe=>({...Pe,waiting:Te})),"onWaiting"),installed:o(()=>Gn(e,Qt,{at:Date.now(),error:null}),"installed"),refused:o(()=>Gn(e,Qt,null),"refused"),remember:o(Te=>{
+Gn(e,Qt,null),Gn(e,hr,{...Te,from:p})},"remember")})}finally{w.current=!1,Ft(!1)}c.invalidateQueries({queryKey:[j]}),Se.kind==="partial"||Od(e)&&["failed","blocked"].includes(Se.kind)?(Gn(e,Qt,{at:Date.
+now(),error:Se.error??null}),b({phase:"partial",step:0,error:Se.error??null})):Se.kind==="updated"?b({phase:Se.restart||!Se.pageRefreshed?"restart":"done",step:2,restartFor:Se.restart?"hermes":"app",from:p}):
+Se.kind==="current"?(b({phase:"idle",step:0}),x(!1),_(),P.notify({kind:"success",message:"hermretro is already up to date."})):Se.kind==="busy"?b(pe=>({phase:Ce?"partial":"idle",step:0,error:Ce?pe.error??
+null:null,queued:Ce?!1:ee,raced:Se.chats,racedAt:q.dataUpdatedAt??0})):Se.kind==="review"?b({phase:"review",step:0,review:Se}):b({phase:"failed",step:0,error:Se.error})},"start"),de=o(async()=>{if(w.current)
+return;w.current=!0,Ft(!0),b({phase:"updating",step:1});let ee;try{let Ce=null;try{let X=Be();Ce=await ga(C)??{...X.discovery.selection,owner:X}}catch(X){ee={kind:"failed",error:`Could not reach the h\
+ermretro profile (${String(X?.message??X)})`}}let Se=await id(d);!ee&&!Se&&u&&u!==ye&&(ee={kind:"failed",error:`Could not reach the ${u} profile, where hermretro is installed`}),ee??=await Aa({install:Se,
+studio:Ce,busy:o(()=>Xt(Ce),"busy"),confirmInstallIdle:s,loadedNow:o(()=>Gn(e,hr,{result:"updated",restart:!1,at:Date.now(),from:p}),"loadedNow")})}finally{w.current=!1,Ft(!1)}(ee.kind!=="reloaded"||!ee.
+pageRefreshed)&&Gn(e,hr,null),ee.kind==="busy"?(S.current={tried:!1,after:Date.now()},b({phase:"idle",step:0})):ee.kind==="failed"?b({phase:"partial",step:0,error:ee.error,reloadOnly:!0}):b({phase:ee.
+kind==="reloaded"&&ee.pageRefreshed?"done":"restart",step:2,restartFor:ee.kind==="restart"?"hermes":"app",from:p}),c.invalidateQueries({queryKey:[j]})},"reload"),Q=D&&["idle","failed"].includes(h.phase)&&
+Array.isArray(q.data)&&(q.dataUpdatedAt??0)>S.current.after&&!$("reload");U(()=>{E||(S.current={tried:!1,after:-1})},[E]),U(()=>{Q&&!S.current.tried&&!w.current&&(S.current={...S.current,tried:!0},de())},
+[Q,te]),U(()=>{h.queued&&h.phase==="idle"&&!Y&&!w.current&&ie(h.queued)},[h.queued,h.phase,Y]);let H=h.phase,le=o(()=>b(ee=>ee.phase==="done"?{phase:"idle",step:0}:ee),"finished");return{visible:H!=="\
+idle"||k,ready:k,card:k&&H==="idle"&&!h.queued&&!y&&!I,checked:!!R,linked:!!d?.linked,phase:H,step:h.step,blocked:h.queued&&Y&&!i?Qv(V,r):Y,queued:!!h.queued,queueable:!i,waiting:h.waiting??null,error:h.
+error??null,review:h.review??null,version:p,latest:O,notes:T,installedNotes:h.from?Td(B,h.from,p):B.filter(ee=>ee.version===p),restartAdvice:Id[h.restartFor]??Id.hermes,open:y,setOpen:o(ee=>{x(ee),ee||
+le()},"setOpen"),start:o(()=>{ie()},"start"),finish:o(()=>{h.reloadOnly?de():ie()},"finish"),agree:o(()=>{ie(h.review?.retry??{})},"agree"),cancel:o(()=>{b({phase:"idle",step:0}),x(!1)},"cancel"),later:_,
+whatsNew:o(()=>{e.os?.openExternal?.(As.releases)},"whatsNew"),openPlugins:o(()=>P.navigate(es),"openPlugins")}}o(k0,"usePluginUpdate");function Ud(e,t,n=null){let r=e==="build";return{page:e,visit:t,buildSelection:r?n:null,buildPending:[],buildPlayer:r?_i():null}}o(Ud,"pageVisit");function K0({ctx:e}){let[t,n]=M({fast:!0,pollDoctor:!1}),
+r=ld(),i=Lu({...t,enabled:r.state==="ready"||r.state==="arrival"});return a(ho.Provider,{value:i.backend==="ok",children:a(oi.Provider,{value:i.canOpenPlayer,children:a(Xv,{ctx:e,backendState:i,setPolling:n,
+flow:r})})})}o(K0,"StudioPage");function Xv({ctx:e,backendState:t,setPolling:n,flow:r}){let i=De(),[s,l]=Bo(e),[{page:c,buildSelection:d,buildPending:u,buildPlayer:p,visit:f},m]=M(()=>{let oe="build";
+try{oe=e.storage.get("page","build")}catch{}return Ud(Ux(oe)?oe:"build",0)}),h=be(oe=>{m(qe=>qe.page==="build"&&qe.visit===f?oe(qe):qe)},[f]),b=be(oe=>{h(qe=>qe.buildSelection===oe?qe:{...qe,buildSelection:oe})},
+[h]),y=o(oe=>{h(qe=>({...qe,buildPending:oe(qe.buildPending)}))},"changeBuildPending"),{backend:x,canOpenPlayer:K,doctor:v,gateway:E,isCurrentGateway:w,status:S}=t,C=S.isFetching||v.isFetching,R=x==="\
+ok",N=Co({backend:x,doctor:v,memory:s,status:S}),B=R?S.data.via_profile??null:null;R&&(et().ambientStudio=!B&&!!S.data.profile?.is_studio);let T=F(null);(T.current===null||S.data&&!S.isFetching)&&(T.current=
+Tx(S.data));let O=qx(T.current),k=O.find(oe=>oe.id===c)??O[0],A=k.id;R&&A!==c&&m(oe=>oe.page===c?Ud(A,oe.visit+1):oe);let I=!!S.data?.hardware_enabled,D=R&&(!!v.data||v.isError),q=r.state!=="ready"&&!r.
+reconciling,z=N.find(oe=>oe.id==="toolchain"),V=R&&z?.state==="todo",$=r.state==="ready"&&R,Y=sd({ctx:e,enabled:$,polling:$&&V}),te=Y.data?.install?.state??null,_=!!Y.data?.install?.elsewhere,ie=k0({ctx:e,
+installing:Y.starting||Y.busy,installError:Y.updateBlock,confirmInstallIdle:Y.confirmIdle,maintain:r.request,running:$,status:S}),de=F(_),Q=Y.data?.install?.finished_at??null,H=$&&te==="done"?`${Y.data?.
+install?.run_id??""}@${Q??""}`:null,le=F(null),ee=F({fetching:!1,at:0,answerAt:0});U(()=>{let oe=ee.current;v.isFetching&&!oe.fetching?oe.at=Date.now():!v.isFetching&&oe.fetching&&(oe.answerAt=oe.at),
+oe.fetching=!!v.isFetching},[v.isFetching]),U(()=>{let oe=de.current;de.current=_,$&&oe&&!_&&v.refetch?.()},[_,$]),U(()=>{if(!H||le.current===H)return;let oe=Number(Q)*1e3||0,qe=ee.current,zt=qe.answerAt||
+Math.max(v.dataUpdatedAt??0,v.errorUpdatedAt??0),T0=v.isFetching?qe.at>=oe:!!(v.data||v.isError)&&zt>=oe;le.current=H,(!oe||!T0)&&v.refetch?.()},[H,v.isFetching]),U(()=>{let oe=z&&z.state!=="done"&&z.
+state!=="checking",qe={fast:!!oe,pollDoctor:!!oe&&_};n(zt=>zt.fast===qe.fast&&zt.pollDoctor===qe.pollDoctor?zt:qe)},[z?.state,_]);let Ce=o((oe,qe=null)=>{if(O.some(zt=>zt.id===oe)){m(zt=>oe===zt.page&&
+qe===null?zt:Ud(oe,zt.visit+1,qe));try{e.storage.set("page",oe)}catch{}}},"go"),Se=F(Ce);Se.current=Ce,U(()=>Hu((oe,qe)=>Se.current(oe,qe)),[]),U(()=>{r.state==="arrival"&&Se.current("build","new")},[
+r.state]);let X=o(()=>s0(i,S,w),"refresh"),pe=o(()=>{l({hardwareSkipped:!1,hardwareWanted:!0}),P.navigate(Ls)},"setUpDevice"),{liveOwner:Te,pageLive:Pe,frameRef:Re,buildFrame:Ae,playerTarget:St,gamesProfile:Me,
+metadataScope:Ve,readMetadata:Nt,retainingEmulator:Zt,retainingBuild:xr,actionsReady:Gt,canUseBackend:Bt,canHandoff:fn,canMovePlayer:Qe}=c0({backend:x,canOpenPlayer:K,status:S,page:A,buildPlayer:p}),st=A===
+"emulator",[je,Ct]=M(()=>({id:a0(e),reload:0})),[Rt,Ar]=M(!1),[Wn,Wt]=M(null),[zn,Fn]=M(!1),jn=!!(je.id&&je.id!==lt),gt=Gt&&jn,Le=we({queryKey:[j,"gameBuildStatus",Me,je.id,Ve],queryFn:o(oe=>Nt(oe,qe=>So(
+qe,je.id)),"queryFn"),enabled:gt,refetchInterval:gt&&st&&Pe?5e3:!1,refetchOnWindowFocus:st&&Pe,retry:!1}),vt=Le.data?.game,Mt=!!(vt&&"imageVersion"in vt),mn=Eo(Le.error),hn=vt&&!Mt||Le.data?.code==="N\
+O_GAME"&&!Le.data.summary,Z=A==="games"||A==="build"||st&&(mn||hn),{games:ce,shelf:Ne,demo:Ee,gameList:J,catalogPick:ue,seedPlay:bt}=n0({enabled:Gt,showingGames:A==="games",usingShelf:!!Z,gamesProfile:Me,
+metadataScope:Ve,readMetadata:Nt,selectedId:je.id});g0({emulator:Zt?je.id:null,inline:xr?Ae:null,refetchBuild:Le.refetch,refetchShelf:ce.refetch,isCurrentGateway:w});let Ze=Ne.isError?Je(Ne.error,"lis\
+t your games"):null,We=J.find(oe=>oe.id===je.id),gn=Array.isArray(ce.data?.unavailable)&&ce.data.unavailable.includes(je.id),Jr=ce.data?.ok===!0&&!ce.isFetching&&!ce.isError,E0=Le.data?.code==="NO_GAM\
+E"&&!Le.isFetching&&!Le.isError,Va=jn&&(R||Zt)&&E0&&(Le.data.summary===!0||Jr&&!We&&!gn),Fo=Va||je.id===lt||!je.id?Ee:vt?{...ue??We,...vt}:ue??We??null,at=l0({frameRef:Pe?Re:null,target:St,profile:Me,
+selection:je,game:Fo,absent:mn&&Jr&&!We&&!gn}),qd=at?null:Le.isError?Je(Le.error,"read the game build"):Ze;U(()=>{if(Va){Ct(oe=>({id:null,reload:oe.reload}));try{e.storage.set(ja,null)}catch{}}},[Va,je.
+id]),U(()=>{st&&at&&Ar(!0)},[st,at?.id]),U(()=>{st&&R&&Te===null&&dn("page")},[st,R,Te]),U(()=>()=>or("page"),[]);let Ln=Ns({id:at?.id??null,reload:je.reload,game:vt,queryFn:ii(at?.id,()=>!!Fo&&K()),enabled:(R||
+Zt)&&Rt&&!!at&&Pe,canRequest:Gt&&!!Fo,target:St}),Gd=F(null),S0=mn&&!ce.isError&&ce.data?.ok===!0?We:null,Qa=vs(Le.isError?S0:vt,Ln.data),N0=!!(Pe&&Qa&&Wn!==Qa),Xa=R&&!q&&(Rt||st),zs=(Xa||Zt)&&Pe&&at&&
+Ln.data?.url&&!Ln.isError&&!Ln.data.error?`${St}:${at.id}:${je.reload}:${Ln.data.url}`:null,jo=!!(Xa||zs)&&Pe&&st,Wd=xr||!R&&jo,Fs=ss({ctx:e,frameKey:zs,frameRef:Re,onAnnotate:o(oe=>Qi(e,at,oe,Bt),"on\
+Annotate"),visible:jo}),B0=o(()=>Xi(e,at,Fs.snap,Bt),"ask"),Za=Mt&&!mn?Le.isError?null:vt:(mn||hn)&&Jr&&!gn?We:null,zd=Bc(Za,Gt&&st&&Pe),C0=Gt&&st&&Pe&&Za?.id===at?.id&&zd&&!zd.thumb?Za?.id:null,R0=jo&&
+Fs.frame.ready&&!Fs.frame.paused,M0=i0({ctx:e,frameKey:zs,frameRef:Re,gameId:C0,playing:R0,snap:Fs.snap,canUseBackend:Bt}),Fd={ctx:e,page:A,go:Ce,refresh:X,refreshing:C,backend:x,doctor:v,gateway:E,status:S,
+viaProfile:B,install:Y,pluginUpdate:ie,hardwareOn:I,setUpDevice:pe,buildSelection:d,buildPending:u,buildPlayer:p,retainingBuild:xr,changeBuildPending:y,selectBuild:b,games:Ne,gameList:J,libraryError:Ze,
+gamesChanged:o(()=>{i.invalidateQueries({queryKey:[j,"games"]})},"gamesChanged"),play:o(oe=>{bt(oe),Ct(qe=>({id:oe,reload:qe.reload+1}));try{e.storage.set(ja,oe)}catch{}Ce("emulator")},"play"),player:{
+game:at,gameError:qd,query:Ln,focused:Fs.focused,rebuilt:N0,capturesOpen:zn,ask:B0,fullScreen:o(()=>{Gd.current?.requestFullscreen?.()?.catch?.(()=>{})},"fullScreen"),later:o(()=>Wt(Qa),"later"),reload:o(
+()=>Ct(oe=>({id:at.id,reload:oe.reload+1})),"reload"),refresh:o(()=>{X(),Ct(oe=>({id:oe.id,reload:oe.reload+1}))},"refresh"),toggleCaptures:o(()=>Fn(oe=>!oe),"toggleCaptures")}},jd=!q&&(R||Wd),Ld=R?null:
+a(f0,{backend:x,gateway:E,onRefresh:X,refreshing:C,status:S},"off"),P0=jd?a(Ss.Provider,{value:{key:St,actionsReady:Gt,canUseBackend:Bt},children:a(h0,{page:k,shell:Fd},A)},"page"):q?a(ad,{flow:r},"fi\
+rst-run"):Ld,Lo=q?"cs-fr-pad":jd?k.pad??null:null,Ja=R&&D&&!q?N.find(oe=>!oe.hardware&&!oe.complete):null,Yd=Xa||zs?Pe?a(Ks,{ctx:e,frameKey:zs,frameRef:Re,game:at,gameError:qd,onLoad:M0,player:Ln,stageRef:Gd,
 visible:jo},"player"):st?a(Es,{onBring:o(()=>dn("page"),"onBring"),where:"Playing beside the chat"},"player"):null:null;return a(Zd,{className:"h-full",style:{height:"100%"},children:g("div",{className:"\
 cs-page","data-page":A,"data-first-run-handoff":r.arrived||void 0,inert:r.reconciling||void 0,style:{visibility:r.reconciling?"hidden":void 0,"--cs-hermes":`url("${qo.hermes}")`,"--cs-cart":`url("${qo.
-cart}")`,"--cs-fly-body":`url("${qo.chromBody}")`,"--cs-fly-wing":`url("${qo.chromWing}")`},children:[a(qa,{},"style"),!W&&a(x0,{update:ie},"update-card"),!W&&a(A0,{update:ie},"update-dialog"),W?null:
-a(f0,{nav:{page:A,playing:!!(Yd&&at&&Yn.data?.url)},onGo:te,onRefresh:V,pages:O,update:ie,viaProfile:N},"nav"),g("div",{className:Lo?`cs-pad ${Lo}`:"cs-pad",children:[a(h0,{},"background"),Ja?g("div",
-{className:"cs-repair",role:"status",children:[a(q,{name:"warning",size:14}),a("span",{children:`${od[Ja.id]} needs attention: ${Ja.title.toLowerCase()} again to keep building games.`}),a(G,{onClick:o(
-()=>P.navigate(Ls),"onClick"),size:"sm",variant:"outline",children:"Repair"})]},"repair"):null,T0,W?null:Yd,!W&&Lo&&fn&&Fo&&k.BelowPlayer?a(k.BelowPlayer,{shell:Fd,canMovePlayer:Qe},"side"):null,!W&&Wd?
-Ld:null,Lo?null:a(nm,{ctx:e},"foot")]},"pad")]})})}o(Jv,"StudioContents");var BF={id:L,name:"hermretro",register(e){ju(e),Wx(e),e.registerSettingsPage?.({id:"settings",title:"hermretro",icon:"game",render:o(()=>a(_x,{ctx:e}),"render")}),e.registerMany([{id:"page",area:Qd,data:{
-path:$r},render:o(()=>a(E0,{ctx:e}),"render")},{id:"nav",area:_d,order:60,data:{codicon:"game",label:"HermRetro",path:$r}},{id:"open",area:Vd,data:{id:`${L}.open`,label:"hermretro: Open",keywords:["ch\
-romatic","modretro","game boy","gbc","gb studio","rom","cartridge"],run:o(()=>P.navigate($r),"run")}}])}};export{BF as default};
+cart}")`,"--cs-fly-body":`url("${qo.chromBody}")`,"--cs-fly-wing":`url("${qo.chromWing}")`},children:[a(qa,{},"style"),!q&&a(b0,{update:ie},"update-card"),!q&&a(x0,{update:ie},"update-dialog"),q?null:
+a(p0,{nav:{page:A,playing:!!(Yd&&at&&Ln.data?.url)},onGo:Ce,onRefresh:X,pages:O,update:ie,viaProfile:B},"nav"),g("div",{className:Lo?`cs-pad ${Lo}`:"cs-pad",children:[a(m0,{},"background"),Ja?g("div",
+{className:"cs-repair",role:"status",children:[a(G,{name:"warning",size:14}),a("span",{children:`${od[Ja.id]} needs attention: ${Ja.title.toLowerCase()} again to keep building games.`}),a(W,{onClick:o(
+()=>P.navigate(Ls),"onClick"),size:"sm",variant:"outline",children:"Repair"})]},"repair"):null,P0,q?null:Yd,!q&&Lo&&fn&&Fo&&k.BelowPlayer?a(k.BelowPlayer,{shell:Fd,canMovePlayer:Qe},"side"):null,!q&&Wd?
+Ld:null,Lo?null:a(nm,{ctx:e},"foot")]},"pad")]})})}o(Xv,"StudioContents");var SF={id:j,name:"hermretro",register(e){ju(e),Gx(e),e.registerSettingsPage?.({id:"settings",title:"hermretro",icon:"game",render:o(()=>a(Jx,{ctx:e}),"render")}),e.registerMany([{id:"page",area:Qd,data:{
+path:$r},render:o(()=>a(K0,{ctx:e}),"render")},{id:"nav",area:_d,order:60,data:{codicon:"game",label:"HermRetro",path:$r}},{id:"open",area:Vd,data:{id:`${j}.open`,label:"hermretro: Open",keywords:["ch\
+romatic","modretro","game boy","gbc","gb studio","rom","cartridge"],run:o(()=>P.navigate($r),"run")}}])}};export{SF as default};

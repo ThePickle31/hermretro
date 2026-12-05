@@ -73,21 +73,6 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
   const [behind, setBehind] = useState(false)
   const [limit, setLimit] = useState(TURN_PAGE)
   const [viewer, setViewer] = useState(null)
-  const [openBuilds, setOpenBuilds] = useState(() => new Set())
-  const toggleBuild = useCallback(key => {
-    stuck.current = false
-    setOpenBuilds(current => {
-      const next = new Set(current)
-
-      if (next.has(key)) {
-        next.delete(key)
-      } else {
-        next.add(key)
-      }
-
-      return next
-    })
-  }, [])
   const busy = Boolean(chat?.busy)
 
   // A new conversation starts at its end, with the page size reset.
@@ -164,7 +149,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     element?.scrollTo?.({ behavior: 'smooth', top: element.scrollHeight })
   }
 
-  // "Show" in the Builds menu loads earlier messages if needed, then expands and highlights the turn.
+  // "Show" in the Builds menu loads earlier messages if needed, then scrolls to the turn and highlights it.
   const [highlight, setHighlight] = useState(null)
 
   useEffect(() => {
@@ -184,13 +169,6 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
       return undefined
     }
 
-    if (builds.has(index) && index < turns.length - 1 && !openBuilds.has(focusTurn.key)) {
-      stuck.current = false
-      setOpenBuilds(current => new Set(current).add(focusTurn.key))
-
-      return undefined
-    }
-
     const node = scroller.current?.querySelector?.(`[data-turn="${focusTurn.key}"]`)
 
     if (!node) {
@@ -203,7 +181,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     setHighlight({ node })
 
     return undefined
-  }, [focusTurn, limit, openBuilds, builds, turns, onFocusHandled])
+  }, [focusTurn, limit, turns, onFocusHandled])
 
   useEffect(() => {
     if (!highlight) {
@@ -286,10 +264,8 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
                   ctx,
                   game: index === latestBuild ? game : null,
                   isLast: index === lastIndex,
-                  expanded: openBuilds.has(turn.key),
                   helpers: helpers.get(turn.key) ?? null,
                   pickedHelper: helpers.get(turn.key)?.helpers.includes(pickedHelper) ? pickedHelper : null,
-                  onToggleBuild: toggleBuild,
                   latestBuild: index === latestBuild,
                   live: busy && index === lastIndex,
                   turnStartedAt: busy && index === lastIndex ? (chat?.turnStartedAt ?? null) : null,
