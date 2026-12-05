@@ -108,8 +108,14 @@ def _skill_page(args: dict) -> str | None:
 
 
 def _remember_page(state: dict, page: str) -> None:
+    """The newest pages, and every skill's main page however old: its working rules are what a compaction loses."""
     pages = [seen for seen in state["skills"] if seen != page] + [page]
-    state["skills"] = pages[-MAX_SKILL_PAGES:]
+    recent = set(pages[-MAX_SKILL_PAGES:])
+    state["skills"] = [seen for seen in pages if seen in recent or _is_main(seen)]
+
+
+def _is_main(page: str) -> bool:
+    return " " not in page
 
 
 def compacted(session_id=None, old_session_id=None, kind=None, **_kwargs):
@@ -269,10 +275,17 @@ def note_for(state: dict, project: str | None = None) -> str:
         ]
         parts.append(f"Recording: {recording.get('path') or 'path unknown'} ({', '.join(details)}).")
     if state.get("skills"):
-        parts.append(
-            "Skill pages you had loaded: " + ", ".join(state["skills"]) + ". Load again with skill_view only the "
-            "ones your next step needs."
-        )
+        mains = [page for page in state["skills"] if _is_main(page)]
+        others = [page for page in state["skills"] if not _is_main(page)]
+        if mains:
+            parts.append(
+                "The skills you were working from are gone from the context: load " + ", ".join(mains) + " again "
+                "with skill_view before your next step, since the summary keeps what you did, not the rules."
+            )
+        if others:
+            parts.append(
+                "Their pages you had loaded: " + ", ".join(others) + ". Load again only the ones your next step needs."
+            )
     schemas = (
         "The tool schemas tool_describe returned are gone from the context too: call it again for the tools your "
         "next step needs."

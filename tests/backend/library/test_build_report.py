@@ -151,6 +151,8 @@ class BuildReport(unittest.TestCase):
             answer["report"]["checks"][1], {"id": "t3", "text": "One run to the ending", "result": "not run"}
         )
         self.assertEqual(answer["report"]["difficulty"], difficulty)
+        self.assertEqual(answer["tally"], {"passed": ["T1"], "not run": ["t3"]}, "what the reply may claim")
+        self.assertIn("Claim only what tally counts", answer["message"])
         for wrong, problem in (
             ([*checks, {"id": "T2", "text": "Gate", "result": "passed"}], "checks names T2, which"),
             ([*checks, {"id": "T1", "text": "Again", "result": "passed"}], "T1 is reported twice"),

@@ -423,13 +423,14 @@ def unique(db: sqlite3.Connection, session: str, role: str, columns: str, where:
 
 
 def ending(db: sqlite3.Connection, session: str, reason: str | None, running: bool) -> str:
-    """`yes` when the chat closed after a final answer, else what happened instead."""
+    """`yes` when the chat closed after a final answer, else what happened instead. A chat that exited after its
+    final answer ended normally even when Hermes left its session's row without an end."""
     final = db.execute(
         "SELECT finish_reason FROM messages WHERE session_id = ? AND role = 'assistant' ORDER BY id DESC LIMIT 1",
         (session,),
     ).fetchone()
     answered = final is not None and final["finish_reason"] == "stop"
-    if reason in NORMAL_ENDS and answered:
+    if answered and (reason in NORMAL_ENDS or (reason is None and not running)):
         return "yes"
     if reason is None:
         return "no (still open)" if running else "no (chat exited, session left open)"

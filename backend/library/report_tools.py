@@ -43,8 +43,11 @@ CHECK_RESULTS = ("passed", "failed", "not run", "blocked", "needs review")
 REPORT_MESSAGE = (
     "The Build page shows this as the build card. Keep your written reply to one or two short "
     "sentences; do not repeat the report. When nobody will answer (the user asked you to work on your own, or you "
-    "have no clarify tool), end with what you did and chose, never a question."
+    "have no clarify tool), end with what you did and chose, never a question. Claim only what tally counts: "
+    "how many checks passed, and by name each one that did not."
 )
+# Game Boy frames in a second, to the nearest whole one.
+FRAMES_PER_SECOND = 60
 
 
 def _report_list(key: str, limit: int, item_description: str, description: str) -> dict:
@@ -271,6 +274,18 @@ def _report_checks(values, problems: list) -> list[dict]:
     return checks
 
 
+def _tally(report: dict) -> dict:
+    """What a reply may claim of this report: its checks' IDs by result, and how long the finish run played."""
+    tally = {
+        result: [check["id"] for check in report["checks"] if check["result"] == result] for result in CHECK_RESULTS
+    }
+    tally = {result: ids for result, ids in tally.items() if ids}
+    frames = (report.get("finishRun") or {}).get("frames")
+    if isinstance(frames, int):
+        tally["finishRunSeconds"] = round(frames / FRAMES_PER_SECOND)
+    return tally
+
+
 def _shown(report: dict) -> dict[str, str]:
     """What the report shows passed on this ROM with its own evidence, ``{check ID: the recording}``: a check
     ``chromatic_playtest`` could not judge, verified with a recording (its ``playtest.verifiedBy``), and F1 reported
@@ -476,6 +491,8 @@ def build_report_handler(args: dict, **kwargs) -> str:
             "project": str(root) if root else None,
             "message": REPORT_MESSAGE,
         }
+        if tally := _tally(report):
+            answer["tally"] = tally
         if warnings:
             answer["warnings"] = warnings
         return json.dumps(answer)
