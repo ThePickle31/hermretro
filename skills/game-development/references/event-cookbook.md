@@ -77,13 +77,17 @@ scene's start script, which runs again on every respawn.
 ```json
 [
   {"command": "EVENT_SOUND_PLAY_EFFECT", "args": {"type": "crash", "priority": "high", "duration": 0.4, "wait": false}},
-  {"command": "EVENT_CAMERA_SHAKE", "args": {"time": 0.3, "units": "time", "shakeDirection": "horizontal", "magnitude": {"type": "number", "value": 3}}},
   {"command": "EVENT_DEC_VALUE", "args": {"variable": "1"}},
   {"command": "EVENT_OVERLAY_SHOW", "args": {"color": "white", "x": 0, "y": 17}},
   {"command": "EVENT_TEXT_DRAW", "args": {"text": "COINS $00$ LIVES $01$", "x": 1, "y": 0, "location": "overlay"}},
+  {"command": "EVENT_CAMERA_SHAKE", "args": {"time": 0.3, "units": "time", "shakeDirection": "horizontal", "magnitude": {"type": "number", "value": 3}}},
   {"command": "EVENT_IF", "args": {"condition": {"type": "lte", "valueA": {"type": "variable", "value": "1"}, "valueB": {"type": "number", "value": 0}}}, "children": {"true": [], "false": []}}
 ]
 ```
+
+The life is counted before the shake because the player keeps moving while the script waits: a trigger touched in
+those frames that switches scene (an exit beside the hazard) ends this script where it stands. Keep exits about
+4 tiles (a third of a second's walk) or more from a hazard, or the player leaves without being sent back.
 
 Then fill the branches with scene switches (below), into the `EVENT_IF` by its id: `true` to the game-over scene,
 `false` back into this same scene at the respawn tile. Switching scene starts the player still on that tile;
