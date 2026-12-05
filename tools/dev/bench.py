@@ -254,10 +254,12 @@ def stamp(path: Path) -> tuple[int, int] | None:
 
 
 class Game(NamedTuple):
-    """A game of a run: its session (None when none was found) and when its chat exited (None if not recorded)."""
+    """A game of a run: its session (None when none was found), when its chat exited and with what code (None if
+    not recorded)."""
 
     session: str | None
     exited: float | None = None
+    code: int | None = None
 
 
 def run_record(folder: Path) -> dict:
@@ -278,7 +280,7 @@ def run_sessions(folder: Path, db: sqlite3.Connection) -> dict[str, Game]:
             started = game.get("started") or record["started"]
             taken = {other.session for other in found.values()}
             session = prompt_session(db, game["prompt"], started, game.get("ended"), taken)
-        found[name] = Game(session, game.get("ended"))
+        found[name] = Game(session, game.get("ended"), game.get("exit"))
     return found
 
 
@@ -360,8 +362,11 @@ def error_code(tool: str, content: str | None) -> str | None:
     return result.get("code") or structured.get("code") or f"{tool} (no code)"
 
 
-def report(db: sqlite3.Connection, session: str, drops: Drops, exited: float | None = None) -> Report:
-    """One session's report; ``exited`` is when its chat exited, the end of a session a stopped chat left open."""
+def report(
+    db: sqlite3.Connection, session: str, drops: Drops, exited: float | None = None, exit_code: int | None = None
+) -> Report:
+    """One session's report; ``exited`` is when its chat exited, the end of a session a stopped chat left open, and
+    ``exit_code`` what it exited with."""
     found = Report(session=session)
     row = db.execute("SELECT * FROM sessions WHERE id = ?", (session,)).fetchone()
     if row is None:
@@ -398,7 +403,7 @@ def report(db: sqlite3.Connection, session: str, drops: Drops, exited: float | N
             found.source_reads += tool in SOURCE_READERS and source
             found.restores += tool == "chromatic_emulator_checkpoint" and arguments.get("action") == "restore"
     found.compactions = len(unique(db, session, "user", "id", "_compressed_summary = 1"))
-    found.ended = ending(db, session, row["end_reason"], found.running)
+    found.ended = ending(db, session, row["end_reason"], found.running, exited_cleanly=exit_code == 0)
     return found
 
 
@@ -422,14 +427,17 @@ def unique(db: sqlite3.Connection, session: str, role: str, columns: str, where:
     ).fetchall()
 
 
-def ending(db: sqlite3.Connection, session: str, reason: str | None, running: bool) -> str:
-    """`yes` when the chat closed after a final answer, else what happened instead."""
+def ending(
+    db: sqlite3.Connection, session: str, reason: str | None, running: bool, exited_cleanly: bool = False
+) -> str:
+    """`yes` when the chat closed after a final answer, else what happened instead. A chat that exited with 0 after
+    its final answer ended normally even when Hermes left its session's row without an end."""
     final = db.execute(
         "SELECT finish_reason FROM messages WHERE session_id = ? AND role = 'assistant' ORDER BY id DESC LIMIT 1",
         (session,),
     ).fetchone()
     answered = final is not None and final["finish_reason"] == "stop"
-    if reason in NORMAL_ENDS and answered:
+    if answered and (reason in NORMAL_ENDS or (reason is None and exited_cleanly)):
         return "yes"
     if reason is None:
         return "no (still open)" if running else "no (chat exited, session left open)"
@@ -510,7 +518,7 @@ def reports(profile_home: Path, folder: Path | None = None, ids: list[str] | Non
     with snapshot(profile_home / "state.db") as db:
         found = {session[:14]: Game(session) for session in ids} if ids else run_sessions(folder, db)
         return {
-            name: report(db, game.session, drops, game.exited)
+            name: report(db, game.session, drops, game.exited, game.code)
             if game.session
             else Report(session="none found", ended="no session")
             for name, game in found.items()

@@ -36,7 +36,8 @@
 - After a context compaction (any kind but `prune_tool_results`), the chat's next engine tool result that reached the
   engine leads with `hermretroContext`, images or not: the project, the last build and its SHA-256, the live
   emulator session's ROM and frame, its recording (path, session id, branch, status) and the skill pages loaded with
-  `skill_view`, after that result is taken in (`backend/hermes/chat_state.py`, per process; the engine tool handler
+  `skill_view` (each skill's main page, which it says to load again first, and the newest 12 of the others), after
+  that result is taken in (`backend/hermes/chat_state.py`, per process; the engine tool handler
   adds it, `results.encode`). Emulator state follows the tool and action: `emulator_run`, `emulator_status` and a
   checkpoint restore describe the whole session (no recording in them clears it), `emulator_replay` the ROM it was
   given, `emulator_recording` only `stop` or the live attempt, and `emulator_close` ends the session and leaves its
@@ -613,7 +614,10 @@ args   { title (1–48), summary (1–280), changes?: [{ kind: added|changed|rem
 result { ok: true, report: { title, summary, changes[], tested[], untested[], checks[], difficulty /* or null */,
                              finishRun: { recordingPath, sessionId, status, frames, outcome? } /* or null */,
                              unfinished?, notVerified?: [] /* when the gate held */, notes[], suggestions[] },
-         reportedAt /* Unix time in ms, after image capture */, project /* root or null */, message, warnings? }
+         reportedAt /* Unix time in ms, after image capture */, project /* root or null */, message, warnings?,
+         tally?: { passed?: [], failed?: [], "not run"?: [], blocked?: [], "needs review"?: [] /* check IDs */,
+                   finishRunSeconds? /* a finish run that passed: its frames at the Game Boy's 59.73 a
+                                        second, to the nearest second */ } /* absent when it would be empty */ }
      | { ok: false, code: "INVALID_REPORT", problems[], error }
      | GATE /* the pipeline gate's refusal, when it is the only problem */
 ```
