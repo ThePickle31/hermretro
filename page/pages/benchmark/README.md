@@ -32,7 +32,7 @@ query: every answer is a new URL, so a refresh of the page's queries (Check stud
 restarts the game, and the shell's recovery of library players does not see it. Its game has no chat
 (`source: false`). The
 view closes when another surface takes the live player, and gives it back when it closes. A frame that has not
-reported its game running within twenty seconds, or that loaded a page which is not the player (a URL the gateway
+reported its game running within twenty seconds, or that loaded a page which does not say within three seconds that it is the player (a URL the gateway
 no longer serves, also when the player's own Restart loads it again), is replaced by "The game did not start" with
 Play, which asks for a new URL; an RPC that fails shows the stage's own notice.
 

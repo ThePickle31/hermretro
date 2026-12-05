@@ -12,6 +12,9 @@ const SURFACE = 'benchmark'
 // How long a frame has to report its game running. A URL the gateway no longer serves (it restarted, or four newer
 // games took its place) never does.
 const START_MS = 20_000
+// How long a page that loaded in the frame has to say it is the player. Its script says so as the page starts, but
+// that message and the frame's load event reach this page in either order.
+const HEARD_MS = 3_000
 
 /** Take the live player for the Benchmark page: called by the Play that opens `PlayView`. */
 export const takePlayer = () => claimLive(SURFACE)
@@ -62,30 +65,33 @@ export function PlayView({ ctx, target, store, batch, run, back, onBack }) {
   const bridge = usePlayerBridge({ ctx, frameKey, frameRef, visible: live })
   const started = bridge.frame.ready
   const again = () => setAttempt(value => value + 1)
-  // Whether the document now in the frame is the player's: its script says so before the frame's load event. The
-  // player's own Restart loads the URL again in the same frame, and a URL no longer served answers a bare page.
-  const heard = useRef(false)
+  // Whether each page loaded in the frame was the player's: every one of those says so once (in either order with
+  // the frame's load event). The player's own Restart loads the URL again in the same frame, and a URL no longer
+  // served answers a bare page that says nothing: then the pages loaded outnumber the ones heard from.
+  const pages = useRef({ loaded: 0, heard: 0, wait: null })
 
   useEffect(() => {
-    heard.current = false
-
+    const counts = (pages.current = { loaded: 0, heard: 0, wait: null })
     const listen = event => {
       if (frameRef.current && event.source === frameRef.current.contentWindow && event.data?.cs === FROM_FRAME.LISTENING) {
-        heard.current = true
+        counts.heard += 1
       }
     }
 
     window.addEventListener('message', listen)
 
-    return () => window.removeEventListener('message', listen)
+    return () => {
+      window.removeEventListener('message', listen)
+      clearTimeout(counts.wait)
+    }
   }, [frameKey])
 
   const onLoad = () => {
-    if (!heard.current) {
-      setStalled(frameKey)
-    }
+    const counts = pages.current
 
-    heard.current = false
+    counts.loaded += 1
+    clearTimeout(counts.wait)
+    counts.wait = setTimeout(() => counts.heard < counts.loaded && setStalled(frameKey), HEARD_MS)
   }
 
   useEffect(() => {

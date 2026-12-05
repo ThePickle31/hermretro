@@ -98,9 +98,18 @@ await runScenario(async helpers => {
   // The player's own Restart loads the URL again in the same frame: here one the gateway no longer serves, so the
   // page that loads is not the player and says nothing.
   const post = data => dom.window.dispatchEvent(new dom.window.MessageEvent('message', { data, source: frame().contentWindow }))
-  await act(async () => { post({ cs: 'listening' }); frame().dispatchEvent(new dom.window.Event('load')) })
+  const boots = () => { post({ cs: 'listening' }); post({ cs: 'state', paused: false, muted: false }) }
+  await act(async () => { boots(); frame().dispatchEvent(new dom.window.Event('load')) })
+  await clock.fire()
   check('a load of the player\'s own page keeps the frame', () => { assert.ok(frame() === running) })
+  // The load event and the page's word that it is the player come in either order.
   await act(async () => { frame().dispatchEvent(new dom.window.Event('load')) })
+  await act(async () => { boots() })
+  await clock.fire()
+  check('a page heard from after its load event keeps the frame too', () => { assert.ok(frame() === running) })
+  await act(async () => { frame().dispatchEvent(new dom.window.Event('load')) })
+  check('a page that has not spoken yet is given time', () => { assert.ok(frame() === running) })
+  await clock.fire()
   await until('the dead page gave way', () => !frame())
   check('a load that is not the player says the game did not start, with Play', () => {
     assert.equal(play().querySelector('[role="alert"] .cs-eyebrow').textContent, 'The game did not start')
