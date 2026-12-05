@@ -86,9 +86,14 @@ export async function retainChatRoute() {
   }
 }
 
-/** A resumed session's stored thoughts, drawn or dropped by the flag Hermes streams this session's reasoning by
- *  (its `/reasoning show|hide`, else the launch's Reasoning Blocks setting). They stay held while it is not known. */
+/** An attached session's stored thoughts, drawn or dropped by the flag Hermes streams this session's reasoning by
+ *  (its `/reasoning show|hide`, else the launch's Reasoning Blocks setting). They stay held while it is not known:
+ *  the page asks again each time the conversation comes on screen (build-page.js). */
 export async function settleThoughts(stored, runtime) {
+  if (!BUILD_CHATS.get()[stored]?.items.some(item => item.held)) {
+    return
+  }
+
   const shown = (await chatRequest('config.get', { key: 'show_reasoning', session_id: runtime }, 10_000).catch(() => null))?.value
 
   if (shown === '1' || shown === '0') {

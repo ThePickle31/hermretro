@@ -73,7 +73,8 @@ test('stored reasoning is read as Hermes shows it: from its display row, and out
   assert.deepEqual(thoughts({ reasoning: 'Only an aside.', display_reasoning: '' }), [], 'what the gateway withheld stays out')
   assert.deepEqual(thoughts(raw, [{ ...raw, display_reasoning: 'Then the plan.' }]), ['Then the plan.'], 'the resume’s display row says what shows')
   assert.deepEqual(thoughts(raw, [{ row_id: 8, reasoning: 'Another row.' }]), [], 'a row the display rows leave out shows nothing')
-  assert.deepEqual(thoughts(raw, []), [raw.reasoning], 'without display rows, the stored row itself')
+  assert.deepEqual(thoughts(raw, []), [], 'display rows that are empty leave it out too')
+  assert.deepEqual(thoughts(raw), [raw.reasoning], 'a gateway that gave no display rows: the stored row itself')
   assert.deepEqual(thoughts({ reasoning_details: [{ type: 'reasoning.summary', summary: 'Plan the map.' }, { type: 'reasoning.encrypted', data: 'xx' }, { text: 'Then build.' }] }), ['Plan the map.\n\nThen build.'])
   assert.deepEqual(thoughts({ reasoning_details: JSON.stringify([
     { type: 'reasoning.summary', summary: 'Checked the lock.' },

@@ -54,16 +54,17 @@ function detailsText(details) {
 }
 
 /** Hermes's display rows by row id (`display_messages`, which `session.resume` adds when asked for its display
- *  projection): the stored rows as Hermes shows them, a provider's public commentary taken out of its reasoning. */
+ *  projection): the stored rows as Hermes shows them, a provider's public commentary taken out of its reasoning.
+ *  Null where the gateway gave none. */
 export function displayRows(rows) {
-  return new Map((Array.isArray(rows) ? rows : []).filter(row => row?.row_id != null).map(row => [row.row_id, row]))
+  return Array.isArray(rows) ? new Map(rows.filter(row => row?.row_id != null).map(row => [row.row_id, row])) : null
 }
 
 /** A stored assistant row's reasoning, as Hermes means it shown: read from its display row where the resume gave
  *  display rows (a row they leave out shows nothing), as its `display_reasoning` when there is one (even an empty
  *  one: what Hermes withheld stays out), else the reasoning beside the text. */
 export function storedThought(message, shown) {
-  const row = shown?.size && message.row_id != null ? shown.get(message.row_id) : message
+  const row = shown && message.row_id != null ? shown.get(message.row_id) : message
 
   if (typeof row?.display_reasoning === 'string') {
     return row.display_reasoning.trim()

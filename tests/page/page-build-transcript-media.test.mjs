@@ -14,7 +14,11 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
   showConversation('st-long')
   const submits = []
   scenario.byMethod['prompt.submit'] = params => { submits.push(params); return { ok: true } }
-  scenario.byMethod['config.get'] = () => ({ key: 'show_reasoning', value: '1', scope: 'session' })
+  let flagReads = 0
+  scenario.byMethod['config.get'] = () => {
+    if (!flagReads++) throw new Error('the gateway is away')
+    return { key: 'show_reasoning', value: '1', scope: 'session' }
+  }
 
   const assetRoots = new Set()
   scenario.byMethod['plugin.hermretro.asset'] = params => {
@@ -44,6 +48,16 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
     // The engine's own shape for a build that ran and stopped: success false, the reason in a diagnostic.
     { role: 'tool', tool_call_id: 'm1', content: JSON.stringify({ result: 'Operation failed (diagnostics: 1).', structuredContent: { success: false, diagnostics: [{ severity: 'error', code: 'BANK_FULL', message: 'The song is 2.4 KB too big for the cartridge.' }] } }), timestamp: 3050 },
     { role: 'assistant', content: 'The music did not fit.', timestamp: 3060 }])
+  // The session's reasoning flag cannot be read at first: its stored thought stays held, and is asked for again when
+  // the conversation is back on screen.
+  const early = await mount(page)
+  await settle(100)
+  await click('#1', early.node.querySelector('.cs-b-history'))
+  await click('11 steps', early.node.querySelector('.cs-b-turn'))
+  check('a stored thought is not drawn until Hermes says this session shows its reasoning', () => {
+    assert.equal(early.node.querySelectorAll('.cs-b-turn .cs-b-wk-body .cs-b-tr').length, 11); assert.equal(flagReads, 1)
+  })
+  await early.close()
   const transcript = await mount(page)
   await settle(100)
   check('only the current build mounts its conversation and the previous build starts folded', () => {
@@ -111,6 +125,7 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
     assert.ok(rows[11].querySelector('.cs-b-thought')); assert.match(rows[11].textContent, /^1:40The robin flies\. Show the sprite and the cover\.$/)
     assert.equal(scenario.paramsByMethod['session.resume'].display_projection, true, 'the stored rows as Hermes shows them')
     assert.equal(scenario.paramsByMethod['config.get'].key, 'show_reasoning'); assert.ok(scenario.paramsByMethod['config.get'].session_id, 'this session’s own flag')
+    assert.equal(flagReads, 2); assert.equal(scenario.calls.filter(([, method]) => method === 'session.resume').length, 1, 'asked again on the same attachment')
   })
   await click('11 steps', transcript.node.querySelector('.cs-b-turn'))
   await click('Builds', transcript.node.querySelector('.cs-b-head'))

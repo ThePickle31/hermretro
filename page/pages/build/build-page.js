@@ -8,7 +8,7 @@ import {
   sendBuildChat,
   stopBuildChat
 } from './chat/actions.js'
-import { BUILD_CHATS, BUILD_HELPER_PANEL, BUILD_STARTING, BUILD_VIEWING, chatRequest, patchChat } from './chat/store.js'
+import { BUILD_CHATS, BUILD_HELPER_PANEL, BUILD_STARTING, BUILD_VIEWING, chatRequest, patchChat, settleThoughts } from './chat/store.js'
 import { BuildComposer } from './composer/composer.js'
 import { HelperPanel } from './helper-panel.js'
 import { useHelperWidth, widthStyle } from './helper-width.js'
@@ -124,6 +124,11 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
   const startingGame = startingGames.has(game?.id)
 
   useEffect(() => {
+    // Attached, now or on coming back to it: its stored thoughts are settled, asked for again while still held.
+    if (stored && chat?.runtime) {
+      void settleThoughts(stored, chat.runtime)
+    }
+
     if (!stored || chat?.runtime || chat?.opening || chat?.failure || chat?.deleted) {
       return
     }

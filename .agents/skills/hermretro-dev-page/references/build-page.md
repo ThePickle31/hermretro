@@ -180,12 +180,13 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   public commentary is taken out of its reasoning: a row's `display_reasoning` is used when there is one (even an
   empty one), else its `reasoning`, `reasoning_content` or the readable text of its `reasoning_details` (the
   reasoning a provider's native record nests too, never its answer text or signature), and a row the display
-  rows leave out shows nothing. `thinking.delta` is a wait notice, never shown. Whether reasoning shows is the
+  rows leave out shows nothing (a gateway that gave no display rows: the stored row itself). `thinking.delta` is a wait notice, never shown. Whether reasoning shows is the
   session's own flag (`/reasoning show|hide`, else the launch's Reasoning Blocks setting,
   `display.show_reasoning`): off, Hermes sends none while a turn runs. A stored session's thoughts come back
   held (kept, not drawn) and the page reads that flag once it is attached (`config.get {key: 'show_reasoning',
-  session_id}`, `settleThoughts`): they are then drawn or dropped, and stay held while it cannot be read. The
-  read never waits between the resume's reply and the session's first events. A turn without thoughts has a
+  session_id}`, `settleThoughts`): they are then drawn or dropped, and stay held while it cannot be read, asked
+  for again each time the conversation comes on screen. The read never waits between the resume's reply and the
+  session's first events. A turn without thoughts has a
   trace of steps alone.
   Steps read in plain words from `STEP_WORDS` ("Creating the project", "Built the game");
   Hermes's `tool_call` wrapper is unwrapped live and in history (Hermes splits a batch into one
