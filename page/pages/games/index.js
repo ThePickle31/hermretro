@@ -7,7 +7,7 @@ import { Games, InstallButton } from './games-page.js'
 import { INSTALL_CSS } from './install/install.css.js'
 import { watchJobs } from './install/use-jobs.js'
 
-export { Cartridge } from './cartridge.js'
+export { Cartridge, CartridgeButton } from './cartridge.js'
 export { GAME_STATES, gameMeta } from './model.js'
 export { StateTag } from './state-tag.js'
 

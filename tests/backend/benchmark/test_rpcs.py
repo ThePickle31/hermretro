@@ -26,6 +26,7 @@ FACTORIES = (
     rpcs.rpc_benchmark_run_stop,
     rpcs.rpc_benchmark_runs,
     rpcs.rpc_benchmark_run,
+    rpcs.rpc_benchmark_cover,
 )
 
 

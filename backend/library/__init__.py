@@ -6,7 +6,9 @@ and hooks.py are never imported from here.
 """
 
 from . import device_records, flash_rules
+from .cartridge import MAX_ROM_BYTES
 from .game_card import cover_path, folder_lock
+from .game_cover import COVER_FILE, MAX_COVER_BYTES, cover_image
 from .install_locks import SwapError, changes_paused
 from .install_stage import cache_bytes as install_review_bytes
 from .install_stage import clear_cache as clear_install_reviews
@@ -41,6 +43,10 @@ from .release import installed as install_record
 from .release import installed_rom, publish_preview
 
 __all__ = [
+    "COVER_FILE",
+    "MAX_COVER_BYTES",
+    "MAX_ROM_BYTES",
+    "cover_image",
     "GAME_ROMS",
     "PNG_MAGIC",
     "ROM_STEM",

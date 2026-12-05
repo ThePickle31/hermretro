@@ -187,19 +187,17 @@ def create(request: str, prompt: dict, models: list[dict], effort: str, turns: i
     return body
 
 
+def _meta(fd: int) -> dict:
+    body = store.read_json(fd, BATCH)
+    if body is store.ABSENT:
+        raise _unknown()
+    return _valid_batch(body)
+
+
 def read(batch: str) -> dict:
     """A batch's ``batch.json``, each run's state taken from its ``result.json`` when it has one (the result file is
     written first, so it wins)."""
-    with _batch(batch) as fd:
-        body = store.read_json(fd, BATCH)
-        if body is store.ABSENT:
-            raise _unknown()
-        body = _valid_batch(body)
-        for run in body["runs"]:
-            result = _file(fd, run.get("folder"), RESULT)
-            if isinstance(result, dict) and result.get("state") in ENDED:
-                run["state"] = result["state"]
-    return body
+    return detail(batch, files=False)
 
 
 def _file(batch_fd: int, folder, name: str):
@@ -217,13 +215,18 @@ def _file(batch_fd: int, folder, name: str):
     return None if body is store.ABSENT else body
 
 
-def detail(batch: str) -> dict:
-    """A batch with each run's ``run.json`` and ``result.json`` (None for one not written yet)."""
-    body = read(batch)
+def detail(batch: str, *, files: bool = True) -> dict:
+    """A batch with each run's ``run.json`` and ``result.json`` (None for one not written yet). Each result is read
+    once: the run's state and what is answered come from the same read."""
     with _batch(batch) as fd:
+        body = _meta(fd)
         for run in body["runs"]:
-            run["run"] = _file(fd, run["folder"], RUN)
-            run["result"] = _file(fd, run["folder"], RESULT)
+            result = _file(fd, run.get("folder"), RESULT)
+            if isinstance(result, dict) and result.get("state") in ENDED:
+                run["state"] = result["state"]
+            if files:
+                run["run"] = _file(fd, run.get("folder"), RUN)
+                run["result"] = result
     return body
 
 
@@ -240,7 +243,9 @@ def update(batch: str, change: Callable[[dict], None]) -> dict:
 
 
 def listing(most: int | None = MAX_BATCHES) -> list[dict]:
-    """The batches, newest first (``most`` of them; all with None); one that cannot be read is left out."""
+    """The batches' ``batch.json``, newest first (``most`` of them; all with None), with no run file read: a run's
+    state here is the one the driver wrote as it ended (``detail`` reads the results). One that cannot be read is
+    left out."""
     home = store.open_folder(create=False)
     if home is None:
         return []
@@ -249,17 +254,44 @@ def listing(most: int | None = MAX_BATCHES) -> list[dict]:
             parent = _sub(home, BATCHES)
         except StoreError:
             return []
-        try:
-            names = sorted((name for name in os.listdir(parent) if BATCH_ID.fullmatch(name)), reverse=True)
-        finally:
-            os.close(parent)
     finally:
         os.close(home)
-    found = []
-    for name in names[:most]:
-        with suppress(StoreError, OSError):
-            found.append(read(name))
+    try:
+        names = sorted((name for name in os.listdir(parent) if BATCH_ID.fullmatch(name)), reverse=True)
+        found = []
+        for name in names[:most]:
+            with suppress(StoreError, OSError):
+                fd = _sub(parent, name)
+                try:
+                    found.append(_meta(fd))
+                finally:
+                    os.close(fd)
+    finally:
+        os.close(parent)
     return found
+
+
+def open_game_file(batch: str, folder: str, *path: str) -> int | None:
+    """A descriptor of one regular file of a run's game (``path`` under ``game/``), every folder on the way opened
+    from the store's own descriptor without following a link. None when it is not there or is anything else. The
+    caller closes it."""
+    try:
+        with _run(batch, folder) as run:
+            fd = os.dup(run)
+        try:
+            for name in (GAME, *path[:-1]):
+                below = _sub(fd, name)
+                os.close(fd)
+                fd = below
+            handle = os.open(path[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+        finally:
+            os.close(fd)
+    except (StoreError, OSError):
+        return None
+    if not stat.S_ISREG(os.fstat(handle).st_mode):
+        os.close(handle)
+        return None
+    return handle
 
 
 def write_run(batch: str, folder: str, name: str, data: dict) -> None:

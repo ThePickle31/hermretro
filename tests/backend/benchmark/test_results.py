@@ -1,0 +1,159 @@
+"""What the Benchmark page reads of a batch (backend/benchmark/results.py): each run from one read of its result,
+a game offered only once its run is settled, and files reached through no link."""
+
+import base64
+import os
+import struct
+import sys
+import unittest
+import zlib
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+
+from backend.benchmark import batches, results, store  # noqa: E402 - the repository root goes on sys.path first
+from tests.support import isolated_home  # noqa: E402
+
+OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
+SOL = {"provider": "openai-codex", "model": "gpt-6.1-sol"}
+ROM = b"\x01" * results.MIN_ROM_BYTES
+
+
+def cover_png() -> bytes:
+    """A 160x144 opaque PNG in four colours: a cover the shelf shows."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    row = b"\x00" + b"".join(bytes(((x // 40) * 60, 80, 120)) for x in range(160))
+    header = struct.pack(">IIBBBBB", 160, 144, 8, 2, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(row * 144)) + chunk(b"IEND", b"")
+    )
+
+
+class Results(unittest.TestCase):
+    def setUp(self):
+        self.home = isolated_home(self).home
+        self.batch = batches.create("a" * 16, {"name": None, "text": "Make a game."}, [OPUS, SOL], "high", 300)
+        self.id = self.batch["id"]
+        self.first, self.second = (run["folder"] for run in self.batch["runs"])
+
+    def game(self, folder) -> Path:
+        return self.home / "benchmark" / "batch" / self.id / folder / "game"
+
+    def end(self, folder, *, rom="game.gbc", state="finished", **more):
+        game = self.game(folder)
+        (game / "build").mkdir(parents=True, exist_ok=True)
+        if rom:
+            (game / "build" / rom).write_bytes(ROM)
+        batches.write_run(
+            self.id,
+            folder,
+            batches.RESULT,
+            {
+                "version": 1,
+                "state": state,
+                "seconds": 61.5,
+                "tools": {"chromatic_rom_build": 2, "terminal": 5},
+                "tool_errors": 1,
+                "game": {"folder": str(game), "title": "Bolt", "rom": str(game / "build" / rom) if rom else None},
+                **more,
+            },
+        )
+
+    def run_of(self, folder) -> dict:
+        return next(run for run in results.view(self.id)["runs"] if run["folder"] == folder)
+
+    def test_a_run_is_shown_from_its_result_with_its_builds_and_tool_calls_counted(self):
+        batches.write_run(self.id, self.first, batches.RUN, {"version": 1, "session": "s1", "started": 12.5})
+        self.end(self.first)
+        run = self.run_of(self.first)
+        self.assertEqual(
+            (run["state"], run["started"], run["game"]), ("finished", 12.5, {"title": "Bolt", "playable": True})
+        )
+        self.assertEqual((run["result"]["builds"], run["result"]["tool_calls"], run["result"]["seconds"]), (2, 7, 61.5))
+        self.assertNotIn("game", run["result"])
+        self.assertNotIn("run", run)
+        waiting = self.run_of(self.second)
+        self.assertEqual((waiting["state"], waiting["result"], waiting["game"]["playable"]), ("waiting", None, False))
+
+    def test_each_result_is_read_once(self):
+        self.end(self.first)
+        self.end(self.second)
+        with mock.patch.object(store, "read_json", wraps=store.read_json) as read:
+            results.view(self.id)
+        self.assertEqual([call.args[1] for call in read.call_args_list].count(batches.RESULT), 2)
+
+    def test_the_history_reads_no_run_file(self):
+        self.end(self.first)
+        with mock.patch.object(store, "read_json", wraps=store.read_json) as read:
+            listed = batches.listing()
+        self.assertEqual([call.args[1] for call in read.call_args_list], [batches.BATCH])
+        self.assertEqual(listed[0]["id"], self.id)
+
+    def test_a_game_is_not_offered_while_its_chat_runs_or_is_held(self):
+        self.end(self.first)
+        batches.set_active(self.id, "s1", self.first)
+        self.assertFalse(self.run_of(self.first)["game"]["playable"])
+        self.assertIsNone(results.rom(self.id, self.first, batches.read_run(self.id, self.first, batches.RESULT)))
+        batches.clear_active()
+        self.assertTrue(self.run_of(self.first)["game"]["playable"])
+        batches.hold_session(self.id, "s1", self.first)
+        self.assertFalse(self.run_of(self.first)["game"]["playable"])
+
+    def test_only_the_recorded_rom_of_a_cartridges_size_is_a_game(self):
+        self.end(self.first, rom=None)
+        self.assertFalse(self.run_of(self.first)["game"]["playable"])
+        self.end(self.first)
+        result = batches.read_run(self.id, self.first, batches.RESULT)
+        self.assertEqual(results.rom(self.id, self.first, result), ROM)
+        (self.game(self.first) / "build" / "game.gbc").write_bytes(b"")
+        self.assertEqual(
+            (self.run_of(self.first)["game"]["playable"], results.rom(self.id, self.first, result)), (False, None)
+        )
+        elsewhere = {**result, "game": {**result["game"], "rom": "/etc/passwd"}}
+        self.assertIsNone(results.rom_name(elsewhere))
+
+    def test_a_link_in_the_game_is_never_followed(self):
+        outside = self.home / "outside"
+        (outside / "build").mkdir(parents=True)
+        (outside / "build" / "game.gbc").write_bytes(ROM)
+        (outside / "cover.png").write_bytes(cover_png())
+        self.end(self.first)
+        result = batches.read_run(self.id, self.first, batches.RESULT)
+        rom = self.game(self.first) / "build" / "game.gbc"
+        rom.unlink()
+        rom.symlink_to(outside / "build" / "game.gbc")
+        (self.game(self.first) / "cover.png").symlink_to(outside / "cover.png")
+        self.assertEqual(
+            (
+                results.rom(self.id, self.first, result),
+                self.run_of(self.first)["game"]["playable"],
+                results.cover(self.id, self.first),
+            ),
+            (None, False, None),
+        )
+        self.end(self.second)
+        game = self.game(self.second)
+        os.rename(game, game.with_name("moved"))
+        game.symlink_to(outside)
+        result = batches.read_run(self.id, self.second, batches.RESULT)
+        self.assertEqual((results.rom(self.id, self.second, result), results.cover(self.id, self.second)), (None, None))
+
+    def test_a_cover_is_answered_only_when_the_shelf_would_show_it(self):
+        self.end(self.first)
+        self.assertIsNone(results.cover(self.id, self.first))
+        cover = self.game(self.first) / "cover.png"
+        cover.write_bytes(b"not a picture")
+        self.assertIsNone(results.cover(self.id, self.first))
+        cover.write_bytes(cover_png())
+        self.assertEqual(
+            results.cover(self.id, self.first), "data:image/png;base64," + base64.b64encode(cover_png()).decode()
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
