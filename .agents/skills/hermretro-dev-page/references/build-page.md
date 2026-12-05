@@ -211,8 +211,8 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   earlier version and offers to rebuild. A build's new pictures are not on its face: they are in Details, and a
   reply keeps the ones it sent. A turn that only drew (no build) shows what it drew, with its name. Details is a
   plain list on a rule: the report's summary, what was Made (or Changed, when not everything is new) with a
-  thumbnail each, then by name the pictures the turn made that the report leaves out, the playtest's frames to
-  replay, then Play-tested, Failed, Not tested, You might notice and Difficulty.
+  thumbnail each, then by name the pictures the turn made that the report leaves out (six at most, as the turn
+  left them), the playtest's frames to replay, then Play-tested, Failed, Not tested, You might notice and Difficulty.
   A build the turn reported or presented with `unfinished` (before it passed its checks) is marked Unfinished
   beside its number; Details gives the reason, why a presented copy is not the current sources and what was not
   verified (`normalizeUnfinished`, `mergeUnfinished` in `chat/report.js`), and Builds ▾ marks it unfinished.
@@ -273,9 +273,9 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   closes, Show in folder (`ctx.os.revealPath`, else the path is copied), Copy image.
 - **The game, in the conversation** (user: "for now it should only ever show up when the agent has
   finished and the user can play test the game"). Beside the newest build's result the game rests as its
-  picture, with Play at the corner (`player/play-card.js`; dimmed, with "The playable copy is not ready yet",
-  when it is not): the turn's last playtest frame when Play opens the copy that build made (`playsBuild`), else
-  the game's own screen. Play opens the real player under the result (no third column; a game built outside the
+  picture, its own screen (never one of the turn's playtest frames, which may show another copy than the one
+  Play opens), with Play at the corner (`player/play-card.js`; dimmed, with "The playable copy is not ready
+  yet", when it is not). Play opens the real player under the result (no third column; a game built outside the
   conversation gets the same picture). It opens by itself when the agent presented the game that turn
   (`chromatic_present_game` from a Build conversation opens no tab beside the chat; its note shows under the
   build's number, beside the picture of a turn that only presented, and on the player). While the agent works

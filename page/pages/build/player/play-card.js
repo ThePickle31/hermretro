@@ -1,7 +1,6 @@
-// The game as it rests in the conversation: its picture beside the newest build, Play at its corner.
+// The game as it rests in the conversation: its own screen beside the newest build, Play at its corner.
 // Play opens the real player in its place.
 import { Codicon, jsx, jsxs } from '#sdk'
-import { AssetImage } from '#pages/build/assets/images.js'
 import { useVisibleGameImage } from '#app/game-image.js'
 import { playableSha } from '#app/player/stage.js'
 import { Screen } from '#shared/ui/screen.js'
@@ -28,9 +27,8 @@ function PlayScreen({ game }) {
   })
 }
 
-export function PlayCard({ game, frame = null, state, onPlay }) {
+export function PlayCard({ game, state, onPlay }) {
   const ready = state === 'ready'
-  const fallback = jsx(PlayScreen, { game })
 
   return jsxs('div', {
     className: `cs-b-pc ${state}`,
@@ -42,7 +40,7 @@ export function PlayCard({ game, frame = null, state, onPlay }) {
         onClick: onPlay,
         tabIndex: -1,
         type: 'button',
-        children: frame ? jsx(AssetImage, { asset: frame, className: 'cs-b-pc-img', fallback }) : fallback
+        children: jsx(PlayScreen, { game })
       }),
       ready
         ? jsxs('button', { className: 'cs-b-pc-go', onClick: onPlay, type: 'button', children: [jsx(Codicon, { name: 'play', size: 13 }), 'Play'] })

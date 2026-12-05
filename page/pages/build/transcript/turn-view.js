@@ -92,8 +92,6 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
   // The newest build's game rests beside its result; while the agent works, only its line says so.
   let play = null
   let playLabel = null
-  // The turn's last frame stands for the game only when Play opens the copy this build made.
-  const picture = playsBuild(game, build) ? frame : null
 
   if (latestBuild && game) {
     if (chatBusy) {
@@ -101,9 +99,9 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
     } else if (inlinePlaying) {
       play = jsx(InlinePlayer, { build, ctx, game, note: parts.note, onClose: onClosePlayer, onFrame, report, stored }, `player:${game.id}`)
     } else if (canPlayInBuild(game)) {
-      play = jsx(PlayCard, { frame: picture, game, onPlay, state: 'ready' })
+      play = jsx(PlayCard, { game, onPlay, state: 'ready' })
     } else {
-      play = jsx(PlayCard, { frame: picture, game, state: 'unplayable' })
+      play = jsx(PlayCard, { game, state: 'unplayable' })
     }
   } else if (build?.state === 'built' && !live) {
     playLabel = jsx('span', { children: 'Earlier build' })

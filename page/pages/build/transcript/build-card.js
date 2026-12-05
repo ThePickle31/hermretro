@@ -24,9 +24,7 @@ function changeImage(change, root, version) {
 export function buildCardArt(parts, root) {
   const made = madeAssets(parts, root).filter(asset => asset.kind !== 'Image' || /cover\.png$/i.test(asset.path))
   const reported = parts.report?.changes ?? []
-  const version = reported.length && parts.reportAt ? `reply:${parts.reportAt}` : 'card'
-  const withImage = change => ({ ...change, image: changeImage(change, root, version) })
-  const listed = reported.map(withImage)
+  const listed = reported.map(change => ({ ...change, image: changeImage(change, root, parts.reportAt ? `reply:${parts.reportAt}` : 'card') }))
   const primary =
     listed.find(change => change.kind !== 'removed' && /\.(png|gif|jpe?g|webp)$/i.test(change.image?.path ?? ''))?.image.path ??
     parts.assets.find(asset => !asset.looked && asset.kind !== 'Playtest frame')?.path ??
@@ -35,9 +33,13 @@ export function buildCardArt(parts, root) {
     ...listed.filter(change => change.kind === 'changed' && change.image).map(change => change.image.path),
     ...made.map(asset => asset.path)
   ])].slice(0, 2)
-  // The pictures the result is about that its report leaves out are listed after it, by name.
-  const unlisted = [...new Set([primary, ...edited])].filter(path => path && !listed.some(change => change.image?.path === path))
-  const changes = [...listed, ...unlisted.map(path => withImage({ kind: 'changed', text: baseName(path), asset: path }))]
+  // The pictures the turn made that its report leaves out are listed after it by name: as the turn left them, since
+  // it may have gone on after its report (a turn without a report lists them as they are now).
+  const left = reported.length && parts.end?.at ? `reply:${parts.end.at}` : 'card'
+  const unlisted = [...new Set([primary, ...made.map(asset => asset.path)])]
+    .filter(path => path && !listed.some(change => change.image?.path === path))
+    .slice(0, 6)
+  const changes = [...listed, ...unlisted.map(path => ({ kind: 'changed', text: baseName(path), image: changeImage({ asset: path, text: baseName(path) }, root, left) }))]
 
   return { changes, edited, primary }
 }

@@ -41,12 +41,6 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
     assert.equal(view.node.querySelector('input[aria-label="Playtest frame"]').max, '3')
     assert.match(view.node.querySelector('.cs-b-replay').textContent, /Frame 1 of 3/)
   })
-  const frame = 'data:image/png;base64,iVBORw0KGgo='
-  const playPicture = node => node.querySelector('.cs-b-pc-screen img')?.getAttribute('src') ?? null
-  check('a game no copy of which this build made does not rest as the build’s playtest frame', () => {
-    assert.ok(view.node.querySelector('.cs-b-pc-screen'))
-    assert.notEqual(playPicture(view.node), frame)
-  })
   const clock = holdTimers(350)
   await click('Replay frames', view.node.querySelector('.cs-b-replay'))
   await clock.fire()
@@ -155,8 +149,9 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
     assert.equal(restore?.textContent, 'Restore')
     assert.equal(restore.disabled, false)
   })
-  check('the game rests as the last playtest frame of the build whose copy Play opens', () => {
-    assert.equal(playPicture(updating.node), frame)
+  check('the game rests as its own screen with Play, not as one of the turn’s playtest frames', () => {
+    assert.ok(updating.node.querySelector('.cs-b-bc[data-build="2"] .cs-b-pc-go'))
+    assert.ok(!updating.node.querySelector('.cs-b-pc-screen img'), 'no picture but the game’s own')
   })
   await key('keydown', 'Escape')
   await click('Update ready', updating.node); await click('Update', updating.node.ownerDocument.querySelector('.cs-upd-dlg')); await settle(40)
