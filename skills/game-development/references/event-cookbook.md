@@ -28,14 +28,18 @@ as two digits (`03`) and `%D1$01$` variable 1 as one, so the line is always the 
 ```
 
 - Whenever a value changes, run only the `EVENT_TEXT_DRAW` again, with the whole line (the pickup below does; the
-  hazard's respawn runs this start script again). Running `EVENT_OVERLAY_SHOW` again as well blanks the row, and
+  hazard's respawn runs this start script again). The draw writes into the overlay without showing it, so those
+  scripts count on this start script having shown it. Running `EVENT_OVERLAY_SHOW` again as well blanks the row, and
   the line then shows half drawn for a frame on every change. The draw alone only overwrites the cells it draws,
   which is why every number has a fixed width (`%D<digits>$NN$`, as many digits as its largest value has): a plain
-  `$00$` going from 10 to 9 makes the line one cell shorter and leaves its old last character on screen.
+  `$00$` going from 10 to 9 makes the line one cell shorter and leaves its old last character on screen. A value
+  with more digits than its width loses the leading ones (100 coins reads `00` here, 10 lives `0`): cap the
+  counter or widen the token.
 - Never redraw one part of the HUD on its own: GB Studio draws text into a ring of 116 tiles in a colour game (52
   in a mono one) and starts again from its first tile when it is full, so any letter not drawn again is later
   overwritten by other text (a HUD that reads `SS 5`). See [the text tile ring](gb-studio-behaviours.md#graphics).
-- A text box or menu uses the same window: after one, run both events again.
+- A text box or menu uses the same window and leaves it closed: after one, run both events again, the show and
+  the draw.
 - The overlay stays up in the next scene: start a scene without a HUD with
   `{"command": "EVENT_OVERLAY_HIDE", "args": {}}`.
 

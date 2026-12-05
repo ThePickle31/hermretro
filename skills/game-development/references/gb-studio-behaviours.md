@@ -29,8 +29,8 @@ How GB Studio's compiler and engine behave in ways that build without an error b
   than the screen; in a scrolling scene, check the frame. In a scene with parallax the engine never hides sprites
   under the window, so full-width boxes show them too: hide the sprites there as well.
 - **The overlay stays across scenes.** `EVENT_OVERLAY_SHOW` (a HUD, a black screen) stays on after a scene change
-  until `EVENT_OVERLAY_HIDE`. A text box or menu uses the same window and leaves it closed, so draw a HUD again after
-  one.
+  until `EVENT_OVERLAY_HIDE`. A text box or menu uses the same window and leaves it closed, so show the overlay and
+  draw a HUD again after one.
 - **Text tiles are reused in a ring.** Every `EVENT_TEXT_DRAW`, text box and menu draws its letters into new tiles
   from one ring, 116 tiles when the game runs in colour and 52 in a mono game (up to one tile per character), and
   when the ring is full GB Studio starts again from its first tile, whatever still shows it. Text left on screen is
