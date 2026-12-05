@@ -75,7 +75,11 @@ that passed it, and replays every bound check on the game's ROM as it is now, ea
   `check` (its ID, such as `T3`), `recording` (a `recordingPath` or session id from a fresh boot with `recording:{}`),
   `toActionIndex` (the step's `recordingSpan.toActionIndex` where the check passed; required while still recording;
   never for F1), `expect` (`scene`, `variables`; default every frame must match).
-- **Use it:** bind a check as soon as it passes; bind F1 to the whole run stopped with `outcome:"passed"`. Run
+- **Use it:** bind a check as soon as it passes: play its Given first, then end the bound step on its Then (a
+  check bound to another check's evidence proves nothing). A `scene` and `variables` are read only where the inputs
+  end, and with them the frames are not compared: a Then that is something seen (a locked message, a picture)
+  needs `"frames": "match"` in `expect`, alone or beside the scene and variables. A check the replay cannot judge,
+  such as how the music sounds, stays `needs review`. Bind F1 to the whole run stopped with `outcome:"passed"`. Run
   `chromatic_playtest {}` after every rebuild (the build's `testPlan` says when). Each check answers `passed`,
   `sampled`, `failed` or `error` with its images; give F1's `finishRun` to `chromatic_build_report`. A run ends the
   emulator session and leaves the last replay's open. `chromatic_present_game` and the report wait for it
