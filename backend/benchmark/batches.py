@@ -320,6 +320,23 @@ def game_path(batch: str, folder: str) -> Path:
     return Path(os.path.realpath(store.folder())) / BATCHES / batch / folder / GAME
 
 
+def unlinked(batch: str, folder: str) -> bool:
+    """Whether a run's ``game/`` is reached through real folders only. A link at the batches' folder, the batch, the
+    run or the game itself would make another folder (a library game, say) pass for the run's game."""
+    path = Path(os.path.realpath(store.folder()))
+    for name in (BATCHES, batch, folder, GAME):
+        path = path / name
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            return True  # nothing below a missing folder: the engine makes game/ itself
+        except OSError:
+            return False
+        if not stat.S_ISDIR(info.st_mode):
+            return False
+    return True
+
+
 def active() -> dict | None:
     """``{batch, sessions: {session id: run folder}}`` while a batch runs, else None."""
     home = store.open_folder(create=False)

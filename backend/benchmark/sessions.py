@@ -28,6 +28,10 @@ class Session:
     def game(self) -> Path:
         return batches.game_path(self.batch, self.folder)
 
+    def holds(self, target) -> bool:
+        """Whether ``target`` is this run's game, the real folder: never what a link put in its place leads to."""
+        return batches.unlinked(self.batch, self.folder) and _same(target, self.game)
+
 
 def session_of(ids) -> Session | None:
     """The benchmark run one of these conversation or session ids belongs to, None for any other chat."""
@@ -62,7 +66,7 @@ def selection_refusal(ids, target: str | None) -> tuple[str, str] | None:
     ``(code, sentence)``: a benchmark chat works on its run's game only, and no other chat opens a benchmark's."""
     session = session_of(ids)
     if session is not None:
-        if target and _same(target, session.game):
+        if target and session.holds(target):
             return None
         return (
             "BENCHMARK_GAME_ONLY",
@@ -87,7 +91,7 @@ def project_refusal(ids, project: str | None) -> tuple[str | None, tuple[str, st
                 f"{project} belongs to a benchmark run and is not worked on from a chat. Nothing was changed.",
             )
         return None, None
-    if project and not _same(project, session.game):
+    if not session.holds(project or session.game):
         return None, (
             "BENCHMARK_GAME_ONLY",
             f"This chat works on one game, in {session.game}. Leave out project. Nothing was changed.",

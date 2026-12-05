@@ -44,6 +44,10 @@ class Gateway:
         self.asked = 0
         self.on_created = lambda _session: None
         self.unreachable = set()
+        # Chats whose prompt Hermes took while the answer was lost, and how often ``submit`` stays unanswered.
+        self.lost, self.silent_submits, self.refuses_submit = set(), 0, False
+        self.resubmitted = []
+        self.fallback_pairs = []
 
     def start(self, *, created, **launch):
         self.asked += 1
@@ -54,7 +58,21 @@ class Gateway:
         self.on_created(session)
         created(session)  # may raise: nothing is submitted then
         self.started.append({**launch, "session": session})
+        if number in self.lost:
+            raise driver.GatewayError("the answer was lost")
         return {"session": session, "admission": f"admission-{number}"}
+
+    def submit(self, session, submission, text):
+        self.resubmitted.append((session, submission, text))
+        if self.refuses_submit:
+            raise driver.GatewayRefused("invalid_params")
+        if self.silent_submits:
+            self.silent_submits -= 1
+            raise driver.GatewayError("the gateway is away")
+        return "admission-" + session.rsplit("-", 1)[1]
+
+    def fallbacks(self):
+        return self.fallback_pairs
 
     def receipt(self, session, admission):
         number = int(session.rsplit("-", 1)[1])
@@ -213,17 +231,89 @@ class ABatch(DriverCase):
         self.assertFalse(self.file(done["id"], done["runs"][0]["folder"], "transcript.json").exists())
 
     def test_a_compacted_chats_transcript_is_marked_partial(self):
-        compacted = {
-            "status": "terminal",
-            "outcome": "completed",
-            "result": {"completed": True, "compacted_in_place": True, "messages": []},
-        }
+        for mark in ({"compacted_in_place": True}, {"_compressed": True}, {"_messages_are_turn_suffix": False}):
+            compacted = {"status": "terminal", "outcome": "completed", "result": {"completed": True, **mark}}
+            batch = self.batch(OPUS)
+            done = self.drive(batch, Gateway([compacted]))
+            transcript = json.loads(
+                self.file(batch, done["runs"][0]["folder"], "transcript.json").read_text(encoding="utf-8")
+            )
+            self.assertTrue(transcript["partial"], mark)
+
+    def test_a_turn_served_by_hermes_fallback_is_not_a_run_of_the_model_asked_for(self):
+        gateway = Gateway([DONE], [DONE])
+        gateway.fallback_pairs = [{"provider": "Anthropic", "model": "claude-opus-5-5"}]
+        asked_for_it = {"provider": "anthropic", "model": "claude-opus-5-5"}
+        done = self.drive(self.batch(SOL, asked_for_it), gateway)
+        self.assertEqual([run["state"] for run in done["runs"]], ["failed", "finished"])
+        result = done["runs"][0]["result"]
+        self.assertIn("fallback model (anthropic: claude-opus-5-5)", result["error"])
+        self.assertEqual((result["model"], result["cost"]["usd"]), ("claude-opus-5-5", 0.42))  # still what it cost
+
+
+class LostAnswers(DriverCase):
+    """Hermes took a call and its answer never arrived, or it stopped answering: the turn is never let go of."""
+
+    def test_a_submit_whose_answer_was_lost_is_asked_again_under_the_same_name(self):
+        gateway = Gateway([DONE])
+        gateway.lost, gateway.silent_submits = {1}, 2
+        done = self.drive(self.batch(OPUS), gateway)
+        run = done["runs"][0]
+        self.assertEqual((run["state"], run["run"]["admission"]), ("finished", "admission-1"))
+        self.assertEqual(set(gateway.resubmitted), {("session-1", gateway.started[0]["submission"], "Make a game.")})
+        self.assertEqual(run["run"]["submission"], gateway.started[0]["submission"])
+
+    def test_the_prompts_name_is_on_record_before_it_is_sent(self):
+        gateway = Gateway([DONE])
         batch = self.batch(OPUS)
-        done = self.drive(batch, Gateway([compacted]))
-        transcript = json.loads(
-            self.file(batch, done["runs"][0]["folder"], "transcript.json").read_text(encoding="utf-8")
+        seen = {}
+        gateway.on_created = lambda _session: seen.update(
+            json.loads(self.file(batch, "01-claude-sub-claude-opus-5-5-1m", "run.json").read_text())
         )
-        self.assertTrue(transcript["partial"])
+        self.drive(batch, gateway)
+        self.assertRegex(seen["submission"], r"^[0-9a-f]{32}$")
+        self.assertEqual(gateway.started[0]["submission"], seen["submission"])
+
+    def test_a_prompt_hermes_refuses_is_a_failed_run_and_the_next_one_runs(self):
+        gateway = Gateway([DONE], [DONE])
+        gateway.lost, gateway.refuses_submit = {1}, True
+        done = self.drive(self.batch(OPUS, SOL), gateway)
+        self.assertEqual([run["state"] for run in done["runs"]], ["failed", "finished"])
+
+    def test_a_prompt_whose_fate_is_never_learned_leaves_the_batch_running_under_the_rules(self):
+        gateway = Gateway([DONE], [DONE])
+        gateway.lost, gateway.silent_submits = {1}, 10_000
+        batch = self.batch(OPUS, SOL)
+        done = self.drive(batch, gateway)
+        self.assertEqual((done["state"], [run["state"] for run in done["runs"]]), ("running", ["running", "waiting"]))
+        self.assertEqual(len(gateway.started), 1)  # the next model is not started beside a turn that may run
+        self.assertIsNotNone(sessions.session_of(["session-1"]))
+        with self.assertRaises(store.StoreError) as refused:
+            driver.start("c" * 16, {"name": None, "text": "x"}, [OPUS], "high", 300, gateway, self.events.append)
+        self.assertEqual((refused.exception.code, len(batches.listing())), ("BATCH_RUNNING", 1))
+
+    def test_receipts_that_stop_coming_leave_the_batch_running_under_the_rules(self):
+        gateway = Gateway([DONE], [DONE])
+
+        def away(*_ids):
+            raise driver.GatewayError("away")
+
+        gateway.receipt = away
+        batch = self.batch(OPUS, SOL)
+        done = self.drive(batch, gateway)
+        self.assertEqual((done["state"], [run["state"] for run in done["runs"]]), ("running", ["running", "waiting"]))
+        self.assertIsNotNone(sessions.session_of(["session-1"]))
+        self.assertIsNone(done["runs"][0]["result"])
+        # Hermes answers again: the next read ends the batch from the receipt.
+        del gateway.receipt
+        lock = batches.take_run_lock()
+        self.addCleanup(__import__("os").close, lock)
+        self.assertTrue(driver.recover_locked(gateway, pause=lambda _seconds: None))
+        done = batches.detail(batch)
+        self.assertEqual(
+            (done["state"], [run["state"] for run in done["runs"]]), ("interrupted", ["finished", "not_run"])
+        )
+        self.assertIsNone(sessions.session_of(["session-1"]))
 
     def test_the_tools_a_run_used_are_counted_from_its_events(self):
         gateway = Gateway([DONE])
@@ -264,6 +354,57 @@ class Stopping(DriverCase):
         self.assertEqual((done["state"], [run["state"] for run in done["runs"]]), ("stopped", ["stopped", "not_run"]))
         self.assertEqual(len(gateway.started), 1)
 
+    def test_a_stop_asked_while_the_prompt_was_being_submitted_is_carried_out_by_the_driver(self):
+        gateway = Gateway([{"status": "started"}], [DONE])
+        batch = self.batch(OPUS, SOL)
+        original = gateway.start
+
+        def start(**launch):
+            ids = original(**launch)
+            batches.update(batch, lambda body: body.update(stop=True))  # Stop found no admission to cancel
+            return ids
+
+        gateway.start = start
+        done = self.drive(batch, gateway)
+        self.assertEqual(gateway.cancelled, [("session-1", "admission-1")])
+        self.assertEqual((done["state"], [run["state"] for run in done["runs"]]), ("stopped", ["stopped", "not_run"]))
+
+    def test_a_cancel_that_did_not_reach_hermes_is_sent_again(self):
+        gateway = Gateway([{"status": "started"}])
+        batch = self.batch(OPUS)
+        original_start, original_cancel = gateway.start, gateway.cancel
+        failures = [driver.GatewayError("away"), driver.GatewayError("away")]
+
+        def start(**launch):
+            ids = original_start(**launch)
+            batches.update(batch, lambda body: body.update(stop=True))
+            return ids
+
+        def cancel(session, admission):
+            if failures:
+                raise failures.pop()
+            return original_cancel(session, admission)
+
+        gateway.start, gateway.cancel = start, cancel
+        done = self.drive(batch, gateway)
+        self.assertEqual((failures, gateway.cancelled), ([], [("session-1", "admission-1")]))
+        self.assertEqual(done["runs"][0]["state"], "stopped")
+
+    def test_a_prompt_withdrawn_while_queued_is_stopped_not_failed(self):
+        withdrawn = {"status": "terminal", "outcome": "cancelled"}
+        batch = self.batch(OPUS)
+        gateway = Gateway([withdrawn])
+        original = gateway.start
+
+        def start(**launch):
+            ids = original(**launch)
+            batches.update(batch, lambda body: body.update(stop=True))
+            return ids
+
+        gateway.start = start
+        done = self.drive(batch, gateway)
+        self.assertEqual((done["runs"][0]["state"], done["state"]), ("stopped", "stopped"))
+
     def test_a_stop_between_a_sessions_making_and_its_prompt_submits_nothing(self):
         gateway = Gateway([DONE])
         batch = self.batch(OPUS)
@@ -297,6 +438,15 @@ class Starting(DriverCase):
         again = self.start(gateway)
         self.assertEqual((first["id"], len(gateway.started), len(batches.listing())), (again["id"], 1, 1))
 
+    def test_an_earlier_start_asked_again_after_another_batch_ran_answers_its_own_batch(self):
+        gateway = Gateway([DONE], [DONE], [DONE])
+        driver.POLL_SECONDS, kept = 0, driver.POLL_SECONDS
+        self.addCleanup(setattr, driver, "POLL_SECONDS", kept)
+        first = self.start(gateway, "b" * 16)
+        self.start(gateway, "c" * 16)
+        again = self.start(gateway, "b" * 16)
+        self.assertEqual((again["id"], len(gateway.started), len(batches.listing())), (first["id"], 2, 2))
+
     def test_a_second_batch_is_refused_while_one_is_driven(self):
         held = batches.take_run_lock()
         self.addCleanup(__import__("os").close, held)
@@ -324,7 +474,7 @@ class Recovering(DriverCase):
     def recover(self, gateway):
         lock = batches.take_run_lock()
         self.addCleanup(__import__("os").close, lock)
-        driver.recover_locked(gateway, pause=lambda _seconds: None)
+        return driver.recover_locked(gateway, pause=lambda _seconds: None)
 
     def test_a_turn_still_running_is_cancelled_and_the_batch_ends_interrupted(self):
         batch = self.abandoned(OPUS, SOL)
@@ -350,9 +500,32 @@ class Recovering(DriverCase):
         batch = self.abandoned(OPUS)
         gateway = Gateway([{"status": "started"}])
         gateway.cancel = lambda *_ids: {"status": "started"}
-        self.recover(gateway)
+        self.assertFalse(self.recover(gateway))
         self.assertEqual(batches.read(batch)["state"], "running")
         self.assertIsNotNone(sessions.session_of(["session-1"]))
+
+    def test_a_stop_hermes_confirmed_is_recovered_as_stopped(self):
+        batch = self.abandoned(OPUS, SOL)
+        batches.update(batch, lambda body: body.update(stop=True))
+        interrupted = {"status": "terminal", "outcome": "interrupted", "result": {"interrupted": True}}
+        self.assertTrue(self.recover(Gateway([interrupted])))
+        done = batches.detail(batch)
+        self.assertEqual((done["state"], [run["state"] for run in done["runs"]]), ("stopped", ["stopped", "not_run"]))
+
+    def test_a_session_whose_prompt_was_never_heard_of_is_asked_about_and_ended(self):
+        batch = self.abandoned(OPUS)
+        folder = batches.read(batch)["runs"][0]["folder"]
+        batches.write_run(
+            batch, folder, batches.RUN, {"session": "session-1", "submission": "s" * 32, "admission": None}
+        )
+        gateway = Gateway([{"status": "queued"}])
+        self.assertTrue(self.recover(gateway))
+        self.assertEqual(gateway.resubmitted, [("session-1", "s" * 32, "Make a game.")])
+        self.assertEqual(gateway.cancelled, [("session-1", "admission-1")])
+        done = batches.detail(batch)
+        self.assertEqual(
+            (done["runs"][0]["state"], done["runs"][0]["run"]["admission"]), ("interrupted", "admission-1")
+        )
 
     def test_with_hermes_away_the_batch_is_left_as_it_is(self):
         batch = self.abandoned(OPUS)
@@ -362,7 +535,7 @@ class Recovering(DriverCase):
             raise driver.GatewayError("away")
 
         gateway.receipt = away
-        self.recover(gateway)
+        self.assertFalse(self.recover(gateway))
         self.assertEqual(batches.read(batch)["state"], "running")
 
     def test_a_run_with_a_result_file_is_what_that_file_says(self):

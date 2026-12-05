@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 6102d226f2da96c50d27c26b214bd48e35ee235bf5cb64611700e8252f739f61
- * body: sha256 b1779f4d38831b3c55bc4f3bc77e645ad5871930d2bc8cf073af8cdabad51b85
+ * sources: sha256 1cd7354695925f844ea2edc7d7d710e64b50d4481c3ba32342a4c41864078078
+ * body: sha256 66025bbe692c299766798be6a71dce59e88d67345448de89631137d7ec85bc9f
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -4224,16 +4224,17 @@ prompts});if(kept.choices()===before){kept.change({prompt:answer.prompt})}}retur
 if(answer){show2({prompts:answer.prompts});if(kept.get().prompt===id){kept.change({prompt:null})}}};const choose=id=>{const picked=prompts.find(prompt=>prompt.id===id);change.forget();kept.change(picked?
 {prompt:picked.id,text:picked.text}:{prompt:null})};const problem=change.problem||draft.problem;return jsxs("div",{className:"cs-bm-box cs-bm-prompt",children:[jsx("textarea",{"aria-label":"Prompt",maxLength:PROMPT_MAX_CHARACTERS,
 onChange:event=>kept.change({text:event.target.value}),placeholder:"Describe the game to make",rows:6,value:draft.text}),jsx(SavedBar,{busy:change.busy,changed:chosen?.text!==draft.text,chosen,items:prompts,
-onChoose:choose,onDelete:remove,onSave:save2,savable:Boolean(draft.text.trim()),what:"prompt"}),problem?jsx("p",{className:"cs-bm-note",role:"alert",children:problem}):null]})}var STATES={waiting:"Waiting",running:"Running",finished:"Finished",failed:"Failed",stopped:"Stopped",not_run:"Not run",interrupted:"Interrupted"};var WATCH_EVERY_MS=2e3;var requestId=()=>randomUuid().
-replaceAll("-","").slice(0,16);function RunBox({target,state,draft,reread}){const change=useStoreChange({call:target.call,store:state.store,reread});const[request,setRequest]=useState(requestId);const runs=useQuery(
-{queryKey:[ID,"benchmarkRuns",target.key,state.store],queryFn:()=>target.call(RPC_BENCHMARK_RUNS,{store:state.store}),refetchInterval:query=>query.state.data?.batches?.[0]?.state==="running"?WATCH_EVERY_MS:
-false,refetchOnWindowFocus:false,retry:1});const batch=runs.data?.ok?runs.data.batches[0]??null:null;const running2=batch?.state==="running";const saved2=state.prompts.find(prompt=>prompt.id===draft.prompt&&
-prompt.text===draft.text);const run=async()=>{const answer=await change.ask(RPC_BENCHMARK_RUN_START,{request,prompt:{name:saved2?.name??null,text:draft.text},models:draft.models,effort:draft.effort});
-if(answer){setRequest(requestId());void runs.refetch()}};const stop=async()=>{await change.ask(RPC_BENCHMARK_RUN_STOP,{batch:batch.id});void runs.refetch()};return jsxs("div",{className:"cs-bm-run",children:[
-jsxs("div",{className:"cs-bm-bar",children:[jsx(Button,{disabled:change.busy||running2||!runs.data?.ok||!draft.text.trim()||!draft.models.length,onClick:run,size:"sm",children:"Run"}),running2?jsx(Button,
-{disabled:change.busy||batch.stop,onClick:stop,size:"sm",variant:"outline",children:"Stop"}):null]}),change.problem?jsx("p",{className:"cs-bm-note",role:"alert",children:change.problem}):null,batch?jsx(
-"ol",{"aria-label":batch.id,className:"cs-bm-runs",children:batch.runs.map(item=>jsxs("li",{"data-state":item.state,children:[jsx("span",{children:modelName(item.model).name}),jsx("span",{className:"c\
-s-bm-state",children:STATES[item.state]??item.state})]},item.folder))}):null]})}function Setup({ctx,target,state,reread,show:show2}){const kept=draftFor(target.key,state);const draft=useValue(kept);const catalog=useCatalog(target);const shared={call:target.call,draft,kept,reread,
+onChoose:choose,onDelete:remove,onSave:save2,savable:Boolean(draft.text.trim()),what:"prompt"}),problem?jsx("p",{className:"cs-bm-note",role:"alert",children:problem}):null]})}var STATES={waiting:"Waiting",running:"Running",finished:"Finished",failed:"Failed",stopped:"Stopped",not_run:"Not run",interrupted:"Interrupted"};var WATCH_EVERY_MS=2e3;var CHANGED="plugin.hermretro.\
+benchmark";var requestId=()=>randomUuid().replaceAll("-","").slice(0,16);function RunBox({target,state,draft,reread}){const change=useStoreChange({call:target.call,store:state.store,reread});const[request,
+setRequest]=useState(requestId);const runs=useQuery({queryKey:[ID,"benchmarkRuns",target.key,state.store],queryFn:()=>target.call(RPC_BENCHMARK_RUNS,{store:state.store}),refetchInterval:query=>query.state.
+data?.batches?.[0]?.state==="running"?WATCH_EVERY_MS:false,refetchOnWindowFocus:false,retry:1});const{refetch}=runs;useEffect(()=>typeof host.onEvent==="function"?host.onEvent(CHANGED,()=>void refetch()):
+void 0,[refetch]);const batch=runs.data?.ok?runs.data.batches[0]??null:null;const running2=batch?.state==="running";const saved2=state.prompts.find(prompt=>prompt.id===draft.prompt&&prompt.text===draft.
+text);const run=async()=>{const answer=await change.ask(RPC_BENCHMARK_RUN_START,{request,prompt:{name:saved2?.name??null,text:draft.text},models:draft.models,effort:draft.effort});if(answer){setRequest(
+requestId())}void refetch()};const stop=async()=>{await change.ask(RPC_BENCHMARK_RUN_STOP,{batch:batch.id});void refetch()};return jsxs("div",{className:"cs-bm-run",children:[jsxs("div",{className:"cs\
+-bm-bar",children:[jsx(Button,{disabled:change.busy||running2||!runs.data?.ok||!draft.text.trim()||!draft.models.length,onClick:run,size:"sm",children:"Run"}),running2?jsx(Button,{disabled:change.busy,
+onClick:stop,size:"sm",variant:"outline",children:"Stop"}):null]}),change.problem?jsx("p",{className:"cs-bm-note",role:"alert",children:change.problem}):null,batch?jsx("ol",{"aria-label":batch.id,className:"\
+cs-bm-runs",children:batch.runs.map(item=>jsxs("li",{"data-state":item.state,children:[jsx("span",{children:modelName(item.model).name}),jsx("span",{className:"cs-bm-state",children:STATES[item.state]??
+item.state})]},item.folder))}):null]})}function Setup({ctx,target,state,reread,show:show2}){const kept=draftFor(target.key,state);const draft=useValue(kept);const catalog=useCatalog(target);const shared={call:target.call,draft,kept,reread,
 show:show2,state};useEffect(()=>kept.reach(target.call,reread));useEffect(()=>kept.answered(state.setup,state.asked),[kept,state.setup,state.asked]);useEffect(()=>()=>kept.flush(),[kept]);const models="\
 models"in state.setup;return[jsx(PromptBox,shared,"prompt"),models?jsx(ModelsBox,{...shared,catalog,ctx,target},"models"):null,models?jsx(RunBox,{draft,reread,state,target},"run"):null]}function benchmarkTarget(){const owner=routingVisit();const studio=studioTarget();const route=studio?.route??null;return{here:Boolean(studio)&&!route,key:JSON.stringify([route?.connectionId??owner.connectionId,
 Boolean(studio)]),call:async(method,params={})=>{if(!studio){throw new StudioProfileMissing}if(routingVisit()!==owner){throw new Error("The connection changed.")}return route?host.requestProfile(route,

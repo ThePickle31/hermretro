@@ -5,7 +5,7 @@ profile (``NOT_STUDIO`` elsewhere: the prompts are the studio's, and its runs wi
 from __future__ import annotations
 
 from ..hermes import api as hermes_api
-from ..hermes import host
+from ..hermes import finite_chat, host
 from ..hermes.declare import rpc
 from ..system import flags, profiles
 from . import batches, driver, store
@@ -87,17 +87,27 @@ class _Gateway:
     def _call(self, function, *args, **kwargs):
         try:
             return function(self._home(), *args, **kwargs)
+        except hermes_api.GatewayRefused as error:
+            raise driver.GatewayRefused(str(error)) from error
         except hermes_api.GatewayError as error:
             raise driver.GatewayError(str(error)) from error
 
     def start(self, **launch) -> dict:
-        return self._call(hermes_api.start_finite_chat, **launch)
+        return self._call(finite_chat.start_finite_chat, **launch)
+
+    def submit(self, session: str, submission: str, text: str) -> str:
+        return self._call(finite_chat.submit_finite_chat, session, submission, text)
+
+    def fallbacks(self) -> list[dict]:
+        """The pairs the studio profile's Hermes turns to when a model's sign-in fails (``fallback_providers``)."""
+        listed = hermes_api.read_profile_config(self._home()).get("fallback_providers")
+        return [entry for entry in listed if isinstance(entry, dict)] if isinstance(listed, list) else []
 
     def receipt(self, session: str, admission: str) -> dict:
-        return self._call(hermes_api.chat_receipt, session, admission)
+        return self._call(finite_chat.chat_receipt, session, admission)
 
     def cancel(self, session: str, admission: str) -> dict:
-        return self._call(hermes_api.cancel_chat, session, admission)
+        return self._call(finite_chat.cancel_chat, session, admission)
 
 
 def _announce(payload: dict) -> None:

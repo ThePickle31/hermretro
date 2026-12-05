@@ -11,7 +11,8 @@ by a click goes through `use-store-change.js`). `benchmark-page.js` reads the `b
 prompts and lineups have one home, that read's answer in the query cache: a save or a delete puts its new list there.
 Under the boxes (`run-box.js`): Run starts a batch from what the boxes hold (off without text and a model, or while
 one runs), Stop ends the running one, and the newest batch's models are listed with where each one is. The list is
-`benchmark_runs`, read again every two seconds while a batch runs. Run carries a request id kept until a start
+`benchmark_runs`, read again every two seconds while a batch runs and on each `plugin.hermretro.benchmark` event (a
+batch another window started). Stop stays available until the run has ended. Run carries a request id kept until a start
 succeeds, so a start asked again makes no second batch.
 
 **Which backend** (`target.js`): the hermretro profile only (the RPCs answer `NOT_STUDIO` elsewhere). The read is
@@ -46,6 +47,6 @@ store is read again: the page reads again, and another store has its own draft a
 
 **Uses from other pages:** `#pages/build/index.js` (the model panel's parts and model names).
 
-**Tabs:** none. **Events:** none. **Slots:** none.
+**Tabs:** none. **Events:** the gateway's `plugin.hermretro.benchmark`. **Slots:** none.
 
 **Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models, the effort and the lineups), `tests/page/page-benchmark-update.test.mjs` (a gateway from before the models, then the new one), `tests/page/page-benchmark-run.test.mjs` (Run, Stop and the list).

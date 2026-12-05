@@ -244,7 +244,9 @@ def benchmark_run_records(game) -> Path | None:
         run = real.name == "game" and batches.name == "batch" and os.path.samefile(batches.parent, benchmark_dir())
     except (IndexError, OSError, ValueError):
         return None
-    return real.parent / "records" if run else None
+    records = real.parent / "records"
+    # A link in its place would send the records somewhere else: then the game has none.
+    return records if run and not records.is_symlink() else None
 
 
 def install_review_dir() -> Path:

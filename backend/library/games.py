@@ -75,6 +75,16 @@ def _atomic_write(path: Path, data: bytes, *, replace: bool = True) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def _keep_private(directory: Path) -> None:
+    """Folders 0700 and files 0600 in ``directory``, following no link."""
+    try:
+        for path in (directory, *directory.rglob("*")):
+            if not path.is_symlink():
+                path.chmod(0o700 if path.is_dir() else 0o600)
+    except OSError:
+        pass
+
+
 class RegistryError(OSError):
     """The library exists but could not be read safely."""
 
@@ -188,7 +198,7 @@ class Registry:
         if holding is not self:
             if holding is None:
                 return None
-            return holding.upsert(
+            entry = holding.upsert(
                 root,
                 chat=chat,
                 build=build,
@@ -197,6 +207,8 @@ class Registry:
                 sources=sources,
                 only_if_missing=only_if_missing,
             )
+            _keep_private(holding.directory)  # a run's records are the benchmark's: this user's alone
+            return entry
         identifier = game_id(real)
         now = time.time()
         with self._locked():

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 
 await runScenario(async helpers => {
-  const { answered, buildScenario, check, click, complete, dom, mount, page, scenario, settle, tab, typeInto } = helpers
+  const { act, answered, buildScenario, check, click, complete, dom, emit, mount, page, scenario, settle, tab, typeInto } = helpers
   const document = dom.window.document
   const rpc = name => `plugin.hermretro.${name}`
   const opus = { provider: 'claude-sub', model: 'claude-opus-5-5[1m]' }
@@ -58,6 +58,18 @@ await runScenario(async helpers => {
     assert.ok(!stopButton(), 'no Stop')
     assert.deepEqual(rows(), [])
   })
+
+  backend.batches = [batch(['running', 'waiting'])]
+  await act(async () => { emit({ type: 'plugin.hermretro.benchmark', payload: { batch: backend.batches[0].id, place: 1, state: 'running' } }) })
+  await until('the other window\'s batch is listed', () => rows().length === 2)
+  check('a batch started in another window is found by its event, with Stop', () => assert.ok(!stopButton().disabled))
+  backend.batches = [{ ...batch(['running', 'waiting']), stop: true }]
+  await act(async () => { emit({ type: 'plugin.hermretro.benchmark', payload: {} }) })
+  await settle(100)
+  check('Stop can be asked again while the run still runs', () => assert.ok(!stopButton().disabled))
+  backend.batches = []
+  await act(async () => { emit({ type: 'plugin.hermretro.benchmark', payload: {} }) })
+  await until('the list is empty again', () => rows().length === 0)
 
   backend.away = true
   await click('Run', box())

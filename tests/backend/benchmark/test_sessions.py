@@ -16,10 +16,13 @@ from backend.benchmark import batches, sessions  # noqa: E402
 from backend.broker import broker as broker_module  # noqa: E402
 from backend.broker.broker import Denied, Lane  # noqa: E402
 from backend.hermes import host as hermes_host  # noqa: E402
+from backend.hermes import finite_chat  # noqa: E402
 from backend.hermes import tool_args  # noqa: E402
 from backend.benchmark import hooks  # noqa: E402
-from backend.library import games, publish_tools  # noqa: E402
+from backend.library import games, publish_tools, report_tools  # noqa: E402
 from backend.library import tools as library_tools  # noqa: E402
+from backend.setup import provision  # noqa: E402
+from backend.setup import tools as setup_tools  # noqa: E402
 from backend.system import paths  # noqa: E402
 from tests.backend.broker.bare import bare_broker  # noqa: E402
 from tests.support import FakeBrokerClient, isolated_home, make_project, recorded_build  # noqa: E402
@@ -174,6 +177,42 @@ class TheTools(SessionCase):
         calls, _answer = self.call("flash", {}, "plain-chat")
         self.assertEqual(len(calls), 1)
 
+    def test_a_runs_chat_installs_no_chromatic_cli(self):
+        with mock.patch.object(provision, "install_device_cli") as install:
+            kwargs = {"conversation_id": "bench-chat", "session_id": "bench-chat"}
+            answer = json.loads(
+                setup_tools.device_cli_handler({"action": "install", "acceptVendorTerms": True}, **kwargs)
+            )
+            self.assertEqual(answer["code"], "BENCHMARK_EMULATOR_ONLY")
+            install.assert_not_called()
+            install.return_value = {"installed": True}
+            setup_tools.device_cli_handler(
+                {"action": "install", "acceptVendorTerms": True}, conversation_id="plain-chat"
+            )
+            install.assert_called_once_with(True)
+
+    def test_a_runs_prompt_is_a_finite_turn_that_approves_nothing_by_itself(self):
+        sent = []
+
+        class Client:
+            async def rpc(self, method, **params):
+                sent.append((method, params))
+                return {"stored_session_id": "s1", "session_id": "live-1", "admission_id": "a1"}
+
+        def gateway(_home, work):
+            import asyncio
+
+            return asyncio.run(work(Client()))
+
+        with mock.patch.object(finite_chat, "on_gateway", gateway):
+            launch = {"model": "m", "provider": "p", "reasoning": "high", "max_turns": 5, "cwd": "/x", "text": "Go."}
+            ids = finite_chat.start_finite_chat(Path("/home"), submission="n" * 32, created=lambda _s: None, **launch)
+            again = finite_chat.submit_finite_chat(Path("/home"), "s1", "n" * 32, "Go.")
+        submit = {"session_id": "live-1", "input_id": "n" * 32, "text": "Go.", "finite": True}
+        self.assertEqual((ids, again), ({"session": "s1", "admission": "a1"}, "a1"))
+        self.assertEqual([call for call in sent if call[0] == "prompt.submit"], [("prompt.submit", submit)] * 2)
+        self.assertEqual(sent[2], ("session.resume", {"session_id": "s1"}))
+
     def test_a_runs_chat_publishes_nothing(self):
         answer = json.loads(
             publish_tools.publish_handler({"action": "check"}, conversation_id="bench-chat", session_id="bench-chat")
@@ -218,6 +257,52 @@ class TheTools(SessionCase):
         )
         root, refused = tool_args.tool_project("chromatic_game_info", {"project": str(self.frog)}, kwargs)
         self.assertEqual((root, json.loads(refused)["code"]), (None, "BENCHMARK_GAME_ONLY"))
+
+    def test_a_link_in_the_games_place_does_not_make_another_folder_the_runs_game(self):
+        self.game.symlink_to(self.frog, target_is_directory=True)
+        kwargs = {"conversation_id": "bench-chat", "session_id": "bench-chat"}
+        for project in (None, str(self.frog), str(self.game)):
+            args = {"project": project} if project else {}
+            root, refused = tool_args.tool_project("chromatic_game_info", args, kwargs)
+            self.assertEqual((root, json.loads(refused)["code"]), (None, "BENCHMARK_GAME_ONLY"), project)
+            self.assertEqual(
+                sessions.selection_refusal(["bench-chat"], project or str(self.game))[0], "BENCHMARK_GAME_ONLY"
+            )
+
+    def test_a_link_in_the_runs_place_does_not_either(self):
+        run = self.game.parent
+        moved = self.base / "moved"
+        run.rename(moved)
+        make_project(moved, "Game")
+        run.symlink_to(moved, target_is_directory=True)
+        self.assertEqual(sessions.selection_refusal(["bench-chat"], str(self.game))[0], "BENCHMARK_GAME_ONLY")
+
+    def test_a_link_in_the_records_place_leaves_the_game_unrecorded(self):
+        project = self.made()
+        elsewhere = self.base / "elsewhere"
+        elsewhere.mkdir()
+        (self.game.parent / "records").symlink_to(elsewhere, target_is_directory=True)
+        self.assertIsNone(self.registry.upsert(str(project), build=recorded_build(project)))
+        self.assertEqual(list(elsewhere.iterdir()), [])
+
+    def test_a_runs_records_are_this_users_alone(self):
+        project = self.made()
+        self.registry.upsert(str(project), build=recorded_build(project))
+        records = self.game.parent / "records"
+        modes = {path.name: path.stat().st_mode & 0o777 for path in (records, *records.rglob("*"))}
+        self.assertEqual(modes.pop("records"), 0o700)
+        self.assertEqual(set(modes.values()), {0o600}, modes)
+
+    def test_a_build_report_is_about_the_runs_game_and_no_other_runs(self):
+        other = batches.create("b" * 16, {"name": None, "text": "x"}, [OPUS], "high", 300)
+        batches.write_run(other["id"], other["runs"][0]["folder"], batches.RUN, {})
+        sibling = make_project(batches.game_path(other["id"], other["runs"][0]["folder"]).parent, "Game")
+        for project, code in ((str(sibling), "BENCHMARK_GAME_ONLY"), (str(self.frog), "BENCHMARK_GAME_ONLY")):
+            kwargs = {"conversation_id": "bench-chat", "session_id": "bench-chat"}
+            answer = json.loads(report_tools.build_report_handler({"project": project}, **kwargs))
+            self.assertEqual(answer["code"], code)
+        answer = json.loads(report_tools.build_report_handler({"project": str(sibling)}, conversation_id="plain-chat"))
+        self.assertEqual(answer["code"], "BENCHMARK_GAME")
 
     def test_no_other_chats_plugin_tool_acts_on_a_runs_game(self):
         kwargs = {"conversation_id": "plain-chat", "session_id": "plain-chat"}

@@ -84,27 +84,37 @@ Folders are 0700 and files 0600, each opened relative to its parent's descriptor
 `result.json` wins over its line in `batch.json`. An unknown `version` is refused and never rewritten.
 
 **Driving** (`driver.py`): a thread started by `benchmark_run_start`, in a copy of the RPC's context. For each model,
-unless `stop` is set: `prompt.txt`; Hermes makes the session (`backend/hermes/api.py`: `start_finite_chat`, the
-gateway's own interface); the session goes into `run.json` and `active.json`; only then is the prompt submitted;
-the receipt is asked every two seconds until the turn has ended. A failed run does not end the batch. The turn limit
-is 300 unless the request says otherwise (1 to 2000). The benchmark never passes `yolo`: approvals are the user's
-Hermes settings, as for any unattended chat.
+unless `stop` is set: `prompt.txt`; Hermes makes the session (`backend/hermes/finite_chat.py`: `start_finite_chat`, the
+gateway's own interface); the session and the prompt's name (`submission`) go into `run.json`, the session into
+`active.json`; only then is the prompt submitted; the receipt is asked every two seconds until the turn has ended.
+A failed run does not end the batch. The turn limit is 300 unless the request says otherwise (1 to 2000).
 
-- **Stop** sets `stop` in `batch.json` and cancels the running admission from its own connection. A run is `stopped`
-  only once Hermes's receipt says the turn ended; the rest are `not_run`.
+- **Approvals.** The turn is finite and not unattended (an unattended turn approves everything): nobody is there to
+  answer, so an action that needs approval is decided by the user's `approvals.single_query_mode` in Hermes, which
+  denies unless they set it otherwise.
+- **A lost answer.** A submit that got no answer is asked again under the same `submission`: Hermes answers the
+  admission it already made, so a prompt never runs twice. While a turn's end is not confirmed (Hermes stopped
+  answering) the batch stays `running` with its chat in `active.json`, and no other batch starts.
+- **A fallback.** A turn that Hermes served with one of the profile's `fallback_providers`, and not the pair asked
+  for, is `failed` with that said: it is not a run of the model picked. Its tokens and cost are kept.
+
+- **Stop** sets `stop` in `batch.json` and cancels the running admission from its own connection; the driver cancels
+  again each time it asks while `stop` is set, so a cancel that did not arrive, or a Stop that came while the prompt
+  was being submitted, is still carried out. A run is `stopped` only once Hermes's receipt says the turn ended (or
+  withdrew it from the queue); the rest are `not_run`.
 - **A gateway that stops** frees the lock. The next `benchmark_runs` takes it and ends the batch from the receipts:
   the running run is cancelled if it still runs and written from what the receipt has (`interrupted`, `recorded:
   false` when it has nothing), the rest `not_run`, the batch `interrupted`. When Hermes cannot be reached the batch
   is left for the next read.
-- **Run asked twice**: a start carries a request id; one whose id is a batch's answers that batch.
+- **Run asked twice**: a start carries a request id; one whose id is any batch's answers that batch.
 
 **What a run's chat may reach** (`sessions.py`; asked by `backend/hermes/host.py`, `backend/hermes/tool_args.py`,
 `backend/broker/selection.py` and the library's tools):
 
 - A new project goes to the run's `game/` whatever was asked, and a taken folder is not retried under another name.
 - Selecting a project, or a plugin tool's `project`, is refused unless it is that `game/` (`BENCHMARK_GAME_ONLY`).
-- The broker's hardware tools and `chromatic_game_publish` are refused (`BENCHMARK_EMULATOR_ONLY`) before any
-  approval prompt.
+- The broker's hardware tools, `chromatic_game_publish` and the install of ModRetro's CLI
+  (`chromatic_studio_device_cli`) are refused (`BENCHMARK_EMULATOR_ONLY`) before any approval.
 - `chromatic_present_game` passes its checks and answers that the game is kept with the run: no library entry, no
   shelf, no player link.
 - Every other chat is refused a project inside `benchmark/` (`BENCHMARK_GAME`). Inside is decided by the folders'

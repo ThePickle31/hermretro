@@ -262,7 +262,7 @@ class LaneMixin:
         if receipt and lane.selected_root:
             root = Path(lane.selected_root)
             try:
-                entry = self.games.get(library.game_id(root)) or {}
+                entry = self.games.entry_for(str(root)) or {}
                 build = entry.get("lastBuild") or {}
                 if build.get("directPlayer") == receipt and library.playable_direct_player(root, build):
                     self.trace(event="player_direct", owner_key=lane.key)
@@ -314,7 +314,7 @@ class LaneMixin:
             recorded = None
             if preview["structuredContent"].get("compilerOwnRom") is True:
                 try:
-                    recorded = (self.games.get(library.game_id(root)) or {}).get("lastWebExport")
+                    recorded = (self.games.entry_for(str(root)) or {}).get("lastWebExport")
                 except OSError:
                     pass
             if not library.plays_game_rom(root, recorded):

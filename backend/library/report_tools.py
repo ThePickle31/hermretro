@@ -6,6 +6,7 @@ import json
 import time
 from pathlib import Path
 
+from .. import benchmark
 from ..hermes import host
 from ..hermes.declare import Tool
 from ..system.events import emit
@@ -315,7 +316,14 @@ def build_report_handler(args: dict, **kwargs) -> str:
         problems += [f"Unknown field {key!r}." for key in sorted(set(args) - known)]
         root = None
         project = args.get("project")
-        if project is not None:
+        ids = [str(kwargs.get("conversation_id") or ""), str(kwargs.get("session_id") or "")]
+        # A benchmark run's chat reports on its run's game only, and no other chat on a benchmark's game.
+        mine, refused = benchmark.project_refusal(ids, project if isinstance(project, str) and project else None)
+        if refused is not None:
+            return tool_error(refused[1], refused[0], "Leave out project.")
+        if mine is not None:
+            root = Path(mine)
+        elif project is not None:
             if (
                 not isinstance(project, str)
                 or not project.strip()
