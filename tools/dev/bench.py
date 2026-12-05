@@ -35,6 +35,7 @@ import local_hermes as hermes
 GAMES = Path(__file__).resolve().parent / "bench_games"
 RUNS = Path(__file__).resolve().parents[2] / "notes" / "bench"
 REASONING = "high"
+BROKER_STATS = Path(__file__).resolve().parents[1] / "debug" / "broker_stats.py"
 # Where the agent reads GB Studio's or the engine's source instead of a tool or skill telling it: with a terminal
 # command, or with the file tools.
 # Before the move to engine/src/ (#230) the engine was under engine/modretro-chromatic/, which recorded sessions
@@ -120,6 +121,26 @@ def current_gateway(root: Path, profile: str, checkout: Path, reload: Callable[[
         raise BenchError(f"{error}: the games need a running gateway (hermes -p {profile} gateway ensure)") from error
     if stale is not None:
         raise BenchError(f"after a reload the gateway still runs older hermretro code ({stale}): restart Hermes")
+
+
+def no_other_copy_games(checkout: Path) -> None:
+    """Refuse when the running broker is another checkout's and holds game workers: one copy of hermretro runs games
+    at a time, so every game tool of this run's chats would answer UNAVAILABLE. No broker, or one that does not
+    answer, is left to the chats. It asks the broker of this shell's run folder, which is the gateway's unless
+    ``HERMRETRO_RUNTIME_DIR`` differs between them: it is meant for the shared folder, and then judges a broker the
+    chats do not use."""
+    asked = subprocess.run([sys.executable, str(BROKER_STATS)], capture_output=True, text=True, timeout=60, check=False)
+    if asked.returncode != 0:
+        return
+    report = json.loads(asked.stdout)
+    theirs = report["hello"].get("plugin_root")
+    workers = [lane for lane in report["stats"].get("lanes") or [] if isinstance(lane, dict) and lane.get("alive")]
+    if theirs and workers and Path(theirs).resolve() != checkout.resolve():
+        raise BenchError(
+            f"another copy of hermretro ({theirs}) holds {len(workers)} game worker(s), so every game tool of this "
+            "run would answer UNAVAILABLE: close its games and run again once python tools/debug/broker_stats.py "
+            "lists no worker there (a closed game's worker stays for some minutes)"
+        )
 
 
 def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Path | None) -> Path:

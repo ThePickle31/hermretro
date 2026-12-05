@@ -139,7 +139,8 @@ def unfinished(manifest: dict, value: str, field: str = "finishRun") -> str | No
     if manifest.get("status") == "recording":
         return (
             f"{field}: {value} is still recording, so it shows no finished run yet: stop it with "
-            'chromatic_emulator_recording {"action":"stop","outcome":...} first.'
+            'chromatic_emulator_recording {"action":"stop","outcome":"passed"} first (or "failed", "needs-review" or '
+            '"cancelled", as the run went).'
         )
     branches = manifest.get("branches") if isinstance(manifest.get("branches"), list) else []
     if any(isinstance(branch, dict) and branch.get("checkpointId") for branch in branches):

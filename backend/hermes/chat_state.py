@@ -156,11 +156,7 @@ def engine_result(
             current = project()
         except Exception:
             current = None
-        note = note_for(known, current)
-        if note is None:
-            with _lock:
-                state["due"] = True
-        return note
+        return note_for(known, current)
     except Exception:
         logger.debug("hermretro chat_state.engine_result failed", exc_info=True)
         return None
@@ -248,9 +244,9 @@ def _live_recording(state: dict, recording: dict | None) -> None:
         state["recording"] = recording
 
 
-def note_for(state: dict, project: str | None = None) -> str | None:
-    """The note for a chat's state (``project``: the chat's project as hermretro knows it now), or None when
-    nothing is known."""
+def note_for(state: dict, project: str | None = None) -> str:
+    """The note for a chat's state (``project``: the chat's project as hermretro knows it now): where it stands, as
+    far as anything is known, and that the tool schemas went with the rest."""
     parts = []
     project = project or state.get("project")
     if project:
@@ -277,8 +273,13 @@ def note_for(state: dict, project: str | None = None) -> str | None:
             "Skill pages you had loaded: " + ", ".join(state["skills"]) + ". Load again with skill_view only the "
             "ones your next step needs."
         )
+    schemas = (
+        "The tool schemas tool_describe returned are gone from the context too: call it again for the tools your "
+        "next step needs."
+    )
     if not parts:
-        return None
+        return "The context was just compacted. " + schemas
+    parts.append(schemas)
     return "The context was just compacted. Where this chat stands, from its last tool results: " + " ".join(parts)
 
 

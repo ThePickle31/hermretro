@@ -240,7 +240,11 @@ plugin code it loaded, not what is on disk, so `run` then asks hermretro's `stat
 so it writes nothing) where its code came from (`plugin.root`) and whether it changed since (`restart_needed`, what
 the page's update banner shows). When the gateway runs other code it reloads every profile that loads hermretro, as
 `python tools/dev reload` does, and asks again; it starts no game when no gateway answers, the reload fails or the
-code is still old (restart Hermes then).
+code is still old (restart Hermes then). It also starts none while the running broker is another checkout's and
+holds game workers (`python tools/debug/broker_stats.py` lists them): one copy of hermretro runs games at a time, so
+every game tool of the run would answer `UNAVAILABLE`. It reads the broker of the shell's own run folder: it is
+meant for a shell and a gateway that share one, and judges the wrong broker when `HERMRETRO_RUNTIME_DIR` moves the
+gateway's elsewhere.
 
 `python tools/dev bench report` prints the newest run's report again; `--run <folder>` reports another run,
 `--sessions <id> ...` any sessions. It reads a copy of the profile's `state.db` and its `-wal`, taken while neither

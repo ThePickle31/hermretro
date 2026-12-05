@@ -68,6 +68,7 @@ const sceneBatchOperation = z
     height: dimension.optional(),
     direction: direction.optional(),
     spriteSheetId: identifier.optional(),
+    backgroundId: identifier.optional(),
     properties: customProperties.optional(),
     action: z.enum(["insert", "update", "delete", "move", "upsert"]).optional(),
     target: scriptEventTarget.optional(),

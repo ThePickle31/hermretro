@@ -362,6 +362,7 @@ def cmd_bench(args) -> int:
         if shutil.which(needed) is None:
             raise bench.BenchError(f"needs {needed} on PATH")
     bench.current_gateway(root, hermes.STUDIO, TOP, lambda: reload_profiles(root, hermes.loading_profiles(root)))
+    bench.no_other_copy_games(TOP)
     folder = bench.run(prompts, hermes.STUDIO, profile, bench.RUNS, TOP)
     try:
         print(bench.table(bench.reports(profile, folder)))

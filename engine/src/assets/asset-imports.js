@@ -37,6 +37,9 @@ import {
 import { projectColorMode } from "../graphics/sprite-analysis.js";
 const MAX_BATCH_IMPORTS = 32;
 const IMPORT_ANALYSIS_VIOLATIONS = 8;
+// An imported asset is never overwritten: what replacing its art takes instead.
+const REPLACE_ART =
+  "To replace art, import the new PNG at a new assetPath, then point the scene (scene_update backgroundId) or the actor (actor_update spriteSheetId) at it. Between two manual-colour backgrounds of one size, asset_update copyTileColorsFrom with expectedRevision first gives the new one the old one's palette assignments. A scene bound to a tilemap room keeps its background: pointing it at another leaves the room's recipe stale, so change that room through the tilemap tools (tilemap_inspect reads its binding).";
 export function assetResult(metadata, relativeAssetPath, profile) {
   const kind = metadata._resourceType === "background" ? "background" : "sprite";
   const width = Number(kind === "background" ? metadata.imageWidth : metadata.width);
@@ -65,6 +68,18 @@ function normalizedDestination(root, assetPath, kind) {
     assetError("INVALID_ASSET_PATH", `A ${kind} destination must remain inside assets/${folder}.`, destination);
   }
   return destination;
+}
+// An import can take a PNG outside the manual shades as it is, which the other readers of a background cannot.
+function validateImportedBackground(image, autoColor) {
+  try {
+    validateBackgroundPng(image, autoColor);
+  } catch (error) {
+    if (!(error instanceof GameStudioProjectError) || error.code !== "INVALID_BACKGROUND_COLOR") throw error;
+    assetError(
+      error.code,
+      `${error.message} Or import it with background.autoColor:true, for automatic palettes from the PNG's colours.`,
+    );
+  }
 }
 async function exclusiveWrite(filename, content, created) {
   let handle;
@@ -187,18 +202,22 @@ export async function prepareImport(root, input, context, access) {
   const sidecar = `${destination}.gbsres`;
   await resolveProjectPath(root, sidecar);
   if (input.sourcePath && (await projectPathExists(root, destination))) {
-    assetError("ASSET_ALREADY_EXISTS", `Refusing to overwrite existing PNG ${relativeDestination}.`, destination);
+    assetError(
+      "ASSET_ALREADY_EXISTS",
+      `Refusing to overwrite existing PNG ${relativeDestination}. ${REPLACE_ART}`,
+      destination,
+    );
   }
   if (await projectPathExists(root, sidecar)) {
     assetError(
       "ASSET_ALREADY_EXISTS",
-      `Refusing to overwrite existing metadata ${relativeDestination}.gbsres.`,
+      `Refusing to overwrite existing metadata ${relativeDestination}.gbsres. ${REPLACE_ART}`,
       sidecar,
     );
   }
   const { bytes, image } = await readBoundedPng(root, source);
   const autoColor = input.background?.autoColor ?? false;
-  if (input.kind === "background") validateBackgroundPng(image, autoColor);
+  if (input.kind === "background") validateImportedBackground(image, autoColor);
   else validatePixels(image, input.kind, autoColor);
   const filename = path.basename(destination);
   const name = ensureName(input.name ?? path.basename(filename, ".png"));

@@ -6,6 +6,7 @@ import test from "node:test";
 
 import { applySceneBatch } from "../../engine/src/authoring/scene-batch.js";
 import { loadProjectSnapshot } from "../../engine/src/project/project-snapshot.js";
+import { worldSchemas } from "../../engine/src/tool-domains/world-schemas.js";
 import { copyStarter, projectFiles } from "./support.mjs";
 
 async function starterScene(t) {
@@ -88,4 +89,9 @@ test("a batch that succeeds writes its actor and moves the revision", async (t) 
     { previousRevision: revision, revision: moved, changedPaths: added },
     "the batch answers with the revisions it moved between and the file it wrote",
   );
+});
+
+test("a batch's scene update takes the background a single scene update takes", () => {
+  const operations = [{ type: "scene.update", backgroundId: "background-1" }];
+  assert.deepEqual(worldSchemas.sceneApply.parse({ sceneId: "scene-1", operations }).operations, operations);
 });

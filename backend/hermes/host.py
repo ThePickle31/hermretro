@@ -217,8 +217,9 @@ def other_copy_busy(error: OtherCopyBusy, conversation_id: str, session_id: str)
     elif own is False:
         message = str(error) + " Nothing was run."
         next_step = (
-            "Tell the user another copy of hermretro is running games in other chats, and try again once those "
-            "chats are finished (it stops by itself when they are idle). " + _STAY_IN_TOOLS
+            "Tell the user another copy of hermretro is running games in other chats and that the game tools work "
+            "here once that copy has let go of them, some minutes after those games are closed, and stop: do not "
+            "wait or sleep for it, and call the tool again only when the user asks. " + _STAY_IN_TOOLS
         )
     else:
         message = (
@@ -226,8 +227,8 @@ def other_copy_busy(error: OtherCopyBusy, conversation_id: str, session_id: str)
             "was working. Nothing was run."
         )
         next_step = (
-            "Tell the user the game tools are paused until that copy of hermretro has finished its games (it stops "
-            "by itself when they are idle), and stop. " + _STAY_IN_TOOLS
+            "Tell the user the game tools are paused until that copy of hermretro has let go of its games, some "
+            "minutes after they are closed, and stop: do not wait or sleep for it. " + _STAY_IN_TOOLS
         )
     return {"error": message, "code": "UNAVAILABLE", "dispatched": False, "nextStep": next_step}
 

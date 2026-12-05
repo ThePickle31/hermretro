@@ -85,6 +85,7 @@ class ChatState(unittest.TestCase):
             f"Emulator: frame 5620 of {ROM}",
             f"Recording: {RECORDING} (session {SESSION}, branch-0001, recording).",
             "hermretro:game-development, hermretro:game-development references/event-cookbook.md",
+            "The tool schemas tool_describe returned are gone from the context too",
         ):
             self.assertIn(part, text)
         self.assertNotIn("not the last build", text)
@@ -248,7 +249,9 @@ class ChatState(unittest.TestCase):
         )
         self.viewed({"name": "hermretro:game-development"}, status="error")
         chat_state.compacted(session_id="s1", kind="summarize")
-        self.assertIsNone(self.engine("emulator_observe", response=answered("not an object")))
+        text = self.engine("emulator_observe", response=answered("not an object"))
+        self.assertTrue(text.startswith("The context was just compacted. The tool schemas tool_describe returned"))
+        self.assertNotIn("Where this chat stands", text, "nothing was taken from an error or a failed call")
 
     def test_pruning_old_results_is_not_a_compaction_that_needs_the_note(self):
         self.played()
