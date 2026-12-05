@@ -38,18 +38,17 @@ export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, rere
   // The chosen lineup. Until the owner chooses here it is the one the models equal, worked out from the lineups
   // as they are now. Once they choose, save, delete or edit the models it is `bound`: that lineup, or none for
   // Unsaved lineup, whatever the models then equal, so Save changes stays with it.
-  // Models the store brings in from another window undo the binding, and may come without the lineups that window
-  // saved (a save's answer holds none): the store is read again, and until a read asked for since then answers
-  // the lineups here are not `current`, so none is chosen or bound and the saved bar is off.
+  // Models the store brings in from another window undo the binding. A save's answer brings them without the
+  // lineups that window saved, so the store is read again, and until a read asked for since then answers the
+  // lineups here are not `current`: none is chosen or bound and the saved bar is off.
   const [bound, setBound] = useState(null)
-  const [took, setTook] = useState({ taken: draft.taken, at: 0 })
-  const current = state.lineups !== null && draft.taken === took.taken && state.asked >= took.at
+  const current = state.lineups !== null && state.asked >= draft.alone
   const chosen = current ? (lineups.find(lineup => (bound ? lineup.id === bound.id : sameModels(lineup.models, models))) ?? null) : null
 
   useEffect(() => {
-    if (draft.taken !== took.taken) {
-      setTook({ taken: draft.taken, at: Date.now() })
-      setBound(null)
+    setBound(null)
+
+    if (state.asked < draft.alone) {
       reread()
     }
   }, [draft.taken])

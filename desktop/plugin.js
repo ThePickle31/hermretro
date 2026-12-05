@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 a2a528cb4a1c8408dc085899b2adca475a4f74733b30eda23dd3796004f4be16
- * body: sha256 2e53b5b3a19e0f731a66914e900ec4b492e66a4ada421aec4d83397c550f72ef
+ * sources: sha256 ec3940c09bcf01517c89c8293fcd64a1ebabe6b4b2e989697f61e49fad26fe74
+ * body: sha256 091b52e39a5a6978c82abe77d603581fbba8d352bbb1d6b4448043cb454e3c02
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -4170,18 +4170,18 @@ item.models.length):[];const known=Array.isArray(listed);return{providers,known,
 provider&&(provider.models.includes(pair2.model)||(provider.total_models??0)>provider.models.length))}}},[listed,options.isError])}var DRAFT_SAVE_AFTER_MS=600;var REFUSED=new Set(["STORE_CHANGED","FLAG_OFF"]);var GROUPS={prompt:{fields:["prompt","text"],kept:(setup,sent2)=>setup.text===sent2.text},models:{fields:["models"],kept:(setup,sent2)=>JSON.
 stringify(setup.models)===JSON.stringify(sent2.models)},effort:{fields:["effort"],kept:(setup,sent2)=>setup.effort===sent2.effort}};var groupOf=field=>Object.keys(GROUPS).find(group=>GROUPS[group].fields.
 includes(field));var DEFAULTS2={prompt:null,text:"",models:[],effort:"high"};var drafts=new Map;function makeDraft(store,setup){const listeners2=new Set;const unsaved=new Set;let value={...DEFAULTS2,...setup};
-let problem=null;let view={...value,problem,taken:0};let call=null;let reread=()=>{};let refused=false;let sending=false;let asked2=false;let choices=0;let taken=0;let settled2=0;let timer=null;const show2=()=>{
-view={...value,problem,taken};listeners2.forEach(listener=>listener())};const refresh=setup2=>{const before=JSON.stringify(value.models);for(const[group,{fields}]of Object.entries(GROUPS)){if(!unsaved.
-has(group)){value={...value,...Object.fromEntries(fields.filter(field=>field in setup2).map(field=>[field,setup2[field]]))}}}taken+=JSON.stringify(value.models)===before?0:1};async function send(){if(sending){
-asked2=true;return}if(refused||!call||!unsaved.size){return}const groups=[...unsaved];const sent2=Object.fromEntries(groups.flatMap(group=>GROUPS[group].fields.map(field=>[field,value[field]])));let again=[];
-unsaved.clear();sending=true;asked2=false;try{const answer=await call(RPC_BENCHMARK_SETUP_SAVE,{store,...sent2});if(answer?.ok){problem=null;again=groups.filter(group=>!GROUPS[group].fields.every(field=>field in
-answer.setup)||!GROUPS[group].kept(answer.setup,sent2));refresh(Object.fromEntries(Object.entries(answer.setup).filter(([field])=>!groups.includes(groupOf(field)))))}else{again=groups;if(REFUSED.has(answer?.
-code)){refused=true;reread()}else{problem=answer?.error||"The benchmark could not be saved."}}show2()}catch{again=groups}finally{sending=false;settled2=Date.now()}const more=unsaved.size>0||asked2;again.
-forEach(group=>unsaved.add(group));if(more){void send()}}const later2=()=>{clearTimeout(timer);timer=setTimeout(()=>void send(),DRAFT_SAVE_AFTER_MS)};return{get:()=>view,listen:listener=>{listeners2.add(
-listener);return()=>listeners2.delete(listener)},change:patch=>{choices+="prompt"in patch?1:0;Object.keys(patch).forEach(field=>unsaved.add(groupOf(field)));value={...value,...patch};show2();later2()},
-choices:()=>choices,flush:()=>{clearTimeout(timer);void send()},reach:(nextCall,onRefused)=>{call=nextCall;reread=onRefused},answered:(setup2,asked3)=>{refused=false;if(!sending&&asked3>settled2){refresh(
-setup2);show2()}if(unsaved.size){later2()}}}}function draftFor(target,state){const key=JSON.stringify([target,state.store]);if(!drafts.has(key)){drafts.set(key,makeDraft(state.store,state.setup))}return drafts.
-get(key)}function ModelPanel({ctx,catalog,models,full,settingsHere,onToggle}){const[tab,setTab]=useState(null);const[query,setQuery]=useState("");const[stars,toggleStar]=useModelStars(ctx);const search=useRef(
+let problem=null;let view={...value,problem,taken:0,alone:0};let call=null;let reread=()=>{};let refused=false;let sending=false;let asked2=false;let choices=0;let taken=0;let alone=0;let settled2=0;let timer=null;
+const show2=()=>{view={...value,problem,taken,alone};listeners2.forEach(listener=>listener())};const refresh=setup2=>{const before=JSON.stringify(value.models);for(const[group,{fields}]of Object.entries(
+GROUPS)){if(!unsaved.has(group)){value={...value,...Object.fromEntries(fields.filter(field=>field in setup2).map(field=>[field,setup2[field]]))}}}taken+=JSON.stringify(value.models)===before?0:1};async function send(){
+if(sending){asked2=true;return}if(refused||!call||!unsaved.size){return}const groups=[...unsaved];const sent2=Object.fromEntries(groups.flatMap(group=>GROUPS[group].fields.map(field=>[field,value[field]])));
+let again=[];unsaved.clear();sending=true;asked2=false;try{const answer=await call(RPC_BENCHMARK_SETUP_SAVE,{store,...sent2});if(answer?.ok){problem=null;again=groups.filter(group=>!GROUPS[group].fields.
+every(field=>field in answer.setup)||!GROUPS[group].kept(answer.setup,sent2));const had=taken;refresh(Object.fromEntries(Object.entries(answer.setup).filter(([field])=>!groups.includes(groupOf(field)))));
+alone=taken===had?alone:Date.now()}else{again=groups;if(REFUSED.has(answer?.code)){refused=true;reread()}else{problem=answer?.error||"The benchmark could not be saved."}}show2()}catch{again=groups}finally{
+sending=false;settled2=Date.now()}const more=unsaved.size>0||asked2;again.forEach(group=>unsaved.add(group));if(more){void send()}}const later2=()=>{clearTimeout(timer);timer=setTimeout(()=>void send(),
+DRAFT_SAVE_AFTER_MS)};return{get:()=>view,listen:listener=>{listeners2.add(listener);return()=>listeners2.delete(listener)},change:patch=>{choices+="prompt"in patch?1:0;Object.keys(patch).forEach(field=>unsaved.
+add(groupOf(field)));value={...value,...patch};show2();later2()},choices:()=>choices,flush:()=>{clearTimeout(timer);void send()},reach:(nextCall,onRefused)=>{call=nextCall;reread=onRefused},answered:(setup2,asked3)=>{
+refused=false;if(!sending&&asked3>settled2){refresh(setup2);show2()}if(unsaved.size){later2()}}}}function draftFor(target,state){const key=JSON.stringify([target,state.store]);if(!drafts.has(key)){drafts.
+set(key,makeDraft(state.store,state.setup))}return drafts.get(key)}function ModelPanel({ctx,catalog,models,full,settingsHere,onToggle}){const[tab,setTab]=useState(null);const[query,setQuery]=useState("");const[stars,toggleStar]=useModelStars(ctx);const search=useRef(
 null);const{providers}=catalog;const marks=useMemo(()=>providerMarks(providers),[providers]);const chosen=useMemo(()=>new Set(models.map(pair2=>starKey(pair2.provider,pair2.model))),[models]);const activeTab=tab===
 STARRED||providers.find(item=>item.slug===tab)?tab:providers[0]?.slug??null;const activeProvider=providers.find(item=>item.slug===activeTab)??null;const needle=query.trim().toLowerCase();const groups=useModelRows(
 providers,activeTab,needle,stars);const count=activeProvider?activeProvider.total_models??activeProvider.models.length:0;const head=needle?null:activeTab===STARRED?[jsx("b",{children:"Starred"},"b")]:
@@ -4203,21 +4203,20 @@ pair:pair2,mark,provider,missing,onRemove}){const{name}=modelName(pair2.model);r
 children:[missing?jsx("span",{"aria-label":"Not available",className:"cs-bm-chip-mark",role:"img",title:"Not available",children:jsx(Codicon,{name:"warning",size:12})}):jsx(ProviderMark,{className:"cs\
 -bm-chip-mark",letters:mark,slug:pair2.provider}),jsx("span",{className:"cs-bm-chip-name",children:name}),jsx("button",{"aria-label":`Remove ${name}`,onClick:onRemove,title:"Remove",type:"button",children:jsx(
 Codicon,{name:"close",size:11})})]})}function ModelsBox({ctx,target,state,kept,draft,catalog,call,reread,show:show2}){const lineups=state.lineups??[];const{models,effort}=draft;const change=useStoreChange(
-{call,store:state.store,reread});const[open,setOpen]=useState(false);const[bound,setBound]=useState(null);const[took,setTook]=useState({taken:draft.taken,at:0});const current2=state.lineups!==null&&draft.
-taken===took.taken&&state.asked>=took.at;const chosen=current2?lineups.find(lineup=>bound?lineup.id===bound.id:sameModels(lineup.models,models))??null:null;useEffect(()=>{if(draft.taken!==took.taken){
-setTook({taken:draft.taken,at:Date.now()});setBound(null);reread()}},[draft.taken]);const marks=useMemo(()=>providerMarks(catalog.providers),[catalog.providers]);const toggle=pair2=>{const without=models.
-filter(other=>other.provider!==pair2.provider||other.model!==pair2.model);if(without.length<models.length||models.length<LINEUP_MAX_MODELS){if(current2){setBound({id:chosen?.id??null})}kept.change({models:without.
-length<models.length?without:[...models,pair2]})}};const save2=async(name,id)=>{const answer=await change.ask(RPC_BENCHMARK_LINEUP_SAVE,{id,name,models});if(answer){show2({lineups:answer.lineups});setBound(
-{id:answer.lineup})}return Boolean(answer)};const remove=async()=>{const answer=await change.ask(RPC_BENCHMARK_LINEUP_DELETE,{id:chosen.id});if(answer){show2({lineups:answer.lineups});setBound({id:null})}};
-const choose=id=>{const picked=lineups.find(lineup=>lineup.id===id);change.forget();setBound({id:picked?.id??null});if(picked){kept.change({models:picked.models})}};return jsxs("div",{className:"cs-bm\
--box cs-bm-models",children:[jsxs("div",{className:"cs-bm-head",children:[jsx("h3",{children:"Models"}),jsx("span",{className:"cs-bm-count",children:models.length?String(models.length):null}),jsx("spa\
-n",{className:"cs-bm-grow"}),jsx("span",{className:"cs-bm-label",id:"cs-bm-effort",children:"Effort"}),jsx("div",{"aria-labelledby":"cs-bm-effort",className:"cs-bm-effort",role:"radiogroup",children:EFFORTS.
-map(([key,label3])=>jsx("button",{"aria-checked":key===effort,onClick:()=>kept.change({effort:key}),role:"radio",type:"button",children:label3},key))})]}),jsxs("div",{"aria-label":"Lineup",className:"\
-cs-bm-chips",role:"group",children:[...models.map(pair2=>jsx(ModelChip,{mark:marks.get(pair2.provider)??pair2.provider.slice(0,1).toUpperCase(),missing:!catalog.available(pair2),onRemove:()=>toggle(pair2),
-pair:pair2,provider:catalog.providers.find(item=>item.slug===pair2.provider)},`${pair2.provider}:${pair2.model}`)),jsxs(Button,{"aria-expanded":open,onClick:()=>setOpen(!open),size:"sm",variant:"outli\
-ne",children:[jsx(Codicon,{name:open?"chevron-up":"add",size:12}),open?"Done":"Add models"]})]}),open?jsx(ModelPanel,{catalog,ctx,full:models.length>=LINEUP_MAX_MODELS,models,onToggle:toggle,settingsHere:target.
-here}):null,jsx(SavedBar,{busy:change.busy,changed:chosen?!sameModels(chosen.models,models):true,chosen,items:lineups,off:!current2,onChoose:choose,onDelete:remove,onSave:save2,savable:models.length>0,
-what:"lineup"}),change.problem?jsx("p",{className:"cs-bm-note",role:"alert",children:change.problem}):null]})}var PROMPT_MAX_CHARACTERS=8e3;function PromptBox({state,kept,draft,call,reread,show:show2}){const{prompts}=state;const change=useStoreChange({call,store:state.store,reread});const chosen=prompts.find(
+{call,store:state.store,reread});const[open,setOpen]=useState(false);const[bound,setBound]=useState(null);const current2=state.lineups!==null&&state.asked>=draft.alone;const chosen=current2?lineups.find(
+lineup=>bound?lineup.id===bound.id:sameModels(lineup.models,models))??null:null;useEffect(()=>{setBound(null);if(state.asked<draft.alone){reread()}},[draft.taken]);const marks=useMemo(()=>providerMarks(
+catalog.providers),[catalog.providers]);const toggle=pair2=>{const without=models.filter(other=>other.provider!==pair2.provider||other.model!==pair2.model);if(without.length<models.length||models.length<
+LINEUP_MAX_MODELS){if(current2){setBound({id:chosen?.id??null})}kept.change({models:without.length<models.length?without:[...models,pair2]})}};const save2=async(name,id)=>{const answer=await change.ask(
+RPC_BENCHMARK_LINEUP_SAVE,{id,name,models});if(answer){show2({lineups:answer.lineups});setBound({id:answer.lineup})}return Boolean(answer)};const remove=async()=>{const answer=await change.ask(RPC_BENCHMARK_LINEUP_DELETE,
+{id:chosen.id});if(answer){show2({lineups:answer.lineups});setBound({id:null})}};const choose=id=>{const picked=lineups.find(lineup=>lineup.id===id);change.forget();setBound({id:picked?.id??null});if(picked){
+kept.change({models:picked.models})}};return jsxs("div",{className:"cs-bm-box cs-bm-models",children:[jsxs("div",{className:"cs-bm-head",children:[jsx("h3",{children:"Models"}),jsx("span",{className:"\
+cs-bm-count",children:models.length?String(models.length):null}),jsx("span",{className:"cs-bm-grow"}),jsx("span",{className:"cs-bm-label",id:"cs-bm-effort",children:"Effort"}),jsx("div",{"aria-labelle\
+dby":"cs-bm-effort",className:"cs-bm-effort",role:"radiogroup",children:EFFORTS.map(([key,label3])=>jsx("button",{"aria-checked":key===effort,onClick:()=>kept.change({effort:key}),role:"radio",type:"b\
+utton",children:label3},key))})]}),jsxs("div",{"aria-label":"Lineup",className:"cs-bm-chips",role:"group",children:[...models.map(pair2=>jsx(ModelChip,{mark:marks.get(pair2.provider)??pair2.provider.slice(
+0,1).toUpperCase(),missing:!catalog.available(pair2),onRemove:()=>toggle(pair2),pair:pair2,provider:catalog.providers.find(item=>item.slug===pair2.provider)},`${pair2.provider}:${pair2.model}`)),jsxs(
+Button,{"aria-expanded":open,onClick:()=>setOpen(!open),size:"sm",variant:"outline",children:[jsx(Codicon,{name:open?"chevron-up":"add",size:12}),open?"Done":"Add models"]})]}),open?jsx(ModelPanel,{catalog,
+ctx,full:models.length>=LINEUP_MAX_MODELS,models,onToggle:toggle,settingsHere:target.here}):null,jsx(SavedBar,{busy:change.busy,changed:chosen?!sameModels(chosen.models,models):true,chosen,items:lineups,
+off:!current2,onChoose:choose,onDelete:remove,onSave:save2,savable:models.length>0,what:"lineup"}),change.problem?jsx("p",{className:"cs-bm-note",role:"alert",children:change.problem}):null]})}var PROMPT_MAX_CHARACTERS=8e3;function PromptBox({state,kept,draft,call,reread,show:show2}){const{prompts}=state;const change=useStoreChange({call,store:state.store,reread});const chosen=prompts.find(
 prompt=>prompt.id===draft.prompt)??null;const save2=async(name,id)=>{const before=kept.choices();const answer=await change.ask(RPC_BENCHMARK_PROMPT_SAVE,{id,name,text:draft.text});if(answer){show2({prompts:answer.
 prompts});if(kept.choices()===before){kept.change({prompt:answer.prompt})}}return Boolean(answer)};const remove=async()=>{const{id}=chosen;const answer=await change.ask(RPC_BENCHMARK_PROMPT_DELETE,{id});
 if(answer){show2({prompts:answer.prompts});if(kept.get().prompt===id){kept.change({prompt:null})}}};const choose=id=>{const picked=prompts.find(prompt=>prompt.id===id);change.forget();kept.change(picked?

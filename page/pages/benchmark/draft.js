@@ -28,7 +28,7 @@ function makeDraft(store, setup) {
   const unsaved = new Set() // the groups edited since the store last kept them
   let value = { ...DEFAULTS, ...setup }
   let problem = null // why the store would not keep the draft
-  let view = { ...value, problem, taken: 0 }
+  let view = { ...value, problem, taken: 0, alone: 0 }
   let call = null // asks the backend this store was last read from
   let reread = () => {}
   let refused = false
@@ -36,11 +36,12 @@ function makeDraft(store, setup) {
   let asked = false // a save was asked for while one was on its way
   let choices = 0 // how many times a prompt was chosen
   let taken = 0 // how many times the store's models replaced the ones here
+  let alone = 0 // when a save's answer last did: it brings another window's models without the lineups it saved
   let settled = 0 // when the last save ended: a read asked for before then may hold what that save replaced
   let timer = null
 
   const show = () => {
-    view = { ...value, problem, taken }
+    view = { ...value, problem, taken, alone }
     listeners.forEach(listener => listener())
   }
   /** Take from `setup` (what the store holds) every group that has no edit of its own waiting. */
@@ -81,7 +82,9 @@ function makeDraft(store, setup) {
         problem = null
         // A group the answered setup does not hold as sent was not kept (a gateway from before it).
         again = groups.filter(group => !GROUPS[group].fields.every(field => field in answer.setup) || !GROUPS[group].kept(answer.setup, sent))
+        const had = taken
         refresh(Object.fromEntries(Object.entries(answer.setup).filter(([field]) => !groups.includes(groupOf(field)))))
+        alone = taken === had ? alone : Date.now()
       } else {
         again = groups
 
@@ -119,7 +122,8 @@ function makeDraft(store, setup) {
   }
 
   return {
-    /** The draft now, with `problem` and `taken` (a number that changes when the store's models replace these). */
+    /** The draft now, with `problem`, `taken` (a number that changes when the store's models replace these) and
+     *  `alone` (when a save's answer last replaced them: the saved lineups read before then may be older). */
     get: () => view,
     listen: listener => {
       listeners.add(listener)
