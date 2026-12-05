@@ -29,6 +29,8 @@ import { TurnMemo } from './turn-view.js'
 import { buildHistory, deriveTurns, turnBuilt } from './turns.js'
 
 const TURN_PAGE = 40
+// The parts of a turn a reader's place is kept by.
+const TURN_PARTS = '.cs-b-user, .cs-b-her > *, .cs-b-bc > *'
 
 export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClosePlayer, onFrame, onSend, empty, focusTurn = null, onFocusHandled }) {
   const items = chat?.items ?? []
@@ -104,12 +106,17 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     }
   }, [items, chat?.queued, limit])
 
-  // The turn at the top of the view and how far it is from there, noted as the user scrolls.
+  // What the user is reading and how far it is from the top of the view, noted as they scroll: the first part of
+  // the turn there (a message, the steps line, a part of its result) that starts in the view, so that what loads
+  // above it, in its own turn too, moves it; else the turn.
   const reading = useRef(null)
   const noteReading = () => {
     const element = scroller.current
     const top = element.getBoundingClientRect().top
-    const node = [...element.querySelectorAll('[data-turn]')].find(turn => turn.getBoundingClientRect().bottom > top)
+    const turns = [...element.querySelectorAll('[data-turn]')]
+    const at = turns.findIndex(turn => turn.getBoundingClientRect().bottom > top)
+    const parts = turns.slice(Math.max(at, 0), at + 2).flatMap(turn => [...turn.querySelectorAll(TURN_PARTS)])
+    const node = at === -1 ? null : (parts.find(part => part.getBoundingClientRect().top >= top) ?? turns[at])
 
     reading.current = node ? { node, offset: node.getBoundingClientRect().top - top } : null
   }

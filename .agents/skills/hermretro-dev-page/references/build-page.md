@@ -376,8 +376,9 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   re-renders); 40 turns at a time with "Show earlier messages" keeping the reading position; the view
   follows the end unless the user scrolled up (then a "Latest" button). A turn far from the view asks for none
   of its pictures until it comes near (`transcript/near-view.js`, `AssetHold` in `assets/cache.js`), so the ones
-  on screen are not queued behind them; and when something above the turn being read grows (a picture loads),
-  the conversation scrolls by as much, so that turn stays where it is. Measured with a 200-turn
+  on screen are not queued behind them; and when something above what is being read grows (a picture loads,
+  in an earlier turn or higher in the same one), the conversation scrolls by as much, so it stays where it is
+  (`noteReading` in `transcript/transcript.js`: the first part of the turn that starts in the view). Measured with a 200-turn
   conversation: streaming holds 60 fps with no long tasks. `prefers-reduced-motion` stops every
   animation.
 - Events carry `replay_epoch`: a new epoch (gateway restart) resets the `seq` watermark. A

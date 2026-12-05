@@ -22,7 +22,7 @@ await runScenario(async ({ act, answered, buildScenario, check, dom, mount, page
   let grown
   globalThis.IntersectionObserver = class {
     constructor(callback) { this.callback = callback }
-    observe(node) { watched.set(node, () => this.callback([{ target: node, isIntersecting: true }])) }
+    observe(node) { watched.set(node, isIntersecting => this.callback([{ target: node, isIntersecting }])) }
     unobserve(node) { watched.delete(node) }
     disconnect() {}
   }
@@ -35,16 +35,20 @@ await runScenario(async ({ act, answered, buildScenario, check, dom, mount, page
   const view = await mount(page)
   await settle(100)
   const turns = [...view.node.querySelectorAll('.cs-b-turn')]
-  const near = node => act(async () => watched.get(node)?.())
+  const seen = (node, near) => act(async () => watched.get(node)?.(near))
+  assert.equal(turns.length, 2)
+  // As a browser does, the observer first says where each turn it was given is: both far from the view.
+  await seen(turns[0], false)
+  await seen(turns[1], false)
+  await settle()
   check('a turn that has not come near the view asks for none of its pictures', () => {
-    assert.equal(turns.length, 2)
     assert.ok(watched.has(turns[0]) && watched.has(turns[1]))
     assert.equal(asked, 0)
   })
-  await near(turns[1])
+  await seen(turns[1], true)
   await settle()
   check('the turn in view does not load the pictures of the one above it', () => assert.equal(asked, 0))
-  await near(turns[0])
+  await seen(turns[0], true)
   await settle()
   check('its pictures load once it comes near', () => {
     assert.ok(asked > 0)
@@ -69,6 +73,15 @@ await runScenario(async ({ act, answered, buildScenario, check, dom, mount, page
   scrollTop = 300
   await act(async () => grown())
   check('what grows under it moves nothing', () => assert.equal(scrollTop, 300))
+
+  // The user reads the end of the second turn, whose top is above the view; a picture loads above the last part.
+  const part = turns[1].querySelector('.cs-b-her').lastElementChild
+  turns[1].getBoundingClientRect = box(-400, 900)
+  part.getBoundingClientRect = box(250, 300)
+  await act(async () => scroller.dispatchEvent(new dom.window.Event('scroll')))
+  part.getBoundingClientRect = box(312, 362)
+  await act(async () => grown())
+  check('a picture that loads above the part being read, in its own turn, leaves that part where it was', () => assert.equal(scrollTop, 362))
 
   delete globalThis.IntersectionObserver
   delete globalThis.ResizeObserver
