@@ -29,6 +29,8 @@ holds every change since ModRetro's 1.0.34.
   palette copy needs
 - src/assets/asset-imports.js: the replace-art hint sends a tilemap room's background to tilemap_edit, since pointing
   its scene elsewhere leaves the recipe stale
+- src/assets/asset-imports.js: the replace-art hint goes by the scene's own tilemap binding and names no edit a shared
+  or superseded room background refuses
 
 ## 2.0.63
 
