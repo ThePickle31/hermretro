@@ -108,8 +108,8 @@ The compact result holds `frame`, `startFrame`, `advancedFrames`,
 `activeButtons`, `sampledButtons`, `samples` (frame, SHA-256 and `inputIndex`),
 `recordingSpan` when recording, and `imageDelivery`; one image per sample
 follows. `detail:"full"` adds the ROM path and hash, runtime, clock, recording
-state, `execution` and the retained path of each sample. Ask for it only when
-you need one of those.
+state, `execution`, the retained path of each sample and the span's pins.
+Ask for it only when you need one of those.
 
 ## See the live state in the same call
 

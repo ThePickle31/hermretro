@@ -1,7 +1,7 @@
 """Encode a broker response as a Hermes tool result without losing what the engine said.
 
 Text is one JSON document: the engine's text, its complete structuredContent, its
-error state, and the saved path and hash of every image. When the active model
+error state, and the saved file of every image (named by its hash). When the active model
 route accepts images inside tool results, the same image bytes are attached so the
 model sees the real pixels; otherwise the saved paths let it look with a vision tool.
 """
@@ -176,14 +176,10 @@ def encode(
 
     images = save_images(result, image_dir) if image_dir is not None else []
     if images:
-        payload["images"] = [
-            {"file": "MEDIA:" + image["path"], "sha256": image["sha256"], "mimeType": image["mimeType"]}
-            for image in images
-        ]
+        # Each file is named by its SHA-256 and its extension is its type: the result repeats neither.
+        payload["images"] = [{"file": "MEDIA:" + image["path"]} for image in images]
         payload["imageDelivery"] = (
-            "The real pixels were attached to this result when it was first delivered. A resumed or "
-            "compacted transcript shows only a placeholder; that does not mean the image was missing. "
-            "Open the listed file to look again."
+            "Attached when first delivered; where a transcript shows a placeholder, open the file."
             if attach_images
             else "saved to the listed files; open them with a vision tool to see them"
         )

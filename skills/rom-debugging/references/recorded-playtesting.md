@@ -60,10 +60,11 @@ It does not advance play, deliver input, capture a new frame, or append a journa
 event. It also works after close without loading a ROM.
 
 When `chromatic_emulator_step` returns `recordingSpan`, copy its `recordingPath`,
-`sessionId`, `branchId`, `fromActionIndex`, `toActionIndex`, `fromFrame`,
-`toFrame`, and `prefixPin` into the review request. One span covers the whole
-call, every input of an `inputs` list included. With `detail:"full"` the span
-also has `fromPrefixPin`; it is not an input field. Do not reconstruct
+`sessionId`, `branchId`, `fromActionIndex`, `toActionIndex`, `fromFrame` and
+`toFrame` into the review request. One span covers the whole call, every
+input of an `inputs` list included. With `detail:"full"` the span also has
+`prefixPin`, an optional review input that verifies the journal up to the
+step is the one played, and `fromPrefixPin`, which is not an input field. Do not reconstruct
 normalized indices from the number of requested steps or inputs.
 
 Review selects `(fromActionIndex,toActionIndex]` on one exact session and
