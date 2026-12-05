@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 b1fff13fe22d59231da3c93fae214bcf93ab9c54b1e4f93ec9c925db576cfee5
- * body: sha256 d5b5db826ce203af4098f27789242e6a34b4500ea2387105b8b91b86ea9b0d27
+ * sources: sha256 8b77a7a59e953d640cd87cf739dd63cbb2ce9466f1956112efbdb5e90dbf1a37
+ * body: sha256 061b1bd3b0e501e744bb2d99f926c3d48913d73f05bfe07d01e94c7cafead9dc
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -152,7 +152,8 @@ se, transform .15s ease; width: 40px; }
 /* the header above the form, so the game switcher's menu opens over it; the composer above the choice cards, so its
    model picker opens over them (the glass's backdrop-filter makes each a stacking context that would trap it) */
 .cs-b-attract > .cs-b-head { z-index: 2; }
-.cs-b-attract .cs-b-new .cs-title { --cs-word-edge: var(--cs-at-bg, var(--ui-bg-editor)); align-self: center; }
+.cs-b-attract .cs-b-new .cs-title { align-self: center; text-shadow: 0 2px 0 color-mix(in srgb, var(--cs-at-bg, var(--ui-bg-editor)) 70%, black), 0 0 18px var(--cs-at-bg, var(--ui-bg-editor)), 0 0 6px\
+ var(--cs-at-bg, var(--ui-bg-editor)); }
 .cs-b-attract .cs-b-new .cs-b-comp { position: relative; z-index: 2; -webkit-backdrop-filter: blur(10px) saturate(.8); backdrop-filter: blur(10px) saturate(.8); background: var(--cs-at-glass); box-sha\
 dow: inset 0 0 0 1px var(--ui-stroke-secondary), 0 0 0 1px color-mix(in srgb, var(--ui-accent) 45%, transparent); }
 .cs-b-attract .cs-b-opt { -webkit-backdrop-filter: blur(10px) saturate(.8); backdrop-filter: blur(10px) saturate(.8); background: var(--cs-at-glass); }
@@ -2638,9 +2639,7 @@ AAA","AjAAAAIwAAACMAAAAjAAAAIwAAACMAAAAjAAAAIwAAACMAAAAPAAAADwAAAA8AAAAPAAAAHgAA
 o","AAABZAAAAZAAAAG4AAAB5gAAAiwAAAJIAAACggAAArQAAALqAAADGgAAA14AAAOgAAAD6AAABAoAAAQ2AAAEaAAABKIAAATo","AAAFGgAABVoAAAWgAAAFyAAABgwAAAZEAAAGfgAABrwAAAb4AAAHLgAAB3oAAAe2AAAH9gAACBgAAAguAAAISAAACGQAAAiQ",
 "AAAIqAAACMoAAAjwAAAJJgAACVwAAAmSAAAJugAAChIAAApYAAAKfAAACpIAAAqyAAAK0gABAAAAOQAiAAMAAAAAAAIAAAAA","AAAAAAAAAAAAAAAAAAAABQBCAAMAAQQJAAEAHgAAAAMAAQQJAAIADgAeAAMAAQQJAAMAHgAsAAMAAQQJAAQAHgBKAAMAAQQJ","A\
 AYAHABoAEgAZQByAG0AcgBlAHQAcgBvACAAUABpAHgAZQBsAFIAZQBnAHUAbABhAHIASABlAHIAbQByAGUAdAByAG8AIABQ","AGkAeABlAGwASABlAHIAbQByAGUAdAByAG8AIABQAGkAeABlAGwASABlAHIAbQByAGUAdAByAG8AUABpAHgAZQBsAAAAAwAA","AAA\
-AAP+wAFAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="].join("");var STEP2=.08;var AROUND=[-1,0,1].flatMap(x=>[-1,0,1].map(y=>[x,y]));var LAYERS=[[0,"var(--cs-word-edge)"],[1,"var(--cs-word-drop)"],[2,"var(--cs-word-drop-far)"]];var drawn=new Set(["0,0"]);var wordShadow=LAYERS.
-flatMap(([depth,colour])=>AROUND.map(([x,y])=>[x+depth,y+depth]).filter(([x,y])=>!drawn.has(`${x},${y}`)&&drawn.add(`${x},${y}`)).map(([x,y])=>`${+(x*STEP2).toFixed(2)}em ${+(y*STEP2).toFixed(2)}em 0 ${colour}`)).
-join(", ");var BASE_CSS=`
+AAP+wAFAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="].join("");var BASE_CSS=`
 @font-face { font-display: block; font-family: 'Hermretro Pixel'; font-weight: 100 900; src: url(${hermretro_pixel_default}) format('truetype'); }
 .cs-page { container-type: inline-size; box-sizing: border-box; color: var(--ui-text-primary); display: flex; flex-direction: column; font-size: 13px; line-height: 1.55; min-height: 100%; overflow-x: \
 clip; position: relative; width: 100%; }
@@ -2648,10 +2647,7 @@ clip; position: relative; width: 100%; }
 .cs-eyebrow { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font: 700 10.5px/1.3 ${MONO}; gap: 4px 10px; letter-spacing: .14em; margin: 0; text-transform: upperc\
 ase; }
 .cs-accent { color: var(--ui-accent); }
-.cs-word { --cs-word-edge: var(--ui-bg-editor); --cs-word-drop: color-mix(in srgb, var(--ui-text-primary) 22%, var(--ui-bg-editor)); --cs-word-drop-far: color-mix(in srgb, var(--ui-text-primary) 12%, \
-var(--ui-bg-editor)); color: var(--ui-text-primary); font-family: ${DISPLAY}; font-weight: 700; line-height: 1.04; margin: 0; text-transform: uppercase; text-wrap: balance; }
-.cs-word, .cs-word * { text-shadow: ${wordShadow}; }
-.cs-word .cs-accent { --cs-word-drop: color-mix(in srgb, var(--ui-accent) 45%, var(--ui-bg-editor)); --cs-word-drop-far: color-mix(in srgb, var(--ui-accent) 28%, var(--ui-bg-editor)); }
+.cs-word { color: var(--ui-text-primary); font-family: ${DISPLAY}; font-weight: 700; line-height: .92; margin: 0; text-transform: uppercase; text-wrap: balance; }
 .cs-title { font-size: clamp(28px, 3.4cqi, 60px); }
 .cs-lede { color: var(--ui-text-secondary); font-size: 14px; line-height: 1.6; margin: 0; max-width: 62ch; text-wrap: pretty; }
 .cs-small { color: var(--ui-text-tertiary); font-size: 12px; line-height: 1.55; margin: 0; }
@@ -3527,12 +3523,12 @@ vx>0&&px+b.w<=r.x+.01){b.x=r.x-b.w;wall=true}else if(b.vx<0&&px>=r.x+r.w-.01){b.
 y;b.y+=b.vy;for(const r of solids){if(!overlap(b,r))continue;if(b.vy>0&&prevBottom<=r.y+.01){b.y=r.y-b.h;b.vy=0;ground=r}else if(b.vy<0&&prevTop>=r.y+r.h-.01){b.y=r.y+r.h;b.vy=0;bumped=r}}if(!ignoreOneway&&
 b.vy>=0){for(const o of oneways){const top=o.y;if(b.x+b.w>o.x&&b.x<o.x+o.w&&prevBottom<=top+.01+Math.max(0,o.dy||0)+(o.dy<0?-o.dy:0)&&b.y+b.h>=top){b.y=top-b.h;b.vy=0;ground=o}}}return{ground,bumped,wall}}
 function solidAt(L,x,y){const p2={x,y,w:1,h:1};for(const r of near(L,L.sGrid,p2))if(x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)return true;for(const o of near(L,L.oGrid,p2))if(x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.
-y+4)return true;return false}var SCALE=2;var STEP3=1e3/60;var LAYOUT_MS=150;var skyFor=([r,g,b])=>.2126*r+.7152*g+.0722*b>140?"day":"night";function flatSpans(root,canvasEl){const origin=canvasEl.getBoundingClientRect(),out=[];for(const el of root.
+y+4)return true;return false}var SCALE=2;var STEP2=1e3/60;var LAYOUT_MS=150;var skyFor=([r,g,b])=>.2126*r+.7152*g+.0722*b>140?"day":"night";function flatSpans(root,canvasEl){const origin=canvasEl.getBoundingClientRect(),out=[];for(const el of root.
 querySelectorAll("[data-at-flat]")){if(el.getAttribute?.("data-at-flat")==="arrival")continue;const r=el.getBoundingClientRect();if(r.width>=4)out.push([Math.floor((r.left-origin.left)/SCALE),Math.ceil(
 (r.right-origin.left)/SCALE)])}return out}function runAttract({host:host2,canvasEl,makeWorld,env,seed}){const{raf,caf,setTimer,clearTimer,afterPaint,getStyle,observeLayout,motion,isHidden,onVisibilityChange,
 onThemeChange}=env;let world=null,flat="",sky="",bgCss="",frameId=null,timer=null,last=null,acc=0;let cancelPaint=null,unwatchPage=null;const still=()=>!!motion?.matches;host2.style.setProperty("--cs-\
 at-ground",`${GROUND_TILES*T*SCALE}px`);const pause=()=>{if(frameId!==null)caf(frameId);frameId=null;last=null};const frame=now=>{frameId=null;if(isHidden()||still()){pause();return}acc+=Math.min(100,
-now-(last??now));last=now;let n=0;while(acc>=STEP3&&n<4){world.step();acc-=STEP3;n++}if(n)world.render();frameId=raf(frame)};const sync=()=>{timer=null;if(isHidden())return;const area=host2.getBoundingClientRect();
+now-(last??now));last=now;let n=0;while(acc>=STEP2&&n<4){world.step();acc-=STEP2;n++}if(n)world.render();frameId=raf(frame)};const sync=()=>{timer=null;if(isHidden())return;const area=host2.getBoundingClientRect();
 if(area.width<40||area.height<40){pause();return}const W=Math.ceil(area.width/SCALE),H=Math.ceil(area.height/SCALE);const arriving=!!host2.querySelector?.('[data-at-flat="arrival"]');const spans=flatSpans(
 host2,canvasEl),spanKey=JSON.stringify(spans);const bg=backgroundOf(host2,getStyle),nextSky=skyFor(bg.rgb);if(bg.css!==bgCss)host2.style.setProperty("--cs-at-bg",bg.css);bgCss=bg.css;if(!world||world.
 W!==W||world.H!==H||flat!==spanKey){const previous=world;world=makeWorld(seed);world.build(W,H,{flat:spans});flat=spanKey;canvasEl.style.width=`${W*SCALE}px`;canvasEl.style.height=`${H*SCALE}px`;world.
