@@ -87,7 +87,8 @@ def _chats(batch: str) -> list[str]:
     named = [run["run"].get("session") for run in runs if isinstance(run.get("run"), dict)]
     with store.locked(change=False) as home:
         held = _held_of(batch, home) if home is not None else []
-    return [*{session: None for session in [*named, *held] if isinstance(session, str) and session}]
+        returned = deletions.read(home)["returned"].get(batch, []) if home is not None else []
+    return [*{session: None for session in [*named, *held, *returned] if isinstance(session, str) and session}]
 
 
 def begin(ids, asked, gateway) -> list[str]:
@@ -116,6 +117,7 @@ def begin(ids, asked, gateway) -> list[str]:
         for batch in wanted:
             rows = {*chats[batch], *(row for session in chats[batch] for row in found[session].get("targets", []))}
             record["pending"][batch] = {"chats": chats[batch], "rows": sorted(rows)}
+            record["returned"].pop(batch, None)
         deletions.write(home, record)
     return wanted
 
@@ -125,7 +127,7 @@ def _gone(rows: list[str], gateway) -> bool | None:
     left, False when it refuses or cannot say (tried again later), None when deleting them now reaches a row the
     deletion was not accepted for (a chat continued since)."""
     accepted, left, tried = set(rows), set(rows), set()
-    while True:
+    while left:
         found = gateway.footprints(sorted(left))
         if found is None:
             return False
@@ -139,6 +141,7 @@ def _gone(rows: list[str], gateway) -> bool | None:
             return False
         tried.add(row)
         left = present
+    return True
 
 
 def _let_go(home: int, sessions: set[str]) -> None:
@@ -152,13 +155,13 @@ def _let_go(home: int, sessions: set[str]) -> None:
 
 
 def _finish(batch: str, entry: dict, gateway) -> bool | None:
-    """Delete one accepted batch, its chats first: True once it is gone, None when it was given back."""
+    """Delete one accepted batch, its chats first: True once it is gone, None when it was given back, False while
+    some is left."""
     if not store.BATCH_ID.fullmatch(batch):
         raise store.unavailable()
     gone = _gone(entry["rows"], gateway)
     if gone is None:
-        _give_back(batch)
-        return None
+        return None if _give_back(batch, entry) else True
     if not gone:
         logger.warning("benchmark: the chats of the deleted batch %s are not all gone yet", batch)
         return False
@@ -183,15 +186,36 @@ def _finish(batch: str, entry: dict, gateway) -> bool | None:
     return True
 
 
-def _give_back(batch: str) -> None:
+def _give_back(batch: str, entry: dict) -> bool:
     """A chat of ``batch`` was continued after its deletion was accepted: the batch is shown again, for a delete
-    asked anew, and nothing it still has is deleted."""
+    asked anew that takes the rows accepted now too, and nothing it still has is deleted. A batch a factory reset
+    took meanwhile is not there to show: its id is gone, and its chats left are the user's."""
     logger.warning("benchmark: a chat of the deleted batch %s was continued since; the batch is back", batch)
     with store.locked(change=True) as home:
         assert home is not None
         record = deletions.read(home)
         record["pending"].pop(batch, None)
+        there = _there(home, batch)
+        if there:
+            record["returned"][batch] = entry["rows"]
+        else:
+            record["gone"].append(batch)
         deletions.write(home, record)
+    return there
+
+
+def _there(home: int, batch: str) -> bool:
+    try:
+        parent = batches.sub(home, batches.BATCHES)
+    except StoreError:
+        return False
+    try:
+        os.stat(batch, dir_fd=parent, follow_symlinks=False)
+    except FileNotFoundError:
+        return False
+    finally:
+        os.close(parent)
+    return True
 
 
 def _pending() -> dict:

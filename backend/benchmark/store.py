@@ -166,14 +166,15 @@ def read_json(fd: int, name: str):
         raise unavailable() from error
 
 
-def write_json(fd: int, name: str, data: dict) -> None:
-    """Replace a file whole. The caller holds the exclusive lock, so a temporary found here is a crashed write's."""
+def write_json(fd: int, name: str, data: dict, *, readable: bool = False) -> None:
+    """Replace a file whole. The caller holds the exclusive lock, so a temporary found here is a crashed write's.
+    ``readable``: refused (``STORE_FULL``) when ``read_json`` could not read it back."""
     for stray in os.listdir(fd):
         if stray.startswith(TEMPORARY):
             with suppress(OSError):
                 os.unlink(stray, dir_fd=fd)
     text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
-    if len(text.encode("utf-8")) > MAX_FILE_BYTES:
+    if readable and len(text.encode("utf-8")) > MAX_FILE_BYTES:
         raise StoreError("STORE_FULL", "The benchmark's store is full: that would make a record it cannot read.")
     temporary = TEMPORARY + secrets.token_hex(16)
     handle = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=fd)

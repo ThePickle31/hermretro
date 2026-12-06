@@ -82,10 +82,12 @@ part.
   along with the held ones and never shortened.
 - `generation.json`: `{ id }`, written by each factory reset (not there in a store never reset): part of the
   `store` id.
-- `deletions.json` (`deletions.py`): `{ version, pending: { <batch id>: { chats, rows } }, gone: [batch id] }`: the
+- `deletions.json` (`deletions.py`): `{ version, pending: { <batch id>: { chats, rows } }, returned: { <batch id>:
+  [session id] }, gone: [batch id] }`: the
   batches whose deletion was accepted and is not finished, with the exact Hermes chats and every row their delete
-  reaches, and the ids of the deleted ones (the newest 10,000). A batch in it is there for no read, and no id in it
-  is given to a new batch.
+  reaches, the rows of a batch given back, and the ids of the deleted ones (the newest 10,000). A batch pending in it
+  is there for no read, and no id in it is given to a new batch. A write that would pass what the store reads
+  (8 MiB) is refused (`STORE_FULL`).
 - `batch/<YYYY-MM-DD_HH-MM-SS>/` (local time the batch started; `_2`, `_3` when taken): the name is the batch's id,
   the only form an RPC accepts.
   - `batch.json`: `{ version, id, request, started, ended, state, stop, prompt: { name, text }, effort, turns,
@@ -221,7 +223,7 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
   its note), and while Hermes's idle rule refuses deleting one of its chats or Hermes cannot say (`CHATS_BUSY`).
 - Its chats are those its runs' `run.json` name and its chats in `held-sessions.json` (this store's since its last
   reset), with every row Hermes's delete of them reaches (`chat_footprints`), read before the lock: the rows
-  accepted. A record that would pass what the store reads (8 MiB) is refused (`STORE_FULL`).
+  accepted.
 - Accepting is one write of `deletions.json` under the store's lock, after the store asked of and the refusals are
   checked again: every batch asked, or none. From then on no read shows it; its folder keeps its name, so no new
   batch takes its id, and once it is gone the id stays in `gone`.
@@ -233,7 +235,10 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
   the studio gateway's start and on the next `benchmark` or `benchmark_runs` read. Until then its held chats stay
   under their run's rules.
 - A chat continued after the deletion was accepted (a row its delete now reaches that was not accepted) gives the
-  batch back: it leaves `pending`, shows again with what it still has, and is deleted only when asked anew.
+  batch back: it leaves `pending`, shows again with what it still has, and is deleted only when asked anew, which
+  takes the rows accepted before too (`returned`). One a factory reset took meanwhile is not there to show: its id
+  goes to `gone`, and its chats left are the user's.
+- A batch with no chats goes without asking Hermes.
 - A record whose ids are not batch ids answers `STATE_UNAVAILABLE`, and each id is checked again before its folder
   is deleted.
 - Images a run's tools saved stay where every chat's do (the profile's `frames/`, by content, shared), and so do
