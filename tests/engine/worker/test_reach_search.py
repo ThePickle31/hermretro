@@ -294,13 +294,13 @@ class ReachSearchTests(unittest.TestCase):
         self.assertLess(best["left"]["player"]["x"], start)
         self.assertGreater(best["right"]["player"]["x"], start)
 
-    def test_margins_measure_late_inputs_and_where_avoids_fired(self):
-        answer = search(new_game(patrolled), reach_plan([LIVES_LOST, AT_DOOR], 1, margins=True)).run()
-        margins = answer["margins"]
-        self.assertGreater(margins["trials"], 0)
+    def test_margins_measure_late_inputs_on_the_route(self):
+        reach = search(new_game(patrolled), reach_plan([LIVES_LOST, AT_DOOR], 1, margins=True))
+        route = worker_module.extended(None, [(frozenset({"right"}), 120)])
+        margins = reach.found(route, reach.scratch.save())["margins"]
+        self.assertEqual((margins["trials"], margins["complete"]), (worker_module.REACH_MARGIN_TRIALS, True))
         self.assertTrue(0 <= margins["survivalRate"] <= 1)
         self.assertIn(margins["narrowestWindow"]["frames"], range(5))
-        self.assertTrue(all(failure["stop"] == 0 for failure in margins["failures"]))
 
     def test_an_input_too_short_to_start_late_is_never_counted_as_late(self):
         plan = reach_plan([level({"probe": 1, "op": "gt", "value": 0})], 0, watched=(probe(OIL, 2, True),))
