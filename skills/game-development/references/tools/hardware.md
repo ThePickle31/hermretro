@@ -55,8 +55,9 @@ Reads the platform's driver requirements, lists the connected Chromatics, or rea
 
 Installs device drivers or detects the cartridge in a selected Chromatic, when the user asks for that action.
 
-- **Use it:** when device diagnostics call for drivers, explain what they recommend and wait for the user to ask for
-  it.
+- **Use it:** only when the user asked for that specific setup. When device diagnostics call for drivers, explain
+  what they recommend and wait for the user to ask for it. Poll `chromatic_device` `operation_status`; never repeat a
+  detection automatically.
 - **Refusals:** `CHROMATIC_SESSION_CHANGED`: read `chromatic_device` status again for the current `sessionId`.
   `CHROMATIC_SELECTION_EXPIRED`: discover again and choose the device.
 - **Example:** `chromatic_setup {"command": "detect_cartridge", "deviceToken": "<token from list_devices>", "requestId": "detect-1", "confirm": true}`
@@ -71,7 +72,8 @@ and takes screenshots and recordings of it. Not available on Windows.
   opened; on macOS the user then enables capture in Connection settings and grants the system's access (no tool can
   do it for them); then `list_devices` and `connect`, and that page is the live view. Take a `screenshot` or
   `start_recording` only when the user asks for one (both are refused until a device is connected; recording asks
-  for approval).
+  for approval). Close only a session this task owns, after the user's play and saves finish. Do not replay a
+  timed-out command. The feed does not prove which ROM is on the cartridge.
 - **Refusals:** `CAPTURE_NOT_ENABLED`: on macOS, capture is not enabled in Connection settings; the user turns it on.
   "Open a capture session first": call `open`. "Connect your Chromatic before recording": `list_devices`, then
   `connect`.
@@ -97,7 +99,11 @@ cartridge, and has no remote input, frame capture or stop command.
 Writes a ROM to the cartridge in the selected Chromatic. It erases the cartridge's existing game data, saves may be
 lost, and no backup is made.
 
-- **Use it:** tell the user the ROM path, size, SHA-256 and device, then poll `operation_status`.
+- **Use it:** only for homebrew or the user's own game, never a third-party commercial one, and only after the
+  first-flash consent the deployment skill describes; pass `confirm` only once the user has explicitly accepted the
+  data loss for this device. Tell the user the ROM path, size, SHA-256 and device, then poll
+  `operation_status`. A timeout, cancellation or closed process never permits another write; a vendor success does
+  not show the game boots or plays.
 - **Refusals:** as `chromatic_play`; for a game installed without its source, `expectedSha256` must be its checked
   ROM's. A failed write whose recovery is `CHROMATIC_DEVELOPER_MODE_REQUIRED` means the device needs activation in
   ModRetro Updater outside hermretro: never ask for or accept activation codes.
