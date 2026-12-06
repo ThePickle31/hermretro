@@ -194,6 +194,7 @@ class StepWatchTests(unittest.TestCase):
         events = result["watch"]["events"]
         self.assertEqual(len(events), worker_module.MAX_WATCH_EVENTS)
         self.assertEqual(events[:2], [{"frame": 1, "probe": 0, "value": 1}, {"frame": 2, "probe": 0, "value": 2}])
+        self.assertEqual(events[-1], {"frame": 32, "probe": 0, "value": 32})
         self.assertTrue(result["watch"]["eventsTruncated"])
         self.assertNotIn("stopped", result["watch"])
         self.assertEqual(result["frame"], 40)
