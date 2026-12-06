@@ -36,6 +36,7 @@ from .direct_play import current as direct_player
 from .direct_play import playable as playable_direct_player
 from .direct_play import read_rom as read_direct_rom
 from .pipeline import after_build
+from .pipeline import state as pipeline_state
 from .install_build import allowed as build_allowed
 from .install_build import record_test_build
 from .play import is_installed, no_shell_rom, plays_in_shell, rom_only_record, shell_rom, verified
@@ -61,6 +62,7 @@ __all__ = [
     "playable_direct_player",
     "read_direct_rom",
     "after_build",
+    "pipeline_state",
     "build_allowed",
     "built_rom_sha256",
     "canonical_rom",

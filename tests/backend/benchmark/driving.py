@@ -3,13 +3,17 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 from backend.benchmark import batches, driver  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes.workflow import ON_ITS_OWN  # noqa: E402
 from tests.support import isolated_home  # noqa: E402
 
+# What a run's chat is sent for the batch prompt "Make a game.".
+SENT = "Make a game.\n\n" + ON_ITS_OWN
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
 SOL = {"provider": "openai-codex", "model": "gpt-6.1-sol"}
 DONE = {
@@ -101,6 +105,9 @@ class DriverCase(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self).home
         self.events = []
+        # Every run's game is complete unless a test says otherwise (test_driver.Complete judges real ones).
+        self.complete = mock.patch.object(driver, "_complete", return_value=True).start()
+        self.addCleanup(mock.patch.stopall)
 
     def batch(self, *models, turns=300):
         self.lock = batches.take_run_lock()

@@ -46,8 +46,8 @@ MAX_EVENT_BYTES = 2_000
 BATCH_ID = re.compile(r"\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d(_\d{1,3})?")
 RUN_FOLDER = re.compile(r"\d\d-[a-z0-9-]{1,60}")
 BATCH_STATES = ("running", "finished", "stopped", "interrupted")
-RUN_STATES = ("waiting", "running", "finished", "failed", "stopped", "not_run", "interrupted")
-ENDED = ("finished", "failed", "stopped", "not_run", "interrupted")
+RUN_STATES = ("waiting", "running", "finished", "incomplete", "failed", "stopped", "not_run", "interrupted")
+ENDED = ("finished", "incomplete", "failed", "stopped", "not_run", "interrupted")
 _FOLDER_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 
 

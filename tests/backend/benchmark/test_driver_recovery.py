@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 from backend.benchmark import batches, driver, sessions, store  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.benchmark.driving import DONE, OPUS, SOL, DriverCase, Gateway  # noqa: E402
+from tests.backend.benchmark.driving import DONE, OPUS, SENT, SOL, DriverCase, Gateway  # noqa: E402
 
 
 class LostAnswers(DriverCase):
@@ -22,7 +22,7 @@ class LostAnswers(DriverCase):
         done = self.drive(self.batch(OPUS), gateway)
         run = done["runs"][0]
         self.assertEqual((run["state"], run["run"]["admission"]), ("finished", "admission-1"))
-        self.assertEqual(set(gateway.resubmitted), {("session-1", gateway.started[0]["submission"], "Make a game.")})
+        self.assertEqual(set(gateway.resubmitted), {("session-1", gateway.started[0]["submission"], SENT)})
         self.assertEqual(run["run"]["submission"], gateway.started[0]["submission"])
 
     def test_the_prompts_name_is_on_record_before_it_is_sent(self):

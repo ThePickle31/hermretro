@@ -7,6 +7,7 @@ export const STATES = {
   waiting: 'Waiting',
   running: 'Working',
   finished: 'Finished',
+  incomplete: 'Incomplete',
   failed: 'Failed',
   stopped: 'Stopped',
   not_run: 'Not run',
