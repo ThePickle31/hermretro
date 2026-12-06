@@ -28,6 +28,9 @@ How GB Studio's compiler and engine behave in ways that build without an error b
   build warns for actors placed under such a menu, and for the player's start or landing tile, in a scene no larger
   than the screen; in a scrolling scene, check the frame. In a scene with parallax the engine never hides sprites
   under the window, so full-width boxes show them too: hide the sprites there as well.
+- **Text never wraps** *(build warning)*. A line wider than its text box draws over the box's frame, and text past
+  the screen's right edge is lost. Shorten the line or break it with a newline (`chromatic_dialogue_analyze` suggests
+  breaks for `EVENT_TEXT`). The build checks lines without tokens or controls, in the project's font.
 - **The overlay stays across scenes.** `EVENT_OVERLAY_SHOW` (a HUD, a black screen) stays on after a scene change
   until `EVENT_OVERLAY_HIDE`. A text box or menu uses the same window and leaves it closed, so show the overlay and
   draw a HUD again once it has closed.

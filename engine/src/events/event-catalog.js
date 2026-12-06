@@ -5,6 +5,7 @@ import { isObject } from "../shared/values.js";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { catalogShown, compiledBranches, eventCatalog } from "./event-definitions.js";
 import { scriptTiming } from "./script-timing-warnings.js";
+import { textOverflow } from "./text-overflow.js";
 
 const EVENT_LIST_LIMIT = 40;
 const EVENT_UNCATEGORIZED = "Uncategorized";
@@ -249,6 +250,16 @@ const AUTHORING_WARNINGS_PER_CODE = 3;
 const AUTHORING_EVENT_BUDGET = 100_000;
 const AUTHORING_SCRIPT_CALL_DEPTH = 16;
 const ZERO_TOKEN = /\$0\$/;
+const PLAYER_PLACING_EVENTS = new Set([
+  "EVENT_ACTOR_MOVE_RELATIVE",
+  "EVENT_ACTOR_MOVE_TO",
+  "EVENT_ACTOR_MOVE_TO_VALUE",
+  "EVENT_ACTOR_PUSH",
+  "EVENT_ACTOR_SET_POSITION",
+  "EVENT_ACTOR_SET_POSITION_RELATIVE",
+  "EVENT_ACTOR_SET_POSITION_TO_VALUE",
+]);
+const PLAYER_SHAPING_EVENTS = new Set(["EVENT_ACTOR_SET_COLLISION_BOX", "EVENT_ACTOR_SET_SPRITE"]);
 function textArgValues(value) {
   return typeof value === "string"
     ? [value]
@@ -265,6 +276,12 @@ function tilePosition(resource) {
 // A 16 px sprite at tile (x, y) covers x..x+1 and y-1..y; the menu covers columns 10-19 from row 18 - items - 2 down.
 function underMenu(position, items) {
   return position.x + 1 >= MENU_RIGHT_COLUMN && position.y >= SCREEN_TILES_HIGH - items - 2;
+}
+function mayBePlayer(place, actorId) {
+  const actors = place.scene.actors ?? [];
+  return actorId === "$self$"
+    ? place.inScript || !actors.includes(place.owner)
+    : !actors.some((actor) => actor.id === actorId);
 }
 function scriptOwnerName(kind, resource) {
   return `${kind} ${resource.name || resource.id}`;
@@ -302,7 +319,11 @@ export function authoringWarnings(inventory, shared = {}) {
   const prefabs = shared.prefabs ?? new Map();
   const found = new Map();
   const deprecated = new Map();
+  const placed = new Set();
   let budget = AUTHORING_EVENT_BUDGET;
+  let opaque = false;
+  let fontChanged = false;
+  let playerChanged = false;
   const owners = [];
   for (const scene of inventory.scenes ?? []) {
     const sceneName = scene.name || scene.id;
@@ -387,6 +408,22 @@ export function authoringWarnings(inventory, shared = {}) {
         "Put an EVENT_WAIT in every pass of the loop.",
       );
     }
+    const overflow = shared.font && !timing.dropped.has(place.owner) && textOverflow(shared.font, event.command, args);
+    if (overflow)
+      warn(
+        place,
+        event,
+        "TEXT_OVERFLOW",
+        `${event.command} in ${place.where} draws "${overflow.line}" ${overflow.width} px wide where ${overflow.limit} px fit, so its last glyph ${overflow.past}.`,
+        "Shorten the line or break it with a newline.",
+      );
+    opaque ||= event.command === "EVENT_GBVM_SCRIPT";
+    fontChanged ||= event.command === "EVENT_SET_FONT";
+    if (PLAYER_PLACING_EVENTS.has(event.command) && mayBePlayer(place, args.actorId)) placed.add(place.scene.id);
+    playerChanged ||=
+      event.command === "EVENT_PLAYER_SET_SPRITE" ||
+      (PLAYER_SHAPING_EVENTS.has(event.command) && mayBePlayer(place, args.actorId)) ||
+      (event.command === "EVENT_SET_INPUT_SCRIPT" && [args.input].flat().includes("left"));
     if (entry.deprecated) {
       const uses = deprecated.get(event.command) ?? {
         authored: new Set(),
@@ -476,6 +513,7 @@ export function authoringWarnings(inventory, shared = {}) {
       if (args.__comment) continue;
       const entry = catalog[event.command];
       if (entry) check(place, event, args, entry, hidden);
+      else opaque = true;
       hidden = after(place, event, args, entry, hidden, depth);
     }
     return hidden;
@@ -497,7 +535,15 @@ export function authoringWarnings(inventory, shared = {}) {
       resourcePath: uses.resourcePath,
     });
   }
-  return capAuthoringWarnings([...found.values(), ...timing.warnings]);
+  const complete = budget >= 0 && !opaque;
+  const warnings = [...found.values()].filter(
+    (warning) => warning.code !== "TEXT_OVERFLOW" || (complete && !fontChanged),
+  );
+  const scenes = complete && !playerChanged ? (inventory.scenes ?? []).map((scene) => scene.id) : [];
+  return {
+    warnings: capAuthoringWarnings([...warnings, ...timing.warnings]),
+    untouchedPlayerScenes: new Set(scenes.filter((id) => !placed.has(id))),
+  };
 }
 // A few warnings of each kind and one line for the rest, so a pattern repeated across a project names its places
 // without filling the build's diagnostics.

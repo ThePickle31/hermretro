@@ -23,7 +23,7 @@ overrides; anything not listed has GB Studio's default, given here) and change t
   [HUD](event-cookbook.md#hud-text-on-the-overlay) on row 17 covers the bottom 8 px of the screen: the player can
   slide under it. Make the collision box reach down to the picture's lowest pixels, so at most 8 px of it is
   covered, and keep its `boundsX` at 0, narrowing it from the right: a box inset from the left lets the player's
-  position pass the scene's left edge, where it wraps and the player vanishes. In a horizontal shooter whose
+  position pass the scene's left edge, where it wraps and the player vanishes (`chromatic_rom_build` warns: `PLAYER_WRAPS_AT_EDGE`). In a horizontal shooter whose
   scene is 18 tiles high the HUD stays over scene row 17, and solid collision along that row stops the player
   above it (not with `SHOOTER_WALL_COLLISION_GROUP` set: the row would hurt). In a taller scene or a vertical shooter the HUD's row is not a fixed row of the scene.
 - **Across the scroll** the scene's edges stop the player, and the screen follows it once it is more than 16 px

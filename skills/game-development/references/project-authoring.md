@@ -189,8 +189,10 @@ lists what builds but misbehaves in play. `chromatic_rom_build` adds warnings fo
 (`ACTORS_OVER_MENU`) and deprecated events (`DEPRECATED_EVENT`), following custom scripts and prefabs, a loop that
 never waits (`LOOP_WITHOUT_WAIT`), an endless loop in a start script (`ENDLESS_LOOP_IN_START_SCRIPT`), a waiting sound
 before the fade-in (`SOUND_BEFORE_FADE_IN`), a scene that never fades in (`NO_FADE_IN`), a top-down player box only
-at its feet (`PLAYER_HALF_HEIGHT_COLLISION`) and sprite palette slots no sprite tile uses
-(`UNUSED_SPRITE_PALETTE_SLOTS`); the ROM still builds. A build GB Studio compiled
+at its feet (`PLAYER_HALF_HEIGHT_COLLISION`), sprite palette slots no sprite tile uses
+(`UNUSED_SPRITE_PALETTE_SLOTS`), a text line past its box's frame or the screen's edge (`TEXT_OVERFLOW`: shorten it or
+break it with a newline) and a shooter player box inset from the left (`PLAYER_WRAPS_AT_EDGE`: `boundsX` 0 with
+`chromatic_sprite_edit`); the ROM still builds. A build GB Studio compiled
 without an event it does not know fails with `UNKNOWN_EVENT_COMMAND`, and one that stops on an event's compile with
 `SCRIPT_EVENT_COMPILE_FAILED`.
 

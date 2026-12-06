@@ -50829,8 +50829,8 @@ async function blankProjectOverrides(template, configuration) {
       "The blank starter must contain one start scene with no actors, triggers or event scripts."
     );
   }
-  const playerSprites = inventory.settings.defaultPlayerSprites;
-  const playerId = playerSprites && typeof playerSprites === "object" && !Array.isArray(playerSprites) ? playerSprites[configuration.gameType] : void 0;
+  const playerSprites2 = inventory.settings.defaultPlayerSprites;
+  const playerId = playerSprites2 && typeof playerSprites2 === "object" && !Array.isArray(playerSprites2) ? playerSprites2[configuration.gameType] : void 0;
   const hasAsset = (id3, type) => typeof id3 === "string" && inventory.assets.filter((asset) => asset.id === id3 && asset.type === type && asset.hasMetadata).length === 1;
   if (inventory.diagnostics.some((diagnostic) => diagnostic.severity === "error") || !hasAsset(scene.backgroundId, "background") || !hasAsset(playerId, "sprite") || !hasAsset(inventory.settings.defaultFontId, "font")) {
     throw new GameStudioProjectError(
@@ -53542,8 +53542,8 @@ function sceneSpriteReferences(scene, shared) {
 }
 function scenePlayerSprite(settings, scene, usable) {
   const defaults = settings.defaultPlayerSprites;
-  const playerSprites = typeof defaults === "object" && defaults !== null && !Array.isArray(defaults) ? defaults : void 0;
-  const defaultPlayerSprite = playerSprites?.[String(scene.type ?? "TOPDOWN")];
+  const playerSprites2 = typeof defaults === "object" && defaults !== null && !Array.isArray(defaults) ? defaults : void 0;
+  const defaultPlayerSprite = playerSprites2?.[String(scene.type ?? "TOPDOWN")];
   const defaultPlayerSpriteId = typeof defaultPlayerSprite === "string" && defaultPlayerSprite.length > 0 ? defaultPlayerSprite : null;
   const scenePlayerSpriteId = typeof scene.playerSpriteSheetId === "string" && scene.playerSpriteSheetId.length > 0 ? scene.playerSpriteSheetId : null;
   const candidate = scenePlayerSpriteId ?? defaultPlayerSpriteId;
@@ -54570,8 +54570,8 @@ var storedRoomSchema = external_exports.object({
   maxUniqueTiles: external_exports.number().int().min(1).max(384).optional(),
   native: external_exports.object({ pngSha256: hash2, metadataSha256: hash2, collisions: codePointMax(external_exports.string(), 2e5) }).strict(),
   adoptedBinding: storedAdoptedBinding.optional()
-}).strict().superRefine((room, context) => {
-  if (room.cells.length !== room.width * room.height) {
+}).strict().superRefine((room2, context) => {
+  if (room2.cells.length !== room2.width * room2.height) {
     context.addIssue({ code: "custom", message: "Room cells must be a complete row-major width \xD7 height grid." });
   }
 });
@@ -54704,35 +54704,35 @@ function validateRoomDimensions(width, height) {
     );
   }
 }
-function validateRoomCells(room, atlas) {
-  validateRoomDimensions(room.width, room.height);
-  if (room.cells.length !== room.width * room.height)
+function validateRoomCells(room2, atlas) {
+  validateRoomDimensions(room2.width, room2.height);
+  if (room2.cells.length !== room2.width * room2.height)
     tilemapError("INVALID_TILEMAP_RECIPE", "Room cell count differs from its dimensions.");
-  for (const cell of room.cells) {
+  for (const cell of room2.cells) {
     if (!atlas.tiles.has(cell.tileId))
       tilemapError("TILE_NOT_FOUND", `Room references missing source tile ${cell.tileId}.`);
   }
-  for (const region of room.protectedRegions) {
-    if (region.x + region.width > room.width || region.y + region.height > room.height) {
+  for (const region of room2.protectedRegions) {
+    if (region.x + region.width > room2.width || region.y + region.height > room2.height) {
       tilemapError("TILEMAP_OUT_OF_BOUNDS", "A protected tile region extends outside this room.");
     }
   }
 }
-function renderTilemap(room, atlas) {
-  validateRoomCells(room, atlas);
-  const image = new import_pngjs3.PNG({ width: room.width * TILEMAP_TILE_SIZE, height: room.height * TILEMAP_TILE_SIZE });
-  for (let index = 0; index < room.cells.length; index++) {
-    const tile2 = atlas.tiles.get(room.cells[index].tileId);
-    const x = index % room.width;
-    const y = Math.floor(index / room.width);
+function renderTilemap(room2, atlas) {
+  validateRoomCells(room2, atlas);
+  const image = new import_pngjs3.PNG({ width: room2.width * TILEMAP_TILE_SIZE, height: room2.height * TILEMAP_TILE_SIZE });
+  for (let index = 0; index < room2.cells.length; index++) {
+    const tile2 = atlas.tiles.get(room2.cells[index].tileId);
+    const x = index % room2.width;
+    const y = Math.floor(index / room2.width);
     for (let row = 0; row < 8; row++) {
       tile2.copy(image.data, ((y * 8 + row) * image.width + x * 8) * 4, row * 8 * 4, (row + 1) * 8 * 4);
     }
   }
   return image;
 }
-function applyTilemapOperations(room, atlas, operations) {
-  const cells = room.cells.map((cell) => ({ ...cell }));
+function applyTilemapOperations(room2, atlas, operations) {
+  const cells = room2.cells.map((cell) => ({ ...cell }));
   const primitives = new Map(atlas.primitives.map((primitive) => [primitive.id, primitive]));
   let visited = 0;
   for (const operation of operations) {
@@ -54753,7 +54753,7 @@ function applyTilemapOperations(room, atlas, operations) {
     const y = operation.y - primitive.anchor.y;
     const width = operation.type === "fill" ? operation.width : primitive.width;
     const height = operation.type === "fill" ? operation.height : primitive.height;
-    if (x < 0 || y < 0 || x + width > room.width || y + height > room.height) {
+    if (x < 0 || y < 0 || x + width > room2.width || y + height > room2.height) {
       tilemapError(
         "TILEMAP_OUT_OF_BOUNDS",
         "The complete anchored placement must fit the room; no clipping is performed."
@@ -54770,14 +54770,14 @@ function applyTilemapOperations(room, atlas, operations) {
           );
         const targetX = x + column;
         const targetY = y + row;
-        if (room.protectedRegions.some(
+        if (room2.protectedRegions.some(
           (region) => targetX >= region.x && targetX < region.x + region.width && targetY >= region.y && targetY < region.y + region.height
         )) {
           tilemapError("TILEMAP_PROTECTED_REGION", `Placement touches protected tile (${targetX}, ${targetY}).`);
         }
-        const index = targetY * room.width + targetX;
+        const index = targetY * room2.width + targetX;
         const previous = cells[index];
-        if (cell.paletteSlot !== void 0 && room.reservedPaletteSlots.includes(cell.paletteSlot)) {
+        if (cell.paletteSlot !== void 0 && room2.reservedPaletteSlots.includes(cell.paletteSlot)) {
           tilemapError(
             "TILEMAP_RESERVED_PALETTE",
             `Background palette slot ${cell.paletteSlot} is reserved by this recipe.`
@@ -54798,18 +54798,18 @@ function applyTilemapOperations(room, atlas, operations) {
       }
     }
   }
-  return { ...room, cells };
+  return { ...room2, cells };
 }
-function replaceTilemapCells(room, atlas, operation) {
+function replaceTilemapCells(room2, atlas, operation) {
   const selected = /* @__PURE__ */ new Set();
   for (const cell of operation.cells) {
-    if (cell.x >= room.width || cell.y >= room.height)
+    if (cell.x >= room2.width || cell.y >= room2.height)
       tilemapError("TILEMAP_OUT_OF_BOUNDS", "Every selected replacement must fit the room; no clipping is performed.");
-    const index = cell.y * room.width + cell.x;
+    const index = cell.y * room2.width + cell.x;
     if (selected.has(index))
       tilemapError("INVALID_TILEMAP_OPERATION", `Repeated replacement for tile (${cell.x}, ${cell.y}).`);
     selected.add(index);
-    const previous = room.cells[index];
+    const previous = room2.cells[index];
     if (atlas.patterns.get(previous.tileId) !== cell.before.pixelsSha256 || previous.paletteByte !== cell.before.paletteByte || previous.collisionByte !== cell.before.collisionByte) {
       tilemapError(
         "TILEMAP_PREIMAGE_MISMATCH",
@@ -54830,10 +54830,10 @@ function replaceTilemapCells(room, atlas, operation) {
       );
     }
   }
-  const cells = [...room.cells];
+  const cells = [...room2.cells];
   for (const cell of operation.cells) {
-    const index = cell.y * room.width + cell.x;
-    const previous = room.cells[index];
+    const index = cell.y * room2.width + cell.x;
+    const previous = room2.cells[index];
     if (previous.tileId === cell.after.tileId && previous.paletteByte === cell.after.paletteByte) continue;
     cells[index] = {
       tileId: cell.after.tileId,
@@ -54841,22 +54841,22 @@ function replaceTilemapCells(room, atlas, operation) {
       collisionByte: previous.collisionByte
     };
   }
-  return { ...room, cells };
+  return { ...room2, cells };
 }
-function setTilemapCollisionCells(room, atlas, operation) {
+function setTilemapCollisionCells(room2, atlas, operation) {
   const selected = /* @__PURE__ */ new Set();
   for (const cell of operation.cells) {
-    if (!Number.isInteger(cell.x) || !Number.isInteger(cell.y) || cell.x < 0 || cell.y < 0 || cell.x >= room.width || cell.y >= room.height) {
+    if (!Number.isInteger(cell.x) || !Number.isInteger(cell.y) || cell.x < 0 || cell.y < 0 || cell.x >= room2.width || cell.y >= room2.height) {
       tilemapError(
         "TILEMAP_OUT_OF_BOUNDS",
         "Every selected collision assignment must fit the room; no clipping is performed."
       );
     }
-    const index = cell.y * room.width + cell.x;
+    const index = cell.y * room2.width + cell.x;
     if (selected.has(index))
       tilemapError("INVALID_TILEMAP_OPERATION", `Repeated collision assignment for tile (${cell.x}, ${cell.y}).`);
     selected.add(index);
-    const previous = room.cells[index];
+    const previous = room2.cells[index];
     if (atlas.patterns.get(previous.tileId) !== cell.before.pixelsSha256 || previous.paletteByte !== cell.before.paletteByte || previous.collisionByte !== cell.before.collisionByte) {
       tilemapError(
         "TILEMAP_PREIMAGE_MISMATCH",
@@ -54867,14 +54867,14 @@ function setTilemapCollisionCells(room, atlas, operation) {
       tilemapError("INVALID_TILEMAP_INPUT", "An assigned collision byte must be an integer between 0 and 255.");
     }
   }
-  const cells = [...room.cells];
+  const cells = [...room2.cells];
   for (const cell of operation.cells) {
-    const index = cell.y * room.width + cell.x;
-    const previous = room.cells[index];
+    const index = cell.y * room2.width + cell.x;
+    const previous = room2.cells[index];
     if (previous.collisionByte !== cell.after.collisionByte)
       cells[index] = { ...previous, collisionByte: cell.after.collisionByte };
   }
-  return { ...room, cells };
+  return { ...room2, cells };
 }
 function tilemapDiff(before, after, width, atlas) {
   const beforePatterns = new Set(before.map((cell) => atlas.patterns.get(cell.tileId)));
@@ -55021,8 +55021,8 @@ async function recipeBoundToBackground(root, background) {
   for (const entry of entries2) {
     if (!entry.isFile() || !entry.name.endsWith(RECIPE_SUFFIX)) continue;
     const recipePath = path44.relative(root, path44.join(entry.parentPath, entry.name)).split(path44.sep).join("/");
-    const room = await readBytes(root, recipePath, MAX_TILEMAP_JSON_BYTES).then(parseJson).catch(() => void 0);
-    if (room?.backgroundId === background.id || room?.backgroundPath === background.path) return recipePath;
+    const room2 = await readBytes(root, recipePath, MAX_TILEMAP_JSON_BYTES).then(parseJson).catch(() => void 0);
+    if (room2?.backgroundId === background.id || room2?.backgroundPath === background.path) return recipePath;
   }
   return void 0;
 }
@@ -55149,10 +55149,10 @@ function captureCells(image, pixels, palettes, collisions) {
     return { tileId, paletteByte: palettes[index], collisionByte: collisions[index] };
   });
 }
-function sourceAnalysis(snapshot, scene, room, image) {
+function sourceAnalysis(snapshot, scene, room2, image) {
   const override = scene.colorModeOverride;
   const mode = override === "mono" || override === "mixed" || override === "color" ? override : snapshot.settings.colorMode ?? "mixed";
-  const analysis = analyzeGraphicsImage(image, room.backgroundPath, {
+  const analysis = analyzeGraphicsImage(image, room2.backgroundPath, {
     kind: "background",
     colorMode: mode,
     allowFlipDeduplication: false
@@ -55162,14 +55162,14 @@ function sourceAnalysis(snapshot, scene, room, image) {
       "TILEMAP_GRAPHICS_INVALID",
       `Native background analysis failed: ${JSON.stringify(analysis.violationCounts)}.`
     );
-  const cap = Math.min(room.maxUniqueTiles ?? analysis.tileBudget.limit, analysis.tileBudget.limit);
+  const cap = Math.min(room2.maxUniqueTiles ?? analysis.tileBudget.limit, analysis.tileBudget.limit);
   if (analysis.uniqueTiles > cap)
     tilemapError(
       "TILEMAP_TILE_BUDGET",
       `${analysis.uniqueTiles} exact 8 \xD7 8 patterns exceed the caller/native cap ${cap}.`
     );
   const tileSlotHistogram = {};
-  for (const cell of room.cells) tileSlotHistogram[cell.paletteByte] = (tileSlotHistogram[cell.paletteByte] ?? 0) + 1;
+  for (const cell of room2.cells) tileSlotHistogram[cell.paletteByte] = (tileSlotHistogram[cell.paletteByte] ?? 0) + 1;
   return {
     uniqueTiles: analysis.uniqueTiles,
     totalTiles: analysis.totalTiles,
@@ -55181,19 +55181,19 @@ function sourceAnalysis(snapshot, scene, room, image) {
     validation: "authored-source-only"
   };
 }
-function outputReceipt(room, recipePath, recipeBytes = jsonBytes(room)) {
+function outputReceipt(room2, recipePath, recipeBytes = jsonBytes(room2)) {
   return {
     recipePath,
-    atlasPath: room.atlasPath,
-    sceneId: room.sceneId,
-    backgroundId: room.backgroundId,
-    predecessorBackgroundId: room.predecessorBackgroundId,
-    width: room.width,
-    height: room.height,
-    units: room.units,
+    atlasPath: room2.atlasPath,
+    sceneId: room2.sceneId,
+    backgroundId: room2.backgroundId,
+    predecessorBackgroundId: room2.predecessorBackgroundId,
+    width: room2.width,
+    height: room2.height,
+    units: room2.units,
     outputs: {
-      png: { path: room.backgroundPath, sha256: room.native.pngSha256 },
-      metadata: { path: `${room.backgroundPath}.gbsres`, sha256: room.native.metadataSha256 },
+      png: { path: room2.backgroundPath, sha256: room2.native.pngSha256 },
+      metadata: { path: `${room2.backgroundPath}.gbsres`, sha256: room2.native.metadataSha256 },
       recipe: { path: recipePath, sha256: sha256Hex(recipeBytes) }
     }
   };
@@ -56013,8 +56013,8 @@ async function deleteAsset(projectRoot, input2, access4) {
     const inventory = await inventoryProject(loaded.projectRoot);
     const usedByScene = inventory.scenes.some((scene) => scene.backgroundId === id3);
     const usedByActor = inventory.actors.some((actor) => actor.spriteSheetId === id3);
-    const playerSprites = inventory.settings.defaultPlayerSprites;
-    const usedByPlayer = typeof playerSprites === "object" && playerSprites !== null && !Array.isArray(playerSprites) && Object.values(playerSprites).includes(id3);
+    const playerSprites2 = inventory.settings.defaultPlayerSprites;
+    const usedByPlayer = typeof playerSprites2 === "object" && playerSprites2 !== null && !Array.isArray(playerSprites2) && Object.values(playerSprites2).includes(id3);
     inUse = usedByScene || usedByActor || usedByPlayer;
   }
   if (inUse) {
@@ -57818,8 +57818,34 @@ function scriptTiming(inventory, prefabs) {
   }
   return {
     warnings,
+    dropped,
     freezes: (place, loop) => !dropped.has(place.owner) && endless.get(place.owner) !== loop && !first(walked(loop.children?.true, { overrides: place.overrides, ...known }, RUN), endsLoop)
   };
+}
+
+// src/events/text-overflow.js
+var SCREEN_WIDTH3 = 160;
+var CONTROL = /[$#%\\@{]|![FSW]/u;
+function room(command, args) {
+  if (command === "EVENT_TEXT") {
+    const box = dialogueTextBox({ box: textBoxFields(args), avatarId: args.avatarId });
+    return { limit: box.maxWidthPx, past: box.showFrame ? "covers the box's frame" : "is off the screen" };
+  }
+  if (command === "EVENT_TEXT_DRAW" && args.location === "overlay" && Number.isSafeInteger(args.x))
+    return { limit: SCREEN_WIDTH3 - args.x * TILE_SIZE2, past: "is off the screen" };
+  return void 0;
+}
+function textOverflow(font, command, args) {
+  const space = room(command, args);
+  if (!space) return void 0;
+  const lines = [args.text].flat().filter((text) => typeof text === "string").flatMap((text) => text.split("\n").map((line) => line.trimEnd()));
+  for (const line of lines) {
+    const last = [...line].at(-1);
+    if (!last || CONTROL.test(line)) continue;
+    const { width, missing: missing2 } = measureLine(font, line);
+    if (missing2.length === 0 && width - measureLine(font, last).width >= space.limit) return { line, width, ...space };
+  }
+  return void 0;
 }
 
 // src/events/event-catalog.js
@@ -58016,6 +58042,16 @@ var AUTHORING_WARNINGS_PER_CODE = 3;
 var AUTHORING_EVENT_BUDGET = 1e5;
 var AUTHORING_SCRIPT_CALL_DEPTH = 16;
 var ZERO_TOKEN = /\$0\$/;
+var PLAYER_PLACING_EVENTS = /* @__PURE__ */ new Set([
+  "EVENT_ACTOR_MOVE_RELATIVE",
+  "EVENT_ACTOR_MOVE_TO",
+  "EVENT_ACTOR_MOVE_TO_VALUE",
+  "EVENT_ACTOR_PUSH",
+  "EVENT_ACTOR_SET_POSITION",
+  "EVENT_ACTOR_SET_POSITION_RELATIVE",
+  "EVENT_ACTOR_SET_POSITION_TO_VALUE"
+]);
+var PLAYER_SHAPING_EVENTS = /* @__PURE__ */ new Set(["EVENT_ACTOR_SET_COLLISION_BOX", "EVENT_ACTOR_SET_SPRITE"]);
 function textArgValues(value) {
   return typeof value === "string" ? [value] : Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
 }
@@ -58027,6 +58063,10 @@ function tilePosition(resource) {
 }
 function underMenu(position2, items) {
   return position2.x + 1 >= MENU_RIGHT_COLUMN && position2.y >= SCREEN_TILES_HIGH - items - 2;
+}
+function mayBePlayer(place, actorId) {
+  const actors = place.scene.actors ?? [];
+  return actorId === "$self$" ? place.inScript || !actors.includes(place.owner) : !actors.some((actor) => actor.id === actorId);
 }
 function scriptOwnerName(kind, resource) {
   return `${kind} ${resource.name || resource.id}`;
@@ -58062,7 +58102,11 @@ function authoringWarnings(inventory, shared = {}) {
   const prefabs = shared.prefabs ?? /* @__PURE__ */ new Map();
   const found = /* @__PURE__ */ new Map();
   const deprecated = /* @__PURE__ */ new Map();
+  const placed = /* @__PURE__ */ new Set();
   let budget = AUTHORING_EVENT_BUDGET;
+  let opaque2 = false;
+  let fontChanged = false;
+  let playerChanged = false;
   const owners = [];
   for (const scene of inventory.scenes ?? []) {
     const sceneName2 = scene.name || scene.id;
@@ -58141,6 +58185,19 @@ function authoringWarnings(inventory, shared = {}) {
         "Put an EVENT_WAIT in every pass of the loop."
       );
     }
+    const overflow = shared.font && !timing.dropped.has(place.owner) && textOverflow(shared.font, event.command, args);
+    if (overflow)
+      warn(
+        place,
+        event,
+        "TEXT_OVERFLOW",
+        `${event.command} in ${place.where} draws "${overflow.line}" ${overflow.width} px wide where ${overflow.limit} px fit, so its last glyph ${overflow.past}.`,
+        "Shorten the line or break it with a newline."
+      );
+    opaque2 ||= event.command === "EVENT_GBVM_SCRIPT";
+    fontChanged ||= event.command === "EVENT_SET_FONT";
+    if (PLAYER_PLACING_EVENTS.has(event.command) && mayBePlayer(place, args.actorId)) placed.add(place.scene.id);
+    playerChanged ||= event.command === "EVENT_PLAYER_SET_SPRITE" || PLAYER_SHAPING_EVENTS.has(event.command) && mayBePlayer(place, args.actorId) || event.command === "EVENT_SET_INPUT_SCRIPT" && [args.input].flat().includes("left");
     if (entry.deprecated) {
       const uses = deprecated.get(event.command) ?? {
         authored: /* @__PURE__ */ new Set(),
@@ -58218,6 +58275,7 @@ function authoringWarnings(inventory, shared = {}) {
       if (args.__comment) continue;
       const entry = catalog[event.command];
       if (entry) check2(place, event, args, entry, hidden);
+      else opaque2 = true;
       hidden = after(place, event, args, entry, hidden, depth);
     }
     return hidden;
@@ -58237,7 +58295,15 @@ function authoringWarnings(inventory, shared = {}) {
       resourcePath: uses.resourcePath
     });
   }
-  return capAuthoringWarnings([...found.values(), ...timing.warnings]);
+  const complete = budget >= 0 && !opaque2;
+  const warnings = [...found.values()].filter(
+    (warning) => warning.code !== "TEXT_OVERFLOW" || complete && !fontChanged
+  );
+  const scenes = complete && !playerChanged ? (inventory.scenes ?? []).map((scene) => scene.id) : [];
+  return {
+    warnings: capAuthoringWarnings([...warnings, ...timing.warnings]),
+    untouchedPlayerScenes: new Set(scenes.filter((id3) => !placed.has(id3)))
+  };
 }
 function capAuthoringWarnings(warnings) {
   const byCode = /* @__PURE__ */ new Map();
@@ -65201,42 +65267,77 @@ async function directPlayerReceipt(prepared, result, toolchainRoot) {
 
 // src/graphics/player-bounds.js
 import path71 from "node:path";
+var SCREEN_TILES_WIDE2 = 20;
+var WRAPPED_X = 2048;
 function feetOnlyBox(sprite) {
   return (sprite.boundsX || 0) === 0 && (sprite.boundsY || 0) === 0 && (sprite.boundsWidth || 16) === 16 && (sprite.boundsHeight || 16) === 8;
 }
-async function topdownGrid(inventory) {
+async function engineField(inventory, id3) {
   const fields2 = inventory.format === "legacy" ? inventory.descriptor.engineFieldValues : (await readProjectJson(inventory.projectRoot, path71.join(inventory.projectRoot, ENGINE_FIELD_RESOURCE_PATH))).engineFieldValues;
-  return Number(fields2.find((field) => field.id === "topdown_grid")?.value);
+  return fields2.find((field) => field.id === id3)?.value;
 }
-function topdownPlayerSprites(inventory, sprites) {
+function playerSprites(inventory, sprites, type, accepts) {
   const settings = inventory.settings ?? {};
   const scenes = /* @__PURE__ */ new Map();
   for (const scene of inventory.scenes ?? []) {
-    if (String(scene.type || settings.defaultSceneTypeId || "TOPDOWN").toUpperCase() !== "TOPDOWN") continue;
+    if (String(scene.type || settings.defaultSceneTypeId || "TOPDOWN").toUpperCase() !== type || !accepts(scene))
+      continue;
     const { id: id3 } = scenePlayerSprite(settings, scene, (candidate) => sprites.has(candidate));
     if (id3 !== null) scenes.set(id3, [...scenes.get(id3) ?? [], scene.name || scene.id]);
   }
   return scenes;
 }
-async function halfHeightPlayers(inventory) {
+function spriteWarning(inventory, code, sprite, scenes, problem, fix, box) {
+  return {
+    severity: "warning",
+    code,
+    message: `Player sprite ${sprite.name || sprite.id} ${problem} (scene${scenes.length === 1 ? "" : "s"} ${scenes.slice(0, 3).join(", ")}${scenes.length > 3 ? ` and ${scenes.length - 3} more` : ""}).`,
+    suggestedAction: sprite.metadataPath ? `${fix}: sprite_edit with ${box}.` : sprite.resourcePath.startsWith("plugins/") ? `No tool edits a plugin's sprite: ask the user to set its collision box in GB Studio's sprite editor to ${box}.` : `No tool edits a sprite kept inside a legacy .gbsproj: ask the user to open and save the project in GB Studio, which moves it to its own .gbsres, then sprite_edit it with ${box}.`,
+    resourcePath: sprite.metadataPath ?? path71.relative(inventory.projectRoot, inventory.projectPath)
+  };
+}
+async function halfHeightPlayers(inventory, sprites) {
+  const players = [...playerSprites(inventory, sprites, "TOPDOWN", () => true)].filter(
+    ([id3]) => feetOnlyBox(sprites.get(id3))
+  );
+  if (players.length === 0 || Number(await engineField(inventory, "topdown_grid")) !== 16) return [];
+  return players.map(
+    ([id3, scenes]) => spriteWarning(
+      inventory,
+      "PLAYER_HALF_HEIGHT_COLLISION",
+      sprites.get(id3),
+      scenes,
+      "has a 16 \xD7 8 collision box at its feet, so on the 16 px top-down grid only the lower half of a cell touches",
+      "Give it the full cell",
+      "boundsY -8 and boundsHeight 16"
+    )
+  );
+}
+async function wrappingPlayers(inventory, sprites, untouchedScenes) {
+  if ((await engineField(inventory, "SHOOTER_MOVEMENT_TYPE") ?? "MOVEMENT_TYPE_FREE") !== "MOVEMENT_TYPE_FREE")
+    return [];
+  const open34 = (scene) => Number(scene.width) === SCREEN_TILES_WIDE2 && untouchedScenes.has(scene.id) && decodeCollisions2(scene, scene.width * scene.height).every((cell) => cell === 0);
+  return [...playerSprites(inventory, sprites, "SHMUP", open34)].filter(([id3]) => sprites.get(id3).boundsX > 0).map(([id3, scenes]) => {
+    const sprite = sprites.get(id3);
+    return spriteWarning(
+      inventory,
+      "PLAYER_WRAPS_AT_EDGE",
+      sprite,
+      scenes,
+      `has its collision box ${sprite.boundsX} px right of its position, so at a one-screen shooter scene's left edge its x passes 0, wraps to about ${WRAPPED_X - sprite.boundsX} and the player vanishes`,
+      "Start its box at its left edge",
+      "boundsX 0"
+    );
+  });
+}
+async function playerBoundsWarnings(inventory, untouchedScenes) {
   const sprites = new Map(
     inventory.assets.filter((asset) => asset.type === "sprite").map((asset) => [asset.id, asset])
   );
-  const players = [...topdownPlayerSprites(inventory, sprites)].filter(([id3]) => feetOnlyBox(sprites.get(id3)));
-  if (players.length === 0 || await topdownGrid(inventory) !== 16) return [];
-  return players.map(([id3, scenes]) => {
-    const sprite = sprites.get(id3);
-    return {
-      severity: "warning",
-      code: "PLAYER_HALF_HEIGHT_COLLISION",
-      message: `Player sprite ${sprite.name || id3} has a 16 \xD7 8 collision box at its feet, so on the 16 px top-down grid only the lower half of a cell touches (scene${scenes.length === 1 ? "" : "s"} ${scenes.slice(0, 3).join(", ")}${scenes.length > 3 ? ` and ${scenes.length - 3} more` : ""}).`,
-      suggestedAction: sprite.metadataPath ? "Give it the full cell: sprite_edit with boundsY -8 and boundsHeight 16." : sprite.resourcePath.startsWith("plugins/") ? "No tool edits a plugin's sprite: ask the user to set its collision box in GB Studio's sprite editor to boundsY -8 and boundsHeight 16." : "No tool edits a sprite kept inside a legacy .gbsproj: ask the user to open and save the project in GB Studio, which moves it to its own .gbsres, then sprite_edit it with boundsY -8 and boundsHeight 16.",
-      resourcePath: sprite.metadataPath ?? path71.relative(inventory.projectRoot, inventory.projectPath)
-    };
-  });
-}
-function playerBoundsWarnings(inventory) {
-  return halfHeightPlayers(inventory).catch(() => []);
+  return [
+    ...await halfHeightPlayers(inventory, sprites).catch(() => []),
+    ...await wrappingPlayers(inventory, sprites, untouchedScenes).catch(() => [])
+  ];
 }
 
 // src/tool-domains/build.js
@@ -65268,6 +65369,10 @@ function registerBuildTools(server, context) {
           duplicates[0].resourcePath
         );
       const shared = await authoringScripts(inventory);
+      const authored = authoringWarnings(inventory, {
+        ...shared,
+        font: await loadDialogueFont(inventory).catch(() => void 0)
+      });
       const direct = before ? await prepareDirectPlayer(before, project.projectPath, input2.outputPath, configuredToolchain).catch(
         () => null
       ) : null;
@@ -65278,9 +65383,9 @@ function registerBuildTools(server, context) {
         projectRoot: project.projectRoot,
         projectPath,
         authoringWarnings: [
-          ...authoringWarnings(inventory, shared),
+          ...authored.warnings,
           ...await spritePaletteWarnings(inventory, shared),
-          ...await playerBoundsWarnings(inventory)
+          ...await playerBoundsWarnings(inventory, authored.untouchedPlayerScenes)
         ]
       });
       if (before && result.success && result.rom) {
@@ -66616,7 +66721,7 @@ async function compileRoom(projectPath, input2, operations, access4) {
       const bound = await loadBoundRoom(snapshot, input2.recipePath, access4);
       const policy = palettePolicy(snapshot, bound.scene);
       let pixels = bound.pixels;
-      let room;
+      let room2;
       if (operations.some((operation) => operation.type === "set_collision_cells")) {
         const operation = operations[0];
         if (operations.length !== 1 || operation.type !== "set_collision_cells")
@@ -66624,7 +66729,7 @@ async function compileRoom(projectPath, input2, operations, access4) {
             "INVALID_TILEMAP_OPERATION",
             "Selected collision changes must be the sole operation in their revision-bound batch."
           );
-        room = setTilemapCollisionCells(bound.room, pixels, operation);
+        room2 = setTilemapCollisionCells(bound.room, pixels, operation);
       } else if (operations.some((operation) => operation.type === "replace_cells")) {
         const operation = operations[0];
         if (operations.length !== 1 || operation.type !== "replace_cells")
@@ -66649,12 +66754,12 @@ async function compileRoom(projectPath, input2, operations, access4) {
           }
         }
         pixels = target.pixels;
-        room = replaceTilemapCells(bound.room, pixels, operation);
+        room2 = replaceTilemapCells(bound.room, pixels, operation);
         for (const cell of operation.cells) {
           if (cell.before.paletteByte !== cell.after.paletteByte)
-            checkPalette(cell.after.paletteByte, policy, room.reservedPaletteSlots);
+            checkPalette(cell.after.paletteByte, policy, room2.reservedPaletteSlots);
         }
-        room = { ...room, atlasPath: operation.atlasPath, atlasSha256: operation.atlasSha256 };
+        room2 = { ...room2, atlasPath: operation.atlasPath, atlasSha256: operation.atlasSha256 };
       } else {
         for (const operation of operations) {
           if (operation.type === "replace_cells" || operation.type === "adopt_binding" || operation.type === "set_collision_cells")
@@ -66664,26 +66769,26 @@ async function compileRoom(projectPath, input2, operations, access4) {
             if (cell?.paletteSlot !== void 0)
               checkPalette(cell.paletteSlot, policy, bound.room.reservedPaletteSlots);
         }
-        room = applyTilemapOperations(bound.room, bound.atlas, operations);
+        room2 = applyTilemapOperations(bound.room, bound.atlas, operations);
       }
-      const difference = tilemapDiff(bound.room.cells, room.cells, room.width, pixels);
-      const image = renderTilemap(room, pixels);
-      const analysis = sourceAnalysis(snapshot, bound.scene, room, image);
+      const difference = tilemapDiff(bound.room.cells, room2.cells, room2.width, pixels);
+      const image = renderTilemap(room2, pixels);
+      const analysis = sourceAnalysis(snapshot, bound.scene, room2, image);
       const png = difference.pixelTiles === 0 ? bound.background.pngBytes : import_pngjs9.PNG.sync.write(image);
-      const paletteEdits = room.cells.flatMap(
-        (cell, index) => cell.paletteByte === bound.room.cells[index].paletteByte ? [] : [{ x: index % room.width, y: Math.floor(index / room.width), slot: cell.paletteByte }]
+      const paletteEdits = room2.cells.flatMap(
+        (cell, index) => cell.paletteByte === bound.room.cells[index].paletteByte ? [] : [{ x: index % room2.width, y: Math.floor(index / room2.width), slot: cell.paletteByte }]
       );
       let metadata2 = bound.background.metadata;
       for (let start = 0; start < paletteEdits.length; start += 1024) {
         metadata2 = applyBackgroundPaletteEdits(metadata2, {
-          width: room.width,
-          height: room.height,
+          width: room2.width,
+          height: room2.height,
           edits: paletteEdits.slice(start, start + 1024),
           ...policy
         }).metadata;
       }
-      const collisionEdits = room.cells.flatMap(
-        (cell, index) => cell.collisionByte === bound.room.cells[index].collisionByte ? [] : [{ shape: "tile", x: index % room.width, y: Math.floor(index / room.width), value: cell.collisionByte }]
+      const collisionEdits = room2.cells.flatMap(
+        (cell, index) => cell.collisionByte === bound.room.cells[index].collisionByte ? [] : [{ shape: "tile", x: index % room2.width, y: Math.floor(index / room2.width), value: cell.collisionByte }]
       );
       const sceneBytes = await readBytes(snapshot.projectRoot, bound.scene.resourcePath, MAX_TILEMAP_JSON_BYTES);
       let sceneResource2 = parseJson(sceneBytes);
@@ -66694,25 +66799,25 @@ async function compileRoom(projectPath, input2, operations, access4) {
         sceneOperations.push({ type: "collision.edit", edits });
       }
       const metadataBytes = difference.paletteCells === 0 ? bound.background.metadataBytes : jsonBytes(metadata2);
-      room = {
-        ...room,
+      room2 = {
+        ...room2,
         native: {
           pngSha256: sha256Hex(png),
           metadataSha256: sha256Hex(metadataBytes),
           collisions: String(sceneResource2.collisions)
         }
       };
-      const recipeBytes = isDeepStrictEqual2(room, bound.room) ? bound.recipeBytes : jsonBytes(room);
+      const recipeBytes = isDeepStrictEqual2(room2, bound.room) ? bound.recipeBytes : jsonBytes(room2);
       const files = [
         { relativePath: input2.recipePath, before: bound.recipeBytes, after: recipeBytes },
-        { relativePath: room.backgroundPath, before: bound.background.pngBytes, after: png },
-        { relativePath: `${room.backgroundPath}.gbsres`, before: bound.background.metadataBytes, after: metadataBytes }
+        { relativePath: room2.backgroundPath, before: bound.background.pngBytes, after: png },
+        { relativePath: `${room2.backgroundPath}.gbsres`, before: bound.background.metadataBytes, after: metadataBytes }
       ];
       return {
         files,
-        ...sceneOperations.length === 0 ? {} : { sceneBatch: { sceneId: room.sceneId, operations: sceneOperations } },
+        ...sceneOperations.length === 0 ? {} : { sceneBatch: { sceneId: room2.sceneId, operations: sceneOperations } },
         value: {
-          ...outputReceipt(room, input2.recipePath, recipeBytes),
+          ...outputReceipt(room2, input2.recipePath, recipeBytes),
           analysis,
           difference,
           sceneFields: sceneOperations.length === 0 ? [] : ["collisions"]
@@ -66732,32 +66837,32 @@ async function loadBoundRoom(snapshot, recipePath, access4, adoption) {
   const recipeBytes = await readBytes(snapshot.projectRoot, recipePath, MAX_TILEMAP_JSON_BYTES);
   const rawRoom = parseJson(recipeBytes);
   parse4(storedRoomSchema, rawRoom);
-  const room = rawRoom;
-  if (adoption && (room.adoptedBinding || sha256Hex(recipeBytes) !== adoption.before.recipeSha256 || room.id !== adoption.identity.roomId || room.backgroundId !== adoption.identity.backgroundId || room.sceneId !== adoption.identity.sceneId)) {
+  const room2 = rawRoom;
+  if (adoption && (room2.adoptedBinding || sha256Hex(recipeBytes) !== adoption.before.recipeSha256 || room2.id !== adoption.identity.roomId || room2.backgroundId !== adoption.identity.backgroundId || room2.sceneId !== adoption.identity.sceneId)) {
     tilemapError("TILEMAP_ADOPTION_PREIMAGE", "Adoption requires the exact unadopted recipe preimage.");
   }
-  const binding = room.adoptedBinding;
-  if (binding ? binding.atlas.sha256 !== binding.preimages.atlasSha256 || binding.atlas.sourceSha256 !== binding.preimages.sourceSha256 || binding.recipePath !== recipePath || binding.roomId !== room.id || binding.sceneId !== room.sceneId || binding.backgroundId !== room.backgroundId || binding.backgroundPath !== room.backgroundPath : !adoption && (room.id !== stableResourceId("tilemap-room", recipePath) || room.backgroundId !== stableResourceId("asset", "background", room.backgroundPath))) {
+  const binding = room2.adoptedBinding;
+  if (binding ? binding.atlas.sha256 !== binding.preimages.atlasSha256 || binding.atlas.sourceSha256 !== binding.preimages.sourceSha256 || binding.recipePath !== recipePath || binding.roomId !== room2.id || binding.sceneId !== room2.sceneId || binding.backgroundId !== room2.backgroundId || binding.backgroundPath !== room2.backgroundPath : !adoption && (room2.id !== stableResourceId("tilemap-room", recipePath) || room2.backgroundId !== stableResourceId("asset", "background", room2.backgroundPath))) {
     tilemapError("STALE_TILEMAP_BINDING", "Recipe or background identity no longer matches its registered path.");
   }
-  const scene = selectedScene(snapshot, room.sceneId);
-  if (scene.backgroundId !== room.backgroundId || scene.width !== room.width || scene.height !== room.height)
+  const scene = selectedScene(snapshot, room2.sceneId);
+  if (scene.backgroundId !== room2.backgroundId || scene.width !== room2.width || scene.height !== room2.height)
     tilemapError(
       "STALE_TILEMAP_BINDING",
       "The scene binding/dimensions changed outside this recipe; no automatic rebind or resize is permitted."
     );
-  if (scene.collisions !== room.native.collisions)
+  if (scene.collisions !== room2.native.collisions)
     tilemapError(
       "STALE_TILEMAP_OUTPUT",
       "Native collisions changed outside this recipe; no collision overwrite is permitted."
     );
   const background = await readBackground(snapshot, scene);
-  if (background.asset.resourcePath !== room.backgroundPath || sha256Hex(background.pngBytes) !== room.native.pngSha256 || sha256Hex(background.metadataBytes) !== room.native.metadataSha256)
+  if (background.asset.resourcePath !== room2.backgroundPath || sha256Hex(background.pngBytes) !== room2.native.pngSha256 || sha256Hex(background.metadataBytes) !== room2.native.metadataSha256)
     tilemapError(
       "STALE_TILEMAP_OUTPUT",
       "The native PNG or sidecar changed outside this recipe; preserve the edit and explicitly capture a new version."
     );
-  if (snapshot.inventory.scenes.some((other) => other.id !== scene.id && other.backgroundId === room.backgroundId))
+  if (snapshot.inventory.scenes.some((other) => other.id !== scene.id && other.backgroundId === room2.backgroundId))
     tilemapError(
       "TILEMAP_SHARED_BACKGROUND",
       "This background is now shared; create an additive room version instead of repainting other scenes."
@@ -66769,7 +66874,7 @@ async function loadBoundRoom(snapshot, recipePath, access4, adoption) {
     );
   const references = access4.structuralReferences({
     type: "asset",
-    id: room.backgroundId,
+    id: room2.backgroundId,
     resourcePath: background.asset.metadataPath
   });
   if (references.some(
@@ -66780,23 +66885,23 @@ async function loadBoundRoom(snapshot, recipePath, access4, adoption) {
       "Another authored owner references this background; replacement is not confined to the selected scene."
     );
   const atlasBinding = adoption ? {
-    path: room.atlasPath,
+    path: room2.atlasPath,
     id: adoption.identity.atlasId,
     sha256: adoption.before.atlasSha256,
     sourceSha256: adoption.before.sourceSha256
-  } : binding?.atlas.path === room.atlasPath ? binding.atlas : void 0;
+  } : binding?.atlas.path === room2.atlasPath ? binding.atlas : void 0;
   const {
     atlas,
     bytes: atlasBytes,
     sourceBytes,
     pixels
-  } = await readAtlas(snapshot.projectRoot, room.atlasPath, atlasBinding);
-  if (sha256Hex(atlasBytes) !== room.atlasSha256)
+  } = await readAtlas(snapshot.projectRoot, room2.atlasPath, atlasBinding);
+  if (sha256Hex(atlasBytes) !== room2.atlasSha256)
     tilemapError("STALE_TILEMAP_ATLAS", "Atlas manifest changed; register/capture a new version explicitly.");
-  validateRoomCells(room, pixels);
-  const currentPalettes = decodeBackgroundPaletteTiles(background.metadata, room.cells.length);
-  const currentCollisions = decodeCollisions2(scene, room.cells.length);
-  if (!renderTilemap(room, pixels).data.equals(background.image.data) || room.cells.some(
+  validateRoomCells(room2, pixels);
+  const currentPalettes = decodeBackgroundPaletteTiles(background.metadata, room2.cells.length);
+  const currentCollisions = decodeCollisions2(scene, room2.cells.length);
+  if (!renderTilemap(room2, pixels).data.equals(background.image.data) || room2.cells.some(
     (cell, index) => cell.paletteByte !== currentPalettes[index] || cell.collisionByte !== currentCollisions[index]
   )) {
     tilemapError(
@@ -66804,7 +66909,7 @@ async function loadBoundRoom(snapshot, recipePath, access4, adoption) {
       "Recipe cells differ from their compiled native state; use tilemap_edit or explicitly capture a new recipe, never an implicit repaint."
     );
   }
-  return { room, recipeBytes, scene, background, atlas, atlasBytes, sourceBytes, pixels };
+  return { room: room2, recipeBytes, scene, background, atlas, atlasBytes, sourceBytes, pixels };
 }
 
 // src/tilemaps/tilemaps.js
@@ -66914,7 +67019,7 @@ async function createTilemapIndexed(projectPath, rawInput, access4) {
         if (resource.symbol === metadata2.symbol)
           tilemapError("DUPLICATE_RESOURCE_SYMBOL", `Native symbol ${String(metadata2.symbol)} already exists.`);
       }
-      let room = {
+      let room2 = {
         format: "gb-studio-tilemap-room",
         version: 1,
         id: stableResourceId("tilemap-room", input2.recipePath),
@@ -66934,9 +67039,9 @@ async function createTilemapIndexed(projectPath, rawInput, access4) {
         ...input2.maxUniqueTiles === void 0 ? {} : { maxUniqueTiles: input2.maxUniqueTiles },
         native: { pngSha256: "0".repeat(64), metadataSha256: "0".repeat(64), collisions: String(scene.collisions) }
       };
-      validateRoomCells(room, pixels);
-      const image = renderTilemap(room, pixels);
-      const analysis = sourceAnalysis(snapshot, scene, room, image);
+      validateRoomCells(room2, pixels);
+      const image = renderTilemap(room2, pixels);
+      const analysis = sourceAnalysis(snapshot, scene, room2, image);
       const png = input2.base.type === "existing" ? existing.pngBytes : import_pngjs10.PNG.sync.write(image);
       if (input2.base.type === "existing") metadata2.tileColors = existing.metadata.tileColors;
       else {
@@ -66949,9 +67054,9 @@ async function createTilemapIndexed(projectPath, rawInput, access4) {
         }).metadata.tileColors;
       }
       const metadataBytes = jsonBytes(metadata2);
-      room = {
-        ...room,
-        native: { ...room.native, pngSha256: sha256Hex(png), metadataSha256: sha256Hex(metadataBytes) }
+      room2 = {
+        ...room2,
+        native: { ...room2.native, pngSha256: sha256Hex(png), metadataSha256: sha256Hex(metadataBytes) }
       };
       const asset = {
         id: backgroundId,
@@ -66966,7 +67071,7 @@ async function createTilemapIndexed(projectPath, rawInput, access4) {
       };
       return {
         files: [
-          { relativePath: input2.recipePath, before: null, after: jsonBytes(room) },
+          { relativePath: input2.recipePath, before: null, after: jsonBytes(room2) },
           { relativePath: input2.backgroundPath, before: null, after: png },
           { relativePath: `${input2.backgroundPath}.gbsres`, before: null, after: metadataBytes }
         ],
@@ -66976,7 +67081,7 @@ async function createTilemapIndexed(projectPath, rawInput, access4) {
           newAssets: [asset]
         },
         value: {
-          ...outputReceipt(room, input2.recipePath),
+          ...outputReceipt(room2, input2.recipePath),
           analysis,
           initialComposition: input2.base.type,
           sceneFields: ["backgroundId"],
@@ -67008,7 +67113,7 @@ async function adoptTilemapBinding(projectPath, input2, operation, access4) {
         if (operation.before[key] !== preimages[key])
           tilemapError("TILEMAP_ADOPTION_PREIMAGE", `Adoption preimage mismatch: ${key}.`);
       }
-      const room = {
+      const room2 = {
         ...bound.room,
         adoptedBinding: {
           version: 1,
@@ -67027,10 +67132,10 @@ async function adoptTilemapBinding(projectPath, input2, operation, access4) {
           preimages
         }
       };
-      const recipeBytes = jsonBytes(room);
+      const recipeBytes = jsonBytes(room2);
       if (recipeBytes.length > MAX_TILEMAP_JSON_BYTES)
         tilemapError("TILEMAP_LIMIT", "Adopted recipe exceeds its bounded JSON size.");
-      const analysis = sourceAnalysis(snapshot, bound.scene, room, bound.background.image);
+      const analysis = sourceAnalysis(snapshot, bound.scene, room2, bound.background.image);
       const unchanged3 = [
         [bound.room.atlasPath, bound.atlasBytes],
         [bound.atlas.sourcePath, bound.sourceBytes],
@@ -67044,10 +67149,10 @@ async function adoptTilemapBinding(projectPath, input2, operation, access4) {
           ...unchanged3.map(([relativePath2, bytes2]) => ({ relativePath: relativePath2, before: bytes2, after: bytes2 }))
         ],
         value: {
-          ...outputReceipt(room, input2.recipePath, recipeBytes),
+          ...outputReceipt(room2, input2.recipePath, recipeBytes),
           analysis,
-          adoptedBinding: room.adoptedBinding,
-          difference: tilemapDiff(room.cells, room.cells, room.width, bound.pixels),
+          adoptedBinding: room2.adoptedBinding,
+          difference: tilemapDiff(room2.cells, room2.cells, room2.width, bound.pixels),
           sceneFields: [],
           nativeFilesChanged: false,
           atlasChanged: false,
@@ -67108,21 +67213,21 @@ async function inspectTilemapIndexed(projectPath, rawInput, access4) {
       truncated: Math.max(atlas.tiles.length, atlas.primitives.length) > offset + limit
     };
   }
-  const { room, pixels, recipeBytes } = await loadBoundRoom(snapshot, input2.recipePath, access4);
-  const x = input2.x ?? 0, y = input2.y ?? 0, width = input2.width ?? Math.min(room.width - x, 20), height = input2.height ?? Math.min(room.height - y, 18);
-  if (width < 1 || height < 1 || x + width > room.width || y + height > room.height || width * height > 1024)
+  const { room: room2, pixels, recipeBytes } = await loadBoundRoom(snapshot, input2.recipePath, access4);
+  const x = input2.x ?? 0, y = input2.y ?? 0, width = input2.width ?? Math.min(room2.width - x, 20), height = input2.height ?? Math.min(room2.height - y, 18);
+  if (width < 1 || height < 1 || x + width > room2.width || y + height > room2.height || width * height > 1024)
     tilemapError("TILEMAP_INSPECTION_LIMIT", "Inspect a valid region of at most 1,024 room cells.");
   const cells = [];
   for (let row = y; row < y + height; row++)
-    cells.push(...room.cells.slice(row * room.width + x, row * room.width + x + width));
+    cells.push(...room2.cells.slice(row * room2.width + x, row * room2.width + x + width));
   return {
-    ...outputReceipt(room, input2.recipePath, recipeBytes),
+    ...outputReceipt(room2, input2.recipePath, recipeBytes),
     revision: snapshot.revision,
     region: { x, y, width, height },
     cells: cells.map((cell) => ({ ...cell, pixelsSha256: pixels.patterns.get(cell.tileId) })),
-    protectedRegions: room.protectedRegions,
-    reservedPaletteSlots: room.reservedPaletteSlots,
-    uniquePatterns: new Set(room.cells.map((cell) => pixels.patterns.get(cell.tileId))).size,
+    protectedRegions: room2.protectedRegions,
+    reservedPaletteSlots: room2.reservedPaletteSlots,
+    uniquePatterns: new Set(room2.cells.map((cell) => pixels.patterns.get(cell.tileId))).size,
     nativeState: "verified-authored-source"
   };
 }

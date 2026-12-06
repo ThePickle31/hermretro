@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.75
+
+- events/text-overflow.js, events/event-catalog.js, graphics/player-bounds.js, tool-domains/build.js: rom_build warns
+  about TEXT_OVERFLOW (a plain line whose last glyph lies past its box's frame or the screen's edge) and
+  PLAYER_WRAPS_AT_EDGE (a one-screen shooter player whose box starts right of its position wraps past x 0)
+
 ## 2.0.74
 
 - scripts/emulator_worker.py, src/debug/live-state.js, src/debug/smoke-plan.js, src/debug/source-debug.js,
