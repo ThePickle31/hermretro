@@ -18,6 +18,13 @@ const importWords = args => {
   return [`Adding ${what} to the game`, `Added ${what} to the game`]
 }
 
+const REACH_WORDS = {
+  reached: 'Played to the goal',
+  notFound: 'Found no way to the goal',
+  diverged: 'Lost the way to the goal',
+  failed: 'Stopped short of the goal'
+}
+
 // Tool → [while it runs, once it is done]. Chromatic tools go without their `chromatic_` prefix.
 const STEP_WORDS = {
   project_create: ['Creating the project', 'Created the project'],
@@ -87,6 +94,7 @@ const STEP_WORDS = {
   emulator_run: ['Starting the emulator', 'Started the emulator'],
   emulator_replay: ['Replaying the playtest', 'Replayed the playtest'],
   emulator_step: ['Playing the game', 'Played the game'],
+  emulator_reach: (_args, info) => ['Playing to a goal', REACH_WORDS[info?.reach] ?? 'Played toward a goal'],
   emulator_observe: ['Looking at the screen', 'Looked at the screen'],
   emulator_inspect: ['Reading the game\u2019s memory', 'Read the game\u2019s memory'],
   emulator_audio: ['Checking game audio', 'Checked game audio'],
@@ -142,7 +150,7 @@ export const shortTool = name => String(name ?? '').replace(/^chromatic_/, '')
 export function stepWords(tool) {
   const short = shortTool(tool.name)
   const words = STEP_WORDS[short]
-  const pair = typeof words === 'function' ? words(tool.args ?? {}) : words
+  const pair = typeof words === 'function' ? words(tool.args ?? {}, tool.info) : words
 
   if (tool.state === 'unknown') {
     return [pair?.[0] ?? 'Building', 'Build outcome unknown']

@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.70",
+ "package_version": "2.0.71",
  "distribution_directory_name": "engine",
- "file_count": 427,
+ "file_count": 430,
  "symlink_count": 0,
- "total_bytes": 33085068,
+ "total_bytes": 33151336,
  "suffix_counts": {
-  ".js": 241,
+  ".js": 244,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "3a2b2aa1a6c8636ddac734b32e50a32f506ce06b56385595bda5846a2557409b",
+ "aggregate_sha256": "d7d02ca5d62e6566a473630c7e2f3c4db6355c9f14081e0feacc6fa48b2cb1b1",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3313040,
+   "size": 3327818,
    "mode": "0o644",
-   "sha256": "85fa294fab1a066f99b78a775a88da1a9eaf8469c0f6c2ba172feac82ec2ed7b"
+   "sha256": "4c295b938040affa587b5c408d5bba5c1590b1681e0b12741e481f694d00e27d"
   },
   {
    "path": "docs/agent-guide.md",
@@ -129,9 +129,9 @@
   {
    "path": "docs/architecture.md",
    "type": "file",
-   "size": 23365,
+   "size": 23557,
    "mode": "0o644",
-   "sha256": "6e7edee5bff936837aeb673084a8291be2ab71328d8139db740e5499ad45e0a8"
+   "sha256": "9e884b3f4ab501ca7f5dbaeb6a30cb34b9b65132e3c96d7cc5cc2cd4fb2be72f"
   },
   {
    "path": "docs/chromatic-device-testing.md",
@@ -185,9 +185,9 @@
   {
    "path": "docs/stepped-playtesting.md",
    "type": "file",
-   "size": 11406,
+   "size": 12484,
    "mode": "0o644",
-   "sha256": "c4976d323787511ee2b47d08bc0611f1407ac7d1543431c745824f79d13ca807"
+   "sha256": "2bb0d11c13496d956363210ad3b8d0af730ee377a7c4d3b5cf71034a20d19b9f"
   },
   {
    "path": "docs/tilemaps.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2864,
    "mode": "0o644",
-   "sha256": "ada25350b3cfd93d454caeb85e43aba5c0195639d956d7a325243d94ade8b4b7"
+   "sha256": "a02821e693e815c17af9d3c39dfa93603494d79efdd73025f9b36a75f54a5d67"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1060,9 +1060,9 @@
   {
    "path": "scripts/emulator_worker.py",
    "type": "file",
-   "size": 186822,
+   "size": 221026,
    "mode": "0o755",
-   "sha256": "b6e8ad4c4e91ab37320d89675dc355a8972544597257e11a74232bd419f83f96"
+   "sha256": "48cc28c11f72cea237b1e85cd10a64f66810dfd358fdf1f7787fee5d2a7c780f"
   },
   {
    "path": "scripts/node-releases.tsv",
@@ -1618,6 +1618,13 @@
    "sha256": "5c4da00a2262b520bb6b392f985398842a5f4626a5e99827011a52b8a7f5e7b3"
   },
   {
+   "path": "src/debug/reach-goal.js",
+   "type": "file",
+   "size": 4338,
+   "mode": "0o644",
+   "sha256": "f3c63e00f16326f43aa6eba336ee556d3001295a291c747971860a0840aebb12"
+  },
+  {
    "path": "src/debug/source-debug-artifacts.js",
    "type": "file",
    "size": 2732,
@@ -1641,16 +1648,16 @@
   {
    "path": "src/debug/source-debug.js",
    "type": "file",
-   "size": 24393,
+   "size": 24500,
    "mode": "0o644",
-   "sha256": "5962c8a215989d07364567b2e28c5ae642294f1256f818b98194211ebcadad09"
+   "sha256": "29709cb3b2a08a55932a95d88a55fc9c39aa32b03cad5fc43ca4cfdb4e99f73b"
   },
   {
    "path": "src/debug/step-watch.js",
    "type": "file",
-   "size": 5619,
+   "size": 5772,
    "mode": "0o644",
-   "sha256": "d7e18db3de856815d5a30d45c710fb21fa8ceb6ffeb4f68dbb994d3f60224cf8"
+   "sha256": "57c3353fde04e738b24c43e0757e9ba6aa898c7d42c5144ba10cca8516fc20c8"
   },
   {
    "path": "src/device/chromatic-devices.js",
@@ -2012,9 +2019,9 @@
   {
    "path": "src/emulator/emulator-limits.js",
    "type": "file",
-   "size": 1716,
+   "size": 1910,
    "mode": "0o644",
-   "sha256": "1e29cb22139c7ef4633a8608221f90f230c8d2e061c8c1fc823f1e8ccef2551d"
+   "sha256": "d330b246c46cd5229c614a42d282495ca22c34419b893dc91b52aeeb2e8d13df"
   },
   {
    "path": "src/emulator/emulator-paths.js",
@@ -2026,9 +2033,16 @@
   {
    "path": "src/emulator/emulator-protocol.js",
    "type": "file",
-   "size": 1612,
+   "size": 1639,
    "mode": "0o644",
-   "sha256": "e67d2e38bf6740192641fb83d22807589c41d8d7b37e5571fe40e21ce0d957df"
+   "sha256": "39ca5d286d7d0c4d0cc089697cd74c691c76b72e40ee8ef587dc988608fd4fd4"
+  },
+  {
+   "path": "src/emulator/emulator-reach.js",
+   "type": "file",
+   "size": 7700,
+   "mode": "0o644",
+   "sha256": "ee4cdffab10691d57dcac2b4e26aae2be717717f05198cea875af2a90628556e"
   },
   {
    "path": "src/emulator/emulator-recording-access.js",
@@ -2047,9 +2061,9 @@
   {
    "path": "src/emulator/emulator-session.js",
    "type": "file",
-   "size": 13538,
+   "size": 13759,
    "mode": "0o644",
-   "sha256": "13c3e356461f144d72b2850a383dd695b3d586ceccc25312b6d7cb07d054b83c"
+   "sha256": "0e035c3e25def0ee4595c471207c41666a3657161a4719dc8631098ab71fbf40"
   },
   {
    "path": "src/emulator/emulator-validation.js",
@@ -2068,9 +2082,9 @@
   {
    "path": "src/emulator/emulator.js",
    "type": "file",
-   "size": 24485,
+   "size": 24607,
    "mode": "0o644",
-   "sha256": "e20d042a4ebfbd014f7397d651a1a12a38290bf824506d515d3a85184b738da8"
+   "sha256": "4baebf0dba0403ea532d606f9912beac32537c1aeee1c9b9a58006a47c6cea8e"
   },
   {
    "path": "src/emulator/playtest-errors.js",
@@ -2089,9 +2103,9 @@
   {
    "path": "src/entry.js",
    "type": "file",
-   "size": 10775,
+   "size": 10884,
    "mode": "0o644",
-   "sha256": "6287c528f3c6a29efe71f142b6992418b2c4b10b52abea7de831edda698bdee6"
+   "sha256": "85693441a0c6cd86b0da88e1769ae0ca79cef6526ab7b90a4a611ced719938cc"
   },
   {
    "path": "src/events/event-catalog.js",
@@ -2563,11 +2577,18 @@
    "sha256": "87f6efebe87ea65d7b949d5d82828c25b1bcec644dd15e1a5910b646fa6e91ee"
   },
   {
+   "path": "src/tool-domains/emulator-reach.js",
+   "type": "file",
+   "size": 2985,
+   "mode": "0o644",
+   "sha256": "e2d3d952b577f8c9c5485afcef3a5c33a093253b62b3b3a83333617ec572d004"
+  },
+  {
    "path": "src/tool-domains/emulator-schemas.js",
    "type": "file",
-   "size": 9017,
+   "size": 9077,
    "mode": "0o644",
-   "sha256": "549ab6f17b75b0d8cbbf2aa3896563e3e5336b8fd75da4aa4da72453f07df40f"
+   "sha256": "40f06556f451e0512fbbe8b0790ca16da3731fa44d90f27524993668a0deb5c2"
   },
   {
    "path": "src/tool-domains/emulator.js",

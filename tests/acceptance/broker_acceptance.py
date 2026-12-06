@@ -39,6 +39,7 @@ from tests.acceptance import (  # noqa: E402 - direct script entry point
     ownership,
     playtest,
     projects,
+    reaches,
     recovery,
     repeatable,
     replay,
@@ -144,6 +145,7 @@ def exercise(suite):
         debugging.check_step_live_state(suite, client_b)
         watches.check_step_watch(suite, client_b)
         watches.check_step_watch_position(suite, client_b)
+        reaches.check_reach(suite, client_b)
         debugging.check_debug_fallbacks(suite, client_b)
         recovery.check_watched_folder_replaced(suite, client_b)
         playtest.check_playtest(suite, client_b)

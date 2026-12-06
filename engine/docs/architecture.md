@@ -281,6 +281,10 @@ same held set persists between calls. `emulator_observe` returns the current
 genuine 160 × 144 PNG with zero frame, input, or recording-journal mutation.
 Both tools can omit inline images without changing their other semantics.
 
+`emulator_reach` searches on a second PyBoy in the worker, loaded from the live
+session's saved state (`reach_plan`), then plays the route as ordinary watched
+steps in one session operation.
+
 `emulator_run` reuses an existing session for the same canonical ROM and
 unchanged bytes, preserving its frame and buttons. Explicit `restart:true`,
 changed bytes, or a different hardware mode boot fresh. Every boot uses an

@@ -100,6 +100,10 @@ instead of a separate `chromatic_emulator_debug` call:
 `debug:{}` returns the player, `ui`, scripts and the scene; variables only when
 named. See [stepped playtesting](references/stepped-playtesting.md#see-the-live-state-in-the-same-call).
 
+**Reach a goal before stepping by hand:**
+`chromatic_emulator_reach {"goal":{"scene":"Level 2"}}` finds the inputs on a
+copy of the game and plays them. See [reach a goal](references/stepped-playtesting.md#reach-a-goal).
+
 **Play until something happens in one step.** Give `until` with inputs long
 enough to reach it, instead of a few frames at a time:
 `{"inputs":[{"buttons":["right"],"frames":600}],"until":[{"scene":"changes"},{"variable":"Lives","below":3}]}`
