@@ -20,7 +20,8 @@
   `hermretro` profile (`studio_settings.refresh_compaction_cap`), so a Studio-only or `hermes plugins update` gets it
   too. Any other value is the user's and is kept, an explicit `null` (the ratio alone decides) included.
   `agent.disabled_toolsets` is `DISABLED_TOOLSETS` (`code_execution` among them: one-shot chats refuse `execute_code`
-  and the `chromatic_*` tools refuse calls from inside it), set by creation, which records it in the profile's marker
+  and the `chromatic_*` tools refuse calls from inside it; and `memory`: nothing is carried from one chat to the
+  next; and `browser`: games are tried in hermretro's own emulator), set by creation, which records it in the profile's marker
   (`studio-profile.json`, `disabled_toolsets`), and by repair and once by registering where the profile still has
   exactly the list the marker records (`OLDER_DISABLED_TOOLSETS` for a marker without one;
   `studio_settings.refresh_disabled_toolsets` records the new one); any other list, or none, is the user's, and a
@@ -28,7 +29,11 @@
   not; one that is unset, not absolute or exactly the workspace the plugin gave (the marker's `workspace`, another
   path once the Hermes home moved, or the profile's own for a marker without one;
   `studio_settings.cwd_is_the_plugins`) gets the profile's `workspace` folder, which the marker then records. The finish answer's `disabled_toolsets` and `workspace` are the plugin's own, whichever
-  the profile kept. The registration updates of the config (the cap, the list and the turn limit, which Repair removes the same way) change one key (`studio_settings._update_config`, through
+  the profile kept. Hermes loads saved notes into every chat whatever the toolsets, so `memory.memory_enabled` and
+  `memory.user_profile_enabled` are set to false where the profile's raw config does not have them, by creation,
+  repair and registering (`studio_settings.refresh_memory`, `MEMORY_OFF`); a value the user sets is theirs. The
+  registration updates of the config (the cap, the list, memory and the turn limit, which Repair removes the same way)
+  change only their own keys (`studio_settings._update_config`, through
   `api.write_profile_config_key`), never through a `config.yaml` link (it would write the linked profile's) and never
   over a change made meanwhile (read again just before the write; a changed or linked config keeps what it has).
   Checked by `tests/backend/setup/test_studio_profile.py`, `test_studio_soul.py`, `test_turn_limit.py`, `test_disabled_toolsets.py` and
@@ -597,6 +602,7 @@ way it opens nothing. A model is `{ provider, model }`: the slug and id of Herme
 | `benchmark_compare` | `{ store, batches }` | `{ ok, batches }`: two to eight different batches (their ids), each as `benchmark_run` answers it, in the order asked. |
 | `benchmark_export` | `{ store, batch }` | `{ ok, path }`: writes the batch as `export.json` in its own folder (replacing an earlier one) and answers where it is. Version 1: `{ version, hermretro, id, started, ended, state, prompt, effort, turns, runs: [{ place, provider, model, state, started, rating, game: { title, made }, result, steps, steps_not_listed, errors }] }`. No transcript and no session is in it; `result` is the run's numbers and what Hermes said, without the folders it names; no text (the prompt, an error) names a folder of this computer: the user's home folder and hermretro's are written as `~`, and of a path with folders (bare, quoted or a `file:` URL) only the file's name stays. |
 | `benchmark_keep` | `{ store, batch, run }` | `{ ok, game }`: copies a settled run's game into the user's games as their own (`library.keep_project`) and answers its library id; the run keeps its copy and remembers the copy's library id (`kept.json`); the copy says which run it was kept from. A keep whose note could not be written is finished by asking again. `NO_GAME` when there is nothing to keep now, `ALREADY_KEPT`, or the library's refusal: `NOT_PLAIN` (a link, a second name or a special file in the folder), `TOO_BIG`, `TOO_MANY`, `TOO_DEEP`, `NO_PROJECT`, `NOT_KEPT`, `GAME_BUSY` (a factory reset runs), `NO_FOLDER`. |
+| `benchmark_batch_delete` | `{ store, batches }` | `{ ok, deleted }`: deletes 1 to 200 ended batches (their ids) for good, every one asked or none: each leaves the history at once, then its runs' Hermes chats (every row their delete reaches) and its folder (every run, its game and records) go on a thread of the gateway's, the folder only once Hermes says every row is gone (what is left is tried again every 30 seconds and after a restart); its id is never given to another batch. Games kept from it stay in the user's games. `BATCH_RUNNING` for a batch that runs, `BATCH_BUSY` while a Keep copies its game, `CHATS_BUSY` while Hermes is busy with one of its chats or cannot say, `STORE_FULL` when the record of deletions would be more than the store reads. A chat continued after the delete was accepted gives its batch back to the history. |
 
 Every change carries the `store` the page read. Codes: `STORE_CHANGED` (another store answers now: read again),
 `INVALID` (a name not 1 to 80 characters or already used, a text not 1 to 8,000, a hundred prompts or fifty lineups
@@ -604,9 +610,11 @@ already, more than 24 models or one twice, the unnamed `custom` provider, an eff
 not one), `NOT_FOUND` (a save of a prompt or lineup deleted meanwhile), `STATE_UNAVAILABLE` (a file that cannot be
 read or was written by a newer hermretro: nothing is written). The batches' own: `INVALID_ARGUMENTS` (not a batch
 that can be run), `BATCH_RUNNING` (one batch at a time in a store), `BATCH_UNKNOWN` (no batch of that id, or no such run in it), `NO_GAME` (`benchmark_play`, `benchmark_keep`: nothing to play or keep now),
+`BATCH_BUSY`, `CHATS_BUSY`, `STORE_FULL` (`benchmark_batch_delete`: nothing was deleted),
 `HERMES_UNREACHABLE` (the gateway did not answer: nothing was started or stopped).
 
-As each run starts and ends the gateway sends `plugin.hermretro.benchmark` (`{ batch, place, state }`).
+As each run starts and ends the gateway sends `plugin.hermretro.benchmark` (`{ batch, place, state }`), `{ batches, deleted: true }`
+once a deletion is accepted, `{ batch, deleted: true }` once a deleted batch is gone and `{ batch, deleted: false }` when one is given back.
 
 ## The build card (`chromatic_build_report`)
 

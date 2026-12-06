@@ -19,7 +19,12 @@ class SingleFlight(unittest.TestCase):
         self.target.mkdir(parents=True)
         (self.target / "profile.yaml").write_text(f"description: '{sp.DESCRIPTION}'\n")
         # Profiles with no providers to sync (the sync itself: test_provider_sync.py).
-        for name, value in (("read_profile_config", {}), ("read_profile_env", {}), ("provider_env_keys", set())):
+        for name, value in (
+            ("read_profile_config", {}),
+            ("write_profile_config_key", None),
+            ("read_profile_env", {}),
+            ("provider_env_keys", set()),
+        ):
             patch = unittest.mock.patch.object(sp.hermes_api, name, return_value=value)
             patch.start()
             self.addCleanup(patch.stop)

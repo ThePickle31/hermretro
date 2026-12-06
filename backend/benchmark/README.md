@@ -10,10 +10,13 @@ profile, with everything about each run, and the game it made, in the batch's ow
 - RPCs (`rpcs.py`): `benchmark`, `benchmark_prompt_save`, `benchmark_prompt_delete`, `benchmark_setup_save`,
   `benchmark_lineup_save`, `benchmark_lineup_delete`, and the batches' `benchmark_run_start`, `benchmark_run_stop`,
   `benchmark_runs`, `benchmark_run`, `benchmark_cover`, `benchmark_play`, and the owner's `benchmark_rate`,
-  `benchmark_timeline`, `benchmark_compare`, `benchmark_export`, `benchmark_keep`. Each answers only in the studio profile (`NOT_STUDIO` elsewhere) and `FLAG_OFF`
+  `benchmark_timeline`, `benchmark_compare`, `benchmark_export`, `benchmark_keep`, `benchmark_batch_delete`. Each answers only in the studio profile (`NOT_STUDIO` elsewhere) and `FLAG_OFF`
   while the flag is off, before it opens anything.
 - Hook (`hooks.py`): `post_tool_call`, one line in the run's `events.jsonl` for each tool call a run's chat ends.
-- Gateway event: `plugin.hermretro.benchmark` (`{ batch, place, state }`) as each run starts and ends.
+- Gateway event: `plugin.hermretro.benchmark` (`{ batch, place, state }`) as each run starts and ends, `{ batches,
+  deleted: true }` once a deletion is accepted, `{ batch, deleted: true }` once a deleted batch is gone and `{ batch,
+  deleted: false }` when one is given back.
+- Studio startup calls `rpcs.resume_deletions`, flag or not.
 - Front door (`__init__.py`, standard library only, so the broker imports it): `reset_places`, `reset_refusal`,
   `batches_paused` and `StoreError` (the factory reset's part), `session_of`, `destination`,
   `selection_refusal`, `project_refusal`, `hardware_refusal`, `EMULATOR_ONLY`: what a run's chat may reach
@@ -25,9 +28,9 @@ profile, with everything about each run, and the game it made, in the batch's ow
 `<hermretro home>/benchmark/` (`store.py`), mode 0700, which plugin updates, Hermes updates and gateway restarts
 leave alone. The factory reset has it as a part of its own (`backend/setup/reset.py`, `benchmark`), kept unless the
 user chooses to delete it. It is refused while a batch is driven, and holds the run lock and the folder's lock
-while it deletes (`batches.paused`, the front door's `batches_paused`). It deletes everything but `run.lock`,
+while it deletes (`reset.py`: `paused`, the front door's `batches_paused`). It deletes everything but `run.lock`,
 `reset-sessions.json` (every chat held, or left in `active.json`, is written there first, so they stay benchmark
-chats)
+chats), `deletions.json` (the chats of deleted batches still go, and their ids are never given again)
 and `generation.json`, which it writes anew: the `store` id then differs, and a page that read the old one reads
 again (`plugin.hermretro.benchmark` `{ reset: true }`, sent by the reset's RPC):
 
@@ -65,7 +68,8 @@ The rules `store.py` keeps:
 ## Batches
 
 `batches.py` keeps the files, `driver.py` runs a batch, `sessions.py` says what a run's chat may reach, `results.py`
-is what the page reads of one.
+is what the page reads of one, `removal.py` and `deletions.py` delete batches, and `reset.py` is the factory reset's
+part.
 
 - `run.lock`: whoever drives a batch holds an exclusive `flock` on it from before the batch's folder is made until
   the batch has ended. A start that cannot take it at once answers `BATCH_RUNNING`; recovery runs only under it.
@@ -78,6 +82,12 @@ is what the page reads of one.
   along with the held ones and never shortened.
 - `generation.json`: `{ id }`, written by each factory reset (not there in a store never reset): part of the
   `store` id.
+- `deletions.json` (`deletions.py`): `{ version, pending: { <batch id>: { chats, rows } }, returned: { <batch id>:
+  [session id] }, gone: [batch id] }`: the
+  batches whose deletion was accepted and is not finished, with the exact Hermes chats and every row their delete
+  reaches, the rows of a batch given back, and the ids of the deleted ones (the newest 10,000). A batch pending in it
+  is there for no read, and no id in it is given to a new batch. A write that would pass what the store reads
+  (8 MiB) is refused (`STORE_FULL`).
 - `batch/<YYYY-MM-DD_HH-MM-SS>/` (local time the batch started; `_2`, `_3` when taken): the name is the batch's id,
   the only form an RPC accepts.
   - `batch.json`: `{ version, id, request, started, ended, state, stop, prompt: { name, text }, effort, turns,
@@ -206,6 +216,37 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 - A run's `chat` (its Hermes session) is answered only once the run is settled: until then the chat is the run's
   alone.
 
+**Deleting batches** (`removal.py`, `benchmark_batch_delete`): for good, one batch or many, every one asked or none.
+
+- Refused, with nothing changed, for a batch that runs (`BATCH_RUNNING`: its state, or `active.json`), one whose
+  game a Keep is copying (`BATCH_BUSY`: `removal.keeping`, held by `benchmark_keep` through its library copy and
+  its note), and while Hermes's idle rule refuses deleting one of its chats or Hermes cannot say (`CHATS_BUSY`).
+- Its chats are those its runs' `run.json` name and its chats in `held-sessions.json` (this store's since its last
+  reset), with every row Hermes's delete of them reaches (`chat_footprints`), read before the lock: the rows
+  accepted.
+- Accepting is one write of `deletions.json` under the store's lock, after the store asked of and the refusals are
+  checked again: every batch asked, or none. From then on no read shows it; its folder keeps its name, so no new
+  batch takes its id, and once it is gone the id stays in `gone`.
+- A thread (one at a time) deletes each row still in Hermes's store by its exact id, read just before (Hermes never
+  matches an id by prefix), while what deleting the rows left reaches is within the rows accepted, and only when
+  Hermes says every row is gone, under the store's lock, lets go of its held chats (a factory reset's too), deletes
+  the folder with no link followed and moves the id to `gone`. A Hermes store that cannot be looked at proves
+  nothing; one that is not there has no chats. What is left is tried again every 30 seconds, and after a restart at
+  the studio gateway's start and on the next `benchmark` or `benchmark_runs` read. Until then its held chats stay
+  under their run's rules.
+- A chat continued after the deletion was accepted (a row its delete now reaches that was not accepted) gives the
+  batch back: it leaves `pending`, shows again with what it still has, and is deleted only when asked anew, which
+  takes the rows accepted before too (`returned`). One a factory reset took meanwhile is not there to show: its id
+  goes to `gone`, and its chats left are the user's.
+- A batch with no chats goes without asking Hermes.
+- A record whose ids are not batch ids answers `STATE_UNAVAILABLE`, and each id is checked again before its folder
+  is deleted.
+- Images a run's tools saved stay where every chat's do (the profile's `frames/`, by content, shared), and so do
+  the image versions kept for its game (`asset-versions/`, found by its folder, which no new batch takes).
+- A factory reset keeps `deletions.json`: the folder goes with the reset and the chats still go after it.
+- An open player keeps playing a game it loaded (from memory, until the player lets it go).
+- A game kept from a run stays in the user's games; Hermes's usage history loses the chats' spend with them.
+
 ## Tests
 
 `tests/backend/benchmark/`: `test_store.py` (the files, the limits, the lock, links, unusable files, models, lineups and versions),
@@ -214,4 +255,5 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 recovery), `test_sessions.py` (what a run's chat reaches, in
 the registry, the broker, the engine call and the plugin's tools), `test_results.py` (what the page reads: one read
 per result, settled games, no link followed, covers, a game played from memory), `test_report.py` (a rating, a
-run's steps, batches side by side, the export, a game kept).
+run's steps, batches side by side, the export, a game kept), `test_removal.py` (batches deleted: all or none,
+refusals, every row of the chats first, holds, ids, a reset, links).

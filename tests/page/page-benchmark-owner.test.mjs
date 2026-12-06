@@ -1,11 +1,12 @@
 // What the owner does with an ended batch on the Benchmark page: a rating, the same batch run again, the export,
-// a game kept as their own, a run's chat opened, what a run did step by step, and batches read side by side.
+// a game kept as their own, a run's chat opened, what a run did step by step, batches read side by side, and
+// batches deleted, one or several.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
 
 await runScenario(async helpers => {
-  const { act, answered, buildScenario, check, click, complete, dom, mount, page, scenario, settle, tab } = helpers
+  const { act, answered, buildScenario, check, click, complete, dom, emit, mount, page, scenario, settle, tab } = helpers
   const document = dom.window.document
   const rpc = name => `plugin.hermretro.${name}`
   const pairs = [
@@ -35,7 +36,7 @@ await runScenario(async helpers => {
     { state: 'finished', result: result({ seconds: 5, cost: { usd: 0, status: 'estimated' }, tool_errors: 0, builds: 0 }), game: { title: null, made: false, playable: false } }
   ])
   const backend = { batches: [first, second, third], refuse: null }
-  const asked = { rate: [], start: [], export: [], keep: [], timeline: [], compare: [] }
+  const asked = { rate: [], start: [], export: [], keep: [], timeline: [], compare: [], delete: [] }
   const answer = more => backend.refuse ? { ok: false, code: 'X', error: backend.refuse } : { ok: true, ...more }
 
   buildScenario()
@@ -64,6 +65,12 @@ await runScenario(async helpers => {
   scenario.byMethod[rpc('benchmark_export')] = params => {
     asked.export.push(params.batch)
     return answer({ path: '/home/u/benchmark/batch/x/export.json' })
+  }
+  scenario.byMethod[rpc('benchmark_batch_delete')] = params => {
+    asked.delete.push(params.batches)
+    if (backend.refuse) return answer()
+    backend.batches = backend.batches.filter(item => !params.batches.includes(item.id))
+    return { ok: true, deleted: params.batches }
   }
   scenario.byMethod[rpc('benchmark_keep')] = params => {
     asked.keep.push([params.batch, params.run])
@@ -121,7 +128,7 @@ await runScenario(async helpers => {
   })
   await press(boxes[2])
   check('a batch is ticked by its name and date', () => {
-    assert.match(history().querySelector('input').getAttribute('aria-label'), /^Compare Bolt Bounce, /)
+    assert.match(history().querySelector('input').getAttribute('aria-label'), /^Choose Bolt Bounce, /)
   })
   await press(button(history(), 'Compare 3'))
   await until('the batches are side by side', () => Boolean(document.querySelector('.cs-bm-models tbody tr')))
@@ -133,8 +140,11 @@ await runScenario(async helpers => {
     assert.deepEqual(rows[1].slice(1), [['1 of 2', false], ['40 min', false], ['$8.00', true], ['40', false], ['0', true], ['2', false], ['—', false]])
     assert.equal(document.querySelectorAll('.cs-bm-compared li').length, 3)
   })
-  await click('‹ Benchmark', view())
+  await act(async () => emit({ type: 'plugin.hermretro.benchmark', payload: { batches: [third.id], deleted: true } }))
   await until('back at the setup', () => Boolean(history()))
+  check('a batch deleted in another window closes the comparison it is in', () => {
+    assert.ok(document.querySelector('.cs-bm-compared') === null, 'the comparison is closed')
+  })
 
   // --- a rating
   await press(history().querySelector('ol button'))
@@ -227,5 +237,44 @@ await runScenario(async helpers => {
   check('nothing is run again while a batch runs', () => {
     assert.equal(button(view(), 'Run again').disabled, true)
     assert.equal(button(view(), 'Export').disabled, false)
+  })
+
+  // --- deleting
+  const dialog = () => document.querySelector('[role="dialog"]')
+  await press(button(view(), 'Delete'))
+  await until('the delete is asked', () => Boolean(dialog()))
+  check('nothing is deleted until the dialog says so', () => {
+    assert.match(dialog().textContent, /Delete Bolt Bounce\?/)
+    assert.deepEqual(asked.delete, [])
+  })
+  backend.refuse = 'Hermes is still busy with a chat of this batch. Nothing was deleted.'
+  await press(button(dialog(), 'Delete'))
+  await until('the refusal is said', () => Boolean(view()?.querySelector('[role="alert"]')))
+  check('a refused delete stays on the batch and says why', () => {
+    assert.deepEqual(asked.delete, [[first.id]])
+    assert.equal(view().querySelector('[role="alert"]').textContent, backend.refuse)
+  })
+  backend.refuse = null
+  await press(button(view(), 'Delete'))
+  await until('the delete is asked again', () => Boolean(dialog()))
+  await press(button(dialog(), 'Delete'))
+  await until('back at the setup without it', () => history()?.querySelectorAll('li').length === 3)
+  check('a deleted batch is gone from the history', () => {
+    assert.deepEqual(asked.delete[1], [first.id])
+    assert.ok(!backend.batches.some(item => item.id === first.id))
+  })
+  const ended = [...history().querySelectorAll('input')].slice(1)
+  await press(ended[0])
+  await press(ended[1])
+  await press(button(history(), 'Delete 2'))
+  await until('the delete of both is asked', () => Boolean(dialog()))
+  check('the dialog says how many', () => {
+    assert.match(dialog().textContent, /Delete 2 batches\?/)
+  })
+  await press(button(dialog(), 'Delete'))
+  await until('only the running batch is left', () => history()?.querySelectorAll('li').length === 1)
+  check('the batches ticked are deleted in one ask', () => {
+    assert.deepEqual(asked.delete[2], [second.id, third.id])
+    assert.equal(button(history(), 'Delete').disabled, true)
   })
 }, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun', 'benchmarkCover', 'benchmarkTimeline', 'benchmarkCompare'] })

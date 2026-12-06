@@ -16,7 +16,13 @@ DEV = "dev"
 # What the sandbox's gateway runs (a change means a restart) and what the seeded snapshots were made by (a change
 # means seeding again). Page changes need neither: the page reloads.
 BACKEND = ("__init__.py", "plugin.yaml", "backend", "engine/contract")
-SEED_INPUTS = (*BACKEND, "tools/dev/scripts")
+SEED_INPUTS = (
+    *BACKEND,
+    "tools/dev/scripts",
+    "tools/dev/studio.py",
+    "tools/dev/studio_states.py",
+    "tools/dev/script_model.py",
+)
 
 
 def git(*args: str, cwd: Path = TOP) -> subprocess.CompletedProcess:

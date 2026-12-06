@@ -28,7 +28,8 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-MODEL = "script"
+SECOND = "/benchmark"
+MODELS = ("script", "script-2")  # two names for one model: a benchmark batch runs each pair once
 UNMATCHED = "(The sandbox's scripted model has no script for this message.)"
 release = threading.Condition()
 released = {"generation": 0}
@@ -94,6 +95,12 @@ def tool_calls(step: dict, offered: set[str]) -> list[dict]:
     return calls
 
 
+def route(path: str) -> str:
+    """The API path asked for, the same under ``SECOND``: a second address of this model, so Hermes can list it as a
+    named endpoint beside the unnamed one (it folds two endpoints at one address into one)."""
+    return path.removeprefix(SECOND).rstrip("/")
+
+
 class Handler(BaseHTTPRequestHandler):
     folder: Path = Path()
     names: dict[str, str] = {}
@@ -111,8 +118,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self) -> None:
-        if self.path.rstrip("/") == "/v1/models":
-            self.reply_json(200, {"object": "list", "data": [{"id": MODEL, "object": "model", "owned_by": "sandbox"}]})
+        if route(self.path) == "/v1/models":
+            models = [{"id": model, "object": "model", "owned_by": "sandbox"} for model in MODELS]
+            self.reply_json(200, {"object": "list", "data": models})
         else:
             self.reply_json(404, {"error": {"message": "not found"}})
 
@@ -125,10 +133,11 @@ class Handler(BaseHTTPRequestHandler):
                 release.notify_all()
             self.reply_json(200, {"ok": True})
             return
-        if self.path.rstrip("/") != "/v1/chat/completions":
+        if route(self.path) != "/v1/chat/completions":
             self.reply_json(404, {"error": {"message": "not found"}})
             return
         offered = {tool.get("function", {}).get("name") for tool in body.get("tools") or []}
+        model = body.get("model") if body.get("model") in MODELS else MODELS[0]  # served as asked
         step, script = next_step(body.get("messages") or [], load_scripts(self.folder))
         step = fill(step, self.names)
         calls = tool_calls(step, offered)
@@ -143,16 +152,16 @@ class Handler(BaseHTTPRequestHandler):
             with self.log.open("a", encoding="utf-8") as out:
                 out.write(json.dumps(entry) + "\n")
         if body.get("stream"):
-            self.stream(step, calls)
+            self.stream(step, calls, model)
         else:
             message = {"role": "assistant", "content": step.get("say") or None}
             if step.get("think"):
                 message["reasoning_content"] = step["think"]
             if calls:
                 message["tool_calls"] = calls
-            self.reply_json(200, completion(message, "tool_calls" if calls else "stop"))
+            self.reply_json(200, completion(message, "tool_calls" if calls else "stop", model))
 
-    def stream(self, step: dict, calls: list[dict]) -> None:
+    def stream(self, step: dict, calls: list[dict], model: str) -> None:
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
@@ -164,7 +173,7 @@ class Handler(BaseHTTPRequestHandler):
                 "id": ident,
                 "object": "chat.completion.chunk",
                 "created": created,
-                "model": MODEL,
+                "model": model,
                 "choices": [{"index": 0, "delta": delta, "finish_reason": finish}],
             }
             self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
@@ -186,12 +195,12 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.flush()
 
 
-def completion(message: dict, finish: str) -> dict:
+def completion(message: dict, finish: str, model: str) -> dict:
     return {
         "id": f"chatcmpl-{uuid.uuid4().hex[:12]}",
         "object": "chat.completion",
         "created": int(time.time()),
-        "model": MODEL,
+        "model": model,
         "choices": [{"index": 0, "message": message, "finish_reason": finish}],
         "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
     }
