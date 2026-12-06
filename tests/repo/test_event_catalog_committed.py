@@ -119,7 +119,7 @@ class CookbookTests(unittest.TestCase):
                 self.check_event(child, f"{where} > {command}.{branch}[{index}]")
 
     def test_every_recipe_is_current_events_with_their_declared_args(self):
-        recipes = recipe_lists("event-cookbook.md", "scene-types.md")
+        recipes = recipe_lists("event-cookbook.md", "shooting.md")
         self.assertGreaterEqual(len(recipes), 10)
         for number, events in enumerate(recipes, 1):
             self.assertIsInstance(events, list)
@@ -146,7 +146,7 @@ class CookbookTests(unittest.TestCase):
         again on a value change leaves the line half drawn for a frame."""
         drawing = [
             [event for event in nested(recipe)]
-            for recipe in recipe_lists("event-cookbook.md", "scene-types.md")
+            for recipe in recipe_lists("event-cookbook.md", "shooting.md")
             if any(event["command"] == "EVENT_TEXT_DRAW" for event in nested(recipe))
         ]
         texts = {
@@ -160,7 +160,15 @@ class CookbookTests(unittest.TestCase):
         self.assertGreaterEqual(len(drawing), 4)
 
     def test_the_pages_name_only_real_events(self):
-        for page in ("event-cookbook.md", "gb-studio-behaviours.md", "project-authoring.md", "scene-types.md"):
+        for page in (
+            "event-cookbook.md",
+            "gb-studio-behaviours.md",
+            "project-authoring.md",
+            "platformer.md",
+            "top-down.md",
+            "shoot-em-up.md",
+            "shooting.md",
+        ):
             for command in set(re.findall(r"\bEVENT_[A-Z0-9_]*[A-Z0-9]", (SKILL / page).read_text())):
                 with self.subTest(page=page, command=command):
                     self.assertIn(command, self.events)

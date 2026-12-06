@@ -32,7 +32,7 @@ Creates one scene and returns its ID.
 - **Refusals:** `INVALID_EVENT`: a script given in `properties` holds an event GB Studio cannot compile; the message
   names the fix.
 - **Example:** `chromatic_scene_create {"name": "East Meadow", "type": "TOPDOWN", "width": 20, "height": 18, "backgroundId": "<background id>"}`
-- **More:** [scene types](../scene-types.md), [scene-mode starting points](../project-authoring.md#scene-mode-starting-points).
+- **More:** [platformer](../platformer.md), [top-down](../top-down.md), [shoot-'em-up](../shoot-em-up.md), [scene-mode starting points](../project-authoring.md#scene-mode-starting-points).
 
 ## `chromatic_scene_update`
 

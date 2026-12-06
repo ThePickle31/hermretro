@@ -163,7 +163,7 @@ Check each item on paper while planning, then on the built ROM:
   and hazard the player must jump against the jump's height and length.
   GB Studio's defaults (a held jump rises 66 px and carries about 80 px at
   walking speed) are in the game-development skill's
-  [scene types](../game-development/references/scene-types.md#platformer); if the
+  [platformer scenes](../game-development/references/platformer.md); if the
   project changes the jump's engine fields, measure it once on a build and
   write the numbers in the brief. Leave a human margin: a required jump
   should not need the longest jump at full speed. A landing higher than the
