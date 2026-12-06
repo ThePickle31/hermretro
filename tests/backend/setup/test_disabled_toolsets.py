@@ -195,9 +195,8 @@ class WhatHermesLeaves(unittest.TestCase):
             self.assertFalse(name.startswith("hermes-") or toolsets.get_toolset(name).get("posture"), name)
         before = everything - tools(OLDER)
         after = everything - tools(sp.DISABLED_TOOLSETS)
-        browser = tools(["browser"])
+        browser = {name for name in everything if name.startswith("browser_")}
         self.assertTrue(browser)
-        self.assertTrue(all(name.startswith("browser_") for name in browser), browser)
         self.assertEqual(before - after, {"execute_code", "memory", *browser})
         self.assertLessEqual({"terminal", "process_manage", "web_search", "web_extract"}, after)
 
