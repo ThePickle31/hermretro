@@ -76,7 +76,7 @@ class PluginContext:
     def get_config(self, _key, default=None):
         return default
 
-    def register_tool(self, name, toolset, schema, handler, emoji=None):
+    def register_tool(self, name, toolset, schema, handler, check_fn=None, emoji=None):
         self.tools[name] = {"schema": schema, "handler": handler}
 
     def register_hook(self, name, handler):

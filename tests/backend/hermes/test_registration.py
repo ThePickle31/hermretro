@@ -12,6 +12,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from backend.broker import broker as broker_module
+from backend.hermes import tools as engine_tools
 from tests.support import fake_profile_config
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -45,16 +47,19 @@ class Recorder:
         self.profile_name = profile
         self.calls = {"tool": [], "skill": [], "rpc": [], "hook": [], "section": []}
         self.given = {kind: [] for kind in self.calls}
+        self.settings = {}
+        self.checks = {}
 
-    def get_config(self, _key, default=None):
-        return default
+    def get_config(self, key, default=None):
+        return self.settings.get(key, default)
 
     def _note(self, kind, name, detail):
         self.calls[kind].append(name)
         self.given[kind].append((name, detail))
 
-    def register_tool(self, name, toolset=None, emoji=None, handler=None, **_kwargs):
+    def register_tool(self, name, toolset=None, emoji=None, handler=None, check_fn=None, **_kwargs):
         self._note("tool", name, handler)
+        self.checks[name] = check_fn
 
     def register_skill(self, name, path):
         self._note("skill", name, Path(path))
@@ -106,6 +111,20 @@ class Registration(unittest.TestCase):
         # Collection (one name, every callback chained in order) is tested by tests/backend/hermes/test_declare.py.
         self.assertEqual(calls["section"], ["hermretro.guide"])
         self.assertIn("status", calls["rpc"])
+
+    def test_the_hardware_tools_are_offered_only_while_hardware_is_on(self):
+        ctx = self.recorded("hermretro")
+        checked = {name for name, check in ctx.checks.items() if check is not None}
+        self.assertEqual(
+            checked,
+            {"chromatic_studio_device_cli", *(f"chromatic_{name}" for name in engine_tools.HARDWARE)},
+        )
+        self.assertEqual({ctx.checks[name]() for name in checked}, {False})
+        ctx.settings["hardware_enabled"] = True
+        self.assertEqual({ctx.checks[name]() for name in checked}, {True})
+
+    def test_the_hardware_tools_are_the_brokers(self):
+        self.assertEqual(engine_tools.HARDWARE, broker_module.HARDWARE)
 
     def test_what_hermes_runs_is_usable(self):
         """Hermes stores each handler and calls it later, resolves skill_view by the registered name, runs every hook

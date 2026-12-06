@@ -70,6 +70,9 @@ def device_cli_handler(args: dict, **kwargs) -> str:
 
 TOOLS = (
     Tool(
-        DEVICE_CLI_TOOL, device_cli_handler, step_words=("Setting up the Chromatic tools", "Set up the Chromatic tools")
+        DEVICE_CLI_TOOL,
+        device_cli_handler,
+        step_words=("Setting up the Chromatic tools", "Set up the Chromatic tools"),
+        hardware=True,
     ),
 )

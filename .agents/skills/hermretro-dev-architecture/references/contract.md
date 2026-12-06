@@ -182,7 +182,9 @@ desktop editor. On failure both methods return `{ "ok": false, "error": "message
 
 Off by default. Setting `hardware_enabled` (plugin settings, `config_schema`) turns the five hardware
 tools on: `chromatic_device`, `chromatic_setup`, `chromatic_play`, `chromatic_flash`,
-`chromatic_device_capture`. While off they return a denial explaining how to enable them.
+`chromatic_device_capture`. While off, Hermes does not offer them or `chromatic_studio_device_cli` to the agent
+(`Tool(..., hardware=True)` registers them with a `check_fn` that reads the setting; Hermes rechecks it within 30 s),
+and a call that reaches the broker anyway returns a denial explaining how to enable them.
 Developer Mode activation always stays in the official ModRetro Updater.
 Each hardware action goes through Hermes's approval prompt (`pre_tool_call`, `backend/hermes/hooks.py`), or, for the
 Games page's Install on Chromatic, through hermretro's own confirm dialog, every time (`device_install`, below): a

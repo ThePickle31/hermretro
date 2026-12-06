@@ -54,6 +54,7 @@ def _register_agent(ctx, declared):
             toolset=contracts.TOOLSET,
             schema=tool.schema,
             handler=tool.handler_for(ctx),
+            check_fn=tool.check_for(ctx),
             emoji=tool.emoji,
         )
     for name, path in declared.skills:

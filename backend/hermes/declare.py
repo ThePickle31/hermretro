@@ -76,6 +76,7 @@ class Tool:
     step_words: tuple[str, str] | None = None
     make: Callable | None = None
     emoji: str = "🎮"
+    hardware: bool = False
 
     @property
     def name(self) -> str:
@@ -83,6 +84,9 @@ class Tool:
 
     def handler_for(self, ctx) -> Callable:
         return self.make(ctx) if self.make is not None else self.handler
+
+    def check_for(self, ctx) -> Callable | None:
+        return (lambda: bool(ctx.get_config("hardware_enabled", False))) if self.hardware else None
 
 
 def chain(callbacks: list[Callable]) -> Callable:
