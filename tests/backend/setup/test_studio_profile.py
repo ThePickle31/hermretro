@@ -70,7 +70,7 @@ class StudioProfile(StudioFixture):
         result = self.finish(create=True)
         self.assertEqual(
             (result["ok"], result["providers"], result["disabled_toolsets"]),
-            (True, ["my-provider"], ["tts", "connections", "computer_use", "cronjob", "code_execution"]),
+            (True, ["my-provider"], ["tts", "connections", "computer_use", "cronjob", "code_execution", "memory"]),
         )
         self.assertEqual((self.target / "plugins" / paths.PLUGIN_ID).resolve(), paths.PLUGIN_ROOT.resolve())
         self.assertEqual(
@@ -93,12 +93,14 @@ class StudioProfile(StudioFixture):
                         "config",
                         "set",
                         "agent.disabled_toolsets",
-                        '["tts", "connections", "computer_use", "cronjob", "code_execution"]',
+                        '["tts", "connections", "computer_use", "cronjob", "code_execution", "memory"]',
                     ),
                 ),
                 (staging, ("skills", "opt-out")),
                 (staging, ("config", "set", "auxiliary.background_review.enabled", "false")),
                 (staging, ("config", "set", "curator.enabled", "false")),
+                (staging, ("config", "set", "memory.memory_enabled", "false")),
+                (staging, ("config", "set", "memory.user_profile_enabled", "false")),
                 (staging, ("config", "set", "approvals.mode", "smart")),
                 (staging, ("config", "set", "compression.threshold_tokens", "300000")),
                 (staging, ("config", "set", "terminal.cwd", str((self.target / "workspace").resolve()))),
