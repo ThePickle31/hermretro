@@ -79432,7 +79432,8 @@ async function smokeWorker({ projectRoot, ...options }, request, signal) {
   const cancel = () => worker.fail(new PlaytestError("EMULATOR_OPERATION_CANCELLED", "The smoke run was cancelled."));
   signal.addEventListener("abort", cancel, { once: true });
   try {
-    const timeoutMs = EMULATOR_GOAL_RUN_MS + EMULATOR_SMOKE_SOAK_MS + requestTimeoutMs;
+    const soakMs = request.soak === void 0 ? 0 : EMULATOR_SMOKE_SOAK_MS;
+    const timeoutMs = EMULATOR_GOAL_RUN_MS + soakMs + requestTimeoutMs;
     return await worker.request(1, WORKER_METHODS.smokeRun, request, timeoutMs, {
       onLost: (error62) => worker.fail(error62)
     });

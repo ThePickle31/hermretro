@@ -254,18 +254,23 @@ test("a smoke run cancelled ends its worker", async (t) => {
   assert.ok(stopped(options.projectRoot));
 });
 
-test("a smoke run that never answers ends its worker at the run's limit and the request's headroom", async (t) => {
-  const options = await standInWorker(t);
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const running = smokeWorker(
-    { ...options, requestTimeoutMs: 1_000 },
-    { ...REQUEST, checks: [{ id: "silent", steps: [] }] },
-    new AbortController().signal,
-  );
-  await t.waitFor(() => readFileSync(path.join(options.projectRoot, "smoke-worker")));
-  t.mock.timers.tick(EMULATOR_GOAL_RUN_MS + EMULATOR_SMOKE_SOAK_MS + 999);
-  t.mock.timers.tick(1);
-  await assert.rejects(running, /smoke_run request timed out/u);
-  t.mock.timers.reset();
-  await t.waitFor(() => stopped(options.projectRoot) || assert.fail("still running"));
-});
+for (const [soak, limitMs] of [
+  [{}, EMULATOR_GOAL_RUN_MS],
+  [{ soak: { live: {} } }, EMULATOR_GOAL_RUN_MS + EMULATOR_SMOKE_SOAK_MS],
+]) {
+  test(`a smoke run that never answers ends its worker at the run's limit and the request's headroom ${limitMs}`, async (t) => {
+    const options = await standInWorker(t);
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const running = smokeWorker(
+      { ...options, requestTimeoutMs: 1_000 },
+      { ...REQUEST, ...soak, checks: [{ id: "silent", steps: [] }] },
+      new AbortController().signal,
+    );
+    await t.waitFor(() => readFileSync(path.join(options.projectRoot, "smoke-worker")));
+    t.mock.timers.tick(limitMs + 999);
+    t.mock.timers.tick(1);
+    await assert.rejects(running, /smoke_run request timed out/u);
+    t.mock.timers.reset();
+    await t.waitFor(() => stopped(options.projectRoot) || assert.fail("still running"));
+  });
+}

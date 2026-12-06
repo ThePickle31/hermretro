@@ -213,12 +213,54 @@ class SoakTests(unittest.TestCase):
 
                 self.assertEqual(found(soaked(game_with(astray))[0]), expected)
 
-    def test_a_boot_that_never_reaches_a_scene_is_a_bad_scene_30_frames_after_frame_600(self):
+    def test_a_boot_that_never_reaches_a_scene_is_a_bad_scene_30_frames_after_frame_600_even_with_its_clock_stopped(
+        self,
+    ):
+        lost = f"the scene pointer {reach.ELSEWHERE:#08x} named no scene for 30 frames"
         game = game_with(lambda played: played.write(reach.SCENE, reach.ELSEWHERE, 3))
+        self.assertEqual(found(soaked(game)[0]), [("badScene", 630, lost)])
+        stopped = game_with(still)
+        stopped.script = lambda played: (played.write(reach.SCENE, reach.ELSEWHERE, 3), played.write(TIME, 7))
+        self.assertEqual(found(soaked(stopped)[0]), [("badScene", 630, lost)])
+
+    def test_power_on_in_a_known_scene_is_armed_from_its_first_frame(self):
+        def lost_at_once(game: reach.StandInGame) -> None:
+            game.write(reach.SCENE, reach.ELSEWHERE if BOOT < game.frame_count <= BOOT + 40 else reach.HALL, 3)
+
         self.assertEqual(
-            found(soaked(game)[0]),
-            [("badScene", 630, f"the scene pointer {reach.ELSEWHERE:#08x} named no scene for 30 frames")],
+            [(invariant, frame) for invariant, frame, _ in found(soaked(game_with(lost_at_once))[0])],
+            [("badScene", BOOT + 30)],
         )
+
+    def test_a_scene_left_before_it_settles_is_still_a_start_from_where_it_was_entered(self):
+        def through_the_door(game: reach.StandInGame) -> None:
+            smoke.one_way_door(game)
+            if game.read(reach.SCENE, 3) == reach.DOOR and game.frame_count - game.read(smoke.ENTERED, 4) >= 3:
+                game.write(reach.SCENE, reach.ELSEWHERE, 3)
+
+        game = game_with(through_the_door)
+        plan = worker_module.smoke_request({**smoke.request(("T1", [smoke.AT_DOOR])), "soak": SOAK})
+        run = worker_module.GoalRun(game, plan, worker_module.TileReads(smoke.TILES, False), threading.Event())
+        (step,) = run.check(plan["checks"][0])["steps"]
+        self.assertEqual(
+            [(start["scene"], start["frame"], start["settled"]) for start in run.starts],
+            [(reach.HALL, BOOT, True), (reach.DOOR, BOOT + step["frames"], False)],
+        )
+
+    def test_a_run_without_a_soak_keeps_no_starts(self):
+        plan = worker_module.smoke_request(smoke.request(("T1", [smoke.AT_DOOR])))
+        run = worker_module.GoalRun(
+            game_with(smoke.one_way_door), plan, worker_module.TileReads(smoke.TILES, False), threading.Event()
+        )
+        run.check(plan["checks"][0])
+        self.assertIsNone(run.starts)
+
+    def test_two_findings_on_the_same_frame_and_pixels_each_keep_a_tile(self):
+        tiles = worker_module.TileSet({reach.HALL})
+        image = smoke.StandInScreen(game_with(still)).image
+        for invariant in ("frozen", "outOfMap"):
+            tiles.add(image, {"kind": "finding", "invariant": invariant, "frame": 5, "scene": reach.HALL})
+        self.assertEqual([tile["invariant"] for tile in tiles.result()["tiles"]], ["frozen", "outOfMap"])
 
     def test_a_soak_out_of_time_is_truncated_with_the_starts_it_did_not_soak(self):
         game = game_with(smoke.one_way_door)

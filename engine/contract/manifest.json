@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 435,
  "symlink_count": 0,
- "total_bytes": 33235130,
+ "total_bytes": 33235684,
  "suffix_counts": {
   ".js": 249,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "27e494e9f1cc680dd8f7ff1ebe7e08df3ecd489071da61ffe67fe563d56ebbc9",
+ "aggregate_sha256": "d02f80ca17cf0043eb39952625c963a96f57d34c4a00275155165d1fcdffda02",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3354810,
+   "size": 3354867,
    "mode": "0o644",
-   "sha256": "b429a0f3ae9f72dea296427306d027dcd667f16da17996195eb23d575568627f"
+   "sha256": "1d7d28d9aabd46f7dba27250e380394657a8bfb1949ab9255b4d7f2f5e43dbd8"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1060,9 +1060,9 @@
   {
    "path": "scripts/emulator_worker.py",
    "type": "file",
-   "size": 248325,
+   "size": 248762,
    "mode": "0o755",
-   "sha256": "bae483f5afad2f05f85d81f27e9c4f0255c17b268e1f43dd63a5a2406369f81f"
+   "sha256": "a39d83cf65510f5c832be1214d2cbb1cd912ff61e86e9103af541bd38bc65ec6"
   },
   {
    "path": "scripts/node-releases.tsv",
@@ -2075,9 +2075,9 @@
   {
    "path": "src/emulator/emulator-smoke.js",
    "type": "file",
-   "size": 6568,
+   "size": 6628,
    "mode": "0o644",
-   "sha256": "e2b8500fdfc7ea012e4889897e0a78b0aa6242556097dbd53fdc5304e5ebd2f2"
+   "sha256": "fab89d9d043dd7abccd9d5cb77f0d6a1e355c22ba42de46847d1239d6053078a"
   },
   {
    "path": "src/emulator/emulator-validation.js",

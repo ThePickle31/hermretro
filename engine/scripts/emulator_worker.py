@@ -2139,7 +2139,8 @@ class TileSet:
         self.cut = dict.fromkeys(TILE_KINDS, 0)
 
     def add(self, image: Any, tile: dict[str, Any]) -> None:
-        shown = (rgba_digest(image), *(tile.get(name) for name in ("frame", "kind", "scene", "from", "probe", "value")))
+        names = ("frame", "kind", "scene", "from", "probe", "value", "invariant")
+        shown = (rgba_digest(image), *(tile.get(name) for name in names))
         if shown in self.seen:
             return
         self.seen.add(shown)
@@ -2178,6 +2179,8 @@ class TileWatch:
         if scene != left:
             self.entered = (scene, frame) if scene in self.tiles.authored - self.tiles.shot else None
             self.loaded = None
+            if scene in self.tiles.authored:
+                self.keep({**self.origin, "step": step, "scene": scene, "frame": frame}, False)
             if {scene, left} <= self.tiles.authored:
                 events.append({"kind": "transition", "from": left})
         if self.settled(values, before, frame):
@@ -2207,14 +2210,19 @@ class TileWatch:
         if events and events[0]["kind"] == "scene":
             self.tiles.shot.add(scene)
             self.entered = None
-            self.keep({**where, "scene": scene, "frame": frame})
+            self.keep({**where, "scene": scene, "frame": frame}, True)
         for event in events:
             self.tiles.add(self.emulator.screen.image, {**event, **where, "frame": frame, "scene": scene})
 
-    def keep(self, start: dict[str, Any]) -> None:
-        if (self.starts is not None and len(self.starts) < MAX_SMOKE_STARTS
-                and all(kept["scene"] != start["scene"] for kept in self.starts)):
-            self.starts.append({**start, "state": saved_state(self.emulator)})
+    def keep(self, start: dict[str, Any], settled: bool) -> None:
+        if self.starts is None:
+            return
+        kept = next((index for index, item in enumerate(self.starts) if item["scene"] == start["scene"]), None)
+        if kept is None and len(self.starts) < MAX_SMOKE_STARTS:
+            self.starts.append({})
+        elif kept is None or self.starts[kept]["settled"] or not settled:
+            return
+        self.starts[-1 if kept is None else kept] = {**start, "settled": settled, "state": saved_state(self.emulator)}
 
     def settled(self, values: list[int], before: list[int], frame: int) -> bool:
         if self.entered is None:
@@ -2249,7 +2257,8 @@ class GoalRun:
             emulator.tick(1, False, False)
         self.power_on = StartState(saved_state(emulator), frozenset())
         scene = reads.watch.read(self.memory)[reads.scene]
-        self.starts = [{"scene": scene, "frame": SMOKE_BOOT_FRAMES, "state": self.power_on.data}]
+        self.starts = None if "soak" not in request else [
+            {"scene": scene, "frame": SMOKE_BOOT_FRAMES, "settled": True, "state": self.power_on.data}]
 
     def load(self, start: StartState) -> None:
         self.emulator.load_state(io.BytesIO(start.data))
@@ -2426,22 +2435,20 @@ class SoakWatch:
 
     def check(self, scene: int, loading: bool, frame: int) -> tuple[str, str] | None:
         reads, memory = self.reads, self.memory
+        known = scene in reads.scenes
+        self.unknown = 0 if known else self.unknown + 1 if self.armed else 0
+        self.armed = self.armed or known or frame >= BAD_SCENE_ARMED_FRAME
+        if self.unknown == BAD_SCENE_FRAMES:
+            return "badScene", f"the scene pointer {scene:#08x} named no scene for {BAD_SCENE_FRAMES} frames"
         if reads.game_time is not None:
             now = reads.read(memory, reads.game_time)
             self.still, self.time = self.still + 1 if now == self.time else 0, now
-            if self.still == FROZEN_FRAMES:
-                return "frozen", f"_game_time stayed {now} for {FROZEN_FRAMES} frames"
+            if self.still >= FROZEN_FRAMES and known:
+                return "frozen", f"_game_time stayed {now} for {self.still} frames"
         locked = reads.read(memory, reads.live["lockState"]) != 0
         self.locked = self.locked + 1 if locked and not reads.waiting(memory, locked) else 0
         if self.locked == LOCKED_FRAMES:
             return "locked", f"a script held the player for {LOCKED_FRAMES} frames without waiting for input"
-        if scene not in reads.scenes:
-            self.unknown = self.unknown + 1 if self.armed else 0
-            self.armed = self.armed or frame >= BAD_SCENE_ARMED_FRAME
-            if self.unknown == BAD_SCENE_FRAMES:
-                return "badScene", f"the scene pointer {scene:#08x} named no scene for {BAD_SCENE_FRAMES} frames"
-            return None
-        self.unknown, self.armed = 0, True
         size = reads.sizes.get(scene)
         if size is None or loading or not reads.read(memory, reads.live["actorsLength"]):
             return None
@@ -2464,8 +2471,8 @@ class Soak:
     def run(self, starts: list[dict[str, Any]]) -> dict[str, Any]:
         soaked = 0
         try:
-            for index, start in enumerate(starts):
-                self.play(start, index > 0)
+            for start in starts:
+                self.play(start)
                 soaked += 1
         except GoalTimeLimit:
             pass
@@ -2480,14 +2487,14 @@ class Soak:
         if time.monotonic() >= self.deadline:
             raise GoalTimeLimit
 
-    def play(self, start: dict[str, Any], warm: bool) -> None:
+    def play(self, start: dict[str, Any]) -> None:
         origin = {key: start[key] for key in ("scene", "check", "step") if key in start}
         self.emulator.load_state(io.BytesIO(start["state"]))
         held = set(BUTTONS)
         change_buttons(self.emulator, held, set())
         rng = random.Random(f"{self.seed}:{start['scene']}")
         tiles = TileWatch(self.emulator, self.reads, self.tiles, {"start": origin}, start["frame"])
-        watch = SoakWatch(self.soak, self.emulator.memory, warm)
+        watch = SoakWatch(self.soak, self.emulator.memory, start["scene"] in self.soak.scenes)
         frame, end = start["frame"], start["frame"] + SMOKE_START_FRAMES
         while frame < end:
             move = rng.choice(self.soak.moves.get(tiles.values[self.reads.scene], REACH_MOVES["boot"]))

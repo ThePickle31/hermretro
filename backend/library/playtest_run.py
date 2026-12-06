@@ -309,13 +309,11 @@ def _kept(entry: dict, bindings: dict, rom_sha256: str, ran_at: int) -> dict:
 def next_step(answer: dict) -> str:
     """What the agent does with a run's answer."""
     steps = []
-    findings = (answer.get("smoke") or {}).get("findings")
-    if findings:
-        found = "; ".join(f"{finding['invariant']} in {finding['scene']} ({finding['detail']})" for finding in findings)
-        steps.append(
-            f"The soak found {found}. Each has its tile on the contact sheet: fix the game, rebuild and run "
-            "chromatic_playtest again."
-        )
+    smoke = answer.get("smoke") or {}
+    if smoke.get("findings"):
+        found = "; ".join(f"{item['invariant']} in {item['scene']} ({item['detail']})" for item in smoke["findings"])
+        shown = " Each has its tile on the contact sheet." if smoke["sheet"].get("status") == "saved" else ""
+        steps.append(f"The soak found {found}.{shown} Fix the game, rebuild and run chromatic_playtest again.")
     ended = (answer.get("endedSession") or {}).get("recording") or {}
     if ended.get("status") == "recording":
         steps.append(

@@ -29,6 +29,8 @@ def answer(structured: dict, *, error: bool = False, images: int = 0) -> dict:
 
 
 def clean_soak(arguments: dict) -> dict:
+    if arguments.get("soak") is not True or arguments["checks"]:
+        raise AssertionError(f"an emulator_smoke call no test scripted: {arguments}")
     rom = hashlib.sha256(Path(arguments["romPath"]).read_bytes()).hexdigest()
     soak = {"status": "ran", "starts": 1, "frames": 8000, "findings": [], "unvisited": []}
     return answer({"romSha256": rom, "checks": [], "soak": soak, "sheet": {"status": "none"}})

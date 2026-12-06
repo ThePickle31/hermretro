@@ -196,9 +196,10 @@ FINDING = {
 }
 
 
-def soaked(*findings, checks=(), rom=ROM_SHA, soak=None):
+def soaked(*findings, checks=(), rom=ROM_SHA, soak=None, sheet=None):
     shown = soak or {"status": "ran", "starts": 2, "frames": 16000, "findings": list(findings), "unvisited": ["Cellar"]}
-    return answer({"romSha256": rom, "checks": list(checks), "soak": shown, "sheet": {"status": "none"}})
+    structured = {"romSha256": rom, "checks": list(checks), "soak": shown, "sheet": sheet or {"status": "none"}}
+    return answer(structured, images=int(sheet is not None))
 
 
 class Soaks(PlaytestCase):
@@ -217,8 +218,10 @@ class Soaks(PlaytestCase):
                 "sheet": {"status": "none"},
             },
         )
-        self.assertTrue(ran["nextStep"].startswith(f"The soak found locked in Hall ({FINDING['detail']})."))
+        self.assertTrue(ran["nextStep"].startswith(f"The soak found locked in Hall ({FINDING['detail']}). Fix"))
         self.assertEqual(self.kept(), {"T1": "passed"})
+        shown = self.play(FakeEngine(emulator_smoke=[soaked(FINDING, sheet={"status": "rendered"})]))
+        self.assertIn("). Each has its tile on the contact sheet. Fix", shown["nextStep"])
 
     def test_a_game_with_no_test_plan_is_still_soaked(self):
         plan_checks.plan_path(self.root).unlink()
