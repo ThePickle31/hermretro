@@ -1,13 +1,14 @@
 import path from "node:path";
 import { textBoxFields } from "../authoring/dialogue.js";
 import { TILE_SIZE, loadDialogueFont } from "../authoring/dialogue-font.js";
+import { gameBringsCompilerInput } from "../build/build-directories.js";
 import { readProjectJson } from "../project/project-files.js";
 import { isObject } from "../shared/values.js";
 
 const SCREEN_WIDTH = 160;
 const FRAME_COLUMN = 19;
-const LAYOUT_CONTROL = /!F:|%f|\\/u;
-const CONTROL = /[$#%]|![SW]/u;
+const PAGE_CONTROL = /[#%\\]|!F:/u;
+const LINE_CONTROL = /\$|![SW]/u;
 
 function transparent({ data, width }, x, y) {
   const offset = (width * y + x) * 4;
@@ -22,6 +23,7 @@ function compiledWidth(image, index) {
   return inked.includes(true) ? inked.lastIndexOf(true) - inked.indexOf(true) + 1 : 0;
 }
 export async function compiledFont(inventory) {
+  if (await gameBringsCompilerInput(inventory.projectRoot)) return undefined;
   const { id, image, resourcePath } = await loadDialogueFont(inventory);
   const sidecar = await readProjectJson(
     inventory.projectRoot,
@@ -50,16 +52,18 @@ function room(command, args) {
 }
 function glyphWidths(font, line) {
   const codes = [...line].map((character) => character.codePointAt(0));
-  return codes.every((code) => code >= 32 && code < 127) ? codes.map((code) => font.widths[code - font.firstCode]) : [];
+  return codes.every((code) => code >= 32 && code < 127)
+    ? codes.map((code) => font.widths[code - font.firstCode]).filter((width) => width !== 0)
+    : [];
 }
 export function textOverflow(font, command, args) {
   const space = room(command, args);
   if (!space) return undefined;
   const lines = [args.text]
     .flat()
-    .filter((page) => typeof page === "string" && !LAYOUT_CONTROL.test(page))
+    .filter((page) => typeof page === "string" && !PAGE_CONTROL.test(page))
     .flatMap((page) => page.split("\n").map((line) => line.trimEnd()))
-    .filter((line) => !CONTROL.test(line));
+    .filter((line) => !LINE_CONTROL.test(line));
   for (const line of lines) {
     const widths = glyphWidths(font, line);
     if (widths.length === 0 || widths.includes(undefined)) continue;

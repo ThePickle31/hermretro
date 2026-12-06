@@ -16,7 +16,11 @@ const PLACING_EVENTS = new Set([
   "EVENT_ACTOR_SET_POSITION_RELATIVE",
   "EVENT_ACTOR_SET_POSITION_TO_VALUE",
 ]);
-const SHAPING_EVENTS = new Set(["EVENT_ACTOR_SET_COLLISION_BOX", "EVENT_ACTOR_SET_SPRITE"]);
+const SHAPING_EVENTS = new Set([
+  "EVENT_ACTOR_SET_COLLISION_BOX",
+  "EVENT_ACTOR_SET_MOVEMENT_SPEED",
+  "EVENT_ACTOR_SET_SPRITE",
+]);
 const HIDING_EVENTS = new Set(["EVENT_ACTOR_DEACTIVATE", "EVENT_ACTOR_HIDE"]);
 const HOLDING_EVENTS = new Set([
   "EVENT_GOTO_LABEL",
@@ -25,6 +29,7 @@ const HOLDING_EVENTS = new Set([
   "EVENT_LOOP",
   "EVENT_LOOP_FOR",
   "EVENT_LOOP_WHILE",
+  "EVENT_SAVE_DATA",
   "EVENT_SCENE_POP_ALL_STATE",
   "EVENT_SCENE_POP_STATE",
   "EVENT_SWITCH_SCENE",
@@ -112,6 +117,7 @@ async function halfHeightPlayers(inventory, sprites) {
 }
 async function wrappingPlayers(inventory, sprites, untouchedScenes) {
   if (
+    !(Number(inventory.settings?.startMoveSpeed) > 0) ||
     ((await engineField(inventory, "SHOOTER_MOVEMENT_TYPE")) ?? "MOVEMENT_TYPE_FREE") !== "MOVEMENT_TYPE_FREE" ||
     (await gameBringsCompilerInput(inventory.projectRoot))
   )

@@ -57824,71 +57824,10 @@ function scriptTiming(inventory, prefabs) {
 }
 
 // src/events/text-overflow.js
-import path51 from "node:path";
-var SCREEN_WIDTH3 = 160;
-var FRAME_COLUMN = 19;
-var LAYOUT_CONTROL = /!F:|%f|\\/u;
-var CONTROL = /[$#%]|![SW]/u;
-function transparent({ data, width }, x, y) {
-  const offset = (width * y + x) * 4;
-  return data[offset + 1] > 249 || data[offset] > 249 && data[offset + 2] > 249;
-}
-function compiledWidth(image, index) {
-  const left = index % (image.width / TILE_SIZE2) * TILE_SIZE2;
-  const top = Math.floor(index / (image.width / TILE_SIZE2)) * TILE_SIZE2;
-  const inked = Array.from(
-    { length: TILE_SIZE2 },
-    (_, x) => Array.from({ length: TILE_SIZE2 }, (_2, y) => !transparent(image, left + x, top + y)).some(Boolean)
-  );
-  return inked.includes(true) ? inked.lastIndexOf(true) - inked.indexOf(true) + 1 : 0;
-}
-async function compiledFont(inventory) {
-  const { id: id3, image, resourcePath } = await loadDialogueFont(inventory);
-  const sidecar = await readProjectJson(
-    inventory.projectRoot,
-    path51.join(inventory.projectRoot, resourcePath.replace(/\.png$/iu, ".json"))
-  ).catch(() => ({}));
-  const asset = inventory.assets.find((candidate) => candidate.id === id3);
-  if ([asset?.mapping, sidecar.mapping, sidecar.table].some((map2) => isObject2(map2) && Object.keys(map2).length > 0))
-    return void 0;
-  const glyphs = image.width / TILE_SIZE2 * (image.height / TILE_SIZE2);
-  return {
-    firstCode: image.height / TILE_SIZE2 < 16 ? 32 : 0,
-    widths: Array.from({ length: glyphs }, (_, index) => compiledWidth(image, index))
-  };
-}
-function room(command, args) {
-  if (command === "EVENT_TEXT" && !args.avatarId) {
-    const { textX, showFrame } = textBoxFields(args);
-    const column = Math.max(0, textX);
-    return showFrame && args.clearPrevious !== false && args.clearPrevious !== "false" ? { limit: (FRAME_COLUMN - column) * TILE_SIZE2, past: "covers the box's frame" } : { limit: SCREEN_WIDTH3 - column * TILE_SIZE2, past: "is off the screen" };
-  }
-  if (command === "EVENT_TEXT_DRAW" && args.location === "overlay" && Number.isSafeInteger(args.x))
-    return { limit: SCREEN_WIDTH3 - args.x * TILE_SIZE2, past: "is off the screen" };
-  return void 0;
-}
-function glyphWidths(font, line) {
-  const codes = [...line].map((character) => character.codePointAt(0));
-  return codes.every((code) => code >= 32 && code < 127) ? codes.map((code) => font.widths[code - font.firstCode]) : [];
-}
-function textOverflow(font, command, args) {
-  const space = room(command, args);
-  if (!space) return void 0;
-  const lines = [args.text].flat().filter((page) => typeof page === "string" && !LAYOUT_CONTROL.test(page)).flatMap((page) => page.split("\n").map((line) => line.trimEnd())).filter((line) => !CONTROL.test(line));
-  for (const line of lines) {
-    const widths = glyphWidths(font, line);
-    if (widths.length === 0 || widths.includes(void 0)) continue;
-    const width = widths.reduce((sum, each) => sum + each, 0);
-    if (width - widths.at(-1) >= space.limit) return { line, width, ...space };
-  }
-  return void 0;
-}
-
-// src/graphics/player-bounds.js
-import path53 from "node:path";
+import path52 from "node:path";
 
 // src/build/build-directories.js
-import path52 from "node:path";
+import path51 from "node:path";
 import { lstat as lstat20, realpath as realpath22, mkdtemp as mkdtemp2, rm as rm5, readdir as readdir11, readFile as readFile11, mkdir as mkdir10, writeFile } from "node:fs/promises";
 import os2 from "node:os";
 import { createHash as createHash22, randomUUID as randomUUID6 } from "node:crypto";
@@ -57896,9 +57835,9 @@ import { writeFileSync } from "node:fs";
 async function trustedTemporaryParent(candidate, projectRoot) {
   try {
     assertSafePlatformPath(candidate);
-    const absolute = path52.resolve(candidate);
+    const absolute = path51.resolve(candidate);
     const requested = await lstat20(absolute);
-    if (requested.isSymbolicLink() && (process.platform === "win32" || absolute !== path52.resolve("/tmp"))) return null;
+    if (requested.isSymbolicLink() && (process.platform === "win32" || absolute !== path51.resolve("/tmp"))) return null;
     const canonical2 = await realpath22(absolute);
     if (isInside(projectRoot, canonical2)) return null;
     const metadata2 = await lstat20(canonical2);
@@ -57917,9 +57856,9 @@ async function trustedTemporaryParent(candidate, projectRoot) {
 async function selectTrustedTemporaryParent(projectRoot) {
   const considered = /* @__PURE__ */ new Set();
   const localApplicationData = process.platform === "win32" ? configuredEnvironmentValue("LOCALAPPDATA") : void 0;
-  const candidates = process.platform === "win32" ? [...localApplicationData ? [path52.join(localApplicationData, "Temp")] : [], os2.tmpdir()] : [os2.tmpdir(), "/tmp"];
+  const candidates = process.platform === "win32" ? [...localApplicationData ? [path51.join(localApplicationData, "Temp")] : [], os2.tmpdir()] : [os2.tmpdir(), "/tmp"];
   for (const candidate of candidates) {
-    const absolute = path52.resolve(candidate);
+    const absolute = path51.resolve(candidate);
     const deduplicated = process.platform === "win32" ? absolute.toLowerCase() : absolute;
     if (considered.has(deduplicated)) continue;
     considered.add(deduplicated);
@@ -57930,10 +57869,10 @@ async function selectTrustedTemporaryParent(projectRoot) {
 }
 async function createIsolatedBuildDirectory(projectRoot) {
   const temporaryParent = await selectTrustedTemporaryParent(projectRoot);
-  const temporaryDirectory = await mkdtemp2(path52.join(temporaryParent, "gbs-"));
+  const temporaryDirectory = await mkdtemp2(path51.join(temporaryParent, "gbs-"));
   try {
     const existing = await lstat20(temporaryDirectory);
-    if (existing.isSymbolicLink() || !existing.isDirectory() || !samePlatformPath(await realpath22(temporaryDirectory), temporaryDirectory) || !samePlatformPath(path52.dirname(temporaryDirectory), temporaryParent) || isInside(projectRoot, temporaryDirectory)) {
+    if (existing.isSymbolicLink() || !existing.isDirectory() || !samePlatformPath(await realpath22(temporaryDirectory), temporaryDirectory) || !samePlatformPath(path51.dirname(temporaryDirectory), temporaryParent) || isInside(projectRoot, temporaryDirectory)) {
       throw new Error(
         `game-build temporary build directory is not a secure owned system directory: ${temporaryDirectory}`
       );
@@ -57946,9 +57885,9 @@ async function createIsolatedBuildDirectory(projectRoot) {
   }
 }
 async function removeIsolatedBuildDirectory(directory, projectRoot) {
-  const expectedParent = path52.dirname(directory);
+  const expectedParent = path51.dirname(directory);
   const trustedParent = await trustedTemporaryParent(expectedParent, projectRoot);
-  if (trustedParent === null || !samePlatformPath(trustedParent, expectedParent) || !/^gbs-[A-Za-z0-9]{6}$/.test(path52.basename(directory))) {
+  if (trustedParent === null || !samePlatformPath(trustedParent, expectedParent) || !/^gbs-[A-Za-z0-9]{6}$/.test(path51.basename(directory))) {
     throw new Error(`Refusing to remove an unexpected game-build temporary directory: ${directory}`);
   }
   const existing = await lstat20(directory);
@@ -57977,18 +57916,18 @@ function claimIsAlive(pid) {
 }
 async function clearSharedBuildDirectory(directory) {
   for (const entry of await readdir11(directory)) {
-    if (!sharedBuildKeeps(entry)) await rm5(path52.join(directory, entry), { recursive: true, force: true });
+    if (!sharedBuildKeeps(entry)) await rm5(path51.join(directory, entry), { recursive: true, force: true });
   }
 }
 async function gameBringsCompilerInput(projectDirectory) {
   try {
-    await lstat20(path52.join(projectDirectory, "assets", "engine"));
+    await lstat20(path51.join(projectDirectory, "assets", "engine"));
     return true;
   } catch (error62) {
     if (!isSystemError(error62, "ENOENT")) throw error62;
   }
   try {
-    return (await readdir11(path52.join(projectDirectory, "plugins"), { withFileTypes: true })).some(
+    return (await readdir11(path51.join(projectDirectory, "plugins"), { withFileTypes: true })).some(
       (entry) => !entry.isFile()
     );
   } catch (error62) {
@@ -57997,12 +57936,12 @@ async function gameBringsCompilerInput(projectDirectory) {
   }
 }
 async function sharedBuildToolchain(gbStudioCli) {
-  const studio = path52.resolve(path52.dirname(gbStudioCli), "..", "..");
+  const studio = path51.resolve(path51.dirname(gbStudioCli), "..", "..");
   const parts = [
     gbStudioCli,
-    path52.join(path52.dirname(gbStudioCli), "buildWorker.js"),
-    path52.join(studio, "appData", "engine"),
-    path52.join(studio, "buildTools", `${process.platform}-${process.arch}`)
+    path51.join(path51.dirname(gbStudioCli), "buildWorker.js"),
+    path51.join(studio, "appData", "engine"),
+    path51.join(studio, "buildTools", `${process.platform}-${process.arch}`)
   ];
   const hash3 = createHash22("sha256");
   const add = async (candidate) => {
@@ -58012,7 +57951,7 @@ async function sharedBuildToolchain(gbStudioCli) {
     if (metadata2.isDirectory()) {
       const entries2 = (await readdir11(candidate)).sort((left, right) => left < right ? -1 : left > right ? 1 : 0);
       for (const entry of entries2) {
-        if (!await add(path52.join(candidate, entry))) return false;
+        if (!await add(path51.join(candidate, entry))) return false;
       }
     } else if (metadata2.isFile()) {
       hash3.update(await readFile11(candidate)).update("\0");
@@ -58038,7 +57977,7 @@ async function sharedCacheState(directory, state3 = /* @__PURE__ */ new Map()) {
     throw error62;
   }
   for (const entry of entries2) {
-    const candidate = path52.join(directory, entry.name);
+    const candidate = path51.join(directory, entry.name);
     if (entry.isDirectory()) {
       await sharedCacheState(candidate, state3);
     } else {
@@ -58049,14 +57988,14 @@ async function sharedCacheState(directory, state3 = /* @__PURE__ */ new Map()) {
   return state3;
 }
 async function claimSharedBuildDirectory(projectRoot, projectFile, gbStudioCli) {
-  if (process.platform === "win32" || typeof process.getuid !== "function" || await gameBringsCompilerInput(path52.dirname(projectFile)))
+  if (process.platform === "win32" || typeof process.getuid !== "function" || await gameBringsCompilerInput(path51.dirname(projectFile)))
     return void 0;
   const toolchain = await sharedBuildToolchain(gbStudioCli);
   if (toolchain === void 0) return void 0;
   const uid = process.getuid();
   const temporaryParent = await selectTrustedTemporaryParent(projectRoot);
   const name3 = createHash22("sha256").update(`${uid}\0${projectFile}`).digest("hex").slice(0, 6);
-  const directory = path52.join(temporaryParent, `gbs_${name3}`);
+  const directory = path51.join(temporaryParent, `gbs_${name3}`);
   try {
     await mkdir10(directory, { mode: 448 });
   } catch (error62) {
@@ -58066,14 +58005,14 @@ async function claimSharedBuildDirectory(projectRoot, projectFile, gbStudioCli) 
   if (existing.isSymbolicLink() || !existing.isDirectory() || existing.uid !== uid || (existing.mode & 63) !== 0 || !samePlatformPath(await realpath22(directory), directory) || isInside(projectRoot, directory)) {
     return void 0;
   }
-  const claim2 = path52.join(directory, `.claim-${process.pid}-${randomUUID6()}`);
+  const claim2 = path51.join(directory, `.claim-${process.pid}-${randomUUID6()}`);
   await writeFile(claim2, "", { flag: "wx", mode: 384 });
   try {
     for (let others = true; others; ) {
       others = false;
       for (const entry of await readdir11(directory)) {
         const owner3 = SHARED_BUILD_CLAIM.exec(entry);
-        const other = path52.join(directory, entry);
+        const other = path51.join(directory, entry);
         if (!owner3 || other === claim2) continue;
         others = true;
         if (claimIsAlive(Number(owner3[1]))) {
@@ -58083,18 +58022,18 @@ async function claimSharedBuildDirectory(projectRoot, projectFile, gbStudioCli) 
         await rm5(other, { force: true });
       }
     }
-    const cache = path52.join(directory, SHARED_BUILD_CACHE);
-    const unfinished = await exists2(path52.join(directory, SHARED_BUILD_UNFINISHED));
-    const recorded = await readFile11(path52.join(directory, SHARED_BUILD_TOOLCHAIN), "utf8").catch(() => "");
+    const cache = path51.join(directory, SHARED_BUILD_CACHE);
+    const unfinished = await exists2(path51.join(directory, SHARED_BUILD_UNFINISHED));
+    const recorded = await readFile11(path51.join(directory, SHARED_BUILD_TOOLCHAIN), "utf8").catch(() => "");
     if (unfinished || recorded !== toolchain) await rm5(cache, { recursive: true, force: true });
     await clearSharedBuildDirectory(directory);
-    await writeFile(path52.join(directory, SHARED_BUILD_TOOLCHAIN), toolchain, { mode: 384 });
-    await writeFile(path52.join(directory, SHARED_BUILD_UNFINISHED), "", { mode: 384 });
-    const engineSources = path52.join(path52.dirname(gbStudioCli), "..", "..", "appData", "engine", "gbvm", "src");
+    await writeFile(path51.join(directory, SHARED_BUILD_TOOLCHAIN), toolchain, { mode: 384 });
+    await writeFile(path51.join(directory, SHARED_BUILD_UNFINISHED), "", { mode: 384 });
+    const engineSources = path51.join(path51.dirname(gbStudioCli), "..", "..", "appData", "engine", "gbvm", "src");
     return {
       directory,
       claim: claim2,
-      projectDirectory: path52.dirname(projectFile),
+      projectDirectory: path51.dirname(projectFile),
       engineSources,
       cacheBefore: await sharedCacheState(cache)
     };
@@ -58105,33 +58044,33 @@ async function claimSharedBuildDirectory(projectRoot, projectFile, gbStudioCli) 
   }
 }
 function claimSharedBuildForCompiler(shared, pid) {
-  const claim2 = path52.join(shared.directory, `.claim-${pid}-${randomUUID6()}`);
+  const claim2 = path51.join(shared.directory, `.claim-${pid}-${randomUUID6()}`);
   writeFileSync(claim2, "", { flag: "wx", mode: 384 });
   shared.compilerClaim = { claim: claim2, pid };
 }
 async function keepOnlyEngineObjects(shared) {
-  const build2 = path52.join(shared.directory, "_gbsbuild");
+  const build2 = path51.join(shared.directory, "_gbsbuild");
   const engineObjects = /* @__PURE__ */ new Set();
   const collect = async (relative6) => {
     let entries2;
     try {
-      entries2 = await readdir11(path52.join(build2, "src", relative6), { withFileTypes: true });
+      entries2 = await readdir11(path51.join(build2, "src", relative6), { withFileTypes: true });
     } catch (error62) {
       if (isSystemError(error62, "ENOENT")) return;
       throw error62;
     }
     for (const entry of entries2) {
-      const name3 = path52.join(relative6, entry.name);
+      const name3 = path51.join(relative6, entry.name);
       if (entry.isDirectory()) {
         if (name3 !== "data") await collect(name3);
-      } else if (/\.[cs]$/.test(entry.name) && await exists2(path52.join(shared.engineSources, name3))) {
-        const object6 = await readFile11(path52.join(build2, "obj", `${entry.name.slice(0, -2)}.o`)).catch(() => void 0);
+      } else if (/\.[cs]$/.test(entry.name) && await exists2(path51.join(shared.engineSources, name3))) {
+        const object6 = await readFile11(path51.join(build2, "obj", `${entry.name.slice(0, -2)}.o`)).catch(() => void 0);
         if (object6) engineObjects.add(object6.toString("base64"));
       }
     }
   };
   await collect("");
-  for (const file3 of (await sharedCacheState(path52.join(shared.directory, SHARED_BUILD_CACHE))).keys()) {
+  for (const file3 of (await sharedCacheState(path51.join(shared.directory, SHARED_BUILD_CACHE))).keys()) {
     if (!engineObjects.has((await readFile11(file3)).toString("base64"))) await rm5(file3, { force: true });
   }
 }
@@ -58145,11 +58084,11 @@ async function releaseSharedBuildDirectory(shared, compilerSucceeded) {
   try {
     if (shared.compilerClaim && claimIsAlive(shared.compilerClaim.pid)) return;
     if (compilerSucceeded && await gameBringsCompilerInput(shared.projectDirectory)) {
-      await rm5(path52.join(shared.directory, SHARED_BUILD_CACHE), { recursive: true, force: true });
+      await rm5(path51.join(shared.directory, SHARED_BUILD_CACHE), { recursive: true, force: true });
     } else if (compilerSucceeded) {
       await keepOnlyEngineObjects(shared);
     } else {
-      const cacheAfter = await sharedCacheState(path52.join(shared.directory, SHARED_BUILD_CACHE));
+      const cacheAfter = await sharedCacheState(path51.join(shared.directory, SHARED_BUILD_CACHE));
       for (const [file3, state3] of cacheAfter) {
         if (shared.cacheBefore.get(file3) !== state3) await rm5(file3, { force: true });
       }
@@ -58161,7 +58100,69 @@ async function releaseSharedBuildDirectory(shared, compilerSucceeded) {
   }
 }
 
+// src/events/text-overflow.js
+var SCREEN_WIDTH3 = 160;
+var FRAME_COLUMN = 19;
+var PAGE_CONTROL = /[#%\\]|!F:/u;
+var LINE_CONTROL = /\$|![SW]/u;
+function transparent({ data, width }, x, y) {
+  const offset = (width * y + x) * 4;
+  return data[offset + 1] > 249 || data[offset] > 249 && data[offset + 2] > 249;
+}
+function compiledWidth(image, index) {
+  const left = index % (image.width / TILE_SIZE2) * TILE_SIZE2;
+  const top = Math.floor(index / (image.width / TILE_SIZE2)) * TILE_SIZE2;
+  const inked = Array.from(
+    { length: TILE_SIZE2 },
+    (_, x) => Array.from({ length: TILE_SIZE2 }, (_2, y) => !transparent(image, left + x, top + y)).some(Boolean)
+  );
+  return inked.includes(true) ? inked.lastIndexOf(true) - inked.indexOf(true) + 1 : 0;
+}
+async function compiledFont(inventory) {
+  if (await gameBringsCompilerInput(inventory.projectRoot)) return void 0;
+  const { id: id3, image, resourcePath } = await loadDialogueFont(inventory);
+  const sidecar = await readProjectJson(
+    inventory.projectRoot,
+    path52.join(inventory.projectRoot, resourcePath.replace(/\.png$/iu, ".json"))
+  ).catch(() => ({}));
+  const asset = inventory.assets.find((candidate) => candidate.id === id3);
+  if ([asset?.mapping, sidecar.mapping, sidecar.table].some((map2) => isObject2(map2) && Object.keys(map2).length > 0))
+    return void 0;
+  const glyphs = image.width / TILE_SIZE2 * (image.height / TILE_SIZE2);
+  return {
+    firstCode: image.height / TILE_SIZE2 < 16 ? 32 : 0,
+    widths: Array.from({ length: glyphs }, (_, index) => compiledWidth(image, index))
+  };
+}
+function room(command, args) {
+  if (command === "EVENT_TEXT" && !args.avatarId) {
+    const { textX, showFrame } = textBoxFields(args);
+    const column = Math.max(0, textX);
+    return showFrame && args.clearPrevious !== false && args.clearPrevious !== "false" ? { limit: (FRAME_COLUMN - column) * TILE_SIZE2, past: "covers the box's frame" } : { limit: SCREEN_WIDTH3 - column * TILE_SIZE2, past: "is off the screen" };
+  }
+  if (command === "EVENT_TEXT_DRAW" && args.location === "overlay" && Number.isSafeInteger(args.x))
+    return { limit: SCREEN_WIDTH3 - args.x * TILE_SIZE2, past: "is off the screen" };
+  return void 0;
+}
+function glyphWidths(font, line) {
+  const codes = [...line].map((character) => character.codePointAt(0));
+  return codes.every((code) => code >= 32 && code < 127) ? codes.map((code) => font.widths[code - font.firstCode]).filter((width) => width !== 0) : [];
+}
+function textOverflow(font, command, args) {
+  const space = room(command, args);
+  if (!space) return void 0;
+  const lines = [args.text].flat().filter((page) => typeof page === "string" && !PAGE_CONTROL.test(page)).flatMap((page) => page.split("\n").map((line) => line.trimEnd())).filter((line) => !LINE_CONTROL.test(line));
+  for (const line of lines) {
+    const widths = glyphWidths(font, line);
+    if (widths.length === 0 || widths.includes(void 0)) continue;
+    const width = widths.reduce((sum, each) => sum + each, 0);
+    if (width - widths.at(-1) >= space.limit) return { line, width, ...space };
+  }
+  return void 0;
+}
+
 // src/graphics/player-bounds.js
+import path53 from "node:path";
 var SCREEN_TILES_WIDE = 20;
 var WRAPPED_X = 2048;
 var PLACING_EVENTS = /* @__PURE__ */ new Set([
@@ -58173,7 +58174,11 @@ var PLACING_EVENTS = /* @__PURE__ */ new Set([
   "EVENT_ACTOR_SET_POSITION_RELATIVE",
   "EVENT_ACTOR_SET_POSITION_TO_VALUE"
 ]);
-var SHAPING_EVENTS = /* @__PURE__ */ new Set(["EVENT_ACTOR_SET_COLLISION_BOX", "EVENT_ACTOR_SET_SPRITE"]);
+var SHAPING_EVENTS = /* @__PURE__ */ new Set([
+  "EVENT_ACTOR_SET_COLLISION_BOX",
+  "EVENT_ACTOR_SET_MOVEMENT_SPEED",
+  "EVENT_ACTOR_SET_SPRITE"
+]);
 var HIDING_EVENTS = /* @__PURE__ */ new Set(["EVENT_ACTOR_DEACTIVATE", "EVENT_ACTOR_HIDE"]);
 var HOLDING_EVENTS = /* @__PURE__ */ new Set([
   "EVENT_GOTO_LABEL",
@@ -58182,6 +58187,7 @@ var HOLDING_EVENTS = /* @__PURE__ */ new Set([
   "EVENT_LOOP",
   "EVENT_LOOP_FOR",
   "EVENT_LOOP_WHILE",
+  "EVENT_SAVE_DATA",
   "EVENT_SCENE_POP_ALL_STATE",
   "EVENT_SCENE_POP_STATE",
   "EVENT_SWITCH_SCENE"
@@ -58242,7 +58248,7 @@ async function halfHeightPlayers(inventory, sprites) {
   );
 }
 async function wrappingPlayers(inventory, sprites, untouchedScenes) {
-  if ((await engineField(inventory, "SHOOTER_MOVEMENT_TYPE") ?? "MOVEMENT_TYPE_FREE") !== "MOVEMENT_TYPE_FREE" || await gameBringsCompilerInput(inventory.projectRoot))
+  if (!(Number(inventory.settings?.startMoveSpeed) > 0) || (await engineField(inventory, "SHOOTER_MOVEMENT_TYPE") ?? "MOVEMENT_TYPE_FREE") !== "MOVEMENT_TYPE_FREE" || await gameBringsCompilerInput(inventory.projectRoot))
     return [];
   const open34 = (scene) => Number(scene.width) === SCREEN_TILES_WIDE && untouchedScenes.has(scene.id) && decodeCollisions2(scene, scene.width * scene.height).every((cell) => cell === 0);
   return [...playerSprites(inventory, sprites, "SHMUP", open34)].filter(([id3]) => sprites.get(id3).boundsX > 0).map(([id3, scenes]) => {

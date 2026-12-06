@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { PNG } from "pngjs";
@@ -12,7 +12,7 @@ import { copyStarter } from "./support.mjs";
 
 const FONT = {
   firstCode: 32,
-  widths: Array.from({ length: 95 }, (_, index) => (String.fromCodePoint(32 + index) === "i" ? 4 : 8)),
+  widths: Array.from({ length: 95 }, (_, index) => ({ i: 4, "~": 0 })[String.fromCodePoint(32 + index)] ?? 8),
 };
 const BANNER = "THUNDERHEAD! +1 LIFE";
 const LINE = "Hold A: shoot seeds";
@@ -89,6 +89,11 @@ test("a line that fits, or whose last glyph starts inside the box, is not report
   assert.equal(overflows([say(`${"i".repeat(36)}W`)]).length, 1);
 });
 
+test("a glyph with no pixels at the end of a line draws nothing, so it does not count as the last glyph", () => {
+  assert.deepEqual(overflows([overlay(`${"A".repeat(19)}~`)]), []);
+  assert.equal(overflows([overlay(`${"A".repeat(19)}~A`)]).length, 1);
+});
+
 test("a long page in a short box scrolls, and background text is not judged", () => {
   assert.deepEqual(overflows([say("One\nTwo\nThree\nFour\nFive", { textHeight: 3 }), overlay(BANNER, 1, "background")]), []);
 });
@@ -102,6 +107,8 @@ test("a line with a token or control, or a glyph outside the font, is not report
 test("a font or position control earlier in a page leaves the page's later lines unjudged", () => {
   for (const control of ["!F:narrow!", "%f$00$", "\\003\\001\\001"])
     assert.deepEqual(overflows([say(`${control}SMALL\n${LINE}`), overlay(`${control}A\n${BANNER}`)]), [], control);
+  for (const character of ["#00#", "%c$00$"])
+    assert.deepEqual(overflows([say(`${character}\n${LINE}`)]), [], character);
   assert.equal(overflows([say(`HAVE $00$\n${LINE}`)]).length, 1);
   assert.equal(overflows([say([`!F:narrow!SMALL`, LINE])]).length, 1);
 });
@@ -162,6 +169,14 @@ test("glyph widths are the compiler's: transparent columns are trimmed from both
   const stock = await compiledFont(await inventoryProject(await copyStarter(t)));
   assert.deepEqual([stock.firstCode, stock.widths[33]], [32, 8]);
   assert.equal(overflows([say(LINE.toUpperCase())], { font: stock }).length, 1);
+});
+
+test("a game that brings its own engine code or a plugin may draw text its own way, so it is not measured", async (t) => {
+  for (const folder of ["assets/engine", "plugins/kit"]) {
+    const project = await copyStarter(t);
+    await mkdir(path.join(path.dirname(project), folder), { recursive: true });
+    assert.equal(await compiledFont(await inventoryProject(project)), undefined, folder);
+  }
 });
 
 test("a font that maps its characters itself is not measured", async (t) => {

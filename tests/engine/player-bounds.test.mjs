@@ -130,7 +130,7 @@ test("a one-screen shooter player whose box starts right of its position is repo
   assert.equal(found[0].suggestedAction, "Start its box at its left edge: sprite_edit with boundsX 0.");
 });
 
-test("a box at the sprite's left edge, a wall, a wider scene or locked movement is not reported", async (t) => {
+test("a box at the sprite's left edge, a wall, a wider scene, locked movement or a player with no speed is not reported", async (t) => {
   assert.deepEqual(await warnings(await shooter(t, {}, { boundsX: 0 })), []);
   assert.deepEqual(await warnings(await shooter(t, { collisions: "0f!" })), []);
   assert.deepEqual(await warnings(await shooter(t, { width: 21 })), []);
@@ -140,6 +140,9 @@ test("a box at the sprite's left edge, a wall, a wider scene or locked movement 
       "MOVEMENT_TYPE_LOCK_PERPENDICULAR";
   });
   assert.deepEqual(await warnings(locked), []);
+  const still = await shooter(t);
+  await edit(path.dirname(still), "project/settings.gbsres", (settings) => Object.assign(settings, { startMoveSpeed: 0 }));
+  assert.deepEqual(await warnings(still), []);
 });
 
 test("a script that may move, resprite or rebox the player, binds Left, or cannot be read leaves it quiet", async (t) => {
@@ -154,6 +157,8 @@ test("a script that may move, resprite or rebox the player, binds Left, or canno
     event("hide", "EVENT_ACTOR_HIDE", { actorId: "player" }),
     event("loop", "EVENT_LOOP", {}, { true: [event("wait", "EVENT_WAIT", {})] }),
     event("leave", "EVENT_SWITCH_SCENE", { sceneId: "elsewhere" }),
+    event("save", "EVENT_SAVE_DATA", {}, { true: [event("next", "EVENT_SWITCH_SCENE", { sceneId: "elsewhere" })] }),
+    event("still", "EVENT_ACTOR_SET_MOVEMENT_SPEED", { actorId: "player", speed: 0 }),
   ])
     assert.deepEqual(await warnings(await shooter(t, { script: [found] })), [], found.command);
 });

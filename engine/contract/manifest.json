@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 436,
  "symlink_count": 0,
- "total_bytes": 33251908,
+ "total_bytes": 33252447,
  "suffix_counts": {
   ".js": 250,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "a934d2af5b32a408a79dbb6c463089a8175a0f48d7a3f6394e87147b65ef5954",
+ "aggregate_sha256": "4fd0db1d20190cb87f3198b368db06342f4f3784b0b692ede67c21e8e01e3827",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3362746,
+   "size": 3362970,
    "mode": "0o644",
-   "sha256": "f9d3554d588adbd3ceaa63d303766fe5768988a00edcff76fb40cba056c6ca2c"
+   "sha256": "027930293d48f788a45d6fb143c7946f0ecb0c0845fb709fbd88dc1bba7c4974"
   },
   {
    "path": "docs/agent-guide.md",
@@ -2159,9 +2159,9 @@
   {
    "path": "src/events/text-overflow.js",
    "type": "file",
-   "size": 3276,
+   "size": 3470,
    "mode": "0o644",
-   "sha256": "8214fae81567e1b6670971ab7969f3e23f942a61698caf0d6e0cc7b9de4c94fb"
+   "sha256": "004f0aff1987f70b8a87735e7c99cc26d7bf4a3f39c92e1796b4b2ebc119515d"
   },
   {
    "path": "src/graphics/background-palettes.js",
@@ -2208,9 +2208,9 @@
   {
    "path": "src/graphics/player-bounds.js",
    "type": "file",
-   "size": 5901,
+   "size": 6022,
    "mode": "0o644",
-   "sha256": "834b22c7f39c3bcbc10688d3b8f56c458bacc89ff778a63a91cfe51dbf9c28ce"
+   "sha256": "cfcb87a9d4dc61991103a6999a055b4c5ac458371e82b2088f81cf1b90ff0361"
   },
   {
    "path": "src/graphics/scene-graphics.js",
