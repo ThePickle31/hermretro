@@ -73,7 +73,7 @@ overrides; any other field has GB Studio's default.
 - **Refusals:** `PROJECT_SELECTION_REQUIRED`: create or select the project first. `INVALID_INPUT`: a `fieldIds` entry is
   repeated or blank.
 - **Example:** `chromatic_engine_field_inspect {"fieldIds": ["plat_jump_vel", "plat_walk_vel"]}`
-- **More:** [scene types](../scene-types.md).
+- **More:** [platformer](../platformer.md), [top-down](../top-down.md), [shoot-'em-up](../shoot-em-up.md).
 
 ## `chromatic_engine_field_update`
 
@@ -88,5 +88,4 @@ Sets engine-field values, changing an existing override or adding one. Checkbox 
   other than 0 or 1, a value of the wrong type, or a non-integer number. `DUPLICATE_ENGINE_FIELD_ID`: an id given
   twice.
 - **Example:** `chromatic_engine_field_update {"updates": [{"id": "plat_jump_vel", "value": 20000}], "expectedRevision": "<revision>"}`
-- **More:** [scene types](../scene-types.md), [platformer](../scene-types.md#platformer),
-  [top-down grid](../scene-types.md#top-down-grid).
+- **More:** [platformer](../platformer.md), [top-down](../top-down.md), [shoot-'em-up](../shoot-em-up.md).

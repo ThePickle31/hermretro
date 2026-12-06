@@ -12,7 +12,7 @@ from tests.acceptance.fixture import OWNER_E, structured
 
 ROOT = Path(__file__).resolve().parents[2]
 RECIPE_PAGES = [
-    ROOT / "skills" / "game-development" / "references" / page for page in ("event-cookbook.md", "scene-types.md")
+    ROOT / "skills" / "game-development" / "references" / page for page in ("event-cookbook.md", "shooting.md")
 ]
 WARNINGS = {"TEXT_IN_LOGO_SCENE", "TEXT_VARIABLE_TOKEN", "ACTORS_OVER_MENU", "DEPRECATED_EVENT"}
 

@@ -31,7 +31,7 @@ the game type and colour mode you choose. Needs no compiler or emulator.
   folder; leave `destinationPath` out. `PROJECT_ALREADY_EXISTS`: the `destinationPath` you gave exists; the engine
   creates only a new folder.
 - **Example:** `chromatic_project_create_blank {"name": "Tabby Meadow", "gameType": "TOPDOWN", "colorMode": "color", "select": true}`
-- **More:** [create a project](../project-selection.md#create-a-project), [scene types](../scene-types.md).
+- **More:** [create a project](../project-selection.md#create-a-project), scene types: [platformer](../platformer.md), [top-down](../top-down.md), [shoot-'em-up](../shoot-em-up.md).
 
 ## `chromatic_project_create`
 

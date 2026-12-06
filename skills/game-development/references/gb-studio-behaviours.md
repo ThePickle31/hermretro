@@ -87,7 +87,7 @@ How GB Studio's compiler and engine behave in ways that build without an error b
   never hit. A projectile whose mask is `player` runs the scene's `playerHit1Script` to `playerHit3Script` for its
   group instead, even during the 20 frames after a touch. A hit is ignored only while the actor's hit script from
   an earlier one is still running, and a script that never waits ends in the same frame (the projectile still
-  vanishes unless `destroyOnHit` is false). Recipes: [shooting](scene-types.md#shooting).
+  vanishes unless `destroyOnHit` is false). Recipes: [shooting](shooting.md).
 - **Script keys.** GB Studio compiles only these: an actor's `script`, `startScript`, `updateScript`,
   `hit1Script`, `hit2Script`, `hit3Script`; a scene's `script`, `playerHit1Script`, `playerHit2Script`,
   `playerHit3Script`; a trigger's `script` (on enter) and `leaveScript`. The script tools answer `SCRIPT_NOT_FOUND`
