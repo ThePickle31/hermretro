@@ -5,6 +5,7 @@ import { RPC_BENCHMARK_EXPORT, RPC_BENCHMARK_RUN_START, RPC_BENCHMARK_RUN_STOP }
 import { useNow } from '#shared/ui/time.js'
 import { PlayButton } from './play-view.js'
 import { batchDate, batchTitle, best, duration, METRICS, share, toolRows, usd, verdicts } from './numbers.js'
+import { useDeleteBatches } from './delete-batches.js'
 import { RunCart, RunName, RunState } from './run-cart.js'
 import { Stars } from './stars.js'
 import { useStoreChange } from './use-store-change.js'
@@ -94,6 +95,12 @@ function Tools({ runs, labels }) {
  *  page's: the same start asked twice makes one batch) and what to tell the page when it has started. */
 export function BatchView({ ctx, target, store, batch, labels, catalog, marks, onBack, onPlay, onRun, refresh, reread, again }) {
   const change = useStoreChange({ call: target.call, store, reread })
+  const deletion = useDeleteBatches({ target, store, reread, onDeleted: () => {
+    refresh()
+    onBack()
+  } })
+  const busy = change.busy || deletion.busy
+  const problem = change.problem || deletion.problem
   const running = batch.state === 'running'
   const now = useNow(running)
   const { runs } = batch
@@ -140,12 +147,13 @@ export function BatchView({ ctx, target, store, batch, labels, catalog, marks, o
           jsx('span', { className: 'cs-bm-note', children: batchDate(batch) }),
           jsx('span', { className: 'cs-bm-grow' }),
           jsx('span', { className: 'cs-bm-state', 'data-state': batch.state, children: running ? `Running · ${Math.min(done + 1, runs.length)} of ${runs.length}` : batch.state }),
-          running ? jsx(Button, { disabled: change.busy, onClick: stop, size: 'sm', variant: 'outline', children: 'Stop' }) : null,
-          running ? null : jsx(Button, { disabled: change.busy, onClick: exportBatch, size: 'sm', variant: 'outline', children: 'Export' }),
-          running ? null : jsx(Button, { disabled: change.busy || again.off, onClick: runAgain, size: 'sm', variant: 'default', children: 'Run again' })
+          running ? jsx(Button, { disabled: busy, onClick: stop, size: 'sm', variant: 'outline', children: 'Stop' }) : null,
+          running ? null : jsx(Button, { disabled: busy, onClick: exportBatch, size: 'sm', variant: 'outline', children: 'Export' }),
+          running ? null : jsx(Button, { disabled: busy, onClick: () => deletion.ask([batch.id], batchTitle(batch)), size: 'sm', variant: 'outline', children: 'Delete' }),
+          running ? null : jsx(Button, { disabled: busy || again.off, onClick: runAgain, size: 'sm', variant: 'default', children: 'Run again' })
         ]
       }),
-      change.problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: change.problem }) : null,
+      problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: problem }) : null,
       running ? null : jsx(Verdicts, { labels, runs }),
       jsx('div', {
         className: 'cs-bm-scroll',
@@ -193,7 +201,8 @@ export function BatchView({ ctx, target, store, batch, labels, catalog, marks, o
           ]
         })
       }),
-      running ? null : jsx('div', { className: 'cs-bm-scroll', children: jsx(Tools, { labels, runs }) })
+      running ? null : jsx('div', { className: 'cs-bm-scroll', children: jsx(Tools, { labels, runs }) }),
+      deletion.dialog
     ]
   })
 }

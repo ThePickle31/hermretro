@@ -10,10 +10,11 @@ profile, with everything about each run, and the game it made, in the batch's ow
 - RPCs (`rpcs.py`): `benchmark`, `benchmark_prompt_save`, `benchmark_prompt_delete`, `benchmark_setup_save`,
   `benchmark_lineup_save`, `benchmark_lineup_delete`, and the batches' `benchmark_run_start`, `benchmark_run_stop`,
   `benchmark_runs`, `benchmark_run`, `benchmark_cover`, `benchmark_play`, and the owner's `benchmark_rate`,
-  `benchmark_timeline`, `benchmark_compare`, `benchmark_export`, `benchmark_keep`. Each answers only in the studio profile (`NOT_STUDIO` elsewhere) and `FLAG_OFF`
+  `benchmark_timeline`, `benchmark_compare`, `benchmark_export`, `benchmark_keep`, `benchmark_batch_delete`. Each answers only in the studio profile (`NOT_STUDIO` elsewhere) and `FLAG_OFF`
   while the flag is off, before it opens anything.
 - Hook (`hooks.py`): `post_tool_call`, one line in the run's `events.jsonl` for each tool call a run's chat ends.
-- Gateway event: `plugin.hermretro.benchmark` (`{ batch, place, state }`) as each run starts and ends.
+- Gateway event: `plugin.hermretro.benchmark` (`{ batch, place, state }`) as each run starts and ends, `{ batch,
+  deleted: true }` once a deleted batch is gone.
 - Front door (`__init__.py`, standard library only, so the broker imports it): `reset_places`, `reset_refusal`,
   `batches_paused` and `StoreError` (the factory reset's part), `session_of`, `destination`,
   `selection_refusal`, `project_refusal`, `hardware_refusal`, `EMULATOR_ONLY`: what a run's chat may reach
@@ -206,6 +207,19 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 - A run's `chat` (its Hermes session) is answered only once the run is settled: until then the chat is the run's
   alone.
 
+**Deleting batches** (`removal.py`, `benchmark_batch_delete`): for good, one batch or many, every one asked or none.
+
+- Refused, with nothing changed, for a batch that runs (`BATCH_RUNNING`: its state, or `active.json`) and while
+  Hermes's idle rule refuses deleting one of its chats or Hermes cannot say (`CHATS_BUSY`).
+- Under the store's lock each folder is renamed `batch/.deleting-<id>-<random>`, a name no read accepts: it leaves
+  the history and every RPC at once.
+- Then, on a thread (one at a time): every chat its runs' `run.json` name and every held chat of the batch, with
+  Hermes's own delete (one already gone counts as deleted); only when all are gone, under the store's lock, the held
+  chats are let go (`held-sessions.json`; `reset-sessions.json` is never shortened) and the folder is deleted with no
+  link followed. A chat Hermes refuses leaves the folder and its hold for the next `benchmark_runs`, which resumes:
+  until then the chat stays under its run's rules, which reach no game once the folder is gone.
+- A game kept from a run stays in the user's games; Hermes's usage history loses the chats' spend with them.
+
 ## Tests
 
 `tests/backend/benchmark/`: `test_store.py` (the files, the limits, the lock, links, unusable files, models, lineups and versions),
@@ -214,4 +228,5 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 recovery), `test_sessions.py` (what a run's chat reaches, in
 the registry, the broker, the engine call and the plugin's tools), `test_results.py` (what the page reads: one read
 per result, settled games, no link followed, covers, a game played from memory), `test_report.py` (a rating, a
-run's steps, batches side by side, the export, a game kept).
+run's steps, batches side by side, the export, a game kept), `test_removal.py` (batches deleted: refusals, chats
+first, holds, links).

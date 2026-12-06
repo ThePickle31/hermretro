@@ -62,7 +62,7 @@ def slug(place: int, provider: str, model: str) -> str:
     return f"{place:02d}-{words or 'model'}"
 
 
-def _sub(parent: int, name: str, *, create: bool = False) -> int:
+def sub(parent: int, name: str, *, create: bool = False) -> int:
     """The folder ``name`` inside ``parent``: a real folder of this user's, made 0700 when ``create``."""
     try:
         if create:
@@ -88,9 +88,9 @@ def _batch(batch: str, *, create: bool = False) -> Iterator[int]:
     if home is None:
         raise _unknown()
     try:
-        batches = _sub(home, BATCHES, create=create)
+        batches = sub(home, BATCHES, create=create)
         try:
-            fd = _sub(batches, batch, create=create)
+            fd = sub(batches, batch, create=create)
         finally:
             os.close(batches)
     finally:
@@ -106,7 +106,7 @@ def _run(batch: str, folder: str, *, create: bool = False) -> Iterator[int]:
     if not isinstance(folder, str) or not RUN_FOLDER.fullmatch(folder):
         raise _unknown()
     with _batch(batch) as parent:
-        fd = _sub(parent, folder, create=create)
+        fd = sub(parent, folder, create=create)
     try:
         yield fd
     finally:
@@ -237,7 +237,7 @@ def create(request: str, prompt: dict, models: list[dict], effort: str, turns: i
     stamp = time.strftime("%Y-%m-%d_%H-%M-%S", time.localtime(started))
     with store.locked(change=True) as home:
         assert home is not None
-        parent = _sub(home, BATCHES, create=True)
+        parent = sub(home, BATCHES, create=True)
         try:
             for number in range(1, 1000):
                 identifier = stamp if number == 1 else f"{stamp}_{number}"
@@ -270,7 +270,7 @@ def create(request: str, prompt: dict, models: list[dict], effort: str, turns: i
                     for place, pair in enumerate(models, start=1)
                 ],
             }
-            fd = _sub(parent, identifier)
+            fd = sub(parent, identifier)
             try:
                 store.write_json(fd, BATCH, body)
             finally:
@@ -304,7 +304,7 @@ def _file(batch_fd: int, folder, name: str):
     if not isinstance(folder, str) or not RUN_FOLDER.fullmatch(folder):
         return None
     try:
-        fd = _sub(batch_fd, folder)
+        fd = sub(batch_fd, folder)
     except StoreError:
         return None
     try:
@@ -352,7 +352,7 @@ def listing(most: int | None = MAX_BATCHES) -> list[dict]:
         return []
     try:
         try:
-            parent = _sub(home, BATCHES)
+            parent = sub(home, BATCHES)
         except StoreError:
             return []
     finally:
@@ -362,7 +362,7 @@ def listing(most: int | None = MAX_BATCHES) -> list[dict]:
         found = []
         for name in names[:most]:
             with suppress(StoreError, OSError):
-                fd = _sub(parent, name)
+                fd = sub(parent, name)
                 try:
                     found.append(_meta(fd))
                 finally:
@@ -377,7 +377,7 @@ def open_game(batch: str, folder: str) -> int | None:
     it is not there. The caller closes it."""
     try:
         with _run(batch, folder) as run:
-            return _sub(run, GAME)
+            return sub(run, GAME)
     except StoreError:
         return None
 
@@ -391,7 +391,7 @@ def open_game_file(batch: str, folder: str, *path: str) -> int | None:
             fd = os.dup(run)
         try:
             for name in (GAME, *path[:-1]):
-                below = _sub(fd, name)
+                below = sub(fd, name)
                 os.close(fd)
                 fd = below
             handle = os.open(path[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
@@ -419,7 +419,7 @@ def _note(batch: str, folder: str, name: str, data: dict | None) -> None:
     with store.locked(change=True), _batch(batch) as parent:
         if not any(run.get("folder") == folder for run in _meta(parent)["runs"]):
             raise _unknown()
-        fd = _sub(parent, folder)
+        fd = sub(parent, folder)
         try:
             if data is None:
                 with suppress(FileNotFoundError):

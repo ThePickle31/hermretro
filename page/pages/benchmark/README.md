@@ -40,8 +40,10 @@ shelf is read again; Open the chat opens the run's Hermes session (the Build pag
 the run is settled; and What happened (`timeline.js`, `benchmark_timeline`, asked once per run) lists the run's
 tool calls as steps in the Build page's words (`stepWords`), with how often each was called and its mistakes, and
 the mistakes by tool beside it. Compare (`compare-view.js`, `benchmark_compare`) is a row per provider and model
-across the ticked batches: how many of its runs finished, the mean of each number over those that finished with a
-game, the lowest marked, and the mean of the ratings given.
+across the ticked batches (two to eight): how many of its runs finished, the mean of each number over those that
+finished with a game, the lowest marked, and the mean of the ratings given. Delete (`delete-batches.js`,
+`benchmark_batch_delete`), in a batch and for the ticked batches, asks once in a dialog; the batches deleted leave
+the history, and a refusal is said under the button's row.
 
 **Play** (`play-view.js`), under a cartridge and in a run, only for a run whose game is `playable`. It takes the one
 live player for the Benchmark page (`#shared/player/live.js`), asks `benchmark_play` and mounts the shared

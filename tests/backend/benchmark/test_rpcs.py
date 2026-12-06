@@ -3,6 +3,7 @@ refusals are answers, not errors."""
 
 import os
 import sys
+import threading
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -33,6 +34,7 @@ FACTORIES = (
     rpcs.rpc_benchmark_export,
     rpcs.rpc_benchmark_compare,
     rpcs.rpc_benchmark_keep,
+    rpcs.rpc_benchmark_batch_delete,
 )
 
 
@@ -211,6 +213,35 @@ class RunRpcs(unittest.TestCase):
         for run in ("09-other", "../" + made["runs"][0]["folder"], None):
             self.assertEqual(rpcs.rpc_benchmark_play(CTX)({**ask, "run": run})["code"], "BATCH_UNKNOWN")
         self.assertEqual(rpcs.rpc_benchmark_play(CTX)({**ask, "store": "another"})["code"], "STORE_CHANGED")
+
+    def test_delete_asks_hermes_of_the_chats_and_deletes_only_those_in_its_store(self):
+        made = batches.create("a" * 16, self.ASK["prompt"], self.ASK["models"], "high", 300)
+        batches.update(made["id"], lambda body: body.update(state="finished"))
+        for run, session in zip(made["runs"], ("here", "gone"), strict=False):
+            batches.write_run(made["id"], run["folder"], batches.RUN, {"session": session})
+        ask = {"store": store.store_id(), "batches": [made["id"]]}
+        self.enterContext(mock.patch.object(rpcs.hermes_api, "profile_dir", return_value=self.home))
+        self.assertEqual(rpcs.rpc_benchmark_batch_delete(CTX)({**ask, "store": "another"})["code"], "STORE_CHANGED")
+        busy = {"here": {"targets": ["here"], "busy": True}, "gone": {"absent": True}}
+        with mock.patch.object(rpcs.hermes_api, "chat_footprints", return_value=busy):
+            self.assertEqual(rpcs.rpc_benchmark_batch_delete(CTX)(ask)["code"], "CHATS_BUSY")
+        idle = {"here": {"targets": ["here"], "busy": False}, "gone": {"absent": True}}
+
+        def footprints(_home, ids):
+            return {session: idle[session] for session in ids}
+
+        with (
+            mock.patch.object(rpcs.hermes_api, "chat_footprints", side_effect=footprints),
+            mock.patch.object(rpcs.hermes_api, "delete_chat") as deleted,
+            mock.patch.object(rpcs.hermes_api, "broadcast"),
+        ):
+            answer = rpcs.rpc_benchmark_batch_delete(CTX)(ask)
+            for thread in threading.enumerate():
+                if thread.name == "hermretro-benchmark-delete":
+                    thread.join(10)
+        self.assertEqual(answer, {"ok": True, "deleted": [made["id"]]})
+        self.assertEqual([call.args[1] for call in deleted.call_args_list], ["here"])
+        self.assertEqual(list((self.home / "benchmark" / "batch").iterdir()), [])
 
 
 if __name__ == "__main__":

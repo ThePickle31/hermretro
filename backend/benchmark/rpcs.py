@@ -8,7 +8,7 @@ from ..hermes import api as hermes_api
 from ..hermes import finite_chat, host
 from ..hermes.declare import rpc
 from ..system import flags, profiles
-from . import batches, driver, report, results, store
+from . import batches, driver, removal, report, results, store
 
 FLAG = "benchmark"
 
@@ -116,6 +116,23 @@ class _Gateway:
         """What a run's chat has spent so far, None when Hermes cannot say."""
         return hermes_api.chat_usage(self._home(), session)
 
+    def chats_busy(self, sessions: list[str]) -> bool:
+        """Whether Hermes's idle rule refuses deleting one of these chats now, or Hermes cannot say."""
+        found = hermes_api.chat_footprints(self._home(), sessions)
+        return found is None or any(footprint.get("busy") for footprint in found.values())
+
+    def delete_chat(self, session: str) -> bool:
+        """Delete one chat with Hermes's own delete: True once it is not in Hermes's store."""
+        found = hermes_api.chat_footprints(self._home(), [session])
+        if found is not None and found[session].get("absent"):
+            return True
+        try:
+            hermes_api.delete_chat(self._home(), session)
+        except hermes_api.ChatDeleteError as error:
+            logger.warning("benchmark: Hermes did not delete a chat: %s", error)
+            return False
+        return True
+
 
 def _announce(payload: dict) -> None:
     hermes_api.broadcast("benchmark", payload)
@@ -176,7 +193,16 @@ def _runs(params: dict) -> dict:
         driver.recover(_Gateway())
     except driver.GatewayError as error:  # the batch stays as it is, for the next read
         logger.warning("benchmark: recovery: %s", error)
+    removal.resume(_Gateway(), _announce)  # batches deleted and not yet gone (a chat Hermes refused)
     return {"batches": batches.listing()}
+
+
+def _delete(params: dict) -> dict:
+    store.same_store(params.get("store"))
+    gateway = _Gateway()
+    deleted = removal.begin(params.get("batches"), gateway)
+    removal.resume(gateway, _announce)
+    return {"deleted": deleted}
 
 
 def _run(params: dict) -> dict:
@@ -275,3 +301,8 @@ def rpc_benchmark_compare(ctx):
 @rpc("benchmark_keep")
 def rpc_benchmark_keep(ctx):
     return _handler(ctx, _keep)
+
+
+@rpc("benchmark_batch_delete")
+def rpc_benchmark_batch_delete(ctx):
+    return _handler(ctx, _delete)
