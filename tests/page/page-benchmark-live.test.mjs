@@ -30,7 +30,7 @@ await runScenario(async helpers => {
   ]
   const asked = []
   // The pages from `late` on are written as the run ends: read only once the page has been told it ended.
-  const hermes = { late: Infinity, ended: false, deleted: false }
+  const hermes = { late: Infinity, ended: false, deleted: false, failing: 0 }
 
   buildScenario()
   scenario.status = answered({ ...complete, hardware_enabled: false, flags: ['benchmark'] })
@@ -46,6 +46,10 @@ await runScenario(async helpers => {
   scenario.byMethod['session.transcript'] = params => {
     asked.push({ session: params.session_id, cursor: params.cursor ?? null })
     if (hermes.deleted) throw new Error('not_found')
+    if (hermes.failing > 0) {
+      hermes.failing -= 1
+      throw new Error('The gateway did not answer in time.')
+    }
     const page = params.cursor ? Number(params.cursor.slice('after-'.length)) : 0
     const rows = page >= hermes.late && !hermes.ended ? [] : pages[page] ?? []
     return { session_id: params.session_id, rows, next_cursor: `after-${rows.length ? page + 1 : page}`, reset: !params.cursor }
@@ -116,15 +120,29 @@ await runScenario(async helpers => {
     assert.ok([...one().querySelectorAll('button')].some(node => node.textContent === 'Open the chat'), 'the ended run offers its chat')
   })
 
-  // Its chat deleted in Hermes: an ended run's read is tried a few times, then left.
-  hermes.deleted = true
+  // Hermes failing for a while as a finished run is opened: its chat is read again from where it got to, until it is
+  // read to the end.
   await click('‹ Nous test · ', one())
   await until('back at the batch', () => Boolean(view()?.querySelector('.cs-cart')))
+  hermes.failing = 6
   const reopened = asked.length
   await act(async () => { view().querySelector('.cs-cart').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   await until('the run is open again', () => Boolean(chat()))
-  for (let turn = 0; turn < 8; turn++) await clock.fire()
-  check('a finished run whose chat Hermes no longer has stops asking for it', () => {
-    assert.equal(asked.length - reopened, 5)
+  for (let turn = 0; turn < 8 && !/Late reply 12\./.test(chat().textContent); turn++) await clock.fire()
+  check('a finished run whose chat Hermes fails to read for a while is read to the end once it answers', () => {
+    assert.ok(asked.length - reopened > 6, 'tried again after each failure')
+    assert.equal(chat().textContent.match(/Late reply \d+\./g)?.length, 12)
+  })
+
+  // Its chat deleted in Hermes: refused for good, it is not asked for again.
+  await click('‹ Nous test · ', one())
+  await until('back at the batch', () => Boolean(view()?.querySelector('.cs-cart')))
+  hermes.deleted = true
+  const deleted = asked.length
+  await act(async () => { view().querySelector('.cs-cart').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await until('the run is open again', () => Boolean(chat()))
+  for (let turn = 0; turn < 4; turn++) await clock.fire()
+  check('a finished run whose chat Hermes no longer has asks for it once', () => {
+    assert.equal(asked.length - deleted, 1)
   })
 }, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun', 'benchmarkCover'] })

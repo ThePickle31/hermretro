@@ -2,18 +2,28 @@
 // `session.transcript`, which never attaches the reader to the chat), and once more when it has ended. Nothing here
 // can write to the chat.
 import { jsx, jsxs, useEffect, useLayoutEffect, useMemo, useRef, useState } from '#sdk'
+import { describeRequestError } from '#app/backend.js'
 import { historyItems, workBlocks } from '#pages/build/index.js'
 
-// How often a working run's chat is read again (and a failed read tried again), the rows one page asks for, and how
-// many reads of an ended run's chat may fail before it is left (its chat deleted, or Hermes refusing it).
+// How often a working run's chat is read again, the rows one page asks for, and the longest wait before a failed read
+// is tried again (the wait doubles from POLL_MS with each failure in a row).
 const POLL_MS = 2000
 const PAGE_ROWS = 200
-const ENDED_TRIES = 5
+const MAX_RETRY_MS = 32_000
+// Hermes's refusals of the read that no later read changes (its chat deleted, another profile's, not this user's).
+const REFUSED = /^(not_found|permission_denied|profile_mismatch|session not found)$/i
+
+/** Whether a failed read will fail again: Hermes refused it for good, or does not have the read. */
+function refused(error) {
+  const { message, notLoaded } = describeRequestError(error)
+
+  return notLoaded || error?.code === 4007 || REFUSED.test(message.trim())
+}
 
 /** The chat's rows, oldest first: every page until Hermes answers an empty one, then (while it runs) what was written
  *  since. What was read is kept for the session and connection, so the read once the run has ended goes on from
- *  there. A read that fails is tried again: while the run works, always; once it has ended, until one has caught up
- *  or `ENDED_TRIES` have failed. */
+ *  there. A read that fails is tried again from where it got to, sooner while the run works and later the more reads
+ *  failed in a row, unless Hermes refused it for good. */
 function useChatRows(target, session, running) {
   const [rows, setRows] = useState([])
   // The target is made anew each render; its key names the connection it reads from.
@@ -53,15 +63,19 @@ function useChatRows(target, session, running) {
           held.rows = reply?.reset ? [...page] : [...held.rows, ...page]
           held.cursor = reply?.next_cursor ?? held.cursor
           setRows(held.rows)
+          failed = 0
           caughtUp = !page.length || !reply?.next_cursor
         }
-      } catch {
-        // Hermes did not answer this time: the next read asks again from where this one got to.
+      } catch (error) {
+        if (refused(error)) {
+          return
+        }
+
         failed += 1
       }
 
-      if (!cancelled && (running || (!caughtUp && failed < ENDED_TRIES))) {
-        timer = setTimeout(pull, POLL_MS)
+      if (!cancelled && (running || !caughtUp)) {
+        timer = setTimeout(pull, Math.min(POLL_MS * 2 ** failed, MAX_RETRY_MS))
       }
     }
 
