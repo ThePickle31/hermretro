@@ -129,17 +129,14 @@ def reclaim(parent: int, prefix: str, *, records: int | None = None, cancel: boo
     if records is None:
         pattern = re.compile(re.escape(prefix) + r"[0-9a-f]{32}")
     else:
-        folder = identity(parent)
-        pattern, here = _copy_names(folder[1]), _copy_prefix(*folder)
+        pattern = _copy_names(identity(parent)[1])
     for name in os.listdir(parent if records is None else records):
         if not pattern.fullmatch(name):
             continue
         try:
             directory = os.open(name, READ_DIRECTORY, dir_fd=parent)
         except FileNotFoundError:
-            # A record from another device number may be another filesystem's folder with this inode: kept.
-            if records is not None and name.startswith(here):
-                unlink(records, name)
+            # Kept: the record may be another filesystem's folder with this inode, under any device number.
             continue
         except OSError as error:
             if error.errno in (errno.ENOTDIR, errno.ELOOP, errno.EACCES):

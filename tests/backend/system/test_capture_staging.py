@@ -46,11 +46,15 @@ class CopiesAfterAReboot(unittest.TestCase):
         self.assertEqual(os.listdir(self.folder), [])
         self.assertEqual(self.records(), [])
 
-    def test_a_record_from_another_device_without_its_stage_here_is_kept(self):
-        other = self.runtime / (self.old + "b" * 32)  # another filesystem's captures folder with this inode
-        other.write_text("1:2")
-        self.copy()
-        self.assertEqual(self.records(), [other.name])
+    def test_a_record_without_its_stage_here_is_kept_whatever_its_device_number(self):
+        current = self.folder.stat()
+        for device in (current.st_dev, current.st_dev + 1):  # another filesystem's captures folder with this inode
+            with self.subTest(device=device):
+                other = self.runtime / f"{PREFIX}{device:x}-{current.st_ino:x}-{'b' * 32}"
+                other.write_text("1:2")
+                self.copy()
+                self.assertEqual(self.records(), [other.name])
+                other.unlink()
 
 
 if __name__ == "__main__":
