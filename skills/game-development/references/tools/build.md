@@ -10,15 +10,13 @@ for another game).
 Compiles the selected project with the official GB Studio CLI, validates the cartridge header and captures the debug
 artifacts that source debugging needs. Builds open nothing for the user.
 
-- **Inputs:** none for a project build: every build writes the game's one ROM, `build/game.gbc` (`build/game.gb` for
-  a monochrome project); leave `outputPath` and `projectPath` out. `sourcePath` instead compiles a standalone C file
-  with GBDK (it does not show that the project compiles). `detail:"full"` adds the debug artifacts' files and hashes.
 - **Use it:** after each meaningful edit. Then `chromatic_emulator_run` on the returned `outputPath`; when its
   `testPlan` names `staleResults` or `notRun`, `chromatic_playtest {}` next; when it names `unbound` checks, play
-  recorded and bind the checks it passed in one call. Follow its `nextStep`. With "Keep the playable copy current" on, a
-  successful project build also prepares the Desktop player. `player.ready` says
-  whether it did. `player.mode: "direct"` means Desktop plays the verified cartridge at `outputPath`. Otherwise it
-  uses the official web export. A `sourcePath` build refreshes nothing. An installed game plays its built ROM.
+  recorded and bind the checks it passed in one call. Follow its `nextStep`. With "Keep the playable copy current" on,
+  a successful project build also prepares the Desktop player. `player.ready` says whether it did. `player.mode:
+  "direct"` means Desktop plays the verified cartridge at `outputPath`. Otherwise it uses the official web export. A
+  `sourcePath` build refreshes nothing and does not show that the project compiles. An installed game plays its built
+  ROM.
 - **Refusals:** a failed build is a result with `success:false`, not a refusal: read its `diagnostics` (each with a
   `code` such as `SCRIPT_EVENT_COMPILE_FAILED`, `MISSING_AUTHORED_RESOURCE`, `GRAPHICS_BUDGET_EXCEEDED`,
   `ROM_CAPACITY_EXCEEDED`, `COMPILER_ERROR`, `BUILD_FAILED`, and a `suggestedAction`) and the kept `logPath`.
@@ -35,9 +33,8 @@ artifacts that source debugging needs. Builds open nothing for the user.
 Reads a `.gb` or `.gbc` file without running it: its size, SHA-256, header title, colour support, mapper, ROM and RAM
 sizes, logo and checksums, and whether the header is valid. Read-only, so a delegated subagent may call it.
 
-- **Inputs:** `romPath`: the ROM to read, usually the `outputPath` `chromatic_rom_build` returned.
-- **Use it:** after a build when the header, colour mode or size matters, and to bind a later play or flash to these
-  exact bytes (its `path`, `sizeBytes` and `sha256`).
+- **Use it:** on the `outputPath` `chromatic_rom_build` returned, after a build when the header, colour mode or size
+  matters, and to bind a later play or flash to these exact bytes (its `path`, `sizeBytes` and `sha256`).
 - **Refusals:** `PROJECT_SELECTION_REQUIRED`: create or select the project first. "Path escapes the project root":
   the ROM must be inside the project.
 - **Example:** `chromatic_rom_inspect {"romPath": "build/game.gbc"}`
@@ -48,11 +45,9 @@ sizes, logo and checksums, and whether the header is valid. Read-only, so a dele
 Runs the official `make:web` export of the selected project (its Binjgb/WebAssembly player and the cartridge) without
 starting a server. An unchanged project reuses its verified export.
 
-- **Inputs:** `outputPath`: the export folder inside the project's `build/` (default `build/web`, the one the
-  Desktop uses as its fallback). `cacheOnly:true`: use only an unchanged verified export and refuse instead of compiling.
-  `force:true`: rebuild even when nothing changed (only when a whole-project rebuild is really needed).
 - **Use it:** rarely: it makes files only. The playable copy that `chromatic_present_game` checks is recorded by
-  `chromatic_rom_build` (with the setting on) or `chromatic_web_preview`.
+  `chromatic_rom_build` (with the setting on) or `chromatic_web_preview`. The Desktop falls back to the default
+  `build/web`; another `outputPath` must be a folder inside `build/`. `force` only when a whole-project rebuild is really needed.
 - **Refusals:** `INSTALLED_PLAYS_ROM`: an installed game never gets a browser copy; it plays its ROM.
   `PROJECT_WRITER_BUSY`: another conversation is building this game; wait.
 - **Example:** `chromatic_web_build {}`
@@ -64,19 +59,13 @@ Opens or refreshes the official browser player of the selected project (the engi
 already-open player: saved states, button input and timed recordings. In hermretro the user sees the game through
 `chromatic_present_game`, not through this tool's URL: never open its `url` (or a screenshot's Open link) yourself.
 
-- **Inputs:** `action` (default `open`): `open` builds or reuses the export and returns its private `url`;
-  `recover` reopens a verified export after a URL expired, without rebuilding; `status` lists the connected views;
-  `capture_state`, `list_states` and `restore_state` (with `stateId`) save and reopen moments; `input` holds `buttons`
-  for `durationMs` (copy `binding` from `status`); `start_recording` (with `recordingBinding`), `recording_status`,
-  `stop_recording` and `read_capture` (with `recordingId`) record a fixed span of browser play. `viewId`: which view,
-  when `status` lists several.
 - **Use it:** when `chromatic_present_game`'s `nextStep` asks for the playable copy (`open` makes it from the current
   build); for saved states or a recording of the user's browser play. For gameplay checks use
-  `chromatic_emulator_run` instead: no browser is needed. Keep the player open until a recording is saved.
+  `chromatic_emulator_run` instead: no browser is needed.
 - **Refusals:** `INSTALLED_PLAYS_ROM`: an installed game has no browser copy. `NO_VIEW`: no browser view is connected
   for a state action. `AMBIGUOUS_VIEW`: several are; pass a `viewId` from `status`. `STALE_VIEW`: that view retired or
   is paused; read `status` again. `INPUT_BUSY`, `INPUT_NOT_READY`: an input is still running or its binding changed;
-  read `status` and copy the new `binding`. Never retry an uncertain start: read its status.
+  read `status` and copy the new `binding`.
 - **Example:** `chromatic_web_preview {"action": "list_states"}`
 - **More:** [browser preview](../browser-preview.md), [preview states and recording](../preview-states-and-recording.md),
   [preview evidence and annotation](../preview-evidence-and-annotation.md),

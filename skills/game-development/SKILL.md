@@ -17,7 +17,8 @@ says which tool does each job, the order calls go in, and what a refusal means. 
 
 ## The tools, by job
 
-Each page has one card per tool: what it does, the inputs that matter, where it fits, its refusals and an example.
+Each page has one card per tool: what it does, where it fits, its refusals and an example. A tool's inputs are in
+its schema (`tool_describe`).
 Open a page when you reach the step that needs it.
 
 | Job | Tools | Page |

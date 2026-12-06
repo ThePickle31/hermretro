@@ -10,11 +10,7 @@ another conversation is editing or building the project (`PROJECT_WRITER_BUSY`: 
 Reads a scene with up to 25 of its actors and 25 triggers, without their scripts by default. Returns two
 revisions: `revision` (the whole project) and `sceneRevision` (this scene's own resource).
 
-- **Inputs:** `sceneId` (required). `includeScripts: true` to include scripts; `maxActors`, `maxTriggers`,
-  `maxEvents` to raise the limits. Check `truncated` for anything left out.
-- **Use it:** before editing a scene. Pass `revision` to `chromatic_scene_apply` or `chromatic_scene_delete`, and
-  `sceneRevision` to `chromatic_trigger_create`. For one script, use `chromatic_script_inspect` instead of
-  `includeScripts`.
+- **Use it:** before editing a scene.
 - **Refusals:** `SCENE_NOT_FOUND`: find the scene's ID with `chromatic_project_inventory`.
 - **Example:** `chromatic_scene_inspect {"sceneId": "<scene id>"}`
 - **More:** [project authoring](../project-authoring.md#semantic-tool-calls).
@@ -23,12 +19,10 @@ revisions: `revision` (the whole project) and `sceneRevision` (this scene's own 
 
 Creates one scene and returns its ID.
 
-- **Inputs:** `name` (required). `type`: a scene type such as `TOPDOWN`, `PLATFORM`, `ADVENTURE`, `SHMUP`,
-  `POINTNCLICK` or `LOGO` (default: the project's default scene type). `width` and `height` in tiles (default 20 by
-  18, one screen). `backgroundId`: an imported background. `x` and `y` are only the scene's place on the editor's
-  canvas, not gameplay.
 - **Use it:** after importing its background with `chromatic_asset_import`; then add actors, triggers, collisions
-  and scripts with the returned ID.
+  and scripts with the returned ID. `type` (such as `TOPDOWN`, `PLATFORM`, `ADVENTURE`, `SHMUP`, `POINTNCLICK` or
+  `LOGO`) defaults to the project's default scene type; `width` and `height` are in tiles (default 20 by 18, one
+  screen). `x` and `y` are only the scene's place on the editor's canvas, not gameplay.
 - **Refusals:** `INVALID_EVENT`: a script given in `properties` holds an event GB Studio cannot compile; the message
   names the fix.
 - **Example:** `chromatic_scene_create {"name": "East Meadow", "type": "TOPDOWN", "width": 20, "height": 18, "backgroundId": "<background id>"}`
@@ -38,7 +32,6 @@ Creates one scene and returns its ID.
 
 Changes an existing scene's name, type, size, background or other editable properties, keeping everything else.
 
-- **Inputs:** `sceneId` (required) and only the fields to change. `properties` for other editable scene fields.
 - **Use it:** after `chromatic_scene_inspect`. To change several things in the scene at once, use a `scene.update`
   operation in `chromatic_scene_apply`.
 - **Refusals:** `BACKGROUND_NOT_FOUND`: `backgroundId` is not an imported background. `INVALID_INPUT`: among
@@ -53,13 +46,10 @@ Applies 1 to 100 ordered edits to one scene in one call: `actor.create`, `actor.
 `scene.update`, `collision.edit`, `variable.upsert` and `variable.delete`. Later operations can use resources made
 earlier in the batch.
 
-- **Inputs:** `sceneId` (required). `operations`: the list, each with its `type` and the same fields as the
-  matching single tool; or, for a long batch, `operationsPath`: a JSON file in the game's `scratch/` folder
-  (`scratch/ops.json`, at most 1 MiB). `expectedRevision`: `revision` from `chromatic_scene_inspect`. `dryRun:
-  true` checks the batch and writes nothing.
 - **Use it:** for related edits that belong together (a door: its trigger, the transition and the collision).
-  Dry-run first, then apply with the file unchanged. `changedPaths` lists the files that changed. Rollback after a
-  failure is best effort, not atomic across files (`transactionGuarantee`).
+  Dry-run first, then apply with the file unchanged. `changedPaths` lists the files that changed. Each operation
+  takes its `type` and the same fields as the matching single tool; a long batch goes in `operationsPath` (at most
+  1 MiB).
 - **Refusals:** `STALE_PROJECT_REVISION`: the project changed since your inspect; inspect again and rebuild the
   batch. `RESOURCE_IN_USE`: a deleted resource is still referenced; see `chromatic_world_dependencies`.
   `INVALID_EVENT`: an event in the batch cannot compile; the message names the fix. `OPERATIONS_FILE`: the file is
@@ -73,8 +63,6 @@ earlier in the batch.
 
 Deletes a scene that nothing refers to, with its actors and triggers.
 
-- **Inputs:** `sceneId` (required); `expectedRevision`: `revision` from `chromatic_scene_inspect`; `dryRun: true` to
-  preview.
 - **Use it:** after checking `chromatic_world_dependencies` for the scene (incoming), and a
   `chromatic_project_refresh {"mode": "strong"}` if files may have changed outside the tools.
 - **Refusals:** `RESOURCE_IN_USE`: the scene is the start scene, or something still refers to it (the message names
@@ -85,7 +73,6 @@ Deletes a scene that nothing refers to, with its actors and triggers.
 
 Reads one actor, with its scripts, and its resource `revision`.
 
-- **Inputs:** `sceneId` and `actorId` (required).
 - **Use it:** before `chromatic_actor_update` or `chromatic_actor_delete`, to pass `revision` as their
   `expectedRevision`. For one of its scripts with the revision a script edit needs, use `chromatic_script_inspect`.
 - **Refusals:** `ACTOR_NOT_FOUND`, `SCENE_NOT_FOUND`: find the IDs with `chromatic_project_inventory`.
@@ -96,11 +83,9 @@ Reads one actor, with its scripts, and its resource `revision`.
 Creates an actor in a scene, optionally with a sprite, a facing direction, a tile position and dialogue (an
 `EVENT_TEXT` in its interact script). Returns the actor's ID.
 
-- **Inputs:** `sceneId` and `name` (required). `x`, `y`: gameplay tiles inside the scene. `spriteSheetId`: an
-  imported sprite. `direction`: `up`, `down`, `left` or `right`. `dialogue`, with `validation: "reject"` to refuse
-  text that does not fit, or `wrap: "word"` and `paginate: true` to fit it. `properties` for other actor fields
-  (scripts such as `startScript` or `updateScript`); the engine gives every event its own ID.
-- **Use it:** after the scene and the sprite exist. Then script it with `chromatic_script_edit`.
+- **Use it:** after the scene and the sprite exist. Then script it with `chromatic_script_edit`. `wrap: "word"` and
+  `paginate: true` fit `dialogue` to the text box. `properties` sets other actor fields (scripts such as
+  `startScript` or `updateScript`); the engine gives every event its own ID.
 - **Refusals:** `SPRITE_NOT_FOUND`: import the sprite first. `ACTOR_OUT_OF_BOUNDS`: the position is outside the
   scene. `ACTOR_PALETTE_UNSUPPORTED`: GB Studio ignores an actor `paletteId`; the sprite's tile palettes choose its
   colours. `INVALID_PROPERTY`: `properties` sets a field the engine owns (`id`, `symbol`). `INVALID_EVENT`: a script
@@ -114,8 +99,6 @@ Creates an actor in a scene, optionally with a sprite, a facing direction, a til
 Changes one actor's name, position, sprite, direction or other editable fields, keeping its ID, symbol and
 unrelated scripts. Renaming may give it a new symbol.
 
-- **Inputs:** `sceneId` and `actorId` (required), then only the fields to change. `expectedRevision`: `revision`
-  from `chromatic_actor_inspect`.
 - **Use it:** after `chromatic_actor_inspect`. To change one event in its script, use `chromatic_script_edit`.
 - **Refusals:** `REVISION_MISMATCH`: the actor changed since your inspect; inspect again. `ACTOR_NOT_FOUND`,
   `SPRITE_NOT_FOUND`, `ACTOR_OUT_OF_BOUNDS`, `ACTOR_PALETTE_UNSUPPORTED`, `INVALID_PROPERTY`: as for
@@ -126,7 +109,6 @@ unrelated scripts. Renaming may give it a new symbol.
 
 Deletes one actor that nothing refers to.
 
-- **Inputs:** `sceneId` and `actorId` (required); `expectedRevision` from `chromatic_actor_inspect`.
 - **Use it:** after checking `chromatic_world_dependencies {"node": {"type": "actor", "id": "<actor id>"}, "direction": "incoming"}`.
 - **Refusals:** `RESOURCE_REFERENCED`: a script still refers to the actor, or the references could not all be
   checked; remove the references first. `REVISION_MISMATCH`: inspect again.
@@ -136,7 +118,6 @@ Deletes one actor that nothing refers to.
 
 Reads one trigger, its bounds and scripts, and its resource `revision`.
 
-- **Inputs:** `sceneId` and `triggerId` (required).
 - **Use it:** before `chromatic_trigger_update` or `chromatic_trigger_delete`, to pass `revision` as their
   `expectedRevision`.
 - **Refusals:** `TRIGGER_NOT_FOUND`, `SCENE_NOT_FOUND`: find the IDs with `chromatic_project_inventory`.
@@ -146,10 +127,9 @@ Reads one trigger, its bounds and scripts, and its resource `revision`.
 
 Creates a rectangular trigger in a scene and returns its ID. Its script runs when the player enters it.
 
-- **Inputs:** `sceneId`, `name`, `x` and `y` (required, in tiles). `width`, `height` (default 1 by 1).
-  `expectedRevision`: `sceneRevision` from `chromatic_scene_inspect`, not the project `revision`.
 - **Use it:** for doors, exits and areas that start a script. Then give it a script: `chromatic_script_transition`
-  for a scene switch, `chromatic_script_edit` for other events.
+  for a scene switch, `chromatic_script_edit` for other events. `x`, `y`, `width` and `height` are in tiles (default
+  1 by 1).
 - **Refusals:** `TRIGGER_OUT_OF_BOUNDS`: the rectangle reaches outside the scene. `REVISION_MISMATCH`: the scene
   changed; inspect it again. `INVALID_EVENT`: a script given in `properties` cannot compile.
 - **Example:** `chromatic_trigger_create {"sceneId": "<scene id>", "name": "East Gate", "x": 19, "y": 8, "width": 1, "height": 2, "expectedRevision": "<sceneRevision>"}`
@@ -159,8 +139,6 @@ Creates a rectangular trigger in a scene and returns its ID. Its script runs whe
 
 Changes one trigger's name, position, size or other editable fields, keeping its ID and scripts.
 
-- **Inputs:** `sceneId` and `triggerId` (required), then only the fields to change. `expectedRevision`: `revision`
-  from `chromatic_trigger_inspect`.
 - **Use it:** after `chromatic_trigger_inspect`. Its script is changed with `chromatic_script_edit`.
 - **Refusals:** `REVISION_MISMATCH`: inspect again. `TRIGGER_OUT_OF_BOUNDS`, `TRIGGER_NOT_FOUND`.
 - **Example:** `chromatic_trigger_update {"sceneId": "<scene id>", "triggerId": "<trigger id>", "y": 7, "height": 3, "expectedRevision": "<revision>"}`
@@ -169,7 +147,6 @@ Changes one trigger's name, position, size or other editable fields, keeping its
 
 Deletes one trigger that nothing refers to.
 
-- **Inputs:** `sceneId` and `triggerId` (required); `expectedRevision` from `chromatic_trigger_inspect`.
 - **Use it:** after checking `chromatic_world_dependencies` for the trigger (incoming).
 - **Refusals:** `RESOURCE_REFERENCED`: something still refers to it, or the references could not all be checked.
   `REVISION_MISMATCH`: inspect again.

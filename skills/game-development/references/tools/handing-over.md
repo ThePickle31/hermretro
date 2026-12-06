@@ -11,14 +11,6 @@ and only on this chat's own game (`GAME_CHAT_ONLY`, `ONE_GAME_PER_CONVERSATION` 
 Reads or fills in the game card: `game.json` (title, tagline, description and the optional fields) and `cover.png`
 at the project root. `chromatic_present_game` needs it complete.
 
-- **Inputs:** none, to see the card and what is `missing`. `title`, `tagline` (8 to 90 characters), `description`
-  (40 to 400 characters) and `genres` (1 to 3 categories, from the schema's list, the best fit first) are required to
-  present; `genresFromUser: true` beside `genres` when the user named them, which the card keeps as `genresByUser`;
-  `cover` is the path
-  of the PNG you drew, copied into the project: exactly 160x144, every pixel opaque, 3 to 32 colours, a plain
-  8-bit or palette PNG of at most 512 KB, drawn yourself in the game's own palette (never Image Generation, never
-  an unchanged copy of an image under `assets/`). `license`: a game made here starts with MIT; set another only when
-  the user asks for it.
 - **Use it:** once the game holds what was agreed, before `chromatic_present_game`; again when the game changes
   what the card says, its genres too when it becomes a different kind of game. A call with any invalid field changes nothing, so resend every field you meant to set.
 - **Refusals:** `INVALID_GAME_INFO`: `problems` lists each bad field (a length, a placeholder word such as TODO or
@@ -33,17 +25,11 @@ at the project root. `chromatic_present_game` needs it complete.
 Shows the game to the user in the hermretro emulator beside the chat, loading the newest build. Nothing opens for the
 user after a build: this is how the game reaches them.
 
-- **Inputs:** `note`: an optional short line shown above the player, such as what to try. `unfinished`: only when the
-  user asked to see the game before its checks pass: their request in a few words; the game is shown marked
-  unfinished, with what is not verified.
 - **Use it:** once everything agreed with the user is built and tested, the game card is complete and, for a game
   with `docs/game/TEST-PLAN.md`, its bound checks and F1 passed on this build (`chromatic_playtest {}` after every
   rebuild); again after later changes the user should test.
   Present at a safe point: never during the user's play, saves or recordings. Then end the turn with
-  `chromatic_build_report`. Do not open the game with `desktop_preview` or reload it with `drive_preview`; only if
-  the user says they cannot see the emulator, open the returned `studio.playerUrl` with `desktop_preview`
-  (`action: "open"`), or give them that URL without desktop tools. You never see that player: do not claim what it
-  shows.
+  `chromatic_build_report`. You never see that player: do not claim what it shows.
 - **Refusals:** `BUILD_FIRST`: the playable copy is not the current build (sources changed, the last build failed, or
   the copy was not refreshed); do what its `nextStep` says, usually `chromatic_rom_build`. `PLAYTEST_FIRST`: a bound
   test-plan check or F1 has not passed on this ROM; `reasons` and `nextStep` say which and how. `GAME_INFO_INCOMPLETE`:
@@ -59,19 +45,9 @@ user after a build: this is how the game reaches them.
 Reports what this turn did to the game; the Build page draws it as the build card. Stores nothing beyond the checks
 it took on their own evidence.
 
-- **Inputs:** `title` and `summary` (required); `changes` (`kind` added, changed or removed, `text`, and an optional
-  `asset`: an image in the project the change made or edited), `tested`, `untested`, `notes`, `suggestions` (phrased
-  as the user's own request). For a game with a test plan: `checks`, a result for every check not marked superseded
-  on this build's ROM (a bound check's must agree with the last `chromatic_playtest` run; one you did not play on
-  this ROM is `not run`; one the user must judge is `needs review`; `evidence`, a recording, only for a check the
-  replay could not judge), `difficulty` (at most 200 characters) from your own finishable run, and `finishRun`
-  (that run's recording) when F1 is `passed` or `failed`. `unfinished`: why this turn ends before the checks pass (the user asked for the game as it
-  is, a failure you could not fix, or a turn that built nothing).
-- **Use it:** once at the end of every turn that changed or built the game: after `chromatic_rom_build` and your
-  playtest, and after `chromatic_present_game` when you present. Afterwards reply in one or two short sentences; do
-  not repeat the report. When the report has checks, its `tally` lists them by result: claim no more than it
-  counts. With a finish run that reached the ending it also gives `finishRunSeconds`: where the brief promised a
-  longer game than that, say so.
+- **Use it:** phrase `suggestions` as the user's own request. When the report has checks, its `tally` lists them by
+  result: claim no more than it counts. With a finish run that reached the ending it also gives `finishRunSeconds`:
+  where the brief promised a longer game than that, say so.
 - **Refusals:** `INVALID_REPORT`: `problems` lists every bad or missing field (a missing check, a result that
   disagrees with the playtest, a `finishRun` not of this ROM); fix them all and send the whole report again.
   `BUILD_FIRST`, `PLAYTEST_FIRST`: as for `chromatic_present_game`; follow `nextStep`, or pass `unfinished` when one
@@ -87,18 +63,10 @@ Publishes the game with its source to a public GitHub repository, through the Gi
 with. Use it only by following the skill
 [hermretro-game-uploading](../../../hermretro-game-uploading/SKILL.md), step by step: never `git push` by hand.
 
-- **Inputs:** `action` `check` or `push`. `check` changes nothing on GitHub: `github` (installed, signed in, the
-  login), `blocking` and `warnings` (each `{code, path, message}`), `files`, `card` with `coverPath`, `version` (the
-  first publish keeps the card's, `0.0.1` for a new game; each update raises the last one), `repo` (`name`, the
-  recorded one or `<login>/<the title>`; `state` `missing`, `empty`, `occupied` or `unknown`; `available`), `licence`,
-  `copyright` and `licenceKept` (the game's own `LICENSE`, such as the one a remix keeps, goes out as it is), and
-  `settled` (an earlier push this check settled: `finished` or `dropped`; report it, start no new one). Given
-  the options push will get, `check` answers and scans exactly what that push would publish. `push` takes `repo` (`owner/name`, required on a first publish), `changes` (the changelog line,
-  required, one line), `bump` (an update's: `patch` by default, `minor`, `major`), and `license` and `copyright` only
-  when the user chose them. It asks the user's approval in Hermes's prompt, then answers `{ok, repo, url, branch,
-  commit, version, tag, files}`.
 - **Use it:** after the user asked to publish, in the skill's order: check, fix what blocks it, check with the
   planned options and show its summary and ask, create a missing repository with `gh repo create <repo> --public`, push, give the link.
+  A first publish keeps the card's `version` (`0.0.1` for a new game); each update raises the last one. `push`
+  answers `{ok, repo, url, branch, commit, version, tag, files}`.
 - **Refusals:** each names the skill's step in `nextStep`. `GH_MISSING`, `GH_SIGNED_OUT` (the user runs
   `gh auth login`), `GITHUB_UNAVAILABLE` (try again later); `NOT_READY` with `problems` (a build, the card, the README, the scan); `NOT_YOURS` (an installed
   game: remix it first); `NO_CHANGES`; `LICENSE_CONFLICT` (the game's own `LICENSE` states another licence or name:

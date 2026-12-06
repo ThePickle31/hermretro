@@ -10,11 +10,6 @@ Writes a song from note lists, or one of the bundled tracks, as a hUGETracker `.
 registers it with an ID that stays the same. Songs loop. The result gives the song's `id`, its `loopSeconds`, its
 compiled `romBytes` and a `playEvent` (`EVENT_MUSIC_PLAY`) to add to a script.
 
-- **Inputs:** `assetPath`: a `.uge` under `assets/music/` (for a bundled track, defaults to
-  `assets/music/<track>.uge`). `name`. Either `bundled` (`bright-start`, `meadow-walk`, `cave-echo`, `victory-lap`)
-  alone, or `sections` (up to 16, each a `name` and rows for `pulse1`, `pulse2`, `wave` and `noise`) with `order`
-  (section names, repeats allowed), `ticksPerRow` (frames per row; 7 by default) and `instruments` per channel.
-  `overwrite: true` replaces the song already at `assetPath`, keeping its ID and every event that plays it.
 - **Use it:** add the result's `playEvent` to a script (a scene's start script; leave its `id` out, the engine gives the event its own) through
   `chromatic_script_edit`, build, then step the emulator past that point and call `chromatic_emulator_audio`.
 - **Refusals:** `INVALID_SONG`: a note is out of its channel's range, the rows cannot be read, `bundled` was mixed
