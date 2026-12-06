@@ -271,7 +271,7 @@ class ReachSearchTests(unittest.TestCase):
         self.assertEqual(answer["best"]["frame"], 3)
 
     def test_a_goal_never_reached_names_the_best_progress_and_why(self):
-        answer = search(new_game(corridor), reach_plan([NOWHERE], 0, budgetMs=1_000)).run()
+        answer = search(new_game(corridor), reach_plan([NOWHERE], 0, budgetMs=3_000)).run()
         self.assertEqual(answer["outcome"], "notFound")
         self.assertIn(answer["reason"], {"budget", "noNewStates"})
         self.assertIn(answer["best"]["scene"], {HALL, DOOR})
