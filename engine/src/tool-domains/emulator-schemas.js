@@ -20,37 +20,52 @@ const emulatorButtonSet = z
   .max(8)
   .refine((buttons) => new Set(buttons).size === buttons.length, "Buttons must be unique.");
 const variableValue = z.number().int().min(-32768).max(32767);
-const playerPixel = z.number().int().min(0).max(2047);
-const comparisons = (subject, compared) =>
-  Object.entries(compared).map(([comparison, value]) => z.object({ ...subject, [comparison]: value }).strict());
-const stepStop = z.union([
-  z
-    .object({
-      scene: identifier.describe("'changes' for any scene change, or the name or symbol of the scene that starts."),
-    })
-    .strict(),
-  z.object({ dialogue: z.literal("shown").describe("A dialogue's window is up with its text drawn.") }).strict(),
-  ...comparisons(
-    { variable: identifier.describe("The variable's name or symbol.") },
-    {
-      equals: variableValue,
-      notEquals: variableValue,
-      below: variableValue,
-      above: variableValue,
-      changes: z.literal(true),
-    },
-  ),
-  ...comparisons(
-    { player: z.enum(["x", "y"]).describe("The player's x or y, in pixels.") },
-    { below: playerPixel, above: playerPixel },
-  ),
-]);
-const watchedScene = z.literal(true).describe("Report each scene that starts.");
-const watchedVariables = z
-  .array(identifier)
-  .min(1)
-  .max(8)
-  .describe("Report each change of these variables, by name or symbol.");
+const PLAYER_PIXELS = 2047;
+const STOP_COMPARISONS = {
+  scene: [],
+  dialogue: [],
+  variable: ["equals", "notEquals", "below", "above", "changes"],
+  player: ["below", "above"],
+};
+function validateStepStop(stop, context) {
+  const subjects = Object.keys(STOP_COMPARISONS).filter((key) => key in stop);
+  const compared = STOP_COMPARISONS.variable.filter((key) => key in stop);
+  const allowed = STOP_COMPARISONS[subjects[0]] ?? [];
+  if (
+    subjects.length !== 1 ||
+    compared.length !== Math.min(allowed.length, 1) ||
+    !compared.every((key) => allowed.includes(key))
+  ) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "An until condition is {scene}, {dialogue:'shown'}, {variable, and one of equals, notEquals, below, above, changes:true} or {player:'x'|'y', and below or above}.",
+    });
+  } else if (stop.player !== undefined && !(stop[compared[0]] >= 0 && stop[compared[0]] <= PLAYER_PIXELS)) {
+    context.addIssue({ code: "custom", message: `A player position is 0 to ${PLAYER_PIXELS} pixels.` });
+  }
+}
+const stepStop = z
+  .object({
+    scene: identifier.optional(),
+    dialogue: z.literal("shown").optional(),
+    variable: identifier.optional(),
+    player: z.enum(["x", "y"]).optional(),
+    equals: variableValue.optional(),
+    notEquals: variableValue.optional(),
+    below: variableValue.optional(),
+    above: variableValue.optional(),
+    changes: z.literal(true).optional(),
+  })
+  .strict()
+  .superRefine(validateStepStop);
+const stepWatch = z
+  .object({
+    scene: z.literal(true).optional(),
+    variableNames: z.array(identifier).min(1).max(8).optional(),
+  })
+  .strict()
+  .refine((watch) => watch.scene || watch.variableNames, "Watch the scene, variables or both.");
 const emulatorImageOptions = {
   includeImages: z.boolean().optional(),
   imageLayout: imageLayoutSchema.optional(),
@@ -127,16 +142,12 @@ export const emulatorSchemas = {
         .max(MAX_EMULATOR_WATCH_STOPS)
         .optional()
         .describe(
-          "Stop on the first frame one of these becomes true, and sample that frame; the inputs after it are not played. One already true when the step starts must become true again. stopped names which, by its index, and the frame. A scene: 'changes' or the name of the scene that starts; dialogue:'shown'; a variable equals, notEquals, below, above a value or changes; the player's x or y below or above a pixel. Needs source mode.",
+          "Stop on the first frame one of these becomes true, and sample that frame; the inputs after it are not played. One already true when the step starts must become true again. stopped names which, by its index, and the frame. Each is one of {scene:'changes' or the name or symbol of the scene that starts}, {dialogue:'shown'} (its window up with its text drawn), {variable:name or symbol, and one of equals, notEquals, below, above a value, or changes:true}, {player:'x' or 'y', and below or above a pixel from 0 to 2047}. Needs source mode.",
         ),
-      watch: z
-        .union([
-          z.object({ scene: watchedScene, variableNames: watchedVariables.optional() }).strict(),
-          z.object({ scene: watchedScene.optional(), variableNames: watchedVariables }).strict(),
-        ])
+      watch: stepWatch
         .optional()
         .describe(
-          "Report what changed during the step in events, each with its frame: the scene, variables or both, the first 32 (eventsTruncated:true after). Needs source mode.",
+          "Report what changed during the step in events, each with its frame: scene:true for each scene that starts, variableNames for each change of those variables, or both; the first 32 (eventsTruncated:true after). Needs source mode.",
         ),
       ...emulatorImageOptions,
     })
