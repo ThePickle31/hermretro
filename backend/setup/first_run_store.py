@@ -15,7 +15,7 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
-from ..system import paths
+from ..system import file_identity, paths
 
 
 def record_path() -> Path:
@@ -100,18 +100,24 @@ def required(session: str) -> dict:
 
 def incarnation(path: Path) -> list[int] | None:
     try:
-        info = path.lstat()
+        return file_identity.inode(path.lstat())
     except FileNotFoundError:
         return None
-    return [info.st_dev, info.st_ino]
 
 
 def deletion_stamp(path: Path) -> list[int] | None:
     try:
-        info = path.lstat()
+        return file_identity.stamp(path.lstat())
     except FileNotFoundError:
         return None
-    return [info.st_dev, info.st_ino, info.st_ctime_ns, info.st_size]
+
+
+def names(record: dict, target: Path, deletion_path: Path | None = None) -> bool:
+    """Whether the record names this profile and its deletion marker as they are now (``file_identity.same``)."""
+    deletion_path = Path(record["deletion_path"]) if deletion_path is None else deletion_path
+    return file_identity.same(record["profile"], incarnation(target)) and file_identity.same(
+        record["deletion"], deletion_stamp(deletion_path)
+    )
 
 
 def tool_identity() -> dict:
@@ -136,8 +142,19 @@ def tool_identity() -> dict:
 
 def needs_repair(record: dict) -> bool:
     return record.get("repair_needed", False) or (
-        record["verified"] is not None and record["verified"] != tool_identity()
+        record["verified"] is not None and not _same_tools(record["verified"], tool_identity())
     )
+
+
+def _same_tools(checked: dict, now: dict) -> bool:
+    def stable(tools):
+        return {
+            **tools,
+            "directory": file_identity.without_device(tools.get("directory")),
+            "artifacts": [file_identity.without_device(stamp) for stamp in tools.get("artifacts") or []],
+        }
+
+    return stable(checked) == stable(now)
 
 
 @contextmanager
@@ -149,8 +166,7 @@ def admission(session: str, operation: str):
         if (
             operation != record.get("operation")
             or (record["verified"] is not None and not needs_repair(record))
-            or deletion_stamp(Path(record["deletion_path"])) != record["deletion"]
-            or incarnation(target) != record["profile"]
+            or not names(record, target)
         ):
             raise FirstRunError("SETUP_CHANGED", "The installation changed. Read its current status.")
         yield record

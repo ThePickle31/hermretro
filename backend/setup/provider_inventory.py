@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from ..hermes import api
+from ..system import file_identity
 from . import first_run_store as store, provider_accounts, provider_files
 
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9_-]{0,95}")
@@ -239,8 +240,9 @@ def scan(target: Path, secret):
                 secret,
                 [
                     name,
-                    identity,
-                    stamps,
+                    # The import journal keeps a request made from these: no device numbers (file_identity).
+                    file_identity.without_device(identity),
+                    [file_identity.without_device(stamp) for stamp in stamps],
                     row.provider,
                     row.kind,
                     row.endpoint,

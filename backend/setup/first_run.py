@@ -8,7 +8,7 @@ import stat
 from pathlib import Path
 
 from ..hermes import api as hermes_api, host
-from ..system import paths
+from ..system import file_identity, paths
 from ..system.profiles import STUDIO_PROFILE
 from . import (
     first_run_profile,
@@ -78,7 +78,7 @@ def _existing_profile(target: Path, deletion, identity, evidence: dict) -> str:
         and type(marker.get("at")) is int
     ):
         return "conflict"
-    owned = marker.get("incarnation") == identity
+    owned = file_identity.same(marker.get("incarnation"), identity)
     if "incarnation" not in marker:
         # Released markers predate the optional workspace field.
         description = target / "profile.yaml"
@@ -95,10 +95,17 @@ def _existing_profile(target: Path, deletion, identity, evidence: dict) -> str:
     return "owned" if studio_profile.is_finished(target) else "repair_profile"
 
 
+def _names(record, profile):
+    """Whether the record names the profile and deletion marker read now (``file_identity.same``)."""
+    return file_identity.same(record["profile"], profile["profile"]) and file_identity.same(
+        record["deletion"], profile["deletion"]
+    )
+
+
 def _state(record, profile):
     if profile["state"] in ("conflict", "repair_profile", "recover"):
         return profile["state"]
-    if record and record["profile"] == profile["profile"] and record["deletion"] == profile["deletion"]:
+    if record and _names(record, profile):
         if store.needs_repair(record):
             return "repair"
         if record["verified"] is not None:
@@ -304,8 +311,7 @@ def _handle(route, params, doctor, ensure_broker):
                     or not _served_copy(target)
                     or route != (str(target), profile["profile"])
                     or params.get("snapshot") != profile["snapshot"]
-                    or current["profile"] != profile["profile"]
-                    or current["deletion"] != profile["deletion"]
+                    or not _names(current, profile)
                 ):
                     raise store.FirstRunError("STUDIO_REQUIRED", "Reconnect to the current HermRetro studio.")
                 marker = first_run_profile.marker_at(target)
@@ -346,11 +352,7 @@ def _handle(route, params, doctor, ensure_broker):
             raise store.FirstRunError("SETUP_CHANGED", "This setup belongs to another Hermes installation.")
         if action == "skip_providers":
             current = store.required(params.get("session"))
-            if (
-                profile["state"] != "owned"
-                or current["profile"] != profile["profile"]
-                or current["deletion"] != profile["deletion"]
-            ):
+            if profile["state"] != "owned" or not _names(current, profile):
                 raise store.FirstRunError("SETUP_CHANGED", "The studio changed. Read its current status.")
             if current["provider_decision"] not in ("pending", "skipped"):
                 raise store.FirstRunError("SETUP_CHANGED", "Provider setup already finished.")
@@ -370,7 +372,7 @@ def _handle(route, params, doctor, ensure_broker):
                 raise store.FirstRunError("SETUP_CHANGED", "Setup changed during verification.")
             if current is None or _state(current, profile) == "verify":
                 current = _new_record(target, profile, legacy=True)
-            if current["profile"] != profile["profile"] or current["deletion"] != profile["deletion"]:
+            if not _names(current, profile):
                 raise store.FirstRunError("SETUP_CHANGED", "The studio profile changed.")
             if not verified:
                 current.update(verified=None, repair_needed=True)

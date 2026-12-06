@@ -1,6 +1,7 @@
 """The publishing step rechecks the profile name and the gateway's lock on disk."""
 
 import fcntl
+import json
 import unittest
 from unittest import mock
 
@@ -96,6 +97,24 @@ class ProfilePublication(unittest.TestCase):
                 self.publish()
         self.assertEqual(list(self.target.iterdir()), [])
         self.assertTrue(self.staging.is_dir())
+
+    def test_a_receipt_still_matches_after_a_reboot_renumbers_the_device(self):
+        self.tombstone()
+        with pp.profiles_directory(self.target) as (target, profiles):
+            deleted = pp.Tombstone(target, profiles)
+            deleted.record(self.staging)
+            receipt = self.staging / pp._RECEIPT
+            saved = json.loads(receipt.read_text())
+            device = self.staging.stat().st_dev + 1
+            tombstone = saved["tombstone"]
+            saved.update(
+                profile=[device, *saved["profile"][1:]],
+                receipt=[device, *saved["receipt"][1:]],
+                tombstone=[device, tombstone[1], device, *tombstone[3:]],
+            )
+            receipt.write_text(json.dumps(saved))
+            self.staging.rename(self.target)
+            self.assertTrue(deleted.matches_receipt(self.target.lstat()))
 
     def test_a_new_tombstone_created_during_preparation_is_preserved(self):
         with self.assertRaises(FileExistsError):

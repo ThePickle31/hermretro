@@ -237,6 +237,13 @@ the system trash (`backend/system/trash.py`), and fences a deleted game's image 
 `plugin-data/hermretro/`. The benchmark's prompts, lineups and batches (each run's records and the game it made) are in
 `<hermretro home>/benchmark/` (`backend/benchmark/README.md`), apart from the library. Nothing is written into the plugin folder.
 
+A file identity that is saved and compared after a restart (a record, a marker) is made with
+`backend/system/file_identity.py` (`inode`, `stamp`) and compared with `file_identity.same`, never `==`: btrfs
+renumbers a subvolume's `st_dev` when it is mounted, so the saved device number is kept (released code reads that
+shape) but never compared. Capture copies carry it in their names and receipts the same way: `capture_staging` finds
+them by the captures folder's inode and the stage's, and keeps a receipt whose stage is not in the folder it cleans.
+A comparison inside one process keeps the whole stat (`os.path.samestat`).
+
 ## What runs where
 
 | Process | Started by | Lives |

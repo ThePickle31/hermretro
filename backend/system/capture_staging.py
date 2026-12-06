@@ -74,6 +74,12 @@ def _copy_prefix(device: int, inode: int) -> str:
     return f"{COPY_STAGE_PREFIX}{device:x}-{inode:x}-"
 
 
+def _copy_names(inode: int) -> re.Pattern:
+    """A captures folder's copies, whatever its device number when each was made: a reboot can renumber it
+    (``file_identity``), so they are found by the folder's inode."""
+    return re.compile(re.escape(COPY_STAGE_PREFIX) + rf"[0-9a-f]+-{inode:x}-[0-9a-f]{{32}}")
+
+
 def unlink(directory: int, name: str) -> None:
     with suppress(FileNotFoundError):
         os.unlink(name, dir_fd=directory)
@@ -114,20 +120,23 @@ def _recorded(records: int, name: str, directory: int) -> bool:
     except FileNotFoundError:
         return False
     with os.fdopen(fd, "rb") as stream:
-        return stat.S_ISREG(os.fstat(fd).st_mode) and stream.read(128) == _signature(directory)
+        saved = stream.read(128).partition(b":")[2]
+        return stat.S_ISREG(os.fstat(fd).st_mode) and saved == _signature(directory).partition(b":")[2]
 
 
 def reclaim(parent: int, prefix: str, *, records: int | None = None, cancel: bool = False) -> None:
     """Under the capture lock, clear abandoned stages. Folder replacement also cancels its active copies."""
-    pattern = re.compile(re.escape(prefix) + r"[0-9a-f]{32}")
+    if records is None:
+        pattern = re.compile(re.escape(prefix) + r"[0-9a-f]{32}")
+    else:
+        pattern = _copy_names(identity(parent)[1])
     for name in os.listdir(parent if records is None else records):
         if not pattern.fullmatch(name):
             continue
         try:
             directory = os.open(name, READ_DIRECTORY, dir_fd=parent)
         except FileNotFoundError:
-            if records is not None:
-                unlink(records, name)
+            # Kept: the record may be another filesystem's folder with this inode, under any device number.
             continue
         except OSError as error:
             if error.errno in (errno.ENOTDIR, errno.ELOOP, errno.EACCES):
@@ -154,7 +163,7 @@ def cancel_copies(path: Path, *, root_identity: tuple[int, int] | None = None) -
         return
     prefix = _copy_prefix(*key)
     with runtime_directory() as records:
-        if any(name.startswith(prefix) for name in os.listdir(records)):
+        if any(_copy_names(key[1]).fullmatch(name) for name in os.listdir(records)):
             try:
                 with open_path(path.parent) as root:
                     if root_identity is not None and identity(root) != root_identity:

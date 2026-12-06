@@ -11,6 +11,7 @@ import tempfile
 from pathlib import Path
 
 from ..hermes import api as hermes_api
+from ..system import file_identity
 from ..system.rename import rename_unoccupied
 
 
@@ -31,7 +32,22 @@ def _same(left: os.stat_result | None, right: os.stat_result | None) -> bool:
 
 
 def _inode(info: os.stat_result) -> list[int]:
-    return [info.st_dev, info.st_ino]
+    return file_identity.inode(info)
+
+
+def _without_devices(receipt):
+    """A saved receipt as ``file_identity.same`` compares it: each inode without its device number."""
+    if not isinstance(receipt, dict):
+        return receipt
+    tombstone = receipt.get("tombstone")
+    if isinstance(tombstone, list) and len(tombstone) == 7:  # the folder's inode, then the marker's, then its stamp
+        tombstone = [tombstone[1], *tombstone[3:]]
+    return {
+        **receipt,
+        "profile": file_identity.without_device(receipt.get("profile")),
+        "tombstone": tombstone,
+        "receipt": file_identity.without_device(receipt.get("receipt")),
+    }
 
 
 def require_profiles_directory(parent: Path, profiles: int, *, follow_symlinks: bool = False) -> None:
@@ -210,7 +226,8 @@ class Tombstone:
                     return (
                         stat.S_ISREG(info.st_mode)
                         and info.st_nlink == 1
-                        and json.loads(reader.read(512)) == self._receipt(profile, info)
+                        and _without_devices(json.loads(reader.read(512)))
+                        == _without_devices(self._receipt(profile, info))
                     )
         except (OSError, ValueError):
             return False
