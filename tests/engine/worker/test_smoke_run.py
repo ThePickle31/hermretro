@@ -200,12 +200,11 @@ class GoalRunTests(unittest.TestCase):
         in_hall = step([reach.level({"probe": 0, "op": "eq", "value": reach.HALL})], 0)
         game = new_game()
         game.write(reach.LIVES, 2, 2)
-        (passed, avoided), sheet = goal_run(game, ("T5", [in_hall]), ("T6", [AT_DOOR, in_hall]))
+        (avoided, passed), sheet = goal_run(game, ("T6", [AT_DOOR, in_hall]), ("T5", [in_hall]))
         self.assertEqual(passed["steps"], [{"outcome": "found", "frames": 0, "start": BOOT}])
         self.assertEqual(avoided["steps"], [{"outcome": "avoidAtStart", "start": BOOT}])
-        self.assertEqual(
-            [(tile["kind"], tile["scene"], tile["frame"]) for tile in sheet["tiles"]], [("scene", reach.HALL, BOOT + 1)]
-        )
+        shown = [(tile["check"], tile["kind"], tile["scene"], tile["frame"]) for tile in sheet["tiles"]]
+        self.assertEqual(shown, [("T5", "scene", reach.HALL, BOOT + 1)])
 
     def test_the_first_step_starts_after_the_boot_frames_so_startup_values_are_set(self):
         def lives_set_at_startup(game: reach.StandInGame) -> None:
@@ -286,6 +285,20 @@ class TileSetTests(unittest.TestCase):
             [(tile["kind"], tile["frame"]) for tile in sheet["tiles"]], [("scene", 3), ("scene", 5), ("death", 2)]
         )
         self.assertEqual(sheet["cut"], {"scene": 0, "death": 0, "pickup": 1, "transition": 2})
+
+    def test_a_tile_the_full_sheet_would_drop_at_once_is_counted_without_being_encoded(self):
+        tiles = worker_module.TileSet(set())
+        encoded = mock.Mock(side_effect=worker_module.png_sample)
+        with (
+            mock.patch.object(worker_module, "MAX_SMOKE_TILES", 2),
+            mock.patch.object(worker_module, "png_sample", encoded),
+        ):
+            for frame, kind in enumerate(["scene", "pickup", "transition", "pickup", "death"]):
+                tiles.add(StandInScreen(mock.Mock(frame_count=frame)).image, {"kind": kind, "frame": frame})
+        sheet = tiles.result()
+        self.assertEqual([tile["kind"] for tile in sheet["tiles"]], ["scene", "death"])
+        self.assertEqual(sheet["cut"], {"scene": 0, "death": 0, "pickup": 2, "transition": 1})
+        self.assertEqual(encoded.call_count, 3)
 
     def test_each_event_occurrence_keeps_a_tile_and_the_same_one_twice_does_not(self):
         tiles = worker_module.TileSet(set())

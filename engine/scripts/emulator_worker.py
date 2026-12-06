@@ -2125,6 +2125,10 @@ class TileSet:
         if shown in self.seen:
             return
         self.seen.add(shown)
+        lower = TILE_KINDS[TILE_KINDS.index(tile["kind"]) + 1:]
+        if sum(map(len, self.tiles.values())) >= MAX_SMOKE_TILES and not any(self.tiles[kind] for kind in lower):
+            self.cut[tile["kind"]] += 1
+            return
         sample = png_sample(image)
         self.tiles[tile["kind"]].append({**tile, "sha256": sample["sha256"], "pngBase64": sample["pngBase64"]})
         if sum(map(len, self.tiles.values())) > MAX_SMOKE_TILES:
@@ -2238,7 +2242,7 @@ class GoalRun:
             return {"id": check["id"], "problem": "failed", "error": utf16_prefix(str(error), 500)}
 
     def steps(self, check: dict[str, Any]) -> list[dict[str, Any]]:
-        start, frame, answers, played = self.power_on, SMOKE_BOOT_FRAMES, [], 1
+        start, frame, answers, played = self.power_on, SMOKE_BOOT_FRAMES, [], 0
         self.load(start)
         tiles = TileWatch(self.emulator, self.reads, self.tiles, check["id"], frame)
         try:
@@ -2249,11 +2253,12 @@ class GoalRun:
                 answers.append({**{key: value for key, value in answer.items() if key != "inputs"}, "start": frame})
                 if answer["outcome"] != "found":
                     break
-                frame += answer["frames"]
+                frame, played = frame + answer["frames"], number
                 if answer["frames"]:
-                    start, played = self.follow(plan, start, answer["inputs"], tiles, number), number
-            self.load(start)
-            tiles.settle(played, frame, self.guard)
+                    start = self.follow(plan, start, answer["inputs"], tiles, number)
+            if played:
+                self.load(start)
+                tiles.settle(played, frame, self.guard)
         except GoalTimeLimit:
             if len(answers) < len(check["steps"]):
                 answers.append({"outcome": "interrupted", "start": frame})
