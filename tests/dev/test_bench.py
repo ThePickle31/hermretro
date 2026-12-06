@@ -27,7 +27,7 @@ PROMPT = "Make a new Game Boy Color game called \"Test\".\n"
 SCHEMA = """
 CREATE TABLE sessions (id TEXT PRIMARY KEY, started_at REAL NOT NULL, ended_at REAL, end_reason TEXT,
     api_call_count INTEGER DEFAULT 0, estimated_cost_usd REAL, parent_session_id TEXT,
-    model_config TEXT);
+    model_config TEXT, source TEXT);
 CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, role TEXT NOT NULL,
     content TEXT, tool_call_id TEXT, tool_calls TEXT, tool_name TEXT, timestamp REAL NOT NULL, finish_reason TEXT,
     _compressed_summary INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1,
@@ -61,12 +61,12 @@ class Fixture(unittest.TestCase):
         self.clock = 1000.0
 
     def session(
-        self, session=SESSION, started=1000.0, ended=None, reason=None, calls=0, cost=None, parent=None, delegated=False
+        self, session=SESSION, started=1000.0, ended=None, reason=None, calls=0, cost=None, parent=None, config=None
     ):
-        config = json.dumps({"_delegate_from": parent} if delegated else {})
+        """A session row; ``config`` its `model_config` (a delegation's `_delegate_from`, a branch's ...)."""
         self.db.execute(
-            "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (session, started, ended, reason, calls, cost, parent, config),
+            "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (session, started, ended, reason, calls, cost, parent, json.dumps(config or {}), "cli"),
         )
         self.db.commit()
 
@@ -307,7 +307,7 @@ class EndTest(Fixture):
         self.assertEqual((found.skill_pages, found.described), (2, 2))
 
     def test_a_subagents_cost_calls_and_tools_are_the_games(self):
-        self.session("child", started=1010.0, ended=1050.0, parent=SESSION, delegated=True)
+        self.session("child", started=1010.0, ended=1050.0, parent=SESSION, config={"_delegate_from": SESSION})
         self.db.execute("INSERT INTO session_model_usage VALUES ('child', '', 6, 0.5)")
         self.message("assistant", session="child", tool_calls=json.dumps([call("chromatic_emulator_step", {})]))
         self.tool("chromatic_emulator_step", {"result": "Completed"}, session="child")
@@ -319,11 +319,22 @@ class EndTest(Fixture):
         self.assertIn("subagents            1 ($0.50)", bench.table({"g": found}))
 
     def test_continuations_are_the_games_own_and_everything_under_a_delegation_its_subagents(self):
-        # The chat continued in another session after a compaction; a subagent continued too and delegated in turn.
-        self.session("next", started=1020.0, parent=SESSION)
-        self.session("child", started=1030.0, parent="next", delegated=True)
-        self.session("child-next", started=1040.0, parent="child")
-        self.session("grandchild", started=1050.0, parent="child-next", delegated=True)
+        # The chat continued in another session after a compaction, and answered there; a subagent continued too
+        # (its copy of the config still names the delegator) and delegated in turn. A branch is another chat.
+        self.db.execute("UPDATE sessions SET ended_at = 1020.0, end_reason = 'compression' WHERE id = ?", (SESSION,))
+        self.session("next", started=1020.0, ended=1200.0, reason="cli_close", parent=SESSION)
+        self.message("assistant", session="next", content="Done.", finish_reason="stop")
+        self.session(
+            "child",
+            started=1030.0,
+            ended=1040.0,
+            reason="compression",
+            parent="next",
+            config={"_delegate_from": "next"},
+        )
+        self.session("child-next", started=1040.0, parent="child", config={"_delegate_from": "next"})
+        self.session("grandchild", started=1050.0, parent="child-next", config={"_delegate_from": "child-next"})
+        self.session("branch", started=1060.0, parent="next", config={"_branched_from": "next"})
         self.db.executemany(
             "INSERT INTO session_model_usage VALUES (?, ?, ?, ?)",
             [
@@ -331,13 +342,17 @@ class EndTest(Fixture):
                 ("child", "", 2, 0.5),
                 ("child-next", "compression", 1, 0.125),
                 ("grandchild", "", 1, 0.125),
+                ("branch", "", 9, 9.0),
             ],
         )
         self.tool("chromatic_emulator_step", {"result": "Completed"}, session="grandchild")
-        found = bench.reports(self.home, ids=[SESSION])[SESSION[:14]]
-        self.assertEqual((found.subagents, found.subagent_cost, found.cost), (2, 0.75, 2.0))
-        self.assertEqual((found.model_calls, found.auxiliary_calls, found.tool_calls), (11, 1, 2))
-        self.assertEqual(found.unsplit, "Hermes continued it in 1 more session(s)")
+        self.tool("chromatic_emulator_step", {"result": "Completed"}, session="branch")
+        for named in (SESSION, "next"):  # either end of the chain is the same chat
+            found = bench.reports(self.home, ids=[named])[named[:14]]
+            self.assertEqual((found.subagents, found.subagent_cost, found.cost), (2, 0.75, 2.0))
+            self.assertEqual((found.model_calls, found.auxiliary_calls, found.tool_calls), (11, 1, 2))
+            self.assertEqual((found.wall, found.ended), (200.0, "yes"))
+            self.assertEqual(found.unsplit, "Hermes continued it in 1 more session(s)")
 
 
 class PrunedAndReusedTest(Fixture):

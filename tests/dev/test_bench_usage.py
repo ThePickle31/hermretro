@@ -12,7 +12,7 @@ TOP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 
 import bench_usage as usage  # noqa: E402 - tools/dev, put on the path just above
-from bench_usage import CARRIED, MODEL, OUTPUT, PROMPT, READ, SYSTEM, UNCACHED, WRITE, ApiCall  # noqa: E402 - the same
+from bench_usage import CARRIED, MODEL, OUTPUT, PROMPT, READ, SCREENSHOT, SYSTEM, UNCACHED, WRITE, ApiCall  # noqa: E402 - the same
 from tests.dev.test_bench import SESSION, Fixture, call  # noqa: E402 - after tools/dev, as test_bench imports bench
 
 ARGUMENTS = {"name": "x"}  # 13 characters as JSON
@@ -166,14 +166,23 @@ class UsageTest(Fixture):
         self.assertAlmostEqual(sources[CARRIED].entered, 1200 - SYSTEM_TOKENS)
         self.assertAlmostEqual(sources[MODEL].output, 10 + 40 + 5)  # call 4 answered the new message, not the copy
 
-    def test_a_shrunk_prompt_gives_what_entered_its_size_and_the_rest_to_what_was_there(self):
-        # Call 3's request left out 50 tokens the transcript keeps (an old frame Hermes dropped from it).
+    def test_a_shrunk_prompt_loses_old_frames_first_and_gives_what_entered_its_size(self):
+        # skill_view's result carries a frame; call 3's request leaves out 50 tokens of it (Hermes drops old frames).
+        self.db.execute("UPDATE messages SET content = ? WHERE tool_call_id = 'c1'", ("y" * 374 + "\n" + SCREENSHOT,))
         logged = [*self.calls(1250, 1650), ApiCall(1006.0, 3, 1600, 40, 1500, 100)]
         sources = usage.usage(self.db, SESSION, logged, 1.0).sources
         self.assertAlmostEqual(sources["chromatic_rom_build"].entered, 100 / usage.CHARS_PER_TOKEN)
-        self.assertLess(sources[SYSTEM].reread, 2 * SYSTEM_TOKENS)
+        self.assertEqual((sources[SYSTEM].reread, sources[PROMPT].reread), (2 * SYSTEM_TOKENS, 500))
+        # Call 3 read the first 1500 tokens from the cache: the system prompt, the prompt and 250 of skill_view's.
+        self.assertAlmostEqual(sources["skill_view"].reread, 250)
         logged_weight = 1250 * WRITE + (1250 * READ + 400 * WRITE) + (1500 * READ + 100 * WRITE) + 3 * 40 * OUTPUT
         self.assertAlmostEqual(sum(source.weight for source in sources.values()), logged_weight)
+
+    def test_a_shrunk_prompt_without_frames_comes_off_every_source_alike(self):
+        logged = [*self.calls(1250, 1650), ApiCall(1006.0, 3, 1600, 40, 1500, 100)]
+        sources = usage.usage(self.db, SESSION, logged, 1.0).sources
+        self.assertLess(sources[SYSTEM].reread, 2 * SYSTEM_TOKENS)
+        self.assertAlmostEqual(sources["chromatic_rom_build"].entered, 100 / usage.CHARS_PER_TOKEN)
 
     def test_logs_missing_a_call_or_its_usage_are_unknown(self):
         found = self.calls(1250, 1650, 1750)
@@ -201,14 +210,15 @@ class UsageTest(Fixture):
         self.assertTrue(lines[1].startswith(f"    {SYSTEM}: 1k tokens in, $"))
 
 
-class SizeTest(unittest.TestCase):
+class MeasuredTest(unittest.TestCase):
     def test_an_attached_image_weighs_as_text(self):
-        def size(content):
-            return usage.size({"content": content})
+        def measured(content):
+            return usage.measured({"content": content})
 
-        self.assertEqual(size("x" * 10), 10)
+        image = usage.IMAGE_CHARS
+        self.assertEqual(measured("x" * 10), (10, 0))
         stepped = json.dumps({"result": "Completed", "images": [{"path": "a.png"}, {"path": "b.png"}]})
-        self.assertEqual(size(f"{stepped}\n[screenshot]"), len(stepped) + 13 + 2 * usage.IMAGE_CHARS)
-        self.assertEqual(size("Image loaded.\n[screenshot]"), 26 + usage.IMAGE_CHARS)
+        self.assertEqual(measured(f"{stepped}\n[screenshot]"), (len(stepped) + 13 + 2 * image, 2 * image))
+        self.assertEqual(measured("Image loaded.\n[screenshot]"), (26 + image, image))
         parts = [{"type": "text", "text": "t" * 20}, {"type": "image_url", "image_url": {"url": "data:" + "A" * 5000}}]
-        self.assertEqual(size(usage.MULTIPART + json.dumps(parts)), 20 + usage.IMAGE_CHARS)
+        self.assertEqual(measured(usage.MULTIPART + json.dumps(parts)), (20 + image, image))

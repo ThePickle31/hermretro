@@ -373,21 +373,24 @@ def report(
     """One session's report; ``exited`` is when its chat exited, the end of a session a stopped chat left open,
     ``exit_code`` what it exited with, and ``logged`` its model calls as `agent.log` has them."""
     found = Report(session=session)
-    row = db.execute("SELECT * FROM sessions WHERE id = ?", (session,)).fetchone()
-    if row is None:
+    if db.execute("SELECT 1 FROM sessions WHERE id = ?", (session,)).fetchone() is None:
         found.ended = "no such session"
         return found
-    found.duplicate_drops = drops.of(session, row["started_at"])
-    last = db.execute("SELECT MAX(timestamp) FROM messages WHERE session_id = ?", (session,)).fetchone()[0]
+    # The chat runs from its first session to its last: Hermes ends a session at a compaction it continues after.
+    own, theirs, found.subagents = family(db, session)
+    first, row = (db.execute("SELECT * FROM sessions WHERE id = ?", (end,)).fetchone() for end in (own[0], own[-1]))
+    started = first["started_at"]
+    drops_known = drops.of(own[0], started) is not None
+    found.duplicate_drops = sum(drops.counts[part] for part in own) if drops_known else None
+    last = db.execute("SELECT MAX(timestamp) FROM messages WHERE session_id = ?", (own[-1],)).fetchone()[0]
     found.running = row["ended_at"] is None and exited is None
-    found.wall = (row["ended_at"] or exited or last or row["started_at"]) - row["started_at"]
+    found.wall = (row["ended_at"] or exited or last or started) - started
     # Every model call and its cost, the auxiliary ones (compaction summaries) too: the session's own columns
     # leave those out. Its subagents' are the game's too, and their tools' work.
-    own, theirs, found.subagents = family(db, session)
     found.model_calls, found.auxiliary_calls, found.cost = spent(db, own)
     found.model_calls, found.cost = (
-        found.model_calls or row["api_call_count"] or 0,
-        found.cost or row["estimated_cost_usd"] or 0.0,
+        found.model_calls or first["api_call_count"] or 0,
+        found.cost or first["estimated_cost_usd"] or 0.0,
     )
     calls_theirs, auxiliary_theirs, found.subagent_cost = spent(db, theirs)
     found.model_calls, found.auxiliary_calls = (
@@ -423,7 +426,7 @@ def report(
             found.source_reads += tool in SOURCE_READERS and source
             found.restores += tool == "chromatic_emulator_checkpoint" and arguments.get("action") == "restore"
     found.compactions = len(unique(db, sessions, "user", "id", "_compressed_summary = 1"))
-    found.ended = ending(db, session, row["end_reason"], found.running, exited_cleanly=exit_code == 0)
+    found.ended = ending(db, own[-1], row["end_reason"], found.running, exited_cleanly=exit_code == 0)
     main = db.execute(
         "SELECT SUM(estimated_cost_usd) FROM session_model_usage WHERE session_id = ? AND task = ''", (session,)
     ).fetchone()[0]

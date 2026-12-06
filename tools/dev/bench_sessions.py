@@ -55,22 +55,51 @@ def stamp(path: Path) -> tuple[int, int] | None:
     return found.st_size, found.st_mtime_ns
 
 
+FORKS = ("_branched_from", "_delegate_from", "_reset_from")  # what a session that is not a continuation names
+
+
 def family(db: sqlite3.Connection, session: str) -> tuple[list[str], list[str], int]:
-    """The game's own sessions (``session`` and those Hermes continued it in after a compaction), its subagents' (each
-    session a delegation started, `_delegate_from` in its `model_config`, and every session under it) and how many
-    delegations there were. Both kinds name the session before them as their `parent_session_id`."""
-    own, theirs, delegations = [session], [], 0
-    below = [(session, False)]
+    """The game's own sessions in order (the first of ``session``'s compaction chain and each Hermes continued it in),
+    its subagents' (each session a delegation started, and the sessions they continued in or delegated to) and how
+    many delegations there were. A branch, a reset or a tool's session under them is neither."""
+    first = session
+    while (before := continues(db, first)) is not None:
+        first = before
+    own, theirs, delegations = [first], [], 0
+    below = [(first, own)]
     while below:
-        parent, delegated = below.pop()
-        for child, config in db.execute(
-            "SELECT id, model_config FROM sessions WHERE parent_session_id = ? ORDER BY started_at", (parent,)
+        parent, kin = below.pop(0)
+        for child, config, source, ended in db.execute(
+            "SELECT s.id, s.model_config, s.source, p.end_reason FROM sessions s JOIN sessions p"
+            " ON p.id = s.parent_session_id WHERE s.parent_session_id = ? ORDER BY s.started_at",
+            (parent,),
         ):
-            delegation = "_delegate_from" in decoded(config, dict)
-            delegations += delegation
-            (theirs if delegated or delegation else own).append(child)
-            below.append((child, delegated or delegation))
+            marks = decoded(config, dict)
+            if marks.get("_delegate_from") == parent:
+                delegations += 1
+                theirs.append(child)
+                below.append((child, theirs))
+            elif continuation(parent, ended, marks, source):
+                kin.append(child)
+                below.append((child, kin))
     return own, theirs, delegations
+
+
+def continues(db: sqlite3.Connection, session: str) -> str | None:
+    """The session ``session`` continues after a compaction, None when it continues none."""
+    found = db.execute(
+        "SELECT s.parent_session_id, s.model_config, s.source, p.end_reason FROM sessions s JOIN sessions p"
+        " ON p.id = s.parent_session_id WHERE s.id = ?",
+        (session,),
+    ).fetchone()
+    return found[0] if found and continuation(found[0], found[3], decoded(found[1], dict), found[2]) else None
+
+
+def continuation(parent: str, ended: str | None, marks: dict, source: str | None) -> bool:
+    """Hermes's own test for a compaction's continuation of ``parent``: the parent ended in a compaction, and the
+    session is no tool's and names no fork from it (`_is_explicit_fork_child_row`); a continuation inherits its
+    parent's markers, so only a marker naming the parent itself counts."""
+    return ended == "compression" and source != "tool" and parent not in {marks.get(key) for key in FORKS}
 
 
 def spent(db: sqlite3.Connection, sessions: list[str]) -> tuple[int, int, float]:

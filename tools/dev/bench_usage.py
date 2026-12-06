@@ -50,6 +50,15 @@ PROMPT = "the prompt"
 OPTIONAL = ("reasoning", "display_metadata", "message_uid", "tool_call_uid")  # columns of newer Hermes versions
 
 
+class Part(NamedTuple):
+    """A source's span of a prompt: its size (characters while it waits for a call, then tokens) and how much of
+    that is images."""
+
+    name: str
+    size: float
+    images: float = 0.0
+
+
 class ApiCall(NamedTuple):
     at: float
     number: int  # Hermes's count of the session's calls, from 1
@@ -144,31 +153,32 @@ def contexts(db: sqlite3.Connection, session: str) -> list[list[dict]]:
     return [list(context.values()) for context in found]
 
 
-def size(row: dict) -> int:
-    """A tool result's size for splitting a call's growth: its text, and each image it attached as IMAGE_CHARS.
-    Hermes stores such a result as its parts (MULTIPART, the images' data inline), or as its text with a SCREENSHOT
-    marker after it (an emulator result's `images` naming its frames)."""
+def measured(row: dict) -> tuple[int, int]:
+    """A tool result's size for splitting a call's growth, and the part of it that is images: its text, and each
+    image it attached as IMAGE_CHARS. Hermes stores such a result as its parts (MULTIPART, the images' data inline),
+    or as its text with a SCREENSHOT marker after it (an emulator result's `images` naming its frames)."""
     text = row["content"] or ""
     if text.startswith(MULTIPART):
         parts = [part for part in decoded(text.removeprefix(MULTIPART), list) if isinstance(part, dict)]
-        return sum(len(part.get("text") or "") if part.get("type") == "text" else IMAGE_CHARS for part in parts)
+        images = sum(part.get("type") != "text" for part in parts) * IMAGE_CHARS
+        return sum(len(part.get("text") or "") for part in parts if part.get("type") == "text") + images, images
     if SCREENSHOT not in text:
-        return len(text)
-    frames = len(decoded(text.split(f"\n{SCREENSHOT}")[0], dict).get("images") or [])
-    return len(text) + max(frames, 1) * IMAGE_CHARS
+        return len(text), 0
+    images = max(len(decoded(text.split(f"\n{SCREENSHOT}")[0], dict).get("images") or []), 1) * IMAGE_CHARS
+    return len(text) + images, images
 
 
-def added(row: dict, carried: bool) -> tuple[list[tuple[str, int]], list[tuple[str, int]]]:
-    """What a message adds to the context, as (source, size) pairs, and for a new assistant message what it wrote."""
+def added(row: dict, carried: bool) -> tuple[list[Part], list[Part]]:
+    """What a message adds to the context, and for a new assistant message what it wrote."""
     if carried:
-        return [(CARRIED, len(row["content"] or "") + len(row["tool_calls"] or ""))], []
+        return [Part(CARRIED, len(row["content"] or "") + len(row["tool_calls"] or ""))], []
     if row["role"] == "assistant":
-        written = [(MODEL, len(row["content"] or "") + len(row["reasoning"] or ""))]
-        written += [(tool, len(json.dumps(arguments))) for tool, arguments in calls(row["tool_calls"])]
+        written = [Part(MODEL, len(row["content"] or "") + len(row["reasoning"] or ""))]
+        written += [Part(tool, len(json.dumps(arguments))) for tool, arguments in calls(row["tool_calls"])]
         return written, written
     if row["role"] == "tool":
-        return [(row["tool_name"] or "?", size(row))], []
-    return [(PROMPT, len(row["content"] or ""))], []
+        return [Part(row["tool_name"] or "?", *measured(row))], []
+    return [Part(PROMPT, len(row["content"] or ""))], []
 
 
 def usage(db: sqlite3.Connection, session: str, logged: list[ApiCall], main_cost: float) -> Usage | None:
@@ -182,14 +192,13 @@ def usage(db: sqlite3.Connection, session: str, logged: list[ApiCall], main_cost
     earlier: set[str] = set()  # the messages of the contexts before: a compaction keeps copies of some
     for messages in contexts(db, session):
         start = messages[0]["timestamp"] if messages[0]["summary"] else None
-        prompt: list[tuple[str, float]] = [(SYSTEM, system)]
-        waiting: list[tuple[str, int]] = []
+        prompt, waiting = [Part(SYSTEM, system)], []
         for row in messages:
             # A kept copy is the same message as before, or (copies without identities) one older than the summary.
             kept = identity(row) in earlier or (start is not None and row["timestamp"] < start)
             carried = kept and not row["summary"]
             if row["summary"]:
-                waiting.append((CARRIED, len(row["content"] or "")))
+                waiting.append(Part(CARRIED, len(row["content"] or "")))
             elif row["role"] == "assistant" and not carried:
                 call = queue.take(row["timestamp"])
                 if call is None:
@@ -208,31 +217,45 @@ def usage(db: sqlite3.Connection, session: str, logged: list[ApiCall], main_cost
     return Usage(logged, dict(sorted(sources.items(), key=lambda item: -item[1].cost)))
 
 
-def grown(prompt: list[tuple[str, float]], waiting: list[tuple[str, int]], tokens: int) -> list[tuple[str, float]]:
+def grown(prompt: list[Part], waiting: list[Part], tokens: int) -> list[Part]:
     """The prompt of a call whose input was ``tokens``: what was there, then what entered since (``waiting``) with
-    the growth split by size. When the input shrank, the request left out something the transcript keeps (Hermes
-    drops old frames from it): what entered gets its size in tokens, and what was there shrinks to the rest."""
-    arrived = sum(part for _, part in waiting)
-    growth = tokens - sum(size for _, size in prompt)
+    the growth split by size. When the input shrank, the request left out something the transcript keeps: what
+    entered gets its size in tokens, and what was there loses the rest (``evicted``)."""
+    arrived = sum(part.size for part in waiting)
+    there = sum(part.size for part in prompt)
+    growth = tokens - there
     if growth < 0:
         growth = min(arrived / CHARS_PER_TOKEN, tokens)
-        prompt = scaled(prompt, tokens - growth)
-    prompt = prompt + [(name, growth * part / (arrived or 1)) for name, part in waiting]
+        prompt = evicted(prompt, there - (tokens - growth))
+    share = growth / (arrived or 1)
+    prompt = prompt + [Part(part.name, part.size * share, part.images * share) for part in waiting]
     return scaled(prompt, tokens)  # growth with nothing new to take it goes to what is there
 
 
-def scaled(prompt: list[tuple[str, float]], tokens: float) -> list[tuple[str, float]]:
-    total = sum(size for _, size in prompt)
-    return [(name, size * tokens / total) for name, size in prompt] if total else prompt
+def evicted(prompt: list[Part], tokens: float) -> list[Part]:
+    """``prompt`` less ``tokens`` the request left out: Hermes leaves out old frames, so the oldest images first;
+    a rest nothing tells the source of comes off every span alike."""
+    kept = []
+    for part in prompt:
+        out = min(part.images, tokens)
+        tokens -= out
+        kept.append(Part(part.name, part.size - out, part.images - out))
+    return scaled(kept, sum(part.size for part in kept) - tokens) if tokens > 0 else kept
 
 
-def charge(sources: dict[str, Source], prompt: list[tuple[str, float]], call: ApiCall, fresh: int) -> None:
-    """Charge one call's prompt, (source, tokens) in order, by the band each token falls in: the first ``call.read``
+def scaled(prompt: list[Part], tokens: float) -> list[Part]:
+    total = sum(part.size for part in prompt)
+    factor = tokens / total if total else 1.0
+    return [Part(part.name, part.size * factor, part.images * factor) for part in prompt]
+
+
+def charge(sources: dict[str, Source], prompt: list[Part], call: ApiCall, fresh: int) -> None:
+    """Charge one call's prompt, its spans in order, by the band each token falls in: the first ``call.read``
     tokens were read from the cache, the next ``call.write`` written to it, the rest uncached. The last ``fresh``
     entries entered the context with this call."""
     bands = ((call.read, READ), (call.read + call.write, WRITE), (call.input, UNCACHED))
     position = 0.0
-    for index, (name, tokens) in enumerate(prompt):
+    for index, (name, tokens, _images) in enumerate(prompt):
         start, end = position, position + tokens
         position, floor = end, 0.0
         for ceiling, rate in bands:
@@ -243,18 +266,18 @@ def charge(sources: dict[str, Source], prompt: list[tuple[str, float]], call: Ap
         sources[name].entered += end - start if index >= len(prompt) - fresh else 0.0
 
 
-def answer(sources: dict[str, Source], row: dict, call: ApiCall, written: list[tuple[str, int]]) -> None:
+def answer(sources: dict[str, Source], row: dict, call: ApiCall, written: list[Part]) -> None:
     """Charge a call's output: its thinking (the tokens Hermes records) to the model, the rest by what it wrote, all
     of it to the model when it wrote nothing."""
     tokens = decoded(row["display_metadata"], dict).get("reasoning_tokens")
     thinking = min(tokens if isinstance(tokens, int) else 0, call.output)
-    spoken = sum(part for _, part in written)
-    shares = [(name, (call.output - thinking) * part / spoken) for name, part in written] if spoken else []
+    spoken = sum(part.size for part in written)
+    shares = [(part.name, (call.output - thinking) * part.size / spoken) for part in written] if spoken else []
     for name, tokens_out in [(MODEL, thinking if spoken else call.output), *shares]:
         sources[name].output += tokens_out
         sources[name].weight += tokens_out * OUTPUT
-    for name, _part in written:
-        sources[name].calls += name != MODEL
+    for part in written:
+        sources[part.name].calls += part.name != MODEL
 
 
 class Queue:
