@@ -44,8 +44,7 @@ export function validateReplay(result) {
     }
   }
 }
-/** Where each requested sample lands: evenly spaced within its input, ending on the input's last frame. A step a watch
- * stopped (`stopped`) keeps those before the frame it stopped on, and ends with that frame. */
+/** Where each requested sample lands: evenly spaced within its input, ending on the input's last frame. */
 export function sampleFrames(startFrame, inputs, stopped) {
   const frames = [];
   let inputStart = startFrame;
@@ -60,8 +59,6 @@ export function sampleFrames(startFrame, inputs, stopped) {
   }
   return frames;
 }
-/** A watched step's answer (step-watch.js): the stop that ended it, on a frame of the input it names, and each logged
- * change, in frame order within the frames played. The stop, or undefined when the step played every frame. */
 export function watchedStop(result, step) {
   if (step?.watch === undefined) {
     if (result?.watch !== undefined) throw new EmulatorError("The step returned a watch it did not ask for");

@@ -366,8 +366,7 @@ export class EmulatorService {
     validateFrames(frames);
     return this.#request(WORKER_METHODS.step, { frames });
   }
-  /** The sole interactive play primitive: exact inputs, exact frames, genuine samples; `watch` (step-watch.js) is
-   *  what the worker checks after each frame, and may end the step early. */
+  /** The sole interactive play primitive: exact inputs, exact frames, genuine samples. */
   async playStep(options, signal, watch) {
     let execution = { status: "pre-execution-rejected" };
     let step;

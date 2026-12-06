@@ -21,7 +21,6 @@ const emulatorButtonSet = z
   .refine((buttons) => new Set(buttons).size === buttons.length, "Buttons must be unique.");
 const variableValue = z.number().int().min(-32768).max(32767);
 const playerPixel = z.number().int().min(0).max(2047);
-/** One condition per comparison: each names its subject and exactly one comparison, as the published schema shows. */
 const comparisons = (subject, compared) =>
   Object.entries(compared).map(([comparison, value]) => z.object({ ...subject, [comparison]: value }).strict());
 const stepStop = z.union([

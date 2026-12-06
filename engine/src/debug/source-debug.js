@@ -273,8 +273,6 @@ export class SourceDebugContext {
     }
     return { ids: [...selected], truncated: false };
   }
-  /** What a step's watch reads (step-watch.js): the scene pointer and where each scene is, the variables selected as
-   *  emulator_debug selects them by name or symbol, and the live symbols, or why this build has none. */
   watchSymbols() {
     return {
       sceneAddress: this.#manifest.currentSceneAddress,

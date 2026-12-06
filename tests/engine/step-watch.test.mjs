@@ -1,7 +1,3 @@
-// engine/src/debug/step-watch.js and the emulator's checks of a watched step's answer (emulator-answers.js): until
-// conditions and watched values become WRAM probes at the build's addresses, the worker's answer comes back in the
-// step's own names, and a step a stop ended is held to the frames and samples it played up to that stop. The build's
-// symbols are a stand-in, as SourceDebugContext.watchSymbols gives them.
 import assert from "node:assert/strict";
 import test from "node:test";
 

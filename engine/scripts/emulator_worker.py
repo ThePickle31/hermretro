@@ -1185,15 +1185,6 @@ def read_recording(root: Path, resolve_path: Any, *, prefix_pin: dict[str, Any] 
 
 
 class StepWatch:
-    """What a play step watches after every frame: WRAM probes the engine resolved from the build's symbols, the stops
-    that end the step on the frame one becomes true, and the probes whose every change is logged with its frame.
-
-    Each stop has terms that must all hold: a probe's value `eq`, `ne`, `lt` or `gt` a number, the `same` as another
-    probe's, or `changed` since the frame before. A stop's `unless` terms, when they all hold, mark a frame its probes
-    cannot be trusted on (a scene loading): the stop keeps what it was on the last frame they could, and until it has
-    been read on one it is unknown (None), so its first trusted reading sets it without firing. Reading memory never
-    changes play, so the journal holds the frames played as any step's."""
-
     OPERATIONS = {
         "eq": lambda value, number: value == number,
         "ne": lambda value, number: value != number,
@@ -1262,8 +1253,6 @@ class StepWatch:
         return not isinstance(value, bool) and isinstance(value, int) and 0 <= value < len(self.probes)
 
     def read(self, memory: Any) -> list[int]:
-        """Each probe's value now, read from WRAM as the engine's own reads take it: on a Game Boy Color, bank 0 below
-        0xD000 and bank 1 from there."""
         values = []
         for probe in self.probes:
             raw = bytes(
@@ -1288,12 +1277,10 @@ class StepWatch:
         return self.holds(stop["terms"], values, before)
 
     def start(self, memory: Any) -> None:
-        """Read the probes before the step's first frame: a stop already true there must become true again to fire."""
         self.values = self.read(memory)
         self.holding = [self.stop_holds(stop, self.values, self.values, None) for stop in self.stops]
 
     def frame(self, memory: Any, frame: int, input_index: int) -> bool:
-        """Read the probes after `frame`, log each watched change, and say whether a stop became true on it."""
         values = self.read(memory)
         for index in self.logs:
             if values[index] != self.values[index]:
@@ -1555,10 +1542,7 @@ class EmulatorWorker:
 
     def advance(self, frames: int, *, source: str = "manual", initial: bool = False,
                 on_frame: Any = None, until: Any = None) -> None:
-        """Play frames. `on_frame(frame, pixels)` sees each one with its RGBA SHA-256; True stops after it. `until()`
-        is asked after each frame, without its pixels; True stops after it too. Without `until` the frames must all
-        fit the recording before the first is played; with it, the caller checks what must fit, and the frames that
-        fit are played."""
+        """Play frames. `on_frame(frame, pixels)` sees each one with its RGBA SHA-256; True stops after it."""
         if frames == 0:
             return
         self.require_mutable()
@@ -1933,7 +1917,6 @@ class EmulatorWorker:
         input_index = 0
         samples = []
         try:
-            # A step that can stop early plays the frames that fit; one that plays every frame must fit whole.
             stoppable = watch is not None and bool(watch.stops)
             if (not stoppable and self.recording is not None
                     and self.recording.total_frames + frames > self.recording.limits["maxFrames"]):

@@ -326,10 +326,6 @@ export class EmulatorSession {
     return this.#sourceDebug().inspect(reads, input);
   }
 
-  /**
-   * A step's until conditions and watch, compiled for the worker from this session's build (step-watch.js), refused
-   * before any input as a debug read is when the build's sources or files changed since it was built.
-   */
   async stepWatch(request) {
     const context = this.#sourceDebug();
     await context.assertCompatibleRom((await this.#service.status()).romSha256 ?? "");

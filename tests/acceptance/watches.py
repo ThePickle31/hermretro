@@ -1,6 +1,3 @@
-"""A step that watches the running game, on the real engine: until stops it on the frame a condition becomes true,
-watch reports each change with its frame, and the recording of a stopped step replays frame for frame."""
-
 from tests.acceptance.checkpoints import SMALL
 from tests.acceptance.debugging import step, ui, until_dialogue
 from tests.acceptance.fixture import OWNER_B, structured
@@ -12,10 +9,6 @@ def watched_step(client_b, inputs, **fields):
 
 
 def check_step_watch(suite, client_b):
-    """From power-on, a long wait stops on the frame B's start scene loads and reports it; on that scene
-    (debugging.author_scene: a text box, then a menu that stores its choice in Oil) the next stops on the frame the
-    text box shows, a menu choice stops on the frame Oil changes and logs that change, and the recorded run replays
-    onto the same ROM frame for frame."""
     rom = structured(client_b.call(OWNER_B, "rom_build", {})).get("outputPath")
     booted = structured(
         client_b.call(
@@ -76,3 +69,47 @@ def check_step_watch(suite, client_b):
         replay=replay or replayed.get("error"),
         replayedFrame=replayed.get("frame"),
     )
+
+
+def check_step_watch_position(suite, client_b):
+    rom = structured(client_b.call(OWNER_B, "rom_build", {})).get("outputPath")
+    client_b.call(OWNER_B, "emulator_run", {"romPath": rom, "restart": True, "initialFrames": 120})
+    until_dialogue(client_b, "waiting")
+    step(client_b, (["a"], 2), ([], 1))
+    until_dialogue(client_b, "menu")
+    step(client_b, ([], 10), (["a"], 1), ([], 30))
+    start = (debug_player(client_b) or {}).get("pixelX")
+    edge = (start or 0) + 8
+    walked = watched_step(
+        client_b, [(["right"], 120)], until=[{"player": "x", "above": edge}], debug={"includeScene": False}
+    )
+    stopped_at = (((walked.get("debug") or {}).get("live") or {}).get("player") or {}).get("pixelX")
+    before = structured(client_b.call(OWNER_B, "emulator_observe", {"includeImages": False})).get("frame")
+    refused = client_b.call(
+        OWNER_B, "emulator_step", {"buttons": ["right"], "frames": 60, "until": [{"scene": "No such room"}]}
+    )
+    after = structured(client_b.call(OWNER_B, "emulator_observe", {"includeImages": False})).get("frame")
+    suite.check(
+        "M26",
+        "Holding Right until the player's x passes a pixel stops on the frame it does, with the player just past it; "
+        "a condition naming no scene of the build is refused and plays nothing",
+        start is not None
+        and (walked.get("stopped") or {}).get("frame") == walked.get("frame")
+        and walked.get("advancedFrames", 120) < 120
+        and stopped_at is not None
+        and edge < stopped_at <= edge + 2
+        and refused["result"].get("isError") is True
+        and "No scene of this build is named" in str(structured(refused).get("error"))
+        and before is not None
+        and before == after,
+        start=start,
+        walked={key: walked.get(key) for key in ("stopped", "frame", "advancedFrames", "error")},
+        stoppedAt=stopped_at,
+        refused=structured(refused).get("error"),
+        frames=(before, after),
+    )
+
+
+def debug_player(client_b):
+    read = structured(client_b.call(OWNER_B, "emulator_debug", {"includeScene": False, "variableIds": []}))
+    return (read.get("live") or {}).get("player")

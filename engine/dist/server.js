@@ -43829,7 +43829,7 @@ async function createOverlay(snapshot, sceneId) {
   const inventory = snapshot.inventory;
   const distributed = inventory.format === "distributed";
   let descriptor;
-  let sceneValue2 = strippedResource(selected);
+  let sceneValue = strippedResource(selected);
   const actors = /* @__PURE__ */ new Map();
   const triggers = /* @__PURE__ */ new Map();
   if (!distributed) {
@@ -43837,7 +43837,7 @@ async function createOverlay(snapshot, sceneId) {
     const scenes = Array.isArray(descriptor.scenes) ? descriptor.scenes : [];
     const original = scenes.find((candidate) => isObject2(candidate) && candidate.id === sceneId);
     if (!isObject2(original)) projectError("SCENE_NOT_FOUND", `Scene ${sceneId} disappeared from the legacy descriptor`);
-    sceneValue2 = original;
+    sceneValue = original;
   }
   for (const [resources, destination, collectionKey] of [
     [selected.actors, actors, "actors"],
@@ -43846,7 +43846,7 @@ async function createOverlay(snapshot, sceneId) {
     for (const resource of resources) {
       let value = strippedResource(resource);
       if (!distributed) {
-        const collection2 = sceneValue2[collectionKey];
+        const collection2 = sceneValue[collectionKey];
         const original = (Array.isArray(collection2) ? collection2 : []).find(
           (candidate) => isObject2(candidate) && candidate.id === resource.id
         );
@@ -43861,7 +43861,7 @@ async function createOverlay(snapshot, sceneId) {
     snapshot,
     inventory,
     format: inventory.format,
-    scene: { id: selected.id, relativePath: selected.resourcePath, value: sceneValue2 },
+    scene: { id: selected.id, relativePath: selected.resourcePath, value: sceneValue },
     actors,
     triggers,
     ...descriptor ? { descriptor } : {},
@@ -75340,8 +75340,6 @@ var SourceDebugContext = class _SourceDebugContext {
     }
     return { ids: [...selected], truncated: false };
   }
-  /** What a step's watch reads (step-watch.js): the scene pointer and where each scene is, the variables selected as
-   *  emulator_debug selects them by name or symbol, and the live symbols, or why this build has none. */
   watchSymbols() {
     return {
       sceneAddress: this.#manifest.currentSceneAddress,
@@ -75601,88 +75599,109 @@ async function createSourceDebugContext(options) {
 }
 
 // src/debug/step-watch.js
-var SUBPIXELS = 32;
-var PLAYER_OFFSETS = { x: 1, y: 3 };
+var SUBPIXELS_PER_PIXEL = 32;
+var PLAYER_POSITION_OFFSETS = { x: 1, y: 3 };
 var COMPARISONS = { equals: "eq", notEquals: "ne", below: "lt", above: "gt" };
 function compileStepWatch({ until = [], watch: watch2 = {} }, symbols) {
-  const probes = [];
-  const indices = /* @__PURE__ */ new Map();
-  const probe = (address, length, signed2) => {
-    const key = `${address}:${length}:${signed2}`;
-    if (!indices.has(key)) {
-      indices.set(key, probes.length);
-      probes.push({ address, length, signed: signed2 });
-    }
-    return indices.get(key);
-  };
-  const scene = () => probe(symbols.sceneAddress, 3, false);
-  const variable2 = (selector) => {
-    const { name: name3, symbol: symbol2, address } = symbols.variable(selector);
-    return { name: name3, symbol: symbol2, index: probe(address, 2, true) };
-  };
-  const live = (key) => {
-    if (symbols.live === void 0) fail5("SOURCE_DEBUG_ABI_UNSUPPORTED", symbols.liveReason);
-    return symbols.live[key];
-  };
-  const stops = until.map((condition) => {
-    if (condition.scene === "changes") return { terms: [{ probe: scene(), op: "changed" }] };
-    if (condition.scene !== void 0)
-      return { terms: [{ probe: scene(), op: "eq", value: sceneValue(symbols.scenes, condition.scene) }] };
-    if (condition.dialogue !== void 0) {
-      const [windowX, windowY] = [probe(live("windowX"), 1, false), probe(live("windowY"), 1, false)];
-      return {
-        terms: [
-          { probe: windowY, op: "lt", value: LIVE_WINDOW_HIDDEN_Y },
-          { probe: windowX, op: "same", other: probe(live("windowTargetX"), 1, false) },
-          { probe: windowY, op: "same", other: probe(live("windowTargetY"), 1, false) },
-          { probe: probe(live("textDrawn"), 1, false), op: "ne", value: 0 }
-        ]
-      };
-    }
-    if (condition.variable !== void 0) {
-      const { index: index2 } = variable2(condition.variable);
-      if (condition.changes) return { terms: [{ probe: index2, op: "changed" }] };
-      const [comparison, value] = Object.entries(condition).find(([key]) => key in COMPARISONS);
-      return { terms: [{ probe: index2, op: COMPARISONS[comparison], value }] };
-    }
-    const index = probe(live("actors") + PLAYER_OFFSETS[condition.player], 2, false);
-    const loading = [
-      { probe: probe(live("exceptionCode"), 1, false), op: "ne", value: 0 },
-      { probe: probe(live("firstContext"), 2, false), op: "eq", value: 0 }
-    ];
-    return condition.below !== void 0 ? { terms: [{ probe: index, op: "lt", value: condition.below * SUBPIXELS }], unless: loading } : { terms: [{ probe: index, op: "gt", value: condition.above * SUBPIXELS + SUBPIXELS - 1 }], unless: loading };
-  });
+  const probes = probeSet();
+  const reads = watchReads(probes, symbols);
+  const stops = until.map((condition) => stopFor(condition, reads, symbols.scenes));
   const labels = /* @__PURE__ */ new Map();
-  if (watch2.scene) labels.set(scene(), { scene: true });
+  if (watch2.scene) labels.set(reads.scene(), { scene: true });
   for (const selector of watch2.variableNames ?? []) {
-    const { name: name3, symbol: symbol2, index } = variable2(selector);
+    const { name: name3, symbol: symbol2, index } = reads.variable(selector);
     labels.set(index, { variable: name3, symbol: symbol2 });
   }
-  if (probes.length > MAX_EMULATOR_WATCH_PROBES)
+  if (probes.list.length > MAX_EMULATOR_WATCH_PROBES)
     fail5(
       "SOURCE_DEBUG_INVALID_QUERY",
       `A step watches at most ${MAX_EMULATOR_WATCH_PROBES} values; name fewer until conditions or watched variables.`
     );
   return {
-    plan: { probes, ...stops.length ? { stops } : {}, ...labels.size ? { logs: [...labels.keys()] } : {} },
+    plan: {
+      probes: probes.list,
+      ...stops.length ? { stops } : {},
+      ...labels.size ? { logs: [...labels.keys()] } : {}
+    },
     describe: (answer) => ({
-      ...answer.stopped ? {
-        stopped: {
-          until: answer.stopped.stop,
-          condition: until[answer.stopped.stop],
-          frame: answer.stopped.frame
-        }
-      } : {},
-      ...labels.size ? {
-        events: answer.events.map(
-          ({ frame: frame3, probe: index, value }) => labels.get(index).scene ? { frame: frame3, ...sceneEvent(symbols.scenes, value) } : { frame: frame3, ...labels.get(index), value }
-        )
-      } : {},
+      ...answer.stopped ? { stopped: stoppedBy(answer.stopped, until) } : {},
+      ...labels.size ? { events: answer.events.map((event) => namedEvent(event, labels, symbols.scenes)) } : {},
       ...answer.eventsTruncated ? { eventsTruncated: true } : {}
     })
   };
 }
-function sceneValue(scenes, selector) {
+function probeSet() {
+  const list = [];
+  const indices = /* @__PURE__ */ new Map();
+  return {
+    list,
+    at(address, length, signed2 = false) {
+      const key = `${address}:${length}:${signed2}`;
+      if (!indices.has(key)) {
+        indices.set(key, list.length);
+        list.push({ address, length, signed: signed2 });
+      }
+      return indices.get(key);
+    }
+  };
+}
+function watchReads(probes, symbols) {
+  const liveAddress = (key) => {
+    if (symbols.live === void 0) fail5("SOURCE_DEBUG_ABI_UNSUPPORTED", symbols.liveReason);
+    return symbols.live[key];
+  };
+  return {
+    live: (key, length = 1) => probes.at(liveAddress(key), length),
+    scene: () => probes.at(symbols.sceneAddress, 3),
+    variable: (selector) => {
+      const { name: name3, symbol: symbol2, address } = symbols.variable(selector);
+      return { name: name3, symbol: symbol2, index: probes.at(address, 2, true) };
+    },
+    player: (axis) => probes.at(liveAddress("actors") + PLAYER_POSITION_OFFSETS[axis], 2)
+  };
+}
+function stopFor(condition, reads, scenes) {
+  if (condition.scene === "changes") return { terms: [{ probe: reads.scene(), op: "changed" }] };
+  if (condition.scene !== void 0)
+    return { terms: [{ probe: reads.scene(), op: "eq", value: scenePointer(scenes, condition.scene) }] };
+  if (condition.dialogue !== void 0) return dialogueShown(reads);
+  if (condition.variable !== void 0) return variableStop(condition, reads);
+  return playerStop(condition, reads);
+}
+function dialogueShown(reads) {
+  const [windowX, windowY] = [reads.live("windowX"), reads.live("windowY")];
+  return {
+    terms: [
+      { probe: windowY, op: "lt", value: LIVE_WINDOW_HIDDEN_Y },
+      { probe: windowX, op: "same", other: reads.live("windowTargetX") },
+      { probe: windowY, op: "same", other: reads.live("windowTargetY") },
+      { probe: reads.live("textDrawn"), op: "ne", value: 0 }
+    ]
+  };
+}
+function variableStop(condition, reads) {
+  const { index } = reads.variable(condition.variable);
+  if (condition.changes) return { terms: [{ probe: index, op: "changed" }] };
+  const [comparison, value] = Object.entries(condition).find(([key]) => key in COMPARISONS);
+  return { terms: [{ probe: index, op: COMPARISONS[comparison], value }] };
+}
+function playerStop(condition, reads) {
+  const position2 = reads.player(condition.player);
+  const sceneLoading = [
+    { probe: reads.live("exceptionCode"), op: "ne", value: 0 },
+    { probe: reads.live("firstContext", 2), op: "eq", value: 0 }
+  ];
+  const crossing = condition.below !== void 0 ? { probe: position2, op: "lt", value: condition.below * SUBPIXELS_PER_PIXEL } : { probe: position2, op: "gt", value: (condition.above + 1) * SUBPIXELS_PER_PIXEL - 1 };
+  return { terms: [crossing], unless: sceneLoading };
+}
+function stoppedBy(stopped, until) {
+  return { until: stopped.stop, condition: until[stopped.stop], frame: stopped.frame };
+}
+function namedEvent({ frame: frame3, probe, value }, labels, scenes) {
+  const label = labels.get(probe);
+  return label.scene ? { frame: frame3, ...sceneAt(scenes, value) } : { frame: frame3, ...label, value };
+}
+function scenePointer(scenes, selector) {
   const bySymbol = scenes.filter((scene) => scene.symbol === selector);
   const matches2 = bySymbol.length > 0 ? bySymbol : scenes.filter((scene) => scene.name === selector);
   if (matches2.length !== 1)
@@ -75692,8 +75711,8 @@ function sceneValue(scenes, selector) {
     );
   return matches2[0].bank | matches2[0].address << 8;
 }
-function sceneEvent(scenes, value) {
-  const scene = scenes.find((candidate) => candidate.bank === (value & 255) && candidate.address === value >> 8);
+function sceneAt(scenes, pointer) {
+  const scene = scenes.find((candidate) => candidate.bank === (pointer & 255) && candidate.address === pointer >> 8);
   return scene === void 0 ? { scene: null } : { scene: sceneLabel2(scene), symbol: scene.symbol };
 }
 function sceneLabel2(scene) {
@@ -78257,8 +78276,7 @@ var EmulatorService = class {
     validateFrames(frames);
     return this.#request(WORKER_METHODS.step, { frames });
   }
-  /** The sole interactive play primitive: exact inputs, exact frames, genuine samples; `watch` (step-watch.js) is
-   *  what the worker checks after each frame, and may end the step early. */
+  /** The sole interactive play primitive: exact inputs, exact frames, genuine samples. */
   async playStep(options, signal, watch2) {
     let execution = { status: "pre-execution-rejected" };
     let step;
@@ -78772,10 +78790,6 @@ var EmulatorSession = class {
   async inspectSource(input2, reads = this.#service) {
     return this.#sourceDebug().inspect(reads, input2);
   }
-  /**
-   * A step's until conditions and watch, compiled for the worker from this session's build (step-watch.js), refused
-   * before any input as a debug read is when the build's sources or files changed since it was built.
-   */
   async stepWatch(request) {
     const context = this.#sourceDebug();
     await context.assertCompatibleRom((await this.#service.status()).romSha256 ?? "");
