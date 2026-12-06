@@ -67,7 +67,7 @@ class ChatState(unittest.TestCase):
             "emulator_step",
             {
                 "frame": 5620,
-                "recordingSpan": {"recordingPath": RECORDING, "sessionId": SESSION, "branchId": "branch-0001"},
+                "recordingSpan": {"sessionId": SESSION, "branchId": "branch-0001"},
             },
         )
 
@@ -130,7 +130,7 @@ class ChatState(unittest.TestCase):
         step = answered(
             {
                 "frame": 6000,
-                "recordingSpan": {"recordingPath": RECORDING, "sessionId": SESSION, "branchId": "branch-0001"},
+                "recordingSpan": {"sessionId": SESSION, "branchId": "branch-0001"},
             },
             content=[{"type": "image", "mimeType": "image/png", "data": PNG}],
         )
@@ -189,6 +189,17 @@ class ChatState(unittest.TestCase):
         text = self.note()
         self.assertIn(f"Emulator: frame 120 of {ROM}", text)
         self.assertNotIn("Recording", text)
+
+    def test_a_step_keeps_the_path_of_the_attempt_it_continues(self):
+        self.played()
+        branched = {"frame": 5700, "recordingSpan": {"sessionId": SESSION, "branchId": "branch-0002"}}
+        self.engine("emulator_step", branched)
+        chat_state.compacted(session_id="s1", kind="summarize")
+        self.assertIn(f"Recording: {RECORDING} (session {SESSION}, branch-0002, recording).", self.note())
+        # A step of an attempt the chat never saw start names it without a path.
+        self.engine("emulator_step", {"frame": 90, "recordingSpan": {"sessionId": "c" * 32, "branchId": "branch-0001"}})
+        chat_state.compacted(session_id="s1", kind="summarize")
+        self.assertIn(f"Recording: path unknown (session {'c' * 32}, branch-0001, recording).", self.note())
 
     def test_reading_an_older_attempt_leaves_the_live_one(self):
         self.played()

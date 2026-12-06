@@ -99,8 +99,8 @@ that passed it, and replays every bound check on the game's ROM as it is now, ea
 Reads the inputs, retained frames and coverage of a recorded interval without playing, capturing or loading a ROM;
 it also works after the emulator closed.
 
-- **Inputs:** `sessionId`, `branchId`, `fromActionIndex`, `toActionIndex` (and `fromFrame`, `toFrame`): copied from
-  a step's `recordingSpan`, never reconstructed; `prefixPin`, when the span has one (`detail:"full"`), is optional.
+- **Inputs:** `sessionId`, `branchId`, `fromActionIndex`, `toActionIndex`: copied from a step's `recordingSpan`,
+  never reconstructed; `fromFrame`, `toFrame` and `prefixPin`, in a span from `detail:"full"`, are optional.
   `recordingPath` for an earlier recording. `maxImages`
   (1 to 8, default 4); `imageLayout:"contact-sheet"` labels them in one image.
 - **Use it:** to look again at what an earlier step showed, without stepping to produce an overview. It does not

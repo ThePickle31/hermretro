@@ -59,13 +59,16 @@ functional outcome. Closing cancels active work without deleting the attempt.
 It does not advance play, deliver input, capture a new frame, or append a journal
 event. It also works after close without loading a ROM.
 
-When `chromatic_emulator_step` returns `recordingSpan`, copy its `recordingPath`,
-`sessionId`, `branchId`, `fromActionIndex`, `toActionIndex`, `fromFrame` and
-`toFrame` into the review request. One span covers the whole call, every
-input of an `inputs` list included. With `detail:"full"` the span also has
-`prefixPin`, an optional review input that verifies the journal up to the
-step is the one played, and `fromPrefixPin`, which is not an input field. Do not reconstruct
-normalized indices from the number of requested steps or inputs.
+When `chromatic_emulator_step` returns `recordingSpan`, copy its `sessionId`,
+`branchId`, `fromActionIndex` and `toActionIndex` into the review request; an
+earlier recording than the current one also needs its `recordingPath`, from
+`chromatic_emulator_run` or the recording's stop. One span covers the whole
+call, every input of an `inputs` list included. With `detail:"full"` the span
+also has the recording's path, its `fromFrame` and `toFrame` (optional review
+inputs), `prefixPin`, an optional review input that verifies the journal up to
+the step is the one played, and `fromPrefixPin`, which is not an input field.
+Do not reconstruct normalized indices from the number of requested steps or
+inputs.
 
 Review selects `(fromActionIndex,toActionIndex]` on one exact session and
 branch. Equal indices select an explicitly empty interval. Limits are 4,096
@@ -181,8 +184,8 @@ Bind a check as soon as it passes, from a recording made from a fresh boot
 (`chromatic_emulator_run` with `restart:true` and `recording:{}`):
 
 ```text
-chromatic_playtest {"action":"bind","check":"T3","recording":"<recordingPath>","toActionIndex":<recordingSpan.toActionIndex>}
-chromatic_playtest {"action":"bind","check":"T4","recording":"<recordingPath>","toActionIndex":57,"expect":{"scene":"Cellar","variables":{"Oil":2}}}
+chromatic_playtest {"action":"bind","check":"T3","recording":"<recordingSpan.sessionId>","toActionIndex":<recordingSpan.toActionIndex>}
+chromatic_playtest {"action":"bind","check":"T4","recording":"<recordingSpan.sessionId>","toActionIndex":57,"expect":{"scene":"Cellar","variables":{"Oil":2}}}
 ```
 
 - `recording` is a `recordingPath` or session id inside the project; it may

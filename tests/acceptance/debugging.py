@@ -228,10 +228,11 @@ def recorded_menu_step(client_b, rom):
         {
             "inputs": [{"buttons": [], "frames": 10}, {"buttons": ["a"], "frames": 1}],
             "debug": {"variableNames": ["oil"]},
+            "detail": "full",
         },
     )
     paused = debug(client_b, variableNames=["oil"])
-    observed = structured(client_b.call(OWNER_B, "emulator_observe", {"includeImages": False}))
+    observed = structured(client_b.call(OWNER_B, "emulator_observe", {"includeImages": False, "detail": "full"}))
     failed = structured(
         client_b.call(
             OWNER_B,

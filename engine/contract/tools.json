@@ -1883,7 +1883,7 @@
             ]
           },
           "scale": {
-            "description": "Enlarge returned images 1–4× with square pixels (contact sheets default to 2×); sample hashes stay those of the native frames.",
+            "description": "Enlarge returned images 1–4× with square pixels (contact sheets default to 2×); the sample hashes detail:'full' returns stay those of the native frames.",
             "type": "integer",
             "minimum": 1,
             "maximum": 4
@@ -1897,7 +1897,7 @@
             "description": "none (default) returns the emulator's colors; chromatic shows color-hardware frames with the hermretro player's color correction, an approximation of the Chromatic's screen. A monochrome session, including a dual-mode cartridge run as DMG, keeps the emulator's colors. Sample hashes stay those of the native frames."
           },
           "detail": {
-            "description": "compact (default): frame, buttons, samples and, for a recorded step that succeeds, recordingSpan without its pins. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, retained sample paths and a recorded step's prefixPin.",
+            "description": "compact (default): frame, buttons, each sample's frame and, for a recorded step that succeeds, recordingSpan with its session, branch and action indices. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, each sample's hash and retained path, the recording's path, the span's frames and pins, and a contact sheet's layout.",
             "type": "string",
             "enum": [
               "compact",
@@ -1936,7 +1936,7 @@
             ]
           },
           "scale": {
-            "description": "Enlarge returned images 1–4× with square pixels (contact sheets default to 2×); sample hashes stay those of the native frames.",
+            "description": "Enlarge returned images 1–4× with square pixels (contact sheets default to 2×); the sample hashes detail:'full' returns stay those of the native frames.",
             "type": "integer",
             "minimum": 1,
             "maximum": 4
@@ -1950,7 +1950,7 @@
             "description": "none (default) returns the emulator's colors; chromatic shows color-hardware frames with the hermretro player's color correction, an approximation of the Chromatic's screen. A monochrome session, including a dual-mode cartridge run as DMG, keeps the emulator's colors. Sample hashes stay those of the native frames."
           },
           "detail": {
-            "description": "compact (default): frame, buttons, samples and, for a recorded step that succeeds, recordingSpan without its pins. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, retained sample paths and a recorded step's prefixPin.",
+            "description": "compact (default): frame, buttons, each sample's frame and, for a recorded step that succeeds, recordingSpan with its session, branch and action indices. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, each sample's hash and retained path, the recording's path, the span's frames and pins, and a contact sheet's layout.",
             "type": "string",
             "enum": [
               "compact",

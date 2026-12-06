@@ -101,9 +101,11 @@ def check_look_only_step(suite, client_b):
 
 def check_color_correction(suite, client_b, rom_b):
     raw = client_b.call(OWNER_B, "emulator_observe", {"detail": "full"})
-    corrected = client_b.call(OWNER_B, "emulator_observe", {"colorCorrection": "chromatic"})
-    stepped = client_b.call(OWNER_B, "emulator_step", {"buttons": [], "frames": 1, "colorCorrection": "chromatic"})
-    stepped_raw = client_b.call(OWNER_B, "emulator_observe", {})
+    corrected = client_b.call(OWNER_B, "emulator_observe", {"colorCorrection": "chromatic", "detail": "full"})
+    stepped = client_b.call(
+        OWNER_B, "emulator_step", {"buttons": [], "frames": 1, "colorCorrection": "chromatic", "detail": "full"}
+    )
+    stepped_raw = client_b.call(OWNER_B, "emulator_observe", {"detail": "full"})
     replayed = client_b.call(OWNER_B, "emulator_replay", {"romPath": rom_b, "colorCorrection": "chromatic"})
     replayed_raw = client_b.call(OWNER_B, "emulator_observe", {})
     pairs = {"observe": (raw, corrected), "step": (stepped_raw, stepped), "replay": (replayed_raw, replayed)}
@@ -127,11 +129,11 @@ def check_color_correction(suite, client_b, rom_b):
 
 
 def check_corrected_contact_sheets(suite, client_b):
-    sheet_args = {"imageLayout": "contact-sheet", "colorCorrection": "chromatic"}
+    sheet_args = {"imageLayout": "contact-sheet", "colorCorrection": "chromatic", "detail": "full"}
     observed = client_b.call(OWNER_B, "emulator_observe", sheet_args)
-    observed_raw = client_b.call(OWNER_B, "emulator_observe", {})
+    observed_raw = client_b.call(OWNER_B, "emulator_observe", {"detail": "full"})
     stepped = client_b.call(OWNER_B, "emulator_step", {"buttons": [], "frames": 2, "scale": 3, **sheet_args})
-    stepped_raw = client_b.call(OWNER_B, "emulator_observe", {})
+    stepped_raw = client_b.call(OWNER_B, "emulator_observe", {"detail": "full"})
     pairs = {"observe": (observed_raw, observed), "step": (stepped_raw, stepped)}
 
     def corrected(native, sheet) -> bool:
