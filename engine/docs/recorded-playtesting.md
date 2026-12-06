@@ -50,7 +50,7 @@ event. It also works after close without loading a ROM.
 When `emulator_step` returns `recordingSpan`, copy its `sessionId`,
 `branchId`, `fromActionIndex` and `toActionIndex` into the review request; an
 earlier recording than the current one also needs its `recordingPath`, from
-`emulator_run` or the recording's stop. A step with `detail:"full"` also
+the `emulator_run` or `emulator_replay` that made it, or its stop. A step with `detail:"full"` also
 returns the recording's path, the span's `fromFrame` and `toFrame` (optional
 review inputs), `prefixPin`, an optional review input, and `fromPrefixPin`,
 which is not an input field. Do not reconstruct normalized indices from the

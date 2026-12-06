@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 426,
  "symlink_count": 0,
- "total_bytes": 33050685,
+ "total_bytes": 33050712,
  "suffix_counts": {
   ".js": 240,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "ad39c79cf1ef120bebf93255a926b397552152d6ca4f6f18a77a1855dc87d58f",
+ "aggregate_sha256": "890ec4e77aef35c6bfb3894561b9f20d82f3acb150aea4c56bf007cf63d735b5",
  "entries": [
   {
    "path": "LICENSE",
@@ -157,9 +157,9 @@
   {
    "path": "docs/recorded-playtesting.md",
    "type": "file",
-   "size": 16056,
+   "size": 16083,
    "mode": "0o644",
-   "sha256": "83378f62419ffdc8963a61454d07e86412dd627c7069eafdfe9a6f210619e55e"
+   "sha256": "3871f41a8bc1d5a185b3260f9be30ef35c33bf59369f52c1d407142cae2996fd"
   },
   {
    "path": "docs/reviewed-custom-events.md",

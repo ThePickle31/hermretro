@@ -62,7 +62,8 @@ event. It also works after close without loading a ROM.
 When `chromatic_emulator_step` returns `recordingSpan`, copy its `sessionId`,
 `branchId`, `fromActionIndex` and `toActionIndex` into the review request; an
 earlier recording than the current one also needs its `recordingPath`, from
-`chromatic_emulator_run` or the recording's stop. One span covers the whole
+the `chromatic_emulator_run` or `chromatic_emulator_replay` that made it, or
+its stop. One span covers the whole
 call, every input of an `inputs` list included. With `detail:"full"` the span
 also has the recording's path, its `fromFrame` and `toFrame` (optional review
 inputs), `prefixPin`, an optional review input that verifies the journal up to
