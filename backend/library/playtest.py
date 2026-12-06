@@ -218,22 +218,25 @@ def bind(
 ) -> tuple[dict | None, list]:
     """Bind one check (``bind_many`` with one item): ``(the binding, [])``, or ``(None, problems)``."""
     item = {"check": check, "branchId": branch_id, "toActionIndex": to_action_index, "expect": expect}
-    bindings, problems = bind_many(root, call, recording, [{name: v for name, v in item.items() if v is not None}])
+    item = {name: value for name, value in item.items() if value is not None}
+    bindings, problems = bind_many(root, call, recording, [item], named=False)
     return (bindings[0] if bindings else None), problems
 
 
-def bind_many(root: Path, call: Callable[[str, dict], dict], recording, items) -> tuple[list[dict], list[str]]:
+def bind_many(
+    root: Path, call: Callable[[str, dict], dict], recording, items, *, named: bool = True
+) -> tuple[list[dict], list[str]]:
     """Bind open checks to the recording ``recording`` names (a path or a session id), each item (``ITEM_FIELDS``)
     saying where in it its check passed: ``(the bindings, [])``, all kept at once, or ``([], problems)`` with none
     kept. A recording still being made needs each item's ``toActionIndex``, since its inputs go on, and is read from
     the engine (``call``) once. The finishable check binds only a finished run stopped with outcome passed. Each
-    binding replaces its check's earlier one and drops its result."""
+    binding replaces its check's earlier one and drops its result. Each item's problems lead with its check unless
+    ``named`` is false (one check, given as such)."""
     plan = plan_checks.read_plan(root)
     if plan is None:
         return [], [f"This game has no test plan ({plan_checks.PLAN_FILE.as_posix()}) to bind checks of."]
     if not isinstance(items, list) or not 1 <= len(items) <= plan_checks.MAX_CHECKS:
         return [], [f"bindings must list 1 to {plan_checks.MAX_CHECKS} checks."]
-    named = len(items) > 1
     identifiers = [_open_check(plan, item) for item in items]
     problems = [
         _named(item, _not_open(plan), named) for item, found in zip(items, identifiers, strict=True) if found is None
@@ -301,7 +304,7 @@ def _repeated(identifiers: list[str | None]) -> list[str]:
 
 
 def _named(item, problem: str, named: bool) -> str:
-    """``problem``, led by the check it is about when several are bound at once."""
+    """``problem``, led by the check it is about when ``named``."""
     check = item.get("check") if isinstance(item, dict) else None
     return f"{check.strip()}: {problem}" if named and isinstance(check, str) and check.strip() else problem
 

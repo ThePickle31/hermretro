@@ -110,7 +110,8 @@ class Binding(PlaytestCase):
             ([{"check": "T1"}, {"check": "T2", "toActionIndex": -1}], "T2: toActionIndex must be"),
             ([{"check": "T1"}, {"check": "T2", "branchId": "branch-0002"}], "T2: branchId must be one of"),
             ([{"check": "T1"}, {"check": "t1"}], "T1 is listed more than once"),
-            ([{"check": "T1", "frames": "match"}], "unknown field 'frames'"),
+            ([{"check": "T1", "frames": "match"}], "T1: a binding has unknown field 'frames'"),
+            ([{"check": "T2", "expect": {"frames": "ignore"}}], "T2: expect checks nothing"),
             ([], "bindings must list 1 to"),
         ):
             bindings, problems = playtest.bind_many(self.root, FakeEngine(), "artifacts/playtests/session-1", items)

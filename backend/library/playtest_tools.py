@@ -72,9 +72,9 @@ PLAYTEST_TOOL = {
         "step where the check passed; required while the recording is still being made) and expect: frames 'match' "
         "(the default: every frame as recorded) or a scene and variable values where the inputs end (read in source "
         "debug mode, so frames may change). To bind several checks one recording passed, give bindings instead of "
-        "check: one item per check with its own toActionIndex, branchId and expect, all bound at once or none. F1 "
-        "binds a whole run stopped with outcome passed. Binding again replaces the check's binding and its result. "
-        "Action 'run' (the default) replays every "
+        "check and its fields: one item per check with its own branchId and toActionIndex (the recordingSpan's of "
+        "the step where it passed) and expect, all bound at once or none. F1 binds a whole run stopped with outcome "
+        "passed. Binding again replaces the check's binding and its result. Action 'run' (the default) replays every "
         "bound check with chromatic_emulator_replay and answers passed, sampled (frames matched where the recording "
         "kept them), failed or error (it could not be judged) for each, with the first differing frame, the state "
         "it ended in and the saved images; F1's replay is recorded and finished in the same call, and finishRun "
@@ -100,7 +100,7 @@ PLAYTEST_TOOL = {
                 "type": "array",
                 "minItems": 1,
                 "maxItems": plan_checks.MAX_CHECKS,
-                "description": "bind, instead of check: the checks the recording passed, each where it passed.",
+                "description": "bind, instead of check and its fields: the checks the recording passed, each with its own.",
                 "items": {
                     "type": "object",
                     "additionalProperties": False,
@@ -186,7 +186,7 @@ def _bind(root: str, args: dict, engine: _Engine) -> str:
     if several and any(name in args for name in playtest.ITEM_FIELDS):
         return tool_error("bind takes check and its fields, or bindings, not both.", "INVALID_ARGUMENTS")
     items = args["bindings"] if several else [{name: args[name] for name in playtest.ITEM_FIELDS if name in args}]
-    bindings, problems = playtest.bind_many(Path(root), engine, args.get("recording"), items)
+    bindings, problems = playtest.bind_many(Path(root), engine, args.get("recording"), items, named=several)
     if problems:
         return engine.answer(
             {

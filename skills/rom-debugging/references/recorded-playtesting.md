@@ -182,14 +182,15 @@ executable: each check is bound to the recorded attempt that passed it, and
 one call replays every bound check on the game's ROM as it is now.
 
 Bind checks from a recording made from a fresh boot (`chromatic_emulator_run`
-with `restart:true` and `recording:{}`). Note the `recordingSpan.toActionIndex`
-of the step where each check passes, then bind every check the recording
-passed in one call, with `bindings`; one check alone can take `check` and its
-fields at the top level:
+with `restart:true` and `recording:{}`). Note the `recordingSpan.branchId` and
+`toActionIndex` of the step where each check passes (a checkpoint restore
+starts another branch), then bind every check the recording passed in one
+call, with `bindings`, each item with its own fields. One check alone can take
+`check` and its fields at the top level instead; a call never mixes the two:
 
 ```text
-chromatic_playtest {"action":"bind","recording":"<recordingSpan.sessionId>","bindings":[{"check":"T3","toActionIndex":31},{"check":"T4","toActionIndex":57,"expect":{"scene":"Cellar","variables":{"Oil":2}}}]}
-chromatic_playtest {"action":"bind","check":"T5","recording":"<recordingSpan.sessionId>","toActionIndex":<recordingSpan.toActionIndex>}
+chromatic_playtest {"action":"bind","recording":"<recordingSpan.sessionId>","bindings":[{"check":"T3","branchId":"branch-0001","toActionIndex":31},{"check":"T4","branchId":"branch-0002","toActionIndex":57,"expect":{"scene":"Cellar","variables":{"Oil":2}}}]}
+chromatic_playtest {"action":"bind","check":"T5","recording":"<recordingSpan.sessionId>","branchId":"<recordingSpan.branchId>","toActionIndex":<recordingSpan.toActionIndex>}
 ```
 
 - `recording` is a `recordingPath` or session id inside the project; it may
@@ -258,8 +259,9 @@ counts only when hermretro recorded what it was built from: rebuild after a
 file changed while it ran. After each `chromatic_rom_build` that left results
 on an earlier ROM, its `testPlan` names them (`staleResults`, and `notRun` for
 bound checks never replayed): run `chromatic_playtest {}` next. It names the
-checks no recording is bound to as `unbound`: bind them as you play, so the
-next rebuild replays them. Only when the
+checks no recording is bound to as `unbound`: play them recorded, note each
+one's `recordingSpan.branchId` and `toActionIndex` where it passes, and bind
+them in one call, so the next rebuild replays them. Only when the
 user asked for the game as it is now, or a failure you could not fix (or a turn
 that built nothing) ends the turn, call the tool again with `unfinished`: the
 request or the reason in a few words. The Build card then marks the build

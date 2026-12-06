@@ -107,8 +107,9 @@ of a retained interval. See [stepped playtesting](references/stepped-playtesting
 for execution status, contact sheets, cancellation, and cleanup.
 
 Play with `recording:{}` on a fresh boot so the route can be replayed. For a
-game with a test plan, **note the `recordingSpan.toActionIndex` where each
-check passes, bind the checks a recording passed in one call, and after every
+game with a test plan, **note the `recordingSpan.branchId` and
+`toActionIndex` where each check passes, bind the checks a recording passed in
+one call, and after every
 rebuild run `chromatic_playtest {}`** instead of choosing what to
 replay yourself: it replays every bound check on the new ROM and answers
 `passed`, `sampled`, `failed` or `error` for each
@@ -119,7 +120,7 @@ checks it left to replay. A session id names a recording kept where
 `recording:{}` keeps it; for one kept elsewhere, give its `recordingPath`.
 
 ```text
-chromatic_playtest {"action":"bind","recording":"<recordingSpan.sessionId>","bindings":[{"check":"T3","toActionIndex":<T3's toActionIndex>},{"check":"T4","toActionIndex":<T4's toActionIndex>}]}
+chromatic_playtest {"action":"bind","recording":"<recordingSpan.sessionId>","bindings":[{"check":"T3","branchId":"<T3's branchId>","toActionIndex":<T3's toActionIndex>},{"check":"T4","branchId":"<T4's branchId>","toActionIndex":<T4's toActionIndex>}]}
 chromatic_playtest {}
 ```
 

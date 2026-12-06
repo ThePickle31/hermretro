@@ -729,7 +729,9 @@ bind   args   { action: "bind", recording (1–4096: a recordingPath or 32-hex s
                 scene? (1–256), variables?: { name: integer -32768–65535 } (1–8) } }
        result { ok: true, binding: BINDING /* recording absolute */ | bindings: [BINDING] /* given bindings */,
                 bound[], stale[], unbound[], retired[], nextStep }
-            | { ok: false, code: "INVALID_BINDING", problems[], error, nextStep }
+            | { ok: false, code: "INVALID_BINDING", problems[] /* each led by its check with bindings */, error,
+                nextStep }
+            | { ok: false, code: "INVALID_ARGUMENTS", error, nextStep } /* bindings beside an ITEM field */
 unbind args   { action: "unbind", check, project? }
        result { ok: true, removed /* bool */, bound[], stale[], unbound[], retired[],
                 cleared?: { check, result: failed|error } /* the result on this ROM it took away */, nextStep? }

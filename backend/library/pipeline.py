@@ -185,10 +185,10 @@ def override(value) -> tuple[str | None, str | None]:
 
 # A build of a game whose plan has checks no recording is bound to: play so that the next rebuild can replay.
 BIND_AS_YOU_PLAY = (
-    "No recording is bound to the unbound checks yet. Play this ROM recorded (chromatic_emulator_run with recording:{}) and "
-    "note the toActionIndex of the step where each check passes, then bind the checks it passed in one call "
-    "(chromatic_playtest, action bind, with bindings): after a rebuild chromatic_playtest {} replays them all, in "
-    "place of playing the route again by hand."
+    "No recording is bound to the unbound checks yet. Play this ROM recorded (chromatic_emulator_run with "
+    "recording:{}) and note the branchId and toActionIndex of the step where each check passes, then bind the checks "
+    "it passed in one call (chromatic_playtest, action bind, with bindings): after a rebuild chromatic_playtest {} "
+    "replays them all, in place of playing the route again by hand."
 )
 
 
