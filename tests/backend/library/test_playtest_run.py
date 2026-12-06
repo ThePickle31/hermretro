@@ -302,6 +302,16 @@ class Tool(PlaytestCase):
             self.assertIn(problem, self.tool(**args)["error"])
         self.assertEqual(self.tool(checks=["T1"])["code"], "NOT_RUN")
 
+    def test_the_tool_binds_several_checks_of_one_recording_in_one_call(self):
+        self.recording()
+        bound = self.tool(action="bind", recording=SESSION, bindings=[{"check": "T1"}, {"check": "T2"}])
+        self.assertTrue(bound["ok"], bound)
+        self.assertEqual([binding["id"] for binding in bound["bindings"]], ["T1", "T2"])
+        self.assertEqual(bound["bound"], ["T1", "T2"])
+        both = self.tool(action="bind", recording=SESSION, check="F1", bindings=[{"check": "T1"}])
+        self.assertEqual(both["code"], "INVALID_ARGUMENTS")
+        self.assertIn("not both", both["error"])
+
     def test_a_refused_run_keeps_the_note_and_the_notice(self):
         self.recording()
         self.tool(action="bind", check="T1", recording=SESSION)

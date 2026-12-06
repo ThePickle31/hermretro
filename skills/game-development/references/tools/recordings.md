@@ -74,9 +74,12 @@ that passed it, and replays every bound check on the game's ROM as it is now, ea
 - **Inputs:** `action`: `run` (default; `checks` limits it to some bound checks), `bind` or `unbind`. For `bind`:
   `check` (its ID, such as `T3`), `recording` (a `recordingPath` or session id from a fresh boot with `recording:{}`),
   `toActionIndex` (the step's `recordingSpan.toActionIndex` where the check passed; required while still recording;
-  never for F1), `expect` (`scene`, `variables`; default every frame must match).
-- **Use it:** bind a check as soon as it passes: play its Given first, then end the bound step on its Then (a
-  check bound to another check's evidence proves nothing). A `scene` and `variables` are read only where the inputs
+  never for F1), `expect` (`scene`, `variables`; default every frame must match). For several checks one recording
+  passed, `bindings` instead of `check`: one item per check with its own `toActionIndex`, `branchId` and `expect`,
+  all bound or none.
+- **Use it:** play each check's Given first, then end a step on its Then and note that step's
+  `recordingSpan.toActionIndex` (a check bound to another check's evidence proves nothing). Bind the checks a
+  recording passed in one call with `bindings`. A `scene` and `variables` are read only where the inputs
   end, and with them the frames are not compared: a Then that is something seen (a locked message, a picture)
   needs `"frames": "match"` in `expect`, alone or beside the scene and variables. A check the replay cannot judge,
   such as how the music sounds, stays `needs review`. Bind F1 to the whole run stopped with `outcome:"passed"`. Run
@@ -90,7 +93,7 @@ that passed it, and replays every bound check on the game's ROM as it is now, ea
   ROM in `build/`, a named check unbound or changed in the plan, a refused replay, a build finished during the run);
   do what `error` says and run again. `PARENT_ONLY`: only the main conversation binds or runs checks. `NO_PROJECT`:
   select or create the game first.
-- **Example:** `chromatic_playtest {"action": "bind", "check": "T4", "recording": "artifacts/playtests/<recording>", "toActionIndex": 57, "expect": {"scene": "Cellar", "variables": {"Oil": 2}}}`
+- **Example:** `chromatic_playtest {"action": "bind", "recording": "artifacts/playtests/<recording>", "bindings": [{"check": "T3", "toActionIndex": 31}, {"check": "T4", "toActionIndex": 57, "expect": {"scene": "Cellar", "variables": {"Oil": 2}}}]}`
 - **More:** [the test plan, replayed](../../../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed),
   [finishable](../../../rom-debugging/SKILL.md#finishable).
 

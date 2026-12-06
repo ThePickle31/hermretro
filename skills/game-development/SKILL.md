@@ -164,7 +164,7 @@ Verify the change at the level the request needs: reread the native resources, b
   the starter's own text, read it, then replace it whole. Link from it only
   to files that are published with the game, never to `docs/` or `scratch/`, which stay on this machine.
   End every turn that changed or built the game with one `chromatic_build_report` (the Build page's card).
-- For a game with `docs/game/TEST-PLAN.md`, bind each check to its recording as it passes and run
+- For a game with `docs/game/TEST-PLAN.md`, bind the checks each recording passed (one call) and run
   `chromatic_playtest {}` after every rebuild ([the test plan, replayed](../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed)).
   `chromatic_present_game` and the report are refused (`PLAYTEST_FIRST`) until the bound checks and F1 pass on
   the latest build; `unfinished` overrides it only when the user asked for the game as it is, or for a report

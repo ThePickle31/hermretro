@@ -709,7 +709,7 @@ After a successful `chromatic_rom_build`, its result carries
 `testPlan: { staleResults[], notRun[], unbound[], nextStep }` (`library.after_build`, added by the engine tool handler
 after `buildRef`) when bound checks have no result on the new ROM (those whose last result was on an earlier ROM, and
 those never replayed) or open checks other than F1 are bound to no recording (`unbound`: its `nextStep` then also says to
-play recorded and bind each check as it passes). Only a build of the game (`project.game_build`: not a C
+play recorded and bind the checks each recording passed in one call). Only a build of the game (`project.game_build`: not a C
 `sourcePath` inside a GB Studio project) whose ROM (`rom.sha256`) is the game's ROM now says so. A build that
 leaves all three lists empty, or a game without a plan, has none.
 
@@ -723,10 +723,12 @@ Every answer, a refusal included, keeps the note after a compaction first as `he
 notices (joined) as `notice`.
 
 ```
-bind   args   { action: "bind", check (1–9), recording (1–4096: a recordingPath or 32-hex session id),
-                branchId? ("branch-NNNN"), toActionIndex? (≥ 0), expect?: { frames?: match|ignore, scene? (1–256),
-                variables?: { name: integer -32768–65535 } (1–8) }, project? }
-       result { ok: true, binding: BINDING /* recording absolute */, bound[], stale[], unbound[], retired[], nextStep }
+bind   args   { action: "bind", recording (1–4096: a recordingPath or 32-hex session id), project?,
+                and either ITEM's fields or bindings: [ITEM] (1–100) /* all bound or none */ }
+       ITEM   { check (1–9), branchId? ("branch-NNNN"), toActionIndex? (≥ 0), expect?: { frames?: match|ignore,
+                scene? (1–256), variables?: { name: integer -32768–65535 } (1–8) } }
+       result { ok: true, binding: BINDING /* recording absolute */ | bindings: [BINDING] /* given bindings */,
+                bound[], stale[], unbound[], retired[], nextStep }
             | { ok: false, code: "INVALID_BINDING", problems[], error, nextStep }
 unbind args   { action: "unbind", check, project? }
        result { ok: true, removed /* bool */, bound[], stale[], unbound[], retired[],

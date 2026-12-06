@@ -15,7 +15,7 @@ artifacts that source debugging needs. Builds open nothing for the user.
   with GBDK (it does not show that the project compiles). `detail:"full"` adds the debug artifacts' files and hashes.
 - **Use it:** after each meaningful edit. Then `chromatic_emulator_run` on the returned `outputPath`; when its
   `testPlan` names `staleResults` or `notRun`, `chromatic_playtest {}` next; when it names `unbound` checks, play
-  recorded and bind each as it passes. Follow its `nextStep`. With "Keep the playable copy current" on, a
+  recorded and bind the checks it passed in one call. Follow its `nextStep`. With "Keep the playable copy current" on, a
   successful project build also prepares the Desktop player. `player.ready` says
   whether it did. `player.mode: "direct"` means Desktop plays the verified cartridge at `outputPath`. Otherwise it
   uses the official web export. A `sourcePath` build refreshes nothing. An installed game plays its built ROM.

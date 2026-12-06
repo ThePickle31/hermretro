@@ -177,19 +177,23 @@ For a game with `docs/game/TEST-PLAN.md`, `chromatic_playtest` makes the plan
 executable: each check is bound to the recorded attempt that passed it, and
 one call replays every bound check on the game's ROM as it is now.
 
-Bind a check as soon as it passes, from a recording made from a fresh boot
-(`chromatic_emulator_run` with `restart:true` and `recording:{}`):
+Bind checks from a recording made from a fresh boot (`chromatic_emulator_run`
+with `restart:true` and `recording:{}`). Note the `recordingSpan.toActionIndex`
+of the step where each check passes, then bind every check the recording
+passed in one call, with `bindings`; one check alone can take `check` and its
+fields at the top level:
 
 ```text
-chromatic_playtest {"action":"bind","check":"T3","recording":"<recordingPath>","toActionIndex":<recordingSpan.toActionIndex>}
-chromatic_playtest {"action":"bind","check":"T4","recording":"<recordingPath>","toActionIndex":57,"expect":{"scene":"Cellar","variables":{"Oil":2}}}
+chromatic_playtest {"action":"bind","recording":"<recordingPath>","bindings":[{"check":"T3","toActionIndex":31},{"check":"T4","toActionIndex":57,"expect":{"scene":"Cellar","variables":{"Oil":2}}}]}
+chromatic_playtest {"action":"bind","check":"T5","recording":"<recordingPath>","toActionIndex":<recordingSpan.toActionIndex>}
 ```
 
 - `recording` is a `recordingPath` or session id inside the project; it may
   still be recording. One recording can bind several checks, each at its own
   `toActionIndex` (the `recordingSpan.toActionIndex` of the step where that
   check passed; required while the recording is still being made, else all
-  of its actions).
+  of its actions). A call with `bindings` binds all of them or, when any item
+  has a problem, none: each problem names its check.
 - F1 binds only the whole run from power-on to the ending, stopped with
   `chromatic_emulator_recording {"action":"stop","outcome":"passed"}` once the
   ending shows, with no checkpoint restores and no `toActionIndex`.

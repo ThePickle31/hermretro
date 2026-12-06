@@ -90,6 +90,34 @@ class Binding(PlaytestCase):
             self.assertIn(problem, " ".join(problems))
         self.assertEqual(list(playtest.read(self.root)["bindings"]), ["T1"])
 
+    def test_several_checks_bind_to_one_recording_at_once(self):
+        self.recording("live", status="recording")
+        live = {"sessionId": SESSION, "status": "recording", "branchId": "branch-0001"}
+        live["branches"] = [{"branchId": "branch-0001"}]
+        engine = FakeEngine(emulator_recording=[answer(live)])
+        items = [{"check": "t1", "toActionIndex": 4}, {"check": "T2", "toActionIndex": 9, "expect": {"scene": "Hall"}}]
+        bindings, problems = playtest.bind_many(self.root, engine, "artifacts/playtests/live", items)
+        self.assertEqual(problems, [])
+        self.assertEqual([(b["id"], b["toActionIndex"]) for b in bindings], [("T1", 4), ("T2", 9)])
+        self.assertEqual(bindings[1]["expect"], {"scene": "Hall", "frames": "ignore"})
+        self.assertEqual(len(engine.calls), 1)
+        self.assertEqual(playtest.read(self.root)["bindings"], {"T1": bindings[0], "T2": bindings[1]})
+
+    def test_one_check_that_cannot_bind_keeps_every_other_unbound(self):
+        self.recording()
+        for items, problem in (
+            ([{"check": "T1"}, {"check": "T9"}], "T9: check must be an open check"),
+            ([{"check": "T1"}, {"check": "T2", "toActionIndex": -1}], "T2: toActionIndex must be"),
+            ([{"check": "T1"}, {"check": "T2", "branchId": "branch-0002"}], "T2: branchId must be one of"),
+            ([{"check": "T1"}, {"check": "t1"}], "T1 is listed more than once"),
+            ([{"check": "T1", "frames": "match"}], "unknown field 'frames'"),
+            ([], "bindings must list 1 to"),
+        ):
+            bindings, problems = playtest.bind_many(self.root, FakeEngine(), "artifacts/playtests/session-1", items)
+            self.assertEqual(bindings, [], problem)
+            self.assertIn(problem, " ".join(problems))
+        self.assertEqual(playtest.read(self.root)["bindings"], {})
+
     def test_the_finishable_check_binds_only_a_whole_run_that_passed(self):
         self.recording("passed", outcome="passed")
         self.recording("failed", status="failed", outcome="failed")
