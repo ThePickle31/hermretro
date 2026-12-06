@@ -754,7 +754,10 @@ run    args   { action?: "run", checks?: [id] (≤100), project? }
                 counts: { passed, sampled, failed, error, stale, unbound }, checks: [CHECK], stale[], unbound[],
                 retired[], finishRun /* F1's recorded replay when it passed or failed, else null */,
                 endedSession?: { romSha256, frame, recording?: { recordingPath, sessionId, branchId, status } },
-                smoke?: { status: ran, sheet: SHEET } | { status: failed, error } /* when goal checks ran */,
+                smoke?: { status: ran, soak?: ran|truncated|skipped, reason? /* skipped */, starts?, notSoaked?,
+                          frames?, findings?: [FINDING] (≤8), unvisited? /* scene names, ≤16 */,
+                          unchecked?: [frozen] /* no _game_time */, sheet: SHEET }
+                      | { status: failed, error } /* when goal checks or the soak ran */,
                 nextStep }
             | { ok: false, code: "NOT_RUN", error, nextStep }
 CHECK  { id, kind: recording, result: passed|sampled|failed|error, recordingPath /* the bound recording */, sessionId, branchId,
@@ -768,6 +771,8 @@ CHECK  { id, kind: recording, result: passed|sampled|failed|error, recordingPath
            why?: timeLimit|margins|<the search's reason>, step? /* the step judged, from 1 */, frames? /* passed */,
            margins?: { survivalRate?, narrowestWindow? /* frames */, frame?, scene? }, tightRoutes?, best?,
            problems[], notes[] }
+FINDING { invariant: frozen|locked|outOfMap|badScene, scene, frame, start: "power-on" | "<check> step <n>: <scene>",
+          detail }
 SHEET  { status: none|failed|saved|attached|notSaved, tiles?, cut?, unwatched? /* variables past the probe limit */,
          path? /* saved */, error? }
 BINDING { id, check /* digest of the check's words */, recording, sessionId, branchId, toActionIndex /* or null */,
@@ -819,6 +824,19 @@ a step's start or the run's time limit is `error unjudged`. A check takes its wo
 contact sheet of the found routes (each scene's first settled frame, transitions, and the pickups and deaths of the
 variables the checks name), which `chromatic_playtest` attaches when the model takes images and otherwise saves and
 names.
+
+A run without `checks` sends `soak: true` in that call, and makes it even with no goal checks or no test plan; a run
+with `checks` never soaks. The worker soaks power-on and the first settled state of each scene the routes reached,
+or the state it was entered in when it never settled (loading over and the fade done) (at most 12 starts), each for 8,000 frames of random moves from reach's move set for the scene's type, seeded from the
+ROM's digest and the start's scene, all within `EMULATOR_SMOKE_SOAK_MS` (then `truncated`). Each frame it checks four
+invariants (`emulator_worker.py` `SoakWatch`): `_game_time` unchanged for 120 frames (`frozen`, only when the build
+has `_game_time`, and not before the first known scene); the VM lock held for 1,200 frames while `liveScripts`' waiting-for-input rule, ported with the
+constants the engine sends (`LIVE_SCRIPT_RULES`), says nothing waits (`locked`); the player more than 16 px outside a
+known scene, wrapping each axis below zero, once loading is over and actors are loaded (`outOfMap`); and the scene
+pointer naming no scene for 30 frames once armed (`badScene`: a warm start at once, power-on at its first scene or
+frame 600). A start ends at its first finding; the first per invariant and scene is kept, at most
+`MAX_EMULATOR_SMOKE_FINDINGS`, each a tile on the sheet, kept before all others. Without live reads the soak is
+`skipped` with the reason. Findings lead the `nextStep` and never change a check's result.
 
 Nothing is kept when the broker refused a call before it ran (`denied`, or not dispatched): the run answers `NOT_RUN`
 and earlier results stay. Nothing is kept either when a replay's `romSha256` is not the ROM the run hashed, or the ROM

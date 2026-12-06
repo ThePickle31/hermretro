@@ -8,9 +8,11 @@ import { PNG } from "pngjs";
 import { standInWorker } from "./emulator-fixture.mjs";
 
 const { smoke, smokeWorker } = await import("../../engine/src/emulator/emulator-smoke.js");
-const { EMULATOR_GOAL_RUN_MS } = await import("../../engine/src/emulator/emulator-limits.js");
+const { EMULATOR_GOAL_RUN_MS, EMULATOR_SMOKE_SOAK_MS } = await import("../../engine/src/emulator/emulator-limits.js");
+const { LIVE_SCRIPT_RULES } = await import("../../engine/src/debug/live-state.js");
 
 const HALL = 5 | (0x4100 << 8);
+const CELLAR = 5 | (0x4000 << 8);
 const ROM_SHA = "c".repeat(64);
 const SYMBOLS = {
   sceneAddress: 0xc0a0,
@@ -147,6 +149,75 @@ test("the tiles become one sheet with labels cut to the renderer's length, and a
   assert.equal(broken.png, undefined);
 });
 
+const LIVE = { actors: 0xc100, firstContext: 0xc0f2 };
+const FOUND = { outcome: "found", start: 0, frames: 0 };
+const SOAKED = { status: "ran", starts: 2, notSoaked: 0, frames: 9_000, findings: [], visited: [HALL] };
+
+async function soakOf(soak, symbols = { ...SYMBOLS, live: LIVE }) {
+  const sent = [];
+  const result = await smoke(
+    { romPath: "build/game.gb", checks: [{ id: "T1", steps: [TO_HALL] }], soak: true },
+    { romSha256: ROM_SHA, symbols },
+    (plan) => {
+      sent.push(plan);
+      return { checks: [{ id: "T1", steps: [FOUND] }], tiles: soak?.tiles ?? [], cut: CUT, soak };
+    },
+  );
+  return { result, sent };
+}
+
+test("the soak's findings name their scene and start, and the scenes nothing entered are listed", async () => {
+  const fromDoor = { scene: HALL, check: "T1", step: 1 };
+  const { result, sent } = await soakOf({
+    ...SOAKED,
+    findings: [
+      { invariant: "locked", scene: HALL, frame: 1_500, start: fromDoor, detail: "held" },
+      { invariant: "badScene", scene: 0x123456, frame: 630, start: { scene: CELLAR }, detail: "lost" },
+    ],
+    tiles: [tile("finding", 30, { invariant: "locked", start: fromDoor }), tile("scene", 60, { start: { scene: CELLAR } })],
+  });
+  assert.deepEqual(sent[0].soak, { live: LIVE, rules: LIVE_SCRIPT_RULES });
+  assert.deepEqual(result.soak, {
+    status: "ran",
+    starts: 2,
+    frames: 9_000,
+    findings: [
+      { invariant: "locked", scene: "Hall", frame: 1_500, start: "T1 step 1: Hall", detail: "held" },
+      { invariant: "badScene", scene: "unknown scene", frame: 630, start: "power-on", detail: "lost" },
+    ],
+    unvisited: ["Cellar"],
+    unchecked: ["frozen"],
+  });
+  assert.equal(result.sheet.status, "rendered");
+  const { result: timed } = await soakOf({ ...SOAKED, status: "truncated", starts: 1, notSoaked: 1 }, {
+    ...SYMBOLS,
+    live: LIVE,
+    gameTime: 0xc0e0,
+  });
+  assert.deepEqual(timed.soak, { status: "truncated", starts: 1, notSoaked: 1, frames: 9_000, findings: [], unvisited: ["Cellar"] });
+});
+
+test("a soak without live reads or source symbols is skipped with the reason, and the checks still run", async () => {
+  const { result, sent } = await soakOf(undefined, SYMBOLS);
+  assert.equal(sent[0].soak, undefined);
+  assert.deepEqual(result.soak, { status: "skipped", reason: "no live symbols" });
+  assert.equal(result.checks[0].steps[0].outcome, "found");
+  const blind = await smoke(
+    { romPath: "build/game.gb", checks: [], soak: true },
+    { romSha256: ROM_SHA, reason: "No build captured debug artifacts." },
+    () => assert.fail("no worker"),
+  );
+  assert.deepEqual(blind.soak, { status: "skipped", reason: "No build captured debug artifacts." });
+  const { result: cartridge } = await soakOf({ status: "skipped", reason: "host clock" });
+  assert.deepEqual(cartridge.soak, { status: "skipped", reason: "host clock" });
+});
+
+test("a soak answer missing or past its findings limit is an error", async () => {
+  await assert.rejects(soakOf(undefined), /no answer it can read/u);
+  const finding = { invariant: "frozen", scene: HALL, frame: 240, start: { scene: HALL }, detail: "still" };
+  await assert.rejects(soakOf({ ...SOAKED, findings: Array(9).fill(finding) }), /no answer it can read/u);
+});
+
 test("an answer that leaves out a check sent is an error, not a pass", async () => {
   await assert.rejects(
     smokeOf([{ id: "T1", steps: [OIL] }], () => ({ checks: [], tiles: [], cut: CUT })),
@@ -183,18 +254,29 @@ test("a smoke run cancelled ends its worker", async (t) => {
   assert.ok(stopped(options.projectRoot));
 });
 
-test("a smoke run that never answers ends its worker at the run's limit and the request's headroom", async (t) => {
-  const options = await standInWorker(t);
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const running = smokeWorker(
-    { ...options, requestTimeoutMs: 1_000 },
-    { ...REQUEST, checks: [{ id: "silent", steps: [] }] },
-    new AbortController().signal,
-  );
-  await t.waitFor(() => readFileSync(path.join(options.projectRoot, "smoke-worker")));
-  t.mock.timers.tick(EMULATOR_GOAL_RUN_MS + 999);
-  t.mock.timers.tick(1);
-  await assert.rejects(running, /smoke_run request timed out/u);
-  t.mock.timers.reset();
-  await t.waitFor(() => stopped(options.projectRoot) || assert.fail("still running"));
-});
+for (const [soak, limitMs] of [
+  [{}, EMULATOR_GOAL_RUN_MS],
+  [{ soak: { live: {} } }, EMULATOR_GOAL_RUN_MS + EMULATOR_SMOKE_SOAK_MS],
+]) {
+  test(`a smoke run that never answers ends its worker at the run's limit and the request's headroom ${limitMs}`, async (t) => {
+    const options = await standInWorker(t);
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const scheduled = globalThis.setTimeout;
+    const delays = [];
+    t.mock.method(globalThis, "setTimeout", (callback, delay, ...rest) => {
+      delays.push(delay);
+      return scheduled(callback, delay, ...rest);
+    });
+    const running = smokeWorker(
+      { ...options, requestTimeoutMs: 1_000 },
+      { ...REQUEST, ...soak, checks: [{ id: "silent", steps: [] }] },
+      new AbortController().signal,
+    );
+    await t.waitFor(() => readFileSync(path.join(options.projectRoot, "smoke-worker")));
+    assert.equal(delays[0], limitMs + 1_000);
+    t.mock.timers.tick(limitMs + 1_000);
+    await assert.rejects(running, /smoke_run request timed out/u);
+    t.mock.timers.reset();
+    await t.waitFor(() => stopped(options.projectRoot) || assert.fail("still running"));
+  });
+}

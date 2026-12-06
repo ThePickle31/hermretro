@@ -8,7 +8,13 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import pipeline, playtest_goals, playtest_run, playtest_tools  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import (  # noqa: E402 - the repository root goes on sys.path first
+    pipeline,
+    plan_checks,
+    playtest_goals,
+    playtest_run,
+    playtest_tools,
+)
 from tests.backend.library.playtest_fakes import (  # noqa: E402 - the repository root goes on sys.path first
     ROM_SHA,
     FakeEngine,
@@ -64,7 +70,11 @@ class GoalRuns(PlaytestCase):
         self.assertEqual([tool for tool, _ in engine.calls], ["emulator_replay", "emulator_smoke"])
         self.assertEqual(
             engine.calls[1][1],
-            {"romPath": str(self.root / "build" / "game.gbc"), "checks": [{"id": "T1", "steps": [TO_HALL, OIL]}]},
+            {
+                "romPath": str(self.root / "build" / "game.gbc"),
+                "checks": [{"id": "T1", "steps": [TO_HALL, OIL]}],
+                "soak": True,
+            },
         )
         goal = next(entry for entry in result["checks"] if entry["id"] == "T1")
         self.assertEqual(
@@ -175,6 +185,81 @@ class GoalRuns(PlaytestCase):
         self.play(FakeEngine(emulator_smoke=[smoked({"id": "T1", "steps": [found(survivalRate=0.2)]})]))
         state = pipeline.checks_state(self.root, ROM_SHA)
         self.assertEqual(state["failed"], ["T1"])
+
+
+FINDING = {
+    "invariant": "locked",
+    "scene": "Hall",
+    "frame": 1500,
+    "start": "T1 step 1: Hall",
+    "detail": "a script held the player for 1200 frames without waiting for input",
+}
+
+
+def soaked(*findings, checks=(), rom=ROM_SHA, soak=None, sheet=None):
+    shown = soak or {"status": "ran", "starts": 2, "frames": 16000, "findings": list(findings), "unvisited": ["Cellar"]}
+    structured = {"romSha256": rom, "checks": list(checks), "soak": shown, "sheet": sheet or {"status": "none"}}
+    return answer(structured, images=int(sheet is not None))
+
+
+class Soaks(PlaytestCase):
+    def test_a_soak_finding_leads_the_next_step_and_holds_back_no_result(self):
+        playtest_goals.bind_many(self.root, [{"check": "T1", "reach": [TO_HALL]}])
+        ran = self.play(FakeEngine(emulator_smoke=[soaked(FINDING, checks=[{"id": "T1", "steps": [found()]}])]))
+        self.assertEqual(
+            ran["smoke"],
+            {
+                "status": "ran",
+                "soak": "ran",
+                "starts": 2,
+                "frames": 16000,
+                "findings": [FINDING],
+                "unvisited": ["Cellar"],
+                "sheet": {"status": "none"},
+            },
+        )
+        self.assertTrue(ran["nextStep"].startswith(f"The soak found locked in Hall ({FINDING['detail']}). Fix"))
+        self.assertEqual(self.kept(), {"T1": "passed"})
+        shown = self.play(FakeEngine(emulator_smoke=[soaked(FINDING, sheet={"status": "rendered"})]))
+        self.assertIn("). Each has its tile on the contact sheet. Fix", shown["nextStep"])
+
+    def test_a_game_with_no_test_plan_is_still_soaked(self):
+        plan_checks.plan_path(self.root).unlink()
+        engine = FakeEngine(emulator_smoke=[soaked(FINDING)])
+        ran = self.play(engine)
+        self.assertEqual(
+            engine.calls,
+            [("emulator_smoke", {"romPath": str(self.root / "build" / "game.gbc"), "checks": [], "soak": True})],
+        )
+        self.assertEqual((ran["checks"], ran["smoke"]["findings"]), ([], [FINDING]))
+        self.assertIn("no test plan", playtest_run.run(self.root, FakeEngine(), self.save, ["T1"])[1])
+
+    def test_a_run_of_named_checks_is_not_soaked(self):
+        self.recording()
+        self.bind("T2")
+        playtest_goals.bind_many(self.root, [{"check": "T1", "reach": [TO_HALL]}])
+        engine = FakeEngine(emulator_smoke=[smoked({"id": "T1", "steps": [found()]})])
+        self.play(engine, ["T1"])
+        self.assertEqual([(tool, "soak" in arguments) for tool, arguments in engine.calls], [("emulator_smoke", False)])
+        engine = FakeEngine(emulator_replay=[replayed()])
+        self.play(engine, ["T2"])
+        self.assertEqual([tool for tool, _arguments in engine.calls], ["emulator_replay"])
+
+    def test_a_soak_on_another_rom_keeps_nothing(self):
+        self.recording()
+        self.bind("T2")
+        engine = FakeEngine(emulator_replay=[replayed()], emulator_smoke=[soaked(rom="f" * 64)])
+        result, why = playtest_run.run(self.root, engine, self.save)
+        self.assertIsNone(result)
+        self.assertIn("ROM changed", why)
+        self.assertEqual(self.kept(), {})
+
+    def test_a_skipped_soak_says_why(self):
+        skipped = soaked(soak={"status": "skipped", "reason": "no live symbols"})
+        ran = self.play(FakeEngine(emulator_smoke=[skipped]))
+        self.assertEqual(
+            ran["smoke"], {"status": "ran", "soak": "skipped", "reason": "no live symbols", "sheet": {"status": "none"}}
+        )
 
 
 class Sheet(PlaytestCase):

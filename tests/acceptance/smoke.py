@@ -17,6 +17,7 @@ REACH = [
 ]
 STALE = [{"goal": {"variable": "Coal", "above": 0}}]
 RECORDING = {"maxBytes": 4 * 1024 * 1024}
+SOAK_START_FRAMES = 8_000
 
 
 def live_session(client_b):
@@ -105,4 +106,20 @@ def check_smoke(suite, client_b):
         before=before,
         after=after,
         rebuilt=moved,
+    )
+    soaked, why = playtest_run.run(root, call, save)
+    soaked = soaked or {"error": why}
+    smoke = soaked.get("smoke") or {}
+    suite.check(
+        "M29",
+        "A run of every check also soaks the build in the same emulator_smoke call: a sound build plays every start "
+        "in full with no findings, names the scene nothing reached, and saves the sheet",
+        smoke.get("soak") == "ran"
+        and smoke.get("starts", 0) >= 1
+        and smoke.get("frames") == smoke.get("starts") * SOAK_START_FRAMES
+        and smoke.get("findings") == []
+        and "Far room" in smoke.get("unvisited", [])
+        and (smoke.get("sheet") or {}).get("status") == "saved"
+        and called == ["emulator_smoke"] * 3,
+        run=soaked,
     )

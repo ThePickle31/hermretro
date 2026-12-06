@@ -1,8 +1,10 @@
 import { MAX_EMULATOR_GOAL_STEP_FRAMES, MAX_EMULATOR_WATCH_PROBES } from "../emulator/emulator-limits.js";
+import { LIVE_SCRIPT_RULES } from "./live-state.js";
 import { REACH_SCENE_MOVES, compileReach } from "./reach-goal.js";
 import { SourceDebugError } from "./source-debug-error.js";
-import { pointerOf, probeSet, sceneAt, sceneLoading, stopFor, watchReads } from "./step-watch.js";
+import { pointerOf, probeSet, sceneAt, sceneLabel, sceneLoading, stopFor, watchReads } from "./step-watch.js";
 
+const TILE_PIXELS = 8;
 const GOAL_BUDGET_FRAMES = { normal: 360_000, extended: MAX_EMULATOR_GOAL_STEP_FRAMES };
 const STALE = new Set([
   "SOURCE_DEBUG_INVALID_QUERY",
@@ -10,7 +12,7 @@ const STALE = new Set([
   "SOURCE_DEBUG_VARIABLE_UNAVAILABLE",
 ]);
 
-export function planSmoke(checks, symbols) {
+export function planSmoke(checks, symbols, soak) {
   const compiled = checks.map((check) => compileCheck(check, symbols));
   const ready = compiled.filter((check) => check.problem === undefined);
   const tiles = tileReads(ready, symbols);
@@ -19,17 +21,28 @@ export function planSmoke(checks, symbols) {
       scenes: symbols.scenes.map(sceneEntry),
       tiles: tiles.plan,
       checks: ready.map(({ id, steps }) => ({ id, steps: steps.map((step) => step.plan) })),
+      ...(soak && symbols.live !== undefined ? { soak: soakReads(symbols) } : {}),
     },
     checks: compiled,
     unwatched: [...tiles.unwatched],
     variable: (probe) => tiles.names.get(probe),
     scene: (pointer) => sceneAt(symbols.scenes, pointer),
+    unvisited: (visited) => symbols.scenes.filter((scene) => !visited.includes(pointerOf(scene))).map(sceneLabel),
   };
 }
 
 function sceneEntry(scene) {
   const moves = REACH_SCENE_MOVES[scene.type];
-  return { scene: pointerOf(scene), ...(moves === undefined ? {} : { moves }) };
+  const sized = Number.isInteger(scene.width) && Number.isInteger(scene.height);
+  return {
+    scene: pointerOf(scene),
+    ...(moves === undefined ? {} : { moves }),
+    ...(sized ? { width: scene.width * TILE_PIXELS, height: scene.height * TILE_PIXELS } : {}),
+  };
+}
+
+function soakReads({ live, gameTime }) {
+  return { live, rules: LIVE_SCRIPT_RULES, ...(gameTime === undefined ? {} : { gameTime }) };
 }
 
 function compileCheck({ id, steps }, symbols) {

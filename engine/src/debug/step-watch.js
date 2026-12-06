@@ -144,6 +144,6 @@ export function sceneAt(scenes, pointer) {
   return scene === undefined ? { scene: null } : { scene: sceneLabel(scene), symbol: scene.symbol };
 }
 
-function sceneLabel(scene) {
+export function sceneLabel(scene) {
   return scene.name || scene.symbol;
 }

@@ -177,7 +177,8 @@ class Results(PlaytestCase):
         self.assertEqual(self.kept(), {})
         engine = FakeEngine()
         result = self.play(engine)
-        self.assertEqual((engine.calls, result["stale"], result["counts"]["stale"]), ([], ["T1"], 1))
+        tools = [tool for tool, _arguments in engine.calls]
+        self.assertEqual((tools, result["stale"], result["counts"]["stale"]), (["emulator_smoke"], ["T1"], 1))
         _result, why = playtest_run.run(self.root, FakeEngine(), self.save, ["T1"])
         self.assertIn("T1 changed in docs/game/TEST-PLAN.md since it was bound", why)
 

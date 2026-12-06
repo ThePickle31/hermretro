@@ -166,7 +166,10 @@ class FinishRun(PlaytestCase):
         self.bind("T1")
         engine = FakeEngine(emulator_replay=[replayed(), finished()])
         result = self.play(engine)
-        self.assertEqual([call[1]["recording"] is False for call in engine.calls], [True, False])  # F1 last
+        self.assertEqual(
+            [(tool, arguments.get("recording") is False) for tool, arguments in engine.calls],
+            [("emulator_replay", True), ("emulator_replay", False), ("emulator_smoke", False)],
+        )
         arguments = engine.calls[1][1]
         output = Path(arguments["recording"]["outputPath"])
         self.assertEqual((output.parent, arguments["recording"]["maxBytes"]), (self.runs, 16 * MiB))

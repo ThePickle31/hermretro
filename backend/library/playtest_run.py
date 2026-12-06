@@ -202,8 +202,8 @@ def _dispatched(response: dict) -> dict:
     return response
 
 
-def _goal_checks(call: Call, save: Save, rom: Path, bindings: list[dict]) -> tuple[list[dict], dict, dict]:
-    response = _dispatched(call("emulator_smoke", playtest_smoke.request(rom, bindings)))
+def _goal_checks(call: Call, save: Save, rom: Path, bindings: list[dict], soak: bool) -> tuple[list[dict], dict, dict]:
+    response = _dispatched(call("emulator_smoke", playtest_smoke.request(rom, bindings, soak)))
     return playtest_smoke.judged(response, bindings, save)
 
 
@@ -211,7 +211,7 @@ def run(root: Path, call: Call, save: Save, only: list[str] | None = None) -> tu
     """Replay every bound open check (or the ``only`` ones) on the game's ROM as it is now and keep the results:
     ``(the answer, None)``, or ``(None, why nothing was kept)``."""
     root = Path(root)
-    plan = plan_checks.read_plan(root)
+    plan = plan_checks.read_plan(root) or (plan_checks.Plan([], []) if only is None else None)
     if plan is None:
         return None, f"This game has no test plan ({plan_checks.PLAN_FILE.as_posix()})."
     rom, sha256, why = finish_run.current_rom(root, "chromatic_playtest")
@@ -235,18 +235,19 @@ def run(root: Path, call: Call, save: Save, only: list[str] | None = None) -> tu
     finish = plan_checks.check_key(plan_checks.FINISH_CHECK)
     keys.sort(key=lambda key: key == finish)  # its replay is recorded once the others ran
     goals = [state["bindings"][key] for key in keys if state["bindings"][key].get("kind") == "reach"]
-    ran, smoke = [], None
+    ran, smoke, smoked = [], None, {}
     try:
         for key in keys:
             if state["bindings"][key].get("kind") != "reach":
                 ran.append(_run_one(root, call, save, rom, state["bindings"][key], key == finish, state))
-        if goals:
-            entries, account, smoke = _goal_checks(call, save, rom, goals)
-            ran += [(entry, account) for entry in entries]
+        if goals or only is None:
+            entries, smoked, smoke = _goal_checks(call, save, rom, goals, only is None)
+            ran += [(entry, smoked) for entry in entries]
     except Refused as refusal:
         return None, f"The engine call was refused, so nothing was kept: {refusal}"
     _rom, now, _why = finish_run.current_rom(root)
-    if now != sha256 or any(account and account["romSha256"] != sha256 for _entry, account in ran):
+    accounts = [smoked, *(account for _entry, account in ran)]
+    if now != sha256 or any(account and account["romSha256"] != sha256 for account in accounts):
         return None, (
             "The game's ROM changed while its checks were replayed (a build finished during the run), so nothing was "
             "kept: run chromatic_playtest again."
@@ -308,6 +309,11 @@ def _kept(entry: dict, bindings: dict, rom_sha256: str, ran_at: int) -> dict:
 def next_step(answer: dict) -> str:
     """What the agent does with a run's answer."""
     steps = []
+    smoke = answer.get("smoke") or {}
+    if smoke.get("findings"):
+        found = "; ".join(f"{item['invariant']} in {item['scene']} ({item['detail']})" for item in smoke["findings"])
+        shown = " Each has its tile on the contact sheet." if smoke["sheet"].get("status") == "saved" else ""
+        steps.append(f"The soak found {found}.{shown} Fix the game, rebuild and run chromatic_playtest again.")
     ended = (answer.get("endedSession") or {}).get("recording") or {}
     if ended.get("status") == "recording":
         steps.append(

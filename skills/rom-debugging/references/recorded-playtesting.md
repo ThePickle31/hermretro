@@ -217,8 +217,20 @@ chromatic_playtest {"action":"bind","check":"T3","reach":[{"goal":{"scene":"Leve
   finds nothing proves nothing: verify that check yourself.
 - Goal checks run in an emulator of their own: the session, its recording and
   held buttons stay as they were. `smoke.sheet` is one contact sheet of the
-  routes (each scene's first settled frame, every transition, pickup and
-  death), attached when you can see images, else its saved `path`.
+  routes and the soak (each scene's first settled frame, every transition,
+  pickup, death and finding), attached when you can see images, else its
+  saved `path`.
+
+### The soak
+
+A run of every check (no `checks`), even with no test plan, also plays random
+moves from power-on and from each scene the goal routes reach (`smoke.starts`,
+`smoke.frames`), watching for a stuck game. `smoke.findings` (at most 8, each
+with its tile) are `frozen` (the game loop stopped), `locked` (a script held
+the player 20 s without waiting for input), `outOfMap` (the player left the
+scene) and `badScene` (the scene pointer names no scene). Findings never fail a
+check, but fix them first. `smoke.unvisited` names scenes nothing entered;
+`smoke.soak` is `truncated` past its time limit, or `skipped` with `reason`.
 
 ### Recorded checks
 

@@ -30,6 +30,15 @@ const LIVE_UI_WAIT_BUTTONS = [
   ["any", 16, 0xff],
 ];
 const LIVE_MENU_CANCEL_B = 2;
+export const LIVE_SCRIPT_RULES = {
+  opcodes: LIVE_OPCODES,
+  uiWait: LIVE_UI_WAIT,
+  uiWaitButtons: LIVE_UI_WAIT_BUTTONS.map(([, flag, mask]) => [flag, mask]),
+  menuCancelB: LIVE_MENU_CANCEL_B,
+  dpad: LIVE_DPAD,
+  contextBytes: LIVE_CONTEXT_BYTES,
+  contextSlots: LIVE_CONTEXT_SLOTS,
+};
 export const LIVE_SYMBOLS = {
   actors: ["_actors", LIVE_ACTOR_BYTES * LIVE_ACTOR_SLOTS],
   actorsLength: ["_actors_len", 1],
@@ -298,6 +307,7 @@ export function liveStateMapping(receipt, snapshot, definitions, rom, scenes) {
     addresses,
     platform: wramAddresses(definitions, LIVE_PLATFORM_SYMBOLS),
     fade: wramAddresses(definitions, { running: ["_fade_running", 1] })?.running,
+    gameTime: wramAddresses(definitions, { time: ["_game_time", 1] })?.time,
     actorsByScene,
   };
 }

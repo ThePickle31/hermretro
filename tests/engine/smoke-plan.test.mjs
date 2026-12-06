@@ -3,9 +3,11 @@ import test from "node:test";
 
 const { planSmoke } = await import("../../engine/src/debug/smoke-plan.js");
 const { fail } = await import("../../engine/src/debug/source-debug-error.js");
+const { LIVE_SCRIPT_RULES } = await import("../../engine/src/debug/live-state.js");
 
 const SCENE_POINTER = 0xc0a0;
 const FADE = 0xc0f0;
+const GAME_TIME = 0xc0e0;
 const LIVE = {
   windowX: 0xc00e,
   windowTargetX: 0xc00f,
@@ -25,8 +27,8 @@ const LOGO = 6 | (0x4000 << 8);
 const symbols = ({ blind = false, fade = true } = {}) => ({
   sceneAddress: SCENE_POINTER,
   scenes: [
-    { name: "Cellar", type: "TOPDOWN", symbol: "scene_cellar", bank: 5, address: 0x4000 },
-    { name: "Hall", type: "PLATFORM", symbol: "scene_hall", bank: 5, address: 0x4100 },
+    { name: "Cellar", type: "TOPDOWN", width: 20, height: 18, symbol: "scene_cellar", bank: 5, address: 0x4000 },
+    { name: "Hall", type: "PLATFORM", width: 64, height: 18, symbol: "scene_hall", bank: 5, address: 0x4100 },
     { name: "Logo", type: "LOGO", symbol: "scene_logo", bank: 6, address: 0x4000 },
   ],
   variable: (selector) => {
@@ -35,7 +37,7 @@ const symbols = ({ blind = false, fade = true } = {}) => ({
     return { name: selector[0].toUpperCase() + selector.slice(1).toLowerCase(), symbol: "VAR", address };
   },
   live: blind ? undefined : LIVE,
-  ...(blind ? { liveReason: "no live symbols" } : { fadeRunning: fade ? FADE : undefined }),
+  ...(blind ? { liveReason: "no live symbols" } : { fadeRunning: fade ? FADE : undefined, gameTime: GAME_TIME }),
 });
 
 const TO_HALL = { goal: { scene: "Hall" }, avoid: [{ variable: "Lives", below: 3 }] };
@@ -70,10 +72,11 @@ test("each check compiles on its own: a name not in this build is stale, a live 
 test("the scene table goes once, each step without moves and with its budget in frames", () => {
   const { request } = planSmoke([{ id: "T1", steps: [TO_HALL, OIL] }], symbols());
   assert.deepEqual(request.scenes, [
-    { scene: CELLAR, moves: "topdown" },
-    { scene: HALL, moves: "platform" },
+    { scene: CELLAR, moves: "topdown", width: 160, height: 144 },
+    { scene: HALL, moves: "platform", width: 512, height: 144 },
     { scene: LOGO },
   ]);
+  assert.equal(request.soak, undefined);
   const [first, second] = request.checks[0].steps;
   assert.equal(first.search.moves, undefined);
   assert.deepEqual([first.budgetFrames, second.budgetFrames], [360_000, 1_440_000]);
@@ -130,4 +133,16 @@ test("past the probe limit a watched variable still gives its death and the rest
   assert.equal(tiles.pickups.length, 20);
   assert.deepEqual(tiles.deaths, [{ probe: tiles.pickups[0], op: "lt", value: 3 }]);
   assert.deepEqual(plan.unwatched, ["V20"]);
+});
+
+test("a soak reads the live state by the engine's rules, with the game time only where the build has it", () => {
+  const checks = [{ id: "T1", steps: [TO_HALL] }];
+  const plan = planSmoke(checks, symbols(), true);
+  assert.deepEqual(plan.request.soak, { live: LIVE, rules: LIVE_SCRIPT_RULES, gameTime: GAME_TIME });
+  assert.deepEqual(planSmoke(checks, { ...symbols(), gameTime: undefined }, true).request.soak, {
+    live: LIVE,
+    rules: LIVE_SCRIPT_RULES,
+  });
+  assert.equal(planSmoke(checks, symbols({ blind: true }), true).request.soak, undefined);
+  assert.deepEqual(plan.unvisited([CELLAR]), ["Hall", "Logo"]);
 });

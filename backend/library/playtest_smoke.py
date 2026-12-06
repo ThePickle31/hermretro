@@ -14,8 +14,9 @@ TOO_HARD = (
 )
 
 
-def request(rom: Path, bindings: list[dict]) -> dict:
-    return {"romPath": str(rom), "checks": [{"id": binding["id"], "steps": binding["reach"]} for binding in bindings]}
+def request(rom: Path, bindings: list[dict], soak: bool) -> dict:
+    checks = [{"id": binding["id"], "steps": binding["reach"]} for binding in bindings]
+    return {"romPath": str(rom), "checks": checks, **({"soak": True} if soak else {})}
 
 
 def judged(response: dict, bindings: list[dict], save: Callable[[dict], list[str]]) -> tuple[list[dict], dict, dict]:
@@ -26,7 +27,9 @@ def judged(response: dict, bindings: list[dict], save: Callable[[dict], list[str
     answers = {check.get("id"): check for check in structured.get("checks") or [] if isinstance(check, dict)}
     entries = [_judged(binding, answers.get(binding["id"])) for binding in bindings]
     sheet = _sheet(structured.get("sheet") or {"status": "none"}, result or {}, save)
-    return entries, {"romSha256": structured.get("romSha256")}, {"status": "ran", "sheet": sheet}
+    soak = structured.get("soak") or {}
+    soaked = {**{key: value for key, value in soak.items() if key != "status"}, "soak": soak["status"]} if soak else {}
+    return entries, {"romSha256": structured.get("romSha256")}, {"status": "ran", **soaked, "sheet": sheet}
 
 
 def _entry(binding: dict, result: str, reason: str | None = None, problem: str | None = None) -> dict:
