@@ -256,20 +256,27 @@ class SoakTests(unittest.TestCase):
             [(reach.HALL, BOOT, True), (reach.DOOR, BOOT + step["frames"], False)],
         )
 
-    def test_a_scene_shot_while_still_fading_keeps_the_state_it_was_entered_in(self):
+    def test_a_scene_shot_while_still_fading_keeps_its_entry_until_a_route_plays_through_the_fade(self):
         def slow_door(game: reach.StandInGame) -> None:
             smoke.one_way_door(game)
-            if game.read(reach.SCENE, 3) == reach.DOOR and game.frame_count - game.read(smoke.ENTERED, 4) < 200:
+            since = game.frame_count - game.read(smoke.ENTERED, 4)
+            if game.read(reach.SCENE, 3) == reach.DOOR and since < 200:
                 game.write(smoke.FADE, 1)
+            if game.read(reach.SCENE, 3) == reach.DOOR and since >= 250:
+                game.write(reach.OIL, 1, 2)
 
-        game = game_with(slow_door)
-        plan = worker_module.smoke_request({**smoke.request(("T1", [smoke.AT_DOOR])), "soak": SOAK})
-        run = worker_module.GoalRun(game, plan, worker_module.TileReads(smoke.TILES, False), threading.Event())
-        (step,) = run.check(plan["checks"][0])["steps"]
-        self.assertEqual(
-            [(start["scene"], start["frame"], start["settled"]) for start in run.starts],
-            [(reach.HALL, BOOT, True), (reach.DOOR, BOOT + step["frames"], False)],
-        )
+        for steps, settles in (([smoke.AT_DOOR], False), ([smoke.AT_DOOR, smoke.OIL_IN_DOOR], True)):
+            with self.subTest(settles=settles):
+                game = game_with(slow_door)
+                plan = worker_module.smoke_request({**smoke.request(("T1", steps)), "soak": SOAK})
+                run = worker_module.GoalRun(game, plan, worker_module.TileReads(smoke.TILES, False), threading.Event())
+                door = BOOT + run.check(plan["checks"][0])["steps"][0]["frames"]
+                self.assertEqual(
+                    [(start["scene"], start["frame"], start["settled"]) for start in run.starts],
+                    [(reach.HALL, BOOT, True), (reach.DOOR, door + 200 if settles else door, settles)],
+                )
+                shots = [tile["frame"] for tile in run.tiles.result()["tiles"] if tile["kind"] == "scene"]
+                self.assertEqual(shots, [BOOT + 1, door + 120])
 
     def test_a_run_without_a_soak_keeps_no_starts(self):
         plan = worker_module.smoke_request(smoke.request(("T1", [smoke.AT_DOOR])))

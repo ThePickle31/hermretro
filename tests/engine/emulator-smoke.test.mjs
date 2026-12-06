@@ -261,17 +261,20 @@ for (const [soak, limitMs] of [
   test(`a smoke run that never answers ends its worker at the run's limit and the request's headroom ${limitMs}`, async (t) => {
     const options = await standInWorker(t);
     t.mock.timers.enable({ apis: ["setTimeout"] });
+    const scheduled = globalThis.setTimeout;
+    const delays = [];
+    t.mock.method(globalThis, "setTimeout", (callback, delay, ...rest) => {
+      delays.push(delay);
+      return scheduled(callback, delay, ...rest);
+    });
     const running = smokeWorker(
       { ...options, requestTimeoutMs: 1_000 },
       { ...REQUEST, ...soak, checks: [{ id: "silent", steps: [] }] },
       new AbortController().signal,
     );
-    let ended = false;
-    running.catch(() => undefined).finally(() => (ended = true));
     await t.waitFor(() => readFileSync(path.join(options.projectRoot, "smoke-worker")));
-    t.mock.timers.tick(limitMs + 999);
-    await assert.rejects(t.waitFor(() => assert.ok(ended), { interval: 10, timeout: 300 }));
-    t.mock.timers.tick(1);
+    assert.equal(delays[0], limitMs + 1_000);
+    t.mock.timers.tick(limitMs + 1_000);
     await assert.rejects(running, /smoke_run request timed out/u);
     t.mock.timers.reset();
     await t.waitFor(() => stopped(options.projectRoot) || assert.fail("still running"));

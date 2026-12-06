@@ -2166,9 +2166,8 @@ class TileWatch:
         self.origin, self.starts = origin, starts
         self.values = reads.watch.read(self.memory)
         scene = self.values[reads.scene]
-        self.entered = (scene, frame) if scene in tiles.authored - tiles.shot else None
+        self.entered = (scene, frame) if scene in tiles.authored else None
         self.loaded: int | None = None
-        self.ready = False
         tiles.visited.add(scene)
 
     def frame(self, step: int | None, frame: int) -> None:
@@ -2178,14 +2177,13 @@ class TileWatch:
         self.tiles.visited.add(scene)
         events = []
         if scene != left:
-            self.entered = (scene, frame) if scene in self.tiles.authored - self.tiles.shot else None
+            self.entered = (scene, frame) if scene in self.tiles.authored else None
             self.loaded = None
-            if scene in self.tiles.authored:
-                self.keep({**self.origin, "step": step, "scene": scene, "frame": frame}, False)
+            if self.entered is not None:
+                self.keep(step, scene, frame, False)
             if {scene, left} <= self.tiles.authored:
                 events.append({"kind": "transition", "from": left})
-        if self.settled(values, before, frame):
-            events.insert(0, {"kind": "scene"})
+        events = self.arrived(values, before, step, frame) + events
         events += [{"kind": "death", "probe": term["probe"], "value": values[term["probe"]]} for term in reads.deaths
                    if values[term["probe"]] != before[term["probe"]]
                    and reads.watch.holds([term], values, before, self.memory)]
@@ -2203,39 +2201,39 @@ class TileWatch:
             before, self.values = self.values, self.reads.watch.read(self.memory)
             if self.values[self.reads.scene] != scene:
                 return
-            if self.settled(self.values, before, frame):
-                self.shoot([{"kind": "scene"}], step, frame, scene)
+            self.shoot(self.arrived(self.values, before, step, frame), step, frame, scene)
 
     def shoot(self, events: list[dict[str, Any]], step: int | None, frame: int, scene: int) -> None:
         where = {**self.origin, **({} if step is None else {"step": step})}
-        if events and events[0]["kind"] == "scene":
-            self.tiles.shot.add(scene)
-            self.entered = None
-            self.keep({**where, "scene": scene, "frame": frame}, self.ready)
         for event in events:
             self.tiles.add(self.emulator.screen.image, {**event, **where, "frame": frame, "scene": scene})
 
-    def keep(self, start: dict[str, Any], settled: bool) -> None:
+    def keep(self, step: int | None, scene: int, frame: int, settled: bool) -> None:
         if self.starts is None:
             return
-        kept = next((index for index, item in enumerate(self.starts) if item["scene"] == start["scene"]), None)
+        kept = next((index for index, item in enumerate(self.starts) if item["scene"] == scene), None)
         if kept is None and len(self.starts) < MAX_SMOKE_STARTS:
             self.starts.append({})
         elif kept is None or self.starts[kept]["settled"] or not settled:
             return
-        self.starts[-1 if kept is None else kept] = {**start, "settled": settled, "state": saved_state(self.emulator)}
+        start = {**self.origin, "step": step, "scene": scene, "frame": frame, "settled": settled}
+        self.starts[-1 if kept is None else kept] = {**start, "state": saved_state(self.emulator)}
 
-    def settled(self, values: list[int], before: list[int], frame: int) -> bool:
+    def arrived(self, values: list[int], before: list[int], step: int | None, frame: int) -> list[dict[str, Any]]:
         if self.entered is None:
-            return False
-        reads = self.reads
-        self.ready = False
-        if reads.loading is not None and reads.watch.holds(reads.loading, values, before, self.memory):
-            self.loaded = None
-            return frame - self.entered[1] >= SCENE_SHOT_FRAMES
-        self.loaded = frame if self.loaded is None else self.loaded
-        self.ready = values[reads.fade] == 0 if reads.fade is not None else frame - self.loaded >= SCENE_SETTLE_FRAMES
-        return frame - self.entered[1] >= SCENE_SHOT_FRAMES or self.ready
+            return []
+        reads, (scene, entered) = self.reads, self.entered
+        loading = reads.loading is not None and reads.watch.holds(reads.loading, values, before, self.memory)
+        self.loaded = None if loading else frame if self.loaded is None else self.loaded
+        ready = not loading and (values[reads.fade] == 0 if reads.fade is not None
+                                 else frame - self.loaded >= SCENE_SETTLE_FRAMES)
+        due = scene not in self.tiles.shot and (ready or frame - entered >= SCENE_SHOT_FRAMES)
+        if ready:
+            self.entered = None
+            self.keep(step, scene, frame, True)
+        if due:
+            self.tiles.shot.add(scene)
+        return [{"kind": "scene"}] if due else []
 
 
 class StartState(NamedTuple):
