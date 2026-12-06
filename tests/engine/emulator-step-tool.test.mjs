@@ -80,16 +80,24 @@ test("a compact step names each sample's frame and the recorded actions by sessi
   });
 });
 
-test("a compact step says when it added no recorded action", async () => {
+test("a compact step keeps a span's emptyInterval and drops its path, frames and pins", async () => {
   const result = await stepTool({ ...SPAN, toActionIndex: 4, emptyInterval: true })({ includeImages: false });
-  assert.equal(result.structuredContent.recordingSpan.emptyInterval, true);
+  assert.deepEqual(result.structuredContent.recordingSpan, {
+    sessionId: SPAN.sessionId,
+    branchId: SPAN.branchId,
+    fromActionIndex: 4,
+    toActionIndex: 4,
+    emptyInterval: true,
+  });
 });
 
-test("a compact contact sheet says only that it came; full detail gives its layout and every hash", async () => {
+test("a compact contact sheet says only that it came or why not; full detail gives its layout and every hash", async () => {
   const step = stepTool();
   const compact = await step({ imageLayout: "contact-sheet" });
   assert.deepEqual(compact.structuredContent.contactSheet, { status: "available" });
   assert.equal(compact.content.filter((block) => block.type === "image").length, 1);
+  const omitted = await step({ imageLayout: "contact-sheet", includeImages: false });
+  assert.deepEqual(omitted.structuredContent.contactSheet, { status: "omitted", reason: "includeImages:false" });
 
   const full = await step({ imageLayout: "contact-sheet", detail: "full" });
   const sheet = full.structuredContent.contactSheet;
@@ -104,9 +112,4 @@ test("a compact contact sheet says only that it came; full detail gives its layo
     [sample(115).sha256, sample(130).sha256],
   );
   assert.deepEqual(full.structuredContent.recordingSpan, SPAN);
-});
-
-test("a sheet asked for without images says why it is missing", async () => {
-  const result = await stepTool()({ imageLayout: "contact-sheet", includeImages: false });
-  assert.deepEqual(result.structuredContent.contactSheet, { status: "omitted", reason: "includeImages:false" });
 });

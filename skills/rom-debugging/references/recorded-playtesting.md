@@ -189,7 +189,9 @@ chromatic_playtest {"action":"bind","check":"T4","recording":"<recordingSpan.ses
 ```
 
 - `recording` is a `recordingPath` or session id inside the project; it may
-  still be recording. One recording can bind several checks, each at its own
+  still be recording. A session id finds a recording in `artifacts/playtests/`,
+  where `recording:{}` keeps it; for one kept elsewhere, give the
+  `recording.recordingPath` `chromatic_emulator_run` returned. One recording can bind several checks, each at its own
   `toActionIndex` (the `recordingSpan.toActionIndex` of the step where that
   check passed; required while the recording is still being made, else all
   of its actions).

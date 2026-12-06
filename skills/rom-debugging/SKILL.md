@@ -114,7 +114,8 @@ replay yourself: it replays every bound check on the new ROM and answers
 ([the test plan, replayed](references/recorded-playtesting.md#the-test-plan-replayed)).
 `chromatic_present_game` and `chromatic_build_report` are refused until every
 bound check and F1 pass on the latest build; a build's `testPlan` names the
-checks it left to replay.
+checks it left to replay. A session id names a recording kept where
+`recording:{}` keeps it; for one kept elsewhere, give its `recordingPath`.
 
 ```text
 chromatic_playtest {"action":"bind","check":"T3","recording":"<recordingSpan.sessionId>","toActionIndex":<recordingSpan.toActionIndex>}

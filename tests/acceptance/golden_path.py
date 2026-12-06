@@ -273,7 +273,7 @@ def play(check, studio, rom):
         player=(there.get("live") or {}).get("player"),
         stopped=stopped.get("error") or stopped.get("status"),
     )
-    return {"recording": recording, "frame": stepped.get("frame")}
+    return {"recording": recording.get("recordingPath"), "frame": stepped.get("frame")}
 
 
 def scene_name(debugged: dict):
