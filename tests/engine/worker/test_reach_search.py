@@ -176,10 +176,16 @@ def reach_plan(stops: list[dict], avoids: int, *, watched=(LIVES_PROBE,), **fiel
     }
 
 
-def search(game: StandInGame, plan: dict, *, limit: int = 36_000) -> worker_module.ReachSearch:
+def search(
+    game: StandInGame, plan: dict, *, limit: int = 36_000, frames: int | None = None
+) -> worker_module.ReachSearch:
     worker_module.reach_request(plan)
     watch = worker_module.StepWatch({**plan["watch"], "logs": []}, cgb=False)
     watch.start(game.memory)
+    if frames is not None:
+        return worker_module.ReachSearch(
+            game, plan, watch, set(), threading.Event(), limit=limit, deadline=frames, clock=lambda emulated: emulated
+        )
     deadline = time.monotonic() + plan["budgetMs"] / 1000
     return worker_module.ReachSearch(game, plan, watch, set(), threading.Event(), limit=limit, deadline=deadline)
 
@@ -273,7 +279,7 @@ class ReachSearchTests(unittest.TestCase):
         self.assertEqual(answer["best"]["frame"], 3)
 
     def test_a_goal_never_reached_names_the_best_progress_and_why(self):
-        answer = search(new_game(corridor), reach_plan([NOWHERE], 0, budgetMs=1_000)).run()
+        answer = search(new_game(corridor), reach_plan([NOWHERE], 0), frames=20_000).run()
         self.assertEqual(answer["outcome"], "notFound")
         self.assertIn(answer["reason"], {"budget", "noNewStates"})
         self.assertIn(answer["best"]["scene"], {HALL, DOOR})
