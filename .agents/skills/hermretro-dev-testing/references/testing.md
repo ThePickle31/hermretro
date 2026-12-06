@@ -267,8 +267,8 @@ commands and file reads into GB Studio's or the engine's source (apart), checkpo
 tool schemas returned (a refused or unchanged page, or an unknown or repeated name, returns none), the mean and peak context per
 model call, what the game could do at the end (the last build, the last `chromatic_playtest` run's checks, whether
 its final ROM was checked, whether it was presented), whether the chat ended with a final answer, and the tool errors
-by code. The final ROM was checked when the last playtest ran on the last good build's ROM (its SHA-256), none of its
-checks failed or erred and its finish check `F1` (in any case) passed. Then where it went (`tools/dev/bench_usage.py`), an
+by code. The final ROM was checked when the playtests on the last good build's ROM (its SHA-256), each check by its latest
+result there (a run may replay only some), have none that failed or erred and its finish check `F1` (in any case) passed. Then where it went (`tools/dev/bench_usage.py`), an
 estimate: from each model call's usage in the profile's `logs/agent.log*` (`API call #n: ... in= out= cache= write=`),
 the sources that cost most, each with the calls made to it, the tokens it put into the context and its share of the
 main chat's cost. A call's growth in context is split across what entered since the call before by size (an attached

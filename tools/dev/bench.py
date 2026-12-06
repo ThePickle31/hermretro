@@ -331,21 +331,25 @@ class Report:
     presented: bool = False
     last_build: str = "none"
     rom: str | None = None  # the last good build's ROM (its SHA-256)
-    playtest: dict = field(default_factory=dict)  # the last chromatic_playtest answer that ran
+    playtests: list[dict] = field(default_factory=list)  # each chromatic_playtest answer that ran, in order
     ended: str = ""
     errors: Counter = field(default_factory=Counter)
     usage: bench_usage.Usage | None = None
     unsplit: str | None = None  # why ``usage`` is None
 
     def checked(self) -> str:
-        """`yes` when the last playtest ran on the last good build's ROM, none of its checks failed or erred and its
-        finish check passed; else why not."""
-        if not self.playtest:
+        """`yes` when the playtests on the last good build's ROM, each check by its latest result there, have none
+        that failed or erred and the finish check passed; else why not. A run may replay only some checks (a fix's
+        own), so one run alone does not say what the ROM passed."""
+        if not self.playtests:
             return "no playtest"
-        if self.rom is None or decoded(self.playtest.get("rom"), dict).get("sha256") != self.rom:
+        on_rom = [run for run in self.playtests if decoded(run.get("rom"), dict).get("sha256") == self.rom]
+        if self.rom is None or not on_rom:
             return "not on the last build"
-        checks = [check for check in self.playtest["checks"] if isinstance(check, dict)]
-        results = {str(check.get("id")).upper(): check.get("result") for check in checks}  # t3b is T3B (plan_checks)
+        results = {}
+        for run in on_rom:
+            for check in (check for check in run["checks"] if isinstance(check, dict)):
+                results[str(check.get("id")).upper()] = check.get("result")  # t3b is T3B (plan_checks)
         if bad := sorted(identifier for identifier, result in results.items() if result in ("failed", "error")):
             return f"{', '.join(bad)} did not pass"
         return "yes" if results.get(FINISH_CHECK) == "passed" else f"{FINISH_CHECK} did not pass"
@@ -414,7 +418,7 @@ def report(
             found.rom = found.rom if code else built
         found.presented |= tool == "chromatic_present_game" and not code
         if tool == "chromatic_playtest" and isinstance(result.get("checks"), list):
-            found.playtest = result
+            found.playtests.append(result)
         # What came back, not what was asked: a refused or unchanged page, or an unknown or repeated name, returns none.
         found.skill_pages += tool == "skill_view" and not code and result.get("content_returned") is not False
         found.described += len(decoded(result.get("tools"), dict)) if tool == "tool_describe" else 0
@@ -521,7 +525,7 @@ ROWS = (
     ("context per call", lambda r: f"{r.usage.mean_context() / 1000:.0f}k" if r.usage else "unknown"),
     ("peak context", lambda r: f"{r.usage.peak_context() / 1000:.0f}k" if r.usage else "unknown"),
     ("last build", lambda r: r.last_build),
-    ("last playtest", lambda r: playtest(r.playtest)),
+    ("last playtest", lambda r: playtest(r.playtests[-1] if r.playtests else {})),
     ("final ROM checked", lambda r: r.checked()),
     ("presented", lambda r: "yes" if r.presented else "no"),
     ("ended normally", lambda r: r.ended),
