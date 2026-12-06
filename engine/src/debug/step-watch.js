@@ -107,7 +107,9 @@ export function compileStepWatch({ until = [], watch = {} }, symbols) {
 
 /** The scene pointer's value, as the worker reads its three bytes, while the scene named `selector` runs. */
 function sceneValue(scenes, selector) {
-  const matches = scenes.filter((scene) => scene.name === selector || scene.symbol === selector);
+  // A symbol names one scene, so it selects that one even where another scene's name is the same text.
+  const bySymbol = scenes.filter((scene) => scene.symbol === selector);
+  const matches = bySymbol.length > 0 ? bySymbol : scenes.filter((scene) => scene.name === selector);
   if (matches.length !== 1)
     fail(
       "SOURCE_DEBUG_INVALID_QUERY",

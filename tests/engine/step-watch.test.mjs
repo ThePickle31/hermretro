@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 const { compileStepWatch } = await import("../../engine/src/debug/step-watch.js");
+const { variablesNamed } = await import("../../engine/src/debug/source-debug-queries.js");
 const { sampleFrames, validateObservationExecution } = await import("../../engine/src/emulator/emulator-answers.js");
 
 const SCENE_POINTER = 0xc0a0;
@@ -121,6 +122,27 @@ test("a scene no build scene is named, live state the build lacks and too many p
   const variables = Array.from({ length: 8 }, (_, index) => String(index));
   const until = Array.from({ length: 16 }, (_, index) => ({ variable: String(index + 8), changes: true }));
   assert.throws(() => compileStepWatch({ until, watch: { scene: true, variableNames: variables } }, many), /at most 24 values/);
+});
+
+test("a symbol selects its own variable or scene even where another one's name is the same text", () => {
+  const lives = { id: "0", name: "Lives", symbol: "var_lives" };
+  const extra = { id: "1", name: "Lives", symbol: "var_lives_2" };
+  const named = { id: "2", name: "var_lives", symbol: "var_named" };
+  const variables = [lives, extra, named];
+  assert.deepEqual(variablesNamed(variables, "var_lives"), [lives]);
+  assert.deepEqual(variablesNamed(variables, "Lives"), [lives, extra]);
+  assert.deepEqual(variablesNamed(variables, "lives"), [lives, extra]);
+  assert.deepEqual(variablesNamed(variables, "var_named"), [named]);
+  const cellars = symbols();
+  cellars.scenes = [
+    { name: "Cellar", symbol: "scene_cellar", bank: 5, address: 0x4000 },
+    { name: "Cellar", symbol: "scene_cellar_2", bank: 5, address: 0x4100 },
+    { name: "scene_cellar", symbol: "scene_attic", bank: 5, address: 0x4200 },
+  ];
+  const stop = (scene) => compileStepWatch({ until: [{ scene }] }, cellars).plan.stops[0].terms[0].value;
+  assert.equal(stop("scene_cellar"), 5 | (0x4000 << 8));
+  assert.equal(stop("scene_attic"), 5 | (0x4200 << 8));
+  assert.throws(() => stop("Cellar"), /Several scenes are named "Cellar": give one by its symbol, scene_cellar, scene_cellar_2/);
 });
 
 const STEP = {

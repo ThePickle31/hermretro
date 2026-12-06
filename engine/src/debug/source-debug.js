@@ -47,8 +47,7 @@ import {
   variableLabel,
   symbolLabel,
   boundedList,
-  lowerCase,
-  shortVariableSymbol,
+  variablesNamed,
 } from "./source-debug-queries.js";
 const SCENE_SYMBOL = /^scene_[A-Za-z0-9_]+$/;
 const VARIABLE_SYMBOL = /^var_[A-Za-z0-9_]+$/;
@@ -248,7 +247,7 @@ export class SourceDebugContext {
     }
     const selected = new Set(ids);
     for (const name of names) {
-      const matches = this.#variablesNamed(name);
+      const matches = variablesNamed(this.#snapshot.variablesById.values(), name);
       if (matches.length > 1)
         fail(
           "SOURCE_DEBUG_VARIABLE_UNAVAILABLE",
@@ -273,20 +272,6 @@ export class SourceDebugContext {
       }
     }
     return { ids: [...selected], truncated: false };
-  }
-  #variablesNamed(selector) {
-    const variables = [...this.#snapshot.variablesById.values()];
-    const folded = selector.toLowerCase();
-    const tiers = [
-      (variable) => variable.name === selector || variable.symbol === selector,
-      (variable) => lowerCase(variable.name) === folded || lowerCase(variable.symbol) === folded,
-      (variable) => shortVariableSymbol(variable.symbol) === shortVariableSymbol(selector),
-    ];
-    for (const matches of tiers) {
-      const found = variables.filter(matches);
-      if (found.length > 0) return found;
-    }
-    return [];
   }
   /** What a step's watch reads (step-watch.js): the scene pointer and where each scene is, the variables selected as
    *  emulator_debug selects them by name or symbol, and the live symbols, or why this build has none. */

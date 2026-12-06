@@ -75106,11 +75106,26 @@ function variableLabel(variable2) {
   return `${variable2.name || variable2.symbol || variable2.id} (ID ${variable2.id})`;
 }
 function symbolLabel(variable2) {
-  return `${variable2.name} (${variable2.symbol ?? `ID ${variable2.id}`})`;
+  return `${variable2.name} (${variable2.symbol ? `${variable2.symbol}, ` : ""}ID ${variable2.id})`;
 }
 function boundedList(labels) {
   const shown = labels.slice(0, MAX_SOURCE_DEBUG_VARIABLES).join(", ");
   return labels.length > MAX_SOURCE_DEBUG_VARIABLES ? `${shown} and ${labels.length - MAX_SOURCE_DEBUG_VARIABLES} more` : shown || "none";
+}
+function variablesNamed(authored, selector) {
+  const variables = [...authored];
+  const folded = selector.toLowerCase();
+  const tiers = [
+    (variable2) => variable2.symbol === selector,
+    (variable2) => variable2.name === selector,
+    (variable2) => lowerCase(variable2.name) === folded || lowerCase(variable2.symbol) === folded,
+    (variable2) => shortVariableSymbol(variable2.symbol) === shortVariableSymbol(selector)
+  ];
+  for (const matches2 of tiers) {
+    const found = variables.filter(matches2);
+    if (found.length > 0) return found;
+  }
+  return [];
 }
 function lowerCase(value) {
   return typeof value === "string" ? value.toLowerCase() : void 0;
@@ -75301,7 +75316,7 @@ var SourceDebugContext = class _SourceDebugContext {
     }
     const selected = new Set(ids);
     for (const name3 of names) {
-      const matches2 = this.#variablesNamed(name3);
+      const matches2 = variablesNamed(this.#snapshot.variablesById.values(), name3);
       if (matches2.length > 1)
         fail5(
           "SOURCE_DEBUG_VARIABLE_UNAVAILABLE",
@@ -75324,20 +75339,6 @@ var SourceDebugContext = class _SourceDebugContext {
       }
     }
     return { ids: [...selected], truncated: false };
-  }
-  #variablesNamed(selector) {
-    const variables = [...this.#snapshot.variablesById.values()];
-    const folded = selector.toLowerCase();
-    const tiers = [
-      (variable2) => variable2.name === selector || variable2.symbol === selector,
-      (variable2) => lowerCase(variable2.name) === folded || lowerCase(variable2.symbol) === folded,
-      (variable2) => shortVariableSymbol(variable2.symbol) === shortVariableSymbol(selector)
-    ];
-    for (const matches2 of tiers) {
-      const found = variables.filter(matches2);
-      if (found.length > 0) return found;
-    }
-    return [];
   }
   /** What a step's watch reads (step-watch.js): the scene pointer and where each scene is, the variables selected as
    *  emulator_debug selects them by name or symbol, and the live symbols, or why this build has none. */
@@ -75682,7 +75683,8 @@ function compileStepWatch({ until = [], watch: watch2 = {} }, symbols) {
   };
 }
 function sceneValue(scenes, selector) {
-  const matches2 = scenes.filter((scene) => scene.name === selector || scene.symbol === selector);
+  const bySymbol = scenes.filter((scene) => scene.symbol === selector);
+  const matches2 = bySymbol.length > 0 ? bySymbol : scenes.filter((scene) => scene.name === selector);
   if (matches2.length !== 1)
     fail5(
       "SOURCE_DEBUG_INVALID_QUERY",
