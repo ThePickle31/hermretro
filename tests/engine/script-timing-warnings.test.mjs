@@ -18,7 +18,7 @@ function warnings(scene, prefabs = new Map(), others = [], assets = ASSETS) {
     assets,
     scenes: [{ ...room("scene-title", scene), name: "Title", resourcePath: "project/scenes/title/scene.gbsres" }, ...others],
   };
-  return authoringWarnings(inventory, { scripts: new Map(), prefabs }).filter((warning) =>
+  return authoringWarnings(inventory, { scripts: new Map(), prefabs }).warnings.filter((warning) =>
     TIMING_CODES.has(warning.code),
   );
 }

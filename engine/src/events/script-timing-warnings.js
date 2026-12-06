@@ -271,6 +271,7 @@ export function scriptTiming(inventory, prefabs) {
   }
   return {
     warnings,
+    dropped,
     freezes: (place, loop) =>
       !dropped.has(place.owner) &&
       endless.get(place.owner) !== loop &&

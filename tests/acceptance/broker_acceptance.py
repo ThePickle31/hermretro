@@ -33,6 +33,7 @@ from tests.acceptance import (  # noqa: E402 - direct script entry point
     audio,
     authoring,
     debugging,
+    edge_warnings,
     events,
     golden_path,
     installed,
@@ -154,6 +155,7 @@ def exercise(suite):
         authoring.check_symbols_and_events(suite, client_b)
         audio.check_audio(suite, client_b)
         events.check_events(suite, client_b)
+        edge_warnings.check(suite, client_b)
         golden_path.check_golden_path(suite)
         ownership.check_child_lease(suite, client_a, last_frame)
         client_c = connections.enter_context(BrokerClient(suite.state))

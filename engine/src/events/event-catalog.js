@@ -5,6 +5,8 @@ import { isObject } from "../shared/values.js";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { catalogShown, compiledBranches, eventCatalog } from "./event-definitions.js";
 import { scriptTiming } from "./script-timing-warnings.js";
+import { textOverflow } from "./text-overflow.js";
+import { playerEffect } from "../graphics/player-bounds.js";
 
 const EVENT_LIST_LIMIT = 40;
 const EVENT_UNCATEGORIZED = "Uncategorized";
@@ -302,7 +304,11 @@ export function authoringWarnings(inventory, shared = {}) {
   const prefabs = shared.prefabs ?? new Map();
   const found = new Map();
   const deprecated = new Map();
+  const placed = new Set();
   let budget = AUTHORING_EVENT_BUDGET;
+  let opaque = false;
+  let fontChanged = false;
+  let playerChanged = false;
   const owners = [];
   for (const scene of inventory.scenes ?? []) {
     const sceneName = scene.name || scene.id;
@@ -387,6 +393,20 @@ export function authoringWarnings(inventory, shared = {}) {
         "Put an EVENT_WAIT in every pass of the loop.",
       );
     }
+    const overflow = shared.font && !timing.dropped.has(place.owner) && textOverflow(shared.font, event.command, args);
+    if (overflow)
+      warn(
+        place,
+        event,
+        "TEXT_OVERFLOW",
+        `${event.command} in ${place.where} draws "${overflow.line}" ${overflow.width} px wide where ${overflow.limit} px fit, so its last glyph ${overflow.past}.`,
+        "Shorten the line or break it with a newline.",
+      );
+    opaque ||= event.command === "EVENT_GBVM_SCRIPT";
+    fontChanged ||= event.command === "EVENT_SET_FONT";
+    const effect = playerEffect(place, event.command, args);
+    if (effect === "scene") placed.add(place.scene.id);
+    playerChanged ||= effect === "project";
     if (entry.deprecated) {
       const uses = deprecated.get(event.command) ?? {
         authored: new Set(),
@@ -427,8 +447,11 @@ export function authoringWarnings(inventory, shared = {}) {
   }
   function callScript(place, args, hidden, depth) {
     const script = scripts.get(args.customEventId);
-    if (!script || place.callStack.includes(script.id) || place.callStack.length >= AUTHORING_SCRIPT_CALL_DEPTH)
+    if (!script || place.callStack.length >= AUTHORING_SCRIPT_CALL_DEPTH) {
+      opaque = true;
       return hidden;
+    }
+    if (place.callStack.includes(script.id)) return hidden;
     const name = script.resource.name || script.id;
     return visit(
       {
@@ -452,7 +475,7 @@ export function authoringWarnings(inventory, shared = {}) {
     const branches = compiledBranches(entry, args, isObject(event.children) ? event.children : {});
     if (branches.length === 0) return hidden;
     if (DEFERRED_SCRIPT_EVENTS.has(event.command)) {
-      for (const [, events] of branches) visit(place, events, false, depth + 1);
+      for (const [, events] of branches) visit({ ...place, starting: false }, events, false, depth + 1);
       return hidden;
     }
     const ends = branches.map(([, events]) => visit(place, events, hidden, depth + 1));
@@ -466,7 +489,11 @@ export function authoringWarnings(inventory, shared = {}) {
     return hidden && ends.every(Boolean);
   }
   function visit(place, events, hidden, depth) {
-    if (!Array.isArray(events) || depth > MAXIMUM_EVENT_DEPTH) return hidden;
+    if (!Array.isArray(events)) return hidden;
+    if (depth > MAXIMUM_EVENT_DEPTH) {
+      opaque = true;
+      return hidden;
+    }
     for (const event of events) {
       if (--budget < 0) return hidden;
       if (!isObject(event) || typeof event.command !== "string") continue;
@@ -476,13 +503,15 @@ export function authoringWarnings(inventory, shared = {}) {
       if (args.__comment) continue;
       const entry = catalog[event.command];
       if (entry) check(place, event, args, entry, hidden);
+      else opaque = true;
       hidden = after(place, event, args, entry, hidden, depth);
     }
     return hidden;
   }
   for (const { place, resource } of owners) {
+    const startKey = place.owner === place.scene ? "script" : "startScript";
     for (const [key, events] of Object.entries(resource)) {
-      if (SCRIPT_KEYS.test(key)) visit(place, events, false, 0);
+      if (SCRIPT_KEYS.test(key)) visit({ ...place, starting: key === startKey }, events, false, 0);
     }
   }
   for (const [command, uses] of deprecated) {
@@ -497,7 +526,17 @@ export function authoringWarnings(inventory, shared = {}) {
       resourcePath: uses.resourcePath,
     });
   }
-  return capAuthoringWarnings([...found.values(), ...timing.warnings]);
+  const complete = budget >= 0 && !opaque;
+  const overflows = [...found.values()].filter((warning) => warning.code === "TEXT_OVERFLOW");
+  const scenes = complete && !playerChanged ? (inventory.scenes ?? []).map((scene) => scene.id) : [];
+  return {
+    warnings: capAuthoringWarnings([
+      ...[...found.values()].filter((warning) => warning.code !== "TEXT_OVERFLOW"),
+      ...timing.warnings,
+    ]),
+    textOverflows: complete && !fontChanged ? capAuthoringWarnings(overflows) : [],
+    untouchedPlayerScenes: new Set(scenes.filter((id) => !placed.has(id))),
+  };
 }
 // A few warnings of each kind and one line for the rest, so a pattern repeated across a project names its places
 // without filling the build's diagnostics.

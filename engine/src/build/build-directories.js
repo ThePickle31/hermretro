@@ -125,7 +125,7 @@ async function clearSharedBuildDirectory(directory) {
 // compiler input of its own could leave a stale engine object: its own engine code (`assets/engine`) or any plugin
 // (an engine overlay, or an event that writes a header an engine file reads). Such a game builds in a fresh folder.
 // A plugin is a folder in `plugins`; GB Studio's own `plugins/README.md` is not one.
-async function gameBringsCompilerInput(projectDirectory) {
+export async function gameBringsCompilerInput(projectDirectory) {
   try {
     await lstat(path.join(projectDirectory, "assets", "engine"));
     return true;

@@ -108,7 +108,7 @@ export function collectDialogueEvents(inventory, input = {}, access) {
     throw new GameStudioProjectError("EVENT_NOT_FOUND", `No dialogue event exists with id ${input.eventId}`);
   return selected;
 }
-function textBoxFields(args) {
+export function textBoxFields(args) {
   const field = (key, minimum, maximum) =>
     Number.isSafeInteger(args[key]) ? Math.min(maximum, Math.max(minimum, args[key])) : DEFAULT_TEXT_BOX[key];
   return {

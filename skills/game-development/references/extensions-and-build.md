@@ -138,8 +138,10 @@ still compiles but that GB Studio will remove, for example `EVENT_IF_VALUE`, wit
 its replacement (`EVENT_IF`), how often the project uses it and where first; the
 ROM is fine. The build also warns about scripts that build but misbehave in play:
 `TEXT_IN_LOGO_SCENE`, `TEXT_VARIABLE_TOKEN`, `ACTORS_OVER_MENU`, `LOOP_WITHOUT_WAIT`,
-`ENDLESS_LOOP_IN_START_SCRIPT`, `SOUND_BEFORE_FADE_IN`, `NO_FADE_IN`, `PLAYER_HALF_HEIGHT_COLLISION` and
-`UNUSED_SPRITE_PALETTE_SLOTS` (see [GB Studio behaviours](gb-studio-behaviours.md)).
+`ENDLESS_LOOP_IN_START_SCRIPT`, `SOUND_BEFORE_FADE_IN`, `NO_FADE_IN`, `PLAYER_HALF_HEIGHT_COLLISION`,
+`UNUSED_SPRITE_PALETTE_SLOTS`, `TEXT_OVERFLOW` and `PLAYER_WRAPS_AT_EDGE` (see [GB Studio behaviours](gb-studio-behaviours.md)).
+For `TEXT_OVERFLOW`, shorten the quoted line or break it with a newline; for `PLAYER_WRAPS_AT_EDGE`, set the sprite's
+`boundsX` to 0 with `chromatic_sprite_edit`.
 Node's `[DEP0190]` notice from the official CLI is left out. A nonzero compiler
 exit, missing output ROM, invalid cartridge header, or bad Nintendo logo remains a
 failure, and so does a script event GB Studio has no compiler for
