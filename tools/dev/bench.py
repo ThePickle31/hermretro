@@ -30,7 +30,7 @@ from typing import NamedTuple
 
 import bench_usage
 import local_hermes as hermes
-from bench_sessions import BenchError, calls, decoded, family, snapshot, spent, unique
+from bench_sessions import BenchError, calls, decoded, family, snapshot, spent, tool_result, unique
 
 GAMES = Path(__file__).resolve().parent / "bench_games"
 RUNS = Path(__file__).resolve().parents[2] / "notes" / "bench"
@@ -358,7 +358,7 @@ class Report:
 def error_code(tool: str, content: str | None) -> str | None:
     """The error code a tool result reports (else its tool, marked as having none), or None when it succeeded.
     A compiler failure reports only `success: false` in its structured content."""
-    result = decoded(content, dict)
+    result = tool_result(content)
     structured = decoded(result.get("structuredContent"), dict)
     failed = result.get("isError") or result.get("error") or result.get("status") == "error"
     if not (failed or result.get("success") is False or structured.get("success") is False):
@@ -409,7 +409,7 @@ def report(
         code = error_code(tool, content)
         if code:
             found.errors[code] += 1
-        result = decoded(content, dict)
+        result = tool_result(content)
         if tool == "chromatic_rom_build":
             found.builds += 1
             found.failed_builds += bool(code)
