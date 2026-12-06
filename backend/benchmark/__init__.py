@@ -8,8 +8,8 @@ store while they go; ``StoreError`` says why not). Standard library only
 (the broker imports it): rpcs.py, hooks.py and driver.py are never imported from here.
 """
 
-from .batches import paused as batches_paused
-from .batches import reset_places, reset_refusal
+from .reset import paused as batches_paused
+from .reset import reset_places, reset_refusal
 from .sessions import (
     EMULATOR_ONLY,
     Session,

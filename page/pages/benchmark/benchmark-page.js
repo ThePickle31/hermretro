@@ -69,7 +69,20 @@ function Views({ shell, target, state, reread, show, head }) {
     setOpen(null)
     setCompared(ids)
   }
-  const earlier = () => jsx(History, { batches: batches ?? [], onCompare: compare, onOpen: id => setOpen({ batch: id }) }, 'history')
+  // Batches deleted, here or in another window: nothing of theirs stays open.
+  const close = ids => {
+    setOpen(now => (now && ids.includes(now.batch) ? null : now))
+    setPlaying(now => (now && ids.includes(now.batch) ? null : now))
+    setCompared(now => (now?.some(id => ids.includes(id)) ? null : now))
+  }
+  const left = ids => {
+    refresh()
+    close(ids)
+  }
+
+  useEffect(() => (typeof host.onEvent === 'function' ? host.onEvent(CHANGED, event => event?.payload?.deleted && close(event.payload.batches ?? [event.payload.batch])) : undefined), [])
+
+  const earlier = () => jsx(History, { ...common, batches: batches ?? [], onCompare: compare, onDeleted: left, onOpen: id => setOpen({ batch: id }), reread }, 'history')
   const labels = useMemo(() => runLabels(shown?.runs ?? [], catalog), [shown, catalog])
 
   const played = playing && shown?.id === playing.batch ? shown.runs.find(item => item.folder === playing.run) : null
@@ -94,6 +107,7 @@ function Views({ shell, target, state, reread, show, head }) {
       ctx: shell.ctx,
       labels,
       onBack: () => setOpen(null),
+      onDeleted: left,
       onPlay,
       onRun: folder => setOpen({ batch: shown.id, run: folder }),
       refresh,

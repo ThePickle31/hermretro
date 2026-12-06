@@ -3,6 +3,7 @@ refusals are answers, not errors."""
 
 import os
 import sys
+import threading
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,7 +12,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend.benchmark import batches, driver, rpcs, store  # noqa: E402 - the repository root goes on sys.path first
+from backend.benchmark import batches, deletions, driver, rpcs, store  # noqa: E402 - the repository root goes on sys.path first
 from tests.support import isolated_home  # noqa: E402
 
 CTX = SimpleNamespace(get_config=lambda _key, default=None: default, profile_name="hermretro")
@@ -33,6 +34,7 @@ FACTORIES = (
     rpcs.rpc_benchmark_export,
     rpcs.rpc_benchmark_compare,
     rpcs.rpc_benchmark_keep,
+    rpcs.rpc_benchmark_batch_delete,
 )
 
 
@@ -196,8 +198,11 @@ class RunRpcs(unittest.TestCase):
         with mock.patch.object(store, "read_json", wraps=store.read_json) as read:
             answer = rpcs.rpc_benchmark_cover(CTX)({**ask, "run": made["runs"][0]["folder"]})
         self.assertEqual((answer["ok"], answer["cover"]), (True, None))
-        # Which store this is, then the batch's own record.
-        self.assertEqual([call.args[1] for call in read.call_args_list], [store.GENERATION, batches.BATCH])
+        # Which store this is, then the batch's own record, each after the record of deleted batches.
+        self.assertEqual(
+            [call.args[1] for call in read.call_args_list],
+            [store.GENERATION, deletions.RECORD, batches.BATCH, deletions.RECORD],
+        )
         for run in ("09-other", "../" + made["runs"][0]["folder"], None):
             self.assertEqual(rpcs.rpc_benchmark_cover(CTX)({**ask, "run": run})["code"], "BATCH_UNKNOWN")
 
@@ -211,6 +216,37 @@ class RunRpcs(unittest.TestCase):
         for run in ("09-other", "../" + made["runs"][0]["folder"], None):
             self.assertEqual(rpcs.rpc_benchmark_play(CTX)({**ask, "run": run})["code"], "BATCH_UNKNOWN")
         self.assertEqual(rpcs.rpc_benchmark_play(CTX)({**ask, "store": "another"})["code"], "STORE_CHANGED")
+
+    def test_delete_asks_hermes_of_the_chats_and_deletes_only_those_in_its_store(self):
+        made = batches.create("a" * 16, self.ASK["prompt"], self.ASK["models"], "high", 300)
+        batches.update(made["id"], lambda body: body.update(state="finished"))
+        for run, session in zip(made["runs"], ("here", "gone"), strict=False):
+            batches.write_run(made["id"], run["folder"], batches.RUN, {"session": session})
+        ask = {"store": store.store_id(), "batches": [made["id"]]}
+        self.enterContext(mock.patch.object(rpcs.hermes_api, "profile_dir", return_value=self.home))
+        self.assertEqual(rpcs.rpc_benchmark_batch_delete(CTX)({**ask, "store": "another"})["code"], "STORE_CHANGED")
+        present, busy = {"here"}, {"here"}
+
+        def footprints(_home, ids):
+            return {
+                chat: {"targets": [chat], "busy": chat in busy} if chat in present else {"absent": True} for chat in ids
+            }
+
+        def delete(_home, chat):
+            present.discard(chat)
+
+        self.enterContext(mock.patch.object(rpcs.hermes_api, "chat_footprints", side_effect=footprints))
+        deleted = self.enterContext(mock.patch.object(rpcs.hermes_api, "delete_chat", side_effect=delete))
+        self.enterContext(mock.patch.object(rpcs.hermes_api, "broadcast"))
+        self.assertEqual(rpcs.rpc_benchmark_batch_delete(CTX)(ask)["code"], "CHATS_BUSY")
+        busy.clear()
+        answer = rpcs.rpc_benchmark_batch_delete(CTX)(ask)
+        for thread in threading.enumerate():
+            if thread.name == "hermretro-benchmark-delete":
+                thread.join(10)
+        self.assertEqual(answer, {"ok": True, "deleted": [made["id"]]})
+        self.assertEqual([call.args[1] for call in deleted.call_args_list], ["here"])  # never one Hermes lacks
+        self.assertEqual(list((self.home / "benchmark" / "batch").iterdir()), [])
 
 
 if __name__ == "__main__":

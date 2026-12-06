@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .. import library, player
 from ..system import paths
-from . import batches, store
+from . import batches, removal, store
 
 BUILD_TOOL = "chromatic_rom_build"
 # The two names a game's ROM has (the project's colour mode picks one), and the smallest cartridge there is.
@@ -196,6 +196,11 @@ def keep(batch: str, folder: str) -> dict:
     there. The run keeps its own copy. A keep whose note could not be written is finished by asking again: the copy
     the library already made of this run is noted. Raises ``StoreError``: ``NO_GAME`` when there is nothing to keep now, else the
     library's own refusal."""
+    with removal.keeping(batch):  # the batch is not deleted while its game is copied and noted
+        return _keep(batch, folder)
+
+
+def _keep(batch: str, folder: str) -> dict:
     run = next((run for run in batches.detail(batch)["runs"] if run["folder"] == folder), None)
     if run is None:
         raise store.StoreError("BATCH_UNKNOWN", "That benchmark run is not here.")

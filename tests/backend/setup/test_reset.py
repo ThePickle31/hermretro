@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend import benchmark  # noqa: E402 - the repository root goes on sys.path first
 from backend.benchmark import batches as benchmark_batches  # noqa: E402 - the repository root goes on sys.path first
+from backend.benchmark import reset as benchmark_reset  # noqa: E402 - the repository root goes on sys.path first
 from backend.benchmark import store as benchmark_store  # noqa: E402 - the repository root goes on sys.path first
 from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
 from backend.library import install_locks  # noqa: E402 - the repository root goes on sys.path first
@@ -115,7 +116,7 @@ class Reset(unittest.TestCase):
         self.assertEqual(reset.plan(self.data)["parts"]["benchmark"]["bytes"], 320)
         self.assertEqual(reset.clear("benchmark", self.data, []), {"ok": True, "removed_bytes": 320})
         # Only what the benchmark keeps through a reset is left, none of it counted as something to delete.
-        self.assertLessEqual({entry.name for entry in home.iterdir()}, benchmark_batches.RESET_KEEPS)
+        self.assertLessEqual({entry.name for entry in home.iterdir()}, benchmark_reset.RESET_KEEPS)
         self.assertEqual(reset.plan(self.data)["parts"]["benchmark"], {"bytes": 0})
         # A page that read the store before the reset is told to read it again, and what it then saves is refused.
         self.assertNotEqual(benchmark_store.store_id(), before)
@@ -149,7 +150,7 @@ class Reset(unittest.TestCase):
         self.assertEqual((stop["ok"], stop["code"]), (False, "BATCH_RUNNING"))
         self.assertTrue((home / "prompts.json").is_file())
         # And none starts while it goes: the reset holds that lock itself, and leaves it in the store.
-        with benchmark_batches.paused():
+        with benchmark_reset.paused():
             self.assertIsNone(in_thread(benchmark_batches.take_run_lock))
         self.assertTrue(reset.clear("benchmark", self.data, [])["ok"])
         self.assertFalse((home / "prompts.json").exists())

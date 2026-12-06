@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend.benchmark import batches, driver, sessions, store  # noqa: E402 - the repository root goes on sys.path first
+from backend.benchmark import batches, driver, reset, sessions, store  # noqa: E402 - the repository root goes on sys.path first
 from tests.backend.benchmark.driving import DONE, OPUS, SENT, SOL, DriverCase, Gateway  # noqa: E402
 
 
@@ -284,7 +284,7 @@ class Starting(DriverCase):
     def test_a_start_read_from_before_a_reset_makes_no_batch(self):
         self.start(Gateway([DONE]))  # a store that was used
         before = store.store_id()
-        with batches.paused():  # the factory reset: the store answers to another id from here on
+        with reset.paused():  # the factory reset: the store answers to another id from here on
             pass
         gateway = Gateway([DONE])
         with self.assertRaises(store.StoreError) as refused:

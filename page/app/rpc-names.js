@@ -10,6 +10,7 @@ export const RPC_NAMES = Object.freeze({
   asset_restore: `plugin.${ID}.asset_restore`,
   assets: `plugin.${ID}.assets`,
   benchmark: `plugin.${ID}.benchmark`,
+  benchmark_batch_delete: `plugin.${ID}.benchmark_batch_delete`,
   benchmark_compare: `plugin.${ID}.benchmark_compare`,
   benchmark_cover: `plugin.${ID}.benchmark_cover`,
   benchmark_export: `plugin.${ID}.benchmark_export`,
@@ -63,6 +64,7 @@ export const RPC_ASSET_INFO = RPC_NAMES.asset_info // backend/assets/rpcs.py
 export const RPC_ASSET_RESTORE = RPC_NAMES.asset_restore // backend/assets/rpcs.py
 export const RPC_ASSETS = RPC_NAMES.assets // backend/assets/rpcs.py
 export const RPC_BENCHMARK = RPC_NAMES.benchmark // backend/benchmark/rpcs.py
+export const RPC_BENCHMARK_BATCH_DELETE = RPC_NAMES.benchmark_batch_delete // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_COMPARE = RPC_NAMES.benchmark_compare // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_COVER = RPC_NAMES.benchmark_cover // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_EXPORT = RPC_NAMES.benchmark_export // backend/benchmark/rpcs.py

@@ -25,6 +25,7 @@ _UNSUPPORTED = unsupported_reason()
 if not _UNSUPPORTED:
     # backend.hermes first: importing it tells backend.system how to ask Hermes for its home.
     from .backend.hermes import contracts, declare, host as hermes_host
+    from .backend.benchmark.rpcs import resume_deletions
     from .backend.features import FEATURES
     from .backend.library import start_install_review_cleanup
     from .backend.setup import studio_profile, studio_settings
@@ -45,6 +46,7 @@ def register(ctx):
     if profile == studio_profile.STUDIO_PROFILE:  # never another profile, even one opted in for development
         _refresh_studio()
         start_install_review_cleanup()
+        resume_deletions()
 
 
 def _register_agent(ctx, declared):
