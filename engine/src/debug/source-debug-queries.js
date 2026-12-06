@@ -125,6 +125,10 @@ export function actorElsewhere(selector, placed) {
 export function variableLabel(variable) {
   return `${variable.name || variable.symbol || variable.id} (ID ${variable.id})`;
 }
+/** A variable as its symbol selects it, for a name several variables share. */
+export function symbolLabel(variable) {
+  return `${variable.name} (${variable.symbol ?? `ID ${variable.id}`})`;
+}
 export function boundedList(labels) {
   const shown = labels.slice(0, MAX_SOURCE_DEBUG_VARIABLES).join(", ");
   return labels.length > MAX_SOURCE_DEBUG_VARIABLES

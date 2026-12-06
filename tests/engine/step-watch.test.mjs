@@ -119,8 +119,8 @@ test("a scene no build scene is named, live state the build lacks and too many p
   const many = symbols();
   many.variable = (selector) => ({ name: selector, address: 0xc300 + Number(selector) * 2 });
   const variables = Array.from({ length: 8 }, (_, index) => String(index));
-  const until = variables.map((variable) => ({ variable: String(Number(variable) + 8), changes: true }));
-  assert.throws(() => compileStepWatch({ until, watch: { scene: true, variableNames: variables } }, many), /at most 16 values/);
+  const until = Array.from({ length: 16 }, (_, index) => ({ variable: String(index + 8), changes: true }));
+  assert.throws(() => compileStepWatch({ until, watch: { scene: true, variableNames: variables } }, many), /at most 24 values/);
 });
 
 const STEP = {

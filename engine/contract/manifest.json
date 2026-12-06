@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 427,
  "symlink_count": 0,
- "total_bytes": 33086848,
+ "total_bytes": 33087056,
  "suffix_counts": {
   ".js": 241,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "f9e61bd0599cc9c10c7cce10d5cdb3b941e6203ac7b80410eded688906c41300",
+ "aggregate_sha256": "9d0e620cc9bb6bd47c34ee05b0af371f4116d6226cc8ef5cf409d4d920d47c29",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3312399,
+   "size": 3312412,
    "mode": "0o644",
-   "sha256": "c4dd5c453b3310e60d132a065e6ed55d792758a7545235206854176417aaaf45"
+   "sha256": "95ce427fdb36935e3f3befdcfb1d6374101156d77d19c867545a762c1329c930"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1060,9 +1060,9 @@
   {
    "path": "scripts/emulator_worker.py",
    "type": "file",
-   "size": 188286,
+   "size": 188370,
    "mode": "0o755",
-   "sha256": "ded7b7e9e273b1d0f94cd5daea74ba8399dfb67aaf9d1a05d421abf28b83176e"
+   "sha256": "623cb5174ce952994fa4a35f51a5c0a2b88dab9f13d025b851ab75f3512cdf68"
   },
   {
    "path": "scripts/node-releases.tsv",
@@ -1634,16 +1634,16 @@
   {
    "path": "src/debug/source-debug-queries.js",
    "type": "file",
-   "size": 5562,
+   "size": 5757,
    "mode": "0o644",
-   "sha256": "4c07376c79f601f04988850c2eeed514c2c67d84e8d24cce734ab6139785b348"
+   "sha256": "11948e16a0e889400c903e08b1b21f1679f948574df71c0558e07d0be077dfcc"
   },
   {
    "path": "src/debug/source-debug.js",
    "type": "file",
-   "size": 25263,
+   "size": 25187,
    "mode": "0o644",
-   "sha256": "5f66ba266774b8fb03b751d18b5bb35581a85fa86c2cc2a2520924d594521fd3"
+   "sha256": "ae823c285914590787b931fff43c22aff825abaf32c298b444ccfda18ad17639"
   },
   {
    "path": "src/debug/step-watch.js",
@@ -2014,7 +2014,7 @@
    "type": "file",
    "size": 1716,
    "mode": "0o644",
-   "sha256": "8ccb86413a310c4894047a7a047c007ce42627ab5a5acf27a0602f05344f71a0"
+   "sha256": "1e29cb22139c7ef4633a8608221f90f230c8d2e061c8c1fc823f1e8ccef2551d"
   },
   {
    "path": "src/emulator/emulator-paths.js",
@@ -2565,9 +2565,9 @@
   {
    "path": "src/tool-domains/emulator-schemas.js",
    "type": "file",
-   "size": 8593,
+   "size": 8585,
    "mode": "0o644",
-   "sha256": "1d3699c0efc704ce2215361b9ef527cc9cb055994b301b6b7ec3f32509baa6ad"
+   "sha256": "6de5e695e0bc3ff128ec01c9da3043e18253614c36503a4026caf0103ab197ff"
   },
   {
    "path": "src/tool-domains/emulator.js",

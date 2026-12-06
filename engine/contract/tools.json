@@ -1915,7 +1915,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 256,
-                      "description": "The variable's ID, name or symbol."
+                      "description": "The variable's name or symbol."
                     },
                     "equals": {
                       "type": "integer",
@@ -1936,7 +1936,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 256,
-                      "description": "The variable's ID, name or symbol."
+                      "description": "The variable's name or symbol."
                     },
                     "notEquals": {
                       "type": "integer",
@@ -1957,7 +1957,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 256,
-                      "description": "The variable's ID, name or symbol."
+                      "description": "The variable's name or symbol."
                     },
                     "below": {
                       "type": "integer",
@@ -1978,7 +1978,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 256,
-                      "description": "The variable's ID, name or symbol."
+                      "description": "The variable's name or symbol."
                     },
                     "above": {
                       "type": "integer",
@@ -1999,7 +1999,7 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 256,
-                      "description": "The variable's ID, name or symbol."
+                      "description": "The variable's name or symbol."
                     },
                     "changes": {
                       "type": "boolean",
@@ -2081,7 +2081,7 @@
                       "minLength": 1,
                       "maxLength": 256
                     },
-                    "description": "Report each change of these variables, by ID, name or symbol."
+                    "description": "Report each change of these variables, by name or symbol."
                   }
                 },
                 "required": [
@@ -2106,7 +2106,7 @@
                       "minLength": 1,
                       "maxLength": 256
                     },
-                    "description": "Report each change of these variables, by ID, name or symbol."
+                    "description": "Report each change of these variables, by name or symbol."
                   }
                 },
                 "required": [

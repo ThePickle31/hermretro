@@ -64818,7 +64818,7 @@ var MAX_EMULATOR_REVIEW_IMAGES = 8;
 var MAX_EMULATOR_REVIEW_METADATA_BYTES = 2 * 1024 * 1024;
 var MAX_EMULATOR_STEP_SAMPLES = 8;
 var MAX_EMULATOR_STEP_INPUTS = 64;
-var MAX_EMULATOR_WATCH_PROBES = 16;
+var MAX_EMULATOR_WATCH_PROBES = 24;
 var MAX_EMULATOR_WATCH_STOPS = 8;
 var MAX_EMULATOR_WATCH_EVENTS = 32;
 var MAX_EMULATOR_SAMPLE_BYTES = 128 * 1024;
@@ -64841,7 +64841,7 @@ var stepStop = external_exports.union([
   }).strict(),
   external_exports.object({ dialogue: external_exports.literal("shown").describe("A dialogue's window is up with its text drawn.") }).strict(),
   ...comparisons(
-    { variable: identifier.describe("The variable's ID, name or symbol.") },
+    { variable: identifier.describe("The variable's name or symbol.") },
     {
       equals: variableValue,
       notEquals: variableValue,
@@ -64856,7 +64856,7 @@ var stepStop = external_exports.union([
   )
 ]);
 var watchedScene = external_exports.literal(true).describe("Report each scene that starts.");
-var watchedVariables = external_exports.array(identifier).min(1).max(8).describe("Report each change of these variables, by ID, name or symbol.");
+var watchedVariables = external_exports.array(identifier).min(1).max(8).describe("Report each change of these variables, by name or symbol.");
 var emulatorImageOptions = {
   includeImages: external_exports.boolean().optional(),
   imageLayout: imageLayoutSchema.optional(),
@@ -75105,6 +75105,9 @@ function actorElsewhere(selector, placed) {
 function variableLabel(variable2) {
   return `${variable2.name || variable2.symbol || variable2.id} (ID ${variable2.id})`;
 }
+function symbolLabel(variable2) {
+  return `${variable2.name} (${variable2.symbol ?? `ID ${variable2.id}`})`;
+}
 function boundedList(labels) {
   const shown = labels.slice(0, MAX_SOURCE_DEBUG_VARIABLES).join(", ");
   return labels.length > MAX_SOURCE_DEBUG_VARIABLES ? `${shown} and ${labels.length - MAX_SOURCE_DEBUG_VARIABLES} more` : shown || "none";
@@ -75302,7 +75305,7 @@ var SourceDebugContext = class _SourceDebugContext {
       if (matches2.length > 1)
         fail5(
           "SOURCE_DEBUG_VARIABLE_UNAVAILABLE",
-          `Variable name ${JSON.stringify(name3)} is ambiguous; select one by ID: ${boundedList(matches2.map(variableLabel))}.`
+          `Variable name ${JSON.stringify(name3)} is ambiguous; select one by its symbol: ${boundedList(matches2.map(symbolLabel))}.`
         );
       if (matches2.length === 0)
         fail5(
@@ -75337,7 +75340,7 @@ var SourceDebugContext = class _SourceDebugContext {
     return [];
   }
   /** What a step's watch reads (step-watch.js): the scene pointer and where each scene is, the variables selected as
-   *  emulator_debug selects them (by ID, name or symbol), and the live symbols, or why this build has none. */
+   *  emulator_debug selects them by name or symbol, and the live symbols, or why this build has none. */
   watchSymbols() {
     return {
       sceneAddress: this.#manifest.currentSceneAddress,
@@ -75348,8 +75351,7 @@ var SourceDebugContext = class _SourceDebugContext {
         address
       })),
       variable: (selector) => {
-        const query = this.#variables.has(selector) ? { variableIds: [selector] } : { variableNames: [selector] };
-        const [id3] = this.#selectedVariables(query).ids;
+        const [id3] = this.#selectedVariables({ variableNames: [selector] }).ids;
         const { name: name3, symbol: symbol2 } = this.#snapshot.variablesById.get(id3);
         return { name: name3, symbol: symbol2, address: this.#variables.get(id3).address };
       },

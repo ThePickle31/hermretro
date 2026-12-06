@@ -32,7 +32,7 @@ const stepStop = z.union([
     .strict(),
   z.object({ dialogue: z.literal("shown").describe("A dialogue's window is up with its text drawn.") }).strict(),
   ...comparisons(
-    { variable: identifier.describe("The variable's ID, name or symbol.") },
+    { variable: identifier.describe("The variable's name or symbol.") },
     {
       equals: variableValue,
       notEquals: variableValue,
@@ -51,7 +51,7 @@ const watchedVariables = z
   .array(identifier)
   .min(1)
   .max(8)
-  .describe("Report each change of these variables, by ID, name or symbol.");
+  .describe("Report each change of these variables, by name or symbol.");
 const emulatorImageOptions = {
   includeImages: z.boolean().optional(),
   imageLayout: imageLayoutSchema.optional(),

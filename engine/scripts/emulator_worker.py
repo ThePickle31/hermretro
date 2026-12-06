@@ -37,7 +37,7 @@ MAX_TIMELINE_CHECKPOINTS = 64
 MAX_STEP_SAMPLES = 8
 MAX_STEP_INPUTS = 64
 MAX_INSPECTION_BYTES = 2048
-MAX_WATCH_PROBES = 16
+MAX_WATCH_PROBES = 24
 MAX_WATCH_STOPS = 8
 MAX_WATCH_TERMS = 4
 MAX_WATCH_EVENTS = 32
@@ -1190,9 +1190,9 @@ class StepWatch:
 
     Each stop has terms that must all hold: a probe's value `eq`, `ne`, `lt` or `gt` a number, the `same` as another
     probe's, or `changed` since the frame before. A stop's `unless` terms, when they all hold, mark a frame its probes
-    cannot be trusted on (a scene loading): the stop keeps what it was on the last frame they could, and one never read
-    on such a frame does not hold. Reading memory never changes play, so the journal holds the frames played as any
-    step's."""
+    cannot be trusted on (a scene loading): the stop keeps what it was on the last frame they could, and until it has
+    been read on one it is unknown (None), so its first trusted reading sets it without firing. Reading memory never
+    changes play, so the journal holds the frames played as any step's."""
 
     OPERATIONS = {
         "eq": lambda value, number: value == number,
@@ -1222,7 +1222,7 @@ class StepWatch:
         self.logs = logs
         self.cgb = cgb
         self.values: list[int] = []
-        self.holding: list[bool] = []
+        self.holding: list[bool | None] = []
         self.events: list[dict[str, int]] = []
         self.truncated = False
         self.stopped: dict[str, int] | None = None
@@ -1282,7 +1282,7 @@ class StepWatch:
         )
 
     def stop_holds(self, stop: dict[str, list[dict[str, Any]]], values: list[int], before: list[int],
-                   held: bool) -> bool:
+                   held: bool | None) -> bool | None:
         if "unless" in stop and self.holds(stop["unless"], values, before):
             return held
         return self.holds(stop["terms"], values, before)
@@ -1290,7 +1290,7 @@ class StepWatch:
     def start(self, memory: Any) -> None:
         """Read the probes before the step's first frame: a stop already true there must become true again to fire."""
         self.values = self.read(memory)
-        self.holding = [self.stop_holds(stop, self.values, self.values, False) for stop in self.stops]
+        self.holding = [self.stop_holds(stop, self.values, self.values, None) for stop in self.stops]
 
     def frame(self, memory: Any, frame: int, input_index: int) -> bool:
         """Read the probes after `frame`, log each watched change, and say whether a stop became true on it."""
@@ -1304,7 +1304,7 @@ class StepWatch:
         holding = [self.stop_holds(stop, values, self.values, held)
                    for stop, held in zip(self.stops, self.holding, strict=True)]
         for index, (now, before) in enumerate(zip(holding, self.holding, strict=True)):
-            if now and not before:
+            if now and before is False:
                 self.stopped = {"stop": index, "frame": frame, "inputIndex": input_index}
                 break
         self.values, self.holding = values, holding

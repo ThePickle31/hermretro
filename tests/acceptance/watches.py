@@ -24,7 +24,8 @@ def check_step_watch(suite, client_b):
     )
     loaded = watched_step(client_b, [([], 600)], until=[{"scene": "changes"}], watch={"scene": True})
     shown = watched_step(client_b, [([], 600)], until=[{"dialogue": "shown"}], debug={})
-    start = ((shown.get("debug") or {}).get("scene") or {}).get("name")
+    read = structured(client_b.call(OWNER_B, "emulator_debug", {"includeScene": True, "variableIds": []}))
+    start, symbol = ((read.get("scene") or {}).get(key) for key in ("name", "symbol"))
     step(client_b, (["a"], 2), ([], 1))
     until_dialogue(client_b, "menu")
     chosen = watched_step(
@@ -46,17 +47,23 @@ def check_step_watch(suite, client_b):
         "recording of the stopped steps replays frame for frame",
         (loaded.get("stopped") or {}).get("frame") == loaded.get("frame")
         and loaded.get("advancedFrames", 600) < 600
-        and [{key: event.get(key) for key in ("frame", "scene")} for event in loaded.get("events") or []]
-        == [{"frame": loaded.get("frame"), "scene": start}]
-        and start is not None
+        and loaded.get("events") == [{"frame": loaded.get("frame"), "scene": start, "symbol": symbol}]
+        and None not in (start, symbol)
         and (shown.get("stopped") or {}).get("until") == 0
         and shown.get("stopped", {}).get("frame") == shown.get("frame")
         and shown.get("advancedFrames", 600) < 600
         and ui(shown.get("debug") or {}).get("dialogue") == "waiting"
         and (chosen.get("stopped") or {}).get("frame") == chosen.get("frame")
         and chosen.get("advancedFrames", 131) < 131
-        and [{key: event.get(key) for key in ("frame", "variable", "value")} for event in chosen.get("events") or []]
-        == [{"frame": chosen.get("frame"), "variable": "Oil", "value": oil[0] if oil else None}]
+        and chosen.get("events")
+        == [
+            {
+                "frame": chosen.get("frame"),
+                "variable": "Oil",
+                "symbol": "var_lantern_oil",
+                "value": oil[0] if oil else None,
+            }
+        ]
         and stopped.get("status") == "stopped"
         and replay.get("status") == "matched"
         and replay.get("coverage") == "every-frame"
