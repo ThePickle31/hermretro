@@ -156,8 +156,7 @@ starts from wherever the last one ended, so a move cut short by a wall, or by th
 shifts the whole patrol. On a 16 px grid, put both ends on cells (even x, odd y) so it stays lined up with the
 player ([top-down grid](top-down.md)). Its speed is the actor's `moveSpeed` property in pixels per
 frame (`chromatic_actor_update` with `properties`). It walks through the player: the touch counts while the player
-stands on a cell or steps into the enemy, not while the player is between cells. Enemies that shoot:
-[shooting](shooting.md).
+stands on a cell or steps into the enemy, not while the player is between cells.
 
 ## Gated exit with a counter
 
