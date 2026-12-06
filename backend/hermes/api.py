@@ -1,8 +1,9 @@
-"""Every place hermretro reaches into Hermes itself, in one module. Stdlib only at import.
+"""Every place hermretro reaches into Hermes itself, behind one door. Stdlib only at import.
 
 Hermes is imported inside each function, so this module loads anywhere (the broker, tests, CI without Hermes).
 Some of these names are not a public plugin API yet (Hermes's validator warns about them): keeping them here
-means a Hermes change breaks one file. `tools/ci/hermes_api_check.py` checks every name below: CI runs it on every
+means a Hermes change breaks one door: this module and api_chats.py (a profile's chats), whose names this one answers
+and whose Hermes names are listed here too. `tools/ci/hermes_api_check.py` checks every name below: CI runs it on every
 pull request against the oldest supported Hermes (`HERMES_REF` in `.github/workflows/ci.yml`) and nightly against
 Hermes `main` (`nightly.yml`), before users update.
 """

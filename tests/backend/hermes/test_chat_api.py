@@ -107,6 +107,20 @@ class ChatFootprints(unittest.TestCase):
         self.assertEqual(api.chat_footprints(self.profile, ["a"]), {"a": {"absent": True}})
 
 
+def segment(calls, usd, status="estimated", tokens=1):
+    """One session's stored totals, as Hermes's reader answers them."""
+    return types.SimpleNamespace(
+        input_tokens=tokens,
+        output_tokens=2 * tokens,
+        cache_read_tokens=3 * tokens,
+        cache_write_tokens=4 * tokens,
+        reasoning_tokens=5 * tokens,
+        api_call_count=calls,
+        estimated_cost_usd=usd,
+        cost_status=status,
+    )
+
+
 class ChatUsage(unittest.TestCase):
     """What a chat has spent so far, read with Hermes's own reader (a fake one here)."""
 
@@ -116,25 +130,17 @@ class ChatUsage(unittest.TestCase):
         self.profile.mkdir(parents=True, exist_ok=True)
         (self.profile / "state.db").write_bytes(b"")
 
-    def read(self, store, session):
+    def read(self, rows, chain=None, broken=False):
+        """``rows`` the sessions by id; ``chain`` each id's compression chain forward (the id alone by default)."""
+        store = FakeStore(set(), {}, broken=broken)
+        store.sessions = types.SimpleNamespace(get=rows.get)
+        store.lineage = types.SimpleNamespace(chain=lambda identifier: (chain or {}).get(identifier, (identifier,)))
         with mock.patch.dict(sys.modules, {"persistence_assembly": store.module()}):
-            return api.chat_usage(self.profile, session)
+            return api.chat_usage(self.profile, "run")
 
     def test_its_tokens_calls_and_cost(self):
-        chat = types.SimpleNamespace(
-            input_tokens=1,
-            output_tokens=2,
-            cache_read_tokens=3,
-            cache_write_tokens=4,
-            reasoning_tokens=5,
-            api_call_count=6,
-            estimated_cost_usd=0.25,
-            cost_status="estimated",
-        )
-        store = FakeStore(set(), {})
-        store.sessions = types.SimpleNamespace(get=lambda identifier: chat if identifier == "run" else None)
         self.assertEqual(
-            self.read(store, "run"),
+            self.read({"run": segment(6, 0.25)}),
             {
                 "tokens": {"input": 1, "output": 2, "cache_read": 3, "cache_write": 4, "reasoning": 5},
                 "calls": 6,
@@ -142,11 +148,28 @@ class ChatUsage(unittest.TestCase):
             },
         )
 
+    def test_the_sessions_hermes_continued_it_in_after_a_compaction_count_too(self):
+        rows = {"run": segment(6, 0.25), "continued": segment(4, 0.5, tokens=10), "stale": segment(99, 9.0)}
+        usage = self.read(rows, chain={"run": ("run", "continued")})
+        self.assertEqual((usage["calls"], usage["cost"]["usd"], usage["tokens"]["input"]), (10, 0.75, 11))
+
+    def test_a_cost_hermes_could_not_price_is_not_known_and_a_priced_zero_is_zero(self):
+        self.assertEqual(
+            self.read({"run": segment(2, 0.0, status="unknown")})["cost"], {"usd": None, "status": "unknown"}
+        )
+        rows = {"run": segment(2, 0.25), "continued": segment(1, 0.0, status="unknown")}
+        self.assertEqual(
+            self.read(rows, chain={"run": ("run", "continued")})["cost"], {"usd": None, "status": "unknown"}
+        )
+        self.assertEqual(
+            self.read({"run": segment(2, 0.0, status="included")})["cost"], {"usd": 0.0, "status": "included"}
+        )
+
     def test_a_chat_not_in_the_store_is_none(self):
-        self.assertIsNone(self.read(FakeStore(set(), {}), "gone"))
+        self.assertIsNone(self.read({}))
 
     def test_a_store_that_cannot_be_read_is_none(self):
-        self.assertIsNone(self.read(FakeStore({"run"}, {}, broken=True), "run"))
+        self.assertIsNone(self.read({"run": segment(1, 0.1)}, broken=True))
 
     def test_a_hermes_without_the_reader_is_none(self):
         with mock.patch.dict(sys.modules, {"persistence_assembly": None}):

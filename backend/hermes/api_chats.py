@@ -49,10 +49,21 @@ def chat_footprints(profile_home: Path, ids) -> dict[str, dict] | None:
         return None
 
 
+TOKENS = (
+    ("input", "input_tokens"),
+    ("output", "output_tokens"),
+    ("cache_read", "cache_read_tokens"),
+    ("cache_write", "cache_write_tokens"),
+    ("reasoning", "reasoning_tokens"),
+)
+
+
 def chat_usage(profile_home: Path, session_id: str) -> dict | None:
     """What one chat has spent so far, as Hermes keeps it (its totals grow as each model call ends), read with Hermes's
     own read-only reader: ``{tokens: {input, output, cache_read, cache_write, reasoning}, calls, cost: {usd,
-    status}}``. None when the chat is not in the profile's store or the store cannot be read."""
+    status}}``, summed over the chat and the sessions Hermes continued it in after a compaction (its compression
+    chain, as Hermes sums a turn's usage). A cost Hermes could not price (status ``unknown``: it stores 0 for it) is
+    None. None when the chat is not in the profile's store or the store cannot be read."""
     database = Path(profile_home) / "state.db"
     if not database.is_file():
         return None
@@ -60,21 +71,21 @@ def chat_usage(profile_home: Path, session_id: str) -> dict | None:
         from persistence_assembly import open_persistence_reader
 
         with open_persistence_reader(database) as reader:
-            chat = reader.sessions.get(session_id)
+            if reader.sessions.get(session_id) is None:
+                return None
+            segments = [reader.sessions.get(segment) for segment in reader.lineage.chain(session_id) or (session_id,)]
     except Exception:  # noqa: BLE001 - numbers that cannot be read are numbers not known
         return None
-    if chat is None:
-        return None
+    segments = [segment for segment in segments if segment is not None]
+    statuses = [segment.cost_status for segment in segments if segment.cost_status]
+    unpriced = "unknown" in statuses
     return {
-        "tokens": {
-            "input": chat.input_tokens,
-            "output": chat.output_tokens,
-            "cache_read": chat.cache_read_tokens,
-            "cache_write": chat.cache_write_tokens,
-            "reasoning": chat.reasoning_tokens,
+        "tokens": {key: sum(getattr(segment, field) or 0 for segment in segments) for key, field in TOKENS},
+        "calls": sum(segment.api_call_count or 0 for segment in segments),
+        "cost": {
+            "usd": None if unpriced else sum(segment.estimated_cost_usd or 0 for segment in segments),
+            "status": "unknown" if unpriced else (statuses[-1] if statuses else None),
         },
-        "calls": chat.api_call_count,
-        "cost": {"usd": chat.estimated_cost_usd, "status": chat.cost_status},
     }
 
 

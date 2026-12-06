@@ -4,17 +4,18 @@
 import { jsx, jsxs, useEffect, useLayoutEffect, useMemo, useRef, useState } from '#sdk'
 import { historyItems, workBlocks } from '#pages/build/index.js'
 
-// How often a working run's chat is read again, and how many pages one read may take.
+// How often a working run's chat is read again (and a failed read tried again), and the rows one page asks for.
 const POLL_MS = 2000
-const MAX_PAGES = 10
 const PAGE_ROWS = 200
 
-/** The chat's rows, oldest first: every page once, then (while it runs) what was written since. A read that fails is
- *  tried again while the run works. */
+/** The chat's rows, oldest first: every page until Hermes answers an empty one, then (while it runs) what was written
+ *  since. What was read is kept for the session and connection, so the read once the run has ended goes on from
+ *  there; a read that fails is tried again until one has caught up. */
 function useChatRows(target, session, running) {
   const [rows, setRows] = useState([])
   // The target is made anew each render; its key names the connection it reads from.
   const call = useRef(target.call)
+  const read = useRef({ key: null, session: null, cursor: null, rows: [] })
 
   call.current = target.call
 
@@ -23,33 +24,38 @@ function useChatRows(target, session, running) {
       return undefined
     }
 
+    if (read.current.key !== target.key || read.current.session !== session) {
+      read.current = { key: target.key, session, cursor: null, rows: [] }
+      setRows([])
+    }
+
+    const held = read.current
     let cancelled = false
     let timer = null
-    let cursor = null
-    let held = []
 
     const pull = async () => {
+      let caughtUp = false
+
       try {
-        for (let page = 0; page < MAX_PAGES; page++) {
-          const reply = await call.current('session.transcript', { session_id: session, order: 'oldest', limit: PAGE_ROWS, ...(cursor ? { cursor } : {}) })
+        while (!caughtUp) {
+          const reply = await call.current('session.transcript', { session_id: session, order: 'oldest', limit: PAGE_ROWS, ...(held.cursor ? { cursor: held.cursor } : {}) })
 
           if (cancelled) {
             return
           }
 
-          held = reply?.reset ? [...(reply.rows ?? [])] : [...held, ...(reply?.rows ?? [])]
-          cursor = reply?.next_cursor ?? cursor
-          setRows(held)
+          const page = reply?.rows ?? []
 
-          if (!reply?.rows?.length) {
-            break
-          }
+          held.rows = reply?.reset ? [...page] : [...held.rows, ...page]
+          held.cursor = reply?.next_cursor ?? held.cursor
+          setRows(held.rows)
+          caughtUp = !page.length || !reply?.next_cursor
         }
       } catch {
-        // Hermes did not answer this time: the next read asks again.
+        // Hermes did not answer this time: the next read asks again from where this one got to.
       }
 
-      if (!cancelled && running) {
+      if (!cancelled && (running || !caughtUp)) {
         timer = setTimeout(pull, POLL_MS)
       }
     }

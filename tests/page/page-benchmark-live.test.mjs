@@ -20,15 +20,13 @@ await runScenario(async helpers => {
     runs: [{ place: 1, folder: '01-x', ...opus, state: 'running', started: Date.now() / 1000 - 90, result: null, game: { title: null, made: false, playable: false }, chat: null, watch: 'local-run-1', live }]
   }
   const at = 1796528700
+  // Hermes's pages by cursor: `after-N` reads page N, and an empty page (caught up) keeps the cursor where it is.
   const pages = [
     [
       { row_kind: 'message', role: 'user', text: 'Make a cat platformer.', timestamp: at },
       { row_kind: 'message', role: 'assistant', text: 'Laying out the rooftop tiles first.', timestamp: at + 1, tool_calls: [{ id: 'c1', function: { name: 'write_file', arguments: '{"path":"src/main.c"}' } }] },
       { row_kind: 'message', role: 'tool', tool_call_id: 'c1', tool_name: 'write_file', text: '{"ok":true}', timestamp: at + 2 }
-    ],
-    [],
-    [{ row_kind: 'message', role: 'assistant', text: 'It builds. Playing the first level.', timestamp: at + 9 }],
-    []
+    ]
   ]
   const asked = []
 
@@ -42,7 +40,9 @@ await runScenario(async helpers => {
   scenario.byMethod[rpc('benchmark_run')] = () => ({ ok: true, batch })
   scenario.byMethod['session.transcript'] = params => {
     asked.push({ session: params.session_id, cursor: params.cursor ?? null })
-    return { session_id: params.session_id, rows: pages.shift() ?? [], next_cursor: `after-${asked.length}`, reset: !params.cursor }
+    const page = params.cursor ? Number(params.cursor.slice('after-'.length)) : 0
+    const rows = pages[page] ?? []
+    return { session_id: params.session_id, rows, next_cursor: `after-${rows.length ? page + 1 : page}`, reset: !params.cursor }
   }
   const view = () => document.querySelector('.cs-bm-batch')
   const one = () => document.querySelector('.cs-bm-one')
@@ -82,10 +82,27 @@ await runScenario(async helpers => {
     assert.ok(![...one().querySelectorAll('button')].some(node => node.textContent === 'Open the chat'), 'not opened in the full chat while it runs')
   })
 
+  pages.push([{ row_kind: 'message', role: 'assistant', text: 'It builds. Playing the first level.', timestamp: at + 9 }])
   await clock.fire()
   await until('the chat read on from its cursor', () => /Playing the first level/.test(chat()?.textContent ?? ''))
   check('a later read goes on from where the last one ended and adds to what is shown', () => {
-    assert.deepEqual(asked[2], { session: 'local-run-1', cursor: 'after-2' })
+    assert.deepEqual(asked[2], { session: 'local-run-1', cursor: 'after-1' })
     assert.match(chat().textContent, /Laying out the rooftop tiles first\..*It builds\. Playing the first level\./s)
+  })
+
+  // The run ends with more written than ten pages hold: the read goes on from the cursor it had, to the end.
+  pages.push(...Array.from({ length: 12 }, (_, index) => [{ row_kind: 'message', role: 'assistant', text: `Late reply ${index + 1}.`, timestamp: at + 20 + index }]))
+  Object.assign(batch, { state: 'finished' })
+  Object.assign(batch.runs[0], {
+    state: 'finished', live: null, chat: 'local-run-1',
+    result: { state: 'finished', seconds: 600, calls: 140, cost: { usd: 12.5, status: 'estimated' }, tokens: live.tokens, tools: live.tools, tool_errors: 1, builds: 3, tool_calls: 7 }
+  })
+  await clock.fire()
+  await until('the ended run read its chat to the end', () => /Late reply 12\./.test(chat()?.textContent ?? ''))
+  check('once the run ends its chat is read on from where it was, every page to the end, and nothing read is lost', () => {
+    assert.ok(asked.slice(1).every(read => read.cursor), 'only the first read starts without a cursor')
+    assert.equal(chat().textContent.match(/Late reply \d+\./g).length, 12, 'each late reply once')
+    assert.match(chat().textContent, /Laying out the rooftop tiles first\..*It builds\..*Late reply 1\..*Late reply 12\./s)
+    assert.ok(!chat().querySelector('.cs-b-spin'), 'no longer working')
   })
 }, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun', 'benchmarkCover'] })
