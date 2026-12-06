@@ -26,9 +26,9 @@ profile, with everything about each run, and the game it made, in the batch's ow
 `<hermretro home>/benchmark/` (`store.py`), mode 0700, which plugin updates, Hermes updates and gateway restarts
 leave alone. The factory reset has it as a part of its own (`backend/setup/reset.py`, `benchmark`), kept unless the
 user chooses to delete it. It is refused while a batch is driven, and holds the run lock and the folder's lock
-while it deletes (`batches.paused`, the front door's `batches_paused`). It deletes everything but `run.lock`,
+while it deletes (`reset.py`: `paused`, the front door's `batches_paused`). It deletes everything but `run.lock`,
 `reset-sessions.json` (every chat held, or left in `active.json`, is written there first, so they stay benchmark
-chats)
+chats), `deletions.json` (the chats of deleted batches still go, and their ids are never given again)
 and `generation.json`, which it writes anew: the `store` id then differs, and a page that read the old one reads
 again (`plugin.hermretro.benchmark` `{ reset: true }`, sent by the reset's RPC):
 
@@ -66,7 +66,8 @@ The rules `store.py` keeps:
 ## Batches
 
 `batches.py` keeps the files, `driver.py` runs a batch, `sessions.py` says what a run's chat may reach, `results.py`
-is what the page reads of one.
+is what the page reads of one, `removal.py` and `deletions.py` delete batches, and `reset.py` is the factory reset's
+part.
 
 - `run.lock`: whoever drives a batch holds an exclusive `flock` on it from before the batch's folder is made until
   the batch has ended. A start that cannot take it at once answers `BATCH_RUNNING`; recovery runs only under it.
@@ -79,6 +80,10 @@ is what the page reads of one.
   along with the held ones and never shortened.
 - `generation.json`: `{ id }`, written by each factory reset (not there in a store never reset): part of the
   `store` id.
+- `deletions.json` (`deletions.py`): `{ version, pending: { <batch id>: { chats, rows } }, gone: [batch id] }`: the
+  batches whose deletion was accepted and is not finished, with the exact Hermes chats and every row their delete
+  reaches, and the ids of the deleted ones (the newest 10,000). A batch in it is there for no read, and no id in it
+  is given to a new batch.
 - `batch/<YYYY-MM-DD_HH-MM-SS>/` (local time the batch started; `_2`, `_3` when taken): the name is the batch's id,
   the only form an RPC accepts.
   - `batch.json`: `{ version, id, request, started, ended, state, stop, prompt: { name, text }, effort, turns,
@@ -209,15 +214,21 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 
 **Deleting batches** (`removal.py`, `benchmark_batch_delete`): for good, one batch or many, every one asked or none.
 
-- Refused, with nothing changed, for a batch that runs (`BATCH_RUNNING`: its state, or `active.json`) and while
-  Hermes's idle rule refuses deleting one of its chats or Hermes cannot say (`CHATS_BUSY`).
-- Under the store's lock each folder is renamed `batch/.deleting-<id>-<random>`, a name no read accepts: it leaves
-  the history and every RPC at once.
-- Then, on a thread (one at a time): every chat its runs' `run.json` name and every held chat of the batch, with
-  Hermes's own delete (one already gone counts as deleted); only when all are gone, under the store's lock, the held
-  chats are let go (`held-sessions.json`; `reset-sessions.json` is never shortened) and the folder is deleted with no
-  link followed. A chat Hermes refuses leaves the folder and its hold for the next `benchmark_runs`, which resumes:
-  until then the chat stays under its run's rules, which reach no game once the folder is gone.
+- Refused, with nothing changed, for a batch that runs (`BATCH_RUNNING`: its state, or `active.json`), one whose
+  game a Keep is copying (`BATCH_BUSY`: `removal.keeping`, held by `benchmark_keep` through its library copy and
+  its note), and while Hermes's idle rule refuses deleting one of its chats or Hermes cannot say (`CHATS_BUSY`).
+- Its chats are those its runs' `run.json` name and its chats in `held-sessions.json` (this store's since its last
+  reset), with every row Hermes's delete of them reaches (`chat_footprints`), read before the lock.
+- Accepting is one write of `deletions.json` under the store's lock, after the store asked of and the refusals are
+  checked again: every batch asked, or none. From then on no read shows it; its folder keeps its name, so no new
+  batch takes its id, and once it is gone the id stays in `gone`.
+- A thread (one at a time) deletes each row still in Hermes's store by its exact id, read just before (Hermes never
+  matches an id by prefix), and only when Hermes says every row is gone, under the store's lock, lets go of its held
+  chats, deletes the folder with no link followed and moves the id to `gone`. A Hermes store that cannot be looked
+  at proves nothing; one that is not there has no chats. What is left is tried again every 30 seconds, and after a
+  restart on the next `benchmark` or `benchmark_runs` read. Until then its held chats stay under their run's rules.
+- A factory reset keeps `deletions.json`: the folder goes with the reset and the chats still go after it.
+- An open player keeps playing a game it loaded (from memory, until the player lets it go).
 - A game kept from a run stays in the user's games; Hermes's usage history loses the chats' spend with them.
 
 ## Tests
@@ -228,5 +239,5 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 recovery), `test_sessions.py` (what a run's chat reaches, in
 the registry, the broker, the engine call and the plugin's tools), `test_results.py` (what the page reads: one read
 per result, settled games, no link followed, covers, a game played from memory), `test_report.py` (a rating, a
-run's steps, batches side by side, the export, a game kept), `test_removal.py` (batches deleted: refusals, chats
-first, holds, links).
+run's steps, batches side by side, the export, a game kept), `test_removal.py` (batches deleted: all or none,
+refusals, every row of the chats first, holds, ids, a reset, links).

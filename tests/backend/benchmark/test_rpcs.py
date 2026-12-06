@@ -12,7 +12,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend.benchmark import batches, driver, rpcs, store  # noqa: E402 - the repository root goes on sys.path first
+from backend.benchmark import batches, deletions, driver, rpcs, store  # noqa: E402 - the repository root goes on sys.path first
 from tests.support import isolated_home  # noqa: E402
 
 CTX = SimpleNamespace(get_config=lambda _key, default=None: default, profile_name="hermretro")
@@ -199,7 +199,8 @@ class RunRpcs(unittest.TestCase):
             answer = rpcs.rpc_benchmark_cover(CTX)({**ask, "run": made["runs"][0]["folder"]})
         self.assertEqual((answer["ok"], answer["cover"]), (True, None))
         # Which store this is, then the batch's own record.
-        self.assertEqual([call.args[1] for call in read.call_args_list], [store.GENERATION, batches.BATCH])
+        read_files = [call.args[1] for call in read.call_args_list if call.args[1] != deletions.RECORD]
+        self.assertEqual(read_files, [store.GENERATION, batches.BATCH])
         for run in ("09-other", "../" + made["runs"][0]["folder"], None):
             self.assertEqual(rpcs.rpc_benchmark_cover(CTX)({**ask, "run": run})["code"], "BATCH_UNKNOWN")
 
@@ -222,26 +223,35 @@ class RunRpcs(unittest.TestCase):
         ask = {"store": store.store_id(), "batches": [made["id"]]}
         self.enterContext(mock.patch.object(rpcs.hermes_api, "profile_dir", return_value=self.home))
         self.assertEqual(rpcs.rpc_benchmark_batch_delete(CTX)({**ask, "store": "another"})["code"], "STORE_CHANGED")
-        busy = {"here": {"targets": ["here"], "busy": True}, "gone": {"absent": True}}
-        with mock.patch.object(rpcs.hermes_api, "chat_footprints", return_value=busy):
-            self.assertEqual(rpcs.rpc_benchmark_batch_delete(CTX)(ask)["code"], "CHATS_BUSY")
-        idle = {"here": {"targets": ["here"], "busy": False}, "gone": {"absent": True}}
+        (self.home / "state.db").touch()  # Hermes's store, read through chat_footprints below
+        present, busy = {"here"}, {"here"}
 
         def footprints(_home, ids):
-            return {session: idle[session] for session in ids}
+            return {
+                chat: {"targets": [chat], "busy": chat in busy} if chat in present else {"absent": True} for chat in ids
+            }
 
-        with (
-            mock.patch.object(rpcs.hermes_api, "chat_footprints", side_effect=footprints),
-            mock.patch.object(rpcs.hermes_api, "delete_chat") as deleted,
-            mock.patch.object(rpcs.hermes_api, "broadcast"),
-        ):
-            answer = rpcs.rpc_benchmark_batch_delete(CTX)(ask)
-            for thread in threading.enumerate():
-                if thread.name == "hermretro-benchmark-delete":
-                    thread.join(10)
+        def delete(_home, chat):
+            present.discard(chat)
+
+        self.enterContext(mock.patch.object(rpcs.hermes_api, "chat_footprints", side_effect=footprints))
+        deleted = self.enterContext(mock.patch.object(rpcs.hermes_api, "delete_chat", side_effect=delete))
+        self.enterContext(mock.patch.object(rpcs.hermes_api, "broadcast"))
+        self.assertEqual(rpcs.rpc_benchmark_batch_delete(CTX)(ask)["code"], "CHATS_BUSY")
+        busy.clear()
+        answer = rpcs.rpc_benchmark_batch_delete(CTX)(ask)
+        for thread in threading.enumerate():
+            if thread.name == "hermretro-benchmark-delete":
+                thread.join(10)
         self.assertEqual(answer, {"ok": True, "deleted": [made["id"]]})
-        self.assertEqual([call.args[1] for call in deleted.call_args_list], ["here"])
+        self.assertEqual([call.args[1] for call in deleted.call_args_list], ["here"])  # never one Hermes lacks
         self.assertEqual(list((self.home / "benchmark" / "batch").iterdir()), [])
+
+    def test_a_store_that_cannot_be_looked_at_proves_no_chat_gone(self):
+        self.enterContext(mock.patch.object(rpcs.hermes_api, "profile_dir", return_value=self.home / "nowhere"))
+        self.assertEqual(rpcs._Gateway().footprints(["a"]), {"a": {"absent": True}})
+        with mock.patch.object(rpcs.os, "stat", side_effect=PermissionError):
+            self.assertIsNone(rpcs._Gateway().footprints(["a"]))
 
 
 if __name__ == "__main__":

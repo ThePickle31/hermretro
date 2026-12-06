@@ -1,20 +1,24 @@
 """Deleting ended batches for good (``benchmark_batch_delete``): each batch's folder with everything in it, and its
-runs' Hermes chats. Standard library only: Hermes is reached through the ``gateway`` the caller hands in.
+runs' Hermes chats. Standard library only: Hermes is reached through the ``gateway`` the caller hands in
+(``footprints(ids)``, ``delete_chat(id)``).
 
-    begin(ids, gateway)                      refuse, or take each batch out of the history at once
-    resume(gateway, announce)                delete what was taken out, on a thread of its own
+    begin(ids, asked, gateway)     refuse, or accept every batch asked in one write of the record
+    resume(gateway, announce)      finish what was accepted, on a thread of its own
+    keeping(batch)                 held by a Keep while it copies a run's game: no delete of that batch meanwhile
 
-**Taking out.** Under the store's lock each batch's folder is renamed ``batch/.deleting-<id>-<random>``, a name no
-read of a batch accepts, so it leaves the history and every RPC at once. Refused, with nothing changed, for a batch
-that runs (``BATCH_RUNNING``: its state, or ``active.json``) and while Hermes is busy with one of its chats or cannot
-say (``CHATS_BUSY``).
+**Accepting** (deletions.py's record). Refused, with nothing changed, for a batch that runs (``BATCH_RUNNING``: its
+state, or ``active.json``), one a Keep is copying from (``BATCH_BUSY``), and while Hermes is busy with one of its
+chats or cannot say (``CHATS_BUSY``). The chats are those its runs' ``run.json`` name and its held chats
+(``held-sessions.json``: this store's since its last reset), and the rows Hermes's delete of them reaches are read
+then. Under the store's lock, the store asked of and nothing running checked again, every batch asked goes into the
+record in one write: from then on no read shows it and no new batch takes its id.
 
-**Deleting** (a thread, one at a time): for each folder taken out, every chat its runs' ``run.json`` name and every
-held chat of the batch, with Hermes's own delete (a chat already gone counts as deleted); only when all are gone are
-the held chats let go (``held-sessions.json``; ``reset-sessions.json`` is never shortened) and the folder deleted,
-under the store's lock, with no link followed. A chat Hermes refuses leaves the folder and its holds for the next
-``benchmark_runs``, which resumes the deleting: until then the chat stays under its run's rules, which reach no game
-once the folder has gone. Each batch deleted is announced (``{ batch, deleted: true }``).
+**Finishing** (one thread at a time). For each batch accepted: every row still in Hermes's store is deleted by its
+exact id (read just before, so Hermes never matches an id by prefix) and only once Hermes says every one is gone,
+under the store's lock, are its chats let go of (``held-sessions.json``), its folder deleted with no link followed
+(gone already after a factory reset, which keeps the record), and its id moved to ``gone``. A row Hermes refuses or
+cannot speak of leaves the batch for the next round, every ``RETRY_SECONDS`` while any is left, and on the next
+``benchmark`` or ``benchmark_runs`` read after a restart. Each batch finished is announced (``{batch, deleted: true}``).
 """
 
 from __future__ import annotations
@@ -22,20 +26,35 @@ from __future__ import annotations
 import contextvars
 import logging
 import os
-import re
-import secrets
 import shutil
 import threading
-from collections.abc import Callable
-from contextlib import suppress
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
-from . import batches, store
+from . import batches, deletions, store
 from .store import StoreError
 
-PENDING = re.compile(r"\.deleting-(" + batches.BATCH_ID.pattern + r")-[0-9a-f]{8}")
+RETRY_SECONDS = 30
 
 logger = logging.getLogger(__name__)
-_working = threading.Lock()
+_claims = threading.Lock()  # between accepting a delete and a Keep's claim
+_keeping: dict[str, int] = {}
+_working = threading.Lock()  # one finishing thread
+_wake = threading.Event()
+
+
+@contextmanager
+def keeping(batch: str) -> Iterator[None]:
+    """While held, ``begin`` refuses to delete ``batch`` (``BATCH_BUSY``)."""
+    with _claims:
+        _keeping[batch] = _keeping.get(batch, 0) + 1
+    try:
+        yield
+    finally:
+        with _claims:
+            _keeping[batch] -= 1
+            if not _keeping[batch]:
+                del _keeping[batch]
 
 
 def _ids(value) -> list[str]:
@@ -49,149 +68,147 @@ def _ids(value) -> list[str]:
     return value
 
 
-def _refuse_running(batch: str, active: dict | None) -> dict:
-    record = batches.record(batch)
-    if record["state"] == "running" or (active is not None and active.get("batch") == batch):
+def _refuse_running(batch: str, active: dict | None) -> None:
+    if batches.record(batch)["state"] == "running" or (active is not None and active.get("batch") == batch):
         raise StoreError("BATCH_RUNNING", "A batch that runs is not deleted. Stop it first.")
-    return record
 
 
-def _held_of(batch: str) -> list[str]:
-    return [session for session, place in batches.held().items() if isinstance(place, list) and place[:1] == [batch]]
+def _held_of(batch: str, home: int) -> list[str]:
+    """The batch's chats ``held-sessions.json`` keeps (never ``reset-sessions.json``: an earlier store's)."""
+    body = store.read_json(home, batches.HELD)
+    held = body.get("sessions") if isinstance(body, dict) and store.versioned(body, batches.VERSION) else None
+    if not isinstance(held, dict):
+        return []
+    return [session for session, place in held.items() if isinstance(place, list) and place[:1] == [batch]]
 
 
-def _sessions(batch: str) -> list[str]:
+def _chats(batch: str) -> list[str]:
     runs = batches.detail(batch)["runs"]
     named = [run["run"].get("session") for run in runs if isinstance(run.get("run"), dict)]
-    return [*{session: None for session in [*named, *_held_of(batch)] if isinstance(session, str) and session}]
+    with store.locked(change=False) as home:
+        held = _held_of(batch, home) if home is not None else []
+    return [*{session: None for session in [*named, *held] if isinstance(session, str) and session}]
 
 
-def begin(ids, gateway) -> list[str]:
-    """Take the batches ``ids`` out of the history, every one or none: the ids taken out."""
+def begin(ids, asked, gateway) -> list[str]:
+    """Accept the deletion of the batches ``ids``, every one or none: the ids accepted."""
     wanted = _ids(ids)
     active = batches.active()
+    chats = {}
     for batch in wanted:
         _refuse_running(batch, active)
-    sessions = [session for batch in wanted for session in _sessions(batch)]
-    if sessions and gateway.chats_busy(sessions):
-        raise StoreError("CHATS_BUSY", "Hermes is still busy with a chat of this batch. Nothing was deleted.")
-    with store.locked(change=True) as home:
+        chats[batch] = _chats(batch)
+    every = [session for batch in wanted for session in chats[batch]]
+    found = gateway.footprints(every) if every else {}
+    if found is None or any(footprint.get("busy") for footprint in found.values()):
+        raise StoreError("CHATS_BUSY", "Hermes is busy with a chat of this batch, or cannot say. Nothing was deleted.")
+    with _claims, store.locked(change=True) as home:
         assert home is not None
+        store.same_store(asked, home)
         active = batches.active()
-        for batch in wanted:  # asked again under the lock: a batch started since is refused
+        for batch in wanted:  # asked again under the lock: a batch started or kept from since is refused
+            if batch in _keeping:
+                raise StoreError(
+                    "BATCH_BUSY", "A game of this batch is being kept. Try again once it is in your games."
+                )
             _refuse_running(batch, active)
-        parent = batches.sub(home, batches.BATCHES)
-        try:
-            for batch in wanted:
-                pending = f".deleting-{batch}-{secrets.token_hex(4)}"
-                try:
-                    os.rename(batch, pending, src_dir_fd=parent, dst_dir_fd=parent)
-                except OSError as error:
-                    raise store.unavailable() from error
-        finally:
-            os.close(parent)
+        record = deletions.read(home)
+        for batch in wanted:
+            rows = {row for session in chats[batch] for row in found[session].get("targets", [])}
+            record["pending"][batch] = {"chats": chats[batch], "rows": sorted(rows)}
+        deletions.write(home, record)
     return wanted
 
 
-def _pending() -> list[str]:
-    home = store.open_folder(create=False)
-    if home is None:
-        return []
-    try:
-        try:
-            parent = batches.sub(home, batches.BATCHES)
-        except StoreError:
-            return []
-    finally:
-        os.close(home)
-    try:
-        return sorted(name for name in os.listdir(parent) if PENDING.fullmatch(name))
-    finally:
-        os.close(parent)
-
-
-def _named_chats(home: int, pending: str) -> list[str]:
-    """The chats the runs of a folder taken out name in their ``run.json``."""
-    parent = batches.sub(home, batches.BATCHES)
-    try:
-        fd = batches.sub(parent, pending)
-    finally:
-        os.close(parent)
-    try:
-        found = []
-        for name in sorted(os.listdir(fd)):
-            if not batches.RUN_FOLDER.fullmatch(name):
-                continue
-            with suppress(StoreError):
-                run = batches.sub(fd, name)
-                try:
-                    body = store.read_json(run, batches.RUN)
-                finally:
-                    os.close(run)
-                if isinstance(body, dict) and isinstance(body.get("session"), str) and body["session"]:
-                    found.append(body["session"])
-        return found
-    finally:
-        os.close(fd)
+def _gone(rows: list[str], gateway) -> bool:
+    """Delete every row still in Hermes's store, each by its exact id: True once Hermes says none is left."""
+    for row in rows:
+        found = gateway.footprints([row])
+        if found is None:
+            return False
+        if not found[row].get("absent") and (found[row].get("busy") or not gateway.delete_chat(row)):
+            return False
+    found = gateway.footprints(rows) if rows else {}
+    return found is not None and all(footprint.get("absent") for footprint in found.values())
 
 
 def _let_go(home: int, sessions: set[str]) -> None:
     """Take ``sessions`` out of ``held-sessions.json``. The caller holds the store's lock."""
     body = store.read_json(home, batches.HELD)
-    if not isinstance(body, dict) or not store.versioned(body, batches.VERSION):
-        return
-    held = body.get("sessions")
+    held = body.get("sessions") if isinstance(body, dict) and store.versioned(body, batches.VERSION) else None
     if isinstance(held, dict) and sessions & held.keys():
         kept = {session: place for session, place in held.items() if session not in sessions}
         store.write_json(home, batches.HELD, {"version": batches.VERSION, "sessions": kept})
 
 
-def _delete(pending: str, gateway) -> bool:
-    """Delete one folder taken out, its chats first: True when it is gone."""
-    batch = PENDING.fullmatch(pending).group(1)
-    home = store.open_folder(create=False)
-    if home is None:
-        return True
-    try:
-        chats = [*{session: None for session in [*_named_chats(home, pending), *_held_of(batch)]}]
-    finally:
-        os.close(home)
-    left = [session for session in chats if not gateway.delete_chat(session)]
-    if left:
-        logger.warning("benchmark: %d chat(s) of the deleted batch %s are left for now", len(left), batch)
+def _finish(batch: str, entry: dict, gateway) -> bool:
+    """Delete one accepted batch, its chats first: True once it is gone."""
+    if not _gone(entry["rows"], gateway):
+        logger.warning("benchmark: the chats of the deleted batch %s are not all gone yet", batch)
         return False
     with store.locked(change=True) as home:
         assert home is not None
-        _let_go(home, set(chats))
-        parent = batches.sub(home, batches.BATCHES)
+        _let_go(home, {*entry["chats"], *entry["rows"]})
         try:
-            shutil.rmtree(pending, dir_fd=parent)
-        except FileNotFoundError:
-            pass
-        finally:
-            os.close(parent)
+            parent = batches.sub(home, batches.BATCHES)
+        except StoreError:
+            parent = None  # no batch folder at all: a factory reset emptied the store
+        if parent is not None:
+            try:
+                shutil.rmtree(batch, dir_fd=parent)
+            except FileNotFoundError:
+                pass
+            finally:
+                os.close(parent)
+        record = deletions.read(home)
+        record["pending"].pop(batch, None)
+        record["gone"].append(batch)
+        deletions.write(home, record)
     return True
 
 
+def _pending() -> dict:
+    with store.locked(change=False) as home:
+        return deletions.read(home)["pending"] if home is not None else {}
+
+
+def _round(gateway, announce: Callable[[dict], None]) -> bool:
+    """Try every accepted batch once: True while any is left."""
+    left = False
+    for batch, entry in _pending().items():
+        try:
+            if _finish(batch, entry, gateway):
+                announce({"batch": batch, "deleted": True})
+            else:
+                left = True
+        except (StoreError, OSError):
+            logger.exception("benchmark: the deleted batch %s could not be deleted yet", batch)
+            left = True
+    return left
+
+
 def _work(gateway, announce: Callable[[dict], None]) -> None:
-    tried: set[str] = set()
     try:
-        while todo := [pending for pending in _pending() if pending not in tried]:  # and those taken out meanwhile
-            for pending in todo:
-                tried.add(pending)
-                try:
-                    if _delete(pending, gateway):
-                        announce({"batch": PENDING.fullmatch(pending).group(1), "deleted": True})
-                except (StoreError, OSError):
-                    logger.exception("benchmark: the deleted batch %s could not be deleted yet", pending)
+        while _round(gateway, announce):
+            _wake.wait(RETRY_SECONDS)
+            _wake.clear()
+    except (StoreError, OSError):
+        logger.exception("benchmark: the deleted batches could not be read")
+        return  # the next read of the history starts again
     finally:
         _working.release()
+    resume(gateway, announce)  # a deletion accepted while this thread was letting go is not left waiting
 
 
 def resume(gateway, announce: Callable[[dict], None]) -> None:
-    """Delete the folders taken out, on a thread in a copy of the caller's context; nothing when there are none or
-    a thread already deletes them."""
-    if not _pending() or not _working.acquire(blocking=False):
+    """Finish the accepted deletions on a thread in a copy of the caller's context; when one already runs, wake it."""
+    try:
+        if not _pending():
+            return
+    except (StoreError, OSError):
+        return
+    if not _working.acquire(blocking=False):
+        _wake.set()
         return
     try:
         context = contextvars.copy_context()

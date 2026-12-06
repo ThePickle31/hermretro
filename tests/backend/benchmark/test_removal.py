@@ -1,41 +1,55 @@
-"""Deleting batches (backend/benchmark/removal.py): out of the history at once, every one asked or none, never one
-that runs or whose chat Hermes is busy with; then its chats and its folder for good, the folder only once every chat
-is gone."""
+"""Deleting batches (backend/benchmark/removal.py): every one asked or none, in one write of the record; never one
+that runs, one a Keep copies from, or one whose chat Hermes is busy with; its chats' every row deleted by exact id
+and seen gone before its folder goes; nothing a reset keeps lost; no id given twice."""
 
 import json
+import shutil
 import sys
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend.benchmark import batches, removal, store  # noqa: E402 - the repository root goes on sys.path first
+from backend.benchmark import batches, deletions, removal, reset, store  # noqa: E402 - the repository root goes on sys.path first
 from tests.support import isolated_home  # noqa: E402
 
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
 GPT = {"provider": "openai-codex", "model": "gpt-6.1-sol"}
 
 
-class Gateway:
-    """Hermes's chats as removal.py asks for them: ``chats`` are in its store, ``busy`` refused, ``stuck`` not
-    deleted."""
+class Hermes:
+    """Hermes's chats as removal.py reaches them: ``rows`` maps each chat to the rows its delete reaches (a delete
+    of a row takes only that row here, as Hermes's single-row delete may leave a delegate's continuation)."""
 
-    def __init__(self, chats=(), busy=False, stuck=()):
-        self.chats = set(chats)
-        self.busy = busy
-        self.stuck = set(stuck)
-        self.asked_busy = []
+    def __init__(self, rows=None, busy=(), refused=(), unreadable=False):
+        self.rows = {chat: set(reach) for chat, reach in (rows or {}).items()}
+        self.present = {row for reach in self.rows.values() for row in reach} | set(self.rows)
+        self.busy = set(busy)
+        self.refused = set(refused)
+        self.unreadable = unreadable
+        self.deleted = []
 
-    def chats_busy(self, sessions):
-        self.asked_busy.append(list(sessions))
-        return self.busy
+    def footprints(self, ids):
+        if self.unreadable:
+            return None
+        found = {}
+        for chat in ids:
+            if chat not in self.present:
+                found[chat] = {"absent": True}
+            else:
+                reach = sorted(({chat} | self.rows.get(chat, set())) & self.present)
+                found[chat] = {"targets": reach, "busy": bool(self.busy & set(reach))}
+        return found
 
-    def delete_chat(self, session):
-        if session in self.stuck:
+    def delete_chat(self, row):
+        assert row in self.present, "only a row seen present is deleted (no prefix match)"
+        if row in self.refused:
             return False
-        self.chats.discard(session)
+        self.present.discard(row)
+        self.deleted.append(row)
         return True
 
 
@@ -44,6 +58,7 @@ class Removal(unittest.TestCase):
         self.home = isolated_home(self).home
         self.batches = self.home / "benchmark" / "batch"
         self.announced = []
+        self.enterContext(mock.patch.object(removal, "RETRY_SECONDS", 0.05))
 
     def make(self, state="finished", sessions=("s-1", "s-2")):
         made = batches.create("a" * 16, {"name": None, "text": "Make a game."}, [OPUS, GPT], "high", 300)
@@ -53,85 +68,135 @@ class Removal(unittest.TestCase):
         batches.update(made["id"], lambda body: body.update(state=state))
         return made
 
-    def delete(self, ids, gateway):
-        taken = removal.begin(ids, gateway)
-        removal.resume(gateway, self.announced.append)
+    def settle(self):
         for thread in threading.enumerate():
             if thread.name == "hermretro-benchmark-delete":
                 thread.join(10)
+
+    def delete(self, ids, hermes, until_done=True):
+        taken = removal.begin(ids, store.store_id(), hermes)
+        removal.resume(hermes, self.announced.append)
+        if until_done:
+            self.settle()
         return taken
 
-    def refused(self, code, ids, gateway):
+    def refused(self, code, ids, hermes, asked=None):
         with self.assertRaises(store.StoreError) as raised:
-            removal.begin(ids, gateway)
+            removal.begin(ids, asked or store.store_id(), hermes)
         self.assertEqual(raised.exception.code, code)
 
-    def test_a_batch_its_runs_and_their_chats_go_for_good(self):
+    def record(self):
+        return json.loads((self.home / "benchmark" / deletions.RECORD).read_text(encoding="utf-8"))
+
+    def test_a_batch_its_runs_and_every_row_of_its_chats_go_for_good(self):
         made, other = self.make(), self.make(sessions=("s-3",))
-        gateway = Gateway(chats={"s-1", "s-2", "s-3"})
-        self.assertEqual(self.delete([made["id"]], gateway), [made["id"]])
-        self.assertEqual(gateway.chats, {"s-3"})
+        hermes = Hermes(rows={"s-1": {"s-1b"}, "s-2": set(), "s-3": set()})
+        self.assertEqual(self.delete([made["id"]], hermes), [made["id"]])
+        self.assertEqual(hermes.present, {"s-3"})
         self.assertEqual(sorted(path.name for path in self.batches.iterdir()), [other["id"]])
         self.assertEqual([batch["id"] for batch in batches.listing()], [other["id"]])
+        self.assertEqual(self.record()["pending"], {})
+        self.assertEqual(self.record()["gone"], [made["id"]])
         self.assertEqual(self.announced, [{"batch": made["id"], "deleted": True}])
 
-    def test_several_batches_are_deleted_in_one_ask(self):
-        first, second = self.make(sessions=("s-1",)), self.make(sessions=("s-2",))
-        gateway = Gateway(chats={"s-1", "s-2"})
-        self.delete([first["id"], second["id"]], gateway)
-        self.assertEqual((list(self.batches.iterdir()), gateway.chats), ([], set()))
-        self.assertEqual(gateway.asked_busy, [["s-1", "s-2"]])
+    def test_accepted_is_out_of_every_read_at_once_and_its_id_is_never_given_again(self):
+        made = self.make()
+        hermes = Hermes(rows={"s-1": set(), "s-2": set()}, refused={"s-2"})
+        self.delete([made["id"]], hermes, until_done=False)
+        self.assertEqual(batches.listing(), [])
+        with self.assertRaises(store.StoreError) as raised:
+            batches.read(made["id"])
+        self.assertEqual(raised.exception.code, "BATCH_UNKNOWN")
+        self.assertTrue((self.batches / made["id"]).is_dir())  # kept until its chats are gone
+        with mock.patch.object(batches.time, "time", return_value=made["started"]):
+            again = batches.create("b" * 16, {"name": None, "text": "x"}, [OPUS], "high", 300)
+        self.assertNotEqual(again["id"], made["id"])
+        hermes.refused.clear()
+        self.settle()
+        self.assertFalse((self.batches / made["id"]).exists())
+        with mock.patch.object(batches.time, "time", return_value=made["started"]):
+            third = batches.create("c" * 16, {"name": None, "text": "x"}, [OPUS], "high", 300)
+        self.assertNotIn(third["id"], (made["id"], again["id"]))
 
-    def test_a_held_chat_is_deleted_and_let_go_and_the_resets_list_is_kept(self):
+    def test_several_batches_are_accepted_in_one_write(self):
+        first, second = self.make(sessions=("s-1",)), self.make(sessions=("s-2",))
+        hermes = Hermes(rows={"s-1": set(), "s-2": set()})
+        with mock.patch.object(deletions, "write", wraps=deletions.write) as written:
+            removal.begin([first["id"], second["id"]], store.store_id(), hermes)
+        self.assertEqual(written.call_count, 1)
+        self.assertEqual(sorted(written.call_args.args[1]["pending"]), sorted([first["id"], second["id"]]))
+        removal.resume(hermes, self.announced.append)
+        self.settle()
+        self.assertEqual((list(self.batches.iterdir()), hermes.present), ([], set()))
+
+    def test_a_held_chat_goes_and_is_let_go_and_an_earlier_stores_holds_are_left(self):
         made = self.make(sessions=())
         folder = made["runs"][0]["folder"]
         batches.hold_session(made["id"], "late", folder)
         batches.hold_session("2001-01-01_00-00-00", "another", "01-x")
-        reset = self.home / "benchmark" / batches.RESET_HELD
-        reset.write_text(json.dumps({"version": 1, "sessions": {"old": [made["id"], folder]}}), encoding="utf-8")
-        gateway = Gateway(chats={"late", "old", "another"})
-        self.delete([made["id"]], gateway)
-        self.assertEqual(gateway.chats, {"another"})
+        earlier = self.home / "benchmark" / batches.RESET_HELD
+        earlier.write_text(json.dumps({"version": 1, "sessions": {"old": [made["id"], folder]}}), encoding="utf-8")
+        hermes = Hermes(rows={"late": set(), "old": set(), "another": set()})
+        self.delete([made["id"]], hermes)
+        self.assertEqual(hermes.present, {"another", "old"})
         held = json.loads((self.home / "benchmark" / batches.HELD).read_text(encoding="utf-8"))["sessions"]
         self.assertEqual(held, {"another": ["2001-01-01_00-00-00", "01-x"]})
-        self.assertIn("old", json.loads(reset.read_text(encoding="utf-8"))["sessions"])
 
-    def test_a_batch_that_runs_is_refused_and_nothing_changes(self):
+    def test_what_is_refused_changes_nothing(self):
         ended, running = self.make(), self.make(state="running")
-        self.refused("BATCH_RUNNING", [ended["id"], running["id"]], Gateway())
+        hermes = Hermes(rows={"s-1": set(), "s-2": set()})
+        self.refused("BATCH_RUNNING", [ended["id"], running["id"]], hermes)
         batches.update(running["id"], lambda body: body.update(state="stopped"))
         batches.set_active(running["id"])  # its driver has not let go yet
-        self.refused("BATCH_RUNNING", [running["id"]], Gateway())
-        self.assertEqual(sorted(path.name for path in self.batches.iterdir()), sorted([ended["id"], running["id"]]))
+        self.refused("BATCH_RUNNING", [running["id"]], hermes)
+        self.refused("CHATS_BUSY", [ended["id"]], Hermes(rows={"s-1": {"s-1b"}}, busy={"s-1b"}))
+        self.refused("CHATS_BUSY", [ended["id"]], Hermes(unreadable=True))
+        self.refused("STORE_CHANGED", [ended["id"]], hermes, asked="another")
+        with removal.keeping(ended["id"]):
+            self.refused("BATCH_BUSY", [ended["id"]], hermes)
+        self.refused("BATCH_UNKNOWN", [ended["id"], "2001-01-01_00-00-00"], hermes)
+        for ids in ([], [ended["id"], ended["id"]], ["../" + ended["id"]], ended["id"], [None]):
+            self.refused("INVALID_ARGUMENTS", ids, hermes)
+        self.assertFalse((self.home / "benchmark" / deletions.RECORD).exists())
+        self.assertEqual(len(batches.listing()), 2)
 
-    def test_a_chat_hermes_is_busy_with_refuses_the_delete(self):
+    def test_the_folder_stays_until_hermes_says_every_row_is_gone(self):
         made = self.make()
-        self.refused("CHATS_BUSY", [made["id"]], Gateway(busy=True))
-        self.assertEqual([batch["id"] for batch in batches.listing()], [made["id"]])
-
-    def test_every_batch_asked_is_one_there_or_none_is_deleted(self):
-        made = self.make()
-        self.refused("BATCH_UNKNOWN", [made["id"], "2001-01-01_00-00-00"], Gateway())
-        for ids in ([], [made["id"], made["id"]], ["../" + made["id"]], made["id"], [None]):
-            self.refused("INVALID_ARGUMENTS", ids, Gateway())
-        self.assertEqual([batch["id"] for batch in batches.listing()], [made["id"]])
-
-    def test_a_chat_hermes_does_not_delete_keeps_the_folder_until_a_later_read(self):
-        made = self.make()
+        hermes = Hermes(rows={"s-1": {"s-1b"}, "s-2": set()}, refused={"s-1b"})
         batches.hold_session(made["id"], "s-2", made["runs"][1]["folder"])
-        gateway = Gateway(chats={"s-1", "s-2"}, stuck={"s-2"})
-        self.delete([made["id"]], gateway)
-        self.assertEqual(batches.listing(), [])  # out of the history at once
-        self.assertEqual([path.name.startswith(".deleting-") for path in self.batches.iterdir()], [True])
+        self.delete([made["id"]], hermes, until_done=False)
+        removal._wake.set()
+        self.assertTrue((self.batches / made["id"]).is_dir())
         self.assertIn("s-2", batches.held())  # still under its run's rules
-        self.assertEqual(self.announced, [])
-        gateway.stuck.clear()
-        removal.resume(gateway, self.announced.append)
-        for thread in threading.enumerate():
-            if thread.name == "hermretro-benchmark-delete":
-                thread.join(10)
-        self.assertEqual((list(self.batches.iterdir()), gateway.chats, batches.held()), ([], set(), {}))
+        hermes.refused.clear()  # the thread tries again by itself
+        self.settle()
+        self.assertEqual((list(self.batches.iterdir()), hermes.present, batches.held()), ([], set(), {}))
         self.assertEqual(self.announced, [{"batch": made["id"], "deleted": True}])
+
+    def test_hermes_that_cannot_say_leaves_the_batch_pending(self):
+        made = self.make()
+        hermes = Hermes(rows={"s-1": set(), "s-2": set()})
+        removal.begin([made["id"]], store.store_id(), hermes)
+        hermes.unreadable = True
+        removal.resume(hermes, self.announced.append)
+        removal._wake.set()
+        self.assertTrue((self.batches / made["id"]).is_dir())
+        self.assertIn(made["id"], self.record()["pending"])
+        hermes.unreadable = False
+        self.settle()
+        self.assertFalse((self.batches / made["id"]).exists())
+
+    def test_a_factory_reset_keeps_the_chats_still_to_delete(self):
+        made = self.make()
+        hermes = Hermes(rows={"s-1": set(), "s-2": set()})
+        removal.begin([made["id"]], store.store_id(), hermes)
+        with reset.paused() as places:
+            for place in places:  # as the reset deletes them
+                shutil.rmtree(place) if place.is_dir() and not place.is_symlink() else place.unlink()
+        self.assertIn(made["id"], self.record()["pending"])
+        removal.resume(hermes, self.announced.append)
+        self.settle()
+        self.assertEqual((hermes.present, self.record()["pending"]), (set(), {}))
 
     def test_a_link_in_a_run_is_deleted_and_what_it_leads_to_is_not(self):
         made = self.make()
@@ -139,7 +204,7 @@ class Removal(unittest.TestCase):
         outside.write_text("mine", encoding="utf-8")
         (self.batches / made["id"] / made["runs"][0]["folder"] / "game").symlink_to(self.home)
         (self.batches / made["id"] / "link.txt").symlink_to(outside)
-        self.delete([made["id"]], Gateway())
+        self.delete([made["id"]], Hermes())
         self.assertEqual(list(self.batches.iterdir()), [])
         self.assertEqual(outside.read_text(encoding="utf-8"), "mine")
 
