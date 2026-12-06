@@ -7,6 +7,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -152,7 +153,10 @@ class RunTest(unittest.TestCase):
         hermes = bin_ / "hermes"
         # Each stand-in waits (up to 10 s) until both have started, so they finish only when run side by side.
         hermes.write_text(
-            '#!/bin/sh\necho "$@"\npwd\nprompt="$5"\nname=$(basename "$prompt" .txt)\n'
+            '#!/bin/sh\nif [ "$3" = config ]; then\n'
+            '  if [ -n "$BENCH_CWD" ]; then echo "$BENCH_CWD"; exit 0; fi\n'
+            '  echo "Config key not set: $5"; exit 1\nfi\n'
+            'echo "$@"\npwd\nprompt="$5"\nname=$(basename "$prompt" .txt)\n'
             'touch "$BENCH_STARTED/$name"\ni=0\n'
             'while [ "$(ls "$BENCH_STARTED" | wc -l)" -lt 2 ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done\n'
             'if [ "$(ls "$BENCH_STARTED" | wc -l)" -lt 2 ]; then echo alone; exit 4; fi\n'
@@ -187,8 +191,45 @@ class RunTest(unittest.TestCase):
         log = (folder / "1-works.log").read_text(encoding="utf-8").splitlines()
         prompt = self.prompts[0]
         self.assertEqual(log[0], f"-p hermretro chat --query-file {prompt} --oneshot -Q --reasoning high")
-        self.assertEqual(Path(log[1]).resolve(), folder)  # each chat starts in the run folder
+        # Each chat starts in the profile's working folder, as a studio chat does, not in the checkout: with no
+        # terminal.cwd set, the studio's own.
+        self.assertEqual(Path(log[1]).resolve(), (self.folder / "home" / "workspace").resolve())
+        self.assertEqual(record["cwd"], str(self.folder / "home" / "workspace"))
         self.assertIn("boom", (folder / "2-fails.log").read_text(encoding="utf-8"))
+
+    def test_the_chats_start_in_the_profiles_working_folder(self):
+        home, checkout, games = self.folder / "home", self.folder / "checkout", self.folder / "games"
+        (checkout / "notes").mkdir(parents=True)
+        games.mkdir()
+        with mock.patch.dict(os.environ, {"BENCH_CWD": str(games)}):
+            self.assertEqual(bench.workspace("hermretro", home, checkout), (games, None))
+        with mock.patch.dict(os.environ, {"BENCH_CWD": str(checkout / "notes")}):
+            cwd, why = bench.workspace("hermretro", home, checkout)
+        self.assertEqual(
+            (cwd, why),
+            (
+                home / "workspace",
+                f"terminal.cwd {checkout / 'notes'} is inside a checkout of hermretro, so the chats start in "
+                f"{home / 'workspace'}",
+            ),
+        )
+        with mock.patch.dict(os.environ, {"BENCH_CWD": str(games / "gone")}):
+            self.assertIn("is not a folder", bench.workspace("hermretro", home, checkout)[1])
+        self.assertIn("is not set", bench.workspace("hermretro", home, checkout)[1])
+
+    def test_another_worktree_of_the_checkout_is_the_checkout(self):
+        main, worktree = self.folder / "main", self.folder / "worktree"
+        main.mkdir()
+        for command in (
+            ["init", "-q"],
+            ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "x"],
+            ["worktree", "add", "-q", str(worktree)],
+        ):
+            subprocess.run(["git", "-C", str(main), *command], check=True, capture_output=True)
+        with mock.patch.dict(os.environ, {"BENCH_CWD": str(main)}):
+            cwd, why = bench.workspace("hermretro", self.folder / "home", worktree)
+        self.assertEqual(cwd, self.folder / "home" / "workspace")
+        self.assertIn("inside a checkout of hermretro", why)
 
 
 if __name__ == "__main__":

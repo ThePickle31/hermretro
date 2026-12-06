@@ -229,8 +229,11 @@ is refused.
 `python tools/dev bench run` measures what making a game costs. Every prompt in `tools/dev/bench_games/` (one game
 each) goes at the same time to its own one-shot chat in the `hermretro` profile (`hermes -p hermretro chat
 --query-file <prompt> --oneshot -Q --reasoning high`), on the checkout that profile loads (`python tools/dev live`).
+Each chat starts in the profile's own working folder (its `terminal.cwd`), as a studio chat does: started in a
+checkout, Hermes would read the checkout's contributor guide and git state into its system prompt. When that is not
+set, not a folder or in a checkout of hermretro (any worktree of it), the chats start in `<profile home>/workspace` and `run` says why.
 It spends real model calls, so run it on purpose and in the background: it waits for every chat, keeps each one's
-output and `run.json` (process, start, exit, session, profile home, checkout and commit) in `notes/bench/<time>/`, then prints
+output and `run.json` (process, start, exit, session, profile home, checkout, commit and working folder) in `notes/bench/<time>/`, then prints
 the report (if that fails, the run stays there for `report`). `run bolt tide` runs only the games whose names contain
 those words. The chats and the report use the same Hermes root: `HERMES_HOME`'s, by Hermes's own rule.
 
@@ -250,13 +253,32 @@ gateway's elsewhere.
 `--sessions <id> ...` any sessions. It reads a copy of the profile's `state.db` and its `-wal`, taken while neither
 changed (SQLite writes a `-shm`, and makes a `-wal`, beside a WAL database it opens even read-only, so nothing in the
 profile is opened), and `logs/errors.log*`, and gives
-each game: wall time, estimated cost and model calls (auxiliary ones such as compaction summaries included, and
+each game (`tools/dev/bench_sessions.py` finds its sessions by Hermes's own rules: a session under another by
+`parent_session_id` is a delegation when its `_delegate_from` names that parent, a continuation when that parent ended
+in `compression` and it is no tool's and names no fork from it; the chat is its chain of continuations, from the first
+to the last, and a subagent is a delegation and every continuation or delegation under it; a branch or reset is
+neither): wall time from the chain's start to its last end, estimated cost and model calls (auxiliary ones such as compaction summaries included, and
 counted apart), tool calls (counted from the stored results: the session's own count leaves out what a compaction
 removed), `chromatic_emulator_step` calls, builds and failed builds (`success: false` from the compiler counts),
-compactions, the identical tool calls Hermes dropped (`Removed duplicate tool call`, one log line each; `unknown` when
+compactions, the subagents it delegated to and their cost (their cost and model calls are in the game's, their
+tool calls in its counts), the identical tool calls Hermes dropped (`Removed duplicate tool call`, one log line each; `unknown` when
 the retained logs begin after the session started, as its first lines may have rotated out), terminal
-commands and file reads into GB Studio's or the engine's source (apart), checkpoint restores, whether the chat ended
-with a final answer, and the tool errors by code. Every compaction stores copies of the messages before it (the same
+commands and file reads into GB Studio's or the engine's source (apart), checkpoint restores, the skill pages and
+tool schemas returned (a refused or unchanged page, or an unknown or repeated name, returns none), the mean and peak context per
+model call, what the game could do at the end (the last build, the last `chromatic_playtest` run's checks, whether
+its final ROM was checked, whether it was presented), whether the chat ended with a final answer, and the tool errors
+by code. The final ROM was checked when the last playtest ran on the last good build's ROM (its SHA-256), none of its
+checks failed or erred and its finish check `F1` (in any case) passed. Then where it went (`tools/dev/bench_usage.py`), an
+estimate: from each model call's usage in the profile's `logs/agent.log*` (`API call #n: ... in= out= cache= write=`),
+the sources that cost most, each with the calls made to it, the tokens it put into the context and its share of the
+main chat's cost. A call's growth in context is split across what entered since the call before by size (an attached
+image as 1,200 characters; when the input shrank, what entered takes its size at 3.5 characters a token), each message stands at its place in every later call's prompt until a compaction starts
+a new context (a kept copy known by its identity), and its tokens are charged by the band they fall in: the call's cached read, its cache write, the rest
+uncached, weighed by Anthropic's prices with the 1-hour cache (read 1, write 40, uncached 20, output 100). It is
+`unknown`, with why, when the logs do not hold every call of the session from its first, when a call logged no usage
+(`in=?`), or when Hermes continued the chat in another session. When a call's input shrank (Hermes leaves old
+frames out of the request), what was left out comes off the oldest images first, and only a rest nothing explains
+off every source alike. Every compaction stores copies of the messages before it (the same
 `message_uid`, `compacted` 1, a tool result's copy often Hermes's `[tool] ...` summary of it) and a prune leaves such a
 stub where the full message was (the full one moves to a later row), so the report takes each message once, as its
 full copy: a tool result's first copy that does not start with `[`, a call's longest arguments. A tool result counts
@@ -272,8 +294,9 @@ start, and made exactly its games): for each game both made, every measure of th
 change, both sessions and the error codes whose count changed, then the games that got clearly worse. With no such
 run it says so; name one with `--against`. A named run of other games is compared too, with `workload differs`: the
 games of a run share the machine and the subscription, so another set changes every chat's time and errors. It exits
-1 when a game got clearly worse: when it no longer ended normally or, when both chats ended normally, when a measure
-rose by at least its floor and by more than its share of the earlier value:
+1 when a game got clearly worse: when it no longer ended normally or, when both chats ended normally, when it lost
+what it could do at the end (presented, the last build ok, the final ROM checked: `CAPABILITIES`) or
+a measure rose by at least its floor and by more than its share of the earlier value:
 
 | Measure | Floor | Share |
 |---|---|---|
@@ -285,8 +308,8 @@ rose by at least its floor and by more than its share of the earlier value:
 | duplicate drops (when known in both) | 5 | 50% |
 | source commands, source file reads, tool errors | 3 | 50% |
 
-Step calls, builds and checkpoint restores move with how a game was made more than with how well, so they are shown,
-not judged. The thresholds are `MEASURES` in `tools/dev/bench_compare.py`; the floors leave room for one chat running
+Step calls, builds, checkpoint restores, subagents, skill pages, schemas described and the mean and peak context move with how a game was
+made more than with how well, so they are shown, not judged. The thresholds are `MEASURES` in `tools/dev/bench_compare.py`; the floors leave room for one chat running
 differently from the next, so a game called worse is a session to read, not proof. A game either run cannot speak for
 is `not judged`, and with no game worse the exit is 2: the run was made in another profile home than the one read
 (`run.json`'s `home`, else its profile's name), its chat had not exited when the run was last recorded (the run is

@@ -36,6 +36,10 @@ def count(value: float) -> str:
     return str(int(value))
 
 
+def thousands(tokens: float) -> str:
+    return f"{tokens / 1000:.0f}k"
+
+
 def dollars(cents: float) -> str:
     return f"${cents / 100:.2f}"
 
@@ -55,6 +59,17 @@ MEASURES = (
     Measure("source file reads", lambda r: r.source_reads, count, floor=3, share=0.5),
     Measure("checkpoint restores", lambda r: r.restores, count),
     Measure("tool errors", lambda r: sum(r.errors.values()), count, floor=3, share=0.5),
+    Measure("subagents", lambda r: r.subagents, count),
+    Measure("skill pages", lambda r: r.skill_pages, count),
+    Measure("schemas described", lambda r: r.described, count),
+    Measure("context per call", lambda r: r.usage.mean_context() if r.usage else None, thousands),
+    Measure("peak context", lambda r: r.usage.peak_context() if r.usage else None, thousands),
+)
+# What the game could do at the end, each worse when it held in the earlier run and no longer does.
+CAPABILITIES = (
+    ("presented", lambda r: r.presented),
+    ("last build ok", lambda r: r.last_build == "ok"),
+    ("final ROM checked", lambda r: r.checked() == "yes"),
 )
 ENDED = "ended normally"
 NORMAL = "yes"
@@ -133,12 +148,15 @@ def judged(before: Report, after: Report) -> list[str]:
         return [ENDED] if before.ended == NORMAL else []
     if before.ended != NORMAL:
         return []
-    return [measure.label for measure in MEASURES if worse(measure, measure.value(before), measure.value(after))]
+    lost = [label for label, holds in CAPABILITIES if holds(before) and not holds(after)]
+    return lost + [measure.label for measure in MEASURES if worse(measure, measure.value(before), measure.value(after))]
 
 
 def described(label: str, before: Report, after: Report) -> str:
     if label == ENDED:
         return f"{ENDED} {before.ended} -> {after.ended}"
+    if label in dict(CAPABILITIES):
+        return f"{label} no longer"
     measure = next(measure for measure in MEASURES if measure.label == label)
     return f"{label} {change(measure, measure.value(before), measure.value(after))}"
 
@@ -157,6 +175,8 @@ def game_table(name: str, columns: tuple[str, str], before: Report, after: Repor
         cells.append(
             [measure.label, value_shown(measure, old), value_shown(measure, new), change(measure, old, new) + mark]
         )
+    for label, holds in CAPABILITIES:
+        cells.append([label, yes(holds(before)), yes(holds(after)), "worse" if label in flagged else ""])
     cells.append([ENDED, before.ended, after.ended, "worse" if ENDED in flagged else ""])
     widths = [max(len(row[column]) for row in cells) for column in range(len(cells[0]))]
     lines = ["  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)).rstrip() for row in cells]
@@ -165,6 +185,10 @@ def game_table(name: str, columns: tuple[str, str], before: Report, after: Repor
     if codes:
         lines.append("errors: " + ", ".join(f"{code} {before.errors[code]} -> {after.errors[code]}" for code in codes))
     return lines
+
+
+def yes(holds: bool) -> str:
+    return "yes" if holds else "no"
 
 
 def named(folder: Path) -> str:
