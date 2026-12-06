@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from ..hermes import api
+from ..system import file_identity
 
 FILES = (".env", "config.yaml", "auth.json")
 LIMIT = 8 * 1024 * 1024
@@ -40,7 +41,7 @@ def _read(fd, name):
         after = os.stat(name, dir_fd=fd, follow_symlinks=False)
         if len(data) > LIMIT or not os.path.samestat(info, after) or info.st_ctime_ns != after.st_ctime_ns:
             raise ValueError("Provider file changed")
-        return [info.st_dev, info.st_ino, info.st_ctime_ns, info.st_size], data
+        return file_identity.stamp(info), data
 
 
 def journal_key(home):

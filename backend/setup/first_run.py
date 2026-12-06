@@ -8,7 +8,7 @@ import stat
 from pathlib import Path
 
 from ..hermes import api as hermes_api, host
-from ..system import paths
+from ..system import file_identity, paths
 from ..system.profiles import STUDIO_PROFILE
 from . import (
     first_run_profile,
@@ -78,7 +78,7 @@ def _existing_profile(target: Path, deletion, identity, evidence: dict) -> str:
         and type(marker.get("at")) is int
     ):
         return "conflict"
-    owned = marker.get("incarnation") == identity
+    owned = file_identity.saved(marker.get("incarnation"), 1) == identity
     if "incarnation" not in marker:
         # Released markers predate the optional workspace field.
         description = target / "profile.yaml"

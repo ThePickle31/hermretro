@@ -9,6 +9,7 @@ from contextlib import ExitStack
 from pathlib import Path
 
 from ..hermes import api as hermes_api
+from ..system import file_identity
 from . import (
     first_run_store as store,
     profile_publication as publication,
@@ -47,7 +48,7 @@ def _bound(target, record):
     return (
         not target.is_symlink()
         and marker.get("setup_session") == record["session"]
-        and marker.get("incarnation") == store.incarnation(target)
+        and file_identity.saved(marker.get("incarnation"), 1) == store.incarnation(target)
         and studio_profile.is_finished(target)
     )
 

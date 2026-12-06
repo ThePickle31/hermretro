@@ -15,7 +15,7 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
-from ..system import paths
+from ..system import file_identity, paths
 
 
 def record_path() -> Path:
@@ -50,6 +50,18 @@ def read() -> dict | None:
         and record.get("provider_decision") in ("pending", "legacy", "skipped", "imported", "empty")
     ):
         raise FirstRunError("STATE_UNAVAILABLE", "The first-run record could not be read.")
+    return _without_devices(record)
+
+
+def _without_devices(record: dict) -> dict:
+    """A record an earlier release wrote, its identities read as this one saves them (``file_identity``)."""
+    record["profile"] = file_identity.saved(record["profile"], 1)
+    record["deletion"] = file_identity.saved(record["deletion"], 3)
+    verified = record["verified"]
+    if isinstance(verified, dict):
+        verified["directory"] = file_identity.saved(verified.get("directory"), 1)
+        if isinstance(verified.get("artifacts"), list):
+            verified["artifacts"] = [file_identity.saved(stamp, 3) for stamp in verified["artifacts"]]
     return record
 
 
@@ -100,18 +112,16 @@ def required(session: str) -> dict:
 
 def incarnation(path: Path) -> list[int] | None:
     try:
-        info = path.lstat()
+        return file_identity.inode(path.lstat())
     except FileNotFoundError:
         return None
-    return [info.st_dev, info.st_ino]
 
 
 def deletion_stamp(path: Path) -> list[int] | None:
     try:
-        info = path.lstat()
+        return file_identity.stamp(path.lstat())
     except FileNotFoundError:
         return None
-    return [info.st_dev, info.st_ino, info.st_ctime_ns, info.st_size]
 
 
 def tool_identity() -> dict:

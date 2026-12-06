@@ -20,7 +20,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from ..hermes import api as hermes_api
-from ..system import paths
+from ..system import file_identity, paths
 from ..system.profiles import STUDIO_PROFILE, is_studio, profile_name  # noqa: F401 - is_studio: callers read it here
 from . import (
     claude_login,
@@ -389,10 +389,9 @@ def _finish_locked(
                 "SETUP_CHANGED",
                 "Continue first-time setup in the current HermRetro page.",
             )
-        if expected and (marker or {}).get("incarnation", [expected.st_dev, expected.st_ino]) != [
-            expected.st_dev,
-            expected.st_ino,
-        ]:
+        if expected and file_identity.saved(
+            (marker or {}).get("incarnation", file_identity.inode(expected)), 1
+        ) != file_identity.inode(expected):
             raise _name_taken()
     exists = expected is not None and hermes_api.profile_has_identity(target)
     profile_publication.require_entry(target, profiles, expected)
@@ -568,7 +567,7 @@ def _configure(
         marker,
         {
             "made_by": paths.PLUGIN_ID,
-            "incarnation": [directory_stat.st_dev, directory_stat.st_ino],
+            "incarnation": file_identity.inode(directory_stat),
             "version": paths.PLUGIN_VERSION,
             "from_profile": STUDIO_PROFILE if session else (finished or {}).get("from_profile") or profile_name(home),
             **({"setup_session": session} if session else {}),

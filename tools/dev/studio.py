@@ -133,7 +133,8 @@ def unpacked(checked: dict, now: dict) -> bool:
         and checked.get("engine") == now["engine"]
         and len(checked.get("artifacts") or []) == len(now["artifacts"])
         and all(
-            (old is None) == (new is None) and (old is None or old[3] == new[3])
+            (old is None) == (new is None)
+            and (old is None or old[2] == new[2])  # file_identity.stamp: inode, ctime, size
             for old, new in zip(checked["artifacts"], now["artifacts"], strict=True)
         )
     )

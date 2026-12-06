@@ -96,7 +96,7 @@ class Replacing(SwapCase):
         folder = self.root / "captures"
         (folder / "shot.png").write_bytes(b"published capture")
         info = folder.stat()
-        matching_name = f"{capture_staging.COPY_STAGE_PREFIX}{info.st_dev:x}-{info.st_ino:x}-" + "a" * 32
+        matching_name = f"{capture_staging.COPY_STAGE_PREFIX}{info.st_ino:x}-" + "a" * 32
         user_folder = folder / matching_name
         user_folder.mkdir(mode=0o700)
         (user_folder / "media").write_bytes(b"the user's unrelated file")

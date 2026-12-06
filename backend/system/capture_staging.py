@@ -70,8 +70,9 @@ def directory_identity(path: Path) -> tuple[int, int] | None:
     return (info.st_dev, info.st_ino) if stat.S_ISDIR(info.st_mode) else None
 
 
-def _copy_prefix(device: int, inode: int) -> str:
-    return f"{COPY_STAGE_PREFIX}{device:x}-{inode:x}-"
+def _copy_prefix(inode: int) -> str:
+    """A captures folder's copies, found again after a restart: by its inode alone (``file_identity``)."""
+    return f"{COPY_STAGE_PREFIX}{inode:x}-"
 
 
 def unlink(directory: int, name: str) -> None:
@@ -104,8 +105,8 @@ def _private(directory: int) -> bool:
 
 
 def _signature(directory: int) -> bytes:
-    device, inode = identity(directory)
-    return f"{device}:{inode}".encode("ascii")
+    """Read back after a restart, so the inode alone (``file_identity``)."""
+    return str(os.fstat(directory).st_ino).encode("ascii")
 
 
 def _recorded(records: int, name: str, directory: int) -> bool:
@@ -152,7 +153,7 @@ def cancel_copies(path: Path, *, root_identity: tuple[int, int] | None = None) -
     key = directory_identity(path)
     if key is None:
         return
-    prefix = _copy_prefix(*key)
+    prefix = _copy_prefix(key[1])
     with runtime_directory() as records:
         if any(name.startswith(prefix) for name in os.listdir(records)):
             try:
@@ -174,7 +175,7 @@ def cancel_copies(path: Path, *, root_identity: tuple[int, int] | None = None) -
 def stage_directory(parent: int, prefix: str, *, records: int | None = None):
     """Hold the stage's lease until its files are published or removed."""
     if records is not None:
-        prefix = _copy_prefix(*identity(parent))
+        prefix = _copy_prefix(os.fstat(parent).st_ino)
     reclaim(parent, prefix, records=records)
     name = prefix + secrets.token_hex(16)
     os.mkdir(name, mode=0o700, dir_fd=parent)
