@@ -16,24 +16,21 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import signal
 import sqlite3
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from collections import Counter
-from collections.abc import Callable, Iterator
-from contextlib import closing, contextmanager
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
 import bench_usage
 import local_hermes as hermes
-from bench_usage import calls, decoded, unique
+from bench_sessions import BenchError, calls, decoded, family, snapshot, spent, unique
 
 GAMES = Path(__file__).resolve().parent / "bench_games"
 RUNS = Path(__file__).resolve().parents[2] / "notes" / "bench"
@@ -69,13 +66,8 @@ DUPLICATE_DROP = "Removed duplicate tool call"
 SESSION_LINE = re.compile(r"^session_id: (\S+)\s*$", re.MULTILINE)
 # How Hermes's logs start each line (hermes_logging.py: logging's `asctime`, local time).
 LOG_TIME = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),\d+ ", re.MULTILINE)
-SNAPSHOT_TRIES = 5
 # Set, `hermes chat` talks to the gateway it names instead of this machine's (Hermes's hermes_cli/gateway_client.py).
 REMOTE_GATEWAY = "HERMES_TUI_GATEWAY_URL"
-
-
-class BenchError(Exception):
-    """A run or report that cannot go ahead (no games, no run folder, no state.db)."""
 
 
 def games(names: list[str]) -> list[Path]:
@@ -103,9 +95,26 @@ def workspace(profile: str, home: Path, checkout: Path | None) -> tuple[Path, st
         return fallback, f"terminal.cwd is not set, so the chats start in {fallback}"
     if not configured.is_dir():
         return fallback, f"terminal.cwd {configured} is not a folder, so the chats start in {fallback}"
-    if checkout and configured.resolve().is_relative_to(checkout.resolve()):
-        return fallback, f"terminal.cwd {configured} is inside the checkout, so the chats start in {fallback}"
+    if checkout and (
+        configured.resolve().is_relative_to(checkout.resolve())
+        or repository(configured) in {repository(checkout)} - {None}
+    ):
+        return (
+            fallback,
+            f"terminal.cwd {configured} is inside a checkout of hermretro, so the chats start in {fallback}",
+        )
     return configured, None
+
+
+def repository(folder: Path) -> Path | None:
+    """The git repository ``folder`` is in, the same for every worktree of it; None outside one."""
+    asked = subprocess.run(
+        ["git", "-C", str(folder), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return Path(asked.stdout.strip()).resolve() if asked.returncode == 0 and asked.stdout.strip() else None
 
 
 def write_record(folder: Path, record: dict) -> None:
@@ -251,41 +260,6 @@ def latest_run(runs: Path) -> Path:
     return folders[-1]
 
 
-@contextmanager
-def snapshot(db: Path) -> Iterator[sqlite3.Connection]:
-    """A connection to a copy of ``db`` and its write-ahead log, taken while neither changed, in a temporary folder.
-    SQLite writes beside any database it opens in WAL mode, even read-only: the `-shm` index, and a `-wal` and `-shm`
-    when there are none; `immutable` would miss what the log holds."""
-    if not db.is_file():
-        raise BenchError(f"no state.db at {db}")
-    sources = (db, db.with_name(f"{db.name}-wal"))
-    with tempfile.TemporaryDirectory() as temp:
-        copies = [Path(temp) / source.name for source in sources]
-        for _ in range(SNAPSHOT_TRIES):
-            before = [stamp(source) for source in sources]
-            for source, copy in zip(sources, copies, strict=True):
-                if source.is_file():
-                    shutil.copyfile(source, copy)
-                else:
-                    copy.unlink(missing_ok=True)
-            if [stamp(source) for source in sources] == before:
-                break
-        else:
-            raise BenchError(f"{db} changed each time it was copied: run again when Hermes is quieter")
-        with closing(sqlite3.connect(copies[0])) as connection:
-            connection.row_factory = sqlite3.Row
-            yield connection
-
-
-def stamp(path: Path) -> tuple[int, int] | None:
-    """A file's size and change time, None when there is none."""
-    try:
-        found = path.stat()
-    except FileNotFoundError:
-        return None
-    return found.st_size, found.st_mtime_ns
-
-
 class Game(NamedTuple):
     """A game of a run: its session (None when none was found), when its chat exited and with what code (None if
     not recorded)."""
@@ -371,7 +345,7 @@ class Report:
         if self.rom is None or decoded(self.playtest.get("rom"), dict).get("sha256") != self.rom:
             return "not on the last build"
         checks = [check for check in self.playtest["checks"] if isinstance(check, dict)]
-        results = {str(check.get("id")): check.get("result") for check in checks}
+        results = {str(check.get("id")).upper(): check.get("result") for check in checks}  # t3b is T3B (plan_checks)
         if bad := sorted(identifier for identifier, result in results.items() if result in ("failed", "error")):
             return f"{', '.join(bad)} did not pass"
         return "yes" if results.get(FINISH_CHECK) == "passed" else f"{FINISH_CHECK} did not pass"
@@ -408,25 +382,20 @@ def report(
     found.running = row["ended_at"] is None and exited is None
     found.wall = (row["ended_at"] or exited or last or row["started_at"]) - row["started_at"]
     # Every model call and its cost, the auxiliary ones (compaction summaries) too: the session's own columns
-    # leave those out.
-    usage = db.execute(
-        "SELECT SUM(api_call_count), SUM(CASE WHEN task != '' THEN api_call_count ELSE 0 END),"
-        " SUM(estimated_cost_usd) FROM session_model_usage WHERE session_id = ?",
-        (session,),
-    ).fetchone()
-    found.model_calls = usage[0] or row["api_call_count"] or 0
-    found.auxiliary_calls = usage[1] or 0
-    found.cost = usage[2] or row["estimated_cost_usd"] or 0.0
-    # The subagents it delegated to: their cost and calls are the game's too, and their tools' work.
-    children = [child for (child,) in db.execute("SELECT id FROM sessions WHERE parent_session_id = ?", (session,))]
-    theirs = db.execute(
-        "SELECT SUM(api_call_count), SUM(estimated_cost_usd) FROM session_model_usage"
-        " WHERE session_id IN (SELECT id FROM sessions WHERE parent_session_id = ?)",
-        (session,),
-    ).fetchone()
-    found.subagents, found.subagent_cost = len(children), theirs[1] or 0.0
-    found.model_calls, found.cost = found.model_calls + (theirs[0] or 0), found.cost + found.subagent_cost
-    sessions = (session, *children)
+    # leave those out. Its subagents' are the game's too, and their tools' work.
+    own, theirs, found.subagents = family(db, session)
+    found.model_calls, found.auxiliary_calls, found.cost = spent(db, own)
+    found.model_calls, found.cost = (
+        found.model_calls or row["api_call_count"] or 0,
+        found.cost or row["estimated_cost_usd"] or 0.0,
+    )
+    calls_theirs, auxiliary_theirs, found.subagent_cost = spent(db, theirs)
+    found.model_calls, found.auxiliary_calls = (
+        found.model_calls + calls_theirs,
+        found.auxiliary_calls + auxiliary_theirs,
+    )
+    found.cost += found.subagent_cost
+    sessions = (*own, *theirs)
     # Stored messages, not the session's counts: those count only what is still active after a compaction.
     for tool, content in unique(db, sessions, "tool", "tool_name, content"):
         found.tool_calls += 1
@@ -443,8 +412,8 @@ def report(
         found.presented |= tool == "chromatic_present_game" and not code
         if tool == "chromatic_playtest" and isinstance(result.get("checks"), list):
             found.playtest = result
-        # What came back, not what was asked: a refused page or an unknown or repeated name returns none.
-        found.skill_pages += tool == "skill_view" and not code
+        # What came back, not what was asked: a refused or unchanged page, or an unknown or repeated name, returns none.
+        found.skill_pages += tool == "skill_view" and not code and result.get("content_returned") is not False
         found.described += len(decoded(result.get("tools"), dict)) if tool == "tool_describe" else 0
     for (tool_calls,) in unique(db, sessions, "assistant", "tool_calls", "tool_calls IS NOT NULL"):
         for tool, arguments in calls(tool_calls):
@@ -458,10 +427,10 @@ def report(
     main = db.execute(
         "SELECT SUM(estimated_cost_usd) FROM session_model_usage WHERE session_id = ? AND task = ''", (session,)
     ).fetchone()[0]
-    found.unsplit = bench_usage.gap(logged or [])
-    found.usage = bench_usage.usage(
-        db, session, logged or [], main if main is not None else found.cost - found.subagent_cost
-    )
+    continued = f"Hermes continued it in {len(own) - 1} more session(s)" if len(own) > 1 else None
+    found.unsplit = continued or bench_usage.gap(logged or [])
+    main = main if main is not None else found.cost - found.subagent_cost
+    found.usage = None if found.unsplit else bench_usage.usage(db, session, logged or [], main)
     return found
 
 

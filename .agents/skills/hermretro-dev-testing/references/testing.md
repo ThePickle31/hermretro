@@ -231,7 +231,7 @@ each) goes at the same time to its own one-shot chat in the `hermretro` profile 
 --query-file <prompt> --oneshot -Q --reasoning high`), on the checkout that profile loads (`python tools/dev live`).
 Each chat starts in the profile's own working folder (its `terminal.cwd`), as a studio chat does: started in a
 checkout, Hermes would read the checkout's contributor guide and git state into its system prompt. When that is not
-set, not a folder or inside the checkout, the chats start in `<profile home>/workspace` and `run` says why.
+set, not a folder or in a checkout of hermretro (any worktree of it), the chats start in `<profile home>/workspace` and `run` says why.
 It spends real model calls, so run it on purpose and in the background: it waits for every chat, keeps each one's
 output and `run.json` (process, start, exit, session, profile home, checkout, commit and working folder) in `notes/bench/<time>/`, then prints
 the report (if that fails, the run stays there for `report`). `run bolt tide` runs only the games whose names contain
@@ -257,21 +257,25 @@ each game: wall time, estimated cost and model calls (auxiliary ones such as com
 counted apart), tool calls (counted from the stored results: the session's own count leaves out what a compaction
 removed), `chromatic_emulator_step` calls, builds and failed builds (`success: false` from the compiler counts),
 compactions, the subagents it delegated to and their cost (their cost and model calls are in the game's, their
-tool calls in its counts: a child session names the game's as its `parent_session_id`), the identical tool calls Hermes dropped (`Removed duplicate tool call`, one log line each; `unknown` when
+tool calls in its counts; `tools/dev/bench_sessions.py`: a session under the game's by `parent_session_id` is a
+subagent's when a delegation started it, `_delegate_from` in its `model_config`, or it is under one, else the game's
+own, continued after a compaction), the identical tool calls Hermes dropped (`Removed duplicate tool call`, one log line each; `unknown` when
 the retained logs begin after the session started, as its first lines may have rotated out), terminal
 commands and file reads into GB Studio's or the engine's source (apart), checkpoint restores, the skill pages and
-tool schemas returned (a refused page or an unknown or repeated name returns none), the mean and peak context per
+tool schemas returned (a refused or unchanged page, or an unknown or repeated name, returns none), the mean and peak context per
 model call, what the game could do at the end (the last build, the last `chromatic_playtest` run's checks, whether
 its final ROM was checked, whether it was presented), whether the chat ended with a final answer, and the tool errors
 by code. The final ROM was checked when the last playtest ran on the last good build's ROM (its SHA-256), none of its
-checks failed or erred and its finish check `F1` passed. Then where it went (`tools/dev/bench_usage.py`), an
+checks failed or erred and its finish check `F1` (in any case) passed. Then where it went (`tools/dev/bench_usage.py`), an
 estimate: from each model call's usage in the profile's `logs/agent.log*` (`API call #n: ... in= out= cache= write=`),
 the sources that cost most, each with the calls made to it, the tokens it put into the context and its share of the
 main chat's cost. A call's growth in context is split across what entered since the call before by size (an attached
-image as 1,200 characters), each message stands at its place in every later call's prompt until a compaction starts
-a new context, and its tokens are charged by the band they fall in: the call's cached read, its cache write, the rest
+image as 1,200 characters; when the input shrank, as when Hermes leaves an old frame out of the request, what
+entered takes its size at 3.5 characters a token and what was there the rest), each message stands at its place in every later call's prompt until a compaction starts
+a new context (a kept copy known by its identity), and its tokens are charged by the band they fall in: the call's cached read, its cache write, the rest
 uncached, weighed by Anthropic's prices with the 1-hour cache (read 1, write 40, uncached 20, output 100). It is
-`unknown`, with why, when the logs do not hold the session's first call. Every compaction stores copies of the messages before it (the same
+`unknown`, with why, when the logs do not hold every call of the session from its first, when a call logged no usage
+(`in=?`), or when Hermes continued the chat in another session. Every compaction stores copies of the messages before it (the same
 `message_uid`, `compacted` 1, a tool result's copy often Hermes's `[tool] ...` summary of it) and a prune leaves such a
 stub where the full message was (the full one moves to a later row), so the report takes each message once, as its
 full copy: a tool result's first copy that does not start with `[`, a call's longest arguments. A tool result counts

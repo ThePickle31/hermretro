@@ -26,7 +26,8 @@ PROMPT = "Make a new Game Boy Color game called \"Test\".\n"
 # The columns of Hermes's state.db the report reads.
 SCHEMA = """
 CREATE TABLE sessions (id TEXT PRIMARY KEY, started_at REAL NOT NULL, ended_at REAL, end_reason TEXT,
-    api_call_count INTEGER DEFAULT 0, estimated_cost_usd REAL, parent_session_id TEXT);
+    api_call_count INTEGER DEFAULT 0, estimated_cost_usd REAL, parent_session_id TEXT,
+    model_config TEXT);
 CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, role TEXT NOT NULL,
     content TEXT, tool_call_id TEXT, tool_calls TEXT, tool_name TEXT, timestamp REAL NOT NULL, finish_reason TEXT,
     _compressed_summary INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1,
@@ -59,9 +60,13 @@ class Fixture(unittest.TestCase):
         self.db.executescript(SCHEMA)
         self.clock = 1000.0
 
-    def session(self, session=SESSION, started=1000.0, ended=None, reason=None, calls=0, cost=None, parent=None):
+    def session(
+        self, session=SESSION, started=1000.0, ended=None, reason=None, calls=0, cost=None, parent=None, delegated=False
+    ):
+        config = json.dumps({"_delegate_from": parent} if delegated else {})
         self.db.execute(
-            "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?)", (session, started, ended, reason, calls, cost, parent)
+            "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (session, started, ended, reason, calls, cost, parent, config),
         )
         self.db.commit()
 
@@ -287,8 +292,13 @@ class EndTest(Fixture):
         self.tool("chromatic_playtest", replayed(ROM, T1="passed", F1="sampled"))
         self.assertEqual(self.checked(), "F1 did not pass")
 
+    def test_a_lowercase_finish_check_is_the_finish(self):
+        self.tool("chromatic_playtest", replayed(OLD_ROM, t1="passed", f1="passed"))
+        self.assertEqual(self.checked(), "yes")
+
     def test_pages_and_schemas_count_what_came_back(self):
         self.tool("skill_view", {"success": True, "content": "..."})
+        self.tool("skill_view", {"success": True, "status": "unchanged", "content_returned": False})
         self.message("tool", tool_name="skill_view", content="[skill_view] name=x (5 chars) [SKILL_PRUNED: ...]")
         self.tool("skill_view", {"success": False, "error": "Skill 'nope' not found"})
         self.tool("tool_describe", {"tools": {"chromatic_rom_build": {}, "chromatic_playtest": {}}})
@@ -297,7 +307,7 @@ class EndTest(Fixture):
         self.assertEqual((found.skill_pages, found.described), (2, 2))
 
     def test_a_subagents_cost_calls_and_tools_are_the_games(self):
-        self.session("child", started=1010.0, ended=1050.0, parent=SESSION)
+        self.session("child", started=1010.0, ended=1050.0, parent=SESSION, delegated=True)
         self.db.execute("INSERT INTO session_model_usage VALUES ('child', '', 6, 0.5)")
         self.message("assistant", session="child", tool_calls=json.dumps([call("chromatic_emulator_step", {})]))
         self.tool("chromatic_emulator_step", {"result": "Completed"}, session="child")
@@ -307,6 +317,27 @@ class EndTest(Fixture):
         self.assertEqual((found.model_calls, found.steps, found.tool_calls), (10, 1, 3))
         self.assertEqual(found.checked(), "yes")
         self.assertIn("subagents            1 ($0.50)", bench.table({"g": found}))
+
+    def test_continuations_are_the_games_own_and_everything_under_a_delegation_its_subagents(self):
+        # The chat continued in another session after a compaction; a subagent continued too and delegated in turn.
+        self.session("next", started=1020.0, parent=SESSION)
+        self.session("child", started=1030.0, parent="next", delegated=True)
+        self.session("child-next", started=1040.0, parent="child")
+        self.session("grandchild", started=1050.0, parent="child-next", delegated=True)
+        self.db.executemany(
+            "INSERT INTO session_model_usage VALUES (?, ?, ?, ?)",
+            [
+                ("next", "", 3, 0.25),
+                ("child", "", 2, 0.5),
+                ("child-next", "compression", 1, 0.125),
+                ("grandchild", "", 1, 0.125),
+            ],
+        )
+        self.tool("chromatic_emulator_step", {"result": "Completed"}, session="grandchild")
+        found = bench.reports(self.home, ids=[SESSION])[SESSION[:14]]
+        self.assertEqual((found.subagents, found.subagent_cost, found.cost), (2, 0.75, 2.0))
+        self.assertEqual((found.model_calls, found.auxiliary_calls, found.tool_calls), (11, 1, 2))
+        self.assertEqual(found.unsplit, "Hermes continued it in 1 more session(s)")
 
 
 class PrunedAndReusedTest(Fixture):

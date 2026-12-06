@@ -10,7 +10,6 @@ import unittest
 from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
-from unittest import mock
 
 from tests.dev.test_bench import PROMPT, CliFixture
 
@@ -278,16 +277,6 @@ class CompareCommandTest(CliFixture):
         with redirect_stderr(error):
             self.assertEqual(self.cli.main(["bench", "report", "--against", str(self.before)]), 1)
         self.assertIn("--against is for bench compare", error.getvalue())
-
-
-class SnapshotTest(CliFixture):
-    def test_a_database_that_changes_while_it_is_copied_is_refused(self):
-        with (
-            mock.patch.object(bench, "stamp", side_effect=range(100)),  # a new size or time at every look
-            self.assertRaisesRegex(bench.BenchError, "changed each time it was copied"),
-            bench.snapshot(self.home / "state.db"),
-        ):
-            pass
 
 
 if __name__ == "__main__":

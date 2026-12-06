@@ -12,9 +12,7 @@ each tool's arguments by their size, the rest (text and thinking) to the model i
 Tokens are weighed by Anthropic's list prices with the 1-hour cache, the same for Claude Opus 5.5 and Sonnet 5.5:
 a cached read 1, a cache write 40, an uncached input token 20, an output token 100. The main chat's estimated cost
 is shared out by that weight, so every figure is an estimate; auxiliary calls (compaction summaries) keep their own
-cost. A session whose first call the logs no longer hold is not split at all.
-
-The report reads a session's messages through here too: each once, however many copies Hermes stored (``unique``).
+cost. A session the logs do not hold whole (``gap``) is not split at all.
 Standard library only; development only; Linux and macOS.
 """
 
@@ -29,17 +27,21 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
+from bench_sessions import calls, decoded, fuller, identity
+
 READ, WRITE, UNCACHED, OUTPUT = 1, 40, 20, 100
 PROMPT_TOKENS = 250  # the benchmark prompt, which the first call carries besides the system prompt and schemas
 # An attached emulator frame weighs as this many characters of text: about 350 tokens, what a 160x144 frame costs
 # the model.
 IMAGE_CHARS = 1200
+CHARS_PER_TOKEN = 3.5  # about what Claude's tokenizer makes of this context's JSON and prose
 SCREENSHOT = "[screenshot]"  # how Hermes stores a tool result whose frames went to the model as images
 MULTIPART = "\x00json:"  # ... or a result stored as its content parts
 API_CALL = re.compile(
     r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),\d+ \w+ \[([^\]\s]+)\] agent\.conversation_loop: API call #(\d+): .*? "
-    r"in=(\d+) out=(\d+) "
+    r"in=(\d+|\?) out=(\d+|\?) "
 )
+UNLOGGED = -1  # the input or output of a call whose provider returned no usage (Hermes logs `in=? out=?`)
 CACHE_READ, CACHE_WRITE = re.compile(r" cache=(\d+)/"), re.compile(r" write=(\d+)")
 SYSTEM = "system prompt and tool schemas"
 CARRIED = "compaction summary and kept messages"
@@ -95,74 +97,33 @@ def api_calls(logs: Path) -> dict[str, list[ApiCall]]:
             if match := API_CALL.match(line):
                 at = time.mktime(time.strptime(match.group(1), "%Y-%m-%d %H:%M:%S"))
                 cached = [int(hit.group(1)) if (hit := band.search(line)) else 0 for band in (CACHE_READ, CACHE_WRITE)]
-                found[match.group(2)].append(ApiCall(at, *(int(match.group(n)) for n in (3, 4, 5)), *cached))
+                number, tokens = (
+                    int(match.group(3)),
+                    [UNLOGGED if match.group(n) == "?" else int(match.group(n)) for n in (4, 5)],
+                )
+                found[match.group(2)].append(ApiCall(at, number, *tokens, *cached))
     return found
 
 
 def gap(logged: list[ApiCall]) -> str | None:
-    """Why the logged calls cannot be split: none logged, or the logs begin after the session's first call."""
+    """Why the logged calls cannot be split: none logged, the logs begin after the session's first call or miss one
+    after it, or a call logged no usage. (A session a new process resumed counts its calls from 1 again.)"""
     if not logged:
         return "agent.log holds none of its calls"
     if logged[0].number != 1:
         return f"agent.log begins at its call #{logged[0].number}"
+    numbers = {call.number for call in logged}
+    if missing := sorted(set(range(1, max(numbers) + 1)) - numbers):
+        return f"agent.log misses its call #{missing[0]}"
+    if unlogged := [call.number for call in logged if UNLOGGED in (call.input, call.output)]:
+        return f"its call #{unlogged[0]} logged no usage"
     return None
-
-
-def calls(tool_calls: str | None) -> list[tuple[str, dict]]:
-    """Each call an assistant message made, as (tool, arguments), with a `tool_call` envelope's calls unwrapped.
-    Arguments may be stored as objects or as JSON text, at either level; anything else counts as no arguments."""
-    found = []
-    for item in decoded(tool_calls, list):
-        function = item.get("function") if isinstance(item, dict) else None
-        function = function if isinstance(function, dict) else {}
-        arguments = decoded(function.get("arguments"), dict)
-        inner = decoded(arguments.get("calls"), list)
-        if function.get("name") == "tool_call" and inner:
-            found += [
-                (str(call.get("name") or ""), decoded(call.get("arguments"), dict))
-                for call in inner
-                if isinstance(call, dict)
-            ]
-        else:
-            found.append((str(function.get("name") or ""), arguments))
-    return found
-
-
-def decoded(value, kind: type):
-    """``value`` as ``kind`` (dict or list): itself, or the JSON text it holds; an empty one otherwise."""
-    if isinstance(value, str):
-        try:
-            value = json.loads(value)
-        except ValueError:
-            return kind()
-    return value if isinstance(value, kind) else kind()
-
-
-def unique(db: sqlite3.Connection, sessions: tuple[str, ...], role: str, columns: str, where: str = "1") -> list[tuple]:
-    """``columns`` of each of the sessions' ``role`` messages once, in order. Hermes stores more than one copy of a
-    message: a compaction copies the messages before it (the same `message_uid`, `compacted` 1), and a prune leaves a
-    stub in the original row with the full message in a later one. Each message counts once, as its full copy wherever
-    that sits: for a tool result the first that is not one of Hermes's shortened forms (each starts with `[`, its own
-    test for a summary stub), for tool calls the longest (Hermes cuts oversized arguments short). A tool result is one
-    per call occurrence (`tool_call_uid`; a provider can reuse a `tool_call_id` later), else per `tool_call_id`;
-    anything else is one per `message_uid`."""
-    stored = {column for _cid, column, *_ in db.execute("PRAGMA table_info(messages)")}
-    call = ("tool_call_uid, " if "tool_call_uid" in stored else "") + "tool_call_id, "
-    key = f"COALESCE({call if role == 'tool' else ''}message_uid, id)"
-    full = "COALESCE(content, '') LIKE '[%', LENGTH(COALESCE(tool_calls, '')) DESC, id"
-    return db.execute(
-        f"SELECT {columns} FROM (SELECT *, MIN(id) OVER (PARTITION BY {key}) AS slot,"
-        f" ROW_NUMBER() OVER (PARTITION BY {key} ORDER BY {full}) AS copy"
-        f" FROM messages WHERE session_id IN ({', '.join('?' * len(sessions))}) AND role = ? AND {where})"
-        " WHERE copy = 1 ORDER BY slot",
-        (*sessions, role),
-    ).fetchall()
 
 
 def contexts(db: sqlite3.Connection, session: str) -> list[list[dict]]:
     """The session's messages split into its contexts (a compaction's summary starts the next), each message once
     per context, where it first stood, as its full copy. A prune leaves a stub where the message stood and its full
-    copy in a later row; both are one message, by ``unique``'s identities and its rule for the full copy."""
+    copy in a later row; both are one message, by `bench_sessions.unique`'s identities and its rule for the full copy."""
     stored = {column for _cid, column, *_ in db.execute("PRAGMA table_info(messages)")}
     extra = "".join(f", {column}" if column in stored else f", NULL AS {column}" for column in OPTIONAL)
     rows = db.execute(
@@ -181,19 +142,6 @@ def contexts(db: sqlite3.Connection, session: str) -> list[list[dict]]:
         elif fuller(row, kept):
             found[-1][key] = {**row, "timestamp": kept["timestamp"]}
     return [list(context.values()) for context in found]
-
-
-def identity(row: dict) -> str:
-    if row["role"] == "tool":
-        return f"tool:{row['tool_call_uid'] or row['tool_call_id'] or row['message_uid'] or row['id']}"
-    return f"{row['role']}:{row['message_uid'] or row['id']}"
-
-
-def fuller(row: dict, kept: dict) -> bool:
-    """Whether ``row`` is a fuller copy of the message ``kept`` holds."""
-    if row["role"] == "tool":
-        return (kept["content"] or "").startswith("[") and not (row["content"] or "").startswith("[")
-    return len(row["tool_calls"] or "") > len(kept["tool_calls"] or "")
 
 
 def size(row: dict) -> int:
@@ -231,42 +179,61 @@ def usage(db: sqlite3.Connection, session: str, logged: list[ApiCall], main_cost
     queue = Queue(logged)
     system = max(logged[0].input - PROMPT_TOKENS, 0)
     sources[SYSTEM].entered = system
+    earlier: set[str] = set()  # the messages of the contexts before: a compaction keeps copies of some
     for messages in contexts(db, session):
         start = messages[0]["timestamp"] if messages[0]["summary"] else None
         prompt: list[tuple[str, float]] = [(SYSTEM, system)]
         waiting: list[tuple[str, int]] = []
         for row in messages:
-            carried = start is not None and row["timestamp"] < start and not row["summary"]
+            # A kept copy is the same message as before, or (copies without identities) one older than the summary.
+            kept = identity(row) in earlier or (start is not None and row["timestamp"] < start)
+            carried = kept and not row["summary"]
             if row["summary"]:
                 waiting.append((CARRIED, len(row["content"] or "")))
             elif row["role"] == "assistant" and not carried:
                 call = queue.take(row["timestamp"])
                 if call is None:
                     break
-                grown = max(call.input - sum(tokens for _, tokens in prompt), 0)
-                total = sum(part for _, part in waiting) or 1
-                prompt += [(name, grown * part / total) for name, part in waiting]
+                prompt = grown(prompt, waiting, call.input)
                 charge(sources, prompt, call, len(waiting))
                 into, written = added(row, carried)
                 answer(sources, row, call, written)
                 waiting = into
             else:
                 waiting += added(row, carried)[0]
+        earlier |= {identity(row) for row in messages}
     total = sum(source.weight for source in sources.values()) or 1
     for source in sources.values():
         source.cost = main_cost * source.weight / total
     return Usage(logged, dict(sorted(sources.items(), key=lambda item: -item[1].cost)))
 
 
+def grown(prompt: list[tuple[str, float]], waiting: list[tuple[str, int]], tokens: int) -> list[tuple[str, float]]:
+    """The prompt of a call whose input was ``tokens``: what was there, then what entered since (``waiting``) with
+    the growth split by size. When the input shrank, the request left out something the transcript keeps (Hermes
+    drops old frames from it): what entered gets its size in tokens, and what was there shrinks to the rest."""
+    arrived = sum(part for _, part in waiting)
+    growth = tokens - sum(size for _, size in prompt)
+    if growth < 0:
+        growth = min(arrived / CHARS_PER_TOKEN, tokens)
+        prompt = scaled(prompt, tokens - growth)
+    prompt = prompt + [(name, growth * part / (arrived or 1)) for name, part in waiting]
+    return scaled(prompt, tokens)  # growth with nothing new to take it goes to what is there
+
+
+def scaled(prompt: list[tuple[str, float]], tokens: float) -> list[tuple[str, float]]:
+    total = sum(size for _, size in prompt)
+    return [(name, size * tokens / total) for name, size in prompt] if total else prompt
+
+
 def charge(sources: dict[str, Source], prompt: list[tuple[str, float]], call: ApiCall, fresh: int) -> None:
     """Charge one call's prompt, (source, tokens) in order, by the band each token falls in: the first ``call.read``
     tokens were read from the cache, the next ``call.write`` written to it, the rest uncached. The last ``fresh``
     entries entered the context with this call."""
-    scale = call.input / (sum(tokens for _, tokens in prompt) or 1)  # the split by size made exact to the logged input
     bands = ((call.read, READ), (call.read + call.write, WRITE), (call.input, UNCACHED))
     position = 0.0
     for index, (name, tokens) in enumerate(prompt):
-        start, end = position, position + tokens * scale
+        start, end = position, position + tokens
         position, floor = end, 0.0
         for ceiling, rate in bands:
             overlap = max(0.0, min(end, ceiling) - max(start, floor))

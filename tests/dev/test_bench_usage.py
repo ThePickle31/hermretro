@@ -16,6 +16,7 @@ from bench_usage import CARRIED, MODEL, OUTPUT, PROMPT, READ, SYSTEM, UNCACHED, 
 from tests.dev.test_bench import SESSION, Fixture, call  # noqa: E402 - after tools/dev, as test_bench imports bench
 
 ARGUMENTS = {"name": "x"}  # 13 characters as JSON
+BUILD = [call("tool_call", {"calls": [{"name": "chromatic_rom_build", "arguments": ARGUMENTS}]})]
 SYSTEM_TOKENS = 1000  # the first call's 1250 tokens less the prompt's 250
 
 
@@ -44,6 +45,16 @@ class ApiCallsTest(Fixture):
         self.assertEqual(found[SESSION][2].write, 0)
         self.assertEqual(len(found["other"]), 1)
 
+    def test_a_call_without_usage_is_kept(self):
+        logs = self.home / "logs"
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(100))
+        (logs / "agent.log").write_text(
+            f"{stamp},1 INFO [{SESSION}] agent.conversation_loop: API call #1: model=m provider=p in=? out=? total=? "
+            "latency=1.0s usage=unavailable\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(usage.api_calls(logs)[SESSION][0][1:4], (1, usage.UNLOGGED, usage.UNLOGGED))
+
 
 class UsageTest(Fixture):
     def setUp(self):
@@ -57,7 +68,7 @@ class UsageTest(Fixture):
         self.message("user", content="p" * 50)
         self.assistant([call("skill_view", ARGUMENTS)], tokens=10, message_uid="u-a1")  # call 1, at 1002
         self.tool("skill_view", "y" * 387, tool_call_id="c1")
-        self.assistant([call("tool_call", {"calls": [{"name": "chromatic_rom_build", "arguments": ARGUMENTS}]})])
+        self.assistant(BUILD, message_uid="u-a2")
         self.tool("chromatic_rom_build", "z" * 87, tool_call_id="c2")
         self.assistant([])  # call 3, at 1006
 
@@ -142,6 +153,36 @@ class UsageTest(Fixture):
         self.assertAlmostEqual(found.sources[CARRIED].entered, 1200 - SYSTEM_TOKENS)
         self.assertEqual(found.sources[SYSTEM].reread, 3 * SYSTEM_TOKENS)
         self.assertEqual(found.sources["skill_view"].reread, 400)  # not read again after the compaction
+
+    def test_a_summary_folded_into_a_kept_message_still_marks_the_copies_kept(self):
+        # Hermes folds the summary into the first kept message, which keeps its first time; the copies after it are
+        # newer than that, and known by their identities.
+        self.message("user", content="s" * 30 + "p" * 50, _compressed_summary=1, timestamp=1001.0)
+        self.assistant(BUILD, message_uid="u-a2", timestamp=1004.0)
+        self.tool("chromatic_rom_build", "z" * 87, tool_call_id="c2", timestamp=1005.0)
+        self.assistant([])  # call 4, the first in the new context
+        logged = [*self.calls(1250, 1650, 1750), ApiCall(self.clock, 4, 1200, 5, 1000, 200)]
+        sources = usage.usage(self.db, SESSION, logged, 1.0).sources
+        self.assertAlmostEqual(sources[CARRIED].entered, 1200 - SYSTEM_TOKENS)
+        self.assertAlmostEqual(sources[MODEL].output, 10 + 40 + 5)  # call 4 answered the new message, not the copy
+
+    def test_a_shrunk_prompt_gives_what_entered_its_size_and_the_rest_to_what_was_there(self):
+        # Call 3's request left out 50 tokens the transcript keeps (an old frame Hermes dropped from it).
+        logged = [*self.calls(1250, 1650), ApiCall(1006.0, 3, 1600, 40, 1500, 100)]
+        sources = usage.usage(self.db, SESSION, logged, 1.0).sources
+        self.assertAlmostEqual(sources["chromatic_rom_build"].entered, 100 / usage.CHARS_PER_TOKEN)
+        self.assertLess(sources[SYSTEM].reread, 2 * SYSTEM_TOKENS)
+        logged_weight = 1250 * WRITE + (1250 * READ + 400 * WRITE) + (1500 * READ + 100 * WRITE) + 3 * 40 * OUTPUT
+        self.assertAlmostEqual(sum(source.weight for source in sources.values()), logged_weight)
+
+    def test_logs_missing_a_call_or_its_usage_are_unknown(self):
+        found = self.calls(1250, 1650, 1750)
+        self.assertEqual(usage.gap([found[0], found[2]]), "agent.log misses its call #2")
+        unlogged = found[1]._replace(input=usage.UNLOGGED, output=usage.UNLOGGED)
+        self.assertEqual(usage.gap([found[0], unlogged, found[2]]), "its call #2 logged no usage")
+        self.assertIsNone(usage.usage(self.db, SESSION, [found[0], unlogged, found[2]], 1.0))
+        # A session a new process resumed counts its calls from 1 again.
+        self.assertIsNone(usage.gap([*found, found[0]._replace(at=2000.0)]))
 
     def test_logs_without_the_first_call_are_unknown(self):
         self.assertIsNone(usage.usage(self.db, SESSION, [], 1.0))

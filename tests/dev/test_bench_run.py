@@ -7,6 +7,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -208,12 +209,27 @@ class RunTest(unittest.TestCase):
             (cwd, why),
             (
                 home / "workspace",
-                f"terminal.cwd {checkout / 'notes'} is inside the checkout, so the chats start in {home / 'workspace'}",
+                f"terminal.cwd {checkout / 'notes'} is inside a checkout of hermretro, so the chats start in "
+                f"{home / 'workspace'}",
             ),
         )
         with mock.patch.dict(os.environ, {"BENCH_CWD": str(games / "gone")}):
             self.assertIn("is not a folder", bench.workspace("hermretro", home, checkout)[1])
         self.assertIn("is not set", bench.workspace("hermretro", home, checkout)[1])
+
+    def test_another_worktree_of_the_checkout_is_the_checkout(self):
+        main, worktree = self.folder / "main", self.folder / "worktree"
+        main.mkdir()
+        for command in (
+            ["init", "-q"],
+            ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "x"],
+            ["worktree", "add", "-q", str(worktree)],
+        ):
+            subprocess.run(["git", "-C", str(main), *command], check=True, capture_output=True)
+        with mock.patch.dict(os.environ, {"BENCH_CWD": str(main)}):
+            cwd, why = bench.workspace("hermretro", self.folder / "home", worktree)
+        self.assertEqual(cwd, self.folder / "home" / "workspace")
+        self.assertIn("inside a checkout of hermretro", why)
 
 
 if __name__ == "__main__":
