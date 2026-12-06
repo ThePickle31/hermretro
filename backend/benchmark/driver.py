@@ -291,12 +291,14 @@ def _number(value) -> int | float | None:
     return value if isinstance(value, int | float) and not isinstance(value, bool) else None
 
 
-def result_of(batch_id: str, folder: str, started: float, state: str, receipt: dict | None, error=None) -> dict:
+def result_of(
+    batch_id: str, folder: str, started: float, state: str, receipt: dict | None, error=None, ended=None
+) -> dict:
     """A run's ``result.json``. What Hermes did not report is None, never zero; ``recorded`` is whether the receipt
-    carried the turn's own result."""
+    carried the turn's own result. ``ended`` defaults to now."""
     result = receipt.get("result") if isinstance(receipt, dict) and isinstance(receipt.get("result"), dict) else None
     told = result or {}
-    ended = time.time()
+    ended = time.time() if ended is None else ended
     tools, mistakes = batches.tool_counts(batch_id, folder)
     game = batches.game_path(batch_id, folder)
     project = library.project_file(game) if game.is_dir() else None
@@ -337,9 +339,10 @@ def _title(project) -> str:
 
 
 def _complete(batch_id: str, folder: str) -> bool:
-    """Whether the run's game is one ``chromatic_present_game`` would present as finished: its ROM the last
-    successful build of its sources as they stand, and every bound check of its test plan passed on that ROM, F1
-    (power-on to the ending) among them."""
+    """Whether the run's game passes the pipeline gate ``chromatic_present_game`` and ``chromatic_build_report``
+    apply, with F1 in its test plan: its ROM the last successful build of its sources as they stand, and every bound
+    check passed on that ROM, F1 (power-on to the ending) among them. The game card and layout, which present also
+    asks for, are not judged."""
     game = batches.game_path(batch_id, folder)
     if not batches.unlinked(batch_id, folder) or not game.is_dir():
         return False
@@ -357,6 +360,7 @@ def _complete(batch_id: str, folder: str) -> bool:
 
 def _finish(batch_id: str, run: dict, started: float, state: str, receipt, announce, error=None) -> str:
     folder = run["folder"]
+    ended = time.time()  # before the game is judged: the run's time is the chat's alone
     if state == "finished" and not _complete(batch_id, folder):
         state, error = "incomplete", error or INCOMPLETE
     result = receipt.get("result") if isinstance(receipt, dict) and isinstance(receipt.get("result"), dict) else None
@@ -376,7 +380,9 @@ def _finish(batch_id: str, run: dict, started: float, state: str, receipt, annou
                 "messages": result.get("messages") if isinstance(result.get("messages"), list) else [],
             },
         )
-    batches.write_run(batch_id, folder, batches.RESULT, result_of(batch_id, folder, started, state, receipt, error))
+    batches.write_run(
+        batch_id, folder, batches.RESULT, result_of(batch_id, folder, started, state, receipt, error, ended)
+    )
     _set_run(batch_id, run["place"], state)
     announce({"batch": batch_id, "place": run["place"], "state": state})
     return state

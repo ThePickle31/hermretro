@@ -122,10 +122,11 @@ A failed run does not end the batch. The turn limit is 300 unless the request sa
   refusal of the first submit that Hermes makes before it writes anything means nothing ran; any other error, and
   any refusal of a retry, proves nothing. While a turn's end is not confirmed (Hermes stopped answering) the batch
   stays `running` with its chat in `active.json`, and no other batch starts.
-- **Incomplete.** A turn that ended well is `finished` only when its game is one `chromatic_present_game` would
-  present as finished (`_complete`, the library's `pipeline_state`): its ROM the last successful build of its sources
-  as they stand, and every bound check of its test plan passed on it, F1 (power-on to the ending) among them.
-  Otherwise it is `incomplete`, with that said.
+- **Incomplete.** A turn that ended well is `finished` only when its game passes the pipeline gate that
+  `chromatic_present_game` and `chromatic_build_report` apply, with F1 in its test plan (`_complete`, the library's
+  `pipeline_state`): its ROM the last successful build of its sources as they stand, and every bound check passed on
+  it, F1 (power-on to the ending) among them. The game card, which present also asks for, is not judged. Otherwise
+  it is `incomplete`, with that said. The run's time ends before the game is judged.
 - **A fallback.** A turn that Hermes served with one of the profile's fallback routes (the chain of its effective config,
   with providers under their canonical ids), and not the pair asked for, is `failed` with that said: it is not a run of the model picked. Its tokens and cost are kept.
 

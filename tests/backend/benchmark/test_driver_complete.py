@@ -2,6 +2,7 @@
 only when its game is one chromatic_present_game would present as finished, and ``incomplete`` otherwise; and the
 prompt each run's chat is sent ends with the instruction to make the whole game without asking."""
 
+import hashlib
 import os
 import sys
 import unittest
@@ -14,8 +15,10 @@ sys.path.insert(0, str(ROOT))
 from backend import library  # noqa: E402 - the repository root goes on sys.path first
 from backend.benchmark import batches, driver  # noqa: E402
 from backend.hermes.workflow import ON_ITS_OWN  # noqa: E402
+from backend.library import plan_checks, playtest  # noqa: E402
 from backend.system import paths  # noqa: E402
 from tests.backend.benchmark.driving import DONE, OPUS, SOL, DriverCase, Gateway  # noqa: E402
+from tests.backend.library.playtest_fakes import write_recording  # noqa: E402
 from tests.support import isolated_home, make_project, recorded_build  # noqa: E402
 
 READY = {"rom": {"problem": None}, "checks": {"finish": "F1"}, "ready": True}
@@ -60,7 +63,21 @@ class Complete(unittest.TestCase):
         with mock.patch.object(library, "pipeline_state", return_value=standing or READY) as state:
             return driver._complete(self.batch, self.folder), state
 
-    def test_a_game_whose_last_build_passed_its_plan_and_f1_is_complete(self):
+    def test_a_game_whose_last_build_passed_f1_is_complete_on_the_real_pipeline(self):
+        project = self.made()
+        path = plan_checks.plan_path(project)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("| ID | Then | Status |\n|---|---|---|\n| F1 | the ending | not run |\n")
+        self.assertFalse(driver._complete(self.batch, self.folder))  # F1 has no result on this ROM yet
+        rom = (project / "build" / "game.gbc").read_bytes()
+        write_recording(project / "artifacts" / "playtests" / "session-1", rom=rom)
+        plan = plan_checks.read_plan(project)
+        playtest.verify(project, plan, hashlib.sha256(rom).hexdigest(), {"F1": "artifacts/playtests/session-1"})
+        self.assertTrue(driver._complete(self.batch, self.folder))
+        (project / "project" / "scene.gbsres").write_text('{"changed": true}')  # the ROM is no longer the sources'
+        self.assertFalse(driver._complete(self.batch, self.folder))
+
+    def test_the_game_is_judged_on_its_own_last_build(self):
         project = self.made()
         complete, state = self.judged()
         self.assertTrue(complete)
