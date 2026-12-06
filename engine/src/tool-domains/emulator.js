@@ -326,21 +326,27 @@ export function registerEmulatorTools(server, context) {
     }
     return judged(undefined, observed);
   }
+  /** What a step tells the agent by default: where play stands and which frames its images are. Each sample's hash,
+   *  the recording's path, the span's frames (the step's own startFrame and frame) and its pins are in
+   *  detail:"full". */
   function compactObservation(observation) {
-    const { fromPrefixPin: _fromPrefixPin, prefixPin: _prefixPin, ...recordingSpan } = observation.recordingSpan ?? {};
     return {
       frame: observation.frame,
       startFrame: observation.startFrame,
       advancedFrames: observation.advancedFrames,
       activeButtons: observation.activeButtons,
       sampledButtons: observation.sampledButtons,
-      samples: observation.samples.map(({ frame, sha256, inputIndex }) => ({
+      samples: observation.samples.map(({ frame, inputIndex }) => ({
         frame,
-        sha256,
         ...(inputIndex === undefined ? {} : { inputIndex }),
       })),
-      ...(observation.recordingSpan === undefined ? {} : { recordingSpan }),
+      ...(observation.recordingSpan === undefined ? {} : { recordingSpan: compactSpan(observation.recordingSpan) }),
     };
+  }
+  /** The recorded actions a step added, named as bindings and reviews take them: the attempt by its session and
+   *  branch. Its path is in emulator_run's result and in the recording's stop. */
+  function compactSpan({ sessionId, branchId, fromActionIndex, toActionIndex, emptyInterval }) {
+    return { sessionId, branchId, fromActionIndex, toActionIndex, ...(emptyInterval ? { emptyInterval } : {}) };
   }
   /** The color correction returned frames get: the Chromatic's when asked and the session runs on color hardware. */
   function frameColors(observation, colorCorrection) {
@@ -389,6 +395,19 @@ export function registerEmulatorTools(server, context) {
       throw error;
     }
   }
+  /** The sheet's labels already name each tile's frame and input, so the compact result says only that it came; its
+   *  layout, hashes and provenance are in detail:"full". */
+  function contactSheetResult(observation, sheet, detail) {
+    if (sheet === undefined) return { status: "omitted", reason: "includeImages:false" };
+    if (detail !== "full") return { status: "available" };
+    return {
+      status: "available",
+      provenance: "emulator-sample-contact-sheet",
+      ...sheet,
+      sampleIndices: observation.samples.map((_, index) => index),
+      extraFramesAdvanced: 0,
+    };
+  }
   function observationResult(
     observation,
     {
@@ -421,18 +440,7 @@ export function registerEmulatorTools(server, context) {
         ...(includeImages && colorCorrection !== undefined ? { colorCorrection: colors } : {}),
       },
       ...(imageLayout === "contact-sheet"
-        ? {
-            contactSheet:
-              images.sheet === undefined
-                ? { status: "omitted", reason: "includeImages:false" }
-                : {
-                    status: "available",
-                    provenance: "emulator-sample-contact-sheet",
-                    ...images.sheet,
-                    sampleIndices: observation.samples.map((_, index) => index),
-                    extraFramesAdvanced: 0,
-                  },
-          }
+        ? { contactSheet: contactSheetResult(observation, images.sheet, detail) }
         : {}),
     });
     for (const png of images.pngs)

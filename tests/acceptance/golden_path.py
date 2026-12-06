@@ -260,20 +260,20 @@ def play(check, studio, rom):
     stepped = studio.engine("chromatic_emulator_step", {"inputs": ROUTE})
     there = studio.engine("chromatic_emulator_debug", {"includeScene": True, "variableIds": []})
     stopped = studio.engine("chromatic_emulator_recording", {"action": "stop", "outcome": "passed"})
-    recording = (booted.get("recording") or {}).get("recordingPath")
+    recording = booted.get("recording") or {}
     check(
         booted.get("romSha256") == rom["sha256"]
         and stepped.get("advancedFrames") == sum(item["frames"] for item in ROUTE)
-        and (stepped.get("recordingSpan") or {}).get("recordingPath") == recording
+        and bool(recording.get("recordingPath") and recording.get("sessionId"))
+        and (stepped.get("recordingSpan") or {}).get("sessionId") == recording["sessionId"]
         and scene_name(there) == "Goal"
-        and bool(recording)
         and stopped.get("status") == "stopped",
         frame=stepped.get("frame"),
         scene=scene_name(there),
         player=(there.get("live") or {}).get("player"),
         stopped=stopped.get("error") or stopped.get("status"),
     )
-    return {"recording": recording, "frame": stepped.get("frame")}
+    return {"recording": recording.get("recordingPath"), "frame": stepped.get("frame")}
 
 
 def scene_name(debugged: dict):

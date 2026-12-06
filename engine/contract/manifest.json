@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.67",
+ "package_version": "2.0.68",
  "distribution_directory_name": "engine",
  "file_count": 426,
  "symlink_count": 0,
- "total_bytes": 33049262,
+ "total_bytes": 33050712,
  "suffix_counts": {
   ".js": 240,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "8d10889cdf101e3457500de43ea3641730997da67c3bdc21532c67924da18e2e",
+ "aggregate_sha256": "890ec4e77aef35c6bfb3894561b9f20d82f3acb150aea4c56bf007cf63d735b5",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3300556,
+   "size": 3300924,
    "mode": "0o644",
-   "sha256": "0f7990b5fa00140b41aea2492af4583f909f15e62628c8b820eb11cae60540c0"
+   "sha256": "5806da68526ba47d47e57713d482525c5243f84961d522fe71ad418684774505"
   },
   {
    "path": "docs/agent-guide.md",
@@ -157,9 +157,9 @@
   {
    "path": "docs/recorded-playtesting.md",
    "type": "file",
-   "size": 15893,
+   "size": 16083,
    "mode": "0o644",
-   "sha256": "985289b18731201a37e9ce09cc0d14bf25e611bbba9637fa0dd78a150718c162"
+   "sha256": "3871f41a8bc1d5a185b3260f9be30ef35c33bf59369f52c1d407142cae2996fd"
   },
   {
    "path": "docs/reviewed-custom-events.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2864,
    "mode": "0o644",
-   "sha256": "55bbe012f26ba69ff2cfeac3afccfbbde83fa39c87c6ba888740649774111006"
+   "sha256": "9c8d947b19c104fe3cd433486453f560a1d55ecce7ec2a282997bdccc6425e0c"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -2558,16 +2558,16 @@
   {
    "path": "src/tool-domains/emulator-schemas.js",
    "type": "file",
-   "size": 6047,
+   "size": 6175,
    "mode": "0o644",
-   "sha256": "0964b23f322b32ff80e106ea6c6090880215bf061836d3ddaf5da514e82d6ba7"
+   "sha256": "fa84dedb75de82bf3d8a4e6f418f48c81c6fed39df2d27930dbefa48d1f9c37a"
   },
   {
    "path": "src/tool-domains/emulator.js",
    "type": "file",
-   "size": 28605,
+   "size": 29369,
    "mode": "0o644",
-   "sha256": "4c5ee361eebbddeb671f0a5d151dfac50f9264e3736f33c63f9f87287752e3ee"
+   "sha256": "7571bedaa34b7a8a104a62930c2544112de8d639735b33b0dd9262f5406dc1e0"
   },
   {
    "path": "src/tool-domains/graphics-schemas.js",

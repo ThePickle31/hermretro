@@ -37,7 +37,7 @@ def check_replay(suite, client_b, rom_b):
 
 def check_same_rom(suite, client_b, rom_b):
     client_b.call(OWNER_B, "emulator_run", {"romPath": rom_b, "recording": {}})
-    played = structured(client_b.call(OWNER_B, "emulator_step", {"inputs": ROUTE}))
+    played = structured(client_b.call(OWNER_B, "emulator_step", {"inputs": ROUTE, "detail": "full"}))
     source = played.get("recordingSpan", {}).get("recordingPath")
     same = client_b.call(OWNER_B, "emulator_replay", {"romPath": rom_b})
     replay = structured(same).get("replay", {})

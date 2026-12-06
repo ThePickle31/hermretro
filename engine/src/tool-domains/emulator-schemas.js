@@ -28,14 +28,14 @@ const emulatorImageOptions = {
     .max(4)
     .optional()
     .describe(
-      "Enlarge returned images 1–4× with square pixels (contact sheets default to 2×); sample hashes stay those of the native frames.",
+      "Enlarge returned images 1–4× with square pixels (contact sheets default to 2×); the sample hashes detail:'full' returns stay those of the native frames.",
     ),
   colorCorrection: emulatorColorCorrection.optional(),
   detail: z
     .enum(["compact", "full"])
     .optional()
     .describe(
-      "compact (default): frame, buttons, samples and, for a recorded step that succeeds, recordingSpan without its pins. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, retained sample paths and a recorded step's prefixPin.",
+      "compact (default): frame, buttons, each sample's frame and, for a recorded step that succeeds, recordingSpan with its session, branch and action indices. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, each sample's hash and retained path, the recording's path, the span's frames and pins, and a contact sheet's layout.",
     ),
 };
 export const emulatorSchemas = {

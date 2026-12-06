@@ -77,12 +77,13 @@ without saying so, so "press A, wait, press A, wait" as separate calls loses
 presses. Put the presses and waits in one list:
 `{"inputs":[{"buttons":["a"],"frames":2},{"buttons":[],"frames":30},{"buttons":["a"],"frames":2},{"buttons":[],"frames":30}]}`.
 
-The result is compact: frame, held and sampled buttons, sample hashes and
-`recordingSpan`, with the image of the last frame. Mark an input `sample:true`
+The result is compact: frame, held and sampled buttons, each sample's frame and
+`recordingSpan` (the attempt's `sessionId` and `branchId`, and the action
+indices the step added), with the image of the last frame. Mark an input `sample:true`
 to also see its last frame (at most 8 samples a call), give `scale` 2–4 for
 larger images, `colorCorrection:"chromatic"` to see a color-hardware session's
 colors as the Chromatic shows them, and `detail:"full"` only when you need ROM,
-runtime, clock or recording state. A step always advances and samples at least
+runtime, clock, recording state or sample hashes. A step always advances and samples at least
 one frame; to only look, use `chromatic_emulator_observe {}`. It is inert: it
 reads the genuine 160 × 144 framebuffer without advancing frames, delivering
 input, or changing a recording. Stopping a recording ends its session: boot
@@ -113,10 +114,11 @@ replay yourself: it replays every bound check on the new ROM and answers
 ([the test plan, replayed](references/recorded-playtesting.md#the-test-plan-replayed)).
 `chromatic_present_game` and `chromatic_build_report` are refused until every
 bound check and F1 pass on the latest build; a build's `testPlan` names the
-checks it left to replay.
+checks it left to replay. A session id names a recording kept where
+`recording:{}` keeps it; for one kept elsewhere, give its `recordingPath`.
 
 ```text
-chromatic_playtest {"action":"bind","check":"T3","recording":"<recordingPath>","toActionIndex":<recordingSpan.toActionIndex>}
+chromatic_playtest {"action":"bind","check":"T3","recording":"<recordingSpan.sessionId>","toActionIndex":<recordingSpan.toActionIndex>}
 chromatic_playtest {}
 ```
 
