@@ -139,3 +139,33 @@ export function unavailableEventMessage(command, where) {
   if (!entry?.unavailable) return undefined;
   return `${where} uses ${command}. ${entry.unavailable} ${deprecatedEventGuidance(command)}`;
 }
+function catalogHolds(condition, args) {
+  if ("parallaxEnabled" in condition || "entityType" in condition || "entityTypeNot" in condition) return true;
+  const value = args[condition.key];
+  if ("soundType" in condition) return true;
+  if ("in" in condition && !condition.in.some((option) => option === value || (option === null && value === undefined)))
+    return false;
+  if ("eq" in condition && value !== condition.eq) return false;
+  if ("ne" in condition && value === condition.ne) return false;
+  if ("gt" in condition && !(value > condition.gt)) return false;
+  if ("gte" in condition && !(value >= condition.gte)) return false;
+  if ("lt" in condition && !(value < condition.lt)) return false;
+  if ("lte" in condition && !(value <= condition.lte)) return false;
+  if ("set" in condition && Boolean(value) !== condition.set) return false;
+  return true;
+}
+export function catalogShown(record, args) {
+  return (record.whenAny ?? [record.when ?? []]).some((alternative) =>
+    alternative.every((condition) => catalogHolds(condition, args)),
+  );
+}
+// The branches the compiler builds: those it declares for these args (a switch's first `choices` cases, no false
+// branch when __disableElse), or every branch of an event the catalog does not know.
+export function compiledBranches(entry, args, children) {
+  return Object.entries(children).filter(([key, events]) => {
+    if (!Array.isArray(events)) return false;
+    if (!entry) return true;
+    const branch = entry.branches?.find((candidate) => candidate.key === key);
+    return branch !== undefined && catalogShown(branch, args);
+  });
+}

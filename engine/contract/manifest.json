@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.72",
+ "package_version": "2.0.73",
  "distribution_directory_name": "engine",
- "file_count": 433,
+ "file_count": 435,
  "symlink_count": 0,
- "total_bytes": 33186491,
+ "total_bytes": 33215826,
  "suffix_counts": {
-  ".js": 247,
+  ".js": 249,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "79ac705d47c6451e398cc28300ae33b2b5b4b5525a009afe336edad976530053",
+ "aggregate_sha256": "c01793eb31b5ee3916c142e9ddee9d8c28b7e4e5b07c9dc5e800d593ebc9cd3b",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3337574,
+   "size": 3352011,
    "mode": "0o644",
-   "sha256": "9fe99d59737f56366872f91b85722474abac70b8c425ce00de8026fdec24f334"
+   "sha256": "2b0480fee09856eab703526942c17d63e4a721398930ea035cfe6b2fb643531d"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2864,
    "mode": "0o644",
-   "sha256": "e93a1df7a89a97eb7fe6bd62ed3c9d286708154df1a5247c67d59c790d282844"
+   "sha256": "17d88bbe9a81a6de90303be9d884edb5a99de98e6974b79ada315e0af34765d2"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1613,9 +1613,9 @@
   {
    "path": "src/debug/live-state.js",
    "type": "file",
-   "size": 12750,
+   "size": 12757,
    "mode": "0o644",
-   "sha256": "bec7d02c26d4893b299e70e5661686214e933a1ba00f3ed0d92371bb9887d3b9"
+   "sha256": "634419a01bc03045421803f6924a99f0fb087d20297790e4be06c5d27dcc17ac"
   },
   {
    "path": "src/debug/reach-goal.js",
@@ -2124,16 +2124,16 @@
   {
    "path": "src/events/event-catalog.js",
    "type": "file",
-   "size": 26142,
+   "size": 24674,
    "mode": "0o644",
-   "sha256": "6ee049ab88160c3c8be17870e6c32028c6e2153555ae6c0658b5ed79abd52935"
+   "sha256": "1d58f12a4e5b2448ee5e620a834279bdd7754a432ffd3f3e4bcdb7bf787fcada"
   },
   {
    "path": "src/events/event-definitions.js",
    "type": "file",
-   "size": 6952,
+   "size": 8556,
    "mode": "0o644",
-   "sha256": "6e1ba84df770855883173761eefd0d62f2f77f3aacc2287948c58e04c87e2586"
+   "sha256": "62e107e91dea5e0bd4a1625cfbe490fd65f479867237fb5c8fec5fa8a42ab897"
   },
   {
    "path": "src/events/gb-studio-events.json",
@@ -2145,9 +2145,16 @@
   {
    "path": "src/events/native-script-events.js",
    "type": "file",
-   "size": 10710,
+   "size": 11156,
    "mode": "0o644",
-   "sha256": "1272fa4e760be67a7797b5979a504711716f04d6984f3fdecbf00ab64412d133"
+   "sha256": "66f1fb896c5c7574d273f413cd1a5033d9ab2f67cab69d4bdbb8ceb02a52038c"
+  },
+  {
+   "path": "src/events/script-timing-warnings.js",
+   "type": "file",
+   "size": 11182,
+   "mode": "0o644",
+   "sha256": "16273b26bd44fde0f919cf09b8b2a49c7f11e4e9e8668056caec475b2085b8f5"
   },
   {
    "path": "src/graphics/background-palettes.js",
@@ -2192,6 +2199,13 @@
    "sha256": "f894cb19f51d4d4a70f6a17d90e8ad6628bee656ec7996978858c043d2fbdd81"
   },
   {
+   "path": "src/graphics/player-bounds.js",
+   "type": "file",
+   "size": 2879,
+   "mode": "0o644",
+   "sha256": "c5a5f037c43aa6244dc8aef088355d1c04e0d5574708d95bebdcdb496980f0bd"
+  },
+  {
    "path": "src/graphics/scene-graphics.js",
    "type": "file",
    "size": 17864,
@@ -2208,9 +2222,9 @@
   {
    "path": "src/graphics/sprite-analysis.js",
    "type": "file",
-   "size": 19578,
+   "size": 19703,
    "mode": "0o644",
-   "sha256": "b9114412c369767d5a8a68fe19ab48a32b09f4528c0d90e48288454e7cc8c37f"
+   "sha256": "8cbc0b82038c10df80355f4838518514383fc9c6025c0ac20763837a62a5d7c1"
   },
   {
    "path": "src/graphics/sprite-preview.js",
@@ -2572,9 +2586,9 @@
   {
    "path": "src/tool-domains/build.js",
    "type": "file",
-   "size": 10478,
+   "size": 10601,
    "mode": "0o644",
-   "sha256": "370a482113937d023f697a404130270b6629017899121de33c82dff015e2686c"
+   "sha256": "8048722b2d16757e7c2c1ce795c49cc79c779a103d2fc9ebdc664c1a1c420a56"
   },
   {
    "path": "src/tool-domains/chromatic.js",
