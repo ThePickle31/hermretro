@@ -366,8 +366,9 @@ export class EmulatorService {
     validateFrames(frames);
     return this.#request(WORKER_METHODS.step, { frames });
   }
-  /** The sole interactive play primitive: exact inputs, exact frames, genuine samples. */
-  async playStep(options, signal) {
+  /** The sole interactive play primitive: exact inputs, exact frames, genuine samples; `watch` (step-watch.js) is
+   *  what the worker checks after each frame, and may end the step early. */
+  async playStep(options, signal, watch) {
     let execution = { status: "pre-execution-rejected" };
     let step;
     let cancellation;
@@ -377,14 +378,14 @@ export class EmulatorService {
       void cancellation.catch(() => undefined);
     };
     try {
-      step = stepInputs(options);
+      step = { ...stepInputs(options), ...(watch === undefined ? {} : { watch }) };
       execution.requestedFrames = step.frames;
       if (signal?.aborted) throw new EmulatorError("The stepped action was cancelled before execution");
       if (!this.active) throw new EmulatorError("No emulator session is running; run a ROM first");
       signal?.addEventListener("abort", cancel, { once: true });
       // No authoritative response means unknown execution, never measured zero.
       execution = { status: "unknown", requestedFrames: step.frames };
-      const result = await this.#request(WORKER_METHODS.playStep, { inputs: step.inputs });
+      const result = await this.#request(WORKER_METHODS.playStep, { inputs: step.inputs, ...(watch && { watch }) });
       validateObservationExecution(result, step);
       execution = {
         status: "completed",

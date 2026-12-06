@@ -1,7 +1,7 @@
 // What the emulator checks of the worker's answers: a step's or an observation's execution and its frames (each sample
 // read back and checked), a replay's report, and what a step that failed tells of what ran.
 import { EmulatorError, EmulatorTimelineError } from "./emulator-errors.js";
-import { MAX_EMULATOR_SAMPLE_BYTES } from "./emulator-limits.js";
+import { MAX_EMULATOR_SAMPLE_BYTES, MAX_EMULATOR_WATCH_EVENTS } from "./emulator-limits.js";
 import { PNG_SIGNATURE } from "../shared/bytes.js";
 import { createHash } from "node:crypto";
 import { validateButtonSet } from "./emulator-validation.js";
@@ -44,20 +44,75 @@ export function validateReplay(result) {
     }
   }
 }
-/** Where each requested sample lands: evenly spaced within its input, ending on the input's last frame. */
-export function sampleFrames(startFrame, inputs) {
+/** Where each requested sample lands: evenly spaced within its input, ending on the input's last frame. A step a watch
+ * stopped (`stopped`) keeps those before the frame it stopped on, and ends with that frame. */
+export function sampleFrames(startFrame, inputs, stopped) {
   const frames = [];
   let inputStart = startFrame;
   for (const [inputIndex, input] of inputs.entries()) {
     for (let index = 1; index <= input.samples; index += 1) {
-      frames.push({ frame: inputStart + Math.floor((index * input.frames) / input.samples), inputIndex });
+      const frame = inputStart + Math.floor((index * input.frames) / input.samples);
+      if (stopped !== undefined && frame >= stopped.frame) break;
+      frames.push({ frame, inputIndex });
     }
+    if (stopped?.inputIndex === inputIndex) return [...frames, { frame: stopped.frame, inputIndex }];
     inputStart += input.frames;
   }
   return frames;
 }
+/** A watched step's answer (step-watch.js): the stop that ended it, on a frame of the input it names, and each logged
+ * change, in frame order within the frames played. The stop, or undefined when the step played every frame. */
+export function watchedStop(result, step) {
+  if (step?.watch === undefined) {
+    if (result?.watch !== undefined) throw new EmulatorError("The step returned a watch it did not ask for");
+    return undefined;
+  }
+  const answer = result?.watch;
+  const inputStart = (index) =>
+    result.startFrame + step.inputs.slice(0, index).reduce((total, input) => total + input.frames, 0);
+  const stopped = answer?.stopped;
+  if (
+    answer === null ||
+    typeof answer !== "object" ||
+    !Number.isSafeInteger(result.startFrame) ||
+    (stopped !== undefined &&
+      !(
+        Number.isSafeInteger(stopped?.stop) &&
+        stopped.stop >= 0 &&
+        stopped.stop < (step.watch.stops?.length ?? 0) &&
+        Number.isSafeInteger(stopped.inputIndex) &&
+        stopped.inputIndex >= 0 &&
+        stopped.inputIndex < step.inputs.length &&
+        Number.isSafeInteger(stopped.frame) &&
+        stopped.frame > inputStart(stopped.inputIndex) &&
+        stopped.frame <= inputStart(stopped.inputIndex + 1)
+      ))
+  ) {
+    throw new EmulatorError("The watched step returned an inconsistent stop");
+  }
+  const end = stopped?.frame ?? inputStart(step.inputs.length);
+  const logs = step.watch.logs ?? [];
+  if (
+    !Array.isArray(answer.events) ||
+    answer.events.length > MAX_EMULATOR_WATCH_EVENTS ||
+    ![undefined, true].includes(answer.eventsTruncated) ||
+    answer.events.some(
+      (event, index) =>
+        !Number.isSafeInteger(event?.frame) ||
+        event.frame <= result.startFrame ||
+        event.frame > end ||
+        (index > 0 && event.frame < answer.events[index - 1].frame) ||
+        !logs.includes(event.probe) ||
+        !Number.isSafeInteger(event.value),
+    )
+  ) {
+    throw new EmulatorError("The watched step returned inconsistent events");
+  }
+  return stopped;
+}
 export function validateObservationExecution(result, step) {
   const sameButtons = (left, right) => [...left].sort().join(",") === [...right].sort().join(",");
+  const stopped = watchedStop(result, step);
   if (
     result === null ||
     typeof result !== "object" ||
@@ -67,7 +122,7 @@ export function validateObservationExecution(result, step) {
     result.startFrame < 0 ||
     !Number.isSafeInteger(result.frame) ||
     result.frame !== result.startFrame + result.advancedFrames ||
-    result.advancedFrames !== (step?.frames ?? 0)
+    result.advancedFrames !== (stopped === undefined ? (step?.frames ?? 0) : stopped.frame - result.startFrame)
   ) {
     throw new EmulatorError("The stepped observation returned inconsistent native-frame or paused-state evidence");
   }
@@ -75,7 +130,8 @@ export function validateObservationExecution(result, step) {
   validateButtonSet(result.appliedButtons);
   if (
     !sameButtons(result.appliedButtons, result.activeButtons) ||
-    (step !== undefined && !sameButtons(result.appliedButtons, step.inputs.at(-1).buttons))
+    (step !== undefined &&
+      !sameButtons(result.appliedButtons, step.inputs[stopped?.inputIndex ?? step.inputs.length - 1].buttons))
   ) {
     throw new EmulatorError("The stepped observation returned inconsistent applied controller input");
   }
@@ -87,7 +143,10 @@ export function validateObservation(paths, result, step) {
     throw new EmulatorError("The stepped observation must contain native 160×144 framebuffers");
   }
   const sameButtons = (left, right) => [...left].sort().join(",") === [...right].sort().join(",");
-  const expected = step === undefined ? [{ frame: result.startFrame }] : sampleFrames(result.startFrame, step.inputs);
+  const expected =
+    step === undefined
+      ? [{ frame: result.startFrame }]
+      : sampleFrames(result.startFrame, step.inputs, watchedStop(result, step));
   const count = expected.length;
   if (!Array.isArray(result.samples) || result.samples.length !== count) {
     throw new EmulatorError("The stepped observation did not return the requested bounded samples");

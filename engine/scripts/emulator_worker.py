@@ -37,6 +37,10 @@ MAX_TIMELINE_CHECKPOINTS = 64
 MAX_STEP_SAMPLES = 8
 MAX_STEP_INPUTS = 64
 MAX_INSPECTION_BYTES = 2048
+MAX_WATCH_PROBES = 16
+MAX_WATCH_STOPS = 8
+MAX_WATCH_TERMS = 4
+MAX_WATCH_EVENTS = 32
 MAX_OAM_OBJECTS = 40
 # The four APU channels: name, NR52 status bit, envelope or output-level register (offset from NR10 at 0xFF10).
 APU_CHANNELS = (("pulse1", 0, 0x02), ("pulse2", 1, 0x07), ("wave", 2, 0x0C), ("noise", 3, 0x11))
@@ -1180,6 +1184,125 @@ def read_recording(root: Path, resolve_path: Any, *, prefix_pin: dict[str, Any] 
     return result
 
 
+class StepWatch:
+    """What a play step watches after every frame: WRAM probes the engine resolved from the build's symbols, the stops
+    that end the step on the frame one becomes true, and the probes whose every change is logged with its frame.
+
+    Each stop is a list of terms that must all hold: a probe's value `eq`, `ne`, `lt` or `gt` a number, the `same` as
+    another probe's, or `changed` since the frame before. Reading memory never changes play, so the journal holds the frames played as any step's."""
+
+    OPERATIONS = {
+        "eq": lambda value, number: value == number,
+        "ne": lambda value, number: value != number,
+        "lt": lambda value, number: value < number,
+        "gt": lambda value, number: value > number,
+    }
+
+    def __init__(self, value: object, *, cgb: bool) -> None:
+        if not isinstance(value, dict) or "probes" not in value or set(value) - {"probes", "stops", "logs"}:
+            raise RequestValidationError("A play step's watch has probes, and stops or logs")
+        probes = value["probes"]
+        if not isinstance(probes, list) or not 1 <= len(probes) <= MAX_WATCH_PROBES:
+            raise RequestValidationError(f"A play step watches 1 to {MAX_WATCH_PROBES} probes")
+        self.probes = [self.probe(item, index) for index, item in enumerate(probes)]
+        stops = value.get("stops", [])
+        if not isinstance(stops, list) or len(stops) > MAX_WATCH_STOPS:
+            raise RequestValidationError(f"A play step has at most {MAX_WATCH_STOPS} stops")
+        self.stops = [self.stop(item, index) for index, item in enumerate(stops)]
+        logs = value.get("logs", [])
+        if (not isinstance(logs, list) or len(set(logs)) != len(logs)
+                or any(isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(self.probes)
+                       for index in logs)):
+            raise RequestValidationError("A play step logs distinct probes by their index")
+        if not self.stops and not logs:
+            raise RequestValidationError("A play step's watch needs a stop or a logged probe")
+        self.logs = logs
+        self.cgb = cgb
+        self.values: list[int] = []
+        self.holding: list[bool] = []
+        self.events: list[dict[str, int]] = []
+        self.truncated = False
+        self.stopped: dict[str, int] | None = None
+
+    @staticmethod
+    def probe(item: object, index: int) -> dict[str, Any]:
+        if not isinstance(item, dict) or set(item) != {"address", "length", "signed"}:
+            raise RequestValidationError(f"Watch probe {index} requires address, length and signed")
+        try:
+            length = bounded_integer(item["length"], f"watch probe {index} length", 1, 3)
+            address = bounded_integer(item["address"], f"watch probe {index} address", 0xC000, 0xE000 - length)
+        except ValueError as error:
+            raise RequestValidationError(str(error)) from error
+        if not isinstance(item["signed"], bool):
+            raise RequestValidationError(f"Watch probe {index} signed must be true or false")
+        return {"address": address, "length": length, "signed": item["signed"]}
+
+    def stop(self, item: object, index: int) -> list[dict[str, Any]]:
+        if not isinstance(item, list) or not 1 <= len(item) <= MAX_WATCH_TERMS:
+            raise RequestValidationError(f"Watch stop {index} requires 1 to {MAX_WATCH_TERMS} terms")
+        fields = {"changed": {"probe", "op"}, "same": {"probe", "op", "other"}}
+        for term in item:
+            op = term.get("op") if isinstance(term, dict) else None
+            if (not isinstance(term, dict) or (op not in fields and op not in self.OPERATIONS)
+                    or set(term) != fields.get(op, {"probe", "op", "value"})
+                    or any(not self.probe_index(term[key]) for key in ("probe", "other") if key in term)
+                    or ("value" in term and (isinstance(term["value"], bool) or not isinstance(term["value"], int)))):
+                raise RequestValidationError(f"Watch stop {index} has a term that is not a probe compared or changed")
+        return item
+
+    def probe_index(self, value: object) -> bool:
+        return not isinstance(value, bool) and isinstance(value, int) and 0 <= value < len(self.probes)
+
+    def read(self, memory: Any) -> list[int]:
+        """Each probe's value now, read from WRAM as the engine's own reads take it: on a Game Boy Color, bank 0 below
+        0xD000 and bank 1 from there."""
+        values = []
+        for probe in self.probes:
+            raw = bytes(
+                int(memory[(1 if address >= 0xD000 else 0, address) if self.cgb else address])
+                for address in range(probe["address"], probe["address"] + probe["length"])
+            )
+            values.append(int.from_bytes(raw, "little", signed=probe["signed"]))
+        return values
+
+    def holds(self, stop: list[dict[str, Any]], values: list[int], before: list[int]) -> bool:
+        return all(
+            values[term["probe"]] != before[term["probe"]] if term["op"] == "changed"
+            else values[term["probe"]] == values[term["other"]] if term["op"] == "same"
+            else self.OPERATIONS[term["op"]](values[term["probe"]], term["value"])
+            for term in stop
+        )
+
+    def start(self, memory: Any) -> None:
+        """Read the probes before the step's first frame: a stop already true there must become true again to fire."""
+        self.values = self.read(memory)
+        self.holding = [self.holds(stop, self.values, self.values) for stop in self.stops]
+
+    def frame(self, memory: Any, frame: int, input_index: int) -> bool:
+        """Read the probes after `frame`, log each watched change, and say whether a stop became true on it."""
+        values = self.read(memory)
+        for index in self.logs:
+            if values[index] != self.values[index]:
+                if len(self.events) < MAX_WATCH_EVENTS:
+                    self.events.append({"frame": frame, "probe": index, "value": values[index]})
+                else:
+                    self.truncated = True
+        holding = [self.holds(stop, values, self.values) for stop in self.stops]
+        for index, (now, before) in enumerate(zip(holding, self.holding, strict=True)):
+            if now and not before:
+                self.stopped = {"stop": index, "frame": frame, "inputIndex": input_index}
+                break
+        self.values, self.holding = values, holding
+        return self.stopped is not None
+
+    def result(self) -> dict[str, Any]:
+        return {
+            **({"stopped": self.stopped} if self.stopped is not None else {}),
+            "events": self.events,
+            **({"eventsTruncated": True} if self.truncated else {}),
+        }
+
+
 class ReplayComparison:
     """A recorded attempt's frames, compared in order with the same moments of a replay of its inputs.
 
@@ -1416,8 +1539,9 @@ class EmulatorWorker:
         return value
 
     def advance(self, frames: int, *, source: str = "manual", initial: bool = False,
-                on_frame: Any = None) -> None:
-        """Play frames. `on_frame(frame, pixels)` sees each one with its RGBA SHA-256; True stops after it."""
+                on_frame: Any = None, until: Any = None) -> None:
+        """Play frames. `on_frame(frame, pixels)` sees each one with its RGBA SHA-256; True stops after it. `until()`
+        is asked after each frame, without its pixels; True stops after it too."""
         if frames == 0:
             return
         self.require_mutable()
@@ -1467,6 +1591,8 @@ class EmulatorWorker:
                 if not alive:
                     raise RuntimeError("The emulator stopped while advancing frames")
                 if on_frame is not None and on_frame(self.frame, pixels):
+                    break
+                if until is not None and until():
                     break
             # The historical clock-source helper may leave an uncommitted
             # prefix in archive regressions. No live request schedules it.
@@ -1738,8 +1864,8 @@ class EmulatorWorker:
     @staticmethod
     def step_inputs(params: object) -> list[dict[str, Any]]:
         """The validated ordered inputs of one play step: each a full held-button set, its frames and samples."""
-        if not isinstance(params, dict) or set(params) != {"inputs"}:
-            raise RequestValidationError("A play step accepts only an ordered inputs list")
+        if not isinstance(params, dict) or "inputs" not in params or set(params) - {"inputs", "watch"}:
+            raise RequestValidationError("A play step accepts only an ordered inputs list and a watch")
         inputs = params["inputs"]
         if not isinstance(inputs, list) or not 1 <= len(inputs) <= MAX_STEP_INPUTS:
             raise RequestValidationError(f"A play step requires 1 to {MAX_STEP_INPUTS} inputs")
@@ -1768,12 +1894,20 @@ class EmulatorWorker:
         # Validate the entire request before controller events, ticks, encoding,
         # or journal effects. Unknown/legacy fields never silently change play.
         inputs = self.step_inputs(params)
+        watch = StepWatch(params["watch"], cgb=self.cgb) if "watch" in params else None
         frames = sum(item["frames"] for item in inputs)
         try:
             self.require_mutable()
             self.require_paused()
         except RuntimeError as error:
             raise RequestValidationError(str(error)) from error
+        watched = None
+        if watch is not None:
+            memory = self.require_emulator().memory
+            watch.start(memory)
+
+            def watched() -> bool:
+                return watch.frame(memory, self.frame, input_index)
         start_frame = self.frame
         original_buttons = set(self.active_buttons)
         applied_buttons: set[str] | None = None
@@ -1787,14 +1921,17 @@ class EmulatorWorker:
                 applied_buttons = set(self.active_buttons)
                 input_start = self.frame
                 count = item["samples"]
-                if count == 0:
-                    self.advance(item["frames"])
-                for index in range(1, count + 1):
-                    # Positive, strictly increasing integer offsets always include
-                    # the input's exact endpoint; no sample is borrowed from another call.
-                    target = input_start + index * item["frames"] // count
-                    self.advance(target - self.frame)
-                    samples.append({**self.frame_sample(), "inputIndex": input_index})
+                # Positive, strictly increasing integer offsets always include
+                # the input's exact endpoint; no sample is borrowed from another call.
+                targets = [input_start + index * item["frames"] // count for index in range(1, count + 1)]
+                for target in targets or [input_start + item["frames"]]:
+                    self.advance(target - self.frame, until=watched)
+                    if count or (watch is not None and watch.stopped is not None):
+                        samples.append({**self.frame_sample(), "inputIndex": input_index})
+                    if watch is not None and watch.stopped is not None:
+                        break
+                if watch is not None and watch.stopped is not None:
+                    break
         except Exception as error:
             unknown = native_accounting_error(error)
             if unknown is not None:
@@ -1827,7 +1964,8 @@ class EmulatorWorker:
             ) from error
         return {**self.state(), "startFrame": start_frame,
                 "advancedFrames": self.frame - start_frame,
-                "appliedButtons": sorted(inputs[-1]["buttons"]), "samples": samples}
+                "appliedButtons": sorted(inputs[input_index]["buttons"]), "samples": samples,
+                **({"watch": watch.result()} if watch is not None else {})}
 
     def observe(self, params: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(params, dict) or params:

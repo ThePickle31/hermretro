@@ -287,6 +287,25 @@ export class SourceDebugContext {
     }
     return [];
   }
+  /** What a step's watch reads (step-watch.js): the scene pointer and where each scene is, the variables selected as
+   *  emulator_debug selects them, and the live symbols, or why this build has none. */
+  watchSymbols() {
+    return {
+      sceneAddress: this.#manifest.currentSceneAddress,
+      scenes: this.#manifest.scenes.map(({ sceneId, sceneSymbol: symbol, bank, address }) => ({
+        name: this.#snapshot.scenesById.get(sceneId)?.name,
+        symbol,
+        bank,
+        address,
+      })),
+      variable: (selector) => {
+        const [id] = this.#selectedVariables({ variableNames: [selector] }).ids;
+        return { name: this.#snapshot.variablesById.get(id).name, address: this.#variables.get(id).address };
+      },
+      live: this.#live.reason === undefined ? this.#live.addresses : undefined,
+      liveReason: this.#live.reason,
+    };
+  }
   #authoredVariables() {
     return boundedList([...this.#snapshot.variablesById.values()].map(variableLabel));
   }

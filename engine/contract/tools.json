@@ -1746,7 +1746,7 @@
     {
       "name": "emulator_step",
       "title": "Play exact frames and observe the result",
-      "description": "Hold exact button sets for exact native frames and return genuine sampled PNGs. Give buttons and frames for one held set, or inputs for an ordered sequence run in this one call (at most 64 inputs, 3,600 frames and 8 samples in all): send a press, wait and press again as one inputs list, not as repeated identical calls. Each set is complete: buttons persist after the call, the same set does not release/repress them, and [] is neutral. Nothing advances between calls. By default the last frame is sampled and the result is compact; ask for more samples with sampleCount or sample:true, larger images with scale, or every field with detail:'full'. Optional imageLayout:'contact-sheet' lays out the SAME samples with frame/input labels, adding no steps or captures. To see the player, actors, dialogue or variables after the inputs, add debug (emulator_debug's selectors) instead of calling emulator_debug after the step. Errors separate confirmed execution from image delivery: never repeat input merely to recover an image. To look without advancing, use emulator_observe. After emulator_recording stop, steps are refused until emulator_run boots again or emulator_replay, given the recordingPath and branchId stop returned, continues from the recording. colorCorrection:'chromatic' shows color-hardware frames as the Chromatic does.",
+      "description": "Hold exact button sets for exact native frames and return genuine sampled PNGs. Give buttons and frames for one held set, or inputs for an ordered sequence run in this one call (at most 64 inputs, 3,600 frames and 8 samples in all): send a press, wait and press again as one inputs list, not as repeated identical calls. Each set is complete: buttons persist after the call, the same set does not release/repress them, and [] is neutral. Nothing advances between calls. By default the last frame is sampled and the result is compact; ask for more samples with sampleCount or sample:true, larger images with scale, or every field with detail:'full'. Optional imageLayout:'contact-sheet' lays out the SAME samples with frame/input labels, adding no steps or captures. To see the player, actors, dialogue or variables after the inputs, add debug (emulator_debug's selectors) instead of calling emulator_debug after the step. To play until something happens (a scene starts, a text box shows, a variable or the player's position crosses a value), give until with long inputs instead of stepping a few frames at a time; watch reports the scene and variable changes with their frames. Errors separate confirmed execution from image delivery: never repeat input merely to recover an image. To look without advancing, use emulator_observe. After emulator_recording stop, steps are refused until emulator_run boots again or emulator_replay, given the recordingPath and branchId stop returned, continues from the recording. colorCorrection:'chromatic' shows color-hardware frames as the Chromatic does.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -1868,6 +1868,134 @@
               },
               "includeScene": {
                 "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "until": {
+            "description": "Stop on the first frame one of these becomes true, and sample that frame; the inputs after it are not played. One already true when the step starts must become true again. stopped names which, by its index, and the frame. A scene: 'changes' or the name of the scene that starts; dialogue:'shown'; a variable equals, notEquals, below, above a value or changes; the player's x or y below or above a pixel. Needs source mode.",
+            "minItems": 1,
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "scene": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "description": "'changes' for any scene change, or the name or symbol of the scene that starts."
+                    }
+                  },
+                  "required": [
+                    "scene"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "dialogue": {
+                      "type": "string",
+                      "const": "shown",
+                      "description": "A dialogue's window is up with its text drawn."
+                    }
+                  },
+                  "required": [
+                    "dialogue"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "variable": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "description": "The variable's name or symbol."
+                    },
+                    "equals": {
+                      "type": "integer",
+                      "minimum": -32768,
+                      "maximum": 32767
+                    },
+                    "notEquals": {
+                      "type": "integer",
+                      "minimum": -32768,
+                      "maximum": 32767
+                    },
+                    "below": {
+                      "type": "integer",
+                      "minimum": -32768,
+                      "maximum": 32767
+                    },
+                    "above": {
+                      "type": "integer",
+                      "minimum": -32768,
+                      "maximum": 32767
+                    },
+                    "changes": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "variable"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "player": {
+                      "type": "string",
+                      "enum": [
+                        "x",
+                        "y"
+                      ],
+                      "description": "The player's x or y, in pixels."
+                    },
+                    "below": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2047
+                    },
+                    "above": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2047
+                    }
+                  },
+                  "required": [
+                    "player"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "watch": {
+            "description": "Report what changed during the step in events, each with its frame: the scene, variables or both. Needs source mode.",
+            "type": "object",
+            "properties": {
+              "scene": {
+                "description": "Report each scene that starts.",
+                "type": "boolean",
+                "const": true
+              },
+              "variableNames": {
+                "description": "Report each change of these variables, by name or symbol.",
+                "minItems": 1,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                }
               }
             },
             "additionalProperties": false

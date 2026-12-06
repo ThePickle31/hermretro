@@ -2,6 +2,7 @@
 // in one at a time, its cancellation and closing, and what the session's builds left for it (source debug contexts and
 // linker symbols, by ROM). The tools drive the emulator only through it.
 import { createSourceDebugContext } from "../debug/source-debug.js";
+import { compileStepWatch } from "../debug/step-watch.js";
 import { EmulatorService } from "./emulator.js";
 import { PlaytestError } from "./playtest-errors.js";
 import { SourceDebugError } from "../debug/source-debug-error.js";
@@ -322,13 +323,22 @@ export class EmulatorSession {
   }
 
   async inspectSource(input, reads = this.#service) {
+    return this.#sourceDebug().inspect(reads, input);
+  }
+
+  /** A step's until conditions and watch, compiled for the worker from this session's build (step-watch.js). */
+  stepWatch(request) {
+    return compileStepWatch(request, this.#sourceDebug().watchSymbols());
+  }
+
+  #sourceDebug() {
     if (this.#activeSourceDebug === undefined) {
       throw new PlaytestError(
         "SOURCE_DEBUG_DISABLED",
         "This emulator session runs without source debugging. Rebuild with rom_build (it captures debug artifacts unless captureDebugArtifacts is false) and start the ROM it returns with emulator_run.",
       );
     }
-    return this.#activeSourceDebug.inspect(reads, input);
+    return this.#activeSourceDebug;
   }
 
   /**

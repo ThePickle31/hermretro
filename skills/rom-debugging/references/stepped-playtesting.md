@@ -81,6 +81,8 @@ ordered `inputs` list, never both:
 | `imageLayout` | Optional, `individual` (default) or `contact-sheet`. The sheet labels the same requested samples in memory; it adds no frames, captures, or file writes. |
 | `detail` | Optional, `compact` (default) or `full`. |
 | `debug` | Optional, source mode only: the live state on the last frame, read as `chromatic_emulator_debug` reads it. Takes its selectors (`actors`, `variableNames`, `variableIds`, `includeScene`); `{}` returns `live` and the scene, and only named variables are reported. |
+| `until` | Optional, source mode only: 1–8 conditions; the step stops on the first frame one becomes true and samples it ([play until something happens](#play-until-something-happens)). |
+| `watch` | Optional, source mode only: `scene:true` and `variableNames` (1–8); each change during the step comes back in `events` with its frame. |
 
 A call returns at most 8 samples. The held set persists after the call. Sending
 the same set again does not release and re-press those buttons. To release a
@@ -158,6 +160,30 @@ or deliberately start a new attempt.
 If cancellation cleanup also fails, `cleanup` reports that separately without
 discarding the execution result. Resolve cleanup before starting more work in
 that session.
+
+## Play until something happens
+
+To wait for a moment (a scene starts, a text box shows, a variable such as lives
+changes, the player passes a position), give `until` and inputs long enough to
+reach it, instead of stepping a few frames at a time and checking after each:
+
+```text
+chromatic_emulator_step {"inputs":[{"buttons":["right"],"frames":600}],"until":[{"scene":"changes"},{"variable":"Lives","below":3}],"watch":{"variableNames":["Score"]}}
+```
+
+The step stops on the first frame a condition becomes true, samples that frame
+and plays none of the inputs after it; `stopped` names the condition (`until`,
+its index) and the frame. A condition already true when the step starts must
+become false and true again. Without `stopped`, every frame was played and none
+happened. The conditions: `{"scene":"changes"}`, or a scene's name for the
+scene that starts; `{"dialogue":"shown"}`, a text box up with its text drawn;
+`{"variable":"<name>"}` with one of `equals`, `notEquals`, `below`, `above`
+or `changes:true`; `{"player":"x"}` or `"y"` with `below` or `above` a pixel.
+A condition that guards the run, such as lives below their start, stops the
+step where it breaks. `watch` reports, in `events`, each scene that starts and
+each change of the named variables during the step, with its frame. Both read
+the game's memory after every frame and need source mode; the recording holds
+the frames played as any step's, so it replays the same.
 
 ## Diagnose, edit, and retest
 

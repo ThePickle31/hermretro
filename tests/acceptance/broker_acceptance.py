@@ -44,6 +44,7 @@ from tests.acceptance import (  # noqa: E402 - direct script entry point
     replay,
     tool_friction,
     update,
+    watches,
 )
 from tests.acceptance.fixture import HANDOFF, RUN_SECONDS, BrokerRun  # noqa: E402 - direct script entry point
 
@@ -141,6 +142,7 @@ def exercise(suite):
         debugging.check_live_state(suite, client_b)
         debugging.check_debug_defaults(suite, client_b)
         debugging.check_step_live_state(suite, client_b)
+        watches.check_step_watch(suite, client_b)
         debugging.check_debug_fallbacks(suite, client_b)
         recovery.check_watched_folder_replaced(suite, client_b)
         playtest.check_playtest(suite, client_b)
