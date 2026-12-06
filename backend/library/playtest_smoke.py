@@ -8,7 +8,10 @@ from .playtest import engine_answer
 TOO_HARD_SURVIVAL = 0.5
 TOO_HARD_WINDOW = 2
 SEVERITY = {"passed": 0, "error": 1, "failed": 2}
-TOO_HARD = "Only routes with frame-perfect timing reach it: widen the gap, slow the hazard or move the pickup."
+TOO_HARD = (
+    "The route found has too little margin: under half its trials survive late inputs, or its narrowest window is "
+    "under 2 frames. Widen the gap, slow the hazard or move the pickup."
+)
 
 
 def request(rom: Path, bindings: list[dict]) -> dict:
@@ -77,7 +80,7 @@ def _step(binding: dict, step: dict, number: int) -> dict:
     reason, best, tight = step.get("reason"), step.get("best"), step.get("tightRoutes")
     problem = f"No route was found ({reason}): give the step budget extended or a toward, or verify it yourself."
     if tight:
-        problem = f"No route was found ({reason}); {tight} reached the goal with frame-perfect timing only."
+        problem = f"No route was found ({reason}); {tight} reached the goal but failed the 2-frame reaction probe."
     entry = {**_entry(binding, "error", "unjudged", problem), "why": reason, "step": number}
     return {**entry, **({"tightRoutes": tight} if tight else {}), **({"best": best} if best else {})}
 

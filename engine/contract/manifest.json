@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 435,
  "symlink_count": 0,
- "total_bytes": 33215826,
+ "total_bytes": 33215777,
  "suffix_counts": {
   ".js": 249,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "c01793eb31b5ee3916c142e9ddee9d8c28b7e4e5b07c9dc5e800d593ebc9cd3b",
+ "aggregate_sha256": "1cc28a7439ed9e4fd46c3e4ded76a5787e0595621ccc143982107405849ae520",
  "entries": [
   {
    "path": "LICENSE",
@@ -129,9 +129,9 @@
   {
    "path": "docs/architecture.md",
    "type": "file",
-   "size": 23862,
+   "size": 23922,
    "mode": "0o644",
-   "sha256": "c680f124dc930b65b0885d8ddb2eba18f9502cc4e7fec37eb828507246194647"
+   "sha256": "e0103fe5354089bfda9907ede7e9a121130d8bb424c5697533f0d67df5af90dc"
   },
   {
    "path": "docs/chromatic-device-testing.md",
@@ -1060,9 +1060,9 @@
   {
    "path": "scripts/emulator_worker.py",
    "type": "file",
-   "size": 235030,
+   "size": 234921,
    "mode": "0o755",
-   "sha256": "e516282a73a47f968d66a250023a4739d977801fc0893464f90d647b1c0b45f5"
+   "sha256": "84c775d8153b77e20bbfc4268dbe3a2a322c9df548b0c8dafcfbcdcbb72af49b"
   },
   {
    "path": "scripts/node-releases.tsv",

@@ -2121,7 +2121,7 @@ class TileSet:
         self.cut = dict.fromkeys(TILE_KINDS, 0)
 
     def add(self, image: Any, tile: dict[str, Any]) -> None:
-        shown = (rgba_digest(image), *(tile.get(name) for name in ("kind", "scene", "from", "probe", "value")))
+        shown = (rgba_digest(image), *(tile.get(name) for name in ("frame", "kind", "scene", "from", "probe", "value")))
         if shown in self.seen:
             return
         self.seen.add(shown)
@@ -2164,20 +2164,17 @@ class TileWatch:
         self.shoot(events, step, frame, scene)
 
     def settle(self, step: int, end: int, guard: Callable[[], None]) -> None:
-        kept, scene = (self.values, self.entered, self.loaded), self.values[self.reads.scene]
+        scene = self.values[self.reads.scene]
         for frame in range(end + 1, end + SCENE_SHOT_FRAMES + 1):
             if self.entered is None:
-                break
+                return
             guard()
             self.emulator.tick(1, True, False)
             before, self.values = self.values, self.reads.watch.read(self.memory)
             if self.values[self.reads.scene] != scene:
-                break
+                return
             if self.settled(self.values, before, frame):
                 self.shoot([{"kind": "scene"}], step, frame, scene)
-        self.values = kept[0]
-        if scene not in self.tiles.shot:
-            self.entered, self.loaded = kept[1:]
 
     def shoot(self, events: list[dict[str, Any]], step: int, frame: int, scene: int) -> None:
         if events and events[0]["kind"] == "scene":
@@ -2241,7 +2238,7 @@ class GoalRun:
             return {"id": check["id"], "problem": "failed", "error": utf16_prefix(str(error), 500)}
 
     def steps(self, check: dict[str, Any]) -> list[dict[str, Any]]:
-        start, frame, answers = self.power_on, SMOKE_BOOT_FRAMES, []
+        start, frame, answers, played = self.power_on, SMOKE_BOOT_FRAMES, [], 1
         self.load(start)
         tiles = TileWatch(self.emulator, self.reads, self.tiles, check["id"], frame)
         try:
@@ -2254,8 +2251,9 @@ class GoalRun:
                     break
                 frame += answer["frames"]
                 if answer["frames"]:
-                    start = self.follow(plan, start, answer["inputs"], tiles, number)
-                    tiles.settle(number, frame, self.guard)
+                    start, played = self.follow(plan, start, answer["inputs"], tiles, number), number
+            self.load(start)
+            tiles.settle(played, frame, self.guard)
         except GoalTimeLimit:
             if len(answers) < len(check["steps"]):
                 answers.append({"outcome": "interrupted", "start": frame})

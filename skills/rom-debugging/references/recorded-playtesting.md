@@ -205,11 +205,12 @@ chromatic_playtest {"action":"bind","check":"T3","reach":[{"goal":{"scene":"Leve
   in emulated frames (normal 360,000, extended 1,440,000), so a build gets the
   same verdict on any computer.
 - `passed` gives `frames` and the narrowest `margins`. `failed` has `reason`
-  `tooHard`: the route found has only frame-perfect timing (under half its
-  trials survive inputs up to 4 frames late, or a window under 2 frames);
-  widen the gap, slow the hazard or move the pickup. `error` has `reason`
-  `unjudged` (`why`: no route found, with `tightRoutes` when some needed
-  frame-perfect timing, margins not measured, the run's time limit, or an
+  `tooHard`: the route found has too little margin (under half its trials
+  survive inputs up to 4 frames late, or its narrowest window is under 2
+  frames); widen the gap, slow the hazard or move the pickup. `error` has
+  `reason` `unjudged` (`why`: no route found, with `tightRoutes` when some
+  reached the goal but failed the 2-frame reaction probe, margins not
+  measured, the run's time limit, or an
   avoid true where the step starts), `stale` or `unavailable` (no source
   debugging for this ROM, or a live read the step needs). `step` names the
   step that decided, `best` how far an unfinished search got. A search that

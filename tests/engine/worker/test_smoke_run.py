@@ -51,6 +51,12 @@ class RenderedGame(reach.StandInGame):
         self.stopped = True
 
 
+class PlayerScreen(StandInScreen):
+    @property
+    def image(self):
+        return type(super().image)(self.game.frame_count << 16 | self.game.read(reach.PLAYER_X))
+
+
 def one_way_door(game: reach.StandInGame) -> None:
     if "right" in game.held:
         game.write(reach.PLAYER_X, min(reach.CORRIDOR_PIXELS * 32, game.read(reach.PLAYER_X) + 32), 2)
@@ -135,7 +141,7 @@ class GoalRunTests(unittest.TestCase):
             tiles,
             [
                 ("scene", 1, BOOT + 1, reach.HALL),
-                ("scene", 1, door + DOOR_FADE_FRAMES, reach.DOOR),
+                ("scene", 2, door + DOOR_FADE_FRAMES, reach.DOOR),
                 ("pickup", 2, oil, reach.DOOR),
                 ("transition", 1, door, reach.DOOR),
             ],
@@ -143,7 +149,7 @@ class GoalRunTests(unittest.TestCase):
         self.assertEqual([shown_frame(tile) for tile in sheet["tiles"]], [frame for _, _, frame, _ in tiles])
         self.assertEqual(sheet["tiles"][-1]["from"], reach.HALL)
         self.assertEqual((sheet["tiles"][2]["probe"], sheet["tiles"][2]["value"]), (1, 1))
-        self.assertEqual(sum(game.rendered), oil - BOOT + DOOR_FADE_FRAMES)
+        self.assertEqual(sum(game.rendered), oil - BOOT)
         self.assertEqual(sheet["cut"], dict.fromkeys(worker_module.TILE_KINDS, 0))
         for tile in sheet["tiles"]:
             png = base64.b64decode(tile["pngBase64"])
@@ -197,7 +203,9 @@ class GoalRunTests(unittest.TestCase):
         (passed, avoided), sheet = goal_run(game, ("T5", [in_hall]), ("T6", [AT_DOOR, in_hall]))
         self.assertEqual(passed["steps"], [{"outcome": "found", "frames": 0, "start": BOOT}])
         self.assertEqual(avoided["steps"], [{"outcome": "avoidAtStart", "start": BOOT}])
-        self.assertEqual((any(game.rendered), sheet["tiles"]), (False, []))
+        self.assertEqual(
+            [(tile["kind"], tile["scene"], tile["frame"]) for tile in sheet["tiles"]], [("scene", reach.HALL, BOOT + 1)]
+        )
 
     def test_the_first_step_starts_after_the_boot_frames_so_startup_values_are_set(self):
         def lives_set_at_startup(game: reach.StandInGame) -> None:
@@ -238,6 +246,22 @@ class GoalRunTests(unittest.TestCase):
         scenes = [(tile["scene"], tile["frame"]) for tile in sheet["tiles"] if tile["kind"] == "scene"]
         self.assertEqual(scenes, [(reach.HALL, BOOT + 1), (reach.DOOR, door + DOOR_FADE_FRAMES)])
 
+    def test_a_scene_still_settling_is_shown_as_the_next_step_plays_it(self):
+        game = new_game()
+        game._screen = PlayerScreen(game)
+        entry, slack = reach.DOOR_PIXELS * 32, 3 * 32
+        stand_still = step(
+            [reach.level({"probe": 2, "op": "gt", "value": entry + slack})],
+            1,
+            watched=(reach.LIVES_PROBE, reach.probe(reach.PLAYER_X, 2)),
+            survives=30,
+        )
+        (check,), sheet = goal_run(game, ("T1", [AT_DOOR, stand_still]))
+        self.assertEqual([found["outcome"] for found in check["steps"]], ["found", "found"])
+        door = next(tile for tile in sheet["tiles"] if tile["scene"] == reach.DOOR and tile["kind"] == "scene")
+        self.assertEqual(door["step"], 2)
+        self.assertLessEqual(shown_frame(door) & 0xFFFF, entry + slack)
+
     def test_a_scene_loading_without_a_fade_read_settles_after_loading_ends(self):
         tiles = {**{key: value for key, value in TILES.items() if key != "fade"}}
         tiles["loading"] = [{"probe": 3, "op": "ne", "value": 0}]
@@ -256,14 +280,14 @@ class TileSetTests(unittest.TestCase):
         with mock.patch.object(worker_module, "MAX_SMOKE_TILES", 3):
             for frame, kind in enumerate(kinds):
                 tiles.add(StandInScreen(mock.Mock(frame_count=frame)).image, {"kind": kind, "frame": frame})
-            tiles.add(StandInScreen(mock.Mock(frame_count=3)).image, {"kind": "scene", "frame": 6})
+            tiles.add(StandInScreen(mock.Mock(frame_count=3)).image, {"kind": "scene", "frame": 3})
         sheet = tiles.result()
         self.assertEqual(
             [(tile["kind"], tile["frame"]) for tile in sheet["tiles"]], [("scene", 3), ("scene", 5), ("death", 2)]
         )
         self.assertEqual(sheet["cut"], {"scene": 0, "death": 0, "pickup": 1, "transition": 2})
 
-    def test_events_on_the_same_frame_each_keep_a_tile_and_a_repeated_event_does_not(self):
+    def test_each_event_occurrence_keeps_a_tile_and_the_same_one_twice_does_not(self):
         tiles = worker_module.TileSet(set())
         image = StandInScreen(mock.Mock(frame_count=7)).image
         events = [
@@ -272,8 +296,10 @@ class TileSetTests(unittest.TestCase):
             {"kind": "pickup", "probe": 2, "value": 1},
         ]
         for event in [*events, events[1]]:
-            tiles.add(image, {**event, "scene": 4})
-        self.assertEqual([tile["kind"] for tile in tiles.result()["tiles"]], ["scene", "pickup", "pickup"])
+            tiles.add(image, {**event, "scene": 4, "frame": 7})
+        tiles.add(image, {**events[1], "scene": 4, "frame": 90})
+        shown = [(tile["kind"], tile["frame"]) for tile in tiles.result()["tiles"]]
+        self.assertEqual(shown, [("scene", 7), ("pickup", 7), ("pickup", 7), ("pickup", 90)])
 
 
 class SmokeRunTests(unittest.TestCase):

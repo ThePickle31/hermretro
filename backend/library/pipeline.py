@@ -31,9 +31,9 @@ FIX = (
     "made on purpose, bind the check again: its new reach steps, or a new recording."
 )
 JUDGE = (
-    "Fix what chromatic_playtest said about each check it could not judge and run it again; a check no run can "
-    'judge is unbound (chromatic_playtest {"action":"unbind"}) and verified by hand, its recording given as its '
-    "evidence in chromatic_build_report."
+    "Fix what chromatic_playtest said about each check it could not judge and run it again, or verify it yourself "
+    "on this ROM and give the recording that shows it as that check's evidence in chromatic_build_report; its "
+    "binding stays for the next build."
 )
 BIND_FINISH = (
     f"Play {plan_checks.FINISH_CHECK} as the test plan says from a fresh boot (chromatic_emulator_run restart:true, "

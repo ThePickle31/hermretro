@@ -109,7 +109,7 @@ class GoalRuns(PlaytestCase):
         self.assertEqual(
             (entry["why"], entry["tightRoutes"], entry["best"]), ("noNewStates", 2, {"scene": "Hall", "frames": 90})
         )
-        self.assertIn("frame-perfect", entry["problems"][0])
+        self.assertIn("2-frame reaction probe", entry["problems"][0])
 
     def test_a_step_judged_before_the_time_limit_keeps_its_verdict(self):
         self.goal("T1", [TO_HALL, OIL])
