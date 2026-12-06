@@ -1,9 +1,10 @@
 import path from "node:path";
-import { SCRIPT_KEYS, MAXIMUM_EVENT_DEPTH } from "./native-script-events.js";
+import { SCRIPT_KEYS, MAXIMUM_EVENT_DEPTH, DEFERRED_SCRIPT_EVENTS } from "./native-script-events.js";
 import { supplementalResources } from "../world/world-script-graph.js";
 import { isObject } from "../shared/values.js";
 import { GameStudioProjectError } from "../project/project-error.js";
-import { eventCatalog } from "./event-definitions.js";
+import { catalogShown, compiledBranches, eventCatalog } from "./event-definitions.js";
+import { scriptTiming } from "./script-timing-warnings.js";
 
 const EVENT_LIST_LIMIT = 40;
 const EVENT_UNCATEGORIZED = "Uncategorized";
@@ -248,37 +249,6 @@ const AUTHORING_WARNINGS_PER_CODE = 3;
 const AUTHORING_EVENT_BUDGET = 100_000;
 const AUTHORING_SCRIPT_CALL_DEPTH = 16;
 const ZERO_TOKEN = /\$0\$/;
-// Scripts these events start run later, beside the one that starts them: they begin with sprites in an unknown state
-// and what they hide is not hidden for the events after them.
-const DEFERRED_SCRIPT_EVENTS = new Set([
-  "EVENT_THREAD_START",
-  "EVENT_SET_INPUT_SCRIPT",
-  "EVENT_SET_TIMER_SCRIPT",
-  "EVENT_SET_MUSIC_ROUTINE",
-  "EVENT_SET_ADVENTURE_CALLBACK_SCRIPT",
-  "EVENT_SET_PLATFORMER_CALLBACK_SCRIPT",
-  "EVENT_SAVE_DATA",
-]);
-function catalogHolds(condition, args) {
-  if ("parallaxEnabled" in condition || "entityType" in condition || "entityTypeNot" in condition) return true;
-  const value = args[condition.key];
-  if ("soundType" in condition) return true;
-  if ("in" in condition && !condition.in.some((option) => option === value || (option === null && value === undefined)))
-    return false;
-  if ("eq" in condition && value !== condition.eq) return false;
-  if ("ne" in condition && value === condition.ne) return false;
-  if ("gt" in condition && !(value > condition.gt)) return false;
-  if ("gte" in condition && !(value >= condition.gte)) return false;
-  if ("lt" in condition && !(value < condition.lt)) return false;
-  if ("lte" in condition && !(value <= condition.lte)) return false;
-  if ("set" in condition && Boolean(value) !== condition.set) return false;
-  return true;
-}
-function catalogShown(record, args) {
-  return (record.whenAny ?? [record.when ?? []]).some((alternative) =>
-    alternative.every((condition) => catalogHolds(condition, args)),
-  );
-}
 function textArgValues(value) {
   return typeof value === "string"
     ? [value]
@@ -344,7 +314,7 @@ export function authoringWarnings(inventory, shared = {}) {
       inScript: false,
     };
     owners.push({
-      place: { ...place, where: `scene ${sceneName}`, resourcePath: scene.resourcePath },
+      place: { ...place, owner: scene, where: `scene ${sceneName}`, resourcePath: scene.resourcePath },
       resource: scene,
     });
     for (const [kind, resources, prefabType] of [
@@ -358,6 +328,7 @@ export function authoringWarnings(inventory, shared = {}) {
         owners.push({
           place: {
             ...place,
+            owner: resource,
             where,
             resourcePath: inherited?.resourcePath ?? resource.resourcePath,
             ...(inherited && isObject(resource.prefabScriptOverrides)
@@ -370,6 +341,7 @@ export function authoringWarnings(inventory, shared = {}) {
     }
   }
   const players = playerPositions(inventory, owners, scripts);
+  const timing = scriptTiming(inventory, prefabs);
   function warn(place, event, code, message, suggestedAction) {
     const key = `${code}\0${place.resourcePath}\0${event.id ?? place.where}\0${place.scene.id}`;
     if (!found.has(key))
@@ -404,6 +376,15 @@ export function authoringWarnings(inventory, shared = {}) {
         "TEXT_VARIABLE_TOKEN",
         `${event.command} in ${place.where} prints $0$, which GB Studio reads as ${place.inScript ? "the custom script's parameter V0" : "the local variable L0"}, not global variable 0.`,
         "Write $00$ for global variable 0: GB Studio drops one leading zero, so $01$ and $1$ both print variable 1.",
+      );
+    }
+    if (event.command === "EVENT_LOOP" && timing.freezes(place, event)) {
+      warn(
+        place,
+        event,
+        "LOOP_WITHOUT_WAIT",
+        `EVENT_LOOP in ${place.where} never waits, so the game freezes: GB Studio draws the next frame only once every script waits.`,
+        "Put an EVENT_WAIT in every pass of the loop.",
       );
     }
     if (entry.deprecated) {
@@ -443,16 +424,6 @@ export function authoringWarnings(inventory, shared = {}) {
         );
       }
     }
-  }
-  // The branches the compiler builds: those it declares for these args (a switch's first `choices` cases, no false
-  // branch when __disableElse), or every branch of an event the catalog does not know.
-  function compiledBranches(entry, args, children) {
-    return Object.entries(children).filter(([key, events]) => {
-      if (!Array.isArray(events)) return false;
-      if (!entry) return true;
-      const branch = entry.branches?.find((candidate) => candidate.key === key);
-      return branch !== undefined && catalogShown(branch, args);
-    });
   }
   function callScript(place, args, hidden, depth) {
     const script = scripts.get(args.customEventId);
@@ -526,7 +497,7 @@ export function authoringWarnings(inventory, shared = {}) {
       resourcePath: uses.resourcePath,
     });
   }
-  return capAuthoringWarnings([...found.values()]);
+  return capAuthoringWarnings([...found.values(), ...timing.warnings]);
 }
 // A few warnings of each kind and one line for the rest, so a pattern repeated across a project names its places
 // without filling the build's diagnostics.

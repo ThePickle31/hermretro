@@ -13,6 +13,7 @@ import { boundedPath } from "./schemas.js";
 import { inspectRom } from "../build/rom-header.js";
 import { directPlayerReceipt, prepareDirectPlayer } from "../build/direct-player.js";
 import { spritePaletteWarnings } from "../graphics/sprite-analysis.js";
+import { playerBoundsWarnings } from "../graphics/player-bounds.js";
 
 function compactBuildDebug({ debugArtifacts, sourceDebug, ...result }) {
   return {
@@ -61,6 +62,7 @@ export function registerBuildTools(server, context) {
         authoringWarnings: [
           ...authoringWarnings(inventory, shared),
           ...(await spritePaletteWarnings(inventory, shared)),
+          ...(await playerBoundsWarnings(inventory)),
         ],
       });
       if (before && result.success && result.rom) {

@@ -15,6 +15,7 @@ RECIPE_PAGES = [
     ROOT / "skills" / "game-development" / "references" / page for page in ("event-cookbook.md", "shooting.md")
 ]
 WARNINGS = {"TEXT_IN_LOGO_SCENE", "TEXT_VARIABLE_TOKEN", "ACTORS_OVER_MENU", "DEPRECATED_EVENT"}
+TIMING_WARNINGS = {"LOOP_WITHOUT_WAIT", "ENDLESS_LOOP_IN_START_SCRIPT", "SOUND_BEFORE_FADE_IN", "NO_FADE_IN"}
 
 
 def call(client, tool: str, arguments: dict | None = None) -> dict:
@@ -199,7 +200,7 @@ def check_recipes(suite, client, start, sprite) -> dict:
         },
     )
     built = call(client, "rom_build")
-    warned = [item for item in built.get("diagnostics", []) if item.get("code") in WARNINGS]
+    warned = [item for item in built.get("diagnostics", []) if item.get("code") in WARNINGS | TIMING_WARNINGS]
     suite.check(
         "C3",
         "Every event-cookbook recipe inserts in its place and the project builds, with none of the authoring warnings",

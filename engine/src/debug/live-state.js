@@ -83,7 +83,7 @@ function naturalPathCompare(left, right) {
   }
   return leftParts.length - rightParts.length;
 }
-function compiledActorOrder(a, b) {
+export function compiledActorOrder(a, b) {
   return a._index < b._index ? -1 : a._index > b._index ? 1 : naturalPathCompare(a.resourcePath, b.resourcePath);
 }
 function compiledSceneActors(snapshot, scene, definitions, rom) {

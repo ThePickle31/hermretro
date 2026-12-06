@@ -41,16 +41,15 @@ How GB Studio's compiler and engine behave in ways that build without an error b
 
 ## Scripts
 
-- **A scene's start script runs locked.** The scene's `script` runs to its end before the player can move or other
-  scripts run, so an endless `EVENT_LOOP` there freezes the game. Loop in a thread (`EVENT_THREAD_START`) or in an
-  actor's `updateScript`, and wait in every pass (`EVENT_WAIT`): a loop that never waits stops everything else.
-- **A sound that waits before the first wait leaves the scene blank.** GB Studio inserts a scene's automatic
-  fade-in just before the first event of its start scripts (the actors', then the scene's) that waits on screen
-  (`EVENT_WAIT`, text, a move, a fade), or at their end if none does, and runs everything before it on a blank
-  screen. `EVENT_SOUND_PLAY_EFFECT` with `wait: true` is not such an event, so a jingle of waiting sounds at the top
-  of a title or ending script keeps the screen white until it ends. Put an `EVENT_FADE_IN` first, or play the sounds
-  with `wait: false`. A scene whose `autoFadeSpeed` is `null` gets no automatic fade-in and needs its own
-  `EVENT_FADE_IN`.
+- **Start scripts begin locked; loops must wait** *(build warning)*. A scene's `script` and its actors'
+  `startScript`s start locked: the player cannot move and no other script runs until they end or unlock
+  (`EVENT_THREAD_START` and `EVENT_SCRIPT_UNLOCK` unlock, `EVENT_SCRIPT_LOCK` locks again). Loop in a thread or an
+  actor's `updateScript`, and wait in every pass (`EVENT_WAIT`; a fade-out, an instant overlay move or a zero-frame
+  shake does not wait).
+- **The fade-in comes at the first wait** *(build warning)*. GB Studio fades a scene in just before the first event
+  of its start scripts (the actors', then the scene's) that waits on screen (`EVENT_WAIT`, text, a move, a fade), or
+  at their end, and runs everything before it on a blank screen; a waiting sound is not such an event. A scene whose
+  `autoFadeSpeed` is `null` needs its own `EVENT_FADE_IN`.
 - **`$0$` is not global variable 0** *(build warning)*. The compiler drops one leading zero from a text token's
   number: `$00$` prints global variable 0, `$01$` and `$1$` both print variable 1, `$12$` variable 12. `$0$` becomes
   an empty name, which GB Studio fills with the script's default variable: the local `L0` in a scene, actor or
@@ -72,10 +71,10 @@ How GB Studio's compiler and engine behave in ways that build without an error b
   on a tile-aligned destination the move resets on the next update, but on an unaligned one the move can carry on
   from the new spot (stopping a cell further on) or be clamped. Respawn by switching to the same scene at the respawn
   tile (`chromatic_script_transition`), which starts the player still.
-- **Check the collision box.** GB Studio 4.3.2 gives a new 16 × 16 sprite a 16 × 16 box, but sprites from older or
-  migrated projects often have a 16 × 8 box at their bottom, so on a 16 px top-down grid only the lower half of a cell
-  touches. hermretro's imports give top-down sprites the full 16 × 16 cell on a 16 px grid; check other sprites with
-  `chromatic_sprite_inspect` and set the box with `chromatic_sprite_edit`.
+- **Check the collision box** *(build warning)*. Sprites from older or migrated projects often have a 16 × 8 box at
+  their bottom, which on a 16 px top-down grid touches with only the lower half of a cell (GB Studio 4.3.2's new
+  sprites and hermretro's top-down imports get the full 16 × 16 cell). The build checks the player's sprite; check
+  actors' sprites with `chromatic_sprite_inspect` and set a box with `chromatic_sprite_edit`.
 - **Collision groups.** Touching an actor in collision group 1, 2 or 3 runs the scene's `playerHit1Script`,
   `playerHit2Script` or `playerHit3Script` and the actor's own `script`, then the player cannot be hit for 20
   frames. Such an actor cannot be talked to with A; in a top-down scene an actor without a group runs its `script` when

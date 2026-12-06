@@ -18,6 +18,17 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.72
+
+- src/events/script-timing-warnings.js, event-catalog.js, event-definitions.js, native-script-events.js,
+  src/graphics/player-bounds.js, sprite-analysis.js, src/debug/live-state.js, src/tool-domains/build.js: rom_build
+  warns about a loop that never waits (LOOP_WITHOUT_WAIT), an endless loop while the start script holds its lock
+  (ENDLESS_LOOP_IN_START_SCRIPT), a waiting sound before the automatic fade-in (SOUND_BEFORE_FADE_IN), a scene with
+  autoFadeSpeed null that never fades in (NO_FADE_IN) and a top-down player sprite whose 16 × 8 box covers only its
+  feet on a 16 px grid (PLAYER_HALF_HEIGHT_COLLISION), traps that build but freeze or misbehave in play; the checks
+  follow the actors, triggers and branches GB Studio compiles and stay quiet on what they cannot read, and a warning
+  never stops the build
+
 ## 2.0.71
 
 - src/debug/reach-goal.js, src/emulator/emulator-reach.js, src/tool-domains/emulator-reach.js,
