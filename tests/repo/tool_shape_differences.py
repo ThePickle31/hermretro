@@ -20,6 +20,10 @@ OWN = {
     "world_dependencies.direction": "links followed incoming or outgoing, not a facing",
     "emulator_replay.expect.frames": "whether a replayed check must match the recording frame for frame, not a frame count",
     "emulator_step.until[].anyOf[1].dialogue": "a step's stop when a text box shows, not an actor's dialogue text",
+    "emulator_reach.goal.anyOf[1].dialogue": "a reach's goal of a text box showing, not an actor's dialogue text",
+    "emulator_reach.avoid[].anyOf[1].dialogue": "a reach's avoid of a text box showing, not an actor's dialogue text",
+    "emulator_reach.toward.anyOf[0].x": "a place a reach heads for, in pixels of the goal's scene",
+    "emulator_reach.toward.anyOf[0].y": "a place a reach heads for, in pixels of the goal's scene",
     "emulator_step.watch.anyOf[0].scene": "whether a step reports each scene that starts, not a scene's name",
     "emulator_step.watch.anyOf[1].scene": "whether a step reports each scene that starts, not a scene's name",
     "device_capture.durationMs": "a recording's length, at least 1 s; web_preview's is a button press",
@@ -67,6 +71,11 @@ GROUPS = {
         "emulator_review.branchId",
     ],
     "dialogue's wrap profiles": ["dialogue_analyze.profile", "dialogue_preview.profile"],
+    "the player's pixel an until condition compares with; a variable's are signed 16-bit values": [
+        f"{path}.anyOf[{index}].{comparison}"
+        for path in ("emulator_step.until[]", "emulator_reach.goal", "emulator_reach.avoid[]")
+        for index, comparison in ((7, "below"), (8, "above"))
+    ],
     "a sprite preview's zoom: sprites are small, so up to 8; emulator frames up to 4": [
         "sprite_preview.scale",
         "sprite_contact_sheet.scale",

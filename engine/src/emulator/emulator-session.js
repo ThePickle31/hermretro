@@ -2,6 +2,7 @@
 // in one at a time, its cancellation and closing, and what the session's builds left for it (source debug contexts and
 // linker symbols, by ROM). The tools drive the emulator only through it.
 import { createSourceDebugContext } from "../debug/source-debug.js";
+import { compileReach } from "../debug/reach-goal.js";
 import { compileStepWatch } from "../debug/step-watch.js";
 import { EmulatorService } from "./emulator.js";
 import { PlaytestError } from "./playtest-errors.js";
@@ -327,9 +328,17 @@ export class EmulatorSession {
   }
 
   async stepWatch(request) {
+    return compileStepWatch(request, await this.#watchSymbols());
+  }
+
+  async reachGoal(request) {
+    return compileReach(request, await this.#watchSymbols());
+  }
+
+  async #watchSymbols() {
     const context = this.#sourceDebug();
     await context.assertCompatibleRom((await this.#service.status()).romSha256 ?? "");
-    return compileStepWatch(request, context.watchSymbols());
+    return context.watchSymbols();
   }
 
   #sourceDebug() {

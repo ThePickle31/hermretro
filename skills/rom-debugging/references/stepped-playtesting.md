@@ -188,6 +188,25 @@ memory after every frame and need source mode; the recording holds the frames
 played as any step's, so it replays the same. While a scene loads, the player's
 position is not read: a player condition counts only frames with a player.
 
+## Reach a goal
+
+`chromatic_emulator_reach` finds the inputs to a goal on a copy of the running
+game and plays them for real as ordinary steps, so the recording replays as
+any recording does:
+
+```text
+chromatic_emulator_reach {"goal":{"scene":"Level 2"},"avoid":[{"variable":"Lives","below":3}],"toward":"right"}
+```
+
+The goal is an [until condition](#play-until-something-happens),
+`{"actor":"<name>","touches":true}` or `{"survives":<frames>}`. A move is kept
+only if it still works started 2 frames late. `reached` gives the milestones
+and `margins`: `survivalRate` with each input up to 4 frames late, and the
+`narrowestWindow`; a low rate or a window of 0 is a spot a player must hit
+within a frame or two. `notFound` plays nothing and names the `best`
+progress: step by hand from there, or reach again with `toward` or
+`budget:"extended"`.
+
 ## Diagnose, edit, and retest
 
 Use `chromatic_emulator_inspect` for bounded OAM or allowlisted hardware-memory views.

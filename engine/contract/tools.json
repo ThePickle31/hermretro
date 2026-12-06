@@ -2350,6 +2350,487 @@
       }
     },
     {
+      "name": "emulator_reach",
+      "title": "Reach a goal in the running game",
+      "description": "Search a copy of the running game for inputs that reach a goal while never meeting an avoid, then play them for real as ordinary recorded steps. status: reached (milestones, margins), notFound (nothing played; best progress), diverged or failed (where the play stopped). Needs source mode and a paused session.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "goal": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "scene": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "'changes' for any scene change, or the name or symbol of the scene that starts."
+                  }
+                },
+                "required": [
+                  "scene"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "dialogue": {
+                    "type": "string",
+                    "const": "shown",
+                    "description": "A dialogue's window is up with its text drawn."
+                  }
+                },
+                "required": [
+                  "dialogue"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "variable": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "The variable's name or symbol."
+                  },
+                  "equals": {
+                    "type": "integer",
+                    "minimum": -32768,
+                    "maximum": 32767
+                  }
+                },
+                "required": [
+                  "variable",
+                  "equals"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "variable": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "The variable's name or symbol."
+                  },
+                  "notEquals": {
+                    "type": "integer",
+                    "minimum": -32768,
+                    "maximum": 32767
+                  }
+                },
+                "required": [
+                  "variable",
+                  "notEquals"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "variable": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "The variable's name or symbol."
+                  },
+                  "below": {
+                    "type": "integer",
+                    "minimum": -32768,
+                    "maximum": 32767
+                  }
+                },
+                "required": [
+                  "variable",
+                  "below"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "variable": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "The variable's name or symbol."
+                  },
+                  "above": {
+                    "type": "integer",
+                    "minimum": -32768,
+                    "maximum": 32767
+                  }
+                },
+                "required": [
+                  "variable",
+                  "above"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "variable": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "The variable's name or symbol."
+                  },
+                  "changes": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "variable",
+                  "changes"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "player": {
+                    "type": "string",
+                    "enum": [
+                      "x",
+                      "y"
+                    ],
+                    "description": "The player's x or y, in pixels."
+                  },
+                  "below": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2047
+                  }
+                },
+                "required": [
+                  "player",
+                  "below"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "player": {
+                    "type": "string",
+                    "enum": [
+                      "x",
+                      "y"
+                    ],
+                    "description": "The player's x or y, in pixels."
+                  },
+                  "above": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2047
+                  }
+                },
+                "required": [
+                  "player",
+                  "above"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "actor": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "The actor's name, symbol or ID."
+                  },
+                  "touches": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "actor",
+                  "touches"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "survives": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 36000
+                  }
+                },
+                "required": [
+                  "survives"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "An until condition of emulator_step, {actor, touches:true}, or {survives: frames} with no avoid met."
+          },
+          "avoid": {
+            "description": "Until conditions the route never meets, such as a life lost.",
+            "minItems": 1,
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "scene": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "description": "'changes' for any scene change, or the name or symbol of the scene that starts."
+                    }
+                  },
+                  "required": [
+                    "scene"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "dialogue": {
+                      "type": "string",
+                      "const": "shown",
+                      "description": "A dialogue's window is up with its text drawn."
+                    }
+                  },
+                  "required": [
+                    "dialogue"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "variable": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "description": "The variable's name or symbol."
+                    },
+                    "equals": {
+                      "type": "integer",
+                      "minimum": -32768,
+                      "maximum": 32767
+                    }
+                  },
+                  "required": [
+                    "variable",
+                    "equals"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "variable": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "description": "The variable's name or symbol."
+                    },
+                    "notEquals": {
+                      "type": "integer",
+                      "minimum": -32768,
+                      "maximum": 32767
+                    }
+                  },
+                  "required": [
+                    "variable",
+                    "notEquals"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "variable": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "description": "The variable's name or symbol."
+                    },
+                    "below": {
+                      "type": "integer",
+                      "minimum": -32768,
+                      "maximum": 32767
+                    }
+                  },
+                  "required": [
+                    "variable",
+                    "below"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "variable": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "description": "The variable's name or symbol."
+                    },
+                    "above": {
+                      "type": "integer",
+                      "minimum": -32768,
+                      "maximum": 32767
+                    }
+                  },
+                  "required": [
+                    "variable",
+                    "above"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "variable": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "description": "The variable's name or symbol."
+                    },
+                    "changes": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "variable",
+                    "changes"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "player": {
+                      "type": "string",
+                      "enum": [
+                        "x",
+                        "y"
+                      ],
+                      "description": "The player's x or y, in pixels."
+                    },
+                    "below": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2047
+                    }
+                  },
+                  "required": [
+                    "player",
+                    "below"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "player": {
+                      "type": "string",
+                      "enum": [
+                        "x",
+                        "y"
+                      ],
+                      "description": "The player's x or y, in pixels."
+                    },
+                    "above": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2047
+                    }
+                  },
+                  "required": [
+                    "player",
+                    "above"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "toward": {
+            "description": "A pixel in the goal's scene or a direction to head.",
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2047
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2047
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "right",
+                  "up",
+                  "down"
+                ]
+              }
+            ]
+          },
+          "budget": {
+            "description": "Search time: normal 30 s (default), extended 120 s.",
+            "type": "string",
+            "enum": [
+              "normal",
+              "extended"
+            ]
+          },
+          "margins": {
+            "description": "Measure how late the route's inputs may come (default true).",
+            "type": "boolean"
+          },
+          "includeImages": {
+            "description": "Return the last frame played (default true).",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "goal"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
       "name": "emulator_review",
       "title": "Review committed recorded inputs and sampled frames",
       "description": "Review a recorded input interval (fromActionIndex,toActionIndex] using the recordingSpan returned by emulator_step. Returns verified retained samples, known physical input-delivery records, pins, missing endpoints and sampling gaps; never captures or advances play. Empty intervals and post-close reads are supported. Maximum 3,600 native frames, 4,096 actions, 8 images and 2 MiB metadata. Integrity does not establish a gameplay outcome.",

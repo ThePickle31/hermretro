@@ -23,28 +23,29 @@ const variableValue = z.number().int().min(-32768).max(32767);
 const playerPixel = z.number().int().min(0).max(2047);
 const comparisons = (subject, compared) =>
   Object.entries(compared).map(([comparison, value]) => z.object({ ...subject, [comparison]: value }).strict());
-const stepStop = z.union([
-  z
-    .object({
-      scene: identifier.describe("'changes' for any scene change, or the name or symbol of the scene that starts."),
-    })
-    .strict(),
-  z.object({ dialogue: z.literal("shown").describe("A dialogue's window is up with its text drawn.") }).strict(),
-  ...comparisons(
-    { variable: identifier.describe("The variable's name or symbol.") },
-    {
-      equals: variableValue,
-      notEquals: variableValue,
-      below: variableValue,
-      above: variableValue,
-      changes: z.literal(true),
-    },
-  ),
-  ...comparisons(
-    { player: z.enum(["x", "y"]).describe("The player's x or y, in pixels.") },
-    { below: playerPixel, above: playerPixel },
-  ),
-]);
+export const stepStop = () =>
+  z.union([
+    z
+      .object({
+        scene: identifier.describe("'changes' for any scene change, or the name or symbol of the scene that starts."),
+      })
+      .strict(),
+    z.object({ dialogue: z.literal("shown").describe("A dialogue's window is up with its text drawn.") }).strict(),
+    ...comparisons(
+      { variable: identifier.describe("The variable's name or symbol.") },
+      {
+        equals: variableValue,
+        notEquals: variableValue,
+        below: variableValue,
+        above: variableValue,
+        changes: z.literal(true),
+      },
+    ),
+    ...comparisons(
+      { player: z.enum(["x", "y"]).describe("The player's x or y, in pixels.") },
+      { below: playerPixel, above: playerPixel },
+    ),
+  ]);
 const watchedScene = z.literal(true).describe("Report each scene that starts.");
 const watchedVariables = z
   .array(identifier)
@@ -122,7 +123,7 @@ export const emulatorSchemas = {
           "Also return the live state on the last frame, as emulator_debug reads it: live (the player, ui with the dialogue or menu and the buttons input accepts, scripts), the scene unless includeScene:false, and the actors and variables named. {} asks for live and the scene. Needs source mode; a refusal comes back in debug, and the step still ran. If the emulator stopped during the read, session.status is lost.",
         ),
       until: z
-        .array(stepStop)
+        .array(stepStop())
         .min(1)
         .max(MAX_EMULATOR_WATCH_STOPS)
         .optional()

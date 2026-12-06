@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.70
+
+- src/debug/reach-goal.js, src/emulator/emulator-reach.js, src/tool-domains/emulator-reach.js,
+  scripts/emulator_worker.py: emulator_reach searches a copy of the running game for inputs that reach a goal
+  (reach_plan) and plays the route as watched steps; the step watch gains level stops and an actor touch term
+
 ## 2.0.69
 
 - scripts/emulator_worker.py, src/debug/step-watch.js, src/tool-domains/emulator.js, emulator-schemas.js,

@@ -52,6 +52,18 @@ Holds exact button sets for exact native frames and returns real sampled frames.
 - **More:** [make each input explicit](../../../rom-debugging/references/stepped-playtesting.md#make-each-input-explicit),
   [see the live state in the same call](../../../rom-debugging/references/stepped-playtesting.md#see-the-live-state-in-the-same-call).
 
+## `chromatic_emulator_reach`
+
+Finds inputs that reach a goal on a copy of the running game and plays them for real: one call instead of stepping
+and looking.
+
+- **Inputs:** `goal` (an `until` condition, `{"actor": "<name>", "touches": true}` or `{"survives": <frames>}`),
+  `avoid`, `toward`, `budget`.
+- **Refusals:** `REACH_AVOID_ALREADY_TRUE`, `REACH_CONTROLLER_PENDING` (step one frame first),
+  `REACH_NONDETERMINISTIC` (a real-time clock: step by hand). Nothing ran.
+- **Example:** `chromatic_emulator_reach {"goal": {"scene": "Level 2"}, "avoid": [{"variable": "Lives", "below": 3}]}`
+- **More:** [reach a goal](../../../rom-debugging/references/stepped-playtesting.md#reach-a-goal).
+
 ## `chromatic_emulator_observe`
 
 Returns the current 160×144 frame and the frame and input metadata without advancing, changing the held buttons or

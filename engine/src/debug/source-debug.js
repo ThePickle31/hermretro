@@ -276,18 +276,17 @@ export class SourceDebugContext {
   watchSymbols() {
     return {
       sceneAddress: this.#manifest.currentSceneAddress,
-      scenes: this.#manifest.scenes.map(({ sceneId, sceneSymbol: symbol, bank, address }) => ({
-        name: this.#snapshot.scenesById.get(sceneId)?.name,
-        symbol,
-        bank,
-        address,
-      })),
+      scenes: this.#manifest.scenes.map(({ sceneId, sceneSymbol: symbol, bank, address }) => {
+        const { name, type } = this.#snapshot.scenesById.get(sceneId) ?? {};
+        return { name, type, actors: this.#live.actorsByScene?.get(sceneId), symbol, bank, address };
+      }),
       variable: (selector) => {
         const [id] = this.#selectedVariables({ variableNames: [selector] }).ids;
         const { name, symbol } = this.#snapshot.variablesById.get(id);
         return { name, symbol, address: this.#variables.get(id).address };
       },
       live: this.#live.reason === undefined ? this.#live.addresses : undefined,
+      platform: this.#live.platform,
       liveReason: this.#live.reason,
     };
   }
