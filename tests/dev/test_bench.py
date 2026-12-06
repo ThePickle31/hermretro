@@ -275,7 +275,7 @@ class EndTest(Fixture):
     def checked(self) -> str:
         return bench.reports(self.home, ids=[SESSION])[SESSION[:14]].checked()
 
-    def test_the_final_rom_is_checked_when_its_last_playtest_passed_the_finish(self):
+    def test_the_final_rom_is_checked_when_its_playtests_there_passed_the_finish(self):
         self.assertEqual(self.checked(), "no playtest")
         self.tool("chromatic_playtest", replayed(OLD_ROM, T1="passed", F1="passed"))
         self.assertEqual(self.checked(), "yes")
@@ -289,8 +289,19 @@ class EndTest(Fixture):
         self.assertEqual(self.checked(), "F1 did not pass")
         self.tool("chromatic_playtest", replayed(ROM, T1="failed", T2="error", F1="passed"))
         self.assertEqual(self.checked(), "T1, T2 did not pass")
+        # Each check counts by its latest result on the ROM: a run that replays only some leaves the others' as they
+        # were.
         self.tool("chromatic_playtest", replayed(ROM, T1="passed", F1="sampled"))
+        self.assertEqual(self.checked(), "T2 did not pass")
+        self.tool("chromatic_playtest", replayed(ROM, T2="passed"))
         self.assertEqual(self.checked(), "F1 did not pass")
+        self.tool("chromatic_playtest", replayed(ROM, F1="passed"))
+        self.assertEqual(self.checked(), "yes")
+        self.tool("chromatic_playtest", replayed(ROM, AUD1="passed"))
+        self.assertEqual(self.checked(), "yes")
+        self.assertIn(
+            "last playtest        1/1 passed (1 unbound)", bench.table(bench.reports(self.home, ids=[SESSION]))
+        )
 
     def test_a_lowercase_finish_check_is_the_finish(self):
         self.tool("chromatic_playtest", replayed(OLD_ROM, t1="passed", f1="passed"))
@@ -550,6 +561,7 @@ class CommandTest(CliFixture):
         with (
             mock.patch.object(self.cli.shutil, "which", return_value="/bin/hermes"),
             mock.patch.object(self.cli.bench, "current_gateway"),
+            mock.patch.object(self.cli.bench, "no_other_copy_games"),  # it would ask this machine's real broker
             mock.patch.object(self.cli.bench, "run", return_value=folder),
             mock.patch.object(self.cli.bench, "reports", side_effect=sqlite3.OperationalError("no such column")),
             redirect_stderr(error),
