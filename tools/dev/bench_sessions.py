@@ -14,6 +14,8 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 
 SNAPSHOT_TRIES = 5
+SCREENSHOT = "[screenshot]"  # how Hermes stores a tool result whose frames went to the model as images
+MULTIPART = "\x00json:"  # ... or a result stored as its content parts
 
 
 class BenchError(Exception):
@@ -176,3 +178,13 @@ def decoded(value, kind: type):
         except ValueError:
             return kind()
     return value if isinstance(value, kind) else kind()
+
+
+def tool_result(content: str | None) -> dict:
+    """A tool result's JSON as Hermes stored it: its text, its text with a SCREENSHOT line after it for each frame it
+    attached, or its parts (MULTIPART) with the text among them."""
+    text = content or ""
+    if text.startswith(MULTIPART):
+        parts = [part for part in decoded(text.removeprefix(MULTIPART), list) if isinstance(part, dict)]
+        text = next((part.get("text") or "" for part in parts if part.get("type") == "text"), "")
+    return decoded(text.split(f"\n{SCREENSHOT}")[0], dict)

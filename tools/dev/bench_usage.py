@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
-from bench_sessions import calls, decoded, fuller, identity
+from bench_sessions import MULTIPART, SCREENSHOT, calls, decoded, fuller, identity, tool_result
 
 READ, WRITE, UNCACHED, OUTPUT = 1, 40, 20, 100
 PROMPT_TOKENS = 250  # the benchmark prompt, which the first call carries besides the system prompt and schemas
@@ -35,8 +35,6 @@ PROMPT_TOKENS = 250  # the benchmark prompt, which the first call carries beside
 # the model.
 IMAGE_CHARS = 1200
 CHARS_PER_TOKEN = 3.5  # about what Claude's tokenizer makes of this context's JSON and prose
-SCREENSHOT = "[screenshot]"  # how Hermes stores a tool result whose frames went to the model as images
-MULTIPART = "\x00json:"  # ... or a result stored as its content parts
 API_CALL = re.compile(
     r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),\d+ \w+ \[([^\]\s]+)\] agent\.conversation_loop: API call #(\d+): .*? "
     r"in=(\d+|\?) out=(\d+|\?) "
@@ -164,7 +162,7 @@ def measured(row: dict) -> tuple[int, int]:
         return sum(len(part.get("text") or "") for part in parts if part.get("type") == "text") + images, images
     if SCREENSHOT not in text:
         return len(text), 0
-    images = max(len(decoded(text.split(f"\n{SCREENSHOT}")[0], dict).get("images") or []), 1) * IMAGE_CHARS
+    images = max(len(tool_result(text).get("images") or []), 1) * IMAGE_CHARS
     return len(text) + images, images
 
 
