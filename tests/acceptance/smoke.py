@@ -106,3 +106,19 @@ def check_smoke(suite, client_b):
         after=after,
         rebuilt=moved,
     )
+    soaked, why = playtest_run.run(root, call, save)
+    soaked = soaked or {"error": why}
+    smoke = soaked.get("smoke") or {}
+    suite.check(
+        "M29",
+        "A run of every check also soaks the build from power-on and each scene its routes reach, in the same "
+        "emulator_smoke call: a sound build has no findings, and the answer gives its starts, frames and the sheet",
+        smoke.get("soak") == "ran"
+        and smoke.get("starts", 0) >= 1
+        and smoke.get("frames", 0) > 0
+        and smoke.get("findings") == []
+        and isinstance(smoke.get("unvisited"), list)
+        and (smoke.get("sheet") or {}).get("status") == "saved"
+        and called == ["emulator_smoke"] * 3,
+        run=soaked,
+    )

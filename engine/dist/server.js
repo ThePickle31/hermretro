@@ -57310,6 +57310,15 @@ var LIVE_UI_WAIT_BUTTONS = [
   ["any", 16, 255]
 ];
 var LIVE_MENU_CANCEL_B = 2;
+var LIVE_SCRIPT_RULES = {
+  opcodes: LIVE_OPCODES,
+  uiWait: LIVE_UI_WAIT,
+  uiWaitButtons: LIVE_UI_WAIT_BUTTONS.map(([, flag, mask]) => [flag, mask]),
+  menuCancelB: LIVE_MENU_CANCEL_B,
+  dpad: LIVE_DPAD,
+  contextBytes: LIVE_CONTEXT_BYTES,
+  contextSlots: LIVE_CONTEXT_SLOTS
+};
 var LIVE_SYMBOLS = {
   actors: ["_actors", LIVE_ACTOR_BYTES * LIVE_ACTOR_SLOTS],
   actorsLength: ["_actors_len", 1],
@@ -57549,6 +57558,7 @@ function liveStateMapping(receipt, snapshot, definitions, rom, scenes) {
     addresses,
     platform: wramAddresses(definitions, LIVE_PLATFORM_SYMBOLS),
     fade: wramAddresses(definitions, { running: ["_fade_running", 1] })?.running,
+    gameTime: wramAddresses(definitions, { time: ["_game_time", 1] })?.time,
     actorsByScene
   };
 }
@@ -57710,21 +57720,21 @@ function compiledActors(scene, prefabs) {
   }).filter(({ actor, prefab }) => asString({ ...actor, ...prefab?.resource }.spriteSheetId) !== "");
 }
 function startScripts(scene, actors, known) {
-  const sceneName = scene.name || scene.id;
+  const sceneName2 = scene.name || scene.id;
   return [
     ...actors.map(({ actor, prefab }) => ({
       owner: actor,
       events: { ...actor, ...prefab?.resource }.startScript,
       overrides: prefab ? actor.prefabScriptOverrides : void 0,
       ...known,
-      where: `the start script of actor ${actor.name || actor.id} in scene ${sceneName}`,
+      where: `the start script of actor ${actor.name || actor.id} in scene ${sceneName2}`,
       resourcePath: prefab?.resourcePath ?? actor.resourcePath
     })),
     {
       owner: scene,
       events: scene.script,
       ...known,
-      where: `the start script of scene ${sceneName}`,
+      where: `the start script of scene ${sceneName2}`,
       resourcePath: scene.resourcePath
     }
   ];
@@ -57769,7 +57779,7 @@ function scriptTiming(inventory, prefabs) {
   const dropped = /* @__PURE__ */ new Set();
   const endless = /* @__PURE__ */ new Map();
   for (const scene of inventory.scenes ?? []) {
-    const sceneName = scene.name || scene.id;
+    const sceneName2 = scene.name || scene.id;
     const actors = compiledActors(scene, prefabs);
     for (const actor of scene.actors ?? []) if (!actors.some((kept) => kept.actor === actor)) dropped.add(actor);
     for (const trigger of [...scene.triggers ?? []].sort(compiledActorOrder).slice(MAXIMUM_TRIGGERS))
@@ -57791,7 +57801,7 @@ function scriptTiming(inventory, prefabs) {
       warnings.push({
         severity: "warning",
         code: "NO_FADE_IN",
-        message: `Scene ${sceneName} has autoFadeSpeed null and its start scripts never fade in, so it stays dark.`,
+        message: `Scene ${sceneName2} has autoFadeSpeed null and its start scripts never fade in, so it stays dark.`,
         suggestedAction: "Add EVENT_FADE_IN to the scene's start script, or fade in automatically with scene_update properties.autoFadeSpeed 1.",
         resourcePath: scene.resourcePath
       });
@@ -58055,7 +58065,7 @@ function authoringWarnings(inventory, shared = {}) {
   let budget = AUTHORING_EVENT_BUDGET;
   const owners = [];
   for (const scene of inventory.scenes ?? []) {
-    const sceneName = scene.name || scene.id;
+    const sceneName2 = scene.name || scene.id;
     const place = {
       scene,
       sceneType: String(scene.type || settings.defaultSceneTypeId || "TOPDOWN").toUpperCase(),
@@ -58064,7 +58074,7 @@ function authoringWarnings(inventory, shared = {}) {
       inScript: false
     };
     owners.push({
-      place: { ...place, owner: scene, where: `scene ${sceneName}`, resourcePath: scene.resourcePath },
+      place: { ...place, owner: scene, where: `scene ${sceneName2}`, resourcePath: scene.resourcePath },
       resource: scene
     });
     for (const [kind, resources, prefabType] of [
@@ -58074,7 +58084,7 @@ function authoringWarnings(inventory, shared = {}) {
       for (const resource of resources) {
         const prefab = prefabs.get(resource.prefabId);
         const inherited = prefab?.type === prefabType ? prefab : void 0;
-        const where = `${scriptOwnerName(kind, resource)}${inherited ? ` (prefab ${inherited.resource.name || inherited.id})` : ""} in scene ${sceneName}`;
+        const where = `${scriptOwnerName(kind, resource)}${inherited ? ` (prefab ${inherited.resource.name || inherited.id})` : ""} in scene ${sceneName2}`;
         owners.push({
           place: {
             ...place,
@@ -65425,6 +65435,8 @@ var MAX_EMULATOR_GOAL_STEPS = 8;
 var MAX_EMULATOR_GOAL_STEP_FRAMES = 144e4;
 var EMULATOR_GOAL_RUN_MS = 6e5;
 var MAX_EMULATOR_SMOKE_TILES = 48;
+var EMULATOR_SMOKE_SOAK_MS = 25e3;
+var MAX_EMULATOR_SMOKE_FINDINGS = 8;
 var EMULATOR_BUTTONS = ["a", "b", "up", "down", "left", "right", "start", "select"];
 
 // src/tool-domains/emulator-schemas.js
@@ -66250,7 +66262,8 @@ function framePng(sample) {
 // src/tool-domains/emulator-smoke.js
 var smokeSchema = external_exports.object({
   romPath: boundedPath.describe("The ROM to check, as rom_build returned it."),
-  checks: external_exports.array(external_exports.object({ id: identifier, steps: external_exports.array(reachStep).min(1).max(MAX_EMULATOR_GOAL_STEPS) }).strict()).max(MAX_EMULATOR_GOAL_CHECKS).describe("Goal checks: reach steps played in order from power-on.")
+  checks: external_exports.array(external_exports.object({ id: identifier, steps: external_exports.array(reachStep).min(1).max(MAX_EMULATOR_GOAL_STEPS) }).strict()).max(MAX_EMULATOR_GOAL_CHECKS).describe("Goal checks: reach steps played in order from power-on."),
+  soak: external_exports.boolean().optional().describe("Also play random moves from power-on and each scene the routes reach, watching for stuck games.")
 }).strict();
 function registerEmulatorSmokeTools(server, context) {
   const { emulator, toolResult, errorResult } = context;
@@ -66258,7 +66271,7 @@ function registerEmulatorSmokeTools(server, context) {
     "emulator_smoke",
     {
       title: "Check a ROM's goals on a copy",
-      description: "Search each goal check's steps from power-on in a worker of its own, never the running session, and return each step's outcome with its margins and one contact sheet of the routes.",
+      description: "Search each goal check's steps from power-on in a worker of its own, never the running session, and return each step's outcome with its margins, the soak's findings and one contact sheet.",
       inputSchema: smokeSchema,
       annotations: readOnly
     },
@@ -75951,8 +75964,8 @@ var SourceDebugContext = class _SourceDebugContext {
     return {
       sceneAddress: this.#manifest.currentSceneAddress,
       scenes: this.#manifest.scenes.map(({ sceneId, sceneSymbol: symbol2, bank, address }) => {
-        const { name: name3, type } = this.#snapshot.scenesById.get(sceneId) ?? {};
-        return { name: name3, type, actors: this.#live.actorsByScene?.get(sceneId), symbol: symbol2, bank, address };
+        const { name: name3, type, width, height } = this.#snapshot.scenesById.get(sceneId) ?? {};
+        return { name: name3, type, width, height, actors: this.#live.actorsByScene?.get(sceneId), symbol: symbol2, bank, address };
       }),
       variable: (selector) => {
         const [id3] = this.#selectedVariables({ variableNames: [selector] }).ids;
@@ -75962,6 +75975,7 @@ var SourceDebugContext = class _SourceDebugContext {
       live: this.#live.reason === void 0 ? this.#live.addresses : void 0,
       platform: this.#live.platform,
       fadeRunning: this.#live.fade,
+      gameTime: this.#live.gameTime,
       liveReason: this.#live.reason
     };
   }
@@ -79206,13 +79220,14 @@ var EmulatorService = class {
 };
 
 // src/debug/smoke-plan.js
+var TILE_PIXELS2 = 8;
 var GOAL_BUDGET_FRAMES = { normal: 36e4, extended: MAX_EMULATOR_GOAL_STEP_FRAMES };
 var STALE = /* @__PURE__ */ new Set([
   "SOURCE_DEBUG_INVALID_QUERY",
   "SOURCE_DEBUG_ACTOR_UNAVAILABLE",
   "SOURCE_DEBUG_VARIABLE_UNAVAILABLE"
 ]);
-function planSmoke(checks, symbols) {
+function planSmoke(checks, symbols, soak) {
   const compiled2 = checks.map((check2) => compileCheck(check2, symbols));
   const ready = compiled2.filter((check2) => check2.problem === void 0);
   const tiles = tileReads(ready, symbols);
@@ -79220,17 +79235,27 @@ function planSmoke(checks, symbols) {
     request: {
       scenes: symbols.scenes.map(sceneEntry),
       tiles: tiles.plan,
-      checks: ready.map(({ id: id3, steps }) => ({ id: id3, steps: steps.map((step) => step.plan) }))
+      checks: ready.map(({ id: id3, steps }) => ({ id: id3, steps: steps.map((step) => step.plan) })),
+      ...soak && symbols.live !== void 0 ? { soak: soakReads(symbols) } : {}
     },
     checks: compiled2,
     unwatched: [...tiles.unwatched],
     variable: (probe) => tiles.names.get(probe),
-    scene: (pointer) => sceneAt(symbols.scenes, pointer)
+    scene: (pointer) => sceneAt(symbols.scenes, pointer),
+    unvisited: (visited) => symbols.scenes.filter((scene) => !visited.includes(pointerOf(scene))).map(sceneLabel2)
   };
 }
 function sceneEntry(scene) {
   const moves = REACH_SCENE_MOVES[scene.type];
-  return { scene: pointerOf(scene), ...moves === void 0 ? {} : { moves } };
+  const sized = Number.isInteger(scene.width) && Number.isInteger(scene.height);
+  return {
+    scene: pointerOf(scene),
+    ...moves === void 0 ? {} : { moves },
+    ...sized ? { width: scene.width * TILE_PIXELS2, height: scene.height * TILE_PIXELS2 } : {}
+  };
+}
+function soakReads({ live, gameTime }) {
+  return { live, rules: LIVE_SCRIPT_RULES, ...gameTime === void 0 ? {} : { gameTime } };
 }
 function compileCheck({ id: id3, steps }, symbols) {
   try {
@@ -79286,23 +79311,57 @@ function tileReads(checks, symbols) {
 // src/emulator/emulator-smoke.js
 var SHEET_COLUMNS = 8;
 var LABEL_LENGTH = 160;
-async function smoke({ romPath, checks }, { romSha256, symbols, reason }, run) {
+var MAX_UNVISITED = 16;
+var UNREADABLE = "The smoke run gave no answer it can read";
+async function smoke({ romPath, checks, soak = false }, { romSha256, symbols, reason }, run) {
   if (symbols === void 0)
     return {
       romSha256,
       checks: checks.map(({ id: id3 }) => ({ id: id3, problem: "unavailable", error: reason })),
+      ...skipped(soak, reason),
       sheet: { status: "none" }
     };
-  const plan = planSmoke(checks, symbols);
+  const plan = planSmoke(checks, symbols, soak);
   const answer = await run({ romPath, romSha256, ...plan.request });
   if (!Array.isArray(answer?.checks) || !Array.isArray(answer.tiles) || answer.tiles.length > MAX_EMULATOR_SMOKE_TILES)
-    throw new EmulatorError("The smoke run gave no answer it can read");
+    throw new EmulatorError(UNREADABLE);
   const ran = new Map(answer.checks.map((check2) => [check2.id, check2]));
   return {
     romSha256,
     checks: plan.checks.map((check2) => check2.problem === void 0 ? checkAnswer(ran.get(check2.id), check2) : check2),
+    ...plan.request.soak === void 0 ? skipped(soak, symbols.liveReason) : { soak: soakAnswer(answer.soak, plan, symbols) },
     ...sheet(answer, plan)
   };
+}
+function skipped(soak, reason) {
+  return soak ? { soak: { status: "skipped", reason } } : {};
+}
+function soakAnswer(soak, plan, symbols) {
+  if (soak?.status === "skipped") return soak;
+  const { status, starts, notSoaked, frames, findings, visited } = soak ?? {};
+  if (!Array.isArray(findings) || findings.length > MAX_EMULATOR_SMOKE_FINDINGS || !Array.isArray(visited))
+    throw new EmulatorError(UNREADABLE);
+  return {
+    status,
+    starts,
+    ...notSoaked ? { notSoaked } : {},
+    frames,
+    findings: findings.map(({ invariant, scene, frame: frame3, start, detail }) => ({
+      invariant,
+      scene: sceneName(plan, scene),
+      frame: frame3,
+      start: startLabel(start, plan),
+      detail
+    })),
+    unvisited: plan.unvisited(visited).slice(0, MAX_UNVISITED),
+    ...symbols.gameTime === void 0 ? { unchecked: ["frozen"] } : {}
+  };
+}
+function startLabel({ check: check2, step, scene }, plan) {
+  return check2 === void 0 ? "power-on" : `${check2} step ${step}: ${sceneName(plan, scene)}`;
+}
+function sceneName(plan, pointer) {
+  return plan.scene(pointer).scene ?? "unknown scene";
 }
 function checkAnswer(answer, { id: id3, steps }) {
   if (answer === void 0) throw new EmulatorError(`The smoke run did not answer for ${id3}`);
@@ -79344,14 +79403,17 @@ function tileImage(tile2, plan) {
   return {
     png,
     sha256: tile2.sha256,
-    label: utf16Prefix(`${tile2.check} step ${tile2.step} frame ${tile2.frame}`, LABEL_LENGTH),
+    label: utf16Prefix(`${tileOrigin(tile2, plan)} frame ${tile2.frame}`, LABEL_LENGTH),
     caption: utf16Prefix(`${tile2.kind}: ${caption(tile2, plan)}`, LABEL_LENGTH)
   };
 }
-function caption({ kind, scene, from, probe, value }, plan) {
-  const named = (pointer) => plan.scene(pointer).scene ?? "unknown scene";
-  if (kind === "transition") return `${named(from)} to ${named(scene)}`;
-  if (kind === "scene") return named(scene);
+function tileOrigin({ start, check: check2, step }, plan) {
+  return start === void 0 ? `${check2} step ${step}` : `soak from ${startLabel(start, plan)}`;
+}
+function caption({ kind, scene, from, probe, value, invariant }, plan) {
+  if (kind === "transition") return `${sceneName(plan, from)} to ${sceneName(plan, scene)}`;
+  if (kind === "scene") return sceneName(plan, scene);
+  if (kind === "finding") return `${invariant} in ${sceneName(plan, scene)}`;
   return `${plan.variable(probe)} ${value}`;
 }
 async function smokeWorker({ projectRoot, ...options }, request, signal) {
@@ -79370,7 +79432,8 @@ async function smokeWorker({ projectRoot, ...options }, request, signal) {
   const cancel = () => worker.fail(new PlaytestError("EMULATOR_OPERATION_CANCELLED", "The smoke run was cancelled."));
   signal.addEventListener("abort", cancel, { once: true });
   try {
-    return await worker.request(1, WORKER_METHODS.smokeRun, request, EMULATOR_GOAL_RUN_MS + requestTimeoutMs, {
+    const timeoutMs = EMULATOR_GOAL_RUN_MS + EMULATOR_SMOKE_SOAK_MS + requestTimeoutMs;
+    return await worker.request(1, WORKER_METHODS.smokeRun, request, timeoutMs, {
       onLost: (error62) => worker.fail(error62)
     });
   } finally {

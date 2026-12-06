@@ -289,7 +289,9 @@ steps in one session operation.
 worker boots its own PyBoy (`smoke_run`), searches each check's reach steps
 from a 120-frame boot with a budget in emulated frames, and returns each step's
 outcome, start frame, length and margins (not its inputs), and one contact
-sheet of the routes. It never touches the live session.
+sheet of the routes. With `soak`, it then plays random moves from power-on
+and each scene the routes reached, checking the frozen, locked, out-of-map and
+bad-scene invariants each frame. It never touches the live session.
 
 `emulator_run` reuses an existing session for the same canonical ROM and
 unchanged bytes, preserving its frame and buttons. Explicit `restart:true`,

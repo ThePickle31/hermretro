@@ -11,6 +11,10 @@ const smokeSchema = z
       .array(z.object({ id: identifier, steps: z.array(reachStep).min(1).max(MAX_EMULATOR_GOAL_STEPS) }).strict())
       .max(MAX_EMULATOR_GOAL_CHECKS)
       .describe("Goal checks: reach steps played in order from power-on."),
+    soak: z
+      .boolean()
+      .optional()
+      .describe("Also play random moves from power-on and each scene the routes reach, watching for stuck games."),
   })
   .strict();
 
@@ -21,7 +25,7 @@ export function registerEmulatorSmokeTools(server, context) {
     {
       title: "Check a ROM's goals on a copy",
       description:
-        "Search each goal check's steps from power-on in a worker of its own, never the running session, and return each step's outcome with its margins and one contact sheet of the routes.",
+        "Search each goal check's steps from power-on in a worker of its own, never the running session, and return each step's outcome with its margins, the soak's findings and one contact sheet.",
       inputSchema: smokeSchema,
       annotations: readOnly,
     },

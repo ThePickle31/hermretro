@@ -38,4 +38,6 @@ export const MAX_EMULATOR_GOAL_STEPS = 8;
 export const MAX_EMULATOR_GOAL_STEP_FRAMES = 1_440_000;
 export const EMULATOR_GOAL_RUN_MS = 600_000;
 export const MAX_EMULATOR_SMOKE_TILES = 48;
+export const EMULATOR_SMOKE_SOAK_MS = 25_000;
+export const MAX_EMULATOR_SMOKE_FINDINGS = 8;
 export const EMULATOR_BUTTONS = ["a", "b", "up", "down", "left", "right", "start", "select"];

@@ -2059,10 +2059,25 @@ MAX_SMOKE_TILES = 48
 SCENE_SETTLE_FRAMES = 60
 SCENE_SHOT_FRAMES = 120
 SMOKE_BOOT_FRAMES = 120
-TILE_KINDS = ("scene", "death", "pickup", "transition")
+MAX_SMOKE_STARTS = 12
+SMOKE_START_FRAMES = 8_000
+SMOKE_SOAK_MS = 25_000
+MAX_SMOKE_FINDINGS = 8
+FROZEN_FRAMES = 120
+LOCKED_FRAMES = 1_200
+BAD_SCENE_FRAMES = 30
+BAD_SCENE_ARMED_FRAME = 600
+MAP_SLACK_PIXELS = 16
+MAP_WRAP_PIXELS = 2048
+TILE_KINDS = ("finding", "scene", "death", "pickup", "transition")
 GOAL_STEP_FIELDS = REACH_STEP_FIELDS | {"budgetFrames"}
 SMOKE_FIELDS = {"romPath", "romSha256", "scenes", "tiles", "checks"}
+SCENE_FIELDS = ({"scene"}, {"scene", "width", "height"})
 TILE_FIELDS = {"probes", "scene", "pickups", "deaths"}
+SOAK_LIVE = ("actors", "actorsLength", "contexts", "firstContext", "executingContext", "lockState", "joyPressed",
+             "frameJoy", "lastJoy", "windowX", "windowTargetX", "windowY", "windowTargetY", "textDrawn")
+SOAK_RULES = {"opcodes": {"overlayWait", "choice", "inputWait"}, "uiWait": {"window", "text"}}
+SOAK_RULE_NUMBERS = ("menuCancelB", "dpad", "contextBytes", "contextSlots")
 
 
 class GoalTimeLimit(Exception):
@@ -2070,11 +2085,12 @@ class GoalTimeLimit(Exception):
 
 
 def smoke_request(params: object) -> dict[str, Any]:
-    if not isinstance(params, dict) or set(params) != SMOKE_FIELDS:
-        raise RequestValidationError(f"A smoke run names its {', '.join(sorted(SMOKE_FIELDS))}")
+    if not isinstance(params, dict) or set(params) - {"soak"} != SMOKE_FIELDS:
+        raise RequestValidationError(f"A smoke run names its {', '.join(sorted(SMOKE_FIELDS))}, and may soak")
     scenes, checks = params["scenes"], params["checks"]
     if (not isinstance(scenes, list) or not isinstance(checks, list) or len(checks) > MAX_GOAL_CHECKS
-            or any(not isinstance(entry, dict) or set(entry) - {"scene", "moves"} for entry in scenes)
+            or any(not isinstance(entry, dict) or set(entry) - {"moves"} not in SCENE_FIELDS
+                   or entry.get("moves", "boot") not in REACH_MOVES for entry in scenes)
             or any(not isinstance(check, dict) or set(check) != {"id", "steps"} or not isinstance(check["id"], str)
                    or not isinstance(check["steps"], list) or not 1 <= len(check["steps"]) <= MAX_GOAL_STEPS
                    for check in checks)):
@@ -2083,7 +2099,9 @@ def smoke_request(params: object) -> dict[str, Any]:
     try:
         sha256_string(params["romSha256"], "romSha256")
         for entry in scenes:
-            bounded_integer(entry.get("scene"), "scene", 0, 0xFFFFFF)
+            bounded_integer(entry["scene"], "scene", 0, 0xFFFFFF)
+            for axis in ("width", "height"):
+                bounded_integer(entry.get(axis, 0), f"scene {axis}", 0, 0xFFFF)
         for step in (step for check in checks for step in check["steps"]):
             reach_step(goal_step(step, scenes), GOAL_STEP_FIELDS)
             bounded_integer(step["budgetFrames"], "budgetFrames", 1, MAX_GOAL_STEP_FRAMES)
@@ -2116,7 +2134,7 @@ class TileReads:
 
 class TileSet:
     def __init__(self, scenes: set[int]) -> None:
-        self.authored, self.shot, self.seen = scenes, set(), set()
+        self.authored, self.shot, self.seen, self.visited = scenes, set(), set(), set()
         self.tiles: dict[str, list[dict[str, Any]]] = {kind: [] for kind in TILE_KINDS}
         self.cut = dict.fromkeys(TILE_KINDS, 0)
 
@@ -2141,17 +2159,21 @@ class TileSet:
 
 
 class TileWatch:
-    def __init__(self, emulator: Any, reads: TileReads, tiles: TileSet, check: str, frame: int) -> None:
-        self.emulator, self.memory, self.reads, self.tiles, self.check = emulator, emulator.memory, reads, tiles, check
+    def __init__(self, emulator: Any, reads: TileReads, tiles: TileSet, origin: dict[str, Any], frame: int,
+                 starts: list[dict[str, Any]] | None = None) -> None:
+        self.emulator, self.memory, self.reads, self.tiles = emulator, emulator.memory, reads, tiles
+        self.origin, self.starts = origin, starts
         self.values = reads.watch.read(self.memory)
         scene = self.values[reads.scene]
         self.entered = (scene, frame) if scene in tiles.authored - tiles.shot else None
         self.loaded: int | None = None
+        tiles.visited.add(scene)
 
-    def frame(self, step: int, frame: int) -> None:
+    def frame(self, step: int | None, frame: int) -> None:
         reads, before = self.reads, self.values
         values = self.values = reads.watch.read(self.memory)
         scene, left = values[reads.scene], before[reads.scene]
+        self.tiles.visited.add(scene)
         events = []
         if scene != left:
             self.entered = (scene, frame) if scene in self.tiles.authored - self.tiles.shot else None
@@ -2180,13 +2202,19 @@ class TileWatch:
             if self.settled(self.values, before, frame):
                 self.shoot([{"kind": "scene"}], step, frame, scene)
 
-    def shoot(self, events: list[dict[str, Any]], step: int, frame: int, scene: int) -> None:
+    def shoot(self, events: list[dict[str, Any]], step: int | None, frame: int, scene: int) -> None:
+        where = {**self.origin, **({} if step is None else {"step": step})}
         if events and events[0]["kind"] == "scene":
             self.tiles.shot.add(scene)
             self.entered = None
+            self.keep({**where, "scene": scene, "frame": frame})
         for event in events:
-            self.tiles.add(self.emulator.screen.image,
-                           {**event, "check": self.check, "step": step, "frame": frame, "scene": scene})
+            self.tiles.add(self.emulator.screen.image, {**event, **where, "frame": frame, "scene": scene})
+
+    def keep(self, start: dict[str, Any]) -> None:
+        if (self.starts is not None and len(self.starts) < MAX_SMOKE_STARTS
+                and all(kept["scene"] != start["scene"] for kept in self.starts)):
+            self.starts.append({**start, "state": saved_state(self.emulator)})
 
     def settled(self, values: list[int], before: list[int], frame: int) -> bool:
         if self.entered is None:
@@ -2205,6 +2233,12 @@ class StartState(NamedTuple):
     held: frozenset[str]
 
 
+def saved_state(emulator: Any) -> bytes:
+    buffer = io.BytesIO()
+    emulator.save_state(buffer)
+    return buffer.getvalue()
+
+
 class GoalRun:
     def __init__(self, emulator: Any, request: dict[str, Any], reads: TileReads, cancel_event: threading.Event) -> None:
         self.emulator, self.memory, self.cancel_event = emulator, emulator.memory, cancel_event
@@ -2213,12 +2247,9 @@ class GoalRun:
         self.deadline = time.monotonic() + GOAL_RUN_MS / 1000
         for _ in range(SMOKE_BOOT_FRAMES):
             emulator.tick(1, False, False)
-        self.power_on = self.saved(frozenset())
-
-    def saved(self, held: frozenset[str]) -> StartState:
-        buffer = io.BytesIO()
-        self.emulator.save_state(buffer)
-        return StartState(buffer.getvalue(), held)
+        self.power_on = StartState(saved_state(emulator), frozenset())
+        scene = reads.watch.read(self.memory)[reads.scene]
+        self.starts = [{"scene": scene, "frame": SMOKE_BOOT_FRAMES, "state": self.power_on.data}]
 
     def load(self, start: StartState) -> None:
         self.emulator.load_state(io.BytesIO(start.data))
@@ -2244,7 +2275,7 @@ class GoalRun:
     def steps(self, check: dict[str, Any]) -> list[dict[str, Any]]:
         start, frame, answers, played = self.power_on, SMOKE_BOOT_FRAMES, [], 0
         self.load(start)
-        tiles = TileWatch(self.emulator, self.reads, self.tiles, check["id"], frame)
+        tiles = TileWatch(self.emulator, self.reads, self.tiles, {"check": check["id"]}, frame, self.starts)
         try:
             for number, step in enumerate(check["steps"], 1):
                 self.guard()
@@ -2293,7 +2324,198 @@ class GoalRun:
                     raise RuntimeError("The route met an avoid when played again")
         if (stop is None) != ("survives" in plan):
             raise RuntimeError("The route did not end on its goal when played again")
-        return self.saved(frozenset(held))
+        return StartState(saved_state(self.emulator), frozenset(held))
+
+
+class SoakReads:
+    def __init__(self, value: object, scenes: list[dict[str, Any]], rom: bytes, cgb: bool) -> None:
+        if not isinstance(value, dict) or set(value) - {"gameTime"} != {"live", "rules"}:
+            raise RequestValidationError("A soak reads the live state by its rules, and may read the game time")
+        live, rules = value["live"], value["rules"]
+        try:
+            self.live = {key: bounded_integer(live[key], key, 0xC000, 0xDFFF) for key in SOAK_LIVE}
+            self.game_time = None if "gameTime" not in value else bounded_integer(
+                value["gameTime"], "gameTime", 0xC000, 0xDFFF)
+            self.opcodes, self.ui_wait = ({name: bounded_integer(rules[group][name], name, 0, 0xFF)
+                                           for name in names} for group, names in SOAK_RULES.items())
+            self.menu_cancel_b, self.dpad, self.context_bytes, self.context_slots = (
+                bounded_integer(rules[name], name, 1, 0xFF) for name in SOAK_RULE_NUMBERS)
+            self.wait_buttons = [(bounded_integer(flag, "flag", 1, 0xFF), bounded_integer(mask, "mask", 1, 0xFF))
+                                 for flag, mask in rules["uiWaitButtons"]]
+        except (KeyError, TypeError, ValueError) as error:
+            raise RequestValidationError(f"A soak's live reads are incomplete: {error}") from error
+        self.rom, self.cgb = rom, cgb
+        self.scenes = {entry["scene"] for entry in scenes}
+        self.sizes = {entry["scene"]: (entry["width"], entry["height"]) for entry in scenes if "width" in entry}
+        self.moves = {entry["scene"]: REACH_MOVES[entry["moves"]] for entry in scenes if "moves" in entry}
+
+    def read(self, memory: Any, address: int, length: int = 1) -> int:
+        return int.from_bytes(wram_bytes(memory, address, length, self.cgb), "little")
+
+    def player(self, memory: Any) -> tuple[int, int]:
+        actors = self.live["actors"]
+        return self.read(memory, actors + 1, 2) // 32, self.read(memory, actors + 3, 2) // 32
+
+    def at(self, context: tuple[int, int, int, bool], delta: int) -> int | None:
+        _pointer, pc, bank, _waitable = context
+        address = pc + delta
+        offset = address if address < 0x4000 else bank * 0x4000 + address - 0x4000
+        return self.rom[offset] if address < 0x8000 and 0 <= offset < len(self.rom) else None
+
+    def contexts(self, memory: Any) -> list[tuple[int, int, int, bool]]:
+        size, slots, base = self.context_bytes, self.context_slots, self.live["contexts"]
+        data, found = wram_bytes(memory, base, size * slots, self.cgb), []
+        pointer = self.read(memory, self.live["firstContext"], 2)
+        while pointer and len(found) < slots:
+            index, rest = divmod(pointer - base, size)
+            if rest or not 0 <= index < slots:
+                break
+            at = index * size
+            found.append((pointer, int.from_bytes(data[at:at + 2], "little"), data[at + 2], data[at + 16] != 0))
+            pointer = int.from_bytes(data[at + 3:at + 5], "little")
+        return found
+
+    def waits(self, memory: Any, locked: bool) -> list[tuple[str, int, bool]]:
+        contexts, executing = self.contexts(memory), self.read(memory, self.live["executingContext"], 2)
+        active = next((context for context in contexts if context[0] == executing and not context[3]), None)
+        if active is not None:
+            if self.at(active, -5) == self.opcodes["choice"] and (self.at(active, -4) or 0) > 0:
+                joy = self.read(memory, self.live["joyPressed"])
+                cancel = (self.at(active, -3) or 0) & self.menu_cancel_b and joy & 0x20
+                return [] if not joy & self.dpad and (joy & 0x10 or cancel) else [("menu", 0, True)]
+            if self.at(active, -3) == self.opcodes["overlayWait"] and self.at(active, -1) == 1:
+                return [("overlay", self.at(active, -2) or 0, True)]
+        if executing and not locked:
+            return []
+        waits = []
+        for context in contexts:
+            if not context[3] or (locked and context[0] != executing):
+                continue
+            if self.at(context, 0) == self.opcodes["overlayWait"] and self.at(context, 2) == 0:
+                waits.append(("overlay", self.at(context, 1) or 0, False))
+            elif self.at(context, 0) == self.opcodes["inputWait"]:
+                waits.append(("input", self.at(context, 1) or 0, False))
+        return waits
+
+    def waiting(self, memory: Any, locked: bool) -> bool:
+        joy, frame_joy, last_joy = (self.read(memory, self.live[key]) for key in ("joyPressed", "frameJoy", "lastJoy"))
+        window_y = self.read(memory, self.live["windowY"])
+        arrived = (self.read(memory, self.live["windowX"]) == self.read(memory, self.live["windowTargetX"])
+                   and window_y == self.read(memory, self.live["windowTargetY"]))
+        drawn = self.read(memory, self.live["textDrawn"]) != 0
+        for kind, value, modal in self.waits(memory, locked):
+            if kind == "menu":
+                return True
+            if kind == "input":
+                if value and (frame_joy == last_joy or not frame_joy & value):
+                    return True
+                continue
+            waited = [mask for flag, mask in self.wait_buttons if value & flag]
+            ready = ((not value & self.ui_wait["text"] or drawn)
+                     and (not value & self.ui_wait["window"] or arrived))
+            if waited and ready and (modal or not all(joy & mask for mask in waited)):
+                return True
+        return False
+
+
+class SoakWatch:
+    def __init__(self, reads: SoakReads, memory: Any, armed: bool) -> None:
+        self.reads, self.memory, self.armed = reads, memory, armed
+        self.time = None if reads.game_time is None else reads.read(memory, reads.game_time)
+        self.still = self.locked = self.unknown = 0
+
+    def check(self, scene: int, loading: bool, frame: int) -> tuple[str, str] | None:
+        reads, memory = self.reads, self.memory
+        if reads.game_time is not None:
+            now = reads.read(memory, reads.game_time)
+            self.still, self.time = self.still + 1 if now == self.time else 0, now
+            if self.still == FROZEN_FRAMES:
+                return "frozen", f"_game_time stayed {now} for {FROZEN_FRAMES} frames"
+        locked = reads.read(memory, reads.live["lockState"]) != 0
+        self.locked = self.locked + 1 if locked and not reads.waiting(memory, locked) else 0
+        if self.locked == LOCKED_FRAMES:
+            return "locked", f"a script held the player for {LOCKED_FRAMES} frames without waiting for input"
+        if scene not in reads.scenes:
+            self.unknown = self.unknown + 1 if self.armed else 0
+            self.armed = self.armed or frame >= BAD_SCENE_ARMED_FRAME
+            if self.unknown == BAD_SCENE_FRAMES:
+                return "badScene", f"the scene pointer {scene:#08x} named no scene for {BAD_SCENE_FRAMES} frames"
+            return None
+        self.unknown, self.armed = 0, True
+        size = reads.sizes.get(scene)
+        if size is None or loading or not reads.read(memory, reads.live["actorsLength"]):
+            return None
+        for axis, value, extent in zip("xy", reads.player(memory), size, strict=True):
+            shown = value - MAP_WRAP_PIXELS if value >= MAP_WRAP_PIXELS - MAP_SLACK_PIXELS > extent else value
+            if not -MAP_SLACK_PIXELS <= shown <= extent + MAP_SLACK_PIXELS:
+                return "outOfMap", f"player {axis} {shown} px, scene 0-{extent} px"
+        return None
+
+
+class Soak:
+    def __init__(self, emulator: Any, reads: TileReads, soak: SoakReads, tiles: TileSet, seed: str,
+                 cancel_event: threading.Event) -> None:
+        self.emulator, self.reads, self.soak, self.tiles, self.seed = emulator, reads, soak, tiles, seed
+        self.cancel_event = cancel_event
+        self.deadline = time.monotonic() + SMOKE_SOAK_MS / 1000
+        self.findings: list[dict[str, Any]] = []
+        self.frames = 0
+
+    def run(self, starts: list[dict[str, Any]]) -> dict[str, Any]:
+        soaked = 0
+        try:
+            for index, start in enumerate(starts):
+                self.play(start, index > 0)
+                soaked += 1
+        except GoalTimeLimit:
+            pass
+        visited = sorted(self.tiles.visited & self.tiles.authored)
+        return {"status": "ran" if soaked == len(starts) else "truncated", "starts": soaked,
+                "notSoaked": len(starts) - soaked, "frames": self.frames, "findings": self.findings,
+                "visited": visited}
+
+    def guard(self) -> None:
+        if self.cancel_event.is_set():
+            raise SessionCancelled("The emulator operation was cancelled")
+        if time.monotonic() >= self.deadline:
+            raise GoalTimeLimit
+
+    def play(self, start: dict[str, Any], warm: bool) -> None:
+        origin = {key: start[key] for key in ("scene", "check", "step") if key in start}
+        self.emulator.load_state(io.BytesIO(start["state"]))
+        held = set(BUTTONS)
+        change_buttons(self.emulator, held, set())
+        rng = random.Random(f"{self.seed}:{start['scene']}")
+        tiles = TileWatch(self.emulator, self.reads, self.tiles, {"start": origin}, start["frame"])
+        watch = SoakWatch(self.soak, self.emulator.memory, warm)
+        frame, end = start["frame"], start["frame"] + SMOKE_START_FRAMES
+        while frame < end:
+            move = rng.choice(self.soak.moves.get(tiles.values[self.reads.scene], REACH_MOVES["boot"]))
+            for buttons, frames in move.segments:
+                change_buttons(self.emulator, held, set(buttons))
+                for _ in range(min(frames, end - frame)):
+                    self.guard()
+                    self.emulator.tick(1, True, False)
+                    frame += 1
+                    self.frames += 1
+                    tiles.frame(None, frame)
+                    scene = tiles.values[self.reads.scene]
+                    loading = self.reads.loading is not None and self.reads.watch.holds(
+                        self.reads.loading, tiles.values, tiles.values, self.emulator.memory)
+                    found = watch.check(scene, loading, frame)
+                    if found is not None:
+                        self.found(tiles, origin, frame, scene, found)
+                        return
+
+    def found(self, tiles: TileWatch, origin: dict[str, Any], frame: int, scene: int,
+              found: tuple[str, str]) -> None:
+        invariant, detail = found
+        if len(self.findings) >= MAX_SMOKE_FINDINGS or any(
+                (seen["invariant"], seen["scene"]) == (invariant, scene) for seen in self.findings):
+            return
+        self.findings.append({"invariant": invariant, "scene": scene, "frame": frame, "start": origin,
+                              "detail": detail})
+        tiles.shoot([{"kind": "finding", "invariant": invariant}], None, frame, scene)
 
 
 class ReplayComparison:
@@ -3025,14 +3247,19 @@ class EmulatorWorker:
         if digest(rom) != request["romSha256"]:
             raise RequestValidationError("The ROM changed since this smoke run was planned")
         if host_clock_rtc(rom):
+            skipped = {"soak": {"status": "skipped", "reason": REACH_CLOCK_CARTRIDGE}} if "soak" in request else {}
             return {"checks": [{"id": check["id"], "problem": "unavailable", "error": REACH_CLOCK_CARTRIDGE}
-                               for check in request["checks"]], **TileSet(set()).result()}
+                               for check in request["checks"]], **TileSet(set()).result(), **skipped}
         reads = TileReads(request["tiles"], cartridge_cgb(rom))
+        soak = None if "soak" not in request else SoakReads(request["soak"], request["scenes"], rom, reads.watch.cgb)
         emulator = create_pyboy(rom, None, True)
         try:
             emulator.set_emulation_speed(0)
             run = GoalRun(emulator, request, reads, self.cancel_event)
-            return {"checks": [run.check(check) for check in request["checks"]], **run.tiles.result()}
+            checks = [run.check(check) for check in request["checks"]]
+            soaked = {} if soak is None else {"soak": Soak(emulator, reads, soak, run.tiles, request["romSha256"],
+                                                            self.cancel_event).run(run.starts)}
+            return {"checks": checks, **run.tiles.result(), **soaked}
         finally:
             emulator.stop(save=False)
 

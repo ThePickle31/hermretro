@@ -3,7 +3,13 @@ import { renderContactSheetPng } from "../graphics/contact-sheet.js";
 import { sanitizeSubprocessEnvironment } from "../platform.js";
 import { utf16Prefix } from "../shared/values.js";
 import { EmulatorError } from "./emulator-errors.js";
-import { EMULATOR_GOAL_RUN_MS, MAX_EMULATOR_SAMPLE_BYTES, MAX_EMULATOR_SMOKE_TILES } from "./emulator-limits.js";
+import {
+  EMULATOR_GOAL_RUN_MS,
+  EMULATOR_SMOKE_SOAK_MS,
+  MAX_EMULATOR_SAMPLE_BYTES,
+  MAX_EMULATOR_SMOKE_FINDINGS,
+  MAX_EMULATOR_SMOKE_TILES,
+} from "./emulator-limits.js";
 import { WORKER_METHODS } from "./emulator-protocol.js";
 import { best, routeMargins } from "./emulator-reach.js";
 import { assertRuntimeAvailable, emulatorProcess } from "./emulator-runtime.js";
@@ -12,24 +18,64 @@ import { PlaytestError } from "./playtest-errors.js";
 
 const SHEET_COLUMNS = 8;
 const LABEL_LENGTH = 160;
+const MAX_UNVISITED = 16;
+const UNREADABLE = "The smoke run gave no answer it can read";
 
-export async function smoke({ romPath, checks }, { romSha256, symbols, reason }, run) {
+export async function smoke({ romPath, checks, soak = false }, { romSha256, symbols, reason }, run) {
   if (symbols === undefined)
     return {
       romSha256,
       checks: checks.map(({ id }) => ({ id, problem: "unavailable", error: reason })),
+      ...skipped(soak, reason),
       sheet: { status: "none" },
     };
-  const plan = planSmoke(checks, symbols);
+  const plan = planSmoke(checks, symbols, soak);
   const answer = await run({ romPath, romSha256, ...plan.request });
   if (!Array.isArray(answer?.checks) || !Array.isArray(answer.tiles) || answer.tiles.length > MAX_EMULATOR_SMOKE_TILES)
-    throw new EmulatorError("The smoke run gave no answer it can read");
+    throw new EmulatorError(UNREADABLE);
   const ran = new Map(answer.checks.map((check) => [check.id, check]));
   return {
     romSha256,
     checks: plan.checks.map((check) => (check.problem === undefined ? checkAnswer(ran.get(check.id), check) : check)),
+    ...(plan.request.soak === undefined
+      ? skipped(soak, symbols.liveReason)
+      : { soak: soakAnswer(answer.soak, plan, symbols) }),
     ...sheet(answer, plan),
   };
+}
+
+function skipped(soak, reason) {
+  return soak ? { soak: { status: "skipped", reason } } : {};
+}
+
+function soakAnswer(soak, plan, symbols) {
+  if (soak?.status === "skipped") return soak;
+  const { status, starts, notSoaked, frames, findings, visited } = soak ?? {};
+  if (!Array.isArray(findings) || findings.length > MAX_EMULATOR_SMOKE_FINDINGS || !Array.isArray(visited))
+    throw new EmulatorError(UNREADABLE);
+  return {
+    status,
+    starts,
+    ...(notSoaked ? { notSoaked } : {}),
+    frames,
+    findings: findings.map(({ invariant, scene, frame, start, detail }) => ({
+      invariant,
+      scene: sceneName(plan, scene),
+      frame,
+      start: startLabel(start, plan),
+      detail,
+    })),
+    unvisited: plan.unvisited(visited).slice(0, MAX_UNVISITED),
+    ...(symbols.gameTime === undefined ? { unchecked: ["frozen"] } : {}),
+  };
+}
+
+function startLabel({ check, step, scene }, plan) {
+  return check === undefined ? "power-on" : `${check} step ${step}: ${sceneName(plan, scene)}`;
+}
+
+function sceneName(plan, pointer) {
+  return plan.scene(pointer).scene ?? "unknown scene";
 }
 
 function checkAnswer(answer, { id, steps }) {
@@ -75,15 +121,19 @@ function tileImage(tile, plan) {
   return {
     png,
     sha256: tile.sha256,
-    label: utf16Prefix(`${tile.check} step ${tile.step} frame ${tile.frame}`, LABEL_LENGTH),
+    label: utf16Prefix(`${tileOrigin(tile, plan)} frame ${tile.frame}`, LABEL_LENGTH),
     caption: utf16Prefix(`${tile.kind}: ${caption(tile, plan)}`, LABEL_LENGTH),
   };
 }
 
-function caption({ kind, scene, from, probe, value }, plan) {
-  const named = (pointer) => plan.scene(pointer).scene ?? "unknown scene";
-  if (kind === "transition") return `${named(from)} to ${named(scene)}`;
-  if (kind === "scene") return named(scene);
+function tileOrigin({ start, check, step }, plan) {
+  return start === undefined ? `${check} step ${step}` : `soak from ${startLabel(start, plan)}`;
+}
+
+function caption({ kind, scene, from, probe, value, invariant }, plan) {
+  if (kind === "transition") return `${sceneName(plan, from)} to ${sceneName(plan, scene)}`;
+  if (kind === "scene") return sceneName(plan, scene);
+  if (kind === "finding") return `${invariant} in ${sceneName(plan, scene)}`;
   return `${plan.variable(probe)} ${value}`;
 }
 
@@ -103,7 +153,8 @@ export async function smokeWorker({ projectRoot, ...options }, request, signal) 
   const cancel = () => worker.fail(new PlaytestError("EMULATOR_OPERATION_CANCELLED", "The smoke run was cancelled."));
   signal.addEventListener("abort", cancel, { once: true });
   try {
-    return await worker.request(1, WORKER_METHODS.smokeRun, request, EMULATOR_GOAL_RUN_MS + requestTimeoutMs, {
+    const timeoutMs = EMULATOR_GOAL_RUN_MS + EMULATOR_SMOKE_SOAK_MS + requestTimeoutMs;
+    return await worker.request(1, WORKER_METHODS.smokeRun, request, timeoutMs, {
       onLost: (error) => worker.fail(error),
     });
   } finally {

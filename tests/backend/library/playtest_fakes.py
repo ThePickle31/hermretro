@@ -28,6 +28,12 @@ def answer(structured: dict, *, error: bool = False, images: int = 0) -> dict:
     return {"ok": True, "result": {"structuredContent": structured, "content": content, "isError": error}}
 
 
+def clean_soak(arguments: dict) -> dict:
+    rom = hashlib.sha256(Path(arguments["romPath"]).read_bytes()).hexdigest()
+    soak = {"status": "ran", "starts": 1, "frames": 8000, "findings": [], "unvisited": []}
+    return answer({"romSha256": rom, "checks": [], "soak": soak, "sheet": {"status": "none"}})
+
+
 def write_recording(folder: Path, *, session=SESSION, rom=ROM, status="stopped", outcome=None, **fields) -> Path:
     """A recording folder as the engine leaves it (only what hermretro reads): recording.json and its journal."""
     folder.mkdir(parents=True)
@@ -124,7 +130,9 @@ class FakeEngine:
 
     def __call__(self, tool, arguments):
         self.calls.append((tool, arguments))
-        response = self.responses[tool].pop(0)
+        response = (
+            clean_soak if tool == "emulator_smoke" and not self.responses.get(tool) else self.responses[tool].pop(0)
+        )
         return response(arguments) if callable(response) else response
 
 

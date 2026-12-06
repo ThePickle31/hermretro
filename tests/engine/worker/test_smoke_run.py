@@ -17,7 +17,10 @@ FADE = 0xC300
 ENTERED = 0xC304
 DOOR_FADE_FRAMES = 10
 OIL_PIXELS = 140
-SCENES = [{"scene": reach.HALL, "moves": "topdown"}, {"scene": reach.DOOR, "moves": "topdown"}]
+SCENES = [
+    {"scene": reach.HALL, "moves": "topdown", "width": 160, "height": 144},
+    {"scene": reach.DOOR, "moves": "topdown", "width": 320, "height": 144},
+]
 OIL_PROBE = reach.probe(reach.OIL, 2, True)
 TILES = {
     "probes": [reach.probe(reach.SCENE, 3), OIL_PROBE, reach.LIVES_PROBE, reach.probe(FADE)],
@@ -284,7 +287,7 @@ class TileSetTests(unittest.TestCase):
         self.assertEqual(
             [(tile["kind"], tile["frame"]) for tile in sheet["tiles"]], [("scene", 3), ("scene", 5), ("death", 2)]
         )
-        self.assertEqual(sheet["cut"], {"scene": 0, "death": 0, "pickup": 1, "transition": 2})
+        self.assertEqual(sheet["cut"], {"finding": 0, "scene": 0, "death": 0, "pickup": 1, "transition": 2})
 
     def test_a_tile_the_full_sheet_would_drop_at_once_is_counted_without_being_encoded(self):
         tiles = worker_module.TileSet(set())
@@ -297,7 +300,7 @@ class TileSetTests(unittest.TestCase):
                 tiles.add(StandInScreen(mock.Mock(frame_count=frame)).image, {"kind": kind, "frame": frame})
         sheet = tiles.result()
         self.assertEqual([tile["kind"] for tile in sheet["tiles"]], ["scene", "death"])
-        self.assertEqual(sheet["cut"], {"scene": 0, "death": 0, "pickup": 2, "transition": 1})
+        self.assertEqual(sheet["cut"], {"finding": 0, "scene": 0, "death": 0, "pickup": 2, "transition": 1})
         self.assertEqual(encoded.call_count, 3)
 
     def test_each_event_occurrence_keeps_a_tile_and_the_same_one_twice_does_not(self):
@@ -357,7 +360,7 @@ class SmokeRunTests(unittest.TestCase):
                 ("T1", [{key: value for key, value in AT_DOOR.items() if key != "budgetFrames"}])
             ),
             "a budget past extended": request(("T1", [{**AT_DOOR, "budgetFrames": 1_440_001}])),
-            "an unknown move set": {**request(("T1", [AT_DOOR])), "scenes": [{"scene": reach.HALL, "moves": "flying"}]},
+            "an unknown move set": {**request(("T1", [AT_DOOR])), "scenes": [{**SCENES[0], "moves": "flying"}]},
             "a tile probe out of range": {**request(("T1", [AT_DOOR])), "tiles": {**TILES, "pickups": [9]}},
             "too many checks": request(*[(f"T{index}", [AT_DOOR]) for index in range(101)]),
         }

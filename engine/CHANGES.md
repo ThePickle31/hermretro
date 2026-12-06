@@ -18,6 +18,13 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.74
+
+- scripts/emulator_worker.py, src/debug/live-state.js, src/debug/smoke-plan.js, src/debug/source-debug.js,
+  src/debug/step-watch.js, src/emulator/emulator-smoke.js, src/emulator/emulator-limits.js,
+  src/tool-domains/emulator-smoke.js: emulator_smoke soaks power-on and each scene its routes reach with random moves,
+  checking the frozen, locked, out-of-map and bad-scene invariants, so a stuck game is found without a test plan
+
 ## 2.0.73
 
 - scripts/emulator_worker.py, src/emulator/emulator-smoke.js, src/debug/smoke-plan.js,
