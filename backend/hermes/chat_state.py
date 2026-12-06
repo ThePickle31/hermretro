@@ -195,7 +195,12 @@ def _take(state: dict, tool: str, args: dict, structured: dict) -> None:
         if _frame(structured) is not None:
             state.setdefault("emulator", {})["frame"] = _frame(structured)
         if tool == "emulator_step" and isinstance(structured.get("recordingSpan"), dict):
-            _live_recording(state, _recording(structured["recordingSpan"], "recording"))
+            # A compact span names its attempt without the path: the attempt already known keeps its path.
+            recording = _recording(structured["recordingSpan"], "recording")
+            live = state.get("recording") or {}
+            if recording is not None and recording["id"] == live.get("id"):
+                recording = {**live, **recording}
+            _live_recording(state, recording)
     elif tool == "emulator_recording":
         recording = _recording(structured)
         live = state.get("recording") or {}

@@ -64833,11 +64833,11 @@ var emulatorImageOptions = {
   includeImages: external_exports.boolean().optional(),
   imageLayout: imageLayoutSchema.optional(),
   scale: external_exports.number().int().min(1).max(4).optional().describe(
-    "Enlarge returned images 1\u20134\xD7 with square pixels (contact sheets default to 2\xD7); sample hashes stay those of the native frames."
+    "Enlarge returned images 1\u20134\xD7 with square pixels (contact sheets default to 2\xD7); the sample hashes detail:'full' returns stay those of the native frames."
   ),
   colorCorrection: emulatorColorCorrection.optional(),
   detail: external_exports.enum(["compact", "full"]).optional().describe(
-    "compact (default): frame, buttons, samples and, for a recorded step that succeeds, recordingSpan without its pins. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, retained sample paths and a recorded step's prefixPin."
+    "compact (default): frame, buttons, each sample's frame and, for a recorded step that succeeds, recordingSpan with its session, branch and action indices. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, each sample's hash and retained path, the recording's path, the span's frames and pins, and a contact sheet's layout."
   )
 };
 var emulatorSchemas = {
@@ -65137,20 +65137,21 @@ function registerEmulatorTools(server, context) {
     return judged(void 0, observed);
   }
   function compactObservation(observation) {
-    const { fromPrefixPin: _fromPrefixPin, prefixPin: _prefixPin, ...recordingSpan } = observation.recordingSpan ?? {};
     return {
       frame: observation.frame,
       startFrame: observation.startFrame,
       advancedFrames: observation.advancedFrames,
       activeButtons: observation.activeButtons,
       sampledButtons: observation.sampledButtons,
-      samples: observation.samples.map(({ frame: frame3, sha256: sha2562, inputIndex }) => ({
+      samples: observation.samples.map(({ frame: frame3, inputIndex }) => ({
         frame: frame3,
-        sha256: sha2562,
         ...inputIndex === void 0 ? {} : { inputIndex }
       })),
-      ...observation.recordingSpan === void 0 ? {} : { recordingSpan }
+      ...observation.recordingSpan === void 0 ? {} : { recordingSpan: compactSpan(observation.recordingSpan) }
     };
+  }
+  function compactSpan({ sessionId, branchId, fromActionIndex, toActionIndex, emptyInterval }) {
+    return { sessionId, branchId, fromActionIndex, toActionIndex, ...emptyInterval ? { emptyInterval } : {} };
   }
   function frameColors(observation, colorCorrection) {
     return colorCorrection === "chromatic" && observation.cgb === true ? "chromatic" : "none";
@@ -65197,6 +65198,17 @@ function registerEmulatorTools(server, context) {
       throw error62;
     }
   }
+  function contactSheetResult(observation, sheet, detail) {
+    if (sheet === void 0) return { status: "omitted", reason: "includeImages:false" };
+    if (detail !== "full") return { status: "available" };
+    return {
+      status: "available",
+      provenance: "emulator-sample-contact-sheet",
+      ...sheet,
+      sampleIndices: observation.samples.map((_, index) => index),
+      extraFramesAdvanced: 0
+    };
+  }
   function observationResult(observation, {
     includeImages = true,
     imageLayout = "individual",
@@ -65222,15 +65234,7 @@ function registerEmulatorTools(server, context) {
         ...includeImages && imageLayout === "individual" && scale !== void 0 ? { scale } : {},
         ...includeImages && colorCorrection !== void 0 ? { colorCorrection: colors } : {}
       },
-      ...imageLayout === "contact-sheet" ? {
-        contactSheet: images.sheet === void 0 ? { status: "omitted", reason: "includeImages:false" } : {
-          status: "available",
-          provenance: "emulator-sample-contact-sheet",
-          ...images.sheet,
-          sampleIndices: observation.samples.map((_, index) => index),
-          extraFramesAdvanced: 0
-        }
-      } : {}
+      ...imageLayout === "contact-sheet" ? { contactSheet: contactSheetResult(observation, images.sheet, detail) } : {}
     });
     for (const png of images.pngs)
       result.content.push({ type: "image", data: png.toString("base64"), mimeType: "image/png" });

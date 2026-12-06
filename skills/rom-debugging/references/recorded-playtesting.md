@@ -59,13 +59,17 @@ functional outcome. Closing cancels active work without deleting the attempt.
 It does not advance play, deliver input, capture a new frame, or append a journal
 event. It also works after close without loading a ROM.
 
-When `chromatic_emulator_step` returns `recordingSpan`, copy its `recordingPath`,
-`sessionId`, `branchId`, `fromActionIndex`, `toActionIndex`, `fromFrame` and
-`toFrame` into the review request. One span covers the whole call, every
-input of an `inputs` list included. With `detail:"full"` the span also has
-`prefixPin`, an optional review input that verifies the journal up to the
-step is the one played, and `fromPrefixPin`, which is not an input field. Do not reconstruct
-normalized indices from the number of requested steps or inputs.
+When `chromatic_emulator_step` returns `recordingSpan`, copy its `sessionId`,
+`branchId`, `fromActionIndex` and `toActionIndex` into the review request; an
+earlier recording than the current one also needs its `recordingPath`, from
+the `chromatic_emulator_run` or `chromatic_emulator_replay` that made it, or
+its stop. One span covers the whole
+call, every input of an `inputs` list included. With `detail:"full"` the span
+also has the recording's path, its `fromFrame` and `toFrame` (optional review
+inputs), `prefixPin`, an optional review input that verifies the journal up to
+the step is the one played, and `fromPrefixPin`, which is not an input field.
+Do not reconstruct normalized indices from the number of requested steps or
+inputs.
 
 Review selects `(fromActionIndex,toActionIndex]` on one exact session and
 branch. Equal indices select an explicitly empty interval. Limits are 4,096
@@ -184,13 +188,16 @@ passed in one call, with `bindings`; one check alone can take `check` and its
 fields at the top level:
 
 ```text
-chromatic_playtest {"action":"bind","recording":"<recordingPath>","bindings":[{"check":"T3","toActionIndex":31},{"check":"T4","toActionIndex":57,"expect":{"scene":"Cellar","variables":{"Oil":2}}}]}
-chromatic_playtest {"action":"bind","check":"T5","recording":"<recordingPath>","toActionIndex":<recordingSpan.toActionIndex>}
+chromatic_playtest {"action":"bind","recording":"<recordingSpan.sessionId>","bindings":[{"check":"T3","toActionIndex":31},{"check":"T4","toActionIndex":57,"expect":{"scene":"Cellar","variables":{"Oil":2}}}]}
+chromatic_playtest {"action":"bind","check":"T5","recording":"<recordingSpan.sessionId>","toActionIndex":<recordingSpan.toActionIndex>}
 ```
 
 - `recording` is a `recordingPath` or session id inside the project; it may
-  still be recording. One recording can bind several checks, each at its own
-  `toActionIndex` (the `recordingSpan.toActionIndex` of the step where that
+  still be recording. A session id finds a recording in `artifacts/playtests/`,
+  where `recording:{}` keeps it; for one kept elsewhere, give that attempt's
+  own path: the `recording.recordingPath` of the run or replay that made it,
+  or its `archivePath` once archived. One recording can bind several checks,
+  each at its own `toActionIndex` (the `recordingSpan.toActionIndex` of the step where that
   check passed; required while the recording is still being made, else all
   of its actions). A call with `bindings` binds all of them or, when any item
   has a problem, none: each problem names its check.

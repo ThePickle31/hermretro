@@ -47,12 +47,14 @@ functional outcome. Closing cancels active work without deleting the attempt.
 It does not advance play, deliver input, capture a new frame, or append a journal
 event. It also works after close without loading a ROM.
 
-When `emulator_step` returns `recordingSpan`, copy its `recordingPath`,
-`sessionId`, `branchId`, `fromActionIndex`, `toActionIndex`, `fromFrame` and
-`toFrame` into the review request. A step with `detail:"full"` also returns
-`prefixPin`, an optional review input, and `fromPrefixPin`, which is not an
-input field. Do not reconstruct normalized indices from the number of
-requested steps.
+When `emulator_step` returns `recordingSpan`, copy its `sessionId`,
+`branchId`, `fromActionIndex` and `toActionIndex` into the review request; an
+earlier recording than the current one also needs its `recordingPath`, from
+the `emulator_run` or `emulator_replay` that made it, or its stop. A step with `detail:"full"` also
+returns the recording's path, the span's `fromFrame` and `toFrame` (optional
+review inputs), `prefixPin`, an optional review input, and `fromPrefixPin`,
+which is not an input field. Do not reconstruct normalized indices from the
+number of requested steps.
 
 Review selects `(fromActionIndex,toActionIndex]` on one exact session and
 branch. Equal indices select an explicitly empty interval. Limits are 4,096
