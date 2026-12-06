@@ -64837,30 +64837,44 @@ var emulatorColorCorrection = colorCorrectionOption.describe(
 );
 var emulatorButtonSet = external_exports.array(emulatorButton).max(8).refine((buttons) => new Set(buttons).size === buttons.length, "Buttons must be unique.");
 var variableValue = external_exports.number().int().min(-32768).max(32767);
-var playerPixel = external_exports.number().int().min(0).max(2047);
-var comparisons = (subject, compared) => Object.entries(compared).map(([comparison, value]) => external_exports.object({ ...subject, [comparison]: value }).strict());
-var stepStop = () => external_exports.union([
-  external_exports.object({
-    scene: identifier.describe("'changes' for any scene change, or the name or symbol of the scene that starts.")
-  }).strict(),
-  external_exports.object({ dialogue: external_exports.literal("shown").describe("A dialogue's window is up with its text drawn.") }).strict(),
-  ...comparisons(
-    { variable: identifier.describe("The variable's name or symbol.") },
-    {
-      equals: variableValue,
-      notEquals: variableValue,
-      below: variableValue,
-      above: variableValue,
-      changes: external_exports.literal(true)
-    }
-  ),
-  ...comparisons(
-    { player: external_exports.enum(["x", "y"]).describe("The player's x or y, in pixels.") },
-    { below: playerPixel, above: playerPixel }
-  )
-]);
-var watchedScene = external_exports.literal(true).describe("Report each scene that starts.");
-var watchedVariables = external_exports.array(identifier).min(1).max(8).describe("Report each change of these variables, by name or symbol.");
+var PLAYER_PIXELS = 2047;
+var STOP_COMPARISONS = {
+  scene: [],
+  dialogue: [],
+  variable: ["equals", "notEquals", "below", "above", "changes"],
+  player: ["below", "above"]
+};
+function validateStepStop(stop, context) {
+  const subjects = Object.keys(STOP_COMPARISONS).filter((key) => key in stop);
+  const compared = STOP_COMPARISONS.variable.filter((key) => key in stop);
+  const allowed = STOP_COMPARISONS[subjects[0]] ?? [];
+  if (subjects.length !== 1 || compared.length !== Math.min(allowed.length, 1) || !compared.every((key) => allowed.includes(key))) {
+    context.addIssue({
+      code: "custom",
+      message: "An until condition is {scene}, {dialogue:'shown'}, {variable, and one of equals, notEquals, below, above, changes:true} or {player:'x'|'y', and below or above}."
+    });
+  } else if (stop.player !== void 0 && !(stop[compared[0]] >= 0 && stop[compared[0]] <= PLAYER_PIXELS)) {
+    context.addIssue({
+      code: "custom",
+      message: `A player position is 0 to ${PLAYER_PIXELS} pixels.`
+    });
+  }
+}
+var stepStop = () => external_exports.object({
+  scene: identifier.optional(),
+  dialogue: external_exports.literal("shown").optional(),
+  variable: identifier.optional(),
+  player: external_exports.enum(["x", "y"]).optional(),
+  equals: variableValue.optional(),
+  notEquals: variableValue.optional(),
+  below: variableValue.optional(),
+  above: variableValue.optional(),
+  changes: external_exports.literal(true).optional()
+}).strict().superRefine(validateStepStop);
+var stepWatch = external_exports.object({
+  scene: external_exports.literal(true).optional(),
+  variableNames: external_exports.array(identifier).min(1).max(8).optional()
+}).strict().refine((watch2) => watch2.scene || watch2.variableNames, "Watch the scene, variables or both.");
 var emulatorImageOptions = {
   includeImages: external_exports.boolean().optional(),
   imageLayout: imageLayoutSchema.optional(),
@@ -64899,13 +64913,10 @@ var emulatorSchemas = {
       "Also return the live state on the last frame, as emulator_debug reads it: live (the player, ui with the dialogue or menu and the buttons input accepts, scripts), the scene unless includeScene:false, and the actors and variables named. {} asks for live and the scene. Needs source mode; a refusal comes back in debug, and the step still ran. If the emulator stopped during the read, session.status is lost."
     ),
     until: external_exports.array(stepStop()).min(1).max(MAX_EMULATOR_WATCH_STOPS).optional().describe(
-      "Stop on the first frame one of these becomes true, and sample that frame; the inputs after it are not played. One already true when the step starts must become true again. stopped names which, by its index, and the frame. A scene: 'changes' or the name of the scene that starts; dialogue:'shown'; a variable equals, notEquals, below, above a value or changes; the player's x or y below or above a pixel. Needs source mode."
+      "Stop on the first frame one of these becomes true, and sample that frame; the inputs after it are not played. One already true when the step starts must become true again. stopped names which, by its index, and the frame. Each is one of {scene:'changes' or the name or symbol of the scene that starts}, {dialogue:'shown'} (its window up with its text drawn), {variable:name or symbol, and one of equals, notEquals, below, above a value, or changes:true}, {player:'x' or 'y', and below or above a pixel from 0 to 2047}. Needs source mode."
     ),
-    watch: external_exports.union([
-      external_exports.object({ scene: watchedScene, variableNames: watchedVariables.optional() }).strict(),
-      external_exports.object({ scene: watchedScene.optional(), variableNames: watchedVariables }).strict()
-    ]).optional().describe(
-      "Report what changed during the step in events, each with its frame: the scene, variables or both, the first 32 (eventsTruncated:true after). Needs source mode."
+    watch: stepWatch.optional().describe(
+      "Report what changed during the step in events, each with its frame: scene:true for each scene that starts, variableNames for each change of those variables, or both; the first 32 (eventsTruncated:true after). Needs source mode."
     ),
     ...emulatorImageOptions
   }).strict(),
@@ -65593,7 +65604,7 @@ function routeMargins({ survivalRate, trials, complete, narrowestWindow, failure
 var pixel2 = external_exports.number().int().min(0).max(2047);
 var reachSchema = external_exports.object({
   goal: external_exports.union([
-    ...stepStop().options,
+    stepStop(),
     external_exports.object({ actor: identifier.describe("The actor's name, symbol or ID."), touches: external_exports.literal(true) }).strict(),
     external_exports.object({ survives: external_exports.number().int().min(1).max(MAX_EMULATOR_REACH_FRAMES) }).strict()
   ]).describe("An until condition of emulator_step, {actor, touches:true}, or {survives: frames} with no avoid met."),

@@ -11,7 +11,7 @@ const reachSchema = z
   .object({
     goal: z
       .union([
-        ...stepStop().options,
+        stepStop(),
         z.object({ actor: identifier.describe("The actor's name, symbol or ID."), touches: z.literal(true) }).strict(),
         z.object({ survives: z.number().int().min(1).max(MAX_EMULATOR_REACH_FRAMES) }).strict(),
       ])

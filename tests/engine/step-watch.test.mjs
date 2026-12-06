@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const { compileStepWatch } = await import("../../engine/src/debug/step-watch.js");
 const { variablesNamed } = await import("../../engine/src/debug/source-debug-queries.js");
 const { sampleFrames, validateObservationExecution } = await import("../../engine/src/emulator/emulator-answers.js");
+const { emulatorSchemas } = await import("../../engine/src/tool-domains/emulator-schemas.js");
+const { tools } = JSON.parse(readFileSync(new URL("../../engine/contract/tools.json", import.meta.url), "utf8"));
 
 const SCENE_POINTER = 0xc0a0;
 const ACTORS = 0xc200;
@@ -197,4 +200,55 @@ test("a watched step's answer is held to the stop it names and the frames it pla
   }
   const { watch: _watch, ...unwatched } = STEP;
   assert.throws(() => validateObservationExecution(answer(160, 1, { events: [] }), unwatched), /did not ask for/);
+});
+
+test("a step takes each kind of until condition and watch, and refuses any other shape", () => {
+  const parsed = (fields) => emulatorSchemas.emulatorStep.safeParse({ buttons: [], frames: 60, ...fields }).success;
+  for (const stop of [
+    { scene: "changes" },
+    { scene: "Hall" },
+    { dialogue: "shown" },
+    { variable: "lives", equals: 0 },
+    { variable: "lives", notEquals: 3 },
+    { variable: "lives", below: 1 },
+    { variable: "lives", above: -1 },
+    { variable: "lives", changes: true },
+    { player: "x", above: 120 },
+    { player: "y", below: 0 },
+  ]) {
+    assert.ok(parsed({ until: [stop] }), JSON.stringify(stop));
+  }
+  for (const stop of [
+    {},
+    { variable: "lives" },
+    { equals: 1 },
+    { scene: "Hall", dialogue: "shown" },
+    { scene: "Hall", equals: 1 },
+    { dialogue: "shown", changes: true },
+    { variable: "lives", equals: 1, above: 0 },
+    { player: "x", equals: 3 },
+    { player: "x", changes: true },
+    { player: "y", above: -1 },
+    { player: "y", below: 2048 },
+    { variable: "lives", equals: 40000 },
+    { dialogue: "hidden" },
+    { scene: "Hall", frames: 3 },
+  ]) {
+    assert.ok(!parsed({ until: [stop] }), JSON.stringify(stop));
+  }
+  for (const watch of [{ scene: true }, { variableNames: ["lives"] }, { scene: true, variableNames: ["lives"] }]) {
+    assert.ok(parsed({ watch }), JSON.stringify(watch));
+  }
+  for (const watch of [{}, { scene: false }, { variableNames: [] }, { scene: true, actors: ["hero"] }]) {
+    assert.ok(!parsed({ watch }), JSON.stringify(watch));
+  }
+});
+
+test("the listed step schema gives until and watch one flat object each", () => {
+  const { until, watch } = tools.find((tool) => tool.name === "emulator_step").inputSchema.properties;
+  for (const schema of [until.items, watch]) {
+    assert.equal(schema.type, "object");
+    assert.equal(schema.anyOf, undefined);
+    assert.ok(schema.properties);
+  }
 });

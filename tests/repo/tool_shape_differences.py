@@ -19,13 +19,12 @@ OWN = {
     "graphics_analyze_scene.detail": "a scene analysis in summary or per tile",
     "world_dependencies.direction": "links followed incoming or outgoing, not a facing",
     "emulator_replay.expect.frames": "whether a replayed check must match the recording frame for frame, not a frame count",
-    "emulator_step.until[].anyOf[1].dialogue": "a step's stop when a text box shows, not an actor's dialogue text",
-    "emulator_reach.goal.anyOf[1].dialogue": "a reach's goal of a text box showing, not an actor's dialogue text",
-    "emulator_reach.avoid[].anyOf[1].dialogue": "a reach's avoid of a text box showing, not an actor's dialogue text",
+    "emulator_step.until[].dialogue": "a step's stop when a text box shows, not an actor's dialogue text",
+    "emulator_step.watch.scene": "whether a step reports each scene that starts, not a scene's name",
+    "emulator_reach.goal.anyOf[0].dialogue": "a reach's goal of a text box showing, not an actor's dialogue text",
+    "emulator_reach.avoid[].dialogue": "a reach's avoid of a text box showing, not an actor's dialogue text",
     "emulator_reach.toward.anyOf[0].x": "a place a reach heads for, in pixels of the goal's scene",
     "emulator_reach.toward.anyOf[0].y": "a place a reach heads for, in pixels of the goal's scene",
-    "emulator_step.watch.anyOf[0].scene": "whether a step reports each scene that starts, not a scene's name",
-    "emulator_step.watch.anyOf[1].scene": "whether a step reports each scene that starts, not a scene's name",
     "device_capture.durationMs": "a recording's length, at least 1 s; web_preview's is a button press",
     "palette_paint.edits": "palette slot rectangles, not collision edits",
     "music_compose.sections[].wave.anyOf[1].instrument": "the wave channel's own instruments",
@@ -71,11 +70,6 @@ GROUPS = {
         "emulator_review.branchId",
     ],
     "dialogue's wrap profiles": ["dialogue_analyze.profile", "dialogue_preview.profile"],
-    "the player's pixel an until condition compares with; a variable's are signed 16-bit values": [
-        f"{path}.anyOf[{index}].{comparison}"
-        for path in ("emulator_step.until[]", "emulator_reach.goal", "emulator_reach.avoid[]")
-        for index, comparison in ((7, "below"), (8, "above"))
-    ],
     "a sprite preview's zoom: sprites are small, so up to 8; emulator frames up to 4": [
         "sprite_preview.scale",
         "sprite_contact_sheet.scale",
@@ -118,8 +112,7 @@ NARROWER = {
     "asset_import.assets[].sprite": "a batch item imports with a profile, never from native metadata",
     "music_compose.sections[].name": "a section label, at most 32 characters",
     "emulator_inspect.limit": "OAM has 40 objects",
-    "emulator_step.watch.anyOf[0].variableNames": "a step watches 1 to 8 variables after every frame, beside its until conditions",
-    "emulator_step.watch.anyOf[1].variableNames": "a step watches 1 to 8 variables after every frame, beside its until conditions",
+    "emulator_step.watch.variableNames": "a step watches 1 to 8 variables after every frame, beside its until conditions",
     "emulator_recording.limit": "an export's page of actions, at most 128",
     "tilemap_inspect.limit": "a page of a tilemap's cells, at most 128",
     "dialogue_update.text": "stores at most 10,000 characters a text; dialogue_analyze and dialogue_preview read 20,000",
