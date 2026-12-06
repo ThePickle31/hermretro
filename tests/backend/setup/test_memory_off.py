@@ -42,9 +42,9 @@ class MemoryOff(unittest.TestCase):
             "only these",
         )
 
-    def test_a_top_level_dotted_key_hermes_ignores_is_not_the_users(self):
-        self.assertTrue(self.refreshed({"memory.memory_enabled": True}))
-        self.assertEqual(self.read(), {"memory.memory_enabled": True, "memory": OFF})
+    def test_a_null_setting_hermes_reads_as_on_is_turned_off(self):
+        self.assertTrue(self.refreshed({"memory": {"memory_enabled": None, "user_profile_enabled": False}}))
+        self.assertEqual(self.read(), {"memory": OFF})
 
     def test_the_users_own_values_are_kept(self):
         self.assertTrue(self.refreshed({"memory": {"memory_enabled": True}}))
@@ -52,7 +52,8 @@ class MemoryOff(unittest.TestCase):
         self.written.clear()
         for config in (
             {"memory": {"memory_enabled": True, "user_profile_enabled": True}},
-            {"memory": {"memory_enabled": None, "user_profile_enabled": False}},
+            {"memory": {"memory_enabled": False, "user_profile_enabled": False}},
+            {"memory.memory_enabled": True, "memory.user_profile_enabled": True},
             {"memory": "off"},
         ):
             with self.subTest(config=config):

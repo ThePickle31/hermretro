@@ -141,11 +141,17 @@ def memory_keys_due(config: dict) -> tuple[str, ...]:
     memory = config.get("memory") or {}
     if not isinstance(memory, dict):
         return ()
-    return tuple(f"memory.{name}" for name in MEMORY_OFF if name not in memory)
+    keys = (f"memory.{name}" for name in MEMORY_OFF if memory.get(name) is None)
+    return tuple(key for key in keys if key not in config)
 
 
 def refresh_memory(profile_home: Path) -> bool:
-    return _update_config(profile_home, lambda config: dict.fromkeys(memory_keys_due(config), False))
+    written = False
+    for _ in MEMORY_OFF:
+        if not _update_config(profile_home, lambda config: dict.fromkeys(memory_keys_due(config)[:1], False)):
+            break
+        written = True
+    return written
 
 
 def cwd_is_the_plugins(config: dict, marker: dict | None, workspace: Path) -> bool:

@@ -526,6 +526,7 @@ def _configure(
         )
     check()
     studio_settings.refresh_turn_limit(target)  # the limit earlier releases seeded
+    studio_settings.refresh_memory(target)
     # No Hermes default skills, only the essential hermes-agent one (Hermes always keeps it) and the
     # plugin's own. The profile is created with no_skills; this keeps `hermes update` from seeding
     # them later even when the profile was made some other way. Nothing on disk is deleted.
@@ -534,8 +535,6 @@ def _configure(
     # to the plugin's (`/refine` still works on request).
     configure("config", "set", "auxiliary.background_review.enabled", "false")
     configure("config", "set", "curator.enabled", "false")  # nor the weekly skill curator
-    for key in studio_settings.memory_keys_due(hermes_api.read_profile_config(target)):
-        configure("config", "set", key, "false")
     # Pinned, not inherited: the approval prompt before anything touches the Chromatic only appears
     # while approvals are on.
     configure("config", "set", "approvals.mode", "smart")
