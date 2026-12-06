@@ -27,8 +27,6 @@ In hermretro:
 Checks or installs ModRetro's official Chromatic CLI, which the device tools drive and hermretro does not ship. It
 never touches USB, drivers or a device.
 
-- **Inputs:** `action`: `status` (passive, needs no consent) or `install`. `acceptVendorTerms`: `true` once the user
-  has agreed to ModRetro's terms; install needs it.
 - **Use it:** first, when the user wants hardware. In the status result, `device_cli.state` `installed` or `bundled`
   needs nothing more; `unsupported` means ModRetro publishes no CLI for this computer; for `missing`, tell the user it
   is ModRetro's proprietary software, give them the `terms` link, and install once they agree. Hermes asks the user to
@@ -44,13 +42,10 @@ never touches USB, drivers or a device.
 
 Reads the platform's driver requirements, lists the connected Chromatics, or reads an operation's original result.
 
-- **Inputs:** `command`: `status` (requirements and this session's `sessionId`, without probing USB),
-  `list_devices` (discovery, with a `requestId` of your choosing so a lost reply can be recovered) or
-  `operation_status` (exactly one of `operationId` or the original `requestId`).
 - **Use it:** `list_devices` before any detect, play or flash, then choose the intended `deviceToken` (there is no
   default player; report `diagnostics`, `conflicts` and `unmatched`). A token lasts five minutes and one accepted
   detect, play or flash consumes it: discover again before the next. Poll `operation_status` after every setup, play
-  or flash until the original attempt settles.
+  or flash until the original attempt settles. `status` gives this session's `sessionId`.
 - **Refusals:** `CHROMATIC_OPERATION_UNKNOWN`: no retained operation matches that ID; do not infer completion or retry.
 - **Example:** `chromatic_device {"command": "list_devices", "requestId": "discover-2026-11-28-1"}`
 - **More:** [choose the device and ROM](../../../deployment/SKILL.md#choose-the-device-and-rom),
@@ -60,12 +55,8 @@ Reads the platform's driver requirements, lists the connected Chromatics, or rea
 
 Installs device drivers or detects the cartridge in a selected Chromatic, when the user asks for that action.
 
-- **Inputs:** `command`: `install_drivers` (with `sessionId` from `chromatic_device` status; changes Linux udev access,
-  macOS needs none) or `detect_cartridge` (with a `deviceToken`; may reconfigure the device's FPGA). `requestId`,
-  `confirm`.
-- **Use it:** only when the user asked for that specific setup. When device diagnostics call for drivers, explain
-  what they recommend and wait for the user to ask for it. Poll `chromatic_device` `operation_status`; never repeat a
-  detection automatically.
+- **Use it:** when device diagnostics call for drivers, explain what they recommend and wait for the user to ask for
+  it.
 - **Refusals:** `CHROMATIC_SESSION_CHANGED`: read `chromatic_device` status again for the current `sessionId`.
   `CHROMATIC_SELECTION_EXPIRED`: discover again and choose the device.
 - **Example:** `chromatic_setup {"command": "detect_cartridge", "deviceToken": "<token from list_devices>", "requestId": "detect-1", "confirm": true}`
@@ -76,16 +67,11 @@ Installs device drivers or detects the cartridge in a selected Chromatic, when t
 Opens a local page with the physical Chromatic's USB video feed (video only on Linux; optional USB audio on macOS),
 and takes screenshots and recordings of it. Not available on Windows.
 
-- **Inputs:** `action`: `open` returns the page's URL; `permission_status` and `list_devices` give the access state
-  and the exact choices; `connect` takes `inventoryId` and `selection` from that list (valid for 60 seconds);
-  `live_frame`, `screenshot`, `start_recording` (`durationMs`, 3 minutes by default, 10 at most), `status` with its
-  `captureId`, `read_capture`, `stop_recording`, `disconnect`, `close`. `open_settings` opens Connection settings.
 - **Use it:** for "watch me play" on the device: `open`, and give the user its URL at once, never claiming it
   opened; on macOS the user then enables capture in Connection settings and grants the system's access (no tool can
   do it for them); then `list_devices` and `connect`, and that page is the live view. Take a `screenshot` or
   `start_recording` only when the user asks for one (both are refused until a device is connected; recording asks
-  for approval). Close only a session this task owns, after the user's play and saves finish. Do not replay a
-  timed-out command. The feed does not prove which ROM is on the cartridge.
+  for approval).
 - **Refusals:** `CAPTURE_NOT_ENABLED`: on macOS, capture is not enabled in Connection settings; the user turns it on.
   "Open a capture session first": call `open`. "Connect your Chromatic before recording": `list_devices`, then
   `connect`.
@@ -97,9 +83,6 @@ and takes screenshots and recordings of it. Not available on Windows.
 Streams host-emulated video and audio of a ROM to the selected Chromatic for a live demo. It does not write the
 cartridge, and has no remote input, frame capture or stop command.
 
-- **Inputs:** `deviceToken`; `romPath`, `expectedSizeBytes` and `expectedSha256` exactly as `chromatic_rom_inspect`
-  returned them; `durationSeconds` (60 by default, 300 at most); `saveMode` `none` (default) or `isolated` (battery
-  saves kept for this exact ROM only); `requestId`, `confirm`.
 - **Use it:** when the user asks for a live demo on the device: `chromatic_rom_inspect`, `chromatic_device`
   `list_devices`, then this; poll `operation_status` until the original process closes. Use the local emulator for
   automated input.
@@ -114,12 +97,7 @@ cartridge, and has no remote input, frame capture or stop command.
 Writes a ROM to the cartridge in the selected Chromatic. It erases the cartridge's existing game data, saves may be
 lost, and no backup is made.
 
-- **Inputs:** `deviceToken`; `romPath`, `expectedSizeBytes` and `expectedSha256` exactly as `chromatic_rom_inspect`
-  returned them; `requestId`; `confirm` only once the user has explicitly accepted the data loss for this device.
-- **Use it:** only for homebrew or the user's own game, never a third-party commercial one, and only after the
-  first-flash consent the deployment skill describes. Tell the user the ROM path, size, SHA-256 and device, then poll
-  `operation_status`. A timeout, cancellation or closed process never permits another write; a vendor success does
-  not show the game boots or plays.
+- **Use it:** tell the user the ROM path, size, SHA-256 and device, then poll `operation_status`.
 - **Refusals:** as `chromatic_play`; for a game installed without its source, `expectedSha256` must be its checked
   ROM's. A failed write whose recovery is `CHROMATIC_DEVELOPER_MODE_REQUIRED` means the device needs activation in
   ModRetro Updater outside hermretro: never ask for or accept activation codes.

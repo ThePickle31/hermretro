@@ -9,10 +9,9 @@ recipe, its collision and art change only through `chromatic_tilemap_edit`.
 
 Decodes a rectangle of a scene's collision grid into one byte per tile (`0` open, `15` blocked on all four sides).
 
-- **Inputs:** `sceneId`. `x`, `y`, `width`, `height`: the region; left out, the whole scene from `x, y`.
-  `maxCells`: at most 4,096 cells per call.
 - **Use it:** before `chromatic_collision_edit`, for the `revision` it takes, and after it to check the result. The
-  result lists `cells` row by row and a `solidCount` (cells that are not `0`).
+  result lists `cells` row by row and a `solidCount` (cells that are not `0`). Without `width` and `height` it reads
+  the whole scene from `x`, `y`.
 - **Refusals:** `COLLISION_REGION_TOO_LARGE`: ask for a smaller region. `COLLISION_OUT_OF_BOUNDS`: the region leaves
   the scene. `INVALID_COLLISIONS`: the scene's stored grid cannot be decoded (see `resetInvalid` below).
   `SCENE_NOT_FOUND`: check the ID with `chromatic_project_inventory`.
@@ -24,14 +23,11 @@ Decodes a rectangle of a scene's collision grid into one byte per tile (`0` open
 Sets collision bytes on single tiles or rectangles of a scene that has no tilemap recipe. Cells the edits leave out
 keep their bytes.
 
-- **Inputs:** `sceneId`. `edits` (1 to 1,024, applied in order): `shape` `tile` or `rectangle`, `x`, `y`, `width`
-  and `height` for a rectangle, `value` 0 to 255, and `operation`: `replace` (default), `or` (adds the bits) or
-  `andNot` (clears the bits). `expectedRevision`: the scene's `revision` from `chromatic_collision_inspect`.
-  `resetInvalid: true` replaces an undecodable grid with zeros before editing.
 - **Use it:** after the scene's background and size are set. Check with `chromatic_collision_inspect` and, for how
   the scene plays, a build and an emulator frame. On a recipe room use `set_collision_cells` in
   `chromatic_tilemap_edit` instead: this tool writes only the scene, and the next tilemap change is then refused
-  with `STALE_TILEMAP_OUTPUT`.
+  with `STALE_TILEMAP_OUTPUT`. `edits` apply in order; `operation` is `replace` (default), `or` (adds the bits) or
+  `andNot` (clears the bits).
 - **Refusals:** `STALE_RESOURCE`: the scene changed since the inspect; inspect again and resend.
   `COLLISION_OUT_OF_BOUNDS`: an edit leaves the scene. `INVALID_COLLISIONS`: the stored grid is malformed; resend
   with `resetInvalid: true` only if losing the old grid is intended.
@@ -43,13 +39,10 @@ keep their bytes.
 Registers a project PNG of 8 × 8 tiles as a new atlas: names each tile and defines primitives (motifs of one or more
 cells, with optional palette slots and collision). It changes no scene or background.
 
-- **Inputs:** `atlasPath` (a new `project/tilemaps/**/*.atlas.json`) and `sourcePath` (the PNG under
-  `project/tilemaps/`, drawn beforehand in the four background shades, every pixel opaque). `name`. `tiles`: `id`
-  and the tile's `x`, `y` in the PNG. `primitives`: `id`, `role` (`decoration` never changes collision; `surface`
-  sets it with `collision: {mask, value}` on at least one cell), `width`, `height`, `anchor` and `cells` row by row
-  (`null` leaves a room cell untouched). `expectedRevision`: the project revision. `dryRun: true` checks without
-  writing.
-- **Use it:** first, before `chromatic_tilemap_create`. To add tiles later, register a new atlas version that keeps
+- **Use it:** first, before `chromatic_tilemap_create`, on a `sourcePath` PNG drawn beforehand; `atlasPath` is a new
+  `*.atlas.json` under `project/tilemaps/`. A `decoration` primitive never changes collision; a `surface` one sets
+  it with `collision: {mask, value}` on at least one cell. A primitive's `cells` go row by row, `null` leaving a room
+  cell untouched. To add tiles later, register a new atlas version that keeps
   every existing tile's pixels and every primitive's behavioral fields. Its optional display `name` may be omitted
   or replaced with another valid name.
 - **Refusals:** `TILEMAP_ALREADY_EXISTS`: an atlas never overwrites; choose a new `atlasPath`.
@@ -64,13 +57,11 @@ cells, with optional palette slots and collision). It changes no scene or backgr
 Creates a room recipe and a new native background from an atlas, and binds it to one scene. The scene's old
 background stays in the project; no other scene changes.
 
-- **Inputs:** `recipePath` (a new `*.room.json` under `project/tilemaps/`), `atlasPath`, `sceneId`, `backgroundPath`
-  (a new PNG under `assets/backgrounds/`), `name`. `base`: `{"type": "fill", "tileId", "paletteSlot"}` starts from
-  one tile and keeps the scene's collision; `{"type": "existing"}` captures the scene's current background exactly.
-  Capture only: `protectedRegions` (cells later edits may not touch). `reservedPaletteSlots`, `maxUniqueTiles`,
-  `expectedRevision`, `dryRun`.
 - **Use it:** after `chromatic_tilemap_atlas_create`, on a scene whose size already matches its background. Then
-  `chromatic_tilemap_edit` to lay out the room.
+  `chromatic_tilemap_edit` to lay out the room. `recipePath` is a new `*.room.json` under `project/tilemaps/`,
+  `backgroundPath` a new PNG under `assets/backgrounds/`. `base: {"type": "fill", "tileId", "paletteSlot"}` starts
+  from one tile and keeps the scene's collision; `{"type": "existing"}` captures the scene's current background
+  exactly, and only a capture takes `protectedRegions` (cells later edits may not touch).
 - **Refusals:** `TILEMAP_CAPTURE_TILE_MISSING`: a captured tile matches no atlas tile; add it to a new atlas version
   and retry. `TILEMAP_DIMENSION_MISMATCH`: scene, PNG and sidecar differ in size. `TILEMAP_TILE_BUDGET`: more unique
   tiles than `maxUniqueTiles` or the scene allows. `UNASSIGNED_PALETTE_SLOT` or `UI_PALETTE_SLOT_RESERVED`: the fill
@@ -85,11 +76,10 @@ background stays in the project; no other scene changes.
 Reads a room region or an atlas with the current project revision and each tile's `pixelsSha256`, the hashes the
 exact edits name. It verifies the recipe against its native files on the way.
 
-- **Inputs:** `recipePath` for a room: `x`, `y`, `width`, `height` pick the region (default up to 20 × 18, at most
-  1,024 cells); each cell has its `tileId`, `paletteByte` and `collisionByte`. `atlasPath` alone for an atlas, with
-  `offset` and `limit` (default 32) paging its tiles and primitives. Both for the atlas a room is bound to.
 - **Use it:** before every `chromatic_tilemap_edit`, for the revision, the cells' current bytes and hashes and the
-  target atlas's `atlasSha256`; again after it.
+  target atlas's `atlasSha256`; again after it. A room's region defaults to up to 20 × 18 cells, each with its
+  `tileId`, `paletteByte` and `collisionByte`. `atlasPath` alone reads an atlas, `offset` and `limit` (default 32)
+  paging its tiles and primitives.
 - **Refusals:** `TILEMAP_INSPECTION_LIMIT`: the region leaves the room or exceeds 1,024 cells. `STALE_TILEMAP_ATLAS`:
   the atlas given with a recipe is not its bound atlas. `STALE_TILEMAP_OUTPUT` or `TILEMAP_RECIPE_DIVERGED`: the
   native background, sidecar or collision was changed outside the recipe; capture a new room version
@@ -100,15 +90,13 @@ exact edits name. It verifies the recipe against its native files on the way.
 ## `chromatic_tilemap_edit`
 
 Changes a room recipe and rewrites its background PNG, sidecar and scene collision to match. Four kinds of change,
-the last three each alone in its call:
+the last three each alone in its call.
 
-- **Inputs:** `recipePath`, `expectedRevision`, `dryRun`, and `operations` (up to 100, in order):
-  `place` or `fill` (`x`, `y`, `width`, `height`) with a 1 × 1 primitive, `stamp` with any primitive at its anchor;
-  `replace_cells` (new tiles or palette bytes on selected cells, collision kept), with `atlasPath`, `atlasSha256`
-  and each cell's `before` and `after`; `set_collision_cells` (collision bytes only, written to the recipe and the
-  scene together); `adopt_binding` (registers a recipe made elsewhere, from six file hashes).
 - **Use it:** after `chromatic_tilemap_inspect`. Run with `dryRun: true` first, then again without it on the same
   revision. To change both art and collision, run `replace_cells`, inspect again, then `set_collision_cells`.
+  `operations` run in order: `place` or `fill` (`x`, `y`, `width`, `height`) with a 1 × 1 primitive, `stamp` with
+  any primitive at its anchor; `replace_cells` takes `atlasPath`, `atlasSha256` and each cell's `before` and
+  `after`.
 - **Refusals:** `STALE_PROJECT_REVISION`: inspect and resend. `TILEMAP_PREIMAGE_MISMATCH`: a cell's `before` is not
   its current state; copy it from a fresh inspect. `TILEMAP_PROTECTED_REGION`: a placement touches a protected cell.
   `TILEMAP_OUT_OF_BOUNDS`: a primitive does not fit the room (nothing is clipped). `INVALID_TILEMAP_OPERATION`: an
@@ -129,7 +117,6 @@ the last three each alone in its call:
 Checks that an unchanged recipe still regenerates its native files byte for byte, keeping their IDs; identical files
 are not rewritten.
 
-- **Inputs:** `recipePath`, `expectedRevision`, `dryRun`.
 - **Use it:** to confirm a room and its native files agree, for example after the project changed outside these
   tools. It never overwrites an external edit.
 - **Refusals:** `STALE_TILEMAP_OUTPUT` or `TILEMAP_RECIPE_DIVERGED`: the background, sidecar or collision changed

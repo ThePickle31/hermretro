@@ -10,8 +10,6 @@ what never to do instead.
 Reads the installed components' metadata and reports readiness for each task, without running anything. Named probes
 run the compiler or import the emulator for real.
 
-- **Inputs:** `tasks`: which readiness to report (`authoring`, `projectBuild`, `cBuild`, `play`, `desktop`); omit
-  for the default set. `probes`: `cli-version`, `gbdk-version`, `emulator-import`; omit for metadata only.
 - **Use it:** when a build or the emulator reports missing tools, before `chromatic_toolchain_prepare`; after it, with
   the probes, to verify. `ready` is compatible metadata, not a working build: when the request includes a build, the
   real build is the check. `roots.setupRoot` should be `~/.hermes/hermretro/.cache/toolchain` (or a root the user
@@ -25,10 +23,9 @@ run the compiler or import the emulator for real.
 Installs the missing compiler or emulator components through the plugin's managed setup, each download checked
 against pinned SHA-256 digests. It never installs plugins or device drivers.
 
-- **Inputs:** `components`: `["build"]` to build or preview a game, `["emulator"]` to play an existing ROM, both to
-  build and playtest.
 - **Use it:** when `chromatic_toolchain_doctor` (or a build) reports missing dependencies for the task the user asked
-  for; that request already covers the setup, so add no approval step. A first install downloads about 0.7 GB and
+  for; that request already covers the setup, so add no approval step. `components`: `["build"]` to build or preview
+  a game, `["emulator"]` to play an existing ROM, both to build and playtest. A first install downloads about 0.7 GB and
   can take minutes: tell the user once and do not call it again meanwhile. Then verify with the doctor's probes and
   continue the original build or preview. Never install these tools another way (setup scripts, `pip`, `npm`, a
   manual download): a manual install is not recognised.
