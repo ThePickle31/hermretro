@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 433,
  "symlink_count": 0,
- "total_bytes": 33184255,
+ "total_bytes": 33186491,
  "suffix_counts": {
   ".js": 247,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "643c91ec7743554bc3802ac143ee9c5add62c4cf6af09ba5c46d6ba8821f0b04",
+ "aggregate_sha256": "79ac705d47c6451e398cc28300ae33b2b5b4b5525a009afe336edad976530053",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3337194,
+   "size": 3337574,
    "mode": "0o644",
-   "sha256": "dae20aa917771b3b933ca26a78d4bd28f5edb820fd31945235fef30de99dc51c"
+   "sha256": "9fe99d59737f56366872f91b85722474abac70b8c425ce00de8026fdec24f334"
   },
   {
    "path": "docs/agent-guide.md",
@@ -129,9 +129,9 @@
   {
    "path": "docs/architecture.md",
    "type": "file",
-   "size": 23854,
+   "size": 23862,
    "mode": "0o644",
-   "sha256": "85ac16f2a1296e5207d345983d4370a57243dc8372bdfb40bc3378ccf7f69cdd"
+   "sha256": "c680f124dc930b65b0885d8ddb2eba18f9502cc4e7fec37eb828507246194647"
   },
   {
    "path": "docs/chromatic-device-testing.md",
@@ -1060,9 +1060,9 @@
   {
    "path": "scripts/emulator_worker.py",
    "type": "file",
-   "size": 233547,
+   "size": 235030,
    "mode": "0o755",
-   "sha256": "790cb8d19063d666dece7916e5b854db7b151be521bc8e6e5cebbc1e3303e0dc"
+   "sha256": "e516282a73a47f968d66a250023a4739d977801fc0893464f90d647b1c0b45f5"
   },
   {
    "path": "scripts/node-releases.tsv",
@@ -1627,9 +1627,9 @@
   {
    "path": "src/debug/smoke-plan.js",
    "type": "file",
-   "size": 3228,
+   "size": 3488,
    "mode": "0o644",
-   "sha256": "fc406a1c287c586b9b73a8f87c84c363e64c828f7bcd161f3fe00a569ff200ec"
+   "sha256": "2db6395096787a86b0fc1cab9db77cc0bb450c1b507c03bdc7825869ef315111"
   },
   {
    "path": "src/debug/source-debug-artifacts.js",
@@ -2075,9 +2075,9 @@
   {
    "path": "src/emulator/emulator-smoke.js",
    "type": "file",
-   "size": 4800,
+   "size": 4905,
    "mode": "0o644",
-   "sha256": "b304dae04232fbb4d953b190fe38432bc12b1a4579eb7f10ffbe426df8f443a5"
+   "sha256": "ad20b61471aa6c6c60397ba8463d0940b8a981f06f341d867aaeea32b6ac4678"
   },
   {
    "path": "src/emulator/emulator-validation.js",

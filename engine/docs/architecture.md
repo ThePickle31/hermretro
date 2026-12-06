@@ -287,7 +287,7 @@ steps in one session operation.
 
 `emulator_smoke` runs goal checks for the plugin's playtest run: a dedicated
 worker boots its own PyBoy (`smoke_run`), searches each check's reach steps
-from power-on with a budget in emulated frames, and returns each step's route,
+from a 120-frame boot with a budget in emulated frames, and returns each step's route,
 margins and a contact sheet. It never touches the live session.
 
 `emulator_run` reuses an existing session for the same canonical ROM and

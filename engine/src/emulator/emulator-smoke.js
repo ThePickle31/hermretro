@@ -52,7 +52,8 @@ function stepAnswer({ outcome, start, frames, margins, reason, best: progress, t
 }
 
 function sheet({ tiles, cut }, plan) {
-  if (tiles.length === 0) return { sheet: { status: "none", cut } };
+  const shown = { cut, ...(plan.unwatched.length ? { unwatched: plan.unwatched } : {}) };
+  if (tiles.length === 0) return { sheet: { status: "none", ...shown } };
   try {
     const images = tiles.map((tile) => tileImage(tile, plan));
     const { png } = renderContactSheetPng({
@@ -62,9 +63,9 @@ function sheet({ tiles, cut }, plan) {
       title: "",
       subtitle: "",
     });
-    return { sheet: { status: "rendered", tiles: tiles.length, cut }, png: png.toString("base64") };
+    return { sheet: { status: "rendered", tiles: tiles.length, ...shown }, png: png.toString("base64") };
   } catch (error) {
-    return { sheet: { status: "failed", tiles: tiles.length, cut, error: error.message } };
+    return { sheet: { status: "failed", tiles: tiles.length, ...shown, error: error.message } };
   }
 }
 

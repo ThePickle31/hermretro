@@ -113,6 +113,20 @@ test("without source symbols every check is unavailable and no worker is asked",
   assert.deepEqual(result.checks, [{ id: "T1", problem: "unavailable", error: "No build captured debug artifacts." }]);
 });
 
+test("the sheet names the variables past the probe limit", async () => {
+  const symbols = { ...SYMBOLS, variable: (selector) => ({ name: selector, symbol: "VAR", address: 0xd000 + 2 * Number(selector.slice(1)) }) };
+  const checks = Array.from({ length: 24 }, (_, index) => ({
+    id: `T${index}`,
+    steps: [{ goal: { variable: `V${index}`, changes: true } }],
+  }));
+  const result = await smoke({ romPath: "build/game.gb", checks }, { romSha256: ROM_SHA, symbols }, (plan) => ({
+    checks: plan.checks.map(({ id }) => ({ id, steps: [{ outcome: "found", start: 0, frames: 0 }] })),
+    tiles: [],
+    cut: CUT,
+  }));
+  assert.deepEqual(result.sheet, { status: "none", cut: CUT, unwatched: ["V23"] });
+});
+
 test("the tiles become one sheet with labels cut to the renderer's length, and a frame that is not its digest fails it", async () => {
   const long = "T".repeat(250);
   const tiles = [tile("scene", 10), tile("transition", 90, { from: 5 | (0x4000 << 8), check: long }), tile("pickup", 200, { probe: 1, value: 3 })];

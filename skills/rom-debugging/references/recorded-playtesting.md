@@ -200,19 +200,20 @@ chromatic_playtest {"action":"bind","check":"T3","reach":[{"goal":{"scene":"Leve
   renamed scene, variable or actor makes that check `error` with reason
   `stale`: bind it again with the build's names. Changing the steps means
   binding again. F1 stays a recording.
-- Each step is searched from where the last one ended, its `budget` counted in
-  emulated frames (normal about 30 s of search, extended about 120 s), so a
-  build gets the same verdict on any computer.
+- The first step starts after 120 boot frames, as `chromatic_emulator_run`
+  boots, and each step from where the last one ended. Its `budget` is counted
+  in emulated frames (normal 360,000, extended 1,440,000), so a build gets the
+  same verdict on any computer.
 - `passed` gives `frames` and the narrowest `margins`. `failed` has `reason`
-  `tooHard` (only frame-perfect timing gets through: under half the routes
-  survive inputs up to 4 frames late, a window under 2 frames, or every route
-  fails a press 2 frames late; widen the gap, slow the hazard or move the
-  pickup) or `notFound` (nothing reaches the goal without an avoid). `error`
-  has `reason` `unjudged` (`why`: the search's budget or memory, margins not
-  measured, the run's time limit, or an avoid true where the step starts),
-  `stale` or `unavailable` (no source debugging for this ROM, or a live read
-  the step needs). `step` names the step that decided, `best` how far an
-  unfinished search got.
+  `tooHard`: the route found has only frame-perfect timing (under half its
+  trials survive inputs up to 4 frames late, or a window under 2 frames);
+  widen the gap, slow the hazard or move the pickup. `error` has `reason`
+  `unjudged` (`why`: no route found, with `tightRoutes` when some needed
+  frame-perfect timing, margins not measured, the run's time limit, or an
+  avoid true where the step starts), `stale` or `unavailable` (no source
+  debugging for this ROM, or a live read the step needs). `step` names the
+  step that decided, `best` how far an unfinished search got. A search that
+  finds nothing proves nothing: verify that check yourself.
 - Goal checks run in an emulator of their own: the session, its recording and
   held buttons stay as they were. `smoke.sheet` is one contact sheet of the
   routes (each scene's first settled frame, every transition, pickup and

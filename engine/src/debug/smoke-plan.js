@@ -21,6 +21,7 @@ export function planSmoke(checks, symbols) {
       checks: ready.map(({ id, steps }) => ({ id, steps: steps.map((step) => step.plan) })),
     },
     checks: compiled,
+    unwatched: [...tiles.unwatched],
     variable: (probe) => tiles.names.get(probe),
     scene: (pointer) => sceneAt(symbols.scenes, pointer),
   };
@@ -57,9 +58,15 @@ function tileReads(checks, symbols) {
   if (symbols.live !== undefined) plan.loading = sceneLoading(reads);
   if (symbols.fadeRunning !== undefined) plan.fade = probes.at(symbols.fadeRunning, 1);
   const names = new Map();
+  const unwatched = new Set();
   const named = (selector) => {
-    if (probes.list.length >= MAX_EMULATOR_WATCH_PROBES) return undefined;
-    const { name, index } = reads.variable(selector);
+    const { name, address } = symbols.variable(selector);
+    const watched = probes.list.some((probe) => probe.address === address);
+    if (!watched && probes.list.length >= MAX_EMULATOR_WATCH_PROBES) {
+      unwatched.add(name);
+      return undefined;
+    }
+    const { index } = reads.variable(selector);
     names.set(index, name);
     return index;
   };
@@ -75,5 +82,5 @@ function tileReads(checks, symbols) {
       deaths.add(key);
     }
   }
-  return { plan, names };
+  return { plan, names, unwatched };
 }

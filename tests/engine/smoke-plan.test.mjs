@@ -113,3 +113,21 @@ test("without live reads or a fade read a tile reads only the scene and the name
   assert.equal(withoutFade.fade, undefined);
   assert.ok(withoutFade.loading);
 });
+
+test("past the probe limit a watched variable still gives its death and the rest are named as unwatched", () => {
+  const many = {
+    ...symbols(),
+    variable: (selector) => ({ name: selector, symbol: "VAR", address: 0xd000 + 2 * Number(selector.slice(1)) }),
+  };
+  const pickups = Array.from({ length: 21 }, (_, index) => ({
+    id: `T${index}`,
+    steps: [{ goal: { variable: `V${index}`, changes: true } }],
+  }));
+  const death = { id: "T21", steps: [{ goal: { scene: "Hall" }, avoid: [{ variable: "V0", below: 3 }] }] };
+  const plan = planSmoke([...pickups, death], many);
+  const { tiles } = plan.request;
+  assert.equal(tiles.probes.length, 24);
+  assert.equal(tiles.pickups.length, 20);
+  assert.deepEqual(tiles.deaths, [{ probe: tiles.pickups[0], op: "lt", value: 3 }]);
+  assert.deepEqual(plan.unwatched, ["V20"]);
+});

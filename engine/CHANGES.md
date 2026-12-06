@@ -21,9 +21,9 @@ holds every change since ModRetro's 1.0.34.
 ## 2.0.72
 
 - scripts/emulator_worker.py, src/emulator/emulator-smoke.js, src/debug/smoke-plan.js,
-  src/tool-domains/emulator-smoke.js: the engine-only emulator_smoke searches each goal check's reach steps from
-  power-on in a worker of its own, counted in emulated frames, and returns margins, tight routes and one contact sheet
-  of the routes; the top-down and adventure move sets tap Start; live state reads _fade_running
+  src/tool-domains/emulator-smoke.js: the engine-only emulator_smoke searches each goal check's reach steps from a
+  120-frame boot in a worker of its own, counted in emulated frames, and returns margins, tight routes and one contact
+  sheet of the routes; the top-down and adventure move sets tap Start; live state reads _fade_running
 
 ## 2.0.71
 

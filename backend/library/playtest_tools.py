@@ -76,7 +76,13 @@ REACH = {
         "type": "object",
         "additionalProperties": False,
         "required": ["goal"],
-        "properties": {name: REACH_PARAMETERS["properties"][name] for name in sorted(playtest_goals.STEP_FIELDS)},
+        "properties": {
+            **{name: REACH_PARAMETERS["properties"][name] for name in sorted(playtest_goals.STEP_FIELDS)},
+            "budget": {
+                **REACH_PARAMETERS["properties"]["budget"],
+                "description": "Search length in emulated frames: normal 360000 (default), extended 1440000.",
+            },
+        },
     },
 }
 
@@ -93,15 +99,15 @@ PLAYTEST_TOOL = {
         "the step where it passed) and expect, all bound at once or none. F1 binds a whole run stopped with outcome "
         "passed. A check whose Then is a state binds reach instead of a recording: the chromatic_emulator_reach steps "
         "(goal, avoid, toward, budget) that reached it from a fresh boot, searched again on every build, so a moved "
-        "level does not break it; a run answers its reason (notFound, tooHard; unjudged, stale, unavailable), step "
-        "and margins, and one contact sheet of the routes. Binding again replaces the check's binding and its result. "
+        "level does not break it; a run answers its reason (tooHard; unjudged, stale, unavailable), step and "
+        "margins, and one contact sheet of the routes. Binding again replaces the check's binding and its result. "
         "Action 'run' (the default) replays every bound check with chromatic_emulator_replay and answers passed, "
         "sampled (frames matched where the recording kept them), failed or error (it could not be judged) for each, "
         "with the first differing frame, the state it ended in and the saved images; F1's replay is recorded and "
         "finished in the same call, and finishRun names it when it passed or failed. Run it after every rebuild "
-        "instead of replaying by hand; chromatic_build_report holds its checks to the last results on this ROM. A "
-        "run ends the emulator session (endedSession names it) and leaves the last replay's open; it never touches "
-        "a device."
+        "instead of replaying by hand; chromatic_build_report holds its checks to the last results on this ROM. "
+        "Replaying a recorded check ends the emulator session (endedSession names it) and leaves the last replay's "
+        "open; goal checks run in an emulator of their own. It never touches a device."
     ),
     "parameters": {
         "type": "object",

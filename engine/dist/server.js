@@ -78903,6 +78903,7 @@ function planSmoke(checks, symbols) {
       checks: ready.map(({ id: id3, steps }) => ({ id: id3, steps: steps.map((step) => step.plan) }))
     },
     checks: compiled,
+    unwatched: [...tiles.unwatched],
     variable: (probe) => tiles.names.get(probe),
     scene: (pointer) => sceneAt(symbols.scenes, pointer)
   };
@@ -78935,9 +78936,15 @@ function tileReads(checks, symbols) {
   if (symbols.live !== void 0) plan.loading = sceneLoading(reads);
   if (symbols.fadeRunning !== void 0) plan.fade = probes.at(symbols.fadeRunning, 1);
   const names = /* @__PURE__ */ new Map();
+  const unwatched = /* @__PURE__ */ new Set();
   const named = (selector) => {
-    if (probes.list.length >= MAX_EMULATOR_WATCH_PROBES) return void 0;
-    const { name: name3, index } = reads.variable(selector);
+    const { name: name3, address } = symbols.variable(selector);
+    const watched = probes.list.some((probe) => probe.address === address);
+    if (!watched && probes.list.length >= MAX_EMULATOR_WATCH_PROBES) {
+      unwatched.add(name3);
+      return void 0;
+    }
+    const { index } = reads.variable(selector);
     names.set(index, name3);
     return index;
   };
@@ -78953,7 +78960,7 @@ function tileReads(checks, symbols) {
       deaths.add(key);
     }
   }
-  return { plan, names };
+  return { plan, names, unwatched };
 }
 
 // src/emulator/emulator-smoke.js
@@ -78995,7 +79002,8 @@ function stepAnswer({ outcome: outcome2, start, frames, margins, reason, best: p
   return { outcome: outcome2, start };
 }
 function sheet({ tiles, cut }, plan) {
-  if (tiles.length === 0) return { sheet: { status: "none", cut } };
+  const shown = { cut, ...plan.unwatched.length ? { unwatched: plan.unwatched } : {} };
+  if (tiles.length === 0) return { sheet: { status: "none", ...shown } };
   try {
     const images = tiles.map((tile2) => tileImage(tile2, plan));
     const { png } = renderContactSheetPng({
@@ -79005,9 +79013,9 @@ function sheet({ tiles, cut }, plan) {
       title: "",
       subtitle: ""
     });
-    return { sheet: { status: "rendered", tiles: tiles.length, cut }, png: png.toString("base64") };
+    return { sheet: { status: "rendered", tiles: tiles.length, ...shown }, png: png.toString("base64") };
   } catch (error62) {
-    return { sheet: { status: "failed", tiles: tiles.length, cut, error: error62.message } };
+    return { sheet: { status: "failed", tiles: tiles.length, ...shown, error: error62.message } };
   }
 }
 function tileImage(tile2, plan) {

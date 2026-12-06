@@ -86,12 +86,13 @@ class GoalRuns(PlaytestCase):
             (found(survivalRate=0.4), "failed", "tooHard"),
             (found(narrowestWindow={**WINDOW, "frames": 1}), "failed", "tooHard"),
             (found(complete=False), "error", "unjudged"),
-            (not_found("budget", tight=3), "failed", "tooHard"),
-            (not_found("everyBranchAvoided"), "failed", "notFound"),
-            (not_found("noNewStates"), "failed", "notFound"),
+            (not_found("budget", tight=3), "error", "unjudged"),
+            (not_found("everyBranchAvoided"), "error", "unjudged"),
+            (not_found("noNewStates"), "error", "unjudged"),
             (not_found("budget"), "error", "unjudged"),
             (not_found("stateLimit"), "error", "unjudged"),
             ({"outcome": "avoidAtStart", "start": 0}, "error", "unjudged"),
+            ({"outcome": "interrupted", "start": 0}, "error", "unjudged"),
         ]
         self.goal("T1", [TO_HALL])
         for step, result, reason in rows:
@@ -100,6 +101,28 @@ class GoalRuns(PlaytestCase):
                 entry = ran["checks"][0]
                 self.assertEqual((entry["result"], entry.get("reason")), (result, reason))
         self.assertEqual(entry["step"], 1)
+
+    def test_a_search_that_found_no_route_proves_nothing_and_says_how_close_it_came(self):
+        self.goal("T1", [TO_HALL])
+        ran = self.play(FakeEngine(emulator_smoke=[smoked({"id": "T1", "steps": [not_found("noNewStates", tight=2)]})]))
+        entry = ran["checks"][0]
+        self.assertEqual(
+            (entry["why"], entry["tightRoutes"], entry["best"]), ("noNewStates", 2, {"scene": "Hall", "frames": 90})
+        )
+        self.assertIn("frame-perfect", entry["problems"][0])
+
+    def test_a_step_judged_before_the_time_limit_keeps_its_verdict(self):
+        self.goal("T1", [TO_HALL, OIL])
+        interrupted = {"outcome": "interrupted", "start": 120}
+        ran = self.play(
+            FakeEngine(emulator_smoke=[smoked({"id": "T1", "steps": [found(survivalRate=0.2), interrupted]})])
+        )
+        entry = ran["checks"][0]
+        self.assertEqual((entry["result"], entry["reason"], entry["step"]), ("failed", "tooHard", 1))
+        ran = self.play(FakeEngine(emulator_smoke=[smoked({"id": "T1", "steps": [found(), interrupted]})]))
+        entry = ran["checks"][0]
+        self.assertEqual((entry["reason"], entry["why"], entry["step"]), ("unjudged", "timeLimit", 2))
+        self.assertIn('{"checks":["T1"]}', entry["problems"][0])
 
     def test_a_check_takes_its_worst_step_and_names_it(self):
         self.goal("T1", [TO_HALL, OIL])
@@ -117,7 +140,7 @@ class GoalRuns(PlaytestCase):
                 emulator_smoke=[
                     smoked(
                         {"id": "T1", "problem": "stale", "error": "No scene of this build is named Hall: Cellar."},
-                        {"id": "T2", "problem": "interrupted"},
+                        {"id": "T2", "steps": [{"outcome": "interrupted", "start": 0}]},
                     )
                 ]
             )
@@ -149,7 +172,7 @@ class GoalRuns(PlaytestCase):
 
     def test_goal_results_hold_the_hand_off_as_replays_do(self):
         self.goal("T1")
-        self.play(FakeEngine(emulator_smoke=[smoked({"id": "T1", "steps": [not_found("noNewStates")]})]))
+        self.play(FakeEngine(emulator_smoke=[smoked({"id": "T1", "steps": [found(survivalRate=0.2)]})]))
         state = pipeline.checks_state(self.root, ROM_SHA)
         self.assertEqual(state["failed"], ["T1"])
 

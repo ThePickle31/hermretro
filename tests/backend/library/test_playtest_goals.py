@@ -81,6 +81,12 @@ class GoalBinding(PlaytestCase):
         self.assertNotEqual(playtest.revision(moved), first["revision"])
         self.assertEqual(playtest.revision({**first, "recording": "elsewhere"}), first["revision"])
 
+    def test_the_reach_steps_budget_is_described_in_emulated_frames(self):
+        budget = playtest_tools.PLAYTEST_TOOL["parameters"]["properties"]["reach"]["items"]["properties"]["budget"]
+        self.assertEqual(budget["enum"], ["normal", "extended"])
+        self.assertIn("360000", budget["description"])
+        self.assertNotIn("30 s", budget["description"])
+
 
 if __name__ == "__main__":
     unittest.main()

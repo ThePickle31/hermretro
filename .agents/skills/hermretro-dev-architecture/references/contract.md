@@ -764,10 +764,12 @@ CHECK  { id, kind: recording, result: passed|sampled|failed|error, recordingPath
          divergence: { frame, actionIndex, lastMatchedFrame, differingFrames? } /* or null */,
          observed: { scene?, variables? } /* or null */, problems[], notes[],
          evidence: { expected?, actual?, end? /* saved image paths */, recordingPath? /* F1's recorded replay */ } }
-       | { id, kind: reach, result: passed|failed|error, reason?: tooHard|notFound|stale|unavailable|unjudged,
-           why?: timeLimit|margins|budget|stateLimit, step? /* the step judged, from 1 */, frames? /* passed */,
-           margins?: { survivalRate?, narrowestWindow? /* frames */, frame?, scene? }, best?, problems[], notes[] }
-SHEET  { status: none|failed|saved|attached|notSaved, tiles?, cut?, path? /* saved */, error? }
+       | { id, kind: reach, result: passed|failed|error, reason?: tooHard|stale|unavailable|unjudged,
+           why?: timeLimit|margins|<the search's reason>, step? /* the step judged, from 1 */, frames? /* passed */,
+           margins?: { survivalRate?, narrowestWindow? /* frames */, frame?, scene? }, tightRoutes?, best?,
+           problems[], notes[] }
+SHEET  { status: none|failed|saved|attached|notSaved, tiles?, cut?, unwatched? /* variables past the probe limit */,
+         path? /* saved */, error? }
 BINDING { id, check /* digest of the check's words */, recording, sessionId, branchId, toActionIndex /* or null */,
           expect: { frames, scene?, variables? }, romSha256 /* the ROM the recording played */, boundAt /* ms */,
           revision /* digest of the fields above but romSha256 */ }
@@ -807,15 +809,16 @@ an attempt still being made, which the replay stopped (and kept).
 
 After the replays, the run's goal checks go in one `emulator_smoke { romPath, checks: [{ id, steps }] }`, an
 engine-only tool that searches them in a worker process of its own and never touches the chat's session. Each check
-starts at power-on and each step from where the one before found its goal, with a budget counted in emulated frames
-(360000, or 1440000 for `extended`) and the run bounded by `EMULATOR_GOAL_RUN_MS`; a name the build lacks makes the
-check `stale` (bind it again) and a ROM without source symbols, or one reading the host clock, `unavailable`. A step's
-answer is judged (`playtest_smoke.py`): found with margins of survival rate under 0.5 or a narrowest window under 2
-frames, or a search that ran out of budget on routes too tight to keep, is `failed tooHard`; no route left is
-`failed notFound`; a search stopped by its budget or state limit, margins not measured, an avoid holding at a step's
-start or the run's time limit is `error unjudged`. A check takes its worst step. The engine also renders a contact
-sheet of the found routes (each scene's first frame, transitions, and the pickups and deaths of the variables the
-checks name), which `chromatic_playtest` attaches when the model takes images and otherwise saves and names.
+starts after 120 boot frames (`emulator_run`'s default) and each step from where the one before found its goal, with
+a budget counted in emulated frames (360000, or 1440000 for `extended`) and the run bounded by `EMULATOR_GOAL_RUN_MS`
+(steps judged before it ran out are kept); a name the build lacks makes the check `stale` (bind it again) and a ROM
+without source symbols, or one reading the host clock, `unavailable`. A step's answer is judged (`playtest_smoke.py`):
+a found route with margins of survival rate under 0.5 or a narrowest window under 2 frames is `failed tooHard`; a
+search that found no route (the beam search prunes, so it proves nothing), margins not measured, an avoid holding at
+a step's start or the run's time limit is `error unjudged`. A check takes its worst step. The engine also renders a
+contact sheet of the found routes (each scene's first settled frame, transitions, and the pickups and deaths of the
+variables the checks name), which `chromatic_playtest` attaches when the model takes images and otherwise saves and
+names.
 
 Nothing is kept when the broker refused a call before it ran (`denied`, or not dispatched): the run answers `NOT_RUN`
 and earlier results stay. Nothing is kept either when a replay's `romSha256` is not the ROM the run hashed, or the ROM

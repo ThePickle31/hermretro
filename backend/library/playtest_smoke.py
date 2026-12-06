@@ -8,7 +8,6 @@ from .playtest import engine_answer
 TOO_HARD_SURVIVAL = 0.5
 TOO_HARD_WINDOW = 2
 SEVERITY = {"passed": 0, "error": 1, "failed": 2}
-RAN_OUT = ("everyBranchAvoided", "noNewStates")
 TOO_HARD = "Only routes with frame-perfect timing reach it: widen the gap, slow the hazard or move the pickup."
 
 
@@ -44,14 +43,6 @@ def _judged(binding: dict, answer: dict | None) -> dict:
         return _entry(binding, "error", "stale", f"{answer.get('error')} Bind the check again with this build's names.")
     if problem == "unavailable":
         return _entry(binding, "error", "unavailable", answer.get("error"))
-    if problem == "interrupted":
-        entry = _entry(
-            binding,
-            "error",
-            "unjudged",
-            f'The run\'s time limit came first: run chromatic_playtest {{"checks":["{binding["id"]}"]}}.',
-        )
-        return {**entry, "why": "timeLimit"}
     if problem is not None:
         return _entry(binding, "error", "unjudged", answer.get("error") or "The goal check failed to run.")
     steps = answer.get("steps") or []
@@ -79,19 +70,16 @@ def _step(binding: dict, step: dict, number: int) -> dict:
             ),
             "step": number,
         }
-    reason, best = step.get("reason"), step.get("best")
-    if step.get("tightRoutes"):
-        entry = _entry(binding, "failed", "tooHard", TOO_HARD)
-    elif reason in RAN_OUT:
-        entry = _entry(
-            binding, "failed", "notFound", "No route reaches the goal without an avoid: the game no longer allows it."
-        )
-    else:
-        entry = _entry(
-            binding, "error", "unjudged", f"The search stopped ({reason}): give the step budget extended, or a toward."
-        )
-        entry["why"] = reason
-    return {**entry, "step": number, **({"best": best} if best else {})}
+    if outcome == "interrupted":
+        again = f'run chromatic_playtest {{"checks":["{binding["id"]}"]}}'
+        entry = _entry(binding, "error", "unjudged", f"The run's time limit came first: {again}.")
+        return {**entry, "why": "timeLimit", "step": number}
+    reason, best, tight = step.get("reason"), step.get("best"), step.get("tightRoutes")
+    problem = f"No route was found ({reason}): give the step budget extended or a toward, or verify it yourself."
+    if tight:
+        problem = f"No route was found ({reason}); {tight} reached the goal with frame-perfect timing only."
+    entry = {**_entry(binding, "error", "unjudged", problem), "why": reason, "step": number}
+    return {**entry, **({"tightRoutes": tight} if tight else {}), **({"best": best} if best else {})}
 
 
 def _found(binding: dict, margins: dict | None) -> dict:

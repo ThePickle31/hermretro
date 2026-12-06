@@ -27,6 +27,7 @@ TILES = {
     "deaths": [{"probe": 2, "op": "lt", "value": 3}],
 }
 OIL_FOUND = reach.level({"probe": 1, "op": "gt", "value": 0})
+BOOT = worker_module.SMOKE_BOOT_FRAMES
 
 
 class RenderedGame(reach.StandInGame):
@@ -95,9 +96,9 @@ def request(*checks: tuple[str, list[dict]], rom_sha256: str = reach.NO_SHA) -> 
     }
 
 
-def goal_run(game: RenderedGame, *checks: tuple[str, list[dict]]) -> tuple[list[dict], dict]:
+def goal_run(game: RenderedGame, *checks: tuple[str, list[dict]], tiles=TILES) -> tuple[list[dict], dict]:
     plan = worker_module.smoke_request(request(*checks))
-    run = worker_module.GoalRun(game, plan, worker_module.TileReads(TILES, False), threading.Event())
+    run = worker_module.GoalRun(game, plan, worker_module.TileReads(tiles, False), threading.Event())
     return [run.check(check) for check in plan["checks"]], run.tiles.result()
 
 
@@ -120,7 +121,7 @@ class GoalRunTests(unittest.TestCase):
         (check,), _ = goal_run(new_game(), ("T1", [AT_DOOR, OIL_IN_DOOR]))
         first, second = check["steps"]
         self.assertEqual((first["outcome"], second["outcome"]), ("found", "found"))
-        self.assertEqual((first["start"], second["start"]), (0, first["frames"]))
+        self.assertEqual((first["start"], second["start"]), (BOOT, BOOT + first["frames"]))
         for found in (first, second):
             self.assertTrue(found["margins"]["complete"])
             self.assertEqual(found["margins"]["trials"], 32)
@@ -128,20 +129,21 @@ class GoalRunTests(unittest.TestCase):
     def test_tiles_are_rendered_frames_of_the_route_taken_when_their_events_happen(self):
         game = new_game()
         (check,), sheet = goal_run(game, ("T1", [AT_DOOR, OIL_IN_DOOR]))
-        door, oil = check["steps"][0]["frames"], sum(found["frames"] for found in check["steps"])
+        door, oil = BOOT + check["steps"][0]["frames"], BOOT + sum(found["frames"] for found in check["steps"])
         tiles = [(tile["kind"], tile["step"], tile["frame"], tile["scene"]) for tile in sheet["tiles"]]
         self.assertEqual(
             tiles,
             [
-                ("scene", 2, door + DOOR_FADE_FRAMES, reach.DOOR),
+                ("scene", 1, BOOT + 1, reach.HALL),
+                ("scene", 1, door + DOOR_FADE_FRAMES, reach.DOOR),
                 ("pickup", 2, oil, reach.DOOR),
                 ("transition", 1, door, reach.DOOR),
             ],
         )
         self.assertEqual([shown_frame(tile) for tile in sheet["tiles"]], [frame for _, _, frame, _ in tiles])
         self.assertEqual(sheet["tiles"][-1]["from"], reach.HALL)
-        self.assertEqual((sheet["tiles"][1]["probe"], sheet["tiles"][1]["value"]), (1, 1))
-        self.assertEqual(sum(game.rendered), oil)
+        self.assertEqual((sheet["tiles"][2]["probe"], sheet["tiles"][2]["value"]), (1, 1))
+        self.assertEqual(sum(game.rendered), oil - BOOT + DOOR_FADE_FRAMES)
         self.assertEqual(sheet["cut"], dict.fromkeys(worker_module.TILE_KINDS, 0))
         for tile in sheet["tiles"]:
             png = base64.b64decode(tile["pngBase64"])
@@ -153,8 +155,8 @@ class GoalRunTests(unittest.TestCase):
                 game.write(reach.LIVES, game.read(reach.LIVES) - 1, 2)
 
         (check,), sheet = goal_run(new_game(lose_a_life_on_b), ("T2", [step([reach.LIVES_LOST], 0)]))
-        self.assertEqual([(tile["kind"], tile["value"]) for tile in sheet["tiles"]], [("death", 2)])
-        self.assertEqual(sheet["tiles"][0]["frame"], check["steps"][0]["frames"])
+        deaths = [(tile["value"], tile["frame"]) for tile in sheet["tiles"] if tile["kind"] == "death"]
+        self.assertEqual(deaths, [(2, BOOT + check["steps"][0]["frames"])])
 
     def test_the_same_steps_give_the_same_answer_however_fast_the_wall_clock_runs(self):
         checks = (("T1", [AT_DOOR, OIL_IN_DOOR]), ("T2", [NEVER]))
@@ -176,8 +178,12 @@ class GoalRunTests(unittest.TestCase):
         self.assertIn(only["best"]["scene"], {reach.HALL, reach.DOOR})
 
     def test_routes_reached_only_by_a_frame_perfect_press_are_counted_as_tight(self):
+        def oil_on_a_on_the_first_frame_after_boot(game: reach.StandInGame) -> None:
+            if "a" in game.held and game.frame_count == BOOT + 1:
+                game.write(reach.OIL, 1, 2)
+
         (check,), _ = goal_run(
-            new_game(reach.oil_on_a_on_frame_one),
+            new_game(oil_on_a_on_the_first_frame_after_boot),
             ("T4", [step([OIL_FOUND], 0, watched=(OIL_PROBE,), budget_frames=20_000)]),
         )
         (only,) = check["steps"]
@@ -189,14 +195,58 @@ class GoalRunTests(unittest.TestCase):
         game = new_game()
         game.write(reach.LIVES, 2, 2)
         (passed, avoided), sheet = goal_run(game, ("T5", [in_hall]), ("T6", [AT_DOOR, in_hall]))
-        self.assertEqual(passed["steps"], [{"outcome": "found", "frames": 0, "start": 0}])
-        self.assertEqual(avoided["steps"], [{"outcome": "avoidAtStart", "start": 0}])
-        self.assertEqual((game.rendered, sheet["tiles"]), ([], []))
+        self.assertEqual(passed["steps"], [{"outcome": "found", "frames": 0, "start": BOOT}])
+        self.assertEqual(avoided["steps"], [{"outcome": "avoidAtStart", "start": BOOT}])
+        self.assertEqual((any(game.rendered), sheet["tiles"]), (False, []))
+
+    def test_the_first_step_starts_after_the_boot_frames_so_startup_values_are_set(self):
+        def lives_set_at_startup(game: reach.StandInGame) -> None:
+            if game.frame_count == 30:
+                game.write(reach.LIVES, 3, 2)
+            one_way_door(game)
+
+        game = new_game(lives_set_at_startup)
+        game.write(reach.LIVES, 0, 2)
+        no_lives = step([reach.level({"probe": 1, "op": "eq", "value": 0})], 0, budget_frames=3_000)
+        (door, unset), _ = goal_run(game, ("T1", [AT_DOOR]), ("T2", [no_lives]))
+        self.assertEqual((door["steps"][0]["outcome"], door["steps"][0]["start"]), ("found", BOOT))
+        self.assertEqual(unset["steps"][0]["outcome"], "notFound")
 
     def test_checks_past_the_run_deadline_are_interrupted(self):
         with mock.patch.object(worker_module, "GOAL_RUN_MS", 0):
             answers, _ = goal_run(new_game(), ("T1", [AT_DOOR]), ("T2", [OIL_IN_DOOR]))
-        self.assertEqual(answers, [{"id": "T1", "problem": "interrupted"}, {"id": "T2", "problem": "interrupted"}])
+        interrupted = [{"outcome": "interrupted", "start": BOOT}]
+        self.assertEqual(answers, [{"id": "T1", "steps": interrupted}, {"id": "T2", "steps": interrupted}])
+
+    def test_steps_judged_before_the_deadline_are_kept_with_the_interruption(self):
+        follow = worker_module.GoalRun.follow
+
+        def out_of_time_after(run, *args):
+            start = follow(run, *args)
+            run.deadline = 0
+            return start
+
+        with mock.patch.object(worker_module.GoalRun, "follow", out_of_time_after):
+            (check,), _ = goal_run(new_game(), ("T1", [AT_DOOR, OIL_IN_DOOR]))
+        found, interrupted = check["steps"]
+        self.assertEqual(found["outcome"], "found")
+        self.assertEqual(interrupted, {"outcome": "interrupted", "start": BOOT + found["frames"]})
+
+    def test_a_check_ending_as_a_scene_starts_still_shows_that_scene_settled(self):
+        (check,), sheet = goal_run(new_game(), ("T1", [AT_DOOR]))
+        door = BOOT + check["steps"][0]["frames"]
+        scenes = [(tile["scene"], tile["frame"]) for tile in sheet["tiles"] if tile["kind"] == "scene"]
+        self.assertEqual(scenes, [(reach.HALL, BOOT + 1), (reach.DOOR, door + DOOR_FADE_FRAMES)])
+
+    def test_a_scene_loading_without_a_fade_read_settles_after_loading_ends(self):
+        tiles = {**{key: value for key, value in TILES.items() if key != "fade"}}
+        tiles["loading"] = [{"probe": 3, "op": "ne", "value": 0}]
+        (check,), sheet = goal_run(new_game(), ("T1", [AT_DOOR]), tiles=tiles)
+        door = BOOT + check["steps"][0]["frames"]
+        settled = door + DOOR_FADE_FRAMES + worker_module.SCENE_SETTLE_FRAMES
+        scenes = [(tile["scene"], tile["frame"]) for tile in sheet["tiles"] if tile["kind"] == "scene"]
+        self.assertEqual(check["steps"][0]["outcome"], "found")
+        self.assertEqual(scenes[-1], (reach.DOOR, settled))
 
 
 class TileSetTests(unittest.TestCase):
@@ -206,12 +256,24 @@ class TileSetTests(unittest.TestCase):
         with mock.patch.object(worker_module, "MAX_SMOKE_TILES", 3):
             for frame, kind in enumerate(kinds):
                 tiles.add(StandInScreen(mock.Mock(frame_count=frame)).image, {"kind": kind, "frame": frame})
-            tiles.add(StandInScreen(mock.Mock(frame_count=0)).image, {"kind": "scene", "frame": 6})
+            tiles.add(StandInScreen(mock.Mock(frame_count=3)).image, {"kind": "scene", "frame": 6})
         sheet = tiles.result()
         self.assertEqual(
             [(tile["kind"], tile["frame"]) for tile in sheet["tiles"]], [("scene", 3), ("scene", 5), ("death", 2)]
         )
         self.assertEqual(sheet["cut"], {"scene": 0, "death": 0, "pickup": 1, "transition": 2})
+
+    def test_events_on_the_same_frame_each_keep_a_tile_and_a_repeated_event_does_not(self):
+        tiles = worker_module.TileSet(set())
+        image = StandInScreen(mock.Mock(frame_count=7)).image
+        events = [
+            {"kind": "scene"},
+            {"kind": "pickup", "probe": 1, "value": 1},
+            {"kind": "pickup", "probe": 2, "value": 1},
+        ]
+        for event in [*events, events[1]]:
+            tiles.add(image, {**event, "scene": 4})
+        self.assertEqual([tile["kind"] for tile in tiles.result()["tiles"]], ["scene", "pickup", "pickup"])
 
 
 class SmokeRunTests(unittest.TestCase):

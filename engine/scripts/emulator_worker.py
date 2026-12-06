@@ -2058,6 +2058,7 @@ GOAL_RUN_MS = 600_000
 MAX_SMOKE_TILES = 48
 SCENE_SETTLE_FRAMES = 60
 SCENE_SHOT_FRAMES = 120
+SMOKE_BOOT_FRAMES = 120
 TILE_KINDS = ("scene", "death", "pickup", "transition")
 GOAL_STEP_FIELDS = REACH_STEP_FIELDS | {"budgetFrames"}
 SMOKE_FIELDS = {"romPath", "romSha256", "scenes", "tiles", "checks"}
@@ -2120,10 +2121,10 @@ class TileSet:
         self.cut = dict.fromkeys(TILE_KINDS, 0)
 
     def add(self, image: Any, tile: dict[str, Any]) -> None:
-        pixels = rgba_digest(image)
-        if pixels in self.seen:
+        shown = (rgba_digest(image), *(tile.get(name) for name in ("kind", "scene", "from", "probe", "value")))
+        if shown in self.seen:
             return
-        self.seen.add(pixels)
+        self.seen.add(shown)
         sample = png_sample(image)
         self.tiles[tile["kind"]].append({**tile, "sha256": sample["sha256"], "pngBase64": sample["pngBase64"]})
         if sum(map(len, self.tiles.values())) > MAX_SMOKE_TILES:
@@ -2136,10 +2137,11 @@ class TileSet:
 
 
 class TileWatch:
-    def __init__(self, emulator: Any, reads: TileReads, tiles: TileSet, check: str) -> None:
+    def __init__(self, emulator: Any, reads: TileReads, tiles: TileSet, check: str, frame: int) -> None:
         self.emulator, self.memory, self.reads, self.tiles, self.check = emulator, emulator.memory, reads, tiles, check
         self.values = reads.watch.read(self.memory)
-        self.entered: tuple[int, int] | None = None
+        scene = self.values[reads.scene]
+        self.entered = (scene, frame) if scene in tiles.authored - tiles.shot else None
         self.loaded: int | None = None
 
     def frame(self, step: int, frame: int) -> None:
@@ -2153,14 +2155,34 @@ class TileWatch:
             if {scene, left} <= self.tiles.authored:
                 events.append({"kind": "transition", "from": left})
         if self.settled(values, before, frame):
-            self.tiles.shot.add(scene)
-            self.entered = None
             events.insert(0, {"kind": "scene"})
         events += [{"kind": "death", "probe": term["probe"], "value": values[term["probe"]]} for term in reads.deaths
                    if values[term["probe"]] != before[term["probe"]]
                    and reads.watch.holds([term], values, before, self.memory)]
         events += [{"kind": "pickup", "probe": probe, "value": values[probe]} for probe in reads.pickups
                    if values[probe] > before[probe]]
+        self.shoot(events, step, frame, scene)
+
+    def settle(self, step: int, end: int, guard: Callable[[], None]) -> None:
+        kept, scene = (self.values, self.entered, self.loaded), self.values[self.reads.scene]
+        for frame in range(end + 1, end + SCENE_SHOT_FRAMES + 1):
+            if self.entered is None:
+                break
+            guard()
+            self.emulator.tick(1, True, False)
+            before, self.values = self.values, self.reads.watch.read(self.memory)
+            if self.values[self.reads.scene] != scene:
+                break
+            if self.settled(self.values, before, frame):
+                self.shoot([{"kind": "scene"}], step, frame, scene)
+        self.values = kept[0]
+        if scene not in self.tiles.shot:
+            self.entered, self.loaded = kept[1:]
+
+    def shoot(self, events: list[dict[str, Any]], step: int, frame: int, scene: int) -> None:
+        if events and events[0]["kind"] == "scene":
+            self.tiles.shot.add(scene)
+            self.entered = None
         for event in events:
             self.tiles.add(self.emulator.screen.image,
                            {**event, "check": self.check, "step": step, "frame": frame, "scene": scene})
@@ -2169,10 +2191,12 @@ class TileWatch:
         if self.entered is None:
             return False
         reads = self.reads
-        loading = reads.loading is not None and reads.watch.holds(reads.loading, values, before, self.memory)
-        self.loaded = None if loading else frame if self.loaded is None else self.loaded
+        if reads.loading is not None and reads.watch.holds(reads.loading, values, before, self.memory):
+            self.loaded = None
+            return frame - self.entered[1] >= SCENE_SHOT_FRAMES
+        self.loaded = frame if self.loaded is None else self.loaded
         ready = values[reads.fade] == 0 if reads.fade is not None else frame - self.loaded >= SCENE_SETTLE_FRAMES
-        return frame - self.entered[1] >= SCENE_SHOT_FRAMES or (not loading and ready)
+        return frame - self.entered[1] >= SCENE_SHOT_FRAMES or ready
 
 
 class StartState(NamedTuple):
@@ -2186,6 +2210,8 @@ class GoalRun:
         self.scenes, self.reads, self.cgb = request["scenes"], reads, reads.watch.cgb
         self.tiles = TileSet({entry["scene"] for entry in self.scenes})
         self.deadline = time.monotonic() + GOAL_RUN_MS / 1000
+        for _ in range(SMOKE_BOOT_FRAMES):
+            emulator.tick(1, False, False)
         self.power_on = self.saved(frozenset())
 
     def saved(self, held: frozenset[str]) -> StartState:
@@ -2209,27 +2235,30 @@ class GoalRun:
     def check(self, check: dict[str, Any]) -> dict[str, Any]:
         try:
             return {"id": check["id"], "steps": self.steps(check)}
-        except GoalTimeLimit:
-            return {"id": check["id"], "problem": "interrupted"}
         except SessionCancelled:
             raise
         except Exception as error:
             return {"id": check["id"], "problem": "failed", "error": utf16_prefix(str(error), 500)}
 
     def steps(self, check: dict[str, Any]) -> list[dict[str, Any]]:
-        start, frame, answers = self.power_on, 0, []
+        start, frame, answers = self.power_on, SMOKE_BOOT_FRAMES, []
         self.load(start)
-        tiles = TileWatch(self.emulator, self.reads, self.tiles, check["id"])
-        for number, step in enumerate(check["steps"], 1):
-            self.guard()
-            plan = {**goal_step(step, self.scenes), "frame": frame, "margins": True}
-            answer = self.search(plan, start)
-            answers.append({**{key: value for key, value in answer.items() if key != "inputs"}, "start": frame})
-            if answer["outcome"] != "found":
-                break
-            if answer["frames"]:
-                start = self.follow(plan, start, answer["inputs"], tiles, number)
-            frame += answer["frames"]
+        tiles = TileWatch(self.emulator, self.reads, self.tiles, check["id"], frame)
+        try:
+            for number, step in enumerate(check["steps"], 1):
+                self.guard()
+                plan = {**goal_step(step, self.scenes), "frame": frame, "margins": True}
+                answer = self.search(plan, start)
+                answers.append({**{key: value for key, value in answer.items() if key != "inputs"}, "start": frame})
+                if answer["outcome"] != "found":
+                    break
+                frame += answer["frames"]
+                if answer["frames"]:
+                    start = self.follow(plan, start, answer["inputs"], tiles, number)
+                    tiles.settle(number, frame, self.guard)
+        except GoalTimeLimit:
+            if len(answers) < len(check["steps"]):
+                answers.append({"outcome": "interrupted", "start": frame})
         return answers
 
     def search(self, plan: dict[str, Any], start: StartState) -> dict[str, Any]:
