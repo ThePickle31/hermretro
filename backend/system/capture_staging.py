@@ -70,9 +70,14 @@ def directory_identity(path: Path) -> tuple[int, int] | None:
     return (info.st_dev, info.st_ino) if stat.S_ISDIR(info.st_mode) else None
 
 
-def _copy_prefix(inode: int) -> str:
-    """A captures folder's copies, found again after a restart: by its inode alone (``file_identity``)."""
-    return f"{COPY_STAGE_PREFIX}{inode:x}-"
+def _copy_prefix(device: int, inode: int) -> str:
+    return f"{COPY_STAGE_PREFIX}{device:x}-{inode:x}-"
+
+
+def _copy_names(inode: int) -> re.Pattern:
+    """A captures folder's copies, whatever its device number when each was made: a reboot can renumber it
+    (``file_identity``), so they are found by the folder's inode."""
+    return re.compile(re.escape(COPY_STAGE_PREFIX) + rf"[0-9a-f]+-{inode:x}-[0-9a-f]{{32}}")
 
 
 def unlink(directory: int, name: str) -> None:
@@ -105,8 +110,8 @@ def _private(directory: int) -> bool:
 
 
 def _signature(directory: int) -> bytes:
-    """Read back after a restart, so the inode alone (``file_identity``)."""
-    return str(os.fstat(directory).st_ino).encode("ascii")
+    device, inode = identity(directory)
+    return f"{device}:{inode}".encode("ascii")
 
 
 def _recorded(records: int, name: str, directory: int) -> bool:
@@ -115,19 +120,25 @@ def _recorded(records: int, name: str, directory: int) -> bool:
     except FileNotFoundError:
         return False
     with os.fdopen(fd, "rb") as stream:
-        return stat.S_ISREG(os.fstat(fd).st_mode) and stream.read(128) == _signature(directory)
+        saved = stream.read(128).partition(b":")[2]
+        return stat.S_ISREG(os.fstat(fd).st_mode) and saved == _signature(directory).partition(b":")[2]
 
 
 def reclaim(parent: int, prefix: str, *, records: int | None = None, cancel: bool = False) -> None:
     """Under the capture lock, clear abandoned stages. Folder replacement also cancels its active copies."""
-    pattern = re.compile(re.escape(prefix) + r"[0-9a-f]{32}")
+    if records is None:
+        pattern = re.compile(re.escape(prefix) + r"[0-9a-f]{32}")
+    else:
+        folder = identity(parent)
+        pattern, here = _copy_names(folder[1]), _copy_prefix(*folder)
     for name in os.listdir(parent if records is None else records):
         if not pattern.fullmatch(name):
             continue
         try:
             directory = os.open(name, READ_DIRECTORY, dir_fd=parent)
         except FileNotFoundError:
-            if records is not None:
+            # A record from another device number may be another filesystem's folder with this inode: kept.
+            if records is not None and name.startswith(here):
                 unlink(records, name)
             continue
         except OSError as error:
@@ -153,9 +164,9 @@ def cancel_copies(path: Path, *, root_identity: tuple[int, int] | None = None) -
     key = directory_identity(path)
     if key is None:
         return
-    prefix = _copy_prefix(key[1])
+    prefix = _copy_prefix(*key)
     with runtime_directory() as records:
-        if any(name.startswith(prefix) for name in os.listdir(records)):
+        if any(_copy_names(key[1]).fullmatch(name) for name in os.listdir(records)):
             try:
                 with open_path(path.parent) as root:
                     if root_identity is not None and identity(root) != root_identity:
@@ -175,7 +186,7 @@ def cancel_copies(path: Path, *, root_identity: tuple[int, int] | None = None) -
 def stage_directory(parent: int, prefix: str, *, records: int | None = None):
     """Hold the stage's lease until its files are published or removed."""
     if records is not None:
-        prefix = _copy_prefix(os.fstat(parent).st_ino)
+        prefix = _copy_prefix(*identity(parent))
     reclaim(parent, prefix, records=records)
     name = prefix + secrets.token_hex(16)
     os.mkdir(name, mode=0o700, dir_fd=parent)

@@ -12,9 +12,9 @@ from tests.backend.setup.studio_fixture import StudioFixture
 from tests.support import throwaway_deps
 
 
-def from_before(value, device):
-    """An inode or stamp as a release before this one saved it: the device number first."""
-    return None if value is None else [device, *value]
+def renumbered(value, device):
+    """A saved inode or stamp as the same entry reports it once a reboot gave its filesystem another device number."""
+    return None if value is None else [device, *value[1:]]
 
 
 class SavedIdentities(StudioFixture):
@@ -52,19 +52,19 @@ class SavedIdentities(StudioFixture):
         self.assertEqual(self.rpc({"action": "verify", "snapshot": self.rpc({})["snapshot"]})["state"], "ready")
 
     def rebooted(self):
-        """Rewrite what setup saved as an earlier release wrote it, with a device number the folders no longer have."""
+        """What setup saved, as it reads once a reboot has renumbered the filesystem's device."""
         device = os.stat(self.target).st_dev + 1
         with store.locked():
             record = json.loads(store.record_path().read_text())
-            record["profile"] = from_before(record["profile"], device)
-            record["deletion"] = from_before(record["deletion"], device)
+            record["profile"] = renumbered(record["profile"], device)
+            record["deletion"] = renumbered(record["deletion"], device)
             verified = record["verified"]
-            verified["directory"] = from_before(verified["directory"], device)
-            verified["artifacts"] = [from_before(stamp, device) for stamp in verified["artifacts"]]
+            verified["directory"] = renumbered(verified["directory"], device)
+            verified["artifacts"] = [renumbered(stamp, device) for stamp in verified["artifacts"]]
             store.save(record)
         data = json.loads(self.marker.read_text())
         if "incarnation" in data:
-            data["incarnation"] = from_before(data["incarnation"], device)
+            data["incarnation"] = renumbered(data["incarnation"], device)
             self.marker.write_text(json.dumps(data))
 
     def test_a_studio_from_before_incarnations_is_still_ours_after_a_reboot(self):
@@ -79,12 +79,26 @@ class SavedIdentities(StudioFixture):
         self.assertEqual(self.rpc({})["state"], "ready")
         self.assertTrue(self.finish()["ok"])
 
-    def test_nothing_setup_saves_holds_a_device_number(self):
+    def test_what_setup_saves_keeps_the_shape_released_gateways_read(self):
+        receipt = paths.setup_root() / "receipts" / "cli.json"
+        receipt.parent.mkdir(parents=True)
+        receipt.write_text("{}")
         self.verified_studio(marker_incarnation=True)
-        inode = [self.target.lstat().st_ino]
-        record = store.read()
-        self.assertEqual(record["profile"], inode)
-        self.assertEqual(json.loads(self.marker.read_text())["incarnation"], inode)
-        self.assertEqual(record["verified"]["directory"], [paths.setup_root().resolve().lstat().st_ino])
-        for stamp in filter(None, record["verified"]["artifacts"]):
-            self.assertEqual(len(stamp), 3)
+        folder, tools, receipt_info = self.target.lstat(), paths.setup_root().resolve().lstat(), receipt.lstat()
+        record = json.loads(store.record_path().read_text())
+        self.assertEqual(record["profile"], [folder.st_dev, folder.st_ino])
+        self.assertEqual(json.loads(self.marker.read_text())["incarnation"], [folder.st_dev, folder.st_ino])
+        self.assertEqual(record["verified"]["directory"], [tools.st_dev, tools.st_ino])
+        self.assertIn(
+            [receipt_info.st_dev, receipt_info.st_ino, receipt_info.st_ctime_ns, receipt_info.st_size],
+            record["verified"]["artifacts"],
+        )
+
+    def test_a_replaced_studio_is_still_told_apart_after_a_reboot(self):
+        self.verified_studio(marker_incarnation=True)
+        self.rebooted()
+        moved = self.base / "moved"
+        self.target.rename(moved)
+        self.target.mkdir()
+        (self.target / "config.yaml").write_text("{}")
+        self.assertNotEqual(self.rpc({})["state"], "ready")

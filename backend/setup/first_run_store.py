@@ -50,18 +50,6 @@ def read() -> dict | None:
         and record.get("provider_decision") in ("pending", "legacy", "skipped", "imported", "empty")
     ):
         raise FirstRunError("STATE_UNAVAILABLE", "The first-run record could not be read.")
-    return _without_devices(record)
-
-
-def _without_devices(record: dict) -> dict:
-    """A record an earlier release wrote, its identities read as this one saves them (``file_identity``)."""
-    record["profile"] = file_identity.saved(record["profile"], 1)
-    record["deletion"] = file_identity.saved(record["deletion"], 3)
-    verified = record["verified"]
-    if isinstance(verified, dict):
-        verified["directory"] = file_identity.saved(verified.get("directory"), 1)
-        if isinstance(verified.get("artifacts"), list):
-            verified["artifacts"] = [file_identity.saved(stamp, 3) for stamp in verified["artifacts"]]
     return record
 
 
@@ -124,6 +112,14 @@ def deletion_stamp(path: Path) -> list[int] | None:
         return None
 
 
+def names(record: dict, target: Path, deletion_path: Path | None = None) -> bool:
+    """Whether the record names this profile and its deletion marker as they are now (``file_identity.same``)."""
+    deletion_path = Path(record["deletion_path"]) if deletion_path is None else deletion_path
+    return file_identity.same(record["profile"], incarnation(target)) and file_identity.same(
+        record["deletion"], deletion_stamp(deletion_path)
+    )
+
+
 def tool_identity() -> dict:
     """Cheap evidence for the last executable probe. A component install replaces its receipt and payload."""
     root = paths.setup_root().resolve()
@@ -146,8 +142,19 @@ def tool_identity() -> dict:
 
 def needs_repair(record: dict) -> bool:
     return record.get("repair_needed", False) or (
-        record["verified"] is not None and record["verified"] != tool_identity()
+        record["verified"] is not None and not _same_tools(record["verified"], tool_identity())
     )
+
+
+def _same_tools(checked: dict, now: dict) -> bool:
+    def stable(tools):
+        return {
+            **tools,
+            "directory": file_identity.without_device(tools.get("directory")),
+            "artifacts": [file_identity.without_device(stamp) for stamp in tools.get("artifacts") or []],
+        }
+
+    return stable(checked) == stable(now)
 
 
 @contextmanager
@@ -159,8 +166,7 @@ def admission(session: str, operation: str):
         if (
             operation != record.get("operation")
             or (record["verified"] is not None and not needs_repair(record))
-            or deletion_stamp(Path(record["deletion_path"])) != record["deletion"]
-            or incarnation(target) != record["profile"]
+            or not names(record, target)
         ):
             raise FirstRunError("SETUP_CHANGED", "The installation changed. Read its current status.")
         yield record

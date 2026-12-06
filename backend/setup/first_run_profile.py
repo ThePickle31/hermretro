@@ -48,7 +48,7 @@ def _bound(target, record):
     return (
         not target.is_symlink()
         and marker.get("setup_session") == record["session"]
-        and file_identity.saved(marker.get("incarnation"), 1) == store.incarnation(target)
+        and file_identity.same(marker.get("incarnation"), store.incarnation(target))
         and studio_profile.is_finished(target)
     )
 
@@ -110,9 +110,5 @@ def create(home: Path, target: Path, session: str, *, run=None):
 
 
 def _check_destination(record, target):
-    if (
-        record["profile"] != store.incarnation(target)
-        or record["deletion"] != store.deletion_stamp(Path(record["deletion_path"]))
-        or record["completed"]
-    ):
+    if not store.names(record, target) or record["completed"]:
         raise store.FirstRunError("SETUP_CHANGED", "The studio changed. Read its current status.")

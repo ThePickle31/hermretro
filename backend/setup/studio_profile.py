@@ -377,21 +377,16 @@ def _finish_locked(
         raise _name_taken()
     # An older Desktop can still call studio_profile while another window runs the new installer.
     record = first_run_store.read()
-    if (
-        record
-        and record["profile_path"] == str(target)
-        and record["profile"] == first_run_store.incarnation(target)
-        and record["deletion"] == first_run_store.deletion_stamp(deleted.marker)
-    ):
+    if record and record["profile_path"] == str(target) and first_run_store.names(record, target, deleted.marker):
         marker = studio_settings.read_marker(target) if expected else None
         if record["provider_decision"] != "legacy" and (marker or {}).get("setup_session") != record["session"]:
             raise StudioProfileError(
                 "SETUP_CHANGED",
                 "Continue first-time setup in the current HermRetro page.",
             )
-        if expected and file_identity.saved(
-            (marker or {}).get("incarnation", file_identity.inode(expected)), 1
-        ) != file_identity.inode(expected):
+        if expected and not file_identity.same(
+            (marker or {}).get("incarnation", file_identity.inode(expected)), file_identity.inode(expected)
+        ):
             raise _name_taken()
     exists = expected is not None and hermes_api.profile_has_identity(target)
     profile_publication.require_entry(target, profiles, expected)

@@ -31,6 +31,25 @@ def _same(left: os.stat_result | None, right: os.stat_result | None) -> bool:
     return left is right if left is None or right is None else os.path.samestat(left, right)
 
 
+def _inode(info: os.stat_result) -> list[int]:
+    return file_identity.inode(info)
+
+
+def _without_devices(receipt):
+    """A saved receipt as ``file_identity.same`` compares it: each inode without its device number."""
+    if not isinstance(receipt, dict):
+        return receipt
+    tombstone = receipt.get("tombstone")
+    if isinstance(tombstone, list) and len(tombstone) == 7:  # the folder's inode, then the marker's, then its stamp
+        tombstone = [tombstone[1], *tombstone[3:]]
+    return {
+        **receipt,
+        "profile": file_identity.without_device(receipt.get("profile")),
+        "tombstone": tombstone,
+        "receipt": file_identity.without_device(receipt.get("receipt")),
+    }
+
+
 def require_profiles_directory(parent: Path, profiles: int, *, follow_symlinks: bool = False) -> None:
     try:
         info = parent.stat(follow_symlinks=follow_symlinks)
@@ -186,20 +205,10 @@ class Tombstone:
         if not stat.S_ISREG(marker.st_mode):
             raise _occupied(self.target)
         # Hermes may rewrite the same file when it deletes this name again.
-        return [
-            *file_identity.inode(os.fstat(deleted)),
-            *file_identity.inode(marker),
-            marker.st_ctime_ns,
-            marker.st_mtime_ns,
-            marker.st_size,
-        ]
+        return [*_inode(os.fstat(deleted)), *_inode(marker), marker.st_ctime_ns, marker.st_mtime_ns, marker.st_size]
 
     def _receipt(self, profile: os.stat_result, receipt: os.stat_result) -> dict:
-        return {
-            "profile": file_identity.inode(profile),
-            "tombstone": self.identity,
-            "receipt": file_identity.inode(receipt),
-        }
+        return {"profile": _inode(profile), "tombstone": self.identity, "receipt": _inode(receipt)}
 
     def record(self, staging: Path) -> None:
         if self.identity is not None:
@@ -217,7 +226,8 @@ class Tombstone:
                     return (
                         stat.S_ISREG(info.st_mode)
                         and info.st_nlink == 1
-                        and _without_devices(json.loads(reader.read(512))) == self._receipt(profile, info)
+                        and _without_devices(json.loads(reader.read(512)))
+                        == _without_devices(self._receipt(profile, info))
                     )
         except (OSError, ValueError):
             return False
@@ -241,21 +251,6 @@ class Tombstone:
             self._check(deleted)
             if deleted is not None and self.identity is not None:
                 os.unlink(self.marker.name, dir_fd=deleted)
-
-
-def _without_devices(receipt):
-    """A receipt an earlier release wrote held each inode with its device number (``file_identity``)."""
-    if not isinstance(receipt, dict):
-        return receipt
-    tombstone = receipt.get("tombstone")
-    if isinstance(tombstone, list) and len(tombstone) == 7:
-        tombstone = [tombstone[1], tombstone[3], *tombstone[4:]]
-    return {
-        **receipt,
-        "profile": file_identity.saved(receipt.get("profile"), 1),
-        "receipt": file_identity.saved(receipt.get("receipt"), 1),
-        "tombstone": tombstone,
-    }
 
 
 def publish(staging: Path, target: Path, expected: os.stat_result | None, profiles: int, deleted: Tombstone) -> None:

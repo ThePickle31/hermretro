@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import secrets
-from pathlib import Path
 
 from ..hermes import api
 from . import (
@@ -21,8 +20,7 @@ def _target(target, record):
     if (
         record["profile_path"] != str(target)
         or target.is_symlink()
-        or store.incarnation(target) != record["profile"]
-        or store.deletion_stamp(Path(record["deletion_path"])) != record["deletion"]
+        or not store.names(record, target)
         or first_run_profile.marker_at(target).get("setup_session") != record["session"]
         or api.profile_is_deleted(target)
     ):

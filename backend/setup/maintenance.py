@@ -8,7 +8,7 @@ import re
 from contextlib import contextmanager
 
 from ..hermes import api
-from ..system import paths
+from ..system import file_identity, paths
 from . import first_run_store as store, studio_profile
 from .broker_stop import broker_stopped
 
@@ -46,7 +46,7 @@ def update(target, profile, params):
             or store.needs_repair(record)
             or record["profile_path"] != str(target)
             or profile["state"] != "owned"
-            or profile["profile"] != record["profile"]
+            or not file_identity.same(record["profile"], profile["profile"])
             or profile["snapshot"] != params.get("snapshot")
         ):
             raise store.FirstRunError("STUDIO_BUSY", "Finish the current studio operation first.")
@@ -59,8 +59,7 @@ def update(target, profile, params):
         # Hermes owns the on-disk update lock, pin checks, scan, capability review and activation.
         # If a gateway dies during the call, the next claim reconciles with the native updater.
         if (
-            store.incarnation(target) != record["profile"]
-            or store.deletion_stamp(api.profile_tombstone(target)) != record["deletion"]
+            not store.names(record, target, api.profile_tombstone(target))
             or (owner / "plugins" / paths.PLUGIN_ID).resolve() != paths.PLUGIN_ROOT.resolve()
         ):
             raise store.FirstRunError("SETUP_CHANGED", "The studio changed before the update.")
