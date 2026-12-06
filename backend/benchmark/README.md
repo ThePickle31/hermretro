@@ -82,11 +82,12 @@ is what the page reads of one.
   the only form an RPC accepts.
   - `batch.json`: `{ version, id, request, started, ended, state, stop, prompt: { name, text }, effort, turns,
     runs: [{ place, folder, provider, model, state }] }`. A batch is `running`, `finished`, `stopped` or
-    `interrupted`; a run `waiting`, `running`, `finished`, `failed`, `stopped`, `not_run` or `interrupted`.
+    `interrupted`; a run `waiting`, `running`, `finished`, `incomplete`, `failed`, `stopped`, `not_run` or `interrupted`.
   - `export.json`: the batch written out for the owner (below), replaced by each export.
   - One folder per model, `NN-<slug>` (the place and at most 60 ASCII characters of the provider and model; the pair
     itself is in the records):
-    - `prompt.txt`: the text submitted.
+    - `prompt.txt`: the text submitted: the batch's prompt, a blank line, then `ON_ITS_OWN`
+      (`backend/hermes/workflow.py`), which tells the model to make the whole game without asking (nobody answers).
     - `run.json`: the pair, the effort and turn limit, `session`, `admission`, `started`; written before the prompt
       is submitted.
     - `result.json`: `state`, `ended`, `seconds`, and from Hermes's receipt `outcome`, `ending`, `error`, the model
@@ -121,6 +122,10 @@ A failed run does not end the batch. The turn limit is 300 unless the request sa
   refusal of the first submit that Hermes makes before it writes anything means nothing ran; any other error, and
   any refusal of a retry, proves nothing. While a turn's end is not confirmed (Hermes stopped answering) the batch
   stays `running` with its chat in `active.json`, and no other batch starts.
+- **Incomplete.** A turn that ended well is `finished` only when its game is one `chromatic_present_game` would
+  present as finished (`_complete`, the library's `pipeline_state`): its ROM the last successful build of its sources
+  as they stand, and every bound check of its test plan passed on it, F1 (power-on to the ending) among them.
+  Otherwise it is `incomplete`, with that said.
 - **A fallback.** A turn that Hermes served with one of the profile's fallback routes (the chain of its effective config,
   with providers under their canonical ids), and not the pair asked for, is `failed` with that said: it is not a run of the model picked. Its tokens and cost are kept.
 

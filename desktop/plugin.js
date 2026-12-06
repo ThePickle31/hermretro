@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 22538b1211022b3b7254d30d8362b622769b9e276a6cdc48f5834a5e1a234f25
- * body: sha256 fd6ef71b0ed290527a5af4d164af72ac4e209bad1d53ce0dd69076b6cd4c294c
+ * sources: sha256 6a4509c8abf3f6411f85a51179a27eed6405848cd997eaa682878aadb8b1d454
+ * body: sha256 ba7916a20f32ccc2664527009ccde263ae9e3d50bdc35f932978f29885803e27
  */
 var CA=Object.defineProperty;var o=(e,t)=>CA(e,"name",{value:t,configurable:!0});import{atom as ye,Button as G,Codicon as W,CopyButton as oi,Dialog as sn,DialogContent as an,DialogFooter as Tt,DialogHeader as Ot,DialogTitle as It,host as P,Input as si,ListRow as bu,MessageTextContent as ts,
 PALETTE_AREA as xu,randomUuid as Rr,ROUTES_AREA as Au,SandboxedFrame as yu,ScrollArea as wu,SegmentedControl as vu,SIDEBAR_NAV_AREA as ku,Tip as lt,useQuery as xe,useQueryClient as Ie,useTheme as Ku,useValue as te}from"@hermes/plugin-sdk";
@@ -3648,10 +3648,10 @@ listen");return window.addEventListener("message",N),()=>{window.removeEventList
 R.wait),R.heard?N():R.wait=setTimeout(N,$v)},"onLoad");return U(()=>{if(!v||S)return;let R=setTimeout(()=>m(v),_v);return()=>clearTimeout(R)},[v,S]),g("div",{className:"cs-bm-play",children:[g("div",{
 className:"cs-bm-top",children:[a(G,{onClick:l,size:"sm",variant:"ghost",children:`‹ ${s}`}),a("h2",{className:"cs-word cs-title",children:h.title})]}),a(mr,{game:h,onRefresh:y,player:x,refreshing:x.
 isFetching}),v&&p===v?a("div",{className:"cs-rp-stage",children:g("div",{className:"cs-rp-msg",role:"alert",children:[a("p",{className:"cs-eyebrow",children:"The game did not start"}),a(Qs,{onClick:y})]})}):
-a(hr,{ctx:e,frameKey:v,frameRef:f,game:h,onLoad:C,player:x,visible:!0})]})}o(Jx,"PlayView");var Fd={waiting:"Waiting",running:"Working",finished:"Finished",failed:"Failed",stopped:"Stopped",not_run:"Not run",interrupted:"Interrupted"},so=o(e=>typeof e=="number"&&Number.isFinite(e),"isNumber");
-function Vo(e){if(!so(e))return"—";let t=Math.round(e/60);return e<60?`${Math.round(e)} s`:t<60?`${t} min`:`${Math.floor(t/60)} h ${String(t%60).padStart(2,"0")} min`}o(Vo,"duration");var Qo=o(e=>so(
-e)?`$${e.toFixed(2)}`:"—","usd"),st=o(e=>so(e)?e.toLocaleString("en-US"):"—","count");function _x(e){return so(e)?e<1e4?st(e):e<1e6?`${Math.round(e/1e3)}k`:`${(e/1e6).toFixed(1)}M`:"—"}o(_x,"com\
-pact");function rn(e){let t=String(e.prompt?.text??"").trim().split(`
+a(hr,{ctx:e,frameKey:v,frameRef:f,game:h,onLoad:C,player:x,visible:!0})]})}o(Jx,"PlayView");var Fd={waiting:"Waiting",running:"Working",finished:"Finished",incomplete:"Incomplete",failed:"Failed",stopped:"Stopped",not_run:"Not run",interrupted:"Interrupted"},so=o(e=>typeof e=="number"&&Number.
+isFinite(e),"isNumber");function Vo(e){if(!so(e))return"—";let t=Math.round(e/60);return e<60?`${Math.round(e)} s`:t<60?`${t} min`:`${Math.floor(t/60)} h ${String(t%60).padStart(2,"0")} min`}o(Vo,"d\
+uration");var Qo=o(e=>so(e)?`$${e.toFixed(2)}`:"—","usd"),st=o(e=>so(e)?e.toLocaleString("en-US"):"—","count");function _x(e){return so(e)?e<1e4?st(e):e<1e6?`${Math.round(e/1e3)}k`:`${(e/1e6).toFixed(
+1)}M`:"—"}o(_x,"compact");function rn(e){let t=String(e.prompt?.text??"").trim().split(`
 `)[0];return e.prompt?.name||(t.length>48?`${t.slice(0,47).trimEnd()}…`:t)||e.id}o(rn,"batchTitle");var Vn=o(e=>so(e.started)?new Date(e.started*1e3).toLocaleString("en-US",{month:"short",day:"numer\
 ic",hour:"numeric",minute:"2-digit"}):e.id,"batchDate"),Yn=[{key:"time",label:"Time",of:o(e=>e.result?.seconds,"of"),show:Vo},{key:"cost",label:"Cost",of:o(e=>e.result?.cost?.usd,"of"),show:Qo},{key:"\
 tools",label:"Tool calls",of:o(e=>e.result?.tool_calls,"of"),show:st},{key:"mistakes",label:"Mistakes",of:o(e=>e.result?.tool_errors,"of"),show:st},{key:"builds",label:"Builds",of:o(e=>e.result?.builds,
@@ -3840,6 +3840,7 @@ x; justify-content: center; width: 20px; }
 .cs-bm-state { color: var(--ui-text-tertiary); font: 700 11px/1 ${$}; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .cs-bm-state[data-state='running'] { color: var(--ui-accent); }
 .cs-bm-state[data-state='finished'] { color: var(--ui-green); }
+.cs-bm-state[data-state='incomplete'] { color: var(--ui-yellow); }
 .cs-bm-state[data-state='failed'], .cs-bm-state[data-state='interrupted'] { color: var(--ui-red); }
 .cs-bm-state[data-state='stopped'] { color: var(--ui-yellow); }
 .cs-bm-history { margin-top: 30px; max-width: 860px; }

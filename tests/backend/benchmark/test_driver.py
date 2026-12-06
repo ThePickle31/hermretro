@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 from backend.benchmark import batches, driver, sessions, store  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.benchmark.driving import DONE, OPUS, SOL, DriverCase, Gateway  # noqa: E402
+from tests.backend.benchmark.driving import DONE, OPUS, SENT, SOL, DriverCase, Gateway  # noqa: E402
 
 
 class ABatch(DriverCase):
@@ -31,8 +31,8 @@ class ABatch(DriverCase):
                 for chat in gateway.started
             ],
             [
-                (OPUS["model"], OPUS["provider"], "high", 300, "Make a game."),
-                (SOL["model"], SOL["provider"], "high", 300, "Make a game."),
+                (OPUS["model"], OPUS["provider"], "high", 300, SENT),
+                (SOL["model"], SOL["provider"], "high", 300, SENT),
             ],
         )
         first = done["runs"][0]
@@ -61,7 +61,7 @@ class ABatch(DriverCase):
             result["tokens"], {"input": 1200, "output": 340, "cache_read": 900, "cache_write": None, "reasoning": None}
         )
         folder = first["folder"]
-        self.assertEqual(self.file(batch, folder, "prompt.txt").read_text(encoding="utf-8"), "Make a game.")
+        self.assertEqual(self.file(batch, folder, "prompt.txt").read_text(encoding="utf-8"), SENT)
         transcript = json.loads(self.file(batch, folder, "transcript.json").read_text(encoding="utf-8"))
         self.assertEqual((transcript["partial"], len(transcript["messages"])), (False, 2))
         self.assertEqual(self.file(batch, folder, "result.json").stat().st_mode & 0o777, 0o600)

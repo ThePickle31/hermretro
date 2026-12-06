@@ -35,6 +35,7 @@ export const BENCHMARK_CSS = `
 .cs-bm-state { color: var(--ui-text-tertiary); font: 700 11px/1 ${MONO}; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .cs-bm-state[data-state='running'] { color: var(--ui-accent); }
 .cs-bm-state[data-state='finished'] { color: var(--ui-green); }
+.cs-bm-state[data-state='incomplete'] { color: var(--ui-yellow); }
 .cs-bm-state[data-state='failed'], .cs-bm-state[data-state='interrupted'] { color: var(--ui-red); }
 .cs-bm-state[data-state='stopped'] { color: var(--ui-yellow); }
 .cs-bm-history { margin-top: 30px; max-width: 860px; }

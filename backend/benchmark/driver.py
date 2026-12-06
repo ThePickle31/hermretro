@@ -31,6 +31,8 @@ import time
 import uuid
 from collections.abc import Callable
 from .. import library
+from ..hermes.workflow import ON_ITS_OWN
+from ..system import paths
 from . import batches, store
 from .store import StoreError
 
@@ -41,10 +43,17 @@ RECOVERY_POLLS = 10
 # A prompt Hermes shows neither waiting nor running this many times in a row (two seconds apart) is not there: a
 # submit still being written when its answer was lost shows up well within them.
 ABSENT_LOOKS = 5
+INCOMPLETE = "The chat ended without a game whose last build passed its test plan, the run to the ending among it."
 DEFAULT_TURNS = 300
 MAX_TURNS = 2000
 
 logger = logging.getLogger(__name__)
+
+
+def sent(prompt: dict) -> str:
+    """What a run's chat is sent: the batch's prompt, then the instruction to make the whole game without asking
+    (nobody answers a benchmark run)."""
+    return prompt["text"].rstrip() + "\n\n" + ON_ITS_OWN
 
 
 class GatewayError(Exception):
@@ -154,7 +163,8 @@ def _one_run(batch: dict, run: dict, gateway, announce, pause) -> str:
         "admission": None,
         "started": started,
     }
-    batches.write_prompt(batch_id, folder, batch["prompt"]["text"])
+    text = sent(batch["prompt"])
+    batches.write_prompt(batch_id, folder, text)
     batches.write_run(batch_id, folder, batches.RUN, record)
     _set_run(batch_id, place, "running")
     announce({"batch": batch_id, "place": place, "state": "running"})
@@ -167,7 +177,6 @@ def _one_run(batch: dict, run: dict, gateway, announce, pause) -> str:
         if batches.read(batch_id).get("stop"):
             raise _Stopped
 
-    text = batch["prompt"]["text"]
     try:
         ids = gateway.start(
             model=run["model"],
@@ -327,8 +336,29 @@ def _title(project) -> str:
     return name.strip()[:200] if isinstance(name, str) and name.strip() else project.stem
 
 
+def _complete(batch_id: str, folder: str) -> bool:
+    """Whether the run's game is one ``chromatic_present_game`` would present as finished: its ROM the last
+    successful build of its sources as they stand, and every bound check of its test plan passed on that ROM, F1
+    (power-on to the ending) among them."""
+    game = batches.game_path(batch_id, folder)
+    if not batches.unlinked(batch_id, folder) or not game.is_dir():
+        return False
+    try:
+        built = (library.Registry(paths.library_dir()).entry_for(str(game)) or {}).get("lastBuild")
+        if not isinstance(built, dict) or not built.get("ok"):
+            return False
+        where = library.pipeline_state(game, built)
+    except Exception:  # noqa: BLE001 - a game that cannot be read is not shown to be complete
+        logger.debug("hermretro: a benchmark run's game was not judged", exc_info=True)
+        return False
+    checks = where["checks"]
+    return bool(where["ready"] and checks and checks["finish"])
+
+
 def _finish(batch_id: str, run: dict, started: float, state: str, receipt, announce, error=None) -> str:
     folder = run["folder"]
+    if state == "finished" and not _complete(batch_id, folder):
+        state, error = "incomplete", error or INCOMPLETE
     result = receipt.get("result") if isinstance(receipt, dict) and isinstance(receipt.get("result"), dict) else None
     if result is not None:
         batches.write_run(
@@ -436,7 +466,7 @@ def recover_locked(gateway, pause=time.sleep) -> bool:
             if session and not admission and record.get("submission"):
                 # The driver went between making the session and hearing of the prompt: Hermes is asked whether
                 # it holds it, and nothing is submitted.
-                admission = _reconcile(gateway, record, body["prompt"]["text"], pause, lambda: False, patient=False)
+                admission = _reconcile(gateway, record, sent(body["prompt"]), pause, lambda: False, patient=False)
                 if admission:
                     batches.write_run(batch_id, folder, batches.RUN, {**record, "admission": admission})
                 else:  # looked for, not proven gone: its chat stays under this run's rules

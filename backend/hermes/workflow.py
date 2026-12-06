@@ -101,6 +101,15 @@ BUILD_BOUND = (
     "and check it against the list before presenting. Then " + DELIVER
 )
 
+# A benchmark run: one prompt, one turn and nobody to answer, so the whole game is made without asking.
+ON_ITS_OWN = (
+    "Nobody will answer during this run, so do not ask questions or wait for approval: make every design decision "
+    "yourself. Plan the game with hermretro:game-planning (brief, backlog and test plan, with the brief marked "
+    "approved by you), then build everything in it in one go. Playtest until a player can get from the title screen "
+    "to the ending, fix anything broken, fill in the game card, present the game and end with the build report. "
+    "Do not use hardware tools."
+)
+
 SYSTEM_PROMPT_SECTION = (
     "hermretro's chromatic_* tools make native GB Studio games for the ModRetro Chromatic. "
     # Hermes lists the plugin's skills itself; after a compaction the summary no longer holds what they said.
