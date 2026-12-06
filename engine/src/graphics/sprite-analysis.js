@@ -104,16 +104,27 @@ function sceneSpriteReferences(scene, shared) {
   }
   return { actors, eventSprites, certain };
 }
-export async function analyzeSprites(context) {
-  const defaults = context.inventory.settings.defaultPlayerSprites;
+export function scenePlayerSprite(settings, scene, usable) {
+  const defaults = settings.defaultPlayerSprites;
   const playerSprites =
     typeof defaults === "object" && defaults !== null && !Array.isArray(defaults) ? defaults : undefined;
-  const defaultPlayerSprite = playerSprites?.[String(context.scene.type ?? "TOPDOWN")];
+  const defaultPlayerSprite = playerSprites?.[String(scene.type ?? "TOPDOWN")];
   const defaultPlayerSpriteId =
     typeof defaultPlayerSprite === "string" && defaultPlayerSprite.length > 0 ? defaultPlayerSprite : null;
-  const scenePlayerSprite = context.scene.playerSpriteSheetId;
   const scenePlayerSpriteId =
-    typeof scenePlayerSprite === "string" && scenePlayerSprite.length > 0 ? scenePlayerSprite : null;
+    typeof scene.playerSpriteSheetId === "string" && scene.playerSpriteSheetId.length > 0
+      ? scene.playerSpriteSheetId
+      : null;
+  const candidate = scenePlayerSpriteId ?? defaultPlayerSpriteId;
+  const id =
+    candidate !== null && usable(candidate)
+      ? candidate
+      : scene.type !== "LOGO" && defaultPlayerSpriteId !== null && usable(defaultPlayerSpriteId)
+        ? defaultPlayerSpriteId
+        : null;
+  return { candidate, id };
+}
+export async function analyzeSprites(context) {
   const spriteAssetCache = new Map();
   function spriteAsset(id) {
     if (spriteAssetCache.has(id)) return spriteAssetCache.get(id);
@@ -125,13 +136,11 @@ export async function analyzeSprites(context) {
     spriteAssetCache.set(id, readableAsset);
     return readableAsset;
   }
-  const firstPlayerCandidate = scenePlayerSpriteId ?? defaultPlayerSpriteId;
-  const playerSpriteId =
-    firstPlayerCandidate !== null && spriteAsset(firstPlayerCandidate) !== null
-      ? firstPlayerCandidate
-      : context.scene.type !== "LOGO" && defaultPlayerSpriteId !== null && spriteAsset(defaultPlayerSpriteId) !== null
-        ? defaultPlayerSpriteId
-        : null;
+  const { candidate: firstPlayerCandidate, id: playerSpriteId } = scenePlayerSprite(
+    context.inventory.settings,
+    context.scene,
+    (id) => spriteAsset(id) !== null,
+  );
   const playerGeometryStatus =
     playerSpriteId !== null
       ? "authored-frame-count"

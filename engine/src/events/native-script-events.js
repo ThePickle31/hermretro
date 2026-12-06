@@ -9,6 +9,17 @@ import { stableResourceId } from "../project/project-files.js";
 import { isObject } from "../shared/values.js";
 import { unbuildableEventMessage } from "./event-definitions.js";
 export const SCRIPT_KEYS = /^(?:script|[A-Za-z][A-Za-z0-9]*Script)$/;
+// Scripts these events start run later, beside the one that starts them: they begin with sprites in an unknown state
+// and what they hide is not hidden for the events after them.
+export const DEFERRED_SCRIPT_EVENTS = new Set([
+  "EVENT_THREAD_START",
+  "EVENT_SET_INPUT_SCRIPT",
+  "EVENT_SET_TIMER_SCRIPT",
+  "EVENT_SET_MUSIC_ROUTINE",
+  "EVENT_SET_ADVENTURE_CALLBACK_SCRIPT",
+  "EVENT_SET_PLATFORMER_CALLBACK_SCRIPT",
+  "EVENT_SAVE_DATA",
+]);
 const ACTOR_PROPERTIES = new Set([
   "xpos",
   "ypos",
