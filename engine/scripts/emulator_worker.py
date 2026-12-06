@@ -2168,6 +2168,7 @@ class TileWatch:
         scene = self.values[reads.scene]
         self.entered = (scene, frame) if scene in tiles.authored - tiles.shot else None
         self.loaded: int | None = None
+        self.ready = False
         tiles.visited.add(scene)
 
     def frame(self, step: int | None, frame: int) -> None:
@@ -2210,7 +2211,7 @@ class TileWatch:
         if events and events[0]["kind"] == "scene":
             self.tiles.shot.add(scene)
             self.entered = None
-            self.keep({**where, "scene": scene, "frame": frame}, True)
+            self.keep({**where, "scene": scene, "frame": frame}, self.ready)
         for event in events:
             self.tiles.add(self.emulator.screen.image, {**event, **where, "frame": frame, "scene": scene})
 
@@ -2228,12 +2229,13 @@ class TileWatch:
         if self.entered is None:
             return False
         reads = self.reads
+        self.ready = False
         if reads.loading is not None and reads.watch.holds(reads.loading, values, before, self.memory):
             self.loaded = None
             return frame - self.entered[1] >= SCENE_SHOT_FRAMES
         self.loaded = frame if self.loaded is None else self.loaded
-        ready = values[reads.fade] == 0 if reads.fade is not None else frame - self.loaded >= SCENE_SETTLE_FRAMES
-        return frame - self.entered[1] >= SCENE_SHOT_FRAMES or ready
+        self.ready = values[reads.fade] == 0 if reads.fade is not None else frame - self.loaded >= SCENE_SETTLE_FRAMES
+        return frame - self.entered[1] >= SCENE_SHOT_FRAMES or self.ready
 
 
 class StartState(NamedTuple):
@@ -2428,22 +2430,23 @@ class SoakReads:
 
 
 class SoakWatch:
-    def __init__(self, reads: SoakReads, memory: Any, armed: bool) -> None:
-        self.reads, self.memory, self.armed = reads, memory, armed
+    def __init__(self, reads: SoakReads, memory: Any, reached: bool) -> None:
+        self.reads, self.memory, self.reached = reads, memory, reached
         self.time = None if reads.game_time is None else reads.read(memory, reads.game_time)
         self.still = self.locked = self.unknown = 0
 
     def check(self, scene: int, loading: bool, frame: int) -> tuple[str, str] | None:
         reads, memory = self.reads, self.memory
         known = scene in reads.scenes
-        self.unknown = 0 if known else self.unknown + 1 if self.armed else 0
-        self.armed = self.armed or known or frame >= BAD_SCENE_ARMED_FRAME
+        armed = self.reached or frame > BAD_SCENE_ARMED_FRAME
+        self.unknown = 0 if known else self.unknown + 1 if armed else 0
+        self.reached = self.reached or known
         if self.unknown == BAD_SCENE_FRAMES:
             return "badScene", f"the scene pointer {scene:#08x} named no scene for {BAD_SCENE_FRAMES} frames"
         if reads.game_time is not None:
             now = reads.read(memory, reads.game_time)
             self.still, self.time = self.still + 1 if now == self.time else 0, now
-            if self.still >= FROZEN_FRAMES and known:
+            if self.still >= FROZEN_FRAMES and self.reached:
                 return "frozen", f"_game_time stayed {now} for {self.still} frames"
         locked = reads.read(memory, reads.live["lockState"]) != 0
         self.locked = self.locked + 1 if locked and not reads.waiting(memory, locked) else 0

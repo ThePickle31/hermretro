@@ -826,11 +826,11 @@ variables the checks name), which `chromatic_playtest` attaches when the model t
 names.
 
 A run without `checks` sends `soak: true` in that call, and makes it even with no goal checks or no test plan; a run
-with `checks` never soaks. The worker soaks power-on and the first settled state of each scene the routes reached
-(at most 12 starts), each for 8,000 frames of random moves from reach's move set for the scene's type, seeded from the
+with `checks` never soaks. The worker soaks power-on and the first settled state of each scene the routes reached,
+or the state it was entered in when it never settled (loading over and the fade done) (at most 12 starts), each for 8,000 frames of random moves from reach's move set for the scene's type, seeded from the
 ROM's digest and the start's scene, all within `EMULATOR_SMOKE_SOAK_MS` (then `truncated`). Each frame it checks four
 invariants (`emulator_worker.py` `SoakWatch`): `_game_time` unchanged for 120 frames (`frozen`, only when the build
-has `_game_time`); the VM lock held for 1,200 frames while `liveScripts`' waiting-for-input rule, ported with the
+has `_game_time`, and not before the first known scene); the VM lock held for 1,200 frames while `liveScripts`' waiting-for-input rule, ported with the
 constants the engine sends (`LIVE_SCRIPT_RULES`), says nothing waits (`locked`); the player more than 16 px outside a
 known scene, wrapping each axis below zero, once loading is over and actors are loaded (`outOfMap`); and the scene
 pointer naming no scene for 30 frames once armed (`badScene`: a warm start at once, power-on at its first scene or

@@ -143,6 +143,15 @@ class SoakTests(unittest.TestCase):
         game.script = lambda played: (played.write(TIME, played.frame_count & 0xFF), paused(played))
         self.assertEqual(found(soaked(game)[0]), [])
 
+    def test_a_freeze_spanning_a_brief_unknown_scene_pointer_is_still_frozen(self):
+        def stalled(game: reach.StandInGame) -> None:
+            game.write(TIME, min(game.frame_count, 299) & 0xFF)
+            game.write(reach.SCENE, reach.ELSEWHERE if 410 <= game.frame_count < 420 else reach.HALL, 3)
+
+        game = game_with(still)
+        game.script = stalled
+        self.assertEqual([(invariant, frame) for invariant, frame, _ in found(soaked(game)[0])], [("frozen", 419)])
+
     def test_without_a_game_time_read_a_frozen_game_is_not_judged(self):
         game = game_with(still)
         game.script = lambda played: played.write(TIME, 7)
@@ -239,6 +248,21 @@ class SoakTests(unittest.TestCase):
                 game.write(reach.SCENE, reach.ELSEWHERE, 3)
 
         game = game_with(through_the_door)
+        plan = worker_module.smoke_request({**smoke.request(("T1", [smoke.AT_DOOR])), "soak": SOAK})
+        run = worker_module.GoalRun(game, plan, worker_module.TileReads(smoke.TILES, False), threading.Event())
+        (step,) = run.check(plan["checks"][0])["steps"]
+        self.assertEqual(
+            [(start["scene"], start["frame"], start["settled"]) for start in run.starts],
+            [(reach.HALL, BOOT, True), (reach.DOOR, BOOT + step["frames"], False)],
+        )
+
+    def test_a_scene_shot_while_still_fading_keeps_the_state_it_was_entered_in(self):
+        def slow_door(game: reach.StandInGame) -> None:
+            smoke.one_way_door(game)
+            if game.read(reach.SCENE, 3) == reach.DOOR and game.frame_count - game.read(smoke.ENTERED, 4) < 200:
+                game.write(smoke.FADE, 1)
+
+        game = game_with(slow_door)
         plan = worker_module.smoke_request({**smoke.request(("T1", [smoke.AT_DOOR])), "soak": SOAK})
         run = worker_module.GoalRun(game, plan, worker_module.TileReads(smoke.TILES, False), threading.Event())
         (step,) = run.check(plan["checks"][0])["steps"]

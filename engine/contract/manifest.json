@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 435,
  "symlink_count": 0,
- "total_bytes": 33235684,
+ "total_bytes": 33235794,
  "suffix_counts": {
   ".js": 249,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "d02f80ca17cf0043eb39952625c963a96f57d34c4a00275155165d1fcdffda02",
+ "aggregate_sha256": "88929e4526af2f0ec87574fb17f7b33ffdc2dfc4da64ba2cdb1df7edaf70474d",
  "entries": [
   {
    "path": "LICENSE",
@@ -1060,9 +1060,9 @@
   {
    "path": "scripts/emulator_worker.py",
    "type": "file",
-   "size": 248762,
+   "size": 248872,
    "mode": "0o755",
-   "sha256": "a39d83cf65510f5c832be1214d2cbb1cd912ff61e86e9103af541bd38bc65ec6"
+   "sha256": "ea8ef317c66d2f2f1078618350f19c4e5ceec9fbe95d5a102555ee06669abc88"
   },
   {
    "path": "scripts/node-releases.tsv",

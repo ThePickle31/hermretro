@@ -266,8 +266,11 @@ for (const [soak, limitMs] of [
       { ...REQUEST, ...soak, checks: [{ id: "silent", steps: [] }] },
       new AbortController().signal,
     );
+    let ended = false;
+    running.catch(() => undefined).finally(() => (ended = true));
     await t.waitFor(() => readFileSync(path.join(options.projectRoot, "smoke-worker")));
     t.mock.timers.tick(limitMs + 999);
+    await assert.rejects(t.waitFor(() => assert.ok(ended), { interval: 10, timeout: 300 }));
     t.mock.timers.tick(1);
     await assert.rejects(running, /smoke_run request timed out/u);
     t.mock.timers.reset();
