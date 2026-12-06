@@ -252,6 +252,9 @@ def cmd_studio(args) -> int:
         print(f"sandbox: {studio.SANDBOX if studio.CONFIG.is_file() else 'not created'}")
         for process in studio.MARKERS:
             print(f"{process}: {'running' if studio.alive(process) else 'stopped'}")
+        if studio.alive("gateway"):
+            gateway = studio.tracked().get("gateway", {})
+            print(f"flags: {gateway.get('flags', 'not recorded (started before flags were)')}")
         print(f"snapshots: {', '.join(studio_states.snapshots()) or 'none'}")
         for scenario, (_, _, _, what) in studio_states.SCENARIOS.items():
             print(f"  scenario {scenario}: {what}")
