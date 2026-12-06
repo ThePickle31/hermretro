@@ -13,8 +13,10 @@ profile, with everything about each run, and the game it made, in the batch's ow
   `benchmark_timeline`, `benchmark_compare`, `benchmark_export`, `benchmark_keep`, `benchmark_batch_delete`. Each answers only in the studio profile (`NOT_STUDIO` elsewhere) and `FLAG_OFF`
   while the flag is off, before it opens anything.
 - Hook (`hooks.py`): `post_tool_call`, one line in the run's `events.jsonl` for each tool call a run's chat ends.
-- Gateway event: `plugin.hermretro.benchmark` (`{ batch, place, state }`) as each run starts and ends, `{ batch,
-  deleted: true }` once a deleted batch is gone.
+- Gateway event: `plugin.hermretro.benchmark` (`{ batch, place, state }`) as each run starts and ends, `{ batches,
+  deleted: true }` once a deletion is accepted, `{ batch, deleted: true }` once a deleted batch is gone and `{ batch,
+  deleted: false }` when one is given back.
+- Studio startup calls `rpcs.resume_deletions`, flag or not.
 - Front door (`__init__.py`, standard library only, so the broker imports it): `reset_places`, `reset_refusal`,
   `batches_paused` and `StoreError` (the factory reset's part), `session_of`, `destination`,
   `selection_refusal`, `project_refusal`, `hardware_refusal`, `EMULATOR_ONLY`: what a run's chat may reach
@@ -218,15 +220,24 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
   game a Keep is copying (`BATCH_BUSY`: `removal.keeping`, held by `benchmark_keep` through its library copy and
   its note), and while Hermes's idle rule refuses deleting one of its chats or Hermes cannot say (`CHATS_BUSY`).
 - Its chats are those its runs' `run.json` name and its chats in `held-sessions.json` (this store's since its last
-  reset), with every row Hermes's delete of them reaches (`chat_footprints`), read before the lock.
+  reset), with every row Hermes's delete of them reaches (`chat_footprints`), read before the lock: the rows
+  accepted. A record that would pass what the store reads (8 MiB) is refused (`STORE_FULL`).
 - Accepting is one write of `deletions.json` under the store's lock, after the store asked of and the refusals are
   checked again: every batch asked, or none. From then on no read shows it; its folder keeps its name, so no new
   batch takes its id, and once it is gone the id stays in `gone`.
 - A thread (one at a time) deletes each row still in Hermes's store by its exact id, read just before (Hermes never
-  matches an id by prefix), and only when Hermes says every row is gone, under the store's lock, lets go of its held
-  chats, deletes the folder with no link followed and moves the id to `gone`. A Hermes store that cannot be looked
-  at proves nothing; one that is not there has no chats. What is left is tried again every 30 seconds, and after a
-  restart on the next `benchmark` or `benchmark_runs` read. Until then its held chats stay under their run's rules.
+  matches an id by prefix), while what deleting the rows left reaches is within the rows accepted, and only when
+  Hermes says every row is gone, under the store's lock, lets go of its held chats (a factory reset's too), deletes
+  the folder with no link followed and moves the id to `gone`. A Hermes store that cannot be looked at proves
+  nothing; one that is not there has no chats. What is left is tried again every 30 seconds, and after a restart at
+  the studio gateway's start and on the next `benchmark` or `benchmark_runs` read. Until then its held chats stay
+  under their run's rules.
+- A chat continued after the deletion was accepted (a row its delete now reaches that was not accepted) gives the
+  batch back: it leaves `pending`, shows again with what it still has, and is deleted only when asked anew.
+- A record whose ids are not batch ids answers `STATE_UNAVAILABLE`, and each id is checked again before its folder
+  is deleted.
+- Images a run's tools saved stay where every chat's do (the profile's `frames/`, by content, shared), and so do
+  the image versions kept for its game (`asset-versions/`, found by its folder, which no new batch takes).
 - A factory reset keeps `deletions.json`: the folder goes with the reset and the chats still go after it.
 - An open player keeps playing a game it loaded (from memory, until the player lets it go).
 - A game kept from a run stays in the user's games; Hermes's usage history loses the chats' spend with them.

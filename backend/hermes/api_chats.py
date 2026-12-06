@@ -7,6 +7,7 @@ from __future__ import annotations
 import contextlib
 import os
 import sqlite3
+import stat
 import subprocess
 import time
 from pathlib import Path
@@ -24,10 +25,15 @@ def chat_footprints(profile_home: Path, ids) -> dict[str, dict] | None:
     Hermes's delete takes (``runtime.delete_footprint``: the id, its conversation's segments, its compression chain
     both ways and its delegates) and whether any of them has what Hermes's idle rule (``require_idle``) refuses: an
     admission or a worker not finished, a live turn lease or compression lock (``_guarded``). None when the store
-    cannot be read. A profile with no store has no chats."""
+    cannot be read, or is not a file. A profile with no store has no chats."""
     database = Path(profile_home) / "state.db"
-    if not database.is_file():
+    try:
+        if not stat.S_ISREG(database.stat().st_mode):
+            return None
+    except FileNotFoundError:
         return {identifier: {"absent": True} for identifier in ids}
+    except OSError:
+        return None
     try:
         from persistence_assembly import open_persistence_reader
 

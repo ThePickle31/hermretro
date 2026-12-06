@@ -43,7 +43,6 @@ VERSION = 1
 MAX_BATCHES = 200
 MAX_SLUG = 60
 MAX_EVENT_BYTES = 2_000
-BATCH_ID = re.compile(r"\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d(_\d{1,3})?")
 RUN_FOLDER = re.compile(r"\d\d-[a-z0-9-]{1,60}")
 BATCH_STATES = ("running", "finished", "stopped", "interrupted")
 RUN_STATES = ("waiting", "running", "finished", "incomplete", "failed", "stopped", "not_run", "interrupted")
@@ -82,7 +81,7 @@ def sub(parent: int, name: str, *, create: bool = False) -> int:
 @contextmanager
 def _batch(batch: str, *, create: bool = False) -> Iterator[int]:
     """A batch's folder. ``batch`` is checked against the one form a batch id has before it names anything."""
-    if not isinstance(batch, str) or not BATCH_ID.fullmatch(batch):
+    if not isinstance(batch, str) or not store.BATCH_ID.fullmatch(batch):
         raise _unknown()
     home = store.open_folder(create=create)
     if home is None:
@@ -276,7 +275,7 @@ def listing(most: int | None = MAX_BATCHES) -> list[dict]:
     finally:
         os.close(home)
     try:
-        listed = (name for name in os.listdir(parent) if BATCH_ID.fullmatch(name) and name not in deleted)
+        listed = (name for name in os.listdir(parent) if store.BATCH_ID.fullmatch(name) and name not in deleted)
         names = sorted(listed, reverse=True)
         found = []
         for name in names[:most]:

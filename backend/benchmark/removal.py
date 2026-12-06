@@ -62,7 +62,7 @@ def _ids(value) -> list[str]:
         not isinstance(value, list)
         or not 1 <= len(value) <= batches.MAX_BATCHES
         or len(set(map(str, value))) != len(value)
-        or not all(isinstance(batch, str) and batches.BATCH_ID.fullmatch(batch) for batch in value)
+        or not all(isinstance(batch, str) and store.BATCH_ID.fullmatch(batch) for batch in value)
     ):
         raise StoreError("INVALID_ARGUMENTS", "Those are not batches the benchmark can delete.")
     return value
@@ -114,41 +114,57 @@ def begin(ids, asked, gateway) -> list[str]:
             _refuse_running(batch, active)
         record = deletions.read(home)
         for batch in wanted:
-            rows = {row for session in chats[batch] for row in found[session].get("targets", [])}
+            rows = {*chats[batch], *(row for session in chats[batch] for row in found[session].get("targets", []))}
             record["pending"][batch] = {"chats": chats[batch], "rows": sorted(rows)}
         deletions.write(home, record)
     return wanted
 
 
-def _gone(rows: list[str], gateway) -> bool:
-    """Delete every row still in Hermes's store, each by its exact id: True once Hermes says none is left."""
-    for row in rows:
-        found = gateway.footprints([row])
+def _gone(rows: list[str], gateway) -> bool | None:
+    """Delete every row still in Hermes's store, each by its exact id read just before: True once Hermes says none is
+    left, False when it refuses or cannot say (tried again later), None when deleting them now reaches a row the
+    deletion was not accepted for (a chat continued since)."""
+    accepted, left, tried = set(rows), set(rows), set()
+    while True:
+        found = gateway.footprints(sorted(left))
         if found is None:
             return False
-        if not found[row].get("absent") and (found[row].get("busy") or not gateway.delete_chat(row)):
+        present = {row for row, footprint in found.items() if not footprint.get("absent")}
+        if not present:
+            return True
+        if not {target for row in present for target in found[row]["targets"]} <= accepted:
+            return None
+        row = min(present)
+        if row in tried or found[row].get("busy") or not gateway.delete_chat(row):
             return False
-    found = gateway.footprints(rows) if rows else {}
-    return found is not None and all(footprint.get("absent") for footprint in found.values())
+        tried.add(row)
+        left = present
 
 
 def _let_go(home: int, sessions: set[str]) -> None:
-    """Take ``sessions`` out of ``held-sessions.json``. The caller holds the store's lock."""
-    body = store.read_json(home, batches.HELD)
-    held = body.get("sessions") if isinstance(body, dict) and store.versioned(body, batches.VERSION) else None
-    if isinstance(held, dict) and sessions & held.keys():
-        kept = {session: place for session, place in held.items() if session not in sessions}
-        store.write_json(home, batches.HELD, {"version": batches.VERSION, "sessions": kept})
+    """Take ``sessions`` out of the held chats, a factory reset's among them. The caller holds the store's lock."""
+    for name in (batches.HELD, batches.RESET_HELD):
+        body = store.read_json(home, name)
+        held = body.get("sessions") if isinstance(body, dict) and store.versioned(body, batches.VERSION) else None
+        if isinstance(held, dict) and sessions & held.keys():
+            kept = {session: place for session, place in held.items() if session not in sessions}
+            store.write_json(home, name, {"version": batches.VERSION, "sessions": kept})
 
 
-def _finish(batch: str, entry: dict, gateway) -> bool:
-    """Delete one accepted batch, its chats first: True once it is gone."""
-    if not _gone(entry["rows"], gateway):
+def _finish(batch: str, entry: dict, gateway) -> bool | None:
+    """Delete one accepted batch, its chats first: True once it is gone, None when it was given back."""
+    if not store.BATCH_ID.fullmatch(batch):
+        raise store.unavailable()
+    gone = _gone(entry["rows"], gateway)
+    if gone is None:
+        _give_back(batch)
+        return None
+    if not gone:
         logger.warning("benchmark: the chats of the deleted batch %s are not all gone yet", batch)
         return False
     with store.locked(change=True) as home:
         assert home is not None
-        _let_go(home, {*entry["chats"], *entry["rows"]})
+        _let_go(home, set(entry["rows"]))
         try:
             parent = batches.sub(home, batches.BATCHES)
         except StoreError:
@@ -167,6 +183,17 @@ def _finish(batch: str, entry: dict, gateway) -> bool:
     return True
 
 
+def _give_back(batch: str) -> None:
+    """A chat of ``batch`` was continued after its deletion was accepted: the batch is shown again, for a delete
+    asked anew, and nothing it still has is deleted."""
+    logger.warning("benchmark: a chat of the deleted batch %s was continued since; the batch is back", batch)
+    with store.locked(change=True) as home:
+        assert home is not None
+        record = deletions.read(home)
+        record["pending"].pop(batch, None)
+        deletions.write(home, record)
+
+
 def _pending() -> dict:
     with store.locked(change=False) as home:
         return deletions.read(home)["pending"] if home is not None else {}
@@ -177,10 +204,11 @@ def _round(gateway, announce: Callable[[dict], None]) -> bool:
     left = False
     for batch, entry in _pending().items():
         try:
-            if _finish(batch, entry, gateway):
-                announce({"batch": batch, "deleted": True})
-            else:
+            finished = _finish(batch, entry, gateway)
+            if finished is False:
                 left = True
+            else:
+                announce({"batch": batch, "deleted": finished is True})
         except (StoreError, OSError):
             logger.exception("benchmark: the deleted batch %s could not be deleted yet", batch)
             left = True

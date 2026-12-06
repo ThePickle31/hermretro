@@ -43,7 +43,8 @@ the mistakes by tool beside it. Compare (`compare-view.js`, `benchmark_compare`)
 across the ticked batches (two to eight): how many of its runs finished, the mean of each number over those that
 finished with a game, the lowest marked, and the mean of the ratings given. Delete (`delete-batches.js`,
 `benchmark_batch_delete`), in a batch and for the ticked batches, asks once in a dialog; the batches deleted leave
-the history, and a refusal is said under the button's row.
+the history, and a refusal is said under the button's row. A deletion accepted in any window (`{ batches, deleted }`)
+closes whatever of those batches is open there: the batch, its run or game, a comparison with one of them.
 
 **Play** (`play-view.js`), under a cartridge and in a run, only for a run whose game is `playable`. It takes the one
 live player for the Benchmark page (`#shared/player/live.js`), asks `benchmark_play` and mounts the shared

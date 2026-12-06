@@ -45,6 +45,7 @@ DEFAULT_EFFORT = "high"
 # The catalog's unnamed endpoint: its slug does not say which endpoint a later run would reach, so it is never kept.
 UNNAMED_PROVIDER = "custom"
 MAX_FILE_BYTES = 8 * 1024 * 1024
+BATCH_ID = re.compile(r"\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d(_\d{1,3})?")
 TEMPORARY = ".benchmark-"
 ID = re.compile(r"[0-9a-f]{16}")
 _FOLDER_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
@@ -171,12 +172,14 @@ def write_json(fd: int, name: str, data: dict) -> None:
         if stray.startswith(TEMPORARY):
             with suppress(OSError):
                 os.unlink(stray, dir_fd=fd)
+    text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    if len(text.encode("utf-8")) > MAX_FILE_BYTES:
+        raise StoreError("STORE_FULL", "The benchmark's store is full: that would make a record it cannot read.")
     temporary = TEMPORARY + secrets.token_hex(16)
     handle = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=fd)
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as writer:
-            json.dump(data, writer, ensure_ascii=False, indent=2)
-            writer.write("\n")
+            writer.write(text)
             writer.flush()
             os.fsync(writer.fileno())
         os.replace(temporary, name, src_dir_fd=fd, dst_dir_fd=fd)

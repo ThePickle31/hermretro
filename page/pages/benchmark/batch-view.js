@@ -93,12 +93,9 @@ function Tools({ runs, labels }) {
  *  opens one run and `onPlay(folder)` its game in the player; `refresh` reads the batch again; `again` is
  *  `{ off, requestFor(asked), started(batch) }`: whether a batch may start now, the id its start carries (the
  *  page's: the same start asked twice makes one batch) and what to tell the page when it has started. */
-export function BatchView({ ctx, target, store, batch, labels, catalog, marks, onBack, onPlay, onRun, refresh, reread, again }) {
+export function BatchView({ ctx, target, store, batch, labels, catalog, marks, onBack, onDeleted, onPlay, onRun, refresh, reread, again }) {
   const change = useStoreChange({ call: target.call, store, reread })
-  const deletion = useDeleteBatches({ target, store, reread, onDeleted: () => {
-    refresh()
-    onBack()
-  } })
+  const deletion = useDeleteBatches({ target, store, reread, onDeleted })
   const busy = change.busy || deletion.busy
   const problem = change.problem || deletion.problem
   const running = batch.state === 'running'

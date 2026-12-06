@@ -225,7 +225,6 @@ class RunRpcs(unittest.TestCase):
         ask = {"store": store.store_id(), "batches": [made["id"]]}
         self.enterContext(mock.patch.object(rpcs.hermes_api, "profile_dir", return_value=self.home))
         self.assertEqual(rpcs.rpc_benchmark_batch_delete(CTX)({**ask, "store": "another"})["code"], "STORE_CHANGED")
-        (self.home / "state.db").touch()  # Hermes's store, read through chat_footprints below
         present, busy = {"here"}, {"here"}
 
         def footprints(_home, ids):
@@ -248,12 +247,6 @@ class RunRpcs(unittest.TestCase):
         self.assertEqual(answer, {"ok": True, "deleted": [made["id"]]})
         self.assertEqual([call.args[1] for call in deleted.call_args_list], ["here"])  # never one Hermes lacks
         self.assertEqual(list((self.home / "benchmark" / "batch").iterdir()), [])
-
-    def test_a_store_that_cannot_be_looked_at_proves_no_chat_gone(self):
-        self.enterContext(mock.patch.object(rpcs.hermes_api, "profile_dir", return_value=self.home / "nowhere"))
-        self.assertEqual(rpcs._Gateway().footprints(["a"]), {"a": {"absent": True}})
-        with mock.patch.object(rpcs.os, "stat", side_effect=PermissionError):
-            self.assertIsNone(rpcs._Gateway().footprints(["a"]))
 
 
 if __name__ == "__main__":

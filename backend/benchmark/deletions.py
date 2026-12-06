@@ -23,6 +23,10 @@ def _ids(value) -> bool:
     return isinstance(value, list) and all(isinstance(item, str) and item for item in value)
 
 
+def _batches(value) -> bool:
+    return all(isinstance(item, str) and store.BATCH_ID.fullmatch(item) for item in value)
+
+
 def read(home: int) -> dict:
     """``{pending, gone}``, empty when there is no record."""
     body = store.read_json(home, RECORD)
@@ -32,11 +36,13 @@ def read(home: int) -> dict:
     if (
         not store.versioned(body, VERSION)
         or not isinstance(pending, dict)
+        or not _batches(pending)
         or not all(
             isinstance(entry, dict) and _ids(entry.get("chats")) and _ids(entry.get("rows"))
             for entry in pending.values()
         )
         or not _ids(body.get("gone"))
+        or not _batches(body["gone"])
     ):
         raise store.unavailable()
     return body

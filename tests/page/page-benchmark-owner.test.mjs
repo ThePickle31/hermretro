@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 
 await runScenario(async helpers => {
-  const { act, answered, buildScenario, check, click, complete, dom, mount, page, scenario, settle, tab } = helpers
+  const { act, answered, buildScenario, check, click, complete, dom, emit, mount, page, scenario, settle, tab } = helpers
   const document = dom.window.document
   const rpc = name => `plugin.hermretro.${name}`
   const pairs = [
@@ -140,8 +140,11 @@ await runScenario(async helpers => {
     assert.deepEqual(rows[1].slice(1), [['1 of 2', false], ['40 min', false], ['$8.00', true], ['40', false], ['0', true], ['2', false], ['—', false]])
     assert.equal(document.querySelectorAll('.cs-bm-compared li').length, 3)
   })
-  await click('‹ Benchmark', view())
+  await act(async () => emit({ type: 'plugin.hermretro.benchmark', payload: { batches: [third.id], deleted: true } }))
   await until('back at the setup', () => Boolean(history()))
+  check('a batch deleted in another window closes the comparison it is in', () => {
+    assert.ok(document.querySelector('.cs-bm-compared') === null, 'the comparison is closed')
+  })
 
   // --- a rating
   await press(history().querySelector('ol button'))

@@ -4,8 +4,6 @@ profile (``NOT_STUDIO`` elsewhere: the prompts are the studio's, and its runs wi
 
 from __future__ import annotations
 
-import os
-
 from ..hermes import api as hermes_api
 from ..hermes import finite_chat, host
 from ..hermes.declare import rpc
@@ -123,16 +121,8 @@ class _Gateway:
         return hermes_api.chat_usage(self._home(), session)
 
     def footprints(self, sessions: list[str]) -> dict | None:
-        """What Hermes's delete of each chat reaches and whether it is busy (``chat_footprints``); None when Hermes's
-        store cannot be read. A store that is not there has no chats; one that cannot be looked at proves nothing."""
-        home = self._home()
-        try:
-            os.stat(home / "state.db")
-        except FileNotFoundError:
-            return {session: {"absent": True} for session in sessions}
-        except OSError:
-            return None
-        return hermes_api.chat_footprints(home, sessions)
+        """What Hermes's delete of each chat reaches and whether it is busy (``chat_footprints``)."""
+        return hermes_api.chat_footprints(self._home(), sessions)
 
     def delete_chat(self, session: str) -> bool:
         """Delete one chat, by its exact id, with Hermes's own delete: True when Hermes did."""
@@ -146,6 +136,11 @@ class _Gateway:
 
 def _announce(payload: dict) -> None:
     hermes_api.broadcast("benchmark", payload)
+
+
+def resume_deletions() -> None:
+    """At the studio gateway's start, flag or not: finish the batch deletions a gateway that stopped left."""
+    removal.resume(_Gateway(), _announce)
 
 
 def _unreachable(error: Exception) -> store.StoreError:
@@ -211,6 +206,7 @@ def _delete(params: dict) -> dict:
     store.same_store(params.get("store"))
     gateway = _Gateway()
     deleted = removal.begin(params.get("batches"), params.get("store"), gateway)
+    _announce({"batches": deleted, "deleted": True})
     removal.resume(gateway, _announce)
     return {"deleted": deleted}
 

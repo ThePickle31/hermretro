@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..system import paths
-from . import batches
+from . import batches, store
 
 # The engine tools that reach a physical Chromatic, as the broker classes them (backend/broker/broker.py HARDWARE).
 HARDWARE = frozenset({"device", "setup", "flash", "play", "device_capture"})
@@ -52,7 +52,7 @@ def session_of(ids) -> Session | None:
             isinstance(place, list)
             and len(place) == 2
             and all(isinstance(part, str) for part in place)
-            and batches.BATCH_ID.fullmatch(place[0])
+            and store.BATCH_ID.fullmatch(place[0])
             and batches.RUN_FOLDER.fullmatch(place[1])
         ):
             return Session(place[0], place[1])

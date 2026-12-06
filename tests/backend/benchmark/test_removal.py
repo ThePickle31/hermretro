@@ -186,17 +186,70 @@ class Removal(unittest.TestCase):
         self.settle()
         self.assertFalse((self.batches / made["id"]).exists())
 
-    def test_a_factory_reset_keeps_the_chats_still_to_delete(self):
+    def test_a_factory_reset_keeps_the_chats_still_to_delete_and_lets_go_of_their_holds(self):
         made = self.make()
-        hermes = Hermes(rows={"s-1": set(), "s-2": set()})
+        batches.hold_session(made["id"], "s-2", made["runs"][1]["folder"])
+        batches.hold_session("2001-01-01_00-00-00", "another", "01-x")
+        hermes = Hermes(rows={"s-1": set(), "s-2": set(), "another": set()})
         removal.begin([made["id"]], store.store_id(), hermes)
         with reset.paused() as places:
             for place in places:  # as the reset deletes them
                 shutil.rmtree(place) if place.is_dir() and not place.is_symlink() else place.unlink()
         self.assertIn(made["id"], self.record()["pending"])
+        self.assertIn("s-2", batches.held())
         removal.resume(hermes, self.announced.append)
         self.settle()
-        self.assertEqual((hermes.present, self.record()["pending"]), (set(), {}))
+        self.assertEqual((hermes.present, self.record()["pending"]), ({"another"}, {}))
+        self.assertEqual(batches.held(), {"another": ["2001-01-01_00-00-00", "01-x"]})
+
+    def test_a_chat_continued_since_gives_the_batch_back_and_nothing_new_is_deleted(self):
+        made = self.make()
+        hermes = Hermes(rows={"s-1": set(), "s-2": set()})
+        removal.begin([made["id"]], store.store_id(), hermes)
+        hermes.rows["s-2"].add("s-2-next")
+        hermes.present.add("s-2-next")
+        removal.resume(hermes, self.announced.append)
+        self.settle()
+        self.assertIn("s-2-next", hermes.present)
+        self.assertNotIn("s-2", hermes.deleted)
+        self.assertEqual(self.record()["pending"], {})
+        self.assertNotIn(made["id"], self.record()["gone"])
+        self.assertEqual([batch["id"] for batch in batches.listing()], [made["id"]])
+        self.assertEqual(self.announced, [{"batch": made["id"], "deleted": False}])
+
+    def test_a_named_chat_absent_when_accepted_is_still_checked_before_the_folder_goes(self):
+        made = self.make()
+        hermes = Hermes(rows={"s-1": set()})
+        removal.begin([made["id"]], store.store_id(), hermes)
+        self.assertEqual(self.record()["pending"][made["id"]]["rows"], ["s-1", "s-2"])
+        hermes.rows["s-2"] = set()
+        hermes.present.add("s-2")
+        removal.resume(hermes, self.announced.append)
+        self.settle()
+        self.assertEqual((hermes.present, list(self.batches.iterdir())), (set(), []))
+
+    def test_a_record_naming_what_is_not_a_batch_is_refused_whole(self):
+        made = self.make()
+        for body in (
+            {"version": 1, "pending": {"../..": {"chats": [], "rows": []}}, "gone": []},
+            {"version": 1, "pending": {}, "gone": ["/home"]},
+        ):
+            (self.home / "benchmark" / deletions.RECORD).write_text(json.dumps(body), encoding="utf-8")
+            self.assertEqual(batches.listing(), [])
+            with self.assertRaises(store.StoreError) as raised:
+                batches.read(made["id"])
+            self.assertEqual(raised.exception.code, "STATE_UNAVAILABLE")
+            removal.resume(Hermes(), self.announced.append)
+            self.settle()
+            self.assertTrue((self.batches / made["id"]).is_dir())
+            self.assertTrue(self.home.is_dir())
+
+    def test_a_record_the_store_could_not_read_back_is_never_written(self):
+        made = self.make()
+        endless = {f"{index}-" + "x" * (1 << 20) for index in range(9)}  # a chat whose delete reaches 9 MiB of ids
+        self.refused("STORE_FULL", [made["id"]], Hermes(rows={"s-1": endless, "s-2": set()}))
+        self.assertFalse((self.home / "benchmark" / deletions.RECORD).exists())
+        self.assertEqual(len(batches.listing()), 1)
 
     def test_a_link_in_a_run_is_deleted_and_what_it_leads_to_is_not(self):
         made = self.make()

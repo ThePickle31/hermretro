@@ -106,6 +106,13 @@ class ChatFootprints(unittest.TestCase):
         (self.profile / "state.db").unlink()
         self.assertEqual(api.chat_footprints(self.profile, ["a"]), {"a": {"absent": True}})
 
+    def test_a_store_that_cannot_be_looked_at_or_is_not_a_file_proves_nothing(self):
+        with mock.patch.object(Path, "stat", side_effect=PermissionError):
+            self.assertIsNone(api.chat_footprints(self.profile, ["a"]))
+        (self.profile / "state.db").unlink()
+        (self.profile / "state.db").mkdir()
+        self.assertIsNone(api.chat_footprints(self.profile, ["a"]))
+
 
 def segment(calls, usd, status="estimated", tokens=1):
     """One session's stored totals, as Hermes's reader answers them."""

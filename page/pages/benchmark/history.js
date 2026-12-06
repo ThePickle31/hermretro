@@ -7,14 +7,14 @@ import { batchDate, batchTitle } from './numbers.js'
 const MOST = 8
 
 /** `batches` are a `benchmark_runs` answer's; `onOpen(id)` opens one; `onCompare(ids)` opens the ones ticked;
- *  `onDeleted()` is told once ticked batches were deleted. */
+ *  `onDeleted(ids)` is told once ticked batches were deleted. */
 export function History({ target, store, reread, batches, onOpen, onCompare, onDeleted }) {
   const [ticked, setTicked] = useState([])
   const chosen = ticked.filter(id => batches.some(batch => batch.id === id && batch.state !== 'running'))
   const tick = id => setTicked(chosen.includes(id) ? chosen.filter(other => other !== id) : [...chosen, id])
   const deletion = useDeleteBatches({ target, store, reread, onDeleted: deleted => {
-    setTicked(chosen.filter(id => !deleted.includes(id)))
-    onDeleted()
+    setTicked(now => now.filter(id => !deleted.includes(id)))
+    onDeleted(deleted)
   } })
   const askDelete = () => {
     const only = chosen.length === 1 ? batches.find(batch => batch.id === chosen[0]) : null
