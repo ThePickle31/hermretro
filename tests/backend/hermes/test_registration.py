@@ -35,6 +35,10 @@ def plugin_storage(plugin, base: Path):
     return mock.patch.object(plugin.hermes_host, "_data_dir", lambda: base / "plugin-data" / "hermretro")
 
 
+# The studio profile with Hermes's memory already off, so a test of another setting sees only that one written.
+MEMORY_OFF = {"memory": {"memory_enabled": False, "user_profile_enabled": False}}
+
+
 class Recorder:
     """A fake plugin ctx: ``calls``, the names registered by kind, and ``given``, what each call handed Hermes."""
 
@@ -156,13 +160,13 @@ class Registration(unittest.TestCase):
     def test_the_studio_profile_gets_this_releases_compaction_cap_in_place_of_an_older_one(self):
         studio = self.plugin.studio_profile
         written = fake_profile_config(self, api=studio.hermes_api)
-        self.configure({"compression": {"threshold_tokens": 200000}})
+        self.configure({"compression": {"threshold_tokens": 200000}, **MEMORY_OFF})
         self.register("default")
         self.register("studio-dev", {"HERMRETRO_EVERY_PROFILE": "1"})
         self.assertEqual(written, [], "only the hermretro profile's own config, even when opted in")
         self.register("hermretro")
-        self.assertEqual(self.config(), {"compression": {"threshold_tokens": studio.COMPACT_AT_TOKENS}})
-        self.configure({"compression": {"threshold_tokens": None}})  # the user's: the ratio alone decides
+        self.assertEqual(self.config(), {"compression": {"threshold_tokens": studio.COMPACT_AT_TOKENS}, **MEMORY_OFF})
+        self.configure({"compression": {"threshold_tokens": None}, **MEMORY_OFF})  # the user's: the ratio alone decides
         self.register("hermretro")
         self.assertEqual(written, [("compression.threshold_tokens", studio.COMPACT_AT_TOKENS)])
         with mock.patch.object(studio.hermes_api, "read_profile_config", side_effect=ImportError("no Hermes")):
@@ -174,14 +178,26 @@ class Registration(unittest.TestCase):
         (self.profile_home / studio.MARKER).parent.mkdir(parents=True, exist_ok=True)
         (self.profile_home / studio.MARKER).write_text(json.dumps({"made_by": "hermretro"}))
         written = fake_profile_config(self, api=studio.hermes_api)
-        self.configure({"compression": {"threshold_tokens": None}, "agent": {"disabled_toolsets": older}})
+        self.configure({"compression": {"threshold_tokens": None}, "agent": {"disabled_toolsets": older}, **MEMORY_OFF})
         self.register("studio-dev", {"HERMRETRO_EVERY_PROFILE": "1"})
         self.assertEqual(written, [], "only the hermretro profile's own config, even when opted in")
         self.register("hermretro")
         self.assertEqual(written, [("agent.disabled_toolsets", list(studio.DISABLED_TOOLSETS))])
-        self.configure({"compression": {"threshold_tokens": None}, "agent": {"disabled_toolsets": older}})
+        self.configure({"compression": {"threshold_tokens": None}, "agent": {"disabled_toolsets": older}, **MEMORY_OFF})
         self.register("hermretro")
         self.assertEqual(self.config()["agent"]["disabled_toolsets"], older, "once: the user took code_execution off")
+
+    def test_the_studio_profile_gets_hermes_memory_turned_off(self):
+        studio = self.plugin.studio_profile
+        written = fake_profile_config(self, api=studio.hermes_api)
+        self.configure({"compression": {"threshold_tokens": None}})
+        self.register("default")
+        self.register("studio-dev", {"HERMRETRO_EVERY_PROFILE": "1"})
+        self.assertEqual(written, [], "only the hermretro profile's own config, even when opted in")
+        self.register("hermretro")
+        self.assertEqual(self.config(), {"compression": {"threshold_tokens": None}, **MEMORY_OFF})
+        self.register("hermretro")
+        self.assertEqual(written, [("memory.memory_enabled", False), ("memory.user_profile_enabled", False)], "once")
 
     def test_registration_goes_on_when_hermes_storage_cannot_be_asked(self):
         def no_storage():
