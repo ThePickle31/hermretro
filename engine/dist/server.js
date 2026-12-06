@@ -6633,7 +6633,7 @@ var require_discriminator = __commonJS({
       error: error62,
       code(cxt) {
         const { gen, data, schema: schema2, parentSchema, it } = cxt;
-        const { oneOf: oneOf2 } = parentSchema;
+        const { oneOf } = parentSchema;
         if (!it.opts.discriminator) {
           throw new Error("discriminator: requires discriminator option");
         }
@@ -6642,7 +6642,7 @@ var require_discriminator = __commonJS({
           throw new Error("discriminator: requires propertyName");
         if (schema2.mapping)
           throw new Error("discriminator: mapping is not supported");
-        if (!oneOf2)
+        if (!oneOf)
           throw new Error("discriminator: requires oneOf keyword");
         const valid = gen.let("valid", false);
         const tag = gen.const("tag", (0, codegen_1._)`${data}${(0, codegen_1.getProperty)(tagName)}`);
@@ -6670,8 +6670,8 @@ var require_discriminator = __commonJS({
           const oneOfMapping = {};
           const topRequired = hasRequired(parentSchema);
           let tagRequired = true;
-          for (let i = 0; i < oneOf2.length; i++) {
-            let sch = oneOf2[i];
+          for (let i = 0; i < oneOf.length; i++) {
+            let sch = oneOf[i];
             if ((sch === null || sch === void 0 ? void 0 : sch.$ref) && !(0, util_1.schemaHasRulesButRef)(sch, it.self.RULES)) {
               const ref = sch.$ref;
               sch = compile_1.resolveRef.call(it.self, it.schemaEnv.root, it.baseId, ref);
@@ -57274,7 +57274,7 @@ function authoringWarnings(inventory, shared = {}) {
   let budget = AUTHORING_EVENT_BUDGET;
   const owners = [];
   for (const scene of inventory.scenes ?? []) {
-    const sceneName2 = scene.name || scene.id;
+    const sceneName = scene.name || scene.id;
     const place = {
       scene,
       sceneType: String(scene.type || settings.defaultSceneTypeId || "TOPDOWN").toUpperCase(),
@@ -57283,7 +57283,7 @@ function authoringWarnings(inventory, shared = {}) {
       inScript: false
     };
     owners.push({
-      place: { ...place, where: `scene ${sceneName2}`, resourcePath: scene.resourcePath },
+      place: { ...place, where: `scene ${sceneName}`, resourcePath: scene.resourcePath },
       resource: scene
     });
     for (const [kind, resources, prefabType] of [
@@ -57293,7 +57293,7 @@ function authoringWarnings(inventory, shared = {}) {
       for (const resource of resources) {
         const prefab = prefabs.get(resource.prefabId);
         const inherited = prefab?.type === prefabType ? prefab : void 0;
-        const where = `${scriptOwnerName(kind, resource)}${inherited ? ` (prefab ${inherited.resource.name || inherited.id})` : ""} in scene ${sceneName2}`;
+        const where = `${scriptOwnerName(kind, resource)}${inherited ? ` (prefab ${inherited.resource.name || inherited.id})` : ""} in scene ${sceneName}`;
         owners.push({
           place: {
             ...place,
@@ -64832,31 +64832,31 @@ var emulatorColorCorrection = colorCorrectionOption.describe(
   "none (default) returns the emulator's colors; chromatic shows color-hardware frames with the hermretro player's color correction, an approximation of the Chromatic's screen. A monochrome session, including a dual-mode cartridge run as DMG, keeps the emulator's colors. Sample hashes stay those of the native frames."
 );
 var emulatorButtonSet = external_exports.array(emulatorButton).max(8).refine((buttons) => new Set(buttons).size === buttons.length, "Buttons must be unique.");
-var oneOf = (keys) => (condition) => keys.filter((key) => condition[key] !== void 0).length === 1;
 var variableValue = external_exports.number().int().min(-32768).max(32767);
 var playerPixel = external_exports.number().int().min(0).max(2047);
+var comparisons = (subject, compared) => Object.entries(compared).map(([comparison, value]) => external_exports.object({ ...subject, [comparison]: value }).strict());
 var stepStop = external_exports.union([
   external_exports.object({
     scene: identifier.describe("'changes' for any scene change, or the name or symbol of the scene that starts.")
   }).strict(),
   external_exports.object({ dialogue: external_exports.literal("shown").describe("A dialogue's window is up with its text drawn.") }).strict(),
-  external_exports.object({
-    variable: identifier.describe("The variable's name or symbol."),
-    equals: variableValue.optional(),
-    notEquals: variableValue.optional(),
-    below: variableValue.optional(),
-    above: variableValue.optional(),
-    changes: external_exports.literal(true).optional()
-  }).strict().refine(
-    oneOf(["equals", "notEquals", "below", "above", "changes"]),
-    "Give one of equals, notEquals, below, above or changes."
+  ...comparisons(
+    { variable: identifier.describe("The variable's ID, name or symbol.") },
+    {
+      equals: variableValue,
+      notEquals: variableValue,
+      below: variableValue,
+      above: variableValue,
+      changes: external_exports.literal(true)
+    }
   ),
-  external_exports.object({
-    player: external_exports.enum(["x", "y"]).describe("The player's x or y, in pixels."),
-    below: playerPixel.optional(),
-    above: playerPixel.optional()
-  }).strict().refine(oneOf(["below", "above"]), "Give one of below or above.")
+  ...comparisons(
+    { player: external_exports.enum(["x", "y"]).describe("The player's x or y, in pixels.") },
+    { below: playerPixel, above: playerPixel }
+  )
 ]);
+var watchedScene = external_exports.literal(true).describe("Report each scene that starts.");
+var watchedVariables = external_exports.array(identifier).min(1).max(8).describe("Report each change of these variables, by ID, name or symbol.");
 var emulatorImageOptions = {
   includeImages: external_exports.boolean().optional(),
   imageLayout: imageLayoutSchema.optional(),
@@ -64897,14 +64897,11 @@ var emulatorSchemas = {
     until: external_exports.array(stepStop).min(1).max(MAX_EMULATOR_WATCH_STOPS).optional().describe(
       "Stop on the first frame one of these becomes true, and sample that frame; the inputs after it are not played. One already true when the step starts must become true again. stopped names which, by its index, and the frame. A scene: 'changes' or the name of the scene that starts; dialogue:'shown'; a variable equals, notEquals, below, above a value or changes; the player's x or y below or above a pixel. Needs source mode."
     ),
-    watch: external_exports.object({
-      scene: external_exports.literal(true).optional().describe("Report each scene that starts."),
-      variableNames: external_exports.array(identifier).min(1).max(8).optional().describe("Report each change of these variables, by name or symbol.")
-    }).strict().refine(
-      (watch2) => watch2.scene !== void 0 || watch2.variableNames !== void 0,
-      "Watch the scene, variables or both."
-    ).optional().describe(
-      "Report what changed during the step in events, each with its frame: the scene, variables or both. Needs source mode."
+    watch: external_exports.union([
+      external_exports.object({ scene: watchedScene, variableNames: watchedVariables.optional() }).strict(),
+      external_exports.object({ scene: watchedScene.optional(), variableNames: watchedVariables }).strict()
+    ]).optional().describe(
+      "Report what changed during the step in events, each with its frame: the scene, variables or both, the first 32 (eventsTruncated:true after). Needs source mode."
     ),
     ...emulatorImageOptions
   }).strict(),
@@ -65293,7 +65290,7 @@ function registerEmulatorTools(server, context) {
     async ({ includeImages, imageLayout, scale, colorCorrection, detail, debug, until, watch: watch2, ...options }, extra) => {
       try {
         return await emulator.perform(async (signal) => {
-          const watched = until === void 0 && watch2 === void 0 ? void 0 : emulator.stepWatch({ until, watch: watch2 });
+          const watched = until === void 0 && watch2 === void 0 ? void 0 : await emulator.stepWatch({ until, watch: watch2 });
           const { watch: answer, ...observation } = await emulator.service.playStep(options, signal, watched?.plan);
           const liveState = debug === void 0 ? void 0 : await emulator.stepLiveState(debug);
           const session = liveState?.error !== void 0 && !emulator.active ? lostSession(observation) : void 0;
@@ -75340,7 +75337,7 @@ var SourceDebugContext = class _SourceDebugContext {
     return [];
   }
   /** What a step's watch reads (step-watch.js): the scene pointer and where each scene is, the variables selected as
-   *  emulator_debug selects them, and the live symbols, or why this build has none. */
+   *  emulator_debug selects them (by ID, name or symbol), and the live symbols, or why this build has none. */
   watchSymbols() {
     return {
       sceneAddress: this.#manifest.currentSceneAddress,
@@ -75351,8 +75348,10 @@ var SourceDebugContext = class _SourceDebugContext {
         address
       })),
       variable: (selector) => {
-        const [id3] = this.#selectedVariables({ variableNames: [selector] }).ids;
-        return { name: this.#snapshot.variablesById.get(id3).name, address: this.#variables.get(id3).address };
+        const query = this.#variables.has(selector) ? { variableIds: [selector] } : { variableNames: [selector] };
+        const [id3] = this.#selectedVariables(query).ids;
+        const { name: name3, symbol: symbol2 } = this.#snapshot.variablesById.get(id3);
+        return { name: name3, symbol: symbol2, address: this.#variables.get(id3).address };
       },
       live: this.#live.reason === void 0 ? this.#live.addresses : void 0,
       liveReason: this.#live.reason
@@ -75615,40 +75614,46 @@ function compileStepWatch({ until = [], watch: watch2 = {} }, symbols) {
   };
   const scene = () => probe(symbols.sceneAddress, 3, false);
   const variable2 = (selector) => {
-    const { name: name3, address } = symbols.variable(selector);
-    return { name: name3, index: probe(address, 2, true) };
+    const { name: name3, symbol: symbol2, address } = symbols.variable(selector);
+    return { name: name3, symbol: symbol2, index: probe(address, 2, true) };
   };
   const live = (key) => {
     if (symbols.live === void 0) fail5("SOURCE_DEBUG_ABI_UNSUPPORTED", symbols.liveReason);
     return symbols.live[key];
   };
   const stops = until.map((condition) => {
-    if (condition.scene === "changes") return [{ probe: scene(), op: "changed" }];
+    if (condition.scene === "changes") return { terms: [{ probe: scene(), op: "changed" }] };
     if (condition.scene !== void 0)
-      return [{ probe: scene(), op: "eq", value: sceneValue(symbols.scenes, condition.scene) }];
+      return { terms: [{ probe: scene(), op: "eq", value: sceneValue(symbols.scenes, condition.scene) }] };
     if (condition.dialogue !== void 0) {
       const [windowX, windowY] = [probe(live("windowX"), 1, false), probe(live("windowY"), 1, false)];
-      return [
-        { probe: windowY, op: "lt", value: LIVE_WINDOW_HIDDEN_Y },
-        { probe: windowX, op: "same", other: probe(live("windowTargetX"), 1, false) },
-        { probe: windowY, op: "same", other: probe(live("windowTargetY"), 1, false) },
-        { probe: probe(live("textDrawn"), 1, false), op: "ne", value: 0 }
-      ];
+      return {
+        terms: [
+          { probe: windowY, op: "lt", value: LIVE_WINDOW_HIDDEN_Y },
+          { probe: windowX, op: "same", other: probe(live("windowTargetX"), 1, false) },
+          { probe: windowY, op: "same", other: probe(live("windowTargetY"), 1, false) },
+          { probe: probe(live("textDrawn"), 1, false), op: "ne", value: 0 }
+        ]
+      };
     }
     if (condition.variable !== void 0) {
       const { index: index2 } = variable2(condition.variable);
-      if (condition.changes) return [{ probe: index2, op: "changed" }];
+      if (condition.changes) return { terms: [{ probe: index2, op: "changed" }] };
       const [comparison, value] = Object.entries(condition).find(([key]) => key in COMPARISONS);
-      return [{ probe: index2, op: COMPARISONS[comparison], value }];
+      return { terms: [{ probe: index2, op: COMPARISONS[comparison], value }] };
     }
     const index = probe(live("actors") + PLAYER_OFFSETS[condition.player], 2, false);
-    return condition.below !== void 0 ? [{ probe: index, op: "lt", value: condition.below * SUBPIXELS }] : [{ probe: index, op: "gt", value: condition.above * SUBPIXELS + SUBPIXELS - 1 }];
+    const loading = [
+      { probe: probe(live("exceptionCode"), 1, false), op: "ne", value: 0 },
+      { probe: probe(live("firstContext"), 2, false), op: "eq", value: 0 }
+    ];
+    return condition.below !== void 0 ? { terms: [{ probe: index, op: "lt", value: condition.below * SUBPIXELS }], unless: loading } : { terms: [{ probe: index, op: "gt", value: condition.above * SUBPIXELS + SUBPIXELS - 1 }], unless: loading };
   });
   const labels = /* @__PURE__ */ new Map();
   if (watch2.scene) labels.set(scene(), { scene: true });
   for (const selector of watch2.variableNames ?? []) {
-    const { name: name3, index } = variable2(selector);
-    labels.set(index, { variable: name3 });
+    const { name: name3, symbol: symbol2, index } = variable2(selector);
+    labels.set(index, { variable: name3, symbol: symbol2 });
   }
   if (probes.length > MAX_EMULATOR_WATCH_PROBES)
     fail5(
@@ -75667,7 +75672,7 @@ function compileStepWatch({ until = [], watch: watch2 = {} }, symbols) {
       } : {},
       ...labels.size ? {
         events: answer.events.map(
-          ({ frame: frame3, probe: index, value }) => labels.get(index).scene ? { frame: frame3, scene: sceneName(symbols.scenes, value) } : { frame: frame3, variable: labels.get(index).variable, value }
+          ({ frame: frame3, probe: index, value }) => labels.get(index).scene ? { frame: frame3, ...sceneEvent(symbols.scenes, value) } : { frame: frame3, ...labels.get(index), value }
         )
       } : {},
       ...answer.eventsTruncated ? { eventsTruncated: true } : {}
@@ -75683,9 +75688,9 @@ function sceneValue(scenes, selector) {
     );
   return matches2[0].bank | matches2[0].address << 8;
 }
-function sceneName(scenes, value) {
+function sceneEvent(scenes, value) {
   const scene = scenes.find((candidate) => candidate.bank === (value & 255) && candidate.address === value >> 8);
-  return scene === void 0 ? null : sceneLabel2(scene);
+  return scene === void 0 ? { scene: null } : { scene: sceneLabel2(scene), symbol: scene.symbol };
 }
 function sceneLabel2(scene) {
   return scene.name || scene.symbol;
@@ -78763,9 +78768,14 @@ var EmulatorSession = class {
   async inspectSource(input2, reads = this.#service) {
     return this.#sourceDebug().inspect(reads, input2);
   }
-  /** A step's until conditions and watch, compiled for the worker from this session's build (step-watch.js). */
-  stepWatch(request) {
-    return compileStepWatch(request, this.#sourceDebug().watchSymbols());
+  /**
+   * A step's until conditions and watch, compiled for the worker from this session's build (step-watch.js), refused
+   * before any input as a debug read is when the build's sources or files changed since it was built.
+   */
+  async stepWatch(request) {
+    const context = this.#sourceDebug();
+    await context.assertCompatibleRom((await this.#service.status()).romSha256 ?? "");
+    return compileStepWatch(request, context.watchSymbols());
   }
   #sourceDebug() {
     if (this.#activeSourceDebug === void 0) {

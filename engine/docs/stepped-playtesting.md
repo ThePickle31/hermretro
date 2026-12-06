@@ -133,9 +133,12 @@ scene that starts; `{"dialogue":"shown"}`, a text box up with its text drawn;
 or `changes:true`; `{"player":"x"}` or `"y"` with `below` or `above` a pixel.
 A condition that guards the run, such as lives below their start, stops the
 step where it breaks. `watch` reports, in `events`, each scene that starts and
-each change of the named variables during the step, with its frame. Both read
-the game's memory after every frame and need source mode; the recording holds
-the frames played as any step's, so it replays the same.
+each change of the named variables during the step, with its frame and the
+scene's or variable's symbol: the first 32, then `eventsTruncated:true` (watch
+a value that changes every frame over a short step). Both read the game's
+memory after every frame and need source mode; the recording holds the frames
+played as any step's, so it replays the same. While a scene loads, the player's
+position is not read: a player condition counts only frames with a player.
 
 ## Diagnose, edit, and retest
 

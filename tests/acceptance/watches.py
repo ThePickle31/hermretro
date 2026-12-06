@@ -46,7 +46,8 @@ def check_step_watch(suite, client_b):
         "recording of the stopped steps replays frame for frame",
         (loaded.get("stopped") or {}).get("frame") == loaded.get("frame")
         and loaded.get("advancedFrames", 600) < 600
-        and loaded.get("events") == [{"frame": loaded.get("frame"), "scene": start}]
+        and [{key: event.get(key) for key in ("frame", "scene")} for event in loaded.get("events") or []]
+        == [{"frame": loaded.get("frame"), "scene": start}]
         and start is not None
         and (shown.get("stopped") or {}).get("until") == 0
         and shown.get("stopped", {}).get("frame") == shown.get("frame")
@@ -54,15 +55,17 @@ def check_step_watch(suite, client_b):
         and ui(shown.get("debug") or {}).get("dialogue") == "waiting"
         and (chosen.get("stopped") or {}).get("frame") == chosen.get("frame")
         and chosen.get("advancedFrames", 131) < 131
-        and chosen.get("events")
+        and [{key: event.get(key) for key in ("frame", "variable", "value")} for event in chosen.get("events") or []]
         == [{"frame": chosen.get("frame"), "variable": "Oil", "value": oil[0] if oil else None}]
         and stopped.get("status") == "stopped"
         and replay.get("status") == "matched"
-        and replay.get("coverage") == "every-frame",
+        and replay.get("coverage") == "every-frame"
+        and replayed.get("frame") == chosen.get("frame"),
         loaded={key: loaded.get(key) for key in ("stopped", "events", "frame", "advancedFrames", "error")},
         shown={key: shown.get(key) for key in ("stopped", "frame", "advancedFrames", "error")},
         dialogue=ui(shown.get("debug") or {}),
         chosen={key: chosen.get(key) for key in ("stopped", "events", "frame", "advancedFrames", "error")},
         oil=oil,
         replay=replay or replayed.get("error"),
+        replayedFrame=replayed.get("frame"),
     )

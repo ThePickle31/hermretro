@@ -461,7 +461,8 @@ export function registerEmulatorTools(server, context) {
     async ({ includeImages, imageLayout, scale, colorCorrection, detail, debug, until, watch, ...options }, extra) => {
       try {
         return await emulator.perform(async (signal) => {
-          const watched = until === undefined && watch === undefined ? undefined : emulator.stepWatch({ until, watch });
+          const watched =
+            until === undefined && watch === undefined ? undefined : await emulator.stepWatch({ until, watch });
           const { watch: answer, ...observation } = await emulator.service.playStep(options, signal, watched?.plan);
           const liveState = debug === undefined ? undefined : await emulator.stepLiveState(debug);
           const session = liveState?.error !== undefined && !emulator.active ? lostSession(observation) : undefined;

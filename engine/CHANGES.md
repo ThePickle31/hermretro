@@ -23,7 +23,8 @@ holds every change since ModRetro's 1.0.34.
 - scripts/emulator_worker.py, src/debug/step-watch.js, src/tool-domains/emulator.js, emulator-schemas.js,
   src/emulator/emulator.js, emulator-answers.js: emulator_step takes until, which stops the step on the frame a scene,
   text box, variable or player position condition becomes true, and watch, which reports scene and variable changes
-  with their frames, read from WRAM after every frame, so play no longer needs a step every few frames
+  with their frames, read from WRAM after every frame, so play no longer needs a step every few frames; a step that
+  can stop plays the recording frames that fit, and a player condition skips the frames a scene loads on
 
 ## 2.0.68
 

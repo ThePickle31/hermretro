@@ -19,10 +19,11 @@ const emulatorButtonSet = z
   .array(emulatorButton)
   .max(8)
   .refine((buttons) => new Set(buttons).size === buttons.length, "Buttons must be unique.");
-/** A condition is one comparison: of a variable's value, or of the player's position in pixels. */
-const oneOf = (keys) => (condition) => keys.filter((key) => condition[key] !== undefined).length === 1;
 const variableValue = z.number().int().min(-32768).max(32767);
 const playerPixel = z.number().int().min(0).max(2047);
+/** One condition per comparison: each names its subject and exactly one comparison, as the published schema shows. */
+const comparisons = (subject, compared) =>
+  Object.entries(compared).map(([comparison, value]) => z.object({ ...subject, [comparison]: value }).strict());
 const stepStop = z.union([
   z
     .object({
@@ -30,29 +31,27 @@ const stepStop = z.union([
     })
     .strict(),
   z.object({ dialogue: z.literal("shown").describe("A dialogue's window is up with its text drawn.") }).strict(),
-  z
-    .object({
-      variable: identifier.describe("The variable's name or symbol."),
-      equals: variableValue.optional(),
-      notEquals: variableValue.optional(),
-      below: variableValue.optional(),
-      above: variableValue.optional(),
-      changes: z.literal(true).optional(),
-    })
-    .strict()
-    .refine(
-      oneOf(["equals", "notEquals", "below", "above", "changes"]),
-      "Give one of equals, notEquals, below, above or changes.",
-    ),
-  z
-    .object({
-      player: z.enum(["x", "y"]).describe("The player's x or y, in pixels."),
-      below: playerPixel.optional(),
-      above: playerPixel.optional(),
-    })
-    .strict()
-    .refine(oneOf(["below", "above"]), "Give one of below or above."),
+  ...comparisons(
+    { variable: identifier.describe("The variable's ID, name or symbol.") },
+    {
+      equals: variableValue,
+      notEquals: variableValue,
+      below: variableValue,
+      above: variableValue,
+      changes: z.literal(true),
+    },
+  ),
+  ...comparisons(
+    { player: z.enum(["x", "y"]).describe("The player's x or y, in pixels.") },
+    { below: playerPixel, above: playerPixel },
+  ),
 ]);
+const watchedScene = z.literal(true).describe("Report each scene that starts.");
+const watchedVariables = z
+  .array(identifier)
+  .min(1)
+  .max(8)
+  .describe("Report each change of these variables, by ID, name or symbol.");
 const emulatorImageOptions = {
   includeImages: z.boolean().optional(),
   imageLayout: imageLayoutSchema.optional(),
@@ -132,23 +131,13 @@ export const emulatorSchemas = {
           "Stop on the first frame one of these becomes true, and sample that frame; the inputs after it are not played. One already true when the step starts must become true again. stopped names which, by its index, and the frame. A scene: 'changes' or the name of the scene that starts; dialogue:'shown'; a variable equals, notEquals, below, above a value or changes; the player's x or y below or above a pixel. Needs source mode.",
         ),
       watch: z
-        .object({
-          scene: z.literal(true).optional().describe("Report each scene that starts."),
-          variableNames: z
-            .array(identifier)
-            .min(1)
-            .max(8)
-            .optional()
-            .describe("Report each change of these variables, by name or symbol."),
-        })
-        .strict()
-        .refine(
-          (watch) => watch.scene !== undefined || watch.variableNames !== undefined,
-          "Watch the scene, variables or both.",
-        )
+        .union([
+          z.object({ scene: watchedScene, variableNames: watchedVariables.optional() }).strict(),
+          z.object({ scene: watchedScene.optional(), variableNames: watchedVariables }).strict(),
+        ])
         .optional()
         .describe(
-          "Report what changed during the step in events, each with its frame: the scene, variables or both. Needs source mode.",
+          "Report what changed during the step in events, each with its frame: the scene, variables or both, the first 32 (eventsTruncated:true after). Needs source mode.",
         ),
       ...emulatorImageOptions,
     })

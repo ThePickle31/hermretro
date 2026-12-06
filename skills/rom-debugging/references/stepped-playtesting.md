@@ -82,7 +82,7 @@ ordered `inputs` list, never both:
 | `detail` | Optional, `compact` (default) or `full`. |
 | `debug` | Optional, source mode only: the live state on the last frame, read as `chromatic_emulator_debug` reads it. Takes its selectors (`actors`, `variableNames`, `variableIds`, `includeScene`); `{}` returns `live` and the scene, and only named variables are reported. |
 | `until` | Optional, source mode only: 1–8 conditions; the step stops on the first frame one becomes true and samples it ([play until something happens](#play-until-something-happens)). |
-| `watch` | Optional, source mode only: `scene:true` and `variableNames` (1–8); each change during the step comes back in `events` with its frame. |
+| `watch` | Optional, source mode only: `scene:true` and `variableNames` (1–8); each change during the step comes back in `events` with its frame, the first 32 (`eventsTruncated:true` after). |
 
 A call returns at most 8 samples. The held set persists after the call. Sending
 the same set again does not release and re-press those buttons. To release a
@@ -181,9 +181,12 @@ scene that starts; `{"dialogue":"shown"}`, a text box up with its text drawn;
 or `changes:true`; `{"player":"x"}` or `"y"` with `below` or `above` a pixel.
 A condition that guards the run, such as lives below their start, stops the
 step where it breaks. `watch` reports, in `events`, each scene that starts and
-each change of the named variables during the step, with its frame. Both read
-the game's memory after every frame and need source mode; the recording holds
-the frames played as any step's, so it replays the same.
+each change of the named variables during the step, with its frame and the
+scene's or variable's symbol: the first 32, then `eventsTruncated:true` (watch
+a value that changes every frame over a short step). Both read the game's
+memory after every frame and need source mode; the recording holds the frames
+played as any step's, so it replays the same. While a scene loads, the player's
+position is not read: a player condition counts only frames with a player.
 
 ## Diagnose, edit, and retest
 

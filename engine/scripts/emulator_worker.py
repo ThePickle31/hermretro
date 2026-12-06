@@ -1188,8 +1188,11 @@ class StepWatch:
     """What a play step watches after every frame: WRAM probes the engine resolved from the build's symbols, the stops
     that end the step on the frame one becomes true, and the probes whose every change is logged with its frame.
 
-    Each stop is a list of terms that must all hold: a probe's value `eq`, `ne`, `lt` or `gt` a number, the `same` as
-    another probe's, or `changed` since the frame before. Reading memory never changes play, so the journal holds the frames played as any step's."""
+    Each stop has terms that must all hold: a probe's value `eq`, `ne`, `lt` or `gt` a number, the `same` as another
+    probe's, or `changed` since the frame before. A stop's `unless` terms, when they all hold, mark a frame its probes
+    cannot be trusted on (a scene loading): the stop keeps what it was on the last frame they could, and one never read
+    on such a frame does not hold. Reading memory never changes play, so the journal holds the frames played as any
+    step's."""
 
     OPERATIONS = {
         "eq": lambda value, number: value == number,
@@ -1237,18 +1240,23 @@ class StepWatch:
             raise RequestValidationError(f"Watch probe {index} signed must be true or false")
         return {"address": address, "length": length, "signed": item["signed"]}
 
-    def stop(self, item: object, index: int) -> list[dict[str, Any]]:
-        if not isinstance(item, list) or not 1 <= len(item) <= MAX_WATCH_TERMS:
-            raise RequestValidationError(f"Watch stop {index} requires 1 to {MAX_WATCH_TERMS} terms")
+    def stop(self, item: object, index: int) -> dict[str, list[dict[str, Any]]]:
+        if not isinstance(item, dict) or "terms" not in item or set(item) - {"terms", "unless"}:
+            raise RequestValidationError(f"Watch stop {index} has terms, and may have unless terms")
+        return {key: self.terms(item[key], index) for key in item}
+
+    def terms(self, value: object, index: int) -> list[dict[str, Any]]:
+        if not isinstance(value, list) or not 1 <= len(value) <= MAX_WATCH_TERMS:
+            raise RequestValidationError(f"Watch stop {index} requires 1 to {MAX_WATCH_TERMS} terms in each list")
         fields = {"changed": {"probe", "op"}, "same": {"probe", "op", "other"}}
-        for term in item:
+        for term in value:
             op = term.get("op") if isinstance(term, dict) else None
             if (not isinstance(term, dict) or (op not in fields and op not in self.OPERATIONS)
                     or set(term) != fields.get(op, {"probe", "op", "value"})
                     or any(not self.probe_index(term[key]) for key in ("probe", "other") if key in term)
                     or ("value" in term and (isinstance(term["value"], bool) or not isinstance(term["value"], int)))):
                 raise RequestValidationError(f"Watch stop {index} has a term that is not a probe compared or changed")
-        return item
+        return value
 
     def probe_index(self, value: object) -> bool:
         return not isinstance(value, bool) and isinstance(value, int) and 0 <= value < len(self.probes)
@@ -1265,18 +1273,24 @@ class StepWatch:
             values.append(int.from_bytes(raw, "little", signed=probe["signed"]))
         return values
 
-    def holds(self, stop: list[dict[str, Any]], values: list[int], before: list[int]) -> bool:
+    def holds(self, terms: list[dict[str, Any]], values: list[int], before: list[int]) -> bool:
         return all(
             values[term["probe"]] != before[term["probe"]] if term["op"] == "changed"
             else values[term["probe"]] == values[term["other"]] if term["op"] == "same"
             else self.OPERATIONS[term["op"]](values[term["probe"]], term["value"])
-            for term in stop
+            for term in terms
         )
+
+    def stop_holds(self, stop: dict[str, list[dict[str, Any]]], values: list[int], before: list[int],
+                   held: bool) -> bool:
+        if "unless" in stop and self.holds(stop["unless"], values, before):
+            return held
+        return self.holds(stop["terms"], values, before)
 
     def start(self, memory: Any) -> None:
         """Read the probes before the step's first frame: a stop already true there must become true again to fire."""
         self.values = self.read(memory)
-        self.holding = [self.holds(stop, self.values, self.values) for stop in self.stops]
+        self.holding = [self.stop_holds(stop, self.values, self.values, False) for stop in self.stops]
 
     def frame(self, memory: Any, frame: int, input_index: int) -> bool:
         """Read the probes after `frame`, log each watched change, and say whether a stop became true on it."""
@@ -1287,7 +1301,8 @@ class StepWatch:
                     self.events.append({"frame": frame, "probe": index, "value": values[index]})
                 else:
                     self.truncated = True
-        holding = [self.holds(stop, values, self.values) for stop in self.stops]
+        holding = [self.stop_holds(stop, values, self.values, held)
+                   for stop, held in zip(self.stops, self.holding, strict=True)]
         for index, (now, before) in enumerate(zip(holding, self.holding, strict=True)):
             if now and not before:
                 self.stopped = {"stop": index, "frame": frame, "inputIndex": input_index}
@@ -1541,13 +1556,15 @@ class EmulatorWorker:
     def advance(self, frames: int, *, source: str = "manual", initial: bool = False,
                 on_frame: Any = None, until: Any = None) -> None:
         """Play frames. `on_frame(frame, pixels)` sees each one with its RGBA SHA-256; True stops after it. `until()`
-        is asked after each frame, without its pixels; True stops after it too."""
+        is asked after each frame, without its pixels; True stops after it too. Without `until` the frames must all
+        fit the recording before the first is played; with it, the caller checks what must fit, and the frames that
+        fit are played."""
         if frames == 0:
             return
         self.require_mutable()
         emulator = self.require_emulator()
         recording = self.recording
-        if recording is not None and recording.total_frames + frames > recording.limits["maxFrames"]:
+        if until is None and recording is not None and recording.total_frames + frames > recording.limits["maxFrames"]:
             raise RecordingLimitError("Recording frame limit reached; the attempt was retained")
         start_frame = self.frame
         execution_started_ns = time.monotonic_ns()
@@ -1557,6 +1574,8 @@ class EmulatorWorker:
                     raise SessionCancelled("The emulator operation was cancelled")
                 if recording is not None and self.execution_ns + time.monotonic_ns() - execution_started_ns >= recording.limits["maxWallTimeMs"] * 1_000_000:
                     raise RecordingLimitError("Recording execution wall-time limit reached; the attempt was retained")
+                if recording is not None and recording.total_frames >= recording.limits["maxFrames"]:
+                    raise RecordingLimitError("Recording frame limit reached; the attempt was retained")
                 if recording is not None:
                     # Reserve journal capacity before a tick. PNGs are charged
                     # by their encoded size; full storage retains the executed
@@ -1914,7 +1933,10 @@ class EmulatorWorker:
         input_index = 0
         samples = []
         try:
-            if self.recording is not None and self.recording.total_frames + frames > self.recording.limits["maxFrames"]:
+            # A step that can stop early plays the frames that fit; one that plays every frame must fit whole.
+            stoppable = watch is not None and bool(watch.stops)
+            if (not stoppable and self.recording is not None
+                    and self.recording.total_frames + frames > self.recording.limits["maxFrames"]):
                 raise RecordingLimitError("Recording frame limit reached; the attempt was retained")
             for input_index, item in enumerate(inputs):
                 self.set_buttons(item["buttons"])

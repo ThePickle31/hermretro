@@ -10,7 +10,16 @@ const { sampleFrames, validateObservationExecution } = await import("../../engin
 
 const SCENE_POINTER = 0xc0a0;
 const ACTORS = 0xc200;
-const LIVE = { windowX: 0xc00e, windowTargetX: 0xc00f, windowY: 0xc010, windowTargetY: 0xc012, textDrawn: 0xc011, actors: ACTORS };
+const LIVE = {
+  windowX: 0xc00e,
+  windowTargetX: 0xc00f,
+  windowY: 0xc010,
+  windowTargetY: 0xc012,
+  textDrawn: 0xc011,
+  actors: ACTORS,
+  exceptionCode: 0xc020,
+  firstContext: 0xc022,
+};
 /** The build's symbols; `live` null for a build without the live symbols. */
 const symbols = (live = LIVE) => ({
   sceneAddress: SCENE_POINTER,
@@ -20,7 +29,7 @@ const symbols = (live = LIVE) => ({
   ],
   variable: (selector) => {
     if (selector.toLowerCase() !== "lives") throw Object.assign(new Error("no such variable"), { code: "X" });
-    return { name: "Lives", address: 0xd010 };
+    return { name: "Lives", symbol: "VAR_LIVES", address: 0xd010 };
   },
   live: live ?? undefined,
   liveReason: live === null ? "this build's engine files differ" : undefined,
@@ -50,21 +59,29 @@ test("until conditions become stops on probes of the build's addresses, each pro
     { address: 0xc012, length: 1, signed: false },
     { address: 0xc011, length: 1, signed: false },
     { address: ACTORS + 1, length: 2, signed: false },
+    { address: 0xc020, length: 1, signed: false },
+    { address: 0xc022, length: 2, signed: false },
     { address: ACTORS + 3, length: 2, signed: false },
   ]);
+  const loading = [
+    { probe: 8, op: "ne", value: 0 },
+    { probe: 9, op: "eq", value: 0 },
+  ];
   assert.deepEqual(plan.stops, [
-    [{ probe: 0, op: "changed" }],
-    [{ probe: 0, op: "eq", value: 5 | (0x4100 << 8) }],
-    [{ probe: 1, op: "lt", value: 3 }],
-    [{ probe: 1, op: "changed" }],
-    [
-      { probe: 3, op: "lt", value: 144 },
-      { probe: 2, op: "same", other: 4 },
-      { probe: 3, op: "same", other: 5 },
-      { probe: 6, op: "ne", value: 0 },
-    ],
-    [{ probe: 7, op: "gt", value: 121 * 32 - 1 }],
-    [{ probe: 8, op: "lt", value: 16 * 32 }],
+    { terms: [{ probe: 0, op: "changed" }] },
+    { terms: [{ probe: 0, op: "eq", value: 5 | (0x4100 << 8) }] },
+    { terms: [{ probe: 1, op: "lt", value: 3 }] },
+    { terms: [{ probe: 1, op: "changed" }] },
+    {
+      terms: [
+        { probe: 3, op: "lt", value: 144 },
+        { probe: 2, op: "same", other: 4 },
+        { probe: 3, op: "same", other: 5 },
+        { probe: 6, op: "ne", value: 0 },
+      ],
+    },
+    { terms: [{ probe: 7, op: "gt", value: 121 * 32 - 1 }], unless: loading },
+    { terms: [{ probe: 10, op: "lt", value: 16 * 32 }], unless: loading },
   ]);
   assert.equal(plan.logs, undefined);
 });
@@ -86,9 +103,9 @@ test("the worker's answer comes back as the condition that stopped the step and 
   assert.deepEqual(described, {
     stopped: { until: 0, condition: until[0], frame: 140 },
     events: [
-      { frame: 120, variable: "Lives", value: 2 },
-      { frame: 130, variable: "Lives", value: 2 },
-      { frame: 135, scene: "Cellar" },
+      { frame: 120, variable: "Lives", symbol: "VAR_LIVES", value: 2 },
+      { frame: 130, variable: "Lives", symbol: "VAR_LIVES", value: 2 },
+      { frame: 135, scene: "Cellar", symbol: "scene_cellar" },
       { frame: 139, scene: null },
     ],
     eventsTruncated: true,
@@ -112,7 +129,7 @@ const STEP = {
     { buttons: ["right"], frames: 30, samples: 2 },
     { buttons: ["a"], frames: 30, samples: 1 },
   ],
-  watch: { probes: [{ address: SCENE_POINTER, length: 3, signed: false }], stops: [[{ probe: 0, op: "changed" }]], logs: [0] },
+  watch: { probes: [{ address: SCENE_POINTER, length: 3, signed: false }], stops: [{ terms: [{ probe: 0, op: "changed" }] }], logs: [0] },
 };
 const answer = (frame, inputIndex, watch) => ({
   paused: true,

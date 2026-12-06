@@ -288,7 +288,7 @@ export class SourceDebugContext {
     return [];
   }
   /** What a step's watch reads (step-watch.js): the scene pointer and where each scene is, the variables selected as
-   *  emulator_debug selects them, and the live symbols, or why this build has none. */
+   *  emulator_debug selects them (by ID, name or symbol), and the live symbols, or why this build has none. */
   watchSymbols() {
     return {
       sceneAddress: this.#manifest.currentSceneAddress,
@@ -299,8 +299,10 @@ export class SourceDebugContext {
         address,
       })),
       variable: (selector) => {
-        const [id] = this.#selectedVariables({ variableNames: [selector] }).ids;
-        return { name: this.#snapshot.variablesById.get(id).name, address: this.#variables.get(id).address };
+        const query = this.#variables.has(selector) ? { variableIds: [selector] } : { variableNames: [selector] };
+        const [id] = this.#selectedVariables(query).ids;
+        const { name, symbol } = this.#snapshot.variablesById.get(id);
+        return { name, symbol, address: this.#variables.get(id).address };
       },
       live: this.#live.reason === undefined ? this.#live.addresses : undefined,
       liveReason: this.#live.reason,

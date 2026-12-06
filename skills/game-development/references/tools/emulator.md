@@ -36,7 +36,7 @@ Holds exact button sets for exact native frames and returns real sampled frames.
   `sample:true` on an input or `sampleCount` adds images; `scale` enlarges them; `imageLayout:"contact-sheet"` lays
   the same samples out labelled. `debug` (`chromatic_emulator_debug`'s selectors) adds the live state on the last
   frame. `until` stops the step on the frame a condition becomes true (a scene starts, a text box shows, a variable
-  or the player's position crosses a value); `watch` lists scene and variable changes with their frames.
+  or the player's position crosses a value); `watch` lists scene and variable changes with their frames, the first 32.
 - **Use it:** to play. Send a press, wait and press again as one `inputs` list, never as repeated identical calls
   (Hermes drops the repeats). Add `debug` instead of a separate debug call. End with `{"buttons":[],"frames":1}`
   before a checkpoint save. Keep the returned `recordingSpan` for review and bindings. To wait for something, give

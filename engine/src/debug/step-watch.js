@@ -29,43 +29,50 @@ export function compileStepWatch({ until = [], watch = {} }, symbols) {
   };
   const scene = () => probe(symbols.sceneAddress, 3, false);
   const variable = (selector) => {
-    const { name, address } = symbols.variable(selector);
-    return { name, index: probe(address, 2, true) };
+    const { name, symbol, address } = symbols.variable(selector);
+    return { name, symbol, index: probe(address, 2, true) };
   };
   const live = (key) => {
     if (symbols.live === undefined) fail("SOURCE_DEBUG_ABI_UNSUPPORTED", symbols.liveReason);
     return symbols.live[key];
   };
   const stops = until.map((condition) => {
-    if (condition.scene === "changes") return [{ probe: scene(), op: "changed" }];
+    if (condition.scene === "changes") return { terms: [{ probe: scene(), op: "changed" }] };
     if (condition.scene !== undefined)
-      return [{ probe: scene(), op: "eq", value: sceneValue(symbols.scenes, condition.scene) }];
+      return { terms: [{ probe: scene(), op: "eq", value: sceneValue(symbols.scenes, condition.scene) }] };
     if (condition.dialogue !== undefined) {
       // As live state reads a text box: the window up and arrived where it slides to, and its text drawn.
       const [windowX, windowY] = [probe(live("windowX"), 1, false), probe(live("windowY"), 1, false)];
-      return [
-        { probe: windowY, op: "lt", value: LIVE_WINDOW_HIDDEN_Y },
-        { probe: windowX, op: "same", other: probe(live("windowTargetX"), 1, false) },
-        { probe: windowY, op: "same", other: probe(live("windowTargetY"), 1, false) },
-        { probe: probe(live("textDrawn"), 1, false), op: "ne", value: 0 },
-      ];
+      return {
+        terms: [
+          { probe: windowY, op: "lt", value: LIVE_WINDOW_HIDDEN_Y },
+          { probe: windowX, op: "same", other: probe(live("windowTargetX"), 1, false) },
+          { probe: windowY, op: "same", other: probe(live("windowTargetY"), 1, false) },
+          { probe: probe(live("textDrawn"), 1, false), op: "ne", value: 0 },
+        ],
+      };
     }
     if (condition.variable !== undefined) {
       const { index } = variable(condition.variable);
-      if (condition.changes) return [{ probe: index, op: "changed" }];
+      if (condition.changes) return { terms: [{ probe: index, op: "changed" }] };
       const [comparison, value] = Object.entries(condition).find(([key]) => key in COMPARISONS);
-      return [{ probe: index, op: COMPARISONS[comparison], value }];
+      return { terms: [{ probe: index, op: COMPARISONS[comparison], value }] };
     }
     const index = probe(live("actors") + PLAYER_OFFSETS[condition.player], 2, false);
+    // As live state withholds the player: while a scene loads, its actor slots hold no player yet.
+    const loading = [
+      { probe: probe(live("exceptionCode"), 1, false), op: "ne", value: 0 },
+      { probe: probe(live("firstContext"), 2, false), op: "eq", value: 0 },
+    ];
     return condition.below !== undefined
-      ? [{ probe: index, op: "lt", value: condition.below * SUBPIXELS }]
-      : [{ probe: index, op: "gt", value: condition.above * SUBPIXELS + SUBPIXELS - 1 }];
+      ? { terms: [{ probe: index, op: "lt", value: condition.below * SUBPIXELS }], unless: loading }
+      : { terms: [{ probe: index, op: "gt", value: condition.above * SUBPIXELS + SUBPIXELS - 1 }], unless: loading };
   });
   const labels = new Map();
   if (watch.scene) labels.set(scene(), { scene: true });
   for (const selector of watch.variableNames ?? []) {
-    const { name, index } = variable(selector);
-    labels.set(index, { variable: name });
+    const { name, symbol, index } = variable(selector);
+    labels.set(index, { variable: name, symbol });
   }
   if (probes.length > MAX_EMULATOR_WATCH_PROBES)
     fail(
@@ -88,8 +95,8 @@ export function compileStepWatch({ until = [], watch = {} }, symbols) {
         ? {
             events: answer.events.map(({ frame, probe: index, value }) =>
               labels.get(index).scene
-                ? { frame, scene: sceneName(symbols.scenes, value) }
-                : { frame, variable: labels.get(index).variable, value },
+                ? { frame, ...sceneEvent(symbols.scenes, value) }
+                : { frame, ...labels.get(index), value },
             ),
           }
         : {}),
@@ -111,10 +118,10 @@ function sceneValue(scenes, selector) {
   return matches[0].bank | (matches[0].address << 8);
 }
 
-/** The name of the scene the pointer's value `value` points at; null when it points at none of them. */
-function sceneName(scenes, value) {
+/** The scene the pointer's value `value` points at, by name and symbol; null when it points at none of them. */
+function sceneEvent(scenes, value) {
   const scene = scenes.find((candidate) => candidate.bank === (value & 0xff) && candidate.address === value >> 8);
-  return scene === undefined ? null : sceneLabel(scene);
+  return scene === undefined ? { scene: null } : { scene: sceneLabel(scene), symbol: scene.symbol };
 }
 
 function sceneLabel(scene) {
