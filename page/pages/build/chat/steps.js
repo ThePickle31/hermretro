@@ -82,6 +82,7 @@ export function stepInfo(name, result, exactCall = true) {
   const presented = String(name ?? '') === PRESENT_TOOL && parsed.ok === true
   const imported = (Array.isArray(content.imported) ? content.imported : []).map(item => text(item?.assetPath)).filter(Boolean)
   const helpers = String(name ?? '') === DELEGATE_TOOL ? delegationOf(parsed) : null
+  const reach = String(name ?? '').endsWith('emulator_reach') ? text(content.status) : null
 
   return {
     error: (text(parsed.error) ?? engineError(parsed, content))?.slice(0, 400) ?? null,
@@ -95,7 +96,8 @@ export function stepInfo(name, result, exactCall = true) {
     unfinished: presented ? normalizeUnfinished(parsed.unfinished?.request, parsed.unfinished?.notVerified, parsed.unfinished?.notCurrent) : null,
     report,
     reportedAt: report && Number.isFinite(parsed.reportedAt) && parsed.reportedAt > 0 ? parsed.reportedAt : null,
-    ...(helpers ? { helpers } : {})
+    ...(helpers ? { helpers } : {}),
+    ...(reach ? { reach } : {})
   }
 }
 

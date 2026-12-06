@@ -69,6 +69,16 @@ test('an import step names art, music, sound or assets by the kinds it imports, 
   assert.deepEqual(stepImages({ state: 'done', name: 'chromatic_asset_import', info }, '/home/u/games/Frog'), [])
 })
 
+test('a reach step says what came of it, from its status', async () => {
+  const { stepWords } = await import('#pages/build/transcript/step-words.js')
+  const done = status => stepWords({ name: 'chromatic_emulator_reach', state: 'done', info: stepInfo('chromatic_emulator_reach', { structuredContent: { status } }) })[1]
+  assert.equal(done('reached'), 'Played to the goal')
+  assert.equal(done('notFound'), 'Found no way to the goal')
+  assert.equal(done('diverged'), 'Lost the way to the goal')
+  assert.equal(done('failed'), 'Stopped short of the goal')
+  assert.equal(stepWords({ name: 'chromatic_emulator_reach', state: 'running' })[0], 'Playing to a goal')
+})
+
 const { turnBuilt } = await import('#pages/build/transcript/turns.js')
 const turnOf = (...tools) => ({ key: 't', user: null, items: [{ kind: 'tools', tools: tools.map(([name, state], index) => ({ id: `s${index}`, name, state })) }] })
 
