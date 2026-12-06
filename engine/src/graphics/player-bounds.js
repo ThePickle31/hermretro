@@ -7,6 +7,7 @@ import { scenePlayerSprite } from "./sprite-analysis.js";
 
 const SCREEN_TILES_WIDE = 20;
 const WRAPPED_X = 2048;
+const SUBPIXELS = 32;
 const PLACING_EVENTS = new Set([
   "EVENT_ACTOR_MOVE_RELATIVE",
   "EVENT_ACTOR_MOVE_TO",
@@ -50,6 +51,7 @@ export function playerEffect(place, command, args) {
     return "project";
   if (
     command === "EVENT_SCENE_UPDATE_PAUSE" ||
+    command === "EVENT_SCRIPT_LOCK" ||
     (place.starting && HOLDING_EVENTS.has(command)) ||
     ((PLACING_EVENTS.has(command) || (place.starting && HIDING_EVENTS.has(command))) &&
       mayBePlayer(place, args.actorId))
@@ -116,8 +118,9 @@ async function halfHeightPlayers(inventory, sprites) {
   );
 }
 async function wrappingPlayers(inventory, sprites, untouchedScenes) {
+  const { startMoveSpeed = 1 } = inventory.settings ?? {};
   if (
-    !(Number(inventory.settings?.startMoveSpeed) > 0) ||
+    !(Math.floor(startMoveSpeed * SUBPIXELS) > 0) ||
     ((await engineField(inventory, "SHOOTER_MOVEMENT_TYPE")) ?? "MOVEMENT_TYPE_FREE") !== "MOVEMENT_TYPE_FREE" ||
     (await gameBringsCompilerInput(inventory.projectRoot))
   )

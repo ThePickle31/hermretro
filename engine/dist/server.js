@@ -58165,6 +58165,7 @@ function textOverflow(font, command, args) {
 import path53 from "node:path";
 var SCREEN_TILES_WIDE = 20;
 var WRAPPED_X = 2048;
+var SUBPIXELS = 32;
 var PLACING_EVENTS = /* @__PURE__ */ new Set([
   "EVENT_ACTOR_MOVE_RELATIVE",
   "EVENT_ACTOR_MOVE_TO",
@@ -58199,7 +58200,7 @@ function mayBePlayer(place, actorId) {
 function playerEffect(place, command, args) {
   if (command === "EVENT_PLAYER_SET_SPRITE" || SHAPING_EVENTS.has(command) && mayBePlayer(place, args.actorId) || command === "EVENT_SET_INPUT_SCRIPT" && [args.input].flat().includes("left"))
     return "project";
-  if (command === "EVENT_SCENE_UPDATE_PAUSE" || place.starting && HOLDING_EVENTS.has(command) || (PLACING_EVENTS.has(command) || place.starting && HIDING_EVENTS.has(command)) && mayBePlayer(place, args.actorId))
+  if (command === "EVENT_SCENE_UPDATE_PAUSE" || command === "EVENT_SCRIPT_LOCK" || place.starting && HOLDING_EVENTS.has(command) || (PLACING_EVENTS.has(command) || place.starting && HIDING_EVENTS.has(command)) && mayBePlayer(place, args.actorId))
     return "scene";
   return void 0;
 }
@@ -58248,7 +58249,8 @@ async function halfHeightPlayers(inventory, sprites) {
   );
 }
 async function wrappingPlayers(inventory, sprites, untouchedScenes) {
-  if (!(Number(inventory.settings?.startMoveSpeed) > 0) || (await engineField(inventory, "SHOOTER_MOVEMENT_TYPE") ?? "MOVEMENT_TYPE_FREE") !== "MOVEMENT_TYPE_FREE" || await gameBringsCompilerInput(inventory.projectRoot))
+  const { startMoveSpeed = 1 } = inventory.settings ?? {};
+  if (!(Math.floor(startMoveSpeed * SUBPIXELS) > 0) || (await engineField(inventory, "SHOOTER_MOVEMENT_TYPE") ?? "MOVEMENT_TYPE_FREE") !== "MOVEMENT_TYPE_FREE" || await gameBringsCompilerInput(inventory.projectRoot))
     return [];
   const open34 = (scene) => Number(scene.width) === SCREEN_TILES_WIDE && untouchedScenes.has(scene.id) && decodeCollisions2(scene, scene.width * scene.height).every((cell) => cell === 0);
   return [...playerSprites(inventory, sprites, "SHMUP", open34)].filter(([id3]) => sprites.get(id3).boundsX > 0).map(([id3, scenes]) => {

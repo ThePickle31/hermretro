@@ -140,9 +140,11 @@ test("a box at the sprite's left edge, a wall, a wider scene, locked movement or
       "MOVEMENT_TYPE_LOCK_PERPENDICULAR";
   });
   assert.deepEqual(await warnings(locked), []);
-  const still = await shooter(t);
-  await edit(path.dirname(still), "project/settings.gbsres", (settings) => Object.assign(settings, { startMoveSpeed: 0 }));
-  assert.deepEqual(await warnings(still), []);
+  for (const startMoveSpeed of [0, 1 / 64]) {
+    const still = await shooter(t);
+    await edit(path.dirname(still), "project/settings.gbsres", (settings) => Object.assign(settings, { startMoveSpeed }));
+    assert.deepEqual(await warnings(still), [], String(startMoveSpeed));
+  }
 });
 
 test("a script that may move, resprite or rebox the player, binds Left, or cannot be read leaves it quiet", async (t) => {
@@ -154,6 +156,7 @@ test("a script that may move, resprite or rebox the player, binds Left, or canno
     event("left", "EVENT_SET_INPUT_SCRIPT", { input: ["left"] }, { true: [] }),
     event("asm", "EVENT_GBVM_SCRIPT", { script: "" }),
     event("pause", "EVENT_SCENE_UPDATE_PAUSE"),
+    event("thread", "EVENT_THREAD_START", {}, { true: [event("lock", "EVENT_SCRIPT_LOCK")] }),
     event("hide", "EVENT_ACTOR_HIDE", { actorId: "player" }),
     event("loop", "EVENT_LOOP", {}, { true: [event("wait", "EVENT_WAIT", {})] }),
     event("leave", "EVENT_SWITCH_SCENE", { sceneId: "elsewhere" }),
@@ -161,6 +164,12 @@ test("a script that may move, resprite or rebox the player, binds Left, or canno
     event("still", "EVENT_ACTOR_SET_MOVEMENT_SPEED", { actorId: "player", speed: 0 }),
   ])
     assert.deepEqual(await warnings(await shooter(t, { script: [found] })), [], found.command);
+});
+
+test("a project without a start speed moves at GB Studio's default, so it is reported", async (t) => {
+  const project = await shooter(t);
+  await edit(path.dirname(project), "project/settings.gbsres", (settings) => delete settings.startMoveSpeed);
+  assert.deepEqual((await warnings(project)).map((warning) => warning.code), ["PLAYER_WRAPS_AT_EDGE"]);
 });
 
 test("a game that brings its own engine code or a plugin may change the shooter's movement, so it is not judged", async (t) => {

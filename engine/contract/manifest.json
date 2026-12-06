@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 436,
  "symlink_count": 0,
- "total_bytes": 33252447,
+ "total_bytes": 33252673,
  "suffix_counts": {
   ".js": 250,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "4fd0db1d20190cb87f3198b368db06342f4f3784b0b692ede67c21e8e01e3827",
+ "aggregate_sha256": "d18ea7f1484de457d24f4921892f2ab966935d561f9b018766dd0a8f7034939d",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3362970,
+   "size": 3363080,
    "mode": "0o644",
-   "sha256": "027930293d48f788a45d6fb143c7946f0ecb0c0845fb709fbd88dc1bba7c4974"
+   "sha256": "5dd25a226939e7d08d51b05cf961e0f8f2838626314b36a6bcadeb5291105c02"
   },
   {
    "path": "docs/agent-guide.md",
@@ -2208,9 +2208,9 @@
   {
    "path": "src/graphics/player-bounds.js",
    "type": "file",
-   "size": 6022,
+   "size": 6138,
    "mode": "0o644",
-   "sha256": "cfcb87a9d4dc61991103a6999a055b4c5ac458371e82b2088f81cf1b90ff0361"
+   "sha256": "5b970858d17717dd9ac200e9fe207654e548ea2a6974cbdd393c56b465eb622f"
   },
   {
    "path": "src/graphics/scene-graphics.js",
