@@ -108,7 +108,7 @@ export function collectDialogueEvents(inventory, input = {}, access) {
     throw new GameStudioProjectError("EVENT_NOT_FOUND", `No dialogue event exists with id ${input.eventId}`);
   return selected;
 }
-function textBoxFields(args) {
+export function textBoxFields(args) {
   const field = (key, minimum, maximum) =>
     Number.isSafeInteger(args[key]) ? Math.min(maximum, Math.max(minimum, args[key])) : DEFAULT_TEXT_BOX[key];
   return {
@@ -162,7 +162,7 @@ function boundedPositiveInteger(value, fallback, maximum, name) {
     throw new GameStudioProjectError("INVALID_DIALOGUE_LAYOUT", `${name} must be an integer between 1 and ${maximum}`);
   return value;
 }
-function measureLine(font, text) {
+export function measureLine(font, text) {
   const tokens = [];
   const visibleText = text.replace(CONTROL_TOKEN, (token) => {
     tokens.push(token);
