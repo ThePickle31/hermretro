@@ -169,6 +169,9 @@ def _finish(batch: str, entry: dict, gateway) -> bool | None:
         return False
     with store.locked(change=True) as home:
         assert home is not None
+        record = deletions.read(home)
+        if batch not in record["pending"]:
+            return True  # another worker finished it (the plugin can be loaded more than once)
         _let_go(home, set(entry["rows"]))
         try:
             parent = batches.sub(home, batches.BATCHES)
@@ -181,8 +184,7 @@ def _finish(batch: str, entry: dict, gateway) -> bool | None:
                 pass
             finally:
                 os.close(parent)
-        record = deletions.read(home)
-        record["pending"].pop(batch, None)
+        record["pending"].pop(batch)
         record["gone"].append(batch)
         deletions.write(home, record)
     return True
@@ -196,7 +198,8 @@ def _give_back(batch: str, entry: dict) -> bool:
     with store.locked(change=True) as home:
         assert home is not None
         record = deletions.read(home)
-        record["pending"].pop(batch, None)
+        if record["pending"].pop(batch, None) is None:
+            return False  # another worker finished it
         there = _there(home, batch)
         if there:
             record["returned"][batch] = entry["rows"]

@@ -325,6 +325,15 @@ class Removal(unittest.TestCase):
         self.assertFalse((self.home / "benchmark" / deletions.RECORD).exists())
         self.assertEqual(len(batches.listing()), 1)
 
+    def test_two_workers_finish_a_batch_once(self):
+        made = self.make()
+        hermes = Hermes(rows={"s-1": set(), "s-2": set()})
+        removal.begin([made["id"]], store.store_id(), hermes)
+        entry = self.record()["pending"][made["id"]]
+        self.assertTrue(removal._finish(made["id"], entry, hermes))
+        self.assertTrue(removal._finish(made["id"], entry, hermes))  # a second copy of the plugin, a round behind
+        self.assertEqual(self.record()["gone"], [made["id"]])
+
     def test_a_link_in_a_run_is_deleted_and_what_it_leads_to_is_not(self):
         made = self.make()
         outside = self.home / "keep-me.txt"
