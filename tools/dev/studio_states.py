@@ -148,7 +148,7 @@ def seed_benchmark() -> None:
         raise studio.StudioError(f"seeding benchmark: the batch did not end ({error})") from error
     batch = next((studio.HOME / studio.hermes.PLUGIN / "benchmark" / "batch").iterdir())
     runs = json.loads((batch / "batch.json").read_text(encoding="utf-8"))["runs"]
-    built = [(batch / run["folder"] / "game" / "build" / "game.gbc").is_file() for run in runs]
+    built = [any((batch / run["folder"] / "game" / "build").glob("game.gb*")) for run in runs]
     if [run["state"] for run in runs] != ["incomplete", "incomplete"] or not all(built):
         # Each run played the script to its build: no test plan, so not finished.
         raise studio.StudioError(f"seeding benchmark: the batch's runs did not both build the scripted game ({runs})")
