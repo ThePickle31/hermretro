@@ -101,12 +101,13 @@ class DisabledToolsets(unittest.TestCase):
 
 
 class AutomaticUpdates(unittest.TestCase):
-    """Both automatic updates (the compaction cap and the toolsets) write one key, never through a link and never
-    over a change made while they decided."""
+    """The automatic updates write only their own keys, never through a link and never over a change made while they
+    decided."""
 
     REFRESHES = (
         (studio_settings.refresh_compaction_cap, {"compression": {"threshold_tokens": 200000}}),
         (studio_settings.refresh_disabled_toolsets, {"agent": {"disabled_toolsets": OLDER}}),
+        (studio_settings.refresh_memory, {"memory": {"provider": ""}}),
     )
 
     def setUp(self):
@@ -179,7 +180,7 @@ class WhatHermesLeaves(unittest.TestCase):
         home = isolated_home(self).base / "hermes"
         self.enterContext(mock.patch.dict(os.environ, {"HERMES_HOME": str(home)}))
 
-    def test_only_execute_code_goes_and_the_terminal_stays(self):
+    def test_execute_code_and_memory_go_and_the_terminal_stays(self):
         toolsets = hermes_toolsets()
 
         def tools(names) -> set[str]:
@@ -194,7 +195,7 @@ class WhatHermesLeaves(unittest.TestCase):
             self.assertFalse(name.startswith("hermes-") or toolsets.get_toolset(name).get("posture"), name)
         before = everything - tools(OLDER)
         after = everything - tools(sp.DISABLED_TOOLSETS)
-        self.assertEqual(before - after, {"execute_code"})
+        self.assertEqual(before - after, {"execute_code", "memory"})
         self.assertLessEqual({"terminal", "process_manage"}, after)
 
 

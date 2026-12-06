@@ -18,7 +18,7 @@ MARKER = Path("plugin-data") / paths.PLUGIN_ID / "studio-profile.json"
 # Toolsets the studio profile does without. Everything else keeps Hermes's defaults. code_execution: one-shot chats
 # refuse execute_code (nobody is there to approve it) and the chromatic_* tools refuse calls from inside it, so helper
 # code runs from a script file in the game's scratch/ folder.
-DISABLED_TOOLSETS = ("tts", "connections", "computer_use", "cronjob", "code_execution")
+DISABLED_TOOLSETS = ("tts", "connections", "computer_use", "cronjob", "code_execution", "memory")
 # The profile's marker records the disabled_toolsets the plugin gave it; one from before it did stands for these.
 # A profile that still has exactly that list gets this release's when the plugin registers in it
 # (refresh_disabled_toolsets) or it is repaired; any other list, or none, is the user's.
@@ -33,6 +33,7 @@ OLDER_COMPACT_AT = frozenset({200_000})
 # releases seeded one (OLDER_TURN_LIMITS) when they made the profile; a profile that has exactly that loses it whenever
 # the plugin registers in it (refresh_turn_limit). Any other limit is the user's.
 OLDER_TURN_LIMITS = frozenset({1000})
+MEMORY_OFF = ("memory_enabled", "user_profile_enabled")
 
 
 def read_marker(profile_home: Path) -> dict | None:
@@ -62,9 +63,9 @@ def refresh_compaction_cap(profile_home: Path) -> bool:
     was written."""
     return _update_config(
         profile_home,
-        "compression.threshold_tokens",
-        COMPACT_AT_TOKENS,
-        lambda config: compaction_cap_due(config.get("compression")),
+        lambda config: (
+            {"compression.threshold_tokens": COMPACT_AT_TOKENS} if compaction_cap_due(config.get("compression")) else {}
+        ),
     )
 
 
@@ -110,9 +111,9 @@ def refresh_disabled_toolsets(profile_home: Path) -> bool:
         return False
     if not _update_config(
         profile_home,
-        "agent.disabled_toolsets",
-        list(DISABLED_TOOLSETS),
-        lambda config: _disabled_toolsets(config) in givens,
+        lambda config: (
+            {"agent.disabled_toolsets": list(DISABLED_TOOLSETS)} if _disabled_toolsets(config) in givens else {}
+        ),
     ):
         return False
     paths.write_json_atomic(
@@ -133,7 +134,24 @@ def turn_limit_due(config: dict) -> bool:
 def refresh_turn_limit(profile_home: Path) -> bool:
     """Remove the turn limit an earlier release seeded from the studio profile's config, as ``refresh_compaction_cap``
     replaces the cap. Answers whether it was removed."""
-    return _update_config(profile_home, "agent.max_turns", None, turn_limit_due)
+    return _update_config(profile_home, lambda config: {"agent.max_turns": None} if turn_limit_due(config) else {})
+
+
+def memory_keys_due(config: dict) -> tuple[str, ...]:
+    memory = config.get("memory") or {}
+    if not isinstance(memory, dict):
+        return ()
+    keys = (f"memory.{name}" for name in MEMORY_OFF if memory.get(name) is None)
+    return tuple(key for key in keys if key not in config)
+
+
+def refresh_memory(profile_home: Path) -> bool:
+    written = False
+    for _ in MEMORY_OFF:
+        if not _update_config(profile_home, lambda config: dict.fromkeys(memory_keys_due(config)[:1], False)):
+            break
+        written = True
+    return written
 
 
 def cwd_is_the_plugins(config: dict, marker: dict | None, workspace: Path) -> bool:
@@ -149,15 +167,17 @@ def cwd_is_the_plugins(config: dict, marker: dict | None, workspace: Path) -> bo
     return cwd == marker.get("workspace", str(workspace))
 
 
-def _update_config(profile_home: Path, key: str, value, due: Callable[[dict], bool]) -> bool:
-    """Set one dotted ``key`` in the profile's config.yaml (None removes it) where ``due`` holds for the config as
-    written. Never through
-    a link (Hermes would write its target, maybe another profile's config) nor over a change made meanwhile: Hermes
-    has no lock on the file, so it is read again just before the write and, if it changed, left for the next time."""
+def _update_config(profile_home: Path, due: Callable[[dict], dict]) -> bool:
+    """Set the dotted keys ``due`` answers for the config as written in the profile's config.yaml (a value of None
+    removes its key; an empty answer writes nothing). Never through a link (Hermes would write its target, maybe
+    another profile's config) nor over a change made meanwhile: Hermes has no lock on the file, so it is read again
+    just before the write and, if it changed, left for the next time."""
     read = hermes_api.read_profile_config(profile_home)
-    if not due(read):
+    values = due(read)
+    if not values:
         return False
     if hermes_api.read_profile_config(profile_home) != read or (profile_home / "config.yaml").is_symlink():
         return False
-    hermes_api.write_profile_config_key(profile_home, key, value)
+    for key, value in values.items():
+        hermes_api.write_profile_config_key(profile_home, key, value)
     return True

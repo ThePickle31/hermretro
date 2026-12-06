@@ -70,7 +70,7 @@ class StudioProfile(StudioFixture):
         result = self.finish(create=True)
         self.assertEqual(
             (result["ok"], result["providers"], result["disabled_toolsets"]),
-            (True, ["my-provider"], ["tts", "connections", "computer_use", "cronjob", "code_execution"]),
+            (True, ["my-provider"], ["tts", "connections", "computer_use", "cronjob", "code_execution", "memory"]),
         )
         self.assertEqual((self.target / "plugins" / paths.PLUGIN_ID).resolve(), paths.PLUGIN_ROOT.resolve())
         self.assertEqual(
@@ -93,7 +93,7 @@ class StudioProfile(StudioFixture):
                         "config",
                         "set",
                         "agent.disabled_toolsets",
-                        '["tts", "connections", "computer_use", "cronjob", "code_execution"]',
+                        '["tts", "connections", "computer_use", "cronjob", "code_execution", "memory"]',
                     ),
                 ),
                 (staging, ("skills", "opt-out")),
@@ -110,6 +110,7 @@ class StudioProfile(StudioFixture):
                 "model": {"provider": "example"},
                 "agent": {"disabled_toolsets": json.dumps(list(sp.DISABLED_TOOLSETS))},
                 "compression": {"threshold_tokens": 300000},
+                "memory": {"memory_enabled": False, "user_profile_enabled": False},
                 "terminal": {"cwd": str((self.target / "workspace").resolve())},
             },
         )
@@ -239,7 +240,12 @@ class StudioProfile(StudioFixture):
     def test_a_repair_removes_the_turn_limit_an_earlier_release_seeded(self):
         self.created()
         self.finish()
-        (self.target / "config.yaml").write_text('{"agent": {"max_turns": 1000, "other": 1}}')
+        config = {
+            "agent": {"max_turns": 1000, "other": 1},
+            "memory": {"memory_enabled": False, "user_profile_enabled": False},
+        }
+        (self.target / "config.yaml").write_text(json.dumps(config))
+        self.written.clear()
         self.assertTrue(self.finish()["ok"])
         self.assertEqual(self.read_config(self.target)["agent"].get("other"), 1)
         self.assertNotIn("max_turns", self.read_config(self.target)["agent"])

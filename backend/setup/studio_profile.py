@@ -526,6 +526,7 @@ def _configure(
         )
     check()
     studio_settings.refresh_turn_limit(target)  # the limit earlier releases seeded
+    studio_settings.refresh_memory(target)
     # No Hermes default skills, only the essential hermes-agent one (Hermes always keeps it) and the
     # plugin's own. The profile is created with no_skills; this keeps `hermes update` from seeding
     # them later even when the profile was made some other way. Nothing on disk is deleted.
