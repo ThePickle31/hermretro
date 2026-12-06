@@ -1,0 +1,199 @@
+import base64
+import json
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+
+from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import pipeline, playtest_goals, playtest_run, playtest_tools  # noqa: E402 - the repository root goes on sys.path first
+from tests.backend.library.playtest_fakes import (  # noqa: E402 - the repository root goes on sys.path first
+    ROM_SHA,
+    FakeEngine,
+    PlaytestCase,
+    answer,
+    replayed,
+)
+
+TO_HALL = {"goal": {"scene": "Hall"}}
+OIL = {"goal": {"variable": "Oil", "changes": True}, "avoid": [{"scene": "Far room"}]}
+COMPLETE = {"survivalRate": 0.9, "trials": 32, "complete": True, "failures": []}
+WINDOW = {"frames": 3, "frame": 120, "scene": "Hall", "symbol": "scene_hall"}
+
+
+def found(frames=120, start=0, **margins):
+    return {
+        "outcome": "found",
+        "start": start,
+        "frames": frames,
+        "margins": {**COMPLETE, "narrowestWindow": WINDOW, **margins},
+    }
+
+
+def not_found(reason, tight=0):
+    return {
+        "outcome": "notFound",
+        "start": 0,
+        "reason": reason,
+        "tightRoutes": tight,
+        "best": {"scene": "Hall", "frames": 90},
+    }
+
+
+def smoked(*checks, sheet=None, rom=ROM_SHA, images=0):
+    return answer({"romSha256": rom, "checks": list(checks), "sheet": sheet or {"status": "none"}}, images=images)
+
+
+class GoalRuns(PlaytestCase):
+    def goal(self, check="T1", reach=(TO_HALL,)):
+        bound, problems = playtest_goals.bind_many(self.root, [{"check": check, "reach": list(reach)}])
+        self.assertEqual(problems, [])
+        return bound[0]
+
+    def test_goal_checks_go_in_one_smoke_call_after_the_replays_and_are_kept_like_them(self):
+        self.recording()
+        self.bind("T2")
+        self.goal("T1", [TO_HALL, OIL])
+        engine = FakeEngine(
+            emulator_replay=[replayed()],
+            emulator_smoke=[smoked({"id": "T1", "steps": [found(), found(60, 120, survivalRate=0.75)]})],
+        )
+        result = self.play(engine)
+        self.assertEqual([tool for tool, _ in engine.calls], ["emulator_replay", "emulator_smoke"])
+        self.assertEqual(
+            engine.calls[1][1],
+            {"romPath": str(self.root / "build" / "game.gbc"), "checks": [{"id": "T1", "steps": [TO_HALL, OIL]}]},
+        )
+        goal = next(entry for entry in result["checks"] if entry["id"] == "T1")
+        self.assertEqual(
+            {key: goal[key] for key in ("kind", "result", "frames", "margins")},
+            {
+                "kind": "reach",
+                "result": "passed",
+                "frames": 180,
+                "margins": {"survivalRate": 0.75, "narrowestWindow": 3},
+            },
+        )
+        self.assertEqual(result["checks"][0]["kind"], "recording")
+        self.assertEqual(result["smoke"], {"status": "ran", "sheet": {"status": "none"}})
+        self.assertEqual(self.kept(), {"T1": "passed", "T2": "passed"})
+
+    def test_each_search_outcome_is_judged_by_the_verdict_table(self):
+        rows = [
+            ({"outcome": "found", "start": 0, "frames": 0}, "passed", None),
+            (found(survivalRate=0.4), "failed", "tooHard"),
+            (found(narrowestWindow={**WINDOW, "frames": 1}), "failed", "tooHard"),
+            (found(complete=False), "error", "unjudged"),
+            (not_found("budget", tight=3), "failed", "tooHard"),
+            (not_found("everyBranchAvoided"), "failed", "notFound"),
+            (not_found("noNewStates"), "failed", "notFound"),
+            (not_found("budget"), "error", "unjudged"),
+            (not_found("stateLimit"), "error", "unjudged"),
+            ({"outcome": "avoidAtStart", "start": 0}, "error", "unjudged"),
+        ]
+        self.goal("T1", [TO_HALL])
+        for step, result, reason in rows:
+            with self.subTest(step=step):
+                ran = self.play(FakeEngine(emulator_smoke=[smoked({"id": "T1", "steps": [step]})]))
+                entry = ran["checks"][0]
+                self.assertEqual((entry["result"], entry.get("reason")), (result, reason))
+        self.assertEqual(entry["step"], 1)
+
+    def test_a_check_takes_its_worst_step_and_names_it(self):
+        self.goal("T1", [TO_HALL, OIL])
+        ran = self.play(FakeEngine(emulator_smoke=[smoked({"id": "T1", "steps": [found(), found(survivalRate=0.2)]})]))
+        entry = ran["checks"][0]
+        self.assertEqual((entry["result"], entry["reason"], entry["step"]), ("failed", "tooHard", 2))
+        self.assertEqual(entry["margins"], {"survivalRate": 0.2, "narrowestWindow": 3, "frame": 120, "scene": "Hall"})
+        self.assertEqual(self.kept(), {"T1": "failed"})
+
+    def test_a_check_the_engine_could_not_compile_or_finish_is_an_error_with_what_to_do(self):
+        self.goal("T1")
+        self.goal("T2")
+        ran = self.play(
+            FakeEngine(
+                emulator_smoke=[
+                    smoked(
+                        {"id": "T1", "problem": "stale", "error": "No scene of this build is named Hall: Cellar."},
+                        {"id": "T2", "problem": "interrupted"},
+                    )
+                ]
+            )
+        )
+        stale, interrupted = ran["checks"]
+        self.assertEqual((stale["result"], stale["reason"]), ("error", "stale"))
+        self.assertIn("Cellar", stale["problems"][0])
+        self.assertEqual((interrupted["reason"], interrupted["why"]), ("unjudged", "timeLimit"))
+        self.assertIn('{"checks":["T2"]}', interrupted["problems"][0])
+
+    def test_a_failed_smoke_call_leaves_goal_checks_unjudged_and_keeps_the_replays(self):
+        self.recording()
+        self.bind("T2")
+        self.goal("T1")
+        failed = {"ok": False, "dispatched": True, "error": "The engine did not answer in time."}
+        ran = self.play(FakeEngine(emulator_replay=[replayed()], emulator_smoke=[failed]))
+        self.assertEqual(ran["smoke"], {"status": "failed", "error": "The engine did not answer in time."})
+        self.assertEqual(self.kept(), {"T1": "error", "T2": "passed"})
+
+    def test_a_refused_smoke_call_or_a_smoke_on_another_rom_keeps_nothing(self):
+        self.goal("T1")
+        refused = {"ok": False, "dispatched": False, "denied": {"code": "X", "message": "No."}}
+        for response in (refused, smoked({"id": "T1", "steps": [found()]}, rom="f" * 64)):
+            with self.subTest(response=response):
+                result, why = playtest_run.run(self.root, FakeEngine(emulator_smoke=[response]), self.save)
+                self.assertIsNone(result)
+                self.assertTrue(why)
+        self.assertEqual(self.kept(), {})
+
+    def test_goal_results_hold_the_hand_off_as_replays_do(self):
+        self.goal("T1")
+        self.play(FakeEngine(emulator_smoke=[smoked({"id": "T1", "steps": [not_found("noNewStates")]})]))
+        state = pipeline.checks_state(self.root, ROM_SHA)
+        self.assertEqual(state["failed"], ["T1"])
+
+
+class Sheet(PlaytestCase):
+    def tool(self, engine, attach):
+        def engine_call(tool, arguments, kwargs):
+            return engine(tool, arguments), None
+
+        with (
+            mock.patch.object(hermes_host, "engine_call", engine_call),
+            mock.patch.object(hermes_host, "_attach_images", lambda: attach),
+            mock.patch.object(playtest_tools, "_saved", self.save_sheet),
+        ):
+            return playtest_tools.playtest_handler({}, session_id="s1")
+
+    def save_sheet(self, result):
+        path = self.base / "sheet.png"
+        path.write_bytes(base64.b64decode(result["content"][0]["data"]))
+        return [str(path)]
+
+    def sheet_engine(self, sheet):
+        return FakeEngine(emulator_smoke=[smoked({"id": "T1", "steps": [found()]}, sheet=sheet, images=1)])
+
+    def setUp(self):
+        super().setUp()
+        playtest_goals.bind_many(self.root, [{"check": "T1", "reach": [TO_HALL]}])
+
+    def test_the_sheet_is_attached_when_the_model_takes_images_and_named_by_its_file_otherwise(self):
+        rendered = {"status": "rendered", "tiles": 3, "cut": {}}
+        attached = self.tool(self.sheet_engine(rendered), True)
+        self.assertTrue(attached["_multimodal"])
+        self.assertEqual(attached["meta"], {"tool": "chromatic_playtest", "images": 1})
+        self.assertTrue(attached["content"][1]["image_url"]["url"].startswith("data:image/png;base64,"))
+        self.assertEqual(json.loads(attached["text_summary"])["smoke"]["sheet"]["status"], "attached")
+        saved = json.loads(self.tool(self.sheet_engine(rendered), False))
+        self.assertEqual(saved["smoke"]["sheet"], {**rendered, "status": "saved", "path": str(self.base / "sheet.png")})
+
+    def test_a_sheet_that_cannot_be_saved_is_named_and_the_checks_are_kept(self):
+        with mock.patch.object(self, "save_sheet", mock.Mock(side_effect=OSError("disk full"))):
+            ran = json.loads(self.tool(self.sheet_engine({"status": "rendered"}), True))
+        self.assertEqual(ran["smoke"]["sheet"], {"status": "notSaved", "error": "disk full"})
+        self.assertEqual(ran["checks"][0]["result"], "passed")
+
+
+if __name__ == "__main__":
+    unittest.main()

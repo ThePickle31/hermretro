@@ -254,11 +254,13 @@ class ReachSearchTests(unittest.TestCase):
     def test_each_scene_type_presses_its_own_buttons(self):
         for moves, buttons in (
             ("topdown", {"b"}),
+            ("topdown", {"start"}),
             ("adventure", {"b"}),
+            ("adventure", {"start"}),
             ("shooter", {"b"}),
             ("platform", {"down", "a"}),
         ):
-            with self.subTest(moves):
+            with self.subTest(moves, buttons=sorted(buttons)):
                 plan = reach_plan([AT_DOOR], 0)
                 plan["search"]["moves"] = [{"scene": HALL, "moves": moves}]
                 answer = search(new_game(door_while_holding(buttons)), plan).run()

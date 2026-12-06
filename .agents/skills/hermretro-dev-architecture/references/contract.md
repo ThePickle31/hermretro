@@ -70,7 +70,8 @@ Declared by the owning feature in its front door (`EVENTS`), emitted only by it,
 | `assets.image_restored` | `path` (the image's absolute path, str) | `asset_restore` put a kept version back | — |
 | `history.build_kept` | `game` (library id, str), `root` (the real project folder, `pathlib.Path`) | a successful build was kept as a snapshot | — |
 - Tool names: every engine tool `X` in `engine/contract/tools.json` is exposed as `chromatic_X`
-  (`project_select` → `chromatic_project_select`, `flash` → `chromatic_flash`). Besides them, the
+  (`project_select` → `chromatic_project_select`, `flash` → `chromatic_flash`), but those in
+  `contracts.ENGINE_ONLY` (`emulator_smoke`, which only `chromatic_playtest` calls). Besides them, the
   plugin-owned tools that are not engine tools (not in the pinned manifest): `chromatic_studio_device_cli`,
   `chromatic_present_game` (shows the built game in the Studio emulator beside the chat; see
   `.agents/skills/hermretro-dev-page/references/player.md`), `chromatic_game_info` (the game card, below), `chromatic_playtest`
@@ -723,8 +724,9 @@ leaves all three lists empty, or a game without a plan, has none.
 
 ## The test plan, replayed (`chromatic_playtest`)
 
-A check of `docs/game/TEST-PLAN.md` can be bound to a recorded attempt; `chromatic_playtest` replays every bound check
-on the game's ROM as it is now (`backend/library/playtest.py`, `playtest_run.py`, `playtest_tools.py`). It calls the
+A check of `docs/game/TEST-PLAN.md` can be bound to a recorded attempt or to reach steps (a goal check);
+`chromatic_playtest` replays every bound recording and searches every goal check on the game's ROM as it is now
+(`backend/library/playtest.py`, `playtest_goals.py`, `playtest_run.py`, `playtest_smoke.py`, `playtest_tools.py`). It calls the
 engine as the chat (`host.engine_call`, so the chat's state follows the replays), never touches a device, and is the
 main conversation's: a subagent's call is refused (`PARENT_ONLY`) before anything is read from the engine or written.
 Every answer, a refusal included, keeps the note after a compaction first as `hermretroContext` and the broker's
@@ -733,8 +735,12 @@ notices (joined) as `notice`.
 ```
 bind   args   { action: "bind", recording (1–4096: a recordingPath or 32-hex session id), project?,
                 and either ITEM's fields or bindings: [ITEM] (1–100) /* all bound or none */ }
+            | { action: "bind", project?, and either GOAL's fields or bindings: [GOAL] (1–100) }
        ITEM   { check (1–9), branchId? ("branch-NNNN"), toActionIndex? (≥ 0), expect?: { frames?: match|ignore,
                 scene? (1–256), variables?: { name: integer -32768–65535 } (1–8) } }
+       GOAL   { check (1–9), reach: [STEP] (1–8) }
+       STEP   { goal, avoid? (1–6), toward?, budget?: normal|extended } /* chromatic_emulator_reach's, no margins or
+                includeImages */
        result { ok: true, binding: BINDING /* recording absolute */ | bindings: [BINDING] /* given bindings */,
                 bound[], stale[], unbound[], retired[], nextStep }
             | { ok: false, code: "INVALID_BINDING", problems[] /* with bindings, an item's led by the check it names; the recording's alone */, error,
@@ -748,18 +754,24 @@ run    args   { action?: "run", checks?: [id] (≤100), project? }
                 counts: { passed, sampled, failed, error, stale, unbound }, checks: [CHECK], stale[], unbound[],
                 retired[], finishRun /* F1's recorded replay when it passed or failed, else null */,
                 endedSession?: { romSha256, frame, recording?: { recordingPath, sessionId, branchId, status } },
+                smoke?: { status: ran, sheet: SHEET } | { status: failed, error } /* when goal checks ran */,
                 nextStep }
             | { ok: false, code: "NOT_RUN", error, nextStep }
-CHECK  { id, result: passed|sampled|failed|error, recordingPath /* the bound recording */, sessionId, branchId,
+CHECK  { id, kind: recording, result: passed|sampled|failed|error, recordingPath /* the bound recording */, sessionId, branchId,
          toActionIndex, expect, revision /* the binding's */,
          replay: { status: matched|diverged, replayedActions, toActionIndex, actionCount, comparedFrames,
                    coverage, deterministic, frame } /* or null when the replay was refused */,
          divergence: { frame, actionIndex, lastMatchedFrame, differingFrames? } /* or null */,
          observed: { scene?, variables? } /* or null */, problems[], notes[],
          evidence: { expected?, actual?, end? /* saved image paths */, recordingPath? /* F1's recorded replay */ } }
+       | { id, kind: reach, result: passed|failed|error, reason?: tooHard|notFound|stale|unavailable|unjudged,
+           why?: timeLimit|margins|budget|stateLimit, step? /* the step judged, from 1 */, frames? /* passed */,
+           margins?: { survivalRate?, narrowestWindow? /* frames */, frame?, scene? }, best?, problems[], notes[] }
+SHEET  { status: none|failed|saved|attached|notSaved, tiles?, cut?, path? /* saved */, error? }
 BINDING { id, check /* digest of the check's words */, recording, sessionId, branchId, toActionIndex /* or null */,
           expect: { frames, scene?, variables? }, romSha256 /* the ROM the recording played */, boundAt /* ms */,
           revision /* digest of the fields above but romSha256 */ }
+      | { id, check, kind: reach, reach: [STEP] /* names trimmed */, boundAt, revision /* digest of the others */ }
 ```
 
 `bound`, `stale`, `unbound` and `retired` are check IDs: open checks with a binding, with one made before the check's
@@ -793,6 +805,18 @@ the oldest finished recordings this module named there (`RUN_NAME`) are removed 
 names. `endedSession` is the session the run's first replay ended; a recording with `status: "recording"` there was
 an attempt still being made, which the replay stopped (and kept).
 
+After the replays, the run's goal checks go in one `emulator_smoke { romPath, checks: [{ id, steps }] }`, an
+engine-only tool that searches them in a worker process of its own and never touches the chat's session. Each check
+starts at power-on and each step from where the one before found its goal, with a budget counted in emulated frames
+(360000, or 1440000 for `extended`) and the run bounded by `EMULATOR_GOAL_RUN_MS`; a name the build lacks makes the
+check `stale` (bind it again) and a ROM without source symbols, or one reading the host clock, `unavailable`. A step's
+answer is judged (`playtest_smoke.py`): found with margins of survival rate under 0.5 or a narrowest window under 2
+frames, or a search that ran out of budget on routes too tight to keep, is `failed tooHard`; no route left is
+`failed notFound`; a search stopped by its budget or state limit, margins not measured, an avoid holding at a step's
+start or the run's time limit is `error unjudged`. A check takes its worst step. The engine also renders a contact
+sheet of the found routes (each scene's first frame, transitions, and the pickups and deaths of the variables the
+checks name), which `chromatic_playtest` attaches when the model takes images and otherwise saves and names.
+
 Nothing is kept when the broker refused a call before it ran (`denied`, or not dispatched): the run answers `NOT_RUN`
 and earlier results stay. Nothing is kept either when a replay's `romSha256` is not the ROM the run hashed, or the ROM
 changed by the end of the run. Otherwise each result is kept only when its check's binding still has the revision it
@@ -803,7 +827,7 @@ State (`.hermretro/playtest.json`, under the game folder's lock, read once per c
 ```
 { version: 1, bindings: { <CHECK KEY>: BINDING /* recording relative to the project */ },
   results: { <CHECK KEY>: { id, result, ranAt, romSha256, revision, check, problems[] (≤4), notes[] (≤4),
-                            coverage?, recordingPath? /* F1's recorded replay */ } } }
+                            coverage?, recordingPath? /* F1's recorded replay */, reason?, step? } } }
 ```
 
 Check keys are `plan_checks.check_key` (upper case). A result stands (`playtest.current(plan, state, rom)`) only while

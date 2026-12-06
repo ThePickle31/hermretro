@@ -3,12 +3,13 @@ game's ROM as it is now (``playtest.py``, ``playtest_run.py``). Taken into ``too
 
 from __future__ import annotations
 
+import base64
 import json
 from pathlib import Path
 
-from ..hermes import host, results
+from ..hermes import contracts, host, results
 from ..hermes.declare import Tool
-from . import finish_run, plan_checks, playtest, playtest_run
+from . import finish_run, plan_checks, playtest, playtest_goals, playtest_run
 from .tool_args import tool_error, tool_project
 
 logger = host.logger
@@ -62,6 +63,22 @@ EXPECT = {
         },
     },
 }
+REACH_PARAMETERS = next(
+    schema["parameters"] for schema in contracts.hermes_schemas() if schema["name"] == "chromatic_emulator_reach"
+)
+REACH = {
+    "type": "array",
+    "minItems": 1,
+    "maxItems": playtest_goals.MAX_STEPS,
+    "description": "Instead of a recording: chromatic_emulator_reach requests played in order from power-on and "
+    "searched again on every build.",
+    "items": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["goal"],
+        "properties": {name: REACH_PARAMETERS["properties"][name] for name in sorted(playtest_goals.STEP_FIELDS)},
+    },
+}
 
 PLAYTEST_TOOL = {
     "name": "chromatic_playtest",
@@ -74,13 +91,17 @@ PLAYTEST_TOOL = {
         "debug mode, so frames may change). To bind several checks one recording passed, give bindings instead of "
         "check and its fields: one item per check with its own branchId and toActionIndex (the recordingSpan's of "
         "the step where it passed) and expect, all bound at once or none. F1 binds a whole run stopped with outcome "
-        "passed. Binding again replaces the check's binding and its result. Action 'run' (the default) replays every "
-        "bound check with chromatic_emulator_replay and answers passed, sampled (frames matched where the recording "
-        "kept them), failed or error (it could not be judged) for each, with the first differing frame, the state "
-        "it ended in and the saved images; F1's replay is recorded and finished in the same call, and finishRun "
-        "names it when it passed or failed. Run it after every rebuild instead of replaying by hand; "
-        "chromatic_build_report holds its checks to the last results on this ROM. A run ends the emulator session "
-        "(endedSession names it) and leaves the last replay's open; it never touches a device."
+        "passed. A check whose Then is a state binds reach instead of a recording: the chromatic_emulator_reach steps "
+        "(goal, avoid, toward, budget) that reached it from a fresh boot, searched again on every build, so a moved "
+        "level does not break it; a run answers its reason (notFound, tooHard; unjudged, stale, unavailable), step "
+        "and margins, and one contact sheet of the routes. Binding again replaces the check's binding and its result. "
+        "Action 'run' (the default) replays every bound check with chromatic_emulator_replay and answers passed, "
+        "sampled (frames matched where the recording kept them), failed or error (it could not be judged) for each, "
+        "with the first differing frame, the state it ended in and the saved images; F1's replay is recorded and "
+        "finished in the same call, and finishRun names it when it passed or failed. Run it after every rebuild "
+        "instead of replaying by hand; chromatic_build_report holds its checks to the last results on this ROM. A "
+        "run ends the emulator session (endedSession names it) and leaves the last replay's open; it never touches "
+        "a device."
     ),
     "parameters": {
         "type": "object",
@@ -96,6 +117,7 @@ PLAYTEST_TOOL = {
             "branchId": {**BRANCH, "description": "bind: " + BRANCH["description"]},
             "toActionIndex": {**TO_ACTION_INDEX, "description": "bind: " + TO_ACTION_INDEX["description"]},
             "expect": {**EXPECT, "description": "bind: " + EXPECT["description"]},
+            "reach": {**REACH, "description": "bind: " + REACH["description"]},
             "bindings": {
                 "type": "array",
                 "minItems": 1,
@@ -110,6 +132,7 @@ PLAYTEST_TOOL = {
                         "branchId": BRANCH,
                         "toActionIndex": TO_ACTION_INDEX,
                         "expect": EXPECT,
+                        "reach": REACH,
                     },
                 },
             },
@@ -130,7 +153,7 @@ PLAYTEST_TOOL = {
 }
 FIELDS = {
     "run": {"action", "checks", "project"},
-    "bind": {"action", "recording", "bindings", "project", *playtest.ITEM_FIELDS},
+    "bind": {"action", "recording", "bindings", "reach", "project", *playtest.ITEM_FIELDS},
     "unbind": {"action", "check", "project"},
 }
 
@@ -177,16 +200,25 @@ def _run(root: str, args: dict, engine: _Engine) -> str:
                 "nextStep": "Nothing was kept. Do what the error says, then call chromatic_playtest again.",
             }
         )
-    return engine.answer(answer)
+    sheet = (answer.get("smoke") or {}).get("sheet") or {}
+    if sheet.get("status") != "saved" or not host._attach_images():
+        return engine.answer(answer)
+    data = base64.b64encode(Path(sheet["path"]).read_bytes()).decode("ascii")
+    sheet["status"] = "attached"
+    return results.multimodal(engine.answer(answer), [{"mimeType": "image/png", "_data": data}], PLAYTEST_TOOL["name"])
 
 
 def _bind(root: str, args: dict, engine: _Engine) -> str:
-    """Bind one check (its fields at the top level) or several (``bindings``) to one recording."""
+    """Bind one check (its fields at the top level) or several (``bindings``)."""
     several = "bindings" in args
-    if several and any(name in args for name in playtest.ITEM_FIELDS):
+    fields = (*playtest.ITEM_FIELDS, "reach")
+    if several and any(name in args for name in fields):
         return tool_error("bind takes check and its fields, or bindings, not both.", "INVALID_ARGUMENTS")
-    items = args["bindings"] if several else [{name: args[name] for name in playtest.ITEM_FIELDS if name in args}]
-    bindings, problems = playtest.bind_many(Path(root), engine, args.get("recording"), items, named=several)
+    items = args["bindings"] if several else [{name: args[name] for name in fields if name in args}]
+    if "recording" not in args and (several or "reach" in args):
+        bindings, problems = playtest_goals.bind_many(Path(root), items, named=several)
+    else:
+        bindings, problems = playtest.bind_many(Path(root), engine, args.get("recording"), items, named=several)
     if problems:
         return engine.answer(
             {

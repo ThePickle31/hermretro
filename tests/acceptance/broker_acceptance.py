@@ -43,6 +43,7 @@ from tests.acceptance import (  # noqa: E402 - direct script entry point
     recovery,
     repeatable,
     replay,
+    smoke,
     tool_friction,
     update,
     watches,
@@ -149,6 +150,7 @@ def exercise(suite):
         debugging.check_debug_fallbacks(suite, client_b)
         recovery.check_watched_folder_replaced(suite, client_b)
         playtest.check_playtest(suite, client_b)
+        smoke.check_smoke(suite, client_b)
         authoring.check_symbols_and_events(suite, client_b)
         audio.check_audio(suite, client_b)
         events.check_events(suite, client_b)

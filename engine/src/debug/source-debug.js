@@ -287,6 +287,7 @@ export class SourceDebugContext {
       },
       live: this.#live.reason === undefined ? this.#live.addresses : undefined,
       platform: this.#live.platform,
+      fadeRunning: this.#live.fade,
       liveReason: this.#live.reason,
     };
   }

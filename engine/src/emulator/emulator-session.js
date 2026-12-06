@@ -5,6 +5,7 @@ import { createSourceDebugContext } from "../debug/source-debug.js";
 import { compileReach } from "../debug/reach-goal.js";
 import { compileStepWatch } from "../debug/step-watch.js";
 import { EmulatorService } from "./emulator.js";
+import { smoke, smokeWorker } from "./emulator-smoke.js";
 import { PlaytestError } from "./playtest-errors.js";
 import { SourceDebugError } from "../debug/source-debug-error.js";
 
@@ -333,6 +334,18 @@ export class EmulatorSession {
 
   async reachGoal(request) {
     return compileReach(request, await this.#watchSymbols());
+  }
+
+  async smoke(request, signal) {
+    await this.#ready();
+    const projectRoot = this.authorizedRoot();
+    const romSha256 = this.#service.romSha256(request.romPath);
+    const { context, unavailable } = await this.#automaticSourceContext(request.romPath);
+    const source =
+      context === undefined
+        ? { romSha256, reason: unavailable.reason }
+        : { romSha256, symbols: context.watchSymbols() };
+    return smoke(request, source, (plan) => smokeWorker({ ...this.#serviceOptions, projectRoot }, plan, signal));
   }
 
   async #watchSymbols() {

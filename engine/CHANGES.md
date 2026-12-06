@@ -18,6 +18,13 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.72
+
+- scripts/emulator_worker.py, src/emulator/emulator-smoke.js, src/debug/smoke-plan.js,
+  src/tool-domains/emulator-smoke.js: the engine-only emulator_smoke searches each goal check's reach steps from
+  power-on in a worker of its own, counted in emulated frames, and returns margins, tight routes and one contact sheet
+  of the routes; the top-down and adventure move sets tap Start; live state reads _fade_running
+
 ## 2.0.71
 
 - src/debug/reach-goal.js, src/emulator/emulator-reach.js, src/tool-domains/emulator-reach.js,

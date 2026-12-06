@@ -27,15 +27,16 @@ a row with any other ID is not read as a check.
 
 Every build report gives each check not superseded its result on that build's
 ROM: a check not played on that ROM is not run, even if it passed before.
-Bind the checks a recording passed to it in one call (`chromatic_playtest`,
-action `bind`, with `bindings`); `chromatic_playtest {}` replays every bound
-check on a new ROM.
+Bind each check with `chromatic_playtest` action `bind`: a Then that is a state
+to its reach steps, one that is something seen to the recording that passed it;
+`chromatic_playtest {}` runs every bound check on a new ROM.
 
 ## Routes
 
 How play reaches each played check's Given state, written before the level is
 built. It is kept out of the checks table, where a changed word makes a
-check's binding stale.
+check's binding stale. These are notes: a goal check runs the reach steps it
+was bound with, so after changing them bind it again.
 
 | Check | Route to its Given state |
 |---|---|

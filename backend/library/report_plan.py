@@ -110,7 +110,7 @@ def playtest_problems(root: Path, checks: list[dict]) -> tuple[list[str], list[s
             problems.append(
                 f"checks gives {check['id']} passed, but chromatic_playtest replayed it on this ROM and it failed: "
                 "report it failed, or fix the game, rebuild and run chromatic_playtest again (for a change made on "
-                "purpose, bind a new recording of the check)."
+                "purpose, bind the check again: its new reach steps, or a new recording)."
             )
         elif reported == "passed" and ran["result"] == "error":
             why = _verified(root, check, sha256)
@@ -130,8 +130,8 @@ def playtest_problems(root: Path, checks: list[dict]) -> tuple[list[str], list[s
             sampled.append(check["id"])
     if unplayed:
         warnings.append(
-            f"{', '.join(unplayed)} {'is' if len(unplayed) == 1 else 'are'} bound to a recording, but "
-            "chromatic_playtest has not replayed them on this ROM: run it after every rebuild."
+            f"{', '.join(unplayed)} {'is' if len(unplayed) == 1 else 'are'} bound, but "
+            "chromatic_playtest has not run them on this ROM: run it after every rebuild."
         )
     if sampled:
         warnings.append(

@@ -155,6 +155,9 @@ createInterface({ input: process.stdin, crlfDelay: Infinity }).on("line", (line)
     // A recorded open makes the recording's folder, as the worker does, before it answers.
     if (params.recording?.outputPath) mkdirSync(params.recording.outputPath, { recursive: true });
     answer({ id, result: { method, params } });
+  } else if (method === "smoke_run") {
+    writeFileSync(path.join(root, "smoke-worker"), String(process.pid));
+    if (params.checks[0]?.id !== "silent") answer({ id, result: { method, params } });
   } else if (method === "close") {
     // What the test reads to know the close request itself came, not only the end of the input.
     writeFileSync(path.join(root, "closed-by-request"), "");

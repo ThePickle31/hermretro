@@ -178,8 +178,47 @@ the replay belongs to the new ROM.
 ## The test plan, replayed
 
 For a game with `docs/game/TEST-PLAN.md`, `chromatic_playtest` makes the plan
-executable: each check is bound to the recorded attempt that passed it, and
-one call replays every bound check on the game's ROM as it is now.
+executable: each check is bound to the reach steps or the recorded attempt that
+passed it, and one call runs every bound check on the game's ROM as it is now.
+
+### Goal checks
+
+A check whose Then is a state (a scene, a variable, a text box) binds the
+`chromatic_emulator_reach` requests that reached it from a fresh boot: 1 to 8
+steps, played in order from power-on. No frames, inputs or ROM are kept, so
+each run searches them again on the new build and a moved platform or door
+does not break the check.
+
+```text
+chromatic_playtest {"action":"bind","check":"T3","reach":[{"goal":{"scene":"Level 1"}},{"goal":{"variable":"Seeds","equals":2},"avoid":[{"variable":"Lives","below":3}],"toward":"right"}]}
+```
+
+- Name the game's lives and pickup variables in the steps: a life lost as an
+  `avoid`, a pickup as a `goal`. The contact sheet's deaths and pickups come
+  only from the variables goal checks name.
+- Bind refuses a step a run would refuse. Names are read on each build, so a
+  renamed scene, variable or actor makes that check `error` with reason
+  `stale`: bind it again with the build's names. Changing the steps means
+  binding again. F1 stays a recording.
+- Each step is searched from where the last one ended, its `budget` counted in
+  emulated frames (normal about 30 s of search, extended about 120 s), so a
+  build gets the same verdict on any computer.
+- `passed` gives `frames` and the narrowest `margins`. `failed` has `reason`
+  `tooHard` (only frame-perfect timing gets through: under half the routes
+  survive inputs up to 4 frames late, a window under 2 frames, or every route
+  fails a press 2 frames late; widen the gap, slow the hazard or move the
+  pickup) or `notFound` (nothing reaches the goal without an avoid). `error`
+  has `reason` `unjudged` (`why`: the search's budget or memory, margins not
+  measured, the run's time limit, or an avoid true where the step starts),
+  `stale` or `unavailable` (no source debugging for this ROM, or a live read
+  the step needs). `step` names the step that decided, `best` how far an
+  unfinished search got.
+- Goal checks run in an emulator of their own: the session, its recording and
+  held buttons stay as they were. `smoke.sheet` is one contact sheet of the
+  routes (each scene's first settled frame, every transition, pickup and
+  death), attached when you can see images, else its saved `path`.
+
+### Recorded checks
 
 Bind checks from a recording made from a fresh boot (`chromatic_emulator_run`
 with `restart:true` and `recording:{}`). Note the `recordingSpan.sessionId`,
@@ -214,9 +253,10 @@ chromatic_playtest {"action":"bind","check":"T5","recording":"<recordingSpan.ses
   this chat from the current source.
 - Binding a check again replaces its binding and its result;
   `{"action":"unbind","check":"T3"}` removes both. When a check's words change
-  in the plan, its binding is `stale` and is not replayed: play the check again
-  and bind the new recording. The answer lists the open checks still `stale`
-  or `unbound`.
+  in the plan, its binding is `stale` and is not run: bind it again. The
+  answer lists the open checks still `stale` or `unbound`.
+
+### Running the plan
 
 After every rebuild, run them all instead of choosing what to replay:
 
@@ -232,8 +272,8 @@ it); `failed` (the replay showed something else: its `divergence` frame, the
 judged: a refused replay, a recording folder that now holds another attempt, a
 ROM in ROM debug mode). `evidence` holds the saved `expected`, `actual` and
 `end` images. A failure you caused on purpose (new art, a moved door) is not a
-regression: play that check again with `recording:{}` and bind the new
-recording. Each check is one replay that judges itself in the same call, so
+regression: bind that check again (its new reach steps, or a new recording).
+Each recorded check is one replay that judges itself in the same call, so
 nothing comes between; each replay ends the emulator session, and the last one
 stays open where it ended. When the run ended an attempt that was still being
 recorded, `endedSession` names it (it is kept, stopped). Nothing is kept when a
@@ -260,10 +300,8 @@ counts only when hermretro recorded what it was built from: rebuild after a
 file changed while it ran. After each `chromatic_rom_build` that left results
 on an earlier ROM, its `testPlan` names them (`staleResults`, and `notRun` for
 bound checks never replayed): run `chromatic_playtest {}` next. It names the
-checks no recording is bound to as `unbound`: play them recorded, note each
-one's `recordingSpan.sessionId`, `branchId` and `toActionIndex` where it
-passes, and bind each recording's checks in one call, so the next rebuild
-replays them. Only when the
+checks with no binding as `unbound`: bind each (its reach steps, or the
+recording that passed it), so the next rebuild runs them. Only when the
 user asked for the game as it is now, or a failure you could not fix (or a turn
 that built nothing) ends the turn, call the tool again with `unfinished`: the
 request or the reason in a few words. The Build card then marks the build
