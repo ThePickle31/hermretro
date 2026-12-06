@@ -135,7 +135,9 @@ def seed_benchmark() -> None:
     studio.call("wait", target="Add models", timeout=60)  # the page has read its store
     studio.call("type", text=BENCHMARK_PROMPT, target='textarea[aria-label="Prompt"]')
     studio.call("click", target="Add models")
+    studio.call("wait", target=studio.ENDPOINT, timeout=60)  # the catalog is read apart from the store
     studio.call("click", target=f'button:has-text("{studio.ENDPOINT}")')
+    studio.call("wait", target=BENCHMARK_MODELS[-1], timeout=30)
     for model in BENCHMARK_MODELS:
         studio.call("click", target=f'span.cs-b-mp-label >> text="{model}"')
     studio.call("click", target="Run")
@@ -144,6 +146,13 @@ def seed_benchmark() -> None:
         studio.call("wait", target="Export", timeout=600)  # offered once the batch has ended
     except studio.StudioError as error:
         raise studio.StudioError(f"seeding benchmark: the batch did not end ({error})") from error
+    ran = [
+        run["state"]
+        for record in (studio.HOME / studio.hermes.PLUGIN / "benchmark" / "batch").glob("*/batch.json")
+        for run in json.loads(record.read_text(encoding="utf-8"))["runs"]
+    ]
+    if sorted(ran) != ["incomplete", "incomplete"]:  # each run's scripted turn ran; no test plan, so not finished
+        raise studio.StudioError(f"seeding benchmark: the batch's runs ended {ran}, not as two scripted turns")
 
 
 def seed(desktop: Path) -> None:

@@ -184,24 +184,18 @@ def create(desktop: Path) -> None:
     (HOME / "plugins").mkdir(exist_ok=True)
     (HOME / "plugins" / hermes.PLUGIN).symlink_to(TOP, target_is_directory=True)
     run_hermes("plugins", "enable", hermes.PLUGIN)
-    url, endpoint = f"http://127.0.0.1:{ports['model']}/v1", f"providers.{ENDPOINT}"
     for home in (HOME, PROFILE):
         for key, value in (
             ("model.provider", "custom"),
             ("model.default", "script"),
-            ("model.base_url", url),
+            ("model.base_url", f"http://127.0.0.1:{ports['model']}/v1"),
             ("model.context_length", "128000"),
-            # The same model again under a name, for benchmark batches (which refuse the unnamed endpoint).
-            (f"{endpoint}.api", f"http://127.0.0.1:{ports['model']}/benchmark/v1"),  # its own address
-            (f"{endpoint}.api_key", "sandbox"),
-            (f"{endpoint}.transport", "chat_completions"),
-            (f"{endpoint}.default_model", "script"),
-            (f"{endpoint}.context_length", "128000"),
             ("auxiliary.title_generation.enabled", "false"),
         ):
             run_hermes("config", "set", key, value, home=home)
         with (home / ".env").open("a", encoding="utf-8") as env_file:
             env_file.write("OPENAI_API_KEY=sandbox\n")  # the custom endpoint wants a key; the model ignores it
+    name_endpoint(ports["model"])
     for key, value in (("webapp.enabled", "true"), ("webapp.port", str(ports["webapp"])), ("onboarding.run", "false")):
         run_hermes("config", "set", key, value)
     # The toolchain (2.4 GB) is the real one's, read through a link; the sandbox's own install records stay in its
@@ -211,8 +205,27 @@ def create(desktop: Path) -> None:
     if toolchain.is_dir():
         (HOME / hermes.PLUGIN / ".cache" / "toolchain").symlink_to(toolchain, target_is_directory=True)
     (SANDBOX / "model.port").write_text(str(ports["model"]), encoding="utf-8")
-    CONFIG.write_text(json.dumps({"ports": ports, "token": secrets.token_urlsafe(24)}, indent=2), encoding="utf-8")
+    write_settings({"ports": ports, "token": secrets.token_urlsafe(24), "endpoint": ENDPOINT})
+
+
+def write_settings(body: dict) -> None:
+    CONFIG.write_text(json.dumps(body, indent=2), encoding="utf-8")
     os.chmod(CONFIG, 0o600)
+
+
+def name_endpoint(port: int) -> None:
+    """The scripted model again under a name, for benchmark batches (which refuse the unnamed endpoint), at its own
+    address: Hermes folds two endpoints at one address into one."""
+    endpoint = f"providers.{ENDPOINT}"
+    for home in (HOME, PROFILE):
+        for key, value in (
+            (f"{endpoint}.api", f"http://127.0.0.1:{port}/benchmark/v1"),
+            (f"{endpoint}.api_key", "sandbox"),
+            (f"{endpoint}.transport", "chat_completions"),
+            (f"{endpoint}.default_model", "script"),
+            (f"{endpoint}.context_length", "128000"),
+        ):
+            run_hermes("config", "set", key, value, home=home)
 
 
 # -- processes ----------------------------------------------------------------------------------------------------
@@ -349,6 +362,11 @@ def up(desktop: Path, sync: bool = True) -> None:
     if link.is_symlink() and link.resolve() != TOP.resolve():
         hermes.point(link, TOP)  # a mockup round that stopped early left its overlay linked
     ports = settings()["ports"]
+    renamed = settings().get("endpoint") != ENDPOINT  # a sandbox made before the named endpoint
+    if renamed:
+        stop("gateway")
+        name_endpoint(ports["model"])
+        write_settings({**settings(), "endpoint": ENDPOINT})
     # A no-op (about a second) when the Webapp matches the Hermes on disk; the first build takes a few minutes.
     run_hermes("webapp", "--build-only", timeout=1800)
     backend = studio_sync.stamp(studio_sync.BACKEND, desktop)
@@ -358,6 +376,9 @@ def up(desktop: Path, sync: bool = True) -> None:
         print("the backend, Hermes or the flags changed since the sandbox's gateway started: restarting it")
         stop("gateway")
         stop_broker()
+    model = studio_sync.stamp(("tools/dev/script_model.py",), desktop)
+    if alive("model") and tracked().get("model", {}).get("code") != model:
+        stop("model")
     if not alive("model"):
         names = [
             f"GAMES={HOME / hermes.PLUGIN / 'games'}",
@@ -365,14 +386,16 @@ def up(desktop: Path, sync: bool = True) -> None:
             f"ENGINE={TOP / 'engine'}",
         ]
         start(
-            "model", [sys.executable, str(HERE / "script_model.py"), str(SANDBOX / "model.port"), str(SCRIPTS), *names]
+            "model",
+            [sys.executable, str(HERE / "script_model.py"), str(SANDBOX / "model.port"), str(SCRIPTS), *names],
+            record={"code": model},
         )
     if not alive("gateway"):
         start(
             "gateway", ["hermes", "gateway", "run", "--external-supervisor"], record={"code": backend, "flags": flags()}
         )
     wait_for(lambda: answers(f"http://127.0.0.1:{ports['webapp']}/"), "the sandbox's gateway")
-    if alive("browser") and (moved or restarted):
+    if alive("browser") and (moved or restarted or renamed):
         call("reload")
     if not alive("browser"):
         (SANDBOX / "browser.port").unlink(missing_ok=True)
