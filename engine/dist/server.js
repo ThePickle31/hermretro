@@ -64905,7 +64905,7 @@ var emulatorSchemas = {
       external_exports.object({ scene: watchedScene, variableNames: watchedVariables.optional() }).strict(),
       external_exports.object({ scene: watchedScene.optional(), variableNames: watchedVariables }).strict()
     ]).optional().describe(
-      "Report what changed during the step in events, each with its frame: the scene, variables or both, the first 32 (eventsTruncated:true after). Needs source mode."
+      "Report what changed during the step in events, each with its frame: the scene, variables or both, the first 31 and the last (eventsTruncated:true when more changed). Needs source mode."
     ),
     ...emulatorImageOptions
   }).strict(),
@@ -65489,13 +65489,14 @@ function routeSteps(inputs) {
 }
 async function play(service, compiled, plan, inputs, signal) {
   const end = plan.frame + totalFrames(inputs);
-  const played = { start: plan.frame, frame: plan.frame, spans: [], milestones: [] };
+  const played = { start: plan.frame, frame: plan.frame, spans: [], milestones: [], truncated: false };
   const steps = routeSteps(inputs);
   for (const [index, step] of steps.entries()) {
     let result;
     try {
       result = await service.playStep({ inputs: step }, signal, plan.watch);
     } catch (error62) {
+      confirm2(played, error62?.execution);
       return outcome("failed", played, stepFailure(error62, played, !service.active));
     }
     record2(played, result, compiled);
@@ -65505,10 +65506,14 @@ async function play(service, compiled, plan, inputs, signal) {
   return outcome("reached", played);
 }
 function record2(played, result, compiled) {
-  played.frame = result.frame;
-  if (result.recordingSpan !== void 0) played.spans.push(result.recordingSpan);
+  confirm2(played, result);
   played.milestones.push(...compiled.milestones(result.watch.events));
+  played.truncated ||= result.watch.eventsTruncated === true;
   played.sample = result.samples.at(-1);
+}
+function confirm2(played, { frame: frame3, confirmedPrefix, recordingSpan } = {}) {
+  played.frame = frame3 ?? confirmedPrefix?.frame ?? played.frame;
+  if (recordingSpan !== void 0) played.spans.push(recordingSpan);
 }
 function divergence(result, { compiled, plan, end, last }) {
   const stopped = result.watch.stopped;
@@ -65523,11 +65528,10 @@ function divergence(result, { compiled, plan, end, last }) {
 function stepFailure(error62, played, lost) {
   const code = typeof error62?.code === "string" ? error62.code : "EMULATOR_STEP_FAILED";
   const message2 = (error62 instanceof Error ? error62.message : String(error62)).slice(0, 2e3);
-  const recorded = played.spans.length > 0 || error62?.execution?.recordingSpan !== void 0;
   return {
     failure: { code, error: message2 },
     ...error62?.execution === void 0 ? {} : { execution: error62.execution },
-    ...lost ? { session: lostSession2(recorded) } : {}
+    ...lost ? { session: lostSession2(played.spans.length > 0) } : {}
   };
 }
 function lostSession2(recorded) {
@@ -65537,24 +65541,37 @@ function lostSession2(recorded) {
     recovery: recorded ? "The recording kept the steps that ran (recordingSpan) and ends interrupted. emulator_run starts a new session." : "emulator_run starts a new session."
   };
 }
-function outcome(status, { start, frame: frame3, spans, milestones, sample }, details = {}) {
+function outcome(status, { start, frame: frame3, spans, milestones, truncated, sample }, details = {}) {
+  const cut = milestones.length > MAX_EMULATOR_WATCH_EVENTS;
   return {
     status,
     frame: frame3,
     advancedFrames: frame3 - start,
-    ...spans.length ? { recordingSpan: { ...spans[0], toActionIndex: spans.at(-1).toActionIndex } } : {},
-    milestones: milestones.slice(0, MAX_EMULATOR_WATCH_EVENTS),
+    ...spans.length ? { recordingSpan: joinedSpan(spans) } : {},
+    milestones: cut ? [...milestones.slice(0, MAX_EMULATOR_WATCH_EVENTS - 1), milestones.at(-1)] : milestones,
+    ...cut || truncated ? { milestonesTruncated: true } : {},
     ...details,
     ...sample === void 0 ? {} : { sample }
+  };
+}
+function joinedSpan(spans) {
+  const { toActionIndex, toFrame, prefixPin } = spans.at(-1);
+  return {
+    ...spans[0],
+    toActionIndex,
+    toFrame,
+    prefixPin,
+    emptyInterval: spans.every((span) => span.emptyInterval)
   };
 }
 function best({ scene, frame: frame3, player: player2 }, compiled) {
   return { ...compiled.scene(scene), frames: frame3, ...player2 === void 0 ? {} : { player: player2 } };
 }
-function routeMargins({ survivalRate, trials, narrowestWindow, failures }, compiled, start) {
+function routeMargins({ survivalRate, trials, complete, narrowestWindow, failures }, compiled, start) {
   return {
     ...survivalRate === void 0 ? {} : { survivalRate },
     trials,
+    complete,
     ...narrowestWindow === void 0 ? {} : {
       narrowestWindow: {
         frames: narrowestWindow.frames,

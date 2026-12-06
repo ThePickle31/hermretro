@@ -19,7 +19,18 @@ const SYMBOLS = {
 const GOAL = { scene: "Hall" };
 const AVOID = [{ variable: "Lives", below: 3 }];
 const START = 100;
-const SPAN = (from, to) => ({ sessionId: "a".repeat(32), branchId: "branch-0001", fromActionIndex: from, toActionIndex: to });
+const pin = (events) => ({ eventCount: events, byteLength: events * 100, sha256: String(events).padStart(64, "0") });
+const SPAN = (from, to, fromFrame, toFrame) => ({
+  sessionId: "a".repeat(32),
+  branchId: "branch-0001",
+  fromActionIndex: from,
+  toActionIndex: to,
+  fromFrame,
+  toFrame,
+  fromPrefixPin: pin(from),
+  prefixPin: pin(to),
+  emptyInterval: from === to,
+});
 
 function sample(frame) {
   const png = PNG.sync.write(new PNG({ width: 160, height: 144 }));
@@ -36,6 +47,7 @@ const FOUND = {
   margins: {
     survivalRate: 0.5,
     trials: 4,
+    complete: true,
     narrowestWindow: { frames: 1, frame: 3_000, scene: HALL },
     failures: [{ scene: HALL, x: 32, y: 48, stop: 0, count: 3 }],
   },
@@ -84,7 +96,7 @@ function reachTool(plan, steps = []) {
   return { call, seen };
 }
 
-function played(start, inputs, { stopped, events = [], span } = {}) {
+function played(start, inputs, { stopped, events = [], truncated, span } = {}) {
   const frames = inputs.reduce((total, input) => total + input.frames, 0);
   const frame = stopped?.frame ?? start + frames;
   return {
@@ -92,19 +104,19 @@ function played(start, inputs, { stopped, events = [], span } = {}) {
     frame,
     advancedFrames: frame - start,
     samples: [sample(frame)],
-    watch: { ...(stopped ? { stopped } : {}), events },
+    watch: { ...(stopped ? { stopped } : {}), events, ...(truncated ? { eventsTruncated: true } : {}) },
     ...(span ? { recordingSpan: span } : {}),
   };
 }
 
 test("a route found is played in steps and reported reached, with its milestones, span and margins by name", async () => {
   const { call, seen } = reachTool(FOUND, [
-    (inputs) => played(START, inputs, { span: SPAN(4, 5) }),
+    (inputs) => played(START, inputs, { span: SPAN(4, 6, START, START + 3_600) }),
     (inputs) =>
       played(START + 3_600, inputs, {
         stopped: { stop: 1, frame: START + 3_700, inputIndex: 0 },
         events: [{ frame: START + 3_700, probe: 1, value: HALL }],
-        span: SPAN(6, 8),
+        span: SPAN(6, 7, START + 3_600, START + 3_700),
       }),
   ]);
   const result = await call({});
@@ -121,13 +133,14 @@ test("a route found is played in steps and reported reached, with its milestones
   assert.equal(facts.status, "reached");
   assert.equal(facts.frame, START + 3_700);
   assert.equal(facts.advancedFrames, 3_700);
-  assert.deepEqual(facts.recordingSpan, SPAN(4, 8));
+  assert.deepEqual(facts.recordingSpan, SPAN(4, 7, START, START + 3_700));
   assert.deepEqual(facts.milestones, [{ frame: START + 3_700, scene: "Hall", symbol: "scene_hall" }]);
   assert.deepEqual(facts.route, { frames: 3_700, inputs: 2 });
   assert.deepEqual(facts.search, { ms: 1_200, emulatedFrames: 40_000 });
   assert.deepEqual(facts.margins, {
     survivalRate: 0.5,
     trials: 4,
+    complete: true,
     narrowestWindow: { frames: 1, frame: START + 3_000, scene: "Hall", symbol: "scene_hall" },
     failures: [{ scene: "Hall", symbol: "scene_hall", x: 32, y: 48, avoid: AVOID[0], count: 3 }],
   });
@@ -137,7 +150,11 @@ test("a route found is played in steps and reported reached, with its milestones
 
 test("an avoid met in the play stops it diverged, at the avoid's frame, without margins", async () => {
   const { call, seen } = reachTool(FOUND, [
-    (inputs) => played(START, inputs, { stopped: { stop: 0, frame: START + 900, inputIndex: 0 }, span: SPAN(4, 5) }),
+    (inputs) =>
+      played(START, inputs, {
+        stopped: { stop: 0, frame: START + 900, inputIndex: 0 },
+        span: SPAN(4, 5, START, START + 900),
+      }),
   ]);
   const facts = (await call({ includeImages: false })).structuredContent;
   assert.equal(seen.steps.length, 1);
@@ -147,20 +164,58 @@ test("an avoid met in the play stops it diverged, at the avoid's frame, without 
   assert.equal(facts.margins, undefined);
 });
 
-test("a step that fails stops the play, keeping the steps before it, its receipt and the session's loss", async () => {
-  const failure = Object.assign(new EmulatorError("The emulator worker timed out"), {
-    lost: true,
-    execution: { status: "unknown", requestedFrames: 800 },
-  });
-  const { call } = reachTool(FOUND, [(inputs) => played(START, inputs, { span: SPAN(4, 5) }), () => failure]);
+test("a step that fails stops the play, with the frames and span it confirmed, its receipt and the session's loss", async () => {
+  const execution = {
+    status: "known-partial",
+    requestedFrames: 100,
+    startFrame: START + 3_600,
+    frame: START + 3_640,
+    advancedFrames: 40,
+    recordingSpan: SPAN(6, 7, START + 3_600, START + 3_640),
+  };
+  const failure = Object.assign(new EmulatorError("The emulator worker stopped"), { lost: true, execution });
+  const { call } = reachTool(FOUND, [
+    (inputs) => played(START, inputs, { span: SPAN(4, 6, START, START + 3_600) }),
+    () => failure,
+  ]);
   const facts = (await call({})).structuredContent;
   assert.equal(facts.status, "failed");
-  assert.equal(facts.frame, START + 3_600);
-  assert.deepEqual(facts.recordingSpan, SPAN(4, 5));
-  assert.deepEqual(facts.failure, { code: "EMULATOR_STEP_FAILED", error: "The emulator worker timed out" });
-  assert.deepEqual(facts.execution, { status: "unknown", requestedFrames: 800 });
+  assert.equal(facts.frame, START + 3_640);
+  assert.equal(facts.advancedFrames, 3_640);
+  assert.deepEqual(facts.recordingSpan, SPAN(4, 7, START, START + 3_640));
+  assert.deepEqual(facts.failure, { code: "EMULATOR_STEP_FAILED", error: "The emulator worker stopped" });
+  assert.deepEqual(facts.execution, execution);
   assert.equal(facts.session.status, "lost");
   assert.equal(facts.session.recording, "interrupted");
+});
+
+test("a first step that fails after running counts the frames it confirmed and leaves the rest unknown", async () => {
+  const execution = {
+    status: "unknown",
+    requestedFrames: 3_600,
+    confirmedPrefix: { startFrame: START, frame: START + 250, advancedFrames: 250 },
+  };
+  const failure = Object.assign(new EmulatorError("The emulator worker timed out"), { lost: true, execution });
+  const facts = (await reachTool(FOUND, [() => failure]).call({})).structuredContent;
+  assert.equal(facts.status, "failed");
+  assert.equal(facts.frame, START + 250);
+  assert.equal(facts.advancedFrames, 250);
+  assert.equal(facts.recordingSpan, undefined);
+  assert.deepEqual(facts.execution, execution);
+  assert.equal(facts.session.recording, "none");
+});
+
+test("milestones cut at their limit keep the goal's and say so, as do a step's own", async () => {
+  const ticks = (count) => Array.from({ length: count }, (_, index) => ({ frame: START + index + 1, probe: 0, value: index }));
+  const goal = { frame: START + 3_700, probe: 1, value: HALL };
+  const { call } = reachTool(FOUND, [
+    (inputs) => played(START, inputs, { events: ticks(32), truncated: true }),
+    (inputs) => played(START + 3_600, inputs, { stopped: { stop: 1, frame: START + 3_700, inputIndex: 0 }, events: [goal] }),
+  ]);
+  const facts = (await call({})).structuredContent;
+  assert.equal(facts.milestones.length, 32);
+  assert.deepEqual(facts.milestones.at(-1), { frame: START + 3_700, scene: "Hall", symbol: "scene_hall" });
+  assert.equal(facts.milestonesTruncated, true);
 });
 
 test("a goal not found plays nothing and names the best progress", async () => {

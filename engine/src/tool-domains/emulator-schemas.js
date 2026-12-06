@@ -137,7 +137,7 @@ export const emulatorSchemas = {
         ])
         .optional()
         .describe(
-          "Report what changed during the step in events, each with its frame: the scene, variables or both, the first 32 (eventsTruncated:true after). Needs source mode.",
+          "Report what changed during the step in events, each with its frame: the scene, variables or both, the first 31 and the last (eventsTruncated:true when more changed). Needs source mode.",
         ),
       ...emulatorImageOptions,
     })

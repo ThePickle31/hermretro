@@ -22,7 +22,8 @@ holds every change since ModRetro's 1.0.34.
 
 - src/debug/reach-goal.js, src/emulator/emulator-reach.js, src/tool-domains/emulator-reach.js,
   scripts/emulator_worker.py: emulator_reach searches a copy of the running game for inputs that reach a goal
-  (reach_plan) and plays the route as watched steps; the step watch gains level stops and an actor touch term
+  (reach_plan) and plays the route as watched steps; the step watch gains level stops and an actor touch term,
+  and keeps the last event past its cap
 
 ## 2.0.69
 

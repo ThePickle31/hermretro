@@ -214,6 +214,20 @@ class ChatState(unittest.TestCase):
         self.assertIn(f"Emulator: frame 6400 of {ROM}", text)
         self.assertIn(f"Recording: {RECORDING} (session {SESSION}, branch-0002, recording).", text)
 
+    def test_a_reach_that_lost_the_session_leaves_no_emulator_and_its_recording_interrupted(self):
+        self.played()
+        failed = {
+            "status": "failed",
+            "frame": 6400,
+            "recordingSpan": {"sessionId": SESSION, "branchId": "branch-0001"},
+            "session": {"status": "lost", "recording": "interrupted"},
+        }
+        self.engine("emulator_reach", failed)
+        chat_state.compacted(session_id="s1", kind="summarize")
+        text = self.note()
+        self.assertNotIn("Emulator:", text)
+        self.assertIn(f"Recording: {RECORDING} (session {SESSION}, branch-0001, interrupted).", text)
+
     def test_reading_an_older_attempt_leaves_the_live_one(self):
         self.played()
         older = recording("failed", "branch-0003", "/games/Lantern/artifacts/playtests/session-0", "b" * 32)

@@ -96,13 +96,14 @@ export function routeSteps(inputs) {
 
 async function play(service, compiled, plan, inputs, signal) {
   const end = plan.frame + totalFrames(inputs);
-  const played = { start: plan.frame, frame: plan.frame, spans: [], milestones: [] };
+  const played = { start: plan.frame, frame: plan.frame, spans: [], milestones: [], truncated: false };
   const steps = routeSteps(inputs);
   for (const [index, step] of steps.entries()) {
     let result;
     try {
       result = await service.playStep({ inputs: step }, signal, plan.watch);
     } catch (error) {
+      confirm(played, error?.execution);
       return outcome("failed", played, stepFailure(error, played, !service.active));
     }
     record(played, result, compiled);
@@ -113,10 +114,15 @@ async function play(service, compiled, plan, inputs, signal) {
 }
 
 function record(played, result, compiled) {
-  played.frame = result.frame;
-  if (result.recordingSpan !== undefined) played.spans.push(result.recordingSpan);
+  confirm(played, result);
   played.milestones.push(...compiled.milestones(result.watch.events));
+  played.truncated ||= result.watch.eventsTruncated === true;
   played.sample = result.samples.at(-1);
+}
+
+function confirm(played, { frame, confirmedPrefix, recordingSpan } = {}) {
+  played.frame = frame ?? confirmedPrefix?.frame ?? played.frame;
+  if (recordingSpan !== undefined) played.spans.push(recordingSpan);
 }
 
 function divergence(result, { compiled, plan, end, last }) {
@@ -133,11 +139,10 @@ function divergence(result, { compiled, plan, end, last }) {
 function stepFailure(error, played, lost) {
   const code = typeof error?.code === "string" ? error.code : "EMULATOR_STEP_FAILED";
   const message = (error instanceof Error ? error.message : String(error)).slice(0, 2_000);
-  const recorded = played.spans.length > 0 || error?.execution?.recordingSpan !== undefined;
   return {
     failure: { code, error: message },
     ...(error?.execution === undefined ? {} : { execution: error.execution }),
-    ...(lost ? { session: lostSession(recorded) } : {}),
+    ...(lost ? { session: lostSession(played.spans.length > 0) } : {}),
   };
 }
 
@@ -151,15 +156,28 @@ function lostSession(recorded) {
   };
 }
 
-function outcome(status, { start, frame, spans, milestones, sample }, details = {}) {
+function outcome(status, { start, frame, spans, milestones, truncated, sample }, details = {}) {
+  const cut = milestones.length > MAX_EMULATOR_WATCH_EVENTS;
   return {
     status,
     frame,
     advancedFrames: frame - start,
-    ...(spans.length ? { recordingSpan: { ...spans[0], toActionIndex: spans.at(-1).toActionIndex } } : {}),
-    milestones: milestones.slice(0, MAX_EMULATOR_WATCH_EVENTS),
+    ...(spans.length ? { recordingSpan: joinedSpan(spans) } : {}),
+    milestones: cut ? [...milestones.slice(0, MAX_EMULATOR_WATCH_EVENTS - 1), milestones.at(-1)] : milestones,
+    ...(cut || truncated ? { milestonesTruncated: true } : {}),
     ...details,
     ...(sample === undefined ? {} : { sample }),
+  };
+}
+
+function joinedSpan(spans) {
+  const { toActionIndex, toFrame, prefixPin } = spans.at(-1);
+  return {
+    ...spans[0],
+    toActionIndex,
+    toFrame,
+    prefixPin,
+    emptyInterval: spans.every((span) => span.emptyInterval),
   };
 }
 
@@ -167,10 +185,11 @@ function best({ scene, frame, player }, compiled) {
   return { ...compiled.scene(scene), frames: frame, ...(player === undefined ? {} : { player }) };
 }
 
-function routeMargins({ survivalRate, trials, narrowestWindow, failures }, compiled, start) {
+function routeMargins({ survivalRate, trials, complete, narrowestWindow, failures }, compiled, start) {
   return {
     ...(survivalRate === undefined ? {} : { survivalRate }),
     trials,
+    complete,
     ...(narrowestWindow === undefined
       ? {}
       : {

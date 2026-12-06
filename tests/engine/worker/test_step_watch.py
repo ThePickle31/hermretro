@@ -188,12 +188,13 @@ class StepWatchTests(unittest.TestCase):
         )
         self.assertEqual(result["watch"]["stopped"]["frame"], 30)
 
-    def test_each_watched_change_is_logged_with_its_frame_up_to_the_limit(self):
+    def test_each_watched_change_is_logged_with_its_frame_the_first_and_the_last_past_the_limit(self):
         game = StandInGame(lambda frame, memory: memory.write(LIVES, frame, 2))
         result = self.play(game, inputs(([], 40)), {"probes": [probe(LIVES, 2, True)], "logs": [0]})
         events = result["watch"]["events"]
         self.assertEqual(len(events), worker_module.MAX_WATCH_EVENTS)
         self.assertEqual(events[:2], [{"frame": 1, "probe": 0, "value": 1}, {"frame": 2, "probe": 0, "value": 2}])
+        self.assertEqual(events[-2:], [{"frame": 31, "probe": 0, "value": 31}, {"frame": 40, "probe": 0, "value": 40}])
         self.assertTrue(result["watch"]["eventsTruncated"])
         self.assertNotIn("stopped", result["watch"])
         self.assertEqual(result["frame"], 40)

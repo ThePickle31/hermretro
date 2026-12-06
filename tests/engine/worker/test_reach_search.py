@@ -63,6 +63,12 @@ class StandInGame:
         self.pressed.append(("release", button))
         self.held.discard(button)
 
+    def set_emulation_speed(self, _speed: int) -> None:
+        pass
+
+    def stop(self, save: bool) -> None:
+        assert save is False
+
     def save_state(self, buffer: io.BytesIO) -> None:
         state = {"frame": self.frame_count, "wram": sorted(self.wram.items()), "held": sorted(self.held)}
         buffer.write(json.dumps(state).encode())
@@ -94,6 +100,40 @@ def oil_on_a(game: StandInGame) -> None:
     game.write(SCENE, HALL, 3)
     if "a" in game.held:
         game.write(OIL, 1, 2)
+
+
+def lives_lost_on(frame: int):
+    def script(game: StandInGame) -> None:
+        corridor(game)
+        if game.frame_count == frame:
+            game.write(LIVES, 2, 2)
+
+    return script
+
+
+def anything_held_on_frame_one(game: StandInGame) -> None:
+    corridor(game)
+    if game.frame_count == 1 and game.held:
+        game.write(LIVES, 2, 2)
+
+
+def oil_on_a_on_frame_one(game: StandInGame) -> None:
+    game.write(SCENE, HALL, 3)
+    if "a" in game.held and game.frame_count == 1:
+        game.write(OIL, 1, 2)
+
+
+def oil_on_a_past_ten_pixels(game: StandInGame) -> None:
+    corridor(game)
+    if "a" in game.held and game.read(PLAYER_X) >= 10 * 32:
+        game.write(OIL, 1, 2)
+
+
+def door_while_holding(buttons: set[str]):
+    def script(game: StandInGame) -> None:
+        game.write(SCENE, DOOR if buttons <= game.held else HALL, 3)
+
+    return script
 
 
 def new_game(script) -> StandInGame:
@@ -137,7 +177,7 @@ def reach_plan(stops: list[dict], avoids: int, *, watched=(LIVES_PROBE,), **fiel
 
 def search(game: StandInGame, plan: dict, *, limit: int = 36_000) -> worker_module.ReachSearch:
     worker_module.reach_request(plan)
-    watch = worker_module.StepWatch({key: plan["watch"][key] for key in ("probes", "stops")}, cgb=False)
+    watch = worker_module.StepWatch({**plan["watch"], "logs": []}, cgb=False)
     watch.start(game.memory)
     deadline = time.monotonic() + plan["budgetMs"] / 1000
     return worker_module.ReachSearch(game, plan, watch, set(), threading.Event(), limit=limit, deadline=deadline)
@@ -186,6 +226,49 @@ class ReachSearchTests(unittest.TestCase):
         self.assertEqual((answer["outcome"], answer["frames"]), ("found", 200))
         self.assertTrue(all(lives == 3 for _, _, lives in played_frames(patrolled, answer["inputs"])))
 
+    def test_an_avoid_on_a_survivals_last_frame_is_not_survived(self):
+        answer = search(new_game(anything_held_on_frame_one), reach_plan([LIVES_LOST], 1, survives=1)).run()
+        self.assertEqual((answer["outcome"], answer["frames"]), ("found", 1))
+        self.assertTrue(all(lives == 3 for _, _, lives in played_frames(anything_held_on_frame_one, answer["inputs"])))
+
+    def test_a_survival_is_checked_late_only_up_to_its_last_frame(self):
+        script = lives_lost_on(21)
+        answer = search(new_game(script), reach_plan([LIVES_LOST], 1, survives=20)).run()
+        self.assertEqual((answer["outcome"], answer["frames"]), ("found", 20))
+
+    def test_a_goal_that_two_frames_late_is_missed_is_not_a_route(self):
+        plan = reach_plan(
+            [level({"probe": 1, "op": "gt", "value": 0})], 0, watched=(probe(OIL, 2, True),), budgetMs=1_000
+        )
+        self.assertEqual(search(new_game(oil_on_a_on_frame_one), plan).run()["outcome"], "notFound")
+
+    def test_a_goal_past_the_input_limit_is_not_found(self):
+        plan = reach_plan(
+            [level({"probe": 1, "op": "gt", "value": 0})], 0, watched=(probe(OIL, 2, True),), budgetMs=1_000
+        )
+        with mock.patch.object(worker_module, "MAX_REACH_INPUTS", 1):
+            answer = search(new_game(oil_on_a_past_ten_pixels), plan).run()
+        self.assertEqual(answer["outcome"], "notFound")
+
+    def test_each_scene_type_presses_its_own_buttons(self):
+        for moves, buttons in (
+            ("topdown", {"b"}),
+            ("adventure", {"b"}),
+            ("shooter", {"b"}),
+            ("platform", {"down", "a"}),
+        ):
+            with self.subTest(moves):
+                plan = reach_plan([AT_DOOR], 0)
+                plan["search"]["moves"] = [{"scene": HALL, "moves": moves}]
+                answer = search(new_game(door_while_holding(buttons)), plan).run()
+                self.assertEqual(answer["outcome"], "found")
+                self.assertLessEqual(buttons, set(answer["inputs"][-1]["buttons"]))
+
+    def test_the_best_progress_counts_the_safe_frames_before_an_avoid(self):
+        answer = search(new_game(lives_lost_on(4)), reach_plan([LIVES_LOST, NOWHERE], 1, budgetMs=1_000)).run()
+        self.assertEqual((answer["outcome"], answer["reason"]), ("notFound", "everyBranchAvoided"))
+        self.assertEqual(answer["best"]["frame"], 3)
+
     def test_a_goal_never_reached_names_the_best_progress_and_why(self):
         answer = search(new_game(corridor), reach_plan([NOWHERE], 0, budgetMs=1_000)).run()
         self.assertEqual(answer["outcome"], "notFound")
@@ -196,7 +279,7 @@ class ReachSearchTests(unittest.TestCase):
     def test_a_route_is_never_longer_than_the_room_it_has(self):
         answer = search(new_game(corridor), reach_plan([AT_DOOR], 0, budgetMs=1_500), limit=50).run()
         self.assertEqual(answer["outcome"], "notFound")
-        self.assertLessEqual(answer["best"]["frame"], 50)
+        self.assertEqual(answer["best"]["frame"], 50)
 
     def test_toward_names_the_best_progress_by_the_side_it_heads_to(self):
         start = 50
@@ -218,12 +301,28 @@ class ReachSearchTests(unittest.TestCase):
         self.assertIn(margins["narrowestWindow"]["frames"], range(5))
         self.assertTrue(all(failure["stop"] == 0 for failure in margins["failures"]))
 
+    def test_an_input_too_short_to_start_late_is_never_counted_as_late(self):
+        plan = reach_plan([level({"probe": 1, "op": "gt", "value": 0})], 0, watched=(probe(OIL, 2, True),))
+        reach = search(new_game(oil_on_a), plan)
+        margins = worker_module.RouteMargins(reach, [(frozenset({"a"}), 1)]).measure(reach.scratch.save())
+        self.assertEqual((margins["survivalRate"], margins["complete"]), (1, True))
+        self.assertNotIn("narrowestWindow", margins)
+
+    def test_margins_stop_at_the_budget_and_the_route_is_still_answered(self):
+        reach = search(new_game(patrolled), reach_plan([LIVES_LOST, AT_DOOR], 1, margins=True))
+        root = reach.scratch.save()
+        reach.scratch.deadline = time.monotonic()
+        answer = reach.found(worker_module.extended(None, [(frozenset({"right"}), 120)]), root)
+        self.assertEqual(answer["inputs"], [{"buttons": ["right"], "frames": 120}])
+        self.assertEqual((answer["margins"]["complete"], answer["margins"]["trials"]), (False, 0))
+
 
 class ScratchTests(unittest.TestCase):
+    def reach(self, script) -> worker_module.ReachSearch:
+        return search(new_game(script), reach_plan([LIVES_LOST, AT_DOOR], 1))
+
     def scratch(self, script) -> worker_module.Scratch:
-        game = new_game(script)
-        reach = search(game, reach_plan([LIVES_LOST, AT_DOOR], 1))
-        return reach.scratch
+        return self.reach(script).scratch
 
     def test_a_move_that_works_on_time_but_not_two_frames_late_is_refused(self):
         def hazard(game: StandInGame) -> None:
@@ -231,12 +330,12 @@ class ScratchTests(unittest.TestCase):
             if "right" in game.held and game.frame_count in (9, 10):
                 game.write(LIVES, 2, 2)
 
-        scratch = self.scratch(hazard)
-        origin = scratch.save()
+        reach = self.reach(hazard)
+        origin = worker_module.Checkpoint(reach.scratch.save(), None)
         walk = worker_module.Move(((frozenset({"right"}), 8),))
-        outcome, played = scratch.play(walk, None)
+        outcome, played = reach.scratch.play(walk, None)
         self.assertEqual((outcome, played), ("clear", [(frozenset({"right"}), 8)]))
-        self.assertFalse(scratch.reacts(origin, [(walk, played)]))
+        self.assertFalse(reach.reacts(origin, [(walk, played)], False))
 
     def test_a_move_stops_where_its_room_ends(self):
         scratch = self.scratch(corridor)
@@ -254,6 +353,37 @@ class ScratchTests(unittest.TestCase):
         self.assertEqual(scratch.held, frozenset({"right"}))
         self.assertEqual(len(scratch.emulator.pressed), pressed)
         self.assertEqual(scratch.emulator.held, {"right"})
+
+
+PLAYER_SLOT = 0xC300
+PICKUP_SLOT = 0xC338
+ACTIVE_ONLY = 0x20
+
+
+def actor(game: StandInGame, slot: int, x_pixels: int, flags: int) -> None:
+    game.write(slot, flags)
+    game.write(slot + 1, x_pixels * 32, 2)
+    game.write(slot + 3, 64 * 32, 2)
+    for offset, bound in zip((6, 8, 10, 12), (0, 16 * 32 - 1, 0, 8 * 32 - 1), strict=True):
+        game.write(slot + offset, bound, 2)
+
+
+class ActorTouchTests(unittest.TestCase):
+    def touching(self, pickup_x: int, flags: int) -> bool:
+        game = new_game(corridor)
+        actor(game, PLAYER_SLOT, 40, ACTIVE_ONLY | 0x08)
+        actor(game, PICKUP_SLOT, pickup_x, flags)
+        touch = level({"op": "touches", "actor": PICKUP_SLOT, "player": PLAYER_SLOT})
+        watch = worker_module.StepWatch({"probes": [probe(SCENE, 3)], "stops": [touch]}, cgb=False)
+        watch.start(game.memory)
+        return watch.holding[0]
+
+    def test_a_pickup_that_stopped_the_player_beside_it_and_turned_its_collision_off_is_touched(self):
+        self.assertTrue(self.touching(56, ACTIVE_ONLY))
+
+    def test_an_actor_two_pixels_away_or_inactive_is_not_touched(self):
+        self.assertFalse(self.touching(58, ACTIVE_ONLY))
+        self.assertFalse(self.touching(56, 0x08))
 
 
 class StatePoolTests(unittest.TestCase):
@@ -308,6 +438,14 @@ class ReachPlanTests(unittest.TestCase):
         worker.controller_dirty = False
         worker.recording = None
         self.worker = worker
+
+    def test_a_survival_with_no_avoid_is_searched_and_found(self):
+        plan = reach_plan([], 0, survives=30)
+        del plan["watch"]["stops"]
+        with mock.patch.object(worker_module, "create_pyboy", return_value=new_game(corridor)):
+            answer = self.worker.reach_plan(plan)
+        self.assertEqual((answer["outcome"], answer["frames"]), ("found", 30))
+        self.assertEqual(self.game.frame_count, 0)
 
     def test_a_goal_already_true_is_found_with_no_frames(self):
         self.game.write(SCENE, DOOR, 3)

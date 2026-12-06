@@ -48,7 +48,8 @@ MAX_REACH_FRAMES = 36_000
 MAX_REACH_INPUTS = 1_024
 MAX_REACH_BUDGET_MS = 120_000
 ACTOR_TOUCH_BYTES = 14
-ACTOR_COLLIDES = 0x08 | 0x20
+ACTOR_ACTIVE = 0x20
+ACTOR_CONTACT_SUBPIXELS = 32
 MAX_OAM_OBJECTS = 40
 # The four APU channels: name, NR52 status bit, envelope or output-level register (offset from NR10 at 0xFF10).
 APU_CHANNELS = (("pulse1", 0, 0x02), ("pulse2", 1, 0x07), ("wave", 2, 0x0C), ("noise", 3, 0x11))
@@ -276,6 +277,10 @@ class RecordingLimitError(RuntimeError):
 
 
 class SessionCancelled(RuntimeError):
+    pass
+
+
+class ReachOutOfTime(Exception):
     pass
 
 
@@ -1296,12 +1301,14 @@ class StepWatch:
 
     def touches(self, memory: Any, term: dict[str, Any]) -> bool:
         actor = wram_bytes(memory, term["actor"], ACTOR_TOUCH_BYTES, self.cgb)
-        if actor[0] & ACTOR_COLLIDES != ACTOR_COLLIDES:
+        if not actor[0] & ACTOR_ACTIVE:
             return False
         left, right, top, bottom = actor_box(actor)
         player_left, player_right, player_top, player_bottom = actor_box(
             wram_bytes(memory, term["player"], ACTOR_TOUCH_BYTES, self.cgb))
-        return not (left > player_right or right < player_left or top > player_bottom or bottom < player_top)
+        gap = ACTOR_CONTACT_SUBPIXELS
+        return not (left > player_right + gap or right + gap < player_left
+                    or top > player_bottom + gap or bottom + gap < player_top)
 
     def holds(self, terms: list[dict[str, Any]], values: list[int], before: list[int], memory: Any) -> bool:
         return all(
@@ -1326,10 +1333,10 @@ class StepWatch:
         values = self.read(memory)
         for index in self.logs:
             if values[index] != self.values[index]:
-                if len(self.events) < MAX_WATCH_EVENTS:
-                    self.events.append({"frame": frame, "probe": index, "value": values[index]})
-                else:
+                if len(self.events) == MAX_WATCH_EVENTS:
+                    self.events.pop()
                     self.truncated = True
+                self.events.append({"frame": frame, "probe": index, "value": values[index]})
         holding = [self.stop_holds(stop, values, self.values, held, memory)
                    for stop, held in zip(self.stops, self.holding, strict=True)]
         for index, (stop, now, before) in enumerate(zip(self.stops, holding, self.holding, strict=True)):
@@ -1382,14 +1389,16 @@ REACH_STRAIGHT = (("up",), ("down",), ("left",), ("right",))
 REACH_DIAGONAL = (("up", "left"), ("up", "right"), ("down", "left"), ("down", "right"))
 REACH_WAITS = (Move((held_for(12),)), Move((held_for(40),)))
 REACH_TAP_A = Move((held_for(4, "a"), held_for(8)))
+REACH_TAP_B = Move((held_for(4, "b"), held_for(8)))
+REACH_DROP = Move((held_for(4, "a", "down"),), frozenset())
 REACH_MOVES = {
     "platform": (*reach_walks((("right",),), (8, 24)), *reach_walks((("left",),), (12,)), *reach_jumps(),
-                 *REACH_WAITS, REACH_TAP_A),
-    "topdown": (*reach_walks(REACH_STRAIGHT, (8, 24)), *REACH_WAITS, REACH_TAP_A),
+                 *REACH_WAITS, REACH_TAP_A, REACH_DROP),
+    "topdown": (*reach_walks(REACH_STRAIGHT, (8, 24)), *REACH_WAITS, REACH_TAP_A, REACH_TAP_B),
     "adventure": (*reach_walks(REACH_STRAIGHT, (8, 24)), *reach_walks(REACH_DIAGONAL, (16,)), *REACH_WAITS,
-                  REACH_TAP_A),
+                  REACH_TAP_A, REACH_TAP_B),
     "shooter": (*reach_walks((("a", *direction) for direction in ((), *REACH_STRAIGHT, *REACH_DIAGONAL)), (8, 20)),
-                *REACH_WAITS),
+                *REACH_WAITS, REACH_TAP_B),
     "boot": (*REACH_WAITS, REACH_TAP_A, Move((held_for(4, "start"), held_for(8)))),
 }
 REACH_FIELDS = frozenset({"romSha256", "frame", "watch", "avoids", "budgetMs", "margins", "search"})
@@ -1591,17 +1600,20 @@ Played = list[tuple[frozenset[str], int]]
 
 class Scratch:
     def __init__(self, emulator: Any, watch: StepWatch, held: set[str], cancel_event: threading.Event,
-                 reads: ReachReads, progress: ReachProgress, avoids: int) -> None:
+                 reads: ReachReads, progress: ReachProgress, avoids: int, deadline: float) -> None:
         self.emulator, self.memory, self.watch = emulator, emulator.memory, watch
         self.held = frozenset(held)
-        self.cancel_event = cancel_event
+        self.cancel_event, self.deadline = cancel_event, deadline
         self.reads, self.progress, self.avoids = reads, progress, avoids
         self.pool = StatePool(emulator)
         self.emulated = 0
+        self.safe: list[int] = []
 
     def tick(self) -> int | None:
         if self.cancel_event.is_set():
             raise SessionCancelled("The emulator operation was cancelled")
+        if time.monotonic() >= self.deadline:
+            raise ReachOutOfTime
         self.emulator.tick(1, False, False)
         self.emulated += 1
         return self.watch.fired(self.memory)
@@ -1640,6 +1652,7 @@ class Scratch:
         for count in range(frames):
             if room is not None and count >= room:
                 return count, "room"
+            self.safe = self.reads.values()
             stop = self.tick()
             if stop is not None:
                 return count + 1, self.stopped_by(stop)
@@ -1661,15 +1674,6 @@ class Scratch:
                 if stop is not None:
                     return stop
         return None
-
-    def reacts(self, origin: int, moves: list[tuple[Move, Played]]) -> bool:
-        for index, (move, _) in enumerate(moves):
-            self.load(origin)
-            for _, played in moves[:index]:
-                self.replay(played)
-            if self.play(move, None, REACH_REACTION_FRAMES)[0] == "avoid":
-                return False
-        return True
 
 
 class Checkpoint:
@@ -1694,7 +1698,7 @@ class RandomPlay:
             outcome, played = self.scratch.play(move, self.search.room(self.route))
             ahead = extended(self.route, played)
             if self.search.reached(outcome, ahead):
-                if self.scratch.reacts(self.stack[-1].state, [*self.since, (move, played)]):
+                if self.search.reacts(self.stack[-1], [*self.since, (move, played)], outcome == "goal"):
                     return ahead
             elif outcome == "clear" and ahead.inputs <= MAX_REACH_INPUTS:
                 kept = self.advance(move, played, ahead)
@@ -1702,6 +1706,8 @@ class RandomPlay:
                     return None
                 if kept:
                     continue
+            else:
+                self.search.cut_short(outcome, ahead)
             if not self.rewind():
                 return None
         return None
@@ -1734,7 +1740,7 @@ class RandomPlay:
             handle = self.scratch.save()
         if handle is None:
             return None
-        if not self.scratch.reacts(self.stack[-1].state, self.since):
+        if not self.search.reacts(self.stack[-1], self.since, False):
             self.scratch.pool.release(handle)
             return False
         self.scratch.load(handle)
@@ -1791,8 +1797,6 @@ class BeamSearch:
             generation = Generation()
             for parent in self.frontier:
                 for move in self.search.reads.moves_for(parent.values):
-                    if self.search.out_of_time():
-                        return None, "budget"
                     route = self.expand(parent, move, generation)
                     if route is not None:
                         return route, None
@@ -1809,10 +1813,12 @@ class BeamSearch:
         outcome, played = self.scratch.play(move, self.search.room(parent.route))
         route = extended(parent.route, played)
         if self.search.reached(outcome, route):
-            if self.scratch.reacts(parent.state, [(move, played)]):
+            if self.search.reacts(parent, [(move, played)], outcome == "goal"):
                 return route
             generation.avoided += 1
-        elif outcome == "avoid":
+            return None
+        self.search.cut_short(outcome, route)
+        if outcome == "avoid":
             generation.avoided += 1
         elif outcome == "room" or route.inputs > MAX_REACH_INPUTS:
             generation.limited += 1
@@ -1836,9 +1842,7 @@ class BeamSearch:
         for child in sorted(generation.children, key=lambda node: node.score, reverse=True):
             if len(chosen) == REACH_BEAM:
                 break
-            if self.search.out_of_time():
-                return chosen, "budget"
-            if not self.scratch.reacts(child.parent.state, [(child.move, [])]):
+            if not self.search.reacts(child.parent, [(child.move, [])], False):
                 generation.avoided += 1
                 continue
             self.scratch.load(child.parent.state)
@@ -1857,9 +1861,11 @@ class InputStart(NamedTuple):
 
 
 class RouteMargins:
-    def __init__(self, search: ReachSearch, inputs: Played, root: int) -> None:
+    def __init__(self, search: ReachSearch, inputs: Played) -> None:
         self.search, self.scratch, self.inputs = search, search.scratch, inputs
-        self.starts = self.input_starts(root)
+        self.starts: list[InputStart] = []
+        self.trials: list[bool] = []
+        self.windows: list[tuple[int, int, int]] = []
 
     def input_starts(self, root: int) -> list[InputStart]:
         self.scratch.pool.keep_only(root)
@@ -1874,37 +1880,37 @@ class RouteMargins:
             starts.append(InputStart(frame, self.search.reads.values()[self.search.reads.scene], state))
         return starts
 
-    def measure(self) -> dict[str, Any]:
-        trials = self.trials()
-        windows = self.windows()
-        margins: dict[str, Any] = {"trials": len(trials), "failures": self.search.progress.busiest_failures()}
-        if trials:
-            margins["survivalRate"] = sum(trials) / len(trials)
-        if windows:
-            margins["narrowestWindow"] = dict(zip(("frames", "frame", "scene"), min(windows), strict=True))
+    def measure(self, root: int) -> dict[str, Any]:
+        complete = self.measured(root)
+        margins: dict[str, Any] = {"trials": len(self.trials), "complete": complete,
+                                   "failures": self.search.progress.busiest_failures()}
+        if self.trials:
+            margins["survivalRate"] = sum(self.trials) / len(self.trials)
+        if self.windows:
+            margins["narrowestWindow"] = dict(zip(("frames", "frame", "scene"), min(self.windows), strict=True))
         return margins
 
-    def trials(self) -> list[bool]:
-        trials: list[bool] = []
-        while len(trials) < REACH_MARGIN_TRIALS and not self.search.out_of_time():
-            trials.append(self.holds_up([self.search.rng.randint(0, REACH_MARGIN_DELAY) for _ in self.inputs]))
-        return trials
+    def measured(self, root: int) -> bool:
+        try:
+            self.starts = self.input_starts(root)
+            for _ in range(REACH_MARGIN_TRIALS):
+                self.trials.append(self.holds_up([self.search.rng.randint(0, min(REACH_MARGIN_DELAY, frames - 1))
+                                                  for _, frames in self.inputs]))
+            for index, start in enumerate(self.starts):
+                window = self.window(index)
+                if window is not None:
+                    self.windows.append((window, start.frame, start.scene))
+        except ReachOutOfTime:
+            return False
+        return True
 
-    def windows(self) -> list[tuple[int, int, int]]:
-        windows = []
-        for index, start in enumerate(self.starts):
-            if self.search.out_of_time():
-                break
-            windows.append((self.window(index), start.frame, start.scene))
-        return windows
-
-    def window(self, index: int) -> int:
-        window = 0
+    def window(self, index: int) -> int | None:
         for delay in range(1, REACH_MARGIN_DELAY + 1):
+            if delay >= self.inputs[index][1]:
+                return None
             if not self.holds_up([delay if at == index else 0 for at in range(len(self.inputs))]):
-                break
-            window = delay
-        return window
+                return delay - 1
+        return REACH_MARGIN_DELAY
 
     def holds_up(self, delays: list[int]) -> bool:
         segments = self.delayed(self.resume_before(delays), delays)
@@ -1921,12 +1927,11 @@ class RouteMargins:
     def delayed(self, start: int, delays: list[int]) -> Played:
         segments: Played = []
         for (buttons, frames), delay in zip(self.inputs[start:], delays[start:], strict=True):
-            late = min(delay, frames - 1)
-            if late and segments:
-                segments[-1] = (segments[-1][0], segments[-1][1] + late)
-            elif late:
-                segments.append((self.scratch.held, late))
-            segments.append((buttons, frames - late))
+            if delay and segments:
+                segments[-1] = (segments[-1][0], segments[-1][1] + delay)
+            elif delay:
+                segments.append((self.scratch.held, delay))
+            segments.append((buttons, frames - delay))
         return segments
 
 
@@ -1937,8 +1942,8 @@ class ReachSearch:
         self.avoids, self.survives, self.limit = plan["avoids"], plan.get("survives"), limit
         self.reads = ReachReads(emulator.memory, plan["search"], watch.cgb)
         self.progress = ReachProgress(self.reads)
-        self.scratch = Scratch(emulator, watch, held, cancel_event, self.reads, self.progress, self.avoids)
-        self.started, self.deadline = time.monotonic(), deadline
+        self.scratch = Scratch(emulator, watch, held, cancel_event, self.reads, self.progress, self.avoids, deadline)
+        self.started = time.monotonic()
         self.budget = deadline - self.started
         self.rng = random.Random(plan["frame"])
 
@@ -1947,22 +1952,46 @@ class ReachSearch:
         if root is None:
             raise RuntimeError("The scratch copy's state does not fit the reach's memory")
         self.progress.mark(self.reads.values(), 0)
-        route = RandomPlay(self, root).run()
+        route, reason = self.find_route(root)
         if route is None:
-            self.scratch.load(root)
-            route, reason = BeamSearch(self, root).run()
-            if route is None:
-                return {"outcome": "notFound", "reason": reason, "best": self.progress.best_found(), **self.effort()}
+            return {"outcome": "notFound", "reason": reason, "best": self.progress.best_found(), **self.effort()}
         return self.found(route, root)
 
-    def out_of_time(self) -> bool:
-        return time.monotonic() >= self.deadline
+    def find_route(self, root: int) -> tuple[Segment | None, str | None]:
+        try:
+            route = RandomPlay(self, root).run()
+            if route is not None:
+                return route, None
+            self.scratch.load(root)
+            return BeamSearch(self, root).run()
+        except ReachOutOfTime:
+            return None, "budget"
 
     def room(self, route: Segment | None) -> int:
         return (self.survives or self.limit) - route_frames(route)
 
-    def reached(self, outcome: str, route: Segment | None) -> bool:
-        return outcome == "goal" or (self.survives is not None and route_frames(route) >= self.survives)
+    def reached(self, outcome: str, route: Segment) -> bool:
+        if outcome == "avoid" or route.inputs > MAX_REACH_INPUTS:
+            return False
+        return outcome == "goal" or (self.survives is not None and route.total >= self.survives)
+
+    def reacts(self, origin: Checkpoint | ReachNode, moves: list[tuple[Move, Played]], goal: bool) -> bool:
+        for index, (move, _) in enumerate(moves):
+            self.scratch.load(origin.state)
+            before = [segment for _, played in moves[:index] for segment in played]
+            self.scratch.replay(before)
+            frames = route_frames(origin.route) + sum(count for _, count in before)
+            room = None if self.survives is None else self.survives - frames
+            outcome = self.scratch.play(move, room, REACH_REACTION_FRAMES)[0]
+            if outcome == "avoid" or (goal and index == len(moves) - 1 and outcome != "goal"):
+                return False
+        return True
+
+    def cut_short(self, outcome: str, route: Segment) -> None:
+        if outcome == "avoid":
+            self.progress.mark(self.scratch.safe, route.total - 1)
+        elif outcome == "room":
+            self.progress.mark(self.reads.values(), route.total)
 
     def key(self, values: list[int]) -> tuple[Any, ...]:
         return self.reads.cell(values), tuple(self.scratch.watch.values), self.reads.scripts_fingerprint()
@@ -1980,7 +2009,7 @@ class ReachSearch:
         answer = {"outcome": "found", "inputs": [{"buttons": sorted(buttons), "frames": frames}
                                                  for buttons, frames in inputs], "frames": route.total}
         if self.plan["margins"]:
-            answer["margins"] = RouteMargins(self, inputs, root).measure()
+            answer["margins"] = RouteMargins(self, inputs).measure(root)
         return {**answer, **self.effort()}
 
 
@@ -2656,7 +2685,7 @@ class EmulatorWorker:
     def reach_plan(self, params: dict[str, Any]) -> dict[str, Any]:
         plan = reach_request(params)
         self.require_reach_start(plan)
-        watch = StepWatch({key: plan["watch"][key] for key in ("probes", "stops")}, cgb=self.cgb)
+        watch = StepWatch({**plan["watch"], "logs": []}, cgb=self.cgb)
         watch.start(self.require_emulator().memory)
         refusal = self.reach_refusal(plan, watch)
         if refusal is not None:
