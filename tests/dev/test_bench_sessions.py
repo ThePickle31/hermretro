@@ -11,7 +11,7 @@ TOP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 
 import bench  # noqa: E402 - tools/dev, put on the path just above
-import bench_sessions  # noqa: E402
+import bench_sessions  # noqa: E402 - tools/dev, put on the path just above
 from tests.dev.test_bench import OLD_ROM, SESSION, CliFixture, Fixture, built, replayed  # noqa: E402 - after tools/dev
 
 

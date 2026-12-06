@@ -355,10 +355,9 @@ class Report:
         return "yes" if results.get(FINISH_CHECK) == "passed" else f"{FINISH_CHECK} did not pass"
 
 
-def error_code(tool: str, content: str | None) -> str | None:
+def error_code(tool: str, result: dict) -> str | None:
     """The error code a tool result reports (else its tool, marked as having none), or None when it succeeded.
     A compiler failure reports only `success: false` in its structured content."""
-    result = tool_result(content)
     structured = decoded(result.get("structuredContent"), dict)
     failed = result.get("isError") or result.get("error") or result.get("status") == "error"
     if not (failed or result.get("success") is False or structured.get("success") is False):
@@ -406,10 +405,10 @@ def report(
     # Stored messages, not the session's counts: those count only what is still active after a compaction.
     for tool, content in unique(db, sessions, "tool", "tool_name, content"):
         found.tool_calls += 1
-        code = error_code(tool, content)
+        result = tool_result(content)
+        code = error_code(tool, result)
         if code:
             found.errors[code] += 1
-        result = tool_result(content)
         if tool == "chromatic_rom_build":
             found.builds += 1
             found.failed_builds += bool(code)
