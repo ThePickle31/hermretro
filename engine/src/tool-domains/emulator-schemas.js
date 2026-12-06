@@ -1,12 +1,13 @@
 // The inputs of the emulator's step, observe and inspect tools.
 import { z } from "zod";
-import { imageLayoutSchema, liveStateSelectors, colorCorrectionOption } from "./schemas.js";
+import { identifier, imageLayoutSchema, liveStateSelectors, colorCorrectionOption } from "./schemas.js";
 import {
   MAX_EMULATOR_INSPECTION_BYTES,
   MAX_EMULATOR_OAM_OBJECTS,
   MAX_EMULATOR_STEP_INPUTS,
   MAX_EMULATOR_STEP_SAMPLES,
   MAX_EMULATOR_FRAMES,
+  MAX_EMULATOR_WATCH_STOPS,
 } from "../emulator/emulator-limits.js";
 const emulatorButton = z.enum(["a", "b", "up", "down", "left", "right", "start", "select"]);
 /** A step's frame count; the engine refuses 0 with a pointer to emulator_observe instead of a bare range error. */
@@ -18,6 +19,38 @@ const emulatorButtonSet = z
   .array(emulatorButton)
   .max(8)
   .refine((buttons) => new Set(buttons).size === buttons.length, "Buttons must be unique.");
+const variableValue = z.number().int().min(-32768).max(32767);
+const playerPixel = z.number().int().min(0).max(2047);
+const comparisons = (subject, compared) =>
+  Object.entries(compared).map(([comparison, value]) => z.object({ ...subject, [comparison]: value }).strict());
+const stepStop = z.union([
+  z
+    .object({
+      scene: identifier.describe("'changes' for any scene change, or the name or symbol of the scene that starts."),
+    })
+    .strict(),
+  z.object({ dialogue: z.literal("shown").describe("A dialogue's window is up with its text drawn.") }).strict(),
+  ...comparisons(
+    { variable: identifier.describe("The variable's name or symbol.") },
+    {
+      equals: variableValue,
+      notEquals: variableValue,
+      below: variableValue,
+      above: variableValue,
+      changes: z.literal(true),
+    },
+  ),
+  ...comparisons(
+    { player: z.enum(["x", "y"]).describe("The player's x or y, in pixels.") },
+    { below: playerPixel, above: playerPixel },
+  ),
+]);
+const watchedScene = z.literal(true).describe("Report each scene that starts.");
+const watchedVariables = z
+  .array(identifier)
+  .min(1)
+  .max(8)
+  .describe("Report each change of these variables, by name or symbol.");
 const emulatorImageOptions = {
   includeImages: z.boolean().optional(),
   imageLayout: imageLayoutSchema.optional(),
@@ -87,6 +120,23 @@ export const emulatorSchemas = {
         .optional()
         .describe(
           "Also return the live state on the last frame, as emulator_debug reads it: live (the player, ui with the dialogue or menu and the buttons input accepts, scripts), the scene unless includeScene:false, and the actors and variables named. {} asks for live and the scene. Needs source mode; a refusal comes back in debug, and the step still ran. If the emulator stopped during the read, session.status is lost.",
+        ),
+      until: z
+        .array(stepStop)
+        .min(1)
+        .max(MAX_EMULATOR_WATCH_STOPS)
+        .optional()
+        .describe(
+          "Stop on the first frame one of these becomes true, and sample that frame; the inputs after it are not played. One already true when the step starts must become true again. stopped names which, by its index, and the frame. A scene: 'changes' or the name of the scene that starts; dialogue:'shown'; a variable equals, notEquals, below, above a value or changes; the player's x or y below or above a pixel. Needs source mode.",
+        ),
+      watch: z
+        .union([
+          z.object({ scene: watchedScene, variableNames: watchedVariables.optional() }).strict(),
+          z.object({ scene: watchedScene.optional(), variableNames: watchedVariables }).strict(),
+        ])
+        .optional()
+        .describe(
+          "Report what changed during the step in events, each with its frame: the scene, variables or both, the first 32 (eventsTruncated:true after). Needs source mode.",
         ),
       ...emulatorImageOptions,
     })

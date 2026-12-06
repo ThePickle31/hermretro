@@ -125,11 +125,29 @@ export function actorElsewhere(selector, placed) {
 export function variableLabel(variable) {
   return `${variable.name || variable.symbol || variable.id} (ID ${variable.id})`;
 }
+export function symbolLabel(variable) {
+  return `${variable.name} (${variable.symbol ? `${variable.symbol}, ` : ""}ID ${variable.id})`;
+}
 export function boundedList(labels) {
   const shown = labels.slice(0, MAX_SOURCE_DEBUG_VARIABLES).join(", ");
   return labels.length > MAX_SOURCE_DEBUG_VARIABLES
     ? `${shown} and ${labels.length - MAX_SOURCE_DEBUG_VARIABLES} more`
     : shown || "none";
+}
+export function variablesNamed(authored, selector) {
+  const variables = [...authored];
+  const folded = selector.toLowerCase();
+  const tiers = [
+    (variable) => variable.symbol === selector,
+    (variable) => variable.name === selector,
+    (variable) => lowerCase(variable.name) === folded || lowerCase(variable.symbol) === folded,
+    (variable) => shortVariableSymbol(variable.symbol) === shortVariableSymbol(selector),
+  ];
+  for (const matches of tiers) {
+    const found = variables.filter(matches);
+    if (found.length > 0) return found;
+  }
+  return [];
 }
 export function lowerCase(value) {
   return typeof value === "string" ? value.toLowerCase() : undefined;

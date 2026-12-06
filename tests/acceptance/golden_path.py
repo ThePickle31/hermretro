@@ -247,8 +247,8 @@ def build(check, studio, root):
 
 @step(
     "GP6",
-    "Golden path, play: a recorded run from power-on walks the route given as one inputs list into the goal scene "
-    "and is stopped as passed",
+    "Golden path, play: a recorded run from power-on walks the route given as one inputs list into the goal scene, "
+    "which the step's watch reports, and is stopped as passed",
 )
 def play(check, studio, rom):
     """One recorded run from power-on, the route as one inputs list, stopped as passed once the goal scene shows:
@@ -257,7 +257,7 @@ def play(check, studio, rom):
         "chromatic_emulator_run",
         {"romPath": rom["path"], "restart": True, "initialFrames": BOOT_FRAMES, "recording": {}},
     )
-    stepped = studio.engine("chromatic_emulator_step", {"inputs": ROUTE})
+    stepped = studio.engine("chromatic_emulator_step", {"inputs": ROUTE, "watch": {"scene": True}})
     there = studio.engine("chromatic_emulator_debug", {"includeScene": True, "variableIds": []})
     stopped = studio.engine("chromatic_emulator_recording", {"action": "stop", "outcome": "passed"})
     recording = booted.get("recording") or {}
@@ -267,9 +267,11 @@ def play(check, studio, rom):
         and bool(recording.get("recordingPath") and recording.get("sessionId"))
         and (stepped.get("recordingSpan") or {}).get("sessionId") == recording["sessionId"]
         and scene_name(there) == "Goal"
+        and (stepped.get("events") or [{}])[-1].get("scene") == "Goal"
         and stopped.get("status") == "stopped",
         frame=stepped.get("frame"),
         scene=scene_name(there),
+        events=stepped.get("events"),
         player=(there.get("live") or {}).get("player"),
         stopped=stopped.get("error") or stopped.get("status"),
     )

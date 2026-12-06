@@ -100,6 +100,14 @@ instead of a separate `chromatic_emulator_debug` call:
 `debug:{}` returns the player, `ui`, scripts and the scene; variables only when
 named. See [stepped playtesting](references/stepped-playtesting.md#see-the-live-state-in-the-same-call).
 
+**Play until something happens in one step.** Give `until` with inputs long
+enough to reach it, instead of a few frames at a time:
+`{"inputs":[{"buttons":["right"],"frames":600}],"until":[{"scene":"changes"},{"variable":"Lives","below":3}]}`
+stops on the frame the scene changes or a life is lost, and samples it;
+`stopped` names which and the frame. `watch:{"variableNames":[...]}` lists each
+change with its frame in `events`, the first 32. See
+[play until something happens](references/stepped-playtesting.md#play-until-something-happens).
+
 If images fail, check `execution` separately from `imageDelivery`. The input may
 have advanced even if no image arrived or transport left execution unknown. Do
 not repeat it to recover evidence; use inert observation or `chromatic_emulator_review`

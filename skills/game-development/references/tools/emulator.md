@@ -35,14 +35,20 @@ Holds exact button sets for exact native frames and returns real sampled frames.
   inputs, 3,600 frames and 8 samples): `[{"buttons":["a"],"frames":2},{"buttons":[],"frames":30}]`.
   `sample:true` on an input or `sampleCount` adds images; `scale` enlarges them; `imageLayout:"contact-sheet"` lays
   the same samples out labelled. `debug` (`chromatic_emulator_debug`'s selectors) adds the live state on the last
-  frame.
+  frame. `until` stops the step on the frame a condition becomes true (a scene starts, a text box shows, a variable
+  or the player's position crosses a value); `watch` lists scene and variable changes with their frames, the first 32.
 - **Use it:** to play. Send a press, wait and press again as one `inputs` list, never as repeated identical calls
   (Hermes drops the repeats). Add `debug` instead of a separate debug call. End with `{"buttons":[],"frames":1}`
-  before a checkpoint save. Keep the returned `recordingSpan` for review and bindings.
+  before a checkpoint save. Keep the returned `recordingSpan` for review and bindings. To wait for something, give
+  `until` with long inputs in one call; `stopped` names the condition and the frame it stopped on.
 - **Refusals:** `GB_STUDIO_TOOL_ERROR` "This recording is finalized": the recording was stopped; boot again with
   `chromatic_emulator_run` (`restart:true`) or continue with `chromatic_emulator_replay`. An error that confirms the
-  inputs ran but lost the image: do not repeat the input; call `chromatic_emulator_observe`.
+  inputs ran but lost the image: do not repeat the input; call `chromatic_emulator_observe`. `SOURCE_DEBUG_DISABLED`
+  with `until` or `watch`: the session runs a ROM without its build's debug artifacts; boot the ROM the last
+  `chromatic_rom_build` returned. `SOURCE_DEBUG_INVALID_QUERY`: a scene no build scene is named; use one the error
+  lists. Nothing ran in either case.
 - **Example:** `chromatic_emulator_step {"inputs": [{"buttons": ["right"], "frames": 20, "sample": true}, {"buttons": [], "frames": 1}], "debug": {"variableNames": ["Keys"]}}`
+- **Example:** `chromatic_emulator_step {"inputs": [{"buttons": ["right"], "frames": 600}], "until": [{"scene": "changes"}, {"variable": "Lives", "below": 3}], "watch": {"variableNames": ["Score"]}}`
 - **More:** [make each input explicit](../../../rom-debugging/references/stepped-playtesting.md#make-each-input-explicit),
   [see the live state in the same call](../../../rom-debugging/references/stepped-playtesting.md#see-the-live-state-in-the-same-call).
 

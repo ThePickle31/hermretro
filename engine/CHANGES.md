@@ -18,6 +18,14 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.69
+
+- scripts/emulator_worker.py, src/debug/step-watch.js, src/tool-domains/emulator.js, emulator-schemas.js,
+  src/emulator/emulator.js, emulator-answers.js: emulator_step takes until, which stops the step on the frame a scene,
+  text box, variable or player position condition becomes true, and watch, which reports scene and variable changes
+  with their frames, read from WRAM after every frame, so play no longer needs a step every few frames; a step that
+  can stop plays the recording frames that fit, and a player condition skips the frames a scene loads on
+
 ## 2.0.68
 
 - src/tool-domains/emulator.js, emulator-schemas.js: a compact step or observe result drops each sample's hash, the

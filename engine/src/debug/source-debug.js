@@ -45,9 +45,9 @@ import {
   actorIdentity,
   actorElsewhere,
   variableLabel,
+  symbolLabel,
   boundedList,
-  lowerCase,
-  shortVariableSymbol,
+  variablesNamed,
 } from "./source-debug-queries.js";
 const SCENE_SYMBOL = /^scene_[A-Za-z0-9_]+$/;
 const VARIABLE_SYMBOL = /^var_[A-Za-z0-9_]+$/;
@@ -247,11 +247,11 @@ export class SourceDebugContext {
     }
     const selected = new Set(ids);
     for (const name of names) {
-      const matches = this.#variablesNamed(name);
+      const matches = variablesNamed(this.#snapshot.variablesById.values(), name);
       if (matches.length > 1)
         fail(
           "SOURCE_DEBUG_VARIABLE_UNAVAILABLE",
-          `Variable name ${JSON.stringify(name)} is ambiguous; select one by ID: ${boundedList(matches.map(variableLabel))}.`,
+          `Variable name ${JSON.stringify(name)} is ambiguous; select one by its symbol: ${boundedList(matches.map(symbolLabel))}.`,
         );
       if (matches.length === 0)
         fail(
@@ -273,19 +273,23 @@ export class SourceDebugContext {
     }
     return { ids: [...selected], truncated: false };
   }
-  #variablesNamed(selector) {
-    const variables = [...this.#snapshot.variablesById.values()];
-    const folded = selector.toLowerCase();
-    const tiers = [
-      (variable) => variable.name === selector || variable.symbol === selector,
-      (variable) => lowerCase(variable.name) === folded || lowerCase(variable.symbol) === folded,
-      (variable) => shortVariableSymbol(variable.symbol) === shortVariableSymbol(selector),
-    ];
-    for (const matches of tiers) {
-      const found = variables.filter(matches);
-      if (found.length > 0) return found;
-    }
-    return [];
+  watchSymbols() {
+    return {
+      sceneAddress: this.#manifest.currentSceneAddress,
+      scenes: this.#manifest.scenes.map(({ sceneId, sceneSymbol: symbol, bank, address }) => ({
+        name: this.#snapshot.scenesById.get(sceneId)?.name,
+        symbol,
+        bank,
+        address,
+      })),
+      variable: (selector) => {
+        const [id] = this.#selectedVariables({ variableNames: [selector] }).ids;
+        const { name, symbol } = this.#snapshot.variablesById.get(id);
+        return { name, symbol, address: this.#variables.get(id).address };
+      },
+      live: this.#live.reason === undefined ? this.#live.addresses : undefined,
+      liveReason: this.#live.reason,
+    };
   }
   #authoredVariables() {
     return boundedList([...this.#snapshot.variablesById.values()].map(variableLabel));
