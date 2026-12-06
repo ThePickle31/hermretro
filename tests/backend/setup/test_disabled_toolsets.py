@@ -180,7 +180,7 @@ class WhatHermesLeaves(unittest.TestCase):
         home = isolated_home(self).base / "hermes"
         self.enterContext(mock.patch.dict(os.environ, {"HERMES_HOME": str(home)}))
 
-    def test_execute_code_and_memory_go_and_the_terminal_stays(self):
+    def test_execute_code_memory_and_the_browser_go_and_the_terminal_and_web_stay(self):
         toolsets = hermes_toolsets()
 
         def tools(names) -> set[str]:
@@ -195,8 +195,10 @@ class WhatHermesLeaves(unittest.TestCase):
             self.assertFalse(name.startswith("hermes-") or toolsets.get_toolset(name).get("posture"), name)
         before = everything - tools(OLDER)
         after = everything - tools(sp.DISABLED_TOOLSETS)
-        self.assertEqual(before - after, {"execute_code", "memory"})
-        self.assertLessEqual({"terminal", "process_manage"}, after)
+        browser = {name for name in everything if name.startswith("browser_")}
+        self.assertTrue(browser)
+        self.assertEqual(before - after, {"execute_code", "memory", *browser})
+        self.assertLessEqual({"terminal", "process_manage", "web_search", "web_extract"}, after)
 
 
 if __name__ == "__main__":

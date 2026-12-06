@@ -21,7 +21,7 @@
   too. Any other value is the user's and is kept, an explicit `null` (the ratio alone decides) included.
   `agent.disabled_toolsets` is `DISABLED_TOOLSETS` (`code_execution` among them: one-shot chats refuse `execute_code`
   and the `chromatic_*` tools refuse calls from inside it; and `memory`: nothing is carried from one chat to the
-  next), set by creation, which records it in the profile's marker
+  next; and `browser`: games are tried in hermretro's own emulator), set by creation, which records it in the profile's marker
   (`studio-profile.json`, `disabled_toolsets`), and by repair and once by registering where the profile still has
   exactly the list the marker records (`OLDER_DISABLED_TOOLSETS` for a marker without one;
   `studio_settings.refresh_disabled_toolsets` records the new one); any other list, or none, is the user's, and a
