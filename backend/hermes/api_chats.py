@@ -62,8 +62,8 @@ def chat_usage(profile_home: Path, session_id: str) -> dict | None:
     """What one chat has spent so far, as Hermes keeps it (its totals grow as each model call ends), read with Hermes's
     own read-only reader: ``{tokens: {input, output, cache_read, cache_write, reasoning}, calls, cost: {usd,
     status}}``, summed over the chat and the sessions Hermes continued it in after a compaction (its compression
-    chain, as Hermes sums a turn's usage). A cost Hermes could not price (status ``unknown``: it stores 0 for it) is
-    None. None when the chat is not in the profile's store or the store cannot be read."""
+    chain, as Hermes sums a turn's usage). A cost Hermes could not price (status ``unknown``: it stores 0 for it), or
+    has not reported yet (a session before its first model call ends), is None. None when the chat is not in the profile's store or the store cannot be read."""
     database = Path(profile_home) / "state.db"
     if not database.is_file():
         return None
@@ -78,13 +78,14 @@ def chat_usage(profile_home: Path, session_id: str) -> dict | None:
         return None
     segments = [segment for segment in segments if segment is not None]
     statuses = [segment.cost_status for segment in segments if segment.cost_status]
-    unpriced = "unknown" in statuses
+    amounts = [segment.estimated_cost_usd for segment in segments if segment.estimated_cost_usd is not None]
+    unpriced = "unknown" in statuses or not amounts
     return {
         "tokens": {key: sum(getattr(segment, field) or 0 for segment in segments) for key, field in TOKENS},
         "calls": sum(segment.api_call_count or 0 for segment in segments),
         "cost": {
-            "usd": None if unpriced else sum(segment.estimated_cost_usd or 0 for segment in segments),
-            "status": "unknown" if unpriced else (statuses[-1] if statuses else None),
+            "usd": None if unpriced else sum(amounts),
+            "status": "unknown" if "unknown" in statuses else (statuses[-1] if statuses else None),
         },
     }
 

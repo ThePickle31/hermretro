@@ -4,13 +4,16 @@
 import { jsx, jsxs, useEffect, useLayoutEffect, useMemo, useRef, useState } from '#sdk'
 import { historyItems, workBlocks } from '#pages/build/index.js'
 
-// How often a working run's chat is read again (and a failed read tried again), and the rows one page asks for.
+// How often a working run's chat is read again (and a failed read tried again), the rows one page asks for, and how
+// many reads of an ended run's chat may fail before it is left (its chat deleted, or Hermes refusing it).
 const POLL_MS = 2000
 const PAGE_ROWS = 200
+const ENDED_TRIES = 5
 
 /** The chat's rows, oldest first: every page until Hermes answers an empty one, then (while it runs) what was written
  *  since. What was read is kept for the session and connection, so the read once the run has ended goes on from
- *  there; a read that fails is tried again until one has caught up. */
+ *  there. A read that fails is tried again: while the run works, always; once it has ended, until one has caught up
+ *  or `ENDED_TRIES` have failed. */
 function useChatRows(target, session, running) {
   const [rows, setRows] = useState([])
   // The target is made anew each render; its key names the connection it reads from.
@@ -32,6 +35,7 @@ function useChatRows(target, session, running) {
     const held = read.current
     let cancelled = false
     let timer = null
+    let failed = 0
 
     const pull = async () => {
       let caughtUp = false
@@ -53,9 +57,10 @@ function useChatRows(target, session, running) {
         }
       } catch {
         // Hermes did not answer this time: the next read asks again from where this one got to.
+        failed += 1
       }
 
-      if (!cancelled && (running || !caughtUp)) {
+      if (!cancelled && (running || (!caughtUp && failed < ENDED_TRIES))) {
         timer = setTimeout(pull, POLL_MS)
       }
     }

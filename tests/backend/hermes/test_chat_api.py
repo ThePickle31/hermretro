@@ -165,6 +165,13 @@ class ChatUsage(unittest.TestCase):
             self.read({"run": segment(2, 0.0, status="included")})["cost"], {"usd": 0.0, "status": "included"}
         )
 
+    def test_a_cost_not_reported_yet_is_not_known_and_a_new_continuation_leaves_the_cost_so_far(self):
+        self.assertEqual(self.read({"run": segment(0, None, status=None)})["cost"], {"usd": None, "status": None})
+        rows = {"run": segment(3, 0.4), "continued": segment(0, None, status=None)}
+        self.assertEqual(
+            self.read(rows, chain={"run": ("run", "continued")})["cost"], {"usd": 0.4, "status": "estimated"}
+        )
+
     def test_a_chat_not_in_the_store_is_none(self):
         self.assertIsNone(self.read({}))
 

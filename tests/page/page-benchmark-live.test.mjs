@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 
 await runScenario(async helpers => {
-  const { act, answered, buildScenario, check, complete, dom, holdTimers, mount, page, scenario, settle, tab } = helpers
+  const { act, answered, buildScenario, check, click, complete, dom, emit, holdTimers, mount, page, scenario, settle, tab } = helpers
   const document = dom.window.document
   const rpc = name => `plugin.hermretro.${name}`
   const opus = { provider: 'claude-sub', model: 'claude-opus-5-5[1m]' }
@@ -15,7 +15,7 @@ await runScenario(async helpers => {
     calls: 127, cost: { usd: 11.31, status: 'estimated' },
     tools: { chromatic_rom_build: 3, write_file: 4 }, tool_errors: 1, builds: 3, tool_calls: 7
   }
-  const batch = {
+  let batch = {
     id: '2026-12-05_19-23-47', state: 'running', stop: false, started: 1796528627, prompt: { name: 'Nous test', text: 'Make a cat platformer.' },
     runs: [{ place: 1, folder: '01-x', ...opus, state: 'running', started: Date.now() / 1000 - 90, result: null, game: { title: null, made: false, playable: false }, chat: null, watch: 'local-run-1', live }]
   }
@@ -29,6 +29,8 @@ await runScenario(async helpers => {
     ]
   ]
   const asked = []
+  // The pages from `late` on are written as the run ends: read only once the page has been told it ended.
+  const hermes = { late: Infinity, ended: false, deleted: false }
 
   buildScenario()
   scenario.status = answered({ ...complete, hardware_enabled: false, flags: ['benchmark'] })
@@ -37,11 +39,15 @@ await runScenario(async helpers => {
     { slug: 'claude-sub', name: 'Claude Subscription', authenticated: true, models: [opus.model] }] })
   scenario.byMethod[rpc('benchmark')] = () => ({ ok: true, store: 'store-1', prompts: [], lineups: [], setup: { prompt: null, text: 'Make a cat platformer.', models: [opus], effort: 'high' } })
   scenario.byMethod[rpc('benchmark_runs')] = () => ({ ok: true, batches: [batch] })
-  scenario.byMethod[rpc('benchmark_run')] = () => ({ ok: true, batch })
+  scenario.byMethod[rpc('benchmark_run')] = () => {
+    hermes.ended = hermes.ended || batch.state === 'finished'
+    return { ok: true, batch }
+  }
   scenario.byMethod['session.transcript'] = params => {
     asked.push({ session: params.session_id, cursor: params.cursor ?? null })
+    if (hermes.deleted) throw new Error('not_found')
     const page = params.cursor ? Number(params.cursor.slice('after-'.length)) : 0
-    const rows = pages[page] ?? []
+    const rows = page >= hermes.late && !hermes.ended ? [] : pages[page] ?? []
     return { session_id: params.session_id, rows, next_cursor: `after-${rows.length ? page + 1 : page}`, reset: !params.cursor }
   }
   const view = () => document.querySelector('.cs-bm-batch')
@@ -91,18 +97,34 @@ await runScenario(async helpers => {
   })
 
   // The run ends with more written than ten pages hold: the read goes on from the cursor it had, to the end.
+  hermes.late = pages.length
   pages.push(...Array.from({ length: 12 }, (_, index) => [{ row_kind: 'message', role: 'assistant', text: `Late reply ${index + 1}.`, timestamp: at + 20 + index }]))
-  Object.assign(batch, { state: 'finished' })
-  Object.assign(batch.runs[0], {
-    state: 'finished', live: null, chat: 'local-run-1',
-    result: { state: 'finished', seconds: 600, calls: 140, cost: { usd: 12.5, status: 'estimated' }, tokens: live.tokens, tools: live.tools, tool_errors: 1, builds: 3, tool_calls: 7 }
-  })
-  await clock.fire()
+  batch = {
+    ...batch, state: 'finished',
+    runs: [{
+      ...batch.runs[0], state: 'finished', live: null, chat: 'local-run-1',
+      result: { state: 'finished', seconds: 600, calls: 140, cost: { usd: 12.5, status: 'estimated' }, tokens: live.tokens, tools: live.tools, tool_errors: 1, builds: 3, tool_calls: 7 }
+    }]
+  }
+  await act(async () => { emit({ type: 'plugin.hermretro.benchmark', payload: { batch: batch.id, place: 1, state: 'finished' } }) })
+  await until('the run shows it has ended', () => Boolean(one()) && Boolean(chat()) && !chat().querySelector('.cs-b-spin'))
   await until('the ended run read its chat to the end', () => /Late reply 12\./.test(chat()?.textContent ?? ''))
   check('once the run ends its chat is read on from where it was, every page to the end, and nothing read is lost', () => {
     assert.ok(asked.slice(1).every(read => read.cursor), 'only the first read starts without a cursor')
     assert.equal(chat().textContent.match(/Late reply \d+\./g).length, 12, 'each late reply once')
     assert.match(chat().textContent, /Laying out the rooftop tiles first\..*It builds\..*Late reply 1\..*Late reply 12\./s)
-    assert.ok(!chat().querySelector('.cs-b-spin'), 'no longer working')
+    assert.ok([...one().querySelectorAll('button')].some(node => node.textContent === 'Open the chat'), 'the ended run offers its chat')
+  })
+
+  // Its chat deleted in Hermes: an ended run's read is tried a few times, then left.
+  hermes.deleted = true
+  await click('‹ Nous test · ', one())
+  await until('back at the batch', () => Boolean(view()?.querySelector('.cs-cart')))
+  const reopened = asked.length
+  await act(async () => { view().querySelector('.cs-cart').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await until('the run is open again', () => Boolean(chat()))
+  for (let turn = 0; turn < 8; turn++) await clock.fire()
+  check('a finished run whose chat Hermes no longer has stops asking for it', () => {
+    assert.equal(asked.length - reopened, 5)
   })
 }, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun', 'benchmarkCover'] })
