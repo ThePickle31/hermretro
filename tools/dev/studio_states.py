@@ -146,13 +146,12 @@ def seed_benchmark() -> None:
         studio.call("wait", target="Export", timeout=600)  # offered once the batch has ended
     except studio.StudioError as error:
         raise studio.StudioError(f"seeding benchmark: the batch did not end ({error})") from error
-    ran = [
-        run["state"]
-        for record in (studio.HOME / studio.hermes.PLUGIN / "benchmark" / "batch").glob("*/batch.json")
-        for run in json.loads(record.read_text(encoding="utf-8"))["runs"]
-    ]
-    if sorted(ran) != ["incomplete", "incomplete"]:  # each run's scripted turn ran; no test plan, so not finished
-        raise studio.StudioError(f"seeding benchmark: the batch's runs ended {ran}, not as two scripted turns")
+    batch = next((studio.HOME / studio.hermes.PLUGIN / "benchmark" / "batch").iterdir())
+    runs = json.loads((batch / "batch.json").read_text(encoding="utf-8"))["runs"]
+    built = [(batch / run["folder"] / "game" / "build" / "game.gbc").is_file() for run in runs]
+    if [run["state"] for run in runs] != ["incomplete", "incomplete"] or not all(built):
+        # Each run played the script to its build: no test plan, so not finished.
+        raise studio.StudioError(f"seeding benchmark: the batch's runs did not both build the scripted game ({runs})")
 
 
 def seed(desktop: Path) -> None:
