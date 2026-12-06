@@ -89,8 +89,8 @@ exact edits name. It verifies the recipe against its native files on the way.
 
 ## `chromatic_tilemap_edit`
 
-Changes a room recipe and rewrites its background PNG, sidecar and scene collision to match. Four kinds of change,
-the last three each alone in its call.
+Changes a room recipe and rewrites its background PNG, sidecar and scene collision to match. Four kinds of change:
+`place`, `fill` or `stamp`; `replace_cells`; `set_collision_cells`; `adopt_binding`; the last three each alone in its call.
 
 - **Use it:** after `chromatic_tilemap_inspect`. Run with `dryRun: true` first, then again without it on the same
   revision. To change both art and collision, run `replace_cells`, inspect again, then `set_collision_cells`.

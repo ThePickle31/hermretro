@@ -49,8 +49,8 @@ Every new event without an `id`, nested ones included, gets a stable one.
 - **Use it:** for any script change except a scene switch (`chromatic_script_transition`) or rewording text
   (`chromatic_dialogue_update`). For several edits in one scene at once, use `event.edit` operations in
   `chromatic_scene_apply`. `insert` places `event` (with its `children` branches) by `index`, `beforeEventId` or
-  `afterEventId` (default: the end); `update` merges `patch` into the `eventId` event; `move` takes `eventId` and
-  the new place.
+  `afterEventId` (default: the end); `update` merges `patch` into the `eventId` event; `delete` takes `eventId`;
+  `move` takes `eventId` and the new place.
 - **Refusals:** `INVALID_EVENT`: a command that is not a GB Studio event, an event it can no longer compile, or a
   plain value where a typed one is needed (a direction is `{"type": "direction", "value": "up"}`, a position
   `{"type": "number", "value": 3}`); the message names the fix. `STALE_RESOURCE`: the owner changed; inspect again.
@@ -106,7 +106,8 @@ nothing.
 Writes a 160 x 144 PNG of a dialogue page, or a sheet of several, drawn with the project's font and frame. It is a
 static projection labelled as such (`genuineEmulatorFrame: false`), not a picture of the running game.
 
-- **Use it:** to look at a text box's layout before building. Check the real text in the emulator after a build.
+- **Use it:** to look at a text box's layout before building, written to a new `.png` under `scratch/`: an existing
+  file at `outputPath` is replaced. Check the real text in the emulator after a build.
 - **Refusals:** `INVALID_PREVIEW_PATH`: not a `.png`, outside the project, or over something that is not a plain
   file. `DIALOGUE_NOT_FOUND`: no dialogue matches. `DIALOGUE_PAGE_NOT_FOUND`: a page index past the last page.
 - **Example:** `chromatic_dialogue_preview {"sceneId": "<scene id>", "actorId": "<actor id>", "outputPath": "scratch/tortoise-text.png"}`

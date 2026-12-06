@@ -47,7 +47,7 @@ starting a server. An unchanged project reuses its verified export.
 
 - **Use it:** rarely: it makes files only. The playable copy that `chromatic_present_game` checks is recorded by
   `chromatic_rom_build` (with the setting on) or `chromatic_web_preview`. The Desktop falls back to the default
-  `build/web`. `force` only when a whole-project rebuild is really needed.
+  `build/web`; another `outputPath` must be a folder inside `build/`. `force` only when a whole-project rebuild is really needed.
 - **Refusals:** `INSTALLED_PLAYS_ROM`: an installed game never gets a browser copy; it plays its ROM.
   `PROJECT_WRITER_BUSY`: another conversation is building this game; wait.
 - **Example:** `chromatic_web_build {}`

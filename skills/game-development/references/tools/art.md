@@ -167,8 +167,8 @@ Puts a palette in one of a scene's eight background or eight sprite slots.
 Sets which background palette slot tiles of a background use, in its sidecar; the PNG's pixels are unchanged. For a
 background with no tilemap recipe.
 
-- **Use it:** after `chromatic_palette_assign` has filled the slots. Edits are in tiles; `width` and `height` default
-  to 1. On a recipe room use
+- **Use it:** after `chromatic_palette_assign` has filled the slots, with that scene's `sceneId` so each slot is
+  checked to have a palette there. Edits are in tiles; `width` and `height` default to 1. On a recipe room use
   `chromatic_tilemap_inspect` and `chromatic_tilemap_edit` `replace_cells` with the pixel hashes unchanged: this tool
   does not update the recipe, and the next tilemap change is then refused with `STALE_TILEMAP_OUTPUT`.
 - **Refusals:** `UI_PALETTE_SLOT_RESERVED`: the UI slot cannot be painted. `UNASSIGNED_PALETTE_SLOT`: the scene has no
