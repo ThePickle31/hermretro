@@ -33,7 +33,11 @@ SCENARIOS = {
     "builds": ("builds", None, None, "three builds: an art edit (before/after) and a failed build last"),
     "working": ("builds", "Give the robot a dash.", "Working", "a turn under way (ends with `studio release`)"),
     "question": ("builds", "Add a morning bell.", "When should the bell ring?", "a question card waiting"),
+    "benchmark": ("benchmark", None, None, "the Benchmark page with one ended batch of two scripted runs"),
 }
+# The benchmark's seed: its prompt (scripts/benchmark.json answers it) run on both of the scripted model's names.
+BENCHMARK_PROMPT = "Make a tiny game where a paper plane glides across one room."
+BENCHMARK_MODELS = ("Script", "Script 2")
 
 
 def snapshots() -> list[str]:
@@ -124,6 +128,24 @@ def scenario(name: str, desktop: Path, before_turn=None, sync: bool = True) -> N
     print(f"scenario {name} ready")
 
 
+def seed_benchmark() -> None:
+    """One batch through the real Benchmark page: the prompt, the scripted model's two names, Run, and its end."""
+    print("running a benchmark batch", flush=True)
+    studio.call("go", page="benchmark")
+    studio.call("wait", target="Add models", timeout=60)  # the page has read its store
+    studio.call("type", text=BENCHMARK_PROMPT, target='textarea[aria-label="Prompt"]')
+    studio.call("click", target="Add models")
+    studio.call("click", target=f'button:has-text("{studio.ENDPOINT}")')
+    for model in BENCHMARK_MODELS:
+        studio.call("click", target=f'span.cs-b-mp-label >> text="{model}"')
+    studio.call("click", target="Run")
+    try:
+        studio.call("wait", target="Running", timeout=30)
+        studio.call("wait", target="Export", timeout=600)  # offered once the batch has ended
+    except studio.StudioError as error:
+        raise studio.StudioError(f"seeding benchmark: the batch did not end ({error})") from error
+
+
 def seed(desktop: Path) -> None:
     """A fresh sandbox, then every seed message through the real page, tools and engine, saving as it goes."""
     studio.clear_state()
@@ -141,5 +163,7 @@ def seed(desktop: Path) -> None:
         except studio.StudioError as error:
             raise studio.StudioError(f"seeding {name}: the page does not show {shows!r} ({error})") from error
         save(name, desktop)
+    seed_benchmark()
+    save("benchmark", desktop)
     SEEDED.write_text(json.dumps({"code": studio_sync.stamp(studio_sync.SEED_INPUTS, desktop)}), encoding="utf-8")
     print(f"seeded: {', '.join(snapshots())}")

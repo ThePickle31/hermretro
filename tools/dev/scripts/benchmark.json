@@ -1,0 +1,22 @@
+{
+  "match": "a tiny game where a paper plane glides",
+  "steps": [
+    {
+      "think": "One screen, one plane. The starter has a room and a player to move; build from it.",
+      "say": "Starting from the starter.",
+      "call": [{"tool": "chromatic_project_create", "args": {"name": "Paper Glide", "destinationPath": "{GAMES}/Paper Glide", "template": "starter", "select": true}}]
+    },
+    {
+      "call": [{"tool": "chromatic_game_info", "args": {
+        "title": "Paper Glide",
+        "tagline": "Glide the plane across the room.",
+        "description": "A paper plane drifts across one room. Steer it with the D-pad.",
+        "genres": ["Action"],
+        "controls": {"D-pad": "steer"},
+        "cover": "{ART}/cover.png"}}]
+    },
+    {"call": [{"tool": "chromatic_rom_build", "args": {}}]},
+    {"call": [{"tool": "chromatic_present_game", "args": {"note": "Steer with the D-pad."}}]},
+    {"say": "**Paper Glide** is built and ready to play."}
+  ]
+}

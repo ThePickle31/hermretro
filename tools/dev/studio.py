@@ -38,7 +38,8 @@ SCRIPTS = HERE / "scripts"
 # the sandbox's state is cleared or restored, and never put in a snapshot.
 HEAVY = ("installs", "cache")
 # The only parts of the caller's environment the sandbox's processes get: no keys or tokens, and no display, so
-# nothing they start can open a window. HERMRETRO_FLAGS turns on feature flags in the sandbox (page/app/flags.js).
+# nothing they start can open a window. HERMRETRO_FLAGS turns on feature flags in the sandbox (page/app/flags.js),
+# besides FLAGS, which the sandbox always has on.
 KEEP_ENV = (
     "PATH",
     "HOME",
@@ -52,6 +53,10 @@ KEEP_ENV = (
     "SHELL",
     "HERMRETRO_FLAGS",
 )
+# The flags the sandbox always has on: the benchmark, so its scenario can run batches.
+FLAGS = ("benchmark",)
+# The scripted model is the unnamed `custom` endpoint, and also this named one: the benchmark refuses the unnamed.
+ENDPOINT = "sandbox"
 # What each process's command line contains, checked before it is stopped.
 MARKERS = {"model": "script_model.py", "gateway": "gateway run", "browser": "studio_browser.mjs"}
 
@@ -69,9 +74,21 @@ def runtime_dir() -> Path:
     return Path(f"/tmp/hermretro-sandbox-{os.getuid()}-{hashlib.sha256(str(SANDBOX).encode()).hexdigest()[:10]}")
 
 
+def flags() -> str:
+    """The feature flags the sandbox's processes get: FLAGS and those the caller's HERMRETRO_FLAGS names."""
+    asked = (name.strip() for name in os.environ.get("HERMRETRO_FLAGS", "").split(","))
+    return ",".join(dict.fromkeys([*FLAGS, *(name for name in asked if name)]))
+
+
 def environment(**extra: str) -> dict[str, str]:
     env = {key: os.environ[key] for key in KEEP_ENV if key in os.environ}
-    return {**env, "HERMES_HOME": str(HOME), "HERMRETRO_RUNTIME_DIR": str(runtime_dir()), **extra}
+    return {
+        **env,
+        "HERMES_HOME": str(HOME),
+        "HERMRETRO_RUNTIME_DIR": str(runtime_dir()),
+        "HERMRETRO_FLAGS": flags(),
+        **extra,
+    }
 
 
 def run_hermes(*args: str, home: Path = HOME, timeout: float = 600, check: bool = True) -> str:
@@ -167,12 +184,19 @@ def create(desktop: Path) -> None:
     (HOME / "plugins").mkdir(exist_ok=True)
     (HOME / "plugins" / hermes.PLUGIN).symlink_to(TOP, target_is_directory=True)
     run_hermes("plugins", "enable", hermes.PLUGIN)
+    url, endpoint = f"http://127.0.0.1:{ports['model']}/v1", f"providers.{ENDPOINT}"
     for home in (HOME, PROFILE):
         for key, value in (
             ("model.provider", "custom"),
             ("model.default", "script"),
-            ("model.base_url", f"http://127.0.0.1:{ports['model']}/v1"),
+            ("model.base_url", url),
             ("model.context_length", "128000"),
+            # The same model again under a name, for benchmark batches (which refuse the unnamed endpoint).
+            (f"{endpoint}.api", f"http://127.0.0.1:{ports['model']}/benchmark/v1"),  # its own address
+            (f"{endpoint}.api_key", "sandbox"),
+            (f"{endpoint}.transport", "chat_completions"),
+            (f"{endpoint}.default_model", "script"),
+            (f"{endpoint}.context_length", "128000"),
             ("auxiliary.title_generation.enabled", "false"),
         ):
             run_hermes("config", "set", key, value, home=home)
@@ -328,9 +352,10 @@ def up(desktop: Path, sync: bool = True) -> None:
     # A no-op (about a second) when the Webapp matches the Hermes on disk; the first build takes a few minutes.
     run_hermes("webapp", "--build-only", timeout=1800)
     backend = studio_sync.stamp(studio_sync.BACKEND, desktop)
-    restarted = alive("gateway") and tracked()["gateway"].get("code") != backend
+    started = tracked().get("gateway") or {}
+    restarted = alive("gateway") and (started.get("code"), started.get("flags")) != (backend, flags())
     if restarted:
-        print("the backend or Hermes changed since the sandbox's gateway started: restarting it")
+        print("the backend, Hermes or the flags changed since the sandbox's gateway started: restarting it")
         stop("gateway")
         stop_broker()
     if not alive("model"):
@@ -343,7 +368,9 @@ def up(desktop: Path, sync: bool = True) -> None:
             "model", [sys.executable, str(HERE / "script_model.py"), str(SANDBOX / "model.port"), str(SCRIPTS), *names]
         )
     if not alive("gateway"):
-        start("gateway", ["hermes", "gateway", "run", "--external-supervisor"], record={"code": backend})
+        start(
+            "gateway", ["hermes", "gateway", "run", "--external-supervisor"], record={"code": backend, "flags": flags()}
+        )
     wait_for(lambda: answers(f"http://127.0.0.1:{ports['webapp']}/"), "the sandbox's gateway")
     if alive("browser") and (moved or restarted):
         call("reload")
