@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 from backend import player  # noqa: E402 - the repository root goes on sys.path first
-from backend.benchmark import batches, results, store  # noqa: E402 - as above
+from backend.benchmark import batches, deletions, results, store  # noqa: E402 - as above
 from tests.support import isolated_home  # noqa: E402 - as above
 
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
@@ -146,7 +146,8 @@ class Results(unittest.TestCase):
         self.end(self.first)
         with mock.patch.object(store, "read_json", wraps=store.read_json) as read:
             listed = batches.listing()
-        self.assertEqual([call.args[1] for call in read.call_args_list], [batches.BATCH])
+        # The store's record of deleted batches, then each batch's own record.
+        self.assertEqual([call.args[1] for call in read.call_args_list], [deletions.RECORD, batches.BATCH])
         self.assertEqual(listed[0]["id"], self.id)
 
     def test_a_game_is_not_offered_while_its_chat_runs_or_is_held(self):

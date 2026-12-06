@@ -198,9 +198,11 @@ class RunRpcs(unittest.TestCase):
         with mock.patch.object(store, "read_json", wraps=store.read_json) as read:
             answer = rpcs.rpc_benchmark_cover(CTX)({**ask, "run": made["runs"][0]["folder"]})
         self.assertEqual((answer["ok"], answer["cover"]), (True, None))
-        # Which store this is, then the batch's own record.
-        read_files = [call.args[1] for call in read.call_args_list if call.args[1] != deletions.RECORD]
-        self.assertEqual(read_files, [store.GENERATION, batches.BATCH])
+        # Which store this is, then the batch's own record, each after the record of deleted batches.
+        self.assertEqual(
+            [call.args[1] for call in read.call_args_list],
+            [store.GENERATION, deletions.RECORD, batches.BATCH, deletions.RECORD],
+        )
         for run in ("09-other", "../" + made["runs"][0]["folder"], None):
             self.assertEqual(rpcs.rpc_benchmark_cover(CTX)({**ask, "run": run})["code"], "BATCH_UNKNOWN")
 
