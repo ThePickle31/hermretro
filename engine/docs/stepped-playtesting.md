@@ -134,9 +134,8 @@ or `changes:true`; `{"player":"x"}` or `"y"` with `below` or `above` a pixel.
 A condition that guards the run, such as lives below their start, stops the
 step where it breaks. `watch` reports, in `events`, each scene that starts and
 each change of the named variables during the step, with its frame and the
-scene's or variable's symbol: the first 31 and the last, with
-`eventsTruncated:true` when more changed between them (watch a value that
-changes every frame over a short step). Both read the game's
+scene's or variable's symbol: the first 32, then `eventsTruncated:true` (watch
+a value that changes every frame over a short step). Both read the game's
 memory after every frame and need source mode; the recording holds the frames
 played as any step's, so it replays the same. While a scene loads, the player's
 position is not read: a player condition counts only frames with a player.
@@ -152,12 +151,13 @@ emulator_reach {"goal":{"scene":"Level 2"},"avoid":[{"variable":"Lives","below":
 ```
 
 The goal is an [until condition](#play-until-something-happens),
-`{"actor":"<name>","touches":true}` (the player's box within a pixel of the
-actor's, where a solid actor stops the player) or `{"survives":<frames>}`. A
-move is kept only if it still works started 2 frames late. `reached` gives the
-milestones and `margins`: `survivalRate` with each input up to 4 frames late,
-and the `narrowestWindow`; a low rate or a window of 0 is a spot a player must
-hit within a frame or two, and `complete:false` means the budget ended first.
+`{"actor":"<name>","touches":true}` (the player's box overlaps the actor's or
+sits within a pixel beside it, where a solid actor stops the player) or
+`{"survives":<frames>}`. A move is kept only if it still works started 2 frames
+late. `reached` gives the milestones and `margins`: `survivalRate` with each
+input up to 4 frames late, and the `narrowestWindow`; a low rate or a window of
+0 is a spot a player must hit within a frame or two, and `complete:false` means
+the budget ended first.
 `notFound` plays nothing: the game stays on the frame the reach started from,
 and `best` says how far the search got. Reach again with `toward`, a nearer
 goal or `budget:"extended"`, or step by hand from where the game is.

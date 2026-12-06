@@ -158,15 +158,16 @@ function lostSession(recorded) {
 
 function outcome(status, { start, frame, spans, milestones, truncated, sample }, details = {}) {
   const cut = milestones.length > MAX_EMULATOR_WATCH_EVENTS;
+  const last = milestones.filter((milestone) => milestone.frame === frame);
   return {
     status,
     frame,
     advancedFrames: frame - start,
     ...(spans.length ? { recordingSpan: joinedSpan(spans) } : {}),
-    milestones: cut ? [...milestones.slice(0, MAX_EMULATOR_WATCH_EVENTS - 1), milestones.at(-1)] : milestones,
+    milestones: cut ? [...milestones.slice(0, MAX_EMULATOR_WATCH_EVENTS - last.length), ...last] : milestones,
     ...(cut || truncated ? { milestonesTruncated: true } : {}),
     ...details,
-    ...(sample === undefined ? {} : { sample }),
+    ...(sample?.frame === frame ? { sample } : {}),
   };
 }
 

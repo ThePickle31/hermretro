@@ -35,6 +35,7 @@ export function compileReach({ goal, avoid = [], toward }, symbols) {
         probes: probes.list,
         ...(stops.length ? { stops: stops.map((stop) => ({ ...stop, level: true })) } : {}),
         logs: [...labels.keys()],
+        keepStopFrame: true,
       },
       avoids: avoid.length,
       ...(goal.survives === undefined ? {} : { survives: goal.survives }),

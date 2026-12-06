@@ -178,8 +178,10 @@ test("a step that fails stops the play, with the frames and span it confirmed, i
     (inputs) => played(START, inputs, { span: SPAN(4, 6, START, START + 3_600) }),
     () => failure,
   ]);
-  const facts = (await call({})).structuredContent;
+  const result = await call({});
+  const facts = result.structuredContent;
   assert.equal(facts.status, "failed");
+  assert.equal(result.content.filter((item) => item.type === "image").length, 0);
   assert.equal(facts.frame, START + 3_640);
   assert.equal(facts.advancedFrames, 3_640);
   assert.deepEqual(facts.recordingSpan, SPAN(4, 7, START, START + 3_640));
@@ -205,16 +207,20 @@ test("a first step that fails after running counts the frames it confirmed and l
   assert.equal(facts.session.recording, "none");
 });
 
-test("milestones cut at their limit keep the goal's and say so, as do a step's own", async () => {
+test("milestones cut at their limit keep every one on the goal's frame and say so, as do a step's own", async () => {
   const ticks = (count) => Array.from({ length: count }, (_, index) => ({ frame: START + index + 1, probe: 0, value: index }));
-  const goal = { frame: START + 3_700, probe: 1, value: HALL };
+  const goal = [
+    { frame: START + 3_700, probe: 1, value: HALL },
+    { frame: START + 3_700, probe: 0, value: 2 },
+  ];
   const { call } = reachTool(FOUND, [
     (inputs) => played(START, inputs, { events: ticks(32), truncated: true }),
-    (inputs) => played(START + 3_600, inputs, { stopped: { stop: 1, frame: START + 3_700, inputIndex: 0 }, events: [goal] }),
+    (inputs) => played(START + 3_600, inputs, { stopped: { stop: 1, frame: START + 3_700, inputIndex: 0 }, events: goal }),
   ]);
   const facts = (await call({})).structuredContent;
   assert.equal(facts.milestones.length, 32);
-  assert.deepEqual(facts.milestones.at(-1), { frame: START + 3_700, scene: "Hall", symbol: "scene_hall" });
+  assert.deepEqual(facts.milestones.at(-2), { frame: START + 3_700, scene: "Hall", symbol: "scene_hall" });
+  assert.equal(facts.milestones.at(-1).frame, START + 3_700);
   assert.equal(facts.milestonesTruncated, true);
 });
 

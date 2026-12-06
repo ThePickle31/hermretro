@@ -20,6 +20,7 @@ PLAYER_X = 0xC101
 PLAYER_Y = 0xC103
 LIVES = 0xD010
 OIL = 0xD012
+PLATFORM_STATE = 0xC040
 HALL = 5 | (0x4000 << 8)
 DOOR = 5 | (0x4100 << 8)
 ELSEWHERE = 6 | (0x4000 << 8)
@@ -337,6 +338,17 @@ class ScratchTests(unittest.TestCase):
         self.assertEqual((outcome, played), ("clear", [(frozenset({"right"}), 8)]))
         self.assertFalse(reach.reacts(origin, [(walk, played)], False))
 
+    def test_a_survivals_last_move_started_late_must_last_to_its_end_after_landing_early(self):
+        plan = reach_plan([LIVES_LOST], 1, survives=12)
+        plan["search"]["probes"].append(probe(PLATFORM_STATE))
+        plan["search"]["platform"] = {"probe": 3, "landed": [1]}
+        game = new_game(lives_lost_on(11))
+        game.write(PLATFORM_STATE, 1)
+        reach = search(game, plan)
+        origin = worker_module.Checkpoint(reach.scratch.save(), None)
+        self.assertTrue(reach.reacts(origin, [(worker_module.REACH_DROP, [])], False))
+        self.assertFalse(reach.reacts(origin, [(worker_module.REACH_DROP, [])], True))
+
     def test_a_move_stops_where_its_room_ends(self):
         scratch = self.scratch(corridor)
         outcome, played = scratch.play(worker_module.Move(((frozenset({"right"}), 24),)), 10)
@@ -360,19 +372,19 @@ PICKUP_SLOT = 0xC338
 ACTIVE_ONLY = 0x20
 
 
-def actor(game: StandInGame, slot: int, x_pixels: int, flags: int) -> None:
+def actor(game: StandInGame, slot: int, x_pixels: int, flags: int, y_pixels: int = 64) -> None:
     game.write(slot, flags)
     game.write(slot + 1, x_pixels * 32, 2)
-    game.write(slot + 3, 64 * 32, 2)
+    game.write(slot + 3, y_pixels * 32, 2)
     for offset, bound in zip((6, 8, 10, 12), (0, 16 * 32 - 1, 0, 8 * 32 - 1), strict=True):
         game.write(slot + offset, bound, 2)
 
 
 class ActorTouchTests(unittest.TestCase):
-    def touching(self, pickup_x: int, flags: int) -> bool:
+    def touching(self, pickup_x: int, flags: int, pickup_y: int = 64) -> bool:
         game = new_game(corridor)
         actor(game, PLAYER_SLOT, 40, ACTIVE_ONLY | 0x08)
-        actor(game, PICKUP_SLOT, pickup_x, flags)
+        actor(game, PICKUP_SLOT, pickup_x, flags, pickup_y)
         touch = level({"op": "touches", "actor": PICKUP_SLOT, "player": PLAYER_SLOT})
         watch = worker_module.StepWatch({"probes": [probe(SCENE, 3)], "stops": [touch]}, cgb=False)
         watch.start(game.memory)
@@ -381,8 +393,12 @@ class ActorTouchTests(unittest.TestCase):
     def test_a_pickup_that_stopped_the_player_beside_it_and_turned_its_collision_off_is_touched(self):
         self.assertTrue(self.touching(56, ACTIVE_ONLY))
 
-    def test_an_actor_two_pixels_away_or_inactive_is_not_touched(self):
+    def test_an_overlapping_actor_is_touched(self):
+        self.assertTrue(self.touching(50, ACTIVE_ONLY, 68))
+
+    def test_an_actor_two_pixels_away_diagonally_beside_or_inactive_is_not_touched(self):
         self.assertFalse(self.touching(58, ACTIVE_ONLY))
+        self.assertFalse(self.touching(56, ACTIVE_ONLY, 72))
         self.assertFalse(self.touching(56, 0x08))
 
 

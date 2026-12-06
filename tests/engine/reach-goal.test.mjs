@@ -64,6 +64,7 @@ test("a reach's avoids come before its goal, every stop level, and the scene and
       { terms: [{ probe: 1, op: "eq", value: HALL }], level: true },
     ],
     logs: [1, 0],
+    keepStopFrame: true,
   });
   assert.equal(plan.avoids, 1);
   assert.equal(plan.survives, undefined);

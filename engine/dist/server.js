@@ -64905,7 +64905,7 @@ var emulatorSchemas = {
       external_exports.object({ scene: watchedScene, variableNames: watchedVariables.optional() }).strict(),
       external_exports.object({ scene: watchedScene.optional(), variableNames: watchedVariables }).strict()
     ]).optional().describe(
-      "Report what changed during the step in events, each with its frame: the scene, variables or both, the first 31 and the last (eventsTruncated:true when more changed). Needs source mode."
+      "Report what changed during the step in events, each with its frame: the scene, variables or both, the first 32 (eventsTruncated:true after). Needs source mode."
     ),
     ...emulatorImageOptions
   }).strict(),
@@ -65543,15 +65543,16 @@ function lostSession2(recorded) {
 }
 function outcome(status, { start, frame: frame3, spans, milestones, truncated, sample }, details = {}) {
   const cut = milestones.length > MAX_EMULATOR_WATCH_EVENTS;
+  const last = milestones.filter((milestone) => milestone.frame === frame3);
   return {
     status,
     frame: frame3,
     advancedFrames: frame3 - start,
     ...spans.length ? { recordingSpan: joinedSpan(spans) } : {},
-    milestones: cut ? [...milestones.slice(0, MAX_EMULATOR_WATCH_EVENTS - 1), milestones.at(-1)] : milestones,
+    milestones: cut ? [...milestones.slice(0, MAX_EMULATOR_WATCH_EVENTS - last.length), ...last] : milestones,
     ...cut || truncated ? { milestonesTruncated: true } : {},
     ...details,
-    ...sample === void 0 ? {} : { sample }
+    ...sample?.frame === frame3 ? { sample } : {}
   };
 }
 function joinedSpan(spans) {
@@ -75980,7 +75981,8 @@ function compileReach({ goal, avoid = [], toward }, symbols) {
       watch: {
         probes: probes.list,
         ...stops.length ? { stops: stops.map((stop) => ({ ...stop, level: true })) } : {},
-        logs: [...labels.keys()]
+        logs: [...labels.keys()],
+        keepStopFrame: true
       },
       avoids: avoid.length,
       ...goal.survives === void 0 ? {} : { survives: goal.survives },

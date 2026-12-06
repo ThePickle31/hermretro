@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 430,
  "symlink_count": 0,
- "total_bytes": 33149523,
+ "total_bytes": 33150344,
  "suffix_counts": {
   ".js": 244,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "aa11f5c8e926e03631c7e46dd2409ab727a829458ce6558dcd2c001d8db305c6",
+ "aggregate_sha256": "04e1910fc458ce7e2959db3db823ce10a823a9ecca90085e3adff34a719fd706",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3327279,
+   "size": 3327367,
    "mode": "0o644",
-   "sha256": "2e646aa371644ed46d6fe451830e9d2adb4bd53d0c40b1d8b9eb86a060dfe064"
+   "sha256": "a130804d2093b2c891797e67a5f40b39797757f3b36a26c984c21ce9e97e6a3b"
   },
   {
    "path": "docs/agent-guide.md",
@@ -185,9 +185,9 @@
   {
    "path": "docs/stepped-playtesting.md",
    "type": "file",
-   "size": 12504,
+   "size": 12484,
    "mode": "0o644",
-   "sha256": "f878e6d91840fb05e746c32a4687db4263b4afa6164ccb59b5165fe495ca7cde"
+   "sha256": "2bb0d11c13496d956363210ad3b8d0af730ee377a7c4d3b5cf71034a20d19b9f"
   },
   {
    "path": "docs/tilemaps.md",
@@ -1060,9 +1060,9 @@
   {
    "path": "scripts/emulator_worker.py",
    "type": "file",
-   "size": 220356,
+   "size": 221026,
    "mode": "0o755",
-   "sha256": "9defe47cbb96388152d25c76aed2007796255544b1ae46ec9438326a8952c7c0"
+   "sha256": "48cc28c11f72cea237b1e85cd10a64f66810dfd358fdf1f7787fee5d2a7c780f"
   },
   {
    "path": "scripts/node-releases.tsv",
@@ -1620,9 +1620,9 @@
   {
    "path": "src/debug/reach-goal.js",
    "type": "file",
-   "size": 4309,
+   "size": 4338,
    "mode": "0o644",
-   "sha256": "44ddd1a6c69320a4d02b2e559cb3d0e8828eaf4c99d289f375dbbfc52100ca54"
+   "sha256": "f3c63e00f16326f43aa6eba336ee556d3001295a291c747971860a0840aebb12"
   },
   {
    "path": "src/debug/source-debug-artifacts.js",
@@ -2040,9 +2040,9 @@
   {
    "path": "src/emulator/emulator-reach.js",
    "type": "file",
-   "size": 7621,
+   "size": 7700,
    "mode": "0o644",
-   "sha256": "5d3c73a2dc9192fe5e5eb974d6f4f0c7f8f5ad5221cb5214ce30212a71ba8916"
+   "sha256": "ee4cdffab10691d57dcac2b4e26aae2be717717f05198cea875af2a90628556e"
   },
   {
    "path": "src/emulator/emulator-recording-access.js",
@@ -2586,9 +2586,9 @@
   {
    "path": "src/tool-domains/emulator-schemas.js",
    "type": "file",
-   "size": 8550,
+   "size": 8525,
    "mode": "0o644",
-   "sha256": "1d63a437384efba0758e41f37f6db1ea8e8a2e252c76986e7541de0f4490cbbe"
+   "sha256": "0a319397bc5e85e2460d36168b9466740d13462e5ad997f4a6ad1f92bf27103c"
   },
   {
    "path": "src/tool-domains/emulator.js",

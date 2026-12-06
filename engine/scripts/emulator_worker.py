@@ -1232,7 +1232,9 @@ class StepWatch:
     }
 
     def __init__(self, value: object, *, cgb: bool) -> None:
-        if not isinstance(value, dict) or "probes" not in value or set(value) - {"probes", "stops", "logs"}:
+        if (not isinstance(value, dict) or "probes" not in value
+                or set(value) - {"probes", "stops", "logs", "keepStopFrame"}
+                or value.get("keepStopFrame", True) is not True):
             raise RequestValidationError("A play step's watch has probes, and stops or logs")
         probes = value["probes"]
         if not isinstance(probes, list) or not 1 <= len(probes) <= MAX_WATCH_PROBES:
@@ -1248,6 +1250,7 @@ class StepWatch:
                        for index in logs)):
             raise RequestValidationError("A play step logs distinct probes by their index")
         self.logs = logs
+        self.keep_stop_frame = "keepStopFrame" in value
         self.cgb = cgb
         self.values: list[int] = []
         self.holding: list[bool | None] = []
@@ -1306,9 +1309,8 @@ class StepWatch:
         left, right, top, bottom = actor_box(actor)
         player_left, player_right, player_top, player_bottom = actor_box(
             wram_bytes(memory, term["player"], ACTOR_TOUCH_BYTES, self.cgb))
-        gap = ACTOR_CONTACT_SUBPIXELS
-        return not (left > player_right + gap or right + gap < player_left
-                    or top > player_bottom + gap or bottom + gap < player_top)
+        gaps = (max(left - player_right, player_left - right), max(top - player_bottom, player_top - bottom))
+        return min(gaps) <= 0 and max(gaps) <= ACTOR_CONTACT_SUBPIXELS
 
     def holds(self, terms: list[dict[str, Any]], values: list[int], before: list[int], memory: Any) -> bool:
         return all(
@@ -1331,20 +1333,26 @@ class StepWatch:
 
     def frame(self, memory: Any, frame: int, input_index: int) -> bool:
         values = self.read(memory)
-        for index in self.logs:
-            if values[index] != self.values[index]:
-                if len(self.events) == MAX_WATCH_EVENTS:
-                    self.events.pop()
-                    self.truncated = True
-                self.events.append({"frame": frame, "probe": index, "value": values[index]})
+        changes = [{"frame": frame, "probe": index, "value": values[index]}
+                   for index in self.logs if values[index] != self.values[index]]
         holding = [self.stop_holds(stop, values, self.values, held, memory)
                    for stop, held in zip(self.stops, self.holding, strict=True)]
         for index, (stop, now, before) in enumerate(zip(self.stops, holding, self.holding, strict=True)):
             if now and (before is False or "level" in stop):
                 self.stopped = {"stop": index, "frame": frame, "inputIndex": input_index}
                 break
+        self.log(changes)
         self.values, self.holding = values, holding
         return self.stopped is not None
+
+    def log(self, changes: list[dict[str, int]]) -> None:
+        if self.keep_stop_frame and self.stopped is not None:
+            kept = self.events[:MAX_WATCH_EVENTS - len(changes)]
+            self.truncated = self.truncated or len(kept) < len(self.events)
+            self.events = kept
+        room = MAX_WATCH_EVENTS - len(self.events)
+        self.truncated = self.truncated or len(changes) > room
+        self.events.extend(changes[:room])
 
     def fired(self, memory: Any) -> int | None:
         self.stopped = None
@@ -1698,7 +1706,7 @@ class RandomPlay:
             outcome, played = self.scratch.play(move, self.search.room(self.route))
             ahead = extended(self.route, played)
             if self.search.reached(outcome, ahead):
-                if self.search.reacts(self.stack[-1], [*self.since, (move, played)], outcome == "goal"):
+                if self.search.reacts(self.stack[-1], [*self.since, (move, played)], True):
                     return ahead
             elif outcome == "clear" and ahead.inputs <= MAX_REACH_INPUTS:
                 kept = self.advance(move, played, ahead)
@@ -1813,7 +1821,7 @@ class BeamSearch:
         outcome, played = self.scratch.play(move, self.search.room(parent.route))
         route = extended(parent.route, played)
         if self.search.reached(outcome, route):
-            if self.search.reacts(parent, [(move, played)], outcome == "goal"):
+            if self.search.reacts(parent, [(move, played)], True):
                 return route
             generation.avoided += 1
             return None
@@ -1975,15 +1983,18 @@ class ReachSearch:
             return False
         return outcome == "goal" or (self.survives is not None and route.total >= self.survives)
 
-    def reacts(self, origin: Checkpoint | ReachNode, moves: list[tuple[Move, Played]], goal: bool) -> bool:
+    def reacts(self, origin: Checkpoint | ReachNode, moves: list[tuple[Move, Played]], ends: bool) -> bool:
         for index, (move, _) in enumerate(moves):
             self.scratch.load(origin.state)
             before = [segment for _, played in moves[:index] for segment in played]
             self.scratch.replay(before)
             frames = route_frames(origin.route) + sum(count for _, count in before)
             room = None if self.survives is None else self.survives - frames
-            outcome = self.scratch.play(move, room, REACH_REACTION_FRAMES)[0]
-            if outcome == "avoid" or (goal and index == len(moves) - 1 and outcome != "goal"):
+            last = ends and index == len(moves) - 1
+            outcome, played = self.scratch.play(move, room, REACH_REACTION_FRAMES)
+            if last and outcome == "clear" and room is not None:
+                outcome = self.scratch.hold(self.scratch.held, room - sum(count for _, count in played), None, False)[1]
+            if outcome == "avoid" or (last and room is None and outcome != "goal"):
                 return False
         return True
 

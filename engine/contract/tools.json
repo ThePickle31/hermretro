@@ -2062,7 +2062,7 @@
             }
           },
           "watch": {
-            "description": "Report what changed during the step in events, each with its frame: the scene, variables or both, the first 31 and the last (eventsTruncated:true when more changed). Needs source mode.",
+            "description": "Report what changed during the step in events, each with its frame: the scene, variables or both, the first 32 (eventsTruncated:true after). Needs source mode.",
             "anyOf": [
               {
                 "type": "object",

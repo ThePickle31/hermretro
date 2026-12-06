@@ -188,16 +188,36 @@ class StepWatchTests(unittest.TestCase):
         )
         self.assertEqual(result["watch"]["stopped"]["frame"], 30)
 
-    def test_each_watched_change_is_logged_with_its_frame_the_first_and_the_last_past_the_limit(self):
+    def test_each_watched_change_is_logged_with_its_frame_up_to_the_limit(self):
         game = StandInGame(lambda frame, memory: memory.write(LIVES, frame, 2))
         result = self.play(game, inputs(([], 40)), {"probes": [probe(LIVES, 2, True)], "logs": [0]})
         events = result["watch"]["events"]
         self.assertEqual(len(events), worker_module.MAX_WATCH_EVENTS)
         self.assertEqual(events[:2], [{"frame": 1, "probe": 0, "value": 1}, {"frame": 2, "probe": 0, "value": 2}])
-        self.assertEqual(events[-2:], [{"frame": 31, "probe": 0, "value": 31}, {"frame": 40, "probe": 0, "value": 40}])
         self.assertTrue(result["watch"]["eventsTruncated"])
         self.assertNotIn("stopped", result["watch"])
         self.assertEqual(result["frame"], 40)
+
+    def test_a_watch_that_keeps_its_stop_frame_keeps_every_change_on_it_past_the_limit(self):
+        def script(frame, memory):
+            memory.write(LIVES, frame, 2)
+            memory.write(PLAYER_X, frame, 2)
+
+        result = self.play(
+            StandInGame(script),
+            inputs(([], 60)),
+            {
+                "probes": [probe(LIVES, 2, True), probe(PLAYER_X, 2)],
+                "stops": [{"terms": [{"probe": 0, "op": "eq", "value": 40}], "level": True}],
+                "logs": [0, 1],
+                "keepStopFrame": True,
+            },
+        )
+        events = result["watch"]["events"]
+        self.assertEqual(len(events), worker_module.MAX_WATCH_EVENTS)
+        self.assertEqual(events[0], {"frame": 1, "probe": 0, "value": 1})
+        self.assertEqual(events[-2:], [{"frame": 40, "probe": 0, "value": 40}, {"frame": 40, "probe": 1, "value": 40}])
+        self.assertTrue(result["watch"]["eventsTruncated"])
 
     def test_a_cgb_reads_banked_wram_from_bank_one(self):
         game = StandInGame(lambda frame, memory: memory.write(LIVES, 9 if frame == 6 else 0, 2), cgb=True)
