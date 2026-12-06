@@ -1873,248 +1873,82 @@
             "additionalProperties": false
           },
           "until": {
-            "description": "Stop on the first frame one of these becomes true, and sample that frame; the inputs after it are not played. One already true when the step starts must become true again. stopped names which, by its index, and the frame. A scene: 'changes' or the name of the scene that starts; dialogue:'shown'; a variable equals, notEquals, below, above a value or changes; the player's x or y below or above a pixel. Needs source mode.",
+            "description": "Stop on the first frame one of these becomes true, and sample that frame; the inputs after it are not played. One already true when the step starts must become true again. stopped names which, by its index, and the frame. Each is one of {scene:'changes' or the name or symbol of the scene that starts}, {dialogue:'shown'} (its window up with its text drawn), {variable:name or symbol, and one of equals, notEquals, below, above a value, or changes:true}, {player:'x' or 'y', and below or above a pixel}. Needs source mode.",
             "minItems": 1,
             "maxItems": 8,
             "type": "array",
             "items": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "scene": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 256,
-                      "description": "'changes' for any scene change, or the name or symbol of the scene that starts."
-                    }
-                  },
-                  "required": [
-                    "scene"
-                  ],
-                  "additionalProperties": false
+              "type": "object",
+              "properties": {
+                "scene": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
                 },
-                {
-                  "type": "object",
-                  "properties": {
-                    "dialogue": {
-                      "type": "string",
-                      "const": "shown",
-                      "description": "A dialogue's window is up with its text drawn."
-                    }
-                  },
-                  "required": [
-                    "dialogue"
-                  ],
-                  "additionalProperties": false
+                "dialogue": {
+                  "type": "string",
+                  "const": "shown"
                 },
-                {
-                  "type": "object",
-                  "properties": {
-                    "variable": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 256,
-                      "description": "The variable's name or symbol."
-                    },
-                    "equals": {
-                      "type": "integer",
-                      "minimum": -32768,
-                      "maximum": 32767
-                    }
-                  },
-                  "required": [
-                    "variable",
-                    "equals"
-                  ],
-                  "additionalProperties": false
+                "variable": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
                 },
-                {
-                  "type": "object",
-                  "properties": {
-                    "variable": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 256,
-                      "description": "The variable's name or symbol."
-                    },
-                    "notEquals": {
-                      "type": "integer",
-                      "minimum": -32768,
-                      "maximum": 32767
-                    }
-                  },
-                  "required": [
-                    "variable",
-                    "notEquals"
-                  ],
-                  "additionalProperties": false
+                "player": {
+                  "type": "string",
+                  "enum": [
+                    "x",
+                    "y"
+                  ]
                 },
-                {
-                  "type": "object",
-                  "properties": {
-                    "variable": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 256,
-                      "description": "The variable's name or symbol."
-                    },
-                    "below": {
-                      "type": "integer",
-                      "minimum": -32768,
-                      "maximum": 32767
-                    }
-                  },
-                  "required": [
-                    "variable",
-                    "below"
-                  ],
-                  "additionalProperties": false
+                "equals": {
+                  "type": "integer",
+                  "minimum": -32768,
+                  "maximum": 32767
                 },
-                {
-                  "type": "object",
-                  "properties": {
-                    "variable": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 256,
-                      "description": "The variable's name or symbol."
-                    },
-                    "above": {
-                      "type": "integer",
-                      "minimum": -32768,
-                      "maximum": 32767
-                    }
-                  },
-                  "required": [
-                    "variable",
-                    "above"
-                  ],
-                  "additionalProperties": false
+                "notEquals": {
+                  "type": "integer",
+                  "minimum": -32768,
+                  "maximum": 32767
                 },
-                {
-                  "type": "object",
-                  "properties": {
-                    "variable": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 256,
-                      "description": "The variable's name or symbol."
-                    },
-                    "changes": {
-                      "type": "boolean",
-                      "const": true
-                    }
-                  },
-                  "required": [
-                    "variable",
-                    "changes"
-                  ],
-                  "additionalProperties": false
+                "below": {
+                  "type": "integer",
+                  "minimum": -32768,
+                  "maximum": 32767
                 },
-                {
-                  "type": "object",
-                  "properties": {
-                    "player": {
-                      "type": "string",
-                      "enum": [
-                        "x",
-                        "y"
-                      ],
-                      "description": "The player's x or y, in pixels."
-                    },
-                    "below": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 2047
-                    }
-                  },
-                  "required": [
-                    "player",
-                    "below"
-                  ],
-                  "additionalProperties": false
+                "above": {
+                  "type": "integer",
+                  "minimum": -32768,
+                  "maximum": 32767
                 },
-                {
-                  "type": "object",
-                  "properties": {
-                    "player": {
-                      "type": "string",
-                      "enum": [
-                        "x",
-                        "y"
-                      ],
-                      "description": "The player's x or y, in pixels."
-                    },
-                    "above": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 2047
-                    }
-                  },
-                  "required": [
-                    "player",
-                    "above"
-                  ],
-                  "additionalProperties": false
+                "changes": {
+                  "type": "boolean",
+                  "const": true
                 }
-              ]
+              },
+              "additionalProperties": false
             }
           },
           "watch": {
-            "description": "Report what changed during the step in events, each with its frame: the scene, variables or both, the first 32 (eventsTruncated:true after). Needs source mode.",
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "scene": {
-                    "type": "boolean",
-                    "const": true,
-                    "description": "Report each scene that starts."
-                  },
-                  "variableNames": {
-                    "minItems": 1,
-                    "maxItems": 8,
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 256
-                    },
-                    "description": "Report each change of these variables, by name or symbol."
-                  }
-                },
-                "required": [
-                  "scene"
-                ],
-                "additionalProperties": false
+            "description": "Report what changed during the step in events, each with its frame: scene:true for each scene that starts, variableNames for each change of those variables, or both; the first 32 (eventsTruncated:true after). Needs source mode.",
+            "type": "object",
+            "properties": {
+              "scene": {
+                "type": "boolean",
+                "const": true
               },
-              {
-                "type": "object",
-                "properties": {
-                  "scene": {
-                    "type": "boolean",
-                    "const": true,
-                    "description": "Report each scene that starts."
-                  },
-                  "variableNames": {
-                    "minItems": 1,
-                    "maxItems": 8,
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 256
-                    },
-                    "description": "Report each change of these variables, by name or symbol."
-                  }
-                },
-                "required": [
-                  "variableNames"
-                ],
-                "additionalProperties": false
+              "variableNames": {
+                "minItems": 1,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                }
               }
-            ]
+            },
+            "additionalProperties": false
           },
           "includeImages": {
             "type": "boolean"

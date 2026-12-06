@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.70
+
+- src/tool-domains/emulator-schemas.js: emulator_step's until and watch are one flat object each, checked in the
+  engine, so the tool's schema shrinks from about 10,000 characters to about 7,800 with the same conditions accepted
+  and refused
+
 ## 2.0.69
 
 - scripts/emulator_worker.py, src/debug/step-watch.js, src/tool-domains/emulator.js, emulator-schemas.js,
