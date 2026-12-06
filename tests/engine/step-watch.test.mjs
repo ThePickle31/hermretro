@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const { compileStepWatch } = await import("../../engine/src/debug/step-watch.js");
 const { variablesNamed } = await import("../../engine/src/debug/source-debug-queries.js");
 const { sampleFrames, validateObservationExecution } = await import("../../engine/src/emulator/emulator-answers.js");
 const { emulatorSchemas } = await import("../../engine/src/tool-domains/emulator-schemas.js");
+const { tools } = JSON.parse(readFileSync(new URL("../../engine/contract/tools.json", import.meta.url), "utf8"));
 
 const SCENE_POINTER = 0xc0a0;
 const ACTORS = 0xc200;
@@ -239,5 +241,14 @@ test("a step takes each kind of until condition and watch, and refuses any other
   }
   for (const watch of [{}, { scene: false }, { variableNames: [] }, { scene: true, actors: ["hero"] }]) {
     assert.ok(!parsed({ watch }), JSON.stringify(watch));
+  }
+});
+
+test("the listed step schema gives until and watch one flat object each", () => {
+  const { until, watch } = tools.find((tool) => tool.name === "emulator_step").inputSchema.properties;
+  for (const schema of [until.items, watch]) {
+    assert.equal(schema.type, "object");
+    assert.equal(schema.anyOf, undefined);
+    assert.ok(schema.properties);
   }
 });

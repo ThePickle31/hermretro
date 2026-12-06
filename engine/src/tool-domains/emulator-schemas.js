@@ -142,7 +142,7 @@ export const emulatorSchemas = {
         .max(MAX_EMULATOR_WATCH_STOPS)
         .optional()
         .describe(
-          "Stop on the first frame one of these becomes true, and sample that frame; the inputs after it are not played. One already true when the step starts must become true again. stopped names which, by its index, and the frame. Each is one of {scene:'changes' or the name or symbol of the scene that starts}, {dialogue:'shown'} (its window up with its text drawn), {variable:name or symbol, and one of equals, notEquals, below, above a value, or changes:true}, {player:'x' or 'y', and below or above a pixel}. Needs source mode.",
+          "Stop on the first frame one of these becomes true, and sample that frame; the inputs after it are not played. One already true when the step starts must become true again. stopped names which, by its index, and the frame. Each is one of {scene:'changes' or the name or symbol of the scene that starts}, {dialogue:'shown'} (its window up with its text drawn), {variable:name or symbol, and one of equals, notEquals, below, above a value, or changes:true}, {player:'x' or 'y', and below or above a pixel from 0 to 2047}. Needs source mode.",
         ),
       watch: stepWatch
         .optional()
