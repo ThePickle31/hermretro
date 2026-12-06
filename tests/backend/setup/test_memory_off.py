@@ -1,10 +1,3 @@
-"""The studio profile without Hermes's memory (backend/setup/studio_settings.py ``refresh_memory``, run when the plugin
-registers in the hermretro profile): saved notes are turned off where the profile's raw config does not say, never
-over the user's own value. The memory toolset itself is in ``DISABLED_TOOLSETS`` (test_disabled_toolsets).
-
-Run alone: python -m unittest tests.backend.setup.test_memory_off
-"""
-
 import json
 import unittest
 
@@ -43,7 +36,15 @@ class MemoryOff(unittest.TestCase):
                 self.assertTrue(self.refreshed(config))
                 self.assertEqual(self.read(), expected)
                 self.assertFalse(studio_settings.refresh_memory(self.profile), "once set, nothing more to write")
-        self.assertEqual({key for key, _value in self.written}, set(studio_settings.MEMORY_OFF), "only these keys")
+        self.assertEqual(
+            {key for key, _value in self.written},
+            {"memory.memory_enabled", "memory.user_profile_enabled"},
+            "only these",
+        )
+
+    def test_a_top_level_dotted_key_hermes_ignores_is_not_the_users(self):
+        self.assertTrue(self.refreshed({"memory.memory_enabled": True}))
+        self.assertEqual(self.read(), {"memory.memory_enabled": True, "memory": OFF})
 
     def test_the_users_own_values_are_kept(self):
         self.assertTrue(self.refreshed({"memory": {"memory_enabled": True}}))
@@ -52,7 +53,6 @@ class MemoryOff(unittest.TestCase):
         for config in (
             {"memory": {"memory_enabled": True, "user_profile_enabled": True}},
             {"memory": {"memory_enabled": None, "user_profile_enabled": False}},
-            {"memory.memory_enabled": True, "memory.user_profile_enabled": True},
             {"memory": "off"},
         ):
             with self.subTest(config=config):

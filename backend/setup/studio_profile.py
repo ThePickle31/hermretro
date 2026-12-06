@@ -534,7 +534,6 @@ def _configure(
     # to the plugin's (`/refine` still works on request).
     configure("config", "set", "auxiliary.background_review.enabled", "false")
     configure("config", "set", "curator.enabled", "false")  # nor the weekly skill curator
-    # Nor Hermes's memory: its toolset is off (DISABLED_TOOLSETS) and no saved notes reach the prompt.
     for key in studio_settings.memory_keys_due(hermes_api.read_profile_config(target)):
         configure("config", "set", key, "false")
     # Pinned, not inherited: the approval prompt before anything touches the Chromatic only appears

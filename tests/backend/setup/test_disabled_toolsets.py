@@ -101,8 +101,8 @@ class DisabledToolsets(unittest.TestCase):
 
 
 class AutomaticUpdates(unittest.TestCase):
-    """The automatic updates (the compaction cap, the toolsets and memory) write only their own keys, never through a
-    link and never over a change made while they decided."""
+    """The automatic updates write only their own keys, never through a link and never over a change made while they
+    decided."""
 
     REFRESHES = (
         (studio_settings.refresh_compaction_cap, {"compression": {"threshold_tokens": 200000}}),

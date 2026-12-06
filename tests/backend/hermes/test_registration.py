@@ -35,7 +35,6 @@ def plugin_storage(plugin, base: Path):
     return mock.patch.object(plugin.hermes_host, "_data_dir", lambda: base / "plugin-data" / "hermretro")
 
 
-# The studio profile with Hermes's memory already off, so a test of another setting sees only that one written.
 MEMORY_OFF = {"memory": {"memory_enabled": False, "user_profile_enabled": False}}
 
 

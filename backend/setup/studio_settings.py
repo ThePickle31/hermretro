@@ -17,8 +17,7 @@ from ..system import paths
 MARKER = Path("plugin-data") / paths.PLUGIN_ID / "studio-profile.json"
 # Toolsets the studio profile does without. Everything else keeps Hermes's defaults. code_execution: one-shot chats
 # refuse execute_code (nobody is there to approve it) and the chromatic_* tools refuse calls from inside it, so helper
-# code runs from a script file in the game's scratch/ folder. memory: a chat is about its one game, and nothing it
-# learns is carried into the next (MEMORY_OFF keeps saved notes out of the prompt too).
+# code runs from a script file in the game's scratch/ folder.
 DISABLED_TOOLSETS = ("tts", "connections", "computer_use", "cronjob", "code_execution", "memory")
 # The profile's marker records the disabled_toolsets the plugin gave it; one from before it did stands for these.
 # A profile that still has exactly that list gets this release's when the plugin registers in it
@@ -34,10 +33,7 @@ OLDER_COMPACT_AT = frozenset({200_000})
 # releases seeded one (OLDER_TURN_LIMITS) when they made the profile; a profile that has exactly that loses it whenever
 # the plugin registers in it (refresh_turn_limit). Any other limit is the user's.
 OLDER_TURN_LIMITS = frozenset({1000})
-# Hermes loads a profile's saved notes (MEMORY.md, USER.md) into every chat whatever its toolsets: these keep them out.
-# Each is set to false where the profile's raw config does not have it: when it is made or repaired, and when the
-# plugin registers in it (refresh_memory). A value the user sets, true included, is theirs.
-MEMORY_OFF = ("memory.memory_enabled", "memory.user_profile_enabled")
+MEMORY_OFF = ("memory_enabled", "user_profile_enabled")
 
 
 def read_marker(profile_home: Path) -> dict | None:
@@ -142,17 +138,13 @@ def refresh_turn_limit(profile_home: Path) -> bool:
 
 
 def memory_keys_due(config: dict) -> tuple[str, ...]:
-    """The ``MEMORY_OFF`` keys a profile's raw config does not have: not under ``memory`` (no section, or a null one)
-    nor as a literal dotted key. A ``memory`` that is something else is the user's."""
-    memory = config.get("memory")
-    if memory is not None and not isinstance(memory, dict):
+    memory = config.get("memory") or {}
+    if not isinstance(memory, dict):
         return ()
-    return tuple(key for key in MEMORY_OFF if key not in config and key.split(".")[1] not in (memory or {}))
+    return tuple(f"memory.{name}" for name in MEMORY_OFF if name not in memory)
 
 
 def refresh_memory(profile_home: Path) -> bool:
-    """Turn Hermes's saved notes off in the studio profile where ``memory_keys_due``, as ``refresh_compaction_cap``
-    sets the cap. Answers whether they were written."""
     return _update_config(profile_home, lambda config: dict.fromkeys(memory_keys_due(config), False))
 
 
