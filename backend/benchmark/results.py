@@ -5,6 +5,7 @@ game in the player. Nothing here writes. A game's files are reached from the sto
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from pathlib import Path
 
 from .. import library, player
@@ -102,12 +103,41 @@ def _playable(batch: str, folder: str, result, unsettled: set) -> bool:
         os.close(handle)
 
 
-def view(batch: str) -> dict:
+def _counted(numbers: dict) -> dict:
+    """A run's numbers with ``builds`` (its ``chromatic_rom_build`` calls) and ``tool_calls`` (all of them) counted."""
+    tools = numbers.get("tools") if isinstance(numbers.get("tools"), dict) else {}
+    builds = tools.get(BUILD_TOOL, 0)
+    return {
+        **numbers,
+        "builds": builds if type(builds) is int else 0,
+        "tool_calls": sum(count for count in tools.values() if type(count) is int),
+    }
+
+
+def _live(batch: str, folder: str, session: str, usage: Callable[[str], dict | None]) -> dict:
+    """A running run's numbers so far, in its result's shape: tokens, model calls and cost as Hermes has kept them for
+    its chat (None when Hermes could not say), its tool calls from ``events.jsonl``."""
+    spent = usage(session) or {}
+    tools, mistakes = batches.tool_counts(batch, folder)
+    return _counted(
+        {
+            "tokens": spent.get("tokens"),
+            "calls": spent.get("calls"),
+            "cost": spent.get("cost"),
+            "tools": tools,
+            "tool_errors": mistakes,
+        }
+    )
+
+
+def view(batch: str, usage: Callable[[str], dict | None] | None = None) -> dict:
     """A batch as the page shows it: each run with ``started``, its ``result`` (without the folders it names, with
     ``builds`` and ``tool_calls`` counted), ``game: {title, made, playable}`` (``made`` when the runner recorded a ROM
     as the run ended, ``playable`` when that ROM can be played now), ``rating`` (the owner's stars, or None),
-    ``kept`` (whether a copy of its game is among the user's games) and ``chat`` (its Hermes session once the run is
-    settled, for opening it: until then the chat is the run's alone)."""
+    ``kept`` (whether a copy of its game is among the user's games), ``chat`` (its Hermes session once the run is
+    settled, for opening it: until then the chat is the run's alone), ``watch`` (that session whenever the run has
+    one, for reading its messages only) and ``live`` (while it runs and ``usage`` is given: its numbers so far, from
+    ``usage(session)`` and its tool calls)."""
     body = batches.detail(batch)
     unsettled = _unsettled()
     registry = library.Registry(paths.library_dir())
@@ -120,6 +150,9 @@ def view(batch: str) -> dict:
         run["chat"] = (
             session if isinstance(session, str) and settled(body["id"], run["folder"], result, unsettled) else None
         )
+        run["watch"] = session if isinstance(session, str) else None
+        running = run["state"] == "running" and result is None and run["watch"] and usage
+        run["live"] = _live(body["id"], run["folder"], session, usage) if running else None
         game = result.get("game") if isinstance(result, dict) else None
         run["game"] = {
             "title": game.get("title") if isinstance(game, dict) else None,
@@ -127,13 +160,7 @@ def view(batch: str) -> dict:
             "playable": _playable(body["id"], run["folder"], result, unsettled),
         }
         if isinstance(result, dict):
-            tools = result.get("tools") if isinstance(result.get("tools"), dict) else {}
-            counts = [count for count in tools.values() if type(count) is int]
-            run["result"] = {
-                **{key: value for key, value in result.items() if key != "game"},
-                "builds": tools.get(BUILD_TOOL, 0) if type(tools.get(BUILD_TOOL, 0)) is int else 0,
-                "tool_calls": sum(counts),
-            }
+            run["result"] = _counted({key: value for key, value in result.items() if key != "game"})
     return body
 
 

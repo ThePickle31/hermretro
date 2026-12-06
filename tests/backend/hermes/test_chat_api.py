@@ -107,6 +107,56 @@ class ChatFootprints(unittest.TestCase):
         self.assertEqual(api.chat_footprints(self.profile, ["a"]), {"a": {"absent": True}})
 
 
+class ChatUsage(unittest.TestCase):
+    """What a chat has spent so far, read with Hermes's own reader (a fake one here)."""
+
+    def setUp(self):
+        self.home = isolated_home(self)
+        self.profile = self.home.base / "profile"
+        self.profile.mkdir(parents=True, exist_ok=True)
+        (self.profile / "state.db").write_bytes(b"")
+
+    def read(self, store, session):
+        with mock.patch.dict(sys.modules, {"persistence_assembly": store.module()}):
+            return api.chat_usage(self.profile, session)
+
+    def test_its_tokens_calls_and_cost(self):
+        chat = types.SimpleNamespace(
+            input_tokens=1,
+            output_tokens=2,
+            cache_read_tokens=3,
+            cache_write_tokens=4,
+            reasoning_tokens=5,
+            api_call_count=6,
+            estimated_cost_usd=0.25,
+            cost_status="estimated",
+        )
+        store = FakeStore(set(), {})
+        store.sessions = types.SimpleNamespace(get=lambda identifier: chat if identifier == "run" else None)
+        self.assertEqual(
+            self.read(store, "run"),
+            {
+                "tokens": {"input": 1, "output": 2, "cache_read": 3, "cache_write": 4, "reasoning": 5},
+                "calls": 6,
+                "cost": {"usd": 0.25, "status": "estimated"},
+            },
+        )
+
+    def test_a_chat_not_in_the_store_is_none(self):
+        self.assertIsNone(self.read(FakeStore(set(), {}), "gone"))
+
+    def test_a_store_that_cannot_be_read_is_none(self):
+        self.assertIsNone(self.read(FakeStore({"run"}, {}, broken=True), "run"))
+
+    def test_a_hermes_without_the_reader_is_none(self):
+        with mock.patch.dict(sys.modules, {"persistence_assembly": None}):
+            self.assertIsNone(api.chat_usage(self.profile, "run"))
+
+    def test_a_profile_without_a_store_is_none(self):
+        (self.profile / "state.db").unlink()
+        self.assertIsNone(api.chat_usage(self.profile, "run"))
+
+
 class DeleteChat(unittest.TestCase):
     def test_hermes_deletes_the_exact_id_in_its_profile(self):
         done = subprocess.CompletedProcess([], 0, "", "")

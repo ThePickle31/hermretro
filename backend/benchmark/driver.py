@@ -29,7 +29,6 @@ import os
 import threading
 import time
 import uuid
-from collections import Counter
 from collections.abc import Callable
 from .. import library
 from . import batches, store
@@ -289,7 +288,7 @@ def result_of(batch_id: str, folder: str, started: float, state: str, receipt: d
     result = receipt.get("result") if isinstance(receipt, dict) and isinstance(receipt.get("result"), dict) else None
     told = result or {}
     ended = time.time()
-    seen = batches.events(batch_id, folder)
+    tools, mistakes = batches.tool_counts(batch_id, folder)
     game = batches.game_path(batch_id, folder)
     project = library.project_file(game) if game.is_dir() else None
     rom = game / library.canonical_rom(game) if project is not None else None
@@ -313,8 +312,8 @@ def result_of(batch_id: str, folder: str, started: float, state: str, receipt: d
         },
         "calls": _number(told.get("api_calls")),
         "cost": {"usd": _number(told.get("estimated_cost_usd")), "status": told.get("cost_status")},
-        "tools": dict(Counter(event["tool"] for event in seen if isinstance(event.get("tool"), str))),
-        "tool_errors": sum(1 for event in seen if event.get("status") not in (None, "", "ok")),
+        "tools": tools,
+        "tool_errors": mistakes,
         "game": {
             "folder": str(game) if project is not None else None,
             "title": _title(project) if project is not None else None,

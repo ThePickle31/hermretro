@@ -464,6 +464,35 @@ def chat_footprints(profile_home: Path, ids) -> dict[str, dict] | None:
         return None
 
 
+def chat_usage(profile_home: Path, session_id: str) -> dict | None:
+    """What one chat has spent so far, as Hermes keeps it (its totals grow as each model call ends), read with Hermes's
+    own read-only reader: ``{tokens: {input, output, cache_read, cache_write, reasoning}, calls, cost: {usd,
+    status}}``. None when the chat is not in the profile's store or the store cannot be read."""
+    database = Path(profile_home) / "state.db"
+    if not database.is_file():
+        return None
+    try:
+        from persistence_assembly import open_persistence_reader
+
+        with open_persistence_reader(database) as reader:
+            chat = reader.sessions.get(session_id)
+    except Exception:  # noqa: BLE001 - numbers that cannot be read are numbers not known
+        return None
+    if chat is None:
+        return None
+    return {
+        "tokens": {
+            "input": chat.input_tokens,
+            "output": chat.output_tokens,
+            "cache_read": chat.cache_read_tokens,
+            "cache_write": chat.cache_write_tokens,
+            "reasoning": chat.reasoning_tokens,
+        },
+        "calls": chat.api_call_count,
+        "cost": {"usd": chat.estimated_cost_usd, "status": chat.cost_status},
+    }
+
+
 def _guarded(database: Path, targets: set[str]) -> set[str]:
     """Which of ``targets`` a live turn lease (keyed by its conversation's lineage root, which a delete's targets hold)
     or compression lock holds: rows not yet expired, as ``require_idle`` reads them. Hermes's reader has no read of a

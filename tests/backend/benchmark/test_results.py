@@ -85,6 +85,56 @@ class Results(unittest.TestCase):
         waiting = self.run_of(self.second)
         self.assertEqual((waiting["state"], waiting["result"], waiting["game"]["playable"]), ("waiting", None, False))
 
+    def running(self, folder):
+        """The run as the driver has it while its chat works: its session recorded, its state ``running``."""
+        batches.write_run(self.id, folder, batches.RUN, {"version": 1, "session": "s1", "started": 12.5})
+
+        def change(body):
+            body["runs"][0]["state"] = "running"
+
+        batches.update(self.id, change)
+
+    def test_a_running_run_has_its_numbers_so_far_and_its_chat_to_read(self):
+        self.running(self.first)
+        for tool, status in (("chromatic_rom_build", "error"), ("chromatic_rom_build", "ok"), ("terminal", "ok")):
+            batches.append_event(self.id, self.first, {"at": 1.0, "id": "c", "tool": tool, "status": status})
+        spent = {"tokens": {"input": 10, "output": 20}, "calls": 3, "cost": {"usd": 0.5, "status": "estimated"}}
+        asked = []
+        run = next(
+            run
+            for run in results.view(self.id, usage=lambda session: asked.append(session) or spent)["runs"]
+            if run["folder"] == self.first
+        )
+        self.assertEqual(asked, ["s1"])
+        self.assertEqual((run["watch"], run["chat"], run["result"]), ("s1", None, None))
+        self.assertEqual(
+            run["live"],
+            {
+                **spent,
+                "tools": {"chromatic_rom_build": 2, "terminal": 1},
+                "tool_errors": 1,
+                "builds": 2,
+                "tool_calls": 3,
+            },
+        )
+
+    def test_numbers_hermes_cannot_give_are_not_known_and_the_tool_calls_still_count(self):
+        self.running(self.first)
+        batches.append_event(self.id, self.first, {"at": 1.0, "id": "c", "tool": "terminal", "status": "ok"})
+        live = self.run_of_with(self.first, usage=lambda _session: None)["live"]
+        self.assertEqual((live["tokens"], live["calls"], live["cost"], live["tool_calls"]), (None, None, None, 1))
+
+    def test_only_a_running_run_is_asked_for_its_numbers(self):
+        batches.write_run(self.id, self.first, batches.RUN, {"version": 1, "session": "s1", "started": 12.5})
+        self.end(self.first)
+        asked = []
+        run = self.run_of_with(self.first, usage=lambda session: asked.append(session))
+        self.assertEqual((asked, run["live"], run["watch"], run["chat"]), ([], None, "s1", "s1"))
+        self.assertEqual((self.run_of(self.second)["live"], self.run_of(self.second)["watch"]), (None, None))
+
+    def run_of_with(self, folder, usage) -> dict:
+        return next(run for run in results.view(self.id, usage=usage)["runs"] if run["folder"] == folder)
+
     def test_each_result_is_read_once(self):
         self.end(self.first)
         self.end(self.second)

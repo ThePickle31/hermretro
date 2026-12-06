@@ -64,7 +64,7 @@ def _steps(events: list[dict], started) -> list[dict]:
             )
         step = steps[-1]
         step["calls"] += 1
-        step["errors"] += event.get("status") not in (None, "", "ok")  # as the driver counts a mistake
+        step["errors"] += batches.mistake(event)
         step["seconds"] = round(step["seconds"] + (took if isinstance(took, int | float) else 0), 3)
     return steps
 
