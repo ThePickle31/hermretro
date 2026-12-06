@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.72",
+ "package_version": "2.0.73",
  "distribution_directory_name": "engine",
- "file_count": 432,
+ "file_count": 435,
  "symlink_count": 0,
- "total_bytes": 33180661,
+ "total_bytes": 33216052,
  "suffix_counts": {
-  ".js": 246,
+  ".js": 249,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "2ea4abdce3ff56b17e57e6a3ea29b1c8292e03267f9af631c88388ebd26d82d2",
+ "aggregate_sha256": "94d669f28665a2df30aa8b60d52670ca7ce733886f863ff806269271e9c0e083",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3342245,
+   "size": 3352011,
    "mode": "0o644",
-   "sha256": "14ee07d2c1cb65f1a7759e092cf760052c5737eae9ee5009c014e12ac451e302"
+   "sha256": "2b0480fee09856eab703526942c17d63e4a721398930ea035cfe6b2fb643531d"
   },
   {
    "path": "docs/agent-guide.md",
@@ -129,9 +129,9 @@
   {
    "path": "docs/architecture.md",
    "type": "file",
-   "size": 23557,
+   "size": 23922,
    "mode": "0o644",
-   "sha256": "9e884b3f4ab501ca7f5dbaeb6a30cb34b9b65132e3c96d7cc5cc2cd4fb2be72f"
+   "sha256": "e0103fe5354089bfda9907ede7e9a121130d8bb424c5697533f0d67df5af90dc"
   },
   {
    "path": "docs/chromatic-device-testing.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2864,
    "mode": "0o644",
-   "sha256": "e93a1df7a89a97eb7fe6bd62ed3c9d286708154df1a5247c67d59c790d282844"
+   "sha256": "17d88bbe9a81a6de90303be9d884edb5a99de98e6974b79ada315e0af34765d2"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1060,9 +1060,9 @@
   {
    "path": "scripts/emulator_worker.py",
    "type": "file",
-   "size": 221026,
+   "size": 235196,
    "mode": "0o755",
-   "sha256": "48cc28c11f72cea237b1e85cd10a64f66810dfd358fdf1f7787fee5d2a7c780f"
+   "sha256": "3c68b05f32b619a679a576ce82effd352a979257ba2108bf93650cfc5764b47c"
   },
   {
    "path": "scripts/node-releases.tsv",
@@ -1613,9 +1613,9 @@
   {
    "path": "src/debug/live-state.js",
    "type": "file",
-   "size": 12656,
+   "size": 12757,
    "mode": "0o644",
-   "sha256": "631e570f7f7e06333b766d47a5c669d1c4b12c7fc5d024567099ba818c89e03a"
+   "sha256": "634419a01bc03045421803f6924a99f0fb087d20297790e4be06c5d27dcc17ac"
   },
   {
    "path": "src/debug/reach-goal.js",
@@ -1623,6 +1623,13 @@
    "size": 4338,
    "mode": "0o644",
    "sha256": "f3c63e00f16326f43aa6eba336ee556d3001295a291c747971860a0840aebb12"
+  },
+  {
+   "path": "src/debug/smoke-plan.js",
+   "type": "file",
+   "size": 3488,
+   "mode": "0o644",
+   "sha256": "2db6395096787a86b0fc1cab9db77cc0bb450c1b507c03bdc7825869ef315111"
   },
   {
    "path": "src/debug/source-debug-artifacts.js",
@@ -1648,9 +1655,9 @@
   {
    "path": "src/debug/source-debug.js",
    "type": "file",
-   "size": 24500,
+   "size": 24536,
    "mode": "0o644",
-   "sha256": "29709cb3b2a08a55932a95d88a55fc9c39aa32b03cad5fc43ca4cfdb4e99f73b"
+   "sha256": "c9e249d20678a4e8ae516a1345d6583629181f57ee1ec57f1175b68ff35ca00f"
   },
   {
    "path": "src/debug/step-watch.js",
@@ -2019,9 +2026,9 @@
   {
    "path": "src/emulator/emulator-limits.js",
    "type": "file",
-   "size": 1910,
+   "size": 2142,
    "mode": "0o644",
-   "sha256": "d330b246c46cd5229c614a42d282495ca22c34419b893dc91b52aeeb2e8d13df"
+   "sha256": "1f36b62e3dbd64eee794fff0de22d615247cc343d88de16ae4047149aa15c716"
   },
   {
    "path": "src/emulator/emulator-paths.js",
@@ -2033,16 +2040,16 @@
   {
    "path": "src/emulator/emulator-protocol.js",
    "type": "file",
-   "size": 1639,
+   "size": 1664,
    "mode": "0o644",
-   "sha256": "39ca5d286d7d0c4d0cc089697cd74c691c76b72e40ee8ef587dc988608fd4fd4"
+   "sha256": "d203a52d68ae6e5c024de48ccbb59c967b3974e866761025b878624a12a20f9e"
   },
   {
    "path": "src/emulator/emulator-reach.js",
    "type": "file",
-   "size": 7700,
+   "size": 7714,
    "mode": "0o644",
-   "sha256": "ee4cdffab10691d57dcac2b4e26aae2be717717f05198cea875af2a90628556e"
+   "sha256": "2e287f5f11fb97eedf32a7fba165194d0c7eee6ab1b0b7f44e4143b9200d8f94"
   },
   {
    "path": "src/emulator/emulator-recording-access.js",
@@ -2061,9 +2068,16 @@
   {
    "path": "src/emulator/emulator-session.js",
    "type": "file",
-   "size": 13759,
+   "size": 14352,
    "mode": "0o644",
-   "sha256": "0e035c3e25def0ee4595c471207c41666a3657161a4719dc8631098ab71fbf40"
+   "sha256": "573e3c2abd1f8b54c7de078b17251c35774b257e34137e1d16f2a3b9ea7e2d19"
+  },
+  {
+   "path": "src/emulator/emulator-smoke.js",
+   "type": "file",
+   "size": 4905,
+   "mode": "0o644",
+   "sha256": "ad20b61471aa6c6c60397ba8463d0940b8a981f06f341d867aaeea32b6ac4678"
   },
   {
    "path": "src/emulator/emulator-validation.js",
@@ -2103,9 +2117,9 @@
   {
    "path": "src/entry.js",
    "type": "file",
-   "size": 10884,
+   "size": 10993,
    "mode": "0o644",
-   "sha256": "85693441a0c6cd86b0da88e1769ae0ca79cef6526ab7b90a4a611ced719938cc"
+   "sha256": "c7d284c90d21fe47dbd5a58c2882ddbb43875937ed07b7536879f5bc1d967487"
   },
   {
    "path": "src/events/event-catalog.js",
@@ -2593,9 +2607,9 @@
   {
    "path": "src/tool-domains/emulator-reach.js",
    "type": "file",
-   "size": 2985,
+   "size": 3050,
    "mode": "0o644",
-   "sha256": "e2d3d952b577f8c9c5485afcef3a5c33a093253b62b3b3a83333617ec572d004"
+   "sha256": "01ccbaf61b842bc4be7bb632c31f96459d952272fbc4cf2e67bf15220d20f1c1"
   },
   {
    "path": "src/tool-domains/emulator-schemas.js",
@@ -2603,6 +2617,13 @@
    "size": 9077,
    "mode": "0o644",
    "sha256": "40f06556f451e0512fbbe8b0790ca16da3731fa44d90f27524993668a0deb5c2"
+  },
+  {
+   "path": "src/tool-domains/emulator-smoke.js",
+   "type": "file",
+   "size": 1522,
+   "mode": "0o644",
+   "sha256": "3351da4730aab5e58f46028339b30d4654f7f484924bfa5b509d62f1e4f0b6b1"
   },
   {
    "path": "src/tool-domains/emulator.js",

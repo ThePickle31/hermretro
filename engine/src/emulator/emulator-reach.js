@@ -182,11 +182,11 @@ function joinedSpan(spans) {
   };
 }
 
-function best({ scene, frame, player }, compiled) {
+export function best({ scene, frame, player }, compiled) {
   return { ...compiled.scene(scene), frames: frame, ...(player === undefined ? {} : { player }) };
 }
 
-function routeMargins({ survivalRate, trials, complete, narrowestWindow, failures }, compiled, start) {
+export function routeMargins({ survivalRate, trials, complete, narrowestWindow, failures }, compiled, start) {
   return {
     ...(survivalRate === undefined ? {} : { survivalRate }),
     trials,

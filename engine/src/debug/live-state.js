@@ -293,5 +293,11 @@ export function liveStateMapping(receipt, snapshot, definitions, rom, scenes) {
   const actorsByScene = new Map(
     scenes.map(({ id }) => [id, compiledSceneActors(snapshot, snapshot.scenesById.get(id), definitions, rom)]),
   );
-  return { rom, addresses, platform: wramAddresses(definitions, LIVE_PLATFORM_SYMBOLS), actorsByScene };
+  return {
+    rom,
+    addresses,
+    platform: wramAddresses(definitions, LIVE_PLATFORM_SYMBOLS),
+    fade: wramAddresses(definitions, { running: ["_fade_running", 1] })?.running,
+    actorsByScene,
+  };
 }

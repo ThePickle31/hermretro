@@ -285,6 +285,12 @@ Both tools can omit inline images without changing their other semantics.
 session's saved state (`reach_plan`), then plays the route as ordinary watched
 steps in one session operation.
 
+`emulator_smoke` runs goal checks for the plugin's playtest run: a dedicated
+worker boots its own PyBoy (`smoke_run`), searches each check's reach steps
+from a 120-frame boot with a budget in emulated frames, and returns each step's
+outcome, start frame, length and margins (not its inputs), and one contact
+sheet of the routes. It never touches the live session.
+
 `emulator_run` reuses an existing session for the same canonical ROM and
 unchanged bytes, preserving its frame and buttons. Explicit `restart:true`,
 changed bytes, or a different hardware mode boot fresh. Every boot uses an

@@ -4,7 +4,8 @@
 sends; `scripts/emulator_worker.py` (one file, run with `python -I`, its own digest recorded in every recording) keeps
 its own copy of those it enforces. Each limit the two share must have one value, and each JavaScript limit is either
 shared, held inline by the worker (its comparison checked where the worker makes it), or named here as the service's
-own. The service sends each method (`#request` and `#openSession` in `emulator/emulator.js`) by its name in
+own. The service sends each method (`#request` and `#openSession` in `emulator/emulator.js`, and the smoke run's
+`worker.request` in `emulator/emulator-smoke.js`) by its name in
 `WORKER_METHODS`, and compares a method only with those names, uses every name there, and those methods are the ones the worker's `dispatch` routes, no more and no
 fewer.
 The worker measures the text it bounds (checkpoint labels, outcome reasons) as the service does, in UTF-16 code units,
@@ -32,6 +33,7 @@ WORKER = ENGINE_ROOT / "scripts" / "emulator_worker.py"
 LIMITS = ENGINE_ROOT / "src" / "emulator" / "emulator-limits.js"
 PROTOCOL = ENGINE_ROOT / "src" / "emulator" / "emulator-protocol.js"
 SERVICE = ENGINE_ROOT / "src" / "emulator" / "emulator.js"
+SMOKE = ENGINE_ROOT / "src" / "emulator" / "emulator-smoke.js"
 VALUES = ENGINE_ROOT / "src" / "shared" / "values.js"
 ACORN = ROOT / "tools" / "engine" / "npm" / "node_modules" / "acorn" / "dist" / "acorn.mjs"
 
@@ -63,6 +65,11 @@ SHARED = {
     "MAX_EMULATOR_REACH_FRAMES": "MAX_REACH_FRAMES",
     "MAX_EMULATOR_REACH_INPUTS": "MAX_REACH_INPUTS",
     "MAX_EMULATOR_REACH_BUDGET_MS": "MAX_REACH_BUDGET_MS",
+    "MAX_EMULATOR_GOAL_CHECKS": "MAX_GOAL_CHECKS",
+    "MAX_EMULATOR_GOAL_STEPS": "MAX_GOAL_STEPS",
+    "MAX_EMULATOR_GOAL_STEP_FRAMES": "MAX_GOAL_STEP_FRAMES",
+    "EMULATOR_GOAL_RUN_MS": "GOAL_RUN_MS",
+    "MAX_EMULATOR_SMOKE_TILES": "MAX_SMOKE_TILES",
     "MAX_EMULATOR_MONTAGE_SECONDS": "MAX_MONTAGE_SECONDS",
     "MAX_EMULATOR_BRANCH_ID_LENGTH": "MAX_BRANCH_ID_LENGTH",
     "MAX_EMULATOR_CHECKPOINT_LABEL_LENGTH": "MAX_CHECKPOINT_LABEL_LENGTH",
@@ -85,19 +92,25 @@ TEXT_SAMPLES = ["", "label", "é", "日本語", "😀", "a😀b", "😀" * 81, "
 REQUESTS = r"""
 import { readFileSync } from "node:fs";
 const acorn = await import(process.argv[1]);
-const tree = acorn.parse(readFileSync(process.argv[2], "utf8"), { ecmaVersion: "latest", sourceType: "module" });
 const methods = new Set();
-(function walk(node, within) {
+function sent(method, forwarded) {
+  const named = method?.type === "MemberExpression" && !method.computed && method.object.type === "Identifier"
+    && method.object.name === "WORKER_METHODS" && method.property.type === "Identifier";
+  if (!forwarded) methods.add(named ? method.property.name : "<not a WORKER_METHODS name>");
+}
+function walk(node, within) {
   if (!node || typeof node.type !== "string") return;
   if (node.type === "MethodDefinition") within = node.key.name;
   if (node.type === "CallExpression" && node.callee.type === "MemberExpression" && node.callee.object.type === "ThisExpression"
       && node.callee.property.type === "PrivateIdentifier" && ["request", "openSession"].includes(node.callee.property.name)) {
     const [first] = node.arguments;
     // #openSession hands on the method it was given (open or replay, each counted where it is given).
-    const forwarded = within === "openSession" && first?.type === "Identifier" && first.name === "method";
-    const named = first?.type === "MemberExpression" && !first.computed && first.object.type === "Identifier"
-      && first.object.name === "WORKER_METHODS" && first.property.type === "Identifier";
-    if (!forwarded) methods.add(named ? first.property.name : "<not a WORKER_METHODS name>");
+    sent(first, within === "openSession" && first?.type === "Identifier" && first.name === "method");
+  }
+  if (node.type === "CallExpression" && node.callee.type === "MemberExpression" && node.callee.object.type === "Identifier"
+      && node.callee.property.type === "Identifier" && node.callee.property.name === "request") {
+    const method = node.arguments[1];
+    sent(method, within === "request" && method?.type === "Identifier" && method.name === "method");
   }
   // A method compared with a literal names it a second time.
   if (node.type === "BinaryExpression" && ["===", "!=="].includes(node.operator)
@@ -105,7 +118,9 @@ const methods = new Set();
       && [node.left, node.right].some((side) => side.type === "Literal" && typeof side.value === "string"))
     methods.add("<not a WORKER_METHODS name>");
   for (const [key, value] of Object.entries(node)) if (key !== "loc") for (const c of [value].flat()) if (c && typeof c === "object") walk(c, within);
-})(tree);
+}
+for (const file of process.argv.slice(2))
+  walk(acorn.parse(readFileSync(file, "utf8"), { ecmaVersion: "latest", sourceType: "module" }));
 console.log(JSON.stringify([...methods].sort()));
 """
 
@@ -146,7 +161,7 @@ class EmulatorProtocolTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.limits = _node_json("-e", f"console.log(JSON.stringify(await import({json.dumps(LIMITS.as_uri())})))")
         cls.protocol = _node_json("-e", f"console.log(JSON.stringify(await import({json.dumps(PROTOCOL.as_uri())})))")
-        cls.requested = set(_node_json("-e", REQUESTS, ACORN.as_uri(), str(SERVICE)))
+        cls.requested = set(_node_json("-e", REQUESTS, ACORN.as_uri(), str(SERVICE), str(SMOKE)))
         cls.tree = ast.parse(WORKER.read_text(encoding="utf-8"))
         cls.worker = {}
         for statement in cls.tree.body:

@@ -7,7 +7,7 @@ import { MAX_EMULATOR_REACH_AVOIDS, MAX_EMULATOR_REACH_FRAMES } from "../emulato
 import { reach } from "../emulator/emulator-reach.js";
 
 const pixel = z.number().int().min(0).max(2047);
-const reachSchema = z
+export const reachStep = z
   .object({
     goal: z
       .union([
@@ -27,6 +27,10 @@ const reachSchema = z
       .optional()
       .describe("A pixel in the goal's scene or a direction to head."),
     budget: z.enum(["normal", "extended"]).optional().describe("Search time: normal 30 s (default), extended 120 s."),
+  })
+  .strict();
+const reachSchema = reachStep
+  .extend({
     margins: z.boolean().optional().describe("Measure how late the route's inputs may come (default true)."),
     includeImages: z.boolean().optional().describe("Return the last frame played (default true)."),
   })

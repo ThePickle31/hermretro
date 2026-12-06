@@ -209,6 +209,8 @@ the budget ended first.
 `notFound` plays nothing: the game stays on the frame the reach started from,
 and `best` says how far the search got. Reach again with `toward`, a nearer
 goal or `budget:"extended"`, or step by hand from where the game is.
+The reach calls that brought a test-plan check to its Then from a fresh boot are
+the steps to bind it with ([goal checks](recorded-playtesting.md#goal-checks)).
 
 ## Diagnose, edit, and retest
 

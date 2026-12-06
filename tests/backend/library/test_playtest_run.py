@@ -226,9 +226,7 @@ class Report(PlaytestCase):
         self.bind("T2")
         warned = self.report(T1="passed", T2="not run", F1="not run")
         self.assertTrue(warned["ok"], warned)
-        self.assertIn(
-            "T1 is bound to a recording, but chromatic_playtest has not replayed", " ".join(warned["warnings"])
-        )
+        self.assertIn("T1 is bound, but chromatic_playtest has not run", " ".join(warned["warnings"]))
         self.play(FakeEngine(emulator_replay=[replayed(), replayed("failed")]))
         refused = self.report(T1="not run", T2="passed", F1="not run")
         self.assertEqual(refused["code"], "INVALID_REPORT")

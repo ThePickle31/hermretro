@@ -14,20 +14,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from backend.hermes import contracts  # noqa: E402 - the repository root goes on sys.path first
 from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
 from backend.hermes import results  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import tools as hermes_tools  # noqa: E402 - the repository root goes on sys.path first
 
 PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"fake-image-bytes").decode()
 
 
 class ContractTests(unittest.TestCase):
-    def test_every_pinned_tool_becomes_one_prefixed_schema(self):
-        pinned = contracts.pinned_tools()
+    def test_every_pinned_tool_but_the_engine_only_ones_becomes_one_prefixed_schema(self):
+        pinned = [tool for tool in contracts.pinned_tools() if tool["name"] not in contracts.ENGINE_ONLY]
         schemas = contracts.hermes_schemas()
-        self.assertEqual(len(schemas), len(pinned))
         self.assertEqual([s["name"] for s in schemas], ["chromatic_" + t["name"] for t in pinned])
         self.assertEqual(len({s["name"] for s in schemas}), len(pinned))
+        self.assertIn("emulator_smoke", {tool["name"] for tool in contracts.pinned_tools()})
+        self.assertNotIn("chromatic_emulator_smoke", {s["name"] for s in schemas})
+        self.assertNotIn("chromatic_emulator_smoke", {tool.schema["name"] for tool in hermes_tools.TOOLS()})
 
     def test_schemas_carry_no_references_and_keep_required_fields(self):
-        for tool, schema in zip(contracts.pinned_tools(), contracts.hermes_schemas(), strict=True):
+        for tool, schema in zip(contracts.agent_tools(), contracts.hermes_schemas(), strict=True):
             text = json.dumps(schema)
             self.assertNotIn("$ref", text, schema["name"])
             self.assertNotIn("$schema", text, schema["name"])

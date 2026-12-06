@@ -57544,7 +57544,13 @@ function liveStateMapping(receipt, snapshot, definitions, rom, scenes) {
   const actorsByScene = new Map(
     scenes.map(({ id: id3 }) => [id3, compiledSceneActors(snapshot, snapshot.scenesById.get(id3), definitions, rom)])
   );
-  return { rom, addresses, platform: wramAddresses(definitions, LIVE_PLATFORM_SYMBOLS), actorsByScene };
+  return {
+    rom,
+    addresses,
+    platform: wramAddresses(definitions, LIVE_PLATFORM_SYMBOLS),
+    fade: wramAddresses(definitions, { running: ["_fade_running", 1] })?.running,
+    actorsByScene
+  };
 }
 
 // src/events/script-timing-warnings.js
@@ -60600,7 +60606,7 @@ async function previewSceneContactSheet(projectPath, input2, access4) {
     const { projectRoot: _root, projectPath: _project, ...details } = metadata2;
     scenes.push({ ...details, sha256: sha2562 });
   }
-  const { png, ...sheet } = renderContactSheetPng({
+  const { png, ...sheet2 } = renderContactSheetPng({
     images,
     columns,
     magnification,
@@ -60617,7 +60623,7 @@ async function previewSceneContactSheet(projectPath, input2, access4) {
     await file3.close();
   }
   return {
-    ...sheet,
+    ...sheet2,
     outputPath: confirmedOutput,
     provenance: "authored-scene-contact-sheet",
     emulatorFrame: false,
@@ -65414,6 +65420,11 @@ var MAX_EMULATOR_REACH_INPUTS = 1024;
 var MAX_EMULATOR_REACH_BUDGET_MS = 12e4;
 var MAX_EMULATOR_SAMPLE_BYTES = 128 * 1024;
 var MAX_EMULATOR_REPLAY_MS = 6e5;
+var MAX_EMULATOR_GOAL_CHECKS = 100;
+var MAX_EMULATOR_GOAL_STEPS = 8;
+var MAX_EMULATOR_GOAL_STEP_FRAMES = 144e4;
+var EMULATOR_GOAL_RUN_MS = 6e5;
+var MAX_EMULATOR_SMOKE_TILES = 48;
 var EMULATOR_BUTTONS = ["a", "b", "up", "down", "left", "right", "start", "select"];
 
 // src/tool-domains/emulator-schemas.js
@@ -65803,7 +65814,7 @@ function registerEmulatorTools(server, context) {
       if (imageLayout !== "contact-sheet") {
         return { pngs: observation.samples.map((sample) => framePng2(sample, colors, scale)) };
       }
-      const { png, ...sheet } = renderContactSheetPng({
+      const { png, ...sheet2 } = renderContactSheetPng({
         signal,
         ...scale === void 0 ? {} : { magnification: scale },
         colorCorrection: colors,
@@ -65816,7 +65827,7 @@ function registerEmulatorTools(server, context) {
           caption: `INPUT ${sample.sampledButtons.length ? sample.sampledButtons.join(" + ") : "NONE"}`
         }))
       });
-      return { pngs: [png], sheet };
+      return { pngs: [png], sheet: sheet2 };
     } catch (cause) {
       const error62 = new EmulatorError(
         `Image delivery failed: ${cause instanceof Error ? cause.message : "unknown composition failure"}. Recover with observe or recorded review, not another step.`,
@@ -65837,13 +65848,13 @@ function registerEmulatorTools(server, context) {
       throw error62;
     }
   }
-  function contactSheetResult(observation, sheet, detail) {
-    if (sheet === void 0) return { status: "omitted", reason: "includeImages:false" };
+  function contactSheetResult(observation, sheet2, detail) {
+    if (sheet2 === void 0) return { status: "omitted", reason: "includeImages:false" };
     if (detail !== "full") return { status: "available" };
     return {
       status: "available",
       provenance: "emulator-sample-contact-sheet",
-      ...sheet,
+      ...sheet2,
       sampleIndices: observation.samples.map((_, index) => index),
       extraFramesAdvanced: 0
     };
@@ -66189,7 +66200,7 @@ function routeMargins({ survivalRate, trials, complete, narrowestWindow, failure
 
 // src/tool-domains/emulator-reach.js
 var pixel2 = external_exports.number().int().min(0).max(2047);
-var reachSchema = external_exports.object({
+var reachStep = external_exports.object({
   goal: external_exports.union([
     stepStop(),
     external_exports.object({ actor: identifier.describe("The actor's name, symbol or ID."), touches: external_exports.literal(true) }).strict(),
@@ -66197,7 +66208,9 @@ var reachSchema = external_exports.object({
   ]).describe("An until condition of emulator_step, {actor, touches:true}, or {survives: frames} with no avoid met."),
   avoid: external_exports.array(stepStop()).min(1).max(MAX_EMULATOR_REACH_AVOIDS).optional().describe("Until conditions the route never meets, such as a life lost."),
   toward: external_exports.union([external_exports.object({ x: pixel2, y: pixel2 }).strict(), external_exports.enum(["left", "right", "up", "down"])]).optional().describe("A pixel in the goal's scene or a direction to head."),
-  budget: external_exports.enum(["normal", "extended"]).optional().describe("Search time: normal 30 s (default), extended 120 s."),
+  budget: external_exports.enum(["normal", "extended"]).optional().describe("Search time: normal 30 s (default), extended 120 s.")
+}).strict();
+var reachSchema = reachStep.extend({
   margins: external_exports.boolean().optional().describe("Measure how late the route's inputs may come (default true)."),
   includeImages: external_exports.boolean().optional().describe("Return the last frame played (default true).")
 }).strict();
@@ -66232,6 +66245,34 @@ function framePng(sample) {
   } catch {
     return void 0;
   }
+}
+
+// src/tool-domains/emulator-smoke.js
+var smokeSchema = external_exports.object({
+  romPath: boundedPath.describe("The ROM to check, as rom_build returned it."),
+  checks: external_exports.array(external_exports.object({ id: identifier, steps: external_exports.array(reachStep).min(1).max(MAX_EMULATOR_GOAL_STEPS) }).strict()).max(MAX_EMULATOR_GOAL_CHECKS).describe("Goal checks: reach steps played in order from power-on.")
+}).strict();
+function registerEmulatorSmokeTools(server, context) {
+  const { emulator, toolResult, errorResult } = context;
+  server.registerTool(
+    "emulator_smoke",
+    {
+      title: "Check a ROM's goals on a copy",
+      description: "Search each goal check's steps from power-on in a worker of its own, never the running session, and return each step's outcome with its margins and one contact sheet of the routes.",
+      inputSchema: smokeSchema,
+      annotations: readOnly
+    },
+    async (request, extra) => {
+      try {
+        const { png, ...facts } = await emulator.smoke(request, extra.signal);
+        const result = toolResult(facts);
+        if (png !== void 0) result.content.push({ type: "image", data: png, mimeType: "image/png" });
+        return result;
+      } catch (error62) {
+        return errorResult(error62);
+      }
+    }
+  );
 }
 
 // src/tool-domains/playtest.js
@@ -66373,7 +66414,7 @@ function registerPlaytestTools(server, context) {
                 status: includeImages ? "unavailable" : "omitted",
                 reason: includeImages ? "no-retained-frames" : "includeImages:false"
               });
-            const { png, ...sheet } = renderContactSheetPng({
+            const { png, ...sheet2 } = renderContactSheetPng({
               title: "RECORDED SAMPLES / GAPS NOT SHOWN",
               subtitle: `SESSION PREFIX ${review.sessionId.slice(0, 12)} / ${review.branchId}`,
               images: images.map((png2, index) => {
@@ -66389,7 +66430,7 @@ function registerPlaytestTools(server, context) {
             const result2 = sheetResult({
               status: "available",
               provenance: "recorded-frame-contact-sheet",
-              ...sheet,
+              ...sheet2,
               frameIndices: review.frames.map((_, index) => index),
               extraFramesCaptured: 0
             });
@@ -75920,6 +75961,7 @@ var SourceDebugContext = class _SourceDebugContext {
       },
       live: this.#live.reason === void 0 ? this.#live.addresses : void 0,
       platform: this.#live.platform,
+      fadeRunning: this.#live.fade,
       liveReason: this.#live.reason
     };
   }
@@ -77772,6 +77814,7 @@ var WORKER_METHODS = Object.freeze({
   captureTimeline: "capture_timeline",
   observe: "observe",
   reachPlan: "reach_plan",
+  smokeRun: "smoke_run",
   screenshot: "screenshot",
   inspect: "inspect",
   audio: "audio",
@@ -79162,6 +79205,180 @@ var EmulatorService = class {
   }
 };
 
+// src/debug/smoke-plan.js
+var GOAL_BUDGET_FRAMES = { normal: 36e4, extended: MAX_EMULATOR_GOAL_STEP_FRAMES };
+var STALE = /* @__PURE__ */ new Set([
+  "SOURCE_DEBUG_INVALID_QUERY",
+  "SOURCE_DEBUG_ACTOR_UNAVAILABLE",
+  "SOURCE_DEBUG_VARIABLE_UNAVAILABLE"
+]);
+function planSmoke(checks, symbols) {
+  const compiled2 = checks.map((check2) => compileCheck(check2, symbols));
+  const ready = compiled2.filter((check2) => check2.problem === void 0);
+  const tiles = tileReads(ready, symbols);
+  return {
+    request: {
+      scenes: symbols.scenes.map(sceneEntry),
+      tiles: tiles.plan,
+      checks: ready.map(({ id: id3, steps }) => ({ id: id3, steps: steps.map((step) => step.plan) }))
+    },
+    checks: compiled2,
+    unwatched: [...tiles.unwatched],
+    variable: (probe) => tiles.names.get(probe),
+    scene: (pointer) => sceneAt(symbols.scenes, pointer)
+  };
+}
+function sceneEntry(scene) {
+  const moves = REACH_SCENE_MOVES[scene.type];
+  return { scene: pointerOf(scene), ...moves === void 0 ? {} : { moves } };
+}
+function compileCheck({ id: id3, steps }, symbols) {
+  try {
+    return { id: id3, steps: steps.map((step) => compileStep(step, symbols)) };
+  } catch (error62) {
+    if (!(error62 instanceof SourceDebugError)) throw error62;
+    return { id: id3, problem: STALE.has(error62.code) ? "stale" : "unavailable", error: error62.message };
+  }
+}
+function compileStep({ goal, avoid = [], toward, budget = "normal" }, symbols) {
+  const compiled2 = compileReach({ goal, avoid, toward }, symbols);
+  const { moves, ...search2 } = compiled2.plan.search;
+  return {
+    ...compiled2,
+    request: { goal, avoid },
+    plan: { ...compiled2.plan, search: search2, budgetFrames: GOAL_BUDGET_FRAMES[budget] }
+  };
+}
+function tileReads(checks, symbols) {
+  const probes = probeSet();
+  const reads = watchReads(probes, symbols);
+  const plan = { probes: probes.list, scene: reads.scene(), pickups: [], deaths: [] };
+  if (symbols.live !== void 0) plan.loading = sceneLoading(reads);
+  if (symbols.fadeRunning !== void 0) plan.fade = probes.at(symbols.fadeRunning, 1);
+  const names = /* @__PURE__ */ new Map();
+  const unwatched = /* @__PURE__ */ new Set();
+  const named = (selector) => {
+    const { name: name3, address } = symbols.variable(selector);
+    const watched = probes.list.some((probe) => probe.address === address);
+    if (!watched && probes.list.length >= MAX_EMULATOR_WATCH_PROBES) {
+      unwatched.add(name3);
+      return void 0;
+    }
+    const { index } = reads.variable(selector);
+    names.set(index, name3);
+    return index;
+  };
+  const deaths = /* @__PURE__ */ new Set();
+  for (const { goal, avoid } of checks.flatMap((check2) => check2.steps.map((step) => step.request))) {
+    const pickup = goal.variable === void 0 ? void 0 : named(goal.variable);
+    if (pickup !== void 0 && !plan.pickups.includes(pickup)) plan.pickups.push(pickup);
+    for (const condition of avoid.filter((condition2) => condition2.variable !== void 0)) {
+      if (named(condition.variable) === void 0) continue;
+      const [term] = stopFor(condition, reads, symbols.scenes).terms;
+      const key = JSON.stringify(term);
+      if (!deaths.has(key)) plan.deaths.push(term);
+      deaths.add(key);
+    }
+  }
+  return { plan, names, unwatched };
+}
+
+// src/emulator/emulator-smoke.js
+var SHEET_COLUMNS = 8;
+var LABEL_LENGTH = 160;
+async function smoke({ romPath, checks }, { romSha256, symbols, reason }, run) {
+  if (symbols === void 0)
+    return {
+      romSha256,
+      checks: checks.map(({ id: id3 }) => ({ id: id3, problem: "unavailable", error: reason })),
+      sheet: { status: "none" }
+    };
+  const plan = planSmoke(checks, symbols);
+  const answer = await run({ romPath, romSha256, ...plan.request });
+  if (!Array.isArray(answer?.checks) || !Array.isArray(answer.tiles) || answer.tiles.length > MAX_EMULATOR_SMOKE_TILES)
+    throw new EmulatorError("The smoke run gave no answer it can read");
+  const ran = new Map(answer.checks.map((check2) => [check2.id, check2]));
+  return {
+    romSha256,
+    checks: plan.checks.map((check2) => check2.problem === void 0 ? checkAnswer(ran.get(check2.id), check2) : check2),
+    ...sheet(answer, plan)
+  };
+}
+function checkAnswer(answer, { id: id3, steps }) {
+  if (answer === void 0) throw new EmulatorError(`The smoke run did not answer for ${id3}`);
+  if (!Array.isArray(answer.steps))
+    return { id: id3, problem: answer.problem, ...answer.error === void 0 ? {} : { error: answer.error } };
+  return { id: id3, steps: answer.steps.map((step, index) => stepAnswer(step, steps[index])) };
+}
+function stepAnswer({ outcome: outcome2, start, frames, margins, reason, best: progress, tightRoutes }, compiled2) {
+  if (outcome2 === "found")
+    return {
+      outcome: outcome2,
+      start,
+      frames,
+      ...margins === void 0 ? {} : { margins: routeMargins(margins, compiled2, start) }
+    };
+  if (outcome2 === "notFound") return { outcome: outcome2, start, reason, tightRoutes, best: best(progress, compiled2) };
+  return { outcome: outcome2, start };
+}
+function sheet({ tiles, cut }, plan) {
+  const shown = { cut, ...plan.unwatched.length ? { unwatched: plan.unwatched } : {} };
+  if (tiles.length === 0) return { sheet: { status: "none", ...shown } };
+  try {
+    const images = tiles.map((tile2) => tileImage(tile2, plan));
+    const { png } = renderContactSheetPng({
+      images,
+      columns: SHEET_COLUMNS,
+      magnification: 1,
+      title: "",
+      subtitle: ""
+    });
+    return { sheet: { status: "rendered", tiles: tiles.length, ...shown }, png: png.toString("base64") };
+  } catch (error62) {
+    return { sheet: { status: "failed", tiles: tiles.length, ...shown, error: error62.message } };
+  }
+}
+function tileImage(tile2, plan) {
+  const png = Buffer.from(tile2.pngBase64, "base64");
+  if (png.length > MAX_EMULATOR_SAMPLE_BYTES) throw new EmulatorError("A smoke run's frame is too large");
+  return {
+    png,
+    sha256: tile2.sha256,
+    label: utf16Prefix(`${tile2.check} step ${tile2.step} frame ${tile2.frame}`, LABEL_LENGTH),
+    caption: utf16Prefix(`${tile2.kind}: ${caption(tile2, plan)}`, LABEL_LENGTH)
+  };
+}
+function caption({ kind, scene, from, probe, value }, plan) {
+  const named = (pointer) => plan.scene(pointer).scene ?? "unknown scene";
+  if (kind === "transition") return `${named(from)} to ${named(scene)}`;
+  if (kind === "scene") return named(scene);
+  return `${plan.variable(probe)} ${value}`;
+}
+async function smokeWorker({ projectRoot, ...options }, request, signal) {
+  if (signal.aborted) throw new PlaytestError("EMULATOR_OPERATION_CANCELLED", "The smoke run was cancelled.");
+  const platform = options.platform ?? process.platform;
+  const { pythonPath, workerPath, requestTimeoutMs } = emulatorProcess(options, platform);
+  assertRuntimeAvailable(workerPath, pythonPath, platform);
+  const worker = new EmulatorWorker({
+    pythonPath,
+    workerPath,
+    projectRoot,
+    environment: sanitizeSubprocessEnvironment({ ...process.env, PYTHONUNBUFFERED: "1" }, platform),
+    onClose: () => void 0,
+    onEnd: (error62) => worker.fail(error62)
+  });
+  const cancel = () => worker.fail(new PlaytestError("EMULATOR_OPERATION_CANCELLED", "The smoke run was cancelled."));
+  signal.addEventListener("abort", cancel, { once: true });
+  try {
+    return await worker.request(1, WORKER_METHODS.smokeRun, request, EMULATOR_GOAL_RUN_MS + requestTimeoutMs, {
+      onLost: (error62) => worker.fail(error62)
+    });
+  } finally {
+    signal.removeEventListener("abort", cancel);
+    await worker.terminate();
+  }
+}
+
 // src/emulator/emulator-session.js
 async function runWithSourceDebugState(current, setContext, operation) {
   setContext(void 0);
@@ -79458,6 +79675,14 @@ var EmulatorSession = class {
   async reachGoal(request) {
     return compileReach(request, await this.#watchSymbols());
   }
+  async smoke(request, signal) {
+    await this.#ready();
+    const projectRoot = this.authorizedRoot();
+    const romSha256 = this.#service.romSha256(request.romPath);
+    const { context, unavailable } = await this.#automaticSourceContext(request.romPath);
+    const source = context === void 0 ? { romSha256, reason: unavailable.reason } : { romSha256, symbols: context.watchSymbols() };
+    return smoke(request, source, (plan) => smokeWorker({ ...this.#serviceOptions, projectRoot }, plan, signal));
+  }
   async #watchSymbols() {
     const context = this.#sourceDebug();
     await context.assertCompatibleRom((await this.#service.status()).romSha256 ?? "");
@@ -79642,6 +79867,7 @@ var TOOL_DOMAINS = [
   registerBuildTools,
   registerEmulatorTools,
   registerEmulatorReachTools,
+  registerEmulatorSmokeTools,
   registerPlaytestTools,
   registerTilemapTools,
   registerProjectDomains,
