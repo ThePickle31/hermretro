@@ -107,7 +107,8 @@ Writes a 160 x 144 PNG of a dialogue page, or a sheet of several, drawn with the
 static projection labelled as such (`genuineEmulatorFrame: false`), not a picture of the running game.
 
 - **Use it:** to look at a text box's layout before building, written to a new `.png` under `scratch/`: an existing
-  file at `outputPath` is replaced. Check the real text in the emulator after a build.
+  file at `outputPath` is replaced. `pageIndex` for one page or `pageIndices` for a sheet, not both. Check the real
+  text in the emulator after a build.
 - **Refusals:** `INVALID_PREVIEW_PATH`: not a `.png`, outside the project, or over something that is not a plain
   file. `DIALOGUE_NOT_FOUND`: no dialogue matches. `DIALOGUE_PAGE_NOT_FOUND`: a page index past the last page.
 - **Example:** `chromatic_dialogue_preview {"sceneId": "<scene id>", "actorId": "<actor id>", "outputPath": "scratch/tortoise-text.png"}`
