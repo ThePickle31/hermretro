@@ -222,17 +222,49 @@ class Removal(unittest.TestCase):
         made = self.make()
         hermes = Hermes(rows={"s-1": {"s-1-delegate"}, "s-2": set()}, refused={"s-1-delegate"})
         removal.begin([made["id"]], store.store_id(), hermes)
-        removal.resume(hermes, self.announced.append)
-        removal._wake.set()
+        self.assertTrue(removal._round(hermes, self.announced.append))  # one round, here: s-1 goes, its delegate not
+        self.assertEqual(hermes.present, {"s-1-delegate", "s-2"})
         hermes.rows["s-2"].add("s-2-next")
         hermes.present.add("s-2-next")
         hermes.refused.clear()
-        self.settle()
-        hermes.rows.pop("s-1")  # Hermes deleted s-1 and left its delegate's row: only the record still names it
-        self.assertIn("s-1-delegate", hermes.present)
+        self.assertFalse(removal._round(hermes, self.announced.append))
+        self.assertIn("s-1-delegate", hermes.present)  # only the record still names it
+        self.assertEqual([batch["id"] for batch in batches.listing()], [made["id"]])
+        with mock.patch.object(batches.time, "time", return_value=made["started"]):
+            again = batches.create("b" * 16, {"name": None, "text": "x"}, [OPUS], "high", 300)
+        self.assertNotEqual(again["id"], made["id"])
         self.delete([made["id"]], hermes)
-        self.assertEqual((hermes.present, list(self.batches.iterdir())), (set(), []))
-        self.assertEqual(self.record()["returned"], {})
+        self.assertEqual(hermes.present, set())
+        self.assertNotIn(made["id"], self.record()["returned"])
+
+    def test_a_batch_given_back_then_reset_keeps_its_id(self):
+        made = self.make()
+        hermes = Hermes(rows={"s-1": set(), "s-2": set()})
+        removal.begin([made["id"]], store.store_id(), hermes)
+        hermes.rows["s-2"].add("s-2-next")
+        hermes.present.add("s-2-next")
+        self.assertFalse(removal._round(hermes, self.announced.append))
+        with reset.paused() as places:
+            for place in places:
+                shutil.rmtree(place) if place.is_dir() and not place.is_symlink() else place.unlink()
+        with mock.patch.object(batches.time, "time", return_value=made["started"]):
+            again = batches.create("b" * 16, {"name": None, "text": "x"}, [OPUS], "high", 300)
+        self.assertNotEqual(again["id"], made["id"])
+
+    def test_a_delete_whose_batch_was_given_back_meanwhile_is_refused(self):
+        made = self.make()
+        hermes = Hermes(rows={"s-1": set(), "s-2": set()})
+        given_back = {"version": 1, "pending": {}, "returned": {made["id"]: ["s-1", "s-1-delegate"]}, "gone": []}
+        chats = removal._chats
+
+        def meanwhile(batch):
+            found = chats(batch)
+            (self.home / "benchmark" / deletions.RECORD).write_text(json.dumps(given_back), encoding="utf-8")
+            return found
+
+        with mock.patch.object(removal, "_chats", side_effect=meanwhile):
+            self.refused("CHATS_BUSY", [made["id"]], hermes)
+        self.assertEqual(self.record(), given_back)
 
     def test_a_batch_a_reset_took_is_not_given_back_and_its_id_and_holds_stay(self):
         made = self.make()

@@ -114,6 +114,8 @@ def begin(ids, asked, gateway) -> list[str]:
                 )
             _refuse_running(batch, active)
         record = deletions.read(home)
+        if any(not {*record["returned"].get(batch, [])} <= {*chats[batch]} for batch in wanted):
+            raise StoreError("CHATS_BUSY", "A delete of this batch ended meanwhile. Nothing was deleted: ask again.")
         for batch in wanted:
             rows = {*chats[batch], *(row for session in chats[batch] for row in found[session].get("targets", []))}
             record["pending"][batch] = {"chats": chats[batch], "rows": sorted(rows)}

@@ -64,6 +64,6 @@ def hidden(home: int) -> set[str]:
 
 
 def taken(home: int) -> set[str]:
-    """Every id a deleted batch had, finished or not: never given to a new batch."""
+    """Every id a deleted or given back batch had: never given to a new batch (a factory reset keeps the record)."""
     body = read(home)
-    return {*body["pending"], *body["gone"]}
+    return {*body["pending"], *body["returned"], *body["gone"]}
