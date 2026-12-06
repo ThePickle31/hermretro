@@ -19,6 +19,50 @@ BOUND = (
     "instead of replaying by hand."
 )
 
+# One check's ID in the test plan, and where in a recording it passed and how its replay is judged: a bind takes
+# them at its top level for one check, or as each item of bindings.
+CHECK = {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": plan_checks.MAX_CHECK_ID,
+    "description": "The check's ID in the test plan, e.g. 'T3'.",
+}
+BRANCH = {
+    "type": "string",
+    "pattern": "^branch-[0-9]{4,}$",
+    "description": "The attempt's branch to replay; default its current branch.",
+}
+TO_ACTION_INDEX = {
+    "type": "integer",
+    "minimum": 0,
+    "description": "Replay the attempt's actions up to this one, the recordingSpan's toActionIndex where the check "
+    "passed; default all of them. Leave it out for F1, which replays the whole run.",
+}
+EXPECT = {
+    "type": "object",
+    "additionalProperties": False,
+    "description": "What the replay must end in.",
+    "properties": {
+        "frames": {
+            "type": "string",
+            "enum": list(playtest.FRAMES),
+            "description": "match: every frame as recorded (the default without scene or variables).",
+        },
+        "scene": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": playtest.MAX_NAME,
+            "description": "The scene's name where the inputs end.",
+        },
+        "variables": {
+            "type": "object",
+            "maxProperties": playtest.MAX_VARIABLES,
+            "additionalProperties": {"type": "integer", "minimum": -32768, "maximum": 65535},
+            "description": "Variable names (or symbols) and their values where the inputs end.",
+        },
+    },
+}
+
 PLAYTEST_TOOL = {
     "name": "chromatic_playtest",
     "description": (
@@ -27,8 +71,10 @@ PLAYTEST_TOOL = {
         "session id, from a fresh boot with recording:{}), toActionIndex (the recordingSpan's toActionIndex of the "
         "step where the check passed; required while the recording is still being made) and expect: frames 'match' "
         "(the default: every frame as recorded) or a scene and variable values where the inputs end (read in source "
-        "debug mode, so frames may change). F1 binds a whole run stopped with outcome passed. Bind each check as it "
-        "passes; binding again replaces the check's binding and its result. Action 'run' (the default) replays every "
+        "debug mode, so frames may change). To bind several checks one recording passed, give bindings instead of "
+        "check and its fields: one item per check with its own branchId and toActionIndex (the recordingSpan's of "
+        "the step where it passed) and expect, all bound at once or none. F1 binds a whole run stopped with outcome "
+        "passed. Binding again replaces the check's binding and its result. Action 'run' (the default) replays every "
         "bound check with chromatic_emulator_replay and answers passed, sampled (frames matched where the recording "
         "kept them), failed or error (it could not be judged) for each, with the first differing frame, the state "
         "it ended in and the saved images; F1's replay is recorded and finished in the same call, and finishRun "
@@ -40,50 +86,30 @@ PLAYTEST_TOOL = {
         "type": "object",
         "properties": {
             "action": {"type": "string", "enum": list(ACTIONS), "description": "run (default), bind or unbind."},
-            "check": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": plan_checks.MAX_CHECK_ID,
-                "description": "bind, unbind: the check's ID in the test plan, e.g. 'T3'.",
-            },
+            "check": {**CHECK, "description": "bind, unbind: the check's ID in the test plan, e.g. 'T3'."},
             "recording": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 4096,
-                "description": "bind: the recordingPath (or session id) of the attempt that passed the check.",
+                "description": "bind: the recordingPath (or session id) of the attempt that passed the checks.",
             },
-            "branchId": {
-                "type": "string",
-                "pattern": "^branch-[0-9]{4,}$",
-                "description": "bind: the attempt's branch to replay; default its current branch.",
-            },
-            "toActionIndex": {
-                "type": "integer",
-                "minimum": 0,
-                "description": "bind: replay the attempt's actions up to this one, the recordingSpan's toActionIndex "
-                "where the check passed; default all of them. Leave it out for F1, which replays the whole run.",
-            },
-            "expect": {
-                "type": "object",
-                "additionalProperties": False,
-                "description": "bind: what the replay must end in.",
-                "properties": {
-                    "frames": {
-                        "type": "string",
-                        "enum": list(playtest.FRAMES),
-                        "description": "match: every frame as recorded (the default without scene or variables).",
-                    },
-                    "scene": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": playtest.MAX_NAME,
-                        "description": "The scene's name where the inputs end.",
-                    },
-                    "variables": {
-                        "type": "object",
-                        "maxProperties": playtest.MAX_VARIABLES,
-                        "additionalProperties": {"type": "integer", "minimum": -32768, "maximum": 65535},
-                        "description": "Variable names (or symbols) and their values where the inputs end.",
+            "branchId": {**BRANCH, "description": "bind: " + BRANCH["description"]},
+            "toActionIndex": {**TO_ACTION_INDEX, "description": "bind: " + TO_ACTION_INDEX["description"]},
+            "expect": {**EXPECT, "description": "bind: " + EXPECT["description"]},
+            "bindings": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": plan_checks.MAX_CHECKS,
+                "description": "bind, instead of check and its fields: the checks the recording passed, each with its own.",
+                "items": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["check"],
+                    "properties": {
+                        "check": CHECK,
+                        "branchId": BRANCH,
+                        "toActionIndex": TO_ACTION_INDEX,
+                        "expect": EXPECT,
                     },
                 },
             },
@@ -104,7 +130,7 @@ PLAYTEST_TOOL = {
 }
 FIELDS = {
     "run": {"action", "checks", "project"},
-    "bind": {"action", "check", "recording", "branchId", "toActionIndex", "expect", "project"},
+    "bind": {"action", "recording", "bindings", "project", *playtest.ITEM_FIELDS},
     "unbind": {"action", "check", "project"},
 }
 
@@ -155,15 +181,12 @@ def _run(root: str, args: dict, engine: _Engine) -> str:
 
 
 def _bind(root: str, args: dict, engine: _Engine) -> str:
-    binding, problems = playtest.bind(
-        Path(root),
-        engine,
-        args.get("check"),
-        args.get("recording"),
-        args.get("branchId"),
-        args.get("toActionIndex"),
-        args.get("expect"),
-    )
+    """Bind one check (its fields at the top level) or several (``bindings``) to one recording."""
+    several = "bindings" in args
+    if several and any(name in args for name in playtest.ITEM_FIELDS):
+        return tool_error("bind takes check and its fields, or bindings, not both.", "INVALID_ARGUMENTS")
+    items = args["bindings"] if several else [{name: args[name] for name in playtest.ITEM_FIELDS if name in args}]
+    bindings, problems = playtest.bind_many(Path(root), engine, args.get("recording"), items, named=several)
     if problems:
         return engine.answer(
             {
@@ -176,7 +199,9 @@ def _bind(root: str, args: dict, engine: _Engine) -> str:
         )
     plan = plan_checks.read_plan(Path(root))
     cover = playtest.coverage(plan, playtest.read(Path(root))) if plan else {}
-    return engine.answer({"ok": True, "binding": playtest.public(Path(root), binding), **cover, "nextStep": BOUND})
+    shown = [playtest.public(Path(root), binding) for binding in bindings]
+    bound = {"bindings": shown} if several else {"binding": shown[0]}
+    return engine.answer({"ok": True, **bound, **cover, "nextStep": BOUND})
 
 
 def _unbind(root: str, args: dict) -> str:

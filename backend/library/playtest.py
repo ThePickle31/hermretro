@@ -30,6 +30,8 @@ MAX_NAME = 256
 RESULTS = ("passed", "sampled", "failed", "error")
 # What a binding's revision covers: everything that decides what its replay plays and judges.
 REVISED = ("id", "check", "recording", "sessionId", "branchId", "toActionIndex", "expect", "boundAt")
+# What one check of a bind names: the check, and where in the recording it passed and how it is judged.
+ITEM_FIELDS = ("check", "branchId", "toActionIndex", "expect")
 
 
 def engine_answer(response: dict) -> tuple[dict | None, dict, str | None]:
@@ -214,65 +216,139 @@ def _finish_problems(manifest: dict, value: str, to_action_index) -> list[str]:
 def bind(
     root: Path, call: Callable[[str, dict], dict], check, recording, branch_id=None, to_action_index=None, expect=None
 ) -> tuple[dict | None, list]:
-    """Bind the open check ``check`` to the recording ``recording`` names (a path or a session id): ``(the binding,
-    [])``, or ``(None, problems)``. A recording still being made needs ``to_action_index`` (where the check passed),
-    since its inputs go on, and is read from the engine (``call``). The finishable check binds only a finished run
-    stopped with outcome passed. Replaces the check's earlier binding and drops its result."""
-    problems: list[str] = []
+    """Bind one check (``bind_many`` with one item): ``(the binding, [])``, or ``(None, problems)``."""
+    item = {"check": check, "branchId": branch_id, "toActionIndex": to_action_index, "expect": expect}
+    item = {name: value for name, value in item.items() if value is not None}
+    bindings, problems = bind_many(root, call, recording, [item], named=False)
+    return (bindings[0] if bindings else None), problems
+
+
+def bind_many(
+    root: Path, call: Callable[[str, dict], dict], recording, items, *, named: bool = True
+) -> tuple[list[dict], list[str]]:
+    """Bind open checks to the recording ``recording`` names (a path or a session id), each item (``ITEM_FIELDS``)
+    saying where in it its check passed: ``(the bindings, [])``, all kept at once, or ``([], problems)`` with none
+    kept. A recording still being made needs each item's ``toActionIndex``, since its inputs go on, and is read from
+    the engine (``call``) once. The finishable check binds only a finished run stopped with outcome passed. Each
+    binding replaces its check's earlier one and drops its result. Each item's problems lead with its check unless
+    ``named`` is false (one check, given as such)."""
     plan = plan_checks.read_plan(root)
-    where = plan_checks.PLAN_FILE.as_posix()
     if plan is None:
-        return None, [f"This game has no test plan ({where}) to bind checks of."]
-    known = {plan_checks.check_key(identifier): identifier for identifier in plan.checks}
-    key = plan_checks.check_key(check.strip()) if isinstance(check, str) else None
-    if key not in known:
-        problems.append(f"check must be an open check of {where}: {', '.join(plan.checks) or 'it lists none'}.")
+        return [], [f"This game has no test plan ({plan_checks.PLAN_FILE.as_posix()}) to bind checks of."]
+    if not isinstance(items, list) or not 1 <= len(items) <= plan_checks.MAX_CHECKS:
+        return [], [f"bindings must list 1 to {plan_checks.MAX_CHECKS} checks."]
+    identifiers = [_open_check(plan, item) for item in items]
+    problems = [
+        _named(item, _not_open(plan), named) for item, found in zip(items, identifiers, strict=True) if found is None
+    ]
+    problems += [f"{found} is listed more than once: bind each check once." for found in _repeated(identifiers)]
     if not isinstance(recording, str) or not recording.strip() or len(recording) > 4096:
-        return None, [*problems, "recording must be a recording's path or session id."]
+        return [], [*problems, "recording must be a recording's path or session id."]
     folder, manifest, why = finish_run.find_recording(Path(root), recording.strip(), "recording")
     if why:
-        return None, [*problems, why]
+        return [], [*problems, why]
+    drafts = []
+    for item, identifier in zip(items, identifiers, strict=True):
+        draft, found = _draft(plan, identifier, item, manifest, recording.strip())
+        drafts.append(draft)
+        problems += [_named(item, problem, named) for problem in found]
+    if problems:
+        return [], problems
+    live = _live(call, folder, problems) if manifest.get("status") == "recording" else None
+    if live is not None and live.get("sessionId") != manifest.get("sessionId"):
+        problems.append(f"{recording} now holds another attempt than its recording.json names: bind that attempt.")
+    if problems:
+        return [], problems
+    account = live or manifest
+    branches = [b.get("branchId") for b in account.get("branches") or [] if isinstance(b, dict)]
+    for item, draft in zip(items, drafts, strict=True):
+        if draft["branchId"] is None:
+            draft["branchId"] = account.get("branchId")
+        if draft["branchId"] not in branches:
+            problem = f"branchId must be one of the recording's branches: {', '.join(map(str, branches))}."
+            problems.append(_named(item, problem, named))
+    if problems:
+        return [], problems
+    shared = {
+        "recording": folder.relative_to(Path(root).resolve()).as_posix(),
+        "sessionId": manifest.get("sessionId"),
+        "romSha256": finish_run.played_rom(manifest),
+        "boundAt": int(time.time() * 1000),
+    }
+    bindings = [_binding(draft, shared) for draft in drafts]
+
+    def change(state: dict) -> None:
+        for binding in bindings:
+            key = plan_checks.check_key(binding["id"])
+            state["bindings"][key] = binding
+            state["results"].pop(key, None)
+
+    _change(root, change)
+    return bindings, []
+
+
+def _open_check(plan: plan_checks.Plan, item) -> str | None:
+    """The ID, as the plan writes it, of the open check ``item`` names; None when it names none."""
+    check = item.get("check") if isinstance(item, dict) else None
+    key = plan_checks.check_key(check.strip()) if isinstance(check, str) else None
+    return next((identifier for identifier in plan.checks if plan_checks.check_key(identifier) == key), None)
+
+
+def _not_open(plan: plan_checks.Plan) -> str:
+    return f"check must be an open check of {plan_checks.PLAN_FILE.as_posix()}: {', '.join(plan.checks) or 'it lists none'}."
+
+
+def _repeated(identifiers: list[str | None]) -> list[str]:
+    """The checks named more than once, each once."""
+    return [found for found in dict.fromkeys(identifiers) if found is not None and identifiers.count(found) > 1]
+
+
+def _named(item, problem: str, named: bool) -> str:
+    """``problem``, led by the check it is about when ``named``."""
+    check = item.get("check") if isinstance(item, dict) else None
+    return f"{check.strip()}: {problem}" if named and isinstance(check, str) and check.strip() else problem
+
+
+def _draft(plan: plan_checks.Plan, identifier: str | None, item, manifest: dict, recording: str) -> tuple[dict, list]:
+    """What binding ``item``'s check (``identifier``) to the recording ``manifest`` holds of its own: ``(the draft,
+    problems)``. Its branch stays None until the recording's own is known."""
+    item = item if isinstance(item, dict) else {}
+    problems = [f"a binding has unknown field {name!r}." for name in sorted(set(item) - set(ITEM_FIELDS))]
+    to_action_index = item.get("toActionIndex")
     if to_action_index is not None and (type(to_action_index) is not int or to_action_index < 0):
         problems.append("toActionIndex must be a whole number, 0 or more.")
-    if key == plan_checks.check_key(plan_checks.FINISH_CHECK):
-        problems += _finish_problems(manifest, recording.strip(), to_action_index)
+    if identifier is not None and plan_checks.check_key(identifier) == plan_checks.check_key(plan_checks.FINISH_CHECK):
+        problems += _finish_problems(manifest, recording, to_action_index)
     elif to_action_index is None and manifest.get("status") == "recording":
         problems.append(
             "The recording is still being made, so its inputs go on: give toActionIndex, the recordingSpan's "
             "toActionIndex of the step where the check passed."
         )
-    expectation = _expectation(expect, problems)
-    if problems:
-        return None, problems
-    live = _live(call, folder, problems) if manifest.get("status") == "recording" else None
-    if live is not None and live.get("sessionId") != manifest.get("sessionId"):
-        problems.append(f"{recording} now holds another attempt than its recording.json names: bind that attempt.")
-    account = live or manifest
-    branches = [b.get("branchId") for b in account.get("branches") or [] if isinstance(b, dict)]
-    branch = account.get("branchId") if branch_id is None else branch_id
-    if branch not in branches and not problems:
-        problems.append(f"branchId must be one of the recording's branches: {', '.join(map(str, branches))}.")
-    if problems:
-        return None, problems
-    binding = {
-        "id": known[key],
-        "check": definition(plan, key),
-        "recording": folder.relative_to(Path(root).resolve()).as_posix(),
-        "sessionId": manifest.get("sessionId"),
-        "branchId": branch,
+    draft = {
+        "id": identifier,
+        "check": None if identifier is None else definition(plan, plan_checks.check_key(identifier)),
+        "branchId": item.get("branchId"),
         "toActionIndex": to_action_index,
-        "expect": expectation,
-        "romSha256": finish_run.played_rom(manifest),
-        "boundAt": int(time.time() * 1000),
+        "expect": _expectation(item.get("expect"), problems),
+    }
+    return draft, problems
+
+
+def _binding(draft: dict, shared: dict) -> dict:
+    """A binding as it is stored, with its revision: ``draft``'s own fields and those ``shared`` by the bind."""
+    binding = {
+        "id": draft["id"],
+        "check": draft["check"],
+        "recording": shared["recording"],
+        "sessionId": shared["sessionId"],
+        "branchId": draft["branchId"],
+        "toActionIndex": draft["toActionIndex"],
+        "expect": draft["expect"],
+        "romSha256": shared["romSha256"],
+        "boundAt": shared["boundAt"],
     }
     binding["revision"] = revision(binding)
-
-    def change(state: dict) -> None:
-        state["bindings"][key] = binding
-        state["results"].pop(key, None)
-
-    _change(root, change)
-    return binding, []
+    return binding
 
 
 def unbind(root: Path, check) -> bool:

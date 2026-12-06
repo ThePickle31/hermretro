@@ -105,8 +105,8 @@ approved by the user, that the build and test work follows.
 5. **Hand off.** Once approved, load `hermretro:game-development` and build every
    in-scope item in one go: a build along the way is a checkpoint, not a
    hand-off. Run `TEST-PLAN.md` checks with `hermretro:rom-debugging` and
-   record results against the exact ROM SHA-256; bind each check to the
-   recording that passed it (`chromatic_playtest` with action `bind`) and run
+   record results against the exact ROM SHA-256; bind the checks each
+   recording passed to it in one call (`chromatic_playtest` with action `bind`) and run
    `chromatic_playtest {}` after every rebuild to replay them all; use `hermretro:pixel-art` for
    art and palettes. Present the game only when all of it is in: presenting and
    reporting wait until the bound checks and F1 pass on the latest build.
