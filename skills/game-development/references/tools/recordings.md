@@ -78,9 +78,9 @@ that passed it, and replays every bound check on the game's ROM as it is now, ea
   passed, `bindings` instead of `check`: one item per check with its own `toActionIndex`, `branchId` and `expect`,
   all bound or none; with `bindings`, none of those fields is given at the top level (`INVALID_ARGUMENTS`).
 - **Use it:** play each check's Given first, then end a step on its Then and note that step's
-  `recordingSpan.branchId` and `toActionIndex` (a check bound to another check's evidence proves nothing; a
-  checkpoint restore starts another branch). Bind the checks a
-  recording passed in one call with `bindings`. A `scene` and `variables` are read only where the inputs
+  `recordingSpan.sessionId`, `branchId` and `toActionIndex` (a check bound to another check's evidence proves
+  nothing; each boot starts another recording, and a checkpoint restore another branch). Bind each recording's
+  checks in one call with `bindings`. A `scene` and `variables` are read only where the inputs
   end, and with them the frames are not compared: a Then that is something seen (a locked message, a picture)
   needs `"frames": "match"` in `expect`, alone or beside the scene and variables. A check the replay cannot judge,
   such as how the music sounds, stays `needs review`. Bind F1 to the whole run stopped with `outcome:"passed"`. Run

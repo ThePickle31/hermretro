@@ -205,7 +205,7 @@ class AfterBuild(PlaytestCase):
         self.assertEqual((mixed["notRun"], mixed["unbound"]), (["T1"], ["T2"]))
         self.assertIn("run chromatic_playtest {}", mixed["nextStep"])
         self.assertIn(
-            "bind the checks it passed in one call", mixed["nextStep"], "both: replay the bound, bind the rest"
+            "bind each recording's checks in one call", mixed["nextStep"], "both: replay the bound, bind the rest"
         )
         self.bind("T2")
         self.assertEqual(self.after()["notRun"], ["T1", "T2"])
