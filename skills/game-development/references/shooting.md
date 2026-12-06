@@ -1,5 +1,7 @@
 # Shooting
 
+A shoot-'em-up's player shots and enemies that fire back.
+
 Enemies go in collision group 2, so touching one runs the scene's `playerHit2Script` like a
 [hazard](event-cookbook.md#hazard). The player's shots are projectiles in group 1 that hit only actors in group 2
 (`collisionMask`); the scene's start script fires one each time A is pressed (fire the way the level scrolls):
