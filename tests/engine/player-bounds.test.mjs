@@ -150,13 +150,28 @@ test("a script that may move, resprite or rebox the player, binds Left, or canno
     event("box", "EVENT_ACTOR_SET_COLLISION_BOX", { actorId: "player" }),
     event("left", "EVENT_SET_INPUT_SCRIPT", { input: ["left"] }, { true: [] }),
     event("asm", "EVENT_GBVM_SCRIPT", { script: "" }),
+    event("pause", "EVENT_SCENE_UPDATE_PAUSE"),
+    event("hide", "EVENT_ACTOR_HIDE", { actorId: "player" }),
+    event("loop", "EVENT_LOOP", {}, { true: [event("wait", "EVENT_WAIT", {})] }),
+    event("leave", "EVENT_SWITCH_SCENE", { sceneId: "elsewhere" }),
   ])
     assert.deepEqual(await warnings(await shooter(t, { script: [found] })), [], found.command);
 });
 
-test("an actor moving itself or a binding of other buttons still leaves the player reported", async (t) => {
+test("a game that brings its own engine code or a plugin may change the shooter's movement, so it is not judged", async (t) => {
+  for (const folder of ["assets/engine", "plugins/kit"]) {
+    const project = await shooter(t);
+    await mkdir(path.join(path.dirname(project), folder), { recursive: true });
+    assert.deepEqual(await warnings(project), [], folder);
+  }
+});
+
+test("an actor moving itself, a binding of other buttons or a loop in a thread still leaves the player reported", async (t) => {
   const project = await shooter(t, {
-    script: [event("fire", "EVENT_SET_INPUT_SCRIPT", { input: ["a", "b"] }, { true: [] })],
+    script: [
+      event("fire", "EVENT_SET_INPUT_SCRIPT", { input: ["a", "b"] }, { true: [] }),
+      event("thread", "EVENT_THREAD_START", {}, { true: [event("loop", "EVENT_LOOP", {}, { true: [] })] }),
+    ],
   });
   await write(
     path.dirname(project),

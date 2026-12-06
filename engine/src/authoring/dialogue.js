@@ -162,7 +162,7 @@ function boundedPositiveInteger(value, fallback, maximum, name) {
     throw new GameStudioProjectError("INVALID_DIALOGUE_LAYOUT", `${name} must be an integer between 1 and ${maximum}`);
   return value;
 }
-export function measureLine(font, text) {
+function measureLine(font, text) {
   const tokens = [];
   const visibleText = text.replace(CONTROL_TOKEN, (token) => {
     tokens.push(token);

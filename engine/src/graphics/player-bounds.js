@@ -1,11 +1,57 @@
 import path from "node:path";
 import { ENGINE_FIELD_RESOURCE_PATH } from "../authoring/engine-fields.js";
+import { gameBringsCompilerInput } from "../build/build-directories.js";
 import { readProjectJson } from "../project/project-files.js";
 import { decodeCollisions } from "../tilemaps/tilemap-files.js";
 import { scenePlayerSprite } from "./sprite-analysis.js";
 
 const SCREEN_TILES_WIDE = 20;
 const WRAPPED_X = 2048;
+const PLACING_EVENTS = new Set([
+  "EVENT_ACTOR_MOVE_RELATIVE",
+  "EVENT_ACTOR_MOVE_TO",
+  "EVENT_ACTOR_MOVE_TO_VALUE",
+  "EVENT_ACTOR_PUSH",
+  "EVENT_ACTOR_SET_POSITION",
+  "EVENT_ACTOR_SET_POSITION_RELATIVE",
+  "EVENT_ACTOR_SET_POSITION_TO_VALUE",
+]);
+const SHAPING_EVENTS = new Set(["EVENT_ACTOR_SET_COLLISION_BOX", "EVENT_ACTOR_SET_SPRITE"]);
+const HIDING_EVENTS = new Set(["EVENT_ACTOR_DEACTIVATE", "EVENT_ACTOR_HIDE"]);
+const HOLDING_EVENTS = new Set([
+  "EVENT_GOTO_LABEL",
+  "EVENT_HIDE_SPRITES",
+  "EVENT_LOAD_DATA",
+  "EVENT_LOOP",
+  "EVENT_LOOP_FOR",
+  "EVENT_LOOP_WHILE",
+  "EVENT_SCENE_POP_ALL_STATE",
+  "EVENT_SCENE_POP_STATE",
+  "EVENT_SWITCH_SCENE",
+]);
+
+function mayBePlayer(place, actorId) {
+  const actors = place.scene.actors ?? [];
+  return actorId === "$self$"
+    ? place.inScript || !actors.includes(place.owner)
+    : !actors.some((actor) => actor.id === actorId);
+}
+export function playerEffect(place, command, args) {
+  if (
+    command === "EVENT_PLAYER_SET_SPRITE" ||
+    (SHAPING_EVENTS.has(command) && mayBePlayer(place, args.actorId)) ||
+    (command === "EVENT_SET_INPUT_SCRIPT" && [args.input].flat().includes("left"))
+  )
+    return "project";
+  if (
+    command === "EVENT_SCENE_UPDATE_PAUSE" ||
+    (place.starting && HOLDING_EVENTS.has(command)) ||
+    ((PLACING_EVENTS.has(command) || (place.starting && HIDING_EVENTS.has(command))) &&
+      mayBePlayer(place, args.actorId))
+  )
+    return "scene";
+  return undefined;
+}
 
 function feetOnlyBox(sprite) {
   return (
@@ -65,7 +111,10 @@ async function halfHeightPlayers(inventory, sprites) {
   );
 }
 async function wrappingPlayers(inventory, sprites, untouchedScenes) {
-  if (((await engineField(inventory, "SHOOTER_MOVEMENT_TYPE")) ?? "MOVEMENT_TYPE_FREE") !== "MOVEMENT_TYPE_FREE")
+  if (
+    ((await engineField(inventory, "SHOOTER_MOVEMENT_TYPE")) ?? "MOVEMENT_TYPE_FREE") !== "MOVEMENT_TYPE_FREE" ||
+    (await gameBringsCompilerInput(inventory.projectRoot))
+  )
     return [];
   const open = (scene) =>
     Number(scene.width) === SCREEN_TILES_WIDE &&

@@ -6,6 +6,7 @@ import { GameStudioProjectError } from "../project/project-error.js";
 import { catalogShown, compiledBranches, eventCatalog } from "./event-definitions.js";
 import { scriptTiming } from "./script-timing-warnings.js";
 import { textOverflow } from "./text-overflow.js";
+import { playerEffect } from "../graphics/player-bounds.js";
 
 const EVENT_LIST_LIMIT = 40;
 const EVENT_UNCATEGORIZED = "Uncategorized";
@@ -250,16 +251,6 @@ const AUTHORING_WARNINGS_PER_CODE = 3;
 const AUTHORING_EVENT_BUDGET = 100_000;
 const AUTHORING_SCRIPT_CALL_DEPTH = 16;
 const ZERO_TOKEN = /\$0\$/;
-const PLAYER_PLACING_EVENTS = new Set([
-  "EVENT_ACTOR_MOVE_RELATIVE",
-  "EVENT_ACTOR_MOVE_TO",
-  "EVENT_ACTOR_MOVE_TO_VALUE",
-  "EVENT_ACTOR_PUSH",
-  "EVENT_ACTOR_SET_POSITION",
-  "EVENT_ACTOR_SET_POSITION_RELATIVE",
-  "EVENT_ACTOR_SET_POSITION_TO_VALUE",
-]);
-const PLAYER_SHAPING_EVENTS = new Set(["EVENT_ACTOR_SET_COLLISION_BOX", "EVENT_ACTOR_SET_SPRITE"]);
 function textArgValues(value) {
   return typeof value === "string"
     ? [value]
@@ -276,12 +267,6 @@ function tilePosition(resource) {
 // A 16 px sprite at tile (x, y) covers x..x+1 and y-1..y; the menu covers columns 10-19 from row 18 - items - 2 down.
 function underMenu(position, items) {
   return position.x + 1 >= MENU_RIGHT_COLUMN && position.y >= SCREEN_TILES_HIGH - items - 2;
-}
-function mayBePlayer(place, actorId) {
-  const actors = place.scene.actors ?? [];
-  return actorId === "$self$"
-    ? place.inScript || !actors.includes(place.owner)
-    : !actors.some((actor) => actor.id === actorId);
 }
 function scriptOwnerName(kind, resource) {
   return `${kind} ${resource.name || resource.id}`;
@@ -419,11 +404,9 @@ export function authoringWarnings(inventory, shared = {}) {
       );
     opaque ||= event.command === "EVENT_GBVM_SCRIPT";
     fontChanged ||= event.command === "EVENT_SET_FONT";
-    if (PLAYER_PLACING_EVENTS.has(event.command) && mayBePlayer(place, args.actorId)) placed.add(place.scene.id);
-    playerChanged ||=
-      event.command === "EVENT_PLAYER_SET_SPRITE" ||
-      (PLAYER_SHAPING_EVENTS.has(event.command) && mayBePlayer(place, args.actorId)) ||
-      (event.command === "EVENT_SET_INPUT_SCRIPT" && [args.input].flat().includes("left"));
+    const effect = playerEffect(place, event.command, args);
+    if (effect === "scene") placed.add(place.scene.id);
+    playerChanged ||= effect === "project";
     if (entry.deprecated) {
       const uses = deprecated.get(event.command) ?? {
         authored: new Set(),
@@ -464,8 +447,11 @@ export function authoringWarnings(inventory, shared = {}) {
   }
   function callScript(place, args, hidden, depth) {
     const script = scripts.get(args.customEventId);
-    if (!script || place.callStack.includes(script.id) || place.callStack.length >= AUTHORING_SCRIPT_CALL_DEPTH)
+    if (!script || place.callStack.length >= AUTHORING_SCRIPT_CALL_DEPTH) {
+      opaque = true;
       return hidden;
+    }
+    if (place.callStack.includes(script.id)) return hidden;
     const name = script.resource.name || script.id;
     return visit(
       {
@@ -489,7 +475,7 @@ export function authoringWarnings(inventory, shared = {}) {
     const branches = compiledBranches(entry, args, isObject(event.children) ? event.children : {});
     if (branches.length === 0) return hidden;
     if (DEFERRED_SCRIPT_EVENTS.has(event.command)) {
-      for (const [, events] of branches) visit(place, events, false, depth + 1);
+      for (const [, events] of branches) visit({ ...place, starting: false }, events, false, depth + 1);
       return hidden;
     }
     const ends = branches.map(([, events]) => visit(place, events, hidden, depth + 1));
@@ -503,7 +489,11 @@ export function authoringWarnings(inventory, shared = {}) {
     return hidden && ends.every(Boolean);
   }
   function visit(place, events, hidden, depth) {
-    if (!Array.isArray(events) || depth > MAXIMUM_EVENT_DEPTH) return hidden;
+    if (!Array.isArray(events)) return hidden;
+    if (depth > MAXIMUM_EVENT_DEPTH) {
+      opaque = true;
+      return hidden;
+    }
     for (const event of events) {
       if (--budget < 0) return hidden;
       if (!isObject(event) || typeof event.command !== "string") continue;
@@ -519,8 +509,9 @@ export function authoringWarnings(inventory, shared = {}) {
     return hidden;
   }
   for (const { place, resource } of owners) {
+    const startKey = place.owner === place.scene ? "script" : "startScript";
     for (const [key, events] of Object.entries(resource)) {
-      if (SCRIPT_KEYS.test(key)) visit(place, events, false, 0);
+      if (SCRIPT_KEYS.test(key)) visit({ ...place, starting: key === startKey }, events, false, 0);
     }
   }
   for (const [command, uses] of deprecated) {
@@ -536,12 +527,14 @@ export function authoringWarnings(inventory, shared = {}) {
     });
   }
   const complete = budget >= 0 && !opaque;
-  const warnings = [...found.values()].filter(
-    (warning) => warning.code !== "TEXT_OVERFLOW" || (complete && !fontChanged),
-  );
+  const overflows = [...found.values()].filter((warning) => warning.code === "TEXT_OVERFLOW");
   const scenes = complete && !playerChanged ? (inventory.scenes ?? []).map((scene) => scene.id) : [];
   return {
-    warnings: capAuthoringWarnings([...warnings, ...timing.warnings]),
+    warnings: capAuthoringWarnings([
+      ...[...found.values()].filter((warning) => warning.code !== "TEXT_OVERFLOW"),
+      ...timing.warnings,
+    ]),
+    textOverflows: complete && !fontChanged ? capAuthoringWarnings(overflows) : [],
     untouchedPlayerScenes: new Set(scenes.filter((id) => !placed.has(id))),
   };
 }

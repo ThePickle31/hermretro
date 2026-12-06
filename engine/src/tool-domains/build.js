@@ -14,7 +14,7 @@ import { inspectRom } from "../build/rom-header.js";
 import { directPlayerReceipt, prepareDirectPlayer } from "../build/direct-player.js";
 import { spritePaletteWarnings } from "../graphics/sprite-analysis.js";
 import { playerBoundsWarnings } from "../graphics/player-bounds.js";
-import { loadDialogueFont } from "../authoring/dialogue-font.js";
+import { compiledFont } from "../events/text-overflow.js";
 
 function compactBuildDebug({ debugArtifacts, sourceDebug, ...result }) {
   return {
@@ -51,7 +51,7 @@ export function registerBuildTools(server, context) {
       const shared = await authoringScripts(inventory);
       const authored = authoringWarnings(inventory, {
         ...shared,
-        font: await loadDialogueFont(inventory).catch(() => undefined),
+        font: await compiledFont(inventory).catch(() => undefined),
       });
       const direct = before
         ? await prepareDirectPlayer(before, project.projectPath, input.outputPath, configuredToolchain).catch(
@@ -68,6 +68,7 @@ export function registerBuildTools(server, context) {
           ...authored.warnings,
           ...(await spritePaletteWarnings(inventory, shared)),
           ...(await playerBoundsWarnings(inventory, authored.untouchedPlayerScenes)),
+          ...authored.textOverflows,
         ],
       });
       if (before && result.success && result.rom) {
