@@ -14,14 +14,14 @@ import contextlib
 import importlib
 import os
 import shutil
-import sqlite3
-import subprocess
 import sys
 import threading
-import time
 from pathlib import Path
 
-# (module, attribute) for every Hermes name used below.
+# A profile's chats in its store, kept in their own module and answered here like every other name of this door.
+from .api_chats import ChatDeleteError, chat_footprints, chat_usage, delete_chat  # noqa: F401 - re-exported
+
+# (module, attribute) for every Hermes name used below and in api_chats.py.
 USED = (
     ("hermes_cli.plugins_cmd_update", "dashboard_update_user_plugin"),
     ("plugins.plugin_storage", "plugin_data_dir"),
@@ -420,118 +420,13 @@ def broadcast(event: str, payload: dict) -> None:
         pass
 
 
-# -- a profile's chats ---------------------------------------------------------------------------
-
-
-class ChatDeleteError(Exception):
-    """Hermes did not delete a chat (it refused: the chat is busy, or its store is not there)."""
+# -- Hermes's own CLI ---------------------------------------------------------------------------------------------
 
 
 def hermes_command() -> list[str]:
     """How to run Hermes's own CLI from here."""
     found = shutil.which("hermes")
     return [found] if found else [sys.executable, "-m", "hermes_cli.main"]
-
-
-def chat_footprints(profile_home: Path, ids) -> dict[str, dict] | None:
-    """For each session id, what deleting it reaches in the profile's store, read with Hermes's own read-only reader:
-    ``{id: {"absent": True}}`` for an id not in the store, else ``{"targets": [...], "busy": bool}``: the rows
-    Hermes's delete takes (``runtime.delete_footprint``: the id, its conversation's segments, its compression chain
-    both ways and its delegates) and whether any of them has what Hermes's idle rule (``require_idle``) refuses: an
-    admission or a worker not finished, a live turn lease or compression lock (``_guarded``). None when the store
-    cannot be read. A profile with no store has no chats."""
-    database = Path(profile_home) / "state.db"
-    if not database.is_file():
-        return {identifier: {"absent": True} for identifier in ids}
-    try:
-        from persistence_assembly import open_persistence_reader
-
-        with open_persistence_reader(database) as reader:
-            found = {}
-            for identifier in ids:
-                if reader.sessions.get(identifier) is None:
-                    found[identifier] = {"absent": True}
-                    continue
-                targets = [str(target) for target in reader.runtime.delete_footprint(identifier, None).targets]
-                busy = any(reader.runtime.pending_ledger_status(target) is not None for target in targets)
-                found[identifier] = {"targets": targets, "busy": busy}
-        present = [footprint for footprint in found.values() if not footprint.get("absent")]
-        guarded = _guarded(database, {target for footprint in present for target in footprint["targets"]})
-        for footprint in present:
-            footprint["busy"] = footprint["busy"] or bool(guarded & set(footprint["targets"]))
-        return found
-    except Exception:  # noqa: BLE001 - a store that cannot be read makes every chat busy for the caller
-        return None
-
-
-def chat_usage(profile_home: Path, session_id: str) -> dict | None:
-    """What one chat has spent so far, as Hermes keeps it (its totals grow as each model call ends), read with Hermes's
-    own read-only reader: ``{tokens: {input, output, cache_read, cache_write, reasoning}, calls, cost: {usd,
-    status}}``. None when the chat is not in the profile's store or the store cannot be read."""
-    database = Path(profile_home) / "state.db"
-    if not database.is_file():
-        return None
-    try:
-        from persistence_assembly import open_persistence_reader
-
-        with open_persistence_reader(database) as reader:
-            chat = reader.sessions.get(session_id)
-    except Exception:  # noqa: BLE001 - numbers that cannot be read are numbers not known
-        return None
-    if chat is None:
-        return None
-    return {
-        "tokens": {
-            "input": chat.input_tokens,
-            "output": chat.output_tokens,
-            "cache_read": chat.cache_read_tokens,
-            "cache_write": chat.cache_write_tokens,
-            "reasoning": chat.reasoning_tokens,
-        },
-        "calls": chat.api_call_count,
-        "cost": {"usd": chat.estimated_cost_usd, "status": chat.cost_status},
-    }
-
-
-def _guarded(database: Path, targets: set[str]) -> set[str]:
-    """Which of ``targets`` a live turn lease (keyed by its conversation's lineage root, which a delete's targets hold)
-    or compression lock holds: rows not yet expired, as ``require_idle`` reads them. Hermes's reader has no read of a
-    lease without its holder, so the two tables are read here, read-only; a row whose holder died counts until it
-    expires. Raises ``sqlite3.Error`` when they cannot be read."""
-    if not targets:
-        return set()
-    marks = ",".join("?" * len(targets))
-    with contextlib.closing(sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True)) as connection:
-        now = time.time()
-        leased = connection.execute(
-            f"SELECT conversation_id FROM session_turn_leases WHERE conversation_id IN ({marks}) AND expires_at > ?",
-            [*targets, now],
-        ).fetchall()
-        locked = connection.execute(
-            f"SELECT session_id FROM compression_locks WHERE session_id IN ({marks}) AND expires_at >= ?",
-            [*targets, now],
-        ).fetchall()
-    return {row[0] for row in (*leased, *locked)}
-
-
-def delete_chat(profile_home: Path, session_id: str) -> None:
-    """Delete one exact chat with Hermes's own ``hermes sessions delete <id> --yes`` in its profile (as the factory
-    reset does): its transcript, its conversation's segments and its delegates, under Hermes's own refusal of a
-    busy chat. Raises ``ChatDeleteError`` when Hermes did not."""
-    try:
-        done = subprocess.run(
-            [*hermes_command(), "sessions", "delete", session_id, "--yes"],
-            env={**os.environ, "HERMES_HOME": str(profile_home)},
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            timeout=180,
-        )
-    except (OSError, subprocess.TimeoutExpired) as error:
-        raise ChatDeleteError(f"Hermes could not be run ({type(error).__name__}).") from error
-    if done.returncode != 0:
-        tail = " ".join((done.stderr or done.stdout or "").strip().splitlines()[-2:])
-        raise ChatDeleteError(tail or f"hermes sessions delete answered {done.returncode}.")
 
 
 # -- the gateway's own interface (finite_chat.py drives a chat over it) ---------------------------------------------

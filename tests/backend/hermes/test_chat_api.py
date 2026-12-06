@@ -1,4 +1,4 @@
-"""backend/hermes/api.py's chat calls: what deleting a chat reaches, read with Hermes's own reader (a fake one here:
+"""backend/hermes/api_chats.py, answered through api.py: what deleting a chat reaches, read with Hermes's own reader (a fake one here:
 the unit tests run without Hermes), and the delete through Hermes's own CLI."""
 
 import sqlite3
@@ -12,7 +12,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.hermes import api  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import api, api_chats  # noqa: E402 - the repository root goes on sys.path first
 from tests.support import isolated_home  # noqa: E402
 
 
@@ -160,7 +160,7 @@ class ChatUsage(unittest.TestCase):
 class DeleteChat(unittest.TestCase):
     def test_hermes_deletes_the_exact_id_in_its_profile(self):
         done = subprocess.CompletedProcess([], 0, "", "")
-        with mock.patch.object(api.subprocess, "run", return_value=done) as ran:
+        with mock.patch.object(api_chats.subprocess, "run", return_value=done) as ran:
             api.delete_chat(Path("/profiles/hermretro"), "20260101_abc")
         command = ran.call_args.args[0]
         self.assertEqual(command[-4:], ["sessions", "delete", "20260101_abc", "--yes"])
@@ -168,7 +168,7 @@ class DeleteChat(unittest.TestCase):
 
     def test_a_refusal_is_an_error_with_what_hermes_said(self):
         done = subprocess.CompletedProcess([], 1, "", "Session is busy\n")
-        with mock.patch.object(api.subprocess, "run", return_value=done):
+        with mock.patch.object(api_chats.subprocess, "run", return_value=done):
             with self.assertRaises(api.ChatDeleteError) as refused:
                 api.delete_chat(Path("/profiles/hermretro"), "s")
         self.assertIn("busy", str(refused.exception))
