@@ -23,7 +23,12 @@ best marked, and the tools every model used (`numbers.js` decides all three: onl
 and reported a number count, a reported zero included; what Hermes did not report is a dash). Every run of a batch
 has a name no other shares (`runLabels`: the short name, and for runs whose names meet the whole model id, then the
 provider's name, its own id and last the run's place, until no two are alike). A run shows its numbers, its tokens,
-its tools and what Hermes said when it failed.
+its tools and what Hermes said when it failed. While it runs they are its numbers so far (`live` of `benchmark_run`,
+read again with the batch every two seconds; its cartridge in the batch shows its cost so far beside its time), and
+beside them is its chat (`live-chat.js`): Hermes's stored transcript of the run (`session.transcript` on `watch`,
+which never attaches), read every two seconds from where the last read ended and drawn as the Build chat draws a
+helper's work (`historyItems` and `workBlocks` from its front door), under the prompt. Nothing there can write to the
+chat. Once the run has ended the chat is read once more and stays.
 
 **What the owner does with an ended batch.** A rating (`stars.js`): five stars under each run that ended, in the
 batch and in the run; a star pressed is `benchmark_rate`, the chosen one pressed again takes the rating away.
@@ -93,4 +98,4 @@ store is read again: the page reads again, and another store has its own draft a
 
 **Tabs:** none. **Events:** the gateway's `plugin.hermretro.benchmark`. **Slots:** none.
 
-**Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models, the effort and the lineups), `tests/page/page-benchmark-update.test.mjs` (a gateway from before the models, then the new one), `tests/page/page-benchmark-run.test.mjs` (Run, Stop and a batch while it runs), `tests/page/page-benchmark-results.test.mjs` (an ended batch and one run), `tests/page/page-benchmark-entry.test.mjs` (a running batch opened on entry, a start's request id kept), `tests/page/page-benchmark-owner.test.mjs` (a rating, Run again, Export, Keep, a run's chat and steps, Compare).
+**Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models, the effort and the lineups), `tests/page/page-benchmark-update.test.mjs` (a gateway from before the models, then the new one), `tests/page/page-benchmark-run.test.mjs` (Run, Stop and a batch while it runs), `tests/page/page-benchmark-results.test.mjs` (an ended batch and one run), `tests/page/page-benchmark-live.test.mjs` (a running run: its numbers so far and its chat read live), `tests/page/page-benchmark-entry.test.mjs` (a running batch opened on entry, a start's request id kept), `tests/page/page-benchmark-owner.test.mjs` (a rating, Run again, Export, Keep, a run's chat and steps, Compare).

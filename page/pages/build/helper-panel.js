@@ -9,9 +9,8 @@ import { closeHelperPanel } from './chat/store.js'
 import { AssetGame } from './assets/cache.js'
 import { modelName } from './composer/model-names.js'
 import { AgentText } from './transcript/reply.js'
-import { StepRow } from './transcript/step-row.js'
-import { HIDDEN_STEPS, shortTool } from './transcript/step-words.js'
 import { deriveTurns } from './transcript/turns.js'
+import { workBlocks } from './transcript/work-blocks.js'
 import { findHelper, helperGroups } from './transcript/helpers/helper-groups.js'
 import { HelperAvatar } from './transcript/helpers/helper-avatar.js'
 import { HelperProviders, useHelperProviders } from './transcript/helpers/helper-provider.js'
@@ -22,7 +21,6 @@ import { useNow } from '#shared/ui/time.js'
 // How often a working helper's transcript is read again, and how many pages one read may take.
 const POLL_MS = 2500
 const MAX_PAGES = 10
-const NO_ASSETS = []
 const NO_PATHS = []
 
 /** Its transcript, read while the panel shows it: every page once, then (while it works) what was written since. A
@@ -92,32 +90,6 @@ function useHelperTranscript(stored, runtime, id, working) {
   return shownRows
 }
 
-/** Its work as the Build chat draws it: replies, and its steps in runs. */
-function transcriptBlocks(items, root) {
-  const blocks = []
-  let run = []
-  // A run of steps ends at the helper's next reply (its thoughts between two steps do not split it).
-  const endRun = () => {
-    if (run.length) {
-      blocks.push(jsx('div', { className: 'cs-b-hp-steps', children: run.map(tool => jsx(StepRow, { assets: NO_ASSETS, tool }, tool.id)) }, `s${blocks.length}`))
-      run = []
-    }
-  }
-
-  for (const item of items) {
-    if (item.kind === 'assistant') {
-      endRun()
-      blocks.push(jsx(AgentText, { featuredPaths: NO_PATHS, item, onOpenAsset: null, root }, `a${blocks.length}`))
-    } else if (item.kind === 'tools') {
-      run.push(...item.tools.filter(tool => !HIDDEN_STEPS.has(shortTool(tool.name))))
-    }
-  }
-
-  endRun()
-
-  return blocks
-}
-
 export function HelperPanel({ chat, stored, picked, width, onWidth }) {
   const root = useContext(AssetGame)
   const items = chat?.items
@@ -185,7 +157,7 @@ export function HelperPanel({ chat, stored, picked, width, onWidth }) {
         ref: body,
         children: [
           helper.goal ? jsxs('div', { className: 'cs-b-hp-task', children: [jsx('b', { children: 'Task' }), helper.goal] }) : null,
-          ...transcriptBlocks(shown, root),
+          ...workBlocks(shown, root),
           !working && helper.summary && !shown.some(item => item.kind === 'assistant')
             ? jsx(AgentText, { featuredPaths: NO_PATHS, item: { text: helper.summary }, onOpenAsset: null, root }, 'summary')
             : null

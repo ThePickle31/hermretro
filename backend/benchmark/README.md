@@ -151,7 +151,11 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 **What the page reads** (`results.py`, which writes nothing):
 
 - `benchmark_runs` is each batch's `batch.json` alone; `benchmark_run` reads each run's `result.json` once, and the
-  run's state and numbers come from that one read. Recovery is the history's alone (the page asks it every two
+  run's state and numbers come from that one read. A run that runs has its numbers so far instead (`live`): tokens,
+  model calls and cost as Hermes keeps them for its chat (`hermes_api.chat_usage`, Hermes's own read-only reader;
+  they grow as each model call ends), and its tool calls from `events.jsonl`, counted as the driver counts them.
+  `watch` is the run's chat whenever it has one: the page reads its messages (`session.transcript`, which never
+  attaches) and never opens it while it runs (`chat`, below). Recovery is the history's alone (the page asks it every two
   seconds while a batch runs), so one batch's results never wait on another batch's turn at Hermes.
 - `made` says the runner recorded a ROM as the run ended: a chat can finish without making a game, and the page
   counts only runs with one for its verdicts.

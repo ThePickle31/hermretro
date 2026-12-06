@@ -15,6 +15,7 @@ import os
 import re
 import stat
 import time
+from collections import Counter
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
 from pathlib import Path
@@ -492,6 +493,18 @@ def events(batch: str, folder: str) -> list[dict]:
             if isinstance(event, dict):
                 found.append(event)
     return found
+
+
+def mistake(event: dict) -> bool:
+    """Whether a tool call of ``events.jsonl`` did not end well: every count of a run's mistakes reads it so."""
+    return event.get("status") not in (None, "", "ok")
+
+
+def tool_counts(batch: str, folder: str) -> tuple[dict[str, int], int]:
+    """A run's tool calls so far, ``({tool: calls}, mistakes)``, from its ``events.jsonl``."""
+    seen = events(batch, folder)
+    tools = Counter(event["tool"] for event in seen if isinstance(event.get("tool"), str))
+    return dict(tools), sum(1 for event in seen if mistake(event))
 
 
 def game_path(batch: str, folder: str) -> Path:

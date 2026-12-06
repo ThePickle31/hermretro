@@ -112,6 +112,10 @@ class _Gateway:
     def cancel(self, session: str, admission: str) -> dict:
         return self._call(finite_chat.cancel_chat, session, admission)
 
+    def usage(self, session: str) -> dict | None:
+        """What a run's chat has spent so far, None when Hermes cannot say."""
+        return hermes_api.chat_usage(self._home(), session)
+
 
 def _announce(payload: dict) -> None:
     hermes_api.broadcast("benchmark", payload)
@@ -177,7 +181,7 @@ def _runs(params: dict) -> dict:
 
 def _run(params: dict) -> dict:
     store.same_store(params.get("store"))
-    return {"batch": results.view(params.get("batch"))}
+    return {"batch": results.view(params.get("batch"), usage=_Gateway().usage)}
 
 
 def _cover(params: dict) -> dict:

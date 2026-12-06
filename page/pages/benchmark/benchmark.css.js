@@ -53,7 +53,7 @@ export const BENCHMARK_CSS = `
 .cs-bm-models .cs-bm-run-col { padding: 2px 0; }
 .cs-bm-models td.best { color: var(--ui-accent); font-weight: 700; }
 /* one batch: its head, the verdicts, a column per model, the tools */
-.cs-bm-batch, .cs-bm-one { display: flex; flex-direction: column; gap: 22px; }
+.cs-bm-batch, .cs-bm-one, .cs-bm-watch-main { display: flex; flex-direction: column; gap: 22px; }
 .cs-bm-run-col > button:not(.cs-cart) { margin-top: 6px; }
 .cs-bm-top { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; }
 .cs-bm-top .cs-title { font-size: clamp(22px, 2.6cqi, 40px); }
@@ -104,4 +104,11 @@ export const BENCHMARK_CSS = `
 .cs-bm-steps time { color: var(--ui-text-tertiary); flex: none; font: 12px ${MONO}; min-width: 52px; text-align: right; }
 .cs-bm-steps small { color: var(--ui-text-tertiary); font: 12px ${MONO}; }
 .cs-bm-steps small.bad { color: var(--ui-red); }
+.cs-bm-watch { align-items: flex-start; display: grid; gap: 28px; grid-template-columns: minmax(0, 860px) minmax(300px, 420px); }
+.cs-bm-chat { background: var(--ui-bg-secondary); border: 1px solid var(--ui-stroke-secondary); border-radius: 12px; display: flex; flex-direction: column; height: 600px; min-width: 0; overflow: hidden; position: sticky; top: 16px; }
+.cs-bm-chat-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; flex: none; gap: 8px; justify-content: space-between; padding: 12px 16px; }
+@container (max-width: 1000px) {
+  .cs-bm-watch { grid-template-columns: minmax(0, 1fr); }
+  .cs-bm-chat { height: 480px; position: static; }
+}
 `

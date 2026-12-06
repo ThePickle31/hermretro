@@ -22,10 +22,12 @@ function Verdicts({ runs, labels }) {
     : null
 }
 
-/** What a run's cartridge says under its state: its time and cost, counted from its start while it runs. */
+/** What a run's cartridge says under its state: its time and cost, so far while it runs. */
 function took(run, now) {
   if (run.state === 'running') {
-    return typeof run.started === 'number' ? duration(Math.max(0, now / 1000 - run.started)) : ''
+    const time = typeof run.started === 'number' ? duration(Math.max(0, now / 1000 - run.started)) : ''
+
+    return typeof run.live?.cost?.usd === 'number' ? [time, usd(run.live.cost.usd)].filter(Boolean).join(' · ') : time
   }
 
   return run.result ? [duration(run.result.seconds), usd(run.result.cost?.usd)].join(' · ') : ''
