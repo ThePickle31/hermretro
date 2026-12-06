@@ -70,7 +70,11 @@ class StudioProfile(StudioFixture):
         result = self.finish(create=True)
         self.assertEqual(
             (result["ok"], result["providers"], result["disabled_toolsets"]),
-            (True, ["my-provider"], ["tts", "connections", "computer_use", "cronjob", "code_execution", "memory"]),
+            (
+                True,
+                ["my-provider"],
+                ["tts", "connections", "computer_use", "cronjob", "code_execution", "memory", "browser"],
+            ),
         )
         self.assertEqual((self.target / "plugins" / paths.PLUGIN_ID).resolve(), paths.PLUGIN_ROOT.resolve())
         self.assertEqual(
@@ -93,7 +97,7 @@ class StudioProfile(StudioFixture):
                         "config",
                         "set",
                         "agent.disabled_toolsets",
-                        '["tts", "connections", "computer_use", "cronjob", "code_execution", "memory"]',
+                        '["tts", "connections", "computer_use", "cronjob", "code_execution", "memory", "browser"]',
                     ),
                 ),
                 (staging, ("skills", "opt-out")),

@@ -18,7 +18,7 @@ MARKER = Path("plugin-data") / paths.PLUGIN_ID / "studio-profile.json"
 # Toolsets the studio profile does without. Everything else keeps Hermes's defaults. code_execution: one-shot chats
 # refuse execute_code (nobody is there to approve it) and the chromatic_* tools refuse calls from inside it, so helper
 # code runs from a script file in the game's scratch/ folder.
-DISABLED_TOOLSETS = ("tts", "connections", "computer_use", "cronjob", "code_execution", "memory")
+DISABLED_TOOLSETS = ("tts", "connections", "computer_use", "cronjob", "code_execution", "memory", "browser")
 # The profile's marker records the disabled_toolsets the plugin gave it; one from before it did stands for these.
 # A profile that still has exactly that list gets this release's when the plugin registers in it
 # (refresh_disabled_toolsets) or it is repaired; any other list, or none, is the user's.
