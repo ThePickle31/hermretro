@@ -28,6 +28,7 @@ function Views({ shell, target, state, reread, show, head }) {
   const [playing, setPlaying] = useState(null)
   // The batches read side by side (their ids), shown over the setup.
   const [compared, setCompared] = useState(null)
+  const [arranged, setArranged] = useState({})
   // The start still unanswered: what was asked and its id. Kept here so a visit to a batch's results does not forget
   // it; asked again as it was it carries the same id (no second batch), and anything else asked is another batch.
   const pending = useRef(null)
@@ -102,9 +103,11 @@ function Views({ shell, target, state, reread, show, head }) {
     return jsx(BatchView, {
       ...common,
       again: { off: Boolean(running), requestFor, started },
+      arranged: arranged.batch === shown.id ? arranged : {},
       batch: shown,
       ctx: shell.ctx,
       labels,
+      onArrange: change => setArranged(was => ({ ...(was.batch === shown.id ? was : {}), ...change, batch: shown.id })),
       onBack: () => setOpen(null),
       onDeleted: left,
       onPlay,

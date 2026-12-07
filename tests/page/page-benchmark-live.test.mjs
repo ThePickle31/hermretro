@@ -67,8 +67,10 @@ await runScenario(async helpers => {
   await settle()
   await tab('Benchmark')
   await until('the running batch opens by itself', () => Boolean(view()?.querySelector('.cs-cart')))
-  check('a running cartridge says its time and its cost so far', () => {
-    assert.match(view().querySelector('.cs-bm-run-col').textContent, /\$11\.31/)
+  check('a running run\'s row says its time and its cost so far', () => {
+    const [time, cost] = [...view().querySelectorAll('.cs-bm-board .cs-bm-row:not(.head) .cs-bm-measure b')].map(node => node.textContent)
+    assert.equal(time, '2 min')
+    assert.equal(cost, '$11.31')
   })
 
   const cart = view().querySelector('.cs-cart')

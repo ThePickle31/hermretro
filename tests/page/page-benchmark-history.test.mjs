@@ -140,7 +140,7 @@ await runScenario(async helpers => {
   await act(async () => { card('Bolt Bounce').querySelector('.cs-bm-open').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   await until('the batch is open with its cover', () => Boolean(document.querySelector('.cs-bm-batch .cs-cart img')))
   check('the open batch shows the cover its card read, asking for none again, and none for a run that made no game', () => {
-    const carts = [...document.querySelectorAll('.cs-bm-batch .cs-cart')]
+    const carts = [...document.querySelectorAll('.cs-bm-board .cs-cart')]
     assert.equal(covers.length, 5)
     assert.deepEqual(carts.map(node => Boolean(node.querySelector('img'))), [true, false, false])
     assert.match(carts[1].textContent, /No game/)
