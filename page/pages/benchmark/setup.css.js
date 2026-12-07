@@ -1,7 +1,7 @@
 import { MONO } from '#shared/styles/tokens.js'
 
 export const SETUP_CSS = `
-.cs-bm-title { text-align: center; }
+.cs-bm-title { margin-top: 10px; text-align: center; }
 .cs-bm-box, .cs-bm-history { align-self: center; max-width: 900px; min-width: 0; width: 100%; }
 .cs-bm-box { background: var(--ui-bg-secondary); border: 1px solid var(--ui-stroke-secondary); border-radius: 14px; display: flex; flex-direction: column; }
 .cs-bm-box:focus-within { border-color: color-mix(in srgb, var(--ui-accent) 70%, transparent); }

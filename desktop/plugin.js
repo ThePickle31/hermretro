@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 7a520a172168a44a043e02bee3e570302000b5a8344f43d815b92078489c898c
- * body: sha256 aff06a93614c30a18537663338cd4f71ac8f43dc7e80b52f18d19426efe7b9fa
+ * sources: sha256 aba4ada7b16f40a6561f769f552166a4a6d2d54295edd5bca67e4423d1147773
+ * body: sha256 d1ea69066aa971d8844b42dae1e93f7d05a0a31ee072d28aa330d2be895c560b
  */
 var TA=Object.defineProperty;var o=(e,t)=>TA(e,"name",{value:t,configurable:!0});import{atom as ye,Button as U,Codicon as G,CopyButton as ri,Dialog as Ut,DialogContent as Gt,DialogFooter as vt,DialogHeader as kt,DialogTitle as Kt,host as P,Input as oi,ListRow as Au,MessageTextContent as es,
 PALETTE_AREA as yu,randomUuid as Mr,ROUTES_AREA as wu,SandboxedFrame as vu,ScrollArea as ku,SegmentedControl as Ku,SIDEBAR_NAV_AREA as Eu,Tip as lt,useQuery as xe,useQueryClient as Ie,useTheme as Su,useValue as te}from"@hermes/plugin-sdk";
@@ -3917,7 +3917,7 @@ n; position: sticky; top: 16px; }
   .cs-bm-chat { height: 480px; position: static; }
 }
 `;var R0=`
-.cs-bm-title { text-align: center; }
+.cs-bm-title { margin-top: 10px; text-align: center; }
 .cs-bm-box, .cs-bm-history { align-self: center; max-width: 900px; min-width: 0; width: 100%; }
 .cs-bm-box { background: var(--ui-bg-secondary); border: 1px solid var(--ui-stroke-secondary); border-radius: 14px; display: flex; flex-direction: column; }
 .cs-bm-box:focus-within { border-color: color-mix(in srgb, var(--ui-accent) 70%, transparent); }
