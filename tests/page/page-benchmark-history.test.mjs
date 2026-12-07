@@ -30,12 +30,26 @@ await runScenario(async helpers => {
   const backend = { batches: [ended], listed: 0 }
   const covers = []
   const watched = new Map()
+  const observers = []
 
   globalThis.IntersectionObserver = class {
-    constructor(callback) { this.callback = callback }
-    observe(node) { watched.set(node, this.callback) }
-    unobserve(node) { watched.delete(node) }
-    disconnect() { watched.clear() }
+    constructor(callback) {
+      this.callback = callback
+      this.nodes = new Set()
+      observers.push(this)
+    }
+    observe(node) {
+      this.nodes.add(node)
+      watched.set(node, this.callback)
+    }
+    unobserve(node) {
+      this.nodes.delete(node)
+      watched.delete(node)
+    }
+    disconnect() {
+      this.nodes.forEach(node => watched.delete(node))
+      this.nodes.clear()
+    }
   }
 
   buildScenario()
@@ -86,6 +100,10 @@ await runScenario(async helpers => {
   check('a running batch asks only for its ended runs\' covers, and the ones read are kept', () => {
     assert.deepEqual(covers.slice(3), [`${running.id} 01-x`])
     assert.deepEqual([...card('Paper Glide').querySelectorAll('.cs-cart')].map(node => node.classList.contains('ghost')), [true, true, true])
+  })
+  check('the cards are watched by one observer', () => {
+    const watchers = cards().map(node => observers.find(observer => observer.nodes.has(node)))
+    assert.ok(watchers[0] && watchers[0] === watchers[1])
   })
   check('a card is newest first, with its title, date and state, and a tick box of its own', () => {
     assert.deepEqual(cards().map(node => node.querySelector('.cs-bm-open b').textContent), ['Paper Glide', 'Bolt Bounce'])

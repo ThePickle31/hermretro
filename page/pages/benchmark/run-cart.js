@@ -6,7 +6,7 @@ import { modelName, ProviderMark } from '#pages/build/index.js'
 import { CartridgeButton } from '#pages/games/index.js'
 import { STATES } from './numbers.js'
 
-/** The cover of a run that made a game (`benchmark_cover`), kept once read: an ended run's files no longer change. */
+/** A run's cover (`benchmark_cover`), kept once read: an ended run's files no longer change. */
 export function useCover({ target, store, batch, folder, enabled }) {
   const cover = useQuery({
     enabled,
