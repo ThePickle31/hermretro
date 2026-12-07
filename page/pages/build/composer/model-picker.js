@@ -80,6 +80,15 @@ export function useModelStars(ctx) {
   return [stars, toggle]
 }
 
+/** The row of a session's provider: its slug, else for a named endpoint's custom:<name> that row, else one of its
+ *  display-name aliases, which two rows can share. */
+const sessionProvider = (providers, provider) =>
+  providers.find(item => item.slug === provider) ??
+  (provider?.startsWith('custom:')
+    ? (providers.find(item => item.is_user_defined && `custom:${item.slug}` === provider) ?? providers.find(item => item.aliases?.includes(provider)))
+    : null) ??
+  null
+
 /** `pending` is a change not yet confirmed by Hermes (held for the turn's end, or on its way): the panel shows it, so
  *  every next choice (Fast, an arrow key) is judged against the model and effort it will run on. `waiting` says it is
  *  held until the turn ends. */
@@ -95,7 +104,8 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
   const fallback = draft ? null : data // The draft value is also used to create the session.
   const shown = { model: pending?.model ?? value?.model ?? fallback?.model ?? null, provider: pending?.provider ?? value?.provider ?? fallback?.provider ?? null, effort: pending?.effort ?? value?.effort ?? '', fast: pending?.fast ?? value?.fast ?? false }
   const marks = useMemo(() => providerMarks(providers), [providers])
-  const current = providers.find(item => item.slug === shown.provider) ?? null
+  const current = sessionProvider(providers, shown.provider)
+  const slug = current?.slug ?? shown.provider
   const signedOut = Boolean(data && shown.provider && !current && Array.isArray(data.providers))
   const caps = current?.capabilities?.[shown.model] ?? null
   const activeTab = tab === STARRED || providers.find(item => item.slug === tab) ? tab : (current?.slug ?? providers[0]?.slug ?? null)
@@ -103,7 +113,7 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
   const needle = query.trim().toLowerCase()
   // Standard / Fast only on the tab of the model in use (not another provider's, Starred or a search), and only when
   // that model has fast mode: browsing away keeps the conversation's speed, shown by the bolt on the button.
-  const speed = !needle && activeTab === shown.provider && hasFastMode(shown.provider, caps)
+  const speed = !needle && activeTab === slug && hasFastMode(slug, caps)
   const groups = useModelRows(providers, activeTab, needle, stars)
   const name = shown.model ? modelName(shown.model).name : 'Default model'
   // The panel opens from the button and stays inside the window and the box that scrolls it: where there is too
@@ -193,7 +203,7 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
   const choose = row => {
     setOpen(false)
 
-    if (!disabled && (draft || row.model !== shown.model || row.provider !== shown.provider)) {
+    if (!disabled && (draft || row.model !== shown.model || row.provider !== slug)) {
       // Leaving fast mode on would carry Hermes's priority tier to a model without the switch (Anthropic and
       // xAI read it as their own fast mode), so a model without it goes back to standard. That covers a Fast
       // still on its way (`shown` includes `pending`), which the model pick would otherwise inherit.
@@ -232,7 +242,7 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
         title: shown.model ? `${shown.model} · ${current?.name ?? shown.provider ?? ''}` : 'Model and effort',
         type: 'button',
         children: [
-          signedOut ? jsx(Codicon, { name: 'warning', size: 12 }) : jsx(ProviderMark, { className: 'cs-b-mp-mark', letters: marks.get(current?.slug) ?? providerMark(shown.provider), slug: shown.provider }),
+          signedOut ? jsx(Codicon, { name: 'warning', size: 12 }) : jsx(ProviderMark, { className: 'cs-b-mp-mark', letters: marks.get(current?.slug) ?? providerMark(slug), slug }),
           jsx('span', { className: 'cs-b-mp-name', children: signedOut ? `${shown.provider} is signed out` : name }),
           !signedOut ? jsx('span', { className: 'cs-b-mp-dot', children: '\u00b7' }) : null,
           !signedOut ? jsx('span', { className: 'cs-b-mp-effortname', children: effortLabel(shown.effort) }) : null,
@@ -282,7 +292,7 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
                     query,
                     search,
                     setQuery,
-                    picked: row => row.model === shown.model && row.provider === shown.provider,
+                    picked: row => row.model === shown.model && row.provider === slug,
                     stars,
                     withProvider: !needle && activeTab === STARRED
                   }),
