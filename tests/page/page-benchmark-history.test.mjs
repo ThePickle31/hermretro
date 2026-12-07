@@ -64,7 +64,7 @@ await runScenario(async helpers => {
   scenario.byMethod[rpc('benchmark_run')] = params => ({ ok: true, batch: backend.batches.find(item => item.id === params.batch) })
   scenario.byMethod[rpc('benchmark_cover')] = params => {
     covers.push(`${params.batch} ${params.run}`)
-    return { ok: true, cover: params.batch === ended.id && params.run === '01-x' ? 'data:image/png;base64,AAAA' : null }
+    return { ok: true, cover: params.batch === ended.id ? 'data:image/png;base64,AAAA' : null }
   }
 
   const cards = () => [...document.querySelectorAll('.cs-bm-history li')]
@@ -86,10 +86,10 @@ await runScenario(async helpers => {
   })
 
   await see(card('Bolt Bounce'))
-  await until('its covers are shown', () => Boolean(card('Bolt Bounce').querySelector('.cs-cart img')))
-  check('a card on screen asks for each ended run\'s cover, none for a run that never started, and shows a ghost without one', () => {
+  await until('its covers are shown', () => card('Bolt Bounce').querySelectorAll('.cs-cart img').length === 2)
+  check('a card on screen shows each ended run\'s cover, and a ghost for a run that never started, asking for none', () => {
     assert.deepEqual(covers, [`${ended.id} 01-x`, `${ended.id} 02-x`])
-    assert.deepEqual([...card('Bolt Bounce').querySelectorAll('.cs-cart')].map(node => node.classList.contains('ghost')), [false, true, true])
+    assert.deepEqual([...card('Bolt Bounce').querySelectorAll('.cs-cart')].map(node => node.classList.contains('ghost')), [false, false, true])
   })
 
   backend.batches = [running, ended]
