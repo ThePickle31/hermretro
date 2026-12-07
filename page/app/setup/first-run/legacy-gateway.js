@@ -15,25 +15,20 @@ async function activate(binding) {
   }
   const route = binding.activationRoute
   if (!route) throw new Error('Restart Hermes to load the updated plugin.')
-  await reloadPlugin(binding, { profile, route }, () => {
-    if (!bindingCurrent(binding)) throw new Error('The studio connection changed.')
-  })
-}
-
-/** Reload the plugin in `studio` ({ profile, route }) once nothing is being built or installed there. */
-export async function reloadPlugin(binding, studio, loadedNow) {
-  const result = await runReload({ install: null, studio, busy: () => busyChats(studio), loadedNow,
+  const studio = { profile, route }
+  const result = await runReload({ install: null, studio, busy: () => busyChats(studio),
+    loadedNow: () => {
+      if (!bindingCurrent(binding)) throw new Error('The studio connection changed.')
+    },
     confirmInstallIdle: async () => {
-      const data = await requestAt({ ...binding, route: studio.route }, RPC_INSTALL, { action: 'status' })
+      const data = await requestAt({ ...binding, route }, RPC_INSTALL, { action: 'status' })
       if (!confirmedInstall(data)) return INSTALL_STATUS_UNKNOWN
       return data.install.state === 'running' || data.install.elsewhere || data.install.worker_left ? 'The game tools are being installed.' : null
     }
   })
   if (result.kind === 'busy') throw new Error(busySentence(result.chats, 'reload'))
   if (result.kind === 'failed') throw new Error(result.error)
-  if (result.kind === 'restart') {
-    throw Object.assign(new Error('Restart Hermes to load the updated plugin.'), { code: 'RESTART_REQUIRED' })
-  }
+  if (result.kind === 'restart') throw new Error('Restart Hermes to load the updated plugin.')
 }
 
 export function LegacyGateway({ binding, reload }) {
