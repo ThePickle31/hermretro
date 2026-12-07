@@ -73334,6 +73334,7 @@ function takeHelperEvent(a, event, { observe, metadata: metadata2 }) {
 }
 
 // src/device/native-capture-launch.js
+import { statSync as statSync3 } from "node:fs";
 import path87 from "node:path";
 
 // src/device-capture/linux-helper.js
@@ -74447,6 +74448,10 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
 };
 
 // src/device/native-capture-launch.js
+function linuxHelperPresent(manifest) {
+  if (!manifest || !["arm64", "x64"].includes(process.arch)) return false;
+  return !!statSync3(path87.join(path87.dirname(manifest), process.arch, "ffmpeg"), { throwIfNoEntry: false })?.isFile();
+}
 async function launchNativeHelper(options, onEvent) {
   if (options.helperFactory) return options.helperFactory(onEvent);
   if ((options.platform ?? process.platform) === "linux") {
@@ -75227,7 +75232,7 @@ var NativeDeviceCaptureService = class {
   }
   availability() {
     const platform = this.options.platform ?? process.platform;
-    return platform === "darwin" || platform === "linux" && ["arm64", "x64"].includes(process.arch) && !!this.options.linuxHelperManifest || this.options.helperFactory ? { supported: true } : {
+    return platform === "darwin" || platform === "linux" && linuxHelperPresent(this.options.linuxHelperManifest) || this.options.helperFactory ? { supported: true } : {
       supported: false,
       reason: `Device capture is not available on ${platform === "win32" ? "Windows" : platform} in this build. Emulation and Install remain available.`
     };
@@ -78032,7 +78037,7 @@ var RECORDING_METHODS = Object.freeze([
 ]);
 
 // src/emulator/emulator-recording-access.js
-import { appendFileSync, existsSync, lstatSync as lstatSync8, realpathSync as realpathSync9, statSync as statSync3 } from "node:fs";
+import { appendFileSync, existsSync, lstatSync as lstatSync8, realpathSync as realpathSync9, statSync as statSync4 } from "node:fs";
 import { resolve as resolve3 } from "node:path";
 var RecordingAccess = class {
   /** The project's RecordingMaintenance. */
@@ -78125,9 +78130,9 @@ var RecordingAccess = class {
 };
 function appendWorkerFailure(root, message2) {
   try {
-    if (!existsSync(root) || realpathSync9(root) !== root || !statSync3(root).isDirectory()) return;
+    if (!existsSync(root) || realpathSync9(root) !== root || !statSync4(root).isDirectory()) return;
     const path92 = resolve3(root, "worker-failures.jsonl");
-    if (existsSync(path92) && (lstatSync8(path92).isSymbolicLink() || statSync3(path92).size > 8192)) return;
+    if (existsSync(path92) && (lstatSync8(path92).isSymbolicLink() || statSync4(path92).size > 8192)) return;
     appendFileSync(path92, `${JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), message: message2.slice(0, 2e3) })}
 `, {
       mode: 384
@@ -78138,7 +78143,7 @@ function appendWorkerFailure(root, message2) {
 
 // src/emulator/emulator-paths.js
 import { randomUUID as randomUUID20 } from "node:crypto";
-import { existsSync as existsSync2, lstatSync as lstatSync10, realpathSync as realpathSync10, statSync as statSync4 } from "node:fs";
+import { existsSync as existsSync2, lstatSync as lstatSync10, realpathSync as realpathSync10, statSync as statSync5 } from "node:fs";
 import { dirname as dirname4, extname as extname2, relative as relative5, resolve as resolve5 } from "node:path";
 
 // src/emulator/emulator-validation.js
@@ -78537,7 +78542,7 @@ var EmulatorPaths = class {
     try {
       if (options.existing) {
         resolvedPath = realpathSync10(candidate);
-        if (!statSync4(resolvedPath).isFile()) {
+        if (!statSync5(resolvedPath).isFile()) {
           throw new Error("not a regular file");
         }
       } else {
@@ -78571,7 +78576,7 @@ var EmulatorPaths = class {
   }
   recordingDirectory(path92) {
     const resolved = this.resolve(path92, { existing: false });
-    if (!existsSync2(resolved) || !statSync4(resolved).isDirectory()) {
+    if (!existsSync2(resolved) || !statSync5(resolved).isDirectory()) {
       throw new EmulatorError("recordingPath must name an existing recording directory");
     }
     return existsSync2(resolve5(resolved, ".recording-archive.json")) || this.#maintenance.isArchived(resolved) ? this.#maintenance.resolveRecording(resolved) : resolved;
@@ -78656,14 +78661,14 @@ var EmulatorPaths = class {
 };
 
 // src/emulator/emulator-runtime.js
-import { accessSync, constants as constants26, existsSync as existsSync3, realpathSync as realpathSync11, statSync as statSync5 } from "node:fs";
+import { accessSync, constants as constants26, existsSync as existsSync3, realpathSync as realpathSync11, statSync as statSync6 } from "node:fs";
 import { basename as basename2, dirname as dirname5, extname as extname3, isAbsolute as isAbsolute4, resolve as resolve6 } from "node:path";
 function emulatorProjectRoot(options) {
   let projectRoot;
   const configuredRoot = options.projectRoot ?? process.env.GB_STUDIO_PROJECT_ROOT ?? process.cwd();
   try {
     projectRoot = realpathSync11(resolve6(configuredRoot));
-    if (!statSync5(projectRoot).isDirectory()) {
+    if (!statSync6(projectRoot).isDirectory()) {
       throw new Error("not a directory");
     }
   } catch (error62) {
@@ -78682,14 +78687,14 @@ function emulatorProcess(options, platform) {
   if (configuredToolchain) {
     try {
       toolchainRoot = realpathSync11(resolve6(configuredToolchain));
-      if (!statSync5(toolchainRoot).isDirectory()) {
+      if (!statSync6(toolchainRoot).isDirectory()) {
         throw new Error("not a directory");
       }
       const localDirectory = resolve6(toolchainRoot, ".local");
       if (existsSync3(localDirectory)) {
         const canonicalLocal = realpathSync11(localDirectory);
         if (canonicalLocal !== localDirectory) {
-          if (basename2(canonicalLocal) !== ".local" || !statSync5(canonicalLocal).isDirectory()) {
+          if (basename2(canonicalLocal) !== ".local" || !statSync6(canonicalLocal).isDirectory()) {
             throw new Error("invalid linked .local directory");
           }
           toolchainRoot = dirname5(canonicalLocal);

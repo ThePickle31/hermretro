@@ -18,6 +18,11 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.76
+
+- src/device/native-device-capture.js, native-capture-launch.js: Linux capture is reported as supported only when this
+  architecture's FFmpeg helper is in the build, not its manifest alone (#397)
+
 ## 2.0.75
 
 - events/text-overflow.js, events/event-catalog.js, graphics/player-bounds.js, tool-domains/build.js: rom_build warns

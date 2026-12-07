@@ -14,7 +14,7 @@ import { HttpError, json } from "./native-capture-http.js";
 import { readImage, wakeFrameWaiters } from "./native-capture-frames.js";
 import { CaptureDisabledError, connectDevice, startRecording } from "./native-capture-control.js";
 import { takeHelperEvent } from "./native-capture-events.js";
-import { launchNativeHelper } from "./native-capture-launch.js";
+import { launchNativeHelper, linuxHelperPresent } from "./native-capture-launch.js";
 import { readStatusAndFrame } from "./native-capture-poll.js";
 import { SESSION_BYTES } from "./native-capture-recording.js";
 import { releaseSession } from "./native-capture-shutdown.js";
@@ -41,7 +41,7 @@ export class NativeDeviceCaptureService {
   availability() {
     const platform = this.options.platform ?? process.platform;
     return platform === "darwin" ||
-      (platform === "linux" && ["arm64", "x64"].includes(process.arch) && !!this.options.linuxHelperManifest) ||
+      (platform === "linux" && linuxHelperPresent(this.options.linuxHelperManifest)) ||
       this.options.helperFactory
       ? { supported: true }
       : {

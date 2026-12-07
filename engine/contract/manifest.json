@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.75",
+ "package_version": "2.0.76",
  "distribution_directory_name": "engine",
  "file_count": 436,
  "symlink_count": 0,
- "total_bytes": 33252673,
+ "total_bytes": 33253329,
  "suffix_counts": {
   ".js": 250,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "d18ea7f1484de457d24f4921892f2ab966935d561f9b018766dd0a8f7034939d",
+ "aggregate_sha256": "c9f4d0a5868aeb15ba4494150c24c602c81b04ccd8e0f5d393da08c0a9c392ba",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3363080,
+   "size": 3363343,
    "mode": "0o644",
-   "sha256": "5dd25a226939e7d08d51b05cf961e0f8f2838626314b36a6bcadeb5291105c02"
+   "sha256": "2d20c35d076a318fa1a70c52d69b8dadc83e2b637729459aa7ae601fba1185d2"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2864,
    "mode": "0o644",
-   "sha256": "ed830451162f2f50fe5c91b4900b33f222f940937fa3d76e1630472b4fedcc58"
+   "sha256": "cbd3978d9783399de8af71a06d7429a2626f6d5637564f80f989aa2add4d9cf0"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1767,9 +1767,9 @@
   {
    "path": "src/device/native-capture-launch.js",
    "type": "file",
-   "size": 2405,
+   "size": 2803,
    "mode": "0o644",
-   "sha256": "93c9a884b9443d09553d15b1a3c29f84cd99c54cde5f3d11b512fa5d4bde0b95"
+   "sha256": "37ed8a4f764eedb318fbb7ecaff66108d91569203ab9bc29e2827dd8a594c597"
   },
   {
    "path": "src/device/native-capture-poll.js",
@@ -1816,9 +1816,9 @@
   {
    "path": "src/device/native-device-capture.js",
    "type": "file",
-   "size": 23445,
+   "size": 23440,
    "mode": "0o644",
-   "sha256": "032388157a7586b61cedc1ab550e3a6dcbebdfcf4f48f952cb204049dbb98325"
+   "sha256": "22396d3565f8f3b92a0a397f399efeff66c89b62d62351a8adc9d8f97d330b64"
   },
   {
    "path": "src/device-capture/device-picker.js",
