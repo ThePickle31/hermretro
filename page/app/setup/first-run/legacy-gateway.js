@@ -31,7 +31,9 @@ export async function reloadPlugin(binding, studio, loadedNow) {
   })
   if (result.kind === 'busy') throw new Error(busySentence(result.chats, 'reload'))
   if (result.kind === 'failed') throw new Error(result.error)
-  if (result.kind === 'restart') throw new Error('Restart Hermes to load the updated plugin.')
+  if (result.kind === 'restart') {
+    throw Object.assign(new Error('Restart Hermes to load the updated plugin.'), { code: 'RESTART_REQUIRED' })
+  }
 }
 
 export function LegacyGateway({ binding, reload }) {

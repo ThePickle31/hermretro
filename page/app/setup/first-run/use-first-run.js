@@ -1,8 +1,9 @@
 import { host, useCallback, useEffect, useRef, useState, useValue } from '#sdk'
 import { busyChats } from '#app/update/flow.js'
 import { routeRevisions, routingVisit } from '#app/routing.js'
+import { STUDIO_PROFILE } from '#app/ids.js'
 import { RPC_FIRST_RUN, RPC_INSTALL } from '#app/rpc.js'
-import { adopt } from './adopt.js'
+import { reloadPlugin } from './legacy-gateway.js'
 import { readFirstRun, requestAt } from './route.js'
 
 // A→B→A can be batched into one React update. Subscribe to the visit identity itself.
@@ -39,10 +40,22 @@ export function useFirstRun() {
   const visited = useRef(null)
   const repaired = useRef(null)
   const handedOff = useRef(null)
+  const reloaded = useRef(null)
   useEffect(() => {
     let mounted = true, timer, uncertainVerification
     const publish = state => { if (mounted) setSnapshot({ owner, revision, ...state }) }
     const later = delay => { if (mounted) timer = setTimeout(tick, delay) }
+    // Once per snapshot, and again only when the reload was refused before the plugin was switched off.
+    async function reloadStale(binding) {
+      if (!binding.stale || reloaded.current === binding.data.snapshot) return
+      reloaded.current = binding.data.snapshot
+      try {
+        await reloadPlugin(binding, { profile: STUDIO_PROFILE, route: binding.stale, owner })
+      } catch (error) {
+        if (error.code !== 'RESTART_REQUIRED') reloaded.current = null
+        throw error
+      }
+    }
     async function tick() {
       let verifying = false
       try {
@@ -92,7 +105,7 @@ export function useFirstRun() {
           if (data.studio_route) {
             verifying = true
             await request('verify')
-          }
+          } else await reloadStale(binding)
           later(data.studio_route ? 0 : 1800)
           return
         }
@@ -118,7 +131,10 @@ export function useFirstRun() {
           verifying = true
           await request('verify')
           later(0)
-        } else later(1500)
+        } else {
+          if (progress.state === 'done' && !applying) await reloadStale(binding)
+          later(1500)
+        }
       } catch (error) {
         if (error.code === 'SETUP_CHANGED' || error.code === 'INSTALL_IN_PROGRESS') later(1500)
         else if (mounted) {
@@ -141,7 +157,9 @@ export function useFirstRun() {
   const reconciling = !current && snapshot?.state === 'ready'
   return { ...state, reconciling, state: gateway === 'open' || state.state === 'ready' ? state.state : 'offline', request, reload,
     binding: current ? live.current : null,
-    adopt: () => adopt(state.shown, state.data),
+    adopt: () => requestAt(state.shown, RPC_FIRST_RUN, {
+      action: 'adopt', session: state.data.session, snapshot: state.data.snapshot, adoptable: state.data.adoptable
+    }),
     cancel: async () => {
       const binding = live.current
       if (!binding || state.progress?.run_id !== binding.data.operation) throw new Error('This install changed.')
