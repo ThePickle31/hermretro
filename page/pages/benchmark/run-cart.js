@@ -44,13 +44,13 @@ export function runLabels(runs, catalog) {
 }
 
 export function RunCart({ target, store, batch, run, label, onClick }) {
-  const cover = useCover({ target, store, batch, folder: run.folder, enabled: Boolean(run.result && run.game?.made) })
   const made = Boolean(run.game?.made)
+  const cover = useCover({ target, store, batch, folder: run.folder, enabled: Boolean(run.result && made) })
   const waits = run.state === 'running' || run.state === 'waiting'
 
   return jsx(CartridgeButton, {
     className: made || run.state === 'running' ? '' : 'ghost',
-    image: cover ? { thumb: cover, cover: true } : null,
+    image: made && cover ? { thumb: cover, cover: true } : null,
     label,
     onClick,
     title: made ? (run.game.title ?? label) : waits ? STATES[run.state] : 'No game'

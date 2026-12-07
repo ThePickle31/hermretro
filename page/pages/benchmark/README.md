@@ -16,10 +16,11 @@ the batches were read) and the page opens it. Run carries a request id kept by t
 so the same start asked again makes no second batch, also after a visit to a batch's results; a changed setup
 (other words, models or effort; not the name the words are saved under) is a new start with a new id. Under the box (`history.js`), "Earlier": the batches run before as a grid of cards
 (`batch-card.js`), newest first. A card is its runs as a strip of small cartridges, the batch's title, its date and
-its state; it opens its results, and its tick box, in its own place beside the strip, chooses it for Delete and
-Compare (two to eight, never one that runs). A cartridge shows its run's cover (`benchmark_cover`, under the key the
-batch's cartridges use, so they read it from there) asked once, for a run that has ended, when its card first comes
-on screen; a run without one is a ghost.
+its state (Running, Stopped, else how many of its runs finished); it opens its results, and its tick box, in its
+own place beside the strip, chooses it for Delete and Compare (two to eight, never one that runs). A cartridge shows
+its run's cover (`benchmark_cover`, under the key the batch's cartridges use, so they read it from there) asked once,
+for a run that has ended, while its card is on screen; a run without one is a ghost. A batch's own cartridge shows a
+cover only for a run that made a game.
 
 **The views**, chosen in `benchmark-page.js` and held in page state: the setup, one batch (`batch-view.js`), one
 run (`run-view.js`), a run's game in the player (`play-view.js`) and batches side by side (`compare-view.js`). A batch shows a cartridge per model (`run-cart.js`: the game's cover from

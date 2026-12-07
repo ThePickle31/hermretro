@@ -10,8 +10,11 @@ export const SETUP_CSS = `
 .cs-bm-prompt > .cs-bm-bar, .cs-bm-lineup { border-bottom: 1px solid var(--ui-stroke-tertiary); }
 .cs-bm-prompt textarea { background: none; border: 0; box-sizing: border-box; color: var(--ui-text-primary); display: block; field-sizing: content; font: inherit; font-size: 14.5px; line-height: 1.6; max-height: 420px; min-height: 150px; outline: none; padding: 16px 18px; resize: none; width: 100%; }
 .cs-bm-box > .cs-bm-models { border-top: 1px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; }
-.cs-bm-lineup { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px; }
+.cs-bm-lineup { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 12px 14px; padding: 12px 14px; }
 .cs-bm-lineup h3, .cs-bm-history h3 { color: var(--ui-text-tertiary); font-size: 11.5px; font-weight: 600; margin: 0; }
+.cs-bm-lineup h3 { line-height: 28px; white-space: nowrap; }
+.cs-bm-lineup .cs-bm-chips { flex: 1; min-width: 200px; }
+.cs-bm-lineup .cs-bm-panel { flex-basis: 100%; }
 .cs-bm-lineup h3 b { color: var(--ui-text-quaternary); font: 600 11px ${MONO}; margin-left: 6px; }
 .cs-bm-history { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 .cs-bm-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); list-style: none; margin: 0; padding: 0; }

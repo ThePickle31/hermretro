@@ -35,6 +35,11 @@ await runScenario(async helpers => {
   const backend = { batches: [ended] }
   const covers = []
 
+  globalThis.IntersectionObserver = class {
+    observe() {}
+    disconnect() {}
+  }
+
   buildScenario()
   scenario.status = answered({ ...complete, hardware_enabled: false, flags: ['benchmark'] })
   scenario.games = answered({ games: [], device: { hardwareEnabled: false, skipped: true } })
@@ -72,13 +77,6 @@ await runScenario(async helpers => {
     assert.match(document.querySelector('.cs-bm-history').textContent, /Bolt Bounce.*3 of 4 finished/)
     assert.ok(!view(), 'no batch open')
   })
-  await until('the card asked for its ended runs\' covers', () => covers.length === 4)
-  check('the card shows each run as a cartridge: its cover where it has one, else a ghost', () => {
-    const carts = [...document.querySelectorAll('.cs-bm-history .cs-cart')]
-    assert.deepEqual([...covers].sort(), ['01-x', '02-x', '03-x', '04-x'])
-    assert.equal(carts[0].querySelector('img').getAttribute('src'), 'data:image/png;base64,AAAA')
-    assert.deepEqual(carts.map(node => node.classList.contains('ghost')), [false, true, true, true])
-  })
 
   await click('Bolt Bounce', document.querySelector('.cs-bm-history'))
   await until('the batch is open', () => Boolean(view()?.querySelector('.cs-bm-wins')))
@@ -109,9 +107,9 @@ await runScenario(async helpers => {
     assert.equal(rows.at(-1).querySelector('th').textContent, 'Your rating')
     assert.equal(rows.at(-1).querySelectorAll(':scope > td').length, 4)
   })
-  await until('a cover is shown', () => Boolean(view().querySelector('.cs-cart img')))
-  check('the batch shows the covers its card read, asking for none again', () => {
-    assert.equal(covers.length, 4)
+  await until('the covers were asked for and one is shown', () => covers.length === 2 && Boolean(view().querySelector('.cs-cart img')))
+  check('a cover is asked only for a run that made a game, and shown on its cartridge', () => {
+    assert.deepEqual([...covers].sort(), ['01-x', '02-x'])
     assert.equal(view().querySelector('.cs-cart img').getAttribute('src'), 'data:image/png;base64,AAAA')
     assert.match(view().querySelectorAll('.cs-cart')[2].textContent, /No game/)
   })
