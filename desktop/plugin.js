@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 9989231d85ea99e93812baa2e3c5fdf9c363b5d286a51df25e8d33fbd3a623d6
- * body: sha256 e73b6655f028a4827527a69f1cc37be5768b31381b0d3bf002e0d4b8102db91a
+ * sources: sha256 e824304500fc4f17330a2b6edd550c4b276c8a441c64cf368a79efbbf6ef7a1e
+ * body: sha256 2fcc4decbc9a7da88fb19ba2ea9dcabc00ce11c4267b1453dcaa8e93d4084999
  */
 var oy=Object.defineProperty;var o=(e,t)=>oy(e,"name",{value:t,configurable:!0});import{atom as ye,Button as q,Codicon as G,CopyButton as pi,Dialog as Gt,DialogContent as Wt,DialogFooter as vt,DialogHeader as kt,DialogTitle as Kt,host as T,Input as fi,ListRow as Nu,MessageTextContent as ss,
 PALETTE_AREA as Cu,randomUuid as On,ROUTES_AREA as Bu,SandboxedFrame as Ru,ScrollArea as Mu,SegmentedControl as Pu,SIDEBAR_NAV_AREA as Tu,Tip as lt,useQuery as xe,useQueryClient as Ie,useTheme as Ou,useValue as re}from"@hermes/plugin-sdk";
@@ -3733,12 +3733,12 @@ cs-bm-scroll",children:g("table",{className:"cs-bm-tools cs-bm-models",children:
 col",children:f.label},f.key)),a("th",{scope:"col",children:"Your rating"})]})}),a("tbody",{children:d.map(f=>g("tr",{children:[a("th",{scope:"row",children:a("div",{className:"cs-bm-run-col",children:a(
 $o,{catalog:n,label:u.get(f.key),marks:s,run:f.run})})}),a("td",{children:`${at(f.finished)} of ${at(f.runs)}`}),...Ct.map(h=>a("td",{className:Yk(d,h.key)===f?"best":"",children:f.values[h.key]===null?
 "—":h.show(f.values[h.key])},h.key)),a("td",{children:f.rating===null?"—":`${f.rating.toFixed(1)} ★`})]},f.key))})]})})]}):[m,p?a("p",{className:"cs-bm-note",role:"alert",children:p},"note"):a(ze,
-{quiet:!0,children:"Reading the batches…"},"wait")]}o(K0,"CompareView");function Vk({target:e,store:t,batch:r,run:n,onScreen:s}){let i=n.state!=="running"&&n.state!=="waiting",l=$d({target:e,store:t,batch:r,folder:n.folder,enabled:s&&i}),{name:c}=Ze(n.model);return a(An,{
-className:l?"":"ghost",disabled:!0,image:l?{thumb:l,cover:!0}:null,label:c,title:c})}o(Vk,"StripCart");function E0({target:e,store:t,batch:r,ticked:n,onTick:s,onOpen:i}){let[l,c]=ba(),d=Ot(r),u=Rn(r),
-p=r.runs.filter(h=>h.state==="finished").length,m=r.state==="finished"&&p<r.runs.length?"incomplete":r.state,f=r.state==="running"?"Running":r.state==="stopped"?ti.stopped:`${p} of ${r.runs.length} fi\
-nished`;return g("li",{className:"cs-bm-card",ref:l,children:[a("input",{"aria-label":`Choose ${d}, ${u}`,checked:n,disabled:r.state==="running",onChange:s,type:"checkbox"}),g("button",{className:"cs-\
-bm-open",onClick:i,type:"button",children:[a("b",{children:d}),a("span",{children:u}),a("span",{className:"cs-bm-state","data-state":m,children:f})]}),a("span",{"aria-hidden":!0,className:"cs-bm-strip",
-children:r.runs.map(h=>a(Vk,{batch:r.id,onScreen:c,run:h,store:t,target:e},h.folder))})]})}o(E0,"BatchCard");var Qk=8;function S0({target:e,store:t,reread:r,batches:n,onOpen:s,onCompare:i,onDeleted:l}){let[c,d]=P([]),u=c.filter(h=>n.some(b=>b.id===h&&b.state!=="running")),p=o(h=>d(u.includes(h)?u.filter(b=>b!==
+{quiet:!0,children:"Reading the batches…"},"wait")]}o(K0,"CompareView");function Vk({target:e,store:t,batch:r,run:n,onScreen:s}){let i=!["waiting","running","not_run"].includes(n.state),l=$d({target:e,store:t,batch:r,folder:n.folder,enabled:s&&i}),{name:c}=Ze(n.model);return a(
+An,{className:l?"":"ghost",disabled:!0,image:l?{thumb:l,cover:!0}:null,label:c,title:c})}o(Vk,"StripCart");function E0({target:e,store:t,batch:r,ticked:n,onTick:s,onOpen:i}){let[l,c]=ba(),d=Ot(r),u=Rn(
+r),p=r.runs.filter(h=>h.state==="finished").length,m=r.state==="finished"&&p<r.runs.length?"incomplete":r.state,f=r.state==="running"?"Running":r.state==="stopped"?ti.stopped:`${p} of ${r.runs.length}\
+ finished`;return g("li",{className:"cs-bm-card",ref:l,children:[a("input",{"aria-label":`Choose ${d}, ${u}`,checked:n,disabled:r.state==="running",onChange:s,type:"checkbox"}),g("button",{className:"\
+cs-bm-open",onClick:i,type:"button",children:[a("b",{children:d}),a("span",{children:u}),a("span",{className:"cs-bm-state","data-state":m,children:f})]}),a("span",{"aria-hidden":!0,className:"cs-bm-st\
+rip",children:r.runs.map(h=>a(Vk,{batch:r.id,onScreen:c,run:h,store:t,target:e},h.folder))})]})}o(E0,"BatchCard");var Qk=8;function S0({target:e,store:t,reread:r,batches:n,onOpen:s,onCompare:i,onDeleted:l}){let[c,d]=P([]),u=c.filter(h=>n.some(b=>b.id===h&&b.state!=="running")),p=o(h=>d(u.includes(h)?u.filter(b=>b!==
 h):[...u,h]),"tick"),m=ul({target:e,store:t,reread:r,onDeleted:o(h=>{d(b=>b.filter(w=>!h.includes(w))),l(h)},"onDeleted")}),f=o(()=>{let h=u.length===1?n.find(b=>b.id===u[0]):null;m.ask(u,h?Ot(h):`${u.
 length} batches`)},"askDelete");return n.length?g("section",{className:"cs-bm-history",children:[g("div",{className:"cs-bm-head",children:[a("h3",{children:"Earlier"}),a("span",{className:"cs-bm-grow"}),
 a(q,{disabled:m.busy||!u.length,onClick:f,size:"sm",variant:"outline",children:u.length?`Delete ${u.length}`:"Delete"}),a(q,{disabled:u.length<2||u.length>Qk,onClick:o(()=>i(u),"onClick"),size:"sm",variant:"\
