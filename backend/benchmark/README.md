@@ -10,7 +10,7 @@ profile, with everything about each run, and the game it made, in the batch's ow
 - RPCs (`rpcs.py`): `benchmark`, `benchmark_prompt_save`, `benchmark_prompt_delete`, `benchmark_setup_save`,
   `benchmark_lineup_save`, `benchmark_lineup_delete`, and the batches' `benchmark_run_start`, `benchmark_run_stop`,
   `benchmark_runs`, `benchmark_run`, `benchmark_cover`, `benchmark_play`, and the owner's `benchmark_rate`,
-  `benchmark_timeline`, `benchmark_compare`, `benchmark_export`, `benchmark_keep`, `benchmark_batch_delete`. Each answers only in the studio profile (`NOT_STUDIO` elsewhere) and `FLAG_OFF`
+  `benchmark_timeline`, `benchmark_transcript`, `benchmark_compare`, `benchmark_export`, `benchmark_keep`, `benchmark_batch_delete`. Each answers only in the studio profile (`NOT_STUDIO` elsewhere) and `FLAG_OFF`
   while the flag is off, before it opens anything.
 - Hook (`hooks.py`): `post_tool_call`, one line in the run's `events.jsonl` for each tool call a run's chat ends.
 - Gateway event: `plugin.hermretro.benchmark` (`{ batch, place, state }`) as each run starts and ends, `{ batches,
@@ -68,7 +68,7 @@ The rules `store.py` keeps:
 ## Batches
 
 `batches.py` keeps the files, `driver.py` runs a batch, `sessions.py` says what a run's chat may reach, `results.py`
-is what the page reads of one, `removal.py` and `deletions.py` delete batches, and `reset.py` is the factory reset's
+is what the page reads of one, `transcript.py` an ended run's stored turn, `removal.py` and `deletions.py` delete batches, and `reset.py` is the factory reset's
 part.
 
 - `run.lock`: whoever drives a batch holds an exclusive `flock` on it from before the batch's folder is made until
@@ -105,7 +105,8 @@ part.
       counted from `events.jsonl`; `game { folder, title, rom }`. A value Hermes did not report is `null`, never
       zero; `recorded: false` marks a run that ended without a receipt's result.
     - `events.jsonl`: `{ at, id, tool, status, seconds }` per tool call (no arguments, no results).
-    - `transcript.json`: the turn's messages, `partial: true` when Hermes compacted the chat.
+    - `transcript.json`: `{ version, partial, messages }`, the turn's messages as Hermes's receipt has them,
+      `partial: true` when Hermes compacted the chat; read by `benchmark_transcript`.
     - `rating.json`: `{ version, stars, at }`, the owner's rating (1 to 5), absent when there is none.
     - `kept.json`: `{ version, game, at }`, the library id of the copy the owner kept of the run's game.
     - `game/`: the project the model made, with its builds; `records/`: the build record a library game would have
@@ -194,6 +195,25 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 - `benchmark_timeline` turns `events.jsonl` into steps: calls of one tool that follow each other are one step with
   how many there were and how many did not end well (counted as the driver counts `tool_errors`). The first 500
   steps are answered and the rest counted. What a model meant by a step is not in it: only the tool calls are kept.
+- `benchmark_transcript` (`transcript.py`) answers an ended run's `transcript.json` for the page's Technical reading.
+  The run is found, and its state read, in the batch's own records (`batches.read`: `batch.json` with each run's
+  `result.json`); nothing outside the batch's folder is read. The file is read through the store's descriptors like
+  every run file (8 MiB at most); a run that runs, or a file that is not there, cannot be used or holds no message,
+  answers null.
+  - A call is named by its use of its id, `<n>:<id>` (the id's nth call in the turn, a result the latest call of its
+    id before it), so an id the model used twice names two calls; the page's `historyItems` names them the same way.
+  - Each call's `seconds` come from `events.jsonl` in order, for an id with as many events as calls; another id's
+    calls have none.
+  - A message keeps only what the page draws. A call's arguments, and its result, are cut to 8,000 characters at
+    most, each string in them to 2,000 (a string holding JSON keeps its shape: its strings are cut, and a list or
+    an object keeps the entries that fit). A wrapped `tool_call` keeps every member with its name and place: its
+    members' arguments start from one 8,000 between them and each is given 1,000 at least, so a wrapper of many
+    members goes over the 8,000. Words and thoughts are cut to 20,000. A cut string ends with `…`. `cut` says
+    which calls' parts were cut and their whole length, and for a wrapped call which members' arguments were
+    (`members`, their places): the page offers Show all on those however little of one it draws. The same RPC
+    with `call` answers that call whole.
+  - One answer holds the messages from `from` (0 first) that fit in 256,000 characters, at least one, and `next`
+    says where the next answer starts (null at the end): the page reads them in turn.
 - `benchmark_compare` answers two to eight batches as `benchmark_run` would; the page works out each model's
   numbers across them.
 - `benchmark_export` writes `export.json` into the batch's folder: the prompt, the settings and for each run its
@@ -255,5 +275,7 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 recovery), `test_sessions.py` (what a run's chat reaches, in
 the registry, the broker, the engine call and the plugin's tools), `test_results.py` (what the page reads: one read
 per result, settled games, no link followed, covers, a game played from memory), `test_report.py` (a rating, a
-run's steps, batches side by side, the export, a game kept), `test_removal.py` (batches deleted: all or none,
+run's steps, batches side by side, the export, a game kept), `test_transcript.py` (an ended run's stored turn: its
+parts cut and one call whole, an id used twice, answers of a bounded size, a partial turn, none for a run that runs
+or a file missing, broken or empty, names outside the batch, no library read), `test_removal.py` (batches deleted: all or none,
 refusals, every row of the chats first, holds, ids, a reset, links).

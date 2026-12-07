@@ -105,10 +105,12 @@ const READINGS = [
 ]
 const KEYS = READINGS.map(([key]) => key)
 
-/** `session` is the run's chat (`watch` of a `benchmark_run` run), `prompt` the text it was given. */
-export function LiveChat({ target, session, running, prompt, fallback }) {
+/** `session` is the run's chat (`watch` of a `benchmark_run` run), `prompt` the text it was given, `stored` its
+ *  stored turn once it has ended (`useStoredChat`), which Technical reads in place of the chat's rows. */
+export function LiveChat({ target, session, running, prompt, fallback, stored }) {
   const { rows, gone } = useChatRows(target, session, running)
   const items = useMemo(() => historyItems(rows, running, null, true), [rows, running])
+  const since = items.find(item => item.kind === 'user')?.at
   const [reading, setReading] = useState('simple')
   const body = useRef(null)
   const stuck = useRef(true)
@@ -120,7 +122,7 @@ export function LiveChat({ target, session, running, prompt, fallback }) {
     }
   }, [items, reading])
 
-  if (gone && !rows.length) {
+  if (gone && !rows.length && !stored) {
     return fallback
   }
 
@@ -133,6 +135,7 @@ export function LiveChat({ target, session, running, prompt, fallback }) {
         children: [
           jsx('b', { children: 'Chat' }),
           running ? jsx('i', { className: 'cs-b-spin' }) : null,
+          stored?.partial && reading === 'technical' ? jsx('small', { className: 'cs-bm-partial', children: 'Partial' }) : null,
           jsx('div', {
             'aria-label': 'Detail',
             className: 'cs-bm-effort',
@@ -158,7 +161,7 @@ export function LiveChat({ target, session, running, prompt, fallback }) {
             prompt ? jsx('div', { className: 'cs-b-user', children: jsx('span', { children: prompt }) }) : null,
             jsx('div', {
               className: 'cs-b-her',
-              children: reading === 'simple' ? jsx(SimpleChat, { items, running }) : jsx(TechnicalChat, { items, running })
+              children: reading === 'simple' ? jsx(SimpleChat, { items, running }) : jsx(TechnicalChat, { items: stored?.items ?? items, running, since, stored }, stored ? 'stored' : 'rows')
             })
           ]
         })

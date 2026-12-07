@@ -31,6 +31,7 @@ FACTORIES = (
     rpcs.rpc_benchmark_play,
     rpcs.rpc_benchmark_rate,
     rpcs.rpc_benchmark_timeline,
+    rpcs.rpc_benchmark_transcript,
     rpcs.rpc_benchmark_export,
     rpcs.rpc_benchmark_compare,
     rpcs.rpc_benchmark_keep,
