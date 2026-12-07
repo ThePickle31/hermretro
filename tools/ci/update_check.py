@@ -127,7 +127,7 @@ def update(args, hermes: list[str], tmp: Path, root: Path) -> int:
             r"register\(\) did not|declared (tools|hooks) .*(undeclared|not)", report
         ):
             problems.append(
-                report[-2000:] + "\nFIX: after the update `hermes plugins validate` no longer matches plugin.yaml; "
+                report + "\nFIX: after the update `hermes plugins validate` no longer matches plugin.yaml; "
                 "check __init__.register and provides_tools / provides_hooks"
             )
         after = drive_holding(held, before["broker_pid"], alive, lambda: _drive(args, tmp, root, "new", brokers), fix)
