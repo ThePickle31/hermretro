@@ -1,6 +1,6 @@
 // What a benchmark is set up with: the prompt and the models, both from one draft (draft.js) that is saved as the
 // owner goes.
-import { jsx, useEffect, useValue } from '#sdk'
+import { jsx, jsxs, useEffect, useValue } from '#sdk'
 import { useCatalog } from './catalog.js'
 import { draftFor } from './draft.js'
 import { ModelsBox } from './models-box.js'
@@ -26,9 +26,11 @@ export function Setup({ ctx, target, state, reread, show, runs }) {
   // keep them: the models wait for the gateway that can.
   const models = 'models' in state.setup
 
-  return [
-    jsx(PromptBox, shared, 'prompt'),
-    models ? jsx(ModelsBox, { ...shared, catalog, ctx, target }, 'models') : null,
-    models ? jsx(RunBox, { draft, reread, runs, state, target }, 'run') : null
-  ]
+  return jsxs('div', {
+    className: 'cs-bm-box',
+    children: [
+      jsx(PromptBox, shared, 'prompt'),
+      models ? jsx(ModelsBox, { ...shared, catalog, ctx, run: jsx(RunBox, { draft, reread, runs, state, target }, 'run'), target }, 'models') : null
+    ]
+  })
 }

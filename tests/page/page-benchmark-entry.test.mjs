@@ -40,7 +40,7 @@ await runScenario(async helpers => {
     return { ok: true, batch: older }
   }
   const view = () => document.querySelector('.cs-bm-batch')
-  const box = () => document.querySelector('.cs-bm-run')
+  const box = () => document.querySelector('.cs-bm-models')
   const until = async (what, met) => {
     for (let turn = 0; turn < 100 && !met(); turn++) await settle()
     assert.ok(met(), what)

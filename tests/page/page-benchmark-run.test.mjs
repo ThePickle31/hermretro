@@ -49,7 +49,7 @@ await runScenario(async helpers => {
     backend.batches = [{ ...batch(['stopped', 'not_run'], params.batch), state: 'stopped', stop: true }]
     return { ok: true, batch: backend.batches[0] }
   }
-  const box = () => document.querySelector('.cs-bm-run')
+  const box = () => document.querySelector('.cs-bm-models')
   const view = () => document.querySelector('.cs-bm-batch')
   const runButton = () => [...box().querySelectorAll('button')].find(node => node.textContent === 'Run')
   const stopButton = () => [...view().querySelectorAll('button')].find(node => node.textContent === 'Stop')
