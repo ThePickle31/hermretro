@@ -98,11 +98,11 @@ The page's copy of these names, `RPC_<NAME>` from `page/app/rpc.js`, is generate
 fails when it is stale); the agent tool names it reacts to are in
 `page/app/tools.js`.
 
-### `first_run` — params `{ action?, snapshot?, session?, operation? }`
+### `first_run` — params `{ action?, snapshot?, session?, operation?, adoptable? }`
 
 `status` (default) reads local setup evidence and the download manifest. Its result includes
 `state`, `snapshot`, `installation`, `studio_route`, `session`, `operation` and `provider_decision`.
-The projection also includes `completed`, `admitted`, `profile_state` and `repair_paused`. Explicit removal or a failed repair waits for a manual retry.
+The projection also includes `completed`, `admitted`, `profile_state`, `repair_paused` and `adoptable`: for a `conflict` whose marker and record were written for this profile before it was restored or copied to the same path, a proof fingerprint, otherwise null. `adopt` takes that `adoptable` with the displayed snapshot and session and rebinds the record, then the marker, keeping the record's settled state; any other proof answers `SETUP_CHANGED`. An adoption stopped between its two writes reads as an adoptable `conflict` again. Explicit removal or a failed repair waits for a manual retry.
 `maintain` accepts the session, snapshot and available revision on the verified studio route. It runs the Hermes unattended updater only when maintenance is enabled and the studio is idle.
 `welcome` requires an explicit `begin` with the displayed snapshot and session. `profile` publishes
 the session's studio. `install` and `retry_install` name both the session and operation. Inspect progress

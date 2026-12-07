@@ -17,27 +17,34 @@ from . import (
     studio_settings,
 )
 
+_DIRECTORY = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+
 
 def marker_at(target: Path) -> dict:
     """Read the marker inside this profile. Staging, symlinks or special files cannot redirect the read."""
-    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     with ExitStack() as opened:
-        directory = os.open(target, flags)
+        directory = os.open(target, _DIRECTORY)
         opened.callback(os.close, directory)
-        for name in studio_settings.MARKER.parts[:-1]:
-            directory = os.open(name, flags, dir_fd=directory)
-            opened.callback(os.close, directory)
-        fd = os.open(
-            studio_settings.MARKER.name,
-            os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW,
-            dir_fd=directory,
-        )
-        reader = opened.enter_context(os.fdopen(fd, "rb"))
-        info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or info.st_size > 128 * 1024:
-            raise ValueError("Invalid studio marker")
-        marker = json.loads(reader.read(128 * 1024 + 1))
-        return marker if isinstance(marker, dict) else {}
+        return marker_in(opened, marker_folder(opened, directory))
+
+
+def marker_folder(opened: ExitStack, profile: int) -> int:
+    """The marker's folder inside the profile open at ``profile``, reached without following a link."""
+    directory = profile
+    for name in studio_settings.MARKER.parts[:-1]:
+        directory = os.open(name, _DIRECTORY, dir_fd=directory)
+        opened.callback(os.close, directory)
+    return directory
+
+
+def marker_in(opened: ExitStack, folder: int) -> dict:
+    fd = os.open(studio_settings.MARKER.name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=folder)
+    reader = opened.enter_context(os.fdopen(fd, "rb"))
+    info = os.fstat(fd)
+    if not stat.S_ISREG(info.st_mode) or info.st_size > 128 * 1024:
+        raise ValueError("Invalid studio marker")
+    marker = json.loads(reader.read(128 * 1024 + 1))
+    return marker if isinstance(marker, dict) else {}
 
 
 def _bound(target, record):

@@ -14,7 +14,9 @@ journal, failure hints, free-space check and cancel settling (`recovery.py`), Mo
 - Events emitted: `setup.tools_removed`, `setup.studio_profile_ready`. Listens to: none.
 
 The `first_run` RPC reads the local studio and verification record, accepts explicit installation consent,
-admits a replayable installer run, publishes its profile and verifies the game tools on the studio route.
+admits a replayable installer run, publishes its profile and verifies the game tools on the studio route. Its
+`adopt` action (`first_run_adopt.py`) rebinds a studio profile restored or copied to the same path, only when the
+user chooses it on the conflict screen: the record first, then the marker, so every state between them is a conflict.
 
 ## Front door
 
