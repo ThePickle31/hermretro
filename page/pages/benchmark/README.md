@@ -55,8 +55,7 @@ it exchanged (`exchange.js`): the tool's name, how long it took, how many charac
 arguments, or a terminal command as the command) and what came back, each clamped to its first lines until Show all.
 A step is read from its model call's `tool_calls`, or from its own tool row (`args`) where Hermes's display rows keep
 no model call for it; how long it took and what came back show only where the rows hold them. Between the steps are
-the model's thoughts and words, and a line per model call the rows keep, with how long the model took before it, from
-the rows' timestamps. Nothing there can write to the chat. Once the run has ended the chat is read once more
+the model's thoughts and words. Nothing there can write to the chat. Once the run has ended the chat is read once more
 and stays. A run with no chat to read shows What happened (below) in its place.
 
 **What the owner does with an ended batch.** A rating (`stars.js`): five stars on the row of each run that ended in the

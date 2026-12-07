@@ -116,10 +116,9 @@ await runScenario(async helpers => {
   await click('Technical', chat())
   const exchanges = () => [...chat().querySelectorAll('.cs-bm-io')]
   const pair = (exchange, label) => [...exchange.querySelectorAll('.cs-bm-io-pair')].find(node => node.firstChild.textContent === label)
-  check('Technical shows every step, a line per model call with how long the model took, and its thoughts', () => {
+  check('Technical shows every step and the model\'s thoughts and words', () => {
     assert.deepEqual(reading(), [['Simple', 'false'], ['Technical', 'true']])
     assert.deepEqual(named(), ['write_file', 'tool_describe', 'terminal', 'game_info'])
-    assert.deepEqual([...chat().querySelectorAll('.cs-bm-call')].map(node => node.textContent), ['Model call 1thought 1.0 s', 'Model call 2thought 3.0 s'])
     assert.equal(chat().querySelector('.cs-b-thought').textContent, 'The roof needs tiles before the cat.')
     assert.match(chat().textContent, /Laying out the rooftop tiles first\./)
   })

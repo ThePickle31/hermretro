@@ -1,7 +1,7 @@
 import { Codicon, jsx, jsxs } from '#sdk'
 import { AgentText, messageText, StepRow, storedThought, unwrapCalls } from '#pages/build/index.js'
 import { clock } from '#shared/ui/time.js'
-import { Exchange, stepSeconds } from './exchange.js'
+import { Exchange } from './exchange.js'
 
 const NO_ASSETS = []
 const NO_PATHS = []
@@ -24,7 +24,6 @@ function traceOf(rows, items) {
   const results = new Map(rows.filter(row => row?.role === 'tool' && messageText(row)).map(row => [row.tool_call_id, messageText(row)]))
   const placed = new Set()
   const trace = []
-  let previous = null
   let n = 0
 
   const place = row => {
@@ -50,7 +49,6 @@ function traceOf(rows, items) {
       const text = messageText(row)
 
       n += 1
-      trace.push({ type: 'call', n, waited: at && previous ? at - previous : null })
 
       if (thought) {
         trace.push({ type: 'thought', n, at, text: thought })
@@ -64,8 +62,6 @@ function traceOf(rows, items) {
     } else if (row.role === 'tool') {
       place(row)
     }
-
-    previous = at ?? previous
   }
 
   return trace
@@ -84,13 +80,6 @@ const Said = ({ thought, children }) =>
   })
 
 function entryView(entry, since) {
-  if (entry.type === 'call') {
-    return jsxs('div', {
-      className: 'cs-bm-call',
-      children: [jsx('b', { children: `Model call ${entry.n}` }), entry.waited === null ? null : jsx('span', { children: `thought ${stepSeconds(entry.waited / 1000)}` })]
-    }, `c${entry.n}`)
-  }
-
   if (entry.type === 'thought') {
     return jsx(Row, { at: entry.at, since, children: jsx(Said, { thought: true, children: jsx('span', { className: 'cs-b-said-text', children: entry.text }) }) }, `t${entry.n}`)
   }

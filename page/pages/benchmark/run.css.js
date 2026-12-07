@@ -26,9 +26,6 @@ export const RUN_CSS = `
 .cs-bm-chat-head .cs-bm-effort { margin-left: auto; }
 .cs-bm-chat-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 20px; }
 .cs-bm-chat-body > .cs-b-turn { margin: 0 auto; max-width: 54rem; }
-.cs-bm-call { align-items: baseline; color: var(--ui-text-quaternary); display: flex; flex-wrap: wrap; font: 10.5px ${MONO}; gap: 4px 14px; margin: 10px 0 2px; padding-left: calc(5ch + 10px); }
-.cs-bm-call:first-child { margin-top: 2px; }
-.cs-bm-call b { color: var(--ui-text-tertiary); font-weight: 600; }
 .cs-bm-step { display: flex; flex-direction: column; min-width: 0; }
 .cs-bm-io { background: color-mix(in srgb, var(--ui-text-primary) 4%, transparent); border-radius: 6px; display: flex; flex-direction: column; gap: 6px; margin: 1px 0 6px 22px; padding: 8px 12px 9px; }
 .cs-bm-io[data-state='failed'] { background: color-mix(in srgb, var(--ui-red) 8%, transparent); }

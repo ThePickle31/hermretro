@@ -7,7 +7,7 @@ const LINES = 6
 const CHARS = 600
 const TOKEN = /("(?:[^"\\]|\\.)*"|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/
 
-export const stepSeconds = seconds => (seconds < 10 ? `${seconds.toFixed(1)} s` : duration(seconds))
+const stepSeconds = seconds => (seconds < 10 ? `${seconds.toFixed(1)} s` : duration(seconds))
 
 function sentCode(name, args) {
   if (!args || !Object.keys(args).length) {
