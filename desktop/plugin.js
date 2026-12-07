@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 b13b544773a2ef8bfce96febcbe3ede44d978a2d7ed757d3803e692385c372b1
- * body: sha256 1b527288479eb3272a77c91213b185de440f233497e3c9a82adc27050df01ba5
+ * sources: sha256 38598b44cc5865bf4aa0d7d40fb3139bd1a67565c336d441823fbb58a8e4c588
+ * body: sha256 f7bb41575bbf54cec2f107151965ff1fa16f9102c8042a43df54e1cbcd9fdd6e
  */
 var ay=Object.defineProperty;var o=(e,t)=>ay(e,"name",{value:t,configurable:!0});import{atom as we,Button as q,Codicon as W,CopyButton as pi,Dialog as Gt,DialogContent as Wt,DialogFooter as vt,DialogHeader as kt,DialogTitle as Kt,host as T,Input as fi,ListRow as Bu,MessageTextContent as ss,
 PALETTE_AREA as Ru,randomUuid as In,ROUTES_AREA as Mu,SandboxedFrame as Pu,ScrollArea as Tu,SegmentedControl as Ou,SIDEBAR_NAV_AREA as Iu,Tip as lt,useQuery as he,useQueryClient as Ie,useTheme as Du,useValue as re}from"@hermes/plugin-sdk";
@@ -317,18 +317,18 @@ he helper: ${i}`})}o(Yi,"stopHelpers");async function kf(e,t,r=null){let n=Ne.ge
 null}o(kf,"readHelperTranscript");function Vy(e){return typeof e.text=="string"&&e.text?e.text:typeof e.content=="string"?e.content:Array.isArray(e.content)?e.content.map(t=>t?.type==="text"&&typeof t.text=="string"?t.text:"").join(""):
 ""}o(Vy,"messageText");function Qy(e,t,r,n){if(!e)return null;let{steps:i,finished:s}=e;if(n===i.length){let c=i[r];return!s.has(c)&&(c.name===t.name||t.name==="tool")?c:null}let l=i.filter(c=>c.name===
 t.name&&!s.has(c));return l.length===1?l[0]:null}o(Qy,"matchingStep");function Ir(e,t=!1,r=null,n=!1,i=!1){let s=[],l=cf(r),c=new Map,d=!1,u=null,p=0,m=0,f=null,g=n?new Map:null,b=o(()=>{if(d){let x=s.
-findLast(v=>v.kind==="user"&&!v.followup)?.at??null;s.push({kind:"end",status:"complete",at:u,startedAt:x,history:!0})}d=!1,c.clear()},"closeTurn"),w=o((x,v,A,k)=>{let y={id:`history-${p++}`,gatewayId:x.
-id,name:x.name,args:jn(x.args),report:vo(x.name,x.args),state:x.name===zn?"unknown":"done",startedAt:v},S=s[s.length-1];return n&&Object.assign(y,{sent:x.args,call:`${k}:${A}`}),S?.kind==="tools"?S.tools.
-push(y):s.push({kind:"tools",tools:[y]}),y},"addTool");for(let x of Array.isArray(e)?e:[]){if(!x||x.display_kind==="hidden")continue;let v=Vy(x),A=Number.isFinite(x.timestamp)&&x.timestamp>0?x.timestamp:
-null,k=A===null?null:A*1e3;if(x.role==="user"){if(!v.trim())continue;if(Oi({...x,text:v})){let S=Ii(x,v);b(),s.push({kind:"user",text:S.title,at:k,notice:S});continue}let y=x.display_kind==="steer";y||
-b(),s.push({kind:"user",text:v,at:k,followup:y})}else if(x.role==="assistant"){d=!0,i&&s.push({kind:"call",number:++m,at:k,took:k&&f?(k-f)/1e3:null});let y=df(x,l);y&&s.push({kind:"thought",open:!1,held:!0,
-text:y,at:k}),v.trim()&&s.push({kind:"assistant",open:!1,text:v,at:k});for(let S of Array.isArray(x.tool_calls)?x.tool_calls:[]){let N=S?.id??null,R=S?.function?.name??S?.name,C=g?.get(N)??0,B=jt(N,R,
-S?.function?.arguments??S?.args).map(P=>w(P,k,N,C));g?.set(N,C+1),N&&c.set(N,{name:R,steps:B,finished:new Set})}}else if(x.role==="tool"){d=!0;let y=x.tool_call_id??null,S=x.name??x.tool_name,N=c.get(
-y),R=jt(y,S,x.args),C=v||x.content,B=or(C),P=Ui({result:B}),I=R.length===1&&(!N||N.steps.length===1),E=N?.name==="tool_call"&&R.length===1&&["tool_call","tool"].includes(R[0].name),K;E&&(I||P)?K=N.steps.
-filter(O=>!N.finished.has(O)):K=R.map((O,D)=>{let G=Qy(N,O,D,R.length)??w(O,k,y,(g?.get(y)??0)-1);return G.args=G.args??jn(O.args),n&&(G.sent=G.sent??O.args),G});for(let O of K)O.finishedAt=k,k&&O.startedAt&&
-(O.duration=Math.max(0,(k-O.startedAt)/1e3)),I&&typeof y=="string"&&A!==null&&(O.resultCall={id:y,timestamp:A}),C&&(n&&(O.returned=C),O.info=Gi(O.name,C,I)??O.info,P?O.state="failed":O.state==="unknow\
-n"&&(O.info?.buildRef||B?.ok===!0||B?.structuredContent?.success===!0)&&(O.state="done")),N?.steps.includes(O)&&N.finished.add(O);N&&(E||N.finished.size===N.steps.length)&&c.delete(y)}k&&(u=k),i&&(f=k)}
-if(t)for(let[x,{steps:v,finished:A}]of c)for(let k of v.filter(y=>!A.has(y)))Object.assign(k,{state:"running",callId:x,turn:null});else b();return s}o(Ir,"historyItems");var So=o(e=>e.items[e.items.length-1],"lastItem");function Ve(e){let t=So(e);return(t?.kind==="assistant"||t?.kind==="thought")&&t.open?{...e,items:[...e.items.slice(0,-1),{...t,open:!1}]}:e}o(Ve,"sea\
+findLast(v=>v.kind==="user"&&!v.followup)?.at??null;s.push({kind:"end",status:"complete",at:u,startedAt:x,history:!0})}d=!1,c.clear()},"closeTurn"),w=o((x,v,A,k,y)=>{let S={id:`history-${p++}`,gatewayId:x.
+id,name:x.name,args:jn(x.args),report:vo(x.name,x.args),state:x.name===zn?"unknown":"done",startedAt:v},N=s[s.length-1];return n&&Object.assign(S,{sent:x.args,call:`${k}:${A}`,member:y}),N?.kind==="to\
+ols"?N.tools.push(S):s.push({kind:"tools",tools:[S]}),S},"addTool");for(let x of Array.isArray(e)?e:[]){if(!x||x.display_kind==="hidden")continue;let v=Vy(x),A=Number.isFinite(x.timestamp)&&x.timestamp>
+0?x.timestamp:null,k=A===null?null:A*1e3;if(x.role==="user"){if(!v.trim())continue;if(Oi({...x,text:v})){let S=Ii(x,v);b(),s.push({kind:"user",text:S.title,at:k,notice:S});continue}let y=x.display_kind===
+"steer";y||b(),s.push({kind:"user",text:v,at:k,followup:y})}else if(x.role==="assistant"){d=!0,i&&s.push({kind:"call",number:++m,at:k,took:k&&f?(k-f)/1e3:null});let y=df(x,l);y&&s.push({kind:"thought",
+open:!1,held:!0,text:y,at:k}),v.trim()&&s.push({kind:"assistant",open:!1,text:v,at:k});for(let S of Array.isArray(x.tool_calls)?x.tool_calls:[]){let N=S?.id??null,R=S?.function?.name??S?.name,C=g?.get(
+N)??0,B=jt(N,R,S?.function?.arguments??S?.args).map((P,I)=>w(P,k,N,C,I));g?.set(N,C+1),N&&c.set(N,{name:R,steps:B,finished:new Set})}}else if(x.role==="tool"){d=!0;let y=x.tool_call_id??null,S=x.name??
+x.tool_name,N=c.get(y),R=jt(y,S,x.args),C=v||x.content,B=or(C),P=Ui({result:B}),I=R.length===1&&(!N||N.steps.length===1),E=N?.name==="tool_call"&&R.length===1&&["tool_call","tool"].includes(R[0].name),
+K;E&&(I||P)?K=N.steps.filter(O=>!N.finished.has(O)):K=R.map((O,D)=>{let G=Qy(N,O,D,R.length)??w(O,k,y,(g?.get(y)??0)-1);return G.args=G.args??jn(O.args),n&&(G.sent=G.sent??O.args),G});for(let O of K)O.
+finishedAt=k,k&&O.startedAt&&(O.duration=Math.max(0,(k-O.startedAt)/1e3)),I&&typeof y=="string"&&A!==null&&(O.resultCall={id:y,timestamp:A}),C&&(n&&(O.returned=C),O.info=Gi(O.name,C,I)??O.info,P?O.state=
+"failed":O.state==="unknown"&&(O.info?.buildRef||B?.ok===!0||B?.structuredContent?.success===!0)&&(O.state="done")),N?.steps.includes(O)&&N.finished.add(O);N&&(E||N.finished.size===N.steps.length)&&c.
+delete(y)}k&&(u=k),i&&(f=k)}if(t)for(let[x,{steps:v,finished:A}]of c)for(let k of v.filter(y=>!A.has(y)))Object.assign(k,{state:"running",callId:x,turn:null});else b();return s}o(Ir,"historyItems");var So=o(e=>e.items[e.items.length-1],"lastItem");function Ve(e){let t=So(e);return(t?.kind==="assistant"||t?.kind==="thought")&&t.open?{...e,items:[...e.items.slice(0,-1),{...t,open:!1}]}:e}o(Ve,"sea\
 lText");function Kf(e,t,r,n){let i=So(e);return i?.kind===t&&i.open?{...e,items:[...e.items.slice(0,-1),{...i,text:i.text+r}]}:{...e,items:[...Ve(e).items,{kind:t,open:!0,text:r,at:n}]}}o(Kf,"appendTe\
 xt");function tc(e,t,r){if(!t)return e;let n=o(i=>i.callId===t&&i.state==="running"&&i.turn===(e.turn??null),"matches");for(let i=e.items.length-1;i>=0;i--){let s=e.items[i];if(s.kind==="user"&&!s.followup||
 s.kind==="end")break;if(s.kind==="tools"&&s.tools.some(n)){let l=[...e.items];return l[i]={...s,tools:s.tools.map(c=>n(c)?r(c):c)},{...e,items:l}}}return e}o(tc,"updateTool");function Fn(e,t=Date.now()){
@@ -3750,19 +3750,19 @@ l=t&&i===r.length-1;return[...B0(s.intro,`i${n.key}`),s.entries.length||l?a(Ds,{
 end?.status??null},`w${n.key}`):null,...B0(s.outro,`o${n.key}`)]})}o(R0,"SimpleChat");var $k=6,e2=600,t2=/("(?:[^"\\]|\\.)*"|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/,tu=o(e=>e<10?`${e.toFixed(1)} s`:po(e),"stepSeconds");function r2(e,t){return!t||!Object.keys(t).length?
 null:e==="terminal"&&typeof t.command=="string"&&Object.keys(t).length===1?{text:`$ ${t.command}`,json:!1}:{text:JSON.stringify(t,null,2),json:!0}}o(r2,"sentCode");function n2(e){let t=or(e);return t?
 {text:JSON.stringify(t,null,2),json:!0}:{text:e,json:!1}}o(n2,"returnedCode");function o2(e){let t=e.split(t2);return t.map((r,n)=>{if(n%2===0)return r;let i=r.startsWith('"')?t[n+1]?.startsWith(":")?
-"k":"s":"n";return a("span",{className:i,children:r},n)})}o(o2,"colored");function M0({code:{text:e,json:t},bad:r,more:n}){let[i,s]=M(!1),l=e.split(`
+"k":"s":"n";return a("span",{className:i,children:r},n)})}o(o2,"colored");function M0({code:{text:e,json:t},bad:r,more:n,held:i}){let[s,l]=M(!1),c=e.split(`
 `,$k).join(`
-`).slice(0,e2),c=!i&&l.length<e.length,d=c?`${l}…`:e,u=o(async()=>s(!n||await n()),"showAll");return[a("pre",{className:r?"cs-bm-code bad":"cs-bm-code",children:t?o2(d):d},"code"),c?a("button",{className:"\
-cs-bm-all",onClick:u,type:"button",children:"Show all"},"all"):null]}o(M0,"Clamped");var P0=o(({label:e,children:t})=>h("div",{className:"cs-bm-io-pair",children:[a("span",{children:e}),t]}),"Pair"),T0=ho(
-({name:e,args:t,result:r,size:n,load:i,state:s,startedAt:l,took:c})=>{let[d,u]=M(null),p=d??{args:t,returned:r},m=r2(e,p.args),f=ce(()=>typeof p.returned=="string"&&p.returned?n2(p.returned):null,[p.returned]),
-g=i&&!d?async()=>{let b=await i();return u(b),!!b}:null;return h("div",{className:"cs-bm-io","data-state":s,children:[h("div",{className:"cs-bm-io-meta",children:[a("code",{children:e}),s==="running"?
-h("span",{children:["running ",a(Yo,{since:l})]}):typeof c=="number"?a("span",{children:`took ${tu(c)}`}):null,f?a("span",{children:`returned ${il(n??r.length)} characters`}):null]}),a(P0,{label:"Sent",
-children:m?a(M0,{code:m,more:g}):a("pre",{className:"cs-bm-code none",children:"no arguments"})}),f?a(P0,{label:"Returned",children:a(M0,{bad:s==="failed",code:f,more:g})}):null]})});var s2=[];function i2(e,t,r){let n=r?.cut[e.call],i=r?.seconds[e.call]??(e.startedAt<e.finishedAt?e.duration:null);return a(Jn,{at:e.startedAt,since:t,children:h("div",{className:"cs-bm-step",children:[
-a(Qn,{assets:s2,named:!0,tool:e}),a(T0,{args:e.sent,load:n?()=>r.whole(e):null,name:e.name,result:e.returned,size:n?.returned,startedAt:e.startedAt,state:e.state,took:i})]})},e.id)}o(i2,"stepView");function a2(e){
-return a(Jn,{children:h("div",{className:"cs-bm-call",children:[a("b",{children:`Model call ${e.number}`}),typeof e.took=="number"?a("span",{children:`thought ${tu(e.took)}`}):null]})},`call${e.number}`)}
-o(a2,"callView");function l2(e,t,r,n){return e.kind==="tools"?e.tools.map(i=>i2(i,r,n)):e.kind==="call"?a2(e):e.kind==="thought"||e.kind==="assistant"?a(Jn,{at:e.at,since:r,children:a(va,{item:e,onOpenAsset:null,
-root:null,thought:e.kind==="thought"})},`${e.kind}${t}`):[]}o(l2,"itemView");function O0({items:e,running:t,since:r,stored:n}){return a("div",{className:`cs-b-wk${t?" live":""}`,"data-open":"true",children:a(
-"div",{className:"cs-b-wk-body",children:e.flatMap((i,s)=>l2(i,s,r,n))})})}o(O0,"TechnicalChat");var c2=2e3,d2=200,u2=32e3,p2=/^(not_found|permission_denied|profile_mismatch|session not found)$/i;function f2(e){let{message:t,notLoaded:r}=de(e);return r||e?.code===4007||p2.test(t.trim())}o(f2,"ref\
+`).slice(0,e2),d=!s&&c.length<e.length,u=d?`${c}…`:e,p=o(async()=>l(!n||await n()),"showAll");return[a("pre",{className:r?"cs-bm-code bad":"cs-bm-code",children:t?o2(u):u},"code"),d||i?a("button",{className:"\
+cs-bm-all",onClick:p,type:"button",children:"Show all"},"all"):null]}o(M0,"Clamped");var P0=o(({label:e,children:t})=>h("div",{className:"cs-bm-io-pair",children:[a("span",{children:e}),t]}),"Pair"),T0=ho(
+({name:e,args:t,result:r,size:n,load:i,held:s,state:l,startedAt:c,took:d})=>{let[u,p]=M(null),m=u??{args:t,returned:r},f=r2(e,m.args),g=ce(()=>typeof m.returned=="string"&&m.returned?n2(m.returned):null,
+[m.returned]),b=i&&!u?async()=>{let w=await i();return p(w),!!w}:null;return h("div",{className:"cs-bm-io","data-state":l,children:[h("div",{className:"cs-bm-io-meta",children:[a("code",{children:e}),
+l==="running"?h("span",{children:["running ",a(Yo,{since:c})]}):typeof d=="number"?a("span",{children:`took ${tu(d)}`}):null,g?a("span",{children:`returned ${il(n??r.length)} characters`}):null]}),a(P0,
+{label:"Sent",children:f?a(M0,{code:f,held:s&&!u,more:b}):a("pre",{className:"cs-bm-code none",children:"no arguments"})}),g?a(P0,{label:"Returned",children:a(M0,{bad:l==="failed",code:g,more:b})}):null]})});var s2=[];function i2(e,t,r){let n=r?.cut[e.call],i=r?.seconds[e.call]??(e.startedAt<e.finishedAt?e.duration:null);return a(Jn,{at:e.startedAt,since:t,children:h("div",{className:"cs-bm-step",children:[
+a(Qn,{assets:s2,named:!0,tool:e}),a(T0,{args:e.sent,held:!!n?.sent&&(n.members?.includes(e.member)??!0),load:n?()=>r.whole(e):null,name:e.name,result:e.returned,size:n?.returned,startedAt:e.startedAt,
+state:e.state,took:i})]})},e.id)}o(i2,"stepView");function a2(e){return a(Jn,{children:h("div",{className:"cs-bm-call",children:[a("b",{children:`Model call ${e.number}`}),typeof e.took=="number"?a("s\
+pan",{children:`thought ${tu(e.took)}`}):null]})},`call${e.number}`)}o(a2,"callView");function l2(e,t,r,n){return e.kind==="tools"?e.tools.map(i=>i2(i,r,n)):e.kind==="call"?a2(e):e.kind==="thought"||e.
+kind==="assistant"?a(Jn,{at:e.at,since:r,children:a(va,{item:e,onOpenAsset:null,root:null,thought:e.kind==="thought"})},`${e.kind}${t}`):[]}o(l2,"itemView");function O0({items:e,running:t,since:r,stored:n}){
+return a("div",{className:`cs-b-wk${t?" live":""}`,"data-open":"true",children:a("div",{className:"cs-b-wk-body",children:e.flatMap((i,s)=>l2(i,s,r,n))})})}o(O0,"TechnicalChat");var c2=2e3,d2=200,u2=32e3,p2=/^(not_found|permission_denied|profile_mismatch|session not found)$/i;function f2(e){let{message:t,notLoaded:r}=de(e);return r||e?.code===4007||p2.test(t.trim())}o(f2,"ref\
 used");function m2(e,t,r){let[n,i]=M([]),[s,l]=M(!1),c=F(e.call),d=F({key:null,session:null,cursor:null,rows:[]});return c.current=e.call,U(()=>{if(!t)return;(d.current.key!==e.key||d.current.session!==
 t)&&(d.current={key:e.key,session:t,cursor:null,rows:[]},i([]),l(!1));let u=d.current,p=!1,m=null,f=0,g=o(async()=>{let b=!1;try{for(;!b;){let w=await c.current("session.transcript",{session_id:t,order:"\
 oldest",limit:d2,...u.cursor?{cursor:u.cursor}:{}});if(p)return;let x=w?.rows??[];u.rows=w?.reset?[...x]:[...u.rows,...x],u.cursor=w?.next_cursor??u.cursor,i(u.rows),f=0,b=!x.length||!w?.next_cursor}}catch(w){

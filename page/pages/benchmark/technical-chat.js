@@ -15,7 +15,7 @@ function stepView(step, since, stored) {
       className: 'cs-bm-step',
       children: [
         jsx(StepRow, { assets: NO_ASSETS, named: true, tool: step }),
-        jsx(Exchange, { args: step.sent, load: cut ? () => stored.whole(step) : null, name: step.name, result: step.returned, size: cut?.returned, startedAt: step.startedAt, state: step.state, took })
+        jsx(Exchange, { args: step.sent, held: Boolean(cut?.sent) && (cut.members?.includes(step.member) ?? true), load: cut ? () => stored.whole(step) : null, name: step.name, result: step.returned, size: cut?.returned, startedAt: step.startedAt, state: step.state, took })
       ]
     })
   }, step.id)

@@ -37,7 +37,7 @@ function colored(text) {
   })
 }
 
-function Clamped({ code: { text, json }, bad, more }) {
+function Clamped({ code: { text, json }, bad, more, held }) {
   const [all, setAll] = useState(false)
   const short = text.split('\n', LINES).join('\n').slice(0, CHARS)
   const cut = !all && short.length < text.length
@@ -46,13 +46,13 @@ function Clamped({ code: { text, json }, bad, more }) {
 
   return [
     jsx('pre', { className: bad ? 'cs-bm-code bad' : 'cs-bm-code', children: json ? colored(shown) : shown }, 'code'),
-    cut ? jsx('button', { className: 'cs-bm-all', onClick: showAll, type: 'button', children: 'Show all' }, 'all') : null
+    cut || held ? jsx('button', { className: 'cs-bm-all', onClick: showAll, type: 'button', children: 'Show all' }, 'all') : null
   ]
 }
 
 const Pair = ({ label, children }) => jsxs('div', { className: 'cs-bm-io-pair', children: [jsx('span', { children: label }), children] })
 
-export const Exchange = memo(({ name, args, result, size, load, state, startedAt, took }) => {
+export const Exchange = memo(({ name, args, result, size, load, held, state, startedAt, took }) => {
   const [whole, setWhole] = useState(null)
   const shown = whole ?? { args, returned: result }
   const sent = sentCode(name, shown.args)
@@ -83,7 +83,7 @@ export const Exchange = memo(({ name, args, result, size, load, state, startedAt
       }),
       jsx(Pair, {
         label: 'Sent',
-        children: sent ? jsx(Clamped, { code: sent, more }) : jsx('pre', { className: 'cs-bm-code none', children: 'no arguments' })
+        children: sent ? jsx(Clamped, { code: sent, held: held && !whole, more }) : jsx('pre', { className: 'cs-bm-code none', children: 'no arguments' })
       }),
       returned ? jsx(Pair, { label: 'Returned', children: jsx(Clamped, { bad: state === 'failed', code: returned, more }) }) : null
     ]

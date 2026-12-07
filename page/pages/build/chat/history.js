@@ -43,8 +43,8 @@ function matchingStep(occurrence, call, index, count) {
  *  `display`: Hermes's display rows of the same messages, where the resume gave them. A thought comes back held:
  *  kept, and not drawn until Hermes says this session's reasoning shows (`settleThoughts` in chat/store.js).
  *  `exchanges`: each step also keeps what it sent and what came back whole (`sent`, `returned`) and the model's call
- *  it came in (`call`: `<n>:<id>`, the call id's nth use), for a reader that shows them; a chat kept in the page's
- *  memory leaves them out. `modelCalls`: each assistant message, one model call, is also a `call` item with its number
+ *  it came in (`call`: `<n>:<id>`, the call id's nth use; `member`: its place among a wrapped call's), for a reader
+ *  that shows them; a chat kept in the page's memory leaves them out. `modelCalls`: each assistant message, one model call, is also a `call` item with its number
  *  and the seconds since the message just before it (`took`, null where either has no time), for raw messages that
  *  keep every call. */
 export function historyItems(messages, running = false, display = null, exchanges = false, modelCalls = false) {
@@ -71,12 +71,12 @@ export function historyItems(messages, running = false, display = null, exchange
 
   // `id` is the step's display key; `gatewayId` the gateway's id for this one call (a batch member's is `id:index`),
   // so a running step's completion knows it is this exact call's.
-  const addTool = (call, at, outer, occurrence) => {
+  const addTool = (call, at, outer, occurrence, member) => {
     const tool = { id: `history-${stepCount++}`, gatewayId: call.id, name: call.name, args: stepArgs(call.args), report: reportOf(call.name, call.args), state: call.name === ROM_BUILD_TOOL ? 'unknown' : 'done', startedAt: at }
     const last = items[items.length - 1]
 
     if (exchanges) {
-      Object.assign(tool, { sent: call.args, call: `${occurrence}:${outer}` })
+      Object.assign(tool, { sent: call.args, call: `${occurrence}:${outer}`, member })
     }
 
     if (last?.kind === 'tools') {
@@ -137,7 +137,7 @@ export function historyItems(messages, running = false, display = null, exchange
         const id = call?.id ?? null
         const name = call?.function?.name ?? call?.name
         const occurrence = used?.get(id) ?? 0
-        const steps = unwrapCalls(id, name, call?.function?.arguments ?? call?.args).map(inner => addTool(inner, at, id, occurrence))
+        const steps = unwrapCalls(id, name, call?.function?.arguments ?? call?.args).map((inner, member) => addTool(inner, at, id, occurrence, member))
 
         used?.set(id, occurrence + 1)
 

@@ -33,9 +33,9 @@ await runScenario(async helpers => {
     { partial: true, messages: messages.slice(0, 3), cut: { '0:w1': { sent: 900_000 } }, seconds: { '0:w1': 0.2 }, next: 3 },
     { partial: true, messages: messages.slice(3), cut: { '1:w1': { returned: whole.length } }, seconds: { '1:w1': 0.1 }, next: null }
   ]
-  const members = content => [{ arguments: { path: 'a.c', content }, name: 'write_file' }, { name: 'terminal', arguments: { command: 'make' } }]
+  const members = (content, more) => [{ arguments: { path: 'a.c', content }, name: 'write_file' }, { name: 'terminal', arguments: { command: 'make', ...more } }, { name: 'read_file', arguments: { path: 'a.c' } }]
   const batched = {
-    partial: false, cut: { '0:b1': { sent: whole.length } }, seconds: {}, next: null,
+    partial: false, cut: { '0:b1': { sent: whole.length, members: [0, 1] } }, seconds: {}, next: null,
     messages: [{ role: 'assistant', content: '', timestamp: at + 1, tool_calls: [{ id: 'b1', type: 'function', function: { name: 'tool_call', arguments: { calls: members(`${whole.slice(0, 2000)}…`) } } }] }]
   }
   const asked = []
@@ -50,7 +50,7 @@ await runScenario(async helpers => {
   scenario.byMethod[rpc('benchmark_run')] = () => ({ ok: true, batch })
   scenario.byMethod[rpc('benchmark_transcript')] = params => {
     asked.push(params)
-    if (params.call === '0:b1') return { ok: true, call: { name: 'tool_call', sent: JSON.stringify({ calls: members(whole) }), returned: null } }
+    if (params.call === '0:b1') return { ok: true, call: { name: 'tool_call', sent: JSON.stringify({ calls: members(whole, { timeout: 60 }) }), returned: null } }
     if (params.call) return { ok: true, call: { name: 'read_file', sent: '{"path":"src/main.c"}', returned: whole } }
     if (params.run === '04-x') return { ok: true, transcript: batched }
     return params.run === '02-x' ? { ok: false, code: 'STATE_UNAVAILABLE', error: 'no' } : { ok: true, transcript: pages[params.from === 3 ? 1 : 0] }
@@ -151,16 +151,26 @@ await runScenario(async helpers => {
   await until('the batch is open again', () => Boolean(view()?.querySelector('.cs-cart')))
   await openRun(4)
   await technical()
-  await until('Technical draws the wrapped call\'s members', () => exchanges().length === 2)
+  await until('Technical draws the wrapped call\'s members', () => exchanges().length === 3)
+  const all = place => pair(exchanges()[place], 'Sent').querySelector('.cs-bm-all')
   check('a wrapped call cut in the answer keeps each member as its own step', () => {
-    assert.deepEqual(exchanges().map(exchange => exchange.querySelector('code').textContent), ['write_file', 'terminal'])
+    assert.deepEqual(exchanges().map(exchange => exchange.querySelector('code').textContent), ['write_file', 'terminal', 'read_file'])
     assert.equal(code(exchanges()[1], 'Sent'), '$ make')
   })
-  await act(async () => { pair(exchanges()[0], 'Sent').querySelector('.cs-bm-all').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  check('a member the answer cut offers Show all however little of it is drawn, and one it did not cut offers none', () => {
+    assert.deepEqual([0, 1, 2].map(place => Boolean(all(place))), [true, true, false])
+  })
+  await act(async () => { all(1).dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await until('the short member\'s whole arguments are drawn', () => /"timeout": 60/.test(code(exchanges()[1], 'Sent')))
+  check('Show all on a member that looked whole draws what the answer left out', () => {
+    assert.equal(code(exchanges()[1], 'Sent'), '{\n  "command": "make",\n  "timeout": 60\n}')
+    assert.ok(!all(1), 'its Show all is gone')
+  })
+  await act(async () => { all(0).dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   await until('the member\'s whole arguments are drawn', () => code(exchanges()[0], 'Sent')?.length > whole.length)
   check('Show all on a member reads its wrapped call whole and draws that member\'s own arguments', () => {
-    assert.deepEqual(asked.filter(params => params.run === '04-x' && params.call).map(params => params.call), ['0:b1'])
+    assert.deepEqual(asked.filter(params => params.run === '04-x' && params.call).map(params => params.call), ['0:b1', '0:b1'])
     assert.match(code(exchanges()[0], 'Sent'), /"path": "a\.c"/)
-    assert.equal(code(exchanges()[1], 'Sent'), '$ make')
+    assert.equal(code(exchanges()[2], 'Sent'), '{\n  "path": "a.c"\n}')
   })
 }, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun', 'benchmarkTranscript'] })

@@ -65,7 +65,8 @@ messages, so every step has what it sent and what came back, and how long it too
 the time between its messages); each model call is a line, "Model call N", with how long the model thought before it
 where the messages say (the time since the message just before it, none when that message has no time). A call is
 named as the backend names it (`call`: `<n>:<id>`, from `historyItems`), so an id used twice keeps each call's own
-time, parts cut and Show all. A part the backend cut shows its whole length, and its Show all asks for that call whole.
+time, parts cut and Show all. A part the backend cut shows its whole length, and its Show all asks for that call whole; arguments the backend
+cut offer Show all however little of them is drawn (for a wrapped call, the members `cut` names by their place, a step's `member`).
 Words or thoughts over 20,000 characters show their first 20,000 and `…`. A stored turn Hermes compacted says Partial
 in the chat's header. Technical is drawn afresh when its source changes (the chat's rows, then the stored turn), so
 nothing opened in one stays open over the other's cut parts. A run without a stored turn, or whose read fails, keeps

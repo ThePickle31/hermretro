@@ -89,21 +89,22 @@ def _json(value):
         return None
 
 
-def _members(calls: list) -> list | None:
-    shown, room, cut = [], MAX_SHOWN, False
-    for call in calls:
+def _members(calls: list) -> tuple[list, list[int]]:
+    shown, cut, room = [], [], MAX_SHOWN
+    for place, call in enumerate(calls):
         if isinstance(call, dict) and "arguments" in call:
             whole = _json(call["arguments"])
             whole = whole if isinstance(whole, dict | list) else call["arguments"]
             part = _preview(whole, max(room, MIN_MEMBER))
             room -= _size(part)
-            cut = cut or part != whole
+            if part != whole:
+                cut.append(place)
             call = {**call, "arguments": part}
         shown.append(call)
-    return shown if cut else None
+    return shown, cut
 
 
-def _arguments(function: dict):
+def _arguments(function: dict) -> tuple[object, list[int]]:
     whole = function["arguments"]
     wrapper = _json(whole) if function.get("name") == "tool_call" else None
     calls = _json(wrapper.get("calls")) if isinstance(wrapper, dict) else None
@@ -114,22 +115,24 @@ def _arguments(function: dict):
     elif isinstance(wrapper, dict) and wrapper.get("name"):
         members = [wrapper]
     else:
-        return _preview(whole, MAX_SHOWN)
-    shown = _members(members)
-    if shown is None:
-        return whole
+        return _preview(whole, MAX_SHOWN), []
+    shown, cut = _members(members)
+    if not cut:
+        return whole, cut
     if isinstance(calls, list):
-        return {**wrapper, "calls": shown}
-    return {**wrapper, "calls": shown[0]} if isinstance(calls, dict) else shown[0]
+        return {**wrapper, "calls": shown}, cut
+    return ({**wrapper, "calls": shown[0]} if isinstance(calls, dict) else shown[0]), cut
 
 
 def _sent(call: dict, name: str, cut: dict) -> dict:
     function = call.get("function")
     if not isinstance(function, dict) or "arguments" not in function:
         return call
-    shown = _arguments(function)
+    shown, members = _arguments(function)
     if shown != function["arguments"]:
         cut.setdefault(name, {})["sent"] = _size(function["arguments"])
+    if members:
+        cut[name]["members"] = members
     return {**call, "function": {**function, "arguments": shown}}
 
 

@@ -215,6 +215,13 @@ test('a model call is its own item only for a reader that asks, with the seconds
   assert.deepEqual(stepsFor(historyItems(rows, false, null, true, true)).map(step => step.call), ['0:w1', '0:w2'])
 })
 
+test('a wrapped call\'s members are named by their place, for a reader that asks', () => {
+  const wrapped = [rawStart(callId, 1, [{ name: 'read_file', arguments: {} }, deferred.args.calls[0]])]
+
+  assert.deepEqual(stepsFor(historyItems(wrapped, false, null, true)).map(step => [step.name, step.call, step.member]), [['read_file', `0:${callId}`, 0], [rom, `0:${callId}`, 1]])
+  assert.ok(stepsFor(historyItems(wrapped)).every(step => !('member' in step)))
+})
+
 test('a call id used again is named by its use, and a model call after an untimed message has no time', () => {
   const rows = [
     { role: 'assistant', content: '', timestamp: 10, tool_calls: [{ id: 'w1', function: { name: 'write_file', arguments: '{"path":"a.c"}' } }] },

@@ -178,14 +178,16 @@ class Transcript(unittest.TestCase):
             self.assertEqual(calls[1]["arguments"]["a"], long["a"])
             self.assertLess(len(json.dumps(calls[1])), len(json.dumps(long)))
             self.assertEqual(calls[2], members[2])
-            self.assertEqual(told["cut"]["0:b1"]["sent"], len(json.dumps(json.dumps(arguments))))
+            self.assertEqual(told["cut"]["0:b1"], {"sent": len(json.dumps(json.dumps(arguments))), "members": [1]})
             self.assertEqual(transcript.call(self.id, self.folder, "0:b1")["call"]["sent"], json.dumps(arguments))
 
     def test_one_wrapped_member_is_cut_as_a_call_is(self):
         member = {"arguments": {"path": "a.c", "content": BODY}, "name": "write_file"}
         cut = {"name": "write_file", "arguments": {"path": "a.c", "content": BODY[: transcript.MAX_PART] + "…"}}
-        self.assertEqual(self.wrapped({"calls": member})[1], {"calls": cut})
-        self.assertEqual(self.wrapped(member)[1], cut)
+        for arguments, shown in (({"calls": member}, {"calls": cut}), (member, cut)):
+            told, sent = self.wrapped(arguments)
+            self.assertEqual(sent, shown)
+            self.assertEqual(told["cut"]["0:b1"]["members"], [0])
 
     def test_a_wrapped_call_of_many_members_stays_small_and_keeps_each_reachable(self):
         members = [{"name": f"write_{place}", "arguments": {"content": "x" * 1_800}} for place in range(150)]
@@ -193,12 +195,20 @@ class Transcript(unittest.TestCase):
         self.assertEqual([call["name"] for call in sent["calls"]], [call["name"] for call in members])
         self.assertTrue(all(call["arguments"]["content"].startswith("x") for call in sent["calls"]))
         self.assertLess(len(json.dumps(told)), transcript.MAX_SHOWN + 150 * (transcript.MIN_MEMBER + 100))
-        self.assertIn("sent", told["cut"]["0:b1"])
+        self.assertEqual(told["cut"]["0:b1"]["members"], list(range(4, 150)))
+
+    def test_a_member_cut_to_less_than_the_page_clamps_is_still_named_as_cut(self):
+        writes = [{"name": "write_file", "arguments": {"content": "x" * 1_900}} for _place in range(4)]
+        quoted = {"name": "terminal", "arguments": {"command": "printf " + '"' * 510, "timeout": 60}}
+        told, sent = self.wrapped({"calls": [*writes, quoted, {"name": "read_file", "arguments": {"path": "a.c"}}]})
+        self.assertEqual(sent["calls"][4]["arguments"], {"command": quoted["arguments"]["command"]})
+        self.assertEqual(sent["calls"][5]["arguments"], {"path": "a.c"})
+        self.assertEqual(told["cut"]["0:b1"]["members"], [4])
 
     def test_a_wrapped_call_that_fits_is_answered_as_it_was_stored(self):
         arguments = {"calls": [{"name": "terminal", "arguments": {"command": "make"}}, {"name": "chromatic_rom_build"}]}
-        told, sent = self.wrapped(arguments)
-        self.assertEqual(sent, arguments)
+        told, _sent = self.wrapped(arguments)
+        self.assertEqual(told["messages"][0]["tool_calls"][0]["function"]["arguments"], json.dumps(arguments))
         self.assertEqual(told["cut"], {})
 
     def test_a_call_id_used_twice_names_each_call_by_its_place(self):
