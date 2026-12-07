@@ -11,7 +11,7 @@ await runScenario(async helpers => {
   const ended = (place, chat) => ({ place, folder: `0${place}-x`, ...opus, state: 'finished', started: 1796528627, result, game: { title: null, made: false, playable: false }, chat, watch: chat })
   const batch = {
     id: '2026-12-05_19-23-47', state: 'finished', stop: false, started: 1796528627, prompt: { name: 'Rooftop', text: 'Make a cat platformer.' },
-    runs: [ended(1, 'chat-1'), ended(2, 'chat-2')]
+    runs: [ended(1, 'chat-1'), ended(2, 'chat-2'), ended(3, 'chat-3')]
   }
   const at = 1796528700
   const body = '  tick();\n'.repeat(200)
@@ -20,8 +20,8 @@ await runScenario(async helpers => {
   const messages = [
     { role: 'assistant', content: '', reasoning: 'Plan the loop.', timestamp: at + 1, tool_calls: [call('w1', 'write_file', { path: 'src/main.c', content: body })] },
     { role: 'tool', tool_call_id: 'w1', content: '{"ok":true}', timestamp: at + 2 },
-    { role: 'assistant', content: '', timestamp: at + 3.5, tool_calls: [call('r1', 'read_file', { path: 'src/main.c' })] },
-    { role: 'tool', tool_call_id: 'r1', content: whole.slice(0, 2000), timestamp: at + 4 },
+    { role: 'assistant', content: '', timestamp: at + 3.5, tool_calls: [call('w1', 'read_file', { path: 'src/main.c' })] },
+    { role: 'tool', tool_call_id: 'w1', content: whole.slice(0, 2000), timestamp: at + 4 },
     { role: 'assistant', content: 'The cat jumps.', timestamp: at + 6 }
   ]
   const rows = [
@@ -29,7 +29,10 @@ await runScenario(async helpers => {
     { role: 'assistant', text: 'Rows only.', timestamp: at + 1, tool_calls: [{ id: 'w1', function: { name: 'write_file', arguments: '{"path":"src/main.c"}' } }] },
     { role: 'tool', tool_call_id: 'w1', tool_name: 'write_file', text: '{"ok":true}', timestamp: at + 2 }
   ]
-  const stored = { partial: true, messages, cut: { w1: { sent: 900_000 }, r1: { returned: whole.length } }, seconds: { w1: 0.2, r1: 0.1 } }
+  const pages = [
+    { partial: true, messages: messages.slice(0, 3), cut: { '0:w1': { sent: 900_000 } }, seconds: { '0:w1': 0.2 }, next: 3 },
+    { partial: true, messages: messages.slice(3), cut: { '1:w1': { returned: whole.length } }, seconds: { '1:w1': 0.1 }, next: null }
+  ]
   const asked = []
 
   buildScenario()
@@ -43,9 +46,9 @@ await runScenario(async helpers => {
   scenario.byMethod[rpc('benchmark_transcript')] = params => {
     asked.push(params)
     if (params.call) return { ok: true, call: { name: 'read_file', sent: '{"path":"src/main.c"}', returned: whole } }
-    return params.run === '01-x' ? { ok: true, transcript: stored } : { ok: false, code: 'STATE_UNAVAILABLE', error: 'no' }
+    return params.run === '02-x' ? { ok: false, code: 'STATE_UNAVAILABLE', error: 'no' } : { ok: true, transcript: pages[params.from === 3 ? 1 : 0] }
   }
-  scenario.byMethod['session.transcript'] = params => ({ session_id: params.session_id, rows: params.cursor ? [] : rows, next_cursor: params.cursor ?? 'after-1', reset: !params.cursor })
+  scenario.byMethod['session.transcript'] = params => params.session_id === 'chat-3' ? Promise.reject(new Error('not_found')) : ({ session_id: params.session_id, rows: params.cursor ? [] : rows, next_cursor: params.cursor ?? 'after-1', reset: !params.cursor })
   const view = () => document.querySelector('.cs-bm-batch')
   const chat = () => document.querySelector('.cs-bm-one .cs-bm-chat')
   const head = () => chat().querySelector('.cs-bm-chat-head')
@@ -105,8 +108,9 @@ await runScenario(async helpers => {
   await act(async () => { pair(reading, 'Returned').querySelector('.cs-bm-all').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   await until('the whole result is drawn', () => code(exchanges()[1], 'Returned')?.length === whole.length)
 
-  check('Show all asks for the one call whole', () => {
-    assert.deepEqual(asked.filter(params => params.call), [{ store: 'store-1', batch: batch.id, run: '01-x', call: 'r1' }])
+  check('the stored turn is read in answers of a bounded size, and Show all asks for the one use of a call id it shows', () => {
+    assert.deepEqual(asked.filter(params => params.run === '01-x' && !params.call).map(params => params.from), [0, 3])
+    assert.deepEqual(asked.filter(params => params.call), [{ store: 'store-1', batch: batch.id, run: '01-x', call: '1:w1' }])
     assert.ok(!pair(exchanges()[1], 'Returned').querySelector('.cs-bm-all'), 'Show all is gone')
   })
 
@@ -121,4 +125,18 @@ await runScenario(async helpers => {
     assert.doesNotMatch(chat().textContent, /Model call|Partial/)
     assert.equal(code(exchanges()[0], 'Sent'), '{\n  "path": "src/main.c"\n}')
   })
+
+  await click(`‹ Rooftop · `, document.querySelector('.cs-bm-one'))
+  await until('the batch is open again', () => Boolean(view()?.querySelector('.cs-cart')))
+  await act(async () => { view().querySelectorAll('.cs-cart')[2].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await until('the deleted chat\'s run shows its stored turn', () => Boolean(chat()))
+
+  check('a run whose chat was deleted keeps its stored turn: Simple has the prompt alone, Technical the turn', () => {
+    assert.ok(!document.querySelector('.cs-bm-one .cs-bm-steps'), 'not what happened')
+    assert.match(chat().textContent, /Make a cat platformer\./)
+    assert.doesNotMatch(chat().textContent, /Rows only\.|Model call/)
+  })
+  await technical()
+  await until('Technical draws the stored turn', () => exchanges().length === 2)
+  check('its Technical is the stored turn', () => assert.match(chat().textContent, /Model call 3.*The cat jumps\./s))
 }, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun', 'benchmarkTranscript'] })

@@ -42,10 +42,11 @@ function matchingStep(occurrence, call, index, count) {
  *  (from the timestamps, so "Worked for…" shows how long each one took). `running`: its last turn still runs.
  *  `display`: Hermes's display rows of the same messages, where the resume gave them. A thought comes back held:
  *  kept, and not drawn until Hermes says this session's reasoning shows (`settleThoughts` in chat/store.js).
- *  `exchanges`: each step also keeps what it sent and what came back whole (`sent`, `returned`) and the id of the
- *  model's call it came in (`call`), for a reader that shows them; a chat kept in the page's memory leaves them out.
- *  `modelCalls`: each assistant message, one model call, is also a `call` item with its number and the seconds since the
- *  message before it (`took`, null where either has no time), for raw messages that keep every call. */
+ *  `exchanges`: each step also keeps what it sent and what came back whole (`sent`, `returned`) and the model's call
+ *  it came in (`call`: `<n>:<id>`, the call id's nth use), for a reader that shows them; a chat kept in the page's
+ *  memory leaves them out. `modelCalls`: each assistant message, one model call, is also a `call` item with its number
+ *  and the seconds since the message just before it (`took`, null where either has no time), for raw messages that
+ *  keep every call. */
 export function historyItems(messages, running = false, display = null, exchanges = false, modelCalls = false) {
   const items = []
   const shown = displayRows(display)
@@ -54,6 +55,8 @@ export function historyItems(messages, running = false, display = null, exchange
   let lastAt = null
   let stepCount = 0
   let callCount = 0
+  let previousAt = null
+  const used = exchanges ? new Map() : null
 
   const closeTurn = () => {
     if (agentSinceUser) {
@@ -68,12 +71,12 @@ export function historyItems(messages, running = false, display = null, exchange
 
   // `id` is the step's display key; `gatewayId` the gateway's id for this one call (a batch member's is `id:index`),
   // so a running step's completion knows it is this exact call's.
-  const addTool = (call, at, outer) => {
+  const addTool = (call, at, outer, occurrence) => {
     const tool = { id: `history-${stepCount++}`, gatewayId: call.id, name: call.name, args: stepArgs(call.args), report: reportOf(call.name, call.args), state: call.name === ROM_BUILD_TOOL ? 'unknown' : 'done', startedAt: at }
     const last = items[items.length - 1]
 
     if (exchanges) {
-      Object.assign(tool, { sent: call.args, call: outer })
+      Object.assign(tool, { sent: call.args, call: `${occurrence}:${outer}` })
     }
 
     if (last?.kind === 'tools') {
@@ -117,7 +120,7 @@ export function historyItems(messages, running = false, display = null, exchange
       agentSinceUser = true
 
       if (modelCalls) {
-        items.push({ kind: 'call', number: ++callCount, at, took: at && lastAt ? (at - lastAt) / 1000 : null })
+        items.push({ kind: 'call', number: ++callCount, at, took: at && previousAt ? (at - previousAt) / 1000 : null })
       }
 
       const thought = storedThought(message, shown)
@@ -133,7 +136,10 @@ export function historyItems(messages, running = false, display = null, exchange
       for (const call of Array.isArray(message.tool_calls) ? message.tool_calls : []) {
         const id = call?.id ?? null
         const name = call?.function?.name ?? call?.name
-        const steps = unwrapCalls(id, name, call?.function?.arguments ?? call?.args).map(inner => addTool(inner, at, id))
+        const occurrence = used?.get(id) ?? 0
+        const steps = unwrapCalls(id, name, call?.function?.arguments ?? call?.args).map(inner => addTool(inner, at, id, occurrence))
+
+        used?.set(id, occurrence + 1)
 
         if (id) {
           tools.set(id, { name, steps, finished: new Set() })
@@ -158,7 +164,7 @@ export function historyItems(messages, running = false, display = null, exchange
       } else {
         // A compact row can stand alone or describe a single member of the original batch.
         steps = calls.map((inner, index) => {
-          const step = matchingStep(pending, inner, index, calls.length) ?? addTool(inner, at, id)
+          const step = matchingStep(pending, inner, index, calls.length) ?? addTool(inner, at, id, (used?.get(id) ?? 0) - 1)
 
           step.args = step.args ?? stepArgs(inner.args)
 
@@ -207,6 +213,10 @@ export function historyItems(messages, running = false, display = null, exchange
 
     if (at) {
       lastAt = at
+    }
+
+    if (modelCalls) {
+      previousAt = at
     }
   }
 

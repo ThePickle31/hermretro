@@ -195,13 +195,21 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 - `benchmark_timeline` turns `events.jsonl` into steps: calls of one tool that follow each other are one step with
   how many there were and how many did not end well (counted as the driver counts `tool_errors`). The first 500
   steps are answered and the rest counted. What a model meant by a step is not in it: only the tool calls are kept.
-- `benchmark_transcript` (`transcript.py`) answers an ended run's `transcript.json` for the page's Technical reading,
-  with each call's `seconds` from `events.jsonl` by its id. The file is read through the store's descriptors like
-  every run file (8 MiB at most); a run that runs, or a file that is not there or cannot be used, answers null.
-  A message keeps only what the page draws, and every string of a call's arguments and of its result is cut to
-  2,000 characters (a string holding JSON keeps its shape, its own strings cut), so a run whose calls wrote whole
-  files is answered in a small part of its size; `cut` says which call's parts were cut and their whole length, and
-  the same RPC with `call` answers that one call whole when the page asks for all of it.
+- `benchmark_transcript` (`transcript.py`) answers an ended run's `transcript.json` for the page's Technical reading.
+  The run is found, and its state read, in the batch's own records (`batches.read`: `batch.json` with each run's
+  `result.json`); nothing outside the batch's folder is read. The file is read through the store's descriptors like
+  every run file (8 MiB at most); a run that runs, or a file that is not there, cannot be used or holds no message,
+  answers null.
+  - A call is named by its use of its id, `<n>:<id>` (the id's nth call in the turn, a result the latest call of its
+    id before it), so an id the model used twice names two calls; the page's `historyItems` names them the same way.
+  - Each call's `seconds` come from `events.jsonl` in order, for an id with as many events as calls; another id's
+    calls have none.
+  - A message keeps only what the page draws. A call's arguments, and its result, are cut to 8,000 characters at
+    most, each string in them to 2,000 (a string holding JSON keeps its shape: its strings are cut, and a list or
+    an object keeps the entries that fit); words and thoughts are cut to 20,000. A cut string ends with `…`. `cut`
+    says which calls' parts were cut and their whole length, and the same RPC with `call` answers that call whole.
+  - One answer holds the messages from `from` (0 first) that fit in 256,000 characters, at least one, and `next`
+    says where the next answer starts (null at the end): the page reads them in turn.
 - `benchmark_compare` answers two to eight batches as `benchmark_run` would; the page works out each model's
   numbers across them.
 - `benchmark_export` writes `export.json` into the batch's folder: the prompt, the settings and for each run its
@@ -264,6 +272,6 @@ recovery), `test_sessions.py` (what a run's chat reaches, in
 the registry, the broker, the engine call and the plugin's tools), `test_results.py` (what the page reads: one read
 per result, settled games, no link followed, covers, a game played from memory), `test_report.py` (a rating, a
 run's steps, batches side by side, the export, a game kept), `test_transcript.py` (an ended run's stored turn: its
-parts cut and one call whole, a partial turn, none for a run that runs or a file missing or broken, names outside the
-batch), `test_removal.py` (batches deleted: all or none,
+parts cut and one call whole, an id used twice, answers of a bounded size, a partial turn, none for a run that runs
+or a file missing, broken or empty, names outside the batch, no library read), `test_removal.py` (batches deleted: all or none,
 refusals, every row of the chats first, holds, ids, a reset, links).

@@ -6,7 +6,7 @@ const NO_ASSETS = []
 
 function stepView(step, since, stored) {
   const cut = stored?.cut[step.call]
-  const took = stored?.seconds[step.gatewayId] ?? (step.startedAt < step.finishedAt ? step.duration : null)
+  const took = stored?.seconds[step.call] ?? (step.startedAt < step.finishedAt ? step.duration : null)
 
   return jsx(TraceRow, {
     at: step.startedAt,

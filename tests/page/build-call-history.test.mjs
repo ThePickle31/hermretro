@@ -212,5 +212,20 @@ test('a model call is its own item only for a reader that asks, with the seconds
   assert.ok(stepsFor(historyItems(rows)).every(step => !('call' in step)))
   assert.deepEqual(calls(historyItems(rows, false, null, true, true)), [[1, null], [2, 2.5]])
   assert.deepEqual(historyItems(rows, false, null, true, true).map(item => item.kind), ['call', 'tools', 'call', 'tools', 'end'])
-  assert.deepEqual(stepsFor(historyItems(rows, false, null, true, true)).map(step => step.call), ['w1', 'w2'])
+  assert.deepEqual(stepsFor(historyItems(rows, false, null, true, true)).map(step => step.call), ['0:w1', '0:w2'])
+})
+
+test('a call id used again is named by its use, and a model call after an untimed message has no time', () => {
+  const rows = [
+    { role: 'assistant', content: '', timestamp: 10, tool_calls: [{ id: 'w1', function: { name: 'write_file', arguments: '{"path":"a.c"}' } }] },
+    { role: 'tool', tool_call_id: 'w1', content: '{"wrote":"a.c"}' },
+    { role: 'assistant', content: '', timestamp: 14, tool_calls: [{ id: 'w1', function: { name: 'write_file', arguments: '{"path":"b.c"}' } }] },
+    { role: 'tool', tool_call_id: 'w1', content: '{"wrote":"b.c"}', timestamp: 15 },
+    { role: 'tool', tool_call_id: 'gone', content: 'orphan', timestamp: 16 },
+    { role: 'assistant', content: 'Done.', timestamp: 18 }
+  ]
+  const items = historyItems(rows, false, null, true, true)
+
+  assert.deepEqual(stepsFor(items).map(step => [step.call, step.sent?.path ?? null, step.returned]), [['0:w1', 'a.c', '{"wrote":"a.c"}'], ['1:w1', 'b.c', '{"wrote":"b.c"}'], ['-1:gone', null, 'orphan']])
+  assert.deepEqual(items.filter(item => item.kind === 'call').map(item => item.took), [null, null, 2])
 })

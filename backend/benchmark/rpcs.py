@@ -242,7 +242,11 @@ def _timeline(params: dict) -> dict:
 def _transcript(params: dict) -> dict:
     store.same_store(params.get("store"))
     batch, folder = params.get("batch"), params.get("run")
-    return transcript.call(batch, folder, params["call"]) if "call" in params else transcript.read(batch, folder)
+    return (
+        transcript.call(batch, folder, params["call"])
+        if "call" in params
+        else transcript.read(batch, folder, params.get("from", 0))
+    )
 
 
 def _keep(params: dict) -> dict:

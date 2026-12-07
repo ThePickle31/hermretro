@@ -34,7 +34,7 @@ with `shell.go('build', game.id)`.
 **Starts with the plugin** (`register`): `watchBuildChats(ctx)`, the gateway listeners that keep a conversation
 streaming while the page is closed, and `restoreNewGameDraft(ctx)`, the New Game box's kept draft.
 
-**Other pages use:** the model panel's parts (`composer/model-list.js`, `composer/model-names.js`, the starred models, `ProviderMark`), from the front door: the Benchmark page picks its models with them. It draws a run's chat with the chat's own parts (`historyItems`, whose steps also keep the arguments they sent as `sent`, what came back as `returned` and the id of the model's call they came in as `call`, and which, for raw messages, can add a `call` item per model call; `unwrapCalls`; `deriveTurns`, `turnParts`, `Worked`, `TraceRow`, `Said`, `StepRow`, `AgentText`) and switches its readings with the model panel's `radioProps`, also from the front door.
+**Other pages use:** the model panel's parts (`composer/model-list.js`, `composer/model-names.js`, the starred models, `ProviderMark`), from the front door: the Benchmark page picks its models with them. It draws a run's chat with the chat's own parts (`historyItems`, whose steps also keep the arguments they sent as `sent`, what came back as `returned` and the model's call they came in as `call` (`<n>:<id>`, the id's nth use), and which, for raw messages, can add a `call` item per model call; `unwrapCalls`; `deriveTurns`, `turnParts`, `Worked`, `TraceRow`, `Said`, `StepRow`, `AgentText`) and switches its readings with the model panel's `radioProps`, also from the front door.
 
 **Uses from other pages:** `#pages/games/index.js` (game states, and the `Cartridge` of the New Game shelf), `#app/setup/index.js` (creating the studio
 profile).

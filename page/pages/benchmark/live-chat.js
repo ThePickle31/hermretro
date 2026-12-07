@@ -122,7 +122,7 @@ export function LiveChat({ target, session, running, prompt, fallback, stored })
     }
   }, [items, reading])
 
-  if (gone && !rows.length) {
+  if (gone && !rows.length && !stored) {
     return fallback
   }
 
@@ -161,7 +161,7 @@ export function LiveChat({ target, session, running, prompt, fallback, stored })
             prompt ? jsx('div', { className: 'cs-b-user', children: jsx('span', { children: prompt }) }) : null,
             jsx('div', {
               className: 'cs-b-her',
-              children: reading === 'simple' ? jsx(SimpleChat, { items, running }) : jsx(TechnicalChat, { items: stored?.items ?? items, running, since, stored })
+              children: reading === 'simple' ? jsx(SimpleChat, { items, running }) : jsx(TechnicalChat, { items: stored?.items ?? items, running, since, stored }, stored ? 'stored' : 'rows')
             })
           ]
         })
