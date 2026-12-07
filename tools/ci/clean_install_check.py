@@ -144,7 +144,7 @@ def runner(hermes: list[str], tmp: Path, extra: dict | None = None, fix: str = "
         print(f"$ hermes {' '.join(command)}  [{home.name}] -> {done.returncode}", flush=True)
         if done.returncode:
             raise SystemExit(
-                output[-3000:] + f"\nFIX: `hermes {' '.join(command)}` failed in a clean Hermes home; "
+                output + f"\nFIX: `hermes {' '.join(command)}` failed in a clean Hermes home; "
                 f"reproduce with python tools/ci/clean_install_check.py{fix}"
             )
         return output
