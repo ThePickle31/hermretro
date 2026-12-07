@@ -60,6 +60,7 @@ export function FirstRunScreen({ flow }) {
             (state === 'error' || error) && jsx('p', { role: 'alert', children: error || flow.error }),
             installing && !flow.retry && jsx('p', { children: progress?.state === 'done' ? 'Verifying your studio…' : 'Preparing your game tools…' }),
             repairable(data) && jsx('button', { disabled: busy, onClick: () => act(() => flow.request('repair_profile', {}, 240_000)), children: 'Repair studio profile' }),
+            state === 'conflict' && data.adoptable && jsx('button', { disabled: busy, onClick: () => act(flow.adopt), children: 'Use this profile' }),
             ['error', 'offline', 'conflict'].includes(state) && jsx('button', { onClick: flow.reload, children: 'Check again' })
           ] })
         ] }),

@@ -1,0 +1,167 @@
+"""Adopting a studio profile restored or copied to the same path, only on the user's explicit choice."""
+
+import json
+import shutil
+from unittest import mock
+
+from backend.setup import first_run, first_run_adopt, first_run_profile, first_run_store as store, studio_profile
+from tests.backend.setup import test_first_run
+
+
+class Adopt(test_first_run.FirstRunFixture):
+    def move(self):
+        """The profile restored from a backup: the same path, a new inode."""
+        original = self.base / "backup"
+        self.target.rename(original)
+        shutil.copytree(original, self.target, symlinks=True)
+        shutil.rmtree(original)
+
+    def restart(self):
+        self.rpc = first_run.handler(self.ctx, self.doctor, self.ensure)
+
+    def adopt(self, view=None):
+        view = view or self.rpc({})
+        return self.rpc({"action": "adopt", **{key: view[key] for key in ("session", "snapshot", "adoptable")}})
+
+    def marker(self):
+        return json.loads((self.target / studio_profile.MARKER).read_text())
+
+    def verified_session_studio(self):
+        start = self.create_selected_studio()
+        args = {"session": start["session"], "snapshot": self.rpc({})["snapshot"]}
+        self.assertTrue(self.rpc({"action": "skip_providers", **args})["ok"])
+        self.enable_verification()
+        self.assertEqual(self.rpc({"action": "verify", **args})["state"], "ready")
+
+    def verified_legacy_studio(self):
+        self.finish(create=True)
+        self.enable_verification()
+        self.assertEqual(self.rpc({"action": "verify", "snapshot": self.rpc({})["snapshot"]})["state"], "ready")
+
+    def test_adoption_rebinds_both_and_keeps_settled_state(self):
+        self.verified_session_studio()
+        with store.locked():
+            record = store.read()
+            record.update(provider_import={"request": "kept"}, repair_paused=True)
+            store.save(record)
+        before = store.read()
+        self.move()
+        view = self.rpc({})
+        self.assertEqual(view["state"], "conflict")
+        self.assertIsNotNone(view["adoptable"])
+        self.restart()
+        self.assertEqual(self.adopt()["state"], "ready")
+        after = store.read()
+        self.assertEqual(after["profile"], store.incarnation(self.target))
+        self.assertEqual(after["adopted_from"], before["profile"])
+        self.assertEqual({**after, "profile": before["profile"]}, {**before, "adopted_from": before["profile"]})
+        self.assertEqual(self.marker()["incarnation"], store.incarnation(self.target))
+        self.assertEqual(self.marker()["setup_session"], before["session"])
+
+    def test_legacy_records_are_adoptable_and_tools_keep_their_own_evidence(self):
+        self.verified_legacy_studio()
+        self.move()
+        self.restart()
+        self.assertEqual(self.adopt()["state"], "ready")
+        first_run.paths.setup_root().rename(self.base / "old-tools")
+        self.assertEqual(self.rpc({})["state"], "repair")
+        self.ensure.assert_not_called()
+
+    def test_a_paused_legacy_record_keeps_its_pause(self):
+        self.finish(create=True)
+        first_run.pause_tool_repair()
+        self.move()
+        adopted = self.adopt()
+        self.assertEqual(adopted["state"], "repair")
+        self.assertTrue(adopted["repair_paused"])
+
+    def test_only_a_marker_and_record_of_one_folder_are_adoptable(self):
+        self.created("An unrelated profile")
+        self.assertIsNone(self.rpc({})["adoptable"])
+        self.assertEqual(self.adopt({**self.rpc({}), "adoptable": "forged"})["code"], "SETUP_CHANGED")
+        shutil.rmtree(self.target)
+        self.finish(create=True)
+        self.move()
+        self.assertIsNone(self.rpc({})["adoptable"])
+        self.enable_verification()
+        shutil.rmtree(self.target)
+        self.verified_legacy_studio()
+        self.move()
+        marker = self.target / studio_profile.MARKER
+        valid = marker.read_text()
+        for broken in ({"made_by": "another"}, {"at": "today"}, {"from_profile": ""}):
+            marker.write_text(json.dumps({**json.loads(valid), **broken}))
+            self.assertIsNone(self.rpc({})["adoptable"])
+        marker.write_text(valid)
+        with store.locked():
+            record = store.read()
+            store.save({**record, "profile": [0, 1]})
+        self.assertIsNone(self.rpc({})["adoptable"])
+        with store.locked():
+            store.save(record)
+        deleted = studio_profile.hermes_api.profile_tombstone(self.target)
+        deleted.parent.mkdir(exist_ok=True)
+        deleted.touch()
+        self.assertIsNone(self.rpc({})["adoptable"])
+
+    def test_a_changed_marker_invalidates_the_shown_proof(self):
+        self.verified_session_studio()
+        self.move()
+        view = self.rpc({})
+        marker = self.target / studio_profile.MARKER
+        marker.write_text(json.dumps({**self.marker(), "setup_session": "0" * 32}))
+        before = (marker.read_text(), store.record_path().read_text())
+        self.assertEqual(self.adopt(view)["code"], "SETUP_CHANGED")
+        self.assertEqual((marker.read_text(), store.record_path().read_text()), before)
+
+    def test_an_interrupted_adoption_reads_as_conflict_until_pressed_again(self):
+        self.verified_session_studio()
+        self.move()
+        self.restart()
+        with mock.patch.object(first_run_adopt, "_write_incarnation", side_effect=OSError("interrupted")):
+            self.assertFalse(self.adopt()["ok"])
+        view = self.rpc({})
+        self.assertEqual(view["state"], "conflict")
+        self.assertIsNotNone(view["adoptable"])
+        with self.assertRaises(studio_profile.StudioProfileError) as taken:
+            self.finish()
+        self.assertEqual(taken.exception.code, "NAME_TAKEN")
+        with self.assertRaises(store.FirstRunError):
+            first_run_profile.create(self.home, self.target, view["session"], run=self.run_command)
+        verify = {"action": "verify", "session": view["session"], "snapshot": view["snapshot"]}
+        self.assertEqual(self.rpc(verify)["code"], "STUDIO_REQUIRED")
+        self.assertEqual(self.adopt()["state"], "ready")
+
+    def test_a_folder_replaced_during_adoption_gets_no_write(self):
+        self.verified_session_studio()
+        self.move()
+        save = store.save
+
+        def save_then_replace(record):
+            save(record)
+            self.move()
+
+        with mock.patch.object(first_run_adopt.store, "save", side_effect=save_then_replace):
+            self.assertEqual(self.adopt()["code"], "SETUP_CHANGED")
+        self.assertNotEqual(self.marker()["incarnation"], store.incarnation(self.target))
+
+    def test_repair_from_another_profile_cannot_rebind_a_moved_studio(self):
+        self.verified_legacy_studio()
+        self.move()
+        before = self.marker()
+        with self.assertRaises(studio_profile.StudioProfileError) as taken:
+            self.finish()
+        self.assertEqual(taken.exception.code, "NAME_TAKEN")
+        self.assertEqual(self.marker(), before)
+
+    def test_a_marker_a_released_repair_rebound_is_adoptable_rather_than_a_recovery(self):
+        self.verified_session_studio()
+        self.move()
+        marker = self.target / studio_profile.MARKER
+        marker.write_text(json.dumps({**self.marker(), "incarnation": store.incarnation(self.target)}))
+        view = self.rpc({})
+        self.assertEqual(view["state"], "conflict")
+        self.assertIsNotNone(view["adoptable"])
+        self.restart()
+        self.assertEqual(self.adopt()["state"], "ready")
+        self.assertNotIn("adopted_from", store.read())

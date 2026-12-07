@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import stat
 from pathlib import Path
 
@@ -11,6 +9,7 @@ from ..hermes import api as hermes_api, host
 from ..system import file_identity, paths
 from ..system.profiles import STUDIO_PROFILE
 from . import (
+    first_run_adopt,
     first_run_profile,
     first_run_store as store,
     profile_publication,
@@ -24,10 +23,6 @@ from . import (
 def _target() -> Path:
     path = studio_profile.studio_dir()
     return path.parent.resolve() / path.name
-
-
-def _fingerprint(value) -> str:
-    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
 def _profile(target: Path) -> dict:
@@ -45,7 +40,7 @@ def _profile(target: Path) -> dict:
     return {
         **evidence,
         "state": state,
-        "snapshot": _fingerprint([str(target), identity, deletion, state]),
+        "snapshot": store.fingerprint([str(target), identity, deletion, state]),
     }
 
 
@@ -78,6 +73,8 @@ def _existing_profile(target: Path, deletion, identity, evidence: dict) -> str:
         and type(marker.get("at")) is int
     ):
         return "conflict"
+    if "incarnation" in marker:
+        evidence["marker"] = {key: marker.get(key) for key in ("incarnation", "setup_session")}
     owned = file_identity.same(marker.get("incarnation"), identity)
     if "incarnation" not in marker:
         # Released markers predate the optional workspace field.
@@ -113,7 +110,7 @@ def _state(record, profile):
         return "installing"
     if profile["state"] == "owned" and record:
         if profile.get("setup_session") == record["session"]:
-            return "recover"
+            return "conflict" if record["completed"] else "recover"
         if not profile.get("has_incarnation") or profile.get("setup_session"):
             return "conflict"
     return "verify" if profile["state"] == "owned" else "welcome"
@@ -130,7 +127,7 @@ def _view(route, target, profile, record):
         "ok": True,
         "state": "connect" if state == "ready" and not studio else state,
         "snapshot": profile["snapshot"],
-        "installation": _fingerprint([str(paths.hermretro_home().resolve()), str(target)]),
+        "installation": store.fingerprint([str(paths.hermretro_home().resolve()), str(target)]),
         "studio_route": studio,
         "profile_state": profile["state"],
         "admitted": bool(record and record["admitted"]),
@@ -139,6 +136,7 @@ def _view(route, target, profile, record):
         "session": record["session"] if record else None,
         "operation": record["operation"] if record else None,
         "provider_decision": record["provider_decision"] if record else None,
+        "adoptable": first_run_adopt.proof(record, profile) if state == "conflict" else None,
         "manifest": progress.manifest(),
     }
 
@@ -274,6 +272,12 @@ def _handle(route, params, doctor, ensure_broker):
                 profiles,
                 sync_providers=False,
             )
+    if action == "adopt":
+        with profile_publication.profiles_directory(target) as (pinned, profiles):
+            profile_publication.lock_profiles(profiles)
+            with store.locked():
+                first_run_adopt.adopt(pinned, profiles, _profile(pinned), store.read(), params)
+        return _view(route, target, _profile(target), store.read())
     if action == "profile":
         first_run_profile.create(host._data_dir().parents[1], studio_profile.studio_dir(), params.get("session"))
         return _view(route, target, _profile(target), store.read())
