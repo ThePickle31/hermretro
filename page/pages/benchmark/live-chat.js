@@ -71,8 +71,12 @@ function useChatRows(target, session, running) {
           caughtUp = !page.length || !reply?.next_cursor
         }
       } catch (error) {
+        if (cancelled) {
+          return
+        }
+
         if (refused(error)) {
-          setGone(!cancelled)
+          setGone(true)
           return
         }
 
@@ -104,7 +108,7 @@ const KEYS = READINGS.map(([key]) => key)
 /** `session` is the run's chat (`watch` of a `benchmark_run` run), `prompt` the text it was given. */
 export function LiveChat({ target, session, running, prompt, fallback }) {
   const { rows, gone } = useChatRows(target, session, running)
-  const items = useMemo(() => historyItems(rows, running), [rows, running])
+  const items = useMemo(() => historyItems(rows, running, null, true), [rows, running])
   const [reading, setReading] = useState('simple')
   const body = useRef(null)
   const stuck = useRef(true)

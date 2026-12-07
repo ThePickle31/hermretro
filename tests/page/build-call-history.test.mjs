@@ -187,3 +187,14 @@ test('a ROM build that finishes after Build attaches keeps its reference; a batc
 
   assert.equal(buildsFor(finishLive(batch).items)[0].buildRef, null)
 })
+
+test('a step keeps what it sent and what came back whole only for a reader that asks', () => {
+  const rows = [
+    { role: 'assistant', text: '', timestamp: 1, tool_calls: [{ id: 'w1', function: { name: 'write_file', arguments: '{"path":"a.c","content":"int main;"}' } }] },
+    { role: 'tool', tool_call_id: 'w1', tool_name: 'write_file', text: '{"wrote":"a.c"}', timestamp: 2 }
+  ]
+  const exchanged = items => stepsFor(items).map(step => ['sent' in step, 'returned' in step])
+
+  assert.deepEqual(exchanged(historyItems(rows)), [[false, false]])
+  assert.deepEqual(stepsFor(historyItems(rows, false, null, true)).map(step => [step.sent, step.returned]), [[{ path: 'a.c', content: 'int main;' }, '{"wrote":"a.c"}']])
+})
