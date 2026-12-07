@@ -147,7 +147,7 @@ await runScenario(async helpers => {
   })
 
   // --- a rating
-  await press(history().querySelector('ol button'))
+  await press(history().querySelector('.cs-bm-open'))
   await until('the batch is open', () => Boolean(view()?.querySelector('.cs-bm-stars')))
   check('each run that ended has five stars, none chosen', () => {
     assert.equal(view().querySelectorAll('.cs-bm-stars').length, 2)
@@ -232,7 +232,7 @@ await runScenario(async helpers => {
   check('a batch that runs cannot be compared', () => {
     assert.deepEqual([...history().querySelectorAll('input')].map(box => box.disabled), [true, false, false, false])
   })
-  await press(history().querySelectorAll('ol button')[1])
+  await press(history().querySelectorAll('.cs-bm-open')[1])
   await until('the ended batch is open', () => Boolean(button(view() ?? document, 'Run again')))
   check('nothing is run again while a batch runs', () => {
     assert.equal(button(view(), 'Run again').disabled, true)

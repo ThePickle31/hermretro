@@ -7,11 +7,11 @@ import { CartridgeButton } from '#pages/games/index.js'
 import { STATES } from './numbers.js'
 
 /** The cover of a run that made a game (`benchmark_cover`), asked once: an ended run's files no longer change. */
-function useCover({ target, store, batch, run }) {
+export function useCover({ target, store, batch, folder, enabled }) {
   const cover = useQuery({
-    enabled: Boolean(run.result && run.game?.made),
-    queryKey: [ID, 'benchmarkCover', target.key, store, batch, run.folder],
-    queryFn: () => target.call(RPC_BENCHMARK_COVER, { store, batch, run: run.folder }),
+    enabled,
+    queryKey: [ID, 'benchmarkCover', target.key, store, batch, folder],
+    queryFn: () => target.call(RPC_BENCHMARK_COVER, { store, batch, run: folder }),
     refetchOnWindowFocus: false,
     staleTime: Infinity,
     retry: 1
@@ -44,7 +44,7 @@ export function runLabels(runs, catalog) {
 }
 
 export function RunCart({ target, store, batch, run, label, onClick }) {
-  const cover = useCover({ target, store, batch, run })
+  const cover = useCover({ target, store, batch, folder: run.folder, enabled: Boolean(run.result && run.game?.made) })
   const made = Boolean(run.game?.made)
   const waits = run.state === 'running' || run.state === 'waiting'
 

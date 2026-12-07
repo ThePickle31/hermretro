@@ -8,7 +8,7 @@ export const SAVED_NAME_MAX_CHARACTERS = 80
 /** `what` is the thing in lower case ("prompt"); `items` are `{ id, name }`; `chosen` the item the box started from,
  *  or null; `savable` whether the box holds something to save; `changed` whether it differs from `chosen`. `onSave(name, id)`
  *  (`id` null for a new one under a typed name, else the chosen one's) resolves to whether it was kept; `off` turns the whole bar off. */
-export function SavedBar({ what, items, chosen, savable, changed, busy, off = false, onChoose, onSave, onDelete, children }) {
+export function SavedBar({ what, items, chosen, savable, changed, busy, off = false, problem = null, onChoose, onSave, onDelete, children }) {
   const [naming, setNaming] = useState(null) // the name being typed for a new one, else null
   const title = `${what[0].toUpperCase()}${what.slice(1)}`
   // Bound to what the owner started: a typed name always makes a new one, Save changes replaces the chosen one.
@@ -48,6 +48,7 @@ export function SavedBar({ what, items, chosen, savable, changed, busy, off = fa
         jsx(Button, { onClick: () => setNaming(null), size: 'sm', variant: 'ghost', children: 'Cancel' }, 'cancel'),
         jsx(Button, { disabled: busy || off || !naming.trim(), onClick: () => void save(naming, null), size: 'sm', children: 'Save' }, 'save')
       ]
+  const grow = jsx('span', { className: 'cs-bm-grow' }, 'grow')
 
   return jsxs('div', {
     className: 'cs-bm-bar',
@@ -64,10 +65,9 @@ export function SavedBar({ what, items, chosen, savable, changed, busy, off = fa
           jsx('option', { value: '', children: `Unsaved ${what}` }, 'none'),
           ...items.map(item => jsx('option', { value: item.id, children: item.name }, item.id))
         ]
-      }),
-      children,
-      jsx('span', { className: 'cs-bm-grow' }),
-      ...actions
+      }, 'select'),
+      ...(children ? [...actions, grow, children] : [grow, ...actions]),
+      problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: problem }, 'problem') : null
     ]
   })
 }

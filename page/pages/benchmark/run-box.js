@@ -1,5 +1,5 @@
 // Running the setup: Run starts a batch (the prompt on each chosen model, one after another) and the page opens it.
-import { Button, jsx, jsxs } from '#sdk'
+import { Button, Codicon, jsx, jsxs } from '#sdk'
 import { RPC_BENCHMARK_RUN_START } from '#app/rpc.js'
 import { useStoreChange } from './use-store-change.js'
 
@@ -30,14 +30,13 @@ export function RunBox({ target, state, draft, reread, runs }) {
     }
   }
 
-  return jsxs('div', {
-    className: 'cs-bm-run',
-    children: [
-      jsx('div', {
-        className: 'cs-bm-bar',
-        children: jsx(Button, { disabled: change.busy || runs.running || !runs.ready || !draft.text.trim() || !draft.models.length, onClick: run, size: 'sm', children: 'Run' })
-      }),
-      change.problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: change.problem }) : null
-    ]
-  })
+  return [
+    jsxs(Button, {
+      disabled: change.busy || runs.running || !runs.ready || !draft.text.trim() || !draft.models.length,
+      onClick: run,
+      size: 'sm',
+      children: [jsx(Codicon, { name: 'play', size: 12 }), 'Run']
+    }, 'run'),
+    change.problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: change.problem }, 'problem') : null
+  ]
 }

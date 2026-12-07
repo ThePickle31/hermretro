@@ -2,10 +2,6 @@ import { MONO } from '#shared/styles/tokens.js'
 
 export const BENCHMARK_CSS = `
 /* benchmark: the prompt box and the models box */
-.cs-bm-box { background: var(--ui-bg-secondary); border: 1px solid var(--ui-stroke-secondary); border-radius: 12px; display: flex; flex-direction: column; gap: 10px; max-width: 860px; padding: 14px 16px 12px; }
-.cs-bm-box + .cs-bm-box { margin-top: 14px; }
-.cs-bm-prompt:focus-within { border-color: var(--ui-accent); }
-.cs-bm-prompt textarea { background: none; border: 0; color: var(--ui-text-primary); font: inherit; font-size: 14px; line-height: 1.55; min-height: 120px; outline: none; padding: 0; resize: vertical; width: 100%; }
 .cs-bm-prompt textarea::placeholder, .cs-bm-bar input::placeholder { color: var(--ui-text-quaternary); }
 .cs-bm-bar { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
 .cs-bm-bar select, .cs-bm-bar input { background: var(--ui-bg-quaternary); border: 1px solid transparent; border-radius: 6px; color: var(--ui-text-primary); font: inherit; font-size: 13px; height: 30px; max-width: 260px; min-width: 0; padding: 0 10px; }
@@ -15,8 +11,7 @@ export const BENCHMARK_CSS = `
 .cs-bm-note { color: var(--ui-text-secondary); font-size: 13px; margin: 0; }
 /* the models box: its heading with the effort, the lineup's chips, the panel that adds models */
 .cs-bm-head { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-bm-head h3, .cs-bm-label { color: var(--ui-text-tertiary); font: 700 11px/1 ${MONO}; letter-spacing: .1em; margin: 0; text-transform: uppercase; }
-.cs-bm-count { color: var(--ui-text-quaternary); font: 700 11px/1 ${MONO}; }
+.cs-bm-label { color: var(--ui-text-tertiary); font: 700 11px/1 ${MONO}; letter-spacing: .1em; margin: 0; text-transform: uppercase; }
 .cs-bm-effort { background: var(--ui-bg-quaternary); border-radius: 7px; display: flex; flex-wrap: wrap; padding: 2px; }
 .cs-bm-effort button { appearance: none; background: transparent; border: 0; border-radius: 5px; color: var(--ui-text-tertiary); cursor: pointer; font: inherit; font-size: 12px; padding: 3px 9px; }
 .cs-bm-effort button:hover { color: var(--ui-text-primary); }
@@ -30,22 +25,12 @@ export const BENCHMARK_CSS = `
 .cs-bm-chip button { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 5px; color: var(--ui-text-quaternary); cursor: pointer; display: inline-flex; height: 20px; justify-content: center; width: 20px; }
 .cs-bm-chip button:hover { background: var(--ui-bg-secondary); color: var(--ui-text-primary); }
 .cs-bm-panel { border: 1px solid var(--ui-stroke-tertiary); border-radius: 10px; display: flex; height: 320px; min-height: 0; overflow: hidden; }
-/* running: the Run bar, then the batches run before */
-.cs-bm-run { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; max-width: 860px; }
 .cs-bm-state { color: var(--ui-text-tertiary); font: 700 11px/1 ${MONO}; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .cs-bm-state[data-state='running'] { color: var(--ui-accent); }
 .cs-bm-state[data-state='finished'] { color: var(--ui-green); }
 .cs-bm-state[data-state='incomplete'] { color: var(--ui-yellow); }
 .cs-bm-state[data-state='failed'], .cs-bm-state[data-state='interrupted'] { color: var(--ui-red); }
 .cs-bm-state[data-state='stopped'] { color: var(--ui-yellow); }
-.cs-bm-history { margin-top: 30px; max-width: 860px; }
-.cs-bm-history ol { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 10px 0 0; padding: 0; }
-.cs-bm-history ol button { align-items: baseline; appearance: none; background: transparent; border: 0; border-radius: 6px; color: var(--ui-text-secondary); cursor: pointer; display: flex; font: inherit; font-size: 13px; gap: 10px; padding: 7px 10px; text-align: left; width: 100%; }
-.cs-bm-history ol button:hover, .cs-bm-history li:nth-child(odd) button { background: var(--ui-bg-secondary); }
-.cs-bm-history ol button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
-.cs-bm-history b { color: var(--ui-text-primary); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-bm-history li { align-items: center; display: flex; gap: 8px; }
-.cs-bm-history input { accent-color: var(--ui-accent); flex: none; margin: 0; }
 /* batches side by side: which they are, a row per model */
 .cs-bm-compared { display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .cs-bm-compared li { align-items: baseline; display: flex; gap: 10px; }

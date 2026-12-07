@@ -1,7 +1,8 @@
 // The batches run before, newest first, under the setup: each opens its results; those ticked are compared or deleted.
 import { Button, jsx, jsxs, useState } from '#sdk'
+import { BatchCard } from './batch-card.js'
 import { useDeleteBatches } from './delete-batches.js'
-import { batchDate, batchTitle } from './numbers.js'
+import { batchTitle } from './numbers.js'
 
 // As many as the backend reads side by side (backend/benchmark/report.py).
 const MOST = 8
@@ -29,7 +30,7 @@ export function History({ target, store, reread, batches, onOpen, onCompare, onD
           jsxs('div', {
             className: 'cs-bm-head',
             children: [
-              jsx('h3', { className: 'cs-bm-label', children: 'Earlier' }),
+              jsx('h3', { children: 'Earlier' }),
               jsx('span', { className: 'cs-bm-grow' }),
               jsx(Button, { disabled: deletion.busy || !chosen.length, onClick: askDelete, size: 'sm', variant: 'outline', children: chosen.length ? `Delete ${chosen.length}` : 'Delete' }),
               jsx(Button, { disabled: chosen.length < 2 || chosen.length > MOST, onClick: () => onCompare(chosen), size: 'sm', variant: 'outline', children: chosen.length > 1 ? `Compare ${chosen.length}` : 'Compare' })
@@ -37,32 +38,9 @@ export function History({ target, store, reread, batches, onOpen, onCompare, onD
           }),
           deletion.problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: deletion.problem }) : null,
           jsx('ol', {
+            className: 'cs-bm-cards',
             children: batches.map(batch =>
-              jsxs('li', {
-                children: [
-                  jsx('input', {
-                    'aria-label': `Choose ${batchTitle(batch)}, ${batchDate(batch)}`,
-                    checked: chosen.includes(batch.id),
-                    disabled: batch.state === 'running',
-                    onChange: () => tick(batch.id),
-                    type: 'checkbox'
-                  }),
-                  jsxs('button', {
-                    onClick: () => onOpen(batch.id),
-                    type: 'button',
-                    children: [
-                      jsx('b', { children: batchTitle(batch) }),
-                      jsx('span', { children: batchDate(batch) }),
-                      jsx('span', { className: 'cs-bm-grow' }),
-                      jsx('span', {
-                        className: 'cs-bm-state',
-                        'data-state': batch.state,
-                        children: batch.state === 'running' ? 'Running' : `${batch.runs.filter(run => run.state === 'finished').length} of ${batch.runs.length} finished`
-                      })
-                    ]
-                  })
-                ]
-              }, batch.id)
+              jsx(BatchCard, { batch, onOpen: () => onOpen(batch.id), onTick: () => tick(batch.id), store, target, ticked: chosen.includes(batch.id) }, batch.id)
             )
           }),
           deletion.dialog
