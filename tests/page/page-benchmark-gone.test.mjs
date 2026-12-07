@@ -1,5 +1,3 @@
-// A run that ends while a read of its chat is still out, the chat deleted in Hermes: the last read is refused first,
-// the earlier one after it, and what happened stays in the chat's place.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
