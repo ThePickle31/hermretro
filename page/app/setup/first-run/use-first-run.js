@@ -2,6 +2,7 @@ import { host, useCallback, useEffect, useRef, useState, useValue } from '#sdk'
 import { busyChats } from '#app/update/flow.js'
 import { routeRevisions, routingVisit } from '#app/routing.js'
 import { RPC_FIRST_RUN, RPC_INSTALL } from '#app/rpc.js'
+import { adopt } from './adopt.js'
 import { readFirstRun, requestAt } from './route.js'
 
 // A→B→A can be batched into one React update. Subscribe to the visit identity itself.
@@ -140,9 +141,7 @@ export function useFirstRun() {
   const reconciling = !current && snapshot?.state === 'ready'
   return { ...state, reconciling, state: gateway === 'open' || state.state === 'ready' ? state.state : 'offline', request, reload,
     binding: current ? live.current : null,
-    adopt: () => requestAt(state.shown, RPC_FIRST_RUN, {
-      action: 'adopt', session: state.data.session, snapshot: state.data.snapshot, adoptable: state.data.adoptable
-    }),
+    adopt: () => adopt(state.shown, state.data),
     cancel: async () => {
       const binding = live.current
       if (!binding || state.progress?.run_id !== binding.data.operation) throw new Error('This install changed.')

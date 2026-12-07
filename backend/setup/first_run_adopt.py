@@ -5,8 +5,13 @@ The record is written first and the marker second, so every state between them r
 
 from __future__ import annotations
 
-from ..system import file_identity, paths
-from . import first_run_profile, first_run_store as store, profile_publication as publication, studio_profile
+import json
+import os
+import secrets
+from contextlib import ExitStack, suppress
+
+from ..system import file_identity
+from . import first_run_profile, first_run_store as store, profile_publication as publication, studio_settings
 
 
 def proof(record, profile) -> str | None:
@@ -29,8 +34,13 @@ def proof(record, profile) -> str | None:
 
 def adopt(target, profiles, profile, record, params) -> None:
     shown = params.get("adoptable")
-    if params.get("snapshot") != profile["snapshot"] or shown is None or shown != proof(record, profile):
-        raise store.FirstRunError("SETUP_CHANGED", "The studio profile changed.")
+    if (
+        params.get("snapshot") != profile["snapshot"]
+        or params.get("session") != (record or {}).get("session")
+        or shown is None
+        or shown != proof(record, profile)
+    ):
+        raise _changed()
     incarnation = profile["marker"]["incarnation"]
     if not file_identity.same(record["profile"], profile["profile"]):
         if not file_identity.same(incarnation, profile["profile"]):
@@ -43,9 +53,34 @@ def adopt(target, profiles, profile, record, params) -> None:
 
 def _write_incarnation(target, profiles, incarnation) -> None:
     expected = publication.profile_entry(target, profiles)
-    if expected is None or not file_identity.same(file_identity.inode(expected), incarnation):
-        raise store.FirstRunError("SETUP_CHANGED", "The studio profile changed.")
-    with publication.open_profile(target, profiles, expected):
-        marker = first_run_profile.marker_at(target)
-        publication.require_entry(target, profiles, expected)
-        paths.write_json_atomic(target / studio_profile.MARKER, {**marker, "incarnation": incarnation}, indent=None)
+    if expected is None or file_identity.inode(expected) != incarnation:
+        raise _changed()
+    try:
+        with publication.open_profile(target, profiles, expected) as directory, ExitStack() as opened:
+            folder = first_run_profile.marker_folder(opened, directory)
+            marker = first_run_profile.marker_in(opened, folder)
+            _replace(
+                folder,
+                {**marker, "incarnation": incarnation},
+                lambda: publication.require_entry(target, profiles, expected),
+            )
+    except FileExistsError:
+        raise _changed() from None
+
+
+def _replace(folder, marker, check) -> None:
+    """Replace the marker inside its pinned folder, after ``check`` confirms the profile is still the one pinned."""
+    temporary = f".{studio_settings.MARKER.name}.{secrets.token_hex(16)}.tmp"
+    handle = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644, dir_fd=folder)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as writer:
+            writer.write(json.dumps(marker) + "\n")
+        check()
+        os.replace(temporary, studio_settings.MARKER.name, src_dir_fd=folder, dst_dir_fd=folder)
+    finally:
+        with suppress(FileNotFoundError):
+            os.unlink(temporary, dir_fd=folder)
+
+
+def _changed() -> store.FirstRunError:
+    return store.FirstRunError("SETUP_CHANGED", "The studio profile changed.")

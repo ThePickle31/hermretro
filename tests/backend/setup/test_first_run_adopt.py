@@ -9,12 +9,13 @@ from tests.backend.setup import test_first_run
 
 
 class Adopt(test_first_run.FirstRunFixture):
-    def move(self):
-        """The profile restored from a backup: the same path, a new inode."""
-        original = self.base / "backup"
+    def move(self, kept=None):
+        """The profile restored from a backup: the same path, a new inode. ``kept``: where the old folder goes."""
+        original = kept or self.base / "backup"
         self.target.rename(original)
         shutil.copytree(original, self.target, symlinks=True)
-        shutil.rmtree(original)
+        if kept is None:
+            shutil.rmtree(original)
 
     def restart(self):
         self.rpc = first_run.handler(self.ctx, self.doctor, self.ensure)
@@ -49,8 +50,9 @@ class Adopt(test_first_run.FirstRunFixture):
         view = self.rpc({})
         self.assertEqual(view["state"], "conflict")
         self.assertIsNotNone(view["adoptable"])
-        self.restart()
-        self.assertEqual(self.adopt()["state"], "ready")
+        self.assertEqual(self.adopt()["state"], "connect")
+        self.restart()  # the studio's plugin reloaded by the page, binding it to the adopted folder
+        self.assertEqual(self.rpc({})["state"], "ready")
         after = store.read()
         self.assertEqual(after["profile"], store.incarnation(self.target))
         self.assertEqual(after["adopted_from"], before["profile"])
@@ -113,6 +115,10 @@ class Adopt(test_first_run.FirstRunFixture):
         before = (marker.read_text(), store.record_path().read_text())
         self.assertEqual(self.adopt(view)["code"], "SETUP_CHANGED")
         self.assertEqual((marker.read_text(), store.record_path().read_text()), before)
+        view = self.rpc({})
+        for session in (None, "0" * 32):
+            self.assertEqual(self.adopt({**view, "session": session})["code"], "SETUP_CHANGED")
+            self.assertEqual((marker.read_text(), store.record_path().read_text()), before)
 
     def test_an_interrupted_adoption_reads_as_conflict_until_pressed_again(self):
         self.verified_session_studio()
@@ -135,15 +141,20 @@ class Adopt(test_first_run.FirstRunFixture):
     def test_a_folder_replaced_during_adoption_gets_no_write(self):
         self.verified_session_studio()
         self.move()
-        save = store.save
+        replace = first_run_adopt._replace
+        pinned = self.base / "pinned"
 
-        def save_then_replace(record):
-            save(record)
-            self.move()
+        def replace_after_swap(*args):
+            self.move(kept=pinned)
+            self.replacement = (self.target / studio_profile.MARKER).read_bytes()
+            replace(*args)
 
-        with mock.patch.object(first_run_adopt.store, "save", side_effect=save_then_replace):
+        with mock.patch.object(first_run_adopt, "_replace", side_effect=replace_after_swap):
             self.assertEqual(self.adopt()["code"], "SETUP_CHANGED")
-        self.assertNotEqual(self.marker()["incarnation"], store.incarnation(self.target))
+        self.assertEqual((self.target / studio_profile.MARKER).read_bytes(), self.replacement)
+        self.assertEqual(
+            [path.name for path in (pinned / studio_profile.MARKER).parent.iterdir()], [studio_profile.MARKER.name]
+        )
 
     def test_repair_from_another_profile_cannot_rebind_a_moved_studio(self):
         self.verified_legacy_studio()
