@@ -118,8 +118,11 @@ def update(args, hermes: list[str], tmp: Path, root: Path) -> int:
             )
         problems += _leftovers(plugin, fix)
         problems += registers_only_in_studio(run, root, studio)
-        # Registers the agent side as in the hermretro profile; the counts must still match plugin.yaml.
-        report = runner(hermes, tmp, {"HERMRETRO_EVERY_PROFILE": "1"}, fix)(root, "plugins", "validate", str(plugin))
+        # Registers the agent side as in the hermretro profile; the counts must still match plugin.yaml. From a home
+        # without the install: Hermes counts an enabled plugin's tools as built-in, so they would collide with themselves.
+        bare = tmp / "bare-home"
+        bare.mkdir()
+        report = runner(hermes, tmp, {"HERMRETRO_EVERY_PROFILE": "1"}, fix)(bare, "plugins", "validate", str(plugin))
         if "matches registrations" not in report or re.search(
             r"register\(\) did not|declared (tools|hooks) .*(undeclared|not)", report
         ):
