@@ -80,12 +80,13 @@ export function useModelStars(ctx) {
   return [stars, toggle]
 }
 
-/** The row of a session's provider: its slug, else a named endpoint's custom:<name>, else a display-name alias, which
- *  two rows can share. */
+/** The row of a session's provider: its slug, else for a named endpoint's custom:<name> that row, else one of its
+ *  display-name aliases, which two rows can share. */
 const sessionProvider = (providers, provider) =>
   providers.find(item => item.slug === provider) ??
-  providers.find(item => item.is_user_defined && `custom:${item.slug}` === provider) ??
-  providers.find(item => item.aliases?.includes(provider)) ??
+  (provider?.startsWith('custom:')
+    ? (providers.find(item => item.is_user_defined && `custom:${item.slug}` === provider) ?? providers.find(item => item.aliases?.includes(provider)))
+    : null) ??
   null
 
 /** `pending` is a change not yet confirmed by Hermes (held for the turn's end, or on its way): the panel shows it, so

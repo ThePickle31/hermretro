@@ -27,6 +27,9 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
       capabilities: { 'gpt-6.1-sol': { fast: true, reasoning: true }, 'gpt-6-sol-900k': { fast: true, reasoning: true } } },
     { slug: 'west', name: 'Custom:Sandbox', authenticated: true, is_user_defined: true, aliases: ['custom:sandbox', 'custom:west', 'west'], total_models: 1, models: ['script'] },
     { slug: 'sandbox', name: 'sandbox', authenticated: true, is_user_defined: true, aliases: ['custom:sandbox', 'sandbox'], total_models: 1, models: ['script'] },
+    { slug: 'openrouter', name: 'OpenRouter', authenticated: true, total_models: 1, models: ['script'] },
+    { slug: 'custom:openrouter', name: 'Router', authenticated: true, is_user_defined: true, aliases: ['custom:openrouter', 'custom:router', 'router'], total_models: 1, models: ['script'] },
+    { slug: 'lab', name: 'Off', authenticated: true, is_user_defined: true, aliases: ['custom:lab', 'custom:off', 'lab', 'off'], total_models: 1, models: ['x-1'] },
     { slug: 'off', name: 'Signed Out Co', authenticated: false, models: ['x-1'] }] })
   scenario.sets = []
   scenario.byMethod['config.set'] = params => { scenario.sets.push(params); return { key: params.key, value: params.value } }
@@ -51,11 +54,11 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   })
   await act(async () => { chip().dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   check('the panel has a rail of connected providers only, the current one\'s models, and the effort levels', () => {
-    assert.deepEqual([...pop().querySelectorAll('.cs-b-mp-prov .cs-b-mp-pname')].map(node => node.textContent), ['Claude Subscription', 'ChatGPT or Codex Subscription', 'Custom:Sandbox', 'sandbox'])
+    assert.deepEqual([...pop().querySelectorAll('.cs-b-mp-prov .cs-b-mp-pname')].map(node => node.textContent), ['Claude Subscription', 'ChatGPT or Codex Subscription', 'Custom:Sandbox', 'sandbox', 'OpenRouter', 'Router', 'Off'])
     assert.deepEqual([...pop().querySelectorAll('.cs-b-mp-row .cs-b-mp-label')].map(node => node.textContent), ['Claude Opus 5.5', 'Claude Sonnet 5.5', 'Claude Haiku 4.5'])
     // A provider without an official logo keeps its letters (two when another starts the same); ChatGPT or Codex
     // Subscription shows OpenAI's logo (page-build-logos.test.mjs).
-    assert.deepEqual([...pop().querySelectorAll('.cs-b-mp-prov')].map(node => node.firstChild.textContent || node.firstChild.dataset.brand), ['Cl', 'OpenAI', 'Cu', 'S'], 'providers starting with C get two letters')
+    assert.deepEqual([...pop().querySelectorAll('.cs-b-mp-prov')].map(node => node.firstChild.textContent || node.firstChild.dataset.brand), ['Cl', 'OpenAI', 'Cu', 'S', 'OpenRouter', 'R', 'Of'], 'providers starting with C get two letters')
     assert.equal(pop().querySelector('.cs-b-mp-prov[aria-pressed="true"]').getAttribute('aria-label'), 'Claude Subscription')
     assert.equal(pop().querySelector('.cs-b-mp-row[aria-selected="true"]').textContent, 'ClClaude Opus 5.51M')
     assert.match(pop().querySelector('.cs-b-mp-head').textContent, /^Claude Subscription· 3 models$/)
@@ -141,7 +144,13 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.equal(pop().querySelector('.cs-b-mp-prov[aria-pressed="true"]').getAttribute('aria-label'), 'sandbox')
     assert.deepEqual([...pop().querySelectorAll('.cs-b-mp-row[aria-selected="true"] .cs-b-mp-label')].map(node => node.textContent), ['Script'])
   })
-  // A provider that is no longer signed in.
+  // A legacy endpoint whose slug is custom:openrouter, listed after the built-in OpenRouter.
+  await act(async () => { emit({ type: 'session.info', session_id: 'rt-of-st-old', payload: { model: 'script', provider: 'custom:openrouter' } }) })
+  await settle()
+  check('a conversation on a legacy custom endpoint is that endpoint, not the built-in before it', () => {
+    assert.equal(pop().querySelector('.cs-b-mp-prov[aria-pressed="true"]').getAttribute('aria-label'), 'Router')
+  })
+  // A provider that is no longer signed in, though a custom endpoint's display name gives it the same alias.
   await act(async () => { emit({ type: 'session.info', session_id: 'rt-of-st-old', payload: { model: 'x-1', provider: 'off' } }) })
   await settle()
   check('a conversation on a signed-out provider says so on the button', () => {
