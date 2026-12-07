@@ -6,12 +6,12 @@ import { modelName, ProviderMark } from '#pages/build/index.js'
 import { CartridgeButton } from '#pages/games/index.js'
 import { STATES } from './numbers.js'
 
-/** The cover of a run that made a game (`benchmark_cover`), asked once: an ended run's files no longer change. */
-function useCover({ target, store, batch, run }) {
+/** A run's cover (`benchmark_cover`), kept once read: an ended run's files no longer change. */
+export function useCover({ target, store, batch, folder, enabled }) {
   const cover = useQuery({
-    enabled: Boolean(run.result && run.game?.made),
-    queryKey: [ID, 'benchmarkCover', target.key, store, batch, run.folder],
-    queryFn: () => target.call(RPC_BENCHMARK_COVER, { store, batch, run: run.folder }),
+    enabled,
+    queryKey: [ID, 'benchmarkCover', target.key, store, batch, folder],
+    queryFn: () => target.call(RPC_BENCHMARK_COVER, { store, batch, run: folder }),
     refetchOnWindowFocus: false,
     staleTime: Infinity,
     retry: 1
@@ -44,13 +44,13 @@ export function runLabels(runs, catalog) {
 }
 
 export function RunCart({ target, store, batch, run, label, onClick }) {
-  const cover = useCover({ target, store, batch, run })
   const made = Boolean(run.game?.made)
+  const cover = useCover({ target, store, batch, folder: run.folder, enabled: Boolean(run.result && made) })
   const waits = run.state === 'running' || run.state === 'waiting'
 
   return jsx(CartridgeButton, {
     className: made || run.state === 'running' ? '' : 'ghost',
-    image: cover ? { thumb: cover, cover: true } : null,
+    image: made && cover ? { thumb: cover, cover: true } : null,
     label,
     onClick,
     title: made ? (run.game.title ?? label) : waits ? STATES[run.state] : 'No game'

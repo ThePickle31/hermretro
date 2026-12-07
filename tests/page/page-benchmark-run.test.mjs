@@ -49,11 +49,12 @@ await runScenario(async helpers => {
     backend.batches = [{ ...batch(['stopped', 'not_run'], params.batch), state: 'stopped', stop: true }]
     return { ok: true, batch: backend.batches[0] }
   }
-  const box = () => document.querySelector('.cs-bm-run')
+  const box = () => document.querySelector('.cs-bm-models')
   const view = () => document.querySelector('.cs-bm-batch')
   const runButton = () => [...box().querySelectorAll('button')].find(node => node.textContent === 'Run')
   const stopButton = () => [...view().querySelectorAll('button')].find(node => node.textContent === 'Stop')
-  const rows = () => [...(view()?.querySelectorAll('.cs-bm-run-col') ?? [])].map(node => [node.querySelector('.cs-bm-model').textContent, node.querySelector('.cs-bm-state').textContent])
+  const lines = () => [...(view()?.querySelectorAll('.cs-bm-board .cs-bm-row:not(.head)') ?? [])]
+  const rows = () => lines().map(node => [node.querySelector('.cs-bm-model').textContent, node.querySelector('.cs-bm-state').textContent])
   const until = async (what, met) => {
     for (let turn = 0; turn < 100 && !met(); turn++) await settle()
     assert.ok(met(), what)
@@ -105,9 +106,11 @@ await runScenario(async helpers => {
     assert.deepEqual(rows(), [['Claude Opus 5.5', 'Working'], ['GPT-6.1 Sol', 'Waiting']])
     assert.match(view().querySelector('.cs-bm-top').textContent, /Running · 1 of 2/)
   })
-  check('a running batch shows no verdicts and no comparison', () => {
+  check('a running batch shows no verdicts, no ranks, no sorting and no tool calls', () => {
     assert.ok(!view().querySelector('.cs-bm-wins'), 'no verdicts')
-    assert.ok(!view().querySelector('.cs-bm-cell'), 'no rows')
+    assert.deepEqual(lines().map(row => row.querySelector('.cs-bm-rank').textContent), ['', ''])
+    assert.ok(!view().querySelector('.cs-bm-row.head button'), 'no sorting')
+    assert.ok(!view().querySelector('.cs-bm-kinds'), 'no tool calls')
   })
 
   await click('Stop', view())
@@ -115,6 +118,11 @@ await runScenario(async helpers => {
   check('Stop names the batch, and the batch says what each run became', () => {
     assert.equal(sent.stop[0].batch, '2026-12-04_11-00-02')
     assert.deepEqual(rows(), [['Claude Opus 5.5', 'Stopped'], ['GPT-6.1 Sol', 'Not run']])
+  })
+  check('a run that never ran is a row of dashes', () => {
+    const never = lines()[1]
+    assert.equal(never.dataset.state, 'not_run')
+    assert.deepEqual([...never.querySelectorAll('.cs-bm-measure b')].map(node => node.textContent), ['—', '—', '—', '—', '—'])
   })
 
   await click('‹ Benchmark', view())

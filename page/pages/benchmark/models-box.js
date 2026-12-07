@@ -30,7 +30,7 @@ function ModelChip({ pair, mark, provider, missing, onRemove }) {
 
 /** `kept` is the page's draft (draft.js) and `draft` what it holds now; `show({ lineups })` puts a new list on the
  *  page. `state.lineups` is null when the saved lineups cannot be read: the lineup stays, its saved bar goes off. */
-export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, reread, show }) {
+export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, reread, show, run }) {
   const lineups = state.lineups ?? []
   const { models, effort } = draft
   const change = useStoreChange({ call, store: state.store, reread })
@@ -97,49 +97,38 @@ export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, rere
   }
 
   return jsxs('div', {
-    className: 'cs-bm-box cs-bm-models',
+    className: 'cs-bm-models',
     children: [
       jsxs('div', {
-        className: 'cs-bm-head',
+        className: 'cs-bm-lineup',
         children: [
-          jsx('h3', { children: 'Models' }),
-          jsx('span', { className: 'cs-bm-count', children: models.length ? String(models.length) : null }),
-          jsx('span', { className: 'cs-bm-grow' }),
-          jsx('span', { className: 'cs-bm-label', id: 'cs-bm-effort', children: 'Effort' }),
-          jsx('div', {
-            'aria-labelledby': 'cs-bm-effort',
-            className: 'cs-bm-effort',
-            role: 'radiogroup',
-            children: EFFORTS.map(([key, label]) =>
-              jsx('button', { 'aria-checked': key === effort, onClick: () => kept.change({ effort: key }), role: 'radio', type: 'button', children: label }, key)
-            )
-          })
+          jsxs('h3', { children: ['Models', models.length ? jsx('b', { children: models.length }) : null] }),
+          jsxs('div', {
+            'aria-label': 'Lineup',
+            className: 'cs-bm-chips',
+            role: 'group',
+            children: [
+              ...models.map(pair =>
+                jsx(ModelChip, {
+                  mark: marks.get(pair.provider) ?? pair.provider.slice(0, 1).toUpperCase(),
+                  missing: !catalog.available(pair),
+                  onRemove: () => toggle(pair),
+                  pair,
+                  provider: catalog.providers.find(item => item.slug === pair.provider)
+                }, `${pair.provider}:${pair.model}`)
+              ),
+              jsxs(Button, {
+                'aria-expanded': open,
+                onClick: () => setOpen(!open),
+                size: 'sm',
+                variant: 'outline',
+                children: [jsx(Codicon, { name: open ? 'chevron-up' : 'add', size: 12 }), open ? 'Done' : 'Add models']
+              }, 'add')
+            ]
+          }),
+          open ? jsx(ModelPanel, { catalog, ctx, full: models.length >= LINEUP_MAX_MODELS, models, onToggle: toggle, settingsHere: target.here }) : null
         ]
       }),
-      jsxs('div', {
-        'aria-label': 'Lineup',
-        className: 'cs-bm-chips',
-        role: 'group',
-        children: [
-          ...models.map(pair =>
-            jsx(ModelChip, {
-              mark: marks.get(pair.provider) ?? pair.provider.slice(0, 1).toUpperCase(),
-              missing: !catalog.available(pair),
-              onRemove: () => toggle(pair),
-              pair,
-              provider: catalog.providers.find(item => item.slug === pair.provider)
-            }, `${pair.provider}:${pair.model}`)
-          ),
-          jsxs(Button, {
-            'aria-expanded': open,
-            onClick: () => setOpen(!open),
-            size: 'sm',
-            variant: 'outline',
-            children: [jsx(Codicon, { name: open ? 'chevron-up' : 'add', size: 12 }), open ? 'Done' : 'Add models']
-          })
-        ]
-      }),
-      open ? jsx(ModelPanel, { catalog, ctx, full: models.length >= LINEUP_MAX_MODELS, models, onToggle: toggle, settingsHere: target.here }) : null,
       jsx(SavedBar, {
         busy: change.busy,
         changed: chosen ? !sameModels(chosen.models, models) : true,
@@ -149,10 +138,21 @@ export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, rere
         onChoose: choose,
         onDelete: remove,
         onSave: save,
+        problem: change.problem,
         savable: models.length > 0,
-        what: 'lineup'
-      }),
-      change.problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: change.problem }) : null
+        what: 'lineup',
+        children: [
+          jsx('div', {
+            'aria-label': 'Effort',
+            className: 'cs-bm-effort',
+            role: 'radiogroup',
+            children: EFFORTS.map(([key, label]) =>
+              jsx('button', { 'aria-checked': key === effort, onClick: () => kept.change({ effort: key }), role: 'radio', type: 'button', children: label }, key)
+            )
+          }, 'effort'),
+          run
+        ]
+      })
     ]
   })
 }

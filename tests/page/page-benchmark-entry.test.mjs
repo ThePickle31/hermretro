@@ -40,7 +40,7 @@ await runScenario(async helpers => {
     return { ok: true, batch: older }
   }
   const view = () => document.querySelector('.cs-bm-batch')
-  const box = () => document.querySelector('.cs-bm-run')
+  const box = () => document.querySelector('.cs-bm-models')
   const until = async (what, met) => {
     for (let turn = 0; turn < 100 && !met(); turn++) await settle()
     assert.ok(met(), what)
@@ -91,7 +91,9 @@ await runScenario(async helpers => {
   await until('the running batch opens', () => Boolean(view()))
   check('a batch started while the page was away is opened on return, named by the start of its prompt', () => {
     assert.match(view().querySelector('.cs-bm-top').textContent, /Make a racing game with rain\..*Running · 1 of 3/)
-    assert.match(view().querySelector('.cs-bm-run-col').textContent, /Working2 min/)
+    const first = view().querySelector('.cs-bm-board .cs-bm-row:not(.head)')
+    assert.equal(first.querySelector('.cs-bm-state').textContent, 'Working')
+    assert.equal(first.querySelector('.cs-bm-measure b').textContent, '2 min')
   })
   check('no two runs of a batch share a name, however their providers are named', () => {
     assert.deepEqual([...view().querySelectorAll('.cs-cart')].map(node => node.getAttribute('aria-label')), ['qwen3 · lab-east · 1', 'qwen3 · lab-west', 'qwen3 · lab-test'])

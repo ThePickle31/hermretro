@@ -48,19 +48,10 @@ export function PromptBox({ state, kept, draft, call, reread, show }) {
     change.forget()
     kept.change(picked ? { prompt: picked.id, text: picked.text } : { prompt: null })
   }
-  const problem = change.problem || draft.problem
 
   return jsxs('div', {
-    className: 'cs-bm-box cs-bm-prompt',
+    className: 'cs-bm-prompt',
     children: [
-      jsx('textarea', {
-        'aria-label': 'Prompt',
-        maxLength: PROMPT_MAX_CHARACTERS,
-        onChange: event => kept.change({ text: event.target.value }),
-        placeholder: 'Describe the game to make',
-        rows: 6,
-        value: draft.text
-      }),
       jsx(SavedBar, {
         busy: change.busy,
         changed: chosen?.text !== draft.text,
@@ -69,10 +60,18 @@ export function PromptBox({ state, kept, draft, call, reread, show }) {
         onChoose: choose,
         onDelete: remove,
         onSave: save,
+        problem: change.problem || draft.problem,
         savable: Boolean(draft.text.trim()),
         what: 'prompt'
       }),
-      problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: problem }) : null
+      jsx('textarea', {
+        'aria-label': 'Prompt',
+        maxLength: PROMPT_MAX_CHARACTERS,
+        onChange: event => kept.change({ text: event.target.value }),
+        placeholder: 'Describe the game to make',
+        rows: 6,
+        value: draft.text
+      })
     ]
   })
 }
