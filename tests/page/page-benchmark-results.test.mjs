@@ -29,8 +29,8 @@ await runScenario(async helpers => {
       { state: 'finished', result: result({ seconds: 2040, cost: { usd: 9.42, status: 'estimated' }, tool_errors: 0, builds: 4, tools: { chromatic_rom_build: 4, write_file: 9, web_search: 2 }, tool_calls: 15 }), game: { title: 'Bolt Bounce', made: true, playable: true } },
       // Failed sooner and cheaper than both: it is nobody's best.
       { state: 'failed', result: result({ state: 'failed', seconds: 60, cost: { usd: null, status: 'unknown' }, error: 'The provider refused the request.', tools: {}, tool_errors: 0, builds: 0, tool_calls: 0 }), game: { title: null, made: false, playable: false } },
-      // Finished at once, for nothing, without making a game: it wins nothing either.
-      { state: 'finished', result: result({ seconds: 5, cost: { usd: 0, status: 'estimated' }, tools: {}, tool_errors: 0, builds: 0, tool_calls: 0 }), game: { title: null, made: false, playable: false } },
+      // Finished for nothing, without making a game: it wins nothing either.
+      { state: 'finished', result: result({ seconds: 300, cost: { usd: 0, status: 'estimated' }, tools: {}, tool_errors: 0, builds: 0, tool_calls: 0 }), game: { title: null, made: false, playable: false } },
       { state: 'incomplete', result: result({ state: 'incomplete', seconds: 600, cost: { usd: 3, status: 'estimated' }, error: 'The chat ended before its game was presented.', tools: {}, tool_errors: 0, builds: 0, tool_calls: 0 }), game: { title: 'Bolt Bounce', made: true, playable: true } }
     ].map((run, index) => ({ place: index + 1, folder: `0${index + 1}-x`, ...pairs[index], started: 1796378400, ...run }))
   }
@@ -63,6 +63,7 @@ await runScenario(async helpers => {
   const rows = () => [...view().querySelectorAll('.cs-bm-board .cs-bm-row:not(.head)')]
   const order = () => rows().map(row => row.querySelector('.cs-cart').getAttribute('aria-label'))
   const sorter = label => [...view().querySelectorAll('.cs-bm-row.head button')].find(node => node.textContent === label)
+  const sorted = () => [...view().querySelectorAll('[role="columnheader"]')].map(node => node.getAttribute('aria-sort'))
   const cells = label => {
     const column = [...view().querySelectorAll('.cs-bm-row.head > *')].slice(3).findIndex(node => node.textContent === label)
 
@@ -89,7 +90,7 @@ await runScenario(async helpers => {
     assert.equal(view().querySelector('.cs-bm-asked p').textContent, 'Make Bolt Bounce.')
     assert.deepEqual(
       [...view().querySelectorAll('.cs-bm-asked dl > div')].map(node => [node.querySelector('dt').textContent, node.querySelector('dd').textContent]),
-      [['Finished', '3 of 5'], ['Effort', 'High'], ['Time', '1 h 07 min'], ['Cost', '$25.22']]
+      [['Finished', '3 of 5'], ['Effort', 'High'], ['Time', '1 h 12 min'], ['Cost', '—']]
     )
   })
   check('the verdicts name only runs that finished with a game', () => {
@@ -99,20 +100,27 @@ await runScenario(async helpers => {
     )
   })
   check('the board ranks the runs that finished with a game by time, then the rest, a number not given last', () => {
-    assert.deepEqual(order(), ['Claude Opus 5.5', 'GPT-6.1 Sol', 'GPT-6 Luna', 'claude-sonnet-5-5 · anthropic', 'claude-sonnet-5-5 · Claude Subscription'])
+    assert.deepEqual(order(), ['Claude Opus 5.5', 'GPT-6.1 Sol', 'GPT-6 Luna', 'claude-sonnet-5-5 · Claude Subscription', 'claude-sonnet-5-5 · anthropic'])
     assert.deepEqual(rows().map(row => row.querySelector('.cs-bm-rank').textContent), ['1', '2', '', '', ''])
     assert.ok(sorter('Time').classList.contains('on'), 'sorted by time')
   })
+  check('the board is a table: a header per column, the sorted one said, and each row headed by its model', () => {
+    assert.equal(view().querySelector('.cs-bm-board').getAttribute('role'), 'table')
+    assert.deepEqual([...view().querySelectorAll('[role="columnheader"]')].map(node => node.textContent), ['', '', 'Model', 'Time', 'Cost', 'Tool calls', 'Mistakes', 'Builds', 'Your rating'])
+    assert.deepEqual(sorted(), [null, null, null, 'ascending', 'none', 'none', 'none', 'none', null])
+    assert.ok(rows().every(row => row.getAttribute('role') === 'row' && row.querySelectorAll(':scope > [role="cell"], :scope > [role="rowheader"]').length === row.children.length), 'every cell has its role')
+    assert.deepEqual(rows().map(row => row.querySelector('[role="rowheader"] .cs-bm-model').textContent), order())
+  })
   check('each column marks the best finished run, and a number Hermes did not give is a dash', () => {
-    assert.deepEqual(cells('Time'), [['22 min', true], ['34 min', false], ['10 min', false], ['5 s', false], ['1 min', false]])
-    assert.deepEqual(cells('Cost'), [['$12.80', false], ['$9.42', true], ['$3.00', false], ['$0.00', false], ['—', false]])
+    assert.deepEqual(cells('Time'), [['22 min', true], ['34 min', false], ['10 min', false], ['1 min', false], ['5 min', false]])
+    assert.deepEqual(cells('Cost'), [['$12.80', false], ['$9.42', true], ['$3.00', false], ['—', false], ['$0.00', false]])
     assert.deepEqual(cells('Builds'), [['1', true], ['4', false], ['0', false], ['0', false], ['0', false]])
   })
   check('a run that made no game says what Hermes said in place of its stars and Play, one that made a game keeps them', () => {
-    const failed = rows()[4]
+    const failed = rows()[3]
     assert.equal(failed.querySelector('.cs-bm-error').textContent, 'The provider refused the request.')
     assert.ok(!failed.querySelector('.cs-bm-stars'), 'no stars')
-    assert.deepEqual(rows().map(row => Boolean(row.querySelector('.cs-bm-stars'))), [true, true, true, true, false])
+    assert.deepEqual(rows().map(row => Boolean(row.querySelector('.cs-bm-stars'))), [true, true, true, false, true])
     assert.ok(!rows()[2].querySelector('.cs-bm-error') && [...rows()[2].querySelectorAll('button')].some(node => node.textContent === 'Play'), 'the run with a game keeps Play')
   })
   await press(sorter('Cost'))
@@ -121,9 +129,12 @@ await runScenario(async helpers => {
     assert.ok(sorter('Cost').classList.contains('on') && !sorter('Time').classList.contains('on'), 'sorted by cost')
   })
   await press(sorter('Cost'))
+  const highest = ['Claude Opus 5.5', 'GPT-6.1 Sol', 'GPT-6 Luna', 'claude-sonnet-5-5 · anthropic', 'claude-sonnet-5-5 · Claude Subscription']
   check('clicked again it turns round, and a number not given stays last', () => {
-    assert.deepEqual(order(), ['Claude Opus 5.5', 'GPT-6.1 Sol', 'GPT-6 Luna', 'claude-sonnet-5-5 · anthropic', 'claude-sonnet-5-5 · Claude Subscription'])
+    assert.deepEqual(order(), highest)
     assert.deepEqual(rows().map(row => row.querySelector('.cs-bm-rank').textContent), ['1', '2', '', '', ''])
+    assert.ok(sorter('Cost').classList.contains('on') && !sorter('Time').classList.contains('on'), 'still sorted by cost')
+    assert.deepEqual(sorted().slice(3, 5), ['none', 'descending'])
   })
   check('the tool calls are a row per kind of work, a column per model, a tool no kind names under Other', () => {
     assert.deepEqual(kinds(), [['Files and terminal', '40', '9', '', '', ''], ['Builds and playtests', '1', '4', '', '', ''], ['Other', '', '2', '', '', '']])
@@ -153,6 +164,11 @@ await runScenario(async helpers => {
   })
   await click('‹ Bolt Bounce', one())
   await until('back at the batch', () => Boolean(view()))
+  check('back from a run the batch is sorted and opened as it was left', () => {
+    assert.deepEqual(order(), highest)
+    assert.deepEqual(sorted().slice(3, 5), ['none', 'descending'])
+    assert.equal(view().querySelector('.cs-bm-kind button').getAttribute('aria-expanded'), 'true')
+  })
 
   await openRun('claude-sonnet-5-5 · Claude Subscription')
   await until('the run is open', () => Boolean(one()))

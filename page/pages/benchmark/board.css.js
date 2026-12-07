@@ -2,9 +2,11 @@ import { DISPLAY, MONO } from '#shared/styles/tokens.js'
 
 export const BOARD_CSS = `
 .cs-bm-lead { display: flex; flex-direction: column; gap: 12px; }
-.cs-bm-lead .cs-bm-top { flex-wrap: nowrap; gap: 10px; }
-.cs-bm-lead .cs-bm-top > :not(.cs-bm-grow) { flex: none; }
-.cs-bm-lead .cs-bm-top > .cs-title { flex: 0 1 auto; margin: 0 4px 0 2px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-bm-lead .cs-bm-top { gap: 10px; }
+.cs-bm-named { align-items: center; display: flex; flex: 1 1 0; gap: 10px; min-width: min(100%, 320px); }
+.cs-bm-named > * { flex: none; }
+.cs-bm-named .cs-title { flex: 0 1 auto; margin: 0 4px 0 2px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-bm-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; }
 .cs-bm-asked { align-items: center; border-block: 1px solid var(--ui-stroke-tertiary); display: flex; gap: 28px; justify-content: space-between; padding: 12px 2px; }
 .cs-bm-asked p { -webkit-box-orient: vertical; -webkit-line-clamp: 3; color: var(--ui-text-secondary); display: -webkit-box; font-size: 13.5px; line-height: 1.5; margin: 0; max-width: 68ch; overflow: hidden; white-space: pre-line; }
 .cs-bm-asked dl { display: flex; flex: none; gap: 28px; margin: 0; }
@@ -42,7 +44,8 @@ export const BOARD_CSS = `
 .cs-bm-measure.off u { background: color-mix(in srgb, var(--ui-text-primary) 16%, transparent); }
 .cs-bm-row .cs-bm-stars button { font-size: 15px; padding: 1px; }
 .cs-bm-row .cs-bm-stars [role=alert] { font-size: 11.5px; }
-.cs-bm-error { color: var(--ui-red); font-size: 12px; grid-column: span 2; line-height: 1.4; }
+.cs-bm-span { grid-column: span 2; }
+.cs-bm-error { color: var(--ui-red); font-size: 12px; line-height: 1.4; }
 .cs-bm-kinds { border-collapse: collapse; font-size: 13px; min-width: 100%; table-layout: fixed; width: calc(180px + var(--cs-bm-runs) * 120px); }
 .cs-bm-kinds th, .cs-bm-kinds td { font-weight: 400; padding: 3px 0 3px 8px; text-align: right; }
 .cs-bm-kinds th:first-child { padding-left: 0; text-align: left; width: 180px; }
@@ -55,4 +58,8 @@ export const BOARD_CSS = `
 .cs-bm-kinds td span { border-radius: 5px; color: var(--ui-text-primary); display: block; font: 12px ${MONO}; min-height: 24px; padding: 5px 9px; }
 .cs-bm-kind-tool code { color: var(--ui-text-tertiary); font: 11.5px ${MONO}; padding-left: 18px; }
 .cs-bm-kind-tool td span { color: var(--ui-text-secondary); min-height: 0; padding-block: 2px; }
+@container (max-width: 760px) {
+  .cs-bm-asked { align-items: stretch; flex-direction: column; gap: 12px; }
+  .cs-bm-asked dl { flex-wrap: wrap; gap: 12px 28px; }
+}
 `

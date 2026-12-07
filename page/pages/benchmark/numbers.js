@@ -92,11 +92,8 @@ export const soFar = (run, now) =>
   run.state === 'running' ? { ...run, result: { ...run.live, seconds: isNumber(run.started) ? Math.max(0, now / 1000 - run.started) : null } } : run
 
 export function totals(runs) {
-  const sum = metric => {
-    const values = runs.map(metric.of).filter(isNumber)
-
-    return values.length ? values.reduce((total, value) => total + value) : null
-  }
+  const started = runs.filter(run => !['waiting', 'not_run'].includes(run.state))
+  const sum = metric => (started.length && started.every(run => reported(metric, run) !== null) ? started.reduce((total, run) => total + metric.of(run), 0) : null)
 
   return { finished: runs.filter(run => run.state === 'finished').length, seconds: sum(METRICS[0]), usd: sum(METRICS[1]) }
 }

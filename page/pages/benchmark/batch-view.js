@@ -66,7 +66,7 @@ async function reveal(ctx, path) {
  *  opens one run and `onPlay(folder)` its game in the player; `refresh` reads the batch again; `again` is
  *  `{ off, requestFor(asked), started(batch) }`: whether a batch may start now, the id its start carries (the
  *  page's: the same start asked twice makes one batch) and what to tell the page when it has started. */
-export function BatchView({ ctx, target, store, batch, labels, catalog, marks, onBack, onDeleted, onPlay, onRun, refresh, reread, again }) {
+export function BatchView({ ctx, target, store, batch, labels, catalog, marks, arranged, onArrange, onBack, onDeleted, onPlay, onRun, refresh, reread, again }) {
   const change = useStoreChange({ call: target.call, store, reread })
   const deletion = useDeleteBatches({ target, store, reread, onDeleted })
   const busy = change.busy || deletion.busy
@@ -116,15 +116,24 @@ export function BatchView({ ctx, target, store, batch, labels, catalog, marks, o
           jsxs('div', {
             className: 'cs-bm-top',
             children: [
-              jsx(Button, { onClick: onBack, size: 'sm', variant: 'ghost', children: '‹ Benchmark' }),
-              jsx('h2', { className: 'cs-word cs-title', children: batchTitle(batch) }),
-              jsx('span', { className: 'cs-bm-note', children: batchDate(batch) }),
-              jsx('span', { className: 'cs-bm-grow' }),
-              jsx('span', { className: 'cs-bm-state', 'data-state': batch.state, children: running ? `Running · ${Math.min(done + 1, runs.length)} of ${runs.length}` : batch.state }),
-              running ? jsx(Button, { disabled: busy, onClick: stop, size: 'sm', variant: 'outline', children: 'Stop' }) : null,
-              running ? null : jsx(Button, { disabled: busy, onClick: exportBatch, size: 'sm', variant: 'outline', children: 'Export' }),
-              running ? null : jsx(Button, { disabled: busy, onClick: () => deletion.ask([batch.id], batchTitle(batch)), size: 'sm', variant: 'outline', children: 'Delete' }),
-              running ? null : jsx(Button, { disabled: busy || again.off, onClick: runAgain, size: 'sm', variant: 'default', children: 'Run again' })
+              jsxs('div', {
+                className: 'cs-bm-named',
+                children: [
+                  jsx(Button, { onClick: onBack, size: 'sm', variant: 'ghost', children: '‹ Benchmark' }),
+                  jsx('h2', { className: 'cs-word cs-title', children: batchTitle(batch) }),
+                  jsx('span', { className: 'cs-bm-note', children: batchDate(batch) })
+                ]
+              }),
+              jsxs('div', {
+                className: 'cs-bm-actions',
+                children: [
+                  jsx('span', { className: 'cs-bm-state', 'data-state': batch.state, children: running ? `Running · ${Math.min(done + 1, runs.length)} of ${runs.length}` : batch.state }),
+                  running ? jsx(Button, { disabled: busy, onClick: stop, size: 'sm', variant: 'outline', children: 'Stop' }) : null,
+                  running ? null : jsx(Button, { disabled: busy, onClick: exportBatch, size: 'sm', variant: 'outline', children: 'Export' }),
+                  running ? null : jsx(Button, { disabled: busy, onClick: () => deletion.ask([batch.id], batchTitle(batch)), size: 'sm', variant: 'outline', children: 'Delete' }),
+                  running ? null : jsx(Button, { disabled: busy || again.off, onClick: runAgain, size: 'sm', variant: 'default', children: 'Run again' })
+                ]
+              })
             ]
           }),
           jsx(Asked, { batch, runs: counted })
@@ -132,8 +141,8 @@ export function BatchView({ ctx, target, store, batch, labels, catalog, marks, o
       }),
       problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: problem }) : null,
       running ? null : jsx(Verdicts, { batch, labels, onRun, store, target }),
-      jsx(Board, { batch, catalog, labels, marks, onPlay, onRun, refresh, reread, running, runs: counted, store, target }),
-      running ? null : jsx(ToolTable, { labels, runs }),
+      jsx(Board, { batch, catalog, labels, marks, onPlay, onRun, onSort: sort => onArrange({ sort }), refresh, reread, running, runs: counted, sort: arranged.sort, store, target }),
+      running ? null : jsx(ToolTable, { labels, onOpen: open => onArrange({ open }), open: arranged.open, runs }),
       deletion.dialog
     ]
   })
