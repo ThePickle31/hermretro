@@ -95,7 +95,8 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
   const fallback = draft ? null : data // The draft value is also used to create the session.
   const shown = { model: pending?.model ?? value?.model ?? fallback?.model ?? null, provider: pending?.provider ?? value?.provider ?? fallback?.provider ?? null, effort: pending?.effort ?? value?.effort ?? '', fast: pending?.fast ?? value?.fast ?? false }
   const marks = useMemo(() => providerMarks(providers), [providers])
-  const current = providers.find(item => item.slug === shown.provider || item.aliases?.includes(shown.provider)) ?? null
+  // A named endpoint's session says custom:<name>; a display-name alias is the last resort, since two rows can share one.
+  const current = providers.find(item => item.slug === shown.provider || `custom:${item.slug}` === shown.provider) ?? providers.find(item => item.aliases?.includes(shown.provider)) ?? null
   const slug = current?.slug ?? shown.provider
   const signedOut = Boolean(data && shown.provider && !current && Array.isArray(data.providers))
   const caps = current?.capabilities?.[shown.model] ?? null
