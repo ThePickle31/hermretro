@@ -16,11 +16,19 @@ so the same start asked again makes no second batch, also after a visit to a bat
 opens its results, and two to eight ticked ones (never one that runs) are read side by side with Compare.
 
 **The views**, chosen in `benchmark-page.js` and held in page state: the setup, one batch (`batch-view.js`), one
-run (`run-view.js`), a run's game in the player (`play-view.js`) and batches side by side (`compare-view.js`). A batch shows a cartridge per model (`run-cart.js`: the game's cover from
-`benchmark_cover`, asked once for a run that made a game) with its state and its time and cost, counted from its
-start while it runs, and Stop until the batch has ended. Once ended it adds the verdicts, a row per number with the
-best marked, and the tools every model used (`numbers.js` decides all three: only runs that finished with a game
-and reported a number count, a reported zero included; what Hermes did not report is a dash). Every run of a batch
+run (`run-view.js`), a run's game in the player (`play-view.js`) and batches side by side (`compare-view.js`). A batch (`batch-view.js`) has its title, date and state over its prompt
+(clamped to three lines) and its totals: how many runs finished, the effort, and the time and cost over its runs.
+Under them the board (`board.js`): a row per run with its cartridge (`run-cart.js`: the game's cover from
+`benchmark_cover`, asked once for a run that made a game), its name, state and provider, each number over a bar (the
+best of a column in the accent), the owner's stars and Play; the whole row opens the run, and a run with an error shows
+what Hermes said in place of the stars and Play. While the batch runs the rows keep the lineup's order and show each
+run's numbers so far (`soFar`: its time counted from its start, the rest from `live`), and Stop stays until the batch
+has ended. Once ended it adds the verdicts as tiles over the board and ranks the runs that finished with a game
+(`boardOrder`: those first and the only ones ranked, then those that made a game, then the rest, a number Hermes did not
+report last), by Time at first, by the column clicked, turned round by a second click; and under it the tool calls
+(`tool-table.js`): a column per run, a row per kind of work (`tool-kinds.js`, "Other" for a tool no kind names), each
+opening to its tools. `numbers.js` decides the verdicts, the best and the order: only runs that finished with a game
+and reported a number count, a reported zero included; what Hermes did not report is a dash. Every run of a batch
 has a name no other shares (`runLabels`: the short name, and for runs whose names meet the whole model id, then the
 provider's name, its own id and last the run's place, until no two are alike). A run shows its numbers, its tokens,
 its tools and what Hermes said when it failed. While it runs they are its numbers so far (`live` of `benchmark_run`,
@@ -30,8 +38,8 @@ which never attaches), read every two seconds from where the last read ended and
 helper's work (`historyItems` and `workBlocks` from its front door), under the prompt. Nothing there can write to the
 chat. Once the run has ended the chat is read once more and stays.
 
-**What the owner does with an ended batch.** A rating (`stars.js`): five stars under each run that ended, in the
-batch and in the run; a star pressed is `benchmark_rate`, the chosen one pressed again takes the rating away.
+**What the owner does with an ended batch.** A rating (`stars.js`): five stars on the row of each run that ended in the
+batch, and in the run; a star pressed is `benchmark_rate`, the chosen one pressed again takes the rating away.
 Export (`benchmark_export`) writes the batch's `export.json` and shows it in the file manager, or copies its path
 when the page runs on another computer than Hermes. Run again starts a new batch from the batch's own prompt,
 models, effort and turn limit, with a request id of the page's (off while a batch runs), and opens it. In a run:
@@ -101,4 +109,4 @@ store is read again: the page reads again, and another store has its own draft a
 
 **Tabs:** none. **Events:** the gateway's `plugin.hermretro.benchmark`. **Slots:** none.
 
-**Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models, the effort and the lineups), `tests/page/page-benchmark-update.test.mjs` (a gateway from before the models, then the new one), `tests/page/page-benchmark-run.test.mjs` (Run, Stop and a batch while it runs), `tests/page/page-benchmark-results.test.mjs` (an ended batch and one run), `tests/page/page-benchmark-live.test.mjs` (a running run: its numbers so far and its chat read live), `tests/page/page-benchmark-entry.test.mjs` (a running batch opened on entry, a start's request id kept), `tests/page/page-benchmark-owner.test.mjs` (a rating, Run again, Export, Keep, a run's chat and steps, Compare).
+**Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models, the effort and the lineups), `tests/page/page-benchmark-update.test.mjs` (a gateway from before the models, then the new one), `tests/page/page-benchmark-run.test.mjs` (Run, Stop and a batch while it runs), `tests/page/page-benchmark-results.test.mjs` (an ended batch: its totals, verdicts, board and tool calls; and one run), `tests/page/benchmark-tool-kinds.test.mjs` (the kinds of work every tool falls under), `tests/page/page-benchmark-live.test.mjs` (a running run: its numbers so far and its chat read live), `tests/page/page-benchmark-entry.test.mjs` (a running batch opened on entry, a start's request id kept), `tests/page/page-benchmark-owner.test.mjs` (a rating, Run again, Export, Keep, a run's chat and steps, Compare).

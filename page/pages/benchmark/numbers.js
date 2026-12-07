@@ -60,9 +60,13 @@ export const METRICS = [
 
 const reported = (metric, run) => (isNumber(metric.of(run)) ? metric.of(run) : null)
 
+const standing = run => (run.state === 'finished' && run.game?.made ? 0 : run.game?.made ? 1 : 2)
+
+export const isRanked = run => standing(run) === 0
+
 /** The run with the lowest reported number for `metric` among those that finished with a game, or null. */
 export function best(metric, runs) {
-  const ranked = runs.filter(run => run.state === 'finished' && run.game?.made && reported(metric, run) !== null)
+  const ranked = runs.filter(run => isRanked(run) && reported(metric, run) !== null)
 
   return ranked.length ? ranked.reduce((lowest, run) => (metric.of(run) < metric.of(lowest) ? run : lowest)) : null
 }
@@ -73,6 +77,28 @@ export function share(metric, run, runs) {
   const value = reported(metric, run)
 
   return value === null || most === 0 ? 0 : value / most
+}
+
+export function boardOrder(runs, metric, down) {
+  const value = run => reported(metric, run)
+
+  return [...runs].sort(
+    (first, second) =>
+      standing(first) - standing(second) || (value(first) === null) - (value(second) === null) || (down ? value(second) - value(first) : value(first) - value(second))
+  )
+}
+
+export const soFar = (run, now) =>
+  run.state === 'running' ? { ...run, result: { ...run.live, seconds: isNumber(run.started) ? Math.max(0, now / 1000 - run.started) : null } } : run
+
+export function totals(runs) {
+  const sum = metric => {
+    const values = runs.map(metric.of).filter(isNumber)
+
+    return values.length ? values.reduce((total, value) => total + value) : null
+  }
+
+  return { finished: runs.filter(run => run.state === 'finished').length, seconds: sum(METRICS[0]), usd: sum(METRICS[1]) }
 }
 
 const VERDICTS = [

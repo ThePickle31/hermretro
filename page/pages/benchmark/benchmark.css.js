@@ -58,26 +58,13 @@ export const BENCHMARK_CSS = `
 .cs-bm-run-col > button:not(.cs-cart) { margin-top: 6px; }
 .cs-bm-top { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; }
 .cs-bm-top .cs-title { font-size: clamp(22px, 2.6cqi, 40px); }
-.cs-bm-wins { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); max-width: 860px; }
-.cs-bm-wins > div { background: var(--ui-bg-secondary); border: 1px solid var(--ui-stroke-secondary); border-radius: 10px; display: flex; flex-direction: column; gap: 5px; padding: 12px 14px; }
-.cs-bm-wins small, .cs-bm-facts small { color: var(--ui-text-tertiary); font: 700 10.5px/1 ${MONO}; letter-spacing: .08em; text-transform: uppercase; }
-.cs-bm-wins b { color: var(--ui-text-primary); font-size: 15px; }
-.cs-bm-wins span { color: var(--ui-accent); font: 700 13px/1 ${MONO}; }
+.cs-bm-facts small { color: var(--ui-text-tertiary); font: 700 10.5px/1 ${MONO}; letter-spacing: .08em; text-transform: uppercase; }
 .cs-bm-scroll { max-width: 100%; overflow-x: auto; padding-bottom: 6px; }
-.cs-bm-grid { border-collapse: separate; border-spacing: 18px 12px; margin: -12px -18px; }
-.cs-bm-grid th, .cs-bm-grid td { font-weight: 400; padding: 0; text-align: left; vertical-align: middle; }
-.cs-bm-grid thead th { max-width: 200px; min-width: 140px; vertical-align: top; width: 200px; }
-.cs-bm-grid tbody th { white-space: nowrap; }
 .cs-bm-run-col { align-items: flex-start; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-bottom: 8px; }
 .cs-bm-model { color: var(--ui-text-primary); font-size: 14px; font-weight: 700; margin-top: 6px; overflow-wrap: anywhere; }
 .cs-bm-by { align-items: center; color: var(--ui-text-tertiary); display: inline-flex; font-size: 12px; gap: 6px; }
-.cs-bm-cell { display: flex; flex-direction: column; gap: 5px; }
-.cs-bm-cell b { color: var(--ui-text-primary); font: 600 13px/1 ${MONO}; }
-.cs-bm-cell i { background: var(--ui-stroke-secondary); border-radius: 2px; display: block; height: 3px; min-width: 2px; }
-.cs-bm-cell.best b { color: var(--ui-accent); }
-.cs-bm-cell.best i { background: var(--ui-accent); }
 .cs-bm-tools, .cs-bm-kv { border-collapse: collapse; font-size: 12.5px; }
-.cs-bm-tools caption, .cs-bm-kv caption { padding-bottom: 8px; text-align: left; }
+.cs-bm-kv caption { padding-bottom: 8px; text-align: left; }
 .cs-bm-tools th, .cs-bm-tools td, .cs-bm-kv th, .cs-bm-kv td { border-top: 1px solid var(--ui-stroke-tertiary); color: var(--ui-text-secondary); font-weight: 400; padding: 5px 18px 5px 0; text-align: left; white-space: nowrap; }
 .cs-bm-tools thead th { border-top: 0; color: var(--ui-text-primary); font-weight: 600; }
 .cs-bm-tools thead td { border-top: 0; }
