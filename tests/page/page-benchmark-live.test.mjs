@@ -21,11 +21,18 @@ await runScenario(async helpers => {
   }
   const at = 1796528700
   // Hermes's pages by cursor: `after-N` reads page N, and an empty page (caught up) keeps the cursor where it is.
+  const described = JSON.stringify({ name: 'chromatic_rom_build', lines: Array.from({ length: 40 }, (_, index) => `line ${index + 1}`) })
   const pages = [
     [
       { row_kind: 'message', role: 'user', text: 'Make a cat platformer.', timestamp: at },
-      { row_kind: 'message', role: 'assistant', text: 'Laying out the rooftop tiles first.', timestamp: at + 1, tool_calls: [{ id: 'c1', function: { name: 'write_file', arguments: '{"path":"src/main.c"}' } }] },
-      { row_kind: 'message', role: 'tool', tool_call_id: 'c1', tool_name: 'write_file', text: '{"ok":true}', timestamp: at + 2 }
+      { row_kind: 'message', role: 'assistant', text: 'Laying out the rooftop tiles first.', reasoning: 'The roof needs tiles before the cat.', timestamp: at + 1, tool_calls: [{ id: 'c1', function: { name: 'write_file', arguments: '{"path":"src/main.c"}' } }] },
+      { row_kind: 'message', role: 'tool', tool_call_id: 'c1', tool_name: 'write_file', text: '{"ok":true}', timestamp: at + 2 },
+      { row_kind: 'message', role: 'assistant', text: '', timestamp: at + 5, tool_calls: [
+        { id: 'c2', function: { name: 'tool_describe', arguments: '{"name":"chromatic_rom_build"}' } },
+        { id: 'c3', function: { name: 'terminal', arguments: '{"command":"ls art"}' } }
+      ] },
+      { row_kind: 'message', role: 'tool', tool_call_id: 'c2', tool_name: 'tool_describe', text: described, timestamp: at + 6 },
+      { row_kind: 'message', role: 'tool', name: 'tool_call', tool_call_id: 'c4', args: { calls: [{ name: 'chromatic_game_info', arguments: { title: 'Rooftop Cat' } }] }, timestamp: at + 8 }
     ]
   ]
   const asked = []
@@ -54,9 +61,13 @@ await runScenario(async helpers => {
     const rows = page >= hermes.late && !hermes.ended ? [] : pages[page] ?? []
     return { session_id: params.session_id, rows, next_cursor: `after-${rows.length ? page + 1 : page}`, reset: !params.cursor }
   }
+  scenario.byMethod[rpc('benchmark_timeline')] = () => ({ ok: true, more: 0, errors: { chromatic_rom_build: 1 }, steps: [{ at: 4, tool: 'write_file', calls: 1, errors: 0, seconds: 1 }] })
   const view = () => document.querySelector('.cs-bm-batch')
   const one = () => document.querySelector('.cs-bm-one')
   const chat = () => one()?.querySelector('.cs-bm-chat')
+  const named = () => [...chat().querySelectorAll('.cs-b-tool-id')].map(node => node.textContent)
+  const reading = () => [...chat().querySelectorAll('.cs-bm-chat-head [role="radio"]')].map(node => [node.textContent, node.getAttribute('aria-checked')])
+  const lists = () => [...one().querySelectorAll('.cs-bm-side .cs-bm-list')].map(table => [table.querySelector('caption').textContent, [...table.querySelectorAll('tr')].map(row => [...row.children].map(cell => cell.textContent))])
   const until = async (what, met) => {
     for (let turn = 0; turn < 100 && !met(); turn++) await settle()
     assert.ok(met(), what)
@@ -77,22 +88,65 @@ await runScenario(async helpers => {
   await act(async () => { cart.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   await until('the chat has read its rows', () => Boolean(chat()?.querySelector('.cs-b-tool')))
   check('the run shows its numbers so far, its tokens and its tools', () => {
-    const facts = Object.fromEntries([...one().querySelectorAll('.cs-bm-facts > div')].map(node => [node.querySelector('small').textContent, node.querySelector('b').textContent]))
+    const facts = Object.fromEntries([...one().querySelectorAll('.cs-bm-hero .cs-bm-stats > div')].map(node => [node.querySelector('small').textContent, node.querySelector('b').textContent]))
     assert.equal(facts['Cost, estimated'], '$11.31')
     assert.deepEqual([facts['Model calls'], facts['Tool calls'], facts.Mistakes, facts.Builds], ['127', '7', '1', '3'])
     assert.match(facts.Time, /min|s/)
-    const tables = [...one().querySelectorAll('.cs-bm-kv')].map(table => [...table.querySelectorAll('tr')].map(row => [...row.children].map(cell => cell.textContent)))
-    assert.deepEqual(tables[0][1], ['Output', '159k'])
-    assert.deepEqual(tables[1], [['write_file', '4'], ['chromatic_rom_build', '3']])
+    assert.deepEqual([...one().querySelectorAll('.cs-bm-stats > .bad small')].map(node => node.textContent), ['Mistakes'], 'mistakes made are marked')
+    assert.deepEqual(lists().map(([label]) => label), ['Tokens', 'Tools'])
+    assert.deepEqual(lists()[0][1][1], ['Output', '159k'])
+    assert.deepEqual(lists()[1][1], [['write_file', '4'], ['rom_build', '3']])
   })
   check('the chat is the run\'s, read without a cursor first, with its prompt, replies and steps, and nothing to type in', () => {
     assert.deepEqual(asked.slice(0, 2), [{ session: 'local-run-1', cursor: null }, { session: 'local-run-1', cursor: 'after-1' }])
-    assert.equal(chat().querySelector('.cs-b-hp-task').textContent, 'PromptMake a cat platformer.')
+    assert.equal(chat().querySelector('.cs-b-user').textContent, 'Make a cat platformer.')
     assert.match(chat().textContent, /Laying out the rooftop tiles first\./)
-    assert.equal(chat().querySelectorAll('.cs-b-tool').length, 1)
     assert.ok(!one().querySelector('textarea, input[type="text"], [contenteditable="true"]'), 'no box to write in')
     assert.ok(![...one().querySelectorAll('button')].some(node => node.textContent === 'Open the chat'), 'not opened in the full chat while it runs')
   })
+
+  check('the chat opens Simple: the Build chat\'s own trace, without the steps it hides and without the thoughts', () => {
+    assert.deepEqual(reading(), [['Simple', 'true'], ['Technical', 'false']])
+    assert.deepEqual(named(), ['write_file', 'terminal', 'game_info'])
+    assert.equal(chat().querySelector('.cs-b-tool[data-state="running"] .cs-b-tool-id').textContent, 'terminal')
+    assert.ok(!/The roof needs tiles/.test(chat().textContent))
+    assert.ok(!chat().querySelector('.cs-bm-io'))
+  })
+
+  await click('Technical', chat())
+  const exchanges = () => [...chat().querySelectorAll('.cs-bm-io')]
+  const pair = (exchange, label) => [...exchange.querySelectorAll('.cs-bm-io-pair')].find(node => node.firstChild.textContent === label)
+  check('Technical shows every step and the model\'s thoughts and words', () => {
+    assert.deepEqual(reading(), [['Simple', 'false'], ['Technical', 'true']])
+    assert.deepEqual(named(), ['write_file', 'tool_describe', 'terminal', 'game_info'])
+    assert.equal(chat().querySelector('.cs-b-thought').textContent, 'The roof needs tiles before the cat.')
+    assert.match(chat().textContent, /Laying out the rooftop tiles first\./)
+  })
+  check('each step says what it sent and what came back, how long it took and how much', () => {
+    const [wrote, describe, command, card] = exchanges()
+    assert.deepEqual([...wrote.querySelector('.cs-bm-io-meta').children].map(node => node.textContent), ['write_file', 'took 1.0 s', 'returned 11 characters'])
+    assert.equal(pair(wrote, 'Sent').querySelector('pre').textContent, '{\n  "path": "src/main.c"\n}')
+    assert.equal(pair(wrote, 'Returned').querySelector('pre').textContent, '{\n  "ok": true\n}')
+    assert.equal(pair(describe, 'Sent').querySelector('pre').textContent, '{\n  "name": "chromatic_rom_build"\n}')
+    assert.equal(pair(command, 'Sent').querySelector('pre').textContent, '$ ls art')
+    assert.match(command.querySelector('.cs-bm-io-meta').textContent, /^terminalrunning/)
+    assert.ok(!pair(command, 'Returned'), 'nothing has come back yet')
+    assert.equal(pair(card, 'Sent').querySelector('pre').textContent, '{\n  "title": "Rooftop Cat"\n}', 'a tool row Hermes stores alone sends what its own row says')
+    assert.ok(!pair(card, 'Returned'), 'a row with no result says nothing came back')
+  })
+  const returned = () => pair(exchanges()[1], 'Returned')
+  check('a long result shows only its first lines until Show all', () => {
+    const shown = returned().querySelector('pre').textContent
+    assert.equal(shown.split('\n').length, 6)
+    assert.ok(shown.endsWith('…'))
+    assert.ok(!/line 40/.test(shown))
+  })
+  await click('Show all', returned())
+  check('Show all shows the whole result', () => {
+    assert.equal(returned().querySelector('pre').textContent, JSON.stringify(JSON.parse(described), null, 2))
+    assert.ok(![...returned().querySelectorAll('button')].length)
+  })
+  await click('Simple', chat())
 
   pages.push([{ row_kind: 'message', role: 'assistant', text: 'It builds. Playing the first level.', timestamp: at + 9 }])
   await clock.fire()
@@ -121,6 +175,11 @@ await runScenario(async helpers => {
     assert.match(chat().textContent, /Laying out the rooftop tiles first\..*It builds\..*Late reply 1\..*Late reply 12\./s)
     assert.ok([...one().querySelectorAll('button')].some(node => node.textContent === 'Open the chat'), 'the ended run offers its chat')
   })
+  await until('the mistakes by tool are read', () => lists().length === 3)
+  check('an ended run with a chat keeps its chat in place of what happened, and adds its mistakes by tool beside it', () => {
+    assert.ok(!one().querySelector('.cs-bm-steps'))
+    assert.deepEqual(lists()[2], ['Mistakes', [['rom_build', '1']]])
+  })
 
   // Hermes failing for a while as a finished run is opened: its chat is read again from where it got to, until it is
   // read to the end.
@@ -136,15 +195,17 @@ await runScenario(async helpers => {
     assert.equal(chat().textContent.match(/Late reply \d+\./g)?.length, 12)
   })
 
-  // Its chat deleted in Hermes: refused for good, it is not asked for again.
+  // Its chat deleted in Hermes: refused for good, it is not asked for again, and what happened shows in its place.
   await click('‹ Nous test · ', one())
   await until('back at the batch', () => Boolean(view()?.querySelector('.cs-cart')))
   hermes.deleted = true
   const deleted = asked.length
   await act(async () => { view().querySelector('.cs-cart').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
-  await until('the run is open again', () => Boolean(chat()))
+  await until('what happened shows in the chat\'s place', () => Boolean(one()?.querySelector('.cs-bm-under > .cs-bm-steps li')))
   for (let turn = 0; turn < 4; turn++) await clock.fire()
-  check('a finished run whose chat Hermes no longer has asks for it once', () => {
+  check('a finished run whose chat Hermes no longer has asks for it once and shows what happened instead', () => {
     assert.equal(asked.length - deleted, 1)
+    assert.ok(!chat())
+    assert.deepEqual([...one().querySelectorAll('.cs-bm-steps li')].map(row => [...row.children].map(part => part.textContent)), [['0:04', 'Wrote a file']])
   })
-}, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun', 'benchmarkCover'] })
+}, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun', 'benchmarkCover', 'benchmarkTimeline'] })

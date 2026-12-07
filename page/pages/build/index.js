@@ -28,12 +28,17 @@ export { buildShowing, isBuildSession } from './chat/store.js'
 // The model panel's parts, for a page that picks models of its own (Benchmark).
 export { connectProvider, ModelList, ProviderRail, STARRED, starKey, useModelRows } from './composer/model-list.js'
 export { EFFORTS, modelName, providerMarks } from './composer/model-names.js'
+// A radio group's keys (one Tab stop, arrows pick), for a page with a choice of its own (Benchmark).
+export { radioProps } from './composer/model-settings.js'
 // A tool's name in words and a stored chat opened in Hermes, for a page that lists another chat's steps (Benchmark).
 export { openInFullChat } from './chat/actions.js'
 export { stepWords } from './transcript/step-words.js'
 // Another chat's stored messages drawn as the Build chat draws its work (a benchmark run's chat, read live).
 export { historyItems } from './chat/history.js'
-export { workBlocks } from './transcript/work-blocks.js'
+export { deriveTurns, turnParts } from './transcript/turns.js'
+export { Said, TraceRow, Worked } from './transcript/worked.js'
+export { StepRow } from './transcript/step-row.js'
+export { AgentText } from './transcript/reply.js'
 export { useModelStars } from './composer/model-picker.js'
 export { ProviderMark } from './composer/provider-logo.js'
 export { createBuildPlayerVisit } from './player/use-inline-player.js'

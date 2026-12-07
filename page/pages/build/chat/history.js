@@ -41,8 +41,10 @@ function matchingStep(occurrence, call, index, count) {
 /** The transcript as the gateway stores it, in the Build page's shape: turns end with an `end` item
  *  (from the timestamps, so "Worked for…" shows how long each one took). `running`: its last turn still runs.
  *  `display`: Hermes's display rows of the same messages, where the resume gave them. A thought comes back held:
- *  kept, and not drawn until Hermes says this session's reasoning shows (`settleThoughts` in chat/store.js). */
-export function historyItems(messages, running = false, display = null) {
+ *  kept, and not drawn until Hermes says this session's reasoning shows (`settleThoughts` in chat/store.js).
+ *  `exchanges`: each step also keeps what it sent and what came back whole (`sent`, `returned`), for a reader that
+ *  shows them; a chat kept in the page's memory leaves them out. */
+export function historyItems(messages, running = false, display = null, exchanges = false) {
   const items = []
   const shown = displayRows(display)
   const tools = new Map()
@@ -66,6 +68,10 @@ export function historyItems(messages, running = false, display = null) {
   const addTool = (call, at) => {
     const tool = { id: `history-${stepCount++}`, gatewayId: call.id, name: call.name, args: stepArgs(call.args), report: reportOf(call.name, call.args), state: call.name === ROM_BUILD_TOOL ? 'unknown' : 'done', startedAt: at }
     const last = items[items.length - 1]
+
+    if (exchanges) {
+      tool.sent = call.args
+    }
 
     if (last?.kind === 'tools') {
       last.tools.push(tool)
@@ -149,6 +155,10 @@ export function historyItems(messages, running = false, display = null) {
 
           step.args = step.args ?? stepArgs(inner.args)
 
+          if (exchanges) {
+            step.sent = step.sent ?? inner.args
+          }
+
           return step
         })
       }
@@ -165,6 +175,10 @@ export function historyItems(messages, running = false, display = null) {
         }
 
         if (payload) {
+          if (exchanges) {
+            step.returned = payload
+          }
+
           step.info = stepInfo(step.name, payload, exactCall) ?? step.info
 
           if (failed) {

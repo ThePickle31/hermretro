@@ -34,7 +34,7 @@ with `shell.go('build', game.id)`.
 **Starts with the plugin** (`register`): `watchBuildChats(ctx)`, the gateway listeners that keep a conversation
 streaming while the page is closed, and `restoreNewGameDraft(ctx)`, the New Game box's kept draft.
 
-**Other pages use:** the model panel's parts (`composer/model-list.js`, `composer/model-names.js`, the starred models, `ProviderMark`), from the front door: the Benchmark page picks its models with them.
+**Other pages use:** the model panel's parts (`composer/model-list.js`, `composer/model-names.js`, the starred models, `ProviderMark`), from the front door: the Benchmark page picks its models with them. It draws a run's chat with the chat's own parts (`historyItems`, whose steps also keep the arguments they sent as `sent` and what came back as `returned`; `deriveTurns`, `turnParts`, `Worked`, `TraceRow`, `Said`, `StepRow`, `AgentText`) and switches its readings with the model panel's `radioProps`, also from the front door.
 
 **Uses from other pages:** `#pages/games/index.js` (game states, and the `Cartridge` of the New Game shelf), `#app/setup/index.js` (creating the studio
 profile).
@@ -84,7 +84,7 @@ what it was.
 | A turn's group (each spawn's helpers keyed by its step, oldest spawn first; live state, completions by delegation or unit id, result, refusals; a live helper joins the newest spawn that matches it, by the id a spawn named it with, never a refused task); a spawn nothing is known about keeps its step row | `transcript/helpers/helper-groups.js` |
 | The group, row, card, completion row, waiting line and their words | `transcript/helpers/` (`HELPERS_CSS`) |
 | The panel, one per helper: its transcript read again every few seconds while it works (a failed read too; only a Hermes without the read stops it), from the start after a reconnect | `helper-panel.js` (`HELPER_PANEL_CSS`) |
-| Its replies and steps in runs, drawn as the Build chat draws them (also a benchmark run's chat, through the front door) | `transcript/work-blocks.js` |
+| Its replies and steps in runs, drawn as the Build chat draws them | `transcript/work-blocks.js` |
 
 Every one of these calls failing (an older Hermes) leaves today's step row and no panel transcript.
 
