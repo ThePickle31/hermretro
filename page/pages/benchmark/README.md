@@ -19,7 +19,7 @@ so the same start asked again makes no second batch, also after a visit to a bat
 its state (Running, Stopped, else how many of its runs finished); it opens its results, and its tick box, in its
 own place beside the strip, chooses it for Delete and Compare (two to eight, never one that runs). A cartridge shows
 its run's cover (`benchmark_cover`, under the key the batch's cartridges use, so they read it from there), kept once read,
-for a run that has ended, while its card is on screen; a run without one is a ghost. A batch's own cartridge shows a
+for a run that started and has ended, while its card is on screen; a run without one is a ghost. A batch's own cartridge shows a
 cover only for a run that made a game.
 
 **The views**, chosen in `benchmark-page.js` and held in page state: the setup, one batch (`batch-view.js`), one

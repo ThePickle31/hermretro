@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 4f65362db7e4467a11fd281abfc780b00d755e59b47a9d68bef8ac456955af92
- * body: sha256 acef607c8d530bc6cbe4c71b1311ccca3fbf9e690c1e11031afc58bb25e82ff9
+ * sources: sha256 b13b544773a2ef8bfce96febcbe3ede44d978a2d7ed757d3803e692385c372b1
+ * body: sha256 1b527288479eb3272a77c91213b185de440f233497e3c9a82adc27050df01ba5
  */
 var ay=Object.defineProperty;var o=(e,t)=>ay(e,"name",{value:t,configurable:!0});import{atom as we,Button as q,Codicon as W,CopyButton as pi,Dialog as Gt,DialogContent as Wt,DialogFooter as vt,DialogHeader as kt,DialogTitle as Kt,host as T,Input as fi,ListRow as Bu,MessageTextContent as ss,
 PALETTE_AREA as Ru,randomUuid as In,ROUTES_AREA as Mu,SandboxedFrame as Pu,ScrollArea as Tu,SegmentedControl as Ou,SIDEBAR_NAV_AREA as Iu,Tip as lt,useQuery as he,useQueryClient as Ie,useTheme as Du,useValue as re}from"@hermes/plugin-sdk";
@@ -3735,12 +3735,12 @@ cs-bm-scroll",children:h("table",{className:"cs-bm-tools cs-bm-models",children:
 col",children:f.label},f.key)),a("th",{scope:"col",children:"Your rating"})]})}),a("tbody",{children:d.map(f=>h("tr",{children:[a("th",{scope:"row",children:a("div",{className:"cs-bm-run-col",children:a(
 $o,{catalog:n,label:u.get(f.key),marks:i,run:f.run})})}),a("td",{children:`${at(f.finished)} of ${at(f.runs)}`}),...Ct.map(g=>a("td",{className:Xk(d,g.key)===f?"best":"",children:f.values[g.key]===null?
 "—":g.show(f.values[g.key])},g.key)),a("td",{children:f.rating===null?"—":`${f.rating.toFixed(1)} ★`})]},f.key))})]})})]}):[m,p?a("p",{className:"cs-bm-note",role:"alert",children:p},"note"):a(ze,
-{quiet:!0,children:"Reading the batches…"},"wait")]}o(S0,"CompareView");function Zk({target:e,store:t,batch:r,run:n,onScreen:i}){let s=n.state!=="running"&&n.state!=="waiting",l=eu({target:e,store:t,batch:r,folder:n.folder,enabled:i&&s}),{name:c}=Ze(n.model);return a(yn,{
-className:l?"":"ghost",disabled:!0,image:l?{thumb:l,cover:!0}:null,label:c,title:c})}o(Zk,"StripCart");function N0({target:e,store:t,batch:r,ticked:n,onTick:i,onOpen:s}){let[l,c]=ba(),d=Ot(r),u=Mn(r),
-p=r.runs.filter(g=>g.state==="finished").length,m=r.state==="finished"&&p<r.runs.length?"incomplete":r.state,f=r.state==="running"?"Running":r.state==="stopped"?ti.stopped:`${p} of ${r.runs.length} fi\
-nished`;return h("li",{className:"cs-bm-card",ref:l,children:[a("input",{"aria-label":`Choose ${d}, ${u}`,checked:n,disabled:r.state==="running",onChange:i,type:"checkbox"}),h("button",{className:"cs-\
-bm-open",onClick:s,type:"button",children:[a("b",{children:d}),a("span",{children:u}),a("span",{className:"cs-bm-state","data-state":m,children:f})]}),a("span",{"aria-hidden":!0,className:"cs-bm-strip",
-children:r.runs.map(g=>a(Zk,{batch:r.id,onScreen:c,run:g,store:t,target:e},g.folder))})]})}o(N0,"BatchCard");var Jk=8;function C0({target:e,store:t,reread:r,batches:n,onOpen:i,onCompare:s,onDeleted:l}){let[c,d]=M([]),u=c.filter(g=>n.some(b=>b.id===g&&b.state!=="running")),p=o(g=>d(u.includes(g)?u.filter(b=>b!==
+{quiet:!0,children:"Reading the batches…"},"wait")]}o(S0,"CompareView");function Zk({target:e,store:t,batch:r,run:n,onScreen:i}){let s=!["waiting","running","not_run"].includes(n.state),l=eu({target:e,store:t,batch:r,folder:n.folder,enabled:i&&s}),{name:c}=Ze(n.model);return a(
+yn,{className:l?"":"ghost",disabled:!0,image:l?{thumb:l,cover:!0}:null,label:c,title:c})}o(Zk,"StripCart");function N0({target:e,store:t,batch:r,ticked:n,onTick:i,onOpen:s}){let[l,c]=ba(),d=Ot(r),u=Mn(
+r),p=r.runs.filter(g=>g.state==="finished").length,m=r.state==="finished"&&p<r.runs.length?"incomplete":r.state,f=r.state==="running"?"Running":r.state==="stopped"?ti.stopped:`${p} of ${r.runs.length}\
+ finished`;return h("li",{className:"cs-bm-card",ref:l,children:[a("input",{"aria-label":`Choose ${d}, ${u}`,checked:n,disabled:r.state==="running",onChange:i,type:"checkbox"}),h("button",{className:"\
+cs-bm-open",onClick:s,type:"button",children:[a("b",{children:d}),a("span",{children:u}),a("span",{className:"cs-bm-state","data-state":m,children:f})]}),a("span",{"aria-hidden":!0,className:"cs-bm-st\
+rip",children:r.runs.map(g=>a(Zk,{batch:r.id,onScreen:c,run:g,store:t,target:e},g.folder))})]})}o(N0,"BatchCard");var Jk=8;function C0({target:e,store:t,reread:r,batches:n,onOpen:i,onCompare:s,onDeleted:l}){let[c,d]=M([]),u=c.filter(g=>n.some(b=>b.id===g&&b.state!=="running")),p=o(g=>d(u.includes(g)?u.filter(b=>b!==
 g):[...u,g]),"tick"),m=ul({target:e,store:t,reread:r,onDeleted:o(g=>{d(b=>b.filter(w=>!g.includes(w))),l(g)},"onDeleted")}),f=o(()=>{let g=u.length===1?n.find(b=>b.id===u[0]):null;m.ask(u,g?Ot(g):`${u.
 length} batches`)},"askDelete");return n.length?h("section",{className:"cs-bm-history",children:[h("div",{className:"cs-bm-head",children:[a("h3",{children:"Earlier"}),a("span",{className:"cs-bm-grow"}),
 a(q,{disabled:m.busy||!u.length,onClick:f,size:"sm",variant:"outline",children:u.length?`Delete ${u.length}`:"Delete"}),a(q,{disabled:u.length<2||u.length>Jk,onClick:o(()=>s(u),"onClick"),size:"sm",variant:"\
