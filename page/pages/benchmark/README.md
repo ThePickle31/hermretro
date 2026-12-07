@@ -20,8 +20,8 @@ run (`run-view.js`), a run's game in the player (`play-view.js`) and batches sid
 (clamped to three lines) and its totals: how many runs finished, the effort, and the time and cost over its runs.
 Under them the board (`board.js`): a row per run with its cartridge (`run-cart.js`: the game's cover from
 `benchmark_cover`, asked once for a run that made a game), its name, state and provider, each number over a bar (the
-best of a column in the accent), the owner's stars and Play; the whole row opens the run, and a run with an error shows
-what Hermes said in place of the stars and Play. While the batch runs the rows keep the lineup's order and show each
+best of a column in the accent), the owner's stars and Play; the whole row opens the run, and a run that made no game
+shows what Hermes said, when it said something, in place of the stars and Play. While the batch runs the rows keep the lineup's order and show each
 run's numbers so far (`soFar`: its time counted from its start, the rest from `live`), and Stop stays until the batch
 has ended. Once ended it adds the verdicts as tiles over the board and ranks the runs that finished with a game
 (`boardOrder`: those first and the only ones ranked, then those that made a game, then the rest, a number Hermes did not

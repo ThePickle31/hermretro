@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 36daf22bd0c6a2fbd2dd34a7ef52ef55ac3dd65bdfba2ae6a1b5ca5a74f7e50f
- * body: sha256 458de6b107a737cb57045c1cdcd2da6bf24a0061c67f296b515224df0494d646
+ * sources: sha256 a44e24943fc4538bb93248758bb5719563d456a91b7dc5fe298a928afc490dda
+ * body: sha256 f2c5462d1c1fa76042cef0a93c2d27f9cb21e18c730e7cb0e023b11c6dc1e39a
  */
 var FA=Object.defineProperty;var o=(e,t)=>FA(e,"name",{value:t,configurable:!0});import{atom as ye,Button as D,Codicon as G,CopyButton as si,Dialog as Gt,DialogContent as Wt,DialogFooter as vt,DialogHeader as kt,DialogTitle as Kt,host as P,Input as ii,ListRow as yu,MessageTextContent as es,
 PALETTE_AREA as wu,randomUuid as Pr,ROUTES_AREA as vu,SandboxedFrame as ku,ScrollArea as Ku,SegmentedControl as Eu,SIDEBAR_NAV_AREA as Su,Tip as lt,useQuery as xe,useQueryClient as Ie,useTheme as Nu,useValue as te}from"@hermes/plugin-sdk";
@@ -3681,13 +3681,13 @@ note",role:"alert",children:c.problem}):null]})}o(ol,"Stars");var c0=o(e=>e.stop
 a("b",{children:e.show(e.of(t))}),a("i",{children:a("u",{style:{width:`${Math.round(r0(e,t,n)*100)}%`}})})]})}o(Ak,"Measure");function yk({sort:e,running:t,onSort:n}){return g("div",{className:"cs-bm-\
 row head",children:[a("span",{}),a("span",{}),a("span",{children:"Model"}),...Ct.map(r=>t?a("span",{children:r.label},r.key):g("button",{className:r.key===e.key?"on":"",onClick:o(()=>n(r.key),"onClick"),
 type:"button",children:[r.label,r.key===e.key?a(G,{name:e.down?"arrow-down":"arrow-up",size:11}):null]},r.key)),a("span",{children:t?"":"Your rating"}),a("span",{})]})}o(yk,"Head");function wk({target:e,
-store:t,batch:n,run:r,label:s,running:i,refresh:l,reread:c,onPlay:d}){let u=r.result?.error;return u?a("span",{className:"cs-bm-error",children:u}):[a("span",{onClick:c0,children:!i&&r.result?a(ol,{batch:n.
-id,label:s,refresh:l,reread:c,run:r,store:t,target:e}):null},"stars"),a("span",{onClick:c0,children:r.game?.playable?a(Vs,{onClick:o(()=>d(r.folder),"onClick")}):null},"play")]}o(wk,"After");function d0({
-target:e,store:t,batch:n,runs:r,labels:s,catalog:i,marks:l,running:c,onRun:d,onPlay:u,refresh:p,reread:m}){let[f,h]=M({key:"time",down:!1}),b=Ct.find(A=>A.key===f.key),w=c?r:o0(r,b,f.down),x=new Map(Ct.
-map(A=>[A.key,c?null:Vd(A,r)]));return g("div",{className:"cs-bm-board",children:[a(yk,{onSort:o(A=>h(K=>({key:A,down:K.key===A&&!K.down})),"onSort"),running:c,sort:f}),...w.map((A,K)=>g("div",{className:"\
-cs-bm-row","data-state":A.state,onClick:o(()=>d(A.folder),"onClick"),children:[a("span",{className:"cs-bm-rank",children:!c&&tl(A)?K+1:""}),a(Vo,{batch:n.id,label:s.get(A.folder),run:A,store:t,target:e}),
-g("div",{className:"cs-bm-who",children:[a(Qo,{catalog:i,label:s.get(A.folder),marks:l,run:A}),a(rl,{run:A})]}),...Ct.map(y=>a(Ak,{metric:y,off:!c&&!tl(A),run:A,runs:r,top:x.get(y.key)===A},y.key)),a(
-wk,{batch:n,label:s.get(A.folder),onPlay:u,refresh:p,reread:m,run:A,running:c,store:t,target:e})]},A.folder))]})}o(d0,"Board");function sl({target:e,store:t,reread:n,onDeleted:r}){let s=Bt({call:e.call,store:t,reread:n}),[i,l]=M(null),c=o(async()=>{let{ids:u}=i;l(null);let p=await s.ask(Ou,{batches:u});p&&r(p.deleted)},"remov\
+store:t,batch:n,run:r,label:s,running:i,refresh:l,reread:c,onPlay:d}){let u=r.result?.error;return u&&!r.game?.made?a("span",{className:"cs-bm-error",children:u}):[a("span",{onClick:c0,children:!i&&r.
+result?a(ol,{batch:n.id,label:s,refresh:l,reread:c,run:r,store:t,target:e}):null},"stars"),a("span",{onClick:c0,children:r.game?.playable?a(Vs,{onClick:o(()=>d(r.folder),"onClick")}):null},"play")]}o(
+wk,"After");function d0({target:e,store:t,batch:n,runs:r,labels:s,catalog:i,marks:l,running:c,onRun:d,onPlay:u,refresh:p,reread:m}){let[f,h]=M({key:"time",down:!1}),b=Ct.find(A=>A.key===f.key),w=c?r:o0(
+r,b,f.down),x=new Map(Ct.map(A=>[A.key,c?null:Vd(A,r)]));return g("div",{className:"cs-bm-board",children:[a(yk,{onSort:o(A=>h(K=>({key:A,down:K.key===A&&!K.down})),"onSort"),running:c,sort:f}),...w.map(
+(A,K)=>g("div",{className:"cs-bm-row","data-state":A.state,onClick:o(()=>d(A.folder),"onClick"),children:[a("span",{className:"cs-bm-rank",children:!c&&tl(A)?K+1:""}),a(Vo,{batch:n.id,label:s.get(A.folder),
+run:A,store:t,target:e}),g("div",{className:"cs-bm-who",children:[a(Qo,{catalog:i,label:s.get(A.folder),marks:l,run:A}),a(rl,{run:A})]}),...Ct.map(y=>a(Ak,{metric:y,off:!c&&!tl(A),run:A,runs:r,top:x.get(
+y.key)===A},y.key)),a(wk,{batch:n,label:s.get(A.folder),onPlay:u,refresh:p,reread:m,run:A,running:c,store:t,target:e})]},A.folder))]})}o(d0,"Board");function sl({target:e,store:t,reread:n,onDeleted:r}){let s=Bt({call:e.call,store:t,reread:n}),[i,l]=M(null),c=o(async()=>{let{ids:u}=i;l(null);let p=await s.ask(Ou,{batches:u});p&&r(p.deleted)},"remov\
 e"),d=a(Gt,{open:!!i,onOpenChange:o(u=>{u||l(null)},"onOpenChange"),children:i?g(Wt,{children:[a(kt,{children:a(Kt,{children:`Delete ${i.title}?`})}),a(vt,{children:[a(D,{onClick:o(()=>{c()},"onClick"),
 size:"sm",variant:"destructive",children:"Delete"},"delete"),a(D,{onClick:o(()=>l(null),"onClick"),size:"sm",variant:"outline",children:"Cancel"},"cancel")]})]}):null});return{ask:o((u,p)=>l({ids:u,title:p}),
 "ask"),dialog:d,busy:s.busy,problem:s.problem}}o(sl,"useDeleteBatches");var u0="Other",p0=[["Guides",/^(skill_view|skills_list|tool_describe|tool_search)$/],["Project",/^chromatic_(project_\w+|session_status|game_info|settings_update|engine_field_\w+|world_dependencies)$/],

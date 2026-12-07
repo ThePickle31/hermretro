@@ -41,7 +41,7 @@ function Head({ sort, running, onSort }) {
 function After({ target, store, batch, run, label, running, refresh, reread, onPlay }) {
   const error = run.result?.error
 
-  if (error) {
+  if (error && !run.game?.made) {
     return jsx('span', { className: 'cs-bm-error', children: error })
   }
 
