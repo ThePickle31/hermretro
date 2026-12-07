@@ -80,6 +80,14 @@ export function useModelStars(ctx) {
   return [stars, toggle]
 }
 
+/** The row of a session's provider: its slug, else a named endpoint's custom:<name>, else a display-name alias, which
+ *  two rows can share. */
+const sessionProvider = (providers, provider) =>
+  providers.find(item => item.slug === provider) ??
+  providers.find(item => item.is_user_defined && `custom:${item.slug}` === provider) ??
+  providers.find(item => item.aliases?.includes(provider)) ??
+  null
+
 /** `pending` is a change not yet confirmed by Hermes (held for the turn's end, or on its way): the panel shows it, so
  *  every next choice (Fast, an arrow key) is judged against the model and effort it will run on. `waiting` says it is
  *  held until the turn ends. */
@@ -95,8 +103,7 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
   const fallback = draft ? null : data // The draft value is also used to create the session.
   const shown = { model: pending?.model ?? value?.model ?? fallback?.model ?? null, provider: pending?.provider ?? value?.provider ?? fallback?.provider ?? null, effort: pending?.effort ?? value?.effort ?? '', fast: pending?.fast ?? value?.fast ?? false }
   const marks = useMemo(() => providerMarks(providers), [providers])
-  // A named endpoint's session says custom:<name>; a display-name alias is the last resort, since two rows can share one.
-  const current = providers.find(item => item.slug === shown.provider || `custom:${item.slug}` === shown.provider) ?? providers.find(item => item.aliases?.includes(shown.provider)) ?? null
+  const current = sessionProvider(providers, shown.provider)
   const slug = current?.slug ?? shown.provider
   const signedOut = Boolean(data && shown.provider && !current && Array.isArray(data.providers))
   const caps = current?.capabilities?.[shown.model] ?? null
