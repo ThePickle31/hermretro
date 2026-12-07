@@ -3,11 +3,11 @@
 // a live frame, a recording and its receipt, settings, disconnecting and closing), a macOS session (enabling capture
 // and its permissions, USB audio, timed frames, turning capture off), and the ways a session fails (a frame release not
 // confirmed, a frame from another connection, the helper failing, a partial or conflicting receipt, a selection the
-// session did not list, a shutdown the helper does not confirm, the project deselected, a helper that cannot start, and
-// opening refused), and the page's scripts served as the service read them when it was made. Each scenario's steps are compared with their expected copy in tests/engine/native-capture-session/
+// session did not list, a shutdown the helper does not confirm, the project deselected, a helper that cannot start, Linux
+// support only with its helper, and opening refused), and the page's scripts served as the service read them when it was made. Each scenario's steps are compared with their expected copy in tests/engine/native-capture-session/
 // (expected.mjs).
 import assert from "node:assert/strict";
-import { cp, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -254,6 +254,24 @@ test("a helper that cannot start on this system is reported, and the session sta
     reports[platform] = JSON.parse(normalize({ availability: service.availability(), list: await service.control("list_devices") }));
   }
   await matches("helpers", `${JSON.stringify(reports, null, 2)}\n`);
+});
+
+test("Linux capture is supported only where the build has this architecture's helper, executable, not its manifest alone", async (t) => {
+  const build = await mkdtemp(path.join(tmpdir(), "native-capture-build-"));
+  t.after(() => rm(build, { recursive: true, force: true }));
+  const shipped = fileURLToPath(new URL("../../engine/native/capture/linux/manifest.json", import.meta.url));
+  const manifest = path.join(build, "manifest.json");
+  await cp(shipped, manifest);
+  const supported = async () => {
+    const { service } = await captureService(t, { helperFactory: undefined, linuxHelperManifest: manifest });
+    return service.availability().supported;
+  };
+  assert.equal(await supported(), false);
+  await mkdir(path.join(build, process.arch));
+  await writeFile(path.join(build, process.arch, "ffmpeg"), "", { mode: 0o644 });
+  assert.equal(await supported(), false);
+  await chmod(path.join(build, process.arch, "ffmpeg"), 0o755);
+  assert.equal(await supported(), true);
 });
 
 test("opening is refused for a project not selected, invalid artwork, and a trace change while connected; a traced session", async (t) => {

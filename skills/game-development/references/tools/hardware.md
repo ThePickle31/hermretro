@@ -66,7 +66,7 @@ Installs device drivers or detects the cartridge in a selected Chromatic, when t
 ## `chromatic_device_capture`
 
 Opens a local page with the physical Chromatic's USB video feed (video only on Linux; optional USB audio on macOS),
-and takes screenshots and recordings of it. Not available on Windows.
+and takes screenshots and recordings of it. Not available on Windows, or on Linux without its FFmpeg helper.
 
 - **Use it:** for "watch me play" on the device: `open`, and give the user its URL at once, never claiming it
   opened; on macOS the user then enables capture in Connection settings and grants the system's access (no tool can

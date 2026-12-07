@@ -9,7 +9,7 @@ Turn on the Chromatic with a game inserted and connect it by USB. Give each conn
 | Platform | Connection | Recording |
 | --- | --- | --- |
 | macOS 13 or later | In Connection settings, turn on **Enable device capture**, allow camera and matching USB audio access. A single Chromatic connects automatically; select one if several are connected. | MP4 with matching USB audio; microphone permission is required. |
-| Linux x64 or ARM64 | Choose **Device**, then **Connect**. A single matching Chromatic connects directly; with several, choose one in Connection settings. | WebM video; USB audio is not supported in this build. |
+| Linux x64 or ARM64, with its FFmpeg helper | Choose **Device**, then **Connect**. A single matching Chromatic connects directly; with several, choose one in Connection settings. | WebM video; USB audio is not supported in this build. |
 | Windows | Device capture is unavailable in this build. Its disabled button explains why. | Emulation and supported Install/flashing remain separate and available. |
 
 Linux does not have an Enable step or macOS permission prompts. The plugin checks the USB identity and a real V4L2 capture node before opening it. If access fails, check the USB connection, device power, Linux video permissions, and whether another application is using it. It does not choose a default webcam or microphone.

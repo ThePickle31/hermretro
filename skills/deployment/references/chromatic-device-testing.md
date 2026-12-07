@@ -98,7 +98,7 @@ hermretro exposes these engine tools:
 ## Capture the physical device
 
 Chromatic exposes a USB video feed. `chromatic_device_capture` supports macOS and Linux
-(x64/ARM64), using a native backend and an authenticated local page. Windows
+(x64/ARM64, where the build has its FFmpeg helper), using a native backend and an authenticated local page. Windows
 device capture is unavailable; Emulation and supported Install/flashing remain
 available. Give the capture URL to the
 user (opening it inside Hermes is not verified yet). The browser never requests camera or microphone access.
