@@ -41,22 +41,25 @@ provider's name, its own id and last the run's place, until no two are alike).
 
 **One run** (`run-view.js`, styled by `run.css.js`): a row across the top with its cartridge, its name, provider and
 state, and its numbers large (Time, Cost, Model calls, Tool calls, Mistakes, Builds; Mistakes red when not zero), what
-Hermes said when it failed under that row, and under it its chat in a box that fills the height left, with a narrow
-column beside it: its tokens, its tools and its mistakes by tool (`errors` of `benchmark_timeline`). While it runs the
+Hermes said when it failed under that row, and under it its chat in a box that fills the height left of the pane (never
+under 160 px), with a narrow column beside it (under it in a pane narrower than 640 px): its tokens, its tools and its mistakes by tool (`errors` of `benchmark_timeline`). While it runs the
 numbers are the ones so far (`live` of `benchmark_run`, read again with the batch every two seconds; its row in
 the batch shows its numbers so far). The chat (`live-chat.js`) is Hermes's stored transcript of the run
 (`session.transcript` on `watch`, which never attaches), read every two seconds from where the last read ended,
 scrolling inside its box and following the newest step while the reader is at the bottom. It is read two ways, with
-Simple / Technical in its header (Simple opens). Simple (`simple-chat.js`) is the prompt as the user's message and the
+Simple / Technical in its header (Simple opens; one Tab stop, arrows switch). Simple (`simple-chat.js`) is the prompt as the user's message and the
 turn as the Build chat draws it (`historyItems`, `deriveTurns`, `turnParts`, `Worked` and `AgentText` from its front
 door): its words, its steps and the notes between them, without the steps Build hides or the model's thoughts.
 Technical (`technical-chat.js`) is the same trace open with every step, also those Build hides, each followed by what
 it exchanged (`exchange.js`): the tool's name, how long it took, how many characters came back, what was sent (the
 arguments, or a terminal command as the command) and what came back, each clamped to its first lines until Show all.
-A step is read from its model call's `tool_calls`, or from its own tool row (`args`) where Hermes's display rows keep
-no model call for it; how long it took and what came back show only where the rows hold them. Between the steps are
-the model's thoughts and words. Nothing there can write to the chat. Once the run has ended the chat is read once more
-and stays. A run with no chat to read shows What happened (below) in its place.
+Each step is the Build chat's own (`historyItems`, which matches every result to its call, a call id used twice and
+each member of a wrapped call included), with what it sent (`sent`: its model call's `tool_calls`, or its own tool row's
+`args` where Hermes's display rows keep no model call for it) and what came back (`returned`), drawn in Build's trace
+rows (`TraceRow`, `Said`); how long it took and what came back show only where the rows hold them. A terminal call
+whose only argument is its command shows as the command. Between the steps are the model's thoughts and words. Nothing there can write to the chat. Once the run has ended the chat is read once more
+and stays. A run with no chat to read, or whose chat Hermes refuses for good (deleted) with nothing read, shows What
+happened (below) in its place.
 
 **What the owner does with an ended batch.** A rating (`stars.js`): five stars on the row of each run that ended in the
 batch, but for a run that made no game and has what Hermes said, which shows that there in place of the stars and Play,
@@ -131,4 +134,4 @@ store is read again: the page reads again, and another store has its own draft a
 
 **Tabs:** none. **Events:** the gateway's `plugin.hermretro.benchmark`. **Slots:** none.
 
-**Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models, the effort and the lineups), `tests/page/page-benchmark-update.test.mjs` (a gateway from before the models, then the new one), `tests/page/page-benchmark-run.test.mjs` (Run, Stop and a batch while it runs), `tests/page/page-benchmark-results.test.mjs` (an ended batch: its totals, verdicts, board and tool calls; and one run), `tests/page/benchmark-tool-kinds.test.mjs` (the kinds of work every tool falls under), `tests/page/benchmark-numbers.test.mjs` (a batch's totals), `tests/page/page-benchmark-history.test.mjs` (the cards of the batches run before and their covers), `tests/page/page-benchmark-live.test.mjs` (a running run: its numbers so far and its chat read live, Simple and Technical), `tests/page/page-benchmark-entry.test.mjs` (a running batch opened on entry, a start's request id kept), `tests/page/page-benchmark-owner.test.mjs` (a rating, Run again, Export, Keep, a run's chat and steps, Compare).
+**Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models, the effort and the lineups), `tests/page/page-benchmark-update.test.mjs` (a gateway from before the models, then the new one), `tests/page/page-benchmark-run.test.mjs` (Run, Stop and a batch while it runs), `tests/page/page-benchmark-results.test.mjs` (an ended batch: its totals, verdicts, board and tool calls; and one run), `tests/page/benchmark-tool-kinds.test.mjs` (the kinds of work every tool falls under), `tests/page/benchmark-numbers.test.mjs` (a batch's totals), `tests/page/page-benchmark-history.test.mjs` (the cards of the batches run before and their covers), `tests/page/page-benchmark-live.test.mjs` (a running run: its numbers so far and its chat read live, Simple and Technical), `tests/page/page-benchmark-technical.test.mjs` (Technical's steps matched to their results, the reading's keys), `tests/page/page-benchmark-entry.test.mjs` (a running batch opened on entry, a start's request id kept), `tests/page/page-benchmark-owner.test.mjs` (a rating, Run again, Export, Keep, a run's chat and steps, Compare).

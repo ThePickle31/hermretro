@@ -195,15 +195,17 @@ await runScenario(async helpers => {
     assert.equal(chat().textContent.match(/Late reply \d+\./g)?.length, 12)
   })
 
-  // Its chat deleted in Hermes: refused for good, it is not asked for again.
+  // Its chat deleted in Hermes: refused for good, it is not asked for again, and what happened shows in its place.
   await click('‹ Nous test · ', one())
   await until('back at the batch', () => Boolean(view()?.querySelector('.cs-cart')))
   hermes.deleted = true
   const deleted = asked.length
   await act(async () => { view().querySelector('.cs-cart').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
-  await until('the run is open again', () => Boolean(chat()))
+  await until('what happened shows in the chat\'s place', () => Boolean(one()?.querySelector('.cs-bm-under > .cs-bm-steps li')))
   for (let turn = 0; turn < 4; turn++) await clock.fire()
-  check('a finished run whose chat Hermes no longer has asks for it once', () => {
+  check('a finished run whose chat Hermes no longer has asks for it once and shows what happened instead', () => {
     assert.equal(asked.length - deleted, 1)
+    assert.ok(!chat())
+    assert.deepEqual([...one().querySelectorAll('.cs-bm-steps li')].map(row => [...row.children].map(part => part.textContent)), [['0:04', 'Wrote a file']])
   })
 }, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun', 'benchmarkCover', 'benchmarkTimeline'] })

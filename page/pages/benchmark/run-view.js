@@ -72,6 +72,7 @@ export function RunView({ target, store, batch, run, label, catalog, marks, onBa
   const seconds = result ? result.seconds : typeof run.started === 'number' ? Math.max(0, now / 1000 - run.started) : null
   const tools = byUse(numbers?.tools)
   const mistakes = byUse(timeline?.errors)
+  const steps = jsx(Timeline, { data: timeline })
   const actions = [
     run.game?.playable ? jsx(PlayButton, { onClick: () => onPlay(run.folder) }, 'play') : null,
     run.game?.playable ? jsx(Button, { disabled: change.busy || run.kept, onClick: keep, size: 'sm', variant: 'outline', children: run.kept ? 'In your games' : 'Keep' }, 'keep') : null,
@@ -105,7 +106,7 @@ export function RunView({ target, store, batch, run, label, catalog, marks, onBa
       jsxs('div', {
         className: 'cs-bm-under',
         children: [
-          run.watch ? jsx(LiveChat, { prompt: batch.prompt?.text ?? null, running, session: run.watch, target }) : jsx(Timeline, { data: timeline }),
+          run.watch ? jsx(LiveChat, { fallback: steps, prompt: batch.prompt?.text ?? null, running, session: run.watch, target }) : steps,
           jsxs('aside', {
             className: 'cs-bm-side',
             children: [

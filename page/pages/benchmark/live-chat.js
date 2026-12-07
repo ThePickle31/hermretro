@@ -3,7 +3,7 @@
 // can write to the chat.
 import { jsx, jsxs, useEffect, useLayoutEffect, useMemo, useRef, useState } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
-import { historyItems } from '#pages/build/index.js'
+import { historyItems, radioProps } from '#pages/build/index.js'
 import { SimpleChat } from './simple-chat.js'
 import { TechnicalChat } from './technical-chat.js'
 
@@ -28,6 +28,7 @@ function refused(error) {
  *  failed in a row, unless Hermes refused it for good. */
 function useChatRows(target, session, running) {
   const [rows, setRows] = useState([])
+  const [gone, setGone] = useState(false)
   // The target is made anew each render; its key names the connection it reads from.
   const call = useRef(target.call)
   const read = useRef({ key: null, session: null, cursor: null, rows: [] })
@@ -42,6 +43,7 @@ function useChatRows(target, session, running) {
     if (read.current.key !== target.key || read.current.session !== session) {
       read.current = { key: target.key, session, cursor: null, rows: [] }
       setRows([])
+      setGone(false)
     }
 
     const held = read.current
@@ -70,6 +72,7 @@ function useChatRows(target, session, running) {
         }
       } catch (error) {
         if (refused(error)) {
+          setGone(!cancelled)
           return
         }
 
@@ -89,17 +92,18 @@ function useChatRows(target, session, running) {
     }
   }, [target.key, session, running])
 
-  return rows
+  return { rows, gone }
 }
 
 const READINGS = [
   ['simple', 'Simple'],
   ['technical', 'Technical']
 ]
+const KEYS = READINGS.map(([key]) => key)
 
 /** `session` is the run's chat (`watch` of a `benchmark_run` run), `prompt` the text it was given. */
-export function LiveChat({ target, session, running, prompt }) {
-  const rows = useChatRows(target, session, running)
+export function LiveChat({ target, session, running, prompt, fallback }) {
+  const { rows, gone } = useChatRows(target, session, running)
   const items = useMemo(() => historyItems(rows, running), [rows, running])
   const [reading, setReading] = useState('simple')
   const body = useRef(null)
@@ -111,6 +115,10 @@ export function LiveChat({ target, session, running, prompt }) {
       body.current.scrollTop = body.current.scrollHeight
     }
   }, [items, reading])
+
+  if (gone && !rows.length) {
+    return fallback
+  }
 
   return jsxs('section', {
     'aria-label': 'Chat',
@@ -125,7 +133,9 @@ export function LiveChat({ target, session, running, prompt }) {
             'aria-label': 'Detail',
             className: 'cs-bm-effort',
             role: 'radiogroup',
-            children: READINGS.map(([key, label]) => jsx('button', { 'aria-checked': key === reading, onClick: () => setReading(key), role: 'radio', type: 'button', children: label }, key))
+            children: READINGS.map(([key, label], index) =>
+              jsx('button', { ...radioProps(KEYS, reading, index, setReading, false), 'aria-checked': key === reading, onClick: () => setReading(key), role: 'radio', type: 'button', children: label }, key)
+            )
           })
         ]
       }),
@@ -144,7 +154,7 @@ export function LiveChat({ target, session, running, prompt }) {
             prompt ? jsx('div', { className: 'cs-b-user', children: jsx('span', { children: prompt }) }) : null,
             jsx('div', {
               className: 'cs-b-her',
-              children: reading === 'simple' ? jsx(SimpleChat, { items, running }) : jsx(TechnicalChat, { items, rows, running })
+              children: reading === 'simple' ? jsx(SimpleChat, { items, running }) : jsx(TechnicalChat, { items, running })
             })
           ]
         })

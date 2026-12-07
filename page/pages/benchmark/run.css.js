@@ -1,7 +1,7 @@
 import { MONO } from '#shared/styles/tokens.js'
 
 export const RUN_CSS = `
-.cs-bm-one { display: flex; flex-direction: column; gap: 16px; height: max(560px, calc(100svh - 152px)); }
+.cs-bm-one { display: flex; flex-direction: column; gap: 16px; height: max(360px, calc(100svh - 152px)); }
 .cs-bm-hero { align-items: center; display: grid; flex: none; gap: 22px; grid-template-columns: 78px minmax(180px, 1fr) auto; }
 .cs-bm-who { align-items: flex-start; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .cs-bm-who .cs-bm-model { font-size: 19px; margin: 0; }
@@ -13,7 +13,7 @@ export const RUN_CSS = `
 .cs-bm-stats b { color: var(--ui-text-primary); font: 600 24px/1 ${MONO}; letter-spacing: -.02em; }
 .cs-bm-stats small { color: var(--ui-text-tertiary); font-size: 11.5px; }
 .cs-bm-stats .bad b { color: var(--ui-red); }
-.cs-bm-under { display: grid; flex: 1; gap: 26px; grid-template-columns: minmax(0, 1fr) 216px; min-height: 0; }
+.cs-bm-under { display: grid; flex: 1 0 160px; gap: 26px; grid-template-columns: minmax(0, 1fr) 216px; min-height: 0; }
 .cs-bm-under > .cs-bm-steps { min-height: 0; overflow-y: auto; }
 .cs-bm-side { display: flex; flex-direction: column; gap: 22px; grid-column: 2; min-height: 0; overflow-y: auto; }
 .cs-bm-list { border-collapse: collapse; font-size: 12px; width: 100%; }
@@ -42,13 +42,14 @@ export const RUN_CSS = `
 .cs-bm-code.none { color: var(--ui-text-quaternary); }
 .cs-bm-all { appearance: none; background: none; border: 0; color: var(--ui-accent); cursor: pointer; font: inherit; font-size: 11px; grid-column: 2; justify-self: start; padding: 2px 0 0; }
 @container (max-width: 1000px) {
-  .cs-bm-one { height: auto; }
   .cs-bm-hero { grid-template-columns: 78px minmax(0, 1fr); }
   .cs-bm-stats { flex-wrap: wrap; grid-column: 1 / -1; row-gap: 12px; }
   .cs-bm-stats > div:first-child { border-left: 0; padding-left: 0; }
-  .cs-bm-under { grid-template-columns: minmax(0, 1fr); }
-  .cs-bm-chat { height: 560px; }
-  .cs-bm-side { flex-direction: row; flex-wrap: wrap; grid-column: 1; gap: 22px 40px; }
+  .cs-bm-under { gap: 18px; grid-template-columns: minmax(0, 1fr) 168px; }
+}
+@container (max-width: 640px) {
+  .cs-bm-under { flex-basis: 288px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(160px, 1fr) auto; }
+  .cs-bm-side { flex-direction: row; flex-wrap: wrap; gap: 16px 40px; grid-column: 1; max-height: 112px; }
   .cs-bm-side > * { flex: 1 1 200px; width: auto; }
 }
 `

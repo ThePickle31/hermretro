@@ -14,7 +14,7 @@ const NO_PATHS = []
 
 /** The agent's own words in the trace: a thought in full, or a note (what it told the user between two steps, drawn
  *  as a reply is, with its pictures). */
-function Said({ item, thought, root, onOpenAsset }) {
+export function Said({ item, thought, root, onOpenAsset }) {
   return jsx('div', {
     className: thought ? 'cs-b-tool cs-b-thought' : 'cs-b-tool cs-b-note',
     children: jsxs('div', {
@@ -48,7 +48,7 @@ function Answered({ item }) {
 }
 
 /** One row of the trace, led by its time into the turn (blank when either end is unknown). */
-function TraceRow({ at, since, children }) {
+export function TraceRow({ at, since, children }) {
   return jsxs('div', { className: 'cs-b-tr', children: [jsx('span', { className: 'cs-b-tr-at', children: at && since ? clock(at - since) : '' }), children] })
 }
 

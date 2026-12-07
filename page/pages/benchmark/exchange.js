@@ -1,4 +1,4 @@
-import { jsx, jsxs, memo, useState } from '#sdk'
+import { jsx, jsxs, memo, useMemo, useState } from '#sdk'
 import { toolResultObject } from '#pages/build/index.js'
 import { Elapsed } from '#shared/ui/elapsed.js'
 import { compact, duration } from './numbers.js'
@@ -14,7 +14,7 @@ function sentCode(name, args) {
     return null
   }
 
-  return name === 'terminal' && typeof args.command === 'string' ? { text: `$ ${args.command}`, json: false } : { text: JSON.stringify(args, null, 2), json: true }
+  return name === 'terminal' && typeof args.command === 'string' && Object.keys(args).length === 1 ? { text: `$ ${args.command}`, json: false } : { text: JSON.stringify(args, null, 2), json: true }
 }
 
 function returnedCode(text) {
@@ -53,7 +53,7 @@ const Pair = ({ label, children }) => jsxs('div', { className: 'cs-bm-io-pair', 
 
 export const Exchange = memo(({ name, args, result, state, startedAt, took }) => {
   const sent = sentCode(name, args)
-  const returned = typeof result === 'string' && result ? returnedCode(result) : null
+  const returned = useMemo(() => (typeof result === 'string' && result ? returnedCode(result) : null), [result])
 
   return jsxs('div', {
     className: 'cs-bm-io',

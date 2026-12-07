@@ -9,7 +9,7 @@ const ARROWS = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }
 
 /** A radio group's keys: one Tab stop (the picked choice, else the first), arrows pick and focus the next one.
  *  `current` is the shown choice, which already includes a change still on its way. */
-function radioProps(keys, current, index, pick, disabled) {
+export function radioProps(keys, current, index, pick, disabled) {
   return {
     'data-key': keys[index],
     tabIndex: (keys.includes(current) ? keys[index] === current : index === 0) ? 0 : -1,

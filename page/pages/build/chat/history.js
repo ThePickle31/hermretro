@@ -7,7 +7,7 @@ import { displayRows, storedThought } from './thoughts.js'
 import { toolResultObject, unwrapCalls } from './tool-results.js'
 
 /** A stored message's text: projected rows carry `text`, raw rows `content` (a string or parts). */
-export function messageText(message) {
+function messageText(message) {
   if (typeof message.text === 'string' && message.text) {
     return message.text
   }
@@ -64,7 +64,7 @@ export function historyItems(messages, running = false, display = null) {
   // `id` is the step's display key; `gatewayId` the gateway's id for this one call (a batch member's is `id:index`),
   // so a running step's completion knows it is this exact call's.
   const addTool = (call, at) => {
-    const tool = { id: `history-${stepCount++}`, gatewayId: call.id, name: call.name, args: stepArgs(call.args), report: reportOf(call.name, call.args), state: call.name === ROM_BUILD_TOOL ? 'unknown' : 'done', startedAt: at }
+    const tool = { id: `history-${stepCount++}`, gatewayId: call.id, name: call.name, args: stepArgs(call.args), sent: call.args, report: reportOf(call.name, call.args), state: call.name === ROM_BUILD_TOOL ? 'unknown' : 'done', startedAt: at }
     const last = items[items.length - 1]
 
     if (last?.kind === 'tools') {
@@ -148,6 +148,7 @@ export function historyItems(messages, running = false, display = null) {
           const step = matchingStep(pending, inner, index, calls.length) ?? addTool(inner, at)
 
           step.args = step.args ?? stepArgs(inner.args)
+          step.sent = step.sent ?? inner.args
 
           return step
         })
@@ -165,6 +166,7 @@ export function historyItems(messages, running = false, display = null) {
         }
 
         if (payload) {
+          step.returned = payload
           step.info = stepInfo(step.name, payload, exactCall) ?? step.info
 
           if (failed) {
