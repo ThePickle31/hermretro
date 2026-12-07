@@ -6,10 +6,11 @@ import { z } from "zod";
 import { NativeHelperProcess } from "../device-capture/native-helper.js";
 import { LinuxNativeHelper } from "../device-capture/linux-helper.js";
 import { readBoundedCaptureAsset } from "../device-capture/native-files.js";
-/** Whether this build has the pinned Linux helper for this architecture: its manifest ships without the executables. */
+/** Whether this build has the pinned Linux helper for this architecture, executable: its manifest ships without them. */
 export function linuxHelperPresent(manifest) {
   if (!manifest || !["arm64", "x64"].includes(process.arch)) return false;
-  return !!statSync(path.join(path.dirname(manifest), process.arch, "ffmpeg"), { throwIfNoEntry: false })?.isFile();
+  const helper = statSync(path.join(path.dirname(manifest), process.arch, "ffmpeg"), { throwIfNoEntry: false });
+  return !!helper?.isFile() && (helper.mode & 0o111) !== 0;
 }
 /** Starts the helper the service's `options` call for, its events to `onEvent`. */
 export async function launchNativeHelper(options, onEvent) {

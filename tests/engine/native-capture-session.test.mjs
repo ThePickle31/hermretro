@@ -7,7 +7,7 @@
 // support only with its helper, and opening refused), and the page's scripts served as the service read them when it was made. Each scenario's steps are compared with their expected copy in tests/engine/native-capture-session/
 // (expected.mjs).
 import assert from "node:assert/strict";
-import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -256,7 +256,7 @@ test("a helper that cannot start on this system is reported, and the session sta
   await matches("helpers", `${JSON.stringify(reports, null, 2)}\n`);
 });
 
-test("Linux capture is supported only where the build has this architecture's helper, not its manifest alone", async (t) => {
+test("Linux capture is supported only where the build has this architecture's helper, executable, not its manifest alone", async (t) => {
   const build = await mkdtemp(path.join(tmpdir(), "native-capture-build-"));
   t.after(() => rm(build, { recursive: true, force: true }));
   const shipped = fileURLToPath(new URL("../../engine/native/capture/linux/manifest.json", import.meta.url));
@@ -268,7 +268,9 @@ test("Linux capture is supported only where the build has this architecture's he
   };
   assert.equal(await supported(), false);
   await mkdir(path.join(build, process.arch));
-  await writeFile(path.join(build, process.arch, "ffmpeg"), "");
+  await writeFile(path.join(build, process.arch, "ffmpeg"), "", { mode: 0o644 });
+  assert.equal(await supported(), false);
+  await chmod(path.join(build, process.arch, "ffmpeg"), 0o755);
   assert.equal(await supported(), true);
 });
 

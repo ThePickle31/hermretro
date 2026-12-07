@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 436,
  "symlink_count": 0,
- "total_bytes": 33253329,
+ "total_bytes": 33253463,
  "suffix_counts": {
   ".js": 250,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "c9f4d0a5868aeb15ba4494150c24c602c81b04ccd8e0f5d393da08c0a9c392ba",
+ "aggregate_sha256": "ab07ab4afb52622878213e5b99db919afebe704fd54644bd0fd7fc289f24bdaa",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3363343,
+   "size": 3363396,
    "mode": "0o644",
-   "sha256": "2d20c35d076a318fa1a70c52d69b8dadc83e2b637729459aa7ae601fba1185d2"
+   "sha256": "e9a51d86582d2112d26b2def5a362ada358040ae12d2e32d431a0e68243db65b"
   },
   {
    "path": "docs/agent-guide.md",
@@ -143,9 +143,9 @@
   {
    "path": "docs/native-device-capture.md",
    "type": "file",
-   "size": 8707,
+   "size": 8731,
    "mode": "0o644",
-   "sha256": "522497153ec0d132f028c25d2f423a475d64e23892823876953a12d0315dcba3"
+   "sha256": "84df19d2dd983a533934c74a01862a6494bf98c1c42b7bb9c913c6d8faeb104f"
   },
   {
    "path": "docs/native-sprite-import.md",
@@ -1767,9 +1767,9 @@
   {
    "path": "src/device/native-capture-launch.js",
    "type": "file",
-   "size": 2803,
+   "size": 2860,
    "mode": "0o644",
-   "sha256": "37ed8a4f764eedb318fbb7ecaff66108d91569203ab9bc29e2827dd8a594c597"
+   "sha256": "c181ab6b148894ea899b9d365dd79f7c595b2c0ba84cb4e61362843537b662dd"
   },
   {
    "path": "src/device/native-capture-poll.js",

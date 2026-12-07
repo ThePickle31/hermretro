@@ -74450,7 +74450,8 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
 // src/device/native-capture-launch.js
 function linuxHelperPresent(manifest) {
   if (!manifest || !["arm64", "x64"].includes(process.arch)) return false;
-  return !!statSync3(path87.join(path87.dirname(manifest), process.arch, "ffmpeg"), { throwIfNoEntry: false })?.isFile();
+  const helper = statSync3(path87.join(path87.dirname(manifest), process.arch, "ffmpeg"), { throwIfNoEntry: false });
+  return !!helper?.isFile() && (helper.mode & 73) !== 0;
 }
 async function launchNativeHelper(options, onEvent) {
   if (options.helperFactory) return options.helperFactory(onEvent);
