@@ -17,7 +17,7 @@ await runScenario(async helpers => {
     id, state, stop: false, started: 1796378400, prompt: { name, text: `Make ${name}.` },
     runs: runs.map((run, index) => ({ place: index + 1, folder: `0${index + 1}-x`, ...pairs[index], started: 1796378400, ...run }))
   })
-  const ended = batch('2026-12-04_10-00-00', 'incomplete', 'Bolt Bounce', [
+  const ended = batch('2026-12-04_10-00-00', 'finished', 'Bolt Bounce', [
     { state: 'finished', result, game: { title: 'Bolt', made: true, playable: true } },
     { state: 'failed', result: { ...result, state: 'failed' }, game: nothing },
     { state: 'failed', result: { ...result, state: 'failed' }, game: nothing }
@@ -34,7 +34,8 @@ await runScenario(async helpers => {
   globalThis.IntersectionObserver = class {
     constructor(callback) { this.callback = callback }
     observe(node) { watched.set(node, this.callback) }
-    disconnect() { [...watched].filter(([, callback]) => callback === this.callback).forEach(([node]) => watched.delete(node)) }
+    unobserve(node) { watched.delete(node) }
+    disconnect() { watched.clear() }
   }
 
   buildScenario()
@@ -90,6 +91,7 @@ await runScenario(async helpers => {
     assert.deepEqual(cards().map(node => node.querySelector('.cs-bm-open b').textContent), ['Paper Glide', 'Bolt Bounce'])
     assert.match(card('Paper Glide').querySelector('.cs-bm-open').textContent, /^Paper Glide.+Running$/)
     assert.match(card('Bolt Bounce').querySelector('.cs-bm-open').textContent, /^Bolt Bounce.+1 of 3 finished$/)
+    assert.equal(card('Bolt Bounce').querySelector('.cs-bm-state').getAttribute('data-state'), 'incomplete')
     assert.equal(card('Paper Glide').querySelector('input[type="checkbox"]').disabled, true)
     assert.equal(card('Bolt Bounce').querySelector('input[type="checkbox"]').disabled, false)
     for (const node of cards()) {

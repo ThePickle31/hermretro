@@ -18,13 +18,13 @@ so the same start asked again makes no second batch, also after a visit to a bat
 (`batch-card.js`), newest first. A card is its runs as a strip of small cartridges, the batch's title, its date and
 its state (Running, Stopped, else how many of its runs finished); it opens its results, and its tick box, in its
 own place beside the strip, chooses it for Delete and Compare (two to eight, never one that runs). A cartridge shows
-its run's cover (`benchmark_cover`, under the key the batch's cartridges use, so they read it from there) asked once,
+its run's cover (`benchmark_cover`, under the key the batch's cartridges use, so they read it from there), kept once read,
 for a run that has ended, while its card is on screen; a run without one is a ghost. A batch's own cartridge shows a
 cover only for a run that made a game.
 
 **The views**, chosen in `benchmark-page.js` and held in page state: the setup, one batch (`batch-view.js`), one
 run (`run-view.js`), a run's game in the player (`play-view.js`) and batches side by side (`compare-view.js`). A batch shows a cartridge per model (`run-cart.js`: the game's cover from
-`benchmark_cover`, asked once for a run that made a game) with its state and its time and cost, counted from its
+`benchmark_cover`, for a run that made a game, kept once read) with its state and its time and cost, counted from its
 start while it runs, and Stop until the batch has ended. Once ended it adds the verdicts, a row per number with the
 best marked, and the tools every model used (`numbers.js` decides all three: only runs that finished with a game
 and reported a number count, a reported zero included; what Hermes did not report is a dash). Every run of a batch

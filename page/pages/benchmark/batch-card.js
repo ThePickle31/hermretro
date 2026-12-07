@@ -1,28 +1,9 @@
-import { jsx, jsxs, useEffect, useRef, useState } from '#sdk'
+import { jsx, jsxs } from '#sdk'
 import { modelName } from '#pages/build/index.js'
 import { CartridgeButton } from '#pages/games/index.js'
+import { useOnScreen } from '#shared/ui/on-screen.js'
 import { batchDate, batchTitle, STATES } from './numbers.js'
 import { useCover } from './run-cart.js'
-
-function useOnScreen() {
-  const ref = useRef(null)
-  const watched = typeof IntersectionObserver === 'function'
-  const [onScreen, setOnScreen] = useState(!watched)
-
-  useEffect(() => {
-    if (!watched) {
-      return undefined
-    }
-
-    const observer = new IntersectionObserver(entries => setOnScreen(entries.at(-1).isIntersecting))
-
-    observer.observe(ref.current)
-
-    return () => observer.disconnect()
-  }, [watched])
-
-  return [ref, onScreen]
-}
 
 function StripCart({ target, store, batch, run, onScreen }) {
   const ended = run.state !== 'running' && run.state !== 'waiting'

@@ -37,6 +37,7 @@ await runScenario(async helpers => {
 
   globalThis.IntersectionObserver = class {
     observe() {}
+    unobserve() {}
     disconnect() {}
   }
 
