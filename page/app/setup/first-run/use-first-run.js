@@ -14,6 +14,7 @@ const activeVisit = {
   }
 }
 const terminal = new Set(['failed', 'cancelled', 'interrupted'])
+const RESTART = 'Restart Hermes to finish.'
 const opening = { state: 'checking' }
 
 export function useFirstRun() {
@@ -74,7 +75,7 @@ export function useFirstRun() {
           return
         }
         if (['welcome', 'conflict', 'legacy', 'repair_profile'].includes(state)) {
-          publish({ data, state })
+          publish({ data, state, shown: binding })
           // Observe consent or repair from another window without starting any work.
           later(4000)
           return
@@ -87,6 +88,11 @@ export function useFirstRun() {
           return
         }
         if (state === 'verify' || state === 'connect') {
+          if (binding.stale) {
+            publish({ data, state: 'error', error: RESTART })
+            later(1800)
+            return
+          }
           publish({ data, state: 'connect' })
           if (data.studio_route) {
             verifying = true
@@ -111,6 +117,11 @@ export function useFirstRun() {
           progress = (await request('install')).install
         }
         const retry = !applying && (terminal.has(progress.state) || state === 'repair')
+        if (binding.stale && progress.state === 'done' && !applying && !retry && data.provider_decision !== 'pending') {
+          publish({ data, state: 'error', error: RESTART })
+          later(1500)
+          return
+        }
         publish({ data, state: 'installing', progress, retry })
         if (retry) { later(4000); return }
         if (progress.state === 'done' && data.studio_route && data.provider_decision !== 'pending' && !applying) {
@@ -140,6 +151,9 @@ export function useFirstRun() {
   const reconciling = !current && snapshot?.state === 'ready'
   return { ...state, reconciling, state: gateway === 'open' || state.state === 'ready' ? state.state : 'offline', request, reload,
     binding: current ? live.current : null,
+    adopt: () => requestAt(state.shown, RPC_FIRST_RUN, {
+      action: 'adopt', session: state.data.session, snapshot: state.data.snapshot, adoptable: state.data.adoptable
+    }),
     cancel: async () => {
       const binding = live.current
       if (!binding || state.progress?.run_id !== binding.data.operation) throw new Error('This install changed.')

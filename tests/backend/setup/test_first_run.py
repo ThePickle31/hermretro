@@ -17,7 +17,9 @@ from tests.backend.setup.studio_fixture import StudioFixture
 from tests.support import FakeBrokerClient, throwaway_deps
 
 
-class FirstRun(StudioFixture):
+class FirstRunFixture(StudioFixture):
+    """A first-run handler on the studio fixture, answering from the installing profile."""
+
     def setUp(self):
         super().setUp()
         self.enterContext(throwaway_deps(self.base))
@@ -31,6 +33,41 @@ class FirstRun(StudioFixture):
     def begin(self):
         return self.rpc({"action": "begin", "snapshot": self.rpc({})["snapshot"]})
 
+    def create_selected_studio(self):
+        start = self.begin()
+        with (
+            mock.patch.object(
+                studio_profile.hermes_api,
+                "prepare_profile",
+                side_effect=lambda target, *, inherit_providers, **kwargs: (
+                    self.prepare_profile(target, **kwargs) if inherit_providers is False else self.fail()
+                ),
+            ) as prepare,
+            mock.patch.object(studio_profile.provider_sync, "sync", side_effect=AssertionError("implicit sync")),
+        ):
+            first_run_profile.create(self.home, self.target, start["session"], run=self.run_command)
+            first_run_profile.create(self.home, self.target, start["session"], run=self.run_command)
+            self.assertEqual(prepare.call_count, 1)
+            self.finish()  # Build and update repair honor the profile's provider policy too.
+        return start
+
+    def enable_verification(self):
+        paths.setup_root().mkdir(parents=True, exist_ok=True)
+        self.ctx.profile_name = "hermretro"
+        self.rpc = first_run.handler(self.ctx, self.doctor, self.ensure)
+        self.doctor.side_effect = None
+        self.doctor.return_value = {
+            "ok": True,
+            "ready": {"play": True, "projectBuild": True},
+            "setup_root": str(paths.setup_root()),
+            "components": [
+                {"id": name, "probe": "pass", "status": "ready"}
+                for name in ("node", "runtime", "cli", "gbdk", "python", "pyboy", "pillow")
+            ],
+        }
+
+
+class FirstRun(FirstRunFixture):
     def test_status_has_no_side_effects_and_begin_is_replayable(self):
         opened = self.rpc({})
         self.assertEqual(opened["state"], "welcome")
@@ -77,39 +114,6 @@ class FirstRun(StudioFixture):
         paths.setup_root().rename(self.base / "old-tools")
         self.assertEqual(self.rpc({})["state"], "repair")
         self.assertTrue(store.read()["completed"])
-
-    def create_selected_studio(self):
-        start = self.begin()
-        with (
-            mock.patch.object(
-                studio_profile.hermes_api,
-                "prepare_profile",
-                side_effect=lambda target, *, inherit_providers, **kwargs: (
-                    self.prepare_profile(target, **kwargs) if inherit_providers is False else self.fail()
-                ),
-            ) as prepare,
-            mock.patch.object(studio_profile.provider_sync, "sync", side_effect=AssertionError("implicit sync")),
-        ):
-            first_run_profile.create(self.home, self.target, start["session"], run=self.run_command)
-            first_run_profile.create(self.home, self.target, start["session"], run=self.run_command)
-            self.assertEqual(prepare.call_count, 1)
-            self.finish()  # Build and update repair honor the profile's provider policy too.
-        return start
-
-    def enable_verification(self):
-        paths.setup_root().mkdir(parents=True, exist_ok=True)
-        self.ctx.profile_name = "hermretro"
-        self.rpc = first_run.handler(self.ctx, self.doctor, self.ensure)
-        self.doctor.side_effect = None
-        self.doctor.return_value = {
-            "ok": True,
-            "ready": {"play": True, "projectBuild": True},
-            "setup_root": str(paths.setup_root()),
-            "components": [
-                {"id": name, "probe": "pass", "status": "ready"}
-                for name in ("node", "runtime", "cli", "gbdk", "python", "pyboy", "pillow")
-            ],
-        }
 
     def test_legacy_installs_require_probe_and_a_replacement_profile_is_detected(self):
         self.finish(create=True)

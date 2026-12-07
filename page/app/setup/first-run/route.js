@@ -47,6 +47,7 @@ export async function readFirstRun(owner) {
   const routes = typeof host.profileRoutes === 'function' ? await host.profileRoutes() : []
   const candidates = (routes ?? []).filter(route => !route?.connectionId || route.connectionId === (owner.connectionId ?? 'local'))
     .sort((a, b) => Number(routeProfile(b) === STUDIO_PROFILE) - Number(routeProfile(a) === STUDIO_PROFILE))
+  let stale = false
   for (const route of candidates) {
     if (ambient && routeProfile(route) !== STUDIO_PROFILE) continue
     const binding = { owner, revision, route }
@@ -58,9 +59,11 @@ export async function readFirstRun(owner) {
       throw error
     }
     if (ambient && data.installation !== ambient.installation) continue
-    if (data.studio_route || !ambient) return { ...binding, data }
+    // A studio answering off its own route still serves the folder it registered with, before a restore was adopted.
+    if (data.studio_route || !ambient) return { ...binding, data, stale: !data.studio_route && routeProfile(route) === STUDIO_PROFILE }
+    stale ||= data.session === ambient.session
   }
-  if (ambient) return { ...local, data: ambient }
+  if (ambient) return { ...local, data: ambient, stale }
   // Old gateways predate first_run. Keep an explicit route for activation, including ambient status.
   for (const route of [...candidates.filter(item => routeProfile(item) === STUDIO_PROFILE), null, ...candidates.filter(item => routeProfile(item) !== STUDIO_PROFILE)]) {
     const binding = { owner, revision, route }
