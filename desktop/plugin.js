@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 34bd1eae568ea3e0176ed640baae4a3c1c9a57d218b7741f1a5887e58fba53b3
- * body: sha256 409b62d9b63362c80934f1e8e2aa35367cf39d3d13f44e5157ae1bdf26fd4277
+ * sources: sha256 b5b1a7eadf62068cb15462a45dff125c598b7c894edb1177d26ee6074b6488f3
+ * body: sha256 8ebcecf36959ea64243d1da4cfedfa872177653c58745b631174355764e734e5
  */
 var FA=Object.defineProperty;var o=(e,t)=>FA(e,"name",{value:t,configurable:!0});import{atom as ye,Button as D,Codicon as G,CopyButton as ii,Dialog as Gt,DialogContent as Wt,DialogFooter as vt,DialogHeader as kt,DialogTitle as Kt,host as P,Input as ai,ListRow as yu,MessageTextContent as es,
 PALETTE_AREA as wu,randomUuid as Pr,ROUTES_AREA as vu,SandboxedFrame as ku,ScrollArea as Ku,SegmentedControl as Eu,SIDEBAR_NAV_AREA as Su,Tip as lt,useQuery as xe,useQueryClient as Ie,useTheme as Nu,useValue as ne}from"@hermes/plugin-sdk";
@@ -3681,15 +3681,15 @@ note",role:"alert",children:c.problem}):null]})}o(ol,"Stars");var c0=o(e=>e.stop
 {className:i,role:"cell",children:[a("b",{children:e.show(e.of(t))}),a("i",{children:a("u",{style:{width:`${Math.round(r0(e,t,n)*100)}%`}})})]})}o(yk,"Measure");function wk({sort:e,running:t,onSort:n}){
 let r=o((s,i)=>a("span",{role:"columnheader",...i,children:s}),"header");return g("div",{className:"cs-bm-row head",role:"row",children:[r(null,{"aria-label":"Rank"}),r(null,{"aria-label":"Game"}),r("\
 Model"),...Ct.map(s=>t?r(s.label):r(g("button",{className:s.key===e.key?"on":"",onClick:o(()=>n(s.key),"onClick"),type:"button",children:[s.label,s.key===e.key?a(G,{name:e.down?"arrow-down":"arrow-up",
-size:11}):null]}),{"aria-sort":s.key===e.key?e.down?"descending":"ascending":"none"})),r(t?null:"Your rating",{"aria-colspan":2,className:"cs-bm-span"})]})}o(wk,"Head");function vk({target:e,store:t,batch:n,
-run:r,label:s,running:i,refresh:l,reread:c,onPlay:d}){let u=r.result?.error;return u&&!r.game?.made?a("span",{className:"cs-bm-error cs-bm-span",role:"cell",children:u}):[a("span",{onClick:c0,role:"ce\
-ll",children:!i&&r.result?a(ol,{batch:n.id,label:s,refresh:l,reread:c,run:r,store:t,target:e}):null},"stars"),a("span",{onClick:c0,role:"cell",children:r.game?.playable?a(Vs,{onClick:o(()=>d(r.folder),
-"onClick")}):null},"play")]}o(vk,"After");function d0({target:e,store:t,batch:n,runs:r,labels:s,catalog:i,marks:l,running:c,sort:d=Ak,onSort:u,onRun:p,onPlay:f,refresh:m,reread:h}){let b=Ct.find(A=>A.
-key===d.key),w=c?r:o0(r,b,d.down),x=new Map(Ct.map(A=>[A.key,c?null:Vd(A,r)]));return g("div",{className:"cs-bm-board",role:"table",children:[a(wk,{onSort:o(A=>u({key:A,down:d.key===A&&!d.down}),"sort\
-By"),running:c,sort:d}),...w.map((A,E)=>g("div",{className:"cs-bm-row","data-state":A.state,onClick:o(()=>p(A.folder),"onClick"),role:"row",children:[a("span",{className:"cs-bm-rank",role:"cell",children:!c&&
-tl(A)?E+1:""}),a("span",{role:"cell",children:a(Vo,{batch:n.id,label:s.get(A.folder),run:A,store:t,target:e})}),g("div",{className:"cs-bm-who",role:"rowheader",children:[a(Qo,{catalog:i,label:s.get(A.
-folder),marks:l,run:A}),a(rl,{run:A})]}),...Ct.map(y=>a(yk,{metric:y,off:!c&&!tl(A),run:A,runs:r,top:x.get(y.key)===A},y.key)),a(vk,{batch:n,label:s.get(A.folder),onPlay:f,refresh:m,reread:h,run:A,running:c,
-store:t,target:e})]},A.folder))]})}o(d0,"Board");function sl({target:e,store:t,reread:n,onDeleted:r}){let s=Bt({call:e.call,store:t,reread:n}),[i,l]=M(null),c=o(async()=>{let{ids:u}=i;l(null);let p=await s.ask(Ou,{batches:u});p&&r(p.deleted)},"remov\
+size:11}):null]}),{"aria-sort":s.key===e.key?e.down?"descending":"ascending":"none"})),r(t?null:"Your rating",{"aria-label":"Your rating"}),r(null,{"aria-label":"Play"})]})}o(wk,"Head");function vk({target:e,
+store:t,batch:n,run:r,label:s,running:i,refresh:l,reread:c,onPlay:d}){let u=r.result?.error;return u&&!r.game?.made?a("span",{"aria-colspan":2,className:"cs-bm-error",role:"cell",children:u}):[a("span",
+{onClick:c0,role:"cell",children:!i&&r.result?a(ol,{batch:n.id,label:s,refresh:l,reread:c,run:r,store:t,target:e}):null},"stars"),a("span",{onClick:c0,role:"cell",children:r.game?.playable?a(Vs,{onClick:o(
+()=>d(r.folder),"onClick")}):null},"play")]}o(vk,"After");function d0({target:e,store:t,batch:n,runs:r,labels:s,catalog:i,marks:l,running:c,sort:d=Ak,onSort:u,onRun:p,onPlay:f,refresh:m,reread:h}){let b=Ct.
+find(A=>A.key===d.key),w=c?r:o0(r,b,d.down),x=new Map(Ct.map(A=>[A.key,c?null:Vd(A,r)]));return g("div",{className:"cs-bm-board",role:"table",children:[a(wk,{onSort:o(A=>u({key:A,down:d.key===A&&!d.down}),
+"sortBy"),running:c,sort:d}),...w.map((A,E)=>g("div",{className:"cs-bm-row","data-state":A.state,onClick:o(()=>p(A.folder),"onClick"),role:"row",children:[a("span",{className:"cs-bm-rank",role:"cell",
+children:!c&&tl(A)?E+1:""}),a("span",{role:"cell",children:a(Vo,{batch:n.id,label:s.get(A.folder),run:A,store:t,target:e})}),g("div",{className:"cs-bm-who",role:"rowheader",children:[a(Qo,{catalog:i,label:s.
+get(A.folder),marks:l,run:A}),a(rl,{run:A})]}),...Ct.map(y=>a(yk,{metric:y,off:!c&&!tl(A),run:A,runs:r,top:x.get(y.key)===A},y.key)),a(vk,{batch:n,label:s.get(A.folder),onPlay:f,refresh:m,reread:h,run:A,
+running:c,store:t,target:e})]},A.folder))]})}o(d0,"Board");function sl({target:e,store:t,reread:n,onDeleted:r}){let s=Bt({call:e.call,store:t,reread:n}),[i,l]=M(null),c=o(async()=>{let{ids:u}=i;l(null);let p=await s.ask(Ou,{batches:u});p&&r(p.deleted)},"remov\
 e"),d=a(Gt,{open:!!i,onOpenChange:o(u=>{u||l(null)},"onOpenChange"),children:i?g(Wt,{children:[a(kt,{children:a(Kt,{children:`Delete ${i.title}?`})}),a(vt,{children:[a(D,{onClick:o(()=>{c()},"onClick"),
 size:"sm",variant:"destructive",children:"Delete"},"delete"),a(D,{onClick:o(()=>l(null),"onClick"),size:"sm",variant:"outline",children:"Cancel"},"cancel")]})]}):null});return{ask:o((u,p)=>l({ids:u,title:p}),
 "ask"),dialog:d,busy:s.busy,problem:s.problem}}o(sl,"useDeleteBatches");var u0="Other",p0=[["Guides",/^(skill_view|skills_list|tool_describe|tool_search)$/],["Project",/^chromatic_(project_\w+|session_status|game_info|settings_update|engine_field_\w+|world_dependencies)$/],
@@ -3986,8 +3986,7 @@ g: 0; }
 .cs-bm-measure.off u { background: color-mix(in srgb, var(--ui-text-primary) 16%, transparent); }
 .cs-bm-row .cs-bm-stars button { font-size: 15px; padding: 1px; }
 .cs-bm-row .cs-bm-stars [role=alert] { font-size: 11.5px; }
-.cs-bm-span { grid-column: span 2; }
-.cs-bm-error { color: var(--ui-red); font-size: 12px; line-height: 1.4; }
+.cs-bm-error { color: var(--ui-red); font-size: 12px; grid-column: span 2; line-height: 1.4; }
 .cs-bm-kinds { border-collapse: collapse; font-size: 13px; min-width: 100%; table-layout: fixed; width: calc(180px + var(--cs-bm-runs) * 120px); }
 .cs-bm-kinds th, .cs-bm-kinds td { font-weight: 400; padding: 3px 0 3px 8px; text-align: right; }
 .cs-bm-kinds th:first-child { padding-left: 0; text-align: left; width: 180px; }

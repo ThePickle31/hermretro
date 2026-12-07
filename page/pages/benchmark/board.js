@@ -41,7 +41,8 @@ function Head({ sort, running, onSort }) {
               { 'aria-sort': metric.key === sort.key ? (sort.down ? 'descending' : 'ascending') : 'none' }
             )
       ),
-      header(running ? null : 'Your rating', { 'aria-colspan': 2, className: 'cs-bm-span' })
+      header(running ? null : 'Your rating', { 'aria-label': 'Your rating' }),
+      header(null, { 'aria-label': 'Play' })
     ]
   })
 }
@@ -50,7 +51,7 @@ function After({ target, store, batch, run, label, running, refresh, reread, onP
   const error = run.result?.error
 
   if (error && !run.game?.made) {
-    return jsx('span', { className: 'cs-bm-error cs-bm-span', role: 'cell', children: error })
+    return jsx('span', { 'aria-colspan': 2, className: 'cs-bm-error', role: 'cell', children: error })
   }
 
   return [

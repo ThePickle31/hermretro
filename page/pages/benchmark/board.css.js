@@ -44,8 +44,7 @@ export const BOARD_CSS = `
 .cs-bm-measure.off u { background: color-mix(in srgb, var(--ui-text-primary) 16%, transparent); }
 .cs-bm-row .cs-bm-stars button { font-size: 15px; padding: 1px; }
 .cs-bm-row .cs-bm-stars [role=alert] { font-size: 11.5px; }
-.cs-bm-span { grid-column: span 2; }
-.cs-bm-error { color: var(--ui-red); font-size: 12px; line-height: 1.4; }
+.cs-bm-error { color: var(--ui-red); font-size: 12px; grid-column: span 2; line-height: 1.4; }
 .cs-bm-kinds { border-collapse: collapse; font-size: 13px; min-width: 100%; table-layout: fixed; width: calc(180px + var(--cs-bm-runs) * 120px); }
 .cs-bm-kinds th, .cs-bm-kinds td { font-weight: 400; padding: 3px 0 3px 8px; text-align: right; }
 .cs-bm-kinds th:first-child { padding-left: 0; text-align: left; width: 180px; }

@@ -106,8 +106,9 @@ await runScenario(async helpers => {
   })
   check('the board is a table: a header per column, the sorted one said, and each row headed by its model', () => {
     assert.equal(view().querySelector('.cs-bm-board').getAttribute('role'), 'table')
-    assert.deepEqual([...view().querySelectorAll('[role="columnheader"]')].map(node => node.textContent), ['', '', 'Model', 'Time', 'Cost', 'Tool calls', 'Mistakes', 'Builds', 'Your rating'])
-    assert.deepEqual(sorted(), [null, null, null, 'ascending', 'none', 'none', 'none', 'none', null])
+    assert.deepEqual([...view().querySelectorAll('[role="columnheader"]')].map(node => node.textContent), ['', '', 'Model', 'Time', 'Cost', 'Tool calls', 'Mistakes', 'Builds', 'Your rating', ''])
+    assert.deepEqual([...view().querySelectorAll('[role="columnheader"]')].slice(-2).map(node => node.getAttribute('aria-label')), ['Your rating', 'Play'])
+    assert.deepEqual(sorted(), [null, null, null, 'ascending', 'none', 'none', 'none', 'none', null, null])
     assert.ok(rows().every(row => row.getAttribute('role') === 'row' && row.querySelectorAll(':scope > [role="cell"], :scope > [role="rowheader"]').length === row.children.length), 'every cell has its role')
     assert.deepEqual(rows().map(row => row.querySelector('[role="rowheader"] .cs-bm-model').textContent), order())
   })
@@ -119,6 +120,7 @@ await runScenario(async helpers => {
   check('a run that made no game says what Hermes said in place of its stars and Play, one that made a game keeps them', () => {
     const failed = rows()[3]
     assert.equal(failed.querySelector('.cs-bm-error').textContent, 'The provider refused the request.')
+    assert.equal(failed.querySelector('.cs-bm-error').getAttribute('aria-colspan'), '2')
     assert.ok(!failed.querySelector('.cs-bm-stars'), 'no stars')
     assert.deepEqual(rows().map(row => Boolean(row.querySelector('.cs-bm-stars'))), [true, true, true, false, true])
     assert.ok(!rows()[2].querySelector('.cs-bm-error') && [...rows()[2].querySelectorAll('button')].some(node => node.textContent === 'Play'), 'the run with a game keeps Play')
