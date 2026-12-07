@@ -192,8 +192,10 @@ await runScenario(async helpers => {
       [['0:04', 'Wrote a file', '×3', '1 mistake'], ['1:02:05', 'Built the game'], ['', 'Ran a command', '×2', '2 mistakes']]
     )
     assert.equal(one().querySelector('.cs-bm-steps .cs-bm-note').textContent, '3 more')
-    const mistakes = [...one().querySelectorAll('.cs-bm-kv')].find(table => table.querySelector('caption').textContent === 'Mistakes')
+    const mistakes = [...one().querySelectorAll('.cs-bm-side .cs-bm-list')].find(table => table.querySelector('caption').textContent === 'Mistakes')
     assert.deepEqual([...mistakes.querySelectorAll('tr')].map(row => [...row.children].map(cell => cell.textContent)), [['terminal', '2'], ['write_file', '1']])
+    assert.ok(one().querySelector('.cs-bm-under > .cs-bm-steps'), 'a run with no chat to read shows what happened in its place')
+    assert.ok(!one().querySelector('.cs-bm-chat'))
   })
   await press(button(one(), 'Open the chat'))
   check('the run\'s chat opens in Hermes', () => {
@@ -201,9 +203,9 @@ await runScenario(async helpers => {
   })
   backend.refuse = 'The game is larger than 50 MB.'
   await press(button(one(), 'Keep'))
-  await until('the refusal is said', () => Boolean(one().querySelector('.cs-bm-run-col [role="alert"]')))
+  await until('the refusal is said', () => Boolean(one().querySelector('.cs-bm-who [role="alert"]')))
   check('a game the library refused is not said to be kept', () => {
-    assert.equal(one().querySelector('.cs-bm-run-col [role="alert"]').textContent, 'The game is larger than 50 MB.')
+    assert.equal(one().querySelector('.cs-bm-who [role="alert"]').textContent, 'The game is larger than 50 MB.')
     assert.equal(button(one(), 'Keep').disabled, false)
   })
   backend.refuse = null

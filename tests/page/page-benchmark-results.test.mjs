@@ -113,18 +113,18 @@ await runScenario(async helpers => {
   await until('the run is open', () => Boolean(one()))
   check('a failed run says what Hermes said', () => {
     assert.equal(one().querySelector('[role="alert"]').textContent, 'The provider refused the request.')
-    assert.match(one().querySelector('.cs-bm-run-col .cs-bm-state').textContent, /Failed/)
+    assert.match(one().querySelector('.cs-bm-hero .cs-bm-state').textContent, /Failed/)
   })
   await click('‹ Bolt Bounce', one())
   await until('back at the batch', () => Boolean(view()))
   await openRun('Claude Opus 5.5')
   await until('the first run is open', () => Boolean(one()))
   check('one run shows its numbers, its tokens and its tools', () => {
-    const facts = Object.fromEntries([...one().querySelectorAll('.cs-bm-facts > div')].map(node => [node.querySelector('small').textContent, node.querySelector('b').textContent]))
+    const facts = Object.fromEntries([...one().querySelectorAll('.cs-bm-hero .cs-bm-stats > div')].map(node => [node.querySelector('small').textContent, node.querySelector('b').textContent]))
     assert.deepEqual(facts, { Time: '22 min', 'Cost, estimated': '$12.80', 'Model calls': '212', 'Tool calls': '41', Mistakes: '4', Builds: '1' })
-    const tables = [...one().querySelectorAll('.cs-bm-kv')].map(table => [...table.querySelectorAll('tr')].map(row => [...row.children].map(cell => cell.textContent)))
-    assert.deepEqual(tables[0], [['Input', '1,204'], ['Output', '171k'], ['Reasoning', '—'], ['Cache read', '31.4M'], ['Cache write', '702k']])
-    assert.deepEqual(tables[1], [['terminal', '40'], ['chromatic_rom_build', '1']])
+    const tables = [...one().querySelectorAll('.cs-bm-side .cs-bm-list')].map(table => [table.querySelector('caption').textContent, [...table.querySelectorAll('tr')].map(row => [...row.children].map(cell => cell.textContent))])
+    assert.deepEqual(tables[0], ['Tokens', [['Input', '1,204'], ['Output', '171k'], ['Reasoning', '—'], ['Cache read', '31.4M'], ['Cache write', '702k']]])
+    assert.deepEqual(tables[1], ['Tools', [['terminal', '40'], ['rom_build', '1']]])
   })
 
 }, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun', 'benchmarkCover'] })

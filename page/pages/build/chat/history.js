@@ -7,7 +7,7 @@ import { displayRows, storedThought } from './thoughts.js'
 import { toolResultObject, unwrapCalls } from './tool-results.js'
 
 /** A stored message's text: projected rows carry `text`, raw rows `content` (a string or parts). */
-function messageText(message) {
+export function messageText(message) {
   if (typeof message.text === 'string' && message.text) {
     return message.text
   }

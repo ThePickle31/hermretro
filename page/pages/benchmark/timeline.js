@@ -21,7 +21,7 @@ export function clockAt(seconds) {
 
 const words = tool => stepWords({ name: tool })[1]
 
-export function Timeline({ target, store, batch, run }) {
+export function useTimeline({ target, store, batch, run }) {
   const told = useQuery({
     enabled: Boolean(run.result),
     queryKey: [ID, 'benchmarkTimeline', target.key, store, batch, run.folder],
@@ -30,45 +30,33 @@ export function Timeline({ target, store, batch, run }) {
     staleTime: Infinity,
     retry: 1
   })
-  const data = told.data?.ok ? told.data : null
-  const errors = Object.entries(data?.errors ?? {}).sort((first, second) => second[1] - first[1] || first[0].localeCompare(second[0]))
 
+  return told.data?.ok ? told.data : null
+}
+
+export function Timeline({ data }) {
   if (!data?.steps.length) {
     return null
   }
 
-  return jsxs('div', {
-    className: 'cs-bm-cols',
+  return jsxs('section', {
+    className: 'cs-bm-steps',
     children: [
-      jsxs('section', {
-        className: 'cs-bm-steps',
-        children: [
-          jsx('h3', { className: 'cs-bm-label', children: 'What happened' }),
-          jsx('ol', {
-            children: data.steps.map((step, index) =>
-              jsxs('li', {
-                className: step.errors ? 'bad' : '',
-                children: [
-                  jsx('time', { children: clockAt(step.at) }),
-                  jsx('span', { children: words(step.tool) }),
-                  step.calls > 1 ? jsx('small', { children: `×${count(step.calls)}` }) : null,
-                  step.errors ? jsx('small', { className: 'bad', children: step.errors === 1 ? '1 mistake' : `${count(step.errors)} mistakes` }) : null
-                ]
-              }, index)
-            )
-          }),
-          data.more ? jsx('p', { className: 'cs-bm-note', children: `${count(data.more)} more` }) : null
-        ]
-      }),
-      errors.length
-        ? jsxs('table', {
-            className: 'cs-bm-kv',
+      jsx('h3', { className: 'cs-bm-label', children: 'What happened' }),
+      jsx('ol', {
+        children: data.steps.map((step, index) =>
+          jsxs('li', {
+            className: step.errors ? 'bad' : '',
             children: [
-              jsx('caption', { className: 'cs-bm-label', children: 'Mistakes' }),
-              jsx('tbody', { children: errors.map(([tool, made]) => jsxs('tr', { children: [jsx('th', { scope: 'row', children: tool }), jsx('td', { children: count(made) })] }, tool)) })
+              jsx('time', { children: clockAt(step.at) }),
+              jsx('span', { children: words(step.tool) }),
+              step.calls > 1 ? jsx('small', { children: `×${count(step.calls)}` }) : null,
+              step.errors ? jsx('small', { className: 'bad', children: step.errors === 1 ? '1 mistake' : `${count(step.errors)} mistakes` }) : null
             ]
-          })
-        : null
+          }, index)
+        )
+      }),
+      data.more ? jsx('p', { className: 'cs-bm-note', children: `${count(data.more)} more` }) : null
     ]
   })
 }

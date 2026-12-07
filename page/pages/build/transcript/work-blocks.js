@@ -1,5 +1,5 @@
 // A chat's work as the Build chat draws it, without the turn around it: replies, and its steps in runs. A helper's
-// own chat beside the Build chat, and a benchmark run's chat, are drawn with it.
+// own chat beside the Build chat is drawn with it.
 import { jsx } from '#sdk'
 import { AgentText } from './reply.js'
 import { StepRow } from './step-row.js'
