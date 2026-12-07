@@ -2,11 +2,12 @@
 // flag (app/flags.js), so it has no register, listens or contributes.
 import { Benchmark } from './benchmark-page.js'
 import { BENCHMARK_CSS } from './benchmark.css.js'
+import { SETUP_CSS } from './setup.css.js'
 
 export const BENCHMARK_PAGE = {
   id: 'benchmark',
   label: 'Benchmark',
   Page: Benchmark,
-  css: [BENCHMARK_CSS],
+  css: [BENCHMARK_CSS, SETUP_CSS],
   flag: 'benchmark'
 }

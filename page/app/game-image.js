@@ -1,37 +1,11 @@
 // A shelf version identifies one cover decision and title-screen fallback. Only mounted, visible
 // cartridges, Play cards and the live player ask for the bytes.
-import { host, useEffect, useQuery, useRef, useState, useValue } from '#sdk'
+import { host, useQuery, useValue } from '#sdk'
+import { useOnScreen } from '#shared/ui/on-screen.js'
 import { callStudio } from './backend.js'
 import { ID } from './ids.js'
 import { currentRouting } from './routing.js'
 import { RPC_GAME_IMAGE } from './rpc.js'
-
-const targets = new Map()
-let observer
-
-function observe(node, onVisible) {
-  if (typeof IntersectionObserver !== 'function') {
-    onVisible(true)
-    return undefined
-  }
-
-  observer ??= new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      targets.get(entry.target)?.(entry.isIntersecting)
-    }
-  })
-  targets.set(node, onVisible)
-  observer.observe(node)
-
-  return () => {
-    targets.delete(node)
-    observer.unobserve(node)
-    if (!targets.size) {
-      observer.disconnect()
-      observer = null
-    }
-  }
-}
 
 const noProfile = { get: () => null }
 
@@ -59,16 +33,7 @@ export function useGameImage(game, visible) {
 }
 
 export function useVisibleGameImage(game) {
-  const ref = useRef(null)
-  const [visible, setVisible] = useState(false)
-  const hasVersion = Boolean(game?.imageVersion)
-
-  useEffect(() => {
-    if (hasVersion && ref.current) {
-      return observe(ref.current, setVisible)
-    }
-    return undefined
-  }, [hasVersion])
+  const [ref, visible] = useOnScreen(Boolean(game?.imageVersion))
 
   return [ref, useGameImage(game, visible)]
 }

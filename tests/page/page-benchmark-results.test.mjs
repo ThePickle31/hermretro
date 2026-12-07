@@ -35,6 +35,12 @@ await runScenario(async helpers => {
   const backend = { batches: [ended] }
   const covers = []
 
+  globalThis.IntersectionObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+
   buildScenario()
   scenario.status = answered({ ...complete, hardware_enabled: false, flags: ['benchmark'] })
   scenario.games = answered({ games: [], device: { hardwareEnabled: false, skipped: true } })

@@ -4,7 +4,6 @@ import { host, jsx, randomUuid, useEffect, useMemo, useQuery, useQueryClient, us
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK } from '#app/rpc.js'
 import { providerMarks } from '#pages/build/index.js'
-import { PageHead } from '#shared/ui/page.js'
 import { Working } from '#shared/ui/working.js'
 import { BatchView } from './batch-view.js'
 import { useCatalog } from './catalog.js'
@@ -163,7 +162,7 @@ export function Benchmark({ shell }) {
     refetchOnWindowFocus: false,
     retry: 1
   })
-  const head = jsx(PageHead, { title: 'Benchmark' }, 'head')
+  const head = jsx('h2', { className: 'cs-word cs-title cs-bm-title', children: 'Benchmark' }, 'head')
   const refetch = state.refetch
 
   // A factory reset emptied the store (in any window): it answers to another id, so the page starts over from it.
