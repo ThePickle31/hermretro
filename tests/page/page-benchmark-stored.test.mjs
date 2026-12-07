@@ -11,7 +11,7 @@ await runScenario(async helpers => {
   const ended = (place, chat) => ({ place, folder: `0${place}-x`, ...opus, state: 'finished', started: 1796528627, result, game: { title: null, made: false, playable: false }, chat, watch: chat })
   const batch = {
     id: '2026-12-05_19-23-47', state: 'finished', stop: false, started: 1796528627, prompt: { name: 'Rooftop', text: 'Make a cat platformer.' },
-    runs: [ended(1, 'chat-1'), ended(2, 'chat-2'), ended(3, 'chat-3')]
+    runs: [ended(1, 'chat-1'), ended(2, 'chat-2'), ended(3, 'chat-3'), ended(4, 'chat-1')]
   }
   const at = 1796528700
   const body = '  tick();\n'.repeat(200)
@@ -33,6 +33,11 @@ await runScenario(async helpers => {
     { partial: true, messages: messages.slice(0, 3), cut: { '0:w1': { sent: 900_000 } }, seconds: { '0:w1': 0.2 }, next: 3 },
     { partial: true, messages: messages.slice(3), cut: { '1:w1': { returned: whole.length } }, seconds: { '1:w1': 0.1 }, next: null }
   ]
+  const members = content => [{ arguments: { path: 'a.c', content }, name: 'write_file' }, { name: 'terminal', arguments: { command: 'make' } }]
+  const batched = {
+    partial: false, cut: { '0:b1': { sent: whole.length } }, seconds: {}, next: null,
+    messages: [{ role: 'assistant', content: '', timestamp: at + 1, tool_calls: [{ id: 'b1', type: 'function', function: { name: 'tool_call', arguments: { calls: members(`${whole.slice(0, 2000)}…`) } } }] }]
+  }
   const asked = []
 
   buildScenario()
@@ -45,7 +50,9 @@ await runScenario(async helpers => {
   scenario.byMethod[rpc('benchmark_run')] = () => ({ ok: true, batch })
   scenario.byMethod[rpc('benchmark_transcript')] = params => {
     asked.push(params)
+    if (params.call === '0:b1') return { ok: true, call: { name: 'tool_call', sent: JSON.stringify({ calls: members(whole) }), returned: null } }
     if (params.call) return { ok: true, call: { name: 'read_file', sent: '{"path":"src/main.c"}', returned: whole } }
+    if (params.run === '04-x') return { ok: true, transcript: batched }
     return params.run === '02-x' ? { ok: false, code: 'STATE_UNAVAILABLE', error: 'no' } : { ok: true, transcript: pages[params.from === 3 ? 1 : 0] }
   }
   scenario.byMethod['session.transcript'] = params => params.session_id === 'chat-3' ? Promise.reject(new Error('not_found')) : ({ session_id: params.session_id, rows: params.cursor ? [] : rows, next_cursor: params.cursor ?? 'after-1', reset: !params.cursor })
@@ -139,4 +146,21 @@ await runScenario(async helpers => {
   await technical()
   await until('Technical draws the stored turn', () => exchanges().length === 2)
   check('its Technical is the stored turn', () => assert.match(chat().textContent, /Model call 3.*The cat jumps\./s))
+
+  await click(`‹ Rooftop · `, document.querySelector('.cs-bm-one'))
+  await until('the batch is open again', () => Boolean(view()?.querySelector('.cs-cart')))
+  await openRun(4)
+  await technical()
+  await until('Technical draws the wrapped call\'s members', () => exchanges().length === 2)
+  check('a wrapped call cut in the answer keeps each member as its own step', () => {
+    assert.deepEqual(exchanges().map(exchange => exchange.querySelector('code').textContent), ['write_file', 'terminal'])
+    assert.equal(code(exchanges()[1], 'Sent'), '$ make')
+  })
+  await act(async () => { pair(exchanges()[0], 'Sent').querySelector('.cs-bm-all').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await until('the member\'s whole arguments are drawn', () => code(exchanges()[0], 'Sent')?.length > whole.length)
+  check('Show all on a member reads its wrapped call whole and draws that member\'s own arguments', () => {
+    assert.deepEqual(asked.filter(params => params.run === '04-x' && params.call).map(params => params.call), ['0:b1'])
+    assert.match(code(exchanges()[0], 'Sent'), /"path": "a\.c"/)
+    assert.equal(code(exchanges()[1], 'Sent'), '$ make')
+  })
 }, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun', 'benchmarkTranscript'] })

@@ -151,9 +151,40 @@ class Transcript(unittest.TestCase):
 
     def test_a_kept_game_and_its_library_are_not_read(self):
         self.end()
+        batches.note_kept(self.id, self.folder, "bolt")
         with mock.patch.object(results.library, "Registry", side_effect=OSError("the library")):
             self.assertEqual(len(transcript.read(self.id, self.folder)["transcript"]["messages"]), 5)
             self.assertEqual(transcript.call(self.id, self.folder, "0:t1")["call"]["returned"], "built")
+
+    def test_a_wrapped_call_keeps_every_member_with_its_name_however_large_one_is(self):
+        members = [
+            {"arguments": {"path": "a.c", "content": BODY}, "name": "write_file"},
+            {"name": "terminal", "arguments": {"command": "make"}},
+            {"name": "chromatic_rom_build", "arguments": {}},
+        ]
+        wrapped = {"id": "b1", "type": "function", "function": {"name": "tool_call"}}
+        for arguments, said in (
+            ({"calls": members}, lambda sent: sent["calls"]),
+            ({"calls": json.dumps(members)}, lambda sent: sent["calls"]),
+            ({"calls": members[0]}, lambda sent: [sent["calls"]]),
+            (members[0], lambda sent: [sent]),
+        ):
+            wrapped["function"]["arguments"] = json.dumps(arguments)
+            self.end(messages=[{"role": "assistant", "content": "", "tool_calls": [wrapped]}])
+            told = transcript.read(self.id, self.folder)["transcript"]
+            shown = said(told["messages"][0]["tool_calls"][0]["function"]["arguments"])
+            self.assertEqual([call["name"] for call in shown], [call["name"] for call in members][: len(shown)])
+            self.assertEqual(shown[0]["arguments"], {"path": "a.c", "content": BODY[: transcript.MAX_PART] + "…"})
+            self.assertEqual(shown[1:], members[1 : len(shown)])
+            self.assertGreater(told["cut"]["0:b1"]["sent"], len(BODY))
+            self.assertEqual(transcript.call(self.id, self.folder, "0:b1")["call"]["sent"], json.dumps(arguments))
+        wrapped["function"]["arguments"] = json.dumps({"calls": members[1:]})
+        self.end(messages=[{"role": "assistant", "content": "", "tool_calls": [wrapped]}])
+        told = transcript.read(self.id, self.folder)["transcript"]
+        self.assertEqual(
+            told["messages"][0]["tool_calls"][0]["function"]["arguments"], json.dumps({"calls": members[1:]})
+        )
+        self.assertEqual(told["cut"], {})
 
     def test_a_call_id_used_twice_names_each_call_by_its_place(self):
         again = [

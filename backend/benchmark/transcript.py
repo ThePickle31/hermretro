@@ -79,11 +79,46 @@ def _walk(messages: list[dict]) -> list[tuple[dict, list[tuple[str, dict]], str 
     return walked
 
 
+def _json(value):
+    if not isinstance(value, str):
+        return value
+    try:
+        return json.loads(value)
+    except ValueError:
+        return None
+
+
+def _member(call):
+    if not isinstance(call, dict) or "arguments" not in call:
+        return call
+    return {**call, "arguments": _preview(call["arguments"], MAX_SHOWN)}
+
+
+def _arguments(function: dict):
+    whole = function["arguments"]
+    wrapper = _json(whole) if function.get("name") == "tool_call" else None
+    calls = _json(wrapper.get("calls")) if isinstance(wrapper, dict) else None
+    if isinstance(calls, list):
+        members = calls
+    elif isinstance(calls, dict):
+        members = [calls]
+    elif isinstance(wrapper, dict) and wrapper.get("name"):
+        members = [wrapper]
+    else:
+        return _preview(whole, MAX_SHOWN)
+    shown = [_member(call) for call in members]
+    if shown == members:
+        return whole
+    if isinstance(calls, list):
+        return {**wrapper, "calls": shown}
+    return {**wrapper, "calls": shown[0]} if isinstance(calls, dict) else shown[0]
+
+
 def _sent(call: dict, name: str, cut: dict) -> dict:
     function = call.get("function")
     if not isinstance(function, dict) or "arguments" not in function:
         return call
-    shown = _preview(function["arguments"], MAX_SHOWN)
+    shown = _arguments(function)
     if shown != function["arguments"]:
         cut.setdefault(name, {})["sent"] = _size(function["arguments"])
     return {**call, "function": {**function, "arguments": shown}}
