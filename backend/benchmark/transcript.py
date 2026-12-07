@@ -8,6 +8,7 @@ from . import batches, store
 
 MAX_PART = 2_000
 MAX_SHOWN = 8_000
+MIN_MEMBER = 1_000
 MAX_WORDS = 20_000
 MAX_ANSWER = 256_000
 CALL = re.compile(r"(-?\d{1,6}):(.{1,200})", re.DOTALL)
@@ -88,10 +89,18 @@ def _json(value):
         return None
 
 
-def _member(call):
-    if not isinstance(call, dict) or "arguments" not in call:
-        return call
-    return {**call, "arguments": _preview(call["arguments"], MAX_SHOWN)}
+def _members(calls: list) -> list | None:
+    shown, room, cut = [], MAX_SHOWN, False
+    for call in calls:
+        if isinstance(call, dict) and "arguments" in call:
+            whole = _json(call["arguments"])
+            whole = whole if isinstance(whole, dict | list) else call["arguments"]
+            part = _preview(whole, max(room, MIN_MEMBER))
+            room -= _size(part)
+            cut = cut or part != whole
+            call = {**call, "arguments": part}
+        shown.append(call)
+    return shown if cut else None
 
 
 def _arguments(function: dict):
@@ -106,8 +115,8 @@ def _arguments(function: dict):
         members = [wrapper]
     else:
         return _preview(whole, MAX_SHOWN)
-    shown = [_member(call) for call in members]
-    if shown == members:
+    shown = _members(members)
+    if shown is None:
         return whole
     if isinstance(calls, list):
         return {**wrapper, "calls": shown}

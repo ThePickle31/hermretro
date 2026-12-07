@@ -206,8 +206,9 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
     calls have none.
   - A message keeps only what the page draws. A call's arguments, and its result, are cut to 8,000 characters at
     most, each string in them to 2,000 (a string holding JSON keeps its shape: its strings are cut, and a list or
-    an object keeps the entries that fit; a wrapped `tool_call` keeps every member with its name and place, each
-    member's arguments cut as a call's are); words and thoughts are cut to 20,000. A cut string ends with `…`. `cut`
+    an object keeps the entries that fit); a wrapped `tool_call` keeps every member with its name and place, its
+    members' arguments sharing the 8,000 and each given 1,000 at least, more than the page draws before Show all;
+    words and thoughts are cut to 20,000. A cut string ends with `…`. `cut`
     says which calls' parts were cut and their whole length, and the same RPC with `call` answers that call whole.
   - One answer holds the messages from `from` (0 first) that fit in 256,000 characters, at least one, and `next`
     says where the next answer starts (null at the end): the page reads them in turn.
