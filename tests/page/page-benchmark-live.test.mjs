@@ -31,7 +31,8 @@ await runScenario(async helpers => {
         { id: 'c2', function: { name: 'tool_describe', arguments: '{"name":"chromatic_rom_build"}' } },
         { id: 'c3', function: { name: 'terminal', arguments: '{"command":"ls art"}' } }
       ] },
-      { row_kind: 'message', role: 'tool', tool_call_id: 'c2', tool_name: 'tool_describe', text: described, timestamp: at + 6 }
+      { row_kind: 'message', role: 'tool', tool_call_id: 'c2', tool_name: 'tool_describe', text: described, timestamp: at + 6 },
+      { row_kind: 'message', role: 'tool', name: 'tool_call', tool_call_id: 'c4', args: { calls: [{ name: 'chromatic_game_info', arguments: { title: 'Rooftop Cat' } }] }, timestamp: at + 8 }
     ]
   ]
   const asked = []
@@ -104,7 +105,7 @@ await runScenario(async helpers => {
 
   check('the chat opens Simple: the Build chat\'s own trace, without the steps it hides and without the thoughts', () => {
     assert.deepEqual(reading(), [['Simple', 'true'], ['Technical', 'false']])
-    assert.deepEqual(named(), ['write_file', 'terminal'])
+    assert.deepEqual(named(), ['write_file', 'terminal', 'game_info'])
     assert.equal(chat().querySelector('.cs-b-tool[data-state="running"] .cs-b-tool-id').textContent, 'terminal')
     assert.ok(!/The roof needs tiles/.test(chat().textContent))
     assert.ok(!chat().querySelector('.cs-bm-io'))
@@ -115,13 +116,13 @@ await runScenario(async helpers => {
   const pair = (exchange, label) => [...exchange.querySelectorAll('.cs-bm-io-pair')].find(node => node.firstChild.textContent === label)
   check('Technical shows every step, a line per model call with how long the model took, and its thoughts', () => {
     assert.deepEqual(reading(), [['Simple', 'false'], ['Technical', 'true']])
-    assert.deepEqual(named(), ['write_file', 'tool_describe', 'terminal'])
+    assert.deepEqual(named(), ['write_file', 'tool_describe', 'terminal', 'game_info'])
     assert.deepEqual([...chat().querySelectorAll('.cs-bm-call')].map(node => node.textContent), ['Model call 1thought 1.0 s', 'Model call 2thought 3.0 s'])
     assert.equal(chat().querySelector('.cs-b-thought').textContent, 'The roof needs tiles before the cat.')
     assert.match(chat().textContent, /Laying out the rooftop tiles first\./)
   })
   check('each step says what it sent and what came back, how long it took and how much', () => {
-    const [wrote, describe, command] = exchanges()
+    const [wrote, describe, command, card] = exchanges()
     assert.deepEqual([...wrote.querySelector('.cs-bm-io-meta').children].map(node => node.textContent), ['write_file', 'took 1.0 s', 'returned 11 characters'])
     assert.equal(pair(wrote, 'Sent').querySelector('pre').textContent, '{\n  "path": "src/main.c"\n}')
     assert.equal(pair(wrote, 'Returned').querySelector('pre').textContent, '{\n  "ok": true\n}')
@@ -129,6 +130,8 @@ await runScenario(async helpers => {
     assert.equal(pair(command, 'Sent').querySelector('pre').textContent, '$ ls art')
     assert.match(command.querySelector('.cs-bm-io-meta').textContent, /^terminalrunning/)
     assert.ok(!pair(command, 'Returned'), 'nothing has come back yet')
+    assert.equal(pair(card, 'Sent').querySelector('pre').textContent, '{\n  "title": "Rooftop Cat"\n}', 'a tool row Hermes stores alone sends what its own row says')
+    assert.ok(!pair(card, 'Returned'), 'a row with no result says nothing came back')
   })
   const returned = () => pair(exchanges()[1], 'Returned')
   check('a long result shows only its first lines until Show all', () => {

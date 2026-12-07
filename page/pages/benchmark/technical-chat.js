@@ -11,7 +11,7 @@ const msOf = row => (Number.isFinite(row?.timestamp) && row.timestamp > 0 ? row.
 
 function callsOf(row) {
   if (!parsedCalls.has(row)) {
-    const calls = Array.isArray(row.tool_calls) ? row.tool_calls : []
+    const calls = row.role === 'tool' ? [{ id: row.tool_call_id, name: row.name ?? row.tool_name, args: row.args }] : Array.isArray(row.tool_calls) ? row.tool_calls : []
 
     parsedCalls.set(row, calls.flatMap(call => unwrapCalls(call?.id ?? null, call?.function?.name ?? call?.name, call?.function?.arguments ?? call?.args).map(inner => ({ ...inner, outer: call?.id ?? null }))))
   }
@@ -21,10 +21,22 @@ function callsOf(row) {
 
 function traceOf(rows, items) {
   const steps = new Map(items.flatMap(item => (item.kind === 'tools' ? item.tools.map(tool => [tool.gatewayId, tool]) : [])))
-  const results = new Map(rows.filter(row => row?.role === 'tool').map(row => [row.tool_call_id, row]))
+  const results = new Map(rows.filter(row => row?.role === 'tool' && messageText(row)).map(row => [row.tool_call_id, messageText(row)]))
+  const placed = new Set()
   const trace = []
   let previous = null
   let n = 0
+
+  const place = row => {
+    for (const call of callsOf(row)) {
+      const step = steps.get(call.id)
+
+      if (step && !placed.has(step)) {
+        placed.add(step)
+        trace.push({ type: 'step', step, call, result: results.get(call.outer) ?? null })
+      }
+    }
+  }
 
   for (const row of rows) {
     if (!row || row.display_kind === 'hidden') {
@@ -48,14 +60,9 @@ function traceOf(rows, items) {
         trace.push({ type: 'words', n, at, item: { text } })
       }
 
-      for (const call of callsOf(row)) {
-        const step = steps.get(call.id)
-        const result = results.get(call.outer)
-
-        if (step) {
-          trace.push({ type: 'step', step, call, result: result ? messageText(result) : null })
-        }
-      }
+      place(row)
+    } else if (row.role === 'tool') {
+      place(row)
     }
 
     previous = at ?? previous
@@ -101,7 +108,7 @@ function entryView(entry, since) {
       className: 'cs-bm-step',
       children: [
         jsx(StepRow, { assets: NO_ASSETS, named: true, tool: step }),
-        jsx(Exchange, { args: call.args, name: call.name, result, startedAt: step.startedAt, state: step.state, took: step.duration })
+        jsx(Exchange, { args: call.args, name: call.name, result, startedAt: step.startedAt, state: step.state, took: step.startedAt < step.finishedAt ? step.duration : null })
       ]
     })
   }, step.id)
