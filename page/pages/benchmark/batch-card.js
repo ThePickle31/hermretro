@@ -6,7 +6,7 @@ import { batchDate, batchTitle, STATES } from './numbers.js'
 import { useCover } from './run-cart.js'
 
 function StripCart({ target, store, batch, run, onScreen }) {
-  const ended = run.state !== 'running' && run.state !== 'waiting'
+  const ended = !['waiting', 'running', 'not_run'].includes(run.state)
   const cover = useCover({ target, store, batch, folder: run.folder, enabled: onScreen && ended })
   const { name } = modelName(run.model)
 
