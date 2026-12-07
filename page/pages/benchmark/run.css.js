@@ -24,9 +24,12 @@ export const RUN_CSS = `
 .cs-bm-chat-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; flex: none; gap: 10px; padding: 8px 10px 8px 16px; }
 .cs-bm-chat-head b { font-size: 12.5px; font-weight: 600; }
 .cs-bm-chat-head .cs-bm-effort { margin-left: auto; }
+.cs-bm-partial { color: var(--ui-text-tertiary); font-size: 11.5px; }
 .cs-bm-chat-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 20px; }
 .cs-bm-chat-body > .cs-b-turn { margin: 0 auto; max-width: 54rem; }
 .cs-bm-step { display: flex; flex-direction: column; min-width: 0; }
+.cs-bm-call { align-items: baseline; color: var(--ui-text-quaternary); display: flex; font: 10.5px ${MONO}; gap: 14px; padding: 10px 0 3px; }
+.cs-bm-call b { color: var(--ui-text-secondary); font-weight: 600; }
 .cs-bm-io { background: color-mix(in srgb, var(--ui-text-primary) 4%, transparent); border-radius: 6px; display: flex; flex-direction: column; gap: 6px; margin: 1px 0 6px 22px; padding: 8px 12px 9px; }
 .cs-bm-io[data-state='failed'] { background: color-mix(in srgb, var(--ui-red) 8%, transparent); }
 .cs-bm-io[data-state='running'] { background: color-mix(in srgb, var(--ui-accent) 9%, transparent); }

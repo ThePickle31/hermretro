@@ -8,6 +8,7 @@ import { batchDate, batchTitle, compact, count, duration, usd } from './numbers.
 import { RunCart, RunName, RunState } from './run-cart.js'
 import { Stars } from './stars.js'
 import { LiveChat } from './live-chat.js'
+import { useStoredChat } from './stored-chat.js'
 import { Timeline, useTimeline } from './timeline.js'
 import { useStoreChange } from './use-store-change.js'
 import { useNow } from '#shared/ui/time.js'
@@ -58,6 +59,7 @@ export function RunView({ target, store, batch, run, label, catalog, marks, onBa
   const queryClient = useQueryClient()
   const change = useStoreChange({ call: target.call, store, reread })
   const timeline = useTimeline({ target, store, batch: batch.id, run })
+  const stored = useStoredChat({ target, store, batch: batch.id, run })
   const result = run.result
   const running = run.state === 'running'
   const numbers = result ?? run.live
@@ -106,7 +108,7 @@ export function RunView({ target, store, batch, run, label, catalog, marks, onBa
       jsxs('div', {
         className: 'cs-bm-under',
         children: [
-          run.watch ? jsx(LiveChat, { fallback: steps, prompt: batch.prompt?.text ?? null, running, session: run.watch, target }) : steps,
+          run.watch ? jsx(LiveChat, { fallback: steps, prompt: batch.prompt?.text ?? null, running, session: run.watch, stored, target }) : steps,
           jsxs('aside', {
             className: 'cs-bm-side',
             children: [

@@ -27,6 +27,7 @@ export const RPC_NAMES = Object.freeze({
   benchmark_runs: `plugin.${ID}.benchmark_runs`,
   benchmark_setup_save: `plugin.${ID}.benchmark_setup_save`,
   benchmark_timeline: `plugin.${ID}.benchmark_timeline`,
+  benchmark_transcript: `plugin.${ID}.benchmark_transcript`,
   build: `plugin.${ID}.build`,
   build_restore: `plugin.${ID}.build_restore`,
   builds: `plugin.${ID}.builds`,
@@ -81,6 +82,7 @@ export const RPC_BENCHMARK_RUN_STOP = RPC_NAMES.benchmark_run_stop // backend/be
 export const RPC_BENCHMARK_RUNS = RPC_NAMES.benchmark_runs // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_SETUP_SAVE = RPC_NAMES.benchmark_setup_save // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_TIMELINE = RPC_NAMES.benchmark_timeline // backend/benchmark/rpcs.py
+export const RPC_BENCHMARK_TRANSCRIPT = RPC_NAMES.benchmark_transcript // backend/benchmark/rpcs.py
 export const RPC_BUILD = RPC_NAMES.build // backend/library/rpcs.py
 export const RPC_BUILD_RESTORE = RPC_NAMES.build_restore // backend/history/rpcs.py
 export const RPC_BUILDS = RPC_NAMES.builds // backend/history/rpcs.py

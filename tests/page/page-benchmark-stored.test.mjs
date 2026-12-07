@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict'
+
+import { runScenario } from './harness.mjs'
+
+await runScenario(async helpers => {
+  const { act, answered, buildScenario, check, click, complete, dom, mount, page, scenario, settle, tab } = helpers
+  const document = dom.window.document
+  const rpc = name => `plugin.hermretro.${name}`
+  const opus = { provider: 'claude-sub', model: 'claude-opus-5-5[1m]' }
+  const result = { state: 'finished', seconds: 60, error: null, calls: 3, cost: { usd: 1, status: 'estimated' }, tokens: {}, tools: {}, tool_errors: 0, builds: 0, tool_calls: 2 }
+  const ended = (place, chat) => ({ place, folder: `0${place}-x`, ...opus, state: 'finished', started: 1796528627, result, game: { title: null, made: false, playable: false }, chat, watch: chat })
+  const batch = {
+    id: '2026-12-05_19-23-47', state: 'finished', stop: false, started: 1796528627, prompt: { name: 'Rooftop', text: 'Make a cat platformer.' },
+    runs: [ended(1, 'chat-1'), ended(2, 'chat-2')]
+  }
+  const at = 1796528700
+  const body = '  tick();\n'.repeat(200)
+  const whole = 'line\n'.repeat(100_000)
+  const call = (id, name, args) => ({ id, type: 'function', function: { name, arguments: JSON.stringify(args) } })
+  const messages = [
+    { role: 'assistant', content: '', reasoning: 'Plan the loop.', timestamp: at + 1, tool_calls: [call('w1', 'write_file', { path: 'src/main.c', content: body })] },
+    { role: 'tool', tool_call_id: 'w1', content: '{"ok":true}', timestamp: at + 2 },
+    { role: 'assistant', content: '', timestamp: at + 3.5, tool_calls: [call('r1', 'read_file', { path: 'src/main.c' })] },
+    { role: 'tool', tool_call_id: 'r1', content: whole.slice(0, 2000), timestamp: at + 4 },
+    { role: 'assistant', content: 'The cat jumps.', timestamp: at + 6 }
+  ]
+  const rows = [
+    { role: 'user', text: 'Make a cat platformer.', timestamp: at },
+    { role: 'assistant', text: 'Rows only.', timestamp: at + 1, tool_calls: [{ id: 'w1', function: { name: 'write_file', arguments: '{"path":"src/main.c"}' } }] },
+    { role: 'tool', tool_call_id: 'w1', tool_name: 'write_file', text: '{"ok":true}', timestamp: at + 2 }
+  ]
+  const stored = { partial: true, messages, cut: { w1: { sent: 900_000 }, r1: { returned: whole.length } }, seconds: { w1: 0.2, r1: 0.1 } }
+  const asked = []
+
+  buildScenario()
+  scenario.status = answered({ ...complete, hardware_enabled: false, flags: ['benchmark'] })
+  scenario.games = answered({ games: [], device: { hardwareEnabled: false, skipped: true } })
+  scenario.byMethod['model.options'] = () => ({ model: opus.model, provider: opus.provider, providers: [
+    { slug: 'claude-sub', name: 'Claude Subscription', authenticated: true, models: [opus.model] }] })
+  scenario.byMethod[rpc('benchmark')] = () => ({ ok: true, store: 'store-1', prompts: [], lineups: [], setup: { prompt: null, text: '', models: [], effort: 'high' } })
+  scenario.byMethod[rpc('benchmark_runs')] = () => ({ ok: true, batches: [batch] })
+  scenario.byMethod[rpc('benchmark_run')] = () => ({ ok: true, batch })
+  scenario.byMethod[rpc('benchmark_transcript')] = params => {
+    asked.push(params)
+    if (params.call) return { ok: true, call: { name: 'read_file', sent: '{"path":"src/main.c"}', returned: whole } }
+    return params.run === '01-x' ? { ok: true, transcript: stored } : { ok: false, code: 'STATE_UNAVAILABLE', error: 'no' }
+  }
+  scenario.byMethod['session.transcript'] = params => ({ session_id: params.session_id, rows: params.cursor ? [] : rows, next_cursor: params.cursor ?? 'after-1', reset: !params.cursor })
+  const view = () => document.querySelector('.cs-bm-batch')
+  const chat = () => document.querySelector('.cs-bm-one .cs-bm-chat')
+  const head = () => chat().querySelector('.cs-bm-chat-head')
+  const until = async (what, met) => {
+    for (let turn = 0; turn < 100 && !met(); turn++) await settle()
+    assert.ok(met(), what)
+  }
+  const exchanges = () => [...chat().querySelectorAll('.cs-bm-io')]
+  const pair = (exchange, label) => [...exchange.querySelectorAll('.cs-bm-io-pair')].find(node => node.firstChild.textContent === label)
+  const code = (exchange, label) => pair(exchange, label)?.querySelector('pre').textContent ?? null
+  const technical = async () => {
+    await act(async () => { head().querySelector('[role="radio"]:nth-child(2)').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+    await settle()
+  }
+  const openRun = async place => {
+    await act(async () => { view().querySelectorAll('.cs-cart')[place - 1].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+    await until('the chat has read its rows', () => Boolean(chat()?.querySelector('.cs-b-turn')))
+  }
+
+  await mount(page)
+  await settle()
+  await tab('Benchmark')
+  await until('the batches are listed', () => Boolean(document.querySelector('.cs-bm-history button')))
+  await click('Rooftop', document.querySelector('.cs-bm-history'))
+  await until('the batch is open', () => Boolean(view()?.querySelector('.cs-cart')))
+  await openRun(1)
+
+  check('Simple still reads the chat\'s rows', () => {
+    assert.match(chat().textContent, /Rows only\./)
+    assert.doesNotMatch(chat().textContent, /Model call|Partial/)
+  })
+  await technical()
+  await until('Technical draws the stored turn', () => exchanges().length === 2)
+
+  check('a partial stored turn says so in the chat\'s header', () => {
+    assert.equal(head().querySelector('.cs-bm-partial')?.textContent, 'Partial')
+  })
+  check('each model call is a line, with how long the model took where the messages give it', () => {
+    assert.deepEqual([...chat().querySelectorAll('.cs-bm-call')].map(line => line.textContent), ['Model call 1', 'Model call 2thought 1.5 s', 'Model call 3thought 2.0 s'])
+    assert.match(chat().textContent, /Plan the loop\./)
+    assert.match(chat().textContent, /The cat jumps\./)
+    assert.doesNotMatch(chat().textContent, /Rows only\./)
+  })
+  check('each step shows its call\'s own seconds, what it sent and what came back', () => {
+    const [writing, reading] = exchanges()
+    assert.match(writing.querySelector('.cs-bm-io-meta').textContent, /took 0\.2 s/)
+    assert.equal(code(writing, 'Returned'), '{\n  "ok": true\n}')
+    assert.match(code(reading, 'Sent'), /"path": "src\/main\.c"/)
+    assert.match(reading.querySelector('.cs-bm-io-meta').textContent, /took 0\.1 s.*returned 500k characters/)
+  })
+  check('nothing past a part\'s first lines is drawn before Show all', () => {
+    for (const pre of chat().querySelectorAll('.cs-bm-code')) assert.ok(pre.textContent.length <= 601, pre.textContent.length)
+    assert.equal(asked.filter(params => params.call).length, 0)
+  })
+
+  const reading = exchanges()[1]
+  await act(async () => { pair(reading, 'Returned').querySelector('.cs-bm-all').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await until('the whole result is drawn', () => code(exchanges()[1], 'Returned')?.length === whole.length)
+
+  check('Show all asks for the one call whole', () => {
+    assert.deepEqual(asked.filter(params => params.call), [{ store: 'store-1', batch: batch.id, run: '01-x', call: 'r1' }])
+    assert.ok(!pair(exchanges()[1], 'Returned').querySelector('.cs-bm-all'), 'Show all is gone')
+  })
+
+  await click(`‹ Rooftop · `, document.querySelector('.cs-bm-one'))
+  await until('the batch is open again', () => Boolean(view()?.querySelector('.cs-cart')))
+  await openRun(2)
+  await technical()
+  await until('Technical draws the chat\'s rows', () => exchanges().length === 1)
+
+  check('a run whose stored turn cannot be read keeps the chat\'s rows in Technical', () => {
+    assert.match(chat().textContent, /Rows only\./)
+    assert.doesNotMatch(chat().textContent, /Model call|Partial/)
+    assert.equal(code(exchanges()[0], 'Sent'), '{\n  "path": "src/main.c"\n}')
+  })
+}, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun', 'benchmarkTranscript'] })

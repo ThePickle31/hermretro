@@ -35,7 +35,7 @@ RESULT_FIELDS = (
 )
 
 
-def _run_of(batch: str, folder: str) -> dict:
+def run_of(batch: str, folder: str) -> dict:
     body = results.view(batch)
     run = next((run for run in body["runs"] if run["folder"] == folder), None)
     if run is None:
@@ -82,7 +82,7 @@ def _told(batch: str, folder: str, started) -> dict:
 def timeline(batch: str, folder: str) -> dict:
     """``{steps, more, errors}`` for a run of the batch: its tool calls as steps (the first ``MAX_STEPS``; ``more``
     counts the rest) and ``errors``, how many calls of each tool did not end well."""
-    return _told(batch, folder, _run_of(batch, folder)["started"])
+    return _told(batch, folder, run_of(batch, folder)["started"])
 
 
 def _homes() -> list[str]:

@@ -8,7 +8,7 @@ from ..hermes import api as hermes_api
 from ..hermes import finite_chat, host
 from ..hermes.declare import rpc
 from ..system import flags, profiles
-from . import batches, driver, removal, report, results, store
+from . import batches, driver, removal, report, results, store, transcript
 
 FLAG = "benchmark"
 
@@ -239,6 +239,12 @@ def _timeline(params: dict) -> dict:
     return report.timeline(params.get("batch"), params.get("run"))
 
 
+def _transcript(params: dict) -> dict:
+    store.same_store(params.get("store"))
+    batch, folder = params.get("batch"), params.get("run")
+    return transcript.call(batch, folder, params["call"]) if "call" in params else transcript.read(batch, folder)
+
+
 def _keep(params: dict) -> dict:
     store.same_store(params.get("store"))
     return results.keep(params.get("batch"), params.get("run"))
@@ -292,6 +298,11 @@ def rpc_benchmark_rate(ctx):
 @rpc("benchmark_timeline")
 def rpc_benchmark_timeline(ctx):
     return _handler(ctx, _timeline)
+
+
+@rpc("benchmark_transcript")
+def rpc_benchmark_transcript(ctx):
+    return _handler(ctx, _transcript)
 
 
 @rpc("benchmark_export")

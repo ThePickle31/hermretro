@@ -198,3 +198,19 @@ test('a step keeps what it sent and what came back whole only for a reader that 
   assert.deepEqual(exchanged(historyItems(rows)), [[false, false]])
   assert.deepEqual(stepsFor(historyItems(rows, false, null, true)).map(step => [step.sent, step.returned]), [[{ path: 'a.c', content: 'int main;' }, '{"wrote":"a.c"}']])
 })
+
+test('a model call is its own item only for a reader that asks, with the seconds since the message before it', () => {
+  const rows = [
+    { role: 'assistant', content: '', timestamp: 1, tool_calls: [{ id: 'w1', function: { name: 'write_file', arguments: '{"path":"a.c"}' } }] },
+    { role: 'tool', tool_call_id: 'w1', content: '{"wrote":"a.c"}', timestamp: 2 },
+    { role: 'assistant', content: '', timestamp: 4.5, tool_calls: [{ id: 'w2', function: { name: 'write_file', arguments: '{"path":"b.c"}' } }] },
+    { role: 'tool', tool_call_id: 'w2', content: '{"wrote":"b.c"}', timestamp: 5 }
+  ]
+  const calls = items => items.filter(item => item.kind === 'call').map(({ number, took }) => [number, took])
+
+  assert.deepEqual(calls(historyItems(rows, false, null, true)), [])
+  assert.ok(stepsFor(historyItems(rows)).every(step => !('call' in step)))
+  assert.deepEqual(calls(historyItems(rows, false, null, true, true)), [[1, null], [2, 2.5]])
+  assert.deepEqual(historyItems(rows, false, null, true, true).map(item => item.kind), ['call', 'tools', 'call', 'tools', 'end'])
+  assert.deepEqual(stepsFor(historyItems(rows, false, null, true, true)).map(step => step.call), ['w1', 'w2'])
+})
