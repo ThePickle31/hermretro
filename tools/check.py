@@ -9,7 +9,8 @@ Checks: unit (Python unit tests), bundle (generated files match page/), engine (
 its modules build, and the engine's tests in tests/engine/ pass), lint (ESLint over page/: the boundaries between pages and a few correctness rules; ruff over the
 Python: likely bugs, then one formatting for everyone, from .dev/py, made by python tools/py/setup.py), page (page
 tests in jsdom), scan (Hermes's install scanner on exactly what a commit would ship: must be "safe"), acceptance
-(real engine, compiler and emulator; needs a toolchain: tools/ci/prepare_toolchain.py).
+(real engine, compiler and emulator; needs a toolchain: tools/ci/prepare_toolchain.py; --part author, repeat or play
+runs that part of it alone).
 
 Every failure ends with a line starting "FIX:". In GitHub Actions the results also go to the run summary.
 Options: --hermes-source DIR (a hermes-agent checkout for the scan; default $HERMES_SOURCE, then
@@ -439,12 +440,11 @@ def check_acceptance(args) -> str:
         for name in ("TMPDIR", "HERMRETRO_DEPS_ROOT", "GB_STUDIO_SETUP_ROOT")
         if env.get(name)
     ]
-    rerun = f"cd {shlex.quote(str(ROOT))} && {' '.join(folders)} python tests/acceptance/broker_acceptance.py"
+    suite = ["tests/acceptance/broker_acceptance.py", *args.part]
+    rerun = f"cd {shlex.quote(str(ROOT))} && {' '.join(folders)} python {shlex.join(suite)}"
     (ROOT / "notes" / "evidence" / "broker-acceptance.json").unlink(missing_ok=True)  # never report an old run
     try:
-        result = run(
-            [sys.executable, "tests/acceptance/broker_acceptance.py"], env=env, timeout=ACCEPTANCE_MINUTES * 60
-        )
+        result = run([sys.executable, *suite], env=env, timeout=ACCEPTANCE_MINUTES * 60)
     except subprocess.TimeoutExpired as stopped:
         # What it printed up to then: the last check that passed shows where it stopped.
         printed = "\n".join(
@@ -479,10 +479,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--hermes-source")
     parser.add_argument("--strict", action="store_true")
     parser.add_argument("--bounded", action="store_true", help="limit a local Linux run in its own systemd scope")
+    parser.add_argument("--part", action="append", default=[], help="acceptance: author, repeat or play (default all)")
     args = parser.parse_args(argv)
     if args.bounded:
-        check_args = (["--strict"] if args.strict else []) + (
-            [f"--hermes-source={args.hermes_source}"] if args.hermes_source is not None else []
+        check_args = (
+            (["--strict"] if args.strict else [])
+            + ([f"--hermes-source={args.hermes_source}"] if args.hermes_source is not None else [])
+            + [f"--part={part}" for part in args.part]
         )
         return check_resources.run_bounded(ROOT, check_args + args.checks)
     names = args.checks or ["fast"]

@@ -8,7 +8,7 @@ game through the studio's whole workflow with the plugin's tools and hooks), wri
 watched folders, the broker's replacement after an update and the upgrade from a broker from before it. It does not
 cover anything that needs Hermes itself (host-injected identity, real compaction, pixels reaching a model).
 
-    python tests/acceptance/broker_acceptance.py
+    python tests/acceptance/broker_acceptance.py [author] [repeat] [play]
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ import time
 import traceback
 from contextlib import ExitStack
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -126,50 +127,85 @@ def check_missing_identity(suite, client_a, control):
     )
 
 
-def exercise(suite):
+def start(suite, connections) -> SimpleNamespace:
+    client_a, client_b, control = check_election(suite, connections)
+    check_missing_identity(suite, client_a, control)
+    first_status, _ = projects.create_and_edit(suite, client_a, client_b)
+    rom_a, rom_b, hash_a, hash_b, built_a = projects.build_roms(suite, client_a, client_b)
+    return SimpleNamespace(
+        connections=connections,
+        client_a=client_a,
+        client_b=client_b,
+        control=control,
+        first_status=first_status,
+        rom_a=rom_a,
+        rom_b=rom_b,
+        hash_a=hash_a,
+        hash_b=hash_b,
+        built_a=built_a,
+    )
+
+
+def author(suite, run):
+    run.hash_a, run.hash_b = projects.check_builds(
+        suite, run.client_a, run.client_b, run.rom_a, run.rom_b, run.hash_a, run.built_a
+    )
+    authoring.check_symbols_and_events(suite, run.client_b)
+    events.check_events(suite, run.client_b)
+    golden_path.check_golden_path(suite)
+
+
+def repeat(suite, run):
+    repeatable.check_repeatable(suite, run.client_b, run.rom_b)
+    installed.check_installed_games(suite, run.client_b, run.rom_b)
+    edge_warnings.check(suite, run.client_b)
+
+
+def play(suite, run):
+    client_a, client_b = run.client_a, run.client_b
+    broker_pid = client_a.hello["pid"]
+    last_frame = projects.check_emulators(suite, client_a, client_b, run.rom_a, run.rom_b, run.hash_a, run.hash_b)
+    replay.check_replay(suite, client_b, run.rom_b)
+    tool_friction.check_tool_friction(suite, client_b, run.rom_b)
+    projects.check_result_fidelity(suite, client_a, run.rom_a)
+    projects.check_owner_identity(suite, client_a, client_b, run.first_status)
+    art.check_art_import(suite, client_b)
+    art_limits.check_art_limits(suite, client_b)
+    debugging.check_live_state(suite, client_b)
+    debugging.check_debug_defaults(suite, client_b)
+    debugging.check_step_live_state(suite, client_b)
+    watches.check_step_watch(suite, client_b)
+    watches.check_step_watch_position(suite, client_b)
+    reaches.check_reach(suite, client_b)
+    debugging.check_debug_fallbacks(suite, client_b)
+    recovery.check_watched_folder_replaced(suite, client_b)
+    playtest.check_playtest(suite, client_b)
+    smoke.check_smoke(suite, client_b)
+    audio.check_audio(suite, client_b)
+    ownership.check_child_lease(suite, client_a, last_frame)
+    client_c = run.connections.enter_context(BrokerClient(suite.state))
+    ownership.check_one_game_per_chat(suite, client_a, client_c)
+    ownership.check_hardware_policy(suite, client_a)
+    ownership.check_desktop_activity(suite, run.control)
+    recovery.check_worker_restart(suite, client_a)
+    recovery.check_broker_crash(suite, run.control, broker_pid)
+    run.connections.close()
+    recovery.check_restarted_brokers(suite, broker_pid, run.rom_a)
+    update.check_update_replaces_broker(suite, run.rom_a)
+    update.check_legacy_broker_gets_nothing(suite, run.rom_a)
+
+
+PARTS = {"author": author, "repeat": repeat, "play": play}
+
+
+def exercise(suite, parts):
     with ExitStack() as connections:
-        client_a, client_b, control = check_election(suite, connections)
-        broker_pid = client_a.hello["pid"]
-        check_missing_identity(suite, client_a, control)
-        first_status, _ = projects.create_and_edit(suite, client_a, client_b)
-        rom_a, rom_b, hash_a, hash_b = projects.build_roms(suite, client_a, client_b)
-        repeatable.check_repeatable(suite, client_b, rom_b)
-        installed.check_installed_games(suite, client_b, rom_b)
-        last_frame = projects.check_emulators(suite, client_a, client_b, rom_a, rom_b, hash_a, hash_b)
-        replay.check_replay(suite, client_b, rom_b)
-        tool_friction.check_tool_friction(suite, client_b, rom_b)
-        projects.check_result_fidelity(suite, client_a, rom_a)
-        projects.check_owner_identity(suite, client_a, client_b, first_status)
-        art.check_art_import(suite, client_b)
-        art_limits.check_art_limits(suite, client_b)
-        debugging.check_live_state(suite, client_b)
-        debugging.check_debug_defaults(suite, client_b)
-        debugging.check_step_live_state(suite, client_b)
-        watches.check_step_watch(suite, client_b)
-        watches.check_step_watch_position(suite, client_b)
-        reaches.check_reach(suite, client_b)
-        debugging.check_debug_fallbacks(suite, client_b)
-        recovery.check_watched_folder_replaced(suite, client_b)
-        playtest.check_playtest(suite, client_b)
-        smoke.check_smoke(suite, client_b)
-        authoring.check_symbols_and_events(suite, client_b)
-        audio.check_audio(suite, client_b)
-        events.check_events(suite, client_b)
-        edge_warnings.check(suite, client_b)
-        golden_path.check_golden_path(suite)
-        ownership.check_child_lease(suite, client_a, last_frame)
-        client_c = connections.enter_context(BrokerClient(suite.state))
-        ownership.check_one_game_per_chat(suite, client_a, client_c)
-        ownership.check_hardware_policy(suite, client_a)
-        ownership.check_desktop_activity(suite, control)
-        recovery.check_worker_restart(suite, client_a)
-        recovery.check_broker_crash(suite, control, broker_pid)
-    recovery.check_restarted_brokers(suite, broker_pid, rom_a)
-    update.check_update_replaces_broker(suite, rom_a)
-    update.check_legacy_broker_gets_nothing(suite, rom_a)
+        started = start(suite, connections)
+        for part in parts:
+            PARTS[part](suite, started)
 
 
-def run() -> int:
+def run(parts=tuple(PARTS)) -> int:
     name = time.strftime("%Y%m%dT%H%M%S")
     with (
         tempfile.TemporaryDirectory(prefix=f"chromatic-acceptance-{name}-") as work,
@@ -188,7 +224,7 @@ def run() -> int:
         suite = BrokerRun(Path(work), name)
         try:
             with mock.patch("backend.broker.client.spawn_broker", suite.spawn_broker):
-                exercise(suite)
+                exercise(suite, parts)
             passed = all(check["passed"] for check in suite.checks)
             evidence = suite.write_evidence(passed)
             count = sum(check["passed"] for check in suite.checks)
@@ -214,4 +250,7 @@ def run() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(run())
+    unknown = [part for part in sys.argv[1:] if part not in PARTS]
+    if unknown:
+        raise SystemExit(f"unknown part: {', '.join(unknown)}\nFIX: name one of {', '.join(PARTS)}, or none for all")
+    raise SystemExit(run(tuple(part for part in PARTS if part in sys.argv[1:]) or tuple(PARTS)))

@@ -218,6 +218,7 @@ jobs:
     uses: ./.github/workflows/integration.yml
     with:
       systems: '["ubuntu-latest"]'
+      parts: '["author", "repeat", "play"]'
 
   all-checks-pass:
     name: All checks pass
