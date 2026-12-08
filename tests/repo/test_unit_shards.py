@@ -165,6 +165,36 @@ class Reports(unittest.TestCase):
             "printed by a server or thread during the run:\nhermretro player server: Request timed out", failure
         )
 
+    def test_a_failure_that_passes_when_run_again_alone_is_called_flaky(self):
+        failed = "FAIL: test_slow (tests.repo.test_x.Case.test_slow)\nERROR: test_broken (tests.repo.test_x.Case.test_broken)\n"
+        again = "ERROR: test_broken (tests.repo.test_x.Case.test_broken)\n"
+        shards, ran = unit_shards.shard_count(unit_shards.os.cpu_count()), []
+
+        def fake_run(cmd, **_kwargs):
+            ran.append(cmd)
+            alone = cmd[-2:] == ["tests.repo.test_x.Case.test_broken", "tests.repo.test_x.Case.test_slow"]
+            return subprocess.CompletedProcess(cmd, 1, "", again if alone else failed)
+
+        row, failure = unit_shards.run_suite(ROOT, fake_run, tempfile.gettempdir())
+        self.assertEqual((row, len(ran) - shards), ("", 1))
+        self.assertIn(
+            "\nflaky: failed in the suite and passed when run again alone: tests.repo.test_x.Case.test_slow\nFIX: ",
+            failure,
+        )
+
+    def test_a_failure_that_fails_again_alone_is_not_called_flaky(self):
+        stderr = "FAIL: test_one (tests.repo.test_x.Case.test_one)\n"
+
+        def failure_when_the_rerun_says(again):
+            def fake_run(cmd, **_kwargs):
+                alone = cmd[-1] == "tests.repo.test_x.Case.test_one"
+                return subprocess.CompletedProcess(cmd, 1, "", again if alone else stderr)
+
+            return unit_shards.run_suite(ROOT, fake_run, tempfile.gettempdir())[1]
+
+        self.assertNotIn("flaky", failure_when_the_rerun_says(stderr))
+        self.assertNotIn("flaky", failure_when_the_rerun_says("Traceback: the rerun itself broke\n"))
+
     def test_only_the_last_background_tracebacks_are_kept_each_ending_at_its_exception(self):
         died = "Exception in thread worker:\nTraceback (most recent call last):\n  File \"x.py\", line 1\nValueError: {}\nafter\n"
         blocks = unit_shards.background_errors("".join(died.format(n) for n in range(5)))

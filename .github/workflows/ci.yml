@@ -95,9 +95,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: ./.github/actions/unit
         with:
           python: ${{ matrix.python }}
+      - name: python tools/ci/flake_gate.py HEAD^1 HEAD
+        if: github.event_name == 'pull_request' && matrix.python == '3.14'
+        run: python tools/ci/flake_gate.py HEAD^1 HEAD
 
   page:
     name: Bundle, lint and page

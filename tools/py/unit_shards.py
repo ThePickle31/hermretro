@@ -114,6 +114,26 @@ def slowest(stderr: str, count: int = 3) -> list[tuple[float, str]]:
     return sorted(found, reverse=True)[:count]
 
 
+FAILED_TEST = re.compile(r"^(?:ERROR|FAIL): \S+ \((tests\.[\w.]+)\)", re.M)
+
+
+def flaky(stderr: str, run: Callable, temp_base: str) -> str:
+    failed = sorted(set(FAILED_TEST.findall(stderr)))
+    if not failed:
+        return ""
+    with (
+        tempfile.TemporaryDirectory(prefix="hermretro-home-", dir=temp_base) as home,
+        tempfile.TemporaryDirectory(prefix="hermretro-tmp-", dir=temp_base) as tmp,
+        tempfile.TemporaryDirectory(prefix="hermretro-pyc-") as bytecode,
+    ):
+        again = run([sys.executable, "-B", "-m", "unittest", *failed], env=unit_home.unit_env(home, bytecode, tmp))
+    still = set(FAILED_TEST.findall(again.stderr))
+    passed = [name for name in failed if name not in still]
+    if not passed or (again.returncode and not still):
+        return ""
+    return "flaky: failed in the suite and passed when run again alone: " + ", ".join(passed) + "\n"
+
+
 def load(path: Path) -> dict[str, float]:
     try:
         data = json.loads(path.read_text())
@@ -167,8 +187,9 @@ def run_suite(root: Path, run: Callable, temp_base: str) -> tuple[str, str]:
                 for result in failed
             )
             named = [line for r in failed for line in r.stderr.splitlines() if line.startswith(("ERROR: ", "FAIL: "))]
+            alone = flaky("\n".join(result.stderr for result in failed), run, temp_base)
             return "", "\n".join([*named, said]) + (
-                "\nFIX: read the failures above; run one file with "
+                f"\n{alone}FIX: read the failures above; run one file with "
                 "PYTHONPYCACHEPREFIX=$(mktemp -d) python -B -m unittest tests/<area>/<feature>/test_<name>.py"
             )
         dirty = [(i, h, t) for i, (h, t, _) in enumerate(folders) if unit_home.written(h) or unit_home.left(t)]
