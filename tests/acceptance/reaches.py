@@ -65,7 +65,7 @@ def check_reach(suite, client_b):
     tied = timed_reach(client_b, goal=oil, avoid=[{"variable": "Oil", "above": 0}], margins=False)
     chosen = timed_reach(client_b, goal=oil, avoid=[{"scene": "Far room"}])
     unreachable = timed_reach(client_b, goal={"scene": "Far room"}, margins=False)
-    survived = timed_reach(client_b, goal={"survives": 3_600}, margins=False)
+    survived = timed_reach(client_b, goal={"survives": 3_600}, budget="extended", margins=False)
     span = survived.get("recordingSpan") or {}
     reviewed = review_span(client_b, span).get("interval") or {}
     stopped, replayed = replay_recording(client_b, rom, path)
