@@ -165,20 +165,11 @@ class Ownership(unittest.TestCase):
         lock = recovery.lock_path(self.root)
         engine = shared.CancellableEngine(self.root, release_lock=False)
         older = datetime.fromtimestamp(time.time() - 3600, UTC).isoformat()
-
-        def mark_old(tool, arguments, timeout, cancel=None):
-            threading.Timer(0.05, lambda: (lock / "owner.json").write_text(json.dumps({"startedAt": older}))).start()
-            return shared.CancellableEngine.call_tool(engine, tool, arguments, timeout, cancel)
-
-        engine.call_tool = mark_old
         broker = shared.bare_broker(engine)
         with mock.patch.object(control, "CANCEL_SETTLE", 0.4):
             broker.start_install()
-            for _ in range(200):
-                if engine.calls:
-                    break
-                time.sleep(0.01)
-            time.sleep(0.1)
+            self.called(engine)
+            (lock / "owner.json").write_text(json.dumps({"startedAt": older}))
             broker.cancel_install(broker.install["run_id"])
             self.finished(broker)
         self.assertEqual(broker.install["code"], "SETUP_LOCKED")

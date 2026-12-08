@@ -13,7 +13,7 @@ const WORKER = fileURLToPath(new URL("./fake-emulator-worker.mjs", import.meta.u
 const shellWord = (value) => `'${value.replaceAll("'", "'\\''")}'`;
 
 /** A service whose "Python" starts the stand-in, over a new project with `folders` made in it; removed after the test. */
-export async function emulatorWithStandIn(t, { folders = [], requestTimeoutMs = 5_000 } = {}) {
+export async function emulatorWithStandIn(t, { folders = [], requestTimeoutMs } = {}) {
   const root = await realpath(await mkdtemp(path.join(tmpdir(), "hermretro-emulator-")));
   let emulator;
   // The service gives its recording lease back (a file in the project) as it closes: the project goes after, whatever

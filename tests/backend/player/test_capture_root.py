@@ -43,12 +43,21 @@ class CaptureRootTest(unittest.TestCase):
             except player.PlayerError as error:
                 refused.append(str(error))
 
-        with player.captures_paused():
+        asked = threading.Event()
+        epoch = player.captures.pauses
+
+        def pauses():
+            read = epoch()
+            asked.set()
+            return read
+
+        with unittest.mock.patch.object(player.captures, "pauses", pauses), player.captures_paused():
             writer = threading.Thread(target=save)
             writer.start()
+            self.assertTrue(asked.wait(60), "the save did not start")
             writer.join(0.2)
             self.assertEqual(saved, [], "nothing is written while the reset holds them")
-        writer.join(2)
+        writer.join(60)
         self.assertEqual((saved, refused), ([], ["The captures were just reset. Save it again."]))
         self.assertFalse((root / "captures").exists(), "no captures folder comes back after the delete")
         root.rmdir()

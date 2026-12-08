@@ -1,6 +1,7 @@
 """The page's toolchain install recovers: MCP cancellation, a journal that outlives the broker, specific failures
 and a stall that is judged by any change in the toolchain folder, not bytes alone."""
 
+import itertools
 import tempfile
 import threading
 import time
@@ -25,10 +26,10 @@ class CancellableEngine:
         self.output_lines = 0
 
     def call_tool(self, tool, arguments, timeout, cancel=None):
-        self.calls.append(tool)
         self.cancel = cancel
         lock = recovery.lock_path(self.root)
         lock.mkdir(parents=True)
+        self.calls.append(tool)
         cancel.wait(5)
 
         def wind_down():
@@ -55,7 +56,7 @@ class QuietEngine:
         self.closed = False
 
     def call_tool(self, tool, arguments, timeout, cancel=None):
-        cancel.wait(5)
+        cancel.wait(60)
         raise EngineCancelled(cancel.reason)
 
     def alive(self):
@@ -202,25 +203,21 @@ class Recovery(unittest.TestCase):
 
     def test_activity_in_the_toolchain_folder_keeps_it_going(self):
         self.root.mkdir(parents=True)
-        engine = QuietEngine()
-        broker = bare_broker(engine)
-        stop = threading.Event()
+        broker = bare_broker(QuietEngine())
+        looks = itertools.count()
+        outlasted = threading.Event()
 
-        def busy():
-            n = 0
-            while not stop.is_set():
-                (self.root / f"step-{n % 3}").write_text(str(n))
-                n += 1
-                time.sleep(0.05)
+        def busy(root):
+            look = next(looks)
+            (root / f"step-{look}").touch()
+            if look * control.WATCH_EVERY > control.STALL_AFTER:
+                outlasted.set()
+            return recovery.activity_mark(root)
 
-        worker = threading.Thread(target=busy, daemon=True)
-        worker.start()
-        with mock.patch.object(control, "STALL_AFTER", 0.4):
+        with mock.patch.object(control, "STALL_AFTER", 0.4), mock.patch.object(control.setup, "activity_mark", busy):
             broker.start_install()
-            time.sleep(1.0)
+            self.assertTrue(outlasted.wait(60), "the install was not watched for longer than a stall takes")
             self.assertTrue(broker.install_running(), "a folder that keeps changing is not a stall")
-            stop.set()
-            worker.join()
             broker.cancel_install(broker.install["run_id"])
             self.wait_finished(broker)
         self.assertEqual(broker.install["state"], "cancelled")

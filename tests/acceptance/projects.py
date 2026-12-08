@@ -158,7 +158,8 @@ def build_roms(suite, client_a, client_b):
 
     def build(label, client, owner):
         start = time.time()
-        builds[label] = {"response": client.call(owner, "rom_build", {}), "start": start, "end": time.time()}
+        response = client.call(owner, "rom_build", {"timeoutMs": 600_000})
+        builds[label] = {"response": response, "start": start, "end": time.time()}
 
     threads = [
         threading.Thread(target=build, args=("A", client_a, OWNER_A)),

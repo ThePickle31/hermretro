@@ -40,6 +40,7 @@ async function onceClosed(request) {
   }
 }
 
+const REQUEST_MS = 60_000;
 const status = (emulator, root, name) => emulator.recordingStatus({ recordingPath: path.join(root, name) });
 /** A rejection as what a tool's result is made from: its class, message and the details it carries. */
 async function refusal(promise) {
@@ -141,11 +142,30 @@ test("a worker that stops fails what was waiting with its last stderr, and the n
   assert.deepEqual(await onceClosed(() => status(emulator, root, "ok")), { id: 3, recordingPath: path.join(root, "ok") });
 });
 
+async function unanswered(t, request) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const scheduled = globalThis.setTimeout;
+  const delays = [];
+  const seen = t.mock.method(globalThis, "setTimeout", (callback, delay, ...rest) => {
+    delays.push(delay);
+    return scheduled(callback, delay, ...rest);
+  });
+  const outcome = request().then(
+    (value) => ({ value }),
+    (error) => ({ error }),
+  );
+  await t.waitFor(() => assert.ok(delays.includes(REQUEST_MS)), { timeout: 30_000 });
+  t.mock.timers.tick(REQUEST_MS);
+  const { value, error } = await outcome;
+  seen.mock.restore();
+  t.mock.timers.reset();
+  if (error) throw error;
+  return value;
+}
+
 test("a request that times out ends the worker, unless it keeps the session", async (t) => {
-  // Long enough for a worker to start on a slow machine (each request here but the silent ones starts or reaches one in
-  // time), so only the requests that get no answer run out of it.
-  const { emulator, root } = await emulatorWithStandIn(t, { folders: SCENARIOS, requestTimeoutMs: 3_000 });
-  assert.deepEqual(await refusal(status(emulator, root, "silent")), {
+  const { emulator, root } = await emulatorWithStandIn(t, { folders: SCENARIOS, requestTimeoutMs: REQUEST_MS });
+  assert.deepEqual(await refusal(unanswered(t, () => status(emulator, root, "silent"))), {
     name: "EmulatorError",
     timeline: false,
     message: "The emulator recording_status request timed out",
@@ -156,7 +176,7 @@ test("a request that times out ends the worker, unless it keeps the session", as
     recordingPath: path.join(root, "silent-state"),
   });
   await assert.rejects(
-    emulator.status({ keepSession: true }),
+    unanswered(t, () => emulator.status({ keepSession: true })),
     /^EmulatorError: The emulator state request timed out; the session is still running$/,
   );
   assert.deepEqual(await status(emulator, root, "ok"), { id: 4, recordingPath: path.join(root, "ok") });

@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 
-await runScenario(async ({ act, answered, buildScenario, check, click, emit, mount, page, scenario, settle, typeInto }) => {
+await runScenario(async ({ act, answered, buildScenario, check, click, emit, holdTimers, mount, page, scenario, settle, typeInto }) => {
+  holdTimers()
   const game = 'fff666fff666'
   const runtime = 'rt-frog'
   const ref = 'f'.repeat(32)
