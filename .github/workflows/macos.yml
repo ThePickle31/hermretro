@@ -70,7 +70,7 @@ jobs:
             fi
             said="The unit and engine tests failed on macOS: $RUN_URL$since
 
-          Read it with gh run view $GITHUB_RUN_ID --log-failed. A flake: gh run rerun $GITHUB_RUN_ID --failed. A real break: fix it in a pull request into dev, checked on a Mac first (python tools/dev remote <ssh host>). The next run that passes closes this issue; a failure before then is a comment here, and the newest one names the run to read."
+          Read it with \`gh run view $GITHUB_RUN_ID --log-failed\`. A flake: \`gh run rerun $GITHUB_RUN_ID --failed\`. A real break: fix it in a pull request into dev, checked on a Mac first (\`python tools/dev remote <ssh host>\`). The next run that passes closes this issue; a failure before then is a comment here, and the newest one names the run to read."
             if [ -n "$number" ]; then
               gh issue comment "$number" --body "$said"
             else
