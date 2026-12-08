@@ -82,6 +82,7 @@ jobs:
       - name: hermes plugins validate
         run: '"$HERMES_RUNTIME_PY" -I -m hermes_cli.main plugins validate .'
       - name: hermes plugins validate (the agent side, as in the hermretro profile)
+        shell: bash  # with pipefail: without it tee's success would hide the validator's failure
         env:
           HERMRETRO_EVERY_PROFILE: "1"
         run: |
