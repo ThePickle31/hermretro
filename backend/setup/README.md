@@ -17,6 +17,9 @@ The `first_run` RPC reads the local studio and verification record, accepts expl
 admits a replayable installer run, publishes its profile and verifies the game tools on the studio route. Its
 `adopt` action (`first_run_adopt.py`) rebinds a studio profile restored or copied to the same path, only when the
 user chooses it on the conflict screen: the record first, then the marker, so every state between them is a conflict.
+A folder replaced again before the marker was written, or one from before the record's last adoption, is offered too:
+its marker names the folder that adoption began from (`adopted_from`) and, for a record that is not legacy, carries
+the record's session.
 
 ## Front door
 

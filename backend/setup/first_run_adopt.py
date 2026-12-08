@@ -1,6 +1,7 @@
 """Rebind a studio profile restored or copied to the same path, on the user's explicit choice.
 
-The record is written first and the marker second, so every state between them reads as a conflict.
+The record is written first and the marker second, so every state between them reads as a conflict, and stays
+adoptable when the folder is replaced again in between.
 """
 
 from __future__ import annotations
@@ -26,10 +27,22 @@ def proof(record, profile) -> str | None:
     elif file_identity.same(incarnation, folder):
         proven = profile["state"] == "owned" and record["completed"] and marker["setup_session"] == record["session"]
     else:
-        proven = file_identity.same(incarnation, record["profile"])
+        proven = file_identity.same(incarnation, record["profile"]) or _replaced_again(record, marker)
     if not proven:
         return None
     return store.fingerprint([incarnation, marker["setup_session"], record["session"], record["profile"]])
+
+
+def _replaced_again(record, marker) -> bool:
+    """Whether the marker is the one an adoption of this record began from, in a folder replaced once more since,
+    with the session setup takes from it afterwards (``studio_profile._finish_locked``)."""
+    began, incarnation = record.get("adopted_from"), marker["incarnation"]
+    return (
+        file_identity.is_inode(began)
+        and file_identity.is_inode(incarnation)
+        and file_identity.same(incarnation, began)
+        and (record["provider_decision"] == "legacy" or marker["setup_session"] == record["session"])
+    )
 
 
 def adopt(target, profiles, profile, record, params) -> None:

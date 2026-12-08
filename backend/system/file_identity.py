@@ -23,6 +23,11 @@ def stamp(info: os.stat_result) -> list[int]:
     return [info.st_dev, info.st_ino, info.st_ctime_ns, info.st_size]
 
 
+def is_inode(value) -> bool:
+    """Whether a value read back has the shape ``inode`` saves."""
+    return isinstance(value, list) and len(value) == 2 and all(type(part) is int for part in value)
+
+
 def without_device(value):
     """A saved ``inode`` or ``stamp`` without its device number; anything else (``None``) as it is."""
     return value[1:] if isinstance(value, list) and value else value
