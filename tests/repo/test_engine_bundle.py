@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / "tools" / "engine"
 NODE = shutil.which("node")
-INSTALLED = (TOOLS / "npm" / "node_modules" / "esbuild" / "package.json").is_file()
+INSTALLED = (TOOLS / "npm" / "node_modules" / "acorn" / "package.json").is_file()
 ENGINE_LOCK = ROOT / "engine" / "scripts" / "runtime-package-lock.json"
 PNGJS_LICENCE = TOOLS / "npm" / "node_modules" / "pngjs" / "LICENSE"
 
@@ -261,6 +261,16 @@ class EngineBundleTests(unittest.TestCase):
                 self.assertEqual(done.returncode, 1)
                 self.assertIn(said, done.stderr)
                 self.assertFalse(self.bundle.exists())
+
+    def test_a_build_tool_the_engine_imports_is_refused_and_stays_installed(self):
+        self.entry.write_text('import { version } from "acorn";\nexport const said = version;\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            done = self.build(env={**os.environ, "TMPDIR": tmp})
+            self.assertEqual(os.listdir(tmp), [])
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("does not name acorn@", done.stderr)
+        self.assertFalse(self.bundle.exists())
+        self.assertTrue((TOOLS / "npm" / "node_modules" / "acorn" / "package.json").is_file())
 
     def test_a_package_from_outside_the_pinned_ones_is_refused(self):
         self.entry.write_text('import { value } from "sample-unpinned";\nexport const said = value;\n')
