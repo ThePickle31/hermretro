@@ -1,0 +1,81 @@
+name: macOS
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev]
+    paths:
+      - .github/workflows/macos.yml
+      - .github/actions/unit/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.event.pull_request.number || (github.run_attempt == 1 && github.ref) || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Unit and engine tests (macos-latest, Python 3.14)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/unit
+        with:
+          python: "3.14"
+
+  report:
+    name: Report macOS on dev
+    needs: unit
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      actions: read
+      contents: read
+    steps:
+      - name: Open, update or close the "macOS failed on dev" issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULT: ${{ needs.unit.result }}
+        run: |
+          unreported() {
+            echo "::error::$1 FIX: gh run rerun $GITHUB_RUN_ID --failed"
+            exit 1
+          }
+          newest=$(gh api "repos/$GH_REPO/commits/dev" --jq .sha) || unreported "dev's newest commit could not be read."
+          if [ "$newest" != "$GITHUB_SHA" ]; then
+            echo "dev is at $newest now: that commit's run reports"
+            exit 0
+          fi
+          number=$(gh issue list --label ci --state open --search 'in:title "macOS failed on dev"' --json number,title,author \
+            --jq '[.[] | select(.title == "macOS failed on dev" and .author.login == "app/github-actions")][0].number // empty') ||
+            unreported "The open issue could not be looked up."
+          if [ "$RESULT" = failure ]; then
+            since=""
+            passed=$(gh run list --workflow macos.yml --event push --branch dev --status success --limit 1 \
+              --json headSha --jq '.[0].headSha // empty' || true)
+            if [ -n "$passed" ]; then
+              commits=$(gh api "repos/$GH_REPO/compare/$passed...$GITHUB_SHA" \
+                --jq '.commits[] | "\(.sha[0:8]) \(.commit.message | split("\n")[0])"' || true)
+              [ -n "$commits" ] && since=$(printf '\n\nMerged since the last run that passed:\n```\n%s\n```' "$commits")
+            fi
+            said="The unit and engine tests failed on macOS: $RUN_URL$since
+
+          Read it with \`gh run view $GITHUB_RUN_ID --log-failed\`. A flake: \`gh run rerun $GITHUB_RUN_ID --failed\`. A real break: fix it in a pull request into dev, checked on a Mac first (\`python tools/dev remote <ssh host>\`). The next run that passes closes this issue; a failure before then is a comment here, and the newest one names the run to read."
+            if [ -n "$number" ]; then
+              gh issue comment "$number" --body "$said"
+            else
+              gh issue create --title "macOS failed on dev" --label ci --body "$said"
+            fi || unreported "macOS failed and the issue does not say so."
+          elif [ "$RESULT" = success ] && [ -n "$number" ]; then
+            gh issue close "$number" --comment "Passes again: $RUN_URL" || unreported "macOS passed but issue #$number stayed open."
+          fi

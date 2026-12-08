@@ -2,7 +2,8 @@
 # others, so jobs can be added, split or skipped without touching the repository rules.
 # Every run is on Linux: a pull request's, and the same run again on dev's new commit after its merge. macOS (Apple
 # Silicon and Intel) and the newest Hermes are the night's (nightly.yml), and a release has that full run on its own
-# commit before it ships (tools/release.py). macOS runners are few, and waiting for one was most of a run's time.
+# commit before it ships (tools/release.py). macOS runners are few, and waiting for one was most of a run's time;
+# macos.yml runs the unit and engine tests on Apple Silicon after each merge, where nothing waits on them.
 # The integration tier (real engine) runs on every push to dev, and for pull requests that touch the backend,
 # engine, player or toolchain, except one that changes only plugin.yaml's version line (job `gate`).
 # main is not built: it only ever fast-forwards to a dev commit whose push run is green already (tools/release.py

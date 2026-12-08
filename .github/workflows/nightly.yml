@@ -1,7 +1,8 @@
 # Every night: hermretro against the newest Hermes (main), so a Hermes change that breaks installs, the scanner
 # verdict or registration is noticed before users update; and the real-engine tier and the unit tests on Linux, Apple
-# Silicon and Intel macOS. ci.yml runs pull requests and merges on Linux alone, so this is where macOS is tested: each
-# night, and on a release's commit, which tools/release.py starts by hand and waits for. A failed night opens (or
+# Silicon and Intel macOS. ci.yml runs pull requests and merges on Linux alone, and macos.yml only the unit and engine
+# tests on Apple Silicon after each merge, so this is where the rest of macOS is tested: each night, and on a
+# release's commit, which tools/release.py starts by hand and waits for. A failed night opens (or
 # comments on) the issue "Nightly failed", labelled ci, with the merges since the last run that passed, and the next
 # night that passes closes it. So does a night GitHub left incomplete (a job cancelled for want of a runner), with
 # the command that finishes it.

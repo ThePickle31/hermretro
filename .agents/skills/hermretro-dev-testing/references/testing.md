@@ -99,8 +99,8 @@ exclude`), so the engine keeps its own layout.
 ## CI tiers
 
 Pull requests and merges are tested on Linux; macOS and the newest Hermes are tested each night and on a release's
-commit. macOS runners are few (five jobs at once for the whole account), and waiting for one was most of a run's
-time.
+commit, and the unit and engine tests on Apple Silicon after each merge. macOS runners are few (five jobs at once
+for the whole account), and waiting for one was most of a run's time.
 
 - **Every pull request, and every push to `dev`** (`.github/workflows/ci.yml`), on Linux, each in a job of its own
   (checks that share a runner share its four cores, and the unit tests took three times as long beside the page
@@ -109,7 +109,7 @@ time.
   `plugins validate`, the clean install and the update from the newest release.
   A pull request also updates from its `dev` base (`HEAD^1`). Job `gate` fails a pull request that does not target
   `dev`, or that changes the engine without raising its version (`tools/engine/version.py`), and decides whether the
-  run needs the real engine. A change that breaks only on macOS shows it the next night, after the merge: for a
+  run needs the real engine. A change that breaks only on macOS shows it after the merge (below): for a
   change to `backend/system/`, `backend/setup/`, or to processes, locks, sockets or paths anywhere in the backend,
   run `python tools/dev remote <ssh host>` on a Mac first.
 - **Integration** (`integration.yml`): toolchain install (cached) and acceptance on Linux, for pull requests that
@@ -123,6 +123,15 @@ time.
   commit shows a cancelled run and the newer one's run covers both (which is why a push always has the real-engine
   run). After a
   flaky failure, `gh run rerun <run> --failed` runs the failed jobs again, never the whole run.
+- **macOS after each merge** (`macos.yml`): the unit and engine tests on Apple Silicon for `dev`'s newest commit,
+  minutes after the merge instead of that night. Nothing waits on it: it is not a required check, a newer push
+  cancels it, so the pushes hold one macOS runner at a time. A failed run opens the issue "macOS failed on dev"
+  (labelled `ci`), or comments on the open one, each with its own run's commands and the commits since the last run
+  that passed; the next run that passes closes it. A `dev` run started again is in a group of its own: it cancels
+  nothing and can hold a second runner beside the newest push's. A run reports only while its commit is still
+  `dev`'s newest. Handle it as a failed night (below). Intel macOS, the real engine and the newest Hermes stay the
+  night's. A pull request that changes `macos.yml` or `.github/actions/unit/` runs the tests too (the check named
+  macOS, not a required one) and reports nothing; its runs share one group, so the newest started cancels the others.
 - **Caches** (`caches.yml`): GitHub keeps 10 GB for the repository and evicts the least recently used past it,
   which can be the toolchain a run needs. Every push to `dev` deletes the toolchain caches newer ones replaced
   (the newest two of each system stay) and closed pull requests' caches (`tools/ci/caches.py prune`; `--dry-run`
