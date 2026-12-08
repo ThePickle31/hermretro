@@ -7,13 +7,13 @@
 //
 // --entry is the server's own module (the engine's src/entry.js). --engine defaults to engine and --out to the
 // engine's dist/server.js. The build runs in a temporary folder holding a copy of the engine's src/, scripts/ and
-// package.json and of the pinned packages as its node_modules, so the bundle's module comments name each module's
+// package.json and a link to the pinned packages as its node_modules, so the bundle's module comments name each module's
 // source (`// src/emulator/emulator.js`, `// node_modules/zod/...`) and modules resolve as they do in the engine. The bundle
 // may hold only the engine's modules and packages its lock file (scripts/runtime-package-lock.json) names at that
 // version, each with its licence file, whose text the engine's notices (licenses/bundled-javascript.txt) carry; the
 // engine's folders may hold no links (as its manifest requires). A stopped build leaves nothing behind.
 
-import { chmodSync, closeSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, closeSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { builtinModules, createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
@@ -28,8 +28,6 @@ const LOCK = path.join("scripts", "runtime-package-lock.json");
 // The names ModRetro's build looks for a package's licence under, in its order.
 const LICENCE_FILES = ["LICENSE", "LICENSE.md", "LICENSE.txt", "license", "license.md", "license.txt", "License", "License.txt"];
 const BUILTINS = new Set(builtinModules.flatMap((name) => [name, `node:${name}`]));
-// The build's own tools, which the bundle never includes.
-const NOT_COPIED = new Set([".bin", "esbuild", "@esbuild"]);
 
 // Whether the module at url is the script node was started with, through a link to it or not (Node resolves links
 // in import.meta.url but not in process.argv).
@@ -96,6 +94,7 @@ function options(stage) {
     legalComments: "inline",
     logLevel: "silent",
     tsconfigRaw: {},
+    preserveSymlinks: true,
   };
 }
 
@@ -150,6 +149,9 @@ function refusals(stage, result, engine) {
   if (inputs.some((input) => input.startsWith("scripts/"))) problems.push("the bundle took in a file from scripts/, which must stay beside it");
   const foreign = inputs.filter((input) => !(input.startsWith("src/") && !input.includes("/node_modules/")) && !input.startsWith("node_modules/"));
   if (foreign.length) problems.push(`the bundle took in files that are neither the engine's modules nor the pinned packages: ${foreign.join(", ")}`);
+  const pinned = realpathSync(path.join(TOOLS, "node_modules"));
+  const linked = inputs.filter((input) => input.startsWith("node_modules/") && realpathSync(path.join(stage, input)) !== path.join(pinned, path.relative("node_modules", input)));
+  if (linked.length) problems.push(`the bundle took in files the pinned packages reach through a link: ${linked.join(", ")}`);
   if (problems.length) return { problems, packages: [] };
 
   const packages = bundledPackages(stage, inputs);
@@ -187,12 +189,8 @@ export async function bundleEngine({ engine = ENGINE, entry, esbuild = loadEsbui
     cpSync(path.join(engine, "scripts"), path.join(stage, "scripts"), { recursive: true });
     // Its "type": "module" makes the modules ES modules in Node's sense, which decides how they import CommonJS.
     cpSync(path.join(engine, "package.json"), path.join(stage, "package.json"));
-    const packages = path.join(TOOLS, "node_modules");
-    cpSync(packages, path.join(stage, "node_modules"), {
-      recursive: true,
-      filter: (source) => !NOT_COPIED.has(path.relative(packages, source).split(path.sep)[0]),
-    });
     writable(stage);
+    symlinkSync(path.join(TOOLS, "node_modules"), path.join(stage, "node_modules"), "junction");
     // Its contents, not the file: an entry given as a link is still the module it points at.
     writeFileSync(path.join(stage, "src", "entry.js"), readFileSync(entry));
     const result = await esbuild.build(options(stage));
