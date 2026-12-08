@@ -6,6 +6,7 @@ __pycache__ tests the code that was there before. -B and PYTHONDONTWRITEBYTECODE
 check also gives its run a fresh, empty PYTHONPYCACHEPREFIX, so no earlier .pyc is ever read.
 """
 
+import argparse
 import os
 import py_compile
 import shutil
@@ -14,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,6 +26,7 @@ import importlib.util
 import re
 
 PROBE = ["-c", "import probe; print(probe.WORD)"]
+WHOLE = SimpleNamespace(unit_part=None)
 OK = "Ran 1 test in 0.001s\n\nOK\n"
 
 
@@ -61,7 +64,7 @@ class UnitCheckBytecodeTests(unittest.TestCase):
             return subprocess.CompletedProcess(cmd, 0, "", OK)
 
         with mock.patch.object(check, "run", fake_run):
-            check.check_unit(None)
+            check.check_unit(WHOLE)
         self.assertEqual(
             seen[0].stdout.strip(),
             "fresh",
@@ -76,6 +79,14 @@ class UnitCheckBytecodeTests(unittest.TestCase):
         )
 
 
+class UnitPartTests(unittest.TestCase):
+    def test_a_part_is_a_machine_s_number_out_of_how_many_share_the_run(self):
+        self.assertEqual(check.unit_part("2/3"), (2, 3))
+        for text in ("0/2", "3/2", "2", "a/b", "1/0", "-1/2", ""):
+            with self.subTest(text=text), self.assertRaises(argparse.ArgumentTypeError):
+                check.unit_part(text)
+
+
 class UnitCheckHomeTests(unittest.TestCase):
     def test_a_write_to_hermes_plugin_data_folder_fails_the_run(self):
         def fake_run(cmd, **kwargs):  # what Hermes's plugin_data_dir would do, from the env the run gets
@@ -84,7 +95,7 @@ class UnitCheckHomeTests(unittest.TestCase):
             return subprocess.CompletedProcess(cmd, 0, "", OK)
 
         with mock.patch.object(check, "run", fake_run), self.assertRaises(AssertionError) as caught:
-            check.check_unit(None)
+            check.check_unit(WHOLE)
         self.assertIn(
             "plugin-data",
             str(caught.exception),
@@ -102,7 +113,7 @@ class UnitCheckHomeTests(unittest.TestCase):
             return subprocess.CompletedProcess(cmd, 0, "", OK)
 
         with mock.patch.object(check, "run", fake_run), self.assertRaises(AssertionError) as caught:
-            check.check_unit(None)
+            check.check_unit(WHOLE)
         message = str(caught.exception)
         self.assertIn("written by: tests.backend.library.test_build_report (.hermes", message)
         self.assertNotIn("test_check_unit", message, "only the module that wrote there is named")
@@ -119,7 +130,7 @@ class UnitCheckHomeTests(unittest.TestCase):
             return subprocess.CompletedProcess(cmd, 0, "", warned if "tests.repo.test_layout" in cmd else OK)
 
         with mock.patch.object(check, "run", fake_run):
-            row = check.check_unit(None)
+            row = check.check_unit(WHOLE)
         self.assertIn("2 layout warnings; over the size warning: tests/page/big.test.mjs (all: python -m unittest", row)
 
     def test_a_temp_folder_left_behind_fails_the_run_and_names_its_module(self):
@@ -129,7 +140,7 @@ class UnitCheckHomeTests(unittest.TestCase):
             return subprocess.CompletedProcess(cmd, 0, "", OK)
 
         with mock.patch.object(check, "run", fake_run), self.assertRaises(AssertionError) as caught:
-            check.check_unit(None)
+            check.check_unit(WHOLE)
         message = str(caught.exception)
         self.assertRegex(message, r"left files in the temp folder: \S*hermretro-tmp-\w+/leaked-", "names the path")
         self.assertIn("left by: tests.backend.setup.test_onboarding (leaked-", message)

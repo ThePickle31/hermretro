@@ -7,7 +7,11 @@ single process.
 
 Shards are filled largest first by each module's recorded time (TIMES: the per-test durations of the last local
 run, summed per module; written only from a real run), or by its file size where no time is recorded (a fresh
-checkout, CI). Standard library only.
+checkout, a CI run before the first that kept its times: .github/actions/unit).
+
+A slow system's run can be shared by several machines: each runs one part of the suite (`--unit-part K/N`). The
+parts are dealt by file size alone, which every machine reads the same, so a module runs on exactly one of them
+whatever times each has recorded. Standard library only.
 """
 
 from __future__ import annotations
@@ -57,6 +61,12 @@ def weights(root: Path, modules: list[str], times: dict[str, float]) -> dict[str
 def groups(root: Path, modules: list[str], *, times: dict[str, float], cpus: int | None) -> list[list[str]]:
     """The test modules of each process."""
     return deal(weights(root, modules, times), shard_count(cpus)) if modules else []
+
+
+def part_modules(root: Path, modules: list[str], number: int, count: int) -> list[str]:
+    """The modules of machine ``number`` out of the ``count`` that share the suite."""
+    parts = deal(weights(root, modules, {}), count)
+    return parts[number - 1] if number <= len(parts) else []
 
 
 def without_durations(stderr: str) -> str:
@@ -165,11 +175,15 @@ def save(path: Path, times: dict[str, float]) -> None:
         pass
 
 
-def run_suite(root: Path, run: Callable, temp_base: str) -> tuple[str, str]:
+def run_suite(root: Path, run: Callable, temp_base: str, part: tuple[int, int] | None = None) -> tuple[str, str]:
     """Every shard at once, each in its own empty home, TMPDIR and bytecode folder: (check.py's unit row, "") or
-    ("", the failure with its FIX line). ``run(cmd, env=...)`` runs a command from the repository root."""
+    ("", the failure with its FIX line). ``run(cmd, env=...)`` runs a command from the repository root. ``part``
+    (number, count) runs that machine's part of the suite alone."""
     times = root / TIMES
-    shards = groups(root, unit_home.test_modules(root), times=load(times), cpus=os.cpu_count())
+    modules = unit_home.test_modules(root)
+    if part:
+        modules = part_modules(root, modules, *part)
+    shards = groups(root, modules, times=load(times), cpus=os.cpu_count())
     durations = ["--durations", "0"] if sys.version_info >= (3, 12) else []
     started = time.monotonic()
     with contextlib.ExitStack() as stack:
@@ -209,7 +223,8 @@ def run_suite(root: Path, run: Callable, temp_base: str) -> tuple[str, str]:
     stderr = "\n".join(result.stderr for result in results)
     save(times, {**load(times), **module_times(stderr)})
     counts = [int(found) for found in re.findall(r"^Ran (\d+) tests? in ", stderr, re.M)]
-    ran = f"Ran {sum(counts)} tests in {wall:.3f}s ({len(shards)} processes)" if counts else "ok"
+    of = ", part {} of {}".format(*part) if part else ""
+    ran = f"Ran {sum(counts)} tests in {wall:.3f}s ({len(shards)} processes{of})" if counts else "ok"
     # A test skipped in every run is otherwise never seen: unittest's last line, "OK (skipped=3)", of each process
     # (in colour when the shell asks Python for it: PYTHON_COLORS=1).
     plain = ANSI.sub("", stderr)

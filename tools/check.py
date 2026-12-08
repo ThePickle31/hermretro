@@ -10,7 +10,7 @@ its modules build, and the engine's tests in tests/engine/ pass), lint (ESLint o
 Python: likely bugs, then one formatting for everyone, from .dev/py, made by python tools/py/setup.py), page (page
 tests in jsdom), scan (Hermes's install scanner on exactly what a commit would ship: must be "safe"), acceptance
 (real engine, compiler and emulator; needs a toolchain: tools/ci/prepare_toolchain.py; --part author, repeat or play
-runs that part of it alone).
+runs that part of it alone). --unit-part K/N runs one machine's part of the unit tests, where N machines share them.
 
 Every failure ends with a line starting "FIX:". In GitHub Actions the results also go to the run summary.
 Options: --hermes-source DIR (a hermes-agent checkout for the scan; default $HERMES_SOURCE, then
@@ -90,7 +90,7 @@ def need(tool: str) -> str:
 def check_unit(args) -> str:
     # In empty homes and empty TMPDIRs (tools/py/unit_home.py): a write meant for the real home, or a temp folder a
     # test never removed, shows up and names its test module. Several processes at once (tools/py/unit_shards.py).
-    row, failure = unit_shards.run_suite(ROOT, lambda cmd, **kw: run(cmd, **kw), short_tmp())
+    row, failure = unit_shards.run_suite(ROOT, lambda cmd, **kw: run(cmd, **kw), short_tmp(), args.unit_part)
     if failure:
         raise AssertionError(failure)
     return row
@@ -473,6 +473,13 @@ def check_acceptance(args) -> str:
 CHECKS = {name: globals()[f"check_{name}"] for name in ALL}
 
 
+def unit_part(text: str) -> tuple[int, int]:
+    number, _, count = text.partition("/")
+    if not (number.isdigit() and count.isdigit() and 1 <= int(number) <= int(count)):
+        raise argparse.ArgumentTypeError("K/N, with K from 1 to N")
+    return int(number), int(count)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").strip().splitlines()[0])
     parser.add_argument("checks", nargs="*", help="fast (default), full, fix, or check names: " + ", ".join(ALL))
@@ -480,12 +487,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--strict", action="store_true")
     parser.add_argument("--bounded", action="store_true", help="limit a local Linux run in its own systemd scope")
     parser.add_argument("--part", action="append", default=[], help="acceptance: author, repeat or play (default all)")
+    parser.add_argument("--unit-part", type=unit_part, metavar="K/N", help="unit: machine K's part, of N sharing them")
     args = parser.parse_args(argv)
     if args.bounded:
         check_args = (
             (["--strict"] if args.strict else [])
             + ([f"--hermes-source={args.hermes_source}"] if args.hermes_source is not None else [])
             + [f"--part={part}" for part in args.part]
+            + (["--unit-part={}/{}".format(*args.unit_part)] if args.unit_part else [])
         )
         return check_resources.run_bounded(ROOT, check_args + args.checks)
     names = args.checks or ["fast"]

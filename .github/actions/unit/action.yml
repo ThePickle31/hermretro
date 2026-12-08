@@ -1,12 +1,18 @@
 name: Unit and engine tests
 description: >-
   Runs `python tools/check.py unit engine --strict` on this runner with the Python it is given. ci.yml's
-  jobs for each Python and nightly.yml's macOS jobs share these steps. Needs the checkout.
+  jobs for each Python, macos.yml's job and nightly.yml's macOS jobs share these steps. Needs the checkout.
 
 inputs:
   python:
     description: Python version
     required: true
+  checks:
+    description: The checks to run
+    default: unit engine
+  part:
+    description: This machine's part of the unit tests as K/N, where N machines share them; all of them without it
+    default: ""
 
 runs:
   using: composite
@@ -29,6 +35,39 @@ runs:
       run: |
         npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned repository test tools from tools/npm/package-lock.json"; exit 1; }
         npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned engine build tools from tools/engine/npm/package-lock.json"; exit 1; }
-    - name: python tools/check.py unit engine
+    # The unit tests are dealt into processes by each module's recorded time (tools/py/unit_shards.py), which a
+    # fresh checkout does not have: by file size, an Intel runner's processes ended between 115 and 327 seconds.
+    # So a system's times are kept in a cache: each week's first passing run on dev that recorded any saves them
+    # (Python 3.11 records none and deals by another Python's), and a run reads the newest. Only dev and pull
+    # requests into it can read dev's cache: a run started by hand on another branch or a tag deals by file size.
+    - name: Recorded times' cache key
+      id: times
       shell: bash
-      run: python tools/check.py unit engine --strict
+      env:
+        KIND: unit-times-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.part || 'all' }}-
+      run: |
+        echo "kind=$KIND" >> "$GITHUB_OUTPUT"
+        echo "key=$KIND$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+    - id: recorded
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .dev/unit-times.json
+        key: ${{ steps.times.outputs.key }}
+        restore-keys: ${{ steps.times.outputs.kind }}
+    - id: restored
+      shell: bash
+      env:
+        TIMES: ${{ hashFiles('.dev/unit-times.json') }}
+      run: echo "times=$TIMES" >> "$GITHUB_OUTPUT"
+    - name: python tools/check.py ${{ inputs.checks }}
+      shell: bash
+      env:
+        CHECKS: ${{ inputs.checks }}
+        PART: ${{ inputs.part }}
+      run: python tools/check.py $CHECKS --strict ${PART:+--unit-part "$PART"}
+    - if: github.ref == 'refs/heads/dev' && steps.recorded.outputs.cache-hit != 'true' && hashFiles('.dev/unit-times.json') != steps.restored.outputs.times
+      continue-on-error: true  # two runs can both be a week's first
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .dev/unit-times.json
+        key: ${{ steps.times.outputs.key }}
