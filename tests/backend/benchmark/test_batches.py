@@ -42,7 +42,8 @@ class BatchFiles(unittest.TestCase):
         )
 
     def test_two_batches_started_in_one_second_get_folders_of_their_own(self):
-        first, second = self.make(), self.make()
+        with unittest.mock.patch.object(batches.time, "time", return_value=1_800_000_000.0):
+            first, second = self.make(), self.make()
         self.assertEqual(second["id"], first["id"] + "_2")
         self.assertEqual([batch["id"] for batch in batches.listing()], [second["id"], first["id"]])
 
