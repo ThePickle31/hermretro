@@ -1,6 +1,8 @@
+import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -9,6 +11,12 @@ sys.path.insert(0, str(ROOT / "tools" / "ci"))
 
 import flake_gate  # noqa: E402 - tools/ci goes on sys.path first
 
+HANGS = (
+    "import pathlib, subprocess, sys, time\n"
+    "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+    "pathlib.Path(sys.argv[1]).write_text(str(child.pid))\n"
+    "time.sleep(60)\n"
+)
 ISOLATED = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
 
 
@@ -90,6 +98,14 @@ class Rounds(unittest.TestCase):
         self.assertEqual(count, 3)
         self.assertEqual(failure, "tests/a/test_timing.py failed in round 3:\nAssertionError: too slow")
 
+    def test_every_file_that_fails_in_a_round_is_named(self):
+        count, failure = flake_gate.rounds(self.TESTS, lambda cmd: result(1, cmd[0]), budget=60)
+        self.assertEqual(count, 1)
+        self.assertEqual(
+            failure,
+            "tests/a/test_steady.py failed in round 1:\nsteady\ntests/a/test_timing.py failed in round 1:\ntiming",
+        )
+
     def test_the_rounds_stop_when_the_time_is_spent(self):
         count, failure = flake_gate.rounds(self.TESTS, lambda cmd: result(0), budget=-1)
         self.assertEqual((count, failure), (1, ""))
@@ -106,6 +122,17 @@ class RunAlone(unittest.TestCase):
     def test_a_unit_module_passes_alone_in_an_empty_home(self):
         cmd = flake_gate.command("tests/repo/test_version.py", {"tests.repo.test_version"})
         self.assertEqual(flake_gate.run_alone(cmd).returncode, 0)
+
+    def test_a_test_that_hangs_is_stopped_with_its_children_and_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            pid = Path(folder) / "pid"
+            done = flake_gate.run_alone([sys.executable, "-c", HANGS, str(pid)], timeout=5)
+            self.assertEqual(done.returncode, 1)
+            self.assertIn("did not end within 5 s", done.stdout)
+            with self.assertRaises(ProcessLookupError):
+                for _ in range(100):
+                    os.kill(int(pid.read_text()), 0)
+                    time.sleep(0.05)
 
 
 if __name__ == "__main__":

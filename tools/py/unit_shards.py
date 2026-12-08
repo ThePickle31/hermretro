@@ -16,6 +16,7 @@ import contextlib
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -114,24 +115,31 @@ def slowest(stderr: str, count: int = 3) -> list[tuple[float, str]]:
     return sorted(found, reverse=True)[:count]
 
 
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
 FAILED_TEST = re.compile(r"^(?:ERROR|FAIL): \S+ \((tests\.[\w.]+)\)", re.M)
+MOST_RERUN = 5
+RERUN_S = 30
 
 
-def flaky(stderr: str, run: Callable, temp_base: str) -> str:
-    failed = sorted(set(FAILED_TEST.findall(stderr)))
-    if not failed:
-        return ""
+def passes_alone(test: str, run: Callable, temp_base: str) -> bool:
     with (
         tempfile.TemporaryDirectory(prefix="hermretro-home-", dir=temp_base) as home,
         tempfile.TemporaryDirectory(prefix="hermretro-tmp-", dir=temp_base) as tmp,
         tempfile.TemporaryDirectory(prefix="hermretro-pyc-") as bytecode,
     ):
-        again = run([sys.executable, "-B", "-m", "unittest", *failed], env=unit_home.unit_env(home, bytecode, tmp))
-    still = set(FAILED_TEST.findall(again.stderr))
-    passed = [name for name in failed if name not in still]
-    if not passed or (again.returncode and not still):
+        env = unit_home.unit_env(home, bytecode, tmp)
+        try:
+            return not run([sys.executable, "-B", "-m", "unittest", test], env=env, timeout=RERUN_S).returncode
+        except subprocess.TimeoutExpired:
+            return False
+
+
+def flaky(stderr: str, run: Callable, temp_base: str) -> str:
+    failed = sorted(set(FAILED_TEST.findall(ANSI.sub("", stderr))))
+    if len(failed) > MOST_RERUN:
         return ""
-    return "flaky: failed in the suite and passed when run again alone: " + ", ".join(passed) + "\n"
+    passed = [test for test in failed if passes_alone(test, run, temp_base)]
+    return "flaky: failed in the suite and passed when run again alone: " + ", ".join(passed) + "\n" if passed else ""
 
 
 def load(path: Path) -> dict[str, float]:
@@ -202,7 +210,7 @@ def run_suite(root: Path, run: Callable, temp_base: str) -> tuple[str, str]:
     ran = f"Ran {sum(counts)} tests in {wall:.3f}s ({len(shards)} processes)" if counts else "ok"
     # A test skipped in every run is otherwise never seen: unittest's last line, "OK (skipped=3)", of each process
     # (in colour when the shell asks Python for it: PYTHON_COLORS=1).
-    plain = re.sub(r"\x1b\[[0-9;]*m", "", stderr)
+    plain = ANSI.sub("", stderr)
     skips = sum(int(found) for found in re.findall(r"^OK \(.*\bskipped=(\d+)", plain, re.M))
     skipped = f", {skips} skipped" if skips else ""
     timed = slowest(stderr)

@@ -165,35 +165,46 @@ class Reports(unittest.TestCase):
             "printed by a server or thread during the run:\nhermretro player server: Request timed out", failure
         )
 
+    def failure_when(self, failed: list[str], alone, header: str = "FAIL: {name} ({test})\n") -> tuple[str, list]:
+        stderr = "".join(header.format(name=test.rsplit(".", 1)[-1], test=test) for test in failed)
+        reruns = []
+
+        def fake_run(cmd, **kwargs):
+            if cmd[-1] not in failed:
+                return subprocess.CompletedProcess(cmd, 1, "", stderr)
+            reruns.append(cmd[-1])
+            return subprocess.CompletedProcess(cmd, alone(cmd[-1], kwargs), "", "")
+
+        return unit_shards.run_suite(ROOT, fake_run, tempfile.gettempdir())[1], reruns
+
     def test_a_failure_that_passes_when_run_again_alone_is_called_flaky(self):
-        failed = "FAIL: test_slow (tests.repo.test_x.Case.test_slow)\nERROR: test_broken (tests.repo.test_x.Case.test_broken)\n"
-        again = "ERROR: test_broken (tests.repo.test_x.Case.test_broken)\n"
-        shards, ran = unit_shards.shard_count(unit_shards.os.cpu_count()), []
+        slow, broken = "tests.repo.test_x.Case.test_slow", "tests.repo.test_x.Case.test_broken"
+        failure, reruns = self.failure_when([slow, broken], lambda test, _kwargs: int(test == broken))
+        self.assertEqual(reruns, [broken, slow], "each alone, in a run of its own")
+        self.assertIn(f"\nflaky: failed in the suite and passed when run again alone: {slow}\nFIX: ", failure)
 
-        def fake_run(cmd, **_kwargs):
-            ran.append(cmd)
-            alone = cmd[-2:] == ["tests.repo.test_x.Case.test_broken", "tests.repo.test_x.Case.test_slow"]
-            return subprocess.CompletedProcess(cmd, 1, "", again if alone else failed)
+    def test_a_coloured_failure_is_run_again_too(self):
+        test = "tests.repo.test_x.Case.test_slow"
+        failure, reruns = self.failure_when([test], lambda _test, _kwargs: 0, "\x1b[31mFAIL: {name} ({test})\x1b[0m\n")
+        self.assertEqual(reruns, [test])
+        self.assertIn(f"again alone: {test}\n", failure)
 
-        row, failure = unit_shards.run_suite(ROOT, fake_run, tempfile.gettempdir())
-        self.assertEqual((row, len(ran) - shards), ("", 1))
-        self.assertIn(
-            "\nflaky: failed in the suite and passed when run again alone: tests.repo.test_x.Case.test_slow\nFIX: ",
-            failure,
-        )
+    def test_a_failure_that_fails_or_hangs_alone_is_not_called_flaky(self):
+        test = "tests.repo.test_x.Case.test_one"
 
-    def test_a_failure_that_fails_again_alone_is_not_called_flaky(self):
-        stderr = "FAIL: test_one (tests.repo.test_x.Case.test_one)\n"
+        def hangs(_test, kwargs):
+            raise subprocess.TimeoutExpired("unittest", kwargs["timeout"])
 
-        def failure_when_the_rerun_says(again):
-            def fake_run(cmd, **_kwargs):
-                alone = cmd[-1] == "tests.repo.test_x.Case.test_one"
-                return subprocess.CompletedProcess(cmd, 1, "", again if alone else stderr)
+        for alone in (lambda _test, _kwargs: 1, hangs):
+            failure, _reruns = self.failure_when([test], alone)
+            self.assertNotIn("flaky", failure)
+            self.assertIn(f"FAIL: test_one ({test})", failure)
 
-            return unit_shards.run_suite(ROOT, fake_run, tempfile.gettempdir())[1]
-
-        self.assertNotIn("flaky", failure_when_the_rerun_says(stderr))
-        self.assertNotIn("flaky", failure_when_the_rerun_says("Traceback: the rerun itself broke\n"))
+    def test_many_failures_are_not_run_again(self):
+        tests = [f"tests.repo.test_x.Case.test_{n}" for n in range(unit_shards.MOST_RERUN + 1)]
+        failure, reruns = self.failure_when(tests, lambda _test, _kwargs: 0)
+        self.assertEqual(reruns, [])
+        self.assertNotIn("flaky", failure)
 
     def test_only_the_last_background_tracebacks_are_kept_each_ending_at_its_exception(self):
         died = "Exception in thread worker:\nTraceback (most recent call last):\n  File \"x.py\", line 1\nValueError: {}\nafter\n"
