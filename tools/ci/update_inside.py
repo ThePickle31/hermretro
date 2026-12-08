@@ -1,8 +1,9 @@
 """The half of `python tools/ci/clean_install_check.py --update-from` that runs inside Hermes (Hermes's own Python,
 HERMES_HOME the throwaway home), and the helpers update_check.py uses to start it and to hold an old broker open.
 
-Run as `clean_install_check.py --inside PHASE OUT` (`inside_command`, `inside_environment`), each phase uses the
-installed plugin the way the page does and writes what it finds into OUT as JSON for update_check.py to judge: `old`
+Run as `clean_install_check.py --inside PHASE OUT` (`inside_command`, `inside_environment`), each phase writes what
+it finds into OUT as JSON. `defaults` (`settle_default_plugins`, the clean install check's too) waits for Hermes's own
+default plugins. The others use the installed plugin the way the page does, for update_check.py to judge: `old`
 and `new` call the page's RPCs through Hermes's plugin loader and start its broker, and `new` checks that the studio
 profile's SOUL.md, left as `old` shipped it, becomes the one it ships; `kept`, the gateway of a published
 release still running after the update (`OldGateway`), waits for the go, then calls `doctor` and reads which broker
@@ -41,6 +42,30 @@ def inside_environment(tmp: Path, root: Path) -> dict:
     return environment(tmp, root, {"HERMRETRO_BROKER_IDLE_SECONDS": "60"})
 
 
+def settle_default_plugins(args, tmp: Path, root: Path) -> None:
+    """Wait until Hermes has installed its own default plugins in every home under ``root``. A home's first start
+    and a profile's creation start that install detached, and while it runs it rewrites each home's config.yaml: a
+    plugin command beside it is refused, or loses what it enabled."""
+    out = tmp / "defaults.json"
+    out.unlink(missing_ok=True)
+    done = subprocess.run(
+        inside_command(args, "defaults", out),
+        env=environment(tmp, root),
+        cwd=tmp,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=1200,
+    )
+    found = json.loads(out.read_text()) if out.is_file() else {"fatal": (done.stdout + done.stderr)[-FATAL_CHARS:]}
+    print(f"$ Hermes's own default plugins, waited for  [{root.name}] -> {found}", flush=True)
+    if "fatal" in found:
+        raise SystemExit(
+            found["fatal"] + "\nFIX: Hermes's default plugin install did not end in a clean Hermes home; "
+            "_settle_default_plugins in tools/ci/update_inside.py calls hermes_cli.default_plugins.install_and_record"
+        )
+
+
 PNG = (
     "data:image/png;base64,"
     + base64.b64encode(
@@ -65,7 +90,8 @@ def doctor_failed(failed: SystemExit) -> dict:
 def inside(phase: str, out: str) -> int:
     # Every outcome goes into `out`: the cProfile launcher swallows SystemExit, and with it the exit code.
     try:
-        result = _keep_the_old_code() if phase == "kept" else _use_the_plugin(phase, Path(out))
+        alone = {"kept": _keep_the_old_code, "defaults": _settle_default_plugins}.get(phase)
+        result = alone() if alone else _use_the_plugin(phase, Path(out))
     except BaseException as error:  # noqa: BLE001 - reported to the caller, whatever it was
         import traceback
 
@@ -104,6 +130,15 @@ def module(role: str):
         if found:
             return found[0]
     raise SystemExit(f"the installed version has none of {LAYOUTS[role]}: add its layout to LAYOUTS")
+
+
+def _settle_default_plugins() -> dict:
+    """Hermes's own coordinator of that install: it waits for a detached one to end, installs what is left and
+    records the outcome, so no later start begins another."""
+    from hermes_cli.default_plugins import install_and_record  # type: ignore[import-not-found]
+
+    outcome = install_and_record()
+    return {"installed": outcome.get("installed", []), "owed": outcome["owed"]}
 
 
 def _keep_the_old_code() -> dict:

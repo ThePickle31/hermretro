@@ -204,6 +204,10 @@ needs no API key and submits no prompts.
 
 `tools/ci/clean_install_check.py` installs the committed checkout into a throwaway Hermes home (the `hermretro`
 profile and the default one; the install scanner must not ask) and checks the tools register only in `hermretro`.
+Hermes installs its own default plugins (its live catalog's) in a new home and a new profile, detached, and rewrites
+each home's `config.yaml` while it does: both checks wait for that to end before a plugin command
+(`settle_default_plugins` in `update_inside.py`, through Hermes's `install_and_record`), since one beside it is refused
+or loses what it enabled.
 With `--update-from [REF]` it runs the update check (`tools/ci/update_check.py`, and `update_inside.py` for its half that runs in Hermes's own Python): it installs REF (default: the newest
 stable `v*` tag on `origin/main`, else local `main`) from a local bare copy of the repository, uses it as the page
 does (studio profile, a library game, a New Game chat, a running broker), moves the copy's `main` to HEAD and runs
