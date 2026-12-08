@@ -1,7 +1,7 @@
 name: Unit and engine tests
 description: >-
   Runs `python tools/check.py unit engine --strict` on this runner with the Python it is given. ci.yml's
-  oldest-Python job and nightly.yml's macOS jobs share these steps. Needs the checkout.
+  jobs for each Python and nightly.yml's macOS jobs share these steps. Needs the checkout.
 
 inputs:
   python:
