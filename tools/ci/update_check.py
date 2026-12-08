@@ -23,7 +23,15 @@ import time
 from pathlib import Path
 
 from clean_install_check import ROOT, registers_only_in_studio, runner
-from update_inside import OldGateway, alive, drive_holding, hold_open, inside_command, inside_environment
+from update_inside import (
+    OldGateway,
+    alive,
+    drive_holding,
+    hold_open,
+    inside_command,
+    inside_environment,
+    settle_default_plugins,
+)
 
 
 def _git(*args: str, cwd: Path = ROOT) -> str:
@@ -81,8 +89,10 @@ def update(args, hermes: list[str], tmp: Path, root: Path) -> int:
     try:
         # As a user does: install into their own profile; the page then creates the studio profile, which
         # links to that install (one copy; `hermes plugins update` runs where it was installed).
+        settle_default_plugins(args, tmp, root)
         run(root, "plugins", "install", f"file://{origin}", "--enable", "--yes-deps")
         run(root, "profile", "create", "hermretro", "--no-alias", "--no-skills")
+        settle_default_plugins(args, tmp, root)
         before = _drive(args, tmp, root, "old", brokers)
         # The old broker idles out a minute after its last connection closes (the drive sets that), which
         # the steps up to the new drive can outlast: a broker gone by itself proves no replacement. An open,
