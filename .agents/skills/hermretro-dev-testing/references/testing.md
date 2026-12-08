@@ -102,9 +102,11 @@ Pull requests and merges are tested on Linux; macOS and the newest Hermes are te
 commit. macOS runners are few (five jobs at once for the whole account), and waiting for one was most of a run's
 time.
 
-- **Every pull request, and every push to `dev`** (`.github/workflows/ci.yml`), on Linux: the unit, engine, bundle,
-  lint and page checks in one job (Python 3.14), the unit and engine tests again on Python 3.11, the install scan in
-  a job of its own (so no test of the change can reach the scanner), and `plugins validate`, the clean install and the update from the newest release with the oldest supported Hermes.
+- **Every pull request, and every push to `dev`** (`.github/workflows/ci.yml`), on Linux, each in a job of its own
+  (checks that share a runner share its four cores, and the unit tests took three times as long beside the page
+  tests): the unit and engine tests on Python 3.14 and again on Python 3.11, the bundle, lint and page checks, the
+  install scan (apart, so no test of the change can reach the scanner), and with the oldest supported Hermes
+  `plugins validate`, the clean install and the update from the newest release.
   A pull request also updates from its `dev` base (`HEAD^1`). Job `gate` fails a pull request that does not target
   `dev`, or that changes the engine without raising its version (`tools/engine/version.py`), and decides whether the
   run needs the real engine. A change that breaks only on macOS shows it the next night, after the merge: for a
