@@ -59,6 +59,13 @@ jobs:
           number=$(gh issue list --label ci --state open --search 'in:title "macOS failed on dev"' --json number,title,author \
             --jq '[.[] | select(.title == "macOS failed on dev" and .author.login == "app/github-actions")][0].number // empty') ||
             unreported "The open issue could not be looked up."
+          if [ "$RESULT" = success ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --comment "Passes again: $RUN_URL" || unreported "macOS passed but issue #$number stayed open."
+            fi
+            exit 0
+          fi
+          next="The next run that passes closes this issue; a run that does not before then is a comment here, and the newest one names the run to read."
           if [ "$RESULT" = failure ]; then
             since=""
             passed=$(gh run list --workflow macos.yml --event push --branch dev --status success --limit 1 \
@@ -70,12 +77,14 @@ jobs:
             fi
             said="The unit and engine tests failed on macOS: $RUN_URL$since
 
-          Read it with \`gh run view $GITHUB_RUN_ID --log-failed\`. A flake: \`gh run rerun $GITHUB_RUN_ID --failed\`. A real break: fix it in a pull request into dev, checked on a Mac first (\`python tools/dev remote <ssh host>\`). The next run that passes closes this issue; a failure before then is a comment here, and the newest one names the run to read."
-            if [ -n "$number" ]; then
-              gh issue comment "$number" --body "$said"
-            else
-              gh issue create --title "macOS failed on dev" --label ci --body "$said"
-            fi || unreported "macOS failed and the issue does not say so."
-          elif [ "$RESULT" = success ] && [ -n "$number" ]; then
-            gh issue close "$number" --comment "Passes again: $RUN_URL" || unreported "macOS passed but issue #$number stayed open."
+          Read it with \`gh run view $GITHUB_RUN_ID --log-failed\`. A flake: \`gh run rerun $GITHUB_RUN_ID --failed\`. A real break: fix it in a pull request into dev, checked on a Mac first (\`python tools/dev remote <ssh host>\`). $next"
+          else
+            said="Incomplete: $RUN_URL
+
+          GitHub cancelled the macOS job before it finished, most often because no macOS runner came. Run it with \`gh run rerun $GITHUB_RUN_ID --failed\`. $next"
           fi
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$said"
+          else
+            gh issue create --title "macOS failed on dev" --label ci --body "$said"
+          fi || unreported "macOS did not pass and the issue does not say so."

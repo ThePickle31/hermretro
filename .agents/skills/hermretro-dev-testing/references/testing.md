@@ -136,11 +136,13 @@ for the whole account), and waiting for one was most of a run's time.
   minutes after the merge instead of that night. Nothing waits on it: it is not a required check, a newer push
   cancels it, so the pushes hold one macOS runner at a time. A failed run opens the issue "macOS failed on dev"
   (labelled `ci`), or comments on the open one, each with its own run's commands and the commits since the last run
-  that passed; the next run that passes closes it. A `dev` run started again is in a group of its own: it cancels
-  nothing and can hold a second runner beside the newest push's. A run reports only while its commit is still
-  `dev`'s newest. Handle it as a failed night (below). Intel macOS, the real engine and the newest Hermes stay the
-  night's. A pull request that changes `macos.yml` or `.github/actions/unit/` runs the tests too (the check named
-  macOS, not a required one) and reports nothing; its runs share one group, so the newest started cancels the others.
+  that passed; the next run that passes closes it. A run GitHub left incomplete (it cancelled the job, most often
+  because no macOS runner came) reports there too, with the command that runs it again. A `dev` run started again
+  is in a group of its own: it cancels nothing and can hold a second runner beside the newest push's. A run reports
+  only while its commit is still `dev`'s newest. Handle it as a failed night (below). Intel macOS, the real engine
+  and the newest Hermes stay the night's. A pull request that changes `macos.yml` or `.github/actions/unit/` runs
+  the tests too (the check named macOS, not a required one) and reports nothing; its runs share one group, so the
+  newest started cancels the others.
 - **Caches** (`caches.yml`): GitHub keeps 10 GB for the repository and evicts the least recently used past it,
   which can be the toolchain a run needs. Every push to `dev` deletes the toolchain caches newer ones replaced
   (the newest two of each system stay) and closed pull requests' caches (`tools/ci/caches.py prune`; `--dry-run`
