@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: macos-${{ github.event.pull_request.number || github.ref }}
+  group: macos-${{ github.event.pull_request.number || (github.run_attempt == 1 && github.ref) || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -47,8 +47,18 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RESULT: ${{ needs.unit.result }}
         run: |
+          unreported() {
+            echo "::error::$1 FIX: gh run rerun $GITHUB_RUN_ID --failed"
+            exit 1
+          }
+          newest=$(gh api "repos/$GH_REPO/commits/dev" --jq .sha) || unreported "dev's newest commit could not be read."
+          if [ "$newest" != "$GITHUB_SHA" ]; then
+            echo "dev is at $newest now: that commit's run reports"
+            exit 0
+          fi
           number=$(gh issue list --label ci --state open --search 'in:title "macOS failed on dev"' --json number,title,author \
-            --jq '[.[] | select(.title == "macOS failed on dev" and .author.login == "app/github-actions")][0].number // empty')
+            --jq '[.[] | select(.title == "macOS failed on dev" and .author.login == "app/github-actions")][0].number // empty') ||
+            unreported "The open issue could not be looked up."
           if [ "$RESULT" = failure ]; then
             since=""
             passed=$(gh run list --workflow macos.yml --event push --branch dev --status success --limit 1 \
@@ -63,11 +73,8 @@ jobs:
             else
               gh issue create --title "macOS failed on dev" --label ci --body "The unit and engine tests failed on macOS: $RUN_URL$since
 
-          Read it with gh run view --log-failed. A flake: gh run rerun --failed. A real break: fix it in a pull request into dev, checked on a Mac first (python tools/dev remote <ssh host>). The next run that passes closes this issue."
-            fi
+          Read it with gh run view $GITHUB_RUN_ID --log-failed. A flake: gh run rerun $GITHUB_RUN_ID --failed. A real break: fix it in a pull request into dev, checked on a Mac first (python tools/dev remote <ssh host>). The next run that passes closes this issue."
+            fi || unreported "macOS failed and the issue does not say so."
           elif [ "$RESULT" = success ] && [ -n "$number" ]; then
-            if ! gh issue close "$number" --comment "Passes again: $RUN_URL"; then
-              echo "::error::macOS passed but issue #$number stayed open. FIX: gh issue close $number"
-              exit 1
-            fi
+            gh issue close "$number" --comment "Passes again: $RUN_URL" || unreported "macOS passed but issue #$number stayed open."
           fi
