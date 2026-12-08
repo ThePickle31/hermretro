@@ -348,9 +348,10 @@ import, sprite palettes and previews, `debugging.py` source-mode live state, `au
 `music_compose` and a song the sound hardware plays, `ownership.py` leases and the Desktop view, `recovery.py`
 worker and broker restarts and watched project folders that are replaced, and `update.py` the broker's replacement
 after an update (and that a broker from before it gets nothing dispatched); these stages use the same two
-games, in the `play` part. A stage belongs to one of the three parts (`author`, `repeat`, `play`), which share
-only what `start` makes: a new stage goes where its state is, and into `play` when it uses what `play`'s stages
-leave in game B. `authoring.py` covers the engine's authoring rules
+games, in the `play` part. A stage belongs to one of the three parts (`author`, `repeat`, `play`). Run alone, a
+part has only what `start` makes, so each must pass from there; the whole run carries the games on from one part
+to the next (`author` rebuilds both), so each must pass after the parts before it too. A new stage goes where its
+state is, and into `play` when it uses what `play`'s stages leave in game B. `authoring.py` covers the engine's authoring rules
 (project-unique symbols, scene transactions, script event ids and typed arguments) on a third game of its own, and
 `events.py` the event catalog (against the toolchain's GB Studio), `event_describe`, the game-development skill's cookbook
 recipes and `rom_build`'s authoring warnings on a fourth, with `unknown_events.py` (events GB Studio does not have,

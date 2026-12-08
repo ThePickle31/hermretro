@@ -86,7 +86,7 @@ class AcceptanceParts(unittest.TestCase):
     def test_with_no_part_named_the_suite_runs_whole(self):
         self.assertEqual(self.suite_command([]), ["tests/acceptance/broker_acceptance.py"])
 
-    def test_ci_runs_every_part(self):
+    def test_ci_names_every_part_of_the_suite(self):
         suite = ast.parse((ROOT / "tests/acceptance/broker_acceptance.py").read_text())
         parts = next(
             [key.value for key in node.value.keys]
