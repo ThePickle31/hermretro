@@ -9,6 +9,7 @@ import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from itertools import repeat
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,18 +52,19 @@ def run_alone(cmd: list[str], timeout: float = FILE_S) -> subprocess.CompletedPr
         tempfile.TemporaryDirectory(prefix="hermretro-home-", dir=base) as home,
         tempfile.TemporaryDirectory(prefix="hermretro-tmp-", dir=base) as tmp,
         tempfile.TemporaryDirectory(prefix="hermretro-pyc-") as bytecode,
+        tempfile.TemporaryFile("w+", errors="replace") as said,
     ):
         env = unit_home.unit_env(home, bytecode, tmp) if cmd[0] == sys.executable else None
-        child = subprocess.Popen(
-            cmd, cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True
-        )
+        child = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=said, stderr=subprocess.STDOUT, start_new_session=True)
+        ended = ""
         try:
-            said, _ = child.communicate(timeout=timeout)
+            child.wait(timeout)
         except subprocess.TimeoutExpired:
             os.killpg(child.pid, signal.SIGKILL)
-            said, _ = child.communicate()
-            return subprocess.CompletedProcess(cmd, 1, f"{said}\ndid not end within {timeout:g} s")
-        return subprocess.CompletedProcess(cmd, child.returncode, said)
+            child.wait()
+            ended = f"\ndid not end within {timeout:g} s"
+        said.seek(0)
+        return subprocess.CompletedProcess(cmd, child.returncode, said.read() + ended)
 
 
 @contextmanager
@@ -80,17 +82,20 @@ def load(count: int):
 
 
 def rounds(tests: dict[str, list[str]], run: Callable = run_alone, budget: float = BUDGET_S) -> tuple[int, str]:
-    started = time.monotonic()
+    deadline = time.monotonic() + budget
+    failed: list[str] = []
+
+    def one(path: str, count: int) -> bool:
+        if failed or time.monotonic() > deadline:
+            return False
+        result = run(tests[path])
+        if result.returncode:
+            failed.append(f"{path} failed in round {count}:\n{check.tail(result.stdout, 40)}")
+        return True
+
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as pool:
-        for count in range(1, ROUNDS + 1):
-            failed = [
-                f"{path} failed in round {count}:\n{check.tail(result.stdout, 40)}"
-                for path, result in zip(tests, pool.map(run, tests.values()), strict=True)
-                if result.returncode
-            ]
-            if failed or time.monotonic() - started > budget:
-                break
-    return count, "\n".join(failed)
+        ran = sum(sum(pool.map(one, tests, repeat(count))) for count in range(1, ROUNDS + 1))
+    return ran, "\n".join(failed)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -102,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     cpus = os.cpu_count() or 2
     with load(BURNERS_PER_CPU * cpus):
-        count, failure = rounds(tests)
+        ran, failure = rounds(tests)
     if failure:
         print(
             f"{failure}\nFIX: a test that fails in some rounds passes by timing: wait for the event itself, not for a "
@@ -110,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
             "python tools/ci/flake_gate.py $(git merge-base origin/dev HEAD) HEAD"
         )
         return 1
-    print(f"{len(tests)} changed test files passed {count} rounds beside {BURNERS_PER_CPU * cpus} busy processes")
+    print(f"{ran} runs of {len(tests)} changed test files passed beside {BURNERS_PER_CPU * cpus} busy processes")
     return 0
 
 

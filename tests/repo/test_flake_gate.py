@@ -1,4 +1,3 @@
-import os
 import subprocess
 import sys
 import tempfile
@@ -11,11 +10,9 @@ sys.path.insert(0, str(ROOT / "tools" / "ci"))
 
 import flake_gate  # noqa: E402 - tools/ci goes on sys.path first
 
+BEATS = "import sys, time\nwhile True:\n    open(sys.argv[1], 'a').write('.')\n    time.sleep(0.05)\n"
 HANGS = (
-    "import pathlib, subprocess, sys, time\n"
-    "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
-    "pathlib.Path(sys.argv[1]).write_text(str(child.pid))\n"
-    "time.sleep(60)\n"
+    f"import subprocess, sys, time\nsubprocess.Popen([sys.executable, '-c', {BEATS!r}, sys.argv[1]])\ntime.sleep(60)\n"
 )
 ISOLATED = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
 
@@ -82,33 +79,23 @@ class Rounds(unittest.TestCase):
     TESTS = {"tests/a/test_steady.py": ["steady"], "tests/a/test_timing.py": ["timing"]}
 
     def test_a_test_that_passes_every_time_runs_every_round(self):
-        ran = []
-        count, failure = flake_gate.rounds(self.TESTS, lambda cmd: ran.append(cmd) or result(0), budget=60)
-        self.assertEqual((count, failure), (flake_gate.ROUNDS, ""))
-        self.assertEqual(len(ran), flake_gate.ROUNDS * len(self.TESTS))
+        ran, failure = flake_gate.rounds(self.TESTS, lambda cmd: result(0), budget=60)
+        self.assertEqual((ran, failure), (flake_gate.ROUNDS * len(self.TESTS), ""))
 
-    def test_a_test_that_fails_in_a_later_round_is_named_with_what_it_said(self):
+    def test_a_failure_in_a_later_round_is_named_and_nothing_starts_after_it(self):
         seen = []
 
         def third_time(cmd):
             seen.append(cmd)
             return result(int(cmd == ["timing"] and seen.count(cmd) == 3), "AssertionError: too slow")
 
-        count, failure = flake_gate.rounds(self.TESTS, third_time, budget=60)
-        self.assertEqual(count, 3)
+        ran, failure = flake_gate.rounds(self.TESTS, third_time, budget=60)
         self.assertEqual(failure, "tests/a/test_timing.py failed in round 3:\nAssertionError: too slow")
+        self.assertEqual((ran, seen.count(["timing"])), (len(seen), 3))
+        self.assertLessEqual(seen.count(["steady"]), 3)
 
-    def test_every_file_that_fails_in_a_round_is_named(self):
-        count, failure = flake_gate.rounds(self.TESTS, lambda cmd: result(1, cmd[0]), budget=60)
-        self.assertEqual(count, 1)
-        self.assertEqual(
-            failure,
-            "tests/a/test_steady.py failed in round 1:\nsteady\ntests/a/test_timing.py failed in round 1:\ntiming",
-        )
-
-    def test_the_rounds_stop_when_the_time_is_spent(self):
-        count, failure = flake_gate.rounds(self.TESTS, lambda cmd: result(0), budget=-1)
-        self.assertEqual((count, failure), (1, ""))
+    def test_nothing_starts_when_the_time_is_spent(self):
+        self.assertEqual(flake_gate.rounds(self.TESTS, lambda cmd: result(0), budget=-1), (0, ""))
 
 
 class Load(unittest.TestCase):
@@ -125,14 +112,14 @@ class RunAlone(unittest.TestCase):
 
     def test_a_test_that_hangs_is_stopped_with_its_children_and_fails(self):
         with tempfile.TemporaryDirectory() as folder:
-            pid = Path(folder) / "pid"
-            done = flake_gate.run_alone([sys.executable, "-c", HANGS, str(pid)], timeout=5)
-            self.assertEqual(done.returncode, 1)
+            beats = Path(folder) / "beats"
+            done = flake_gate.run_alone([sys.executable, "-c", HANGS, str(beats)], timeout=5)
+            self.assertTrue(done.returncode)
             self.assertIn("did not end within 5 s", done.stdout)
-            with self.assertRaises(ProcessLookupError):
-                for _ in range(100):
-                    os.kill(int(pid.read_text()), 0)
-                    time.sleep(0.05)
+            time.sleep(0.2)
+            written = beats.stat().st_size
+            time.sleep(0.5)
+            self.assertEqual((written > 0, beats.stat().st_size), (True, written), "its child is stopped too")
 
 
 if __name__ == "__main__":

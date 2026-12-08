@@ -129,9 +129,10 @@ def passes_alone(test: str, run: Callable, temp_base: str) -> bool:
     ):
         env = unit_home.unit_env(home, bytecode, tmp)
         try:
-            return not run([sys.executable, "-B", "-m", "unittest", test], env=env, timeout=RERUN_S).returncode
+            done = run([sys.executable, "-B", "-m", "unittest", test], env=env, timeout=RERUN_S)
         except subprocess.TimeoutExpired:
             return False
+    return not done.returncode and ANSI.sub("", done.stderr).rstrip().endswith("\nOK")
 
 
 def flaky(stderr: str, run: Callable, temp_base: str) -> str:
