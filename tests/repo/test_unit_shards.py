@@ -27,6 +27,41 @@ class Groups(unittest.TestCase):
                 self.assertCountEqual([name for group in found for name in group], modules)
                 self.assertLessEqual(len(found), unit_shards.MAX_SHARDS)
 
+    def test_the_machines_that_share_a_run_have_every_module_once_between_them(self):
+        modules = unit_home.test_modules(ROOT)
+        for count in (1, 2, 3):
+            with self.subTest(machines=count):
+                parts = [unit_shards.part_modules(ROOT, modules, number, count) for number in range(1, count + 1)]
+                self.assertCountEqual([name for part in parts for name in part], modules)
+                self.assertTrue(all(parts), "no machine without work")
+        self.assertEqual(unit_shards.part_modules(ROOT, modules[:1], 2, 2), [], "more machines than modules")
+
+    def test_a_machine_s_part_is_the_same_whatever_times_it_has_recorded(self):
+        sizes = {"tests.a.test_a": 400, "tests.a.test_b": 300, "tests.a.test_c": 200, "tests.a.test_d": 100}
+        ran = []
+
+        def fake_run(cmd, **_kwargs):
+            ran.extend(name for name in cmd if name.startswith("tests."))
+            return passed(cmd)
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "tests" / "a").mkdir(parents=True)
+            for name, size in {"tests.__init__": 0, "tests.a.__init__": 0, **sizes}.items():
+                (root / (name.replace(".", "/") + ".py")).write_text("#" * size)
+            slow_small_ones = {
+                "tests.a.test_a": 1.0,
+                "tests.a.test_b": 1.0,
+                "tests.a.test_c": 50.0,
+                "tests.a.test_d": 50.0,
+            }
+            self.assertEqual(unit_shards.deal(slow_small_ones, 2)[0], ["tests.a.test_a", "tests.a.test_c"])
+            unit_shards.save(root / unit_shards.TIMES, slow_small_ones)
+            row, failure = unit_shards.run_suite(root, fake_run, tempfile.gettempdir(), (1, 2))
+        self.assertEqual(failure, "")
+        self.assertCountEqual(ran, ["tests.a.test_a", "tests.a.test_d"])
+        self.assertRegex(row, r"processes, part 1 of 2\)")
+
     def test_recorded_times_spread_the_work(self):
         weights = {"a": 10.0, "b": 6.0, "c": 5.0, "d": 1.0}
         self.assertEqual(unit_shards.deal(weights, 2), [["a", "d"], ["b", "c"]])
