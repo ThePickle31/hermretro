@@ -80,9 +80,27 @@ jobs:
           fi
           echo "$said" >> "$GITHUB_OUTPUT"
 
-  # The fast checks, as `python tools/check.py` runs them locally, but for the install scan (job scan).
-  checks:
-    name: Unit, engine, bundle, lint and page
+  # The fast checks, as `python tools/check.py` runs them locally, but for the install scan (job scan). In jobs of
+  # their own: on one runner the five checks shared its four cores, and the unit tests took three times as long.
+  # The unit and engine tests run on the newest Python and on the oldest the plugin supports.
+  unit:
+    name: Unit and engine tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.14", "3.11"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/unit
+        with:
+          python: ${{ matrix.python }}
+
+  page:
+    name: Bundle, lint and page
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -93,9 +111,7 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: |
-            tools/npm/package-lock.json
-            tools/engine/npm/package-lock.json
+          cache-dependency-path: tools/npm/package-lock.json
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
@@ -104,23 +120,9 @@ jobs:
       - name: Install the pinned dev tools
         run: |
           npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund
-          npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund
           python tools/py/setup.py
-      - name: python tools/check.py unit engine bundle lint page
-        run: python tools/check.py unit engine bundle lint page --strict
-
-  # The same unit and engine tests on the oldest Python the plugin supports.
-  unit:
-    name: Unit and engine tests (Python 3.11)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/unit
-        with:
-          python: "3.11"
+      - name: python tools/check.py bundle lint page
+        run: python tools/check.py bundle lint page --strict
 
   # The install scan, with the scanner of the oldest supported Hermes. A job of its own: the checks above run the
   # change's own tests, which must not be able to reach the scanner's checkout or the tree it reads.
@@ -148,17 +150,16 @@ jobs:
           test -f "$HERMES_SOURCE/toolsets.py" || { echo "FIX: Hermes has no toolsets.py: point hermes_toolsets() in tests/backend/setup/test_disabled_toolsets.py at where its toolsets are now"; exit 1; }
           python3 -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves || { echo "FIX: a failed assertion: bring DISABLED_TOOLSETS in backend/setup/studio_settings.py in line with the toolsets of Hermes at HERMES_REF; an error before any assertion: hermes_toolsets() in the test can not load this Hermes's toolsets.py (testing.md says what it needs)"; exit 1; }
 
-  # The install checks run as parallel jobs, each with its own Hermes: validate and the clean install, the update
-  # from the newest release, and on a pull request the update from its dev base.
+  # The Hermes checks run as parallel jobs, each with its own Hermes: validate, the clean install, the update from
+  # the newest release, and on a pull request the update from its dev base.
   validate:
-    name: Hermes validation and a clean install
+    name: Hermes validation
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0  # the whole history, as before the update checks moved to their own jobs
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -181,6 +182,22 @@ jobs:
       # The Build page's untitled session.create on this Hermes: fresh, empty, on the picked model and provider.
       - name: python tools/ci/build_session_check.py
         run: '"$HERMES_RUNTIME_PY" -I tools/ci/build_session_check.py'
+
+  install:
+    name: Clean install
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # the whole history, as the install has always had: Hermes clones this checkout
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - uses: ./.github/actions/hermes
+        with:
+          ref: ${{ env.HERMES_REF }}
       - name: python tools/ci/clean_install_check.py
         run: python3 tools/ci/clean_install_check.py --hermes-python "$HERMES_RUNTIME_PY"
 
@@ -223,7 +240,7 @@ jobs:
   all-checks-pass:
     name: All checks pass
     if: always()
-    needs: [gate, checks, unit, scan, validate, update, integration]
+    needs: [gate, unit, page, scan, validate, install, update, integration]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
