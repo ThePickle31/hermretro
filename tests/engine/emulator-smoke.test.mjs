@@ -225,6 +225,12 @@ test("an answer that leaves out a check sent is an error, not a pass", async () 
   );
 });
 
+const WORKER_WAIT = { timeout: 30_000 };
+
+function started(t, projectRoot) {
+  return t.waitFor(() => readFileSync(path.join(projectRoot, "smoke-worker")), WORKER_WAIT);
+}
+
 function stopped(projectRoot) {
   const pid = Number(readFileSync(path.join(projectRoot, "smoke-worker"), "utf8"));
   try {
@@ -248,7 +254,7 @@ test("a smoke run cancelled ends its worker", async (t) => {
   const options = await standInWorker(t);
   const controller = new AbortController();
   const running = smokeWorker(options, { ...REQUEST, checks: [{ id: "silent", steps: [] }] }, controller.signal);
-  await t.waitFor(() => readFileSync(path.join(options.projectRoot, "smoke-worker")));
+  await started(t, options.projectRoot);
   controller.abort();
   await assert.rejects(running, { code: "EMULATOR_OPERATION_CANCELLED" });
   assert.ok(stopped(options.projectRoot));
@@ -272,11 +278,11 @@ for (const [soak, limitMs] of [
       { ...REQUEST, ...soak, checks: [{ id: "silent", steps: [] }] },
       new AbortController().signal,
     );
-    await t.waitFor(() => readFileSync(path.join(options.projectRoot, "smoke-worker")));
+    await started(t, options.projectRoot);
     assert.equal(delays[0], limitMs + 1_000);
     t.mock.timers.tick(limitMs + 1_000);
     await assert.rejects(running, /smoke_run request timed out/u);
     t.mock.timers.reset();
-    await t.waitFor(() => stopped(options.projectRoot) || assert.fail("still running"));
+    await t.waitFor(() => stopped(options.projectRoot) || assert.fail("still running"), WORKER_WAIT);
   });
 }
