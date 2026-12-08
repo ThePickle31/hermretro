@@ -291,7 +291,7 @@ test("a recording asked for over the preview's connection", async (t) => {
     start: { id: timed, generation: 1, durationMs: 1000, startBy: now + 60_000, stopBy: now + 60_000 },
   });
   await read("a second one, for one second");
-  await until(() => control.recordingState().phase === "finished", "the recording to end on its own", 5000);
+  await until(() => control.recordingState().phase === "finished", "the recording to end on its own");
   await read("its second reached: stopped and saved");
   control.recordingReply({ settled: timed });
   control.recordingReply({

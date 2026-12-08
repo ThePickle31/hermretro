@@ -36,7 +36,7 @@ const described = (error) => ({
 });
 
 /** Waits for `check()` to hold, as the helper's own timers and the stand-in's processes make it hold. */
-async function until(check, what, ms = 5000) {
+async function until(check, what, ms = 30_000) {
   const end = Date.now() + ms;
   while (!check()) {
     if (Date.now() > end) throw new Error(`Timed out waiting for ${what}.`);

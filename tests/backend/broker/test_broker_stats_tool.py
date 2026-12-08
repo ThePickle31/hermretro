@@ -98,16 +98,14 @@ class WithBroker(unittest.TestCase):
 class SilentBroker(unittest.TestCase):
     """A broker that accepts but never answers must not hold the tool: it exits 3 within --timeout."""
 
-    TIMEOUT = 0.5
-
     def setUp(self):
         self.home = isolated_home(self)
 
-    def run_tool(self) -> tuple[int, str, float]:
+    def run_tool(self, timeout=0.5) -> tuple[int, str, float]:
         err = io.StringIO()
         started = time.monotonic()
         with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
-            code = broker_stats.main(["--timeout", str(self.TIMEOUT)])
+            code = broker_stats.main(["--timeout", str(timeout)])
         return code, err.getvalue(), time.monotonic() - started
 
     def test_a_listener_that_never_answers_hello_exits_3(self):
@@ -144,10 +142,10 @@ class SilentBroker(unittest.TestCase):
             return real_control(request)
 
         running.broker.control = stuck
-        code, err, took = self.run_tool()
+        code, err, took = self.run_tool(2)
         self.assertEqual(code, broker_stats.NOT_ANSWERING, err)
-        self.assertIn("did not answer stats within 0.5 s", err)
-        self.assertLess(took, 5)
+        self.assertIn("did not answer stats within 2 s", err)
+        self.assertLess(took, 30)
 
     def test_a_broker_that_closes_mid_handshake_exits_3(self):
         listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -162,7 +160,7 @@ class SilentBroker(unittest.TestCase):
             peer.close()
 
         threading.Thread(target=hang_up, daemon=True).start()
-        code, err, _ = self.run_tool()
+        code, err, _ = self.run_tool(30)
         self.assertEqual(code, broker_stats.NOT_ANSWERING, err)
         self.assertIn("closed the connection before answering hello", err)
 

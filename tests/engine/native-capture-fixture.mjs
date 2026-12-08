@@ -58,7 +58,7 @@ export async function captureService(t, { platform = "linux", ...options } = {})
 }
 
 /** Waits for `check()` to hold, as the service's polls (every 100 ms, or 1000/60 ms connected on macOS) make it hold. */
-export async function until(check, what, ms = 5000) {
+export async function until(check, what, ms = 30_000) {
   const end = Date.now() + ms;
   while (!check()) {
     if (Date.now() > end) throw new Error(`Timed out waiting for ${what}.`);

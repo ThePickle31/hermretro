@@ -28,6 +28,7 @@ from backend.library.install_source import resolve  # noqa: E402 - the repositor
 from backend.setup import reset  # noqa: E402 - the repository root goes on sys.path first
 from backend.system import capture_staging, paths, trash  # noqa: E402 - the repository root goes on sys.path first
 from tests.backend.library.delete_case import DeleteCase  # noqa: E402
+from tests.backend.library.test_concurrent_updates import PEER  # noqa: E402
 from tests.backend.library.test_device_records import FACTS, admission, finished  # noqa: E402
 from tests.support import make_installed_game, make_library_game  # noqa: E402
 
@@ -183,7 +184,7 @@ class CachedReviews(DeleteCase):
             mock.patch.object(install_stage, "_prune", side_effect=after_sweep),
         ):
             install_stage.start_cleanup()
-            self.assertTrue(swept.wait(5))
+            self.assertTrue(swept.wait(PEER))
         self.assertFalse(archive.exists())
         self.assertEqual(marker.read_bytes(), b"")
         self.assertIsNone(install_stage.restore(source, commit, self.staging("after-retry")))
@@ -284,7 +285,7 @@ class CachedReviews(DeleteCase):
 
         def use_copy(copy, target):
             copied.set()
-            self.assertTrue(finish.wait(5))
+            self.assertTrue(finish.wait(PEER))
             unpack(copy, target)
 
         def move_with_review_fenced(path):
@@ -308,14 +309,14 @@ class CachedReviews(DeleteCase):
                 allow_local=True,
             )
             try:
-                self.assertTrue(copied.wait(5))
+                self.assertTrue(copied.wait(PEER))
                 self.assertEqual(reset.clear("games", self.home.data, [])["code"], "GAME_BUSY")
                 self.delete(game, root, "everything")
                 self.assertFalse(archive.exists())
                 self.assertIsNone(install_stage.restore(source, commit, self.staging("after-delete")))
             finally:
                 finish.set()
-            self.assertEqual(install.result(5)["commit"], commit)
+            self.assertEqual(install.result(PEER)["commit"], commit)
         fetch.assert_not_called()
 
 

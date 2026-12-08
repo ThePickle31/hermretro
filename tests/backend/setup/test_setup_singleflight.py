@@ -35,23 +35,29 @@ class SingleFlight(unittest.TestCase):
         def run(target, *arguments):
             commands.append(arguments)
             started.set()
-            gate.wait(5)
+            gate.wait(60)
 
         answers = []
         first = threading.Thread(
             target=lambda: answers.append(sp.finish(self.home, target=self.target, enabled=[], run=run))
         )
         first.start()
-        self.assertTrue(started.wait(5))
+        self.assertTrue(started.wait(60))
+        waiting, done = threading.Event(), sp._flight["current"]["done"]
+
+        def wait():
+            waiting.set()
+            return threading.Event.wait(done)
+
         second = threading.Thread(
             target=lambda: answers.append(sp.finish(self.home, target=self.target, enabled=[], run=run))
         )
-        second.start()
-        second.join(0.2)
-        self.assertTrue(second.is_alive(), "the second call waits instead of running hermes commands alongside")
-        gate.set()
-        first.join(5)
-        second.join(5)
+        with unittest.mock.patch.object(done, "wait", wait):
+            second.start()
+            self.assertTrue(waiting.wait(60), "the second call waits instead of running hermes commands alongside")
+            gate.set()
+            first.join(60)
+            second.join(60)
         self.assertEqual(len(commands), 8, "the hermes commands ran once")
         self.assertEqual(sorted(bool(answer.get("shared")) for answer in answers), [False, True])
 

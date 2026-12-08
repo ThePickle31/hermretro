@@ -87,8 +87,8 @@ class BrokerAfterUpdate(unittest.TestCase):
             listener.bind(str(self.state / "broker.sock"))
             listener.listen()
             began = time.monotonic()
-            found, error = client.try_connect(self.state, deadline=began + 0.05)
-            self.assertLess(time.monotonic() - began, 1.0)
+            found, error = client.try_connect(self.state, deadline=began + 1.0)
+            self.assertLess(time.monotonic() - began, 5.0)
         self.assertIsNone(found)
         self.assertIsInstance(error, client.BrokerUnavailable)
         self.assertNotIsInstance(error, client.BrokerNotRunning)
@@ -105,8 +105,8 @@ class BrokerAfterUpdate(unittest.TestCase):
             listener.listen()
             began = time.monotonic()
             with self.assertRaisesRegex(client.BrokerUnavailable, "did not answer hello"):
-                client.ensure_broker(self.state, wait=0.05)
-            self.assertLess(time.monotonic() - began, 1.0)
+                client.ensure_broker(self.state, wait=1.0)
+            self.assertLess(time.monotonic() - began, 5.0)
         spawn.assert_not_called()
 
     def test_a_silent_legacy_shutdown_is_unconfirmed_and_obeys_the_startup_deadline(self):

@@ -228,7 +228,7 @@ test("an answer that leaves out a check sent is an error, not a pass", async () 
 const WORKER_WAIT = { timeout: 30_000 };
 
 function started(t, projectRoot) {
-  return t.waitFor(() => readFileSync(path.join(projectRoot, "smoke-worker")), WORKER_WAIT);
+  return t.waitFor(() => assert.ok(readFileSync(path.join(projectRoot, "smoke-worker"), "utf8")), WORKER_WAIT);
 }
 
 function stopped(projectRoot) {

@@ -9,6 +9,7 @@ from unittest import mock
 
 from backend.hermes import host
 from backend.library import install_previous, install_rpcs, install_swap, jobs, layout, release, studio_rpcs
+from tests.backend.library.test_concurrent_updates import PEER
 from tests.backend.library.test_installs import Base
 from tests.support import make_game_repo, make_rom
 
@@ -43,14 +44,14 @@ class GoBackConcurrency(Base):
                 return run(job, work)
             starting.set()
             try:
-                if resume.wait(10):
+                if resume.wait(PEER):
                     run(job, work)
             finally:
                 finished.set()
 
         def finish():
             resume.set()
-            self.assertTrue(finished.wait(5), "Go back did not finish")
+            self.assertTrue(finished.wait(PEER), "Go back did not finish")
             [record] = jobs.status({params["requestId"]})
             return record
 
@@ -58,12 +59,12 @@ class GoBackConcurrency(Base):
             answer = self.go_back(params)
             try:
                 self.assertTrue(answer["ok"], answer)
-                self.assertTrue(starting.wait(5), "Go back did not start")
+                self.assertTrue(starting.wait(PEER), "Go back did not start")
                 yield finish
             finally:
                 if answer["ok"]:
                     resume.set()
-                    self.assertTrue(finished.wait(5), "Go back did not finish")
+                    self.assertTrue(finished.wait(PEER), "Go back did not finish")
 
     def keep_both(self, *, when_renamed, when_remixed=None):
         local = self.root / "README.md"
@@ -107,7 +108,7 @@ class GoBackConcurrency(Base):
         answers = {}
 
         def ask(request):
-            answers[request] = pool.submit(self.go_back, {**self.params, "requestId": request}).result(timeout=5)
+            answers[request] = pool.submit(self.go_back, {**self.params, "requestId": request}).result(timeout=PEER)
 
         def missing_entry():
             ask("go-back-missing-entry")
