@@ -68,12 +68,13 @@ jobs:
                 --jq '.commits[] | "\(.sha[0:8]) \(.commit.message | split("\n")[0])"' || true)
               [ -n "$commits" ] && since=$(printf '\n\nMerged since the last run that passed:\n```\n%s\n```' "$commits")
             fi
-            if [ -n "$number" ]; then
-              gh issue comment "$number" --body "Failed again: $RUN_URL$since"
-            else
-              gh issue create --title "macOS failed on dev" --label ci --body "The unit and engine tests failed on macOS: $RUN_URL$since
+            said="The unit and engine tests failed on macOS: $RUN_URL$since
 
-          Read it with gh run view $GITHUB_RUN_ID --log-failed. A flake: gh run rerun $GITHUB_RUN_ID --failed. A real break: fix it in a pull request into dev, checked on a Mac first (python tools/dev remote <ssh host>). The next run that passes closes this issue."
+          Read it with gh run view $GITHUB_RUN_ID --log-failed. A flake: gh run rerun $GITHUB_RUN_ID --failed. A real break: fix it in a pull request into dev, checked on a Mac first (python tools/dev remote <ssh host>). The next run that passes closes this issue; a failure before then is a comment here, and the newest one names the run to read."
+            if [ -n "$number" ]; then
+              gh issue comment "$number" --body "$said"
+            else
+              gh issue create --title "macOS failed on dev" --label ci --body "$said"
             fi || unreported "macOS failed and the issue does not say so."
           elif [ "$RESULT" = success ] && [ -n "$number" ]; then
             gh issue close "$number" --comment "Passes again: $RUN_URL" || unreported "macOS passed but issue #$number stayed open."
