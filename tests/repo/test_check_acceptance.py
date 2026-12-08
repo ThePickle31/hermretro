@@ -2,10 +2,14 @@
 process resolved from the caller's folder, never the relative text; with none named, the development toolchain when
 there is one."""
 
+import ast
+import json
 import os
+import re
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -55,6 +59,42 @@ class AcceptanceEnvironment(unittest.TestCase):
             env, toolchain = check.acceptance_env(paths)
         self.assertNotIn("HERMRETRO_DEPS_ROOT", env)
         self.assertEqual(toolchain, Path("setup/toolchain"))
+
+
+class AcceptanceParts(unittest.TestCase):
+    def setUp(self):
+        self.home = isolated_home(self)
+        (self.home.base / "toolchain").mkdir()
+        for target, name, value in (
+            (check, "ROOT", self.home.base),
+            (check, "acceptance_env", lambda paths: ({}, self.home.base / "toolchain")),
+            (sys, "path", list(sys.path)),
+        ):
+            patch = mock.patch.object(target, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def suite_command(self, parts):
+        ran = mock.Mock(return_value=SimpleNamespace(returncode=0, stdout="PASS E1 one broker\n", stderr=""))
+        with mock.patch.object(check, "run", ran):
+            self.assertEqual(check.check_acceptance(SimpleNamespace(part=parts)), "1 passed")
+        return ran.call_args.args[0][1:]
+
+    def test_a_named_part_reaches_the_suite(self):
+        self.assertEqual(self.suite_command(["play"]), ["tests/acceptance/broker_acceptance.py", "play"])
+
+    def test_with_no_part_named_the_suite_runs_whole(self):
+        self.assertEqual(self.suite_command([]), ["tests/acceptance/broker_acceptance.py"])
+
+    def test_ci_names_every_part_of_the_suite(self):
+        suite = ast.parse((ROOT / "tests/acceptance/broker_acceptance.py").read_text())
+        parts = next(
+            [key.value for key in node.value.keys]
+            for node in suite.body
+            if isinstance(node, ast.Assign) and node.targets[0].id == "PARTS"
+        )
+        asked = re.search(r"^ +parts: '(.+)'$", (ROOT / ".github/workflows/ci.yml").read_text(), re.M)
+        self.assertEqual(sorted(json.loads(asked[1])), sorted(parts))
 
 
 if __name__ == "__main__":

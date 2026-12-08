@@ -193,10 +193,12 @@ def build_roms(suite, client_a, client_b):
         seconds_a=round(builds["A"]["end"] - builds["A"]["start"], 2),
         seconds_b=round(builds["B"]["end"] - builds["B"]["start"], 2),
     )
+    return rom_a, rom_b, hash_a, hash_b, builds["A"]["response"]
 
-    plain = structured(builds["A"]["response"])
-    build_output.check(suite, client_b, plain)
-    live_1, live_2 = check_live_builds(suite, client_a, builds["A"]["response"])
+
+def check_builds(suite, client_a, client_b, rom_a, rom_b, hash_a, built_a):
+    build_output.check(suite, client_b, structured(built_a))
+    live_1, live_2 = check_live_builds(suite, client_a, built_a)
     rebuilt = [hash_a, *((structured(live).get("rom") or {}).get("sha256") for live in (live_1, live_2))]
     suite.check(
         "V5",
@@ -207,9 +209,7 @@ def build_roms(suite, client_a, client_b):
     client_a.call(OWNER_A, "web_preview_close", {})
     check_rom_after_restart(suite, client_b)
     # Later checks use the ROMs as they are now on disk.
-    hash_a = hashlib.sha256(Path(rom_a).read_bytes()).hexdigest()
-    hash_b = hashlib.sha256(Path(rom_b).read_bytes()).hexdigest()
-    return rom_a, rom_b, hash_a, hash_b
+    return hashlib.sha256(Path(rom_a).read_bytes()).hexdigest(), hashlib.sha256(Path(rom_b).read_bytes()).hexdigest()
 
 
 def live_player_sample(root: Path, identifier: str, registry, server: PlayerServer, response: dict) -> dict:

@@ -114,7 +114,10 @@ for the whole account), and waiting for one was most of a run's time.
   run `python tools/dev remote <ssh host>` on a Mac first.
 - **Integration** (`integration.yml`): toolchain install (cached) and acceptance on Linux, for pull requests that
   touch the backend, engine, player or toolchain (`ENGINE` in `tools/ci/changes.py`), though not for one that
-  changes only `plugin.yaml`'s `version:` line, and for every push to `dev`, whatever it changed. The toolchain cache is keyed by what installs it, then by
+  changes only `plugin.yaml`'s `version:` line, and for every push to `dev`, whatever it changed. `ci.yml` runs
+  the suite's three parts (`PARTS` in `tests/acceptance/broker_acceptance.py`: `author`, `repeat`, `play`) as three
+  jobs side by side, each from its own broker and its own two games; the night runs the suite whole on each
+  system, as `python tools/check.py acceptance` does (`--part <name>` runs one part). The toolchain cache is keyed by what installs it, then by
   the engine's contract: a new engine version alone starts from the newest toolchain the same installer made and the
   install brings it up to date, while a new pin or setup change installs afresh. Each run's summary page, and the
   step's log, lists the suite's longest stretches (`tools/ci/acceptance_times.py`: the evidence records for each
@@ -354,7 +357,10 @@ import, sprite palettes and previews, `debugging.py` source-mode live state, `au
 `music_compose` and a song the sound hardware plays, `ownership.py` leases and the Desktop view, `recovery.py`
 worker and broker restarts and watched project folders that are replaced, and `update.py` the broker's replacement
 after an update (and that a broker from before it gets nothing dispatched); these stages use the same two
-games. `authoring.py` covers the engine's authoring rules
+games, in the `play` part. A stage belongs to one of the three parts (`author`, `repeat`, `play`). Run alone, a
+part has only what `start` makes, so each must pass from there; the whole run carries the games on from one part
+to the next (`author` rebuilds both), so each must pass after the parts before it too. A new stage goes where its
+state is, and into `play` when it uses what `play`'s stages leave in game B. `authoring.py` covers the engine's authoring rules
 (project-unique symbols, scene transactions, script event ids and typed arguments) on a third game of its own, and
 `events.py` the event catalog (against the toolchain's GB Studio), `event_describe`, the game-development skill's cookbook
 recipes and `rom_build`'s authoring warnings on a fourth, with `unknown_events.py` (events GB Studio does not have,
