@@ -8,7 +8,7 @@ import tempfile
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from itertools import repeat
 from pathlib import Path
 
@@ -56,15 +56,16 @@ def run_alone(cmd: list[str], timeout: float = FILE_S) -> subprocess.CompletedPr
     ):
         env = unit_home.unit_env(home, bytecode, tmp) if cmd[0] == sys.executable else None
         child = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=said, stderr=subprocess.STDOUT, start_new_session=True)
-        ended = ""
         try:
             child.wait(timeout)
         except subprocess.TimeoutExpired:
-            os.killpg(child.pid, signal.SIGKILL)
+            with suppress(ProcessLookupError, PermissionError):
+                os.killpg(child.pid, signal.SIGKILL)
             child.wait()
-            ended = f"\ndid not end within {timeout:g} s"
+            said.seek(0)
+            return subprocess.CompletedProcess(cmd, 1, f"{said.read()}\ndid not end within {timeout:g} s")
         said.seek(0)
-        return subprocess.CompletedProcess(cmd, child.returncode, said.read() + ended)
+        return subprocess.CompletedProcess(cmd, child.returncode, said.read())
 
 
 @contextmanager

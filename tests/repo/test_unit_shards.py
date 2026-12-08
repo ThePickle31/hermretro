@@ -166,11 +166,11 @@ class Reports(unittest.TestCase):
         )
 
     def failure_when(self, failed: list[str], alone, header: str = "FAIL: {name} ({test})\n") -> tuple[str, list]:
-        stderr = "".join(header.format(name=test.rsplit(".", 1)[-1], test=test) for test in failed)
+        stderr = "".join(header.format(name=test.rsplit(".", 1)[-1], test=test) for test in failed) or header
         reruns = []
 
         def fake_run(cmd, **kwargs):
-            if cmd[-1] not in failed:
+            if "timeout" not in kwargs:
                 return subprocess.CompletedProcess(cmd, 1, "", stderr)
             reruns.append(cmd[-1])
             return subprocess.CompletedProcess(cmd, *alone(cmd[-1], kwargs))
@@ -209,6 +209,18 @@ class Reports(unittest.TestCase):
             self.assertEqual(reruns, [test])
             self.assertNotIn("flaky", failure)
             self.assertIn(f"FAIL: test_one ({test})", failure)
+
+    def test_a_fixture_that_failed_is_not_run_again(self):
+        fixture = "ERROR: setUpClass (tests.repo.test_x.Case)\nERROR: tearDownModule (tests.repo.test_x)\n"
+        failure, reruns = self.failure_when([], lambda _test, _kwargs: self.PASSED, fixture)
+        self.assertEqual(reruns, [])
+        self.assertNotIn("flaky", failure)
+
+    def test_a_rerun_that_ran_more_than_the_one_test_is_not_called_flaky(self):
+        test = "tests.repo.test_x.Case.test_one"
+        several = (0, "", "Ran 5 tests in 0.001s\n\nOK\n")
+        failure, _reruns = self.failure_when([test], lambda _test, _kwargs: several)
+        self.assertNotIn("flaky", failure)
 
     def test_many_failures_are_not_run_again(self):
         tests = [f"tests.repo.test_x.Case.test_{n}" for n in range(unit_shards.MOST_RERUN + 1)]

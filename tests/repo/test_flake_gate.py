@@ -4,6 +4,8 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
@@ -94,8 +96,29 @@ class Rounds(unittest.TestCase):
         self.assertEqual((ran, seen.count(["timing"])), (len(seen), 3))
         self.assertLessEqual(seen.count(["steady"]), 3)
 
-    def test_nothing_starts_when_the_time_is_spent(self):
-        self.assertEqual(flake_gate.rounds(self.TESTS, lambda cmd: result(0), budget=-1), (0, ""))
+    def test_a_file_queued_behind_a_failure_does_not_start(self):
+        seen = []
+        tests = {"tests/a/test_timing.py": ["timing"], "tests/a/test_steady.py": ["steady"]}
+        with mock.patch.object(flake_gate.os, "cpu_count", return_value=1):
+            ran, failure = flake_gate.rounds(tests, lambda cmd: seen.append(cmd) or result(1, "slow"), budget=60)
+        self.assertEqual((ran, seen), (1, [["timing"]]))
+        self.assertEqual(failure, "tests/a/test_timing.py failed in round 1:\nslow")
+
+    def test_a_file_queued_when_the_time_runs_out_does_not_start(self):
+        clock, seen = [0.0], []
+
+        def takes_100_s(cmd):
+            seen.append(cmd)
+            clock[0] += 100
+            return result(0)
+
+        tests = {name: [name] for name in ("tests/a/test_1.py", "tests/a/test_2.py", "tests/a/test_3.py")}
+        with (
+            mock.patch.object(flake_gate.os, "cpu_count", return_value=1),
+            mock.patch.object(flake_gate, "time", SimpleNamespace(monotonic=lambda: clock[0])),
+        ):
+            ran, failure = flake_gate.rounds(tests, takes_100_s, budget=150)
+        self.assertEqual((ran, failure, seen), (2, "", [["tests/a/test_1.py"], ["tests/a/test_2.py"]]))
 
 
 class Load(unittest.TestCase):

@@ -122,7 +122,7 @@ time.
 - **Changed tests under load** (`tools/ci/flake_gate.py`, a step of the Python 3.14 unit job, pull requests only):
   each test file the pull request adds or edits (a unit module, an engine test, a page test) runs up to 20 rounds
   beside two busy processes per core. No file starts after two minutes or after a failure, and a file still
-  running two minutes after it started is stopped, with the processes it started, and fails. A test that passes by
+  running two minutes after it started is stopped, with its process group, and fails. A test that passes by
   timing fails a round here, in the pull request that wrote it. `python tools/ci/flake_gate.py $(git merge-base origin/dev HEAD) HEAD` runs it locally (it keeps every
   core busy while it runs).
 - **A new push cancels the old run**, on a pull request and on `dev`: after two merges close together the older

@@ -116,7 +116,8 @@ def slowest(stderr: str, count: int = 3) -> list[tuple[float, str]]:
 
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
-FAILED_TEST = re.compile(r"^(?:ERROR|FAIL): \S+ \((tests\.[\w.]+)\)", re.M)
+FAILED_TEST = re.compile(r"^(?:ERROR|FAIL): (\w+) \((tests\.[\w.]+\.\1)\)", re.M)
+PASSED_ALONE = re.compile(r"^Ran 1 test in \S+\n\nOK\s*\Z", re.M)
 MOST_RERUN = 5
 RERUN_S = 30
 
@@ -132,11 +133,11 @@ def passes_alone(test: str, run: Callable, temp_base: str) -> bool:
             done = run([sys.executable, "-B", "-m", "unittest", test], env=env, timeout=RERUN_S)
         except subprocess.TimeoutExpired:
             return False
-    return not done.returncode and ANSI.sub("", done.stderr).rstrip().endswith("\nOK")
+    return not done.returncode and bool(PASSED_ALONE.search(ANSI.sub("", done.stderr)))
 
 
 def flaky(stderr: str, run: Callable, temp_base: str) -> str:
-    failed = sorted(set(FAILED_TEST.findall(ANSI.sub("", stderr))))
+    failed = sorted({test for _name, test in FAILED_TEST.findall(ANSI.sub("", stderr))})
     if len(failed) > MOST_RERUN:
         return ""
     passed = [test for test in failed if passes_alone(test, run, temp_base)]
