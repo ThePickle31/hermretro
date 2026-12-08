@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import re
+import socketserver
 import sys
 import threading
 import time
@@ -206,6 +207,12 @@ def completion(message: dict, finish: str, model: str) -> dict:
     }
 
 
+class Server(ThreadingHTTPServer):
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def main(argv: list[str]) -> int:
     port_file, folder, *pairs = argv
     Handler.folder = Path(folder)
@@ -213,7 +220,7 @@ def main(argv: list[str]) -> int:
     Handler.log = Path(port_file).with_name("model.jsonl")
     # The port the sandbox's config already names, when there is one, so a restart keeps it.
     known = Path(port_file).read_text(encoding="utf-8").strip() if Path(port_file).is_file() else ""
-    server = ThreadingHTTPServer(("127.0.0.1", int(known) if known.isdigit() else 0), Handler)
+    server = Server(("127.0.0.1", int(known) if known.isdigit() else 0), Handler)
     server.daemon_threads = True
     Path(port_file).write_text(str(server.server_address[1]), encoding="utf-8")
     server.serve_forever()

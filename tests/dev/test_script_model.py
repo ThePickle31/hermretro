@@ -7,8 +7,8 @@ import tempfile
 import threading
 import unittest
 import urllib.request
-from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 TOP = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("script_model", TOP / "tools" / "dev" / "script_model.py")
@@ -67,7 +67,8 @@ class ScriptModelTest(unittest.TestCase):
             script_model.Handler.folder = Path(folder)
             script_model.Handler.names = {"GAMES": "/g"}
             script_model.Handler.log = None
-            server = ThreadingHTTPServer(("127.0.0.1", 0), script_model.Handler)
+            with mock.patch("socket.getfqdn", side_effect=AssertionError("the scripted model looked its address up")):
+                server = script_model.Server(("127.0.0.1", 0), script_model.Handler)
             threading.Thread(target=server.serve_forever, daemon=True).start()
             try:
                 body = {"stream": True, "messages": turn(), "tools": [{"function": {"name": "tool_call"}}]}
