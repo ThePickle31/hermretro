@@ -23,6 +23,11 @@ class FileIdentity(unittest.TestCase):
         self.assertFalse(file_identity.same([56, 7, 8, 9], [56, 7, 8, 10]))
         self.assertFalse(file_identity.same([56, 7], None))
 
+    def test_only_a_device_and_an_inode_number_have_the_shape_of_a_saved_inode(self):
+        self.assertTrue(file_identity.is_inode([56, 7]))
+        for value in (None, [7], [56, 7, 8, 9], ["bad", 7], [56, True], "56", (56, 7)):
+            self.assertFalse(file_identity.is_inode(value), value)
+
 
 if __name__ == "__main__":
     unittest.main()

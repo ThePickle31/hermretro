@@ -99,6 +99,13 @@ class Adopt(test_first_run.FirstRunFixture):
             record = store.read()
             store.save({**record, "profile": [0, 1]})
         self.assertIsNone(self.rpc({})["adoptable"])
+        old = record["profile"]
+        for adopted_from, incarnation in (([0, 2], old), (None, None), (old, ["bad", old[1]]), ("x", "x")):
+            with store.locked():
+                store.save({**record, "profile": [0, 1], "adopted_from": adopted_from})
+            marker.write_text(json.dumps({**json.loads(valid), "incarnation": incarnation}))
+            self.assertIsNone(self.rpc({})["adoptable"], (adopted_from, incarnation))
+        marker.write_text(valid)
         with store.locked():
             store.save(record)
         deleted = studio_profile.hermes_api.profile_tombstone(self.target)
@@ -137,6 +144,73 @@ class Adopt(test_first_run.FirstRunFixture):
         verify = {"action": "verify", "session": view["session"], "snapshot": view["snapshot"]}
         self.assertEqual(self.rpc(verify)["code"], "STUDIO_REQUIRED")
         self.assertEqual(self.adopt()["state"], "ready")
+
+    def interrupt(self, view=None):
+        with mock.patch.object(first_run_adopt, "_write_incarnation", side_effect=OSError("interrupted")):
+            self.assertFalse(self.adopt(view)["ok"])
+
+    def test_a_folder_replaced_again_after_an_interrupted_adoption_is_adoptable(self):
+        self.verified_session_studio()
+        before = store.read()
+        self.move(kept=self.base / "first")
+        self.restart()
+        self.interrupt()
+        self.move(kept=self.base / "second")
+        self.restart()
+        shown = self.rpc({})
+        self.assertEqual(shown["state"], "conflict")
+        self.assertIsNotNone(shown["adoptable"])
+        self.interrupt(shown)
+        self.assertEqual(store.read()["profile"], store.incarnation(self.target))
+        self.assertEqual(store.read()["adopted_from"], before["profile"])
+        self.assertEqual(self.marker()["incarnation"], before["profile"])
+        again = self.rpc({})
+        self.assertEqual(again["state"], "conflict")
+        self.assertNotIn(again["adoptable"], (None, shown["adoptable"]))
+        self.assertEqual(self.adopt(shown)["code"], "SETUP_CHANGED")
+        self.assertEqual(self.adopt(again)["state"], "ready")
+        after = store.read()
+        self.assertEqual(self.marker()["incarnation"], store.incarnation(self.target))
+        self.assertEqual({**after, "profile": before["profile"]}, {**before, "adopted_from": before["profile"]})
+
+    def restore_from_before_an_adoption(self, **marker):
+        """A finished adoption, then the folder as it was before it, back at a new inode. ``marker``: changed in it."""
+        backup = self.base / "before"
+        shutil.copytree(self.target, backup, symlinks=True)
+        self.move(kept=self.base / "first")
+        self.restart()
+        self.assertEqual(self.adopt()["state"], "ready")
+        self.target.rename(self.base / "second")
+        shutil.copytree(backup, self.target, symlinks=True)
+        if marker:
+            (self.target / studio_profile.MARKER).write_text(json.dumps({**self.marker(), **marker}))
+        self.restart()
+        return self.rpc({})
+
+    def test_a_folder_from_before_an_adoption_is_adoptable_with_the_session_setup_takes(self):
+        self.verified_session_studio()
+        view = self.restore_from_before_an_adoption()
+        self.assertEqual(view["state"], "conflict")
+        self.assertEqual(self.adopt(view)["state"], "ready")
+        self.assertEqual(self.marker()["incarnation"], store.incarnation(self.target))
+
+    def test_a_folder_from_before_an_adoption_with_another_session_is_not_adoptable(self):
+        self.verified_session_studio()
+        for session in (None, "0" * 32):
+            view = self.restore_from_before_an_adoption(setup_session=session)
+            self.assertEqual(view["state"], "conflict")
+            self.assertIsNone(view["adoptable"], session)
+            shutil.rmtree(self.target)
+            (self.base / "second").rename(self.target)
+            shutil.rmtree(self.base / "first")
+            shutil.rmtree(self.base / "before")
+            self.restart()
+
+    def test_a_legacy_folder_from_before_an_adoption_is_adoptable_without_a_session(self):
+        self.verified_legacy_studio()
+        self.assertIsNone(self.marker().get("setup_session"))
+        view = self.restore_from_before_an_adoption()
+        self.assertEqual(self.adopt(view)["state"], "ready")
 
     def test_a_folder_replaced_during_adoption_gets_no_write(self):
         self.verified_session_studio()
