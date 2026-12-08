@@ -64,11 +64,12 @@ class FlashFollowMixin(FlashReceiptsMixin):
                 self.trace(event="flash_receipt_failed", error=str(error)[:200])
             with self.page_lock:
                 session["state"] = "flashing"
+            admitted = dict(record)
             threading.Thread(
                 target=self._follow, args=(session, bound["identity"], record), name="hermretro-page-flash", daemon=True
             ).start()
             self.trace(event="page_flash_admitted")
-            return {"ok": True, "record": record}
+            return {"ok": True, "record": admitted}
         outcome = "refused" if answer.get("operationStarted") is False else "unknown"
         self._settle(session, bound["identity"], record, outcome, answer)
         code, message = device_error(answer, "The install could not be started.")

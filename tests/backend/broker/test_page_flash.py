@@ -39,12 +39,12 @@ class Flow(PageFlashCase):
         engine = self.broker.page_engine
         answer = self.flash(session, confirm["confirm"])
         self.assertTrue(answer["ok"], answer)
-        self.assertEqual(answer["record"]["phase"], "admitted")
         sent = engine.flash_request
         self.assertEqual(sent["romPath"], "build/game.gbc")
         self.assertTrue(sent["confirm"])
         self.assertTrue(sent["requestId"].startswith("hermretro-page-"))
         record = self.settled()
+        self.assertEqual(answer["record"]["phase"], "admitted")
         self.assertEqual((record["phase"], record["outcome"]), ("settled", "succeeded"))
         self.assertFalse(self.broker.hardware_lock.locked())
         self.assertEqual(self.broker.flashing_roots, set())
