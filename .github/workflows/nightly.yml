@@ -193,7 +193,7 @@ jobs:
   # An Intel runner takes about three times as long as an Apple Silicon one, and twice that on a slow one, so two
   # of them share its unit tests (tools/py/unit_shards.py deals the parts); the engine tests run beside the first.
   unit-macos:
-    name: ${{ matrix.checks && 'Unit' || 'Unit and engine' }} tests (${{ matrix.os }}${{ matrix.part && format(' {0}', matrix.part) || '' }}, Python 3.14)
+    name: Unit tests (${{ matrix.os }}${{ matrix.part && format(' {0}', matrix.part) || '' }}, Python 3.14${{ !matrix.checks && ', with the engine tests' || '' }})
     needs: checks
     runs-on: ${{ matrix.os }}
     if: github.event_name == 'workflow_dispatch'
