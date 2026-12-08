@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / "tools" / "engine"
 NODE = shutil.which("node")
-INSTALLED = (TOOLS / "npm" / "node_modules" / "acorn" / "package.json").is_file()
+INSTALLED = (TOOLS / "npm" / "node_modules" / "esbuild" / "package.json").is_file()
 ENGINE_LOCK = ROOT / "engine" / "scripts" / "runtime-package-lock.json"
 PNGJS_LICENCE = TOOLS / "npm" / "node_modules" / "pngjs" / "LICENSE"
 
@@ -263,14 +263,27 @@ class EngineBundleTests(unittest.TestCase):
                 self.assertFalse(self.bundle.exists())
 
     def test_a_build_tool_the_engine_imports_is_refused_and_stays_installed(self):
-        self.entry.write_text('import { version } from "acorn";\nexport const said = version;\n')
+        self.entry.write_text('import { version } from "esbuild/package.json";\nexport const said = version;\n')
         with tempfile.TemporaryDirectory() as tmp:
             done = self.build(env={**os.environ, "TMPDIR": tmp})
             self.assertEqual(os.listdir(tmp), [])
         self.assertEqual(done.returncode, 1, done.stdout)
-        self.assertIn("does not name acorn@", done.stderr)
+        self.assertIn("does not name esbuild@", done.stderr)
         self.assertFalse(self.bundle.exists())
-        self.assertTrue((TOOLS / "npm" / "node_modules" / "acorn" / "package.json").is_file())
+        self.assertTrue((TOOLS / "npm" / "node_modules" / "esbuild" / "package.json").is_file())
+
+    def test_a_package_reached_through_a_link_is_refused(self):
+        outside = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (outside / "package.json").write_text('{"name": "pngjs", "version": "7.0.0"}')
+        (outside / "index.js").write_text("export const value = 1;\n")
+        linked = TOOLS / "npm" / "node_modules" / f"sample-linked-{os.getpid()}"
+        linked.symlink_to(outside)
+        self.addCleanup(linked.unlink)
+        self.entry.write_text(f'import {{ value }} from "{linked.name}";\nexport const said = value;\n')
+        done = self.build()
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn(f"reach through a link: node_modules/{linked.name}/index.js", done.stderr)
+        self.assertFalse(self.bundle.exists())
 
     def test_a_package_from_outside_the_pinned_ones_is_refused(self):
         self.entry.write_text('import { value } from "sample-unpinned";\nexport const said = value;\n')

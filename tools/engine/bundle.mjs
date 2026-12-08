@@ -149,6 +149,9 @@ function refusals(stage, result, engine) {
   if (inputs.some((input) => input.startsWith("scripts/"))) problems.push("the bundle took in a file from scripts/, which must stay beside it");
   const foreign = inputs.filter((input) => !(input.startsWith("src/") && !input.includes("/node_modules/")) && !input.startsWith("node_modules/"));
   if (foreign.length) problems.push(`the bundle took in files that are neither the engine's modules nor the pinned packages: ${foreign.join(", ")}`);
+  const pinned = realpathSync(path.join(TOOLS, "node_modules"));
+  const linked = inputs.filter((input) => input.startsWith("node_modules/") && realpathSync(path.join(stage, input)) !== path.join(pinned, path.relative("node_modules", input)));
+  if (linked.length) problems.push(`the bundle took in files the pinned packages reach through a link: ${linked.join(", ")}`);
   if (problems.length) return { problems, packages: [] };
 
   const packages = bundledPackages(stage, inputs);
