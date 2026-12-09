@@ -25,7 +25,7 @@ GENERATION = "generation.json"
 # (filling what an older one lacks) and refuses a newer one without writing.
 PROMPTS_VERSION = 1
 LINEUPS_VERSION = 1
-SETUP_VERSION = 2  # 2: the chosen models and the effort
+SETUP_VERSION = 2  # 2: the chosen models and the effort; no release wrote 1, so it is not read
 MAX_NAME = 80
 MAX_TEXT = 8_000
 MAX_PROMPTS = 100
@@ -263,8 +263,7 @@ def _stored_lineups(body) -> list[dict]:
 
 
 def _stored_setup(body, prompts: list[dict]) -> dict:
-    """A prompt that is gone is answered as none, its text kept. A version 1 body (before the models) reads as no
-    models and the default effort."""
+    """A prompt that is gone is answered as none, its text kept."""
     if body is ABSENT:
         return {"prompt": None, "text": "", "models": [], "effort": DEFAULT_EFFORT}
     if not versioned(body, SETUP_VERSION) or not is_text(body.get("text"), least=0, most=MAX_TEXT):
@@ -272,11 +271,9 @@ def _stored_setup(body, prompts: list[dict]) -> dict:
     chosen = body.get("prompt")
     if chosen is not None and not (isinstance(chosen, str) and ID.fullmatch(chosen)):
         raise unavailable()
-    models, effort = [], DEFAULT_EFFORT
-    if body["version"] >= 2:
-        models, effort = body.get("models"), body.get("effort")
-        if not is_models(models, least=0) or effort not in EFFORTS:
-            raise unavailable()
+    models, effort = body.get("models"), body.get("effort")
+    if not is_models(models, least=0) or effort not in EFFORTS:
+        raise unavailable()
     known = any(prompt["id"] == chosen for prompt in prompts)
     return {"prompt": chosen if known else None, "text": body["text"], "models": pairs(models), "effort": effort}
 
