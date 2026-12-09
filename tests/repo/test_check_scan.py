@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-import check
+from check import scan
 
 # A scanner that needs a package only Hermes's environment has, as Hermes 1.0's does.
 GUARD = """
@@ -58,8 +58,8 @@ class ScannerPython(unittest.TestCase):
         return environment
 
     def assert_scanned_in(self, environment: Path):
-        self.assertEqual(check.scanner_python(self.source), str(environment / "bin" / "python"))
-        done = check.run_scan(self.source, self.target)
+        self.assertEqual(scan.scanner_python(self.source), str(environment / "bin" / "python"))
+        done = scan.run_scan(self.source, self.target)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(json.loads(done.stdout)["verdict"], "safe")
 
@@ -77,17 +77,17 @@ class ScannerPython(unittest.TestCase):
     def test_a_recorded_python_that_cannot_start_says_how_to_fix_it(self):
         (self.source / "recorded").write_text(str(self.source / "gone"), encoding="utf-8")
         with self.assertRaisesRegex(AssertionError, r"gone/bin/python'\nFIX: "):
-            check.run_scan(self.source, self.target)
+            scan.run_scan(self.source, self.target)
 
     def test_a_checkout_with_no_recorded_environment_is_scanned_with_this_python(self):
-        self.assertEqual(check.scanner_python(self.source), sys.executable)
-        self.assertIn("No module named 'scanner_package'", check.run_scan(self.source, self.target).stderr)
+        self.assertEqual(scan.scanner_python(self.source), sys.executable)
+        self.assertIn("No module named 'scanner_package'", scan.run_scan(self.source, self.target).stderr)
 
     def test_a_checkout_older_than_the_package_manager_is_scanned_with_this_python(self):
         (self.source / "pm" / "environments.py").unlink()
-        self.assertEqual(check.scanner_python(self.source), sys.executable)
+        self.assertEqual(scan.scanner_python(self.source), sys.executable)
 
     def test_an_environment_that_cannot_be_read_says_how_to_fix_it(self):
         (self.source / "recorded").write_text("broken", encoding="utf-8")
         with self.assertRaisesRegex(AssertionError, r"cannot read dependency environment\nFIX: "):
-            check.scanner_python(self.source)
+            scan.scanner_python(self.source)

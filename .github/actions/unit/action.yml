@@ -35,7 +35,7 @@ runs:
       run: |
         npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned repository test tools from tools/npm/package-lock.json"; exit 1; }
         npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned engine build tools from tools/engine/npm/package-lock.json"; exit 1; }
-    # The unit tests are dealt into processes by each module's recorded time (tools/py/unit_shards.py), which a
+    # The unit tests are dealt into processes by each module's recorded time (tools/check/unit_shards.py), which a
     # fresh checkout does not have: by file size, an Intel runner's processes ended between 115 and 327 seconds.
     # So a system's times are kept in a cache: each week's first passing run on dev that recorded any saves them
     # (Python 3.11 records none and deals by another Python's), and a run reads the newest. Only dev and pull

@@ -8,18 +8,17 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-import check
-
-resources = check.check_resources
+from check import check_resources as resources
+from check import cli
 
 
 class BoundedChecks(unittest.TestCase):
     def test_bounded_fix_is_launched_with_literal_arguments_before_it_can_write(self):
         with (
             mock.patch.object(resources, "run_bounded", return_value=7) as launch,
-            mock.patch.object(check, "fix", side_effect=AssertionError("fix escaped the scope")),
+            mock.patch.object(cli, "fix", side_effect=AssertionError("fix escaped the scope")),
         ):
-            self.assertEqual(check.main(["fix", "--bounded", "--strict", "--hermes-source=/tmp/$source dir"]), 7)
+            self.assertEqual(cli.main(["fix", "--bounded", "--strict", "--hermes-source=/tmp/$source dir"]), 7)
         launch.assert_called_once_with(ROOT, ["--strict", "--hermes-source=/tmp/$source dir", "fix"])
 
     def test_kernel_controls_must_match_and_leave_room_in_shared_cgroup(self):

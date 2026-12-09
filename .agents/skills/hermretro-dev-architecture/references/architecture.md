@@ -62,6 +62,7 @@ Every folder in the repository.
 | `tests/acceptance/` | The real-engine run through the broker |
 | `tests/dev/` | Tests for the development loop (tools/dev) |
 | `tools/` | Developer tools; check.py runs every check |
+| `tools/check/` | check.py's modules: its command line, one module per check, and their helpers |
 | `tools/bundle/` | Builds page/ into the generated files and lints it (ESLint config and the boundary rules) |
 | `tools/ci/` | Clean install, toolchain preparation and Hermes API checks used by CI |
 | `tools/engine/` | Engine helpers: manifest, schema reconciliation, the event catalog, the bundle built from the engine's modules (`bundle.mjs`) |
@@ -69,7 +70,7 @@ Every folder in the repository.
 | `tools/debug/` | Debugging helpers for a running gateway |
 | `tools/dev/` | The development loop against the local Hermes: live checkout, plugin reload, page watch and live preview, and the sandbox (a private Hermes with a scripted model and a headless browser) (python tools/dev) |
 | `tools/npm/` | Pinned npm tools for development only |
-| `tools/py/` | Pinned Python tools for development only (ruff), their settings, and check.py's helpers |
+| `tools/py/` | Pinned Python tools for development only (ruff) and their settings |
 | `.agents/skills/` | The development skills: how to work on hermretro (`.claude/skills` links here) |
 | `.github/` | CI workflows, templates and community files |
 | `.github/workflows/` | CI, integration and nightly workflows |

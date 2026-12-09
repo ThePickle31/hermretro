@@ -17,7 +17,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import unit_home
+from check import unit_home
 
 TIMES = ".dev/unit-times.json"
 MAX_SHARDS = 4

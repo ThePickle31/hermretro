@@ -11,7 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-import check
+from check import cli, page, page_summary, step_summary
 
 # What `node --test` prints over two scenario files on tests/page/harness.mjs and one node:test file of 3 tests.
 NODE_OUTPUT = """\
@@ -82,28 +82,28 @@ class PageSummary(unittest.TestCase):
                 (Path(tmp) / "tests/page" / name).parent.mkdir(parents=True, exist_ok=True)
                 (Path(tmp) / "tests/page" / name).write_text("")
             with (
-                mock.patch.object(check, "run", lambda *_a, **_k: done),
-                mock.patch.object(check, "need", lambda tool: tool),
-                mock.patch.object(check, "ROOT", Path(tmp)),
+                mock.patch.object(page, "run", lambda *_a, **_k: done),
+                mock.patch.object(page, "need", lambda tool: tool),
+                mock.patch.object(page, "ROOT", Path(tmp)),
             ):
-                said = check.check_page(mock.Mock(strict=False))
+                said = page.check_page(mock.Mock(strict=False))
         self.assertEqual(said, "3 files, 97 checks passed, 0 failed")
 
     def test_a_failed_scenario_counts_its_passed_checks_and_one_failure(self):
         failed = NODE_OUTPUT.replace("34 passed, 0 failed", "12 passed, 1 failed").replace(
             "ℹ pass 5\nℹ fail 0", "ℹ pass 4\nℹ fail 1"
         )
-        self.assertEqual(check.page_summary.summary(failed, 3), "3 files, 75 checks passed, 1 failed")
+        self.assertEqual(page_summary.summary(failed, 3), "3 files, 75 checks passed, 1 failed")
 
     def test_real_spec_reporter_output_is_counted(self):
-        self.assertEqual(check.page_summary.summary(SPEC_CAPTURED, 2), CAPTURED_CHECKS)
+        self.assertEqual(page_summary.summary(SPEC_CAPTURED, 2), CAPTURED_CHECKS)
 
     def test_real_tap_reporter_output_is_counted(self):
         # node's default reporter when its output is captured (CI) is TAP, not spec.
-        self.assertEqual(check.page_summary.summary(TAP_CAPTURED, 2), CAPTURED_CHECKS)
+        self.assertEqual(page_summary.summary(TAP_CAPTURED, 2), CAPTURED_CHECKS)
 
     def test_output_it_cannot_read_never_reads_as_zero_checks_passed(self):
-        said = check.page_summary.summary("some reporter nobody parses\n", 7)
+        said = page_summary.summary("some reporter nobody parses\n", 7)
         self.assertEqual(said, "7 files passed (check count unavailable)")
         self.assertNotIn("0 checks passed", said)
 
@@ -111,10 +111,10 @@ class PageSummary(unittest.TestCase):
         seen = []
         done = subprocess.CompletedProcess([], 0, SPEC_CAPTURED, "")
         with (
-            mock.patch.object(check, "run", lambda cmd, *_a, **_k: seen.append(cmd) or done),
-            mock.patch.object(check, "need", lambda tool: tool),
+            mock.patch.object(page, "run", lambda cmd, *_a, **_k: seen.append(cmd) or done),
+            mock.patch.object(page, "need", lambda tool: tool),
         ):
-            check.check_page(mock.Mock(strict=False))
+            page.check_page(mock.Mock(strict=False))
         self.assertEqual(seen[0][:3], ["node", "--test", "--test-reporter=spec"])
 
     @unittest.skipUnless(shutil.which("node"), "node is missing")
@@ -141,11 +141,11 @@ class PageSummary(unittest.TestCase):
                         timeout=30,
                     )
                     self.assertEqual(result.returncode, 0, result.stdout[-2000:] + result.stderr[-2000:])
-                    said = check.page_summary.summary(result.stdout + result.stderr, 2)
+                    said = page_summary.summary(result.stdout + result.stderr, 2)
                     self.assertEqual(said, "2 files, 4 checks passed, 0 failed")
 
     def test_the_page_tests_glob_finds_the_files_node_runs(self):
-        found = sorted(path.name for path in ROOT.glob(check.PAGE_TESTS))
+        found = sorted(path.name for path in ROOT.glob(page.PAGE_TESTS))
         self.assertIn("registry.test.mjs", found)
         self.assertIn("page-games.test.mjs", found)
         self.assertNotIn("harness.mjs", found)
@@ -156,12 +156,12 @@ class LintToolsFirst(unittest.TestCase):
         started = []
         out = io.StringIO()
         with (
-            mock.patch.object(check, "lint_tools_missing", lambda: ["ruff is not installed in .dev/py"]),
-            mock.patch.dict(check.CHECKS, {name: lambda _a, n=name: started.append(n) or "ok" for name in check.ALL}),
-            mock.patch.object(check.step_summary, "write", lambda rows: None),
+            mock.patch.object(cli, "lint_tools_missing", lambda: ["ruff is not installed in .dev/py"]),
+            mock.patch.dict(cli.CHECKS, {name: lambda _a, n=name: started.append(n) or "ok" for name in cli.ALL}),
+            mock.patch.object(step_summary, "write", lambda rows: None),
             redirect_stdout(out),
         ):
-            code = check.main([])
+            code = cli.main([])
         self.assertEqual(code, 1)
         self.assertEqual(started, [], "no check may start while lint's tools are missing")
         self.assertIn("ruff is not installed in .dev/py", out.getvalue())
@@ -170,10 +170,10 @@ class LintToolsFirst(unittest.TestCase):
     def test_checks_without_lint_do_not_need_its_tools(self):
         started = []
         with (
-            mock.patch.object(check, "lint_tools_missing", lambda: ["ruff is not installed in .dev/py"]),
-            mock.patch.dict(check.CHECKS, {"unit": lambda _a: started.append("unit") or "ok"}),
-            mock.patch.object(check.step_summary, "write", lambda rows: None),
+            mock.patch.object(cli, "lint_tools_missing", lambda: ["ruff is not installed in .dev/py"]),
+            mock.patch.dict(cli.CHECKS, {"unit": lambda _a: started.append("unit") or "ok"}),
+            mock.patch.object(step_summary, "write", lambda rows: None),
             redirect_stdout(io.StringIO()),
         ):
-            self.assertEqual(check.main(["unit"]), 0)
+            self.assertEqual(cli.main(["unit"]), 0)
         self.assertEqual(started, ["unit"])

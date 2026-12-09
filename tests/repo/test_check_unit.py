@@ -21,7 +21,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-import check
+from check import cli, unit
 import importlib.util
 import re
 
@@ -63,8 +63,8 @@ class UnitCheckBytecodeTests(unittest.TestCase):
             written.extend(path.name for path in Path(env["PYTHONPYCACHEPREFIX"]).rglob("*.pyc"))
             return subprocess.CompletedProcess(cmd, 0, "", OK)
 
-        with mock.patch.object(check, "run", fake_run):
-            check.check_unit(WHOLE)
+        with mock.patch.object(unit, "run", fake_run):
+            unit.check_unit(WHOLE)
         self.assertEqual(
             seen[0].stdout.strip(),
             "fresh",
@@ -81,10 +81,10 @@ class UnitCheckBytecodeTests(unittest.TestCase):
 
 class UnitPartTests(unittest.TestCase):
     def test_a_part_is_a_machine_s_number_out_of_how_many_share_the_run(self):
-        self.assertEqual(check.unit_part("2/3"), (2, 3))
+        self.assertEqual(cli.unit_part("2/3"), (2, 3))
         for text in ("0/2", "3/2", "2", "a/b", "1/0", "-1/2", ""):
             with self.subTest(text=text), self.assertRaises(argparse.ArgumentTypeError):
-                check.unit_part(text)
+                cli.unit_part(text)
 
 
 class UnitCheckHomeTests(unittest.TestCase):
@@ -94,8 +94,8 @@ class UnitCheckHomeTests(unittest.TestCase):
             data.mkdir(parents=True)
             return subprocess.CompletedProcess(cmd, 0, "", OK)
 
-        with mock.patch.object(check, "run", fake_run), self.assertRaises(AssertionError) as caught:
-            check.check_unit(WHOLE)
+        with mock.patch.object(unit, "run", fake_run), self.assertRaises(AssertionError) as caught:
+            unit.check_unit(WHOLE)
         self.assertIn(
             "plugin-data",
             str(caught.exception),
@@ -112,8 +112,8 @@ class UnitCheckHomeTests(unittest.TestCase):
                 (Path(kwargs["env"]["HOME"]) / ".hermes" / "hermretro").mkdir(parents=True, exist_ok=True)
             return subprocess.CompletedProcess(cmd, 0, "", OK)
 
-        with mock.patch.object(check, "run", fake_run), self.assertRaises(AssertionError) as caught:
-            check.check_unit(WHOLE)
+        with mock.patch.object(unit, "run", fake_run), self.assertRaises(AssertionError) as caught:
+            unit.check_unit(WHOLE)
         message = str(caught.exception)
         self.assertIn("written by: tests.backend.library.test_build_report (.hermes", message)
         self.assertNotIn("test_check_unit", message, "only the module that wrote there is named")
@@ -129,8 +129,8 @@ class UnitCheckHomeTests(unittest.TestCase):
         def fake_run(cmd, **kwargs):  # only the process that runs tests.repo.test_layout prints its warnings
             return subprocess.CompletedProcess(cmd, 0, "", warned if "tests.repo.test_layout" in cmd else OK)
 
-        with mock.patch.object(check, "run", fake_run):
-            row = check.check_unit(WHOLE)
+        with mock.patch.object(unit, "run", fake_run):
+            row = unit.check_unit(WHOLE)
         self.assertIn(
             "2 layout warnings; over the size warning: tests/page/big.test.mjs, backend/x.py (all: python -m unittest",
             row,
@@ -142,8 +142,8 @@ class UnitCheckHomeTests(unittest.TestCase):
                 tempfile.mkdtemp(prefix="leaked-", dir=kwargs["env"]["TMPDIR"])
             return subprocess.CompletedProcess(cmd, 0, "", OK)
 
-        with mock.patch.object(check, "run", fake_run), self.assertRaises(AssertionError) as caught:
-            check.check_unit(WHOLE)
+        with mock.patch.object(unit, "run", fake_run), self.assertRaises(AssertionError) as caught:
+            unit.check_unit(WHOLE)
         message = str(caught.exception)
         self.assertRegex(message, r"left files in the temp folder: \S*hermretro-tmp-\w+/leaked-", "names the path")
         self.assertIn("left by: tests.backend.setup.test_onboarding (leaked-", message)
@@ -152,7 +152,7 @@ class UnitCheckHomeTests(unittest.TestCase):
 
 class LayoutSummary(unittest.TestCase):
     def test_the_branch_s_own_big_files_are_named_first(self):
-        spec = importlib.util.spec_from_file_location("unit_home_round_eighteen", ROOT / "tools/py/unit_home.py")
+        spec = importlib.util.spec_from_file_location("unit_home_round_eighteen", ROOT / "tools/check/unit_home.py")
         unit_home = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(unit_home)
         lines = [f"layout warning: backend/f{n}.py has 450 lines (over 400)" for n in range(9)]

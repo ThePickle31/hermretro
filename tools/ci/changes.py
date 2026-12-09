@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 ENGINE = re.compile(
-    r"^(backend/|engine/|player/|tests/acceptance/|__init__\.py$|plugin\.yaml$|tools/check\.py$|tools/ci/"
+    r"^(backend/|engine/|player/|tests/acceptance/|__init__\.py$|plugin\.yaml$|tools/check(\.py$|/)|tools/ci/"
     r"|\.github/(workflows|actions)/|profile/)"
 )
 # The same line tools/release.py changes (VERSION_LINE there).

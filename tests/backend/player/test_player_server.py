@@ -64,7 +64,7 @@ def make_export(base: Path) -> Path:
 
 def setUpModule():
     # What the server logs on dropping a connection reaches this run's stderr, where a failing shard's report keeps it
-    # (tools/py/unit_shards.py): a request that got no answer then says why.
+    # (tools/check/unit_shards.py): a request that got no answer then says why.
     handler = logging.StreamHandler(sys.stderr)
     handler.setFormatter(logging.Formatter("%(message)s"))
     player_server.logger.addHandler(handler)
