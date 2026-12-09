@@ -1,9 +1,3 @@
-"""The Games page's RPCs for downloaded games (backend/library/install_rpcs.py): the studio profile only, their params
-and codes, a job from start to its record, and what the games RPC shows of jobs.
-
-Run alone: python -m unittest tests.backend.library.test_install_rpcs
-"""
-
 import os
 import shutil
 import threading

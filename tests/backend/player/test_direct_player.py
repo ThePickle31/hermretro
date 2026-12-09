@@ -1,5 +1,3 @@
-"""Verified direct playback goes through the ordinary player RPC and pins every frame to its own settings."""
-
 import http.client
 import json
 import os

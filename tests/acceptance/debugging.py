@@ -1,5 +1,3 @@
-"""Source-mode debugging on the real engine: live state read from the running game."""
-
 import json
 from pathlib import Path
 
@@ -71,7 +69,6 @@ def step(client_b, *inputs):
 
 
 def until_dialogue(client_b, dialogue, **query):
-    """Step four frames at a time (at most 40 times) until the dialogue is in the given state."""
     for _ in range(40):
         result = debug(client_b, **query)
         if ui(result).get("dialogue") == dialogue:

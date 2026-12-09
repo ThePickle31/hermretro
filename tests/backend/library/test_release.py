@@ -1,9 +1,3 @@
-"""What a publish of a game holds and records (backend/library/release.py): the files, the release's
-version and changelog, the publish and install records, and changes since a publish.
-
-Run alone: python -m unittest tests.backend.library.test_release
-"""
-
 import unittest
 
 from backend.library import game_card, layout, release

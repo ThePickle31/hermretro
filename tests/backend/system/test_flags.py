@@ -1,5 +1,3 @@
-"""Feature flags: on from HERMRETRO_FLAGS, or from a flag's switch in the plugin settings."""
-
 import os
 import unittest
 from unittest import mock

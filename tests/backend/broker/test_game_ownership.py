@@ -1,8 +1,3 @@
-"""The broker lets a chat change or run a library game only while it is that game's own conversation.
-
-Run alone: python -m unittest tests.backend.broker.test_game_ownership
-"""
-
 import os
 import threading
 import unittest
@@ -22,8 +17,6 @@ PROFILE = "/profiles/studio"
 
 
 class Engine(EngineStub):
-    """A worker that answers calls, starts and stops."""
-
     pid, ready_seconds = 0, 0.0
 
     def __init__(self, root, selects=None):

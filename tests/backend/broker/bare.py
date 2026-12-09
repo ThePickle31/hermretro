@@ -1,8 +1,5 @@
-"""A Broker with no sockets and no engine: only the coordination state its tests drive.
-
-`fields` sets what a test needs on top of the base (the selected lane state, the library registry,
-the install state). A missing attribute then fails loudly in the test that forgot it.
-"""
+"""A Broker with no sockets and no engine: only the coordination state its tests drive. A missing attribute fails
+loudly in the test that forgot it."""
 
 import threading
 from pathlib import Path

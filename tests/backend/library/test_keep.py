@@ -1,7 +1,3 @@
-"""Keeping a project made outside the library as one of the user's own games (backend/library/keep.py): a copy of
-plain files only, held to an installed game's limits, registered as the user's own, and nothing left by a keep that
-fails."""
-
 import os
 import unittest
 from pathlib import Path

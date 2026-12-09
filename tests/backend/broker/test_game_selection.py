@@ -1,5 +1,3 @@
-"""Project selection guards and automatic selection for a game's bound conversation."""
-
 import os
 import unittest
 from unittest import mock
@@ -49,7 +47,7 @@ class Guards(unittest.TestCase):
         refused = self.denied("plain-chat", "project_select", {"projectPath": str(self.frog)})
         self.assertEqual(refused.code, "GAME_CHAT_ONLY")
         self.assertIn("Build page", str(refused))
-        # The old escape (continueInThisChat) is gone: the argument is not hermretro's any more.
+        # continueInThisChat is no escape: the argument is not hermretro's.
         self.denied("plain-chat", "project_select", {"projectPath": str(self.frog), "continueInThisChat": True})
 
     def test_no_other_chat_opens_a_game_that_has_no_conversation_yet(self):

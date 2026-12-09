@@ -1,5 +1,3 @@
-"""The device skins: player/skins/<id>/ with skin.webp|png and skin.json, the shipped ones and what a broken one does."""
-
 import json
 import re
 import tempfile

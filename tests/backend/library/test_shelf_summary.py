@@ -1,5 +1,3 @@
-"""The Desktop shelf's metadata, artwork and selected-game status can reconcile independently."""
-
 import os
 import unittest
 from pathlib import Path

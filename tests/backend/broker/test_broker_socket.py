@@ -1,8 +1,4 @@
-"""The broker's socket protocol, end to end against a real broker process (no engine work, about a second).
-
-The safety net for refactoring backend/broker/: every answer here comes over the real Unix socket, from the
-handshake to a clean stop. The real engine's behaviour is the acceptance suite's job.
-"""
+"""The broker's socket protocol, end to end against a real broker process (no engine work, about a second)."""
 
 import json
 import os

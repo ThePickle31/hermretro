@@ -1,9 +1,3 @@
-"""``chromatic_scene_apply`` takes its operations from a JSON file (``operationsPath``) inside the game's project or
-Hermes's scratch folder: the broker reads it into ``operations`` before the engine sees the call.
-
-Run alone: python -m unittest tests.backend.broker.test_operations_file
-"""
-
 import contextlib
 import json
 import os

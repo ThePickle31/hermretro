@@ -1,8 +1,6 @@
 """A running broker whose new workers cannot start is replaced when idle (real socket server in-process, no engine).
-
-Every worker inherits the broker's Node.js and temporary folder. A versioned Node replaced at another path, or a
-TMPDIR fixed and Hermes restarted, leaves a broker that survived the restart (Linux keeps it in its own scope)
-failing every new worker: its handshake says so, and the client replaces it, after the work it still runs.
+A versioned Node replaced at another path, or a TMPDIR fixed and Hermes restarted, leaves a broker that survived the
+restart (Linux keeps it in its own scope) failing every new worker.
 """
 
 import os

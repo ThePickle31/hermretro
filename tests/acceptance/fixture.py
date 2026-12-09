@@ -1,5 +1,3 @@
-"""Run-scoped state and file/process helpers shared by the real-broker acceptance stages."""
-
 from __future__ import annotations
 
 import hashlib
@@ -45,9 +43,8 @@ class BrokerRun:
         self.checked = time.monotonic()
 
     def check(self, check_id: str, title: str, passed: bool, **detail) -> None:
-        # seconds: since the check before it (or the start), so everything the suite did up to this check, which
-        # may be work a later check reads too. The evidence then says where a run spent its time
-        # (tools/ci/acceptance_times.py puts the longest stretches on a CI run's summary page).
+        # seconds since the check before it (or the start), which may include work a later check reads too: the
+        # evidence then says where a run spent its time.
         now = time.monotonic()
         seconds, self.checked = round(now - self.checked, 1), now
         self.checks.append(
@@ -66,7 +63,6 @@ class BrokerRun:
         return process
 
     def stop_brokers(self) -> None:
-        """Ask for a clean shutdown, then stop and reap any remaining children this run launched."""
         stopping_pid = None
         try:
             with BrokerClient(self.state) as last:
@@ -170,8 +166,6 @@ def alive(pid: int) -> bool:
 
 
 def fallback_dirs(broker: int) -> list[Path]:
-    """The private temp folders one broker made for its workers (``hrt-<pid>-`` in the system temp root),
-    only those this user owns."""
     root = Path(host_os.SYSTEM_TEMP).resolve()
     found = []
     for path in root.glob(f"hrt-{broker}-*"):

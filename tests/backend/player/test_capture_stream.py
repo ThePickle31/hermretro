@@ -1,5 +1,3 @@
-"""Streaming uploads through the loopback player, including pauses and requests abandoned by the browser."""
-
 import errno
 import hashlib
 import http.client

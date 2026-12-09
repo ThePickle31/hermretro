@@ -1,5 +1,3 @@
-"""The game card (game.json + cover.png), chromatic_game_info, and presenting only a finished card."""
-
 import json
 import os
 import struct

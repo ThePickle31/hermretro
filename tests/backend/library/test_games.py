@@ -1,5 +1,3 @@
-"""The game library: registry file, build state, the broker hook and the desktop RPC."""
-
 import base64
 import json
 import os
@@ -358,7 +356,6 @@ class GamesRpc(unittest.TestCase):
         self.assertNotIn("destinationPath", schema["parameters"]["required"])
         self.assertIn("games folder", schema["description"])
 
-    # -- chromatic_present_game ---------------------------------------------------------
     def present(self, args=None, **kwargs):
         kwargs.setdefault("conversation_id", "conv")
         kwargs.setdefault("session_id", "run-1")

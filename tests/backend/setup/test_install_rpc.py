@@ -1,5 +1,3 @@
-"""The `install` RPC across reloads and restarts: the last install from its journal, cancel through the broker."""
-
 import os
 import time
 import unittest

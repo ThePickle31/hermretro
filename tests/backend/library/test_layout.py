@@ -1,9 +1,3 @@
-"""The game folder's layout (backend/library/layout.py): what ensure fills in and keeps, what check reports, what a
-publish would hold, and the publish record.
-
-Run alone: python -m unittest tests.backend.library.test_layout
-"""
-
 import json
 import os
 import shutil

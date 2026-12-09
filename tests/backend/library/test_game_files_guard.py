@@ -1,8 +1,5 @@
 """Hermes's file tools write into a library game's folder only from that game's own conversation, and never into a
-game's record (``.hermretro/``), in the library or not.
-
-Run alone: python -m unittest tests.backend.library.test_game_files_guard
-"""
+game's record (``.hermretro/``), in the library or not."""
 
 import json
 import os

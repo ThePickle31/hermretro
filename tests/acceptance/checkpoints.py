@@ -1,7 +1,3 @@
-"""Checkpoints across rebuilds on B's worker: restored onto a build that differs only in GB Studio's save signature
-(an editor-only change) only with symbols each build captured, never onto a changed one, and a branch restored from
-another build is not replayed past that restore."""
-
 import json
 import re
 import shutil
@@ -58,7 +54,6 @@ def restore(client_b, rom_path: str, checkpoint: dict) -> dict:
 
 
 def check_signature_only_rebuild(suite, client_b, rom_b) -> dict:
-    """A checkpoint saved on one build restores onto a build that differs from it only in its save signature."""
     # Build the project as it is now, then again after an editor-only change: a rebuild of the unchanged project gives
     # the same bytes, which the worker matches by their hash before it looks at any symbols.
     first = structured(client_b.call(OWNER_B, "rom_build", {}))

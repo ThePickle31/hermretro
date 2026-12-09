@@ -1,5 +1,3 @@
-"""The publishing step rechecks the profile name and the gateway's lock on disk."""
-
 import fcntl
 import json
 import unittest

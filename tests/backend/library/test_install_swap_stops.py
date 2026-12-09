@@ -1,10 +1,5 @@
-"""A gateway that stops in the middle of a change (backend/library/install_swap.py): a child process runs an update's
-replace or a Keep both and is killed right after one of its steps; every file the user had is still on disk, once,
-and the game is the old version or the new one (or, only in the instant between the swap's two renames, in the
-change's folder). The tables are in backend/library/README.md, "Changing an installed game".
-
-Run alone: python -m unittest tests.backend.library.test_install_swap_stops
-"""
+"""A gateway that stops in the middle of a change: a child process runs an update's replace or a Keep both and is
+killed right after one of its steps. The tables are in backend/library/README.md, "Changing an installed game"."""
 
 import json
 import os

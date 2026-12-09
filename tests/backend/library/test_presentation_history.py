@@ -1,12 +1,5 @@
-"""The presentation history keeps the newest N records, N as .agents/skills/hermretro-dev-page/references/player.md states ("newest 100 kept").
-
-Run alone: python -m unittest tests.backend.library.test_presentation_history
-
-Each record is written by the real Registry.present and read back from the registry and through the desktop's
-``presentations`` RPC. The clock is a fixed sequence, so the order and every field are known in advance.
-isolated_home(self) (tests/support.py) points HERMRETRO_HOME and the plugin's data folder at a temp folder: never
-the real library.
-"""
+"""The presentation history keeps the newest N records, N as .agents/skills/hermretro-dev-page/references/player.md
+states ("newest 100 kept"). The clock is a fixed sequence, so the order and every field are known in advance."""
 
 import re
 import unittest

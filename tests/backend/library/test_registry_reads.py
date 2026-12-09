@@ -1,5 +1,3 @@
-"""Read failures must preserve the registry and leave other games usable."""
-
 import json
 import os
 import unittest

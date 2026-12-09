@@ -1,6 +1,3 @@
-"""chromatic_build_report's finishRun: the recording of the one run from power-on to the ending, checked against the
-game's ROM (backend/library/finish_run.py) and required when the test plan's F1 was played."""
-
 import hashlib
 import json
 import tempfile

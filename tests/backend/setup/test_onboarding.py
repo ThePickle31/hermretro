@@ -1,5 +1,3 @@
-"""The desktop page's own toolchain install: download list, progress, and the broker's install op."""
-
 import json
 import re
 import shutil

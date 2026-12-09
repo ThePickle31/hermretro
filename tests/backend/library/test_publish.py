@@ -1,9 +1,4 @@
-"""Publishing a game to GitHub (backend/library/publish.py, publish_copy.py, publish_git.py, publish_tools.py): the first
-publish and updates, what a failed or uncertain push leaves, and the refusals that keep someone else's work safe. GitHub
-is a fake gh and local bare repositories (publish_fakes.py).
-
-Run alone: python -m unittest tests.backend.library.test_publish
-"""
+"""Publishing a game to GitHub. GitHub is a fake gh and local bare repositories (publish_fakes.py)."""
 
 from unittest import mock
 

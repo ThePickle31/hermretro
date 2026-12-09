@@ -1,5 +1,3 @@
-"""tools/debug/broker_stats.py: reads a running broker's stats, and never starts one or writes anything."""
-
 import contextlib
 import importlib.util
 import io

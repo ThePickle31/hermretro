@@ -1,5 +1,3 @@
-"""valid_id: a game's id is exactly 12 lower-case hex digits, and nothing else passes."""
-
 import unittest
 
 from backend.library import valid_id

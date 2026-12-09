@@ -1,8 +1,3 @@
-"""Whether a ROM fits a Chromatic cartridge (backend/library/cartridge.py): what an installed game's ROM must be.
-
-Run alone: python -m unittest tests.backend.library.test_cartridge
-"""
-
 import unittest
 from pathlib import Path
 

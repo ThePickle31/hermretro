@@ -1,6 +1,4 @@
-"""Small tool fixes on the real engine, on B after its replays (later checks restart B's emulator): script_inspect
-named flat, a step that only looks pointed to observe, frames and contact sheets in the Chromatic's colors, a
-stopped recording continued by replay, and the event named inside a script target."""
+"""Small tool fixes on the real engine, on B after its replays (later checks restart B's emulator)."""
 
 import base64
 
@@ -17,7 +15,6 @@ def error(response) -> str:
 
 
 def image(response) -> tuple[int, int, list[tuple[int, int, int, int]]]:
-    """Width, height and RGBA pixels of a response's last image."""
     block = [b for b in response["result"].get("content", []) if b.get("type") == "image"][-1]
     return decode_png(base64.b64decode(block["data"]))
 

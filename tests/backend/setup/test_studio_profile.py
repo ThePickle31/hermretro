@@ -1,5 +1,3 @@
-"""The dedicated hermretro profile: what the page is told, and what finishing it does."""
-
 import json
 import shutil
 import os

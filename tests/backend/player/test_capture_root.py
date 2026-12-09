@@ -1,5 +1,3 @@
-"""player.capture_root: the one answer to where a game's captures live, shared by the RPCs, tools and the server."""
-
 import threading
 import unittest
 import unittest.mock

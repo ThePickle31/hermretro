@@ -1,6 +1,3 @@
-"""A fake engine and a game folder for the chromatic_playtest tests (test_playtest.py, test_playtest_run.py): recordings
-as the engine's worker leaves them and replay results as emulator_replay answers them, verdict included."""
-
 import base64
 import hashlib
 import json

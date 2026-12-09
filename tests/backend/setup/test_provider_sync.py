@@ -1,5 +1,3 @@
-"""Keeping the studio profile on the installing profile's providers: what is copied, what is kept, the Claude login."""
-
 import json
 import unittest
 import unittest.mock
@@ -254,7 +252,7 @@ class ClaudeLogin(Profiles):
         self.assertEqual(self.setting_commands(), [("config", "set", claude_login.SETTING, "/opt/claude")])
 
     def test_macos_with_the_default_login_asks_for_a_sign_in_of_its_own(self):
-        # That login's Keychain entry is out of reach once any folder is named (claude_login's docstring).
+        # That login's Keychain entry is out of reach once any folder is named.
         self.directsdk()
         result = self.sync(macos=True, signed_in=False)
         self.assertEqual(self.setting_commands(), [])

@@ -1,6 +1,3 @@
-"""An update or reload under a running broker: the first call of the newer code runs, and a broker from before
-retirement gets nothing dispatched."""
-
 import json
 import subprocess
 from unittest import mock

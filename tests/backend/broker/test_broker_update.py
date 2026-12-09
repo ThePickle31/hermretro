@@ -1,9 +1,6 @@
-"""A broker of an older release still running after `hermes plugins update` (no engine, well under a second).
-
-The broker of the releases before the backend/ layout reads its fingerprint from adapter/, which the update to the backend/ layout removes: from then on
-its handshake fails with an error. The client must ask it to stop and start the new one instead of waiting on it
-(every attempt also kept it from idling out). tools/ci/clean_install_check.py --update-from runs the real thing.
-"""
+"""A broker of a release before the backend/ layout, still running after `hermes plugins update`: it reads its
+fingerprint from adapter/, which the update removes, so its handshake fails, and the client must ask it to stop and
+start the new one instead of waiting on it."""
 
 import json
 import shutil

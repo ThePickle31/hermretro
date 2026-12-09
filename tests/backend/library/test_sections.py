@@ -1,6 +1,3 @@
-"""The Games page's two sections and the no-chat rule for a game without its source: what ``games`` and
-``game_build_status`` answer, and the binding writers that refuse such a game."""
-
 import json
 import unittest
 from pathlib import Path

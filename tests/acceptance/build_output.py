@@ -1,5 +1,3 @@
-"""What a project build returns: the end of the compiler output, its full log, and GB Studio's notices as diagnostics."""
-
 import json
 import shutil
 from pathlib import Path

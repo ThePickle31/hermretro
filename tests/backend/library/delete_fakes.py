@@ -1,5 +1,3 @@
-"""What the Delete tests stand in for: Hermes's session store (its footprints and its delete) and the broker's hold."""
-
 from __future__ import annotations
 
 from pathlib import Path

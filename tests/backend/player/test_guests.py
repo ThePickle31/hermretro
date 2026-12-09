@@ -1,6 +1,3 @@
-"""Guests of the player server (backend/player/guests.py): a ROM played from memory under its own token, which opens
-nothing but that guest's own frame."""
-
 import hashlib
 import json
 import re

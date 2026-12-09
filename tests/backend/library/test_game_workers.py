@@ -1,8 +1,3 @@
-"""The broker's side of an installed game's update (backend/library/game_workers.py).
-
-Run alone: python -m unittest tests.backend.library.test_game_workers
-"""
-
 import unittest
 from unittest import mock
 

@@ -1,5 +1,3 @@
-"""Independent projects, ROM builds and emulator results on the two chats' worker processes."""
-
 import base64
 import hashlib
 import json
@@ -37,7 +35,6 @@ def png_info(block: dict) -> dict:
 
 
 def played_hash(root: Path) -> str | None:
-    """The SHA-256 of the ROM the playable copy in ``root``'s ``build/web`` plays."""
     played = project.web_rom(root)
     return hashlib.sha256(played.read_bytes()).hexdigest() if played else None
 
@@ -461,7 +458,7 @@ def check_input_list(suite, client_a, start):
     return result.get("frame")
 
 
-OWNER_M = {"profile": "s01-profile", "conversation_id": "conv-M"}  # a chat that belongs to no game
+OWNER_M = {"profile": "s01-profile", "conversation_id": "conv-M"}
 
 
 def check_result_fidelity(suite, client_a, rom_a):

@@ -1,5 +1,3 @@
-"""Unit tests for schema conversion and result encoding. Run: python -m unittest discover -s tests -t ."""
-
 from __future__ import annotations
 
 import base64

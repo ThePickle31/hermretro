@@ -1,7 +1,3 @@
-"""Delete (backend/library/deletion.py): what each choice moves to the trash and removes, the checks that change
-nothing when they refuse, and the order (moves, then records, then chats). The trash is the test's own home trash;
-Hermes and the broker are fakes (delete_fakes.py)."""
-
 import json
 import threading
 from contextlib import contextmanager
@@ -155,7 +151,7 @@ class GameAndSource(DeleteCase):
         [shown] = self.registry.library()
         self.assertEqual(shown["state"], "unbuilt")
         self.assertIsNone(shown["rom"])
-        self.assertTrue(shown["install"]["repair"])  # 3a's Reinstall
+        self.assertTrue(shown["install"]["repair"])  # its Reinstall
 
     def test_source_leaves_a_game_installed_alone_and_deletes_its_chats(self):
         slot = self.slot(self.root)

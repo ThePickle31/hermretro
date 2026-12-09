@@ -1,5 +1,3 @@
-"""A new prepared engine copy is made, with no download, when the bundled engine changed under the old one."""
-
 import hashlib
 import json
 import os

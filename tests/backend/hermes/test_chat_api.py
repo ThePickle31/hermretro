@@ -1,6 +1,3 @@
-"""backend/hermes/api_chats.py, answered through api.py: what deleting a chat reaches, read with Hermes's own reader (a fake one here:
-the unit tests run without Hermes), and the delete through Hermes's own CLI."""
-
 import sqlite3
 import subprocess
 import sys

@@ -18,7 +18,6 @@ from tests.backend.hermes.test_registration import load_plugin, plugin_storage
 from tests.support import home_isolation
 
 STUDIO_PROFILE = "hermretro"
-# The JSON schema types each Python value parsed from JSON is.
 KINDS = {
     str: {"string"},
     int: {"integer", "number"},
@@ -267,7 +266,6 @@ def studio_chat(suite, chat: dict):
 
 
 def close_player(server):
-    """Stop the loopback player ``chromatic_present_game`` started in this process."""
     if server._server is not None:
         server._server.close()
         server._server = None

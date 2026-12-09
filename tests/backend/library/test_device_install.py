@@ -1,6 +1,4 @@
-"""The Games page's Install on Chromatic RPC (backend/library/device_rpcs.py): the studio profile only,
-``hardware_enabled`` read from the RPC's own profile at each action, the game checked before the broker is asked, and
-never a ROM path from the page. The broker is a fake: no device is reached."""
+"""The broker is a fake: no device is reached."""
 
 import os
 import unittest

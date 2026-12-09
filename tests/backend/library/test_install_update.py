@@ -1,10 +1,3 @@
-"""Updating a downloaded game (backend/library/install_update.py): the baseline and its comparison, a choice bound to
-what it was asked about, a reviewed update, Reinstall, the previous version an update keeps, and the factory reset held
-off from an install's or an update's first step.
-
-Run alone: python -m unittest tests.backend.library.test_install_update
-"""
-
 import json
 import threading
 from pathlib import Path

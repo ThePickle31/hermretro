@@ -1,10 +1,3 @@
-"""The pre-publish scan (backend/library/publish_scan.py): secrets, home-folder paths and what an install would refuse,
-in exactly the files a publish holds, read safely; and the snapshot's source digest (backend/library/publish_copy.py),
-which reads the build's other sources just as safely.
-
-Run alone: python -m unittest tests.backend.library.test_publish_scan
-"""
-
 import os
 import time
 from pathlib import Path
