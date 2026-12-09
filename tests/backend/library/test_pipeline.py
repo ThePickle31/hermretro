@@ -261,7 +261,7 @@ class Tools(unittest.TestCase):
         ):
             patch.start()
             self.addCleanup(patch.stop)
-        playtest.bind(self.root, FakeEngine(), "T1", "artifacts/playtests/t1")
+        playtest.bind_many(self.root, FakeEngine(), "artifacts/playtests/t1", [{"check": "T1"}], named=False)
 
     def plan(self, rows: str):
         path = self.root / "docs" / "game" / "TEST-PLAN.md"
@@ -377,7 +377,7 @@ class Tools(unittest.TestCase):
         )
         self.assertEqual(answer["cleared"], {"check": "T1", "result": "failed"})
         self.assertIn("report its true result", answer["nextStep"])
-        playtest.bind(self.root, FakeEngine(), "T1", "artifacts/playtests/t1")
+        playtest.bind_many(self.root, FakeEngine(), "artifacts/playtests/t1", [{"check": "T1"}], named=False)
         answer = json.loads(
             playtest_tools.playtest_handler({"action": "unbind", "check": "T1"}, conversation_id="c1", session_id="s1")
         )

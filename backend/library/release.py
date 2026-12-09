@@ -23,7 +23,6 @@ Records, in ``.hermretro/`` (never published):
 from __future__ import annotations
 
 import hashlib
-import itertools
 import json
 import os
 import time
@@ -35,7 +34,7 @@ from .layout import INSTALL_FILE, PENDING_FILE, PUBLISH_FILE
 from .project import GAME_FILES, PYTHON_CACHE, SAVE_LEFTOVERS, file_sha256, project_file
 
 VERSION_PARTS = ("major", "minor", "patch")
-# installed_digest's version; an install record names it (one made before names none: version 2).
+# installed_digest's version, which an install record names.
 FINGERPRINT_VERSION = 3
 INSTALL_MODES = ("game", "game+source")
 
@@ -261,20 +260,16 @@ def _install_record(root: Path, name: str) -> dict | None:
     return record
 
 
-def installed_digest(
-    root: Path, *, mode: str, version: int = FINGERPRINT_VERSION, card_sha256: str | None = None
-) -> str:
+def installed_digest(root: Path, *, mode: str) -> str:
     """What a user's edit of an installed game changes: its game files (but a README or ``.gitignore`` nobody wrote,
     ``layout.replaceable``, the ``LICENSE`` hermretro writes itself, which a newer hermretro may rewrite, and the
     fields of ``game.json`` it records as it lays out and builds the game), every file of its project and source
     folders, hidden ones too, and for a game alone its ROM. A game with its source rebuilds its ROM from that source, so the ROM and every
-    other build output are left out: a build never counts as an edit. A game alone that gains a project counts.
-    ``version`` 2 is the digest install records made before hermretro wrote ``LICENSE`` and those fields: the whole
-    ``game.json`` (``card_sha256`` in its place when given) and any ``LICENSE``."""
+    other build output are left out: a build never counts as an edit. A game alone that gains a project counts."""
     root = Path(root)
     found = [name for name in GAME_FILES if _regular(root / name)]
     found = [name for name in found if not (name in ("README.md", ".gitignore") and layout.replaceable(root / name))]
-    if version >= 3 and licence.LICENSE_FILE in found and layout.licence_owned(root, root / licence.LICENSE_FILE):
+    if licence.LICENSE_FILE in found and layout.licence_owned(root, root / licence.LICENSE_FILE):
         found.remove(licence.LICENSE_FILE)  # the LICENSE hermretro wrote from the card
     if mode == "game":
         rom = installed_rom_path(root) or layout.game_rom(root)
@@ -288,15 +283,9 @@ def installed_digest(
             found += [
                 Path(directory, name).relative_to(root).as_posix() for name in names if _regular(Path(directory, name))
             ]
-    digest = hashlib.sha256(f"hermretro\0installed\0v{version}\0".encode())
+    digest = hashlib.sha256(f"hermretro\0installed\0v{FINGERPRINT_VERSION}\0".encode())
     for relative in sorted(found):
-        managed = version >= 3 and relative == game_card.CARD_FILE
-        if managed:
-            content = _card_digest(root)
-        elif relative == game_card.CARD_FILE and card_sha256 is not None:
-            content = card_sha256
-        else:
-            content = file_sha256(root / relative)
+        content = _card_digest(root) if relative == game_card.CARD_FILE else file_sha256(root / relative)
         digest.update(relative.encode() + b"\0" + content.encode() + b"\0")
     return digest.hexdigest()
 
@@ -311,48 +300,14 @@ def _card_digest(root: Path) -> str:
     return hashlib.sha256(json.dumps(kept, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
-def local_edits(root: Path, *, upgrade: bool = True) -> bool | None:
-    """Whether an installed game's files changed since it was installed; None for a game that was not installed.
-    ``upgrade``: an untouched install an older hermretro recorded gets this one's fingerprint (False: nothing is
-    written, as an update's read before it reserves the game needs)."""
+def local_edits(root: Path) -> bool | None:
+    """Whether an installed game's files changed since it was installed; None for a game that was not installed."""
     record = installed(root)
     if record is None:
         return None
-    version = record.get("fingerprintVersion", 2)
-    if version == FINGERPRINT_VERSION:
-        return installed_digest(root, mode=record["mode"]) != record.get("fingerprint")
-    if version != 2 or not _matches_v2(root, record):
+    if record.get("fingerprintVersion") != FINGERPRINT_VERSION:
         return True
-    if upgrade:
-        _upgrade_fingerprint(root, record)  # an untouched install recorded by an older hermretro
-    return False
-
-
-def _matches_v2(root: Path, record: dict) -> bool:
-    """Whether an install recorded by an older hermretro is untouched: its version 2 digest, of ``game.json`` as it is
-    or as it was before this hermretro added the fields it now writes (``layout.MANAGED_FIELDS``, written by
-    ``game_card``, so dropping them gives back the bytes it wrote)."""
-    card = game_card.load(root)
-    added = [key for key in layout.MANAGED_FIELDS if key in card]
-    candidates = [None]
-    for size in range(1, len(added) + 1):
-        for dropped in itertools.combinations(added, size):
-            kept = {key: value for key, value in card.items() if key not in dropped}
-            candidates.append(hashlib.sha256(game_card.card_text(kept).encode()).hexdigest())
-    return any(
-        installed_digest(root, mode=record["mode"], version=2, card_sha256=sha) == record.get("fingerprint")
-        for sha in candidates
-    )
-
-
-@game_card.locked
-def _upgrade_fingerprint(root: Path, record: dict) -> None:
-    upgraded = {
-        **record,
-        "fingerprint": installed_digest(root, mode=record["mode"]),
-        "fingerprintVersion": FINGERPRINT_VERSION,
-    }
-    layout.write_state(root, INSTALL_FILE, upgraded)
+    return installed_digest(root, mode=record["mode"]) != record.get("fingerprint")
 
 
 def installed_rom_path(root: Path) -> str | None:
@@ -360,22 +315,3 @@ def installed_rom_path(root: Path) -> str | None:
     rom = layout.state(root, INSTALL_FILE).get("rom")
     path = rom.get("path") if isinstance(rom, dict) else None
     return path if path in layout.GAME_ROMS else None
-
-
-def installed_rom(root: Path) -> dict | None:
-    """For a game installed without its source, the ROM it plays: ``{romPath, sha256, source, commit}`` (``romPath``
-    absolute, ``sha256`` the one checked against its author's ``romSha256``) while that file is still those bytes;
-    None for a game made here, one with its source (it plays what it builds) or a ROM changed since."""
-    record = installed(root)
-    if record is None or record["mode"] != "game":
-        return None
-    relative, sha256 = installed_rom_path(root), (record.get("rom") or {}).get("sha256")
-    path = Path(root) / relative if relative else None
-    if path is None or not _regular(path) or file_sha256(path) != sha256:
-        return None
-    return {
-        "romPath": str(path),
-        "sha256": sha256,
-        "source": record["source"].get("canonical"),
-        "commit": record.get("commit"),
-    }

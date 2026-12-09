@@ -9,7 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.hermes import contracts  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import tools as hermes_tools  # noqa: E402 - the repository root goes on sys.path first
 from backend.hermes import workflow  # noqa: E402 - the repository root goes on sys.path first
 from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
 from backend.assets import versions as host_assets  # noqa: E402 - the repository root goes on sys.path first
@@ -321,7 +321,7 @@ class BuildReport(unittest.TestCase):
     def test_schema_is_plugin_owned_and_strict(self):
         schema = report_tools.BUILD_REPORT_TOOL
         self.assertEqual(schema["name"], "chromatic_build_report")
-        self.assertNotIn("chromatic_build_report", {s["name"] for s in contracts.hermes_schemas()})
+        self.assertNotIn("chromatic_build_report", {tool.name for tool in hermes_tools.TOOLS()})
         parameters = schema["parameters"]
         self.assertFalse(parameters["additionalProperties"])
         self.assertEqual(parameters["required"], ["title", "summary"])

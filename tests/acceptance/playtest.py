@@ -60,7 +60,7 @@ def check_playtest(suite, client_b):
     reported = [{"id": key, "text": key, "result": "passed"} for key in ("T1", "T2", "F1")]
     problems, _warnings = report_plan.playtest_problems(root, reported)
     ended = (same.get("endedSession") or {}).get("recording") or {}
-    unfinished, why_not = playtest.bind(root, call, "F1", str(live))
+    unfinished, why_not = playtest.bind_many(root, call, str(live), [{"check": "F1"}], named=False)
     suite.check(
         "X1",
         "The test plan's checks, bound to one recorded route (frames to an action while it was still recording, a "
@@ -79,7 +79,7 @@ def check_playtest(suite, client_b):
         and run is not None
         and run.get("outcome") == "passed"
         and (reserved.get("limits") or {}).get("maxBytes") == playtest_run.MIN_RUN_BYTES
-        and unfinished is None
+        and unfinished == []
         and "ended with outcome none" in " ".join(why_not)
         and problems == []
         and all(check.get("playtest", {}).get("result") == "passed" for check in reported),
@@ -171,7 +171,7 @@ def record_and_bind(client_b, root, call, output):
     )
     first = structured(client_b.call(OWNER_B, "emulator_step", {"inputs": ROUTE[:2]}))
     span = first.get("recordingSpan") or {}
-    t1 = playtest.bind(root, call, "T1", str(output), None, span.get("toActionIndex"))[0]
+    t1 = bind(root, call, output, {"check": "T1", "toActionIndex": span.get("toActionIndex")})
     client_b.call(OWNER_B, "emulator_step", {"inputs": ROUTE[2:]})
     end = structured(
         client_b.call(OWNER_B, "emulator_debug", {"includeScene": True, "variableNames": ["Oil"], "referenceLimit": 0})
@@ -181,6 +181,11 @@ def record_and_bind(client_b, root, call, output):
     oil = next((variable.get("value") for variable in end.get("variables") or []), None)
     return {
         "T1": t1,
-        "T2": playtest.bind(root, call, "T2", str(output), None, None, {"scene": scene, "variables": {"Oil": oil}})[0],
-        "F1": playtest.bind(root, call, "F1", str(output))[0],
+        "T2": bind(root, call, output, {"check": "T2", "expect": {"scene": scene, "variables": {"Oil": oil}}}),
+        "F1": bind(root, call, output, {"check": "F1"}),
     }
+
+
+def bind(root, call, output, item):
+    bindings, _problems = playtest.bind_many(root, call, str(output), [item], named=False)
+    return bindings[0] if bindings else None

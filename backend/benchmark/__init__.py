@@ -12,7 +12,6 @@ from .reset import paused as batches_paused
 from .reset import reset_places, reset_refusal
 from .sessions import (
     EMULATOR_ONLY,
-    Session,
     destination,
     hardware_refusal,
     project_refusal,
@@ -23,7 +22,6 @@ from .store import StoreError
 
 __all__ = [
     "EMULATOR_ONLY",
-    "Session",
     "StoreError",
     "batches_paused",
     "destination",

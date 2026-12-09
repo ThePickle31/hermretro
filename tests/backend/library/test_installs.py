@@ -16,7 +16,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import install_build, install_swap, install_updates, installs, layout, ownership, release  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import install_build, install_swap, install_updates, installs, layout, ownership, play, release  # noqa: E402 - the repository root goes on sys.path first
 from backend.library.games import Registry  # noqa: E402
 from backend.library.install_source import SourceError
 from backend.library.installs import InstallError  # noqa: E402
@@ -129,8 +129,8 @@ class Installing(Base):
         rom_sha = self.card(root)["romSha256"]
         self.assertEqual(record["rom"], {"path": "build/game.gbc", "sha256": rom_sha, "published": True})
         self.assertEqual(record["source"]["ref"], "main")
-        checked = release.installed_rom(root)
-        self.assertEqual((checked["romPath"], checked["sha256"]), (str(root / "build" / "game.gbc"), rom_sha))
+        checked = play.verified(root)
+        self.assertEqual((checked["relative"], checked["sha256"]), ("build/game.gbc", rom_sha))
         (root / "build" / "game.gb").write_bytes(make_rom(colour=False))  # newer, but not the checked ROM
         [game] = self.registry.library()
         self.assertEqual((game["rom"]["path"], game["install"]["mode"]), (str(root / "build" / "game.gbc"), "game"))
@@ -151,7 +151,7 @@ class Installing(Base):
         root = Path(result["root"])
         self.assertTrue((root / "assets" / ".hidden" / "keep.txt").is_file())
         self.assertTrue(layout.check(root)["ok"], layout.check(root))
-        self.assertIsNone(release.installed_rom(root))  # it plays what it builds
+        self.assertIsNone(play.rom_only_record(root))  # it plays what it builds
 
     def test_a_game_from_a_subfolder(self):
         repo = self.repos / "collection"

@@ -37,7 +37,7 @@ def publish(suite, name: str, rom: bytes, *, source: bool) -> str:
 
 
 def check_installed_games(suite, client, rom_b: str):
-    from backend.library import game_workers, installs
+    from backend.library import game_workers, installs, play
     from backend.library import rpcs as library_rpcs
     from backend.hermes import host
     from backend.player import server as player_server
@@ -81,8 +81,9 @@ def check_installed_games(suite, client, rom_b: str):
         )
         registry.bind(source_id, OWNER_H["conversation_id"], OWNER_H["profile"])
 
-        checked = installs.release.installed_rom(game_root) or {}
-        inspected = structured(client.call(OWNER_G, "rom_inspect", {"romPath": checked.get("romPath", "")}))
+        checked = play.verified(game_root) or {}
+        rom_path = str(game_root / checked["relative"]) if checked else ""
+        inspected = structured(client.call(OWNER_G, "rom_inspect", {"romPath": rom_path}))
         suite.check(
             "IN1",
             "A game installed without its source is inspected from its own chat (its folder the worker's workspace), "
@@ -148,7 +149,7 @@ def check_installed_games(suite, client, rom_b: str):
 
 def check_update_and_go_back(suite, registry, workers, root: Path, game_id: str, rom: bytes):
     """The game without its source updated to a newer version its author published, then gone back to the first."""
-    from backend.library import installs, shelf
+    from backend.library import installs, play, shelf
 
     registry.unbind(game_id, OWNER_G["conversation_id"], OWNER_G["profile"])  # Stop editing: its worker may close
     repo = suite.work / "published" / "Installed Rom"
@@ -185,7 +186,7 @@ def check_update_and_go_back(suite, registry, workers, root: Path, game_id: str,
         "Go back puts the first version in place again, its checked ROM playing, and keeps no previous version",
         back.get("changed") is True
         and (installs.release.installed(root) or {}).get("commit") == first
-        and (installs.release.installed_rom(root) or {}).get("sha256") == hashlib.sha256(rom).hexdigest()
+        and (play.verified(root) or {}).get("sha256") == hashlib.sha256(rom).hexdigest()
         and (shelf.installed_from(root) or {}).get("previous") is None,
         go_back=back,
     )

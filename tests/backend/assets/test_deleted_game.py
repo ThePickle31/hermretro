@@ -49,7 +49,8 @@ class DeletedGame(unittest.TestCase):
         self.addCleanup(os.chmod, folder, 0o700)
         with self.assertRaises(OSError):
             versions._versions_dir(self.image, self.root)
-        self.assertEqual(versions.older_versions(self.image, self.root), 0)
+        with versions._preview_history(self.image, self.root) as folder:
+            self.assertIsNone(folder)
 
     def test_a_renamed_images_versions_too(self):
         renamed = self.root / "assets" / "sprites" / "old-name.png"  # an image the deleted game renamed away

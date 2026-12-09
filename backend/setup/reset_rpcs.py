@@ -8,7 +8,6 @@ from pathlib import Path
 from ..broker import BrokerUnavailable
 from ..hermes import api as hermes_api
 from ..hermes import host
-from ..system.events import emit
 from . import provision, reset, studio_profile
 from .broker_stop import broker_stopped
 
@@ -58,8 +57,6 @@ def rpc_reset(ctx):
                 if part == "stop":
                     return {"ok": True}
                 done = reset.clear(part, host._data_dir(), [])
-            if part == "toolchain" and done.get("ok"):
-                emit("setup.tools_removed", root=done.get("root"))
             if part == "benchmark" and (done.get("ok") or done.get("partly")):
                 hermes_api.broadcast("benchmark", {"reset": True})  # every open Benchmark page reads its store again
             return done

@@ -10,7 +10,6 @@ from .. import benchmark
 from .. import player as player_server
 from ..hermes import host
 from ..hermes.declare import Tool
-from ..system.events import emit
 from . import freshness, game_card, layout, licence, organization, pipeline, play, playtest_tools, publish_tools
 from . import report_tools
 from . import games as library
@@ -152,7 +151,6 @@ def present_game_handler(args: dict, **kwargs) -> str:
         if presented is None:
             return tool_error(f"{root} is not an existing project folder.", "PROJECT_NOT_FOUND")
         record = presented["presentation"]
-        emit("library.game_presented", game=record["gameId"], root=root)
         url = player_server.get_server(host._game_root).play_url(record["gameId"], Path(root), direct=direct)
         return json.dumps(
             {

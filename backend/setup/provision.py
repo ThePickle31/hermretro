@@ -73,7 +73,7 @@ def _node_platform(node_path: str | None = None) -> tuple[str, str] | None:
 
 @lru_cache(maxsize=8)
 def _platform_of(node: str, _stamp: int) -> tuple[str, str] | None:
-    """Asked once per Node executable (and again if it is replaced): the page polls status every few seconds."""
+    """Asked once per Node executable (and again if it is replaced)."""
     try:
         out = subprocess.run(
             [node, "-p", "process.platform + ' ' + process.arch"], capture_output=True, text=True, timeout=10

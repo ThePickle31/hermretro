@@ -4,7 +4,6 @@ import { ID } from './ids.js'
 
 /** Every page RPC the backend declares: its name -> the method the page calls (`plugin.hermretro.<name>`). */
 export const RPC_NAMES = Object.freeze({
-  activity: `plugin.${ID}.activity`,
   asset: `plugin.${ID}.asset`,
   asset_info: `plugin.${ID}.asset_info`,
   asset_restore: `plugin.${ID}.asset_restore`,
@@ -55,11 +54,9 @@ export const RPC_NAMES = Object.freeze({
   reset: `plugin.${ID}.reset`,
   reset_plan: `plugin.${ID}.reset_plan`,
   status: `plugin.${ID}.status`,
-  studio_claude_sign_in: `plugin.${ID}.studio_claude_sign_in`,
   studio_profile: `plugin.${ID}.studio_profile`,
 })
 
-export const RPC_ACTIVITY = RPC_NAMES.activity // backend/setup/rpcs.py
 export const RPC_ASSET = RPC_NAMES.asset // backend/assets/rpcs.py
 export const RPC_ASSET_INFO = RPC_NAMES.asset_info // backend/assets/rpcs.py
 export const RPC_ASSET_RESTORE = RPC_NAMES.asset_restore // backend/assets/rpcs.py
@@ -110,5 +107,4 @@ export const RPC_REMOVE_TOOLS = RPC_NAMES.remove_tools // backend/setup/rpcs.py
 export const RPC_RESET = RPC_NAMES.reset // backend/setup/rpcs.py
 export const RPC_RESET_PLAN = RPC_NAMES.reset_plan // backend/setup/rpcs.py
 export const RPC_STATUS = RPC_NAMES.status // backend/setup/rpcs.py
-export const RPC_STUDIO_CLAUDE_SIGN_IN = RPC_NAMES.studio_claude_sign_in // backend/setup/rpcs.py
 export const RPC_STUDIO_PROFILE = RPC_NAMES.studio_profile // backend/setup/rpcs.py

@@ -25,11 +25,10 @@ from .games import (
     project_file,
     valid_id,
     web_dir,
-    web_rom,
 )
 from .games import _json as read_json
 from .freshness import plays_game_rom, source_digest
-from .ownership import chat_allowed, editable, engine_path
+from .ownership import chat_allowed, engine_path
 from .layout import GAME_ROMS, game_identity, game_version
 from .direct_play import RECEIPT as DIRECT_PLAYER_RECEIPT
 from .direct_play import current as direct_player
@@ -39,10 +38,10 @@ from .pipeline import after_build
 from .pipeline import state as pipeline_state
 from .install_build import allowed as build_allowed
 from .install_build import record_test_build
-from .play import is_installed, no_shell_rom, plays_in_shell, rom_only_record, shell_rom, verified
+from .play import is_installed, no_shell_rom, plays_in_shell, rom_only_record, verified
 from .project import ROM_STEM, built_rom_sha256, canonical_rom, web_export_metadata
 from .release import installed as install_record
-from .release import installed_rom, publish_preview
+from .release import publish_preview
 
 __all__ = [
     "COVER_FILE",
@@ -71,7 +70,6 @@ __all__ = [
     "clear_install_reviews",
     "cover_path",
     "device_records",
-    "editable",
     "engine_path",
     "file_sha256",
     "flash_rules",
@@ -84,7 +82,6 @@ __all__ = [
     "keep_project",
     "kept_from",
     "install_review_bytes",
-    "installed_rom",
     "is_installed",
     "no_shell_rom",
     "plays_game_rom",
@@ -94,14 +91,12 @@ __all__ = [
     "read_json",
     "record_test_build",
     "rom_only_record",
-    "shell_rom",
     "source_digest",
     "start_install_review_cleanup",
     "valid_id",
     "verified",
     "web_dir",
     "web_export_metadata",
-    "web_rom",
 ]
 
 # What the library tells other features (backend/system/events.py); payloads are keyword arguments.
@@ -120,8 +115,5 @@ EVENTS = {
     "library.game_deleted": (
         "Delete removed a game, or a downloaded game's source (its folder or project is in the system trash); "
         "id=<its library id, str>, root=<its folder, str>, part=<\"everything\" or \"source\", str>"
-    ),
-    "library.game_presented": (
-        "chromatic_present_game showed a game beside the chat; game=<library id, str>, root=<the project folder, str>"
     ),
 }

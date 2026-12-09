@@ -218,16 +218,6 @@ def _finish_problems(manifest: dict, value: str, to_action_index) -> list[str]:
     return problems
 
 
-def bind(
-    root: Path, call: Callable[[str, dict], dict], check, recording, branch_id=None, to_action_index=None, expect=None
-) -> tuple[dict | None, list]:
-    """Bind one check (``bind_many`` with one item): ``(the binding, [])``, or ``(None, problems)``."""
-    item = {"check": check, "branchId": branch_id, "toActionIndex": to_action_index, "expect": expect}
-    item = {name: value for name, value in item.items() if value is not None}
-    bindings, problems = bind_many(root, call, recording, [item], named=False)
-    return (bindings[0] if bindings else None), problems
-
-
 def bind_many(
     root: Path, call: Callable[[str, dict], dict], recording, items, *, named: bool = True
 ) -> tuple[list[dict], list[str]]:

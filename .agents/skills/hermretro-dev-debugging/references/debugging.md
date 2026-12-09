@@ -44,8 +44,8 @@ line, never the attach ticket: `{ profile, method, result, error }` cut to 1800 
    each with its pid, ppid, pgid, elapsed time and command line (`engine_processes`). They come from one
    `ps -A -o pid=,ppid=,pgid=,etime=,command=` snapshot (the same on Linux and macOS) by following parent pids,
    so the ROM and web compilers, which the engine starts in sessions of their own, show there too: a hung `make`
-   or emulator shows with its own pgid. Add `--activity hermretro <chat id>` for the page's view of one chat (its
-   current tool and recent events). It sends only read-only operations and waits at most `--timeout` seconds
+   or emulator shows with its own pgid. Add `--activity hermretro <chat id>` for one chat's lane (its project,
+   current tool and preview). It sends only read-only operations and waits at most `--timeout` seconds
    (default 5) for the connect, the handshake and each answer. Exit codes: 0 printed, 2 no broker runs (no
    socket, a stale one, or the handshake was refused), 3 a broker accepted the connection but did not answer in
    time or closed it.

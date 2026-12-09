@@ -28,9 +28,10 @@ class ShellRom(unittest.TestCase):
 
     def test_a_game_without_its_source_plays_the_rom_its_install_checked(self):
         identifier, root = make_installed_game(self.home)
-        checked = library.installed_rom(root)
+        checked = library.install_record(root)["rom"]
         self.assertTrue(play.plays_in_shell(root))
-        self.assertEqual(play.shell_rom(root), Path(checked["romPath"]))
+        found = play.verified(root)
+        self.assertEqual((found["relative"], found["sha256"]), (checked["path"], checked["sha256"]))
         game = self.game(identifier)
         self.assertTrue(game["webExport"])
         self.assertEqual(game["web"]["sha256"], checked["sha256"])
@@ -40,7 +41,7 @@ class ShellRom(unittest.TestCase):
     def test_a_changed_rom_plays_nothing_and_says_why(self):
         identifier, root = make_installed_game(self.home)
         (root / "build" / "game.gbc").write_bytes(make_rom(fill=7))
-        self.assertIsNone(play.shell_rom(root))
+        self.assertIsNone(play.verified(root))
         self.assertIn("installed with", play.no_shell_rom(root))
         game = self.game(identifier)
         self.assertEqual((game["state"], game["rom"], game["webExport"]), ("romChanged", None, False))
@@ -70,7 +71,7 @@ class ShellRom(unittest.TestCase):
         (root / "build" / "web").mkdir()
         (root / "build" / "web" / "index.html").write_text("<script>author()</script>")
         self.assertTrue(play.plays_in_shell(root))
-        self.assertEqual(play.shell_rom(root), root / "build" / "game.gbc")
+        self.assertEqual(play.verified(root)["relative"], "build/game.gbc")
 
     def test_an_installed_game_is_current_without_a_web_copy(self):
         _identifier, root = make_installed_game(self.home)

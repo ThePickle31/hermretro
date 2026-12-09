@@ -152,46 +152,16 @@ class BuildRecord(Base):
 
 
 class InstalledEdits(Base):
-    def record(self, version: int):
+    def test_what_hermretro_writes_into_an_installed_games_card_is_never_an_edit(self):
         rom = {"path": "build/game.gbc", "sha256": file_sha256(self.rom)}
         source = {"canonical": "https://github.com/a/b"}
-        if version == 3:
-            return release.record_install(self.root, source=source, commit="0" * 40, mode="game+source", rom=rom)
-        record = {
-            "source": source,
-            "commit": "0" * 40,
-            "mode": "game+source",
-            "rom": rom,
-            "fingerprint": release.installed_digest(self.root, mode="game+source", version=2),
-            "installedAt": 1.0,
-        }
-        layout.write_state(self.root, layout.INSTALL_FILE, record)
-        return record
-
-    def test_what_hermretro_writes_into_an_installed_games_card_is_never_an_edit(self):
-        self.record(3)
+        release.record_install(self.root, source=source, commit="0" * 40, mode="game+source", rom=rom)
         self.build()
         game_card.set_fields(self.root, {"format": layout.FORMAT_VERSION})
         self.assertFalse(release.local_edits(self.root), "a build's romSha256 and builtWith, and the format")
         game_card.set_fields(self.root, {"license": "MIT"})
         layout.ensure(self.root)
         self.assertTrue(release.local_edits(self.root), "choosing a licence is the user's edit")
-
-    def test_an_untouched_install_recorded_before_this_hermretro_stays_untouched(self):
-        card = {key: value for key, value in game_card.load(self.root).items() if key not in layout.MANAGED_FIELDS}
-        (self.root / game_card.CARD_FILE).write_text(game_card.card_text(card))
-        self.record(2)
-        layout.ensure(self.root)  # this hermretro adds the format
-        self.build()
-        self.assertIs(release.local_edits(self.root), False)
-        self.assertEqual(release.installed(self.root)["fingerprintVersion"], release.FINGERPRINT_VERSION, "upgraded")
-        self.assertIs(release.local_edits(self.root), False)
-
-    def test_an_edited_install_recorded_before_this_hermretro_stays_edited(self):
-        self.record(2)
-        (self.root / "project" / "scene.gbsres").write_text('{"edited": true}')
-        self.assertIs(release.local_edits(self.root), True)
-        self.assertNotIn("fingerprintVersion", release.installed(self.root))
 
 
 class Licence(Base):

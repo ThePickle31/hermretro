@@ -127,8 +127,3 @@ def hermes_schema(tool: dict) -> dict:
         parameters["required"] = [key for key in parameters.get("required", []) if key != "operations"]
         parameters["oneOf"] = [{"required": ["operations"]}, {"required": ["operationsPath"]}]
     return {"name": hermes_name(tool["name"]), "description": description, "parameters": parameters}
-
-
-@lru_cache(maxsize=1)
-def hermes_schemas() -> tuple[dict, ...]:
-    return tuple(hermes_schema(tool) for tool in agent_tools())

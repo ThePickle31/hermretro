@@ -283,13 +283,3 @@ def native_arch() -> str:
 def system_name() -> str:
     """``linux`` or ``darwin`` (the names Node.js and the engine use), else the lower-case system name."""
     return "linux" if LINUX else "darwin" if MACOS else platform.system().lower()
-
-
-def describe() -> dict:
-    """For status reports: the system, the native architecture and whether Rosetta is in the way."""
-    return {
-        "system": system_name(),
-        "machine": native_arch(),
-        "rosetta": rosetta(),
-        "supported": unsupported_reason() is None,
-    }

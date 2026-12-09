@@ -13,7 +13,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.hermes import contracts  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import tools as hermes_tools  # noqa: E402 - the repository root goes on sys.path first
 from backend.library import games  # noqa: E402 - the repository root goes on sys.path first
 from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
 from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
@@ -212,9 +212,7 @@ class BrokerHook(unittest.TestCase):
         lane = broker.lane_for(("profile", "conv"), create=True)
         lane.selected_root = str(make_project(self.base))
         for message, expected in (("e" * 200, "e" * 200), ("x" * (games.ERROR_CHARS + 60), "x" * games.ERROR_CHARS)):
-            lane.remember(
-                "rom_build", "project-write", {"isError": True, "structuredContent": {"error": message}}, 1.0, {}
-            )
+            lane.remember("rom_build", {"isError": True, "structuredContent": {"error": message}}, {})
             [game] = broker.games.library()
             self.assertEqual((game["state"], game["error"]), ("failed", expected))
         self.assertEqual(games.ERROR_CHARS, 240)
@@ -222,8 +220,8 @@ class BrokerHook(unittest.TestCase):
     def test_a_failing_library_never_breaks_a_call(self):
         lane = Lane(("p", "c"))
         lane.observer = mock.Mock(side_effect=OSError("disk full"))
-        lane.remember("rom_build", "project-write", {"structuredContent": {}}, 0.1, {})
-        self.assertEqual(lane.activity[-1]["tool"], "rom_build")
+        lane.remember("rom_build", {"structuredContent": {}}, {})
+        lane.observer.assert_called_once()
 
     def test_only_the_real_broker_writes_the_users_library(self):
         with mock.patch.dict(
@@ -264,7 +262,7 @@ class GamesRpc(unittest.TestCase):
         )
         answer = library_rpcs.rpc_games(self.ctx)({})
         self.assertTrue(answer["ok"])
-        self.assertEqual(answer["device"], {"hardwareEnabled": True, "skipped": False})
+        self.assertEqual(answer["device"], {"hardwareEnabled": True})
         [game] = answer["games"]
         self.assertEqual(
             set(game) - {"chat"},
@@ -352,7 +350,7 @@ class GamesRpc(unittest.TestCase):
                 conversation_id="conv",
                 session_id="s1",
             )
-            schema = next(s for s in contracts.hermes_schemas() if s["name"] == "chromatic_project_create")
+            schema = next(tool.schema for tool in hermes_tools.TOOLS() if tool.name == "chromatic_project_create")
         self.assertTrue(folder.is_dir(), "the games folder is created for the engine")
         self.assertEqual(
             [args["destinationPath"] for _owner, _tool, args in client.calls],
@@ -557,7 +555,7 @@ class GamesRpc(unittest.TestCase):
     def test_the_present_tool_is_plugin_owned_not_an_engine_tool(self):
         from backend.hermes import contracts
 
-        names = {schema["name"] for schema in contracts.hermes_schemas()}
+        names = {tool.name for tool in hermes_tools.TOOLS()}
         self.assertNotIn("chromatic_present_game", names)
         self.assertNotIn("present_game", {tool["name"] for tool in contracts.pinned_tools()})
         schema = library_tools.PRESENT_TOOL

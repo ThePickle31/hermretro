@@ -1,8 +1,7 @@
-"""The studio profile's Claude login: which folder it shares, the login check and the sign-in."""
+"""The studio profile's Claude login: which folder it shares and the login check."""
 
 import json
 import os
-import subprocess
 import sys
 import unittest
 import unittest.mock
@@ -86,40 +85,6 @@ class LoginCheck(unittest.TestCase):
         self.assertEqual(
             claude_login.status({}, {}, check=check), {"provider": claude_login.PLUGIN, "signed_in": False, "via": None}
         )
-
-
-class SignIn(unittest.TestCase):
-    def setUp(self):
-        self.studio = isolated_home(self).base / "profiles" / "hermretro"
-        self.studio.mkdir(parents=True)
-        self.calls = []
-
-    def claude(self, returncode=0):
-        def run(command, **options):
-            self.calls.append((command, options["env"]["CLAUDE_CONFIG_DIR"], options["stdin"]))
-            return SimpleNamespace(returncode=returncode, stdout="", stderr="Login cancelled")
-
-        return run
-
-    def sign_in(self, run, signed_in=True, command=lambda: "/usr/bin/claude"):
-        return claude_login.sign_in(self.studio, run=run, command=command, check=lambda **_login: signed_in)
-
-    def test_the_login_goes_into_the_studios_own_folder(self):
-        folder = self.sign_in(self.claude())
-        self.assertEqual(folder, str(self.studio / claude_login.OWN_DIR))
-        self.assertEqual(self.calls, [(["/usr/bin/claude", "auth", "login", "--claudeai"], folder, subprocess.DEVNULL)])
-        self.assertEqual((self.studio / claude_login.OWN_DIR).stat().st_mode & 0o777, 0o700)
-
-    def test_a_sign_in_that_does_not_finish_is_an_error(self):
-        for run, signed_in in ((self.claude(), False), (self.claude(returncode=1), True)):
-            with self.subTest(), self.assertRaises(claude_login.SignInError) as raised:
-                self.sign_in(run, signed_in)
-            self.assertEqual(raised.exception.code, "SIGN_IN_FAILED")
-
-    def test_no_claude_code_is_an_error(self):
-        with self.assertRaises(claude_login.SignInError) as raised:
-            self.sign_in(self.claude(), command=lambda: None)
-        self.assertEqual(raised.exception.code, "CLAUDE_NOT_FOUND")
 
 
 if __name__ == "__main__":

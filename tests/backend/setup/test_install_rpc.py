@@ -62,9 +62,9 @@ class InstallRpc(unittest.TestCase):
 
     def test_start_timeout_is_unconfirmed_and_status_can_find_the_started_install(self):
         connected = FakeBrokerClient({"ok": True, "install": {"state": "running", "run_id": "run-a"}})
-        connected.control_timeout = 3
-        expires_at = (time.time() + 60) * 1000
+        admission = {"boot_id": "same-boot", "deadline": time.monotonic() + 30}
         with (
+            mock.patch.object(setup_rpcs.host_os, "boot_id", return_value="same-boot"),
             mock.patch.object(hermes_host, "ensure_broker", return_value=connected),
             mock.patch.object(
                 connected,
@@ -72,9 +72,9 @@ class InstallRpc(unittest.TestCase):
                 side_effect=BrokerUnavailable("Broker did not answer install_start"),
             ),
         ):
-            start = self.rpc({"action": "start_fenced", "expires_at": expires_at})
+            start = self.rpc({"action": "start_admitted", "admission": admission})
         self.assertEqual((start["ok"], start["code"]), (False, "UNAVAILABLE"))
-        self.assertLess(start["start_expires_at"], expires_at)
+        self.assertEqual(start["admission"], admission)
         self.assertIn("Install start was unconfirmed", start["error"])
         self.assertNotIn("install", start)
 
@@ -82,13 +82,6 @@ class InstallRpc(unittest.TestCase):
             status = self.rpc({"action": "status"})
         self.assertEqual(status["install"], {"state": "running", "run_id": "run-a"})
         self.assertEqual(connected.asked, [{"op": "install_status"}])
-
-    def test_expired_page_start_never_connects_or_spawns(self):
-        with mock.patch.object(hermes_host, "ensure_broker") as connect:
-            result = self.rpc({"action": "start_fenced", "expires_at": 1})
-
-        self.assertEqual((result["ok"], result["code"]), (False, "START_EXPIRED"))
-        connect.assert_not_called()
 
     def test_admission_uses_gateway_monotonic_time_and_is_confirmed_before_reading_status(self):
         client = FakeBrokerClient({"ok": True, "install": {"state": "running", "run_id": "run-a"}})
@@ -175,8 +168,7 @@ class InstallRpc(unittest.TestCase):
             self.assertEqual(self.rpc(attempt).get("expired_admission"), grant)
             attempt["admission"] = {"boot_id": "old-boot", "deadline": 86460}
             self.assertEqual(self.rpc(attempt).get("expired_admission"), attempt["admission"])
-            self.assertEqual(self.rpc({"admission": 86460}).get("expired_admission"), 86460)
-            self.assertNotIn("expired_admission", self.rpc({"admission": 150}))
+            self.assertEqual(self.rpc({"admission": 150}).get("expired_admission"), 150)
 
     def test_a_retained_v009_broker_can_report_read_only_progress(self):
         running = {"state": "running", "fraction": 0.42}

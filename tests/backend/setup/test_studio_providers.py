@@ -1,4 +1,4 @@
-"""After setup: which profiles the background sync runs between, and the studio's own Claude sign-in."""
+"""After setup: which profiles the background sync runs between."""
 
 import json
 import shutil
@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.setup import claude_login, studio_profile as sp, studio_providers  # noqa: E402 - repository root first
+from backend.setup import studio_profile as sp, studio_providers  # noqa: E402 - repository root first
 from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
 
 
@@ -86,33 +86,6 @@ class StudioProviders(unittest.TestCase):
             with studio_providers.provider_sync.lock:
                 studio_providers._sync(self.source, self.studio)
             sync.assert_not_called()
-
-    def test_the_sign_in_selects_the_studios_own_folder(self):
-        commands = []
-        with (
-            unittest.mock.patch.object(claude_login, "sign_in", return_value="/studio/claude") as sign_in,
-            unittest.mock.patch.object(sp, "run_hermes", side_effect=lambda *args: commands.append(args)),
-            unittest.mock.patch.object(claude_login, "state", return_value={"signed_in": True}),
-        ):
-            answer = studio_providers.sign_in_to_claude(self.source)
-        sign_in.assert_called_once_with(self.studio)
-        self.assertEqual(commands, [(self.studio, "config", "set", claude_login.SETTING, "/studio/claude")])
-        self.assertEqual(answer, {"ok": True, "claude_login": {"signed_in": True}})
-
-    def test_the_studio_signs_in_with_its_installing_profile_gone(self):
-        shutil.rmtree(self.source)
-        with (
-            unittest.mock.patch.object(claude_login, "sign_in", return_value="/studio/claude") as sign_in,
-            unittest.mock.patch.object(sp, "run_hermes"),
-            unittest.mock.patch.object(claude_login, "state", return_value={"signed_in": True}),
-        ):
-            self.assertTrue(studio_providers.sign_in_to_claude(self.studio)["ok"])
-        sign_in.assert_called_once_with(self.studio)
-        other = self.studio.parent / "other"
-        other.mkdir()
-        with self.assertRaises(sp.StudioProfileError) as refused:
-            studio_providers.sign_in_to_claude(other)  # still never from a profile that did not make the studio
-        self.assertEqual(refused.exception.code, "NOT_CREATED")
 
 
 if __name__ == "__main__":

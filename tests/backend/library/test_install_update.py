@@ -104,19 +104,6 @@ class Racing(Base):
         self.assertIs(asked["expect"]["baseline"]["edited"], True)  # the game as it is now, which the choice re-reads
         self.assertEqual((root / "project" / "scene.gbsres").read_text(), '{"mine": true}')
 
-    def test_the_read_before_reserving_writes_nothing(self):
-        _, link = make_game_repo(self.repos)
-        root = Path(self.install(link)["root"])
-        record = release.installed(root)
-        older = {key: value for key, value in record.items() if key != "fingerprintVersion"}
-        older["fingerprint"] = release.installed_digest(root, mode="game", version=2)
-        layout.write_state(root, layout.INSTALL_FILE, older)  # an untouched install an older hermretro recorded
-        before = (root / ".hermretro" / "install.json").read_bytes()
-        self.assertIs(release.local_edits(root, upgrade=False), False)
-        self.assertEqual((root / ".hermretro" / "install.json").read_bytes(), before)
-        self.assertIs(release.local_edits(root), False)
-        self.assertEqual(release.installed(root)["fingerprintVersion"], release.FINGERPRINT_VERSION)
-
 
 class HoldingOffReset(Base):
     def reset_during_git_step(self, name, change):

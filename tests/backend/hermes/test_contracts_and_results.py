@@ -19,10 +19,14 @@ from backend.hermes import tools as hermes_tools  # noqa: E402 - the repository 
 PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"fake-image-bytes").decode()
 
 
+def registered_schemas() -> list[dict]:
+    return [tool.schema for tool in hermes_tools.TOOLS()]
+
+
 class ContractTests(unittest.TestCase):
     def test_every_pinned_tool_but_the_engine_only_ones_becomes_one_prefixed_schema(self):
         pinned = [tool for tool in contracts.pinned_tools() if tool["name"] not in contracts.ENGINE_ONLY]
-        schemas = contracts.hermes_schemas()
+        schemas = registered_schemas()
         self.assertEqual([s["name"] for s in schemas], ["chromatic_" + t["name"] for t in pinned])
         self.assertEqual(len({s["name"] for s in schemas}), len(pinned))
         self.assertIn("emulator_smoke", {tool["name"] for tool in contracts.pinned_tools()})
@@ -30,7 +34,7 @@ class ContractTests(unittest.TestCase):
         self.assertNotIn("chromatic_emulator_smoke", {tool.schema["name"] for tool in hermes_tools.TOOLS()})
 
     def test_schemas_carry_no_references_and_keep_required_fields(self):
-        for tool, schema in zip(contracts.agent_tools(), contracts.hermes_schemas(), strict=True):
+        for tool, schema in zip(contracts.agent_tools(), registered_schemas(), strict=True):
             text = json.dumps(schema)
             self.assertNotIn("$ref", text, schema["name"])
             self.assertNotIn("$schema", text, schema["name"])
@@ -48,14 +52,14 @@ class ContractTests(unittest.TestCase):
             )
 
     def test_reference_is_inlined_with_local_description_kept(self):
-        build = next(s for s in contracts.hermes_schemas() if s["name"] == "chromatic_rom_build")
+        build = next(s for s in registered_schemas() if s["name"] == "chromatic_rom_build")
         source = build["parameters"]["properties"]["sourcePath"]
         self.assertEqual(source["type"], "string")
         self.assertEqual(source["maxLength"], 4096)
         self.assertIn("Standalone .c source", source["description"])
 
     def test_web_preview_description_points_at_the_studio_emulator(self):
-        schemas = {s["name"]: s["description"] for s in contracts.hermes_schemas()}
+        schemas = {s["name"]: s["description"] for s in registered_schemas()}
         preview = schemas["chromatic_web_preview"]
         self.assertIn("call chromatic_present_game instead", preview)
         self.assertIn("open studio.playerUrl from chromatic_present_game's result", preview)
@@ -63,12 +67,12 @@ class ContractTests(unittest.TestCase):
         # The physical feed has no Studio surface: it keeps the in-app browser wording.
         self.assertIn("desktop_preview tool", schemas["chromatic_device_capture"])
         # The engine's own text names Hermes: no tool or parameter description sends the agent to Codex.
-        for schema in contracts.hermes_schemas():
+        for schema in registered_schemas():
             self.assertNotIn("Codex", json.dumps(schema), schema["name"])
             self.assertNotIn("built-in browser", json.dumps(schema), schema["name"])
 
     def test_settings_update_sets_the_player_start_move_speed(self):
-        schemas = {s["name"]: s["parameters"] for s in contracts.hermes_schemas()}
+        schemas = {s["name"]: s["parameters"] for s in registered_schemas()}
         speed = schemas["chromatic_settings_update"]["properties"]["settings"]["properties"]["startMoveSpeed"]
         self.assertEqual((speed["type"], speed["minimum"], speed["maximum"]), ("number", 1 / 32, 255 / 32))
 
@@ -83,7 +87,7 @@ class ContractTests(unittest.TestCase):
         )
 
     def test_scene_apply_takes_its_operations_inline_or_from_a_file(self):
-        schema = next(s for s in contracts.hermes_schemas() if s["name"] == "chromatic_scene_apply")["parameters"]
+        schema = next(s for s in registered_schemas() if s["name"] == "chromatic_scene_apply")["parameters"]
         self.assertEqual(schema["properties"]["operationsPath"]["type"], "string")
         self.assertIn("cache/scratch", schema["properties"]["operationsPath"]["description"])
         for args in ({"sceneId": "s", "operations": []}, {"sceneId": "s", "operationsPath": "ops.json"}):
@@ -92,7 +96,7 @@ class ContractTests(unittest.TestCase):
             self.assertFalse(self.holds(schema, args), args)
 
     def test_script_inspect_takes_exactly_one_complete_target(self):
-        schema = next(s for s in contracts.hermes_schemas() if s["name"] == "chromatic_script_inspect")["parameters"]
+        schema = next(s for s in registered_schemas() if s["name"] == "chromatic_script_inspect")["parameters"]
         holds = self.holds
 
         target = {"sceneId": "scene", "actorId": "actor"}

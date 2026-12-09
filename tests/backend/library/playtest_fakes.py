@@ -161,16 +161,11 @@ class PlaytestCase(unittest.TestCase):
         self.saved += paths
         return paths
 
-    def bind(self, check="T1", recording="artifacts/playtests/session-1", engine=None, **options):
-        return playtest.bind(
-            self.root,
-            engine or FakeEngine(),
-            check,
-            recording,
-            options.get("branch_id"),
-            options.get("to_action_index"),
-            options.get("expect"),
+    def bind(self, check="T1", recording="artifacts/playtests/session-1", engine=None, **item):
+        bindings, problems = playtest.bind_many(
+            self.root, engine or FakeEngine(), recording, [{"check": check, **item}], named=False
         )
+        return (bindings[0] if bindings else None), problems
 
     def play(self, engine, only=None):
         result, why = playtest_run.run(self.root, engine, self.save, only)

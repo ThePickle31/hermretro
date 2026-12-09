@@ -6,9 +6,4 @@ Front door: nothing is exported.
 
 __all__: list[str] = []
 
-EVENTS = {
-    "history.build_kept": (
-        "A successful build of a library game was kept as a snapshot; game=<library id, str>, "
-        "root=<the real project folder, pathlib.Path>"
-    ),
-}
+EVENTS: dict[str, str] = {}

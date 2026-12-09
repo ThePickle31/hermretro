@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from backend import setup
+from backend.setup import trees
 
 
 class FolderSizesTest(unittest.TestCase):
@@ -23,8 +24,8 @@ class FolderSizesTest(unittest.TestCase):
     def test_folder_bytes_counts_the_whole_tree_without_following_links(self):
         os.symlink(self.root / "downloads", self.root / "link")
         link = (self.root / "link").lstat().st_size
-        self.assertEqual(setup.folder_bytes(self.root), 127 + link)
-        self.assertEqual(setup.folder_bytes(self.root / "top.txt"), 4)
+        self.assertEqual(trees.folder_bytes(self.root), 127 + link)
+        self.assertEqual(trees.folder_bytes(self.root / "top.txt"), 4)
 
 
 if __name__ == "__main__":

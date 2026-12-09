@@ -11,11 +11,9 @@ const answered = data => ({ data, isFetching: false, isPending: false })
 const cli = state => ({ state, version: state === 'installed' ? '1.2.1' : null, terms: 'https://modretro.com/eula' })
 const status = (extra = {}) => ({
   ok: true,
-  platform: { system: 'linux', machine: 'x86_64', qualified: true },
   node: { found: true, version: '26.12.1', required: '22', ok: true },
   engine: { present: true, version: '2.0.0', verified: true },
   hardware_enabled: false,
-  project: null,
   profile: { name: 'hermretro', is_studio: true, studio: { installed: true } },
   deps: { toolchain_root: '~/.hermes/hermretro/.cache/toolchain', device_cli: cli('missing') },
   ...extra

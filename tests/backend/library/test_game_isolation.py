@@ -285,7 +285,6 @@ class OneGameInItsOwnFolder(unittest.TestCase):
 
     def test_the_activity_view_never_shows_another_chats_game(self):
         busy = Lane((PROFILE, "chat-b"))
-        busy.last_activity = 1.0
         self.broker.lanes[busy.owner] = busy
         self.assertEqual(self.broker.view_lane(PROFILE, ["side-chat"]), (None, None))
         self.assertEqual(self.broker.view_lane(PROFILE, ["chat-b"]), (busy, "chat"))

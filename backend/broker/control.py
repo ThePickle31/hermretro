@@ -101,9 +101,6 @@ class ControlMixin(InstallMixin):
                     "current_tool": lane.current_tool,
                     "preview_url": lane.preview_url,
                 },
-                "events": list(lane.activity)[-int(request.get("limit") or 40) :],
-                "frame": lane.last_frame,
-                "build": lane.last_build,
             }
         if op == "lane_status":
             # Read-only lookup for the desktop page: by conversation id, or by any runtime

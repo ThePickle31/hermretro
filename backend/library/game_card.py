@@ -32,10 +32,8 @@ from .game_cover import MAX_COVER_COLOURS as MAX_COVER_COLOURS  # public to tool
 from .game_cover import MAX_COVER_BYTES as MAX_COVER_BYTES  # public to tools.py's schema text
 from .game_cover import MIN_COVER_COLOURS as MIN_COVER_COLOURS  # public to tools.py's schema text
 from .game_cover import cover_data_url as cover_data_url  # public to the shelf
-from .game_cover import cover_problem as cover_problem  # public: backend/library/README.md
 
 CARD_FILE = "game.json"
-CARD_FILES = frozenset({CARD_FILE, COVER_FILE})
 # The game's own record folder (backend/library/layout.py), which also holds the lock every write to the folder's
 # card and layout files takes.
 RECORD_DIR = ".hermretro"
@@ -56,7 +54,6 @@ MAX_CONTROLS = 12
 MAX_BUTTON_CHARS = 20
 MAX_CONTROL_CHARS = 60
 TEXT_FIELDS = ("title", "tagline", "description", "about")
-REQUIRED = ("title", "tagline", "description", "genres", "cover")
 PLACEHOLDER = re.compile(r"\b(todo|tbd|tbc|lorem ipsum|placeholder|fill (this|me) in|coming soon)\b", re.I)
 
 

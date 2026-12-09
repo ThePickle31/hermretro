@@ -220,7 +220,7 @@ def delete(
             raise DeleteError(chosen["code"], REASONS[chosen["code"]])
         if not now["trash"]["ok"]:
             raise DeleteError("NO_TRASH", now["trash"]["error"])
-        edited = part == "source" and release.local_edits(root, upgrade=False) is True  # measured with its source
+        edited = part == "source" and release.local_edits(root) is True  # measured with its source
         facts = {"identity": layout.game_identity(root), "shared": shared(identifier, root, data), "edited": edited}
         moving = paths_for(root, part, own_slot(identifier, root, data))
         step("deleting")

@@ -7,7 +7,7 @@ An update reads the game under the path lock, releases it before running git, an
 game it was read against:
 
 1. **The baseline**, read under the shared library path lock (``baseline``): the registered root, library id, game id, source,
-   branch, mode, commit, and the edit check (``release.local_edits(upgrade=False)``, read only) with its digest.
+   branch, mode, commit, and the edit check (``release.local_edits``) with its digest.
 2. **A choice**: a game edited since it was installed ends at once in ``needsChoice`` with ``expect: {baseline,
    source, commit}``: for the shelf's Update the tip ``git ls-remote`` resolves, for a reviewed update the source and
    commit the user read. The choice's run installs exactly those (``SOURCE_MOVED`` otherwise); ``keep_mine`` changes
@@ -76,7 +76,7 @@ def baseline(root: Path, registry, record: dict) -> dict:
     Writes nothing."""
     return {
         **_selection(root, registry, record),
-        "edited": release.local_edits(root, upgrade=False) is True,
+        "edited": release.local_edits(root) is True,
         "digest": release.installed_digest(root, mode=record["mode"]),
     }
 

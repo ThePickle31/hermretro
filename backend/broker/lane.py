@@ -6,7 +6,6 @@ Stdlib only and no Hermes imports: the broker runs as `python -m backend.broker`
 
 from __future__ import annotations
 
-import collections
 import hashlib
 import json
 import os
@@ -92,13 +91,8 @@ class Lane:
         self.last_write = 0.0
         self.recording_until = 0.0  # monotonic: a recording a call started may run and save until then
         self.pending_notice: str | None = None
-        # What the desktop panel shows. Memory only: it describes this worker's life, nothing more.
-        self.activity: collections.deque = collections.deque(maxlen=80)
         self.current_tool: str | None = None
-        self.last_frame: dict | None = None
-        self.last_build: dict | None = None
         self.preview_url: str | None = None
-        self.last_activity = 0.0
         # Told about every finished call (the broker records the game library through it).
         self.observer: Callable[..., None] | None = None
 
@@ -120,52 +114,16 @@ class Lane:
     def remember(
         self,
         tool: str,
-        kind: str,
         result: dict,
-        seconds: float,
         arguments: dict | None = None,
         sources_before: str | None = None,
         direct_receipt: dict | None = None,
     ) -> None:
-        """Keep a short, display-only record of one finished call; the observer also gets ``sources_before`` (a
+        """Note one finished call: the preview's address, and the observer, which also gets ``sources_before`` (a
         build's source digest from before it started)."""
         structured = result.get("structuredContent")
         structured = structured if isinstance(structured, dict) else {}
         failed = bool(result.get("isError")) or structured.get("success") is False
-        now = time.time()
-        entry = {"t": now, "tool": tool, "kind": kind, "ok": not failed, "seconds": round(seconds, 2)}
-        for key in ("frame", "frames", "name"):
-            if isinstance(structured.get(key), (int, str)):
-                entry[key] = structured[key]
-        if failed:
-            message = structured.get("error") or next(
-                (b.get("text") for b in result.get("content") or [] if b.get("type") == "text"), ""
-            )
-            entry["error"] = str(message)[:240]
-        self.activity.append(entry)
-        self.last_activity = now
-        images = [b for b in result.get("content") or [] if b.get("type") == "image" and b.get("data")]
-        if images:
-            # A scaled contact sheet can be too large to keep: the frame moves on without a picture rather than
-            # showing the previous one as current.
-            image = images[-1]
-            self.last_frame = {
-                "t": now,
-                "tool": tool,
-                "frame": structured.get("frame"),
-                "mimeType": image.get("mimeType") or "image/png",
-                "data": image["data"] if len(image["data"]) < 400_000 else None,
-            }
-        if tool == "rom_build":
-            rom = structured.get("romPath") or structured.get("outputPath")
-            self.last_build = {
-                "t": now,
-                "ok": not failed,
-                "seconds": round(seconds, 1),
-                "rom": rom if isinstance(rom, str) else None,
-                "sha256": structured.get("romSha256") or structured.get("sha256"),
-                "error": entry.get("error"),
-            }
         if tool == "web_preview" and not failed and isinstance(structured.get("url"), str):
             self.preview_url = structured["url"]
         elif tool == "web_preview_close" and not failed and structured.get("closed") is not False:
@@ -237,8 +195,8 @@ class LaneMixin:
         return engine
 
     def view_lane(self, profile, ids) -> tuple[Lane | None, str | None]:
-        """The lane a desktop pane should show: the chat's own, or none. Never another chat's: its game, frame and
-        build belong to that chat."""
+        """The lane a desktop pane should show: the chat's own, or none. Never another chat's: its game belongs to
+        that chat."""
         ids = {value for value in ids or [] if isinstance(value, str) and value}
         with self.table_lock:
             mine = [lane for lane in self.lanes.values() if lane.owner[0] == profile]
@@ -299,7 +257,7 @@ class LaneMixin:
         if error is not None:
             self.trace(event="player_refresh_failed", owner_key=lane.key, error=error[:200], final=True)
             return {"ready": False, "error": error, "stale": previous is not None}
-        lane.remember("web_preview", "runtime", preview, time.time() - started)
+        lane.remember("web_preview", preview)
         url = preview["structuredContent"]["url"]
         moved = previous is not None and url != previous
         self.trace(

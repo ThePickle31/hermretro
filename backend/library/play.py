@@ -109,12 +109,6 @@ def verified(root: Path) -> dict | None:
     return None
 
 
-def shell_rom(root: Path) -> Path | None:
-    """Where ``verified``'s ROM is (its bytes may change after; read them with ``verified``)."""
-    found = verified(root)
-    return Path(root) / found["relative"] if found else None
-
-
 def no_shell_rom(root: Path) -> str:
     """Why the shell has no ROM to play for this game, for the player."""
     if rom_only_record(root) is not None:

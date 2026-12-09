@@ -14,7 +14,7 @@ from urllib.parse import urljoin
 
 from backend import library
 from backend.broker.engine import EngineProcess
-from backend.library import game_card, layout, licence
+from backend.library import game_card, layout, licence, project
 from backend.player.server import PlayerServer
 from backend.system import paths
 from tests.acceptance import build_output
@@ -38,7 +38,7 @@ def png_info(block: dict) -> dict:
 
 def played_hash(root: Path) -> str | None:
     """The SHA-256 of the ROM the playable copy in ``root``'s ``build/web`` plays."""
-    played = library.web_rom(root)
+    played = project.web_rom(root)
     return hashlib.sha256(played.read_bytes()).hexdigest() if played else None
 
 

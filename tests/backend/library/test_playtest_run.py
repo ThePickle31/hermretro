@@ -36,7 +36,7 @@ DENIED = {"ok": False, "dispatched": False, "denied": {"code": "LEASE_REQUIRED",
 class Runs(PlaytestCase):
     def test_every_bound_check_replays_on_the_games_rom(self):
         source = self.recording()
-        self.bind("T1", to_action_index=6)
+        self.bind("T1", toActionIndex=6)
         self.bind("T2")
         diverged = replayed("failed", status="diverged", problems=["Frame 140 (action 2) differs."])
         engine = FakeEngine(emulator_replay=[replayed(), diverged])
@@ -239,7 +239,7 @@ class Report(PlaytestCase):
         checks = {check["id"]: check for check in accepted["report"]["checks"]}
         self.assertEqual((checks["T1"]["playtest"]["result"], checks["T2"]["playtest"]["result"]), ("passed", "failed"))
         self.assertNotIn("playtest", checks["F1"])
-        self.bind("T2", to_action_index=2)  # bound again, on purpose: the failure was for the binding before
+        self.bind("T2", toActionIndex=2)  # bound again, on purpose: the failure was for the binding before
         self.assertTrue(self.report(T1="passed", T2="passed", F1="not run")["ok"])
 
     def test_a_check_the_run_could_not_judge_is_verified_with_evidence(self):

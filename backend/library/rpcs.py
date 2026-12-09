@@ -183,7 +183,7 @@ def rpc_games(ctx):
                 "pending": pending,
                 "demo": _demo_entry(),
                 "gamesDir": str(_games_dir_made()),
-                "device": {"hardwareEnabled": bool(ctx.get_config("hardware_enabled", False)), "skipped": False},
+                "device": {"hardwareEnabled": bool(ctx.get_config("hardware_enabled", False))},
             }
         except Exception as error:
             logger.exception("hermretro games failed")
