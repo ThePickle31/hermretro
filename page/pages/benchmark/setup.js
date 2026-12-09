@@ -18,26 +18,20 @@ export function Setup({ ctx, target, state, reread, show, runs }) {
   useEffect(() => kept.answered(state.setup, state.asked), [kept, state.setup, state.asked])
   useEffect(() => () => kept.flush(), [kept])
 
-  // A gateway from before the models (still running through an update) answers a setup without them and cannot
-  // keep them: the models wait for the gateway that can.
-  const models = 'models' in state.setup
-
   return [
     jsxs('div', {
       className: 'cs-bm-box',
       children: [
         jsx(PromptBox, { call: target.call, draft, kept, reread, show, state }, 'prompt'),
-        models
-          ? jsxs('div', {
-              className: 'cs-bm-foot',
-              children: [
-                jsx(ModelsBox, { call: target.call, catalog, ctx, draft, kept, reread, show, state, target }, 'models'),
-                jsx(EffortMenu, { effort: draft.effort, onChange: effort => kept.change({ effort }) }, 'effort'),
-                jsx('span', { className: 'cs-bm-grow' }, 'grow'),
-                jsx(RunBox, { change: starting, draft, runs, state }, 'run')
-              ]
-            }, 'foot')
-          : null
+        jsxs('div', {
+          className: 'cs-bm-foot',
+          children: [
+            jsx(ModelsBox, { call: target.call, catalog, ctx, draft, kept, reread, show, state, target }, 'models'),
+            jsx(EffortMenu, { effort: draft.effort, onChange: effort => kept.change({ effort }) }, 'effort'),
+            jsx('span', { className: 'cs-bm-grow' }, 'grow'),
+            jsx(RunBox, { change: starting, draft, runs, state }, 'run')
+          ]
+        }, 'foot')
       ]
     }, 'box'),
     draft.problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: draft.problem }, 'unsaved') : null,

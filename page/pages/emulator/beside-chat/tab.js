@@ -1,9 +1,9 @@
 import { Codicon, host, jsx, jsxs, useEffect, useQuery, useRef, useState, useValue } from '#sdk'
-import { callBackend, readGamesShelf } from '#app/backend.js'
+import { callBackend, callStudio } from '#app/backend.js'
 import { on } from '#app/events.js'
 import { DEMO_GAME, DEMO_ID, ID } from '#app/ids.js'
 import { RPC_PLAYER } from '#app/rpc.js'
-import { readSideBuildStatus } from '#app/player/build-status.js'
+import { readGameBuildStatus } from '#app/player/build-status.js'
 import { usePlayerQuery } from '#app/player/query.js'
 import { EmulatorBar } from '#pages/emulator/emulator-bar.js'
 import { OverPlayer } from '#pages/emulator/over-player.js'
@@ -107,7 +107,7 @@ function SideEmulator({ ctx, initialGame, paneId }) {
 
   const buildStatus = useQuery({
     queryKey: [ID, 'gameBuildStatus', 'side', gameId],
-    queryFn: () => readSideBuildStatus(gameId),
+    queryFn: () => readGameBuildStatus(callStudio, gameId),
     enabled: checking,
     refetchInterval: checking ? 5_000 : false,
     staleTime: 2_000,
@@ -115,40 +115,16 @@ function SideEmulator({ ctx, initialGame, paneId }) {
   })
   const lastCheck = useRef({ checking, tick })
   const gone = buildStatus.data?.code === 'NO_GAME'
-  const checkedMissing = buildStatus.data?.summary === true
 
   // A delete reads the game again at once (the tab also reads it whenever it becomes visible).
   useEffect(() => on('games.removed', removed => removed?.id === gameId && void buildStatus.refetch?.()), [gameId])
 
-  // A game gone from the library closes its tab, unless the shelf lists it as away while a change moves its folder.
+  // A game gone from the library closes its tab.
   useEffect(() => {
-    if (!gone) {
-      return undefined
-    }
-    if (checkedMissing && !buildStatus.isError && !buildStatus.isFetching) {
+    if (gone && !buildStatus.isError && !buildStatus.isFetching) {
       sideTabs.get(gameId)?.()
-      return undefined
     }
-    if (checkedMissing) {
-      return undefined
-    }
-
-    let stopped = false
-
-    readGamesShelf()
-      .then(shelf => {
-        const listed = shelf.games.some(item => item?.id === gameId) || (shelf.unavailable ?? []).includes(gameId)
-
-        if (!stopped && !listed) {
-          sideTabs.get(gameId)?.()
-        }
-      })
-      .catch(() => {})
-
-    return () => {
-      stopped = true
-    }
-  }, [gone, checkedMissing, buildStatus.isError, buildStatus.isFetching])
+  }, [gone, buildStatus.isError, buildStatus.isFetching])
 
   useEffect(() => {
     const previous = lastCheck.current

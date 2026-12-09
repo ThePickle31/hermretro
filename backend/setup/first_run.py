@@ -185,7 +185,7 @@ def _verified(report):
 def handler(ctx, doctor, ensure_broker):
     # Bind the answering studio gateway to the directory it served at plugin registration.
     route = None
-    if getattr(ctx, "profile_name", None) == STUDIO_PROFILE:
+    if ctx.profile_name == STUDIO_PROFILE:
         try:
             target = _target()
             route = (str(target), store.incarnation(target))

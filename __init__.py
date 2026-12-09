@@ -33,7 +33,7 @@ def register(ctx):
     # prompt section) exists only in the hermretro profile.
     for name, factory in declared.rpcs:
         ctx.register_rpc(name, factory(ctx))
-    profile = hermes_host.serving_profile(ctx)
+    profile = ctx.profile_name
     if studio_profile.is_studio(profile):
         _register_agent(ctx, declared)
     if profile == studio_profile.STUDIO_PROFILE:  # never another profile, even one opted in for development
@@ -55,10 +55,8 @@ def _register_agent(ctx, declared):
         ctx.register_skill(name, path)
     for name in declared.hook_names():
         ctx.register_hook(name, declared.hook(name, ctx))
-    register_section = getattr(ctx, "register_system_prompt_section", None)
-    if callable(register_section):
-        for name, text, options in declared.sections:
-            register_section(name, text, **options)
+    for name, text, options in declared.sections:
+        ctx.register_system_prompt_section(name, text, **options)
 
 
 def _refresh_studio():

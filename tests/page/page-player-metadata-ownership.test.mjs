@@ -15,12 +15,9 @@ await runScenario(async env => {
   const { frame, open, opens, fetchPlayer } = startPlayer(env)
   const routeB = { ...routeA, connectionId: 'B' }
   const buildRpc = 'plugin.hermretro.game_build_status'
-  const gamesRpc = 'plugin.hermretro.games'
-  const { id, title, source, webExport, web } = game
-  const build = { ok: true, game: { id, title, source, webExport, web } }
-  const shelf = { ok: true, games: [game] }
+  const { id } = game
+  const build = { ok: true, game }
   const removed = { ok: false, code: 'NO_GAME', summary: true }
-  const emptyShelf = { ok: true, games: [] }
   const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } })
   const options = key => ({ ...scenario.queries.findLast(query => query.key === key), queryFn: scenario.fns[key] })
   const trackCache = key => {
@@ -53,14 +50,11 @@ await runScenario(async env => {
       return complete
     }
     if (method === playerRpc) return open(route.connectionId)
-    if (method === gamesRpc || method === buildRpc) {
+    if (method === buildRpc) {
       readMethods.push([route.connectionId, method])
-      if (route === routeB && method === gamesRpc && pendingB) return pendingB.promise
-      const answer = route === routeA || bHasGame
-        ? method === gamesRpc ? shelf : build
-        : method === gamesRpc ? emptyShelf : removed
-      const pending = route === routeA && pendingA?.[method]
-      return pending ? pending.promise : answer
+      if (route === routeB && pendingB) return pendingB.promise
+      const pending = route === routeA && pendingA
+      return pending ? pending.promise : route === routeA || bHasGame ? build : removed
     }
     throw new Error('Unexpected routed request: ' + method)
   }
@@ -71,14 +65,11 @@ await runScenario(async env => {
   await render()
   await client.fetchQuery(options('gameBuildStatus'))
   await render()
-  await client.fetchQuery(options('games'))
-  await render()
   await fetchPlayer()
   const original = frame()
   assert.ok(original)
 
-  // The old build summary has no targeted artwork, so Emulator keeps both metadata observers active.
-  const metadata = ['games', 'gameBuildStatus'].map(key => {
+  const metadata = ['gameBuildStatus'].map(key => {
     const query = options(key)
     assert.ok(query.enabled)
     const observer = new QueryObserver(client, { ...query, refetchOnMount: false })
@@ -103,8 +94,8 @@ await runScenario(async env => {
     notice('overwrite-before-notify', 'install')
     await Promise.all(verifying())
   })
-  check('removal and overwrite before a rerender revalidate both metadata queries on A', () => {
-    assert.deepEqual(readMethods.slice(before), [['A', gamesRpc], ['A', buildRpc], ['A', gamesRpc], ['A', buildRpc]])
+  check('removal and overwrite before a rerender revalidate the build status on A', () => {
+    assert.deepEqual(readMethods.slice(before), [['A', buildRpc], ['A', buildRpc]])
   })
   await render()
   check('B saying NO_GAME would retire the pick, but its provisional transport never gets the reads', () => {
@@ -112,26 +103,23 @@ await runScenario(async env => {
     assert.deepEqual(opens, ['A'])
   })
 
-  pendingA = { [gamesRpc]: Promise.withResolvers(), [buildRpc]: Promise.withResolvers() }
+  pendingA = Promise.withResolvers()
   notice('held-across-confirmation')
   const stale = Promise.allSettled(verifying())
   bHasGame = true
   gateB.resolve(complete)
   const next = await replacing
   assert.equal(next.doctorTarget.route, routeB)
-  pendingA[gamesRpc].resolve(emptyShelf)
-  pendingA[buildRpc].resolve(removed)
+  pendingA.resolve(removed)
   const discarded = await stale
   check('A metadata settling after B confirms is cancelled before the next render', () => {
     assert.ok(discarded.every(result => result.status === 'rejected'))
-    assert.deepEqual(metadata.map(({ query }) => client.getQueryData(query.queryKey)), [shelf, build])
+    assert.deepEqual(metadata.map(({ query }) => client.getQueryData(query.queryKey)), [build])
     assert.ok(sameFrame())
   })
 
   await render()
   await client.fetchQuery(options('gameBuildStatus'))
-  await render()
-  await client.fetchQuery(options('games'))
   await render()
   await fetchPlayer()
   for (const entry of metadata) {
@@ -146,19 +134,19 @@ await runScenario(async env => {
   check('confirmed removal on B clears the selection and opens the demo once', () => {
     assert.ok(bFrame && frame() !== bFrame)
     assert.equal(scenario.storage.emulatorGame, null)
-    assert.deepEqual(readMethods.slice(-2), [['B', gamesRpc], ['B', buildRpc]])
+    assert.deepEqual(readMethods.slice(-1), [['B', buildRpc]])
     assert.deepEqual(opens, ['A', 'B', 'B'])
   })
 
-  const formerShelf = scenario.fns.games
+  const formerStatus = scenario.fns.gameBuildStatus
   pendingB = Promise.withResolvers()
-  const acrossVisit = formerShelf()
-  assert.deepEqual(readMethods.at(-1), ['B', gamesRpc])
+  const acrossVisit = formerStatus()
+  assert.deepEqual(readMethods.at(-1), ['B', buildRpc])
   await act(async () => { scenario.connectionId = 'C' })
-  pendingB.resolve(shelf)
+  pendingB.resolve(build)
   assert.equal(await acrossVisit, null)
   const calls = readMethods.length
-  assert.equal(await formerShelf(), null)
+  assert.equal(await formerStatus(), null)
   check('the former observer cannot dispatch or accept metadata after the host changes visits', () => {
     assert.equal(readMethods.length, calls)
   })

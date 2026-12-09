@@ -143,6 +143,14 @@ class Refusals(StoreCase):
     def test_a_setup_holding_null_is_unusable_not_absent(self):
         self.unusable("last-setup.json", "null")
 
+    def test_a_setup_without_models_is_unusable_and_never_replaced(self):
+        partial = {"version": store.SETUP_VERSION, "prompt": None, "text": "words", "effort": store.DEFAULT_EFFORT}
+        self.unusable("last-setup.json", json.dumps(partial))
+
+    def test_a_setup_of_an_older_version_is_unusable_whatever_it_holds(self):
+        whole = {"prompt": None, "text": "words", "models": [], "effort": store.DEFAULT_EFFORT}
+        self.unusable("last-setup.json", json.dumps({"version": 1, **whole}))
+
     def test_repeated_ids_or_names_are_refused(self):
         one = {"id": "0" * 16, "name": "One", "text": "a", "updated": 1}
         self.unusable("prompts.json", json.dumps({"version": 1, "prompts": [one, {**one, "name": "Two"}]}))
@@ -201,14 +209,6 @@ class Models(StoreCase):
         self.assertEqual(kept, {"prompt": None, "text": "more words", "models": [SOL], "effort": "low"})
         self.assertEqual(store.read()["setup"], kept)
         self.assertEqual(json.loads((self.folder / "last-setup.json").read_text(encoding="utf-8"))["version"], 2)
-
-    def test_a_setup_from_before_the_models_reads_with_defaults_and_is_not_rewritten_by_a_read(self):
-        self.folder.mkdir(parents=True)
-        old = json.dumps({"version": 1, "prompt": None, "text": "from before"})
-        (self.folder / "last-setup.json").write_text(old, encoding="utf-8")
-        self.assertEqual(store.read()["setup"], {"prompt": None, "text": "from before", "models": [], "effort": "high"})
-        self.assertEqual((self.folder / "last-setup.json").read_text(encoding="utf-8"), old)
-        self.assertEqual(store.save_setup(self.store, {"models": [OPUS]})["setup"]["text"], "from before")
 
     def test_the_prompt_and_its_text_are_saved_together(self):
         self.refused("INVALID", store.save_setup, self.store, {"text": "alone"})

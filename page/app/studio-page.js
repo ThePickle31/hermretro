@@ -31,7 +31,7 @@ import {
 import { createBuildPlayerVisit } from '#pages/index.js'
 import { usePlayerBridge } from '#shared/player/bridge.js'
 import { annotateGame, askAboutGame } from './player/capture.js'
-import { buildStatusUnsupported, readGameBuildStatus } from './player/build-status.js'
+import { readGameBuildStatus } from './player/build-status.js'
 import { useTitleScreen } from './player/title-screen.js'
 import { claimLive, releaseLive } from '#shared/player/live.js'
 import { EMULATOR_GAME, pickedGame, useMountedGame, usePlayerContinuity } from './player/continuity.js'
@@ -251,12 +251,8 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
     retry: false
   })
   const current = buildStatus.data?.game
-  const targetedImage = Boolean(current && 'imageVersion' in current)
-  const legacyStatus = buildStatusUnsupported(buildStatus.error)
-  const legacyAnswer = (current && !targetedImage) || (buildStatus.data?.code === 'NO_GAME' && !buildStatus.data.summary)
-  const usingShelf = page === 'games' || page === 'build' || (onEmulator && (legacyStatus || legacyAnswer))
   const { games, shelf, demo, gameList, catalogPick, seedPlay } = useGamesShelf({
-    enabled: actionsReady, showingGames: page === 'games', usingShelf: Boolean(usingShelf),
+    enabled: actionsReady, showingGames: page === 'games', usingShelf: page === 'games' || page === 'build',
     gamesProfile, metadataScope, readMetadata, selectedId: emu.id
   })
   useRemovedGames({
@@ -265,17 +261,12 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   })
   const libraryError = shelf.isError ? studioError(shelf.error, 'list your games') : null
   const picked = gameList.find(item => item.id === emu.id)
-  const unavailable = Array.isArray(games.data?.unavailable) && games.data.unavailable.includes(emu.id)
-  const shelfSettled = games.data?.ok === true && !games.isFetching && !games.isError
-  // A summary status checks for broker registration and game jobs itself. Older gateways need the shelf's answer.
   const missing = buildStatus.data?.code === 'NO_GAME' && !buildStatus.isFetching && !buildStatus.isError
   const removed = pickedLibraryGame && (running || retainingEmulator) && missing
-    && (buildStatus.data.summary === true || (shelfSettled && !picked && !unavailable))
   const selected = removed || emu.id === DEMO_ID || !emu.id
     ? demo
     : current ? { ...(catalogPick ?? picked), ...current } : catalogPick ?? picked ?? null
-  const game = useMountedGame({ frameRef: pageLive ? frameRef : null, target: playerTarget, profile: gamesProfile, selection: emu, game: selected,
-    absent: legacyStatus && shelfSettled && !picked && !unavailable })
+  const game = useMountedGame({ frameRef: pageLive ? frameRef : null, target: playerTarget, profile: gamesProfile, selection: emu, game: selected })
   const gameError = game ? null : buildStatus.isError ? studioError(buildStatus.error, 'read the game build') : libraryError
   // A picked game gone from the library is forgotten, so a different game made later in its folder (with the same
   // id) is never played here without a new Play.
@@ -317,8 +308,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
     target: playerTarget
   })
   const stageRef = useRef(null)
-  const shelfBuild = legacyStatus && !games.isError && games.data?.ok === true ? picked : null
-  const currentBuild = playableUpdate(buildStatus.isError ? shelfBuild : current, player.data)
+  const currentBuild = playableUpdate(buildStatus.isError ? null : current, player.data)
   const rebuilt = Boolean(pageLive && currentBuild && dismissed !== currentBuild)
 
   const showPlayerStage = running && !gated && (emuOpened || onEmulator)
@@ -330,8 +320,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const bridge = usePlayerBridge({ ctx, frameKey, frameRef, onAnnotate: data => annotateGame(ctx, game, data, canUseBackend), visible: playerVisible })
   const ask = () => askAboutGame(ctx, game, bridge.snap, canUseBackend)
 
-  const legacyArtwork = (legacyStatus || legacyAnswer) && shelfSettled && !unavailable ? picked : null
-  const artwork = targetedImage && !legacyStatus ? (buildStatus.isError ? null : current) : legacyArtwork
+  const artwork = buildStatus.isError ? null : current
   const image = useGameImage(artwork, actionsReady && onEmulator && pageLive)
   const thumbnailGame = actionsReady && onEmulator && pageLive && artwork?.id === game?.id && image && !image.thumb ? artwork?.id : null
   const playing = playerVisible && bridge.frame.ready && !bridge.frame.paused

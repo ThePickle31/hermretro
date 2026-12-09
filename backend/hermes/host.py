@@ -51,15 +51,8 @@ def _profile_identity() -> str:
     return str(_data_dir().resolve())
 
 
-def serving_profile(ctx) -> str:
-    try:
-        return ctx.profile_name
-    except Exception:  # an older Hermes without it: the plugin's data folder names the profile
-        return profiles.profile_name(_data_dir().parents[1])
-
-
 def serves_studio(ctx) -> bool:
-    return profiles.is_studio(serving_profile(ctx))
+    return profiles.is_studio(ctx.profile_name)
 
 
 def _attach_images() -> bool:

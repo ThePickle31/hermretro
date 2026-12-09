@@ -6,9 +6,8 @@ import { RPC_BENCHMARK_SETUP_SAVE } from '#app/rpc.js'
 export const DRAFT_SAVE_AFTER_MS = 600
 // A save answered with one of these is the last sent until the store is read again.
 const REFUSED = new Set(['STORE_CHANGED', 'FLAG_OFF'])
-// The fields saved together, and whether an answered setup holds a group as it was sent. A gateway from before the
-// models answers a setup without them: that group was not kept. (The store may answer no prompt for one that is
-// gone, so the prompt's group goes by its text.)
+// The fields saved together, and whether an answered setup holds a group as it was sent. (The store may answer no
+// prompt for one that is gone, so the prompt's group goes by its text.)
 const GROUPS = {
   prompt: { fields: ['prompt', 'text'], kept: (setup, sent) => setup.text === sent.text },
   models: { fields: ['models'], kept: (setup, sent) => JSON.stringify(setup.models) === JSON.stringify(sent.models) },
@@ -76,8 +75,8 @@ function makeDraft(store, setup) {
 
       if (answer?.ok) {
         problem = null
-        // A group the answered setup does not hold as sent was not kept (a gateway from before it).
-        again = groups.filter(group => !GROUPS[group].fields.every(field => field in answer.setup) || !GROUPS[group].kept(answer.setup, sent))
+        // A group the answered setup does not hold as sent was not kept.
+        again = groups.filter(group => !GROUPS[group].kept(answer.setup, sent))
         const had = taken
         refresh(Object.fromEntries(Object.entries(answer.setup).filter(([field]) => !groups.includes(groupOf(field)))))
         alone = taken === had ? alone : Date.now()

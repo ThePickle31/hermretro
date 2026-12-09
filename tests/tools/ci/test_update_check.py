@@ -192,6 +192,21 @@ class KeptGateway(unittest.TestCase):
         self.assertEqual(gateway.broker_pid, 9)
 
 
+class StartingPoint(unittest.TestCase):
+    def test_a_ref_without_backend_stops_before_anything_is_installed(self):
+        asked = []
+
+        def git_without_backend(*args, cwd=None):
+            asked.append(args[0])
+            return "" if args[0] == "ls-tree" else "c0ffee"
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(update_check, "_git", git_without_backend):
+            with self.assertRaises(SystemExit) as stopped:
+                update_check.update(mock.Mock(update_from="v0.0.5"), [], Path(tmp), Path(tmp))
+        self.assertEqual(asked, ["rev-parse", "ls-tree"])
+        self.assertIn("FIX: pass v0.0.8 or a newer REF", str(stopped.exception))
+
+
 class FailedDrive(unittest.TestCase):
     """A drive's doctor call can fail after starting a broker: the drive names it, and the check stops it too."""
 

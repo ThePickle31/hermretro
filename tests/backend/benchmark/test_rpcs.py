@@ -76,9 +76,8 @@ class BenchmarkRpcs(unittest.TestCase):
         pair = {"provider": "anthropic", "model": "claude-opus-5-5"}
         kept = rpcs.rpc_benchmark_setup_save(CTX)({"store": state["store"], "models": [pair], "effort": "max"})
         self.assertEqual((kept["setup"]["models"], kept["setup"]["effort"]), ([pair], "max"))
-        # A page from before the models names the prompt alone: the models stay.
-        older = rpcs.rpc_benchmark_setup_save(CTX)({"store": state["store"], "prompt": None, "text": "words"})
-        self.assertEqual((older["setup"]["text"], older["setup"]["models"]), ("words", [pair]))
+        prompt_alone = rpcs.rpc_benchmark_setup_save(CTX)({"store": state["store"], "prompt": None, "text": "words"})
+        self.assertEqual((prompt_alone["setup"]["text"], prompt_alone["setup"]["models"]), ("words", [pair]))
         saved = rpcs.rpc_benchmark_lineup_save(CTX)(
             {"store": state["store"], "id": None, "name": "One", "models": [pair]}
         )

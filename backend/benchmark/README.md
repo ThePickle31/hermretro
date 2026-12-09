@@ -39,7 +39,7 @@ again (`plugin.hermretro.benchmark` `{ reset: true }`, sent by the reset's RPC):
   sets of models saved by name.
 - `last-setup.json`: `{ "version": 2, "prompt": <a prompt id or null>, "text", "models": [{ "provider", "model" }],
   "effort" }`: the prompt chosen, the text in the box, the models in the order picked and the effort a batch asks
-  for. Version 1 (before the models) reads as no models and effort `high`.
+  for.
 
 A model is the pair Hermes's catalog (`model.options`) names: the provider's slug and the model's id, kept as given
 and never checked against Hermes (a pair may name a provider that is signed out: the page marks it, and the runner

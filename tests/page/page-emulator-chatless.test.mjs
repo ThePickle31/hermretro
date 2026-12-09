@@ -66,8 +66,7 @@ await runScenario(async helpers => {
   await side.rerender()
   check('once its ROM is gone its player is read again', () => { assert.notEqual(playerKeys().at(-1), before) })
 
-  listed = [games[0]]
-  status = { ok: false, code: 'NO_GAME', error: 'Unknown game.' }
+  status = { ok: false, code: 'NO_GAME', error: 'Unknown game.', summary: true }
   await side.rerender()
   await settle()
   check('a game gone from the library closes its tab', () => { assert.ok(scenario.workspaces[0].closed) })

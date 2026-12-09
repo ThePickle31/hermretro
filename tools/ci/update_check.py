@@ -55,6 +55,10 @@ def update(args, hermes: list[str], tmp: Path, root: Path) -> int:
     started = time.monotonic()
     ref = latest_release() if args.update_from == "latest-release" else args.update_from
     old = _git("rev-parse", "--verify", f"{ref}^{{commit}}")
+    if not _git("ls-tree", old, "backend/system/paths.py"):
+        raise SystemExit(
+            f"{ref} has no backend/ folder: the update check starts from v0.0.8\nFIX: pass v0.0.8 or a newer REF"
+        )
     new = _git("rev-parse", "HEAD")
     if _git("merge-base", old, new) != old:
         raise SystemExit(
@@ -86,10 +90,9 @@ def update(args, hermes: list[str], tmp: Path, root: Path) -> int:
         # the steps up to the new drive can outlast: a broker gone by itself proves no replacement. An open,
         # silent connection holds it (an idle exit waits for none) until the new drive has replaced it.
         held = hold_open(before["broker_socket"])
-        # A gateway of the old version that Hermes has not restarted. Only a published release's with the backend/
-        # layout: their handshake rule never changes (fingerprint.release_fingerprint), while one between releases may
-        # not match the next, and one from before backend/ reads adapter/, which the update removes.
-        if _stable_release(old) and _git("ls-tree", old, "backend/system/paths.py"):
+        # A gateway of the old version that Hermes has not restarted. Only a published release's: their handshake
+        # rule never changes (fingerprint.release_fingerprint), while one between releases may not match the next.
+        if _stable_release(old):
             kept = OldGateway(args, tmp, root, fix)
             kept.wait_ready()
         run(studio, "plugins", "enable", "hermretro")  # what the page's studio_profile RPC runs in the profile
@@ -102,9 +105,8 @@ def update(args, hermes: list[str], tmp: Path, root: Path) -> int:
             )
 
         # Bytecode of the old modules, as a Python that writes it leaves: git keeps the ignored files of folders
-        # the update removes, so the new code must load (and the next update work) with them around. Not for
-        # adapter/: with that folder gone, the release's broker fails its own handshake, the harder case.
-        compile_all = [sys.executable, "-m", "compileall", "-q", "-x", "/(engine|adapter)/", str(plugin)]
+        # the update removes, so the new code must load (and the next update work) with them around.
+        compile_all = [sys.executable, "-m", "compileall", "-q", "-x", "/engine/", str(plugin)]
         subprocess.run(compile_all, capture_output=True, timeout=300)
 
         _git("push", "--quiet", "--no-verify", str(origin), f"{new}:refs/heads/main")

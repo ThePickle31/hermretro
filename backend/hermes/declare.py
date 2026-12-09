@@ -44,7 +44,7 @@ def hook(name: str, *, needs_ctx: bool = False):
 
 
 def section(name: str, text: str, **options) -> None:
-    """Registered with ``ctx.register_system_prompt_section`` when Hermes has it."""
+    """Registered with ``ctx.register_system_prompt_section``."""
     _record(("section", name, text, options))
 
 

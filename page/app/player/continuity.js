@@ -17,7 +17,7 @@ export function pickedGame(ctx) {
 }
 
 /** The same mounted library game can wait for metadata from a newly adopted profile. */
-export function useMountedGame({ frameRef, target, profile, selection, game, absent }) {
+export function useMountedGame({ frameRef, target, profile, selection, game }) {
   const mounted = useRef(null)
   const last = mounted.current
   const sameGame = last && last.frame === frameRef?.current && last.target === target && last.selection === selection
@@ -26,12 +26,12 @@ export function useMountedGame({ frameRef, target, profile, selection, game, abs
     const frame = frameRef?.current
     if (frame && game && game.id === selection.id) {
       mounted.current = { frame, target, profile, selection, game }
-    } else if (!frame || !sameGame || absent) {
+    } else if (!frame || !sameGame) {
       mounted.current = null
     }
   })
 
-  return game ?? (sameGame && last.profile !== profile && !absent ? last.game : null)
+  return game ?? (sameGame && last.profile !== profile ? last.game : null)
 }
 
 function playerBackend(owner, target) {
