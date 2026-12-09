@@ -1,8 +1,4 @@
-"""Preparing the machine and the studio profile: the toolchain install and its progress, removing downloads,
-ModRetro's CLI (the chromatic_studio_device_cli tool and its approval), the hermretro profile, and the
-Setup page RPCs.
-
-Front door: what other features may use. Standard library only (the broker imports it): rpcs.py, tools.py,
+"""Front door: what other features may use. Standard library only (the broker imports it): rpcs.py, tools.py,
 hooks.py and studio_profile.py are never imported from here.
 """
 

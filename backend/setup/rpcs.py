@@ -1,7 +1,3 @@
-"""The Setup page's RPCs: status, doctor, studio_profile, install, remove_tools, releases, and the factory reset's
-reset_plan and reset (reset_rpcs.py). Declared with
-@rpc; registered in this order (backend/hermes/declare.py)."""
-
 from __future__ import annotations
 
 import time
@@ -31,10 +27,9 @@ from . import (
 from . import reset_rpcs as _reset_rpcs_mod
 from .broker_stop import BROKER_STOP_WAIT, broker_lock, broker_stopped
 
-logger = host.logger  # one logger for the Hermes side of the backend,
+logger = host.logger
 
-# Shared helpers (the data folder, the profile, the library, the broker client) stay in backend.hermes.host and are
-# looked up there at call time, so one patch of host.<name> reaches every module.
+# host's helpers are looked up at call time, so one patch of host.<name> reaches every module.
 
 _COMPONENT_LABELS = {
     "node": "Node.js",
@@ -174,8 +169,6 @@ def rpc_doctor(ctx, *, first_run=False):
 
 @rpc("studio_profile")
 def rpc_studio_profile(ctx):
-    """Create or repair the dedicated studio profile."""
-
     def finish(params, **_kwargs):
         try:
             return studio_profile.finish(host._data_dir().parents[1], create=(params or {}).get("create") is True)
@@ -190,8 +183,6 @@ def rpc_studio_profile(ctx):
 
 @rpc("studio_claude_sign_in")
 def rpc_studio_claude_sign_in(ctx):
-    """Sign the studio profile in to Claude with a login of its own, in the browser (DirectSDK only)."""
-
     def sign_in(params, **_kwargs):
         try:
             return studio_providers.sign_in_to_claude(host._data_dir().parents[1])
@@ -257,9 +248,8 @@ def _valid_install(install, *, starting: bool = False) -> bool:
 
 @rpc("install")
 def rpc_install(ctx):
-    """The page's own toolchain install: ``{"action": "status"}`` (passive, never starts the broker),
-    ``prepare_start`` (issue an admission deadline), ``start_admitted`` or ``cancel`` for a named run.
-    Status can confirm a named admission expired before the status was read."""
+    """``status`` is passive and never starts the broker; it can confirm a named admission expired before the status
+    was read."""
 
     def install(params, **_kwargs):
         answer = {}
@@ -403,8 +393,8 @@ def rpc_install(ctx):
 
 @rpc("remove_tools")
 def rpc_remove_tools(ctx):
-    """Delete the downloaded tools (Setup's "Remove downloaded tools"). Stops an idle broker first; refused while
-    a game's chat has a live worker or an install runs. Games and the library are not touched."""
+    """Stops an idle broker first; refused while a game's chat has a live worker or an install runs. Games and the
+    library are not touched."""
 
     def remove(params, **_kwargs):
         try:
@@ -425,8 +415,6 @@ def rpc_remove_tools(ctx):
 
 @rpc("releases")
 def rpc_releases(ctx):
-    """hermretro's published releases and what each changed, for the page's update card (releases.py)."""
-
     def answer(params, **_kwargs):
         return releases.latest()
 
@@ -435,11 +423,9 @@ def rpc_releases(ctx):
 
 @rpc("reset_plan")
 def rpc_reset_plan(ctx):
-    """What each part of hermretro's data holds, for the factory reset's choices (reset.py)."""
     return _reset_rpcs_mod.rpc_reset_plan(ctx)
 
 
 @rpc("reset")
 def rpc_reset(ctx):
-    """One step of the factory reset: stop the broker (``part`` stop) or delete one part (reset.py)."""
     return _reset_rpcs_mod.rpc_reset(ctx)

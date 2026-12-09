@@ -1,6 +1,4 @@
-"""Keeping a finished studio profile on the installing profile's providers after setup, and its Claude sign-in.
-
-Setup itself syncs while it configures the profile (studio_profile._configure); this runs the same sync later, in the
+"""Setup itself syncs while it configures the profile (studio_profile._configure); this runs the same sync later, in the
 background, whenever the installing profile changed (provider_sync.is_current), from either profile's side.
 """
 
@@ -89,7 +87,6 @@ def _sync_locked(source: Path, studio: Path) -> None:
 
 
 def sign_in_to_claude(home: Path) -> dict:
-    """Give the studio profile a Claude login of its own (claude_login.sign_in) and select it."""
     found = _studio_for(home)  # the login is the studio's own: the installing profile need not be there any more
     if found is None:
         raise studio_profile.StudioProfileError("NOT_CREATED", "The hermretro profile has not been created yet.")

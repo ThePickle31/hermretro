@@ -1,10 +1,3 @@
-"""The page's own toolchain install: what gets downloaded, and how far the install has got.
-
-The broker runs the engine's ``toolchain_prepare`` itself (no chat, no model) when the desktop page
-asks; this module describes the downloads beforehand and reads the engine's own run record while it
-works. Stdlib only; no Hermes imports.
-"""
-
 from __future__ import annotations
 
 import json
@@ -104,8 +97,7 @@ def manifest() -> dict:
 
 
 def download_bytes(root: Path) -> int:
-    """Bytes under a toolchain root's ``downloads/`` and ``cache/`` only (what an install adds while it runs; the
-    whole folder is ``trees.folder_bytes``). Cheap enough to call every poll (a few thousand files)."""
+    """Cheap enough to call every poll (a few thousand files)."""
     total = 0
     stack = [root / name for name in _DOWNLOAD_DIRS]
     while stack:
@@ -126,7 +118,6 @@ def download_bytes(root: Path) -> int:
 
 
 def _checks(component: dict) -> list[dict]:
-    """The checksum lines a finished component proves: archive name and its verified SHA-256."""
     provenance = component.get("provenance")
     if not isinstance(provenance, dict):
         return []
@@ -165,7 +156,6 @@ def _checks(component: dict) -> list[dict]:
 
 
 def read_run(root: Path, since: float | None = None) -> dict | None:
-    """The engine's record of the current (or last) setup run, reduced to what the page shows."""
     try:
         path = root / "last-run.json"
         if since is not None and path.stat().st_mtime < since - 2:
@@ -196,7 +186,6 @@ def read_run(root: Path, since: float | None = None) -> dict | None:
 
 
 def progress(state: dict, root: Path) -> dict:
-    """Merge the broker's install state with the engine's run record and bytes on disk."""
     answer = {**state}
     started = state.get("started_at")
     run = read_run(root, since=started) if started else None

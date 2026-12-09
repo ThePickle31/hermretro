@@ -1,5 +1,4 @@
-"""Whole file trees in hermretro's folders: how many bytes one holds, and deleting one. Links are counted and
-deleted as themselves, never followed. Stdlib only."""
+"""Links are counted and deleted as themselves, never followed."""
 
 from __future__ import annotations
 
@@ -31,7 +30,6 @@ def remove_tree(path: Path) -> None:
 
 
 def folder_bytes(path: Path) -> int:
-    """Bytes in a whole file or folder tree (links counted as themselves, never followed)."""
     if path.is_symlink() or path.is_file():
         return path.lstat().st_size
     return sum(child.lstat().st_size for child in path.rglob("*") if not child.is_dir() or child.is_symlink())

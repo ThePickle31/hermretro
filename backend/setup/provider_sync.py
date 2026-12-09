@@ -1,9 +1,5 @@
-"""Keeps the studio profile on the model providers of the profile hermretro was installed into.
-
-Hermes copies the installing profile's .env and model once, when setup makes the studio profile, and shares its
-logins (auth.json). This adds what that leaves out and keeps it current: the provider routes (main model, providers,
-fallbacks, the subagent and auxiliary routes), the provider plugins' settings, the providers' keys in .env, and the
-Claude login DirectSDK needs (claude_login.py).
+"""Hermes copies the installing profile's .env and model once, when setup makes the studio profile, and shares its
+logins (auth.json); this copies what that leaves out and keeps it current.
 
 Each unit (a whole section, or one route's fields) is copied as a whole, so a route never mixes the two profiles'
 providers. A unit is the sync's while the studio profile still has exactly what the sync last left there (or nothing):
@@ -55,7 +51,6 @@ def _route(section, fields) -> dict | None:
 
 
 def _units(config: dict, plugins: list[str]) -> dict[str, dict]:
-    """``{unit name: {"kind", "path", "value"}}``: what a profile's config holds of each provider unit."""
     units = {}
     for section in SECTIONS:
         units[section] = {"kind": "section", "path": section, "value": config.get(section) or None}
@@ -74,7 +69,6 @@ def _units(config: dict, plugins: list[str]) -> dict[str, dict]:
 
 
 def _env_names(value) -> set[str]:
-    """Every .env name a copied unit reads its key from."""
     names = set(_ENV_REFERENCE.findall(json.dumps(value)))
 
     def walk(item):
@@ -142,7 +136,6 @@ def stamp(source: Path) -> list:
 
 
 def is_current(source: Path, studio: Path) -> bool:
-    """Whether nothing changed in the installing profile since the last sync."""
     return _read_record(studio).get("stamp") == stamp(source)
 
 
@@ -155,8 +148,7 @@ class _Sync:
         self.changed, self.kept = [], []
 
     def offer(self, name: str, wanted, current, write: Callable, reread: Callable) -> None:
-        """Make the studio's ``current`` the installing profile's ``wanted`` while the unit is the sync's.
-        ``reread()`` answers what the studio holds afterwards: Hermes may adjust a value as it writes it."""
+        """``reread()`` answers what the studio holds afterwards: Hermes may adjust a value as it writes it."""
         mine = self.owned.get(name)
         if mine is not None and mine != _digest(current):
             self.kept.append(name)  # changed in the studio profile itself: the user's
@@ -186,9 +178,8 @@ def sync(
     environ=os.environ,
     login_options: dict | None = None,
 ) -> dict:
-    """Bring the studio profile in line with ``source``. ``run(*arguments)`` runs one Hermes command in the studio
-    profile; ``plugins`` are the provider plugins both profiles have on. Answers the unit names it changed and kept
-    (never a value) and the Claude login's state."""
+    """``run(*arguments)`` runs one Hermes command in the studio profile; ``plugins`` are the provider plugins both
+    profiles have on. Answers the unit names it changed and kept (never a value) and the Claude login's state."""
     marks = stamp(source)  # before reading, so a change made meanwhile is synced next time
     read_config, read_env = hermes_api.read_profile_config, hermes_api.read_profile_env
     source_config, source_env = read_config(source), read_env(source)

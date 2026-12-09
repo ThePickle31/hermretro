@@ -1,5 +1,4 @@
-"""The factory reset's RPCs (declared in rpcs.py): `reset_plan` (what each part holds) and `reset` (stop the broker,
-or delete one part). The page runs the parts one call at a time, so it can show each step."""
+"""The page runs the factory reset's parts one call at a time, so it can show each step."""
 
 from __future__ import annotations
 

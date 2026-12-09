@@ -1,6 +1,4 @@
-"""The studio profile's Claude login, for the Claude Subscription DirectSDK provider plugin.
-
-DirectSDK runs Claude Code, which keeps its login in a config directory: ``<dir>/.credentials.json`` on Linux, a
+"""DirectSDK runs Claude Code, which keeps its login in a config directory: ``<dir>/.credentials.json`` on Linux, a
 Keychain entry on macOS. The plugin refuses a profile other than the one Hermes was started for unless that profile
 names its own login (its ``claude_config_dir`` setting, or ``CLAUDE_CODE_OAUTH_TOKEN`` in its .env), so the studio
 profile is given the login of the profile hermretro was installed into (``inherited_dir``).
@@ -42,7 +40,6 @@ _NOT_THIS_LOGIN = (
     "CLAUDE_CODE_USE_VERTEX",
     "CLAUDE_CODE_USE_FOUNDRY",
 )
-# The studio's own login folder, made by sign_in.
 OWN_DIR = "claude"
 _SIGN_IN_SECONDS = 600
 # The Setup page asks for the status often; Claude Code is asked at most this often per login.
@@ -99,7 +96,6 @@ def _environment(*, token: str | None = None, folder: str | None = None) -> dict
 def logged_in(
     *, token: str | None = None, folder: str | None = None, run=subprocess.run, command=claude_command
 ) -> bool:
-    """Whether Claude Code has a subscription login with this token or in this folder (`claude auth status`)."""
     key = (hashlib.sha256((token or "").encode("utf-8")).hexdigest(), folder)
     cached = _checked.get(key)
     if cached is not None and time.monotonic() - cached[0] < _CHECK_SECONDS:
@@ -125,7 +121,6 @@ def logged_in(
 
 
 def status(config: dict, env: dict, *, check=None) -> dict:
-    """For the page: whether the studio profile can sign in to Claude, and how."""
     token = (env.get(TOKEN) or "").strip() or None
     folder = setting(config)
     if not token and not folder:
@@ -135,7 +130,6 @@ def status(config: dict, env: dict, *, check=None) -> dict:
 
 
 def state(studio_home: Path) -> dict | None:
-    """``status`` of the studio profile when it uses DirectSDK; None when it does not, or with no Hermes to read it."""
     try:
         config = hermes_api.read_profile_config(studio_home)
         if not uses_plugin(config):
@@ -146,8 +140,6 @@ def state(studio_home: Path) -> dict | None:
 
 
 def sign_in(studio_home: Path, *, run=subprocess.run, command=claude_command, check=None) -> str:
-    """Make the studio profile a Claude login of its own: Claude Code's sign-in, in the browser, into the studio's own
-    folder. Answers the folder; raises ``SignInError`` when there is no login afterwards."""
     executable = command()
     if executable is None:
         raise SignInError("CLAUDE_NOT_FOUND", "Claude Code is not installed, so there is nothing to sign in with.")

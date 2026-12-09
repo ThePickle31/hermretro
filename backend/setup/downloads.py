@@ -1,6 +1,3 @@
-"""Emptying hermretro's download folder ``<hermretro home>/.cache``: Setup's "remove the tools" and the factory reset's
-toolchain part. Stdlib only."""
-
 from __future__ import annotations
 
 import os
@@ -14,10 +11,9 @@ from .trees import folder_bytes, remove_tree
 
 
 def remove_downloads() -> dict:
-    """Empty hermretro's download folder ``<hermretro home>/.cache`` (toolchain, prepared engine with ModRetro's
-    CLI, receipts). Games and the library are elsewhere and untouched; links inside are removed, never followed.
-    The caller holds the broker's election lock, so no broker or worker runs from it meanwhile. Refused when the
-    location was configured by hand, since that folder is the user's."""
+    """Games and the library are elsewhere and untouched; links inside are removed, never followed. The caller holds
+    the broker's election lock, so no broker or worker runs from it meanwhile. Refused when the location was
+    configured by hand, since that folder is the user's."""
     if os.environ.get("HERMRETRO_DEPS_ROOT") or os.environ.get("GB_STUDIO_SETUP_ROOT"):
         raise provision.ProvisionError(
             "CUSTOM_LOCATION",

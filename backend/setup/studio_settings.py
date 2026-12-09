@@ -1,6 +1,4 @@
-"""What the plugin sets in the studio profile's config, and whether each is still the plugin's to set.
-
-The profile's marker records what setup gave it. A setting the profile still has as given follows each release (when
+"""The profile's marker records what setup gave it. A setting the profile still has as given follows each release (when
 the plugin registers in the profile, and on repair); one changed in the profile since is the user's and stays.
 """
 
@@ -58,9 +56,8 @@ def compaction_cap_due(compression) -> bool:
 
 
 def refresh_compaction_cap(profile_home: Path) -> bool:
-    """Set the compaction cap in the studio profile's config where ``compaction_cap_due``, so the profile gets each
-    release's cap however the plugin was updated, as ``studio_profile.refresh_soul`` does the SOUL. Answers whether it
-    was written."""
+    """So the profile gets each release's cap however the plugin was updated, as ``studio_profile.refresh_soul`` does
+    the SOUL."""
     return _update_config(
         profile_home,
         lambda config: (
@@ -132,8 +129,6 @@ def turn_limit_due(config: dict) -> bool:
 
 
 def refresh_turn_limit(profile_home: Path) -> bool:
-    """Remove the turn limit an earlier release seeded from the studio profile's config, as ``refresh_compaction_cap``
-    replaces the cap. Answers whether it was removed."""
     return _update_config(profile_home, lambda config: {"agent.max_turns": None} if turn_limit_due(config) else {})
 
 

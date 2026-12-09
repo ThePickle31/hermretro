@@ -1,6 +1,3 @@
-"""Setup's Hermes hook: downloading ModRetro's CLI (``chromatic_studio_device_cli`` install) goes through
-Hermes's approval prompt. Chained after the Hermes layer's own ``pre_tool_call`` (hardware approvals)."""
-
 from __future__ import annotations
 
 from .. import benchmark

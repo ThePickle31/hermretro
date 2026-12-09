@@ -1,4 +1,4 @@
-"""The first-run RPC. Opening the plugin needs only the passive status projection."""
+"""Opening the plugin needs only the passive status projection."""
 
 from __future__ import annotations
 
@@ -93,7 +93,6 @@ def _existing_profile(target: Path, deletion, identity, evidence: dict) -> str:
 
 
 def _names(record, profile):
-    """Whether the record names the profile and deletion marker read now (``file_identity.same``)."""
     return file_identity.same(record["profile"], profile["profile"]) and file_identity.same(
         record["deletion"], profile["deletion"]
     )
@@ -148,7 +147,7 @@ def _new_record(target, profile, *, legacy):
 
 
 def pause_tool_repair():
-    """Remember deliberate removal, including an owned studio that predates first-run records."""
+    """Includes an owned studio that predates first-run records."""
     legacy = None
     if store.read() is None:
         try:
