@@ -1,6 +1,3 @@
-// engine/src/world/world-script-graph.js: the graph of what each script reads, writes, calls and shows, for the example
-// game and for the crafted project (crafted-project.mjs), which reaches every kind of event the graph reads. Each graph
-// is compared, as it is returned, with its expected copy in tests/engine/world-script-graph/ (expected.mjs).
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";

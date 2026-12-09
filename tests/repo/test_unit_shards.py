@@ -1,8 +1,3 @@
-"""tools/py/unit_shards.py: check.py unit runs the suite as several processes at once. Every test module runs in
-exactly one of them, the dev CLI suite keeps its own (its package puts its modules on one thread pool), and
-modules are dealt by recorded time so no process is left with most of the work.
-"""
-
 import json
 import subprocess
 import sys

@@ -1,4 +1,3 @@
-// A turn keeps its key when what came before it changes (page/pages/build/transcript/turns.js).
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { registerAliases } from './aliases.mjs'

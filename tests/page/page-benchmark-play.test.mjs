@@ -1,7 +1,4 @@
-// Play on the Benchmark page: offered only for a run whose game can be played, its frame is the URL `benchmark_play`
-// answers (never the library's player, and asked by Play alone), a frame that does not start in time or loads a page
-// that is not the player says so and Play asks again, a run
-// without a game shows why, and going back leaves the batch as it was.
+// Play on the Benchmark page: its frame is the URL `benchmark_play` answers, never the library's player.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

@@ -1,4 +1,3 @@
-// The SDK stand-in's react-query surface (tests/page/sdk-stub.mjs): the query client's cache.
 import assert from 'node:assert/strict'
 import { registerAliases } from './aliases.mjs'
 import test from 'node:test'

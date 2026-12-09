@@ -1,7 +1,3 @@
-// engine/src/emulator/emulator.js: what the emulator's inspection, recording review and clip tools check before they
-// ask the worker, and what they send it when the checks pass (an inspection with a worker running, as in play). Each call's outcome (the refusal, or the request as it
-// reached the stand-in worker, emulator-fixture.mjs) is compared with its expected copy in
-// tests/engine/emulator-checks/ (expected.mjs).
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -25,7 +21,6 @@ async function outcome(call, root) {
   return JSON.parse(JSON.stringify(result).split(JSON.stringify(root).slice(1, -1)).join("<root>"));
 }
 
-/** Every case's outcome as JSON, a case a line. */
 async function listed(cases, root) {
   const lines = [];
   for (const [name, call] of cases) lines.push(`${JSON.stringify(name)}: ${JSON.stringify(await outcome(call, root))}`);

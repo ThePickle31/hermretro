@@ -3,8 +3,6 @@
 Every location is computed at run time (backend/system/paths.py), so the plugin works for any user on Linux and
 macOS. A hard-coded home folder, user id or a maintainer's machine or profile name works only on one computer and
 leaks who built it. Test fixtures use the neutral users ``u`` and ``you``.
-
-Run alone: python -m unittest tests.repo.test_portable
 """
 
 import re

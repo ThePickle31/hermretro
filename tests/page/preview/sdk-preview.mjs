@@ -8,7 +8,6 @@ import { jsx, jsxs } from 'react/jsx-runtime'
 
 const listeners = new Set()
 
-/** The live preview's token, or null for the canned scenarios. */
 export const liveToken = new URLSearchParams(location.search).get('live')
 
 // The profile the live preview stands in for: the studio, where the page's chats and tools run.

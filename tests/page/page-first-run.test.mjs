@@ -1,4 +1,4 @@
-// Exercise the real shell and its first-run RPCs. An existing Build cache cannot bypass the welcome screen.
+// An existing Build cache cannot bypass the welcome screen.
 import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 

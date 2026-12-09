@@ -80,7 +80,6 @@ export async function retried(attempt, done, tries = 100) {
   return result;
 }
 
-/** What a promise settled with: its value, or its error's message. */
 export async function settled(promise) {
   try {
     return { resolved: await promise };
@@ -151,7 +150,6 @@ export function callAt(base, route, { method = "GET", headers = {}, body, path: 
   });
 }
 
-/** An answer as `call` reports it. */
 export function answer(incoming, bytes) {
   const headers = {};
   for (const [name, value] of Object.entries(incoming.headers))

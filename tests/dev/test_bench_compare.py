@@ -1,7 +1,3 @@
-"""tools/dev/bench_compare.py: `bench compare` finds the earlier finished run that made exactly the same games, sets
-each shared game's measures side by side, exits 1 only when a game got clearly worse (its thresholds) and 2 when one
-could not be judged, reading the profile's state.db and logs without writing anything in the profile."""
-
 import io
 import json
 import sys
@@ -137,8 +133,6 @@ class PreviousRunTest(unittest.TestCase):
 
 
 class CompareCommandTest(CliFixture):
-    """`python tools/dev bench compare` against a profile home of its own: two runs of the same games."""
-
     def setUp(self):
         super().setUp()
         self.clock = 0.0
@@ -188,8 +182,7 @@ class CompareCommandTest(CliFixture):
         self.assertEqual(lines[-1], "clearly worse: none")
 
     def test_nothing_in_the_profile_is_written(self):
-        """A live writer keeps state.db's `-wal` and `-shm`; a closed one leaves none. Either way the profile's folder
-        is byte for byte the same after the comparison, and what only the log holds is read."""
+        """A live writer keeps state.db's `-wal` and `-shm`; a closed one leaves none."""
         self.db.execute("PRAGMA journal_mode=wal")
         after = self.make_run("20261125-094708", {"2-bolt": 300.0, "3-starling": 300.0})
         for writer in ("open", "closed"):

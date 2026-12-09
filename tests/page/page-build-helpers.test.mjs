@@ -1,5 +1,3 @@
-// Helpers (Hermes's delegate_task sub-agents) in the Build chat: the group row, its rows and card, Stop, a helper's own
-// chat beside the Build chat, the "Helper finished" row, and the plain step row when Hermes tells nothing more.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

@@ -1,11 +1,3 @@
-// engine/src/web-annotations/flash.js: the player's Install on Chromatic control in a browser (jsdom, player-browser.mjs),
-// against a stand-in for the preview's device route (`./codex-device`) that answers as the preview does
-// (preview/web-preview-flash.js), with the status each step sets. Finding a Chromatic and installing on it, choosing
-// between two, the ways a write ends (failed, needing Developer Mode, unresolved, unverified) and the error copied,
-// the preview's own failures (its connection, the installation record, a refused request, a reply too large or for
-// another preview, the game unverified, a device gone), a request recovered after a reload, and what the player and
-// capture tell it. Each scenario's steps (what the page shows, what was asked of the route, what the page keeps) are
-// compared with their expected copy in tests/engine/player-flash/ (expected.mjs).
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 

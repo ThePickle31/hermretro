@@ -1,6 +1,3 @@
-"""tools/release.py's version rules: which version comes next, which tag a candidate gets, and that the version pull
-request changes only plugin.yaml's version line. (The steps that push and publish run only when the owner asks.)"""
-
 import importlib.util
 import io
 import unittest

@@ -1,12 +1,7 @@
-// Stand-in for @hermes/plugin-sdk, enough to drive the hermretro page in jsdom.
-// Its react-query surface: useQuery(options) records the query (scenario.queries, scenario.fns[key],
-// scenario.queryFns keyed by the full query key) and answers
-// scenario[queryKey[1]] (pending until a test sets it; queryFn never runs; a function there is called with the whole
-// queryKey, so a per-game query answers per game: scenario.player = key => answered(...key[3])); useQueryClient() gives
-// invalidateQueries (recorded in scenario.invalidated, its queryKey each time; nothing is read again) and
-// setQueryData(queryKey, value or updater) / getQueryData(queryKey) over one cache, scenario.queryData (a Map keyed by
-// JSON.stringify(queryKey)), and resetQueries (scenario[queryKey[1]] goes back to unread, recorded in scenario.reset).
-// Anything else from react-query is not here: add it.
+// Stand-in for @hermes/plugin-sdk, enough to drive the hermretro page in jsdom. useQuery answers scenario[queryKey[1]]
+// (pending until a test sets it; queryFn never runs; a function there is called with the whole queryKey);
+// useQueryClient()'s cache is scenario.queryData, keyed by JSON.stringify(queryKey). Anything else from react-query
+// is not here: add it.
 import { useSyncExternalStore } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
@@ -49,7 +44,6 @@ export const host = {
     profile
   },
   activeConnectionId: connectionId.get,
-  // The profile the app is on.
   request: async (method, params, timeoutMs) => {
     if (method === 'plugin.hermretro.first_run' && !(method in scenario.byMethod)) return scenario.firstRun
     scenario.calls.push(['request', method])

@@ -1,6 +1,3 @@
-"""tools/dev/bench_usage.py: each model call's logged usage, its prompt charged by the cache band each source's tokens
-fall in, until a compaction, and the main chat's cost shared out by it; nothing when the logs miss the first call."""
-
 import json
 import sqlite3
 import sys

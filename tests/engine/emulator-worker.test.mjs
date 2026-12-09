@@ -1,9 +1,3 @@
-// engine/src/emulator/emulator.js and its worker: how the service talks to the worker process. Requests go out one JSON
-// line each with an id that keeps counting across workers; an answer is matched by its id, and output that is not one
-// is passed over; a worker's error becomes an EmulatorTimelineError or an EmulatorError with what is known of its
-// execution; a worker that stops fails what was waiting with its last stderr; a request that times out ends the
-// worker, or, when asked to keep the session, only itself. The worker is the stand-in (emulator-fixture.mjs), started in
-// place of Python, so no ROM runs and PyBoy is not needed.
 import assert from "node:assert/strict";
 import { access } from "node:fs/promises";
 import path from "node:path";

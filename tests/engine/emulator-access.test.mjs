@@ -1,8 +1,3 @@
-// engine/src/emulator/emulator.js: the recording access lease. The service holds it from the start of a worker until
-// the worker's transport has closed, reports it (with its local transports) in its diagnostic, refuses maintenance
-// while a worker or the lease is held, and when a worker stops in a recorded session, leaves a line in the recording's
-// worker journal. The worker is the stand-in (emulator-fixture.mjs). Each outcome is compared with its expected copy in
-// tests/engine/emulator-access/ (expected.mjs).
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";

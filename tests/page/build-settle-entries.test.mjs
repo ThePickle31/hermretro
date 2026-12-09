@@ -1,4 +1,3 @@
-// Which entry animations a conversation ends when it comes on screen (page/pages/build/transcript/reading-place.js).
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { registerAliases } from './aliases.mjs'

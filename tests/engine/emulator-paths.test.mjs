@@ -1,7 +1,3 @@
-// engine/src/emulator/emulator.js: the paths the emulator takes, a recording's and a ROM's, each kept inside the project,
-// refused when unsafe, redirected out of it or of the wrong kind (a recording's output also when it is already there),
-// and the recording folders it selects. Each call's outcome (the refusal, or the request as it reached the stand-in worker,
-// emulator-fixture.mjs) is compared with its expected copy in tests/engine/emulator-paths/ (expected.mjs).
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -27,7 +23,6 @@ async function outcome(call, names) {
   return JSON.parse(text);
 }
 
-/** Every case's outcome as JSON, a case a line. */
 async function listed(cases, names) {
   const lines = [];
   for (const [name, call] of cases) lines.push(`${JSON.stringify(name)}: ${JSON.stringify(await outcome(call, names))}`);

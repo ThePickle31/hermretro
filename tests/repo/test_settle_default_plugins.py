@@ -1,6 +1,3 @@
-"""The install checks' wait for Hermes's own default plugins (tools/ci/update_inside.py settle_default_plugins): Hermes
-installs them detached in a new home and a new profile, and a plugin command beside that install is refused."""
-
 import json
 import subprocess
 import sys

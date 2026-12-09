@@ -1,5 +1,3 @@
-"""Exercise the manual Nightly baseline command with real release history and paginated metadata."""
-
 import json
 import subprocess
 import sys
