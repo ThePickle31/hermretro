@@ -10,8 +10,11 @@ LARGE = 1000
 # fnmatch, so `*` also matches `/`.
 SENSITIVE_PATHS = (
     ("backend/broker/*", "the broker and its handshake"),
+    ("backend/system/paths.py", "the broker and its handshake"),
     ("backend/system/fingerprint.py", "the broker and its handshake"),
+    ("backend/system/node_discovery.py", "the broker and its handshake"),
     ("backend/setup/*", "the prepared engine copy, setup, removal and the factory reset"),
+    ("backend/system/engine_check.py", "the prepared engine copy, setup, removal and the factory reset"),
     ("backend/hermes/hooks.py", "the hardware approvals"),
     ("backend/player/server.py", "the player's loopback server"),
     ("engine/scripts/*", "what runs on a user's machine from the engine"),
