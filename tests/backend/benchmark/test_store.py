@@ -144,7 +144,8 @@ class Refusals(StoreCase):
         self.unusable("last-setup.json", "null")
 
     def test_a_setup_without_models_is_unusable_and_never_replaced(self):
-        self.unusable("last-setup.json", json.dumps({"version": 1, "prompt": None, "text": "words"}))
+        partial = {"version": store.SETUP_VERSION, "prompt": None, "text": "words", "effort": store.DEFAULT_EFFORT}
+        self.unusable("last-setup.json", json.dumps(partial))
 
     def test_a_setup_of_an_older_version_is_unusable_whatever_it_holds(self):
         whole = {"prompt": None, "text": "words", "models": [], "effort": store.DEFAULT_EFFORT}
