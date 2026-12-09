@@ -1,6 +1,3 @@
-"""The library's plugin-owned tools (named on the Tools line of backend/library/README.md), with their schemas and
-handlers. Declared in TOOLS at the end (backend/hermes/declare.py)."""
-
 from __future__ import annotations
 
 import json
@@ -21,8 +18,6 @@ logger = host.logger  # one logger for the Hermes side of the backend
 # Shared helpers (the data folder, the profile, the library, the broker client) stay in backend.hermes.host and are
 # looked up there at call time, so one patch of host.<name> reaches every module.
 
-
-# -- plugin-owned tool: show the finished game to the user -------------------------
 
 PRESENT_TOOL = {
     "name": "chromatic_present_game",
@@ -175,8 +170,6 @@ def present_game_handler(args: dict, **kwargs) -> str:
         logger.exception("chromatic_present_game failed")
         return tool_error(f"hermretro adapter error: {type(error).__name__}: {error}", "ADAPTER_ERROR")
 
-
-# -- plugin-owned tool: the game card (game.json + cover.png) ------------------------------
 
 COVER_RULES = (
     f"The cover is pixel art you draw yourself in the game's own palette (see hermretro:pixel-art), never Image "

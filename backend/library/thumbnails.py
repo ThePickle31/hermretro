@@ -1,5 +1,3 @@
-"""PNG data URLs for title-screen thumbnails and player captures."""
-
 from __future__ import annotations
 
 import base64

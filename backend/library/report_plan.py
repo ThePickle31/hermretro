@@ -1,7 +1,3 @@
-"""What a build report owes the game's test plan (``docs/game/TEST-PLAN.md``): a difficulty, a result for each open
-check that agrees with ``chromatic_playtest``'s last run on this ROM and, when its finishable check was played, that
-run's recording. Used by ``report_tools.py``."""
-
 from __future__ import annotations
 
 from pathlib import Path

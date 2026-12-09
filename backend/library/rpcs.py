@@ -1,6 +1,3 @@
-"""The Games, Build and Emulator pages' RPCs: the library, the game <-> conversation binding, the real player
-and captures. Declared with @rpc; registered in this order (backend/hermes/declare.py)."""
-
 from __future__ import annotations
 
 import time

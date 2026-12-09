@@ -1,5 +1,3 @@
-"""Game objects for the Games shelf and the emulator. Standard library only."""
-
 from __future__ import annotations
 
 import hashlib
@@ -94,7 +92,7 @@ def build_state(root: Path, last: dict, artifacts: dict, built: float | None, *,
     """The shelf's ``state``: ``ready``, ``changed`` (sources newer than its ROM), ``failed`` (its last build),
     ``unbuilt`` (no ROM: never built, or its ROM deleted) or, for a game without its source, ``romChanged`` (its
     checked ROM is missing or changed). ``walk`` False reads no source file: ``changed`` is then ``ready``."""
-    if play.rom_only_record(root) is not None:  # nothing to build: it is its checked ROM, or that ROM changed
+    if play.rom_only_record(root) is not None:
         return "ready" if artifacts["rom"] else "romChanged"
     if last.get("ok") is False and (built is None or project.timestamp(last.get("t")) >= built):
         return "failed"
