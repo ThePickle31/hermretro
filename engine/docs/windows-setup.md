@@ -53,7 +53,7 @@ apply, and doctor so verification checks the capabilities you chose.
 runs component probes. See [the shared setup contract](setup.md) for exact pins,
 readiness meanings, and `--probes cli-version,gbdk-version,emulator-import`.
 
-Setup prepares an external runtime, verified official CLI/GBDK, and isolated
+Setup prepares verified official CLI/GBDK and an isolated
 Python environment in a new or setup-owned root. It never adopts a nonempty
 unowned directory, edits `PATH` or profiles, registers an OS application, or
 starts an agent. Use local drive paths, not UNC paths or network shares; prefer a

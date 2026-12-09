@@ -1,6 +1,6 @@
 {
   "name": "hermretro-engine",
-  "version": "2.0.77",
+  "version": "2.0.78",
   "description": "hermretro's engine: author, build, and playtest native Game Boy and Game Boy Color games.",
   "homepage": "https://github.com/ThePickle31/hermretro",
   "repository": {
@@ -45,7 +45,6 @@
     "scripts/setup.ps1",
     "scripts/setup-components.mjs",
     "scripts/setup-io.mjs",
-    "scripts/setup-runtime.mjs",
     "scripts/emulator_worker.py",
     "scripts/setup-emulator.mjs",
     "scripts/setup-emulator.sh",

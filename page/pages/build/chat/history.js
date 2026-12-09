@@ -41,7 +41,7 @@ function matchingStep(occurrence, call, index, count) {
 /** The transcript as the gateway stores it, in the Build page's shape: turns end with an `end` item
  *  (from the timestamps, so "Worked for…" shows how long each one took). `running`: its last turn still runs.
  *  `display`: Hermes's display rows of the same messages, where the resume gave them. A thought comes back held:
- *  kept, and not drawn until Hermes says this session's reasoning shows (`settleThoughts` in chat/store.js).
+ *  kept, and not drawn until Hermes says this session's reasoning shows (chat/history-answers.js).
  *  `exchanges`: each step also keeps what it sent and what came back whole (`sent`, `returned`) and the model's call
  *  it came in (`call`: `<n>:<id>`, the call id's nth use; `member`: its place among a wrapped call's), for a reader
  *  that shows them; a chat kept in the page's memory leaves them out. `modelCalls`: each assistant message, one model call, is also a `call` item with its number

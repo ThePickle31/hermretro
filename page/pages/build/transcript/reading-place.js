@@ -2,6 +2,8 @@
 
 // The parts of a turn a reader's place is kept by.
 const TURN_PARTS = '.cs-b-user, .cs-b-her > *, .cs-b-bc > *'
+// How much of a turn stays in view when a place kept in it is further down than the turn now reaches.
+const TURN_FOOT = 64
 
 /** What the user is reading in `element` and how far it is from the top of the view: the first part of the turn
  *  there (a message, the steps line, a part of its result) that starts in the view, so that what loads above it, in
@@ -18,6 +20,43 @@ export function readingPlace(element) {
   const node = at === -1 ? null : (parts[starts] ?? parts[across] ?? turns[at])
 
   return node ? { node, offset: node.getBoundingClientRect().top - top } : null
+}
+
+// Stored conversation → where its reader left it: the turn at the top of the view, and how far into that turn the
+// view began (negative when the turn began inside the view). A turn's parts come and go, so the place is the turn's.
+const places = new Map()
+
+/** Note where the reader is in `stored`: nothing while they follow its end. */
+export function keepPlace(stored, element, following) {
+  const { top } = element.getBoundingClientRect()
+  const turn = following ? null : [...element.querySelectorAll('[data-turn]')].find(node => node.getBoundingClientRect().bottom > top)
+
+  if (stored && turn) {
+    places.set(stored, { turn: turn.dataset.turn, into: top - turn.getBoundingClientRect().top })
+  } else {
+    places.delete(stored)
+  }
+}
+
+/** How many of `turns` to draw so the turn the reader left `stored` at is among them (at least `page`), or null
+ *  when they left it at its end or that turn is gone. */
+export function placeLimit(stored, turns, page) {
+  const index = turns.findIndex(turn => turn.key === places.get(stored)?.turn)
+
+  return index === -1 ? null : Math.max(page, turns.length - index)
+}
+
+/** Scroll `element` so the turn the reader of `stored` left is at the top of the view again, as far into it as they
+ *  were and it still reaches. */
+export function returnToPlace(stored, element) {
+  const place = places.get(stored)
+  const turn = place && [...element.querySelectorAll('[data-turn]')].find(node => node.dataset.turn === place.turn)
+
+  if (turn) {
+    const box = turn.getBoundingClientRect()
+
+    element.scrollTop += box.top - element.getBoundingClientRect().top + Math.min(place.into, Math.max(0, box.bottom - box.top - TURN_FOOT))
+  }
 }
 
 /** Whether `items` is one message sent from this page a moment ago: the send that brought an empty conversation's

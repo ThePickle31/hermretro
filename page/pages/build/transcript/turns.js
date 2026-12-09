@@ -3,15 +3,16 @@ import { mergeUnfinished } from '#pages/build/chat/report.js'
 import { replyAssets } from './reply.js'
 import { assetKind, capturedFrames, BUILD_STEPS, HIDDEN_STEPS, shortTool, stepImages, stepWords } from './step-words.js'
 
-/** The flat transcript as turns, keeping mid-turn user corrections with the work they redirected. */
+/** The flat transcript as turns, keeping mid-turn user corrections with the work they redirected. A turn is keyed
+ *  by its place among the turns, which stays its own when thoughts or steps before it come or go. */
 export function deriveTurns(items) {
   const turns = []
   let current = null
 
-  items.forEach((item, index) => {
+  for (const item of items) {
     // A turn nobody typed here (started in the full chat, or an automation) follows the last one's end.
     if ((item.kind === 'user' && !item.followup) || !current || (current.ended && item.kind !== 'end')) {
-      current = { key: `t${index}`, user: item.kind === 'user' ? item : null, items: item.kind === 'user' ? [] : [item], ended: false }
+      current = { key: `t${turns.length}`, user: item.kind === 'user' ? item : null, items: item.kind === 'user' ? [] : [item], ended: false }
       turns.push(current)
     } else {
       current.items.push(item)
@@ -20,7 +21,7 @@ export function deriveTurns(items) {
     if (item.kind === 'end') {
       current.ended = true
     }
-  })
+  }
 
   return turns
 }

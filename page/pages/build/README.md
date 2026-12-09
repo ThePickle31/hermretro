@@ -39,6 +39,12 @@ streaming while the page is closed, and `restoreNewGameDraft(ctx)`, the New Game
 **Uses from other pages:** `#pages/games/index.js` (game states, and the `Cartridge` of the New Game shelf), `#app/setup/index.js` (creating the studio
 profile).
 
+**Kept while the page lives** (in memory, `#shared/ui/kept-state.js` and `transcript/reading-place.js`): each
+conversation's unsent draft and attachments (they never follow into another conversation), the traces its reader
+opened or folded, and the turn that was at the top of their view when they left it anywhere but its end. A stored conversation not attached yet shows "Opening the conversation…" from its first frame. A
+turn's key is its place among the turns (`deriveTurns`). A trace that opens or closes in view moves
+(`transcript/fold-body.js`); one already there when its turn is drawn does not.
+
 **Page state** (`shell.ctx.storage`, [.agents/skills/hermretro-dev-page/references/adding.md, "Adding to the page"](../../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page)): `buildSelected`, `buildModel`, `buildModelStars`, `buildNewGame` (the New Game draft), `inlinePlayer` and `playtest`.
 
 **Tests:** `tests/page/page-build.test.mjs` (New Game and the streamed conversation),

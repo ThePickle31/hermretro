@@ -54,8 +54,8 @@ are only `cli-version`, `gbdk-version`, and `emulator-import`. Metadata readines
 probe results, official builds, and actual gameplay are distinct evidence.
 Overall readiness requires all requested tasks, not a CLI-or-GBDK shortcut.
 
-Plan/apply select a dedicated external setup root containing separate Node,
-runtime, and toolchain destinations. Detection may inspect old configured
+Plan/apply select a dedicated external setup root containing separate Node
+and toolchain destinations. Detection may inspect old configured
 roots, but that does not authorize setup to repair them. A new or
 empty target can be owned explicitly; nonempty unowned roots and redirected
 setup paths fail closed. Downloads, npm/uv storage, staging, and receipts stay
@@ -66,12 +66,10 @@ records per-component outcomes. It preserves successes and known-owned partial
 state after failure or cancellation; retries do not overwrite unowned tools,
 steal stale locks, or kill unrelated processes. Pinned archives are checked
 before extraction. The official CLI uses fixed GB Studio/GBVM source archives
-and a pinned Yarn executable rather than a global Git/Corepack setup. Production
-npm dependencies use a separate reviewed public-registry lock with lifecycle
-scripts disabled. Optional desktop extraction can require a documented manual
+and a pinned Yarn executable rather than a global Git/Corepack setup. Optional desktop extraction can require a documented manual
 step and is not then reported as installed.
 
-A successful runtime-enabled preparation does not edit profiles/PATH, install or
+A successful preparation does not edit profiles/PATH, install or
 refresh the plugin, or rebind active MCP processes. No lifecycle
 hook is treated as installation consent. See [Packaged setup and doctor](setup.md)
 for the user entrypoints, root selection, and recovery contract.

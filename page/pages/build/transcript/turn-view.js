@@ -150,7 +150,7 @@ function TurnView({ turn, live, turnStartedAt = null, previousModel = null, chat
                 : null,
               ...parts.intro.map((item, index) => jsx(AgentText, { item, featuredPaths, onOpenAsset: openAsset, root }, `i${index}`)),
               showWorked
-                ? jsx(Worked, { endedAt: end?.at ?? null, live, onOpenAsset: openAsset, parts, root, startedAt: startedAt ?? turnStartedAt ?? (live ? Date.now() : null), status: workStatus }, 'worked')
+                ? jsx(Worked, { endedAt: end?.at ?? null, foldKey: stored && `${stored}:${turn.key}`, live, onOpenAsset: openAsset, parts, root, startedAt: startedAt ?? turnStartedAt ?? (live ? Date.now() : null), status: workStatus }, 'worked')
                 : null,
               group.length ? jsx(HelperGroup, { helpers: group, picked: pickedHelper, stored }, 'helpers') : null,
               waitingOn.length ? jsx(HelperWaiting, { helpers: waitingOn, stored }, 'waiting') : null,

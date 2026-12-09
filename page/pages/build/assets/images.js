@@ -32,7 +32,7 @@ export function AssetThumb({ asset, onOpen, size = 'sm', fresh = false }) {
  *  sheet's first frame, still with the green cleared. */
 function SpriteImage({ loaded, animate = false }) {
   const ref = useRef(null)
-  const image = useImage(loaded.dataUrl)
+  const image = useImage(loaded.dataUrl, loaded)
   const sprite = loaded.sprite
   const moving = sprite.moving?.frames?.length > 1 ? sprite.moving : null
   const frames = animate && moving ? moving.frames : null
@@ -109,20 +109,34 @@ export function AssetStrip({ assets, onOpen, size = 'sm', freshFrom = null }) {
   })
 }
 
-export function useImage(src) {
-  const [image, setImage] = useState(null)
+// A loaded asset → its decoded picture, for as long as the asset cache keeps that asset (its budget is the limit).
+const decoded = new WeakMap()
+
+/** `src` decoded. With `owner` (the loaded asset it belongs to), a picture decoded before is there at once. */
+export function useImage(src, owner = null) {
+  const [image, setImage] = useState(() => (owner && decoded.get(owner)) ?? null)
 
   useEffect(() => {
-    if (!src) {
-      setImage(null)
+    const known = (owner && decoded.get(owner)) ?? null
 
+    setImage(known)
+
+    if (!src || known) {
       return undefined
     }
 
     let live = true
     const element = document.createElement('img')
 
-    element.onload = () => live && setImage(element)
+    element.onload = () => {
+      if (live) {
+        if (owner) {
+          decoded.set(owner, element)
+        }
+
+        setImage(element)
+      }
+    }
     element.src = src
 
     return () => {
