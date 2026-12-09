@@ -1,14 +1,5 @@
 """The benchmark: the games in `bench_games/`, each made by its own one-shot chat in the studio profile, and a report
 of what each chat cost and where its time went, read from Hermes's own records.
-
-`run` starts every game at once (`hermes -p hermretro chat --query-file <prompt> --oneshot -Q --reasoning high`),
-each in the profile's own working folder, as the studio's chats start, with its log in a run folder under
-`notes/bench/`, and waits for them all; `run.json` there records each game's
-process, start, exit and session, and the profile home the chats ran in. The running gateway serves those chats with
-the plugin code it loaded, so `run` first makes sure that is the code the profile loads now (`current_gateway`).
-`report` reads a copy of the studio profile's `state.db` (`snapshot`: nothing in the profile is opened for writing)
-and its `logs/errors.log`; `compare` (bench_compare.py) sets two runs' reports side by side.
-Standard library only; development only; Linux and macOS.
 """
 
 from __future__ import annotations
@@ -39,10 +30,8 @@ REASONING = "high"
 # starts there, so Hermes reads no project's guide into its system prompt, as it would in a checkout.
 WORKSPACE = "workspace"
 BROKER_STATS = Path(__file__).resolve().parents[1] / "debug" / "broker_stats.py"
-# Where the agent reads GB Studio's or the engine's source instead of a tool or skill telling it: with a terminal
-# command, or with the file tools.
-# Before the move to engine/src/ (#230) the engine was under engine/modretro-chromatic/, which recorded sessions
-# name; the prepared copy is <hermretro home>/.cache/engine-<identity>/.
+# Sessions recorded before engine/src/ name engine/modretro-chromatic/; the prepared copy is
+# <hermretro home>/.cache/engine-<identity>/.
 SOURCE_MARKERS = ("gb-studio", "modretro-chromatic", ".cache/engine-")
 # The engine itself: hermretro's folder (an install, a checkout or a worktree) followed by engine, or a path relative
 # to that folder. A game's own assets/engine/ is neither.
@@ -55,8 +44,7 @@ FINISH_CHECK = "F1"  # a test plan's check that plays the game to its end (backe
 
 
 def reads_source(arguments: dict) -> bool:
-    """Whether a tool call names GB Studio's or the engine's source: in a path, a terminal command, or the folder the
-    command runs in (`cat src/entry.js` inside the engine)."""
+    """Also the folder a terminal command runs in (`cat src/entry.js` inside the engine)."""
     text = json.dumps(arguments)
     return any(marker in text for marker in SOURCE_MARKERS) or bool(ENGINE_PATH.search(text))
 
@@ -71,7 +59,6 @@ REMOTE_GATEWAY = "HERMES_TUI_GATEWAY_URL"
 
 
 def games(names: list[str]) -> list[Path]:
-    """The prompts to run: every one, or those whose name contains one of ``names``."""
     prompts = sorted(GAMES.glob("*.txt"))
     chosen = [prompt for prompt in prompts if not names or any(name in prompt.stem for name in names)]
     if not chosen:
@@ -84,8 +71,7 @@ def command(prompt: Path, profile: str) -> list[str]:
 
 
 def workspace(profile: str, home: Path, checkout: Path | None) -> tuple[Path, str | None]:
-    """The folder a studio chat of ``profile`` starts in, its terminal.cwd, and why another is used when it is not
-    (unset, not a folder, or inside the checkout, whose guide Hermes would put in every chat's system prompt)."""
+    """Never inside the checkout, whose guide Hermes would put in every chat's system prompt."""
     asked = subprocess.run(
         ["hermes", "-p", profile, "config", "get", "terminal.cwd"], capture_output=True, text=True, check=False
     )
@@ -107,7 +93,6 @@ def workspace(profile: str, home: Path, checkout: Path | None) -> tuple[Path, st
 
 
 def repository(folder: Path) -> Path | None:
-    """The git repository ``folder`` is in, the same for every worktree of it; None outside one."""
     asked = subprocess.run(
         ["git", "-C", str(folder), "rev-parse", "--path-format=absolute", "--git-common-dir"],
         capture_output=True,
@@ -124,15 +109,11 @@ def write_record(folder: Path, record: dict) -> None:
 
 
 def logged_session(log: Path) -> str | None:
-    """The session id a quiet chat prints after its answer (`session_id: ...`), when it got that far."""
     found = SESSION_LINE.findall(log.read_text(encoding="utf-8", errors="replace")) if log.is_file() else []
     return found[-1] if found else None
 
 
 def current_gateway(root: Path, profile: str, checkout: Path, reload: Callable[[], int]) -> None:
-    """Make sure the chats run ``checkout``'s hermretro code as it is now: ``profile`` loads it, and the local gateway
-    that serves the chats has it loaded (when it does not, ``reload`` it, non-zero when that failed, and ask again);
-    refuse when either cannot be made so."""
     if os.environ.get(REMOTE_GATEWAY, "").strip():
         raise BenchError(f"{REMOTE_GATEWAY} sends the chats to another gateway than the one checked here: unset it")
     link = hermes.plugin_links(root).get(profile)
@@ -157,11 +138,7 @@ def current_gateway(root: Path, profile: str, checkout: Path, reload: Callable[[
 
 
 def no_other_copy_games(checkout: Path) -> None:
-    """Refuse when the running broker is another checkout's and holds game workers: one copy of hermretro runs games
-    at a time, so every game tool of this run's chats would answer UNAVAILABLE. No broker, or one that does not
-    answer, is left to the chats. It asks the broker of this shell's run folder, which is the gateway's unless
-    ``HERMRETRO_RUNTIME_DIR`` differs between them: it is meant for the shared folder, and then judges a broker the
-    chats do not use."""
+    """One copy of hermretro runs games at a time, so every game tool of this run's chats would answer UNAVAILABLE."""
     asked = subprocess.run([sys.executable, str(BROKER_STATS)], capture_output=True, text=True, timeout=60, check=False)
     if asked.returncode != 0:
         return
@@ -177,8 +154,6 @@ def no_other_copy_games(checkout: Path) -> None:
 
 
 def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Path | None) -> Path:
-    """Start every prompt's chat at once in ``profile`` (whose home is ``home``), wait for them all and return the
-    run folder."""
     cwd, why = workspace(profile, home, checkout)
     if why:
         print(why, flush=True)
@@ -261,8 +236,7 @@ def latest_run(runs: Path) -> Path:
 
 
 class Game(NamedTuple):
-    """A game of a run: its session (None when none was found), when its chat exited and with what code (None if
-    not recorded)."""
+    """``session`` None when none was found; ``exited`` and ``code`` None when not recorded."""
 
     session: str | None
     exited: float | None = None
@@ -270,15 +244,14 @@ class Game(NamedTuple):
 
 
 def run_record(folder: Path) -> dict:
-    """A run folder's `run.json`."""
     if not (folder / "run.json").is_file():
         raise BenchError(f"{folder} is not a run folder (no run.json)")
     return json.loads((folder / "run.json").read_text(encoding="utf-8"))
 
 
 def run_sessions(folder: Path, db: sqlite3.Connection) -> dict[str, Game]:
-    """Each game of a run and its session: the one its log printed, else the one session with exactly its prompt
-    that started while its chat ran (a chat stopped before printing its id)."""
+    """The session its log printed, else the one session with exactly its prompt that started while its chat ran (a
+    chat stopped before printing its id)."""
     record = run_record(folder)
     found = {}
     for name, game in record["games"].items():
@@ -292,8 +265,6 @@ def run_sessions(folder: Path, db: sqlite3.Connection) -> dict[str, Game]:
 
 
 def prompt_session(db: sqlite3.Connection, prompt: str, since: float, until: float | None, taken: set) -> str | None:
-    """The session with ``prompt`` as its first message that started between ``since`` and ``until`` (no end
-    when the chat's exit was not recorded); None when there is none or more than one."""
     window = "s.started_at >= ?" + (" AND s.started_at <= ?" if until is not None else "")
     rows = db.execute(
         "SELECT s.id, m.content FROM sessions s JOIN messages m ON m.id = ("
@@ -307,8 +278,6 @@ def prompt_session(db: sqlite3.Connection, prompt: str, since: float, until: flo
 
 @dataclass
 class Report:
-    """What one session cost and where its time went."""
-
     session: str
     wall: float = 0.0
     running: bool = False
@@ -330,17 +299,16 @@ class Report:
     described: int = 0
     presented: bool = False
     last_build: str = "none"
-    rom: str | None = None  # the last good build's ROM (its SHA-256)
-    playtests: list[dict] = field(default_factory=list)  # each chromatic_playtest answer that ran, in order
+    rom: str | None = None
+    playtests: list[dict] = field(default_factory=list)
     ended: str = ""
     errors: Counter = field(default_factory=Counter)
     usage: bench_usage.Usage | None = None
     unsplit: str | None = None  # why ``usage`` is None
 
     def checked(self) -> str:
-        """`yes` when the playtests on the last good build's ROM, each check by its latest result there, have none
-        that failed or erred and the finish check passed; else why not. A run may replay only some checks (a fix's
-        own), so one run alone does not say what the ROM passed."""
+        """A run may replay only some checks (a fix's own), so one run alone does not say what the ROM passed: each check
+        counts by its latest result on the last good build's ROM."""
         if not self.playtests:
             return "no playtest"
         on_rom = [run for run in self.playtests if decoded(run.get("rom"), dict).get("sha256") == self.rom]
@@ -356,8 +324,7 @@ class Report:
 
 
 def error_code(tool: str, result: dict) -> str | None:
-    """The error code a tool result reports (else its tool, marked as having none), or None when it succeeded.
-    A compiler failure reports only `success: false` in its structured content."""
+    """A compiler failure reports only `success: false` in its structured content."""
     structured = decoded(result.get("structuredContent"), dict)
     failed = result.get("isError") or result.get("error") or result.get("status") == "error"
     if not (failed or result.get("success") is False or structured.get("success") is False):
@@ -373,8 +340,6 @@ def report(
     exit_code: int | None = None,
     logged: list[bench_usage.ApiCall] | None = None,
 ) -> Report:
-    """One session's report; ``exited`` is when its chat exited, the end of a session a stopped chat left open,
-    ``exit_code`` what it exited with, and ``logged`` its model calls as `agent.log` has them."""
     found = Report(session=session)
     if db.execute("SELECT 1 FROM sessions WHERE id = ?", (session,)).fetchone() is None:
         found.ended = "no such session"
@@ -388,8 +353,7 @@ def report(
     last = db.execute("SELECT MAX(timestamp) FROM messages WHERE session_id = ?", (own[-1],)).fetchone()[0]
     found.running = row["ended_at"] is None and exited is None
     found.wall = (row["ended_at"] or exited or last or started) - started
-    # Every model call and its cost, the auxiliary ones (compaction summaries) too: the session's own columns
-    # leave those out. Its subagents' are the game's too, and their tools' work.
+    # The session's own columns leave out the auxiliary calls (compaction summaries).
     found.model_calls, found.auxiliary_calls, found.cost = spent(db, own)
     found.model_calls, found.cost = (
         found.model_calls or first["api_call_count"] or 0,
@@ -441,8 +405,6 @@ def report(
 
 
 def playtest(answer: dict) -> str:
-    """A `chromatic_playtest` run's outcome: its checks passed of those it ran, and any that did not pass or were
-    not run."""
     counts = decoded(answer.get("counts"), dict)
     if not counts:
         return "none"
@@ -454,8 +416,8 @@ def playtest(answer: dict) -> str:
 def ending(
     db: sqlite3.Connection, session: str, reason: str | None, running: bool, exited_cleanly: bool = False
 ) -> str:
-    """`yes` when the chat closed after a final answer, else what happened instead. A chat that exited with 0 after
-    its final answer ended normally even when Hermes left its session's row without an end."""
+    """A chat that exited with 0 after its final answer ended normally even when Hermes left its session's row without
+    an end."""
     final = db.execute(
         "SELECT finish_reason FROM messages WHERE session_id = ? AND role = 'assistant' ORDER BY id DESC LIMIT 1",
         (session,),
@@ -476,13 +438,10 @@ class Drops(NamedTuple):
     since: float | None
 
     def of(self, session: str, started: float) -> int | None:
-        """``session``'s drops; None when the logs begin after it started (its first lines may have rotated out)."""
         return self.counts[session] if self.since is None or self.since <= started else None
 
 
 def duplicate_drops(logs: Path) -> Drops:
-    """How many identical tool calls Hermes dropped in each session (`[<session>] ... Removed duplicate tool call`)
-    in `errors.log` and the copies it rotated into, and when the oldest of those begins."""
     drops, firsts = Counter(), []
     for log in sorted(logs.glob("errors.log*")):
         text = log.read_text(encoding="utf-8", errors="replace")
@@ -532,7 +491,6 @@ ROWS = (
 
 
 def table(reports: dict[str, Report]) -> str:
-    """One column per game, one row per measure, then each game's tool errors by code."""
     names = list(reports)
     cells = [["", *names]] + [[label, *(value(reports[name]) for name in names)] for label, value in ROWS]
     widths = [max(len(row[column]) for row in cells) for column in range(len(cells[0]))]
@@ -547,7 +505,6 @@ def table(reports: dict[str, Report]) -> str:
 
 
 def reports(profile_home: Path, folder: Path | None = None, ids: list[str] | None = None) -> dict[str, Report]:
-    """The report of each game of the run in ``folder``, or of each session in ``ids``."""
     drops = duplicate_drops(profile_home / "logs")
     logged = bench_usage.api_calls(profile_home / "logs")
     with snapshot(profile_home / "state.db") as db:

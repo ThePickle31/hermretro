@@ -3,14 +3,8 @@
 
     python tools/engine/version.py OLD NEW    fails when NEW changes the engine but not its version
 
-The version has one home, `engine/package.json`: the backend (backend/system/paths.py) and the engine's server read
-it there. A change to the engine is a change to a file its manifest records, which is everything under `engine/` but
-its record (`ENGINE_RECORD`: `contract/` and `CHANGES.md`), so a note in the changelog needs no new version. The
-version's heading in `engine/CHANGES.md` is checked by tests/repo/test_engine_version.py, which tests this too.
-
-CI's job `gate` runs it on a pull request with the base (the merge commit's first parent) and the merge
-commit, in the repository's root. Paths come from `git diff --no-renames -z`, so a move counts on both sides.
-Standard library only.
+A change to the engine is a change to a file its manifest records: everything under `engine/` but its record
+(`ENGINE_RECORD`: `contract/` and `CHANGES.md`), so a note in the changelog needs no new version.
 """
 
 from __future__ import annotations
@@ -37,7 +31,6 @@ def git(*args: str) -> subprocess.CompletedProcess:
 
 
 def engine_changes(old: str, new: str) -> list[str]:
-    """The files under engine/ that differ between the two revisions, but the engine's record."""
     done = git("diff", "--no-color", "--no-renames", "-z", "--name-only", old, new, "--", ENGINE.as_posix())
     if done.returncode:
         sys.exit(
@@ -54,7 +47,6 @@ class Unreadable(Exception):
 
 
 def version_at(revision: str) -> tuple[int, int, int] | None:
-    """The engine's version at a revision, or None when it has no engine/package.json there."""
     done = git("show", f"{revision}:{PACKAGE.as_posix()}")
     if done.returncode:
         return None
@@ -70,7 +62,6 @@ def version_at(revision: str) -> tuple[int, int, int] | None:
 
 
 def problem(old: str, new: str) -> str | None:
-    """Why NEW needs a new engine version, or None when it does not."""
     changed = engine_changes(old, new)
     if not changed:
         return None

@@ -1,16 +1,3 @@
-"""The half of `python tools/ci/clean_install_check.py --update-from` that runs inside Hermes (Hermes's own Python,
-HERMES_HOME the throwaway home), and the helpers update_check.py uses to start it and to hold an old broker open.
-
-Run as `clean_install_check.py --inside PHASE OUT` (`inside_command`, `inside_environment`), each phase writes what
-it finds into OUT as JSON. `defaults` (`settle_default_plugins`, the clean install check's too) waits for Hermes's own
-default plugins. The others use the installed plugin the way the page does, for update_check.py to judge: `old`
-and `new` call the page's RPCs through Hermes's plugin loader and start its broker, and `new` checks that the studio
-profile's SOUL.md, left as `old` shipped it, becomes the one it ships; `kept`, the gateway of a published
-release still running after the update (`OldGateway`), waits for the go, then calls `doctor` and reads which broker
-answered. Outside Hermes, update_check.py holds a silent connection to the old broker with `hold_open` and lets it go
-with `drive_holding`, which `old_broker_gone` and `alive` judge.
-"""
-
 from __future__ import annotations
 
 import base64
@@ -28,7 +15,6 @@ from clean_install_check import environment
 
 
 def inside_command(args, phase: str, out: Path) -> list[str]:
-    """The command that runs `inside` with Hermes's own Python."""
     script = str(Path(__file__).resolve().with_name("clean_install_check.py"))
     if args.hermes_python:
         command = [args.hermes_python, "-I", script]
@@ -43,9 +29,6 @@ def inside_environment(tmp: Path, root: Path) -> dict:
 
 
 def settle_default_plugins(args, tmp: Path, root: Path) -> None:
-    """Wait until Hermes has installed its own default plugins in every home under ``root``. A home's first start
-    and a profile's creation start that install detached, and while it runs it rewrites each home's config.yaml: a
-    plugin command beside it is refused, or loses what it enabled."""
     out = tmp / "defaults.json"
     out.unlink(missing_ok=True)
     done = subprocess.run(
@@ -77,13 +60,12 @@ PNG = (
 )
 
 
-FATAL_CHARS = 3000  # the end of a failure is kept: what the caller prints
-SOUL = Path("profile") / "SOUL.md"  # in the plugin: the studio profile's SOUL template
+FATAL_CHARS = 3000
+SOUL = Path("profile") / "SOUL.md"
 
 
 def doctor_failed(failed: SystemExit) -> dict:
-    """A doctor call that failed, as a report: it may have started a broker first, so the one that answers is named,
-    and the check stops it too."""
+    """It may have started a broker first, so the one that answers is named, and the check stops it too."""
     return {"fatal": str(failed)[-FATAL_CHARS:], "broker_pid": answering_broker()[0]}
 
 
@@ -92,7 +74,7 @@ def inside(phase: str, out: str) -> int:
     try:
         alone = {"kept": _keep_the_old_code, "defaults": _settle_default_plugins}.get(phase)
         result = alone() if alone else _use_the_plugin(phase, Path(out))
-    except BaseException as error:  # reported to the caller, whatever it was
+    except BaseException as error:
         import traceback
 
         result = {"fatal": "".join(traceback.format_exception(error))[-FATAL_CHARS:]}
@@ -110,7 +92,6 @@ LAYOUTS = {
 
 
 def rpc(name: str, params: dict | None = None) -> dict:
-    """A page RPC of the loaded plugin, through Hermes's plugin loader (the first one loads the plugin)."""
     from hermes_cli.plugin_rpc import plugin_rpc_handler  # type: ignore[import-not-found]
 
     handler = plugin_rpc_handler(f"plugin.hermretro.{name}")
@@ -123,8 +104,6 @@ def rpc(name: str, params: dict | None = None) -> dict:
 
 
 def module(role: str):
-    """One of the loaded plugin's modules. Either version may be installed in either phase: a release from before the
-    reorganization keeps its code in adapter/, every later one in backend/. Found by what the loaded version has."""
     for suffix in LAYOUTS[role]:
         found = [m for name, m in list(sys.modules.items()) if name.endswith(suffix)]
         if found:
@@ -142,8 +121,7 @@ def _settle_default_plugins() -> dict:
 
 
 def _keep_the_old_code() -> dict:
-    """A gateway of the old version that Hermes has not restarted: its code loaded before the update, its first call
-    after it. It must keep the broker the new version's drive started, not shut it down for its own each time."""
+    """It must keep the broker the new version's drive started, not shut it down for its own each time."""
     rpc("status")  # loads the plugin
     rpc("doctor")  # what the page calls, with the old broker, so its code is loaded too
     print(READY, flush=True)
@@ -152,7 +130,7 @@ def _keep_the_old_code() -> dict:
     try:
         rpc("doctor")
     except SystemExit as failed:
-        return doctor_failed(failed)  # perhaps after starting a broker in place of the new one
+        return doctor_failed(failed)
     pid, error = answering_broker()
     if pid is None:
         raise SystemExit(f"no broker answers the old gateway after its doctor RPC: {error}")
@@ -160,7 +138,6 @@ def _keep_the_old_code() -> dict:
 
 
 def answering_broker() -> tuple[int | None, str]:
-    """The pid of the broker that answers in the plugin's runtime folder, or None and why none does."""
     client, error = module("client").try_connect(module("paths").runtime_dir())
     if client is None:
         return None, str(error)
@@ -235,8 +212,6 @@ def _use_the_plugin(phase: str, out: Path) -> dict:
 
 
 def old_soul_kept(studio_profile, plugin: Path) -> bool:
-    """Whether the studio profile's SOUL.md, left as the old version shipped it, is still not the new version's after
-    what registering in the hermretro profile does (``refresh_soul``)."""
     home = studio_profile.studio_dir()
     studio_profile.refresh_soul(home)
     return (home / "SOUL.md").read_bytes() != (plugin / SOUL).read_bytes()
@@ -246,14 +221,9 @@ READY, GO = "the old gateway is running", "go"
 
 
 class OldGateway:
-    """A gateway of the old version that Hermes has not restarted (`_keep_the_old_code`), run beside the check: started
-    before the update, it makes its next call after the new version's drive."""
-
     def __init__(self, args, tmp: Path, root: Path, fix: str):
         self.fix = fix
         self.out = tmp / "kept.json"
-        # The broker that answered its call (problems): the new version's, or one it started in its place, which the
-        # check stops with the others.
         self.broker_pid: int | None = None
         self.process = subprocess.Popen(
             inside_command(args, "kept", self.out),
@@ -265,7 +235,7 @@ class OldGateway:
             text=True,
         )
         self.said: list[str] = []
-        self.ready = threading.Event()  # set when it says READY, or when it ends without saying it
+        self.ready = threading.Event()
         self.ended = threading.Event()  # its output is read to the end by a thread, so no line waits in a buffer
         self.reader = threading.Thread(target=self._read, daemon=True)
         self.reader.start()
@@ -279,7 +249,6 @@ class OldGateway:
         self.ready.set()
 
     def wait_ready(self) -> None:
-        """Wait until its code is loaded and it has used the old broker."""
         if not self.ready.wait(300) or self.ended.is_set():
             self.stop()
             raise SystemExit(
@@ -288,7 +257,6 @@ class OldGateway:
             )
 
     def problems(self, after: dict) -> list[str]:
-        """Let it make its call after the update: it must have kept the broker the new version started."""
         try:
             self.process.stdin.write(GO + "\n")
             self.process.stdin.close()
@@ -339,9 +307,7 @@ def hold_open(socket_path: str) -> socket.socket:
 
 
 def drive_holding(held: socket.socket, pid: int, alive, drive, fix: str):
-    """Run the new drive while `held` still holds the old broker, then let go of it.
-
-    Closed only afterwards: closed before, the old broker could idle out between this liveness check and the new
+    """Closed only afterwards: closed before, the old broker could idle out between this liveness check and the new
     client's connect, and a broker started from nothing would look like a replaced one. Holding it does not stop
     the replacement: the broker exits on an explicit shutdown with connections open (a silent one included;
     tests/backend/broker/test_broker_socket.py pins that)."""
@@ -355,7 +321,6 @@ def drive_holding(held: socket.socket, pid: int, alive, drive, fix: str):
 
 
 def old_broker_gone(pid: int, alive: bool, fix: str) -> str | None:
-    """None while the old broker still runs; otherwise why the replacement it was to prove cannot be shown."""
     if alive:
         return None
     return (

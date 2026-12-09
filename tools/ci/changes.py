@@ -2,16 +2,11 @@
 
     python tools/ci/changes.py OLD NEW     prints engine=true or engine=false for $GITHUB_OUTPUT
 
-OLD is the merge commit's first parent, the base. A pull request needs the run when it touches the backend, the
-engine, the player, the toolchain or CI itself (ENGINE), but not when its only difference is the `version:` line of
-plugin.yaml. The backend does read that line (backend/system/paths.py: PLUGIN_VERSION, and plugin.yaml's bytes in
-code_fingerprint), but the engine run only records the value: parsing it is tested by the unit tests
-(tests/repo/test_version.py), and a changed fingerprint (the broker replaced after an update) by the update job's
-check, which both still run. A push to dev is not asked: it always has the run, since a newer merge cancels an older
-commit's run and each run must cover the commits before it.
-
-Paths come from `git diff --no-renames -z`: a move is its deletion and its addition, so both sides count, and no
-file name can split a line. Standard library only. Its test: tests/repo/test_ci_changes.py.
+A change to plugin.yaml's `version:` line alone does not need the run: the engine run only records the value, its
+parsing is tested by the unit tests (tests/repo/test_version.py) and a changed fingerprint by the update job's check.
+A push to dev always has the run, since a newer merge cancels an older commit's run and each run must cover the
+commits before it. Paths come from `git diff --no-renames -z`: a move counts as both sides, and no file name can split
+a line.
 """
 
 from __future__ import annotations
@@ -39,7 +34,6 @@ def git(*args: str) -> str:
 
 
 def only_version_line(diff: str) -> bool:
-    """A `git diff -U0` of plugin.yaml that removes one `version:` line and adds one, and changes nothing else."""
     changed = [line for line in diff.splitlines() if line[:1] in "+-" and not line.startswith(("+++", "---"))]
     removed = [line[1:] for line in changed if line[0] == "-"]
     added = [line[1:] for line in changed if line[0] == "+"]
@@ -47,7 +41,6 @@ def only_version_line(diff: str) -> bool:
 
 
 def changed(old: str, new: str) -> list[str]:
-    """Each path that differs, a move as its old and its new one."""
     fields = git("diff", "--no-color", "--no-renames", "-z", "--name-only", old, new).split("\0")
     return [path for path in fields if path]
 

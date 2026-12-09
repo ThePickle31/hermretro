@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--update-from",
         nargs="?",
-        const="latest-release",  # the newest v* release tag on origin/main
+        const="latest-release",
         metavar="REF",
         help="install this release (tag or commit) first, then update to the checkout's HEAD "
         "(no REF: the newest v* release tag on origin/main)",
@@ -89,9 +89,6 @@ SOCKET_PATH_LIMIT = 100  # backend/system/paths.py SOCKET_PATH_LIMIT
 
 
 def work_parent(env, real_root: Path) -> Path:
-    """The folder the throwaway folder goes in: HERMRETRO_CLEAN_INSTALL_TMP, else TMPDIR, else /tmp. A
-    HERMRETRO_CLEAN_INSTALL_TMP inside ``real_root`` or too long for the broker's socket path raises ValueError (with
-    a FIX line); a TMPDIR like that is passed over."""
     for name in ("HERMRETRO_CLEAN_INSTALL_TMP", "TMPDIR"):
         value = env.get(name)
         if not value:
@@ -116,7 +113,6 @@ def work_parent(env, real_root: Path) -> Path:
 
 
 def _sibling(name: str):
-    """update_check.py (the update, driven from here) or update_inside.py (its half that runs inside Hermes)."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I leaves the script's folder out
     return __import__(name)
 

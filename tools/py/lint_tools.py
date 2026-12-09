@@ -1,8 +1,3 @@
-"""The tools check.py's lint needs, and whether they are here: ruff (pinned with hashes in tools/py/requirements.txt,
-installed by tools/py/setup.py into .dev/py, never by the checks; its settings: tools/py/ruff.toml, whose paths are
-taken from the root, where the checks run) and the page's ESLint (tools/npm, found by tools/bundle/node-modules.mjs).
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -26,11 +21,9 @@ RUFF_CHECK = [
 RUFF_FORMAT = [str(RUFF), "format", "--config", "tools/py/ruff.toml", "--force-exclude", "."]
 RUFF_FORMAT_CHECK = [*RUFF_FORMAT, "--check", "--output-format", "concise"]
 RUFF_SETUP = "python tools/py/setup.py (once; about 5 s, then a no-op until tools/py/requirements.txt changes)"
-# Both at once: what a fresh checkout needs before `python tools/check.py` can lint.
 LINT_SETUP = "python tools/py/setup.py && npm ci --prefix tools/npm --ignore-scripts"
-# The same lookups the two ESLint runs make, for the packages each names (tools/bundle/node-modules.mjs), so the answer
-# cannot drift from them: the page's in any of its folders (exit 1 when none has them), the engine's in tools/npm only
-# (exit 2).
+# The same lookups the two ESLint runs make (tools/bundle/node-modules.mjs), so the answer cannot drift from them: the
+# page's in any of its folders (exit 1 when none has them), the engine's in tools/npm only (exit 2).
 ESLINT_PROBE = (
     "import { findModules, PINNED_MODULES } from './tools/bundle/node-modules.mjs';"
     "import { PACKAGES as PAGE } from './tools/bundle/lint-page.mjs';"
@@ -40,7 +33,6 @@ ESLINT_PROBE = (
 
 
 def ruff_missing() -> str | None:
-    """Why the pinned ruff cannot run, or None."""
     stamp = ROOT / ".dev" / "py" / "requirements.sha256"
     if not RUFF.is_file():
         return "ruff is not installed in .dev/py"
@@ -51,7 +43,6 @@ def ruff_missing() -> str | None:
 
 
 def eslint_missing() -> str | None:
-    """Why the page's or the engine's ESLint cannot run, or None (without node both are skipped, as before)."""
     node = shutil.which("node")
     if not node:
         return None
@@ -62,20 +53,16 @@ def eslint_missing() -> str | None:
 
 
 def lint_tools_missing() -> list[str]:
-    """Every lint tool that is missing, each with why."""
     return [why for why in (ruff_missing(), eslint_missing()) if why]
 
 
-# The exit code of either ESLint run when ESLint or a package it needs is not installed (MISSING_TOOLS in
-# tools/bundle/eslint-run.mjs); an error is 1.
+# MISSING_TOOLS in tools/bundle/eslint-run.mjs.
 LINT_MISSING_TOOLS = 3
 
 
 def page_lint(node: str) -> list[str]:
-    """The page lint (ESLint over page/**/*.js), with its settings."""
     return [node, "tools/bundle/lint-page.mjs"]
 
 
 def engine_lint(node: str) -> list[str]:
-    """The engine lint (ESLint over engine/src and engine/scripts), with its settings."""
     return [node, "tools/engine/lint.mjs"]

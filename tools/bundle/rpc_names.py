@@ -22,7 +22,6 @@ FIX = "python tools/bundle/rpc_names.py (node tools/bundle/bundle.mjs runs it to
 
 
 def declared(root: Path = ROOT) -> list[tuple[str, str]]:
-    """Every ``@rpc("name")`` in backend/*/rpcs.py as (name, file), sorted by name."""
     found = []
     for source in sorted((root / "backend").glob("*/rpcs.py")):
         tree = ast.parse(source.read_text(encoding="utf-8"), str(source))

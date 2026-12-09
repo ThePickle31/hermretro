@@ -4,9 +4,8 @@
     <python> tools/ci/hermes_api_check.py                     # locally, with your Hermes install's Python
                                                               # (.agents/skills/hermretro-dev-testing/references/testing.md, "The Hermes names check")
 
-CI runs it on every pull request against the oldest supported Hermes (ci.yml's HERMES_REF) and nightly against
-Hermes main, so a rename in Hermes is caught before users update. It first makes sure this Python imports Hermes
-at all: a Python without Hermes's dependencies would otherwise report every name as missing.
+It first makes sure this Python imports Hermes at all: a Python without Hermes's dependencies would otherwise report
+every name as missing.
 """
 
 from __future__ import annotations
@@ -26,8 +25,7 @@ IMPORT_FIX = (
 
 
 def import_problems(importer=importlib.import_module) -> list[str]:
-    """``module: error`` for hermes_cli and every module in api.USED that fails to import here (hermes_cli
-    alone when even it fails: the rest would fail the same way)."""
+    """hermes_cli alone when even it fails: the rest would fail the same way."""
     problems = []
     for module in ("hermes_cli", *dict.fromkeys(module for module, _attribute in hermes_api.USED)):
         try:

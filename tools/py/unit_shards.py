@@ -1,17 +1,6 @@
-"""check.py unit's processes: the suite split into shards that run at the same time.
-
-One `unittest` process ran every test module one after another, so most of a machine's cores waited. Now every
-test module goes to one of a few shards, each its own process with its own empty home and temp folder. A module
-never runs in two shards, so a module that patches process-wide state is as alone in its shard as it was in the
-single process.
-
-Shards are filled largest first by each module's recorded time (TIMES: the per-test durations of the last local
-run, summed per module; written only from a real run), or by its file size where no time is recorded (a fresh
-checkout, a CI run before the first that kept its times: .github/actions/unit).
-
-A slow system's run can be shared by several machines: each runs one part of the suite (`--unit-part K/N`). The
-parts are dealt by file size alone, which every machine reads the same, so a module runs on exactly one of them
-whatever times each has recorded. Standard library only.
+"""A module never runs in two shards, so a module that patches process-wide state is as alone in its shard as in a
+single process. The parts of `--unit-part K/N` are dealt by file size alone, which every machine reads the same, so a
+module runs on exactly one of them whatever times each has recorded.
 """
 
 from __future__ import annotations
@@ -30,18 +19,16 @@ from pathlib import Path
 
 import unit_home
 
-TIMES = ".dev/unit-times.json"  # git-ignored, per checkout
+TIMES = ".dev/unit-times.json"
 MAX_SHARDS = 4
 DURATION = re.compile(r"^(\d+(?:\.\d+)?)s\s+\S+ \((tests\.[\w.]+)\)$")  # unittest --durations: "0.5s  test (id)"
 
 
 def shard_count(cpus: int | None) -> int:
-    """How many processes: one per core, at least one, at most four."""
     return max(1, min(MAX_SHARDS, cpus or 2))
 
 
 def deal(weights: dict[str, float], count: int) -> list[list[str]]:
-    """The modules dealt into ``count`` shards, heaviest first onto the lightest shard; empty shards dropped."""
     shards: list[tuple[float, list[str]]] = [(0.0, []) for _ in range(count)]
     for module in sorted(weights, key=lambda name: (-weights[name], name)):
         lightest = min(range(count), key=lambda i: shards[i][0])
@@ -51,7 +38,6 @@ def deal(weights: dict[str, float], count: int) -> list[list[str]]:
 
 
 def weights(root: Path, modules: list[str], times: dict[str, float]) -> dict[str, float]:
-    """Each module's recorded seconds, or its size scaled by the recorded modules' seconds per byte."""
     size = {name: (root / (name.replace(".", "/") + ".py")).stat().st_size for name in modules}
     known = [name for name in modules if name in times]
     rate = sum(times[n] for n in known) / max(1, sum(size[n] for n in known)) if known else 1e-4
@@ -59,35 +45,30 @@ def weights(root: Path, modules: list[str], times: dict[str, float]) -> dict[str
 
 
 def groups(root: Path, modules: list[str], *, times: dict[str, float], cpus: int | None) -> list[list[str]]:
-    """The test modules of each process."""
     return deal(weights(root, modules, times), shard_count(cpus)) if modules else []
 
 
 def part_modules(root: Path, modules: list[str], number: int, count: int) -> list[str]:
-    """The modules of machine ``number`` out of the ``count`` that share the suite."""
     parts = deal(weights(root, modules, {}), count)
     return parts[number - 1] if number <= len(parts) else []
 
 
 def without_durations(stderr: str) -> str:
-    """The output without unittest's "Slowest test durations" rows, which come after the tracebacks."""
     hidden = ("Slowest test durations", "(durations < ")
     return "\n".join(
         line for line in stderr.splitlines() if not DURATION.match(line.strip()) and not line.startswith(hidden)
     )
 
 
-# How socketserver's handle_error and threading's excepthook start what they print: a request a server dropped, or
-# a thread that died, while a test waited on it.
+# How socketserver's handle_error and threading's excepthook start what they print.
 BACKGROUND = ("Exception occurred during processing of request", "Exception in thread ")
 # What a server logs, one line each, when it closes a connection without an answer (backend/player/server.py).
 DROPPED = "hermretro player server: "
 
 
 def background_errors(stderr: str, limit: int = 3) -> list[str]:
-    """The last tracebacks a server or another thread printed during the run, and the lines a server logged on
-    dropping a connection. A test that gets no answer fails with only its own side's traceback, and these (often why)
-    come far above the tail a failure shows."""
+    """A test that gets no answer fails with only its own side's traceback, and these (often why) come far above the
+    tail a failure shows."""
     lines, blocks = stderr.splitlines(), []
     for index, line in enumerate(lines):
         if line.startswith(DROPPED):
@@ -107,7 +88,6 @@ def background_errors(stderr: str, limit: int = 3) -> list[str]:
 
 
 def module_times(stderr: str) -> dict[str, float]:
-    """Seconds per test module from `--durations 0` output (tests under a millisecond are not listed)."""
     found: dict[str, float] = {}
     for line in stderr.splitlines():
         if match := DURATION.match(line.strip()):
@@ -117,7 +97,6 @@ def module_times(stderr: str) -> dict[str, float]:
 
 
 def slowest(stderr: str, count: int = 3) -> list[tuple[float, str]]:
-    """The slowest tests across every shard's `--durations` lines, as (seconds, test name)."""
     found = []
     for line in stderr.splitlines():
         if match := DURATION.match(line.strip()):
@@ -163,7 +142,7 @@ def load(path: Path) -> dict[str, float]:
 
 
 def save(path: Path, times: dict[str, float]) -> None:
-    """Keep the times for the next run's dealing; a checkout that cannot be written to just deals by size."""
+    """A checkout that cannot be written to just deals by size."""
     if not times:
         return
     try:
@@ -176,9 +155,6 @@ def save(path: Path, times: dict[str, float]) -> None:
 
 
 def run_suite(root: Path, run: Callable, temp_base: str, part: tuple[int, int] | None = None) -> tuple[str, str]:
-    """Every shard at once, each in its own empty home, TMPDIR and bytecode folder: (check.py's unit row, "") or
-    ("", the failure with its FIX line). ``run(cmd, env=...)`` runs a command from the repository root. ``part``
-    (number, count) runs that machine's part of the suite alone."""
     times = root / TIMES
     modules = unit_home.test_modules(root)
     if part:
@@ -217,7 +193,7 @@ def run_suite(root: Path, run: Callable, temp_base: str, part: tuple[int, int] |
                 "PYTHONPYCACHEPREFIX=$(mktemp -d) python -B -m unittest tests/<area>/<feature>/test_<name>.py"
             )
         dirty = [(i, h, t) for i, (h, t, _) in enumerate(folders) if unit_home.written(h) or unit_home.left(t)]
-        if dirty:  # each process's leftovers, and the modules among its own that leave them
+        if dirty:
             rerun = lambda cmd, env: run(cmd, env=env)  # unit_home's runner takes env positionally
             return "", "\n".join(unit_home.leaks(h, t, root, temp_base, rerun, modules=shards[i]) for i, h, t in dirty)
     stderr = "\n".join(result.stderr for result in results)
@@ -232,6 +208,5 @@ def run_suite(root: Path, run: Callable, temp_base: str, part: tuple[int, int] |
     skipped = f", {skips} skipped" if skips else ""
     timed = slowest(stderr)
     slow = "; slowest: " + ", ".join(f"{name} {seconds:.3f}s" for seconds, name in timed) if timed else ""
-    # tests/repo/test_layout.py prints the files over the size warning without failing.
     changed = unit_home.branch_files(run) if "layout warning: " in stderr else []
     return f"{ran}{skipped}{unit_home.layout_note(stderr.splitlines(), changed)}{slow}", ""

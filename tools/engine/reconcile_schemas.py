@@ -28,7 +28,6 @@ def canonical_hash(value) -> str:
 
 
 def live_contracts(root: Path) -> dict:
-    """Start one engine from root and read its contracts, in the shape of a pinned tools.json (plus its startup time)."""
     engine = EngineProcess(root, node=paths.find_node()["path"], client_name="chromatic-studio-baseline")
     try:
         initialize = engine.start()
@@ -45,7 +44,6 @@ def live_contracts(root: Path) -> dict:
 
 
 def compare(pinned_doc: dict, live: dict, pinned_path: Path) -> dict:
-    """Every difference between the pinned contracts and the live ones; passed only when there is none."""
     pinned = pinned_doc["tools"]
     live_tools, server_info, ready = live["tools"], live["initialize"].get("serverInfo") or {}, live["ready_seconds"]
     pinned_names = [t["name"] for t in pinned]

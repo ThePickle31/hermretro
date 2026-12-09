@@ -3,21 +3,9 @@
     "$HERMES_RUNTIME_PY" -I tools/ci/build_session_check.py     # in CI, with Hermes's own Python
     <python> tools/ci/build_session_check.py                    # locally, with your Hermes install's Python
 
-The Build page (page/pages/build/chat/actions.js, createBuildChat) opens each conversation with
-`session.create {hidden: true, source: 'gui', model?, provider?, reasoning_effort?, fast?}` and no title, and sends
-the first message only when the answer has a fresh session with no history and, for a picked model, `info.model`
-and `info.provider` equal to the pick. This asks a real Hermes, in a throwaway home with no credentials and no
-turn, over the canonical gateway (`hermes-gateway-v1`, what Desktop dials), through Hermes's own client
-(`hermes_cli.gateway_client.connect_gateway`), with the parameters Desktop's
-`CanonicalDesktopProtocol.prepareCreate` sends (`reasoning`, `service_tier` and a fresh `request_id`); each new
-conversation is then resumed to read its stored history.
-
-The first pick is sent twice with identical parameters (a fresh `request_id` each time), so a
-gateway that hands an earlier untitled session back for the same model and provider fails: every create's runtime and
-stored IDs must differ from every other create's.
-
-CI runs it on every pull request against the oldest supported Hermes (ci.yml's HERMES_REF) and nightly against
-Hermes main. Every failure ends with a "FIX:" line.
+The page (page/pages/build/chat/actions.js) sends the first message only when the answer has a fresh session with no
+history on the picked model and provider. The first pick is sent twice, so a gateway that hands an earlier untitled
+session back fails.
 """
 
 from __future__ import annotations
@@ -67,9 +55,7 @@ IMPORT_FIX = (
 
 
 def requests() -> list[tuple[str, dict, dict | None]]:
-    """``(label, page params, pick)`` for every create the page makes: a pick, the same pick again (a second Build
-    chat on one route must get its own session), a pick with effort and fast mode, and the profile default (no
-    pick)."""
+    """A pick sent twice: a second Build chat on one route must get its own session."""
     base = {"hidden": True, "source": "gui"}
     return [
         ("picked", {**base, **PICKS[0]}, PICKS[0]),
@@ -80,7 +66,6 @@ def requests() -> list[tuple[str, dict, dict | None]]:
 
 
 def canonical_params(page: dict) -> dict:
-    """The page's params as Desktop's CanonicalDesktopProtocol.prepareCreate sends them to the canonical gateway."""
     params = {key: value for key, value in page.items() if key not in PAGE_EXTRA}
     if "reasoning_effort" in page:
         params["reasoning"] = page["reasoning_effort"]
@@ -90,8 +75,6 @@ def canonical_params(page: dict) -> dict:
 
 
 def problems(gateway: str, answers: list[dict]) -> list[str]:
-    """What the page would refuse in *answers* (one per ``requests()`` row: ``{"result"}`` or ``{"error"}``, plus
-    ``"history"`` when the gateway was asked for the stored conversation)."""
     found, seen = [], set()
     for (label, _page, pick), answer in zip(requests(), answers, strict=True):
         where = f"{gateway}, {label}"
@@ -199,8 +182,7 @@ def run_hermes(base: Path, log: Path, args: list[str]) -> Iterator[subprocess.Po
 
 
 def stop(child: subprocess.Popen) -> None:
-    """Stop Hermes and its process group: SIGTERM, then SIGKILL after 15 seconds. What it detached into sessions of
-    its own is left to sweep()."""
+    """What Hermes detached into sessions of its own is left to sweep()."""
     with suppress(ProcessLookupError, PermissionError):
         os.killpg(child.pid, signal.SIGTERM)
     with suppress(subprocess.TimeoutExpired):
@@ -211,8 +193,6 @@ def stop(child: subprocess.Popen) -> None:
 
 
 def marked() -> set[int]:
-    """The processes that carry this run's MARK in their environment (as they started: /proc on Linux, ps -E on
-    macOS)."""
     if sys.platform == "darwin":
         listing = subprocess.run(
             ["ps", "-axww", "-E", "-o", "pid=,command="], capture_output=True, text=True, check=True, timeout=30
@@ -221,7 +201,7 @@ def marked() -> set[int]:
         return {int(pid) for pid, _, command in rows if MARK in command.split()}
     found = set()
     for environ in Path("/proc").glob("[0-9]*/environ"):
-        with suppress(OSError):  # gone, or not this user's
+        with suppress(OSError):
             if MARK.encode() in environ.read_bytes().split(b"\0"):
                 found.add(int(environ.parent.name))
     return found
@@ -238,8 +218,6 @@ def holders(base: Path) -> set[int]:
 
 
 def sweep(base: Path) -> str | None:
-    """Stop every process still carrying this run's MARK or holding a file in ``base``: SIGTERM, then SIGKILL after 5
-    seconds; what would not stop (or could not be listed), if anything."""
     try:
         deadline = time.monotonic() + 10
         number = signal.SIGTERM
@@ -258,7 +236,6 @@ def sweep(base: Path) -> str | None:
 
 
 def remove(base: Path) -> str | None:
-    """Delete the throwaway folder; the reason it stayed, if it did."""
     try:
         shutil.rmtree(base)
     except OSError as error:

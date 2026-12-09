@@ -1,10 +1,6 @@
-// Read GB Studio's own event definitions (src/lib/events/event*.js) and print the engine's event catalog as JSON.
-// Run through tools/engine/event_catalog.py, which finds the toolchain's GB Studio and writes or verifies the
-// committed catalog: node tools/engine/event_catalog.mjs <gb-studio folder>
-//
+//   node tools/engine/event_catalog.mjs <gb-studio folder>   (run through tools/engine/event_catalog.py)
 // Each definition is a CommonJS module that needs only GB Studio's l10n helper (answered from src/lang/en.json)
-// and, in one file, a scriptValue type guard its compile function uses (never called here). What the definitions do
-// not say (replacements, migrations, examples that need other events) is in event_guidance.mjs.
+// and, in one file, a scriptValue type guard its compile function uses (never called here).
 
 import { readFileSync, readdirSync, realpathSync } from "node:fs";
 import path from "node:path";
@@ -61,7 +57,6 @@ const HELPER_DECLARATIONS = [
   ["deprecatedAPI.ts", /^  return \{$/m, /^  };$/m, "    "],
 ];
 
-// The names a compile function's helpers hold.
 function loadHelperNames(root) {
   const folder = path.join(root, "src", "lib", "compiler", "scriptBuilder");
   const names = new Set(["LATEST_PROJECT_VERSION", "scriptSymbolName", "event"]);
@@ -76,7 +71,6 @@ function loadHelperNames(root) {
   return names;
 }
 
-// The helpers a compile function takes (`const { a, b } = helpers` or `helpers.a`) that GB Studio no longer passes.
 function missingHelpers(compile, helpers) {
   if (typeof compile !== "function") return [];
   const source = withoutComments(compile.toString());
@@ -93,8 +87,8 @@ function plain(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 }
 
-// One condition as the catalog keeps it, or null for one only the editor reads. A shape the catalog does not know
-// stops the generator: guessing would document a field as shown when GB Studio hides it.
+// A shape the catalog does not know stops the generator: guessing would document a field as shown when GB Studio
+// hides it.
 function conditionOf(condition, where) {
   const unknown = () => new Error(`${where}: condition ${JSON.stringify(condition)} has a shape the catalog does not know`);
   if (typeof condition.key === "string") {
@@ -140,7 +134,6 @@ function conditionsOf(conditions, where) {
   return { alternatives: unique(alternatives.map(unique)), sceneTypes: sceneTypes.length > 0 ? sceneTypes : undefined };
 }
 
-// "when" (every condition holds) for one alternative, "whenAny" (one list of them holds in full) for several.
 function shownWhen(alternatives) {
   if (alternatives.some((alternative) => alternative.length === 0)) return {};
   return alternatives.length === 1 ? { when: alternatives[0] } : { whenAny: alternatives };
@@ -192,8 +185,7 @@ function describeField(field, conditions, where) {
   return record;
 }
 
-// Walk a definition's fields: args, child branches (fields of type events) and warnings. A group's or collapsible
-// section's conditions apply to the fields inside it.
+// A group's or collapsible section's conditions apply to the fields inside it.
 function collect(fields, found, where, inherited = []) {
   for (const field of fields ?? []) {
     const conditions = [...inherited, ...(field.conditions ?? [])];
@@ -289,7 +281,6 @@ function placeholder(value) {
   return value;
 }
 
-// The event GB Studio's editor adds: every field it shows for the defaults, set to its default.
 function exampleOf(id, found) {
   const defaults = Object.fromEntries(found.fields.map((field) => [field.key, field.default]));
   const args = {};
@@ -303,7 +294,6 @@ function exampleOf(id, found) {
   return example;
 }
 
-// A hand-written example must use only args and branches GB Studio declares, and name its own event.
 function checkExample(id, example, events) {
   const list = Array.isArray(example) ? example : [example];
   if (!list.some((event) => event.command === id)) throw new Error(`${id}'s example in event_guidance.mjs does not use ${id}`);

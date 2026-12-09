@@ -2,9 +2,7 @@
 
     "$HERMES_PYTHON" tools/ci/hermes_runtime.py <hermes-agent checkout>
 
-Uses Hermes's own package manager (`pm.build_environment`), the same way Hermes's plugin-validate action does,
-and exports `HERMES_RUNTIME_PY` (the Python that runs that Hermes: `"$HERMES_RUNTIME_PY" -I -m hermes_cli.main`)
-and `HERMES_SOURCE` (the checkout, for the install scan) through GitHub's environment file.
+Uses Hermes's own package manager (`pm.build_environment`), the same way Hermes's plugin-validate action does.
 """
 
 from __future__ import annotations

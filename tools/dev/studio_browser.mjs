@@ -1,11 +1,8 @@
 // The sandbox's browser: headless Chromium on the sandbox's Hermes Webapp, driven over loopback HTTP.
 //   node tools/dev/studio_browser.mjs <sandbox dir> <Hermes Desktop source dir>
-// Started by `python tools/dev studio up`, which passes HERMES_HOME (the sandbox's) and STUDIO_TOKEN in the
-// environment. It signs in with a one-use link from `hermes webapp --no-open` (never a window: the browser is
-// headless and nothing is opened on the desktop), turns the hermretro page on, opens it and writes its port to
-// <sandbox>/browser.port. `python tools/dev ui <verb>` then posts {verb, ...} to /do with the token in
-// x-studio-token. The pages' storage (the app's and the plugin's) is kept in <sandbox>/browser-state.json, so a
-// restart opens on the same game.
+// It signs in with a one-use link from `hermes webapp --no-open` (never a window: the browser is headless and nothing
+// is opened on the desktop). `python tools/dev ui <verb>` then posts {verb, ...} to /do with the token in
+// x-studio-token.
 import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
@@ -28,7 +25,6 @@ const VIEWPORT = { width: 1440, height: 900 }
 const DECISIONS = 'hermes.desktop.pluginDecisions.v2'
 const errors = []
 
-/** A Chromium Playwright can drive: its own download when present, else the newest one in its cache. */
 function chromiumPath() {
   const own = chromium.executablePath()
   if (existsSync(own)) return own
@@ -133,7 +129,6 @@ const VERBS = {
     if (submit) await box.press('Enter')
     return {}
   },
-  // Send a message from the Build page's box (the New Game box when no game is open), then wait for the turn.
   say: async ({ text, wait = true, timeout = 600 }) => {
     const box = page.locator('textarea:visible').last()
     await box.fill(text)

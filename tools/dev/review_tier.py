@@ -1,16 +1,13 @@
-"""A change's review tier, from the paths it changes (tools/review/README.md, "Tiers"), and what commits after a pass
-still need. Standard library only."""
-
 from __future__ import annotations
 
 import fnmatch
 from dataclasses import dataclass
 
 LIGHT, STANDARD, SENSITIVE = "light", "standard", "sensitive"
-# Changed lines past which a change is sensitive for its size alone (lockfiles and generated files not counted).
+# Changed lines past which a change is sensitive for its size alone.
 LARGE = 1000
 
-# What makes a path sensitive, in the README's order: (pattern, reason). fnmatch, so `*` also matches `/`.
+# fnmatch, so `*` also matches `/`.
 SENSITIVE_PATHS = (
     ("backend/broker/*", "the broker and its handshake"),
     ("backend/system/paths.py", "the broker and its handshake"),
@@ -33,7 +30,6 @@ GENERATED = (
     "engine/dist/server.js",
     "engine/contract/manifest.json",
 )
-# Generated files and lockfiles: their lines don't count towards a change's size.
 UNCOUNTED = (*GENERATED, "*package-lock.json")
 # Markdown an agent acts on: never light.
 AGENT_FACING = ("skills/*", "profile/*", ".agents/*", "AGENTS.md", "tools/review/*")
@@ -56,7 +52,6 @@ def _matches(path: str, patterns) -> bool:
 
 
 def sensitive(path: str) -> str | None:
-    """Why a path is sensitive, or None."""
     return next((reason for pattern, reason in SENSITIVE_PATHS if fnmatch.fnmatchcase(path, pattern)), None)
 
 
@@ -65,7 +60,6 @@ def is_test(path: str) -> bool:
 
 
 def is_documentation(path: str) -> bool:
-    """Markdown nothing acts on: not what an agent reads (AGENT_FACING)."""
     return path.endswith(".md") and not _matches(path, AGENT_FACING)
 
 
@@ -90,8 +84,7 @@ NOTHING, TESTS, PASS = "nothing", "tests", "pass"
 
 
 def later(changed: list[Changed]) -> str:
-    """What the files changed since a pass need of the review (a test or a README on a sensitive path is read as part
-    of the change; a generated file, as what it is built from)."""
+    """A test or a README on a sensitive path is read as part of the change; a generated file, as what it is built from."""
     changed = [file for file in changed if not _matches(file.path, GENERATED)]
     if any(sensitive(file.path) for file in changed):
         return PASS
@@ -103,7 +96,7 @@ def later(changed: list[Changed]) -> str:
 
 
 def numstat(text: str) -> list[Changed]:
-    """`git diff --numstat --no-renames -z` as changed files; a binary file counts no lines."""
+    """A binary file counts no lines."""
     found = []
     for entry in text.split("\0"):
         fields = entry.lstrip("\n").split("\t", 2)

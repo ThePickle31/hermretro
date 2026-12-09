@@ -1,8 +1,4 @@
-/**
- * Turns a pixel glyph file (page/shared/styles/hermretro-pixel.glyphs) into a TrueType font. Each pixel is a
- * square of PIXEL font units; the outline of every glyph is traced around its pixels, so the letters stay sharp at
- * any size. The output depends only on the glyph file, so the bundle that embeds it stays byte-for-byte stable.
- */
+// The output depends only on the glyph file, so the bundle that embeds it stays byte-for-byte stable.
 const PIXEL = 80
 const EM = 1000
 const ASCENT = 800
@@ -10,7 +6,6 @@ const DESCENT = 200
 const SPACE = 3
 const FAMILY = 'Hermretro Pixel'
 
-/** The glyph file as [character, rows] pairs; throws on a glyph whose rows are not one width or not nine. */
 export function parseGlyphs(text) {
   const glyphs = []
 
@@ -73,7 +68,6 @@ export function traceGlyph(rows) {
 
 const straight = (a, b, c) => (a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1])
 
-/** The TrueType bytes of the glyph file's text. */
 export function pixelFont(text) {
   const glyphs = parseGlyphs(text)
   const outlines = [{ contours: [], advance: SPACE * PIXEL }, { contours: [], advance: SPACE * PIXEL }]
@@ -118,7 +112,6 @@ export function pixelFont(text) {
   })
 }
 
-/** The font as a data URL, for an @font-face `src`. */
 export const pixelFontDataUrl = text => `data:font/ttf;base64,${Buffer.from(pixelFont(text)).toString('base64')}`
 
 class Bytes {

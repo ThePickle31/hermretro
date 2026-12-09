@@ -1,17 +1,11 @@
-// Build the engine's server bundle (dist/server.js) from its modules, the way ModRetro's own build made it: one ESM
-// file for Node 22 holding every src/ module and the packages they import, with scripts/ left as imports beside it,
-// built by the esbuild and packages pinned in tools/engine/npm.
+// Build the engine's server bundle (dist/server.js) from its modules, the way ModRetro's own build made it.
 //
 //   node tools/engine/bundle.mjs [--entry <file>] [--engine <folder>] [--out <file>]   build (writes when bytes change)
 //   node tools/engine/bundle.mjs [--entry <file>] [--engine <folder>] --check          verify the bundle; writes nothing
 //
-// --entry is the server's own module (the engine's src/entry.js). --engine defaults to engine and --out to the
-// engine's dist/server.js. The build runs in a temporary folder holding a copy of the engine's src/, scripts/ and
-// package.json and a link to the pinned packages as its node_modules, so the bundle's module comments name each module's
-// source (`// src/emulator/emulator.js`, `// node_modules/zod/...`) and modules resolve as they do in the engine. The bundle
-// may hold only the engine's modules and packages its lock file (scripts/runtime-package-lock.json) names at that
-// version, each with its licence file, whose text the engine's notices (licenses/bundled-javascript.txt) carry; the
-// engine's folders may hold no links (as its manifest requires). A stopped build leaves nothing behind.
+// The build runs in a temporary folder holding a copy of the engine's src/, scripts/ and package.json and a link to
+// the pinned packages as its node_modules, so the bundle's module comments name each module's source and modules
+// resolve as they do in the engine.
 
 import { chmodSync, closeSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { builtinModules, createRequire } from "node:module";
@@ -56,8 +50,7 @@ function made(where) {
   leftovers.add(where);
   return where;
 }
-// Removes what this process made. Never throws, so it cannot hide the error that stopped the build; a folder it
-// could not remove is named.
+// Never throws, so it cannot hide the error that stopped the build; a folder it could not remove is named.
 function removed(where) {
   try {
     if (existsSync(where) && lstatSync(where).isDirectory()) writable(where);
@@ -67,7 +60,6 @@ function removed(where) {
   }
   forget(where);
 }
-// Stops tracking what this process made (it was removed, or moved where it belongs).
 function forget(where) {
   leftovers.delete(where);
   if (!leftovers.size) process.off("SIGINT", stopped).off("SIGTERM", stopped);
@@ -98,7 +90,6 @@ function options(stage) {
   };
 }
 
-// Refuses a link at where or anywhere under it (the engine's folders hold none).
 function noLinks(where) {
   const links = lstatSync(where).isSymbolicLink() ? [where] : [];
   if (!links.length && lstatSync(where).isDirectory()) {
@@ -118,9 +109,8 @@ function writable(folder) {
   }
 }
 
-// Each package the bundle includes ({ folder under node_modules/, name, version }): for each input, the nearest
-// package.json above it with a name and version (a package's own folders may hold ones without). An input in no
-// package is refused.
+// For each input, the nearest package.json above it with a name and version: a package's own folders may hold ones
+// without. An input in no package is refused.
 function bundledPackages(stage, inputs) {
   const found = new Map();
   for (const input of inputs) {
@@ -138,7 +128,6 @@ function bundledPackages(stage, inputs) {
   return [...found.values()].sort((a, b) => a.folder.localeCompare(b.folder, "en"));
 }
 
-// What the bundle may not be, hold or import, as messages.
 function refusals(stage, result, engine) {
   const problems = [];
   const outputs = Object.entries(result.metafile.outputs);
@@ -178,9 +167,6 @@ function stageFolder() {
   return realpathSync(mkdtempSync(path.join(parent.includes("*") ? realpathSync("/tmp") : parent, "hermretro-engine-bundle-")));
 }
 
-// The bundle's bytes and the packages in it. Throws on anything ModRetro's build refused, on files from anywhere
-// but the engine's modules and the pinned packages, and on a package its lock does not name or whose licence the
-// engine does not carry.
 export async function bundleEngine({ engine = ENGINE, entry, esbuild = loadEsbuild() }) {
   for (const folder of ["src", "scripts", "package.json"]) noLinks(path.join(engine, folder));
   const stage = made(stageFolder());
@@ -219,8 +205,7 @@ function parse(argv) {
   return args;
 }
 
-// Writes contents beside out, then moves them into its place: a stopped write never leaves half a bundle. The file
-// beside it is made new (never something already there), and only what was made is removed.
+// A stopped write never leaves half a bundle; only what was made is removed.
 function replace(out, contents) {
   // dist/ holds only the bundle, so an engine checked out without it gets it here.
   mkdirSync(path.dirname(out), { recursive: true });

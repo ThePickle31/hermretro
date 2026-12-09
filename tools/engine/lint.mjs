@@ -1,18 +1,11 @@
 /**
- * ESLint over the engine: its `src/` modules and its `.mjs` scripts, with rules that catch real defects (an undefined
- * name, an unused one, unreachable code, a return in a finally block…) and none about layout. Run by
- * `python tools/check.py lint`.
+ * ESLint over the engine's `src/` modules and `.mjs` scripts, and Prettier's format (tools/engine/prettier.json).
  *
  *   node tools/engine/lint.mjs           report; exits 1 on an error
  *   node tools/engine/lint.mjs --fix     put every file in Prettier's format first (the only automatic fix)
  *   node tools/engine/lint.mjs FILE...   only these files
  *
- * Every file is also held to Prettier's format (tools/engine/prettier.json: its defaults, 120 columns), the one layout
- * for everyone, so a diff shows only real changes.
- *
- * A deliberate exception is `// hermretro: allow <rule> — <reason>` on its line, as for the page
- * (tools/bundle/eslint-run.mjs). Fixing a report changes the engine: record it with tools/engine/bump.py.
- * ESLint, `globals` and Prettier come from tools/npm only, the versions this repository pins.
+ * Fixing a report changes the engine: record it with tools/engine/bump.py.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -42,7 +35,6 @@ export const BROWSER = [
 const PLAYER_PAGE = ['engine/src/web-annotations/player.js', 'engine/src/web-annotations/bridge.js']
 const PLAYER_GLOBALS = { vm: 'readonly', emulator: 'readonly', Binjgb: 'readonly', Rewind: 'readonly' }
 
-// What each rule protects and how to fix a report, printed under every message.
 const HELP = {
   'no-undef': ['a name that is never declared or imported fails only when that line runs', 'import it or declare it'],
   'no-unused-vars': ['an unused name is usually a leftover or a typo', 'remove it, or use it'],
@@ -91,7 +83,6 @@ function engineConfig({ globals }) {
 export const PACKAGES = ['globals', 'prettier'] // besides eslint (lint_tools.py's preflight reads it)
 const FORMAT = JSON.parse(readFileSync(new URL('./prettier.json', import.meta.url), 'utf8'))
 
-// Whether a path from the root is one PATTERNS names: under the pattern's folder, with its extension.
 function inPatterns(name) {
   return PATTERNS.some(pattern => {
     const [folder, extension] = pattern.split('/**/*')
@@ -99,8 +90,7 @@ function inPatterns(name) {
   })
 }
 
-/** Each file not in Prettier's format, as an error line; with `fix`, each is rewritten in it instead (`fixed`
- * counts those). A file that does not parse is left to ESLint's report of its syntax error. */
+/** A file that does not parse is left to ESLint's report of its syntax error. */
 async function formatting(prettier, files, fix) {
   const result = { errors: [], fixed: 0 }
   for (const name of files) {

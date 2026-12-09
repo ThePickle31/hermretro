@@ -1,6 +1,3 @@
-"""A pass's findings as its reviewer writes them, one `## <label>: <where> <what>` heading each, and the author's
-answer to every one (tools/review/README.md, "Findings and answers"). Standard library only."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -41,7 +38,6 @@ class Answered:
 
 
 def parse(text: str) -> tuple[list[Finding], int]:
-    """The findings in a reviewer's file, in order, and how many Nits past NITS it dropped."""
     if text.strip() == NONE:
         return [], 0
     findings = []
@@ -71,7 +67,6 @@ def parse(text: str) -> tuple[list[Finding], int]:
 
 
 def skeleton(findings: list[Finding]) -> str:
-    """The file the author answers in: each finding's heading with an `Answer:` line to fill."""
     lines = [
         "One answer under each finding: `Answer: <answer>`, then why where it asks for a reason.",
         "Important: fixed | wrong <why> | intentional <why>. Nit: fixed | declined <why>.",
@@ -83,7 +78,6 @@ def skeleton(findings: list[Finding]) -> str:
 
 
 def answers(findings: list[Finding], text: str) -> list[Answered]:
-    """Every finding with its answer from text, refusing one unanswered or answered as its label doesn't take."""
     lines = text.splitlines()
     answered = []
     for finding in findings:

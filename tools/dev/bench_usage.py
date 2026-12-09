@@ -1,19 +1,13 @@
 """Where a benchmark game's context and cost went: which tool, skill page or other source put the tokens there.
 
-Hermes logs each model call's real usage (`agent.log`: `API call #n: ... in= out= ... cache=<read>/<in> ... write=`).
-A call's prompt is the system prompt and tool schemas, then every message of its context in order; the provider reads
-the first `cache` tokens from its cache, writes the next `write` tokens to it and takes the rest uncached. So each
-message's tokens are placed at their position in the prompt and charged at the band they fall in, on every call that
-sends them, until a compaction starts a new context (a summary message, then copies of the messages it kept, with
-their first times). How many tokens a message is: the context's growth from one call to the next, split across the
-messages that entered by their size, an attached frame counted as IMAGE_CHARS. Output goes to what the model wrote:
-each tool's arguments by their size, the rest (text and thinking) to the model itself.
+Hermes logs each model call's real usage (`agent.log`). The provider reads the first `cache` tokens of a call's prompt
+from its cache, writes the next `write` tokens to it and takes the rest uncached, so each message's tokens are charged
+at the band their position falls in, on every call that sends them, until a compaction starts a new context.
 
 Tokens are weighed by Anthropic's list prices with the 1-hour cache, the same for Claude Opus 5.5 and Sonnet 5.5:
 a cached read 1, a cache write 40, an uncached input token 20, an output token 100. The main chat's estimated cost
 is shared out by that weight, so every figure is an estimate; auxiliary calls (compaction summaries) keep their own
 cost. A session the logs do not hold whole (``gap``) is not split at all.
-Standard library only; development only; Linux and macOS.
 """
 
 from __future__ import annotations
@@ -68,9 +62,6 @@ class ApiCall(NamedTuple):
 
 @dataclass
 class Source:
-    """What one source cost: the calls the model made to it, the tokens it put into the context, the tokens later
-    calls read again from the cache, what the model wrote for it, its weight and its share of the main chat's cost."""
-
     calls: int = 0
     entered: float = 0.0
     reread: float = 0.0
@@ -81,8 +72,6 @@ class Source:
 
 @dataclass
 class Usage:
-    """A session's model calls as logged, and its sources by cost."""
-
     calls: list[ApiCall]
     sources: dict[str, Source] = field(default_factory=dict)
 
@@ -94,7 +83,6 @@ class Usage:
 
 
 def api_calls(logs: Path) -> dict[str, list[ApiCall]]:
-    """Every logged model call by session, oldest first, from `agent.log` and the copies it rotated into."""
     found = defaultdict(list)
     rotated = sorted(logs.glob("agent.log.*"), key=lambda log: -int(log.suffix[1:]) if log.suffix[1:].isdigit() else 0)
     for log in [*rotated, logs / "agent.log"]:
@@ -113,8 +101,7 @@ def api_calls(logs: Path) -> dict[str, list[ApiCall]]:
 
 
 def gap(logged: list[ApiCall]) -> str | None:
-    """Why the logged calls cannot be split: none logged, the logs begin after the session's first call or miss one
-    after it, or a call logged no usage. (A session a new process resumed counts its calls from 1 again.)"""
+    """A session a new process resumed counts its calls from 1 again."""
     if not logged:
         return "agent.log holds none of its calls"
     if logged[0].number != 1:
@@ -128,9 +115,8 @@ def gap(logged: list[ApiCall]) -> str | None:
 
 
 def contexts(db: sqlite3.Connection, session: str) -> list[list[dict]]:
-    """The session's messages split into its contexts (a compaction's summary starts the next), each message once
-    per context, where it first stood, as its full copy. A prune leaves a stub where the message stood and its full
-    copy in a later row; both are one message, by `bench_sessions.unique`'s identities and its rule for the full copy."""
+    """A prune leaves a stub where the message stood and its full copy in a later row; both are one message, by
+    `bench_sessions.unique`'s identities and its rule for the full copy."""
     stored = {column for _cid, column, *_ in db.execute("PRAGMA table_info(messages)")}
     extra = "".join(f", {column}" if column in stored else f", NULL AS {column}" for column in OPTIONAL)
     rows = db.execute(
@@ -152,9 +138,8 @@ def contexts(db: sqlite3.Connection, session: str) -> list[list[dict]]:
 
 
 def measured(row: dict) -> tuple[int, int]:
-    """A tool result's size for splitting a call's growth, and the part of it that is images: its text, and each
-    image it attached as IMAGE_CHARS. Hermes stores such a result as its parts (MULTIPART, the images' data inline),
-    or as its text with a SCREENSHOT marker after it (an emulator result's `images` naming its frames)."""
+    """Hermes stores a result with images as its parts (MULTIPART, the images' data inline), or as its text with a
+    SCREENSHOT marker after it."""
     text = row["content"] or ""
     if text.startswith(MULTIPART):
         parts = [part for part in decoded(text.removeprefix(MULTIPART), list) if isinstance(part, dict)]
@@ -167,7 +152,6 @@ def measured(row: dict) -> tuple[int, int]:
 
 
 def added(row: dict, carried: bool) -> tuple[list[Part], list[Part]]:
-    """What a message adds to the context, and for a new assistant message what it wrote."""
     if carried:
         return [Part(CARRIED, len(row["content"] or "") + len(row["tool_calls"] or ""))], []
     if row["role"] == "assistant":
@@ -180,7 +164,6 @@ def added(row: dict, carried: bool) -> tuple[list[Part], list[Part]]:
 
 
 def usage(db: sqlite3.Connection, session: str, logged: list[ApiCall], main_cost: float) -> Usage | None:
-    """``session``'s sources by cost; None when the logs do not hold all its calls (``gap``)."""
     if gap(logged):
         return None
     sources: dict[str, Source] = defaultdict(Source)
@@ -216,9 +199,8 @@ def usage(db: sqlite3.Connection, session: str, logged: list[ApiCall], main_cost
 
 
 def grown(prompt: list[Part], waiting: list[Part], tokens: int) -> list[Part]:
-    """The prompt of a call whose input was ``tokens``: what was there, then what entered since (``waiting``) with
-    the growth split by size. When the input shrank, the request left out something the transcript keeps: what
-    entered gets its size in tokens, and what was there loses the rest (``evicted``)."""
+    """When the input shrank, the request left out something the transcript keeps: what entered gets its size in
+    tokens, and what was there loses the rest (``evicted``)."""
     arrived = sum(part.size for part in waiting)
     there = sum(part.size for part in prompt)
     growth = tokens - there
@@ -248,9 +230,6 @@ def scaled(prompt: list[Part], tokens: float) -> list[Part]:
 
 
 def charge(sources: dict[str, Source], prompt: list[Part], call: ApiCall, fresh: int) -> None:
-    """Charge one call's prompt, its spans in order, by the band each token falls in: the first ``call.read``
-    tokens were read from the cache, the next ``call.write`` written to it, the rest uncached. The last ``fresh``
-    entries entered the context with this call."""
     bands = ((call.read, READ), (call.read + call.write, WRITE), (call.input, UNCACHED))
     position = 0.0
     for index, (name, tokens, _images) in enumerate(prompt):
@@ -265,8 +244,6 @@ def charge(sources: dict[str, Source], prompt: list[Part], call: ApiCall, fresh:
 
 
 def answer(sources: dict[str, Source], row: dict, call: ApiCall, written: list[Part]) -> None:
-    """Charge a call's output: its thinking (the tokens Hermes records) to the model, the rest by what it wrote, all
-    of it to the model when it wrote nothing."""
     tokens = decoded(row["display_metadata"], dict).get("reasoning_tokens")
     thinking = min(tokens if isinstance(tokens, int) else 0, call.output)
     spoken = sum(part.size for part in written)
@@ -298,8 +275,6 @@ class Queue:
 
 
 def where_it_went(found: Usage | None, why: str | None = None, shown: int = 10) -> list[str]:
-    """A game's costliest sources: the calls made to each, the tokens it put into the context, and its estimated
-    share of the main chat's cost; ``why`` it is unknown when it is."""
     if found is None:
         return [f"  where it went: unknown ({why or 'not split'})"]
     total = sum(source.cost for source in found.sources.values()) or 1

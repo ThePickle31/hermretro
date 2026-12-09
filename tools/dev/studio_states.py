@@ -1,9 +1,3 @@
-"""The sandbox's saved states: snapshots of its Hermes home and browser storage, the seed that makes them from the
-scripts in `scripts/`, and the scenarios built on them (some end with a live turn: working, a question).
-
-Standard library only; development only; Linux and macOS.
-"""
-
 from __future__ import annotations
 
 import json
@@ -51,7 +45,7 @@ def checked(name: str) -> str:
 
 
 def save(name: str, desktop: Path) -> None:
-    """Stop the gateway (its database is then settled), pack the home and the browser storage, start again."""
+    """The gateway is stopped first, so its database is settled."""
     checked(name)
     studio.call("save")
     studio.stop("browser")
@@ -69,7 +63,6 @@ def save(name: str, desktop: Path) -> None:
 
 
 def current(desktop: Path) -> bool:
-    """Whether the snapshots were made by the backend, Hermes and seed scripts there are now."""
     try:
         made_by = json.loads(SEEDED.read_text(encoding="utf-8"))["code"]
     except (OSError, ValueError, KeyError):
@@ -114,8 +107,7 @@ def load(name: str, desktop: Path, sync: bool = True) -> None:
 
 
 def scenario(name: str, desktop: Path, before_turn=None, sync: bool = True) -> None:
-    """Load the scenario's snapshot, call ``before_turn`` (a page reload would lose a live turn: do it there), then
-    start its live turn if it has one. ``sync=False`` keeps the checkout where it is (a mockup round syncs once)."""
+    """A page reload would lose a live turn: ``before_turn`` is where to do one."""
     if name not in SCENARIOS:
         raise studio.StudioError(f"no scenario {name!r}; one of: {', '.join(SCENARIOS)}")
     snapshot, message, wait_for, _ = SCENARIOS[name]
@@ -129,7 +121,6 @@ def scenario(name: str, desktop: Path, before_turn=None, sync: bool = True) -> N
 
 
 def seed_benchmark() -> None:
-    """One batch through the real Benchmark page: the prompt, the scripted model's two names, Run, and its end."""
     print("running a benchmark batch", flush=True)
     studio.call("go", page="benchmark")
     studio.call("wait", target="Add models", timeout=60)  # the page has read its store
@@ -156,11 +147,9 @@ def seed_benchmark() -> None:
 
 
 def seed(desktop: Path) -> None:
-    """A fresh sandbox, then every seed message through the real page, tools and engine, saving as it goes."""
     studio.clear_state()
     shutil.rmtree(SNAPSHOTS, ignore_errors=True)
     studio.up(desktop)
-    # Onboarding is done.
     studio.call("storage", key="setup", value={"onboarded": True})
     studio.call("reload")
     for name, messages, shows in SEED:

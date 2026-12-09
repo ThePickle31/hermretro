@@ -1,10 +1,7 @@
 """The sandbox: a private Hermes that loads this checkout, a scripted model and a headless browser on its Webapp.
 
-Everything lives in `.dev/sandbox/` of this checkout: `hermes/` is the sandbox's Hermes home (its default profile
-and a `hermretro` profile made by the plugin's own setup), with the toolchain reused from the real Hermes home
-through a link. Nothing in the real Hermes home is changed, no sign-in is copied and no window is opened: the
-processes get no display and the browser is headless.
-Standard library only; development only; Linux and macOS.
+Everything lives in `.dev/sandbox/` of this checkout. Nothing in the real Hermes home is changed, no sign-in is
+copied and no window is opened: the processes get no display and the browser is headless.
 """
 
 from __future__ import annotations
@@ -31,15 +28,12 @@ HERE = Path(__file__).resolve().parent
 SANDBOX = TOP / ".dev" / "sandbox"
 HOME = SANDBOX / "hermes"
 PROFILE = HOME / "profiles" / hermes.STUDIO
-CONFIG = SANDBOX / "sandbox.json"  # ports and the browser's token; also what marks the folder as the sandbox
+CONFIG = SANDBOX / "sandbox.json"
 PROCESSES = SANDBOX / "processes.json"
 SCRIPTS = HERE / "scripts"
-# Hermes's own dependency environment and caches for the sandbox's home (about 1.2 GB, made on first use): kept when
-# the sandbox's state is cleared or restored, and never put in a snapshot.
+# About 1.2 GB, made on first use: kept when the sandbox's state is cleared or restored, never put in a snapshot.
 HEAVY = ("installs", "cache")
-# The only parts of the caller's environment the sandbox's processes get: no keys or tokens, and no display, so
-# nothing they start can open a window. HERMRETRO_FLAGS turns on feature flags in the sandbox (page/app/flags.js),
-# besides FLAGS, which the sandbox always has on.
+# No keys or tokens, and no display, so nothing the sandbox's processes start can open a window.
 KEEP_ENV = (
     "PATH",
     "HOME",
@@ -53,11 +47,9 @@ KEEP_ENV = (
     "SHELL",
     "HERMRETRO_FLAGS",
 )
-# The flags the sandbox always has on: the benchmark, so its scenario can run batches.
 FLAGS = ("benchmark",)
 # The scripted model is the unnamed `custom` endpoint, and also this named one: the benchmark refuses the unnamed.
 ENDPOINT = "sandbox"
-# What each process's command line contains, checked before it is stopped.
 MARKERS = {"model": "script_model.py", "gateway": "gateway run", "browser": "studio_browser.mjs"}
 
 
@@ -66,8 +58,7 @@ class StudioError(Exception):
 
 
 def runtime_dir() -> Path:
-    """The sandbox broker's folder: its own under the sandbox's home, or a short private one when that path is too
-    long for a socket (the plugin's limit)."""
+    """A short private one when the sandbox's own path is too long for a socket (the plugin's limit)."""
     run = HOME / hermes.PLUGIN / "run"
     if len(os.fsencode(run / "broker.sock")) <= 100:
         return run
@@ -75,7 +66,6 @@ def runtime_dir() -> Path:
 
 
 def flags() -> str:
-    """The feature flags the sandbox's processes get: FLAGS and those the caller's HERMRETRO_FLAGS names."""
     asked = (name.strip() for name in os.environ.get("HERMRETRO_FLAGS", "").split(","))
     return ",".join(dict.fromkeys([*FLAGS, *(name for name in asked if name)]))
 
@@ -107,16 +97,13 @@ def run_hermes(*args: str, home: Path = HOME, timeout: float = 600, check: bool 
 
 
 def in_hermes(flag: str) -> None:
-    """Run this file with ``flag`` in Hermes's Python environment, on the sandbox's home (the backend's imports)."""
     run_hermes("--run-module", "cProfile", "-o", os.devnull, str(Path(__file__).resolve()), flag)
 
 
 def rebind_studio() -> None:
-    """Bind a restored studio to the folders and files a snapshot was unpacked into. The plugin owns its studio by
-    the profile folder's device and inode, and trusts its last tool check by the tools' stamps
-    (backend/setup/first_run_store.py); unpacking makes new ones, so without this the page refuses the studio as a
-    different profile, or repairs a sandbox-installed toolchain it already checked (``unpacked``). Runs in Hermes's
-    Python (``in_hermes("--rebind-studio")``), where the backend reads them as the plugin does."""
+    """The plugin owns its studio by the profile folder's device and inode, and trusts its last tool check by the tools'
+    stamps; unpacking a snapshot makes new ones, so without this the page refuses the studio or repairs a toolchain it
+    already checked."""
     from backend.setup import first_run_store as store, studio_settings
     from backend.system import paths
 
@@ -142,9 +129,8 @@ def rebind_studio() -> None:
 
 
 def unpacked(checked: dict, now: dict) -> bool:
-    """Whether the tools are the ones last checked, unpacked into new files: the same root and engine, and the same
-    files at the same sizes (unpacking changes only their inodes and ctimes). A toolchain linked to the real home's is
-    never re-stamped: its files did not move, so a change there must still show as one."""
+    """A toolchain linked to the real home's is never re-stamped: its files did not move, so a change there must still
+    show as one."""
     return (
         checked.get("root") == now["root"]
         and checked.get("engine") == now["engine"]
@@ -167,7 +153,6 @@ def settings() -> dict:
 
 
 def create(desktop: Path) -> None:
-    """A new sandbox: the two profiles set up the way a user's are, with the scripted model and the Webapp."""
     if shutil.which("hermes") is None:
         raise StudioError("Hermes is not installed here.\nFIX: install Hermes Agent, then run this again")
     # Hermes also loads its source checkout's .env whatever HERMES_HOME says: keys there would reach the sandbox.
@@ -178,7 +163,6 @@ def create(desktop: Path) -> None:
     print("creating the sandbox (once)…", flush=True)
     HOME.mkdir(parents=True, exist_ok=True)
     ports = {"model": free_port(), "webapp": free_port()}
-    # Create the profile through the studio setup in Hermes's Python environment.
     in_hermes("--finish-profile")
     # Installed in the default profile too, as a user's is: the page asks the profile the app is on first.
     (HOME / "plugins").mkdir(exist_ok=True)
@@ -198,8 +182,7 @@ def create(desktop: Path) -> None:
     name_endpoint(ports["model"])
     for key, value in (("webapp.enabled", "true"), ("webapp.port", str(ports["webapp"])), ("onboarding.run", "false")):
         run_hermes("config", "set", key, value)
-    # The toolchain (2.4 GB) is the real one's, read through a link; the sandbox's own install records stay in its
-    # own .cache. Without a real toolchain the Setup page offers to install one, which then lands in the sandbox.
+    # The toolchain (2.4 GB) is the real one's, read through a link; without one, Setup installs into the sandbox.
     toolchain = hermes.hermes_root() / hermes.PLUGIN / ".cache" / "toolchain"
     (HOME / hermes.PLUGIN / ".cache").mkdir(parents=True, exist_ok=True)
     if toolchain.is_dir():
@@ -214,8 +197,7 @@ def write_settings(body: dict) -> None:
 
 
 def name_endpoint(port: int) -> None:
-    """The scripted model again under a name, for benchmark batches (which refuse the unnamed endpoint), at its own
-    address: Hermes folds two endpoints at one address into one."""
+    """At its own address: Hermes folds two endpoints at one address into one."""
     endpoint = f"providers.{ENDPOINT}"
     for home in (HOME, PROFILE):
         for key, value in (
@@ -226,9 +208,6 @@ def name_endpoint(port: int) -> None:
             (f"{endpoint}.context_length", "128000"),
         ):
             run_hermes("config", "set", key, value, home=home)
-
-
-# -- processes ----------------------------------------------------------------------------------------------------
 
 
 def process(pid: int) -> tuple[str | None, str]:
@@ -267,10 +246,8 @@ def tracked() -> dict:
 
 
 def alive(name: str, entry: dict | None = None) -> bool:
-    """Whether the process the sandbox started as ``name`` (its record, else the one in processes.json) still runs.
-    An exact start mark identifies it, together with the marker in its command line; that line may read empty for a
-    moment while Node starts (it moves its arguments), which still counts as ours. The `hermes` launcher replaces
-    itself, so only the marker is checked, not the whole line."""
+    """A command line may read empty while Node starts (it moves its arguments), which still counts as ours. The `hermes`
+    launcher replaces itself, so only the marker is checked, not the whole line."""
     entry = entry if entry is not None else tracked().get(name)
     if not entry or not isinstance(entry.get("started"), str):
         return False
@@ -303,7 +280,6 @@ def start(name: str, argv: list[str], record: dict | None = None, **extra: str) 
 
 
 def stop(name: str) -> None:
-    """Stop the process (and its process group) only when it is still the one the sandbox started."""
     entry = tracked().get(name)
     if alive(name, entry):
         pid = entry["pid"]
@@ -322,8 +298,7 @@ def stop(name: str) -> None:
 
 
 def stop_broker() -> None:
-    """The plugin's broker starts in its own session: stop the sandbox's, the one whose command line names the
-    sandbox's broker folder (its engine workers exit with it)."""
+    """The plugin's broker starts in its own session; its engine workers exit with it."""
     rows = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,command="], capture_output=True, text=True).stdout
     for row in rows.splitlines():
         pid, _, command = row.strip().partition(" ")
@@ -346,15 +321,13 @@ def answers(url: str) -> bool:
     try:
         urllib.request.urlopen(url, timeout=2).close()
     except urllib.error.HTTPError:
-        return True  # it answered
+        return True
     except OSError:
         return False
     return True
 
 
 def up(desktop: Path, sync: bool = True) -> None:
-    """Start what is not running, on current code: this checkout brought up to dev when it is the dev branch, Hermes's
-    Webapp rebuilt when Hermes changed, and the gateway restarted when the backend or Hermes changed since it started."""
     moved = studio_sync.sync_checkout() if sync else False
     if not CONFIG.is_file():
         create(desktop)
@@ -418,7 +391,7 @@ def down() -> None:
 
 
 def reset() -> None:
-    """Stop everything and remove the sandbox: only the folder this tool made (it holds sandbox.json)."""
+    """Only the folder this tool made (it holds sandbox.json)."""
     down()
     if SANDBOX.is_dir():
         if not CONFIG.is_file():
@@ -428,16 +401,13 @@ def reset() -> None:
 
 
 def remove(path: Path) -> None:
-    """A file, a link (never followed) or a folder with everything in it."""
     if path.is_dir() and not path.is_symlink():
-        shutil.rmtree(path)  # links inside are removed, never followed
+        shutil.rmtree(path)
     else:
         path.unlink()
 
 
 def clear_state() -> None:
-    """Stop everything and remove the sandbox's state, keeping Hermes's dependency environment (HEAVY) and the
-    snapshots, so the next `up` creates it again quickly."""
     down()
     if not CONFIG.is_file():
         return
@@ -450,14 +420,12 @@ def clear_state() -> None:
 
 
 def reload() -> None:
-    """The backend half: re-import the plugin in the sandbox's gateway (both profiles), then reopen the page."""
     for profile in ("default", hermes.STUDIO):
         hermes.reload(HOME, profile)
     call("reload")
 
 
 def call(verb: str, **args) -> dict:
-    """One browser command (`python tools/dev ui`)."""
     port_file = SANDBOX / "browser.port"
     if not (alive("browser") and port_file.is_file()):
         raise StudioError("the sandbox is not up\nFIX: python tools/dev studio up")
@@ -474,7 +442,6 @@ def call(verb: str, **args) -> dict:
 
 
 def release() -> None:
-    """End a scripted turn that waits (`"hold": true`), such as the `working` scenario's."""
     port = settings()["ports"]["model"]
     urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/control/release", data=b"{}"), timeout=5)
 
