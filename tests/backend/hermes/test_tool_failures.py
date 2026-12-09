@@ -1,9 +1,3 @@
-"""Every failure tells the agent what to do next (``nextStep``): a broker another copy of hermretro still runs,
-one of older code finishing a call after an update, an unexpected fault, and a new game whose folder name is taken.
-
-Run alone: python -m unittest tests.backend.hermes.test_tool_failures
-"""
-
 import json
 import os
 import unittest

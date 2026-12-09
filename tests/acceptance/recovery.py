@@ -1,5 +1,3 @@
-"""Worker restart, broker crash, recording-lease recovery, replaced watched folders and clean shutdown."""
-
 import json
 import os
 import shutil
@@ -44,7 +42,6 @@ def check_worker_restart(suite, client_a):
 
 
 def until(read, done, seconds: float = 15.0):
-    """`read()` again until `done` accepts its value or `seconds` pass; the last value."""
     deadline = time.monotonic() + seconds
     value = read()
     while not done(value) and time.monotonic() < deadline:

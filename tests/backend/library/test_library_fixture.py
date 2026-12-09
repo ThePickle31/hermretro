@@ -1,9 +1,3 @@
-"""tests/support.py's make_library_game: a ready game by default, and the not-ready ones its make_project switches give,
-always registered with an id.
-
-Run alone: python -m unittest tests.backend.library.test_library_fixture
-"""
-
 import unittest
 from pathlib import Path
 

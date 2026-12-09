@@ -1,11 +1,6 @@
 """An update, reload or Repair under a running broker: the first call after it runs on the new code (real socket
-server in-process, fake engine workers).
-
-The broker of the code before keeps its pinned tool contracts in memory, while a worker it starts runs the engine
-now on disk: every new chat's first calls failed with ENGINE_PIN_MISMATCH while an idle worker (an emulator left
-open hours before) kept that broker from being replaced. Now it makes way: at once when nothing runs in it, and
-otherwise as soon as its work has ended (a call's answer written, the page's install, engine work whose outcome is
-unknown, a recording, a preview someone records in), admitting nothing new meanwhile.
+server in-process, fake engine workers). The old broker's pinned tool contracts no longer match the engine on disk,
+so it makes way: at once when nothing runs in it, otherwise once its work has ended, admitting nothing new meanwhile.
 """
 
 import json

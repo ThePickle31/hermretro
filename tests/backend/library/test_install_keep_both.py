@@ -1,9 +1,3 @@
-"""Keep both (backend/library/install_swap.py ``keep_both``): the edited copy becomes the user's own game in place, then
-moves to its new name, and the other version takes the old place; and what a failure at each step leaves.
-
-Run alone: python -m unittest tests.backend.library.test_install_keep_both
-"""
-
 import os
 from pathlib import Path
 from unittest import mock

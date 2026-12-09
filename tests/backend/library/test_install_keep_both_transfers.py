@@ -1,9 +1,6 @@
-"""Keep both with the real listeners of ``library.game_moved`` (backend/library/install_swap.py ``_undo_transfer``):
-when the remix's build history or image versions cannot move with it, everything goes back and the old place is not
-taken, so the downloaded copy that comes later never holds the remix's history.
-
-Run alone: python -m unittest tests.backend.library.test_install_keep_both_transfers
-"""
+"""Keep both with the real listeners of ``library.game_moved``: when the remix's build history or image versions
+cannot move with it, everything goes back and the old place is not taken, so the downloaded copy that comes later
+never holds the remix's history."""
 
 import os
 import time

@@ -1,9 +1,3 @@
-"""Where an installed game comes from (backend/library/install_source.py): links, the transports installed from, and
-links that carry credentials.
-
-Run alone: python -m unittest tests.backend.library.test_install_source
-"""
-
 import unittest
 
 from backend.library.install_source import Source, SourceError, from_record, resolve, within

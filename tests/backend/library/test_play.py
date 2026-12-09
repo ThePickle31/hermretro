@@ -1,8 +1,3 @@
-"""What an installed game plays (backend/library/play.py): its ROM in the player's shell, never a web export.
-
-Run alone: python -m unittest tests.backend.library.test_play
-"""
-
 import json
 import os
 import unittest

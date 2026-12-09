@@ -1,10 +1,3 @@
-"""The studio profile's compaction cap (backend/setup/studio_settings.py ``refresh_compaction_cap``, run when the plugin
-registers in the hermretro profile): set where the profile's raw config has none or an earlier release's, never over
-the user's own value or an explicit null.
-
-Run alone: python -m unittest tests.backend.setup.test_compaction_cap
-"""
-
 import json
 import unittest
 

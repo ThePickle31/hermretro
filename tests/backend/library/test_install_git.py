@@ -1,9 +1,3 @@
-"""The git steps of an install (backend/library/install_git.py): git that never prompts or reads the user's
-configuration, a fetch whose tree is checked before anything is checked out, the token retry, and branches.
-
-Run alone: python -m unittest tests.backend.library.test_install_git
-"""
-
 import os
 import unittest
 from pathlib import Path

@@ -1,7 +1,3 @@
-"""Delete when a step fails part way (backend/library/deletion.py, delete_records.py): a failed last move leaves the
-game for Delete to run again, a failed record step does not stop the others or the chats, and a full delete leaves no
-Chromatic record of the game."""
-
 import errno
 import os
 import threading

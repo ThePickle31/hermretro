@@ -1,6 +1,3 @@
-"""The releases RPC's reading of GitHub's releases: stable ones only, newest first, their notes cut down to what users
-see, kept for a while, and a failure answered without raising."""
-
 import io
 import json
 import unittest

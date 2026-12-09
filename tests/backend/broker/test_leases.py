@@ -1,5 +1,3 @@
-"""Stale recording-lease recovery (backend/broker/leases.py), with real processes and files."""
-
 import json
 import os
 import subprocess

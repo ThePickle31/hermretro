@@ -1,9 +1,3 @@
-"""The assets RPC's list cap (backend/assets/rpcs.py ``ASSET_LIST_LIMIT``, 400 items, the cover included) and what its
-``truncated`` means: true only when the list stopped at the cap with items left out; false at exactly the cap.
-
-Run alone: python -m unittest tests.backend.assets.test_asset_list_limit
-"""
-
 import unittest
 from pathlib import Path
 from unittest import mock

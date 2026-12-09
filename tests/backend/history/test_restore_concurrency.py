@@ -1,5 +1,3 @@
-"""Editor saves, hard links and backup reuse during restore."""
-
 import os
 from unittest import mock
 

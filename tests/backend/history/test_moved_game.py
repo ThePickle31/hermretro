@@ -1,9 +1,3 @@
-"""History follows an installed game's edited copy to its own folder (backend/history/listeners.py), and a restore
-waits for the game folder's lock (the one an installed game's update holds).
-
-Run alone: python -m unittest tests.backend.history.test_moved_game
-"""
-
 import unittest
 from unittest import mock
 

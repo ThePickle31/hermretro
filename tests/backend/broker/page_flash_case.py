@@ -1,6 +1,3 @@
-"""The page flash tests' case (backend/broker/page_flash.py): an isolated home, an installed game, a bare broker and
-fake engine workers (page_device.py) with no device, no vendor CLI and no USB."""
-
 import threading
 import time
 import unittest

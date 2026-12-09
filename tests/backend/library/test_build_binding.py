@@ -1,5 +1,3 @@
-"""Game conversation bindings, their Build RPC and per-turn context."""
-
 import json
 import os
 import threading

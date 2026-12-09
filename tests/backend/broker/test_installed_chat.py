@@ -1,10 +1,4 @@
-"""Conversations of games installed from a link (backend/broker/installed.py): without its source, a game's worker has
-its folder as its workspace and runs only reads, the emulator and the hardware tools on its checked ROM; no installed
-game gets a browser copy of its project; one with its source is built only with the user's consent, once, held.
-Hardware is never run: the engine here is a stub.
-
-Run alone: python -m unittest tests.backend.broker.test_installed_chat
-"""
+"""Conversations of games installed from a link. Hardware is never run: the engine here is a stub."""
 
 import json
 import os

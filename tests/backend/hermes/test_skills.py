@@ -1,9 +1,3 @@
-"""The shipped skills: ModRetro's Codex skills tailored to Hermes and to this plugin.
-
-Checks that the text uses the Hermes tool names, has no leftover Codex host wording, and that every
-relative link (including its #anchor) resolves inside skills/.
-"""
-
 import re
 import unittest
 from pathlib import Path

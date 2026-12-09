@@ -1,6 +1,3 @@
-"""The Benchmark page's RPCs (backend/benchmark/rpcs.py): the flag comes before the store, and the store's
-refusals are answers, not errors."""
-
 import os
 import threading
 import unittest

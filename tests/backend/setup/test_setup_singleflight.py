@@ -1,5 +1,3 @@
-"""Finishing the studio profile runs once at a time, and a profile someone else owns is named before any download."""
-
 import tempfile
 import threading
 import unittest

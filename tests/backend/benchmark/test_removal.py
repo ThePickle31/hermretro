@@ -1,7 +1,3 @@
-"""Deleting batches (backend/benchmark/removal.py): every one asked or none, in one write of the record; never one
-that runs, one a Keep copies from, or one whose chat Hermes is busy with; its chats' every row deleted by exact id
-and seen gone before its folder goes; nothing a reset keeps lost; no id given twice."""
-
 import json
 import shutil
 import threading

@@ -1,5 +1,3 @@
-"""plan_checks: the open checks of a game's docs/game/TEST-PLAN.md."""
-
 import tempfile
 import unittest
 from pathlib import Path

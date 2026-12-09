@@ -1,8 +1,3 @@
-"""Holding a game while an installed game's files are replaced (backend/broker/holds.py).
-
-Run alone: python -m unittest tests.backend.broker.test_game_holds
-"""
-
 import os
 import unittest
 from unittest import mock

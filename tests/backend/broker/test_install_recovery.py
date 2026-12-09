@@ -1,6 +1,3 @@
-"""The page's toolchain install recovers: MCP cancellation, a journal that outlives the broker, specific failures
-and a stall that is judged by any change in the toolchain folder, not bytes alone."""
-
 import itertools
 import tempfile
 import threading

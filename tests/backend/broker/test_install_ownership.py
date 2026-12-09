@@ -1,6 +1,3 @@
-"""What the page's install owns: Cancel stops only the run it names, a lock is blamed on this run only when this
-run took it, and an installer worker whose exit is unconfirmed keeps every other setup path waiting."""
-
 import json
 import os
 import tempfile
@@ -85,7 +82,6 @@ class Ownership(unittest.TestCase):
             time.sleep(0.01)
         self.fail("toolchain_prepare was not called")
 
-    # -- finding: a stale Cancel never stops a retry ---------------------------------------------------------
     def test_a_cancel_for_a_finished_run_leaves_the_retry_running(self):
         engine = BlockedEngine()
         broker = shared.bare_broker(engine)
@@ -111,7 +107,6 @@ class Ownership(unittest.TestCase):
         self.assertEqual(broker.install["state"], "cancelled")
         self.assertEqual(recovery.read_journal()["run_id"], retry, "the journal names the run for a reload")
 
-    # -- finding: a lock this run never took is not called this run's ---------------------------------------
     def test_a_lock_the_engine_plan_reports_is_another_installers(self):
         lock = recovery.lock_path(self.root)
         lock.mkdir(parents=True)
@@ -210,7 +205,6 @@ class Ownership(unittest.TestCase):
         self.finished(broker)
         self.assertEqual(broker.install["code"], "SETUP_LOCK_KEPT")
 
-    # -- finding: an unconfirmed worker exit keeps the broker and every setup path waiting --------------------
     def test_a_worker_that_did_not_exit_keeps_shutdown_retirement_and_setup_waiting(self):
         engine = StuckEngine()
         broker = shared.bare_broker(engine)

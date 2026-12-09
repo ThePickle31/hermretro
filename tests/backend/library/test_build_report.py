@@ -1,5 +1,3 @@
-"""chromatic_build_report: the Build page's build card, checked all-or-nothing and handed back."""
-
 import json
 import tempfile
 import unittest

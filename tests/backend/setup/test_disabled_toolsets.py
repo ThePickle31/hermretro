@@ -1,11 +1,5 @@
-"""The studio profile's disabled toolsets (backend/setup/studio_settings.py ``refresh_disabled_toolsets``, run when the
-plugin registers in the hermretro profile): the list the plugin gave the profile becomes this release's, once, never
-the user's own. Also how the automatic config updates write (``_update_config``), and what Hermes leaves the profile.
-
-Run alone: python -m unittest tests.backend.setup.test_disabled_toolsets
-(Hermes's own Python runs the Hermes toolset check too; CI runs it in its scan job at the oldest supported Hermes and
-each night on Hermes main.)
-"""
+"""WhatHermesLeaves runs only in Hermes's own Python: CI runs it in its scan job at the oldest supported Hermes and
+each night on Hermes main."""
 
 import importlib.util
 import json

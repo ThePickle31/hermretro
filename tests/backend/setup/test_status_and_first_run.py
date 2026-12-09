@@ -1,5 +1,3 @@
-"""The page's status poll and a first run: cheap to poll, honest about Node and updates, folders that exist."""
-
 import io
 import os
 import subprocess

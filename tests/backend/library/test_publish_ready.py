@@ -1,10 +1,3 @@
-"""What makes a game ready to publish (backend/library/layout.py, licence.py, publish_ready.py, publish_scan.py): the
-folder's format, the built ROM's checksum and what built it, the licence and its LICENSE, readiness (an install of the
-published files must pass), and the library's warning for two folders holding one game.
-
-Run alone: python -m unittest tests.backend.library.test_publish_ready
-"""
-
 import json
 import os
 import time

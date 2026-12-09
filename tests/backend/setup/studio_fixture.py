@@ -1,5 +1,3 @@
-"""What the studio profile's tests share: two profiles in an isolated home, and Hermes stood in for."""
-
 import json
 import unittest
 import unittest.mock

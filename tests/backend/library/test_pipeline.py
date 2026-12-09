@@ -1,7 +1,3 @@
-"""The pipeline gate (backend/library/pipeline.py): chromatic_present_game and chromatic_build_report wait until the
-game's ROM is the last build of its sources and its bound test-plan checks and F1 passed on it, unless the call says
-why the game goes out unfinished; chromatic_rom_build's result names the checks a build left to replay."""
-
 import json
 import os
 import time

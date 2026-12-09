@@ -1,10 +1,5 @@
-"""Where a publish may go and what its summary says (backend/library/publish.py, publish_tools.py): only a public
-repository of the signed-in account under the name asked for, a check made with the push's own options, the copyright
-of a remix, and the guidance when GitHub does not answer. GitHub is a fake gh and local bare repositories
-(publish_fakes.py).
-
-Run alone: python -m unittest tests.backend.library.test_publish_destination
-"""
+"""Where a publish may go and what its summary says. GitHub is a fake gh and local bare repositories
+(publish_fakes.py)."""
 
 from backend.library import game_card, licence, publish_tools, release
 from tests.backend.library.publish_fakes import REPO, PublishBase

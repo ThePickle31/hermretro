@@ -1,5 +1,3 @@
-"""First-run provider choices use local test profiles and opaque handles."""
-
 import contextlib
 import json
 import hashlib

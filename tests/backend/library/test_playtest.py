@@ -1,6 +1,3 @@
-"""chromatic_playtest's bindings (backend/library/playtest.py): test-plan checks bound to recorded attempts, and the
-results that stand only while the check's binding and words are the ones they ran for."""
-
 from backend.library import layout, plan_checks, playtest, playtest_run
 from tests.backend.library.playtest_fakes import (
     OTHER,

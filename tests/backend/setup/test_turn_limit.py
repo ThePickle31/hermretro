@@ -1,9 +1,3 @@
-"""The studio profile's turn limit (backend/setup/studio_settings.py ``refresh_turn_limit``, run when the plugin
-registers in the hermretro profile): the limit an earlier release seeded is removed, never another.
-
-Run alone: python -m unittest tests.backend.setup.test_turn_limit
-"""
-
 import json
 import unittest
 

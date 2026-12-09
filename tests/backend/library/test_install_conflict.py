@@ -1,8 +1,4 @@
-"""Installing a game the library already has from another source: Overwrite and Rename
-(backend/library/install_conflict.py), against real git repositories in a temporary folder and the test's own trash.
-
-Run alone: python -m unittest tests.backend.library.test_install_conflict
-"""
+"""Overwrite and Rename, against real git repositories in a temporary folder and the test's own trash."""
 
 from pathlib import Path
 

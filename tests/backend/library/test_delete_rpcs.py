@@ -1,6 +1,3 @@
-"""The Games page's Delete RPC (backend/library/delete_rpcs.py): the studio profile only, the plan, and the delete as
-a job the page follows."""
-
 import os
 import threading
 import unittest

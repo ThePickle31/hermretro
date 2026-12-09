@@ -1,7 +1,5 @@
-"""A fake GitHub for the chromatic_game_publish tests (test_publish.py, test_publish_github.py): a fake ``gh`` that answers
-``auth token``, ``api user`` and ``api repos/<owner>/<name>`` from a fixture file, local bare repositories standing in
-for GitHub's (``publish_git.remote_url`` points at them: local transports only in tests, as installs allow them), and a
-library game ready to publish, bound to its own chat."""
+"""A fake ``gh`` answering from a fixture file, and local bare repositories standing in for GitHub's
+(``publish_git.remote_url`` points at them: local transports only in tests, as installs allow them)."""
 
 import json
 import os
@@ -73,8 +71,6 @@ class PublishBase(unittest.TestCase):
         self.enterContext(mock.patch.object(publish_github, "find_gh", lambda: str(gh)))
         self.enterContext(mock.patch.object(publish_git, "remote_url", lambda repo: self.remote(repo).as_uri()))
 
-    # -- the game --------------------------------------------------------------------------------
-
     def rebuild(self) -> None:
         """What a successful build records: the card's ROM hash and the library's last build of the sources as they
         stand."""
@@ -97,8 +93,6 @@ class PublishBase(unittest.TestCase):
         answer = self.call(action="push", repo=REPO, changes=changes, **args)
         self.assertTrue(answer.get("ok"), answer)
         return answer
-
-    # -- GitHub ------------------------------------------------------------------------------------
 
     def write_fixture(self) -> None:
         self.fixture_file.write_text(json.dumps(self.fixture))

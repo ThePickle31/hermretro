@@ -1,6 +1,3 @@
-"""Which ROM the Games page's Install on Chromatic may put on a cartridge (``backend/library/flash_rules.py``): the
-eligibility table, read from the game's own records, and what the page is shown before the broker checks it."""
-
 import hashlib
 import os
 import time

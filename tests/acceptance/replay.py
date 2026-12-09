@@ -1,5 +1,3 @@
-"""A recorded attempt replayed onto the same ROM and onto a rebuild, on B's worker (no later check uses B's game)."""
-
 from tests.acceptance import checkpoints
 from tests.acceptance.fixture import OWNER_B, structured
 

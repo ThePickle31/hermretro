@@ -1,12 +1,6 @@
 #!/usr/bin/env python3
-"""Broker acceptance run against the real engine, compiler and emulator. Nothing is mocked.
-
-Covers election, identity, private workers, lossless results, art and audio import, source-mode live state, the test
-plan's bound checks replayed, authoring (symbols, scene transactions and their operations files, script events), the
-event catalog and build warnings, games installed from a link (played, inspected, test-built), the golden path (one
-game through the studio's whole workflow with the plugin's tools and hooks), writer handoff, delegated children, hardware gating, worker and broker crash recovery and replaced
-watched folders, the broker's replacement after an update and the upgrade from a broker from before it. It does not
-cover anything that needs Hermes itself (host-injected identity, real compaction, pixels reaching a model).
+"""Broker acceptance run against the real engine, compiler and emulator. Nothing is mocked. It does not cover anything
+that needs Hermes itself (host-injected identity, real compaction, pixels reaching a model).
 
     python tests/acceptance/broker_acceptance.py [author] [repeat] [play]
 """
@@ -58,7 +52,7 @@ def check_election(suite, connections):
     def racer():
         try:
             clients.append(ensure_broker(suite.state))
-        except Exception as error:  # every racer's failure is collected and reported
+        except Exception as error:
             errors.append(error)
 
     # Give the workers a deep inherited TMPDIR while keeping the test socket path short.
@@ -210,8 +204,7 @@ def run(parts=tuple(PARTS)) -> int:
             {
                 "HERMRETRO_WRITER_HANDOFF_SECONDS": str(HANDOFF),
                 # Its checks follow each chat's one worker through the run (O1, M3, I3, R0), which takes up to 15
-                # minutes on a slow Mac: the broker reclaims none while it runs. Reclaim has its own tests
-                # (tests/backend/broker).
+                # minutes on a slow Mac: the broker reclaims none while it runs.
                 "HERMRETRO_LANE_IDLE_SECONDS": str(RUN_SECONDS),
                 "HERMRETRO_LANE_PRESSURE_SECONDS": str(RUN_SECONDS),
             },
@@ -236,7 +229,7 @@ def run(parts=tuple(PARTS)) -> int:
                 )
             )
             return 0 if passed else 1
-        except Exception:  # record the failed stage before cleaning up
+        except Exception:
             crashed = traceback.format_exc()
             print(crashed, file=sys.stderr, flush=True)
             suite.write_evidence(False, crashed)

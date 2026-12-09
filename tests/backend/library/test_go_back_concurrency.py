@@ -1,5 +1,3 @@
-"""Go back at admission and job startup while the registered game is changing."""
-
 import os
 import threading
 from concurrent.futures import ThreadPoolExecutor

@@ -1,5 +1,3 @@
-"""The broker starts in its own systemd scope only where that is proven to work (backend/broker/client.py)."""
-
 import os
 import subprocess
 import tempfile

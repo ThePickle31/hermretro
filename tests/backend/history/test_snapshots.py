@@ -1,6 +1,3 @@
-"""Build history: a snapshot of a library game after each successful build, the ``builds`` and
-``build_restore`` RPCs, and the post_tool_call hook that takes them."""
-
 import json
 import os
 import sqlite3

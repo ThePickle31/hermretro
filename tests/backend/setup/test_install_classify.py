@@ -1,6 +1,5 @@
-"""Why a page install stopped, read from the pinned engine's structured toolchain_prepare results (shapes from
-engine: scripts/setup.mjs serializedError, scripts/setup-io.mjs, dist/server.js
-prepareToolchain and formatErrorResult), and whether the disk can hold an install before it starts."""
+"""The toolchain_prepare results here take their shapes from the engine's scripts/setup.mjs serializedError,
+scripts/setup-io.mjs, prepareToolchain and formatErrorResult."""
 
 import json
 import tempfile

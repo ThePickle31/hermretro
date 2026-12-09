@@ -1,6 +1,3 @@
-"""The benchmark's saved prompts and remembered setup (backend/benchmark/store.py): what is kept, what is refused,
-and that a file this version cannot use, or a link in a file's place, is never read or replaced."""
-
 import json
 import os
 import unittest

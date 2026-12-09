@@ -1,5 +1,4 @@
-"""The Delete tests' case (backend/library/deletion.py): an isolated home, the test's own home trash, and Hermes and
-the broker as fakes (delete_fakes.py)."""
+"""An isolated home, the test's own home trash, and Hermes and the broker as fakes (delete_fakes.py)."""
 
 import os
 import unittest

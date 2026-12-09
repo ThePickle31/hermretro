@@ -1,5 +1,3 @@
-"""Adopting a studio profile restored or copied to the same path, only on the user's explicit choice."""
-
 import json
 import shutil
 from unittest import mock

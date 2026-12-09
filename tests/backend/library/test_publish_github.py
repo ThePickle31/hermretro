@@ -1,9 +1,3 @@
-"""Reading GitHub through gh (backend/library/publish_github.py), the repository a first publish suggests
-(publish.suggested_repo), and the game id's lock a publish waits for only so long (install_locks.id_lock).
-
-Run alone: python -m unittest tests.backend.library.test_publish_github
-"""
-
 import tempfile
 import threading
 import unittest

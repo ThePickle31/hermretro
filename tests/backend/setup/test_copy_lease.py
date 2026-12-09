@@ -1,6 +1,3 @@
-"""A prepared copy's lease (backend/setup/copy_lease.py): a worker's process keeps it for as long as it runs, even
-after the broker that started it has closed its own descriptor (or died), and a removal sees it held."""
-
 import json
 import os
 import resource

@@ -1,9 +1,3 @@
-"""Install modes (backend/library/installs.py, install_check.py): what the review reports for each, installing the game
-alone from a repository with its source, NO_SOURCE, and updates that keep the mode.
-
-Run alone: python -m unittest tests.backend.library.test_install_modes
-"""
-
 import json
 import os
 import shutil

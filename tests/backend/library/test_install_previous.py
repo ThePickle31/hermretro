@@ -1,10 +1,3 @@
-"""Going back to the previous version of a downloaded game (backend/library/install_update.py ``go_back``,
-install_previous.py): what it restores, the choices for an edited copy, NO_PREVIOUS, and that a failed go back never
-leaves the user's files in a slot a later update deletes.
-
-Run alone: python -m unittest tests.backend.library.test_install_previous
-"""
-
 import hashlib
 import os
 from pathlib import Path

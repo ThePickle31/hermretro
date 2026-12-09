@@ -1,5 +1,3 @@
-"""Caching follows the bytes an iframe can load and the freshness of its mutable routes."""
-
 import os
 import re
 import shutil

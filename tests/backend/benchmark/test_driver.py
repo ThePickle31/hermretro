@@ -1,7 +1,3 @@
-"""Driving a batch (backend/benchmark/driver.py) with a stand-in for Hermes's gateway: each run's session is on record
-before its prompt is submitted, a stop submits nothing more and cancels what runs, and what Hermes did not report is
-never written as zero."""
-
 import json
 
 from backend.benchmark import batches, driver, reset, sessions, store

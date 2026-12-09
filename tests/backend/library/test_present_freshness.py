@@ -1,9 +1,3 @@
-"""chromatic_present_game shows only the engine's own playable copy of the current game: a copy made or edited by
-hand, one older than the last build, or one older than a source edit is refused, each with its own next step.
-
-Run alone: python -m unittest tests.backend.library.test_present_freshness
-"""
-
 import json
 import os
 import shutil

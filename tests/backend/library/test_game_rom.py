@@ -1,8 +1,5 @@
 """The game's one ROM: every build of a project writes ``build/game.gbc`` (``build/game.gb`` for a monochrome
-project), and the library reads that file as the game, never another ROM left in ``build/``.
-
-Run alone: python -m unittest tests.backend.library.test_game_rom
-"""
+project), and the library reads that file as the game, never another ROM left in ``build/``."""
 
 import json
 import os

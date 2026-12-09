@@ -1,9 +1,3 @@
-"""A project build writes the game's one ROM: the broker sets ``chromatic_rom_build``'s ``outputPath`` and refuses
-any other, and the agent's tool description says so.
-
-Run alone: python -m unittest tests.backend.broker.test_game_rom_path
-"""
-
 import json
 import sys
 import unittest

@@ -1,7 +1,3 @@
-"""What Delete may move (backend/library/deletion.py): the previous version only while it is this installed game's
-alone, never through a link on its way from the games folder or with a library game inside it, and a plan that makes
-no trash folder and probes none for a game it refuses."""
-
 import os
 import shutil
 from pathlib import Path

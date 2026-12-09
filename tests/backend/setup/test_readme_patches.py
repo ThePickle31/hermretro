@@ -1,11 +1,5 @@
-"""backend/setup/README.md "Tests" names every private provision name the tests reach into.
-
-The tests patch and call `provision._node_platform`, `provision.subprocess` and a few more; a split of provision.py
-that moves one of them silently stops the patch from applying. The README lists them so the split keeps them; this
-keeps that list in step with the tests.
-
-Run alone: python -m unittest tests.backend.setup.test_readme_patches
-"""
+"""backend/setup/README.md "Tests" names every private provision name the tests reach into: a split of provision.py
+that moves one of them silently stops the patch from applying."""
 
 import re
 import unittest

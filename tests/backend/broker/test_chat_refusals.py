@@ -1,10 +1,5 @@
-"""Two refusals a chat's tool call meets before any work: the hardware tools while the user's ``hardware_enabled`` is
-off (Broker.call, and the setting the tool handler sends it), and a worker whose live tool contracts differ from the
-pinned ones (ENGINE_PIN_MISMATCH, lane.py and installed.py). Hardware is never run: the engine here is a stub, and
-each test shows it was not reached.
-
-Run alone: python -m unittest tests.backend.broker.test_chat_refusals
-"""
+"""Two refusals a chat's tool call meets before any work: the hardware tools while ``hardware_enabled`` is off, and a
+worker whose live tool contracts differ from the pinned ones. Hardware is never run: the engine here is a stub."""
 
 import json
 import os

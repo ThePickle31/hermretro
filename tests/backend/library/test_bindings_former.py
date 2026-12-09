@@ -1,6 +1,3 @@
-"""The chats a game let go of (``formerSessions``), which Delete deletes too, and a game in a folder another game's
-records were left at."""
-
 import unittest
 
 from backend.hermes import host as hermes_host

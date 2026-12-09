@@ -1,5 +1,3 @@
-"""Capture reads use the selected directory and the checked regular file."""
-
 import json
 import os
 import unittest
