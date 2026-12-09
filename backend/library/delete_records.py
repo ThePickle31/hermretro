@@ -9,7 +9,8 @@ from pathlib import Path
 
 from ..system import paths
 from ..system.events import emit
-from . import device_records, game_card, install_updates, layout, release
+from . import device_records, game_card, layout, release
+from .install import install_updates
 
 logger = logging.getLogger(__name__)
 

@@ -1,0 +1,188 @@
+"""Nothing here reaches the network. The copy is made with the scan's no-follow reads, and the build's sources a
+publish leaves out (GB Studio's ``.bak`` and ``.new`` leftovers) are read the same way for the source digest, never
+reopened another way: a source a publish cannot hold or read safely leaves that digest unknown
+(``SOURCE_UNREADABLE``). The game itself gets ``write_release`` only once GitHub accepted the push.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import shutil
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+
+from .. import game_card, layout, licence, release
+from ..install import install_check, install_locks
+from . import publish_ready
+from ..freshness import EXPORT_SOURCES, MAX_SOURCE_FILES, digest_from, source_files
+from ..project import project_file
+from .publish_scan import MAX_READ_BYTES, HardLink, hard_link, read
+
+RECORDS = (layout.IDENTITY_FILE, layout.LICENCE_FILE)
+# What the build's sources a publish leaves out (GB Studio's .bak and .new leftovers) may hold in all to be read for
+# the source digest.
+MAX_UNPUBLISHED_BYTES = install_check.MAX_TOTAL_BYTES
+MB = 1024 * 1024
+LEFTOVERS = (
+    "The build's files a publish leaves out (GB Studio's .bak and .new leftovers, Python's __pycache__ folders) are "
+    "over {limit} MB to check against the last build. Delete them, then build again."
+)
+
+
+@contextmanager
+def staging(root: Path):
+    """A new, empty folder for one publish of the game at ``root``, beside the install locks; removed afterwards."""
+    folder = Path(root).parent / install_locks.STATE
+    folder.mkdir(exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="publish-", dir=folder))
+    try:
+        yield work
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def snapshot(root: Path, copy: Path) -> tuple[list[dict], str | None]:
+    """Copy into ``copy``, under the game folder's lock, exactly the files a publish with the source holds
+    (``release.files``) and the records the release's writes read (the game's id, the ``LICENSE`` files hermretro
+    wrote). Returns what could not be copied (``UNREADABLE``,
+    ``FILE_TOO_LARGE``, ``HARD_LINK``: a copy missing a file is never published, nor its digest made) and the game's
+    source digest (``source_digest``), which the copy's ROM is judged by. Past an install's limits for the files the
+    publish holds (``install_check.MAX_FILES`` files, ``install_check.MAX_TOTAL_BYTES`` in all: ``TOO_MANY``,
+    ``TOO_LARGE``) it stops before the write that would cross one."""
+    root, problems, total, read_sha = Path(root), [], 0, {}
+    with game_card.folder_lock(root):
+        names = release.files(root, source=True)
+        if len(names) > install_check.MAX_FILES:
+            return [_finding("TOO_MANY", "", f"The publish holds more than {install_check.MAX_FILES} files.")], None
+        published = set(names)
+        names += [f"{layout.STATE_DIR}/{name}" for name in RECORDS if (root / layout.STATE_DIR / name).is_file()]
+        for name in names:
+            try:
+                data, size = read(root, name)
+            except HardLink:
+                problems.append(hard_link(name))
+                continue
+            except OSError as error:
+                problems.append(_finding("UNREADABLE", name, f"{name} cannot be read: {error.strerror or error}."))
+                continue
+            if data is None:
+                problems.append(_finding("FILE_TOO_LARGE", name, f"{name} is too large to publish ({size} bytes)."))
+                continue
+            total += len(data) if name in published else 0
+            if total > install_check.MAX_TOTAL_BYTES:
+                limit = install_check.MAX_TOTAL_BYTES // (1024 * 1024)
+                found = _finding("TOO_LARGE", "", f"The publish holds over {limit} MB; an install refuses it.")
+                return [*problems, found], None
+            (copy / name).parent.mkdir(parents=True, exist_ok=True)
+            (copy / name).write_bytes(data)
+            read_sha[name] = hashlib.sha256(data).hexdigest()
+        if problems:  # a file refused is never reopened for the digest
+            return problems, None
+        return source_digest(root, read_sha)
+
+
+def source_digest(root: Path, copied: dict[str, str]) -> tuple[list[dict], str | None]:
+    """``([], freshness.source_digest)`` of a GB Studio game from the SHA-256 of the files ``snapshot`` copied
+    (``copied``, by their path in the game) and of the build's other sources, each read like them (``read``: no link
+    followed, no hard link, within ``MAX_READ_BYTES``), ``MAX_UNPUBLISHED_BYTES`` in all. ``([SOURCE_UNREADABLE],
+    None)`` when a source a build reads cannot be held by a publish or read that way (a linked folder or file, a hard
+    link, too large, unreadable) or there are too many; ``([], None)`` for a game with no project (``NO_SOURCE``)."""
+    root = Path(root)
+    if project_file(root) is None:
+        return [], None
+    if linked := _linked_folder(root):
+        why = f"{linked} is a link: a build reads the folder it points to, but a publish holds none of it."
+        return [_unknown(linked, why + " Put that folder itself in the game.")], None
+    listed = source_files(root)
+    if listed is None:
+        return [_unknown("", f"The game has more than {MAX_SOURCE_FILES} source files.")], None
+    hashes, unpublished = [], 0
+    for path in listed:
+        relative = path.relative_to(root).as_posix()
+        sha256 = copied.get(relative)
+        if sha256 is None:
+            data, why = _read_source(root, path, relative)
+            unpublished += len(data or b"")
+            if why is None and unpublished > MAX_UNPUBLISHED_BYTES:
+                why = LEFTOVERS.format(limit=MAX_UNPUBLISHED_BYTES // MB)
+            if why:
+                return [_unknown(relative, why)], None
+            if data is None:  # gone meanwhile: no source any more
+                continue
+            sha256 = hashlib.sha256(data).hexdigest()
+        hashes.append((relative, sha256))
+    return [], digest_from(hashes)
+
+
+def _read_source(root: Path, path: Path, relative: str) -> tuple[bytes | None, str | None]:
+    """A source the publish leaves out, read like the copied ones: ``(its bytes, None)``, ``(None, why it cannot be
+    held to the last build)``, or ``(None, None)`` when it is gone."""
+    if path.is_symlink():
+        why = f"{relative} is a link: a build reads the file it points to, but a publish leaves it out."
+        return None, why + " Put that file itself in the game."
+    try:
+        data, _size = read(root, relative)
+    except FileNotFoundError:
+        return None, None
+    except HardLink:
+        why = f"{relative} is a hard link (maybe a file outside the game), which a build reads;"
+        return None, why + " copy it instead, or delete it if it is a leftover."
+    except OSError as error:
+        return None, f"{relative}, which a build reads, cannot be read safely: {error.strerror or error}."
+    if data is None:
+        return None, LEFTOVERS.format(limit=MAX_READ_BYTES // MB)
+    return data, None
+
+
+def _linked_folder(root: Path) -> str | None:
+    """The first linked folder among the build's sources (``freshness.EXPORT_SOURCES``, hidden ones aside), by its
+    path in the game: a build reads through it, a publish never does."""
+    for top in EXPORT_SOURCES:
+        if (root / top).is_symlink():
+            return f"{top}/"
+        for directory, folders, _names in os.walk(root / top):
+            folders[:] = [name for name in folders if not name.startswith(".")]
+            for name in folders:
+                if Path(directory, name).is_symlink():
+                    return Path(directory, name).relative_to(root).as_posix() + "/"
+    return None
+
+
+def write_release(root: Path, written: dict) -> None:
+    """The release's writes (``release.prepare_release``) as a publish plans them: ``{version, notes, fields,
+    date}``."""
+    release.prepare_release(root, written["version"], written["notes"], fields=written["fields"], date=written["date"])
+
+
+def prepare(copy: Path, written: dict, last_build: dict | None, sources: str | None) -> dict:
+    """The release's writes on the copy, then ``{problems, warnings}``: what stops it from going out, readiness
+    against the library's record of the last build (the scan, the install checks) and a ``LICENSE`` hermretro does not
+    write (``own_licence``) that does not state the licence being published, or whose copyright line names another
+    holder (``licence.agrees``: ``LICENSE_CONFLICT``). ``sources`` is the game's source digest ``snapshot`` gave."""
+    write_release(copy, written)
+    ready = publish_ready.readiness(copy, source=True, last_build=last_build, sources=sources)
+    path = copy / licence.LICENSE_FILE
+    chosen, holder = written["fields"]["license"], written["fields"].get("author")
+    kept = path.read_text(encoding="utf-8", errors="replace") if own_licence(copy) else None
+    if kept is not None and not licence.agrees(kept, chosen, holder or ""):  # no holder: no name it states
+        whose = f" for {holder}" if holder else " with a copyright name"
+        message = f"The game's own LICENSE does not state {chosen}{whose}."
+        ready["problems"].insert(0, _finding("LICENSE_CONFLICT", licence.LICENSE_FILE, message))
+    return ready
+
+
+def own_licence(root: Path) -> bool:
+    """Whether the game's ``LICENSE`` is one hermretro does not write (the user's own, or a remix's inherited from the
+    game it came from): it goes out as it is."""
+    path = Path(root) / licence.LICENSE_FILE
+    return path.is_file() and not path.is_symlink() and not layout.licence_replaceable(root, path)
+
+
+def _unknown(path: str, message: str) -> dict:
+    return _finding("SOURCE_UNREADABLE", path, message + " Until then the ROM cannot be held to its sources.")
+
+
+def _finding(code: str, path: str, message: str) -> dict:
+    return {"code": code, "path": path, "message": message}

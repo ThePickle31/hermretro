@@ -7,7 +7,8 @@ from .. import benchmark
 from .. import player as player_server
 from ..hermes import host
 from ..hermes.declare import Tool
-from . import freshness, game_card, layout, licence, organization, pipeline, play, playtest_tools, publish_tools
+from . import freshness, game_card, layout, licence, organization, pipeline, play, playtest_tools
+from .publish import publish_tools
 from . import report_tools
 from . import games as library
 from . import direct_play

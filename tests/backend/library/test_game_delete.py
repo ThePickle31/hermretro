@@ -4,8 +4,9 @@ from contextlib import contextmanager
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import delete_records, deletion, install_updates, installs, layout, play
-from backend.library.install_locks import SwapError, id_lock
+from backend.library import delete_records, deletion, layout, play
+from backend.library.install import install_updates, installs
+from backend.library.install.install_locks import SwapError, id_lock
 from backend.system import paths, trash
 from tests.backend.library.delete_case import DeleteCase
 from tests.support import bind_before, make_game_repo, make_installed_game, make_library_game

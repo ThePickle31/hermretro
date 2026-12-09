@@ -4,7 +4,8 @@ from pathlib import Path
 from unittest import mock
 
 from backend import library
-from backend.library import install_check, keep, layout
+from backend.library.install import install_check
+from backend.library import keep, layout
 from backend.system import paths
 from tests.support import isolated_home, make_game_folder
 

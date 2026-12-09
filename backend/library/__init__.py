@@ -6,12 +6,12 @@ from . import device_records, flash_rules
 from .cartridge import MAX_ROM_BYTES
 from .game_card import cover_path, folder_lock
 from .game_cover import COVER_FILE, MAX_COVER_BYTES, cover_image
-from .install_locks import SwapError, changes_paused
+from .install.install_locks import SwapError, changes_paused
 from .keep import KeepError, keep_project, kept_from
-from .install_stage import cache_bytes as install_review_bytes
-from .install_stage import clear_cache as clear_install_reviews
-from .install_stage import start_cleanup as start_install_review_cleanup
-from .install_updates import FILES as UPDATE_FILES
+from .install.install_stage import cache_bytes as install_review_bytes
+from .install.install_stage import clear_cache as clear_install_reviews
+from .install.install_stage import start_cleanup as start_install_review_cleanup
+from .install.install_updates import FILES as UPDATE_FILES
 from .games import (
     PNG_MAGIC,
     SELECTORS,
@@ -33,8 +33,8 @@ from .direct_play import playable as playable_direct_player
 from .direct_play import read_rom as read_direct_rom
 from .pipeline import after_build
 from .pipeline import state as pipeline_state
-from .install_build import allowed as build_allowed
-from .install_build import record_test_build
+from .install.install_build import allowed as build_allowed
+from .install.install_build import record_test_build
 from .play import is_installed, no_shell_rom, plays_in_shell, rom_only_record, verified
 from .project import ROM_STEM, built_rom_sha256, canonical_rom, web_export_metadata
 from .release import installed as install_record

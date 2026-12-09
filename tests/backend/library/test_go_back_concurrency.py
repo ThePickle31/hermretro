@@ -6,9 +6,10 @@ from pathlib import Path
 from unittest import mock
 
 from backend.hermes import host
-from backend.library import install_previous, install_rpcs, install_swap, jobs, layout, release, studio_rpcs
+from backend.library.install import install_previous, install_rpcs, install_swap
+from backend.library import jobs, layout, release, studio_rpcs
 from tests.backend.library.test_concurrent_updates import PEER
-from tests.backend.library.test_installs import Base
+from tests.backend.library.install.test_installs import Base
 from tests.support import make_game_repo, make_rom
 
 
@@ -152,7 +153,7 @@ class GoBackConcurrency(Base):
 
     def test_admission_checks_the_registered_path_before_reading_identity(self):
         with (
-            mock.patch("backend.library.install_update.project.game_id", return_value="different-game"),
+            mock.patch("backend.library.install.install_update.project.game_id", return_value="different-game"),
             mock.patch.object(layout, "game_identity") as read_identity,
         ):
             answer = self.go_back(self.params)

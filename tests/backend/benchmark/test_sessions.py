@@ -16,7 +16,8 @@ from backend.hermes import api as hermes_api
 from backend.hermes import finite_chat
 from backend.hermes import tool_args
 from backend.benchmark import hooks
-from backend.library import games, publish_tools, report_tools
+from backend.library import games, report_tools
+from backend.library.publish import publish_tools
 from backend.library import tools as library_tools
 from backend.setup import hooks as setup_hooks
 from backend.setup import provision

@@ -13,9 +13,10 @@ import tempfile
 from pathlib import Path
 
 from ..system import paths
-from . import install_check, layout
+from .install import install_check
+from . import layout
 from .games import Registry
-from .install_locks import changes_open, games_lock, unique_folder
+from .install.install_locks import changes_open, games_lock, unique_folder
 
 MAX_DEPTH = 24
 STAGING = ".keep-"
