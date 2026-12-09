@@ -1,5 +1,5 @@
-// The factory reset's settings page and dialog (settings-page.js, reset-dialog.js). They render outside the hermretro
-// page, so this sheet comes with the settings page itself; the dialog's frame, header and footer are Hermes's own.
+// Rendered outside the hermretro page, so this sheet comes with the settings page itself; the dialog's frame, header
+// and footer are Hermes's own.
 export const RESET_CSS = `
 .cs-rst-page { display: flex; flex-direction: column; gap: 8px; }
 .cs-rst-head { color: var(--ui-text-tertiary); font-size: 11.5px; font-weight: 600; letter-spacing: .06em; margin: 8px 0 0; text-transform: uppercase; }

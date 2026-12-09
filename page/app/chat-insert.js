@@ -1,13 +1,11 @@
-// "Use in chat": prompts go into a chat's message box, never sent for the user. A game's go into its Build conversation.
+// Prompts go into a chat's message box, never sent for the user.
 import { host } from '#sdk'
 import { emit } from './events.js'
 import { DEMO_ID, ROUTE } from './ids.js'
 import { studioTarget } from './routing.js'
 
-// The studio page's `go` while it is mounted, so a game opens on Build in place.
 let openPage = null
 
-/** The studio page lends its `go` while it is mounted; answers the function that takes it back. */
 export function lendGo(go) {
   openPage = go
 
@@ -44,9 +42,6 @@ async function insertWhenMounted(ctx, target, text, canUseBackend) {
 
 const promptAdded = () => host.notify({ kind: 'success', message: 'Prompt added to the composer' })
 
-/** Put a prompt into a chat composer without sending it. Order: the composer
- *  the user is in → the focused chat's composer → a fresh chat → clipboard.
- *  `fresh` skips straight to a new chat ("Start a new chat"). */
 export async function sendPromptToChat(ctx, prompt, { fresh = false, target = studioTarget(), canUseBackend = () => true } = {}) {
   if (!canUseBackend()) return
   // Only a chat in the hermretro profile has hermretro's tools; no other profile is ever used.
@@ -106,10 +101,8 @@ export async function sendPromptToChat(ctx, prompt, { fresh = false, target = st
   )
 }
 
-/** Whether a library game's source is known to be there (`source` in the games and game_build_status answers). From a
- *  gateway older than that field, a game read from the library is a game installed without its source when its
- *  install record says so; from the release before installs, every game read from the library (its `projectRoot`)
- *  is the user's own. A game known only by its id and title (a tab beside a chat before its status) is not. */
+/** From a gateway older than `source`, a game read from the library is installed without its source when its install
+ *  record says so; from the release before installs, every game read from the library is the user's own. */
 function hasSource(game) {
   if (typeof game.source === 'boolean') {
     return game.source
@@ -122,13 +115,9 @@ function hasSource(game) {
   return typeof game.projectRoot === 'string'
 }
 
-/** Whether a library game has no chat: any game whose source is not known to be there, so every chat action waits for
- *  its answer. The demo cartridge keeps its Ask Hermes, which opens a fresh general chat. */
+/** The demo cartridge keeps its Ask Hermes, which opens a fresh general chat. */
 export const chatless = game => Boolean(game) && game.id !== DEMO_ID && !hasSource(game)
 
-/** Open the game on the Build page, in its own Build conversation: never a Hermes chat. A game without one gets a
- *  blank conversation, bound to it by the first message. `prompt` goes into that message box, not sent. A game
- *  without its source has no chat: nothing opens. */
 export function openGameChat(ctx, game, prompt = null, canUseBackend = () => true) {
   if (!canUseBackend()) return
 

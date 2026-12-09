@@ -3,55 +3,35 @@
  * Source: page/frame/. Rebuild: node tools/bundle/bundle.mjs
  * Inlined first in the player frame page by the player backend (backend/player/); imports nothing.
  * build: esbuild 0.28.2
- * sources: sha256 825b1a14050fdd157f172fa4173dfd1eedb281534170b7b0eedc2321264f7382
- * body: sha256 d1bc800849538dbdba7153b637316040e135d4a983ef49e01db5718639a8aa24
+ * sources: sha256 0b7f75c1fbb01f3fcba01ab595e379d478858f020b3e1e49e37a27084a518b22
+ * body: sha256 f3dc33c2f43f693d96ab51456165f3984f022b5995def844a7323c0f874c73e8
  */
 (() => {
   // page/shared/player/protocol.js
   var TO_FRAME = "cmd";
   var CMD = Object.freeze({
     KEY: "key",
-    // { key, code, down }: a key the page caught while the game is armed
     SNAP: "snap",
-    // { id }: answer FROM_FRAME.SNAP with the current frame as a PNG data URL
     HOLD: "hold",
-    // pause the game and its sound while the surface is hidden
     RELEASE: "release",
-    // undo HOLD
     THEME: "theme",
-    // { css }: the app's colours: our overlay's accent, and the player page's background and text
     VIEW: "view",
-    // { view }: one of VIEWS (inline UI only)
     PRESS: "press",
-    // { action }: press one of the player's own buttons (PRESSABLE)
     FINISH: "finish",
-    // { id }: show the handheld in this finish (a DEVICE_COLORS id)
     ANNOTATE: "annotate",
-    // { on }: enter or leave annotate mode
     MARK_COLOR: "mark-color",
-    // { id, index, value }: preview a colour on a marked object (value null resets it)
     MARK_REMOVE: "mark-remove",
-    // { id }: drop one mark
     MARKS_TAKE: "marks-take"
-    // { id }: answer FROM_FRAME.TAKEN with the marks and their close-ups, then leave annotate
   });
   var FROM_FRAME = Object.freeze({
     LISTENING: "listening",
-    // ready for commands, before the game has booted
     LOG: "log",
-    // { level, text }
     FOCUS: "focus",
-    // { value }: the frame's window gained or lost focus
     SNAP: "snap",
-    // { id, url }
     NOTE: "annotate",
-    // { target, note, image }: one object and a note, from the in-frame note card
     STATE: "state",
-    // { ready, paused, muted, annotating, recording }
     MARKS: "marks",
-    // { marks }: the marked objects while annotating (inline UI)
     TAKEN: "marks-taken"
-    // { id, image, marks }: the marks with close-ups, answering MARKS_TAKE
   });
   var VIEWS = Object.freeze(["full", "screen", "device"]);
   var PRESSABLE = Object.freeze(["play", "sound", "restart", "history", "screenshot", "record-video", "annotate"]);

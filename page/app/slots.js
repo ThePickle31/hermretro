@@ -1,12 +1,5 @@
-// UI slots: a place in one page that other pages can fill, without either importing the other.
-// The host page declares the slot in its index.js (`slots: { 'games.cardMenu': 'what goes there and the
-// props it gets' }`) and renders `jsx(Slot, { name: 'games.cardMenu', props: { ... } })` where the
-// contributions belong. A page contributes from its own index.js
-// (`contributes: { 'games.cardMenu': [MyItem] }`); app/registry.js wires both at startup.
-// An empty slot renders nothing, so declaring one changes nothing on screen. An undeclared name throws.
 import { jsx } from '#sdk'
 
-/** A table of declared slots and what fills them. The page has one (below); tests make their own. */
 export function createSlots() {
   const declared = new Map()
   const filled = new Map()
@@ -46,7 +39,6 @@ export function createSlots() {
 
 export const PAGE_SLOTS = createSlots()
 
-/** Renders what other pages contributed to a declared slot, in page order, each with `props`. */
 export function Slot({ name, props = {}, slots = PAGE_SLOTS }) {
   const list = slots.contributions(name)
 

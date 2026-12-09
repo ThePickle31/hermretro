@@ -1,5 +1,3 @@
-// The registry: every page, one line each, in nav order. A page describes itself in its own index.js
-// (fields in app/registry.js); adding a page is its folder plus one line here.
 import { BUILD_PAGE } from './build/index.js'
 import { GAMES_PAGE } from './games/index.js'
 import { EMULATOR_PAGE } from './emulator/index.js'
@@ -7,6 +5,4 @@ import { BENCHMARK_PAGE } from './benchmark/index.js'
 
 export const PAGES = [BUILD_PAGE, GAMES_PAGE, EMULATOR_PAGE, BENCHMARK_PAGE]
 
-// What the shell itself uses from a page beyond its descriptor, each from that page's front door:
-// the Build player for this visit.
 export { createBuildPlayerVisit } from './build/index.js'

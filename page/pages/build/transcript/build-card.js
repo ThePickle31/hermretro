@@ -1,5 +1,3 @@
-// A build in the conversation: the game's picture with its name, number and test counts beside it, and Details under them.
-// A build that is not the newest is one line of the same.
 import { Button, Codicon, host, jsx, jsxs, useContext, useState } from '#sdk'
 import { AssetGame, forgetAsset, useAssetPreview } from '#pages/build/assets/cache.js'
 import { AssetThumb, SheetFrame } from '#pages/build/assets/images.js'
@@ -45,9 +43,7 @@ export function buildCardArt(parts, root) {
   return { changes, edited, primary }
 }
 
-/** An edited picture as it was before the turn and as it is after, with Keep and Undo (Undo puts the
- *  earlier version back through the kept versions; the one there now is kept too, so it can be redone).
- *  `alone`: a picture with nothing before it shows too, with its name. */
+/** Undo puts the earlier version back through the kept versions; the one there now is kept too, so it can be redone. */
 function BeforeAfter({ path, from, to, actions, alone = false, onOpen, onSend }) {
   const beforeVersion = from ? `reply:${from}` : null
   const afterVersion = to ? `reply:${to}` : null
@@ -136,7 +132,6 @@ function UnlistedRow({ change, onOpen }) {
   return state === 'none' ? null : jsx(ChangeRow, { change, onOpen })
 }
 
-/** What changed, from the report and then the pictures the turn made: + added, ~ changed, − removed. */
 function ChangeList({ changes, onOpen }) {
   return jsx('ul', {
     className: 'cs-b-bc-changes',
@@ -144,12 +139,10 @@ function ChangeList({ changes, onOpen }) {
   })
 }
 
-/** The mark that leads a line of a build's result: passed, failed, not tested, a note. */
 function Mark({ icon, tone }) {
   return jsx('span', { className: tone ? `cs-b-bc-ico ${tone}` : 'cs-b-bc-ico', children: jsx(Codicon, { name: icon, size: 13 }) })
 }
 
-/** A list of a build's details, each line led by the same mark. */
 function Lines({ icon, tone, lines, one = false }) {
   return jsx('ul', {
     className: one ? 'cs-b-bc-lines one' : 'cs-b-bc-lines',
@@ -157,7 +150,6 @@ function Lines({ icon, tone, lines, one = false }) {
   })
 }
 
-/** A part of a build's details under its heading (`wide`: across both columns). */
 function Section({ heading, wide = false, children }) {
   return jsxs('div', { className: wide ? 'cs-b-bc-wide' : undefined, children: [jsx('span', { className: 'cs-eyebrow', children: heading }), children] })
 }
@@ -273,7 +265,6 @@ export function BuildCard({ art, primary, replay, play, build, parts, report, at
   })
 }
 
-/** Next steps the reply suggested: each puts its words in the message box (never sends them). */
 export function NextSteps({ stored, suggestions }) {
   if (!stored || !suggestions?.length) {
     return null

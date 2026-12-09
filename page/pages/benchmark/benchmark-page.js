@@ -1,6 +1,3 @@
-// The Benchmark page: a prompt to run against several models. Its views: the setup with the newest batches run
-// before, all of those batches, one batch (while it runs and once it has ended), one model's run, and a run's game
-// in the player.
 import { Button, host, jsx, jsxs, randomUuid, useEffect, useMemo, useQuery, useQueryClient, useRef, useState } from '#sdk'
 import { Background } from '#app/background.js'
 import { ID } from '#app/ids.js'
@@ -23,13 +20,10 @@ import { CHANGED, useWatch } from './watch.js'
 // The backend's form of a request id (backend/benchmark/rpcs.py): sixteen hex digits.
 const requestId = () => randomUuid().replaceAll('-', '').slice(0, 16)
 
-/** The page once its store is read. `open` is what is shown: `{ batch, run }` (a run of a batch), `{ batch }`, null
- *  for the setup, and undefined until the batches were read once: a batch that runs is then opened by itself. */
+/** `open` is undefined until the batches were read once: a batch that runs is then opened by itself. */
 function Views({ shell, target, state, reread, show, head }) {
   const [open, setOpen] = useState(undefined)
-  // The run whose game is in the player, `{ batch, run }`: shown over the view it was opened from.
   const [playing, setPlaying] = useState(null)
-  // The batches read side by side (their ids), shown over the list they were ticked in.
   const [compared, setCompared] = useState(null)
   const [listing, setListing] = useState(false)
   const [arranged, setArranged] = useState({})
@@ -56,7 +50,6 @@ function Views({ shell, target, state, reread, show, head }) {
   const shown = open && batch.data?.ok && batch.data.batch.id === open.batch ? batch.data.batch : null
   const run = shown && open.run ? shown.runs.find(item => item.folder === open.run) : null
   const common = { catalog, marks, store: state.store, target }
-  // One id per thing asked: the same start asked again carries the same id (no second batch).
   const requestFor = asked => {
     if (pending.current?.asked !== asked) {
       pending.current = { asked, request: requestId() }

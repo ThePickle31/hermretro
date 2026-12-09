@@ -1,10 +1,8 @@
-// The viewer's image stage: zoom, fit and the area selection.
 import { jsx, jsxs, useLayoutEffect, useRef, useState } from '#sdk'
 import { FrameCanvas } from '#pages/build/assets/images.js'
 
 export const ZOOM_STEPS = [1, 2, 3, 4, 6, 8, 12, 16]
 
-/** The stage's size, for Fit zoom. */
 export function useBoxSize(ref) {
   const [size, setSize] = useState({ width: 0, height: 0 })
 
@@ -43,7 +41,6 @@ export function fitScale(box, width, height, pad = 48) {
   return fit >= 1 ? Math.min(16, Math.floor(fit)) : Math.max(0.1, fit)
 }
 
-/** A whole image, scaled, with an optional tile grid and a draggable area box (in image pixels). */
 export function ImageStage({ image, scale, grid, gridSize = [8, 8], area, onArea, picking }) {
   const drag = useRef(null)
   const width = image ? image.naturalWidth : 0

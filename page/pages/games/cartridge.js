@@ -1,11 +1,6 @@
-// The HermRetro cartridge with a game's cover (or title screen) in its label: one button, used by the Games shelf
-// and by Build's New Game shelf so the art and the label's fit stay one thing.
 import { Codicon, jsx, jsxs, useRef } from '#sdk'
 import { useVisibleGameImage } from '#app/game-image.js'
 
-/** A cartridge button. `game` may be null (a game still being set up): the label then shows `title` and `note`.
- *  While its picture is `pending` the note waits, and the picture fades in when it comes.
- *  `play` adds the round play mark shown on hover; `label` is the button's accessible name. */
 export function Cartridge({ game, ...props }) {
   const [ref, image, pending] = useVisibleGameImage(game)
   return jsx(CartridgeButton, { ...props, image, imageRef: ref, pending })

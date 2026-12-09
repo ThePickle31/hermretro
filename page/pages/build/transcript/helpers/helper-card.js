@@ -1,4 +1,3 @@
-// What hovering a helper shows: its title, model, time and latest output.
 import { jsx, jsxs } from '#sdk'
 import { modelName } from '#pages/build/composer/model-names.js'
 import { elapsedWords, helperElapsed, helperTail } from './helper-words.js'

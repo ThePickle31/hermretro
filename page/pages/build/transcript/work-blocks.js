@@ -1,5 +1,3 @@
-// A chat's work as the Build chat draws it, without the turn around it: replies, and its steps in runs. A helper's
-// own chat beside the Build chat is drawn with it.
 import { jsx } from '#sdk'
 import { AgentText } from './reply.js'
 import { StepRow } from './step-row.js'
@@ -8,8 +6,6 @@ import { HIDDEN_STEPS, shortTool } from './step-words.js'
 const NO_ASSETS = []
 const NO_PATHS = []
 
-/** The blocks of `items` (`historyItems`): a reply each, and the steps between two replies as one run. `root` is the
- *  game folder a reply's pictures are read from, null for none. */
 export function workBlocks(items, root) {
   const blocks = []
   let run = []

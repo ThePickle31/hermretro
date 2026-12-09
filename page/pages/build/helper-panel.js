@@ -1,6 +1,3 @@
-// A helper's own chat, beside the Build chat: its task, then its steps and replies drawn as the Build chat draws
-// them (live while it works: its transcript is read again every few seconds while the panel is open), with Stop and
-// Back to chat.
 import { Button, Codicon, jsx, jsxs, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
 import { readHelperTranscript, stopHelpers } from './chat/helper-actions.js'
@@ -23,9 +20,8 @@ const POLL_MS = 2500
 const MAX_PAGES = 10
 const NO_PATHS = []
 
-/** Its transcript, read while the panel shows it: every page once, then (while it works) what was written since. A
- *  read that fails or finds no transcript yet is tried again while it works; only a Hermes that cannot read a helper's
- *  chat stops it. A new runtime (a reconnect) reads it from the start. Its rows, oldest first. */
+/** A read that fails is tried again while the helper works; only a Hermes that cannot read a helper's chat stops the
+ *  reads. A new runtime (a reconnect) reads it from the start. */
 function useHelperTranscript(stored, runtime, id, working) {
   const [shownRows, setShownRows] = useState([])
 

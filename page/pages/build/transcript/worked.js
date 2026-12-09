@@ -1,4 +1,3 @@
-// A turn's trace: every step and thought in the order it happened. Open while it works, folded once it is done.
 import { Codicon, jsx, jsxs, useId, useLayoutEffect, useRef, useState } from '#sdk'
 import { AssetImage } from '#pages/build/assets/images.js'
 import { Elapsed } from '#shared/ui/elapsed.js'
@@ -72,8 +71,6 @@ function Thought({ text }) {
   })
 }
 
-/** The agent's own words in the trace: a thought, or a note (what it told the user between two steps, drawn
- *  as a reply is, with its pictures). */
 export function Said({ item, thought, root, onOpenAsset }) {
   return jsx('div', {
     className: thought ? 'cs-b-tool cs-b-thought' : 'cs-b-tool cs-b-note',
@@ -87,7 +84,6 @@ export function Said({ item, thought, root, onOpenAsset }) {
   })
 }
 
-/** The user's answer to a question or an approval. */
 function Answered({ item }) {
   const answers = item.answers ?? (item.answered && item.answered !== 'answered' && item.answered !== 'answered elsewhere' ? [item.answered] : [])
 
@@ -107,12 +103,11 @@ function Answered({ item }) {
   })
 }
 
-/** One row of the trace, led by its time into the turn (blank when either end is unknown). */
 export function TraceRow({ at, since, children }) {
   return jsxs('div', { className: 'cs-b-tr', children: [jsx('span', { className: 'cs-b-tr-at', children: at && since ? clock(at - since) : '' }), children] })
 }
 
-/** A few pictures overlapping, as a hint of what a turn made (plain images: the stack sits inside a button). */
+/** Plain images: the stack sits inside a button. */
 function AssetStack({ assets }) {
   const shown = assets.slice(-4)
 
@@ -123,7 +118,6 @@ function AssetStack({ assets }) {
   })
 }
 
-/** `foldKey` names this trace in its conversation: the reader's fold is kept under it. */
 export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAsset, foldKey = null }) {
   const id = useId()
   // The reader's own fold lasts for the phase it was made in: open while the turn works, folded once it is done.

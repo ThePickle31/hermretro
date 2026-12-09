@@ -1,6 +1,4 @@
-// The only module that imports packages. The app's loader accepts exactly these three specifiers in
-// desktop/plugin.js; every other module takes what it needs from here, which keeps the bundle at one
-// import statement per package and makes this file the list of what the page uses from the SDK.
+// The only module that imports packages: the app's loader accepts exactly these three specifiers.
 export {
   atom,
   Button,

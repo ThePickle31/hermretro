@@ -1,20 +1,18 @@
-// Running the platformer in the page area (`host`): building the world for the area's size, the fixed 60 Hz loop,
-// following the theme and rebuilding when the area changes size (the same size keeps the world going, so a page
-// switch or a return to the page does not restart it). The page in front plays no part in the level; the one thing
-// read from it is where the ground must stay flat (`data-at-flat`: the New Game shelf), and the level tells the page
-// where its ground is (`--cs-at-ground`, px from the bottom) and its colour (`--cs-at-bg`). Plain DOM code with the
-// browser functions passed in (`env`), so tests drive it with a fake world and a fake clock.
+// The same size keeps the world going, so a page switch or a return to the page does not restart it. The one thing
+// read from the page is where the ground must stay flat (`data-at-flat`: the New Game shelf); the level tells the page
+// where its ground is (`--cs-at-ground`, px from the bottom) and its colour (`--cs-at-bg`). The browser functions are
+// passed in (`env`), so tests drive it with a fake world and a fake clock.
 
 import { backgroundOf } from '#shared/ui/background.js'
 import { GROUND_TILES, T } from './physics.js'
 
 export const SCALE = 2 // screen pixels per game pixel
-const STEP = 1000 / 60 // the game runs at a fixed 60 steps a second
+const STEP = 1000 / 60
 const LAYOUT_MS = 150 // coalesce resizes while the page is settling
 
 export const skyFor = ([r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b > 140 ? 'day' : 'night')
 
-/** The horizontal spans of the elements in `root` marked `data-at-flat`, in game pixels from the canvas's left. */
+/** In game pixels from the canvas's left. */
 export function flatSpans(root, canvasEl) {
   const origin = canvasEl.getBoundingClientRect(), out = []
   for (const el of root.querySelectorAll('[data-at-flat]')) {
@@ -25,8 +23,7 @@ export function flatSpans(root, canvasEl) {
   return out
 }
 
-/** Start the level in `host` (the positioned New Game area) on `canvasEl`.
- *  `makeWorld(seed)` returns a world (build, attach, setPalette, step, render). Returns a stop function. */
+/** `makeWorld(seed)` returns a world (build, attach, setPalette, step, render). */
 export function runAttract({ host, canvasEl, makeWorld, env, seed }) {
   const { raf, caf, setTimer, clearTimer, afterPaint, getStyle, observeLayout, motion, isHidden, onVisibilityChange, onThemeChange } = env
   let world = null, flat = '', sky = '', bgCss = '', frameId = null, timer = null, last = null, acc = 0

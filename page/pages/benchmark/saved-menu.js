@@ -1,5 +1,3 @@
-// The things saved by name to start from (prompts, lineups), behind the name of the chosen one: choosing one, saving
-// what the box holds as one of them, and deleting the chosen one.
 import { Button, Codicon, jsx, jsxs, useEffect, useState } from '#sdk'
 import { MenuChoice } from './menu-choice.js'
 import { menuKeys, usePop } from './pop.js'
@@ -7,13 +5,9 @@ import { menuKeys, usePop } from './pop.js'
 // The backend's own limit (backend/benchmark/store.py): the field stops at it, so a save is not refused for size.
 export const SAVED_NAME_MAX_CHARACTERS = 80
 
-/** `what` is the thing in lower case ("prompt"); `items` are `{ id, name }`; `chosen` the item the box started from,
- *  or null; `savable` whether the box holds something to save; `changed` whether it differs from `chosen`. `onSave(name, id)`
- *  (`id` null for a new one under a typed name, else the chosen one's) and `onDelete()` resolve to whether the store kept
- *  the change; `problem` is its refusal, said in the menu that asked until it closes (`onClosed`); `off` turns the whole menu off. */
 export function SavedMenu({ what, items, chosen, savable, changed, busy, problem, off = false, onChoose, onSave, onDelete, onClosed }) {
   const pop = usePop()
-  const [naming, setNaming] = useState(null) // the name being typed for a new one, else null
+  const [naming, setNaming] = useState(null)
   const title = `${what[0].toUpperCase()}${what.slice(1)}`
   const unsaved = `Unsaved ${what}`
   const stopped = busy || off

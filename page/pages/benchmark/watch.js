@@ -1,5 +1,4 @@
-// What the Benchmark page watches: the batches run so far and the one that is open. Both live with the page, above
-// its views, so opening a batch never unmounts what follows it.
+// Both reads live with the page, above its views, so opening a batch never unmounts what follows it.
 import { host, useEffect, useQuery } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK_RUN, RPC_BENCHMARK_RUNS } from '#app/rpc.js'
@@ -9,9 +8,6 @@ const WATCH_EVERY_MS = 2000
 // (`{ reset: true }`), in every window.
 export const CHANGED = 'plugin.hermretro.benchmark'
 
-/** `{ history, batch, refresh }`: `history` the `benchmark_runs` query (every batch's own record, no run file) and
- *  `batch` the `benchmark_run` query of the batch `open` names. While a batch runs the history is read again every
- *  two seconds, and so is the open batch while it is the one running. */
 export function useWatch({ target, store, open }) {
   const history = useQuery({
     queryKey: [ID, 'benchmarkRuns', target.key, store],

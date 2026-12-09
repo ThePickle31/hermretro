@@ -1,5 +1,3 @@
-// A turn's helpers, from every hand-off of the turn: "3 helpers · 2 working · 1 finished" with their faces and time,
-// opening to one row per helper (one helper is just its row). Settled, the group fades until hovered.
 import { Codicon, jsx, jsxs, useState } from '#sdk'
 import { openHelperPanel } from '#pages/build/chat/store.js'
 import { useNow } from '#shared/ui/time.js'
@@ -21,7 +19,6 @@ function Summary({ helpers }) {
   })
 }
 
-// `picked`: the helper whose panel is open, when it is one of these (`findHelper`).
 export function HelperGroup({ helpers, stored, picked = null }) {
   const [open, setOpen] = useState(false)
   const working = helpers.some(helper => helper.status === 'working')

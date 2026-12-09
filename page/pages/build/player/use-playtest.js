@@ -1,5 +1,3 @@
-// The play-test checklist of one build, with the user's ticks and reports kept in the page's storage
-// per game (see checks.js for the rules).
 import { useCallback, useMemo, useState } from '#sdk'
 import { checklist, progress, withReport, withTick } from './checks.js'
 
@@ -13,7 +11,6 @@ const readAll = ctx => {
   return value && typeof value === 'object' ? value : {}
 }
 
-/** { items, counts, tick(key, on), report(key, text) } for build `n` of `gameId`. */
 export function usePlaytest(ctx, gameId, n, report) {
   const [saved, setSaved] = useState(() => readAll(ctx)[gameId] ?? {})
 

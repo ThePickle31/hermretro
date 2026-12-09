@@ -30,7 +30,6 @@ export const usd = value => (isNumber(value) ? `$${value.toFixed(2)}` : DASH)
 
 export const count = value => (isNumber(value) ? value.toLocaleString('en-US') : DASH)
 
-/** A token count in a few characters: 1,204, 171k, 31.4M. */
 export function compact(value) {
   if (!isNumber(value)) {
     return DASH
@@ -39,7 +38,6 @@ export function compact(value) {
   return value < 10_000 ? count(value) : value < 1_000_000 ? `${Math.round(value / 1000)}k` : `${(value / 1_000_000).toFixed(1)}M`
 }
 
-/** A batch's name: its saved prompt's, else the start of its text. */
 export function batchTitle(batch) {
   const text = String(batch.prompt?.text ?? '').trim().split('\n')[0]
 
@@ -49,7 +47,7 @@ export function batchTitle(batch) {
 export const batchDate = batch =>
   isNumber(batch.started) ? new Date(batch.started * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : batch.id
 
-/** What the rows compare, each the lower the better. `of(run)` is the number or undefined. */
+/** Each the lower the better. */
 export const METRICS = [
   { key: 'time', label: 'Time', of: run => run.result?.seconds, show: duration },
   { key: 'cost', label: 'Cost', of: run => run.result?.cost?.usd, show: usd },
@@ -64,14 +62,12 @@ const standing = run => (run.state === 'finished' && run.game?.made ? 0 : run.ga
 
 export const isRanked = run => standing(run) === 0
 
-/** The run with the lowest reported number for `metric` among those that finished with a game, or null. */
 export function best(metric, runs) {
   const ranked = runs.filter(run => isRanked(run) && reported(metric, run) !== null)
 
   return ranked.length ? ranked.reduce((lowest, run) => (metric.of(run) < metric.of(lowest) ? run : lowest)) : null
 }
 
-/** How long a metric's bar is for `run`, 0 to 1 of the largest reported value. */
 export function share(metric, run, runs) {
   const most = Math.max(0, ...runs.map(other => reported(metric, other) ?? 0))
   const value = reported(metric, run)
@@ -104,13 +100,11 @@ const VERDICTS = [
   { label: 'Fewest mistakes', metric: METRICS[3] }
 ]
 
-/** The verdict tiles a batch has: `[{ label, run, value }]`, none for a number no qualifying run reported. */
 export const verdicts = runs =>
   VERDICTS.map(({ label, metric }) => ({ label, run: best(metric, runs), metric }))
     .filter(tile => tile.run)
     .map(({ label, run, metric }) => ({ label, run, value: metric.show(metric.of(run)) }))
 
-/** Every tool any run used, the most used first: `[{ name, counts: [per run, in order] }]`. */
 export function toolRows(runs) {
   const names = new Map()
 

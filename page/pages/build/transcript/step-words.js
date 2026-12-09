@@ -1,4 +1,3 @@
-// Steps in plain words: what each tool call did, and the files it touched.
 import { baseName, isAbsolute, joinPath } from '#app/paths.js'
 
 const guideName = args => String(args?.name ?? 'a').replace(/^hermretro:/, '').replace(/[-_]/g, ' ')
@@ -192,7 +191,6 @@ export function capturedFrames(tool, root) {
   return (tool.info?.images ?? []).map(value => imagePath(value, root)).filter(path => path && assetKind(path) === 'Playtest frame')
 }
 
-/** The unique images a step made or looked at, for the asset viewer. */
 export function stepImages(tool, root) {
   const found = []
   const add = value => {

@@ -1,4 +1,3 @@
-// The Build page: one game, one conversation.
 import { Button, host, jsx, jsxs, useEffect, useMemo, useRef, useState, useValue } from '#sdk'
 import {
   createBuildChat,
@@ -36,7 +35,6 @@ import { BuildSwitcher, switcherEntries } from './switcher.js'
 import { CartShelf } from './cart-shelf.js'
 import { useBuildSelection, useMissingBuildGame } from './selection.js'
 
-/** `updating`: hermretro is being updated: nothing new is sent until it is done (the update reloads the plugin). */
 export function BuildPage({ ctx, games, selection, onSelect, pendingGames, localPending, changePending, loaded, libraryError, unavailable, onLibraryChanged, playerVisit, backendReady = true, updating = false }) {
   const chats = useValue(BUILD_CHATS)
   const helperPanel = useValue(BUILD_HELPER_PANEL)
@@ -369,7 +367,6 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
 
   const title = game?.title ?? pendingItem?.name ?? (waitingForSelection ? 'Build' : 'New game')
   const entries = useMemo(() => switcherEntries(rail, pending, states, selected), [rail, pending, states, selected])
-  // Edit a game: the library games with no conversation (the rest are already in the menu).
   const library = useMemo(() => rail.filter(item => !item.buildSession && item.id !== selected), [rail, selected])
 
   // Ctrl+1…9 switches to the game in that place of the menu (Hermes binds no Ctrl+digit).

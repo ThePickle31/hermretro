@@ -1,14 +1,11 @@
 import { MONO } from '#shared/styles/tokens.js'
 
 export const CARDS_CSS = `
-/* cards */
 .cs-b-card { animation: cs-b-in .2s ease-out; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
-/* a question or an approval, asked in the message box: no box of its own */
 .cs-b-comp .cs-b-card.ask, .cs-b-comp .cs-b-card.warn { animation: none; gap: 8px; padding: 2px 0; }
 .cs-b-comp .cs-b-card > .cs-row:first-child { color: var(--ui-text-tertiary); font-size: 12px; }
 .cs-b-comp .cs-b-card > .cs-row:first-child b { font-weight: 500; }
 .cs-b-card.warn > .cs-row:first-child > .codicon { color: var(--ui-yellow); }
-/* in the thread (something went wrong, a turn that stopped): a rule beside it, no fill */
 .cs-b-card.bad, .cs-b-tx .cs-b-card.warn { border-left: 2px solid color-mix(in srgb, var(--ui-red) 70%, transparent); border-radius: 0; gap: 6px; padding: 2px 0 2px 12px; }
 .cs-b-tx .cs-b-card.warn { border-left-color: color-mix(in srgb, var(--ui-yellow) 70%, transparent); }
 .cs-b-card.bad > .cs-row > .codicon { color: var(--ui-red); }
@@ -34,7 +31,6 @@ export const CARDS_CSS = `
 .cs-b-tool .cs-b-chips { padding-left: 22px; }
 .cs-b-stopped { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font-size: 12px; gap: 10px; }
 
-/* empty and loading */
 .cs-b-empty { align-content: center; display: grid; flex: 1; gap: 12px; justify-items: start; padding: 24px; }
 .cs-b-hello { padding: 30px 0 4px; }
 .cs-b-skel { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }

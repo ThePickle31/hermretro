@@ -1,13 +1,4 @@
-// The host side of the engine's annotate feature (`document.oai.annotation`, which the engine's
-// src/web-annotations/native.js looks for). The engine does the work: it freezes the frame, reads
-// every sprite and tile from the emulator (hit test), names them, and previews colour changes on the
-// frozen frame. This file is only the host: pointer handling, our overlay, the marks, and messages
-// to the page.
-//
-// Two ways to finish, chosen by the page's UI:
-//  - inline (the Build page's player): any number of marks; the page lists them with their colours
-//    and asks for them with MARKS_TAKE when the user is done;
-//  - full (Emulator page, the tab beside the chat): one pick and an in-frame note card, sent as NOTE.
+// `document.oai.annotation` is the name the engine's src/web-annotations/native.js looks for.
 import { FROM_FRAME } from '#shared/player/protocol.js'
 import { closeUp, frameImage } from './crop.js'
 import { openNoteCard } from './note-card.js'
@@ -34,7 +25,6 @@ export function installAnnotateHost() {
 
   const announce = on => document.dispatchEvent(new CustomEvent('oaiannotationmodechange', { detail: { active: on } }))
 
-  /** The marks as the page shows them, each with a close-up of the frozen frame (colour preview included). */
   const describeMarks = () =>
     marks.map(({ n, id, name, role, metadata, colors, original, box }) => ({ n, id, name, role, metadata, colors, original, image: closeUp(surface?.element, box) }))
 
@@ -134,7 +124,6 @@ export function installAnnotateHost() {
     announce(on)
   }
 
-  /** The engine reports the selected target's colours (and again after each preview). */
   const onControls = controls => {
     const mark = marks.find(entry => entry.id === selectedId)
 
@@ -147,7 +136,6 @@ export function installAnnotateHost() {
     publish()
   }
 
-  /** Preview a colour on a mark (value null puts its original colour back). */
   const setColor = (id, index, value) => {
     const mark = marks.find(entry => entry.id === id)
     const original = mark?.original?.[index]
@@ -175,7 +163,6 @@ export function installAnnotateHost() {
     publish()
   }
 
-  /** Hand the marks to the page with close-ups and the whole frame, then let the game run again. */
   const takeMarks = id => {
     post({ cs: FROM_FRAME.TAKEN, id, image: frameImage(surface?.element), marks: describeMarks() })
     setActive(false)

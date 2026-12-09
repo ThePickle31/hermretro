@@ -1,7 +1,4 @@
-// A turn's helpers as the Build chat shows them: one group for the turn, with one helper for each task of each of its
-// `delegate_task` spawns. A helper reads, newest first: its live state (`chat.helpers`, from the events and the
-// roster), the gateway's completion messages, the spawn's own result. A spawn nothing is known about beyond its
-// arguments keeps its plain step row (an older Hermes).
+// A spawn nothing is known about beyond its arguments keeps its plain step row (an older Hermes).
 import { DELEGATE_TOOL } from '#app/tools.js'
 import { noticedTask, noticesOf } from '#pages/build/chat/helpers.js'
 
@@ -11,9 +8,6 @@ const plain = value => String(value ?? '').replace(/\s+/g, ' ').trim()
 // A step's goals are kept to 400 characters (chat/steps.js).
 const sameGoal = (a, b) => Boolean(plain(a)) && plain(a).slice(0, 400) === plain(b).slice(0, 400)
 
-/** The helper as a row shows it. `found` is its live state, `task` the completions' word on it, `result` what the
- *  spawn returned, `id` its subagent id as the spawn named it, `origin` the spawn's task it is (`spawnHelpers`).
- *  `waited`: the spawn's step still runs (the agent waits on it). */
 function helperOf(key, index, goal, { found = null, task = null, result = null, id = null, origin = null, tool = {} }) {
   const status = found && found.status !== 'working'
     ? found.status
@@ -40,11 +34,8 @@ function helperOf(key, index, goal, { found = null, task = null, result = null, 
   }
 }
 
-/** One spawn's helpers, keyed by its step (so a helper keeps its key when the spawn's result comes), or null when
- *  nothing is known about them. `named` is the subagent ids the conversation's spawns named, each its own task's only.
- *  Each helper's `origin` is its task as neither a reconnect nor Hermes trimming older history changes: the spawn's
- *  delegation id (once its result names one), the gateway's id for its call (a live step's id, a history step's
- *  `gatewayId`), its task index and goal. */
+/** Keyed by its step, so a helper keeps its key when the spawn's result comes. Each helper's `origin` is its task as
+ *  neither a reconnect nor Hermes trimming older history changes. */
 function spawnHelpers(tool, { live, claimed, named, notices }) {
   const delegation = tool.info?.helpers ?? null
   const ids = new Set([delegation?.delegationId, ...(delegation?.units.map(unit => unit.delegationId) ?? [])].filter(Boolean))
@@ -84,7 +75,6 @@ function spawnHelpers(tool, { live, claimed, named, notices }) {
   return known && helpers.length ? { stepId: tool.id, ids, delegation, helpers } : null
 }
 
-/** The helper a completion is about: the first task it names (an early failure names one), else its unit's first. */
 function noticedHelper(spawnsOf, notice) {
   const spawn = spawnsOf.find(entry => entry.ids.has(notice.delegationId))
   const index = notice.tasks[0]?.index ?? spawn?.delegation?.units.find(unit => unit.delegationId === notice.delegationId)?.indexes[0] ?? 0
@@ -92,7 +82,6 @@ function noticedHelper(spawnsOf, notice) {
   return spawn?.helpers.find(helper => helper.index === index) ?? null
 }
 
-/** The subagent ids the spawns' results named (by task). */
 function namedIds(turns) {
   const named = turns.flatMap(spawnSteps).flatMap(tool => {
     const delegation = tool.info?.helpers
@@ -103,9 +92,6 @@ function namedIds(turns) {
   return new Set(named.filter(Boolean))
 }
 
-/** Turn key → `{ key, helpers, stepIds, notice }`: the turn's helpers in one group (every spawn's, oldest first), the
- *  spawn steps they stand for, and for a turn a completion opened, that completion with the helper it is about. Only
- *  turns with helpers or a completion are in the map. */
 export function helperGroups(turns, helpers = {}) {
   // Top-level helpers only: a helper's own helpers are part of its work.
   const live = Object.values(helpers ?? {}).filter(helper => !helper.parentId || !helpers[helper.parentId])
@@ -148,10 +134,7 @@ export function helperGroups(turns, helpers = {}) {
 const sameOrigin = (a, b) =>
   a.index === b.index && a.goal === b.goal && (a.delegationId && b.delegationId ? a.delegationId === b.delegationId : a.callId === b.callId)
 
-/** The one helper picked (`{ id, origin }`, as the panel keeps it) in what `helperGroups` returned, or null: a helper
- *  picked with a subagent id is the row with that id; one picked without (a refused task, a task not yet named) is the
- *  one row of its origin. A helper that cannot be told is none, never another helper. Its row, its panel, the panel's
- *  Stop and the completion row's opener all use this one row. */
+/** A helper that cannot be told is none, never another helper. */
 export function findHelper(byTurn, picked) {
   const rows = [...byTurn.values()].flatMap(group => group.helpers)
 
@@ -164,7 +147,6 @@ export function findHelper(byTurn, picked) {
   return matches.length === 1 ? matches[0] : null
 }
 
-/** A turn's parts without the spawn steps its helpers stand for. */
 export function withoutHelperSteps(parts, stepIds) {
   const grouped = new Set(stepIds)
 

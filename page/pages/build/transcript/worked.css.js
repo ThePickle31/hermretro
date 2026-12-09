@@ -1,7 +1,6 @@
 import { MONO } from '#shared/styles/tokens.js'
 
 export const WORKED_CSS = `
-/* a turn's trace */
 .cs-b-wk { container-type: inline-size; display: flex; flex-direction: column; }
 .cs-b-wk-row { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .cs-b-wk-head { align-items: center; align-self: flex-start; appearance: none; background: transparent; border: 0; border-radius: 6px; color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; flex-wrap: wrap; font: inherit; font-size: 12px; gap: 7px; margin-left: -6px; max-width: 100%; padding: 4px 8px 4px 6px; transition: background .12s ease, color .12s ease; }
@@ -17,7 +16,6 @@ export const WORKED_CSS = `
 @starting-style { .cs-b-wk-fold.moved { grid-template-rows: 0fr; } }
 .cs-b-wk.live .cs-b-wk-body { border-left-color: color-mix(in srgb, var(--ui-accent) 55%, transparent); }
 .cs-b-tr { align-items: start; display: grid; gap: 0 10px; grid-template-columns: 5ch minmax(0, 1fr); }
-/* a narrow chat (a helper's panel beside it): a step's command or detail takes its own line */
 @container (max-width: 520px) {
   .cs-b-tr .cs-b-tool-line:not(.cs-b-said) { flex-wrap: wrap; row-gap: 0; }
   .cs-b-tr .cs-b-tool-detail { flex-basis: 100%; order: 1; padding-left: 22px; }

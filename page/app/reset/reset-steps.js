@@ -1,7 +1,4 @@
-// The factory reset (Settings → Plugins → hermretro): its parts, the choices that follow from others, and the run.
-// The backend deletes hermretro's data one part at a time (`reset`, backend/setup/reset.py, the studio chats with
-// Hermes's own command); the studio profile is deleted through Hermes. Then hermretro updates itself. No React here, so the steps
-// can be tested on their own.
+// No React here, so the steps can be tested on their own.
 import { host } from '#sdk'
 import { STUDIO_PROFILE } from '#app/ids.js'
 import { forgetDeletedStudio, routingVisit } from '#app/routing.js'
@@ -24,16 +21,13 @@ const KEPT = ['games', 'benchmark']
 
 export const DEFAULT_CHOICES = Object.fromEntries(RESET_PARTS.map(part => [part.id, KEPT.includes(part.id) ? 'keep' : 'delete']))
 
-/** The parts there is something to say about: the benchmark's only where it holds anything (it is behind a flag, and
- *  most never used it). `parts` is the plan's. */
+/** The benchmark's only where it holds anything: it is behind a flag, and most never used it. */
 export const offeredParts = parts => RESET_PARTS.filter(part => part.id !== 'benchmark' || parts?.benchmark?.bytes > 0)
 
-/** The Hermes connection a target ({ route, profile }) reaches: its route's, else the one the app is on now. */
 export function connectionOf(target) {
   return target?.route?.connectionId || host.activeConnectionId?.() || 'local'
 }
 
-/** The profile the app itself is on now (where a target without a route goes). */
 export function appProfile() {
   try {
     return host.state.profile?.get?.() ?? null
@@ -45,17 +39,12 @@ export function appProfile() {
 // What the page remembers across the reload an update ends with, so the settings page that loads says how it went.
 export const RESET_MARKER = 'resetDone'
 
-// The backend's parts, in the order they are deleted (the contract's `reset`).
 // Logs before Games: a deleted game takes its captures, and its folder is how Logs & captures finds them.
 const BACKEND_PARTS = ['history', 'logs', 'games', 'benchmark', 'chats', 'settings', 'toolchain']
 const PART_TIMEOUT_MS = 600_000
 const label = id => RESET_PARTS.find(part => part.id === id)?.label ?? id
 
-/** The choices as they apply: a part that cannot be deleted stays (`locked`: id → why), and a deleted part takes what
- *  lives inside it (Games and the studio profile take build history; the profile takes its chats and its settings). Answers
- *  `{ choices, forced, notes }`: `forced` names why each overridden part is deleted or kept (its choice is locked),
- *  `notes` what a part still free to choose loses anyway. `offered` are the parts shown (offeredParts): one that is
- *  not is never deleted, whatever was chosen for all. */
+/** A part not `offered` is never deleted, whatever was chosen for all. */
 export function settleChoices(choices, locked = {}, offered = RESET_PARTS) {
   const settled = { ...choices }
   const forced = {}
@@ -100,8 +89,7 @@ export function settleChoices(choices, locked = {}, offered = RESET_PARTS) {
   return { choices: settled, forced, notes }
 }
 
-/** The run's steps, in order: stop, the backend's parts, the profile, the update. A deleted profile takes its chats
- *  (Hermes deletes it whole, even a chat it would not delete on its own). */
+/** A deleted profile takes its chats: Hermes deletes it whole, even a chat it would not delete on its own. */
 export function resetSteps(choices) {
   const deleted = id => choices[id] === 'delete' && !(id === 'chats' && choices.profile === 'delete')
 
@@ -122,7 +110,6 @@ async function deleteStudioProfile(studio, owner) {
   forgetDeletedStudio(owner, studio.route)
 }
 
-/** One backend part: its bytes deleted (`more`: what else the call says). A refusal throws, carrying what it deleted before stopping (`removed`). */
 async function backendPart(target, part, more = {}) {
   const answer = await requestOn(target, RPC_RESET, { part, ...more }, PART_TIMEOUT_MS)
 
@@ -133,7 +120,6 @@ async function backendPart(target, part, more = {}) {
   return Number(answer.removed_bytes) || 0
 }
 
-/** The summary of a reset this page has not shown yet (one that ended with the page reloaded), or null. */
 export function pendingReset(ctx) {
   try {
     const summary = ctx.storage.get(RESET_MARKER, null)
@@ -148,7 +134,7 @@ export function forgetReset(ctx) {
   remember(ctx, RESET_MARKER, null)
 }
 
-/** Whether an unfinished update's mark is for this install (a mark from before marks named one counts as this). */
+/** A mark from before marks named an install counts as this one. */
 function sameInstall(pending, install) {
   return !pending.profile || (pending.profile === install.profile && pending.connectionId === connectionOf(install))
 }
@@ -169,17 +155,10 @@ function remember(ctx, key, value) {
   }
 }
 
-/** Run the reset. `target` answers the backend's parts (the hermretro profile when there is one), `studio` is that
- *  profile ({ route, profile }, null when there is none), `install` where Hermes updates hermretro (null for a linked
- *  checkout), `version` the installed version. `onStep(i)` follows `resetSteps(choices)`. Resolves to the summary the
- *  done screen shows, never throws: `{ deleted, kept, failed: { step, error } | null, update, from }`, `update` being
- *  runUpdate's outcome (null when the update did not run). */
 export async function runReset({ ctx, choices, here, ambient, target, studio, install, version, parts, onStep = () => {} }) {
   const owner = routingVisit()
   const steps = resetSteps(choices)
   const gone = new Set()
-  // What is still there: the offered parts (`parts` is the plan's) no finished step deleted (the profile takes its
-  // chats and build history).
   const kept = () => offeredParts(parts).filter(part => !gone.has(part.id)).map(part => part.label)
   // `here` and `ambient`: the restart after a reload checks them too.
   const summary = { deleted: 0, kept: kept(), failed: null, update: null, from: version, here, ambient, install }

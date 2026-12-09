@@ -1,4 +1,3 @@
-// "Waiting on N helpers" while the agent waits on helpers that still work, with Stop.
 import { Button, jsx, jsxs, useState } from '#sdk'
 import { stopHelpers } from '#pages/build/chat/helper-actions.js'
 

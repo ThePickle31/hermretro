@@ -1,11 +1,7 @@
-// Delete, for one batch or the batches ticked: asked once in a dialog, then `benchmark_batch_delete` takes them out of
-// the history at once and the backend deletes their folders and chats for good.
 import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, jsx, jsxs, useState } from '#sdk'
 import { RPC_BENCHMARK_BATCH_DELETE } from '#app/rpc.js'
 import { useStoreChange } from './use-store-change.js'
 
-/** `{ ask(ids, title), dialog, busy, problem }`: `ask` opens the dialog for the batches `ids` (`title` names them);
- *  `onDeleted(ids)` is told once the store has taken them out. */
 export function useDeleteBatches({ target, store, reread, onDeleted }) {
   const change = useStoreChange({ call: target.call, store, reread })
   const [asking, setAsking] = useState(null)

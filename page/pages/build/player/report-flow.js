@@ -1,11 +1,8 @@
-// Putting what the user sees into the Build composer (never sent): the current frame with a line to
-// finish, for "Ask HermRetro" and for a check that went wrong.
 import { host } from '#sdk'
 import { injectBuildDraft } from '#pages/build/chat/store.js'
 import { attachToBuild } from '#pages/build/composer/composer.js'
 import { saveCapture } from '#app/player/capture.js'
 
-/** Save the frame and add it to the composer with `text` to finish; without a frame, just the text. */
 async function attachFrame({ game, stored, image, text, canUseBackend }) {
   if (!stored || !canUseBackend()) {
     return
@@ -22,7 +19,6 @@ async function attachFrame({ game, stored, image, text, canUseBackend }) {
   }
 }
 
-/** "Something's wrong" on a check: remember it as reported and start the message with the frame. */
 export async function reportCheck({ bridge, game, stored, playtest, item, canUseBackend }) {
   if (!canUseBackend()) return
   playtest.report(item.key, item.text)

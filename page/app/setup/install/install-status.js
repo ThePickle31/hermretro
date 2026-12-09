@@ -1,4 +1,3 @@
-// The page's confirmed toolchain install status and reconciliation after a lost start acknowledgement.
 import { useEffect, useQuery, useQueryClient, useRef, useState } from '#sdk'
 import { callBackend, describeRequestError } from '#app/backend.js'
 import { ID } from '#app/ids.js'

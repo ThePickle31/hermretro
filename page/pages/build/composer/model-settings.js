@@ -1,5 +1,3 @@
-// The right column of the model panel (Effort as a list) and the bar along its bottom (Standard / Fast for
-// ChatGPT or Codex Subscription and OpenAI API models with fast mode; Manage providers, or the held-pick note).
 import { Codicon, jsx, jsxs } from '#sdk'
 import { AGENT } from '#app/ids.js'
 import { EFFORTS, modelName } from './model-names.js'
@@ -7,8 +5,7 @@ import { EFFORTS, modelName } from './model-names.js'
 const FAST_HINT = 'Quicker replies. Uses more of your plan'
 const ARROWS = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }
 
-/** A radio group's keys: one Tab stop (the picked choice, else the first), arrows pick and focus the next one.
- *  `current` is the shown choice, which already includes a change still on its way. */
+/** `current` is the shown choice, which already includes a change still on its way. */
 export function radioProps(keys, current, index, pick, disabled) {
   return {
     'data-key': keys[index],
@@ -31,7 +28,6 @@ export function radioProps(keys, current, index, pick, disabled) {
   }
 }
 
-/** `shown` is what the conversation runs on (`model`, `effort`). `narrow` drops the note under the levels. */
 export function EffortColumn({ caps, shown, disabled, narrow, onEffort }) {
   const fixed = caps ? caps.reasoning === false : false
   const levels = EFFORTS.filter(([key]) => key !== 'none' || caps?.can_disable_reasoning !== false)
@@ -82,7 +78,6 @@ export function EffortColumn({ caps, shown, disabled, narrow, onEffort }) {
   })
 }
 
-/** Standard / Fast when `speed` (on its provider's tab, the model in use has fast mode), and on the right the held note or Manage providers. */
 export function SpeedBar({ speed, fast, held, narrow, disabled, onFast, onManage }) {
   return jsxs('div', {
     className: 'cs-b-mp-bar',

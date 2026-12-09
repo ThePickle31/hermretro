@@ -1,8 +1,5 @@
-// The changes the Games page makes to downloaded games (install, update, go back) as the backend's jobs. Each is
-// started with a request id the page keeps first (ctx.storage), so a lost answer, a reload or a reconnect finds the
-// same job with game_jobs; it is followed through the gateway's job events (watchJobs, for the plugin's whole life) and
-// by reading game_jobs every 2 s while one runs or one of the page's is not known yet. A job that fails tells its error
-// once; one that asks for a choice waits for it (choice.js).
+// Each job is started with a request id the page keeps first (ctx.storage), so a lost answer, a reload or a reconnect
+// finds the same job with game_jobs.
 import { atom, host, randomUuid, useEffect, useQuery, useQueryClient, useValue } from '#sdk'
 import { emit } from '#app/events.js'
 import { callStudioOnly, describeRequestError, studioError } from '#app/backend.js'
@@ -22,12 +19,10 @@ const STALE = atom(0)
 
 const LABELS = { install: 'Installing…', update: 'Updating…', go_back: 'Going back…', delete: 'Deleting…' }
 
-/** What a running job's tag says. */
 export const jobLabel = job => LABELS[job?.kind] ?? 'Working…'
 
 export const running = job => job?.state === 'running'
 
-/** The gateway's job and update events, heard while the plugin is loaded (the Games page's register). */
 export function watchJobs(ctx) {
   const listen = typeof ctx.onEvent === 'function' ? ctx.onEvent : typeof host.onEvent === 'function' ? host.onEvent : null
 
@@ -55,9 +50,7 @@ function record(ctx, job) {
   }
 }
 
-/** A delete that removed something, or an install that overwrote a game (its result's `replaced`), tells the pages
- *  and players showing the game (`games.removed`); `left`: the game left the library (a whole delete that finished;
- *  an overwrite may put the new game at the same id). */
+/** `left`: the game left the library (a whole delete that finished; an overwrite may put the new game at the same id). */
 function removed(job) {
   const done = job.kind === 'delete' ? (job.result ?? job.error) : null
   const replaced = job.kind === 'install' && job.state === 'succeeded' ? job.result?.replaced : null
@@ -73,7 +66,6 @@ function removed(job) {
   }
 }
 
-/** A job of this page's that ended: its failure told once; settled, unless it waits for the user's choice. */
 function settle(ctx, job) {
   if (!started(ctx)[job.id]) {
     return
@@ -105,22 +97,17 @@ function keep(ctx, next) {
   OURS.set(next)
 }
 
-/** Stop following a job this page started (settled, or a choice the user made or dismissed). */
 export function forget(ctx, requestId) {
   const { [requestId]: _gone, ...rest } = started(ctx)
 
   keep(ctx, rest)
 }
 
-/** The jobs this page started and has not settled, as `{ requestId: { method, params } }`, rendering again when they
- *  change. */
 export function useStarted(ctx) {
   started(ctx)
   return useValue(OURS)
 }
 
-/** Start a job: `{ job }`, `{ error }` (the backend refused it, nothing started) or `{ requestId }` (the answer was
- *  lost: game_jobs finds the job). The id is kept before the request is sent. */
 export async function startJob(ctx, method, params) {
   const requestId = randomUuid()
 
@@ -169,9 +156,8 @@ function couldSee(ctx, requestId, askedAt) {
   return !SENDING.has(requestId) && (started(ctx)[requestId]?.sentAt ?? 0) < askedAt
 }
 
-/** The jobs the page knows (`{ requestId: record }`), read from game_jobs when the page mounts and every 2 s while one
- *  runs or one this page started is not known yet; jobs the gateway no longer knows (it restarted, or the start never
- *  reached it) are dropped, by an answer that could have seen them. The shelf is read again whenever a job ends. */
+/** Jobs the gateway no longer knows (it restarted, or the start never reached it) are dropped, by an answer that could
+ *  have seen them. */
 export function useJobs(ctx, viaProfile, games) {
   const queryClient = useQueryClient()
   const jobs = useValue(JOBS)
@@ -230,8 +216,6 @@ export function useJobs(ctx, viaProfile, games) {
   return jobs
 }
 
-/** The job a game's card shows: a running one, from the page or the shelf, else the shelf's (the page's record of it
- *  when it has a fresher one). */
 export function jobFor(jobs, game) {
   const shelf = game.job ? (jobs[game.job.id] ?? game.job) : null
 

@@ -1,4 +1,3 @@
-// A stored session's messages as conversation items.
 import { ROM_BUILD_TOOL } from '#app/tools.js'
 import { helperNotice, isHelperNotice } from './helpers.js'
 import { reportOf } from './report.js'
@@ -38,15 +37,8 @@ function matchingStep(occurrence, call, index, count) {
   return unmatched.length === 1 ? unmatched[0] : null
 }
 
-/** The transcript as the gateway stores it, in the Build page's shape: turns end with an `end` item
- *  (from the timestamps, so "Worked for…" shows how long each one took). `running`: its last turn still runs.
- *  `display`: Hermes's display rows of the same messages, where the resume gave them. A thought comes back held:
- *  kept, and not drawn until Hermes says this session's reasoning shows (chat/history-answers.js).
- *  `exchanges`: each step also keeps what it sent and what came back whole (`sent`, `returned`) and the model's call
- *  it came in (`call`: `<n>:<id>`, the call id's nth use; `member`: its place among a wrapped call's), for a reader
- *  that shows them; a chat kept in the page's memory leaves them out. `modelCalls`: each assistant message, one model call, is also a `call` item with its number
- *  and the seconds since the message just before it (`took`, null where either has no time), for raw messages that
- *  keep every call. */
+/** A thought comes back held: not drawn until Hermes says this session's reasoning shows. `call` is `<n>:<id>`, the
+ *  call id's nth use; a chat kept in the page's memory leaves out `exchanges`. */
 export function historyItems(messages, running = false, display = null, exchanges = false, modelCalls = false) {
   const items = []
   const shown = displayRows(display)

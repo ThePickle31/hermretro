@@ -1,4 +1,3 @@
-// Opens the emulator when the agent presents a game; builds only refresh what is open.
 import { host } from '#sdk'
 import { emit } from '#app/events.js'
 import { buildShowing, isBuildSession, toolResultObject, unwrapCalls } from '#pages/build/index.js'
@@ -8,7 +7,6 @@ import { BUILD_TOOLS, PRESENT_TOOL } from '#app/tools.js'
 import { BUILD_TICK, presentationsSeen, PRESENTED, sideTabs } from './state.js'
 import { openSideEmulator } from './tab.js'
 
-/** The `studio` part of a successful `chromatic_present_game` result, from a `tool.complete` payload. */
 function presentedGame(payload) {
   const name = payload?.name === 'tool_call' ? unwrapCalls(null, 'tool_call', payload.args)[0]?.name : payload?.name
 
@@ -26,9 +24,7 @@ function presentedGame(payload) {
   return studio
 }
 
-/** The agent presented a game: note it for the tab (which then loads the newest build) and open or
- *  front the tab beside the chat. Each presentation is acted on once. A game's Build conversation
- *  (or the game the Build page is showing) plays in the Build page's own pane instead. */
+/** A game's Build conversation (or the game the Build page is showing) plays in the Build page's own pane instead. */
 function presentGame(ctx, { gameId, title, note, presentedAt }, { fromBuild = false, fromHistory = false, sessionId, conversationId } = {}) {
   const mark = `${gameId}:${presentedAt ?? ''}`
 
@@ -57,10 +53,8 @@ function presentGame(ctx, { gameId, title, note, presentedAt }, { fromBuild = fa
   return openSideEmulator(ctx, { id: gameId, title: typeof title === 'string' && title ? title : 'Game' })
 }
 
-/** Listen in every chat (registered with the plugin, so it works before the Studio page was ever
- *  opened). Only a successful `chromatic_present_game` opens the emulator; builds just refresh what
- *  open players know. A gateway with tool progress off sends no `tool.complete`, so each turn end
- *  also asks the backend for presentations since the last one seen. */
+/** A gateway with tool progress off sends no `tool.complete`, so each turn end also asks the backend for presentations
+ *  since the last one seen. */
 export function watchBuilds(ctx) {
   const listen = typeof ctx.onEvent === 'function' ? ctx.onEvent : typeof host.onEvent === 'function' ? host.onEvent : null
 

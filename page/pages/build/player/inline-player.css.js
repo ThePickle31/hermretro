@@ -1,9 +1,6 @@
 import { MONO } from '#shared/styles/tokens.js'
 
-// The game in the conversation: its picture at rest (the play card), and the inline player (`cs-ip-*`): one bar,
-// the game at a whole-number scale, the play-test or annotate panel beside it (under it when narrow).
 export const INLINE_PLAYER_CSS = `
-/* the game, resting beside the newest build: its picture, Play at the corner */
 .cs-b-pc { animation: cs-b-in .2s ease-out; display: flex; flex: none; flex-direction: column; gap: 6px; max-width: 100%; position: relative; width: 208px; }
 .cs-b-pc-screen { appearance: none; background: none; border: 0; border-radius: 8px; cursor: pointer; display: block; overflow: hidden; padding: 0; width: 100%; }
 .cs-b-pc-screen:disabled { cursor: default; opacity: .62; }
@@ -14,7 +11,6 @@ export const INLINE_PLAYER_CSS = `
 .cs-b-live { background: var(--ui-text-quaternary); border-radius: 50%; flex: none; height: 7px; transition: background .2s ease; width: 7px; }
 .cs-b-live.on { animation: cs-b-pulse 1.6s infinite; background: var(--ui-green); }
 
-/* the inline player */
 .cs-ip { animation: cs-b-in .22s ease-out; background: color-mix(in srgb, var(--ui-bg-editor) 70%, black); border-radius: 12px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-accent) 55%, transparent), 0 14px 36px color-mix(in srgb, black 35%, transparent); container-type: inline-size; display: flex; flex-direction: column; overflow: hidden; }
 .cs-ip-bar { align-items: center; background: var(--ui-bg-secondary); border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; gap: 4px; min-height: 40px; padding: 5px 8px 5px 12px; white-space: nowrap; }
 .cs-ip-bar.annotating { background: color-mix(in srgb, var(--ui-accent) 14%, var(--ui-bg-secondary)); }

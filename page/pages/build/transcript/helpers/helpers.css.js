@@ -1,4 +1,3 @@
-// A turn's helpers: the group, its rows, the hover card, the completion row and the waiting line.
 export const HELPERS_CSS = `
 .cs-b-hp-group { border: 1px solid var(--ui-stroke-tertiary); border-radius: 10px; display: flex; flex-direction: column; transition: opacity .2s; }
 .cs-b-hp-group[data-settled] { opacity: .6; }

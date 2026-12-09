@@ -1,4 +1,4 @@
-// The "working" line (working.js). It fades in after a moment, so a wait shorter than that shows nothing.
+// It fades in after a moment, so a wait shorter than that shows nothing.
 export const WORKING_CSS = `
 .cs-watch { align-items: center; animation: cs-watch-in .2s ease-out .3s backwards; background: var(--ui-bg-quaternary); color: var(--ui-text-secondary); display: flex; gap: 12px; padding: 11px 14px; }
 .cs-watch.quiet { background: transparent; color: var(--ui-text-tertiary); font-size: 12px; gap: 8px; padding: 0; }

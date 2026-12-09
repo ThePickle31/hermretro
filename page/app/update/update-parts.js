@@ -1,7 +1,5 @@
-// The pieces the update card and the update dialog share: the heading, the footer and its Update button, the wait line.
 import { Button, Codicon, jsx, jsxs } from '#sdk'
 
-/** The heading every update surface uses: eyebrow, title (its last words in the accent colour) and the versions. */
 export function UpdateHead({ title, accent = null, from = null, to = null, onClose = null }) {
   return jsxs('div', {
     className: 'cs-upd-head',
@@ -23,8 +21,7 @@ export function WaitLine({ text }) {
   return text ? jsxs('p', { className: 'cs-upd-wait', role: 'status', children: [jsx(Codicon, { name: 'clock', size: 13 }), text] }) : null
 }
 
-/** The Update button and what it says: Update, or Waiting… once the user asked while a build runs. Refused only for
- *  what does not finish by itself (a failed toolchain install). */
+/** Refused only for what does not finish by itself (a failed toolchain install). */
 export function UpdateButton({ update }) {
   return update.queued
     ? jsx(Button, { disabled: true, size: 'sm', variant: 'default', children: 'Waiting…' })

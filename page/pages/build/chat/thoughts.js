@@ -1,5 +1,3 @@
-// The model's reasoning as thoughts: what a stored row keeps of it, and one that arrives in one piece.
-
 // A provider's native record beside its reasoning: replay data, never words to read.
 const OPAQUE = new Set(['signature', 'projection', 'data', 'type'])
 

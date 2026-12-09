@@ -1,4 +1,3 @@
-// A tool call as a step of the conversation.
 import { DELEGATE_TOOL, PRESENT_TOOL, REPORT_TOOL, ROM_BUILD_TOOL } from '#app/tools.js'
 import { delegationOf } from './helpers.js'
 import { normalizeReport, normalizeUnfinished } from './report.js'
@@ -18,8 +17,7 @@ export function toolFailed(payload) {
   )
 }
 
-/** Why an engine operation did not succeed: its first error diagnostic, else its summary line (a warning is not
- *  the reason). */
+/** A warning is not the reason. */
 function engineError(parsed, content) {
   if (content.success !== false) {
     return null
@@ -34,7 +32,6 @@ function engineError(parsed, content) {
 // Argument keys worth keeping on a step (labels, details, image paths). Bulky ones (file bodies, code,
 // patches) are dropped: a long conversation holds hundreds of steps.
 const STEP_ARG_KEYS = ['name', 'file_path', 'path', 'command', 'image_url', 'assetPath', 'outputPath', 'sourcePath', 'kind', 'query', 'url', 'question', 'questions', 'goal', 'sceneId', 'note', 'action']
-// A `delegate_task` call's tasks: each helper's goal is its title.
 const MAX_TASKS = 16
 
 export function stepArgs(args) {
@@ -61,8 +58,6 @@ export function stepArgs(args) {
   return Object.keys(kept).length ? kept : null
 }
 
-/** What the page keeps of a finished step's result: its error, the paths it made, a presentation (its note and
- *  whether it was unfinished). */
 export function stepInfo(name, result, exactCall = true) {
   const value = toolResultObject(result)
   const buildRef = exactCall && name === ROM_BUILD_TOOL ? toolBuildRef(result, value) : null
@@ -99,8 +94,7 @@ export function stepInfo(name, result, exactCall = true) {
   }
 }
 
-/** The model, provider, effort and fast mode a conversation runs on, from `session.info` (an event, or the `info`
- *  of a create / resume). A field the payload leaves out keeps its last value. */
+/** A field the payload leaves out keeps its last value. */
 export function withInfo(chat, info) {
   if (!info || typeof info !== 'object') {
     return chat

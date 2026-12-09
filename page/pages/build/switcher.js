@@ -1,4 +1,3 @@
-// The game switcher: the title in the Build header.
 import { Codicon, jsx, jsxs, useEffect, useRef, useState } from '#sdk'
 import { useVisibleGameImage } from '#app/game-image.js'
 import { AGENT } from '#app/ids.js'
@@ -17,9 +16,6 @@ function SwitcherThumb({ game }) {
   })
 }
 
-/** The games being edited, in menu order: New Game conversations still being set up, then each game
- *  with its own conversation (and the one just picked from the library, until its first message makes
- *  one). Each has its status, from its conversation. The rest of the library is under Edit a game. */
 export function switcherEntries(games, pending, states, selected) {
   const sub = (state, fallback) => (state?.waiting ? 'Needs your answer' : state?.busy ? `${AGENT} is working…` : state?.unread ? 'New reply' : fallback)
 
@@ -47,8 +43,7 @@ export function switcherEntries(games, pending, states, selected) {
   ]
 }
 
-/** The mark beside a game's name: waiting for an answer, working, or a new reply (nothing otherwise). Shared with
- *  the New Game shelf, so both say the same thing. */
+/** Shared with the New Game shelf, so both say the same thing. */
 export const statusMark = state =>
   state?.waiting
     ? jsx('i', { 'aria-label': 'Needs your answer', className: 'dot wait' })
