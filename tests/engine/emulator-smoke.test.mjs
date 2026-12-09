@@ -4,7 +4,7 @@ import test from "node:test";
 const { registerEmulatorSmokeTools } = await import("../../engine/src/tool-domains/emulator-smoke.js");
 const { createToolResults } = await import("../../engine/src/tool-domains/results.js");
 
-test("emulator_smoke answers a gateway from before the update with an error it keeps its replays through", async () => {
+test("emulator_smoke takes the requests of the release with goal checks and answers that they were removed", async () => {
   const tools = new Map();
   registerEmulatorSmokeTools(
     { registerTool: (name, config, handler) => tools.set(name, { config, handler }) },
