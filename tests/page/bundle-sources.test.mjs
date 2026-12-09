@@ -10,7 +10,7 @@ import { WORKFLOW_SOURCE } from '../../tools/bundle/page-declarations.mjs'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const COPIED = ['page', 'tools/bundle', 'desktop/plugin.js', 'player/frame-shim.js', WORKFLOW_SOURCE]
 
-test('a source edit marks stale only the outputs built from it', async t => {
+test('source edits mark stale the outputs whose source hashes cover them', async t => {
   const work = mkdtempSync(path.join(os.tmpdir(), 'hermretro-bundle-'))
   t.after(() => rmSync(work, { recursive: true, force: true }))
   for (const item of COPIED) cpSync(path.join(root, item), path.join(work, item), { recursive: true })
