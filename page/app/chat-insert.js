@@ -101,22 +101,8 @@ export async function sendPromptToChat(ctx, prompt, { fresh = false, target = st
   )
 }
 
-/** From a gateway older than `source`, a game read from the library is installed without its source when its install
- *  record says so; from the release before installs, every game read from the library is the user's own. */
-function hasSource(game) {
-  if (typeof game.source === 'boolean') {
-    return game.source
-  }
-
-  if ('install' in game) {
-    return game.install?.mode !== 'game'
-  }
-
-  return typeof game.projectRoot === 'string'
-}
-
 /** The demo cartridge keeps its Ask Hermes, which opens a fresh general chat. */
-export const chatless = game => Boolean(game) && game.id !== DEMO_ID && !hasSource(game)
+export const chatless = game => Boolean(game) && game.id !== DEMO_ID && game.source !== true
 
 export function openGameChat(ctx, game, prompt = null, canUseBackend = () => true) {
   if (!canUseBackend()) return

@@ -65,22 +65,6 @@ await runScenario(async helpers => {
   check('once the library answers, the remembered game plays', () => { assert.equal(playing(), 'aaa111aaa111') })
   await failing.close()
 
-  scenario.gameBuildStatus = answered({ ok: false, code: 'NO_GAME' })
-  scenario.games = { ...answered({ ok: true, games: [], unavailable: [] }), isFetching: true }
-  const seeding = await mount(page)
-  await tab('Emulator')
-  check('an early NO_GAME keeps the pick while the shelf seeds broker games', () => {
-    assert.equal(playing(), null)
-    assert.equal(scenario.storage.emulatorGame, 'aaa111aaa111')
-  })
-  library(games)
-  await seeding.rerender()
-  check('a game seeded by the shelf plays even while the earlier NO_GAME is cached', () => {
-    assert.equal(playing(), 'aaa111aaa111')
-    assert.equal(scenario.storage.emulatorGame, 'aaa111aaa111')
-  })
-  await seeding.close()
-
   const captureTimers = new Map()
   const schedule = helpers.ctx.setTimeout
   helpers.ctx.setTimeout = (fn, ms) => {
@@ -120,8 +104,9 @@ await runScenario(async helpers => {
   }
   const thumbs = []
   scenario.byMethod['plugin.hermretro.game_thumb'] = params => { thumbs.push(params); return { ok: true } }
-  scenario.games = { isPending: true }
-  scenario.gameBuildStatus = answered({ ok: true, game: { id: games[0].id, title: games[0].title } })
+  const targeted = { ok: true, game: { id: games[0].id, title: games[0].title, imageVersion: null } }
+  const withArtwork = version => answered({ ok: true, game: { ...targeted.game, imageVersion: version } })
+  scenario.gameBuildStatus = withArtwork('saved')
   const capturing = await mount(page)
   await tab('Emulator')
   const currentFrame = () => capturing.node.querySelector('.cs-rp-stage iframe')
@@ -129,19 +114,15 @@ await runScenario(async helpers => {
   const snaps = watchSnaps(frame)
   await loaded(frame)
   await ready(frame)
-  check('an early player load waits for a shelf thumbnail decision', () => assert.equal(captureTimers.size, 0))
-  library([{ ...games[0], thumb: null }])
-  scenario.games.isFetching = true
-  await capturing.rerender()
-  check('a visible playing frame waits for the shelf even when the cached thumbnail is missing', () => assert.equal(captureTimers.size, 0))
-  library([{ ...games[0], thumb: 'saved-thumbnail' }])
+  check('an early player load waits for its artwork to be read', () => assert.equal(captureTimers.size, 0))
+  scenario.gameImage = answered({ ok: true, thumb: 'saved-thumbnail' })
   await capturing.rerender()
   check('a remembered game with saved artwork queues no capture', () => assert.equal(captureTimers.size, 0))
   await tab('Games')
   await message(frame, { cs: 'listening' })
   await loaded(frame)
   await ready(frame)
-  library([{ ...games[0], thumb: null }])
+  scenario.gameBuildStatus = answered(targeted)
   await capturing.rerender()
   check('the hidden loaded frame queues nothing even when its thumbnail is missing', () => assert.equal(captureTimers.size, 0))
   await tab('Emulator')
@@ -149,17 +130,16 @@ await runScenario(async helpers => {
     assert.ok(currentFrame() === frame, 'showing the Emulator keeps its loaded iframe')
     assert.deepEqual([...captureTimers.values()], [3_000])
   })
-  library([{ ...games[0], thumb: 'saved-while-queued' }])
+  scenario.gameBuildStatus = withArtwork('saved-while-queued')
+  scenario.gameImage = answered({ ok: true, thumb: 'saved-while-queued' })
   await capturing.rerender()
   check('a thumbnail saved while capture is queued cancels the job', () => assert.equal(captureTimers.size, 0))
-  library([{ ...games[0], thumb: null }])
   scenario.gameBuildStatus = { isError: true, error: new Error('Game is being changed') }
   await capturing.rerender()
-  check('a failed initial selected-game read does not use cached shelf artwork', () => {
+  check('a failed initial selected-game read queues no capture', () => {
     assert.ok(currentFrame() === frame, 'the active iframe stays mounted')
     assert.equal(captureTimers.size, 0)
   })
-  const targeted = { ok: true, game: { id: games[0].id, title: games[0].title, imageVersion: null } }
   scenario.gameBuildStatus = answered(targeted)
   await capturing.rerender()
   check('a selected game with confirmed missing artwork queues a capture', () => {
@@ -176,9 +156,6 @@ await runScenario(async helpers => {
   check('a successful selected-game refresh restores capture eligibility', () => {
     assert.deepEqual([...captureTimers.values()], [3_000])
   })
-  scenario.gameBuildStatus = answered({ ok: true, game: { id: games[0].id, title: games[0].title } })
-  library([{ ...games[0], thumb: null }])
-  await capturing.rerender()
   await fireCapture()
   await setHidden(true)
   await message(frame, { cs: 'snap', id: snaps.at(-1), url: png })
@@ -232,17 +209,16 @@ await runScenario(async helpers => {
   helpers.ctx.setTimeout = schedule
   delete globalThis.Image
   delete globalThis.getComputedStyle
-  scenario.gameBuildStatus = answered({ ok: false, code: 'NO_GAME' })
+  scenario.gameBuildStatus = { isError: true, isFetching: false, error: new Error('The game is being changed.') }
 
   scenario.storage.emulatorGame = 'fff999fff999' // a game since removed from the library
-  library(games, ['fff999fff999'])
   const later = await mount(page)
   await tab('Emulator')
-  check('a successful shelf refresh that omits an unavailable project keeps the remembered pick', () => {
+  check('a game the library answers as being changed keeps the remembered pick', () => {
     assert.equal(playing(), null)
     assert.equal(scenario.storage.emulatorGame, 'fff999fff999')
   })
-  library(games)
+  scenario.gameBuildStatus = answered({ ok: false, code: 'NO_GAME', summary: true })
   await later.rerender()
   check('a remembered game no longer in the library falls back to the demo cartridge and is forgotten', () => {
     assert.equal(playing(), 'demo')

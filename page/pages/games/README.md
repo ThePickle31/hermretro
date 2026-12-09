@@ -92,7 +92,7 @@ Play/Fix button, the arrow menu with its contributed items, and New Game navigat
 `tests/page/page-emulator.test.mjs` with `tests/page/page-emulator-side.test.mjs` (Install in each emulator bar); `tests/page/page-games-sections.test.mjs` (the two sections, no
 chat for a game without its source, Delete, and Install on Chromatic followed on the card, through a reload too) and
 `tests/page/page-emulator-chatless.test.mjs` (the players: no Ask Hermes, Install from `game_build_status`, the tab
-closed once the game is gone); `tests/page/page-games-legacy.test.mjs` (a gateway from before installs: its rows keep their chats).
+closed once the game is gone).
 
 ## Adding a tab here
 

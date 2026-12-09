@@ -269,75 +269,21 @@ await runScenario(async helpers => {
   await turnEnd('rt-old')
   check('an older backend without the presentations RPC breaks nothing', () => { assert.equal(scenario.workspaces.length, opened + 1) })
 
-  const statusRpc = 'plugin.hermretro.status'
-  const gamesRpc = 'plugin.hermretro.games'
-  const legacyGame = { ...library13[0], chat: { sessionId: 'stored-legacy-chat' } }
-  let legacyShelf = { ok: true, games: [legacyGame], device: { hardwareEnabled: true } }
-  let legacyStatusError = Object.assign(new Error('unknown method'), { code: -32601 })
-  scenario.byMethod[statusRpc] = { ...scenario.ambient, profile: { ...scenario.ambient.profile, studio: { installed: true } } }
-  scenario.requestProfileHook = (_route, method) => {
-    if (method === statusRpc) return complete
-    if (method === gamesRpc) return legacyShelf
-    throw legacyStatusError
-  }
-  scenario.status = answered(await scenario.fns.status())
-  assert.equal(scenario.status.data.via_profile, 'hermretro')
-  await studio.rerender()
   await click('Open beside the chat', studio.node)
-  const olderSide = await mount({ render: scenario.workspaces.at(-1).options.render })
-  scenario.calls.length = 0
-  const fallback = await scenario.fns.gameBuildStatus()
-  await scenario.fns.games()
-  check('a missing side status RPC falls back to the shelf on the healthy studio route', () => {
-    assert.equal(fallback.game.id, library13[0].id)
-    assert.equal(fallback.device.hardwareEnabled, true)
-    assert.deepEqual(scenario.calls, [
-      ['requestProfile', 'hermretro', statusMethod],
-      ['requestProfile', 'hermretro', gamesRpc],
-      ['requestProfile', 'hermretro', gamesRpc]
-    ])
-  })
-  scenario.gameBuildStatus = key => key[2] === 'side' ? answered(fallback) : undefined
-  await olderSide.rerender()
-  check('the older backend can announce a web rebuild beside the chat', () => {
-    assert.match(olderSide.node.textContent, /Load the new build/)
-    assert.ok(olderSide.node.querySelector('iframe'))
-  })
-  legacyShelf = { ok: false, error: 'shelf unavailable', games: library13 }
-  await assert.rejects(scenario.fns.gameBuildStatus(), /shelf unavailable/)
-  legacyShelf = { ok: true, games: [], unavailable: [library13[0].id] }
-  const unreadableFallback = await scenario.fns.gameBuildStatus().catch(error => error)
-  check('the legacy fallback treats an unavailable game as a read failure', () => {
-    assert.ok(unreadableFallback instanceof Error)
-  })
-  scenario.gameBuildStatus = key => key[2] === 'side'
-    ? { ...answered(fallback), isError: true, error: unreadableFallback }
-    : undefined
-  await olderSide.rerender()
-  check('a shelf missing the selected game preserves playback without a rebuild action', () => {
-    assert.ok(!olderSide.node.textContent.includes('Load the new build'))
-    assert.ok(olderSide.node.querySelector('iframe'))
-  })
-  const olderFrame = olderSide.node.querySelector('iframe').contentWindow
-  olderFrame.postMessage = ({ type, id }) => {
+  const asking = await mount({ render: scenario.workspaces.at(-1).options.render })
+  const askingFrame = asking.node.querySelector('iframe').contentWindow
+  askingFrame.postMessage = ({ type, id }) => {
     if (type === 'snap') {
-      dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: olderFrame, data: { cs: 'snap', id } }))
+      dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: askingFrame, data: { cs: 'snap', id } }))
     }
   }
-  // The hermretro page is not on screen: Ask Hermes opens it on Build with this game selected.
   await studio.close()
   scenario.navigations.length = 0; scenario.calls.length = 0
-  await click('Ask Hermes', olderSide.node)
+  await click('Ask Hermes', asking.node)
   check('Ask Hermes beside the chat opens the game on Build, never a Hermes chat', () => {
     assert.deepEqual(scenario.navigations, ['/hermretro'])
     assert.equal(scenario.storage.page, 'build'); assert.equal(scenario.storage.buildSelected, library13[0].id)
     assert.ok(!scenario.calls.some(call => ['openSession', 'newChat', 'insert'].includes(call[0])))
   })
-  legacyStatusError = Object.assign(new Error('unknown method'), { code: -32000 })
-  scenario.calls.length = 0
-  await assert.rejects(scenario.fns.gameBuildStatus(), { code: -32000 })
-  check('a different status error never asks for the shelf', () => {
-    assert.deepEqual(scenario.calls, [['requestProfile', 'hermretro', statusMethod]])
-  })
-  await olderSide.close()
+  await asking.close()
 })
