@@ -1,7 +1,7 @@
 """Versions a fence of the old folder holds (``fence.stale``) are no one's, and never move into a folder no fence
 covers; those that move into a fenced folder's place are claimed for the moved game first (``fence.claim``), so that
 fence never hides them. Each image's versions move in one rename: one that fails raises, and those moved so far are
-taken back by the same move the other way."""
+taken back by the same move the other way, once the game is back in its old folder."""
 
 from __future__ import annotations
 

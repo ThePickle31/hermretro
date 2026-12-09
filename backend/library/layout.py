@@ -110,8 +110,8 @@ def game_identity(root: Path, *, bounded: bool = False) -> str | None:
 
 @game_card.locked
 def new_identity(root: Path, *, fresh_changelog: bool = True) -> str:
-    """``fresh_changelog`` False keeps the changelog of an installed game the user edited. ``remixOf`` names the game
-    and version it came from, so it never publishes over the original."""
+    """``fresh_changelog`` False keeps the changelog of an installed game the user edited. No publish record is kept,
+    so it never publishes over the original; ``remixOf`` names the game and version it came from."""
     root = Path(root)
     card = game_card.load(root)
     original = {"id": card.get("id"), "version": card.get("gameVersion")} if card.get("id") else None

@@ -92,7 +92,7 @@ def failure(error: Exception) -> dict:
 
 
 def start(request_id: str, intent: dict, run, *, title: str | None = None, check=None, broadcast=None) -> dict:
-    """``check()`` is asked after admission only for a new job (it raises to refuse)."""
+    """``check()`` runs before a new job is admitted (it raises to refuse); a request already known skips it."""
     with _lock:
         known = _jobs.get(request_id)
         if known is not None:
