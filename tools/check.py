@@ -383,6 +383,13 @@ def scan_command(source: Path, target: Path) -> list[str]:
     return [json.loads(asked.stdout)[0], "-I", "-c", SCAN, str(source), str(target), "installed"]
 
 
+def run_scan(source: Path, target: Path) -> subprocess.CompletedProcess:
+    """The scan of ``target``. The bootstrap of a Hermes whose update is unfinished would finish it first, installing
+    packages; the scan installs nothing, so it tells the bootstrap not to."""
+    env = {**os.environ, "HERMES_DISABLE_LAZY_INSTALLS": "1"}
+    return subprocess.run(scan_command(source, target), env=env, text=True, capture_output=True)
+
+
 def check_scan(args) -> str:
     source = Path(args.hermes_source or os.environ.get("HERMES_SOURCE") or Path.home() / ".hermes" / "hermes-agent")
     if not (source / "tools" / "plugin_guard.py").is_file():
@@ -393,7 +400,7 @@ def check_scan(args) -> str:
             destination = target / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, destination, follow_symlinks=False)
-        result = subprocess.run(scan_command(source, target), text=True, capture_output=True)
+        result = run_scan(source, target)
     if result.returncode:
         raise AssertionError(tail(result.stderr) + "\nFIX: the scanner itself failed; check --hermes-source")
     report = json.loads(result.stdout.strip().splitlines()[-1])

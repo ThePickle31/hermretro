@@ -1,7 +1,6 @@
 """The scan runs where the scanner's packages are: behind an installed Hermes's bootstrap, else in this Python."""
 
 import json
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -19,7 +18,13 @@ from types import SimpleNamespace
 def scan_plugin(target):
     return SimpleNamespace(verdict=scanner_package.VERDICT, findings=[])
 """
-BOOTSTRAP = "import sys\nfrom pathlib import Path\nsys.path.append(str(Path(__file__).parent / 'environment'))\n"
+# Hermes's bootstrap finishes an unfinished update unless it is told not to; this one fails where it would.
+BOOTSTRAP = """
+import os, sys
+from pathlib import Path
+assert os.environ.get("HERMES_DISABLE_LAZY_INSTALLS") == "1", "the bootstrap may install"
+sys.path.append(str(Path(__file__).parent / "environment"))
+"""
 
 
 class ScanCommand(unittest.TestCase):
@@ -41,19 +46,19 @@ class ScanCommand(unittest.TestCase):
         launcher.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
         launcher.chmod(0o755)
 
-    def scan(self) -> subprocess.CompletedProcess:
-        return subprocess.run(check.scan_command(self.source, self.target), text=True, capture_output=True)
-
     def test_an_installed_hermes_is_scanned_behind_its_bootstrap(self):
-        command = json.dumps([sys.executable, "-I", "-c", "import hermes_bootstrap"])
+        python = self.source / "hermes-python"
+        python.symlink_to(sys.executable)
+        command = json.dumps([str(python), "-I", "-c", "import hermes_bootstrap"])
         self.launcher(f"[ \"$1\" = --print-runtime-command ] && echo '{command}'")
-        done = self.scan()
+        self.assertEqual(check.scan_command(self.source, self.target)[0], str(python))
+        done = check.run_scan(self.source, self.target)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(json.loads(done.stdout)["verdict"], "safe")
 
     def test_a_bare_checkout_is_scanned_with_this_python_alone(self):
         self.assertEqual(check.scan_command(self.source, self.target)[0], sys.executable)
-        self.assertIn("No module named 'scanner_package'", self.scan().stderr)
+        self.assertIn("No module named 'scanner_package'", check.run_scan(self.source, self.target).stderr)
 
     def test_a_launcher_that_does_not_start_says_how_to_fix_it(self):
         self.launcher("echo broken >&2; exit 3")
