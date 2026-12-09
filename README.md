@@ -121,7 +121,7 @@ Tested so far on Linux x64 (including the Desktop install above); macOS (Apple S
   finished game to the user in the emulator beside the chat; builds open nothing by themselves.
 - `skills/` — agent skills.
 - `engine/contract/` — the engine's pinned tool contracts and file manifest.
-- `tests/` — mirrors the code (`backend/<feature>/`, `page/`, `repo/`, `acceptance/`); the full folder map is in
+- `tests/` — mirrors the code (`backend/<feature>/`, `page/`, `engine/`, `repo/`, `acceptance/`, `dev/`); the full folder map is in
   `.agents/skills/hermretro-dev-architecture/references/architecture.md`.
 
 ## Supported systems
@@ -164,12 +164,12 @@ applies the automatic lint fixes (a bare `# noqa: E402` gets its standard reason
 The individual commands:
 
 ```sh
-python -m unittest discover -s tests -t .                   # fast unit tests (no Hermes needed)
+python tools/check.py unit                                  # fast unit tests, in an empty home (no Hermes needed)
 node tools/bundle/bundle.mjs --check                            # the generated files match page/
 node tools/engine/bundle.mjs --check                            # the engine's dist/server.js matches its modules
 node --test 'tests/page/**/*test*.mjs'                # page tests, including the built page in jsdom
 python tools/ci/prepare_toolchain.py                       # once: the toolchain the acceptance run needs
-python tools/check.py acceptance                            # real engine, compiler and emulator (~2 min)
+python tools/check.py acceptance                            # real engine, compiler and emulator (about 10 min)
 python tools/ci/clean_install_check.py                      # clean install into a throwaway Hermes home
 python tools/ci/clean_install_check.py --update-from        # the newest release, updated to this commit
 hermes -p hermretro tools list                           # the chromatic toolset, only in that profile
@@ -202,7 +202,7 @@ the rebuilt files together. The bundler and the page tests take esbuild,
 TypeScript, jsdom and React from the pinned `tools/npm/` (or a Hermes Desktop checkout; `tools/bundle/node-modules.mjs`
 has the search order). The plugin itself has no npm dependencies, and users never install `tools/npm/`. It also checks the source tree on every build: only `sdk.js` imports
 packages, imports across folders use the aliases (`#sdk`, `#app/`, `#pages/`, `#shared/`, `#frame/`, `#backgrounds/`) and none
-climbs a folder, no import cycles, no file over 400 lines (three large components are
+climbs a folder, no import cycles, no file over 400 lines (two large components are
 listed as exceptions in `tools/bundle/lint.mjs` until they are split). Where code goes
 is described in `.agents/skills/hermretro-dev-page/references/source.md` ("The page's source").
 

@@ -40,8 +40,8 @@ request into `dev` and CI.
 
 The agent guide (`AGENTS.md`) lists them; in short:
 
-- Never hand-edit `desktop/plugin.js` or `player/frame-shim.js`: change `page/`, run `node tools/bundle/bundle.mjs`
-  and commit both built files with your sources.
+- Never hand-edit a generated file (the agent guide lists them): change `page/`, run `node tools/bundle/bundle.mjs`
+  and commit the files it rebuilt with your sources.
 - The engine (`engine/`): the server is changed in its `src/` modules, never in
   `dist/server.js` (rebuild it with `node tools/engine/bundle.mjs`); its other files (`scripts/`, `skills/`, `docs/`)
   are edited in place. Then `python tools/engine/bump.py "<files>: what changed and why"` records the change: it raises
@@ -60,10 +60,10 @@ The agent guide (`AGENTS.md`) lists them; in short:
   runs wait for approval. A review holds the change to `tools/review/rules.md` (`tools/review/README.md` says
   how a review runs).
 - If your pull request conflicts in `desktop/plugin.js`, merge `origin/dev`, run `node tools/bundle/bundle.mjs` and commit
-  the two built files.
+  the files it rebuilt.
 
 ## More
 
 The development skills in `.agents/skills/` (AGENTS.md lists them) hold how each kind of work is done, with their
-reference pages: architecture, the page, testing, debugging. Security problems: see `.github/SECURITY.md`,
+reference pages: architecture, the page, testing, debugging, backgrounds, skins. Security problems: see `.github/SECURITY.md`,
 never a public issue. Everyone here follows `.github/CODE_OF_CONDUCT.md`.
