@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { evaluateAdvisoryPolicy, gitTreeStateFromListing } from "../../tools/ci/dependency_advisory_policy.mjs";
-import { describeFinding } from "../../tools/ci/dependency_advisories.mjs";
-import { AdvisoryReportError, evaluateAuditReport } from "../../tools/ci/dependency_advisory_report.mjs";
+import { evaluateAdvisoryPolicy, gitTreeStateFromListing } from "../../../tools/ci/dependency_advisory_policy.mjs";
+import { describeFinding } from "../../../tools/ci/dependency_advisories.mjs";
+import { AdvisoryReportError, evaluateAuditReport } from "../../../tools/ci/dependency_advisory_report.mjs";
 
 const FIXTURES = JSON.parse(
   readFileSync(new URL("dependency-advisories/cases.json", import.meta.url), "utf8"),

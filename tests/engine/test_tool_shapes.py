@@ -8,7 +8,7 @@ alternatives, not two uses of a name, so their fields are not compared with each
 required key's values tell apart (as zod writes a discriminated union) accepts what the same ``anyOf`` does, and is read
 as one.
 
-Real differences are listed by path in tests/repo/tool_shape_differences.py, each with why: ``OWN`` fields mean
+Real differences are listed by path in tests/engine/tool_shape_differences.py, each with why: ``OWN`` fields mean
 something of their own and are compared with none of their name, ``GROUPS`` fields share a meaning of their own and
 are compared only with each other, and ``NARROWER`` and ``WIDER`` fields are compared with the rest of their meaning
 but may accept less, or more, than each of them. A new mismatch is fixed in the engine or listed with its reason; an
@@ -27,7 +27,7 @@ from itertools import combinations
 from urllib.parse import unquote
 
 from backend.system.paths import ENGINE_PINS
-from tests.repo.tool_shape_differences import GROUPS, NARROWER, OWN, WIDER
+from tests.engine.tool_shape_differences import GROUPS, NARROWER, OWN, WIDER
 
 # What this check compares; any other keyword fails it, so a new schema form is taught here before it is trusted.
 COMPARED = {
@@ -283,7 +283,7 @@ class ToolShapeTests(unittest.TestCase):
             mismatches(self.tools, LISTED),
             {},
             "FIX: give these fields one shape in the engine (its src/ modules), or list the differing path in "
-            "tests/repo/test_tool_shapes.py (OWN, GROUPS, NARROWER or WIDER) with why it really differs",
+            "tests/engine/test_tool_shapes.py (OWN, GROUPS, NARROWER or WIDER) with why it really differs",
         )
 
     def test_every_listed_difference_is_still_needed(self):

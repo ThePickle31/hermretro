@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "engine"))
 _spec = importlib.util.spec_from_file_location("engine_manifest", ROOT / "tools" / "engine" / "manifest.py")
 manifest = importlib.util.module_from_spec(_spec)

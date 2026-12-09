@@ -9,7 +9,7 @@ from unittest import mock
 
 from backend.system import engine_check, engine_tree, paths
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "tools" / "engine" / "version.py"
 PINNED = ROOT / "engine" / "contract" / "tools.json"
 # A throwaway repository: no identity, signing or hooks of whoever runs the tests.

@@ -1,4 +1,4 @@
-// For tests/repo/test_engine_served_files.py: what a page serving a list of the engine's browser files would 404 on.
+// For tests/engine/test_engine_served_files.py: what a page serving a list of the engine's browser files would 404 on.
 //
 //   node engine_served_files.mjs <tools> <module> <list> <folder> <bases> <ignores-query> <entries>
 //
