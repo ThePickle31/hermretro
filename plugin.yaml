@@ -80,7 +80,6 @@ provides_tools:
   - chromatic_emulator_audio
   - chromatic_emulator_status
   - chromatic_emulator_close
-  - chromatic_emulator_reach
   - chromatic_emulator_review
   - chromatic_emulator_checkpoint
   - chromatic_emulator_recording

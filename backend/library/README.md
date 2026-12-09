@@ -13,10 +13,8 @@
   organized, `categories.py` holds its categories; `release.py` says what a publish holds and records.
 - `playtest.py` keeps the test plan's checks bound to recorded attempts and the last run's results
   (`.hermretro/playtest.json`), each result tied to its ROM, binding and check words, and the checks a build report
-  took on their own evidence (`verified`, tied to the ROM and the check's words); `playtest_goals.py` binds a check
-  to reach steps instead; `playtest_run.py` replays them on the game's ROM, one `emulator_replay` per check that
-  judges and finishes itself in the engine, then searches the goal checks in one engine-only `emulator_smoke` call,
-  whose answer `playtest_smoke.py` judges. `pipeline.py` is
+  took on their own evidence (`verified`, tied to the ROM and the check's words); `playtest_run.py` replays them
+  on the game's ROM, one `emulator_replay` per check that judges and finishes itself in the engine. `pipeline.py` is
   the gate `chromatic_present_game` and `chromatic_build_report` hold a game to (its ROM the last build of its
   sources, its bound checks and F1 passed on it) and what a build left to replay (`after_build`).
 - `installs.py` installs and updates a game from a link (below): `install_source.py` (links), `install_git.py` (git,

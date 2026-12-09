@@ -100,10 +100,6 @@ instead of a separate `chromatic_emulator_debug` call:
 `debug:{}` returns the player, `ui`, scripts and the scene; variables only when
 named. See [stepped playtesting](references/stepped-playtesting.md#see-the-live-state-in-the-same-call).
 
-**Reach a goal before stepping by hand:**
-`chromatic_emulator_reach {"goal":{"scene":"Level 2"}}` finds the inputs on a
-copy of the game and plays them. See [reach a goal](references/stepped-playtesting.md#reach-a-goal).
-
 **Play until something happens in one step.** Give `until` with inputs long
 enough to reach it, instead of a few frames at a time:
 `{"inputs":[{"buttons":["right"],"frames":600}],"until":[{"scene":"changes"},{"variable":"Lives","below":3}]}`
@@ -118,16 +114,13 @@ not repeat it to recover evidence; use inert observation or `chromatic_emulator_
 of a retained interval. See [stepped playtesting](references/stepped-playtesting.md)
 for execution status, contact sheets, cancellation, and cleanup.
 
-For a game with a test plan, **bind each check and after every rebuild run
-`chromatic_playtest {}`** instead of choosing what to replay yourself. A check
-whose Then is a state binds the `chromatic_emulator_reach` steps that reached it
-from a fresh boot: each run searches them again, so a moved platform or door
-does not break it. Name the lives and pickup variables in them (a life lost as
-an `avoid`, a pickup as a `goal`): the run's contact sheet shows deaths and
-pickups only for those. A Then that is something seen binds a recording: play
-with `recording:{}` on a fresh boot and note the `recordingSpan.sessionId`,
-`branchId` and `toActionIndex` where it passes. Each check answers `passed`,
-`sampled`, `failed` or `error`
+Play with `recording:{}` on a fresh boot so the route can be replayed. For a
+game with a test plan, **note the `recordingSpan.sessionId`, `branchId` and
+`toActionIndex` where each check passes, bind each recording's checks in one
+call, and after every
+rebuild run `chromatic_playtest {}`** instead of choosing what to
+replay yourself: it replays every bound check on the new ROM and answers
+`passed`, `sampled`, `failed` or `error` for each
 ([the test plan, replayed](references/recorded-playtesting.md#the-test-plan-replayed)).
 `chromatic_present_game` and `chromatic_build_report` are refused until every
 bound check and F1 pass on the latest build; a build's `testPlan` names the
@@ -135,8 +128,7 @@ checks it left to replay. A session id names a recording kept where
 `recording:{}` keeps it; for one kept elsewhere, give its `recordingPath`.
 
 ```text
-chromatic_playtest {"action":"bind","check":"T3","reach":[{"goal":{"scene":"Level 1"}},{"goal":{"variable":"Seeds","equals":2},"avoid":[{"variable":"Lives","below":3}],"toward":"right"}]}
-chromatic_playtest {"action":"bind","recording":"<recordingSpan.sessionId>","bindings":[{"check":"T4","branchId":"<T4's branchId>","toActionIndex":<T4's toActionIndex>}]}
+chromatic_playtest {"action":"bind","recording":"<recordingSpan.sessionId>","bindings":[{"check":"T3","branchId":"<T3's branchId>","toActionIndex":<T3's toActionIndex>},{"check":"T4","branchId":"<T4's branchId>","toActionIndex":<T4's toActionIndex>}]}
 chromatic_playtest {}
 ```
 

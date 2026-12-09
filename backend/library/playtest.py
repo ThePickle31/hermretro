@@ -30,7 +30,6 @@ MAX_NAME = 256
 RESULTS = ("passed", "sampled", "failed", "error")
 # What a binding's revision covers: everything that decides what its replay plays and judges.
 REVISED = ("id", "check", "recording", "sessionId", "branchId", "toActionIndex", "expect", "boundAt")
-GOAL_REVISED = ("id", "check", "kind", "reach", "boundAt")
 # What one check of a bind names: the check, and where in the recording it passed and how it is judged.
 ITEM_FIELDS = ("check", "branchId", "toActionIndex", "expect")
 
@@ -51,14 +50,19 @@ def engine_answer(response: dict) -> tuple[dict | None, dict, str | None]:
 
 def read(root: Path) -> dict:
     """The game's playtest state as one snapshot: ``{"bindings": {key: binding}, "results": {key: result},
-    "verified": {key: verification}}``, by check key (``plan_checks.check_key``)."""
+    "verified": {key: verification}}``, by check key (``plan_checks.check_key``). A goal check's binding (``kind``
+    ``reach``, no longer made) reads as unbound."""
     state = layout.state(root, STATE_FILE)
-    return {
+    read_state = {
         name: {key: value for key, value in (state.get(name) or {}).items() if isinstance(value, dict)}
         if isinstance(state.get(name), dict)
         else {}
         for name in ("bindings", "results", "verified")
     }
+    read_state["bindings"] = {
+        key: binding for key, binding in read_state["bindings"].items() if binding.get("kind") != "reach"
+    }
+    return read_state
 
 
 @game_card.locked
@@ -78,8 +82,7 @@ def definition(plan: plan_checks.Plan, key: str) -> str | None:
 
 
 def revision(binding: dict) -> str:
-    fields = GOAL_REVISED if binding.get("kind") == "reach" else REVISED
-    return hashlib.sha256(json.dumps([binding.get(name) for name in fields], sort_keys=True).encode()).hexdigest()[:16]
+    return hashlib.sha256(json.dumps([binding.get(name) for name in REVISED], sort_keys=True).encode()).hexdigest()[:16]
 
 
 def coverage(plan: plan_checks.Plan, state: dict) -> dict:
@@ -235,9 +238,15 @@ def bind_many(
     binding replaces its check's earlier one and drops its result. Each item's problems lead with its check unless
     ``named`` is false (one check, given as such)."""
     plan = plan_checks.read_plan(root)
-    identifiers, problems = open_items(plan, items, named)
-    if not identifiers:
-        return [], problems
+    if plan is None:
+        return [], [f"This game has no test plan ({plan_checks.PLAN_FILE.as_posix()}) to bind checks of."]
+    if not isinstance(items, list) or not 1 <= len(items) <= plan_checks.MAX_CHECKS:
+        return [], [f"bindings must list 1 to {plan_checks.MAX_CHECKS} checks."]
+    identifiers = [_open_check(plan, item) for item in items]
+    problems = [
+        _named(item, _not_open(plan), named) for item, found in zip(items, identifiers, strict=True) if found is None
+    ]
+    problems += [f"{found} is listed more than once: bind each check once." for found in _repeated(identifiers)]
     if not isinstance(recording, str) or not recording.strip() or len(recording) > 4096:
         return [], [*problems, "recording must be a recording's path or session id."]
     folder, manifest, why = finish_run.find_recording(Path(root), recording.strip(), "recording")
@@ -247,7 +256,7 @@ def bind_many(
     for item, identifier in zip(items, identifiers, strict=True):
         draft, found = _draft(plan, identifier, item, manifest, recording.strip())
         drafts.append(draft)
-        problems += [led_by(item, problem, named) for problem in found]
+        problems += [_named(item, problem, named) for problem in found]
     if problems:
         return [], problems
     live = _live(call, folder, problems) if manifest.get("status") == "recording" else None
@@ -262,7 +271,7 @@ def bind_many(
             draft["branchId"] = account.get("branchId")
         if draft["branchId"] not in branches:
             problem = f"branchId must be one of the recording's branches: {', '.join(map(str, branches))}."
-            problems.append(led_by(item, problem, named))
+            problems.append(_named(item, problem, named))
     if problems:
         return [], problems
     shared = {
@@ -272,24 +281,7 @@ def bind_many(
         "boundAt": int(time.time() * 1000),
     }
     bindings = [_binding(draft, shared) for draft in drafts]
-    store(root, bindings)
-    return bindings, []
 
-
-def open_items(plan: plan_checks.Plan | None, items, named: bool) -> tuple[list[str | None], list[str]]:
-    if plan is None:
-        return [], [f"This game has no test plan ({plan_checks.PLAN_FILE.as_posix()}) to bind checks of."]
-    if not isinstance(items, list) or not 1 <= len(items) <= plan_checks.MAX_CHECKS:
-        return [], [f"bindings must list 1 to {plan_checks.MAX_CHECKS} checks."]
-    identifiers = [_open_check(plan, item) for item in items]
-    problems = [
-        led_by(item, _not_open(plan), named) for item, found in zip(items, identifiers, strict=True) if found is None
-    ]
-    problems += [f"{found} is listed more than once: bind each check once." for found in _repeated(identifiers)]
-    return identifiers, problems
-
-
-def store(root: Path, bindings: list[dict]) -> None:
     def change(state: dict) -> None:
         for binding in bindings:
             key = plan_checks.check_key(binding["id"])
@@ -297,6 +289,7 @@ def store(root: Path, bindings: list[dict]) -> None:
             state["results"].pop(key, None)
 
     _change(root, change)
+    return bindings, []
 
 
 def _open_check(plan: plan_checks.Plan, item) -> str | None:
@@ -315,7 +308,7 @@ def _repeated(identifiers: list[str | None]) -> list[str]:
     return [found for found in dict.fromkeys(identifiers) if found is not None and identifiers.count(found) > 1]
 
 
-def led_by(item, problem: str, named: bool) -> str:
+def _named(item, problem: str, named: bool) -> str:
     """``problem``, led by the check it is about when ``named``."""
     check = item.get("check") if isinstance(item, dict) else None
     return f"{check.strip()}: {problem}" if named and isinstance(check, str) and check.strip() else problem
@@ -393,6 +386,4 @@ def keep(root: Path, results: dict[str, dict]) -> list[str]:
 
 def public(root: Path, binding: dict) -> dict:
     """A binding as the tool answers it: its recording as an absolute path."""
-    if binding.get("kind") == "reach":
-        return binding
     return {**binding, "recording": str(Path(root).resolve() / binding["recording"])}

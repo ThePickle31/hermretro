@@ -281,18 +281,6 @@ same held set persists between calls. `emulator_observe` returns the current
 genuine 160 × 144 PNG with zero frame, input, or recording-journal mutation.
 Both tools can omit inline images without changing their other semantics.
 
-`emulator_reach` searches on a second PyBoy in the worker, loaded from the live
-session's saved state (`reach_plan`), then plays the route as ordinary watched
-steps in one session operation.
-
-`emulator_smoke` runs goal checks for the plugin's playtest run: a dedicated
-worker boots its own PyBoy (`smoke_run`), searches each check's reach steps
-from a 120-frame boot with a budget in emulated frames, and returns each step's
-outcome, start frame, length and margins (not its inputs), and one contact
-sheet of the routes. With `soak`, it then plays random moves from power-on
-and each scene the routes reached, checking the frozen, locked, out-of-map and
-bad-scene invariants each frame. It never touches the live session.
-
 `emulator_run` reuses an existing session for the same canonical ROM and
 unchanged bytes, preserving its frame and buttons. Explicit `restart:true`,
 changed bytes, or a different hardware mode boot fresh. Every boot uses an

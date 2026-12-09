@@ -14,7 +14,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from . import finish_run, plan_checks, playtest, playtest_smoke
+from . import finish_run, plan_checks, playtest
 from .playtest import RESULTS, engine_answer
 
 # Where the finishable check's replays are recorded. Its own folder: the engine bounds the recordings one folder holds
@@ -120,7 +120,6 @@ def _run_one(root: Path, call: Call, save: Save, rom: Path, binding: dict, recor
     source = Path(root).resolve() / binding["recording"]
     entry = {
         "id": binding["id"],
-        "kind": "recording",
         "result": "error",
         "recordingPath": str(source),
         "sessionId": binding["sessionId"],
@@ -152,7 +151,9 @@ def _run_one(root: Path, call: Call, save: Save, rom: Path, binding: dict, recor
         name = f"{binding['id'].lower()}-{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns() // 1000 % 1_000_000:06d}"
         arguments["recording"] = {"outputPath": str(Path(root).resolve() / RUNS / name), "maxBytes": reserve}
         arguments["finishRecording"] = True
-    response = _dispatched(call("emulator_replay", arguments))
+    response = call("emulator_replay", arguments)
+    if response.get("denied") or not (response.get("ok") or response.get("dispatched")):
+        raise Refused(engine_answer(response)[2])
     result, structured, error = engine_answer(response)
     if error:
         entry["problems"].append(f"emulator_replay: {error}")
@@ -196,22 +197,11 @@ def _run_one(root: Path, call: Call, save: Save, rom: Path, binding: dict, recor
     return entry, account
 
 
-def _dispatched(response: dict) -> dict:
-    if response.get("denied") or not (response.get("ok") or response.get("dispatched")):
-        raise Refused(engine_answer(response)[2])
-    return response
-
-
-def _goal_checks(call: Call, save: Save, rom: Path, bindings: list[dict], soak: bool) -> tuple[list[dict], dict, dict]:
-    response = _dispatched(call("emulator_smoke", playtest_smoke.request(rom, bindings, soak)))
-    return playtest_smoke.judged(response, bindings, save)
-
-
 def run(root: Path, call: Call, save: Save, only: list[str] | None = None) -> tuple[dict | None, str | None]:
     """Replay every bound open check (or the ``only`` ones) on the game's ROM as it is now and keep the results:
     ``(the answer, None)``, or ``(None, why nothing was kept)``."""
     root = Path(root)
-    plan = plan_checks.read_plan(root) or (plan_checks.Plan([], []) if only is None else None)
+    plan = plan_checks.read_plan(root)
     if plan is None:
         return None, f"This game has no test plan ({plan_checks.PLAN_FILE.as_posix()})."
     rom, sha256, why = finish_run.current_rom(root, "chromatic_playtest")
@@ -225,8 +215,8 @@ def run(root: Path, call: Call, save: Save, only: list[str] | None = None) -> tu
         stale = [identifier for identifier in cover["stale"] if plan_checks.check_key(identifier) in wanted]
         if stale:
             return None, (
-                f"{', '.join(stale)} changed in {plan_checks.PLAN_FILE.as_posix()} since it was bound: bind it again "
-                'with chromatic_playtest {"action":"bind"}, its reach steps or a new recording.'
+                f"{', '.join(stale)} changed in {plan_checks.PLAN_FILE.as_posix()} since it was bound: play it again "
+                'and bind the new recording with chromatic_playtest {"action":"bind"}.'
             )
         missing = sorted(wanted - set(keys))
         if missing:
@@ -234,20 +224,14 @@ def run(root: Path, call: Call, save: Save, only: list[str] | None = None) -> tu
         keys = [key for key in keys if key in wanted]
     finish = plan_checks.check_key(plan_checks.FINISH_CHECK)
     keys.sort(key=lambda key: key == finish)  # its replay is recorded once the others ran
-    goals = [state["bindings"][key] for key in keys if state["bindings"][key].get("kind") == "reach"]
-    ran, smoke, smoked = [], None, {}
+    ran = []
     try:
         for key in keys:
-            if state["bindings"][key].get("kind") != "reach":
-                ran.append(_run_one(root, call, save, rom, state["bindings"][key], key == finish, state))
-        if goals or only is None:
-            entries, smoked, smoke = _goal_checks(call, save, rom, goals, only is None)
-            ran += [(entry, smoked) for entry in entries]
+            ran.append(_run_one(root, call, save, rom, state["bindings"][key], key == finish, state))
     except Refused as refusal:
         return None, f"The engine call was refused, so nothing was kept: {refusal}"
     _rom, now, _why = finish_run.current_rom(root)
-    accounts = [smoked, *(account for _entry, account in ran)]
-    if now != sha256 or any(account and account["romSha256"] != sha256 for account in accounts):
+    if now != sha256 or any(account and account["romSha256"] != sha256 for _entry, account in ran):
         return None, (
             "The game's ROM changed while its checks were replayed (a build finished during the run), so nothing was "
             "kept: run chromatic_playtest again."
@@ -279,7 +263,6 @@ def run(root: Path, call: Call, save: Save, only: list[str] | None = None) -> tu
         "retired": cover["retired"],
         "finishRun": (finished.get("evidence") or {}).get("recordingPath"),
         **({"endedSession": ended} if ended else {}),
-        **({"smoke": smoke} if smoke else {}),
     }
     answer["nextStep"] = next_step(answer)
     return answer, None
@@ -297,11 +280,10 @@ def _kept(entry: dict, bindings: dict, rom_sha256: str, ran_at: int) -> dict:
         "check": binding["check"],
         "problems": [problem[:300] for problem in entry["problems"][:4]],
         "notes": [note[:300] for note in entry["notes"][:4]],
-        **{name: entry[name] for name in ("reason", "step") if name in entry},
     }
-    if (entry.get("replay") or {}).get("coverage"):
+    if (entry["replay"] or {}).get("coverage"):
         kept["coverage"] = entry["replay"]["coverage"]
-    if (entry.get("evidence") or {}).get("recordingPath"):
+    if entry["evidence"].get("recordingPath"):
         kept["recordingPath"] = entry["evidence"]["recordingPath"]
     return kept
 
@@ -309,11 +291,6 @@ def _kept(entry: dict, bindings: dict, rom_sha256: str, ran_at: int) -> dict:
 def next_step(answer: dict) -> str:
     """What the agent does with a run's answer."""
     steps = []
-    smoke = answer.get("smoke") or {}
-    if smoke.get("findings"):
-        found = "; ".join(f"{item['invariant']} in {item['scene']} ({item['detail']})" for item in smoke["findings"])
-        shown = " Each has its tile on the contact sheet." if smoke["sheet"].get("status") == "saved" else ""
-        steps.append(f"The soak found {found}.{shown} Fix the game, rebuild and run chromatic_playtest again.")
     ended = (answer.get("endedSession") or {}).get("recording") or {}
     if ended.get("status") == "recording":
         steps.append(
@@ -322,9 +299,9 @@ def next_step(answer: dict) -> str:
         )
     if answer["counts"]["failed"]:
         steps.append(
-            "For each failed check, look at its evidence (a replay's images; a goal check's reason, step and margins "
-            "and the contact sheet) and fix the game, then rebuild and run chromatic_playtest again; for a change you "
-            "made on purpose, bind the check again: its new reach steps, or a new recording."
+            "For each failed check, look at its evidence images and fix the game, then rebuild and run "
+            "chromatic_playtest again; for a change you made on purpose, play the check again with recording:{} and "
+            "bind the new recording."
         )
     if answer["counts"]["error"]:
         steps.append(
@@ -335,9 +312,8 @@ def next_step(answer: dict) -> str:
     waiting = answer["stale"] + answer["unbound"]
     if waiting:
         steps.append(
-            f"Not bound: {', '.join(waiting)}. Play each from a fresh boot and bind it with "
-            'chromatic_playtest {"action":"bind"} once it passes: the chromatic_emulator_reach steps that reached its '
-            "Then as reach, or, for a Then that is something seen, its recording (recording:{})."
+            f"Not bound: {', '.join(waiting)}. Play each from a fresh boot with recording:{{}} and bind it with "
+            'chromatic_playtest {"action":"bind"} once it passes.'
         )
     if not answer["checks"]:
         return " ".join(steps)

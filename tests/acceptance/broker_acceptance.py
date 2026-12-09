@@ -41,11 +41,9 @@ from tests.acceptance import (  # noqa: E402 - direct script entry point
     ownership,
     playtest,
     projects,
-    reaches,
     recovery,
     repeatable,
     replay,
-    smoke,
     tool_friction,
     update,
     watches,
@@ -176,11 +174,9 @@ def play(suite, run):
     debugging.check_step_live_state(suite, client_b)
     watches.check_step_watch(suite, client_b)
     watches.check_step_watch_position(suite, client_b)
-    reaches.check_reach(suite, client_b)
     debugging.check_debug_fallbacks(suite, client_b)
     recovery.check_watched_folder_replaced(suite, client_b)
     playtest.check_playtest(suite, client_b)
-    smoke.check_smoke(suite, client_b)
     audio.check_audio(suite, client_b)
     ownership.check_child_lease(suite, client_a, last_frame)
     client_c = run.connections.enter_context(BrokerClient(suite.state))

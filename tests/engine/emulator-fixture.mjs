@@ -26,19 +26,9 @@ export async function emulatorWithStandIn(t, { folders = [], requestTimeoutMs } 
     }
   });
   for (const name of folders) await mkdir(path.join(root, name), { recursive: true });
-  emulator = new EmulatorService({ ...(await standInPython(root)), requestTimeoutMs });
-  return { emulator, root };
-}
-
-export async function standInWorker(t) {
-  const root = await realpath(await mkdtemp(path.join(tmpdir(), "hermretro-emulator-")));
-  t.after(() => rm(root, { recursive: true, force: true }));
-  return standInPython(root);
-}
-
-async function standInPython(root) {
   const python = path.join(root, "python");
   await writeFile(python, `#!/bin/sh\nexec ${shellWord(process.execPath)} ${shellWord(WORKER)} "$@"\n`);
   await chmod(python, 0o700);
-  return { projectRoot: root, pythonPath: python, workerPath: WORKER };
+  emulator = new EmulatorService({ projectRoot: root, pythonPath: python, workerPath: WORKER, requestTimeoutMs });
+  return { emulator, root };
 }

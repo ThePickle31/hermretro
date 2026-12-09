@@ -191,7 +191,7 @@ def _take(state: dict, tool: str, args: dict, structured: dict) -> None:
             state,
             _recording(recording, None if isinstance(recording, dict) and recording.get("status") else "recording"),
         )
-    elif tool in ("emulator_step", "emulator_reach", "emulator_observe"):
+    elif tool in ("emulator_step", "emulator_observe"):
         if _frame(structured) is not None:
             state.setdefault("emulator", {})["frame"] = _frame(structured)
         if tool != "emulator_observe" and isinstance(structured.get("recordingSpan"), dict):

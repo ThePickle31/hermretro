@@ -186,11 +186,7 @@ def encode(
     text_result = json.dumps(payload, ensure_ascii=False)
     if not images or not attach_images:
         return text_result
-    return multimodal(text_result, images, tool)
-
-
-def multimodal(text: str, images: list[dict], tool: str) -> dict:
-    content: list[dict] = [{"type": "text", "text": text}]
+    content: list[dict] = [{"type": "text", "text": text_result}]
     content.extend(
         {"type": "image_url", "image_url": {"url": f"data:{image['mimeType']};base64,{image['_data']}"}}
         for image in images
@@ -198,6 +194,6 @@ def multimodal(text: str, images: list[dict], tool: str) -> dict:
     return {
         "_multimodal": True,
         "content": content,
-        "text_summary": text,
+        "text_summary": text_result,
         "meta": {"tool": tool, "images": len(images)},
     }

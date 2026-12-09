@@ -18,6 +18,13 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.77
+
+- scripts/emulator_worker.py, src/debug/, src/emulator/, src/tool-domains/: emulator_reach, the goal-check search and
+  the soak are removed; playtesting goes back to stepping by hand and binding recordings. The engine-only
+  emulator_smoke stays only to answer that goal checks were removed, so a gateway from before the update keeps its
+  replay results until Hermes restarts
+
 ## 2.0.76
 
 - src/device/native-device-capture.js, native-capture-launch.js: Linux capture is reported as supported only when this

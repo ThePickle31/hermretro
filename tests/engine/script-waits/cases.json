@@ -15,35 +15,6 @@
   "windowTargetY": 49406,
   "textDrawn": 49407
  },
- "rules": {
-  "opcodes": {
-   "overlayWait": 68,
-   "choice": 72,
-   "inputWait": 82
-  },
-  "uiWait": {
-   "window": 1,
-   "text": 2
-  },
-  "uiWaitButtons": [
-   [
-    4,
-    16
-   ],
-   [
-    8,
-    32
-   ],
-   [
-    16,
-    255
-   ]
-  ],
-  "menuCancelB": 2,
-  "dpad": 15,
-  "contextBytes": 19,
-  "contextSlots": 16
- },
  "cases": [
   {
    "name": "nothing runs and nothing waits",

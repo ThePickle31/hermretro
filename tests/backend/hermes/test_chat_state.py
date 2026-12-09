@@ -201,28 +201,14 @@ class ChatState(unittest.TestCase):
         chat_state.compacted(session_id="s1", kind="summarize")
         self.assertIn(f"Recording: path unknown (session {'c' * 32}, branch-0001, recording).", self.note())
 
-    def test_a_reach_moves_the_frame_and_span_as_a_step_does(self):
+    def test_a_step_that_lost_the_session_leaves_no_emulator_and_its_recording_interrupted(self):
         self.played()
-        reached = {
-            "status": "reached",
-            "frame": 6400,
-            "recordingSpan": {"sessionId": SESSION, "branchId": "branch-0002"},
-        }
-        self.engine("emulator_reach", reached)
-        chat_state.compacted(session_id="s1", kind="summarize")
-        text = self.note()
-        self.assertIn(f"Emulator: frame 6400 of {ROM}", text)
-        self.assertIn(f"Recording: {RECORDING} (session {SESSION}, branch-0002, recording).", text)
-
-    def test_a_reach_that_lost_the_session_leaves_no_emulator_and_its_recording_interrupted(self):
-        self.played()
-        failed = {
-            "status": "failed",
+        lost = {
             "frame": 6400,
             "recordingSpan": {"sessionId": SESSION, "branchId": "branch-0001"},
             "session": {"status": "lost", "recording": "interrupted"},
         }
-        self.engine("emulator_reach", failed)
+        self.engine("emulator_step", lost)
         chat_state.compacted(session_id="s1", kind="summarize")
         text = self.note()
         self.assertNotIn("Emulator:", text)

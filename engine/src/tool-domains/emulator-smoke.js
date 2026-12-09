@@ -1,43 +1,29 @@
 import { z } from "zod";
-import { MAX_EMULATOR_GOAL_CHECKS, MAX_EMULATOR_GOAL_STEPS } from "../emulator/emulator-limits.js";
 import { readOnly } from "./annotations.js";
-import { reachStep } from "./emulator-reach.js";
-import { boundedPath, identifier } from "./schemas.js";
+import { boundedPath } from "./schemas.js";
+
+const REMOVED =
+  "Goal checks and the soak were removed from this engine: restart Hermes to load hermretro's update, then bind each goal check to a recording.";
 
 const smokeSchema = z
   .object({
-    romPath: boundedPath.describe("The ROM to check, as rom_build returned it."),
-    checks: z
-      .array(z.object({ id: identifier, steps: z.array(reachStep).min(1).max(MAX_EMULATOR_GOAL_STEPS) }).strict())
-      .max(MAX_EMULATOR_GOAL_CHECKS)
-      .describe("Goal checks: reach steps played in order from power-on."),
-    soak: z
-      .boolean()
-      .optional()
-      .describe("Also play random moves from power-on and each scene the routes reach, watching for stuck games."),
+    romPath: boundedPath.describe("The ROM a gateway from before the update asked about."),
+    checks: z.array(z.unknown()).describe("Ignored."),
+    soak: z.boolean().optional().describe("Ignored."),
   })
   .strict();
 
 export function registerEmulatorSmokeTools(server, context) {
-  const { emulator, toolResult, errorResult } = context;
+  const { errorResult } = context;
   server.registerTool(
     "emulator_smoke",
     {
-      title: "Check a ROM's goals on a copy",
+      title: "Goal checks (removed)",
       description:
-        "Search each goal check's steps from power-on in a worker of its own, never the running session, and return each step's outcome with its margins, the soak's findings and one contact sheet.",
+        "Answers that goal checks and the soak were removed, so a gateway from before the update keeps its replay results.",
       inputSchema: smokeSchema,
       annotations: readOnly,
     },
-    async (request, extra) => {
-      try {
-        const { png, ...facts } = await emulator.smoke(request, extra.signal);
-        const result = toolResult(facts);
-        if (png !== undefined) result.content.push({ type: "image", data: png, mimeType: "image/png" });
-        return result;
-      } catch (error) {
-        return errorResult(error);
-      }
-    },
+    async () => errorResult(Object.assign(new Error(REMOVED), { code: "GOAL_CHECKS_REMOVED" })),
   );
 }

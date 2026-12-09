@@ -42,27 +42,23 @@ function validateStepStop(stop, context) {
         "An until condition is {scene}, {dialogue:'shown'}, {variable, and one of equals, notEquals, below, above, changes:true} or {player:'x'|'y', and below or above}.",
     });
   } else if (stop.player !== undefined && !(stop[compared[0]] >= 0 && stop[compared[0]] <= PLAYER_PIXELS)) {
-    context.addIssue({
-      code: "custom",
-      message: `A player position is 0 to ${PLAYER_PIXELS} pixels.`,
-    });
+    context.addIssue({ code: "custom", message: `A player position is 0 to ${PLAYER_PIXELS} pixels.` });
   }
 }
-export const stepStop = () =>
-  z
-    .object({
-      scene: identifier.optional(),
-      dialogue: z.literal("shown").optional(),
-      variable: identifier.optional(),
-      player: z.enum(["x", "y"]).optional(),
-      equals: variableValue.optional(),
-      notEquals: variableValue.optional(),
-      below: variableValue.optional(),
-      above: variableValue.optional(),
-      changes: z.literal(true).optional(),
-    })
-    .strict()
-    .superRefine(validateStepStop);
+const stepStop = z
+  .object({
+    scene: identifier.optional(),
+    dialogue: z.literal("shown").optional(),
+    variable: identifier.optional(),
+    player: z.enum(["x", "y"]).optional(),
+    equals: variableValue.optional(),
+    notEquals: variableValue.optional(),
+    below: variableValue.optional(),
+    above: variableValue.optional(),
+    changes: z.literal(true).optional(),
+  })
+  .strict()
+  .superRefine(validateStepStop);
 const stepWatch = z
   .object({
     scene: z.literal(true).optional(),
@@ -141,7 +137,7 @@ export const emulatorSchemas = {
           "Also return the live state on the last frame, as emulator_debug reads it: live (the player, ui with the dialogue or menu and the buttons input accepts, scripts), the scene unless includeScene:false, and the actors and variables named. {} asks for live and the scene. Needs source mode; a refusal comes back in debug, and the step still ran. If the emulator stopped during the read, session.status is lost.",
         ),
       until: z
-        .array(stepStop())
+        .array(stepStop)
         .min(1)
         .max(MAX_EMULATOR_WATCH_STOPS)
         .optional()

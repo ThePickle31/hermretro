@@ -31,7 +31,7 @@ Open a page when you reach the step that needs it.
 | Art | `chromatic_graphics_analyze`, `chromatic_asset_import`, `chromatic_asset_inspect`, `chromatic_asset_update`, `chromatic_asset_delete`, `chromatic_sprite_inspect`, `chromatic_sprite_edit`, `chromatic_sprite_preview`, `chromatic_sprite_contact_sheet`, `chromatic_palette_inspect`, `chromatic_palette_create`, `chromatic_palette_update`, `chromatic_palette_assign`, `chromatic_palette_paint`, `chromatic_graphics_analyze_scene`, `chromatic_graphics_preview_scene` | [art](references/tools/art.md) |
 | Music and sound | `chromatic_music_compose` (audio files are imported as art is, and checked in the emulator) | [music and sound](references/tools/sound.md) |
 | Build | `chromatic_rom_build`, `chromatic_rom_inspect`, `chromatic_web_build`, `chromatic_web_preview`, `chromatic_web_preview_close` | [building and the browser preview](references/tools/build.md) |
-| Play and look | `chromatic_emulator_run`, `chromatic_emulator_step`, `chromatic_emulator_reach`, `chromatic_emulator_observe`, `chromatic_emulator_debug`, `chromatic_emulator_inspect`, `chromatic_emulator_audio`, `chromatic_emulator_status`, `chromatic_emulator_close` | [the emulator](references/tools/emulator.md) |
+| Play and look | `chromatic_emulator_run`, `chromatic_emulator_step`, `chromatic_emulator_observe`, `chromatic_emulator_debug`, `chromatic_emulator_inspect`, `chromatic_emulator_audio`, `chromatic_emulator_status`, `chromatic_emulator_close` | [the emulator](references/tools/emulator.md) |
 | Record, replay, test | `chromatic_emulator_recording`, `chromatic_emulator_checkpoint`, `chromatic_emulator_replay`, `chromatic_playtest`, `chromatic_emulator_review`, `chromatic_emulator_clip` | [recordings and playtests](references/tools/recordings.md) |
 | Hand the game over | `chromatic_game_info`, `chromatic_present_game`, `chromatic_build_report` | [the game card and handing over](references/tools/handing-over.md) |
 | Publish to GitHub | `chromatic_game_publish` (only through the skill hermretro:hermretro-game-uploading) | [the game card and handing over](references/tools/handing-over.md) |
@@ -165,7 +165,7 @@ Verify the change at the level the request needs: reread the native resources, b
   the starter's own text, read it, then replace it whole. Link from it only
   to files that are published with the game, never to `docs/` or `scratch/`, which stay on this machine.
   End every turn that changed or built the game with one `chromatic_build_report` (the Build page's card).
-- For a game with `docs/game/TEST-PLAN.md`, bind each check (its reach steps, or the recording that passed it) and run
+- For a game with `docs/game/TEST-PLAN.md`, bind the checks each recording passed (one call) and run
   `chromatic_playtest {}` after every rebuild ([the test plan, replayed](../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed)).
   `chromatic_present_game` and the report are refused (`PLAYTEST_FIRST`) until the bound checks and F1 pass on
   the latest build; `unfinished` overrides it only when the user asked for the game as it is, or for a report

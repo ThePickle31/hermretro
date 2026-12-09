@@ -7980,10 +7980,10 @@ var require_bitmapper = __commonJS({
         if (rawPos === data.length) {
           throw new Error("Ran out of data");
         }
-        let pixel3 = data[rawPos];
-        pxData[pxPos] = pixel3;
-        pxData[pxPos + 1] = pixel3;
-        pxData[pxPos + 2] = pixel3;
+        let pixel2 = data[rawPos];
+        pxData[pxPos] = pixel2;
+        pxData[pxPos + 1] = pixel2;
+        pxData[pxPos + 2] = pixel2;
         pxData[pxPos + 3] = 255;
       },
       // 2 - LA
@@ -7992,10 +7992,10 @@ var require_bitmapper = __commonJS({
         if (rawPos + 1 >= data.length) {
           throw new Error("Ran out of data");
         }
-        let pixel3 = data[rawPos];
-        pxData[pxPos] = pixel3;
-        pxData[pxPos + 1] = pixel3;
-        pxData[pxPos + 2] = pixel3;
+        let pixel2 = data[rawPos];
+        pxData[pxPos] = pixel2;
+        pxData[pxPos + 1] = pixel2;
+        pxData[pxPos + 2] = pixel2;
         pxData[pxPos + 3] = data[rawPos + 1];
       },
       // 3 - RGB
@@ -8028,19 +8028,19 @@ var require_bitmapper = __commonJS({
       // 1 - L
       // 0: 0, 1: 0, 2: 0, 3: 0xff
       function(pxData, pixelData, pxPos, maxBit) {
-        let pixel3 = pixelData[0];
-        pxData[pxPos] = pixel3;
-        pxData[pxPos + 1] = pixel3;
-        pxData[pxPos + 2] = pixel3;
+        let pixel2 = pixelData[0];
+        pxData[pxPos] = pixel2;
+        pxData[pxPos + 1] = pixel2;
+        pxData[pxPos + 2] = pixel2;
         pxData[pxPos + 3] = maxBit;
       },
       // 2 - LA
       // 0: 0, 1: 0, 2: 0, 3: 1
       function(pxData, pixelData, pxPos) {
-        let pixel3 = pixelData[0];
-        pxData[pxPos] = pixel3;
-        pxData[pxPos + 1] = pixel3;
-        pxData[pxPos + 2] = pixel3;
+        let pixel2 = pixelData[0];
+        pxData[pxPos] = pixel2;
+        pxData[pxPos + 1] = pixel2;
+        pxData[pxPos + 2] = pixel2;
         pxData[pxPos + 3] = pixelData[1];
       },
       // 3 - RGB
@@ -29640,8 +29640,8 @@ function rewriteKeyNames(ctx) {
       bySchema.set(entry.schema, entry);
   }
   const rewrites = /* @__PURE__ */ new Map();
-  for (const record5 of pendingRecords.get(ctx) ?? []) {
-    const seen = ctx.seen.get(record5);
+  for (const record4 of pendingRecords.get(ctx) ?? []) {
+    const seen = ctx.seen.get(record4);
     const names = (seen?.def ?? seen?.schema)?.propertyNames;
     if (!names || names === true || rewrites.has(names))
       continue;
@@ -39566,8 +39566,8 @@ function catalogHolds(condition, args) {
   if ("set" in condition && Boolean(value) !== condition.set) return false;
   return true;
 }
-function catalogShown(record5, args) {
-  return (record5.whenAny ?? [record5.when ?? []]).some(
+function catalogShown(record4, args) {
+  return (record4.whenAny ?? [record4.when ?? []]).some(
     (alternative) => alternative.every((condition) => catalogHolds(condition, args))
   );
 }
@@ -41358,10 +41358,10 @@ function parseRecoverableProjectLockRecord(content, scope) {
   try {
     const value = JSON.parse(content.toString("utf8"));
     if (typeof value !== "object" || value === null || Array.isArray(value)) return void 0;
-    const record5 = value;
-    if (record5.version !== 2 || record5.scope !== scope || typeof record5.token !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(record5.token) || typeof record5.pid !== "number" || !Number.isSafeInteger(record5.pid) || record5.pid < 1 || record5.pid > 2147483647 || typeof record5.hostname !== "string" || record5.hostname.length < 1 || record5.hostname !== hostname3() || typeof record5.acquiredAt !== "string" || !Number.isFinite(Date.parse(record5.acquiredAt)) || new Date(record5.acquiredAt).toISOString() !== record5.acquiredAt)
+    const record4 = value;
+    if (record4.version !== 2 || record4.scope !== scope || typeof record4.token !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(record4.token) || typeof record4.pid !== "number" || !Number.isSafeInteger(record4.pid) || record4.pid < 1 || record4.pid > 2147483647 || typeof record4.hostname !== "string" || record4.hostname.length < 1 || record4.hostname !== hostname3() || typeof record4.acquiredAt !== "string" || !Number.isFinite(Date.parse(record4.acquiredAt)) || new Date(record4.acquiredAt).toISOString() !== record4.acquiredAt)
       return void 0;
-    return record5;
+    return record4;
   } catch {
     return void 0;
   }
@@ -41389,21 +41389,21 @@ async function readRecoverableProjectLock(lockPath, resourcePath, uid, scope) {
     const closed = await handle.stat({ bigint: true });
     if (!sameFile(opened, closed) || closed.size !== BigInt(bytesRead) || opened.mtimeNs !== closed.mtimeNs || opened.ctimeNs !== closed.ctimeNs)
       return void 0;
-    const record5 = parseRecoverableProjectLockRecord(content.subarray(0, bytesRead), scope);
-    if (!record5) return void 0;
+    const record4 = parseRecoverableProjectLockRecord(content.subarray(0, bytesRead), scope);
+    if (!record4) return void 0;
     const current = await resourceLockFile(lockPath, resourcePath, uid, maximumLinks);
     if (!current || !sameFile(closed, current) || current.size !== closed.size || current.mtimeNs !== closed.mtimeNs || current.ctimeNs !== closed.ctimeNs)
       return void 0;
     if (current.nlink === 2n) {
       const staging = await resourceLockFile(
-        projectRecoveryPendingPath(lockPath, record5.token),
+        projectRecoveryPendingPath(lockPath, record4.token),
         resourcePath,
         uid,
         maximumLinks
       );
       if (!staging || !sameFile(current, staging)) return void 0;
     }
-    return { entry: current, record: record5 };
+    return { entry: current, record: record4 };
   } finally {
     await handle.close();
   }
@@ -41411,10 +41411,10 @@ async function readRecoverableProjectLock(lockPath, resourcePath, uid, scope) {
 function sameRecoverableProjectLock(left, right) {
   return sameFile(left.entry, right.entry) && left.record.scope === right.record.scope && left.record.token === right.record.token && left.record.pid === right.record.pid && left.record.hostname === right.record.hostname && left.record.acquiredAt === right.record.acquiredAt;
 }
-function projectLockOwnerIsDead(record5) {
-  if (record5.hostname !== hostname3() || record5.pid === process.pid) return false;
+function projectLockOwnerIsDead(record4) {
+  if (record4.hostname !== hostname3() || record4.pid === process.pid) return false;
   try {
-    process.kill(record5.pid, 0);
+    process.kill(record4.pid, 0);
     return false;
   } catch (error62) {
     return isSystemError(error62, "ESRCH");
@@ -47415,10 +47415,10 @@ function redactValue(value, sanitizeString) {
   if (typeof value === "string") return sanitizeString(value);
   if (Array.isArray(value)) return value.map((entry) => redactValue(entry, sanitizeString));
   if (value === null || typeof value !== "object") return value;
-  const record5 = value;
-  const preserveBinary = record5.type === "image" || record5.type === "audio";
+  const record4 = value;
+  const preserveBinary = record4.type === "image" || record4.type === "audio";
   const output2 = {};
-  for (const [key, entry] of Object.entries(record5)) {
+  for (const [key, entry] of Object.entries(record4)) {
     let sanitizedKey = sanitizeString(key);
     if (Object.hasOwn(output2, sanitizedKey)) {
       let suffix = 2;
@@ -49346,9 +49346,9 @@ function inventoryProjectSnapshot(snapshot, options = {}) {
     returned: 0,
     nextCursor: null
   };
-  for (const record5 of records.slice(offset, offset + limit)) {
-    const destination = recordArray(result, record5.kind);
-    destination.push(record5.resource);
+  for (const record4 of records.slice(offset, offset + limit)) {
+    const destination = recordArray(result, record4.kind);
+    destination.push(record4.resource);
     result.returned += 1;
     const followingOffset = offset + result.returned;
     result.nextCursor = followingOffset < records.length ? nextCursor(snapshot, options, followingOffset) : null;
@@ -52772,15 +52772,15 @@ function readPixel(image, x, y, spriteChromaKey = false) {
 function normalizedPattern(pixels) {
   const indices = /* @__PURE__ */ new Map();
   let nextIndex2 = 1;
-  return pixels.map((pixel3) => {
-    if (pixel3 === null) {
+  return pixels.map((pixel2) => {
+    if (pixel2 === null) {
       return "0";
     }
-    let index = indices.get(pixel3);
+    let index = indices.get(pixel2);
     if (index === void 0) {
       index = nextIndex2;
       nextIndex2 += 1;
-      indices.set(pixel3, index);
+      indices.set(pixel2, index);
     }
     return index.toString(36);
   }).join("");
@@ -52803,14 +52803,14 @@ function inspectTile(image, tileX, tileY, spriteChromaKey) {
   let transparentPixel = false;
   for (let y = 0; y < TILE_SIZE; y += 1) {
     for (let x = 0; x < TILE_SIZE; x += 1) {
-      const pixel3 = readPixel(image, tileX * TILE_SIZE + x, tileY * TILE_SIZE + y, spriteChromaKey);
-      partialAlpha ||= pixel3.partiallyTransparent;
-      transparentPixel ||= pixel3.transparent;
-      if (pixel3.transparent) {
+      const pixel2 = readPixel(image, tileX * TILE_SIZE + x, tileY * TILE_SIZE + y, spriteChromaKey);
+      partialAlpha ||= pixel2.partiallyTransparent;
+      transparentPixel ||= pixel2.transparent;
+      if (pixel2.transparent) {
         pixels.push(null);
       } else {
-        colors.add(pixel3.quantized);
-        pixels.push(pixel3.quantized);
+        colors.add(pixel2.quantized);
+        pixels.push(pixel2.quantized);
       }
     }
   }
@@ -52860,7 +52860,7 @@ function spriteTileUse(orientedTiles, tileWidth, tileHeight, spriteMode = "8x16"
   return objects.size * rows;
 }
 function encodedPattern(pixels, indices) {
-  return pixels.map((pixel3) => (pixel3 === null ? 0 : indices.get(pixel3) ?? 0).toString()).join("");
+  return pixels.map((pixel2) => (pixel2 === null ? 0 : indices.get(pixel2) ?? 0).toString()).join("");
 }
 async function loadPng(projectRoot, assetPath) {
   const root = await realpath18(projectRoot);
@@ -52982,18 +52982,18 @@ function analyzeGraphicsImage(image, assetPath, options = {}) {
   }
   for (let y = 0; y < image.height; y += 1) {
     for (let x = 0; x < image.width; x += 1) {
-      const pixel3 = readPixel(image, x, y, kind === "sprite");
-      if (pixel3.transparent) {
+      const pixel2 = readPixel(image, x, y, kind === "sprite");
+      if (pixel2.transparent) {
         continue;
       }
-      sourceColors.add(pixel3.original);
-      quantizedColors.add(pixel3.quantized);
-      if (pixel3.original !== pixel3.quantized) {
-        const existing = quantizations.get(pixel3.original);
+      sourceColors.add(pixel2.original);
+      quantizedColors.add(pixel2.quantized);
+      if (pixel2.original !== pixel2.quantized) {
+        const existing = quantizations.get(pixel2.original);
         if (existing === void 0) {
-          quantizations.set(pixel3.original, {
-            sourceColor: pixel3.original,
-            quantizedColor: pixel3.quantized,
+          quantizations.set(pixel2.original, {
+            sourceColor: pixel2.original,
+            quantizedColor: pixel2.quantized,
             pixelCount: 1
           });
         } else {
@@ -53339,7 +53339,7 @@ function pattern(image, x, y) {
 }
 function createNativeSpriteMetadata(bytes2, pngBytes, image, output2, existingIds, options = {}) {
   const parsed = parse3(bytes2);
-  let totalFrames2 = 0, totalObjects = 0;
+  let totalFrames = 0, totalObjects = 0;
   if (parsed && Array.isArray(parsed.states)) {
     if (parsed.states.length > NATIVE_SPRITE_LIMITS.states) fail2("Too many native sprite states.");
     for (const state3 of parsed.states)
@@ -53347,8 +53347,8 @@ function createNativeSpriteMetadata(bytes2, pngBytes, image, output2, existingId
         if (state3.animations.length > 8) fail2("Too many native sprite animation slots.");
         for (const animation2 of state3.animations)
           if (animation2 && Array.isArray(animation2.frames)) {
-            totalFrames2 += animation2.frames.length;
-            if (animation2.frames.length > 32 || totalFrames2 > NATIVE_SPRITE_LIMITS.frames)
+            totalFrames += animation2.frames.length;
+            if (animation2.frames.length > 32 || totalFrames > NATIVE_SPRITE_LIMITS.frames)
               fail2("Too many native sprite frames.");
             for (const frame3 of animation2.frames)
               if (frame3 && Array.isArray(frame3.tiles)) {
@@ -57310,15 +57310,6 @@ var LIVE_UI_WAIT_BUTTONS = [
   ["any", 16, 255]
 ];
 var LIVE_MENU_CANCEL_B = 2;
-var LIVE_SCRIPT_RULES = {
-  opcodes: LIVE_OPCODES,
-  uiWait: LIVE_UI_WAIT,
-  uiWaitButtons: LIVE_UI_WAIT_BUTTONS.map(([, flag, mask]) => [flag, mask]),
-  menuCancelB: LIVE_MENU_CANCEL_B,
-  dpad: LIVE_DPAD,
-  contextBytes: LIVE_CONTEXT_BYTES,
-  contextSlots: LIVE_CONTEXT_SLOTS
-};
 var LIVE_SYMBOLS = {
   actors: ["_actors", LIVE_ACTOR_BYTES * LIVE_ACTOR_SLOTS],
   actorsLength: ["_actors_len", 1],
@@ -57553,14 +57544,7 @@ function liveStateMapping(receipt, snapshot, definitions, rom, scenes) {
   const actorsByScene = new Map(
     scenes.map(({ id: id3 }) => [id3, compiledSceneActors(snapshot, snapshot.scenesById.get(id3), definitions, rom)])
   );
-  return {
-    rom,
-    addresses,
-    platform: wramAddresses(definitions, LIVE_PLATFORM_SYMBOLS),
-    fade: wramAddresses(definitions, { running: ["_fade_running", 1] })?.running,
-    gameTime: wramAddresses(definitions, { time: ["_game_time", 1] })?.time,
-    actorsByScene
-  };
+  return { rom, addresses, platform: wramAddresses(definitions, LIVE_PLATFORM_SYMBOLS), actorsByScene };
 }
 
 // src/events/script-timing-warnings.js
@@ -57720,21 +57704,21 @@ function compiledActors(scene, prefabs) {
   }).filter(({ actor, prefab }) => asString({ ...actor, ...prefab?.resource }.spriteSheetId) !== "");
 }
 function startScripts(scene, actors, known) {
-  const sceneName2 = scene.name || scene.id;
+  const sceneName = scene.name || scene.id;
   return [
     ...actors.map(({ actor, prefab }) => ({
       owner: actor,
       events: { ...actor, ...prefab?.resource }.startScript,
       overrides: prefab ? actor.prefabScriptOverrides : void 0,
       ...known,
-      where: `the start script of actor ${actor.name || actor.id} in scene ${sceneName2}`,
+      where: `the start script of actor ${actor.name || actor.id} in scene ${sceneName}`,
       resourcePath: prefab?.resourcePath ?? actor.resourcePath
     })),
     {
       owner: scene,
       events: scene.script,
       ...known,
-      where: `the start script of scene ${sceneName2}`,
+      where: `the start script of scene ${sceneName}`,
       resourcePath: scene.resourcePath
     }
   ];
@@ -57779,7 +57763,7 @@ function scriptTiming(inventory, prefabs) {
   const dropped = /* @__PURE__ */ new Set();
   const endless = /* @__PURE__ */ new Map();
   for (const scene of inventory.scenes ?? []) {
-    const sceneName2 = scene.name || scene.id;
+    const sceneName = scene.name || scene.id;
     const actors = compiledActors(scene, prefabs);
     for (const actor of scene.actors ?? []) if (!actors.some((kept) => kept.actor === actor)) dropped.add(actor);
     for (const trigger of [...scene.triggers ?? []].sort(compiledActorOrder).slice(MAXIMUM_TRIGGERS))
@@ -57801,7 +57785,7 @@ function scriptTiming(inventory, prefabs) {
       warnings.push({
         severity: "warning",
         code: "NO_FADE_IN",
-        message: `Scene ${sceneName2} has autoFadeSpeed null and its start scripts never fade in, so it stays dark.`,
+        message: `Scene ${sceneName} has autoFadeSpeed null and its start scripts never fade in, so it stays dark.`,
         suggestedAction: "Add EVENT_FADE_IN to the scene's start script, or fade in automatically with scene_update properties.autoFadeSpeed 1.",
         resourcePath: scene.resourcePath
       });
@@ -58523,7 +58507,7 @@ function authoringWarnings(inventory, shared = {}) {
   let playerChanged = false;
   const owners = [];
   for (const scene of inventory.scenes ?? []) {
-    const sceneName2 = scene.name || scene.id;
+    const sceneName = scene.name || scene.id;
     const place = {
       scene,
       sceneType: String(scene.type || settings.defaultSceneTypeId || "TOPDOWN").toUpperCase(),
@@ -58532,7 +58516,7 @@ function authoringWarnings(inventory, shared = {}) {
       inScript: false
     };
     owners.push({
-      place: { ...place, owner: scene, where: `scene ${sceneName2}`, resourcePath: scene.resourcePath },
+      place: { ...place, owner: scene, where: `scene ${sceneName}`, resourcePath: scene.resourcePath },
       resource: scene
     });
     for (const [kind, resources, prefabType] of [
@@ -58542,7 +58526,7 @@ function authoringWarnings(inventory, shared = {}) {
       for (const resource of resources) {
         const prefab = prefabs.get(resource.prefabId);
         const inherited = prefab?.type === prefabType ? prefab : void 0;
-        const where = `${scriptOwnerName(kind, resource)}${inherited ? ` (prefab ${inherited.resource.name || inherited.id})` : ""} in scene ${sceneName2}`;
+        const where = `${scriptOwnerName(kind, resource)}${inherited ? ` (prefab ${inherited.resource.name || inherited.id})` : ""} in scene ${sceneName}`;
         owners.push({
           place: {
             ...place,
@@ -61107,7 +61091,7 @@ async function previewSceneContactSheet(projectPath, input2, access4) {
     const { projectRoot: _root, projectPath: _project, ...details } = metadata2;
     scenes.push({ ...details, sha256: sha2562 });
   }
-  const { png, ...sheet2 } = renderContactSheetPng({
+  const { png, ...sheet } = renderContactSheetPng({
     images,
     columns,
     magnification,
@@ -61124,7 +61108,7 @@ async function previewSceneContactSheet(projectPath, input2, access4) {
     await file3.close();
   }
   return {
-    ...sheet2,
+    ...sheet,
     outputPath: confirmedOutput,
     provenance: "authored-scene-contact-sheet",
     emulatorFrame: false,
@@ -62900,11 +62884,11 @@ var GB_STUDIO_EVENT_COMPILE_FAILURE = /^(?:Error: )?Compiling "([^"]+)" failed w
 var GB_STUDIO_EVENT_COMPILE_LINE = /\bCompiling "[^"]+" failed with error "/;
 function failedGbStudioEventCompile(stderr) {
   const text = stderr.replace(/\r\n/g, "\n");
-  const record5 = [...text.matchAll(GB_STUDIO_BUILD_FAILURE)].at(-1);
-  if (!record5) return void 0;
+  const record4 = [...text.matchAll(GB_STUDIO_BUILD_FAILURE)].at(-1);
+  if (!record4) return void 0;
   let failure2;
   let match = GB_STUDIO_EVENT_COMPILE_FAILURE.exec(
-    text.slice(record5.index + record5[0].length).split(/\n\s+at /)[0].trimEnd()
+    text.slice(record4.index + record4[0].length).split(/\n\s+at /)[0].trimEnd()
   );
   for (; match; match = GB_STUDIO_EVENT_COMPILE_FAILURE.exec(match[2]))
     failure2 = { event: match[1], cause: match[2], location: match[3] };
@@ -65606,19 +65590,8 @@ var MAX_EMULATOR_STEP_INPUTS = 64;
 var MAX_EMULATOR_WATCH_PROBES = 24;
 var MAX_EMULATOR_WATCH_STOPS = 8;
 var MAX_EMULATOR_WATCH_EVENTS = 32;
-var MAX_EMULATOR_REACH_AVOIDS = 6;
-var MAX_EMULATOR_REACH_FRAMES = 36e3;
-var MAX_EMULATOR_REACH_INPUTS = 1024;
-var MAX_EMULATOR_REACH_BUDGET_MS = 12e4;
 var MAX_EMULATOR_SAMPLE_BYTES = 128 * 1024;
 var MAX_EMULATOR_REPLAY_MS = 6e5;
-var MAX_EMULATOR_GOAL_CHECKS = 100;
-var MAX_EMULATOR_GOAL_STEPS = 8;
-var MAX_EMULATOR_GOAL_STEP_FRAMES = 144e4;
-var EMULATOR_GOAL_RUN_MS = 6e5;
-var MAX_EMULATOR_SMOKE_TILES = 48;
-var EMULATOR_SMOKE_SOAK_MS = 25e3;
-var MAX_EMULATOR_SMOKE_FINDINGS = 8;
 var EMULATOR_BUTTONS = ["a", "b", "up", "down", "left", "right", "start", "select"];
 
 // src/tool-domains/emulator-schemas.js
@@ -65646,13 +65619,10 @@ function validateStepStop(stop, context) {
       message: "An until condition is {scene}, {dialogue:'shown'}, {variable, and one of equals, notEquals, below, above, changes:true} or {player:'x'|'y', and below or above}."
     });
   } else if (stop.player !== void 0 && !(stop[compared[0]] >= 0 && stop[compared[0]] <= PLAYER_PIXELS)) {
-    context.addIssue({
-      code: "custom",
-      message: `A player position is 0 to ${PLAYER_PIXELS} pixels.`
-    });
+    context.addIssue({ code: "custom", message: `A player position is 0 to ${PLAYER_PIXELS} pixels.` });
   }
 }
-var stepStop = () => external_exports.object({
+var stepStop = external_exports.object({
   scene: identifier.optional(),
   dialogue: external_exports.literal("shown").optional(),
   variable: identifier.optional(),
@@ -65704,7 +65674,7 @@ var emulatorSchemas = {
     }).strict().optional().describe(
       "Also return the live state on the last frame, as emulator_debug reads it: live (the player, ui with the dialogue or menu and the buttons input accepts, scripts), the scene unless includeScene:false, and the actors and variables named. {} asks for live and the scene. Needs source mode; a refusal comes back in debug, and the step still ran. If the emulator stopped during the read, session.status is lost."
     ),
-    until: external_exports.array(stepStop()).min(1).max(MAX_EMULATOR_WATCH_STOPS).optional().describe(
+    until: external_exports.array(stepStop).min(1).max(MAX_EMULATOR_WATCH_STOPS).optional().describe(
       "Stop on the first frame one of these becomes true, and sample that frame; the inputs after it are not played. One already true when the step starts must become true again. stopped names which, by its index, and the frame. Each is one of {scene:'changes' or the name or symbol of the scene that starts}, {dialogue:'shown'} (its window up with its text drawn), {variable:name or symbol, and one of equals, notEquals, below, above a value, or changes:true}, {player:'x' or 'y', and below or above a pixel from 0 to 2047}. Needs source mode."
     ),
     watch: stepWatch.optional().describe(
@@ -65915,7 +65885,7 @@ function registerEmulatorTools(server, context) {
             for (const sample of replayed.samples)
               result.content.push({
                 type: "image",
-                data: framePng2(sample, colors, scale).toString("base64"),
+                data: framePng(sample, colors, scale).toString("base64"),
                 mimeType: "image/png"
               });
           }
@@ -66000,15 +65970,15 @@ function registerEmulatorTools(server, context) {
   function frameColors(observation, colorCorrection) {
     return colorCorrection === "chromatic" && observation.cgb === true ? "chromatic" : "none";
   }
-  function framePng2(sample, colors, scale) {
+  function framePng(sample, colors, scale) {
     return displayPng(Buffer.from(sample.pngBase64, "base64"), { colorCorrection: colors, magnification: scale ?? 1 });
   }
   function observationImages(observation, imageLayout, scale, colors, signal) {
     try {
       if (imageLayout !== "contact-sheet") {
-        return { pngs: observation.samples.map((sample) => framePng2(sample, colors, scale)) };
+        return { pngs: observation.samples.map((sample) => framePng(sample, colors, scale)) };
       }
-      const { png, ...sheet2 } = renderContactSheetPng({
+      const { png, ...sheet } = renderContactSheetPng({
         signal,
         ...scale === void 0 ? {} : { magnification: scale },
         colorCorrection: colors,
@@ -66021,7 +65991,7 @@ function registerEmulatorTools(server, context) {
           caption: `INPUT ${sample.sampledButtons.length ? sample.sampledButtons.join(" + ") : "NONE"}`
         }))
       });
-      return { pngs: [png], sheet: sheet2 };
+      return { pngs: [png], sheet };
     } catch (cause) {
       const error62 = new EmulatorError(
         `Image delivery failed: ${cause instanceof Error ? cause.message : "unknown composition failure"}. Recover with observe or recorded review, not another step.`,
@@ -66042,13 +66012,13 @@ function registerEmulatorTools(server, context) {
       throw error62;
     }
   }
-  function contactSheetResult(observation, sheet2, detail) {
-    if (sheet2 === void 0) return { status: "omitted", reason: "includeImages:false" };
+  function contactSheetResult(observation, sheet, detail) {
+    if (sheet === void 0) return { status: "omitted", reason: "includeImages:false" };
     if (detail !== "full") return { status: "available" };
     return {
       status: "available",
       provenance: "emulator-sample-contact-sheet",
-      ...sheet2,
+      ...sheet,
       sampleIndices: observation.samples.map((_, index) => index),
       extraFramesAdvanced: 0
     };
@@ -66208,265 +66178,24 @@ function registerEmulatorTools(server, context) {
   );
 }
 
-// src/emulator/playtest-errors.js
-var PlaytestError = class extends Error {
-  code;
-  recordingPath;
-  constructor(code, message2, recordingPath2, options) {
-    super(message2, options);
-    this.code = code;
-    this.recordingPath = recordingPath2;
-    this.name = "PlaytestError";
-  }
-};
-
-// src/emulator/emulator-reach.js
-var BUDGETS_MS = { normal: 3e4, extended: MAX_EMULATOR_REACH_BUDGET_MS };
-async function reach(emulator, { goal, avoid, toward, budget = "normal", margins = true }, signal) {
-  const compiled2 = await emulator.reachGoal({ goal, avoid, toward });
-  const { service } = emulator;
-  const { romSha256, frame: frame3 } = await service.status();
-  const plan = { ...compiled2.plan, romSha256, frame: frame3, budgetMs: BUDGETS_MS[budget], margins };
-  const answer = await search(service, plan, signal);
-  if (answer.outcome === "refused") throw new PlaytestError(answer.code, answer.message);
-  if (answer.outcome === "scratchFailed") throw new PlaytestError("REACH_SEARCH_FAILED", answer.message);
-  const effort = { search: { ms: answer.searchMs, emulatedFrames: answer.emulatedFrames } };
-  if (answer.outcome === "notFound")
-    return {
-      status: "notFound",
-      reason: answer.reason,
-      frame: frame3,
-      advancedFrames: 0,
-      best: best(answer.best, compiled2),
-      ...effort
-    };
-  const played = await play(service, compiled2, plan, answer.inputs, signal);
-  return {
-    ...played,
-    route: { frames: answer.frames, inputs: answer.inputs.length },
-    ...played.status === "reached" && answer.margins ? { margins: routeMargins(answer.margins, compiled2, frame3) } : {},
-    ...effort
-  };
-}
-async function search(service, plan, signal) {
-  if (signal.aborted) throw new PlaytestError("EMULATOR_OPERATION_CANCELLED", "The reach was cancelled.");
-  const cancel = () => void service.control({ action: "cancel" }).catch(() => void 0);
-  signal.addEventListener("abort", cancel, { once: true });
-  try {
-    const answer = await service.reachPlan(plan);
-    if (answer?.outcome === "found" && !playableRoute(answer, plan))
-      throw new EmulatorError("The reach's search returned a route it cannot play");
-    return answer;
-  } finally {
-    signal.removeEventListener("abort", cancel);
-  }
-}
-function playableRoute({ inputs, frames }, plan) {
-  return Array.isArray(inputs) && inputs.length <= MAX_EMULATOR_REACH_INPUTS && inputs.every(
-    ({ buttons, frames: length }) => Number.isSafeInteger(length) && length > 0 && validButtons(buttons)
-  ) && frames === totalFrames(inputs) && frames <= (plan.survives ?? MAX_EMULATOR_REACH_FRAMES);
-}
-function validButtons(buttons) {
-  return Array.isArray(buttons) && buttons.every((button) => EMULATOR_BUTTONS.includes(button));
-}
-function totalFrames(inputs) {
-  return inputs.reduce((total, input2) => total + input2.frames, 0);
-}
-function routeSteps(inputs) {
-  const steps = [];
-  let step = [];
-  let frames = 0;
-  for (const { buttons, frames: length } of inputs) {
-    for (let left = length; left > 0; ) {
-      if (step.length === MAX_EMULATOR_STEP_INPUTS || frames === MAX_EMULATOR_FRAMES) {
-        steps.push(step);
-        [step, frames] = [[], 0];
-      }
-      const part = Math.min(left, MAX_EMULATOR_FRAMES - frames);
-      step.push({ buttons, frames: part });
-      frames += part;
-      left -= part;
-    }
-  }
-  return step.length ? [...steps, step] : steps;
-}
-async function play(service, compiled2, plan, inputs, signal) {
-  const end = plan.frame + totalFrames(inputs);
-  const played = { start: plan.frame, frame: plan.frame, spans: [], milestones: [], truncated: false };
-  const steps = routeSteps(inputs);
-  for (const [index, step] of steps.entries()) {
-    let result;
-    try {
-      result = await service.playStep({ inputs: step }, signal, plan.watch);
-    } catch (error62) {
-      confirm2(played, error62?.execution);
-      return outcome("failed", played, stepFailure(error62, played, !service.active));
-    }
-    record2(played, result, compiled2);
-    const diverged = divergence(result, { compiled: compiled2, plan, end, last: index === steps.length - 1 });
-    if (diverged !== void 0) return outcome("diverged", played, { diverged });
-  }
-  return outcome("reached", played);
-}
-function record2(played, result, compiled2) {
-  confirm2(played, result);
-  played.milestones.push(...compiled2.milestones(result.watch.events));
-  played.truncated ||= result.watch.eventsTruncated === true;
-  played.sample = result.samples.at(-1);
-}
-function confirm2(played, { frame: frame3, confirmedPrefix, recordingSpan } = {}) {
-  played.frame = frame3 ?? confirmedPrefix?.frame ?? played.frame;
-  if (recordingSpan !== void 0) played.spans.push(recordingSpan);
-}
-function divergence(result, { compiled: compiled2, plan, end, last }) {
-  const stopped = result.watch.stopped;
-  if (stopped !== void 0 && stopped.stop < plan.avoids)
-    return { reason: "avoid", frame: stopped.frame, plannedFrame: end, avoid: compiled2.avoid(stopped.stop) };
-  if (stopped !== void 0 && stopped.frame !== end)
-    return { reason: "goalEarly", frame: stopped.frame, plannedFrame: end };
-  if (last && stopped === void 0 && plan.survives === void 0)
-    return { reason: "goalMissed", frame: result.frame, plannedFrame: end };
-  return void 0;
-}
-function stepFailure(error62, played, lost) {
-  const code = typeof error62?.code === "string" ? error62.code : "EMULATOR_STEP_FAILED";
-  const message2 = (error62 instanceof Error ? error62.message : String(error62)).slice(0, 2e3);
-  return {
-    failure: { code, error: message2 },
-    ...error62?.execution === void 0 ? {} : { execution: error62.execution },
-    ...lost ? { session: lostSession2(played.spans.length > 0) } : {}
-  };
-}
-function lostSession2(recorded) {
-  return {
-    status: "lost",
-    recording: recorded ? "interrupted" : "none",
-    recovery: recorded ? "The recording kept the steps that ran (recordingSpan) and ends interrupted. emulator_run starts a new session." : "emulator_run starts a new session."
-  };
-}
-function outcome(status, { start, frame: frame3, spans, milestones, truncated, sample }, details = {}) {
-  const cut = milestones.length > MAX_EMULATOR_WATCH_EVENTS;
-  const last = milestones.filter((milestone) => milestone.frame === frame3);
-  return {
-    status,
-    frame: frame3,
-    advancedFrames: frame3 - start,
-    ...spans.length ? { recordingSpan: joinedSpan(spans) } : {},
-    milestones: cut ? [...milestones.slice(0, MAX_EMULATOR_WATCH_EVENTS - last.length), ...last] : milestones,
-    ...cut || truncated ? { milestonesTruncated: true } : {},
-    ...details,
-    ...sample?.frame === frame3 ? { sample } : {}
-  };
-}
-function joinedSpan(spans) {
-  const { toActionIndex, toFrame, prefixPin } = spans.at(-1);
-  return {
-    ...spans[0],
-    toActionIndex,
-    toFrame,
-    prefixPin,
-    emptyInterval: spans.every((span) => span.emptyInterval)
-  };
-}
-function best({ scene, frame: frame3, player: player2 }, compiled2) {
-  return { ...compiled2.scene(scene), frames: frame3, ...player2 === void 0 ? {} : { player: player2 } };
-}
-function routeMargins({ survivalRate, trials, complete, narrowestWindow, failures }, compiled2, start) {
-  return {
-    ...survivalRate === void 0 ? {} : { survivalRate },
-    trials,
-    complete,
-    ...narrowestWindow === void 0 ? {} : {
-      narrowestWindow: {
-        frames: narrowestWindow.frames,
-        frame: start + narrowestWindow.frame,
-        ...compiled2.scene(narrowestWindow.scene)
-      }
-    },
-    failures: failures.map(({ scene, x, y, stop, count: count3 }) => ({
-      ...compiled2.scene(scene),
-      ...x === null ? {} : { x, y },
-      avoid: compiled2.avoid(stop),
-      count: count3
-    }))
-  };
-}
-
-// src/tool-domains/emulator-reach.js
-var pixel2 = external_exports.number().int().min(0).max(2047);
-var reachStep = external_exports.object({
-  goal: external_exports.union([
-    stepStop(),
-    external_exports.object({ actor: identifier.describe("The actor's name, symbol or ID."), touches: external_exports.literal(true) }).strict(),
-    external_exports.object({ survives: external_exports.number().int().min(1).max(MAX_EMULATOR_REACH_FRAMES) }).strict()
-  ]).describe("An until condition of emulator_step, {actor, touches:true}, or {survives: frames} with no avoid met."),
-  avoid: external_exports.array(stepStop()).min(1).max(MAX_EMULATOR_REACH_AVOIDS).optional().describe("Until conditions the route never meets, such as a life lost."),
-  toward: external_exports.union([external_exports.object({ x: pixel2, y: pixel2 }).strict(), external_exports.enum(["left", "right", "up", "down"])]).optional().describe("A pixel in the goal's scene or a direction to head."),
-  budget: external_exports.enum(["normal", "extended"]).optional().describe("Search time: normal 30 s (default), extended 120 s.")
-}).strict();
-var reachSchema = reachStep.extend({
-  margins: external_exports.boolean().optional().describe("Measure how late the route's inputs may come (default true)."),
-  includeImages: external_exports.boolean().optional().describe("Return the last frame played (default true).")
-}).strict();
-function registerEmulatorReachTools(server, context) {
-  const { emulator, toolResult, errorResult } = context;
-  server.registerTool(
-    "emulator_reach",
-    {
-      title: "Reach a goal in the running game",
-      description: "Search a copy of the running game for inputs that reach a goal while never meeting an avoid, then play them for real as ordinary recorded steps. status: reached (milestones, margins), notFound (nothing played; best progress), diverged or failed (where the play stopped). Needs source mode and a paused session.",
-      inputSchema: reachSchema,
-      annotations: changeSession
-    },
-    async ({ includeImages = true, ...request }, extra) => {
-      try {
-        return await emulator.perform(async (signal) => {
-          const { sample, ...facts } = await reach(emulator, request, signal);
-          const png = includeImages && sample !== void 0 ? framePng(sample) : void 0;
-          const result = toolResult(facts);
-          if (png !== void 0) result.content.push({ type: "image", data: png, mimeType: "image/png" });
-          return result;
-        }, extra.signal);
-      } catch (error62) {
-        return errorResult(error62);
-      }
-    }
-  );
-}
-function framePng(sample) {
-  try {
-    return displayPng(Buffer.from(sample.pngBase64, "base64"), {}).toString("base64");
-  } catch {
-    return void 0;
-  }
-}
-
 // src/tool-domains/emulator-smoke.js
+var REMOVED = "Goal checks and the soak were removed from this engine: restart Hermes to load hermretro's update, then bind each goal check to a recording.";
 var smokeSchema = external_exports.object({
-  romPath: boundedPath.describe("The ROM to check, as rom_build returned it."),
-  checks: external_exports.array(external_exports.object({ id: identifier, steps: external_exports.array(reachStep).min(1).max(MAX_EMULATOR_GOAL_STEPS) }).strict()).max(MAX_EMULATOR_GOAL_CHECKS).describe("Goal checks: reach steps played in order from power-on."),
-  soak: external_exports.boolean().optional().describe("Also play random moves from power-on and each scene the routes reach, watching for stuck games.")
+  romPath: boundedPath.describe("The ROM a gateway from before the update asked about."),
+  checks: external_exports.array(external_exports.unknown()).describe("Ignored."),
+  soak: external_exports.boolean().optional().describe("Ignored.")
 }).strict();
 function registerEmulatorSmokeTools(server, context) {
-  const { emulator, toolResult, errorResult } = context;
+  const { errorResult } = context;
   server.registerTool(
     "emulator_smoke",
     {
-      title: "Check a ROM's goals on a copy",
-      description: "Search each goal check's steps from power-on in a worker of its own, never the running session, and return each step's outcome with its margins, the soak's findings and one contact sheet.",
+      title: "Goal checks (removed)",
+      description: "Answers that goal checks and the soak were removed, so a gateway from before the update keeps its replay results.",
       inputSchema: smokeSchema,
       annotations: readOnly
     },
-    async (request, extra) => {
-      try {
-        const { png, ...facts } = await emulator.smoke(request, extra.signal);
-        const result = toolResult(facts);
-        if (png !== void 0) result.content.push({ type: "image", data: png, mimeType: "image/png" });
-        return result;
-      } catch (error62) {
-        return errorResult(error62);
-      }
-    }
+    async () => errorResult(Object.assign(new Error(REMOVED), { code: "GOAL_CHECKS_REMOVED" }))
   );
 }
 
@@ -66609,7 +66338,7 @@ function registerPlaytestTools(server, context) {
                 status: includeImages ? "unavailable" : "omitted",
                 reason: includeImages ? "no-retained-frames" : "includeImages:false"
               });
-            const { png, ...sheet2 } = renderContactSheetPng({
+            const { png, ...sheet } = renderContactSheetPng({
               title: "RECORDED SAMPLES / GAPS NOT SHOWN",
               subtitle: `SESSION PREFIX ${review.sessionId.slice(0, 12)} / ${review.branchId}`,
               images: images.map((png2, index) => {
@@ -66625,7 +66354,7 @@ function registerPlaytestTools(server, context) {
             const result2 = sheetResult({
               status: "available",
               provenance: "recorded-frame-contact-sheet",
-              ...sheet2,
+              ...sheet,
               frameIndices: review.frames.map((_, index) => index),
               extraFramesCaptured: 0
             });
@@ -68156,11 +67885,11 @@ var PreviewRecordingBroker = class {
     });
     return j;
   }
-  async published(id3, saved, outcome2 = "complete") {
+  async published(id3, saved, outcome = "complete") {
     const j = this.job;
     if (!j || j.id !== id3) throw new Error("Recording owner changed during publication.");
     j.saved = { ...saved };
-    j.outcome = outcome2;
+    j.outcome = outcome;
     try {
       await this.persist();
     } catch (error62) {
@@ -68585,7 +68314,7 @@ var PreviewCaptureStore = class {
     validateHeader(input2.kind, type.extension, header, size, metadata2);
     if (input2.kind === "screenshot") validatePng(Buffer.from(await blob.arrayBuffer()), metadata2);
     const id3 = randomUUID10(), createdAt = (/* @__PURE__ */ new Date()).toISOString();
-    const record5 = {
+    const record4 = {
       id: id3,
       kind: input2.kind,
       mimeType: type.mimeType,
@@ -68599,10 +68328,10 @@ var PreviewCaptureStore = class {
       format: physical(this.identity) ? PHYSICAL_FORMAT : FORMAT,
       version: 1,
       id: id3,
-      kind: record5.kind,
-      mimeType: record5.mimeType,
+      kind: record4.kind,
+      mimeType: record4.mimeType,
       bytes: size,
-      sha256: record5.sha256,
+      sha256: record4.sha256,
       createdAt,
       identity: this.identity,
       metadata: metadata2
@@ -68610,10 +68339,10 @@ var PreviewCaptureStore = class {
     if (Buffer.byteLength(document()) > MAX_PREVIEW_CAPTURE_METADATA_BYTES)
       fail3("TOO_LARGE", "Capture metadata including its identity exceeds 2 MiB.");
     const directories = await this.directories(true);
-    const media = { path: this.paths.join(this.directory, `.${id3}.media.tmp`), final: record5.path, published: false };
+    const media = { path: this.paths.join(this.directory, `.${id3}.media.tmp`), final: record4.path, published: false };
     const sidecar = {
       path: this.paths.join(this.directory, `.${id3}.metadata.tmp`),
-      final: record5.metadataPath,
+      final: record4.metadataPath,
       published: false
     };
     const files = [media, sidecar];
@@ -68643,7 +68372,7 @@ var PreviewCaptureStore = class {
         reader.releaseLock();
       }
       if (written !== size || !prefix2.equals(header)) fail3("INVALID_MEDIA", "Capture bytes changed while being saved.");
-      record5.sha256 = digest3.digest("hex");
+      record4.sha256 = digest3.digest("hex");
       await this.finishTemporary(media, size, directories);
       await this.createTemporary(sidecar, directories);
       const text = document();
@@ -68703,8 +68432,8 @@ var PreviewCaptureStore = class {
     if (failure2) {
       const partial2 = {
         id: id3,
-        path: record5.path,
-        metadataPath: record5.metadataPath,
+        path: record4.path,
+        metadataPath: record4.metadataPath,
         mediaPublished: media.published,
         metadataPublished: sidecar.published,
         publicationAttempted,
@@ -68717,7 +68446,7 @@ var PreviewCaptureStore = class {
         { cause: failure2 }
       );
     }
-    return record5;
+    return record4;
   }
   async open(id3, part = "media") {
     if (typeof id3 !== "string" || !CAPTURE_ID.test(id3))
@@ -68733,7 +68462,7 @@ var PreviewCaptureStore = class {
       if (isError(error62, "ENOENT")) return null;
       throw error62;
     }
-    let record5, metadata2;
+    let record4, metadata2;
     try {
       let value;
       try {
@@ -68748,7 +68477,7 @@ var PreviewCaptureStore = class {
         fail3("CORRUPT_FILE", "The capture size is invalid.");
       metadata2 = metadataSnapshot(value.metadata);
       this.checkMetadata(metadata2, value.kind, type2.mimeType, value.bytes);
-      record5 = {
+      record4 = {
         id: id3,
         kind: value.kind,
         mimeType: type2.mimeType,
@@ -68764,21 +68493,21 @@ var PreviewCaptureStore = class {
     }
     if (part === "metadata")
       return {
-        record: record5,
+        record: record4,
         handle: sidecar.handle,
         bytes: sidecar.bytes,
         sha256: sidecar.sha256,
         mimeType: "application/json"
       };
     await sidecar.handle.close();
-    const type = mediaType(record5.kind, record5.mimeType);
-    const media = await this.openVerified(record5.path, type.limit, directories, record5.kind === "screenshot");
+    const type = mediaType(record4.kind, record4.mimeType);
+    const media = await this.openVerified(record4.path, type.limit, directories, record4.kind === "screenshot");
     try {
-      if (media.bytes !== record5.bytes || media.sha256 !== record5.sha256)
+      if (media.bytes !== record4.bytes || media.sha256 !== record4.sha256)
         fail3("CORRUPT_FILE", "The saved capture differs from its metadata.");
-      validateHeader(record5.kind, type.extension, media.header, media.bytes, metadata2);
-      if (record5.kind === "screenshot") validatePng(media.content, metadata2);
-      return { record: record5, handle: media.handle, bytes: media.bytes, sha256: media.sha256, mimeType: record5.mimeType };
+      validateHeader(record4.kind, type.extension, media.header, media.bytes, metadata2);
+      if (record4.kind === "screenshot") validatePng(media.content, metadata2);
+      return { record: record4, handle: media.handle, bytes: media.bytes, sha256: media.sha256, mimeType: record4.mimeType };
     } catch (error62) {
       await media.handle.close();
       throw error62;
@@ -68941,13 +68670,13 @@ var RECOVERY = [
   ["CHROMATIC_PLAYER_AMBIGUOUS", "change_player_numbers"],
   ["CHROMATIC_CARTRIDGE_NOT_DETECTED", "clean_and_reseat_cartridge"]
 ];
-var record3 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+var record2 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 function copyFlashFailureDetails(value) {
-  if (!record3(value) || value.source !== "validated-vendor-error") return void 0;
+  if (!record2(value) || value.source !== "validated-vendor-error") return void 0;
   const phase = PHASES.find((item) => item === value.phase);
   const observed = Array.isArray(value.observedTokens) ? value.observedTokens.slice(0, 8) : [];
   const observedTokens = TOKENS.filter((item) => observed.includes(item));
-  const recovery = record3(value.recovery) ? value.recovery : void 0;
+  const recovery = record2(value.recovery) ? value.recovery : void 0;
   const pair = RECOVERY.find(([code, action]) => code === recovery?.code && action === recovery?.action);
   if (!phase && !observedTokens.length && !pair) return void 0;
   return {
@@ -69688,7 +69417,7 @@ var PreviewStateStore = class {
     return this.serialized(async () => {
       const directories = await this.directories(false);
       if (!directories) return [];
-      return (await this.history(directories)).records.slice(0, MAX_PREVIEW_STATES).map((record5) => record5.metadata);
+      return (await this.history(directories)).records.slice(0, MAX_PREVIEW_STATES).map((record4) => record4.metadata);
     });
   }
   async latest() {
@@ -70232,7 +69961,7 @@ var PreviewPlayerControlError = class extends Error {
 function fail4(code, message2) {
   throw new PreviewPlayerControlError(code, message2);
 }
-function record4(value, required3, optional2, code) {
+function record3(value, required3, optional2, code) {
   if (!value || typeof value !== "object" || Array.isArray(value) || required3.some((key) => !Object.hasOwn(value, key)) || Object.keys(value).some((key) => !required3.includes(key) && !optional2.includes(key)))
     fail4(code, "Invalid browser control fields.");
   return value;
@@ -70256,7 +69985,7 @@ function build(value, code) {
   return { romSha256: value.romSha256, runtimeSha256: value.runtimeSha256, sourceRevision: value.sourceRevision };
 }
 function pollPayload(value) {
-  const item = record4(
+  const item = record3(
     value,
     ["viewId", "romSha256", "runtimeSha256", "sourceRevision", "frame", "paused"],
     ["result"],
@@ -70267,7 +69996,7 @@ function pollPayload(value) {
     fail4("INVALID_PAYLOAD", "Invalid browser frame or paused status.");
   const poll = { ...identity6, viewId: uuid5(item.viewId, "INVALID_PAYLOAD"), frame: item.frame, paused: item.paused };
   if (item.result !== void 0) {
-    const result = record4(item.result, ["id", "ok"], ["state", "frame", "error"], "INVALID_PAYLOAD");
+    const result = record3(item.result, ["id", "ok"], ["state", "frame", "error"], "INVALID_PAYLOAD");
     if (typeof result.ok !== "boolean" || result.frame !== void 0 && !frame2(result.frame))
       fail4("INVALID_PAYLOAD", "Invalid browser command result.");
     const parsed = { id: uuid5(result.id, "INVALID_PAYLOAD"), ok: result.ok };
@@ -70294,7 +70023,7 @@ var PreviewPlayerControl = class {
   constructor(identity6, projectRoot, cartridgeType = 0) {
     if (projectRoot) this.recording = new PreviewRecordingBroker(projectRoot, void 0, cartridgeType);
     this.identity = build(
-      record4(identity6, ["romSha256", "runtimeSha256", "sourceRevision"], [], "INVALID_IDENTITY"),
+      record3(identity6, ["romSha256", "runtimeSha256", "sourceRevision"], [], "INVALID_IDENTITY"),
       "INVALID_IDENTITY"
     );
   }
@@ -70386,7 +70115,7 @@ var PreviewPlayerControl = class {
     this.assertOpen();
     if (this.input.blocking || this.recording?.busy)
       fail4("BUSY", "Browser input or recording is pending or unresolved.");
-    const args = record4(options, [], ["viewId", "state"], "INVALID_REQUEST");
+    const args = record3(options, [], ["viewId", "state"], "INVALID_REQUEST");
     if (!["capture", "restore"].includes(action)) fail4("INVALID_REQUEST", "Unsupported browser control action.");
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > MAX_TIMEOUT_MS3)
       fail4("INVALID_REQUEST", "Browser command timeout must be between 1 and 15000 milliseconds.");
@@ -70969,11 +70698,11 @@ async function serveHistory(request, response, active, relative6) {
   response.setHeader("Content-Length", Buffer.byteLength(text));
   response.end(request.method === "HEAD" ? void 0 : text);
 }
-function captureLinks(record5) {
+function captureLinks(record4) {
   return {
-    ...record5,
-    url: `./${CAPTURE_MOUNT}/${record5.id}/media`,
-    metadataUrl: `./${CAPTURE_MOUNT}/${record5.id}/metadata`
+    ...record4,
+    url: `./${CAPTURE_MOUNT}/${record4.id}/media`,
+    metadataUrl: `./${CAPTURE_MOUNT}/${record4.id}/metadata`
   };
 }
 async function serveCaptures(request, response, active, relative6) {
@@ -71059,8 +70788,8 @@ async function serveCaptures(request, response, active, relative6) {
           return;
         }
         if (managed && kind !== "video") throw new Error("Managed recording must be video.");
-        const record5 = await captures.store.save({ kind, media, mimeType: media.type, metadata: metadata2 });
-        const linked = captureLinks(record5);
+        const record4 = await captures.store.save({ kind, media, mimeType: media.type, metadata: metadata2 });
+        const linked = captureLinks(record4);
         if (managed)
           await annotations.players.recording.published(
             managed.id,
@@ -72786,9 +72515,9 @@ function afterIdentity(req) {
 var MAX_FRAME_WAITERS = 4;
 async function readImage(a, action) {
   const helper = a.helper, raw2 = await helper.request(action);
-  const record5 = raw2 && typeof raw2 === "object" ? raw2 : void 0;
-  const hasLease = !!record5 && Object.hasOwn(record5, "leaseId");
-  const parsedLease = hasLease ? external_exports.guid().safeParse(record5.leaseId) : void 0;
+  const record4 = raw2 && typeof raw2 === "object" ? raw2 : void 0;
+  const hasLease = !!record4 && Object.hasOwn(record4, "leaseId");
+  const parsedLease = hasLease ? external_exports.guid().safeParse(record4.leaseId) : void 0;
   let frame3, failed = false, firstError;
   try {
     const image = nativeImageSchema.parse(raw2);
@@ -72808,10 +72537,10 @@ async function readImage(a, action) {
     try {
       if (!parsedLease?.success) throw new Error("Native frame lease ID is invalid.");
       const leaseId = parsedLease.data;
-      if (record5.sessionId !== helper.ready.sessionId)
+      if (record4.sessionId !== helper.ready.sessionId)
         throw new Error("Native frame lease belongs to another session.");
       const released = nativeFrameReleaseSchema.parse(await helper.request("release_frame", { leaseId }));
-      if (released.sessionId !== helper.ready.sessionId || released.leaseId !== leaseId || typeof record5.stateSequence !== "number" || released.stateSequence < record5.stateSequence)
+      if (released.sessionId !== helper.ready.sessionId || released.leaseId !== leaseId || typeof record4.stateSequence !== "number" || released.stateSequence < record4.stateSequence)
         throw new Error("Native frame release identity did not match.");
     } catch (error62) {
       const releaseError = error62 instanceof Error ? error62.message : String(error62);
@@ -73565,7 +73294,7 @@ var LinuxCaptureProcess = class _LinuxCaptureProcess {
   escalation;
   constructor(child, purpose, pipes, diagnostics) {
     this.child = child;
-    const record5 = {
+    const record4 = {
       purpose,
       ...child.pid === void 0 ? {} : { pid: child.pid },
       startedAt: (/* @__PURE__ */ new Date()).toISOString(),
@@ -73573,7 +73302,7 @@ var LinuxCaptureProcess = class _LinuxCaptureProcess {
       streamsSettled: false,
       stderr: ""
     };
-    this.record = record5;
+    this.record = record4;
     child.once("spawn", () => {
       this.record.spawnObserved = true;
     });
@@ -73620,9 +73349,9 @@ var LinuxCaptureProcess = class _LinuxCaptureProcess {
     this.finished = (async () => {
       await close;
       await Promise.all(streams);
-      record5.streamsSettled = true;
-      if (this.failure) record5.error = this.failure.message.slice(0, 2e3);
-      return { record: record5, ...this.failure ? { error: this.failure } : {} };
+      record4.streamsSettled = true;
+      if (this.failure) record4.error = this.failure.message.slice(0, 2e3);
+      return { record: record4, ...this.failure ? { error: this.failure } : {} };
     })();
   }
   static launch(executable, args, purpose, pipes, deviceFd, diagnostics = { bytes: 0 }) {
@@ -73901,7 +73630,7 @@ function finishedRecording(r, reason, processes) {
     reason: r.reason === "limit" ? "limit" : reason,
     error: r.error ? { code: "LINUX_RECORDING_FAILED", message: r.error.message.slice(0, 2e3) } : null,
     devicesReleased: true,
-    processes: processes.map((record5) => ({ ...record5 })),
+    processes: processes.map((record4) => ({ ...record4 })),
     sampleEvidence: "encoded-output",
     encodedDurationMs: Math.max(0, ((r.stats.lastPTS ?? 0) - (r.stats.firstPTS ?? 0) + r.stats.lastDuration) * 1e3),
     sourceGeneration: r.generation,
@@ -73929,7 +73658,7 @@ function unstartedRecording(r, error62, processes) {
     },
     devicesReleased: true,
     sampleEvidence: "encoded-output",
-    processes: processes.map((record5) => ({ ...record5 }))
+    processes: processes.map((record4) => ({ ...record4 }))
   };
 }
 
@@ -74035,7 +73764,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
         format: "jpeg"
       } : null,
       lastError: this.lastError,
-      processes: this.processes.map((record5) => ({ ...record5 })),
+      processes: this.processes.map((record4) => ({ ...record4 })),
       sampleEvidence: "encoded-output",
       sourceGeneration: this.sourceGeneration,
       sourceClock: "ffmpeg-relative-input"
@@ -75699,12 +75428,12 @@ var NativeDeviceCaptureService = class {
         },
         status: this.status()
       };
-    const record5 = id3 ? a.recordings.get(id3)?.result ?? a.captures.get(id3) : [...a.recordings.values()].reverse().find((r) => r.result)?.result;
-    if (!record5)
+    const record4 = id3 ? a.recordings.get(id3)?.result ?? a.captures.get(id3) : [...a.recordings.values()].reverse().find((r) => r.result)?.result;
+    if (!record4)
       return { success: false, error: "No completed capture is available for that ID.", status: this.status(id3) };
-    const capture = { ...record5, url: this.url(a) + "captures/" + record5.id };
-    if (record5.kind === "video") return { success: true, capture, status: this.status(id3) };
-    const file3 = await a.store.read(record5.id);
+    const capture = { ...record4, url: this.url(a) + "captures/" + record4.id };
+    if (record4.kind === "video") return { success: true, capture, status: this.status(id3) };
+    const file3 = await a.store.read(record4.id);
     this.current(a);
     if (!file3) throw new Error("Saved screenshot was not found.");
     return {
@@ -76151,19 +75880,18 @@ var SourceDebugContext = class _SourceDebugContext {
   watchSymbols() {
     return {
       sceneAddress: this.#manifest.currentSceneAddress,
-      scenes: this.#manifest.scenes.map(({ sceneId, sceneSymbol: symbol2, bank, address }) => {
-        const { name: name3, type, width, height } = this.#snapshot.scenesById.get(sceneId) ?? {};
-        return { name: name3, type, width, height, actors: this.#live.actorsByScene?.get(sceneId), symbol: symbol2, bank, address };
-      }),
+      scenes: this.#manifest.scenes.map(({ sceneId, sceneSymbol: symbol2, bank, address }) => ({
+        name: this.#snapshot.scenesById.get(sceneId)?.name,
+        symbol: symbol2,
+        bank,
+        address
+      })),
       variable: (selector) => {
         const [id3] = this.#selectedVariables({ variableNames: [selector] }).ids;
         const { name: name3, symbol: symbol2 } = this.#snapshot.variablesById.get(id3);
         return { name: name3, symbol: symbol2, address: this.#variables.get(id3).address };
       },
       live: this.#live.reason === void 0 ? this.#live.addresses : void 0,
-      platform: this.#live.platform,
-      fadeRunning: this.#live.fade,
-      gameTime: this.#live.gameTime,
       liveReason: this.#live.reason
     };
   }
@@ -76460,7 +76188,6 @@ function watchReads(probes, symbols) {
     return symbols.live[key];
   };
   return {
-    liveAddress,
     live: (key, length = 1) => probes.at(liveAddress(key), length),
     scene: () => probes.at(symbols.sceneAddress, 3),
     variable: (selector) => {
@@ -76497,14 +76224,12 @@ function variableStop(condition, reads) {
 }
 function playerStop(condition, reads) {
   const position2 = reads.player(condition.player);
-  const crossing = condition.below !== void 0 ? { probe: position2, op: "lt", value: condition.below * SUBPIXELS_PER_PIXEL } : { probe: position2, op: "gt", value: (condition.above + 1) * SUBPIXELS_PER_PIXEL - 1 };
-  return { terms: [crossing], unless: sceneLoading(reads) };
-}
-function sceneLoading(reads) {
-  return [
+  const sceneLoading = [
     { probe: reads.live("exceptionCode"), op: "ne", value: 0 },
     { probe: reads.live("firstContext", 2), op: "eq", value: 0 }
   ];
+  const crossing = condition.below !== void 0 ? { probe: position2, op: "lt", value: condition.below * SUBPIXELS_PER_PIXEL } : { probe: position2, op: "gt", value: (condition.above + 1) * SUBPIXELS_PER_PIXEL - 1 };
+  return { terms: [crossing], unless: sceneLoading };
 }
 function stoppedBy(stopped, until) {
   return { until: stopped.stop, condition: until[stopped.stop], frame: stopped.frame };
@@ -76521,10 +76246,7 @@ function scenePointer(scenes, selector) {
       "SOURCE_DEBUG_INVALID_QUERY",
       matches2.length === 0 ? `No scene of this build is named ${JSON.stringify(selector)}: ${boundedList(scenes.map(sceneLabel2))}.` : `Several scenes are named ${JSON.stringify(selector)}: give one by its symbol, ${boundedList(matches2.map((scene) => scene.symbol))}.`
     );
-  return pointerOf(matches2[0]);
-}
-function pointerOf(scene) {
-  return scene.bank | scene.address << 8;
+  return matches2[0].bank | matches2[0].address << 8;
 }
 function sceneAt(scenes, pointer) {
   const scene = scenes.find((candidate) => candidate.bank === (pointer & 255) && candidate.address === pointer >> 8);
@@ -76532,105 +76254,6 @@ function sceneAt(scenes, pointer) {
 }
 function sceneLabel2(scene) {
   return scene.name || scene.symbol;
-}
-
-// src/debug/reach-goal.js
-var REACH_SCENE_MOVES = Object.freeze({
-  PLATFORM: "platform",
-  TOPDOWN: "topdown",
-  POINTNCLICK: "topdown",
-  ADVENTURE: "adventure",
-  SHMUP: "shooter"
-});
-var PLATFORM_LANDED_STATES = [1, 8];
-function compileReach({ goal, avoid = [], toward }, symbols) {
-  const probes = probeSet();
-  const reads = watchReads(probes, symbols);
-  const stops2 = [
-    ...avoid.map((condition) => stopFor(condition, reads, symbols.scenes)),
-    ...goalStops(goal, reads, symbols)
-  ];
-  const labels = milestoneLabels([goal, ...avoid], reads);
-  return {
-    plan: {
-      watch: {
-        probes: probes.list,
-        ...stops2.length ? { stops: stops2.map((stop) => ({ ...stop, level: true })) } : {},
-        logs: [...labels.keys()],
-        keepStopFrame: true
-      },
-      avoids: avoid.length,
-      ...goal.survives === void 0 ? {} : { survives: goal.survives },
-      search: searchReads(symbols, toward)
-    },
-    avoid: (index) => avoid[index],
-    milestones: (events) => events.map((event) => namedEvent(event, labels, symbols.scenes)),
-    scene: (value) => sceneAt(symbols.scenes, value)
-  };
-}
-function goalStops(goal, reads, symbols) {
-  if (goal.touches) return [touchStop(reads, symbols.scenes, goal.actor)];
-  if (goal.survives !== void 0) return [];
-  return [stopFor(goal, reads, symbols.scenes)];
-}
-function milestoneLabels(conditions, reads) {
-  const labels = /* @__PURE__ */ new Map([[reads.scene(), { scene: true }]]);
-  for (const { variable: variable2 } of conditions.filter((condition) => condition.variable !== void 0)) {
-    const { name: name3, symbol: symbol2, index } = reads.variable(variable2);
-    labels.set(index, { variable: name3, symbol: symbol2 });
-  }
-  return labels;
-}
-function searchReads(symbols, toward) {
-  const probes = probeSet();
-  const reads = watchReads(probes, symbols);
-  const scene = reads.scene();
-  const live = symbols.live === void 0 ? {} : liveReads(probes, reads, symbols);
-  if (toward !== void 0 && symbols.live === void 0) fail5("SOURCE_DEBUG_ABI_UNSUPPORTED", symbols.liveReason);
-  return {
-    probes: probes.list,
-    scene,
-    ...live,
-    moves: sceneMoves(symbols.scenes),
-    ...toward === void 0 ? {} : { toward: typeof toward === "string" ? { direction: toward } : toward }
-  };
-}
-function liveReads(probes, reads, { live, platform }) {
-  return {
-    player: { x: reads.player("x"), y: reads.player("y"), unit: SUBPIXELS_PER_PIXEL },
-    scripts: { address: live.contexts, length: LIVE_SYMBOLS.contexts[1] },
-    ...platform === void 0 ? {} : { platform: { probe: probes.at(platform.state, 1), landed: PLATFORM_LANDED_STATES } }
-  };
-}
-function sceneMoves(scenes) {
-  return scenes.filter((scene) => REACH_SCENE_MOVES[scene.type] !== void 0).map((scene) => ({ scene: pointerOf(scene), moves: REACH_SCENE_MOVES[scene.type] }));
-}
-function touchStop(reads, scenes, selector) {
-  const actors = reads.liveAddress("actors");
-  const { scene, actor } = touchedActor(scenes, selector);
-  return {
-    terms: [
-      { probe: reads.scene(), op: "eq", value: pointerOf(scene) },
-      {
-        probe: reads.live("actorsLength"),
-        op: "eq",
-        value: Math.min(scene.actors.actors.length + 1, LIVE_ACTOR_SLOTS)
-      },
-      { op: "touches", actor: actors + actor.slot * LIVE_ACTOR_BYTES, player: actors }
-    ],
-    unless: sceneLoading(reads)
-  };
-}
-function touchedActor(scenes, selector) {
-  const matches2 = scenes.flatMap(
-    (scene) => (scene.actors?.actors ?? []).filter((actor) => [actor.name, actor.symbol, actor.id].includes(selector)).map((actor) => ({ scene, actor }))
-  );
-  if (matches2.length !== 1 || matches2[0].actor.ambiguous)
-    fail5(
-      "SOURCE_DEBUG_ACTOR_UNAVAILABLE",
-      matches2.length === 0 ? `No actor named ${JSON.stringify(selector)} is read live in this build.` : `Actor ${JSON.stringify(selector)} cannot be told apart from another: ${boundedList(matches2.map(({ actor }) => actor.id))}.`
-    );
-  return matches2[0];
 }
 
 // src/emulator/emulator.js
@@ -77188,7 +76811,7 @@ function readRecording(root, resolvePath, options = {}) {
   let truncatedTail = false;
   let bootFinished = false;
   let final;
-  let totalFrames2 = 0;
+  let totalFrames = 0;
   const eventHasher = createHash44("sha256");
   let eventBytes = 0;
   let selectedPrefix;
@@ -77243,7 +76866,7 @@ function readRecording(root, resolvePath, options = {}) {
         const branch = requireBranch(branches, current);
         branch.startingCondition = object5(row.startingCondition, "Recording starting condition must be an object");
         branch.frame = row.frame;
-        totalFrames2 = Math.max(totalFrames2, row.frame);
+        totalFrames = Math.max(totalFrames, row.frame);
         bootFinished = true;
       } else if (kind === "branch") {
         current = row.branchId;
@@ -77273,7 +76896,7 @@ function readRecording(root, resolvePath, options = {}) {
           boundedInteger(row.startFrame, "recording action start frame", 0, MAX_RECORDING_FRAMES);
         if (row.actionIndex !== branch.actions.length + 1) throw new Error("Recording controller action index differs");
         const action = normalizedRecordedAction(row.action);
-        if (action.type === "step") totalFrames2 += action.frames;
+        if (action.type === "step") totalFrames += action.frames;
         branch.actions.push(action);
         branch.frame = row.frame;
       } else if (kind === "frame") {
@@ -77292,7 +76915,7 @@ function readRecording(root, resolvePath, options = {}) {
         branch.evidence.push(evidence);
         branch.frame = row.frame;
         if (!bootFinished) {
-          totalFrames2 = Math.max(totalFrames2, row.frame);
+          totalFrames = Math.max(totalFrames, row.frame);
           branch.startingCondition = { ...branch.startingCondition, initialFrames: row.frame };
         }
       } else if (kind === "finish") {
@@ -77300,7 +76923,7 @@ function readRecording(root, resolvePath, options = {}) {
           throw new Error("Unsupported playtest recording status");
         }
         status = row.status;
-        totalFrames2 = boundedInteger(row.totalFrames, "recording total frames", 0, MAX_RECORDING_FRAMES);
+        totalFrames = boundedInteger(row.totalFrames, "recording total frames", 0, MAX_RECORDING_FRAMES);
         final = row;
       } else if (kind === "checkpoint_saved") {
         if (typeof row.checkpointId !== "string" || row.checkpointId.length === 0) {
@@ -77368,7 +76991,7 @@ function readRecording(root, resolvePath, options = {}) {
     status,
     branchId: current,
     frame: requireBranch(branches, current).frame,
-    totalFrames: totalFrames2,
+    totalFrames,
     eventCount: sequence2,
     eventDigest: previous,
     branchesById: branches,
@@ -77590,8 +77213,8 @@ var RecordingMaintenance = class {
       } catch {
         throw new AccessSnapshotError("invalid-record");
       }
-      const record5 = parsed;
-      if (record5 === null || typeof record5 !== "object" || Array.isArray(record5) || Object.keys(record5).sort().join(",") !== "pid,schemaVersion,token" || record5.schemaVersion !== 1 || !Number.isSafeInteger(record5.pid) || record5.pid <= 0 || typeof record5.token !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(record5.token)) {
+      const record4 = parsed;
+      if (record4 === null || typeof record4 !== "object" || Array.isArray(record4) || Object.keys(record4).sort().join(",") !== "pid,schemaVersion,token" || record4.schemaVersion !== 1 || !Number.isSafeInteger(record4.pid) || record4.pid <= 0 || typeof record4.token !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(record4.token)) {
         throw new AccessSnapshotError("invalid-record");
       }
       const sha2562 = createHash45("sha256").update(raw2).digest("hex");
@@ -77604,7 +77227,7 @@ var RecordingMaintenance = class {
           status: "present-unverified",
           sha256: sha2562,
           identity: identity5(st),
-          ownerPidClaim: record5.pid,
+          ownerPidClaim: record4.pid,
           ownerProcessStart: "unrecorded",
           ownerReachability: "unknown",
           relation: matchesSavedLease ? "matches-this-services-saved-lease" : "not-established"
@@ -77692,13 +77315,13 @@ var RecordingMaintenance = class {
     return recordingInventory(root, this.resolvePath);
   }
   #closed(root) {
-    const record5 = readRecording(root, this.resolvePath);
-    if (!["stopped", "cancelled", "failed"].includes(record5.status) || !record5.sourcePins.finalized || record5.truncatedTail) {
+    const record4 = readRecording(root, this.resolvePath);
+    if (!["stopped", "cancelled", "failed"].includes(record4.status) || !record4.sourcePins.finalized || record4.truncatedTail) {
       throw new Error(
         "Only a finalized recording with complete integrity is eligible; live or unresolved recordings cannot be archived"
       );
     }
-    return record5;
+    return record4;
   }
   #archiveRoot() {
     return join4(this.project, "artifacts", "recording-archives");
@@ -77719,8 +77342,8 @@ var RecordingMaintenance = class {
     const current = this.#snapshot(value.archivePath);
     if (JSON.stringify(current) !== JSON.stringify(value.inventory))
       throw new Error("Archived recording bytes or modes changed");
-    const record5 = this.#closed(value.archivePath);
-    if (record5.sessionId !== value.sessionId || record5.sourcePins.manifest.sha256 !== value.manifestSha256)
+    const record4 = this.#closed(value.archivePath);
+    if (record4.sessionId !== value.sessionId || record4.sourcePins.manifest.sha256 !== value.manifestSha256)
       throw new Error("Archived recording provenance changed");
     return { raw: raw2, value };
   }
@@ -77747,7 +77370,7 @@ var RecordingMaintenance = class {
     const original = this.resolvePath(recordingPath2, { existing: true });
     if (this.isArchived(original) || !absent2(join4(original, POINTER)) || original === this.project || inside3(original, this.#archiveRoot()))
       throw new Error("Recording archive source is not eligible");
-    const record5 = this.#closed(original);
+    const record4 = this.#closed(original);
     const inventory = this.#snapshot(original);
     const archiveRoot = this.#archiveRoot();
     this.#protectedDirectory(archiveRoot);
@@ -77761,8 +77384,8 @@ var RecordingMaintenance = class {
       schemaVersion: 1,
       originalPath: original,
       archivePath,
-      sessionId: record5.sessionId,
-      manifestSha256: record5.sourcePins.manifest.sha256,
+      sessionId: record4.sessionId,
+      manifestSha256: record4.sourcePins.manifest.sha256,
       inventory
     };
     const raw2 = Buffer.from(JSON.stringify(value) + "\n");
@@ -77798,12 +77421,12 @@ var RecordingMaintenance = class {
       const sibling = join4(dirname2(original), name3);
       const st = lstatSync7(sibling);
       if (!st.isDirectory() || st.isSymbolicLink() || absent2(join4(sibling, "recording.json"))) continue;
-      const record5 = JSON.parse(file2(join4(sibling, "recording.json"), 1024 * 1024).toString("utf8"));
-      if (!record5 || typeof record5 !== "object" || Array.isArray(record5))
+      const record4 = JSON.parse(file2(join4(sibling, "recording.json"), 1024 * 1024).toString("utf8"));
+      if (!record4 || typeof record4 !== "object" || Array.isArray(record4))
         throw new Error("Invalid neighboring recording quota metadata");
-      if (record5.kind !== "gb-studio-playtest") continue;
+      if (record4.kind !== "gb-studio-playtest") continue;
       siblings++;
-      reserved += boundedInteger(record5.limits?.maxBytes, "recording reservation", 64 * 1024, MAX_RECORDING_BYTES);
+      reserved += boundedInteger(record4.limits?.maxBytes, "recording reservation", 64 * 1024, MAX_RECORDING_BYTES);
     }
     if (siblings >= MAX_SIBLING_RECORDINGS || reserved + restored.limits.maxBytes > MAX_SIBLING_RESERVED_BYTES) {
       throw new Error("Restoring this recording would exceed retained recording quota");
@@ -78015,8 +77638,6 @@ var WORKER_METHODS = Object.freeze({
   timeline: "timeline",
   captureTimeline: "capture_timeline",
   observe: "observe",
-  reachPlan: "reach_plan",
-  smokeRun: "smoke_run",
   screenshot: "screenshot",
   inspect: "inspect",
   audio: "audio",
@@ -79239,9 +78860,6 @@ var EmulatorService = class {
       }
     }
   }
-  reachPlan(plan) {
-    return this.#request(WORKER_METHODS.reachPlan, plan, plan.budgetMs + this.#requestTimeoutMs);
-  }
   /** Encode the current framebuffer in memory, without ticking or journaling. */
   async observe() {
     const result = await this.#request(WORKER_METHODS.observe, {});
@@ -79407,229 +79025,17 @@ var EmulatorService = class {
   }
 };
 
-// src/debug/smoke-plan.js
-var TILE_PIXELS2 = 8;
-var GOAL_BUDGET_FRAMES = { normal: 36e4, extended: MAX_EMULATOR_GOAL_STEP_FRAMES };
-var STALE = /* @__PURE__ */ new Set([
-  "SOURCE_DEBUG_INVALID_QUERY",
-  "SOURCE_DEBUG_ACTOR_UNAVAILABLE",
-  "SOURCE_DEBUG_VARIABLE_UNAVAILABLE"
-]);
-function planSmoke(checks, symbols, soak) {
-  const compiled2 = checks.map((check2) => compileCheck(check2, symbols));
-  const ready = compiled2.filter((check2) => check2.problem === void 0);
-  const tiles = tileReads(ready, symbols);
-  return {
-    request: {
-      scenes: symbols.scenes.map(sceneEntry),
-      tiles: tiles.plan,
-      checks: ready.map(({ id: id3, steps }) => ({ id: id3, steps: steps.map((step) => step.plan) })),
-      ...soak && symbols.live !== void 0 ? { soak: soakReads(symbols) } : {}
-    },
-    checks: compiled2,
-    unwatched: [...tiles.unwatched],
-    variable: (probe) => tiles.names.get(probe),
-    scene: (pointer) => sceneAt(symbols.scenes, pointer),
-    unvisited: (visited) => symbols.scenes.filter((scene) => !visited.includes(pointerOf(scene))).map(sceneLabel2)
-  };
-}
-function sceneEntry(scene) {
-  const moves = REACH_SCENE_MOVES[scene.type];
-  const sized = Number.isInteger(scene.width) && Number.isInteger(scene.height);
-  return {
-    scene: pointerOf(scene),
-    ...moves === void 0 ? {} : { moves },
-    ...sized ? { width: scene.width * TILE_PIXELS2, height: scene.height * TILE_PIXELS2 } : {}
-  };
-}
-function soakReads({ live, gameTime }) {
-  return { live, rules: LIVE_SCRIPT_RULES, ...gameTime === void 0 ? {} : { gameTime } };
-}
-function compileCheck({ id: id3, steps }, symbols) {
-  try {
-    return { id: id3, steps: steps.map((step) => compileStep(step, symbols)) };
-  } catch (error62) {
-    if (!(error62 instanceof SourceDebugError)) throw error62;
-    return { id: id3, problem: STALE.has(error62.code) ? "stale" : "unavailable", error: error62.message };
+// src/emulator/playtest-errors.js
+var PlaytestError = class extends Error {
+  code;
+  recordingPath;
+  constructor(code, message2, recordingPath2, options) {
+    super(message2, options);
+    this.code = code;
+    this.recordingPath = recordingPath2;
+    this.name = "PlaytestError";
   }
-}
-function compileStep({ goal, avoid = [], toward, budget = "normal" }, symbols) {
-  const compiled2 = compileReach({ goal, avoid, toward }, symbols);
-  const { moves, ...search2 } = compiled2.plan.search;
-  return {
-    ...compiled2,
-    request: { goal, avoid },
-    plan: { ...compiled2.plan, search: search2, budgetFrames: GOAL_BUDGET_FRAMES[budget] }
-  };
-}
-function tileReads(checks, symbols) {
-  const probes = probeSet();
-  const reads = watchReads(probes, symbols);
-  const plan = { probes: probes.list, scene: reads.scene(), pickups: [], deaths: [] };
-  if (symbols.live !== void 0) plan.loading = sceneLoading(reads);
-  if (symbols.fadeRunning !== void 0) plan.fade = probes.at(symbols.fadeRunning, 1);
-  const names = /* @__PURE__ */ new Map();
-  const unwatched = /* @__PURE__ */ new Set();
-  const named = (selector) => {
-    const { name: name3, address } = symbols.variable(selector);
-    const watched = probes.list.some((probe) => probe.address === address);
-    if (!watched && probes.list.length >= MAX_EMULATOR_WATCH_PROBES) {
-      unwatched.add(name3);
-      return void 0;
-    }
-    const { index } = reads.variable(selector);
-    names.set(index, name3);
-    return index;
-  };
-  const deaths = /* @__PURE__ */ new Set();
-  for (const { goal, avoid } of checks.flatMap((check2) => check2.steps.map((step) => step.request))) {
-    const pickup = goal.variable === void 0 ? void 0 : named(goal.variable);
-    if (pickup !== void 0 && !plan.pickups.includes(pickup)) plan.pickups.push(pickup);
-    for (const condition of avoid.filter((condition2) => condition2.variable !== void 0)) {
-      if (named(condition.variable) === void 0) continue;
-      const [term] = stopFor(condition, reads, symbols.scenes).terms;
-      const key = JSON.stringify(term);
-      if (!deaths.has(key)) plan.deaths.push(term);
-      deaths.add(key);
-    }
-  }
-  return { plan, names, unwatched };
-}
-
-// src/emulator/emulator-smoke.js
-var SHEET_COLUMNS = 8;
-var LABEL_LENGTH = 160;
-var MAX_UNVISITED = 16;
-var UNREADABLE = "The smoke run gave no answer it can read";
-async function smoke({ romPath, checks, soak = false }, { romSha256, symbols, reason }, run) {
-  if (symbols === void 0)
-    return {
-      romSha256,
-      checks: checks.map(({ id: id3 }) => ({ id: id3, problem: "unavailable", error: reason })),
-      ...skipped(soak, reason),
-      sheet: { status: "none" }
-    };
-  const plan = planSmoke(checks, symbols, soak);
-  const answer = await run({ romPath, romSha256, ...plan.request });
-  if (!Array.isArray(answer?.checks) || !Array.isArray(answer.tiles) || answer.tiles.length > MAX_EMULATOR_SMOKE_TILES)
-    throw new EmulatorError(UNREADABLE);
-  const ran = new Map(answer.checks.map((check2) => [check2.id, check2]));
-  return {
-    romSha256,
-    checks: plan.checks.map((check2) => check2.problem === void 0 ? checkAnswer(ran.get(check2.id), check2) : check2),
-    ...plan.request.soak === void 0 ? skipped(soak, symbols.liveReason) : { soak: soakAnswer(answer.soak, plan, symbols) },
-    ...sheet(answer, plan)
-  };
-}
-function skipped(soak, reason) {
-  return soak ? { soak: { status: "skipped", reason } } : {};
-}
-function soakAnswer(soak, plan, symbols) {
-  if (soak?.status === "skipped") return soak;
-  const { status, starts, notSoaked, frames, findings, visited } = soak ?? {};
-  if (!Array.isArray(findings) || findings.length > MAX_EMULATOR_SMOKE_FINDINGS || !Array.isArray(visited))
-    throw new EmulatorError(UNREADABLE);
-  return {
-    status,
-    starts,
-    ...notSoaked ? { notSoaked } : {},
-    frames,
-    findings: findings.map(({ invariant, scene, frame: frame3, start, detail }) => ({
-      invariant,
-      scene: sceneName(plan, scene),
-      frame: frame3,
-      start: startLabel(start, plan),
-      detail
-    })),
-    unvisited: plan.unvisited(visited).slice(0, MAX_UNVISITED),
-    ...symbols.gameTime === void 0 ? { unchecked: ["frozen"] } : {}
-  };
-}
-function startLabel({ check: check2, step, scene }, plan) {
-  return check2 === void 0 ? "power-on" : `${check2} step ${step}: ${sceneName(plan, scene)}`;
-}
-function sceneName(plan, pointer) {
-  return plan.scene(pointer).scene ?? "unknown scene";
-}
-function checkAnswer(answer, { id: id3, steps }) {
-  if (answer === void 0) throw new EmulatorError(`The smoke run did not answer for ${id3}`);
-  if (!Array.isArray(answer.steps))
-    return { id: id3, problem: answer.problem, ...answer.error === void 0 ? {} : { error: answer.error } };
-  return { id: id3, steps: answer.steps.map((step, index) => stepAnswer(step, steps[index])) };
-}
-function stepAnswer({ outcome: outcome2, start, frames, margins, reason, best: progress, tightRoutes }, compiled2) {
-  if (outcome2 === "found")
-    return {
-      outcome: outcome2,
-      start,
-      frames,
-      ...margins === void 0 ? {} : { margins: routeMargins(margins, compiled2, start) }
-    };
-  if (outcome2 === "notFound") return { outcome: outcome2, start, reason, tightRoutes, best: best(progress, compiled2) };
-  return { outcome: outcome2, start };
-}
-function sheet({ tiles, cut }, plan) {
-  const shown = { cut, ...plan.unwatched.length ? { unwatched: plan.unwatched } : {} };
-  if (tiles.length === 0) return { sheet: { status: "none", ...shown } };
-  try {
-    const images = tiles.map((tile2) => tileImage(tile2, plan));
-    const { png } = renderContactSheetPng({
-      images,
-      columns: SHEET_COLUMNS,
-      magnification: 1,
-      title: "",
-      subtitle: ""
-    });
-    return { sheet: { status: "rendered", tiles: tiles.length, ...shown }, png: png.toString("base64") };
-  } catch (error62) {
-    return { sheet: { status: "failed", tiles: tiles.length, ...shown, error: error62.message } };
-  }
-}
-function tileImage(tile2, plan) {
-  const png = Buffer.from(tile2.pngBase64, "base64");
-  if (png.length > MAX_EMULATOR_SAMPLE_BYTES) throw new EmulatorError("A smoke run's frame is too large");
-  return {
-    png,
-    sha256: tile2.sha256,
-    label: utf16Prefix(`${tileOrigin(tile2, plan)} frame ${tile2.frame}`, LABEL_LENGTH),
-    caption: utf16Prefix(`${tile2.kind}: ${caption(tile2, plan)}`, LABEL_LENGTH)
-  };
-}
-function tileOrigin({ start, check: check2, step }, plan) {
-  return start === void 0 ? `${check2} step ${step}` : `soak from ${startLabel(start, plan)}`;
-}
-function caption({ kind, scene, from, probe, value, invariant }, plan) {
-  if (kind === "transition") return `${sceneName(plan, from)} to ${sceneName(plan, scene)}`;
-  if (kind === "scene") return sceneName(plan, scene);
-  if (kind === "finding") return `${invariant} in ${sceneName(plan, scene)}`;
-  return `${plan.variable(probe)} ${value}`;
-}
-async function smokeWorker({ projectRoot, ...options }, request, signal) {
-  if (signal.aborted) throw new PlaytestError("EMULATOR_OPERATION_CANCELLED", "The smoke run was cancelled.");
-  const platform = options.platform ?? process.platform;
-  const { pythonPath, workerPath, requestTimeoutMs } = emulatorProcess(options, platform);
-  assertRuntimeAvailable(workerPath, pythonPath, platform);
-  const worker = new EmulatorWorker({
-    pythonPath,
-    workerPath,
-    projectRoot,
-    environment: sanitizeSubprocessEnvironment({ ...process.env, PYTHONUNBUFFERED: "1" }, platform),
-    onClose: () => void 0,
-    onEnd: (error62) => worker.fail(error62)
-  });
-  const cancel = () => worker.fail(new PlaytestError("EMULATOR_OPERATION_CANCELLED", "The smoke run was cancelled."));
-  signal.addEventListener("abort", cancel, { once: true });
-  try {
-    const soakMs = request.soak === void 0 ? 0 : EMULATOR_SMOKE_SOAK_MS;
-    const timeoutMs = EMULATOR_GOAL_RUN_MS + soakMs + requestTimeoutMs;
-    return await worker.request(1, WORKER_METHODS.smokeRun, request, timeoutMs, {
-      onLost: (error62) => worker.fail(error62)
-    });
-  } finally {
-    signal.removeEventListener("abort", cancel);
-    await worker.terminate();
-  }
-}
+};
 
 // src/emulator/emulator-session.js
 async function runWithSourceDebugState(current, setContext, operation) {
@@ -79922,23 +79328,9 @@ var EmulatorSession = class {
     return this.#sourceDebug().inspect(reads, input2);
   }
   async stepWatch(request) {
-    return compileStepWatch(request, await this.#watchSymbols());
-  }
-  async reachGoal(request) {
-    return compileReach(request, await this.#watchSymbols());
-  }
-  async smoke(request, signal) {
-    await this.#ready();
-    const projectRoot = this.authorizedRoot();
-    const romSha256 = this.#service.romSha256(request.romPath);
-    const { context, unavailable } = await this.#automaticSourceContext(request.romPath);
-    const source = context === void 0 ? { romSha256, reason: unavailable.reason } : { romSha256, symbols: context.watchSymbols() };
-    return smoke(request, source, (plan) => smokeWorker({ ...this.#serviceOptions, projectRoot }, plan, signal));
-  }
-  async #watchSymbols() {
     const context = this.#sourceDebug();
     await context.assertCompatibleRom((await this.#service.status()).romSha256 ?? "");
-    return context.watchSymbols();
+    return compileStepWatch(request, context.watchSymbols());
   }
   #sourceDebug() {
     if (this.#activeSourceDebug === void 0) {
@@ -80118,7 +79510,6 @@ var TOOL_DOMAINS = [
   registerWebTools,
   registerBuildTools,
   registerEmulatorTools,
-  registerEmulatorReachTools,
   registerEmulatorSmokeTools,
   registerPlaytestTools,
   registerTilemapTools,
@@ -80287,7 +79678,7 @@ function createGbStudioServer(options = {}) {
         ]);
         session.close();
         await server.close();
-        const failures = outcomes.filter((outcome2) => outcome2.status === "rejected").map((outcome2) => outcome2.reason);
+        const failures = outcomes.filter((outcome) => outcome.status === "rejected").map((outcome) => outcome.reason);
         if (failures.length) throw new AggregateError(failures, "One or more plugin services did not close cleanly");
       })();
     }

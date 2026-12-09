@@ -2,10 +2,8 @@
 // in one at a time, its cancellation and closing, and what the session's builds left for it (source debug contexts and
 // linker symbols, by ROM). The tools drive the emulator only through it.
 import { createSourceDebugContext } from "../debug/source-debug.js";
-import { compileReach } from "../debug/reach-goal.js";
 import { compileStepWatch } from "../debug/step-watch.js";
 import { EmulatorService } from "./emulator.js";
-import { smoke, smokeWorker } from "./emulator-smoke.js";
 import { PlaytestError } from "./playtest-errors.js";
 import { SourceDebugError } from "../debug/source-debug-error.js";
 
@@ -329,29 +327,9 @@ export class EmulatorSession {
   }
 
   async stepWatch(request) {
-    return compileStepWatch(request, await this.#watchSymbols());
-  }
-
-  async reachGoal(request) {
-    return compileReach(request, await this.#watchSymbols());
-  }
-
-  async smoke(request, signal) {
-    await this.#ready();
-    const projectRoot = this.authorizedRoot();
-    const romSha256 = this.#service.romSha256(request.romPath);
-    const { context, unavailable } = await this.#automaticSourceContext(request.romPath);
-    const source =
-      context === undefined
-        ? { romSha256, reason: unavailable.reason }
-        : { romSha256, symbols: context.watchSymbols() };
-    return smoke(request, source, (plan) => smokeWorker({ ...this.#serviceOptions, projectRoot }, plan, signal));
-  }
-
-  async #watchSymbols() {
     const context = this.#sourceDebug();
     await context.assertCompatibleRom((await this.#service.status()).romSha256 ?? "");
-    return context.watchSymbols();
+    return compileStepWatch(request, context.watchSymbols());
   }
 
   #sourceDebug() {
