@@ -105,7 +105,7 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
         await created?.close();
       }
       try {
-        // A hard link publishes a fully written key atomically, and no other process can replace it.
+        // A hard link publishes a fully written key atomically, without overwriting another caller's key.
         await link(temporaryPath, keyPath);
       } catch (error) {
         if (!isSystemError(error, "EEXIST")) throw error;

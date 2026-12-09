@@ -228,7 +228,7 @@ export function contactSheetLayout(dimensions, columns, magnification) {
     fits,
   };
 }
-// Any dimensions: authored scene projections are never rescaled or cropped to a Game Boy framebuffer.
+// Variable dimensions: authored scene projections are never rescaled or cropped to a Game Boy framebuffer.
 export function renderContactSheetPng(options) {
   options.signal?.throwIfAborted();
   if (!Array.isArray(options.images) || options.images.length < 1 || options.images.length > MAX_CONTACT_SHEET_FRAMES) {

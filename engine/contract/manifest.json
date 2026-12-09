@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 427,
  "symlink_count": 0,
- "total_bytes": 32916434,
+ "total_bytes": 32916466,
  "suffix_counts": {
   ".js": 245,
   ".md": 60,
@@ -25,7 +25,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "d17162a19389b345c5147e0797130d0988eab2fa30248eda52141b8d3053fcff",
+ "aggregate_sha256": "d60b435047e83725c3289dbb5a1f7760bec227cb218ba5818d85e88186530d26",
  "entries": [
   {
    "path": "LICENSE",
@@ -1465,9 +1465,9 @@
   {
    "path": "src/build/build-diagnostics.js",
    "type": "file",
-   "size": 13896,
+   "size": 13918,
    "mode": "0o644",
-   "sha256": "70b2694512f1a4aaa7db99d041f5f44731262bf4f3f6804e23faac1555ff747f"
+   "sha256": "3ddc7c91225b2a5d338296f9665c13d438519be7a6a960d7f3ef4fd3fa2dfc00"
   },
   {
    "path": "src/build/build-directories.js",
@@ -1563,9 +1563,9 @@
   {
    "path": "src/build/web-build-signing.js",
    "type": "file",
-   "size": 6954,
+   "size": 6959,
    "mode": "0o644",
-   "sha256": "44d4c3c698c166c0bf6813533fd7db1ae2063c5d4d556460965d356764d9586c"
+   "sha256": "14b9130235f606e8634f95e2622f467d2e01a9c06c0672ff38bb674849f8a4e9"
   },
   {
    "path": "src/build/web-build.js",
@@ -2116,9 +2116,9 @@
   {
    "path": "src/graphics/contact-sheet.js",
    "type": "file",
-   "size": 14427,
+   "size": 14432,
    "mode": "0o644",
-   "sha256": "e3cec1094e6dfcbc72fb1baf96aca3d376037bb3bcf4e5dd7d4ee6fa1080e34c"
+   "sha256": "b42f574d58e45a5e7e92a099fad173eb3ad1e8e56e1e8524f8be4767d38c66fe"
   },
   {
    "path": "src/graphics/graphics-palette-packing.js",

@@ -17,7 +17,8 @@ export function readCommandFailure(error) {
     compilerStderr,
   };
 }
-// GB Studio's warning for an event it has no definition for (compileEntityEvents.ts): the ROM is still written.
+// GB Studio's warning for an event it has no definition for (compileEntityEvents.ts): it drops the event and still
+// writes the ROM.
 const GB_STUDIO_UNKNOWN_EVENT = /^No compiler for command "([^"]*)"\. Are you missing a plugin\? /;
 export function droppedGbStudioEvent(builder, stdout, stderr) {
   return (
