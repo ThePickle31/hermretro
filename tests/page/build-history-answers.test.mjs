@@ -31,21 +31,49 @@ test('a confirmed build is done, also in a transcript that has grown since', () 
   assert.ok(settled[2].tools[1] === other); assert.ok(settled[1] === grown[1]); assert.equal(build.state, 'unknown')
 })
 
-test('an opening conversation is drawn as soon as a turn starts in it, whatever is still unanswered', async () => {
-  const started = Date.now()
-  const drawn = answersSoon('st-busy', [new Promise(() => {})])
+const flush = () => new Promise(resolve => setImmediate(resolve))
+
+function waiting(stored, answers) {
+  const wait = { drawn: false }
+
+  void answersSoon(stored, answers).then(() => { wait.drawn = true })
+
+  return wait
+}
+
+test('an opening conversation is drawn as soon as a turn starts in it, and not for another conversation', async context => {
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  const wait = waiting('st-busy', [new Promise(() => {})])
 
   patchChat('st-other', chat => ({ ...chat, busy: true }))
+  await flush()
+  assert.equal(wait.drawn, false)
   patchChat('st-busy', chat => ({ ...chat, busy: true }))
-  await drawn
-  assert.ok(Date.now() - started < 300, 'it waited out its deadline')
+  await flush()
+  assert.equal(wait.drawn, true)
 })
 
-test('else it is drawn once every answer is in, or after its wait', async () => {
-  await answersSoon('st-idle', [Promise.resolve({ shown: null, confirmed: new Set() })])
+test('else once its last answer is in', async context => {
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  const [first, last] = [Promise.withResolvers(), Promise.withResolvers()]
+  const wait = waiting('st-idle', [first.promise, last.promise])
 
-  const started = Date.now()
+  first.resolve({ shown: true, confirmed: new Set() })
+  await flush()
+  assert.equal(wait.drawn, false)
+  last.resolve({ shown: null, confirmed: new Set() })
+  await flush()
+  assert.equal(wait.drawn, true)
+})
 
-  await answersSoon('st-idle', [new Promise(() => {})])
-  assert.ok(Date.now() - started >= 350)
+test('else after its wait', async context => {
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  const wait = waiting('st-slow', [new Promise(() => {})])
+
+  context.mock.timers.tick(399)
+  await flush()
+  assert.equal(wait.drawn, false)
+  context.mock.timers.tick(1)
+  await flush()
+  assert.equal(wait.drawn, true)
 })

@@ -249,7 +249,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
   // The conversation's builds, worked out between turns (never while a reply streams).
   const settledItems = useRef(null)
 
-  if (!shownChat?.busy) {
+  if (!shownChat?.busy || settledItems.current === null) {
     settledItems.current = shownItems
   }
 
