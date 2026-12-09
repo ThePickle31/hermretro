@@ -489,7 +489,15 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
             if not meta:
                 del result["_meta"]
         try:
-            lane.remember(tool, result, arguments, sources_before, direct_receipt if live_player else None)
+            lane.remember(
+                tool,
+                kind,
+                result,
+                time.time() - started,
+                arguments,
+                sources_before,
+                direct_receipt if live_player else None,
+            )
         except Exception as error:  # display bookkeeping must never fail a call
             self.trace(event="activity_record_failed", error=str(error)[:200])
         if selection_succeeded:

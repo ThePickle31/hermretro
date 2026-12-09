@@ -152,18 +152,26 @@ def check_desktop_activity(suite, control):
     )
 
     seen = control.request({"op": "activity", "profile": "s01-profile", "ids": ["conv-A"]})
+    tools_seen = [event["tool"] for event in seen.get("events") or []]
+    frame = seen.get("frame") or {}
     fallback = control.request({"op": "activity", "profile": "s01-profile", "ids": ["a-chat-with-no-worker"]})
     elsewhere = control.request({"op": "activity", "profile": "someone-else", "ids": ["conv-A"]})
     suite.check(
         "D2",
-        "The activity view reports a chat's project from memory; an unknown chat sees no other chat's; other "
-        "profiles see nothing",
+        "The panel view reports a chat's project, build, latest real frame and log from memory; "
+        "an unknown chat sees no other chat's; other profiles see nothing",
         seen.get("matched") == "chat"
         and bool(seen["lane"]["project_root"])
+        and "rom_build" in tools_seen
+        and (seen.get("build") or {}).get("ok") is True
+        and frame.get("mimeType") == "image/png"
+        and len(frame.get("data") or "") > 200
         and fallback.get("matched") is None
         and fallback.get("lane") is None
         and elsewhere.get("lane") is None,
-        lane=seen.get("lane"),
+        tools=tools_seen[-8:],
+        build=seen.get("build"),
+        frame_tool=frame.get("tool"),
         fallback=fallback.get("matched"),
         elsewhere=elsewhere.get("matched"),
     )

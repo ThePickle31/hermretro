@@ -6,7 +6,7 @@
 
 Connects to the broker of this user (its run folder: `backend/system/paths.py` `default_runtime_dir()`, moved by
 `HERMRETRO_RUNTIME_DIR`) and sends only read-only operations: `stats` (lanes, their engine worker pids, in-flight
-calls, writer leases) and, with `--activity`, the broker's `activity` for one chat (memory only: no engine call, no
+calls, writer leases) and, with `--activity`, the page's `activity` for one chat (memory only: no engine call, no
 worker start). For each live engine worker it lists the worker and every process descended from it, found by
 walking parent pids in one `ps -A -o pid=,ppid=,pgid=,etime=,command=` snapshot (the same on Linux and macOS), so
 the ROM and web compilers, which the engine starts in sessions of their own, are listed too; each line has its

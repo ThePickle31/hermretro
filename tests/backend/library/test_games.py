@@ -212,7 +212,9 @@ class BrokerHook(unittest.TestCase):
         lane = broker.lane_for(("profile", "conv"), create=True)
         lane.selected_root = str(make_project(self.base))
         for message, expected in (("e" * 200, "e" * 200), ("x" * (games.ERROR_CHARS + 60), "x" * games.ERROR_CHARS)):
-            lane.remember("rom_build", {"isError": True, "structuredContent": {"error": message}}, {})
+            lane.remember(
+                "rom_build", "project-write", {"isError": True, "structuredContent": {"error": message}}, 1.0, {}
+            )
             [game] = broker.games.library()
             self.assertEqual((game["state"], game["error"]), ("failed", expected))
         self.assertEqual(games.ERROR_CHARS, 240)
@@ -220,8 +222,8 @@ class BrokerHook(unittest.TestCase):
     def test_a_failing_library_never_breaks_a_call(self):
         lane = Lane(("p", "c"))
         lane.observer = mock.Mock(side_effect=OSError("disk full"))
-        lane.remember("rom_build", {"structuredContent": {}}, {})
-        lane.observer.assert_called_once()
+        lane.remember("rom_build", "project-write", {"structuredContent": {}}, 0.1, {})
+        self.assertEqual(lane.activity[-1]["tool"], "rom_build")
 
     def test_only_the_real_broker_writes_the_users_library(self):
         with mock.patch.dict(
