@@ -162,6 +162,11 @@ await runScenario(async helpers => {
   await act(async () => { side.node.querySelector('.cs-rp-bar').dispatchEvent(new dom.window.Event('pointerdown', { bubbles: true })) })
   await key('keydown', 'ArrowRight', dom.window.document.body)
   check('after a click in the tab, they do', () => { assert.deepEqual(sidePosted.filter(m => m.type === 'key').map(m => m.key), ['ArrowRight']) })
+  check('what lies over the player comes after the note, right before the stage', () => {
+    const over = side.node.querySelector('.cs-rp-stage').previousElementSibling
+    assert.equal(over.className, 'cs-rp-over')
+    assert.ok(side.node.querySelector('.cs-side-note').compareDocumentPosition(over) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING)
+  })
   await act(async () => { side.node.querySelector('.cs-side-note-x').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   check('the note can be dismissed', () => { assert.ok(!side.node.querySelector('.cs-side-note')) })
   const reloadBefore = sideReload()
@@ -172,7 +177,7 @@ await runScenario(async helpers => {
   await side.rerender()
   check('a rebuild without a presentation opens nothing and shows the rebuilt banner in the open tab, without reloading', () => {
     assert.equal(scenario.workspaces.length, 1); assert.equal(scenario.workspaces[0].fronted ?? 0, 0)
-    assert.match(side.node.textContent, /Hermes rebuilt Comet Drift/); assert.match(side.node.textContent, /Load the new build/)
+    assert.match(side.node.querySelector('.cs-rp-over').textContent, /Hermes rebuilt Comet Drift/); assert.match(side.node.textContent, /Load the new build/)
     assert.equal(sideReload(), reloadBefore); assert.ok(sideFrame() === frameBefore, 'the player frame is retained')
     assert.equal(buildRefetches, refetchBefore + 1)
   })

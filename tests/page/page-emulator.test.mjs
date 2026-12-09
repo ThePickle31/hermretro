@@ -74,15 +74,22 @@ await runScenario(async helpers => {
   const says = data => act(async () => { dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: frame().contentWindow, data })) })
   globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window)
   check('the loading frame stays unseen behind the starting line', () => {
-    assert.equal(stage().dataset.ready, undefined); assert.match(stage().textContent, /Starting the player for Comet Drift/)
+    assert.equal(stage().dataset.shown, undefined); assert.match(stage().textContent, /Starting the player for Comet Drift/)
   })
   const starting = frame()
   await says({ cs: 'listening' })
-  check('a frame that only listens is not shown yet', () => assert.equal(stage().dataset.ready, undefined))
+  check('a frame that only listens is not shown yet', () => assert.equal(stage().dataset.shown, undefined))
   await says({ cs: 'state', paused: false })
   check('the frame is shown once its player is drawn, without loading again', () => {
-    assert.equal(stage().dataset.ready, 'true'); assert.doesNotMatch(stage().textContent, /Starting the player/); assert.ok(frame() === starting)
+    assert.equal(stage().dataset.shown, 'true'); assert.doesNotMatch(stage().textContent, /Starting the player/); assert.ok(frame() === starting)
   })
+  const unseen = helpers.holdTimers(8_000)
+  await says({ cs: 'listening' })
+  check('a new document in the same frame starts unseen again', () => assert.equal(stage().dataset.shown, undefined))
+  await unseen.fire()
+  check('a document that never reports is shown by itself in the end', () => assert.equal(stage().dataset.shown, 'true'))
+  await says({ cs: 'state', paused: false })
+  check('a late report leaves the shown frame as it is', () => { assert.equal(stage().dataset.shown, 'true'); assert.ok(frame() === starting) })
   delete globalThis.getComputedStyle
   const loadedFrame = frame()
   const unreadable = { ok: true, game: { ...games[0], web: null, rom: { sha256: 'native-sha' } } }
@@ -155,10 +162,13 @@ await runScenario(async helpers => {
   scenario.byMethod['plugin.hermretro.game_build_status'] = rebuilt
   await studio.rerender()
   check('a rebuild in chat (new ROM hash) shows the banner', () => { assert.match(text(), /Hermes rebuilt Comet Drift/); assert.match(text(), /Load the new build/) })
-  check('the banner lies over the player from the bar, so the game does not move', () => {
-    const head = dom.window.document.querySelector('.cs-rp-head')
-    assert.ok(head.querySelector('.cs-rp-bar')); assert.ok(head.lastElementChild.classList.contains('cs-reload'))
+  const over = () => dom.window.document.querySelector('.cs-rp-stage:not(.off)').previousElementSibling
+  check('the banner is in the layer that lies over the player, right before its stage', () => {
+    assert.equal(over().className, 'cs-rp-over'); assert.ok(over().querySelector('.cs-reload'))
   })
+  await click('Captures')
+  check('the captures strip opens in that layer too', () => assert.ok(over().querySelector('.cs-rp-caps')))
+  await click('Captures')
   const status = await scenario.fns.gameBuildStatus()
   check('the Emulator polls only the selected game summary every 5 s', () => {
     assert.equal(scenario.queries.filter(query => query.key === 'games').at(-1).enabled, false)

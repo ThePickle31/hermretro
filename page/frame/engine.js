@@ -63,7 +63,10 @@ export function watchState() {
     }
   }
 
-  const watch = root => {
+  const watch = async root => {
+    // The first report shows the frame on the page: the handheld's picture is decoded by then.
+    await root.querySelector('img.cgv-shell')?.decode?.().catch(() => {})
+
     const observer = new MutationObserver(() => report(root))
 
     // One call: observing the same node twice replaces the first options. `hidden` is the record badge.
@@ -74,7 +77,7 @@ export function watchState() {
   const existing = playerRoot()
 
   if (existing) {
-    watch(existing)
+    void watch(existing)
 
     return
   }
@@ -84,7 +87,7 @@ export function watchState() {
 
     if (root) {
       waiting.disconnect()
-      watch(root)
+      void watch(root)
     }
   })
 

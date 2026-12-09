@@ -275,6 +275,15 @@ export function doctorQueryOptions(data, profile = activeProfile()) {
   }
 }
 
+/** The newest good status read on this connection and profile, whichever chat was focused: what the shell draws
+ *  with while the focused chat's own read is under way. */
+function lastStatus(client, profile, connectionId) {
+  const known = client.getQueryCache().findAll({ queryKey: STATUS_QUERY })
+    .filter(({ queryKey, state }) => queryKey[3] === profile && queryKey[4] === connectionId && state.data?.ok)
+
+  return known.sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0]?.state.data
+}
+
 export function useBackend({ fast, pollDoctor, enabled = true }) {
   const client = useQueryClient()
   useEffect(() => { statusClient = client }, [client])
@@ -295,6 +304,7 @@ export function useBackend({ fast, pollDoctor, enabled = true }) {
     // Cheap and passive. Poll quickly during setup so a finished step is noticed at once.
     refetchInterval: fast ? 4_000 : 30_000,
     staleTime: 2_000,
+    placeholderData: () => lastStatus(client, profile, connectionId),
     retry: false
   })
 
@@ -330,17 +340,6 @@ export function useBackend({ fast, pollDoctor, enabled = true }) {
   }
 
   return { backend, canOpenPlayer, connected, doctor, gateway, isCurrentGateway, status }
-}
-
-export function nodeState(node) {
-  if (!node) {
-    return { ok: false, label: 'Unknown' }
-  }
-
-  const required = parseInt(String(node.required ?? '22'), 10) || 22
-  const major = parseInt(String(node.version ?? '').replace(/^v/i, ''), 10)
-  const ok = Boolean(node.found) && Number.isFinite(major) && major >= required
-  return { ok, required, version: node.found ? node.version : null }
 }
 
 /** The newer studio RPCs go to the backend that answered `status`, without a profile scan: a

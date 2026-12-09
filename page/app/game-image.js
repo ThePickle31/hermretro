@@ -25,7 +25,7 @@ function useGameImageQuery(game, visible) {
     },
     enabled: Boolean(visible && id && version),
     staleTime: Infinity,
-    gcTime: Infinity,
+    gcTime: 30 * 60_000,
     refetchInterval: query => visible && query.state.error?.code === 'UNAVAILABLE' ? 30_000 : false,
     retry: (failures, error) => failures < 1 && !['CHANGED', 'NO_GAME', 'INVALID'].includes(error?.code)
   })

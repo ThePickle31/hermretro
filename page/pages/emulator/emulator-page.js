@@ -1,9 +1,10 @@
-// The Emulator page's own Page: the bar above the shell's player and the notice under it. Its own file (not
+// The Emulator page's own Page: the bar above the shell's player, the notice under it and what lies over the player. Its own file (not
 // index.js) so a tab can import it.
 import { jsx, useContext } from '#sdk'
 import { StudioPlayerTarget } from '#app/player/query.js'
 import { PlayerNotice } from '#app/player/stage.js'
 import { EmulatorBar } from './emulator-bar.js'
+import { OverPlayer } from './over-player.js'
 
 export function Emulator({ shell }) {
   const { ctx, hardwareOn, player } = shell
@@ -22,14 +23,12 @@ export function Emulator({ shell }) {
         hardwareOn,
         onAsk: player.ask,
         onFull: player.fullScreen,
-        onLater: player.later,
-        onReload: player.reload,
         onToggleCaptures: player.toggleCaptures,
-        player: player.query,
-        rebuilt: player.rebuilt
+        player: player.query
       },
       'bar'
     ),
-    jsx(PlayerNotice, { game: player.game, gameError: player.gameError, onRefresh: player.refresh, player: player.query, refreshing: player.query.isFetching }, 'notice')
+    jsx(PlayerNotice, { game: player.game, gameError: player.gameError, onRefresh: player.refresh, player: player.query, refreshing: player.query.isFetching }, 'notice'),
+    jsx(OverPlayer, { capturesOpen: shell.backend === 'ok' && actionsReady && player.capturesOpen, game: player.game, onLater: player.later, onReload: player.reload, rebuilt: player.rebuilt }, 'over')
   ]
 }
