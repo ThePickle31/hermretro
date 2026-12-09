@@ -32,8 +32,6 @@ from typing import Any
 
 
 MAX_FRAMES = 3_600
-MAX_TIMELINE_ACTIONS = 128
-MAX_TIMELINE_CHECKPOINTS = 64
 MAX_STEP_SAMPLES = 8
 MAX_STEP_INPUTS = 64
 MAX_INSPECTION_BYTES = 2048
@@ -50,7 +48,6 @@ FRAME_DOTS = 70_224
 MAX_RECORDING_BYTES = 512 * 1024 * 1024
 MAX_RECORDING_FRAMES = 216_000
 MAX_RECORDING_WALL_MS = 3_600_000
-MAX_RECENT_FRAMES = 64
 MAX_CLIP_FRAMES = 600
 MAX_MONTAGE_SECONDS = 60
 MAX_BRANCH_ID_LENGTH = 100
@@ -77,7 +74,6 @@ SAVE_SIGNATURE_SYMBOL = re.compile(rb"^DEF _save_signature (0x[0-9A-Fa-f]+)\r?$"
 GLOBAL_CHECKSUM = slice(0x14E, 0x150)
 DEFAULT_RECORDING_LIMITS = {
     "sampleEveryFrames": 4,
-    "recentFrameCount": 12,
     "maxBytes": 64 * 1024 * 1024,
     "maxFrames": 36_000,
     "maxWallTimeMs": 900_000,
@@ -247,12 +243,11 @@ def review_options(value: dict[str, Any]) -> dict[str, Any]:
 def recording_limits(value: object) -> dict[str, int]:
     if not isinstance(value, dict):
         raise ValueError("The recording option must be an object or false")
-    unknown = set(value) - (set(DEFAULT_RECORDING_LIMITS) | {"outputPath"})
+    unknown = set(value) - (set(DEFAULT_RECORDING_LIMITS) | {"outputPath", "recentFrameCount"})
     if unknown:
         raise ValueError(f"Unknown recording options: {', '.join(sorted(unknown))}")
     bounds = {
         "sampleEveryFrames": (1, MAX_FRAMES),
-        "recentFrameCount": (1, MAX_RECENT_FRAMES),
         "maxBytes": (64 * 1024, MAX_RECORDING_BYTES),
         "maxFrames": (1, MAX_RECORDING_FRAMES),
         "maxWallTimeMs": (1, MAX_RECORDING_WALL_MS),
@@ -526,7 +521,6 @@ class Recording:
                              "startingCondition": {"type": "clean-boot", "initialFrames": initial_frames, "cgb": rom["cgb"]}}
         }
         self.checkpoints: dict[str, dict[str, Any]] = {}
-        self.recent: deque[dict[str, Any]] = deque(maxlen=limits["recentFrameCount"])
         self.root.parent.mkdir(parents=True, exist_ok=True)
         check_recording_quota(self.root.parent, limits["maxBytes"])
         self.root.mkdir(mode=0o700, exist_ok=False)
@@ -715,7 +709,6 @@ class Recording:
         evidence = {key: row[key] for key in ("sequence", "branchId", "frame", "sha256", "rgbaSha256", "width", "height", "actionIndex")}
         evidence["path"] = str(output)
         branch["evidence"].append(evidence)
-        self.recent.append(evidence)
         return evidence
 
     def boot_complete(self) -> None:
@@ -1473,18 +1466,7 @@ class EmulatorWorker:
         self.restored_image: Any | None = None
         self.cancel_event = cancel_event or threading.Event()
         self.execution_ns = 0
-        # Retained as an invariant for same-runtime state/review helpers. No
-        # worker request can start a running clock: all play is explicit stepping.
-        self.clock_run_started_ns: int | None = None
         self.total_frames = 0
-
-    @property
-    def paused(self) -> bool:
-        return self.clock_run_started_ns is None
-
-    def require_paused(self) -> None:
-        if not self.paused:
-            raise RuntimeError("Exact frame stepping requires a paused emulator; pause it first")
 
     def require_mutable(self) -> None:
         self.require_emulator()
@@ -1499,12 +1481,9 @@ class EmulatorWorker:
     def clock_snapshot(self) -> dict[str, Any]:
         # Observations do not sample a host clock or change its snapshot. This
         # measures time spent executing native frames, never a paced-play rate.
-        return {"mode": "paused" if self.paused else "running", "clockHz": GB_HZ,
+        return {"mode": "paused", "clockHz": GB_HZ,
                 "dotsPerFrame": FRAME_DOTS, "executionWallTimeMs": self.execution_ns / 1_000_000,
                 "gameTimeMs": self.frame * FRAME_DOTS * 1000 / GB_HZ}
-
-    def pause_clock(self) -> None:
-        self.clock_run_started_ns = None
 
     def current_image(self) -> Any:
         return self.restored_image if self.restored_image is not None else self.require_emulator().screen.image
@@ -1619,7 +1598,7 @@ class EmulatorWorker:
             "cgb": self.cgb,
             "romSha256": self.rom_sha256,
             "runtime": self.runtime,
-            "paused": self.paused,
+            "paused": True,
             "clock": self.clock_snapshot(),
             **({"recording": self.recording.snapshot()} if self.recording is not None else {}),
         }
@@ -1700,7 +1679,6 @@ class EmulatorWorker:
         self.controller_dirty = False
         self.restored_image = None
         self.execution_ns = 0
-        self.clock_run_started_ns = None
         self.recording = None
         if limits is not None:
             rtc = host_clock_rtc(raw)
@@ -1841,11 +1819,6 @@ class EmulatorWorker:
             samples.append({**png_sample(self.current_image()), "role": "end", "frame": self.frame})
         return {**self.state(), "replay": report, "samples": samples}
 
-    def step(self, params: dict[str, Any]) -> dict[str, Any]:
-        self.require_paused()
-        self.advance(self.validate_frames(params.get("frames", 1)))
-        return self.state()
-
     def frame_sample(self) -> dict[str, Any]:
         """Encode the current real framebuffer without capture or journal writes."""
         result = {"frame": self.frame, **png_sample(self.current_image()), "sampledButtons": sorted(self.sampled_buttons)}
@@ -1901,7 +1874,6 @@ class EmulatorWorker:
         frames = sum(item["frames"] for item in inputs)
         try:
             self.require_mutable()
-            self.require_paused()
         except RuntimeError as error:
             raise RequestValidationError(str(error)) from error
         watched = None
@@ -1979,31 +1951,6 @@ class EmulatorWorker:
         return {**state, "startFrame": self.frame, "advancedFrames": 0,
                 "appliedButtons": sorted(self.active_buttons), "samples": [self.frame_sample()]}
 
-    def input(self, params: dict[str, Any]) -> dict[str, Any]:
-        self.require_mutable()
-        button = params.get("button")
-        action = params.get("action")
-        if button not in BUTTONS:
-            raise ValueError(f"Unknown Game Boy button: {button!r}")
-        if action not in {"press", "release", "tap"}:
-            raise ValueError(f"Unknown button action: {action!r}")
-
-        if action == "press":
-            self.set_buttons(self.active_buttons | {button})
-        elif action == "release":
-            self.set_buttons(self.active_buttons - {button})
-        else:
-            self.require_paused()
-            frames = self.validate_frames(params.get("frames", 1))
-            original_buttons = set(self.active_buttons)
-            self.set_buttons(original_buttons | {button})
-            try:
-                self.advance(frames)
-            finally:
-                self.set_buttons(original_buttons, emergency=True)
-
-        return self.state()
-
     def set_buttons(self, buttons: set[str], *, emergency: bool = False) -> None:
         emulator = self.require_emulator()
         if buttons == self.active_buttons:
@@ -2026,176 +1973,16 @@ class EmulatorWorker:
             recording.append("controller", releases=releases, presses=presses,
                              activeButtons=sorted(self.active_buttons), appliesBeforeFrame=self.frame + 1, emergency=emergency)
 
-    def validate_timeline_actions(
-        self, actions: object, *, require_actions: bool
-    ) -> list[dict[str, Any]]:
-        if not isinstance(actions, list):
-            raise ValueError("An emulator timeline requires an actions array")
-        if (require_actions and len(actions) == 0) or len(actions) > MAX_TIMELINE_ACTIONS:
-            raise ValueError(
-                f"An emulator timeline permits at most {MAX_TIMELINE_ACTIONS} actions"
-            )
-
-        advanced_frames = 0
-        for index, action in enumerate(actions):
-            if not isinstance(action, dict):
-                raise ValueError(f"Timeline action {index} must be an object")
-            action_type = action.get("type")
-            if action_type not in {"hold", "tap", "step", "press", "release", "set_buttons", "hold_buttons"}:
-                raise ValueError(f"Unknown timeline action at index {index}: {action_type!r}")
-
-            if action_type in {"set_buttons", "hold_buttons"}:
-                buttons = action.get("buttons")
-                if not isinstance(buttons, list) or len(buttons) > len(BUTTONS) or any(not isinstance(button, str) or button not in BUTTONS for button in buttons) or len(set(buttons)) != len(buttons):
-                    raise ValueError(f"Timeline action {index} requires a unique bounded Game Boy button set")
-            elif action_type != "step" and action.get("button") not in BUTTONS:
-                raise ValueError(f"Unknown Game Boy button in timeline action {index}")
-
-            if action_type in {"hold", "tap", "step", "hold_buttons"}:
-                advanced_frames += self.validate_frames(action.get("frames"))
-            if action_type in {"hold", "tap", "hold_buttons"} and "settleFrames" in action:
-                advanced_frames += self.validate_frames(action["settleFrames"], minimum=0)
-
-            if advanced_frames > MAX_FRAMES:
-                raise ValueError(f"An emulator timeline may advance at most {MAX_FRAMES} frames")
-
-        return actions
-
     def restore_buttons(self, original_buttons: set[str]) -> None:
         self.set_buttons(original_buttons, emergency=True)
-
-    def execute_action(self, action: dict[str, Any]) -> None:
-        action_type = action["type"]
-        if action_type == "step":
-            self.require_paused()
-            self.advance(action["frames"])
-            return
-        if action_type == "set_buttons":
-            self.set_buttons(set(action["buttons"]))
-            return
-
-        if action_type in {"press", "release"}:
-            self.input({"button": action["button"], "action": action_type})
-            return
-
-        self.require_paused()
-        original_buttons = set(self.active_buttons)
-        temporary_buttons = set(action["buttons"]) if action_type == "hold_buttons" else original_buttons | {action["button"]}
-        self.set_buttons(temporary_buttons)
-        try:
-            self.advance(action["frames"])
-        finally:
-            self.set_buttons(original_buttons, emergency=True)
-
-        self.advance(action.get("settleFrames", 0))
-
-    def execute_timeline(
-        self,
-        checkpoints: list[dict[str, Any]],
-        *,
-        include_captures: bool,
-    ) -> dict[str, Any]:
-        self.require_mutable()
-        if any(action["type"] in {"step", "hold", "tap", "hold_buttons"}
-               for checkpoint in checkpoints for action in checkpoint["actions"]):
-            self.require_paused()
-        start_frame = self.frame
-        original_buttons = set(self.active_buttons)
-        action_index = 0
-        captures: list[dict[str, Any]] = []
-
-        try:
-            for checkpoint_index, checkpoint in enumerate(checkpoints):
-                for action in checkpoint["actions"]:
-                    self.execute_action(action)
-                    action_index += 1
-
-                if include_captures:
-                    capture = self.screenshot({"outputPath": str(checkpoint["outputPath"])})
-                    captures.append({"checkpointIndex": checkpoint_index, **capture})
-        except Exception as error:
-            unknown = native_accounting_error(error)
-            if unknown is not None:
-                unknown.start_frame = start_frame
-                raise
-            try:
-                self.restore_buttons(original_buttons)
-            except Exception as restoration_error:
-                try:
-                    self.stop()
-                except Exception:
-                    pass
-                raise TimelineExecutionError(
-                    f"Timeline action {action_index} failed and the emulator session was reset: "
-                    f"{error}; held-button restoration failed: {restoration_error}",
-                    failed_action_index=action_index,
-                    start_frame=start_frame,
-                    frame=max(start_frame, self.frame),
-                    active_buttons=set(),
-                ) from error
-
-            raise TimelineExecutionError(
-                f"Timeline action {action_index} failed after {self.frame - start_frame} "
-                f"advanced frames: {error}",
-                failed_action_index=action_index,
-                start_frame=start_frame,
-                frame=self.frame,
-                active_buttons=self.active_buttons,
-            ) from error
-
-        result: dict[str, Any] = {
-            "startFrame": start_frame,
-            "frame": self.frame,
-            "advancedFrames": self.frame - start_frame,
-            "actionCount": action_index,
-            "activeButtons": sorted(self.active_buttons),
-        }
-        if include_captures:
-            result["captures"] = captures
-        return result
-
-    def timeline(self, params: dict[str, Any]) -> dict[str, Any]:
-        actions = self.validate_timeline_actions(params.get("actions"), require_actions=True)
-        return self.execute_timeline([{"actions": actions}], include_captures=False)
-
-    def capture_timeline(self, params: dict[str, Any]) -> dict[str, Any]:
-        checkpoints = params.get("checkpoints")
-        if (
-            not isinstance(checkpoints, list)
-            or len(checkpoints) < 1
-            or len(checkpoints) > MAX_TIMELINE_CHECKPOINTS
-        ):
-            raise ValueError(
-                f"A capture timeline requires between 1 and {MAX_TIMELINE_CHECKPOINTS} checkpoints"
-            )
-
-        all_actions: list[dict[str, Any]] = []
-        validated_checkpoints: list[dict[str, Any]] = []
-        for index, checkpoint in enumerate(checkpoints):
-            if not isinstance(checkpoint, dict) or not isinstance(checkpoint.get("actions"), list):
-                raise ValueError(f"Timeline checkpoint {index} requires an actions array")
-            output = self.resolve_project_path(checkpoint.get("outputPath"), existing=False)
-            if output.suffix.lower() != ".png":
-                raise ValueError("Emulator timeline screenshots must use the .png extension")
-            actions = checkpoint["actions"]
-            all_actions.extend(actions)
-            validated_checkpoints.append({"actions": actions, "outputPath": output})
-
-        self.validate_timeline_actions(all_actions, require_actions=False)
-        return self.execute_timeline(validated_checkpoints, include_captures=True)
 
     def control(self, params: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(params, dict) or set(params) != {"action"}:
             raise RequestValidationError("Emulator control requires an action")
         action = params.get("action")
-        if not isinstance(action, str) or action not in {"pause", "cancel"}:
-            raise RequestValidationError("The emulator is stepped-only; internal control accepts pause or cancel")
+        if action != "cancel":
+            raise RequestValidationError("The emulator is stepped-only; internal control accepts cancel")
         self.require_emulator()
-        self.pause_clock()
-        if action == "pause":
-            # Compatibility for private regression helpers only. Stepped play
-            # already waits between calls, so a pause is genuinely idempotent.
-            return self.state()
         self.cancel_event.clear()
         if self.recording is None or self.recording.status == "recording":
             self.set_buttons(set(), emergency=True)
@@ -2233,7 +2020,7 @@ class EmulatorWorker:
 
     def committed_recording_cursor(self) -> dict[str, Any] | None:
         recording = self.recording
-        if not self.paused or self.emulator is None or recording is None or self.frame != recording.frame:
+        if self.emulator is None or recording is None or self.frame != recording.frame:
             return None
         return recording.committed_cursor()
 
@@ -2252,10 +2039,7 @@ class EmulatorWorker:
         }
 
     def recording_review(self, params: dict[str, Any]) -> dict[str, Any]:
-        # Do not pause, flush, take a capture, or consult recording_data here.
-        # Even reviewing an unrelated archive refuses a running worker in v1.
-        if self.emulator is not None and not self.paused:
-            raise RuntimeError("Recording review requires a paused emulator; pause it explicitly first")
+        # Do not flush, take a capture, or consult recording_data here.
         options = review_options(params)
         root = self.recording_path(params)
 
@@ -2425,16 +2209,6 @@ class EmulatorWorker:
                 "evidence": evidence, "finalFrame": branch["frame"], "finalEvidence": evidence[-1],
                 "status": data["status"]}
 
-    def recent_frames(self, params: dict[str, Any]) -> dict[str, Any]:
-        recording = self.require_recording()
-        limit = bounded_integer(params.get("limit", recording.limits["recentFrameCount"]), "recent frame limit", 1, MAX_RECENT_FRAMES)
-        if recording.status == "recording":
-            self.record_current("recent")
-        branch = recording.branches[recording.branch_id]
-        frames = [self.verified_evidence(item) for item in branch["evidence"][-limit:]]
-        return {"recordingPath": str(recording.root), "branchId": recording.branch_id,
-                "frame": self.frame, "frames": frames, "sampleEveryFrames": recording.limits["sampleEveryFrames"]}
-
     def recording_stop(self, params: dict[str, Any]) -> dict[str, Any]:
         recording = self.require_recording()
         outcome = params.get("outcome")
@@ -2444,7 +2218,6 @@ class EmulatorWorker:
         if reason is not None and (not isinstance(reason, str) or utf16_length(reason) > MAX_OUTCOME_REASON_LENGTH):
             raise ValueError(f"Recording outcome reason must be a string of at most {MAX_OUTCOME_REASON_LENGTH} characters")
         if recording.status == "recording":
-            self.pause_clock()
             recording.append("pause", clock=self.clock_snapshot())
             self.record_current("recording-stop")
             status = "failed" if outcome == "failed" else "cancelled" if outcome == "cancelled" else "stopped"
@@ -2453,7 +2226,6 @@ class EmulatorWorker:
 
     def checkpoint_save(self, params: dict[str, Any]) -> dict[str, Any]:
         self.require_mutable()
-        self.require_paused()
         recording = self.require_recording()
         label = params.get("label")
         if label is not None and (not isinstance(label, str) or utf16_length(label) > MAX_CHECKPOINT_LABEL_LENGTH):
@@ -2503,7 +2275,6 @@ class EmulatorWorker:
 
     def checkpoint_restore(self, params: dict[str, Any]) -> dict[str, Any]:
         self.require_mutable()
-        self.require_paused()
         recording = self.require_recording()
         checkpoint_id = params.get("checkpointId")
         if not isinstance(checkpoint_id, str) or not checkpoint_id.startswith("checkpoint-") or len(checkpoint_id) != len("checkpoint-") + 32 or any(character not in "0123456789abcdef" for character in checkpoint_id[len("checkpoint-"):]):
@@ -2610,8 +2381,6 @@ class EmulatorWorker:
                                              "sourceSessionId": metadata["sessionId"],
                                              "checkpointId": checkpoint_id, "startingCondition": parent["startingCondition"],
                                              **({"crossBuildRestore": restored} if restored is not None else {})}
-            recording.recent.clear()
-            recording.recent.extend(copied_evidence[-recording.limits["recentFrameCount"]:])
             self.emulator = candidate
             candidate = None
             self.frame = metadata["frame"]
@@ -2861,7 +2630,6 @@ class EmulatorWorker:
                 recording.boot_complete()
             recording.failure_event(message, method=method)
             if terminal:
-                self.pause_clock()
                 try:
                     recording.record_frame(self.current_image(), reason="failure", emergency=True)
                 except Exception as evidence_error:
@@ -2870,7 +2638,6 @@ class EmulatorWorker:
                                      rgbaSha256=digest(self.current_image().convert("RGBA").tobytes()), emergency=True)
                 recording.finish("failed", failure=message, outcome="failed", reason=utf16_prefix(message, MAX_OUTCOME_REASON_LENGTH))
         except Exception as persistence_error:
-            self.pause_clock()
             logging.error("Could not finalize playtest failure: %s", persistence_error)
 
     def unknown_execution(self, error: BaseException, *, method: str) -> dict[str, Any] | None:
@@ -3077,35 +2844,7 @@ class EmulatorWorker:
             "registers": bytes(registers).hex(),
         }
 
-    def screenshot(self, params: dict[str, Any]) -> dict[str, Any]:
-        self.require_emulator()
-        image = self.current_image()
-        output = self.resolve_project_path(params.get("outputPath"), existing=False)
-        if output.suffix.lower() != ".png":
-            raise ValueError("Emulator screenshots must use the .png extension")
-
-        output.parent.mkdir(parents=True, exist_ok=True)
-        temporary = output.with_name(f".{output.name}.{os.getpid()}.tmp")
-        try:
-            image.save(temporary, format="PNG")
-            temporary.replace(output)
-        finally:
-            temporary.unlink(missing_ok=True)
-
-        result = {
-            "path": str(output),
-            "sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
-            "frame": self.frame,
-            "width": image.width,
-            "height": image.height,
-        }
-        if self.recording is not None and self.recording.status == "recording":
-            self.record_current("capture")
-            self.recording.append("capture", **result)
-        return result
-
     def stop(self) -> None:
-        self.pause_clock()
         recording = self.recording
         if recording is not None and recording.status == "recording":
             try:
@@ -3134,12 +2873,10 @@ class EmulatorWorker:
         self.recording = None
 
     def dispatch(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
-        if method in {"play_step", "step", "input", "timeline", "capture_timeline"}:
+        if method == "play_step":
             before = self.committed_recording_cursor()
-            operation = {"play_step": self.play_step, "step": self.step, "input": self.input, "timeline": self.timeline,
-                         "capture_timeline": self.capture_timeline}[method]
             try:
-                result = operation(params)
+                result = self.play_step(params)
             except TimelineExecutionError as error:
                 # Execution facts survive a later image failure. Only attach
                 # boundaries already committed by the operation; never capture
@@ -3156,16 +2893,12 @@ class EmulatorWorker:
             return self.replay(params)
         if method == "observe":
             return self.observe(params)
-        if method == "screenshot":
-            return self.screenshot(params)
         if method == "inspect":
             return self.inspect(params)
         if method == "audio":
             return self.audio(params)
         if method == "control":
             return self.control(params)
-        if method == "recent_frames":
-            return self.recent_frames(params)
         if method == "checkpoint_save":
             return self.checkpoint_save(params)
         if method == "checkpoint_restore":

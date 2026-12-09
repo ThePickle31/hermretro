@@ -21,7 +21,6 @@ import { releaseSession } from "./native-capture-shutdown.js";
 import { sessionStatus } from "./native-capture-status.js";
 import { observeTrace, traced } from "./native-capture-trace.js";
 import { ASSETS, NativeCaptureView } from "./native-capture-view.js";
-export { nativeSelectionSchema as deviceSelectionSchema } from "../device-capture/native-protocol.js";
 /** Native capture owns the device; this authenticated browser is a display and explicit settings surface. */
 export class NativeDeviceCaptureService {
   options;
@@ -125,10 +124,9 @@ export class NativeDeviceCaptureService {
     try {
       if (!this.options.isSelected(projectRoot, generation)) throw new Error("Select a project first.");
       const assets = new Map(await this.scripts);
-      const artRoot = this.options.deviceAssetsRoot ?? path.resolve(this.options.assetsRoot, "../assets/devices");
       for (const name of DEVICE_CAPTURE_IMAGES) {
         const data = await readBoundedCaptureAsset(
-          path.join(artRoot, deviceArtworkFile(path.basename(name))),
+          path.join(this.options.deviceAssetsRoot, deviceArtworkFile(path.basename(name))),
           3 * 1024 * 1024,
         );
         if (

@@ -7,24 +7,17 @@ import { RecordingAccess, appendWorkerFailure } from "./emulator-recording-acces
 import { EmulatorPaths } from "./emulator-paths.js";
 import { assertRuntimeAvailable, emulatorProcess, emulatorProjectRoot } from "./emulator-runtime.js";
 import { sanitizeSubprocessEnvironment } from "../platform.js";
-import {
-  MAX_EMULATOR_RECENT_FRAMES,
-  MAX_EMULATOR_REVIEW_METADATA_BYTES,
-  MAX_EMULATOR_REPLAY_MS,
-} from "./emulator-limits.js";
+import { MAX_EMULATOR_REVIEW_METADATA_BYTES, MAX_EMULATOR_REPLAY_MS } from "./emulator-limits.js";
 import { EmulatorError } from "./emulator-errors.js";
 import {
   digestRom,
   validateInteger,
   validateFrames,
-  validateTimelineActions,
   stepInputs,
   checkInspection,
   checkReviewOptions,
   checkClipFrames,
   checkReplayOptions,
-  checkInput,
-  checkTimelineCheckpoints,
   checkCheckpointLabel,
   checkRecordingOutcome,
 } from "./emulator-validation.js";
@@ -255,11 +248,8 @@ export class EmulatorService {
     }
   }
   async control(options) {
-    if (!["pause", "cancel"].includes(options?.action)) {
+    if (options?.action !== "cancel") {
       throw new EmulatorError("Continuous play is unavailable; use exact stepped actions or cancel");
-    }
-    if (options.action !== "cancel") {
-      return this.#request(WORKER_METHODS.control, { action: options.action });
     }
     if (this.#cancelPromise !== undefined) return this.#cancelPromise;
     this.#sessionGeneration++;
@@ -284,11 +274,6 @@ export class EmulatorService {
     } finally {
       if (this.#cancelPromise === cancellation) this.#cancelPromise = undefined;
     }
-  }
-  async recentFrames(options = {}) {
-    if (options.limit !== undefined)
-      validateInteger(options.limit, "Recent frame limit", 1, MAX_EMULATOR_RECENT_FRAMES);
-    return this.#request(WORKER_METHODS.recentFrames, { ...options });
   }
   async checkpointSave(options = {}) {
     checkCheckpointLabel(options.label);
@@ -362,10 +347,6 @@ export class EmulatorService {
       ...(options.cuts === undefined ? {} : { cuts: options.cuts.map((cut) => ({ ...cut })) }),
     });
   }
-  async step(frames = 1) {
-    validateFrames(frames);
-    return this.#request(WORKER_METHODS.step, { frames });
-  }
   /** The sole interactive play primitive: exact inputs, exact frames, genuine samples. */
   async playStep(options, signal, watch) {
     let execution = { status: "pre-execution-rejected" };
@@ -422,31 +403,6 @@ export class EmulatorService {
     const result = await this.#request(WORKER_METHODS.observe, {});
     validateObservation(this.#paths, result);
     return result;
-  }
-  async input(button, action, frames) {
-    checkInput(button, action, frames);
-    return this.#request(WORKER_METHODS.input, {
-      button,
-      action,
-      ...(frames === undefined ? {} : { frames }),
-    });
-  }
-  async capture(outputPath) {
-    const validatedOutput = this.#paths.resolve(outputPath, { existing: false });
-    if (extname(validatedOutput).toLowerCase() !== ".png") {
-      throw new EmulatorError("Emulator screenshots must use the .png extension");
-    }
-    return this.#request(WORKER_METHODS.screenshot, { outputPath: validatedOutput });
-  }
-  async timeline(actions) {
-    validateTimelineActions(actions, { requireActions: true });
-    return this.#request(WORKER_METHODS.timeline, { actions });
-  }
-  async captureTimeline(checkpoints) {
-    const validatedCheckpoints = checkTimelineCheckpoints(this.#paths, checkpoints);
-    return this.#request(WORKER_METHODS.captureTimeline, {
-      checkpoints: validatedCheckpoints,
-    });
   }
   /** keepSession: a timeout fails this read only, leaving the session running (a diagnostic read after a step). */
   async inspect(options, { keepSession = false } = {}) {
