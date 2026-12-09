@@ -5,16 +5,13 @@ Run alone: python -m unittest tests.backend.broker.test_build_sources
 """
 
 import os
-import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.broker.broker import Lane  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import DIRECT_PLAYER_RECEIPT, games  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.bare import EngineStub, bare_broker  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import direct_receipt, isolated_home, make_project  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker.broker import Lane
+from backend.library import DIRECT_PLAYER_RECEIPT, games
+from tests.backend.broker.bare import EngineStub, bare_broker
+from tests.support import direct_receipt, isolated_home, make_project
 
 PROFILE = "/profiles/studio"
 
@@ -106,7 +103,3 @@ class BuildSources(unittest.TestCase):
         last = self.build(save=lambda: scene.write_text('{"saved": "mid-build"}'), attest=True, live=True)
         self.assertNotIn("directPlayer", last)
         self.assertIn("web_preview", [tool for tool, _ in self.engine.calls])
-
-
-if __name__ == "__main__":
-    unittest.main()

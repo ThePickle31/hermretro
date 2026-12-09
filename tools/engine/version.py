@@ -23,7 +23,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from backend.system import engine_tree, paths  # noqa: E402 - the repository root goes on sys.path first
+from backend.system import engine_tree, paths
 
 ENGINE = PurePosixPath(paths.ENGINE_ROOT.relative_to(paths.PLUGIN_ROOT).as_posix())
 PACKAGE = ENGINE / "package.json"

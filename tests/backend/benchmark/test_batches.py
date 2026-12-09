@@ -3,16 +3,11 @@ batch id has, and never rewritten when this version cannot read them."""
 
 import json
 import os
-import sys
 import unittest
 import unittest.mock
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
-from backend.benchmark import batches, store  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402
+from backend.benchmark import batches, store
+from tests.support import isolated_home
 
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
 
@@ -127,7 +122,3 @@ class BatchFiles(unittest.TestCase):
                 batches.hold_session(made["id"], name, folder)
         self.assertEqual(batches.held(), {"three": [made["id"], folder], "two": [made["id"], folder]})
         self.assertEqual((self.home / "benchmark" / "held-sessions.json").stat().st_mode & 0o777, 0o600)
-
-
-if __name__ == "__main__":
-    unittest.main()

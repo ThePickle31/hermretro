@@ -10,26 +10,23 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
-from backend import benchmark  # noqa: E402 - the repository root goes on sys.path first
-from backend.benchmark import batches, sessions  # noqa: E402
-from backend.broker import broker as broker_module  # noqa: E402
-from backend.broker.broker import Denied, Lane  # noqa: E402
-from backend.hermes import host as hermes_host  # noqa: E402
-from backend.hermes import api as hermes_api  # noqa: E402
-from backend.hermes import finite_chat  # noqa: E402
-from backend.hermes import tool_args  # noqa: E402
-from backend.benchmark import hooks  # noqa: E402
-from backend.library import games, publish_tools, report_tools  # noqa: E402
-from backend.library import tools as library_tools  # noqa: E402
-from backend.setup import hooks as setup_hooks  # noqa: E402
-from backend.setup import provision  # noqa: E402
-from backend.setup import tools as setup_tools  # noqa: E402
-from backend.system import paths  # noqa: E402
-from tests.backend.broker.bare import bare_broker  # noqa: E402
-from tests.support import FakeBrokerClient, isolated_home, make_project, recorded_build  # noqa: E402
+from backend import benchmark
+from backend.benchmark import batches, sessions
+from backend.broker import broker as broker_module
+from backend.broker.broker import Denied, Lane
+from backend.hermes import host as hermes_host
+from backend.hermes import api as hermes_api
+from backend.hermes import finite_chat
+from backend.hermes import tool_args
+from backend.benchmark import hooks
+from backend.library import games, publish_tools, report_tools
+from backend.library import tools as library_tools
+from backend.setup import hooks as setup_hooks
+from backend.setup import provision
+from backend.setup import tools as setup_tools
+from backend.system import paths
+from tests.backend.broker.bare import bare_broker
+from tests.support import FakeBrokerClient, isolated_home, make_project, recorded_build
 
 PROFILE = "/profiles/studio"
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
@@ -407,7 +404,3 @@ class TheTools(SessionCase):
         self.assertIs(benchmark.session_of, sessions.session_of)
         self.assertEqual(benchmark.destination(["bench-chat"]), str(self.game))
         self.assertIsNone(benchmark.destination(["plain-chat"]))
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -5,16 +5,12 @@ Run alone: python -m unittest tests.backend.library.test_publish_contract
 """
 
 import re
-import sys
-import unittest
 from pathlib import Path
 
+from backend.library import publish_tools
+from tests.backend.library.publish_fakes import PublishBase
+
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
-from backend.library import publish_tools  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.library.publish_fakes import PublishBase  # noqa: E402
-
 CONTRACT = ROOT / ".agents/skills/hermretro-dev-architecture/references/contract.md"
 
 
@@ -52,7 +48,3 @@ class Contract(PublishBase):
         documented = set(re.findall(r"`([A-Z][A-Z_]+)`", publish_section()))
         for code in sorted(set(publish_tools.NEXT_STEPS) | publish_tools._PUSH_CODES):
             self.assertIn(code, documented, f"{code} is missing from the contract")
-
-
-if __name__ == "__main__":
-    unittest.main()

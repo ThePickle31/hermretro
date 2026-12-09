@@ -5,17 +5,13 @@ Run alone: python -m unittest tests.backend.library.test_install_keep_both
 """
 
 import os
-import sys
-import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.library import game_card, install_swap, layout, play, release  # noqa: E402 - the repository root goes first
-from backend.library.install_swap import SwapError  # noqa: E402
-from backend.system import paths  # noqa: E402
-from tests.backend.library.swap_fixture import FakeRegistry, SwapCase, files_everywhere  # noqa: E402
+from backend.library import game_card, install_swap, layout, play, release
+from backend.library.install_swap import SwapError
+from backend.system import paths
+from tests.backend.library.swap_fixture import FakeRegistry, SwapCase, files_everywhere
 
 
 class KeepBoth(SwapCase):
@@ -213,7 +209,3 @@ class FailingSteps(SwapCase):
         self.assertEqual(failure.code, "RECOVERY_NEEDED")
         self.assertTrue((self.root / "game.json").is_file())
         self.assertTrue((self.games / "Space Game (edited)" / "docs" / "plan.md").is_file())
-
-
-if __name__ == "__main__":
-    unittest.main()

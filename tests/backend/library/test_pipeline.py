@@ -4,17 +4,14 @@ why the game goes out unfinished; chromatic_rom_build's result names the checks 
 
 import json
 import os
-import sys
 import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import results  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import (  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import host as hermes_host
+from backend.hermes import results
+from backend.library import (
     finish_run,
     freshness,
     pipeline,
@@ -23,9 +20,9 @@ from backend.library import (  # noqa: E402 - the repository root goes on sys.pa
     playtest_tools,
     report_tools,
 )
-from backend.library import games as library  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import tools as library_tools  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.library.playtest_fakes import (  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import games as library
+from backend.library import tools as library_tools
+from tests.backend.library.playtest_fakes import (
     ROM,
     ROM_SHA,
     FakeEngine,
@@ -34,7 +31,7 @@ from tests.backend.library.playtest_fakes import (  # noqa: E402 - the repositor
     replayed,
     write_recording,
 )
-from tests.support import isolated_home, make_library_game, record_build  # noqa: E402 - the repository root goes on sys.path first
+from tests.support import isolated_home, make_library_game, record_build
 
 UNFINISHED = "The user asked to see it as it is."
 
@@ -416,7 +413,3 @@ class LastBuild(unittest.TestCase):
         record_build(self.root)
         entry = self.registry.get(library.game_id(self.root))
         self.assertIsNone(pipeline.rom_state(self.root, entry["lastBuild"])["problem"])
-
-
-if __name__ == "__main__":
-    unittest.main()

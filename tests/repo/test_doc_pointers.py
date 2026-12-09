@@ -176,7 +176,3 @@ class DocPathTests(unittest.TestCase):
         text = "See `tests/repo/test_doc_pointers.py`, `tests/repo/test_nope.py`. Pattern: tests/backend/<feature>/."
         self.assertEqual(named_paths(text), [(1, "tests/repo/test_doc_pointers.py"), (1, "tests/repo/test_nope.py")])
         self.assertFalse((ROOT / "tests/repo/test_nope.py").exists())
-
-
-if __name__ == "__main__":
-    unittest.main()

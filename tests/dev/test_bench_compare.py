@@ -16,8 +16,8 @@ from tests.dev.test_bench import PROMPT, CliFixture
 TOP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 
-import bench  # noqa: E402 - tools/dev, put on the path just above
-import bench_compare  # noqa: E402
+import bench
+import bench_compare
 
 GOOD = bench.Report(
     session="local-before",
@@ -277,7 +277,3 @@ class CompareCommandTest(CliFixture):
         with redirect_stderr(error):
             self.assertEqual(self.cli.main(["bench", "report", "--against", str(self.before)]), 1)
         self.assertIn("--against is for bench compare", error.getvalue())
-
-
-if __name__ == "__main__":
-    unittest.main()

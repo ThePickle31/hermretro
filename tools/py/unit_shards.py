@@ -218,7 +218,7 @@ def run_suite(root: Path, run: Callable, temp_base: str, part: tuple[int, int] |
             )
         dirty = [(i, h, t) for i, (h, t, _) in enumerate(folders) if unit_home.written(h) or unit_home.left(t)]
         if dirty:  # each process's leftovers, and the modules among its own that leave them
-            rerun = lambda cmd, env: run(cmd, env=env)  # noqa: E731 - unit_home's runner takes env positionally
+            rerun = lambda cmd, env: run(cmd, env=env)  # unit_home's runner takes env positionally
             return "", "\n".join(unit_home.leaks(h, t, root, temp_base, rerun, modules=shards[i]) for i, h, t in dirty)
     stderr = "\n".join(result.stderr for result in results)
     save(times, {**load(times), **module_times(stderr)})

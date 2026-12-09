@@ -4,17 +4,12 @@ Chromatic record of the game."""
 
 import errno
 import os
-import sys
 import threading
-import unittest
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import (  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import host as hermes_host
+from backend.library import (
     deletion,
     device_records,
     install_git,
@@ -24,13 +19,13 @@ from backend.library import (  # noqa: E402 - the repository root goes on sys.pa
     layout,
     release,
 )
-from backend.library.install_source import resolve  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import reset  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import capture_staging, paths, trash  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.library.delete_case import DeleteCase  # noqa: E402
-from tests.backend.library.test_concurrent_updates import PEER  # noqa: E402
-from tests.backend.library.test_device_records import FACTS, admission, finished  # noqa: E402
-from tests.support import make_installed_game, make_library_game  # noqa: E402
+from backend.library.install_source import resolve
+from backend.setup import reset
+from backend.system import capture_staging, paths, trash
+from tests.backend.library.delete_case import DeleteCase
+from tests.backend.library.test_concurrent_updates import PEER
+from tests.backend.library.test_device_records import FACTS, admission, finished
+from tests.support import make_installed_game, make_library_game
 
 
 class FailedMove(DeleteCase):
@@ -336,7 +331,3 @@ class ChromaticRecords(DeleteCase):
         self.assertIsNone(device_records.page_record(device, identity))
         self.assertIsNone(device_records.last_flashed(device, identity))
         self.assertEqual(device_records.pending(device), ["r-3"])  # another game's stays
-
-
-if __name__ == "__main__":
-    unittest.main()

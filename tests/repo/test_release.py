@@ -156,7 +156,3 @@ class Tested(unittest.TestCase):
     def test_ci_not_yet_listed_is_waited_for(self):
         stop, _ = self.outcome(runs("missing", "success"))
         self.assertEqual(stop.code, release.WAITING)
-
-
-if __name__ == "__main__":
-    unittest.main()

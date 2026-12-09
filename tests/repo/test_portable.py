@@ -54,7 +54,3 @@ class Portable(unittest.TestCase):
             "time (backend/system/paths.py, Path.home(), tempfile), use the fixture users u or you in "
             "tests, and keep personal settings in git-ignored local files",
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

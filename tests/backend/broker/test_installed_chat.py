@@ -8,23 +8,20 @@ Run alone: python -m unittest tests.backend.broker.test_installed_chat
 
 import json
 import os
-import sys
 import threading
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.broker import lifecycle  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.broker import HARDWARE, Denied  # noqa: E402
-from backend.broker.installed import ROM_ONLY_TOOLS  # noqa: E402
-from backend.broker.lane import canonical_hash  # noqa: E402
-from backend.hermes import host  # noqa: E402
-from backend.library import game_card, install_build, layout, release  # noqa: E402
-from backend.system import paths  # noqa: E402
-from tests.backend.broker.bare import EngineStub, bare_broker  # noqa: E402
-from tests.support import isolated_home, make_installed_game, make_library_game, make_rom  # noqa: E402
+from backend.broker import lifecycle
+from backend.broker.broker import HARDWARE, Denied
+from backend.broker.installed import ROM_ONLY_TOOLS
+from backend.broker.lane import canonical_hash
+from backend.hermes import host
+from backend.library import game_card, install_build, layout, release
+from backend.system import paths
+from tests.backend.broker.bare import EngineStub, bare_broker
+from tests.support import isolated_home, make_installed_game, make_library_game, make_rom
 
 PINNED = json.loads(paths.PINNED_TOOLS.read_text())["tools"]
 READ_ONLY = frozenset(t["name"] for t in PINNED if t.get("annotations", {}).get("readOnlyHint"))
@@ -241,7 +238,3 @@ class RemixOfImportedSource(Base):
         self.remix(allowed=True)
         self.assertTrue(self.call("st-remix", "rom_build")["ok"])
         self.refused("INSTALLED_PLAYS_ROM", "st-remix", "web_build")
-
-
-if __name__ == "__main__":
-    unittest.main()

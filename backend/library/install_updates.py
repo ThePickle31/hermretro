@@ -220,7 +220,7 @@ def _batch(handle, roots: list[Path], broadcast, allow_local: bool) -> None:
         with changes_open(), ThreadPoolExecutor(max_workers=AT_ONCE) as pool:
             for root in roots:
                 pool.submit(contextvars.copy_context().run, _check, root, broadcast, allow_local)
-    except Exception:  # noqa: BLE001 - a reset running now: the next page visit checks again
+    except Exception:  # a reset running now: the next page visit checks again
         pass
     finally:
         handle.close()
@@ -236,6 +236,6 @@ def _check(root: Path, broadcast, allow_local: bool) -> None:
         known = entry.get("seen") if isinstance(entry.get("seen"), dict) else None
     try:
         seen = look(root, allow_local=allow_local, known=known)
-    except Exception:  # noqa: BLE001 - an outage, a moved repository: nothing is kept but the attempt
+    except Exception:  # an outage, a moved repository: nothing is kept but the attempt
         return
     observe(root, seen, broadcast=broadcast)

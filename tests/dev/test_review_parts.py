@@ -8,9 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "dev"))
 
-import review_findings as findings  # noqa: E402 - tools/dev goes on sys.path first
-import review_pr  # noqa: E402
-import review_tier as tier  # noqa: E402
+import review_findings as findings
+import review_pr
+import review_tier as tier
 
 
 def changed(*paths: str, lines: int = 1) -> list:
@@ -126,7 +126,3 @@ class Sections(unittest.TestCase):
         body = "## Summary\nS\n\n## Review\nUnder review.\n\n## Notes\nN\n"
         new = review_pr.replace_section(body, "Review", "x")
         self.assertEqual(new, "## Summary\nS\n\n## Review\nx\n\n## Notes\nN\n")
-
-
-if __name__ == "__main__":
-    unittest.main()

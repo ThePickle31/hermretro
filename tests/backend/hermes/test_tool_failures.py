@@ -6,20 +6,17 @@ Run alone: python -m unittest tests.backend.hermes.test_tool_failures
 
 import json
 import os
-import sys
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.broker import BrokerRestarting, BrokerUnavailable, OtherCopyBusy  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.client import LEGACY_BUSY  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import contracts  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes.tool_args import tool_error  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import FakeBrokerClient, isolated_home  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker import BrokerRestarting, BrokerUnavailable, OtherCopyBusy
+from backend.broker.client import LEGACY_BUSY
+from backend.hermes import contracts
+from backend.hermes import host as hermes_host
+from backend.hermes.tool_args import tool_error
+from backend.system import paths
+from tests.support import FakeBrokerClient, isolated_home
 
 
 class OtherCopyOfThePlugin(unittest.TestCase):
@@ -207,7 +204,3 @@ class NewGameFolders(unittest.TestCase):
         (games / "Cat Game 2").mkdir()
         os.symlink(games / "nowhere", games / "Cat Game 3")  # even a dangling link takes the name
         self.assertEqual(contracts.default_destination("Cat Game"), str(games / "Cat Game 4"))
-
-
-if __name__ == "__main__":
-    unittest.main()

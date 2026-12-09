@@ -11,8 +11,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
 
-import hermes_api_check  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import api as hermes_api  # noqa: E402 - the repository root goes on sys.path first
+import hermes_api_check
+from backend.hermes import api as hermes_api
 
 
 def importer(broken: dict):
@@ -55,7 +55,3 @@ class HermesApiCheck(unittest.TestCase):
         self.assertIn("this Hermes lacks: hermes_cli.config.load_config_readonly", err)
         with mock.patch.object(hermes_api, "missing", return_value=[]):
             self.assertEqual(run(importer({}))[0], 0)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -6,13 +6,9 @@ Run alone: python -m unittest tests.backend.library.test_install_update
 """
 
 import json
-import sys
 import threading
-import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import (
     install_git,
@@ -24,9 +20,9 @@ from backend.library import (
     layout,
     release,
     shelf,
-)  # noqa: E402
-from tests.backend.library.test_installs import Base  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import git, make_game_repo  # noqa: E402
+)
+from tests.backend.library.test_installs import Base
+from tests.support import git, make_game_repo
 
 
 class Choosing(Base):
@@ -192,7 +188,3 @@ class Keeping(Base):
             install_updates.update_info(root), {"available": True, "version": "0.1.0", "remoteVersion": "0.2.0"}
         )
         self.assertFalse((root / "build" / "game.gbc").exists())
-
-
-if __name__ == "__main__":
-    unittest.main()

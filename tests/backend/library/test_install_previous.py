@@ -7,19 +7,15 @@ Run alone: python -m unittest tests.backend.library.test_install_previous
 
 import hashlib
 import os
-import sys
-import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.library import install_previous, install_swap, install_updates, installs, layout, release, shelf  # noqa: E402
-from backend.library.freshness import source_digest  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import capture_lock  # noqa: E402
-from tests.backend.library.swap_fixture import files_everywhere  # noqa: E402
-from tests.backend.library.test_installs import Base  # noqa: E402
-from tests.support import make_game_repo  # noqa: E402
+from backend.library import install_previous, install_swap, install_updates, installs, layout, release, shelf
+from backend.library.freshness import source_digest
+from backend.system import capture_lock
+from tests.backend.library.swap_fixture import files_everywhere
+from tests.backend.library.test_installs import Base
+from tests.support import make_game_repo
 
 
 class GoingBack(Base):
@@ -144,7 +140,3 @@ class GoingBack(Base):
 
     def rom_sha(self, root):
         return hashlib.sha256((Path(root) / "build" / "game.gbc").read_bytes()).hexdigest()
-
-
-if __name__ == "__main__":
-    unittest.main()

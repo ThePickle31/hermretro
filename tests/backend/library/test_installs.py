@@ -7,21 +7,18 @@ Run alone: python -m unittest tests.backend.library.test_installs
 import hashlib
 import json
 import os
-import sys
 import threading
 import unittest
 import zlib
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.library import install_build, install_swap, install_updates, installs, layout, ownership, release  # noqa: E402 - the repository root goes on sys.path first
-from backend.library.games import Registry  # noqa: E402
+from backend.library import install_build, install_swap, install_updates, installs, layout, ownership, release
+from backend.library.games import Registry
 from backend.library.install_source import SourceError
-from backend.library.installs import InstallError  # noqa: E402
-from backend.system import paths  # noqa: E402
-from tests.support import (  # noqa: E402 - the repository root goes on sys.path first
+from backend.library.installs import InstallError
+from backend.system import paths
+from tests.support import (
     commit_all,
     git,
     isolated_home,
@@ -529,7 +526,3 @@ class Updating(Base):
         self.assertEqual(
             (Path(installed["root"]).name, self.visible()), ("Space Game (1)", ["Space Game", "Space Game (1)"])
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

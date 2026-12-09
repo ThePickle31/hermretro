@@ -4,19 +4,15 @@
 Run alone: python -m unittest tests.backend.library.test_install_conflict
 """
 
-import sys
-import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.library import deletion, game_card, install_conflict, installs, layout, release  # noqa: E402 - the repository root goes on sys.path first
-from backend.library.install_conflict import Conflict  # noqa: E402
-from backend.library.installs import InstallError  # noqa: E402
-from backend.library.project import game_id  # noqa: E402
-from backend.system import paths  # noqa: E402
-from tests.backend.library.delete_case import DeleteCase  # noqa: E402
-from tests.support import make_game_repo  # noqa: E402
+from backend.library import deletion, game_card, install_conflict, installs, layout, release
+from backend.library.install_conflict import Conflict
+from backend.library.installs import InstallError
+from backend.library.project import game_id
+from backend.system import paths
+from tests.backend.library.delete_case import DeleteCase
+from tests.support import make_game_repo
 
 
 class ConflictCase(DeleteCase):
@@ -174,7 +170,3 @@ class Comparing(DeleteCase):
             install_conflict.changes(old, new),
             {"deleted": ["notes.md", "project/"], "replaced": ["game.json"], "added": ["LICENSE", "build/web/"]},
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -1,13 +1,9 @@
 """backend/system/events.py: owners emit, other features listen; a failing listener never breaks the emitter."""
 
-import sys
 import unittest
-from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.system import events  # noqa: E402 - the repository root goes on sys.path first
+from backend.system import events
 
 
 class Events(unittest.TestCase):
@@ -35,7 +31,3 @@ class Events(unittest.TestCase):
     def test_the_first_emit_loads_every_features_listeners(self):
         events.emit("test.nobody_listens")
         self.assertIn("library.build_reported", events._listeners)  # backend/assets/listeners.py
-
-
-if __name__ == "__main__":
-    unittest.main()

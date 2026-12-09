@@ -3,17 +3,13 @@
 never a ROM path from the page. The broker is a fake: no device is reached."""
 
 import os
-import sys
 import unittest
 from contextlib import nullcontext
-from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import device_rpcs, layout  # noqa: E402
-from tests.support import isolated_home, make_installed_game, make_rom  # noqa: E402
+from backend.hermes import host as hermes_host
+from backend.library import device_rpcs, layout
+from tests.support import isolated_home, make_installed_game, make_rom
 
 
 class DeviceInstall(unittest.TestCase):
@@ -88,7 +84,3 @@ class DeviceInstall(unittest.TestCase):
             with self.subTest(params):
                 self.assertEqual(self.call(params)["code"], "BAD_PARAMS")
         self.assertEqual(self.asked, [])
-
-
-if __name__ == "__main__":
-    unittest.main()

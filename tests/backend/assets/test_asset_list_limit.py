@@ -84,7 +84,3 @@ class AssetListLimit(unittest.TestCase):
         answer = assets_rpcs.rpc_assets(None)({"root": str(alias)})
         self.assertTrue(answer["ok"], answer)
         self.assertEqual([item["relative"] for item in answer["assets"]], ["cover.png", "assets/sprites/image000.png"])
-
-
-if __name__ == "__main__":
-    unittest.main()

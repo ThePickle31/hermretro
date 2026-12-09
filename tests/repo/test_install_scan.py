@@ -30,7 +30,3 @@ class InstallScanTests(unittest.TestCase):
                 continue
             offenders += [f"{rel}:{n}" for n, line in enumerate(text.splitlines(), 1) if PROC_ACCESS.search(line)]
         self.assertEqual(offenders, [])
-
-
-if __name__ == "__main__":
-    unittest.main()

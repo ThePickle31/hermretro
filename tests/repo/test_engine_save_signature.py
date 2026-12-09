@@ -188,7 +188,3 @@ class CompiledCli(NodeScripts):
             re.findall(r"grep -q '([^']+)' \"\$setup_vendor/out/cli/buildWorker.js\"", shell), [self.marker()]
         )
         self.assertIn('if [[ ! -f "$setup_cli" ]] || ! cli_worker_current; then', shell)
-
-
-if __name__ == "__main__":
-    unittest.main()

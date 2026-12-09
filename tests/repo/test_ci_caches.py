@@ -12,7 +12,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
 
-import caches  # noqa: E402 - tools/ci/caches.py is imported from its own folder
+import caches
 
 DEV = "refs/heads/dev"
 LINUX = "toolchain-v1-Linux-X64-" + "a" * 64
@@ -118,7 +118,3 @@ class Main(unittest.TestCase):
             code = caches.main(["prune", "--dry-run", "--repository", "owner/name"])
         self.assertEqual(code, 1)
         self.assertIn("gh failed: HTTP 502\nFIX: run it again when GitHub answers", errors.getvalue())
-
-
-if __name__ == "__main__":
-    unittest.main()

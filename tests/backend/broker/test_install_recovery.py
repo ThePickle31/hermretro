@@ -328,7 +328,3 @@ class McpCancellation(unittest.TestCase):
         with self.assertRaisesRegex(Exception, "outcome unknown"):
             engine.request("tools/call", {}, timeout=0.05, cancel=threading.Event())
         self.assertEqual(engine._unanswered, {1}, "a timed-out request stays unconfirmed until the engine answers")
-
-
-if __name__ == "__main__":
-    unittest.main()

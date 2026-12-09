@@ -36,7 +36,3 @@ class LibraryGameFixture(unittest.TestCase):
         root, _fresh, _complete, _game = self.state("No Rom", built=False)
         self.assertFalse((root / "build" / "game.gbc").exists())
         self.assertTrue((root / "build" / "web" / "index.html").is_file())
-
-
-if __name__ == "__main__":
-    unittest.main()
