@@ -1,14 +1,4 @@
-"""The emulator's device skins: one folder each, ``player/skins/<id>/``, holding ``skin.webp`` (or ``skin.png``) and,
-optionally, ``skin.json``.
-
-The JSON names the skin and its colours: ``{"name": "Nous Black", "edition": "Hermes Edition", "background":
-"#15171c", "ink": "#e6edf3", "order": 1}``, every field optional. ``background`` is the page behind the handheld
-and the swatch, ``ink`` the text on it, ``order`` its place in the lists (then the id); the first skin is the
-default. They are every finish the player has: its colour rail lists them in place of the engine's own list, and
-the Build page's player menu from the ``player`` RPC. A skin may take one of the engine's ids (``cloud``,
-``supply-co``): the engine's player keys a few things on them, such as the lower screen of a ``transparent-`` shell.
-Standard library only.
-"""
+"""The emulator's device skins, bundled and the user's own; the hermretro-dev-skins skill says what a skin holds."""
 
 from __future__ import annotations
 
@@ -30,7 +20,7 @@ DEFAULTS = {"edition": "", "background": "#15171c", "ink": "#e6edf3", "order": 1
 
 
 def _text(value) -> str | None:
-    """A JSON string field as text the player can serve, or None."""
+    """Text the player can serve, or None."""
     if not isinstance(value, str) or not value.strip():
         return None
     try:
@@ -41,7 +31,6 @@ def _text(value) -> str | None:
 
 
 def _read(folder: Path, *, personal: bool) -> dict | None:
-    """One skin from its folder, or None (logged) when it cannot be used."""
     skin_id = folder.name
     problem = (
         "a skin's folder is lower-case letters, digits and dashes (at most 40)"
@@ -105,18 +94,16 @@ def skins() -> list[dict]:
 
 
 def default_skin() -> str:
-    """The first skin's id (the one a player starts in), or "" when there is none."""
+    """The skin a player starts in, or "" when there is none."""
     listed = skins()
     return listed[0]["id"] if listed else ""
 
 
 def image_for(skin_id: str) -> Path | None:
-    """The image of skin ``skin_id``, or None."""
     return next((skin["image"] for skin in skins() if skin["id"] == skin_id), None)
 
 
 def page_skins() -> list[dict]:
-    """The skins as the page's player menu shows them: ``{id, name, swatch}``."""
     return [{"id": skin["id"], "name": skin["name"], "swatch": skin["background"]} for skin in skins()]
 
 

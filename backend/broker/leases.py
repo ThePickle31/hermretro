@@ -1,18 +1,10 @@
-"""Recovering the engine's recording-access lease after its owner died. Stdlib only.
+"""Recovering the engine's recording-access lease after its owner died.
 
-The engine guards each project's recordings and emulator with ``artifacts/.recording-access/lease.json``
-(``{"schemaVersion":1,"pid":…,"token":…}``), created exclusively by the engine process that opens the
-emulator and removed when it closes. The engine never takes a lease over and never checks whether the
-owner is alive (its diagnostic says ``processLiveness: "unobserved"``, ``recoveryAuthorized: false``):
-that decision belongs to the host. A worker killed with SIGKILL (a gateway restart, the OOM killer, a
-crash, power loss) therefore leaves a lease that blocks the project's emulator forever.
-
-``reclaim_stale`` makes that decision for the broker. It removes a lease only when it can prove the
-owner is gone: no such process, or a process that started after the lease was written (the pid was
-reused). A lease held by one of the broker's own live workers, by a process of another user, or by a
-live process that could be its owner (for example another client such as the Codex plugin) is left
-alone. The file must look exactly like an engine lease and must not change between the check and the
-removal.
+The engine never takes a lease over and never checks whether its owner is alive: that decision belongs to the host.
+A worker killed with SIGKILL (a gateway restart, the OOM killer, a crash, power loss) therefore leaves a lease that
+blocks the project's emulator forever. A lease is removed only when its owner is provably gone: no such process, or a
+process that started after the lease was written (the pid was reused). The file must look exactly like an engine lease
+and must not change between the check and the removal.
 """
 
 from __future__ import annotations
@@ -33,7 +25,6 @@ _SLACK = 2.0  # seconds of clock and filesystem timestamp slack when comparing s
 
 
 def is_lease_conflict(result: dict) -> bool:
-    """True for the engine's refusal to create a lease because one already exists."""
     structured = result.get("structuredContent") if isinstance(result, dict) else None
     failure = structured.get("recordingAccessFailure") if isinstance(structured, dict) else None
     return (
@@ -44,7 +35,7 @@ def is_lease_conflict(result: dict) -> bool:
 
 
 def _read(path: Path) -> tuple[os.stat_result, bytes, dict]:
-    """The lease's stat, bytes and record, or ValueError when it is not exactly an engine lease."""
+    """ValueError when it is not exactly an engine lease."""
     st = os.lstat(path)
     if (
         not stat.S_ISREG(st.st_mode)
@@ -74,7 +65,6 @@ def _read(path: Path) -> tuple[os.stat_result, bytes, dict]:
 
 
 def process_start(pid: int) -> float | None:
-    """Wall-clock start time of a process, or None when it cannot be read."""
     if platform.system() == "Linux":
         try:
             fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
@@ -122,7 +112,7 @@ def owner_state(pid: int, lease_mtime: float, own_groups: set[int]) -> str:
 
 
 def reclaim_stale(project_root: str | os.PathLike, own_groups: set[int]) -> dict:
-    """Remove the project's recording lease if its owner is provably gone. Never raises."""
+    """Never raises."""
     path = Path(project_root) / LEASE
     try:
         st, raw, record = _read(path)

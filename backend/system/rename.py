@@ -1,12 +1,10 @@
-"""Directory publication with the filesystem's no-replace guarantee on Linux and macOS."""
-
 import ctypes
 import os
 import sys
 
 
 def rename_unoccupied(source: str, target: str, *, source_dir: int, target_dir: int) -> None:
-    """Rename relative to open directories. An empty destination directory also counts as occupied."""
+    """An empty destination directory also counts as occupied."""
     libc = ctypes.CDLL(None, use_errno=True)
     if sys.platform == "darwin":
         rename, flag = libc.renameatx_np, 0x4  # RENAME_EXCL

@@ -1,5 +1,4 @@
-"""Locations and environment discovery. Stdlib only; Hermes is consulted only through hermes_home.py, which the
-Hermes layer fills in (backend.system never imports backend.hermes)."""
+"""Locations and environment discovery. Hermes is consulted only through hermes_home.py."""
 
 from __future__ import annotations
 
@@ -31,8 +30,7 @@ VERSION_LINE = r"^version:[ \t]*[\"']?([0-9]+\.[0-9]+\.[0-9]+)[\"']?[ \t]*(?:#.*
 
 
 def _manifest_version(manifest: Path) -> str:
-    """The plugin's version, from ``plugin.yaml`` (its only home; a release changes it there and nowhere else).
-    Read with a pattern rather than a YAML library: the broker runs on the standard library alone."""
+    """Read with a pattern rather than a YAML library: the broker runs on the standard library alone."""
     match = re.search(VERSION_LINE, manifest.read_text(encoding="utf-8"), re.MULTILINE)
     if not match:
         raise RuntimeError(f"{manifest} has no x.y.z version line")
@@ -44,8 +42,7 @@ ENGINE_ROOT = PLUGIN_ROOT / "engine"
 
 
 def engine_version(package: Path) -> str | None:
-    """The bundled engine's version, from its ``package.json`` (its only home: the engine's server reports the same
-    one). None when it cannot be read: that engine fails its manifest check too, so nothing is prepared or started."""
+    """None when it cannot be read: that engine fails its manifest check too, so nothing is prepared or started."""
     try:
         version = json.loads(package.read_text(encoding="utf-8"))["version"]
     except (OSError, ValueError, KeyError, TypeError):
@@ -54,10 +51,9 @@ def engine_version(package: Path) -> str | None:
 
 
 ENGINE_VERSION = engine_version(ENGINE_ROOT / "package.json")
-# The emulator's device skins, one folder each (backend/player/skins.py); the engine reads its device art from here too.
+# The engine reads its device art from here too.
 SKINS_DIR = PLUGIN_ROOT / "player" / "skins"
-# What this plugin pinned for the engine it ships: its tool contracts and the hash of every engine file. It is part
-# of the record of the engine, not of the engine: the manifest and the prepared copy leave it out (engine_tree.engine_entries).
+# The record of the engine, not part of it: the manifest and the prepared copy leave it out.
 ENGINE_PINS = ENGINE_ROOT / "contract"
 PINNED_TOOLS = ENGINE_PINS / "tools.json"
 ENGINE_MANIFEST = ENGINE_PINS / "manifest.json"
@@ -67,10 +63,9 @@ SOCKET_PATH_LIMIT = 100
 
 
 def _hermes_root() -> Path:
-    """The Hermes home that holds every profile (``~/.hermes`` by default), even when this process runs
-    in a profile. Asks Hermes when the Hermes layer has said how (hermes_home.py). The fallback (tests, CI,
-    tools run outside Hermes) covers the plain cases only; the broker never relies on it, because the client
-    hands it ``HERMRETRO_HOME``."""
+    """The home that holds every profile, even when this process runs in a profile. The fallback (tests, CI, tools
+    run outside Hermes) covers the plain cases only; the broker never relies on it: the client hands it
+    ``HERMRETRO_HOME``."""
     asked = hermes_home.asked()
     if asked is not None:
         return asked
@@ -82,10 +77,8 @@ def _hermes_root() -> Path:
 
 
 def hermretro_home() -> Path:
-    """The one folder holding everything hermretro keeps per user, shared by every profile:
-    ``<Hermes home>/hermretro`` with ``games/``, ``library/``, ``.cache/`` (toolchain and prepared engine,
-    re-downloadable) and ``run/`` (the broker). Removing or updating the plugin leaves it in place.
-    ``HERMRETRO_HOME`` overrides it; the client passes it on to the broker, whose environment is minimal."""
+    """Shared by every profile; removing or updating the plugin leaves it in place. The client passes
+    ``HERMRETRO_HOME`` on to the broker, whose environment is minimal."""
     override = os.environ.get("HERMRETRO_HOME", "").strip()
     # Absolute, so the gateway and the broker (which runs from the plugin folder) agree on a relative value.
     return Path(override).expanduser().absolute() if override else _hermes_root() / PLUGIN_ID
@@ -96,8 +89,7 @@ DEPS_ROOT = Path(os.environ.get("HERMRETRO_DEPS_ROOT") or hermretro_home() / ".c
 
 
 def engine_identity() -> str:
-    """The bundled engine's identity as its files say now: its version and the start of its manifest's digest, so an
-    edited engine is a new identity. ENGINE_IDENTITY is the one this process loaded."""
+    """As the files say now, so an edited engine is a new identity. ENGINE_IDENTITY is the one this process loaded."""
     return _identity(engine_version(ENGINE_ROOT / "package.json"), _read_manifest())
 
 
@@ -126,16 +118,13 @@ DEVICE_CLI_RECEIPT = DEPS_ROOT / f"device-cli-{ENGINE_IDENTITY}.json"
 # ModRetro's proprietary CLI, packed for all platforms. A distributable build of the plugin leaves
 # these two out; setup then fetches the CLI for one platform from ModRetro (see provision.py).
 VENDOR_ARCHIVES = ("third-party/chromatic-cli/executables-v2.br", "third-party/chromatic-cli/notices.br")
-# The engine's ffmpeg builds for capturing a real Chromatic's video on Linux (LGPL, built from a patched
-# source that is not public, so this plugin does not ship them). Without them Linux device capture
-# says it is unavailable; everything else, and capture on macOS, is unaffected.
+# The engine's Linux device capture builds: LGPL from a patched source that is not public, so this plugin does not
+# ship them, and Linux device capture says it is unavailable.
 CAPTURE_FFMPEG = ("native/capture/linux/x64/ffmpeg", "native/capture/linux/arm64/ffmpeg")
 
 
 def write_json_atomic(path: Path, data, indent: int = 2) -> None:
-    """Write ``data`` as JSON (``indent``, a final newline) so a reader in another process sees the old file or the
-    new one, never half of it: a temp file beside ``path`` (same folder, so same file system), then ``os.replace``.
-    For state a listener or a tool keeps for other processes; the folder must exist."""
+    """A reader in another process sees the old file or the new one, never half of it. The folder must exist."""
     path = Path(path)
     temporary = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     try:
@@ -146,9 +135,7 @@ def write_json_atomic(path: Path, data, indent: int = 2) -> None:
 
 
 def default_runtime_dir() -> Path:
-    """Where ``runtime_dir`` lives, without creating it: ``<hermretro home>/run``. When that would make the
-    socket path too long for the system (a deep home folder), a short per-user folder under ``/tmp``.
-    Never ``TMPDIR``: processes see different values of it and would elect two brokers."""
+    """Without creating it. Never ``TMPDIR``: processes see different values of it and would elect two brokers."""
     override = os.environ.get("HERMRETRO_RUNTIME_DIR")
     if override:
         return Path(override)
@@ -159,8 +146,7 @@ def default_runtime_dir() -> Path:
 
 
 def runtime_dir() -> Path:
-    """User-only directory for the broker socket, token, lock and trace. Refuses a folder that is a link
-    or belongs to another user (the short fallback lives in the shared ``/tmp``)."""
+    """Refuses a folder that is a link or another user's: the short fallback lives in the shared ``/tmp``."""
     base = default_runtime_dir()
     base.mkdir(mode=0o700, parents=True, exist_ok=True)
     info = base.lstat()
@@ -174,14 +160,13 @@ def runtime_dir() -> Path:
 
 
 def library_dir() -> Path:
-    """The game library (``games.json``, ``thumbs/``): ``<hermretro home>/library``."""
     override = os.environ.get("HERMRETRO_LIBRARY_DIR")
     return Path(override) if override else hermretro_home() / "library"
 
 
 def library_dir_for(state_dir: Path) -> Path:
-    """The library a broker writes: the per-user one for the real broker, and the broker's own state
-    directory for any other (tests, acceptance runs), so scratch projects never reach the user's shelf."""
+    """The broker's own state directory for any broker but the real one (tests, acceptance runs), so scratch
+    projects never reach the user's shelf."""
     try:
         same = Path(state_dir).resolve() == default_runtime_dir().resolve()
     except OSError:
@@ -190,20 +175,16 @@ def library_dir_for(state_dir: Path) -> Path:
 
 
 def device_dir() -> Path:
-    """What this computer knows of the games it put on a Chromatic (``library.device_records``): ``<hermretro
-    home>/device``."""
     return hermretro_home() / "device"
 
 
 def device_dir_for(state_dir: Path) -> Path:
-    """The device records a broker writes: the per-user ones for the real broker, the broker's own state directory's
-    for any other (tests, acceptance runs), as ``library_dir_for``."""
+    """As ``library_dir_for``."""
     return device_dir() if library_dir_for(state_dir) == library_dir() else Path(state_dir) / "device"
 
 
 def games_dir(create: bool = False) -> Path:
-    """Where new games are made: ``<hermretro home>/games``. ``HERMRETRO_GAMES_DIR`` overrides it.
-    Created on demand, because the engine only creates a project under an existing parent."""
+    """Created on demand: the engine only creates a project under an existing parent."""
     override = os.environ.get("HERMRETRO_GAMES_DIR")
     folder = Path(override).expanduser() if override else hermretro_home() / "games"
     if create:
@@ -212,14 +193,12 @@ def games_dir(create: bool = False) -> Path:
 
 
 def benchmark_dir() -> Path:
-    """Where the benchmark keeps its prompts, lineups and batches: ``<hermretro home>/benchmark``."""
     return hermretro_home() / "benchmark"
 
 
 def in_benchmark(path) -> bool:
-    """Whether ``path`` is the benchmark's folder or inside it: a benchmark's game is never a library game. Decided
-    by the folders' identity (device and inode of the path's existing ancestors), not by spelling, so another case
-    on a volume that ignores it, or a link into the folder, is still inside."""
+    """Decided by the folders' identity, not by spelling, so another case on a volume that ignores it, or a link into
+    the folder, is still inside."""
     try:
         home = os.stat(benchmark_dir())
     except (OSError, ValueError):
@@ -236,8 +215,7 @@ def in_benchmark(path) -> bool:
 
 
 def benchmark_run_records(game) -> Path | None:
-    """Where a benchmark run keeps the records of its game (its builds, as the library keeps a library game's):
-    ``records/`` beside the run's ``game/``. None for any other folder."""
+    """``records/`` beside the run's ``game/``; None for any other folder."""
     real = Path(os.path.realpath(game))
     try:
         batches = real.parents[2]
@@ -255,7 +233,6 @@ def install_review_dir() -> Path:
 
 
 def setup_root() -> Path:
-    """Where the engine's own setup keeps compilers and emulators: ``<hermretro home>/.cache/toolchain``."""
     override = os.environ.get("GB_STUDIO_SETUP_ROOT")
     return Path(override) if override else DEPS_ROOT / "toolchain"
 
@@ -280,7 +257,7 @@ def _node_stamp(path: str) -> tuple[int, ...] | None:
 
 
 def node_usable(path: str) -> bool:
-    """Whether ``path`` is still an executable file (a broker's Node can be removed under it)."""
+    """A broker's Node can be removed under it."""
     return _node_stamp(path) is not None
 
 
@@ -365,8 +342,8 @@ def find_node() -> dict:
 
 
 def find_command(name: str) -> str | None:
-    """An executable the user installed (``gh``): on PATH, else in the usual install folders, as Node is found (an app
-    started from the Dock or a desktop launcher gets a bare PATH; Apple Silicon Homebrew before Intel's /usr/local)."""
+    """As Node is found: an app started from the Dock or a desktop launcher gets a bare PATH; Apple Silicon Homebrew
+    before Intel's /usr/local."""
     found = shutil.which(name)
     if found:
         return found
@@ -383,10 +360,7 @@ def _recorded() -> dict[str, str]:
 
 @lru_cache(maxsize=1)
 def verify_engine() -> dict:
-    """Compare the bundled engine with its recorded manifest (every file, SHA-256).
-
-    The two packed vendor archives and the Linux capture ffmpeg builds may be absent: that is the
-    distributable form."""
+    """The packed vendor archives and the Linux capture builds may be absent: that is the distributable form."""
     if not (ENGINE_ROOT / "scripts" / "start-mcp.mjs").is_file():
         return {"present": False, "version": None, "verified": False, "detail": "Bundled engine is missing."}
     try:
@@ -408,8 +382,6 @@ def verify_engine() -> dict:
 
 
 def prepared_package_json(target: str, source: Path | None = None) -> bytes:
-    """The prepared copy's package.json: the bundled one (or ``source``, a staged copy of it), naming the CLI build it
-    holds for this computer."""
     package = json.loads((source or ENGINE_ROOT / "package.json").read_text())
     package.pop("bundledChromaticFormat", None)
     package["bundledChromaticTarget"] = target
@@ -417,9 +389,8 @@ def prepared_package_json(target: str, source: Path | None = None) -> bytes:
 
 
 def staged_engine_problems(stage: Path) -> list[str]:
-    """Why a staged copy of the bundled engine (provision._prepare, before the CLI goes in) is not exactly the engine
-    this process loaded, ENGINE_IDENTITY: its files against the manifest that identity names (read once, so an edit
-    meanwhile cannot pass), and its package's version. Empty when it is that engine."""
+    """Why a staged copy is not exactly the engine this process loaded. The manifest is read once, so an edit meanwhile
+    cannot pass."""
     try:
         manifest = json.loads(ENGINE_MANIFEST.read_text())
         if _identity(ENGINE_VERSION, manifest) != ENGINE_IDENTITY:
@@ -442,8 +413,7 @@ def staged_engine_problems(stage: Path) -> list[str]:
 
 
 def verify_prepared_engine() -> dict:
-    """The per-user engine copy: the recorded engine, minus the packed vendor archives, plus exactly
-    the files its receipt lists (vendor CLI for one platform, manifest)."""
+    """The recorded engine, minus the packed vendor archives, plus exactly the files its receipt lists."""
     try:
         receipt = json.loads(DEVICE_CLI_RECEIPT.read_text())
     except (OSError, ValueError):
@@ -487,7 +457,6 @@ def verify_prepared_engine() -> dict:
 
 
 def select_engine() -> dict:
-    """Which engine tree a new worker starts from. The prepared copy wins only when it verifies."""
     prepared = verify_prepared_engine()
     if prepared["verified"]:
         return {"root": PREPARED_ENGINE, "prepared": True, "check": {**verify_engine(), "verified": True, "detail": ""}}
@@ -498,11 +467,9 @@ def select_engine() -> dict:
 
 
 def code_fingerprint() -> str:
-    """Identity of the backend build ON DISK, so a client never talks to a stale broker.
-
-    Read fresh (cached per file stamp) rather than once per process: a gateway that loaded the plugin
-    before its files changed would otherwise keep a stale fingerprint and shut down every broker the
-    new files start, in a loop, until the plugin is reloaded."""
+    """The backend build ON DISK, read fresh (cached per file stamp) rather than once per process: a gateway that
+    loaded the plugin before its files changed would otherwise shut down every broker the new files start, in a loop,
+    until the plugin is reloaded."""
     return loaded_fingerprints()[0]
 
 
@@ -562,8 +529,7 @@ RELEASED_FILES = ("../plugin.yaml",)
 
 
 def backend_sources(folder: Path) -> list[tuple[str, Path]]:
-    """Every Python file of the backend, sub-packages included, as (posix path relative to folder, path),
-    sorted. Caches are skipped; a change to any other file must retire a running broker."""
+    """A change to any backend Python source outside ``__pycache__`` must retire a running broker."""
     return sorted(
         (path.relative_to(folder).as_posix(), path)
         for path in folder.rglob("*.py")

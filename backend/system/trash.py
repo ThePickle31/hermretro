@@ -1,28 +1,13 @@
-"""The system trash: where Delete puts a game's files, so nothing it removes is gone for good. Standard library only.
+"""The system trash, Delete's only way to remove a game. No put-back here: the system's own (Finder's Put Back, a file
+manager's Restore) reads what this leaves.
 
-    destination(path)   {ok: True, trash} where the path would go, or {ok: False, code: "NO_TRASH", error} why not;
-                        it makes nothing: a trash folder not there yet only needs a folder it can be made in
-    move(path)          move it there: the path it now has; ``TrashError`` (``NO_TRASH``, ``TRASH_FAILED``) if not
+Linux follows the freedesktop Trash specification (sections 5 and 6). Every trash directory used, the home trash too,
+is one the user owns that no one else may write to, reached without following a link: a disk that cannot keep an owner
+and a mode (exFAT) has no usable trash. The name is reserved first (``info/<name>.trashinfo``, created exclusively),
+then the path is renamed onto a placeholder made for it, which is all a rename may replace. Only a rename, never a copy.
 
-There is no put-back here: the system's own (Finder's Put Back, a file manager's Restore) reads what this leaves.
-
-**Linux**, the freedesktop Trash specification (sections 5 and 6):
-- the home trash ``$XDG_DATA_HOME/Trash`` (``~/.local/share/Trash``) for a path on its disk; otherwise, on the
-  path's disk (its top directory ``$topdir``), ``$topdir/.Trash/$uid`` when ``$topdir/.Trash`` is a real directory with
-  the sticky bit, else ``$topdir/.Trash-$uid``;
-- every trash directory used, the home trash too, and its ``info/`` and ``files/``, is a directory the user owns that
-  no one else may write to (made with mode 0700; a desktop's own home trash is often 0755), reached without following a
-  link (one that is not falls back to ``.Trash-$uid``; a disk that cannot keep an owner and a mode, exFAT, has no
-  usable trash);
-- the name is reserved first: ``info/<name>.trashinfo`` is created exclusively (``Path=`` percent-encoded, relative to
-  ``$topdir`` in a top directory's trash; ``DeletionDate=`` in local time), then the path is renamed onto a
-  placeholder made for it at ``files/<name>`` (an empty folder, or an empty file), which is all a rename may replace.
-  A clash on either name takes the next name; a failed rename removes both, and the error names what of them could not
-  be removed (empty, safe to delete). Only a rename, never a copy.
-
-**macOS**, ``NSFileManager``'s ``trashItemAtURL:resultingItemURL:error:`` through ``ctypes`` (libobjc and Foundation):
-each volume's trash and Finder's Put Back are the system's. Each ``objc_msgSend`` is cast to its exact signature, the
-same on arm64 and x86_64. A failure says what the system said and never counts the path as moved.
+macOS uses ``NSFileManager`` through ``ctypes``; each ``objc_msgSend`` is cast to its exact signature, the same on
+arm64 and x86_64.
 """
 
 from __future__ import annotations
@@ -40,8 +25,6 @@ NAMES = 1000  # the names tried in one trash before a move gives up
 
 
 class TrashError(Exception):
-    """A path that was not moved to the trash: ``code`` (``NO_TRASH``, ``TRASH_FAILED``) and why."""
-
     def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code
@@ -49,8 +32,7 @@ class TrashError(Exception):
 
 
 def destination(path: Path) -> dict:
-    """Where ``path`` would go: ``{ok: True, trash}``, or ``{ok: False, code: "NO_TRASH", error}``. Changes nothing:
-    a trash folder not made yet is checked by the folder it would be made in."""
+    """Changes nothing: a trash folder not made yet is checked by the folder it would be made in."""
     try:
         return {"ok": True, "trash": str(_system().destination(Path(path)))}
     except TrashError as error:
@@ -58,15 +40,12 @@ def destination(path: Path) -> dict:
 
 
 def move(path: Path) -> Path:
-    """Move ``path`` (a folder or a file, never followed through a link) to the trash; the path it now has."""
+    """Never followed through a link; answers the path it now has."""
     return _system().move(Path(path))
 
 
 def _system():
     return Mac if sys.platform == "darwin" else Freedesktop
-
-
-# -- Linux: the freedesktop Trash specification --------------------------------------------------------
 
 
 class Freedesktop:
@@ -95,7 +74,7 @@ class Freedesktop:
                 name = path.name if number == 1 else f"{path.name}.{number}"
                 try:
                     taken = _take_name(info_fd, files_fd, name, record, folder, left)
-                except OSError as error:  # a full disk, say: what it reserved is gone again, or named
+                except OSError as error:
                     raise _failed(path, error, trash, left) from error
                 if left:
                     raise _failed(path, None, trash, left)
@@ -115,7 +94,7 @@ class Freedesktop:
 
     @classmethod
     def _trash_for(cls, path: Path, *, make: bool) -> tuple[Path, Path | None]:
-        """``(the trash directory, its top directory or None for the home trash)``, checked, and made when ``make``."""
+        """The top directory is None for the home trash."""
         try:
             device = os.lstat(path).st_dev
         except OSError as error:
@@ -166,9 +145,6 @@ def _device(path: Path) -> int | None:
 
 
 def _usable(trash: Path, *, make: bool) -> Path:
-    """``trash`` with its ``info/`` and ``files/``, each a directory the user owns that no group or other user may
-    write to, reached without a link; ``NO_TRASH`` naming the first that is not. One missing is made (mode 0700) when
-    ``make``; else the folder it would be made in must be one the user may write in."""
     for folder in (trash, trash / "info", trash / "files"):
         if not os.path.lexists(folder) and not make:
             parent = _existing(folder)
@@ -193,7 +169,6 @@ def _usable(trash: Path, *, make: bool) -> Path:
 
 
 def _open_dir(folder: Path) -> int:
-    """A descriptor of ``folder``, opened without following a link."""
     try:
         return os.open(folder, os.O_RDONLY | os.O_DIRECTORY | getattr(os, "O_NOFOLLOW", 0))
     except OSError as error:
@@ -208,7 +183,6 @@ def _trash_info(path: Path, topdir: Path | None) -> bytes:
 
 
 def _failed(path: Path, error: OSError | None, trash: Path, left: list) -> TrashError:
-    """``TRASH_FAILED`` for ``path``: the system's reason, and what of the reservation stayed in the trash."""
     why = f" ({error.strerror})" if error is not None else ""
     stayed = f" Left empty in the trash: {', '.join(str(trash / entry) for entry in left)}." if left else ""
     return TrashError("TRASH_FAILED", f"{path} could not be moved to the trash{why}.{stayed}")
@@ -279,14 +253,12 @@ def _remove_placeholder(files_fd: int, name: str, folder: bool, left: list) -> N
         left.append(f"files/{name}")
 
 
-# -- macOS: NSFileManager ---------------------------------------------------------------------------
-
 NS_TRASH_DIRECTORY = 102
 NS_USER_DOMAIN_MASK = 1
 
 
 class Mac:
-    foundation = None  # the Foundation calls (``_Foundation``), made on first use; a test puts its own here
+    foundation = None  # made on first use; a test puts its own here
 
     @classmethod
     def _calls(cls):
@@ -296,7 +268,7 @@ class Mac:
 
     @classmethod
     def destination(cls, path: Path) -> Path:
-        found, error = cls._calls().trash_folder(str(path))  # the system's own trash for it, made by no one here
+        found, error = cls._calls().trash_folder(str(path))
         if found is None:
             raise TrashError("NO_TRASH", f"There is no trash for {path} ({error}).")
         return Path(found)
@@ -310,8 +282,6 @@ class Mac:
 
 
 class _Foundation:
-    """``NSFileManager`` through the Objective-C runtime, each message cast to its exact signature."""
-
     def __init__(self):
         self.objc = ctypes.CDLL(ctypes.util.find_library("objc"))
         ctypes.CDLL("/System/Library/Frameworks/Foundation.framework/Foundation")

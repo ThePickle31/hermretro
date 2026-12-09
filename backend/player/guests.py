@@ -1,6 +1,5 @@
-"""Guests: ROMs the player server plays from its own memory, for a game that is not in the library (a benchmark
-run's). A guest has its own 256-bit token, so its frame can name nothing but itself: no library route, no capture,
-no folder. Nothing of it is on disk here, and nothing is read for it after it is admitted."""
+"""ROMs the player server plays from its own memory (README, Guests): a guest's own token lets its frame name nothing
+but itself."""
 
 from __future__ import annotations
 
@@ -23,7 +22,7 @@ from .frame import (
 )
 from .http_response import MIME, PlayerHTTPResponse
 
-# The most guests kept; a cartridge is ``library.MAX_ROM_BYTES`` at most. The oldest goes first.
+# Bounds the memory held: a cartridge is ``library.MAX_ROM_BYTES`` at most.
 MAX_GUESTS = 4
 
 
@@ -32,7 +31,7 @@ class Guest:
     rom: bytes
     sha256: str
     name: str  # ``game.gbc`` or ``game.gb``: what the bundled player's config names it
-    title: str  # what the player shows under its screen
+    title: str
 
     @property
     def pin(self) -> str:
@@ -47,7 +46,6 @@ class Guest:
         return shell_config(self.name)
 
     def build(self) -> dict:
-        """What ``frame.frame_document`` needs of it: the bundled player and these bytes."""
         web = bundled_player()
         return {
             "web": web,
@@ -65,7 +63,6 @@ class Guests:
         self._by_token: dict[str, Guest] = {}
 
     def admit(self, rom: bytes, colour: bool, title: str) -> tuple[str, Guest]:
-        """Keep ``rom`` and answer its fresh token with the guest."""
         if not rom or len(rom) > library.MAX_ROM_BYTES:
             raise PlayerError("That is not a ROM the player can hold.")
         guest = Guest(bytes(rom), digest(rom), "game.gbc" if colour else "game.gb", title)
@@ -87,9 +84,7 @@ class Guests:
 
 
 class GuestRoutes(PlayerHTTPResponse):
-    """What a guest's frame may ask for, GET and HEAD alone: its page, the bundled player's files with a config that
-    names its ROM, those bytes, and the annotation mount (the server's ``_annotation``, with the bundled runtime).
-    Nothing else, and nothing of any game folder."""
+    """GET and HEAD alone, and nothing of any game folder."""
 
     def _guest_get(self, player, guest: Guest, pin: str, rel: str) -> None:
         if pin != guest.pin:

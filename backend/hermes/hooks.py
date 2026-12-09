@@ -1,7 +1,3 @@
-"""The Hermes layer's own hooks: hardware approvals, tracking delegated subagents (whose tool calls some tools
-refuse), and where a chat stands after a context compaction (``chat_state``; the engine tool handler delivers it).
-Other features chain their own hooks onto the same names from their folders."""
-
 from __future__ import annotations
 
 from . import chat_state, host

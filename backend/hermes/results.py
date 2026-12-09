@@ -1,10 +1,6 @@
-"""Encode a broker response as a Hermes tool result without losing what the engine said.
-
-Text is one JSON document: the engine's text, its complete structuredContent, its
-error state, and the saved file of every image (named by its hash). When the active model
-route accepts images inside tool results, the same image bytes are attached so the
-model sees the real pixels; otherwise the saved paths let it look with a vision tool.
-"""
+"""A broker response as a Hermes tool result, without losing what the engine said. When the model route accepts images
+inside tool results, the image bytes are attached so the model sees the real pixels; otherwise the saved paths let it
+look with a vision tool."""
 
 from __future__ import annotations
 
@@ -21,7 +17,6 @@ from .workflow import CHECKPOINT, DELIVER
 
 # Where the chat stands after a context compaction (``chat_state``), carried by the next result.
 CONTEXT_KEY = "hermretroContext"
-# What an agent does about an unexpected failure inside the plugin, whichever tool it came from.
 ADAPTER_ERROR_NEXT_STEP = (
     "This is a fault in hermretro, not in the game. Tell the user what failed; do not retry the same call blindly, "
     "and do not work around it outside the chromatic tools."
@@ -127,8 +122,6 @@ def encode(
         payload["unrenderedContentTypes"] = other
     if response.get("notice"):
         payload["notice"] = response["notice"]
-    # Builds open nothing for the user: the agent shows the game with chromatic_present_game once everything
-    # agreed is in it. The engine's own preview address is not offered; the user plays in the Studio emulator.
     present = (
         CHECKPOINT + DELIVER + " chromatic_present_game takes an optional short note on what to try and "
         "shows the game in the hermretro emulator beside the chat. Do not use desktop_preview or drive_preview for the game. Only if the user says they cannot see "

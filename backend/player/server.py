@@ -1,13 +1,8 @@
-"""Loopback server that runs ModRetro's real web player inside the Studio's sandboxed frame.
+"""Loopback server that runs ModRetro's web player inside the Studio's sandboxed frame.
 
-The engine's own preview server refuses framing and opaque origins on purpose, so the Studio does
-not proxy it. It assembles the same page the way the engine does (``dist/server.js``
-``prepareAnnotations``): the game's GB Studio web export, the engine's player modules
-(``src/web-annotations``), its device artwork and the engine's bootstrap, plus a small frame shim
-(storage, the host annotation API, page commands). The frame's origin is opaque (``null``), so every
+The engine's own preview server refuses framing and opaque origins on purpose, so it is not proxied: this assembles
+the same page the way the engine does (``prepareAnnotations``). The frame's origin is opaque (``null``), so every
 response allows any origin; the random path token is what keeps other pages out.
-
-Stdlib only and no Hermes imports. One server per gateway process, started on first use.
 """
 
 from __future__ import annotations
@@ -85,9 +80,6 @@ class _Generation:
     pin: tuple[str | None, str | None]
     rom_sha: str
     source_revision: str
-
-
-# -- the server ---------------------------------------------------------------------------
 
 
 class _LoopbackHTTPServer(ThreadingHTTPServer):
@@ -199,8 +191,7 @@ def get_server(resolve=None) -> PlayerServer:
 
 
 def guest_url(rom: bytes, colour: bool, title: str = "") -> dict:
-    """``{url, romSha256}`` of a frame that plays ``rom`` (a ``.gbc`` when ``colour``) from the server's memory
-    (``guests.py``) under ``title``: a game that is in no library folder. Raises ``PlayerError``."""
+    """``{url, romSha256}``; raises ``PlayerError``."""
     return get_server().guest_url(rom, colour, title)
 
 
@@ -232,7 +223,6 @@ class _Handler(GuestRoutes):
             # Closed before sending anything: browsers open connections they never use, so only at debug level.
             logger.debug("hermretro player server: a connection from %s closed before its request", self.client_address)
 
-    # -- routing -----------------------------------------------------------------
     def _addressed(self) -> tuple[PlayerServer, list[str], Guest | None] | None:
         """(server, the path's segments, the guest its first one names) or None after refusing a request that is not
         for this machine."""
@@ -442,7 +432,6 @@ class _Handler(GuestRoutes):
         finally:
             self._body_unread = False
 
-    # -- handlers ------------------------------------------------------------------
     def _frame(self, player: PlayerServer, root: Path, identifier: str, direct: dict | None):
         destination = CaptureRoot.inspect(root, identifier)
         if direct is not None:

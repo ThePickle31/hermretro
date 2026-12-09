@@ -39,14 +39,11 @@ def captures_paused():
 
 
 def demo_captures_root() -> Path:
-    """Where the demo's captures go (``<library>/captures/demo``): the demo has no project folder."""
+    """The demo has no project folder."""
     return paths.library_dir()
 
 
 def capture_root(identifier, game_root) -> Path | None:
-    """Where a game's captures live (the folder ``list_captures``/``save_capture`` take as ``root``): the library
-    folder for the demo cartridge (its captures go in ``<library>/captures/demo``), else ``game_root(identifier)``,
-    the project folder (``host._game_root`` on the Hermes side); None for an unknown game."""
     if is_demo(identifier):
         return demo_captures_root()
     return game_root(identifier) if library.valid_id(identifier) else None
@@ -342,7 +339,6 @@ def _sidecar_metadata(directory: int, name: str) -> dict:
 
 
 def list_captures(root: Path, identifier: str) -> list[dict]:
-    """Media files directly in ``<project>/captures/``, newest first."""
     folder = captures_dir(root, identifier)
     found = []
     try:
@@ -376,10 +372,7 @@ def list_captures(root: Path, identifier: str) -> list[dict]:
 
 @contextmanager
 def open_capture(root: Path, identifier: str, cid: str, *, metadata: bool):
-    """Open the current file at the name matching the stable ID, then yield its checked stream.
-
-    A legacy capture with no sidecar yields no metadata stream.
-    """
+    """A capture with no sidecar (made before sidecars) yields no metadata stream."""
     with ExitStack() as files:
         with _read_directory(root, identifier) as directory, os.scandir(directory) as entries:
             for filename, media_type, candidate in _media_entries(entries, identifier):

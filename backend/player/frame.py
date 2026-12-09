@@ -16,15 +16,10 @@ from .assets import annotation_bytes, version_web_assets
 ANNOTATION_MOUNT = "codex-annotations"
 COLOR_KEY = "codex-gb-studio:device-color:v1"
 
-# The built-in demo cartridge: GB Studio's own browser player bundled in ``player/web`` plus
-# ModRetro's ``hello-color`` example ROM, read from the bundled engine. It needs no project, so the
-# Emulator page can always show the real player, even before the user has made a game.
+# The demo cartridge needs no project, so the Emulator page can show the real player before the user has made a game.
 DEMO_ID = "demo"
 DEMO = {"id": DEMO_ID, "title": "Hello Color", "kind": "gbdk", "note": "ModRetro example"}
 DEMO_ROM_PATH = "rom/hello-color.gbc"
-
-
-# -- where the engine's player files are ---------------------------------------------
 
 
 def annotations_dir() -> Path:
@@ -36,24 +31,19 @@ def annotations_dir() -> Path:
 
 
 def device_colors(source: Path) -> bytes | None:
-    """The engine's ``device-colors.js``, the finishes its player view lists, with the plugin's skins
-    (``player/skins/``) in their place, in their order, and no rail places of the engine's own. Without skins, the
-    engine's own module."""
+    """The engine's ``device-colors.js`` with the plugin's skins in place of its finishes, and no rail places of the
+    engine's own. Without skins, the engine's own module."""
     entries = skins.rail_entries()
     if not entries:
         return annotation_bytes(source)
     return f"export const DEVICE_COLORS = [\n{entries}];\nexport const DEVICE_RAIL_ORDER = {{}};\n".encode()
 
 
-# -- the frame page ------------------------------------------------------------------
-
-
-# Runs first in the frame (``player/frame-shim.js``). The frame is sandboxed (allow-scripts, opaque
-# origin), so: storage lives in memory, the player's same-origin fetches are sent as CORS requests to
-# this server, and the host annotation API plus page commands talk to the Studio page through
-# postMessage. ``__DEFAULT_COLOR__`` and ``__COLOR_KEY__`` are filled in here.
+# Runs first in the frame. The frame is sandboxed (allow-scripts, opaque origin), so storage lives in memory, the
+# player's same-origin fetches are sent as CORS requests to this server, and the annotation API and page commands talk
+# to the Studio page through postMessage.
 def frame_shim() -> str:
-    """The shim as an inline ``<script>`` body, read once per file version."""
+    """Read once per file version."""
     source = paths.PLUGIN_ROOT / "player" / "frame-shim.js"
     info = source.stat()
     return _frame_shim(source, info.st_ino, info.st_size, info.st_ctime_ns, info.st_mtime_ns, skins.default_skin())
@@ -139,7 +129,6 @@ def shell_rom_path(relative: str) -> str:
 
 
 def shell_config(relative: str) -> bytes:
-    """The bundled player's ``gbstudio.json`` naming the game's ROM instead of the demo's."""
     config = json.loads((demo_web_dir() / SHELL_CONFIG).read_text(encoding="utf-8"))
     config["rom"] = shell_rom_path(relative)
     config.pop("project", None)
@@ -152,7 +141,6 @@ def _shell_player(web: Path) -> None:
 
 
 def bundled_player() -> Path:
-    """The plugin's own player folder, whole."""
     web = demo_web_dir()
     _shell_player(web)
     return web
@@ -232,7 +220,6 @@ def game_build(root: Path, direct: dict | None = None, *, previous: dict | None 
 
 
 def demo_build() -> dict:
-    """``game_build`` for the demo cartridge: the bundled player and the engine's example ROM."""
     web = demo_web_dir()
     _shell_player(web)
     rom = demo_rom()
@@ -282,10 +269,8 @@ def _titled_document(html: str, title: str) -> str:
 
 
 def frame_document(build: dict, capture_generation: str | None, annotation_path: str) -> bytes:
-    """The game's own ``index.html`` with the shim, the engine bootstrap and the player modules.
-
-    ``capture_generation`` is None for a guest (``guests.py``): its context names no capture saver (the player's
-    screenshots are then browser downloads) and its shim offers nothing that asks Hermes (``data-guest``)."""
+    """``capture_generation`` is None for a guest: its context names no capture saver (the player's screenshots are
+    then browser downloads) and its shim offers nothing that asks Hermes (``data-guest``)."""
     html = (build["web"] / "index.html").read_text(encoding="utf-8")
     if build.get("direct") is not None:
         html = _direct_document(html, build["direct"])

@@ -1,14 +1,10 @@
-"""``chromatic_scene_apply``'s operations file: hermretro's own ``operationsPath`` argument, read here in place of
-inline ``operations`` before the engine sees the call.
+"""``chromatic_scene_apply``'s ``operationsPath``, read here before the engine sees the call: a long batch written
+inline is one huge tool call the model has to produce in a single message; as a file it can be written, checked and
+rewritten like any other.
 
-A long batch written inline is one huge tool call the model has to produce in a single message; as a file it can be
-written, checked and rewritten like any other. The file must be inside the game's project or the chat's Hermes
-scratch folder (``<Hermes home>/cache/scratch``, sent by the gateway as ``policy.scratch_dir``).
-
-Containment is judged by filesystem identity, not by spelling: the folder must be one of the resolved path's
-ancestors (the same device and inode), which holds on case-insensitive and case-sensitive volumes alike. The file is
-then opened from a descriptor of that folder one component at a time, following no links, so a component replaced
-after the check cannot lead outside it, and at most ``MAX_BYTES`` + 1 bytes are read from that same descriptor.
+Containment is judged by filesystem identity, not by spelling, which holds on case-insensitive and case-sensitive
+volumes alike. The file is then opened from a descriptor of that folder one component at a time, following no links,
+so a component replaced after the check cannot lead outside it.
 """
 
 from __future__ import annotations
@@ -33,10 +29,7 @@ _FILE = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
 
 
 def scene_apply_arguments(root: str | None, arguments: dict, scratch: str | None) -> dict:
-    """``arguments`` with ``operationsPath`` replaced by the ``operations`` its file holds: a JSON list of operations,
-    or an object whose ``operations`` is that list. A relative path is read from the project folder. Refuses (code
-    ``OPERATIONS_FILE``) a file outside the project and the scratch folder, a missing, oversized or unreadable one,
-    JSON with non-finite numbers or nested deeper than ``MAX_DEPTH``, and both forms at once."""
+    """A relative path is read from the project folder."""
     if ARGUMENT not in arguments:
         return arguments
     arguments = dict(arguments)
@@ -57,7 +50,6 @@ def scene_apply_arguments(root: str | None, arguments: dict, scratch: str | None
 
 
 def _read_beneath(folders: list[str], path: Path, asked: str) -> bytes:
-    """The first ``MAX_BYTES`` + 1 bytes of ``path``, opened beneath whichever of ``folders`` contains it."""
     for folder in folders:
         try:
             directory = os.open(folder, _FOLDER)
@@ -74,7 +66,6 @@ def _read_beneath(folders: list[str], path: Path, asked: str) -> bytes:
 
 
 def _parts_below(path: Path, folder: os.stat_result) -> tuple[str, ...] | None:
-    """``path``'s components below the ancestor that is ``folder`` itself (same device and inode), or None."""
     for ancestor in path.parents:
         try:
             found = os.stat(ancestor)
@@ -86,7 +77,6 @@ def _parts_below(path: Path, folder: os.stat_result) -> tuple[str, ...] | None:
 
 
 def _open_and_read(directory: int, parts: tuple[str, ...], asked: str) -> bytes:
-    """Walks ``parts`` down from ``directory`` without following a link at any step, then reads the regular file."""
     opened: list[int] = []
     try:
         for part in parts[:-1]:
@@ -138,7 +128,7 @@ def _finite(text: str) -> float:
 
 
 def _depth(value) -> int:
-    """How deeply lists and objects nest in ``value``, counted without recursion."""
+    """Counted without recursion."""
     deepest, pending = 0, [(value, 1)]
     while pending:
         value, depth = pending.pop()

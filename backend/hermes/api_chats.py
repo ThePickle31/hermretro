@@ -1,6 +1,5 @@
-"""A profile's chats in its store: what deleting one reaches and whether Hermes's idle rule refuses it, deleting one
-exact chat, and what one has spent so far. Part of the one door to Hermes (``api.py``, which re-exports these names
-and lists every Hermes name used here in ``USED``): Hermes is imported inside each function, as there."""
+"""A profile's chats in its store. Part of the one door to Hermes (``api.py`` re-exports these and lists every Hermes
+name used here in ``USED``): Hermes is imported inside each function, as there."""
 
 from __future__ import annotations
 
@@ -20,12 +19,9 @@ class ChatDeleteError(Exception):
 
 
 def chat_footprints(profile_home: Path, ids) -> dict[str, dict] | None:
-    """For each session id, what deleting it reaches in the profile's store, read with Hermes's own read-only reader:
-    ``{id: {"absent": True}}`` for an id not in the store, else ``{"targets": [...], "busy": bool}``: the rows
-    Hermes's delete takes (``runtime.delete_footprint``: the id, its conversation's segments, its compression chain
-    both ways and its delegates) and whether any of them has what Hermes's idle rule (``require_idle``) refuses: an
-    admission or a worker not finished, a live turn lease or compression lock (``_guarded``). None when the store
-    cannot be read, or is not a file. A profile with no store has no chats."""
+    """``busy``: whether any row Hermes's delete takes has what its idle rule (``require_idle``) refuses: an admission
+    or a worker not finished, a live turn lease or compression lock. None when the store cannot be read, or is not a
+    file. A profile with no store has no chats."""
     database = Path(profile_home) / "state.db"
     try:
         if not stat.S_ISREG(database.stat().st_mode):
@@ -65,11 +61,8 @@ TOKENS = (
 
 
 def chat_usage(profile_home: Path, session_id: str) -> dict | None:
-    """What one chat has spent so far, as Hermes keeps it (its totals grow as each model call ends), read with Hermes's
-    own read-only reader: ``{tokens: {input, output, cache_read, cache_write, reasoning}, calls, cost: {usd,
-    status}}``, summed over the chat and the sessions Hermes continued it in after a compaction (its compression
-    chain, as Hermes sums a turn's usage). A cost Hermes could not price (status ``unknown``: it stores 0 for it), or
-    has not reported yet (a session before its first model call ends), is None. None when the chat is not in the profile's store or the store cannot be read."""
+    """Summed over the chat's compression chain, as Hermes sums a turn's usage. A cost Hermes could not price (status
+    ``unknown``: it stores 0 for it), or has not reported yet, is None."""
     database = Path(profile_home) / "state.db"
     if not database.is_file():
         return None
@@ -118,9 +111,7 @@ def _guarded(database: Path, targets: set[str]) -> set[str]:
 
 
 def delete_chat(profile_home: Path, session_id: str) -> None:
-    """Delete one exact chat with Hermes's own ``hermes sessions delete <id> --yes`` in its profile (as the factory
-    reset does): its transcript, its conversation's segments and its delegates, under Hermes's own refusal of a
-    busy chat. Raises ``ChatDeleteError`` when Hermes did not."""
+    """Under Hermes's own refusal of a busy chat, as the factory reset does."""
     try:
         done = subprocess.run(
             [*api.hermes_command(), "sessions", "delete", session_id, "--yes"],

@@ -1,7 +1,4 @@
-"""The broker's Unix socket server and its entry point (`python -m backend.broker` runs main()).
-
-Stdlib only and no Hermes imports.
-"""
+"""The broker's Unix socket server and its entry point."""
 
 from __future__ import annotations
 

@@ -1,8 +1,5 @@
-"""One game, one conversation (the Build page): which projects a conversation may open, the game it works on
-selected for it, and the refusal of calls on a game that is not the conversation's own.
-
-Stdlib only and no Hermes imports: the broker runs as `python -m backend.broker`.
-"""
+"""One game, one conversation: which projects a conversation may open, the game it works on selected for it, and the
+refusal of calls on a game that is not the conversation's own."""
 
 from __future__ import annotations
 
@@ -28,8 +25,6 @@ def _descriptors_in(root: Path) -> list[Path]:
 
 
 class SelectionMixin:
-    """The Broker's project selection and game ownership."""
-
     def _selection_target(self, lane: Lane, tool: str, arguments: dict) -> str | None:
         """The project root a selector would work on: the selected project, or the new folder, resolved as the engine
         resolves it (trimmed; a relative path against the project the conversation has open)."""
@@ -144,9 +139,8 @@ class SelectionMixin:
             )
 
     def ownership_refusal(self, lane: Lane, snapshot: dict | None = None) -> Denied | None:
-        """Why this chat may not work on the project its worker has open: the library game holding it is not this
-        chat's own (another conversation's, or none since Stop editing). None when it may, or nothing is open, or the
-        project is in no library game."""
+        """The library game holding the open project is not this chat's own (another conversation's, or none since
+        Stop editing)."""
         if not lane.selected_root:
             return None
         data = self.games.load() if snapshot is None else snapshot

@@ -1,8 +1,5 @@
-"""The write of the Games page's Install on Chromatic and its end, for the Broker (``page_flash.py``): the dispatch of
-the confirmed ``flash``, the poller that follows it, and its settling: the record, the receipt, then the session ended
-whatever a write of either does (a full or read-only records folder is traced, never a session left holding the
-device and the game). Stdlib only and no Hermes imports.
-"""
+"""The page flash's write, followed to its end. The session ends whatever a write of its record or receipt does: a full
+or read-only records folder is traced, never a session left holding the device and the game."""
 
 from __future__ import annotations
 
@@ -76,7 +73,6 @@ class FlashFollowMixin(FlashReceiptsMixin):
         return {"ok": False, "code": code, "error": message, "record": record}
 
     def _follow(self, session: dict, identity: str, record: dict) -> None:
-        """Poll the flash until it ends, then settle it and end the session, whatever happens meanwhile."""
         engine, snapshot, outcome = self.page_engine, {}, "unknown"
         try:
             while engine is not None and engine.alive():
@@ -103,7 +99,6 @@ class FlashFollowMixin(FlashReceiptsMixin):
             self._settle(session, identity, record, outcome, snapshot)
 
     def _settle(self, session: dict, identity: str, record: dict, outcome: str, snapshot: dict) -> None:
-        """Record the engine's outcome, then its receipt, then end the session, whatever the writes do."""
         try:
             record.update(phase=library.device_records.SETTLED, outcome=outcome, stage=None, t=time.time())
             if outcome == "failed":

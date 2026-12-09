@@ -1,22 +1,11 @@
-"""Where a studio chat stands, told to it again after a context compaction.
+"""Where a studio chat stands, told to it again after a context compaction: Hermes's compaction summary keeps what the
+agent did but not reliably where it stands, and it drops the skill pages the agent was following.
 
-Hermes's compaction summary keeps what the agent did but not reliably where it stands, and it drops the skill pages
-the agent was following. So this module keeps, per chat, what its last results said: the project, the last build,
-the live emulator session (ROM and frame), its recording, and the skill pages loaded with ``skill_view``.
-
-- ``engine_result``: the engine tool handler (``host.make_tool_handler``) folds each engine result in and, after a
-  compaction, gets the note that result carries as ``hermretroContext``. The note rides in hermretro's own result, so
-  it is there whatever the hook order, with images too, and no other plugin's result is touched.
-- ``observe`` (``post_tool_call``): the skill pages loaded with ``skill_view``.
-- ``compacted`` (``post_compaction``): the chat's next engine result carries the note (Hermes has no hook that adds
-  context mid-turn, and ``pre_llm_call`` runs once per user turn, while a studio chat compacts inside its tool loop).
-- ``child_started`` and ``child_stopped`` (``subagent_start``, ``subagent_stop``): a delegated subagent reports its
-  parent's ``conversation_id``, so it gets a state of its own, keyed by its session id, and never reads, adds to or
-  marks its parent's.
-
-The state is this process's memory: the hooks and the tool handlers run in the process that loaded the plugin. A
-chat is keyed by its compression-stable ``conversation_id`` when Hermes gives one, else by its session id; a
-compaction that moves the chat to a new session id carries the key along.
+The note rides in hermretro's own engine result, so it is there whatever the hook order, with images too. It waits for
+the next engine result because Hermes has no hook that adds context mid-turn, and ``pre_llm_call`` runs once per user
+turn while a studio chat compacts inside its tool loop. A delegated subagent reports its parent's ``conversation_id``,
+so it is keyed by its own session id instead. The state is this process's memory: the hooks and the tool handlers run
+in the process that loaded the plugin.
 """
 
 from __future__ import annotations
@@ -43,7 +32,7 @@ _keys: dict[str, str] = {}  # session id -> chat key
 
 
 def _key(session_id: str | None, conversation_id: str | None = None) -> str | None:
-    """The chat's key for these ids (made when new), or None without an id. Caller holds the lock."""
+    """Caller holds the lock."""
     if session_id and session_id in _keys:
         return _keys[session_id]
     key = conversation_id or session_id
@@ -55,7 +44,7 @@ def _key(session_id: str | None, conversation_id: str | None = None) -> str | No
 
 
 def _state(key: str) -> dict:
-    """The chat's state, made when new; the oldest chat is forgotten past MAX_CHATS. Caller holds the lock."""
+    """Caller holds the lock."""
     state = _chats.pop(key, None) or {"skills": []}
     _chats[key] = state
     while len(_chats) > MAX_CHATS:
@@ -64,28 +53,26 @@ def _state(key: str) -> dict:
 
 
 def _forget(key: str) -> None:
-    """Drop a chat's state and every session id that leads to it. Caller holds the lock."""
+    """Caller holds the lock."""
     _chats.pop(key, None)
     for session in [session for session, chat in _keys.items() if chat == key]:
         del _keys[session]
 
 
 def child_started(child_session_id=None, **_kwargs):
-    """``subagent_start``: the delegated subagent's own state, never its parent's conversation's."""
     if child_session_id:
         with _lock:
             _keys[str(child_session_id)] = str(child_session_id)
 
 
 def child_stopped(child_session_id=None, **_kwargs):
-    """``subagent_stop``: the subagent's state goes with it."""
     if child_session_id:
         with _lock:
             _forget(_keys.get(str(child_session_id), str(child_session_id)))
 
 
 def observe(tool_name=None, args=None, status=None, session_id=None, conversation_id=None, **_kwargs):
-    """``post_tool_call``: remember a skill page a successful ``skill_view`` loaded. Never raises."""
+    """Never raises."""
     try:
         if tool_name != SKILL_VIEW or status not in (None, "", "ok"):
             return
@@ -120,7 +107,7 @@ def _is_main(page: str) -> bool:
 
 
 def compacted(session_id=None, old_session_id=None, kind=None, **_kwargs):
-    """``post_compaction``: the chat's next engine result carries where it stands. Never raises."""
+    """Never raises."""
     try:
         if kind == PRUNE_ONLY or not session_id:
             return
@@ -141,10 +128,8 @@ def engine_result(
     conversation_id: str,
     project: Callable[[], str | None],
 ) -> str | None:
-    """Fold an engine tool's broker response into the chat's state (``tool`` is the engine's name, without
-    ``chromatic_``). After a compaction, answer the note this result carries, built after this result was taken in;
-    None otherwise. The note stays due until a result that reached the engine carries it. ``project`` answers the
-    chat's project as hermretro knows it now. Never raises."""
+    """After a compaction, the note this result carries, built after this result was taken in. The note stays due until
+    a result that reached the engine carries it. Never raises."""
     try:
         with _lock:
             key = _key(session_id, conversation_id)
@@ -170,8 +155,7 @@ def engine_result(
 
 
 def _take(state: dict, tool: str, args: dict, structured: dict) -> None:
-    """Fold one successful engine result into the chat's state, by tool and action: only a result that describes
-    the live session changes what the note says about it."""
+    """Only a result that describes the live session changes what the note says about it."""
     if isinstance(structured.get("projectRoot"), str):
         state["project"] = structured["projectRoot"]
     if tool == "rom_build":
@@ -229,7 +213,6 @@ def _frame(structured: dict) -> int | None:
 
 
 def _session(state: dict, rom, structured: dict) -> None:
-    """The live emulator session, as a result that started or describes one says."""
     state["emulator"] = {
         name: value
         for name, value in (
@@ -242,7 +225,6 @@ def _session(state: dict, rom, structured: dict) -> None:
 
 
 def _recording(block, status: str | None = None) -> dict | None:
-    """A recording as the note names it: path, session id, branch and status; None when ``block`` is not one."""
     if not isinstance(block, dict) or not isinstance(block.get("sessionId"), str):
         return None
     status = status or block.get("status")
@@ -263,8 +245,7 @@ def _live_recording(state: dict, recording: dict | None) -> None:
 
 
 def note_for(state: dict, project: str | None = None) -> str:
-    """The note for a chat's state (``project``: the chat's project as hermretro knows it now): where it stands, as
-    far as anything is known, and that the tool schemas went with the rest."""
+    """``project``: the chat's project as hermretro knows it now."""
     parts = []
     project = project or state.get("project")
     if project:

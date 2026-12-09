@@ -1,4 +1,4 @@
-"""Coordinate capture publication and changes to the places it writes across gateway processes."""
+"""Capture publication and changes to the places it writes, serialized across gateway processes."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def _lock_file():
 
 
 def epoch() -> bytes:
-    """Read the reset epoch before an upload starts, without waiting for a reset in progress."""
+    """Without waiting for a reset in progress."""
     with _lock_file() as fd:
         return os.pread(fd, 16, 0)
 
@@ -36,11 +36,8 @@ def _advance(fd: int) -> None:
 
 @contextmanager
 def capture_changes(*, reset: bool = False):
-    """Serialize publication, reset, and folder changes that move captures. Yields the current reset epoch.
-
-    A reset changes the epoch on both sides of its work. Uploads that started before or during a reset
-    cannot publish afterwards, even when the upload and reset are in different gateway processes.
-    """
+    """A reset changes the epoch on both sides of its work, so an upload that started before or during it, in any
+    gateway process, cannot publish afterwards."""
     with _lock_file() as fd:
         fcntl.flock(fd, fcntl.LOCK_EX)
         if reset:

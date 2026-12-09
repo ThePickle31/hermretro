@@ -1,12 +1,8 @@
 """The broker's life: what it admits, and how it stops (a plain shutdown, or retiring for a client of newer code).
 
-One state, decided under ``table_lock``: serving; retiring (a client of newer code asked it to make way: it admits
-nothing new and stops once nothing it must finish runs); stopping (``stopping`` is set and main() closes the workers).
-A request that runs work is admitted (``admit``) and counted in ``running`` until its answer has been written or its
-client is gone (``answered``), so a stop never cuts off a reply. What a conversation is to be told about a worker
-closed under it stays in the run folder (``Notices``) until a call has carried it there.
-
-Stdlib only and no Hermes imports: the broker runs as `python -m backend.broker`.
+One state, decided under ``table_lock``: serving; retiring (it admits nothing new and stops once nothing it must finish
+runs); stopping. A request that runs work is counted in ``running`` until its answer has been written or its client is
+gone, so a stop never cuts off a reply.
 """
 
 from __future__ import annotations
@@ -95,13 +91,9 @@ class Notices:
 
 
 class LifecycleMixin:
-    """The Broker's admission, plain shutdown and retirement."""
-
-    # -- admission -------------------------------------------------------------------
     def admit(self, request: dict) -> bool:
-        """Count a request that runs work until ``answered``, or refuse it: a retiring broker admits none (a worker it
-        started would run the engine now on disk against the tool contracts this broker loaded), nor a stopping one.
-        Returns whether the request was counted."""
+        """A retiring broker admits none: a worker it started would run the engine now on disk against the tool
+        contracts this broker loaded."""
         if request.get("op") not in WORK_OPS:
             return False
         with self.table_lock:
@@ -113,7 +105,6 @@ class LifecycleMixin:
         return True
 
     def answered(self, response: dict, delivered: bool) -> None:
-        """An admitted request's answer was written (``delivered``), or its client went away before."""
         notice, key = response.get("notice"), (response.get("lane") or {}).get("owner_key")
         if notice and key and delivered:
             try:
@@ -128,12 +119,9 @@ class LifecycleMixin:
             self.running -= 1
             self.settled.notify_all()
 
-    # -- stopping ----------------------------------------------------------------------
     def shutdown(self, force: bool) -> dict:
-        """A plain stop (Setup's Remove downloaded tools, another copy of the plugin): refused while any work runs, a
-        worker lives or a game is held for a change of its files (``holds.py``), unless forced. An installer whose exit
-        is unconfirmed counts as busy too, and so does the Games page's Install on Chromatic (``page_flash_busy``).
-        Decided under the admission lock, so nothing is admitted once it agreed."""
+        """Setup's Remove downloaded tools, or another copy of the plugin. Decided under the admission lock, so nothing is
+        admitted once it agreed."""
         with self.table_lock:
             busy = self.running or any(l.inflight or (l.engine and l.engine.alive()) for l in self.lanes.values())
             busy = busy or bool(self._live_holds())
@@ -184,7 +172,6 @@ class LifecycleMixin:
         return None, [lane for lane in live if lane.preview_url]
 
     def _retire(self) -> None:
-        """The retiring broker's wait, then its stop."""
         refused: set[str] = set()
         while not self.stopping.is_set():
             with self.table_lock:
@@ -205,7 +192,7 @@ class LifecycleMixin:
                 self.stopping.wait(RETIRE_RECHECK)
 
     def _close_preview(self, lane: Lane) -> str | None:
-        """Ask a lane's engine to close its browser preview the way web_preview_close does; why not, or None."""
+        """As web_preview_close does; why not, or None."""
         with lane.start_lock:
             if not lane.preview_url or not (lane.engine and lane.engine.alive()):
                 lane.preview_url = None

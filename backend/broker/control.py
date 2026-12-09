@@ -1,8 +1,4 @@
-"""The broker's control operations (everything but `call`): the desktop page's toolchain install,
-stats, shutdown (lifecycle.py), doctor, the page's activity and lane lookups, leases and lanes, and housekeeping.
-
-Stdlib only and no Hermes imports: the broker runs as `python -m backend.broker`.
-"""
+"""The broker's control operations (everything but `call`) and housekeeping."""
 
 from __future__ import annotations
 
@@ -25,9 +21,6 @@ IDLE_PREVIEW_CLOSE_SECONDS = 5
 
 
 class ControlMixin(InstallMixin):
-    """The Broker's control op and housekeeping methods (the install's are in install.py)."""
-
-    # -- control operations ---------------------------------------------------------
     def control(self, request: dict) -> dict:
         op = request.get("op")
         if op == "first_run_install":
@@ -160,7 +153,6 @@ class ControlMixin(InstallMixin):
         self.trace(event=op, owner_key=lane.key)
         return {"ok": True, "writer": self.holds_writer(lane)}
 
-    # -- housekeeping -------------------------------------------------------------------
     @staticmethod
     def _worker_status(engine: EngineProcess, *, timeout: float) -> dict:
         try:

@@ -1,29 +1,14 @@
-"""The Games page's Install on Chromatic, run by the broker with no chat: control op ``page_flash {action}``, modelled
-on the page's toolchain install (``install.py``): a throwaway worker, a state the broker keeps, and a record a new
-broker reads (``library.device_records``). Only the gateway's ``device_install`` RPC sends it, on the user-only socket.
+"""The Games page's Install on Chromatic, run by the broker with no chat. Only the gateway's ``device_install`` RPC
+sends it, on the user-only socket.
 
-    devices {profile, game, root, hardware_enabled}   a session: the device lock, a worker, one scan (60 s at most)
-    confirm {session, choice, profile}                the game read again, and a single-use confirmation for it
-    flash {session, confirm, profile, hardware_enabled}   the write, checked again; then followed to its end
-    status {}                                         the session and every game's newest page flash
-    cancel {session}                                  end a session that is not flashing (``FLASH_RUNNING`` after)
-    check {identity}                                  ask the engine again how an ``unknown`` flash ended
-
-**One device operation at a time**: a session keeps ``hardware_lock`` (a chat's hardware call is
-``OPERATION_IN_PROGRESS`` meanwhile, and the other way round) from its scan to its end. **The confirmation** is
-``secrets.token_urlsafe(32)``, used once, for 120 s, bound to the profile, the game as reviewed (library id, identity,
-version, installed commit), its ROM's SHA-256 and size, the session and the device; ``flash`` consumes it, then reads
-the game again under ``table_lock``: ``CONFIRM_STALE`` (another version or commit, a remix in its place) or
-``ROM_CHANGED``, and ``GAME_BUSY`` while a change holds it. From then until the flash ends the game is flashing: a hold
-of it (an update, go back, Keep both or delete) is ``GAME_BUSY``. The engine checks the bytes against the same SHA-256
-and size before and after enumeration, and the vendor CLI once more.
-
-**Its end** (``flash_follow.py``): the poller asks ``operation_status`` until it is terminal (``succeeded``, ``failed``)
-or ``unresolved`` (``unknown``); a worker that exits first is ``unknown`` too. Then, whatever a record write does, the
-flashing mark and the device lock are released (a reservation the engine kept still refuses the next device write, in
-its own journal) and the worker is closed; one whose exit is unconfirmed is kept, and the broker does not stop until it
-is gone (``page_flash_busy``). A session not flashing ends 120 s after its last step, and one whose dispatch failed
-before the write at once. A stop or retirement agreed before ``flash`` reaches the lifecycle lock refuses it.
+A session keeps ``hardware_lock`` from its scan to its end, so a chat's hardware call is ``OPERATION_IN_PROGRESS``
+meanwhile, and the other way round. The confirmation is single-use, for 120 s, bound to the profile, the game as
+reviewed (library id, identity, version, installed commit), its ROM's SHA-256 and size, the session and the device;
+``flash`` consumes it, then reads the game again under ``table_lock``. From then until the flash ends a hold of the
+game is ``GAME_BUSY``. At the end the flashing mark and the device lock are released whatever a record write does (a
+reservation the engine kept still refuses the next device write, in its own journal); a worker whose exit is
+unconfirmed is kept, and the broker does not stop until it is gone. A stop or retirement agreed before ``flash``
+reaches the lifecycle lock refuses it.
 """
 
 from __future__ import annotations
@@ -59,8 +44,6 @@ class PageFlashMixin(FlashFollowMixin):
         except OSError as error:
             self.trace(event="page_flash_records_unreadable", error=str(error)[:200])
 
-    # -- what the rest of the broker asks ---------------------------------------------------------------
-
     def page_flash_busy(self) -> bool:
         """Scanning, dispatching or flashing, or a worker whose exit is not confirmed: the broker does not stop."""
         with self.page_lock:
@@ -74,7 +57,6 @@ class PageFlashMixin(FlashFollowMixin):
         return root in self.flashing_roots
 
     def page_housekeeping(self) -> None:
-        """End a session not flashing 120 s after its last step; let go of a left worker once it is gone."""
         with self.page_lock:
             session = self.page_session
             idle = session is not None and session["state"] not in BUSY_STATES
@@ -85,15 +67,12 @@ class PageFlashMixin(FlashFollowMixin):
             self.page_engine = None
 
     def close_page_worker(self) -> None:
-        """The stopping broker's last try at the page's worker."""
         engine = self.page_engine
         if engine is not None:
             try:
                 engine.close()
             except Exception as error:  # recorded; a stopping broker closes everything it can
                 self.trace(event="page_worker_close_failed", error=f"{type(error).__name__}: {error}"[:200])
-
-    # -- the control op ------------------------------------------------------------------------------
 
     def page_flash(self, request: dict) -> dict:
         action = request.get("action")
@@ -182,7 +161,7 @@ class PageFlashMixin(FlashFollowMixin):
         return {"ok": True, **shown}
 
     def _session(self, request: dict) -> dict:
-        """The session ``request`` names, in its profile (under ``page_lock``)."""
+        """Under ``page_lock``."""
         session = self.page_session
         if (
             session is None
