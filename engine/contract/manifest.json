@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 431,
  "symlink_count": 0,
- "total_bytes": 33134207,
+ "total_bytes": 33134215,
  "suffix_counts": {
   ".js": 245,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "95ea2b72a8c430116f0599d039843bd25309d0382698d64d28f56c3bf522f4aa",
+ "aggregate_sha256": "32541896dd61e1192b57d496eca8278f7fbd56136d0341c7e8fc711f616cda24",
  "entries": [
   {
    "path": "LICENSE",
@@ -2593,9 +2593,9 @@
   {
    "path": "src/tool-domains/emulator-smoke.js",
    "type": "file",
-   "size": 1027,
+   "size": 1035,
    "mode": "0o644",
-   "sha256": "5da2ffc7489ac370530fcf9cd638036535fc50a3dca345e9dd8ea08586fe6059"
+   "sha256": "982d0cecbd6ab7ecac916c81081ca987ec13c035a52c897f1b65ed6572a80d32"
   },
   {
    "path": "src/tool-domains/emulator.js",

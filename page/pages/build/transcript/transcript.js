@@ -27,8 +27,10 @@ import { findHelper, helperGroups } from './helpers/helper-groups.js'
 import { HelperProviders, useHelperProviders } from './helpers/helper-provider.js'
 import { TurnMemo } from './turn-view.js'
 import { buildHistory, deriveTurns, turnBuilt } from './turns.js'
+import { FOLD } from './worked.js'
 
 const TURN_PAGE = 40
+const atEnd = element => element.scrollHeight - element.scrollTop - element.clientHeight < 64
 // The parts of a turn a reader's place is kept by.
 const TURN_PARTS = '.cs-b-user, .cs-b-her > *, .cs-b-bc > *'
 
@@ -125,9 +127,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     reading.current = node ? { node, offset: node.getBoundingClientRect().top - top } : null
   }
 
-  // Pictures and cards that load after a render (a before/after, a thumbnail) grow the conversation:
-  // keep the newest message in view while the user is at the bottom, and otherwise the turn they are reading
-  // where it is (what grew may be above it).
+  // As the conversation grows, follow its end while the user is there, else keep what they read where it is.
   useEffect(() => {
     const element = scroller.current
     const column = element?.firstElementChild
@@ -147,12 +147,23 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
         element.scrollTop = element.scrollHeight
       } else if (kept?.node.isConnected) {
         element.scrollTop += kept.node.getBoundingClientRect().top - element.getBoundingClientRect().top - kept.offset
+        stuck.current = Boolean(kept.closing) && atEnd(element)
+        setBehind(behind => behind && !stuck.current)
       }
     })
 
-    observer.observe(column)
+    const hold = event => {
+      stuck.current = false
+      reading.current = { ...event.detail, node: event.target, offset: event.target.getBoundingClientRect().top - element.getBoundingClientRect().top }
+    }
 
-    return () => observer.disconnect()
+    observer.observe(column)
+    element.addEventListener(FOLD, hold)
+
+    return () => {
+      observer.disconnect()
+      element.removeEventListener(FOLD, hold)
+    }
   }, [stored])
 
   const onScroll = () => {
@@ -162,12 +173,10 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
       return
     }
 
-    const atBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 64
-
-    stuck.current = atBottom
+    stuck.current = atEnd(element)
     noteReading()
 
-    if (atBottom && behind) {
+    if (stuck.current && behind) {
       setBehind(false)
     }
   }

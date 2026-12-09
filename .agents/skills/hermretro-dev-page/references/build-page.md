@@ -164,7 +164,8 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   that started before it.
 - **The trace** (`transcript/worked.js`) is everything a turn did, in the order it happened: every step as its own
   row (its time into the turn, its state, what it did in plain words, the tool's name, its command or detail, the
-  pictures it made or looked at, how long it took) and every thought in full between them. Two kinds of call have
+  pictures it made or looked at, how long it took) and every thought between them, under a thinking bubble and cut
+  to its first two lines; a longer one opens and folds by click, Enter or Space. Two kinds of call have
   no row: plumbing (`HIDDEN_STEPS`) and a spawn whose helpers show in the turn's helper group under the trace. In a
   narrow chat (a helper's panel beside it) a step's command or detail takes its own line. While the turn works
   the trace is open from its first row, under a line that names the running step, the step count and the time so
