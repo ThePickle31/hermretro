@@ -286,14 +286,10 @@ async function resolveRoots(options, environment, platform) {
         : bound(envName) !== undefined
           ? `environment ${envName}`
           : fallback;
-  const bundled = (await optionalObject(path.join(packageRoot, "package.json"), packageRoot))?.bundledMcp === true;
   const roots = {
     packageRoot,
     setupRoot,
-    runtimeRoot: await directory(
-      selectedRuntime ?? (bundled ? packageRoot : path.join(setupRoot, "runtime")),
-      "Runtime root",
-    ),
+    runtimeRoot: await directory(selectedRuntime ?? packageRoot, "Runtime root"),
     toolchainRoot: await toolchainOwner(selectedToolchain ?? path.join(setupRoot, "toolchain")),
     nodeRoot: await directory(
       options.nodeRoot ?? supplied.nodeRoot ?? path.join(setupRoot, "node"),
@@ -306,12 +302,7 @@ async function resolveRoots(options, environment, platform) {
     nodeExecutable: options.nodeExecutable ?? supplied.nodeExecutable ?? bound("GB_STUDIO_NODE"),
     pythonPath: options.pythonPath ?? bound("GB_STUDIO_PYTHON"),
     provenance: {
-      runtime: origin(
-        options.runtimeRoot,
-        supplied.runtimeRoot,
-        "GB_STUDIO_RUNTIME_ROOT",
-        "external setup runtime sibling",
-      ),
+      runtime: origin(options.runtimeRoot, supplied.runtimeRoot, "GB_STUDIO_RUNTIME_ROOT", "this engine package"),
       toolchain: origin(
         options.toolchainRoot,
         supplied.toolchainRoot,
@@ -410,31 +401,8 @@ async function detectRuntime(result, context) {
     const starter = await object(path.join(runtimeRoot, "examples", "starter", "project.gbsproj"), runtimeRoot);
     if (starter._resourceType !== "project" || typeof starter.name !== "string" || !starter.name.trim())
       throw new Error("The packaged native game starter metadata is malformed.");
-    if (installed.bundledMcp === true) {
-      detected(
-        result,
-        installed.version,
-        "Bundled MCP entrypoint, worker and starter are present; no modules imported.",
-      );
-      return;
-    }
-    const lock =
-      (await optionalObject(path.join(packageRoot, "scripts", "runtime-package-lock.json"), packageRoot)) ??
-      (await optionalObject(path.join(runtimeRoot, "package-lock.json"), runtimeRoot));
-    for (const name of ["@modelcontextprotocol/sdk", "pngjs", "zod"]) {
-      const dependency = await object(
-        path.join(runtimeRoot, "node_modules", ...name.split("/"), "package.json"),
-        runtimeRoot,
-      );
-      const expected = lock?.packages?.[`node_modules/${name}`]?.version;
-      if (!expected || dependency.name !== name || dependency.version !== expected)
-        throw new Error(`Runtime dependency metadata does not match its reviewed lock: ${name}.`);
-    }
-    detected(
-      result,
-      installed.version,
-      "Runtime entrypoint, worker, starter and direct production dependency metadata match the package and lock; no modules imported.",
-    );
+    if (installed.bundledMcp !== true) throw new Error("Runtime package is not a bundled engine.");
+    detected(result, installed.version, "Bundled MCP entrypoint, worker and starter are present; no modules imported.");
   });
 }
 

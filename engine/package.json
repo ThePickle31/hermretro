@@ -45,7 +45,6 @@
     "scripts/setup.ps1",
     "scripts/setup-components.mjs",
     "scripts/setup-io.mjs",
-    "scripts/setup-runtime.mjs",
     "scripts/emulator_worker.py",
     "scripts/setup-emulator.mjs",
     "scripts/setup-emulator.sh",

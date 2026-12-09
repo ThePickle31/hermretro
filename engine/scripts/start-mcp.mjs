@@ -159,25 +159,12 @@ function resolvePreparedRuntime(candidate) {
     }
 
     // A cached plugin can intentionally link dist/ to a prepared checkout.
-    // Node resolves imports from the real server location, so validate the SDK
-    // beside that exact runtime instead of borrowing an unrelated installation.
     const serverPath = realpathSync(candidateServerPath);
     const runtimeRoot = realpathSync(path.resolve(path.dirname(serverPath), ".."));
     const manifestPath = path.join(runtimeRoot, "package.json");
-    if (existsSync(manifestPath) && JSON.parse(readFileSync(manifestPath, "utf8")).bundledMcp === true) {
-      return { runtimeRoot, serverPath };
-    }
-    const sdkPath = path.join(runtimeRoot, "node_modules", "@modelcontextprotocol", "sdk");
-    if (!statSync(sdkPath).isDirectory()) {
-      return undefined;
-    }
-    const resolvedSdk = realpathSync(sdkPath);
-    const relativeSdk = path.relative(runtimeRoot, resolvedSdk);
-    if (relativeSdk === ".." || relativeSdk.startsWith(`..${path.sep}`) || path.isAbsolute(relativeSdk)) {
-      return undefined;
-    }
-
-    return { runtimeRoot, serverPath };
+    return existsSync(manifestPath) && JSON.parse(readFileSync(manifestPath, "utf8")).bundledMcp === true
+      ? { runtimeRoot, serverPath }
+      : undefined;
   } catch {
     return undefined;
   }
@@ -329,9 +316,6 @@ function startMcpLauncher() {
   const { runtimeRoot, serverPath } = preparedRuntime;
   verifyLauncherPlatform(runtimeRoot);
   const localToolchainPath = path.join(runtimeRoot, ".local");
-  const bundled =
-    existsSync(path.join(runtimeRoot, "package.json")) &&
-    JSON.parse(readFileSync(path.join(runtimeRoot, "package.json"), "utf8")).bundledMcp === true;
   const home = readEnvironment(process.env, platform === "win32" ? "USERPROFILE" : "HOME", platform) || os.homedir();
   const dataRoot =
     platform === "darwin"
@@ -342,7 +326,7 @@ function startMcpLauncher() {
   const setupRoot =
     readEnvironment(process.env, "GB_STUDIO_SETUP_ROOT", platform) || path.join(dataRoot, "modretro-chromatic");
   if (!path.isAbsolute(setupRoot)) throw new Error("The dependency setup root must be absolute.");
-  let defaultToolchainRoot = bundled ? path.join(setupRoot, "toolchain") : runtimeRoot;
+  let defaultToolchainRoot = path.join(setupRoot, "toolchain");
   if (existsSync(localToolchainPath)) {
     const resolvedLocal = realpathSync(localToolchainPath);
     if (!statSync(resolvedLocal).isDirectory() || path.basename(resolvedLocal).toLowerCase() !== ".local") {
