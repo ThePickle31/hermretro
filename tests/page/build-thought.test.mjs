@@ -139,11 +139,16 @@ test('a thought that streams past its two lines becomes one to open', async () =
 test('a long thought is not measured again for each piece that streams in', async () => {
   const { say, text } = await streamed(3)
 
+  const watching = watches.length
+
   measures = 0
   await say('Sprites first, then')
   await say('Sprites first, then the map.')
   assert.equal(measures, 0)
-  assert.equal(text.getAttribute('role'), 'button')
+  assert.equal(watches.length, watching)
+  lines(1)
+  await act(async () => watches.at(-1)())
+  assert.equal(text.getAttribute('role'), null)
 })
 
 test('a long thought replaced by other words is measured again', async () => {

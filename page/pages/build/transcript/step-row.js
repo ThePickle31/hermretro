@@ -6,18 +6,9 @@ import { shortTool, stepDetail, stepWords } from './step-words.js'
 
 const STEP_ICON = { failed: 'error', stopped: 'debug-stop', unknown: 'question' }
 
-const samePictures = (a, b) => a.length === b.length && a.every((asset, index) => asset.path === b[index].path && asset.version === b[index].version)
-
-const freshPictures = ({ assets, freshFrom }) => (freshFrom == null ? 0 : assets.filter(asset => asset.at != null && asset.at >= freshFrom).length)
-
-/** A step that has not changed is not drawn again while the turn's words stream past it. `freshFrom` moves with the
- *  clock, so what counts is whether it still marks the same pictures as just arrived. */
-const sameStep = (before, after) =>
-  before.tool === after.tool &&
-  before.named === after.named &&
-  before.onOpenAsset === after.onOpenAsset &&
-  samePictures(before.assets, after.assets) &&
-  freshPictures(before) === freshPictures(after)
+/** A step with no pictures that has not changed is not drawn again while the turn's words stream past it. One with
+ *  pictures is: they are marked new by the clock, and one that failed to load is asked for again when it is drawn. */
+const sameStep = (before, after) => before.tool === after.tool && before.named === after.named && !before.assets.length && !after.assets.length
 
 /** `named`: the row also names its tool (the trace). */
 export const StepRow = memo(function StepRow({ tool, assets, onOpenAsset, freshFrom, named = false }) {

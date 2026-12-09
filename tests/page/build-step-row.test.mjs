@@ -64,13 +64,13 @@ test('a step that changed is drawn again', async () => {
   assert.match(node.querySelector('.cs-b-dur').textContent, /12/)
 })
 
-test('a step is drawn again when a picture arrives and when it stops being new', async () => {
+test('a step with pictures is drawn each time, so a new one is marked and a failed one is asked for again', async () => {
   const tool = step()
   const picture = { at: 5_000, path: 'assets/hero.png', version: 'step-1' }
   const { draw } = await row({ freshFrom: 1_000, tool })
 
   assert.equal(await drawnBy(tool, () => draw({ assets: [picture], freshFrom: 2_000 })), true)
-  assert.equal(await drawnBy(tool, () => draw({ assets: [{ ...picture }], freshFrom: 3_000 })), false)
-  assert.equal(await drawnBy(tool, () => draw({ assets: [picture], freshFrom: 6_000 })), true)
-  assert.equal(await drawnBy(tool, () => draw({ assets: [picture], freshFrom: 7_000 })), false)
+  assert.equal(await drawnBy(tool, () => draw({ assets: [picture], freshFrom: 3_000 })), true)
+  assert.equal(await drawnBy(tool, () => draw({ assets: [], freshFrom: 4_000 })), true)
+  assert.equal(await drawnBy(tool, () => draw({ assets: [], freshFrom: 5_000 })), false)
 })
