@@ -169,7 +169,7 @@ node tools/bundle/bundle.mjs --check                            # the generated 
 node tools/engine/bundle.mjs --check                            # the engine's dist/server.js matches its modules
 node --test 'tests/page/**/*test*.mjs'                # page tests, including the built page in jsdom
 python tools/ci/prepare_toolchain.py                       # once: the toolchain the acceptance run needs
-python tools/check.py acceptance                            # real engine, compiler and emulator (about 10 min)
+python tools/check.py acceptance                            # real engine, compiler and emulator
 python tools/ci/clean_install_check.py                      # clean install into a throwaway Hermes home
 python tools/ci/clean_install_check.py --update-from        # the newest release, updated to this commit
 hermes -p hermretro tools list                           # the chromatic toolset, only in that profile

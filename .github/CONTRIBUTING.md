@@ -40,8 +40,8 @@ request into `dev` and CI.
 
 The agent guide (`AGENTS.md`) lists them; in short:
 
-- Never hand-edit a generated file (the agent guide lists them): change `page/`, run `node tools/bundle/bundle.mjs`
-  and commit the files it rebuilt with your sources.
+- Never hand-edit a generated file (the agent guide lists them): change its source (`page/`, or the backend for an
+  RPC or the Build workflow), run `node tools/bundle/bundle.mjs` and commit the files it rebuilt with your sources.
 - The engine (`engine/`): the server is changed in its `src/` modules, never in
   `dist/server.js` (rebuild it with `node tools/engine/bundle.mjs`); its other files (`scripts/`, `skills/`, `docs/`)
   are edited in place. Then `python tools/engine/bump.py "<files>: what changed and why"` records the change: it raises

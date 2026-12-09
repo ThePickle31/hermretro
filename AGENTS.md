@@ -23,8 +23,8 @@ This guide holds the map, the commands and the rules. How to do each kind of wor
 | `tools/` | `check.py` (every check), `dev/` (the development loop), `release.py`, `bundle/` (page build), `ci/`, `engine/`, `debug/`, `npm/` and `py/` (pinned dev tools), `review/` (how a change is reviewed and the rules it is held to), `layout.toml` (committed documents and file sizes) |
 | `.agents/skills/` | The development skills (below); `.claude/skills` links to the same folder |
 
-Python source files warn above 400 lines and fail above 600 (`tools/layout.toml` lists the exceptions); page source files
-fail above 400 (`tools/bundle/lint.mjs` lists the exceptions).
+Python and page source files warn above 400 lines and fail above 600 (`tools/layout.toml` lists the exceptions); the
+bundler also refuses a bundled page file above 400 (`tools/bundle/lint.mjs` lists its exceptions).
 
 ## Commands
 
