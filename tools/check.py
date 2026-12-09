@@ -14,7 +14,7 @@ runs that part of it alone). --unit-part K/N runs one machine's part of the unit
 
 Every failure ends with a line starting "FIX:". In GitHub Actions the results also go to the run summary.
 Options: --hermes-source DIR (a hermes-agent checkout for the scan; default $HERMES_SOURCE, then
-~/.hermes/hermes-agent), --strict (CI: a check that cannot run fails instead of being skipped),
+~/.hermes/hermes-agent; an installed Hermes is scanned with its own Python), --strict (CI: a check that cannot run fails instead of being skipped),
 --bounded (local Linux: run checks in a separate systemd scope with memory and swap limits).
 """
 
@@ -369,6 +369,17 @@ print(json.dumps({"verdict": result.verdict, "findings": len(result.findings), "
 """
 
 
+def scanner_python(source: Path) -> str:
+    """The Python that has the scanner's packages: an installed Hermes's own, asked of its launcher, else this one."""
+    launcher = source / ".hermes" / "bin" / "hermes"
+    if not launcher.is_file():
+        return sys.executable
+    asked = subprocess.run([str(launcher), "--print-runtime-command"], text=True, capture_output=True)
+    if asked.returncode:
+        raise AssertionError(tail(asked.stderr) + f"\nFIX: {launcher} does not start; check --hermes-source")
+    return json.loads(asked.stdout)[0]
+
+
 def check_scan(args) -> str:
     source = Path(args.hermes_source or os.environ.get("HERMES_SOURCE") or Path.home() / ".hermes" / "hermes-agent")
     if not (source / "tools" / "plugin_guard.py").is_file():
@@ -380,7 +391,7 @@ def check_scan(args) -> str:
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, destination, follow_symlinks=False)
         result = subprocess.run(
-            [sys.executable, "-I", "-c", SCAN, str(source), str(target)], text=True, capture_output=True
+            [scanner_python(source), "-I", "-c", SCAN, str(source), str(target)], text=True, capture_output=True
         )
     if result.returncode:
         raise AssertionError(tail(result.stderr) + "\nFIX: the scanner itself failed; check --hermes-source")

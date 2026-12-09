@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 38598b44cc5865bf4aa0d7d40fb3139bd1a67565c336d441823fbb58a8e4c588
- * body: sha256 f7bb41575bbf54cec2f107151965ff1fa16f9102c8042a43df54e1cbcd9fdd6e
+ * sources: sha256 6c4c8dacef9c09ff91bd271b81bc92dc1fd88fc77690e0e5b98f5c1c679679f2
+ * body: sha256 4b125eba5d7d75e45c83730b6df3c9d4f7a1a5511d57e9f6b28bcd6bc6520ae0
  */
 var ay=Object.defineProperty;var o=(e,t)=>ay(e,"name",{value:t,configurable:!0});import{atom as we,Button as q,Codicon as W,CopyButton as pi,Dialog as Gt,DialogContent as Wt,DialogFooter as vt,DialogHeader as kt,DialogTitle as Kt,host as T,Input as fi,ListRow as Bu,MessageTextContent as ss,
 PALETTE_AREA as Ru,randomUuid as In,ROUTES_AREA as Mu,SandboxedFrame as Pu,ScrollArea as Tu,SegmentedControl as Ou,SIDEBAR_NAV_AREA as Iu,Tip as lt,useQuery as he,useQueryClient as Ie,useTheme as Du,useValue as re}from"@hermes/plugin-sdk";
@@ -88,11 +88,11 @@ async function my(e,t,r,n){let i=o(s=>new Promise(l=>e.setTimeout(l,s)),"sleep")
 ed");var ql=o(()=>T.notify({kind:"success",message:"Prompt added to the composer"}),"promptAdded");async function Gl(e,t,{fresh:r=!1,target:n=mt(),canUseBackend:i=o(()=>!0,"canUseBackend")}={}){if(!i())
 return;if(!n){let c=await e.os.writeClipboard(t).catch(()=>!1);T.notify({kind:"warning",message:`The hermretro profile is not set up yet, so no chat can use this prompt. Open HermRetro to set up the s\
 tudio${c?"; the prompt is copied":""}.`});return}let s=n.profile;if(!s&&!r){if(await Ul(null,t)){ql();return}if(!i())return;let c=T.state.focusedSessionId.get();if(c&&await Ul(c,t)){ql();return}}if(!i())
-return;if(typeof T.newChat=="function")try{if(s?T.newChat(n.chatRoute??s):T.newChat(),await my(e,"new",t,i)){ql();return}}catch{}if(!i())return;let l=await e.os.writeClipboard(t).catch(()=>!1);T.notify(
-l?{kind:"info",message:"Prompt copied — paste it into a chat to use it."}:{kind:"warning",message:"Could not reach a chat composer or the clipboard. Copy the prompt from the page."})}o(Gl,"sendPromp\
-tToChat");function hy(e){return typeof e.source=="boolean"?e.source:"install"in e?e.install?.mode!=="game":typeof e.projectRoot=="string"}o(hy,"hasSource");var ht=o(e=>!!e&&e.id!==ft&&!hy(e),"chatless");
-function mr(e,t,r=null,n=()=>!0){if(n()){if(t.id===ft)return r?Gl(e,r,{fresh:!0,canUseBackend:n}):void 0;if(!ht(t)){if(r&&Mr("games.chatPromptRequested",{game:t,prompt:r}),ds){ds("build",t.id);return}
-try{e.storage.set("page","build"),e.storage.set("buildSelected",t.id)}catch{}T.navigate(bo)}}}o(mr,"openGameChat");var Up=`
+return;if(typeof T.newChat=="function")try{if(await(s?T.newChat(n.chatRoute??s):T.newChat()),await my(e,"new",t,i)){ql();return}}catch{}if(!i())return;let l=await e.os.writeClipboard(t).catch(()=>!1);
+T.notify(l?{kind:"info",message:"Prompt copied — paste it into a chat to use it."}:{kind:"warning",message:"Could not reach a chat composer or the clipboard. Copy the prompt from the page."})}o(Gl,"\
+sendPromptToChat");function hy(e){return typeof e.source=="boolean"?e.source:"install"in e?e.install?.mode!=="game":typeof e.projectRoot=="string"}o(hy,"hasSource");var ht=o(e=>!!e&&e.id!==ft&&!hy(e),
+"chatless");function mr(e,t,r=null,n=()=>!0){if(n()){if(t.id===ft)return r?Gl(e,r,{fresh:!0,canUseBackend:n}):void 0;if(!ht(t)){if(r&&Mr("games.chatPromptRequested",{game:t,prompt:r}),ds){ds("build",t.
+id);return}try{e.storage.set("page","build"),e.storage.set("buildSelected",t.id)}catch{}T.navigate(bo)}}}o(mr,"openGameChat");var Up=`
 /* images */
 .cs-b-strip { align-items: center; display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .cs-b-more { color: var(--ui-text-quaternary); font-size: 11px; }
@@ -2421,7 +2421,7 @@ ont-size: 12px; gap: 4px; padding: 4px 6px; white-space: nowrap; }
 8px; min-width: 0; padding: 3px 8px; transition: background .12s ease; }
 .cs-b-sw:hover, .cs-b-sw.open { background: var(--ui-bg-quaternary); }
 .cs-b-sw h2 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-b-sw > i { color: var(--ui-text-tertiary); }
+.cs-b-sw > .codicon { color: var(--ui-text-tertiary); }
 .cs-b-sw-pop { animation: cs-b-in .14s ease-out; background: linear-gradient(var(--ui-bg-secondary), var(--ui-bg-secondary)), var(--ui-bg-editor); border-radius: 12px; box-shadow: 0 0 0 1px var(--ui-s\
 troke-secondary), 0 18px 48px color-mix(in srgb, black 45%, transparent); display: flex; flex-direction: column; gap: 2px; left: -8px; max-width: calc(100vw - 24px); padding: 6px; position: absolute; \
 top: calc(100% + 6px); width: 340px; z-index: 30; }
@@ -2439,7 +2439,7 @@ height: 28px; image-rendering: pixelated; justify-content: center; object-fit: c
 .cs-b-sw-go { color: var(--ui-text-tertiary); flex: none; }
 .cs-b-sw-back { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 6px; color: var(--ui-text-primary); cursor: pointer; display: flex; font: inherit; font-weight\
 : 600; gap: 8px; outline: none; padding: 6px 8px; text-align: left; }
-.cs-b-sw-back > i { color: var(--ui-text-tertiary); }
+.cs-b-sw-back > .codicon { color: var(--ui-text-tertiary); }
 .cs-b-sw-back:hover, .cs-b-sw-back:focus-visible { background: var(--ui-bg-quaternary); }
 .cs-b-sw-search { align-items: center; background: var(--ui-bg-editor); border-radius: 7px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-quaternary); display: flex; gap\
 : 8px; margin: 2px 2px 4px; padding: 6px 9px; }
@@ -2561,9 +2561,9 @@ x; padding: 12px 14px; text-align: left; }
 et 0 0 0 1px color-mix(in srgb, var(--ui-yellow) 55%, transparent); color: var(--ui-text-secondary); display: flex; flex-wrap: wrap; font-size: 12.5px; gap: 10px; line-height: 1.45; padding: 10px 12px\
 ; position: relative; z-index: 1; }
 .cs-b-provider > span { flex: 1 1 260px; min-width: 0; }
-.cs-b-provider > i { flex: none; }
+.cs-b-provider > .codicon { flex: none; }
 .cs-b-provider b { color: var(--ui-text-primary); font-weight: 600; }
-.cs-b-provider > i:first-child { color: var(--ui-yellow); }
+.cs-b-provider > .codicon:first-child { color: var(--ui-yellow); }
 `;var Jb=`
 /* the game, resting beside the newest build: its picture, Play at the corner */
 .cs-b-pc { animation: cs-b-in .2s ease-out; display: flex; flex: none; flex-direction: column; gap: 6px; max-width: 100%; position: relative; width: 208px; }
@@ -2746,11 +2746,11 @@ ize: 13px; line-height: 1.4; padding: 6px 13px; text-align: left; transition: bo
 .cs-b-comp .cs-b-card.ask, .cs-b-comp .cs-b-card.warn { animation: none; gap: 8px; padding: 2px 0; }
 .cs-b-comp .cs-b-card > .cs-row:first-child { color: var(--ui-text-tertiary); font-size: 12px; }
 .cs-b-comp .cs-b-card > .cs-row:first-child b { font-weight: 500; }
-.cs-b-card.warn > .cs-row:first-child > i { color: var(--ui-yellow); }
+.cs-b-card.warn > .cs-row:first-child > .codicon { color: var(--ui-yellow); }
 /* in the thread (something went wrong, a turn that stopped): a rule beside it, no fill */
 .cs-b-card.bad, .cs-b-tx .cs-b-card.warn { border-left: 2px solid color-mix(in srgb, var(--ui-red) 70%, transparent); border-radius: 0; gap: 6px; padding: 2px 0 2px 12px; }
 .cs-b-tx .cs-b-card.warn { border-left-color: color-mix(in srgb, var(--ui-yellow) 70%, transparent); }
-.cs-b-card.bad > .cs-row > i { color: var(--ui-red); }
+.cs-b-card.bad > .cs-row > .codicon { color: var(--ui-red); }
 .cs-b-card p { margin: 0; }
 .cs-b-qs { display: flex; flex-direction: column; gap: 14px; }
 .cs-b-q { display: flex; flex-direction: column; gap: 7px; }
@@ -3632,7 +3632,7 @@ ing: 10px 14px; }
 .cs-rp-hint { color: var(--ui-text-tertiary); font-size: 12px; }
 .cs-side-note { align-items: center; background: var(--ui-bg-secondary); border-bottom: 1px solid var(--ui-stroke-tertiary); color: var(--ui-text-secondary); display: flex; font-size: 12px; gap: 8px; \
 line-height: 1.4; padding: 5px clamp(10px, 2cqi, 20px); }
-.cs-side-note > i { color: var(--ui-accent); flex: none; }
+.cs-side-note > .codicon { color: var(--ui-accent); flex: none; }
 .cs-side-note-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .cs-side-note-x { background: none; border: 0; border-radius: 4px; color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; flex: none; padding: 2px; }
 .cs-side-note-x:hover { color: var(--ui-text-primary); }

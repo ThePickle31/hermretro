@@ -7,11 +7,11 @@ export const CARDS_CSS = `
 .cs-b-comp .cs-b-card.ask, .cs-b-comp .cs-b-card.warn { animation: none; gap: 8px; padding: 2px 0; }
 .cs-b-comp .cs-b-card > .cs-row:first-child { color: var(--ui-text-tertiary); font-size: 12px; }
 .cs-b-comp .cs-b-card > .cs-row:first-child b { font-weight: 500; }
-.cs-b-card.warn > .cs-row:first-child > i { color: var(--ui-yellow); }
+.cs-b-card.warn > .cs-row:first-child > .codicon { color: var(--ui-yellow); }
 /* in the thread (something went wrong, a turn that stopped): a rule beside it, no fill */
 .cs-b-card.bad, .cs-b-tx .cs-b-card.warn { border-left: 2px solid color-mix(in srgb, var(--ui-red) 70%, transparent); border-radius: 0; gap: 6px; padding: 2px 0 2px 12px; }
 .cs-b-tx .cs-b-card.warn { border-left-color: color-mix(in srgb, var(--ui-yellow) 70%, transparent); }
-.cs-b-card.bad > .cs-row > i { color: var(--ui-red); }
+.cs-b-card.bad > .cs-row > .codicon { color: var(--ui-red); }
 .cs-b-card p { margin: 0; }
 .cs-b-qs { display: flex; flex-direction: column; gap: 14px; }
 .cs-b-q { display: flex; flex-direction: column; gap: 7px; }

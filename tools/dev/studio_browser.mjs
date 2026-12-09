@@ -18,7 +18,7 @@ const [sandbox, desktop] = process.argv.slice(2)
 const token = process.env.STUDIO_TOKEN
 const run = promisify(execFile)
 const require = createRequire(path.join(desktop, 'package.json'))
-const { chromium } = require('@playwright/test')
+const { chromium, expect } = require('@playwright/test')
 const STATE = path.join(sandbox, 'browser-state.json')
 const SHOTS = path.join(sandbox, 'shots')
 const ROUTE = '#/hermretro'
@@ -68,13 +68,17 @@ page.on('console', message => {
 page.on('pageerror', error => errors.push(String(error).slice(0, 500)))
 const origin = await signIn(page)
 
-// Through the sidebar's HermRetro row, as a user opens it (the app routes to its home screen while it boots).
+// Through the sidebar's HermRetro row, as a user opens it. The app routes to its home screen while it boots, which
+// undoes a click made before that (Hermes 1.0 on a new home), so the click is made again until the page shows.
 async function openStudio() {
   if (!page.url().startsWith(origin)) await page.goto(origin)
   const nav = page.getByText('HermRetro', { exact: true }).first()
+  const shown = page.locator('.cs-page nav, .cs-page .cs-fr').first()
   await nav.waitFor({ timeout: 60_000 })
-  await nav.click()
-  await page.locator('.cs-page nav, .cs-page .cs-fr').first().waitFor({ timeout: 30_000 })
+  await expect(async () => {
+    await nav.click()
+    await shown.waitFor({ timeout: 5_000 })
+  }).toPass({ timeout: 60_000 })
 }
 
 await openStudio()
@@ -118,7 +122,8 @@ const VERBS = {
   text: async ({ target }) => ({ text: await (target ? await find(target) : page.locator('body')).ariaSnapshot() }),
   go: async ({ page: name }) => {
     if (!page.url().includes(ROUTE)) await openStudio()
-    await (await find(name[0].toUpperCase() + name.slice(1))).click()
+    // A flagged page's tab shows only once the status has answered, so the click waits for it.
+    await page.locator('.cs-page nav').getByRole('button', { name: name[0].toUpperCase() + name.slice(1) }).click({ timeout: 15_000 })
     return {}
   },
   click: async ({ target }) => (await (await find(target)).click(), {}),

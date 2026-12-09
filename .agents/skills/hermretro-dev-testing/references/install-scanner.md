@@ -3,7 +3,8 @@
 Every `hermes plugins install` and `update` scans every file the plugin ships. One finding rated **critical**
 blocks the install for everyone and cannot be overridden; one rated **high** makes every install ask for
 confirmation. `python tools/check.py scan` runs the same scanner on what a commit would ship and fails unless the
-verdict is `safe`; CI runs it on every pull request, and nightly against the newest Hermes.
+verdict is `safe`; CI runs it on every pull request, and nightly against the newest Hermes. Against an installed
+Hermes (the default, `~/.hermes/hermes-agent`) it runs in that Hermes's own Python, which has the scanner's packages.
 
 ## What trips it
 
