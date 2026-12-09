@@ -11,7 +11,7 @@ import sys
 import time
 from pathlib import Path
 
-from ..system import host as host_os, paths
+from ..system import fingerprint, host as host_os, node_discovery, paths
 
 
 class BrokerUnavailable(RuntimeError):
@@ -368,7 +368,7 @@ def _workers_cannot_start(hello: dict, node: str) -> bool:
     """The broker's Node was removed (a versioned install replaced at another path), or its temporary folder
     cannot work while the one a new broker would inherit (spawn_broker passes TMPDIR) can."""
     theirs = hello.get("node")
-    if theirs and theirs != node and not paths.node_usable(theirs):
+    if theirs and theirs != node and not node_discovery.node_usable(theirs):
         return True
     return hello.get("temp_ok") is False and host_os.engine_temp_ready({"TMPDIR": os.environ.get("TMPDIR", "")})
 
@@ -381,10 +381,10 @@ def ensure_broker(state_dir: Path | None = None, wait: float = 20.0, *, deadline
     is raised while it finishes its work (the caller may wait and ask again). One that went away while it was asked
     is looked for again, within the deadline."""
     state_dir = Path(state_dir) if state_dir else paths.runtime_dir()
-    node = paths.find_node()
+    node = node_discovery.find_node()
     if not node.get("ok"):
         raise BrokerUnavailable(
-            f"Node.js {paths.NODE_REQUIRED_MAJOR} or newer is required but was not found"
+            f"Node.js {node_discovery.NODE_REQUIRED_MAJOR} or newer is required but was not found"
             + (f" (found {node['version']})" if node.get("version") else "")
             + "."
         )
@@ -433,7 +433,7 @@ def _retire_stale_broker(client: BrokerClient, node: str, deadline: float) -> bo
         theirs = client.hello.get("plugin_root")
         other_install = theirs is not None and os.path.realpath(theirs) != os.path.realpath(paths.PLUGIN_ROOT)
         loaded = client.hello.get("loaded_code_fingerprint")
-        current = loaded is not None and loaded == paths.code_fingerprint() and not other_install
+        current = loaded is not None and loaded == fingerprint.code_fingerprint() and not other_install
         if not current or _workers_cannot_start(client.hello, node):
             # This install's broker makes way (its idle workers close; its running work is waited for). Another
             # copy's is only asked to stop, and keeps its games when busy.

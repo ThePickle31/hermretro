@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 from backend.broker import client
-from backend.system import paths
+from backend.system import engine_check, node_discovery
 from tests.backend.broker.test_broker_fingerprint import Running
 from tests.support import isolated_home
 
@@ -66,8 +66,8 @@ class WithBroker(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
         for patch in (
-            mock.patch.object(paths, "verify_engine", lambda: {"verified": True}),
-            mock.patch.object(paths, "find_node", lambda: {"ok": True, "path": "node"}),
+            mock.patch.object(engine_check, "verify_engine", lambda: {"verified": True}),
+            mock.patch.object(node_discovery, "find_node", lambda: {"ok": True, "path": "node"}),
         ):
             patch.start()
             self.addCleanup(patch.stop)
@@ -117,8 +117,8 @@ class SilentBroker(unittest.TestCase):
 
     def test_a_broker_that_never_answers_stats_exits_3(self):
         for patch in (
-            mock.patch.object(paths, "verify_engine", lambda: {"verified": True}),
-            mock.patch.object(paths, "find_node", lambda: {"ok": True, "path": "node"}),
+            mock.patch.object(engine_check, "verify_engine", lambda: {"verified": True}),
+            mock.patch.object(node_discovery, "find_node", lambda: {"ok": True, "path": "node"}),
         ):
             patch.start()
             self.addCleanup(patch.stop)

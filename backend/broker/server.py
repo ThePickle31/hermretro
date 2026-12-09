@@ -54,7 +54,7 @@ class Handler(socketserver.StreamRequestHandler):
                             # The same value, under the name this build's clients trust: a broker that lacks it
                             # runs older code (client._retire_stale_broker).
                             "loaded_code_fingerprint": broker.code_fingerprint,
-                            # The loaded code by the released clients' rule (paths.release_fingerprint), the name
+                            # The loaded code by the released clients' rule (fingerprint.release_fingerprint), the name
                             # they trust: a gateway of a release left running across an update keeps this broker.
                             "loaded_fingerprint": broker.release_fingerprint,
                             "plugin_root": str(paths.PLUGIN_ROOT),

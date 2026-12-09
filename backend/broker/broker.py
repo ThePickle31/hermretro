@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 from .. import library, setup
-from ..system import paths
+from ..system import engine_check, fingerprint, paths
 from . import leases
 from .control import PREVIEW_IDLE_SECONDS, PRESSURE_IDLE_SECONDS, ControlMixin
 from .engine import EngineError
@@ -114,14 +114,14 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         # hello, a broker that `hermes plugins update` rewrote underneath would claim the new build's fingerprint, and
         # the new client would keep it instead of replacing it.
         try:
-            self.code_fingerprint, self.release_fingerprint = paths.loaded_fingerprints()
+            self.code_fingerprint, self.release_fingerprint = fingerprint.loaded_fingerprints()
         except OSError:  # files already moving under it: any client replaces it
             self.code_fingerprint = self.release_fingerprint = None
         # Read after the fingerprints, which cover the engine's package.json and manifest: an engine changed since paths
         # named the one this process loaded (ENGINE_IDENTITY) would otherwise be named current with that old identity.
         if paths.engine_identity() != paths.ENGINE_IDENTITY:
             self.code_fingerprint = self.release_fingerprint = None
-        self.engine_check = paths.verify_engine()
+        self.engine_check = engine_check.verify_engine()
         # Set once a client of newer code asks this broker to make way (LifecycleMixin.retire): from then on it admits
         # no work, and it stops once the work it must finish has ended.
         self.retiring = False

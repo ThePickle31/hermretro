@@ -12,7 +12,7 @@ from backend.broker import engine
 from backend.broker import lane
 from backend.hermes import host as hermes_host
 from backend.system import host as host_os
-from backend.system import paths
+from backend.system import engine_check, fingerprint, node_discovery, paths
 from backend.setup import provision
 from backend.setup import studio_profile
 from backend.setup import studio_providers
@@ -58,7 +58,7 @@ class NodeIsAskedOnce(unittest.TestCase):
         node = {"found": True, "path": sys.executable, "version": "24.0.0", "required": "22", "ok": True}
         answer = subprocess.CompletedProcess([], 0, stdout="linux x64\n", stderr="")
         with (
-            mock.patch.object(paths, "find_node", return_value=node),
+            mock.patch.object(node_discovery, "find_node", return_value=node),
             mock.patch.object(provision.subprocess, "run", return_value=answer) as run,
         ):
             first, second = provision._node_platform(), provision._node_platform()
@@ -96,14 +96,14 @@ class NodeArchitecture(unittest.TestCase):
             tried.append(candidate)
             return None
 
-        paths._failed_probes.clear()  # every candidate is probed: none is cooling down from an earlier failure
-        self.addCleanup(paths._failed_probes.clear)
+        node_discovery._failed_probes.clear()  # every candidate is probed: none is cooling down from an earlier failure
+        self.addCleanup(node_discovery._failed_probes.clear)
         with (
             mock.patch.dict(os.environ, {"PATH": ""}),
-            mock.patch.object(paths, "_node_stamp", return_value=(0,)),
-            mock.patch.object(paths, "_node_version", side_effect=version),
+            mock.patch.object(node_discovery, "_node_stamp", return_value=(0,)),
+            mock.patch.object(node_discovery, "_node_version", side_effect=version),
         ):
-            paths.find_node()
+            node_discovery.find_node()
         self.assertLess(tried.index("/opt/homebrew/bin/node"), tried.index("/usr/local/bin/node"))
 
 
@@ -131,7 +131,9 @@ class ProxySettingsReachDownloads(unittest.TestCase):
             with (
                 mock.patch.dict(os.environ, {**PROXY, "HERMES_GATEWAY_TOKEN": "secret"}),
                 mock.patch.object(
-                    paths, "select_engine", return_value={"root": root, "prepared": False, "check": {"verified": True}}
+                    engine_check,
+                    "select_engine",
+                    return_value={"root": root, "prepared": False, "check": {"verified": True}},
                 ),
                 mock.patch.object(paths, "setup_root", return_value=Path(folder) / "toolchain"),
                 mock.patch.object(engine.subprocess, "Popen") as popen,
@@ -152,7 +154,7 @@ class ProxySettingsReachDownloads(unittest.TestCase):
         done = subprocess.CompletedProcess([], 0, stdout="{}", stderr="")
         with (
             mock.patch.dict(os.environ, PROXY),
-            mock.patch.object(paths, "find_node", return_value=node),
+            mock.patch.object(node_discovery, "find_node", return_value=node),
             mock.patch.object(provision.subprocess, "run", return_value=done) as run,
         ):
             provision._node("process.stdout.write('{}')", cwd=Path("/"))
@@ -175,7 +177,7 @@ class UpdatedOnDisk(Home):
         status = setup_rpcs.rpc_status(CTX)
         self.assertFalse(status({})["restart_needed"])
         self.assertEqual(status({})["plugin"]["root"], str(paths.PLUGIN_ROOT))  # with it, where the code came from
-        with mock.patch.object(paths, "code_fingerprint", return_value="changed-on-disk"):
+        with mock.patch.object(fingerprint, "code_fingerprint", return_value="changed-on-disk"):
             self.assertTrue(status({})["restart_needed"])
         # Loaded across an engine change: the fingerprint it recorded is the new engine's, its identity the old one.
         with mock.patch.object(paths, "ENGINE_IDENTITY", "2.0.0-loadedbefore0"):

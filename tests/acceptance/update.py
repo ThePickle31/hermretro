@@ -22,10 +22,10 @@ def check_update_replaces_broker(suite, rom_a):
     lease_path = suite.project_a / "artifacts" / ".recording-access" / "lease.json"
     leased = lease_path.exists()
 
-    disk = client_module.paths.code_fingerprint()
+    disk = client_module.fingerprint.code_fingerprint()
     looks = iter([NEWER_BUILD])  # what the newer code sees at its first handshake
 
-    with mock.patch.object(client_module.paths, "code_fingerprint", lambda: next(looks, disk)):
+    with mock.patch.object(client_module.fingerprint, "code_fingerprint", lambda: next(looks, disk)):
         newer = ensure_broker(suite.state)
     suite.brokers.add(newer.hello["pid"])
     first = newer.call(OWNER_A, "session_status")
@@ -92,7 +92,7 @@ def check_legacy_broker_gets_nothing(suite, rom_a):
 
     dispatched, started = len(events("dispatch")), len(events("broker_started"))
     refused = None
-    with mock.patch.object(client_module.paths, "code_fingerprint", lambda: NEWER_BUILD):
+    with mock.patch.object(client_module.fingerprint, "code_fingerprint", lambda: NEWER_BUILD):
         try:
             ensure_broker(suite.state).close()
         except BrokerRestarting as error:

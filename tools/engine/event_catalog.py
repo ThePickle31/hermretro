@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from engine_dev import paths
+from engine_dev import node_discovery, paths
 
 GENERATOR = Path(__file__).resolve().with_name("event_catalog.mjs")
 CATALOG = paths.ENGINE_ROOT / "src" / "events" / "gb-studio-events.json"
@@ -36,7 +36,7 @@ def toolchain_gb_studio() -> Path:
 def generate(gb_studio: Path, node: str | None = None) -> str:
     if not (gb_studio / "src" / "lib" / "events").is_dir():
         raise FileNotFoundError(f"no GB Studio event definitions under {gb_studio}")
-    node = node or paths.find_node()["path"]
+    node = node or node_discovery.find_node()["path"]
     if not node:
         raise FileNotFoundError("Node was not found (set HERMRETRO_NODE)")
     done = subprocess.run([node, str(GENERATOR), str(gb_studio)], capture_output=True, text=True, timeout=120)

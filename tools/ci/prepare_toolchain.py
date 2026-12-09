@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from check import dev_toolchain
 import backend.hermes  # noqa: F401 - tells backend.system how to ask Hermes for its home
 from backend.broker import client
-from backend.system import paths
+from backend.system import node_discovery, paths
 
 LIMIT_SECONDS = 1200
 STALL_SECONDS = 420  # no new bytes downloaded and no growth on disk (npm unpacking counts as progress)
@@ -110,9 +110,11 @@ def refusal(environ, deps: Path) -> str | None:
 
 
 def find_node() -> str:
-    node = paths.find_node()
+    node = node_discovery.find_node()
     if not node.get("ok"):
-        raise client.BrokerUnavailable(f"Node.js {paths.NODE_REQUIRED_MAJOR} or newer is required but was not found")
+        raise client.BrokerUnavailable(
+            f"Node.js {node_discovery.NODE_REQUIRED_MAJOR} or newer is required but was not found"
+        )
     return node["path"]
 
 

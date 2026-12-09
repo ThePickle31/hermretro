@@ -550,7 +550,7 @@ Main conversation only (`PARENT_ONLY`), and only from the chat positively bound 
 (`host._bound_game`, checked again under the lock: `GAME_CHAT_ONLY`). Every `push` asks Hermes's approval first
 (`host.make_pre_tool_call`, whatever `hardware_enabled` says), with a rule key of its own tool call.
 
-- **GitHub** (`publish_github`): `gh`, found as Node is (`paths.find_command`), on `github.com` only, never
+- **GitHub** (`publish_github`): `gh`, found as Node is (`node_discovery.find_command`), on `github.com` only, never
   prompting, bounded. The token is read once (`gh auth token --hostname github.com`) and passed as `GH_TOKEN` to
   every later call (`GITHUB_TOKEN` taken out), so `gh api user` describes the account that pushes; of it only `id`,
   `login` and `name` are kept (an email-shaped name is not used). A repository is `missing` (404), `found` (its id,

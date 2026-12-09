@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from engine_dev import EngineProcess, paths
+from engine_dev import EngineProcess, node_discovery, paths
 
 FIELDS = ("description", "inputSchema", "outputSchema", "annotations", "title")
 
@@ -28,7 +28,7 @@ def canonical_hash(value) -> str:
 
 
 def live_contracts(root: Path) -> dict:
-    engine = EngineProcess(root, node=paths.find_node()["path"], client_name="chromatic-studio-baseline")
+    engine = EngineProcess(root, node=node_discovery.find_node()["path"], client_name="chromatic-studio-baseline")
     try:
         initialize = engine.start()
         tools, pages = engine.list_tools()

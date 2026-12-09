@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from backend.hermes import contracts
-from backend.system import paths
+from backend.system import engine_check, fingerprint, paths
 from backend.hermes import results
 from backend.hermes import tools as hermes_tools
 
@@ -104,7 +104,7 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(schema["properties"]["target"]["required"], ["sceneId"])
 
     def test_bundled_engine_matches_its_manifest(self):
-        check = paths.verify_engine()
+        check = engine_check.verify_engine()
         self.assertTrue(
             check["verified"],
             f"{check}. FIX: after editing engine/, run python tools/engine/manifest.py write and commit the manifest",
@@ -118,8 +118,8 @@ class ContractTests(unittest.TestCase):
             for rel in ("broker.py", "host/rpc.py", "host/__pycache__/rpc.cpython-314.py", "notes.txt"):
                 (folder / rel).parent.mkdir(parents=True, exist_ok=True)
                 (folder / rel).write_text("# x\n")
-            self.assertEqual([rel for rel, _path in paths.backend_sources(folder)], ["broker.py", "host/rpc.py"])
-        every = [rel for rel, _path in paths.backend_sources(paths.BACKEND_ROOT)]
+            self.assertEqual([rel for rel, _path in fingerprint.backend_sources(folder)], ["broker.py", "host/rpc.py"])
+        every = [rel for rel, _path in fingerprint.backend_sources(paths.BACKEND_ROOT)]
         self.assertEqual(paths.BACKEND_ROOT, paths.PLUGIN_ROOT / "backend")
         self.assertIn("system/paths.py", every)
         self.assertIn("broker/__main__.py", every)
@@ -128,7 +128,7 @@ class ContractTests(unittest.TestCase):
         # LGPL builds from a source that is not public: left out, and the engine still verifies without them.
         for rel in paths.CAPTURE_FFMPEG:
             self.assertFalse((paths.ENGINE_ROOT / rel).exists(), rel)
-            self.assertIn(rel, paths._recorded(), "still recorded, so a copy that has them is checked")
+            self.assertIn(rel, engine_check._recorded(), "still recorded, so a copy that has them is checked")
 
 
 class ResultTests(unittest.TestCase):

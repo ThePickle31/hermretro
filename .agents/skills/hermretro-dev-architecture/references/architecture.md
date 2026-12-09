@@ -95,7 +95,7 @@ layers. Each feature's `README.md` lists its RPCs, tools, hooks and events.
 | `backend/benchmark/` | RPCs `benchmark`, `benchmark_prompt_save`, `benchmark_prompt_delete`, `benchmark_setup_save`, `benchmark_lineup_save`, `benchmark_lineup_delete`, `benchmark_run_start`, `benchmark_run_stop`, `benchmark_runs`, `benchmark_run`, `benchmark_cover`, `benchmark_play`, `benchmark_rate`, `benchmark_timeline`, `benchmark_transcript`, `benchmark_compare`, `benchmark_export`, `benchmark_keep`, `benchmark_batch_delete` (each `NOT_STUDIO` outside the studio profile and `FLAG_OFF` while the `benchmark` flag is off); `post_tool_call` (a run's tool calls) | the factory reset's part (`reset_places`, `reset_refusal`, `batches_paused`, `StoreError`); what a batch's chat may reach (`session_of`, `destination`, `selection_refusal`, `project_refusal`, `hardware_refusal`, `EMULATOR_ONLY`; standard library only, the broker imports it); no events |
 | `backend/player/` | nothing | the loopback player server (`get_server`, `guest_url`, `game_build`, …) |
 | `backend/broker/` | nothing (a separate process) | the client (`ensure_broker`, `try_connect`, `game_hold`, `test_build`, `page_flash_request`, `BrokerUnavailable`, `BrokerNotRunning`, `BrokerRestarting`, `OtherCopyBusy`) |
-| `backend/system/` | nothing | a shared layer: `paths.py`, `engine_tree.py`, `host.py`, `events.py`, `hermes_home.py`, `trash.py` (the system trash) |
+| `backend/system/` | nothing | a shared layer: `paths.py`, `node_discovery.py`, `engine_tree.py`, `engine_check.py`, `fingerprint.py`, `host.py`, `events.py`, `hermes_home.py`, `trash.py` (the system trash) |
 
 `__init__.register()` collects every feature's declarations (`backend/hermes/declare.py`) in `features.py` order:
 the page's RPCs in every profile; tools, skills, hooks and the prompt section only in the `hermretro` profile. A
@@ -160,7 +160,7 @@ for a studio-only RPC), `backend/hermes/contracts.py` (pinned tool contracts →
 (ModRetro's CLI, pinned SHA-256; making a prepared engine copy), `backend/setup/prepared_copies.py` (choosing the copy a worker starts from, remaking this engine's, removing the copies no worker runs in), `backend/setup/downloads.py` (removing downloads), `backend/broker/broker.py` (the single authority: identity,
 admission, the hardware gate), `lane.py` (a conversation's engine worker and writer leases), `selection.py` (which projects it may open, ownership), `installed.py` (installed games' conversations, `test_build`), `holds.py` (a game held while its files change; the broker does not stop meanwhile), `control.py`
 (control ops, the page's install), `page_flash.py` (control op `page_flash`, the Games page's Install on Chromatic), `lifecycle.py` (admission, shutdown, retirement, notices), `server.py` (the user-only Unix socket), `client.py` (finds or starts the
-broker; refuses a stale one), `backend/system/paths.py` (every location, the code fingerprint, the version).
+broker; refuses a stale one), `backend/system/paths.py` (every location, the version), `backend/system/fingerprint.py` (the code fingerprint).
 
 Modules the broker imports stay standard-library only: the broker runs as `python -m backend.broker` with a
 minimal environment and no Hermes on its path, so nothing it reaches may import `backend/hermes/`, a feature's
@@ -189,7 +189,7 @@ removal, another copy) is decided under the same lock and refused while anything
 from before `replace` answers it busy and is never dispatched to (`BrokerRestarting` that does not wait). The broker
 reads its fingerprint once, at start, and its handshake names it as `loaded_code_fingerprint`; the client compares
 that with the files on disk now, so a broker an update rewrote underneath is told apart from a new one. The
-handshake's `loaded_fingerprint` is the same code by the releases' rule (`paths.release_fingerprint`: `backend/` and
+handshake's `loaded_fingerprint` is the same code by the releases' rule (`fingerprint.release_fingerprint`: `backend/` and
 `plugin.yaml` only), the field their clients compare: a gateway of a release, not yet restarted after an update, keeps
 the broker the new files start instead of shutting each one down.
 

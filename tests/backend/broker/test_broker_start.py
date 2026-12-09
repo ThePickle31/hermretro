@@ -11,7 +11,7 @@ import time
 import unittest
 from pathlib import Path
 
-from backend.system import paths
+from backend.system import node_discovery
 from tests.support import isolated_home
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -39,7 +39,7 @@ sys.exit(server.main())
 class BrokerStart(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
-        node = paths.find_node()
+        node = node_discovery.find_node()
         if not node.get("ok"):
             self.skipTest("Node.js 22 or newer is not installed")
         self.node = node["path"]

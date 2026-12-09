@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from backend.broker import client
-from backend.system import paths
+from backend.system import fingerprint, node_discovery, paths
 
 OWNER = {"profile": "socket-test", "conversation_id": "conv-1"}
 
@@ -19,7 +19,7 @@ OWNER = {"profile": "socket-test", "conversation_id": "conv-1"}
 class BrokerSocket(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if not paths.find_node().get("ok"):
+        if not node_discovery.find_node().get("ok"):
             raise unittest.SkipTest("Node.js 22 or newer is not installed")
         cls.base = Path(tempfile.mkdtemp(prefix="hs-", dir="/tmp")).resolve()  # short: socket paths are capped
         cls.state = cls.base / "run"
@@ -77,9 +77,9 @@ class BrokerSocket(unittest.TestCase):
             wrong.close()
         self.assertTrue(self.broker.hello["ok"])
         self.assertEqual(self.broker.hello["protocol"], paths.PROTOCOL)
-        self.assertEqual(self.broker.hello["code_fingerprint"], paths.code_fingerprint())
-        self.assertEqual(self.broker.hello["loaded_code_fingerprint"], paths.code_fingerprint())
-        self.assertEqual(self.broker.hello["loaded_fingerprint"], paths.release_fingerprint())
+        self.assertEqual(self.broker.hello["code_fingerprint"], fingerprint.code_fingerprint())
+        self.assertEqual(self.broker.hello["loaded_code_fingerprint"], fingerprint.code_fingerprint())
+        self.assertEqual(self.broker.hello["loaded_fingerprint"], fingerprint.release_fingerprint())
         self.assertEqual(os.path.realpath(self.broker.hello["plugin_root"]), os.path.realpath(paths.PLUGIN_ROOT))
         self.assertEqual(self.state.stat().st_mode & 0o777, 0o700)
         self.assertEqual((self.state / "broker.sock").stat().st_mode & 0o777, 0o600)
