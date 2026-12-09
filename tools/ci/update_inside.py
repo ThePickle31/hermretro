@@ -82,13 +82,13 @@ def inside(phase: str, out: str) -> int:
     return 0
 
 
-# Where each module the check drives lives, newest layout first (releases before the reorganization used adapter/).
+# Where each module the check drives lives, newest layout first.
 LAYOUTS = {
-    "paths": (".backend.system.paths", ".adapter.paths"),
-    "fingerprint": (".backend.system.fingerprint", ".backend.system.paths", ".adapter.paths"),
-    "client": (".backend.broker.client", ".adapter.client"),
-    "host": (".backend.hermes.host", ".adapter.hermes_host"),
-    "studio_profile": (".backend.setup.studio_profile", ".adapter.studio_profile"),
+    "paths": (".backend.system.paths",),
+    "fingerprint": (".backend.system.fingerprint", ".backend.system.paths"),
+    "client": (".backend.broker.client",),
+    "host": (".backend.hermes.host",),
+    "studio_profile": (".backend.setup.studio_profile",),
 }
 
 

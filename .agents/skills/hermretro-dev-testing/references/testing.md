@@ -231,7 +231,7 @@ each home's `config.yaml` while it does: both checks wait for that to end before
 (`settle_default_plugins` in `update_inside.py`, through Hermes's `install_and_record`), since one beside it is refused
 or loses what it enabled.
 With `--update-from [REF]` it runs the update check (`tools/ci/update_check.py`, and `update_inside.py` for its half that runs in Hermes's own Python): it installs REF (default: the newest
-stable `v*` tag on `origin/main`, else local `main`) from a local bare copy of the repository, uses it as the page
+stable `v*` tag on `origin/main`, else local `main`; v0.0.8 or newer, the first with `backend/`) from a local bare copy of the repository, uses it as the page
 does (studio profile, a library game, a New Game chat, a running broker), moves the copy's `main` to HEAD and runs
 `hermes plugins update hermretro`: no prompt, the folder at HEAD, no leftover files that are not bytecode, the agent
 side only in `hermretro`, `hermes plugins validate` still matching `plugin.yaml`, the library read back, the old
