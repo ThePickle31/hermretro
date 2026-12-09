@@ -25,7 +25,7 @@ import { AssetGame } from '#pages/build/assets/cache.js'
 import { sendAssetChange } from '#pages/build/assets/changes.js'
 import { findHelper, helperGroups } from './helpers/helper-groups.js'
 import { HelperProviders, useHelperProviders } from './helpers/helper-provider.js'
-import { firstSend, readingPlace, settleEntries } from './reading-place.js'
+import { firstSend, keepPlace, keptPlace, readingPlace, settleEntries } from './reading-place.js'
 import { TurnMemo } from './turn-view.js'
 import { buildHistory, deriveTurns, turnBuilt } from './turns.js'
 import { FOLD } from './worked.js'
@@ -74,15 +74,19 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
   const scroller = useRef(null)
   const stuck = useRef(true)
   const [behind, setBehind] = useState(false)
-  const [limit, setLimit] = useState(TURN_PAGE)
+  const [limit, setLimit] = useState(() => keptPlace(stored)?.limit ?? TURN_PAGE)
+  const returnTo = useRef(null)
   const [viewer, setViewer] = useState(null)
   const busy = Boolean(chat?.busy)
 
-  // A new conversation starts at its end, with the page size reset.
+  // A conversation starts at its end with the page size reset, or where the reader left it.
   useLayoutEffect(() => {
-    stuck.current = true
-    setLimit(TURN_PAGE)
-    setBehind(false)
+    const place = keptPlace(stored)
+
+    returnTo.current = place?.top ?? null
+    stuck.current = !place
+    setLimit(place?.limit ?? TURN_PAGE)
+    setBehind(Boolean(place))
     setViewer(null)
   }, [stored])
 
@@ -100,7 +104,11 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
       return
     }
 
-    if (keepFromBottom.current != null) {
+    if (returnTo.current != null) {
+      element.scrollTop = returnTo.current
+      returnTo.current = null
+      noteReading()
+    } else if (keepFromBottom.current != null) {
       element.scrollTop = element.scrollHeight - keepFromBottom.current
       keepFromBottom.current = null
     } else if (stuck.current) {
@@ -164,6 +172,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
 
     stuck.current = atEnd(element)
     noteReading()
+    keepPlace(stored, element, stuck.current, limit)
 
     if (stuck.current && behind) {
       setBehind(false)

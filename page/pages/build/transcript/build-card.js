@@ -58,6 +58,11 @@ function BeforeAfter({ path, from, to, actions, alone = false, onOpen, onSend })
 
   const compare = before.state === 'ok' && before.asset.earlier
 
+  // Its room is held while it is read, so the result does not grow when it arrives.
+  if (after.state === 'loading' || (from && before.state === 'loading')) {
+    return jsx('div', { 'aria-hidden': true, className: 'cs-b-ba-wait' })
+  }
+
   if (after.state !== 'ok' || (!compare && !alone)) {
     return null
   }

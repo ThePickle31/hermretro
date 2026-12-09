@@ -113,20 +113,41 @@ export function AssetStrip({ assets, onOpen, size = 'sm', max = 6, freshFrom = n
   })
 }
 
+// Pictures already decoded, by source, newest last: one drawn before is drawn at once when it comes back.
+const decoded = new Map()
+const DECODED_MAX = 200
+
+function keepDecoded(src, element) {
+  decoded.delete(src)
+  decoded.set(src, element)
+
+  if (decoded.size > DECODED_MAX) {
+    decoded.delete(decoded.keys().next().value)
+  }
+}
+
 export function useImage(src) {
-  const [image, setImage] = useState(null)
+  const [image, setImage] = useState(() => decoded.get(src) ?? null)
 
   useEffect(() => {
-    if (!src) {
-      setImage(null)
+    const known = decoded.get(src) ?? null
 
+    setImage(known)
+
+    if (!src || known) {
       return undefined
     }
 
     let live = true
     const element = document.createElement('img')
 
-    element.onload = () => live && setImage(element)
+    element.onload = () => {
+      keepDecoded(src, element)
+
+      if (live) {
+        setImage(element)
+      }
+    }
     element.src = src
 
     return () => {

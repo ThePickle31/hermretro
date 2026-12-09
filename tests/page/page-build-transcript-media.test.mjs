@@ -61,6 +61,10 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
   await early.close()
   const transcript = await mount(page)
   await settle(100)
+  check('the trace the reader opened is still open when the conversation comes back', () => {
+    assert.equal(transcript.node.querySelector('.cs-b-turn .cs-b-wk-head').getAttribute('aria-expanded'), 'true')
+  })
+  await click('11 steps', transcript.node.querySelector('.cs-b-turn'))
   check('every turn stays in the conversation, with its reply', () => {
     assert.equal(transcript.node.querySelectorAll('.cs-b-turn').length, 2)
     assert.equal(transcript.node.querySelectorAll('.cs-b-turn .cs-b-her').length, 2)

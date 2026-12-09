@@ -20,6 +20,21 @@ export function readingPlace(element) {
   return node ? { node, offset: node.getBoundingClientRect().top - top } : null
 }
 
+const places = new Map()
+
+/** Where the reader left conversation `stored` ({ top, limit }: the scroll offset and how many turns were drawn),
+ *  or null when they left it at its end. */
+export const keptPlace = stored => places.get(stored) ?? null
+
+/** Note where the reader is in `stored`: nothing while they follow its end. */
+export function keepPlace(stored, element, following, limit) {
+  if (following || !stored) {
+    places.delete(stored)
+  } else {
+    places.set(stored, { top: element.scrollTop, limit })
+  }
+}
+
 /** Whether `items` is one message sent from this page a moment ago: the send that brought an empty conversation's
  *  transcript on screen, whose message comes in like any other that arrives. */
 export function firstSend(items, now = Date.now()) {

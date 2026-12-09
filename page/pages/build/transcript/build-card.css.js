@@ -35,6 +35,7 @@ export const BUILD_CARD_CSS = `
 .cs-b-bc-changes li[data-kind='added'] .cs-b-bc-mark { color: var(--ui-green); }
 .cs-b-bc-changes li[data-kind='removed'] .cs-b-bc-mark { color: var(--ui-red); }
 .cs-b-ba { display: flex; flex-direction: column; gap: 8px; }
+.cs-b-ba-wait { animation: cs-b-skel 1.2s ease-in-out infinite; background: var(--ui-bg-quaternary); border-radius: 8px; height: 52px; width: 52px; }
 .cs-b-ba-pair { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 10px; }
 .cs-b-ba-side { align-items: center; appearance: none; background: repeating-conic-gradient(var(--ui-bg-quaternary) 0 25%, var(--ui-bg-editor) 0 50%) 0 0 / 10px 10px; border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--ui-stroke-tertiary); box-sizing: border-box; cursor: zoom-in; display: flex; flex: none; height: 52px; justify-content: center; padding: 4px; width: 52px; }
 .cs-b-ba-side:not(.now) { opacity: .72; }

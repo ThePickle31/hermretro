@@ -122,7 +122,7 @@ export function PlayerStage({ game, gameError, player, visible, ready = false, f
     inner = jsx('div', { className: 'cs-rp-msg', children: jsx(Working, { quiet: true, children: 'Reading your games…' }) })
   }
 
-  return jsx('div', { 'aria-hidden': visible ? undefined : true, className: visible ? 'cs-rp-stage' : 'cs-rp-stage off', 'data-shown': shown || undefined, ref: stageRef, children: [inner, over] })
+  return jsxs('div', { 'aria-hidden': visible ? undefined : true, className: visible ? 'cs-rp-stage' : 'cs-rp-stage off', 'data-shown': shown || undefined, ref: stageRef, children: [inner, over] })
 }
 
 /** Where the live player is, shown by the surface that does not have it. */

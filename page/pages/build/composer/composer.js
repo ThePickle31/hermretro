@@ -3,6 +3,7 @@ import { Button, Codicon, jsx, jsxs, Tip, useEffect, useLayoutEffect, useRef, us
 import { attachmentKey, mergeAttachments } from '#pages/build/chat/attachments.js'
 import { BUILD_INJECT } from '#pages/build/chat/store.js'
 import { AGENT } from '#app/ids.js'
+import { useKeptState } from '#shared/ui/kept-state.js'
 import { AttachmentChip } from './attachment-chip.js'
 import { later, MENTION_AT, MentionPicker, useProjectAssets } from './mentions.js'
 
@@ -15,10 +16,11 @@ export function attachToBuild(stored, attachments, text = '') {
   BUILD_INJECT.set({ ...all, [stored]: { seq: (current?.seq ?? 0) + 1, text, attach: attachments } })
 }
 
-/** `ask`: an open question or approval; while there is one the box is it (its choices where the text goes). */
-export function BuildComposer({ busy, disabled, placeholder, onSend, onStop, stored = null, status = null, picker = null, game = null, fresh = false, ask = null }) {
-  const [text, setText] = useState('')
-  const [attachments, setAttachments] = useState([])
+/** `ask`: an open question or approval; while there is one the box is it (its choices where the text goes).
+ *  `draftKey` names the conversation: what is typed and attached but not sent is kept under it. */
+export function BuildComposer({ busy, disabled, placeholder, onSend, onStop, stored = null, status = null, picker = null, game = null, fresh = false, ask = null, draftKey = null }) {
+  const [text, setText] = useKeptState(draftKey && `draft:${draftKey}`, '')
+  const [attachments, setAttachments] = useKeptState(draftKey && `attached:${draftKey}`, [])
   const [mention, setMention] = useState(null)
   const [pick, setPick] = useState(0)
   const inject = useValue(BUILD_INJECT)[stored ?? ''] ?? null

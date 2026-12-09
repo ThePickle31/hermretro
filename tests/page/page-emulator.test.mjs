@@ -148,6 +148,7 @@ await runScenario(async helpers => {
     assert.match(value, /I marked Sprite 1; tile 00 \(sprite\)/); assert.match(value, /The jump is too low/)
     assert.match(value, /"oam":1/); assert.match(value, /Screenshot: \/home\/u\/ChromaticGames\/CometDrift\/captures\/aaa111aaa111\.png/)
   })
+  const drafted = composer()
   scenario.byMethod['plugin.hermretro.capture_image'] = () => { throw Object.assign(new Error('unknown method'), { code: -32601 }) }
   await tab('Emulator')
   scenario.notices.length = 0
@@ -156,7 +157,8 @@ await runScenario(async helpers => {
   })
   await settle()
   check('without capture_image the note still reaches the chat and the missing screenshot is reported', () => {
-    assert.match(composer(), /too dark/); assert.ok(!/Screenshot:/.test(composer()))
+    assert.ok(composer().startsWith(drafted), 'the unsent draft is still there after leaving Build')
+    assert.match(composer().slice(drafted.length), /too dark/); assert.ok(!/Screenshot:/.test(composer().slice(drafted.length)))
     assert.ok(scenario.notices.some(notice => notice.kind === 'warning' && /cannot save screenshots yet/.test(notice.message)))
   })
   await act(async () => {
