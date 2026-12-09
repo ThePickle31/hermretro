@@ -1,7 +1,7 @@
 // Serves the page's browser preview on loopback and bridges its live mode to the real gateway:
 //   node tools/dev/preview_server.mjs <preview dir> <Hermes Desktop dist/assets dir> [port]
-// Started by `python tools/dev watch`. Prints one line: the live URL (its token guards the bridge). Port 0 (the
-// default) takes a free one, so every run is its own browser origin.
+// Prints one line: the live URL (its token guards the bridge). Port 0 (the default) takes a free one, so every run
+// is its own browser origin.
 //   /rpc     POST {profile, method, params, timeoutMs} -> {result} or {error}: one plugin.hermretro.* call
 //   /routes  the profiles, as host.profileRoutes() answers them
 //   /events  the studio gateway's events and its connection state (server-sent), as host.onEvent and

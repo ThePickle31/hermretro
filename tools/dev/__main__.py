@@ -53,7 +53,6 @@ BUNDLE = TOP / "desktop" / "plugin.js"
 
 
 def main_checkout() -> Path:
-    """The checkout whose `.git` the worktrees share."""
     common = subprocess.run(
         ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
         cwd=TOP,
@@ -65,7 +64,6 @@ def main_checkout() -> Path:
 
 
 def desktop_source(given: str | None) -> Path:
-    """Hermes Desktop's source folder, whose built stylesheet and esbuild the preview uses."""
     if given:
         return Path(given).expanduser().resolve()
     return (
@@ -76,7 +74,6 @@ def desktop_source(given: str | None) -> Path:
 
 
 def cmd_setup(args) -> int:
-    # The page's tools, and the engine's (its esbuild and the packages its bundle includes, tools/engine/bundle.mjs).
     for folder in ("tools/npm", "tools/engine/npm"):
         lock = TOP / folder / "package-lock.json"
         installed = TOP / folder / "node_modules" / ".package-lock.json"
@@ -142,7 +139,6 @@ def reload_profiles(root: Path, profiles: list[str]) -> int:
             )
             failed = 1
             continue
-        # The gateway's summary of what applies now and what waits for the next chat (tools and the prompt).
         ours = next((item for item in result.get("activations", []) if item.get("name") == hermes.PLUGIN), {})
         deferred = ours.get("deferred", {})
         waiting = [f"{len(names)} {kind}" for kind, names in deferred.items() if names]
@@ -171,7 +167,7 @@ def build_preview(out: Path, desktop: Path) -> bool:
 
 
 def settled_mtime(path: Path) -> float:
-    """``path``'s modification time once it has stopped changing (the bundler writes two files in turn)."""
+    """The bundler writes two files in turn."""
     while True:
         first = path.stat().st_mtime
         time.sleep(0.3)
@@ -294,7 +290,6 @@ def cmd_ui(args) -> int:
 
 
 def listed(value: str | None) -> list[str]:
-    """A comma-separated option as a list (empty when not given)."""
     return [item for item in (value or "").split(",") if item]
 
 

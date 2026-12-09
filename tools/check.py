@@ -36,7 +36,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-HELPERS = str(Path(__file__).resolve().parent / "py")  # check.py's helpers
+HELPERS = str(Path(__file__).resolve().parent / "py")
 if HELPERS not in sys.path:
     sys.path.insert(0, HELPERS)
 import check_resources
@@ -87,8 +87,6 @@ def need(tool: str) -> str:
 
 
 def check_unit(args) -> str:
-    # In empty homes and empty TMPDIRs (tools/py/unit_home.py): a write meant for the real home, or a temp folder a
-    # test never removed, shows up and names its test module. Several processes at once (tools/py/unit_shards.py).
     row, failure = unit_shards.run_suite(ROOT, lambda cmd, **kw: run(cmd, **kw), short_tmp(), args.unit_part)
     if failure:
         raise AssertionError(failure)
@@ -114,9 +112,7 @@ ENGINE_TESTS = [
     "./tests/engine/register.mjs",
     "--test",
     "--test-reporter=spec",
-    # Node's own default is no limit: a test that hangs would end only with the whole run, unnamed. The slowest
-    # file takes about ten seconds on a fast machine. It bounds each test, not a file that hangs while it loads
-    # or blocks its event loop: that one still ends with the job.
+    # Node's default is no limit: a test that hangs would end only with the whole run, unnamed.
     "--test-timeout=120000",
     "tests/engine/**/*.test.mjs",
 ]
@@ -140,7 +136,6 @@ def check_engine(args) -> str:
             "with the engine's modules (never edit it by hand)"
         )
     built = output.splitlines()[-1] if output else "ok"
-    # The engine's own tests, on its source modules (tests/engine/register.mjs gives them its pinned packages).
     if not list(ROOT.glob(ENGINE_TESTS[-1])):
         raise AssertionError(
             f"no engine tests match {ENGINE_TESTS[-1]}\nFIX: point ENGINE_TESTS in tools/check.py at them"
@@ -159,12 +154,10 @@ def start(cmd: list[str]) -> subprocess.Popen:
 
 
 def check_lint(args) -> str:
-    # ESLint over page/ and over the engine, and ruff over the Python, run at the same time (ruff takes a few
-    # hundredths of a second).
     node = shutil.which("node")
     eslint = start(page_lint(node)) if node else None
     engine = start(engine_lint(node)) if node else None
-    missing = ruff_missing()  # the commands come from tools/py/lint_tools.py
+    missing = ruff_missing()
     ruff = None if missing else (start(RUFF_CHECK), start(RUFF_FORMAT_CHECK))
     problems, done = [], []
     if ruff:
@@ -230,14 +223,11 @@ def check_lint(args) -> str:
 
 
 def tree_digest() -> dict[str, str]:
-    """A digest of every file a fix may rewrite, to report what it changed."""
     names = [name for name in shipped_files() if name.endswith((".py", ".js", ".mjs"))]
     return {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in names}
 
 
 def fix(args) -> int:
-    """Apply every automatic fix (ruff's safe fixes and format, the page lint's, the engine's format), say what changed,
-    lint."""
     if missing := ruff_missing():
         print(f"{missing}\nFIX: {RUFF_SETUP}")
         return 1
@@ -249,7 +239,7 @@ def fix(args) -> int:
     else:
         print("node is not installed: the page lint's fixes and the engine's format were not applied")
     for cmd in steps:
-        run(cmd)  # each reports again below, in the lint check
+        run(cmd)
     after = tree_digest()
     changed = sorted(name for name in after if before.get(name) != after[name])
     print(f"fixed {len(changed)} files" + "".join(f"\n  {name}" for name in changed))
@@ -273,9 +263,9 @@ def check_page(args) -> str:
     return page_summary.summary(output, len(list(ROOT.glob(PAGE_TESTS))))
 
 
-FAILING_AT = re.compile(r"^test at (tests/page/\S+?\.mjs):\d+:\d+$")  # each entry of the reporter's failing list
+FAILING_AT = re.compile(r"^test at (tests/page/\S+?\.mjs):\d+:\d+$")
 FAILED_ROW = re.compile(r"^✖ (.+) \([\d.]+ms\)$")
-REPORTER_ROW = re.compile(r"^\s*[✔✖﹣ℹ] ")  # any row of the reporter itself (a test, a file, the totals)
+REPORTER_ROW = re.compile(r"^\s*[✔✖﹣ℹ] ")
 ACT_NOISE = (
     "An update to ",
     "When testing, code that",
@@ -288,8 +278,7 @@ ACT_NOISE = (
 
 
 def own_output(lines: list[str], name: str) -> list[str]:
-    """What the scenario file ``name`` printed itself (its assertion and stderr): the lines above its ✖ row up to the
-    reporter's previous row (node prints a file's output just before its row), without React's act() warnings."""
+    """node prints a file's output just before its row."""
     at = next((i for i, line in enumerate(lines) if line.startswith(f"✖ {name} (")), None)
     if at is None:
         return []
@@ -300,8 +289,7 @@ def own_output(lines: list[str], name: str) -> list[str]:
 
 
 def page_failures(output: str) -> list[tuple[str, str, list[str]]]:
-    """(file, test, what it said) for each entry of node --test's failing list. A scenario file on harness.mjs is one
-    test named after the file, whose reason is only 'test failed': what it said is then its own output."""
+    """A scenario file on harness.mjs is one test named after the file, whose reason is only 'test failed'."""
     lines = output.splitlines()
     summary_at = next((i for i, line in enumerate(lines) if line.startswith("✖ failing tests")), len(lines))
     found = []
@@ -313,16 +301,13 @@ def page_failures(output: str) -> list[tuple[str, str, list[str]]]:
             if not more.startswith(" "):
                 break
             reason.append(more.strip())
-        if row[1] == at[1]:  # the whole file
+        if row[1] == at[1]:
             reason = own_output(lines[:summary_at], at[1]) + [r for r in reason if r != "'test failed'"]
         found.append((at[1], row[1], reason))
     return found
 
 
 def page_failure(output: str) -> str:
-    """check.py page's failure: node --test's summary says only 'test failed' for a scenario file, so each failing
-    file's own output comes first (its assertion, name and message, and stderr), and the FIX names the file, and says
-    when the test was stopped for taking too long."""
     failures = page_failures(output)
     if not failures:
         return tail(output, 40) + (
@@ -349,7 +334,6 @@ def page_failure(output: str) -> str:
 
 
 def shipped_files() -> list[str]:
-    """What a commit of this tree would ship: tracked files plus new files git does not ignore."""
     result = run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"])
     if result.returncode:
         raise Skip("not a git checkout")
@@ -384,9 +368,7 @@ print(venv_python(environment) if environment else "")
 
 
 def scanner_python(source: Path) -> str:
-    """The Python that has the scanner's packages: the one in the environment an installed Hermes recorded, in the
-    Hermes home that owns the checkout, else this one (a bare checkout). The record is only read: starting Hermes
-    instead could repair or update the install."""
+    """The record an installed Hermes keeps is only read: starting Hermes instead could repair or update the install."""
     if not (source / "pm" / "environments.py").is_file():
         return sys.executable
     asked = subprocess.run([sys.executable, "-I", "-c", ENVIRONMENT, str(source)], text=True, capture_output=True)
@@ -433,19 +415,13 @@ def check_scan(args) -> str:
     return f"safe ({report['findings']} minor notes)"
 
 
-# How long the real-engine suite may take. On a macOS CI runner it took about 17 of its first 20 minutes before the
-# repeatable-build checks (H1-H4: a copy of a project, built and compiled for the web; signature edits) added about 10
-# builds; this leaves room for those and the next stages, inside the integration job's 50 minutes. An Intel Mac
-# runner takes 19 to 28 of those minutes with the toolchain warm, so it gets 45 (its job has 70, room for a cold
-# install before the suite).
+# The suite took about 17 minutes on a macOS runner before H1-H4 added about 10 builds: this leaves room inside the
+# integration job's 50 minutes. An Intel Mac runner takes 19 to 28 minutes warm (its job has 70).
 ACCEPTANCE_MINUTES = 45 if sys.platform == "darwin" and platform.machine() == "x86_64" else 30
 
 
 def acceptance_env(paths) -> tuple[dict, Path]:
-    """The suite's environment and the toolchain it runs on: a short TMPDIR, and the toolchain folders absolute as
-    this process resolved them (from the caller's folder), since the suite runs from the checkout root. With neither
-    folder named, this machine's development toolchain (tools/py/dev_toolchain.py) when it has one, otherwise the
-    one the hermretro page installed."""
+    """The toolchain folders are made absolute since the suite runs from the checkout root."""
     env, toolchain = {**os.environ, "TMPDIR": short_tmp()}, paths.setup_root()
     if env.get("GB_STUDIO_SETUP_ROOT"):
         env["GB_STUDIO_SETUP_ROOT"] = str(toolchain.absolute())
@@ -459,7 +435,7 @@ def acceptance_env(paths) -> tuple[dict, Path]:
 
 def check_acceptance(args) -> str:
     sys.path.insert(0, str(ROOT))
-    from backend.system import paths  # the backend decides where setup put the toolchain
+    from backend.system import paths
 
     env, toolchain = acceptance_env(paths)
     if not toolchain.is_dir():
@@ -471,7 +447,6 @@ def check_acceptance(args) -> str:
                 "every checkout uses, or the one HERMRETRO_DEPS_ROOT names when it is set"
             )
         raise Skip(f"no toolchain at {toolchain}\nFIX: {fix}")
-    # The suite run by hand, as this run starts it: from the checkout root, with the same folders.
     folders = [
         f"{name}={shlex.quote(env[name])}"
         for name in ("TMPDIR", "HERMRETRO_DEPS_ROOT", "GB_STUDIO_SETUP_ROOT")
@@ -479,11 +454,10 @@ def check_acceptance(args) -> str:
     ]
     suite = ["tests/acceptance/broker_acceptance.py", *args.part]
     rerun = f"cd {shlex.quote(str(ROOT))} && {' '.join(folders)} python {shlex.join(suite)}"
-    (ROOT / "notes" / "evidence" / "broker-acceptance.json").unlink(missing_ok=True)  # never report an old run
+    (ROOT / "notes" / "evidence" / "broker-acceptance.json").unlink(missing_ok=True)
     try:
         result = run([sys.executable, *suite], env=env, timeout=ACCEPTANCE_MINUTES * 60)
     except subprocess.TimeoutExpired as stopped:
-        # What it printed up to then: the last check that passed shows where it stopped.
         printed = "\n".join(
             tail(output if isinstance(output, str) else (output or b"").decode(errors="replace"), 15)
             for output in (stopped.stdout, stopped.stderr)
@@ -542,7 +516,6 @@ def main(argv: list[str] | None = None) -> int:
     if unknown:
         parser.error("unknown check: " + ", ".join(unknown))
 
-    # Missing lint tools fail at once, before the slow checks start: a fresh checkout learns it in a second.
     if "lint" in wanted and (missing := lint_tools_missing()):
         row = ("lint", "FAILED", 0.0, "; ".join(missing) + f"\nnothing else ran\nFIX: {LINT_SETUP}")
         print(f"{row[1]:>7}  {row[0]:<10} {row[2]:5.1f} s  " + row[3].replace("\n", "\n         "), flush=True)
@@ -556,7 +529,7 @@ def main(argv: list[str] | None = None) -> int:
             state, detail = "ok", CHECKS[name](args)
         except Skip as skip:
             state, detail = ("FAILED" if args.strict else "skipped"), str(skip)
-            if args.strict and "\nFIX:" not in detail:  # a skip that names its own next step keeps it
+            if args.strict and "\nFIX:" not in detail:
                 detail += "\nFIX: install what is missing (see AGENTS.md, \"Commands\")"
         except AssertionError as error:
             state, detail = "FAILED", str(error)
@@ -565,11 +538,10 @@ def main(argv: list[str] | None = None) -> int:
     def show(row: tuple[str, str, float, str]) -> None:
         name, state, seconds, detail = row
         print(f"{state:>7}  {name:<10} {seconds:5.1f} s  {detail.splitlines()[0] if detail else ''}", flush=True)
-        if state != "ok" and "\n" in detail:  # a skip's reason and next step show too
+        if state != "ok" and "\n" in detail:
             print("\n".join("         " + line for line in detail.splitlines()[1:]), flush=True)
 
-    # The fast checks are independent (each in its own processes and temp folders): run them together and
-    # report each as it finishes. The real-engine run is heavy and goes alone, afterwards.
+    # The real-engine run is heavy and goes alone, afterwards.
     ordered = list(dict.fromkeys(wanted))
     together = [name for name in ordered if name != "acceptance"]
     rows = []
@@ -581,7 +553,7 @@ def main(argv: list[str] | None = None) -> int:
         rows.append(one("acceptance"))
         show(rows[-1])
     rows.sort(key=lambda row: ordered.index(row[0]))
-    step_summary.write(rows)  # GitHub Actions' run summary, when there is one
+    step_summary.write(rows)
     return 1 if any(row[1] == "FAILED" for row in rows) else 0
 
 

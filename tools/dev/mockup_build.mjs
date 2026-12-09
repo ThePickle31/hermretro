@@ -41,7 +41,6 @@ for (const file of files) {
   }
 }
 
-// The switch that stands in for the replaced module.
 const switcher = `
 import { jsx, useEffect, useState } from '#sdk'
 import * as original from '#original'

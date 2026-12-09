@@ -14,7 +14,7 @@ Each completion of one user turn plays the next step: its reasoning (`"think"`, 
 then its tool calls (Hermes runs them and asks again), until a step without calls ends the turn. `{NAME}` in a string is replaced by the NAME=VALUE
 given at start (the sandbox passes GAMES, the games folder). A step with `"hold": true` sends its words
 and waits until `POST /control/release`, so a turn can be photographed while it works. A message no script
-matches gets one plain reply. Standard library only; development only.
+matches gets one plain reply.
 """
 
 from __future__ import annotations
@@ -46,7 +46,6 @@ def load_scripts(folder: Path) -> list[dict]:
 
 
 def fill(value, names: dict[str, str]):
-    """``value`` with every ``{NAME}`` the sandbox defined replaced, in strings at any depth."""
     if isinstance(value, str):
         return re.sub(r"\{([A-Z_]+)\}", lambda match: names.get(match.group(1), match.group(0)), value)
     if isinstance(value, list):
@@ -138,7 +137,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply_json(404, {"error": {"message": "not found"}})
             return
         offered = {tool.get("function", {}).get("name") for tool in body.get("tools") or []}
-        model = body.get("model") if body.get("model") in MODELS else MODELS[0]  # served as asked
+        model = body.get("model") if body.get("model") in MODELS else MODELS[0]
         step, script = next_step(body.get("messages") or [], load_scripts(self.folder))
         step = fill(step, self.names)
         calls = tool_calls(step, offered)

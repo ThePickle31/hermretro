@@ -1,9 +1,6 @@
-# The committed documents (tests/repo/test_docs.py) and the source file size rule (tests/repo/test_layout.py).
-
 [docs]
-# Every committed document (Markdown, text, logs) is listed here with what it is for: tests/repo/test_docs.py
-# fails on any other. Plans, reports, notes, logs and summaries an agent writes while working go in notes/,
-# which git ignores. Patterns use fnmatch (* also matches /).
+# tests/repo/test_docs.py fails on any committed document not listed here. Notes an agent writes go in notes/, which
+# git ignores. Patterns use fnmatch (* also matches /).
 "README.md" = "What the plugin does, install, use and develop"
 "AGENTS.md" = "Rules and commands for contributors and agents"
 "THIRD_PARTY_NOTICES.md" = "Notices for the engine (started from ModRetro's) and the vendored player"
@@ -29,15 +26,12 @@
 "tools/review/*.md" = "How a change is reviewed: the process, the rules and the reviewers' briefs"
 
 [size]
-# The one per-file size rule. Python and page source files: a warning above `warn` lines (check.py's unit row names
-# them), a failure above `fail` (tests/repo/test_layout.py).
 warn = 400
 fail = 600
 extensions = [".py", ".js", ".mjs", ".cjs"]
-# Generated, vendored, or the engine outside its modules: never measured by this rule ([size.engine] measures engine/src/).
+# Generated, vendored, or the engine outside its modules ([size.engine] measures engine/src/).
 exempt = ["engine/", "desktop/plugin.js", "player/frame-shim.js", "page/app/rpc-names.js", "player/web/"]
 
-# The engine's modules: a failure above `fail` lines, and no warning.
 [size.engine]
 root = "engine/src/"
 fail = 600

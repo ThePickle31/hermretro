@@ -1,13 +1,6 @@
-"""check.py unit's empty home and empty temp folder: the environment it runs the suite in, and, only when the suite
-wrote into that home or left something in that temp folder, which test modules did it.
-
-The suite runs once in an empty home folder. Anything found there afterwards was written by a test that was not given
-a temp folder. Finding which one costs a rerun, so it happens only after a leak: each test module runs again on its own,
-in a fresh empty home, and the modules that write there are named. The usual cause is a test that calls a real
-emitter (a tool or RPC that emits an event): the event reaches every feature's listeners.py, which writes where the
-real home is unless the test called isolated_home(self). The temp folder (TMPDIR, which the suite's tempfile.tempdir
-comes from) must be empty again after the run: a tempfile.mkdtemp() without a cleanup leaves its folder behind on
-every run, and thousands of them once filled a machine's /run/user temp space.
+"""Finding which test modules wrote into the empty home or left something in the temp folder costs a rerun, so it
+happens only after a leak. The usual cause is a test that calls a real emitter: the event reaches every feature's
+listeners.py, which writes where the real home is unless the test called isolated_home(self).
 """
 
 from __future__ import annotations
@@ -24,10 +17,9 @@ LOCATE_BUDGET_S = 120  # stop looking after this; the leak itself is already rep
 
 
 def unit_env(home: str, bytecode: str, tmp: str | None = None, source: dict | None = None) -> dict[str, str]:
-    """No HERMRETRO_* folders from the developer's shell, HOME and HERMES_HOME (Hermes's plugin data folder,
-    host._data_dir(), lands there too) in the empty home, TMPDIR in the empty temp folder ``tmp``, and an empty
-    bytecode folder (-B alone still reads stale .pyc)."""
-    source = os.environ if source is None else source  # tests pass their own
+    """HERMES_HOME also holds Hermes's plugin data folder (host._data_dir()); the bytecode folder is empty because -B
+    alone still reads stale .pyc."""
+    source = os.environ if source is None else source
     env = {k: v for k, v in source.items() if not k.startswith("HERMRETRO_") and k != "GB_STUDIO_SETUP_ROOT"}
     env.update(HOME=home, HERMES_HOME=str(Path(home) / ".hermes"))
     if tmp:
@@ -41,13 +33,12 @@ def written(home: str | Path) -> list[str]:
 
 
 def left(tmp: str | Path) -> list[str]:
-    """What the suite left directly in its temp folder (each a test's own temp file or folder), as full paths."""
     return sorted(str(path) for path in Path(tmp).iterdir())
 
 
 def test_modules(root: Path) -> list[str]:
-    """Every unit test module under tests/, dotted, by unittest discovery's own rules: a file matching test*.py with
-    an importable name, in a folder that is a package all the way down from tests/."""
+    """By unittest discovery's own rules: a file matching test*.py with an importable name, in a folder that is a
+    package all the way down from tests/."""
     found = []
     for path in (root / "tests").rglob("test*.py"):
         parts = path.relative_to(root).parts
@@ -59,9 +50,6 @@ def test_modules(root: Path) -> list[str]:
 
 
 def leaking_modules(root: Path, temp_base: str, run: Callable, *, modules: list[str] | None = None) -> list[str]:
-    """The test modules that write into an empty home, or leave something in an empty temp folder, when each runs
-    alone (within LOCATE_BUDGET_S). ``run(cmd, env)`` runs one command from the repository root (check.py's run; tests
-    pass a fake)."""
     found = []
     started = time.monotonic()
     for module in test_modules(root) if modules is None else modules:
@@ -88,8 +76,6 @@ def leaks(
     *,
     modules: list[str] | None = None,
 ) -> str:
-    """After the suite ran with ``unit_env(home, bytecode, tmp)``: "" when it left nothing, else the failure message
-    naming what was left and, after a rerun module by module, which test modules left it."""
     in_home, in_tmp = written(home), left(tmp)
     if not in_home and not in_tmp:
         return ""
@@ -124,9 +110,6 @@ def tmp_message(leftover: list[str], modules: list[str]) -> str:
 
 
 def layout_note(lines: list[str], changed: list[str] | None = None) -> str:
-    """The unit row's note on tests/repo/test_layout.py's warnings (it prints them without failing): how many, the
-    files over the size warning (tools/layout.toml [size]) by name, those the branch changed (``changed``) first,
-    and the command that lists them all."""
     warnings = [line.split("layout warning: ", 1)[1] for line in lines if "layout warning: " in line]
     if not warnings:
         return ""
@@ -141,7 +124,5 @@ def layout_note(lines: list[str], changed: list[str] | None = None) -> str:
 
 
 def branch_files(run) -> list[str]:
-    """The files the branch changed since it left origin/dev, committed or not (none outside a git checkout or
-    without that ref): layout_note names the over-size ones among them first."""
     found = run(["git", "diff", "--name-only", "--merge-base", "origin/dev"])
     return found.stdout.split() if found.returncode == 0 else []

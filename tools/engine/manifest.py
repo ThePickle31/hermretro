@@ -53,7 +53,6 @@ def scan(root: Path) -> list[dict]:
 
 
 def build(root: Path, recorded: dict | None = None) -> dict:
-    """The manifest of root; a left-out file absent from root keeps its entry from the recorded manifest."""
     entries = scan(root)
     present = {e["path"] for e in entries}
     kept = [e for e in (recorded or {}).get("entries", []) if e["path"] in LEFT_OUT and e["path"] not in present]

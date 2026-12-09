@@ -4,15 +4,10 @@
     python tools/debug/broker_stats.py --activity hermretro <chat or session id>   # also one chat's `activity`
     python tools/debug/broker_stats.py --timeout 10          # wait up to 10 s per step (default 5)
 
-Connects to the broker of this user (its run folder: `backend/system/paths.py` `default_runtime_dir()`, moved by
-`HERMRETRO_RUNTIME_DIR`) and sends only read-only operations: `stats` (lanes, their engine worker pids, in-flight
-calls, writer leases) and, with `--activity`, the broker's `activity` for one chat (memory only: no engine call, no
-worker start). For each live engine worker it lists the worker and every process descended from it, found by
-walking parent pids in one `ps -A -o pid=,ppid=,pgid=,etime=,command=` snapshot (the same on Linux and macOS), so
-the ROM and web compilers, which the engine starts in sessions of their own, are listed too; each line has its
-pgid. The connect, the handshake and each request wait at most `--timeout` seconds. It never creates the run
-folder. Exit codes: 0 printed, 2 no broker is running (or it refused the handshake), 3 a broker accepted the
-connection but did not answer in time or closed it.
+Sends only read-only operations and never creates the run folder. Each engine worker's descendants are found by
+walking parent pids in one `ps` snapshot, so the ROM and web compilers, which the engine starts in sessions of their
+own, are listed too. Exit codes: 0 printed, 2 no broker is running (or it refused the handshake), 3 a broker accepted
+the connection but did not answer in time or closed it.
 """
 
 from __future__ import annotations
@@ -35,8 +30,6 @@ DEFAULT_TIMEOUT = 5.0
 
 
 class NotAnswering(Exception):
-    """The broker accepted the connection but did not answer ``step`` in time, or closed the connection."""
-
     def __init__(self, state_dir: Path, step: str, timeout: float, closed: bool):
         socket_path = Path(state_dir) / "broker.sock"
         if closed:
@@ -73,13 +66,12 @@ class TimedClient(client.BrokerClient):
             raise
 
     def ask(self, obj: dict, step: str) -> dict:
-        """``request`` that names ``step`` when the broker does not answer, or answers with something not JSON."""
         try:
             answer = self.request(obj)
         except client.BrokerUnavailable as error:
             timed_out = isinstance(error.__cause__, TimeoutError)
             raise NotAnswering(self.state_dir, step, self.timeout, closed=not timed_out) from error
-        except ValueError as error:  # not JSON
+        except ValueError as error:
             raise NotAnswering(self.state_dir, step, self.timeout, closed=False) from error
         if not isinstance(answer, dict):
             raise NotAnswering(self.state_dir, step, self.timeout, closed=False)
@@ -87,7 +79,6 @@ class TimedClient(client.BrokerClient):
 
 
 def process_table(ps_output: str | None = None) -> list[dict] | str:
-    """One `ps` snapshot as rows of pid, ppid, pgid, elapsed time and command line, or the error text."""
     if ps_output is None:
         try:
             ps_output = subprocess.run(
@@ -117,7 +108,6 @@ def process_table(ps_output: str | None = None) -> list[dict] | str:
 
 
 def descendants(root: int, table: list[dict] | str) -> list[dict]:
-    """``root`` and every process descended from it (whatever its session or group), parents before children."""
     if isinstance(table, str):
         return [{"error": table}]
     children: dict[int, list[dict]] = {}

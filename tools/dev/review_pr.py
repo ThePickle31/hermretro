@@ -1,6 +1,5 @@
-"""A pull request body's `## ` sections, read and rewritten the same way (a heading inside fenced code is no
-heading, and the last section may end without a newline), and the Review section a review writes into it.
-Standard library only."""
+"""A pull request body's `## ` sections: a heading inside fenced code is no heading, and the last section may end
+without a newline."""
 
 from __future__ import annotations
 
@@ -13,7 +12,7 @@ def unfenced(text: str):
     """Each line of text (newline kept), and whether it is outside fenced code, as CommonMark reads fences: one opens
     on three or more backticks or tildes (a backtick fence's info string has no backtick, so ```a``` is inline code)
     and closes on the same marker, at least as long, with nothing after it."""
-    fence = ""  # the open fence's marker, or ''
+    fence = ""
     for line in text.splitlines(keepends=True):
         match = FENCE.match(line.rstrip("\n"))
         if match and not fence:
@@ -31,8 +30,6 @@ def unfenced(text: str):
 
 
 def sections(body: str) -> list[tuple[str | None, int, int]]:
-    """(heading name, start, end) of each part of body, in order: the text before the first heading has name None,
-    each `## <name>` section runs from its heading to the next one outside fenced code, or to the end."""
     found: list[tuple[str | None, int, int]] = []
     name: str | None = None
     start = offset = 0
@@ -46,7 +43,6 @@ def sections(body: str) -> list[tuple[str | None, int, int]]:
 
 
 def section(body: str, name: str) -> str:
-    """The text of the section called name, without its heading, or ''."""
     for found, start, end in sections(body):
         if found == name:
             return body[start:end].split("\n", 1)[1].strip() if "\n" in body[start:end] else ""
@@ -54,7 +50,6 @@ def section(body: str, name: str) -> str:
 
 
 def replace_section(body: str, name: str, text: str) -> str:
-    """body with the section called name holding text instead, or with it added at the end."""
     new = f"## {name}\n{text.strip()}\n"
     for found, start, end in sections(body):
         if found == name:
@@ -64,8 +59,6 @@ def replace_section(body: str, name: str, text: str) -> str:
 
 
 def review_text(records: list[dict]) -> str:
-    """The Review section: a line per pass with its tier, models and outcome (or, with none, that the change is light
-    and not reviewed), the answers that left something as it was, and what is left for after the merge."""
     if not records:
         return "Tier light · not reviewed."
     passes = []

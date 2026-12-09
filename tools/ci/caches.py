@@ -46,7 +46,6 @@ class Cache(NamedTuple):
 
 
 def superseded(caches: list[Cache]) -> list[Cache]:
-    """The toolchain caches of dev and main past the newest KEEP of each system on each branch, oldest first."""
     kinds: dict[tuple[str, str], list[Cache]] = defaultdict(list)
     for cache in caches:
         match = TOOLCHAIN.fullmatch(cache.key)
@@ -61,7 +60,7 @@ def superseded(caches: list[Cache]) -> list[Cache]:
 
 
 def closed(caches: list[Cache], state: Callable[[int], str | None]) -> list[Cache]:
-    """The caches of pull requests whose state is ``closed``; one whose state is unknown keeps its own."""
+    """A pull request whose state is unknown keeps its caches."""
     numbers = {int(match[1]) for cache in caches if (match := PULL.fullmatch(cache.ref))}
     shut = {number for number in numbers if state(number) == "closed"}
     return [cache for cache in caches if (match := PULL.fullmatch(cache.ref)) and int(match[1]) in shut]
@@ -75,7 +74,7 @@ def gh(args: list[str]) -> str:
 
 
 def listed(repository: str, run: Run = gh) -> list[Cache]:
-    """Every ref's caches. Read as JSON: a pull request's workflows choose its caches' keys."""
+    """Read as JSON: a pull request's workflows choose its caches' keys."""
     pages = json.loads(run(["api", "--paginate", "--slurp", f"repos/{repository}/actions/caches?per_page=100"]))
     return [
         Cache(int(cache["id"]), cache["key"], cache["ref"], cache["created_at"])

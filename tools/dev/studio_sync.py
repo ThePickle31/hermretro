@@ -1,10 +1,3 @@
-"""Keeping the sandbox on current code: the checkout up to date with `dev` (all development lands there), the
-sandbox's gateway restarted when the backend or Hermes changed, and the snapshots seeded again when what made them
-changed.
-
-Standard library only; development only; Linux and macOS.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -30,8 +23,6 @@ def git(*args: str, cwd: Path = TOP) -> subprocess.CompletedProcess:
 
 
 def sync_checkout(top: Path = TOP) -> bool:
-    """Bring the checkout up to `origin/dev` when it is the `dev` branch with nothing of its own (a fast-forward
-    only), or say how far behind a feature branch is. True when the checkout moved."""
     if git("fetch", "--quiet", "origin", DEV, cwd=top).returncode:
         print("could not reach origin to check dev; the sandbox runs this checkout as it is")
         return False
@@ -54,7 +45,6 @@ def sync_checkout(top: Path = TOP) -> bool:
 
 
 def stamp(paths: tuple[str, ...], desktop: Path) -> str:
-    """A hash of the files under ``paths`` (committed or not) and of the Hermes the sandbox runs."""
     digest = hashlib.sha256(git("rev-parse", "HEAD", cwd=desktop.parents[1]).stdout.encode())
     for part in paths:
         root = TOP / part

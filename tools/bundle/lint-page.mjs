@@ -1,16 +1,10 @@
 /**
- * ESLint over page/: the boundaries between pages, shell, shared code and the frame script
- * (tools/bundle/lint-rules.mjs), and a small set of correctness rules. Run by `python tools/check.py lint`.
+ * ESLint over page/: the boundaries between pages, shell, shared code and the frame script, and a few correctness rules.
  *
  *   node tools/bundle/lint-page.mjs           report; exits 1 on an error (warnings are printed, never fail)
  *   node tools/bundle/lint-page.mjs --fix     apply the automatic fixes first (imports through a page's front
  *                                             door, const for never-reassigned names; nothing about layout)
  *   node tools/bundle/lint-page.mjs FILE...   only these files
- *
- * A deliberate exception is written on the line it excuses (or alone on the line above it), with its reason:
- *   import { x } from '#pages/games/model.js' // hermretro: allow hermretro/boundaries — why this one is fine
- * How exceptions and the report work, and where ESLint comes from: tools/bundle/eslint-run.mjs (shared with the
- * engine's lint). ESLint, its React hooks plugin and `globals` come from tools/npm.
  */
 import { eslintTools, isMain, missing, printReport, runEslint } from './eslint-run.mjs'
 import { domAssertions } from './lint-dom-assertions.mjs'
@@ -18,10 +12,8 @@ import { RULES } from './lint-rules.mjs'
 
 const FIX = 'node tools/bundle/lint-page.mjs --fix'
 const DOM_TESTS = ['tests/page/**/*.mjs', 'tests/engine/**/*.mjs']
-// These files are generated through tools/bundle/page_declarations.py.
 const GENERATED = ['page/app/rpc-names.js', 'page/pages/build/workflow.js']
 
-// What each rule protects and how to fix a report, printed under every message.
 const HELP = {
   'hermretro/boundaries': ['', ''],
   'hermretro/dom-assertions': ['a failed comparison can make Node format the entire DOM and React graph', 'use assert.ok with a boolean comparison and a short message'],

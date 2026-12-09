@@ -1,16 +1,7 @@
 /**
- * Rules for the modules in page/, checked on every build by tools/bundle/bundle.mjs. Each one guards
- * something that used to be impossible to get wrong in a single file, or that Hermes's install
- * scanner would note:
- *   - only sdk.js imports a package; every other import is ./file.js (the same folder),
- *     ./sub/file.js (a folder inside it) or an alias from bundle.mjs (#sdk, #app/, #pages/, #shared/,
- *     #frame/, #backgrounds/); no import climbs a folder, so no relative path in the sources climbs at all; the frame
- *     shim's modules (frame/) never import sdk.js;
- *   - every source file is part of the bundle;
- *   - no import cycles (a module never reads a value before the module defining it has run);
- *   - no identifier that was never imported (it would only fail when that code runs);
- *   - exported names are unique (the bundler would rename one of them);
- *   - no file over LINE_LIMIT lines.
+ * Rules for the modules in page/, checked on every build. No import cycles: a module never reads a value before the
+ * module defining it has run. No identifier that was never imported: it would only fail when that code runs. Exported
+ * names are unique: the bundler would rename one of them.
  */
 import { readdirSync } from 'node:fs'
 import path from 'node:path'
@@ -22,13 +13,11 @@ const CLIMBS = '..' + '/'
 // esbuild's own helpers (the one that keeps a function's name through minifying): inlined, not a package.
 const RUNTIME = '<runtime>'
 
-// What counts as source (and goes into the banner's hash): modules, the art they import and the pixel font's glyphs.
-// Dotfiles and editor leftovers (.orig, ~ backups) are not, so they cannot make a clean checkout look stale.
+// Dotfiles and editor leftovers (.orig, ~ backups) are not source, so they cannot make a clean checkout look stale.
 const SOURCE_FILE = /\.(js|png|svg|glyphs)$/
 
 export const lineCount = text => text.split('\n').length - (text.endsWith('\n') ? 1 : 0)
 
-/** Every source file under `dir`, as sorted paths relative to it. */
 export function sourceFiles(dir, prefix = '') {
   return readdirSync(dir, { withFileTypes: true })
     .filter(entry => !entry.name.startsWith('.'))
@@ -38,8 +27,6 @@ export function sourceFiles(dir, prefix = '') {
     .sort()
 }
 
-/** Whether `original` (as written in `file`) is an allowed specifier for `target`: ./ for the importer's own
- *  folder and below, the alias whose folder holds the target for anything else. */
 function allowedImport(source, aliases, file, original, target) {
   if (original.includes(CLIMBS) || !target.startsWith(`${source}/`)) {
     return false
@@ -121,7 +108,6 @@ function cycleProblems(inputs) {
   return []
 }
 
-/** The names a declaration binds, through `{ a, b }` and `[a, b]` patterns. */
 function boundNames(ts, name) {
   return ts.isIdentifier(name) ? [name.text] : name.elements.flatMap(element => (ts.isOmittedExpression(element) ? [] : boundNames(ts, element.name)))
 }
@@ -143,7 +129,6 @@ function exportedNames(ts, statement) {
   return statement.name ? [statement.name.text] : ['default']
 }
 
-/** The two checks that need a parser: names used but never imported, and names exported twice. */
 function nameProblems(ts, root, aliases, files) {
   const problems = []
   const exportedBy = new Map()
@@ -209,8 +194,6 @@ function sizeProblems(source, files, program, root) {
   return problems
 }
 
-/** Every problem with the source tree, as sentences. `inputs` are esbuild's metafile inputs of every
- *  output built from it (the page bundle and the frame shim). */
 export function lintSources({ root, source, aliases, inputs, ts }) {
   const files = Object.keys(inputs).filter(file => file.endsWith('.js'))
   const names = nameProblems(ts, root, aliases, files)

@@ -1,11 +1,7 @@
-// Dev tool: call one gateway JSON-RPC method for a profile, as the desktop page does.
 //   node tools/debug/gateway_rpc.mjs <profile|default> <method> [params-json]
 // Needs Node 22 or newer (its built-in WebSocket) and a running gateway for the profile: `hermes -p <profile> gateway
-// ensure` starts a local runtime without installing a service (`hermes gateway start` only starts an installed
-// systemd/launchd service). Prints one JSON line; exit 0 with the answer, 1 on no gateway, a socket error or close,
-// or no answer within 60 s.
-// Output is cut to 1800 characters unless GATEWAY_RPC_FULL=1.
-// Never prints the attach ticket.
+// ensure` starts one without installing a service. Output is cut to 1800 characters unless GATEWAY_RPC_FULL=1. Never
+// prints the attach ticket.
 import { execFileSync } from 'node:child_process'
 const [profile, method, paramsJson] = process.argv.slice(2)
 // Always -p, `default` included: without it Hermes would follow the sticky active profile.

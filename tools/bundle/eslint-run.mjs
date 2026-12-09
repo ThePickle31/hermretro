@@ -1,12 +1,4 @@
-/**
- * What hermretro's two ESLint runs share (tools/bundle/lint-page.mjs over page/, tools/engine/lint.mjs over the
- * engine): ESLint and `globals` from tools/npm, the `// hermretro: allow <rule> — <reason>` exceptions, and the report
- * every run prints. Each run brings its own files, rules and help.
- *
- * A deliberate exception is written on the line it excuses (or alone on the line above it), with its reason.
- * `eslint-disable` comments are ignored (each config sets noInlineConfig). An allow without a reason, or one that
- * excuses nothing, is an error; every allow in use is listed at the end of the report, so exceptions stay visible.
- */
+// `eslint-disable` comments are ignored: each config sets noInlineConfig.
 import { readFileSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -15,13 +7,10 @@ import { fileURLToPath } from 'node:url'
 import { findModules, MISSING_HINT, PINNED_MODULES } from './node-modules.mjs'
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
-// A run's exit code when ESLint or a package it needs is not installed (an error is 1), so a caller never has to read
-// the report to tell the two apart.
+// An error is 1: a caller never has to read the report to tell the two apart.
 export const MISSING_TOOLS = 3
 const ALLOW = /\/\/\s*hermretro:\s*allow\s+(\S+)(?:\s+(?:—|--|-)\s*(.*))?$/
 
-/** ESLint and the named packages by name, or null when they are not installed: from the first folder that holds
- * them all (node-modules.mjs), or with `pinned`, from tools/npm only, the versions this repository pins. */
 export function eslintTools(names, { pinned = false } = {}) {
   const wanted = ['eslint', ...names]
   const modules = pinned ? (findModules(wanted, [PINNED_MODULES]) ?? null) : findModules(wanted)
@@ -35,7 +24,6 @@ export function eslintTools(names, { pinned = false } = {}) {
   return Object.fromEntries(wanted.map(name => [name, require(name)]))
 }
 
-/** Apply `// hermretro: allow <rule> — <reason>` lines to one file's messages. */
 function applyAllows(file, messages) {
   const lines = readFileSync(path.join(ROOT, file), 'utf8').split('\n')
   const allows = new Map()
@@ -77,7 +65,6 @@ function applyAllows(file, messages) {
   return { kept, used }
 }
 
-/** One ESLint run: { errors, warnings, allowed, files }, each message with what its rule protects (`help`). */
 export async function runEslint({ eslint, config, patterns, help, fix = false, files = [] }) {
   const run = new eslint.ESLint({ cwd: ROOT, overrideConfigFile: true, overrideConfig: config, fix, errorOnUnmatchedPattern: false })
   const results = await run.lintFiles(files.length ? files : patterns)
@@ -111,7 +98,7 @@ export async function runEslint({ eslint, config, patterns, help, fix = false, f
   return report
 }
 
-/** Print a run's report as check.py reads it; the exit code (1 on an error, MISSING_TOOLS without its tools). */
+/** Printed as check.py reads it. */
 export function printReport(report, fixHint) {
   if (report.missing) {
     console.error(`error: ${report.missing.found}\nFIX: ${report.missing.install}`)
@@ -140,7 +127,6 @@ export function printReport(report, fixHint) {
   return report.errors.length ? 1 : 0
 }
 
-/** What a run reports without its tools: what is missing, and the command that installs it. */
 export function missing(names, { pinned = false } = {}) {
   const install = pinned ? 'npm ci --prefix tools/npm --ignore-scripts' : MISSING_HINT.replace(/^run: /, '')
 
@@ -155,7 +141,6 @@ const realPath = file => {
   }
 }
 
-/** Whether the module at `url` is the script node was started with. */
 export function isMain(url) {
   return Boolean(process.argv[1]) && realPath(process.argv[1]) === realPath(fileURLToPath(url))
 }
