@@ -146,6 +146,10 @@ class Refusals(StoreCase):
     def test_a_setup_without_models_is_unusable_and_never_replaced(self):
         self.unusable("last-setup.json", json.dumps({"version": 1, "prompt": None, "text": "words"}))
 
+    def test_a_setup_of_an_older_version_is_unusable_whatever_it_holds(self):
+        whole = {"prompt": None, "text": "words", "models": [], "effort": store.DEFAULT_EFFORT}
+        self.unusable("last-setup.json", json.dumps({"version": 1, **whole}))
+
     def test_repeated_ids_or_names_are_refused(self):
         one = {"id": "0" * 16, "name": "One", "text": "a", "updated": 1}
         self.unusable("prompts.json", json.dumps({"version": 1, "prompts": [one, {**one, "name": "Two"}]}))

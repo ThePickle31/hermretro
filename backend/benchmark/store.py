@@ -22,10 +22,10 @@ LINEUPS = "lineups.json"
 SETUP = "last-setup.json"
 GENERATION = "generation.json"
 # Each file's version, raised whenever its shape gains or changes a key: a reader takes every version up to its own
-# (filling what an older one lacks) and refuses a newer one without writing.
+# (filling what an older one lacks) and refuses a newer one without writing. The setup is read at its own version only.
 PROMPTS_VERSION = 1
 LINEUPS_VERSION = 1
-SETUP_VERSION = 2  # 2: the chosen models and the effort; no release wrote 1, so it is not read
+SETUP_VERSION = 2  # 2: the chosen models and the effort; no release wrote 1
 MAX_NAME = 80
 MAX_TEXT = 8_000
 MAX_PROMPTS = 100
@@ -266,7 +266,9 @@ def _stored_setup(body, prompts: list[dict]) -> dict:
     """A prompt that is gone is answered as none, its text kept."""
     if body is ABSENT:
         return {"prompt": None, "text": "", "models": [], "effort": DEFAULT_EFFORT}
-    if not versioned(body, SETUP_VERSION) or not is_text(body.get("text"), least=0, most=MAX_TEXT):
+    if not versioned(body, SETUP_VERSION) or body["version"] != SETUP_VERSION:
+        raise unavailable()
+    if not is_text(body.get("text"), least=0, most=MAX_TEXT):
         raise unavailable()
     chosen = body.get("prompt")
     if chosen is not None and not (isinstance(chosen, str) and ID.fullmatch(chosen)):
