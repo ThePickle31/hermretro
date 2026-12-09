@@ -1,14 +1,5 @@
-"""The Games page's RPCs for downloaded games: reading a link, installing, updating, going back, the update check and
-the jobs that carry the long ones. Declared in ``rpcs.py``; each answers only in the studio profile (``NOT_STUDIO``
-elsewhere), so a job, its history and its chat all live in that profile, and never raises.
-
-    game_inspect {link}                                        what the link holds (``installs.inspect``), synchronous
-    game_install {requestId, source, commit, mode, title, identity, holder?, choice?, expect?, conflict?}   a job
-    game_update {requestId, id, choice?, expect?, repair?}                                       a job
-    game_go_back {requestId, id, choice?, expect?}                                               a job
-    game_updates {}                                            check the downloaded games that are due
-    game_jobs {ids?}                                           the jobs this gateway knows
-"""
+"""Each answers only in the studio profile (``NOT_STUDIO`` elsewhere), so a job, its history and its chat all live in
+that profile."""
 
 from __future__ import annotations
 
@@ -39,7 +30,6 @@ from .studio_rpcs import answered, bad, broadcast, game_param, game_root, reques
 MAX_LINK_CHARS = 2048
 
 
-# -- reading a link --------------------------------------------------------------------------------
 
 
 @answered
@@ -50,7 +40,6 @@ def rpc_game_inspect(params: dict) -> dict:
     return installs.inspect(link.strip(), registry=host._registry())
 
 
-# -- the jobs --------------------------------------------------------------------------------------
 
 
 @answered
@@ -222,7 +211,6 @@ def _rename_title(title) -> str | None:
     return title.strip()
 
 
-# -- what the shelf shows of them -----------------------------------------------------------------
 
 
 def with_jobs(listed: list[dict], unavailable: list[str], entries: dict) -> None:

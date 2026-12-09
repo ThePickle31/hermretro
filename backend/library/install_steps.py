@@ -1,12 +1,3 @@
-"""The steps an install and an update share: settling the link, fetching it into a staging folder, taking and checking
-the payload of one install mode, and giving it its layout and record. Standard library only; the network is reached
-only through ``install_git``.
-
-Installs stage in a hidden ``.install-*`` folder on the same disk as the games. The raw files come from a verified
-review or a bounded fetch whose tree is checked before checkout. Then the install takes and checks the files its
-mode publishes (``payload``) and gives the game its layout and record (``finish``).
-"""
-
 from __future__ import annotations
 
 import functools
@@ -29,8 +20,7 @@ MODES = release.INSTALL_MODES
 
 
 class InstallError(Exception):
-    """An install or update that did not happen: ``code``, a sentence for the user, and ``details`` (``problems``,
-    the games that already have the id, …). Nothing was changed, unless ``details`` says where something was kept."""
+    """Nothing was changed, unless ``details`` says where something was kept."""
 
     def __init__(self, code: str, message: str, **details):
         super().__init__(message)
@@ -47,13 +37,11 @@ def quiet(_step: str) -> None:
 
 
 def settled(link, allow_local: bool) -> Source:
-    """The ``Source`` a link (or a ``Source.record()``) names, its branch known."""
     source = guard(lambda: resolve(link, allow_local=allow_local))
     return guard(lambda: install_git.settle(source))
 
 
 def guard(step):
-    """``step()``, a ``SourceError`` or ``SwapError`` raised as the ``InstallError`` of the same code."""
     try:
         return step()
     except (SourceError, SwapError) as error:
@@ -62,17 +50,14 @@ def guard(step):
 
 @contextmanager
 def entered(manager):
-    """``with manager``: a lock or reservation, its refusal (``SwapError`` as it is entered, ``GAME_BUSY``) raised as
-    the ``InstallError`` of the same code."""
     with ExitStack() as stack:
         guard(lambda: stack.enter_context(manager))
         yield
 
 
 def holding_off_reset(change):
-    """``change`` (an install, an update, a go back) with the factory reset held off from its first step to its last
-    (``install_locks.changes_open``; ``GAME_BUSY`` while a reset runs): a reset that ran while it settled the link or
-    fetched would see its games deleted, then the change put a game back."""
+    """The factory reset is held off from the change's first step to its last: a reset that ran while it settled the
+    link or fetched would see its games deleted, then the change put a game back."""
 
     @functools.wraps(change)
     def held(*args, **kwargs):
@@ -151,9 +136,6 @@ def fetch(source: Source, workspace: Path, commit: str | None = None) -> Fetched
 
 
 def payload(folder: Path, game: Path, mode: str | None, *, move=os.rename) -> dict:
-    """Take what ``mode`` publishes (None: the folder's own mode) from the checked-out ``folder`` into ``game`` and
-    check it: ``install_check.check``'s report. A game with its source whose link has none is ``NO_SOURCE``; any other
-    problem is ``NOT_INSTALLABLE``."""
     taken, problems = install_check.take_payload(folder, game, mode, move=move)
     if mode == "game+source" and any(problem["code"] == "NO_SOURCE" for problem in problems):
         raise InstallError("NO_SOURCE", "This game's link has no source to install with it. Nothing was changed.")
@@ -179,9 +161,8 @@ def finish(game: Path, source: Source, commit: str, report: dict, mode: str, all
 
 
 def built(done: dict, workers) -> dict:
-    """``done``, after the one build here of a game with its source the user allowed (``workers.test_build``):
-    ``testBuild`` is its record, or ``{built: false, error}`` when it could not run (the game is installed either
-    way, and plays the ROM it came with). Called outside every lock: the broker takes the game's folder lock."""
+    """The game is installed either way, and plays the ROM it came with. Called outside every lock: the broker takes
+    the game's folder lock."""
     if not done.get("testBuildDue") or not install_build.allowed(Path(done["root"])):
         return done
     try:
@@ -215,7 +196,6 @@ def registry_of(registry: Registry | None) -> Registry:
 
 
 def registered_root(entry: dict | None) -> Path:
-    """The library entry's existing folder, or NO_GAME when either is gone."""
     root = shelf.registered_root(entry) if entry is not None else None
     if root is None:
         raise InstallError("NO_GAME", "This game is not in the library any more.")

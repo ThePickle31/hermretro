@@ -1,14 +1,4 @@
-"""The locks every install, update, go back and publish of a game takes, and the factory reset's pause of them all.
-Standard library only.
-
-    id_lock(games, identifier, wait=)   one install, update, go back or publish of a game id at a time
-    root_lock(library_id, shared=)      local readers share a lock that excludes replacements of that library path
-    games_lock(games)                    names and folders in the games folder change one at a time
-    unique_folder(games, title)          a folder name in the games folder no game has yet (under games_lock)
-    changes_open()                       a change of the library's games: the factory reset waits for its end
-    changes_paused()                     the factory reset's games part: no change starts while it runs
-
-An install, an update and a go back take ``changes.lock`` (in the run folder, ``paths.runtime_dir()``, which the reset
+"""An install, an update and a go back take ``changes.lock`` (in the run folder, ``paths.runtime_dir()``, which the reset
 keeps) shared from their first step (settling the link) to their last, and each id lock takes it too, without waiting;
 the reset takes it exclusively, without waiting. So a reset is refused while any install, update, go back, publish or
 update check runs, and none of those starts while a reset deletes the games. The id and games locks
@@ -111,7 +101,6 @@ def root_lock(library_id: str, *, shared: bool = False, create: bool = True):
 
 @contextmanager
 def games_lock(games: Path):
-    """Choosing a game folder's name and moving folders in and out of the games folder happen one at a time."""
     folder = Path(games) / STATE
     folder.mkdir(exist_ok=True)
     with open(folder / "games.lock", "a+") as handle:
@@ -139,8 +128,6 @@ def changes_open():
 
 @contextmanager
 def changes_paused():
-    """The factory reset's games part: no install, update, go back, publish or update check runs meanwhile, or starts
-    (``changes.lock`` exclusive); ``GAME_BUSY`` at once while one runs."""
     with _changes(fcntl.LOCK_EX, BUSY_FOR_RESET):
         yield
 
@@ -162,8 +149,7 @@ MAX_FOLDER_CHARS = 60
 
 
 def unique_folder(games: Path, title: str) -> Path:
-    """A folder in ``games`` named after the game that does not exist yet (``Name``, ``Name (1)``, ``Name (2)``, …),
-    letter case aside (a Mac's disk)."""
+    """Letter case aside (a Mac's disk)."""
     name = (
         re.sub(r"[/\\:\x00-\x1f\x7f]", " ", title or "").strip().strip(".").strip()[:MAX_FOLDER_CHARS].strip() or "Game"
     )

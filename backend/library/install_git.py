@@ -1,18 +1,6 @@
-"""The git steps of an install: fetch a game bounded before anything is checked out, list its tree, check it out,
-and read a repository's branches. Standard library only; ``git`` is the only network access.
-
-``remote_card`` reads one file, a GitHub game's ``game.json`` at an exact commit, over HTTPS without git, so an update
-check can name the new version without downloading the game.
-
-The rules follow Hermes's own install from git (its helpers are not plugin API, so they are written again here): git
-never prompts and never reads the user's git configuration, hooks or credential helpers; every step has a timeout and
-its output is capped; a clone is anonymous first, and only one GitHub refused is retried with the user's GitHub token
-(``GITHUB_TOKEN``, ``GH_TOKEN`` or ``gh auth token --hostname github.com``), sent as a one-shot header in git's
-environment (never in its arguments, the URL or a file) with redirects off.
-
-A fetch is shallow and partial (``--filter=blob:limit``: no file over the per-file limit is downloaded) and checks
-nothing out. ``tree`` lists what the commit holds (modes, sizes) so a link, a submodule, a file too large, too many
-files or two paths that are the same on a case-insensitive disk are refused before any file is written.
+"""The rules follow Hermes's own install from git (its helpers are not plugin API, so they are written again here). A
+clone is anonymous first, and only one GitHub refused is retried with the user's GitHub token, sent as a one-shot header
+in git's environment (never in its arguments, the URL or a file) with redirects off.
 """
 
 from __future__ import annotations
@@ -96,9 +84,6 @@ def git_environment(extra: dict | None = None) -> dict:
 
 
 def run_git(args: list[str], *, cwd: Path, timeout: int = QUICK_TIMEOUT, url: str = "") -> str:
-    """Run one git command in ``cwd`` and return its output (at most ``MAX_OUTPUT_BYTES``). ``url`` names the remote a
-    network command talks to: refused anonymously, a GitHub URL is tried once more with the user's GitHub token.
-    Raises ``SourceError`` (``NO_GIT``, ``TIMEOUT``, ``OUTPUT``, ``GIT``)."""
     git = shutil.which("git")
     if git is None:
         raise SourceError("NO_GIT", "git is not installed; install it to install games from a link.")
@@ -129,8 +114,7 @@ def token_config(token: str) -> dict:
 def run_command(
     command: list[str], cwd: Path, environment: dict, timeout: int, stdin: bytes | None = None
 ) -> tuple[int, str, str]:
-    """``(exit code, output, error text)`` of one command, ``stdin`` its input; the output is read from a file so a
-    huge one is never held whole. Raises ``SourceError`` (``TIMEOUT``, ``NO_GIT``, ``OUTPUT``)."""
+    """The output is read from a file so a huge one is never held whole."""
     with tempfile.TemporaryFile() as given, tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         given.write(stdin or b"")
         given.seek(0)
@@ -180,12 +164,9 @@ def _github_token() -> str | None:
     return token if result.returncode == 0 and token and len(token) < 512 and " " not in token else None
 
 
-# -- fetching ---------------------------------------------------------------------------------------
 
 
 def fetch(source: Source, destination: Path) -> str:
-    """Fetch ``source``'s branch into ``destination`` (which must not exist): one commit, files over the per-file
-    limit left out, nothing checked out. Returns the commit."""
     if not source.ref:
         raise SourceError("NO_BRANCH", "The source has no branch yet.")
     run_git(
@@ -241,8 +222,6 @@ def tree(checkout: Path, subdir: str | None) -> list[dict]:
 
 
 def tree_problems(entries: list[dict], *, max_files: int, max_total: int) -> list[dict]:
-    """What makes a fetched tree unsafe to check out: links, submodules, files over the limit, too many files or
-    bytes, and paths that are one path on a case-insensitive or Unicode-normalising disk (macOS)."""
     problems, seen, total = [], {}, 0
     if len(entries) > max_files:
         problems.append(_finding("TOO_MANY", "", f"The game has more than {max_files} files."))
@@ -270,12 +249,10 @@ def tree_problems(entries: list[dict], *, max_files: int, max_total: int) -> lis
 
 
 def checkout(checkout_root: Path, subdir: str | None) -> None:
-    """Write the fetched commit's files under ``subdir`` (all of them without one) into the checkout."""
     pathspec = f":(literal){subdir}" if subdir else "."
     run_git(["checkout", "-q", "HEAD", "--", pathspec], cwd=checkout_root, timeout=CLONE_TIMEOUT)
 
 
-# -- branches -------------------------------------------------------------------------------------
 
 
 def settle(source: Source) -> Source:
@@ -305,7 +282,7 @@ def settle(source: Source) -> Source:
 
 
 def remote_commit(source: Source) -> str:
-    """The commit the source's branch is at now, read without cloning (``ls-remote``, outside any checkout)."""
+    """Read without cloning, outside any checkout."""
     with tempfile.TemporaryDirectory(prefix="hermretro-refs-") as outside:
         output = run_git(
             ["ls-remote", "--", source.url, f"refs/heads/{source.ref}", f"refs/tags/{source.ref}"],
@@ -328,7 +305,6 @@ def _finding(code: str, path: str, message: str) -> dict:
     return {"code": code, "path": path, "message": message}
 
 
-# -- a remote game's card ----------------------------------------------------------------------------
 
 
 class _NoRedirects(urllib.request.HTTPRedirectHandler):
@@ -337,10 +313,9 @@ class _NoRedirects(urllib.request.HTTPRedirectHandler):
 
 
 def remote_card(source: Source, commit: str, *, opener=None) -> bytes | None:
-    """The bytes of ``game.json`` (at most 64 KB + 1, read before anything parses them) in an HTTPS GitHub source's
-    folder at exactly ``commit``, from ``raw.githubusercontent.com``: no git, no redirects, ``CARD_TIMEOUT`` seconds.
-    Refused anonymously, it is asked once more with the user's GitHub token in a header, as ``run_git`` does. None for
-    any other source and on any failure."""
+    """Read before anything parses it (at most 64 KB + 1), with no git and no redirects. Refused anonymously, it is
+    asked once more with the user's GitHub token in a header, as ``run_git`` does. None for any other source and on
+    any failure."""
     if not source.url.startswith(GITHUB) or not is_commit(commit):
         return None
     repository = source.url[len(GITHUB) :].removesuffix("/").removesuffix(".git")
