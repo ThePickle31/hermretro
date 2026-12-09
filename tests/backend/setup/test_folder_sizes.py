@@ -1,5 +1,3 @@
-"""The two folder-size helpers: download_bytes (downloads/ and cache/ only) and folder_bytes (the whole tree)."""
-
 import os
 import tempfile
 import unittest

@@ -1,6 +1,3 @@
-"""What a benchmark run's chat may reach (backend/benchmark/sessions.py), and that its game is never the user's
-library's: in the registry, the broker's selection guard, the engine call and the plugin's own tools."""
-
 import asyncio
 import json
 import os

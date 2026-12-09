@@ -1,5 +1,3 @@
-"""Snapshots can share extents while keeping independently restorable files."""
-
 import errno
 import fcntl
 import json

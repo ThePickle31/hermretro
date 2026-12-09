@@ -1,9 +1,3 @@
-"""How a game's art/ is organized (backend/library/organization.py): the layout warnings it gives and the line
-endings tidy fixes, never touching anything outside art/ or a file GB Studio keeps byte for byte.
-
-Run alone: python -m unittest tests.backend.library.test_organization
-"""
-
 import os
 import stat
 import unittest

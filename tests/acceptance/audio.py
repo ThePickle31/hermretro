@@ -1,5 +1,3 @@
-"""Music and sound import, the note-list composer, a bundled track, and the sound hardware playing it, on project B."""
-
 import gzip
 import json
 import math
@@ -29,7 +27,6 @@ THEME = {
 
 
 def wav(seconds: float, *, channels: int = 1, rate: int = 8000, bits: int = 8) -> bytes:
-    """A 440 Hz tone as unsigned 8-bit or signed 16-bit PCM."""
     frames = int(rate * seconds)
     width = 1 if bits == 8 else 2
     tone = [math.sin(i * 2 * math.pi * 440 / rate) for i in range(frames)]

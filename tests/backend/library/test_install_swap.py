@@ -1,9 +1,3 @@
-"""Putting another version of an installed game in place (backend/library/install_swap.py): the reservation, carrying
-the user's files, the change's folder, and what a failure at each step of an update or a go back leaves.
-
-Run alone: python -m unittest tests.backend.library.test_install_swap
-"""
-
 import json
 import os
 from contextlib import ExitStack

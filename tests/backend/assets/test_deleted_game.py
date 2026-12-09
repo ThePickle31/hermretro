@@ -1,9 +1,3 @@
-"""A deleted game's image versions (backend/assets/fence.py, the ``library.game_deleted`` listener): the next game in
-its folder starts with none of them, whatever key they were filed under, and keeps what it kept after.
-
-Run alone: python -m unittest tests.backend.assets.test_deleted_game
-"""
-
 import os
 import time
 import unittest

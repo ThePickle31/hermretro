@@ -1,5 +1,3 @@
-"""Concurrent updates at the points where the installed path can disappear or change."""
-
 import os
 import threading
 from concurrent.futures import ThreadPoolExecutor

@@ -1,7 +1,3 @@
-"""Whether a run made a whole game (backend/benchmark/driver.py ``_complete``): a turn that ended well is ``finished``
-only when its game is one chromatic_present_game would present as finished, and ``incomplete`` otherwise; and the
-prompt each run's chat is sent ends with the instruction to make the whole game without asking."""
-
 import hashlib
 import os
 import unittest

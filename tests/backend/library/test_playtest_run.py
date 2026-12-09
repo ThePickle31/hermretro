@@ -1,7 +1,3 @@
-"""chromatic_playtest's runs (backend/library/playtest_run.py) with a fake engine: one replay per check judged by the
-engine, kept only when every check ran on the game's ROM as it still is; the build report held to those results
-(report_plan.py); and the tool (playtest_tools.py)."""
-
 import json
 from pathlib import Path
 from unittest import mock

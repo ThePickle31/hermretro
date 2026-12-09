@@ -1,9 +1,3 @@
-"""An installed game's edited copy keeps its images' kept versions when it moves to a folder of its own
-(backend/assets/moved.py, the ``library.game_moved`` listener).
-
-Run alone: python -m unittest tests.backend.assets.test_moved_game
-"""
-
 import os
 import time
 import unittest

@@ -1,5 +1,3 @@
-"""Build page asset requests, saved frames and ownership of nested games' images."""
-
 import json
 import os
 import unittest

@@ -1,5 +1,3 @@
-"""Delegated leases, one game per conversation, hardware policy and the Desktop activity view."""
-
 import json
 
 from tests.acceptance.fixture import OWNER_A, OWNER_C, diff, snapshot, structured

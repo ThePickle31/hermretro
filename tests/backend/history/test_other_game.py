@@ -1,8 +1,4 @@
-"""A game's build history is its own: another game that takes its folder later (after a Delete that stopped before
-its records) never lists or restores it, and a game without its source restores nothing.
-
-Run alone: python -m unittest tests.backend.history.test_other_game
-"""
+"""Another game takes this game's folder later, after a Delete that stopped before its records."""
 
 import unittest
 

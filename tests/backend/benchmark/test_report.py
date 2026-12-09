@@ -1,6 +1,3 @@
-"""What the owner does with a batch that has ended (backend/benchmark/report.py and the owner's part of results.py):
-a rating, a run's steps, batches side by side, the export and a game kept as their own."""
-
 import json
 import os
 import shutil

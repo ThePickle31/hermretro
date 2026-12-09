@@ -1,5 +1,3 @@
-"""The studio profile's Claude login: which folder it shares, the login check and the sign-in."""
-
 import json
 import os
 import subprocess

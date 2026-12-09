@@ -1,9 +1,3 @@
-"""Jobs (backend/library/jobs.py): one admission per request id, the RPC's context carried to the job's thread, how a
-failure ends a job, what the page is told, and which job a game shows.
-
-Run alone: python -m unittest tests.backend.library.test_jobs
-"""
-
 import contextlib
 import contextvars
 import errno
@@ -18,7 +12,6 @@ PROFILE = contextvars.ContextVar("profile", default="none")
 
 
 def settle():
-    """Wait for every job thread started so far."""
     for thread in threading.enumerate():
         if thread.name == "hermretro-job":
             thread.join()

@@ -1,5 +1,3 @@
-"""The worker owns any compiler temp directory it allocates, even if startup fails."""
-
 import tempfile
 import unittest
 from pathlib import Path

@@ -1,7 +1,3 @@
-"""What this computer knows of the games it put on a Chromatic (backend/library/device_records.py): the page flash
-records a new broker reads, and the flash receipts: bound only on a fresh admission, settled by the engine's result,
-newest first, never for a game that left the library."""
-
 import tempfile
 import unittest
 from pathlib import Path

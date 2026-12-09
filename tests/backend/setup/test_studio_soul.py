@@ -1,5 +1,3 @@
-"""The studio profile's SOUL: which shipped ones a release replaces, and that the user's own is kept."""
-
 import os
 import stat
 import unittest

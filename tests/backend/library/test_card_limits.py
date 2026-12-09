@@ -40,8 +40,6 @@ def genre_names(text: str) -> tuple[str, ...]:
 
 
 class ContractLimits(unittest.TestCase):
-    """Each number the CONTRACT gives for the card is the one game_card enforces (a changed limit changes both)."""
-
     def setUp(self):
         self.doc = card_section()
 

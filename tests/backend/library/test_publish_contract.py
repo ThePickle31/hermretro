@@ -1,8 +1,5 @@
 """chromatic_game_publish's section of .agents/skills/hermretro-dev-architecture/references/contract.md says what the
-tool answers: every key of check's result and every code a refusal can carry (publish_tools.py).
-
-Run alone: python -m unittest tests.backend.library.test_publish_contract
-"""
+tool answers: every key of check's result and every code a refusal can carry (publish_tools.py)."""
 
 import re
 from pathlib import Path

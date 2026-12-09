@@ -1,6 +1,3 @@
-"""A batch's files (backend/benchmark/batches.py): private, opened through no link, named only in the one form a
-batch id has, and never rewritten when this version cannot read them."""
-
 import json
 import os
 import unittest

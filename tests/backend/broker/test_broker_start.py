@@ -1,6 +1,5 @@
-"""A real broker's start: it removes earlier engines' copies in a thread of its own only once it has put back the umask
-it lowered for its socket and token, so nothing that removal makes is private to its owner alone (#236 started it
-under the socket's umask, and the integration run broke)."""
+"""A real broker's start removes earlier engines' copies only once it has put back the umask it lowered for its
+socket and token, so nothing that removal makes is private to its owner alone."""
 
 import os
 import shutil

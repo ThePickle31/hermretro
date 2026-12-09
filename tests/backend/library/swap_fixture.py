@@ -1,7 +1,3 @@
-"""What the install swap tests share (test_install_swap.py, test_install_keep_both.py, test_install_swap_stops.py): an
-installed game with the user's own files, a staged newer version of it, a fake library and ways to look at the disk.
-"""
-
 import hashlib
 import json
 import threading

@@ -1,8 +1,3 @@
-"""backend/assets/project_files.py: project_images walks <root>/assets/<folder>/ for a project's images.
-
-Run alone: python -m unittest tests.backend.assets.test_project_files
-"""
-
 import os
 import tempfile
 import unittest

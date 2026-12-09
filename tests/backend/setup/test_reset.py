@@ -1,5 +1,3 @@
-"""The factory reset's backend half: each part deletes only what it names, and the RPC stops the broker first."""
-
 import errno
 import json
 import os

@@ -1,5 +1,3 @@
-"""First-run consent, profile publication, verification and broker replay across Desktop windows."""
-
 import json
 import shutil
 from concurrent.futures import ThreadPoolExecutor

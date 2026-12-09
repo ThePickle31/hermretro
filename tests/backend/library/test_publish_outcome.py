@@ -1,10 +1,5 @@
-"""What a push whose outcome is unknown leaves, and how the next call settles it (backend/library/publish.py): a push
-GitHub may have taken is never reported as failed, an accepted one is recorded though the branch moved since, and the
-changelog gets one entry of this release without losing one it inherited. GitHub is a fake gh and local bare
-repositories (publish_fakes.py).
-
-Run alone: python -m unittest tests.backend.library.test_publish_outcome
-"""
+"""A push whose outcome is unknown, and how the next call settles it. GitHub is a fake gh and local bare repositories
+(publish_fakes.py)."""
 
 from unittest import mock
 

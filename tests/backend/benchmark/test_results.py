@@ -1,6 +1,3 @@
-"""What the Benchmark page reads of a batch (backend/benchmark/results.py): each run from one read of its result,
-a game offered only once its run is settled, and files reached through no link."""
-
 import base64
 import hashlib
 import os

@@ -1,5 +1,3 @@
-"""The loopback player server: the assembled frame page, engine files, captures and headers."""
-
 import base64
 import hashlib
 import json

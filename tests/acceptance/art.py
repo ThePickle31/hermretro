@@ -1,5 +1,3 @@
-"""Art import, sprite palettes and previews on project B (top-down, color) through the real engine."""
-
 import json
 import struct
 from pathlib import Path

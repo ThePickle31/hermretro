@@ -1,5 +1,3 @@
-"""What the player server's tests send it: a request, and a multipart body for a capture upload."""
-
 import http.client
 import sys
 import urllib.error

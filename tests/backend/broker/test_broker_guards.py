@@ -1,5 +1,3 @@
-"""Races and failure paths an independent review found: each test fails on the code before the fix."""
-
 import threading
 import time
 import unittest

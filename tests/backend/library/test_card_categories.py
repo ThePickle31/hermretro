@@ -1,9 +1,3 @@
-"""A game's categories (game.json's genres): the list, the user's own choice that only the user changes, and cards
-from a newer hermretro that name categories this one lacks.
-
-Run alone: python -m unittest tests.backend.library.test_card_categories
-"""
-
 import unittest
 
 from backend.library import game_card

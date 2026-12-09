@@ -1,9 +1,3 @@
-"""Several games made at once, each in its own Build conversation: a game's chat acts on its own game only, and no
-other chat can become the one that finds it.
-
-Run alone: python -m unittest tests.backend.library.test_game_isolation
-"""
-
 import json
 import os
 import shutil

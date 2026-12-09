@@ -1,9 +1,5 @@
-"""The Games page's Install on Chromatic in the broker (backend/broker/page_flash.py, flash_receipts.py): the device
-lock, the single-use confirmation, the game read again, holds both ways, its end, a broker that stopped, Check, and
-the flash receipts. A fake engine plays the device (page_device.py): no device, no vendor CLI.
-
-Run alone: python -m unittest tests.backend.broker.test_page_flash
-"""
+"""The Games page's Install on Chromatic in the broker. A fake engine plays the device (page_device.py): no device, no
+vendor CLI."""
 
 import threading
 import time

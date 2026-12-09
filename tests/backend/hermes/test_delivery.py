@@ -1,8 +1,4 @@
-"""host._deliver and results.encode for a build the engine could not put in a fresh preview.
-
-A tool that has already run must never read as one that did not: the delivery failures are the
-contract, and the stale preview is the only proof of the agent-facing stale wording.
-"""
+"""A tool that has already run must never read as one that did not."""
 
 from __future__ import annotations
 

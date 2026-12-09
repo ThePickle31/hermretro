@@ -1,8 +1,5 @@
-"""host.make_pre_tool_call: hardware tools go through Hermes's approval prompt while hardware is on, and every push to
-GitHub (chromatic_game_publish) goes through it whatever hardware says.
-
-Run alone: python -m unittest tests.backend.hermes.test_hardware_approval
-"""
+"""Hardware tools go through Hermes's approval prompt while hardware is on, and every push to GitHub
+(chromatic_game_publish) goes through it whatever hardware says."""
 
 import unittest
 

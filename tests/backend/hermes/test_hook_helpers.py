@@ -1,9 +1,3 @@
-"""host.tool_result_payload and host.library_game_for: how a post_tool_call hook reads an engine tool's result and
-finds the library game it touched (backend/history/hooks.py uses both).
-
-Run alone: python -m unittest tests.backend.hermes.test_hook_helpers
-"""
-
 import json
 import os
 import unittest

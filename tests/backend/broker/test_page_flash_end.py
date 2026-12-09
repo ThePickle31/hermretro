@@ -1,6 +1,4 @@
-"""The page flash's end whatever its records do (backend/broker/flash_follow.py, page_flash.py): a receipt that cannot
-be written, a library that cannot be read before the write, a stop agreed before the write, and a Check whose game
-was deleted or flashed again while it waited. A fake engine plays the device (page_device.py)."""
+"""The page flash's end whatever its records do. A fake engine plays the device (page_device.py)."""
 
 from unittest import mock
 

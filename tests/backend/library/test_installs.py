@@ -1,8 +1,5 @@
-"""Installing a game from a link and updating it (backend/library/installs.py), against real git repositories in a
-temporary folder (``file://`` links; nothing reaches the network).
-
-Run alone: python -m unittest tests.backend.library.test_installs
-"""
+"""Installing a game from a link and updating it, against real git repositories in a temporary folder (``file://``
+links; nothing reaches the network)."""
 
 import hashlib
 import json

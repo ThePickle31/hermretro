@@ -1,7 +1,3 @@
-"""Script events through the real engine: the event catalog against the toolchain's GB Studio, event_describe, the
-authoring skill's cookbook recipes building in their places, and rom_build's authoring warnings (on every path,
-through custom scripts, on compiled text only)."""
-
 import importlib.util
 import json
 import re

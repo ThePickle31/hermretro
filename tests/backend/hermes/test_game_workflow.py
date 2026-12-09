@@ -1,8 +1,5 @@
 """One way to make a game, said the same everywhere the agent reads it: the prompt section, the Build page's
-context, the studio SOUL, a build's next step and the game card's schema.
-
-Run alone: python -m unittest tests.backend.hermes.test_game_workflow
-"""
+context, the studio SOUL, a build's next step and the game card's schema."""
 
 import json
 import os

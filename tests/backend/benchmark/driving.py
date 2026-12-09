@@ -1,5 +1,3 @@
-"""What the driver's tests share: a stand-in for Hermes's gateway and a batch ready to be driven."""
-
 import unittest
 from unittest import mock
 

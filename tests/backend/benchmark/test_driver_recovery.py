@@ -1,6 +1,3 @@
-"""A batch whose turn Hermes may still be running is never let go of (backend/benchmark/driver.py): a submit whose
-answer was lost, receipts that stop coming, and a batch whose driver is gone, with a stand-in for the gateway."""
-
 import json
 
 from backend.benchmark import batches, driver, sessions, store

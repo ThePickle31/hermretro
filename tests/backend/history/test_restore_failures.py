@@ -1,5 +1,3 @@
-"""Restore preflight, integrity and partial failures. Run alone: python -m unittest tests.backend.history.test_restore_failures"""
-
 import os
 import shutil
 import subprocess

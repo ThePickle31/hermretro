@@ -1,5 +1,4 @@
-"""Art import as GB Studio compiles it, on project B (top-down, color, 16 px grid) after art.py: rollback,
-sprite mode, tile accounting, scene types, palettes, native metadata and preview sizes, through the real engine."""
+"""Art import as GB Studio compiles it, on project B (top-down, color, 16 px grid) after art.py."""
 
 import hashlib
 import json

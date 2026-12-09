@@ -1,8 +1,5 @@
 """The broker pairs a build's ROM with the game's sources as they were before it started, and with nothing when a
-file changed while it ran (backend/library/pipeline.py holds present and report to that record).
-
-Run alone: python -m unittest tests.backend.broker.test_build_sources
-"""
+file changed while it ran (backend/library/pipeline.py holds present and report to that record)."""
 
 import os
 import unittest

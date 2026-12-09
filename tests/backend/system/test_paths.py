@@ -1,5 +1,3 @@
-"""Where hermretro keeps things: one folder in the Hermes home, shared by every profile."""
-
 import json
 import os
 import subprocess

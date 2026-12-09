@@ -1,5 +1,3 @@
-"""backend/system/events.py: owners emit, other features listen; a failing listener never breaks the emitter."""
-
 import unittest
 from unittest import mock
 

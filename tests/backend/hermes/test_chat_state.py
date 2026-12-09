@@ -1,8 +1,3 @@
-"""backend/hermes/chat_state.py: after a context compaction, the chat's next engine result says where it stands.
-
-Run alone: python -m unittest tests.backend.hermes.test_chat_state
-"""
-
 import base64
 import json
 import unittest

@@ -1,6 +1,3 @@
-"""Build page images: a file rewritten later (cover.png made again) still shows each reply the version
-it delivered, and the viewer's ``asset`` call answers that version for a reply's time."""
-
 import base64
 import hashlib
 import json
@@ -396,7 +393,6 @@ class AssetRetention(unittest.TestCase):
         self.cover = self.game / "cover.png"
 
     def rewrite(self, index):
-        """Version ``index``: a small PNG of its own and a modification time of ``1000 + index`` seconds."""
         self.cover.write_bytes(PNG_A[:24] + index.to_bytes(2, "big"))
         seconds = (1000 + index) * 10**9
         os.utime(self.cover, ns=(seconds, seconds))

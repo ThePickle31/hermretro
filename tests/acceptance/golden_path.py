@@ -1,9 +1,3 @@
-"""The golden path: one game made from a blank project to a presented build with its report, by a studio chat's
-tools and tool hooks as Hermes runs them (tests/acceptance/studio.py; no model). Each step is one function and one
-check, in the order of the studio's workflow (backend/hermes/workflow.py); a tool or gate that joins the pipeline
-joins it here, as a step of its own or in the step that uses it. A call that does not reach its tool fails its
-step's check with the tool, code and error, and ends the path there: every later step depends on it."""
-
 import json
 from pathlib import Path
 
@@ -54,7 +48,6 @@ ROUTE = [{"buttons": ["right"], "frames": 40}, {"buttons": [], "frames": 90}]
 
 
 def check_golden_path(suite):
-    """The steps, in order, in one chat (with a worker of its own)."""
     root = suite.work / "golden"
     with studio_chat(suite, CHAT) as studio:
         try:

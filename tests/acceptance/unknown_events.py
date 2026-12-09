@@ -1,7 +1,3 @@
-"""Script events GB Studio does not have or cannot compile, on the event stages' game: refused by the script-writing
-tools with the nearest real events or the replacement, kept in a project with plugin events, and a build that leaves
-one out or fails on one saying which event and what to do."""
-
 import json
 import shutil
 from pathlib import Path

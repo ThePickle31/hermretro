@@ -1,5 +1,3 @@
-"""The Games catalog reads build payloads for only the first native cards."""
-
 import unittest
 from unittest.mock import Mock, patch
 

@@ -1,9 +1,5 @@
-"""Games installed from a link, on this run's broker and library (no hardware): B's game published twice to local git
-repositories, without its source and with it, and installed through their ``file://`` links. A game without its
-source is inspected from its own chat, whose worker has its folder as its workspace, with the size and SHA-256 the
-flash tool takes, and plays its checked ROM in the bundled player; a game with its source is built once here and
-gives its author's ROM (builds are repeatable), and is inspected from its own chat too. The game without its source is
-then updated to a newer published version and gone back to the first."""
+"""Games installed from a link, on this run's broker and library (no hardware): B's game published to local git
+repositories, without its source and with it, and installed through their ``file://`` links."""
 
 import hashlib
 import json

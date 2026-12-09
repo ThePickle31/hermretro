@@ -1,8 +1,3 @@
-"""Restoring a version requires an intact backup and an exclusive lock across processes.
-
-Run alone: python -m unittest tests.backend.assets.test_asset_restore
-"""
-
 import os
 import subprocess
 import sys

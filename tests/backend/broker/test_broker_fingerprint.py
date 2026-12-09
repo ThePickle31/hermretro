@@ -1,9 +1,6 @@
-"""A running broker names the build it LOADED, not the files on disk (real socket server in-process, no engine).
-
-`hermes plugins update` rewrites the plugin folder under a running broker. When the broker read its fingerprint
-from disk at each handshake, it claimed the new build's fingerprint after the update, so the new client kept it and
-the old code went on serving every call. tools/ci/clean_install_check.py --update-from runs the real thing.
-"""
+"""A running broker names the build it loaded, not the files on disk: `hermes plugins update` rewrites the plugin
+folder under it, and a broker that read its fingerprint from disk claimed the new build while its old code went on
+serving every call."""
 
 import fcntl
 import hashlib

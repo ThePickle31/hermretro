@@ -1,10 +1,3 @@
-"""Knowing a downloaded game's newer version (backend/library/install_updates.py, install_git.remote_card): the floor
-and one batch at a time, only successful observations, the newest one, the branch an observation is for, and the
-version read from GitHub at exactly the commit.
-
-Run alone: python -m unittest tests.backend.library.test_install_updates
-"""
-
 import fcntl
 import io
 import json
@@ -23,7 +16,6 @@ from tests.support import git, make_game_repo
 
 
 def run_batch(registry):
-    """Start the batch and wait for its thread."""
     answer = install_updates.start(registry, allow_local=True)
     for thread in threading.enumerate():
         if thread.name == "hermretro-updates":

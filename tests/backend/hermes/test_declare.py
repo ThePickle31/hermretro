@@ -1,5 +1,3 @@
-"""backend/hermes/declare.py: features declare RPCs, tools and hooks; several features' hooks on one name chain."""
-
 import unittest
 
 from backend.features import FEATURES

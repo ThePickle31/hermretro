@@ -1,5 +1,3 @@
-"""After setup: which profiles the background sync runs between, and the studio's own Claude sign-in."""
-
 import json
 import shutil
 import unittest

@@ -28,8 +28,6 @@ def number(pattern: str, text: str) -> int:
 
 
 class ContractLimits(unittest.TestCase):
-    """A changed limit changes the CONTRACT's paragraph too, and the reverse."""
-
     def setUp(self):
         self.doc = history_section()
 
