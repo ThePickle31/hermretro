@@ -1,5 +1,3 @@
-// The page registry (page/pages/index.js, app/registry.js), page events (app/events.js), UI slots
-// (app/slots.js), tabs (app/page-view.js) and the stylesheet order (app/style.js), from the sources.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { registerAliases } from './aliases.mjs'
@@ -8,7 +6,6 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-// The modules import each other through the page's aliases, and React and the SDK stand-in: resolve those first.
 registerAliases()
 
 const { JSDOM } = await import('jsdom')
@@ -34,7 +31,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const Text = text => () => jsx('span', { children: text })
 const fakePage = (id, extra = {}) => ({ id, label: id, Page: Text(id), ...extra })
 
-/** Render `element` into a fresh root; returns the root's text and DOM node. */
 async function render(element) {
   const node = document.createElement('div')
   const root = createRoot(node)
@@ -304,10 +300,8 @@ test('a page with tabs gets a tab bar; the chosen tab is shown and remembered', 
   await act(async () => own.root.unmount())
 })
 
-// The shell every Page gets, from the real StudioPage, with a probe in Games' place.
-
-// A shared component's class is styled by the shared stylesheets, not by one page's: removing that page (as Home was)
-// must not leave the component bare on every other page.
+// A shared component's class is styled by the shared stylesheets, not by one page's: removing that page must not
+// leave the component bare on every other page.
 test('every class a shared component sets (and the default of Screen) has a rule in the composed stylesheet', () => {
   const css = composeStyles(PAGES)
   const dir = path.join(ROOT, 'page', 'shared', 'ui')

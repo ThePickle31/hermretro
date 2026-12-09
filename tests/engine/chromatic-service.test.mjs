@@ -1,9 +1,4 @@
-// engine/src/device/chromatic.js: the Chromatic device service with a stand-in for the vendor tool (the service takes
-// its executor as an option), so no device or vendor binary is touched. A device listing is run once for each of the
-// representative ways a vendor run ends: a good answer, the vendor's own error with and without its recovery, a nonzero exit, output that
-// is cut short, truncated, not UTF-8 or not JSON, a run stopped by a signal, a process that never started, and a wrong
-// envelope. (A play's JSONL stream and a Windows elevated run are not reached here.) Each settled
-// operation is compared with its expected copy in tests/engine/chromatic-service/ (expected.mjs).
+// A stand-in for the vendor tool (the service takes its executor as an option): no device or vendor binary is touched.
 import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -106,7 +101,6 @@ function comparable(value, state) {
   return JSON.parse(text);
 }
 
-/** Run one device listing to its end: the operation as its status reads once it has settled. */
 async function settled(service, input) {
   let operation = service.execute(input);
   for (let turn = 0; operation.state === "running" && turn < 200; turn++) {

@@ -1,11 +1,3 @@
-// engine/src/web-annotations/player.js: the player's controls in a browser (jsdom, player-browser.mjs) around GB
-// Studio's web player (a stand-in, player-emulator.mjs), with the preview's routes answered as it answers them. The
-// toolbar (play and pause, sound, More, annotating, restarting), the game's buttons by pointer and keyboard, keys kept
-// from the game where they belong to the page, the saved states (captured, listed, reopened, refused), the device view
-// that cannot open, the game checked against its preview before a state or a capture (and each way it fails), a capture
-// saved and each answer the save refuses, input the preview asks to hold, the errors shown, and the controls taken
-// down. Each scenario's steps (what the page shows, what was done to the emulator, what was asked of the preview) are
-// compared with their expected copy in tests/engine/player-controls/ (expected.mjs).
 import assert from "node:assert/strict";
 import * as nodeModule from "node:module";
 import test from "node:test";

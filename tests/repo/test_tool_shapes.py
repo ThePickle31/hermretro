@@ -249,7 +249,6 @@ def mismatches(tools: list[dict], allowed: Allowed = Allowed()) -> dict[str, lis
 
 
 def entries(allowed: Allowed):
-    """Each listed entry with its paths and the list without it."""
     for kind in ("own", "narrower", "wider"):
         for where in getattr(allowed, kind):
             rest = {key: value for key, value in getattr(allowed, kind).items() if key != where}

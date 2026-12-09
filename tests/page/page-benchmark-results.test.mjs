@@ -1,6 +1,3 @@
-// The Benchmark page's results: an ended batch's prompt and totals, its verdicts, its board ranked and sorted with the
-// best of each number, the tool calls by kind of work, a number Hermes did not report shown as a dash, a chat that
-// made no game winning nothing, two runs of one model told apart, and one run in full.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

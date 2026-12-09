@@ -1,5 +1,3 @@
-// Setup keeps confirmed install progress through an unavailable status and resolves a timed-out start by polling.
-// Run alone: node tests/page/page-setup-install-status.test.mjs [path to a node_modules folder]
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

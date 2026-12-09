@@ -1,6 +1,3 @@
-"""The update check's own judgements (tools/ci/update_check.py and update_inside.py): which leftovers in the plugin
-folder are fine, and that it refuses to call the old broker replaced once that broker has already exited by itself."""
-
 import io
 import json
 import signal
@@ -104,7 +101,7 @@ class OldBroker(unittest.TestCase):
                         accepted.recv(1)
                     held.close()
                     accepted.settimeout(2)
-                    self.assertEqual(accepted.recv(1), b"")  # closed
+                    self.assertEqual(accepted.recv(1), b"")
 
     def test_the_old_broker_is_held_through_the_new_drive_past_its_idle_deadline(self):
         # The idle deadline has passed when the new client connects (Hermes starting, the plugin loading), but the
@@ -298,7 +295,6 @@ class IdleBroker:
         return time.monotonic() + self.skew
 
     def advance(self, seconds: float):
-        """Move the broker's clock past the deadline, as waiting would."""
         with self.lock:
             self.skew += seconds
 

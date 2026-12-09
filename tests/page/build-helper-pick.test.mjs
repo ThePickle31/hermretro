@@ -1,5 +1,3 @@
-// Which helper the open panel shows: findHelper in page/pages/build/transcript/helpers/helper-groups.js, over what
-// openHelperPanel (page/pages/build/chat/store.js) keeps. Run alone: node tests/page/build-helper-pick.test.mjs
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { registerAliases } from './aliases.mjs'
@@ -18,7 +16,6 @@ const dispatched = { status: 'dispatched', mode: 'background', count: 3, delegat
 const refusedFirst = { ...dispatched, count: 1, goals: [GOALS[1], GOALS[1]], subagent_ids: ['sa-1'], refused: [{ task_index: 0, status: 'error', error: 'No route for this model' }] }
 const twice = { tasks: [{ goal: GOALS[1] }, { goal: GOALS[1] }] }
 const toolCall = (id, name, args) => ({ id, function: { name, arguments: JSON.stringify(args) } })
-// One turn of a spawn: its call and (when it returned) its result.
 const spawnTurn = (n, callId, args, result) => [
   { role: 'user', content: `Part ${n} of the lighthouse game`, timestamp: n * 10 },
   { role: 'assistant', content: '', timestamp: n * 10 + 1, tool_calls: [toolCall(callId, 'delegate_task', args)] },
@@ -26,7 +23,6 @@ const spawnTurn = (n, callId, args, result) => [
 ]
 const groupsOf = (items, helpers = {}) => helperGroups(deriveTurns(items), helpers)
 const rows = byTurn => [...byTurn.values()].flatMap(group => group.helpers)
-// What the panel keeps when a helper is opened.
 const pick = helper => {
   openHelperPanel('st-1', helper)
   return BUILD_HELPER_PANEL.get()

@@ -1,9 +1,3 @@
-// engine/src/web-annotations/view.js: the player's view in a browser (jsdom, player-browser.mjs) on a game's page.
-// Mounting it around the game's canvas and taking it down again (the page as it was), what each of its setters shows,
-// the More panel and the saved-states menu (by pointer and by keyboard), the device's colors (decoded, refused, chosen
-// twice before either has loaded, remembered, one loading while the live view is shown, a pick still loading kept as
-// the live view comes and goes, or given up for a newer one there) and the tooltips on its
-// controls. Each scenario's steps are compared with their expected copy in tests/engine/player-view/ (expected.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";

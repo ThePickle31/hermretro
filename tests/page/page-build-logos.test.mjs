@@ -1,13 +1,9 @@
-// The Build model picker's provider logos (page/pages/build/composer/provider-logo.js, page/shared/art/providers):
-// each provider's official logo in the rail, the model rows and the model button, in the version for the theme on
-// screen, and letters for a provider with none.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 import { registerAliases } from './aliases.mjs'
 import { runScenario } from './harness.mjs'
 
-// The logo index imports its files the way the bundle does: resolve those first (aliases.mjs).
 registerAliases()
 
 const ART = new URL('../../page/shared/art/providers/', import.meta.url)

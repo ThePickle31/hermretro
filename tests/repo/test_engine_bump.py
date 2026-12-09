@@ -1,6 +1,3 @@
-"""tools/engine/bump.py: a branch's first change to the engine raises the version above the base's and starts the
-changelog's list with it, a later one adds its line under the same heading, and package.json keeps its formatting."""
-
 import sys
 import unittest
 from pathlib import Path

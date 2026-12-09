@@ -20,22 +20,29 @@ function Thought({ text }) {
   const [open, setOpen] = useState(false)
   const [long, setLong] = useState(false)
 
+  const measured = useRef('')
+  const measure = () => setLong(body.current.scrollHeight > 2 * parseFloat(window.getComputedStyle(body.current).lineHeight))
+
+  // A long thought that only grows stays long: it is not measured again for each piece that streams in.
   useLayoutEffect(() => {
-    const element = body.current
-    const measure = () => setLong(element.scrollHeight > 2 * parseFloat(window.getComputedStyle(element).lineHeight))
+    if (!long || !text.startsWith(measured.current)) {
+      measure()
+    }
 
-    measure()
+    measured.current = text
+  }, [text])
 
+  useLayoutEffect(() => {
     if (typeof ResizeObserver !== 'function') {
       return undefined
     }
 
     const watch = new ResizeObserver(measure)
 
-    watch.observe(element)
+    watch.observe(body.current)
 
     return () => watch.disconnect()
-  }, [text])
+  }, [])
 
   const flip = () => {
     body.current.dispatchEvent(new window.CustomEvent(FOLD, { bubbles: true, detail: { closing: open } }))

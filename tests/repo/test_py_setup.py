@@ -1,12 +1,3 @@
-"""tools/py/setup.py names the real reason when it cannot create the venv.
-
-A full disk or a folder this user cannot write is not a missing venv module, so each gets its own FIX, whether it
-arrives as an OSError or in a failed ensurepip's output (which is shown); only that output naming a missing
-ensurepip/venv gets the python3-venv advice. Venv creation is mocked; nothing is installed.
-
-Run alone: python -m unittest tests.repo.test_py_setup
-"""
-
 import errno
 import importlib.util
 import io

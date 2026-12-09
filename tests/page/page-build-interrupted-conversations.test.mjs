@@ -1,4 +1,3 @@
-// Replace deleted sessions and recover turns interrupted by a restart, including during an update.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

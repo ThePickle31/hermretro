@@ -1,5 +1,3 @@
-"""tools/dev/mockup.py: the gallery that carries every picture inside it."""
-
 import base64
 import contextlib
 import io

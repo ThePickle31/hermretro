@@ -2,13 +2,6 @@
 `device/native-capture-view.js`) and the preview (`ANNOTATION_FILES` in `preview/web-preview-annotations.js`) each serve their listed files
 from one folder URL; a listed module importing anything else fails in the browser with a 404 and never starts.
 
-`engine_served_files.mjs` reads the lists and the imports with the pinned JavaScript parser (tools/engine/npm), so a
-comment never counts, and resolves each request as the browser does (WHATWG URL), against the importing file's URL in
-each place its page is served from, under a capability segment no import can name: only a relative request that
-lands on a listed file passes. Each page's entry scripts, read with an HTML parser from the HTML the engine sends (the
-capture page's built export, the preview's template), are resolved the same way from the page's URL. A listed name
-must be one the routers serve.
-
 The preview's page is assembled at run time from a game's web export (`prepareAnnotations`), so here its entry script
 is read from the template in `web-preview-annotations.js`; tests/engine/web-preview.test.mjs requests the assembled page from a
 running preview on a fixture export and follows every import its scripts make."""
@@ -54,7 +47,6 @@ class ModuleScripts(HTMLParser):
 
 
 def entry_scripts(html: str) -> list[str]:
-    """The src of each module script in a page's HTML, as written there."""
     parser = ModuleScripts()
     parser.feed(html)
     assert parser.found, "the page has no module <script>"
@@ -108,7 +100,7 @@ class ServedFiles(unittest.TestCase):
         return found["served"]
 
     def test_the_capture_page_serves_its_entry_and_every_module_its_files_import(self):
-        page_html = exported("device-capture/native-page.js", "NATIVE_CAPTURE_PAGE")  # what the capture page sends
+        page_html = exported("device-capture/native-page.js", "NATIVE_CAPTURE_PAGE")
         entries = [[page, page, source] for page in CAPTURE for source in entry_scripts(page_html)]
         served = self.served(
             "device/native-capture-view.js", "ASSETS", SRC, CAPTURE, ignores_query=False, entries=entries

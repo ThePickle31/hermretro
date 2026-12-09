@@ -1,7 +1,4 @@
-// A game without its source in the players: the emulator tab beside the chat and the Emulator page show no Ask
-// Hermes for it, nor for any game before its status is read (the demo keeps its own), its Install on Chromatic comes from game_build_status alone, its player is
-// read again once its ROM is gone, and its tab closes once the game is gone from the library
-// (starting state: games-fixture.mjs).
+// A game without its source in the players.
 import assert from 'node:assert/strict'
 
 import { gamesStudio } from './games-fixture.mjs'

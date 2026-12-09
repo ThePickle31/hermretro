@@ -74,7 +74,6 @@ export class StandInHelper {
     await writeFile(path.join(this.ready.sessionDir, name), bytes, { mode: 0o600 });
     return { basename: name, bytes: bytes.length, sha256: sha256(bytes) };
   }
-  /** A new preview frame, as the helper publishes one while connected. */
   async publish() {
     const frameId = ++this.#frames;
     this.latest = {

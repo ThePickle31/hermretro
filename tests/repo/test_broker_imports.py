@@ -1,11 +1,6 @@
-"""The broker runs as `python -m backend.broker` from the plugin folder, with a minimal environment and no
-Hermes on the path. Everything it can import must therefore be the standard library or backend modules that
-are themselves standard-library only: never backend.hermes, never a feature's Hermes-side modules (rpcs.py,
-tools.py, hooks.py, listeners.py), and never events (listeners live in the gateway, not in the broker).
-The feature front doors the broker uses (backend.library, backend.setup) therefore stay stdlib-only too.
-
-There are no exceptions: backend.system learns the Hermes home from the Hermes layer (system/hermes_home.py)
-instead of importing it."""
+"""The broker runs as `python -m backend.broker` with no Hermes on the path, so everything it can import is the
+standard library or backend modules that are standard-library only themselves: never backend.hermes, a feature's
+Hermes-side modules (rpcs.py, tools.py, hooks.py, listeners.py) or events."""
 
 import ast
 import os

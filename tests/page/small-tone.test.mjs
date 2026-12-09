@@ -30,7 +30,6 @@ const { parse } = createRequire(path.join(modules, 'package.json'))('acorn')
 const TONES = new Set(['warn'])
 const FACTORIES = new Set(['jsx', 'jsxs', 'jsxDEV', 'createElement'])
 
-/** Every node under `node` (acorn's ESTree), parents first. */
 function* walk(node) {
   if (!node || typeof node.type !== 'string') return
   yield node
@@ -41,7 +40,6 @@ function* walk(node) {
   }
 }
 
-/** A property's key as a string, or null when it is computed from an expression. */
 function keyName(prop) {
   if (prop.computed) return prop.key.type === 'Literal' ? String(prop.key.value) : null
   return prop.key.type === 'Identifier' ? prop.key.name : String(prop.key.value)
@@ -58,8 +56,6 @@ function patternNames(node) {
   return []
 }
 
-/** How many times each name is bound anywhere in the file: variables, functions, classes, parameters, catch
- * parameters and imports. */
 function bindingCounts(tree) {
   const counts = new Map()
   const add = names => names.forEach(name => counts.set(name, (counts.get(name) ?? 0) + 1))
@@ -91,7 +87,6 @@ function values(node, consts, seen = new Set()) {
   return undefined
 }
 
-/** Each unsupported Small tone in one file's text, as 'line N: ...'. */
 export function badTones(text) {
   const tree = parse(text, { ecmaVersion: 'latest', sourceType: 'module', locations: true })
   const src = node => text.slice(node.start, node.end)

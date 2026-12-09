@@ -1,4 +1,3 @@
-// The version-only shelf asks for artwork when a cartridge enters the viewport.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

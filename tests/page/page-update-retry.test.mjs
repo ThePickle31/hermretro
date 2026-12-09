@@ -1,7 +1,3 @@
-// What happens when an update needs another go (app/update/): every yes the user gave Hermes is kept for the next try,
-// a check that fails after Hermes installed the new version is never read as "nothing is building", and an update that
-// installed but did not finish is shown as such (never "nothing was changed") and finishes with Finish update even
-// though Hermes then answers "unchanged".
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

@@ -1,4 +1,3 @@
-// Run alone: node tests/page/page-games-install-reload.test.mjs [path to a node_modules folder]
 // A reload of the Games page while a downloaded game's install runs: the page knows the job only by the request id it
 // kept in ctx.storage, finds it with game_jobs, and shows a card for it in Downloaded before the game has a folder.
 import assert from 'node:assert/strict'

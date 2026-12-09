@@ -1,7 +1,4 @@
-// engine/src/tool-domains/emulator.js: emulator_step's compact result names each sample's frame and the recorded
-// actions by session, branch and indices; detail:"full" adds the hashes, the recording's path, the span's frames and
-// pins, and a contact sheet's layout. The tool is registered on a stand-in server, its emulator a stand-in whose step
-// returns two genuine-looking samples.
+// The tool is registered on a stand-in server, its emulator a stand-in whose step returns two genuine-looking samples.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";

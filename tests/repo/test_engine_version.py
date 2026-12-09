@@ -1,7 +1,3 @@
-"""The engine's version: one home (engine/package.json), a heading for it in engine/CHANGES.md, and CI's job
-`gate` (tools/engine/version.py), which fails a change to the engine that does not raise it. The script runs
-against a throwaway repository, as the workflow runs it (the script and its two revisions)."""
-
 import json
 import re
 import subprocess
