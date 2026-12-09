@@ -52,9 +52,9 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
     assert.equal(direct.via_profile, undefined)
   })
 
-  // 8. The focused chat is named without making the gateway authorize it as a live session.
-  check('status names the focused chat as "chat", never as session_id', () => {
-    assert.deepEqual(scenario.lastParams, { chat: 'rt-1' })
+  // 8. The focused chat is never sent as a session for the gateway to authorize.
+  check('status never names the focused chat as session_id', () => {
+    assert.deepEqual(scenario.lastParams, {})
   })
   scenario.status = { isError: true, isFetching: false, error: Object.assign(new Error('not_found'), { code: 4001 }) }
   await render()

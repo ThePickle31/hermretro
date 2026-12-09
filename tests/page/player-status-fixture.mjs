@@ -49,10 +49,11 @@ export async function checkStatusConfirmation(surface) {
     const fallback = Promise.withResolvers()
     const followUp = Promise.withResolvers()
     let rediscover = false
+    let readsOnB = 0
     scenario.requestProfileHook = (route, method, params) => {
       if (method === statusRpc) {
         if (rediscover && route === routeA) throw notLoaded.error
-        if (route === routeB && params.chat) {
+        if (route === routeB && params.sync !== false && ++readsOnB > 1) {
           followUp.resolve()
           return fallback.promise
         }

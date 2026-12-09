@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 63f7f7c2b04b75f9a7678f313798ba7928a08811be9b11b1c778642bcde1508d
- * body: sha256 c451f24effada73cb42c88c0e6acb3bf49d4653a2de1af251894621093343b25
+ * sources: sha256 5c9729be307a344c4a8e43afb905852514f3f5e66cfac85a993bc8518d31be46
+ * body: sha256 bea9e434f94e42d41a40c31411ddd5fbd6188bfdea9986b0c27e2b918a53150a
  */
 var Ey=Object.defineProperty;var o=(e,t)=>Ey(e,"name",{value:t,configurable:!0});import{atom as we,Button as U,Codicon as q,CopyButton as hi,Dialog as Kt,DialogContent as St,DialogFooter as Nt,DialogHeader as at,DialogTitle as lt,host as P,Input as gi,ListRow as Uu,MessageTextContent as as,
 PALETTE_AREA as qu,randomUuid as Dr,ROUTES_AREA as zu,SandboxedFrame as Fu,ScrollArea as Wu,SegmentedControl as ju,SIDEBAR_NAV_AREA as Lu,Tip as ct,useQuery as ge,useQueryClient as Oe,useTheme as Hu,useValue as te}from"@hermes/plugin-sdk";
@@ -54,32 +54,32 @@ selection?.route&&n();){if(!t.scan){if(Date.now()-t.scannedAt<Ip)return;t.scanne
 zp(t,i.resume());continue}t.selection===r&&(t.scan=null,t.selection={route:i.route,profile:i.profile});return}}}o(Sy,"discoverFallback");async function Wp(e,t,n,r,s,i){let l=t.selection;if(l?.profile===
 Ke)try{return await Fl(e,r,s,i,l.route,l.profile)}catch(d){if(!le(d).notLoaded||!n()||t.selection!==l)throw d;t.selection=null}let c=t.selection;try{let d=await Fl(e,r,s,i);return n()&&d.stillPresent?.()!==
 !1&&(t.selection===c&&(t.selection=null),r===Ct&&d.data?.ok&&!t.selection?.route&&(t.scan=null)),d}catch(d){if(!le(d).notLoaded||!n()||!t.selection?.route&&(await Sy(e,t,n,c),!n()))throw d;let u=t.selection;
-if(!u?.route)throw d;try{return await Fl(e,r,s,i,u.route,u.profile)}catch(p){throw le(p).notLoaded&&n()&&t.selection===u&&(t.selection=null),p}}}o(Wp,"callDiscoveredBackend");async function Ny(e,t,n,r){
-let{data:s,profile:i,target:l,stillPresent:c,revision:d}=await Wp(e,t,n,Ct,r?{chat:r}:{});if(!n())return null;if(c()&&s?.ok&&s.profile&&!s.profile.is_studio&&s.profile.studio?.installed&&t.selection?.
-profile!==Ke){let p=t.adoption??={first:Up(e,()=>et()===t),waiters:0};p.waiters++;let m;try{for(m=await p.first;n()&&m&&!m.stillPresent();)m=await m.resume()}finally{p.waiters--,p.waiters===0&&(t.adoption=
-null)}if(!n())return null;if(m?.stillPresent()&&(t.selection?.profile!==Ke&&(t.scan=null,t.selection={route:m.route,profile:Ke}),t.selection.route===m.route))return{data:{...m.data,via_profile:Ke,doctorTarget:Fp(
-m.route,Ke)},stillPresent:m.stillPresent,revision:m.revision}}let u=i?{...s,via_profile:i}:s;return{data:u?.ok?{...u,doctorTarget:l}:u,stillPresent:c,revision:d}}o(Ny,"fetchStatus");var sr=[W,"status"],
+if(!u?.route)throw d;try{return await Fl(e,r,s,i,u.route,u.profile)}catch(p){throw le(p).notLoaded&&n()&&t.selection===u&&(t.selection=null),p}}}o(Wp,"callDiscoveredBackend");async function Ny(e,t,n){
+let{data:r,profile:s,target:i,stillPresent:l,revision:c}=await Wp(e,t,n,Ct,{});if(!n())return null;if(l()&&r?.ok&&r.profile&&!r.profile.is_studio&&r.profile.studio?.installed&&t.selection?.profile!==Ke){
+let u=t.adoption??={first:Up(e,()=>et()===t),waiters:0};u.waiters++;let p;try{for(p=await u.first;n()&&p&&!p.stillPresent();)p=await p.resume()}finally{u.waiters--,u.waiters===0&&(t.adoption=null)}if(!n())
+return null;if(p?.stillPresent()&&(t.selection?.profile!==Ke&&(t.scan=null,t.selection={route:p.route,profile:Ke}),t.selection.route===p.route))return{data:{...p.data,via_profile:Ke,doctorTarget:Fp(p.
+route,Ke)},stillPresent:p.stillPresent,revision:p.revision}}let d=s?{...r,via_profile:s}:r;return{data:d?.ok?{...d,doctorTarget:i}:d,stillPresent:l,revision:c}}o(Ny,"fetchStatus");var sr=[W,"status"],
 qr=[W,"doctor"],Ni;function Wl(e,t){return!t?.doctorTarget||fn(e,t.doctorTarget.route,t.routeRevision)}o(Wl,"statusTargetPresent");function jl(e,t){let n=e.discovery.selection;return n?.route?!!t.route&&
 t.profile===n.profile&&(t.connectionId??e.connectionId)===(n.route.connectionId??e.connectionId):!t.route&&t.profile===e.profile&&t.connectionId===e.connectionId}o(jl,"statusMatchesSelection");function jp(e){
 Tp(e,n=>{Ni?.cancelQueries({queryKey:sr,predicate:o(({queryKey:r})=>r[3]===n.profile&&r[4]===n.connectionId,"predicate")})});let t=Ft.listen(()=>{Ni?.invalidateQueries({queryKey:sr,predicate:o(({queryKey:n,
 state:r})=>!Wl({profile:n[3],connectionId:n[4]},r?.data),"predicate")},{cancelRefetch:!1})});e.onDispose?.(()=>{t(),Ni=void 0})}o(jp,"startBackend");function Ci({client:e,queryKey:t,signal:n}){n.aborted||
-e.cancelQueries({queryKey:t,exact:!0})}o(Ci,"cancelQuery");async function Cy(e,t,n,r){let s=Me();if(s.profile!==n||s.connectionId!==r)return Ci(e),null;let i=s.discovery,l=e.client.getQueryCache?.().find?.(
-{queryKey:e.queryKey,exact:!0}),c=l?.promise,d=o(()=>et()===i&&(!c||l.promise===c&&l.state.fetchStatus==="fetching"),"current");for(;d();){let u=await Ny(s,i,d,t);if(!d()||!u)return null;if(u.stillPresent())
-return u.data?.ok?{...u.data,routeVisit:s.stamp,routeRevision:u.revision}:u.data}return null}o(Cy,"fetchStatusForQuery");async function Ll(e,t,n){if(!t())return Ci(e),null;try{let r=await n();return t()?
+e.cancelQueries({queryKey:t,exact:!0})}o(Ci,"cancelQuery");async function Cy(e,t,n){let r=Me();if(r.profile!==t||r.connectionId!==n)return Ci(e),null;let s=r.discovery,i=e.client.getQueryCache?.().find?.(
+{queryKey:e.queryKey,exact:!0}),l=i?.promise,c=o(()=>et()===s&&(!l||i.promise===l&&i.state.fetchStatus==="fetching"),"current");for(;c();){let d=await Ny(r,s,c);if(!c()||!d)return null;if(d.stillPresent())
+return d.data?.ok?{...d.data,routeVisit:r.stamp,routeRevision:d.revision}:d.data}return null}o(Cy,"fetchStatusForQuery");async function Ll(e,t,n){if(!t())return Ci(e),null;try{let r=await n();return t()?
 r:null}finally{t()||Ci(e)}}o(Ll,"fetchWhileCurrent");async function By(e,t){if(e?.route)return P.requestProfile(e.route,cs,{},6e4);if(!e)throw new Error("The toolchain profile is unavailable.");return Ll(
 t,()=>e.profile===yo()&&e.connectionId===Si(),()=>P.request(cs,{},6e4))}o(By,"fetchDoctor");function Hl(e,t=yo()){let n=e?.doctorTarget;return{queryKey:[...qr,n?.profile??e?.via_profile??e?.profile?.name??
 t,n?.connectionId??null,e?.deps?.toolchain_root,e?.deps?.engine_root,e?.engine?.version],queryFn:o(r=>By(n,r),"queryFn"),staleTime:o(r=>r.state.status==="success"&&r.state.data?.ok&&r.state.data.missing_required?.
 length===0?6e4:0,"staleTime"),retry:!1}}o(Hl,"doctorQueryOptions");function Ry(e,t,n){let r=o(({state:i})=>Math.max(i.dataUpdatedAt,i.errorUpdatedAt),"settled"),s=e.getQueryCache().findAll({queryKey:sr}).
 filter(({queryKey:i})=>i[3]===t&&i[4]===n).sort((i,l)=>r(l)-r(i))[0]?.state;return s?.status==="success"&&s.data?.ok?s.data:void 0}o(Ry,"lastStatus");function Lp({fast:e,pollDoctor:t,enabled:n=!0}){let r=Oe();
 G(()=>{Ni=r},[r]);let s=te(P.state.gateway);te(P.state.connectionId??qp),te(P.state.profile??qp),te(Ft);let i=Me(),{connectionId:l,profile:c}=i,d=te(P.state.focusedSessionId),u=s==="open",p=o(()=>i===
-Me(),"isCurrentGateway"),m=ge({queryKey:[...sr,d??null,c,l],queryFn:o(K=>Cy(K,d,c,l),"queryFn"),enabled:n&&u,refetchInterval:e?4e3:3e4,staleTime:2e3,placeholderData:o(()=>Ry(r,c,l),"placeholderData"),
-retry:!1}),f=m.data,g=!!f?.ok,b=f?.doctorTarget,A=o(()=>p()&&n&&u&&g&&!m.isError&&Wl(i,f)&&(!b||jl(i,b)&&(f.routeVisit===i.stamp||!!b.route)),"canOpenPlayer"),x=!!(b&&Wl(i,f)&&(b.route||b.connectionId===
-l&&b.profile===c)),v=ge({...Hl(m.data,c),enabled:n&&u&&g&&!m.isError&&x,refetchInterval:t?8e3:!1,refetchOnReconnect:!1,refetchOnWindowFocus:!1}),y="checking";return u?m.isError?y=le(m.error).notLoaded?
-"unavailable":"failed":m.data&&!m.data.ok?y="error":g&&(y="ok"):y="offline",{backend:y,canOpenPlayer:A,connected:u,doctor:v,gateway:s,isCurrentGateway:p,status:m}}o(Lp,"useBackend");async function Rt(e,t={},n){
-let r=et().selection?.route;return r?P.requestProfile(r,e,t,n):P.request(e,t,n)}o(Rt,"callStudio");function Ri(e,t){let n=Me();return r=>n!==Me()||!t()?(Ci(r),null):Rt(Gr,{id:e},3e4)}o(Ri,"studioPlaye\
-rRequest");async function zr(e=Rt,{catalog:t=!1}={}){let n=await e(Cp,t?{summary:!0,catalog:!0}:{summary:!0});if(n?.ok!==!0||!Array.isArray(n.games))throw new Error(n?.error||"The games list could not\
- be read.");return n}o(zr,"readGamesShelf");async function Pe(e,t={},n){let r=gt();if(!r)throw new pn;return r.route?P.requestProfile(r.route,e,t,n):P.request(e,t,n)}o(Pe,"callStudioOnly");function _e(e,t){
-let{message:n,notLoaded:r}=le(e);return r?`This hermretro backend cannot ${t} yet. Update the plugin in the profile it runs in.`:n||"Unknown error"}o(_e,"studioError");function My(){let e=new Map,t=new Map,n=o(r=>{if(!e.has(r))throw new Error(`unknown page event "${r}": declare it in the owning page's index.js (events: { '${r}': '...' })`)},"known");return{declare(r,s,i){
+Me(),"isCurrentGateway"),m=ge({queryKey:[...sr,d??null,c,l],queryFn:o(K=>Cy(K,c,l),"queryFn"),enabled:n&&u,refetchInterval:e?4e3:3e4,staleTime:2e3,placeholderData:o(()=>Ry(r,c,l),"placeholderData"),retry:!1}),
+f=m.data,g=!!f?.ok,b=f?.doctorTarget,A=o(()=>p()&&n&&u&&g&&!m.isError&&Wl(i,f)&&(!b||jl(i,b)&&(f.routeVisit===i.stamp||!!b.route)),"canOpenPlayer"),x=!!(b&&Wl(i,f)&&(b.route||b.connectionId===l&&b.profile===
+c)),v=ge({...Hl(m.data,c),enabled:n&&u&&g&&!m.isError&&x,refetchInterval:t?8e3:!1,refetchOnReconnect:!1,refetchOnWindowFocus:!1}),y="checking";return u?m.isError?y=le(m.error).notLoaded?"unavailable":
+"failed":m.data&&!m.data.ok?y="error":g&&(y="ok"):y="offline",{backend:y,canOpenPlayer:A,connected:u,doctor:v,gateway:s,isCurrentGateway:p,status:m}}o(Lp,"useBackend");async function Rt(e,t={},n){let r=et().
+selection?.route;return r?P.requestProfile(r,e,t,n):P.request(e,t,n)}o(Rt,"callStudio");function Ri(e,t){let n=Me();return r=>n!==Me()||!t()?(Ci(r),null):Rt(Gr,{id:e},3e4)}o(Ri,"studioPlayerRequest");
+async function zr(e=Rt,{catalog:t=!1}={}){let n=await e(Cp,t?{summary:!0,catalog:!0}:{summary:!0});if(n?.ok!==!0||!Array.isArray(n.games))throw new Error(n?.error||"The games list could not be read.");
+return n}o(zr,"readGamesShelf");async function Pe(e,t={},n){let r=gt();if(!r)throw new pn;return r.route?P.requestProfile(r.route,e,t,n):P.request(e,t,n)}o(Pe,"callStudioOnly");function _e(e,t){let{message:n,
+notLoaded:r}=le(e);return r?`This hermretro backend cannot ${t} yet. Update the plugin in the profile it runs in.`:n||"Unknown error"}o(_e,"studioError");function My(){let e=new Map,t=new Map,n=o(r=>{if(!e.has(r))throw new Error(`unknown page event "${r}": declare it in the owning page's index.js (events: { '${r}': '...' })`)},"known");return{declare(r,s,i){
 if(e.has(r))throw new Error(`page event "${r}" is declared by both ${e.get(r).owner} and ${s}: one page owns each event`);e.set(r,{owner:s,doc:i})},declared:o(()=>new Map(e),"declared"),on(r,s){n(r);let i=t.
 get(r)??new Set;return t.set(r,i),i.add(s),()=>i.delete(s)},emit(r,s){n(r);for(let i of[...t.get(r)??[]])try{i(s)}catch(l){console.error(`[hermretro] a listener of "${r}" failed:`,l)}}}}o(My,"createEv\
 ents");var us=My(),wo=o((e,t)=>us.on(e,t),"on"),On=o((e,t)=>us.emit(e,t),"emit");var ps=null;function Hp(e){return ps=e,()=>{ps===e&&(ps=null)}}o(Hp,"lendGo");async function Vl(e,t){try{return await P.composer.insertText(e,t,{mode:"block"})===!0}catch{return!1}}o(Vl,"insertText");
