@@ -12,7 +12,6 @@ import json
 import os
 import queue
 import shutil
-import sys
 import tempfile
 import threading
 import time
@@ -28,7 +27,6 @@ from backend.system import paths
 from tests.backend.broker.bare import bare_broker
 from tests.backend.broker.test_broker_fingerprint import REWRITTEN, Running, launched
 
-POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
 CHAT = {"profile": "/profiles/hermretro", "conversation_id": "chat-a"}
 OTHER_CHAT = {"profile": "/profiles/hermretro", "conversation_id": "chat-b"}
 CLOSED = {"structuredContent": {"closed": True}}
@@ -75,7 +73,6 @@ def stopped(broker, seconds=5.0) -> bool:
     return broker.stopping.wait(seconds)
 
 
-@unittest.skipUnless(POSIX, "Linux and macOS only")
 class BrokerOfOlderCode(unittest.TestCase):
     def setUp(self):
         self.base = Path(tempfile.mkdtemp(prefix="hr-", dir="/tmp")).resolve()  # short: socket paths are capped

@@ -8,7 +8,6 @@ its handshake fails with an error. The client must ask it to stop and start the 
 import json
 import shutil
 import socket
-import sys
 import tempfile
 import threading
 import time
@@ -18,7 +17,6 @@ from unittest import mock
 
 from backend.broker import client
 
-POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
 BROKEN_HELLO = {"ok": False, "dispatched": None, "error": "FileNotFoundError: adapter/../plugin.yaml"}
 
 
@@ -66,7 +64,6 @@ class OldBroker:
         self.socket_path.unlink(missing_ok=True)
 
 
-@unittest.skipUnless(POSIX, "Linux and macOS only")
 class BrokerAfterUpdate(unittest.TestCase):
     def setUp(self):
         self.base = Path(tempfile.mkdtemp(prefix="hu-", dir="/tmp")).resolve()  # short: socket paths are capped

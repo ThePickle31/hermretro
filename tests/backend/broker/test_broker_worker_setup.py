@@ -22,8 +22,6 @@ from backend.setup import copy_lease
 from tests.support import isolated_home
 from tests.backend.broker.test_broker_fingerprint import Running, launched
 
-POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
-
 
 def executable(path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -32,7 +30,6 @@ def executable(path: Path) -> Path:
     return path
 
 
-@unittest.skipUnless(POSIX, "Linux and macOS only")
 class StaleWorkerSetup(unittest.TestCase):
     def setUp(self):
         self.base = Path(tempfile.mkdtemp(prefix="hw-", dir="/tmp")).resolve()  # short: socket paths are capped

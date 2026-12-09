@@ -16,7 +16,6 @@ from backend.system import paths
 from tests.support import isolated_home
 
 ROOT = Path(__file__).resolve().parents[3]
-POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
 UMASK = 0o022  # the broker's own umask, before it lowers it for the socket
 # The broker's main(), with the removal swapped for a probe that writes down the umask it starts under.
 PROBED = f"""
@@ -38,7 +37,6 @@ sys.exit(server.main())
 """
 
 
-@unittest.skipUnless(POSIX, "Linux and macOS only")
 class BrokerStart(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)

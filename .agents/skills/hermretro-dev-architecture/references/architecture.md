@@ -107,8 +107,7 @@ How features may connect is checked by `tests/repo/test_boundaries.py`: a module
 its own feature, the shared layers, and another feature only through its front door's `__all__`;
 `backend/system/` imports nothing above it (Hermes's answer for its home is handed down through
 `system/hermes_home.py` when `backend.hermes` is imported); events are declared once by their owner, emitted only
-by it, and listened to from `listeners.py`. A deliberate exception is a line comment
-`hermretro: allow <rule> — <reason>`, listed as a warning on every run.
+by it, and listened to from `listeners.py`.
 
 So a value (a constant, a function, a class) that another feature reads is imported into the owner's front door
 `backend/<owner>/__init__.py` and listed in its `__all__`, and the reader writes `from ..<owner> import NAME` (inside

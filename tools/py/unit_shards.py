@@ -232,6 +232,6 @@ def run_suite(root: Path, run: Callable, temp_base: str, part: tuple[int, int] |
     skipped = f", {skips} skipped" if skips else ""
     timed = slowest(stderr)
     slow = "; slowest: " + ", ".join(f"{name} {seconds:.3f}s" for seconds, name in timed) if timed else ""
-    # tests/repo/test_layout.py prints what should be fixed soon (big files, allowances) without failing.
+    # tests/repo/test_layout.py prints the files over the size warning without failing.
     changed = unit_home.branch_files(run) if "layout warning: " in stderr else []
     return f"{ran}{skipped}{unit_home.layout_note(stderr.splitlines(), changed)}{slow}", ""
