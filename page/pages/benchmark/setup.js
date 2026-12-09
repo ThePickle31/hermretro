@@ -16,10 +16,7 @@ export function Setup({ ctx, target, state, reread, show, runs }) {
   const kept = draftFor(target.key, state)
   const draft = useValue(kept)
   const catalog = useCatalog(target)
-  const store = { call: target.call, reread, store: state.store }
-  const saving = useStoreChange(store)
-  const starting = useStoreChange(store)
-  const problem = saving.problem || draft.problem || starting.problem
+  const starting = useStoreChange({ call: target.call, reread, store: state.store })
 
   // Every render: the app's profile can change under a page that stays, and the earlier call is then refused.
   useEffect(() => kept.reach(target.call, reread))
@@ -35,7 +32,7 @@ export function Setup({ ctx, target, state, reread, show, runs }) {
     jsxs('div', {
       className: 'cs-bm-box',
       children: [
-        jsx(PromptBox, { change: saving, draft, kept, show, state }, 'prompt'),
+        jsx(PromptBox, { call: target.call, draft, kept, reread, show, state }, 'prompt'),
         models
           ? jsxs('div', {
               className: 'cs-bm-foot',
@@ -49,6 +46,7 @@ export function Setup({ ctx, target, state, reread, show, runs }) {
           : null
       ]
     }, 'box'),
-    problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: problem }, 'problem') : null
+    draft.problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: draft.problem }, 'unsaved') : null,
+    starting.problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: starting.problem }, 'refused') : null
   ]
 }

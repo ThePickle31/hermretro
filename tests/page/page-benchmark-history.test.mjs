@@ -128,10 +128,12 @@ await runScenario(async helpers => {
     assert.deepEqual(titles(stacks()), ['Paper Glide', 'Bolt Bounce'])
     assert.equal(stack('Paper Glide').querySelector('.cs-bm-open').textContent, 'Paper GlideRunning')
     assert.equal(stack('Bolt Bounce').querySelector('.cs-bm-open').textContent, 'Bolt Bounce1 of 3 finished')
-    assert.match(stack('Bolt Bounce').querySelector('.cs-bm-open').getAttribute('aria-label'), /^Bolt Bounce, \S/)
+    assert.match(stack('Bolt Bounce').querySelector('.cs-bm-open').getAttribute('aria-label'), /^Bolt Bounce, \S.*, 1 of 3 finished$/)
+    assert.match(stack('Paper Glide').querySelector('.cs-bm-open').getAttribute('aria-label'), /, Running$/)
     assert.equal(stack('Bolt Bounce').querySelector('.cs-bm-state').getAttribute('data-state'), 'incomplete')
     assert.ok(shelf().lastElementChild === tile(), 'the tile is last')
     assert.equal(tile().textContent, '2All batches')
+    assert.equal(tile().getAttribute('aria-label'), 'All batches (2)')
     assert.ok(!shelf().querySelector('input'), 'nothing is ticked on the floor')
     for (const node of stacks()) {
       assert.ok(node.querySelector('.cs-bm-open button') === null, 'no button inside the open button')

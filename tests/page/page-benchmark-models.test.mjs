@@ -58,7 +58,14 @@ await runScenario(async helpers => {
   const effortPill = () => foot().querySelector('.cs-bm-pop .cs-bm-pill')
   const effort = () => effortPill().textContent
   const row = name => [...sheet().querySelectorAll('.cs-b-mp-row')].find(node => node.textContent.includes(name))
-  const press = async node => { await act(async () => { node.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) }) }
+  const press = async node => {
+    await act(async () => {
+      node.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true }))
+      node.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+    })
+  }
+  const search = () => sheet().querySelector('input[aria-label="Search models"]')
+  const done = () => click('Done', sheet())
   const open = async () => { if (!menu()) await press(saved()) }
   const choose = async name => {
     await open()
@@ -108,7 +115,7 @@ await runScenario(async helpers => {
     assert.equal(sheet().querySelectorAll('.cs-b-mp-row .cs-b-mp-tick').length, 2, 'every row shows its tick box')
   })
   await press(row('Claude Sonnet 5.5'))
-  await typeInto(sheet().querySelector('input[aria-label="Search models"]'), 'sol')
+  await typeInto(search(), 'sol')
   await press(row('6.1'))
   await press(sheet().querySelector('button[aria-label="Remove Claude 2 Retired"]'))
   check('ticking models adds them in the order picked, across providers, and a chip\'s × removes one', () => {
@@ -131,27 +138,31 @@ await runScenario(async helpers => {
   sent.setup.length = 0
   await setEffort('Max')
   await clock.fire()
-  check('the effort is saved alone, and its menu closes', () => {
+  check('the effort is saved alone, and its menu closes with focus back on its pill', () => {
     assert.equal(effort(), 'Max effort')
     assert.ok(!foot().querySelector('.cs-bm-menu'))
+    assert.ok(document.activeElement === effortPill(), 'focus is on the pill')
     assert.deepEqual(sent.setup, [{ effort: 'max' }])
   })
 
-  // While the name is typed the models come to equal a saved lineup's (Flagships): the save is still a new one.
   const kept = backend.setup.models
   await press(pill())
   await pick('Save as new')
-  await typeInto(name(), 'Claude pair')
+  await typeInto(name(), 'Forgotten')
+  await press(search())
+  check('a press outside the lineups\' menu closes it', () => assert.ok(!menu()))
   await press(row('Claude Sonnet 5.5'))
-  await typeInto(sheet().querySelector('input[aria-label="Search models"]'), 'sol')
+  await typeInto(search(), 'sol')
   await press(row('6.1'))
-  check('the models now equal a saved lineup\'s, and the name is still being typed', () => {
+  await pick('Save as new')
+  check('the models equal a saved lineup\'s (Flagships), and the name asked for is empty again', () => {
     assert.equal(chips().length, 2)
-    assert.equal(name().value, 'Claude pair')
+    assert.equal(name().value, '')
   })
+  await typeInto(name(), 'Claude pair')
   await press(saveName())
   await settle()
-  check('a typed name makes a new lineup, whatever the models equal by then', () => { assert.equal(sent.lineup[0].id, null) })
+  check('a typed name makes a new lineup, whatever the models equal', () => { assert.equal(sent.lineup[0].id, null) })
   check('a lineup is saved by name with the models on the page, and becomes the chosen one', () => {
     assert.deepEqual(sent.lineup, [{ store: 'store-1', id: null, name: 'Claude pair', models: [opus, sol] }])
     assert.notDeepEqual(kept, [opus, sol])
@@ -177,6 +188,7 @@ await runScenario(async helpers => {
 
   // Another window saved a new text; this page has an effort of its own waiting.
   backend.setup = { ...backend.setup, text: 'From another window.' }
+  await done()
   await setEffort('Low')
   await tab('Games')
   await settle()
@@ -192,6 +204,7 @@ await runScenario(async helpers => {
   await press(pill())
   await choose('Unsaved lineup')
   check('Unsaved lineup stays chosen though the models equal nothing saved or something saved', () => { assert.equal(lineup(), 'Unsaved lineup') })
+  await done()
 
   // The same store answers a read again while the page stays (Check studio connection): what a save could not
   // put there is sent again.
@@ -209,6 +222,7 @@ await runScenario(async helpers => {
   })
 
   // Another window chose another lineup; this page had been filled from Claude pair.
+  await press(pill())
   await choose('Claude pair')
   await clock.fire()
   backend.lineups = [...backend.lineups, { id: 'd'.repeat(16), name: 'Solo', models: [sol], updated: 3 }]
@@ -226,9 +240,12 @@ await runScenario(async helpers => {
   const fresh = { id: 'c'.repeat(16), name: 'Fresh', models: [sol, opus], updated: 4 }
   backend.lineups = [...backend.lineups.map(lineup => (lineup.name === 'Solo' ? { ...lineup, models: [opus] } : lineup)), fresh]
   backend.setup = { ...backend.setup, models: fresh.models }
+  await done()
   await setEffort('Medium')
   await clock.fire()
+  await press(pill())
   await until('the page reads the store after a save brings other models', () => lineup() === 'Fresh')
+  await open()
   check('the read that brings the saved lineups chooses the one the models equal', () => {
     assert.equal(chips().length, 2)
     assert.ok(button('Save changes').disabled, 'nothing to save over it')
@@ -238,8 +255,7 @@ await runScenario(async helpers => {
   // answers no lineup is chosen and nothing is saved by name; an edit made meanwhile stays unsaved, though the
   // models it leaves are a saved lineup's (Solo's) once the read answers.
   await choose('Unsaved lineup')
-  await pick('Save as new')
-  await typeInto(name(), 'Typed')
+  await done()
   const read = scenario.byMethod[rpc('benchmark')]
   const named = sent.lineup.length
   let answer = null
@@ -247,6 +263,9 @@ await runScenario(async helpers => {
   backend.lineups = [...backend.lineups.map(lineup => (lineup.name === 'Solo' ? { ...lineup, models: [sol] } : lineup)), { id: 'f'.repeat(16), name: 'Newer', models: [opus, sol], updated: 5 }]
   backend.setup = { ...backend.setup, models: [opus, sol] }
   await setEffort('Low')
+  await press(pill())
+  await pick('Save as new')
+  await typeInto(name(), 'Typed')
   await clock.fire()
   await until('the page asks for the store again', () => answer !== null)
   await act(async () => { name().dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })
@@ -265,8 +284,7 @@ await runScenario(async helpers => {
   check('an edit made while the lineups were old stays unsaved, though a saved lineup has its models', () => {
     assert.deepEqual(chips(), ['GPT-6.1 Sol'])
     assert.equal(lineup(), 'Unsaved lineup')
-    assert.equal(name().value, 'Typed')
-    assert.ok(!saveName().disabled)
+    assert.ok(!menu())
   })
   await choose('Fresh')
   check('choosing a lineup fills the list from it again', () => assert.equal(chips().length, 2))

@@ -33,6 +33,7 @@ await runScenario(async helpers => {
     setup: { prompt: saved.id, text: saved.text, models: [opus, sol], effort: 'high' }
   })
   scenario.byMethod[rpc('benchmark_setup_save')] = params => ({ ok: true, setup: { prompt: null, text: params.text ?? saved.text, models: [opus, sol], effort: 'high' } })
+  scenario.byMethod[rpc('benchmark_prompt_save')] = () => ({ ok: false, code: 'INVALID', error: 'Another prompt is already called Racer.' })
   scenario.byMethod[rpc('benchmark_runs')] = params => { sent.runs.push(params.store); return { ok: true, batches: backend.batches } }
   scenario.byMethod[rpc('benchmark_run')] = params => {
     const found = backend.batches.find(item => item.id === params.batch)
@@ -86,11 +87,20 @@ await runScenario(async helpers => {
   await act(async () => { emit({ type: 'plugin.hermretro.benchmark', payload: {} }) })
   await until('nothing runs any more', () => Boolean(box()) && !runButton().disabled)
 
+  const prompt = () => document.querySelector('.cs-bm-prompt')
+  await click('Racer', prompt())
+  await click('Save as new', prompt())
+  await typeInto(prompt().querySelector('.cs-bm-naming input'), 'Racer')
+  await click('Save', prompt().querySelector('.cs-bm-naming'))
+  await until('the name is refused', () => Boolean(prompt().querySelector('[role="alert"]')))
+  await act(async () => { prompt().querySelector('textarea').dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true })) })
+
   backend.away = true
   await click('Run', box())
   await until('the refusal is shown', () => Boolean(refusal()))
-  check('a start Hermes could not take says so under the box and opens nothing', () => {
+  check('a start Hermes could not take says so under the box, whatever a save was refused before, and opens nothing', () => {
     assert.match(refusal().textContent, /could not be reached/)
+    assert.equal(document.querySelectorAll('.cs-bm-setup [role="alert"]').length, 1)
     assert.ok(!view(), 'no batch')
   })
 

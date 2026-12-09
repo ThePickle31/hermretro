@@ -34,6 +34,7 @@ await runScenario(async helpers => {
   }
   scenario.byMethod[rpc('benchmark_prompt_delete')] = params => {
     sent.remove.push(params)
+    if (backend.busy) return { ok: false, code: 'STATE_UNAVAILABLE', error: 'The saved prompts could not be changed.' }
     backend.prompts = backend.prompts.filter(prompt => prompt.id !== params.id)
     return { ok: true, prompts: backend.prompts }
   }
@@ -114,10 +115,20 @@ await runScenario(async helpers => {
   await typeInto(name(), 'Racer')
   await click('Save')
   await settle()
-  check('a refused name says why and keeps the name field', () => {
-    assert.match(text(), /Another prompt is already called Racer\./)
+  check('a refused name says why in the menu, beside the name still typed', () => {
+    assert.equal(menu().querySelector('[role="alert"]').textContent, 'Another prompt is already called Racer.')
     assert.equal(name().value, 'Racer')
   })
+  await act(async () => { box().dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true })) })
+  check('a press outside closes the menu', () => assert.ok(!menu()))
+  await pick('Save as new')
+  check('opened again it has forgotten the name and the refusal', () => {
+    assert.equal(name().value, '')
+    assert.ok(!menu().querySelector('[role="alert"]'))
+  })
+  await act(async () => { name().dispatchEvent(new dom.window.FocusEvent('focusout', { bubbles: true, relatedTarget: box() })) })
+  check('focus that leaves the menu closes it', () => assert.ok(!menu()))
+  await pick('Save as new')
   await typeInto(name(), 'Fishing')
   held = 'next'
   await click('Save')
@@ -134,12 +145,24 @@ await runScenario(async helpers => {
   })
 
   await choose('Racer')
-  check('choosing a saved prompt puts its text in the box', () => { assert.equal(box().value, 'Make a racing game with drifting and boosts.') })
+  check('choosing a saved prompt puts its text in the box and focus back on the menu\'s button', () => {
+    assert.equal(box().value, 'Make a racing game with drifting and boosts.')
+    assert.ok(document.activeElement === saved(), 'focus is on the button')
+  })
+  backend.busy = true
+  await pick('Delete')
+  await settle()
+  check('a refused delete says why in the menu and keeps the prompt', () => {
+    assert.equal(menu().querySelector('[role="alert"]').textContent, 'The saved prompts could not be changed.')
+    assert.equal(chosen(), 'Racer')
+  })
+  backend.busy = false
   await pick('Delete')
   await settle()
   const afterDelete = await listed()
   check('Delete removes the prompt and keeps its text in the box, unsaved', () => {
-    assert.deepEqual(sent.remove, [{ store: 'store-1', id: racer.id }])
+    assert.deepEqual(sent.remove.at(-1), { store: 'store-1', id: racer.id })
+    assert.ok(!menu(), 'the menu is gone')
     assert.equal(chosen(), 'Unsaved prompt')
     assert.equal(box().value, 'Make a racing game with drifting and boosts.')
     assert.deepEqual(afterDelete, ['Fishing', 'Unsaved prompt'])

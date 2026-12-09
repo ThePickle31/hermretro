@@ -1,6 +1,6 @@
 import { jsx, jsxs, useEffect, useRef, useState } from '#sdk'
 import { useOnScreen } from '#shared/ui/on-screen.js'
-import { BatchState } from './batch-state.js'
+import { BatchState, batchState } from './batch-state.js'
 import { batchDate, batchTitle } from './numbers.js'
 import { StripCart } from './strip-cart.js'
 
@@ -25,7 +25,7 @@ function BatchStack({ target, store, batch, onOpen }) {
         children: batch.runs.slice(0, STACK_MOST_CARTS).map(run => jsx(StripCart, { batch: batch.id, onScreen, run, store, target }, run.folder))
       }),
       jsxs('button', {
-        'aria-label': `${title}, ${batchDate(batch)}`,
+        'aria-label': `${title}, ${batchDate(batch)}, ${batchState(batch).told}`,
         className: 'cs-bm-open',
         onClick: onOpen,
         title,
@@ -64,6 +64,7 @@ export function BatchShelf({ target, store, batches, onOpen, onAll }) {
     children: [
       ...batches.slice(0, stacksThatFit(width)).map(batch => jsx(BatchStack, { batch, onOpen: () => onOpen(batch.id), store, target }, batch.id)),
       jsxs('button', {
+        'aria-label': `All batches (${batches.length})`,
         className: 'cs-bm-all-open',
         onClick: onAll,
         type: 'button',

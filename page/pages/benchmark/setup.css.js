@@ -28,19 +28,20 @@ export const SETUP_CSS = `
 .cs-bm-marks i { align-items: center; background: var(--ui-bg-elevated); border-radius: 50%; box-shadow: 0 0 0 2px var(--ui-bg-quaternary); display: inline-flex; height: 26px; justify-content: center; width: 26px; }
 .cs-bm-marks i + i { margin-left: -7px; }
 .cs-bm-marks .cs-bm-chip-mark { height: 15px; min-width: 15px; }
-.cs-bm-menu { ${SOLID} border: 1px solid var(--ui-stroke-secondary); border-radius: 14px; box-shadow: 0 18px 50px color-mix(in srgb, black 45%, transparent); display: flex; flex-direction: column; left: 0; max-height: 340px; min-width: 230px; overflow-y: auto; padding: 6px; position: absolute; top: calc(100% + 6px); z-index: 5; }
+.cs-bm-menu { ${SOLID} border: 1px solid var(--ui-stroke-secondary); border-radius: 14px; box-shadow: 0 18px 50px color-mix(in srgb, black 45%, transparent); display: flex; flex-direction: column; left: 0; max-height: 340px; max-width: min(380px, calc(100cqi - 64px)); min-width: 230px; overflow-y: auto; padding: 6px; position: absolute; top: calc(100% + 6px); z-index: 5; }
 .cs-bm-menu.up { bottom: calc(100% + 6px); min-width: 170px; top: auto; }
-.cs-bm-menu button[role^='menuitem'] { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 9px; color: var(--ui-text-primary); cursor: pointer; display: flex; flex: none; font: inherit; font-size: 13.5px; gap: 8px; height: 34px; padding: 0 12px 0 8px; text-align: left; white-space: nowrap; }
+.cs-bm-menu button[role^='menuitem'] { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 9px; color: var(--ui-text-primary); cursor: pointer; display: flex; flex: none; font: inherit; font-size: 13.5px; gap: 8px; min-height: 34px; overflow-wrap: anywhere; padding: 6px 12px 6px 8px; text-align: left; }
 .cs-bm-menu button[role^='menuitem']:hover:not(:disabled), .cs-bm-menu button[role^='menuitem']:focus-visible { background: var(--cs-bm-soft); outline: none; }
 .cs-bm-menu button[role^='menuitem']:disabled { color: var(--ui-text-quaternary); cursor: default; }
 .cs-bm-menu hr { border: 0; border-top: 1px solid var(--ui-stroke-tertiary); margin: 6px 4px; width: auto; }
 .cs-bm-tick { color: var(--ui-accent); display: inline-flex; flex: none; width: 16px; }
 .cs-bm-naming { align-items: center; display: flex; gap: 6px; padding: 2px; }
 .cs-bm-naming input { background: var(--ui-bg-quaternary); border: 1px solid transparent; border-radius: 8px; color: var(--ui-text-primary); flex: 1; font: inherit; font-size: 13px; height: 32px; min-width: 0; padding: 0 10px; }
+.cs-bm-menu .cs-bm-note { color: var(--ui-text-primary); overflow-wrap: anywhere; padding: 6px 8px 4px; }
 .cs-bm-naming input:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
 .cs-bm-sheet { max-width: none; width: min(720px, calc(100vw - 32px)); }
 .cs-bm-sheet .cs-bm-panel { height: min(340px, 44svh); }
-.cs-bm-shelf { --cs-bm-cap: 40px; align-items: flex-end; display: flex; gap: 40px; justify-content: center; margin-bottom: calc(var(--cs-at-ground, ${GROUND_FALLBACK}) - var(--cs-bm-cap) - var(--cs-bm-foot)); margin-top: auto; max-width: none; padding-top: 12px; }
+.cs-bm-shelf { --cs-bm-cap: 40px; align-items: flex-end; display: flex; gap: 40px; margin-bottom: calc(var(--cs-at-ground, ${GROUND_FALLBACK}) - var(--cs-bm-cap) - var(--cs-bm-foot)); margin-top: auto; max-width: 100%; padding-top: 12px; width: auto; }
 .cs-bm-stack, .cs-bm-all-open { align-items: center; display: flex; flex: none; flex-direction: column; position: relative; text-align: center; }
 .cs-bm-stack .cs-bm-strip { display: flex; transition: transform .16s ease; }
 .cs-bm-stack .cs-cart { filter: drop-shadow(0 6px 6px color-mix(in srgb, black 45%, transparent)); width: 84px; }
@@ -59,8 +60,8 @@ export const SETUP_CSS = `
 .cs-bm-all-open:hover .cs-bm-all-tile { border-color: var(--ui-accent); color: var(--ui-accent); }
 .cs-bm-all-batches { align-self: center; display: flex; flex-direction: column; gap: 14px; max-width: 900px; min-width: 0; width: 100%; }
 .cs-bm-rows { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
-.cs-bm-listed { align-items: center; border-radius: 10px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) auto 130px; padding: 13px 10px; position: relative; }
-.cs-bm-listed.picking { grid-template-columns: auto minmax(0, 1fr) auto 130px; }
+.cs-bm-listed { align-items: center; border-radius: 10px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) fit-content(45%) 130px; padding: 13px 10px; position: relative; }
+.cs-bm-listed.picking { grid-template-columns: auto minmax(0, 1fr) fit-content(45%) 130px; }
 .cs-bm-listed + .cs-bm-listed { border-top: 1px solid var(--ui-stroke-tertiary); }
 .cs-bm-listed:hover { background: var(--cs-bm-soft); }
 .cs-bm-listed input { accent-color: var(--ui-accent); margin: 0; position: relative; z-index: 2; }

@@ -2,14 +2,15 @@
 import { jsx, jsxs } from '#sdk'
 import { RPC_BENCHMARK_PROMPT_DELETE, RPC_BENCHMARK_PROMPT_SAVE } from '#app/rpc.js'
 import { SavedMenu } from './saved-menu.js'
+import { useStoreChange } from './use-store-change.js'
 
 // The backend's own limit (backend/benchmark/store.py): the box stops at it, so a save is not refused for size.
 export const PROMPT_MAX_CHARACTERS = 8000
 
-/** `kept` is the page's draft (draft.js) and `draft` what it holds now; `change` asks the store (use-store-change.js);
- *  `show({ prompts })` puts a new list on the page. */
-export function PromptBox({ state, kept, draft, change, show }) {
+/** `kept` is the page's draft (draft.js) and `draft` what it holds now; `show({ prompts })` puts a new list on the page. */
+export function PromptBox({ state, kept, draft, call, reread, show }) {
   const { prompts } = state
+  const change = useStoreChange({ call, store: state.store, reread })
   const chosen = prompts.find(prompt => prompt.id === draft.prompt) ?? null
 
   const save = async (name, id) => {
@@ -39,12 +40,13 @@ export function PromptBox({ state, kept, draft, change, show }) {
         kept.change({ prompt: null })
       }
     }
+
+    return Boolean(answer)
   }
 
   const choose = id => {
     const picked = prompts.find(prompt => prompt.id === id)
 
-    change.forget()
     kept.change(picked ? { prompt: picked.id, text: picked.text } : { prompt: null })
   }
 
@@ -57,8 +59,10 @@ export function PromptBox({ state, kept, draft, change, show }) {
         chosen,
         items: prompts,
         onChoose: choose,
+        onClosed: change.forget,
         onDelete: remove,
         onSave: save,
+        problem: change.problem,
         savable: Boolean(draft.text.trim()),
         what: 'prompt'
       }),

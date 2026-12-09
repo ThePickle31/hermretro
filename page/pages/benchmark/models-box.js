@@ -87,12 +87,13 @@ export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, rere
       show({ lineups: answer.lineups })
       setBound({ id: null })
     }
+
+    return Boolean(answer)
   }
 
   const choose = id => {
     const picked = lineups.find(lineup => lineup.id === id)
 
-    change.forget()
     setBound({ id: picked?.id ?? null })
 
     if (picked) {
@@ -146,8 +147,10 @@ export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, rere
                     items: lineups,
                     off: !current,
                     onChoose: choose,
+                    onClosed: change.forget,
                     onDelete: remove,
                     onSave: save,
+                    problem: change.problem,
                     savable: models.length > 0,
                     what: 'lineup'
                   }),
@@ -155,7 +158,6 @@ export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, rere
                   jsx(Button, { onClick: () => setOpen(false), size: 'sm', variant: 'outline', children: 'Done' })
                 ]
               }),
-              change.problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: change.problem }) : null,
               jsx('div', {
                 'aria-label': 'Lineup',
                 className: 'cs-bm-chips',
