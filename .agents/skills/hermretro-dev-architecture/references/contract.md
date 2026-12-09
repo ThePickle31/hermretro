@@ -235,7 +235,7 @@ installing profile uses Claude Code's default login, whose Keychain entry a seco
 `{ ok: false, code?, error }` with `code` one of `NOT_CREATED`, `CLAUDE_NOT_FOUND`, `SIGN_IN_TIMEOUT`, `SIGN_IN_FAILED`,
 `HERMES_COMMAND_FAILED`, and none for a failure it did not expect.
 
-### `install` — params `{ action, admission?, run_id?, retire_legacy? }`
+### `install` — params `{ action, admission?, run_id? }`
 
 The page's own toolchain install (first-run setup and tool repair), with no chat.
 `start_admitted` has the broker run the engine's `toolchain_prepare` for `["build", "emulator"]` in a throwaway worker on
@@ -252,10 +252,7 @@ SIGTERM and then SIGKILL for the worker's process group when the worker does not
 Hermes before trying again. While the worker is still alive, status reports `install.worker_left: true` even in a
 terminal state. The page blocks Start, Update and Reload, the broker stays up, and a chat's
 `chromatic_toolchain_prepare` and `remove_tools` are refused. For a retained broker without the liveness field,
-the gateway checks the journal's recorded worker group. A retained v0.0.9 broker can report a running install
-without a `run_id`; the gateway marks the result `legacy_progress: true` so the page shows progress with the busy
-guards in place. A broker from before cancel answers `cancel` with `CANCEL_UNSUPPORTED` (`ok: false`; its install
-goes on). `status` and `cancel` never start the broker.
+the gateway checks the journal's recorded worker group. `status` and `cancel` never start the broker.
 With no broker running, `status` reports the last install from its journal
 (`<deps root>/page-install.json`), a `running` one as `interrupted`. An unanswered broker request returns
 `UNAVAILABLE`. `prepare_start` returns `{ ok: true, admission: { boot_id, deadline } }`. The deadline is on the
@@ -265,12 +262,7 @@ reply and bounds both startup and the broker request by the admission. The broke
 lock before admitting the run. After a lost acknowledgement or page remount, the page includes the saved
 admission in status requests. A confirmed status can echo `expired_admission` when the grant was already unusable
 before the status read, including after reboot. Start requires a boot-bound grant. The page requires a
-fresh idle result before changing the plugin. A known legacy handshake failure
-returns `BROKER_LEGACY`. An explicit Update or Reload can request `retire_legacy: true` to use the broker's
-ordinary shutdown guard and wait for its exit. A busy reply prevents the action.
-
-Older pages can still use `start`, with its Unix-millisecond `start_expires_at` reply. Older brokers can still answer
-status and cancel. Starts require the broker to advertise the matching deadline support. Status and cancel return:
+fresh idle result before changing the plugin. A busy reply prevents the action. Status and cancel return:
 
 ```json
 {

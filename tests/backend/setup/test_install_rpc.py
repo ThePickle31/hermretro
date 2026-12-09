@@ -3,7 +3,7 @@ import time
 import unittest
 from unittest import mock
 
-from backend.broker import BrokerNotRunning, BrokerUnavailable, BrokenBroker, LegacyBrokerHello
+from backend.broker import BrokerNotRunning, BrokerUnavailable
 from backend.broker.broker import Broker, Denied
 from backend.hermes import host as hermes_host
 from backend.setup import recovery, rpcs as setup_rpcs
@@ -114,38 +114,6 @@ class InstallRpc(unittest.TestCase):
             self.assertEqual(expired["code"], "START_EXPIRED")
             ensure.assert_not_called()
 
-    def test_known_legacy_status_can_be_retired_only_by_an_explicit_action(self):
-        hello = {"ok": False, "error": "FileNotFoundError: adapter/../plugin.yaml"}
-        stopped = (None, BrokenBroker(hello, True))
-        missing = (None, BrokerNotRunning("missing socket"))
-        with (
-            mock.patch.object(hermes_host, "try_connect") as connect,
-            mock.patch.object(hermes_host, "ensure_broker") as spawn,
-            mock.patch.object(setup_rpcs, "broker_lock") as lock,
-        ):
-            connect.return_value = None, LegacyBrokerHello(hello["error"])
-            status = self.rpc({"action": "status"})
-            self.assertEqual((status["ok"], status["code"]), (False, "BROKER_LEGACY"))
-            self.assertEqual(connect.call_args.kwargs, {})
-            lock.assert_not_called()
-
-            connect.return_value = None, BrokenBroker(hello, False)
-            fresh = {"action": "status", "retire_legacy": True}
-            busy = self.rpc(fresh)
-            self.assertEqual((busy["ok"], busy["code"]), (False, "BUSY"))
-            self.assertTrue(connect.call_args.kwargs["retire_broken"])
-            self.assertGreater(connect.call_args.kwargs["deadline"], time.monotonic())
-            lock.assert_not_called()
-
-            connect.side_effect = [stopped, missing]
-            lock.return_value.__enter__.return_value = True
-            answer = self.rpc(fresh)
-            self.assertTrue(answer["ok"])
-            self.assertEqual(answer["install"], {"state": "idle"})
-            self.assertNotIn("retire_broken", connect.call_args.kwargs)
-            lock.assert_called_once()
-            spawn.assert_not_called()
-
     def test_an_old_boot_grant_cannot_start_even_inside_the_new_boots_window(self):
         grant = {"boot_id": "old-boot", "deadline": 150}
         attempt = {"action": "status", "admission": grant}
@@ -168,31 +136,20 @@ class InstallRpc(unittest.TestCase):
             self.assertEqual(self.rpc(attempt).get("expired_admission"), attempt["admission"])
             self.assertEqual(self.rpc({"admission": 150}).get("expired_admission"), 150)
 
-    def test_a_retained_v009_broker_can_report_read_only_progress(self):
-        running = {"state": "running", "fraction": 0.42}
-        client = FakeBrokerClient({"ok": True, "install": running})
-        client.hello = {"loaded_fingerprint": "2013a14d51f86e69d64a840a"}
-        with mock.patch.object(hermes_host, "try_connect", return_value=(client, None)):
-            answer = self.rpc({"action": "status", "retire_legacy": True})
-            self.assertTrue(answer["ok"])
-            self.assertEqual(answer["install"], running)
-            self.assertIs(answer["legacy_progress"], True)
-            cancelled = self.rpc({"action": "cancel", "run_id": "some-other-run"})
-            self.assertEqual(cancelled["code"], "CANCEL_UNSUPPORTED")
-            client.answer = {"ok": True, "install": {**running, "run_id": None}}
-            malformed = self.rpc({"action": "status"})
-            self.assertEqual(malformed["code"], "UNAVAILABLE")
-        self.assertEqual(client.asked, [{"op": "install_status"}, {"op": "install_status"}])
-
     def test_a_retained_broker_and_a_missing_broker_report_a_journaled_worker(self):
         terminal = {"state": "failed", "elsewhere": False}
         client = FakeBrokerClient({"ok": True, "install": terminal})
         recovery.write_journal({"state": "failed", "worker_pgid": os.getpgid(0)})
         for connection in ((client, None), (None, BrokerNotRunning("missing socket"))):
             with mock.patch.object(hermes_host, "try_connect", return_value=connection):
-                answer = self.rpc({"action": "status", "retire_legacy": True})
+                answer = self.rpc({"action": "status"})
                 self.assertEqual(answer["install"]["state"], "failed")
                 self.assertIs(answer["install"]["worker_left"], True)
+
+    def start(self):
+        admission = {"boot_id": "same-boot", "deadline": time.monotonic() + 30}
+        with mock.patch.object(setup_rpcs.host_os, "boot_id", return_value="same-boot"):
+            return self.rpc({"action": "start_admitted", "admission": admission})
 
     def test_bad_acknowledgements_are_unavailable_for_all_install_actions(self):
         replies = (
@@ -204,30 +161,33 @@ class InstallRpc(unittest.TestCase):
             {"ok": False, "dispatched": None, "error": "unexpected broker error"},
         )
         for reply in replies:
-            for action in ("start", "status", "cancel"):
+            for action in ("start_admitted", "status", "cancel"):
                 connected = FakeBrokerClient(reply)
-                connected.control_timeout = 3
                 with (
                     self.subTest(reply=reply, action=action),
                     mock.patch.object(hermes_host, "ensure_broker", return_value=connected),
                     mock.patch.object(hermes_host, "try_connect", return_value=(connected, None)),
                 ):
-                    answer = self.rpc({"action": action})
+                    answer = self.start() if action == "start_admitted" else self.rpc({"action": action})
                     self.assertEqual((answer["ok"], answer["code"]), (False, "UNAVAILABLE"))
                     self.assertNotIn("install", answer)
 
     def test_a_start_cannot_acknowledge_idle_but_preserves_an_explicit_denial(self):
         connected = FakeBrokerClient({"ok": True, "install": {"state": "idle"}})
-        connected.control_timeout = 3
         with mock.patch.object(hermes_host, "ensure_broker", return_value=connected):
-            self.assertEqual(self.rpc({"action": "start"})["code"], "UNAVAILABLE")
+            self.assertEqual(self.start()["code"], "UNAVAILABLE")
             connected.answer = {
                 "ok": False,
                 "dispatched": False,
                 "denied": {"code": "NO_SPACE", "message": "Out of room"},
             }
-            denied = self.rpc({"action": "start"})
+            denied = self.start()
         self.assertEqual((denied["ok"], denied["code"], denied["error"]), (False, "NO_SPACE", "Out of room"))
+
+    def test_a_page_from_before_admissions_is_refused_and_nothing_starts(self):
+        with mock.patch.object(hermes_host, "ensure_broker") as spawn:
+            self.assertEqual(self.rpc({"action": "start"}), {"ok": False, "error": "Unknown action 'start'."})
+        spawn.assert_not_called()
 
     def test_cancel_goes_to_the_broker_with_its_run_and_never_starts_one(self):
         client = FakeBrokerClient({"ok": True, "install": {"state": "running", "run_id": "run-a", "cancelling": True}})
@@ -236,20 +196,18 @@ class InstallRpc(unittest.TestCase):
         self.assertEqual(client.asked, [{"op": "install_cancel", "run_id": "run-a"}])
         self.assertTrue(answer["install"]["cancelling"])
 
-    def test_a_broker_from_before_cancel_is_named_from_its_actual_denial(self):
-        # What the pre-cancel broker answers: no install_cancel op, so the request falls through to the lane ops,
-        # whose owner check (unchanged since) refuses it before the unknown-op branch. Built from that same check.
+    def test_a_broker_from_before_cancel_refuses_it_with_its_own_denial(self):
         try:
             Broker.owner_of({"op": "install_cancel", "run_id": "run-a"})
         except Denied as denial:
             old = {"ok": False, "dispatched": False, "denied": {"code": denial.code, "message": str(denial)}}
-        self.assertEqual(old["denied"]["code"], "IDENTITY_REQUIRED")
         client = FakeBrokerClient(old)
         with mock.patch.object(hermes_host, "try_connect", lambda _dir: (client, None)):
             answer = self.rpc({"action": "cancel", "run_id": "run-a"})
-        self.assertEqual((answer["ok"], answer["code"]), (False, "CANCEL_UNSUPPORTED"))
-        self.assertIn("still running", answer["error"])
-        self.assertNotIn("conversation identity", answer["error"], "the page names the old broker, not a lane rule")
+        self.assertEqual(
+            (answer["ok"], answer["code"], answer["error"]), (False, "IDENTITY_REQUIRED", old["denied"]["message"])
+        )
+        self.assertNotIn("install", answer)
 
     def test_remove_tools_waits_for_a_recorded_installer_worker(self):
         (self.cache / "toolchain").mkdir(parents=True, exist_ok=True)

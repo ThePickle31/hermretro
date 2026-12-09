@@ -18,7 +18,7 @@ export function confirmedInstall(data, starting = false) {
 
   return data?.ok === true && INSTALL_STATES.has(install?.state) && (!starting || install.state !== 'idle') &&
     (install.worker_left === undefined || typeof install.worker_left === 'boolean') &&
-    (starting ? named : install.state !== 'running' || named || (data.legacy_progress === true && !Object.hasOwn(install, 'run_id')))
+    (starting ? named : install.state !== 'running' || named)
 }
 
 function pendingStart(ctx) {
@@ -42,7 +42,7 @@ function installBusy(data) {
   return data?.install?.state === 'running' || data?.install?.elsewhere === true || data?.install?.worker_left === true
 }
 
-async function fetchInstall(queryClient, attempt, retireLegacy = false) {
+async function fetchInstall(queryClient, attempt) {
   let answer
 
   try {
@@ -50,10 +50,6 @@ async function fetchInstall(queryClient, attempt, retireLegacy = false) {
 
     if (attempt) {
       params.admission = attempt.admission
-    }
-
-    if (retireLegacy) {
-      params.retire_legacy = true
     }
 
     const { data } = await callBackend(RPC_INSTALL, params, 30_000)
@@ -76,7 +72,6 @@ async function fetchInstall(queryClient, attempt, retireLegacy = false) {
     ...answer,
     ok: false,
     install: previous?.install,
-    legacy_progress: previous?.legacy_progress,
     code: answer?.code,
     expired_admission: undefined,
     unsupported: Boolean(answer?.unsupported),
@@ -112,12 +107,11 @@ export function useInstall({ ctx, enabled, polling }) {
 
   const confirmed = !query.isError && confirmedInstall(query.data)
   const busy = installBusy(query.data)
-  const legacy = !query.isError && query.data?.code === 'BROKER_LEGACY' && !busy
   const pending = attempt && !expired(attempt, query.data)
   const starting = submission === true || (Boolean(pending) && sameAdmission(submission, attempt.admission))
   const statusError = query.isError ? describeRequestError(query.error).message : query.data?.error
   const unavailable = (pending && (attempt.error || INSTALL_STATUS_UNKNOWN)) || (!confirmed && (statusError || (query.data && INSTALL_STATUS_UNKNOWN))) || null
-  const canStart = !pending && !busy && (confirmed || legacy)
+  const canStart = !pending && !busy && confirmed
 
   useEffect(() => {
     if (expired(attempt, query.data) && sameAdmission(attempt.admission, pendingStart(ctx)?.admission)) {
@@ -210,7 +204,7 @@ export function useInstall({ ctx, enabled, polling }) {
   // The mutation needs its own read, including any pending Start saved before this page mounted.
   const confirmIdle = async () => {
     const before = pendingStart(ctx)
-    const data = await fetchInstall(queryClient, before, true)
+    const data = await fetchInstall(queryClient, before)
     const current = pendingStart(ctx)
 
     if (preparing.current || installBusy(data)) {
@@ -224,5 +218,5 @@ export function useInstall({ ctx, enabled, polling }) {
     return confirmedInstall(data) ? null : data.error
   }
 
-  return { ...query, busy, canStart, start, starting, unavailable, confirmIdle, updateBlock: legacy && !pending ? null : unavailable || (!confirmed ? INSTALL_STATUS_UNKNOWN : null) }
+  return { ...query, busy, canStart, start, starting, unavailable, confirmIdle, updateBlock: unavailable || (!confirmed ? INSTALL_STATUS_UNKNOWN : null) }
 }

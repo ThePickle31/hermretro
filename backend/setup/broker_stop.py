@@ -19,12 +19,12 @@ WORKER_LEFT = (
 
 
 @contextlib.contextmanager
-def broker_lock(run: Path, seconds: float | None = None):
+def broker_lock(run: Path):
     """Waits for a stopping broker to let go of it. Yields False on timeout."""
     import fcntl
 
     with open(run / "broker.lock", "a+") as handle:
-        deadline = time.monotonic() + (BROKER_STOP_WAIT if seconds is None else seconds)
+        deadline = time.monotonic() + BROKER_STOP_WAIT
         while True:
             try:
                 fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)

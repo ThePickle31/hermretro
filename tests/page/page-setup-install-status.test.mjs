@@ -76,17 +76,6 @@ await runScenario(async ({ act, dom, root, scenario, render, click, button, chec
   })
   await toggleChip()
 
-  const oldRunning = { ...idle, install: { state: 'running', fraction: 0.42, current: 'cli' }, legacy_progress: true }
-  await poll(oldRunning)
-  await toggleChip()
-  check('a retained unnamed install shows progress and blocks mutations without offering Cancel', () => {
-    shows('42%')
-    assert.ok(!button('Cancel'))
-    assert.ok(!button('Download and install'))
-    assert.match(scrim().textContent, /The game tools are being installed\. You can update when that finishes/)
-  })
-  await toggleChip()
-
   await poll({ ...idle, install: { state: 'idle', elsewhere: true } })
   await toggleChip()
   check('an install elsewhere makes Update wait in the UI', () => {
@@ -109,29 +98,14 @@ await runScenario(async ({ act, dom, root, scenario, render, click, button, chec
   })
 
   const reads = []
-  const legacy = { ...unavailable, code: 'BROKER_LEGACY', error: 'The old broker could not read its fingerprint.' }
-  let legacyBusy = true
   reply = params => {
     reads.push(params)
 
-    return !params.retire_legacy ? legacy : legacyBusy ? { ok: false, code: 'BUSY', error: 'The old broker is running games.' } : idle
+    return idle
   }
-  await act(async () => { root.render(null) })
-  await poll(reply)
-  await toggleChip()
-  check('a passive legacy poll offers an action without requesting retirement', () => {
-    assert.deepEqual(reads, [{ action: 'status' }])
-    assert.equal(update('Update')?.disabled, false)
-  })
-  await click('Update', scrim())
-  check('explicit Update checks the legacy broker and honors its busy refusal', () => {
-    assert.deepEqual(reads.at(-1), { action: 'status', retire_legacy: true })
-    shows('The old broker is running games.')
-    assert.deepEqual(mutations, [])
-  })
-  legacyBusy = false
   await click('Try again', scrim())
-  check('Update proceeds after the guarded legacy retirement confirms idle', () => {
+  check('Update proceeds once a fresh status confirms idle', () => {
+    assert.deepEqual([...new Set(reads.map(read => JSON.stringify(read)))], ['{"action":"status"}'])
     assert.deepEqual(mutations, ['update', 'studio_profile', 'toggle', 'toggle'])
   })
 })
