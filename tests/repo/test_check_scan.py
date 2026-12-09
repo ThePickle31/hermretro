@@ -1,9 +1,11 @@
-"""The scan runs where the scanner's packages are: behind an installed Hermes's bootstrap, else in this Python."""
+"""The scan runs in the Python that has the scanner's packages, without starting Hermes."""
 
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
+import venv
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -11,59 +13,68 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import check  # noqa: E402 - tools/check.py is imported from its own folder
 
-# A scanner that needs a package only the bootstrap puts on the path, as Hermes 1.0's does.
+# A scanner that needs a package only Hermes's environment has, as Hermes 1.0's does.
 GUARD = """
 import scanner_package
 from types import SimpleNamespace
 def scan_plugin(target):
     return SimpleNamespace(verdict=scanner_package.VERDICT, findings=[])
 """
-# Hermes's bootstrap finishes an unfinished update unless it is told not to; this one fails where it would.
-BOOTSTRAP = """
-import os, sys
+# What the scan reads of Hermes's package manager: the environment it recorded for this install, if any.
+ENVIRONMENTS = """
 from pathlib import Path
-assert os.environ.get("HERMES_DISABLE_LAZY_INSTALLS") == "1", "the bootstrap may install"
-sys.path.append(str(Path(__file__).parent / "environment"))
+def committed_venv(root):
+    recorded = root / "recorded"
+    if recorded.read_text() == "broken":
+        raise RuntimeError("cannot read dependency environment")
+    return Path(recorded.read_text()) if recorded.read_text() else None
+def venv_python(environment):
+    return environment / "bin" / "python"
 """
 
 
-class ScanCommand(unittest.TestCase):
+class ScannerPython(unittest.TestCase):
     def setUp(self):
         self.source = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.target = self.source / "plugin"
         self.target.mkdir()
         for name, text in (
             ("tools/plugin_guard.py", GUARD),
-            ("hermes_bootstrap.py", BOOTSTRAP),
-            ("environment/scanner_package.py", "VERDICT = 'safe'\n"),
+            ("pm/environments.py", ENVIRONMENTS),
+            # Starting Hermes can repair or update the install: the scan never does.
+            ("hermes_bootstrap.py", "raise SystemExit('the scan started Hermes')\n"),
+            ("recorded", ""),
         ):
             (self.source / name).parent.mkdir(exist_ok=True)
             (self.source / name).write_text(text, encoding="utf-8")
 
-    def launcher(self, body: str) -> None:
-        launcher = self.source / ".hermes" / "bin" / "hermes"
-        launcher.parent.mkdir(parents=True)
-        launcher.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
-        launcher.chmod(0o755)
+    def scan(self) -> subprocess.CompletedProcess:
+        command = [check.scanner_python(self.source), "-I", "-c", check.SCAN, str(self.source), str(self.target)]
+        return subprocess.run(command, text=True, capture_output=True)
 
-    def test_an_installed_hermes_is_scanned_behind_its_bootstrap(self):
-        python = self.source / "hermes-python"
-        python.symlink_to(sys.executable)
-        command = json.dumps([str(python), "-I", "-c", "import hermes_bootstrap"])
-        self.launcher(f"[ \"$1\" = --print-runtime-command ] && echo '{command}'")
-        self.assertEqual(check.scan_command(self.source, self.target)[0], str(python))
-        done = check.run_scan(self.source, self.target)
+    def test_an_installed_hermes_is_scanned_in_its_recorded_environment(self):
+        environment = self.source / "environment"
+        venv.create(environment)
+        packages = next(environment.glob("lib/python*/site-packages"))
+        (packages / "scanner_package.py").write_text("VERDICT = 'safe'\n", encoding="utf-8")
+        (self.source / "recorded").write_text(str(environment), encoding="utf-8")
+        self.assertEqual(check.scanner_python(self.source), str(environment / "bin" / "python"))
+        done = self.scan()
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(json.loads(done.stdout)["verdict"], "safe")
 
-    def test_a_bare_checkout_is_scanned_with_this_python_alone(self):
-        self.assertEqual(check.scan_command(self.source, self.target)[0], sys.executable)
-        self.assertIn("No module named 'scanner_package'", check.run_scan(self.source, self.target).stderr)
+    def test_a_checkout_with_no_recorded_environment_is_scanned_with_this_python(self):
+        self.assertEqual(check.scanner_python(self.source), sys.executable)
+        self.assertIn("No module named 'scanner_package'", self.scan().stderr)
 
-    def test_a_launcher_that_does_not_start_says_how_to_fix_it(self):
-        self.launcher("echo broken >&2; exit 3")
-        with self.assertRaisesRegex(AssertionError, r"broken\nFIX: "):
-            check.scan_command(self.source, self.target)
+    def test_a_checkout_older_than_the_package_manager_is_scanned_with_this_python(self):
+        (self.source / "pm" / "environments.py").unlink()
+        self.assertEqual(check.scanner_python(self.source), sys.executable)
+
+    def test_an_environment_that_cannot_be_read_says_how_to_fix_it(self):
+        (self.source / "recorded").write_text("broken", encoding="utf-8")
+        with self.assertRaisesRegex(AssertionError, r"cannot read dependency environment\nFIX: "):
+            check.scanner_python(self.source)
 
 
 if __name__ == "__main__":

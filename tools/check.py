@@ -361,8 +361,6 @@ SCAN = """
 import json, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-if sys.argv[3:]:
-    import hermes_bootstrap
 from tools.plugin_guard import scan_plugin
 result = scan_plugin(Path(sys.argv[2]))
 bad = [{"severity": f.severity, "id": f.pattern_id, "file": f.file, "line": getattr(f, "line", None),
@@ -371,23 +369,28 @@ print(json.dumps({"verdict": result.verdict, "findings": len(result.findings), "
 """
 
 
-def scan_command(source: Path, target: Path) -> list[str]:
-    """The scanner's command line. An installed Hermes keeps the scanner's packages in an environment only its own
-    Python reaches, through the bootstrap its launcher imports; a bare checkout is scanned with this Python."""
-    launcher = source / ".hermes" / "bin" / "hermes"
-    if not launcher.is_file():
-        return [sys.executable, "-I", "-c", SCAN, str(source), str(target)]
-    asked = subprocess.run([str(launcher), "--print-runtime-command"], text=True, capture_output=True)
+ENVIRONMENT = """
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from pm.environments import committed_venv, venv_python
+environment = committed_venv(Path(sys.argv[1]))
+print(venv_python(environment) if environment else "")
+"""
+
+
+def scanner_python(source: Path) -> str:
+    """The Python that has the scanner's packages: the one in the environment an installed Hermes recorded, else this
+    one (a bare checkout). The record is only read: starting Hermes instead could repair or update the install."""
+    if not (source / "pm" / "environments.py").is_file():
+        return sys.executable
+    asked = subprocess.run([sys.executable, "-I", "-c", ENVIRONMENT, str(source)], text=True, capture_output=True)
     if asked.returncode:
-        raise AssertionError(tail(asked.stderr) + f"\nFIX: {launcher} does not start; check --hermes-source")
-    return [json.loads(asked.stdout)[0], "-I", "-c", SCAN, str(source), str(target), "installed"]
-
-
-def run_scan(source: Path, target: Path) -> subprocess.CompletedProcess:
-    """The scan of ``target``. The bootstrap of a Hermes whose update is unfinished would finish it first, installing
-    packages; the scan installs nothing, so it tells the bootstrap not to."""
-    env = {**os.environ, "HERMES_DISABLE_LAZY_INSTALLS": "1"}
-    return subprocess.run(scan_command(source, target), env=env, text=True, capture_output=True)
+        raise AssertionError(
+            tail(asked.stderr) + f"\nFIX: the package environment of the Hermes at {source} cannot be read: "
+            "`hermes pm repair`, or pass --hermes-source"
+        )
+    return asked.stdout.strip() or sys.executable
 
 
 def check_scan(args) -> str:
@@ -400,7 +403,9 @@ def check_scan(args) -> str:
             destination = target / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, destination, follow_symlinks=False)
-        result = run_scan(source, target)
+        result = subprocess.run(
+            [scanner_python(source), "-I", "-c", SCAN, str(source), str(target)], text=True, capture_output=True
+        )
     if result.returncode:
         raise AssertionError(tail(result.stderr) + "\nFIX: the scanner itself failed; check --hermes-source")
     report = json.loads(result.stdout.strip().splitlines()[-1])
