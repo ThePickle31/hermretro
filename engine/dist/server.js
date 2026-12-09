@@ -63821,12 +63821,11 @@ async function trustedOwnedDirectory(directory, uid, privateDirectory) {
 async function windowsPrivatePath(candidate, runtime, purpose) {
   return verifyWindowsPrivatePath(candidate, {
     platform: runtime.platform,
-    purpose,
-    inspectAcl: runtime.inspectWindowsAcl
+    purpose
   });
 }
 async function windowsSigningDirectory(toolchainRoot, projectRoot, runtime) {
-  const configured = runtime.localAppData ?? environmentValue(process.env, "LOCALAPPDATA", runtime.platform);
+  const configured = environmentValue(process.env, "LOCALAPPDATA", runtime.platform);
   if (!configured) return null;
   let localDirectory;
   try {
@@ -63927,7 +63926,7 @@ async function signingKey(projectRoot, toolchainRoot, runtime) {
   if (isInside2(projectRoot, toolchainRoot, runtime.platform) || isInside2(toolchainRoot, projectRoot, runtime.platform)) {
     return PROCESS_WEB_BUILD_ATTESTATION_KEY;
   }
-  const cacheKey = runtime.platform === "win32" ? `win32:${toolchainRoot.toLowerCase()}:${(runtime.localAppData ?? environmentValue(process.env, "LOCALAPPDATA", runtime.platform) ?? "").toLowerCase()}` : toolchainRoot;
+  const cacheKey = runtime.platform === "win32" ? `win32:${toolchainRoot.toLowerCase()}:${(environmentValue(process.env, "LOCALAPPDATA", runtime.platform) ?? "").toLowerCase()}` : toolchainRoot;
   let trusted = TRUSTED_WEB_BUILD_KEYS.get(cacheKey);
   if (!trusted) {
     trusted = loadTrustedSigningKey(toolchainRoot, projectRoot, runtime);
@@ -64097,7 +64096,7 @@ var BUILD_LOCKS = /* @__PURE__ */ new Map();
 var MAX_WINDOWS_PUBLISH_RETRIES = 6;
 async function trustedCompilerTemporaryParent(projectRoot, runtime) {
   const uid = typeof process.getuid === "function" ? process.getuid() : void 0;
-  const localData = runtime.localAppData ?? environmentValue(process.env, "LOCALAPPDATA", runtime.platform);
+  const localData = environmentValue(process.env, "LOCALAPPDATA", runtime.platform);
   const candidates = runtime.platform === "win32" ? [...localData ? [path69.join(localData, "Temp")] : [], os3.tmpdir()] : [os3.tmpdir(), "/tmp"];
   const inspected = /* @__PURE__ */ new Set();
   for (const candidate of candidates) {
@@ -64291,19 +64290,8 @@ async function withOutputLock(output2, operation) {
 // src/build/web-build.js
 var DEFAULT_TIMEOUT_MS2 = 12e4;
 var MAX_TIMEOUT_MS2 = 6e5;
-function runtimeOptions(options) {
-  const platform = options.platform ?? process.platform;
-  const delay3 = options.retryDelayMs ?? 20;
-  if (!Number.isInteger(delay3) || delay3 < 0 || delay3 > 1e3) {
-    throw new Error("Web build retryDelayMs must be an integer between 0 and 1000.");
-  }
-  return {
-    platform,
-    localAppData: options.localAppData,
-    inspectWindowsAcl: options.inspectWindowsAcl,
-    rename: options.rename ?? rename8,
-    retryDelayMs: delay3
-  };
+function runtimeOptions() {
+  return { platform: process.platform, rename: rename8, retryDelayMs: 20 };
 }
 function exportIdentity(manifest) {
   return {
@@ -64375,7 +64363,7 @@ async function rememberNativeRom(before, projectPath, rom, toolchainRoot) {
   const romPath = path70.relative(before.root, rom.path).split(path70.sep).join("/");
   if (romPath.startsWith("../") || path70.isAbsolute(romPath) || !/^[a-f\d]{64}$/u.test(rom.sha256 ?? "")) return;
   if ((await nativeRomRevision(before.root, projectPath)).revision !== before.revision) return;
-  const runtime = runtimeOptions({});
+  const runtime = runtimeOptions();
   const official = await findOfficialCli(before.root, runtime, toolchainRoot);
   const receipt = { version: 1, sourceRevision: before.revision, romPath, sha256: rom.sha256 };
   const key = await compilerBoundKey(await signingKey(before.root, official.toolchainRoot, runtime), official.cliPath);
@@ -64415,7 +64403,7 @@ async function adoptNativeRom(staging, native) {
   await writeFile4(path70.join(staging, roms[0].path), native.bytes);
 }
 async function buildWeb(options) {
-  const runtime = runtimeOptions({});
+  const runtime = runtimeOptions();
   assertSafePlatformPath(options.projectRoot, runtime.platform);
   const root = await realpath31(path70.resolve(options.projectRoot));
   if (!(await stat9(root)).isDirectory()) throw new Error("The selected project root must be a real directory.");

@@ -22,10 +22,10 @@ holds every change since ModRetro's 1.0.34.
 
 - scripts/emulator_worker.py, src/emulator/, src/recording/, src/tool-domains/emulator.js, src/world/, src/device/,
   src/build/, src/project/, src/authoring/game-scripts.js, src/graphics/contact-sheet.js,
-  src/preview/web-preview-captures.js, docs/recorded-playtesting.md, assets/devices/ (removed): code no tool reaches is
-  removed: the step, input, screenshot, timeline, capture-timeline and recent-frames worker methods and their service
-  halves, the worker's pause clock (it never ran) and recent-frames buffer, readRecording's review options, and unused
-  names, parameters and device artwork. recentFrameCount is ignored: emulator_run and emulator_replay still accept it,
+  src/preview/web-preview-captures.js, docs/recorded-playtesting.md: code no tool reaches is removed: the step, input,
+  screenshot, timeline, capture-timeline and recent-frames worker methods and their service halves, the worker's pause
+  clock (it never ran) and recent-frames buffer, readRecording's review options, the web build's runtime overrides,
+  and unused names and parameters. recentFrameCount is ignored: emulator_run and emulator_replay still accept it,
   and a recording that kept it still reads and replays
 
 ## 2.0.77

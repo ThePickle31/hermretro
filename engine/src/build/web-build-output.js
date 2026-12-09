@@ -12,7 +12,7 @@ const BUILD_LOCKS = new Map();
 const MAX_WINDOWS_PUBLISH_RETRIES = 6;
 async function trustedCompilerTemporaryParent(projectRoot, runtime) {
   const uid = typeof process.getuid === "function" ? process.getuid() : undefined;
-  const localData = runtime.localAppData ?? environmentValue(process.env, "LOCALAPPDATA", runtime.platform);
+  const localData = environmentValue(process.env, "LOCALAPPDATA", runtime.platform);
   const candidates =
     runtime.platform === "win32"
       ? [...(localData ? [path.join(localData, "Temp")] : []), os.tmpdir()]

@@ -3,15 +3,15 @@
  "package_name": "hermretro-engine",
  "package_version": "2.0.78",
  "distribution_directory_name": "engine",
- "file_count": 427,
+ "file_count": 431,
  "symlink_count": 0,
- "total_bytes": 33091089,
+ "total_bytes": 33098985,
  "suffix_counts": {
   ".js": 245,
-  ".md": 58,
+  ".md": 60,
   ".gbsres": 42,
-  ".json": 20,
-  ".png": 16,
+  ".json": 21,
+  ".png": 17,
   ".mjs": 14,
   ".txt": 8,
   "(none)": 7,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "f2a779c88eba14bcba528981fcf02eee1f51c5c3eba60b21024d1f5443a9bf51",
+ "aggregate_sha256": "186f060845fe6d30c58593a38e9e6ecb2f782dacdd4469607cb9c59244f1f9ab",
  "entries": [
   {
    "path": "LICENSE",
@@ -48,6 +48,34 @@
    "size": 4170,
    "mode": "0o644",
    "sha256": "4c38eb1f5581ed3a7e75a2ae76cb10711fdb40f2a352c0450fc38d13204fa936"
+  },
+  {
+   "path": "assets/devices/README.md",
+   "type": "file",
+   "size": 1082,
+   "mode": "0o644",
+   "sha256": "23b2b32dd909e697d6c0519bd8f037c7f5642e7cd7f5d26ca2ea1ef42f91a288"
+  },
+  {
+   "path": "assets/devices/chromaguy.png",
+   "type": "file",
+   "size": 478,
+   "mode": "0o644",
+   "sha256": "08e01db8065472d55a28f3928c09b6d2d5d6556879207ebc3b46e129edf1105a"
+  },
+  {
+   "path": "assets/devices/codex-generation.md",
+   "type": "file",
+   "size": 3288,
+   "mode": "0o644",
+   "sha256": "277f143a2bd5b97e802c51f6537033e760042f6294ce3d0a4408ec167d920895"
+  },
+  {
+   "path": "assets/devices/provenance.json",
+   "type": "file",
+   "size": 4013,
+   "mode": "0o644",
+   "sha256": "827644f3e073b1a6b7c5d920a430aa2e14060946cbabb9339ef5bb2979f6017b"
   },
   {
    "path": "assets/music/README.md",
@@ -87,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3327672,
+   "size": 3327181,
    "mode": "0o644",
-   "sha256": "439f4370903190da1232aeb26475e3d9f327b512f1e06ff99f42d692888387f2"
+   "sha256": "784e0bd6ddc44507c58b5d11c6f2b87f4ef6713ed72cc75cb32e75feb8521c02"
   },
   {
    "path": "docs/agent-guide.md",
@@ -990,9 +1018,9 @@
   {
    "path": "package.json",
    "type": "file",
-   "size": 2841,
+   "size": 2864,
    "mode": "0o644",
-   "sha256": "d39a468f6639709a9c99277994121538b97de208d2bd5bbd4a624527e197c9e3"
+   "sha256": "2367b7c1c5eb7919f3476c76e70ac09467155e20366f291397d29856d8c5bd00"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1550,9 +1578,9 @@
   {
    "path": "src/build/web-build-output.js",
    "type": "file",
-   "size": 11269,
+   "size": 11245,
    "mode": "0o644",
-   "sha256": "f07bac56525c25cbde80b12de932673dd6d2c30ea5a51e88f31307f30343fdbe"
+   "sha256": "37846d2a6cd89f1d6864344410b7a5b083650b0dd3dd3f3839f7ad3f1c6fbe69"
   },
   {
    "path": "src/build/web-build-paths.js",
@@ -1564,16 +1592,16 @@
   {
    "path": "src/build/web-build-signing.js",
    "type": "file",
-   "size": 7329,
+   "size": 7238,
    "mode": "0o644",
-   "sha256": "a4b3ac7b40d423a6df00e2a786ca6f2ae5ce5e074eb148336ee5c5a740a4d9f3"
+   "sha256": "2835f16de7f8f53d8533693fcb090b0e3118a2c01767e7a0a1d15fa6224be810"
   },
   {
    "path": "src/build/web-build.js",
    "type": "file",
-   "size": 16192,
+   "size": 15810,
    "mode": "0o644",
-   "sha256": "b0d1f022826c714a5a130c7cfd42051f546e5d9202c230c3943ada4ead4ff364"
+   "sha256": "2712bd0a3153e5d21e67fde0a21c46c076676665197dc4655739a3e46be086a8"
   },
   {
    "path": "src/debug/debug-symbols.js",

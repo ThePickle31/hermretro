@@ -34,19 +34,8 @@ import {
 } from "./web-build-output.js";
 const DEFAULT_TIMEOUT_MS = 120_000;
 const MAX_TIMEOUT_MS = 600_000;
-function runtimeOptions(options) {
-  const platform = options.platform ?? process.platform;
-  const delay = options.retryDelayMs ?? 20;
-  if (!Number.isInteger(delay) || delay < 0 || delay > 1_000) {
-    throw new Error("Web build retryDelayMs must be an integer between 0 and 1000.");
-  }
-  return {
-    platform,
-    localAppData: options.localAppData,
-    inspectWindowsAcl: options.inspectWindowsAcl,
-    rename: options.rename ?? rename,
-    retryDelayMs: delay,
-  };
+function runtimeOptions() {
+  return { platform: process.platform, rename, retryDelayMs: 20 };
 }
 function exportIdentity(manifest) {
   return {
@@ -130,7 +119,7 @@ export async function rememberNativeRom(before, projectPath, rom, toolchainRoot)
   const romPath = path.relative(before.root, rom.path).split(path.sep).join("/");
   if (romPath.startsWith("../") || path.isAbsolute(romPath) || !/^[a-f\d]{64}$/u.test(rom.sha256 ?? "")) return;
   if ((await nativeRomRevision(before.root, projectPath)).revision !== before.revision) return;
-  const runtime = runtimeOptions({});
+  const runtime = runtimeOptions();
   const official = await findOfficialCli(before.root, runtime, toolchainRoot);
   const receipt = { version: 1, sourceRevision: before.revision, romPath, sha256: rom.sha256 };
   const key = await compilerBoundKey(await signingKey(before.root, official.toolchainRoot, runtime), official.cliPath);
@@ -183,7 +172,7 @@ async function adoptNativeRom(staging, native) {
 }
 /** Export the real, official game/Binjgb web player without inventing an HTML wrapper. */
 export async function buildWeb(options) {
-  const runtime = runtimeOptions({});
+  const runtime = runtimeOptions();
   assertSafePlatformPath(options.projectRoot, runtime.platform);
   const root = await realpath(path.resolve(options.projectRoot));
   if (!(await stat(root)).isDirectory()) throw new Error("The selected project root must be a real directory.");

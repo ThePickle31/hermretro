@@ -11,7 +11,7 @@ spec.loader.exec_module(worker_module)
 
 
 class RecordingLimitsTests(unittest.TestCase):
-    def test_a_recording_kept_with_a_recent_frame_count_reads_without_it(self):
+    def test_a_recording_kept_with_a_recent_frame_count_reads_without_it_and_no_other_unknown_option(self):
         stored = {
             "sampleEveryFrames": 2,
             "recentFrameCount": 12,
@@ -23,8 +23,6 @@ class RecordingLimitsTests(unittest.TestCase):
             worker_module.recording_limits(stored),
             {"sampleEveryFrames": 2, "maxBytes": 65536, "maxFrames": 100, "maxWallTimeMs": 1000},
         )
-
-    def test_a_recording_option_nothing_knows_is_refused(self):
         with self.assertRaisesRegex(ValueError, "^Unknown recording options: speed$"):
             worker_module.recording_limits({"speed": 2})
 
