@@ -18,7 +18,7 @@ from backend.broker import client, lifecycle, server
 from backend.broker.engine import EngineError, EngineProcess
 from backend.broker.lane import Denied, Lane
 from backend.broker.lifecycle import UPDATE_NOTICE, Notices
-from backend.system import paths
+from backend.system import engine_check, fingerprint, node_discovery
 from tests.backend.broker.bare import bare_broker
 from tests.backend.broker.test_broker_fingerprint import REWRITTEN, Running, launched
 
@@ -76,8 +76,8 @@ class BrokerOfOlderCode(unittest.TestCase):
         self.state.mkdir(mode=0o700)
         for patch in (
             mock.patch.dict(os.environ, {"HERMRETRO_HOME": str(self.base / "home")}),
-            mock.patch.object(paths, "verify_engine", lambda: {"verified": True}),
-            mock.patch.object(paths, "find_node", lambda: {"ok": True, "path": "node"}),
+            mock.patch.object(engine_check, "verify_engine", lambda: {"verified": True}),
+            mock.patch.object(node_discovery, "find_node", lambda: {"ok": True, "path": "node"}),
             mock.patch.object(lifecycle, "RETIRE_RECHECK", 0.05),
         ):
             patch.start()
@@ -96,7 +96,7 @@ class BrokerOfOlderCode(unittest.TestCase):
     def newer_client(self):
         """The plugin's code after the update: the files on disk are another build than the running broker's."""
         return (
-            mock.patch.multiple(paths, **REWRITTEN),
+            mock.patch.multiple(fingerprint, **REWRITTEN),
             mock.patch.object(client, "spawn_broker", self.spawn),
         )
 

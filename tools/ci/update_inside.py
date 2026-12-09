@@ -85,6 +85,7 @@ def inside(phase: str, out: str) -> int:
 # Where each module the check drives lives, newest layout first (releases before the reorganization used adapter/).
 LAYOUTS = {
     "paths": (".backend.system.paths", ".adapter.paths"),
+    "fingerprint": (".backend.system.fingerprint", ".backend.system.paths", ".adapter.paths"),
     "client": (".backend.broker.client", ".adapter.client"),
     "host": (".backend.hermes.host", ".adapter.hermes_host"),
     "studio_profile": (".backend.setup.studio_profile", ".adapter.studio_profile"),
@@ -148,7 +149,7 @@ def answering_broker() -> tuple[int | None, str]:
 def _use_the_plugin(phase: str, out: Path) -> dict:
     rpc("status")  # loads the plugin
     result: dict = {"problems": []}
-    paths, client_module = module("paths"), module("client")
+    paths, client_module, fingerprint = module("paths"), module("client"), module("fingerprint")
     if phase == "old":
         host = module("host")
         # The page's studio_profile RPC without its Hermes config commands (the caller enables the plugin). The
@@ -194,8 +195,8 @@ def _use_the_plugin(phase: str, out: Path) -> dict:
         result["broker_socket"] = str(paths.runtime_dir() / "broker.sock")
         result["broker_pid"] = client.hello.get("pid")
         result["broker_code"] = client.hello.get("code_fingerprint")
-        result["code"] = paths.code_fingerprint() if hasattr(paths, "code_fingerprint") else None
-        if phase == "new" and client.hello.get("code_fingerprint") != paths.code_fingerprint():
+        result["code"] = fingerprint.code_fingerprint() if hasattr(fingerprint, "code_fingerprint") else None
+        if phase == "new" and client.hello.get("code_fingerprint") != fingerprint.code_fingerprint():
             result["problems"].append(f"the broker answering runs other code: {client.hello}")
             result["fix"] = "backend/broker/client.ensure_broker must replace a broker from another build"
     old_run = json.loads((out.parent / "old.json").read_text()) if phase == "new" else {}
@@ -269,15 +270,15 @@ class OldGateway:
         if "fatal" in found:
             return [
                 found["fatal"] + "\nFIX: a gateway of the old version, still running after the update, must work "
-                "with the broker the new files start (paths.release_fingerprint); reproduce with "
+                "with the broker the new files start (fingerprint.release_fingerprint); reproduce with "
                 f"python tools/ci/clean_install_check.py{self.fix}"
             ]
         if found.get("broker_pid") != after.get("broker_pid"):
             return [
                 f"the old version's gateway replaced the new broker (pid {after.get('broker_pid')}) with pid "
                 f"{found.get('broker_pid')}: the two name the same code differently\nFIX: the broker's "
-                "loaded_fingerprint must follow the released clients' rule (paths.release_fingerprint); reproduce "
-                f"with python tools/ci/clean_install_check.py{self.fix}"
+                "loaded_fingerprint must follow the released clients' rule (fingerprint.release_fingerprint); "
+                f"reproduce with python tools/ci/clean_install_check.py{self.fix}"
             ]
         return []
 

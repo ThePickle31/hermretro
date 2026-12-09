@@ -15,10 +15,10 @@ from unittest import mock
 
 from backend.broker import client, server
 from backend.broker.broker import Broker
-from backend.system import paths
+from backend.system import engine_check, fingerprint, node_discovery, paths
 
 NEW_BUILD = "new-build-on-disk"
-# What paths reports once an update has rewritten the files: a broker started then loads the new build.
+# What fingerprint reports once an update has rewritten the files: a broker started then loads the new build.
 REWRITTEN = {
     "code_fingerprint": lambda: NEW_BUILD,
     "release_fingerprint": lambda: NEW_BUILD,
@@ -83,13 +83,13 @@ class FingerprintOfTheLoadedBuild(unittest.TestCase):
         self.state.mkdir(mode=0o700)
         for patch in (
             mock.patch.dict(os.environ, {"HERMRETRO_HOME": str(self.base / "home")}),
-            mock.patch.object(paths, "verify_engine", lambda: {"verified": True}),
-            mock.patch.object(paths, "find_node", lambda: {"ok": True, "path": "node"}),
+            mock.patch.object(engine_check, "verify_engine", lambda: {"verified": True}),
+            mock.patch.object(node_discovery, "find_node", lambda: {"ok": True, "path": "node"}),
         ):
             patch.start()
             self.addCleanup(patch.stop)
-        self.loaded = paths.code_fingerprint()
-        self.released = paths.release_fingerprint()
+        self.loaded = fingerprint.code_fingerprint()
+        self.released = fingerprint.release_fingerprint()
 
     def start(self) -> Running:
         running = Running(self.state)
@@ -98,7 +98,7 @@ class FingerprintOfTheLoadedBuild(unittest.TestCase):
 
     def test_the_handshake_names_the_loaded_build_after_the_files_change(self):
         self.start()
-        with mock.patch.multiple(paths, **REWRITTEN):  # the update rewrote the files
+        with mock.patch.multiple(fingerprint, **REWRITTEN):  # the update rewrote the files
             with client.BrokerClient(self.state) as connection:
                 self.assertEqual(connection.hello["code_fingerprint"], self.loaded)
                 self.assertEqual(connection.hello["loaded_code_fingerprint"], self.loaded)
@@ -114,14 +114,14 @@ class FingerprintOfTheLoadedBuild(unittest.TestCase):
         def spawn(state, _node, *, deadline):  # what the update's first call starts: a broker of the new files
             return launched(self.start, started)
 
-        with mock.patch.multiple(paths, **REWRITTEN), mock.patch.object(client, "spawn_broker", spawn):
+        with mock.patch.multiple(fingerprint, **REWRITTEN), mock.patch.object(client, "spawn_broker", spawn):
             with client.ensure_broker(self.state, wait=10) as connection:
                 self.assertEqual(len(started), 1, "the old broker was kept instead of replaced")
                 self.assertEqual(connection.hello["broker_generation"], started[0].broker.generation)
                 self.assertEqual(connection.hello["code_fingerprint"], NEW_BUILD)
         self.assertTrue(old.stopped.wait(5), "the old broker did not stop with an idle connection open")
         # A client that held the old one reconnects to the new one.
-        with mock.patch.multiple(paths, **REWRITTEN):
+        with mock.patch.multiple(fingerprint, **REWRITTEN):
             with client.BrokerClient(self.state) as again:
                 self.assertEqual(again.hello["broker_generation"], started[0].broker.generation)
 
@@ -161,11 +161,14 @@ class FingerprintOfTheLoadedBuild(unittest.TestCase):
         # The releases' code_fingerprint, which their clients compare loaded_fingerprint with: the protocol, the name
         # and bytes of each backend source and of ../plugin.yaml. A gateway of a release keeps this broker.
         digest = hashlib.sha256(f"protocol:{paths.PROTOCOL}".encode())
-        released = [*paths.backend_sources(paths.BACKEND_ROOT), ("../plugin.yaml", paths.PLUGIN_ROOT / "plugin.yaml")]
+        released = [
+            *fingerprint.backend_sources(paths.BACKEND_ROOT),
+            ("../plugin.yaml", paths.PLUGIN_ROOT / "plugin.yaml"),
+        ]
         for name, path in released:
             digest.update(name.encode())
             digest.update(path.read_bytes())
-        self.assertEqual(paths.release_fingerprint(), digest.hexdigest()[:24])
+        self.assertEqual(fingerprint.release_fingerprint(), digest.hexdigest()[:24])
         self.start()
         with client.BrokerClient(self.state) as connection:
             self.assertEqual(connection.hello["loaded_fingerprint"], digest.hexdigest()[:24])

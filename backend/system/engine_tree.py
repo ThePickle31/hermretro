@@ -1,4 +1,4 @@
-"""An engine folder against its manifest. No locations: paths.py and tools/engine/manifest.py apply these."""
+"""An engine folder against its manifest. No locations: engine_check.py and tools/engine/manifest.py apply these."""
 
 from __future__ import annotations
 

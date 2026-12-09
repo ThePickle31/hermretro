@@ -90,7 +90,7 @@ class BrokerAfterUpdate(unittest.TestCase):
         (self.state / "broker.token").write_text("token")
         with (
             socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener,
-            mock.patch.object(client.paths, "find_node", return_value={"ok": True, "path": "node"}),
+            mock.patch.object(client.node_discovery, "find_node", return_value={"ok": True, "path": "node"}),
             mock.patch.object(client, "spawn_broker") as spawn,
         ):
             listener.bind(str(self.state / "broker.sock"))
@@ -104,7 +104,7 @@ class BrokerAfterUpdate(unittest.TestCase):
     def test_a_silent_legacy_shutdown_is_unconfirmed_and_obeys_the_startup_deadline(self):
         broker = self.old(silent_shutdown=True)
         with (
-            mock.patch.object(client.paths, "find_node", return_value={"ok": True, "path": "node"}),
+            mock.patch.object(client.node_discovery, "find_node", return_value={"ok": True, "path": "node"}),
             mock.patch.object(client, "spawn_broker") as spawn,
         ):
             began = time.monotonic()
@@ -192,7 +192,7 @@ class BrokerAfterUpdate(unittest.TestCase):
         self.old(busy=True)
         node = {"ok": True, "path": "node"}
         with (
-            mock.patch.object(client.paths, "find_node", lambda: node),
+            mock.patch.object(client.node_discovery, "find_node", lambda: node),
             mock.patch.object(client, "spawn_broker") as spawn,
         ):
             with self.assertRaisesRegex(client.BrokerUnavailable, "previous version"):
@@ -213,8 +213,8 @@ class BrokerAfterUpdate(unittest.TestCase):
         new = mock.Mock(
             hello={
                 "ok": True,
-                "code_fingerprint": client.paths.code_fingerprint(),
-                "loaded_code_fingerprint": client.paths.code_fingerprint(),
+                "code_fingerprint": client.fingerprint.code_fingerprint(),
+                "loaded_code_fingerprint": client.fingerprint.code_fingerprint(),
                 "plugin_root": str(client.paths.PLUGIN_ROOT),
             }
         )
@@ -224,7 +224,7 @@ class BrokerAfterUpdate(unittest.TestCase):
             return (new, None) if started else real(state, retire_broken, **kwargs)
 
         with (
-            mock.patch.object(client.paths, "find_node", lambda: node),
+            mock.patch.object(client.node_discovery, "find_node", lambda: node),
             mock.patch.object(client, "spawn_broker", spawn),
             mock.patch.object(client, "try_connect", connect),
         ):
@@ -247,7 +247,7 @@ class BrokerAfterUpdate(unittest.TestCase):
         clock = mock.Mock(monotonic=lambda: now, sleep=mock.Mock(side_effect=sleep))
         with (
             mock.patch.object(client, "time", clock),
-            mock.patch.object(client.paths, "find_node", return_value={"ok": True, "path": "node"}),
+            mock.patch.object(client.node_discovery, "find_node", return_value={"ok": True, "path": "node"}),
             mock.patch.object(client, "try_connect", side_effect=connect),
             mock.patch.object(client, "spawn_broker"),
             self.assertRaises(client.BrokerUnavailable),
@@ -267,7 +267,7 @@ class BrokerAfterUpdate(unittest.TestCase):
         clock.monotonic.side_effect = (0.0, 0.0, 0.05)
         with (
             mock.patch.object(client, "time", clock),
-            mock.patch.object(client.paths, "find_node", return_value={"ok": True, "path": "node"}),
+            mock.patch.object(client.node_discovery, "find_node", return_value={"ok": True, "path": "node"}),
             mock.patch.object(client, "try_connect", return_value=(None, client.BrokerNotRunning("missing socket"))),
             mock.patch.object(client, "spawn_broker") as spawn,
             self.assertRaisesRegex(client.BrokerUnavailable, "deadline expired"),

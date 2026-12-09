@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 from backend.broker.client import BrokerClient, spawn_broker
-from backend.system import host as host_os, paths
+from backend.system import engine_check, fingerprint, host as host_os, node_discovery, paths
 
 HANDOFF = 3.0
 RUN_SECONDS = 3600  # longer than a run: the broker reclaims no worker while the suite runs
@@ -32,7 +32,7 @@ class BrokerRun:
         self.compiler_temp.mkdir()
         self.project_a = self.work / "projA"
         self.project_b = self.work / "projB"
-        node = paths.find_node()
+        node = node_discovery.find_node()
         self.node = node["path"]
         self.node_version = f"v{node['version']}" if node["version"] else None
         self.launches: list[subprocess.Popen] = []
@@ -99,9 +99,9 @@ class BrokerRun:
             "backend": {
                 "version": paths.PLUGIN_VERSION,
                 "protocol": paths.PROTOCOL,
-                "code_fingerprint": paths.code_fingerprint(),
+                "code_fingerprint": fingerprint.code_fingerprint(),
             },
-            "engine": paths.verify_engine(),
+            "engine": engine_check.verify_engine(),
             "host": {
                 "node": self.node_version,
                 "python": sys.version.split()[0],

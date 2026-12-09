@@ -15,8 +15,11 @@ A change's tier comes from the paths it changes, against `origin/dev`:
   else it holds. A security review runs beside pass 1, and beside a later pass when it reads a sensitive path or
   follows the fix of a security finding. Size alone brings it to pass 1 only; a security finding's fix still
   brings it back.
-  - the broker and its handshake: `backend/broker/`, the code fingerprint in `backend/system/paths.py`;
-  - the prepared engine copy, setup, removal and the factory reset: `backend/setup/`;
+  - the broker and its handshake: `backend/broker/`, the protocol and the runtime folder in
+    `backend/system/paths.py`, the code fingerprint in `backend/system/fingerprint.py`, the Node that starts the
+    broker in `backend/system/node_discovery.py`;
+  - the prepared engine copy, setup, removal and the factory reset: `backend/setup/`,
+    `backend/system/engine_check.py`;
   - the hardware approvals: `backend/hermes/hooks.py`;
   - the player's loopback server: `backend/player/server.py`;
   - what runs on a user's machine from the engine: `engine/scripts/`;

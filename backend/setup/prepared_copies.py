@@ -9,7 +9,7 @@ import json
 import re
 from pathlib import Path
 
-from ..system import paths
+from ..system import engine_check, paths
 from . import copy_lease, provision
 from .seed import _seed_source
 from .trees import remove_tree
@@ -25,11 +25,11 @@ _NOT_REUSABLE: set[tuple] = set()  # earlier copies looked at, by their files' s
 def select_engine(node_path: str | None = None) -> dict:
     """Nothing is downloaded and nothing is asked: the user accepted ModRetro's terms for that CLI when they
     installed it. node_path: the Node the worker runs with, which decides the CLI build."""
-    selection = paths.select_engine()
+    selection = engine_check.select_engine()
     if selection.get("prepared") or not selection["check"].get("verified") or not refresh_prepared_engine(node_path):
         return selection
     prune_prepared_copies()  # the earlier copies no worker runs in: this engine's copy now gives their CLI
-    return paths.select_engine()
+    return engine_check.select_engine()
 
 
 def _earlier_copies() -> list[tuple[Path, Path]]:
@@ -93,7 +93,7 @@ def refresh_prepared_engine(node_path: str | None = None) -> bool:
     try:
         pins = provision._pins(target)
         with provision.lock():
-            if paths.verify_prepared_engine()["verified"]:  # another process made it while this one waited
+            if engine_check.verify_prepared_engine()["verified"]:  # another process made it while this one waited
                 return True
             found = _reusable_cli(target, pins)
             if found is None:
@@ -109,7 +109,7 @@ def refresh_prepared_engine(node_path: str | None = None) -> bool:
             except (OSError, ValueError, KeyError):
                 _NOT_REUSABLE.add(key)
                 return False
-            if not paths.verify_prepared_engine()["verified"]:
+            if not engine_check.verify_prepared_engine()["verified"]:
                 if paths.engine_identity() == paths.ENGINE_IDENTITY:  # not because the engine changed since
                     _NOT_REUSABLE.add(key)
                 return False
@@ -126,7 +126,10 @@ def prune_prepared_copies() -> int:
     removed = 0
     try:
         with provision.lock():  # checked under it: a repair interrupted mid-swap leaves this engine's copy unverified
-            if paths.engine_identity() != paths.ENGINE_IDENTITY or not paths.verify_prepared_engine()["verified"]:
+            if (
+                paths.engine_identity() != paths.ENGINE_IDENTITY
+                or not engine_check.verify_prepared_engine()["verified"]
+            ):
                 return 0  # an earlier copy may still have to give its CLI to this engine's
             cli = _cli_build(paths.DEVICE_CLI_RECEIPT)
             for receipt, copy in _earlier_copies():

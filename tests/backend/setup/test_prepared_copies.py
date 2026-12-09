@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 from backend.setup import copy_lease, prepared_copies, provision
-from backend.system import engine_tree, paths
+from backend.system import engine_check, engine_tree, paths
 from tests.support import throwaway_deps
 
 EXE, NOTICE = b"cli build", b"cli notice"
@@ -75,7 +75,9 @@ class ChoosingTheSource(Refresh):
         self.built, self.verified = [], iter([False, True])
         for patcher in (
             mock.patch.object(provision, "_prepare", side_effect=self.record),
-            mock.patch.object(paths, "verify_prepared_engine", side_effect=lambda: {"verified": next(self.verified)}),
+            mock.patch.object(
+                engine_check, "verify_prepared_engine", side_effect=lambda: {"verified": next(self.verified)}
+            ),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -147,7 +149,7 @@ class ChoosingTheSource(Refresh):
     def test_an_unverified_bundled_engine_is_never_copied(self):
         self.earlier_copy("1.0.34")
         unverified = {"root": paths.ENGINE_ROOT, "prepared": False, "check": {"verified": False}}
-        with mock.patch.object(paths, "select_engine", return_value=unverified):
+        with mock.patch.object(engine_check, "select_engine", return_value=unverified):
             self.assertFalse(prepared_copies.select_engine()["prepared"])
         self.assertEqual(self.built, [])
 
@@ -162,7 +164,7 @@ class Pruning(Refresh):
 
     def test_the_other_engines_copies_go_once_this_ones_verifies(self):
         older = [self.earlier_copy("1.0.33"), self.earlier_copy("1.0.34")]
-        with mock.patch.object(paths, "verify_prepared_engine", return_value={"verified": True}):
+        with mock.patch.object(engine_check, "verify_prepared_engine", return_value={"verified": True}):
             self.assertEqual(prepared_copies.prune_prepared_copies(), 2)
         self.assertEqual([copy.exists() for copy in older], [False, False])
         self.assertEqual(
@@ -173,7 +175,7 @@ class Pruning(Refresh):
     def test_a_copy_that_does_not_all_go_keeps_its_receipt_for_the_next_try(self):
         older = self.earlier_copy("1.0.34")
         with (
-            mock.patch.object(paths, "verify_prepared_engine", return_value={"verified": True}),
+            mock.patch.object(engine_check, "verify_prepared_engine", return_value={"verified": True}),
             mock.patch.object(prepared_copies, "remove_tree"),  # a file it could not delete
         ):
             self.assertEqual(prepared_copies.prune_prepared_copies(), 0)
@@ -182,7 +184,7 @@ class Pruning(Refresh):
 
     def test_a_receipt_whose_copy_went_before_it_goes_too(self):
         (paths.DEPS_ROOT / "device-cli-1.0.34.json").write_text("{}")  # a removal stopped between the two
-        with mock.patch.object(paths, "verify_prepared_engine", return_value={"verified": True}):
+        with mock.patch.object(engine_check, "verify_prepared_engine", return_value={"verified": True}):
             prepared_copies.prune_prepared_copies()
         self.assertFalse((paths.DEPS_ROOT / "device-cli-1.0.34.json").exists())
 
@@ -190,7 +192,7 @@ class Pruning(Refresh):
         # This process's copy may be the older one now: a gateway may have just installed the newer.
         older = self.earlier_copy("1.0.34")
         with (
-            mock.patch.object(paths, "verify_prepared_engine", return_value={"verified": True}),
+            mock.patch.object(engine_check, "verify_prepared_engine", return_value={"verified": True}),
             mock.patch.object(paths, "engine_identity", return_value="9.9.9-changed000000"),
         ):
             self.assertEqual(prepared_copies.prune_prepared_copies(), 0)
@@ -199,21 +201,21 @@ class Pruning(Refresh):
     def test_a_copy_of_another_cli_build_stays(self):
         # Another checkout pinning that build may still need it: this engine's copy cannot give it.
         older = self.earlier_copy("1.0.34", cli_version="1.1.0")
-        with mock.patch.object(paths, "verify_prepared_engine", return_value={"verified": True}):
+        with mock.patch.object(engine_check, "verify_prepared_engine", return_value={"verified": True}):
             self.assertEqual(prepared_copies.prune_prepared_copies(), 0)
         self.assertTrue(older.exists())
 
     def test_a_copy_from_before_leases_stays(self):
         # Its workers, if any still run, hold no lease: only Setup's removal, with the broker stopped, takes it.
         older = self.earlier_copy("1.0.34", leased=False)
-        with mock.patch.object(paths, "verify_prepared_engine", return_value={"verified": True}):
+        with mock.patch.object(engine_check, "verify_prepared_engine", return_value={"verified": True}):
             self.assertEqual(prepared_copies.prune_prepared_copies(), 0)
         self.assertTrue(older.exists())
         self.assertFalse(copy_lease.path_for(older).exists(), "no lease file made for it either")
 
     def test_a_lease_file_left_without_its_copy_goes(self):
         (paths.DEPS_ROOT / "engine-1.0.34.lease").write_text("")
-        with mock.patch.object(paths, "verify_prepared_engine", return_value={"verified": True}):
+        with mock.patch.object(engine_check, "verify_prepared_engine", return_value={"verified": True}):
             prepared_copies.prune_prepared_copies()
         self.assertFalse((paths.DEPS_ROOT / "engine-1.0.34.lease").exists())
 
@@ -234,7 +236,7 @@ class Pruning(Refresh):
             return real(copy, **kwargs)
 
         with (
-            mock.patch.object(paths, "verify_prepared_engine", return_value={"verified": True}),
+            mock.patch.object(engine_check, "verify_prepared_engine", return_value={"verified": True}),
             mock.patch.object(copy_lease, "unused", unreadable),
         ):
             self.assertEqual(prepared_copies.prune_prepared_copies(), 0)  # and no error reaches the worker starting
@@ -242,7 +244,7 @@ class Pruning(Refresh):
 
     def test_nothing_goes_while_this_engines_copy_does_not_verify(self):
         older = self.earlier_copy("1.0.34")  # it still has to give its CLI
-        with mock.patch.object(paths, "verify_prepared_engine", return_value={"verified": False}):
+        with mock.patch.object(engine_check, "verify_prepared_engine", return_value={"verified": False}):
             self.assertEqual(prepared_copies.prune_prepared_copies(), 0)
         self.assertTrue(older.exists())
 
@@ -250,7 +252,7 @@ class Pruning(Refresh):
         older = self.earlier_copy("1.0.34")
         busy = provision.ProvisionError("BUSY", "Another hermretro setup is running.")
         with (
-            mock.patch.object(paths, "verify_prepared_engine", return_value={"verified": True}),
+            mock.patch.object(engine_check, "verify_prepared_engine", return_value={"verified": True}),
             mock.patch.object(provision, "lock", side_effect=busy),
         ):
             self.assertEqual(prepared_copies.prune_prepared_copies(), 0)
@@ -294,8 +296,8 @@ class TheRealBuild(Refresh):
             patcher = mock.patch.object(paths, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
-        paths.verify_engine.cache_clear()
-        self.addCleanup(paths.verify_engine.cache_clear)
+        engine_check.verify_engine.cache_clear()
+        self.addCleanup(engine_check.verify_engine.cache_clear)
 
     def record_manifest(self, bundled: Path, files) -> None:
         """The bundled engine's manifest, as tools/engine/manifest.py writes one: its entries and their digest."""
@@ -362,7 +364,7 @@ class TheRealBuild(Refresh):
     def test_an_engine_rebuilt_before_its_manifest_publishes_nothing(self):
         # tools/engine/bundle.mjs ran, manifest.py not yet: the identity is the same, the files are not.
         self.earlier_copy("1.0.33")
-        paths.verify_engine()  # verified before the rebuild, and cached
+        engine_check.verify_engine()  # verified before the rebuild, and cached
         (paths.ENGINE_ROOT / "dist" / "server.js").write_text("rebuilt")
         self.assertFalse(prepared_copies.refresh_prepared_engine("/usr/bin/node"))
         self.assertFalse(paths.PREPARED_ENGINE.exists())
@@ -384,7 +386,9 @@ class TheRealBuild(Refresh):
         self.assertTrue(prepared_copies.select_engine("/usr/bin/node")["prepared"])
         (paths.ENGINE_ROOT / "dist" / "server.js").write_text("rebuilt")
         self.record_manifest(paths.ENGINE_ROOT, ["package.json", "dist/server.js", "scripts/start-mcp.mjs"])
-        self.assertEqual(paths.verify_prepared_engine()["detail"], "the engine changed since this process loaded it")
+        self.assertEqual(
+            engine_check.verify_prepared_engine()["detail"], "the engine changed since this process loaded it"
+        )
 
     def test_an_executable_package_json_is_still_a_prepared_copy(self):
         # The copy's package.json is written anew (0644): the source's recorded mode is not the copy's.
@@ -393,13 +397,13 @@ class TheRealBuild(Refresh):
         self.record_manifest(paths.ENGINE_ROOT, ["package.json", "dist/server.js", "scripts/start-mcp.mjs"])
         with mock.patch.object(paths, "ENGINE_IDENTITY", paths.engine_identity()):  # loaded after the chmod
             self.assertTrue(prepared_copies.refresh_prepared_engine("/usr/bin/node"))
-            self.assertTrue(paths.verify_prepared_engine()["verified"])
+            self.assertTrue(engine_check.verify_prepared_engine()["verified"])
 
     def test_a_copy_whose_script_lost_its_execute_bit_does_not_verify(self):
         self.earlier_copy("1.0.33")
         self.assertTrue(prepared_copies.select_engine("/usr/bin/node")["prepared"])
         (paths.PREPARED_ENGINE / "scripts" / "start-mcp.mjs").chmod(0o644)
-        self.assertEqual(paths.verify_prepared_engine()["detail"], "changed mode of scripts/start-mcp.mjs")
+        self.assertEqual(engine_check.verify_prepared_engine()["detail"], "changed mode of scripts/start-mcp.mjs")
 
     def test_an_edit_while_the_copy_is_made_publishes_nothing(self):
         self.earlier_copy("1.0.33")

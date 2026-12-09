@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.system import paths
+from backend.system import fingerprint, paths
 
 ROOT = Path(__file__).resolve().parents[2]
 # Where the version may appear as text: the manifest, the engine (its own versions), lockfiles and generated bundles.
@@ -48,21 +48,21 @@ class OneVersion(unittest.TestCase):
             os.utime(base / "backend" / "one.py", ns=(1_600_000_000_000_000_000, 1_600_000_000_000_000_000))
             os.utime(manifest, ns=(1_600_000_100_000_000_000, 1_600_000_100_000_000_000))
             with mock.patch.object(paths, "BACKEND_ROOT", base / "backend"):
-                paths._fingerprint_for.cache_clear()
+                fingerprint._fingerprint_for.cache_clear()
                 try:
                     # The gateway's own call, not the cache's key: if code_fingerprint stops including the
                     # manifest, this pair agrees although the version changed.
-                    old = paths.code_fingerprint()
+                    old = fingerprint.code_fingerprint()
                     manifest.write_text("name: hermretro\nversion: 0.0.6\n", encoding="utf-8")
                     os.utime(manifest, ns=(1_600_000_200_000_000_000, 1_600_000_200_000_000_000))
-                    new = paths.code_fingerprint()  # no cache clear: a new stamp is the miss
+                    new = fingerprint.code_fingerprint()  # no cache clear: a new stamp is the miss
                 finally:
-                    paths._fingerprint_for.cache_clear()
+                    fingerprint._fingerprint_for.cache_clear()
         self.assertNotEqual(old, new)
 
     @staticmethod
     def loaded_files(base: Path) -> None:
-        for rel in paths.LOADED_FILES:
+        for rel in fingerprint.LOADED_FILES:
             (base / rel).parent.mkdir(parents=True, exist_ok=True)
             (base / rel).write_text("1\n", encoding="utf-8")
 
@@ -75,44 +75,44 @@ class OneVersion(unittest.TestCase):
             (base / "backend" / "one.py").write_bytes(b"x = 1\n")
             self.loaded_files(base)
             with mock.patch.object(paths, "BACKEND_ROOT", base / "backend"):
-                paths._fingerprint_for.cache_clear()
+                fingerprint._fingerprint_for.cache_clear()
                 try:
-                    seen = [paths.code_fingerprint()]
-                    for number, rel in enumerate(paths.LOADED_FILES, 1):
+                    seen = [fingerprint.code_fingerprint()]
+                    for number, rel in enumerate(fingerprint.LOADED_FILES, 1):
                         (base / rel).write_text("2\n", encoding="utf-8")
                         stamp = 1_600_000_000_000_000_000 + number * 100_000_000_000
                         os.utime(base / rel, ns=(stamp, stamp))
-                        seen.append(paths.code_fingerprint())
+                        seen.append(fingerprint.code_fingerprint())
                 finally:
-                    paths._fingerprint_for.cache_clear()
+                    fingerprint._fingerprint_for.cache_clear()
         self.assertEqual(len(set(seen)), len(seen), "each file's change gives a new fingerprint")
-        self.assertIn("__init__.py", paths.LOADED_FILES)
-        for rel in paths.LOADED_FILES:
+        self.assertIn("__init__.py", fingerprint.LOADED_FILES)
+        for rel in fingerprint.LOADED_FILES:
             self.assertTrue((ROOT / rel).is_file(), rel)
 
     def test_an_engine_change_moves_the_full_fingerprint_and_not_the_releases(self):
         # The backend reads the engine's package.json and manifest as it loads (ENGINE_VERSION, ENGINE_IDENTITY):
         # a change to either retires a running broker, while released gateways (backend/ and plugin.yaml) see none.
-        self.assertTrue({"engine/package.json", "engine/contract/manifest.json"} <= set(paths.LOADED_FILES))
+        self.assertTrue({"engine/package.json", "engine/contract/manifest.json"} <= set(fingerprint.LOADED_FILES))
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder)
             (base / "backend").mkdir()
             (base / "backend" / "one.py").write_bytes(b"x = 1\n")
             self.loaded_files(base)
             with mock.patch.object(paths, "BACKEND_ROOT", base / "backend"):
-                paths._fingerprint_for.cache_clear()
+                fingerprint._fingerprint_for.cache_clear()
                 try:
-                    before = paths.loaded_fingerprints()
+                    before = fingerprint.loaded_fingerprints()
                     for number, rel in enumerate(("engine/package.json", "engine/contract/manifest.json"), 1):
                         (base / rel).write_text(f"changed {number}\n", encoding="utf-8")
                         stamp = 1_700_000_000_000_000_000 + number * 100_000_000_000
                         os.utime(base / rel, ns=(stamp, stamp))
-                        code, released = paths.loaded_fingerprints()
+                        code, released = fingerprint.loaded_fingerprints()
                         self.assertNotEqual(code, before[0], rel)
                         self.assertEqual(released, before[1], rel)
                         before = (code, released)
                 finally:
-                    paths._fingerprint_for.cache_clear()
+                    fingerprint._fingerprint_for.cache_clear()
 
     def test_no_other_file_repeats_the_version(self):
         try:
