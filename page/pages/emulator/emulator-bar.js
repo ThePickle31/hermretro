@@ -1,4 +1,4 @@
-// The Emulator page: the bar above the player and the captures strip.
+// The Emulator page: the bar above the player and the captures strip under it.
 import { Button, Codicon, jsx, jsxs, Tip, useQuery } from '#sdk'
 import { callStudio, studioError } from '#app/backend.js'
 import { chatless } from '#app/chat-insert.js'
@@ -48,67 +48,44 @@ function Captures({ game, open }) {
   })
 }
 
-/** The rebuilt banner and the bar above the player: only the player's controls. Below a narrow width
- *  the bar's buttons drop their labels (`.cs-lbl`) and keep their icons and tooltips. Drawn by the Emulator
- *  page and by the emulator tab beside the chat. */
-export function EmulatorBar({ ctx, game, player, focused, hardwareOn, rebuilt, capturesOpen, onAsk, onToggleCaptures, onFull, onReload, onLater, backendReady = true }) {
+/** The bar above the player: only the player's controls. Below a narrow width its buttons drop their labels
+ *  (`.cs-lbl`) and keep their icons and tooltips. Drawn by the Emulator page and by the emulator tab beside the chat. */
+export function EmulatorBar({ ctx, game, player, focused, hardwareOn, capturesOpen, onAsk, onToggleCaptures, onFull, backendReady = true }) {
   const onDemo = game?.id === DEMO_ID
 
-  return [
-    rebuilt
-      ? jsxs(
-          'div',
-          {
-            className: 'cs-reload',
-            role: 'status',
-            children: [
-              jsx('span', { className: 'dot' }),
-              jsxs('span', { children: [jsx('b', { children: `Hermes rebuilt ${game.title}` }), jsx('span', { className: 'cs-small', children: ' · the player is still running the earlier build' })] }),
-              jsx('span', { className: 'cs-grow' }),
-              jsxs(Button, { onClick: onReload, size: 'sm', variant: 'default', children: [jsx(Codicon, { name: 'refresh', size: 14 }), 'Load the new build'] }),
-              jsx(Button, { onClick: onLater, size: 'sm', variant: 'ghost', children: 'Later' })
-            ]
-          },
-          'reload'
-        )
-      : null,
-    jsxs(
-      'div',
-      {
-        className: 'cs-rp-bar',
-        children: [
-          jsx('span', { className: 'cs-grow' }),
-          jsx(Tip, {
-            label: 'Lit while the player has keyboard focus. Keys typed on this page also reach the game.',
-            children: jsxs('span', { className: focused ? 'cs-rp-focus on' : 'cs-rp-focus', children: [jsx('i', {}), jsx('span', { className: 'cs-lbl', children: 'Keyboard' })] })
-          }),
-          backendReady && game && !onDemo ? jsx(Slot, { name: 'emulator.barActions', props: { ctx, game, hardwareOn } }) : null,
-          chatless(game) ? null : jsx(AsyncButton, { disabled: !backendReady || !player?.data?.url, icon: 'comment-discussion', run: onAsk, title: "Puts this frame and a note into the game's chat, not sent", variant: 'ghost', children: 'Ask Hermes' }),
-          jsx(Tip, {
-            label: 'Screenshots and videos of this game',
-            children: jsx('span', {
-              style: { display: 'inline-flex' },
-              children: jsxs(Button, {
-                'aria-label': 'Captures',
-                disabled: !backendReady || !game,
-                onClick: onToggleCaptures,
-                size: 'sm',
-                variant: capturesOpen ? 'secondary' : 'ghost',
-                children: [jsx(Codicon, { name: 'device-camera', size: 14 }), jsx('span', { className: 'cs-lbl', children: 'Captures' })]
-              })
-            })
-          }),
-          jsx(Tip, {
-            label: 'Full screen',
-            children: jsx('span', {
-              style: { display: 'inline-flex' },
-              children: jsx(Button, { 'aria-label': 'Full screen', disabled: !player?.data?.url, onClick: onFull, size: 'sm', variant: 'ghost', children: jsx(Codicon, { name: 'screen-full', size: 14 }) })
-            })
+  const bar = jsxs('div', {
+    className: 'cs-rp-bar',
+    children: [
+      jsx('span', { className: 'cs-grow' }),
+      jsx(Tip, {
+        label: 'Lit while the player has keyboard focus. Keys typed on this page also reach the game.',
+        children: jsxs('span', { className: focused ? 'cs-rp-focus on' : 'cs-rp-focus', children: [jsx('i', {}), jsx('span', { className: 'cs-lbl', children: 'Keyboard' })] })
+      }),
+      backendReady && game && !onDemo ? jsx(Slot, { name: 'emulator.barActions', props: { ctx, game, hardwareOn } }) : null,
+      chatless(game) ? null : jsx(AsyncButton, { disabled: !backendReady || !player?.data?.url, icon: 'comment-discussion', run: onAsk, title: "Puts this frame and a note into the game's chat, not sent", variant: 'ghost', children: 'Ask Hermes' }),
+      jsx(Tip, {
+        label: 'Screenshots and videos of this game',
+        children: jsx('span', {
+          style: { display: 'inline-flex' },
+          children: jsxs(Button, {
+            'aria-label': 'Captures',
+            disabled: !backendReady || !game,
+            onClick: onToggleCaptures,
+            size: 'sm',
+            variant: capturesOpen ? 'secondary' : 'ghost',
+            children: [jsx(Codicon, { name: 'device-camera', size: 14 }), jsx('span', { className: 'cs-lbl', children: 'Captures' })]
           })
-        ]
-      },
-      'bar'
-    ),
-    jsx(Captures, { game, open: backendReady && capturesOpen }, 'caps')
-  ]
+        })
+      }),
+      jsx(Tip, {
+        label: 'Full screen',
+        children: jsx('span', {
+          style: { display: 'inline-flex' },
+          children: jsx(Button, { 'aria-label': 'Full screen', disabled: !player?.data?.url, onClick: onFull, size: 'sm', variant: 'ghost', children: jsx(Codicon, { name: 'screen-full', size: 14 }) })
+        })
+      })
+    ]
+  }, 'bar')
+
+  return [bar, jsx(Captures, { game, open: backendReady && capturesOpen }, 'caps')]
 }

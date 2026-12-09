@@ -25,14 +25,13 @@ import { AssetGame } from '#pages/build/assets/cache.js'
 import { sendAssetChange } from '#pages/build/assets/changes.js'
 import { findHelper, helperGroups } from './helpers/helper-groups.js'
 import { HelperProviders, useHelperProviders } from './helpers/helper-provider.js'
+import { firstSend, readingPlace, settleEntries } from './reading-place.js'
 import { TurnMemo } from './turn-view.js'
 import { buildHistory, deriveTurns, turnBuilt } from './turns.js'
 import { FOLD } from './worked.js'
 
 const TURN_PAGE = 40
 const atEnd = element => element.scrollHeight - element.scrollTop - element.clientHeight < 64
-// The parts of a turn a reader's place is kept by.
-const TURN_PARTS = '.cs-b-user, .cs-b-her > *, .cs-b-bc > *'
 
 export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClosePlayer, onFrame, onSend, empty, focusTurn = null, onFocusHandled }) {
   const items = chat?.items ?? []
@@ -87,6 +86,9 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     setViewer(null)
   }, [stored])
 
+  // What the conversation already held is there at once, an earlier page of it too: only what arrives comes in.
+  useLayoutEffect(() => void (firstSend(items) || settleEntries(scroller.current)), [stored, limit])
+
   // Earlier messages load above what the user is reading: keep their place.
   const keepFromBottom = useRef(null)
 
@@ -108,23 +110,10 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     }
   }, [items, chat?.queued, limit])
 
-  // What the user is reading and how far it is from the top of the view, noted as they scroll: the first part of
-  // the turn there (a message, the steps line, a part of its result) that starts in the view, so that what loads
-  // above it, in its own turn too, moves it; else the part that fills the view from above its top, else the turn.
-  // Never something under the view: what moves that is not what the user reads.
+  // What the user is reading, noted as they scroll (reading-place.js).
   const reading = useRef(null)
   const noteReading = () => {
-    const element = scroller.current
-    const { top, bottom } = element.getBoundingClientRect()
-    const turns = [...element.querySelectorAll('[data-turn]')]
-    const at = turns.findIndex(turn => turn.getBoundingClientRect().bottom > top)
-    const parts = turns.slice(Math.max(at, 0), at + 2).flatMap(turn => [...turn.querySelectorAll(TURN_PARTS)])
-    const boxes = parts.map(part => part.getBoundingClientRect())
-    const starts = boxes.findIndex(box => box.top >= top && box.top < bottom)
-    const across = boxes.findLastIndex(box => box.top < top && box.bottom > top)
-    const node = at === -1 ? null : (parts[starts] ?? parts[across] ?? turns[at])
-
-    reading.current = node ? { node, offset: node.getBoundingClientRect().top - top } : null
+    reading.current = readingPlace(scroller.current)
   }
 
   // As the conversation grows, follow its end while the user is there, else keep what they read where it is.

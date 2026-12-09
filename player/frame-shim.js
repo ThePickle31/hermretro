@@ -3,8 +3,8 @@
  * Source: page/frame/. Rebuild: node tools/bundle/bundle.mjs
  * Inlined first in the player frame page by the player backend (backend/player/); imports nothing.
  * build: esbuild 0.28.2
- * sources: sha256 6a5ea16c988013d334d090cc514d5ef48fdce6a734132c731bc717935a9feeb9
- * body: sha256 7228c5cfd204b370d2f2aad993ba8e373ba659ca60e465fae09d148b7fd01f84
+ * sources: sha256 1e382222f0f09d06bfcfabbe285f0cb694d3af612520d28ff45f9f728ffbabaa
+ * body: sha256 d1bc800849538dbdba7153b637316040e135d4a983ef49e01db5718639a8aa24
  */
 (() => {
   // page/shared/player/protocol.js
@@ -516,21 +516,25 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
         post({ cs: FROM_FRAME.STATE, ...state });
       }
     };
-    const watch = (root) => {
+    const watch = async (root) => {
+      if (document.documentElement.dataset.hrView !== "screen") {
+        await root.querySelector("img.cgv-shell")?.decode?.().catch(() => {
+        });
+      }
       const observer = new MutationObserver(() => report(root));
       observer.observe(root, { subtree: true, attributes: true, attributeFilter: ["data-paused", "data-muted", "data-annotating", "hidden"] });
       report(root);
     };
     const existing = playerRoot();
     if (existing) {
-      watch(existing);
+      void watch(existing);
       return;
     }
     const waiting = new MutationObserver(() => {
       const root = playerRoot();
       if (root) {
         waiting.disconnect();
-        watch(root);
+        void watch(root);
       }
     });
     waiting.observe(document.documentElement, { childList: true, subtree: true });

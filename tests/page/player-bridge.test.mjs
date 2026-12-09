@@ -10,6 +10,7 @@ const dom = new JSDOM('<div id="root"></div><iframe></iframe>')
 globalThis.window = dom.window
 globalThis.document = dom.window.document
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
+globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window) // the bridge reads the app's colours for the frame
 
 const { act, createElement } = await import('react')
 const { createRoot } = await import('react-dom/client')
@@ -31,7 +32,6 @@ test('a new document in the same frame settles outstanding requests with their f
 
   t.after(async () => {
     await act(async () => root.unmount())
-    dom.window.close()
   })
 
   await act(async () => root.render(createElement(Host)))
@@ -44,4 +44,35 @@ test('a new document in the same frame settles outstanding requests with their f
     window.dispatchEvent(new window.MessageEvent('message', { source: frame.contentWindow, data: { cs: 'listening' } }))
   })
   assert.deepEqual(replies, ['', null])
+})
+
+test('the frame hears the app colours as soon as it listens, and is ready only for the frame that said so', async t => {
+  const root = createRoot(document.body.appendChild(document.createElement('div')))
+  const frame = document.querySelector('iframe')
+  const frameRef = { current: frame }
+  const messages = []
+  let bridge
+  frame.contentWindow.postMessage = message => messages.push(message)
+  const says = data => act(async () => window.dispatchEvent(new window.MessageEvent('message', { source: frame.contentWindow, data })))
+
+  function Host({ frameKey }) {
+    bridge = usePlayerBridge({ ctx: { setTimeout: () => () => {} }, frameKey, frameRef, visible: true })
+    return null
+  }
+
+  t.after(async () => {
+    await act(async () => root.unmount())
+    dom.window.close()
+  })
+
+  await act(async () => root.render(createElement(Host, { frameKey: 'one' })))
+  await says({ cs: 'listening' })
+  assert.equal(messages.at(-1).type, 'theme')
+  assert.equal(bridge.frame.ready, false)
+
+  await says({ cs: 'state', paused: false })
+  assert.equal(bridge.frame.ready, true)
+
+  await act(async () => root.render(createElement(Host, { frameKey: 'two' })))
+  assert.equal(bridge.frame.ready, false)
 })

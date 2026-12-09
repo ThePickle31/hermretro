@@ -6,6 +6,7 @@ import wordmark from '#shared/art/setup-wordmark.png'
 import { LegacyGateway } from './legacy-gateway.js'
 import { repairable } from './route.js'
 import { ProviderPicker } from './providers.js'
+import { Working } from '#shared/ui/working.js'
 import { FIRST_RUN_CSS } from './style.js'
 
 const steps = [
@@ -43,6 +44,12 @@ export function FirstRunScreen({ flow }) {
   const percent = Number.isFinite(progress?.fraction) ? Math.round(progress.fraction * 100) : null
   const installing = state === 'installing'
   const arrival = state === 'arrival'
+  if (state === 'checking') {
+    return jsxs('main', { className: 'cs-fr', 'data-scene': state, children: [
+      jsx('style', { children: FIRST_RUN_CSS }),
+      jsx(Working, { quiet: true, children: message.checking })
+    ] })
+  }
   return jsxs('main', { className: 'cs-fr', 'data-scene': state,
     style: installing && percent !== null ? { '--cs-fr-veil': String(1 - .28 * Math.min(100, Math.max(0, percent)) / 100) } : undefined, children: [
     jsx('style', { children: FIRST_RUN_CSS }),

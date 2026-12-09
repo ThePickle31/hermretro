@@ -1,5 +1,5 @@
 // ModRetro's real player in a sandboxed frame, and what is shown when it cannot run.
-import { Button, Codicon, jsx, jsxs, SandboxedFrame } from '#sdk'
+import { Button, Codicon, jsx, jsxs, SandboxedFrame, useEffect, useState } from '#sdk'
 import { describeRequestError, studioError } from '#app/backend.js'
 import { chatless, openGameChat } from '#app/chat-insert.js'
 import { buildPrompt } from '#app/game-prompts.js'
@@ -58,8 +58,38 @@ export function PlayerNotice({ game, gameError, player, onRefresh, refreshing })
   })
 }
 
-/** `query` (e.g. `view=screen&color=hermes-midnight`) is added to the player's URL when the frame loads. */
-export function PlayerStage({ game, gameError, player, visible, frameRef, stageRef, frameKey, onLoad, ctx, query = '' }) {
+function Starting({ game }) {
+  return jsx('div', { className: 'cs-rp-msg cs-rp-starting', children: jsx(Working, { children: `Starting the player for ${game.title}…` }) })
+}
+
+// How long a frame that never reports its player may stay unseen.
+const UNSEEN_MS = 8_000
+
+/** Whether the frame of `frameKey` is shown: from when its document reports `ready`, or after UNSEEN_MS without a
+ *  report. A new document in the same frame (`ready` drops) starts unseen again. */
+function useFrameShown(frameKey, ready) {
+  const [late, setLate] = useState(null)
+
+  useEffect(() => {
+    setLate(null)
+
+    if (!frameKey || ready) {
+      return undefined
+    }
+
+    const timer = setTimeout(() => setLate(frameKey), UNSEEN_MS)
+
+    return () => clearTimeout(timer)
+  }, [frameKey, ready])
+
+  return ready || (frameKey !== null && late === frameKey)
+}
+
+/** `query` (e.g. `view=screen&color=hermes-midnight`) is added to the player's URL when the frame loads. The frame
+ *  stays unseen behind the starting line until `ready` (the bridge's `frame.ready`), then fades in. `over` lies over
+ *  the foot of the stage. */
+export function PlayerStage({ game, gameError, player, visible, ready = false, frameRef, stageRef, frameKey, onLoad, ctx, query = '', over = null }) {
+  const shown = useFrameShown(frameKey ?? null, ready)
   let inner = null
 
   if (game) {
@@ -77,19 +107,22 @@ export function PlayerStage({ game, gameError, player, visible, frameRef, stageR
         ]
       })
     } else if (data?.url) {
-      inner = jsx(
-        SandboxedFrame,
-        { onLoad, ref: frameRef, sandbox: 'allow-scripts allow-downloads', src: query ? `${data.url}?${query}` : data.url, title: `${game.title} in ModRetro's Chromatic player` },
-        frameKey
-      )
+      inner = [
+        shown ? null : jsx(Starting, { game }, 'starting'),
+        jsx(
+          SandboxedFrame,
+          { onLoad, ref: frameRef, sandbox: 'allow-scripts allow-downloads', src: query ? `${data.url}?${query}` : data.url, title: `${game.title} in ModRetro's Chromatic player` },
+          frameKey
+        )
+      ]
     } else {
-      inner = jsx('div', { className: 'cs-rp-msg', children: jsx(Working, { children: `Starting the player for ${game.title}…` }) })
+      inner = jsx(Starting, { game })
     }
   } else if (!gameError) {
     inner = jsx('div', { className: 'cs-rp-msg', children: jsx(Working, { quiet: true, children: 'Reading your games…' }) })
   }
 
-  return jsx('div', { 'aria-hidden': visible ? undefined : true, className: visible ? 'cs-rp-stage' : 'cs-rp-stage off', ref: stageRef, children: inner })
+  return jsx('div', { 'aria-hidden': visible ? undefined : true, className: visible ? 'cs-rp-stage' : 'cs-rp-stage off', 'data-shown': shown || undefined, ref: stageRef, children: [inner, over] })
 }
 
 /** Where the live player is, shown by the surface that does not have it. */

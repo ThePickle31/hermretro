@@ -16,6 +16,7 @@ const activeVisit = {
 const terminal = new Set(['failed', 'cancelled', 'interrupted'])
 const RESTART = 'Restart Hermes to finish.'
 const opening = { state: 'checking' }
+let confirmed = null
 
 export function useFirstRun() {
   const gateway = useValue(host.state.gateway)
@@ -64,11 +65,13 @@ export function useFirstRun() {
         live.current = binding
         const data = binding.data
         const state = data.state
+        if (state !== 'ready' || !data.studio_route) confirmed = null
         if (state === 'ready' && data.studio_route) {
           if (visited.current === data.session && handedOff.current !== data.session) {
             publish({ data, state: 'arrival' })
             timer = setTimeout(() => { handedOff.current = data.session; later(0) }, 7500)
           } else {
+            confirmed = { owner, revision, data }
             publish({ data, state, arrived: handedOff.current === data.session })
             later(30_000)
           }
@@ -132,6 +135,7 @@ export function useFirstRun() {
       } catch (error) {
         if (error.code === 'SETUP_CHANGED' || error.code === 'INSTALL_IN_PROGRESS') later(1500)
         else if (mounted) {
+          confirmed = null
           const binding = live.current
           const data = binding?.owner === owner && binding.revision === revision ? binding.data : null
           setSnapshot(previous => previous?.owner === owner && previous.revision === revision &&
@@ -147,7 +151,8 @@ export function useFirstRun() {
   }, [gateway, owner, revision, refresh, request])
 
   const current = snapshot?.owner === owner && snapshot.revision === revision
-  const state = current ? snapshot : opening
+  const reopened = !snapshot && confirmed?.owner === owner && confirmed.revision === revision
+  const state = current ? snapshot : reopened ? { data: confirmed.data, state: 'ready' } : opening
   const reconciling = !current && snapshot?.state === 'ready'
   return { ...state, reconciling, state: gateway === 'open' || state.state === 'ready' ? state.state : 'offline', request, reload,
     binding: current ? live.current : null,

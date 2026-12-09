@@ -1,6 +1,16 @@
 // The setup steps and their state, derived from the backend's status and doctor answers.
 import { useState } from '#sdk'
-import { nodeState } from '#app/backend.js'
+
+function nodeState(node) {
+  if (!node) {
+    return { ok: false, label: 'Unknown' }
+  }
+
+  const required = parseInt(String(node.required ?? '22'), 10) || 22
+  const major = parseInt(String(node.version ?? '').replace(/^v/i, ''), 10)
+  const ok = Boolean(node.found) && Number.isFinite(major) && major >= required
+  return { ok, required, version: node.found ? node.version : null }
+}
 
 // One step per page. The page shown is always the first step that is not complete
 // yet, so finishing a step (detected from the backend) moves the page on by itself.

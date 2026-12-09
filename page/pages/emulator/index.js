@@ -4,7 +4,7 @@
 import { jsx } from '#sdk'
 import { SideEmulatorRow } from './beside-chat/row.js'
 import { watchBuilds } from './beside-chat/present.js'
-import { Emulator } from './emulator-page.js'
+import { Emulator, EmulatorOverPlayer } from './emulator-page.js'
 import { EMULATOR_CSS } from './emulator.css.js'
 
 function BelowPlayer({ shell, canMovePlayer }) {
@@ -23,6 +23,7 @@ export const EMULATOR_PAGE = {
   Badge: EmulatorBadge,
   pad: 'flush',
   BelowPlayer,
+  OverPlayer: EmulatorOverPlayer,
   css: [EMULATOR_CSS],
   register: watchBuilds,
   events: {

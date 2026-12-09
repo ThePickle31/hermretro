@@ -33,6 +33,7 @@ await runScenario(async ({ act, answered, buildScenario, check, mount, page, sce
     assert.equal(artwork(robo.id).enabled, false)
   })
 
+  check('a card says nothing about its picture before it was asked for', () => assert.ok(cometButton.querySelector('.ph small') === null, 'no note yet'))
   await act(async () => visible(cometButton, true))
   check('entering the viewport enables artwork for just that game version', () => {
     assert.equal(artwork(comet.id).enabled, true)
@@ -46,6 +47,7 @@ await runScenario(async ({ act, answered, buildScenario, check, mount, page, sce
   await studio.rerender()
   check('the visible cover is displayed using the actual image kind', () => {
     assert.equal(cometButton.querySelector('img').alt, 'Comet Drift cover art')
+    assert.equal(cometButton.querySelector('img').className, 'late', 'a picture that was waited for fades in')
     assert.ok(roboButton.querySelector('img') === null, 'Robo has no visible image')
   })
 

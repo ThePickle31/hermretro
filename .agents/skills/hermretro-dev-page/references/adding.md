@@ -21,11 +21,11 @@ shares, built in `app/studio-page.js`: `ctx`, `go(id)`, `status`, `viaProfile`, 
 a page's own queries on it, as the shell does).
 Add one line to `page/pages/index.js` (import it, and put it in `PAGES` where its nav segment goes), and a
 `README.md` (copy `page/pages/games/README.md`'s sections).
-Optional fields: `Badge({ nav })`, `pad`, `BelowPlayer`, `css`, `register(ctx)`, `events`, `listens`, `slots`,
+Optional fields: `Badge({ nav })`, `pad`, `BelowPlayer`, `OverPlayer`, `css`, `register(ctx)`, `events`, `listens`, `slots`,
 `contributes` (all listed at the top of `app/registry.js`). Nothing in `app/` changes. The shell draws its one
 player (`PlayerStage` in `app/studio-page.js`, shown on the Emulator page) full width in the page's column, after
-`Page` and before `BelowPlayer`: a page puts its content above the player (`Page`) or below it (`BelowPlayer`,
-which needs `pad`); content beside the player needs a change to that shell. Add the page to the registry (`page/pages/index.js`) and to
+`Page` and before `BelowPlayer`: a page puts its content above the player (`Page`), below it (`BelowPlayer`,
+which needs `pad`) or over the foot of its stage, taking no room (`OverPlayer`); content beside the player needs a change to that shell. Add the page to the registry (`page/pages/index.js`) and to
 the registry test's nav list (`tests/page/registry.test.mjs`) in the same place.
 
 ## Behind a flag

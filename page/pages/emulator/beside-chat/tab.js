@@ -7,6 +7,7 @@ import { RPC_PLAYER } from '#app/rpc.js'
 import { readSideBuildStatus } from '#app/player/build-status.js'
 import { usePlayerQuery } from '#app/player/query.js'
 import { EmulatorBar } from '#pages/emulator/emulator-bar.js'
+import { OverPlayer } from '#pages/emulator/over-player.js'
 import { usePlayerBridge } from '#shared/player/bridge.js'
 import { annotateGame, askAboutGame } from '#app/player/capture.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
@@ -217,11 +218,8 @@ function SideEmulator({ ctx, initialGame, paneId }) {
               hardwareOn,
               onAsk: () => askAboutGame(ctx, game, bridge.snap),
               onFull: () => void stageRef.current?.requestFullscreen?.()?.catch?.(() => {}),
-              onLater: () => setDismissed(currentBuild),
-              onReload: () => setReload(value => value + 1),
               onToggleCaptures: () => setCapturesOpen(open => !open),
-              player,
-              rebuilt
+              player
             }, 'bar'),
             note
               ? jsxs('div', {
@@ -242,7 +240,10 @@ function SideEmulator({ ctx, initialGame, paneId }) {
                 }, 'note')
               : null,
             jsx(PlayerNotice, { game, onRefresh: () => setReload(value => value + 1), player, refreshing: player.isFetching }, 'notice'),
-            jsx(PlayerStage, { ctx, frameKey, frameRef, game, player, stageRef, visible: true }, 'player')
+            jsx(PlayerStage, {
+              ctx, frameKey, frameRef, game, player, ready: bridge.frame.ready, stageRef, visible: true,
+              over: jsx(OverPlayer, { game, onLater: () => setDismissed(currentBuild), onReload: () => setReload(value => value + 1), rebuilt }, 'over')
+            }, 'player')
           ]
         : [jsx(PlayerAway, { onBring: () => claimLive(surface), where: 'Playing in hermretro' }, 'away')])
     ]
