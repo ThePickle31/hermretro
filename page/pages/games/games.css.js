@@ -25,7 +25,6 @@ export const GAMES_CSS = `
 .cs-gcard .info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .cs-gcard h3 { font: 700 20px/1 ${DISPLAY}; letter-spacing: .03em; margin: 0; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .cs-gtag { color: var(--ui-text-secondary); font-size: 12px; line-height: 1.4; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-meta { color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font: 11px ${MONO}; gap: 4px 12px; }
 .cs-gtag.none { color: var(--ui-text-quaternary); font-style: italic; }
 .cs-gtag.bad { color: var(--ui-red); }
 .cs-gline { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font: 11px ${MONO}; gap: 4px 12px; min-height: 18px; }

@@ -105,7 +105,7 @@ export async function busyChats(studio) {
   return answer.sessions.filter(session => BUSY_STATUSES.has(session?.status)).map(session => String(session.title || session.preview || 'a chat').trim())
 }
 
-/** One sentence naming what is being built, for the popover, the Setup row and the reload banner. */
+/** One sentence naming what is being built, for the popover and the reload banner. */
 export function busySentence(chats, verb = 'update') {
   const names = chats.slice(0, 2).map(name => `"${name}"`).join(' and ')
 

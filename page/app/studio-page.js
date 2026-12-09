@@ -236,7 +236,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const refresh = () => refreshStudio(queryClient, status, isCurrentGateway)
 
   const setUpDevice = () => {
-    update({ hardwareSkipped: false, hardwareWanted: true })
+    update({ hardwareWanted: true })
     host.navigate(AGENT_SETTINGS_HREF)
   }
 
@@ -442,9 +442,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
       style: {
         visibility: flow.reconciling ? 'hidden' : undefined,
         '--cs-hermes': `url("${ART_DATA.hermes}")`,
-        '--cs-cart': `url("${ART_DATA.cart}")`,
-        '--cs-fly-body': `url("${ART_DATA.chromBody}")`,
-        '--cs-fly-wing': `url("${ART_DATA.chromWing}")`
+        '--cs-cart': `url("${ART_DATA.cart}")`
       },
       children: [
         jsx(PageStyle, {}, 'style'),

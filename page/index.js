@@ -5,9 +5,6 @@
  * One segmented control in its header switches between the pages
  * (.agents/skills/hermretro-dev-page/references/ hold the contract with the backend):
  *   Build     one game, one conversation with the agent; the game plays inside the reply. The page opens here.
- *   Setup     the wizard driven by the `status` / `doctor` RPCs (game steps, then a
- *             choice between the emulator and a physical Chromatic, whose steps are
- *             optional), beside the flying Chromatic.
  *   Games     the shelf of real cartridges, from the `games` RPC.
  *   Emulator  ModRetro's real player in a SandboxedFrame (`player` RPC), kept
  *             loaded while other pages are shown.

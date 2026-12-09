@@ -34,7 +34,7 @@ await runScenario(async env => {
     scenario.queryClient = client
     scenario.connectionId = 'C'
     scenario.routes = [routeC]
-    scenario.storage = { page: 'games', emulatorGame: game.id, setup: { hardwareSkipped: true, onboarded: true } }
+    scenario.storage = { page: 'games', emulatorGame: game.id, setup: { onboarded: true } }
     scenario.status = scenario.games = scenario.gameBuildStatus = queryKey => {
       const state = client.getQueryState(queryKey)
       return state && { ...answered(state.data), isFetching: state.fetchStatus === 'fetching' }

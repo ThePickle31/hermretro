@@ -11,7 +11,6 @@ export const INLINE_PLAYER_CSS = `
 .cs-b-pc-go { align-items: center; appearance: none; backdrop-filter: blur(6px); background: color-mix(in srgb, black 62%, transparent); border: 0; border-radius: 999px; bottom: 8px; color: white; cursor: pointer; display: inline-flex; font: inherit; font-size: 12.5px; font-weight: 600; gap: 6px; left: 8px; padding: 6px 13px 6px 10px; position: absolute; transition: background .12s ease; }
 .cs-b-pc-go:hover { background: color-mix(in srgb, black 78%, transparent); }
 .cs-b-pc-wait { color: var(--ui-text-tertiary); font-size: 12px; }
-.cs-b-old { color: var(--ui-text-quaternary); font-size: 11.5px; margin: 0; }
 .cs-b-live { background: var(--ui-text-quaternary); border-radius: 50%; flex: none; height: 7px; transition: background .2s ease; width: 7px; }
 .cs-b-live.on { animation: cs-b-pulse 1.6s infinite; background: var(--ui-green); }
 

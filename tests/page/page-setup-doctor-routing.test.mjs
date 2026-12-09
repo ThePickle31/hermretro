@@ -11,7 +11,7 @@ await runScenario(async ({ scenario, render, click, settle, check, answered, com
   const route = { profile: 'hermretro', targetProfile: 'hermretro', connectionId: 'local' }
   const pending = Promise.withResolvers()
 
-  scenario.storage = { page: 'setup', setup: { hardwareSkipped: true, onboarded: true } }
+  scenario.storage = { page: 'setup', setup: { onboarded: true } }
   scenario.status = answered(ambientStatus)
   scenario.doctor = answered(ambientDoctor)
   scenario.routes = [route]

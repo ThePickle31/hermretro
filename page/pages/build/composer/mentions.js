@@ -68,12 +68,12 @@ export function useProjectAssets(gameId, refresh) {
 }
 
 /** A picture as a tile (not a button: it sits inside one). */
-function AssetTile({ asset, size = 'sm', animate = false }) {
+function AssetTile({ asset }) {
   const { state, asset: loaded } = useAsset(asset.path, asset.version)
 
   return jsx('span', {
     'aria-hidden': true,
-    className: `cs-b-th ${size}${state === 'loading' ? ' loading' : ''}`,
-    children: state === 'ok' ? jsx(SheetFrame, { animate, loaded }) : null
+    className: `cs-b-th sm${state === 'loading' ? ' loading' : ''}`,
+    children: state === 'ok' ? jsx(SheetFrame, { loaded }) : null
   })
 }
