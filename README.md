@@ -10,6 +10,8 @@ not verified yet. See [what works](#what-works-today).
 
 ## Install
 
+hermretro needs Hermes 1.0 or later (`hermes update`).
+
 1. In Hermes Desktop: Hermes Market → Plugins → **Install from Git**, enter `https://github.com/ThePickle31/hermretro`,
    press **Review repository**, then **Install**. Or open the link `hermes://plugin/install?repo=ThePickle31/hermretro&enable=1`:
    the dialog opens already reviewing the repository, so press **Install**. This installs the latest release (`main`).
