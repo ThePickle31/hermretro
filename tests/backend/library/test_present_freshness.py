@@ -7,19 +7,15 @@ Run alone: python -m unittest tests.backend.library.test_present_freshness
 import json
 import os
 import shutil
-import sys
 import time
 import unittest
-from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import games  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import tools as library_tools  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, make_library_game  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import host as hermes_host
+from backend.library import games
+from backend.library import tools as library_tools
+from backend.system import paths
+from tests.support import isolated_home, make_library_game
 
 
 class PresentFreshness(unittest.TestCase):
@@ -168,7 +164,3 @@ class PresentFreshness(unittest.TestCase):
         manifest["indexPath"] = "other.html"
         (self.web / games.WEB_MANIFEST).write_text(json.dumps(manifest))
         self.assertFalse(games.engine_made_export(self.root))
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -15,27 +15,23 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from backend.broker import client
+from backend.system import paths
+from tests.backend.broker.test_broker_fingerprint import Running
+from tests.support import isolated_home
+
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
-from backend.broker import client  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.test_broker_fingerprint import Running  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
-
 TOOL = ROOT / "tools" / "debug" / "broker_stats.py"
 _spec = importlib.util.spec_from_file_location("broker_stats", TOOL)  # a script, not a package module
 assert _spec and _spec.loader
 broker_stats = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(broker_stats)
-POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
 
 
 def tree(folder: Path) -> list[str]:
     return sorted(str(path.relative_to(folder)) for path in folder.rglob("*"))
 
 
-@unittest.skipUnless(POSIX, "Linux and macOS only")
 class NoBroker(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
@@ -68,7 +64,6 @@ class NoBroker(unittest.TestCase):
         self.assertEqual(tree(self.runtime), ["broker.sock"])
 
 
-@unittest.skipUnless(POSIX, "Linux and macOS only")
 class WithBroker(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
@@ -94,7 +89,6 @@ class WithBroker(unittest.TestCase):
         self.assertFalse(self.running.broker.stopping.is_set(), "a read-only tool stopped the broker")
 
 
-@unittest.skipUnless(POSIX, "Linux and macOS only")
 class SilentBroker(unittest.TestCase):
     """A broker that accepts but never answers must not hold the tool: it exits 3 within --timeout."""
 
@@ -195,7 +189,6 @@ class ProcessTree(unittest.TestCase):
         self.assertEqual(list(report["engine_processes"]), ["101"])
         self.assertIn(205, [m["pid"] for m in report["engine_processes"]["101"]])
 
-    @unittest.skipUnless(POSIX, "Linux and macOS only")
     def test_real_ps_finds_a_child_in_its_own_session(self):
         parent = subprocess.Popen(
             [
@@ -225,7 +218,3 @@ def _kill(pid: int) -> None:
         os.kill(pid, signal.SIGKILL)
     except ProcessLookupError:
         pass
-
-
-if __name__ == "__main__":
-    unittest.main()

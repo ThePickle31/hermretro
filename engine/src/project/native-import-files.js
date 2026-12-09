@@ -10,7 +10,7 @@ const fail = (code, message) => {
   throw new GameStudioProjectError(code, message);
 };
 /** Strict relative path and actual sibling alias checks; never follows project symlinks. */
-export async function nativeImportPath(root, relative, mustExist = false, allowHardLinks = false) {
+export async function nativeImportPath(root, relative, mustExist = false) {
   if (
     !relative ||
     relative.length > 4096 ||
@@ -55,7 +55,7 @@ export async function nativeImportPath(root, relative, mustExist = false, allowH
     if (info.isSymbolicLink()) fail("UNSAFE_SYMLINK", `Native import path contains a symbolic link: ${relative}.`);
     if (i < parts.length - 1 ? !info.isDirectory() : !info.isFile())
       fail("INVALID_RESOURCE_PATH", `Native import path has an invalid file type: ${relative}.`);
-    if (i === parts.length - 1 && !allowHardLinks && info.nlink !== 1)
+    if (i === parts.length - 1 && info.nlink !== 1)
       fail("RESOURCE_PATH_ALIAS", `Native import source has hard-link aliases: ${relative}.`);
   }
   const absolute = path.join(root, relative);

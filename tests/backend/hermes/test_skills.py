@@ -215,7 +215,3 @@ class ToolGuideTest(unittest.TestCase):
         pages = {name: {page for page, _ in found} for name, found in self.cards().items()}
         self.assertEqual(sorted(plugin_tools() - {name for name, _ in listed}), [], "a tool missing from the map")
         self.assertEqual([(name, page) for name, page in listed if page not in pages.get(name, set())], [])
-
-
-if __name__ == "__main__":
-    unittest.main()

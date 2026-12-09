@@ -423,12 +423,6 @@ async function inspectZipEntries(archivePath) {
   }
 }
 
-/** Preserve the public, bounded ZIP-validation summary. */
-export async function validateZipEntries(archivePath) {
-  const { entries, extractedBytes } = await inspectZipEntries(archivePath);
-  return { entries, extractedBytes };
-}
-
 async function defaultSha256File(filename) {
   const digest = createHash("sha256");
   for await (const chunk of createReadStream(filename)) digest.update(chunk);
@@ -1423,42 +1417,19 @@ async function prepareWindowsSetup(options, selected, platform, logger) {
     );
     context.environment.COMSPEC = context.commandShell;
   }
-  return { environment, toolchainRoot, local, localExists: Boolean(existingLocal), paths, context };
+  return { environment, local, localExists: Boolean(existingLocal), paths, context };
 }
 
 async function resolveInstallPrerequisites(selected, paths, context) {
-  if (!selected.withCli) return false;
+  if (!selected.withCli) return;
   if (selected.useExisting || ((await metadataIfPresent(paths.cli)) && (await cliWorkerCurrent(paths.cli)))) {
     await verifyCli(paths.cli, context);
     if (!(await cliWorkerCurrent(paths.cli))) throw new Error(OUTDATED_CLI);
-    return false;
+    return;
   }
   context.gitExecutable = await resolveGitExecutable(context);
   context.corepackScript = await resolveCorepackScript(context.nodeExecutable, context, context.corepackPath);
   await verifyCorepack(context.corepackScript, context);
-  return true;
-}
-
-/** Explicit executable prerequisite probes; --dry-run is a separate passive plan. */
-export async function preflightWindowsGbStudio(options = {}) {
-  const { platform, selected, logger } = windowsSetupSelection(options);
-  if (selected.help) {
-    logger(SETUP_USAGE);
-    return { help: true };
-  }
-  if (selected.dryRun) return gbStudioSetupPlan(options, selected, logger);
-  const { toolchainRoot, local, paths, context } = await prepareWindowsSetup(options, selected, platform, logger);
-  const requiresCliBuild = await resolveInstallPrerequisites(selected, paths, context);
-  return {
-    platform: WINDOWS_TOOLCHAIN_RELEASES.platform,
-    toolchainRoot,
-    localRoot: local,
-    cli: paths.cli,
-    nodeExecutable: context.nodeExecutable,
-    gitExecutable: context.gitExecutable,
-    corepackScript: context.corepackScript,
-    requiresCliBuild,
-  };
 }
 
 /** Dependency-injected native Windows implementation; tests can run safely on non-Windows hosts. */

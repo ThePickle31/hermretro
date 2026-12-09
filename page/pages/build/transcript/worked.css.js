@@ -10,6 +10,11 @@ export const WORKED_CSS = `
 .cs-b-ico { align-items: center; color: var(--ui-green); display: inline-flex; flex: none; height: 14px; justify-content: center; width: 14px; }
 .cs-b-ico.interrupted { color: var(--ui-text-tertiary); } .cs-b-ico.error { color: var(--ui-red); }
 .cs-b-wk-body { border-left: 2px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; gap: 3px; margin: 6px 0 2px 6px; padding-left: 10px; }
+/* the fold: a trace that opens or closes in view moves; one that is there when its turn is drawn does not */
+.cs-b-wk-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .18s ease; }
+.cs-b-wk-fold[data-open='false'] { grid-template-rows: 0fr; }
+.cs-b-wk-fold > div { min-height: 0; overflow: hidden; }
+@starting-style { .cs-b-wk-fold.moved { grid-template-rows: 0fr; } }
 .cs-b-wk.live .cs-b-wk-body { border-left-color: color-mix(in srgb, var(--ui-accent) 55%, transparent); }
 .cs-b-tr { align-items: start; display: grid; gap: 0 10px; grid-template-columns: 5ch minmax(0, 1fr); }
 /* a narrow chat (a helper's panel beside it): a step's command or detail takes its own line */
@@ -19,6 +24,8 @@ export const WORKED_CSS = `
 }
 .cs-b-tr-at { color: var(--ui-text-quaternary); font: 10.5px/20px ${MONO}; font-variant-numeric: tabular-nums; padding-top: 3px; text-align: right; white-space: nowrap; }
 .cs-b-tool { animation: cs-b-in .16s ease-out; color: var(--ui-text-tertiary); display: flex; flex-direction: column; font-size: 12.5px; gap: 5px; padding: 3px 0; }
+/* a note was the reply's own words until a step followed them: it is already there */
+.cs-b-note { animation: none; }
 .cs-b-tool-line { align-items: center; display: flex; gap: 8px; min-height: 20px; min-width: 0; }
 .cs-b-tool[data-state='running'] { color: var(--ui-text-primary); }
 .cs-b-tool[data-state='running'] .cs-b-ico { color: var(--ui-accent); }

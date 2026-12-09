@@ -16,9 +16,9 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
 
-import prepare_toolchain  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
+import prepare_toolchain
+from backend.system import paths
+from tests.support import isolated_home
 
 
 class FakeBroker:
@@ -214,7 +214,3 @@ class PrepareToolchain(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("the install could not be followed: OSError: connection reset", err)
         self.assert_stopped_and_kept(process, err)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -172,7 +172,3 @@ class CookbookTests(unittest.TestCase):
             for command in set(re.findall(r"\bEVENT_[A-Z0-9_]*[A-Z0-9]", (SKILL / page).read_text())):
                 with self.subTest(page=page, command=command):
                     self.assertIn(command, self.events)
-
-
-if __name__ == "__main__":
-    unittest.main()

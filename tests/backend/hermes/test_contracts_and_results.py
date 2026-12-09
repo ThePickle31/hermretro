@@ -5,16 +5,14 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from backend.hermes import contracts  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import results  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import tools as hermes_tools  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import contracts
+from backend.system import paths
+from backend.hermes import results
+from backend.hermes import tools as hermes_tools
 
 PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"fake-image-bytes").decode()
 
@@ -241,7 +239,3 @@ class ResultTests(unittest.TestCase):
             out = results.encode({"ok": True, "result": raw}, "t", Path(tmp), False)
             self.assertIsInstance(out, str)
             self.assertIn("saved to the listed files", json.loads(out)["imageDelivery"])
-
-
-if __name__ == "__main__":
-    unittest.main()

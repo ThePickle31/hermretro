@@ -49,7 +49,3 @@ class ReadmePatches(unittest.TestCase):
         text = 'mock.patch.object(provision, "_node_platform", x); provision._pins(t); provision.subprocess.run'
         self.assertEqual(used_names([text]), {"_node_platform", "_pins", "subprocess"})
         self.assertEqual(used_names(["provision.host_target()", "a .provision.lock file"]), set())
-
-
-if __name__ == "__main__":
-    unittest.main()

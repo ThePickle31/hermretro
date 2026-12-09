@@ -4,17 +4,13 @@ nothing but that guest's own frame."""
 import hashlib
 import json
 import re
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend import player  # noqa: E402 - the repository root goes on sys.path first
-from backend.player import frame, guests  # noqa: E402 - as above
-from backend.player import server as player_server  # noqa: E402 - as above
-from tests.backend.player.http_client import fetch  # noqa: E402 - as above
-from tests.support import isolated_home  # noqa: E402 - as above
+from backend import player
+from backend.player import frame, guests
+from backend.player import server as player_server
+from tests.backend.player.http_client import fetch
+from tests.support import isolated_home
 
 ROM = bytes(range(256)) * 128
 
@@ -102,7 +98,3 @@ class Guests(unittest.TestCase):
         for rom in (b"", b"\0" * (player_server.library.MAX_ROM_BYTES + 1)):
             with self.assertRaises(player.PlayerError):
                 player.guest_url(rom, True)
-
-
-if __name__ == "__main__":
-    unittest.main()

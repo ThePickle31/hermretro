@@ -53,10 +53,11 @@ async function answers(index, root) {
   const { cacheHits: _, ...stats } = index.stats();
   const snapshot = await index.snapshot();
   const { scenes, actors, triggers, assets, palettes } = snapshot.inventory;
+  const sceneOf = (item) => scenes.find((scene) => [...scene.actors, ...scene.triggers].includes(item))?.id;
   const identities = [
     ...scenes.map((item) => ({ type: "scene", id: item.id })),
-    ...actors.map((item) => ({ type: "actor", id: item.id, sceneId: index.sceneForResource(item.resourcePath)?.id })),
-    ...triggers.map((item) => ({ type: "trigger", id: item.id, sceneId: index.sceneForResource(item.resourcePath)?.id })),
+    ...actors.map((item) => ({ type: "actor", id: item.id, sceneId: sceneOf(item) })),
+    ...triggers.map((item) => ({ type: "trigger", id: item.id, sceneId: sceneOf(item) })),
     ...assets.map((item) => ({ type: "asset", id: item.id })),
     ...palettes.map((item) => ({ type: "palette", id: item.id })),
     ...[...snapshot.variablesById.keys()].map((id) => ({ type: "variable", id })),
@@ -76,7 +77,6 @@ async function answers(index, root) {
     kinds: Object.fromEntries(KINDS.map((kind) => [kind, index.resourcesByKind(kind).map((item) => item.resourcePath)])),
     scenes: scenes.map((scene) => ({
       scene: index.scene(scene.id)?.resourcePath,
-      resources: index.resourcesByScene(scene.id).map((item) => item.resourcePath),
       actors: scene.actors.map((item) => brief(index.actor(scene.id, item.id))),
       triggers: scene.triggers.map((item) => brief(index.trigger(scene.id, item.id))),
     })),

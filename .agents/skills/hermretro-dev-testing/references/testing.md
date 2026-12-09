@@ -14,7 +14,7 @@ One test module: `python -m unittest tests.backend.<feature>.test_<name>` (unitt
 | Check | Command | What it proves |
 |---|---|---|
 | unit | `python tools/check.py unit` | The Python tests, run with an empty home folder, an empty `TMPDIR` and no Hermes; fails if a test writes into the home or leaves anything in `TMPDIR`. Several processes at once (`tools/py/unit_shards.py`): the modules dealt into up to four by their times from the last run (`.dev/unit-times.json`; in the CI jobs that run `.github/actions/unit`, the times a passing run of that system on `dev` recorded, from a cache that each week's first such run renews. Only `dev` and pull requests into it read that cache: a run started by hand on another branch or a tag, and the night's Linux job, which runs `check.py` itself, deal by file size), each with its own home and `TMPDIR`. `--unit-part K/N` runs machine K's part where N machines share the tests (the parts are dealt by file size alone, so every machine deals the same). When five tests or fewer failed, each runs once more alone, 30 seconds at most: one that then passes (and is not skipped) is named `flaky:` above the `FIX:` line, and the check still fails |
-| bundle | `python tools/check.py bundle` | `desktop/plugin.js` and `player/frame-shim.js` match `page/` (each banner's `sources: sha256` covers whole folders: all of `page/` for the bundle, `page/frame/` and `page/shared/` for the shim, so an edit in `page/shared/` changes the shim's `sources` line even when the shim bundles none of it; commit that line with the edit) |
+| bundle | `python tools/check.py bundle` | `desktop/plugin.js` and `player/frame-shim.js` match `page/` (each banner's `sources: sha256` covers whole folders: all of `page/` for the bundle, `page/frame/` and `page/shared/player/` for the shim, so an edit in `page/shared/player/` changes the shim's `sources` line even when the shim bundles none of it; commit that line with the edit) |
 | engine | `python tools/check.py engine` | The engine's `dist/server.js` is byte for byte what `node tools/engine/bundle.mjs` builds from its `src/` modules (`src/entry.js` is the server's own), with the esbuild and packages pinned in `tools/engine/npm/`; then the engine's own tests (below) |
 | lint | `python tools/check.py lint` | ESLint over `page/` (`tools/bundle/lint-page.mjs`): the boundaries between pages, the shell, `shared/` and the frame (`tools/bundle/lint-rules.mjs`), and a few correctness rules (undefined names, hooks order, duplicate keys…; unused names warn). ESLint over the engine's `src/` and `.mjs` scripts (`tools/engine/lint.mjs`): ESLint's recommended correctness rules but `no-control-regex` (the engine matches control characters on purpose), unused names failing, browser globals for the scripts the player's and capture pages run, and Prettier's format for layout (`tools/engine/prettier.json`: its defaults at 120 columns; `node tools/engine/lint.mjs --fix` applies it); fixing a report is an engine change (`tools/engine/bump.py`). Both use `tools/bundle/eslint-run.mjs`, so both take `// hermretro: allow <rule> — <reason>`; `node tools/bundle/lint-page.mjs` and `node tools/engine/lint.mjs` list every exception in use with its reason (the lint row counts them), and exit 3 when ESLint is not installed. At the same time ruff over the Python (`tools/py/ruff.toml`): `ruff check` (syntax errors, unused or undefined names, likely bugs, older syntax) and `ruff format --check` (one formatting for everyone). `python tools/check.py fix` applies ruff's and the page lint's automatic fixes and the formatting, and the engine's format |
 | page | `python tools/check.py page` | Every `tests/page/**/*test*.mjs` with `node --test --test-reporter=spec`; it reports `N files, M checks passed, K failed` (each scenario file's checks, from its last line, plus each `node:test` test; TAP output is read too, and output it cannot count says `N files passed (check count unavailable)`). The built page in jsdom (`tests/page/page-*.test.mjs`, the files run in parallel), the inline player, and the page registry, events, slots and tabs from the sources (`tests/page/registry.test.mjs`) |
@@ -80,16 +80,17 @@ ruff is pinned to one version with the SHA-256 of every published file (`tools/p
 `python tools/py/setup.py` makes a venv of the Python running it in `.dev/py` (git-ignored) and installs it with
 `pip --require-hashes --only-binary=:all:`, so nothing else can land and nothing is built. Run again, it returns
 at once unless `requirements.txt` changed (then `lint` says so and names the command). Settings, in
-`tools/py/ruff.toml`: lines up to 120 characters, Python 3.11 syntax, the rule groups E9 F B PLE UP SIM (with
-the few ignores it lists and why), quotes kept as written. The vendored player, `skills/`, `tools/npm/` and `.dev/`
+`tools/py/ruff.toml`: lines up to 120 characters, Python 3.11 syntax, the rule groups E9 F B PLE UP SIM and RUF100
+(with the few ignores it lists and why), quotes kept as written. The vendored player, `skills/`, `tools/npm/` and `.dev/`
 are not linted; the engine's Python (`engine/scripts/emulator_worker.py`) is linted but never reformatted (`[format]
 exclude`), so the engine keeps its own layout.
 
 - `python tools/check.py lint` checks; `python tools/check.py fix` applies ruff's safe fixes, `ruff format`, the
   page lint's fixes and the engine's format (`tools/engine/lint.mjs --fix`), lists the files it changed, then lints again. `.dev/py/bin/ruff rule <CODE>` explains a rule.
 - A deliberate exception is ruff's own `# noqa: <CODE>` on the line, followed by its reason after ` - ` or ` — `:
-  `lock = open(path, "a+")  # noqa: SIM115 - a lock held until the process exits`; an import after the
-  `sys.path` line says `# noqa: E402 - the repository root goes on sys.path first`. Prefer changing the code. (The page's escape is `// hermretro: allow <rule> — <reason>`.)
+  `lock = open(path, "a+")  # noqa: SIM115 - a lock held until the process exits`. Prefer changing the code. A
+  `noqa` that suppresses nothing, or names a rule not selected, fails the lint (`RUF100`). (The page's escape is
+  `// hermretro: allow <rule> — <reason>`.)
 - Updating ruff: change the version in `requirements.txt`, replace the hash lines with the digests listed at
   `https://pypi.org/pypi/ruff/<version>/json`, run the setup and `python tools/check.py fix`, and commit any
   reformatting as its own commit.
@@ -350,7 +351,7 @@ clearly worse, and of any it could not judge, before releasing.
 Tests mirror the code: `tests/backend/<feature>/test_*.py` for each backend feature, `tests/page/` for the page
 (`page-*.test.mjs`, the shared `harness.mjs` and the browser preview), `tests/repo/` for repository-wide checks
 (names in lock step, the version, the folder map and file sizes, only listed documents, no personal paths, the
-bundle, the install scan) and
+bundle) and
 `tests/acceptance/` for the real-engine run and `tests/dev/` for the development loop. Each folder is a package, so discovery runs from the root:
 `python -m unittest discover -s tests -t .`; one file: `python -m unittest tests/backend/broker/test_leases.py`;
 one feature's tests: `python -m unittest discover -s tests/backend/<feature> -t .`. These run with your own home
@@ -385,8 +386,11 @@ broker denial, an adapter error, a block, an approval request, arguments the sch
 with the tool, code and error, and stops the steps after it.
 
 Shared helpers are `tests/support.py`, imported as `from tests.support import ...`; a test reaches another test's
-helpers as `from tests.backend.<feature>.<module> import ...`. Never put `tests/` itself on `sys.path` (only the
-repository root): `tests/backend` would then shadow the real `backend` package, and two test modules run together
+helpers as `from tests.backend.<feature>.<module> import ...`. The unit tests run as `python -m unittest` from the
+repository root, which puts the root on `sys.path`: a test module does not add it again and has no `unittest.main()`
+block. The acceptance suite is started as a script by its file name (`tests/acceptance/broker_acceptance.py`), so
+that script adds the root itself and reads its own arguments. Never put `tests/` itself on `sys.path`:
+`tests/backend` would then shadow the real `backend` package, and two test modules run together
 (`python -B -m unittest tests.backend.setup.test_remove_tools tests.backend.library.test_games`) fail with an
 ImportError that neither shows alone (`tests/repo/test_test_imports.py` refuses it).
 A test that needs a library game calls `make_library_game(home, name="Game") -> (game id, project root)` from

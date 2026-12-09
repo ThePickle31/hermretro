@@ -375,8 +375,8 @@ async function readSelectedResource(context, target, owner) {
   }
   return { ...context, resource, descriptor };
 }
-async function selectResource(projectPath, target, access, existingInventory) {
-  const location = await locateResource(projectPath, target, access, existingInventory);
+async function selectResource(projectPath, target, access) {
+  const location = await locateResource(projectPath, target, access);
   const loaded = await readProjectJsonWithRevision(location.projectRoot, location.filename);
   return { ...(await readSelectedResource(location, target, loaded.json)), revision: loaded.revision };
 }

@@ -3,21 +3,16 @@ nothing when they refuse, and the order (moves, then records, then chats). The t
 Hermes and the broker are fakes (delete_fakes.py)."""
 
 import json
-import sys
 import threading
-import unittest
 from contextlib import contextmanager
-from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import delete_records, deletion, install_updates, installs, layout, play  # noqa: E402
-from backend.library.install_locks import SwapError, id_lock  # noqa: E402
-from backend.system import paths, trash  # noqa: E402
-from tests.backend.library.delete_case import DeleteCase  # noqa: E402
-from tests.support import bind_before, make_game_repo, make_installed_game, make_library_game  # noqa: E402
+from backend.hermes import host as hermes_host
+from backend.library import delete_records, deletion, install_updates, installs, layout, play
+from backend.library.install_locks import SwapError, id_lock
+from backend.system import paths, trash
+from tests.backend.library.delete_case import DeleteCase
+from tests.support import bind_before, make_game_repo, make_installed_game, make_library_game
 
 
 class Everything(DeleteCase):
@@ -343,7 +338,3 @@ class GameOnly(DeleteCase):
         self.hermes.add(self.profile_home, "old-chat")
         done = self.delete(game, root, "everything")
         self.assertEqual(done["deleted"], ["old-chat"])
-
-
-if __name__ == "__main__":
-    unittest.main()

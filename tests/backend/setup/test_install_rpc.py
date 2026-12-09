@@ -265,7 +265,3 @@ class InstallRpc(unittest.TestCase):
             answer = setup_rpcs.rpc_remove_tools(None)({})
         self.assertEqual((answer["ok"], answer["code"]), (False, "WORKER_STILL_RUNNING"))
         self.assertTrue((self.cache / "toolchain").is_dir(), "nothing deleted while the worker may use it")
-
-
-if __name__ == "__main__":
-    unittest.main()

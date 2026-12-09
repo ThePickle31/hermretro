@@ -8,7 +8,6 @@ its handshake fails with an error. The client must ask it to stop and start the 
 import json
 import shutil
 import socket
-import sys
 import tempfile
 import threading
 import time
@@ -16,11 +15,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from backend.broker import client
 
-from backend.broker import client  # noqa: E402 - the repository root goes on sys.path first
-
-POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
 BROKEN_HELLO = {"ok": False, "dispatched": None, "error": "FileNotFoundError: adapter/../plugin.yaml"}
 
 
@@ -68,7 +64,6 @@ class OldBroker:
         self.socket_path.unlink(missing_ok=True)
 
 
-@unittest.skipUnless(POSIX, "Linux and macOS only")
 class BrokerAfterUpdate(unittest.TestCase):
     def setUp(self):
         self.base = Path(tempfile.mkdtemp(prefix="hu-", dir="/tmp")).resolve()  # short: socket paths are capped
@@ -283,7 +278,3 @@ class BrokerAfterUpdate(unittest.TestCase):
             client.ensure_broker(self.state, deadline=0.05)
         spawn.assert_not_called()
         clock.sleep.assert_not_called()
-
-
-if __name__ == "__main__":
-    unittest.main()

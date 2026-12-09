@@ -6,17 +6,12 @@ repositories (publish_fakes.py).
 Run alone: python -m unittest tests.backend.library.test_publish_outcome
 """
 
-import sys
-import unittest
-from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.library import publish_copy, publish_git, publish_tools, release  # noqa: E402 - the repository root first
-from tests.backend.library.publish_fakes import REPO, PublishBase  # noqa: E402
-from tests.backend.library.test_publish import codes  # noqa: E402
-from tests.support import git  # noqa: E402
+from backend.library import publish_copy, publish_git, publish_tools, release
+from tests.backend.library.publish_fakes import REPO, PublishBase
+from tests.backend.library.test_publish import codes
+from tests.support import git
 
 INHERITED = "# Changelog\n\n## 0.0.1 (2025-01-01)\n\nThe original game.\n"
 
@@ -133,7 +128,3 @@ class InheritedChangelog(PublishBase):
             self.assertIn("My take on it.", changelog)
             self.assertEqual(changelog.count("## 0.0.1 ("), 2)
             self.assertLess(changelog.index("My take on it."), changelog.index("The original game."))
-
-
-if __name__ == "__main__":
-    unittest.main()

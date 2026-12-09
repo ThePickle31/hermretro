@@ -3,21 +3,17 @@ engine, kept only when every check ran on the game's ROM as it still is; the bui
 (report_plan.py); and the tool (playtest_tools.py)."""
 
 import json
-import sys
-import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import (  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import host as hermes_host
+from backend.library import (
     playtest,
     playtest_run,
     playtest_tools,
     report_tools,
 )
-from tests.backend.library.playtest_fakes import (  # noqa: E402 - the repository root goes on sys.path first
+from tests.backend.library.playtest_fakes import (
     MiB,
     ROM,
     ROM_SHA,
@@ -354,7 +350,3 @@ class Tool(PlaytestCase):
         self.assertEqual(answer["code"], "RESTARTING")
         self.assertIn("Do not stop or restart hermretro's background processes", answer["nextStep"])
         self.assertEqual(playtest.read(self.root), before)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -8,7 +8,8 @@ import {
   sendBuildChat,
   stopBuildChat
 } from './chat/actions.js'
-import { BUILD_CHATS, BUILD_HELPER_PANEL, BUILD_STARTING, BUILD_VIEWING, chatRequest, patchChat, settleThoughts } from './chat/store.js'
+import { settleThoughts } from './chat/history-answers.js'
+import { BUILD_CHATS, BUILD_HELPER_PANEL, BUILD_STARTING, BUILD_VIEWING, chatRequest, patchChat } from './chat/store.js'
 import { BuildComposer } from './composer/composer.js'
 import { HelperPanel } from './helper-panel.js'
 import { useHelperWidth, widthStyle } from './helper-width.js'
@@ -122,13 +123,17 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
   }, [rail])
   const [draftPick, setDraftPick, draftOptions] = useDraftPick(ctx, selected === 'new' || fresh)
   const startingGame = startingGames.has(game?.id)
+  // A stored conversation not attached yet is opening from its first frame, before the effect below asks for it.
+  const opening = Boolean(chat?.opening || (stored && !fresh && !chat?.runtime && !chat?.failure && !chat?.missing && !chat?.deleted))
 
+  // Coming back to an attached conversation: thoughts its opening left held are asked for again.
   useEffect(() => {
-    // Attached, now or on coming back to it: its stored thoughts are settled, asked for again while still held.
     if (stored && chat?.runtime) {
       void settleThoughts(stored, chat.runtime)
     }
+  }, [stored])
 
+  useEffect(() => {
     if (!stored || chat?.runtime || chat?.opening || chat?.failure || chat?.deleted) {
       return
     }
@@ -231,7 +236,8 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
 
   const shownStored = fresh ? null : stored
   const shownChat = shownStored ? chat : null
-  const shownItems = shownChat?.items ?? null
+  // An opening conversation's history counts for nothing on the page until it is drawn.
+  const shownItems = shownChat?.unsettled ? null : (shownChat?.items ?? null)
   const binding = local.bound[game?.id]
   // Keep a first edit's composer until handoff; a pending New Game uses its stored ID throughout.
   const composerKey = binding && binding.stored === stored ? (binding.replaces ?? game.id) : (stored ?? game?.id ?? '')
@@ -243,7 +249,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
   // The conversation's builds, worked out between turns (never while a reply streams).
   const settledItems = useRef(null)
 
-  if (!shownChat?.busy) {
+  if (!shownChat?.busy || settledItems.current === null) {
     settledItems.current = shownItems
   }
 
@@ -435,8 +441,8 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
     children: jsxs('div', {
       className: 'cs-col',
       children: [
-        jsx('p', { className: 'cs-small', children: chat?.opening ? 'Opening the conversation…' : `Tell ${AGENT} what to make or change in ${title}.` }),
-        chat?.opening ? jsx('div', { className: 'cs-b-skel', children: [jsx('i', {}, 'a'), jsx('i', {}, 'b'), jsx('i', {}, 'c')] }) : null
+        jsx('p', { className: 'cs-small', children: opening ? 'Opening the conversation…' : `Tell ${AGENT} what to make or change in ${title}.` }),
+        opening ? jsx('div', { className: 'cs-b-skel', children: [jsx('i', {}, 'a'), jsx('i', {}, 'b'), jsx('i', {}, 'c')] }) : null
       ]
     })
   })
@@ -474,7 +480,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
         jsx(Button, { onClick: () => void reopenBuildChat(shownStored), size: 'sm', variant: 'outline', children: 'Try again' })
       ]
     })
-  } else if (!shownChat?.items?.length && !shownChat?.busy) {
+  } else if ((!shownChat?.items?.length || shownChat.unsettled) && !shownChat?.busy) {
     // Nothing said yet: a playable game can still be played right here.
     body = jsx('div', {
       className: 'cs-b-tx',
@@ -482,7 +488,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
         className: 'cs-b-col',
         children: [
           emptyState,
-          (playerOpen || canPlayInBuild(game)) && !chat?.opening
+          (playerOpen || canPlayInBuild(game)) && !opening
             ? jsx('div', {
                 className: 'cs-b-her',
                 children: playerOpen
@@ -551,7 +557,8 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
                     : `Tell ${AGENT} what to change in ${title}…`,
               status: shownChat ? jsx(BuildStatus, { chat: { ...shownChat, stored: shownStored }, onStop: () => void stopBuildChat(shownStored) }) : null,
               ask: openPrompt && shownStored ? jsx(BuildPromptCard, { item: openPrompt, stored: shownStored }, openPrompt.requestId ?? 'prompt') : null,
-              stored: shownStored
+              stored: shownStored,
+              draftKey: stored ?? game?.id ?? null
             }, `composer:${composerKey}`)
           ]
         })

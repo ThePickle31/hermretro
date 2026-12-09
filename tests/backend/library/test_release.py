@@ -4,14 +4,10 @@ version and changelog, the publish and install records, and changes since a publ
 Run alone: python -m unittest tests.backend.library.test_release
 """
 
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.library import game_card, layout, release  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, make_project  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import game_card, layout, release
+from tests.support import isolated_home, make_project
 
 REPO = "https://example.invalid/space-game"
 
@@ -128,7 +124,3 @@ class Release(unittest.TestCase):
         self.assertEqual(release.next_version("nonsense"), "0.0.1")
         with self.assertRaises(ValueError):
             release.next_version("1.0.0", "huge")
-
-
-if __name__ == "__main__":
-    unittest.main()

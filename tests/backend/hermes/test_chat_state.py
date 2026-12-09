@@ -316,7 +316,3 @@ class ChatState(unittest.TestCase):
         chat_state.compacted(session_id=None)
         chat_state.child_started()
         chat_state.child_stopped()
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -9,12 +9,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from backend.broker import client
+from backend.system import engine_tree, paths
+
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
-from backend.broker import client  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import engine_tree, paths  # noqa: E402 - the repository root goes on sys.path first
-
 CLEAN = {
     key: value
     for key, value in os.environ.items()
@@ -456,7 +454,3 @@ class EngineEntries(unittest.TestCase):
             engine_tree.compare_tree(self.root, self.expected),
             ["unexpected symlink scripts/gone.pyc", "unexpected symlink scripts/linked"],
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

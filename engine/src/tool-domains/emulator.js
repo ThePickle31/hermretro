@@ -18,7 +18,7 @@ const recordingOptionsSchema = z
   .object({
     outputPath: recordingPath.optional(),
     sampleEveryFrames: z.number().int().min(1).max(3_600).optional(),
-    recentFrameCount: z.number().int().min(1).max(64).optional(),
+    recentFrameCount: z.number().int().min(1).max(64).optional().describe("Ignored."),
     maxBytes: z
       .number()
       .int()

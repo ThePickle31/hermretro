@@ -164,11 +164,6 @@ export class ProjectWorldIndex {
     this.#hit();
     return this.#census.files.get(this.#census.canonicalRelativePath(relativePath));
   }
-  sceneForResource(resourcePath) {
-    this.#hit();
-    const sceneId = this.#maps.sceneIdsByResource.get(resourcePath);
-    return sceneId ? this.#requiredSnapshot().scenesById.get(sceneId) : undefined;
-  }
   scene(sceneId) {
     this.#hit();
     return this.#requiredSnapshot().scenesById.get(sceneId);
@@ -220,11 +215,6 @@ export class ProjectWorldIndex {
   resourcesByKind(kind) {
     this.#hit();
     return this.#maps.kind.get(kind) ?? [];
-  }
-  resourcesByScene(sceneId) {
-    this.#hit();
-    const scene = this.#requiredSnapshot().scenesById.get(sceneId);
-    return scene ? [scene, ...scene.actors, ...scene.triggers] : [];
   }
   assetUsers(assetId) {
     return this.effectiveReferences({ type: "asset", id: assetId });

@@ -15,16 +15,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.broker import client, lane, lifecycle, server  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.lane import Denied  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import copy_lease  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.test_broker_fingerprint import Running, launched  # noqa: E402 - the repository root goes on sys.path first
-
-POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
+from backend.broker import client, lane, lifecycle, server
+from backend.broker.lane import Denied
+from backend.system import paths
+from backend.setup import copy_lease
+from tests.support import isolated_home
+from tests.backend.broker.test_broker_fingerprint import Running, launched
 
 
 def executable(path: Path) -> Path:
@@ -34,7 +30,6 @@ def executable(path: Path) -> Path:
     return path
 
 
-@unittest.skipUnless(POSIX, "Linux and macOS only")
 class StaleWorkerSetup(unittest.TestCase):
     def setUp(self):
         self.base = Path(tempfile.mkdtemp(prefix="hw-", dir="/tmp")).resolve()  # short: socket paths are capped
@@ -199,7 +194,3 @@ class AWorkerHoldsItsCopy(unittest.TestCase):
                         break
                 time.sleep(0.05)
             self.assertTrue(unused, "released once the worker has exited")
-
-
-if __name__ == "__main__":
-    unittest.main()

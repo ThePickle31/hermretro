@@ -96,7 +96,7 @@ class FlashFollowMixin(FlashReceiptsMixin):
                 if snapshot.get("stage") != record.get("stage"):
                     record["stage"] = snapshot.get("stage")
                     self._write_record(identity, record)
-        except Exception as error:  # noqa: BLE001 - an unexpected answer leaves the outcome unknown, never a session open
+        except Exception as error:  # an unexpected answer leaves the outcome unknown, never a session open
             self.trace(event="page_flash_follow_failed", error=f"{type(error).__name__}: {error}"[:200])
             outcome = "unknown"
         finally:

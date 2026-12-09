@@ -375,7 +375,6 @@ controls. It also works after the emulator closes.
 | `maxBytes` | 64 MiB | 512 MiB |
 | `maxFrames` | 36,000 native ticks | 216,000 native ticks |
 | `maxWallTimeMs` | 900,000 ms of emulator execution | 3,600,000 ms |
-| `recentFrameCount` | 12 retained frames | 64 frames |
 | `sampleEveryFrames` | Every 4 frames | Every 3,600 frames |
 
 Execution time excludes idle time between calls. `executionWallTimeMs` reports

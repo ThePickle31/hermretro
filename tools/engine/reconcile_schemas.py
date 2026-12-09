@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""B00 / A01: compare the live engine's tool contracts with the pinned baseline.
+"""Compare the live engine's tool contracts with the pinned baseline.
 
 Starts one private engine process, enumerates every tool, and diffs name,
 description, inputSchema, outputSchema and annotations against the pinned file.
@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from engine_dev import EngineProcess, dev_engine_root, paths  # noqa: E402 - tools/engine goes on sys.path first
+from engine_dev import EngineProcess, paths
 
 FIELDS = ("description", "inputSchema", "outputSchema", "annotations", "title")
 
@@ -96,7 +96,7 @@ def main() -> int:
         print(__doc__)
         return 2
     pinned_path = Path(sys.argv[1])
-    report = compare(json.loads(pinned_path.read_text()), live_contracts(dev_engine_root()), pinned_path)
+    report = compare(json.loads(pinned_path.read_text()), live_contracts(paths.ENGINE_ROOT), pinned_path)
     text = json.dumps(report, indent=2)
     print(text)
     if len(sys.argv) == 3:

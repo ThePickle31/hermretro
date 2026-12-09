@@ -39,22 +39,21 @@ ROOT = Path(__file__).resolve().parent.parent
 HELPERS = str(Path(__file__).resolve().parent / "py")  # check.py's helpers
 if HELPERS not in sys.path:
     sys.path.insert(0, HELPERS)
-import check_resources  # noqa: E402 - tools/py/ goes on sys.path first
-import dev_toolchain  # noqa: E402 - tools/py/ goes on sys.path first
-import page_summary  # noqa: E402 - tools/py/ goes on sys.path first
-import step_summary  # noqa: E402 - tools/py/ goes on sys.path first
-import unit_shards  # noqa: E402 - tools/py/ goes on sys.path first
-from lint_tools import (  # noqa: E402 - tools/py/ goes on sys.path first
+import check_resources
+import dev_toolchain
+import page_summary
+import step_summary
+import unit_shards
+from lint_tools import (
     LINT_MISSING_TOOLS,
     LINT_SETUP,
     RUFF_CHECK,
     RUFF_FORMAT,
+    RUFF_FORMAT_CHECK,
     RUFF_SETUP,
     lint_tools_missing,
     engine_lint,
     page_lint,
-    ruff_check,
-    ruff_format_check,
     ruff_missing,
 )
 
@@ -163,10 +162,10 @@ def check_lint(args) -> str:
     # ESLint over page/ and over the engine, and ruff over the Python, run at the same time (ruff takes a few
     # hundredths of a second).
     node = shutil.which("node")
-    eslint = start(page_lint(node, [])) if node else None
+    eslint = start(page_lint(node)) if node else None
     engine = start(engine_lint(node)) if node else None
     missing = ruff_missing()  # the commands come from tools/py/lint_tools.py
-    ruff = None if missing else (start(ruff_check(["."])), start(ruff_format_check(["."])))
+    ruff = None if missing else (start(RUFF_CHECK), start(RUFF_FORMAT_CHECK))
     problems, done = [], []
     if ruff:
         (lint_out, _), (format_out, _) = ruff[0].communicate(), ruff[1].communicate()
@@ -460,7 +459,7 @@ def acceptance_env(paths) -> tuple[dict, Path]:
 
 def check_acceptance(args) -> str:
     sys.path.insert(0, str(ROOT))
-    from backend.system import paths  # noqa: E402 - the backend decides where setup put the toolchain
+    from backend.system import paths  # the backend decides where setup put the toolchain
 
     env, toolchain = acceptance_env(paths)
     if not toolchain.is_dir():

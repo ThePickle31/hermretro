@@ -241,7 +241,6 @@ export async function acquireSetupLock(root, runId = randomUUID()) {
 
 function componentOrder(groups) {
   const result = [];
-  if (groups.includes("runtime")) result.push("runtime");
   if (groups.includes("build")) result.push("gbdk", "cli");
   if (groups.includes("emulator")) result.push("uv", "emulator");
   if (groups.includes("desktop")) result.push("desktop");
@@ -270,7 +269,6 @@ function destinations(root, platform, arch) {
   const toolchain = path.join(root, "toolchain", ".local");
   const target = `${platform}-${arch}`;
   return {
-    runtime: path.join(root, "runtime"),
     gbdk: path.join(toolchain, "gbdk"),
     cli: path.join(toolchain, "vendor", "gb-studio"),
     uv: path.join(root, "uv", target),
@@ -292,14 +290,6 @@ function sourcesFor(id, target) {
   if (id === "cli") return Object.values(SOURCE_RELEASES);
   if (id === "uv") return [UV_RELEASES[target]].filter(Boolean);
   if (id === "desktop") return [DESKTOP_RELEASES[target]].filter(Boolean);
-  if (id === "runtime")
-    return [
-      {
-        source: "This compiled plugin distribution and its reviewed public npm lock",
-        registry: "https://registry.npmjs.org",
-        lifecycleScripts: false,
-      },
-    ];
   return [
     { source: DEPENDENCY_CATALOG.python.source, version: DEPENDENCY_CATALOG.python.installVersion },
     {
@@ -318,14 +308,8 @@ export async function planSetup(options = {}) {
   const environment = options.environment ?? process.env;
   let root = path.resolve(options.root ?? defaultSetupRoot(environment, platform));
   const packageRoot = options.packageRoot ?? PACKAGE_ROOT;
-  const bundled = (await jsonFile(path.join(packageRoot, "package.json")))?.bundledMcp === true;
-  const requested = options.components ?? DEFAULT_COMPONENTS;
-  const groups = bundled ? requested.filter((entry) => entry !== "runtime") : requested;
-  if (
-    (!groups.length && !bundled) ||
-    groups.some((entry) => !GROUPS.includes(entry)) ||
-    new Set(groups).size !== groups.length
-  )
+  const groups = (options.components ?? DEFAULT_COMPONENTS).filter((entry) => entry !== "runtime");
+  if (groups.some((entry) => !GROUPS.includes(entry)) || new Set(groups).size !== groups.length)
     throw usageError("Invalid setup components.");
   let rootIssue;
   let bindingIssue;
@@ -349,7 +333,7 @@ export async function planSetup(options = {}) {
   const report = await (options.detect ?? detectDependencies)({
     packageRoot,
     setupRoot: root,
-    runtimeRoot: bundled ? packageRoot : path.join(root, "runtime"),
+    runtimeRoot: packageRoot,
     toolchainRoot: path.join(root, "toolchain"),
     pythonPath: path.join(
       root,
@@ -374,11 +358,9 @@ export async function planSetup(options = {}) {
       action: ready ? "reuse-after-check" : "install-or-repair",
       destination: targets[id],
       version:
-        id === "runtime"
-          ? report.components.find((entry) => entry.id === "runtime")?.requiredVersion
-          : id === "emulator"
-            ? `Python ${DEPENDENCY_CATALOG.python.installVersion}; PyBoy ${DEPENDENCY_CATALOG.pyboy.installVersion}; Pillow ${DEPENDENCY_CATALOG.pillow.installVersion}`
-            : DEPENDENCY_CATALOG[id].installVersion,
+        id === "emulator"
+          ? `Python ${DEPENDENCY_CATALOG.python.installVersion}; PyBoy ${DEPENDENCY_CATALOG.pyboy.installVersion}; Pillow ${DEPENDENCY_CATALOG.pillow.installVersion}`
+          : DEPENDENCY_CATALOG[id].installVersion,
       sources: sourcesFor(id, target),
     };
   });
@@ -389,7 +371,6 @@ export async function planSetup(options = {}) {
     platform: target,
     supported,
     root,
-    bundledRuntime: bundled,
     roots: report.roots,
     components,
     requestedComponents: [...groups],
@@ -399,9 +380,7 @@ export async function planSetup(options = {}) {
     ...(bindingIssue ? { bindingIssue } : {}),
     ...(lock ? { lock } : {}),
     writes: [
-      bundled
-        ? "Only the selected owned dependency root: downloads, caches, staging, component receipts and toolchain. The installed plugin is unchanged."
-        : "Only the selected owned root: downloads, caches, staging, component receipts, runtime and toolchain",
+      "Only the selected owned dependency root: downloads, caches, staging, component receipts and toolchain. The installed plugin is unchanged.",
     ],
     consentRequired: true,
     activation: "not-selected",
@@ -431,23 +410,16 @@ async function hashFile(filename) {
   return hash.digest("hex");
 }
 
-async function sourceIdentity(packageRoot) {
-  const { inspectRuntimeSource } = await import("./setup-runtime.mjs");
-  return inspectRuntimeSource({ packageRoot });
-}
-
 function primaryFile(id, destination, platform) {
   return path.join(
     destination,
-    ...(id === "runtime"
-      ? ["dist", "server.js"]
-      : id === "cli"
-        ? ["out", "cli", "gb-studio-cli.js"]
-        : id === "gbdk"
-          ? ["bin", platform === "win32" ? "lcc.exe" : "lcc"]
-          : id === "emulator"
-            ? [platform === "win32" ? "Scripts" : "bin", platform === "win32" ? "python.exe" : "python"]
-            : [platform === "win32" ? "uv.exe" : "uv"]),
+    ...(id === "cli"
+      ? ["out", "cli", "gb-studio-cli.js"]
+      : id === "gbdk"
+        ? ["bin", platform === "win32" ? "lcc.exe" : "lcc"]
+        : id === "emulator"
+          ? [platform === "win32" ? "Scripts" : "bin", platform === "win32" ? "python.exe" : "python"]
+          : [platform === "win32" ? "uv.exe" : "uv"]),
   );
 }
 
@@ -585,14 +557,13 @@ export async function applySetup(options = {}) {
       await noLinks(directory);
       await mkdir(directory, { recursive: true, mode: 0o700 });
     }
-    const identity = plan.requestedComponents.includes("runtime") ? await sourceIdentity(packageRoot) : undefined;
     const { detectDependencies, probeDependencies } = await import("./dependency-doctor.mjs");
     const detect = options.detect ?? detectDependencies;
     const probe = options.probe ?? probeDependencies;
     const reportOptions = {
       packageRoot,
       setupRoot: root,
-      runtimeRoot: plan.bundledRuntime ? packageRoot : targets.runtime,
+      runtimeRoot: packageRoot,
       toolchainRoot: path.join(root, "toolchain"),
       pythonPath: primaryFile("emulator", targets.emulator, platform),
       environment: options.environment ?? process.env,
@@ -649,18 +620,6 @@ export async function applySetup(options = {}) {
           }
         }
         let ready = metadataReady(report, id);
-        if (ready && id === "runtime") {
-          ready = prior?.status === "ready" && prior.sourceIdentity === identity;
-          if (ready) {
-            const { verifyPreparedRuntime } = await import("./setup-runtime.mjs");
-            try {
-              await verifyPreparedRuntime({ runtimeRoot: targets.runtime, provenance: prior.provenance });
-            } catch (error) {
-              ready = false;
-              entry.repairReason = error.message;
-            }
-          }
-        }
         // A receipt left by an install that did not finish names no component to reuse: what detection found may be
         // another copy (a desktop application's CLI), or the one that install was replacing.
         if (ready && ["installing", "prepared", "failed", "cancelled"].includes(prior?.status)) ready = false;
@@ -718,7 +677,6 @@ export async function applySetup(options = {}) {
           runId,
           ownedDestination: true,
           status: "installing",
-          sourceIdentity: id === "runtime" ? identity : undefined,
         };
         await atomicJson(receiptPath, intent);
         Object.assign(entry, { status: "installing", stageRoot });
@@ -739,11 +697,7 @@ export async function applySetup(options = {}) {
         };
         let prepared;
         if (options.installComponent) prepared = await options.installComponent(id, context);
-        else if (id === "runtime") {
-          const { prepareRuntime } = await import("./setup-runtime.mjs");
-          const result = await prepareRuntime({ ...context, runtimeRoot: path.join(stageRoot, "runtime") });
-          prepared = { preparedPath: result.runtimeRoot, version: result.packageVersion, provenance: result };
-        } else {
+        else {
           const { installComponent } = await import("./setup-components.mjs");
           prepared = await installComponent(id, context);
         }
@@ -782,10 +736,6 @@ export async function applySetup(options = {}) {
           if (await info(targets[id]))
             throw new Error("Component destination appeared during setup; it was preserved.");
           await rename(prepared.preparedPath, targets[id]);
-        }
-        if (id === "runtime") {
-          const { verifyPreparedRuntime } = await import("./setup-runtime.mjs");
-          await verifyPreparedRuntime({ runtimeRoot: targets.runtime, provenance: prepared.provenance });
         }
         await atomicJson(receiptPath, {
           ...intent,

@@ -10,20 +10,16 @@ import hashlib
 import os
 import shutil
 import socket
-import sys
 import tempfile
 import threading
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from backend.broker import client, server
+from backend.broker.broker import Broker
+from backend.system import paths
 
-from backend.broker import client, server  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.broker import Broker  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-
-POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
 NEW_BUILD = "new-build-on-disk"
 # What paths reports once an update has rewritten the files: a broker started then loads the new build.
 REWRITTEN = {
@@ -82,7 +78,6 @@ def launched(start, started: list) -> mock.Mock:
     return process
 
 
-@unittest.skipUnless(POSIX, "Linux and macOS only")
 class FingerprintOfTheLoadedBuild(unittest.TestCase):
     def setUp(self):
         self.base = Path(tempfile.mkdtemp(prefix="hf-", dir="/tmp")).resolve()  # short: socket paths are capped
@@ -192,7 +187,3 @@ class FingerprintOfTheLoadedBuild(unittest.TestCase):
             with client.ensure_broker(self.state, wait=5) as connection:
                 self.assertEqual(connection.hello["broker_generation"], old.broker.generation)
         spawn.assert_not_called()
-
-
-if __name__ == "__main__":
-    unittest.main()

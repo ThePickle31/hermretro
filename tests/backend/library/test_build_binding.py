@@ -2,19 +2,15 @@
 
 import json
 import os
-import sys
 import threading
 import unittest
-from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import games  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import hooks as library_hooks  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import rpcs as library_rpcs  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, make_project  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import host as hermes_host
+from backend.library import games
+from backend.library import hooks as library_hooks
+from backend.library import rpcs as library_rpcs
+from tests.support import isolated_home, make_project
 
 PROFILE = "/profiles/studio"
 
@@ -310,7 +306,3 @@ class RpcAndContext(unittest.TestCase):
         )
         self.assertIsNone(library_hooks.build_context(session_id="plain-chat"))
         self.assertIsNone(library_hooks.build_context())
-
-
-if __name__ == "__main__":
-    unittest.main()

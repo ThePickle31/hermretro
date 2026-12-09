@@ -2,8 +2,8 @@
 
 macOS and Linux support x64 and arm64. hermretro does not support Windows.
 
-Targeted Linux distributions require GNU/Linux with glibc 2.39+ for runtime
-preparation and MCP startup, including authoring-only use. Universal packages
+Targeted Linux distributions require GNU/Linux with glibc 2.39+ for MCP
+startup, including authoring-only use. Universal packages
 do not impose that vendor libc gate on non-hardware authoring startup;
 Chromatic device operations still require a supported target. Choose the
 artifact accordingly and report only the platforms actually qualified.
@@ -32,8 +32,8 @@ chromatic_toolchain_doctor {"tasks":["play"],"probes":["cli-version","gbdk-versi
 ## Prepare what the task needs
 
 Doctor and plan never install. New or iterated playable games require
-`runtime,build`, including browser previews. Use `runtime` alone for source
-inspection, edits without a build, or device tools with an existing ROM; add
+`build`, including browser previews. Source inspection, edits without a build,
+and device tools with an existing ROM need no component; add
 `emulator` for local stepped play and `desktop` only when requested. Use the same
 root and selection for plan, `apply --yes`, and doctor. Carry necessary setup
 through for the authorized game workflow unless the user limits downloads or

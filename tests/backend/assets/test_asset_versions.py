@@ -6,17 +6,14 @@ import hashlib
 import json
 import os
 import re
-import sys
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.assets import rpcs as assets_rpcs  # noqa: E402 - the repository root goes on sys.path first
-from backend.assets import versions as assets_versions  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, make_library_game  # noqa: E402 - the repository root goes on sys.path first
+from backend.assets import rpcs as assets_rpcs
+from backend.assets import versions as assets_versions
+from backend.hermes import host as hermes_host
+from tests.support import isolated_home, make_library_game
 
 PNG_A = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + (160).to_bytes(4, "big") + (144).to_bytes(4, "big") + b"A" * 20
 PNG_B = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + (160).to_bytes(4, "big") + (144).to_bytes(4, "big") + b"B" * 20
@@ -427,7 +424,3 @@ class AssetRetention(unittest.TestCase):
         info = assets_rpcs.rpc_asset_info(None)({"root": str(self.game), "path": str(self.cover)})
         self.assertEqual([int(entry["id"]) // 10**9 - 1000 for entry in info["versions"]], newest)  # oldest first
         self.assertEqual([entry["current"] for entry in info["versions"]], [False] * (limit - 1) + [True])
-
-
-if __name__ == "__main__":
-    unittest.main()

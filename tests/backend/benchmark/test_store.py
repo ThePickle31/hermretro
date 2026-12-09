@@ -3,16 +3,11 @@ and that a file this version cannot use, or a link in a file's place, is never r
 
 import json
 import os
-import sys
 import unittest
-from pathlib import Path
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
-from backend.benchmark import store  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402
+from backend.benchmark import store
+from tests.support import isolated_home
 
 
 class StoreCase(unittest.TestCase):
@@ -192,10 +187,6 @@ class Writing(StoreCase):
         (self.folder / ".benchmark-crashed").write_text("half", encoding="utf-8")
         store.save_setup(self.store, {"prompt": None, "text": "second"})
         self.assertEqual(sorted(path.name for path in self.folder.iterdir()), ["last-setup.json"])
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 OPUS = {"provider": "anthropic", "model": "claude-opus-5-5[1m]"}

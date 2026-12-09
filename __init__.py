@@ -83,5 +83,5 @@ def _refresh_studio():
             refresh(hermes_host._data_dir().parents[1])
         except OSError:
             logger.warning("hermretro could not update the hermretro profile's %s", what, exc_info=True)
-        except Exception:  # noqa: BLE001 - no Hermes storage or config to ask (an older Hermes, a test): it stays as it is
+        except Exception:  # no Hermes storage or config to ask (an older Hermes, a test): it stays as it is
             logger.debug("hermretro could not find the hermretro profile's %s", what, exc_info=True)

@@ -19,15 +19,12 @@ import ast
 import json
 import shutil
 import subprocess
-import sys
 import unittest
 from pathlib import Path
 
+from backend.system.paths import ENGINE_ROOT
+
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-
-from backend.system.paths import ENGINE_ROOT  # noqa: E402 - the repository root goes on sys.path first
-
 WORKER = ENGINE_ROOT / "scripts" / "emulator_worker.py"
 LIMITS = ENGINE_ROOT / "src" / "emulator" / "emulator-limits.js"
 PROTOCOL = ENGINE_ROOT / "src" / "emulator" / "emulator-protocol.js"
@@ -38,8 +35,6 @@ ACORN = ROOT / "tools" / "engine" / "npm" / "node_modules" / "acorn" / "dist" / 
 # Each JavaScript limit and the worker's name for the same limit.
 SHARED = {
     "MAX_EMULATOR_FRAMES": "MAX_FRAMES",
-    "MAX_EMULATOR_TIMELINE_ACTIONS": "MAX_TIMELINE_ACTIONS",
-    "MAX_EMULATOR_TIMELINE_CHECKPOINTS": "MAX_TIMELINE_CHECKPOINTS",
     "MAX_EMULATOR_INSPECTION_BYTES": "MAX_INSPECTION_BYTES",
     "MAX_EMULATOR_OAM_OBJECTS": "MAX_OAM_OBJECTS",
     "EMULATOR_CLOCK_HZ": "GB_HZ",
@@ -47,7 +42,6 @@ SHARED = {
     "MAX_EMULATOR_RECORDING_BYTES": "MAX_RECORDING_BYTES",
     "MAX_EMULATOR_RECORDING_FRAMES": "MAX_RECORDING_FRAMES",
     "MAX_EMULATOR_RECORDING_WALL_MS": "MAX_RECORDING_WALL_MS",
-    "MAX_EMULATOR_RECENT_FRAMES": "MAX_RECENT_FRAMES",
     "MAX_EMULATOR_CLIP_FRAMES": "MAX_CLIP_FRAMES",
     "MAX_EMULATOR_RECORDING_EVENTS": "MAX_RECORDING_EVENTS",
     "MAX_EMULATOR_REVIEW_ACTIONS": "MAX_REVIEW_ACTIONS",
@@ -57,7 +51,6 @@ SHARED = {
     "MAX_EMULATOR_STEP_INPUTS": "MAX_STEP_INPUTS",
     "MAX_EMULATOR_WATCH_PROBES": "MAX_WATCH_PROBES",
     "MAX_EMULATOR_WATCH_STOPS": "MAX_WATCH_STOPS",
-    "MAX_EMULATOR_WATCH_TERMS": "MAX_WATCH_TERMS",
     "MAX_EMULATOR_WATCH_EVENTS": "MAX_WATCH_EVENTS",
     "MAX_EMULATOR_MONTAGE_SECONDS": "MAX_MONTAGE_SECONDS",
     "MAX_EMULATOR_BRANCH_ID_LENGTH": "MAX_BRANCH_ID_LENGTH",
@@ -301,7 +294,3 @@ class EmulatorProtocolTests(unittest.TestCase):
         methods = set(self.protocol["WORKER_METHODS"].values())
         self.assertLessEqual(set(self.protocol["OPENING_METHODS"]), methods)
         self.assertLessEqual(set(self.protocol["RECORDING_METHODS"]), methods)
-
-
-if __name__ == "__main__":
-    unittest.main()

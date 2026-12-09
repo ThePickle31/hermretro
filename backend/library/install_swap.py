@@ -76,7 +76,7 @@ def hold(root: Path, workers):
     finally:
         try:
             workers.release(root)
-        except Exception:  # noqa: BLE001 - a broker that cannot be reached lets the hold end on its own
+        except Exception:  # a broker that cannot be reached lets the hold end on its own
             pass
 
 

@@ -26,7 +26,3 @@ class FolderSizesTest(unittest.TestCase):
         link = (self.root / "link").lstat().st_size
         self.assertEqual(trees.folder_bytes(self.root), 127 + link)
         self.assertEqual(trees.folder_bytes(self.root / "top.txt"), 4)
-
-
-if __name__ == "__main__":
-    unittest.main()

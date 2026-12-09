@@ -20,19 +20,16 @@ import codecs
 import importlib.util
 import json
 import re
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+from backend.features import FEATURES
+from backend.hermes import declare, tools as hermes_tools
+from backend.system import flags, paths
+from tests.backend.hermes.test_registration import Recorder, load_plugin, plugin_storage
+
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-
-from backend.features import FEATURES  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import declare, tools as hermes_tools  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import flags, paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.hermes.test_registration import Recorder, load_plugin, plugin_storage  # noqa: E402 - the repository root goes on sys.path first
-
 # The ModRetro release the engine started from (the tag engine-upstream-1.0.34); the engine's own version moves on.
 MODRETRO_RELEASE = "1.0.34"
 # Hermes's own tools that the Build page names in its step list (not plugin tools).
@@ -281,7 +278,3 @@ class LockStep(unittest.TestCase):
         self.assertIn(f"## ModRetro Chromatic Plugin engine {MODRETRO_RELEASE}", notices)
         mentioned = set(re.findall(r"ModRetro's ([0-9]+\.[0-9]+\.[0-9]+)", notices))
         self.assertEqual(mentioned, {MODRETRO_RELEASE}, "engine versions named in THIRD_PARTY_NOTICES.md")
-
-
-if __name__ == "__main__":
-    unittest.main()

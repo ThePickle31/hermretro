@@ -95,7 +95,7 @@ Open a page when you reach the step that needs it.
 - Pass absolute paths to `write_file` and `patch`; inside a file kept in the game, refer to the game's other files
   by paths relative to it.
 
-If the tools cannot start or a dependency is missing, use the [setup skill](../setup/SKILL.md) first. Building or iterating a playable game needs `runtime,build`; runtime alone is enough only to read or edit source without building; add `emulator` for local stepped play. Carry authorized setup through to callable tools, then return to the requested game: do not stop at a doctor report or ask the user to install Node/npm.
+If the tools cannot start or a dependency is missing, use the [setup skill](../setup/SKILL.md) first. Building or iterating a playable game needs `build`; reading or editing source without building needs nothing; add `emulator` for local stepped play. Carry authorized setup through to callable tools, then return to the requested game: do not stop at a doctor report or ask the user to install Node/npm.
 
 ## Browser previews
 

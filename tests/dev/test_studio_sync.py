@@ -75,7 +75,3 @@ class SyncCheckoutTest(unittest.TestCase):
         self.assertIn("feat/x is 1 commits behind dev", said)
         self.assertIn("FIX: git rebase origin/dev", said)
         self.assertFalse((self.clone / "second").exists())
-
-
-if __name__ == "__main__":
-    unittest.main()

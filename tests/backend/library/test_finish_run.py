@@ -3,18 +3,15 @@ game's ROM (backend/library/finish_run.py) and required when the test plan's F1 
 
 import hashlib
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.assets import versions as host_assets  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import plan_checks, report_plan, report_tools  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, record_build  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import host as hermes_host
+from backend.assets import versions as host_assets
+from backend.library import plan_checks, report_plan, report_tools
+from tests.support import isolated_home, record_build
 
 REPORT = {"title": "Burrow Run", "summary": "Three mazes to the den."}
 SESSION = "0123456789abcdef0123456789abcdef"
@@ -220,7 +217,3 @@ class FinishRun(unittest.TestCase):
         with mock.patch.object(hermes_host, "_chat_project", lambda *_ids: None):
             answer = self.report(finishRun=SESSION)
         self.assertIn("this chat has no game project", answer["error"])
-
-
-if __name__ == "__main__":
-    unittest.main()

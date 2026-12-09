@@ -130,12 +130,14 @@ def layout_note(lines: list[str], changed: list[str] | None = None) -> str:
     warnings = [line.split("layout warning: ", 1)[1] for line in lines if "layout warning: " in line]
     if not warnings:
         return ""
-    big = [w.split(" has ")[0] for w in warnings if " has " in w and " lines " in w]
+    big = [w.split(" has ")[0] for w in warnings]
     mine = set(changed or ())
     big = [name for name in big if name in mine] + [name for name in big if name not in mine]
     shown = ", ".join(big[:6]) + (f" and {len(big) - 6} more" if len(big) > 6 else "")
-    over = f"; over the size warning: {shown}" if big else ""
-    return f"; {len(warnings)} layout warnings{over} (all: python -m unittest tests.repo.test_layout)"
+    return (
+        f"; {len(warnings)} layout warnings; over the size warning: {shown}"
+        " (all: python -m unittest tests.repo.test_layout)"
+    )
 
 
 def branch_files(run) -> list[str]:

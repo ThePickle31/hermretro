@@ -38,7 +38,3 @@ class LibraryGameFor(unittest.TestCase):
 
     def test_a_path_outside_every_game_finds_nothing(self):
         self.assertIsNone(host.library_game_for([str(self.root.parent), "/nowhere", None]))
-
-
-if __name__ == "__main__":
-    unittest.main()

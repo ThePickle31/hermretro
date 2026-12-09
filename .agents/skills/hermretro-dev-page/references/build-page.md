@@ -184,10 +184,13 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   rows leave out shows nothing (a gateway that gave no display rows: the stored row itself). `thinking.delta` is a wait notice, never shown. Whether reasoning shows is the
   session's own flag (`/reasoning show|hide`, else the launch's Reasoning Blocks setting,
   `display.show_reasoning`): off, Hermes sends none while a turn runs. A stored session's thoughts come back
-  held (kept, not drawn) and the page reads that flag once it is attached (`config.get {key: 'show_reasoning',
-  session_id}`, `settleThoughts`): they are then drawn or dropped, and stay held while it cannot be read, asked
-  for again each time the conversation comes on screen. The read never waits between the resume's reply and the
-  session's first events. A turn without thoughts has a
+  held (kept, not drawn) and the page reads that flag with the resume (`config.get {key: 'show_reasoning',
+  session_id}`, `chat/history-answers.js`): they are then drawn or dropped, and stay held while it cannot be read,
+  asked for again each time the conversation comes on screen (`settleThoughts`). The resume's history is committed at
+  once, so nothing comes between its reply and the session's first events. An idle conversation with nothing on
+  screen yet is only not drawn (`unsettled`) for up to 400 ms, until that answer and the snapshots that confirm
+  its ROM builds are in, so it is drawn once, as it will stay; each answer is applied as it comes, a late one
+  too. A turn that starts meanwhile is drawn at once. A turn without thoughts has a
   trace of steps alone.
   Steps read in plain words from `STEP_WORDS` ("Creating the project", "Built the game");
   Hermes's `tool_call` wrapper is unwrapped live and in history (Hermes splits a batch into one
@@ -257,7 +260,8 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   game's root) show as thumbnails on the step's row. Sprite sheets show one frame. An image line in a reply
   (`MEDIA:<image>`) is drawn by the page too, at the version the reply delivered. Images come from the
   `asset` RPC, four at a time. Completed results are cached per game, path and version, up to 200 entries and
-  32 MiB of estimated payload storage. Mounted views can keep an evicted result, and queued loads with no
+  32 MiB of estimated payload storage. A sprite's decoded sheet is kept with its cached result (a `WeakMap` in
+  `assets/images.js`), so it is drawn at once when it comes back and goes when the result does. Mounted views can keep an evicted result, and queued loads with no
   remaining views are dropped. The Build page provides its game's project folder
   (`AssetGame` in `page/pages/build/assets/cache.js`: the game's, else the one the conversation's first step made),
   and every `asset`, `asset_info` and `asset_restore` call sends it as `root`. A file put back (the viewer's Restore,

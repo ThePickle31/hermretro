@@ -3,16 +3,13 @@
 import json
 import os
 import subprocess
-import sys
 import unittest
 import unittest.mock
 from pathlib import Path
 from types import SimpleNamespace
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.setup import claude_login  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
+from backend.setup import claude_login
+from tests.support import isolated_home
 
 
 def config_with(folder):
@@ -120,7 +117,3 @@ class SignIn(unittest.TestCase):
         with self.assertRaises(claude_login.SignInError) as raised:
             self.sign_in(self.claude(), command=lambda: None)
         self.assertEqual(raised.exception.code, "CLAUDE_NOT_FOUND")
-
-
-if __name__ == "__main__":
-    unittest.main()

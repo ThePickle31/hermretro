@@ -5,17 +5,14 @@ Run alone: python -m unittest tests.backend.assets.test_deleted_game
 """
 
 import os
-import sys
 import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.assets import fence, listeners, versions  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host  # noqa: E402
-from tests.support import isolated_home  # noqa: E402
+from backend.assets import fence, listeners, versions
+from backend.hermes import host
+from tests.support import isolated_home
 
 
 class DeletedGame(unittest.TestCase):
@@ -84,7 +81,3 @@ class DeletedGame(unittest.TestCase):
         folder = self.base / "x"
         self.kept(folder, "1.png", time.time() - 60)
         self.assertFalse(fence.stale(folder, other))
-
-
-if __name__ == "__main__":
-    unittest.main()

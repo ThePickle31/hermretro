@@ -160,7 +160,7 @@ and set up again from the hermretro page; nothing is moved for you.
 `python tools/check.py` runs the fast checks the same way CI does (`full` adds the acceptance run; see
 `AGENTS.md`). The pinned dev tools are set up once with `python tools/dev setup`: ruff (the Python linter and
 formatter, into `.dev/py`), the page's npm tools and the engine's build tools. `python tools/check.py fix`
-applies the automatic lint fixes (a bare `# noqa: E402` gets its standard reason) and the Python formatting.
+applies the automatic lint fixes and the Python formatting.
 The individual commands:
 
 ```sh
