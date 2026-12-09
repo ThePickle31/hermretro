@@ -107,7 +107,6 @@ def _node() -> str:
 
 
 def _node_json(*args: str) -> object:
-    """What a Node module script prints, as JSON; a failed run raises with Node's own error."""
     run = subprocess.run([_node(), "--input-type=module", *args], capture_output=True, text=True)
     if run.returncode:
         raise AssertionError(f"node exited {run.returncode}:\n{run.stderr.strip()}")

@@ -1,7 +1,3 @@
-// No update while something is being built (app/update/): a chat in the hermretro profile with a turn under way, or the
-// page's toolchain install, makes Update wait for it; a build that starts after the last check is caught right before anything
-// changes; one that starts while Hermes updates is waited for before the hermretro profile reloads; and nothing new is
-// sent from the Build page while an update runs.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

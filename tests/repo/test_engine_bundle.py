@@ -1,8 +1,3 @@
-"""tools/engine/bundle.mjs: a bundle built from an engine's modules runs, holds every module and the packages they
-import, keeps scripts/ beside it (the engine reaches the Chromatic CLI through it), and holds nothing but the engine's
-modules and packages its lock names, each with its licence in the engine's notices; --check sees a changed byte, and a
-build leaves nothing behind. The pinned packages in tools/engine/npm are the engine's own locked versions."""
-
 import json
 import os
 import shutil
@@ -20,7 +15,6 @@ PNGJS_LICENCE = TOOLS / "npm" / "node_modules" / "pngjs" / "LICENSE"
 
 
 def lock_naming(*packages: str) -> str:
-    """An engine lock file naming only these of the real engine's locked packages."""
     locked = json.loads(ENGINE_LOCK.read_text())["packages"]
     return json.dumps({"packages": {"": {}, **{name: locked[name] for name in packages}}})
 

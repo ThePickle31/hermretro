@@ -1,4 +1,3 @@
-// Asset pictures in the conversation: thumbs, sprites, strips.
 import { jsx, jsxs, useEffect, useLayoutEffect, useRef, useState } from '#sdk'
 import { useAsset, useAssetPreview } from './cache.js'
 import { drawSpriteFrame, paintSheet, spriteFrameMs } from './sprite.js'
@@ -27,9 +26,7 @@ export function AssetThumb({ asset, onOpen, size = 'sm', fresh = false }) {
   })
 }
 
-/** A sprite as the game shows it: the frame it stands in (moving with `animate`), in the palette it is
- *  painted with, the transparency green cleared. Without the backend's tiles (an older backend) the
- *  sheet's first frame, still with the green cleared. */
+/** Without the backend's tiles (an older backend) the sheet's first frame, still with the green cleared. */
 function SpriteImage({ loaded, animate = false }) {
   const ref = useRef(null)
   const image = useImage(loaded.dataUrl, loaded)
@@ -81,12 +78,10 @@ function SpriteImage({ loaded, animate = false }) {
   return jsx('canvas', { 'aria-hidden': true, className: 'cs-b-spr', ref, style: { aspectRatio: `${width} / ${height}` } })
 }
 
-/** A sprite shows the frame the game stands it in, in its colours (`SpriteImage`); anything else whole. */
 export function SheetFrame({ loaded, animate = false }) {
   return loaded.sprite ? jsx(SpriteImage, { animate, loaded }) : jsx('img', { alt: '', draggable: false, src: loaded.dataUrl })
 }
 
-/** An asset as a plain image (inside another control), or nothing while it is not there. */
 export function AssetImage({ asset }) {
   const { state, asset: loaded } = useAsset(asset.path, asset.version)
 

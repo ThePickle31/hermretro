@@ -1,7 +1,4 @@
-// Run alone: node tests/page/page-games-install.test.mjs [path to a node_modules folder]
-// The Games page's downloaded games: reading a link, the review card and its two installs, installing as a job the
-// page follows (through a reload too), update detection, updating, the choice an edited game asks for, going back and
-// Reinstall. Every new RPC goes to the hermretro profile only (callStudioOnly).
+// Every RPC of the downloaded games goes to the hermretro profile only (callStudioOnly).
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

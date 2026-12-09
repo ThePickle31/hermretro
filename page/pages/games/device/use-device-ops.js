@@ -1,8 +1,3 @@
-// The cartridge writes Install on Chromatic started, followed on the games' cards: each game's newest page flash
-// (`deviceOp` in the games RPC, fresher from `device_install status`), read every second while one is written (a
-// reload, or another window, finds it again: the broker keeps it), its card saying how it ended; its end told once
-// with host.notify, for a flash this page started or saw written even when it first sees it ended; and Check for an
-// outcome the engine could not confirm.
 import { atom, host, useEffect, useQuery, useQueryClient, useValue } from '#sdk'
 import { ID } from '#app/ids.js'
 import { askDevice } from './ask.js'
@@ -22,8 +17,7 @@ export const followFlashes = () => FOLLOW.set(FOLLOW.get() + 1)
 
 export const forgetDeviceStatus = () => REMOVED.set(REMOVED.get() + 1)
 
-/** The flash this page just sent (`device_install flash`'s record): followed to its end, which is told once; one that
- *  ended in the answer itself was told by the sender. */
+/** One that ended in the answer itself was told by the sender. */
 export function followFlash(record) {
   if (record?.requestId) {
     FOLLOWED.set(record.requestId, writing(record) ? 'following' : 'told')
@@ -34,7 +28,6 @@ export function followFlash(record) {
 
 export const writing = record => Boolean(record) && record.phase !== 'settled'
 
-/** What a card's status says of its newest page flash, or null. */
 export function flashLabel(record) {
   if (writing(record)) {
     return record.stage ? `Installing on Chromatic… (${record.stage})` : 'Installing on Chromatic…'
@@ -51,7 +44,6 @@ function tell(record) {
   }
 }
 
-/** Each record's end, told once: one this page started or saw being written, now settled. */
 function observe(records) {
   for (const record of records) {
     const followed = FOLLOWED.get(record.requestId)
@@ -67,8 +59,6 @@ function observe(records) {
   }
 }
 
-/** `{ ops: { gameId: record }, check(game) }` for the games shown, followed while one is written. Asked of the
- *  hermretro profile only, whichever the page is on. */
 export function useDeviceOps(games) {
   const queryClient = useQueryClient()
   const follow = useValue(FOLLOW)

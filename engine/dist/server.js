@@ -78162,9 +78162,9 @@ function assertRuntimeAvailable(workerPath, pythonPath, platform) {
   try {
     accessSync(pythonPath, constants26.X_OK);
   } catch (error62) {
-    const setupCommand = platform === "win32" ? "powershell -NoProfile -File scripts/setup.ps1" : "sh scripts/setup.sh";
+    const setup = platform === "win32" ? "From a trusted compiled package, run powershell -NoProfile -File scripts/setup.ps1 doctor, then plan --components emulator with a separate owned --root. Apply requires explicit setup consent; binding prepared dependencies is a separate action. " : 'Prepare it with toolchain_prepare {"components":["emulator"]}; with a toolchain bound by hand, follow docs/setup.md (setup.mjs plan --components emulator). ';
     throw new EmulatorError(
-      `The direct-play PyBoy runtime is unavailable. From a trusted compiled package, run ${setupCommand} doctor, then plan --components emulator with a separate owned --root. Apply requires explicit setup consent; binding prepared dependencies is a separate action. Alternatively, configure GB_STUDIO_PYTHON as an absolute Python executable with verified PyBoy and Pillow.`,
+      `The direct-play PyBoy runtime is unavailable. ${setup}Alternatively, configure GB_STUDIO_PYTHON as an absolute Python executable with verified PyBoy and Pillow.`,
       { cause: error62 }
     );
   }

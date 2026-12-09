@@ -1,4 +1,3 @@
-// Coming back to a studio this page already confirmed shows it at once; anything else waits for the answer.
 import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 

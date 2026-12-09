@@ -1,5 +1,3 @@
-// The page before the studio is ready: the header nav, first-run onboarding and the setup wizard (one step per
-// page, automatic advance when a step verifies), repairs, profile routing and the Build page's profile guard.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
@@ -13,14 +11,14 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
     assert.ok(![...nav().querySelectorAll('button')].some(button => button.textContent === 'Setup'))
   })
 
-  // 6. Something breaks later: the page shows the backend explanation.
+  // Something breaks later: the page shows the backend explanation.
   scenario.status = notLoaded
   await render()
   check('a backend that goes away replaces Setup with the explanation', () => {
     assert.equal(heading(), 'hermretro is not switched on in any profile')
   })
 
-  // 7. The app is on a profile without the plugin; another profile has it.
+  // The app is on a profile without the plugin; another profile has it.
   scenario.ambient = null
   scenario.routes = [{ profile: 'default', connectionId: 'local' }, { profile: 'chromatic-dev', targetProfile: 'chromatic-dev', connectionId: 'local' }]
   scenario.byProfile = { 'chromatic-dev': complete }
@@ -52,7 +50,7 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
     assert.equal(direct.via_profile, undefined)
   })
 
-  // 8. The focused chat is never sent as a session for the gateway to authorize.
+  // The focused chat is never sent as a session for the gateway to authorize.
   check('status never names the focused chat as session_id', () => {
     assert.deepEqual(scenario.lastParams, {})
   })
@@ -76,7 +74,7 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
     assert.equal(currentTab(), 'Games'); hides('hermretro reported a problem')
   })
 
-  // 8a. The Build page runs only in the hermretro profile: no fallback to the profile the app is on.
+  // The Build page runs only in the hermretro profile: no fallback to the profile the app is on.
   scenario.status = answered(status({ profile: { name: 'default', is_studio: false,
     studio: { name: 'hermretro', exists: true, installed: false, ours: true } } }))
   scenario.calls.length = 0

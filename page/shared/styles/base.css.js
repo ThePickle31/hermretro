@@ -1,4 +1,3 @@
-// Classes every page shares.
 import PIXEL_FONT from './hermretro-pixel.glyphs'
 import { DISPLAY, MONO } from './tokens.js'
 

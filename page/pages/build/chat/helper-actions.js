@@ -1,5 +1,4 @@
-// What the Build page asks Hermes about a conversation's helpers: who still runs, stop one, read one's own chat.
-// Each call is on the conversation's live session; a Hermes that does not answer one leaves the chat as it was.
+// A Hermes that does not answer one of these leaves the chat as it was.
 import { host } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
 import { DELEGATE_TOOL } from '#app/tools.js'
@@ -22,8 +21,7 @@ export function helpersMayRun(items) {
   }))
 }
 
-/** The roster of helpers still running (`subagent.list`), when the conversation opens or reconnects while some may
- *  be: the events only tell of what happens from now on. */
+/** The events only tell of what happens from now on. */
 export async function refreshHelpers(stored) {
   const chat = BUILD_CHATS.get()[stored]
 
@@ -42,7 +40,7 @@ export async function refreshHelpers(stored) {
   }
 }
 
-/** Stop helpers (`subagent.interrupt`, one each): their own completion then says so. */
+/** Their own completion then says so. */
 export async function stopHelpers(stored, ids) {
   const runtime = BUILD_CHATS.get()[stored]?.runtime
 
@@ -63,8 +61,6 @@ export async function stopHelpers(stored, ids) {
   }
 }
 
-/** One page of a helper's own transcript (`session.transcript` with `subagent_id`), oldest first, from `cursor`:
- *  `{ rows, next_cursor, reset, available, running }`. Null when the conversation is not open. */
 export async function readHelperTranscript(stored, subagentId, cursor = null) {
   const runtime = BUILD_CHATS.get()[stored]?.runtime
 

@@ -1,6 +1,3 @@
-// Emulator: the front door of the page (its descriptor; fields in app/registry.js). The player itself is the
-// shell's (it stays loaded while other pages are shown); this page adds the bar above it, the notice, the row
-// under it, and the emulator tab beside the chat that opens when the agent presents a game.
 import { jsx } from '#sdk'
 import { SideEmulatorRow } from './beside-chat/row.js'
 import { watchBuilds } from './beside-chat/present.js'
@@ -11,7 +8,6 @@ function BelowPlayer({ shell, canMovePlayer }) {
   return jsx(SideEmulatorRow, { ctx: shell.ctx, game: shell.player.game, canMovePlayer })
 }
 
-/** The live dot on the Emulator segment while a game is loaded and another page is shown. */
 function EmulatorBadge({ nav }) {
   return nav.playing && nav.page !== 'emulator' ? jsx('i', { 'aria-label': 'a game is loaded', className: 'live', role: 'img' }) : null
 }

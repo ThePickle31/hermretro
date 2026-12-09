@@ -1,4 +1,3 @@
-// engine/src/build/build.js: what a build reads is a .gbsproj inside the project's folder, however the path is written.
 import assert from "node:assert/strict";
 import { mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

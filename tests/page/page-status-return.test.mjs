@@ -1,4 +1,3 @@
-// Coming back to the studio from another chat draws it with the last good status while that chat's own is read.
 import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 

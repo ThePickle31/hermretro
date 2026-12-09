@@ -1,4 +1,3 @@
-// The gateway event stream: batching, and the listeners registered with the plugin.
 import { host } from '#sdk'
 import { reopenBuildChat } from './actions.js'
 import { applyBuildPick } from './model-pick.js'
@@ -71,7 +70,7 @@ function queueChatEvent(stored, event) {
 // The listeners of the last `register`: registering again replaces them, so no event is applied twice.
 let buildChatListeners = []
 
-/** Listen once (from `register`), so a conversation keeps streaming while the page is closed. */
+/** From `register`, so a conversation keeps streaming while the page is closed. */
 export function watchBuildChats(ctx) {
   const listen = typeof ctx.onEvent === 'function' ? ctx.onEvent : typeof host.onEvent === 'function' ? host.onEvent : null
 

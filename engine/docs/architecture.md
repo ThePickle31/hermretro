@@ -30,9 +30,9 @@ The official CLI and GBDK also support headless Linux installations; the macOS
 desktop application is useful for visual editing but is not required to build
 or emulate a project. Native Windows x64 support remains experimental; a
 complete native Windows installation/build/gameplay pass is still required.
-Windows ARM64 is unsupported. Packaged POSIX-shell and PowerShell entrypoints
-can bootstrap a private Node distribution before the shared Node setup manager
-or MCP starts. They do not require Git Bash or WSL. Windows resolves `lcc.exe`
+Windows ARM64 is unsupported. The packaged PowerShell entrypoint can bootstrap
+a private Node distribution before the shared Node setup manager or MCP starts.
+It does not require Git Bash or WSL. Windows resolves `lcc.exe`
 and `Scripts/python.exe` instead of POSIX executable paths. Never infer compiler
 or emulator readiness from an application-bundle path.
 
@@ -41,10 +41,10 @@ or emulator readiness from an application-bundle path.
 `scripts/dependency-catalog.mjs` defines compatibility requirements and separate
 new-install pins. `dependency-doctor.mjs` supplies the shared passive detector
 and named executable probes; `setup.mjs` uses the same definitions for
-`doctor`, `plan`, and explicitly consented `apply --yes`. The packaged
-`setup.sh`/`setup.ps1` launchers cover the pre-Node boundary. Their disclosed
+`doctor`, `plan`, and explicitly consented `apply --yes`. On Windows, the
+packaged `setup.ps1` launcher covers the pre-Node boundary. Its disclosed
 Node `--version` prerequisite check is not a compiler/Python smoke probe.
-Without Node, they return bootstrap-only information rather than inventing
+Without Node, it returns bootstrap-only information rather than inventing
 full readiness or relying on an MCP connection that cannot start.
 
 Passive detection reads bounded metadata, selected roots, and provenance. It

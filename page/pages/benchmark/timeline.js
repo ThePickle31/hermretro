@@ -1,12 +1,9 @@
-// What a run did, in order: its tool calls as steps (`benchmark_timeline`; calls of one tool that follow each other
-// are one step), and which tools' calls did not end well. Asked once for a run that has ended.
 import { jsx, jsxs, useQuery } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK_TIMELINE } from '#app/rpc.js'
 import { stepWords } from '#pages/build/index.js'
 import { count } from './numbers.js'
 
-/** Minutes and seconds from the run's start: 0:04, 12:30, 1:02:05. */
 export function clockAt(seconds) {
   if (typeof seconds !== 'number' || !Number.isFinite(seconds)) {
     return ''

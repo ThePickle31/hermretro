@@ -1,6 +1,3 @@
-"""tools/dev/bench_sessions.py: the report reads a copy of state.db taken while it did not change, and a tool result
-however Hermes stored it (what a game's sessions and messages are: test_bench.py, through the report)."""
-
 import json
 import sys
 from pathlib import Path

@@ -1,6 +1,3 @@
-// engine/src/entry.js: the server the agent's tool calls reach, driven in this process over an in-memory MCP
-// connection. Its tools are exactly the pinned contract (engine/contract/tools.json, which the plugin and Hermes rely
-// on), and arguments a tool does not take are refused as a tool error, with the server still answering.
 import assert from "node:assert/strict";
 import { readFile, realpath } from "node:fs/promises";
 import path from "node:path";

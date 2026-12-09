@@ -1,5 +1,4 @@
-// Build's own Page: the Build page, or what it needs first when there is no hermretro profile. Its own file (not
-// index.js) so a tab can import it.
+// Its own file, not index.js, so a tab can import it.
 import { jsx, useMemo } from '#sdk'
 import { chatless } from '#app/chat-insert.js'
 import { studioTarget } from '#app/routing.js'

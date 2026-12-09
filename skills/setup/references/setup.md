@@ -75,9 +75,8 @@ claim that every downloaded dependency or reused installation is byte-identical.
 
 ## Read doctor results correctly
 
-The shell entrypoints, `scripts/doctor.mjs`, setup planning, and MCP
-`chromatic_toolchain_doctor` use the same dependency definitions. After the launcher has a
-Node runtime, default detection reads bounded files and version metadata; it
+`scripts/doctor.mjs`, setup planning, and MCP `chromatic_toolchain_doctor` use the
+same dependency definitions. Default detection reads bounded files and version metadata; it
 does not run compilers, import Python packages, load a ROM, or install anything.
 
 Each component reports `ready`, `missing`, `broken`, `incompatible`, or
@@ -91,12 +90,6 @@ Task readiness is separate for `authoring`, `projectBuild`, `cBuild`, `play`, an
 optional editor and installer-only uv do not block tasks that do not need them.
 
 When executable checks are wanted, name them explicitly:
-
-```sh
-sh "/absolute/path/to/plugin/scripts/setup.sh" doctor --root "$HOME/chromatic-tools" --components runtime,build,emulator --probes cli-version,gbdk-version,emulator-import
-```
-
-Or, once MCP is running:
 
 ```text
 chromatic_toolchain_doctor {"tasks":["authoring","projectBuild","play"]}
@@ -177,8 +170,3 @@ Source tests, stubbed platform tests, a clean
 dependency root on a prepared host, and a clean-machine native installation are
 different evidence. A doctor probe is not an official build, and a build is not
 direct gameplay acceptance. Report the actual platform and checks performed.
-
-Existing checkout-oriented `setup:compiler` and `setup:emulator` scripts remain
-advanced compatibility paths, not the primary setup workflow. Their `--dry-run`
-is detection/planning only; `--use-existing` on a legacy sub-installer does not
-make every surrounding preparation step read-only.

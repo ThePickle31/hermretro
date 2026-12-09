@@ -1,9 +1,8 @@
-// The connected providers and their models (`model.options`), read once for the model picker and the helpers' logos.
 import { host, useQuery, useValue } from '#sdk'
 import { chatRequest } from '#pages/build/chat/store.js'
 import { ID } from '#app/ids.js'
 
-/** For a conversation or the profile; `needed: false` reads nothing (the picker's draft before New Game). */
+/** `needed: false` reads nothing (the picker's draft before New Game). */
 export function useModelOptions(runtime, needed = true) {
   const gateway = useValue(host.state.gateway)
 

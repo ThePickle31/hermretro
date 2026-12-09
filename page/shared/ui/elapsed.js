@@ -1,4 +1,3 @@
-// A duration that keeps counting.
 import { clock, useNow } from './time.js'
 
 export function Elapsed({ since }) {

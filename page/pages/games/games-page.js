@@ -1,5 +1,3 @@
-// The Games page: its head, then two sections, My games (the user's own, a remix included) and Downloaded (games
-// installed from a link, with the link field), each a plain heading over a shelf.
 import { Button, Codicon, jsx, jsxs } from '#sdk'
 import { emit } from '#app/events.js'
 import { Art } from '#shared/ui/art.js'
@@ -30,8 +28,6 @@ function DeviceStrip({ hardwareOn, onSetUpDevice }) {
       })
 }
 
-/** Install on Chromatic in the Emulator bar (on the Emulator page and in the tab beside the chat): the same
- *  `startFlash` as the shelf's, with the dialog shown where it was pressed. */
 export function InstallButton({ game, hardwareOn, label = 'Install' }) {
   const { ops } = useDeviceOps([game])
   const blocked = installBlocked(game, { hardwareOn, busy: running(game.job) || writing(ops[game.id] ?? game.deviceOp) })
@@ -42,21 +38,18 @@ export function InstallButton({ game, hardwareOn, label = 'Install' }) {
   ]
 }
 
-/** The hardware state as one chip beside New game (A1); the empty library keeps the full strip. */
 function DeviceChip({ hardwareOn, onSetUpDevice }) {
   return hardwareOn
     ? jsxs('span', { className: 'cs-hwchip on', children: [jsx('i', {}), 'Chromatic tools on'] })
     : jsxs('button', { className: 'cs-hwchip', onClick: onSetUpDevice, type: 'button', children: [jsx('i', {}), 'Emulator only · Set up my Chromatic'] })
 }
 
-/** What each game's write to a Chromatic is doing, for a screen reader (visually hidden). */
 function FlashAnnouncer({ games, ops }) {
   const said = games.map(game => [game, flashLabel(ops[game.id] ?? game.deviceOp)]).filter(([, label]) => label)
 
   return jsx('div', { 'aria-live': 'polite', className: 'cs-sr', children: said.map(([game, label]) => `${game.displayTitle || game.title}: ${label}`).join('. ') })
 }
 
-/** The ghost cartridge that starts a new game, last on My games. */
 function NewGameCard({ onNewGame }) {
   return jsxs('article', {
     className: 'cs-gcard',
@@ -182,7 +175,6 @@ export function GamesPage({ ctx, games, jobs = {}, device = { ops: {}, check: nu
   ]
 }
 
-/** The page's own Page: the shelf, fed from the shell. */
 export function Games({ shell }) {
   const unavailable = shell.games.data?.unavailable
   const partialError = Array.isArray(unavailable) && unavailable.length ? 'Some games could not be read.' : null
@@ -198,7 +190,7 @@ export function Games({ shell }) {
     device,
     libraryError: shell.libraryError || partialError,
     hardwareOn: shell.hardwareOn,
-    // Make cover art: the request goes into that game's Build conversation (Build listens), not sent.
+    // Goes into that game's Build conversation (Build listens), not sent.
     onMakeCover: game => {
       emit('games.coverRequested', { game, prompt: COVER_PROMPT })
       shell.go('build', game.id)

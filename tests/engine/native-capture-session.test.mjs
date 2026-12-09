@@ -1,11 +1,3 @@
-// engine/src/device/native-device-capture.js: a device capture session from opening to closing, with a stand-in for
-// the native helper (native-capture-helper.mjs): a Linux session (devices, a connection, preview frames, a screenshot,
-// a live frame, a recording and its receipt, settings, disconnecting and closing), a macOS session (enabling capture
-// and its permissions, USB audio, timed frames, turning capture off), and the ways a session fails (a frame release not
-// confirmed, a frame from another connection, the helper failing, a partial or conflicting receipt, a selection the
-// session did not list, a shutdown the helper does not confirm, the project deselected, a helper that cannot start, Linux
-// support only with its helper, and opening refused), and the page's scripts served as the service read them when it was made. Each scenario's steps are compared with their expected copy in tests/engine/native-capture-session/
-// (expected.mjs).
 import assert from "node:assert/strict";
 import { chmod, cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

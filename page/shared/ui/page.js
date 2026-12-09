@@ -1,4 +1,3 @@
-// Pieces every page uses: head, footer and a button for async actions.
 import { Button, Codicon, jsx, jsxs, Tip, useState } from '#sdk'
 import { ExternalLink, LINKS } from './links.js'
 
@@ -35,7 +34,6 @@ export function PageHead({ title, children }) {
   })
 }
 
-/** A button that runs an async action once at a time. */
 export function AsyncButton({ run, disabled, icon, title, variant = 'outline', children }) {
   const [pending, setPending] = useState(false)
 

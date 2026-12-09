@@ -1,7 +1,6 @@
 import { MONO } from '#shared/styles/tokens.js'
 
-// The update chip at the header's end (chip.js), the corner card (update-card.js) and the dialog (update-dialog.js).
-// The chip reuses .cs-chip; under 900px only its dot shows (responsive.css.js hides .cs-top-end .cs-lbl).
+// Under 900px only the chip's dot shows (responsive.css.js hides .cs-top-end .cs-lbl).
 export const UPDATE_CSS = `
 .cs-top-end { align-items: center; gap: 10px; }
 .cs-upd { position: relative; }

@@ -1,4 +1,3 @@
-// A playable game with no saved conversation frame still shows its shelf artwork.
 import assert from 'node:assert/strict'
 
 import { frogPost } from './frog-post-fixture.mjs'

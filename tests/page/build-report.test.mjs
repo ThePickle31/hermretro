@@ -1,4 +1,3 @@
-// The build card's reading of a `chromatic_build_report` (page/pages/build/chat/report.js).
 import assert from 'node:assert/strict'
 import { registerAliases } from './aliases.mjs'
 import test from 'node:test'

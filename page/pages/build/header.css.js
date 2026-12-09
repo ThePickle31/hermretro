@@ -1,5 +1,4 @@
 export const HEADER_CSS = `
-/* the header: the game title and switcher (switcher.js), status pill and Builds menu (builds-menu.js) */
 .cs-b-swwrap { align-items: center; display: flex; gap: 10px; min-width: 0; position: relative; }
 .cs-b-sw { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 8px; color: var(--ui-text-primary); cursor: pointer; display: inline-flex; gap: 8px; margin-left: -8px; min-width: 0; padding: 3px 8px; transition: background .12s ease; }
 .cs-b-sw:hover, .cs-b-sw.open { background: var(--ui-bg-quaternary); }

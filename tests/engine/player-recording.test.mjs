@@ -1,11 +1,3 @@
-// engine/src/web-annotations/recording.js: the player's screenshot and recording controls in a browser (jsdom,
-// player-browser.mjs, with media-stand-ins.mjs for what records the game). A screenshot saved (its toast, its links,
-// its path copied or shown to copy, dismissed, reopened from Last capture), a recording saved, the ways a capture fails
-// (the browser unable to record, no game audio, a track ended, the recorder failing, an empty recording, a save not
-// confirmed, a screenshot refused), a recording asked for over the preview's connection (started, stopped by its
-// caller, saved, settled), and what the page is told when it would leave. Each scenario's steps (what the page shows,
-// what was saved, what the recording state is) are compared with their expected copy in tests/engine/player-recording/
-// (expected.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";

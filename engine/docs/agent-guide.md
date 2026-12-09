@@ -51,11 +51,11 @@ Chromatic device operations still require a supported target. Choose the
 artifact accordingly and report only the platforms actually qualified.
 
 Prepare dependencies with [hermretro's setup skill](../../skills/setup/SKILL.md) or the
-hermretro page, into hermretro's own root. The shell entrypoints below are a
-maintainer's way into the setup manager ([setup reference](setup.md)); when the
+hermretro page, into hermretro's own root. The setup manager's commands are a
+maintainer's way in ([setup reference](setup.md)); when the
 setup tool is unavailable, the agent follows the setup skill's recovery instead.
 Do not loop on unavailable MCP calls.
-The bundled `setup.sh`/`setup.ps1` can report or explicitly bootstrap Node from a
+On Windows, the bundled `setup.ps1` can report or explicitly bootstrap Node from a
 trusted compiled package. Do not shift runnable setup commands to the user or
 assume a global Node/Python installation. Never
 run npm setup inside an immutable cache. A launcher Node `--version` check is

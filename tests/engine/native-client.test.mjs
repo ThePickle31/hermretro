@@ -1,12 +1,3 @@
-// engine/src/device-capture/native-client.js: the capture page's client in a browser (jsdom, native-client-browser.mjs)
-// against a capture session's view, its native helper a stand-in (native-capture-fixture.mjs): a Linux page
-// (connecting, frames, a screenshot, a recording, disconnecting), a macOS page (enabling capture, settings, timed
-// frames and the timing diagnostics), the view inside the player (its toolbar and notices, colors, annotating, hiding
-// and showing, leaving; shown again, the color remembered, which only a pick there writes, even of the color shown; a
-// color that cannot load, said only of the one picked last), the stage trace across a reconnect, and the ways the page meets failure (a control's reply lost, a control refused,
-// the session not answering, each kind of frame it refuses, statuses saying it is connecting, its frame unverified or
-// the session no longer active, the helper failing). Each scenario's steps are compared with their expected copy in
-// tests/engine/native-client/ (expected.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -109,7 +100,6 @@ function reachable(control) {
   return true;
 }
 
-/** Waits for the error dialog, reads it as a step, and closes it as the user does. */
 async function readError(c, step) {
   await until(() => c.errorShown()?.hasAttribute("open"), `the error for ${step}`);
   c.read(step);

@@ -1,5 +1,3 @@
-// One batch: a cartridge per model with where its run is, and once the batch has ended what the runs came to side by
-// side and which tools each model used.
 import { Button, host, jsx, jsxs } from '#sdk'
 import { RPC_BENCHMARK_EXPORT, RPC_BENCHMARK_RUN_START, RPC_BENCHMARK_RUN_STOP } from '#app/rpc.js'
 import { EFFORTS } from '#pages/build/index.js'
@@ -50,8 +48,7 @@ function Asked({ batch, runs }) {
   })
 }
 
-/** Show the owner where a file the backend wrote is: its folder opened, or its path copied when the page runs on
- *  another computer than Hermes. */
+/** Its path is copied when the page runs on another computer than Hermes. */
 async function reveal(ctx, path) {
   const shown = await ctx.os?.revealPath?.(path).catch(() => false)
 
@@ -62,10 +59,7 @@ async function reveal(ctx, path) {
   }
 }
 
-/** `batch` is a `benchmark_run` answer's batch; `labels` names each of its runs apart (run-cart.js); `onRun(folder)`
- *  opens one run and `onPlay(folder)` its game in the player; `refresh` reads the batch again; `again` is
- *  `{ off, requestFor(asked), started(batch) }`: whether a batch may start now, the id its start carries (the
- *  page's: the same start asked twice makes one batch) and what to tell the page when it has started. */
+/** `again.requestFor(asked)` is the page's: the same start asked twice carries one id and makes one batch. */
 export function BatchView({ ctx, target, store, batch, labels, catalog, marks, arranged, back, onArrange, onBack, onDeleted, onPlay, onRun, refresh, reread, again }) {
   const change = useStoreChange({ call: target.call, store, reread })
   const deletion = useDeleteBatches({ target, store, reread, onDeleted })
@@ -90,7 +84,6 @@ export function BatchView({ ctx, target, store, batch, labels, catalog, marks, a
     }
   }
 
-  // The same prompt on the same models with the same settings, as a new batch.
   const runAgain = async () => {
     const answer = await change.ask(RPC_BENCHMARK_RUN_START, {
       request: again.requestFor(JSON.stringify({ again: batch.id })),

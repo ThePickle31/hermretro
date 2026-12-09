@@ -1,4 +1,3 @@
-// The @ picker: the game's assets, mentioned in a message.
 import { jsx, jsxs, useEffect, useState } from '#sdk'
 import { useAsset } from '#pages/build/assets/cache.js'
 import { SheetFrame } from '#pages/build/assets/images.js'
@@ -10,7 +9,6 @@ export const MENTION_AT = /(^|\s)@([^\s@]{0,40})$/
 export const later = fn => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : fn())
 const MENTION_KIND = { cover: 'Game cover', sprite: 'Sprite', background: 'Background', ui: 'Interface', image: 'Image' }
 
-/** The @ list: the game's pictures matching what was typed after @ (name or file name). */
 export function MentionPicker({ items, query, index, onPick, onHover }) {
   return jsxs('div', {
     className: 'cs-b-mention',
@@ -41,8 +39,7 @@ export function MentionPicker({ items, query, index, onPick, onHover }) {
   })
 }
 
-/** The game's pictures from the backend, fetched again when `refresh` changes. `null` while loading,
- *  `false` when the backend cannot list them (an older one, or a game not in the library yet). */
+/** `false` when the backend cannot list them (an older one, or a game not in the library yet). */
 export function useProjectAssets(gameId, refresh) {
   const [list, setList] = useState(null)
 
@@ -67,7 +64,7 @@ export function useProjectAssets(gameId, refresh) {
   return list
 }
 
-/** A picture as a tile (not a button: it sits inside one). */
+/** Not a button: it sits inside one. */
 function AssetTile({ asset }) {
   const { state, asset: loaded } = useAsset(asset.path, asset.version)
 

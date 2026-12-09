@@ -1,6 +1,4 @@
-// The attract-mode game without any drawing: the level, the Nous Girl, the actors and one 60 Hz step. The page
-// draws it (draw.js, mixed in); the tests run it headless. Methods live by subject: pilot.js (her play),
-// actors.js (everything else that moves), draw.js and hud.js (pictures).
+// Without any drawing, so the tests run it headless.
 import { GH, GW, physStep, rngOf } from './physics.js'
 import { buildLevel } from './level.js'
 import { shortest } from './paths.js'
@@ -9,7 +7,6 @@ import { ACTORS } from './actors.js'
 import { DRAW } from './draw.js'
 
 export class World {
-  /** A new game; `seed` picks the layout and everything random after it. */
   constructor(seed = 1) {
     this.seed = seed
     this.frame = 0; this.score = 0; this.coinsGot = 0; this.hearts = 3
@@ -18,7 +15,6 @@ export class World {
     this.stats = { hits: {}, falls: 0, unsticks: 0, waves: 0, waves90: 0 }
   }
 
-  /** Build the level for a W x H screen (native pixels); `opts.flat` keeps ground spans flat (level.js). */
   build(W, H, opts = {}) {
     this.W = W; this.H = H
     this.L = buildLevel(W, H, this.seed, opts)
@@ -34,14 +30,12 @@ export class World {
     for (let i = 0; i < n; i++) this.clouds.push(this.makeCloud(this.rng() * W, 12 + this.rng() * H * 0.45, 0.04 + this.rng() * 0.08))
     const g0 = L.surfaces.filter(s => Math.abs(s.y - L.groundY) < 1).sort((a, b) => (b.x1 - b.x0) - (a.x1 - a.x0))[0] || L.surfaces[0]
     this.spawnSurface = g0
-    // the coins that count toward the next wave: those she can reach
     const reach = shortest(L, g0.id).dist
     for (const c of this.coins) { if (c.arc) { c.counts = reach.has(c.arc.from); continue } const t = this.surfaceUnder(c); c.counts = !!t && reach.has(t.id) }
     this.girl = null
     this.respawn()
   }
 
-  // a cloud's shape (drawn by draw.js)
   makeCloud(x, y, vx) {
     const rng = this.rng, w = 26 + Math.floor(rng() * 26), h = 10 + Math.floor(rng() * 6)
     const circles = []

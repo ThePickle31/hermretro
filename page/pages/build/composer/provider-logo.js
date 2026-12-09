@@ -1,5 +1,3 @@
-// A provider's mark in the model picker: its official logo (page/shared/art/providers), in the version the brand
-// publishes for the theme on screen, or its letters when it has none (custom endpoints, Mixture of Agents).
 import { jsx, useTheme } from '#sdk'
 import { providerLogo } from '#shared/art/providers/index.js'
 

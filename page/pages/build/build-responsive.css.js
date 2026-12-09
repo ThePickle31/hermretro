@@ -1,4 +1,4 @@
-// Narrow panes and reduced motion for Build. Kept last.
+// Kept last.
 export const BUILD_RESPONSIVE_CSS = `
 @container (max-width: 640px) {
   .cs-b-sw-pop.cs-b-builds { width: min(420px, calc(100cqi - 24px)); }

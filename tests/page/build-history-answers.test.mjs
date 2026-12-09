@@ -1,4 +1,3 @@
-// What a resume's history is drawn as once its open questions are answered (page/pages/build/chat/history-answers.js).
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { registerAliases } from './aliases.mjs'

@@ -1,5 +1,3 @@
-// The game as it rests in the conversation: its own screen beside the newest build, Play at its corner.
-// Play opens the real player in its place.
 import { Codicon, jsx, jsxs } from '#sdk'
 import { useVisibleGameImage } from '#app/game-image.js'
 import { playableSha } from '#app/player/stage.js'

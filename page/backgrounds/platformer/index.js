@@ -1,6 +1,3 @@
-// The platformer: a Game Boy Color style level where the Nous Girl plays by herself (no ROM). The level is built
-// for the page area's size, its sky follows the theme (day on a light page, night on a dark one), and it shows one
-// still frame under reduced motion. The running is in run.js, the game in world.js.
 import { PLATFORMER_CSS } from './platformer.css.js'
 import { runAttract } from './run.js'
 import { World } from './world.js'

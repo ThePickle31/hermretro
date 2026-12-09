@@ -1,9 +1,5 @@
-// Every UI slot passes its contributions exactly the props its doc string promises. The doc string is the
-// contract a contributing page reads ("Props: { a, b, ... }" in the host page's index.js `slots`, plus
-// conditional ones written "plus x(...) on the <where> only"), so a prop documented but never passed, or passed
-// but never documented, fails here. A probe stands in for the real contributions while each host renders.
-// A slot declared but not yet rendered by any page (a new slot, before its page draws it) has no props to check
-// and passes; once a page renders it with jsx(Slot, { name: '...' }), it needs its recipe in HOSTS below.
+// Every UI slot passes its contributions exactly the props its doc string promises ("Props: { a, b, ... }" in the
+// host page's index.js `slots`, plus conditional ones written "plus x(...) on the <where> only").
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -45,11 +41,8 @@ async function render(element) {
 
 const pageOf = id => PAGES.find(page => page.id === id)
 
-// How to draw each slot's host, once per place it renders the slot. `where` matches the doc string's
-// "on the <where> only". A new slot gets its recipe here (the first test says so). Draw a page with ownPage(page)
-// (its Page, or its first tab's once it has tabs), never page.Page. A slot on a page that reads the shell:
-// draw it with { shell: pageShell({ ... }) } from tests/page/shells.mjs (every field of the real shell, with its shape; the last
-// tests here check that list against the real shell).
+// How to draw each slot's host, once per place it renders the slot (`where` matches the doc string's "on the <where>
+// only"). Draw a page with ownPage(page), never page.Page, and one that reads the shell with pageShell({ ... }).
 const HOSTS = {
   'emulator.barActions': [
     {
@@ -137,7 +130,6 @@ function documentedProps(doc) {
 
 const PAGE_DIR = fileURLToPath(new URL('../../page/', import.meta.url))
 
-/** Each page source file under `dir`, as [path relative to page/, text]. */
 function pageSources(dir = PAGE_DIR) {
   return readdirSync(dir, { recursive: true })
     .filter(name => /\.(m?js|jsx)$/.test(name))

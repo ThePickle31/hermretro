@@ -1,5 +1,3 @@
-// An unknown event's error names the catalog's closest events: those sharing the most whole words with the name
-// asked for, then those whose words hold one of its others (MOVE in MOVEMENT, WAIT in AWAIT).
 import assert from "node:assert/strict";
 import test from "node:test";
 

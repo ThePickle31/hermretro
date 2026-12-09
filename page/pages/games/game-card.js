@@ -1,4 +1,3 @@
-// One cartridge on the Games shelf, with its actions.
 import { Codicon, host, jsx, jsxs, Tip, useEffect, useRef, useState } from '#sdk'
 import { chatless, openGameChat } from '#app/chat-insert.js'
 import { useVisibleGameImage } from '#app/game-image.js'
@@ -23,8 +22,6 @@ const GAME_STATUS = {
   romChanged: ['bad', 'ROM changed']
 }
 
-/** The one action a game needs next: Play, or Build & play / Fix in chat / Build in chat (a game without its source
- *  has no chat: Play, disabled while it has no ROM to play). */
 function primaryAction(ctx, game, onPlay) {
   if (game.state === 'romChanged') {
     return { icon: 'play', label: 'Play', tone: 'outline', disabled: true, title: 'ROM changed since it was installed', run: () => null }
@@ -60,8 +57,6 @@ async function revealGame(ctx, game) {
   }
 }
 
-/** The menu rows of a downloaded game's changes: Update when the check saw one, Go back when a previous version is
- *  kept, Reinstall when its ROM was deleted. */
 function changeRows(game, changes, item) {
   const install = game.install
 
@@ -77,8 +72,6 @@ function changeRows(game, changes, item) {
   ]
 }
 
-/** A1 "split Play": the game's next action and, behind the arrow, everything else it can do. While a change of the
- *  game runs (`busy`), none of it can be used. */
 function GameActions({ ctx, game, image, busy, changes, deviceOp, hardwareOn, onInstall, onCheck, onDelete, onPlay, onMakeCover }) {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
@@ -160,7 +153,6 @@ function GameActions({ ctx, game, image, busy, changes, deviceOp, hardwareOn, on
     chat && !complete && onMakeCover ? item('sparkle', cover ? 'Finish card' : 'Make cover art', () => onMakeCover(game)) : null,
     game.projectRoot ? item('folder-opened', 'Show in folder', () => revealGame(ctx, game)) : null,
     onDelete ? item('trash', 'Delete', () => onDelete(game), { disabled: busy, why: busy ? 'Busy' : undefined }) : null,
-    // What other pages add to this menu (games/index.js declares the slot).
     jsx(Slot, { name: 'games.cardMenu', props: { ctx, game, hardwareOn, item } }, 'more')
   ].filter(Boolean)
 
@@ -193,7 +185,6 @@ function GameActions({ ctx, game, image, busy, changes, deviceOp, hardwareOn, on
   })
 }
 
-/** What is wrong with the game folder's layout (`layout` in the games RPC), when anything is. */
 function LayoutTag({ layout }) {
   const findings = [...(layout?.problems ?? []), ...(layout?.warnings ?? [])]
 
@@ -204,7 +195,6 @@ function LayoutTag({ layout }) {
   return jsxs('span', { className: `cs-gst ${layout.problems?.length ? 'bad' : 'warn'}`, title: findings.map(item => item.message || item.path || item.code).join('\n'), children: [jsx('i', {}), 'Layout'] })
 }
 
-/** Another library folder holds a game with this one's id (`duplicateId` in the games RPC). */
 function DuplicateTag({ folders }) {
   if (!folders?.length) {
     return null
@@ -215,8 +205,6 @@ function DuplicateTag({ folders }) {
 
 const FLASH_TONE = { succeeded: 'good', failed: 'bad', refused: 'bad', unknown: 'bad' }
 
-/** What a change of the game is doing (a job, or its write to a Chromatic), else how its last write ended when
- *  that is unknown, else the update its check saw, else how its last write ended. */
 function ChangeTag({ game, job, deviceOp }) {
   if (running(job)) {
     return jsxs('span', { className: 'cs-gst change warn', children: [jsx('i', {}), jobLabel(job)] })

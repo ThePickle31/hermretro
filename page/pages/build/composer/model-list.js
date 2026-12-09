@@ -1,5 +1,3 @@
-// The left two columns of the model panel: the provider rail (Starred, each signed-in provider, connect another)
-// and the search box with the models of the picked provider, of the search, or the starred ones.
 import { Codicon, host, jsx, jsxs, useMemo } from '#sdk'
 import { modelName } from './model-names.js'
 import { ProviderMark } from './provider-logo.js'
@@ -7,7 +5,6 @@ import { ProviderMark } from './provider-logo.js'
 export const STARRED = '*starred'
 export const starKey = (provider, model) => `${provider}:${model}`
 
-/** The rows the middle column shows: one group per provider while searching, else the picked tab's models. */
 export function useModelRows(providers, tab, needle, stars) {
   return useMemo(() => {
     const row = (item, model) => ({ model, provider: item.slug, providerName: item.name, caps: item.capabilities?.[model] ?? null })
@@ -88,7 +85,6 @@ function ModelRow({ row, mark, on, many, closed, starred, withProvider, onChoose
         title: `${row.model} · ${row.providerName}`,
         type: 'button',
         children: [
-          // Where several can be picked every row shows its box, ticked or not.
           many ? jsx('span', { 'aria-hidden': true, className: 'cs-b-mp-tick', children: on ? jsx(Codicon, { name: 'check', size: 11 }) : null }) : null,
           jsx(ProviderMark, { className: 'cs-b-mp-glyph', letters: mark, slug: row.provider }),
           // The starred list mixes providers: each row names its own under the model.
@@ -112,9 +108,6 @@ function ModelRow({ row, mark, on, many, closed, starred, withProvider, onChoose
   })
 }
 
-/** The middle column. `groups` come from useModelRows; `head` names what is listed; `picked(row)` says whether a
- *  row is chosen (`many` when more than one can be: each row then shows a tick box, and `full` says no more can be
- *  added); `withProvider` names each row's provider (the starred list mixes them). */
 export function ModelList({ groups, marks, head, search, query, setQuery, placeholder, picked, many = false, full = false, stars, onChoose, onStar, empty, withProvider }) {
   const first = groups[0]?.rows[0]
 

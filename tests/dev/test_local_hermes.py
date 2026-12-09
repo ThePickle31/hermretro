@@ -1,7 +1,3 @@
-"""tools/dev/local_hermes.py: the profile links `live` moves, Hermes Desktop's copy of the page, the gateway's
-control socket `reload` talks to (a stand-in gateway here), and the plugin RPC `bench run` asks which code the gateway
-runs."""
-
 import importlib.util
 import json
 import os
@@ -46,8 +42,6 @@ class FakeGateway:
 
 
 class Fixture(unittest.TestCase):
-    """A Hermes root in a temp folder: two checkouts, and profiles that link one, hold a copy or have neither."""
-
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -159,8 +153,6 @@ class ReloadTest(Fixture):
 
 
 class RootTest(unittest.TestCase):
-    """The Hermes root the development loop and the benchmark use (the chats write there): Hermes's rule."""
-
     def test_hermes_home(self):
         native = Path.home() / ".hermes"
         for configured, root in (
@@ -174,8 +166,6 @@ class RootTest(unittest.TestCase):
 
 
 class StalePluginTest(unittest.TestCase):
-    """What the plugin's status says about the code the gateway runs, against the checkout `bench run` runs."""
-
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

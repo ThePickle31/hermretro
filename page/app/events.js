@@ -1,12 +1,3 @@
-// Page events: how one page tells others that something happened, without importing them.
-// The page that owns an event declares it in its index.js (`events: { 'games.coverRequested': 'what it
-// means and its payload' }`); app/registry.js collects the declarations at startup. Anyone may then
-// `emit(name, payload)` and `on(name, fn)`; a page that listens for its whole life (even while not shown)
-// says so in its index.js (`listens: { 'emulator.presented': (payload, ctx) => ... }`).
-// An undeclared name throws, so a typo fails the first test that reaches it. A listener that throws is
-// logged and never stops the emitter or the other listeners.
-
-/** A hub of declared events. The page has one (below); tests make their own. */
 export function createEvents() {
   const declared = new Map()
   const listeners = new Map()
@@ -52,8 +43,6 @@ export function createEvents() {
 
 export const PAGE_EVENTS = createEvents()
 
-/** Listen to a declared page event; returns the function that stops listening. */
 export const on = (name, fn) => PAGE_EVENTS.on(name, fn)
 
-/** Tell every listener of a declared page event. */
 export const emit = (name, payload) => PAGE_EVENTS.emit(name, payload)

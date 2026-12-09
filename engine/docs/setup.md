@@ -73,15 +73,14 @@ The setup scripts are in the engine's `scripts/` folder inside the installed
 plugin. Do not run `npm install` or `npm run setup` in the plugin folder.
 
 Name the root hermretro actually uses: `toolchain_doctor` reports it as
-`roots.setupRoot`. The shell launcher finds Node in that root or on `PATH`, not
-in Hermes's own tool store; when the only Node is Hermes's, put the folder of
-the Node executable the doctor reports first on `PATH`. On macOS/Linux, start
-with the POSIX-shell entrypoint:
+`roots.setupRoot`. On macOS/Linux, run the setup manager with Node 22 or newer:
+the doctor reports hermretro's as the `path` of its `node` component.
 
 ```sh
+node="<path of the node component from toolchain_doctor>"
 root="<roots.setupRoot from toolchain_doctor>"
-sh "/absolute/path/to/engine/scripts/setup.sh" doctor --root "$root" --components build
-sh "/absolute/path/to/engine/scripts/setup.sh" plan --root "$root" --components build
+"$node" "/absolute/path/to/engine/scripts/setup.mjs" doctor --root "$root" --components build
+"$node" "/absolute/path/to/engine/scripts/setup.mjs" plan --root "$root" --components build
 ```
 
 On Windows x64, use PowerShell 5.1+; see [Windows setup](windows-setup.md):
@@ -91,8 +90,8 @@ powershell.exe -NoProfile -File "C:\path\to\engine\scripts\setup.ps1" doctor --c
 powershell.exe -NoProfile -File "C:\path\to\engine\scripts\setup.ps1" plan --root "C:\chromatic-tools" --components build
 ```
 
-The OS shell and its download/archive facilities must be available. The launchers
-do not assume a Node runtime inherited by MCP. They check
+The OS shell and its download/archive facilities must be available. The PowerShell
+launcher does not assume a Node runtime inherited by MCP. It checks
 an available Node with `--version`; this bootstrap-prerequisite check is disclosed
 separately from component probes. If no compatible Node is available, the result
 is **bootstrap-only**, showing the pinned official Node download and destination,
@@ -105,8 +104,8 @@ doctor and plan passive, then apply the authorized plan. For example, on
 macOS/Linux:
 
 ```sh
-sh "/absolute/path/to/engine/scripts/setup.sh" apply --root "$root" --components build --yes
-sh "/absolute/path/to/engine/scripts/setup.sh" doctor --root "$root" --components build --json
+"$node" "/absolute/path/to/engine/scripts/setup.mjs" apply --root "$root" --components build --yes
+"$node" "/absolute/path/to/engine/scripts/setup.mjs" doctor --root "$root" --components build --json
 ```
 
 PowerShell accepts the same positional commands and `--options`. `--yes` records
@@ -163,9 +162,9 @@ claim that every downloaded dependency or reused installation is byte-identical.
 
 ## Read doctor results correctly
 
-The shell entrypoints, `scripts/doctor.mjs`, setup planning, and MCP
-`toolchain_doctor` use the same dependency definitions. After the launcher has a
-Node runtime, default detection reads bounded files and version metadata; it
+The PowerShell launcher, `scripts/doctor.mjs`, setup planning, and MCP
+`toolchain_doctor` use the same dependency definitions. Once Node is running,
+default detection reads bounded files and version metadata; it
 does not run compilers, import Python packages, load a ROM, or install anything.
 
 Each component reports `ready`, `missing`, `broken`, `incompatible`, or
@@ -181,7 +180,7 @@ optional editor and installer-only uv do not block tasks that do not need them.
 When executable checks are wanted, name them explicitly:
 
 ```sh
-sh "/absolute/path/to/engine/scripts/setup.sh" doctor --root "$root" --components build,emulator --probes cli-version,gbdk-version,emulator-import
+"$node" "/absolute/path/to/engine/scripts/setup.mjs" doctor --root "$root" --components build,emulator --probes cli-version,gbdk-version,emulator-import
 ```
 
 Or, once MCP is running:
@@ -274,6 +273,6 @@ different evidence. A doctor probe is not an official build, and a build is not
 direct gameplay acceptance. Report the actual platform and checks performed.
 
 Existing checkout-oriented `setup:compiler` and `setup:emulator` scripts remain
-advanced compatibility paths, not the primary setup workflow. Their `--dry-run`
+advanced compatibility paths on Windows, not the primary setup workflow. Their `--dry-run`
 is detection/planning only; `--use-existing` on a legacy sub-installer does not
 make every surrounding preparation step read-only.

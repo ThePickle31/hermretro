@@ -17,8 +17,6 @@
 //                       can hide (its own flag, its page's, or every tab of a page without a Page flagged) has no
 //                       listens, contributes or register, which would run for users who cannot see it. The first
 //                       page can never be hidden: hidden pages fall back to it
-// This module checks every descriptor, declares the events and slots, fills the slots and composes the
-// stylesheet, once, when the bundle loads; startPages(ctx) runs `register` and `listens` from index.js.
 import { PAGES } from '#pages/index.js'
 import { FLAGS } from './flags.js'
 import { PAGE_EVENTS } from './events.js'
@@ -31,7 +29,6 @@ const ID = /^[a-z][a-z0-9-]*$/
 const NAME = /^[a-z][a-z0-9-]*\.[a-zA-Z][a-zA-Z0-9]*$/
 const isFunction = value => typeof value === 'function'
 
-/** Every problem with `pages` as sentences (empty when they are fine); `flags` are the feature flags they may name. */
 export function pageProblems(pages, flags = FLAGS) {
   const problems = []
   const seen = new Set()
@@ -52,10 +49,8 @@ export function pageProblems(pages, flags = FLAGS) {
     }
 
     const tabs = Array.isArray(page.tabs) ? page.tabs : []
-    // Hidden by its own flag, or with nothing left to show once flags hide every tab (visiblePages).
     const hideable = page.flag != null || (!isFunction(page.Page) && tabs.length > 0 && tabs.every(tab => tab?.flag != null))
 
-    // A hidden page falls back to the first, so it is always shown.
     if (index === 0 && hideable) {
       problems.push(`${where}: the first page cannot be hidden (no flag, and its own Page or a tab without a flag): a hidden page falls back to it`)
     }
@@ -111,8 +106,7 @@ export function pageProblems(pages, flags = FLAGS) {
   return problems
 }
 
-/** The named parts of one page or tab, after checking its plain fields. `hideable`: flags can hide it (its own, or
- *  its page's), so it may not run anything for users who cannot see it. */
+/** `hideable`: flags can hide it (its own, or its page's), so it may not run anything for users who cannot see it. */
 function describe(item, where, fields, problems, flags, hideable) {
   for (const key of Object.keys(item)) {
     if (!fields.has(key)) {
@@ -159,8 +153,7 @@ function describe(item, where, fields, problems, flags, hideable) {
   return parts
 }
 
-/** Check `pages`, declare their events and slots in `events` and `slots`, and fill the slots. Throws on a
- *  problem, listing every one: a page that does not fit fails the build's tests, not a user's page. */
+/** Throws on a problem, listing every one: a page that does not fit fails the build's tests, not a user's page. */
 export function wirePages(pages, { events, slots }) {
   const problems = pageProblems(pages)
 
@@ -190,13 +183,10 @@ const REGISTRY = wirePages(PAGES, { events: PAGE_EVENTS, slots: PAGE_SLOTS })
 
 installPageStyles(PAGES)
 
-/** The pages in nav order, checked. */
 export const NAV_PAGES = REGISTRY.pages
 
 export const pageById = id => NAV_PAGES.find(page => page.id === id) ?? null
 
-/** The pages the feature flags that are on (`on`, a Set) show, in nav order, each with only the tabs they show. A page
- *  keeps its descriptor unless a tab of it is hidden; a page left with neither tabs nor a Page is hidden too. */
 export function visiblePages(on, pages = NAV_PAGES) {
   const shown = item => item.flag == null || on.has(item.flag)
 
@@ -214,7 +204,6 @@ export function visiblePages(on, pages = NAV_PAGES) {
 // The listeners of the last `register`: registering again replaces them, so no event is handled twice.
 let started = []
 
-/** Start every page's own work with the plugin (page/index.js `register`): `register(ctx)`, then `listens`. */
 export function startPages(ctx) {
   started.forEach(stop => stop())
   started = []

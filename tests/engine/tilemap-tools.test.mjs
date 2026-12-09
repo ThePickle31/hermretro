@@ -1,7 +1,3 @@
-// The tilemap tools (engine/src/tool-domains/tilemap.js over engine/src/tilemaps/), called as the agent calls them, on
-// the server in this process: an atlas registered over a scene's own background, the room captured from it, a tile
-// placed, the room read back and recompiled, with the project's files compared at each step; then what each tool
-// refuses first, leaving the project as it was. tilemap-validation-upgrade.test.mjs holds the replace_cells guards.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { cp, mkdir, readFile, realpath, writeFile } from "node:fs/promises";

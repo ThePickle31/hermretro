@@ -1,6 +1,4 @@
-// A run's chat under its numbers, read Simple or Technical: read while the run works (Hermes's
-// `session.transcript`, which never attaches the reader to the chat), and once more when it has ended. Nothing here
-// can write to the chat.
+// Read with Hermes's `session.transcript`, which never attaches the reader to the chat: nothing here can write to it.
 import { jsx, jsxs, useEffect, useLayoutEffect, useMemo, useRef, useState } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
 import { historyItems, radioProps } from '#pages/build/index.js'
@@ -15,17 +13,13 @@ const MAX_RETRY_MS = 32_000
 // Hermes's refusals of the read that no later read changes (its chat deleted, another profile's, not this user's).
 const REFUSED = /^(not_found|permission_denied|profile_mismatch|session not found)$/i
 
-/** Whether a failed read will fail again: Hermes refused it for good, or does not have the read. */
 function refused(error) {
   const { message, notLoaded } = describeRequestError(error)
 
   return notLoaded || error?.code === 4007 || REFUSED.test(message.trim())
 }
 
-/** The chat's rows, oldest first: every page until Hermes answers an empty one, then (while it runs) what was written
- *  since. What was read is kept for the session and connection, so the read once the run has ended goes on from
- *  there. A read that fails is tried again from where it got to, sooner while the run works and later the more reads
- *  failed in a row, unless Hermes refused it for good. */
+/** What was read is kept for the session and connection, so the read once the run has ended goes on from there. */
 function useChatRows(target, session, running) {
   const [rows, setRows] = useState([])
   const [gone, setGone] = useState(false)
@@ -105,8 +99,6 @@ const READINGS = [
 ]
 const KEYS = READINGS.map(([key]) => key)
 
-/** `session` is the run's chat (`watch` of a `benchmark_run` run), `prompt` the text it was given, `stored` its
- *  stored turn once it has ended (`useStoredChat`), which Technical reads in place of the chat's rows. */
 export function LiveChat({ target, session, running, prompt, fallback, stored }) {
   const { rows, gone } = useChatRows(target, session, running)
   const items = useMemo(() => historyItems(rows, running, null, true), [rows, running])

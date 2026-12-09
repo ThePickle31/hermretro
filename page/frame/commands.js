@@ -1,4 +1,3 @@
-// Commands from the Studio page (`{ cs: 'cmd', type }`, see #shared/player/protocol.js).
 import { CMD, FROM_FRAME, TO_FRAME } from '#shared/player/protocol.js'
 import { frameImage } from './crop.js'
 import { chooseFinish, gameCanvas, press } from './engine.js'
@@ -18,7 +17,6 @@ const setTheme = css => {
   style.textContent = typeof css === 'string' ? css : ''
 }
 
-/** `annotate` is the annotation host (annotate-host.js), null in a frame that has none. */
 export function listenForCommands(annotate) {
   const holdGame = installPlaybackHold()
   const handlers = {

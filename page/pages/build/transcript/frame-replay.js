@@ -1,4 +1,3 @@
-// Step through the game frames that this turn actually captured.
 import { Codicon, jsx, jsxs, useEffect, useState } from '#sdk'
 import { useAsset } from '#pages/build/assets/cache.js'
 import { AssetThumb } from '#pages/build/assets/images.js'

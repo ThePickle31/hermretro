@@ -1,7 +1,3 @@
-// The play-test panel beside the game: HermRetro's note, the Try-this checklist from the build
-// report, the controls, and "this moment" actions. Beside the game when there is room, under it as
-// tabs when the chat is narrow, and folded to a slim tab when the user folds it or has ticked
-// everything.
 import { Codicon, jsx, jsxs, useId, useState } from '#sdk'
 import { AGENT } from '#app/ids.js'
 import { moveFocus } from './arrow-keys.js'
@@ -115,7 +111,6 @@ function Moment({ ready, onAsk, onAnnotate, onShot }) {
 
 const Heading = ({ children, extra = null }) => jsxs('div', { className: 'cs-ip-sh', children: [jsx('span', { children }), extra] })
 
-/** `layout`: 'side' (beside the game) or 'tabs' (under it, narrow chats). */
 export function PlaytestPanel({ layout, note, playtest, build, ready, onWrong, onAsk, onAnnotate, onShot }) {
   const [tab, setTab] = useState(playtest.items.length ? 'try' : note ? 'note' : 'controls')
   const ids = useId()
@@ -185,7 +180,6 @@ export function PlaytestPanel({ layout, note, playtest, build, ready, onWrong, o
   })
 }
 
-/** The folded panel: a slim tab that says how much is left to try. */
 export function FoldedPanel({ counts, onOpen }) {
   const allDone = counts.complete
 

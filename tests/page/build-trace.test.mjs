@@ -1,5 +1,3 @@
-// A turn's trace (page/pages/build/transcript/turns.js): thoughts kept from the stream (chat/reducer.js) and from a
-// stored session (chat/history.js, chat/thoughts.js), and where a turn's words, steps and thoughts go.
 import assert from 'node:assert/strict'
 import { registerAliases } from './aliases.mjs'
 import test from 'node:test'

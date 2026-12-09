@@ -1,4 +1,3 @@
-// engine/src/authoring/scene-batch.js: a scene batch applies all of its operations or none, against the revision it names.
 import assert from "node:assert/strict";
 import { chmod, mkdir, readdir } from "node:fs/promises";
 import path from "node:path";

@@ -48,7 +48,7 @@ is unavailable or refused, report it.
 - Build or preview a game: `["build"]`.
 - Play an existing ROM: `["emulator"]`.
 - Build and playtest: `["build","emulator"]`.
-- Add `desktop` only when the visual editor is requested.
+- The tool does not prepare the visual editor; say so if the user asks for it.
 - Source editing or flashing an existing ROM needs no compiler setup.
 
 Then verify with `chromatic_toolchain_doctor {"tasks":["projectBuild"],"probes":["cli-version","gbdk-version"]}`

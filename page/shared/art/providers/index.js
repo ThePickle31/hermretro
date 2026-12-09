@@ -141,5 +141,4 @@ const PROVIDER_BRANDS = {
 
 const BRAND_OF = new Map(Object.entries(PROVIDER_BRANDS).flatMap(([brand, slugs]) => slugs.map(slug => [slug, brand])))
 
-/** The logo for a provider slug, or null when it has none. */
 export const providerLogo = slug => LOGOS[BRAND_OF.get(String(slug ?? '').toLowerCase())] ?? null

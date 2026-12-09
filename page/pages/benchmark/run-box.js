@@ -1,12 +1,6 @@
-// Running the setup: Run starts a batch (the prompt on each chosen model, one after another) and the page opens it.
 import { Button, Codicon, jsx, jsxs } from '#sdk'
 import { RPC_BENCHMARK_RUN_START } from '#app/rpc.js'
 
-/** `draft` is what the box holds now (draft.js); `state` the `benchmark` answer, for its saved prompts; `change` asks
- *  the store (use-store-change.js); `runs` is `{ ready, running, requestFor(asked), started(batch), refresh() }`: whether the batches were read and
- *  one runs, the id a start carries (the page's, so it outlives this box: the same start asked again, its answer
- *  lost, carries the same id and makes no second batch, and a changed one a new id), and what to tell the page when
- *  a batch starts or is refused. */
 export function RunBox({ state, draft, change, runs }) {
   const saved = state.prompts.find(prompt => prompt.id === draft.prompt && prompt.text === draft.text)
 

@@ -11,5 +11,4 @@ export const FLAGS = Object.freeze({
   benchmark: { hides: 'the Benchmark page', setting: false }
 })
 
-/** The flags the status answer says are on: none until it answers. */
 export const flagsOn = data => new Set(Array.isArray(data?.flags) ? data.flags : [])

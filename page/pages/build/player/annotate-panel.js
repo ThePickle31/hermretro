@@ -1,6 +1,3 @@
-// What the inline player shows while annotating: the bar (what is happening, Cancel, Add to message)
-// and the panel listing each marked object with its close-up, its colours (change one to preview it
-// on the frozen frame) and a note for HermRetro.
 import { Codicon, jsx, jsxs, useRef } from '#sdk'
 import { AGENT } from '#app/ids.js'
 import { targetLabel } from '#shared/player/targets.js'
@@ -21,7 +18,6 @@ export function AnnotateBar({ title, count, busy, onCancel, onDone }) {
   })
 }
 
-/** Colour swatches; each opens the system colour picker and previews the pick on the frozen frame. */
 function Colors({ mark, onColor }) {
   const pending = useRef(null)
 

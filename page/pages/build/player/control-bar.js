@@ -1,6 +1,4 @@
-// The inline player's one bar: what is playing, then scale (or the Chromatic finish), the Chromatic
-// and Play-test toggles, Annotate, sound, pause, screenshot, more, full screen and close. Every
-// control the ModRetro player draws around the game lives here instead.
+// Every control the ModRetro player draws around the game lives here instead.
 import { Codicon, jsx, jsxs } from '#sdk'
 import { AGENT } from '#app/ids.js'
 import { moveFocus } from './arrow-keys.js'

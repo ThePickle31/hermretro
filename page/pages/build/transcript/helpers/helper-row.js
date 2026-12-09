@@ -1,5 +1,3 @@
-// One helper: its face, title, what it is doing (or its result), its status and time. Hovering shows its card,
-// a click opens its own chat beside the Build chat.
 import { Codicon, jsx, jsxs, useState } from '#sdk'
 import { HelperAvatar } from './helper-avatar.js'
 import { HelperCard } from './helper-card.js'

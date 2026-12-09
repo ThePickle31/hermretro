@@ -1,10 +1,9 @@
-// Which provider's logo a helper wears. Hermes names a helper's model but not its provider, so it is worked out: a
-// helper on the chat's own model runs on the chat's provider (a helper inherits it); else the one connected provider
-// that offers its model; else its model's maker, by name. None found: the plain helper face.
+// Hermes names a helper's model but not its provider, so it is worked out: a helper on the chat's own model runs on
+// the chat's provider (a helper inherits it); else the one connected provider that offers its model; else its
+// model's maker, by name.
 import { createContext, useContext, useMemo } from '#sdk'
 import { useModelOptions } from '#pages/build/composer/model-options.js'
 
-// A model's maker by the start of its name, as a provider slug with that maker's logo.
 const MAKERS = [
   [/^(gpt|o\d|codex|chatgpt)/, 'openai-api'],
   [/^claude/, 'anthropic'],
@@ -18,8 +17,6 @@ const MAKERS = [
   [/^llama/, 'meta']
 ]
 
-/** A helper's provider slug: `info` is the chat's model and provider, `providers` the connected ones
- *  (`model.options`). Null when nothing names one. */
 export function helperProvider(model, info, providers) {
   const id = String(model ?? '').trim()
 
@@ -47,7 +44,6 @@ const NONE = () => null
 /** model => provider slug, for the helpers drawn inside it. */
 export const HelperProviders = createContext(NONE)
 
-/** The lookup for `chat`'s helpers. */
 export function useHelperProviders(chat) {
   const options = useModelOptions(chat?.runtime ?? null)
   const providers = options?.data?.providers

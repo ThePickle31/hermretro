@@ -1,11 +1,9 @@
-// What a resumed conversation's history leaves open, asked together so the transcript is drawn once, as it will stay:
-// whether its stored thoughts show, and which ROM builds a kept snapshot confirms.
+// Asked together so the transcript is drawn once, as it will stay.
 import { ROM_BUILD_TOOL } from '#app/tools.js'
 import { requestBuildSnapshots, snapshotFor } from '#pages/build/build-snapshots.js'
 import { BUILD_CHATS, chatRequest, patchChat } from './store.js'
 import { settledThoughts } from './thoughts.js'
 
-// How long an idle conversation that opens stays undrawn for its answers.
 const ANSWERS_WAIT_MS = 400
 
 /** The flag Hermes streams this session's reasoning by (its `/reasoning show|hide`, else the launch's Reasoning
@@ -29,8 +27,6 @@ async function confirmedBuilds(stored, game, items) {
   return new Set(unresolved.filter(tool => snapshotFor(tool, snapshots)))
 }
 
-/** The answers to what `items` (a resume's history) leaves open, each as it comes: `shown` (its thoughts: true,
- *  false, or null while not known) and `confirmed` (its ROM builds a snapshot corroborates). */
 export function historyAnswers(stored, game, runtime, items) {
   return [
     items.some(item => item.held) ? thoughtsShown(runtime).then(shown => ({ shown, confirmed: new Set() })) : null,
@@ -38,8 +34,6 @@ export function historyAnswers(stored, game, runtime, items) {
   ].filter(Boolean)
 }
 
-/** Resolves when opening conversation `stored` is to be drawn: every answer is in, it has waited long enough, or a
- *  turn has started in it. */
 export function answersSoon(stored, answers) {
   return new Promise(resolve => {
     const done = () => {
@@ -54,8 +48,7 @@ export function answersSoon(stored, answers) {
   })
 }
 
-/** `items` with one answer applied: held thoughts drawn or dropped, confirmed builds done. The confirmed tools are
- *  the resume's own objects, so this also settles a transcript that live events have added to. */
+/** The confirmed tools are the resume's own objects, so this also settles a transcript that live events have added to. */
 export function answered(items, { shown, confirmed }) {
   const built = confirmed.size
     ? items.map(item => item.kind === 'tools' && item.tools.some(tool => confirmed.has(tool))
@@ -66,8 +59,7 @@ export function answered(items, { shown, confirmed }) {
   return shown === null ? built : settledThoughts(built, shown)
 }
 
-/** An attached session's stored thoughts, drawn or dropped. They stay held while Hermes's flag is not known: the
- *  page asks again each time the conversation comes on screen (build-page.js). */
+/** They stay held while Hermes's flag is not known: the page asks again each time the conversation comes on screen. */
 export async function settleThoughts(stored, runtime) {
   if (!BUILD_CHATS.get()[stored]?.items.some(item => item.held)) {
     return

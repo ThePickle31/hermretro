@@ -1,8 +1,4 @@
-// Run alone: node tests/page/page-games-removed.test.mjs [path to a node_modules folder]
-// A delete that ends while Build is on screen, not the Games page: the Studio reads the library and the games' build
-// status again at once, for a delete that finished and for one that failed after moving something, and Build never
-// opens the deleted chat again though the library it holds still names it; and a game installed again after a delete
-// that ended with the Studio closed shows none of the deleted copy's install on Chromatic.
+// A delete that ends while Build is on screen, not the Games page.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

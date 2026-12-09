@@ -1,13 +1,3 @@
-"""Tests import their helpers as ``tests.support``, never with tests/ itself on sys.path.
-
-A test that puts tests/ on sys.path and imports ``support`` makes tests/backend importable as ``backend``: once
-it is first in sys.path, the next test module's ``from backend.setup import ...`` loads the test folder instead
-of the real package, and running two dotted test modules together fails with an ImportError that neither shows
-alone (``python -B -m unittest tests.backend.setup.test_remove_tools tests.backend.library.test_games``).
-
-Run alone: python -m unittest tests.repo.test_test_imports
-"""
-
 import re
 import unittest
 from pathlib import Path

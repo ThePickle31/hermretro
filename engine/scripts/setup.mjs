@@ -516,7 +516,7 @@ export async function applySetup(options = {}) {
       plan,
     });
   if (Number(process.versions.node.split(".")[0]) < 22)
-    throw new Error("Use the packaged shell/PowerShell bootstrap to install a supported Node runtime first.");
+    throw new Error("Use Node.js 22 or newer; on Windows, the packaged PowerShell bootstrap installs one first.");
   const packageRoot = options.packageRoot ?? PACKAGE_ROOT;
   const platform = options.platform ?? process.platform;
   const arch = options.arch ?? process.arch;
@@ -851,7 +851,7 @@ export async function applySetup(options = {}) {
 }
 
 export const SETUP_USAGE = `hermretro engine packaged setup (installs dependencies only, never the plugin)
-Usage: setup.sh|setup.ps1 [doctor|plan|apply] [--root ABSOLUTE_PATH]
+Usage: node setup.mjs|setup.ps1 [doctor|plan|apply] [--root ABSOLUTE_PATH]
   --components runtime,build,emulator,desktop  Default: runtime,build,emulator
   --probes cli-version,gbdk-version,emulator-import  Doctor only; explicitly executes these checks
   --yes      Required by apply before downloads or changes

@@ -1,4 +1,3 @@
-// Calls to the hermretro backend through the gateway, and the status / doctor queries.
 import { atom, createContext, host, useEffect, useQuery, useQueryClient, useValue } from '#sdk'
 import { ID, STUDIO_PROFILE } from './ids.js'
 import {
@@ -9,7 +8,6 @@ import { RPC_DOCTOR, RPC_GAMES, RPC_PLAYER, RPC_STATUS } from './rpc.js'
 
 export const PlayerRouteConfirmed = createContext(() => true)
 
-/** A rejected `host.request` (backend not loaded, unknown method, gateway down). */
 export function describeRequestError(error) {
   const message = String(error?.message ?? error ?? '')
   const notLoaded = error?.code === -32601 || /-32601|unknown method|method not found/i.test(message)
@@ -34,10 +32,6 @@ async function requestBackend(owner, method, params, timeoutMs, route = null, pr
   return { data, profile, target }
 }
 
-/** Call the plugin's backend: in the hermretro profile when there is one, else in the
- *  profile the app is on, else in any profile that has it. Resolves to `{ data, profile, target }`:
- *  the RPC answer, the routed profile or null, and the backend the request went to.
- *  callStudio and callStudioOnly (below) resolve to the answer itself. */
 export function callBackend(method, params = {}, timeoutMs) {
   const owner = routingVisit()
   const discovery = owner.discovery
@@ -126,8 +120,7 @@ async function fetchStatus(owner, discovery, current) {
   )
   if (!current()) return null
 
-  // Answered by the profile the plugin was installed into, and the dedicated profile has since
-  // been made: move over to it.
+  // Answered by the install profile after the studio profile was made: move over to it.
   if (stillPresent() && data?.ok && data.profile && !data.profile.is_studio && data.profile.studio?.installed &&
     discovery.selection?.profile !== STUDIO_PROFILE) {
     // The first candidate and its continuations belong to the same lookup. A refetch can
@@ -272,8 +265,7 @@ export function doctorQueryOptions(data, profile = activeProfile()) {
   }
 }
 
-/** The newest status answer on this connection and profile, whichever chat was focused, when it was a good one: what
- *  the shell draws with while the focused chat's own read is under way. */
+/** What the shell draws with while the focused chat's own status read is under way. */
 function lastStatus(client, profile, connectionId) {
   const settled = ({ state }) => Math.max(state.dataUpdatedAt, state.errorUpdatedAt)
   const newest = client.getQueryCache().findAll({ queryKey: STATUS_QUERY })
@@ -329,7 +321,6 @@ export function useBackend({ fast, pollDoctor, enabled = true }) {
   if (!connected) {
     backend = 'offline'
   } else if (status.isError) {
-    // Not loaded in any profile, versus loaded but the call itself failed.
     backend = describeRequestError(status.error).notLoaded ? 'unavailable' : 'failed'
   } else if (status.data && !status.data.ok) {
     backend = 'error'
@@ -340,9 +331,7 @@ export function useBackend({ fast, pollDoctor, enabled = true }) {
   return { backend, canOpenPlayer, connected, doctor, gateway, isCurrentGateway, status }
 }
 
-/** The newer studio RPCs go to the backend that answered `status`, without a profile scan: a
- *  backend that predates them answers -32601, which the pages report as "needs an update".
- *  Resolves to the RPC's answer itself (`await callStudio(RPC_GAMES)` is the games list), not `{ data }`. */
+/** No profile scan: a backend that predates an RPC answers -32601, which the pages report as "needs an update". */
 export async function callStudio(method, params = {}, timeoutMs) {
   const route = currentRouting().selection?.route
   return route ? host.requestProfile(route, method, params, timeoutMs) : host.request(method, params, timeoutMs)
@@ -370,14 +359,6 @@ export async function readGamesShelf(request = callStudio, { catalog = false } =
   return data
 }
 
-/** RPCs that read or bind a profile's conversations (build, builds, build_restore, asset*), or read its plugin
- *  data folder (host._data_dir(), one per profile: the history snapshots builds/build_restore list and restore,
- *  the asset versions and saved frames asset* read). Chosen by what the handler reads, not by the feature or page
- *  the RPC belongs to: one that answers the same from any profile with the plugin (games, player, captures: the
- *  shared hermretro home; games' chat titles are best effort) uses callStudio. Goes to the hermretro profile only
- *  (studioTarget(): its route, or the app itself when the app is on that profile), like the Build chats
- *  themselves, never whichever profile answered `status`; StudioProfileMissing otherwise. Resolves to the RPC's
- *  answer itself, like callStudio. */
 export async function callStudioOnly(method, params = {}, timeoutMs) {
   const target = studioTarget()
 

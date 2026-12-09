@@ -1,7 +1,4 @@
-// The Benchmark page behind its flag, its read through TanStack Query's real cache: out of the nav until the status
-// says the flag is on; the prompt box starts from the remembered setup, saves what is typed after a pause, saves and
-// deletes prompts by name (keeping what is typed meanwhile), shows the list as it now is after a visit to another
-// page, sends an unsaved draft again once its store answers, and stops when the backend refuses the store.
+// The Benchmark page behind its flag, read through TanStack Query's real cache.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

@@ -1,4 +1,3 @@
-// The Chromatic steps under Settings (hardware-steps.js).
 import { MONO } from '#shared/styles/tokens.js'
 
 export const HARDWARE_STEPS_CSS = `

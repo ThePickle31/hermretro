@@ -2,7 +2,6 @@ import { callBackend } from '#app/backend.js'
 import { RPC_STUDIO_PROFILE } from '#app/rpc.js'
 import { isUpdating, UPDATING_MESSAGE } from '#app/update/lock.js'
 
-/** Create or repair the studio profile. */
 async function createStudioProfile(profile) {
   if (isUpdating()) {
     throw new Error(UPDATING_MESSAGE)

@@ -1,10 +1,6 @@
-// The Benchmark page's drafts, one per store as one connection answers it (backend/benchmark: a machine, user and
-// folder; two machines set up alike share that id, never a connection): the prompt chosen, the text in the box, the
-// models and the effort. A draft outlives a visit to another page (the page reopens as it was left, even before its
-// last save has answered) and is saved to the store it was read from, one request at a time. A save names only the
-// groups edited since the store last kept them (the prompt with its text; the models; the effort), so another
-// window's edit of a different group is not put back. What is still unsaved is sent again when the store is next
-// read.
+// One draft per store as one connection answers it: two machines set up alike share a store id, never a connection.
+// A save names only the groups edited since the store last kept them, so another window's edit of a different group
+// is not put back.
 import { RPC_BENCHMARK_SETUP_SAVE } from '#app/rpc.js'
 
 export const DRAFT_SAVE_AFTER_MS = 600
@@ -27,14 +23,14 @@ function makeDraft(store, setup) {
   const listeners = new Set()
   const unsaved = new Set() // the groups edited since the store last kept them
   let value = { ...DEFAULTS, ...setup }
-  let problem = null // why the store would not keep the draft
+  let problem = null
   let view = { ...value, problem, taken: 0, alone: 0 }
-  let call = null // asks the backend this store was last read from
+  let call = null
   let reread = () => {}
   let refused = false
   let sending = false
   let asked = false // a save was asked for while one was on its way
-  let choices = 0 // how many times a prompt was chosen
+  let choices = 0
   let taken = 0 // how many times the store's models replaced the ones here
   let alone = 0 // when a save's answer last did: it brings another window's models without the lineups it saved
   let settled = 0 // when the last save ended: a read asked for before then may hold what that save replaced
@@ -122,15 +118,12 @@ function makeDraft(store, setup) {
   }
 
   return {
-    /** The draft now, with `problem`, `taken` (a number that changes when the store's models replace these) and
-     *  `alone` (when a save's answer last replaced them: the saved lineups read before then may be older). */
     get: () => view,
     listen: listener => {
       listeners.add(listener)
 
       return () => listeners.delete(listener)
     },
-    /** Merge `patch` into the newest draft and save it after a pause. */
     change: patch => {
       choices += 'prompt' in patch ? 1 : 0
       Object.keys(patch).forEach(field => unsaved.add(groupOf(field)))
@@ -138,22 +131,16 @@ function makeDraft(store, setup) {
       show()
       later()
     },
-    /** A number that changes each time a prompt is chosen (or none is). */
     choices: () => choices,
-    /** Save what is waiting now: the page is being left. */
     flush: () => {
       clearTimeout(timer)
       void send()
     },
-    /** How the page reaches this store now: saves go through `nextCall`, and `onRefused` reads the store again
-     *  when it refuses one. */
     reach: (nextCall, onRefused) => {
       call = nextCall
       reread = onRefused
     },
-    /** The store answered a read, asked for at `asked`, with `setup`: the groups with no edit waiting take what it
-     *  holds, unless a save was on its way or ended since the read was asked for (the read may be older than it);
-     *  what is unsaved is sent again. */
+    /** Not taken while a save was on its way or ended since the read was asked for: the read may be older than it. */
     answered: (setup, asked) => {
       refused = false
 
@@ -169,8 +156,6 @@ function makeDraft(store, setup) {
   }
 }
 
-/** The draft of the store that answered `state` (a `benchmark` answer) over the connection `target` names,
- *  started from its setup the first time. */
 export function draftFor(target, state) {
   const key = JSON.stringify([target, state.store])
 

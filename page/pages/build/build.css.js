@@ -1,5 +1,4 @@
 export const BUILD_CSS = `
-/* build: games rail · the conversation with the agent (the game plays inside it) */
 /* the page area ends with the Build area, so its background's ground and the New Game shelf share a bottom edge */
 .cs-pad.build { flex: none; gap: 0; padding: 0; }
 .cs-studio-needed { align-self: center; display: flex; flex-direction: column; gap: 12px; margin: 48px auto; max-width: 60ch; }

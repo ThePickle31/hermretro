@@ -1,5 +1,3 @@
-// The inline player's remembered choices: bare screen or Chromatic, scale, device skin (one of the `player`
-// RPC's `skins`, from player/skins/), and whether the play-test panel starts open. Kept in the page's storage, the same for every game.
 import { useCallback, useState } from '#sdk'
 import { SCALES } from './scale.js'
 
@@ -18,7 +16,6 @@ function clean(saved) {
   }
 }
 
-/** [prefs, update(partial)]. */
 export function usePlayerPrefs(ctx) {
   const [prefs, setPrefs] = useState(() => clean(ctx.storage.get(KEY, null)))
 

@@ -1,4 +1,3 @@
-// What the engine's tests share: a private copy of an example project, and a project's files as they are on disk.
 import { createHash } from "node:crypto";
 import { cp, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

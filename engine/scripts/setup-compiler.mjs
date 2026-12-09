@@ -1,12 +1,9 @@
 #!/usr/bin/env node
 
-/** Portable launcher for the existing Unix setup and the experimental Windows x64 setup. */
-
-import { execFile, spawn } from "node:child_process";
+import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
 import { cp, lstat, mkdir, mkdtemp, open, readFile, readdir, realpath, rename, rm, writeFile } from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -89,11 +86,9 @@ class SetupUsageError extends Error {
 
 const SETUP_USAGE = [
   "Usage: node scripts/setup-compiler.mjs [--headless] [--with-cli] [--with-desktop] [--use-existing] [--dry-run]",
-  "  macOS defaults to the verified desktop editor and GBDK.",
-  "  Linux defaults to headless official project compilation and GBDK.",
   "  Experimental Windows x64 setup defaults to the official headless compiler and GBDK.",
   "  --use-existing executes version probes; --dry-run prints an unverified plan without running tools.",
-  "  For installed plugins, use packaged setup.mjs (or setup.sh/setup.ps1) with an external dependency root.",
+  "  For installed plugins, use packaged setup.mjs (or setup.ps1) with an external dependency root.",
 ].join("\n");
 
 function systemError(error, code) {
@@ -282,9 +277,7 @@ function gbStudioSetupPlan(options, selected, logger) {
   logger(
     `[dry-run] Would ${selected.useExisting ? "verify the existing" : "verify/reuse or prepare"} ${components.join(", ")}.`,
   );
-  logger(
-    "[dry-run] Installed plugins should use packaged setup.mjs (or setup.sh/setup.ps1) with an external dependency root.",
-  );
+  logger("[dry-run] Installed plugins should use packaged setup.mjs (or setup.ps1) with an external dependency root.");
   return {
     schemaVersion: 1,
     dryRun: true,
@@ -1502,25 +1495,6 @@ export async function setupWindowsGbStudio(options = {}) {
   }
 }
 
-function dispatchUnixSetup(arguments_, options = {}) {
-  const script = path.join(options.pluginRoot ?? PLUGIN_ROOT, "scripts", "setup-compiler.sh");
-  return new Promise((resolve, reject) => {
-    // Preserve the tracked executable's existing #!/usr/bin/env bash semantics exactly.
-    const child = spawn(script, arguments_, {
-      cwd: options.cwd ?? process.cwd(),
-      env: options.environment ?? process.env,
-      stdio: "inherit",
-      shell: false,
-    });
-    child.once("error", reject);
-    child.once("exit", (code, signal) => {
-      if (code !== null) resolve(code);
-      else resolve(128 + (os.constants.signals[signal] ?? 1));
-    });
-  });
-}
-
-/** Plan/help are passive on every platform; real apply retains the platform-specific installers. */
 export async function dispatchGbStudioSetup(arguments_ = process.argv.slice(2), options = {}) {
   const selected = parseWindowsSetupArguments(arguments_);
   const logger = options.logger ?? ((message) => process.stdout.write(`${message}\n`));
@@ -1528,19 +1502,18 @@ export async function dispatchGbStudioSetup(arguments_ = process.argv.slice(2), 
     logger(SETUP_USAGE);
     return 0;
   }
+  const platform = options.platform ?? process.platform;
+  if (platform !== "win32") {
+    throw new Error(
+      `This installer supports Windows only; on macOS and Linux, run node scripts/setup.mjs plan --components ${selected.withDesktop ? "build,desktop" : "build"} with Node 22 or newer.`,
+    );
+  }
   if (selected.dryRun) {
     gbStudioSetupPlan({ ...options, args: arguments_ }, selected, logger);
     return 0;
   }
-  const platform = options.platform ?? process.platform;
-  if (platform === "darwin" || platform === "linux") {
-    return (options.dispatchUnix ?? dispatchUnixSetup)(arguments_, options);
-  }
-  if (platform === "win32") {
-    await setupWindowsGbStudio({ ...options, args: arguments_, platform });
-    return 0;
-  }
-  throw new Error(`Unsupported hermretro engine setup platform: ${platform}.`);
+  await setupWindowsGbStudio({ ...options, args: arguments_, platform });
+  return 0;
 }
 
 if (process.argv[1] && samePath(process.argv[1], SCRIPT_PATH)) {

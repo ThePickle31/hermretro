@@ -1,5 +1,4 @@
-// The New Game box's draft: the idea and the chosen way to start (Build it / Plan first), kept until the game is
-// started, so leaving the Build page or a reload never loses what the user wrote.
+// Kept until the game is started, so leaving the Build page or a reload never loses what the user wrote.
 import { atom } from '#sdk'
 
 // { idea, plan, rev }: rev changes on every change, so a start clears only the draft it sent.
@@ -24,7 +23,6 @@ function save(draft) {
   }
 }
 
-/** With the plugin (build/index.js `register`): the draft left on an earlier visit. */
 export function restoreNewGameDraft(ctx) {
   storage = ctx?.storage ?? null
 
@@ -39,7 +37,6 @@ export function restoreNewGameDraft(ctx) {
   }
 }
 
-/** The user typed or picked a way to start. */
 export function editNewGameDraft(change) {
   const current = NEW_GAME_DRAFT.get()
   const next = { ...current, ...change, rev: current.rev + 1 }
@@ -48,8 +45,7 @@ export function editNewGameDraft(change) {
   save(next)
 }
 
-/** The game started from the draft at revision ``rev``: the next New Game starts empty, unless the draft changed since
- *  (a newer idea is kept). */
+/** A draft changed since `rev` is a newer idea: it is kept. */
 export function clearNewGameDraft(rev) {
   if (NEW_GAME_DRAFT.get().rev === rev) {
     editNewGameDraft({ idea: '', plan: false })

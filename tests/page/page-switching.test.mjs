@@ -1,5 +1,3 @@
-// Switching pages shows the page at once: Build draws while its player question and its own library read are still
-// out, from the list the Games page already read, and the loader that does show waits a moment before it appears.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

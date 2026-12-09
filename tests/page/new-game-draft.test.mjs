@@ -1,5 +1,3 @@
-// The New Game draft (page/pages/build/new-game-draft.js) and the provider check under it
-// (page/pages/build/composer/provider-notice.js), from the sources.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 

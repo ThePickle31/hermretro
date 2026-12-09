@@ -12,8 +12,6 @@ inside one feature cannot quietly break another:
 - Events: each name is declared once, in its owner's front door ``EVENTS`` (``<owner>.<what happened>``),
   emitted only by the owner, listened to only from a feature's listeners.py, and always a literal.
 - backend/features.py lists every feature folder once.
-
-Run alone: python -m unittest tests.repo.test_boundaries
 """
 
 import ast
@@ -53,7 +51,6 @@ def imports(root: Path, path: Path):
 
 
 def front_door(root: Path, feature: str) -> dict:
-    """``__all__`` and ``EVENTS`` of a front door, read as literals."""
     tree = ast.parse((root / "backend" / feature / "__init__.py").read_text(encoding="utf-8"))
     found = {"__all__": None, "EVENTS": None, "bound": set(), "tree": tree}
     for node in tree.body:

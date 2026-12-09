@@ -1,6 +1,5 @@
-// A run's game in the player, on the Benchmark page. The game is not in the library: the backend plays its ROM from
-// its own memory under a URL of its own (`benchmark_play`), asked for by Play alone: every answer is a new URL, so
-// nothing that reads the page's queries again may ask it (that would restart the game). The library is asked nothing. It is here only while the Benchmark page holds the one live player.
+// `benchmark_play` is asked for by Play alone: every answer is a new URL, so nothing that reads the page's queries
+// again may ask it (that would restart the game).
 import { Button, Codicon, jsx, jsxs, useEffect, useRef, useState, useValue } from '#sdk'
 import { RPC_BENCHMARK_PLAY } from '#app/rpc.js'
 import { PlayerNotice, PlayerStage } from '#app/player/stage.js'
@@ -16,13 +15,11 @@ const START_MS = 20_000
 // that message and the frame's load event reach this page in either order.
 const HEARD_MS = 3_000
 
-/** Take the live player for the Benchmark page: called by the Play that opens `PlayView`. */
 export const takePlayer = () => claimLive(SURFACE)
 
 export const PlayButton = ({ onClick }) =>
   jsxs(Button, { onClick, size: 'sm', variant: 'default', children: [jsx(Codicon, { name: 'play', size: 14 }), 'Play'] })
 
-/** `run` is a run of `batch` whose game is playable; `back` names where `onBack` leads. */
 export function PlayView({ ctx, target, store, batch, run, back, onBack }) {
   const live = useValue(LIVE_PLAYER) === SURFACE
   const [attempt, setAttempt] = useState(0)

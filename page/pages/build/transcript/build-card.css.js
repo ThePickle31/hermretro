@@ -1,7 +1,6 @@
 import { MONO } from '#shared/styles/tokens.js'
 
 export const BUILD_CARD_CSS = `
-/* a build: the game's picture, with its name, number and counts beside it; no box around it */
 .cs-b-bc { align-items: flex-start; animation: cs-b-in .2s ease-out; display: flex; flex-wrap: wrap; gap: 14px 18px; min-width: 0; }
 .cs-b-bc.bad { border-left: 2px solid color-mix(in srgb, var(--ui-red) 70%, transparent); padding-left: 12px; }
 .cs-b-bc-info { align-items: flex-start; display: flex; flex: 1 1 220px; flex-direction: column; gap: 8px; min-width: 0; }
@@ -46,8 +45,6 @@ export const BUILD_CARD_CSS = `
 .cs-b-replay .cs-b-th img { image-rendering: pixelated; object-fit: contain; }
 .cs-b-replay .cs-b-link { align-items: center; align-self: flex-start; display: inline-flex; gap: 4px; }
 .cs-b-replay input { accent-color: var(--ui-accent); max-width: 120px; }
-/* a build that is not the newest: its name, number and counts on one line, the name cut short to make room;
-   a narrow chat lets them wrap, each within the chat's width */
 .cs-b-bc.line { align-items: stretch; container-type: inline-size; flex-direction: column; flex-wrap: nowrap; gap: 10px; }
 .cs-b-bc.line .cs-b-bc-info { align-items: baseline; flex: none; flex-direction: row; gap: 4px 20px; }
 .cs-b-bc.line .cs-b-bc-info > * { flex: none; }
@@ -60,7 +57,6 @@ export const BUILD_CARD_CSS = `
   .cs-b-bc.line .cs-b-bc-info > * { flex: 0 1 auto; max-width: 100%; }
   .cs-b-bc.line .cs-b-bc-title { white-space: normal; }
 }
-/* next steps (a reply's suggestions): on the user's side, as messages not yet sent */
 .cs-b-next-steps { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .cs-b-sugg-chip { appearance: none; background: transparent; border: 1px dashed var(--ui-stroke-secondary); border-radius: 14px; color: var(--ui-text-secondary); cursor: pointer; font: inherit; font-size: 13px; line-height: 1.4; padding: 6px 13px; text-align: left; transition: border-color .12s ease, color .12s ease; }
 .cs-b-sugg-chip:hover:not(:disabled) { border-color: var(--ui-accent); color: var(--ui-text-primary); }

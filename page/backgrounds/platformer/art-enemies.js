@@ -77,7 +77,6 @@ export const BUG = [
   ]
 ]
 
-// a stomped beetle
 export const BUG_FLAT = [
   '.......................',
   '.........KKKK..........',
@@ -187,7 +186,6 @@ export const BLOB = [
   ]
 ]
 
-// a stomped blob
 export const BLOB_FLAT = [
   '....................',
   '....................',

@@ -1,10 +1,7 @@
-// The corner card that says a new version is out, once per version: what it changes, Later and Update. A click
-// anywhere else, or Escape, puts it away like Later; the header chip stays and opens the full dialog.
 import { Button, jsx, useEffect, useRef } from '#sdk'
 import { ReleaseNotes } from './release-notes.js'
 import { Fill, UpdateButton, UpdateFoot, UpdateHead, WaitLine } from './update-parts.js'
 
-/** `update` is shell.pluginUpdate (use-update.js). */
 export function UpdateCard({ update }) {
   const root = useRef(null)
   const { card, later } = update

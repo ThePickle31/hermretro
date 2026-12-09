@@ -1,5 +1,3 @@
-// The parts of ModRetro's player view (engine src/web-annotations/view.js) the frame reads and
-// drives: its root element, its own buttons (by `data-action`) and the state it shows on the root.
 import { FROM_FRAME, PRESSABLE } from '#shared/player/protocol.js'
 import { post } from './post.js'
 
@@ -7,10 +5,8 @@ const ROOT = '.codex-game-view'
 
 const playerRoot = () => document.querySelector(ROOT)
 
-/** The game's canvas, once GB Studio's player has created it. */
 export const gameCanvas = () => document.querySelector('#mainCanvas')
 
-/** Press one of the player's own buttons, as the user would. */
 export function press(action) {
   if (!PRESSABLE.includes(action)) {
     return false
@@ -48,8 +44,7 @@ function readState(root) {
   }
 }
 
-/** Report the player's state to the page now and whenever it changes. The view is created after the
- *  game boots, so this waits for its root first. */
+/** The view is created after the game boots, so this waits for its root first. */
 export function watchState() {
   let last = ''
 

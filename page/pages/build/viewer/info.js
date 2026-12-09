@@ -1,4 +1,3 @@
-// What the asset viewer loads about a file.
 import { useContext, useEffect, useState } from '#sdk'
 import { AssetGame, subscribeAsset, usePutBack } from '#pages/build/assets/cache.js'
 import { callStudioOnly } from '#app/backend.js'
@@ -31,7 +30,6 @@ export function useAssetInfo(path, refresh, edit) {
   return result && result.path === path && result.root === root ? result.answer : null
 }
 
-/** Images for several asset paths at once (a scene's background and its actors' sprites). */
 export function useImages(paths, version) {
   const root = useContext(AssetGame)
   const putBack = usePutBack()

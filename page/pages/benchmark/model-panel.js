@@ -1,10 +1,6 @@
-// The panel that adds models to the benchmark's lineup: the Build page's provider rail, search, starred models and
-// model list, with every model a tick box.
 import { jsx, jsxs, useMemo, useRef, useState } from '#sdk'
 import { connectProvider, ModelList, ProviderRail, providerMarks, STARRED, starKey, useModelRows, useModelStars } from '#pages/build/index.js'
 
-/** `models` are the chosen pairs; `onToggle(pair)` adds or removes one; `full` says no more can be added;
- *  `settingsHere` whether the app's own settings are those of the profile whose providers are listed. */
 export function ModelPanel({ ctx, catalog, models, full, settingsHere, onToggle }) {
   const [tab, setTab] = useState(null)
   const [query, setQuery] = useState('')

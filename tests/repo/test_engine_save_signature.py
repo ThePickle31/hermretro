@@ -1,9 +1,5 @@
-"""The engine setup's repeatable save-signature patch of GB Studio's compiler, and the checks that a compiled CLI
-carries it (the dependency doctor, and the standalone installers' reuse)."""
-
 import json
 import os
-import re
 import shutil
 import subprocess
 import unittest
@@ -53,8 +49,6 @@ process.stdout.write(JSON.stringify(await answer()));
 
 
 class NodeScripts(unittest.TestCase):
-    """Runs the engine's setup scripts in node, each test in a temporary folder of its own."""
-
     def setUp(self):
         self.node = shutil.which("node")
         if self.node is None:
@@ -168,11 +162,13 @@ class CompiledCli(NodeScripts):
         self.assertIn("without the repeatable save signature", cli["detectionEvidence"][-1])
         self.assertIn("setup.mjs' plan", cli["nextSteps"][0])
 
-    def test_a_standalone_cli_built_without_it_points_at_its_own_installer(self):
+    def test_a_standalone_cli_built_without_it_is_incompatible_with_a_plan_and_the_root_to_bind(self):
         cli = self.doctor("// old worker\n", packaged=False)
         self.assertEqual(cli["status"], "incompatible", cli)
-        self.assertIn("scripts/setup-compiler.sh --with-cli", cli["nextSteps"][0])
-        self.assertIn("without --use-existing", cli["nextSteps"][0])
+        self.assertIn("setup.mjs' plan", cli["nextSteps"][0])
+        self.assertIn(
+            "until GB_STUDIO_TOOLCHAIN_ROOT names the toolchain folder that setup prepared.", cli["nextSteps"][0]
+        )
 
     def test_reuse_needs_the_patched_worker(self):
         _root, _toolchain, cli = self.make_cli(f"// {self.marker()}\n", packaged=False)
@@ -181,10 +177,3 @@ class CompiledCli(NodeScripts):
         self.assertEqual(self.run_step(step="worker_current", cli=str(cli)), {"current": False})
         (cli.parent / "buildWorker.js").unlink()
         self.assertEqual(self.run_step(step="worker_current", cli=str(cli)), {"current": False})
-
-    def test_the_shell_installer_checks_the_same_marker(self):
-        shell = (SCRIPTS / "setup-compiler.sh").read_text()
-        self.assertEqual(
-            re.findall(r"grep -q '([^']+)' \"\$setup_vendor/out/cli/buildWorker.js\"", shell), [self.marker()]
-        )
-        self.assertIn('if [[ ! -f "$setup_cli" ]] || ! cli_worker_current; then', shell)

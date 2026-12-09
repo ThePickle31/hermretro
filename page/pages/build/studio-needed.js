@@ -1,5 +1,3 @@
-// Shown instead of the Build page while the hermretro profile is missing or broken: Build chats run there
-// and nowhere else, so there is nothing to fall back to. Repair re-runs the profile setup.
 import { Button, host, jsx, jsxs, useState } from '#sdk'
 import { createStudioProfileOnce } from '#app/setup/index.js'
 import { Lede } from '#shared/ui/text.js'

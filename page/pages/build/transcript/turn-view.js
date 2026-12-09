@@ -1,4 +1,3 @@
-// One turn of the conversation.
 import { Button, Codicon, jsx, jsxs, memo, useCallback, useRef } from '#sdk'
 import { AssetHold } from '#pages/build/assets/cache.js'
 import { attachmentKey } from '#pages/build/chat/attachments.js'

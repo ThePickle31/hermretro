@@ -1,6 +1,3 @@
-// The attract-mode level: one fixed screen, drawn behind the page and independent of it. Ground with water pits and moving platforms,
-// pipes, stone stairs, a lattice of planks and brick rows up to the top (rows three tiles apart, offset so there is
-// always a diagonal way up), cannons, the goal flag, coins and decorations.
 import { GROUND_TILES, T, indexColliders, rngOf } from './physics.js'
 import { buildEdges, buildSurfaces, connect } from './paths.js'
 import { placeCoins } from './coins.js'
@@ -21,7 +18,6 @@ export function buildLevel(W, H, seed, { flat = [] } = {}) {
   const taken = new Uint8Array(cols) // ground columns already used by a pit, pipe or stairs
   const claim = (c0, c1) => { for (let c = Math.max(0, c0); c <= Math.min(cols - 1, c1); c++) taken[c] = 1 }
   const open = (c0, c1) => { for (let c = c0; c <= c1; c++) if (c < 2 || c > cols - 3 || taken[c]) return false; return true }
-  // pipes: one at each end, more along a wide level
   const pipes = []
   const pipe = (c, dir, h) => {
     for (let k = 1; k <= h; k++) { set(c, gTop - k, 6); set(c + 1, gTop - k, 6) }
@@ -38,7 +34,6 @@ export function buildLevel(W, H, seed, { flat = [] } = {}) {
       if (open(c - 1, c + 2)) pipe(c, rng() < 0.5 ? -1 : 1, 2)
     }
   }
-  // pits of water: about one every 16 columns
   const pits = []
   if (cols >= 14) {
     const want = Math.max(1, Math.round(cols / 18))
@@ -49,7 +44,6 @@ export function buildLevel(W, H, seed, { flat = [] } = {}) {
       pits.push({ c0, c1: c0 + w - 1 }); claim(c0 - 2, c0 + w + 1)
     }
   }
-  // stone staircases on the ground
   if (rows >= 9) {
     const want = Math.floor(cols / 22)
     for (let i = 0, made = 0; i < want * 6 && made < want; i++) {
@@ -59,7 +53,6 @@ export function buildLevel(W, H, seed, { flat = [] } = {}) {
       claim(c0 - 1, c0 + 2 * h); made++
     }
   }
-  // stone towers on tall levels
   if (rows >= 18) {
     const want = Math.floor(cols / 30)
     for (let i = 0, made = 0; i < want * 8 && made < want; i++) {
@@ -92,7 +85,6 @@ export function buildLevel(W, H, seed, { flat = [] } = {}) {
         const head = k => at(k, r - 1) === 0 && (r < 2 || at(k, r - 2) === 0)
         const okL = cells.filter(k => free(k, r) && at(k, r) === 0 && head(k) && clear(k, r, 2))
         const okS = cells.filter(k => free(k, r) && at(k, r) === 0 && head(k) && clear(k, r, 2))
-        // pick a kind: planks most often; brick rows with ? blocks; a grass island; a line of ? blocks
         let kind = rng()
         // the top row and the row just above the ground are planks only: she jumps up through them, so a solid
         // row can never box in the ground or a pipe
@@ -117,7 +109,6 @@ export function buildLevel(W, H, seed, { flat = [] } = {}) {
       }
     })
   }
-  // cannons near both edges, aimed at the middle
   const cannons = []
   if (W >= 300 && rows >= 8) {
     for (const side of [1, -1]) {
@@ -133,7 +124,6 @@ export function buildLevel(W, H, seed, { flat = [] } = {}) {
       cannons.push({ c, r: r - 1, x: c * T, y: cellY(r - 1), timer: 100 + Math.floor(rng() * 200), dir: -side })
     }
   }
-  // the goal flag near the right end
   let flag = null
   if (cols >= 18) { for (let c = cols - 5; c > cols - 11; c--) if (at(c, gTop) === 1 && at(c, gTop - 1) === 0 && at(c + 1, gTop - 1) === 0) { flag = { x: c * T + 11, y: cellY(gTop), h: Math.min(5, gTop - 2) * T }; break } }
   // the moving platforms ride in their own lane: nothing static in their row (or the row above) along the track,
@@ -145,7 +135,6 @@ export function buildLevel(W, H, seed, { flat = [] } = {}) {
     // nor clear them to either side), so they become planks she can jump up through
     for (let c = Math.floor(x0 / T) - 2; c <= Math.ceil(x1 / T) + 1; c++) for (const rr of [r - 2, r - 3]) if (at(c, rr) === 3 || at(c, rr) === 4) set(c, rr, 5)
   }
-  // colliders
   const solids = [], oneways = []
   for (let r = 0; r < rows; r++) {
     let c = 0
@@ -169,7 +158,6 @@ export function buildLevel(W, H, seed, { flat = [] } = {}) {
       } else c++
     }
   }
-  // moving platforms over the pits
   const movers = []
   for (const p of pits) {
     const y = cellY(gTop - 3)
@@ -184,7 +172,6 @@ export function buildLevel(W, H, seed, { flat = [] } = {}) {
   buildEdges(L)
   L.steps = connect(L, free)
   placeCoins(L, rng)
-  // decorations on the ground
   L.decos = []
   for (let c = 0; c < cols; c++) {
     if (at(c, gTop) !== 1 || at(c, gTop - 1) !== 0) continue

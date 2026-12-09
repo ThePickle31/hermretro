@@ -1,4 +1,3 @@
-// Run alone: node tests/page/page-games-install-studio.test.mjs [path to a node_modules folder]
 // Downloaded games are installed in the hermretro profile only: with the app on another profile and no route to the
 // studio, Read asks no profile (callStudioOnly) and says why, while the shelf itself still shows.
 import assert from 'node:assert/strict'

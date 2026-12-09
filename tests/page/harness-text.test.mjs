@@ -1,4 +1,3 @@
-// The page tests' text assertions (harness.mjs): a failure shows the part of the page near the closest match.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 

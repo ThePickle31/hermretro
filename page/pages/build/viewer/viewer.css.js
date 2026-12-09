@@ -1,5 +1,4 @@
 export const VIEWER_CSS = `
-/* the asset viewer */
 .cs-b-dim { align-items: center; animation: cs-b-fade .15s ease-out; background: color-mix(in srgb, var(--ui-bg-editor) 78%, transparent); backdrop-filter: blur(3px); display: flex; inset: 0; justify-content: center; padding: 20px; position: absolute; z-index: 20; }
 @keyframes cs-b-fade { from { opacity: 0; } }
 .cs-b-ell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

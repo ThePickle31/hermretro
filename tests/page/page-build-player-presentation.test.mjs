@@ -1,4 +1,3 @@
-// A presentation belongs to its game, including when a running New Game first gets a library entry.
 import assert from 'node:assert/strict'
 
 import { buildView, playable, playerUrl, presentation } from './build-player-fixture.mjs'
