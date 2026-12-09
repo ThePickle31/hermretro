@@ -3,16 +3,15 @@ however Hermes stored it (what a game's sessions and messages are: test_bench.py
 
 import json
 import sys
-import unittest
 from pathlib import Path
 from unittest import mock
 
 TOP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 
-import bench  # noqa: E402 - tools/dev, put on the path just above
-import bench_sessions  # noqa: E402 - tools/dev, put on the path just above
-from tests.dev.test_bench import OLD_ROM, SESSION, CliFixture, Fixture, built, replayed  # noqa: E402 - after tools/dev
+import bench
+import bench_sessions
+from tests.dev.test_bench import OLD_ROM, SESSION, CliFixture, Fixture, built, replayed
 
 
 class SnapshotTest(CliFixture):
@@ -38,7 +37,3 @@ class ToolResultTest(Fixture):
         for content in (framed, "\x00json:" + json.dumps(parts)):
             self.message("tool", tool_name="chromatic_playtest", content=content)
         self.assertEqual(bench.reports(self.home, ids=[SESSION])[SESSION[:14]].checked(), "yes")
-
-
-if __name__ == "__main__":
-    unittest.main()

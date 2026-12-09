@@ -15,9 +15,9 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "dev"))
 
-import review  # noqa: E402 - tools/dev goes on sys.path first
-import review_findings as findings  # noqa: E402
-import review_tier as tier  # noqa: E402
+import review
+import review_findings as findings
+import review_tier as tier
 
 # Every git, the command's own included: none of the developer's configuration, hooks or signing.
 GIT_ENVIRONMENT = {
@@ -487,7 +487,3 @@ class Fill(unittest.TestCase):
         self.assertEqual(review.fill("a {{x}} b", {"x": "{{y}}"}), "a {{y}} b")
         with self.assertRaises(review.ReviewError):
             review.fill("{{missing}}", {})
-
-
-if __name__ == "__main__":
-    unittest.main()

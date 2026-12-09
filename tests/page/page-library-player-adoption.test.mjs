@@ -6,7 +6,7 @@ import { game, playerRpc, routeA, startPlayer, statusRpc } from './player-status
 await runScenario(async env => {
   const { act, answered, button, check, click, complete, emit, mount, render, scenario } = env
   const { opens, player, frame, open, fetchPlayer } = startPlayer(env)
-  scenario.storage = { page: 'emulator', emulatorGame: game.id, setup: { hardwareSkipped: true, onboarded: true } }
+  scenario.storage = { page: 'emulator', emulatorGame: game.id, setup: { onboarded: true } }
   let installed = false
   let studioMetadata
   scenario.byMethod[statusRpc] = () => ({

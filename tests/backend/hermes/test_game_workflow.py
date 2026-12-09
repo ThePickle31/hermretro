@@ -6,21 +6,18 @@ Run alone: python -m unittest tests.backend.hermes.test_game_workflow
 
 import json
 import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.hermes import workflow  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import results  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import game_card  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import hooks as library_hooks  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import tools as library_tools  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import studio_profile  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import workflow
+from backend.hermes import host as hermes_host
+from backend.hermes import results
+from backend.library import game_card
+from backend.library import hooks as library_hooks
+from backend.library import tools as library_tools
+from backend.setup import studio_profile
 
 # The steps in their order, as each source names them.
 ORDER = (
@@ -222,7 +219,3 @@ class CardRulesUpFront(unittest.TestCase):
 class StudioSoul(unittest.TestCase):
     def test_profiles_with_the_last_shipped_soul_get_this_one(self):
         self.assertIn("4a5f6954d64a86470419d70d67340d0e0d551aaae10a21bfd24a8d6a241ad1c5", studio_profile.OLDER_SOULS)
-
-
-if __name__ == "__main__":
-    unittest.main()

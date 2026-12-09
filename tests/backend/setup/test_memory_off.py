@@ -59,7 +59,3 @@ class MemoryOff(unittest.TestCase):
             with self.subTest(config=config):
                 self.assertFalse(self.refreshed(config))
         self.assertEqual(self.written, [], "nothing of the user's is rewritten")
-
-
-if __name__ == "__main__":
-    unittest.main()

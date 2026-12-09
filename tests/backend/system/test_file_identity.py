@@ -27,7 +27,3 @@ class FileIdentity(unittest.TestCase):
         self.assertTrue(file_identity.is_inode([56, 7]))
         for value in (None, [7], [56, 7, 8, 9], ["bad", 7], [56, True], "56", (56, 7)):
             self.assertFalse(file_identity.is_inode(value), value)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -8,21 +8,18 @@ import contextlib
 import json
 import os
 import shutil
-import sys
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.broker.broker import Lane  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.lane import Denied  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker import operations_file  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.operations_file import scene_apply_arguments  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import games  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.bare import EngineStub, bare_broker  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, make_project  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker.broker import Lane
+from backend.broker.lane import Denied
+from backend.broker import operations_file
+from backend.broker.operations_file import scene_apply_arguments
+from backend.hermes import host as hermes_host
+from backend.library import games
+from tests.backend.broker.bare import EngineStub, bare_broker
+from tests.support import isolated_home, make_project
 
 OPERATIONS = [{"type": "actor.create", "clientId": "coin", "name": "Coin", "x": 4, "y": 5}]
 
@@ -213,7 +210,3 @@ class BrokerAndGateway(unittest.TestCase):
                 hermes_host.make_tool_handler(ctx, {"name": "scene_apply"})(args, conversation_id="c", session_id="c")
         self.assertEqual(sent[0][1]["scratch_dir"], "/h/cache/scratch")
         self.assertNotIn("scratch_dir", sent[1][1])
-
-
-if __name__ == "__main__":
-    unittest.main()

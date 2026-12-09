@@ -19,15 +19,12 @@ import ast
 import json
 import shutil
 import subprocess
-import sys
 import unittest
 from pathlib import Path
 
+from backend.system.paths import ENGINE_ROOT
+
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-
-from backend.system.paths import ENGINE_ROOT  # noqa: E402 - the repository root goes on sys.path first
-
 WORKER = ENGINE_ROOT / "scripts" / "emulator_worker.py"
 LIMITS = ENGINE_ROOT / "src" / "emulator" / "emulator-limits.js"
 PROTOCOL = ENGINE_ROOT / "src" / "emulator" / "emulator-protocol.js"
@@ -297,7 +294,3 @@ class EmulatorProtocolTests(unittest.TestCase):
         methods = set(self.protocol["WORKER_METHODS"].values())
         self.assertLessEqual(set(self.protocol["OPENING_METHODS"]), methods)
         self.assertLessEqual(set(self.protocol["RECORDING_METHODS"]), methods)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -1,18 +1,18 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.78",
+ "package_version": "2.0.79",
  "distribution_directory_name": "engine",
- "file_count": 431,
+ "file_count": 430,
  "symlink_count": 0,
- "total_bytes": 33098985,
+ "total_bytes": 33056181,
  "suffix_counts": {
   ".js": 245,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
   ".png": 17,
-  ".mjs": 14,
+  ".mjs": 13,
   ".txt": 8,
   "(none)": 7,
   ".yaml": 4,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "186f060845fe6d30c58593a38e9e6ecb2f782dacdd4469607cb9c59244f1f9ab",
+ "aggregate_sha256": "57b19000b3e73df64161a77866e39a16aac5bb6ffa126a4485f92107d99195b8",
  "entries": [
   {
    "path": "LICENSE",
@@ -129,9 +129,9 @@
   {
    "path": "docs/architecture.md",
    "type": "file",
-   "size": 23365,
+   "size": 23233,
    "mode": "0o644",
-   "sha256": "6e7edee5bff936837aeb673084a8291be2ab71328d8139db740e5499ad45e0a8"
+   "sha256": "57361f6b23a639b5a11a2ae871dff6ce2fd5e5bdd3cb92acec4d25e34dce0bf3"
   },
   {
    "path": "docs/chromatic-device-testing.md",
@@ -178,9 +178,9 @@
   {
    "path": "docs/setup.md",
    "type": "file",
-   "size": 15726,
+   "size": 15148,
    "mode": "0o644",
-   "sha256": "b78271aaee2c34e8073e25164347e0a9b36a4cc9f08aefe62610f027873ab6e4"
+   "sha256": "ac1c3bd421ab07df7cdc2f48bab95147ed61b1431760a113347071489598d240"
   },
   {
    "path": "docs/stepped-playtesting.md",
@@ -199,9 +199,9 @@
   {
    "path": "docs/windows-setup.md",
    "type": "file",
-   "size": 4654,
+   "size": 4635,
    "mode": "0o644",
-   "sha256": "917480cc1bf2ea49ff2949ed6ad103c0ab54fbef47e51a1cc4209e9c072adca3"
+   "sha256": "ca2aedcbc60512db72a3e6aa41267694fb14156515b3a60521a9626d8d0f837f"
   },
   {
    "path": "examples/SAMPLE-PROVENANCE.json",
@@ -1018,16 +1018,16 @@
   {
    "path": "package.json",
    "type": "file",
-   "size": 2864,
+   "size": 2831,
    "mode": "0o644",
-   "sha256": "2367b7c1c5eb7919f3476c76e70ac09467155e20366f291397d29856d8c5bd00"
+   "sha256": "3e9b05dd8ad8e038790016e836fdfa08ae179ca8c0d416a3e3eb26aea45c13b9"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
    "type": "file",
-   "size": 36090,
+   "size": 32823,
    "mode": "0o644",
-   "sha256": "325bd75c1657146db80e904b78ac5a7ac6254507e2337c00577eeffcc1ff8ee5"
+   "sha256": "387de764208402c97543fe04ea03ee39f84d1179bd8d678a08f6fe240d6878db"
   },
   {
    "path": "scripts/chromatic.mjs",
@@ -1046,9 +1046,9 @@
   {
    "path": "scripts/dependency-doctor.mjs",
    "type": "file",
-   "size": 40981,
+   "size": 40023,
    "mode": "0o644",
-   "sha256": "d80487e32c9fdca4ef980616574564c0dbcf1477770587c24ec97ec7d0c48a17"
+   "sha256": "82debca0a038d16f40c353505f9ce0910c8ed90562ac75cb41aa7927def5f1ee"
   },
   {
    "path": "scripts/doctor.mjs",
@@ -1088,9 +1088,9 @@
   {
    "path": "scripts/setup-compiler.mjs",
    "type": "file",
-   "size": 67931,
+   "size": 66793,
    "mode": "0o644",
-   "sha256": "4bd815fc6bc015cb8b2f461bd63e8b55cafb62d22bca9a06cda86c423e733650"
+   "sha256": "1144b4ab14398eb171376a6b35bed1690802520d3f8cd877e1fdb967b5dbb19a"
   },
   {
    "path": "scripts/setup-compiler.sh",
@@ -1128,18 +1128,11 @@
    "sha256": "fb354444af5f7cceeed20ec70c643aaa4a52004c691246035a2ce5e6c50fc0de"
   },
   {
-   "path": "scripts/setup-runtime.mjs",
-   "type": "file",
-   "size": 33366,
-   "mode": "0o644",
-   "sha256": "746fa24b99f2df125ad8f8559d9f57784e52b0356f4ade2db9822715993abf4a"
-  },
-  {
    "path": "scripts/setup.mjs",
    "type": "file",
-   "size": 42933,
+   "size": 40574,
    "mode": "0o644",
-   "sha256": "a4738f537fa24a4b306283e614fe75bfc9ee01c9baac225c43771f77b9b02892"
+   "sha256": "bec951bc3e78184cab711cdd4b468c25557b125ce3aa41b402391573dea85a54"
   },
   {
    "path": "scripts/setup.ps1",
@@ -1158,9 +1151,9 @@
   {
    "path": "scripts/start-mcp.mjs",
    "type": "file",
-   "size": 14883,
+   "size": 13929,
    "mode": "0o644",
-   "sha256": "74dc99fc68d3e39457d68597a700b8f443615f607db0dd34c3724901c30d295c"
+   "sha256": "e6c78056f9916d16eaa6a20f44e397f858c6918d9648a9a9066d6c5fd719fb0c"
   },
   {
    "path": "skills/chromatic-deployment/SKILL.md",

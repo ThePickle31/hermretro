@@ -43,7 +43,7 @@ def _answer(handler, *, with_ctx: bool):
                 return bad("The params must be an object.")
             try:
                 return handler(params, ctx) if with_ctx else handler(params)
-            except Exception as error:  # noqa: BLE001 - an RPC answers; the page shows the sentence as it is
+            except Exception as error:  # an RPC answers; the page shows the sentence as it is
                 return jobs.failure(error)
 
         return rpc

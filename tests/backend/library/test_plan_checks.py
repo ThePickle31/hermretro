@@ -1,13 +1,10 @@
 """plan_checks: the open checks of a game's docs/game/TEST-PLAN.md."""
 
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.library import plan_checks  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import plan_checks
 
 PLAN = """# Test plan
 
@@ -99,7 +96,3 @@ class OpenChecks(unittest.TestCase):
         path.parent.mkdir(parents=True)
         path.write_bytes(b"| ID | Then |\n|---|---|\n| T1 | caf\xe9 |\n")
         self.assertEqual(plan_checks.read_plan(self.root).checks, ["T1"])
-
-
-if __name__ == "__main__":
-    unittest.main()

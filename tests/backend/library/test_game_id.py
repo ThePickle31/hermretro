@@ -1,12 +1,8 @@
 """valid_id: a game's id is exactly 12 lower-case hex digits, and nothing else passes."""
 
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.library import valid_id  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import valid_id
 
 
 class GameId(unittest.TestCase):
@@ -25,7 +21,3 @@ class GameId(unittest.TestCase):
     def test_a_non_string_is_refused(self):
         for value in (None, 123456789012, b"0123456789ab", ["0123456789ab"], {"id": "0123456789ab"}):
             self.assertFalse(valid_id(value), value)
-
-
-if __name__ == "__main__":
-    unittest.main()

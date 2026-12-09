@@ -14,8 +14,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "py"))
 
-import unit_home  # noqa: E402 - tools/py/ goes on sys.path first
-import unit_shards  # noqa: E402 - tools/py/ goes on sys.path first
+import unit_home
+import unit_shards
 
 
 class Groups(unittest.TestCase):
@@ -172,7 +172,7 @@ class Reports(unittest.TestCase):
             + "\n(durations < 0.001s were hidden; use -v to show these durations)\nRan 60 tests in 1s\n\n"
             "FAILED (failures=1)\n"
         )
-        failing = lambda cmd, **_kwargs: subprocess.CompletedProcess(cmd, 1, "", stderr)  # noqa: E731 - one-line fake
+        failing = lambda cmd, **_kwargs: subprocess.CompletedProcess(cmd, 1, "", stderr)
         row, failure = unit_shards.run_suite(ROOT, failing, tempfile.gettempdir())
         self.assertEqual(row, "")
         self.assertIn("AssertionError: the reason it failed", failure)
@@ -186,7 +186,7 @@ class Reports(unittest.TestCase):
             "OSError: the reason the server gave no answer\n" + "-" * 40 + "\n"
         )
         stderr = dropped + "ok\n" * 80 + "ERROR: test_fetch (tests.repo.test_x.Case.test_fetch)\nRemoteDisconnected\n"
-        failing = lambda cmd, **_kwargs: subprocess.CompletedProcess(cmd, 1, "", stderr)  # noqa: E731 - one-line fake
+        failing = lambda cmd, **_kwargs: subprocess.CompletedProcess(cmd, 1, "", stderr)
         _row, failure = unit_shards.run_suite(ROOT, failing, tempfile.gettempdir())
         self.assertIn("printed by a server or thread during the run:", failure)
         self.assertIn("OSError: the reason the server gave no answer", failure)
@@ -194,7 +194,7 @@ class Reports(unittest.TestCase):
 
     def test_a_failure_keeps_the_line_a_server_logged_on_dropping_a_connection(self):
         stderr = "hermretro player server: Request timed out: TimeoutError()\n" + "ok\n" * 80 + "ERROR: test_fetch\n"
-        failing = lambda cmd, **_kwargs: subprocess.CompletedProcess(cmd, 1, "", stderr)  # noqa: E731 - one-line fake
+        failing = lambda cmd, **_kwargs: subprocess.CompletedProcess(cmd, 1, "", stderr)
         _row, failure = unit_shards.run_suite(ROOT, failing, tempfile.gettempdir())
         self.assertIn(
             "printed by a server or thread during the run:\nhermretro player server: Request timed out", failure
@@ -290,7 +290,3 @@ class Reports(unittest.TestCase):
         self.assertIn(f"from-home-writer\nwritten by: {home_writer} (from-home-writer)", failure)
         self.assertIn(f"left by: {tmp_writer} (from-tmp-writer)", failure)
         self.assertNotIn(f"written by: {home_writer} (from-home-writer); ", failure)
-
-
-if __name__ == "__main__":
-    unittest.main()

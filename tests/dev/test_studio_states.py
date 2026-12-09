@@ -157,7 +157,3 @@ class Restore(unittest.TestCase):
         with self.assertRaises(studio.StudioError) as raised:
             self.load(rebind=mock.Mock(side_effect=failed))
         self.assertIn("FIX: python tools/dev studio seed", str(raised.exception))
-
-
-if __name__ == "__main__":
-    unittest.main()

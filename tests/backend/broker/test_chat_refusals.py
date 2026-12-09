@@ -8,19 +8,14 @@ Run alone: python -m unittest tests.backend.broker.test_chat_refusals
 
 import json
 import os
-import sys
-import unittest
-from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.broker.broker import Denied  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.lane import canonical_hash  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import install_build  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker import test_installed_chat as shared  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import FakeBrokerClient, make_installed_game  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker.broker import Denied
+from backend.broker.lane import canonical_hash
+from backend.hermes import host
+from backend.library import install_build
+from tests.backend.broker import test_installed_chat as shared
+from tests.support import FakeBrokerClient, make_installed_game
 
 HARDWARE_TOOLS = ("device", "setup", "flash", "play", "device_capture")
 
@@ -128,7 +123,3 @@ class EnginePin(shared.Base):
         self.assertTrue(self.engines[-1].closed)
         self.assertEqual(self.engines[-1].calls, [])
         self.assertEqual(self.broker._live_holds(), {})
-
-
-if __name__ == "__main__":
-    unittest.main()

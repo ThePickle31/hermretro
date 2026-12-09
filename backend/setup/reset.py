@@ -81,7 +81,7 @@ def _game_roots(strict: bool = False) -> list[Path]:
         if library is None or (library / "games.json").is_symlink():
             raise ValueError("the library is a link to another")
         games = Registry(library).load()["games"]
-    except Exception as error:  # noqa: BLE001 - an unreadable library has no games to list
+    except Exception as error:  # an unreadable library has no games to list
         if strict:
             raise Refused("LIBRARY_UNREADABLE", f"The game library could not be read ({error}).") from error
         return []

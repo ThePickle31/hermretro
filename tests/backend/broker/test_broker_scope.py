@@ -2,14 +2,12 @@
 
 import os
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from backend.broker import client  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker import client
 
 
 class BrokerScope(unittest.TestCase):
@@ -80,7 +78,3 @@ class BrokerScope(unittest.TestCase):
             client.spawn_broker(Path(run), "node", deadline=0.05)
         scope.assert_called_once_with(mock.ANY, deadline=0.05)
         popen.assert_not_called()
-
-
-if __name__ == "__main__":
-    unittest.main()

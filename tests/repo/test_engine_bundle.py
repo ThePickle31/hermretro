@@ -350,7 +350,3 @@ class EnginePackagesTests(unittest.TestCase):
             for field in ("dependencies", "optionalDependencies"):
                 tools.extend(f"node_modules/{dependency}" for dependency in pinned[name].get(field, {}))
         self.assertEqual({name for name in pinned if name and name not in engine} - needed, set())
-
-
-if __name__ == "__main__":
-    unittest.main()

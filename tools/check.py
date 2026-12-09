@@ -39,12 +39,12 @@ ROOT = Path(__file__).resolve().parent.parent
 HELPERS = str(Path(__file__).resolve().parent / "py")  # check.py's helpers
 if HELPERS not in sys.path:
     sys.path.insert(0, HELPERS)
-import check_resources  # noqa: E402 - tools/py/ goes on sys.path first
-import dev_toolchain  # noqa: E402 - tools/py/ goes on sys.path first
-import page_summary  # noqa: E402 - tools/py/ goes on sys.path first
-import step_summary  # noqa: E402 - tools/py/ goes on sys.path first
-import unit_shards  # noqa: E402 - tools/py/ goes on sys.path first
-from lint_tools import (  # noqa: E402 - tools/py/ goes on sys.path first
+import check_resources
+import dev_toolchain
+import page_summary
+import step_summary
+import unit_shards
+from lint_tools import (
     LINT_MISSING_TOOLS,
     LINT_SETUP,
     RUFF_CHECK,
@@ -104,8 +104,8 @@ def check_bundle(args) -> str:
         raise Skip(output.splitlines()[-1])
     if result.returncode:
         raise AssertionError(
-            tail(output) + "\nFIX: node tools/bundle/bundle.mjs, then commit desktop/plugin.js, "
-            "player/frame-shim.js and page/app/rpc-names.js with your sources (never edit them by hand)"
+            tail(output) + "\nFIX: node tools/bundle/bundle.mjs, then commit desktop/plugin.js, player/frame-shim.js, "
+            "page/app/rpc-names.js and page/pages/build/workflow.js with your sources (never edit them by hand)"
         )
     return output.splitlines()[-1] if output else "ok"
 
@@ -460,7 +460,7 @@ def acceptance_env(paths) -> tuple[dict, Path]:
 
 def check_acceptance(args) -> str:
     sys.path.insert(0, str(ROOT))
-    from backend.system import paths  # noqa: E402 - the backend decides where setup put the toolchain
+    from backend.system import paths  # the backend decides where setup put the toolchain
 
     env, toolchain = acceptance_env(paths)
     if not toolchain.is_dir():

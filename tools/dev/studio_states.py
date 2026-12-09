@@ -160,8 +160,8 @@ def seed(desktop: Path) -> None:
     studio.clear_state()
     shutil.rmtree(SNAPSHOTS, ignore_errors=True)
     studio.up(desktop)
-    # Onboarding is done and the Chromatic skipped, as after "Start making games".
-    studio.call("storage", key="setup", value={"onboarded": True, "hardwareSkipped": True})
+    # Onboarding is done.
+    studio.call("storage", key="setup", value={"onboarded": True})
     studio.call("reload")
     for name, messages, shows in SEED:
         for message in messages:

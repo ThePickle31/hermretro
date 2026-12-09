@@ -3,7 +3,7 @@ import { Codicon, jsx, jsxs, Tip } from '#sdk'
 import { UpdateChip } from './update/chip.js'
 
 /** Wordmark, one segmented control (always in the same place) and the update chip (only while an update is ready or
- *  running). `pages` are the registry's, in nav order; `nav` ({ page, setupPending, playing }) is what
+ *  running). `pages` are the registry's, in nav order; `nav` ({ page, playing }) is what
  *  their badges read; `update` is shell.pluginUpdate. */
 export function StudioNav({ pages, nav, onGo, onRefresh, viaProfile = null, update = null }) {
   const page = nav.page

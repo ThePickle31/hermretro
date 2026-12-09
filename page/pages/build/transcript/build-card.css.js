@@ -11,7 +11,6 @@ export const BUILD_CARD_CSS = `
 .cs-b-bn { border-radius: 5px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-secondary); flex: none; font: 700 10.5px/1 ${MONO}; padding: 4px 6px; }
 .cs-b-bn.old { color: var(--ui-text-tertiary); }
 .cs-b-bn.bad { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-red) 55%, transparent); color: var(--ui-red); }
-.cs-b-bn.live { box-shadow: inset 0 0 0 1px var(--ui-accent); color: var(--ui-accent); }
 .cs-b-bc-unfinished { border-radius: 5px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-yellow) 45%, transparent); color: var(--ui-yellow); flex: none; font-size: 11px; font-weight: 600; padding: 2px 6px; }
 .cs-b-bc-unfinished-why .cs-eyebrow { color: var(--ui-yellow); }
 .cs-b-bc-note { color: var(--ui-text-secondary); font-size: 12.5px; line-height: 1.45; margin: 0; }
@@ -41,7 +40,7 @@ export const BUILD_CARD_CSS = `
 .cs-b-ba-side img, .cs-b-ba-side .cs-b-spr { height: 100%; image-rendering: pixelated; max-height: 100%; max-width: 100%; object-fit: contain; width: auto; }
 .cs-b-ba-cap { color: var(--ui-text-secondary); font-size: 12px; }
 .cs-b-ba-arrow { color: var(--ui-text-quaternary); flex: none; font-size: 15px; }
-.cs-b-ba-side.now + .cs-button, .cs-b-ba-side.now + button { margin-left: 8px; }
+.cs-b-ba-side.now + button { margin-left: 8px; }
 .cs-b-replay { align-items: center; display: flex; flex-wrap: wrap; gap: 16px; max-width: 565px; }
 .cs-b-replay .cs-b-th { aspect-ratio: 160 / 144; height: auto; max-width: 100%; padding: 0; width: 160px; }
 .cs-b-replay .cs-b-th img { image-rendering: pixelated; object-fit: contain; }

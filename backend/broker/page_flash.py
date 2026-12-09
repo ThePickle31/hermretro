@@ -90,7 +90,7 @@ class PageFlashMixin(FlashFollowMixin):
         if engine is not None:
             try:
                 engine.close()
-            except Exception as error:  # noqa: BLE001 - recorded; a stopping broker closes everything it can
+            except Exception as error:  # recorded; a stopping broker closes everything it can
                 self.trace(event="page_worker_close_failed", error=f"{type(error).__name__}: {error}"[:200])
 
     # -- the control op ------------------------------------------------------------------------------
@@ -285,7 +285,7 @@ class PageFlashMixin(FlashFollowMixin):
         if engine is not None:
             try:
                 engine.close()
-            except Exception as error:  # noqa: BLE001 - recorded; the worker is kept below if it lives on
+            except Exception as error:  # recorded; the worker is kept below if it lives on
                 self.trace(event="page_worker_close_failed", error=f"{type(error).__name__}: {error}"[:200])
             if not _still_running(engine):
                 with self.page_lock:

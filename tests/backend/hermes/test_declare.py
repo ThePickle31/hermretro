@@ -1,13 +1,9 @@
 """backend/hermes/declare.py: features declare RPCs, tools and hooks; several features' hooks on one name chain."""
 
-import sys
 import unittest
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.features import FEATURES  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import declare  # noqa: E402 - the repository root goes on sys.path first
+from backend.features import FEATURES
+from backend.hermes import declare
 
 
 class Declarations(unittest.TestCase):
@@ -43,7 +39,3 @@ class Declarations(unittest.TestCase):
         found = declare.collect("backend", FEATURES)
         owners = [function.__module__ for name, function, _ctx in found.hooks if name == "pre_tool_call"]
         self.assertLess(owners.index("backend.hermes.host"), owners.index("backend.setup.hooks"))
-
-
-if __name__ == "__main__":
-    unittest.main()

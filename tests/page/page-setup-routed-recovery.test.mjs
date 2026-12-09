@@ -16,7 +16,7 @@ await runScenario(async ({ act, answered, check, click, complete, doctor, dom, m
     const opens = []
     let statusReply = complete
     scenario.connectionId = route.connectionId
-    scenario.storage = { page: 'setup', setup: { hardwareSkipped: true, onboarded: true } }
+    scenario.storage = { page: 'setup', setup: { onboarded: true } }
     scenario.routes = [route]
     scenario.doctor = answered(doctor([]))
     scenario.requestProfileHook = (target, method, params) => {

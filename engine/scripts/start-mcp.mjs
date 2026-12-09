@@ -30,8 +30,8 @@ import {
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const packageManifestBytes = 1024 * 1024;
-const packagedSetupGuidance =
-  "From a trusted compiled package, use scripts/setup.sh (macOS/Linux) or scripts/setup.ps1 (Windows) to run doctor, then plan with a new owned --root. Only explicitly authorized apply may prepare a replacement; plugin installation and activation remain separate.";
+const bundledRuntimeGuidance =
+  "The engine is bundled: check the engine installation, or point GB_STUDIO_RUNTIME_ROOT at a valid bundled engine.";
 const unsafeLauncherVariables = new Set([
   "BASH_ENV",
   "ENV",
@@ -159,25 +159,12 @@ function resolvePreparedRuntime(candidate) {
     }
 
     // A cached plugin can intentionally link dist/ to a prepared checkout.
-    // Node resolves imports from the real server location, so validate the SDK
-    // beside that exact runtime instead of borrowing an unrelated installation.
     const serverPath = realpathSync(candidateServerPath);
     const runtimeRoot = realpathSync(path.resolve(path.dirname(serverPath), ".."));
     const manifestPath = path.join(runtimeRoot, "package.json");
-    if (existsSync(manifestPath) && JSON.parse(readFileSync(manifestPath, "utf8")).bundledMcp === true) {
-      return { runtimeRoot, serverPath };
-    }
-    const sdkPath = path.join(runtimeRoot, "node_modules", "@modelcontextprotocol", "sdk");
-    if (!statSync(sdkPath).isDirectory()) {
-      return undefined;
-    }
-    const resolvedSdk = realpathSync(sdkPath);
-    const relativeSdk = path.relative(runtimeRoot, resolvedSdk);
-    if (relativeSdk === ".." || relativeSdk.startsWith(`..${path.sep}`) || path.isAbsolute(relativeSdk)) {
-      return undefined;
-    }
-
-    return { runtimeRoot, serverPath };
+    return existsSync(manifestPath) && JSON.parse(readFileSync(manifestPath, "utf8")).bundledMcp === true
+      ? { runtimeRoot, serverPath }
+      : undefined;
   } catch {
     return undefined;
   }
@@ -319,7 +306,7 @@ function startMcpLauncher() {
     const selection = requestedRuntimeRoot ? "the explicitly configured runtime" : "this installed plugin";
     console.error(
       `hermretro engine could not find a prepared runtime for ${selection}. ` +
-        `${packagedSetupGuidance} ` +
+        `${bundledRuntimeGuidance} ` +
         `Inspected: ${candidateRoot}`,
     );
     process.exitCode = 1;
@@ -329,9 +316,6 @@ function startMcpLauncher() {
   const { runtimeRoot, serverPath } = preparedRuntime;
   verifyLauncherPlatform(runtimeRoot);
   const localToolchainPath = path.join(runtimeRoot, ".local");
-  const bundled =
-    existsSync(path.join(runtimeRoot, "package.json")) &&
-    JSON.parse(readFileSync(path.join(runtimeRoot, "package.json"), "utf8")).bundledMcp === true;
   const home = readEnvironment(process.env, platform === "win32" ? "USERPROFILE" : "HOME", platform) || os.homedir();
   const dataRoot =
     platform === "darwin"
@@ -342,7 +326,7 @@ function startMcpLauncher() {
   const setupRoot =
     readEnvironment(process.env, "GB_STUDIO_SETUP_ROOT", platform) || path.join(dataRoot, "modretro-chromatic");
   if (!path.isAbsolute(setupRoot)) throw new Error("The dependency setup root must be absolute.");
-  let defaultToolchainRoot = bundled ? path.join(setupRoot, "toolchain") : runtimeRoot;
+  let defaultToolchainRoot = path.join(setupRoot, "toolchain");
   if (existsSync(localToolchainPath)) {
     const resolvedLocal = realpathSync(localToolchainPath);
     if (!statSync(resolvedLocal).isDirectory() || path.basename(resolvedLocal).toLowerCase() !== ".local") {

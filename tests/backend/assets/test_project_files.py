@@ -72,7 +72,3 @@ class ProjectImages(unittest.TestCase):
         finally:
             os.chdir(previous)
         self.assertEqual(found, expected)
-
-
-if __name__ == "__main__":
-    unittest.main()

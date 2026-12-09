@@ -6,19 +6,15 @@ import hashlib
 import os
 import shutil
 import struct
-import sys
 import unittest
 import urllib.request
 import zlib
 from pathlib import Path
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
-from backend import player  # noqa: E402 - the repository root goes on sys.path first
-from backend.benchmark import batches, deletions, results, store  # noqa: E402 - as above
-from tests.support import isolated_home  # noqa: E402 - as above
+from backend import player
+from backend.benchmark import batches, deletions, results, store
+from tests.support import isolated_home
 
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
 SOL = {"provider": "openai-codex", "model": "gpt-6.1-sol"}
@@ -252,7 +248,3 @@ class Results(unittest.TestCase):
         self.assertEqual(
             results.cover(self.id, self.first), "data:image/png;base64," + base64.b64encode(cover_png()).decode()
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

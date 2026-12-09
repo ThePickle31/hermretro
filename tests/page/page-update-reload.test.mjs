@@ -28,7 +28,7 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, chec
     answered({ ...status(), plugin: { version: '1.2.3', installed_in: installedIn }, restart_needed: true })
   const fresh = async ({ busy = [], installedIn } = {}) => {
     await act(async () => { root.render(null) })
-    scenario.storage = { setup: { onboarded: true, hardwareSkipped: true }, page: 'games' }
+    scenario.storage = { setup: { onboarded: true }, page: 'games' }
     scenario.status = stale(installedIn); scenario.doctor = answered(doctor([])); scenario.install = installAnswer({ state: 'idle' })
     scenario['update-busy'] = answered(busy)
     log.length = 0; reconciled.length = 0
@@ -49,7 +49,7 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, chec
   // The page the app loads next opens on the new version.
   const marker = scenario.storage.update
   await act(async () => { root.render(null) })
-  scenario.storage = { setup: { onboarded: true, hardwareSkipped: true }, page: 'games', update: marker }
+  scenario.storage = { setup: { onboarded: true }, page: 'games', update: marker }
   scenario.status = answered({ ...status(), plugin: { version: '1.2.4', installed_in: { profile: 'default', linked: false } } })
   await render(); await settle(40)
   check('the reloaded page opens the dialog on the new version', () => { assert.match(dialog(), /You’re on 1\.2\.4/) })
@@ -139,7 +139,7 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, chec
     return method === 'session.active_list' ? { sessions: [] } : { ok: true, gateway_reloaded: true, restart_required: false }
   }
   await act(async () => { root.render(null) })
-  scenario.storage = { setup: { onboarded: true, hardwareSkipped: true }, page: 'games' }
+  scenario.storage = { setup: { onboarded: true }, page: 'games' }
   scenario.status = answered(elsewhere); log.length = 0
   await render(); await settle(40)
   check('each step goes to its profile', () => {

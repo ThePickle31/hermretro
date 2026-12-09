@@ -73,7 +73,3 @@ class StalePlayer(unittest.TestCase):
             "chromatic_present_game",
         ):
             self.assertIn(phrase, payload["nextStep"])
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -17,11 +17,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.broker import client, server  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.broker import Broker  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker import client, server
+from backend.broker.broker import Broker
+from backend.system import paths
 
 POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
 NEW_BUILD = "new-build-on-disk"
@@ -192,7 +190,3 @@ class FingerprintOfTheLoadedBuild(unittest.TestCase):
             with client.ensure_broker(self.state, wait=5) as connection:
                 self.assertEqual(connection.hello["broker_generation"], old.broker.generation)
         spawn.assert_not_called()
-
-
-if __name__ == "__main__":
-    unittest.main()

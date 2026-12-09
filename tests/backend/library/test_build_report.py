@@ -1,22 +1,19 @@
 """chromatic_build_report: the Build page's build card, checked all-or-nothing and handed back."""
 
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.hermes import contracts  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import workflow  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.assets import versions as host_assets  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import hooks as library_hooks  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import report_plan, report_tools  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import games, plan_checks, tool_args  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import contracts
+from backend.hermes import workflow
+from backend.hermes import host as hermes_host
+from backend.assets import versions as host_assets
+from backend.library import hooks as library_hooks
+from backend.library import report_plan, report_tools
+from backend.library import games, plan_checks, tool_args
+from tests.support import isolated_home
 
 GOOD = {
     "title": "  Robin in the sky ",
@@ -368,7 +365,3 @@ class BuildReport(unittest.TestCase):
             self.assertIn(
                 "chromatic_build_report", library_hooks.build_context(session_id="s", is_first_turn=True)["context"]
             )
-
-
-if __name__ == "__main__":
-    unittest.main()

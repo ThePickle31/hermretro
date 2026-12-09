@@ -1,7 +1,6 @@
 // Pieces every page uses: head, footer and a button for async actions.
 import { Button, Codicon, jsx, jsxs, Tip, useState } from '#sdk'
 import { ExternalLink, LINKS } from './links.js'
-import { Lede } from './text.js'
 
 export function Footer({ ctx }) {
   return jsxs('footer', {
@@ -23,17 +22,13 @@ export function Footer({ ctx }) {
   })
 }
 
-export function PageHead({ number, label, title, lede, children }) {
+export function PageHead({ title, children }) {
   return jsxs('div', {
     className: 'cs-page-head',
     children: [
-      jsxs('div', {
+      jsx('div', {
         className: 'cs-col',
-        children: [
-          label ? jsxs('p', { className: 'cs-eyebrow', children: [jsx('span', { className: 'cs-accent', children: number }), label] }) : null,
-          jsx('h2', { className: 'cs-word cs-title', children: title }),
-          lede ? jsx(Lede, { children: lede }) : null
-        ]
+        children: jsx('h2', { className: 'cs-word cs-title', children: title })
       }),
       children ? jsx('div', { className: 'cs-row', children }) : null
     ]

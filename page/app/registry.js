@@ -3,8 +3,7 @@
 //   id, label           its nav segment (`id` is also what `go(id)` and the remembered page use)
 //   Page({ shell })     what it shows; `shell` is the data and actions every page shares (app/studio-page.js)
 //   tabs                instead of (or beside) Page: [{ id, label, Page, ...the fields below }], a tab bar
-//   Badge({ nav })      a small mark on its nav segment (Setup's dot, the Emulator's live dot);
-//                       nav = { page, setupPending, playing }
+//   Badge({ nav })      a small mark on its nav segment (the Emulator's live dot); nav = { page, playing }
 //   pad                 'flush' or 'build': its own padding, without the footer
 //   BelowPlayer({ shell }) what follows the shell's one player on this page (needs pad)
 //   OverPlayer({ shell })  what lies over the foot of the shell's player on this page

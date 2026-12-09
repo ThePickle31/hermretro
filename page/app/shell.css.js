@@ -19,9 +19,8 @@ export const SHELL_CSS = `
 .cs-seg button:hover { background: var(--ui-bg-quaternary); color: var(--ui-text-primary); }
 .cs-seg button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 .cs-seg button[aria-current] { background: var(--ui-accent); box-shadow: none; color: var(--ui-bg-editor); }
-.cs-seg .pip { background: var(--ui-yellow); height: 6px; width: 6px; }
 .cs-seg .live { background: var(--ui-green); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-green) 25%, transparent); height: 6px; width: 6px; }
-.cs-seg button[aria-current] .pip, .cs-seg button[aria-current] .live { background: var(--ui-bg-editor); box-shadow: none; }
+.cs-seg button[aria-current] .live { background: var(--ui-bg-editor); box-shadow: none; }
 .cs-top-start { align-items: center; display: flex; min-width: 0; }
 .cs-top-end { display: flex; justify-content: flex-end; justify-self: end; }
 .cs-pad { display: flex; flex: 1; flex-direction: column; gap: 28px; isolation: isolate; padding: 26px clamp(16px, 3.5cqi, 64px) 36px; position: relative; }
@@ -46,8 +45,6 @@ export const SHELL_CSS = `
   mask: var(--cs-hermes) center top / contain no-repeat, linear-gradient(currentColor 0 74%, transparent); mask-composite: intersect; }
 .cs-page-head { align-items: end; display: grid; gap: 16px 28px; grid-template-columns: minmax(0, 1fr) auto; }
 .cs-page-head > .cs-col { gap: 12px; }
-.cs-key { box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-tertiary); font: 700 10px ${MONO}; padding: 2px 5px; }
-.cs-note { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
 /* a page's tab bar (app/page-view.js), for pages that declare tabs */
 .cs-tabs { border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; gap: 4px; margin-top: -10px; }
 .cs-tabs button { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ui-text-tertiary); cursor: pointer; font: 700 10.5px/1 ${MONO}; letter-spacing: .12em; padding: 8px 12px; text-transform: uppercase; }

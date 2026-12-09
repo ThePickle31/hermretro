@@ -128,7 +128,3 @@ class BrokerImports(unittest.TestCase):
         loaded = done.stdout.split()
         self.assertIn("backend.broker.server", loaded)
         self.assertEqual([name for name in loaded if name.startswith("backend.hermes")], [])
-
-
-if __name__ == "__main__":
-    unittest.main()

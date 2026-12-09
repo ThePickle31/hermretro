@@ -4,24 +4,21 @@ import errno
 import json
 import os
 import sqlite3
-import sys
 import threading
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend import benchmark  # noqa: E402 - the repository root goes on sys.path first
-from backend.benchmark import batches as benchmark_batches  # noqa: E402 - the repository root goes on sys.path first
-from backend.benchmark import reset as benchmark_reset  # noqa: E402 - the repository root goes on sys.path first
-from backend.benchmark import store as benchmark_store  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import install_locks  # noqa: E402 - the repository root goes on sys.path first
-from backend.library.games import VERSION  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import reset, reset_rpcs, studio_profile  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import FakeBrokerClient, isolated_home  # noqa: E402 - the repository root goes on sys.path first
+from backend import benchmark
+from backend.benchmark import batches as benchmark_batches
+from backend.benchmark import reset as benchmark_reset
+from backend.benchmark import store as benchmark_store
+from backend.hermes import host as hermes_host
+from backend.library import install_locks
+from backend.library.games import VERSION
+from backend.setup import reset, reset_rpcs, studio_profile
+from backend.system import paths
+from tests.support import FakeBrokerClient, isolated_home
 
 
 def write(path: Path, size: int = 10) -> Path:
@@ -41,7 +38,7 @@ def in_thread(step):
     def run():
         try:
             done.append(("answer", step()))
-        except Exception as error:  # noqa: BLE001 - raised again on the test's thread
+        except Exception as error:  # raised again on the test's thread
             done.append(("error", error))
 
     thread = threading.Thread(target=run)
@@ -588,7 +585,3 @@ class Reset(unittest.TestCase):
             self.assertTrue(rpc({"part": "stop"})["ok"])
             self.assertTrue(rpc({"part": "history"})["ok"])
         self.assertFalse((self.data / "snapshots").exists())
-
-
-if __name__ == "__main__":
-    unittest.main()

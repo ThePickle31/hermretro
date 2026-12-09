@@ -10,16 +10,13 @@ Run alone: python -m unittest tests.repo.test_doc_links
 """
 
 import re
-import sys
 import unittest
 from pathlib import Path
 
+from tests.repo.markdown import split_code_spans, without_fences
+from tests.repo.test_layout import files
+
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-
-from tests.repo.markdown import split_code_spans, without_fences  # noqa: E402 - the repository root goes on the path first
-from tests.repo.test_layout import files  # noqa: E402 - the repository root goes on sys.path first
-
 SKIPPED = ("engine/", "tools/npm/", "desktop/", "player/")  # vendored or generated
 SELF = "tests/repo/test_doc_links.py"  # its examples of broken pointers
 SOURCES = (".md", ".py", ".js", ".mjs")
@@ -158,7 +155,3 @@ class DocLinks(unittest.TestCase):
         self.assertEqual(headings("# `` `x` `` tips\n"), ["`x` tips"])
         self.assertEqual(headings("# ``a`b`` and `c` d\n"), ["a`b and c d"])
         self.assertEqual(headings("# A \\`not_code\\` b\n"), ["A \\`not_code\\` b"])
-
-
-if __name__ == "__main__":
-    unittest.main()

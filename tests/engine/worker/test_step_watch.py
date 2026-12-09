@@ -265,7 +265,3 @@ class StepWatchTests(unittest.TestCase):
             with self.subTest(label), self.assertRaises(worker_module.RequestValidationError):
                 self.play(game, inputs(([], 10)), watch)
             self.assertEqual(game.frame_count, 0, label)
-
-
-if __name__ == "__main__":
-    unittest.main()

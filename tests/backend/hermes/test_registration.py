@@ -209,7 +209,3 @@ class Registration(unittest.TestCase):
     def test_plugin_development_can_opt_every_profile_in(self):
         calls = self.register("studio-dev", {"HERMRETRO_EVERY_PROFILE": "1"})
         self.assertEqual(len(calls["tool"]), len(DECLARED_TOOLS))
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -38,7 +38,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I leaves the script's folder out
 
-from clean_install_check import work_parent  # noqa: E402 - the script's folder goes on sys.path first
+from clean_install_check import work_parent
 
 # Two picks on different providers (neither the throwaway profile's default) so a route swap cannot pass.
 PICKS = (
@@ -294,7 +294,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     try:
         import hermes_cli.gateway_client  # noqa: F401 - only proves this Python imports Hermes
-    except Exception as error:  # noqa: BLE001 - every import failure is reported with its text
+    except Exception as error:
         print(f"this Python ({sys.executable}) cannot import Hermes: {type(error).__name__}: {error}", file=sys.stderr)
         print(IMPORT_FIX, file=sys.stderr)
         return 1
@@ -316,7 +316,7 @@ def main(argv: list[str] | None = None) -> int:
         (home / "config.yaml").write_text(CONFIG)
         try:
             answers = canonical(base)
-        except Exception as error:  # noqa: BLE001 - reported with its text
+        except Exception as error:
             found.append(f"canonical gateway: {type(error).__name__}: {error}")
         else:
             shown.append(evidence("canonical gateway", answers))

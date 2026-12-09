@@ -4,7 +4,6 @@ import errno
 import os
 import threading
 import time
-import unittest
 import zipfile
 from pathlib import Path
 from unittest import mock
@@ -363,7 +362,3 @@ class ReviewStage(Base):
             install_stage.start_cleanup()
             self.assertTrue(swept.wait(5), "studio startup did not sweep the cache")
         self.assertEqual(self.archives(), [])
-
-
-if __name__ == "__main__":
-    unittest.main()
