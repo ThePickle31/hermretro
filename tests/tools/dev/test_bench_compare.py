@@ -7,9 +7,9 @@ from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from tests.dev.test_bench import PROMPT, CliFixture
+from tests.tools.dev.test_bench import PROMPT, CliFixture
 
-TOP = Path(__file__).resolve().parents[2]
+TOP = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 
 import bench

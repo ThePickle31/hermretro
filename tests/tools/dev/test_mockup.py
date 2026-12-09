@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-TOP = Path(__file__).resolve().parents[2]
+TOP = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 _spec = importlib.util.spec_from_file_location("mockup", TOP / "tools" / "dev" / "mockup.py")
 mockup = importlib.util.module_from_spec(_spec)

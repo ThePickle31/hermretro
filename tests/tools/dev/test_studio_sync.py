@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-TOP = Path(__file__).resolve().parents[2]
+TOP = Path(__file__).resolve().parents[3]
 _spec = importlib.util.spec_from_file_location("studio_sync", TOP / "tools" / "dev" / "studio_sync.py")
 studio_sync = importlib.util.module_from_spec(_spec)
 sys.modules["studio_sync"] = studio_sync
