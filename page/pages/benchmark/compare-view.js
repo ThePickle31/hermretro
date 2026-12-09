@@ -55,7 +55,7 @@ export function CompareView({ target, store, ids, catalog, marks, onBack }) {
   const rows = useMemo(() => modelRows(batches ?? []), [batches])
   const labels = useMemo(() => runLabels(rows.map(row => row.run), catalog), [rows, catalog])
   const problem = read.data?.error || read.error?.message
-  const back = jsx('div', { className: 'cs-bm-top', children: jsx(Button, { onClick: onBack, size: 'sm', variant: 'ghost', children: '‹ Benchmark' }) }, 'top')
+  const back = jsx('div', { className: 'cs-bm-top', children: jsx(Button, { onClick: onBack, size: 'sm', variant: 'ghost', children: '‹ All batches' }) }, 'top')
 
   if (!batches) {
     return [back, problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: problem }, 'note') : jsx(Working, { quiet: true, children: 'Reading the batches…' }, 'wait')]

@@ -78,8 +78,8 @@ await runScenario(async helpers => {
   await mount(page)
   await settle()
   await tab('Benchmark')
-  await until('the batches are listed', () => Boolean(document.querySelector('.cs-bm-history button')))
-  await click('Rooftop', document.querySelector('.cs-bm-history'))
+  await until('the batches are listed', () => Boolean(document.querySelector('.cs-bm-shelf button')))
+  await click('Rooftop', document.querySelector('.cs-bm-shelf'))
   await until('the batch is open', () => Boolean(view()?.querySelector('.cs-cart')))
   await openRun(1)
 

@@ -1,15 +1,13 @@
 // Running the setup: Run starts a batch (the prompt on each chosen model, one after another) and the page opens it.
 import { Button, Codicon, jsx, jsxs } from '#sdk'
 import { RPC_BENCHMARK_RUN_START } from '#app/rpc.js'
-import { useStoreChange } from './use-store-change.js'
 
-/** `draft` is what the boxes hold now (draft.js); `state` the `benchmark` answer, for its store and saved prompts;
- *  `runs` is `{ ready, running, requestFor(asked), started(batch), refresh() }`: whether the batches were read and
+/** `draft` is what the box holds now (draft.js); `state` the `benchmark` answer, for its saved prompts; `change` asks
+ *  the store (use-store-change.js); `runs` is `{ ready, running, requestFor(asked), started(batch), refresh() }`: whether the batches were read and
  *  one runs, the id a start carries (the page's, so it outlives this box: the same start asked again, its answer
  *  lost, carries the same id and makes no second batch, and a changed one a new id), and what to tell the page when
  *  a batch starts or is refused. */
-export function RunBox({ target, state, draft, reread, runs }) {
-  const change = useStoreChange({ call: target.call, store: state.store, reread })
+export function RunBox({ state, draft, change, runs }) {
   const saved = state.prompts.find(prompt => prompt.id === draft.prompt && prompt.text === draft.text)
 
   const run = async () => {
@@ -30,13 +28,9 @@ export function RunBox({ target, state, draft, reread, runs }) {
     }
   }
 
-  return [
-    jsxs(Button, {
-      disabled: change.busy || runs.running || !runs.ready || !draft.text.trim() || !draft.models.length,
-      onClick: run,
-      size: 'sm',
-      children: [jsx(Codicon, { name: 'play', size: 12 }), 'Run']
-    }, 'run'),
-    change.problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: change.problem }, 'problem') : null
-  ]
+  return jsxs(Button, {
+    disabled: change.busy || runs.running || !runs.ready || !draft.text.trim() || !draft.models.length,
+    onClick: run,
+    children: [jsx(Codicon, { name: 'play', size: 13 }), 'Run']
+  })
 }

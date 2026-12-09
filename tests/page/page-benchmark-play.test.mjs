@@ -51,8 +51,8 @@ await runScenario(async helpers => {
   await mount(page)
   await settle()
   await tab('Benchmark')
-  await until('the batches are listed', () => Boolean(document.querySelector('.cs-bm-history button')))
-  await click('Bolt Bounce', document.querySelector('.cs-bm-history'))
+  await until('the batches are listed', () => Boolean(document.querySelector('.cs-bm-shelf button')))
+  await click('Bolt Bounce', document.querySelector('.cs-bm-shelf'))
   await until('the batch is open', () => Boolean(view()))
   check('Play is offered only under a run whose game can be played', () => {
     assert.deepEqual([...view().querySelectorAll('.cs-bm-board .cs-bm-row:not(.head)')].map(row => plays(row).length), [1, 0])

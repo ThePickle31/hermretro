@@ -10,6 +10,7 @@ export const BENCHMARK_PAGE = {
   id: 'benchmark',
   label: 'Benchmark',
   Page: Benchmark,
+  pad: 'flush',
   css: [BENCHMARK_CSS, SETUP_CSS, BOARD_CSS, RUN_CSS],
   flag: 'benchmark'
 }

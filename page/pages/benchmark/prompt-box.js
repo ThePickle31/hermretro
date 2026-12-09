@@ -1,16 +1,15 @@
 // The prompt box: the text to benchmark, the saved prompts to start from, and saving the text as one of them.
 import { jsx, jsxs } from '#sdk'
 import { RPC_BENCHMARK_PROMPT_DELETE, RPC_BENCHMARK_PROMPT_SAVE } from '#app/rpc.js'
-import { SavedBar } from './saved-bar.js'
-import { useStoreChange } from './use-store-change.js'
+import { SavedMenu } from './saved-menu.js'
 
 // The backend's own limit (backend/benchmark/store.py): the box stops at it, so a save is not refused for size.
 export const PROMPT_MAX_CHARACTERS = 8000
 
-/** `kept` is the page's draft (draft.js) and `draft` what it holds now; `show({ prompts })` puts a new list on the page. */
-export function PromptBox({ state, kept, draft, call, reread, show }) {
+/** `kept` is the page's draft (draft.js) and `draft` what it holds now; `change` asks the store (use-store-change.js);
+ *  `show({ prompts })` puts a new list on the page. */
+export function PromptBox({ state, kept, draft, change, show }) {
   const { prompts } = state
-  const change = useStoreChange({ call, store: state.store, reread })
   const chosen = prompts.find(prompt => prompt.id === draft.prompt) ?? null
 
   const save = async (name, id) => {
@@ -52,7 +51,7 @@ export function PromptBox({ state, kept, draft, call, reread, show }) {
   return jsxs('div', {
     className: 'cs-bm-prompt',
     children: [
-      jsx(SavedBar, {
+      jsx(SavedMenu, {
         busy: change.busy,
         changed: chosen?.text !== draft.text,
         chosen,
@@ -60,7 +59,6 @@ export function PromptBox({ state, kept, draft, call, reread, show }) {
         onChoose: choose,
         onDelete: remove,
         onSave: save,
-        problem: change.problem || draft.problem,
         savable: Boolean(draft.text.trim()),
         what: 'prompt'
       }),
@@ -69,7 +67,6 @@ export function PromptBox({ state, kept, draft, call, reread, show }) {
         maxLength: PROMPT_MAX_CHARACTERS,
         onChange: event => kept.change({ text: event.target.value }),
         placeholder: 'Describe the game to make',
-        rows: 6,
         value: draft.text
       })
     ]

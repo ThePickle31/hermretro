@@ -39,11 +39,26 @@ await runScenario(async helpers => {
   }
   const clock = holdTimers(500)
   const box = () => document.querySelector('.cs-bm-prompt textarea')
-  const picker = () => document.querySelector('.cs-bm-prompt select')
-  const listed = () => [...picker().options].map(option => option.textContent)
-  const choose = async value => {
-    picker().value = value
-    await act(async () => { picker().dispatchEvent(new dom.window.Event('change', { bubbles: true })) })
+  const saved = () => document.querySelector('.cs-bm-prompt .cs-bm-name')
+  const menu = () => document.querySelector('.cs-bm-prompt .cs-bm-menu')
+  const chosen = () => saved().textContent
+  const press = async node => { await act(async () => { node.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) }) }
+  const open = async () => { if (!menu()) await press(saved()) }
+  const shut = async () => { if (menu()) await press(saved()) }
+  const choices = () => [...menu().querySelectorAll('[role="menuitemradio"]')]
+  const listed = async () => {
+    await open()
+    const names = choices().map(node => node.textContent)
+    await shut()
+    return names
+  }
+  const choose = async name => {
+    await open()
+    await press(choices().find(node => node.textContent === name))
+  }
+  const pick = async label => {
+    await open()
+    await click(label, menu())
   }
 
   const studio = await mount(page)
@@ -62,12 +77,15 @@ await runScenario(async helpers => {
 
   await tab('Benchmark')
   await settle()
+  check('the name opens nothing until pressed', () => { assert.ok(!menu()) })
+  await open()
   check('the box starts from the remembered setup: its prompt chosen, its text as left', () => {
     assert.equal(box().value, 'Make a racing game with drifting.')
-    assert.equal(picker().value, racer.id)
-    assert.deepEqual(listed(), ['Unsaved prompt', 'Racer'])
-    assert.ok(button('Save changes') && !button('Save changes').disabled && button('Delete'))
+    assert.equal(chosen(), 'Racer')
+    assert.deepEqual(choices().map(node => [node.textContent, node.getAttribute('aria-checked')]), [['Racer', 'true'], ['Unsaved prompt', 'false']])
+    assert.ok(button('Save changes') && !button('Save changes').disabled && button('Save as new') && button('Delete'))
   })
+  await shut()
   await clock.fire()
   check('nothing is saved before an edit', () => { assert.deepEqual(sent.setup, []) })
 
@@ -78,17 +96,21 @@ await runScenario(async helpers => {
     assert.deepEqual(sent.setup, [{ store: 'store-1', prompt: racer.id, text: 'Make a racing game with drifting and boosts.' }])
   })
 
-  await click('Save changes')
+  await pick('Save changes')
   await settle()
-  check('Save changes replaces the chosen prompt under its name', () => {
+  check('Save changes replaces the chosen prompt under its name, and the menu closes', () => {
     assert.deepEqual(sent.save, [{ store: 'store-1', id: racer.id, name: 'Racer', text: 'Make a racing game with drifting and boosts.' }])
-    assert.ok(button('Save changes').disabled, 'nothing left to save')
+    assert.ok(!menu())
   })
+  await open()
+  check('nothing is left to save', () => { assert.ok(button('Save changes').disabled) })
 
-  await choose('')
+  await choose('Unsaved prompt')
   await typeInto(box(), 'Make a fishing game.')
-  await click('Save prompt')
-  const name = () => document.querySelector('.cs-bm-bar input')
+  await open()
+  check('with no prompt chosen only a new one can be saved', () => { assert.ok(!button('Save changes') && !button('Delete') && button('Save as new')) })
+  await pick('Save as new')
+  const name = () => document.querySelector('.cs-bm-naming input')
   await typeInto(name(), 'Racer')
   await click('Save')
   await settle()
@@ -105,21 +127,22 @@ await runScenario(async helpers => {
   await clock.fire()
   check('a new prompt is saved by name and becomes the chosen one, and what was typed meanwhile stays', () => {
     assert.deepEqual(sent.save.at(-1), { store: 'store-1', id: null, name: 'Fishing', text: 'Make a fishing game.' })
-    assert.equal(picker().value, 'b'.repeat(16))
-    assert.ok(!name(), 'the name field is gone')
+    assert.equal(chosen(), 'Fishing')
+    assert.ok(!menu(), 'the menu is gone')
     assert.equal(box().value, 'Make a fishing game. With a boat.')
     assert.deepEqual(sent.setup.at(-1), { store: 'store-1', prompt: 'b'.repeat(16), text: 'Make a fishing game. With a boat.' })
   })
 
-  await choose(racer.id)
+  await choose('Racer')
   check('choosing a saved prompt puts its text in the box', () => { assert.equal(box().value, 'Make a racing game with drifting and boosts.') })
-  await click('Delete')
+  await pick('Delete')
   await settle()
+  const afterDelete = await listed()
   check('Delete removes the prompt and keeps its text in the box, unsaved', () => {
     assert.deepEqual(sent.remove, [{ store: 'store-1', id: racer.id }])
-    assert.equal(picker().value, '')
+    assert.equal(chosen(), 'Unsaved prompt')
     assert.equal(box().value, 'Make a racing game with drifting and boosts.')
-    assert.deepEqual(listed(), ['Unsaved prompt', 'Fishing'])
+    assert.deepEqual(afterDelete, ['Fishing', 'Unsaved prompt'])
   })
 
   sent.setup.length = 0
@@ -130,15 +153,17 @@ await runScenario(async helpers => {
     assert.deepEqual(sent.setup, [{ store: 'store-1', prompt: null, text: 'Make a puzzle game.' }])
   })
   await tab('Benchmark')
+  const onReturn = await listed()
   check('back on the page the box is as it was left and the list as it now is, before the store is read again', () => {
     assert.equal(box().value, 'Make a puzzle game.')
-    assert.deepEqual(listed(), ['Unsaved prompt', 'Fishing'])
+    assert.deepEqual(onReturn, ['Fishing', 'Unsaved prompt'])
   })
   backend.prompts = [...backend.prompts, { id: 'c'.repeat(16), name: 'Elsewhere', text: 'Saved from another page.', updated: 3 }]
   await tab('Games')
   await tab('Benchmark')
   await settle()
-  check('a read of the same store shows the prompts it now holds', () => { assert.deepEqual(listed(), ['Unsaved prompt', 'Fishing', 'Elsewhere']) })
+  const afterRead = await listed()
+  check('a read of the same store shows the prompts it now holds', () => { assert.deepEqual(afterRead, ['Fishing', 'Elsewhere', 'Unsaved prompt']) })
 
   const working = setupAnswer
   setupAnswer = () => { throw new Error('gateway away') }
@@ -166,22 +191,23 @@ await runScenario(async helpers => {
     assert.equal(backend.setup.text, 'Make a tower game.')
   })
 
-  await choose('')
+  await choose('Unsaved prompt')
   await typeInto(box(), 'Make a game with two boats.')
-  await click('Save prompt')
+  await pick('Save as new')
   await typeInto(name(), 'Boats')
   held = 'next'
   await click('Save')
   await tab('Games')
   await tab('Benchmark')
-  await choose('c'.repeat(16))
-  await choose('')
+  await choose('Elsewhere')
+  await choose('Unsaved prompt')
   await act(async () => { held() })
   await settle()
+  const afterLateSave = await listed()
   check('a save that answers after another choice was made, here of no prompt, leaves that choice', () => {
-    assert.equal(picker().value, '')
+    assert.equal(chosen(), 'Unsaved prompt')
     assert.equal(box().value, 'Saved from another page.')
-    assert.ok(listed().includes('Boats'), 'the saved prompt is still listed')
+    assert.ok(afterLateSave.includes('Boats'), 'the saved prompt is still listed')
   })
 
   let lose = null

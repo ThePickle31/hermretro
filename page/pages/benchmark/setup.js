@@ -1,11 +1,13 @@
-// What a benchmark is set up with: the prompt and the models, both from one draft (draft.js) that is saved as the
-// owner goes.
+// What a benchmark is set up with, in one box: the prompt, the models, the effort and Run, from one draft (draft.js)
+// that is saved as the owner goes.
 import { jsx, jsxs, useEffect, useValue } from '#sdk'
 import { useCatalog } from './catalog.js'
 import { draftFor } from './draft.js'
+import { EffortMenu } from './effort-menu.js'
 import { ModelsBox } from './models-box.js'
 import { PromptBox } from './prompt-box.js'
 import { RunBox } from './run-box.js'
+import { useStoreChange } from './use-store-change.js'
 
 /** `state` is a `benchmark` answer; `target` the backend it came from (target.js); `show(patch)` puts a new list of
  *  prompts or lineups on the page; `reread` reads the store again; `runs` is what the page knows of the batches
@@ -14,7 +16,10 @@ export function Setup({ ctx, target, state, reread, show, runs }) {
   const kept = draftFor(target.key, state)
   const draft = useValue(kept)
   const catalog = useCatalog(target)
-  const shared = { call: target.call, draft, kept, reread, show, state }
+  const store = { call: target.call, reread, store: state.store }
+  const saving = useStoreChange(store)
+  const starting = useStoreChange(store)
+  const problem = saving.problem || draft.problem || starting.problem
 
   // Every render: the app's profile can change under a page that stays, and the earlier call is then refused.
   useEffect(() => kept.reach(target.call, reread))
@@ -26,11 +31,24 @@ export function Setup({ ctx, target, state, reread, show, runs }) {
   // keep them: the models wait for the gateway that can.
   const models = 'models' in state.setup
 
-  return jsxs('div', {
-    className: 'cs-bm-box',
-    children: [
-      jsx(PromptBox, shared, 'prompt'),
-      models ? jsx(ModelsBox, { ...shared, catalog, ctx, run: jsx(RunBox, { draft, reread, runs, state, target }, 'run'), target }, 'models') : null
-    ]
-  })
+  return [
+    jsxs('div', {
+      className: 'cs-bm-box',
+      children: [
+        jsx(PromptBox, { change: saving, draft, kept, show, state }, 'prompt'),
+        models
+          ? jsxs('div', {
+              className: 'cs-bm-foot',
+              children: [
+                jsx(ModelsBox, { call: target.call, catalog, ctx, draft, kept, reread, show, state, target }, 'models'),
+                jsx(EffortMenu, { effort: draft.effort, onChange: effort => kept.change({ effort }) }, 'effort'),
+                jsx('span', { className: 'cs-bm-grow' }, 'grow'),
+                jsx(RunBox, { change: starting, draft, runs, state }, 'run')
+              ]
+            }, 'foot')
+          : null
+      ]
+    }, 'box'),
+    problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: problem }, 'problem') : null
+  ]
 }
