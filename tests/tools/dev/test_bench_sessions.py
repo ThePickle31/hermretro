@@ -3,12 +3,12 @@ import sys
 from pathlib import Path
 from unittest import mock
 
-TOP = Path(__file__).resolve().parents[2]
+TOP = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 
 import bench
 import bench_sessions
-from tests.dev.test_bench import OLD_ROM, SESSION, CliFixture, Fixture, built, replayed
+from tests.tools.dev.test_bench import OLD_ROM, SESSION, CliFixture, Fixture, built, replayed
 
 
 class SnapshotTest(CliFixture):

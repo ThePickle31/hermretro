@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-TOP = Path(__file__).resolve().parents[2]
+TOP = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 _spec = importlib.util.spec_from_file_location("studio", TOP / "tools" / "dev" / "studio.py")
 studio = importlib.util.module_from_spec(_spec)
