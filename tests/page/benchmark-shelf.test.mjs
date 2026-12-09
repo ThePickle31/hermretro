@@ -32,9 +32,17 @@ test('a row of All batches keeps room for its title whatever its cartridges need
 })
 
 test('a menu is never wider than the page, and a long name wraps in it', () => {
-  const style = styled('<div class="cs-bm-menu"><button role="menuitemradio"></button></div>')
+  const style = styled('<div class="cs-bm-menu"><div class="cs-bm-choices"><button role="menuitemradio"></button></div></div>')
 
   assert.equal(style('.cs-bm-menu').getPropertyValue('max-width'), 'min(380px, calc(100cqi - 64px))')
   assert.equal(style('.cs-bm-menu button').getPropertyValue('overflow-wrap'), 'anywhere')
   assert.notEqual(style('.cs-bm-menu button').getPropertyValue('white-space'), 'nowrap')
+})
+
+test('only the saved ones scroll in a menu, so its actions and a refusal stay in view', () => {
+  const style = styled('<div class="cs-bm-menu"><div class="cs-bm-choices"></div></div>')
+
+  assert.equal(style('.cs-bm-choices').getPropertyValue('overflow-y'), 'auto')
+  assert.equal(style('.cs-bm-choices').getPropertyValue('max-height'), '204px')
+  assert.equal(style('.cs-bm-menu').getPropertyValue('overflow-y'), 'visible')
 })

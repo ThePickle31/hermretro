@@ -10,7 +10,7 @@ export const SAVED_NAME_MAX_CHARACTERS = 80
 /** `what` is the thing in lower case ("prompt"); `items` are `{ id, name }`; `chosen` the item the box started from,
  *  or null; `savable` whether the box holds something to save; `changed` whether it differs from `chosen`. `onSave(name, id)`
  *  (`id` null for a new one under a typed name, else the chosen one's) and `onDelete()` resolve to whether the store kept
- *  the change; `problem` is its refusal, said in the menu until it closes (`onClosed`); `off` turns the whole menu off. */
+ *  the change; `problem` is its refusal, said in the menu that asked until it closes (`onClosed`); `off` turns the whole menu off. */
 export function SavedMenu({ what, items, chosen, savable, changed, busy, problem, off = false, onChoose, onSave, onDelete, onClosed }) {
   const pop = usePop()
   const [naming, setNaming] = useState(null) // the name being typed for a new one, else null
@@ -26,12 +26,17 @@ export function SavedMenu({ what, items, chosen, savable, changed, busy, problem
   }, [pop.open])
 
   // Bound to what the owner started: a typed name always makes a new one, Save changes replaces the chosen one.
-  const closeIfKept = async change => {
-    if (await change) {
+  const answered = async change => {
+    const stillOpen = pop.opening()
+    const kept = await change
+
+    if (!stillOpen()) {
+      onClosed()
+    } else if (kept) {
       pop.close()
     }
   }
-  const save = (name, id) => void closeIfKept(onSave(name, id))
+  const save = (name, id) => void answered(onSave(name, id))
   const choose = id => {
     pop.close()
     onChoose(id)
@@ -42,7 +47,7 @@ export function SavedMenu({ what, items, chosen, savable, changed, busy, problem
     ? [
         chosen ? action('Save changes', stopped || !savable || !changed, () => save(chosen.name, chosen.id)) : null,
         action('Save as new', stopped || !savable, () => setNaming('')),
-        chosen ? action('Delete', stopped, () => void closeIfKept(onDelete())) : null
+        chosen ? action('Delete', stopped, () => void answered(onDelete())) : null
       ]
     : jsxs('div', {
         className: 'cs-bm-naming',
@@ -84,8 +89,13 @@ export function SavedMenu({ what, items, chosen, savable, changed, busy, problem
             onKeyDown: menuKeys,
             role: 'menu',
             children: [
-              ...items.map(item => jsx(MenuChoice, { disabled: stopped, on: item.id === chosen?.id, onClick: () => choose(item.id), children: item.name }, item.id)),
-              jsx(MenuChoice, { disabled: stopped, on: !chosen, onClick: () => choose(null), children: unsaved }, 'none'),
+              jsxs('div', {
+                className: 'cs-bm-choices',
+                children: [
+                  ...items.map(item => jsx(MenuChoice, { disabled: stopped, on: item.id === chosen?.id, onClick: () => choose(item.id), children: item.name }, item.id)),
+                  jsx(MenuChoice, { disabled: stopped, on: !chosen, onClick: () => choose(null), children: unsaved }, 'none')
+                ]
+              }, 'choices'),
               jsx('hr', {}, 'rule'),
               actions,
               problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: problem }, 'problem') : null

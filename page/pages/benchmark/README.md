@@ -11,7 +11,7 @@ saved lineups' menu and Done, the chips in the order picked, and `model-panel.js
 saved menus are `saved-menu.js`: a button named for the chosen one (Unsaved prompt, Unsaved lineup) that opens the
 saved ones to choose from, then Save changes (with one chosen), Save as new (which asks for a name in the menu) and
 Delete; a change asked by a click goes through `use-store-change.js`, and a save or a delete the store refused is
-said in the menu, which stays open (a name being typed stays too) and forgets the refusal when it closes. The
+said in the menu that asked, under its actions (only the saved ones scroll), which stays open (a name being typed stays too) and forgets the refusal when it closes; an answer that comes after the menu was closed moves no focus and says nothing. The
 effort's menu lists the Build page's efforts. A menu (`pop.js`) closes on Escape, a press outside it or focus leaving
 it, the arrow keys move through it, and a choice or Escape puts focus back on its button; it is never wider than the
 page, and a long name wraps in it. A draft that could not be saved and a Run that was refused are each a line under

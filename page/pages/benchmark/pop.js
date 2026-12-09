@@ -6,6 +6,7 @@ export const MENU_ITEM = '[role^=menuitem]'
 export function usePop() {
   const [open, setOpen] = useState(false)
   const root = useRef(null)
+  const closings = useRef(0)
   const close = () => {
     setOpen(false)
     root.current?.querySelector('button')?.focus()
@@ -40,13 +41,20 @@ export function usePop() {
     node.addEventListener('focusout', left)
 
     return () => {
+      closings.current += 1
       window.removeEventListener('pointerdown', away, true)
       window.removeEventListener('keydown', escape, true)
       node.removeEventListener('focusout', left)
     }
   }, [open])
 
-  return { open, root, toggle: () => setOpen(!open), close }
+  const opening = () => {
+    const now = closings.current
+
+    return () => closings.current === now
+  }
+
+  return { open, root, toggle: () => setOpen(!open), close, opening }
 }
 
 export const menuKeys = event => (event.target.matches(MENU_ITEM) ? moveFocus(event, event.currentTarget, MENU_ITEM) : null)

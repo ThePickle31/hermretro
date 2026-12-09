@@ -28,7 +28,8 @@ export const SETUP_CSS = `
 .cs-bm-marks i { align-items: center; background: var(--ui-bg-elevated); border-radius: 50%; box-shadow: 0 0 0 2px var(--ui-bg-quaternary); display: inline-flex; height: 26px; justify-content: center; width: 26px; }
 .cs-bm-marks i + i { margin-left: -7px; }
 .cs-bm-marks .cs-bm-chip-mark { height: 15px; min-width: 15px; }
-.cs-bm-menu { ${SOLID} border: 1px solid var(--ui-stroke-secondary); border-radius: 14px; box-shadow: 0 18px 50px color-mix(in srgb, black 45%, transparent); display: flex; flex-direction: column; left: 0; max-height: 340px; max-width: min(380px, calc(100cqi - 64px)); min-width: 230px; overflow-y: auto; padding: 6px; position: absolute; top: calc(100% + 6px); z-index: 5; }
+.cs-bm-menu { ${SOLID} border: 1px solid var(--ui-stroke-secondary); border-radius: 14px; box-shadow: 0 18px 50px color-mix(in srgb, black 45%, transparent); display: flex; flex-direction: column; left: 0; max-width: min(380px, calc(100cqi - 64px)); min-width: 230px; padding: 6px; position: absolute; top: calc(100% + 6px); z-index: 5; }
+.cs-bm-choices { display: flex; flex-direction: column; max-height: 204px; overflow-y: auto; }
 .cs-bm-menu.up { bottom: calc(100% + 6px); min-width: 170px; top: auto; }
 .cs-bm-menu button[role^='menuitem'] { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 9px; color: var(--ui-text-primary); cursor: pointer; display: flex; flex: none; font: inherit; font-size: 13.5px; gap: 8px; min-height: 34px; overflow-wrap: anywhere; padding: 6px 12px 6px 8px; text-align: left; }
 .cs-bm-menu button[role^='menuitem']:hover:not(:disabled), .cs-bm-menu button[role^='menuitem']:focus-visible { background: var(--cs-bm-soft); outline: none; }

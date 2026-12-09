@@ -128,18 +128,35 @@ await runScenario(async helpers => {
   })
   await act(async () => { name().dispatchEvent(new dom.window.FocusEvent('focusout', { bubbles: true, relatedTarget: box() })) })
   check('focus that leaves the menu closes it', () => assert.ok(!menu()))
+  const away = async () => {
+    await act(async () => {
+      box().dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true }))
+      box().focus()
+    })
+  }
+  await pick('Save as new')
+  await typeInto(name(), 'Racer')
+  held = 'next'
+  await click('Save')
+  await away()
+  await act(async () => { held() })
+  await settle()
+  await open()
+  check('a refusal that comes after its menu was closed is not said in the next one', () => assert.ok(!menu().querySelector('[role="alert"]')))
   await pick('Save as new')
   await typeInto(name(), 'Fishing')
   held = 'next'
   await click('Save')
+  await away()
   await typeInto(box(), 'Make a fishing game. With a boat.')
   await act(async () => { held() })
   await settle()
   await clock.fire()
-  check('a new prompt is saved by name and becomes the chosen one, and what was typed meanwhile stays', () => {
+  check('a new prompt saved after its menu was closed becomes the chosen one, and what was typed meanwhile stays', () => {
     assert.deepEqual(sent.save.at(-1), { store: 'store-1', id: null, name: 'Fishing', text: 'Make a fishing game.' })
     assert.equal(chosen(), 'Fishing')
     assert.ok(!menu(), 'the menu is gone')
+    assert.ok(document.activeElement === box(), 'focus stays where the owner went on typing')
     assert.equal(box().value, 'Make a fishing game. With a boat.')
     assert.deepEqual(sent.setup.at(-1), { store: 'store-1', prompt: 'b'.repeat(16), text: 'Make a fishing game. With a boat.' })
   })
@@ -161,7 +178,7 @@ await runScenario(async helpers => {
   await settle()
   const afterDelete = await listed()
   check('Delete removes the prompt and keeps its text in the box, unsaved', () => {
-    assert.deepEqual(sent.remove.at(-1), { store: 'store-1', id: racer.id })
+    assert.deepEqual(sent.remove, [{ store: 'store-1', id: racer.id }, { store: 'store-1', id: racer.id }])
     assert.ok(!menu(), 'the menu is gone')
     assert.equal(chosen(), 'Unsaved prompt')
     assert.equal(box().value, 'Make a racing game with drifting and boosts.')
