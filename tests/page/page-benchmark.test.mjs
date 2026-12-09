@@ -119,6 +119,11 @@ await runScenario(async helpers => {
     assert.equal(menu().querySelector('[role="alert"]').textContent, 'Another prompt is already called Racer.')
     assert.equal(name().value, 'Racer')
   })
+  check('only the saved ones are in the part that scrolls: the name field and the refusal stay under it', () => {
+    const scrolled = menu().querySelector('.cs-bm-choices')
+    assert.equal(scrolled.querySelectorAll('[role="menuitemradio"]').length, choices().length)
+    assert.ok(!scrolled.contains(name()) && !scrolled.contains(menu().querySelector('[role="alert"]')))
+  })
   await act(async () => { box().dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true })) })
   check('a press outside closes the menu', () => assert.ok(!menu()))
   await pick('Save as new')
@@ -147,18 +152,28 @@ await runScenario(async helpers => {
   await typeInto(name(), 'Fishing')
   held = 'next'
   await click('Save')
-  await away()
   await typeInto(box(), 'Make a fishing game. With a boat.')
   await act(async () => { held() })
   await settle()
   await clock.fire()
-  check('a new prompt saved after its menu was closed becomes the chosen one, and what was typed meanwhile stays', () => {
+  check('a new prompt is saved by name and becomes the chosen one, and what was typed meanwhile stays', () => {
     assert.deepEqual(sent.save.at(-1), { store: 'store-1', id: null, name: 'Fishing', text: 'Make a fishing game.' })
     assert.equal(chosen(), 'Fishing')
     assert.ok(!menu(), 'the menu is gone')
-    assert.ok(document.activeElement === box(), 'focus stays where the owner went on typing')
+    assert.ok(document.activeElement === saved(), 'focus is on the button')
     assert.equal(box().value, 'Make a fishing game. With a boat.')
     assert.deepEqual(sent.setup.at(-1), { store: 'store-1', prompt: 'b'.repeat(16), text: 'Make a fishing game. With a boat.' })
+  })
+  await open()
+  held = 'next'
+  await click('Save changes', menu())
+  await away()
+  await act(async () => { held() })
+  await settle()
+  check('a save answered after its menu was closed is kept, and focus stays where the owner went', () => {
+    assert.deepEqual(sent.save.at(-1), { store: 'store-1', id: 'b'.repeat(16), name: 'Fishing', text: 'Make a fishing game. With a boat.' })
+    assert.ok(!menu())
+    assert.ok(document.activeElement === box(), 'focus is in the prompt')
   })
 
   await choose('Racer')
@@ -169,8 +184,10 @@ await runScenario(async helpers => {
   backend.busy = true
   await pick('Delete')
   await settle()
-  check('a refused delete says why in the menu and keeps the prompt', () => {
+  check('a refused delete says why in the menu, under its actions, and keeps the prompt', () => {
     assert.equal(menu().querySelector('[role="alert"]').textContent, 'The saved prompts could not be changed.')
+    assert.ok(!menu().querySelector('.cs-bm-choices [role="menuitem"], .cs-bm-choices [role="alert"]'))
+    assert.equal(menu().querySelectorAll('[role="menuitem"]').length, 3)
     assert.equal(chosen(), 'Racer')
   })
   backend.busy = false
