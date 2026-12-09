@@ -26,7 +26,7 @@ await runScenario(async ({ act, scenario, render, check, hides, answered, comple
   const switchConnection = id => act(async () => { scenario.connectionId = id })
 
   scenario.queryClient = client
-  scenario.storage = { page: 'setup', setup: { hardwareSkipped: true, onboarded: true } }
+  scenario.storage = { page: 'setup', setup: { onboarded: true } }
   scenario.connectionId = 'first'
   scenario.focusedSessionId = null
   scenario.status = read

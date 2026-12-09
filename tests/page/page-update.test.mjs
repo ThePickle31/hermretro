@@ -35,7 +35,7 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
   dom.window.hermesDesktop = { reconcileDesktopPlugins: async () => { reconciled.push(true); return [] } }
   const fresh = async (storage = {}) => {
     await act(async () => { root.render(null) })
-    scenario.storage = { setup: { onboarded: true, hardwareSkipped: true }, page: 'games', ...storage }
+    scenario.storage = { setup: { onboarded: true }, page: 'games', ...storage }
     scenario.status = answered(base()); scenario.doctor = answered(doctor([])); scenario.install = installAnswer({ state: 'idle' })
     scenario.notices.length = 0; calls.length = 0; reconciled.length = 0
     await render()
@@ -91,7 +91,7 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
     return { ok: true, gateway_reloaded: true }
   }
   await act(async () => { root.render(null) })
-  scenario.storage = { setup: { onboarded: true, hardwareSkipped: true }, page: 'games' }
+  scenario.storage = { setup: { onboarded: true }, page: 'games' }
   scenario.status = answered(elsewhere); calls.length = 0; reconciled.length = 0
   await render()
   await openChip(); await click('Update', scrim()); await settle(40)
@@ -239,7 +239,7 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
   // A linked development checkout: Hermes does not update it, so there is no check and no chip.
   await act(async () => { root.render(null) })
   scenario['plugin-update'] = undefined
-  scenario.storage = { setup: { onboarded: true, hardwareSkipped: true }, page: 'setup' }
+  scenario.storage = { setup: { onboarded: true }, page: 'setup' }
   scenario.status = answered(base({ plugin: { version: '1.2.3', installed_in: { profile: null, linked: true } } }))
   scenario.doctor = answered(doctor([]))
   await render()

@@ -1,7 +1,7 @@
-// Setup steps for a physical Chromatic, and the choice between it and the emulator.
+// Setup steps for a physical Chromatic.
 import { Button, Codicon, host, jsx, jsxs } from '#sdk'
 import { AGENT_SETTINGS_HREF } from '#app/ids.js'
-import { Chip } from '#shared/ui/glyph.js'
+import { Chip } from '#shared/ui/chip.js'
 import { ExternalLink, LINKS } from '#shared/ui/links.js'
 import { PromptBlock } from '#app/prompt-block.js'
 import { Facts, Lede, Small } from '#shared/ui/text.js'
@@ -153,79 +153,6 @@ export function HardwareBody({ step }) {
           variant: on ? 'outline' : 'default',
           children: [jsx(Codicon, { name: 'settings-gear', size: 14 }), 'Open plugin settings']
         })
-      })
-    ]
-  })
-}
-
-/** Between the game steps and the Chromatic ones: everything needed for the emulator is done,
- *  and a physical Chromatic is optional. */
-export function HardwareChoice({ steps, update }) {
-  const remaining = steps.filter(step => step.hardware && step.state !== 'done').length
-
-  return jsxs('section', {
-    'aria-live': 'polite',
-    className: 'cs-stage',
-    children: [
-      jsxs('div', {
-        className: 'cs-stage',
-        style: { display: 'contents' },
-        children: [
-          jsxs('div', {
-            className: 'cs-stage-head',
-            children: [
-              jsxs('p', {
-                className: 'cs-eyebrow',
-                children: [jsx('span', { className: 'cs-accent', children: 'Steps 1–2 done' }), jsx('span', { children: 'The emulator is ready' })]
-              }),
-              jsx('h2', { className: 'cs-word cs-title', children: 'Ready to make games' })
-            ]
-          }),
-          jsx(Lede, {
-            children:
-              'Hermes can now create, build and playtest your games, and you play them on the Emulator page, with sound. A physical Chromatic is optional: set it up now, or any time later.'
-          }),
-          jsxs('div', {
-            className: 'cs-choice',
-            children: [
-              jsxs('div', {
-                children: [
-                  jsx('p', { className: 'cs-eyebrow', children: 'Emulator' }),
-                  jsx('h3', { children: 'Start making games' }),
-                  jsx(Small, { children: 'Build and play everything inside Hermes. Nothing else to install.' }),
-                  jsx('div', {
-                    className: 'cs-actions',
-                    children: jsxs(Button, {
-                      onClick: () => update({ hardwareSkipped: true, hardwareWanted: false }),
-                      size: 'sm',
-                      variant: 'default',
-                      children: ['Start making games', jsx(Codicon, { name: 'arrow-right', size: 14 })]
-                    })
-                  })
-                ]
-              }),
-              jsxs('div', {
-                children: [
-                  jsx('p', { className: 'cs-eyebrow', children: 'ModRetro Chromatic' }),
-                  jsx('h3', { children: 'I have a Chromatic' }),
-                  jsx(Small, {
-                    children: `${remaining} more ${remaining === 1 ? 'step' : 'steps'} to stream your games to the handheld and write them to a cartridge: firmware, Developer Mode, ModRetro's device software and hardware tools.`
-                  }),
-                  jsx('div', {
-                    className: 'cs-actions',
-                    children: jsx(Button, {
-                      onClick: () => update({ hardwareSkipped: false, hardwareWanted: true }),
-                      size: 'sm',
-                      variant: 'outline',
-                      children: 'Set up my Chromatic'
-                    })
-                  })
-                ]
-              })
-            ]
-          }),
-          jsx('span', { className: 'cs-faint', children: 'You can change this any time: the Chromatic steps stay in the setup list.' })
-        ]
       })
     ]
   })

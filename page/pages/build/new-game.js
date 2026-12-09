@@ -1,5 +1,5 @@
 // The New Game screen.
-import { Codicon, jsx, jsxs, useEffect, useLayoutEffect, useRef, useValue } from '#sdk'
+import { Codicon, jsx, jsxs, useLayoutEffect, useRef, useValue } from '#sdk'
 import { ProviderNotice } from './composer/provider-notice.js'
 import { clearNewGameDraft, editNewGameDraft, NEW_GAME_DRAFT, NEW_GAME_STARTING } from './new-game-draft.js'
 
@@ -9,14 +9,10 @@ const NEW_GAME_MODES = [
   { id: 'plan', title: 'Plan first', text: 'Start a project for the brief, backlog and test plan. Approve the brief before authoring begins.', ends: 'Ends with a plan to review' }
 ]
 
-// The last handoff the box took focus for: once each, not on every later visit.
-let focusedSeq = 0
-
 /** New Game: one centred composer (the Build page's own) and two choices under it, each saying what it does.
  *  No name field: the agent names the project when it creates it. The platformer background (page/backgrounds/) plays behind
- *  it and takes no part in the form. The idea and the choice are a kept draft (new-game-draft.js): onboarding's
- *  first idea arrives here unsent, and leaving the page keeps what was typed. `onStart` answers true once the
- *  conversation has the idea; only then is the draft cleared. */
+ *  it and takes no part in the form. The idea and the choice are a kept draft (new-game-draft.js): leaving the page
+ *  keeps what was typed. `onStart` answers true once the conversation has the idea; only then is the draft cleared. */
 export function BuildNewGame({ onStart, picker = null, updating = false }) {
   const draft = useValue(NEW_GAME_DRAFT)
   const idea = draft.idea
@@ -25,17 +21,6 @@ export function BuildNewGame({ onStart, picker = null, updating = false }) {
   const setMode = value => editNewGameDraft({ plan: value === 'plan' })
   const busy = useValue(NEW_GAME_STARTING)
   const box = useRef(null)
-
-  // A handed-over idea (onboarding): the box gets focus with the cursor after it, ready to send or edit.
-  useEffect(() => {
-    const element = box.current
-
-    if (draft.seq && draft.seq !== focusedSeq && element) {
-      focusedSeq = draft.seq
-      element.focus?.()
-      element.setSelectionRange?.(element.value.length, element.value.length)
-    }
-  }, [draft.seq])
 
   useLayoutEffect(() => {
     const element = box.current

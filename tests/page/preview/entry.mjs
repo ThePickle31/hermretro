@@ -236,7 +236,7 @@ function buildScenario(label, live, history = HISTORY) {
   const asking = live === 'ask'
   return {
     label,
-    status: answered({ ...status(), via_profile: 'hermretro' }), doctor: answered(doctor(true)), storage: { onboarded: true, hardwareSkipped: true }, player: playerAt,
+    status: answered({ ...status(), via_profile: 'hermretro' }), doctor: answered(doctor(true)), storage: { onboarded: true }, player: playerAt,
     // Comet Drift has its Build conversation (the backend's binding); a New Game is still being set up.
     games: answered({
       games: GAMES.map((game, index) => (index === 0 ? { ...game, session: { storedId: 'st-comet', thisProfile: true, exists: true } } : game)),
@@ -278,7 +278,7 @@ export const SCENARIOS = {
     games: library(),
     player: playerAt
   },
-  emuonly: { label: 'Studio (emulator only)', status: answered(status()), doctor: answered(doctor(true)), storage: { onboarded: true, hardwareSkipped: true }, games: library(), player: playerAt },
+  emuonly: { label: 'Studio (emulator only)', status: answered(status()), doctor: answered(doctor(true)), storage: { onboarded: true }, games: library(), player: playerAt },
   rebuilt: {
     label: 'Rebuilt',
     status: answered(status({ hardware_enabled: true, deps: { device_cli: cli('installed') } })),
@@ -287,7 +287,7 @@ export const SCENARIOS = {
     games: library([{ ...GAMES[0], rom: { ...GAMES[0].rom, sha256: 'new' } }, ...GAMES.slice(1)]),
     player: playerAt
   },
-  empty: { label: 'No games', status: answered(status()), doctor: answered(doctor(true)), storage: { onboarded: true, hardwareSkipped: true }, games: library([]), player: demoPlayer },
+  empty: { label: 'No games', status: answered(status()), doctor: answered(doctor(true)), storage: { onboarded: true }, games: library([]), player: demoPlayer },
   build: buildScenario('Build (working)', 'working'),
   buildplay: buildScenario('Build (ready to play)', 'done'),
   buildask: buildScenario('Build (question)', 'ask'),
@@ -295,7 +295,7 @@ export const SCENARIOS = {
   buildcards: buildScenario('Build (build cards)', null, CARDS_HISTORY),
   buildnew: {
     label: 'Build (new game)',
-    status: answered(status()), doctor: answered(doctor(true)), storage: { onboarded: true, hardwareSkipped: true }, player: playerAt,
+    status: answered(status()), doctor: answered(doctor(true)), storage: { onboarded: true }, player: playerAt,
     // Three games with a Build conversation and a New Game being set up: the shelf under the form.
     games: answered({
       games: GAMES.map((game, index) => ([0, 1, 4].includes(index) ? { ...game, updatedAt: t - index * 3600, session: { storedId: `st-${game.id}`, thisProfile: true, exists: true } } : game)),
@@ -304,7 +304,7 @@ export const SCENARIOS = {
     }),
     extra: { buildSelected: 'new' }
   },
-  old: { label: 'Old backend', status: answered(status()), doctor: answered(doctor(true)), storage: { onboarded: true, hardwareSkipped: true }, games: notLoaded, player: notLoaded }
+  old: { label: 'Old backend', status: answered(status()), doctor: answered(doctor(true)), storage: { onboarded: true }, games: notLoaded, player: notLoaded }
 }
 
 const params = new URLSearchParams(location.search)

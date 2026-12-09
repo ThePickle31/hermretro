@@ -264,7 +264,7 @@ test('pages read only shell fields the real shell provides, and pageShell() matc
   const probe = pageOf('games')
   const original = probe.Page
   const seen = []
-  const storage = { page: 'games', setup: { onboarded: true, onboardStarted: true, hardwareSkipped: true } }
+  const storage = { page: 'games', setup: { onboarded: true, onboardStarted: true } }
   const real = { storage: { get: (key, fallback) => storage[key] ?? fallback, set: (key, value) => { storage[key] = value } }, os: {} }
 
   scenario.status = answered({ ok: true, via_profile: 'hermretro', hardware_enabled: false, project: null, plugin: { version: '9' }, node: { ok: true }, engine: { present: true, verified: true },

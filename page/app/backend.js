@@ -98,8 +98,8 @@ async function callDiscoveredBackend(owner, discovery, current, method, params, 
   } catch (error) {
     if (!describeRequestError(error).notLoaded || !current()) throw error
 
-    // Asking every profile is not free: do it on open and on Refresh (Setup's Check everything again,
-    // the not-running panel), then only now and again.
+    // Asking every profile is not free: do it on open and on Refresh (the not-running panel), then only now and
+    // again.
     if (!discovery.selection?.route) {
       await discoverFallback(owner, discovery, current, previous)
       if (!current()) throw error

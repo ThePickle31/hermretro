@@ -38,7 +38,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   scenario.byMethod[statusRpc] = () => complete
   scenario.appProfile = 'hermretro'
   scenario.connectionId = 'gateway-a'
-  scenario.storage = { page: 'emulator', emulatorGame: game.id, setup: { hardwareSkipped: true, onboarded: true } }
+  scenario.storage = { page: 'emulator', emulatorGame: game.id, setup: { onboarded: true } }
   scenario.doctor = answered(doctor([]))
   scenario.gameBuildStatus = answered({ ok: true, game })
   scenario.status = statusFailed()

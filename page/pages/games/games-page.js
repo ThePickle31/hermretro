@@ -32,7 +32,7 @@ function DeviceStrip({ hardwareOn, onSetUpDevice }) {
 
 /** Install on Chromatic in the Emulator bar (on the Emulator page and in the tab beside the chat): the same
  *  `startFlash` as the shelf's, with the dialog shown where it was pressed. */
-export function InstallButton({ ctx, game, hardwareOn, label = 'Install' }) {
+export function InstallButton({ game, hardwareOn, label = 'Install' }) {
   const { ops } = useDeviceOps([game])
   const blocked = installBlocked(game, { hardwareOn, busy: running(game.job) || writing(ops[game.id] ?? game.deviceOp) })
 

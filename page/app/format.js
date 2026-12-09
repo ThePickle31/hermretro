@@ -1,4 +1,4 @@
-// Sizes and paths, shortened for display.
+// Sizes, as the page shows them.
 
 /** A size in bytes as the page shows it: the one bytes formatter every page uses.
  *  Default: decimal GB or MB (`2.4 GB`, `551 MB`, `18.1 MB`). `unit: 'MB'`: whole megabytes with the locale's
@@ -28,13 +28,3 @@ export function formatBytes(bytes, { approx = false, unit = null } = {}) {
   return approx ? `≈ ${text}` : text
 }
 
-/** The last few folders of a long path, so the end (the part that says where) stays readable. */
-export function shortPath(path, keep = 4) {
-  if (!path) {
-    return null
-  }
-
-  const parts = String(path).split(/[\\/]/).filter(Boolean)
-
-  return parts.length > keep ? `…/${parts.slice(-keep).join('/')}` : path
-}

@@ -102,7 +102,7 @@ import { runScenario } from './harness.mjs'
 
 await runScenario(async ({ scenario, render, tab, pageTab, currentTab, currentPageTab, heading, shows, check, answered, doctor, complete }) => {
   // A finished setup in emulator mode (the harness's buildScenario starts the same way), on Build.
-  scenario.storage = { setup: { onboarded: true, hardwareSkipped: true }, page: 'build' }
+  scenario.storage = { setup: { onboarded: true }, page: 'build' }
   scenario.status = answered({ ...complete, hardware_enabled: false }); scenario.doctor = answered(doctor([]))
   scenario.ambient = complete
   await render()

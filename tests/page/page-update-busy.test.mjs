@@ -34,7 +34,7 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
   scenario['plugin-update'] = answered({ target: { route: null, profile: 'default' }, row: { name: 'hermretro', update_available: true, update_target: 'abc' } })
   const fresh = async ({ busy = [], install = 'idle', page = 'games' } = {}) => {
     await act(async () => { root.render(null) })
-    scenario.storage = { setup: { onboarded: true, hardwareSkipped: true }, page }
+    scenario.storage = { setup: { onboarded: true }, page }
     scenario.status = answered(base()); scenario.doctor = answered(doctor([])); scenario.install = installAnswer({ state: install, run_id: install === 'running' ? 'run-a' : null })
     scenario['update-busy'] = answered(busy)
     log.length = 0

@@ -7,7 +7,7 @@ import { runScenario } from './harness.mjs'
 await runScenario(async ({ act, dom, scenario, registrations, page, text, heading, click, tab, currentTab, mount, check, answered, status, doctor, installAnswer, complete }) => {
   // Where the setup scenarios leave the app: onboarded with the Chromatic set up, on a profile that has the
   // plugin, tools verified.
-  scenario.storage = { setup: { onboarded: true, hardwareSkipped: false, hardwareWanted: true, firmwareDone: true, devmodeDone: true }, page: 'build' }
+  scenario.storage = { setup: { onboarded: true, hardwareWanted: true, firmwareDone: true, devmodeDone: true }, page: 'build' }
   scenario.ambient = complete
   scenario.install = installAnswer({ state: 'idle' })
 
@@ -35,7 +35,7 @@ await runScenario(async ({ act, dom, scenario, registrations, page, text, headin
     assert.ok(!/#[0-9a-f]{3,6}\b|rgb\(/i.test(css), 'colours come from theme variables only')
     assert.ok(dom.window.document.querySelector('.cs-art'), 'artwork is drawn')
     const vars = dom.window.document.querySelector('.cs-page').getAttribute('style')
-    for (const name of ['--cs-hermes', '--cs-cart', '--cs-fly-body', '--cs-fly-wing']) assert.match(vars, new RegExp(`${name}: url\\("data:image/png;base64,`))
+    for (const name of ['--cs-hermes', '--cs-cart']) assert.match(vars, new RegExp(`${name}: url\\("data:image/png;base64,`))
   })
   await fresh.close()
   for (const removed of ['home', 'prompts', 'setup']) {

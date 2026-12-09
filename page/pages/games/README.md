@@ -79,7 +79,7 @@ installed again into the deleted one's folder shows none of the deleted copy's i
 `{ ctx, game, hardwareOn, item(icon, label, run, { disabled, why }) }` (return `item(...)`; starts empty).
 Contributes `InstallButton` to `emulator.barActions` (Install on Chromatic in the Emulator page's bar).
 
-**Exposes** (`index.js`): `GAME_STATES`, `gameMeta`, `StateTag`.
+**Exposes** (`index.js`): `Cartridge`, `CartridgeButton`, `GAME_STATES`.
 
 **Uses from other pages:** none.
 

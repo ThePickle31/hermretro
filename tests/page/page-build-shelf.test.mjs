@@ -66,7 +66,7 @@ await runScenario(async ({ buildScenario, act, dom, scenario, page, click, tab, 
   })
   await view.close()
   scenario.games = answered({ games: [library[0]], device: { hardwareEnabled: false, skipped: true } })
-  scenario.storage = { setup: { hardwareSkipped: true, onboarded: true }, page: 'build' }
+  scenario.storage = { setup: { onboarded: true }, page: 'build' }
   const empty = await mount(page)
   await settle()
   check('with no game being worked on there is no shelf', () => {

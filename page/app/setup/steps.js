@@ -56,12 +56,6 @@ export function useSetupMemory(ctx) {
   return [memory, update]
 }
 
-/** The studio profile only exists before onboarding for someone who set up with the older Setup page;
- *  count that as an existing setup once the tools have been checked at all. */
-export function toolchainStateKnown(status, doctor) {
-  return Boolean(status.data?.ok) && (Boolean(doctor.data) || doctor.isError)
-}
-
 export function toolchainState(data, doctor) {
   const report = doctor.data
   const engine = data.engine ?? {}
@@ -83,7 +77,7 @@ export function computeSteps({ backend, status, doctor, memory }) {
 
   const states = {
     // A backend that says nothing about profiles predates this step and cannot make one. A studio profile with no
-    // Claude login its provider can use is not done: the step offers the sign-in.
+    // Claude login its provider can use is not done.
     profile: !data
       ? 'waiting'
       : !data.profile || (data.profile.is_studio && data.profile.studio?.claude_login?.signed_in !== false)
@@ -102,19 +96,14 @@ export function computeSteps({ backend, status, doctor, memory }) {
     hardware: !data ? 'waiting' : data.hardware_enabled ? 'done' : 'todo'
   }
 
-  return STEP_ORDER.map(id => {
-    const hardware = HARDWARE_STEPS.includes(id)
-    const state = hardware && memory.hardwareSkipped && states[id] !== 'done' ? 'skipped' : states[id]
-
-    return {
-      id,
-      title: STEP_TITLES[id],
-      hardware,
-      manual: id in MANUAL_STEPS,
-      state,
-      complete: state === 'done' || state === 'skipped'
-    }
-  })
+  return STEP_ORDER.map(id => ({
+    id,
+    title: STEP_TITLES[id],
+    hardware: HARDWARE_STEPS.includes(id),
+    manual: id in MANUAL_STEPS,
+    state: states[id],
+    complete: states[id] === 'done'
+  }))
 }
 
 export const STEP_SHORT = {

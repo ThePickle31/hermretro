@@ -217,7 +217,7 @@ function environment({ act, createRoot, dom, emit, host, plugin, scenario }) {
   const buildScenario = ({ selected } = {}) => {
     const complete = completeStatus()
     scenario.status = answered({ ...complete, hardware_enabled: false }); scenario.doctor = answered(doctor([]))
-    scenario.storage = { setup: { hardwareSkipped: true, onboarded: true }, page: 'build', ...(selected ? { buildSelected: selected } : {}) }
+    scenario.storage = { setup: { onboarded: true }, page: 'build', ...(selected ? { buildSelected: selected } : {}) }
     scenario.ambient = complete; scenario.routes = []; scenario.byProfile = {}
   }
 
