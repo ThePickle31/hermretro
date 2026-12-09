@@ -1,9 +1,3 @@
-# Keeps the repository's caches under GitHub's 10 GB: past it GitHub evicts the least recently used, which can be
-# the toolchain a run is about to restore. On every push to dev, tools/ci/caches.py deletes the toolchain caches
-# newer ones replaced and the caches of pull requests that have closed. Nothing waits on it. Locally, to see what
-# would go:
-#   python tools/ci/caches.py prune --dry-run --repository <owner>/<name>
-#
 # Safety: it runs only on a push to dev, so only dev's own copy of the script, never a pull request's or another
 # branch's (there is no manual run: one could name any branch). The job's token has actions: write, which deletes
 # caches and could also cancel or re-run workflow runs; the script only lists and deletes caches.

@@ -3,18 +3,9 @@
     python tools/ci/prepare_toolchain.py                                # on a developer machine, or in CI
     HERMRETRO_DEPS_ROOT=<folder> python tools/ci/prepare_toolchain.py   # into a folder of your choosing
 
-For CI and fresh checkouts that need the toolchain for `python tools/check.py acceptance`. Downloads about
-700 MB the first time (pinned, every archive checked against its SHA-256); does nothing when it is already
-installed. Touches no hardware. Exits non-zero, with the reason, when the install fails.
-
-The install runs in a broker of its own, started in a new private folder and stopped at the end: a broker that is
-already running (the one an installed hermretro's chats use) is never reused, replaced or stopped. This process keeps
-the broker's own process and stops it on every way out (the end, a failure, Ctrl-C, SIGTERM or SIGHUP), confirming it
-exited before removing its folder. Everything the install writes (the toolchain, its journal, the prepared engine)
-lands in the destination: in GitHub Actions the hermretro home's `.cache` (a throwaway machine's), anywhere else this
-machine's development toolchain (tools/py/dev_toolchain.py), which `python tools/check.py acceptance` finds by itself,
-never the installed plugin's `.cache`, which its page installs. HERMRETRO_DEPS_ROOT names another; the acceptance run is
-then given the same one. GB_STUDIO_SETUP_ROOT, which would move the toolchain out of the destination, is refused.
+Downloads about 700 MB the first time; does nothing when it is already installed. The install runs in a broker of its
+own, in a new private folder: a broker that is already running (the one an installed hermretro's chats use) is never
+reused, replaced or stopped.
 """
 
 from __future__ import annotations
@@ -57,9 +48,8 @@ class Interrupted(BaseException):
 
 
 class Signals:
-    """While entered, SIGINT, SIGTERM and SIGHUP are recorded (``received``, the first one) and raise Interrupted only
-    inside ``released()``: everywhere else (starting the broker and keeping its process, stopping it) they wait, so
-    neither is cut short."""
+    """Signals raise Interrupted only inside ``released()``: starting the broker, keeping its process and stopping it
+    are never cut short."""
 
     CAUGHT = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 
@@ -104,8 +94,6 @@ def folder_bytes(folder: Path) -> int:
 
 
 def destination(environ) -> Path:
-    """The folder the install writes: HERMRETRO_DEPS_ROOT, resolved from this process's folder; with none, in
-    GitHub Actions the default (a throwaway machine's home is the run's own), anywhere else the development one."""
     named = environ.get("HERMRETRO_DEPS_ROOT")
     if named:
         return Path(named).resolve()
@@ -113,7 +101,6 @@ def destination(environ) -> Path:
 
 
 def refusal(environ, deps: Path) -> str | None:
-    """Why this run must not start, or None: nothing may move the toolchain out of the destination."""
     if environ.get("GB_STUDIO_SETUP_ROOT"):
         return (
             f"refusing to install into {environ['GB_STUDIO_SETUP_ROOT']}: GB_STUDIO_SETUP_ROOT would move the "
@@ -130,7 +117,6 @@ def find_node() -> str:
 
 
 def connect(state: Path, process: subprocess.Popen) -> client.BrokerClient:
-    """This run's broker, once it answers; nothing else can be in its new folder."""
     deadline = time.monotonic() + START_SECONDS
     while True:
         broker, error = client.try_connect(state, deadline=deadline)
@@ -185,9 +171,6 @@ def wait_for_install(broker, toolchain: Path) -> int:
 
 
 def stop(process: subprocess.Popen | None) -> str | None:
-    """Stop this run's broker and confirm it exited: None, or what went wrong. SIGTERM, which it answers the way
-    it answers any polite signal (it closes its workers, an unfinished installer included, then exits), whether or
-    not it is busy; SIGKILL after STOP_SECONDS."""
     if process is None or process.poll() is not None:
         return None
     process.terminate()

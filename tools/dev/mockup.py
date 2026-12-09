@@ -1,11 +1,7 @@
 """Mockups shot in the sandbox: `python tools/dev mockup <round folder>`.
 
-A round folder holds `round.json` and `mockups/*.jsx` (tools/dev/mockup_build.mjs says what they export). For every
-state (a sandbox scenario), mockup (and today's page, `current`), width and theme, the page with that mockup in it
-is shot in the sandbox's headless browser into `<round>/shots/`, and `<round>/gallery.html` shows them all (one
-file, the pictures inside it). The sandbox's real page is put back at the end, also when a shot fails.
-
-Standard library only; development only; Linux and macOS.
+A round folder holds `round.json` and `mockups/*.jsx` (tools/dev/mockup_build.mjs says what they export). The
+sandbox's real page is put back at the end, also when a shot fails.
 """
 
 from __future__ import annotations
@@ -35,7 +31,6 @@ SWITCH = (
 
 
 def titles(folder: Path, ids: list[str]) -> dict[str, str]:
-    """Each mockup's `export const title = '…'`, else its id."""
     found = {"current": "Today"}
     for mockup in ids:
         source = next(folder.joinpath("mockups").glob(f"{mockup}.*")).read_text(encoding="utf-8")
@@ -60,7 +55,6 @@ def build(folder: Path) -> list[str]:
 
 
 def install(page: Path) -> None:
-    """Serve ``page`` as hermretro's page in the sandbox, and reopen it."""
     shutil.rmtree(OVERLAY, ignore_errors=True)
     OVERLAY.mkdir()
     for entry in studio.TOP.iterdir():
@@ -73,7 +67,6 @@ def install(page: Path) -> None:
 
 
 def restore() -> None:
-    """The sandbox serves this checkout's page again (also when the browser is gone: `up` reopens it)."""
     if LINK.is_symlink():
         hermes.point(LINK, studio.TOP)
     if studio.alive("browser"):
@@ -141,7 +134,6 @@ def shoot(folder: Path, desktop: Path, *, states: list[str], widths: list[int], 
 
 
 def gallery(folder: Path, entries: list[dict]) -> Path:
-    """One HTML file with every picture inside it: a grid by mockup and state, and a viewer to page and zoom."""
     shown = [
         {**entry, "src": "data:image/png;base64," + base64.b64encode(Path(entry["file"]).read_bytes()).decode()}
         for entry in entries

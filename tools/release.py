@@ -32,13 +32,10 @@ VERSION_LINE = re.compile(r"^version:[ \t]*[\"']?([^\"'\s#]+)[\"']?.*$", re.MULT
 STABLE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 RC_TAG = re.compile(r"^v(\d+\.\d+\.\d+)-rc\.(\d+)$")
 WAITING = 2
-# Every system and the newest Hermes, on the commit it is started on (.github/workflows/nightly.yml).
 FULL_RUN = "nightly.yml"
 
 
 class Stop(Exception):
-    """A step that cannot go on: its message, and the exit code."""
-
     def __init__(self, message: str, code: int = 1):
         super().__init__(message)
         self.code = code
@@ -59,7 +56,6 @@ def manifest_version(text: str) -> str:
 
 
 def with_version(text: str, version: str) -> str:
-    """plugin.yaml's text with only the version on its version line changed."""
     match = VERSION_LINE.search(text)
     if not match:
         raise Stop("plugin.yaml has no version: line")
@@ -79,25 +75,22 @@ def next_patch(version: str) -> str:
 
 
 def last_stable(tags: list[str]) -> str | None:
-    """The highest vX.Y.Z of ``tags``, without its v."""
     stable = [tuple(int(part) for part in match.groups()) for tag in tags if (match := STABLE_TAG.match(tag))]
     return ".".join(map(str, max(stable))) if stable else None
 
 
 def last_rc(tags: list[str], version: str) -> str | None:
-    """The newest release candidate tag of ``version``."""
     numbers = [int(match.group(2)) for tag in tags if (match := RC_TAG.match(tag)) and match.group(1) == version]
     return f"v{version}-rc.{max(numbers)}" if numbers else None
 
 
 def next_rc(tags: list[str], version: str) -> str:
-    """The tag of the next release candidate of ``version``."""
     latest = last_rc(tags, version)
     return f"v{version}-rc.{int(latest.rsplit('.', 1)[1]) + 1 if latest else 1}"
 
 
 def remote_tags() -> dict[str, str]:
-    """The tags on the remote, each with its commit: a tag only made here (its push failed) does not count."""
+    """A tag only made here (its push failed) does not count."""
     found: dict[str, str] = {}
     for line in run("git", "ls-remote", "--tags", REMOTE, "v*").splitlines():
         sha, ref = line.split("\t")
@@ -110,13 +103,11 @@ def remote_tags() -> dict[str, str]:
 
 
 def github_releases() -> dict[str, bool]:
-    """GitHub's releases by tag: True once published, False while a draft."""
     listed = json.loads(run("gh", "release", "list", "--limit", "200", "--json", "tagName,isDraft"))
     return {item["tagName"]: not item["isDraft"] for item in listed}
 
 
 def version_pull_request(version: str) -> None:
-    """Find, or open, the pull request that changes only the version line; always stops (the owner's CI to wait on)."""
     branch = f"chore/release-{version}"
     prs = json.loads(run("gh", "pr", "list", "--head", branch, "--base", BASE, "--state", "all", "--json", "state,url"))
     if live := [pr for pr in prs if pr["state"] == "OPEN"]:
@@ -156,7 +147,6 @@ def version_pull_request(version: str) -> None:
 
 
 def run_state(workflow: str, event: str, sha: str) -> str:
-    """The newest run of ``workflow`` on ``sha``: success, failure, pending, or missing."""
     fields = ["--workflow", workflow, "--event", event, "--json", "status,conclusion"]
     runs = json.loads(run("gh", "run", "list", "--commit", sha, *fields))
     if not runs:
@@ -167,14 +157,12 @@ def run_state(workflow: str, event: str, sha: str) -> str:
 
 
 def ci_state(sha: str) -> str:
-    """CI's push run on ``sha``: success, failure, or pending (GitHub may not have started it yet)."""
     state = run_state("ci.yml", "push", sha)
     return "pending" if state == "missing" else state
 
 
 def full_state(sha: str, branch: str) -> str:
-    """The full run on ``sha``, the head of ``branch``: success, failure, or pending. Started here when the commit
-    has none (the night's own run on the same commit counts: it is the same workflow)."""
+    """The night's own run on the same commit counts: it is the same workflow."""
     state = run_state(FULL_RUN, "workflow_dispatch", sha)
     if state != "missing":
         return state
@@ -184,7 +172,7 @@ def full_state(sha: str, branch: str) -> str:
 
 
 def tested(sha: str, branch: str) -> None:
-    """Stops unless both of ``sha``'s runs passed. Both are asked first, so the full run starts while CI still runs."""
+    """Both are asked first, so the full run starts while CI still runs."""
     states = {"CI": ci_state(sha), f"the full run ({FULL_RUN})": full_state(sha, branch)}
     if all(state == "success" for state in states.values()):
         return
@@ -198,7 +186,6 @@ def tested(sha: str, branch: str) -> None:
 
 
 def release(rc: bool) -> int:
-    """Each run reads where the release stands (the tags on the remote, GitHub's releases, main) and does what is left."""
     run("git", "fetch", "-q", REMOTE, BASE, MAIN)
     tags, made = remote_tags(), github_releases()
     published = last_stable([tag for tag, done in made.items() if done])

@@ -1,14 +1,7 @@
 # hermretro's checks. The only required check is "All checks pass" (all-checks-pass), which sums up the
 # others, so jobs can be added, split or skipped without touching the repository rules.
-# Every run is on Linux: a pull request's, and the same run again on dev's new commit after its merge. macOS (Apple
-# Silicon and Intel) and the newest Hermes are the night's (nightly.yml), and a release has that full run on its own
-# commit before it ships (tools/release.py). macOS runners are few, and waiting for one was most of a run's time;
-# macos.yml runs the unit and engine tests on Apple Silicon after each merge, where nothing waits on them.
-# The integration tier (real engine) runs on every push to dev, and for pull requests that touch the backend,
-# engine, player or toolchain, except one that changes only plugin.yaml's version line (job `gate`).
 # main is not built: it only ever fast-forwards to a dev commit whose push run is green already (tools/release.py
-# checks it), and the main rule reads that same commit's checks. Every check here is also
-# `python tools/check.py <name>` locally: fix a failure there, using the FIX: line it prints.
+# checks it), and the main rule reads that same commit's checks.
 #
 # Safety: this workflow runs code from pull requests (forks included), so it uses no secrets, its token
 # can only read, and every action is pinned to a full commit SHA (the repository requires it).
@@ -32,8 +25,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The oldest Hermes this plugin supports (plugin.yaml requires_hermes), v1.0.0. Its install scanner and
-  # validator decide whether users can install a commit.
+  # The oldest Hermes this plugin supports (plugin.yaml requires_hermes): its install scanner and validator decide
+  # whether users can install a commit.
   HERMES_REF: 2e0157dd930767521e3f9ed1a7f61a7b59a0576d
 
 jobs:
@@ -55,15 +48,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      # A pull request's checkout is its merge commit: the first parent is the base. Every change to the engine
-      # raises its version (tools/engine/version.py says what counts).
+      # A pull request's checkout is its merge commit: the first parent is the base.
       - name: python tools/engine/version.py HEAD^1 HEAD
         if: github.event_name == 'pull_request'
         run: python3 tools/engine/version.py HEAD^1 HEAD
-      # tools/ci/changes.py decides for a pull request (its paths, and why a change of only plugin.yaml's version
-      # line skips the real-engine run). A push to dev always has the run, whatever it changed: a newer merge
-      # cancels the run before it, so each run covers the commits whose runs never finished. So does a run started
-      # by hand.
+      # A push to dev always has the real-engine run, whatever it changed: a newer merge cancels the run before it,
+      # so each run covers the commits whose runs never finished. So does a run started by hand.
       - name: Does this need the real engine?
         id: needs
         shell: bash
@@ -81,9 +71,8 @@ jobs:
           fi
           echo "$said" >> "$GITHUB_OUTPUT"
 
-  # The fast checks, as `python tools/check.py` runs them locally, but for the install scan (job scan). In jobs of
-  # their own: on one runner the five checks shared its four cores, and the unit tests took three times as long.
-  # The unit and engine tests run on the newest Python and on the oldest the plugin supports.
+  # In jobs of their own: on one runner the five checks shared its four cores, and the unit tests took three times
+  # as long.
   unit:
     name: Unit and engine tests (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
@@ -129,8 +118,8 @@ jobs:
       - name: python tools/check.py bundle lint page
         run: python tools/check.py bundle lint page --strict
 
-  # The install scan, with the scanner of the oldest supported Hermes, in that Hermes's own Python. A job of its own: the checks above run the
-  # change's own tests, which must not be able to reach the scanner's checkout or the tree it reads.
+  # A job of its own: the checks above run the change's own tests, which must not be able to reach the scanner's
+  # checkout or the tree it reads.
   scan:
     name: Install scan
     runs-on: ubuntu-latest
@@ -155,8 +144,6 @@ jobs:
           "$HERMES_RUNTIME_PY" -I -c 'import hermes_cli' || { echo "FIX: this Python does not import Hermes, so the test would not read its toolsets: see what .github/actions/hermes built"; exit 1; }
           "$HERMES_RUNTIME_PY" -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves || { echo "FIX: a failed assertion: bring DISABLED_TOOLSETS in backend/setup/studio_settings.py in line with the toolsets of Hermes at HERMES_REF; an error before any assertion: the test can not import this Hermes's toolsets (testing.md says what it needs)"; exit 1; }
 
-  # The Hermes checks run as parallel jobs, each with its own Hermes: validate, the clean install, the update from
-  # the newest release, and on a pull request the update from its dev base.
   validate:
     name: Hermes validation
     runs-on: ubuntu-latest
@@ -194,7 +181,6 @@ jobs:
           fi
       - name: python tools/ci/hermes_api_check.py
         run: '"$HERMES_RUNTIME_PY" -I tools/ci/hermes_api_check.py'
-      # The Build page's untitled session.create on this Hermes: fresh, empty, on the picked model and provider.
       - name: python tools/ci/build_session_check.py
         run: '"$HERMES_RUNTIME_PY" -I tools/ci/build_session_check.py'
 
@@ -206,7 +192,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0  # the whole history, as the install has always had: Hermes clones this checkout
+          fetch-depth: 0  # the whole history: Hermes clones this checkout
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -237,7 +223,6 @@ jobs:
       - uses: ./.github/actions/hermes
         with:
           ref: ${{ env.HERMES_REF }}
-      # Installs what it updates from, uses it, then `hermes plugins update`s it to this commit.
       - name: python tools/ci/clean_install_check.py --update-from ${{ matrix.from.rev }}
         env:
           FROM: ${{ matrix.from.rev }}

@@ -1,10 +1,3 @@
-"""The parts of Hermes the development loop touches: each profile's link to a hermretro checkout, the gateway's
-control socket (to reload the plugin without a restart), the plugin's RPCs in the gateway and Hermes Desktop's copy
-of the page.
-
-Standard library only; development only (nothing here runs inside Hermes).
-"""
-
 from __future__ import annotations
 
 import json
@@ -36,7 +29,6 @@ def hermes_root() -> Path:
 
 
 def is_checkout(folder: Path) -> bool:
-    """Whether ``folder`` holds hermretro with what Hermes loads: the manifest, the entry point and the page bundle."""
     manifest = folder / "plugin.yaml"
     if not (manifest.is_file() and (folder / "__init__.py").is_file() and (folder / "desktop" / "plugin.js").is_file()):
         return False
@@ -44,7 +36,6 @@ def is_checkout(folder: Path) -> bool:
 
 
 def profile_homes(root: Path) -> dict[str, Path]:
-    """Every profile's home, by name: `default` is the root itself."""
     homes = {"default": root}
     profiles = root / "profiles"
     if profiles.is_dir():
@@ -53,13 +44,11 @@ def profile_homes(root: Path) -> dict[str, Path]:
 
 
 def plugin_links(root: Path) -> dict[str, Path]:
-    """The profiles that load hermretro through a symlink (a development checkout), and that link."""
     links = {name: home / "plugins" / PLUGIN for name, home in profile_homes(root).items()}
     return {name: link for name, link in links.items() if link.is_symlink()}
 
 
 def loading_profiles(root: Path) -> list[str]:
-    """The profiles with hermretro in their plugins folder, linked or installed."""
     homes = profile_homes(root)
     return [
         name
@@ -69,13 +58,11 @@ def loading_profiles(root: Path) -> list[str]:
 
 
 def live_checkout(root: Path) -> Path | None:
-    """The checkout the studio profile loads, when it loads one through a link."""
     link = plugin_links(root).get(STUDIO)
     return link.resolve() if link else None
 
 
 def point(link: Path, target: Path) -> bool:
-    """Point the symlink at ``target`` in one rename; False when it already does."""
     if link.resolve() == target.resolve():
         return False
     temporary = link.with_name(f".{link.name}.dev-link-{os.getpid()}")
@@ -86,8 +73,7 @@ def point(link: Path, target: Path) -> bool:
 
 
 def control_socket(home: Path, root: Path) -> Path | None:
-    """The control socket of the gateway serving ``home``: its own, else the one that serves every profile.
-    A home whose path is too long for a socket names it in `gateway.sock.path` (Hermes's
+    """A home whose path is too long for a socket names it in `gateway.sock.path` (Hermes's
     gateway/control_socket.py)."""
     for base in (home, root):
         direct = base / "gateway.sock"
@@ -102,7 +88,6 @@ def control_socket(home: Path, root: Path) -> Path | None:
 
 
 def control(path: Path, verb: str, params: dict | None = None, timeout: float = 60.0) -> dict:
-    """One control request: a JSON line out, a JSON line back; its ``result``."""
     request = {"verb": verb, "id": 1, "protocol": 1, **({"params": params} if params else {})}
     data = b""
     try:
@@ -143,8 +128,6 @@ def reload(root: Path, profile: str) -> dict:
 
 
 def plugin_rpc(profile: str, name: str, params: dict | None = None) -> dict:
-    """One of hermretro's RPCs in the gateway serving ``profile``, called as the page calls it
-    (tools/debug/gateway_rpc.mjs, which needs Node); its result."""
     method = f"plugin.{PLUGIN}.{name}"
     try:
         done = subprocess.run(
@@ -168,9 +151,7 @@ def plugin_rpc(profile: str, name: str, params: dict | None = None) -> dict:
 
 
 def stale_plugin(profile: str, checkout: Path) -> str | None:
-    """Why the gateway serving ``profile`` does not run ``checkout``'s hermretro code as it is now, or None when it
-    does. Asked of the plugin itself, with a status that only reads: where it loaded from, and its `restart_needed`
-    (its files changed since it loaded, what the page's update banner shows)."""
+    """Asked of the plugin itself, with a status that only reads: where it loaded from, and its `restart_needed`."""
     status = plugin_rpc(profile, "status", {"sync": False})
     loaded = (status.get("plugin") or {}).get("root")
     wanted = checkout.resolve()
@@ -184,10 +165,8 @@ def stale_plugin(profile: str, checkout: Path) -> str | None:
 
 
 def refresh_desktop(root: Path, checkout: Path) -> bool:
-    """Put ``checkout``'s page bundle in Hermes Desktop's copy of it, which the app reloads on change; False when there
-    is no copy (the page is not installed) or it is already current. Desktop re-copies a linked plugin by itself when
-    its source changes, but only from the folder it was watching at start, so after `live` points the link elsewhere
-    this keeps the app on the new checkout."""
+    """Desktop re-copies a linked plugin by itself when its source changes, but only from the folder it was watching at
+    start, so after `live` points the link elsewhere this keeps the app on the new checkout."""
     folder = root / "desktop-plugins" / PLUGIN
     copy, source = folder / "plugin.js", checkout / "desktop" / "plugin.js"
     # Only the copy Desktop made of a linked hermretro (its marker says so), never a folder of another kind.

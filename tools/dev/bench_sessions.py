@@ -1,8 +1,3 @@
-"""What a benchmark game is in a profile's `state.db`, read from a copy of it (`snapshot`): its sessions (its own,
-and its subagents'), what they spent, and their messages each once, however many copies Hermes stored. Read-only;
-standard library only; development only; Linux and macOS.
-"""
-
 from __future__ import annotations
 
 import json
@@ -24,9 +19,9 @@ class BenchError(Exception):
 
 @contextmanager
 def snapshot(db: Path) -> Iterator[sqlite3.Connection]:
-    """A connection to a copy of ``db`` and its write-ahead log, taken while neither changed, in a temporary folder.
-    SQLite writes beside any database it opens in WAL mode, even read-only: the `-shm` index, and a `-wal` and `-shm`
-    when there are none; `immutable` would miss what the log holds."""
+    """SQLite writes beside any database it opens in WAL mode, even read-only (the `-shm` index, and a `-wal` and `-shm`
+    when there are none), and `immutable` would miss what the log holds: so a copy of ``db`` and its log, taken while
+    neither changed."""
     if not db.is_file():
         raise BenchError(f"no state.db at {db}")
     sources = (db, db.with_name(f"{db.name}-wal"))
@@ -49,7 +44,6 @@ def snapshot(db: Path) -> Iterator[sqlite3.Connection]:
 
 
 def stamp(path: Path) -> tuple[int, int] | None:
-    """A file's size and change time, None when there is none."""
     try:
         found = path.stat()
     except FileNotFoundError:
@@ -88,7 +82,6 @@ def family(db: sqlite3.Connection, session: str) -> tuple[list[str], list[str], 
 
 
 def continues(db: sqlite3.Connection, session: str) -> str | None:
-    """The session ``session`` continues after a compaction, None when it continues none."""
     found = db.execute(
         "SELECT s.parent_session_id, s.model_config, s.source, p.end_reason FROM sessions s JOIN sessions p"
         " ON p.id = s.parent_session_id WHERE s.id = ?",
@@ -105,7 +98,6 @@ def continuation(parent: str, ended: str | None, marks: dict, source: str | None
 
 
 def spent(db: sqlite3.Connection, sessions: list[str]) -> tuple[int, int, float]:
-    """The model calls of ``sessions``, the auxiliary ones (compaction summaries) of them, and their cost."""
     if not sessions:
         return 0, 0, 0.0
     calls_, auxiliary, cost = db.execute(
@@ -144,15 +136,13 @@ def identity(row: dict) -> str:
 
 
 def fuller(row: dict, kept: dict) -> bool:
-    """Whether ``row`` is a fuller copy of the message ``kept`` holds."""
     if row["role"] == "tool":
         return (kept["content"] or "").startswith("[") and not (row["content"] or "").startswith("[")
     return len(row["tool_calls"] or "") > len(kept["tool_calls"] or "")
 
 
 def calls(tool_calls: str | None) -> list[tuple[str, dict]]:
-    """Each call an assistant message made, as (tool, arguments), with a `tool_call` envelope's calls unwrapped.
-    Arguments may be stored as objects or as JSON text, at either level; anything else counts as no arguments."""
+    """Arguments may be stored as objects or as JSON text, at either level; anything else counts as no arguments."""
     found = []
     for item in decoded(tool_calls, list):
         function = item.get("function") if isinstance(item, dict) else None
@@ -171,7 +161,6 @@ def calls(tool_calls: str | None) -> list[tuple[str, dict]]:
 
 
 def decoded(value, kind: type):
-    """``value`` as ``kind`` (dict or list): itself, or the JSON text it holds; an empty one otherwise."""
     if isinstance(value, str):
         try:
             value = json.loads(value)
@@ -181,8 +170,6 @@ def decoded(value, kind: type):
 
 
 def tool_result(content: str | None) -> dict:
-    """A tool result's JSON as Hermes stored it: its text, its text with a SCREENSHOT line after it for each frame it
-    attached, or its parts (MULTIPART) with the text among them."""
     text = content or ""
     if text.startswith(MULTIPART):
         parts = [part for part in decoded(text.removeprefix(MULTIPART), list) if isinstance(part, dict)]

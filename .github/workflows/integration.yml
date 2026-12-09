@@ -1,6 +1,4 @@
-# The real engine, compiler and emulator: installs the game toolchain the way the hermretro page does (cached
-# between runs) and runs the broker acceptance suite. Called by ci.yml on Linux (pull requests that touch the backend
-# or the engine; a push to dev) and by nightly.yml on Linux and macOS. No hardware is ever touched. Locally:
+# No hardware is ever touched. Locally:
 #   python tools/ci/prepare_toolchain.py && python tools/check.py acceptance
 
 name: Integration
@@ -84,8 +82,7 @@ jobs:
           PART: ${{ matrix.part }}
         shell: bash
         run: python tools/check.py acceptance --strict ${PART:+--part "$PART"}
-      # Where the suite spent its time: its longest stretches, to compare systems. On the run's summary page, and
-      # in this step's log, which `gh run view --log` can read (the summary page only a browser can).
+      # Also in this step's log, which `gh run view --log` can read (the summary page only a browser can).
       - name: python tools/ci/acceptance_times.py
         if: ${{ !cancelled() }}
         shell: bash  # with pipefail: without it tee's success would hide the script's failure

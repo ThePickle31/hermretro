@@ -31,7 +31,6 @@ def wanted() -> str:
 
 
 def ready() -> bool:
-    """The venv holds exactly what requirements.txt pins, and ruff starts."""
     if not STAMP.is_file() or STAMP.read_text().strip() != wanted() or not RUFF.is_file():
         return False
     try:
@@ -40,14 +39,13 @@ def ready() -> bool:
         return False
 
 
-# What a failed ensurepip/venv subprocess says, mapped to its cause; anything else gets the generic advice.
 MISSING_VENV = ("no module named ensurepip", "ensurepip is not available", "no module named venv")
 DISK_FULL = ("no space left on device", "enospc", "disk quota exceeded")
 NO_PERMISSION = ("permission denied", "operation not permitted", "read-only file system")
 
 
 def said(error: BaseException) -> str:
-    """What the failed subprocess printed (stdout and stderr; venv captures ensurepip's into ``output``)."""
+    """venv captures ensurepip's output into ``output``."""
     if not isinstance(error, subprocess.CalledProcessError):
         return ""
     parts = []
@@ -60,7 +58,6 @@ def said(error: BaseException) -> str:
 
 
 def venv_fix(error: BaseException) -> str:
-    """The FIX for a failed venv creation, from the error itself: only a missing venv/ensurepip is the package."""
     again = "then run python tools/py/setup.py again"
     code = getattr(error, "errno", None)
     text = said(error).lower()

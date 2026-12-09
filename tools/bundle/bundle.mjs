@@ -1,8 +1,5 @@
 /**
- * Builds the plugin's two generated scripts from the modules in page/:
- *   - desktop/plugin.js       the one file Hermes Desktop loads (entry page/index.js);
- *   - player/frame-shim.js    the script the player frame runs first (entry page/frame/index.js),
- *                             inlined into the frame page by the player backend (backend/player/).
+ * Builds desktop/plugin.js (entry page/index.js) and player/frame-shim.js (entry page/frame/index.js).
  *
  *   node tools/bundle/bundle.mjs                  build (writes only when the bytes change)
  *   node tools/bundle/bundle.mjs --watch          rebuild on every source save; a linked checkout hot-reloads
@@ -10,16 +7,8 @@
  *   node tools/bundle/bundle.mjs --check --same-esbuild   also fail when the byte comparison cannot run (releases)
  *   node tools/bundle/bundle.mjs --report         lines per source file
  *
- * The page bundle is ESM that imports only the three specifiers the app's loader allows, minified (functions
- * and classes keep their names) to stay inside its size limit; the frame script is a plain, readable
- * self-contained IIFE. Each banner records the
- * esbuild version and two hashes (sources: only the folders that output bundles, and body), so a stale or
- * hand-edited output is detected without esbuild.
- * esbuild and TypeScript come from the first place tools/bundle/node-modules.mjs finds them (the pinned
- * tools/npm/node_modules, or a Hermes Desktop checkout).
- *
- * Before building, tools/bundle/page_declarations.py generates RPC names and Build fallback instructions
- * from the backend (Python from PATH). --check verifies both, and --watch tracks changes to workflow.py.
+ * Each banner records the esbuild version and two hashes (sources and body), so a stale or hand-edited output is
+ * detected without esbuild.
  */
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
@@ -35,9 +24,8 @@ import { pixelFontDataUrl } from './pixel-font.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const SOURCE = 'page'
-// Import aliases: a module imports a file in its own folder (or a subfolder of it) as ./x.js and anything
-// else through one of these, so no source path climbs a folder (tools/bundle/lint.mjs). Part of the
-// sources hash, as this file is.
+// A module imports a file in its own folder (or a subfolder of it) as ./x.js and anything else through one of
+// these, so no source path climbs a folder (tools/bundle/lint.mjs).
 export const ALIASES = {
   '#sdk': `${SOURCE}/sdk.js`,
   '#app': `${SOURCE}/app`,
@@ -68,8 +56,7 @@ const abs = relative => path.join(ROOT, relative)
 // unmapped and the page does not load.
 const LOADER_LEAD = /(?:from\s*|import\s+)$/
 
-/** The module declarations of an output, read by TypeScript's parser (text in a string or comment is never one):
- *  each one's specifier, where its quote opens, and whether the app's loader rewrites it as written. */
+/** Read by TypeScript's parser: text in a string or comment is never a module declaration. */
 export function importsOf(ts, text) {
   const file = ts.createSourceFile('output.js', text, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS)
 
@@ -88,9 +75,8 @@ export const loaderImports = (ts, text) =>
     .filter(declaration => !declaration.rewritten)
     .reduceRight((out, { at }) => `${out.slice(0, at)} ${out.slice(at)}`, text)
 
-/** The outputs: where each comes from, what its banner says, and what must hold for it whatever built it.
- *  `sources` are the folders its banner hashes: everything it bundles must lie in them (checked on each build),
- *  so a page edit restamps only desktop/plugin.js. */
+/** `sources` are the folders an output's banner hashes: everything it bundles must lie in them, so a page edit
+ *  restamps only desktop/plugin.js. */
 const TARGETS = [
   {
     output: 'desktop/plugin.js',
@@ -104,9 +90,8 @@ const TARGETS = [
       'Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its',
       'provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.'
     ],
-    // Minified to stay under the size limit below; keepNames leaves every function and class its name, so a
-    // stack's frames are named as in the source (their lines and columns are the generated file's). The line
-    // limit keeps lines short for the install scanner, which reads line by line.
+    // keepNames, so a stack's frames are named as in the source. The line limit keeps lines short for the install
+    // scanner, which reads line by line.
     esbuild: { format: 'esm', external: EXTERNAL, minify: true, keepNames: true, lineLimit: 200 },
     // Hermes's install scanner notes any single file over 1024 KB (MAX_PLUGIN_SINGLE_FILE_KB).
     maxBytes: 1_000_000,
@@ -160,10 +145,8 @@ function toolchain() {
   return { esbuild: require('esbuild'), ts: require('typescript'), missing: null }
 }
 
-/** `import art from './art.png'` (or `.svg`) becomes a data URL: the prefix on its own line, the payload in short
- *  rows. A PNG is base64; an SVG is its own text, byte for byte, percent-encoded where a URL or a quoted JS string
- *  needs it (smaller than base64, so the provider logos fit the bundle's size budget). A `.glyphs` file becomes the
- *  TrueType font tools/bundle/pixel-font.mjs makes of it, as a base64 data URL. */
+/** An SVG becomes its own text, percent-encoded where a URL or a quoted JS string needs it: smaller than base64, so
+ *  the provider logos fit the bundle's size budget. */
 const svgText = text => text.replace(/[%#\n\r\t]|[^\x20-\x7e]/gu, encodeURIComponent)
 const artRows = text => text.match(new RegExp(`[^]{1,${ART_ROW}}`, 'g')) ?? []
 export const artDataUrl = {
@@ -205,7 +188,6 @@ const options = target => ({
 
 const buildAll = tools => Promise.all(TARGETS.map(target => tools.esbuild.build(options(target))))
 
-/** SHA-256 over a target's source folders, backend declarations and the tools that build them, in path order. */
 function sourcesHash(target) {
   const hash = createHash('sha256')
   const files = target.sources.flatMap(folder => sourceFiles(abs(folder)).map(name => `${folder}/${name}`))
@@ -228,13 +210,11 @@ function readStamp(text) {
 
 const readOutput = target => (existsSync(abs(target.output)) ? readFileSync(abs(target.output), 'utf8') : '')
 
-/** Bundled files outside the folders a target's banner hashes (an edit there would not mark it stale). */
 const unhashed = (target, result) =>
   Object.keys(result.metafile.inputs)
     .filter(file => !target.sources.some(folder => file.startsWith(`${folder}/`)))
     .map(file => `${target.output} bundles ${file}, outside the folders its banner hashes (${target.sources.join(', ')})\nFIX: add the folder to that target's sources in tools/bundle/bundle.mjs`)
 
-/** What must hold for an output, whatever built it. The import checks need TypeScript (`ts`). */
 function outputProblems(target, text, ts) {
   const bytes = Buffer.byteLength(text)
   const longest = Math.max(...text.split('\n').map(line => line.length))
@@ -252,14 +232,12 @@ function outputProblems(target, text, ts) {
   ].filter(Boolean)
 }
 
-/** The finished outputs for one esbuild result per target, and everything wrong with them or the sources. */
 function finish(results, tools) {
   const texts = TARGETS.map((target, index) => {
     const body = loaderImports(tools.ts, results[index].outputFiles[0].text)
 
     return banner(target, { esbuild: tools.esbuild.version, sources: sourcesHash(target), body: sha256(body) }) + body
   })
-  // Every source file belongs to one output or the other: lint them as one tree.
   const inputs = Object.assign({}, ...results.map(result => result.metafile.inputs))
 
   return {
@@ -268,7 +246,7 @@ function finish(results, tools) {
   }
 }
 
-/** Replace an output in one step (the app watches the bundle), and only when it changed. */
+/** In one step, since the app watches the bundle, and only when it changed. */
 function write(relative, text) {
   if (existsSync(abs(relative)) && readFileSync(abs(relative), 'utf8') === text) {
     return false
@@ -284,7 +262,6 @@ function write(relative, text) {
   return true
 }
 
-/** Why the committed outputs cannot be trusted, from their banners alone (no esbuild needed). */
 export function staleReasons() {
   return TARGETS.flatMap(target => {
     const text = readOutput(target)
@@ -328,7 +305,6 @@ async function check(tools, strict) {
 
     problems.push(...built.problems.filter(problem => !problems.includes(problem)))
 
-    // A stale or edited output differs too; say so only when nothing above explains it.
     if (!problems.length) {
       TARGETS.forEach((target, index) => built.texts[index] !== texts[index] && problems.push(`a fresh build differs from ${target.output}`))
     }
@@ -358,7 +334,6 @@ function fail(problems) {
   return problems.length ? 1 : 0
 }
 
-/** Write every output, or none when anything is wrong. */
 function emit(results, tools) {
   const { texts, problems } = finish(results, tools)
 
@@ -369,8 +344,7 @@ function emit(results, tools) {
   return fail(problems)
 }
 
-/** Rebuild on every save. Each output has its own esbuild context; they are written together from the
- *  latest good result of each, so the lint always sees the whole tree. */
+/** Each output is written from the latest good result of each context, so the lint always sees the whole tree. */
 async function watch(tools) {
   const latest = TARGETS.map(() => null)
 

@@ -34,7 +34,6 @@ def toolchain_gb_studio() -> Path:
 
 
 def generate(gb_studio: Path, node: str | None = None) -> str:
-    """The catalog text for the GB Studio source at gb_studio, exactly as written to the engine."""
     if not (gb_studio / "src" / "lib" / "events").is_dir():
         raise FileNotFoundError(f"no GB Studio event definitions under {gb_studio}")
     node = node or paths.find_node()["path"]

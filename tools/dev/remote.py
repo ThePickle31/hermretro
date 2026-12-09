@@ -1,14 +1,9 @@
-"""python tools/dev remote HOST: the unit tests of this checkout's HEAD on another machine over ssh, for a change that
-has to hold on a system this one is not (macOS from Linux, or the other way). Only the unit tests: each of their
-processes gets an empty temporary home and TMPDIR, so the host's own hermretro is never read or written (the acceptance
-run would use the host's installed toolchain and its prepared engines).
+"""python tools/dev remote HOST: the unit tests of this checkout's HEAD on another machine over ssh. Only the unit
+tests: each of their processes gets an empty temporary home and TMPDIR, so the host's own hermretro is never read or
+written.
 
-The commit is pushed into one checkout on the host (`~/.cache/hermretro-dev/checkout`, made and marked as this tool's
-the first time: a link or a folder it did not make there is refused, never overwritten). Holding a
-lock beside it (`checkout.lock`), so a second run waits for the first, the host sets that checkout to exactly this
-commit, keeping only its git-ignored tools (`.dev/`, `node_modules/`), then runs `python3 tools/dev setup` and
-`python3 tools/check.py unit` in the user's login shell, which finds the host's own Python and Node.
-Uncommitted changes stay here: commit first.
+The commit is pushed into one checkout on the host, made and marked as this tool's the first time: a link or a folder
+it did not make there is refused, never overwritten. Uncommitted changes stay here: commit first.
 """
 
 from __future__ import annotations
@@ -22,7 +17,7 @@ from pathlib import Path
 FOLDER = ".cache/hermretro-dev/checkout"  # from the host's home folder, where ssh and git's ssh paths start
 LOCK = f"{FOLDER}.lock"
 REFS = "refs/remote-check"  # one ref per run, so runs pushing at once never race for one ref
-MARK = "hermretro.remotecheck"  # in the checkout's own git config: the folder is this tool's
+MARK = "hermretro.remotecheck"
 # Proves the checkout there is this tool's, or makes it when there is none, before anything in it is overwritten. A
 # checkout already made is only read, so runs started at once never write its config together.
 PREPARE = (
@@ -49,8 +44,7 @@ HOLD = (
 
 
 def host_script(commit: str, ref: str) -> str:
-    """What runs on the host, from its home folder, with the lock held. Once checked out, the commit is held by
-    HEAD, and this run's ref goes."""
+    """Once checked out, the commit is held by HEAD, and this run's ref goes."""
     steps = " && ".join(
         [
             f"cd {FOLDER}",

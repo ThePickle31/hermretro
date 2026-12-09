@@ -1,14 +1,5 @@
 """`python tools/ci/clean_install_check.py --update-from [REF]`: an installed release updated to this commit.
 How to run it and what it needs: .agents/skills/hermretro-dev-testing/references/testing.md, "The clean install and update checks".
-
-Installs REF (default: the newest v* release tag on origin/main, the version users have) from a local copy of this
-repository into a throwaway Hermes home and uses it the way the page does: the studio profile linked to the
-install, a game in the library with a thumbnail, a New Game conversation, a running broker. Then it moves the
-copy's default branch to HEAD, runs `hermes plugins update hermretro` and checks: the update needed no prompt,
-the new code registers its agent side only in hermretro and still matches plugin.yaml, it reads the user's
-games and library back, the old broker is replaced on the first call, a gateway of a published release still running
-(Hermes not yet restarted) keeps the broker the new version started, and nothing the old version left in the plugin
-folder gets in the way. The page calls run in Hermes's own Python (`inside`), through its plugin loader.
 """
 
 from __future__ import annotations
@@ -47,12 +38,10 @@ def _git(*args: str, cwd: Path = ROOT) -> str:
 
 
 def _stable_release(commit: str) -> bool:
-    """Whether a published stable release (a `v*` tag without a prerelease suffix) is this commit."""
     return any("-" not in tag for tag in _git("tag", "--points-at", commit, "--list", "v*").split())
 
 
 def latest_release() -> str:
-    """The newest stable `v*` tag on origin/main (local main without an origin): the version users have now."""
     base = "origin/main"
     if subprocess.run(["git", "rev-parse", "-q", "--verify", base], cwd=ROOT, capture_output=True).returncode:
         base = "main"
@@ -72,7 +61,6 @@ def update(args, hermes: list[str], tmp: Path, root: Path) -> int:
             f"{ref} is not an ancestor of HEAD, so `hermes plugins update` (a pull) cannot reach HEAD from it"
             "\nFIX: pass a REF that HEAD contains"
         )
-    # A copy of this repository whose default branch is the release, as GitHub's main is before a release.
     # Pushed, not cloned: CI checks out a detached merge commit that no branch holds.
     origin = tmp / "hermretro.git"
     _git("init", "--quiet", "--bare", str(origin))
@@ -119,7 +107,7 @@ def update(args, hermes: list[str], tmp: Path, root: Path) -> int:
         compile_all = [sys.executable, "-m", "compileall", "-q", "-x", "/(engine|adapter)/", str(plugin)]
         subprocess.run(compile_all, capture_output=True, timeout=300)
 
-        _git("push", "--quiet", "--no-verify", str(origin), f"{new}:refs/heads/main")  # the release reaches main
+        _git("push", "--quiet", "--no-verify", str(origin), f"{new}:refs/heads/main")
         run(root, "plugins", "update", "hermretro")
         if _git("rev-parse", "HEAD", cwd=plugin) != new:
             problems.append(
@@ -158,8 +146,7 @@ def update(args, hermes: list[str], tmp: Path, root: Path) -> int:
 
 
 def clean_up(held, kept, brokers: list) -> None:
-    """Whatever happened, leave nothing of the throwaway home running: the held connection, the old version's gateway,
-    and each broker once, the drives' and the one that gateway reached (one it started in place of the new one)."""
+    """Each broker once: the drives' and the one the old gateway reached (one it started in place of the new one)."""
     if held is not None:
         held.close()
     if kept is not None:
@@ -189,7 +176,6 @@ def _leftovers(plugin: Path, fix: str) -> list[str]:
 
 
 def ignored_problems(listing: str, fix: str) -> list[str]:
-    """Judge each ignored entry of `git status --porcelain -z --ignored=matching --untracked-files=all`."""
     problems = []
     for entry in listing.split("\0"):
         if not entry.startswith("!! "):
@@ -204,7 +190,6 @@ def ignored_problems(listing: str, fix: str) -> list[str]:
 
 
 def is_bytecode(path: str) -> bool:
-    """A bytecode cache folder, a file inside one, or a compiled module."""
     return "__pycache__" in path.rstrip("/").split("/") or path.endswith((".pyc", ".pyo"))
 
 
@@ -243,8 +228,7 @@ def _compare(before: dict, after: dict, fix: str) -> list[str]:
 
 
 def _drive(args, tmp: Path, root: Path, phase: str, brokers: list) -> dict:
-    """Run `inside` with Hermes's own Python in the throwaway home and return what it found. The broker it reached goes
-    into ``brokers`` for the cleanup, whether the run worked or failed after starting one."""
+    """The broker it reached goes into ``brokers`` for the cleanup, whether the run worked or failed after starting one."""
     out = tmp / f"{phase}.json"
     done = subprocess.run(
         inside_command(args, phase, out),

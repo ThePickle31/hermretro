@@ -1,19 +1,3 @@
-/**
- * hermretro's own ESLint rules for page/ (run by tools/bundle/lint-page.mjs). One rule, `boundaries`: how the
- * four layers of the page may import each other, so a feature stays in its folder and connects to others only
- * through what they expose.
- *
- *   shared/   the bottom layer (ui parts, styles, art, player helpers): imports only #sdk and #shared/
- *   app/      the shell and page-wide plumbing: #sdk, #shared/, app/ and, of the pages, only the registry
- *             #pages/index.js
- *   pages/<a> a page: anything in its own folder, #sdk, #shared/, app/ plumbing (not the shell modules), and
- *             another page only through its front door '#pages/<b>/index.js'
- *   pages/index.js  the registry: only './<page>/index.js'
- *   frame/    the player frame script: only frame/ and #shared/ (no React, SDK, shell or pages)
- *   backgrounds/<b>  a background: its own folder and #shared/ (pages choose one by id, app/background.js)
- *   backgrounds/index.js  their registry: only './<background>/index.js'; only app/ imports it
- *   index.js  the entry: sdk.js and app/ (pages start through their descriptors, never directly)
- */
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -21,7 +5,6 @@ import path from 'node:path'
 const SHELL = new Set(['studio-page.js', 'nav.js', 'not-running.js', 'registry.js', 'page-view.js', 'shell.css.js', 'background-layer.js'])
 const ALIAS = { '#sdk': 'page/sdk.js', '#app/': 'page/app/', '#pages/': 'page/pages/', '#shared/': 'page/shared/', '#frame/': 'page/frame/', '#backgrounds/': 'page/backgrounds/' }
 
-/** The repository path an import of `spec` from `file` (both repository-relative) points at, or null. */
 function target(file, spec) {
   for (const [alias, to] of Object.entries(ALIAS)) {
     if (spec === alias || (alias.endsWith('/') && spec.startsWith(alias))) {
@@ -32,7 +15,6 @@ function target(file, spec) {
   return spec.startsWith('./') ? path.posix.join(path.posix.dirname(file), spec) : null
 }
 
-/** Where a page/ file sits: { layer, page? }. */
 function zone(file) {
   const parts = file.split('/')
 
@@ -55,7 +37,6 @@ function zone(file) {
   return parts[1] === 'pages' ? { layer: 'page', page: parts[2] } : { layer: parts[1] }
 }
 
-/** The names `page/pages/<name>/index.js` exports (for the automatic fix). */
 function frontDoorNames(root, name) {
   const file = path.join(root, 'page', 'pages', name, 'index.js')
 
@@ -86,7 +67,6 @@ const why = {
   backgroundPick: 'pages choose a background by its id (app/background.js), so a page never depends on how one is drawn'
 }
 
-/** The problem with importing `spec` from `file`, or null: { message, fix? } */
 function problem(file, spec, root, node) {
   const to = target(file, spec)
 

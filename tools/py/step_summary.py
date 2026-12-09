@@ -1,5 +1,3 @@
-"""check.py's results as a table in GitHub Actions' run summary ($GITHUB_STEP_SUMMARY), with each failure's detail."""
-
 from __future__ import annotations
 
 import os

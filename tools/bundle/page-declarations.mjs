@@ -5,7 +5,6 @@ import path from 'node:path'
 export const WORKFLOW_SOURCE = 'backend/hermes/workflow.py'
 const WORKFLOW_MODULE = 'page/pages/build/workflow.js'
 
-/** Generate or check the Desktop's backend-owned RPC names and Build instructions. */
 export function pageDeclarations(root, ...flags) {
   for (const python of ['python3', 'python']) {
     const result = spawnSync(python, ['tools/bundle/page_declarations.py', ...flags], { cwd: root, encoding: 'utf8' })
@@ -31,7 +30,6 @@ export function pageDeclarations(root, ...flags) {
 }
 
 
-/** Regenerate the Desktop fallback before esbuild reads it when watching its Python source. */
 export function watchWorkflow(root) {
   const generated = path.join(root, WORKFLOW_MODULE)
   const watchFiles = [path.join(root, WORKFLOW_SOURCE)]

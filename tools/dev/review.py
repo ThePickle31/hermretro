@@ -1,16 +1,4 @@
-"""python tools/dev review VERB --pass N: the bookkeeping of a pull request's review (tools/review/README.md). The
-reviewers and the author do the reading; this pins what they read, writes their briefs, starts the author's answers
-and puts the outcome in the pull request.
-
-  prepare   the pass's tier and briefs, in notes/reviews/<branch>/<pass>/, pinned to the pushed head in a detached
-            checkout beside the worktree for the reviewers to read (the worktree stays free); for a light change,
-            the Review section saying it is not reviewed
-  take      once the reviewers wrote their findings: removes that checkout and starts answers.md
-  record    refuses an unanswered finding, writes the pass's outcome into the pull request's Review section, and
-            says whether another pass runs
-  status    the tier, the passes so far, and what is next
-
-Standard library only, with git and gh."""
+"""python tools/dev review VERB --pass N: the bookkeeping of a pull request's review (tools/review/README.md)."""
 
 from __future__ import annotations
 
@@ -39,7 +27,6 @@ KINDS = {  # a review: its template, its brief, findings and answers files
 # into an engine branch renumbers it.
 ENGINE_PACKAGE = "engine/package.json"
 ENGINE_VERSION = re.compile(r'^  "version": "(\d+)\.(\d+)\.(\d+)",?\n', re.MULTILINE)
-# What a reviewer reads besides AGENTS.md and the rules, by the paths the change touches.
 READING = (
     (
         ("backend/", "__init__.py", "plugin.yaml"),
@@ -78,13 +65,10 @@ def gh(root: Path, *args: str) -> str:
 
 
 def fixed(outcome: dict) -> bool:
-    """Whether an answer changed the code."""
     return outcome["answer"] in ("fixed", "changed")
 
 
 class Review:
-    """One branch's review, from the worktree at root."""
-
     def __init__(self, root: Path):
         self.root = Path(git(root, "rev-parse", "--show-toplevel").strip())
         self.branch = git(self.root, "branch", "--show-current").strip()
@@ -136,7 +120,6 @@ class Review:
         ]
 
     def same(self, one: str, other: str, path: str) -> bool:
-        """Whether path is the same file (contents and mode, or absent) in both revisions."""
         return git(self.root, "ls-tree", one, "--", path) == git(self.root, "ls-tree", other, "--", path)
 
     def descends(self, commit: str, ancestor: str) -> bool:
@@ -148,7 +131,7 @@ class Review:
         return done.returncode == 0
 
     def merged(self, head: str, onto: str) -> str:
-        """The tree git makes merging onto into head; a conflict leaves its markers in the files it is in."""
+        """A conflict leaves its markers in the files it is in."""
         done = subprocess.run(
             ["git", "merge-tree", "--write-tree", "--no-messages", head, onto],
             cwd=self.root,
@@ -255,7 +238,6 @@ class Review:
             return last["pass"] + 1, needs
         return None
 
-    # -- prepare -------------------------------------------------------------------------------------------------
     def prepare(self, n: int, over_cap: bool = False) -> str:
         if n < 1 or n > CAP + 1:
             raise ReviewError(f"a pass is numbered 1 to {CAP}, or {CAP + 1} when the owner asked for it")
@@ -362,7 +344,6 @@ class Review:
         folders = ", ".join(str(self.pass_folder(k)) for k in range(1, n))
         return f"\nEarlier passes' findings and the answers to them are in {folders}: don't raise again what they settled.\n"
 
-    # -- take ----------------------------------------------------------------------------------------------------
     def take(self, n: int) -> str:
         prepared = self.load(n, "pass.json")
         if prepared is None:
@@ -381,11 +362,10 @@ class Review:
             lines.append(f"  answer them in {folder / answers}")
         if self.checkout(n).exists():
             git(self.root, "worktree", "remove", "--force", str(self.checkout(n)))
-        if not (folder / "taken.json").exists():  # where the author's answers start from
+        if not (folder / "taken.json").exists():
             (folder / "taken.json").write_text(json.dumps({"head": self.head()}) + "\n", encoding="utf-8")
         return "\n".join(lines)
 
-    # -- record --------------------------------------------------------------------------------------------------
     def record(self, n: int, model: str, security_model: str | None = None) -> str:
         prepared = self.load(n, "pass.json")
         if prepared is None:
@@ -437,7 +417,6 @@ class Review:
         )
         gh(self.root, "pr", "edit", self.branch, "--body-file", str(path))
 
-    # -- status --------------------------------------------------------------------------------------------------
     def status(self) -> str:
         head, records = self.head(), self.recorded()
         latest = next((p for n in range(CAP + 1, 0, -1) if (p := self.load(n, "pass.json"))), None)
@@ -453,12 +432,10 @@ class Review:
 
 
 def above(version: tuple[int, ...]) -> tuple[int, ...]:
-    """The version one patch above version."""
     return (*version[:2], version[2] + 1)
 
 
 def merge_file(ours: str, base: str, theirs: str) -> str | None:
-    """git merge-file of three texts: the merged text, or None when it conflicts."""
     with tempfile.TemporaryDirectory() as folder:
         paths = []
         for name, text in (("ours", ours), ("base", base), ("theirs", theirs)):
@@ -473,7 +450,7 @@ def merge_file(ours: str, base: str, theirs: str) -> str | None:
 
 
 def fill(template: str, values: dict) -> str:
-    """template with each {{key}} replaced, from the template alone so a value's own text stays as it is."""
+    """From the template alone, so a value's own text stays as it is."""
 
     def value(match: re.Match) -> str:
         if match.group(1) not in values:

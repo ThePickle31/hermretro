@@ -1,13 +1,9 @@
 """`bench compare`: each game's report in a run beside the same game's in an earlier run, every measure's change,
 and the games that got clearly worse.
 
-The earlier run is the one named, else the newest finished run that started before it in the same folder and made
-exactly its games (the games running beside each other share the machine and the subscription, so another set changes
-every chat's time). A game got clearly worse when it no longer ended normally, or, when both runs' chats ended
-normally, when a judged measure rose by at least its floor and by more than its share of the earlier value (MEASURES);
-the other measures move with how a game was made more than with how well, so they are shown only. A game is not
-judged when either run cannot speak for it (`unjudged`). Reads what `report` reads, read-only. Standard library only;
-development only; Linux and macOS.
+The earlier run made exactly the same games: the games running beside each other share the machine and the
+subscription, so another set changes every chat's time. Measures without a floor move with how a game was made more
+than with how well, so they are shown only.
 """
 
 from __future__ import annotations
@@ -77,12 +73,10 @@ MISSING = {"no session", "no such session"}
 
 
 def finished(record: dict) -> bool:
-    """Whether every chat of a run has exited: `run` records each exit when it comes."""
     return all(game.get("ended") is not None for game in record.get("games", {}).values())
 
 
 def previous_run(run: Path) -> Path:
-    """The newest finished run that started before ``run`` in its folder and made exactly its games."""
     record = bench.run_record(run)
     wanted, started = set(record.get("games") or {}), record.get("started")
     if started is None:
@@ -104,9 +98,6 @@ def previous_run(run: Path) -> Path:
 
 
 def unjudged(folder: Path, profile_home: Path, reports: dict[str, Report]) -> dict[str, str]:
-    """Why a game of the run in ``folder`` cannot be judged, for each that cannot: the run was made in another profile
-    home than the one read, its chat had not exited when the run was last recorded (still running, or its run was
-    stopped), or its session is not in the profile's `state.db`."""
     record = bench.run_record(folder)
     home, profile = record.get("home"), record.get("profile")
     if home:
@@ -142,8 +133,6 @@ def worse(measure: Measure, before: float | None, after: float | None) -> bool:
 
 
 def judged(before: Report, after: Report) -> list[str]:
-    """The rows that got clearly worse from ``before`` to ``after``: the ending alone when it did, the measures only
-    when both chats ended normally (and of those, only the ones known in both)."""
     if after.ended != NORMAL:
         return [ENDED] if before.ended == NORMAL else []
     if before.ended != NORMAL:
@@ -166,8 +155,6 @@ def value_shown(measure: Measure, value: float | None) -> str:
 
 
 def game_table(name: str, columns: tuple[str, str], before: Report, after: Report, flagged: list[str]) -> list[str]:
-    """One game's rows: each measure in the earlier run, in this one, its change, and `worse` where it got so; then
-    both sessions and the error codes whose count changed."""
     cells = [[name, *columns, "change"]]
     for measure in MEASURES:
         old, new = measure.value(before), measure.value(after)
@@ -197,8 +184,6 @@ def named(folder: Path) -> str:
 
 
 def compare(profile_home: Path, run: Path, against: Path) -> tuple[str, int]:
-    """The comparison of the games both runs made, and its exit: WORSE when a game got clearly worse, else UNJUDGED
-    when one could not be judged, else 0."""
     if run.resolve() == against.resolve():
         raise BenchError(f"{run} is compared with itself: name an earlier run with --against FOLDER")
     after, before = bench.reports(profile_home, run), bench.reports(profile_home, against)

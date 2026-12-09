@@ -1,16 +1,6 @@
-# Every night: hermretro against the newest Hermes (main), so a Hermes change that breaks installs, the scanner
-# verdict or registration is noticed before users update; and the real-engine tier and the unit tests on Linux, Apple
-# Silicon and Intel macOS. ci.yml runs pull requests and merges on Linux alone, and macos.yml only the unit and engine
-# tests on Apple Silicon after each merge, so this is where the rest of macOS is tested: each night, and on a
-# release's commit, which tools/release.py starts by hand and waits for. A failed night opens (or
-# comments on) the issue "Nightly failed", labelled ci, with the merges since the last run that passed, and the next
-# night that passes closes it. So does a night GitHub left incomplete (a job cancelled for want of a runner), with
-# the command that finishes it.
-# GitHub runs a schedule from the default branch's (main's) copy of this file, so the schedule only dispatches the
-# night on dev (nightly=true): the night then runs dev's copy of this workflow on dev's code, and a check added on
-# dev is tested the way dev's workflow says. A manual run tests the dispatched commit. Pull requests that change the
-# workflow test their merge commit. The Sunday night (cold=true) is the only scheduled one that bypasses the toolchain
-# cache, on every system; a manual run can set cold too.
+# Every night: hermretro against the newest Hermes (main), and the real-engine tier and the unit tests on Linux, Apple
+# Silicon and Intel macOS. GitHub runs a schedule from the default branch's (main's) copy of this file, so the schedule
+# only dispatches the night on dev (nightly=true): the night then runs dev's copy of this workflow on dev's code.
 
 name: Nightly
 
@@ -102,14 +92,12 @@ jobs:
           fi
       - name: python tools/ci/hermes_api_check.py
         run: '"$HERMES_RUNTIME_PY" -I tools/ci/hermes_api_check.py'
-      # The Build page's untitled session.create on this Hermes: fresh, empty, on the picked model and provider.
       - name: python tools/ci/build_session_check.py
         run: '"$HERMES_RUNTIME_PY" -I tools/ci/build_session_check.py'
       # With Hermes's own Python: the scanner imports what Hermes installs (its YAML reader), not only the standard library.
       - name: python tools/check.py scan (newest scanner)
         run: '"$HERMES_RUNTIME_PY" tools/check.py scan --strict --hermes-source "$HERMES_SOURCE"'
-      # The toolsets Hermes main leaves the studio profile, imported by its own Python (ci.yml's scan job runs the
-      # same test at the oldest supported Hermes). The first line keeps the test from passing by skipping.
+      # The first line keeps the test from passing by skipping.
       - name: python -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves
         run: |
           "$HERMES_RUNTIME_PY" -I -c 'import hermes_cli' || { echo "FIX: this Python does not import Hermes, so the test would not read its toolsets: see what .github/actions/hermes built"; exit 1; }
@@ -194,8 +182,6 @@ jobs:
         run: |
           node tools/ci/dependency_advisories.mjs || { status=$?; echo "FIX: inspect every dependency advisory diagnostic above"; exit "$status"; }
 
-  # ci.yml leaves macOS out; the night, and a run of this workflow started by hand, runs these there whatever was
-  # pushed, once the same tests passed on Linux (job checks).
   # An Intel runner takes about three times as long as an Apple Silicon one, and twice that on a slow one, so two
   # of them share its unit tests (tools/py/unit_shards.py deals the parts); the engine tests run beside the first.
   unit-macos:
@@ -236,17 +222,9 @@ jobs:
       actions: read  # the last run that passed
       contents: read  # the merges since it
     steps:
-      # A failed night opens the issue or comments on it; the next night that passes closes it, so an open
-      # "Nightly failed" always means the last night did not pass. The schedule's own run only dispatches the night:
-      # it can report that failing, and closes nothing. A night cancelled as a whole (a newer one replaced it, or
-      # someone stopped it) says nothing: this job does not run. One whose jobs GitHub cancelled while the run went
-      # on (no macOS runner came) is incomplete: it names those jobs and the rerun that runs them and this report
-      # again, which closes the issue if they pass. The run's own jobs are asked, since a matrix can call itself a
-      # success with one of its systems cancelled. A failed night lists the merges since the newest run of this workflow that passed on
-      # a dev commit before this one (a night, or a run started by hand; one on a later commit, a release's started
-      # meanwhile, is passed over): a break of hermretro's own is among them, while one that came with Hermes main
-      # or a download is not. This same commit having passed before leaves nothing to list. In a code block, so a
-      # title's @name or #number notifies and links nothing.
+      # The schedule's own run only dispatches the night: it can report that failing, and closes nothing. The run's
+      # own jobs are asked, since a matrix can call itself a success with one of its systems cancelled. The merges go
+      # in a code block, so a title's @name or #number notifies and links nothing.
       - name: Open, update or close the "Nightly failed" issue
         env:
           GH_TOKEN: ${{ github.token }}
