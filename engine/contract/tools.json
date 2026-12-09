@@ -2184,6 +2184,46 @@
       }
     },
     {
+      "name": "emulator_smoke",
+      "title": "Goal checks (removed)",
+      "description": "Answers that goal checks and the soak were removed, so a gateway from before the update keeps its replay results.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "romPath": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "description": "The ROM a gateway from before the update asked about."
+          },
+          "checks": {
+            "type": "array",
+            "items": {},
+            "description": "Ignored."
+          },
+          "soak": {
+            "description": "Ignored.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "romPath",
+          "checks"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
       "name": "emulator_review",
       "title": "Review committed recorded inputs and sampled frames",
       "description": "Review a recorded input interval (fromActionIndex,toActionIndex] using the recordingSpan returned by emulator_step. Returns verified retained samples, known physical input-delivery records, pins, missing endpoints and sampling gaps; never captures or advances play. Empty intervals and post-close reads are supported. Maximum 3,600 native frames, 4,096 actions, 8 images and 2 MiB metadata. Integrity does not establish a gameplay outcome.",

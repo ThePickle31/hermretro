@@ -194,13 +194,15 @@ def _take(state: dict, tool: str, args: dict, structured: dict) -> None:
     elif tool in ("emulator_step", "emulator_observe"):
         if _frame(structured) is not None:
             state.setdefault("emulator", {})["frame"] = _frame(structured)
-        if tool == "emulator_step" and isinstance(structured.get("recordingSpan"), dict):
+        if tool != "emulator_observe" and isinstance(structured.get("recordingSpan"), dict):
             # A compact span names its attempt without the path: the attempt already known keeps its path.
             recording = _recording(structured["recordingSpan"], "recording")
             live = state.get("recording") or {}
             if recording is not None and recording["id"] == live.get("id"):
                 recording = {**live, **recording}
             _live_recording(state, recording)
+        if isinstance(structured.get("session"), dict) and structured["session"].get("status") == "lost":
+            _ended(state, "interrupted")
     elif tool == "emulator_recording":
         recording = _recording(structured)
         live = state.get("recording") or {}
@@ -210,11 +212,15 @@ def _take(state: dict, tool: str, args: dict, structured: dict) -> None:
             # status or export of the live attempt; one about an older attempt changes nothing.
             state["recording"] = {**live, **recording}
     elif tool == "emulator_close":
-        state.pop("emulator", None)
-        live = state.get("recording")
-        if live and live.get("status") == "recording":
-            # Closing finishes the attempt as stopped; its path and branch still resume it with a replay.
-            live["status"] = "stopped"
+        # Closing finishes the attempt as stopped; its path and branch still resume it with a replay.
+        _ended(state, "stopped")
+
+
+def _ended(state: dict, status: str) -> None:
+    state.pop("emulator", None)
+    live = state.get("recording")
+    if live and live.get("status") == "recording":
+        live["status"] = status
 
 
 def _frame(structured: dict) -> int | None:

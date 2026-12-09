@@ -70,7 +70,9 @@ Declared by the owning feature in its front door (`EVENTS`), emitted only by it,
 | `assets.image_restored` | `path` (the image's absolute path, str) | `asset_restore` put a kept version back | — |
 | `history.build_kept` | `game` (library id, str), `root` (the real project folder, `pathlib.Path`) | a successful build was kept as a snapshot | — |
 - Tool names: every engine tool `X` in `engine/contract/tools.json` is exposed as `chromatic_X`
-  (`project_select` → `chromatic_project_select`, `flash` → `chromatic_flash`). Besides them, the
+  (`project_select` → `chromatic_project_select`, `flash` → `chromatic_flash`), but those in
+  `contracts.ENGINE_ONLY` (`emulator_smoke`, which a gateway of 0.0.15 not yet restarted after an update calls, and
+  which only answers that goal checks were removed). Besides them, the
   plugin-owned tools that are not engine tools (not in the pinned manifest): `chromatic_studio_device_cli`,
   `chromatic_present_game` (shows the built game in the Studio emulator beside the chat; see
   `.agents/skills/hermretro-dev-page/references/player.md`), `chromatic_game_info` (the game card, below), `chromatic_playtest`

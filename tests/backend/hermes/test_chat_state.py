@@ -201,6 +201,19 @@ class ChatState(unittest.TestCase):
         chat_state.compacted(session_id="s1", kind="summarize")
         self.assertIn(f"Recording: path unknown (session {'c' * 32}, branch-0001, recording).", self.note())
 
+    def test_a_step_that_lost_the_session_leaves_no_emulator_and_its_recording_interrupted(self):
+        self.played()
+        lost = {
+            "frame": 6400,
+            "recordingSpan": {"sessionId": SESSION, "branchId": "branch-0001"},
+            "session": {"status": "lost", "recording": "interrupted"},
+        }
+        self.engine("emulator_step", lost)
+        chat_state.compacted(session_id="s1", kind="summarize")
+        text = self.note()
+        self.assertNotIn("Emulator:", text)
+        self.assertIn(f"Recording: {RECORDING} (session {SESSION}, branch-0001, interrupted).", text)
+
     def test_reading_an_older_attempt_leaves_the_live_one(self):
         self.played()
         older = recording("failed", "branch-0003", "/games/Lantern/artifacts/playtests/session-0", "b" * 32)

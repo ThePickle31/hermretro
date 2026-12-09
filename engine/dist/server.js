@@ -66178,6 +66178,27 @@ function registerEmulatorTools(server, context) {
   );
 }
 
+// src/tool-domains/emulator-smoke.js
+var REMOVED = "Goal checks and the soak were removed from this engine: restart Hermes to load hermretro's update, then bind each goal check to a recording.";
+var smokeSchema = external_exports.object({
+  romPath: boundedPath.describe("The ROM a gateway from before the update asked about."),
+  checks: external_exports.array(external_exports.unknown()).describe("Ignored."),
+  soak: external_exports.boolean().optional().describe("Ignored.")
+}).strict();
+function registerEmulatorSmokeTools(server, context) {
+  const { errorResult } = context;
+  server.registerTool(
+    "emulator_smoke",
+    {
+      title: "Goal checks (removed)",
+      description: "Answers that goal checks and the soak were removed, so a gateway from before the update keeps its replay results.",
+      inputSchema: smokeSchema,
+      annotations: readOnly
+    },
+    async () => errorResult(Object.assign(new Error(REMOVED), { code: "GOAL_CHECKS_REMOVED" }))
+  );
+}
+
 // src/tool-domains/playtest.js
 import { createHash as createHash33 } from "node:crypto";
 import { constants as constants10 } from "node:fs";
@@ -79489,6 +79510,7 @@ var TOOL_DOMAINS = [
   registerWebTools,
   registerBuildTools,
   registerEmulatorTools,
+  registerEmulatorSmokeTools,
   registerPlaytestTools,
   registerTilemapTools,
   registerProjectDomains,

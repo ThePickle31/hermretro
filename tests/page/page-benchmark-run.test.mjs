@@ -111,7 +111,7 @@ await runScenario(async helpers => {
     const { request, store, ...asked } = sent.start[1]
     assert.deepEqual(asked, { prompt: { name: 'Racer', text: saved.text }, models: [opus, sol], effort: 'high' })
     assert.equal(store, 'store-1')
-    assert.equal(request.length, 16)  // the SDK stand-in's ids are not hex; the real form is the backend's test
+    assert.match(request, /^[0-9a-f]{16}$/)
   })
   check('the start asked again carries the first one\'s request id', () => assert.equal(sent.start[1].request, sent.start[0].request))
   check('each model is shown with where it is, and how far the batch is', () => {

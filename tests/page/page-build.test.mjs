@@ -99,7 +99,7 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
   check('sending makes a hidden New game session, records it as a New Game with no name, then sends the idea as written', () => {
     assert.deepEqual(scenario.lastCreate, { hidden: true, source: 'gui' })
     assert.deepEqual(buildCalls.at(-1), { action: 'start', stored: 'st-new-1', name: null, plan: false })
-    assert.equal(submits.at(-1).session_id, 'rt-new-1'); assert.match(submits.at(-1).submission_id, /^uuid-/)
+    assert.equal(submits.at(-1).session_id, 'rt-new-1'); assert.match(submits.at(-1).submission_id, /^[0-9a-f-]{36}$/)
     assert.equal(submits.at(-1).text, 'a lighthouse keeper in a storm', 'the backend tells the agent how to start')
   })
   menu14 = await gamesMenu(build14)
@@ -125,7 +125,7 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
   await ev('tool.start', { tool_id: 'c1', name: 'chromatic_project_create', args: { name: 'Lamplight', content: 'x'.repeat(5000) } }, { seq: 8 })
   await act(async () => { emit({ type: 'message.delta', session_id: 'rt-other', payload: { text: 'not ours' } }) })
   const traceRows = () => [...build14.node.querySelectorAll('.cs-b-wk-body .cs-b-tr')]
-  check('while the turn works its trace is open from the first row: each thought in full, then each step as it starts', () => {
+  check('while the turn works its trace is open from the first row: each thought, then each step as it starts', () => {
     const head = build14.node.querySelector('.cs-b-wk-head')
     assert.equal(head.getAttribute('aria-expanded'), 'true'); assert.match(head.textContent, /Creating the project.*1 step.*\d:\d\d/)
     assert.deepEqual(traceRows().map(row => row.querySelector('.cs-b-tool').className.split(' ').at(-1)), ['cs-b-thought', 'cs-b-tool'])
