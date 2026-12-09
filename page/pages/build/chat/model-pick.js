@@ -98,7 +98,7 @@ export async function applyBuildPick(stored, { confirmed = false } = {}) {
 }
 
 /** A message sent right after a pick must run on it. A pick still asking "Use it" is not accepted, so it is not
- *  waited for. */
+ *  waited for. After `limitMs` the wait gives up and the message goes. */
 export async function settleBuildPick(stored, limitMs = 30_000) {
   const since = Date.now()
 

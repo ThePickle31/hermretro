@@ -20,7 +20,8 @@ const POLL_MS = 2500
 const MAX_PAGES = 10
 const NO_PATHS = []
 
-/** Only a Hermes that cannot read a helper's chat stops the reads. A new runtime (a reconnect) reads it from the start. */
+/** A read that fails is tried again while the helper works; only a Hermes that cannot read a helper's chat stops the
+ *  reads. A new runtime (a reconnect) reads it from the start. */
 function useHelperTranscript(stored, runtime, id, working) {
   const [shownRows, setShownRows] = useState([])
 
