@@ -1,7 +1,6 @@
 """The scan runs in the Python that has the scanner's packages, without starting Hermes."""
 
 import json
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -20,11 +19,16 @@ from types import SimpleNamespace
 def scan_plugin(target):
     return SimpleNamespace(verdict=scanner_package.VERDICT, findings=[])
 """
-# What the scan reads of Hermes's package manager: the environment it recorded for this install, if any.
+# What the scan reads of Hermes's package manager: the home that owns the checkout when it is not the active one, and
+# the environment recorded there for this install, if any.
 ENVIRONMENTS = """
+import os
 from pathlib import Path
+def owning_home_root(root):
+    return root / "owner" if (root / "owner").is_dir() else None
 def committed_venv(root):
-    recorded = root / "recorded"
+    owner = root / "owner"
+    recorded = (owner if os.environ.get("HERMES_HOME") == str(owner) else root) / "recorded"
     if recorded.read_text() == "broken":
         raise RuntimeError("cannot read dependency environment")
     return Path(recorded.read_text()) if recorded.read_text() else None
@@ -48,24 +52,38 @@ class ScannerPython(unittest.TestCase):
             (self.source / name).parent.mkdir(exist_ok=True)
             (self.source / name).write_text(text, encoding="utf-8")
 
-    def scan(self) -> subprocess.CompletedProcess:
-        command = [check.scanner_python(self.source), "-I", "-c", check.SCAN, str(self.source), str(self.target)]
-        return subprocess.run(command, text=True, capture_output=True)
-
-    def test_an_installed_hermes_is_scanned_in_its_recorded_environment(self):
+    def environment(self) -> Path:
         environment = self.source / "environment"
         venv.create(environment)
         packages = next(environment.glob("lib/python*/site-packages"))
         (packages / "scanner_package.py").write_text("VERDICT = 'safe'\n", encoding="utf-8")
-        (self.source / "recorded").write_text(str(environment), encoding="utf-8")
+        return environment
+
+    def assert_scanned_in(self, environment: Path):
         self.assertEqual(check.scanner_python(self.source), str(environment / "bin" / "python"))
-        done = self.scan()
+        done = check.run_scan(self.source, self.target)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(json.loads(done.stdout)["verdict"], "safe")
 
+    def test_an_installed_hermes_is_scanned_in_its_recorded_environment(self):
+        environment = self.environment()
+        (self.source / "recorded").write_text(str(environment), encoding="utf-8")
+        self.assert_scanned_in(environment)
+
+    def test_a_checkout_another_home_owns_is_scanned_in_the_environment_recorded_there(self):
+        environment = self.environment()
+        (self.source / "owner").mkdir()
+        (self.source / "owner" / "recorded").write_text(str(environment), encoding="utf-8")
+        self.assert_scanned_in(environment)
+
+    def test_a_recorded_python_that_cannot_start_says_how_to_fix_it(self):
+        (self.source / "recorded").write_text(str(self.source / "gone"), encoding="utf-8")
+        with self.assertRaisesRegex(AssertionError, r"gone/bin/python'\nFIX: "):
+            check.run_scan(self.source, self.target)
+
     def test_a_checkout_with_no_recorded_environment_is_scanned_with_this_python(self):
         self.assertEqual(check.scanner_python(self.source), sys.executable)
-        self.assertIn("No module named 'scanner_package'", self.scan().stderr)
+        self.assertIn("No module named 'scanner_package'", check.run_scan(self.source, self.target).stderr)
 
     def test_a_checkout_older_than_the_package_manager_is_scanned_with_this_python(self):
         (self.source / "pm" / "environments.py").unlink()
