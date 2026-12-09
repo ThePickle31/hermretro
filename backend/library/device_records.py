@@ -1,8 +1,6 @@
-"""What this computer knows of the games it put on a Chromatic, in ``<hermretro home>/device/`` (``paths.device_dir``).
-Written by the broker, and emptied of a game by Delete (``forget``), each under the records' lock; the Games page reads
-them. Standard library only.
+"""Each written under the records' lock:
 
-    page-flash.json   {<identity>: the newest page flash of that game}      ``page_record``, ``write_page``
+    page-flash.json  {<identity>: the newest page flash of that game}      ``page_record``, ``write_page``
     flashes.json      {version, pending: {<requestId>: …}, games: {<identity>: …}}   the flash receipts
 
 **A page flash's record** (``backend/broker/page_flash.py``): ``{requestId, operationId, profile, game, title, version,
@@ -68,15 +66,11 @@ def _locked(device: Path):
             fcntl.flock(handle, fcntl.LOCK_UN)
 
 
-# -- page flash records ------------------------------------------------------------------------------
-
-
 def page_records(device: Path) -> dict:
     return {key: value for key, value in _read(Path(device) / PAGE_FILE).items() if isinstance(value, dict)}
 
 
 def page_record(device: Path, identity: str | None) -> dict | None:
-    """The newest page flash of the game ``identity``, or None."""
     return page_records(device).get(identity) if identity else None
 
 
@@ -96,8 +90,7 @@ def write_page(device: Path, identity: str, record: dict, known=None, *, replaci
 
 
 def forget(device: Path, identity: str) -> None:
-    """Delete's: every record of the game ``identity``, its page flash, its receipt and its pending receipts, so a
-    game installed again with the same id starts with none."""
+    """So a game installed again with the same id starts with none."""
     if not Path(device).is_dir():
         return
     with _locked(device):
@@ -126,9 +119,6 @@ def unsettled_unknown(device: Path) -> None:
         write_json_atomic(Path(device) / PAGE_FILE, records)
 
 
-# -- flash receipts ----------------------------------------------------------------------------------
-
-
 def _receipts(device: Path) -> dict:
     data = _read(Path(device) / RECEIPTS_FILE)
     pending = data.get("pending") if isinstance(data.get("pending"), dict) else {}
@@ -144,7 +134,6 @@ def _when(stamp) -> float | None:
 
 
 def fresh_admission(request_id: str, answer: dict, dispatched_at: float) -> bool:
-    """Whether ``answer`` (a ``flash`` call's structured result) admitted this request just now."""
     created = _when(answer.get("createdAt"))
     return (
         answer.get("state") == "running"
@@ -173,14 +162,10 @@ def bind(device: Path, request_id: str, facts: dict, answer: dict, dispatched_at
 
 
 def pending(device: Path) -> list[str]:
-    """The request ids whose flash is pending."""
     return list(_receipts(device)["pending"])
 
 
 def settle(device: Path, snapshot: dict, known) -> bool:
-    """Settle the pending receipt ``snapshot`` (an ``operation_status`` or ``flash`` answer) names, when it is terminal:
-    a ``succeeded`` that names the pending operation, SHA-256 and size becomes the game's receipt (when it is newer and
-    the game ``known(identity)`` is still in the library). True when the game's receipt changed."""
     request_id, state = snapshot.get("requestId"), snapshot.get("state")
     if not isinstance(request_id, str) or state not in ("succeeded", "failed"):
         return False

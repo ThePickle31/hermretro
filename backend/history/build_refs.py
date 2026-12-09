@@ -1,5 +1,3 @@
-"""Build occurrences and their durable snapshot references."""
-
 from __future__ import annotations
 
 import json
@@ -78,7 +76,6 @@ def _result_ref(content: str | None) -> str | None:
 
 
 def confirm_build_calls(database: Path, stored: str, listed: list[dict]) -> None:
-    """Add a result's exact Hermes timestamp to each corroborated call, dropping unconfirmed associations."""
     ids = {call["id"] for snapshot in listed for call in snapshot.get("buildCalls", [])}
     if not ids:
         return

@@ -1,7 +1,5 @@
-"""hermretro's published releases, for the page's update card: each stable release's version, date, address and what
-it changed for users, read from GitHub's releases. The notes are the squash-merged pull request titles
-(`type(scope): what it does`, .github/release.yml): `feat` lines are new, `fix` lines fixed, and the rest (chores,
-docs, the development tools) are left out."""
+"""The notes are the squash-merged pull request titles (`type(scope): what it does`, .github/release.yml): `feat`
+lines are new, `fix` lines fixed, and the rest (chores, docs, the development tools) are left out."""
 
 from __future__ import annotations
 
@@ -28,7 +26,6 @@ _cache: dict = {"at": 0.0, "answer": None}
 
 
 def notes(body: str | None) -> list[dict]:
-    """What a release changed for users, in its notes' order: `{"kind": "new" | "fixed", "text": ...}`."""
     found = []
     for line in (body or "").splitlines():
         match = _NOTE.match(line)
@@ -40,7 +37,6 @@ def notes(body: str | None) -> list[dict]:
 
 
 def parse(rows: list) -> list[dict]:
-    """GitHub's release rows → the stable, published ones, newest first."""
     out = []
     for row in rows if isinstance(rows, list) else ():
         if not isinstance(row, dict) or row.get("draft") or row.get("prerelease"):
@@ -71,9 +67,8 @@ def _fetch(opener) -> list:
 
 
 def latest(opener=urllib.request.urlopen, now=time.monotonic) -> dict:
-    """`{"ok": True, "releases": [...]}` (parse), kept for CACHE_SECONDS; `{"ok": False, "error"}` when GitHub
-    cannot be read (the page then shows the update without its notes). A failure is not kept. One request at a time:
-    callers that arrive while it runs wait for it and share its answer."""
+    """A failure is not kept. One request at a time: callers that arrive while it runs wait for it and share its
+    answer."""
     with _lock:
         if _cache["answer"] is not None and now() - _cache["at"] < CACHE_SECONDS:
             return _cache["answer"]

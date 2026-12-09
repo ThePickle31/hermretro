@@ -1,18 +1,9 @@
-"""Where a game stands in the studio's pipeline, and the gate ``chromatic_present_game`` and ``chromatic_build_report``
-hold it to: the game's ROM is the last build of its sources as they stand, and its test plan's bound checks and F1
-pass on that ROM (the results ``chromatic_playtest`` keeps, ``playtest.current``, and the checks a build report showed
-with its own evidence, ``playtest.verified``). It reads the library's record of the last build (``lastBuild``: the
-ROM's hash and ``sources``, ``freshness.source_digest`` before the build started, kept only when no file changed
-while it ran) and the game's playtest state. ``after_build`` names the checks a build left to replay, for
-``chromatic_rom_build``'s result. Standard library only."""
-
 from __future__ import annotations
 
 from pathlib import Path
 
 from . import finish_run, freshness, plan_checks, play, playtest, project
 
-# The override's argument on both tools: the user's request to see (or have reported) the game as it is.
 OVERRIDE = "unfinished"
 MAX_OVERRIDE = 160
 FINISH_KEY = plan_checks.check_key(plan_checks.FINISH_CHECK)
@@ -20,7 +11,6 @@ OVERRIDE_STEP = (
     f"Only when the user asked for the game as it is now, before it passes, call again with {OVERRIDE}: their "
     "request in a few words."
 )
-# The F1 the test plan describes: to the ending, or for a game without one through every room and mechanic.
 FINISH_WORDS = f"{plan_checks.FINISH_CHECK}, the one run from power-on the test plan describes,"
 REBUILD = "Run chromatic_rom_build for this project, then call {tool} again."
 REBUILD_PLAN = "Run chromatic_rom_build for this project, then chromatic_playtest {} on the new ROM."
@@ -42,7 +32,6 @@ BIND_FINISH = (
     f"and run chromatic_playtest {{}}; when no replay can judge it, give that recording as finishRun with "
     f"{plan_checks.FINISH_CHECK} passed in chromatic_build_report instead."
 )
-# What a build report's own evidence does for chromatic_present_game.
 EVIDENCE_COUNTS = "chromatic_present_game counts what a chromatic_build_report accepted with that evidence on this ROM."
 NO_RECORD = "No chromatic_rom_build of this game is on record, so its ROM may not be the game as its sources stand."
 UNKNOWN_SOURCES = (
@@ -59,7 +48,7 @@ def rom_state(root: Path, last_build: dict | None, sources: str | None = None) -
     than it made, no record of its ROM or sources, or sources whose digest is not the one now (``sources``, else
     computed). Only digests count: file times never pass a ROM."""
     root = Path(root)
-    if play.rom_only_record(root) is not None:  # a game without its source is its checked ROM: nothing builds it
+    if play.rom_only_record(root) is not None:
         found = play.verified(root)
         if found is None:
             return {"path": None, "sha256": None, "problem": play.no_shell_rom(root)}

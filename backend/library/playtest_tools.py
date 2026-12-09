@@ -1,6 +1,3 @@
-"""``chromatic_playtest``: bind the game's test-plan checks to recorded attempts and replay every bound check on the
-game's ROM as it is now (``playtest.py``, ``playtest_run.py``). Taken into ``tools.py``'s TOOLS."""
-
 from __future__ import annotations
 
 import json

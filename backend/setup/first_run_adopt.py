@@ -1,9 +1,3 @@
-"""Rebind a studio profile restored or copied to the same path, on the user's explicit choice.
-
-The record is written first and the marker second, so every state between them reads as a conflict, and stays
-adoptable when the folder is replaced again in between.
-"""
-
 from __future__ import annotations
 
 import json
@@ -16,7 +10,6 @@ from . import first_run_profile, first_run_store as store, profile_publication a
 
 
 def proof(record, profile) -> str | None:
-    """The fingerprint the page shows for an adoptable conflict, or None."""
     marker = profile.get("marker")
     if not record or not marker:
         return None

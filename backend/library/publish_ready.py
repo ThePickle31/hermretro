@@ -1,4 +1,4 @@
-"""Whether a game may be published as it stands: ``readiness``. Standard library only; nothing reaches the network.
+"""Nothing here reaches the network.
 
 A game is ready when its layout has no problem; its card is complete and names a licence whose ``LICENSE`` text it
 has; it has a README of its own (``readme_problems``); its ROM is the last build of its sources (for a game with its source, ``pipeline.rom_state``: digests, never file

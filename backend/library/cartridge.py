@@ -1,7 +1,4 @@
-"""Whether a ROM fits the ModRetro Chromatic's cartridge: what an installed game's ROM must be before it reaches the
-library, so every game installed from a link can also be flashed. Standard library only.
-
-The engine's ``flash`` writes a ROM that ``rom_inspect`` calls valid (the Nintendo logo and the header checksum) and
+"""The engine's ``flash`` writes a ROM that ``rom_inspect`` calls valid (the Nintendo logo and the header checksum) and
 that is 336 bytes to 8 MiB; the engine names no list of cartridge types the Chromatic's cartridge accepts
 (the vendor's backend answers ``flash.unsupported`` for one it cannot write). So the types accepted here are the ones
 the toolchains hermretro builds with emit: GB Studio writes ``0x1E`` (MBC5+RUMBLE+RAM+BATTERY) or ``0x10``
@@ -42,8 +39,6 @@ COLOUR_FLAGS = (0x80, 0xC0)
 
 
 def inspect(path: Path) -> dict:
-    """``{ok, problems, sizeBytes, title, cartridgeType, colour}`` for the ROM at ``path``; each problem is
-    ``{code, message}``. ``colour`` is True for a Game Boy Color ROM."""
     try:
         data = Path(path).read_bytes() if Path(path).stat().st_size <= MAX_ROM_BYTES else None
     except OSError as error:
@@ -92,7 +87,6 @@ def check_bytes(data: bytes) -> dict:
 
 
 def check_name(info: dict, name: str) -> list[dict]:
-    """The problem when the ROM's colour support and its file name disagree (``.gbc`` for a Game Boy Color game)."""
     if "colour" not in info:
         return []
     if name.endswith(".gbc") != info["colour"]:

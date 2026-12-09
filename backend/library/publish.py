@@ -1,6 +1,4 @@
-"""Publishing a game with its source to GitHub, for ``chromatic_game_publish`` (``publish_tools.py``): ``check`` (may it
-be published, where, as which version; it changes nothing in the game or on GitHub) and ``push``. Standard library
-only; the network is reached only through ``publish_github`` (``gh``) and ``publish_git`` (git).
+"""The network is reached only through ``publish_github`` (``gh``) and ``publish_git`` (git).
 
 A push works on a private copy (``publish_copy``). Under the game id's lock (``install_locks.id_lock``, which installs
 and updates of the same id take) and, while copying, the game folder's lock, the files a publish holds are copied with
@@ -201,9 +199,6 @@ def suggested_repo(login: str, title: str, root: Path) -> str:
         if publish_github.valid_repo(f"{login}/{name}"):
             return f"{login}/{name}"
     return f"{login}/{FALLBACK_NAME}"
-
-
-# -- the steps -----------------------------------------------------------------------------------
 
 
 def _plan(root: Path, record: dict | None, account, options: Options) -> Plan:

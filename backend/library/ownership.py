@@ -1,15 +1,5 @@
-"""Which library game a path belongs to, and whether a game's files may be edited.
-
-A path belongs to the deepest library game whose folder is or holds it, so a project inside another game's folder is
-never taken for that game. Folders are matched by file-system identity (device and inode of the path's existing
-ancestors), not by spelling: a macOS volume that ignores letter case finds the same folder under any case, and one
-that keeps case apart keeps two folders differing only by case apart. Paths are read as the engine reads them:
-``..`` is collapsed first (``path.resolve``), then links are followed.
-
-Pure functions over paths and a registry snapshot: no Hermes, broker or registry imports.
-
-``chat_allowed`` is the one rule for whether a game has a chat at all: a game without its source (installed so, or the
-edited copy Keep both kept of one) has none, on the page and in the backend alike.
+"""Folders are matched by file-system identity, not by spelling: a macOS volume that ignores letter case finds the same
+folder under any case, and one that keeps case apart keeps two folders differing only by case apart.
 """
 
 from __future__ import annotations
@@ -48,7 +38,6 @@ def _identity(path: Path) -> tuple[int, int] | None:
 
 
 def root_index(games: dict) -> dict[tuple[int, int], tuple[str, dict, Path]]:
-    """``{(device, inode): (game id, entry, real root)}`` for every library game whose folder exists."""
     index: dict[tuple[int, int], tuple[str, dict, Path]] = {}
     for identifier, entry in games.items():
         if not project.valid_id(identifier) or not isinstance(entry, dict):
@@ -64,7 +53,6 @@ def root_index(games: dict) -> dict[tuple[int, int], tuple[str, dict, Path]]:
 
 
 def identities(folders) -> dict[tuple[int, int], Path]:
-    """``{(device, inode): folder}`` for the existing ``folders``, for ``owner_in``."""
     return {identity: Path(folder) for folder in folders if (identity := _identity(Path(folder))) is not None}
 
 

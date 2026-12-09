@@ -1,7 +1,3 @@
-"""What a game's ``game.json`` says about its last build: ``romSha256``, the SHA-256 of the ROM it made (what a published
-game carries and an install checks), and ``builtWith``, what made it. Standard library only.
-"""
-
 from __future__ import annotations
 
 import os
@@ -17,11 +13,8 @@ SAVE_SIGNATURE_SOURCE = "src/lib/compiler/compileData.ts"
 
 @game_card.locked
 def record_build(root: Path, rom_path: str, rom_sha256: str, cli_path: str | None = None) -> bool:
-    """After a successful build of the game's ROM (the build's own ``outputPath`` and ROM SHA-256): ``game.json``
-    records that ROM's SHA-256 (``romSha256``, what a published game carries and an install checks) and what built it
-    (``builtWith``, ``cli_path`` the GB Studio CLI the build ran). Nothing is recorded for another file than the game's
-    ROM, or when the file there is no longer what the build made. A game made before every game had its card gets it
-    first. Returns whether it wrote."""
+    """Nothing is recorded for another file than the game's ROM, or when the file there is no longer what the build
+    made. A game made before every game had its card gets it first. Returns whether it wrote."""
     root = Path(root)
     rom = root / canonical_rom(root)
     try:

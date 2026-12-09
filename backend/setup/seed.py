@@ -1,5 +1,3 @@
-"""Reusing another install's download cache for the toolchain (ModRetro's Codex plugin keeps one). Stdlib only."""
-
 from __future__ import annotations
 
 import json
@@ -28,9 +26,7 @@ def shared_setup_root() -> Path:
 
 
 def seed_toolchain_cache(source: Path | None = None) -> dict:
-    """Copy another install's verified download cache into this plugin's own toolchain folder.
-
-    Only the engine's download archives and package caches are copied, never an installed toolchain:
+    """Only the engine's download archives and package caches are copied, never an installed toolchain:
     the engine then installs from them into the toolchain folder exactly as it would after downloading,
     re-checking every archive against its pinned SHA-256. The other install is read, never changed.
     Happens only for a toolchain folder that does not exist yet."""

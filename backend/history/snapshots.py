@@ -1,15 +1,6 @@
-"""Project snapshots for the Build page's build history (Restore per build).
-
-After each successful ``chromatic_rom_build`` of a library game, the project's own files are copied to
-``<base>/<game id>/<ms>/files/`` with ``<ms>/snapshot.json`` beside them. A build that changed nothing
-adds its build reference to the newest snapshot instead of making a new copy. Restoring first keeps the
-current files as a ``before-restore`` snapshot, then makes the project's files match the chosen one.
-
-Pure functions over paths: no Hermes, broker or registry imports, so everything here is unit-testable.
-Generated and personal folders are never copied, compared, deleted or restored (``EXCLUDED_TOP``), nor is a
+"""Generated and personal folders are never copied, compared, deleted or restored (``EXCLUDED_TOP``), nor is a
 folder inside the project that holds a ``.gbsproj`` of its own (another game's project: restoring this game must
-never change that one), and symbolic links are skipped everywhere (never followed, copied or removed).
-"""
+never change that one), and symbolic links are skipped everywhere (never followed, copied or removed)."""
 
 from __future__ import annotations
 
@@ -40,10 +31,8 @@ from .restore_files import (
     file_stamp,
 )
 
-# Top-level folders that are build output, tool state or the user's own captures, never game source.
-# captures/ and save-states/ are kept out too: restoring an older build must not delete screenshots,
-# recordings or saved states the user made since. .hermretro/ is the game's own record (its id, what was published):
-# a restore must never take it back to an older build's. scratch/ holds the agent's helper scripts and working files.
+# captures/ and save-states/: restoring an older build must not delete what the user made since. .hermretro/ is the
+# game's own record (its id, what was published): a restore must never take it back to an older build's.
 # On a volume that ignores case, each is excluded in any spelling (it is the same folder).
 EXCLUDED_TOP = frozenset(
     {"build", "artifacts", ".git", "node_modules", "captures", "save-states", "scratch", ".hermretro"}
@@ -76,7 +65,6 @@ class SavedSnapshot:
 
 
 def _excluded(name: str, folds: bool) -> bool:
-    """Whether a top-level folder named ``name`` is excluded; on a volume that ``folds`` case, in any case."""
     return name in EXCLUDED_TOP or (folds and name.lower() in EXCLUDED_TOP)
 
 
@@ -85,8 +73,7 @@ def _temporary(name: str) -> bool:
 
 
 def walk(root: Path, *, stored: bool = False, live: LiveTree | None = None) -> dict[str, Path]:
-    """Scan the whole tree up to the file cap, propagating I/O errors. A live project has exclusions, while stored
-    files must all be accounted for by the snapshot manifest."""
+    """A live project has exclusions, while stored files must all be accounted for by the snapshot manifest."""
     found: dict[str, Path] = {}
     folds = not stored and ignores_case(Path(root))
     stack = [(Path(root), "")]
@@ -126,7 +113,6 @@ def walk(root: Path, *, stored: bool = False, live: LiveTree | None = None) -> d
 
 
 def _fingerprint(digests: dict[str, tuple[int, str]]) -> str:
-    """One hash over every file's relative path, size and SHA-256, in path order."""
     digest = hashlib.sha256()
     for relative in sorted(digests):
         size, sha = digests[relative]
@@ -164,7 +150,6 @@ def _locked(folder: Path):
 
 
 def _ids(folder: Path) -> list[str]:
-    """Finished snapshot ids of one game, newest first."""
     try:
         with os.scandir(folder) as entries:
             names = [
@@ -180,7 +165,6 @@ def _snapshot_id(value: str) -> bool:
 
 
 def list_snapshots(base: Path, game: str, *, stored: str | None = None, identity: str | None = None) -> list[dict]:
-    """Every snapshot of one game, newest first (without fingerprints); none of another game (``other_game``)."""
     folder = game_dir(base, game)
     listed = []
     for identifier in _ids(folder):
@@ -269,9 +253,8 @@ def take(
     keep: int = KEEP,
     identity: str | None = None,
 ) -> dict:
-    """Snapshot the project under its history lock. Answers ``{id, created}`` or ``{skipped}`` at the size cap.
-    ``identity``: the game's own id (``game.json``'s), recorded so another game that takes its folder later never
-    lists or restores it (``other_game``)."""
+    """``identity``: the game's own id (``game.json``'s), recorded so another game that takes its folder later never
+    lists or restores it."""
     if reason not in REASONS:
         raise ValueError(f"unknown snapshot reason {reason!r}")
     root = Path(os.path.realpath(root))
@@ -294,8 +277,7 @@ def take(
 
 
 def other_game(meta: dict, identity: str | None) -> bool:
-    """Whether a snapshot is of another game than ``identity`` (one whose folder this game took): both named, and
-    not the same. A snapshot made before snapshots named their game counts as this game's."""
+    """A snapshot made before snapshots named their game counts as this game's."""
     return isinstance(meta.get("identity"), str) and isinstance(identity, str) and meta["identity"] != identity
 
 
@@ -518,8 +500,6 @@ def restore(
     now_ms: int | None = None,
     identity: str | None = None,
 ) -> dict:
-    """Validate, back up and restore under one history lock. A restore with problems keeps its backup and counts.
-    A snapshot of another game than ``identity`` (``other_game``) is no longer kept for this one."""
     identifier = str(identifier or "")
     if not _snapshot_id(identifier):
         raise SnapshotError("MISSING", "That build is no longer kept.")

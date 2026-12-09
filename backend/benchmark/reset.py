@@ -1,6 +1,3 @@
-"""The factory reset's part of the benchmark (``backend/setup/reset.py``, through the front door): whether it may
-empty the store now, what it deletes, and holding everything still while it does. Standard library only."""
-
 from __future__ import annotations
 
 import fcntl
@@ -23,8 +20,7 @@ def _driven() -> StoreError:
 
 
 def reset_refusal() -> StoreError | None:
-    """Why the factory reset cannot delete the store now (a batch is driven), None when it can. Asking makes no
-    folder."""
+    """Asking makes no folder."""
     try:
         home = store.open_folder(create=False)
     except StoreError:
@@ -40,8 +36,7 @@ def reset_refusal() -> StoreError | None:
 
 
 def reset_places() -> list[Path]:
-    """What the factory reset deletes: everything in the store but ``RESET_KEEPS``; a link in the store's place is
-    the link itself, never what it leads to. None where there is no store, or the folder is not this user's own."""
+    """A link in the store's place is the link itself, never what it leads to."""
     place = store.folder()
     if place.is_symlink():
         return [place]
@@ -58,9 +53,9 @@ def reset_places() -> list[Path]:
 
 
 def _hold_for_good(home: int) -> None:
-    """Before the reset deletes what says whose chat is whose: every chat held, and every chat of a batch left
-    behind (its driver is gone, the chat may not be), goes into ``RESET_HELD``, which no later hold shortens. The
-    caller holds the store's exclusive lock."""
+    """Before the reset deletes what says whose chat is whose: every chat held, and every chat of a batch left behind
+    (its driver is gone, the chat may not be), goes into ``RESET_HELD``, which no later hold shortens. The caller
+    holds the store's exclusive lock."""
     sessions = dict(batches.held())
     left = batches.active()
     if left is not None and isinstance(left.get("batch"), str):
@@ -71,11 +66,9 @@ def _hold_for_good(home: int) -> None:
 
 @contextmanager
 def paused() -> Iterator[list[Path]]:
-    """For the factory reset: the places to delete (``reset_places``, read here), and while they go no batch is driven and none starts (the run lock
-    is held, and stays in the store), nothing reads or changes the store (its folder lock is held), every chat of a
-    batch left behind is held to its run's rules, and the store answers to a new id, so a page that read the old one
-    reads again. Raises ``StoreError``: ``BATCH_RUNNING`` while a batch is driven, ``NOT_OURS`` for a file or
-    another user's folder in the store's place. Nothing is made where there is no store."""
+    """While the places go no batch is driven or starts, nothing reads or changes the store, every chat of a batch
+    left behind is held to its run's rules, and the store answers to a new id, so a page that read the old one reads
+    again. Nothing is made where there is no store."""
     if store.folder().is_symlink():
         yield [store.folder()]
         return

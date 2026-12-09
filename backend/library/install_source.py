@@ -1,17 +1,7 @@
-"""Where an installed game comes from: a link the user pastes, turned into a git URL, a branch and an optional
-subfolder. Standard library only; nothing here runs git (``install_git.py`` does).
-
-    owner/repo  owner/repo/sub/dir  owner/repo#sub/dir                 GitHub shorthand
-    https://github.com/owner/repo[.git][/tree/<branch>[/<path>]]       a GitHub page or clone URL
-    git@host:owner/repo.git  ssh://[user@]host[:port]/path.git         SSH, any host; ``#sub/dir`` names a subfolder
-    file:///path/to/repo                                               a local repository, only where allowed
-
-Only these transports are installed from (``check_transport``, run again on a source read back from an install
-record): HTTPS to github.com, SSH, and ``file://`` when the caller allows local sources (tests, a folder of the
-user's own). A link carrying credentials (a password or token in the URL, a query string) is refused rather than
-scrubbed: a secret pasted into a link would otherwise reach git and its error messages. ``…/tree/<rest>`` names a
-branch and a folder at once (``feature/demo`` may be either); ``install_git.settle`` decides against the
-repository's own branches and tags, the longest that matches winning.
+"""Only HTTPS to github.com, SSH, and ``file://`` where the caller allows local sources are installed from
+(``check_transport``, run again on a source read back from an install record). A link carrying credentials (a password
+or token in the URL, a query string) is refused rather than scrubbed: a secret pasted into a link would otherwise reach
+git and its error messages.
 """
 
 from __future__ import annotations
@@ -29,8 +19,6 @@ _HOST = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$")
 
 
 class SourceError(Exception):
-    """A link that cannot be installed from, or a git step that failed: ``code`` and a sentence for the user."""
-
     def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code
@@ -66,7 +54,6 @@ class Source:
         return url + (f"#{self.subdir}" if self.subdir else "")
 
     def record(self) -> dict:
-        """What an install record keeps: enough to fetch the same branch again (``from_record``)."""
         return {"canonical": self.canonical, "url": self.url, "ref": self.ref, "subdir": self.subdir}
 
     def with_ref(self, ref: str, subdir: str | None) -> Source:
@@ -74,8 +61,6 @@ class Source:
 
 
 def resolve(link, *, allow_local: bool = False) -> Source:
-    """The ``Source`` a pasted link (or a ``Source.record()`` dict, as ``inspect`` returns it) names. Raises
-    ``SourceError(BAD_LINK)`` for anything else."""
     if isinstance(link, Source):
         check_transport(link.url, allow_local=allow_local)
         return link
@@ -114,7 +99,6 @@ def from_record(record: dict, *, allow_local: bool = False) -> Source:
 
 
 def check_transport(url: str, *, allow_local: bool = False) -> None:
-    """Refuse every URL but HTTPS to github.com, SSH and (``allow_local``) ``file://``, and any with credentials."""
     try:
         if url.startswith(GITHUB):
             parsed = urllib.parse.urlsplit(url)

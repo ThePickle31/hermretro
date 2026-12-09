@@ -1,7 +1,3 @@
-"""Stopping hermretro's broker so nothing runs from the folders Setup is about to delete: its election lock
-(`broker_lock`), and `broker_stopped`, which asks the broker to stop and then holds that lock. Used by Setup's
-"Remove downloaded tools" and by the factory reset."""
-
 from __future__ import annotations
 
 import contextlib
@@ -24,7 +20,7 @@ WORKER_LEFT = (
 
 @contextlib.contextmanager
 def broker_lock(run: Path, seconds: float | None = None):
-    """Hold the broker election lock, waiting for a stopping broker to let go of it. Yields False on timeout."""
+    """Waits for a stopping broker to let go of it. Yields False on timeout."""
     import fcntl
 
     with open(run / "broker.lock", "a+") as handle:
@@ -47,10 +43,10 @@ def broker_lock(run: Path, seconds: float | None = None):
 
 @contextlib.contextmanager
 def broker_stopped(*, replace: bool = False):
-    """Stop the broker (never start one) and hold its election lock: while it is held, a broker another call starts
-    loses the election and exits, so nothing runs from hermretro's folders. Yields None once that holds, else the
-    refusal to answer (``code`` BUSY or WORKER_STILL_RUNNING). ``replace`` lets the broker's idle workers close with it
-    (a plain stop is refused while any worker lives). Raises BrokerUnavailable when the broker cannot be asked."""
+    """Never starts one. While its election lock is held, a broker another call starts loses the election and exits,
+    so nothing runs from hermretro's folders. Yields None once that holds, else the refusal to answer (``code`` BUSY
+    or WORKER_STILL_RUNNING). ``replace`` lets the broker's idle workers close with it (a plain stop is refused while
+    any worker lives). Raises BrokerUnavailable when the broker cannot be asked."""
     run = paths.runtime_dir()
     client, error = host.try_connect(run)
     if error is not None and not isinstance(error, BrokerNotRunning):

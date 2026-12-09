@@ -1,11 +1,9 @@
-"""A prepared engine copy's lease: a lock file beside the copy (``engine-<name>.lease``) that every worker running in it
-holds shared for as long as it runs. The engine process inherits the descriptor (EngineProcess's ``keep_fds``) and its
-launcher passes it on to the server (``HERMRETRO_COPY_LEASE_FD``), so a broker killed before its workers leaves them
-holding it. Removing or replacing a copy takes the lease exclusively first, and leaves alone a copy whose lease is held:
-no worker loses its engine's files.
+"""Every worker running in a copy holds its lease shared for as long as it runs. The engine process inherits the
+descriptor (EngineProcess's ``keep_fds``) and its launcher passes it on to the server (``HERMRETRO_COPY_LEASE_FD``),
+so a broker killed before its workers leaves them holding it.
 
 A copy is published with its lease file. One without was made before leases: workers of that code hold none, so it
-counts as in use unless the caller knows that no worker runs (Setup's removal, with the broker stopped). Stdlib only."""
+counts as in use unless the caller knows that no worker runs (Setup's removal, with the broker stopped)."""
 
 from __future__ import annotations
 
@@ -29,12 +27,11 @@ def _open(copy: Path, *, create: bool) -> int:
 
 
 def create(copy: Path) -> None:
-    """The lease file of a copy being published, so that its workers' leases are seen from the start."""
+    """Made before the copy is published, so that its workers' leases are seen from the start."""
     os.close(_open(copy, create=True))
 
 
 def _current(descriptor: int, copy: Path) -> bool:
-    """Whether the locked file is still copy's lease file and the copy is still there."""
     try:
         return os.fstat(descriptor).st_ino == os.stat(path_for(copy)).st_ino and copy.is_dir()
     except FileNotFoundError:
@@ -42,9 +39,8 @@ def _current(descriptor: int, copy: Path) -> bool:
 
 
 def hold(copy: Path) -> int:
-    """A descriptor holding copy's lease shared, for the worker about to start in it to inherit; the caller closes its
-    own once the worker runs. Waits while a removal or a replacement holds the lease. FileNotFoundError when the copy
-    went meanwhile (choose again)."""
+    """The caller closes its own once the worker that inherits it runs. Waits while a removal or a replacement holds
+    the lease. FileNotFoundError when the copy went meanwhile (choose again)."""
     for _ in range(_TRIES):
         descriptor = _open(copy, create=True)
         try:
@@ -62,8 +58,8 @@ def hold(copy: Path) -> int:
 
 @contextmanager
 def unused(copy: Path, *, unleased_is_unused: bool = False) -> Iterator[bool]:
-    """Whether no worker runs in copy, holding its lease exclusively meanwhile so that none starts in it. A copy not
-    there yet is unused; one without a lease file counts as in use unless ``unleased_is_unused``."""
+    """Holds the lease exclusively meanwhile so that no worker starts in it. A copy not there yet is unused; one
+    without a lease file counts as in use unless ``unleased_is_unused``."""
     try:
         descriptor = _open(copy, create=not copy.exists())
     except FileNotFoundError:  # made before leases: no lease file is made for it here either

@@ -1,18 +1,7 @@
-"""The private copy a publish is made from (``publish.py``), and the release's writes it gets. Standard library only;
-nothing here reaches the network.
-
-``staging`` is a folder in ``<games>/.hermretro-installs/``, outside every game, removed afterwards. ``snapshot``
-copies into it, under the game folder's lock and with the scan's no-follow reads (no hard link, within an install's
-limits), exactly the files a publish with the source holds (``release.files``: never GB Studio's ``.bak`` and ``.new``
-leftovers or Python's cache folders) and the records the release's writes read (the game's id, the ``LICENSE`` files hermretro wrote). The
-build's sources the publish leaves out (those leftovers) count only in the game's source digest it answers, which the
-copy's ROM is judged by: read with the same no-follow reads, never reopened another way, so a source a build reads
-that a publish cannot hold or read safely leaves that digest unknown (``SOURCE_UNREADABLE``). ``prepare`` makes the
-release's writes there (``write_release``) and answers everything that stops the copy from going out: readiness
-against the library's record of the last build (the scan, the install checks) and a ``LICENSE`` hermretro does not
-write (``own_licence``: the user's, or a remix's) that does not state the licence being published, or whose copyright
-line names another holder (``licence.agrees``: ``LICENSE_CONFLICT``). The game gets the same ``write_release`` only
-once GitHub accepted the push.
+"""Nothing here reaches the network. The copy is made with the scan's no-follow reads, and the build's sources a
+publish leaves out (GB Studio's ``.bak`` and ``.new`` leftovers) are read the same way for the source digest, never
+reopened another way: a source a publish cannot hold or read safely leaves that digest unknown
+(``SOURCE_UNREADABLE``). The game itself gets ``write_release`` only once GitHub accepted the push.
 """
 
 from __future__ import annotations
@@ -53,7 +42,9 @@ def staging(root: Path):
 
 
 def snapshot(root: Path, copy: Path) -> tuple[list[dict], str | None]:
-    """Copy the game into ``copy`` (module docstring). Returns what could not be copied (``UNREADABLE``,
+    """Copy into ``copy``, under the game folder's lock, exactly the files a publish with the source holds
+    (``release.files``) and the records the release's writes read (the game's id, the ``LICENSE`` files hermretro
+    wrote). Returns what could not be copied (``UNREADABLE``,
     ``FILE_TOO_LARGE``, ``HARD_LINK``: a copy missing a file is never published, nor its digest made) and the game's
     source digest (``source_digest``), which the copy's ROM is judged by. Past an install's limits for the files the
     publish holds (``install_check.MAX_FILES`` files, ``install_check.MAX_TOTAL_BYTES`` in all: ``TOO_MANY``,
@@ -164,8 +155,10 @@ def write_release(root: Path, written: dict) -> None:
 
 
 def prepare(copy: Path, written: dict, last_build: dict | None, sources: str | None) -> dict:
-    """The release's writes on the copy, then ``{problems, warnings}``: what stops it from going out (module
-    docstring). ``sources`` is the game's source digest ``snapshot`` gave."""
+    """The release's writes on the copy, then ``{problems, warnings}``: what stops it from going out, readiness
+    against the library's record of the last build (the scan, the install checks) and a ``LICENSE`` hermretro does not
+    write (``own_licence``) that does not state the licence being published, or whose copyright line names another
+    holder (``licence.agrees``: ``LICENSE_CONFLICT``). ``sources`` is the game's source digest ``snapshot`` gave."""
     write_release(copy, written)
     ready = publish_ready.readiness(copy, source=True, last_build=last_build, sources=sources)
     path = copy / licence.LICENSE_FILE

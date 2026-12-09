@@ -1,14 +1,3 @@
-"""The previous version of a downloaded game, kept for Go back. Standard library only (the shelf reads it).
-
-Each downloaded game keeps at most one old version, in ``<games>/.hermretro-installs/previous/<game id>/``
-(``slot_folder``): the old version's folder itself, once the update carried the user's files out of it,
-with its own ``install.json`` (commit, mode, fingerprint, consent and test build) and its ``.hermretro/slot.json``
-(``slot_record``: what it held of the library, written into the game before the update made the library forget it).
-After Take theirs it is the user's edited copy. An update retires the one kept before; Go back consumes it.
-
-``previous(root)`` is the slot Go back may use: this game's id, source and mode, and a ROM the shell can play.
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -20,7 +9,6 @@ PREVIOUS = "previous"
 
 
 def slot_folder(games: Path, identity: str) -> Path:
-    """Where the previous version of the game ``identity`` is kept for Go back."""
     return Path(games) / STATE / PREVIOUS / identity
 
 

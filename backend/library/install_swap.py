@@ -1,27 +1,7 @@
-"""Changing an installed game's folder for another version of it, so that nothing the user has is ever lost. Standard
-library only.
-
-    with reserve(root, workers):                 the game's id and library path locks, then the broker's hold
-        replace(root, staged, registry, slot=)    an update, Take theirs or Reinstall: the new version in its place
-        restore(root, registry, build=)           Go back: the previous version in its place
-        keep_both(root, registry, ...)            the edited copy becomes a game of its own, the other version in place
-    make_own(root, title)                         an installed game becomes a game of its own (Keep both, Rename)
-
-**The reservation** refuses a game another install, update, go back, publish or delete has (its id lock) and a game a
-conversation has open (the broker's hold, ``GAME_BUSY``), and changes nothing when it does. Inside it the order is
-id lock, library path lock, hold, folder lock (the caller's ``game_card.folder_lock``), games lock.
-
-**The change's folder** (``Change``): each change works in one new folder ``W``,
-``<games>/.hermretro-installs/recovered/<folder>-<UTC time>/``, on the same disk as the games. The staged payload
-(or, for Go back, the previous version's slot) is renamed into ``W/incoming`` first, and the old version goes to
-``W/previous``; so whatever a failure or a stop leaves is in ``recovered/``, and ``RECOVERY_NEEDED`` names it. ``W`` is
-removed only once it holds nothing of the user's.
-
-**The rule**: nothing is deleted or overwritten until the new state is in place (move aside, put the new in place,
-remove the old last). A failure or a stop leaves at most an extra copy, never a lost file. The one state that is
-neither old nor new is the instant between the two renames that swap the folders, where the game is away and both
-copies are in ``W``. ``backend/library/README.md`` ("Changing an installed game") has every step and what a stop after
-it leaves.
+"""Nothing is deleted or overwritten until the new state is in place (move aside, put the new in place, remove the old
+last): a failure or a stop leaves at most an extra copy, never a lost file. Inside the reservation the lock order is id
+lock, library path lock, hold, folder lock (the caller's ``game_card.folder_lock``), games lock.
+``backend/library/README.md`` ("Changing an installed game") has every step and what a stop after it leaves.
 """
 
 from __future__ import annotations
@@ -43,15 +23,9 @@ from .install_previous import slot_folder
 RECOVERED = "recovered"
 
 
-# -- the reservation ---------------------------------------------------------------------------------
-
-
 @contextmanager
 def reserve(root: Path, workers):
-    """Reserve a game without waiting: its id lock, library path lock, then the broker's hold.
-
-    A game away between another change's two renames is ``GAME_BUSY`` before any lock or hold is taken.
-    """
+    """A game away between another change's two renames is ``GAME_BUSY`` before any lock or hold is taken."""
     root = Path(root)
     identity = layout.game_identity(root)
     if identity is None and not root.is_dir():
@@ -66,7 +40,7 @@ def reserve(root: Path, workers):
 
 @contextmanager
 def hold(root: Path, workers):
-    """Hold off the game's conversations after locking the game. Released even when the change fails."""
+    """Released even when the change fails."""
     try:
         workers.hold(root)
     except Exception as error:
@@ -80,12 +54,9 @@ def hold(root: Path, workers):
             pass
 
 
-# -- the change's folder -----------------------------------------------------------------------------
-
-
 class Change:
-    """One change's folder ``W`` (module docstring), made now: ``incoming`` (the version going in), ``previous`` (the
-    version going out) and ``old_slot`` (the previous version an update retires)."""
+    """One change's folder ``W`` (README, "Changing an installed game"): ``incoming`` (the version going in),
+    ``previous`` (the version going out) and ``old_slot`` (the previous version an update retires)."""
 
     def __init__(self, root: Path, what: str):
         self.root, self.games, self.what = Path(root), Path(root).parent, what
@@ -111,11 +82,10 @@ class Change:
             raise
 
     def drop(self) -> None:
-        """Remove ``W``: called only once it holds nothing of the user's."""
+        """Called only once it holds nothing of the user's."""
         shutil.rmtree(self.folder, ignore_errors=True)
 
     def kept(self, sentence: str, error: Exception | None = None) -> SwapError:
-        """``RECOVERY_NEEDED`` naming ``W``: ``sentence``, and where the rest is."""
         failure = SwapError(
             "RECOVERY_NEEDED", f"{sentence} What it left is kept at {self.folder}.", kept=str(self.folder)
         )
@@ -124,14 +94,9 @@ class Change:
         return failure
 
 
-# -- replace: update, Take theirs, Reinstall, Go back --------------------------------------------------
-
-
 def replace(root: Path, staged: Path, registry, *, slot: dict | None) -> dict:
-    """Put the staged version (``staged``, checked, with its install record) in place of the installed game ``root``,
-    carrying the user's files: an update or Take theirs keeps the old version as the previous one (``slot``: its
-    ``slot.json`` record, ``install_previous.slot_record``), Reinstall (``slot`` None) keeps none. ``{kept}``: the
-    user's files kept beside the new version's own as ``<name> (yours)``."""
+    """``slot``: the old version's ``slot.json`` record (``install_previous.slot_record``) for an update or Take
+    theirs; Reinstall (None) keeps no previous version."""
     kept: list[str] = []
     with capture_changes():
         change = Change(root, "update")
@@ -141,8 +106,7 @@ def replace(root: Path, staged: Path, registry, *, slot: dict | None) -> dict:
 
 
 def restore(root: Path, registry, *, build) -> dict:
-    """Go back: the previous version (its slot) in place of the game ``root``, carrying the user's files; the newer
-    version is deleted. ``build(root)``: the build record the restored version gets (``install_previous``)."""
+    """``build(root)``: the build record the restored version gets (``install_previous``)."""
     kept: list[str] = []
     with capture_changes():
         change = Change(root, "previous version")
@@ -252,19 +216,11 @@ def _lock_file(folder: Path) -> Path:
     return folder / layout.STATE_DIR / game_card.LOCK_FILE
 
 
-# -- Keep both --------------------------------------------------------------------------------------
-
-
 def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -> dict:
-    """The edited game ``root`` becomes a game of its own in place (a remix: ``layout.new_identity``, its changelog
-    kept, its card's title its own, as the user left it, with `` (edited)``, with the install record of the version it
-    was edited from as ``imported.json`` and, for a game without its source, its checked ROM as ``kept-rom.json``),
-    moves to the folder of that title with its library entry (chat, session, builds) and, through
-    ``library.game_moved``, its history; then the other version takes the old place: ``staged`` (an update's), else the
-    previous version's slot (a go back's, whose build record ``build(root)`` gives). The records it rewrites are copied
-    into ``W/records`` first, and put back from there if it fails before the remix is registered at its new name, or
-    when a listener of ``library.game_moved`` fails: then everything moves back (``_undo_transfer``), so the other
-    version takes the old place only once the remix's history and image versions are its own. ``{remix}``."""
+    """The records it rewrites are copied into ``W/records`` first, and put back from there if it fails before the
+    remix is registered at its new name, or when a listener of ``library.game_moved`` fails: then everything moves back
+    (``_undo_transfer``), so the other version takes the old place only once the remix's history and image versions are
+    its own."""
     stored = game_card.load(root).get("title")  # read before anything moves: a card edited by hand may hold anything
     title = edited_title(stored if isinstance(stored, str) and stored.strip() else root.name)
     with capture_changes():
@@ -322,9 +278,6 @@ def _move_remix(change: Change, registry, *, from_slot: bool, title: str) -> tup
 
 
 def make_own(root: Path, title: str) -> None:
-    """The installed game ``root`` becomes a game of its own, named ``title`` (a remix: ``layout.new_identity``, its
-    changelog kept): the install record of the version it came from kept as ``imported.json`` and, for a game without
-    its source, its checked ROM as ``kept-rom.json``. Keep both's step 1, and an install's Rename."""
     kept_rom = play.rom_only_record(root)
     if kept_rom is not None:
         play.keep_rom(root, kept_rom)
@@ -335,7 +288,6 @@ def make_own(root: Path, title: str) -> None:
 
 
 def edited_title(title: str) -> str:
-    """The remix's title and folder name: ``<title> (edited)``, within a card title's limit."""
     suffix = " (edited)"
     return title.strip()[: game_card.LIMITS["title"][1] - len(suffix)].rstrip() + suffix
 
@@ -438,6 +390,3 @@ def _put_back(saved: dict) -> list:
         except OSError:
             stuck.append(path.name)
     return stuck
-
-
-# -- the games folder ------------------------------------------------------------------------------

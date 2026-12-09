@@ -1,5 +1,3 @@
-"""The Build page's build card: ``chromatic_build_report``, its schema and handler. Taken into ``tools.py``'s TOOLS."""
-
 from __future__ import annotations
 
 import json

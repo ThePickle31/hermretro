@@ -1,12 +1,5 @@
-"""The game card: every game's ``game.json`` (title, tagline, description, about, genres, tags,
-controls, license) and its ``cover.png`` (160x144 pixel art), at the root of the project folder.
-
-The card is what the Games page shows for a game, and what ``chromatic_present_game`` requires before
-it shows a game to the user. The project's own sources stay the game's truth; the card describes it.
-Both files sit next to the ``.gbsproj`` and are not game sources (``games.sources_newer_than`` skips
-them), so writing them never marks a built game as changed.
-
-Unknown keys in ``game.json`` are kept, so later versions can add fields without losing anything.
+"""The card's files are not game sources (not in ``freshness.source_files``), so writing them never marks a built game
+as changed. Unknown keys in ``game.json`` are kept, so later versions can add fields without losing anything.
 """
 
 from __future__ import annotations
@@ -85,7 +78,6 @@ def folder_lock(root: Path):
 
 
 def locked(function):
-    """Run ``function(root, ...)`` holding ``folder_lock(root)``."""
 
     @functools.wraps(function)
     def run(root, *args, **kwargs):
@@ -97,9 +89,6 @@ def locked(function):
 
 def card_path(root: Path) -> Path:
     return Path(root) / CARD_FILE
-
-
-# -- reading and writing ---------------------------------------------------------------
 
 
 def load(root: Path, *, required: bool = False) -> dict:
@@ -123,7 +112,6 @@ def load(root: Path, *, required: bool = False) -> dict:
 
 
 def card_text(data: dict) -> str:
-    """``game.json``'s text for ``data``, as every write of the card makes it."""
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
@@ -154,8 +142,8 @@ def set_fields(root: Path, fields: dict) -> dict:
 
 @locked
 def scaffold(root: Path, title: str, *, license: str | None = None) -> dict:
-    """Write a starter card (the title and ``license`` when given, everything else empty) unless the game has one. A new
-    game's card names ``licence.DEFAULT``; a card made for an older game names none, so its author still chooses."""
+    """A new game's card names ``licence.DEFAULT``; a card made for an older game names none, so its author still
+    chooses."""
     root = Path(root)
     existing = load(root)
     if existing or card_path(root).exists():
@@ -176,9 +164,6 @@ def scaffold(root: Path, title: str, *, license: str | None = None) -> dict:
         data["license"] = license
     _write(root, data)
     return data
-
-
-# -- checking a card -----------------------------------------------------------------------
 
 
 def _text_problem(field: str, value) -> str | None:
@@ -254,7 +239,6 @@ def status(root: Path, data: dict | None = None, *, strict: bool = False, cover_
 
 
 def next_step(missing: list[str]) -> str:
-    """What the agent should do about the missing fields, in one instruction."""
     if not missing:
         return "The game card is complete."
     words = [("cover (the PNG path)" if field == "cover" else field) for field in missing]
@@ -266,9 +250,6 @@ def next_step(missing: list[str]) -> str:
         else "Call"
     )
     return f"{draw} chromatic_game_info with " + ", ".join(words) + "."
-
-
-# -- updating ---------------------------------------------------------------------------
 
 
 @locked
@@ -367,11 +348,7 @@ def update(
     return {"ok": True, "card": data, "status": state, "was_complete": was_complete}
 
 
-# -- for the desktop ---------------------------------------------------------------------
-
-
 def public(root: Path, *, cover_candidate: bool | None = None) -> dict | None:
-    """The card for the Games page, or None when the game has none."""
     data = load(root)
     if not data:
         return None

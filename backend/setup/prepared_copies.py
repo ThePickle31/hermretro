@@ -1,10 +1,5 @@
-"""The prepared copies of the bundled engine (``paths.DEPS_ROOT``, beside the toolchain): which one a worker starts
-from, making this engine's again from an earlier copy's device CLI when the engine changed, and removing the earlier
-copies no worker runs in. Stdlib only; no Hermes imports.
-
-A copy is made by ``provision._prepare``; this module only decides when, from which earlier copy, and what goes. It
-reaches provision's helpers through the module (``provision._pins``, ``provision.lock`` ...), as the tests patch them
-there (backend/setup/README.md, "Tests").
+"""A copy is made by ``provision._prepare``. Provision's helpers are reached through the module (``provision._pins``,
+``provision.lock`` ...), as the tests patch them there (backend/setup/README.md, "Tests").
 """
 
 from __future__ import annotations
@@ -19,7 +14,6 @@ from . import copy_lease, provision
 from .seed import _seed_source
 from .trees import remove_tree
 
-# -- keeping the prepared copy in step with the bundled engine -------------------------------------------
 # Each copy is named by the engine it was made from (paths.ENGINE_IDENTITY) and never changed once made: a worker
 # keeps reading from the copy it started in, even after the engine changes and a new copy appears beside it.
 
@@ -29,10 +23,8 @@ _NOT_REUSABLE: set[tuple] = set()  # earlier copies looked at, by their files' s
 
 
 def select_engine(node_path: str | None = None) -> dict:
-    """``paths.select_engine``, after making the prepared copy for the bundled engine when the engine changed (an
-    edit or a new version) and an earlier copy holds the CLI build this engine pins. Nothing is
-    downloaded and nothing is asked: the user accepted ModRetro's terms for that CLI when they installed it.
-    node_path: the Node the worker runs with, which decides the CLI build."""
+    """Nothing is downloaded and nothing is asked: the user accepted ModRetro's terms for that CLI when they
+    installed it. node_path: the Node the worker runs with, which decides the CLI build."""
     selection = paths.select_engine()
     if selection.get("prepared") or not selection["check"].get("verified") or not refresh_prepared_engine(node_path):
         return selection
@@ -41,8 +33,7 @@ def select_engine(node_path: str | None = None) -> dict:
 
 
 def _earlier_copies() -> list[tuple[Path, Path]]:
-    """(receipt, copy) of every prepared copy in the download folder, newest receipt first. A receipt
-    device-cli-<name>.json belongs to the folder engine-<name>; any other name is ignored."""
+    """A receipt device-cli-<name>.json belongs to the folder engine-<name>; any other name is ignored."""
     found = []
     for receipt in paths.DEPS_ROOT.glob("device-cli-*.json"):
         name = receipt.name.removeprefix("device-cli-").removesuffix(".json")
@@ -56,8 +47,8 @@ def _earlier_copies() -> list[tuple[Path, Path]]:
 
 
 def _reusable_cli(target: str, pins: dict) -> tuple[bytes, bytes, dict, Path, tuple] | None:
-    """The pinned CLI files from an earlier copy, when the user accepted these terms for this CLI release on this
-    computer: (executable, notice, receipt, copy, stamps)."""
+    """Only when the user accepted these terms for this CLI release on this computer: (executable, notice, receipt,
+    copy, stamps)."""
     for receipt_path, copy in _earlier_copies():
         files = [copy / provision.CLI_DIR / pins[kind]["path"] for kind in _KINDS]
         try:
@@ -92,9 +83,8 @@ def _reusable_cli(target: str, pins: dict) -> tuple[bytes, bytes, dict, Path, tu
 
 
 def refresh_prepared_engine(node_path: str | None = None) -> bool:
-    """Make the prepared copy for the bundled engine from an earlier copy's CLI files. False when there is none to
-    reuse, another setup holds the lock, or the new copy does not verify (setup then offers the install). The earlier
-    copies stay: a worker may still run in one (prune_prepared_copies removes those no worker runs in)."""
+    """False when there is none to reuse, another setup holds the lock, or the new copy does not verify (setup then
+    offers the install). The earlier copies stay: a worker may still run in one."""
     if not any(paths.DEPS_ROOT.glob("device-cli-*.json")):  # never installed: nothing to reuse
         return False
     target = provision.host_target(node_path)["target"]
@@ -129,9 +119,8 @@ def refresh_prepared_engine(node_path: str | None = None) -> bool:
 
 
 def prune_prepared_copies() -> int:
-    """Remove every other engine's prepared copy that no worker runs in (its lease is free) and that holds the same CLI
-    build as this engine's, with its receipt and lease, once this engine's copy verifies: it gives that CLI now. Returns how many went; none while another
-    setup holds the lock or the engine on disk is not the one this process loaded (its copy may be the older one)."""
+    """Only once this engine's copy verifies, as it gives that CLI now; none while another setup holds the lock or the
+    engine on disk is not the one this process loaded (its copy may be the older one)."""
     if not paths.DEVICE_CLI_RECEIPT.is_file():  # no copy of this engine: nothing to keep, and no folder made for it
         return 0
     removed = 0
@@ -167,7 +156,6 @@ def prune_prepared_copies() -> int:
 
 
 def _cli_build(receipt: Path) -> tuple | None:
-    """The CLI build a copy holds, by its receipt: (target, version), or None when the receipt is unreadable."""
     try:
         found = json.loads(receipt.read_text())
     except (OSError, ValueError):

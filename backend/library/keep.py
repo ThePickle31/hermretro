@@ -1,11 +1,7 @@
-"""Keeping a project that was made outside the library (a benchmark run's game) as one of the user's own games: a
-copy of its folder in the games folder, registered like a game the user made, with its source.
-
-The folder copied was written by a model, so nothing in it is trusted to say where a read goes: every folder and
+"""The folder copied was written by a model, so nothing in it is trusted to say where a read goes: every folder and
 file is opened from its parent's descriptor without following a link, only plain files with one name are copied,
 and the whole is held to an installed game's limits. The copy is made in a staging folder of the games folder and
-moved into place whole; a keep that fails leaves nothing behind. Standard library only: the library's front door
-exports it, and the broker imports that.
+moved into place whole; a keep that fails leaves nothing behind.
 """
 
 from __future__ import annotations
@@ -39,8 +35,6 @@ _FILE = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 
 
 class KeepError(Exception):
-    """A keep that was refused: ``code`` and a sentence for the user."""
-
     def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code
@@ -130,7 +124,6 @@ def _held(registry: Registry, identity: str | None) -> bool:
 
 
 def kept_from(root: Path) -> dict:
-    """The origin a kept game's keeper named (``keep_project``'s ``origin``), empty for any other game."""
     return layout.state(root, ORIGIN_FILE)
 
 
@@ -148,13 +141,9 @@ def _kept_before(registry: Registry, origin: dict | None) -> dict | None:
 def keep_project(
     source: int, where: str, title: str | None, build: dict | None = None, origin: dict | None = None
 ) -> dict:
-    """Copy the project whose folder is open as ``source`` (a descriptor the caller reached through no link; ``where``
-    is that folder's real path) into the games folder and register it as the user's own game. ``build`` is the
-    record of its last build, kept with its paths moved to the copy, so a game whose files are unchanged plays at
-    once. ``origin`` names where the project came from, in the caller's own words (a benchmark run): it is kept with
-    the copy, and a keep asked again with the same origin answers the copy already made (found by its origin, whatever
-    game id it was given) instead of making another. Answers the library's entry. Raises ``KeepError``:
-    ``ALREADY_KEPT`` when a game of another origin has this game id."""
+    """``source`` is a descriptor the caller reached through no link; ``where`` is that folder's real path. ``build``
+    is kept with its paths moved to the copy, so a game whose files are unchanged plays at once. A keep asked again
+    with the same ``origin`` answers the copy already made (found by its origin, whatever game id it was given)."""
     games = paths.games_dir(create=True)
     registry = Registry(paths.library_dir())
     with changes_open():

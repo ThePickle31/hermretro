@@ -1,6 +1,3 @@
-"""Setup's plugin-owned tool: chromatic_studio_device_cli, checking or installing ModRetro's CLI.
-Its download goes through Hermes's approval prompt (hooks.py)."""
-
 from __future__ import annotations
 
 import json
@@ -11,7 +8,7 @@ from ..hermes.declare import Tool
 from ..hermes.tool_args import tool_error
 from . import prepared_copies, provision
 
-logger = host.logger  # one logger for the Hermes side of the backend
+logger = host.logger
 
 
 DEVICE_CLI_TOOL = {

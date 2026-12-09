@@ -1,11 +1,5 @@
-"""Per-user installation of the pieces the plugin does not ship. Stdlib only; no Hermes imports.
-
-Everything lands under ``paths.DEPS_ROOT`` (``~/.hermes/hermretro/.cache/``):
-
-* ``toolchain/``  the engine's own managed setup root (GB Studio CLI, GBDK, PyBoy ...). The engine
-  fills it through its ``toolchain_prepare`` tool; this module only names the place.
-* ``engine/``     a prepared copy of the bundled engine that also holds ModRetro's Chromatic CLI
-  for this computer, fetched from ModRetro's own npm packages. The plugin never redistributes it.
+"""ModRetro's Chromatic CLI is fetched for this computer from ModRetro's own npm packages; the plugin never
+redistributes it.
 
 The engine supports two layouts for the vendor CLI: one packed archive with all six platforms (how
 the original distribution ships) and one plain directory for a single declared platform. The prepared
@@ -84,8 +78,6 @@ def _platform_of(node: str, _stamp: int) -> tuple[str, str] | None:
 
 
 def host_target(node_path: str | None = None) -> dict:
-    """The engine's name for this computer (as node_path, or the Node found, runs it), or why ModRetro's CLI cannot
-    run here."""
     system, machine = platform.system(), platform.machine().lower()
     reported = _node_platform(node_path)
     node_system, node_arch = reported if reported else (host_os.system_name(), host_os.native_arch())
@@ -107,7 +99,6 @@ def host_target(node_path: str | None = None) -> dict:
 
 
 def _pins(target: str) -> dict:
-    """Digests for one platform, from the provenance record that ships with the engine."""
     record = json.loads((paths.ENGINE_ROOT / CLI_DIR / "PROVENANCE.json").read_text())
     files = [f for f in record["files"] if f["target"] == _RUST_TARGETS[target]]
     executable = next(f for f in files if f["kind"] == "executable")
@@ -204,7 +195,6 @@ def _member(archive: tarfile.TarFile, name: str, pin: dict) -> bytes:
 
 
 def _node(script: str, *args: str, cwd: Path, node_path: str | None = None) -> dict:
-    """Run an engine script with node_path (a worker's Node), else the Node found."""
     found = paths.find_node()
     node_path = node_path or (found["path"] if found["ok"] else None)
     if not node_path:
@@ -247,7 +237,7 @@ def _tighten(root: Path) -> None:
 
 
 def install_device_cli(accept_vendor_terms: bool, opener=urllib.request.urlopen) -> dict:
-    """Fetch ModRetro's CLI for this computer and build the prepared engine copy. Touches no device."""
+    """Touches no device."""
     if accept_vendor_terms is not True:
         raise ProvisionError(
             "TERMS_NOT_ACCEPTED",
@@ -280,7 +270,6 @@ def install_device_cli(accept_vendor_terms: bool, opener=urllib.request.urlopen)
 
 
 def _installed(target: str, pins: dict) -> dict:
-    """What install_device_cli answers, once the copy verifies and its runtime resolves the CLI."""
     selection = paths.select_engine()
     if not selection["prepared"]:
         _require_loaded_engine()  # it changed after the copy was made: the copy is right, this process is not
@@ -332,8 +321,7 @@ def _require_loaded_engine() -> None:
 def _prepare(
     target: str, pins: dict, executable: bytes, notice: bytes, node_path: str | None = None, **dates: str | None
 ) -> None:
-    """Build the prepared copy from the bundled engine and the verified CLI files, swap it in and write its receipt.
-    The caller holds the provision lock. The staged copy must be exactly the engine this process loaded, checked
+    """The caller holds the provision lock. The staged copy must be exactly the engine this process loaded, checked
     after copying, so an edit made meanwhile publishes nothing."""
     _require_loaded_engine()
     exe_rel, notice_rel = pins["executable"]["path"], pins["notice"]["path"]  # e.g. linux-x64-gnu/bin/chromatic-cli

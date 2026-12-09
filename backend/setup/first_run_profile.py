@@ -1,4 +1,4 @@
-"""Publish a studio for one explicit first-run session. The staging directory is private until commit."""
+"""The staging directory is private until commit."""
 
 from __future__ import annotations
 

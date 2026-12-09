@@ -1,23 +1,12 @@
-"""Driving a batch: one prompt run on each chosen model in turn, each as its own finite Hermes chat, with everything
-written to the batch's folder as it happens (batches.py).
-
-    start(request, prompt, models, effort, turns, gateway, announce)   make the batch and drive it on a thread
-    stop(batch, gateway)                                                no more runs, and cancel the one that runs
-    recover(gateway)                                                    end a batch whose driver is gone
-
-A ``gateway`` has ``start(model=, provider=, reasoning=, max_turns=, cwd=, text=, submission=, created=)`` answering
+"""A ``gateway`` has ``start(model=, provider=, reasoning=, max_turns=, cwd=, text=, submission=, created=)`` answering
 ``{session, admission}``, ``reconcile(session, submission, text, may_submit)`` answering ``{admission, busy}`` for
-a prompt whose submit got no answer (the admission waiting or running under that name; else, while ``may_submit()``
-allows, the one Hermes answers when the prompt is submitted again under it; else None, with whether the session
-runs a turn), ``receipt(session, admission)`` and
-``cancel(session, admission)`` answering Hermes's receipt, ``fallbacks()``, the pairs Hermes turns to when a
-model's sign-in fails, and ``provider(name)``, a provider's canonical id. Each raises ``GatewayError`` when Hermes cannot be reached (what it did is then not known)
-and ``GatewayRefused`` when it answered no. The driver holds the store's run lock for the whole batch. It keeps
-nothing that Stop or recovery need: they work from the files and Hermes's own admission, so a reloaded plugin still
-controls a batch an older copy of this code is driving.
+a prompt whose submit got no answer, ``receipt(session, admission)`` and ``cancel(session, admission)`` answering
+Hermes's receipt, ``fallbacks()``, the pairs Hermes turns to when a model's sign-in fails, and ``provider(name)``, a
+provider's canonical id. Each raises ``GatewayError`` when Hermes cannot be reached (what it did is then not known)
+and ``GatewayRefused`` when it answered no.
 
-A turn Hermes may still be running is never let go of: while its end is not confirmed the batch stays ``running``
-with its chat under the benchmark's rules (``active.json``), and no other batch starts.
+The driver keeps nothing that Stop or recovery need: they work from the files and Hermes's own admission, so a
+reloaded plugin still controls a batch an older copy of this code is driving.
 """
 
 from __future__ import annotations
@@ -50,8 +39,6 @@ logger = logging.getLogger(__name__)
 
 
 def sent(prompt: dict) -> str:
-    """What a run's chat is sent: the batch's prompt, then the instruction to make the whole game without asking
-    (nobody answers a benchmark run)."""
     return prompt["text"].rstrip() + "\n\n" + ON_ITS_OWN
 
 
@@ -82,9 +69,8 @@ def find_request(request: str) -> dict | None:
 def start(
     request: str, prompt: dict, models: list[dict], effort: str, turns: int, gateway, announce, asked_of=None
 ) -> dict:
-    """Make a batch and drive it on a thread of its own, in a copy of the caller's context (where Hermes keeps the
-    profile). ``BATCH_RUNNING`` while another batch is driven in this store. ``asked_of``: the store id the caller
-    read; under the run lock a store reset since is refused (``STORE_CHANGED``), so no batch is made in it."""
+    """The batch is driven in a copy of the caller's context, where Hermes keeps the profile. ``asked_of``: the store
+    id the caller read; under the run lock a store reset since is refused (``STORE_CHANGED``)."""
     again = find_request(request)
     if again is not None:
         return again
@@ -117,7 +103,6 @@ def start(
 
 
 def drive(batch_id: str, lock: int, gateway, announce: Callable[[dict], None], pause=time.sleep) -> None:
-    """Run every waiting run of the batch in order, then end the batch. Never raises: what goes wrong is written."""
     try:
         batch = batches.read(batch_id)
         for run in batch["runs"]:
@@ -255,7 +240,6 @@ def _fallbacks(gateway) -> list[dict]:
 
 
 def _route(gateway, pair: dict) -> tuple[str, str] | None:
-    """A pair as Hermes names it: the provider under its canonical id, the model without regard to case."""
     provider, model = pair.get("provider"), pair.get("model")
     if not isinstance(provider, str) or not isinstance(model, str):
         return None
@@ -267,13 +251,11 @@ def _route(gateway, pair: dict) -> tuple[str, str] | None:
 
 
 def _fell_back(gateway, result: dict, run: dict, fallbacks: list[dict]) -> bool:
-    """Whether the turn was served by one of Hermes's fallback pairs and not by the pair asked for."""
     served = _route(gateway, result)
     return served is not None and served != _route(gateway, run) and served in {_route(gateway, p) for p in fallbacks}
 
 
 def _state(gateway, receipt: dict, batch_id: str, run: dict, fallbacks: list[dict]) -> tuple[str, str | None]:
-    """A run's state from its terminal receipt, and what to say when the state is this code's own verdict."""
     result = receipt.get("result") if isinstance(receipt.get("result"), dict) else {}
     outcome = receipt.get("outcome")
     if outcome in ("interrupted", "cancelled") or result.get("interrupted"):  # cancelled: withdrawn while queued
@@ -293,8 +275,6 @@ def _number(value) -> int | float | None:
 def result_of(
     batch_id: str, folder: str, started: float, state: str, receipt: dict | None, error=None, ended=None
 ) -> dict:
-    """A run's ``result.json``. What Hermes did not report is None, never zero; ``recorded`` is whether the receipt
-    carried the turn's own result. ``ended`` defaults to now."""
     result = receipt.get("result") if isinstance(receipt, dict) and isinstance(receipt.get("result"), dict) else None
     told = result or {}
     ended = time.time() if ended is None else ended
@@ -338,10 +318,6 @@ def _title(project) -> str:
 
 
 def _complete(batch_id: str, folder: str) -> bool:
-    """Whether the run's game passes the pipeline gate ``chromatic_present_game`` and ``chromatic_build_report``
-    apply, with F1 in its test plan: its ROM the last successful build of its sources as they stand, and every bound
-    check passed on that ROM, F1 (power-on to the ending) among them. The game card and layout, which present also
-    asks for, are not judged."""
     game = batches.game_path(batch_id, folder)
     if not batches.unlinked(batch_id, folder) or not game.is_dir():
         return False
@@ -388,8 +364,6 @@ def _finish(batch_id: str, run: dict, started: float, state: str, receipt, annou
 
 
 def _end(batch_id: str, announce, state: str | None = None) -> None:
-    """Close the batch: runs that never started are ``not_run``, and the batch is what its runs and Stop say."""
-
     def change(body: dict) -> None:
         for run in body["runs"]:
             if run["state"] == "waiting":
@@ -408,9 +382,6 @@ def _end(batch_id: str, announce, state: str | None = None) -> None:
 
 
 def stop(batch_id: str, gateway) -> dict:
-    """No further run of the batch is submitted, and the one that runs is cancelled at Hermes. The driver (or
-    recovery) writes what it became; a cancel Hermes did not confirm leaves the run running, to be stopped again."""
-
     def change(body: dict) -> None:
         if body["state"] == "running":
             body["stop"] = True
@@ -429,7 +400,6 @@ def stop(batch_id: str, gateway) -> dict:
 
 
 def recover(gateway) -> None:
-    """End a batch whose driver is gone (the gateway restarted): only when the run lock is free."""
     lock = batches.take_run_lock()
     if lock is None:
         return
@@ -440,9 +410,8 @@ def recover(gateway) -> None:
 
 
 def recover_locked(gateway, pause=time.sleep) -> bool:
-    """With the run lock held and no driver: bring the batch ``active.json`` names (or the newest, if it still says
-    running) to an end from what Hermes's receipts say. True when no batch is left running; False when a turn's end
-    could not be confirmed (Hermes unreachable, or still running it): the batch then stays as it is."""
+    """True when no batch is left running; False when a turn's end could not be confirmed (Hermes unreachable, or
+    still running it): the batch then stays as it is."""
     active = batches.active()
     # Without active.json (the driver went before writing it), the newest batch that still says it runs.
     running = next((batch["id"] for batch in batches.listing() if batch["state"] == "running"), None)

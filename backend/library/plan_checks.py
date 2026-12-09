@@ -1,6 +1,3 @@
-"""A game's test plan: ``docs/game/TEST-PLAN.md``, written with the hermretro:game-planning skill. Every build
-report of a game with one gives each of its open checks a result (``report_tools.py``). Standard library only."""
-
 from __future__ import annotations
 
 import re

@@ -1,21 +1,5 @@
-"""Installing a game the library already has from another source: the user's Overwrite or Rename (an install's
-``conflict``).
-
-    Conflict(choice, holder, title=, trash=)         what the user chose about the library game ``holder``
-    holder_of(conflict, holders)                     the holder chosen about (``ALREADY_HAVE`` when nothing was chosen)
-    preview(existing, staged, ...)                   what Overwrite would do to the files, for the review card
-    changes(existing, incoming)                      ``{deleted, replaced, added}`` between two game folders
-    rename_offer(title, registry, games)             what Rename suggests: ``{title, taken}``, for the review card
-    fold(title)                                      a title with letter case aside, as Rename compares (and the page)
-    settle(game, conflict, holder, ...)              the staged game made ready to go in: ``(title, extra)``
-    copy_title(title, taken)                         Rename's suggestion: ``Title (1)``, ``Title (2)``, …
-
-**Overwrite** moves the game it replaces to the system trash as Delete does (``deletion.delete``, everything: its folder,
-its previous version, its records and its chats), with the plan's ``revision`` the user confirmed. It runs once the
-incoming game is fetched, checked and staged, so a fetch or a check that fails leaves the old game as it was.
-**Rename** makes the staged game a game of its own (``install_swap.make_own``: a new id, ``remixOf``), titled as the
-user chose (a title another library game has is ``TITLE_TAKEN``) or, with none chosen, apart from every library game
-and games folder; as a game of its own, it does not follow its link for updates.
+"""Overwrite runs once the incoming game is fetched, checked and staged, so a fetch or a check that fails leaves the old
+game as it was.
 """
 
 from __future__ import annotations
@@ -60,9 +44,6 @@ def holder_of(conflict: Conflict | None, holders: list[dict]) -> dict:
     if holder is None:
         raise InstallError("CHANGED", "The game you have changed since you chose. Read the link again.")
     return holder
-
-
-# -- what Overwrite does to the files ----------------------------------------------------------------
 
 
 def preview(existing: Path, staged: Path, source, commit: str, report: dict, mode: str) -> dict:
@@ -119,12 +100,7 @@ def _same(one: Path, other: Path) -> bool:
     return filecmp.cmp(one, other, shallow=False)
 
 
-# -- Rename's title ------------------------------------------------------------------------------------
-
-
 def rename_offer(title: str, registry, games: Path) -> dict:
-    """What Rename suggests for a game titled ``title``: ``{title, taken}``, ``copy_title``'s suggestion and the
-    library's games (``{id, title}``, by title), whose titles Rename refuses."""
     library = _library_games(registry)
     taken = [{"id": key, "title": name} for key, name in sorted(library.items(), key=lambda item: item[1])]
     return {"title": copy_title(title, set(library.values()) | _folders(games)), "taken": taken}
@@ -138,8 +114,6 @@ def fold(title: str) -> str:
 
 
 def copy_title(title: str, taken: set[str]) -> str:
-    """``title (n)``, with the lowest ``n`` from 1 that is not in ``taken`` (letter case aside), within a card
-    title's limit."""
     taken = {fold(name) for name in taken}
     limit = game_card.LIMITS["title"][1]
     for number in itertools.count(1):
@@ -151,7 +125,6 @@ def copy_title(title: str, taken: set[str]) -> str:
 
 
 def _library_games(registry) -> dict[str, str]:
-    """The library's games by library id: their titles."""
     titles = {}
     for key, entry in registry.load()["games"].items():
         stored = entry.get("projectRoot") if isinstance(entry, dict) else None
@@ -165,16 +138,10 @@ def _folders(games: Path) -> set[str]:
     return set(os.listdir(games)) if os.path.isdir(games) else set()
 
 
-# -- the choice ---------------------------------------------------------------------------------------
-
-
 def settle(game: Path, conflict: Conflict, holder: dict, *, registry, games: Path, step) -> tuple[str, dict]:
-    """The staged ``game`` made ready to go into the games folder, the user's choice about ``holder`` carried out:
-    ``(the title it goes in as, what the install's answer adds)``. Rename gives it its own id and a title no library
-    game has: the user's (``Conflict.title``), or ``copy_title``'s, apart from the games folders too. Overwrite moves
-    ``holder`` to the trash (``Conflict.trash``) and adds ``replaced`` (``{id, deleted}``: its library id and the
-    chats deleted with it); a refusal there is the install's (nothing changed), and one after the move is the
-    answer's ``warning``."""
+    """``(the title it goes in as, what the install's answer adds)``. Overwrite adds ``replaced`` (``{id, deleted}``:
+    its library id and the chats deleted with it); a refusal there is the install's (nothing changed), and one after
+    the move is the answer's ``warning``."""
     title = game_card.load(game).get("title") or game.name
     if conflict.choice == "rename":
         title = _renamed(title, conflict.title, registry, games)

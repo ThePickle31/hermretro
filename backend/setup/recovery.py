@@ -1,18 +1,3 @@
-"""What survives a page reload or a broker restart for the page's toolchain install, and what the page can do next.
-
-* A small journal (``<deps root>/page-install.json``) of the last install the page started: its state, times, error
-  and the broker that ran it. The broker writes it at start and at the end; a reader that finds ``running`` from a
-  broker that no longer runs reports the install as ``interrupted`` instead of starting over silently.
-* ``classify``: a ``toolchain_prepare`` result's code and the one next step for it, from the engine's structured
-  fields (its error codes, bounded diagnostics and its plan's lock), before any message is shortened for display.
-  ``explain`` does the same from words alone, for failures that carry no result.
-* ``settled``: whether the engine's own setup run has let go of its lock, which is what a cancel waits for.
-* ``worker_left``: an installer worker whose exit was never confirmed, recorded so a new broker (or Remove
-  downloaded tools) waits for it too.
-
-Stdlib only; no Hermes imports (the broker imports it through the front door).
-"""
-
 from __future__ import annotations
 
 import json
@@ -76,9 +61,8 @@ def lock_path(root: Path) -> Path:
 
 
 def recovered(root: Path, current_broker: str | None) -> dict | None:
-    """The last install as the journal tells it, for a broker (or a Hermes process with no broker) that did not
-    run it. ``running`` from another broker is displayed as ``interrupted``. Do not write this interpretation
-    back: a passive status call can race a new broker starting an install. The engine's lock is never removed."""
+    """``running`` from another broker is displayed as ``interrupted``. Do not write this interpretation back: a
+    passive status call can race a new broker starting an install. The engine's lock is never removed."""
     journal = read_journal()
     if journal is None:
         return None
@@ -156,7 +140,6 @@ def explain(code: str | None, error: str | None, root: Path) -> tuple[str | None
 
 
 def _errors(structured: dict) -> list[dict]:
-    """Every serialized engine error in a toolchain_prepare result: failed components first, then the run's own."""
     run = structured.get("result") if isinstance(structured.get("result"), dict) else {}
     found = [
         component.get("error")
@@ -168,7 +151,6 @@ def _errors(structured: dict) -> list[dict]:
 
 
 def _evidence(error: dict) -> tuple[str, str]:
-    """One serialized engine error's code and its bounded words: message plus captured output tails."""
     execution = error.get("execution") if isinstance(error.get("execution"), dict) else {}
     words = [str(error.get("message") or "")[:_TAIL]]
     words += [str(execution.get(name) or "")[-_TAIL:] for name in ("stderrTail", "stdoutTail")]
@@ -176,10 +158,6 @@ def _evidence(error: dict) -> tuple[str, str]:
 
 
 def classify(result: dict, root: Path) -> dict:
-    """``{"code", "hint", "foreign_lock"}`` for a toolchain_prepare result that did not succeed, from the pinned
-    engine's structured fields: the preflight plan's ``lock`` and ``rootIssue`` (stage ``blocked``), a thrown
-    ``SETUP_LOCKED``, each failed component's ``code`` and its ``execution`` output tails. ``code`` is None when
-    nothing more specific than the engine's stage is known."""
     structured = result.get("structuredContent") if isinstance(result.get("structuredContent"), dict) else {}
     plan = structured.get("plan") if isinstance(structured.get("plan"), dict) else {}
     if structured.get("stage") == "blocked" and isinstance(plan.get("lock"), dict):
@@ -199,7 +177,6 @@ def classify(result: dict, root: Path) -> dict:
 
 
 def lock_started(root: Path) -> float | None:
-    """When the setup lock's recorded owner took it (its ``owner.json`` ``startedAt``), or None when unknown."""
     try:
         owner = json.loads((lock_path(root) / "owner.json").read_text(encoding="utf-8"))
         return datetime.fromisoformat(str(owner["startedAt"]).replace("Z", "+00:00")).timestamp()
@@ -208,8 +185,7 @@ def lock_started(root: Path) -> float | None:
 
 
 def _reusable(root: Path) -> bool:
-    """Evidence that an install here reuses finished work: a component receipt that says ready, or cached
-    downloads. A folder holding only the engine's marker, run records or empty staging needs the full install."""
+    """A folder holding only the engine's marker, run records or empty staging needs the full install."""
     try:
         with os.scandir(Path(root) / "receipts") as entries:
             for entry in entries:
@@ -224,8 +200,8 @@ def _reusable(root: Path) -> bool:
 
 
 def free_space(root: Path) -> dict:
-    """Free bytes where the toolchain goes and what an install there needs. ``enough`` is False only when even
-    the estimate cannot fit; ``warning`` says when the fit is uncertain (a lowered estimate, or no measurement)."""
+    """``enough`` is False only when even the estimate cannot fit; ``warning`` says when the fit is uncertain (a
+    lowered estimate, or no measurement)."""
     probe = Path(root)
     while not probe.exists() and probe.parent != probe:
         probe = probe.parent
@@ -261,7 +237,6 @@ def free_space(root: Path) -> dict:
 
 
 def worker_left(journal: dict | None) -> bool:
-    """An installer worker recorded as not confirmed exited (``worker_pgid``) whose process group still exists."""
     pgid = (journal or {}).get("worker_pgid")
     if not isinstance(pgid, int) or pgid <= 1:
         return False
@@ -289,9 +264,7 @@ def settled(root: Path, since: float | None) -> bool:
 
 
 def activity_mark(root: Path) -> tuple:
-    """Something that changes while the engine works on the toolchain folder (any top-level entry, its staging
-    and run records). Used to tell "quiet for a while" from "stuck"; bytes alone are not enough, as compiling
-    writes little."""
+    """Used to tell "quiet for a while" from "stuck"; bytes alone are not enough, as compiling writes little."""
     marks = []
     for folder in (Path(root), Path(root) / "staging", Path(root) / "toolchain", Path(root) / "runs"):
         try:

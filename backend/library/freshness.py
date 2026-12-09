@@ -1,6 +1,3 @@
-"""Whether a game's playable web copy is the current game: the engine's own export, playing the game's ROM, made
-from the sources as they stand. Standard library only."""
-
 from __future__ import annotations
 
 import hashlib
@@ -34,7 +31,6 @@ WEB_MANIFEST = ".codex-web-build.json"
 
 
 def web_export_time(root: Path) -> float | None:
-    """When the playable web copy was written: its ROM's file time (else its ``index.html``)."""
     if not has_web_export(root):
         return None
     target = web_rom(root) or (web_dir(root) / "index.html")
@@ -110,10 +106,6 @@ NOTES_SUFFIX = ".md"
 
 
 def source_files(root: Path) -> list[Path] | None:
-    """What a build of the game reads, in a stable order; None past ``MAX_SOURCE_FILES`` (counted while listing). A
-    GB Studio project: its ``.gbsproj`` and every file under ``project/``, ``assets/`` and ``plugins/``. Any other (a C
-    game): every file in the folder but the folders ``NOT_SOURCE`` names (in any spelling on a volume that ignores
-    case), the game files at the top (``GAME_FILES``) and notes (``*.md``). Hidden files and folders never count."""
     root = Path(root)
     descriptor = project_file(root)
     files = [descriptor] if descriptor is not None else []
@@ -148,8 +140,7 @@ def source_digest(root: Path) -> str | None:
 
 
 def digest_of(root: Path, files: list[Path]) -> str:
-    """``source_digest`` of the listed ``files`` (``source_files``): each regular file by its path in the game and its
-    SHA-256 (``digest_from``); a link, or a file gone meanwhile, does not count."""
+    """A link, or a file gone meanwhile, does not count."""
     root, hashes = Path(root), []
     for path in files:
         try:
@@ -245,14 +236,11 @@ def export_freshness(
 
 
 def intact_export(root: Path) -> bool:
-    """Whether ``build/web`` holds a playable copy the engine made and nothing changed since
-    (``engine_made_export``), whichever build it is of."""
     return has_web_export(root) and engine_made_export(root)
 
 
 def sources_newer_than(root: Path, moment: float) -> bool:
-    """Whether any game source file (``source_files``) changed after ``moment`` (a ROM's mtime). False past
-    ``MAX_SOURCE_FILES``."""
+    """False past ``MAX_SOURCE_FILES``."""
     for path in source_files(Path(root)) or []:
         try:
             if path.stat().st_mtime > moment + 1.0:

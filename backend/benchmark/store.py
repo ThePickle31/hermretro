@@ -1,10 +1,4 @@
-"""The benchmark's saved prompts, saved lineups and remembered setup: JSON files in ``<hermretro home>/benchmark/``, which
-plugin updates, Hermes updates and gateway restarts leave alone. Standard library only.
-
-The folder is opened once and every read, temporary and replace goes through that descriptor, never following a link.
-A change holds the folder's exclusive lock from its read to its write; the combined read holds a shared one. A file
-this version cannot use is refused and never rewritten, so a downgrade or a hand edit costs no prompts.
-"""
+"""A file this version cannot use is refused and never rewritten, so a downgrade or a hand edit costs no prompts."""
 
 from __future__ import annotations
 
@@ -26,7 +20,7 @@ from ..system import paths
 PROMPTS = "prompts.json"
 LINEUPS = "lineups.json"
 SETUP = "last-setup.json"
-GENERATION = "generation.json"  # which store this is since its last factory reset (renew)
+GENERATION = "generation.json"
 # Each file's version, raised whenever its shape gains or changes a key: a reader takes every version up to its own
 # (filling what an older one lacks) and refuses a newer one without writing.
 PROMPTS_VERSION = 1
@@ -53,8 +47,6 @@ ABSENT = object()  # a file that is not there (its JSON may itself be null, whic
 
 
 class StoreError(ValueError):
-    """A request the store refuses; ``code`` is what the RPC answers."""
-
     def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code
@@ -69,16 +61,15 @@ def folder() -> Path:
 
 
 def place_id() -> str:
-    """Where this store is: this machine, this user, this folder. What a run's kept copy in the library names its
-    run by, whatever was reset since."""
+    """What a run's kept copy in the library names its run by, whatever was reset since."""
     identity = f"{socket.gethostname()}\0{os.getuid()}\0{folder().resolve()}"
     return hashlib.sha256(identity.encode("utf-8", "surrogatepass")).hexdigest()[:16]
 
 
 def store_id(fd: int | None = None) -> str:
-    """Which store this is: its place, and since which factory reset (the place alone for one never reset). A change
-    names the store it was read from, so a draft read from one Hermes, or from before a reset, is never saved into
-    another. ``fd``: the folder a caller holds locked, so the id is the one its read or change is made under."""
+    """A change names the store it was read from, so a draft read from one Hermes, or from before a reset, is never
+    saved into another. ``fd``: the folder a caller holds locked, so the id is the one its read or change is made
+    under."""
     if fd is not None:
         return _reset_id(fd)
     try:
@@ -105,13 +96,11 @@ def _reset_id(fd: int) -> str:
 
 
 def renew(fd: int) -> None:
-    """Make this another store from here on (the factory reset; the caller holds the exclusive lock)."""
+    """The caller holds the exclusive lock."""
     write_json(fd, GENERATION, {"id": secrets.token_hex(8)})
 
 
 def open_folder(create: bool) -> int | None:
-    """The folder's descriptor, None when it is not there and ``create`` is false. It must be a real folder of this
-    user's."""
     place = folder()
     try:
         try:
@@ -133,7 +122,6 @@ def open_folder(create: bool) -> int | None:
 
 @contextmanager
 def locked(*, change: bool) -> Iterator[int | None]:
-    """The folder, locked for a change (made when missing) or for a read (None when missing: nothing is created)."""
     fd = open_folder(create=change)
     if fd is None:
         yield None
@@ -146,7 +134,6 @@ def locked(*, change: bool) -> Iterator[int | None]:
 
 
 def read_json(fd: int, name: str):
-    """A file's JSON, ``ABSENT`` when it is not there."""
     try:
         handle = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
     except FileNotFoundError:
@@ -167,8 +154,8 @@ def read_json(fd: int, name: str):
 
 
 def write_json(fd: int, name: str, data: dict, *, readable: bool = False) -> None:
-    """Replace a file whole. The caller holds the exclusive lock, so a temporary found here is a crashed write's.
-    ``readable``: refused (``STORE_FULL``) when ``read_json`` could not read it back."""
+    """The caller holds the exclusive lock, so a temporary found here is a crashed write's. ``readable``: refused
+    (``STORE_FULL``) when ``read_json`` could not read it back."""
     for stray in os.listdir(fd):
         if stray.startswith(TEMPORARY):
             with suppress(OSError):
@@ -208,7 +195,6 @@ def is_name(value) -> bool:
 
 
 def is_models(value, *, least: int) -> bool:
-    """A list of ``{provider, model}`` pairs as the catalog names them, each once."""
     if not isinstance(value, list) or not least <= len(value) <= MAX_MODELS:
         return False
     for pair in value:
@@ -228,7 +214,6 @@ def pairs(value) -> list[dict]:
 
 
 def _stored_prompts(body) -> list[dict]:
-    """The prompts of a ``prompts.json`` body, checked whole; none for a file that is not there."""
     if body is ABSENT:
         return []
     prompts = body.get("prompts") if versioned(body, PROMPTS_VERSION) else None
@@ -252,7 +237,6 @@ def _stored_prompts(body) -> list[dict]:
 
 
 def _stored_lineups(body) -> list[dict]:
-    """The lineups of a ``lineups.json`` body, checked whole; none for a file that is not there."""
     if body is ABSENT:
         return []
     lineups = body.get("lineups") if versioned(body, LINEUPS_VERSION) else None
@@ -279,8 +263,8 @@ def _stored_lineups(body) -> list[dict]:
 
 
 def _stored_setup(body, prompts: list[dict]) -> dict:
-    """The setup of a ``last-setup.json`` body; a prompt that is gone is answered as none, its text kept. A version
-    1 body (before the models) reads as no models and the default effort."""
+    """A prompt that is gone is answered as none, its text kept. A version 1 body (before the models) reads as no
+    models and the default effort."""
     if body is ABSENT:
         return {"prompt": None, "text": "", "models": [], "effort": DEFAULT_EFFORT}
     if not versioned(body, SETUP_VERSION) or not is_text(body.get("text"), least=0, most=MAX_TEXT):
@@ -305,8 +289,8 @@ def same_store(store, fd: int | None = None) -> None:
 
 
 def read() -> dict:
-    """``store``, the saved ``prompts`` and ``lineups`` and the remembered ``setup``. Creates nothing. ``lineups``
-    is None when its file cannot be used: the prompts and the setup are still answered."""
+    """Creates nothing. ``lineups`` is None when its file cannot be used: the prompts and the setup are still
+    answered."""
     with locked(change=False) as fd:
         prompts = [] if fd is None else _stored_prompts(read_json(fd, PROMPTS))
         setup = _stored_setup(ABSENT if fd is None else read_json(fd, SETUP), prompts)
@@ -319,8 +303,6 @@ def read() -> dict:
 
 
 def save_prompt(store, identifier, name, text) -> dict:
-    """Add a prompt (``identifier`` None) or replace the one with that id. Answers the ``prompts`` and the saved
-    one's ``prompt`` id."""
     same_store(store)
     name = name.strip() if isinstance(name, str) else name
     if not is_name(name):
@@ -349,7 +331,6 @@ def save_prompt(store, identifier, name, text) -> dict:
 
 
 def delete_prompt(store, identifier) -> dict:
-    """Remove a saved prompt; one already gone is no error. Answers the ``prompts``."""
     same_store(store)
     with locked(change=True) as fd:
         same_store(store, fd)
@@ -361,8 +342,6 @@ def delete_prompt(store, identifier) -> dict:
 
 
 def save_lineup(store, identifier, name, models) -> dict:
-    """Add a lineup (``identifier`` None) or replace the one with that id. Answers the ``lineups`` and the saved
-    one's ``lineup`` id."""
     same_store(store)
     name = name.strip() if isinstance(name, str) else name
     if not is_name(name):
@@ -396,7 +375,6 @@ def save_lineup(store, identifier, name, models) -> dict:
 
 
 def delete_lineup(store, identifier) -> dict:
-    """Remove a saved lineup; one already gone is no error. Answers the ``lineups``."""
     same_store(store)
     with locked(change=True) as fd:
         same_store(store, fd)
@@ -408,9 +386,8 @@ def delete_lineup(store, identifier) -> dict:
 
 
 def save_setup(store, changes) -> dict:
-    """Change the groups of the setup that ``changes`` names and keep the others as the file holds them: ``prompt``
-    with ``text`` (the chosen prompt, an id or None, and the text in the box), ``models``, ``effort``. A caller
-    that does not know a group (an older page) leaves it alone. Answers the whole ``setup`` as now kept."""
+    """Only the groups ``changes`` names change: a caller that does not know a group (an older page) leaves it
+    alone."""
     same_store(store)
     changes = changes if isinstance(changes, dict) else {}
     named = {key: changes[key] for key in ("prompt", "text", "models", "effort") if key in changes}

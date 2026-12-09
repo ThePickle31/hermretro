@@ -1,7 +1,3 @@
-"""Kept versions of game images: what an image looked like when a reply showed it. The image checks
-(kind, size, whether a path is inside a library game), the hooks that keep each version, and the list of
-kept versions."""
-
 from __future__ import annotations
 
 import fcntl
@@ -22,10 +18,9 @@ from ..system.paths import write_json_atomic
 from . import fence
 from .writer_lock import RestoreConflict, project_writer_lock
 
-logger = host.logger  # one logger for the Hermes side of the backend,
+logger = host.logger
 
-# Shared helpers (the data folder, the profile, the library, the broker client) stay in backend.hermes.host and are
-# looked up there at call time, so one patch of host.<name> reaches every module.
+# host's helpers are looked up at call time, so one patch of host.<name> reaches every module.
 
 ASSET_SUFFIXES = {
     ".png": "image/png",
@@ -34,11 +29,10 @@ ASSET_SUFFIXES = {
     ".jpeg": "image/jpeg",
     ".webp": "image/webp",
 }
-ASSET_MAX_BYTES = 6 * 1024 * 1024  # the largest image the asset viewer shows
+ASSET_MAX_BYTES = 6 * 1024 * 1024
 
 
 def size_text(size: int) -> str:
-    """A byte count as the docs write it: ``6 MB``, ``512 KB``, or bytes when it is neither."""
     for unit, name in ((1024 * 1024, "MB"), (1024, "KB")):
         if size >= unit and size % unit == 0:
             return f"{size // unit} {name}"
@@ -46,7 +40,6 @@ def size_text(size: int) -> str:
 
 
 def _image_size(data: bytes) -> tuple[int, int]:
-    """Width and height from a PNG, GIF or JPEG header; (0, 0) when unknown."""
     if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
         return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
     if data[:6] in (b"GIF87a", b"GIF89a") and len(data) >= 10:
@@ -80,8 +73,8 @@ def _asset_kind(relative: str | None) -> str:
     return "image"
 
 
-# The "up to 40 per file" of the Versions paragraph (under the asset RPC heading) in .agents/skills/hermretro-dev-page/references/build-page.md: the
-# newest kept, the oldest dropped. AssetRetention in tests/backend/assets/test_asset_versions.py reads the number there.
+# Stated in .agents/skills/hermretro-dev-page/references/build-page.md (Versions), which
+# AssetRetention in tests/backend/assets/test_asset_versions.py reads.
 ASSET_KEEP_VERSIONS = 40
 _PENDING_RESTORE = "pending-restore.json"
 # A line of a reply that delivers a file (``MEDIA:/path``), quotes or backticks allowed around the path.
@@ -104,8 +97,7 @@ def _folder_id(folder: Path) -> tuple[int, int] | None:
 
 
 def _same_folder(one: Path, other: Path) -> bool:
-    """Whether two paths name the same existing folder (by identity, so a differently cased spelling on a
-    case-insensitive disk is the same folder)."""
+    """By identity, so a differently cased spelling on a case-insensitive disk is the same folder."""
     try:
         return os.path.samefile(one, other)
     except (OSError, TypeError, ValueError):
@@ -117,8 +109,6 @@ def _is_frames(root: Path) -> bool:
 
 
 class AssetOwners:
-    """A registry snapshot indexed by directory identity, including on case-insensitive disks."""
-
     def __init__(self):
         self.games = {}
         self.game_folders = set()
@@ -138,7 +128,6 @@ class AssetOwners:
         self.root_folders = self.game_folders | ({self.frames_folder} if self.frames_folder is not None else set())
 
     def holders(self, real: Path):
-        """Yield the owning ancestors deepest first, spelled as in the resolved image path."""
         for folder in real.parents:
             if _folder_id(folder) in self.root_folders:
                 yield folder
@@ -161,16 +150,13 @@ class AssetOwners:
 
 
 def _image_root(real: Path) -> Path | None:
-    """The folder an image is shown from, spelled as in ``real``: the saved frames, or the library game that most
-    closely holds it (the deepest, so an image of a game inside another game's folder belongs to the inner game);
-    None for neither."""
+    """The saved frames, or the library game that most closely holds it (the deepest, so an image of a game inside
+    another game's folder belongs to the inner game)."""
     return AssetOwners().image_root(real)
 
 
 def _shown_in(root: Path, game_root) -> bool:
-    """Whether an image shown from ``root`` belongs on the Build page of the game whose project folder is
-    ``game_root``: a saved frame always does, a game's file only on that game's own page (never on another game's,
-    and never where ``game_root`` is not a library game)."""
+    """A saved frame belongs on every game's Build page, a game's file only on that game's own."""
     if _is_frames(root):
         return True
     wanted = Path(str(game_root or "")).expanduser()
@@ -178,8 +164,6 @@ def _shown_in(root: Path, game_root) -> bool:
 
 
 def _asset_file(raw, game_root=None, *, any_game=False) -> tuple[Path, Path] | None:
-    """The real file and the root it is shown from, for an image of the game whose project folder is ``game_root``
-    or a saved frame (``any_game``: an image of any library game); None for anything else."""
     raw = str(raw or "")
     if raw.startswith("file://"):
         raw = raw[len("file://") :]
@@ -216,10 +200,8 @@ def _version_lock(real: Path):
 
 
 def _versions_dir(real: Path, root: Path) -> Path:
-    """Where the kept versions of ``real`` live as an image shown from ``root`` (``_image_root``): filed under the
-    game that owns it, so a folder that later becomes a game of its own starts with none of the outer game's, and a
-    game deleted from ``root`` leaves none to the next one there (``fence.stale``: that folder is removed; one that
-    cannot be is an ``OSError``, never shown)."""
+    """Filed under the game that owns the image, so a folder that later becomes a game of its own starts with none of
+    the outer game's; a fenced folder that cannot be removed is an ``OSError``, never shown."""
     base = host._data_dir() / "asset-versions"
     folder = base / _digest(f"{root}\0{real}")
     if folder.is_dir() and fence.stale(folder, root):
@@ -290,7 +272,6 @@ def _same_image_bytes(path: Path, data: bytes) -> bool:
 
 
 def _write_image(path: Path, data: bytes, suffix: str, *, before_replace=None) -> None:
-    """Atomically write a kept copy or replace the live image, cleaning up on failure."""
     handle, partial = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=suffix)
     try:
         with os.fdopen(handle, "wb") as writer:
@@ -370,7 +351,6 @@ def _try_keep_version(real: Path, folder: Path, *, protect=()) -> None:
 
 
 def _keep_version(real: Path, root: Path) -> None:
-    """Best-effort history capture for a hook or build report."""
     try:
         with _version_lock(real):
             _try_keep_version(real, _versions_dir(real, root))
@@ -448,8 +428,6 @@ def _check_restore_source(real: Path, stat: os.stat_result, backed_up: bytes) ->
 
 
 def _version_at(real: Path, folder: Path, at_ms) -> Path | None:
-    """The kept version of ``real`` that was current at ``at_ms`` (a reply or report's time), when the file has
-    been rewritten since; None when the file on disk is still that version (or nothing older was kept)."""
     try:
         at_ns = int(float(at_ms) * 1_000_000)
     except (OverflowError, TypeError, ValueError):
@@ -468,7 +446,6 @@ def _keep_paths(values) -> None:
 
 
 def keep_delivered_images(assistant_response=None, **_kwargs):
-    """``post_llm_call``: keep the images a reply delivered (``MEDIA:`` lines), as they are right now."""
     try:
         if isinstance(assistant_response, str) and "MEDIA:" in assistant_response:
             _keep_paths(match.group(2).strip() for match in _MEDIA_LINE.finditer(assistant_response))
@@ -477,8 +454,8 @@ def keep_delivered_images(assistant_response=None, **_kwargs):
 
 
 def _imported_images(result, conversation_id, session_id) -> list[str]:
-    """The images a ``chromatic_asset_import`` wrote: it names each one relative to the project, so they are
-    resolved against the chat's game."""
+    """``chromatic_asset_import`` names each image relative to the project, so they are resolved against the chat's
+    game."""
     structured = (host.tool_result_payload(result) or {}).get("structuredContent")
     if not isinstance(structured, dict):
         return []
@@ -494,7 +471,6 @@ def _imported_images(result, conversation_id, session_id) -> list[str]:
 
 
 def keep_inspected_images(tool_name=None, args=None, result=None, conversation_id=None, session_id=None, **_kwargs):
-    """``post_tool_call``: keep the images a step looked at or wrote, as they are right after it."""
     try:
         if isinstance(args, dict):
             _keep_paths(args.get(key) for key in ("image_url", "image", "assetPath", "outputPath", "path"))
@@ -505,7 +481,6 @@ def keep_inspected_images(tool_name=None, args=None, result=None, conversation_i
 
 
 def _versions(real: Path, folder: Path) -> list[dict]:
-    """Every kept version, oldest first, with the current one marked."""
     kept = _kept_versions(folder)
     current = real.stat().st_mtime_ns
     versions = [

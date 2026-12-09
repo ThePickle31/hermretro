@@ -1,7 +1,5 @@
-"""The first-run consent and verification record, shared by the gateway and broker.
-
-The directory lock orders admission across processes. A passive read takes no lock and creates
-nothing. The file lives outside downloaded tools, so removing those preserves completion history.
+"""Shared by the gateway and broker. The directory lock orders admission across processes. A passive read takes no
+lock and creates nothing. The file lives outside downloaded tools, so removing those preserves completion history.
 """
 
 from __future__ import annotations
@@ -118,7 +116,6 @@ def deletion_stamp(path: Path) -> list[int] | None:
 
 
 def names(record: dict, target: Path, deletion_path: Path | None = None) -> bool:
-    """Whether the record names this profile and its deletion marker as they are now (``file_identity.same``)."""
     deletion_path = Path(record["deletion_path"]) if deletion_path is None else deletion_path
     return file_identity.same(record["profile"], incarnation(target)) and file_identity.same(
         record["deletion"], deletion_stamp(deletion_path)

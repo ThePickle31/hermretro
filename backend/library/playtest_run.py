@@ -1,10 +1,8 @@
-"""Replaying a game's bound checks (``playtest.py``) on its ROM as it is now, for ``chromatic_playtest``.
-
-Each check is one ``emulator_replay`` that also judges what the replay ended in (its ``expect``) and, for the
+"""Each check is one ``emulator_replay`` that also judges what the replay ended in (its ``expect``) and, for the
 finishable check, records the replay and stops that recording with the verdict as its outcome: the engine does all
 of it in one queued operation, so no other emulator call comes between. The run is kept only when the engine
 replayed every check on the ROM it started with and that ROM is still the game's; a call the broker refused keeps
-nothing. Standard library only: the engine is reached through the ``call`` the tool hands in."""
+nothing."""
 
 from __future__ import annotations
 

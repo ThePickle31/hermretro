@@ -1,5 +1,4 @@
-"""What a publish of a game holds and what it records, for publishing it (the game alone, or with its source),
-updating it and installing it elsewhere. Standard library only; nothing here reaches the network.
+"""Nothing here reaches the network.
 
 A publish (``publish.py``) goes: ``prepare_release`` (the release's writes: version, changelog entry, licence and
 author, ``organization.tidy``) on a private copy of the game, ``publish_ready.readiness`` (may it be published?) and
@@ -7,17 +6,6 @@ author, ``organization.tidy``) on a private copy of the game, ``publish_ready.re
 the game and ``record_publish`` with the copy's ``payload_digest``. ``unpublished_changes`` compares the folder with
 what was published. An install records where it came from with ``record_install``; a remix is
 ``layout.new_identity`` on the copy.
-
-Records, in ``.hermretro/`` (never published):
-    publish.json  {repo, repoId, branch, commit, version, tag, source, payload, t}  the last publish; ``payload`` is
-                  ``payload_digest`` of what it held
-    publish-pending.json  {repo, repoId, branch, old, commit, tag, version, release, payload, t}  a push under way:
-                  written before it, removed once its outcome is known (``publish.py`` reconciles one left behind)
-    install.json  {source: {canonical, url, ref, subdir}, commit, mode, rom: {path, sha256, published?}, fingerprint,
-                  installedAt, sourceDigest?, buildConsent?, testBuild?}  where an installed game came from
-                  (installs.py); ``rom.published``: its author's game.json named the ROM's SHA-256 (``romSha256``, checked
-                  equal); a game with its source also has the digest of the source as installed and, once the user
-                  allowed it and it was built here, ``install_build``'s records
 """
 
 from __future__ import annotations
@@ -37,9 +25,6 @@ VERSION_PARTS = ("major", "minor", "patch")
 # installed_digest's version, which an install record names.
 FINGERPRINT_VERSION = 3
 INSTALL_MODES = ("game", "game+source")
-
-
-# -- what a publish holds -----------------------------------------------------------------
 
 
 def files(root: Path, *, source: bool) -> list[str]:
@@ -81,9 +66,6 @@ def payload_digest(root: Path, *, source: bool) -> str:
 
 def _finding(code: str, path: str, message: str) -> dict:
     return {"code": code, "path": path, "message": message}
-
-
-# -- versions and the changelog -----------------------------------------------------------
 
 
 def next_version(version: str, part: str = "patch") -> str:
@@ -157,9 +139,6 @@ def with_entry(changelog: str, entry: str) -> str:
                 return changelog
     head, _, rest = changelog.partition("\n")
     return head + "\n\n" + entry + rest
-
-
-# -- what was published and installed ------------------------------------------------------
 
 
 @game_card.locked

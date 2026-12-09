@@ -1,5 +1,3 @@
-"""Validate live files against the backup before changing the project."""
-
 from __future__ import annotations
 
 import errno

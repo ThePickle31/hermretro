@@ -1,7 +1,6 @@
-"""The factory reset's backend half (`reset_rpcs.py`): what each part of hermretro's data holds (`plan`), and
-deleting one part (`clear`). The studio chats are deleted with Hermes's own `hermes sessions delete`; the studio
-profile is Hermes's, so the page deletes it through Hermes itself. The caller holds the broker stopped
-(`broker_stop.broker_stopped`) for every part but the settings, so nothing runs from the folders meanwhile.
+"""The studio chats are deleted with Hermes's own `hermes sessions delete`; the studio profile is Hermes's, so the page
+deletes it through Hermes itself. The caller holds the broker stopped (`broker_stop.broker_stopped`) for every part but
+the settings, so nothing runs from the folders meanwhile.
 
 ``data`` is this profile's plugin data folder (``host._data_dir()``: build history, kept image versions, saved
 frames), ``homes`` the profile folders whose hermretro settings go back to their defaults."""
@@ -66,8 +65,6 @@ def _in_library(*names: str) -> list[Path]:
 
 
 class Refused(Exception):
-    """A part the reset will not delete as things stand: ``code`` and the message say why."""
-
     def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code
@@ -235,9 +232,7 @@ def _profile_holds_data() -> bool:
 
 
 def plan(data: Path) -> dict:
-    """Each part with what deleting it removes now: ``bytes``, and ``count`` for the games and chats (null when the
-    chats cannot be read); ``custom`` when the toolchain is in a folder the user configured, which the reset leaves
-    alone."""
+    """``custom`` when the toolchain is in a folder the user configured, which the reset leaves alone."""
     try:
         chats = _chat_count() if studio_profile.studio_is_ours() else 0
     except sqlite3.Error:

@@ -1,28 +1,3 @@
-"""Installing a game from a link, and updating it: Hermes's install from git, for games. Standard library only; the
-network is reached only through ``install_git``.
-
-    inspect(link)                             read the game at its branch's tip without installing it: what it is,
-                                              what each install mode would take, and the exact ``commit`` and
-                                              ``source`` (branch included) to install
-    install(source, commit, mode=, workers=)  install exactly that commit, as the game alone or with its source
-                                              (refused when the branch moved since)
-    update(root, workers=, choice=, ...)      install the newest commit (or the one reviewed) over the game, in the
-                                              mode it was installed in, keeping the user's own files
-    go_back(root, workers=, choice=, ...)     the previous version kept for Go back in place of the game
-
-The steps a fetch takes are ``install_steps``'s; an update and a go back are ``install_update``'s. One game id is
-installed once per machine: the same game from the same source (the same repository and folder; the branch may
-differ) is an update; from another source it installs only as the user chose (``install_conflict``): Overwrite puts it
-in place of the game they have, Rename beside it as a game of its own.
-
-Every install, update and go back holds the factory reset off from its start to its end
-(``install_steps.holding_off_reset``). Every install of one game id holds that id's lock (``install_locks.id_lock``)
-from the id check to the registration. An update or a go back takes the game id and library path locks, then reserves
-the folder in the broker while replacing it (``install_update``). Another change or a conversation using the game is
-``GAME_BUSY``.
-A change of a game the user edited since it was installed waits for their choice: ``keep_mine``, ``take_theirs`` or ``keep_both``.
-"""
-
 from __future__ import annotations
 
 import base64
@@ -55,16 +30,8 @@ MAX_README_CHARS = 64 * 1024
 
 
 def inspect(link, *, registry: Registry | None = None, allow_local: bool = False) -> dict:
-    """What the link holds now, read from a fetch in a temporary folder outside the games: ``{ok, source, commit,
-    title, id, version, format, author, licence, mode, modes, containsCode, rom, cover, readme, problems, warnings,
-    needsBuildConsent, plugins, alreadyInstalled, conflict}``. ``ok`` false (with ``problems``) when it holds no game
-    this hermretro reads; otherwise ``modes`` says what each install mode would take: ``{game: REPORT, "game+source":
-    REPORT | null}`` (null when it has no source), each ``REPORT`` ``{ok, problems, size}``, so a game whose source
-    is broken can still install alone. ``source`` (``{canonical, url, ref, subdir}``) and ``commit`` are what
-    ``install`` is given. ``conflict``, for the same game from another source (else None): ``{holder: {id, title,
-    root}, changes: {game: CHANGES | null, "game+source": CHANGES | null}, rename: {title, taken}}``, what Overwrite
-    would do in each mode (``install_conflict.changes``; null for a mode that cannot install) and what Rename suggests
-    (``install_conflict.rename_offer``)."""
+    """Read from a fetch in a temporary folder outside the games. Each mode has its own report, so a game whose source
+    is broken can still install alone."""
     source = steps.settled(link, allow_local)
     with tempfile.TemporaryDirectory(prefix="hermretro-inspect-") as workspace:
         workspace = Path(workspace)
@@ -114,8 +81,6 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
 def _conflict(
     holders: list[dict], reviews: dict, workspace: Path, source, commit: str, card: dict, registry: Registry
 ) -> dict | None:
-    """``inspect``'s ``conflict``: the game the user has from another source, what Overwrite would do to it in each
-    mode (measured on the payload each review took into ``workspace``) and what Rename suggests."""
     if not holders or any(holder["sameSource"] for holder in holders):
         return None
     holder = holders[0]
@@ -134,8 +99,7 @@ def _conflict(
 
 
 def _review(folder: Path, game: Path, mode: str) -> tuple[dict, dict]:
-    """``(REPORT, check report)`` for installing ``folder`` in ``mode``, made on a copy of its payload (the checkout
-    stays as it is for the other mode)."""
+    """Made on a copy of its payload: the checkout stays as it is for the other mode."""
     taken, problems = install_check.take_payload(folder, game, mode, move=_copy)
     report = install_check.check(game, taken) if not problems else {"ok": False, "problems": problems}
     size = install_check.payload_bytes(game) if game.is_dir() else 0
@@ -164,15 +128,9 @@ def install(
     allow_local: bool = False,
     step=steps.quiet,
 ) -> dict:
-    """Install the game ``source`` (a link, or ``inspect``'s ``source``) holds at ``commit`` into the games folder and
-    the library, as ``mode`` (``game`` or ``game+source``; None: the game's own mode): ``{ok, root, title, mode,
-    commit, changed, testBuildDue, testBuild?}``. ``identity``: the game id the user reviewed (another is
-    ``CHANGED``). A game already installed from the same source is updated instead (``update``'s answer; in another
-    mode it is ``MODE_DIFFERS``); from another source it installs as ``conflict`` chose (``install_conflict``; with
-    none it is ``ALREADY_HAVE``), and Overwrite's answer may carry a ``warning``. ``allow_build`` is the user's consent
-    to build a game with its source here (``install_build``): it is then built once (``workers.test_build``) and
-    ``testBuild`` is that build's record or why it did not run. Raises ``InstallError`` and changes nothing when it
-    cannot (Overwrite aside, once the game it replaces is in the trash)."""
+    """``identity``: the game id the user reviewed (another is ``CHANGED``). ``allow_build`` is the user's consent to
+    build a game with its source here (``install_build``). Raises ``InstallError`` and changes nothing when it cannot
+    (Overwrite aside, once the game it replaces is in the trash)."""
     source = steps.settled(source, allow_local)
     steps.check_params(mode=mode)
     if not install_git.is_commit(commit):
@@ -225,22 +183,14 @@ def install(
 
 
 def update(root: Path, *, workers, **options) -> dict:
-    """``install_update.update``: the newest commit (or ``source`` and exactly ``commit``, the ones reviewed) over the
-    installed game."""
     return install_update.update(Path(root), workers=workers, **options)
 
 
 def go_back(root: Path | install_update.GoBackTarget, *, workers, **options) -> dict:
-    """``install_update.go_back``: the previous version kept for Go back in place of the installed game."""
     return install_update.go_back(root, workers=workers, **options)
 
 
-# -- the library ------------------------------------------------------------------------------------
-
-
 def _holders(registry: Registry, identifier: str, source: Source) -> list[dict]:
-    """The library's games with this game id: ``{root, id, title, sameSource, mode, ref, commit}`` (``id`` its library
-    id). The same source is the same repository and folder in it (``Source.canonical``); the branch may differ."""
     found = []
     for library_id, entry in registry.load()["games"].items():
         stored = entry.get("projectRoot") if isinstance(entry, dict) else None

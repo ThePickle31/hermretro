@@ -1,6 +1,4 @@
-"""Settling a push whose outcome was not recorded (``publish.py``): the pending record ``release.record_pending`` keeps
-before a push, held against the refs GitHub has. Standard library only; GitHub is reached only through
-``publish_github`` and ``publish_git``.
+"""GitHub is reached only through ``publish_github`` and ``publish_git``.
 
 Only the refs decide. Its version tag or its branch at its commit (which only that push could have put there)
 finishes it: the release's writes in the game and its record, though the branch may have moved since. Both refs as

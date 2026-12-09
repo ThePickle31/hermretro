@@ -1,6 +1,4 @@
-"""The dedicated hermretro profile.
-
-The studio profile is prepared in a private directory, with its initial settings and SOUL in
+"""The studio profile is prepared in a private directory, with its initial settings and SOUL in
 place, before Hermes or the user can see it. Existing profiles keep their own turn limit and SOUL
 edits. Only Hermes config commands and its own key writer write the studio's config.
 """
@@ -51,9 +49,8 @@ WORKSPACE = "workspace"
 
 
 def refresh_soul(profile_home: Path) -> bool:
-    """Put the shipped SOUL in place of one an earlier release shipped (never one the user has edited, nor a link),
-    so the studio profile gets each release's SOUL however the plugin was updated: through the page, with
-    ``hermes plugins update`` or as a linked checkout. Answers whether it was written; a failed write raises
+    """Never one the user has edited, nor a link, so the studio profile gets each release's SOUL however the plugin
+    was updated: through the page, with ``hermes plugins update`` or as a linked checkout. A failed write raises
     OSError."""
     soul = profile_home / "SOUL.md"
     return _replace_soul(soul, _shipped_before)
@@ -167,7 +164,6 @@ def _can_resume(target: Path) -> bool:
 
 
 def describe(home: Path, target: Path | None = None) -> dict:
-    """For the page: which profile is answering, and the state of the studio profile."""
     name = profile_name(home)
     if name == STUDIO_PROFILE:
         return {
@@ -203,8 +199,7 @@ def describe(home: Path, target: Path | None = None) -> dict:
 
 
 def provider_plugins(home: Path, enabled: list[str]) -> list[Path]:
-    """Model-provider plugins that are on in the profile the plugin was installed into. Without
-    them the new profile could not use the model the user works with."""
+    """Without them the new profile could not use the model the user works with."""
     found = []
     for name in enabled:
         folder = home / "plugins" / str(name)
@@ -244,8 +239,8 @@ def _link(source: Path, destination: Path) -> str:
 
 
 def _target_is_gone(link: Path) -> bool:
-    """Whether what a link points to does not exist. One that cannot be read just now (no permission, a drive that
-    answers with an error) is still there: that error is the caller's to report."""
+    """One that cannot be read just now (no permission, a drive that answers with an error) is still there: that
+    error is the caller's to report."""
     try:
         link.stat()
     except FileNotFoundError:
@@ -254,9 +249,8 @@ def _target_is_gone(link: Path) -> bool:
 
 
 def link_providers(home: Path, target: Path, enabled: list[str], run, *, check=lambda: None) -> list[str]:
-    """Link the installing profile's model-provider plugins into the studio profile; answers their names. A copy
-    Hermes installed into the studio profile on its own drifts from the installing profile's version, so it is replaced
-    by the link, keeping the studio's own settings for it (removing a plugin drops them)."""
+    """A copy Hermes installed into the studio profile on its own drifts from the installing profile's version, so it
+    is replaced by the link, keeping the studio's own settings for it (removing a plugin drops them)."""
     providers = []
     for folder in provider_plugins(home, enabled):
         check()
@@ -312,7 +306,7 @@ _flight: dict = {}
 
 
 def finish(home: Path, **options) -> dict:
-    """Make the studio profile a Chromatic one. Concurrent calls in this process share the result."""
+    """Concurrent calls in this process share the result."""
     with _finishing:
         flight = _flight.get("current")
         leader = flight is None
