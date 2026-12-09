@@ -30,6 +30,7 @@ import { buildHistory, deriveTurns, turnBuilt } from './turns.js'
 import { FOLD } from './worked.js'
 
 const TURN_PAGE = 40
+const atEnd = element => element.scrollHeight - element.scrollTop - element.clientHeight < 64
 // The parts of a turn a reader's place is kept by.
 const TURN_PARTS = '.cs-b-user, .cs-b-her > *, .cs-b-bc > *'
 
@@ -147,6 +148,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
         element.scrollTop = element.scrollHeight
       } else if (kept?.node.isConnected) {
         element.scrollTop += kept.node.getBoundingClientRect().top - element.getBoundingClientRect().top - kept.offset
+        stuck.current = atEnd(element)
       }
     })
 
@@ -171,12 +173,10 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
       return
     }
 
-    const atBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 64
-
-    stuck.current = atBottom
+    stuck.current = atEnd(element)
     noteReading()
 
-    if (atBottom && behind) {
+    if (stuck.current && behind) {
       setBehind(false)
     }
   }

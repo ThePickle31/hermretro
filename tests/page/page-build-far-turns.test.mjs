@@ -59,7 +59,8 @@ await runScenario(async ({ act, answered, buildScenario, check, dom, mount, page
   const scroller = view.node.querySelector('.cs-b-tx')
   let scrollTop = 300
   Object.defineProperty(scroller, 'scrollTop', { configurable: true, get: () => scrollTop, set: value => { scrollTop = value } })
-  Object.defineProperty(scroller, 'scrollHeight', { configurable: true, get: () => 2000 })
+  let height = 2000
+  Object.defineProperty(scroller, 'scrollHeight', { configurable: true, get: () => height })
   Object.defineProperty(scroller, 'clientHeight', { configurable: true, get: () => 500 })
   const box = (top, bottom) => () => ({ top, bottom })
   scroller.getBoundingClientRect = box(100, 600)
@@ -97,13 +98,25 @@ await runScenario(async ({ act, answered, buildScenario, check, dom, mount, page
   await act(async () => grown())
   check('and the long message is still the place kept', () => assert.equal(scrollTop, 360))
 
-  // At the bottom, the user opens a thought: it stays where it was, and the view no longer follows the end.
+  // At the bottom, the user opens a thought as a picture above it loads: the thought stays where it was, and the
+  // view no longer follows the end.
   scrollTop = 1500
   await act(async () => scroller.dispatchEvent(new dom.window.Event('scroll')))
   part.getBoundingClientRect = box(300, 340)
   await act(async () => part.dispatchEvent(new dom.window.Event('cs-b-fold', { bubbles: true })))
+  height = 2300
+  part.getBoundingClientRect = box(330, 370)
   await act(async () => grown())
-  check('a thought opened at the bottom stays where it was', () => assert.equal(scrollTop, 1500))
+  check('a thought opened at the bottom stays where it was', () => assert.equal(scrollTop, 1530))
+
+  // Folded again, the view is back at the end and follows it once more.
+  part.getBoundingClientRect = box(300, 340)
+  await act(async () => part.dispatchEvent(new dom.window.Event('cs-b-fold', { bubbles: true })))
+  height = 2030
+  await act(async () => grown())
+  height = 2100
+  await act(async () => grown())
+  check('a thought folded again at the bottom follows the end again', () => assert.equal(scrollTop, 2100))
 
   delete globalThis.IntersectionObserver
   delete globalThis.ResizeObserver
