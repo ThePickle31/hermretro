@@ -146,9 +146,6 @@ export class ReviewedEventRegistry {
     }
     return undefined;
   }
-  hasProjectHandlers(files) {
-    return [...files.keys()].some((name) => EVENT_FILE.test(name));
-  }
   needsDependencyRefresh(files, changed) {
     // An unrelated unreviewed export is already incomplete; opaque resources
     // cannot make it reviewed. Present maintained handlers do require fresh

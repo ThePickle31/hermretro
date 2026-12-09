@@ -289,7 +289,3 @@ export function evaluateAuditReport(reportValue, lockValue, { omitDev = false } 
   }
   return { findings: groupCauses(causes, descriptors), rows: rows.size };
 }
-
-export function npmCompatibleSatisfies(version, range) {
-  return semver.satisfies(version, strictRange(range, "range"), { includePrerelease: true });
-}

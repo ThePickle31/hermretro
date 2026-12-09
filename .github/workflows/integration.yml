@@ -11,7 +11,7 @@ on:
       systems:
         description: JSON list of runner labels
         type: string
-        default: '["ubuntu-latest", "macos-latest"]'
+        required: true
       ref:
         description: Branch or commit to test (empty = the commit that triggered the run)
         type: string

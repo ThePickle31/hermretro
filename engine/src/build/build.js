@@ -1,7 +1,6 @@
 import { lstat, mkdir, mkdtemp, realpath, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { detectDependencies, probeDependencies } from "../../scripts/dependency-doctor.mjs";
-export { detectDependencies, probeDependencies } from "../../scripts/dependency-doctor.mjs";
 import { findGbStudioCli, resolveToolchainRoot } from "./compiler-selection.js";
 import {
   captureBuildSourceProvenance,

@@ -1,9 +1,9 @@
-// What the emulator checks before it asks the worker: frame counts, integers, button sets, a step's inputs and timeline
-// actions, an inspection's bounds, a recording review's options, a clip's frames, a replay's options and an input, a
-// ROM's digest and a recording package's protection. What it checks of the worker's answers is in emulator-answers.js.
+// What the emulator checks before it asks the worker: frame counts, integers, button sets, a step's inputs, an
+// inspection's bounds, a recording review's options, a clip's frames, a replay's options, a ROM's digest and a
+// recording package's protection. What it checks of the worker's answers is in emulator-answers.js.
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync } from "node:fs";
-import { extname, resolve } from "node:path";
+import { resolve } from "node:path";
 import { EmulatorError } from "./emulator-errors.js";
 import {
   EMULATOR_BUTTONS,
@@ -25,8 +25,6 @@ import {
   MAX_EMULATOR_REVIEW_IMAGES,
   MAX_EMULATOR_STEP_INPUTS,
   MAX_EMULATOR_STEP_SAMPLES,
-  MAX_EMULATOR_TIMELINE_ACTIONS,
-  MAX_EMULATOR_TIMELINE_CHECKPOINTS,
 } from "./emulator-limits.js";
 const LOOK_ONLY_STEP =
   "A step advances at least one frame and samples its last; to look at the current frame without advancing, use emulator_observe, and to advance without images, set includeImages:false";
@@ -145,71 +143,6 @@ export function assertRecordingPackageProtection(recordingRoot) {
 export function validateFrames(frames, minimum = 1) {
   if (!Number.isSafeInteger(frames) || frames < minimum || frames > MAX_EMULATOR_FRAMES) {
     throw new EmulatorError(`Emulator frame counts must be integers between ${minimum} and ${MAX_EMULATOR_FRAMES}`);
-  }
-}
-export function validateTimelineActions(actions, options) {
-  if (
-    !Array.isArray(actions) ||
-    (options.requireActions && actions.length === 0) ||
-    actions.length > MAX_EMULATOR_TIMELINE_ACTIONS
-  ) {
-    throw new EmulatorError(
-      `An emulator timeline permits at most ${MAX_EMULATOR_TIMELINE_ACTIONS} actions${options.requireActions ? " and requires at least one action" : ""}`,
-    );
-  }
-  let advancedFrames = 0;
-  for (const [index, action] of actions.entries()) {
-    if (action === null || typeof action !== "object") {
-      throw new EmulatorError(`Emulator timeline action ${index} must be an object`);
-    }
-    switch (action.type) {
-      case "hold":
-      case "tap":
-        if (!EMULATOR_BUTTONS.includes(action.button)) {
-          throw new EmulatorError(`Unknown Game Boy input button in timeline action ${index}`);
-        }
-        validateFrames(action.frames);
-        advancedFrames += action.frames;
-        if (action.settleFrames !== undefined) {
-          validateFrames(action.settleFrames, 0);
-          advancedFrames += action.settleFrames;
-        }
-        break;
-      case "step":
-        validateFrames(action.frames);
-        advancedFrames += action.frames;
-        break;
-      case "press":
-      case "release":
-        if (!EMULATOR_BUTTONS.includes(action.button)) {
-          throw new EmulatorError(`Unknown Game Boy input button in timeline action ${index}`);
-        }
-        break;
-      case "set_buttons":
-      case "hold_buttons":
-        if (
-          !Array.isArray(action.buttons) ||
-          action.buttons.length > EMULATOR_BUTTONS.length ||
-          action.buttons.some((button) => !EMULATOR_BUTTONS.includes(button)) ||
-          new Set(action.buttons).size !== action.buttons.length
-        ) {
-          throw new EmulatorError(`Timeline action ${index} requires a unique bounded Game Boy button set`);
-        }
-        if (action.type === "hold_buttons") {
-          validateFrames(action.frames);
-          advancedFrames += action.frames;
-          if (action.settleFrames !== undefined) {
-            validateFrames(action.settleFrames, 0);
-            advancedFrames += action.settleFrames;
-          }
-        }
-        break;
-      default:
-        throw new EmulatorError(`Unknown emulator timeline action at index ${index}`);
-    }
-    if (advancedFrames > MAX_EMULATOR_FRAMES) {
-      throw new EmulatorError(`An emulator timeline may advance at most ${MAX_EMULATOR_FRAMES} total frames`);
-    }
   }
 }
 /** An inspection's view and its bounds: an OAM listing, or a memory or VRAM range inside one region and bank. */
@@ -418,44 +351,6 @@ export function checkReplayOptions(options) {
   ) {
     throw new EmulatorError("Replay sessionId must be a recording's 32-character session id");
   }
-}
-/** An input's button and action, and a frame count only for a tap. */
-export function checkInput(button, action, frames) {
-  if (!EMULATOR_BUTTONS.includes(button)) {
-    throw new EmulatorError(`Unknown Game Boy input button: ${String(button)}`);
-  }
-  if (action !== "press" && action !== "release" && action !== "tap") {
-    throw new EmulatorError(`Unknown Game Boy input action: ${String(action)}`);
-  }
-  if (frames !== undefined) {
-    validateFrames(frames);
-  }
-  if (frames !== undefined && action !== "tap") {
-    throw new EmulatorError("A frame count is only supported for tap input actions");
-  }
-}
-/** A timeline's checkpoints: 1 to 64, each with its actions and a .png output inside the project, the actions together
- * a timeline the emulator plays: the checkpoints as they are sent. */
-export function checkTimelineCheckpoints(paths, checkpoints) {
-  if (!Array.isArray(checkpoints) || checkpoints.length < 1 || checkpoints.length > MAX_EMULATOR_TIMELINE_CHECKPOINTS) {
-    throw new EmulatorError(
-      `An emulator capture timeline requires between 1 and ${MAX_EMULATOR_TIMELINE_CHECKPOINTS} checkpoints`,
-    );
-  }
-  const actions = [];
-  const validatedCheckpoints = checkpoints.map((checkpoint, index) => {
-    if (checkpoint === null || typeof checkpoint !== "object" || !Array.isArray(checkpoint.actions)) {
-      throw new EmulatorError(`Emulator checkpoint ${index} requires an actions array`);
-    }
-    actions.push(...checkpoint.actions);
-    const outputPath = paths.resolve(checkpoint.outputPath, { existing: false });
-    if (extname(outputPath).toLowerCase() !== ".png") {
-      throw new EmulatorError("Emulator timeline screenshots must use the .png extension");
-    }
-    return { actions: checkpoint.actions, outputPath };
-  });
-  validateTimelineActions(actions, { requireActions: false });
-  return validatedCheckpoints;
 }
 /** A checkpoint's label, when given: a string of at most the label length. */
 export function checkCheckpointLabel(label) {

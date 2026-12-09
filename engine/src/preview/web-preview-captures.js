@@ -151,10 +151,6 @@ export class PreviewCaptureStore {
     await this.checkDirectories(directories);
     await unlink(file.path);
   }
-  videoPartial(id) {
-    const upload = this.videoUploads.get(id);
-    return upload ? { path: upload.file.path, bytes: upload.bytes, chunks: upload.hashes.length } : undefined;
-  }
   async closeVideoUploads() {
     for (const upload of this.videoUploads.values()) {
       upload.sealed = true;

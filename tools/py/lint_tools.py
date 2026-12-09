@@ -24,6 +24,7 @@ RUFF_CHECK = [
     ".",
 ]
 RUFF_FORMAT = [str(RUFF), "format", "--config", "tools/py/ruff.toml", "--force-exclude", "."]
+RUFF_FORMAT_CHECK = [*RUFF_FORMAT, "--check", "--output-format", "concise"]
 RUFF_SETUP = "python tools/py/setup.py (once; about 5 s, then a no-op until tools/py/requirements.txt changes)"
 # Both at once: what a fresh checkout needs before `python tools/check.py` can lint.
 LINT_SETUP = "python tools/py/setup.py && npm ci --prefix tools/npm --ignore-scripts"
@@ -65,24 +66,14 @@ def lint_tools_missing() -> list[str]:
     return [why for why in (ruff_missing(), eslint_missing()) if why]
 
 
-def ruff_check(paths: list[str]) -> list[str]:
-    """ruff's lint over ``paths`` (check.py's lint: ["."]), with the pinned settings."""
-    return [*RUFF_CHECK[:-1], *paths]
-
-
-def ruff_format_check(paths: list[str]) -> list[str]:
-    """ruff's format check over ``paths`` (check.py's lint: ["."]): each file not in the format, one per line."""
-    return [*RUFF_FORMAT[:-1], "--check", "--output-format", "concise", *paths]
-
-
 # The exit code of either ESLint run when ESLint or a package it needs is not installed (MISSING_TOOLS in
 # tools/bundle/eslint-run.mjs); an error is 1.
 LINT_MISSING_TOOLS = 3
 
 
-def page_lint(node: str, files: list[str]) -> list[str]:
-    """The page lint (ESLint over page/**/*.js; check.py's lint: every file, ``files`` empty), with its settings."""
-    return [node, "tools/bundle/lint-page.mjs", *files]
+def page_lint(node: str) -> list[str]:
+    """The page lint (ESLint over page/**/*.js), with its settings."""
+    return [node, "tools/bundle/lint-page.mjs"]
 
 
 def engine_lint(node: str) -> list[str]:

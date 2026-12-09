@@ -8,24 +8,15 @@ export const MAX_OAM_OBJECTS = 40;
 export const MAX_RECORDING_BYTES = 512 * 1024 * 1024;
 export const MAX_RECORDING_FRAMES = 216_000;
 export const MAX_RECORDING_WALL_MS = 3_600_000;
-export const MAX_RECENT_FRAMES = 64;
 export const MAX_ROM_BYTES = 32 * 1024 * 1024;
 export const MAX_RECORDING_EVENTS = 250_000;
 export const MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER;
 export const MAX_RECORDING_EVENT_BYTES = 32 * 1024 * 1024;
-export const MAX_REVIEW_ACTIONS = 4_096;
-export const MAX_REVIEW_IMAGES = 8;
-export const MAX_REVIEW_METADATA_BYTES = 2 * 1024 * 1024;
-export const MAX_REVIEW_FRAME_RECORDS = MAX_FRAMES + MAX_REVIEW_ACTIONS + 1;
 export const RECORDING_RESERVE_BYTES = 16 * 1024;
 export const MAX_SIBLING_RECORDINGS = 64;
 export const MAX_SIBLING_RESERVED_BYTES = 1024 * 1024 * 1024;
-export const WIDTH = 160;
-export const HEIGHT = 144;
-export const RGBA_BYTES = WIDTH * HEIGHT * 4;
 export const DEFAULT_RECORDING_LIMITS = {
   sampleEveryFrames: 4,
-  recentFrameCount: 12,
   maxBytes: 64 * 1024 * 1024,
   maxFrames: 36_000,
   maxWallTimeMs: 900_000,
@@ -38,11 +29,6 @@ export function boundedInteger(value, name, minimum, maximum) {
   }
   return value;
 }
-export function sha256String(value, name) {
-  if (typeof value !== "string" || !/^[0-9a-f]{64}$/.test(value))
-    throw new Error(`${name} must be a lowercase SHA-256 digest`);
-  return value;
-}
 export function recordingBranchId(value) {
   if (
     typeof value !== "string" ||
@@ -53,17 +39,6 @@ export function recordingBranchId(value) {
     throw new Error("An exact recording branchId is required");
   }
   return value;
-}
-export function recordingPrefixPin(value) {
-  if (!isObject(value) || Object.keys(value).sort().join(",") !== "byteLength,eventCount,eventDigest,sha256") {
-    throw new Error("A recording prefix pin requires eventCount, eventDigest, byteLength, and sha256");
-  }
-  return {
-    eventCount: boundedInteger(value.eventCount, "prefix event count", 1, MAX_RECORDING_EVENTS),
-    eventDigest: sha256String(value.eventDigest, "prefix event digest"),
-    byteLength: boundedInteger(value.byteLength, "prefix byte length", 1, MAX_RECORDING_BYTES),
-    sha256: sha256String(value.sha256, "prefix SHA-256"),
-  };
 }
 export function recordedButtons(value) {
   if (
@@ -89,12 +64,11 @@ export function normalizedRecordedAction(value) {
 export function recordingLimits(value) {
   if (!isObject(value)) throw new Error("The recording option must be an object or false");
   const unknown = Object.keys(value).filter(
-    (key) => key !== "outputPath" && !Object.hasOwn(DEFAULT_RECORDING_LIMITS, key),
+    (key) => !["outputPath", "recentFrameCount"].includes(key) && !Object.hasOwn(DEFAULT_RECORDING_LIMITS, key),
   );
   if (unknown.length) throw new Error(`Unknown recording options: ${unknown.sort().join(", ")}`);
   const bounds = {
     sampleEveryFrames: [1, MAX_FRAMES],
-    recentFrameCount: [1, MAX_RECENT_FRAMES],
     maxBytes: [64 * 1024, MAX_RECORDING_BYTES],
     maxFrames: [1, MAX_RECORDING_FRAMES],
     maxWallTimeMs: [1, MAX_RECORDING_WALL_MS],

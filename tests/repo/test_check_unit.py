@@ -123,7 +123,7 @@ class UnitCheckHomeTests(unittest.TestCase):
     def test_the_row_names_the_files_behind_layout_warnings(self):
         warned = (
             "layout warning: tests/page/big.test.mjs has 437 lines (warning above 400, failure above 600)\n"
-            "layout warning: allowance backend/x.py:3 front-door: a reason\n" + OK
+            "layout warning: backend/x.py has 412 lines (warning above 400, failure above 600)\n" + OK
         )
 
         def fake_run(cmd, **kwargs):  # only the process that runs tests.repo.test_layout prints its warnings
@@ -131,7 +131,10 @@ class UnitCheckHomeTests(unittest.TestCase):
 
         with mock.patch.object(check, "run", fake_run):
             row = check.check_unit(WHOLE)
-        self.assertIn("2 layout warnings; over the size warning: tests/page/big.test.mjs (all: python -m unittest", row)
+        self.assertIn(
+            "2 layout warnings; over the size warning: tests/page/big.test.mjs, backend/x.py (all: python -m unittest",
+            row,
+        )
 
     def test_a_temp_folder_left_behind_fails_the_run_and_names_its_module(self):
         def fake_run(cmd, **kwargs):  # a tempfile.mkdtemp() without a cleanup, in the TMPDIR the run gets

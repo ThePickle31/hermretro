@@ -29,11 +29,10 @@ export async function windowsPrivatePath(candidate, runtime, purpose) {
   return verifyWindowsPrivatePath(candidate, {
     platform: runtime.platform,
     purpose,
-    inspectAcl: runtime.inspectWindowsAcl,
   });
 }
 async function windowsSigningDirectory(toolchainRoot, projectRoot, runtime) {
-  const configured = runtime.localAppData ?? environmentValue(process.env, "LOCALAPPDATA", runtime.platform);
+  const configured = environmentValue(process.env, "LOCALAPPDATA", runtime.platform);
   if (!configured) return null;
   let localDirectory;
   try {
@@ -170,7 +169,7 @@ export async function signingKey(projectRoot, toolchainRoot, runtime) {
   }
   const cacheKey =
     runtime.platform === "win32"
-      ? `win32:${toolchainRoot.toLowerCase()}:${(runtime.localAppData ?? environmentValue(process.env, "LOCALAPPDATA", runtime.platform) ?? "").toLowerCase()}`
+      ? `win32:${toolchainRoot.toLowerCase()}:${(environmentValue(process.env, "LOCALAPPDATA", runtime.platform) ?? "").toLowerCase()}`
       : toolchainRoot;
   let trusted = TRUSTED_WEB_BUILD_KEYS.get(cacheKey);
   if (!trusted) {

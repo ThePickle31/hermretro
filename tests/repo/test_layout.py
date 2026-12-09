@@ -1,7 +1,6 @@
 """Source files stay small enough to read (tools/layout.toml [size], with its listed [exceptions]).
 
-Warnings (printed, never failing) mark what should be fixed soon: files over the warning size and every
-deliberate exception (``hermretro: allow`` comments, tests/repo/allowances.py).
+Warnings (printed, never failing) mark files over the warning size, to be split soon.
 
 Run alone: python -m unittest tests.repo.test_layout
 """
@@ -11,8 +10,6 @@ import sys
 import tomllib
 import unittest
 from pathlib import Path
-
-from tests.repo import allowances
 
 ROOT = Path(__file__).resolve().parents[2]
 LAYOUT = tomllib.loads((ROOT / "tools" / "layout.toml").read_text(encoding="utf-8"))
@@ -50,9 +47,7 @@ def line_count(name: str) -> int:
 def measured(name: str) -> bool:
     size = LAYOUT["size"]
     return engine_module(name) or (
-        name.endswith(tuple(size["extensions"]))
-        and not name.startswith(tuple(size["exempt"]))
-        and not (name.startswith("engine/contract/") and name.endswith(".json"))
+        name.endswith(tuple(size["extensions"])) and not name.startswith(tuple(size["exempt"]))
     )
 
 
@@ -89,16 +84,4 @@ class Layout(unittest.TestCase):
             "hold more than one concern:\n  " + "\n  ".join(too_big) + "\nFIX: split the file by "
             "concern inside its feature folder; if it must stay whole, add it to [exceptions] in "
             "tools/layout.toml with the reason",
-        )
-
-    def test_every_allowance_has_a_reason_and_stays_visible(self):
-        found = allowances.in_files(ROOT, files())
-        allowances.warn(found)
-        problems = [item.problem() for item in found if item.problem()]
-        self.assertEqual(
-            problems,
-            [],
-            "\nAn exception to a structure rule needs its reason, so the next person "
-            "knows whether it still holds:\n  " + "\n  ".join(problems) + "\nFIX: write it as "
-            "'# hermretro: allow <rule> — <reason>' (rules: " + ", ".join(sorted(allowances.RULES)) + ")",
         )

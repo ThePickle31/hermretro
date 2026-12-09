@@ -129,7 +129,7 @@ const TARGETS = [
   {
     output: 'player/frame-shim.js',
     entry: `${SOURCE}/frame/index.js`,
-    sources: [`${SOURCE}/frame`, `${SOURCE}/shared`],
+    sources: [`${SOURCE}/frame`, `${SOURCE}/shared/player`],
     declarations: [],
     about: [
       'hermretro \u2014 the player frame shim. GENERATED FILE, do not edit.',
