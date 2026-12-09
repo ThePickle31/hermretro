@@ -9,7 +9,7 @@ from unittest import mock
 from backend.setup import first_run_store as store, studio_settings
 from tests.support import isolated_home, throwaway_deps
 
-TOP = Path(__file__).resolve().parents[2]
+TOP = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 import studio
 import studio_states

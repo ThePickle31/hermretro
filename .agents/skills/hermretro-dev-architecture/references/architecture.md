@@ -63,7 +63,6 @@ Every folder in the repository.
 | `tests/tools/` | Tests of `tools/`, one folder per tool folder |
 | `tests/repo/` | Repository-wide checks: names in lock step, version, file sizes, portability, documents |
 | `tests/acceptance/` | The real-engine run through the broker |
-| `tests/dev/` | Tests for the development loop (tools/dev) |
 | `tools/` | Developer tools; check.py runs every check |
 | `tools/check/` | check.py's modules: its command line, one module per check, and their helpers |
 | `tools/bundle/` | Builds page/ into the generated files and lints it (ESLint config and the boundary rules) |

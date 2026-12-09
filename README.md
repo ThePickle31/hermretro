@@ -121,7 +121,7 @@ Tested so far on Linux x64 (including the Desktop install above); macOS (Apple S
   finished game to the user in the emulator beside the chat; builds open nothing by themselves.
 - `skills/` — agent skills.
 - `engine/contract/` — the engine's pinned tool contracts and file manifest.
-- `tests/` — mirrors the code (`backend/<feature>/`, `page/`, `engine/`, `tools/`, `repo/`, `acceptance/`, `dev/`); the full folder map is in
+- `tests/` — mirrors the code (`backend/<feature>/`, `page/`, `engine/`, `tools/`, `repo/`, `acceptance/`); the full folder map is in
   `.agents/skills/hermretro-dev-architecture/references/architecture.md`.
 
 ## Supported systems
