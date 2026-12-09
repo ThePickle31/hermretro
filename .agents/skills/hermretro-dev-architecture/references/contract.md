@@ -916,7 +916,7 @@ built game as changed. Unknown keys are kept (later fields need no migration).
   the last build of the sources by their digest), `ROM_UNFIT` (not a ROM a Chromatic cartridge holds, `cartridge.py`),
   `ROM_SHA_STALE` (`romSha256` is not this ROM: build again), `NO_SOURCE`, the scan's blocking findings, and
   `INSTALL_<code>`: what an install of exactly the published files would refuse (`install_git.tree_problems`,
-  `install_check.take_payload` and `check`). `publish_ready.scan(root, source=)` (`publish_scan.py`) → `{ blocking,
+  `install_check.take_payload` and `check`). `publish_ready.scan(root, source=)` (`backend/library/publish/publish_scan.py`) → `{ blocking,
   warnings }` over exactly `release.files` (no GB Studio `.bak`/`.new` leftovers), each read without following links:
   `SECRET` and `HOME_PATH` (with `line`; a ROM's printable strings too), `UNREADABLE`, `FILE_TOO_LARGE` (over 20 MB),
   `TOO_LARGE` (over 50 MB in all), `TOO_MANY` (over 5000 files); the warnings `NOT_TEXT` (a file it could not read as

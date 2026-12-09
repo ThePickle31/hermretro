@@ -195,7 +195,7 @@ def unpublished_changes(root: Path) -> bool | None:
 
 @game_card.locked
 def record_install(root: Path, *, source: dict, commit: str, mode: str, rom: dict) -> dict:
-    """Record where an installed game came from (``installs.py``): ``source`` is ``Source.record()`` (``{canonical,
+    """Record where an installed game came from (``install/installs.py``): ``source`` is ``Source.record()`` (``{canonical,
     url, ref, subdir}``, no credentials), ``commit`` the commit installed, ``mode`` ``game`` or ``game+source``,
     ``rom`` the ROM that was checked (``{path, sha256, published?}``, ``path`` relative to the game; ``published``
     whether its author's ``game.json`` named that SHA-256) and ``fingerprint`` the ``installed_digest`` of the files as

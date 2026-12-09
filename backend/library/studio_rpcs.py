@@ -1,4 +1,4 @@
-"""What the Games page's studio-only RPCs share (``install_rpcs.py``, ``delete_rpcs.py``, ``device_rpcs.py``): each
+"""What the Games page's studio-only RPCs share (``install/install_rpcs.py``, ``delete_rpcs.py``, ``device_rpcs.py``): each
 answers only in the studio profile (``NOT_STUDIO`` elsewhere), so a job, its history and its chat all live in that
 profile; takes its params as an object; and never raises. The long ones are jobs (``jobs.py``) under a request id the
 page chose.

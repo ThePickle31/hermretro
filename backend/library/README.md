@@ -467,11 +467,11 @@ otherwise). Jobs live in memory: after a restart `game_jobs` knows none, and the
 away while its job runs under `unavailable`, not as removed. Its other reads of the new data (the cache, the slot, the
 jobs) make no network call and change nothing.
 
-Tests: `install/test_installs.py`, `install/test_install_modes.py`, `install/test_install_update.py`, `install/test_install_previous.py`,
-`install/test_install_swap.py`, `install/test_install_keep_both.py`, `install/test_install_swap_stops.py` (a child process killed after each
-step), `install/test_install_updates.py`, `install/test_install_git.py`, `install/test_install_source.py`, `test_jobs.py`,
-`install/test_install_rpcs.py`, `test_cartridge.py`, `test_game_workers.py`, `test_play.py` (real git repositories through
-`file://`), `tests/backend/broker/test_game_holds.py`, `tests/backend/broker/test_installed_chat.py`,
+Tests: in `tests/backend/library/install/`, `test_installs.py`, `test_install_modes.py`, `test_install_update.py`,
+`test_install_previous.py`, `test_install_swap.py`, `test_install_keep_both.py`, `test_install_swap_stops.py` (a child
+process killed after each step), `test_install_updates.py`, `test_install_git.py`, `test_install_source.py` and
+`test_install_rpcs.py`; `test_jobs.py`, `test_cartridge.py`, `test_game_workers.py`, `test_play.py` (real git
+repositories through `file://`), `tests/backend/broker/test_game_holds.py`, `tests/backend/broker/test_installed_chat.py`,
 `tests/backend/history/test_moved_game.py`, `tests/acceptance/installed.py`.
 
 ## Keeping a game made elsewhere

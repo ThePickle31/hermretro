@@ -189,7 +189,7 @@ def rpc_games(ctx):
     return games
 
 
-# Downloaded games (install_rpcs.py): studio profile only.
+# Downloaded games (install/install_rpcs.py): studio profile only.
 @rpc("game_inspect")
 def rpc_game_inspect(ctx):
     return _install_rpcs_mod.rpc_game_inspect(ctx)
