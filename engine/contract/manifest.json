@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.79",
+ "package_version": "2.0.80",
  "distribution_directory_name": "engine",
- "file_count": 430,
+ "file_count": 427,
  "symlink_count": 0,
- "total_bytes": 33056181,
+ "total_bytes": 32994635,
  "suffix_counts": {
   ".js": 245,
   ".md": 60,
@@ -16,7 +16,6 @@
   ".txt": 8,
   "(none)": 7,
   ".yaml": 4,
-  ".sh": 3,
   ".br": 2,
   ".gbsproj": 2,
   ".RUNTIME": 1,
@@ -26,7 +25,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "57b19000b3e73df64161a77866e39a16aac5bb6ffa126a4485f92107d99195b8",
+ "aggregate_sha256": "9b77f3b57dad2e91504c26f374abf22550b41a3ae9cc05604986ed6558ac09e5",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,23 +114,23 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3327181,
+   "size": 3327184,
    "mode": "0o644",
-   "sha256": "784e0bd6ddc44507c58b5d11c6f2b87f4ef6713ed72cc75cb32e75feb8521c02"
+   "sha256": "2184b4c90788e4e457db281109e3220795cbb3231752e294081e3d837e5cc9ee"
   },
   {
    "path": "docs/agent-guide.md",
    "type": "file",
-   "size": 44743,
+   "size": 44725,
    "mode": "0o644",
-   "sha256": "6ff9030d6510c4b4a9f5d5b431485f5e8cbfb7124a66359ef4d8b31315672faa"
+   "sha256": "893fcaea4861571dca08452a5c0227ea85b0050aca852212028508c3c80165d7"
   },
   {
    "path": "docs/architecture.md",
    "type": "file",
-   "size": 23233,
+   "size": 23218,
    "mode": "0o644",
-   "sha256": "57361f6b23a639b5a11a2ae871dff6ce2fd5e5bdd3cb92acec4d25e34dce0bf3"
+   "sha256": "d5796cf3b0d3342d5b13c60e801ca728d121cd039a982b296e6e46807e5c1e8d"
   },
   {
    "path": "docs/chromatic-device-testing.md",
@@ -178,9 +177,9 @@
   {
    "path": "docs/setup.md",
    "type": "file",
-   "size": 15148,
+   "size": 15029,
    "mode": "0o644",
-   "sha256": "ac1c3bd421ab07df7cdc2f48bab95147ed61b1431760a113347071489598d240"
+   "sha256": "9ad53eb5accc77f03bc0178f60e33ddaf8ee1feeb7e3db5bd207b06e886a29da"
   },
   {
    "path": "docs/stepped-playtesting.md",
@@ -1018,9 +1017,9 @@
   {
    "path": "package.json",
    "type": "file",
-   "size": 2831,
+   "size": 2741,
    "mode": "0o644",
-   "sha256": "3e9b05dd8ad8e038790016e836fdfa08ae179ca8c0d416a3e3eb26aea45c13b9"
+   "sha256": "a0e6102009c3487d75b9e38afd16f5c87a487107097d461cddb79e4c5ea90d72"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1046,9 +1045,9 @@
   {
    "path": "scripts/dependency-doctor.mjs",
    "type": "file",
-   "size": 40023,
+   "size": 39997,
    "mode": "0o644",
-   "sha256": "82debca0a038d16f40c353505f9ce0910c8ed90562ac75cb41aa7927def5f1ee"
+   "sha256": "f761201123fdfaad267baf59d2a6cd1a39f756f1493a9d76a50d3b07fb359cd3"
   },
   {
    "path": "scripts/doctor.mjs",
@@ -1088,16 +1087,9 @@
   {
    "path": "scripts/setup-compiler.mjs",
    "type": "file",
-   "size": 66793,
+   "size": 65601,
    "mode": "0o644",
-   "sha256": "1144b4ab14398eb171376a6b35bed1690802520d3f8cd877e1fdb967b5dbb19a"
-  },
-  {
-   "path": "scripts/setup-compiler.sh",
-   "type": "file",
-   "size": 21490,
-   "mode": "0o755",
-   "sha256": "3955e7df8b5a31fb761dcd500e9b07ac3132631d34f1bb04caddc3c0073706fd"
+   "sha256": "cfb11069cef75aae1fec936076268c7f9829c6342677da68ba3448c8d65d4597"
   },
   {
    "path": "scripts/setup-components.mjs",
@@ -1109,16 +1101,9 @@
   {
    "path": "scripts/setup-emulator.mjs",
    "type": "file",
-   "size": 18043,
+   "size": 17211,
    "mode": "0o644",
-   "sha256": "4fc2439af9d2c700c86cb1fdd0f4294ccb342da6271b32d2b976f417b26d60a1"
-  },
-  {
-   "path": "scripts/setup-emulator.sh",
-   "type": "file",
-   "size": 7111,
-   "mode": "0o755",
-   "sha256": "8be95b748f93c33c244578cb0ddbb9ddb21914a5152df270c84fb50d51f5e002"
+   "sha256": "91f9ccab027e20820902dd8a92cba3fa0b0106fd6396567e78b7580d8620d876"
   },
   {
    "path": "scripts/setup-io.mjs",
@@ -1130,9 +1115,9 @@
   {
    "path": "scripts/setup.mjs",
    "type": "file",
-   "size": 40574,
+   "size": 40584,
    "mode": "0o644",
-   "sha256": "bec951bc3e78184cab711cdd4b468c25557b125ce3aa41b402391573dea85a54"
+   "sha256": "55da94516b3ebc33b093abffef099cc7f39bcb9a6042c02ff45bdb9e35bf50b4"
   },
   {
    "path": "scripts/setup.ps1",
@@ -1140,13 +1125,6 @@
    "size": 44012,
    "mode": "0o644",
    "sha256": "ff5f2516fadcb86eb1d225aecbe162145dbaed9d7e04249004cb8d4fdbc34118"
-  },
-  {
-   "path": "scripts/setup.sh",
-   "type": "file",
-   "size": 30675,
-   "mode": "0o755",
-   "sha256": "b5cb79606ece622e2706d52fd49dee659b61d3d7f15c1e788e804409fb5634f4"
   },
   {
    "path": "scripts/start-mcp.mjs",
@@ -2033,9 +2011,9 @@
   {
    "path": "src/emulator/emulator-runtime.js",
    "type": "file",
-   "size": 4581,
+   "size": 4590,
    "mode": "0o644",
-   "sha256": "1e7f22f18dbed12b9011403d11b61c0930a620e74957cba2e92b221e81d9c712"
+   "sha256": "e8232e273f2f6b777499c12e98675b19a83fb150a6bfd960037263f98a06b423"
   },
   {
    "path": "src/emulator/emulator-session.js",

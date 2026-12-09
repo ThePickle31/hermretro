@@ -18,6 +18,13 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.80
+
+- scripts/setup.sh, scripts/setup-compiler.sh, scripts/setup-emulator.sh: removed, the standalone installers for Linux
+  and macOS, which the plugin never starts (it runs setup.mjs with its own Node); setup-compiler.mjs and
+  setup-emulator.mjs lose the Unix halves that only spawned them, and the advice in setup.mjs, dependency-doctor.mjs,
+  src/emulator/emulator-runtime.js and docs/ names setup.mjs instead; the Windows installers stay
+
 ## 2.0.79
 
 - scripts/emulator_worker.py, src/emulator/, src/recording/, src/tool-domains/emulator.js, src/world/, src/device/,
