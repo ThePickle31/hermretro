@@ -311,8 +311,8 @@ full copy: a tool result's first copy that does not start with `[`, a call's lon
 once per call (`tool_call_uid`, else `tool_call_id`), anything else once per `message_uid` (Bolt's 3,107 rows are
 1,425 messages). A chat stopped before it printed its session id is found by its prompt: the one session with it that started
 while that chat ran, else none; a session the stopped chat left open ends when the chat exited. Its tests use a
-fixture database (`tests/dev/test_bench.py`) and, for `run`, a stand-in gateway and `hermes`
-(`tests/dev/test_bench_run.py`): no test reloads or reaches the real gateway.
+fixture database (`tests/tools/dev/test_bench.py`) and, for `run`, a stand-in gateway and `hermes`
+(`tests/tools/dev/test_bench_run.py`): no test reloads or reaches the real gateway.
 
 `python tools/dev bench compare` sets a run (`--run <folder>`, default the newest) beside an earlier one
 (`--against <folder>`, default the newest finished run that started before it in the same folder, by `run.json`'s
@@ -340,7 +340,7 @@ differently from the next, so a game called worse is a session to read, not proo
 is `not judged`, and with no game worse the exit is 2: the run was made in another profile home than the one read
 (`run.json`'s `home`, else its profile's name), its chat had not exited when the run was last recorded (the run is
 still going, or was stopped), or its session is not in the profile's `state.db`. It reads what `report` reads, the
-same way. Its tests use fixture runs and a fixture database (`tests/dev/test_bench_compare.py`).
+same way. Its tests use fixture runs and a fixture database (`tests/tools/dev/test_bench_compare.py`).
 
 Run Bolt and Starling on each release candidate: `python tools/dev bench run bolt starling` (in the background) on
 the candidate, then `python tools/dev bench compare --against <folder>`, naming the last release's Bolt and Starling
@@ -352,9 +352,9 @@ clearly worse, and of any it could not judge, before releasing.
 Tests mirror the code: `tests/backend/<feature>/test_*.py` for each backend feature, `tests/page/` for the page
 (`page-*.test.mjs`, the shared `harness.mjs` and the browser preview), `tests/engine/` for the engine (its modules
 with `node --test`, and in Python what it ships: its scripts, served files and tool contracts), `tests/tools/` for
-`tools/` (one folder per tool folder: `check/`, `ci/`, `engine/`, `py/`), `tests/repo/` for repository-wide checks
+`tools/` (one folder per tool folder: `check/`, `ci/`, `dev/`, `engine/`, `py/`), `tests/repo/` for repository-wide checks
 (names in lock step, the version, the folder map and file sizes, only listed documents, no personal paths) and
-`tests/acceptance/` for the real-engine run and `tests/dev/` for the development loop. Each folder is a package, so discovery runs from the root:
+`tests/acceptance/` for the real-engine run. Each folder is a package, so discovery runs from the root:
 `python -m unittest discover -s tests -t .`; one file: `python -m unittest tests/backend/broker/test_leases.py`;
 one feature's tests: `python -m unittest discover -s tests/backend/<feature> -t .`. These run with your own home
 folder; only `python tools/check.py unit` gives the suite an empty one (and fails on anything written there), so

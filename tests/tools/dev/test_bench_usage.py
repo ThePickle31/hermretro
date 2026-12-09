@@ -5,12 +5,12 @@ import time
 import unittest
 from pathlib import Path
 
-TOP = Path(__file__).resolve().parents[2]
+TOP = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 
 import bench_usage as usage
 from bench_usage import CARRIED, MODEL, OUTPUT, PROMPT, READ, SCREENSHOT, SYSTEM, UNCACHED, WRITE, ApiCall
-from tests.dev.test_bench import SESSION, Fixture, call
+from tests.tools.dev.test_bench import SESSION, Fixture, call
 
 ARGUMENTS = {"name": "x"}  # 13 characters as JSON
 BUILD = [call("tool_call", {"calls": [{"name": "chromatic_rom_build", "arguments": ARGUMENTS}]})]

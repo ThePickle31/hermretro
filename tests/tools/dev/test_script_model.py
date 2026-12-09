@@ -7,7 +7,7 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-TOP = Path(__file__).resolve().parents[2]
+TOP = Path(__file__).resolve().parents[3]
 _spec = importlib.util.spec_from_file_location("script_model", TOP / "tools" / "dev" / "script_model.py")
 script_model = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(script_model)
