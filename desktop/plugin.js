@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 fd05f125b469bbc69e67230b7d414ef8738a1eefad089a599f538582c574b91d
- * body: sha256 fda1fb09566a40f588e772aab6bfe348257535b66e6d52e73d3ebac151377347
+ * sources: sha256 be5bef0829da34356c4cad8696753afdf561627b214028aacc8155f9b5a9c278
+ * body: sha256 2a7be53b4b81646853396f03ee9cb7ca9360d04636be63d2c6c0ccd21f1fe959
  */
 var ay=Object.defineProperty;var o=(e,t)=>ay(e,"name",{value:t,configurable:!0});import{atom as we,Button as q,Codicon as W,CopyButton as pi,Dialog as Gt,DialogContent as Wt,DialogFooter as vt,DialogHeader as kt,DialogTitle as Kt,host as T,Input as fi,ListRow as Bu,MessageTextContent as ss,
 PALETTE_AREA as Ru,randomUuid as In,ROUTES_AREA as Mu,SandboxedFrame as Pu,ScrollArea as Tu,SegmentedControl as Ou,SIDEBAR_NAV_AREA as Iu,Tip as lt,useQuery as he,useQueryClient as Ie,useTheme as Du,useValue as re}from"@hermes/plugin-sdk";
@@ -1039,7 +1039,7 @@ g":r,size:14,spinning:l}):null,r?a("span",{className:"cs-lbl",children:s}):s]})}
 ria-hidden":!0,className:"cs-lem",viewBox:"-1.25 -0.62 2.5 1.24",children:[a("path",{className:"track",d:Vm,pathLength:100}),a("path",{className:"run",d:Vm,pathLength:100})]}),a("span",{children:e})]})}
 o(ze,"Working");function $c(e){return e?.web===void 0?e?.rom?.sha256??null:e.web?.sha256??null}o($c,"playableSha");function zw(e){return e?.web?.buildId??$c(e)}o(zw,"playableIdentity");function qo(e,t){let r=t?.url&&
 (t.buildId??t.romSha256),n=zw(e),i=t?.buildId&&!e?.web?.buildId&&(n===t.romSha256||e?.web?.builtAt<t.builtAt);return r&&n!==r&&!i?n:null}o(qo,"playableUpdate");function Qm(e,t){return t?.isError?de(t.
-error).notLoaded?"This profile is running an older copy of the hermretro backend. Reload the plugin (Capabilities › Plugins, switch it off and on) and press Refresh.":$e(t.error,"run the player"):e?.
+error).notLoaded?"This profile is running an older copy of the hermretro backend. Reload the plugin (Hermes Market › Plugins, switch it off and on) and press Refresh.":$e(t.error,"run the player"):e?.
 id===ft&&t?.data?.error?String(t.data.error):null}o(Qm,"playerFailure");function gn({game:e,gameError:t,player:r,onRefresh:n,refreshing:i}){let s=t||Qm(e,r);return s?h("div",{className:"cs-rp-note",role:"\
 alert",children:[h("div",{children:[a("b",{children:"The player could not start"}),a("span",{children:s})]}),h(q,{disabled:i,onClick:n,size:"sm",variant:"outline",children:[a(W,{name:"refresh",size:14}),
 "Refresh"]})]}):null}o(gn,"PlayerNotice");function bn({game:e,gameError:t,player:r,visible:n,frameRef:i,stageRef:s,frameKey:l,onLoad:c,ctx:d,query:u=""}){let p=null;if(e){let m=r?.data;Qm(e,r)?p=a("di\
@@ -2483,7 +2483,8 @@ ize: 12px; gap: 8px; outline: none; padding: 6px 9px; text-align: left; }
 width: 100%; }
 .cs-b-head .cs-word { font-size: 22px; }
 .cs-top-profile { align-items: center; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-tertiary); cursor: default; display: inline-flex; font-size: 1\
-1px; gap: 5px; margin-left: 10px; padding: 1px 9px 1px 7px; white-space: nowrap; }
+1px; gap: 5px; margin-left: 10px; min-width: 0; overflow: hidden; padding: 1px 9px 1px 7px; white-space: nowrap; }
+.cs-top-profile > .codicon { flex: none; }
 .cs-b-txwrap { display: flex; flex: 1; flex-direction: column; min-height: 0; position: relative; }
 .cs-b-tx { flex: 1; -webkit-mask-image: linear-gradient(transparent, black 18px); mask-image: linear-gradient(transparent, black 18px); min-height: 0; overflow-anchor: none; overflow-y: auto; overscro\
 ll-behavior: contain; scrollbar-gutter: stable; }
@@ -4782,8 +4783,8 @@ is ${r||"idle"}. This page continues by itself.`});else if(e==="error")l="hermre
 "Unknown error"}),s]});else if(e==="failed")l="Could not read hermretro's status",c=h("div",{className:"cs-content",children:[a(tt,{children:"The plugin is on, but its status request failed. Press Ref\
 resh; if this stays, report the message below."}),a("pre",{className:"cs-error",children:de(t.error).message||"Unknown error"}),s]});else if(e==="unavailable"){let{message:d,notLoaded:u}=de(t.error);l=
 "hermretro is not switched on in any profile",c=h("div",{className:"cs-content",children:[a(tt,{children:"This page is visible, but the part of the plugin that does the work is off. Switch hermretro o\
-n in Capabilities → Plugins for the profile you want to use it in. This page continues by itself once it is on."}),a("div",{className:"cs-actions",children:h(q,{onClick:o(()=>T.navigate(xo),"onClick"),
-size:"sm",variant:"default",children:[a(W,{name:"extensions",size:14}),"Open Capabilities → Plugins"]})}),h("div",{className:"cs-col",style:{gap:6},children:[a("span",{className:"cs-faint",children:"\
+n in Hermes Market → Plugins for the profile you want to use it in. This page continues by itself once it is on."}),a("div",{className:"cs-actions",children:h(q,{onClick:o(()=>T.navigate(xo),"onClic\
+k"),size:"sm",variant:"default",children:[a(W,{name:"extensions",size:14}),"Open Hermes Market → Plugins"]})}),h("div",{className:"cs-col",style:{gap:6},children:[a("span",{className:"cs-faint",children:"\
 Or, from a terminal:"}),a(Lm,{command:Uu})]}),!u&&d?a("span",{className:"cs-faint",children:`Details: ${d}`}):null]})}return a("section",{"aria-live":"polite",className:"cs-stage",style:{maxWidth:860},
 children:h("div",{className:"cs-stage",style:{display:"contents"},children:[h("div",{className:"cs-stage-head",children:[a("p",{className:"cs-eyebrow",children:"Status"}),a("h2",{className:"cs-word cs\
 -title",children:l})]}),c]})})}o(WA,"NotRunning");var hu=new Map(nl.map(e=>[e.id,e]));function eK(e){let t=e.ownerDocument,r=t.defaultView,n=e.parentElement;return{raf:o(i=>r.requestAnimationFrame(i),"raf"),caf:o(i=>r.cancelAnimationFrame(i),"caf"),setTimer:o(
@@ -4823,7 +4824,7 @@ e?"done":i===e?"now":"todo",children:[i<e?a(W,{name:"check",size:13}):i===e?a(W,
 e.findings.slice(0,6).map(r=>`${String(r.severity??"").toUpperCase()}  ${r.file??""}:${r.line??""}  ${r.description||r.category||""}`):e.lines.slice(0,8);return t.length?a("pre",{className:"cs-upd-pre",
 children:t.join(`
 `)}):null}o(aK,"Findings");var Al=o((e,t="p")=>a("p",{className:"cs-upd-text",children:e},t),"p");function lK(e,t){let r={from:e.version,to:e.latest},n=a(q,{onClick:e.openPlugins,size:"sm",variant:"li\
-nk",children:"Open Capabilities → Plugins"},"plugins");switch(e.phase){case"updating":return[a(vr,{title:"Updating",...r},"h"),a("div",{className:"cs-upd-bar",children:a("i",{style:{width:`${(e.step+
+nk",children:"Open Hermes Market → Plugins"},"plugins");switch(e.phase){case"updating":return[a(vr,{title:"Updating",...r},"h"),a("div",{className:"cs-upd-bar",children:a("i",{style:{width:`${(e.step+
 1)/Ia.length*100}%`}})},"bar"),a(iK,{step:e.step,waiting:e.waiting},"s"),a(kr,{children:a("span",{className:"cs-upd-note",children:"You can keep using Hermes."})},"f")];case"review":return[a(vr,{title:"\
 Review the new version",onClose:t,...r},"h"),h("div",{className:"cs-upd-body",children:[Al(e.review?.findings?.length?"Hermes's security check found something to look at before installing it. Nothing \
 has changed yet.":"The new version adds to what hermretro can do in Hermes. Nothing has changed yet."),e.review?a(aK,{review:e.review},"f"):null]},"b"),a(kr,{children:[a(q,{onClick:e.cancel,size:"sm",

@@ -49,6 +49,7 @@ USED = (
     ("agent.secret_scope", "_parse_env_text"),
     ("agent.secret_scope", "_decode_env_bytes"),
     ("hermes_cli.profiles", "list_profile_names"),
+    ("hermes_cli.profiles_run_elsewhere", "home_runs_elsewhere"),
     ("hermes_cli.models", "static_catalog"),
     ("agent.secret_scope", "load_env_file"),
     # Private: Hermes's .env writer for an explicit path. Its public save_env_value also changes os.environ, which here
@@ -63,6 +64,8 @@ USED = (
     ("hermes_cli.profiles", "_bootstrap_profile_dir"),
     ("hermes_cli.profiles", "seed_profile_skills"),
     ("hermes_cli.profiles_initialization", "finish_profile_layout"),
+    ("hermes_cli.profile_provision", "inherit_launch_model"),
+    ("hermes_cli.profile_provision", "mirror_launch_credentials"),
     ("hermes_cli.config_backend", "supports_file_tooling"),
     ("hermes_constants", "named_profile_has_identity"),
     ("hermes_constants", "named_profile_is_deleted"),
@@ -232,13 +235,7 @@ def update_studio_plugin(owner, name):
 
 def local_profile_names():
     from hermes_cli.profiles import list_profile_names
-
-    try:
-        from hermes_cli.profiles_run_elsewhere import home_runs_elsewhere
-    except ModuleNotFoundError as error:
-        if error.name != "hermes_cli.profiles_run_elsewhere":
-            raise
-        return list_profile_names()  # Hermes before remotely served profiles
+    from hermes_cli.profiles_run_elsewhere import home_runs_elsewhere
 
     return [name for name in list_profile_names() if not home_runs_elsewhere(profile_dir(name))]
 
@@ -336,6 +333,7 @@ def provider_env_keys() -> set[str]:
 def prepare_profile(staging: Path, *, description: str, soul: str, inherit_providers: bool = True) -> None:
     """Build a private profile with the same model and sign-in setup as Hermes's profiles.create."""
     from hermes_cli.config_backend import supports_file_tooling
+    from hermes_cli.profile_provision import inherit_launch_model, mirror_launch_credentials
     from hermes_cli.profiles import _bootstrap_profile_dir, seed_profile_skills
     from hermes_cli.profiles_initialization import finish_profile_layout
 
@@ -350,18 +348,7 @@ def prepare_profile(staging: Path, *, description: str, soul: str, inherit_provi
     if not inherit_providers:
         return
 
-    try:
-        from hermes_cli.profile_provision import inherit_launch_model, mirror_launch_credentials
-    except ModuleNotFoundError as error:
-        if error.name != "hermes_cli.profile_provision":
-            raise
-        # The older split module's functions only work once bound to the gateway's globals.
-        from tui_gateway.server import _inherit_launch_model as inherit_launch_model
-        from tui_gateway.server import _mirror_launch_credentials
-
-        _mirror_launch_credentials(staging, {"share_auth": True})
-    else:
-        mirror_launch_credentials(staging, {}, share_auth=True)
+    mirror_launch_credentials(staging, {}, share_auth=True)
     # Hermes treats a model it cannot inherit as an optional part of creating the profile.
     with contextlib.suppress(Exception):
         inherit_launch_model(staging)

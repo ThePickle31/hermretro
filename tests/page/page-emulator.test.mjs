@@ -39,7 +39,7 @@ await runScenario(async helpers => {
   check('an old backend without the player RPC: a compact notice with the reason and Refresh, above an empty device area', () => {
     const note = dom.window.document.querySelector('.cs-rp-note')
     assert.ok(note, 'notice shown')
-    assert.match(note.textContent, /This profile is running an older copy of the hermretro backend\. Reload the plugin \(Capabilities › Plugins, switch it off and on\) and press Refresh\./)
+    assert.match(note.textContent, /This profile is running an older copy of the hermretro backend\. Reload the plugin \(Hermes Market › Plugins, switch it off and on\) and press Refresh\./)
     assert.ok([...note.querySelectorAll('button')].some(node => node.textContent.includes('Refresh')))
     const stage = dom.window.document.querySelector('.cs-rp-stage')
     assert.ok(note.compareDocumentPosition(stage) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING, 'the notice sits above the device area')

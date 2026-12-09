@@ -158,8 +158,8 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
     assert.match(popover(), /GitHub could not be reached\. Nothing was changed; you are still on 1\.2\.3\./)
     assert.ok(button('Try again'))
   })
-  await click('Open Capabilities')
-  check('the fallback opens hermretro in Capabilities > Plugins', () => {
+  await click('Open Hermes Market')
+  check('the fallback opens hermretro in Hermes Market > Plugins', () => {
     assert.equal(scenario.navigations.at(-1), '/capabilities?tab=plugins&plugin=hermretro')
   })
 

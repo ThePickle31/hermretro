@@ -6,7 +6,7 @@ author: hermretro contributors
 license: MIT
 homepage: https://github.com/ThePickle31/hermretro
 tags: [game-development, gameboy, gb-studio, modretro, chromatic, desktop]
-requires_hermes: ">=0.23.3"
+requires_hermes: ">=1.0.0"
 external_dependencies:
   - name: node
     check: "node --version"

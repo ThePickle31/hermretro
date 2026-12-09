@@ -10,10 +10,12 @@ not verified yet. See [what works](#what-works-today).
 
 ## Install
 
-1. In Hermes Desktop: Capabilities → Plugins → **Install from Git**, enter `https://github.com/ThePickle31/hermretro`,
+hermretro needs Hermes 1.0 or later.
+
+1. In Hermes Desktop: Hermes Market → Plugins → **Install from Git**, enter `https://github.com/ThePickle31/hermretro`,
    press **Review repository**, then **Install**. Or open the link `hermes://plugin/install?repo=ThePickle31/hermretro&enable=1`:
    the dialog opens already reviewing the repository, so press **Install**. This installs the latest release (`main`).
-2. Open **HermRetro** from the sidebar (if it is not there, turn on **hermretro** under Capabilities → Plugins).
+2. Open **HermRetro** from the sidebar (if it is not there, turn on **hermretro** under Hermes Market → Plugins).
 3. Review the tools and storage estimate, then press **Setup HermRetro**. This creates the studio profile and installs its game tools.
 4. While the tools install, choose the provider connections found in your Hermes profiles. When a provider has multiple sources, choose the profile you want. You can also choose **Skip for now**.
 5. Once the studio verifies the tools, **HermRetro is ready** fades into New Game. You can manage providers, tools and optional Chromatic setup later in the plugin settings.
@@ -59,7 +61,7 @@ chip appears at the end of the header. Automatic updates run when the studio is 
 the copy in the profile you installed it into, the page reloads the plugin in the hermretro profile (which only links
 that copy) and then refreshes itself. Normally no restart is needed; if the chip says **Restart to finish**, quit
 and reopen Hermes. An update waits while a game is being built or the game tools are installing, then starts by
-itself. An update made elsewhere (a terminal, Capabilities > Plugins) is loaded by the page on its own.
+itself. An update made elsewhere (a terminal, Hermes Market > Plugins) is loaded by the page on its own.
 
 ### If something goes wrong
 
@@ -214,7 +216,7 @@ ln -s /path/to/hermretro "${HERMES_HOME:-$HOME/.hermes}/plugins/hermretro"
 hermes plugins enable hermretro
 ```
 
-Then turn on **hermretro** under Capabilities → Plugins and open **HermRetro** from the sidebar, as above. To try
+Then turn on **hermretro** under Hermes Market → Plugins and open **HermRetro** from the sidebar, as above. To try
 the agent side from another profile, `HERMRETRO_EVERY_PROFILE=1` in the gateway's environment loads its tools,
 skills, hooks and prompt in every profile that has the plugin on; the Build page still uses only the `hermretro`
 profile.
