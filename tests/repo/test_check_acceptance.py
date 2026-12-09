@@ -11,8 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-import check
-import dev_toolchain  # check puts tools/py/ on sys.path
+from check import acceptance, common, dev_toolchain
 from backend.system import paths
 from tests.support import isolated_home
 
@@ -31,28 +30,28 @@ class AcceptanceEnvironment(unittest.TestCase):
         resolved = self.home.base / "deps"
         environ = {"HERMRETRO_DEPS_ROOT": "deps", "GB_STUDIO_SETUP_ROOT": "setup/toolchain"}
         with mock.patch.dict(os.environ, environ), mock.patch.object(paths, "DEPS_ROOT", resolved):
-            env, toolchain = check.acceptance_env(paths)
+            env, toolchain = acceptance.acceptance_env(paths)
         self.assertEqual(env["HERMRETRO_DEPS_ROOT"], str(resolved))
         self.assertEqual(env["GB_STUDIO_SETUP_ROOT"], str(Path("setup/toolchain").absolute()))
         self.assertEqual(toolchain, Path("setup/toolchain"))
-        self.assertEqual(env["TMPDIR"], check.short_tmp())
+        self.assertEqual(env["TMPDIR"], common.short_tmp())
 
     def test_with_none_named_and_no_development_toolchain_the_installed_one_is_used(self):
-        env, toolchain = check.acceptance_env(paths)
+        env, toolchain = acceptance.acceptance_env(paths)
         self.assertNotIn("HERMRETRO_DEPS_ROOT", env)
         self.assertNotIn("GB_STUDIO_SETUP_ROOT", env)
         self.assertEqual(toolchain, paths.setup_root())
 
     def test_with_none_named_the_development_toolchain_wins_when_there_is_one(self):
         (self.dev / "toolchain").mkdir(parents=True)
-        env, toolchain = check.acceptance_env(paths)
+        env, toolchain = acceptance.acceptance_env(paths)
         self.assertEqual(env["HERMRETRO_DEPS_ROOT"], str(self.dev))
         self.assertEqual(toolchain, self.dev / "toolchain")
 
     def test_a_named_folder_wins_over_the_development_toolchain(self):
         (self.dev / "toolchain").mkdir(parents=True)
         with mock.patch.dict(os.environ, {"GB_STUDIO_SETUP_ROOT": "setup/toolchain"}):
-            env, toolchain = check.acceptance_env(paths)
+            env, toolchain = acceptance.acceptance_env(paths)
         self.assertNotIn("HERMRETRO_DEPS_ROOT", env)
         self.assertEqual(toolchain, Path("setup/toolchain"))
 
@@ -62,8 +61,8 @@ class AcceptanceParts(unittest.TestCase):
         self.home = isolated_home(self)
         (self.home.base / "toolchain").mkdir()
         for target, name, value in (
-            (check, "ROOT", self.home.base),
-            (check, "acceptance_env", lambda paths: ({}, self.home.base / "toolchain")),
+            (acceptance, "ROOT", self.home.base),
+            (acceptance, "acceptance_env", lambda paths: ({}, self.home.base / "toolchain")),
             (sys, "path", list(sys.path)),
         ):
             patch = mock.patch.object(target, name, value)
@@ -72,8 +71,8 @@ class AcceptanceParts(unittest.TestCase):
 
     def suite_command(self, parts):
         ran = mock.Mock(return_value=SimpleNamespace(returncode=0, stdout="PASS E1 one broker\n", stderr=""))
-        with mock.patch.object(check, "run", ran):
-            self.assertEqual(check.check_acceptance(SimpleNamespace(part=parts)), "1 passed")
+        with mock.patch.object(acceptance, "run", ran):
+            self.assertEqual(acceptance.check_acceptance(SimpleNamespace(part=parts)), "1 passed")
         return ran.call_args.args[0][1:]
 
     def test_a_named_part_reaches_the_suite(self):

@@ -7,10 +7,9 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools" / "py"))
+sys.path.insert(0, str(ROOT / "tools"))
 
-import unit_home
-import unit_shards
+from check import unit_home, unit_shards
 
 
 class Groups(unittest.TestCase):

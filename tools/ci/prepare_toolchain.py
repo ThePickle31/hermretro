@@ -22,9 +22,9 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "py"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import dev_toolchain
+from check import dev_toolchain
 import backend.hermes  # noqa: F401 - tells backend.system how to ask Hermes for its home
 from backend.broker import client
 from backend.system import paths

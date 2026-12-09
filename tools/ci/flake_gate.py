@@ -13,10 +13,9 @@ from itertools import repeat
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "py")]
+sys.path.insert(0, str(ROOT / "tools"))
 
-import check
-import unit_home
+from check import common, engine, page, unit_home
 
 ROUNDS = 20
 BUDGET_S = 120
@@ -40,14 +39,14 @@ def command(path: str, modules: set[str]) -> list[str] | None:
     if module in modules:
         return [sys.executable, "-B", "-m", "unittest", module]
     if path.startswith("tests/engine/") and path.endswith(".test.mjs"):
-        return ["node", *check.ENGINE_TESTS[:-1], path]
+        return ["node", *engine.ENGINE_TESTS[:-1], path]
     if path.startswith("tests/page/") and path.endswith(".mjs") and "test" in Path(path).name:
-        return ["node", *check.PAGE_COMMAND[:-1], path]
+        return ["node", *page.PAGE_COMMAND[:-1], path]
     return None
 
 
 def run_alone(cmd: list[str], timeout: float = FILE_S) -> subprocess.CompletedProcess:
-    base = check.short_tmp()
+    base = common.short_tmp()
     with (
         tempfile.TemporaryDirectory(prefix="hermretro-home-", dir=base) as home,
         tempfile.TemporaryDirectory(prefix="hermretro-tmp-", dir=base) as tmp,
@@ -91,7 +90,7 @@ def rounds(tests: dict[str, list[str]], run: Callable = run_alone, budget: float
             return False
         result = run(tests[path])
         if result.returncode:
-            failed.append(f"{path} failed in round {count}:\n{check.tail(result.stdout, 40)}")
+            failed.append(f"{path} failed in round {count}:\n{common.tail(result.stdout, 40)}")
         return True
 
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as pool:

@@ -13,7 +13,7 @@ One test module: `python -m unittest tests.backend.<feature>.test_<name>` (unitt
 
 | Check | Command | What it proves |
 |---|---|---|
-| unit | `python tools/check.py unit` | The Python tests, run with an empty home folder, an empty `TMPDIR` and no Hermes; fails if a test writes into the home or leaves anything in `TMPDIR`. Several processes at once (`tools/py/unit_shards.py`): the modules dealt into up to four by their times from the last run (`.dev/unit-times.json`; in the CI jobs that run `.github/actions/unit`, the times a passing run of that system on `dev` recorded, from a cache that each week's first such run renews. Only `dev` and pull requests into it read that cache: a run started by hand on another branch or a tag, and the night's Linux job, which runs `check.py` itself, deal by file size), each with its own home and `TMPDIR`. `--unit-part K/N` runs machine K's part where N machines share the tests (the parts are dealt by file size alone, so every machine deals the same). When five tests or fewer failed, each runs once more alone, 30 seconds at most: one that then passes (and is not skipped) is named `flaky:` above the `FIX:` line, and the check still fails |
+| unit | `python tools/check.py unit` | The Python tests, run with an empty home folder, an empty `TMPDIR` and no Hermes; fails if a test writes into the home or leaves anything in `TMPDIR`. Several processes at once (`tools/check/unit_shards.py`): the modules dealt into up to four by their times from the last run (`.dev/unit-times.json`; in the CI jobs that run `.github/actions/unit`, the times a passing run of that system on `dev` recorded, from a cache that each week's first such run renews. Only `dev` and pull requests into it read that cache: a run started by hand on another branch or a tag, and the night's Linux job, which runs `check.py` itself, deal by file size), each with its own home and `TMPDIR`. `--unit-part K/N` runs machine K's part where N machines share the tests (the parts are dealt by file size alone, so every machine deals the same). When five tests or fewer failed, each runs once more alone, 30 seconds at most: one that then passes (and is not skipped) is named `flaky:` above the `FIX:` line, and the check still fails |
 | bundle | `python tools/check.py bundle` | `desktop/plugin.js` and `player/frame-shim.js` match `page/` (each banner's `sources: sha256` covers whole folders: all of `page/` for the bundle, `page/frame/` and `page/shared/player/` for the shim, so an edit in `page/shared/player/` changes the shim's `sources` line even when the shim bundles none of it; commit that line with the edit) |
 | engine | `python tools/check.py engine` | The engine's `dist/server.js` is byte for byte what `node tools/engine/bundle.mjs` builds from its `src/` modules (`src/entry.js` is the server's own), with the esbuild and packages pinned in `tools/engine/npm/`; then the engine's own tests (below) |
 | lint | `python tools/check.py lint` | ESLint over `page/` (`tools/bundle/lint-page.mjs`): the boundaries between pages, the shell, `shared/` and the frame (`tools/bundle/lint-rules.mjs`), and a few correctness rules (undefined names, hooks order, duplicate keys…; unused names warn). ESLint over the engine's `src/` and `.mjs` scripts (`tools/engine/lint.mjs`): ESLint's recommended correctness rules but `no-control-regex` (the engine matches control characters on purpose), unused names failing, browser globals for the scripts the player's and capture pages run, and Prettier's format for layout (`tools/engine/prettier.json`: its defaults at 120 columns; `node tools/engine/lint.mjs --fix` applies it); fixing a report is an engine change (`tools/engine/bump.py`). Both use `tools/bundle/eslint-run.mjs`, so both take `// hermretro: allow <rule> — <reason>`; `node tools/bundle/lint-page.mjs` and `node tools/engine/lint.mjs` list every exception in use with its reason (the lint row counts them), and exit 3 when ESLint is not installed. At the same time ruff over the Python (`tools/py/ruff.toml`): `ruff check` (syntax errors, unused or undefined names, likely bugs, older syntax) and `ruff format --check` (one formatting for everyone). `python tools/check.py fix` applies ruff's and the page lint's automatic fixes and the formatting, and the engine's format |
@@ -26,7 +26,7 @@ One test module: `python -m unittest tests.backend.<feature>.test_<name>` (unitt
 Run the fast checks before opening a pull request; CI runs the slow ones its changes select
 (`tools/ci/changes.py`) on the exact head. Commit before `python tools/ci/clean_install_check.py`: the install checks
 install the committed tree. `python tools/check.py acceptance` (part of `full`) needs the toolchain: with no folder named, the development one
-(`~/.cache/hermretro-dev/deps/toolchain`, or under `$XDG_CACHE_HOME`; `tools/py/dev_toolchain.py`) when there is one,
+(`~/.cache/hermretro-dev/deps/toolchain`, or under `$XDG_CACHE_HOME`; `tools/check/dev_toolchain.py`) when there is one,
 otherwise the one the hermretro page installed (`<hermretro home>/.cache/toolchain`); without either the check is skipped and said as not
 proven here (PR CI runs it on Linux when the change touches what it covers, the night on macOS too). It installs nothing, but it is not
 read-only there: its brokers and games live in a temporary folder, yet an engine worker that finds no prepared engine for
@@ -94,7 +94,7 @@ exclude`), so the engine keeps its own layout.
 - Updating ruff: change the version in `requirements.txt`, replace the hash lines with the digests listed at
   `https://pypi.org/pypi/ruff/<version>/json`, run the setup and `python tools/check.py fix`, and commit any
   reformatting as its own commit.
-- Editors: the root `pyrightconfig.json` puts `tools/py/` and `tools/dev/` on pyright's (and Pylance's) import path,
+- Editors: the root `pyrightconfig.json` puts `tools/` and `tools/dev/` on pyright's (and Pylance's) import path,
   as the tools put them at run time, and leaves out the vendored and installed folders.
 
 ## CI tiers
@@ -159,7 +159,7 @@ for the whole account), and waiting for one was most of a run's time.
   schedule from `main`'s copy of the workflow, so the schedule only dispatches the night on `dev` (`nightly=true`),
   which then runs `dev`'s copy on `dev`'s code: a check added on `dev` runs that night. The
   Sunday night (`cold=true`) checks all three toolchains without the cache, while other nights can reuse it. An Intel
-  Mac's suite gets 45 minutes, the others 30 (`ACCEPTANCE_MINUTES` in `tools/check.py`). A pull request that changes
+  Mac's suite gets 45 minutes, the others 30 (`ACCEPTANCE_MINUTES` in `tools/check/acceptance.py`). A pull request that changes
   `nightly.yml`, `integration.yml` or `.github/actions/hermes/` runs this workflow too (the check named Nightly, not
   a required one), without the macOS unit tests: the one test of those workflows before they land.
 - **A release** (`tools/release.py`) needs two green runs on its commit: CI's push run, and the full run, which it

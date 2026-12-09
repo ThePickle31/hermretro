@@ -30,7 +30,7 @@ jobs:
   acceptance:
     name: Broker acceptance (${{ matrix.os }}${{ matrix.part && format(', {0}', matrix.part) || '' }})
     runs-on: ${{ matrix.os }}
-    # An Intel Mac gets longer: its suite may take 45 minutes (tools/check.py ACCEPTANCE_MINUTES) after a cold install.
+    # An Intel Mac gets longer: its suite may take 45 minutes (tools/check/acceptance.py ACCEPTANCE_MINUTES) after a cold install.
     timeout-minutes: ${{ matrix.os == 'macos-15-intel' && 70 || 50 }}
     strategy:
       fail-fast: false

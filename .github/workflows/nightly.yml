@@ -183,7 +183,7 @@ jobs:
           node tools/ci/dependency_advisories.mjs || { status=$?; echo "FIX: inspect every dependency advisory diagnostic above"; exit "$status"; }
 
   # An Intel runner takes about three times as long as an Apple Silicon one, and twice that on a slow one, so two
-  # of them share its unit tests (tools/py/unit_shards.py deals the parts); the engine tests run beside the first.
+  # of them share its unit tests (tools/check/unit_shards.py deals the parts); the engine tests run beside the first.
   unit-macos:
     name: Unit tests (${{ matrix.os }}${{ matrix.part && format(' {0}', matrix.part) || '' }}, Python 3.14${{ !matrix.checks && ', with the engine tests' || '' }})
     needs: checks
