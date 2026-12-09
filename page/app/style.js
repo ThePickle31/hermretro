@@ -1,6 +1,3 @@
-// The page's one stylesheet: the shared base, the shell, the backgrounds' rules, then each page's own rules (`css` in its index.js).
-// app/registry.js composes it at startup (pages here never import the registry, so the side emulator tab
-// can render it too). Pages contribute rules in navigation order.
 import { jsx } from '#sdk'
 import { BACKGROUNDS } from '#backgrounds/index.js'
 import { BASE_CSS } from '#shared/styles/base.css.js'
@@ -11,7 +8,6 @@ import { UPDATE_CSS } from './update/update.css.js'
 
 let stylesheet = ''
 
-/** Every stylesheet chunk of `pages` (and their tabs), in cascade order. */
 export function composeStyles(pages) {
   const chunks = page => [...(page.css ?? []), ...(page.tabs ?? []).flatMap(tab => tab.css ?? [])]
 

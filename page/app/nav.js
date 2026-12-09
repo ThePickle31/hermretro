@@ -1,10 +1,6 @@
-// The header: wordmark and the one segmented control.
 import { Codicon, jsx, jsxs, Tip } from '#sdk'
 import { UpdateChip } from './update/chip.js'
 
-/** Wordmark, one segmented control (always in the same place) and the update chip (only while an update is ready or
- *  running). `pages` are the registry's, in nav order; `nav` ({ page, playing }) is what
- *  their badges read; `update` is shell.pluginUpdate. */
 export function StudioNav({ pages, nav, onGo, onRefresh, viaProfile = null, update = null }) {
   const page = nav.page
 
@@ -21,8 +17,6 @@ export function StudioNav({ pages, nav, onGo, onRefresh, viaProfile = null, upda
             type: 'button',
             children: ['herm', jsx('span', { children: 'retro' })]
           }),
-          // The profile the studio works in, when it is not the one the app is on: a quiet chip, the
-          // explanation in its tooltip.
           viaProfile
             ? jsx(Tip, {
                 label: `Showing the "${viaProfile}" profile, where hermretro is switched on.`,

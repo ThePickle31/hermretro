@@ -1,7 +1,3 @@
-// The game inside the build card that last built it (contract: .agents/skills/hermretro-dev-page/references/build-page.md "The game,
-// in the conversation"). The ModRetro player runs in its frame with its own controls hidden; this
-// draws them: one bar, the game at a whole-number scale (bare screen or the Chromatic around it), and
-// the play-test panel beside it (or under it in a narrow chat, or folded to a tab).
 import { jsx, jsxs, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useValue } from '#sdk'
 import { PlayerRouteConfirmed, studioPlayerRequest } from '#app/backend.js'
 import { PlayerRequestsAllowed, StudioPlayerTarget, usePlayerQuery } from '#app/player/query.js'
@@ -21,12 +17,9 @@ import { usePlaytest } from './use-playtest.js'
 const PANEL_WIDTH = 300
 const FOLD_WIDTH = 34
 const STAGE_PAD = 16
-/** Below this width the panel goes under the game as tabs. */
 const NARROW = 760
-/** The game may use this share of the window's height. */
 const HEIGHT_SHARE = 0.74
 
-/** The element's width and the window's height, kept current. */
 function useRoom(ref) {
   const [room, setRoom] = useState({ width: 0, height: typeof window === 'undefined' ? 800 : window.innerHeight })
 
@@ -53,7 +46,6 @@ function useRoom(ref) {
   return room
 }
 
-/** True while `ref`'s element is the full-screen element. */
 function useFullScreen(ref) {
   const [full, setFull] = useState(false)
 
@@ -157,7 +149,6 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
 
   // Each frame loads in the view chosen when it loads; later changes go through commands, so the game
   // keeps running.
-  // The device skin: the remembered one while the player still has it, else the player's default.
   const skins = player.data?.skins ?? []
   const finish = skins.some(skin => skin.id === prefs.finish) ? prefs.finish : (player.data?.skin ?? '')
   const query = useMemo(() => `view=${prefs.view}&color=${finish}`, [frameId])

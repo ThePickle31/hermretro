@@ -1,4 +1,3 @@
-// Choosing the model, effort and fast mode of a Build conversation.
 import { host } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
 import { withInfo } from './steps.js'
@@ -12,9 +11,7 @@ export const hasFastMode = (provider, caps) => FAST_PROVIDERS.has(provider) && c
 // When a pick last failed, per conversation: a message waiting on it is then not sent (settleBuildPick).
 const failedAt = new Map()
 
-/** Change the model (`{model, provider, fastOk}`, `fastOk` saying whether that model has fast mode), effort
- *  (`{effort}`) and/or fast mode (`{fast}`) of a conversation. Picked while HermRetro works, it is held and applied
- *  when the turn ends, so it never cuts into the work. */
+/** Picked while HermRetro works, it is held and applied when the turn ends, so it never cuts into the work. */
 export async function pickBuildModel(stored, pick) {
   const chat = BUILD_CHATS.get()[stored]
 
@@ -100,9 +97,8 @@ export async function applyBuildPick(stored, { confirmed = false } = {}) {
   }
 }
 
-/** Wait until the conversation's picked model, effort and speed are applied (a message sent right after a pick must
- *  run on it). A pick still asking "Use it" is not accepted, so it is not waited for. `ok: false` when the change
- *  failed. Gives up waiting after `limitMs` and lets the message go. */
+/** A message sent right after a pick must run on it. A pick still asking "Use it" is not accepted, so it is not
+ *  waited for. */
 export async function settleBuildPick(stored, limitMs = 30_000) {
   const since = Date.now()
 

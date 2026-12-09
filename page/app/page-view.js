@@ -1,4 +1,3 @@
-// One page's body: its Page, or, for a page with tabs, a tab bar and the chosen tab (remembered per page).
 import { jsx, jsxs, useState } from '#sdk'
 
 // The remembered tab, even one its flag hides for now: the tab shown falls back to the first until it is back.
@@ -45,8 +44,8 @@ function TabbedPage({ page, shell }) {
   ]
 }
 
-/** What `page` shows, given the data every page shares. A page with tabs stays a TabbedPage while flags hide some or
- *  all of them (visiblePages keeps `tabs`), so its own Page is not remounted when a tab comes or goes. */
+/** A page with tabs stays a TabbedPage while flags hide some or all of them, so its own Page is not remounted when a
+ *  tab comes or goes. */
 export function PageView({ page, shell }) {
   return Array.isArray(page.tabs) ? jsx(TabbedPage, { page, shell }) : jsx(page.Page, { shell })
 }

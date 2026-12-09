@@ -1,4 +1,3 @@
-// The shell's background layer: behind the page area, it draws the background a page asked for (background.js).
 // A background once shown stays mounted, hidden and paused while another (or none) is wanted, so going back to it
 // carries on where it was instead of starting again.
 import { jsx, useLayoutEffect, useRef, useState } from '#sdk'
@@ -7,8 +6,6 @@ import { onBackgroundChange, wantedBackground } from './background.js'
 
 const byId = new Map(BACKGROUNDS.map(background => [background.id, background]))
 
-/** The browser functions a background runs with (its window's); `isHidden()` is also true while its layer is not
- *  shown. */
 function browserEnv(layer) {
   const doc = layer.ownerDocument
   const win = doc.defaultView
@@ -108,7 +105,6 @@ function browserEnv(layer) {
 function BackgroundSlot({ background, shown }) {
   const ref = useRef(null)
 
-  // Register the layer with the page. Backgrounds can defer expensive drawing until after the form paints.
   useLayoutEffect(() => {
     const layer = ref.current
 

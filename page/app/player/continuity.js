@@ -5,7 +5,6 @@ import { LIVE_PLAYER } from '#shared/player/live.js'
 
 const noBuildFrame = atom(null)
 
-// The last game picked on the Emulator page, which may be the demo.
 export const EMULATOR_GAME = 'emulatorGame'
 
 export function pickedGame(ctx) {

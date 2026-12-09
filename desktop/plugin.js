@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 f5b41df6801f6d30205216cab5ef7de39946e759b4ee59120eb5601c5b1f3016
- * body: sha256 d81e2e0572de470afde0a1f8998dc0ef8e62e7c58f0b45a0d9371a0b385a0193
+ * sources: sha256 42e1dc5245e8e27e1cc757fb8266bb44d8a9c3d47789976fa427c09f546ac47f
+ * body: sha256 008d8178bc7229cd044db90884288873d51713020618921a2069f18436d6691b
  */
 var Dy=Object.defineProperty;var o=(e,t)=>Dy(e,"name",{value:t,configurable:!0});import{atom as ye,Button as G,Codicon as q,CopyButton as xi,Dialog as Nt,DialogContent as Ct,DialogFooter as Bt,DialogHeader as ct,DialogTitle as dt,host as P,Input as Ai,ListRow as Hu,MessageTextContent as ls,
 PALETTE_AREA as Yu,randomUuid as Ir,ROUTES_AREA as Vu,SandboxedFrame as Qu,ScrollArea as Xu,SegmentedControl as Zu,SIDEBAR_NAV_AREA as Ju,Tip as ut,useQuery as he,useQueryClient as Ie,useTheme as _u,useValue as te}from"@hermes/plugin-sdk";
@@ -93,7 +93,6 @@ P.notify(l?{kind:"info",message:"Prompt copied — paste it into a chat to use i
 sendPromptToChat");function Hy(e){return typeof e.source=="boolean"?e.source:"install"in e?e.install?.mode!=="game":typeof e.projectRoot=="string"}o(Hy,"hasSource");var yt=o(e=>!!e&&e.id!==xt&&!Hy(e),
 "chatless");function mn(e,t,n=null,r=()=>!0){if(r()){if(t.id===xt)return n?Jl(e,n,{fresh:!0,canUseBackend:r}):void 0;if(!yt(t)){if(n&&Mn("games.chatPromptRequested",{game:t,prompt:n}),fs){fs("build",t.
 id);return}try{e.storage.set("page","build"),e.storage.set("buildSelected",t.id)}catch{}P.navigate(go)}}}o(mn,"openGameChat");var $p=`
-/* images */
 .cs-b-strip { align-items: center; display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .cs-b-more { color: var(--ui-text-quaternary); font-size: 11px; }
 .cs-b-th { align-items: center; appearance: none; background: repeating-conic-gradient(var(--ui-bg-quaternary) 0 25%, var(--ui-bg-secondary) 0 50%) 0 0 / 8px 8px; border: 0; border-radius: 6px; box-sh\
@@ -134,7 +133,6 @@ dow: inset 0 0 0 1px var(--ui-stroke-secondary), 0 0 0 1px color-mix(in srgb, va
   .cs-b-wk-fold { transition: none; }
 }
 `;var nf=`
-/* build: games rail · the conversation with the agent (the game plays inside it) */
 /* the page area ends with the Build area, so its background's ground and the New Game shelf share a bottom edge */
 .cs-pad.build { flex: none; gap: 0; padding: 0; }
 .cs-studio-needed { align-self: center; display: flex; flex-direction: column; gap: 12px; margin: 48px auto; max-width: 60ch; }
@@ -157,7 +155,7 @@ dding: 7px 8px; text-align: left; transition: background .12s ease; }
 @keyframes cs-b-spin { to { transform: rotate(360deg); } }
 `;var _l={row:{alignItems:"center",display:"flex",flexWrap:"wrap",gap:8},code:{background:"var(--ui-bg-quaternary)",borderRadius:4,color:"var(--ui-text-primary)",fontSize:12,overflowWrap:"anywhere",padding:"\
 4px 8px",userSelect:"text"}},_="var(--dt-font-mono, 'JetBrains Mono', ui-monospace, monospace)",hn="'Hermretro Pixel', var(--dt-font-sans, system-ui), sans-serif";var rf="96px",of=`
-/* New Game shelf: the games being worked on, standing on the level's floor (--cs-at-ground, from the platformer background) */
+/* --cs-at-ground comes from the platformer background */
 .cs-b-attract > .cs-b-shelf, .cs-b-attract > .cs-b-shelf-probe { position: absolute; }
 .cs-b-shelf-probe { height: 0; width: 0; }
 .cs-b-attract { --cs-b-cap: 38px; }
@@ -1525,7 +1523,6 @@ a(Yg,{},"providers"),a("div",{"aria-label":"How to start",className:"cs-b-opts",
 ta-mode":f.id,onClick:o(()=>c(f.id),"onClick"),onKeyDown:m,role:"radio",tabIndex:i===f.id?0:-1,type:"button",children:[a("i",{"aria-hidden":!0,className:"cs-b-opt-dot"}),h("span",{children:[a("b",{children:f.
 title}),a("span",{children:f.text}),a("em",{children:f.ends})]})]},f.id))})]})}o(Zg,"BuildNewGame");var Vo=[],Sd=new Set,Jg=o(()=>{for(let e of Sd)e()},"changed");function Nd(){return Vo.length?Vo[Vo.length-1].id:null}o(Nd,"wantedBackground");function _g(e){return Sd.add(e),()=>Sd.delete(e)}o(_g,"on\
 BackgroundChange");function Qo({id:e}){return xe(()=>{let t={id:e};return Vo.push(t),Jg(),()=>{Vo.splice(Vo.indexOf(t),1),Jg()}},[e]),null}o(Qo,"Background");var $g=`
-/* games: Shelf of real cartridges */
 .cs-dev { align-items: center; background: var(--ui-bg-quaternary); display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 11px 14px; }
 .cs-dev .dot { background: var(--ui-text-quaternary); flex: none; height: 8px; width: 8px; }
 .cs-dev.on .dot { background: var(--ui-green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-green) 22%, transparent); }
@@ -1591,7 +1588,6 @@ button.cs-hwchip:hover { background: var(--ui-bg-quaternary); color: var(--ui-te
 .cs-gfolder { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; min-width: 0; }
 .cs-gfolder > .cs-mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 `;var eb=`
-/* games: My games, and the Install on Chromatic and Delete dialogs (device/, delete/) */
 .cs-mine { display: flex; flex-direction: column; gap: 14px; }
 .cs-sr { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 .cs-flash .cs-col { gap: 10px; }
@@ -1780,7 +1776,6 @@ mpty"),x,...b]:[a(ba,{title:"Your games"},"head"),a(qe,{quiet:!0,children:"Readi
 t.length?"Some games could not be read.":null,r=db(e.ctx,e.viaProfile,e.games.data?.games),s=Rd(e.games.data?.games);return ub(e.viaProfile),a(mk,{ctx:e.ctx,games:e.games,jobs:r,device:s,libraryError:e.
 libraryError||n,hardwareOn:e.hardwareOn,onMakeCover:o(i=>{Mn("games.coverRequested",{game:i,prompt:gb}),e.go("build",i.id)},"onMakeCover"),onNewGame:o(()=>e.go("build","new"),"onNewGame"),onPlay:e.play,
 onSetUpDevice:e.setUpDevice})}o(Pb,"Games");var Ob=`
-/* games: the Downloaded section (install/) */
 .cs-dl { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
 .cs-dl-head { align-items: center; display: flex; flex-wrap: wrap; gap: 10px 18px; }
 .cs-dl-title { font: 700 13px/1 ${_}; letter-spacing: .1em; margin: 0; text-transform: uppercase; }
@@ -2261,7 +2256,6 @@ Events");function Yk(e,t){let n=Xa.get(e);if(n?n.push(t):Xa.set(e,[t]),!Hk.has(t
 "function"){let s=requestAnimationFrame($d);es={cancel:o(()=>cancelAnimationFrame(s),"cancel")}}else{let s=setTimeout($d,50);es={cancel:o(()=>clearTimeout(s),"cancel")}}}o(Yk,"queueChatEvent");var eu=[];
 function gx(e){let t=typeof e.onEvent=="function"?e.onEvent:typeof P.onEvent=="function"?P.onEvent:null;for(let n of eu)try{n?.()}catch{}if(eu=[],!!t)for(let n of Sf)eu.push(t(n,r=>{let s=Wt.get(r?.session_id);
 if(s){if(r.type==="session.replay_gap"){vs(s);return}Yk(s,r)}}))}o(gx,"watchBuildChats");var bx=`
-/* status and the message box */
 .cs-b-comp { align-self: center; background: var(--ui-bg-secondary); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); box-sizing: border-box; display: flex; flex-direction:\
  column; gap: 8px; margin: 0 clamp(14px, 3cqi, 28px) 16px; max-width: var(--cs-b-width); padding: 9px 9px 9px 14px; width: calc(100% - 2 * clamp(14px, 3cqi, 28px)); }
 .cs-b-comp.asking { gap: 4px; padding: 10px 10px 8px 12px; }
@@ -2286,7 +2280,6 @@ city .15s ease, transform .1s ease; width: 30px; }
 @keyframes cs-b-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ui-green) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
 @keyframes cs-b-pulse-y { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ui-yellow) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
 `;var xx=`
-/* @ assets */
 .cs-b-comp { position: relative; }
 .cs-b-chip.mention { background: color-mix(in srgb, var(--ui-accent) 15%, transparent); box-shadow: none; color: var(--ui-accent); }
 .cs-b-mention { animation: cs-b-in .12s ease-out; background: linear-gradient(var(--ui-bg-secondary), var(--ui-bg-secondary)), var(--ui-bg-editor); border-radius: 12px; bottom: calc(100% + 6px); box-s\
@@ -2301,7 +2294,6 @@ hadow: 0 0 0 1px var(--ui-stroke-secondary), 0 18px 48px color-mix(in srgb, blac
 .cs-b-mention-row .cs-b-th { cursor: inherit; height: 28px; width: 28px; }
 .cs-b-mention p { margin: 6px; }
 `;var Ax=`
-/* model and effort: the button under the message box */
 .cs-b-mp { position: relative; min-width: 0; }
 .cs-b-mp-chip { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 8px; color: var(--ui-text-secondary); cursor: pointer; display: inline-flex; font: inherit; fo\
 nt-size: 12px; gap: 6px; max-width: 100%; min-width: 0; padding: 4px 8px 4px 5px; transition: background .12s ease, color .12s ease; white-space: nowrap; }
@@ -2321,7 +2313,6 @@ nt-size: 12px; gap: 6px; max-width: 100%; min-width: 0; padding: 4px 8px 4px 5px
 .cs-b-mp-pmark.cs-b-logo { height: 18px; width: 18px; }
 .cs-b-mp-glyph.cs-b-logo { height: 14px; }
 .cs-b-mp-bolt { align-items: center; color: var(--ui-yellow); display: inline-flex; flex: none; }
-/* the panel: provider rail | models | effort, and the speed bar along the bottom */
 .cs-b-mp-pop { animation: cs-b-in .14s ease-out; background: linear-gradient(var(--ui-bg-secondary), var(--ui-bg-secondary)), var(--ui-bg-editor); border-radius: 12px; box-shadow: 0 0 0 1px var(--ui-s\
 troke-secondary), 0 18px 48px color-mix(in srgb, black 45%, transparent); display: flex; flex-direction: column; left: 0; max-width: calc(100vw - 24px); overflow: hidden; position: absolute; top: calc\
 (100% + 6px); width: 560px; z-index: 30; }
@@ -2395,7 +2386,6 @@ ont-size: 12px; gap: 4px; padding: 4px 6px; white-space: nowrap; }
 ; gap: 8px; padding: 8px 12px; }
 .cs-b-mp-pop.narrow .cs-b-mp-effort { width: 120px; }
 .cs-b-mp-pop.narrow .cs-b-mp-emodel { display: none; }
-/* too narrow for three columns: Effort moves under the models as a wrapping row */
 .cs-b-mp-pop.tiny .cs-b-mp-body { flex-wrap: wrap; height: auto; }
 .cs-b-mp-pop.tiny .cs-b-mp-rail, .cs-b-mp-pop.tiny .cs-b-mp-models { height: 250px; }
 .cs-b-mp-pop.tiny .cs-b-mp-effort { border-left: 0; border-top: 1px solid var(--ui-stroke-tertiary); flex-basis: 100%; padding: 4px 8px 8px; width: auto; }
@@ -2407,7 +2397,6 @@ ont-size: 12px; gap: 4px; padding: 4px 6px; white-space: nowrap; }
 .cs-sr { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 .cs-b-link { appearance: none; background: none; border: 0; color: var(--ui-accent); cursor: pointer; font: inherit; font-size: 12px; padding: 0; }
 `;var yx=`
-/* the header: the game title and switcher (switcher.js), status pill and Builds menu (builds-menu.js) */
 .cs-b-swwrap { align-items: center; display: flex; gap: 10px; min-width: 0; position: relative; }
 .cs-b-sw { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 8px; color: var(--ui-text-primary); cursor: pointer; display: inline-flex; gap: 8px; margin-left: -\
 8px; min-width: 0; padding: 3px 8px; transition: background .12s ease; }
@@ -2469,7 +2458,6 @@ ize: 12px; gap: 8px; outline: none; padding: 6px 9px; text-align: left; }
 .cs-b-brow small { color: var(--ui-text-quaternary); font-size: 11px; }
 .cs-b-brow-acts { display: flex; flex: none; gap: 4px; }
 `;var wx=`
-/* the conversation */
 .cs-b-chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
 .cs-b-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; flex: none; gap: 10px; height: 50px; padding: 8px clamp(14px, 3cqi, 28px); \
 width: 100%; }
@@ -2529,8 +2517,7 @@ pre-wrap; -webkit-user-select: text; user-select: text; }
   .cs-b-hp-edge { display: none; }
 }
 `;var kx=`
-/* New Game: the Build page's composer, centred, with the two ways to start under it (centred only while it fits:
-   "safe" starts it at the top when it is taller than the area, so scrolling reaches the title) */
+/* "safe" starts it at the top when it is taller than the area, so scrolling reaches the title */
 .cs-b-new { box-sizing: border-box; display: flex; flex: 1; flex-direction: column; gap: 18px; justify-content: safe center; margin: 0 auto; max-width: 680px; min-height: 0; overflow: auto; padding: 2\
 4px clamp(14px, 3cqi, 28px); width: 100%; }
 .cs-b-new .cs-title { margin: 0; text-align: center; }
@@ -2549,7 +2536,6 @@ x; padding: 12px 14px; text-align: left; }
 .cs-b-opt span span { color: var(--ui-text-tertiary); display: block; font-size: 12.5px; line-height: 1.45; margin-top: 2px; }
 .cs-b-opt em { color: var(--ui-text-quaternary, var(--ui-text-tertiary)); display: block; font: 700 10px/1.3 ${_}; font-style: normal; letter-spacing: .1em; margin-top: 7px; text-transform: uppercase;\
  }
-/* No signed-in model provider in the studio profile: one frosted line with the way to fix it */
 .cs-b-provider { align-items: center; -webkit-backdrop-filter: blur(10px) saturate(.8); backdrop-filter: blur(10px) saturate(.8); background: var(--cs-at-glass, var(--ui-bg-tertiary)); box-shadow: ins\
 et 0 0 0 1px color-mix(in srgb, var(--ui-yellow) 55%, transparent); color: var(--ui-text-secondary); display: flex; flex-wrap: wrap; font-size: 12.5px; gap: 10px; line-height: 1.45; padding: 10px 12px\
 ; position: relative; z-index: 1; }
@@ -2558,7 +2544,6 @@ et 0 0 0 1px color-mix(in srgb, var(--ui-yellow) 55%, transparent); color: var(-
 .cs-b-provider b { color: var(--ui-text-primary); font-weight: 600; }
 .cs-b-provider > .codicon:first-child { color: var(--ui-yellow); }
 `;var Ex=`
-/* the game, resting beside the newest build: its picture, Play at the corner */
 .cs-b-pc { animation: cs-b-in .2s ease-out; display: flex; flex: none; flex-direction: column; gap: 6px; max-width: 100%; position: relative; width: 208px; }
 .cs-b-pc-screen { appearance: none; background: none; border: 0; border-radius: 8px; cursor: pointer; display: block; overflow: hidden; padding: 0; width: 100%; }
 .cs-b-pc-screen:disabled { cursor: default; opacity: .62; }
@@ -2570,7 +2555,6 @@ sor: pointer; display: inline-flex; font: inherit; font-size: 12.5px; font-weigh
 .cs-b-live { background: var(--ui-text-quaternary); border-radius: 50%; flex: none; height: 7px; transition: background .2s ease; width: 7px; }
 .cs-b-live.on { animation: cs-b-pulse 1.6s infinite; background: var(--ui-green); }
 
-/* the inline player */
 .cs-ip { animation: cs-b-in .22s ease-out; background: color-mix(in srgb, var(--ui-bg-editor) 70%, black); border-radius: 12px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-accent) 55%, transpare\
 nt), 0 14px 36px color-mix(in srgb, black 35%, transparent); container-type: inline-size; display: flex; flex-direction: column; overflow: hidden; }
 .cs-ip-bar { align-items: center; background: var(--ui-bg-secondary); border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; gap: 4px; min-height: 40px; padding: 5px 8px 5px 12px; white-sp\
@@ -2662,7 +2646,6 @@ x: none; flex-direction: column; gap: 10px; padding: 12px 0; width: 34px; }
 @container (max-width: 640px) { .cs-ip-lbl, .cs-ip-hint { display: none; } }
 @media (prefers-reduced-motion: reduce) { .cs-ip, .cs-b-pc, .cs-b-live.on { animation: none; } }
 `;var Kx=`
-/* a build: the game's picture, with its name, number and counts beside it; no box around it */
 .cs-b-bc { align-items: flex-start; animation: cs-b-in .2s ease-out; display: flex; flex-wrap: wrap; gap: 14px 18px; min-width: 0; }
 .cs-b-bc.bad { border-left: 2px solid color-mix(in srgb, var(--ui-red) 70%, transparent); padding-left: 12px; }
 .cs-b-bc-info { align-items: flex-start; display: flex; flex: 1 1 220px; flex-direction: column; gap: 8px; min-width: 0; }
@@ -2710,8 +2693,6 @@ x-shadow: inset 0 0 0 1px var(--ui-stroke-tertiary); box-sizing: border-box; cur
 .cs-b-replay .cs-b-th img { image-rendering: pixelated; object-fit: contain; }
 .cs-b-replay .cs-b-link { align-items: center; align-self: flex-start; display: inline-flex; gap: 4px; }
 .cs-b-replay input { accent-color: var(--ui-accent); max-width: 120px; }
-/* a build that is not the newest: its name, number and counts on one line, the name cut short to make room;
-   a narrow chat lets them wrap, each within the chat's width */
 .cs-b-bc.line { align-items: stretch; container-type: inline-size; flex-direction: column; flex-wrap: nowrap; gap: 10px; }
 .cs-b-bc.line .cs-b-bc-info { align-items: baseline; flex: none; flex-direction: row; gap: 4px 20px; }
 .cs-b-bc.line .cs-b-bc-info > * { flex: none; }
@@ -2724,21 +2705,17 @@ x-shadow: inset 0 0 0 1px var(--ui-stroke-tertiary); box-sizing: border-box; cur
   .cs-b-bc.line .cs-b-bc-info > * { flex: 0 1 auto; max-width: 100%; }
   .cs-b-bc.line .cs-b-bc-title { white-space: normal; }
 }
-/* next steps (a reply's suggestions): on the user's side, as messages not yet sent */
 .cs-b-next-steps { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .cs-b-sugg-chip { appearance: none; background: transparent; border: 1px dashed var(--ui-stroke-secondary); border-radius: 14px; color: var(--ui-text-secondary); cursor: pointer; font: inherit; font-s\
 ize: 13px; line-height: 1.4; padding: 6px 13px; text-align: left; transition: border-color .12s ease, color .12s ease; }
 .cs-b-sugg-chip:hover:not(:disabled) { border-color: var(--ui-accent); color: var(--ui-text-primary); }
 .cs-b-sugg-chip:disabled { cursor: default; opacity: .5; }
 `;var Sx=`
-/* cards */
 .cs-b-card { animation: cs-b-in .2s ease-out; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
-/* a question or an approval, asked in the message box: no box of its own */
 .cs-b-comp .cs-b-card.ask, .cs-b-comp .cs-b-card.warn { animation: none; gap: 8px; padding: 2px 0; }
 .cs-b-comp .cs-b-card > .cs-row:first-child { color: var(--ui-text-tertiary); font-size: 12px; }
 .cs-b-comp .cs-b-card > .cs-row:first-child b { font-weight: 500; }
 .cs-b-card.warn > .cs-row:first-child > .codicon { color: var(--ui-yellow); }
-/* in the thread (something went wrong, a turn that stopped): a rule beside it, no fill */
 .cs-b-card.bad, .cs-b-tx .cs-b-card.warn { border-left: 2px solid color-mix(in srgb, var(--ui-red) 70%, transparent); border-radius: 0; gap: 6px; padding: 2px 0 2px 12px; }
 .cs-b-tx .cs-b-card.warn { border-left-color: color-mix(in srgb, var(--ui-yellow) 70%, transparent); }
 .cs-b-card.bad > .cs-row > .codicon { color: var(--ui-red); }
@@ -2766,7 +2743,6 @@ x; font-size: 11.5px; gap: 5px; max-width: 100%; overflow: hidden; padding: 2px 
 .cs-b-tool .cs-b-chips { padding-left: 22px; }
 .cs-b-stopped { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font-size: 12px; gap: 10px; }
 
-/* empty and loading */
 .cs-b-empty { align-content: center; display: grid; flex: 1; gap: 12px; justify-items: start; padding: 24px; }
 .cs-b-hello { padding: 30px 0 4px; }
 .cs-b-skel { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
@@ -2827,7 +2803,6 @@ g: 6px 8px; white-space: pre-wrap; }
   .cs-b-hp-group { transition: none; }
 }
 `;var Cx=`
-/* a turn's trace */
 .cs-b-wk { container-type: inline-size; display: flex; flex-direction: column; }
 .cs-b-wk-row { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .cs-b-wk-head { align-items: center; align-self: flex-start; appearance: none; background: transparent; border: 0; border-radius: 6px; color: var(--ui-text-tertiary); cursor: pointer; display: inline-\
@@ -2844,7 +2819,6 @@ flex; flex-wrap: wrap; font: inherit; font-size: 12px; gap: 7px; margin-left: -6
 @starting-style { .cs-b-wk-fold.moved { grid-template-rows: 0fr; } }
 .cs-b-wk.live .cs-b-wk-body { border-left-color: color-mix(in srgb, var(--ui-accent) 55%, transparent); }
 .cs-b-tr { align-items: start; display: grid; gap: 0 10px; grid-template-columns: 5ch minmax(0, 1fr); }
-/* a narrow chat (a helper's panel beside it): a step's command or detail takes its own line */
 @container (max-width: 520px) {
   .cs-b-tr .cs-b-tool-line:not(.cs-b-said) { flex-wrap: wrap; row-gap: 0; }
   .cs-b-tr .cs-b-tool-detail { flex-basis: 100%; order: 1; padding-left: 22px; }
@@ -2901,7 +2875,6 @@ zoom-in; display: inline-flex; font: inherit; gap: 9px; max-width: 280px; min-wi
 .cs-b-turn[data-flash] .cs-b-her { animation: cs-b-flash 1.6s ease-out; border-radius: 10px; }
 @keyframes cs-b-flash { 0%, 40% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ui-accent) 16%, transparent); background: color-mix(in srgb, var(--ui-accent) 6%, transparent); } }
 `;var Bx=`
-/* the asset viewer */
 .cs-b-dim { align-items: center; animation: cs-b-fade .15s ease-out; background: color-mix(in srgb, var(--ui-bg-editor) 78%, transparent); backdrop-filter: blur(3px); display: flex; inset: 0; justify-\
 content: center; padding: 20px; position: absolute; z-index: 20; }
 @keyframes cs-b-fade { from { opacity: 0; } }
@@ -3363,10 +3336,7 @@ makeWorld:o(i=>new ni(i),"makeWorld"),env:n,seed:1+Math.floor(Math.random()*1e6)
   .cs-empty { grid-template-columns: 1fr; }
   .cs-empty > .cs-art { display: none; }
 }
-/* Narrow main pane (an emulator tab docked beside it, a small window): the header stays one row.
-   The segments tighten, the update chip keeps only its dot, the wordmark goes and, as
-   a last resort, the segments scroll sideways. The player bar stops wrapping the same way and, below
-   560px, its buttons keep only their icons (each has a tooltip and an aria-label). */
+/* Below 560px the player bar's buttons keep only their icons: each has a tooltip and an aria-label. */
 @container (max-width: 900px) {
   .cs-top { gap: 16px; }
   .cs-seg { min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -3411,7 +3381,6 @@ makeWorld:o(i=>new ni(i),"makeWorld"),env:n,seed:1+Math.floor(Math.random()*1e6)
   @keyframes cs-first-game-enter { from {opacity:0} to {opacity:1} }
 }
 
-/* header: wordmark, one segmented control, the update chip */
 .cs-refresh { border:0; background:transparent; color:var(--ui-text-secondary); cursor:pointer; padding:4px; }
 .cs-top { align-items: center; background: var(--ui-bg-editor); border-bottom: 1px solid var(--ui-stroke-tertiary); display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);\
  padding: 14px clamp(16px, 3.5cqi, 64px); position: sticky; top: 0; z-index: 10; }
@@ -3431,7 +3400,6 @@ tter-spacing: .12em; padding: 7px 16px; text-transform: uppercase; white-space: 
 .cs-top-start { align-items: center; display: flex; min-width: 0; }
 .cs-top-end { display: flex; justify-content: flex-end; justify-self: end; }
 .cs-pad { display: flex; flex: 1; flex-direction: column; gap: 28px; isolation: isolate; padding: 26px clamp(16px, 3.5cqi, 64px) 36px; position: relative; }
-/* the page's background (background-layer.js): behind everything in the page area */
 .cs-bg { inset: 0; overflow: hidden; pointer-events: none; position: absolute; z-index: -1; }
 .cs-bg[hidden] { display: none !important; }
 .cs-pad.flush { gap: 0; padding: 0; }
@@ -3452,7 +3420,6 @@ tter-spacing: .12em; padding: 7px 16px; text-transform: uppercase; white-space: 
   mask: var(--cs-hermes) center top / contain no-repeat, linear-gradient(currentColor 0 74%, transparent); mask-composite: intersect; }
 .cs-page-head { align-items: end; display: grid; gap: 16px 28px; grid-template-columns: minmax(0, 1fr) auto; }
 .cs-page-head > .cs-col { gap: 12px; }
-/* a page's tab bar (app/page-view.js), for pages that declare tabs */
 .cs-tabs { border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; gap: 4px; margin-top: -10px; }
 .cs-tabs button { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ui-text-tertiary); cursor: pointer; font: 700 10.5px/1 ${_}; letter-spacing: .12em; \
 padding: 8px 12px; text-transform: uppercase; }
@@ -3555,7 +3522,6 @@ gameId,title:g.title,note:g.note,presentedAt:g.t},{fromBuild:b,fromHistory:!0,se
 null}),e.onDispose?.(()=>{for(let i of[...lo.values()])try{i()}catch{}})}o(R0,"watchBuilds");function M0({shell:e}){let{ctx:t,hardwareOn:n,player:r}=e,{actionsReady:s}=We(Go);return[a(Za,{capturesOpen:r.capturesOpen,backendReady:e.backend==="ok"&&s,ctx:t,focused:r.focused,game:r.game,hardwareOn:n,
 onAsk:r.ask,onFull:r.fullScreen,onToggleCaptures:r.toggleCaptures,player:r.query},"bar"),a(mr,{game:r.game,gameError:r.gameError,onRefresh:r.refresh,player:r.query,refreshing:r.query.isFetching},"noti\
 ce")]}o(M0,"Emulator");function T0({shell:e}){let{player:t}=e;return a(Ja,{game:t.game,onLater:t.later,onReload:t.reload,rebuilt:t.rebuilt})}o(T0,"EmulatorOverPlayer");var P0=`
-/* emulator: bar above ModRetro's real player */
 .cs-rp-over { bottom: 0; display: flex; flex-direction: column; left: 0; position: absolute; right: 0; z-index: 2; }
 .cs-reload { align-items: center; animation: cs-watch-in .2s ease-out; background: var(--ui-bg-secondary); box-shadow: 0 -1px 0 var(--ui-stroke-tertiary); color: var(--ui-text-primary); display: flex;\
  flex-wrap: wrap; gap: 12px; padding: 10px clamp(12px, 2cqi, 32px); }
@@ -3839,13 +3805,12 @@ requestFor:y,started:O,refresh:K}},"setup"),C?.length?a(L0,{batches:C,onAll:o(()
 reset&&void l()):void 0,[l]),s.data?.ok){let c=s.data.store;return yu(a(bE,{head:i,shell:e,target:n,state:s.data,reread:o(()=>{s.refetch()},"reread"),show:o(d=>t.setQueryData(r,u=>u?.ok&&u.store===c?{
 ...u,...d}:u),"show")},`${n.key} ${s.data.store}`))}return s.data||s.isError?yu([i,a("p",{className:"cs-bm-note",role:"alert",children:s.data?.error||s.error?.message||"The benchmark could not be read\
 ."},"note")]):yu([i,a(qe,{quiet:!0,children:"Reading your prompts…"},"wait")])}o(MA,"Benchmark");var TA=`
-/* benchmark: the page's own padding (the shell gives none), what every view shares */
+/* the page's own padding: the shell gives none */
 .cs-bm { --cs-bm-foot: 36px; --cs-bm-page: var(--cs-at-bg, var(--ui-bg-editor)); --cs-bm-soft: color-mix(in srgb, var(--ui-text-primary) 6%, transparent); display: flex; flex: 1; flex-direction: colum\
 n; gap: 28px; min-height: calc(100svh - 130px); padding: 26px clamp(16px, 3.5cqi, 64px) var(--cs-bm-foot); }
 .cs-bm-bar { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
 .cs-bm-grow { flex: 1; }
 .cs-bm-note { color: var(--ui-text-secondary); font-size: 13px; margin: 0; }
-/* the switch over a run's chat, the lineup's chips, the panel that adds models */
 .cs-bm-label { color: var(--ui-text-tertiary); font: 700 11px/1 ${_}; letter-spacing: .1em; margin: 0; text-transform: uppercase; }
 .cs-bm-effort { background: var(--ui-bg-quaternary); border-radius: 7px; display: flex; flex-wrap: wrap; padding: 2px; }
 .cs-bm-effort button { appearance: none; background: transparent; border: 0; border-radius: 5px; color: var(--ui-text-tertiary); cursor: pointer; font: inherit; font-size: 12px; padding: 3px 9px; }
@@ -3869,14 +3834,12 @@ x; justify-content: center; width: 20px; }
 .cs-bm-state[data-state='incomplete'] { color: var(--ui-yellow); }
 .cs-bm-state[data-state='failed'], .cs-bm-state[data-state='interrupted'] { color: var(--ui-red); }
 .cs-bm-state[data-state='stopped'] { color: var(--ui-yellow); }
-/* batches side by side: which they are, a row per model */
 .cs-bm-compared { display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .cs-bm-compared li { align-items: baseline; display: flex; gap: 10px; }
 .cs-bm-compared b { color: var(--ui-text-primary); font-size: 14px; }
 .cs-bm-models tbody th { font: inherit; white-space: normal; }
 .cs-bm-models .cs-bm-run-col { padding: 2px 0; }
 .cs-bm-models td.best { color: var(--ui-accent); font-weight: 700; }
-/* one batch: its head, the verdicts, a column per model, the tools */
 .cs-bm-batch { display: flex; flex-direction: column; gap: 22px; }
 .cs-bm-run-col > button:not(.cs-cart) { margin-top: 6px; }
 .cs-bm-top { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; }
@@ -3892,9 +3855,7 @@ x; justify-content: center; width: 20px; }
 .cs-bm-tools thead td { border-top: 0; }
 .cs-bm-tools tbody th { font: 12px ${_}; }
 .cs-bm-tools td { color: var(--ui-text-primary); font: 12px ${_}; text-align: right; }
-/* a run's game in the player */
 .cs-bm-play { display: flex; flex-direction: column; gap: 14px; }
-/* one run */
 .cs-bm-bar { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .cs-bm-stars { display: flex; flex-direction: column; gap: 6px; }
 .cs-bm-stars [role=radiogroup] { display: inline-flex; gap: 1px; }

@@ -1,4 +1,3 @@
-// What the page shows when no profile answers for hermretro.
 import { Button, Codicon, host, jsx, jsxs } from '#sdk'
 import { describeRequestError } from './backend.js'
 import { ENABLE_COMMAND, PLUGINS_HREF } from './ids.js'
@@ -6,8 +5,6 @@ import { CommandLine } from '#shared/ui/links.js'
 import { Lede } from '#shared/ui/text.js'
 import { Working } from '#shared/ui/working.js'
 
-/** Shown instead of the setup steps while the plugin's backend cannot be reached. Normally
- *  never seen: switching the plugin on in Hermes Market turns on the page and the backend. */
 export function NotRunning({ backend, status, gateway, onRefresh, refreshing }) {
   // Looks through the profiles again and forgets the one in use: the way out of a profile that keeps failing.
   const refresh = jsx('div', {

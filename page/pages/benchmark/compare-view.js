@@ -1,6 +1,4 @@
-// Several batches side by side: a row per model with what its runs came to across them, so a prompt run more than
-// once says more than one run does. Every run that finished counts as finished; only those that finished with a
-// game count toward a model's numbers.
+// Every run that finished counts as finished; only those that finished with a game count toward a model's numbers.
 import { Button, jsx, jsxs, useMemo, useQuery } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK_COMPARE } from '#app/rpc.js'
@@ -11,8 +9,6 @@ import { runLabels, RunName } from './run-cart.js'
 const mean = values => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null)
 const isNumber = value => typeof value === 'number' && Number.isFinite(value)
 
-/** One row per provider and model among `batches`: `{ key, run, runs, finished, values: { <metric key>: mean },
- *  rating }`, in the order first met. `run` stands for the model where a run's name is drawn. */
 export function modelRows(batches) {
   const rows = new Map()
 
@@ -40,10 +36,8 @@ export function modelRows(batches) {
   })
 }
 
-/** The row with the lowest mean for a metric, or null when no model has one. */
 const lowest = (rows, key) => rows.filter(row => row.values[key] !== null).reduce((best, row) => (best && best.values[key] <= row.values[key] ? best : row), null)
 
-/** `ids` are the batches chosen in the list of earlier ones. */
 export function CompareView({ target, store, ids, catalog, marks, onBack }) {
   const read = useQuery({
     queryKey: [ID, 'benchmarkCompare', target.key, store, ...ids],

@@ -1,4 +1,3 @@
-// The build report (`chromatic_build_report`).
 import { REPORT_TOOL } from '#app/tools.js'
 
 const REPORT_KINDS = new Set(['added', 'changed', 'removed'])
@@ -11,15 +10,12 @@ const MAX_OVERRIDE = 160
 const line = (text, max) => (typeof text === 'string' && text.trim() ? text.trim().slice(0, max) : null)
 const lines = (list, count, max) => (Array.isArray(list) ? list.map(item => line(item, max)).filter(Boolean).slice(0, count) : [])
 
-/** A build shown or reported before it passed its checks (the tools' `unfinished`): why, what was not verified and,
- *  for a presentation of an earlier copy, why it is not the current sources; null when it was not. */
 export function normalizeUnfinished(reason, notVerified, notCurrent = null) {
   const why = line(reason, MAX_OVERRIDE)
 
   return why ? { reason: why, notVerified: lines(notVerified, 8, 300), notCurrent: line(notCurrent, 300) } : null
 }
 
-/** A turn's unfinished marks (its report's, then its presentation's) as one, or null. */
 export function mergeUnfinished(...marks) {
   const given = marks.filter(Boolean)
 
@@ -28,9 +24,6 @@ export function mergeUnfinished(...marks) {
     : null
 }
 
-/** The build card a turn reported (`chromatic_build_report` arguments or its result's `report`), trimmed
- *  to what the card shows; null when it has no title or summary. Test-plan checks stay `{ id, text, result }`;
- *  `unfinished` is `normalizeUnfinished`'s. */
 export function normalizeReport(value) {
   if (!value || typeof value !== 'object') {
     return null
@@ -71,8 +64,6 @@ export function normalizeReport(value) {
 
 export const checkLine = check => `${check.id} \u00B7 ${check.text}`
 
-/** The card's lines: what was play-tested (with the checks that passed), the checks that failed, and what was
- *  not tested (with the checks not run, blocked or left for the user's review, with that result). */
 export function reportLines(report) {
   const checks = report?.checks ?? []
   const settled = new Set(['passed', 'failed'])

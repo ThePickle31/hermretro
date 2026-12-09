@@ -1,5 +1,5 @@
 // The world's object pixel art at 24-px tiles, one character per pixel ('.' clear); the letters are inks that
-// palettes.js maps to colours per sky. Enemies are in art-enemies.js, the Nous Girl in girl.js.
+// palettes.js maps to colours per sky.
 
 // coin, 12x16, four spin frames (face, three-quarter, edge, three-quarter): K outline, Y gold, y shade, W shine
 export const COIN = [
@@ -77,7 +77,7 @@ export const COIN = [
   ]
 ]
 
-// cannon shot, 18x12, flying left (mirrored for right)
+// flying left (mirrored for right)
 export const BULLET = [
   '.....KK...........',
   '..KKKKKKKKKKKKKWK.',
@@ -93,7 +93,6 @@ export const BULLET = [
   '.....KK...........'
 ]
 
-// the winged power-up a ? block sometimes gives, 22x15
 export const WING = [
   '........KKK...........',
   '......KKWWWK..........',
@@ -112,7 +111,6 @@ export const WING = [
   '........KKKYyyyKKK....'
 ]
 
-// the ? on a block and on the flag, 10x14
 export const QMARK = [
   '..KKKKKK..',
   '.KKKKKKKK.',
@@ -158,7 +156,6 @@ export const CANNON = [
   '............KKwwKK........'
 ]
 
-// small HUD and effect sprites
 export const COIN_SMALL = ['..KKKK..', '.KYYYYK.', 'KYWYYYyK', 'KYWYYYyK', 'KYWYYYyK', 'KYWYYYyK', '.KyyyyK.', '..KKKK..']
 export const HEART = ['.KK.KK.', 'KRRKRRK', 'KRRRRRK', '.KRRRK.', '..KRK..', '...K...']
 export const SPARK = [

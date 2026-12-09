@@ -1,4 +1,3 @@
-// One step of the agent's work, with its command or detail: a row of a turn's trace, and of a helper's own chat.
 import { Codicon, jsx, jsxs } from '#sdk'
 import { AssetStrip } from '#pages/build/assets/images.js'
 import { spanWords } from '#shared/ui/time.js'
@@ -6,7 +5,6 @@ import { shortTool, stepDetail, stepWords } from './step-words.js'
 
 const STEP_ICON = { failed: 'error', stopped: 'debug-stop', unknown: 'question' }
 
-/** `named`: the row also names its tool (the trace). */
 export function StepRow({ tool, assets, onOpenAsset, freshFrom, named = false }) {
   const [running, done] = stepWords(tool)
   const live = tool.state === 'running'

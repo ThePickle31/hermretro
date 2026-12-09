@@ -1,4 +1,3 @@
-// Every batch run before, newest first: each opens its results; after Select, those ticked are compared or deleted.
 import { Button, jsx, jsxs, useState } from '#sdk'
 import { BatchRow } from './batch-row.js'
 import { useDeleteBatches } from './delete-batches.js'
@@ -7,8 +6,6 @@ import { batchTitle } from './numbers.js'
 // As many as the backend reads side by side (backend/benchmark/report.py).
 const MOST = 8
 
-/** `batches` are a `benchmark_runs` answer's; `onOpen(id)` opens one; `onCompare(ids)` opens the ones ticked;
- *  `onDeleted(ids)` is told once ticked batches were deleted. */
 export function AllBatches({ target, store, reread, batches, onBack, onOpen, onCompare, onDeleted }) {
   const [ticked, setTicked] = useState(null)
   const chosen = (ticked ?? []).filter(id => batches.some(batch => batch.id === id && batch.state !== 'running'))

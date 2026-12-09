@@ -1,7 +1,4 @@
 import { useMaintenance } from './maintenance.js'
-// The update state every page shares (shell.pluginUpdate): whether a newer hermretro is out and what it changes, the
-// corner card that says so once per version, the dialog's progress, and how the last update went (told by the page
-// that loads after it). An update made outside this page (a terminal, Hermes Market > Plugins) is loaded by itself.
 import { host, useEffect, useQuery, useQueryClient, useRef, useState } from '#sdk'
 import { LINKS } from '#shared/ui/links.js'
 import { callBackend } from '#app/backend.js'
@@ -17,7 +14,6 @@ import { releasesBetween } from './versions.js'
 const CHECK_EVERY_MS = 30 * 60_000
 // A marker older than this is from an update whose page never came back: not worth announcing.
 const MARKER_FRESH_MS = 15 * 60_000
-// While an update is ready, how often the hermretro profile's chats are checked for a build under way.
 const BUSY_EVERY_MS = 5_000
 const installingSentence = verb => `The game tools are being installed. You can ${verb} when that finishes.`
 // The new version whose corner card was put away (Later, or a click beside it): `{ version, target }`, the release and
@@ -56,7 +52,6 @@ function remember(ctx, key, value) {
   }
 }
 
-/** What waits for the user's Update once they asked: a build, or the toolchain install. */
 function queuedSentence(chats, installing) {
   if (installing) {
     return 'The game tools are being installed. The update starts as soon as that finishes.'
@@ -67,15 +62,11 @@ function queuedSentence(chats, installing) {
     : `Games are being built in ${chats.length} chats. The update starts as soon as they finish.`
 }
 
-/** What a 'restart' phase asks for: the Hermes gateway did not load the new code, or only the page's copy is old
- *  (the app reloads it when reopened). */
+/** `hermes`: the gateway did not load the new code; `app`: only the page's copy is old (the app reloads it when reopened). */
 const RESTART_ADVICE = { hermes: 'Restart Hermes', app: 'Quit and reopen Hermes' }
 
-/** `phase`: idle (the chip shows only when an update is ready), updating, review (Hermes wants a yes first),
- *  failed (nothing changed), partial (installed, but the hermretro profile or the page is not done: Finish update
- *  runs the rest), restart (installed, but something only a restart loads), done (just updated).
- *  `installing`: the page's toolchain install is running. While it is, or while a chat in the hermretro profile is
- *  building (`blocked` says which), an update waits (`queued`): it must never swap the plugin under a build. */
+/** While the toolchain installs or a chat in the hermretro profile builds, an update waits (`queued`): it must never
+ *  swap the plugin under a build. */
 export function usePluginUpdate({ ctx, status, running, installing = false, installError = null, confirmInstallIdle, maintain }) {
   const queryClient = useQueryClient()
   const installedIn = status.data?.plugin?.installed_in ?? null
@@ -257,8 +248,6 @@ export function usePluginUpdate({ ctx, status, running, installing = false, inst
     }
   }
 
-  // Load what is on disk into the profile that runs hermretro for the page (the hermretro profile, else the one that
-  // answered status), with the same lock and build checks as an update: an update made outside this page.
   const reload = async () => {
     if (busy.current) {
       return
@@ -334,7 +323,6 @@ export function usePluginUpdate({ ctx, status, running, installing = false, inst
     }
   }, [canLoad, maintenanceFinished])
 
-  // The user asked to update while a build ran: it starts once nothing is.
   useEffect(() => {
     if (state.queued && state.phase === 'idle' && !blocked && !busy.current) {
       void start(state.queued)
@@ -347,30 +335,22 @@ export function usePluginUpdate({ ctx, status, running, installing = false, inst
   return {
     visible: phase !== 'idle' || ready,
     ready,
-    // the corner card: a new version the user has not put away yet
     card: ready && phase === 'idle' && !state.queued && !open && !putAway,
-    // Hermes answered for this install (so "up to date" can be said), and whether it is a linked checkout
     checked: Boolean(row),
     linked: Boolean(installedIn?.linked),
     phase,
     step: state.step,
-    // why Update waits or is refused right now (a build under way, the toolchain installing), or null
     blocked: state.queued && blocked && !installError ? queuedSentence(chats, installing) : blocked,
-    // the user asked for the update; it starts once nothing is being built
     queued: Boolean(state.queued),
     // whether what blocks it finishes by itself, so Update may wait for it
     queueable: !installError,
-    // the chats a running update waits for before it reloads the hermretro profile, or null
     waiting: state.waiting ?? null,
     error: state.error ?? null,
     review: state.review ?? null,
     version,
-    // the newest published version and what every release newer than the installed one changed (newest first)
     latest,
     notes,
-    // what the releases this update brought changed (the dialog after it)
     installedNotes: state.from ? releasesBetween(published, state.from, version) : published.filter(release => release.version === version),
-    // what the 'restart' phase asks the user to do
     restartAdvice: RESTART_ADVICE[state.restartFor] ?? RESTART_ADVICE.hermes,
     open,
     setOpen: value => {
@@ -381,7 +361,6 @@ export function usePluginUpdate({ ctx, status, running, installing = false, inst
       }
     },
     start: () => void start(),
-    // Finish update: the rest of a half-done update, or the load of an outside one again
     finish: () => void (state.reloadOnly ? reload() : start()),
     agree: () => void start(state.review?.retry ?? {}),
     cancel: () => {

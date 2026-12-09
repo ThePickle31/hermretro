@@ -1,5 +1,4 @@
-// Turning the pixel art into canvases for one palette: every sprite and its mirror image, the Nous Girl with her
-// night outline and her inverted flash frames. Runs in the page only (it needs a 2D canvas).
+// Runs in the page only: it needs a 2D canvas.
 import { PAL } from './palettes.js'
 import { ngFrames } from './girl.js'
 import { BULLET, CANNON, COIN, COIN_SMALL, HEART, QMARK, SPARK, WING } from './art.js'
@@ -25,7 +24,6 @@ export function flipped(c) { const f = canvas(c.width, c.height), x = f.getConte
 
 const NG_FRAMES = ngFrames()
 
-/** Every sprite for the palette named `name` ('day' or 'night'). */
 export function makeSprites(name) {
   const p = PAL[name]
   // one clear pixel all round so the white outline (night only) is never clipped

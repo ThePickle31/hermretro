@@ -1,4 +1,3 @@
-// What the user can do with a Build conversation: open, send, stop, resume, answer.
 import { host } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
 import { studioTarget } from '#app/routing.js'
@@ -13,7 +12,6 @@ import { APPROVAL_LABELS, schedulePromptCheck } from './requests.js'
 import { withInfo } from './steps.js'
 import { BUILD_CHATS, buildChatIdle, buildRuntime, chatRequest, newId, patchChat, retainChatRoute } from './store.js'
 
-/** Attach to a game's conversation (stored id) and load what it says so far. */
 export async function openBuildChat(stored, game) {
   const known = BUILD_CHATS.get()[stored]
 
@@ -80,7 +78,6 @@ export async function openBuildChat(stored, game) {
   }
 }
 
-/** Attach again after a gateway restart or a replay gap: a fresh runtime and the stored transcript. */
 export async function reopenBuildChat(stored) {
   const known = BUILD_CHATS.get()[stored]
 
@@ -105,8 +102,7 @@ export async function reopenBuildChat(stored) {
   }
 }
 
-/** A new hidden session in the studio profile, on the model, effort and fast mode picked for it (else the
- *  profile's default). Fast mode is sent only for a ChatGPT or Codex Subscription or OpenAI API model. Returns its stored id. */
+/** Fast mode is sent only for a ChatGPT or Codex Subscription or OpenAI API model. */
 export async function createBuildChat(title, pick = null) {
   await retainChatRoute()
 
@@ -137,9 +133,8 @@ export async function createBuildChat(title, pick = null) {
   return stored
 }
 
-/** Send a message. Returns true once the transcript owns the message, even if it must offer a retry.
- *  With `mustLand`, true means Hermes accepted the message. New Game, Restore, and asset Change use it
- *  to handle a submission failure. Attachments appear at the start of the message and as chips. */
+/** True once the transcript owns the message, even if it must offer a retry; with `mustLand`, once Hermes accepted
+ *  it. */
 export async function sendBuildChat(stored, text, shown = text, attachments = [], { mustLand = false, assetChange = null } = {}) {
   // An update is swapping and reloading the plugin: no new turn starts until it is done.
   if (isUpdating()) {
@@ -270,9 +265,7 @@ export async function stopBuildChat(stored) {
   }
 }
 
-/** Get a conversation paused on a lost turn going again: drop the lost turn (Hermes does not run it
- *  again; what it saved stays), then the messages that waited behind it run. With none waiting, ask
- *  HermRetro to pick up where it stopped. */
+/** Hermes does not run a dropped lost turn again; what it saved stays. */
 export async function resumeBuildChat(stored) {
   const chat = BUILD_CHATS.get()[stored]
 
@@ -319,7 +312,7 @@ export async function resumeBuildChat(stored) {
   }
 }
 
-/** Answer a question or approval card. `answer` is the approval choice, or qid → text for a question. */
+/** `answer` is the approval choice, or qid → text for a question. */
 export async function answerBuildPrompt(stored, item, answer) {
   const chat = BUILD_CHATS.get()[stored]
 

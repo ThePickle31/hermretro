@@ -1,5 +1,3 @@
-// Games: the front door of the page (its descriptor; fields in app/registry.js), what other pages use from
-// the library model, and the Install button it puts into the Emulator page's bar.
 import { GAMES_CSS } from './games.css.js'
 import { DEVICE_CSS } from './device/device.css.js'
 import { forgetDeviceStatus } from './device/use-device-ops.js'
@@ -15,7 +13,6 @@ export const GAMES_PAGE = {
   label: 'Games',
   Page: Games,
   css: [GAMES_CSS, INSTALL_CSS, DEVICE_CSS],
-  // The downloaded games' jobs and update checks, heard for the plugin's whole life (install/use-jobs.js).
   register: watchJobs,
   // A deleted game's install on Chromatic is forgotten with the Studio closed too (device/use-device-ops.js).
   listens: {

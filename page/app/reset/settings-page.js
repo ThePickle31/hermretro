@@ -1,5 +1,4 @@
-// hermretro's page under Settings → Plugins (ctx.registerSettingsPage): the factory reset. Hermes folds the plugin's
-// own settings (plugin.yaml config_schema) under it as "Agent settings".
+// Hermes folds the plugin's own settings (plugin.yaml config_schema) under this page as "Agent settings".
 import { Button, jsx, jsxs, ListRow } from '#sdk'
 import { SetupSettings } from '#app/setup/index.js'
 import { RESET_CSS } from './reset.css.js'

@@ -1,10 +1,6 @@
-// The attract-mode world's units and physics: 24-px tiles, the Nous Girl's box and jump, the collider grid and one
-// physics step (solid tiles, one-way planks, moving platforms). Shared by the level builder, the planner and the game.
-
 export const T = 24
 export const GROUND_TILES = 2
 export const GRAV = 0.25, MAXFALL = 5, JUMPV = 6.6, SPEED = 1.4
-// the double jump: a second, smaller push at the top of the first (a spin)
 export const DJUMPV = 5.2
 export const GW = 10, GH = 28 // the girl's box (35 px from hair top to shoes; the hair dome may brush ceilings)
 

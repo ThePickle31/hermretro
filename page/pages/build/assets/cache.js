@@ -1,10 +1,9 @@
-// Project files (art) loaded through the `asset` RPC, cached per game and version.
 import { atom, createContext, useCallback, useContext, useLayoutEffect, useRef, useSyncExternalStore, useValue } from '#sdk'
 import { callStudioOnly } from '#app/backend.js'
 import { RPC_ASSET } from '#app/rpc.js'
 
-/** The project folder of the game the Build page shows. Every image is asked for as that game's: the backend
- *  answers only its files and the saved frames, so a reply in one game's chat never shows another game's. */
+/** Every image is asked for as that game's: the backend answers only its files and the saved frames, so a reply in
+ *  one game's chat never shows another game's. */
 export const AssetGame = createContext(null)
 
 /** True around a part of the page that is far from view: its pictures are not asked for until it is false (what is
@@ -119,7 +118,6 @@ function scheduleAssetPump() {
   }
 }
 
-/** Share a request among the mounted views of one game, path and version. */
 export function subscribeAsset(path, version, root, listener) {
   const key = assetKey(path, version, root)
   let entry = findAsset(key)

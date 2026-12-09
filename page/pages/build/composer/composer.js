@@ -1,4 +1,3 @@
-// The message box of a Build conversation.
 import { Button, Codicon, jsx, jsxs, Tip, useEffect, useLayoutEffect, useRef, useState, useValue } from '#sdk'
 import { attachmentKey, mergeAttachments } from '#pages/build/chat/attachments.js'
 import { BUILD_INJECT } from '#pages/build/chat/store.js'
@@ -7,8 +6,6 @@ import { useKeptState } from '#shared/ui/kept-state.js'
 import { AttachmentChip } from './attachment-chip.js'
 import { later, MENTION_AT, MentionPicker, useProjectAssets } from './mentions.js'
 
-/** Attach files (an asset, a frame, annotated objects) to the next message of a Build conversation,
- *  with `text` to finish. `attachments`: a list (#pages/build/chat/attachments.js). */
 export function attachToBuild(stored, attachments, text = '') {
   const all = BUILD_INJECT.get()
   const current = all[stored]
@@ -16,9 +13,7 @@ export function attachToBuild(stored, attachments, text = '') {
   BUILD_INJECT.set({ ...all, [stored]: { seq: (current?.seq ?? 0) + 1, text, attach: attachments } })
 }
 
-/** `ask`: an open question or approval; while there is one the box is it (its choices where the text goes).
- *  `draftKey` names the conversation (the game, until it has one): what is typed and attached but not sent is kept
- *  under it, and never follows into another conversation. */
+/** What is typed and attached but not sent is kept under `draftKey`, and never follows into another conversation. */
 export function BuildComposer({ busy, disabled, placeholder, onSend, onStop, stored = null, status = null, picker = null, game = null, fresh = false, ask = null, draftKey = null }) {
   const [text, setText] = useKeptState(draftKey && `draft:${draftKey}`, '')
   const [attachments, setAttachments] = useKeptState(draftKey && `attached:${draftKey}`, [])
@@ -58,7 +53,6 @@ export function BuildComposer({ busy, disabled, placeholder, onSend, onStop, sto
     }
   }, [inject?.seq, stored])
 
-  // Grow with the text, up to a limit.
   useLayoutEffect(() => {
     const element = box.current
 
@@ -68,7 +62,6 @@ export function BuildComposer({ busy, disabled, placeholder, onSend, onStop, sto
     }
   }, [text])
 
-  // Typing @ (after a space or at the start) opens the asset list; what follows filters it.
   const track = (value, caret) => {
     const found = game ? MENTION_AT.exec(value.slice(0, caret ?? value.length)) : null
 

@@ -1,7 +1,3 @@
-// Backgrounds behind pages. A page (or one state of it) shows one by rendering `jsx(Background, { id })` anywhere in
-// its tree; the shell's layer (background-layer.js) draws it behind the page area. The newest one asked for is
-// shown; a page switch that asks for the same id keeps it running instead of starting it again. The backgrounds
-// themselves are folders in page/backgrounds/, listed in page/backgrounds/index.js.
 import { useLayoutEffect } from '#sdk'
 
 const asked = []
@@ -11,19 +7,16 @@ const changed = () => {
   for (const listener of listeners) listener()
 }
 
-/** The id of the background to show now, or null. */
 export function wantedBackground() {
   return asked.length ? asked[asked.length - 1].id : null
 }
 
-/** Call `listener` whenever the wanted background may have changed; returns the unsubscribe. */
 export function onBackgroundChange(listener) {
   listeners.add(listener)
 
   return () => listeners.delete(listener)
 }
 
-/** Selects background `id` behind the page while this is rendered. */
 export function Background({ id }) {
   useLayoutEffect(() => {
     const entry = { id }

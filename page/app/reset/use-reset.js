@@ -1,5 +1,3 @@
-// The factory reset's state for its dialog: what each part holds (read when the dialog opens), the user's choices,
-// the run's progress and its summary, and restarting Hermes's gateway afterwards.
 import { host, useEffect, useQueryClient, useState } from '#sdk'
 import { describeRequestError, DOCTOR_QUERY } from '#app/backend.js'
 import { STUDIO_PROFILE } from '#app/ids.js'
@@ -12,9 +10,8 @@ import { appProfile, connectionOf, DEFAULT_CHOICES, forgetReset, offeredParts, p
 const NO_PROFILE = 'No studio profile'
 const NOT_OURS = 'Not made by hermretro'
 
-/** `profile` on the Hermes connection `here`, always through its own route (so a call reaches that profile there
- *  whatever the app switches to meanwhile); null when there is none. A profile of the same name on another connection
- *  is never picked. */
+/** Always through its own route, so a call reaches that profile whatever the app switches to meanwhile. A profile of
+ *  the same name on another connection is never picked. */
 async function profileOn(profile, here) {
   const routes = typeof host.profileRoutes === 'function' ? ((await host.profileRoutes()) ?? []) : []
   const route = routes.find(candidate => routeProfile(candidate) === profile && (candidate.connectionId || 'local') === here)
@@ -22,9 +19,7 @@ async function profileOn(profile, here) {
   return route ? { route, profile } : null
 }
 
-/** hermretro's status on the connection `here`, through an explicit route: from the hermretro profile when it answers
- *  there, else the profile the app is on (`ambient`), else any other profile there (hermretro may be installed in one
- *  the app is not on). `skip`: profiles not to ask. `{ status, answered }`, or null when none answers. */
+/** Any other profile is asked last: hermretro may be installed in one the app is not on. */
 async function statusOn(here, ambient, skip = []) {
   const routes = typeof host.profileRoutes === 'function' ? ((await host.profileRoutes()) ?? []) : []
   const others = routes.filter(route => (route.connectionId || 'local') === here).map(routeProfile)
@@ -58,7 +53,6 @@ async function readPlan(target) {
   try {
     plan = await requestOn(target, RPC_RESET_PLAN, {}, 120_000)
   } catch (error) {
-    // The profile answers for Hermes but hermretro is off there (or older there): say which profile.
     if (describeRequestError(error).notLoaded) {
       throw new Error(`Turn hermretro on in the ${target.profile} profile (or update it there), then try again.`)
     }
@@ -73,9 +67,8 @@ async function readPlan(target) {
   return plan
 }
 
-/** Everything the dialog needs before anything is deleted: where each call goes (all on the Hermes connection the app
- *  is on as the dialog opens, never one a page reached earlier), and what each part holds. A profile the status says
- *  is there but that cannot be reached is an error, never read as "none". */
+/** Every call goes to the Hermes connection the app is on as the dialog opens, never one a page reached earlier. A
+ *  profile the status says is there but that cannot be reached is an error, never read as "none". */
 async function readContext() {
   const here = connectionOf({ route: null })
   const ambient = appProfile()
@@ -117,7 +110,6 @@ async function readContext() {
     plan = await readPlan(target)
   }
 
-  // Where Hermes updates hermretro, from the status of the profile the reset runs in.
   const installedIn = status.plugin?.installed_in ?? null
   const installProfile = installedIn?.linked ? null : (installedIn?.profile ?? null)
   const install = installProfile ? await profileOn(installProfile, here) : null
@@ -162,7 +154,6 @@ async function readContext() {
   }
 }
 
-/** `phase`: closed, loading, failed (the context could not be read), choose, confirm, running, done. */
 export function useReset(ctx) {
   const queryClient = useQueryClient()
   const [state, setState] = useState(() => {
@@ -172,7 +163,6 @@ export function useReset(ctx) {
   })
   const [choices, setChoices] = useState(DEFAULT_CHOICES)
   const [restarting, setRestarting] = useState(false)
-  // What the user typed to confirm.
   const [typed, setTyped] = useState('')
   const context = state.context ?? null
   const offered = offeredParts(context?.parts)

@@ -1,6 +1,5 @@
-// The New Game shelf: the games being worked on, standing as HermRetro cartridges on the floor of the platformer background.
-// A click opens that game's Build chat; the last tile lists the rest. The level takes no notice of the shelf (the
-// Nous Girl walks behind it); it only keeps the ground under it flat (`data-at-flat`, read by page/backgrounds/platformer/run.js).
+// The level takes no notice of the shelf; it only keeps the ground under it flat (`data-at-flat`, read by
+// page/backgrounds/platformer/run.js).
 import { jsx, jsxs, useEffect, useRef, useState } from '#sdk'
 import { Cartridge } from '#pages/games/index.js'
 import { statusMark } from './switcher.js'
@@ -8,9 +7,7 @@ import { statusMark } from './switcher.js'
 const SLOT = 126 // one cartridge and its gap, in px
 const MIN_HEIGHT = 560 // a shorter New Game area shows no shelf: the form needs the room
 
-/** Newest work first: games waiting for an answer, then New Game chats still being set up (the latest started
- *  first: by `createdAt`, and one started this visit before the library knows it), then the rest in the library's
- *  own order (the games RPC lists the most recently changed game first). `entries` come from switcherEntries. */
+/** The rest keep the library's own order: the games RPC lists the most recently changed game first. */
 export function shelfOrder(entries) {
   const rank = entry => (entry.state?.waiting ? 0 : entry.pending ? 1 : 2)
   const started = entry => (entry.pending ? (entry.pending.createdAt ?? Infinity) : 0)
@@ -21,7 +18,6 @@ export function shelfOrder(entries) {
     .map(item => item.entry)
 }
 
-/** The line under the name on a label with no picture, as on the Games shelf: why there is none yet. */
 export function labelNote(game) {
   if (!game) {
     return 'Being set up'
@@ -30,14 +26,12 @@ export function labelNote(game) {
   return game.state === 'unbuilt' || game.state === 'failed' ? 'No build yet' : 'Title screen after first play'
 }
 
-/** How many cartridges fit `width` px, keeping one place for the All games tile when anything is left over. */
 export function shelfFit(width, count, more) {
   const slots = Math.max(1, Math.floor((width + 26) / SLOT))
 
   return count + (more ? 1 : 0) <= slots ? count : Math.max(0, slots - 1)
 }
 
-/** `entries`: the games being worked on (switcherEntries); `others`: library games with no chat. */
 export function CartShelf({ entries, others, onSelect, onAll }) {
   const box = useRef(null)
   const [room, setRoom] = useState({ width: 5 * SLOT, height: MIN_HEIGHT })

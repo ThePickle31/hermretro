@@ -1,5 +1,4 @@
 export const MODEL_PICKER_CSS = `
-/* model and effort: the button under the message box */
 .cs-b-mp { position: relative; min-width: 0; }
 .cs-b-mp-chip { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 8px; color: var(--ui-text-secondary); cursor: pointer; display: inline-flex; font: inherit; font-size: 12px; gap: 6px; max-width: 100%; min-width: 0; padding: 4px 8px 4px 5px; transition: background .12s ease, color .12s ease; white-space: nowrap; }
 .cs-b-mp-chip:hover, .cs-b-mp-chip.open { background: var(--ui-bg-quaternary); color: var(--ui-text-primary); }
@@ -17,7 +16,6 @@ export const MODEL_PICKER_CSS = `
 .cs-b-mp-pmark.cs-b-logo { height: 18px; width: 18px; }
 .cs-b-mp-glyph.cs-b-logo { height: 14px; }
 .cs-b-mp-bolt { align-items: center; color: var(--ui-yellow); display: inline-flex; flex: none; }
-/* the panel: provider rail | models | effort, and the speed bar along the bottom */
 .cs-b-mp-pop { animation: cs-b-in .14s ease-out; background: linear-gradient(var(--ui-bg-secondary), var(--ui-bg-secondary)), var(--ui-bg-editor); border-radius: 12px; box-shadow: 0 0 0 1px var(--ui-stroke-secondary), 0 18px 48px color-mix(in srgb, black 45%, transparent); display: flex; flex-direction: column; left: 0; max-width: calc(100vw - 24px); overflow: hidden; position: absolute; top: calc(100% + 6px); width: 560px; z-index: 30; }
 .cs-b-mp-pop.up { bottom: calc(100% + 8px); top: auto; }
 .cs-b-mp-body { display: flex; height: 304px; min-height: 0; }
@@ -78,7 +76,6 @@ export const MODEL_PICKER_CSS = `
 .cs-b-mp-confirm { align-items: center; background: color-mix(in srgb, var(--ui-yellow) 10%, var(--ui-bg-secondary)); border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; font-size: 12px; gap: 8px; padding: 8px 12px; }
 .cs-b-mp-pop.narrow .cs-b-mp-effort { width: 120px; }
 .cs-b-mp-pop.narrow .cs-b-mp-emodel { display: none; }
-/* too narrow for three columns: Effort moves under the models as a wrapping row */
 .cs-b-mp-pop.tiny .cs-b-mp-body { flex-wrap: wrap; height: auto; }
 .cs-b-mp-pop.tiny .cs-b-mp-rail, .cs-b-mp-pop.tiny .cs-b-mp-models { height: 250px; }
 .cs-b-mp-pop.tiny .cs-b-mp-effort { border-left: 0; border-top: 1px solid var(--ui-stroke-tertiary); flex-basis: 100%; padding: 4px 8px 8px; width: auto; }

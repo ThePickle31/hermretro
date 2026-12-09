@@ -1,4 +1,3 @@
-// The selected asset version, its history strip and Restore.
 import { host, jsx, jsxs, useCallback, useMemo, useState } from '#sdk'
 import { forgetAsset, useAsset } from '#pages/build/assets/cache.js'
 import { SheetFrame } from '#pages/build/assets/images.js'
@@ -62,7 +61,6 @@ export function versionTime(entry) {
   return entry?.at ? timeOfDay(entry.at) : ''
 }
 
-/** A version's small picture in the strip. */
 function VersionThumb({ path, entry, number, selected, onPick }) {
   const { state, asset: loaded } = useAsset(path, `kept:${entry.id}`)
 

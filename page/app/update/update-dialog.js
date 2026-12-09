@@ -1,6 +1,3 @@
-// The full-screen update dialog: what a new version changes and its Update button, the update's steps while it runs,
-// and how it ended. Opened from the header chip or the corner card's Update; closes on Escape, the close button or a
-// click beside it, except while updating.
 import { Button, Codicon, jsx, jsxs, useEffect, useRef } from '#sdk'
 import { UPDATE_STEPS } from './flow.js'
 import { ReleaseNotes } from './release-notes.js'
@@ -38,7 +35,6 @@ function Findings({ review }) {
 
 const p = (text, key = 'p') => jsx('p', { className: 'cs-upd-text', children: text }, key)
 
-/** [head, ...rest] for each phase. */
 function content(update, close) {
   const versions = { from: update.version, to: update.latest }
   const plugins = jsx(Button, { onClick: update.openPlugins, size: 'sm', variant: 'link', children: 'Open Hermes Market → Plugins' }, 'plugins')
@@ -146,7 +142,6 @@ function content(update, close) {
 
 const FOCUSABLE = 'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
-/** `update` is shell.pluginUpdate (use-update.js). */
 export function UpdateDialog({ update }) {
   const { open, phase, setOpen } = update
   const closable = phase !== 'updating'

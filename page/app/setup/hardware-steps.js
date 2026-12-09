@@ -1,4 +1,3 @@
-// Setup steps for a physical Chromatic.
 import { Button, Codicon, host, jsx, jsxs } from '#sdk'
 import { AGENT_SETTINGS_HREF } from '#app/ids.js'
 import { Chip } from '#shared/ui/chip.js'

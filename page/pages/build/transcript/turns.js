@@ -1,4 +1,3 @@
-// A conversation as turns, and the numbered builds among them.
 import { mergeUnfinished } from '#pages/build/chat/report.js'
 import { replyAssets } from './reply.js'
 import { assetKind, capturedFrames, BUILD_STEPS, HIDDEN_STEPS, shortTool, stepImages, stepWords } from './step-words.js'
@@ -26,9 +25,6 @@ export function deriveTurns(items) {
   return turns
 }
 
-/** One turn, as the reply shows it: the words before anything else, its trace (the steps and thoughts in the
- *  order they happened, with the words between them as notes), the words after its last step, and what needs
- *  the user. */
 export function turnParts(turn, root) {
   const tokens = []
   const prompts = []
@@ -142,7 +138,6 @@ export function turnParts(turn, root) {
 // The steps that make a numbered build (a present or a player refresh alone does not).
 const COMPILE_STEPS = new Set(['rom_build', 'web_build'])
 
-/** The last finished compile in the turn, if any. */
 function lastCompile(turn) {
   let compile = null
 
@@ -167,9 +162,6 @@ function isGameBuild(tool) {
   return shortTool(tool.name) === 'rom_build' && tool.state !== 'failed' && !tool.args?.sourcePath
 }
 
-/** The conversation's builds in order, numbered from 1: one per turn that compiled the game, with the
- *  card's title (the report's, else the message that asked for it), when it ran and whether it was reported or
- *  shown unfinished. */
 export function buildHistory(turns) {
   const builds = []
 
@@ -239,8 +231,6 @@ export function turnBuilt(turn) {
 // Steps that only look at a picture (it is shown under the step, but the turn did not make it).
 const LOOK_STEPS = /^(vision_analyze|read_file|search_files|browser_exec|.+_inspect|.+_analyze|graphics_analyze_scene)$/
 
-/** What a turn made, for the folded line and the Assets panel: the pictures its steps wrote and its
- *  replies delivered (the notes in its trace too), without ones it only looked at and without playtest frames. */
 export function madeAssets(parts, root) {
   const made = parts.assets.filter(asset => !asset.looked && asset.kind !== 'Playtest frame')
 

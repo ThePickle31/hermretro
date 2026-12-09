@@ -1,13 +1,10 @@
-// Under the New Game box: says so when the hermretro profile has no signed-in model provider, and where to fix it.
-// It reads the same `model.options` answer as the model picker (same query key, so no second request), which lists
-// providers without calling a model: nothing is billed to find out.
+// `model.options` lists providers without calling a model: nothing is billed to find out.
 import { Button, Codicon, host, jsx, jsxs, useQuery, useValue } from '#sdk'
 import { chatRequest } from '#pages/build/chat/store.js'
 import { AGENT, ID, STUDIO_PROFILE } from '#app/ids.js'
 
 export const PROVIDERS_HREF = '/settings?tab=providers'
 
-/** True when Hermes answered with a provider list and none of it is signed in with a model; false while unknown. */
 export function noProviderReady(data) {
   return Boolean(data && Array.isArray(data.providers) && !data.providers.some(item => item?.authenticated && Array.isArray(item.models) && item.models.length))
 }

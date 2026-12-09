@@ -1,5 +1,3 @@
-// The note card for surfaces without a play-test panel (the Emulator page and the tab beside the
-// chat): name the picked object, type what should change, Ask HermRetro.
 import { targetLabel } from '#shared/player/targets.js'
 
 export function openNoteCard(overlay, target, { onAsk, onCancel }) {

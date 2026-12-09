@@ -1,4 +1,3 @@
-// The Change tab and its draft.
 import { Button, Codicon, jsx, jsxs, useEffect, useRef, useState } from '#sdk'
 import { AGENT } from '#app/ids.js'
 import { baseName } from '#app/paths.js'

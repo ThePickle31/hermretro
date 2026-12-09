@@ -1,4 +1,3 @@
-// Reading tool calls and their results.
 /** A finished tool's result as an object (the gateway parses JSON results; a multimodal one keeps
  *  its text). */
 export function toolResultObject(value) {

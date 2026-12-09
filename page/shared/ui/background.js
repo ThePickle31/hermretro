@@ -1,7 +1,4 @@
-// The app's own background colour behind an element (the platformer's sky, the player frame's page).
-
-/** The page's own background under `el` (the first ancestor that paints one): { css, rgb: [r, g, b] 0-255 }.
- *  Browsers report it as rgb()/rgba() or, for a color-mix() theme, as color(srgb r g b) with 0-1 channels. */
+/** Browsers report it as rgb()/rgba() or, for a color-mix() theme, as color(srgb r g b) with 0-1 channels. */
 export function backgroundOf(el, getStyle) {
   for (let node = el; node && node.nodeType === 1; node = node.parentElement) {
     const css = getStyle(node).backgroundColor, nums = (css.match(/[\d.]+/g) || []).map(Number)

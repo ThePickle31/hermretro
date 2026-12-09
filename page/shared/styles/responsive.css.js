@@ -1,13 +1,10 @@
-// Narrow panes and reduced motion, for every page but Build. Kept after the pages' own rules.
+// Kept after the pages' own rules.
 export const RESPONSIVE_CSS = `
 @container (max-width: 1000px) {
   .cs-empty { grid-template-columns: 1fr; }
   .cs-empty > .cs-art { display: none; }
 }
-/* Narrow main pane (an emulator tab docked beside it, a small window): the header stays one row.
-   The segments tighten, the update chip keeps only its dot, the wordmark goes and, as
-   a last resort, the segments scroll sideways. The player bar stops wrapping the same way and, below
-   560px, its buttons keep only their icons (each has a tooltip and an aria-label). */
+/* Below 560px the player bar's buttons keep only their icons: each has a tooltip and an aria-label. */
 @container (max-width: 900px) {
   .cs-top { gap: 16px; }
   .cs-seg { min-width: 0; overflow-x: auto; scrollbar-width: none; }

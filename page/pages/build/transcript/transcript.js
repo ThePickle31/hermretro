@@ -1,4 +1,3 @@
-// The conversation.
 import {
   Button,
   Codicon,
@@ -118,7 +117,6 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     }
   }, [items, chat?.queued, limit])
 
-  // What the user is reading, noted as they scroll (reading-place.js).
   const reading = useRef(null)
   const noteReading = () => {
     reading.current = readingPlace(scroller.current)

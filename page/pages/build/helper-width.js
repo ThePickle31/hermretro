@@ -1,6 +1,3 @@
-// The helper panel's width: dragged from its left edge (or set with the arrow keys there), kept in the page's
-// storage for every helper and game, and back to the default on a double-click. The panel stays at least MIN wide
-// and leaves the chat at least CHAT.
 import { jsx, useCallback, useLayoutEffect, useRef, useState } from '#sdk'
 
 const KEY = 'buildHelperWidth'
@@ -10,10 +7,9 @@ const STEP = 16
 
 const saved = value => (Number.isInteger(value) && value >= MIN ? value : null)
 
-/** The width `wanted` may take in a page `room` wide. */
 export const fitWidth = (wanted, room) => Math.round(Math.max(MIN, Math.min(wanted, room - CHAT)))
 
-/** [width (null: the default), set(width or null, keep)]: `keep: false` while a drag moves, kept when it ends. */
+/** `keep: false` while a drag moves, kept when it ends. */
 export function useHelperWidth(ctx) {
   const [width, setWidth] = useState(() => {
     try {
@@ -42,11 +38,9 @@ export function useHelperWidth(ctx) {
   return [width, set]
 }
 
-/** The Build page's style for a panel of `width` (none for the default). */
 export const widthStyle = width => (width ? { '--cs-hp-w': `${width}px` } : undefined)
 
-/** Where the panel is and may go, for the edge's screen-reader values: its rendered width (a narrower window may
- *  clamp the saved one) and the widest it may be. Read again whenever the panel or the page changes size. */
+/** The rendered width: a narrower window may clamp the saved one. */
 function useBounds(edge) {
   const [bounds, setBounds] = useState({ now: null, max: null })
 
@@ -83,9 +77,8 @@ function useBounds(edge) {
   return bounds
 }
 
-/** The grab handle on the panel's left edge. `width` is the saved one (null: the default); `onWidth(width or null
- *  for the default, keep)`. A press or drag that leaves the rendered width as it was keeps the saved one (a window
- *  narrower than when it was saved shows it clamped). */
+/** A press or drag that leaves the rendered width as it was keeps the saved one (a window narrower than when it was
+ *  saved shows it clamped). */
 export function PanelEdge({ width, onWidth }) {
   const edge = useRef(null)
   const drag = useRef(null)

@@ -1,4 +1,3 @@
-// Studio setup and maintenance entry points.
 export { createStudioProfileOnce } from './install/installer.js'
 export { useInstall } from './install/install-status.js'
 export { computeSteps, STEP_SHORT, useSetupMemory } from './steps.js'

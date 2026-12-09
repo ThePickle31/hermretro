@@ -1,10 +1,5 @@
-// Styles the frame adds to ModRetro's player page.
-//  - Always: in the full player the handheld fills the frame (sized by its height, capped by its width) instead of the engine's fixed 420 px.
-//  - Inline UI (`html[data-hr-ui=inline]`): the page draws every control, so the player's header,
-//    colour rail, capture rail, source switch and key hints are hidden and the handheld (view
-//    `device`) or the bare screen (view `screen`) fills the frame exactly. The page sizes the frame to
-//    a whole-number scale, so the game stays sharp.
-//  - The annotate overlay (`.hr-ann`): our own look, coloured by `--hr-accent` (set by the page).
+// Inline UI (`html[data-hr-ui=inline]`): the page draws every control and sizes the frame to a whole-number scale, so
+// the game stays sharp.
 
 const FULL = `
 html:not([data-hr-ui=inline]) .codex-game-view .cgv-player,

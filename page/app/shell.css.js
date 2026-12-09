@@ -6,7 +6,6 @@ export const SHELL_CSS = `
   @keyframes cs-first-game-enter { from {opacity:0} to {opacity:1} }
 }
 
-/* header: wordmark, one segmented control, the update chip */
 .cs-refresh { border:0; background:transparent; color:var(--ui-text-secondary); cursor:pointer; padding:4px; }
 .cs-top { align-items: center; background: var(--ui-bg-editor); border-bottom: 1px solid var(--ui-stroke-tertiary); display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding: 14px clamp(16px, 3.5cqi, 64px); position: sticky; top: 0; z-index: 10; }
 .cs-brand { all: unset; color: var(--ui-text-primary); cursor: pointer; font: 700 18px/.9 ${DISPLAY}; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
@@ -24,7 +23,6 @@ export const SHELL_CSS = `
 .cs-top-start { align-items: center; display: flex; min-width: 0; }
 .cs-top-end { display: flex; justify-content: flex-end; justify-self: end; }
 .cs-pad { display: flex; flex: 1; flex-direction: column; gap: 28px; isolation: isolate; padding: 26px clamp(16px, 3.5cqi, 64px) 36px; position: relative; }
-/* the page's background (background-layer.js): behind everything in the page area */
 .cs-bg { inset: 0; overflow: hidden; pointer-events: none; position: absolute; z-index: -1; }
 .cs-bg[hidden] { display: none !important; }
 .cs-pad.flush { gap: 0; padding: 0; }
@@ -45,7 +43,6 @@ export const SHELL_CSS = `
   mask: var(--cs-hermes) center top / contain no-repeat, linear-gradient(currentColor 0 74%, transparent); mask-composite: intersect; }
 .cs-page-head { align-items: end; display: grid; gap: 16px 28px; grid-template-columns: minmax(0, 1fr) auto; }
 .cs-page-head > .cs-col { gap: 12px; }
-/* a page's tab bar (app/page-view.js), for pages that declare tabs */
 .cs-tabs { border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; gap: 4px; margin-top: -10px; }
 .cs-tabs button { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ui-text-tertiary); cursor: pointer; font: 700 10.5px/1 ${MONO}; letter-spacing: .12em; padding: 8px 12px; text-transform: uppercase; }
 .cs-tabs button:hover { color: var(--ui-text-primary); }

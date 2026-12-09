@@ -1,16 +1,12 @@
-// What the engine's annotate hit test calls a thing on the game screen, in plain words. The engine
-// (src/web-annotations/targets.js) names targets like "Inferred sprite group; 4 parts",
-// "Sprite 12; tile 3A" or "Background tile 2F" with a role of game-sprite, game-background or
-// game-window. Shared by the frame (hover label) and the page (mark list, chips, message text).
+// The engine (src/web-annotations/targets.js) names targets like "Inferred sprite group; 4 parts", "Sprite 12; tile 3A"
+// or "Background tile 2F" with a role of game-sprite, game-background or game-window.
 
 const KIND_WORDS = { sprite: 'Sprite', background: 'Background tile', window: 'Window tile', frame: 'Whole screen' }
 
-/** `game-sprite` → `sprite`. */
 export function targetKind(role) {
   return String(role ?? '').replace(/^game-/, '') || 'frame'
 }
 
-/** A short label: "Sprite · 4 parts", "Sprite part", "Background tile". */
 export function targetLabel(name, role) {
   const kind = targetKind(role)
   const group = /group;\s*(\d+)\s*parts/i.exec(String(name ?? ''))

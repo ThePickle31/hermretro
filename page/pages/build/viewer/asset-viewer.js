@@ -1,4 +1,3 @@
-// The asset viewer.
 import { Button, Codicon, host, jsx, jsxs, useEffect, useLayoutEffect, useMemo, useRef, useState } from '#sdk'
 import { useAsset } from '#pages/build/assets/cache.js'
 import { assetRestoreBlocked, canSendAssetChange } from '#pages/build/assets/changes.js'
@@ -17,7 +16,6 @@ import { fitScale, ImageStage, useBoxSize, ZOOM_STEPS } from './stage.js'
 import { StageViewport } from './stage-viewport.js'
 import { useVersionHistory, VersionHistory } from './version-history.js'
 
-/** Look closer at a picture: see it, see it in the game, check it, change it, go back to a version. */
 export function AssetViewer({ ctx, assets, index, onIndex, onClose, onSend, opener, chat, root, game, stored, turns }) {
   const asset = assets[index]
   const path = asset?.path ?? null
@@ -71,7 +69,6 @@ export function AssetViewer({ ctx, assets, index, onIndex, onClose, onSend, open
   const changeDisabled = version.restoring || !canSendAssetChange(chat)
   const asks = [...new Set(assets.filter(entry => entry.path === path && entry.ask).map(entry => entry.ask))]
 
-  // A new picture starts fresh.
   useEffect(() => {
     setView(null)
     setArea(null)
@@ -83,7 +80,6 @@ export function AssetViewer({ ctx, assets, index, onIndex, onClose, onSend, open
 
   useEffect(() => setFrame(0), [animationIndex])
 
-  // A sprite opens on a walking animation when it has one.
   useEffect(() => {
     if (!animations.length) {
       return
@@ -125,7 +121,6 @@ export function AssetViewer({ ctx, assets, index, onIndex, onClose, onSend, open
     }
   }, [opener])
 
-  // The size of what the stage shows, at 1×.
   const scene = scenes[Math.min(sceneIndex, Math.max(0, scenes.length - 1))] ?? null
   let contentWidth = image?.naturalWidth ?? 0
   let contentHeight = image?.naturalHeight ?? 0
@@ -236,13 +231,11 @@ export function AssetViewer({ ctx, assets, index, onIndex, onClose, onSend, open
     host.notify({ kind: copied ? 'success' : 'info', message: copied ? `${color} copied` : color })
   }
 
-  // The steps of the turn the change started, newest last.
   const changeTurn = working ? turns.findLast(turn => turn.user?.assetChange === change) : null
   const progress = changeTurn ? turnParts(changeTurn, root).steps.slice(-6) : []
   const running = progress.find(tool => tool.state === 'running') ?? null
   const picking = side === 'Change' && (shownView === 'Image' || shownView === 'Sheet') && !working
 
-  // ── stage ──
   let stage
 
   if (state === 'loading' || (!image && state !== 'none')) {

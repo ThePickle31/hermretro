@@ -1,4 +1,3 @@
-// Which surface holds the one live player.
 import { atom } from '#sdk'
 
 // The surface running the one live player: 'page', 'side:<game id>' or null.

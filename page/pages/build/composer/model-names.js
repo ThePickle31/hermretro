@@ -1,4 +1,3 @@
-// Model and effort names for display.
 // Effort levels Hermes accepts (`hermes_constants.VALID_REASONING_EFFORTS`), in plain words.
 export const EFFORTS = [
   ['none', 'Off', 'No extra thinking'],
@@ -11,7 +10,6 @@ export const EFFORTS = [
 ]
 export const effortLabel = value => EFFORTS.find(([key]) => key === value)?.[1] ?? (value === 'ultra' ? 'Ultra' : value ? value : 'Default')
 
-/** A model id as people say it: `claude-opus-5-5[1m]` → "Claude Opus 5.5" (+ "1M"). */
 export function modelName(id) {
   let raw = String(id ?? '').split('/').pop()
   const tags = []
@@ -50,8 +48,6 @@ export function modelName(id) {
 
 export const providerMark = name => (String(name ?? '?').replace(/[^A-Za-z0-9]/g, '')[0] ?? '?').toUpperCase()
 
-/** Each provider's mark for the panel: its first letter, or its first two when another provider starts with the same
- *  one ("Cl" Claude Subscription, "Ch" ChatGPT or Codex Subscription). */
 export function providerMarks(providers) {
   const letters = providers.map(item => String(item.name ?? item.slug ?? '?').replace(/[^A-Za-z0-9]/g, ''))
   const first = letters.map(word => (word[0] ?? '?').toUpperCase())

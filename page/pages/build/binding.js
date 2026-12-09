@@ -1,4 +1,3 @@
-// The game ↔ conversation binding (backend: `build` RPC, `games[].session`, `pending`).
 import { callStudioOnly, describeRequestError } from '#app/backend.js'
 import { RPC_BUILD } from '#app/rpc.js'
 import { BUILD_START, PLAN_START } from './workflow.js'

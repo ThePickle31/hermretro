@@ -10,11 +10,9 @@ const KEPT_BUILDS = 12
 
 const keyOf = text => String(text).trim().toLowerCase()
 
-/** A test-plan check's state before the user's ticks, by its result. */
 const STATE_OF_RESULT = { passed: 'todo', failed: 'failed', 'not run': 'untested', blocked: 'untested', 'needs review': 'review' }
 const ORDER = { failed: 0, untested: 1, review: 1, todo: 2 }
 
-/** The report's checks, failed first, then untested ones; a test-plan check keyed by its ID in any case. */
 function reportChecks(report) {
   const lines = (list, state) => (list ?? []).map(text => ({ key: keyOf(text), text, state }))
   const planned = (report?.checks ?? []).map(check => ({ key: `#${keyOf(check.id)}`, text: checkLine(check), state: STATE_OF_RESULT[check.result] ?? 'untested' }))
@@ -28,12 +26,6 @@ function reportChecks(report) {
 /** One build's saved state: { ticks: {key: true}, reported: {key: text} }. */
 const emptyBuild = () => ({ ticks: {}, reported: {} })
 
-/**
- * The list shown for build `n` of a game, given everything saved for that game
- * (`saved = { [n]: { ticks, reported } }`): checks reported wrong on an earlier build and not yet
- * ticked since come first as `fixed`, then this build's report.
- * Each item: { key, text, state: 'todo' | 'untested' | 'review' | 'failed' | 'done' | 'reported' | 'fixed', from? }.
- */
 export function checklist(report, n, saved = {}) {
   const own = saved[n] ?? emptyBuild()
   const items = []
@@ -71,7 +63,6 @@ export function checklist(report, n, saved = {}) {
   return items
 }
 
-/** Saved state after ticking (or unticking) `key` on build `n`. */
 export function withTick(saved, n, key, ticked) {
   const own = saved[n] ?? emptyBuild()
   const ticks = { ...own.ticks }
@@ -85,7 +76,6 @@ export function withTick(saved, n, key, ticked) {
   return trim({ ...saved, [n]: { ...own, ticks } })
 }
 
-/** Saved state after reporting `key` (with its words) as wrong on build `n`. */
 export function withReport(saved, n, key, text) {
   const own = saved[n] ?? emptyBuild()
   const ticks = { ...own.ticks }
@@ -103,8 +93,7 @@ function trim(saved) {
   return Object.fromEntries(builds.slice(0, KEPT_BUILDS).map(n => [n, saved[n]]))
 }
 
-/** Counts for the panel's heading and the folded tab: `left` still to try (a reported check waits for
- *  the fix, so it is neither done nor left); `complete` when every check is ticked. */
+/** A reported check waits for the fix, so it is neither done nor left. */
 export function progress(items) {
   const done = items.filter(item => item.state === 'done').length
   const left = items.filter(item => item.state !== 'done' && item.state !== 'reported').length

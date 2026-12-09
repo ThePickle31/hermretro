@@ -1,4 +1,3 @@
-// The Details tab beside the picture.
 import { Button, Codicon, jsx, jsxs } from '#sdk'
 import { AGENT } from '#app/ids.js'
 import { timeOfDay } from '#shared/ui/time.js'

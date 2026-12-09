@@ -1,4 +1,3 @@
-// Questions and approvals a running turn is waiting on.
 import { applyBuildPick } from './model-pick.js'
 import { endTurn } from './reducer.js'
 import { BUILD_CHATS, chatRequest, patchChat } from './store.js'

@@ -1,4 +1,3 @@
-// What the page knows about a library game: labels, states and the prompt that fixes a failed build.
 import { formatBytes } from '#app/format.js'
 import { gameLabel } from '#app/game-prompts.js'
 import { ago } from '#shared/ui/time.js'

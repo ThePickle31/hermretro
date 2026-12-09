@@ -1,6 +1,3 @@
-// Where she can stand and how she gets between places: walkable surfaces (split around anything low over them),
-// every jump, double jump, walk-off and drop-through simulated with the real physics, a repair pass that adds small
-// ledges under platforms she can't reach, and shortest paths over the result.
 import { CELL, DJUMPV, GH, GRAV, GW, JUMPV, SPEED, T, near, overlap, physStep } from './physics.js'
 
 export function buildSurfaces(L) {
@@ -20,7 +17,6 @@ export function buildSurfaces(L) {
   }
   const out = []
   for (const s of S) { const a = Math.max(0, s.x0), b = Math.min(L.W, s.x1); if (b - a >= 12) out.push({ ...s, x0: a, x1: b }) }
-  // a platform with something low over part of it splits into the parts she can stand on
   const kept = []
   for (const s of out) for (const part of standRuns(L, s)) { part.id = kept.length; kept.push(part) }
   L.surfaces = kept

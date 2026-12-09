@@ -1,7 +1,3 @@
-// Pictures the frame hands to the page: the whole frozen frame (with any colour preview the engine
-// painted on it) and a close-up of one marked object.
-
-/** The canvas as a PNG data URL, or '' when it cannot be read. */
 export function frameImage(canvas) {
   try {
     return canvas ? canvas.toDataURL('image/png') : ''
@@ -10,8 +6,7 @@ export function frameImage(canvas) {
   }
 }
 
-/** A close-up of `box` (fractions of the canvas: x, y, w, h in 0..1) with a little room around it,
- *  enlarged by whole steps so the pixels stay sharp. '' when the canvas cannot be read. */
+/** Enlarged by whole steps so the pixels stay sharp. */
 export function closeUp(canvas, box, { pad = 3, size = 96 } = {}) {
   if (!canvas || !box) {
     return ''

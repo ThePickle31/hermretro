@@ -1,16 +1,10 @@
-// Coins, placed the way a level designer would: small groups well apart at running height, and arcs that trace a
-// real jump between two platforms (the same physics she uses), so the coins show a way up through the level and she
-// collects them by taking that jump. Never over or beside the page's boxes, never where she can't reach them.
+// Arcs trace a real jump between two platforms (the same physics she uses), so the coins show a way up through the
+// level and she collects them by taking that jump.
 import { GH, GW, JUMPV, overlap, physStep } from './physics.js'
 import { trail, withoutMovers } from './paths.js'
 
 export function placeCoins(L, rng) {
   const W = L.W, H = L.H, cols = L.cols
-  // Coins, placed the way a level designer would:
-  //  - rows of 3 to 5, evenly spaced and centred, at running height on the wider platforms (now and then a row
-  //    one jump up);
-  //  - arcs that trace a real jump between two platforms (the same physics she uses), so the coins show a route
-  //    up through the level and she collects them by taking that jump.
   L.coinSpots = []
   L.arcs = []
   const blocked = box => {
@@ -18,7 +12,6 @@ export function placeCoins(L, rng) {
     for (const o of L.oneways) if (!o.mover && overlap({ x: box.x - 1, y: box.y, w: box.w + 2, h: box.h + 3 }, o)) return true
     return box.x < 2 || box.x + box.w > W - 2 || box.y < 14
   }
-  // groups keep their distance from each other, so the coins are spread over the level, not bunched
   const apart = W * H > 380000 ? 56 : 42
   const crowded = box => L.coinSpots.some(c => Math.hypot(c.x - box.x, c.y - box.y) < apart)
   const add = (list, arc) => { const out = []; for (const c of list) { const box = { x: c.x, y: c.y, w: 12, h: 16 }; if (blocked(box) || crowded(box)) return null; out.push(c) } for (const c of out) { if (arc) c.arc = arc; L.coinSpots.push(c) } return out }
@@ -34,7 +27,6 @@ export function placeCoins(L, rng) {
       for (const e of es) {
         const pts = trail(L, e.tx, A.y, e.lx)
         if (!pts) continue
-        // a coin about every 20 px along the path, at her chest
         const spots = []
         let last = null
         for (const q of pts) if (!last || Math.hypot(q.x - last.x, q.y - last.y) >= 30) { spots.push({ x: Math.round(q.x) - 6, y: Math.round(q.y) - 8 }); last = q }
@@ -47,8 +39,6 @@ export function placeCoins(L, rng) {
       }
     }
   })
-  // rows on the platforms the arcs left alone, until the level holds a fair number of coins: spread over the
-  // height (one row band at a time, top to bottom and back) so every part of the level has some
   const wantCoins = Math.max(30, Math.round(W * H / 9000))
   const bands = [[], [], [], []]
   for (const s of L.surfaces) if (s.r - s.l >= 34) bands[Math.min(3, Math.floor(s.y / (L.groundY / 4 + 0.01)))].push(s)
@@ -58,8 +48,6 @@ export function placeCoins(L, rng) {
   for (const s of order) {
     if (L.coinSpots.length >= wantCoins) break
     if (L.arcs.some(a => a.from === s.id || a.to === s.id) && rng() < (apart < 50 ? 0.2 : 0.6)) continue
-    // two or three coins, well apart; on a long platform at a random spot along it, not always the middle
-    // a long platform (the ground) gets one small group per stretch of about 200 px
     const parts = Math.max(1, Math.floor((s.r - s.l) / 200)), seg = (s.r - s.l) / parts
     for (let j = 0; j < parts && L.coinSpots.length < wantCoins; j++) {
       const l = s.l + j * seg, r = l + seg
@@ -69,8 +57,7 @@ export function placeCoins(L, rng) {
       add(Array.from({ length: n }, (_, k) => ({ x: Math.round(cx + (k - (n - 1) / 2) * gap) - 6, y: s.y - 22 - hi })))
     }
   }
-  // keep only row coins she can actually touch from the platform under them: by walking through, or with a
-  // straight jump (arc coins are taken by their jump)
+  // arc coins are taken by their jump
   L.coinSpots = L.coinSpots.filter(c => {
     if (c.arc) return true
     const box = { x: c.x, y: c.y, w: 12, h: 16 }

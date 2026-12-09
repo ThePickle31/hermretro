@@ -1,4 +1,3 @@
-// State of the emulator tabs beside the chat.
 import { atom } from '#sdk'
 import { ID } from '#app/ids.js'
 

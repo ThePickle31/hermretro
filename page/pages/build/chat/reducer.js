@@ -1,4 +1,3 @@
-// Gateway events folded into a conversation.
 import { DELEGATE_TOOL } from '#app/tools.js'
 import { HELPER_EVENTS, HELPER_NOTICE_KIND, helperNotice, isHelperNotice, reduceHelpers } from './helpers.js'
 import { reportOf } from './report.js'
@@ -8,7 +7,6 @@ import { unwrapCalls } from './tool-results.js'
 
 const lastItem = chat => chat.items[chat.items.length - 1]
 
-/** Close the words or the thought that is streaming, so what follows starts a new block. */
 export function sealText(chat) {
   const last = lastItem(chat)
 
@@ -17,7 +15,6 @@ export function sealText(chat) {
     : chat
 }
 
-/** Streamed text onto the open block of its kind (the reply's words, or a thought), else a new block. */
 function appendText(chat, kind, text, now) {
   const last = lastItem(chat)
 
@@ -28,7 +25,6 @@ function appendText(chat, kind, text, now) {
   return { ...chat, items: [...sealText(chat).items, { kind, open: true, text, at: now }] }
 }
 
-/** Update the pending occurrence of a call in the current turn, including any wrapped steps. */
 function updateTool(chat, id, change) {
   if (!id) {
     return chat
@@ -61,7 +57,6 @@ function touched(chat, now = Date.now()) {
   return now - (chat.lastEventAt ?? 0) > 500 ? { ...chat, lastEventAt: now } : chat
 }
 
-/** Whether the running turn waits on a spawn of helpers (its `delegate_task` step still runs). */
 function waitsOnHelpers(chat) {
   if (!chat.busy) {
     return false
@@ -86,7 +81,6 @@ function withActivity(chat, activity) {
   return chat.activity === activity ? chat : { ...chat, activity }
 }
 
-/** The end of a turn, as an item: the transcript closes the turn's "Worked for…" with it. */
 export function endTurn(chat, status, now = Date.now()) {
   const items = sealText(chat).items.map(item =>
     item.kind === 'tools' && item.tools.some(tool => tool.state === 'running')
@@ -124,11 +118,9 @@ export function queuedTurns(pending, at) {
     .map(row => (isHelperNotice(row) ? { kind: 'user', text: row.text, at, helperNotice: true } : { kind: 'user', text: row.text, at }))
 }
 
-/** The messages that show as waiting under the conversation. */
 export const waitingMessages = chat => (chat?.queued ?? []).filter(item => !item.helperNotice)
 
-/** One gateway event into the conversation it belongs to. Pure (apart from the clock), so the tests can
- *  drive it. */
+/** Pure apart from the clock, so the tests can drive it. */
 export function reduceChat(chat, event) {
   const payload = event.payload ?? {}
 

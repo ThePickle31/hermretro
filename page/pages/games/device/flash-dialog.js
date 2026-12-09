@@ -1,8 +1,3 @@
-// The Install on Chromatic dialog (flash.js holds its state): finding the device, none found, several to choose
-// from, and the confirmation naming the game, its version, the device, the ROM's size and full SHA-256, what was
-// last flashed from this computer, and that the cartridge's game data is erased. The scan's diagnostics (another
-// device with the same player number, a USB function not matched to a device) show at every step after it, the only
-// device chosen by itself too. Shown on the surface that opened it.
 import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, jsx, jsxs } from '#sdk'
 import { formatBytes } from '#app/format.js'
 import { Working } from '#shared/ui/working.js'
@@ -10,7 +5,6 @@ import { chooseDevice, closeFlash, confirmFlash, startFlash, useFlash } from './
 
 const deviceName = device => [`Player ${device?.player ?? '?'}`, device?.location].filter(Boolean).join(' · ')
 
-/** `Last flashed from this computer: 0.0.2 (Player 1)`, or the hash's start when no version is known. */
 export function lastFlashedLine(last) {
   if (!last) {
     return null
@@ -26,7 +20,6 @@ function Fact({ label, value, mono = false }) {
   return jsxs('div', { className: 'cs-flash-fact', children: [jsx('dt', { children: label }), jsx('dd', { className: mono ? 'mono' : undefined, children: value })] })
 }
 
-/** The scan's diagnostics, or nothing. */
 function Notes({ diagnostics }) {
   return diagnostics?.length ? jsx('ul', { className: 'cs-flash-notes', children: diagnostics.map((note, index) => jsx('li', { children: note?.message ?? String(note) }, index)) }) : null
 }

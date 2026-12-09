@@ -1,5 +1,4 @@
-// The HUD strip along the bottom of the screen (hearts, coins, score, WORLD 1-1, a blinking DEMO PLAY) and the
-// small score numbers that float up, drawn with a built-in 5x7 pixel font so nothing has to be loaded.
+// A built-in pixel font, so nothing has to be loaded.
 import { canvas } from './sprites.js'
 
 // 5x7 glyphs, one string of 0s and 1s per row; only the characters the HUD uses
@@ -42,7 +41,6 @@ export function pixelText(str, color) {
   })
 }
 
-/** A score that floats up: 3x5 digits with a dark drop shadow. */
 export function smallText(str, color) {
   return remember(`s|${str}|${color}`, () => {
     const c = canvas(str.length * 4 + 2, 7), t = c.getContext('2d')
@@ -60,7 +58,6 @@ export function smallText(str, color) {
   })
 }
 
-/** The HUD strip, 10 px tall, along the bottom of the screen. */
 export function drawHud(world, x) {
   const p = world.p, W = world.W, y = world.H - 10, spr = world.spr
   x.fillStyle = p.hud[0]; x.fillRect(0, y, W, 10)

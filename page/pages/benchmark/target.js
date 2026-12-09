@@ -1,13 +1,8 @@
-// Which backend this visit of the Benchmark page talks to: the hermretro profile only (its prompts are the
-// studio's, and the RPCs answer nowhere else). The page reads one gateway; every later request of that read goes
-// to the same one or is not sent, so a draft read from one Hermes never travels to another when the Desktop app
-// changes its connection or profile.
+// Every later request of a read goes to the same gateway or is not sent, so a draft read from one Hermes never travels
+// to another when the Desktop app changes its connection or profile.
 import { host } from '#sdk'
 import { routingVisit, StudioProfileMissing, studioTarget } from '#app/routing.js'
 
-/** `{ key, call }` for the studio profile serving the page now: `key` names its connection, `call(method, params)`
- *  asks it, and rejects once the app has moved to another or while the profile is not set up; `here` says whether
- *  the app itself is on that profile. */
 export function benchmarkTarget() {
   const owner = routingVisit()
   const studio = studioTarget()

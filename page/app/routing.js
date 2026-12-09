@@ -1,4 +1,3 @@
-// Which Hermes profile answers for hermretro, and how the page finds it.
 import { atom, host } from '#sdk'
 import { STUDIO_PROFILE } from './ids.js'
 import { RPC_STATUS } from './rpc.js'
@@ -70,7 +69,6 @@ export function watchRouting(ctx, cancel) {
 
 export const currentRouting = () => routingVisit().discovery
 
-/** Supersede a pending discovery and forget the found route for this visit. */
 export function forgetRoute({ owner = routingVisit(), rescan = false } = {}) {
   if (owner !== routingVisit()) return null
 
@@ -129,7 +127,6 @@ export function forgetDeletedStudio(owner, route) {
   routeRevisions.set(entry.deletedAt)
 }
 
-/** Thrown by anything that must run in the hermretro profile when that profile is not ready. */
 export class StudioProfileMissing extends Error {
   constructor() {
     super('The hermretro profile is not set up. Open HermRetro to repair it.')
@@ -137,7 +134,6 @@ export class StudioProfileMissing extends Error {
   }
 }
 
-/** Where Build chats, game chats and prompts go: only the hermretro profile. */
 export function studioTarget() {
   const { selection, ambientStudio } = currentRouting()
   if (selection?.profile === STUDIO_PROFILE) return selection
@@ -209,7 +205,6 @@ export function findRoute(owner, current) {
   return nextCandidate(probeRoutes(owner, current, false))
 }
 
-/** Read the dedicated profile's status before choosing it. */
 export function readStudioRoute(owner, current) {
   return nextCandidate(probeRoutes(owner, current, true))
 }
