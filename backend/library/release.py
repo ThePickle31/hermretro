@@ -27,7 +27,6 @@ FINGERPRINT_VERSION = 3
 INSTALL_MODES = ("game", "game+source")
 
 
-
 def files(root: Path, *, source: bool) -> list[str]:
     """Every file a publish holds, relative and sorted: the game files that exist and the game's ROM, and with
     ``source`` the ``.gbsproj`` and every file under the source folders. Symbolic links, hidden files, Python's
@@ -67,7 +66,6 @@ def payload_digest(root: Path, *, source: bool) -> str:
 
 def _finding(code: str, path: str, message: str) -> dict:
     return {"code": code, "path": path, "message": message}
-
 
 
 def next_version(version: str, part: str = "patch") -> str:
@@ -141,7 +139,6 @@ def with_entry(changelog: str, entry: str) -> str:
                 return changelog
     head, _, rest = changelog.partition("\n")
     return head + "\n\n" + entry + rest
-
 
 
 @game_card.locked

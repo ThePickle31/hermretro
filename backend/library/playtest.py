@@ -138,7 +138,6 @@ def verify(root: Path, plan: plan_checks.Plan, rom_sha256: str, shown: dict[str,
     _change(root, lambda state: state["verified"].update(entries))
 
 
-
 def _expectation(expect, problems: list[str]) -> dict:
     """``expect`` checked, with ``frames`` filled in: ``match`` unless a scene or variables decide instead."""
     if expect is None:

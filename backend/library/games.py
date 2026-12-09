@@ -379,7 +379,6 @@ class Registry:
         entry = self.load()["games"].get(identifier)
         return project.identified_game(identifier, entry) if isinstance(entry, dict) else None
 
-
     def binding_for(self, profile: str | None, ids, *, snapshot: dict | None = None) -> tuple[str | None, dict | None]:
         return bindings.binding_for(self, profile, ids, snapshot)
 

@@ -164,8 +164,6 @@ def _github_token() -> str | None:
     return token if result.returncode == 0 and token and len(token) < 512 and " " not in token else None
 
 
-
-
 def fetch(source: Source, destination: Path) -> str:
     if not source.ref:
         raise SourceError("NO_BRANCH", "The source has no branch yet.")
@@ -253,8 +251,6 @@ def checkout(checkout_root: Path, subdir: str | None) -> None:
     run_git(["checkout", "-q", "HEAD", "--", pathspec], cwd=checkout_root, timeout=CLONE_TIMEOUT)
 
 
-
-
 def settle(source: Source) -> Source:
     """The source with its branch known: the default branch when none was named, and for a ``…/tree/<rest>`` link
     the longest of the repository's branches and tags that ``rest`` starts with (the rest is the folder)."""
@@ -303,8 +299,6 @@ def remote_commit(source: Source) -> str:
 
 def _finding(code: str, path: str, message: str) -> dict:
     return {"code": code, "path": path, "message": message}
-
-
 
 
 class _NoRedirects(urllib.request.HTTPRedirectHandler):

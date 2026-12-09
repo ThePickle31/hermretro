@@ -30,15 +30,12 @@ REASONS = {
 
 
 class DeleteError(Exception):
-
     def __init__(self, code: str, message: str, **details):
         super().__init__(message)
         self.code, self.message, self.details = code, message, details
 
     def to_dict(self) -> dict:
         return {"ok": False, "code": self.code, "error": self.message, **self.details}
-
-
 
 
 def shared(identifier: str, root: Path, data: dict) -> bool:
@@ -85,8 +82,6 @@ def _source_choice(root: Path, record: dict) -> dict:
     return {"part": "source", "ok": True}
 
 
-
-
 def boundary(root: Path, games: Path, data: dict, identifier: str, slot: Path | None) -> str | None:
     root = Path(root)
     if os.path.islink(root) or not root.is_dir() or Path(os.path.realpath(root)) != root:
@@ -111,8 +106,6 @@ def _linked(base: Path, paths: list[Path]) -> bool:
                 if str(parent) != "." and os.path.islink(base / parent):
                     return True
     return False
-
-
 
 
 def plan(identifier: str, root: Path, data: dict, *, games: Path, home_of) -> dict:
@@ -141,8 +134,6 @@ def plan(identifier: str, root: Path, data: dict, *, games: Path, home_of) -> di
         "busy": chats["busy"],
         "revision": hashlib.sha256(json.dumps(revision, sort_keys=True).encode()).hexdigest(),
     }
-
-
 
 
 DONE = {"everything": "The game is", "game": "Its ROM is", "source": "Its source is"}

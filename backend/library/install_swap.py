@@ -23,8 +23,6 @@ from .install_previous import slot_folder
 RECOVERED = "recovered"
 
 
-
-
 @contextmanager
 def reserve(root: Path, workers):
     """A game away between another change's two renames is ``GAME_BUSY`` before any lock or hold is taken."""
@@ -54,8 +52,6 @@ def hold(root: Path, workers):
             workers.release(root)
         except Exception:  # a broker that cannot be reached lets the hold end on its own
             pass
-
-
 
 
 class Change:
@@ -96,8 +92,6 @@ class Change:
         if error is not None:
             failure.__cause__ = error
         return failure
-
-
 
 
 def replace(root: Path, staged: Path, registry, *, slot: dict | None) -> dict:
@@ -220,8 +214,6 @@ def _put_slot_back(change: Change) -> list:
 
 def _lock_file(folder: Path) -> Path:
     return folder / layout.STATE_DIR / game_card.LOCK_FILE
-
-
 
 
 def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -> dict:
@@ -398,5 +390,3 @@ def _put_back(saved: dict) -> list:
         except OSError:
             stuck.append(path.name)
     return stuck
-
-

@@ -46,8 +46,6 @@ def holder_of(conflict: Conflict | None, holders: list[dict]) -> dict:
     return holder
 
 
-
-
 def preview(existing: Path, staged: Path, source, commit: str, report: dict, mode: str) -> dict:
     """What Overwrite would do to the files of ``existing``: ``changes`` against ``staged``, a payload ``inspect``
     took in its temporary folder, first given the layout and records an install gives it (``install_steps.finish``),
@@ -102,8 +100,6 @@ def _same(one: Path, other: Path) -> bool:
     return filecmp.cmp(one, other, shallow=False)
 
 
-
-
 def rename_offer(title: str, registry, games: Path) -> dict:
     library = _library_games(registry)
     taken = [{"id": key, "title": name} for key, name in sorted(library.items(), key=lambda item: item[1])]
@@ -140,8 +136,6 @@ def _library_games(registry) -> dict[str, str]:
 
 def _folders(games: Path) -> set[str]:
     return set(os.listdir(games)) if os.path.isdir(games) else set()
-
-
 
 
 def settle(game: Path, conflict: Conflict, holder: dict, *, registry, games: Path, step) -> tuple[str, dict]:

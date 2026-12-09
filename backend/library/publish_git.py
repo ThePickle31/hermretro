@@ -131,7 +131,6 @@ def push(work: Path, url: str, token: str, *, commit: str, branch: str, tag: str
     raise PublishGitError("PUSH_FAILED", publish_github.scrub(error or output, token) or "git push failed.")
 
 
-
 def _verify(where: list[str], snapshot: Path, names: list[str], made: str, parent: str | None) -> None:
     """The commit's one parent is ``parent`` (none for a first publish) and its tree holds exactly ``names``, each a
     plain file with the snapshot's bytes."""

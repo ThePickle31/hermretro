@@ -66,8 +66,6 @@ def _locked(device: Path):
             fcntl.flock(handle, fcntl.LOCK_UN)
 
 
-
-
 def page_records(device: Path) -> dict:
     return {key: value for key, value in _read(Path(device) / PAGE_FILE).items() if isinstance(value, dict)}
 
@@ -119,8 +117,6 @@ def unsettled_unknown(device: Path) -> None:
         for key, value in changed.items():
             records[key] = {**value, "phase": SETTLED, "outcome": "unknown"}
         write_json_atomic(Path(device) / PAGE_FILE, records)
-
-
 
 
 def _receipts(device: Path) -> dict:

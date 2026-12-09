@@ -30,16 +30,12 @@ from .studio_rpcs import answered, bad, broadcast, game_param, game_root, reques
 MAX_LINK_CHARS = 2048
 
 
-
-
 @answered
 def rpc_game_inspect(params: dict) -> dict:
     link = params.get("link")
     if not isinstance(link, str) or not link.strip() or len(link) > MAX_LINK_CHARS:
         return bad("Give the game's link.")
     return installs.inspect(link.strip(), registry=host._registry())
-
-
 
 
 @answered
@@ -209,8 +205,6 @@ def _rename_title(title) -> str | None:
     if not isinstance(title, str) or not low <= len(title.strip()) <= high:
         raise InstallError("BAD_PARAMS", f"Rename's title is {low} to {high} characters.")
     return title.strip()
-
-
 
 
 def with_jobs(listed: list[dict], unavailable: list[str], entries: dict) -> None:

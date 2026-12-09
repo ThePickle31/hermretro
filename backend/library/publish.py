@@ -201,7 +201,6 @@ def suggested_repo(login: str, title: str, root: Path) -> str:
     return f"{login}/{FALLBACK_NAME}"
 
 
-
 def _plan(root: Path, record: dict | None, account, options: Options) -> Plan:
     card = game_card.load(root)
     if record:

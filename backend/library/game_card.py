@@ -91,8 +91,6 @@ def card_path(root: Path) -> Path:
     return Path(root) / CARD_FILE
 
 
-
-
 def load(root: Path, *, required: bool = False) -> dict:
     """The card as stored, or an empty dict when absent or invalid. Required reads report I/O failures."""
     path = card_path(root)
@@ -166,8 +164,6 @@ def scaffold(root: Path, title: str, *, license: str | None = None) -> dict:
         data["license"] = license
     _write(root, data)
     return data
-
-
 
 
 def _text_problem(field: str, value) -> str | None:
@@ -254,8 +250,6 @@ def next_step(missing: list[str]) -> str:
         else "Call"
     )
     return f"{draw} chromatic_game_info with " + ", ".join(words) + "."
-
-
 
 
 @locked
@@ -352,8 +346,6 @@ def update(
     state = status(root, data, strict=True)
     _write(root, data)
     return {"ok": True, "card": data, "status": state, "was_complete": was_complete}
-
-
 
 
 def public(root: Path, *, cover_candidate: bool | None = None) -> dict | None:

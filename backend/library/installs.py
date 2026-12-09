@@ -190,8 +190,6 @@ def go_back(root: Path | install_update.GoBackTarget, *, workers, **options) -> 
     return install_update.go_back(root, workers=workers, **options)
 
 
-
-
 def _holders(registry: Registry, identifier: str, source: Source) -> list[dict]:
     found = []
     for library_id, entry in registry.load()["games"].items():

@@ -22,8 +22,6 @@ FLOOR_SECONDS = 900
 AT_ONCE = 4
 
 
-
-
 def read() -> dict:
     """Raises ``OSError`` or ``ValueError`` when it cannot be read."""
     path = paths.library_dir() / CACHE
@@ -81,8 +79,6 @@ def _followed(record: dict) -> tuple:
     return source.get("canonical"), source.get("ref")
 
 
-
-
 def update_info(root: Path) -> dict | None:
     record = release.installed(Path(root))
     identity = layout.game_identity(Path(root))
@@ -102,8 +98,6 @@ def update_info(root: Path) -> dict | None:
 def _version(card: dict) -> str | None:
     version = card.get("gameVersion")
     return version if isinstance(version, str) and layout.VERSION_PATTERN.match(version) else None
-
-
 
 
 def remote_tip(record: dict, *, allow_local: bool = False) -> tuple[Source, str]:

@@ -47,8 +47,6 @@ CHANGELOG_HEAD = "# Changelog\n"
 MARKERS = (f"<!-- {GENERATED} -->", f"# {GENERATED}")
 
 
-
-
 def kind_of(root: Path, name: str) -> str:
     """Anything unknown is local: it is never published."""
     if name in GAME_FILES:
@@ -64,8 +62,6 @@ def game_rom(root: Path) -> str:
         if named in GAME_ROMS:
             return named
     return canonical_rom(Path(root))
-
-
 
 
 def state(root: Path, name: str) -> dict:
@@ -129,8 +125,6 @@ def new_identity(root: Path, *, fresh_changelog: bool = True) -> str:
         write_text(root / "CHANGELOG.md", CHANGELOG_HEAD)
     ensure(root)
     return identifier
-
-
 
 
 def needs_migration(root: Path) -> bool:
@@ -362,8 +356,6 @@ def gitignore(root: Path) -> str:
     lines = [f"# {GENERATED}", f"/{STATE_DIR}/", "/build/*", f"!/{rom}"]
     lines += [f"/{folder}/" for folder in LOCAL_FOLDERS if folder not in ("build", STATE_DIR)]
     return "\n".join(lines) + "\n"
-
-
 
 
 def check(root: Path) -> dict:

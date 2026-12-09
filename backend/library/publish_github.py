@@ -159,7 +159,6 @@ def scrub(text: str, token: str | None = None) -> str:
     return _TOKENS.sub("[token]", text).strip()[:MAX_ERROR_CHARS]
 
 
-
 def _api(gh: str, path: str, token: str) -> tuple[int | None, dict, object]:
     """``(status, headers, parsed body)`` of one GET to the REST API (``gh api --include``: gh prints the status line
     and headers before the body, also for an error status)."""
