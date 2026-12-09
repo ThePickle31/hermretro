@@ -1,6 +1,5 @@
 """Driving a batch: one prompt run on each chosen model in turn, each as its own finite Hermes chat, with everything
-written to the batch's folder as it happens (batches.py). Standard library only: Hermes is reached through the
-``gateway`` the caller hands in.
+written to the batch's folder as it happens (batches.py).
 
     start(request, prompt, models, effort, turns, gateway, announce)   make the batch and drive it on a thread
     stop(batch, gateway)                                                no more runs, and cancel the one that runs

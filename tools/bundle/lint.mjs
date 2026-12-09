@@ -4,7 +4,7 @@
  * scanner would note:
  *   - only sdk.js imports a package; every other import is ./file.js (the same folder),
  *     ./sub/file.js (a folder inside it) or an alias from bundle.mjs (#sdk, #app/, #pages/, #shared/,
- *     #frame/); no import climbs a folder, so no relative path in the sources climbs at all; the frame
+ *     #frame/, #backgrounds/); no import climbs a folder, so no relative path in the sources climbs at all; the frame
  *     shim's modules (frame/) never import sdk.js;
  *   - every source file is part of the bundle;
  *   - no import cycles (a module never reads a value before the module defining it has run);
