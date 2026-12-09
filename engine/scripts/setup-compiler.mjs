@@ -1505,7 +1505,7 @@ export async function dispatchGbStudioSetup(arguments_ = process.argv.slice(2), 
   const platform = options.platform ?? process.platform;
   if (platform !== "win32") {
     throw new Error(
-      "This installer supports Windows only; on macOS and Linux, run node scripts/setup.mjs plan --components build with Node 22 or newer.",
+      `This installer supports Windows only; on macOS and Linux, run node scripts/setup.mjs plan --components ${selected.withDesktop ? "build,desktop" : "build"} with Node 22 or newer.`,
     );
   }
   if (selected.dryRun) {

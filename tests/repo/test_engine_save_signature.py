@@ -166,7 +166,9 @@ class CompiledCli(NodeScripts):
         cli = self.doctor("// old worker\n", packaged=False)
         self.assertEqual(cli["status"], "incompatible", cli)
         self.assertIn("setup.mjs' plan", cli["nextSteps"][0])
-        self.assertIn(f"until GB_STUDIO_TOOLCHAIN_ROOT names {self.tmp / 'toolchain'}.", cli["nextSteps"][0])
+        self.assertIn(
+            "until GB_STUDIO_TOOLCHAIN_ROOT names the toolchain folder that setup prepared.", cli["nextSteps"][0]
+        )
 
     def test_reuse_needs_the_patched_worker(self):
         _root, _toolchain, cli = self.make_cli(f"// {self.marker()}\n", packaged=False)

@@ -9,5 +9,5 @@
 "a request timeout of 0": {"refused":"EmulatorError: Emulator requestTimeoutMs must be a positive integer"},
 "a request timeout of 1.5": {"refused":"EmulatorError: Emulator requestTimeoutMs must be a positive integer"},
 "a worker not there": {"refused":"EmulatorError: The bundled emulator worker is missing: <root>/none.py"},
-"a Python that does not run": {"refused":"EmulatorError: The direct-play PyBoy runtime is unavailable. Prepare it with toolchain_prepare {\"components\":[\"emulator\"]}. Alternatively, configure GB_STUDIO_PYTHON as an absolute Python executable with verified PyBoy and Pillow."}
+"a Python that does not run": {"refused":"EmulatorError: The direct-play PyBoy runtime is unavailable. Prepare it with toolchain_prepare {\"components\":[\"emulator\"]}; with a toolchain bound by hand, follow docs/setup.md (setup.mjs plan --components emulator). Alternatively, configure GB_STUDIO_PYTHON as an absolute Python executable with verified PyBoy and Pillow."}
 }

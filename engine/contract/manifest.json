@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 427,
  "symlink_count": 0,
- "total_bytes": 32994701,
+ "total_bytes": 32994923,
  "suffix_counts": {
   ".js": 245,
   ".md": 60,
@@ -25,7 +25,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "256e3981181c43b6df653c6878be813535708d877af43530a2c79a74b64c1ce0",
+ "aggregate_sha256": "5dcc4bcdc5a99aa89b44a8961a5ea85775d51072e47a1b85584387bbab22b6c4",
  "entries": [
   {
    "path": "LICENSE",
@@ -114,9 +114,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3327211,
+   "size": 3327304,
    "mode": "0o644",
-   "sha256": "f7062f0979346080ba23a1b2b91e82e4f4e8faff744c1e3e3282e047b71ffe95"
+   "sha256": "4b85662a95cd0c8dce32cbe210975055b54f166a090ef9cf97b43b6a8ac1ef53"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1045,9 +1045,9 @@
   {
    "path": "scripts/dependency-doctor.mjs",
    "type": "file",
-   "size": 40208,
+   "size": 40198,
    "mode": "0o644",
-   "sha256": "e51830870654909aea85343daa0d5bcf2424cd7cf48f27de23c4f40e7c20b96d"
+   "sha256": "af315749eefaff180c4cb0411ff335d1d538db7e83648aa4f31b09ffa83015a1"
   },
   {
    "path": "scripts/doctor.mjs",
@@ -1087,9 +1087,9 @@
   {
    "path": "scripts/setup-compiler.mjs",
    "type": "file",
-   "size": 65686,
+   "size": 65732,
    "mode": "0o644",
-   "sha256": "5802c20fa2a2d4c05e66cb5704974823330d33961d1b751813eba07283f20e34"
+   "sha256": "f0e2b84769cdaf77ebc0ce9649085dc34dfbc427dc51d7deaf909923a6f48238"
   },
   {
    "path": "scripts/setup-components.mjs",
@@ -2011,9 +2011,9 @@
   {
    "path": "src/emulator/emulator-runtime.js",
    "type": "file",
-   "size": 4620,
+   "size": 4713,
    "mode": "0o644",
-   "sha256": "503c6cb8118c6fb2c8381ec658ddab544f4c5f804956aad87a6c46dfd336e9f9"
+   "sha256": "7010200ffb0ff600c4780af1c2c3179e828fab6cbcfdaa7cbdff0caf19fb99ad"
   },
   {
    "path": "src/emulator/emulator-session.js",
