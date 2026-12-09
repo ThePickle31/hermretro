@@ -1,6 +1,3 @@
-"""tools/ci/caches.py: which GitHub Actions caches the prune deletes (the older toolchain caches of dev and main,
-and closed pull requests' caches) and which it never touches."""
-
 import contextlib
 import io
 import json
@@ -64,7 +61,7 @@ class Prune(unittest.TestCase):
         ]
         listing.append({"id": 9, "key": "k", "ref": "refs/pull/7/merge", "created_at": "2026-12-01T00:00:00Z"})
         self.listing = json.dumps([{"actions_caches": listing}])
-        self.printed = io.StringIO()  # a line for each cache
+        self.printed = io.StringIO()
         quiet = contextlib.redirect_stdout(self.printed)
         quiet.__enter__()
         self.addCleanup(quiet.__exit__, None, None, None)

@@ -1,6 +1,3 @@
-"""tools/engine/manifest.py: a checkout without the left-out files records the same release, and Python's bytecode is
-never recorded."""
-
 import importlib.util
 import json
 import sys

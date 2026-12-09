@@ -1,5 +1,3 @@
-// An edit that names an event outside the selected branch is told where the event is: the branchPath that reaches
-// it, or that it is at the script's top level.
 import assert from "node:assert/strict";
 import test from "node:test";
 

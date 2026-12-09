@@ -1,6 +1,4 @@
-"""tools/dev/bench.py `run`: it starts the games only when the studio profile loads this checkout and the local
-gateway runs that code, reloading it when it does not, then every game at once with the right command, recording each one's session. The
-gateway and `hermes` are stand-ins here; nothing reaches a real Hermes."""
+"""The gateway and `hermes` are stand-ins here; nothing reaches a real Hermes."""
 
 import importlib.util
 import io
@@ -26,9 +24,6 @@ _spec.loader.exec_module(cli)
 
 
 class CurrentGatewayTest(unittest.TestCase):
-    """`run` starts only when the studio profile loads this checkout and the gateway runs its code as it is now:
-    reloaded when it does not."""
-
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

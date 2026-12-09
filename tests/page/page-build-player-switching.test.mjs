@@ -1,4 +1,3 @@
-// Live tool events and saved presentations as the user switches between games.
 import assert from 'node:assert/strict'
 
 import { buildView, playable, playerUrl, presentation } from './build-player-fixture.mjs'

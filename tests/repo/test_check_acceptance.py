@@ -1,7 +1,3 @@
-"""tools/check.py's acceptance run hands its suite, which runs from the checkout root, the toolchain folders this
-process resolved from the caller's folder, never the relative text; with none named, the development toolchain when
-there is one."""
-
 import ast
 import json
 import os

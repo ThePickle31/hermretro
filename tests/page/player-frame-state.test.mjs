@@ -1,4 +1,3 @@
-// The frame's first report of its player (which shows the frame on the page) waits for the handheld's picture.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { registerAliases } from './aliases.mjs'

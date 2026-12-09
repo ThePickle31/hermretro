@@ -1,4 +1,3 @@
-// The current conversation model and effort, questions in other games, and the next New Game model.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

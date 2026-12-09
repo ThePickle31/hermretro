@@ -1,6 +1,3 @@
-"""tools/dev: a restored snapshot's studio is bound to the folders it was unpacked into, the way the plugin's
-first-run check reads them, before the sandbox starts again."""
-
 import json
 import shutil
 import sys

@@ -1,6 +1,4 @@
-// engine/src/emulator/emulator-session.js: the server's one emulator session. Its operations run one at a time in the order
-// they came, a cancellation drops the ones still waiting, a closing server starts none, and the emulator is driven
-// only on the project root the session authorizes. No ROM runs here: the PyBoy worker is never started.
+// No ROM runs here: the PyBoy worker is never started.
 import assert from "node:assert/strict";
 import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

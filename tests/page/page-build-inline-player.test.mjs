@@ -1,4 +1,3 @@
-// Play a build in the conversation, then check controls, the checklist and keyboard focus.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

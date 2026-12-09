@@ -1,4 +1,3 @@
-// A remounted installer observes other work, pauses only its own run and recovers with the recorded operation.
 import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 

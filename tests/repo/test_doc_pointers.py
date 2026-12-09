@@ -30,8 +30,7 @@ HEADING = re.compile(r"^#{2,6}\s+(.*)")
 
 
 def documents() -> list[Path]:
-    """Every README.md outside the vendored folders, and every .md of the development skills (.agents/skills/): tracked files only, so a
-    developer's downloads cannot decide the result."""
+    """Tracked files only, so a developer's downloads cannot decide the result."""
     return [
         ROOT / rel
         for rel in files()
@@ -42,7 +41,6 @@ def documents() -> list[Path]:
 
 
 def named_paths(text: str) -> list[tuple[int, str]]:
-    """(line, path) for each concrete tests/... path in ``text``."""
     named = []
     for number, line in enumerate(text.splitlines(), 1):
         for match in PATH.finditer(line):
@@ -53,7 +51,6 @@ def named_paths(text: str) -> list[tuple[int, str]]:
 
 
 def missing_modules(docs: list[Path]) -> list[str]:
-    """``doc:line: path`` for each backtick-quoted backend/ or page/ source path in ``docs`` that does not exist."""
     return [
         f"{doc.relative_to(ROOT) if doc.is_relative_to(ROOT) else doc}:{number}: {path}"
         for doc in docs
@@ -64,19 +61,10 @@ def missing_modules(docs: list[Path]) -> list[str]:
 
 
 def feature_readmes() -> list[Path]:
-    """Each feature's and page's README: their opening paragraphs and sections list the folder's own modules."""
     return sorted([*ROOT.glob("backend/*/README.md"), *ROOT.glob("page/pages/*/README.md")])
 
 
 def missing_local_modules(docs: list[Path]) -> list[str]:
-    """``doc:line: name`` for each relative source name in ``docs`` not found beside the README.
-
-    A name resolves against the README's folder, or a folder its section's heading names in backticks (`attract/`),
-    or the repository root (a file in another folder, such as the engine's).
-    "Adding ..." sections name what a scaffold would write, so they are skipped; so are repository-root paths (the
-    MODULE check covers them), tests (`test_*.py`, `*.test.mjs`, `tests/...`) and placeholders, which LOCAL never
-    matches (`<`, `*`).
-    """
     missing = []
     for doc in docs:
         heading = ""
@@ -172,7 +160,7 @@ class DocPathTests(unittest.TestCase):
             "or remove the reference",
         )
 
-    def test_a_missing_path_is_found_and_a_pattern_is_not(self):  # the scans' own behaviour, on a fixed text
+    def test_a_missing_path_is_found_and_a_pattern_is_not(self):
         text = "See `tests/repo/test_doc_pointers.py`, `tests/repo/test_nope.py`. Pattern: tests/backend/<feature>/."
         self.assertEqual(named_paths(text), [(1, "tests/repo/test_doc_pointers.py"), (1, "tests/repo/test_nope.py")])
         self.assertFalse((ROOT / "tests/repo/test_nope.py").exists())

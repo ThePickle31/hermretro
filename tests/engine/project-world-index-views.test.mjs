@@ -1,8 +1,5 @@
-// engine/src/world/project-world-index.js: everything the world index answers, after it reads the crafted project
-// (crafted-project.mjs) and after each kind of change it takes in: an actor edited in place (moved, its prefab cleared, a sprite given), a file no resource reads,
-// an actor added, a trigger removed, a scene edited, a plugin edited, a scene folder added and a full rescan. Each answer
-// is compared with its expected copy in tests/engine/project-world-index-views/ (expected.mjs). The watcher never fires
-// here: each change is reported as a tool reports what it wrote, so every step is the same on every system.
+// The watcher never fires here: each change is reported as a tool reports what it wrote, so every step is the same on
+// every system.
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { readdir, readFile, realpath, rm } from "node:fs/promises";

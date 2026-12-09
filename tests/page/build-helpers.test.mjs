@@ -1,6 +1,3 @@
-// The Build chat's helpers (Hermes's delegate_task sub-agents) as state: page/pages/build/chat/helpers.js, the reducer
-// and history around them, and page/pages/build/transcript/helpers/helper-groups.js. Run alone:
-// node tests/page/build-helpers.test.mjs
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { registerAliases } from './aliases.mjs'

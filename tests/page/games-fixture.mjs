@@ -1,15 +1,6 @@
-// The shared starting state of the Games and Emulator scenarios (page-games, page-emulator,
-// page-emulator-side .test.mjs): the studio left as the studio-profile scenarios leave it, a library of four games
-// fed by the games RPC, the studio page mounted and everything checked again from Setup. Each file navigates to its own page from here.
-//   const { games, now2, studio } = await gamesStudio(helpers)   // helpers: what runScenario hands the scenario
-// Comet Drift and Old Orbit carry a `card` in the real shape (.agents/skills/hermretro-dev-architecture/references/contract.md, "The game object";
-// game_card.public()): Comet Drift's is complete with genres and controls, Old Orbit's is still missing its cover.
-// The RPC order (Comet Drift, Robo Run, Ace Arena, Old Orbit), the most recently built order (Comet Drift, Old Orbit,
-// then the unbuilt ones) and A-Z (Ace Arena first) all differ, so a test can tell which order a page uses: find a
-// game's card by its title, not its position.
+// The shared starting state of the Games and Emulator scenarios. The RPC order, the most recently built order and
+// A-Z all differ, so a test finds a game's card by its title, not its position.
 
-/** The four library games the scenarios use (Comet Drift ready with a chat and a full card, Robo Run failed with no
- *  card, Ace Arena never built, Old Orbit older with an unfinished card). */
 export function libraryGames(now2) {
   return [
     { id: 'aaa111aaa111', title: 'Comet Drift', source: true, projectRoot: '/home/u/ChromaticGames/CometDrift', kind: 'gbstudio', state: 'ready',
@@ -31,7 +22,6 @@ export function libraryGames(now2) {
   ]
 }
 
-/** Set the scenario up, mount the studio page and check everything again from Setup; returns { games, now2, studio }. */
 export async function gamesStudio({ scenario, page, mount, click, tab, answered, doctor, installAnswer, complete }) {
   // Where the studio-profile scenarios leave the app: the active profile has the plugin but is not the studio,
   // a hermretro route is known, and the profile RPCs still answer (checking everything again below forgets the route).
@@ -43,7 +33,6 @@ export async function gamesStudio({ scenario, page, mount, click, tab, answered,
   scenario.byMethod['plugin.hermretro.studio_profile'] = { ok: false, code: 'NAME_TAKEN', error: 'A profile named hermretro already exists and was not made by hermretro.' }
   scenario.install = installAnswer({ state: 'idle' })
 
-  // Games and the Emulator, fed by the games / player RPCs (.agents/skills/hermretro-dev-page/references/player.md).
   scenario.status = answered({ ...complete, hardware_enabled: false }); scenario.doctor = answered(doctor([]))
   scenario.storage = {}
   const now2 = Math.round(Date.now() / 1000)

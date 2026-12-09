@@ -1,8 +1,3 @@
-// engine/src/device/native-device-capture.js: the session's loopback view and the same view served by the emulator's
-// listener (servePreview), with a stand-in for the native helper (native-capture-helper.mjs). The view answers only
-// same-origin requests on its own host and token, and a control only as exact local JSON for the current session; the
-// page, its scripts and the device artwork are served, and a control posted to it is the service's. Each scenario's
-// answers are compared with their expected copy in tests/engine/native-capture-routes/ (expected.mjs).
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import path from "node:path";

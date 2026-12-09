@@ -1,7 +1,3 @@
-"""The committed event catalog (engine/src/events/gb-studio-events.json) is complete and its examples
-work, and every recipe in the authoring skill's event cookbook fits it. Whether the recipes build is checked by the
-acceptance run (C3), which has the toolchain."""
-
 import json
 import re
 import unittest
@@ -14,12 +10,10 @@ CALL_BINDING = re.compile(r"^\$(?:actor|variable)\[[^\]]+\]\$$")
 
 
 def example_events(entry: dict) -> list[dict]:
-    """An entry's example as a list: one event, or the events it works with."""
     return entry["example"] if isinstance(entry["example"], list) else [entry["example"]]
 
 
 def recipe_lists(*pages: str) -> list[list[dict]]:
-    """The JSON event lists on the given authoring pages."""
     return [
         json.loads(recipe)
         for page in pages

@@ -89,7 +89,6 @@ export function recordingMedia(t, browser) {
         }, 0);
       }, 0);
     }
-    /** The browser failing the recording. */
     fail() {
       this.onerror?.(new window.Event("error"));
     }
@@ -117,7 +116,6 @@ export function recordingMedia(t, browser) {
       },
     };
   };
-  /** The newest recorder, once the control has made it. */
   media.recorder = () => media.recorders.at(-1);
   /** Each recorder stopped has delivered its stop event, and the tasks the control's answers to them queue have run. */
   media.settle = async () => {

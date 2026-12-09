@@ -1,5 +1,3 @@
-// The page's pixel font (.agents/skills/hermretro-dev-testing/references/testing.md): the glyph file in
-// page/shared/styles/, the TrueType font tools/bundle/pixel-font.mjs makes of it, and the headings that use it.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'

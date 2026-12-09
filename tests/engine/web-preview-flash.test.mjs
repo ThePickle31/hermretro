@@ -1,8 +1,5 @@
-// engine/src/preview/web-preview-flash.js: the server half of Install on Chromatic in the preview page, asked as the
-// page asks it (a POST to the preview's codex-device route, web-preview-routes.js) with the generation the page was
-// served. The device service behind it is the real one with a stand-in for the vendor tool (its `execute` option, as
-// in chromatic-service.test.mjs), which records the command lines it is handed: no device or vendor binary is touched,
-// and what the stand-in was asked to run is what would have reached a cartridge.
+// The device service behind it is the real one with a stand-in for the vendor tool (its `execute` option), which
+// records the command lines it is handed: no device or vendor binary is touched.
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { cp, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";

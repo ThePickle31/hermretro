@@ -1,4 +1,3 @@
-// Build transcript, a turn's trace, result cards, reply pictures, suggestions and @ mentions.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

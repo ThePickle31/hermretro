@@ -1,5 +1,4 @@
-// engine/src/platform.js: containment and path safety by each system's own rules, Windows' included (the engine
-// keeps its Windows support), whatever system the test runs on.
+// Each system's own rules, Windows' included, whatever system the test runs on.
 import assert from "node:assert/strict";
 import test from "node:test";
 

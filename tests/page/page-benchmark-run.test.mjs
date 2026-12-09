@@ -1,6 +1,3 @@
-// The Benchmark page's Run and Stop: what a start sends, the batch it opens with where each model is, a start that
-// failed asked again under the same request id, a batch found running on load or by its event, and nothing to run
-// without text and a model.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

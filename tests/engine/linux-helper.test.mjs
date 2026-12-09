@@ -1,7 +1,3 @@
-// The Linux capture helper (engine/src/device-capture/linux-helper.js) through its test seam, its video nodes and
-// FFmpeg played by linux-helper-stand-in.mjs. Each scenario's requests, answers and events, the processes it launched,
-// the descriptors it opened and the files it left are compared with an expected copy (expected.mjs), with what changes
-// from run to run (ids, times, durations, the session's folder) normalized.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtemp, readFile, readdir, realpath, rm, stat } from "node:fs/promises";
@@ -28,7 +24,6 @@ const SECOND_CAPTURE = "00000000-0000-4000-8000-0000000000c2";
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 const TIME = /\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g;
 
-/** An error as what a caller can read of it. */
 const described = (error) => ({
   message: error.message,
   ...(error.code === undefined ? {} : { code: error.code }),
@@ -57,7 +52,6 @@ async function session(t, options) {
     device.io,
   );
   t.after(() => helper.close().catch(() => {}));
-  /** Sends `action` and writes it and its answer (or error) in the transcript. */
   const call = async (action, fields) => {
     if (fields !== undefined) requested.add(fields);
     transcript.push({ request: action, ...(fields === undefined ? {} : { fields }) });

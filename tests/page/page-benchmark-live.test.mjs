@@ -1,6 +1,4 @@
-// The Benchmark page while a run works: its cartridge's cost so far, and in the run its numbers so far beside its
-// chat, read from Hermes's stored transcript (never attached) and drawn as the Build chat draws its work, then read
-// again from where it left off.
+// The Benchmark page while a run works: its chat is read from Hermes's stored transcript, never attached.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

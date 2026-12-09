@@ -1,9 +1,3 @@
-"""tests/support.py's isolated_home gives each test a runtime folder of its own, whatever the temp base or the
-developer's shell says.
-
-Run alone: python -m unittest tests.repo.test_support
-"""
-
 import os
 import tempfile
 import unittest
@@ -27,7 +21,6 @@ class IsolatedRuntime(unittest.TestCase):
         return runtime
 
     def run_inner(self, body) -> None:
-        """Run ``body`` inside a throwaway TestCase's isolated_home, then its cleanups."""
 
         class Inner(unittest.TestCase):
             def runTest(self):

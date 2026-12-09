@@ -1,5 +1,3 @@
-// The Build page: New Game, the streamed conversation, questions and approvals, the games menu,
-// binding a game to its conversation, an older backend, and a resumed conversation with its art and build card.
 import assert from 'node:assert/strict'
 
 import { frogJumpMessages, frogPost, frogSprite, lamplight } from './frog-post-fixture.mjs'

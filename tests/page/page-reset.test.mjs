@@ -1,5 +1,3 @@
-// Factory Reset in Settings → Plugins → hermretro covers keep choices, confirmation, step order, summary and restart.
-// It protects games during builds and keeps the studio profile while hermretro is installed there.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import path from 'node:path'

@@ -83,7 +83,7 @@ def manifest_list(manifest: str, key: str) -> list[str]:
     items = []
     for line in manifest[found.end() :].splitlines():
         if line and not line.startswith(" "):
-            break  # the next top-level key
+            break
         if line.strip():
             if not re.fullmatch(r"  - \w+", line):
                 raise AssertionError(f"plugin.yaml {key}: {line.strip()!r} is not a plain `  - name` item")

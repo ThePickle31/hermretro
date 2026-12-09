@@ -1,6 +1,5 @@
-// engine/src/tool-domains/emulator.js: emulator_replay with finishRecording stops the replay's recording with the
-// verdict's outcome and its problems, joined, as the reason: cut to the bound, and never through a character. The tool
-// is registered on a stand-in server, its emulator a stand-in whose replay ends in a scene the expectation does not name.
+// The tool is registered on a stand-in server, its emulator a stand-in whose replay ends in a scene the expectation
+// does not name.
 import assert from "node:assert/strict";
 import test from "node:test";
 

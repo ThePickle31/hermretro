@@ -1,7 +1,3 @@
-"""Replacing a compiled CLI: setup keeps the old one until its replacement is ready. (What the engine kept from the old
-compiler, a cached web export and the native ROM receipt, is not reused with the new one:
-tests/engine/web-build.test.mjs.)"""
-
 import json
 import shutil
 import subprocess

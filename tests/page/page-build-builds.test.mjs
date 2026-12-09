@@ -1,4 +1,3 @@
-// Build history keeps every turn in the conversation, replays captured frames, and offers exact or dated restores.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

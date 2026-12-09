@@ -1,4 +1,3 @@
-// Fresh library and gateway fixtures for the Build and Games scenarios.
 export const frogPost = (overrides = {}) => ({
   id: 'fff666fff666', title: 'Frog Post', source: true, projectRoot: '/home/u/games/FrogPost', kind: 'gbstudio', state: 'ready',
   rom: null, webExport: true, thumb: null, chat: null, error: null, ...overrides
