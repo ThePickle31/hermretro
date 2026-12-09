@@ -6,7 +6,7 @@ import unittest
 from unittest import mock
 
 from backend.library import jobs
-from backend.library.installs import InstallError
+from backend.library.install.installs import InstallError
 
 PROFILE = contextvars.ContextVar("profile", default="none")
 

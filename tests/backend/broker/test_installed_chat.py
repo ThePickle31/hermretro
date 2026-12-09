@@ -12,7 +12,8 @@ from backend.broker.broker import HARDWARE, Denied
 from backend.broker.installed import ROM_ONLY_TOOLS
 from backend.broker.lane import canonical_hash
 from backend.hermes import host
-from backend.library import game_card, install_build, layout, release
+from backend.library import game_card, layout, release
+from backend.library.install import install_build
 from backend.system import paths
 from tests.backend.broker.bare import EngineStub, bare_broker
 from tests.support import isolated_home, make_installed_game, make_library_game, make_rom

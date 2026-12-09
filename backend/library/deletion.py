@@ -15,9 +15,10 @@ from pathlib import Path
 from ..system import trash
 from ..system.capture_lock import capture_changes
 from ..system.capture_staging import cancel_copies, directory_identity
-from . import delete_chats, delete_records, install_previous, install_stage, layout, ownership, play, release
-from .install_locks import games_lock
-from .install_swap import reserve
+from . import delete_chats, delete_records, layout, ownership, play, release
+from .install import install_previous, install_stage
+from .install.install_locks import games_lock
+from .install.install_swap import reserve
 
 PARTS = ("game", "source", "everything")
 REASONS = {

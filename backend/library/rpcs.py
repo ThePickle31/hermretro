@@ -11,7 +11,7 @@ from ..system import paths
 from . import games as library
 from . import delete_rpcs as _delete_rpcs_mod
 from . import device_rpcs as _device_rpcs_mod
-from . import install_rpcs as _install_rpcs_mod
+from .install import install_rpcs as _install_rpcs_mod
 from . import direct_play, game_card, jobs, ownership, play, shelf, shelf_reads
 from .thumbnails import read_thumbnail
 
@@ -189,7 +189,7 @@ def rpc_games(ctx):
     return games
 
 
-# Downloaded games (install_rpcs.py): studio profile only.
+# Downloaded games (install/install_rpcs.py): studio profile only.
 @rpc("game_inspect")
 def rpc_game_inspect(ctx):
     return _install_rpcs_mod.rpc_game_inspect(ctx)
