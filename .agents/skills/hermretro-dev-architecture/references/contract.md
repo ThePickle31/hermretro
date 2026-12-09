@@ -232,8 +232,8 @@ Gives the studio profile a Claude login of its own: Claude Code's browser sign-i
 into `<studio profile>/claude`, then selects that folder as its `claude_config_dir`. Needed on macOS when the
 installing profile uses Claude Code's default login, whose Keychain entry a second profile cannot reach
 (`backend/setup/claude_login.py`). Waits up to ten minutes for the browser. Returns `{ ok, claude_login }` or
-`{ ok: false, code, error }` with `code` one of `NOT_CREATED`, `CLAUDE_NOT_FOUND`, `SIGN_IN_TIMEOUT`, `SIGN_IN_FAILED`,
-`HERMES_COMMAND_FAILED`.
+`{ ok: false, code?, error }` with `code` one of `NOT_CREATED`, `CLAUDE_NOT_FOUND`, `SIGN_IN_TIMEOUT`, `SIGN_IN_FAILED`,
+`HERMES_COMMAND_FAILED`, and none for a failure it did not expect.
 
 ### `install` — params `{ action, admission?, run_id?, retire_legacy? }`
 
