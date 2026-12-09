@@ -1,6 +1,4 @@
-// The annotate overlay laid over the game canvas: a light veil, the box under the pointer with a
-// label naming it, every marked object numbered, and a "Frozen" tag. Positions are kept as fractions
-// of the canvas, so the overlay follows the canvas when the frame is resized.
+// Positions are kept as fractions of the canvas, so the overlay follows the canvas when the frame is resized.
 import { targetLabel } from '#shared/player/targets.js'
 
 const element = (className, text) => {
@@ -15,7 +13,6 @@ const element = (className, text) => {
   return node
 }
 
-/** Fractions of `bounds` covered by a viewport rectangle from the engine's hit test. */
 export function boxIn(rect, bounds) {
   return {
     x: (rect.x - bounds.left) / bounds.width,

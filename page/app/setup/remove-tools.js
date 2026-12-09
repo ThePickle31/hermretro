@@ -1,4 +1,3 @@
-// Setup: delete the downloaded tools (about 2.4 GB). Games stay; setup can install them again.
 import { Button, host, jsx, jsxs, useQueryClient, useState } from '#sdk'
 import { callBackend, describeRequestError, DOCTOR_QUERY } from '#app/backend.js'
 import { formatBytes } from '#app/format.js'

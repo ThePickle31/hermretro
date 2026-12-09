@@ -1,12 +1,9 @@
-// The owner's rating of a run: one to five stars, kept with the run (`benchmark_rate`). The star already chosen,
-// pressed again, takes the rating away.
 import { jsx, jsxs } from '#sdk'
 import { RPC_BENCHMARK_RATE } from '#app/rpc.js'
 import { useStoreChange } from './use-store-change.js'
 
 const STARS = [1, 2, 3, 4, 5]
 
-/** `run` is a run of the batch `batch` (its id); `refresh` reads the batch again once the rating is kept. */
 export function Stars({ target, store, batch, run, label, refresh, reread }) {
   const change = useStoreChange({ call: target.call, store, reread })
   const rate = async stars => {

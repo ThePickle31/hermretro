@@ -1,6 +1,3 @@
-// Annotate in the inline player. The frame does the engine work and reports the marked objects; this
-// hook keeps the user's note per mark and turns "Add to message" into composer attachments: one chip
-// per object with its close-up, and the hardware details sent with the message.
 import { host, useCallback, useEffect, useState } from '#sdk'
 import { attachToBuild } from '#pages/build/composer/composer.js'
 import { saveCapture } from '#app/player/capture.js'
@@ -29,14 +26,12 @@ export function useAnnotate(bridge) {
   }
 }
 
-/** "at 84, 36 · 16 × 16" on the 160 × 144 screen. */
 export function markPosition(metadata) {
   const rect = targetRect(metadata)
 
   return rect ? `at ${rect.x}, ${rect.y} \u00b7 ${rect.w} \u00d7 ${rect.h}` : ''
 }
 
-/** What HermRetro is told about one mark, besides the user's note. */
 function markDetail(mark, framePath, build) {
   const changed = (mark.colors ?? []).some((color, index) => color !== mark.original?.[index])
   const parts = [
@@ -49,7 +44,6 @@ function markDetail(mark, framePath, build) {
   return parts.filter(Boolean).join(' ')
 }
 
-/** Done: take the marks from the frame, save the frame, and put chips and numbered notes in the composer. */
 export async function sendMarks({ bridge, game, stored, build, notes, canUseBackend, sameFrame, defer }) {
   if (!canUseBackend()) return
   const taken = await bridge.takeMarks()

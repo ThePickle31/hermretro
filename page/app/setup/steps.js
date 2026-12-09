@@ -1,4 +1,3 @@
-// The setup steps and their state, derived from the backend's status and doctor answers.
 import { useState } from '#sdk'
 
 function nodeState(node) {
@@ -12,8 +11,7 @@ function nodeState(node) {
   return { ok, required, version: node.found ? node.version : null }
 }
 
-// One step per page. The page shown is always the first step that is not complete
-// yet, so finishing a step (detected from the backend) moves the page on by itself.
+// The page shown is always the first step that is not complete yet, so finishing a step moves the page on by itself.
 export const HARDWARE_STEPS = ['firmware', 'devmode', 'devicecli', 'hardware']
 // Node.js is not a step: Hermes installs its own, which the backend finds. A missing one blocks the
 // toolchain step instead.

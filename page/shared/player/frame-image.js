@@ -1,4 +1,3 @@
-// A frame from the player, shrunk to a thumbnail.
 /** Draw a frame at the Game Boy's own size, so a title screen stays small (the RPC takes ≤ 64 KB). */
 export function shrinkFrame(dataUrl) {
   return new Promise(resolve => {

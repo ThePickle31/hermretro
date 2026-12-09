@@ -1,4 +1,3 @@
-// One model's run in full: what it came to, what it spent, the tools it used and what Hermes said when it failed.
 import { Button, jsx, jsxs, useQueryClient } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK_KEEP } from '#app/rpc.js'
@@ -52,9 +51,6 @@ function Facts({ numbers, seconds }) {
   })
 }
 
-/** `run` is one run of a `benchmark_run` answer's `batch`; `onPlay(folder)` opens its game in the player; `refresh`
- *  reads the batch again. While it runs its numbers are the ones so far (`live`), read again with the batch, and its
- *  chat is under them. */
 export function RunView({ target, store, batch, run, label, catalog, marks, onBack, onPlay, refresh, reread }) {
   const queryClient = useQueryClient()
   const change = useStoreChange({ call: target.call, store, reread })

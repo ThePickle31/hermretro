@@ -1,8 +1,4 @@
-// Delete, from a game's card menu: what each choice removes is the backend's (game_delete, backend/library/
-// deletion.py), everything to the system trash. The dialog asks `Delete <title>?` with the game's choices (Delete; for
-// a game downloaded with its source Game, Source and Both), each one that cannot run disabled with its short reason,
-// and Cancel. A choice starts the delete as a job (install/use-jobs.js), which the card shows as `Deleting…`; its
-// failure is told once. It is sent with the plan's `revision`, so a game that changed since is refused.
+// A choice is sent with the plan's `revision`, so a game that changed since is refused.
 import { atom, Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, host, jsx, jsxs, useValue } from '#sdk'
 import { callStudioOnly, studioError } from '#app/backend.js'
 import { RPC_GAME_DELETE } from '#app/rpc.js'
@@ -19,7 +15,6 @@ const REASONS = {
   NO_CHECKED_ROM: 'Its checked ROM is gone'
 }
 
-/** Open the Delete dialog for `game`: its plan is read first. */
 export async function askDelete(game) {
   const state = { game, plan: null }
 

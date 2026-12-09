@@ -1,14 +1,11 @@
-// The Downloaded heading's link field: paste a game's link and read what it holds (game_inspect). Reading clones the
-// game (up to minutes on a slow link), so the request waits up to 11 minutes, and only the answer to the latest
-// press of Read, for the link still in the field, is kept; changing the field to another link drops it.
+// Reading clones the game (up to minutes on a slow link), so the request waits up to 11 minutes, and only the answer
+// to the latest press of Read, for the link still in the field, is kept.
 import { Button, jsx, jsxs, useRef, useState } from '#sdk'
 import { callStudioOnly, studioError } from '#app/backend.js'
 import { RPC_GAME_INSPECT } from '#app/rpc.js'
 
 const READ_TIMEOUT_MS = 660_000
 
-/** The field, Read, and what was read: `review` is `{ link, answer }` or `{ link, error }` for the link in the field,
- *  or null; `reading` the link being read now, or null. */
 export function useLinkReview() {
   const [link, setLink] = useState('')
   const [reading, setReading] = useState(null)

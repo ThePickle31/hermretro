@@ -1,4 +1,3 @@
-// ModRetro's real player in a sandboxed frame, and what is shown when it cannot run.
 import { Button, Codicon, jsx, jsxs, SandboxedFrame, useEffect, useState } from '#sdk'
 import { describeRequestError, studioError } from '#app/backend.js'
 import { chatless, openGameChat } from '#app/chat-insert.js'
@@ -8,8 +7,7 @@ import { AsyncButton } from '#shared/ui/page.js'
 import { Lede } from '#shared/ui/text.js'
 import { Working } from '#shared/ui/working.js'
 
-/** The ROM the player would load now: the web export's (the last build's own bytes, unless the project has
- *  batteryless saves on), else the last build for a backend that predates `web`. */
+/** The last build's ROM for a backend that predates `web`. */
 export function playableSha(game) {
   return game?.web === undefined ? game?.rom?.sha256 ?? null : game.web?.sha256 ?? null
 }
@@ -29,7 +27,6 @@ export function playableUpdate(game, player) {
   return loaded && candidate !== loaded && !sameOrOlderExport ? candidate : null
 }
 
-/** Why the player RPC failed, worded for the person looking at the page; null while it has not. */
 function playerFailure(game, player) {
   if (player?.isError) {
     return describeRequestError(player.error).notLoaded
@@ -62,11 +59,8 @@ function Starting({ game }) {
   return jsx('div', { className: 'cs-rp-msg cs-rp-starting', children: jsx(Working, { children: `Starting the player for ${game.title}…` }) })
 }
 
-// How long a frame that never reports its player may stay unseen.
 const UNSEEN_MS = 8_000
 
-/** Whether the frame of `frameKey` is shown: from when its document reports `ready`, or after UNSEEN_MS without a
- *  report. A new document in the same frame (`ready` drops) starts unseen again. */
 function useFrameShown(frameKey, ready) {
   const [late, setLate] = useState(null)
 
@@ -85,9 +79,6 @@ function useFrameShown(frameKey, ready) {
   return ready || (frameKey !== null && late === frameKey)
 }
 
-/** `query` (e.g. `view=screen&color=hermes-midnight`) is added to the player's URL when the frame loads. The frame
- *  stays unseen behind the starting line until `ready` (the bridge's `frame.ready`), then fades in. `over` lies over
- *  the foot of the stage. */
 export function PlayerStage({ game, gameError, player, visible, ready = false, frameRef, stageRef, frameKey, onLoad, ctx, query = '', over = null }) {
   const shown = useFrameShown(frameKey ?? null, ready)
   let inner = null
@@ -125,7 +116,6 @@ export function PlayerStage({ game, gameError, player, visible, ready = false, f
   return jsxs('div', { 'aria-hidden': visible ? undefined : true, className: visible ? 'cs-rp-stage' : 'cs-rp-stage off', 'data-shown': shown || undefined, ref: stageRef, children: [inner, over] })
 }
 
-/** Where the live player is, shown by the surface that does not have it. */
 export function PlayerAway({ where, onBring }) {
   return jsx('div', {
     className: 'cs-rp-stage',

@@ -1,7 +1,6 @@
 import { MONO } from '#shared/styles/tokens.js'
 
 export const DEVICE_CSS = `
-/* games: My games, and the Install on Chromatic and Delete dialogs (device/, delete/) */
 .cs-mine { display: flex; flex-direction: column; gap: 14px; }
 .cs-sr { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 .cs-flash .cs-col { gap: 10px; }

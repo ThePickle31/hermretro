@@ -1,4 +1,3 @@
-// One model's cartridge on the Benchmark page: its game's cover once its run has ended, else where the run is.
 import { jsx, jsxs, useQuery } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK_COVER } from '#app/rpc.js'
@@ -6,7 +5,7 @@ import { modelName, ProviderMark } from '#pages/build/index.js'
 import { CartridgeButton } from '#pages/games/index.js'
 import { STATES } from './numbers.js'
 
-/** A run's cover (`benchmark_cover`), kept once read: an ended run's files no longer change. */
+/** Kept once read: an ended run's files no longer change. */
 export function useCover({ target, store, batch, folder, enabled }) {
   const cover = useQuery({
     enabled,
@@ -57,8 +56,6 @@ export function RunCart({ target, store, batch, run, label, onClick }) {
   })
 }
 
-/** The run's name in its batch (`runLabels`) with its provider under it. `catalog` names the providers Hermes lists
- *  now (catalog.js). */
 export function RunName({ run, label, catalog, marks }) {
   const provider = catalog.providers.find(item => item.slug === run.provider)
 

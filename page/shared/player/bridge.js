@@ -1,7 +1,3 @@
-// The page's side of the player frame protocol (messages in ./protocol.js, contract in
-// .agents/skills/hermretro-dev-page/references/player.md "Page ↔ frame messages"). In: focus, snaps, the player's state, marks while
-// annotating, notes from the in-frame note card, logs. Out: keys, snap requests, hold/release, the app's
-// colours, and the inline player's commands. Everything the frame sends is checked (./frame-values.js) before use.
 import { useCallback, useEffect, useRef, useState } from '#sdk'
 import { backgroundOf } from '#shared/ui/background.js'
 import { cleanImage, cleanMarks, cleanNote } from './frame-values.js'
@@ -46,13 +42,8 @@ export function forwardsGameKey(event) {
   return !event.key.startsWith('Arrow') || !target?.closest?.(ARROW_GROUP)
 }
 
-/**
- * `scopeRef`: when set (the page is shared with the chat), keys reach the game only after the user last
- * clicked inside that element, so arrows and Enter in the chat stay the chat's.
- * `frameKey`: changes whenever a new frame loads (or the frame goes away); the player's state starts over.
- * Returns { focused, frame, marks, snap, send, press, takeMarks }; `frame` is the player's state with
- * `press` attached, for the bar. `frame.ready` is true once the frame of this `frameKey` has drawn its player.
- */
+/** `scopeRef`: when set (the page is shared with the chat), keys reach the game only after the user last clicked
+ *  inside that element, so arrows and Enter in the chat stay the chat's. */
 export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, scopeRef = null, frameKey = null }) {
   const [focused, setFocused] = useState(false)
   const [state, setState] = useState(IDLE)
@@ -134,7 +125,6 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
     }
   }, [])
 
-  /** Send `type` with a fresh id and resolve with the frame's reply, or `fallback` after `wait` ms. */
   const ask = useCallback(
     (type, fallback, wait = REPLY_MS) =>
       new Promise(resolve => {

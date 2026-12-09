@@ -1,4 +1,3 @@
-// A reply's text and the images it delivered.
 import { jsx, jsxs, memo, MessageTextContent, useId } from '#sdk'
 import { useAssetPreview } from '#pages/build/assets/cache.js'
 import { SheetFrame } from '#pages/build/assets/images.js'
@@ -8,7 +7,6 @@ import { assetKind } from './step-words.js'
 // A line that is only `MEDIA:<image>` (the path may hold spaces, or sit in quotes or backticks).
 const MEDIA_IMAGE_LINE = /^[ \t]*MEDIA:[ \t]*([`"']?)(.+?\.(?:png|gif|jpe?g|webp))\1[ \t]*$/gim
 
-/** A reply split around its image `MEDIA:` lines: text for the app's markdown, images for the page. */
 function replySegments(text, root) {
   const segments = []
   let from = 0
@@ -31,8 +29,7 @@ function replySegments(text, root) {
   return segments.filter(segment => segment.type === 'image' || segment.text.trim())
 }
 
-/** The images a turn's replies delivered, as viewer assets (a reply's time versions the file: a later
- *  turn that rewrote cover.png fetches it again). */
+/** A reply's time versions the file: a later turn that rewrote cover.png fetches it again. */
 export function replyAssets(items, root) {
   return items.flatMap(item =>
     replySegments(item.text, root)
@@ -41,10 +38,8 @@ export function replyAssets(items, root) {
   )
 }
 
-/** A picture the reply delivered, as a small card (the reply stays words; the Assets panel and the
- *  viewer show pictures big): a click opens the asset viewer. Another game's picture stays an inert line (the app
- *  would read the file itself); anything else the backend will not give (outside the games) stays the app's own
- *  MEDIA rendering. */
+/** Another game's picture stays an inert line (the app would read the file itself); anything else the backend will not
+ *  give (outside the games) stays the app's own MEDIA rendering. */
 function ReplyImage({ asset, line, onOpen, featured }) {
   const id = useId()
   const { state, code, asset: loaded } = useAssetPreview(asset.path, asset.version)
@@ -89,7 +84,6 @@ export const AgentText = memo(
     const segments = replySegments(item.text, root)
     const media = replyAssets([item], root)
 
-    // Pictures next to each other sit in one row of small cards.
     const blocks = []
 
     segments.forEach((segment, index) => {

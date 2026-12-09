@@ -1,11 +1,9 @@
-// The Build header: where the game stands, and its builds.
 import { Button, Codicon, jsx, jsxs, Tip, useEffect, useRef, useState } from '#sdk'
 import { AGENT } from '#app/ids.js'
 import { timeOfDay } from '#shared/ui/time.js'
 import { Elapsed } from '#shared/ui/elapsed.js'
 import { requestBuildSnapshots, snapshotFor } from './build-snapshots.js'
 
-/** One pill beside the title: working, the build you would play, edits since it, or a failed build. */
 export function BuildPill({ builds, chat, game }) {
   const last = builds[builds.length - 1] ?? null
   const good = [...builds].reverse().find(build => build.state === 'built') ?? null
@@ -47,7 +45,6 @@ export function BuildPill({ builds, chat, game }) {
 
 const snapshotDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
 
-/** Builds ▾: numbered builds, unmatched legacy snapshots and before-restore backups. */
 export function BuildsMenu({ builds, busy, game, stored, onShow, onRestore }) {
   const [open, setOpen] = useState(false)
   const [snapshots, setSnapshots] = useState(null)

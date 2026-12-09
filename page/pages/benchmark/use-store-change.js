@@ -1,9 +1,5 @@
-// A change the owner asks of the benchmark's store by a click (saving or deleting a prompt or a lineup): one at a
-// time, with the reason under the box when the store refuses it.
 import { useState } from '#sdk'
 
-/** `{ busy, problem, forget, ask }`: `ask(method, params)` resolves to the store's answer when it kept the change,
- *  else null with `problem` set; a store that is no longer this one is read again (`reread`). */
 export function useStoreChange({ call, store, reread }) {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState(null)

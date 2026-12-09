@@ -1,11 +1,9 @@
-// How big the inline player draws the game: always a whole-number multiple of the Game Boy screen,
-// so every game pixel is the same number of screen pixels. Pure; no React.
+// Always a whole-number multiple of the Game Boy screen, so every game pixel is the same number of screen pixels.
 import { DEVICE_RATIO, DEVICE_SCREEN_SHARE, SCREEN_H, SCREEN_W } from '#shared/player/protocol.js'
 
-/** The scale choices in the bar. `fit` is the largest whole step that fits. */
+/** `fit` is the largest whole step that fits. */
 export const SCALES = Object.freeze(['fit', 2, 3, 4])
 
-/** Frame size for the bare screen at scale `step`. */
 const screenAt = step => ({ width: SCREEN_W * step, height: SCREEN_H * step })
 
 /** Frame size for the handheld whose screen is `step` × the Game Boy's. Not rounded: the handheld art
@@ -16,7 +14,7 @@ const deviceAt = step => {
   return { width, height: width / DEVICE_RATIO }
 }
 
-/** The largest whole step whose size fits `box`; 1 when even that does not fit (the stage scrolls). */
+/** 1 when even that does not fit: the stage scrolls. */
 function largestStep(sizeAt, box) {
   let step = 1
 
@@ -33,11 +31,6 @@ function largestStep(sizeAt, box) {
   return step
 }
 
-/**
- * The frame size and scale for `view` ('screen' | 'device') in `box` ({ width, height }).
- * `scale` is a SCALES entry; a fixed step larger than what fits falls back to the largest that does.
- * Returns { width, height, step, fits } where `fits` lists the fixed steps that fit (for the bar).
- */
 export function playerSize(view, scale, box) {
   const sizeAt = view === 'device' ? deviceAt : screenAt
   const most = largestStep(sizeAt, box)

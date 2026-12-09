@@ -1,8 +1,6 @@
-// One sprite frame on a canvas.
 import { jsx, useLayoutEffect, useRef } from '#sdk'
 import { drawSpriteFrame, paintSheet } from '#pages/build/assets/sprite.js'
 
-/** One sprite frame, big, painted with the game's palette (and the previous frame faintly under it). */
 export function SpriteFrameCanvas({ image, sprite, tiles, flip, scale, colors, under = null }) {
   const ref = useRef(null)
   const width = sprite?.canvasWidth ?? 16

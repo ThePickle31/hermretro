@@ -1,6 +1,5 @@
-// The two skies: day (light theme) and night (dark theme). Each palette gives the tiles' colours and the inks each
-// sprite's letters map to (art.js, art-enemies.js); the Nous Girl stays black and white in both, with a white
-// outline on the night sky so she never disappears into it.
+// The Nous Girl stays black and white in both skies, with a white outline on the night sky so she never disappears
+// into it.
 
 const GOLD = { K: '#5a3214', Y: '#f7c548', W: '#fff6c0', y: '#c08a1e' }
 

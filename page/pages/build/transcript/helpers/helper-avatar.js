@@ -1,4 +1,3 @@
-// A helper's face: its provider's logo (helper-provider.js), else a robot, with a dot for its status (working pulses).
 import { Codicon, jsx, jsxs } from '#sdk'
 import { providerLogo } from '#shared/art/providers/index.js'
 import { ProviderMark } from '#pages/build/composer/provider-logo.js'

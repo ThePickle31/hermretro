@@ -1,5 +1,3 @@
-// The page: which screen is shown, and the data every screen shares (`shell`, handed to each page's Page).
-// The pages themselves come from the registry (app/registry.js, page/pages/index.js).
 import {
   Button,
   Codicon,
@@ -108,10 +106,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   if (running) {
     currentRouting().ambientStudio = !viaProfile && Boolean(status.data.profile?.is_studio)
   }
-  // The pages and tabs the feature flags that are on show (app/flags.js). A page they hide is never on screen: the
-  // remembered page opens the first one instead (and stays remembered for its flag), and go() to it does nothing.
-  // The flags come from the last answer fetched (the cached one at first): one replayed from another chat's cache while
-  // it refetches may be old.
+  // The flags come from the last answer fetched: one replayed from another chat's cache while it refetches may be old.
   const fetchedFlags = useRef(null)
   if (fetchedFlags.current === null || (status.data && !status.isFetching)) {
     fetchedFlags.current = flagsOn(status.data)
@@ -164,7 +159,6 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
     asked.fetching = Boolean(doctor.isFetching)
   }, [doctor.isFetching])
 
-  // A chat's install ended: read the tools again, once.
   useEffect(() => {
     const wasElsewhere = lastElsewhere.current
 
@@ -221,7 +215,6 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
       // remembered for this visit only
     }
   }
-  // A game's chat opens here, on Build, while the page is mounted (openGameChat).
   const goRef = useRef(go)
   goRef.current = go
   useEffect(() => lendGo((id, selection) => goRef.current(id, selection)), [])
@@ -240,7 +233,6 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
     host.navigate(AGENT_SETTINGS_HREF)
   }
 
-  // ── games and the player ──
   const { liveOwner, pageLive, frameRef, buildFrame, playerTarget, gamesProfile, metadataScope, readMetadata, retainingEmulator, retainingBuild, actionsReady, canUseBackend, canHandoff, canMovePlayer } =
     usePlayerContinuity({ backend, canOpenPlayer, status, page, buildPlayer })
   const onEmulator = page === 'emulator'
@@ -356,7 +348,6 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
     go('emulator')
   }
 
-  // ── what every page gets ──
   const shell = {
     ctx,
     page,
@@ -367,14 +358,11 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
     doctor,
     gateway,
     status,
-    // the profile the page's own queries go to when it is not the app's (null when it is the app's)
     viaProfile,
     install,
-    // Hermes's update of hermretro: the header chip, and the version row on the Setup page
     pluginUpdate,
     hardwareOn,
     setUpDevice,
-    // games and the Build visit: selection and locally started games not in the library yet
     buildSelection,
     buildPending,
     buildPlayer,
@@ -406,7 +394,6 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
     }
   }
 
-  // ── body ──
   const showPage = !gated && (running || retainingPage)
   const statusPanel = running ? null : jsx(NotRunning, { backend, gateway, onRefresh: refresh, refreshing, status }, 'off')
   const body = showPage

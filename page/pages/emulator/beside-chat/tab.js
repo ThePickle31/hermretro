@@ -1,4 +1,3 @@
-// The emulator tab beside the chat.
 import { Codicon, host, jsx, jsxs, useEffect, useQuery, useRef, useState, useValue } from '#sdk'
 import { callBackend, readGamesShelf } from '#app/backend.js'
 import { on } from '#app/events.js'
@@ -17,9 +16,8 @@ import { ALWAYS_VISIBLE, BUILD_TICK, PRESENTED, sideKey, sideSurface, sideTabs, 
 
 const wait = (id, waiting) => WAITING.set({ ...WAITING.get(), [id]: waiting })
 
-/** Open (or bring forward) the emulator tab for one game, beside the chat. In Hermes's new layout it is a tab of the
- *  tool panel, which Hermes shows only beside a chat: the tab takes the game once it is on screen. In the classic
- *  layout it is a column of its own, on screen at once. */
+/** In Hermes's new layout the tab is in the tool panel, which Hermes shows only beside a chat: the tab takes the game
+ *  once it is on screen. In the classic layout it is a column of its own, on screen at once. */
 export function openSideEmulator(ctx, game) {
   if (!game || typeof host.openWorkspace !== 'function') {
     return false
@@ -82,7 +80,6 @@ function useOnScreen(ref) {
   return onScreen
 }
 
-/** The emulator tab beside the chat: the Emulator page's bar and player, sized to the tab. */
 function SideEmulator({ ctx, initialGame, paneId }) {
   const gameId = initialGame.id
   const demo = gameId === DEMO_ID

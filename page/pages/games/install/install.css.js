@@ -1,7 +1,6 @@
 import { DISPLAY, MONO } from '#shared/styles/tokens.js'
 
 export const INSTALL_CSS = `
-/* games: the Downloaded section (install/) */
 .cs-dl { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
 .cs-dl-head { align-items: center; display: flex; flex-wrap: wrap; gap: 10px 18px; }
 .cs-dl-title { font: 700 13px/1 ${MONO}; letter-spacing: .1em; margin: 0; text-transform: uppercase; }

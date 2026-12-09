@@ -1,4 +1,3 @@
-// Where the user's games live, with a button that opens the folder (the Games page's own chrome).
 import { Button, Codicon, host, jsx, jsxs } from '#sdk'
 
 async function openFolder(ctx, path) {

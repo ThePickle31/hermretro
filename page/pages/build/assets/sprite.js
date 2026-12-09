@@ -1,4 +1,3 @@
-// Drawing sprite sheets and their frames.
 // GB Studio's sprite source shades, lightest first, as palette indices; #65ff00 is transparent.
 const SPRITE_SHADES = new Map([[0xe0f8cf, 0], [0x86c06c, 1], [0x306850, 2], [0x071821, 3]])
 const paintedSheets = new WeakMap()

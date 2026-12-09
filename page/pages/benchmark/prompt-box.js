@@ -1,4 +1,3 @@
-// The prompt box: the text to benchmark, the saved prompts to start from, and saving the text as one of them.
 import { jsx, jsxs } from '#sdk'
 import { RPC_BENCHMARK_PROMPT_DELETE, RPC_BENCHMARK_PROMPT_SAVE } from '#app/rpc.js'
 import { SavedMenu } from './saved-menu.js'
@@ -7,7 +6,6 @@ import { useStoreChange } from './use-store-change.js'
 // The backend's own limit (backend/benchmark/store.py): the box stops at it, so a save is not refused for size.
 export const PROMPT_MAX_CHARACTERS = 8000
 
-/** `kept` is the page's draft (draft.js) and `draft` what it holds now; `show({ prompts })` puts a new list on the page. */
 export function PromptBox({ state, kept, draft, call, reread, show }) {
   const { prompts } = state
   const change = useStoreChange({ call, store: state.store, reread })

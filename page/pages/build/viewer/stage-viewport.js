@@ -1,4 +1,3 @@
-// The image viewport, its pan gesture and the controls drawn over it.
 import { Codicon, jsx, jsxs, useRef } from '#sdk'
 import { AGENT } from '#app/ids.js'
 import { stepWords } from '#pages/build/transcript/step-words.js'

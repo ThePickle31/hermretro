@@ -1,4 +1,3 @@
-// A prompt with its actions (use in chat, copy).
 import { Button, Codicon, CopyButton, jsx, jsxs, useState } from '#sdk'
 import { sendPromptToChat } from './chat-insert.js'
 
@@ -34,7 +33,6 @@ function PromptActions({ ctx, prompt, chat, primaryLabel = 'Use in chat', primar
   })
 }
 
-/** A prompt shown in full, with the buttons that use it. */
 export function PromptBlock({ ctx, prompt, chat, label }) {
   return jsxs('div', {
     className: 'cs-col',

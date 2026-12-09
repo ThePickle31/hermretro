@@ -1,5 +1,3 @@
-// The benchmark's lineup: the models a batch runs on, in order, behind one pill that opens them: the panel that adds
-// models and the lineups saved by name to start from.
 import { Button, Codicon, Dialog, DialogContent, DialogHeader, DialogTitle, jsx, jsxs, useEffect, useMemo, useRef, useState } from '#sdk'
 import { RPC_BENCHMARK_LINEUP_DELETE, RPC_BENCHMARK_LINEUP_SAVE } from '#app/rpc.js'
 import { modelName, ProviderMark, providerMarks } from '#pages/build/index.js'
@@ -31,8 +29,7 @@ function ModelChip({ pair, mark, provider, missing, onRemove }) {
   })
 }
 
-/** `kept` is the page's draft (draft.js) and `draft` what it holds now; `show({ lineups })` puts a new list on the
- *  page. `state.lineups` is null when the saved lineups cannot be read: the lineup stays, its saved menu goes off. */
+/** `state.lineups` is null when the saved lineups cannot be read: the lineup stays, its saved menu goes off. */
 export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, reread, show }) {
   const lineups = state.lineups ?? []
   const { models } = draft

@@ -1,4 +1,3 @@
-// What each release changed (the releases RPC's notes), grouped as New and Fixed: the update card and the dialog.
 import { jsx, jsxs } from '#sdk'
 
 const GROUPS = [
@@ -28,7 +27,6 @@ function Release({ release, dated }) {
   })
 }
 
-/** `releases` newest first; null when there are none with notes. */
 export function ReleaseNotes({ releases }) {
   const shown = (releases ?? []).filter(release => release.notes?.length)
 

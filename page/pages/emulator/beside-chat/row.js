@@ -1,8 +1,6 @@
-// The Emulator page's row for opening the game beside the chat.
 import { Button, Codicon, host, jsx, jsxs } from '#sdk'
 import { openSideEmulator } from './tab.js'
 
-/** Under the Emulator page's player: the user's own way to move the game beside the chat. */
 export function SideEmulatorRow({ ctx, game, canMovePlayer }) {
   const canOpen = typeof host.openWorkspace === 'function'
 

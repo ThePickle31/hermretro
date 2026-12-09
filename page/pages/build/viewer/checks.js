@@ -1,5 +1,3 @@
-// Hardware checks on a piece of art.
-/** Hardware checks the page can make from the pixels. */
 export function artChecks(image, kind, info) {
   if (!image) {
     return []

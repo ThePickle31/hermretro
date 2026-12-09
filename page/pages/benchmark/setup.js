@@ -1,5 +1,3 @@
-// What a benchmark is set up with, in one box: the prompt, the models, the effort and Run, from one draft (draft.js)
-// that is saved as the owner goes.
 import { jsx, jsxs, useEffect, useValue } from '#sdk'
 import { useCatalog } from './catalog.js'
 import { draftFor } from './draft.js'
@@ -9,9 +7,6 @@ import { PromptBox } from './prompt-box.js'
 import { RunBox } from './run-box.js'
 import { useStoreChange } from './use-store-change.js'
 
-/** `state` is a `benchmark` answer; `target` the backend it came from (target.js); `show(patch)` puts a new list of
- *  prompts or lineups on the page; `reread` reads the store again; `runs` is what the page knows of the batches
- *  (run-box.js). */
 export function Setup({ ctx, target, state, reread, show, runs }) {
   const kept = draftFor(target.key, state)
   const draft = useValue(kept)
@@ -20,7 +15,6 @@ export function Setup({ ctx, target, state, reread, show, runs }) {
 
   // Every render: the app's profile can change under a page that stays, and the earlier call is then refused.
   useEffect(() => kept.reach(target.call, reread))
-  // Each read this store answers: the groups with no edit waiting take it, and what is unsaved is sent again.
   useEffect(() => kept.answered(state.setup, state.asked), [kept, state.setup, state.asked])
   useEffect(() => () => kept.flush(), [kept])
 

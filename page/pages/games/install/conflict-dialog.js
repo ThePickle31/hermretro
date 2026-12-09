@@ -1,16 +1,10 @@
-// The same game from another source (game_inspect's `conflict`): the review card's install asks here first. Overwrite
-// reads the Delete plan of the game the user has (game_delete) and asks again, listing what goes and what comes in;
-// Rename asks the title it installs beside that game as, starting from the suggested `Title (1)`, `Title (2)`, …
-// (a title another library game has is refused); Skip installs nothing. The card sends the choice with the install
-// as `conflict` ({ choice, holder, revision?, title? }): the plan's revision, so a game that changed since is refused,
-// and Rename's title.
+// Overwrite's choice carries the Delete plan's revision, so a game that changed since is refused.
 import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, host, Input, jsx, jsxs, useEffect, useState } from '#sdk'
 import { callStudioOnly, studioError } from '#app/backend.js'
 import { on } from '#app/events.js'
 import { RPC_GAME_DELETE } from '#app/rpc.js'
 import { Working } from '#shared/ui/working.js'
 
-/** Why Overwrite cannot run now, from the Delete plan; null when it can. */
 function blocker(plan) {
   if (plan.trash?.ok === false) {
     return 'No trash for this folder'
@@ -28,8 +22,7 @@ const TITLE_LIMIT = 60 // a game card's title (game_card.LIMITS)
 // Letter case aside, as the backend compares (install_conflict.fold: `ß` and `ẞ` are `ss`, `ı` is `i`).
 const fold = text => text.toLowerCase().toUpperCase().toLowerCase()
 
-/** Why Rename cannot install as `title` now (longer than a card's title, in code points as the backend counts, or
- *  one of `titles`); null when it can. */
+/** Counted in code points, as the backend counts. */
 function titleBlocker(title, titles) {
   if ([...title].length > TITLE_LIMIT) {
     return 'Too long'
@@ -48,8 +41,6 @@ function List({ title, items }) {
     : null
 }
 
-/** Overwrite's confirmation: what goes to the trash (the files, and the chats with them), what is replaced and what
- *  is added, for the mode being installed. */
 function Changes({ changes, plan }) {
   const chats = plan.chats?.length ?? 0
 
@@ -63,7 +54,6 @@ function Changes({ changes, plan }) {
   })
 }
 
-/** `mode` (the install asked for; null: closed). `onChoose(conflict)` installs with that choice. */
 export function ConflictDialog({ conflict, mode, onChoose, onClose }) {
   // null: Overwrite, Rename or Skip; { plan: null }: Overwrite's plan being read; { plan }: Overwrite's confirmation;
   // { title }: Rename's title being typed.

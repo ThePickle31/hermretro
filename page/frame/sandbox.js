@@ -21,7 +21,6 @@ const describe = value => {
   return String(value)
 }
 
-/** Forward warnings and errors to the page, which logs them where the developer looks, without the frame's token. */
 export function forwardLogs() {
   const send = (level, values) => post({ cs: FROM_FRAME.LOG, level, text: withoutToken(values.map(describe).join(' ')).slice(0, 2000) })
 
@@ -57,7 +56,6 @@ function memoryStorage(seed = {}) {
   }
 }
 
-/** In-memory storage, seeded with the device finish the page asked for (`?color=`). */
 export function installStorage(params, defaultColor, colorKey) {
   const asked = params.get('color') || ''
   const color = /^[a-z0-9-]{1,40}$/.test(asked) ? asked : defaultColor

@@ -1,7 +1,3 @@
-// The Downloaded section of the Games page: its heading with the link field (always shown, in an empty library too),
-// what a link holds once read, the downloaded games' cards (`cards`, the Games page's) and the games being installed (a
-// running install has no folder yet), the dialog an edited game's change asks with, and a hidden live region that
-// announces what each change is doing.
 import { host, jsx, jsxs } from '#sdk'
 import { RPC_GAME_GO_BACK, RPC_GAME_UPDATE } from '#app/rpc.js'
 import { Cartridge } from '#pages/games/cartridge.js'
@@ -10,7 +6,6 @@ import { LinkBox, useLinkReview } from './link-box.js'
 import { ReviewCard } from './review-card.js'
 import { jobFor, jobLabel, running, startJob } from './use-jobs.js'
 
-/** Start a change of a library game from its card (Update, Go back, Reinstall); a refusal is told. */
 export async function changeGame(ctx, method, params) {
   const started = await startJob(ctx, method, params)
 
@@ -19,7 +14,6 @@ export async function changeGame(ctx, method, params) {
   }
 }
 
-/** The card menu's changes of a downloaded game. */
 export const gameChanges = ctx => ({
   update: game => changeGame(ctx, RPC_GAME_UPDATE, { id: game.id }),
   goBack: game => changeGame(ctx, RPC_GAME_GO_BACK, { id: game.id }),
@@ -59,7 +53,6 @@ function Installing({ job }) {
   })
 }
 
-/** What every running change is doing, for a screen reader (visually hidden). */
 function Announcer({ jobs, games }) {
   const titles = Object.fromEntries(games.map(game => [game.id, game.displayTitle || game.title]))
   const said = [...games.map(game => jobFor(jobs, game)), ...Object.values(jobs).filter(job => job.kind === 'install')]

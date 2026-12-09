@@ -1,4 +1,3 @@
-// The header's update chip: shown while an update is ready, running or just finished. It opens the update dialog.
 import { Codicon, jsx, jsxs } from '#sdk'
 
 const CHIP = {
@@ -11,7 +10,6 @@ const CHIP = {
   done: ['good', 'Updated']
 }
 
-/** `update` is shell.pluginUpdate (use-update.js). */
 export function UpdateChip({ update }) {
   if (!update.visible) {
     return null

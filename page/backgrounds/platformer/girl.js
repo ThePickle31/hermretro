@@ -1,13 +1,9 @@
-// The Nous Girl as a platformer heroine, black and white only, after the Nous Research logo portrait: a chibi
-// (the head is over half her height) with a long bob that curls out at the shoulders, headphones (a white band over
-// the crown into a round black earpiece), two tall eyes, a striped top and a skirt. Each frame is drawn from a
-// skeleton (hip, knees, shoulders, elbows), so run, jump, fall, land, skid, hurt and cheer are real poses; the head
+// After the Nous Research logo portrait. Each frame is drawn from a skeleton (hip, knees, shoulders, elbows); the head
 // and hair are one fixed stamp in every pose. Coordinates face RIGHT; the game mirrors for left.
 // K black, W white, '.' clear.
 
 export const NG_W = 30, NG_H = 40 // 4 rows of headroom for the jump and cheer poses
-// Head, hand-pixelled over the logo picture, drawn facing left like it; mirrored below.
-// The white band is her headphones' band; it runs over the crown into the earpiece (round cup, thin rim, highlight).
+// Drawn facing left like the logo picture; mirrored below.
 const NG_HEAD_L = [
   '........KWWWKKK.......',
   '......KKKKKWWWKKK.....',
@@ -43,8 +39,6 @@ const NG_EYE = {
   hurtW: [[10, 10], [9, 11], [11, 11], [10, 12]].map(ngM)
 }
 
-// Striped sleeveless top (11 wide) and a short flared skirt (13 wide), anchored at the body centre.
-// chibi build like the first sprite: the head is about 60% of her height
 const NG_TOP = ['...KKWKK...', '.KKWWWWWKK.', '.KKKKKKKKK.', '.KWWWWWWWK.', '..KKKKKKK..']
 const NG_SKIRT = {
   still: ['..KKKKKKKKK..', '.KKKKKKKKKKK.', '.KKKKKKKKKKK.'],
@@ -104,8 +98,6 @@ function ngDraw(p) {
   const shY = topY + 1
   const hx = cx - NG_NECK + lean, hy = topY - NG_HEAD.length + 1 + (p.lag || 0)
   const arm = k => { const sx = cx + lean + (k === 'f' ? NG_ARM.dx : -NG_ARM.dx); const [u, e] = p.arms[k]; return { sx, ...ngLimb(sx, shY + 1, u, e, NG_ARM.upper, NG_ARM.fore) } }
-  // an arm: upper arm and forearm with a small round fist
-  // arms: thin and short (size from the pose's 'arm' style, default 1 px wide), no separate hand
   const drawArm = (l, a) => {
     const line = NG_ARM.thick ? ngThick : ngLine, ink = NG_ARM.ink || 'W'
     line(l, a.sx, shY + 1, a.kx, a.ky, ink); line(l, a.kx, a.ky, a.ex, a.ey, ink)
@@ -117,33 +109,27 @@ function ngDraw(p) {
   const back = lower.map(r => r.slice(0, NG_NECK - 1))
   const front = lower.map(r => '.'.repeat(NG_NECK - 1) + r.slice(NG_NECK - 1))
   ngStamp(g, back, hx, hy + NG_LOWER)
-  // back arm and back leg
   const ab = arm('b')
   ngLayer(g, l => drawArm(l, ab))
   const lb = legs[0]
   ngLayer(g, l => { ngThick(l, cx - 2, hipY, lb.kx, lb.ky, 'W'); ngThick(l, lb.kx, lb.ky, lb.ex, lb.ey, 'W') })
   shoe(g, lb, false)
-  // skirt, top
   ngStamp(g, NG_SKIRT[p.skirt || 'still'], cx - 6, skirtY)
   ngStamp(g, NG_TOP, cx - 5 + lean, topY)
   // front leg over the skirt (its outline stops at the hem)
   const lf = legs[1]
   ngLayer(g, l => { ngThick(l, cx + 1, hipY + 1, lf.kx, lf.ky, 'W'); ngThick(l, lf.kx, lf.ky, lf.ex, lf.ey, 'W') }, (x, y, ch) => !(ch === 'K' && y < hipY + 1))
   shoe(g, lf, true)
-  // head and eye states
   ngStamp(g, NG_HEAD.slice(0, NG_LOWER), hx, hy)
   ngStamp(g, front, hx, hy + NG_LOWER)
-  // blink: only the lash lines stay; hurt: an X over the near eye
   if (p.blink) for (const [x, y] of NG_EYE.open) ngPut(g, hx + x, hy + y, 'W')
   if (p.eyes === 'x') { for (const [x, y] of NG_EYE.hurtW) ngPut(g, hx + x, hy + y, 'W'); for (const [x, y] of NG_EYE.hurtK) ngPut(g, hx + x, hy + y, 'K') }
-  // front arm last, outlined over the top
   const af = arm('f')
   ngLayer(g, l => drawArm(l, af))
   ngOutline(g)
   return g.map(r => r.join(''))
 }
 
-// ---- the animation set
 const NG_POSES = (() => {
   const P = {}
   const still = { f: [4, 2], b: [-4, 2] }
@@ -155,9 +141,7 @@ const NG_POSES = (() => {
     const leg = ph => [38 * Math.sin(ph), 12 + 62 * Math.max(0, Math.cos(ph)) * (0.6 + 0.4 * Math.max(0, Math.sin(ph) + 0.4))]
     P.run.push({
       legs: { f: leg(t), b: leg(t + Math.PI) },
-      // arms pump opposite the legs, elbows bent about 90 degrees, fists coming up to chest height in front
-      // arms hang by her sides and swing a little, opposite the legs (arms jutting forward or out behind the
-      // hip did not look natural)
+      // arms jutting forward or out behind the hip did not look natural
       arms: { f: [-18 * Math.sin(t), 12], b: [10 * Math.sin(t), 8] },
       lean: 1, skirt: i % 4 < 2 ? 'sway' : 'still'
     })

@@ -1,8 +1,3 @@
-// The autopilot: how the Nous Girl plays by herself. She picks goals (coins, ? blocks, coin arcs, power-ups, and
-// platforms she has not stood on for a while, so she roams the whole level), walks the shortest way there over the
-// simulated jumps of paths.js, checks every jump against the enemies, shots and bats that will be in its way, jumps
-// over or stomps what comes at her, re-plans her landing after a bounce, and a watchdog moves her on if she ever
-// stays in one place. Mixed into World (world.js).
 import { DJUMPV, GH, GW, JUMPV, SPEED, T, overlap, physStep } from './physics.js'
 import { firstEdge, landsFrom, shortest, simulate, surfaceAt } from './paths.js'
 
@@ -21,7 +16,6 @@ export const PILOT = {
       if (cost === undefined) continue
       cands.push({ kind: 'coin', ref: c, s: t, x: c.x + 6, jump: c.y + 16 < t.y - GH + 2, w: (c.loose ? 2.2 : 1 + this.rng() * 0.5) * (1 + 2 * hunt), cost, far: hunt > 0.5 })
     }
-    // a coin arc: run to where its jump starts and take it
     for (const a of L.arcs) {
       const n = a.live.filter(c => c.on).length
       if (!n || a.skipUntil > this.frame) continue
@@ -98,7 +92,6 @@ export const PILOT = {
     return false
   },
 
-  // every jump she plans is checked against the bugs and bullets close to her
   jumpSafe(tx, mode = 'jump') {
     const g = this.girl, cx = g.x + GW / 2, feet = g.y + GH
     for (const e of this.enemies) if (e.state === 'walk' && Math.abs(e.x + e.w / 2 - cx) < 110 && Math.abs(e.y + e.h - feet) < 64 && !this.safeJump(cx, feet, tx, { x: e.x, y: e.y, w: e.w, h: e.h, vx: e.vx, path: this.enemyPath(e), stompable: e.kind !== 'spiny' }, mode)) return false
@@ -122,7 +115,6 @@ export const PILOT = {
     return false
   },
 
-  // after a bounce in the air, steer to somewhere she will land on
   replanAir() {
     const g = this.girl, cx = g.x + GW / 2, base = g.exec ? g.exec.target : cx
     if (!g.exec) g.exec = { mode: 'jump', target: cx, left: true, t: 0, dj: true }
@@ -146,7 +138,6 @@ export const PILOT = {
       const toward = Math.sign(gx - ex) === Math.sign((e.kind === 'blob' ? e.dir : e.vx) || 1)
       const chasing = !toward && Math.sign(ex - gx) === Math.sign(g.vx) && g.vx !== 0
       if ((toward && Math.abs(ex - gx) < 64) || (chasing && Math.abs(ex - gx) < 32)) {
-        // mostly hop clean over it and land beyond; now and then go for the stomp
         const over = Math.sign(ex - gx || 1) * 42
         const stomp = e.kind !== 'spiny' && this.rng() < 0.3
         return { x: stomp ? ex + e.vx * 22 : ex + over, alt: [ex + over, ex + e.vx * 22, ex + over * 1.6, gx], stomp, from: ex, need: e.kind === 'blob' ? 30 : 20, box: { x: e.x, y: e.y, w: e.w, h: e.h, vx: e.vx, path: this.enemyPath(e), stompable: e.kind !== 'spiny' } }
@@ -282,7 +273,6 @@ export const PILOT = {
     if (res.ground && wasAir && !g.exec) this.dust(g.x + GW / 2, g.y + GH)
     if (res.bumped && res.bumped.kind === 'block') this.bumpBlock(res.bumped.ref)
     g.anim = g.ground ? (input ? g.anim + 1 : 0) : g.anim
-    // coins
     for (const c of this.coins) if (c.on && overlap(g, c)) { c.on = false; this.coinsGot++; this.score += 100; this.sparkle(c.x, c.y); this.lastCoin = this.frame }
     if (!this.coins.some(c => c.pending)) { const { n, all } = this.coinsLeft(); if (all && n <= all * 0.1) { this.stats.waves90++; this.coinWave() } else if (this.frame - this.lastCoin > 60 * 75) this.coinWave() }
     for (const it of this.items) if (overlap(g, it)) { it.got = true; g.power = 480; g.cheerT = 32; this.addScore(1000, it.x, it.y - 6); this.sparkle(it.x + 4, it.y, 5) }

@@ -1,12 +1,11 @@
 import { MONO } from '#shared/styles/tokens.js'
 
 export const BENCHMARK_CSS = `
-/* benchmark: the page's own padding (the shell gives none), what every view shares */
+/* the page's own padding: the shell gives none */
 .cs-bm { --cs-bm-foot: 36px; --cs-bm-page: var(--cs-at-bg, var(--ui-bg-editor)); --cs-bm-soft: color-mix(in srgb, var(--ui-text-primary) 6%, transparent); display: flex; flex: 1; flex-direction: column; gap: 28px; min-height: calc(100svh - 130px); padding: 26px clamp(16px, 3.5cqi, 64px) var(--cs-bm-foot); }
 .cs-bm-bar { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
 .cs-bm-grow { flex: 1; }
 .cs-bm-note { color: var(--ui-text-secondary); font-size: 13px; margin: 0; }
-/* the switch over a run's chat, the lineup's chips, the panel that adds models */
 .cs-bm-label { color: var(--ui-text-tertiary); font: 700 11px/1 ${MONO}; letter-spacing: .1em; margin: 0; text-transform: uppercase; }
 .cs-bm-effort { background: var(--ui-bg-quaternary); border-radius: 7px; display: flex; flex-wrap: wrap; padding: 2px; }
 .cs-bm-effort button { appearance: none; background: transparent; border: 0; border-radius: 5px; color: var(--ui-text-tertiary); cursor: pointer; font: inherit; font-size: 12px; padding: 3px 9px; }
@@ -27,14 +26,12 @@ export const BENCHMARK_CSS = `
 .cs-bm-state[data-state='incomplete'] { color: var(--ui-yellow); }
 .cs-bm-state[data-state='failed'], .cs-bm-state[data-state='interrupted'] { color: var(--ui-red); }
 .cs-bm-state[data-state='stopped'] { color: var(--ui-yellow); }
-/* batches side by side: which they are, a row per model */
 .cs-bm-compared { display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .cs-bm-compared li { align-items: baseline; display: flex; gap: 10px; }
 .cs-bm-compared b { color: var(--ui-text-primary); font-size: 14px; }
 .cs-bm-models tbody th { font: inherit; white-space: normal; }
 .cs-bm-models .cs-bm-run-col { padding: 2px 0; }
 .cs-bm-models td.best { color: var(--ui-accent); font-weight: 700; }
-/* one batch: its head, the verdicts, a column per model, the tools */
 .cs-bm-batch { display: flex; flex-direction: column; gap: 22px; }
 .cs-bm-run-col > button:not(.cs-cart) { margin-top: 6px; }
 .cs-bm-top { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; }
@@ -49,9 +46,7 @@ export const BENCHMARK_CSS = `
 .cs-bm-tools thead td { border-top: 0; }
 .cs-bm-tools tbody th { font: 12px ${MONO}; }
 .cs-bm-tools td { color: var(--ui-text-primary); font: 12px ${MONO}; text-align: right; }
-/* a run's game in the player */
 .cs-bm-play { display: flex; flex-direction: column; gap: 14px; }
-/* one run */
 .cs-bm-bar { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .cs-bm-stars { display: flex; flex-direction: column; gap: 6px; }
 .cs-bm-stars [role=radiogroup] { display: inline-flex; gap: 1px; }

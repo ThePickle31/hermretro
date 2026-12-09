@@ -1,7 +1,5 @@
-// Updating hermretro from its own page: Hermes's update (the same one as Hermes Market > Plugins), then what Hermes
-// does not do by itself for us: reload the plugin in the hermretro profile (it only links the installed copy, and
-// Hermes reloads only the profile that ran the update), refresh that profile's settings, and refresh this page.
-// No React here, so the steps can be tested on their own.
+// Hermes's update, then what Hermes does not do by itself: reload the plugin in the hermretro profile (Hermes reloads
+// only the profile that ran the update), refresh that profile's settings, and refresh this page.
 import { host } from '#sdk'
 import { ID, STUDIO_PROFILE } from '#app/ids.js'
 import { routeProfile, routingVisit, studioTarget } from '#app/routing.js'
@@ -15,14 +13,10 @@ export const UPDATE_MARKER = 'update'
 export const UPDATE_PENDING = 'updatePending'
 const UPDATE_TIMEOUT_MS = 300_000
 
-/** Call `method` on `target` ({ route, profile }): the app's own connection when `route` is null. */
 export function requestOn(target, method, params, timeoutMs) {
   return target.route ? host.requestProfile(target.route, method, params, timeoutMs) : host.request(method, params, timeoutMs)
 }
 
-/** Where Hermes's update runs: the profile the plugin was installed into (status `plugin.installed_in`), reached
- *  through the app's own connection when the app is on it, else through its profile route. Null when there is
- *  nothing Hermes can update (a linked checkout) or that profile cannot be reached. */
 export async function installTarget(installedIn) {
   const profile = installedIn?.linked ? null : (installedIn?.profile ?? null)
 
@@ -52,11 +46,8 @@ export async function installTarget(installedIn) {
   return route ? { route, profile } : null
 }
 
-/** The hermretro profile, to check for builds and reload after the update: the page's own route to it when it has
- *  one (or the app itself when the app is on it), else that profile's route from the app, whether or not the page
- *  adopted it yet. Null only when there is no such profile; `exists` (the status says the profile was made) turns a
- *  profile that cannot be found into an error, and a failed lookup always rejects: neither is read as "no profile",
- *  which would skip the build check and the reload. */
+/** `exists` turns a profile that cannot be found into an error, and a failed lookup always rejects: neither is read as
+ *  "no profile", which would skip the build check and the reload. */
 export async function studioReloadTarget(exists = false) {
   const owner = routingVisit()
   const known = studioTarget()
@@ -92,8 +83,6 @@ export async function studioReloadTarget(exists = false) {
 // and an update must not swap the plugin's code under it.
 const BUSY_STATUSES = new Set(['starting', 'working', 'waiting', 'streaming'])
 
-/** The titles of the hermretro profile's chats with a turn under way (Hermes's `session.active_list` there), [] when
- *  there is no such profile. Rejects when the profile cannot be asked. */
 export async function busyChats(studio) {
   if (!studio) {
     return []
@@ -105,7 +94,6 @@ export async function busyChats(studio) {
   return answer.sessions.filter(session => BUSY_STATUSES.has(session?.status)).map(session => String(session.title || session.preview || 'a chat').trim())
 }
 
-/** One sentence naming what is being built, for the popover and the reload banner. */
 export function busySentence(chats, verb = 'update') {
   const names = chats.slice(0, 2).map(name => `"${name}"`).join(' and ')
 
@@ -114,7 +102,6 @@ export function busySentence(chats, verb = 'update') {
     : `Games are being built in ${chats.length} chats (${names}${chats.length > 2 ? '…' : ''}). You can ${verb} when they finish.`
 }
 
-/** hermretro's row in Hermes's `plugins.manage list` answer, or null. */
 export function pluginRow(list) {
   const rows = Array.isArray(list?.plugins) ? list.plugins : []
 
@@ -139,8 +126,7 @@ export async function refreshDesktopHalf() {
   }
 }
 
-/** Turn the plugin off and on again in the hermretro profile: Hermes then loads the new code there too (it
- *  reloaded only the profile that ran the update). True when that profile now runs it without a restart. */
+/** Hermes reloaded only the profile that ran the update: turning the plugin off and on loads the new code here too. */
 async function reloadStudio(studio) {
   if (studio.owner && studio.owner !== routingVisit()) return false
   let route = studio.route
@@ -169,10 +155,6 @@ async function reloadStudio(studio) {
   return Boolean(answer.gateway_reloaded) && !answer.restart_required
 }
 
-/** Load the plugin's files on disk into `studio` (the profile that runs hermretro for the page): first the settings
- *  they ship for the hermretro profile, refreshed from `install` (null for a linked checkout) when that is another
- *  profile, then, once nothing is being built there, the plugin reloaded. Resolves to `{ ok: true, reloaded }`
- *  (`reloaded` false when only a restart loads it) or `{ ok: false, error }`; never throws. */
 export async function loadIntoStudio({ install, studio, busy, confirmInstallIdle, onWaiting = () => {}, waitMs = 2_000, checkTries = 5 }) {
   if (install && studio.profile === STUDIO_PROFILE && install.profile !== STUDIO_PROFILE) {
     // Settings the new version ships for the hermretro profile (its SOUL, toolsets). Not done is not finished.
@@ -239,21 +221,6 @@ export async function loadIntoStudio({ install, studio, busy, confirmInstallIdle
   }
 }
 
-/** Run the whole update. `install` and `studio` are targets ({ route, profile }; `studio` null when there is no
- *  hermretro profile yet); `options` carries `force` / `accept_capabilities` after the user agreed to what Hermes
- *  asked; `onStep(i)` follows UPDATE_STEPS. Resolves to one outcome, never throws:
- *  `{ kind: 'updated', restart, pageRefreshed }`, `{ kind: 'current' }`, `{ kind: 'busy', chats }` (a chat in the
- *  hermretro profile is building: nothing was changed), `{ kind: 'review', findings, lines, retry }` (Hermes wants the
- *  user to agree to something first: retry with `retry`, which keeps every earlier yes), `{ kind: 'blocked', error }`
- *  (the security check refused the new version), `{ kind: 'failed', error }` (nothing was changed) or
- *  `{ kind: 'partial', error }` (the new version is installed, but the hermretro profile or the page is not done yet).
- *  `busy()` names the chats building right now (busyChats). It is asked right before anything changes, and again before
- *  the hermretro profile is reloaded: a turn started meanwhile is waited for (`onWaiting(chats)`, every `waitMs`); the
- *  reload needs a successful idle answer, and `checkTries` failed checks in a row end in `partial`.
- *  `confirmInstallIdle()` reads the toolchain installer before each mutation and returns any reason to stop.
- *  `installed()` is called right before Hermes is asked to update (the caller remembers it, since a lost answer may
- *  follow an install) and `refused()` when Hermes definitely changed nothing; `resume` is set when an earlier run got
- *  that far: Hermes then answers "unchanged" and the remaining steps still run. */
 export async function runUpdate({
   install,
   studio,
@@ -366,11 +333,6 @@ export async function runUpdate({
   return { kind: 'updated', restart, pageRefreshed: await refreshDesktopHalf() }
 }
 
-/** Load files already on disk (an update made outside this page: a terminal, Hermes Market > Plugins, git) into
- *  `studio` without updating: the same steps as the end of runUpdate, refused while something is being built.
- *  Resolves to `{ kind: 'reloaded', pageRefreshed }`, `{ kind: 'restart' }` (only a restart of Hermes loads it),
- *  `{ kind: 'busy', chats }` or `{ kind: 'failed', error }`; never throws. `loadedNow()` is called once Hermes runs the
- *  new code, right before the app is asked to refresh the page (so the page it loads can say how it went). */
 export async function runReload({ install, studio, busy = async () => [], confirmInstallIdle, loadedNow = () => {}, onWaiting, waitMs, checkTries }) {
   let building
 

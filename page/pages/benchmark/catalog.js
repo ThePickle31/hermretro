@@ -1,6 +1,5 @@
-// The models a benchmark can run on: the connected providers and their models as Hermes lists them
-// (`model.options`), read from the backend the page is bound to (target.js) and kept under its key, never the
-// Build page's own reading (which is per profile, whatever the connection).
+// Kept under the bound backend's key, never the Build page's own reading (which is per profile, whatever the
+// connection).
 import { useMemo, useQuery } from '#sdk'
 import { ID } from '#app/ids.js'
 
@@ -8,9 +7,8 @@ import { ID } from '#app/ids.js'
 // endpoint a later run would reach, so it is not offered (backend/benchmark/store.py refuses it too).
 const UNNAMED_PROVIDER = 'custom'
 
-/** `{ providers, known, available(pair) }`: the signed-in providers with models; `known` once the catalog was read
- *  (until then nothing is said to be missing); `available` whether a chosen pair can still be found. A provider
- *  that lists only some of its models never rules one out. */
+/** Until the catalog was read nothing is said to be missing. A provider that lists only some of its models never
+ *  rules one out. */
 export function useCatalog(target) {
   const options = useQuery({
     queryKey: [ID, 'benchmarkModels', target.key],

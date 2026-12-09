@@ -1,6 +1,5 @@
-// Runs first in the player frame, before GB Studio's player and the engine's modules (inlined at the
-// top of <head> by backend/player/frame.py, which fills the two placeholders below). Built by
-// tools/bundle/bundle.mjs into player/frame-shim.js.
+// Runs first in the player frame, before GB Studio's player and the engine's modules: backend/player/frame.py inlines
+// it at the top of <head> and fills the two placeholders below.
 import { installAnnotateHost } from './annotate-host.js'
 import { listenForCommands } from './commands.js'
 import { watchState } from './engine.js'

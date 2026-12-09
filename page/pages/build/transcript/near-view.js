@@ -1,11 +1,10 @@
-// Whether a turn has come near the part of the conversation on screen. Every turn stays in the chat, so the
-// pictures of one far above the view wait until it does (`AssetHold`): the ones on screen are not kept waiting.
+// Every turn stays in the chat, so the pictures of one far above the view wait until it comes near: the ones on
+// screen are not kept waiting.
 import { useEffect, useRef, useState } from '#sdk'
 
 // How far outside the view a turn starts loading, so its pictures are there when it scrolls in.
 const MARGIN = '800px 0px'
 
-// One observer for each scrolling conversation.
 const observers = new WeakMap()
 
 function whenNear(node, onNear) {
@@ -40,7 +39,6 @@ function whenNear(node, onNear) {
   }
 }
 
-/** A ref for a turn's element, and whether the turn has been near the view (true from then on). */
 export function useNearView() {
   const ref = useRef(null)
   const [near, setNear] = useState(typeof IntersectionObserver !== 'function')

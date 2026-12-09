@@ -1,4 +1,3 @@
-// Questions and approvals as cards.
 import { Button, Codicon, jsx, jsxs, useEffect, useRef, useState } from '#sdk'
 import { answerBuildPrompt, openInFullChat } from '#pages/build/chat/actions.js'
 import { APPROVAL_LABELS } from '#pages/build/chat/requests.js'

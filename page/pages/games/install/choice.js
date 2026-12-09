@@ -1,7 +1,4 @@
-// The choice a change of an edited downloaded game asks for (an update or a go back ended in needsChoice): Keep mine
-// changes nothing, Take theirs drops the edits, Keep both makes the edited copy a game of the user's own. The choice
-// is sent with what it was asked about (`expect`), so the backend refuses it for a game that changed since; the
-// dialog closes by itself once the game's job or its installed version changes.
+// The choice is sent with what it was asked about (`expect`), so the backend refuses it for a game that changed since.
 import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, host, jsx, jsxs, useEffect } from '#sdk'
 import { forget, jobFor, running, startJob, useStarted } from './use-jobs.js'
 
@@ -11,7 +8,6 @@ const CHOICES = [
   ['keep_both', 'Keep both']
 ]
 
-/** Whether the game is no longer the one the choice was asked about. */
 function changedSince(game, job, jobs) {
   const baseline = job.expect?.baseline ?? {}
   const now = game ? jobFor(jobs, game) : null

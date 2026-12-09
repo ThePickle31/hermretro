@@ -1,9 +1,3 @@
-// What a game link holds, before anything is installed: its cover, title, author, version, the size of what each
-// action installs and licence, what stops each install mode, and Install game / Install game + source (or, for a game
-// already installed from the same source, Update or Installed), with Contains code beside any action that takes the
-// source. The same game from another source asks Overwrite, Rename or Skip first (conflict-dialog.js). Installing is a
-// job (use-jobs.js): the button says so while it runs, the card closes when it succeeds, and a link that moved since it
-// was read disables both until it is read again.
 import { Button, host, jsx, jsxs, useEffect, useState } from '#sdk'
 import { formatBytes } from '#app/format.js'
 import { RPC_GAME_INSTALL } from '#app/rpc.js'
@@ -15,7 +9,6 @@ const MODES = [
   ['game+source', 'Install game + source']
 ]
 
-/** The first thing that stops a mode, for its button's title; null when it installs. */
 function blocker(report) {
   if (!report) {
     return 'This game has no source to install.'
@@ -26,8 +19,6 @@ function blocker(report) {
 
 const bytes = size => formatBytes(size, size < 1e6 ? { unit: 'KB' } : {})
 
-/** The size of what the card's actions install: the holder's mode for Update or Installed; else the game alone, and
- *  the game with its source when that is offered too. */
 function sizes(answer, same) {
   const size = mode => answer.modes?.[mode]?.size
   const withSource = answer.modes?.['game+source']?.ok ? size('game+source') : null
@@ -39,7 +30,6 @@ function sizes(answer, same) {
   return [size('game') ? bytes(size('game')) : null, withSource ? `${bytes(withSource)} with source` : null].filter(Boolean).join(', ') || null
 }
 
-/** Every finding the read made, once each. */
 function findings(answer) {
   const seen = new Set()
   const all = [...(answer.problems ?? []), ...Object.values(answer.modes ?? {}).flatMap(report => report?.problems ?? []), ...(answer.warnings ?? [])]
@@ -108,7 +98,6 @@ export function ReviewCard({ ctx, answer, jobs, games, onClose }) {
         ? button('installed', 'Installed', 'This version is installed.', null)
         : button(same.mode, 'Update', blocker(answer.modes?.[same.mode]), () => install(same.mode, { holder: same.id }))]
     : MODES.map(([mode, label]) => button(mode, label, blocker(answer.modes?.[mode]), () => (conflict ? setConflicted(mode) : install(mode))))
-  // The modes the card's actions install: the source's code is told beside any that takes it.
   const installs = current ? [] : same ? [same.mode] : MODES.map(([mode]) => mode)
   const code = answer.containsCode && installs.includes('game+source')
     ? jsxs('span', { className: 'cs-gst warn', title: (answer.plugins ?? []).join('\n') || undefined, children: [jsx('i', {}), 'Contains code'] }, 'code')

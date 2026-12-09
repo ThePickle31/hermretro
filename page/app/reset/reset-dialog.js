@@ -1,5 +1,3 @@
-// The factory reset's dialog: choose what to keep, confirm by typing "reset", the steps while it runs, how it ended.
-// Closes on Escape or its close button, except while running.
 import { Button, Codicon, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, jsx, jsxs, SegmentedControl } from '#sdk'
 import { formatBytes } from '#app/format.js'
 import { RESET_PARTS } from './reset-steps.js'
@@ -10,7 +8,6 @@ const CHOICES = [
 ]
 const CONFIRM_WORD = 'reset'
 
-/** What a part holds, as its row says it: a size, a count, or what it is. */
 function detail(id, parts) {
   const part = parts[id] ?? {}
   const size = part.bytes > 0 ? formatBytes(part.bytes) : null
@@ -123,7 +120,6 @@ function Steps({ reset }) {
   })
 }
 
-/** The update's outcome, as the Version row says it. */
 function versionLine(update, from, to) {
   switch (update?.kind) {
     case 'updated':

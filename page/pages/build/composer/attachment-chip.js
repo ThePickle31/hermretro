@@ -1,4 +1,3 @@
-// An attachment (#pages/build/chat/attachments.js) as a chip, in the message box and in the sent message.
 import { Codicon, jsx, jsxs } from '#sdk'
 import { baseName } from '#app/paths.js'
 

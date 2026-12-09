@@ -1,9 +1,8 @@
-// Restore the project first, then submit the rebuild in the same conversation.
 import { host } from '#sdk'
 import { callStudioOnly, describeRequestError } from '#app/backend.js'
 import { RPC_BUILD_RESTORE } from '#app/rpc.js'
 
-/** Returns whether to close the Builds menu. A complete or incomplete restore already acted on the project. */
+/** A complete or incomplete restore already acted on the project. */
 export async function restoreProjectBuild(game, snapshot, target, title, rebuild, onLibraryChanged) {
   const label = target[0].toUpperCase() + target.slice(1)
   let answer

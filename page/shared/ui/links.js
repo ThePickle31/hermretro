@@ -1,8 +1,6 @@
-// External links and copyable command lines.
 import { Button, Codicon, CopyButton, jsx, jsxs } from '#sdk'
 import { S } from '#shared/styles/tokens.js'
 
-// Pages outside hermretro that several pages link to.
 export const LINKS = {
   firmware: 'https://support.modretro.com/en_us/articles/chromatic-firmware-updater-ryhoYnzCx',
   quickstart: 'https://support.modretro.com/en_us/chromatic-codex-edition-quickstart-guide-By1iOlcMg',

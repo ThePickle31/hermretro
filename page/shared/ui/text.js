@@ -1,4 +1,3 @@
-// Text blocks: lede, small print and fact lists.
 import { jsx } from '#sdk'
 
 export function Lede({ children }) {

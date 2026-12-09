@@ -1,4 +1,3 @@
-// Build conversations as the page holds them, and the requests that reach their sessions.
 import { atom, host, randomUuid } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
 import { routeProfile, StudioProfileMissing, studioTarget } from '#app/routing.js'
@@ -14,7 +13,6 @@ export function notePresented({ gameId, ...presentation }) {
   BUILD_PRESENTED.set({ ...BUILD_PRESENTED.get(), [gameId]: presentation })
 }
 
-/** The game the Build page is showing, or null (for the emulator tab: that game plays here instead). */
 export const buildShowing = () => BUILD_VIEWING.get()
 // Stored session id → { seq, text } to add to that Build conversation's composer (not sent).
 export const BUILD_INJECT = atom({})
@@ -24,12 +22,6 @@ export function injectBuildDraft(stored, text) {
 
   BUILD_INJECT.set({ ...all, [stored]: { seq: (all[stored]?.seq ?? 0) + 1, text } })
 }
-
-// The Build page drives an ordinary Hermes session itself: `session.create` / `session.resume`,
-// `prompt.submit`, and the gateway's event stream (`host.onEvent`, filtered by session). The
-// session is hidden from the Hermes sidebar; the game switcher is the way in, and "Open in full chat"
-// shows the same session in the app's own thread. Stop editing un-hides it.
-// The game ↔ session binding is the backend's (`build` RPC, `games[].session`, `pending`).
 
 // Stored session id (a game's `session.storedId`) → the conversation as the Build page renders it: `items` (the
 // transcript), `busy` (true while a turn runs), `turnStartedAt`, `lastCompleteAt` (when the last turn ended),
@@ -43,7 +35,6 @@ export const BUILD_STARTING = atom(new Set())
 // Runtime session id (what events carry) → stored session id.
 export const buildRuntime = new Map()
 
-/** Whether a runtime session id (what gateway events carry) is one of the Build page's conversations. */
 export const isBuildSession = runtime => buildRuntime.has(runtime)
 // Profile routes retained for Build sessions: a pooled socket that closes between calls takes
 // the sessions it opened with it.
@@ -86,7 +77,6 @@ export async function retainChatRoute() {
   }
 }
 
-/** A gateway call for Build sessions: in the hermretro profile and nowhere else. */
 export async function chatRequest(method, params = {}, timeoutMs) {
   const target = studioTarget()
 
@@ -101,8 +91,7 @@ export async function chatRequest(method, params = {}, timeoutMs) {
     : host.request(method, params, timeoutMs)
 }
 
-/** Let go of the chats a delete removed (games.removed's `deleted`): their runtimes go, and each one Build holds is
- *  gone (`missing`, `deleted`: never opened again) until its selection falls back to New game. */
+/** Each one Build holds is never opened again until its selection falls back to New game. */
 export function forgetDeletedChats(stored = []) {
   const gone = new Set(stored)
 

@@ -1,12 +1,8 @@
-// A small popover menu for the player bar (⋯ and the device finish): opens under its button with the
-// first choice focused, arrows move between choices, and it closes on a pick, Escape, Tab or a click
-// elsewhere (Escape and a pick hand focus back to the button).
 import { Codicon, jsx, jsxs, useEffect, useRef, useState } from '#sdk'
 import { moveFocus } from './arrow-keys.js'
 
 const ITEM = '[role^=menuitem]'
 
-/** `items`: [{ id, label, icon?, swatch?, checked?, disabled? }]; `onPick(id)`. */
 export function BarMenu({ label, icon, text = null, items, onPick, disabled = false }) {
   const [open, setOpen] = useState(false)
   const root = useRef(null)

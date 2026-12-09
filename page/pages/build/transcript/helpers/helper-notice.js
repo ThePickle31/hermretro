@@ -1,4 +1,3 @@
-// The gateway's word that helpers finished (it opens a turn of its own): a "Helper finished" row, at the time it came.
 import { jsx } from '#sdk'
 import { openHelperPanel } from '#pages/build/chat/store.js'
 import { timeOfDay } from '#shared/ui/time.js'

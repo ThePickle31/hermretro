@@ -1,8 +1,7 @@
-// What lies over the foot of the player's stage: the rebuilt banner. It takes no room in the page, so a game being
-// played never moves or changes size when it comes or goes, and the player's own header stays in reach.
+// It takes no room in the page, so a game being played never moves or changes size when it comes or goes, and the
+// player's own header stays in reach.
 import { Button, Codicon, jsx, jsxs } from '#sdk'
 
-/** Given to the player's stage as its `over`, by the Emulator page and by the emulator tab beside the chat. */
 export function OverPlayer({ game, rebuilt, onReload, onLater }) {
   return jsx('div', {
     className: 'cs-rp-over',

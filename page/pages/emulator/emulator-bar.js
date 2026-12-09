@@ -1,4 +1,3 @@
-// The Emulator page: the bar above the player and the captures strip under it.
 import { Button, Codicon, jsx, jsxs, Tip, useQuery } from '#sdk'
 import { callStudio, studioError } from '#app/backend.js'
 import { chatless } from '#app/chat-insert.js'
@@ -48,8 +47,6 @@ function Captures({ game, open }) {
   })
 }
 
-/** The bar above the player: only the player's controls. Below a narrow width its buttons drop their labels
- *  (`.cs-lbl`) and keep their icons and tooltips. Drawn by the Emulator page and by the emulator tab beside the chat. */
 export function EmulatorBar({ ctx, game, player, focused, hardwareOn, capturesOpen, onAsk, onToggleCaptures, onFull, backendReady = true }) {
   const onDemo = game?.id === DEMO_ID
 

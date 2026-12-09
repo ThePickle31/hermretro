@@ -1,5 +1,3 @@
-// Everything else that moves: beetles, spinies and hopping blobs out of the pipes (and a beetle now and then dropped
-// from the sky), bats on a wave, cannon shots, ? blocks and the power-up they give, and the particles. Mixed into World (world.js).
 import { GH, GRAV, T, overlap, physStep, solidAt } from './physics.js'
 
 export const ACTORS = {
@@ -41,8 +39,7 @@ export const ACTORS = {
     this.items = this.items.filter(i => !i.got)
   },
 
-  // A blob sits still, squashes, then hops a short arc forward; before a hop it checks the landing and turns
-  // round if the hop would take it off its platform. Pure function of its state, so the planner can play it out.
+  // Pure function of its state, so the planner can play it out.
   blobStep(e, L = this.L) {
     if (e.ground && e.vy === 0) {
       e.vx = 0
@@ -62,7 +59,6 @@ export const ACTORS = {
     e.res = res
   },
 
-  // where an enemy will be for the next n frames (blobs hop, so they are played out; walkers go straight)
   enemyPath(e, n = 160) {
     if (e.kind !== 'blob') return null
     if (e.pathF === this.frame && e.pathC) return e.pathC
@@ -79,13 +75,11 @@ export const ACTORS = {
       if (--p.timer > 0) continue
       p.timer = Math.round((320 + rng() * 380) * Math.max(1, L.pipes.length / 3))
       if (this.enemies.length < maxE && !this.enemies.some(e => Math.abs(e.x - p.x - 14) < 40 && Math.abs(e.y - p.y) < 28)) {
-        // beetles most often; a spiny now and then (no stomping it), and blobs that hop along
         const k = rng(), kind = k < 0.5 ? 'bug' : k < 0.75 ? 'spiny' : 'blob'
         const sz = { bug: [20, 15], spiny: [20, 14], blob: [18, 13] }[kind]
         this.enemies.push({ kind, x: p.x + 24 - sz[0] / 2, y: p.y + 6, w: sz[0], h: sz[1], vx: (kind === 'spiny' ? 0.4 : 0.5) * p.dir, vy: 0, state: 'emerge', t: 0, edgeTurn: kind === 'blob' || rng() < 0.55, ground: null, pipeY: p.y, hopT: 40 + Math.floor(rng() * 60), dir: p.dir })
       }
     }
-    // now and then a beetle drops in from the sky over one of the wider platforms
     const wide = L.surfaces.filter(s => s.x1 - s.x0 >= 72 && s.y < L.groundY - 1)
     if (this.frame % 600 === 300 && this.enemies.length < maxE && wide.length && !this.enemies.some(e => e.dropped)) {
       const top = wide[Math.floor(rng() * wide.length)], d = { x: top.x0, w: top.x1 - top.x0 }
@@ -100,7 +94,6 @@ export const ACTORS = {
       if (e.state === 'leave') { e.x += e.vx; if (++e.leaveT > 50) e.dead = true; continue }
       if (e.kind === 'blob') { this.blobStep(e); if (e.dead) continue }
       const res = e.kind === 'blob' ? e.res : physStep(L, e, false)
-      // a bug that has been out a while and walks into the side of a pipe goes down it
       if (res.wall && e.t > 500 && L.pipes.some(pp => e.y + e.h > pp.y && e.y < pp.y + pp.h * T && (e.vx > 0 ? Math.abs(e.x + e.w - pp.x) < 3 : Math.abs(e.x - pp.x - 2 * T) < 3))) { e.state = 'leave'; e.leaveT = 0; continue }
       if (res.wall && e.kind !== 'blob') e.vx = -e.vx
       if (L.tunnel && res.ground && Math.abs(e.y + e.h - L.groundY) < 1) {
@@ -113,9 +106,7 @@ export const ACTORS = {
         if (!solidAt(L, probe, e.y + e.h + 1)) e.vx = -e.vx
       }
       if (e.y > L.groundY + 16) { e.dead = true; this.parts.push({ type: 'splash', x: e.x + 10, y: L.groundY + 14, t: 0, life: 22 }) }
-      // against the girl
       if (overlap(g, e)) {
-        // a spiny can't be stomped: landing on its spikes hurts
         if (e.kind !== 'spiny' && g.vy > 0 && g.y + GH - e.y < 11) { this.kill(e, false); g.vy = -4.2; this.sparkle(e.x + 7, e.y); this.replanAir() } else if (g.power > 0) this.kill(e, true)
         else if (g.inv === 0) this.hit(false, e.kind)
       }
@@ -159,6 +150,5 @@ export const ACTORS = {
 
   dust(x, y) { for (const s of [-1, 1]) this.parts.push({ type: 'dust', x, y, vx: s * 0.4, vy: -0.15, t: 0, life: 14 }) },
 
-  // a ring of puffs under her feet for the double jump
   puff(x, y) { for (const [vx, vy] of [[-1, 0.2], [1, 0.2], [-0.5, 0.6], [0.5, 0.6], [0, 0.8]]) this.parts.push({ type: 'dust', x, y, vx, vy, t: 0, life: 16 }) }
 }

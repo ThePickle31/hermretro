@@ -4,8 +4,6 @@ import { useState } from '#sdk'
 // Whether transitions run here: motion is allowed, and the browser can say so.
 const moves = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === false
 
-/** For a fold `shown` or not: whether its body is drawn (also while it closes), whether it has opened or closed
- *  since it mounted (only then does it move), and what ends a closing (the body's own `transitionend`). */
 export function useFoldBody(shown) {
   const [fold, setFold] = useState({ shown, moved: false, closing: false })
 

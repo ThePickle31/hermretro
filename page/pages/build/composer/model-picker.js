@@ -1,5 +1,3 @@
-// Model, effort and (ChatGPT or Codex Subscription and OpenAI API models) speed: one button, one panel with a provider rail,
-// the models, an Effort column and a speed bar.
 import {
   Button,
   Codicon,
@@ -25,8 +23,6 @@ const PANEL = 560
 const NARROW = 500
 const TINY = 440
 
-/** The left and right edges the panel must stay within: the window, narrowed by the nearest box that clips or
- *  scrolls sideways (returned as `clip`, so the panel can follow its size). */
 function panelArea(node) {
   let start = 0
   let end = window.innerWidth || 1200
@@ -193,7 +189,6 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
     }
   }, [open])
 
-  // A model that asks before it is used opens the panel with the question.
   useEffect(() => {
     if (confirm) {
       setOpen(true)
@@ -307,7 +302,6 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
   })
 }
 
-/** The picker for a Build conversation: what it runs on now, and changes to it. */
 export function ChatModelPicker({ ctx, stored, chat, disabled }) {
   const options = useModelOptions(chat?.runtime ?? null)
 
@@ -329,8 +323,7 @@ export function ChatModelPicker({ ctx, stored, chat, disabled }) {
   })
 }
 
-/** The picker before a conversation exists (New Game, a game with no conversation): the pick is used
- *  when the conversation is made, and remembered for the next one. */
+/** The pick is used when the conversation is made, and remembered for the next one. */
 export function DraftModelPicker({ ctx, pick, onPick, options, up = true, disabled = false }) {
   return jsx(ModelPicker, {
     ctx,

@@ -1,6 +1,4 @@
-// Drawing the world on a canvas at native pixels (the page scales it up x2 with pixelated scaling): the sky, hills
-// and static tiles prerendered once per layout, then each frame the moving parts, the sprites and the particles.
-// Mixed into World (world.js); the HUD is in hud.js.
+// At native pixels: the page scales it up x2 with pixelated scaling.
 import { GH, GW, T } from './physics.js'
 import { PAL } from './palettes.js'
 import { canvas, makeSprites } from './sprites.js'
@@ -9,7 +7,6 @@ import { drawHud, smallText } from './hud.js'
 const hexRgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
 
 export const DRAW = {
-  /** Draw on `cv` (a canvas element), with the sky named `name` ('day' or 'night'). */
   attach(cv, name) {
     this.cv = cv; this.ctx = cv.getContext('2d')
     this.setPalette(name)
@@ -21,7 +18,6 @@ export const DRAW = {
     if (this.L && this.cv) this.prerender()
   },
 
-  // a cloud: two tones, the lower edge in the darker one
   cloudCanvas(cl) {
     const { w, h, circles } = cl
     const c = canvas(w, h + 2), x2 = c.getContext('2d')
@@ -56,15 +52,11 @@ export const DRAW = {
       if (p.moon) { const mx = Math.round(W * 0.84), my = Math.round(Math.min(40, H * 0.14)); b.fillStyle = p.moon; for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) if (x * x + y * y <= 81 && (x + 4) ** 2 + (y - 2) ** 2 > 40) b.fillRect(mx + x, my + y, 1, 1) }
     }
     this.stars = []
-    // stars hold still: most are dim, a few brighter; one in eight slowly brightens now and then, and only a
-    // rare bright one shows a small glint
     if (p.stars) { const n = Math.round(W * H / 1500); for (let i = 0; i < n; i++) { const r = this.rng(); this.stars.push({ x: Math.floor(this.rng() * W), y: Math.floor(this.rng() * H * 0.6), lvl: r < 0.7 ? 0 : 1, tw: this.rng() < 0.12, per: 420 + Math.floor(this.rng() * 480), ph: Math.floor(this.rng() * 900), glint: r > 0.96 }) } }
-    // hills
     const gy = L.groundY
     const hill = (amp, base, f1, f2, ph, col) => { b.fillStyle = col; for (let x = 0; x < W; x++) { const h = Math.round(base + amp * (0.5 + 0.5 * Math.sin(x * f1 + ph)) + amp * 0.35 * Math.sin(x * f2 + ph * 2)); b.fillRect(x, gy - h, 1, h) } }
     hill(Math.min(40, H * 0.16), 18, 0.017, 0.053, 1.3, p.hill[0])
     hill(Math.min(22, H * 0.09), 6, 0.031, 0.081, 4.1, p.hill[1])
-    // tiles
     const tl = this.tiles = canvas(W, H), t = tl.getContext('2d')
     const isSolidTop = v => v === 1 || v === 2 || v === 3 || v === 4 || v === 6 || v === 7 || v === 8
     for (const d of L.decos) if (d.type === 'tree') this.drawTree(t, d.x, d.y)
@@ -102,9 +94,7 @@ export const DRAW = {
       for (let i = 0; i < 24; i++) { const wv = Math.round(Math.sin((f * 0.12) - i * 0.5) * 1.5 * (i / 18)); this.px(x, i < 1 ? p.hud[0] : p.block[0], fx + i, fy + wv, 1, 18 - Math.floor(i / 2)); this.px(x, p.hud[0], fx + i, fy + wv + 18 - Math.floor(i / 2), 1, 1); this.px(x, p.hud[0], fx + i, fy + wv - 1, 1, 1) }
       x.drawImage(this.spr.q, fx + 5, fy + 2)
     }
-    // movers
     for (const m of L.movers) { this.drawLedgeLive(x, Math.round(m.x), m.y, m.w); x.fillStyle = p.ledge[2]; for (let i = m.x0; i < m.x1 + m.w; i += 6) x.fillRect(Math.round(i), m.y + 12, 2, 1) }
-    // ? blocks
     for (const b of L.blocks) {
       const by = b.y - (b.bump > 0 ? Math.round(Math.sin((8 - b.bump) / 8 * Math.PI) * 4) : 0)
       if (b.active) {
@@ -119,32 +109,26 @@ export const DRAW = {
         for (const [a, c] of [[4, 4], [T - 5, 4], [4, T - 5], [T - 5, T - 5]]) this.px(x, p.used[1], b.x + a, by + c, 2, 2)
       }
     }
-    // water in the pits
     for (const pit of L.pits) {
       const x0 = pit.c0 * T, w = (pit.c1 - pit.c0 + 1) * T, y0 = L.groundY + 14
       this.px(x, p.water[0], x0, y0, w, this.H - y0)
       for (let i = 0; i < w; i++) if (((i + (f >> 3)) % 6) < 2) this.px(x, p.water[1], x0 + i, y0, 1, 1)
       for (let i = 0; i < w; i += 1) if (((i * 3 + (f >> 4)) % 11) === 0) this.px(x, p.water[1], x0 + i, y0 + 4, 2, 1)
     }
-    // flowers
     for (const d of L.decos) if (d.type === 'flower') { const sway = ((f + d.ph) >> 5) & 1; this.px(x, p.deco[1], d.x + 4, d.y - 6, 1, 6); this.px(x, p.deco[1], d.x + 5, d.y - 3, 2, 1); this.px(x, p.deco[2], d.x + 2 + sway, d.y - 10, 5, 4); this.px(x, p.deco[2], d.x + 3 + sway, d.y - 11, 3, 6); this.px(x, p.deco[3], d.x + 4 + sway, d.y - 9, 1, 2) }
-    // items
     for (const it of this.items) { const flap = (f >> 3) & 1; x.drawImage(sp.wing[0], Math.round(it.x), Math.round(it.y) - flap) }
-    // coins
     for (const c of this.coins) {
       if (!c.on) continue
       if (c.loose && c.life < 120 && (f & 4)) continue
       const fr = [0, 0, 1, 2, 3][((f + (c.x * 7 + c.y * 3)) >> 3) % 5]
       x.drawImage(sp.coin[fr], Math.round(c.x), Math.round(c.y))
     }
-    // enemies
     for (const e of this.enemies) {
       if (e.state === 'emerge' || e.state === 'leave') continue
       this.drawEnemy(x, e)
     }
     for (const b of this.bats) { if (b.dead) continue; const y = b.baseY + Math.sin(b.t * 0.045) * 20; x.drawImage(sp.bat[(b.t >> 3) % 4][b.vx > 0 ? 0 : 1], Math.round(b.x), Math.round(y)) }
     for (const b of this.bullets) x.drawImage(sp.bullet[b.vx < 0 ? 0 : 1], Math.round(b.x), Math.round(b.y))
-    // the girl
     const g = this.girl
     if (this.arriving) {
       const mid = g.x + GW / 2
@@ -173,7 +157,6 @@ export const DRAW = {
       const img = fr[face > 0 ? 0 : 1]
       x.drawImage(img, Math.round(g.x + GW / 2 - img.width / 2), Math.round(g.y + GH - img.height + 1))
     }
-    // particles
     for (const pt of this.parts) {
       if (pt.t < 0) continue
       if (pt.type === 'spark') x.drawImage(sp.spark[Math.min(2, Math.floor(pt.t / 6))], Math.round(pt.x), Math.round(pt.y))
@@ -210,7 +193,6 @@ export const DRAW = {
   drawBrick(t, x, y) {
     const p = this.p
     this.px(t, p.brick[0], x, y, T, T)
-    // two courses of bricks, 12 px wide, staggered
     this.px(t, p.brick[1], x, y + 11, T, 1); this.px(t, p.brick[1], x, y + 23, T, 1)
     this.px(t, p.brick[1], x + 11, y, 1, 11); this.px(t, p.brick[1], x + 23, y, 1, 11)
     this.px(t, p.brick[1], x + 5, y + 12, 1, 11); this.px(t, p.brick[1], x + 17, y + 12, 1, 11)
@@ -220,7 +202,6 @@ export const DRAW = {
 
   drawLedge(t, x, y, capL, capR) {
     const p = this.p
-    // a plank 8 px thick with bolts, and brackets under the ends
     this.px(t, p.ledge[0], x, y, T, 1); this.px(t, p.ledge[1], x, y + 1, T, 6); this.px(t, p.ledge[2], x, y + 7, T, 1)
     this.px(t, p.ledge[0], x, y + 2, T, 1)
     for (let i = 3; i < T; i += 8) { this.px(t, p.ledge[2], x + i, y + 4, 2, 2); this.px(t, p.ledge[0], x + i, y + 4, 1, 1) }
