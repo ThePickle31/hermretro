@@ -1,4 +1,3 @@
-// A build shown or reported before it passed its checks says so on its card and in Builds, with why.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

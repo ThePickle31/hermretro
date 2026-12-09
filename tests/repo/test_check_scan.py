@@ -1,5 +1,3 @@
-"""The scan runs in the Python that has the scanner's packages, without starting Hermes."""
-
 import json
 import sys
 import tempfile

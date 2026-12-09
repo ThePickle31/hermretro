@@ -1,8 +1,3 @@
-"""CI's job `gate` (tools/ci/changes.py): which pull requests need the integration tier (the real-engine run). One
-that changes only plugin.yaml's `version:` line needs none; any other does when it touches what the engine run
-covers. Run against a throwaway repository, as the workflow runs it (the script and its two revisions).
-"""
-
 import subprocess
 import sys
 import tempfile

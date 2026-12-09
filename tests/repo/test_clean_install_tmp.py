@@ -1,6 +1,3 @@
-"""Where the clean install and update checks put their throwaway folder (tools/ci/clean_install_check.py
-work_parent): HERMRETRO_CLEAN_INSTALL_TMP, else TMPDIR, else /tmp, never inside the real Hermes home."""
-
 import sys
 import tempfile
 import unittest

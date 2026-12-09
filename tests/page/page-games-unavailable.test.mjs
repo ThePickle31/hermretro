@@ -1,4 +1,3 @@
-// Run alone: node tests/page/page-games-unavailable.test.mjs [path to a node_modules folder]
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

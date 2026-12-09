@@ -1,6 +1,4 @@
-// The emulator beside the chat in Hermes's new layout: a tab of the tool panel, which takes the game only once its own
-// box is on screen (Hermes shows the panel only beside a chat), and Open beside the chat goes to the chat
-// (starting state: games-fixture.mjs; Play on the shelf loads Comet Drift first).
+// The emulator beside the chat as a tab of Hermes's tool panel; Play on the shelf loads Comet Drift first.
 import assert from 'node:assert/strict'
 
 import { gamesStudio } from './games-fixture.mjs'

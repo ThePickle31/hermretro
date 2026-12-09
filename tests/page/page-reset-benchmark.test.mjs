@@ -1,5 +1,3 @@
-// The factory reset's Benchmark part: offered only where the benchmark holds something, kept unless the user says
-// otherwise, deleted after Games, and never deleted while it is not offered.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

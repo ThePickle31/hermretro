@@ -5,8 +5,6 @@ Two kinds are checked across the committed documents and source comments: markdo
 rule), and a quoted section name after a document's name (``the README, "Install"``, ``.agents/skills/hermretro-dev-architecture/references/architecture.md "The agent
 half"``, ``the README's 'Install' section``), which must be one of that document's headings. A renamed heading
 otherwise leaves readers (and agents) looking for a section that is not there.
-
-Run alone: python -m unittest tests.repo.test_doc_links
 """
 
 import re

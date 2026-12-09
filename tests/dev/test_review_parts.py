@@ -1,6 +1,3 @@
-"""The parts of python tools/dev review: a change's tier by path (review_tier.py), the findings and their answers
-(review_findings.py), and a pull request body's sections (review_pr.py)."""
-
 import sys
 import unittest
 from pathlib import Path

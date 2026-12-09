@@ -1,7 +1,3 @@
-"""tools/dev/bench.py: the report counts from a fixture state.db and errors.log what Hermes's own session columns get
-wrong, each message once however many compactions copied it, and finds each game's session (`run` itself:
-test_bench_run.py)."""
-
 import importlib.util
 import io
 import json
@@ -18,7 +14,7 @@ from unittest import mock
 TOP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 
-import bench  # tools/dev, put on the path just above (a dataclass needs its module importable)
+import bench  # a dataclass needs its module importable
 
 SESSION = "local-aaaa"
 RESTORE = json.dumps({"action": "restore"})
@@ -38,7 +34,6 @@ CREATE TABLE session_model_usage (session_id TEXT NOT NULL, task TEXT NOT NULL D
 
 
 def logged(epoch: float) -> str:
-    """``epoch`` as Hermes's log lines start, in local time, to its second."""
     return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(epoch))
 
 
@@ -47,8 +42,6 @@ def call(name: str, arguments: dict) -> dict:
 
 
 class Fixture(unittest.TestCase):
-    """A profile home with a state.db and logs/errors.log, in a temp folder (never the real Hermes home)."""
-
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -257,15 +250,12 @@ def built(sha256: str) -> dict:
 
 
 def replayed(sha256: str, **results) -> dict:
-    """A `chromatic_playtest` answer on the ROM ``sha256``, with each check's result."""
     checks = [{"id": identifier, "result": result} for identifier, result in results.items()]
     counts = {kind: sum(result == kind for result in results.values()) for kind in ("passed", "failed", "error")}
     return {"ok": True, "rom": {"sha256": sha256}, "counts": {**counts, "unbound": 1}, "checks": checks}
 
 
 class EndTest(Fixture):
-    """What the game could do at the end, the pages and schemas that came back, and the subagents' share."""
-
     def setUp(self):
         super().setUp()
         self.session(ended=1100.0, reason="cli_close", cost=1.0)
@@ -512,8 +502,6 @@ class RunSessionsTest(Fixture):
 
 
 class CliFixture(Fixture):
-    """`python tools/dev` with the fixture as its studio profile's home."""
-
     def setUp(self):
         super().setUp()
         spec = importlib.util.spec_from_file_location("dev_cli", TOP / "tools" / "dev" / "__main__.py")
@@ -528,8 +516,6 @@ class CliFixture(Fixture):
 
 
 class CommandTest(CliFixture):
-    """`python tools/dev bench report` against a profile home of its own."""
-
     def test_report_of_a_run_folder(self):
         self.session(ended=1060.0, reason="cli_close")
         self.message("assistant", content="Done.", finish_reason="stop")

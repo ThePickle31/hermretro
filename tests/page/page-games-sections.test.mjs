@@ -1,7 +1,3 @@
-// Run alone: node tests/page/page-games-sections.test.mjs [path to a node_modules folder]
-// The Games page's two sections (My games, Downloaded), no chat for a game without its source, Delete and its
-// dialog, and Install on Chromatic followed on the card: its write, its end, an unknown outcome and Check, through a
-// reload too.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
@@ -67,7 +63,6 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
     assert.ok(main.disabled)
   })
 
-  // Delete.
   const plans = {
     [ALONE.id]: { ok: true, choices: [{ part: 'everything', ok: true }], trash: { ok: true }, chats: [], kept: [], busy: false, revision: 'rev-alone' },
     [BOTH.id]: { ok: true, choices: [{ part: 'game', ok: true }, { part: 'source', ok: false, code: 'NO_CHECKED_ROM' }, { part: 'everything', ok: true }],
@@ -111,7 +106,6 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
     assert.ok(scenario.notices.some(notice => notice.kind === 'error' && /could not be deleted/.test(notice.message)))
   })
 
-  // Install on Chromatic, followed on the card.
   scenario.games = library([MINE, REMIX, { ...ALONE, deviceOp: flashing() }, BOTH])
   scenario.deviceInstall = answered({ ok: true, session: { game: ALONE.id, state: 'flashing' }, records: { x: flashing() } })
   await shelf.rerender()

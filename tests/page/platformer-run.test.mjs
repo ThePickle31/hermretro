@@ -1,7 +1,3 @@
-// Running the platformer background (page/backgrounds/platformer/run.js) in the page area, behind the Build page's
-// New Game form, with a fake world and a fake clock, in jsdom: it is built for the area alone (the form takes no
-// part), keeps its world while the area keeps its size, follows the theme even under reduced motion, cleans up, and
-// the header (with the game switcher's menu) stays above the form.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { registerAliases } from './aliases.mjs'
@@ -18,7 +14,6 @@ const NIGHT = 'rgb(16, 18, 24)', DAY = 'rgb(250, 250, 250)'
 // even if it is still in new-game-glass.css.js.
 const BUILD_CSS = SHELL_CSS + BUILD_PAGE.css.join('\n')
 
-/** The New Game area with its form, a fake world, a fake clock and frame queue. */
 function setup({ still = false, hidden = false } = {}) {
   const dom = new JSDOM(`<!doctype html><div class="cs-pad build" style="background-color: ${NIGHT}">
     <div class="cs-bg" data-bg="platformer"><canvas></canvas></div><div class="cs-b-chat cs-b-attract"><header class="cs-b-head"></header>

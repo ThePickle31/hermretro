@@ -1,5 +1,4 @@
-// The emulator beside the chat, which opens only when the agent presents a game (chromatic_present_game), and the
-// presentations fallback (starting state: games-fixture.mjs; Play on the shelf loads Comet Drift first).
+// Play on the shelf loads Comet Drift first.
 import assert from 'node:assert/strict'
 
 import { gamesStudio } from './games-fixture.mjs'
@@ -14,7 +13,6 @@ await runScenario(async helpers => {
   scenario.player = answered({ url: 'http://127.0.0.1:4567/tok/aaa111aaa111/index.html', romSha256: 'sha-one', title: 'Comet Drift' })
   await click('Play')
 
-  // 13. The emulator beside the chat opens only when the agent presents the game (chromatic_present_game).
   const pageFrame = () => studio.node.querySelector('.cs-rp-stage iframe')
   const library13 = [
     { ...games[0], rom: { ...games[0].rom, sha256: 'native-one' }, web: { sha256: 'sha-one', builtAt: now2 - 60 } },

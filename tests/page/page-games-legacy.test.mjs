@@ -1,9 +1,5 @@
-// Run alone: node tests/page/page-games-legacy.test.mjs [path to a node_modules folder]
 // The page against a gateway still running the release before installs (an update keeps it until Hermes restarts):
-// its library rows carry neither `source` nor `install`, and every one is a game of the user's own, so each keeps its
-// chat on Games and its place on Build. A row that says it has no source (`source: false`, or an install of the game
-// alone from a gateway older than `source`) still has none. (A tab's id-and-title game before its status:
-// page-emulator-chatless.)
+// its library rows carry neither `source` nor `install`, and every one is a game of the user's own.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

@@ -1,7 +1,3 @@
-"""python tools/dev review (tools/dev/review.py): a pass's bookkeeping from prepare to record, in a throwaway
-repository with gh stubbed and git kept away from the developer's own configuration. Its parts (tiers, findings, the
-pull request's sections) are tested in test_review_parts.py."""
-
 import json
 import os
 import shutil
@@ -98,7 +94,7 @@ class Pass(unittest.TestCase):
         raise AssertionError(args)
 
     def fill_answers(self, n: int, given: list[str]) -> None:
-        """Fill the answers.md take generated, its blank answers in order, as the author does."""
+        """Its blank answers in order, as the author does."""
         path = self.review.pass_folder(n) / "answers.md"
         lines, answers = path.read_text().splitlines(), iter(given)
         blanks = [i for i, line in enumerate(lines) if line == "Answer:"]
@@ -108,7 +104,6 @@ class Pass(unittest.TestCase):
         path.write_text("\n".join(lines) + "\n")
 
     def run_pass(self, n: int, found: str, answers: str, model: str = "gpt-6.2-sol") -> str:
-        """Prepare pass n, write its findings and answers as a reviewer and the author would, and record it."""
         self.review.prepare(n)
         (self.review.pass_folder(n) / "findings.md").write_text(found)
         self.review.take(n)
@@ -197,7 +192,6 @@ class Pass(unittest.TestCase):
         self.assertIn("No other pass is due", self.review.record(1, "gpt-6.2-sol"))
 
     def on_dev(self, rel: str, text: str) -> None:
-        """A commit to dev pushed while the branch is under review."""
         self.git(self.root, "checkout", "--quiet", "dev")
         self.write(rel, text)
         self.commit(f"dev: {rel}")
@@ -205,7 +199,7 @@ class Pass(unittest.TestCase):
         self.git(self.root, "checkout", "--quiet", "feat/thing")
 
     def merge_dev(self, resolved: dict[str, str] | None = None) -> None:
-        """dev merged into the branch and pushed, its conflicts `resolved` as {path: text}."""
+        """Its conflicts `resolved` as {path: text}."""
         self.git(self.root, "fetch", "--quiet", "origin")
         merging = subprocess.run(["git", "merge", "--quiet", "--no-edit", "origin/dev"], cwd=self.root)
         if merging.returncode:
@@ -245,7 +239,7 @@ class Pass(unittest.TestCase):
         self.assertTrue(self.review.status().endswith("Pass 2 is due: prepare --pass 2."))
 
     def engine_branch(self, version: str, raise_it: bool) -> None:
-        """An engine at 2.0.1 on dev, merged into the branch, which raises it to 2.0.2 when `raise_it`; pass 1 then."""
+        """dev's engine at 2.0.1, merged into the branch, which raises it to 2.0.2 when `raise_it`; pass 1 then."""
         self.git(self.root, "checkout", "--quiet", "dev")
         self.write("engine/package.json", version % "2.0.1")
         self.push("engine")

@@ -1,5 +1,3 @@
-// The Build asset viewer keeps focus while a sprite animates and loads only the scene being viewed.
-// Run alone: node tests/page/page-build-viewer.test.mjs [path to a node_modules folder]
 import assert from 'node:assert/strict'
 import { mock } from 'node:test'
 import { runScenario } from './harness.mjs'

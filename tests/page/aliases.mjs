@@ -1,13 +1,7 @@
-// Resolves the page's import aliases (#sdk, #app/, #pages/, #shared/, #frame/; tools/bundle/bundle.mjs) for a
-// test that imports page/ modules directly in Node rather than through the bundle:
-//   import { registerAliases } from './aliases.mjs'
-//   registerAliases()
-// then import the modules with import() (static imports would load before the hook is in place).
-// registerAliases uses module.registerHooks (in-thread, synchronous) where Node has it, and falls back to
-// module.register (deprecated since Node 26, DEP0205) on older Node.
-// It also gives those modules what the bundle leaves to the app: '@hermes/plugin-sdk' is the stand-in in
-// sdk-stub.mjs, and react, react-dom and jsdom come from tools/bundle/node-modules.mjs's folder (one copy
-// each, shared by the test and the page). A PNG, SVG or glyphs import becomes its data URL, as the bundle makes it.
+// The page's import aliases (tools/bundle/bundle.mjs) for a test that imports page/ modules in Node: call
+// registerAliases(), then import() them (static imports would load before the hook is in place). react, react-dom
+// and jsdom come from tools/bundle/node-modules.mjs's folder: one copy each, shared by the test and the page.
+// module.register, the fallback where Node lacks registerHooks, is deprecated since Node 26 (DEP0205).
 import { readFileSync } from 'node:fs'
 import module, { createRequire } from 'node:module'
 import path from 'node:path'
@@ -54,8 +48,7 @@ export function resolve(specifier, context, next) {
   return next(specifier, context)
 }
 
-// `import art from './art.png'` (page/shared/art/index.js) or `.svg` (the provider logos): the bundle inlines it as a
-// data URL; so does this. So too the pixel font's `.glyphs` file, made into its font.
+// The bundle inlines images and the pixel font's `.glyphs` file as data URLs; so does this.
 export function load(url, context, next) {
   if (url.startsWith('file:') && url.endsWith('.glyphs')) {
     const font = pixelFontDataUrl(readFileSync(fileURLToPath(url), 'utf8'))
@@ -73,7 +66,6 @@ export function load(url, context, next) {
   return next(url, context)
 }
 
-// Puts resolve() and load() in place for this process: before any import() of a page module.
 export function registerAliases() {
   if (typeof module.registerHooks === 'function') {
     module.registerHooks({ resolve, load })

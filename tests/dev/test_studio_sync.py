@@ -1,6 +1,3 @@
-"""tools/dev/studio_sync.py: the sandbox's checkout follows origin/dev by fast-forward only, never over local work,
-and a feature branch is only told how far behind it is."""
-
 import contextlib
 import importlib.util
 import io

@@ -1,9 +1,7 @@
-// A plain page helper's test, the recipe in .agents/skills/hermretro-dev-testing/references/testing.md: page/shared/ui/time.js's clock(), spanWords() and ago().
 import assert from 'node:assert/strict'
 import { registerAliases } from './aliases.mjs'
 import test from 'node:test'
 
-// The page's aliases (#shared/, #sdk…) resolve only after this; then import() the module.
 registerAliases()
 
 const { ago, clock, spanWords } = await import('#shared/ui/time.js')

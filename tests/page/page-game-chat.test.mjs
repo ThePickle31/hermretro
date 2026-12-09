@@ -1,5 +1,3 @@
-// A game's chat is its Build conversation, on the Build page: never a Hermes chat, neither the one that last worked
-// on it nor a new one (starting state: games-fixture.mjs).
 import assert from 'node:assert/strict'
 
 import { resumeConversation } from './frog-post-fixture.mjs'

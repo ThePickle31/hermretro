@@ -1,4 +1,3 @@
-// Saved snapshots and backups are available even if the old conversation is no longer bound.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

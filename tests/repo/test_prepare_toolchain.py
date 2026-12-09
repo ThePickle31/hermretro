@@ -1,7 +1,3 @@
-"""tools/ci/prepare_toolchain.py never reaches a developer's own hermretro: outside CI it refuses without a named
-destination, and with an override that would move the toolchain out of it; it always installs through a broker of its
-own in a new private folder, whose process it stops and sees exit on every way out, signals included."""
-
 import contextlib
 import io
 import os

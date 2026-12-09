@@ -180,7 +180,7 @@ await runScenario(async ({ act, scenario, render, check, answered, click, comple
   const before = Promise.withResolvers()
   scenario.byMethod[statusRpc] = () => before.promise
   const stale = client.fetchQuery(first)
-  // No render or A1 settlement between switching away and returning to an equal key.
+  // No render or settlement between switching away and returning to an equal key.
   await act(async () => {
     scenario.connectionId = b.connectionId
     scenario.connectionId = a.connectionId

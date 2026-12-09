@@ -1,7 +1,5 @@
-// engine/src/world/project-world-index.js: what a project's events mean can change with its plugins/ files, so every
-// change to them moves the semantic generation an edit checks against, and putting the old bytes back moves it
-// again: an edit prepared before is stale either way, never current again. Each step asks for the full rescan
-// (strongRefresh) rather than waiting on the folder watcher, whose events reach macOS later than Linux.
+// Each step asks for the full rescan (strongRefresh) rather than waiting on the folder watcher, whose events reach
+// macOS later than Linux.
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";

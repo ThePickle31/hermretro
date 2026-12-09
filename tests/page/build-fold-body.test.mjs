@@ -1,5 +1,3 @@
-// A fold's body stays for its closing transition and moves only once it has opened or closed in view
-// (page/pages/build/transcript/fold-body.js).
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { registerAliases } from './aliases.mjs'

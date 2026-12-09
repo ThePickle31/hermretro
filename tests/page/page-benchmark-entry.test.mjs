@@ -1,6 +1,3 @@
-// Entering the Benchmark page: a batch that runs is opened by itself, found by its state and decided on an answer of
-// this visit, never on the list kept from an earlier one; and a start still unanswered keeps its request id through
-// a visit to a batch's results, until the setup asked for changes.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

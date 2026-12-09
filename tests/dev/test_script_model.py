@@ -1,6 +1,3 @@
-"""tools/dev/script_model.py: the sandbox's scripted model picks a script by the user's words, plays one step per
-completion, calls tools through Hermes's `tool_call` door when it must, and streams in the OpenAI format."""
-
 import importlib.util
 import json
 import tempfile

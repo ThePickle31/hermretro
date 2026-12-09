@@ -1,9 +1,3 @@
-"""tools/check.py's page summary counts checks, not files, and its lint stops the run at once when its tools are
-missing (before the slow checks start).
-
-Run alone: python -m unittest tests.repo.test_check_page
-"""
-
 import io
 import shutil
 import subprocess

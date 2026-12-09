@@ -1,7 +1,5 @@
 // An update made outside the page (a terminal, Hermes Market > Plugins): Hermes runs older hermretro code than is on
-// disk, and the page loads it by itself, once, without a restart: the hermretro profile's settings refreshed, the
-// plugin switched off and on there once nothing is being built, the page refreshed. A linked checkout is left to the
-// dev loop; a build makes it wait; Hermes asking for a restart and a failed load are said by the chip and its dialog.
+// disk, and the page loads it by itself, once, without a restart.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

@@ -1,5 +1,3 @@
-"""The optional check wrapper forwards its options and verifies kernel resource controls."""
-
 import subprocess
 import sys
 import tempfile

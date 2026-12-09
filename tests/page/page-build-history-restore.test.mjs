@@ -1,5 +1,3 @@
-// Exact Build history matching and the outcomes of restoring an older build.
-// Run alone: node tests/page/page-build-history-restore.test.mjs [path to a node_modules folder]
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

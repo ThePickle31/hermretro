@@ -21,7 +21,6 @@ def _closes(line: str, fence: str) -> bool:
 
 
 def fenced_lines(text: str) -> list[bool]:
-    """For each line of ``text`` (``str.splitlines``), whether it is a fence or inside a fenced block."""
     marks, fence = [], None
     for line in text.splitlines():
         if fence is not None:
@@ -37,7 +36,7 @@ def fenced_lines(text: str) -> list[bool]:
 
 
 def without_fences(text: str) -> str:
-    """``text`` with every fenced block's lines (fences included) blanked, so line numbers stay the same."""
+    """Fenced lines blanked, so line numbers stay the same."""
     lines = text.splitlines()
     return "\n".join("" if fenced else line for line, fenced in zip(lines, fenced_lines(text), strict=True))
 

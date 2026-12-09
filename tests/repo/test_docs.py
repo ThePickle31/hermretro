@@ -3,8 +3,6 @@
 Agents write plans, reports, logs and summaries while they work. Those belong in notes/ (git-ignored), never in
 the repository: a stray one in a feature folder misleads the next reader and ships to every user. Every
 committed document is listed in tools/layout.toml [docs] with its purpose; any other fails here.
-
-Run alone: python -m unittest tests.repo.test_docs
 """
 
 import fnmatch

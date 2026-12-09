@@ -1,4 +1,3 @@
-// The Games shelf shows completed cards and opens a cover art draft on Build.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

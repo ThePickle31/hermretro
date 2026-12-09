@@ -1,5 +1,3 @@
-// A stored conversation opens without showing an empty one first, and its history is not drawn until what it leaves
-// open (whether its thoughts show) is answered (page/pages/build/build-page.js, chat/history-answers.js).
 import assert from 'node:assert/strict'
 
 import { frogPost } from './frog-post-fixture.mjs'

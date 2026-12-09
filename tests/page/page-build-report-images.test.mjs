@@ -1,5 +1,3 @@
-// Images mentioned only by a build report open the same path and version seen on the card.
-// Run alone: node tests/page/page-build-report-images.test.mjs [path to a node_modules folder]
 import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 

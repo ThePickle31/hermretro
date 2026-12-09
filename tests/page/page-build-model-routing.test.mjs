@@ -1,4 +1,3 @@
-// New Game starts a fresh thread for each idea and sends only on the selected route.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

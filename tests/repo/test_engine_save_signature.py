@@ -1,6 +1,3 @@
-"""The engine setup's repeatable save-signature patch of GB Studio's compiler, and the checks that a compiled CLI
-carries it (the dependency doctor, and the standalone installer's reuse)."""
-
 import json
 import os
 import shutil
@@ -52,8 +49,6 @@ process.stdout.write(JSON.stringify(await answer()));
 
 
 class NodeScripts(unittest.TestCase):
-    """Runs the engine's setup scripts in node, each test in a temporary folder of its own."""
-
     def setUp(self):
         self.node = shutil.which("node")
         if self.node is None:
