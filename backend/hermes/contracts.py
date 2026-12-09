@@ -46,16 +46,9 @@ def _resolve(node, root, depth=0):
     return node
 
 
-ENGINE_ONLY = frozenset({"emulator_smoke"})
-
-
 @lru_cache(maxsize=1)
 def pinned_tools() -> tuple[dict, ...]:
     return tuple(json.loads(paths.PINNED_TOOLS.read_text())["tools"])
-
-
-def agent_tools() -> tuple[dict, ...]:
-    return tuple(tool for tool in pinned_tools() if tool["name"] not in ENGINE_ONLY)
 
 
 def hermes_name(original: str) -> str:
@@ -131,4 +124,4 @@ def hermes_schema(tool: dict) -> dict:
 
 @lru_cache(maxsize=1)
 def hermes_schemas() -> tuple[dict, ...]:
-    return tuple(hermes_schema(tool) for tool in agent_tools())
+    return tuple(hermes_schema(tool) for tool in pinned_tools())

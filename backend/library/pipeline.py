@@ -26,14 +26,14 @@ REBUILD = "Run chromatic_rom_build for this project, then call {tool} again."
 REBUILD_PLAN = "Run chromatic_rom_build for this project, then chromatic_playtest {} on the new ROM."
 RUN = "Run chromatic_playtest {}: it replays every bound check on this ROM."
 FIX = (
-    "For each failed check, look at its evidence in chromatic_playtest's answer (a replay's images; a goal check's "
-    "reason, step, margins and contact sheet), fix the game, rebuild and run chromatic_playtest {} again; for a change "
-    "made on purpose, bind the check again: its new reach steps, or a new recording."
+    "For each failed check, look at its evidence images in chromatic_playtest's answer, fix the game, rebuild and run "
+    "chromatic_playtest {} again; for a change made on purpose, play the check again with recording:{} and bind the "
+    "new recording."
 )
 JUDGE = (
-    "Fix what chromatic_playtest said about each check it could not judge and run it again, or verify it yourself "
-    "on this ROM and give the recording that shows it as that check's evidence in chromatic_build_report; its "
-    "binding stays for the next build."
+    "Fix what chromatic_playtest said about each check it could not judge and run it again; a check no replay can "
+    'judge is unbound (chromatic_playtest {"action":"unbind"}) and verified by hand, its recording given as its '
+    "evidence in chromatic_build_report."
 )
 BIND_FINISH = (
     f"Play {plan_checks.FINISH_CHECK} as the test plan says from a fresh boot (chromatic_emulator_run restart:true, "
@@ -185,11 +185,10 @@ def override(value) -> tuple[str | None, str | None]:
 
 # A build of a game whose plan has checks no recording is bound to: play so that the next rebuild can replay.
 BIND_AS_YOU_PLAY = (
-    "Nothing is bound to the unbound checks yet. For a check whose Then is a state, reach it from a fresh boot with "
-    "chromatic_emulator_reach and bind those reach steps (chromatic_playtest, action bind, with reach); for one whose "
-    "Then is something seen, play this ROM recorded (chromatic_emulator_run with recording:{}), note the sessionId, "
-    "branchId and toActionIndex of the step where it passes and bind each recording's checks in one call (with "
-    "bindings). After a rebuild chromatic_playtest {} runs them all, in place of playing the route again by hand."
+    "No recording is bound to the unbound checks yet. Play this ROM recorded (chromatic_emulator_run with "
+    "recording:{}) and note the sessionId, branchId and toActionIndex of the step where each check passes, then bind "
+    "each recording's checks in one call (chromatic_playtest, action bind, with bindings): after a rebuild "
+    "chromatic_playtest {} replays them all, in place of playing the route again by hand."
 )
 
 

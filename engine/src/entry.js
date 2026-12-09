@@ -15,8 +15,6 @@ import { registerEditingTools } from "./tool-domains/editing.js";
 import { registerWebTools } from "./tool-domains/web.js";
 import { registerBuildTools } from "./tool-domains/build.js";
 import { registerEmulatorTools } from "./tool-domains/emulator.js";
-import { registerEmulatorReachTools } from "./tool-domains/emulator-reach.js";
-import { registerEmulatorSmokeTools } from "./tool-domains/emulator-smoke.js";
 import { registerPlaytestTools } from "./tool-domains/playtest.js";
 import { registerTilemapTools } from "./tool-domains/tilemap.js";
 import { WebPreviewService } from "./preview/web-preview.js";
@@ -39,8 +37,6 @@ const TOOL_DOMAINS = [
   registerWebTools,
   registerBuildTools,
   registerEmulatorTools,
-  registerEmulatorReachTools,
-  registerEmulatorSmokeTools,
   registerPlaytestTools,
   registerTilemapTools,
   registerProjectDomains,

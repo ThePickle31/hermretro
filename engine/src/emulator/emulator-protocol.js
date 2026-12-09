@@ -15,8 +15,6 @@ export const WORKER_METHODS = Object.freeze({
   timeline: "timeline",
   captureTimeline: "capture_timeline",
   observe: "observe",
-  reachPlan: "reach_plan",
-  smokeRun: "smoke_run",
   screenshot: "screenshot",
   inspect: "inspect",
   audio: "audio",

@@ -155,8 +155,7 @@ class Gate(PlaytestCase):
         self.play(FakeEngine(emulator_replay=[replayed("needs-review"), finished()]))
         held = self.gate()
         self.assertIn("chromatic_playtest could not judge T1 on this ROM.", held["error"])
-        self.assertNotIn('"action":"unbind"', held["nextStep"])
-        self.assertIn("verify it yourself on this ROM", held["nextStep"])
+        self.assertIn('"action":"unbind"', held["nextStep"])
         self.assertIn(pipeline.EVIDENCE_COUNTS, held["nextStep"])
         self.assertIsNone(self.gate(shown=["t1"]))
 

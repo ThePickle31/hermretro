@@ -65,12 +65,12 @@ def check_playtest(suite, client_b):
         "X1",
         "The test plan's checks, bound to one recorded route (frames to an action while it was still recording, a "
         "scene and variable at its end, the whole route), all pass when replayed on their own ROM with one engine call "
-        "each, then one soak; the run names the live attempt it ended; F1's recorded replay, finished in its replay's call and "
+        "each; the run names the live attempt it ended; F1's recorded replay, finished in its replay's call and "
         "reserving 16 MiB, is a finishable run of that ROM; F1 binds no run that was not stopped passed; the build "
         "report takes the results",
         all(binding is not None for binding in bound.values())
         and same.get("counts") == {"passed": 3, "sampled": 0, "failed": 0, "error": 0, "stale": 0, "unbound": 0}
-        and called == ["emulator_replay"] * 3 + ["emulator_smoke"]
+        and called == ["emulator_replay"] * 3
         and results["T1"]["replay"]["replayedActions"] == bound["T1"]["toActionIndex"]
         and results["T2"]["observed"] == {k: v for k, v in bound["T2"]["expect"].items() if k != "frames"}
         and ended.get("recordingPath") == str(live)

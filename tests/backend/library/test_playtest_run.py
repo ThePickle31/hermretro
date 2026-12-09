@@ -166,10 +166,7 @@ class FinishRun(PlaytestCase):
         self.bind("T1")
         engine = FakeEngine(emulator_replay=[replayed(), finished()])
         result = self.play(engine)
-        self.assertEqual(
-            [(tool, arguments.get("recording") is False) for tool, arguments in engine.calls],
-            [("emulator_replay", True), ("emulator_replay", False), ("emulator_smoke", False)],
-        )
+        self.assertEqual([call[1]["recording"] is False for call in engine.calls], [True, False])  # F1 last
         arguments = engine.calls[1][1]
         output = Path(arguments["recording"]["outputPath"])
         self.assertEqual((output.parent, arguments["recording"]["maxBytes"]), (self.runs, 16 * MiB))
@@ -229,7 +226,9 @@ class Report(PlaytestCase):
         self.bind("T2")
         warned = self.report(T1="passed", T2="not run", F1="not run")
         self.assertTrue(warned["ok"], warned)
-        self.assertIn("T1 is bound, but chromatic_playtest has not run", " ".join(warned["warnings"]))
+        self.assertIn(
+            "T1 is bound to a recording, but chromatic_playtest has not replayed", " ".join(warned["warnings"])
+        )
         self.play(FakeEngine(emulator_replay=[replayed(), replayed("failed")]))
         refused = self.report(T1="not run", T2="passed", F1="not run")
         self.assertEqual(refused["code"], "INVALID_REPORT")

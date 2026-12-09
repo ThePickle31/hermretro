@@ -11,8 +11,8 @@ Compiles the selected project with the official GB Studio CLI, validates the car
 artifacts that source debugging needs. Builds open nothing for the user.
 
 - **Use it:** after each meaningful edit. Then `chromatic_emulator_run` on the returned `outputPath`; when its
-  `testPlan` names `staleResults` or `notRun`, `chromatic_playtest {}` next; when it names `unbound` checks, bind
-  each: its reach steps, or the recording that passed it. Follow its `nextStep`. With "Keep the playable copy current" on,
+  `testPlan` names `staleResults` or `notRun`, `chromatic_playtest {}` next; when it names `unbound` checks, play
+  recorded and bind the checks it passed in one call. Follow its `nextStep`. With "Keep the playable copy current" on,
   a successful project build also prepares the Desktop player. `player.ready` says whether it did. `player.mode:
   "direct"` means Desktop plays the verified cartridge at `outputPath`. Otherwise it uses the official web export. A
   `sourcePath` build refreshes nothing and does not show that the project compiles. An installed game plays its built

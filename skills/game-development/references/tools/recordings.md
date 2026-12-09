@@ -54,13 +54,10 @@ comparing every frame with the recording. The session stays open where the repla
 
 ## `chromatic_playtest`
 
-hermretro's own tool for the game's test plan (`docs/game/TEST-PLAN.md`): binds each check to the reach steps or the
-recorded attempt that passed it, and runs every bound check on the game's ROM as it is now.
+hermretro's own tool for the game's test plan (`docs/game/TEST-PLAN.md`): binds each check to the recorded attempt
+that passed it, and replays every bound check on the game's ROM as it is now, each judging itself in the same call.
 
-- **Use it:** a check whose Then is a state binds `reach`: the `chromatic_emulator_reach` requests that reached it
-  from a fresh boot, searched again on every build. Name the lives and pickup variables in them (a life lost as an
-  `avoid`, a pickup as a `goal`): the contact sheet's deaths and pickups come only from those. For a Then that is
-  something seen, play its Given first, then end a step on its Then and note that step's
+- **Use it:** play each check's Given first, then end a step on its Then and note that step's
   `recordingSpan.sessionId`, `branchId` and `toActionIndex` (a check bound to another check's evidence proves
   nothing; each boot starts another recording, and a checkpoint restore another branch). Bind each recording's
   checks in one call with `bindings`. A `scene` and `variables` are read only where the inputs
@@ -71,12 +68,11 @@ recorded attempt that passed it, and runs every bound check on the game's ROM as
   wait for it (`PLAYTEST_FIRST`).
 - **Refusals:** `INVALID_BINDING`: nothing was bound; fix every item in `problems` (an unknown check, a recording
   still being made without `toActionIndex`, an F1 run not stopped `passed` or with a checkpoint restore, a bad
-  `expect` or reach step, `reach` beside a recording). `NOT_RUN`: nothing was kept (no test plan, no
+  `expect`). `NOT_RUN`: nothing was kept (no test plan, no
   ROM in `build/`, a named check unbound or changed in the plan, a refused replay, a build finished during the run);
   do what `error` says and run again. `PARENT_ONLY`: only the main conversation binds or runs checks. `NO_PROJECT`:
   select or create the game first.
-- **Example:** `chromatic_playtest {"action": "bind", "check": "T3", "reach": [{"goal": {"scene": "Level 1"}}, {"goal": {"variable": "Seeds", "equals": 2}, "avoid": [{"variable": "Lives", "below": 3}], "toward": "right"}]}`
-- **Example:** `chromatic_playtest {"action": "bind", "recording": "artifacts/playtests/<recording>", "bindings": [{"check": "T4", "branchId": "branch-0001", "toActionIndex": 57, "expect": {"frames": "match"}}]}`
+- **Example:** `chromatic_playtest {"action": "bind", "recording": "artifacts/playtests/<recording>", "bindings": [{"check": "T3", "branchId": "branch-0001", "toActionIndex": 31}, {"check": "T4", "branchId": "branch-0001", "toActionIndex": 57, "expect": {"scene": "Cellar", "variables": {"Oil": 2}}}]}`
 - **More:** [the test plan, replayed](../../../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed),
   [finishable](../../../rom-debugging/SKILL.md#finishable).
 

@@ -417,9 +417,6 @@ export class EmulatorService {
       }
     }
   }
-  reachPlan(plan) {
-    return this.#request(WORKER_METHODS.reachPlan, plan, plan.budgetMs + this.#requestTimeoutMs);
-  }
   /** Encode the current framebuffer in memory, without ticking or journaling. */
   async observe() {
     const result = await this.#request(WORKER_METHODS.observe, {});

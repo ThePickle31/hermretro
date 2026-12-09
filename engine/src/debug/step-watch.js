@@ -3,7 +3,7 @@ import { LIVE_WINDOW_HIDDEN_Y } from "./live-state.js";
 import { boundedList } from "./source-debug-queries.js";
 import { fail } from "./source-debug-error.js";
 
-export const SUBPIXELS_PER_PIXEL = 32;
+const SUBPIXELS_PER_PIXEL = 32;
 const PLAYER_POSITION_OFFSETS = { x: 1, y: 3 };
 const COMPARISONS = { equals: "eq", notEquals: "ne", below: "lt", above: "gt" };
 
@@ -36,7 +36,7 @@ export function compileStepWatch({ until = [], watch = {} }, symbols) {
   };
 }
 
-export function probeSet() {
+function probeSet() {
   const list = [];
   const indices = new Map();
   return {
@@ -52,13 +52,12 @@ export function probeSet() {
   };
 }
 
-export function watchReads(probes, symbols) {
+function watchReads(probes, symbols) {
   const liveAddress = (key) => {
     if (symbols.live === undefined) fail("SOURCE_DEBUG_ABI_UNSUPPORTED", symbols.liveReason);
     return symbols.live[key];
   };
   return {
-    liveAddress,
     live: (key, length = 1) => probes.at(liveAddress(key), length),
     scene: () => probes.at(symbols.sceneAddress, 3),
     variable: (selector) => {
@@ -69,7 +68,7 @@ export function watchReads(probes, symbols) {
   };
 }
 
-export function stopFor(condition, reads, scenes) {
+function stopFor(condition, reads, scenes) {
   if (condition.scene === "changes") return { terms: [{ probe: reads.scene(), op: "changed" }] };
   if (condition.scene !== undefined)
     return { terms: [{ probe: reads.scene(), op: "eq", value: scenePointer(scenes, condition.scene) }] };
@@ -99,25 +98,22 @@ function variableStop(condition, reads) {
 
 function playerStop(condition, reads) {
   const position = reads.player(condition.player);
+  const sceneLoading = [
+    { probe: reads.live("exceptionCode"), op: "ne", value: 0 },
+    { probe: reads.live("firstContext", 2), op: "eq", value: 0 },
+  ];
   const crossing =
     condition.below !== undefined
       ? { probe: position, op: "lt", value: condition.below * SUBPIXELS_PER_PIXEL }
       : { probe: position, op: "gt", value: (condition.above + 1) * SUBPIXELS_PER_PIXEL - 1 };
-  return { terms: [crossing], unless: sceneLoading(reads) };
-}
-
-export function sceneLoading(reads) {
-  return [
-    { probe: reads.live("exceptionCode"), op: "ne", value: 0 },
-    { probe: reads.live("firstContext", 2), op: "eq", value: 0 },
-  ];
+  return { terms: [crossing], unless: sceneLoading };
 }
 
 function stoppedBy(stopped, until) {
   return { until: stopped.stop, condition: until[stopped.stop], frame: stopped.frame };
 }
 
-export function namedEvent({ frame, probe, value }, labels, scenes) {
+function namedEvent({ frame, probe, value }, labels, scenes) {
   const label = labels.get(probe);
   return label.scene ? { frame, ...sceneAt(scenes, value) } : { frame, ...label, value };
 }
@@ -132,18 +128,14 @@ function scenePointer(scenes, selector) {
         ? `No scene of this build is named ${JSON.stringify(selector)}: ${boundedList(scenes.map(sceneLabel))}.`
         : `Several scenes are named ${JSON.stringify(selector)}: give one by its symbol, ${boundedList(matches.map((scene) => scene.symbol))}.`,
     );
-  return pointerOf(matches[0]);
+  return matches[0].bank | (matches[0].address << 8);
 }
 
-export function pointerOf(scene) {
-  return scene.bank | (scene.address << 8);
-}
-
-export function sceneAt(scenes, pointer) {
+function sceneAt(scenes, pointer) {
   const scene = scenes.find((candidate) => candidate.bank === (pointer & 0xff) && candidate.address === pointer >> 8);
   return scene === undefined ? { scene: null } : { scene: sceneLabel(scene), symbol: scene.symbol };
 }
 
-export function sceneLabel(scene) {
+function sceneLabel(scene) {
   return scene.name || scene.symbol;
 }

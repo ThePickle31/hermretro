@@ -177,8 +177,7 @@ class Results(PlaytestCase):
         self.assertEqual(self.kept(), {})
         engine = FakeEngine()
         result = self.play(engine)
-        tools = [tool for tool, _arguments in engine.calls]
-        self.assertEqual((tools, result["stale"], result["counts"]["stale"]), (["emulator_smoke"], ["T1"], 1))
+        self.assertEqual((engine.calls, result["stale"], result["counts"]["stale"]), ([], ["T1"], 1))
         _result, why = playtest_run.run(self.root, FakeEngine(), self.save, ["T1"])
         self.assertIn("T1 changed in docs/game/TEST-PLAN.md since it was bound", why)
 
@@ -214,6 +213,19 @@ class Results(PlaytestCase):
         self.assertEqual(set(state), {"bindings", "results", "verified"})
         layout.write_state(self.root, playtest.STATE_FILE, {"bindings": [], "results": {"T1": "x"}})
         self.assertEqual(playtest.read(self.root), {"bindings": {}, "results": {}, "verified": {}})
+
+    def test_a_goal_check_bound_before_reach_was_removed_reads_as_unbound(self):
+        self.recording()
+        self.bind()
+        self.run_t1()
+        state = layout.state(self.root, playtest.STATE_FILE)
+        goal = {"id": "T2", "check": "x", "kind": "reach", "reach": [{"goal": {"scene": "Level 1"}}], "revision": "r"}
+        state["bindings"]["T2"] = goal
+        state["results"]["T2"] = {**state["results"]["T1"], "revision": "r"}
+        layout.write_state(self.root, playtest.STATE_FILE, state)
+        plan = plan_checks.read_plan(self.root)
+        self.assertEqual(playtest.coverage(plan, playtest.read(self.root))["unbound"], ["T2", "F1"])
+        self.assertEqual(self.kept(), {"T1": "passed"})
 
 
 if __name__ == "__main__":
