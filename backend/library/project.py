@@ -1,6 +1,3 @@
-"""Project files, the game's ROM and build artifacts. Standard library only (freshness.py says whether the playable
-copy is current)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -28,7 +25,6 @@ GAME_FILES = ("game.json", "cover.png", "README.md", "CHANGELOG.md", "LICENSE", 
 SAVE_LEFTOVERS = (".bak", ".new")
 # The folder Python leaves beside a script it imported (an art script's helper): never part of a game.
 PYTHON_CACHE = "__pycache__"
-# The game's one ROM, without its extension (``canonical_rom``).
 ROM_STEM = "build/game"
 
 _MAX_WEB_CONFIG_BYTES = 64 * 1024

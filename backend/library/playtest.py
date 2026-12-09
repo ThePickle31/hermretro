@@ -1,15 +1,6 @@
-"""A game's executable test plan: checks of ``docs/game/TEST-PLAN.md`` bound to recorded attempts, which
-``chromatic_playtest`` (``playtest_tools.py``) replays on the game's ROM as it is now (``playtest_run.py``).
-
-A binding names a recording in the project (``finish_run.find_recording``) by its folder and session id, its branch,
-the last action to replay and what the replay must end in (``expect``): every compared frame as the recording showed
-it, or the current scene and variable values. It holds the digest of the check's words when it was bound and a
-revision of its own fields. Each check's last result holds the ROM it ran on and that binding revision and check
-digest, so it stands only while all three still are (``current``): binding again, unbinding, editing the check's
-words or reusing a retired ID leaves it out. A check a build report showed passed with its own evidence (a recording
-of the ROM) is kept as verified on that ROM while its words stay the same (``verify``, ``verified``). All three are
-the game's ``.hermretro/playtest.json``, read once per call (``read``) and changed under the game folder's lock.
-Standard library only."""
+"""Each check's last result holds the ROM it ran on, its binding's revision and the digest of the check's words, so it
+stands only while all three still are (``current``): binding again, unbinding, editing the check's words or reusing a
+retired ID leaves it out. The state is read once per call (``read``) and changed under the game folder's lock."""
 
 from __future__ import annotations
 
@@ -21,7 +12,7 @@ from pathlib import Path
 
 from . import finish_run, game_card, layout, plan_checks
 
-STATE_FILE = "playtest.json"  # in the game's .hermretro/ (layout.state)
+STATE_FILE = "playtest.json"
 FRAMES = ("match", "ignore")
 MAX_VARIABLES = 8
 MAX_NAME = 256
@@ -146,8 +137,6 @@ def verify(root: Path, plan: plan_checks.Plan, rom_sha256: str, shown: dict[str,
     }
     _change(root, lambda state: state["verified"].update(entries))
 
-
-# -- binding a check ------------------------------------------------------------------------
 
 
 def _expectation(expect, problems: list[str]) -> dict:

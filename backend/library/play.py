@@ -1,15 +1,9 @@
-"""The ROM a game plays in the player's shell instead of its own web export. Standard library only.
+"""A game installed from a link always plays its ROM in the shell, never a web export, with its source or without: GB
+Studio's custom HTML header setting lets a project put its author's script in its ``index.html``, so a copy built here
+from imported source could still run that author's JavaScript in the player.
 
-The shell is the GB Studio browser player bundled with hermretro (``player/web``, the demo cartridge's): only the ROM
-changes. A game installed from a link always plays there, never from a web export, with its source or without: a web
-export is GB Studio's ``index.html`` with the project's settings in it, and GB Studio's custom HTML header setting
-lets a project put its author's script there, so a copy built here from imported source could still run that author's
-JavaScript in the player. A game made here plays its web export.
-
-A game without its source (installed so, or the edited copy Keep both kept of one, ``keep_rom``) is its checked ROM
-and nothing else: it plays, and is flashed, only while that file is still the bytes its record names
-(``rom_only_record``). Every ROM the shell plays is read once (``verified``: a regular file in the game's folder,
-reached through no link, at most a cartridge's size) and those very bytes are hashed and served.
+Every ROM the shell plays is read once (``verified``: a regular file in the game's folder, reached through no link, at
+most a cartridge's size) and those very bytes are hashed and served.
 """
 
 from __future__ import annotations
@@ -23,8 +17,6 @@ from . import freshness, layout, release
 from .cartridge import MAX_ROM_BYTES
 from .project import ROM_STEM
 
-# The record the edited copy of a game installed without its source keeps (an update's keep_both): the ROM it was
-# installed with and where it came from, so it still plays that ROM once it is a game of its own.
 KEPT_ROM_FILE = "kept-rom.json"
 # An installed game with its source is shown again after a build: it has no web copy to make.
 ROM_BUILD = "Run chromatic_rom_build for this project, then call chromatic_present_game again."
