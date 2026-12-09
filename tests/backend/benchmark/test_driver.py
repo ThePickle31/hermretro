@@ -3,15 +3,9 @@ before its prompt is submitted, a stop submits nothing more and cancels what run
 never written as zero."""
 
 import json
-import sys
-import unittest
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
-from backend.benchmark import batches, driver, reset, sessions, store  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.benchmark.driving import DONE, OPUS, SENT, SOL, DriverCase, Gateway  # noqa: E402
+from backend.benchmark import batches, driver, reset, sessions, store
+from tests.backend.benchmark.driving import DONE, OPUS, SENT, SOL, DriverCase, Gateway
 
 
 class ABatch(DriverCase):
@@ -295,7 +289,3 @@ class Starting(DriverCase):
         again = batches.take_run_lock()  # the refusal let go of the lock
         self.assertIsNotNone(again)
         __import__("os").close(again)
-
-
-if __name__ == "__main__":
-    unittest.main()

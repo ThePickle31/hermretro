@@ -72,7 +72,7 @@ class BrokerRun:
             with BrokerClient(self.state) as last:
                 if last.request({"op": "shutdown", "force": True}).get("ok"):
                     stopping_pid = last.hello["pid"]
-        except Exception:  # noqa: BLE001 - no broker running is the usual case
+        except Exception:  # no broker running is the usual case
             pass
         # systemd-run --scope execs the broker in the same child as a direct launch.
         for process in self.launches:

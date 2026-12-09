@@ -13,7 +13,7 @@ await runScenario(async ({ act, answered, check, click, complete, doctor, dom, n
   const opens = []
   const ambient = { ...complete, profile: { ...complete.profile, is_studio: false } }
   scenario.connectionId = 'gateway-a'
-  scenario.storage = { page: 'setup', setup: { hardwareSkipped: true, onboarded: true } }
+  scenario.storage = { page: 'setup', setup: { onboarded: true } }
   scenario.doctor = answered(doctor([]))
   scenario.byMethod[statusRpc] = () => ({ ...complete, profile: null })
   scenario.byMethod[playerRpc] = ({ id }) => {

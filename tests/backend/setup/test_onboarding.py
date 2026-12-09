@@ -3,7 +3,6 @@
 import json
 import re
 import shutil
-import sys
 import tempfile
 import threading
 import time
@@ -11,14 +10,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from backend.broker import broker as broker_module
+from backend.setup import progress as onboarding
+from tests.backend.broker.bare import bare_broker
+from backend.broker.broker import Denied
+
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
-from backend.broker import broker as broker_module  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import progress as onboarding  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.bare import bare_broker  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.broker import Denied  # noqa: E402 - the repository root goes on sys.path first
-
 CATALOG = (ROOT / "engine/scripts/dependency-catalog.mjs").read_text()
 
 
@@ -262,7 +259,3 @@ class BrokerInstall(unittest.TestCase):
         self.assertFalse(broker.stopping.is_set())
         gate.set()
         self.wait_finished(broker)
-
-
-if __name__ == "__main__":
-    unittest.main()

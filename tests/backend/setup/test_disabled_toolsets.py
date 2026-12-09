@@ -175,7 +175,3 @@ class WhatHermesLeaves(unittest.TestCase):
         self.assertTrue(browser)
         self.assertEqual(before - after, {"execute_code", "memory", *browser})
         self.assertLessEqual({"terminal", "process_manage", "web_search", "web_extract"}, after)
-
-
-if __name__ == "__main__":
-    unittest.main()

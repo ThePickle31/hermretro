@@ -6,16 +6,10 @@ of a remix, and the guidance when GitHub does not answer. GitHub is a fake gh an
 Run alone: python -m unittest tests.backend.library.test_publish_destination
 """
 
-import sys
-import unittest
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.library import game_card, licence, publish_tools, release  # noqa: E402 - the repository root goes first
-from tests.backend.library.publish_fakes import REPO, PublishBase  # noqa: E402
-from tests.backend.library.test_publish import codes  # noqa: E402
-from tests.support import git  # noqa: E402
+from backend.library import game_card, licence, publish_tools, release
+from tests.backend.library.publish_fakes import REPO, PublishBase
+from tests.backend.library.test_publish import codes
+from tests.support import git
 
 INHERITED = "MIT License\n\nCopyright (c) 2025 Ada Original\n\nPermission is hereby granted, free of charge.\n"
 
@@ -144,7 +138,3 @@ class RemixCopyright(PublishBase):
         self.assertEqual((self.root / "LICENSE").read_text(), INHERITED)
         self.assertEqual(game_card.load(self.root)["author"], "Ada Original")
         self.assertEqual(git(self.remote(REPO), "show", f"{answer['commit']}:LICENSE"), INHERITED.strip())
-
-
-if __name__ == "__main__":
-    unittest.main()

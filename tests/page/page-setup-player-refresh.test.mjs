@@ -6,7 +6,7 @@ await runScenario(async ({ act, scenario, render, tab, click, settle, check, ans
   const doctorRpc = 'plugin.hermretro.doctor'
   const route = { profile: 'hermretro', targetProfile: 'hermretro', connectionId: 'local' }
   scenario.byProfile.hermretro = doctor([])
-  scenario.storage = { page: 'setup', setup: { hardwareSkipped: true, onboarded: true } }
+  scenario.storage = { page: 'setup', setup: { onboarded: true } }
 
   // A refresh started on Setup may finish after the user has opened a player elsewhere.
   for (const switchGateway of [false, true]) {

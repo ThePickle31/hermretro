@@ -7,17 +7,14 @@ Run alone: python -m unittest tests.backend.broker.test_game_rom_path
 import json
 import sys
 import unittest
-from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.broker.broker import Lane, game_rom_arguments  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.lane import Denied  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import contracts  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import games  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.bare import EngineStub, bare_broker  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, make_project  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker.broker import Lane, game_rom_arguments
+from backend.broker.lane import Denied
+from backend.hermes import contracts
+from backend.library import games
+from tests.backend.broker.bare import EngineStub, bare_broker
+from tests.support import isolated_home, make_project
 
 
 class GameRomPath(unittest.TestCase):
@@ -113,7 +110,3 @@ class GameRomPath(unittest.TestCase):
     def test_the_tool_description_tells_the_agent(self):
         [schema] = [tool for tool in contracts.hermes_schemas() if tool["name"] == "chromatic_rom_build"]
         self.assertIn("build/game.gbc", schema["parameters"]["properties"]["outputPath"]["description"])
-
-
-if __name__ == "__main__":
-    unittest.main()

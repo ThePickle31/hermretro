@@ -5,18 +5,14 @@ import json
 import os
 import shutil
 import stat
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
-from backend.setup import copy_lease, prepared_copies, provision  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import engine_tree, paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import throwaway_deps  # noqa: E402 - the repository root goes on sys.path first
+from backend.setup import copy_lease, prepared_copies, provision
+from backend.system import engine_tree, paths
+from tests.support import throwaway_deps
 
 EXE, NOTICE = b"cli build", b"cli notice"
 RESOLVED = {"version": "1.2.1", "executable": "chromatic-cli"}  # what the engine's runtime says of an installed CLI
@@ -522,7 +518,3 @@ class TheRealBuild(Refresh):
         self.assertFalse(selection["prepared"])
         self.assertIn("unexpected symlink scripts/gone.pyc", selection["check"]["detail"])
         self.assertFalse(paths.PREPARED_ENGINE.exists())
-
-
-if __name__ == "__main__":
-    unittest.main()

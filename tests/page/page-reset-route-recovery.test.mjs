@@ -40,7 +40,7 @@ await runScenario(async ({ act, answered, complete, doctor, host, scenario, sett
   scenario.queryClient = client
   scenario.connectionId = 'local'
   scenario.routes = [deleted, home]
-  scenario.storage = { page: 'setup', setup: { onboarded: true, hardwareSkipped: true } }
+  scenario.storage = { page: 'setup', setup: { onboarded: true } }
   scenario.status = scenario.player = fromCache
   scenario.doctor = answered(doctor([]))
   scenario.byMethod[statusRpc] = ambient

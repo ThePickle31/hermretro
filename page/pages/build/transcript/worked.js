@@ -106,8 +106,8 @@ export function TraceRow({ at, since, children }) {
 }
 
 /** A few pictures overlapping, as a hint of what a turn made (plain images: the stack sits inside a button). */
-function AssetStack({ assets, max = 4 }) {
-  const shown = assets.slice(-max)
+function AssetStack({ assets }) {
+  const shown = assets.slice(-4)
 
   return jsx('span', {
     'aria-hidden': true,

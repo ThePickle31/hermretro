@@ -292,7 +292,3 @@ class GeneratorTests(unittest.TestCase):
     def test_the_generator_runs_through_a_symlinked_folder(self):
         catalog = self.generate({"eventPick.js": PICK}, through_symlink=True)
         self.assertIn("EVENT_PICK", catalog["events"])
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -27,8 +27,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from backend.broker.client import BrokerClient, ensure_broker  # noqa: E402 - direct script entry point
-from tests.acceptance import (  # noqa: E402 - direct script entry point
+from backend.broker.client import BrokerClient, ensure_broker
+from tests.acceptance import (
     art,
     art_limits,
     audio,
@@ -48,7 +48,7 @@ from tests.acceptance import (  # noqa: E402 - direct script entry point
     update,
     watches,
 )
-from tests.acceptance.fixture import HANDOFF, RUN_SECONDS, BrokerRun  # noqa: E402 - direct script entry point
+from tests.acceptance.fixture import HANDOFF, RUN_SECONDS, BrokerRun
 
 
 def check_election(suite, connections):
@@ -58,7 +58,7 @@ def check_election(suite, connections):
     def racer():
         try:
             clients.append(ensure_broker(suite.state))
-        except Exception as error:  # noqa: BLE001 - every racer's failure is collected and reported
+        except Exception as error:  # every racer's failure is collected and reported
             errors.append(error)
 
     # Give the workers a deep inherited TMPDIR while keeping the test socket path short.
@@ -236,7 +236,7 @@ def run(parts=tuple(PARTS)) -> int:
                 )
             )
             return 0 if passed else 1
-        except Exception:  # noqa: BLE001 - record the failed stage before cleaning up
+        except Exception:  # record the failed stage before cleaning up
             crashed = traceback.format_exc()
             print(crashed, file=sys.stderr, flush=True)
             suite.write_evidence(False, crashed)

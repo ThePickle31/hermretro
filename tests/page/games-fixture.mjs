@@ -45,7 +45,7 @@ export async function gamesStudio({ scenario, page, mount, click, tab, answered,
 
   // Games and the Emulator, fed by the games / player RPCs (.agents/skills/hermretro-dev-page/references/player.md).
   scenario.status = answered({ ...complete, hardware_enabled: false }); scenario.doctor = answered(doctor([]))
-  scenario.storage = { setup: { hardwareSkipped: true } }
+  scenario.storage = {}
   const now2 = Math.round(Date.now() / 1000)
   const games = libraryGames(now2)
   scenario.games = answered({ games, gamesDir: '/home/u/.hermes/hermretro/games', device: { hardwareEnabled: true, skipped: false } })

@@ -429,7 +429,7 @@ await runScenario(async ({ act, answered, complete, doctor, dom, host, scenario,
   }
   scenario.doctor = answered(doctor([]))
   scenario.storage.page = 'emulator'
-  scenario.storage.setup = { onboarded: true, hardwareSkipped: true }
+  scenario.storage.setup = { onboarded: true }
   for (const lookup of ['fallback', 'adoption', 'deleted fallback', 'deleted adoption', 'retired adoption', 'stale roster']) {
     await act(async () => { scenario.connectionId = 'local' })
     scenario.routes = [STUDIO, HOME]

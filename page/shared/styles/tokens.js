@@ -1,25 +1,10 @@
-// Theme colours, inline style snippets and the two typefaces.
-export const C = {
-  primary: 'var(--ui-text-primary)',
-  secondary: 'var(--ui-text-secondary)',
-  tertiary: 'var(--ui-text-tertiary)',
-  quaternary: 'var(--ui-text-quaternary)',
-  stroke: 'var(--ui-stroke-tertiary)',
-  fill: 'var(--ui-bg-quaternary)',
-  good: 'var(--ui-green)',
-  warn: 'var(--ui-yellow)',
-  bad: 'var(--ui-red)'
-}
-
+// Inline style snippets and the two typefaces.
 export const S = {
   row: { alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 8 },
-  col: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 },
-  muted: { color: C.tertiary, fontSize: 12, lineHeight: 1.5 },
-  faint: { color: C.quaternary, fontSize: 11, lineHeight: 1.5 },
   code: {
-    background: C.fill,
+    background: 'var(--ui-bg-quaternary)',
     borderRadius: 4,
-    color: C.primary,
+    color: 'var(--ui-text-primary)',
     fontSize: 12,
     overflowWrap: 'anywhere',
     padding: '4px 8px',

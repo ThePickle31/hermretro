@@ -4,24 +4,21 @@
 import json
 import os
 import sqlite3
-import sys
 import tempfile
 import unittest
 from contextlib import closing
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.library import games  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.assets import versions as host_assets  # noqa: E402 - the repository root goes on sys.path first
-from backend.history import snapshots  # noqa: E402 - the repository root goes on sys.path first
-from backend.history import hooks as history_hooks  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import make_project  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import events  # noqa: E402 - the repository root goes on sys.path first
-from backend.history import rpcs as history_rpcs  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import FakeBrokerClient, isolated_home, make_library_game, registered_hook  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import games
+from backend.hermes import host as hermes_host
+from backend.assets import versions as host_assets
+from backend.history import snapshots
+from backend.history import hooks as history_hooks
+from tests.support import make_project
+from backend.system import events
+from backend.history import rpcs as history_rpcs
+from tests.support import FakeBrokerClient, isolated_home, make_library_game, registered_hook
 
 
 def success(root: Path, **extra) -> str:
@@ -408,7 +405,3 @@ class BuildHistoryHost(unittest.TestCase):
         self.assertEqual((listed[0]["reason"], listed[0]["from"]), ("before-restore", first))
         for item in listed:
             self.assertEqual(set(item) - {"from"}, {"id", "at", "builds", "files", "bytes", "reason"})
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -6,20 +6,17 @@ Run alone: python -m unittest tests.backend.library.test_install_rpcs
 
 import os
 import shutil
-import sys
 import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.hermes import api as hermes_api  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402
-from backend.library import install_rpcs, install_swap, installs, jobs, release  # noqa: E402
-from backend.library import rpcs as library_rpcs  # noqa: E402
-from tests.support import commit_all, isolated_home, make_game_repo, make_installed_game, make_rom  # noqa: E402
+from backend.hermes import api as hermes_api
+from backend.hermes import host as hermes_host
+from backend.library import install_rpcs, install_swap, installs, jobs, release
+from backend.library import rpcs as library_rpcs
+from tests.support import commit_all, isolated_home, make_game_repo, make_installed_game, make_rom
 
 COMMIT = "a" * 40
 INSTALL = {
@@ -211,7 +208,3 @@ class Rpcs(unittest.TestCase):
             self.assertEqual(self.call("game_updates", {}), {"ok": True, "checking": True})
         started.call_args.kwargs["broadcast"]("updates", {"game": "g"})
         self.assertEqual(self.told, [("updates", {"game": "g"})])
-
-
-if __name__ == "__main__":
-    unittest.main()

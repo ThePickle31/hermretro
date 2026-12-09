@@ -9,20 +9,18 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.broker import client  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker import engine  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker import lane  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import host as host_os  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import provision  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import studio_profile  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import studio_providers  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import rpcs as library_rpcs  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import rpcs as setup_rpcs  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import throwaway_deps, throwaway_profile  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker import client
+from backend.broker import engine
+from backend.broker import lane
+from backend.hermes import host as hermes_host
+from backend.system import host as host_os
+from backend.system import paths
+from backend.setup import provision
+from backend.setup import studio_profile
+from backend.setup import studio_providers
+from backend.library import rpcs as library_rpcs
+from backend.setup import rpcs as setup_rpcs
+from tests.support import throwaway_deps, throwaway_profile
 
 CTX = mock.Mock(get_config=lambda key, default=None: default)
 PROXY = {
@@ -218,7 +216,3 @@ class ReadOnlyStatus(Home):
         self.assertTrue(status["ok"])
         self.assertTrue(status["broker"]["running"])
         self.assertIsNone(status["project"])
-
-
-if __name__ == "__main__":
-    unittest.main()

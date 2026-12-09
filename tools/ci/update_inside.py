@@ -92,7 +92,7 @@ def inside(phase: str, out: str) -> int:
     try:
         alone = {"kept": _keep_the_old_code, "defaults": _settle_default_plugins}.get(phase)
         result = alone() if alone else _use_the_plugin(phase, Path(out))
-    except BaseException as error:  # noqa: BLE001 - reported to the caller, whatever it was
+    except BaseException as error:  # reported to the caller, whatever it was
         import traceback
 
         result = {"fatal": "".join(traceback.format_exception(error))[-FATAL_CHARS:]}

@@ -65,8 +65,8 @@ turn's key is its place among the turns (`deriveTurns`). A trace that opens or c
 `tests/page/build-player.test.mjs`, `tests/page/registry.test.mjs` (its listeners), `tests/page/platformer-run.test.mjs`
 (the New Game form over the platformer),
 `tests/page/page-build-shelf.test.mjs` and `tests/page/cart-shelf.test.mjs` (the New Game shelf),
-`tests/page/page-setup-handoff.test.mjs` and `tests/page/new-game-draft.test.mjs` (onboarding's idea, the kept draft and
-the provider notice), `tests/page/build-helpers.test.mjs`, `tests/page/build-helper-pick.test.mjs` and
+`tests/page/page-setup-handoff.test.mjs` and `tests/page/new-game-draft.test.mjs` (the kept draft and the provider
+notice), `tests/page/build-helpers.test.mjs`, `tests/page/build-helper-pick.test.mjs` and
 `tests/page/page-build-helpers.test.mjs` (helpers, their panel and the completion row).
 
 ## Helpers

@@ -170,11 +170,9 @@ const el = (tag, extra = {}) => props =>
   jsx(tag, { ...extra, 'aria-label': props['aria-label'], onClick: props.onClick, disabled: props.disabled, 'data-variant': props.variant, children: props.children ?? props.text ?? props.label })
 
 export const Button = el('button', { type: 'button' })
-export const Badge = el('span', { 'data-badge': '' })
 export const CopyButton = el('button', { type: 'button', 'data-copy': '' })
 export const Codicon = props => jsx('i', { 'data-icon': props.name })
 export const ScrollArea = el('div')
-export const Separator = () => jsx('hr', {})
 export const Tip = props => props.children
 // The theme on screen: scenario.theme ('light' or 'dark', default dark).
 export const useTheme = () => ({ renderedMode: scenario.theme ?? 'dark', resolvedMode: scenario.theme ?? 'dark' })

@@ -9,19 +9,16 @@ the real library.
 """
 
 import re
-import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import games  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import rpcs as library_rpcs  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, make_project  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import host as hermes_host
+from backend.library import games
+from backend.library import rpcs as library_rpcs
+from backend.system import paths
+from tests.support import isolated_home, make_project
 
 ROOT = Path(__file__).resolve().parents[3]
 START = 1_700_000_000.0  # the fake clock's first reading; record i is presented at START + i
@@ -110,7 +107,3 @@ class PresentationHistory(unittest.TestCase):
         self.assert_kept(kept)
         self.assertNotIn("conv-0", [item["conversationId"] for item in self.registry.presentations()])
         self.assertEqual(self.registry.presentations(since=START)[0]["conversationId"], "conv-1")
-
-
-if __name__ == "__main__":
-    unittest.main()

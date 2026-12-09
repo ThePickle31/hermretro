@@ -20,15 +20,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.broker import client, lifecycle, server  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.engine import EngineError, EngineProcess  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.lane import Denied, Lane  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.lifecycle import UPDATE_NOTICE, Notices  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.bare import bare_broker  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.test_broker_fingerprint import REWRITTEN, Running, launched  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker import client, lifecycle, server
+from backend.broker.engine import EngineError, EngineProcess
+from backend.broker.lane import Denied, Lane
+from backend.broker.lifecycle import UPDATE_NOTICE, Notices
+from backend.system import paths
+from tests.backend.broker.bare import bare_broker
+from tests.backend.broker.test_broker_fingerprint import REWRITTEN, Running, launched
 
 POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
 CHAT = {"profile": "/profiles/hermretro", "conversation_id": "chat-a"}
@@ -470,7 +468,3 @@ class Client(unittest.TestCase):
             client._shutdown_for_replacement(connected, replace=True)
         self.assertTrue(raised.exception.waits)
         connected.request.assert_called_with({"op": "shutdown", "replace": True})
-
-
-if __name__ == "__main__":
-    unittest.main()

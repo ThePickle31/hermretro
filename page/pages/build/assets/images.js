@@ -30,7 +30,7 @@ export function AssetThumb({ asset, onOpen, size = 'sm', fresh = false }) {
 /** A sprite as the game shows it: the frame it stands in (moving with `animate`), in the palette it is
  *  painted with, the transparency green cleared. Without the backend's tiles (an older backend) the
  *  sheet's first frame, still with the green cleared. */
-function SpriteImage({ loaded, animate = false, className = 'cs-b-spr' }) {
+function SpriteImage({ loaded, animate = false }) {
   const ref = useRef(null)
   const image = useImage(loaded.dataUrl, loaded)
   const sprite = loaded.sprite
@@ -78,7 +78,7 @@ function SpriteImage({ loaded, animate = false, className = 'cs-b-spr' }) {
     }
   }, [image, tiles, flip, width, height, sprite.palette?.join(',')])
 
-  return jsx('canvas', { 'aria-hidden': true, className, ref, style: { aspectRatio: `${width} / ${height}` } })
+  return jsx('canvas', { 'aria-hidden': true, className: 'cs-b-spr', ref, style: { aspectRatio: `${width} / ${height}` } })
 }
 
 /** A sprite shows the frame the game stands it in, in its colours (`SpriteImage`); anything else whole. */
@@ -86,23 +86,19 @@ export function SheetFrame({ loaded, animate = false }) {
   return loaded.sprite ? jsx(SpriteImage, { animate, loaded }) : jsx('img', { alt: '', draggable: false, src: loaded.dataUrl })
 }
 
-/** An asset as a plain image (inside another control), or the fallback while it is not there. */
-export function AssetImage({ asset, className, fallback = null }) {
+/** An asset as a plain image (inside another control), or nothing while it is not there. */
+export function AssetImage({ asset }) {
   const { state, asset: loaded } = useAsset(asset.path, asset.version)
 
-  if (state !== 'ok') {
-    return fallback
-  }
-
-  return loaded.sprite ? jsx(SpriteImage, { className: className ? `cs-b-spr ${className}` : 'cs-b-spr', loaded }) : jsx('img', { alt: '', className, draggable: false, src: loaded.dataUrl })
+  return state === 'ok' ? jsx(SheetFrame, { loaded }) : null
 }
 
-export function AssetStrip({ assets, onOpen, size = 'sm', max = 6, freshFrom = null }) {
+export function AssetStrip({ assets, onOpen, size = 'sm', freshFrom = null }) {
   if (!assets.length) {
     return null
   }
 
-  const shown = assets.slice(-max)
+  const shown = assets.slice(-6)
 
   return jsxs('span', {
     className: 'cs-b-strip',
@@ -151,7 +147,7 @@ export function useImage(src, owner = null) {
   return image
 }
 
-export function FrameCanvas({ image, frame, scale, className }) {
+export function FrameCanvas({ image, frame, scale }) {
   const ref = useRef(null)
 
   useLayoutEffect(() => {
@@ -174,7 +170,7 @@ export function FrameCanvas({ image, frame, scale, className }) {
     context.drawImage(image, frame.x, frame.y, frame.w, frame.h, 0, 0, frame.w * scale, frame.h * scale)
   }, [image, frame?.x, frame?.y, frame?.w, frame?.h, scale])
 
-  return jsx('canvas', { className, ref })
+  return jsx('canvas', { ref })
 }
 
 /** The colours an image uses, most used first (pixel art has a handful). */

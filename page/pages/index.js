@@ -8,5 +8,5 @@ import { BENCHMARK_PAGE } from './benchmark/index.js'
 export const PAGES = [BUILD_PAGE, GAMES_PAGE, EMULATOR_PAGE, BENCHMARK_PAGE]
 
 // What the shell itself uses from a page beyond its descriptor, each from that page's front door:
-// the Build player for this visit, first-run onboarding and setup progress.
+// the Build player for this visit.
 export { createBuildPlayerVisit } from './build/index.js'

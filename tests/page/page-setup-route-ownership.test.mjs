@@ -29,7 +29,7 @@ await runScenario(async ({ act, scenario, render, check, answered, click, comple
   let replies
 
   scenario.queryClient = client
-  scenario.storage = { page: 'setup', setup: { hardwareSkipped: true, onboarded: true } }
+  scenario.storage = { page: 'setup', setup: { onboarded: true } }
   scenario.doctor = answered(doctor([]))
   scenario.status = key => {
     const result = client.getQueryData(key)

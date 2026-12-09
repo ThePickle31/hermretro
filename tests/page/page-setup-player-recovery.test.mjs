@@ -30,7 +30,7 @@ await runScenario(async helpers => {
     }
     scenario.connectionId = route.connectionId
     scenario.appProfile = 'default'
-    scenario.storage = { page: 'setup', setup: { hardwareSkipped: true, onboarded: true } }
+    scenario.storage = { page: 'setup', setup: { onboarded: true } }
     scenario.status = { ...answered(complete), refetch }
     scenario.doctor = answered(doctor([]))
     scenario.games = answered({ ok: true, games: [game] })

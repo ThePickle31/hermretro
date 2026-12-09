@@ -52,7 +52,3 @@ class TurnLimit(unittest.TestCase):
         (self.profile / "config.yaml").symlink_to(elsewhere)
         self.assertFalse(studio_settings.refresh_turn_limit(self.profile))
         self.assertEqual(json.loads(elsewhere.read_text()), {"agent": {"max_turns": 1000}})
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -337,7 +337,3 @@ sys.exit("History lock was available")
             return original_scan(path)
 
         self.enterContext(mock.patch.object(snapshots.os, "scandir", side_effect=scandir))
-
-
-if __name__ == "__main__":
-    unittest.main()

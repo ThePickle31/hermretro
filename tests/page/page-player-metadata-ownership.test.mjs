@@ -36,7 +36,7 @@ await runScenario(async env => {
   let pendingB
   scenario.queryClient = client
   scenario.status = scenario.games = scenario.gameBuildStatus = trackCache
-  scenario.storage = { page: 'emulator', emulatorGame: id, setup: { hardwareSkipped: true, onboarded: true } }
+  scenario.storage = { page: 'emulator', emulatorGame: id, setup: { onboarded: true } }
   scenario.routes = [routeA]
   scenario.byMethod[statusRpc] = () => {
     if (reprobe) throw notLoaded.error

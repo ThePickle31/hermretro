@@ -13,8 +13,9 @@ cache-dir = ".dev/ruff-cache"
 
 [lint]
 # E9: syntax errors; F: pyflakes (unused or undefined names); B: bugbear (likely bugs); PLE: pylint errors;
-# UP: newer syntax for the oldest Python we support; SIM: simpler equivalent code.
-select = ["E9", "F", "B", "PLE", "UP", "SIM"]
+# UP: newer syntax for the oldest Python we support; SIM: simpler equivalent code; RUF100: a `noqa` that
+# suppresses nothing.
+select = ["E9", "F", "B", "PLE", "UP", "SIM", "RUF100"]
 # B904 (raise ... from inside except), SIM105 (contextlib.suppress), SIM108 (ternaries), UP015 (open modes),
 # SIM117 (merged with-statements): style choices this code makes on purpose for readability.
 ignore = ["B904", "SIM105", "SIM108", "UP015", "SIM117"]

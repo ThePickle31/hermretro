@@ -74,7 +74,3 @@ class CaptureRootTest(unittest.TestCase):
         with self.assertRaises(player.PlayerError):
             player.save_capture(root, "aaa111aaa111", "screenshot", PNG_MAGIC + b"x", "image/png", None, asked=asked)
         self.assertFalse((root / "captures").exists())
-
-
-if __name__ == "__main__":
-    unittest.main()

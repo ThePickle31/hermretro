@@ -141,7 +141,7 @@ def state(studio_home: Path) -> dict | None:
         if not uses_plugin(config):
             return None
         return status(config, hermes_api.read_profile_env(studio_home))
-    except Exception:  # noqa: BLE001 - no Hermes here (tests, the broker) or an unreadable profile: unknown
+    except Exception:  # no Hermes here (tests, the broker) or an unreadable profile: unknown
         return None
 
 

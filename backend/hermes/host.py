@@ -25,7 +25,7 @@ from ..system import paths, profiles
 from . import api as hermes_api, chat_state, contracts, results
 
 # try_connect is used by the feature modules as host.try_connect, so a test's patch here reaches them.
-from ..broker import (  # noqa: F401 - used as host.try_connect (above)
+from ..broker import (
     BrokerRestarting,
     BrokerUnavailable,
     OtherCopyBusy,
@@ -61,7 +61,7 @@ def serving_profile(ctx) -> str:
     whose folder holds the plugin's data folder)."""
     try:
         return ctx.profile_name
-    except Exception:  # noqa: BLE001 - an older Hermes without it: the plugin's data folder names the profile
+    except Exception:  # an older Hermes without it: the plugin's data folder names the profile
         return profiles.profile_name(_data_dir().parents[1])
 
 

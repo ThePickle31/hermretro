@@ -5,16 +5,13 @@ Run alone: python -m unittest tests.backend.assets.test_moved_game
 """
 
 import os
-import sys
 import time
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.assets import fence, listeners, versions  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host  # noqa: E402
-from tests.support import isolated_home  # noqa: E402
+from backend.assets import fence, listeners, versions
+from backend.hermes import host
+from tests.support import isolated_home
 
 
 class MovedGame(unittest.TestCase):
@@ -140,7 +137,3 @@ class MovedGame(unittest.TestCase):
         os.utime(folder / fence.CLAIMED, (time.time() - 90,) * 2)  # an old mark, claimed again
         fence.claim(folder)
         self.assertFalse(fence.stale(folder, self.home.base))
-
-
-if __name__ == "__main__":
-    unittest.main()

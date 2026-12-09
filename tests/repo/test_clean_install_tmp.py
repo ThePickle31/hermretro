@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
 
-import clean_install_check  # noqa: E402 - tools/ci goes on sys.path first
+import clean_install_check
 
 REAL = Path("/nonexistent-home/.hermes")
 
@@ -34,7 +34,3 @@ class WorkParent(unittest.TestCase):
             with self.assertRaises(ValueError) as raised:
                 self.parent(HERMRETRO_CLEAN_INSTALL_TMP=value)
             self.assertIn("FIX:", str(raised.exception))
-
-
-if __name__ == "__main__":
-    unittest.main()

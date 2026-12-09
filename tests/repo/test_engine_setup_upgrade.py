@@ -87,7 +87,3 @@ class UpgradeOrder(NodeTest):
         self.assertEqual(steps["quarantined"], 1)
         # Each preparation ran with the previous CLI still in place.
         self.assertEqual([entry["previous"] for entry in steps["seen"]], [None, "build 1", "build 1"])
-
-
-if __name__ == "__main__":
-    unittest.main()

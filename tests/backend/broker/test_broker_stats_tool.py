@@ -15,14 +15,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from backend.broker import client
+from backend.system import paths
+from tests.backend.broker.test_broker_fingerprint import Running
+from tests.support import isolated_home
+
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
-from backend.broker import client  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.test_broker_fingerprint import Running  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
-
 TOOL = ROOT / "tools" / "debug" / "broker_stats.py"
 _spec = importlib.util.spec_from_file_location("broker_stats", TOOL)  # a script, not a package module
 assert _spec and _spec.loader
@@ -225,7 +223,3 @@ def _kill(pid: int) -> None:
         os.kill(pid, signal.SIGKILL)
     except ProcessLookupError:
         pass
-
-
-if __name__ == "__main__":
-    unittest.main()
