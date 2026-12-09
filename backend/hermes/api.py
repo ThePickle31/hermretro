@@ -1,8 +1,8 @@
 """Every place hermretro reaches into Hermes itself, behind one door (with api_chats.py).
 
 Hermes is imported inside each function, so this module loads anywhere (the broker, tests, CI without Hermes). Some of
-these names are not a public plugin API yet: `tools/ci/hermes_api_check.py` checks every name in ``USED`` against the
-oldest supported Hermes and Hermes `main`.
+these names are not a public plugin API yet: `tools/ci/hermes_api_check.py` checks every name in ``USED``, and one
+whole group of each ``USED_ONE_OF``, against the oldest supported Hermes and Hermes `main`.
 """
 
 from __future__ import annotations
@@ -42,8 +42,6 @@ USED = (
     ("hermes_constants", "set_hermes_home_override"),
     ("hermes_constants", "reset_hermes_home_override"),
     ("hermes_yaml", "safe_load"),
-    ("agent.secret_scope", "_parse_env_text"),
-    ("agent.secret_scope", "_decode_env_bytes"),
     ("hermes_cli.profiles", "list_profile_names"),
     ("hermes_cli.profiles_run_elsewhere", "home_runs_elsewhere"),
     ("hermes_cli.models", "static_catalog"),
@@ -77,17 +75,33 @@ USED = (
     ("hermes_cli.config_effective", "load_user_config_effective"),
     ("hermes_cli.providers", "normalize_provider"),
 )
+# Names Hermes moved, oldest home first: a Hermes has one group whole.
+USED_ONE_OF = (
+    (
+        (("agent.secret_scope", "_decode_env_bytes"), ("agent.secret_scope", "_parse_env_text")),
+        (("hermes_cli.dotenv_parser", "decode_dotenv_bytes"), ("hermes_cli.dotenv_parser", "parse_dotenv_text")),
+    ),
+)
 
 
-def missing() -> list[str]:
-    """The names above that this Hermes does not have (empty when everything is there)."""
+def _lacking(names) -> list[str]:
     gone = []
-    for module, attribute in USED:
+    for module, attribute in names:
         try:
             if not hasattr(importlib.import_module(module), attribute):
                 gone.append(f"{module}.{attribute}")
         except Exception:  # a module that fails to import is as good as missing
             gone.append(f"{module}.{attribute}")
+    return gone
+
+
+def missing() -> list[str]:
+    """The names above that this Hermes does not have (empty when everything is there)."""
+    gone = _lacking(USED)
+    for groups in USED_ONE_OF:
+        lacking = [_lacking(names) for names in groups]
+        if all(lacking):
+            gone += lacking[-1]
     return gone
 
 
@@ -299,13 +313,22 @@ def provider_slot_owners(cfg, slot):
 
 
 def parse_provider_files(config_bytes, env_bytes):
-    from agent.secret_scope import _decode_env_bytes, _parse_env_text
     from hermes_yaml import safe_load
 
     config = safe_load(config_bytes) or {}
     if not isinstance(config, dict):
         raise ValueError("Invalid provider configuration")
-    return config, _parse_env_text(_decode_env_bytes(env_bytes))
+    return config, _env_values(env_bytes)
+
+
+def _env_values(env_bytes) -> dict[str, str]:
+    try:
+        from agent.secret_scope import _decode_env_bytes, _parse_env_text
+    except ImportError:
+        from hermes_cli.dotenv_parser import decode_dotenv_bytes, parse_dotenv_text
+
+        return {name: value for name, value in parse_dotenv_text(decode_dotenv_bytes(env_bytes)) if value is not None}
+    return _parse_env_text(_decode_env_bytes(env_bytes))
 
 
 def provider_env_keys() -> set[str]:

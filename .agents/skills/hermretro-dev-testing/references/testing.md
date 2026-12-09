@@ -195,7 +195,8 @@ with the `FIX:` line that reruns it.
 
 ## The Hermes names check
 
-`tools/ci/hermes_api_check.py` checks that a Hermes still has every name in `backend/hermes/api.py` `USED`. CI runs
+`tools/ci/hermes_api_check.py` checks that a Hermes still has every name in `backend/hermes/api.py` `USED`, and one
+whole group of each entry in `USED_ONE_OF` (a name Hermes moved: its old home and its new one). CI runs
 it with Hermes's own Python (`$HERMES_RUNTIME_PY`, built from a hermes-agent checkout by `tools/ci/hermes_runtime.py`
 in `.github/actions/hermes`): on every pull request at `HERMES_REF` (`ci.yml`, the oldest supported Hermes) and
 nightly on Hermes `main`. Locally it needs the Python of your Hermes install, which has Hermes's dependencies:
