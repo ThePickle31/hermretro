@@ -1,11 +1,9 @@
-"""Who is signed in to GitHub and what a repository there holds, through the GitHub CLI (``gh``) the user installed and
-signed in with (``gh auth login``, which the user runs). Standard library only; ``gh`` is the only network access here.
-
-Every call is bounded (a timeout, capped output), never prompts and goes to ``github.com`` only. ``identity`` reads
-the active credential once (``gh auth token --hostname github.com``) and passes it as ``GH_TOKEN`` to every later
-call of the same publish (the ``GITHUB_TOKEN`` and enterprise variables taken out), so the account it describes is
-the account that pushes. Of the account it keeps only ``id``, ``login`` and ``name``. A failure is ``GitHubError``
-with its code, the HTTP status and, when GitHub says it, the seconds to wait; its text never holds the token.
+"""``gh`` is the only network access here. Every call is bounded (a timeout, capped output), never prompts and goes
+to ``github.com`` only. ``identity`` reads the active credential once (``gh auth token --hostname github.com``) and
+passes it as ``GH_TOKEN`` to every later call of the same publish (the ``GITHUB_TOKEN`` and enterprise variables
+taken out), so the account it describes is the account that pushes. Of the account it keeps only ``id``, ``login``
+and ``name``. A failure is ``GitHubError`` with its code, the HTTP status and, when GitHub says it, the seconds to
+wait; its text never holds the token.
 """
 
 from __future__ import annotations
@@ -160,8 +158,6 @@ def scrub(text: str, token: str | None = None) -> str:
         text = text.replace(token, "[token]")
     return _TOKENS.sub("[token]", text).strip()[:MAX_ERROR_CHARS]
 
-
-# -- running gh ----------------------------------------------------------------------------------
 
 
 def _api(gh: str, path: str, token: str) -> tuple[int | None, dict, object]:

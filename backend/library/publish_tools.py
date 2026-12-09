@@ -1,6 +1,4 @@
-"""``chromatic_game_publish``: publish the chat's game with its source to GitHub (``publish.py``), one step of the
-``hermretro-game-uploading`` skill at a time. Taken into ``tools.py``'s TOOLS; its push asks the user's approval
-first (``host.make_pre_tool_call``)."""
+"""The push asks the user's approval first (``host.make_pre_tool_call``)."""
 
 from __future__ import annotations
 

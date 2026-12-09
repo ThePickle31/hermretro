@@ -1,6 +1,4 @@
-"""The commit and the push of a publish: a fresh repository beside the game's private copy, its index built from the
-exact file list, the last publish's commit as its only parent, and one atomic push of the branch and the version's
-tag that cannot replace anyone else's push. Standard library only; git is the only network access here.
+"""Git is the only network access here.
 
 Git runs as installs run it (``install_git``): it never prompts, reads none of the user's git configuration, hooks,
 credential helpers, attributes or excludes, and every step is bounded with its output capped. The GitHub token goes
@@ -132,8 +130,6 @@ def push(work: Path, url: str, token: str, *, commit: str, branch: str, tag: str
         raise PublishGitError("ATOMIC_UNSUPPORTED", "The server cannot take the branch and the tag in one push.")
     raise PublishGitError("PUSH_FAILED", publish_github.scrub(error or output, token) or "git push failed.")
 
-
-# -- the steps -----------------------------------------------------------------------------------
 
 
 def _verify(where: list[str], snapshot: Path, names: list[str], made: str, parent: str | None) -> None:
