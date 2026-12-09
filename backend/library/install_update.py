@@ -1,28 +1,5 @@
-"""Updating a downloaded game, and going back to its previous version. Standard library only.
-
-    update(root, workers=, choice=, source=, commit=, expect=, repair=)   the newest commit, or the one reviewed
-    go_back(root, workers=, choice=, expect=)                             the previous version kept for Go back
-
-An update reads the game under the path lock, releases it before running git, and takes it again before changing the
-game it was read against:
-
-1. **The baseline**, read under the shared library path lock (``baseline``): the registered root, library id, game id, source,
-   branch, mode, commit, and the edit check (``release.local_edits``) with its digest.
-2. **A choice**: a game edited since it was installed ends at once in ``needsChoice`` with ``expect: {baseline,
-   source, commit}``: for the shelf's Update the tip ``git ls-remote`` resolves, for a reviewed update the source and
-   commit the user read. The choice's run installs exactly those (``SOURCE_MOVED`` otherwise); ``keep_mine`` changes
-   nothing.
-3. **Staging**: check the reviewed or freshly fetched files in the recorded mode (``NO_SOURCE`` when a game with its
-   source lost it), in a ``.install-*`` folder. A same-source install can hand over its prepared files and recheck the tip.
-4. **Reserving**: take the original game id lock, then the library path, broker and folder locks.
-5. **Comparing**: the baseline read again under the reservation (and ``expect``): any difference is ``CHANGED``, and
-   an untouched game edited meanwhile asks first (``needsChoice``).
-6. **The change** (``install_swap``): ``replace`` (an update or Take theirs keeps the old version for Go back),
-   ``keep_both``, or, for Reinstall (``repair``, the same commit again for a game whose ROM was deleted), ``replace``
-   keeping no previous version. A Reinstall whose branch moved is ``MOVED`` if the installed version still matches.
-
-Every update (and a Reinstall's ``MOVED``) tells the update cache what its fetch saw (``install_updates.observe``).
-Go back takes the same reservation and comparison, and restores the slot (``install_previous``).
+"""An update reads the game under the path lock, releases it before running git, and takes it again before changing the
+game it was read against.
 """
 
 from __future__ import annotations
@@ -72,8 +49,7 @@ def go_back_target(registry, library_id: str) -> GoBackTarget:
 
 
 def baseline(root: Path, registry, record: dict) -> dict:
-    """What the change is read against: ``{root, libraryId, identity, canonical, ref, mode, commit, edited, digest}``.
-    Writes nothing."""
+    """Writes nothing."""
     return {
         **_selection(root, registry, record),
         "edited": release.local_edits(root) is True,
@@ -112,11 +88,7 @@ def update(
     step=steps.quiet,
     fetched: steps.Fetched | None = None,
 ) -> dict:
-    """Install the newest commit of the game's recorded branch (or ``source``, the one the user reviewed, and exactly
-    ``commit``) over the installed game, in its recorded mode (another ``mode`` is ``MODE_DIFFERS``). ``{ok, root,
-    mode, commit, changed, testBuildDue, testBuild?, kept?, remix?}``, or ``{needsChoice, choices, expect}`` with
-    nothing changed while the user edited the game since it was installed. Consent to build (``allow_build``) is for
-    the commit installed, so an update asks for it again."""
+    """Consent to build (``allow_build``) is for the commit installed, so an update asks for it again."""
     root = Path(root)
     steps.check_params(choice=choice, commit=commit, mode=mode)
     registry = steps.registry_of(registry)
@@ -204,10 +176,6 @@ def go_back(
     registry=None,
     step=steps.quiet,
 ) -> dict:
-    """Put the previous version kept for Go back in place of the installed game: its ROM, its files and its build
-    record (``install_previous``), carrying the user's files; the newer version is deleted. An edited game asks first
-    (``needsChoice``, ``expect: {baseline, previous}``): Take theirs drops the edits, Keep both makes the edited copy a
-    game of its own. ``NO_PREVIOUS`` when there is no previous version it may restore."""
     target = root if isinstance(root, GoBackTarget) else None
     root = target.root if target is not None else Path(root)
     library_id = target.library_id if target is not None else project.game_id(root)

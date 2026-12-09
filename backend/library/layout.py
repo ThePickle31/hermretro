@@ -1,19 +1,4 @@
-"""The game folder: one layout every game has from the moment it is made, so it can later be published (the game
-alone, or the game with its source) and updated without being reshaped. Standard library only.
-
-    <games>/<Name>/
-      game.json  cover.png  README.md  CHANGELOG.md  LICENSE  .gitignore   game: every publish (README.md the agent's)
-      build/game.gbc  (build/game.gb for a monochrome project)              game: its one ROM
-      <name>.gbsproj  project/  assets/  plugins/  art/                     source: a publish with the source
-      .hermretro/                                                           this machine's record, never published
-      docs/ scratch/ and everything else (build/'s other files, captures/, …)  local, never published
-
-A game installed without its source holds only the game files; ``game.json``'s ``rom`` names its ROM.
-
-``ensure`` fills in what a game lacks and never moves or deletes anything; ``check`` reports what is wrong with it.
-``.hermretro/identity.json`` keeps the game's id, so a hand edit of ``game.json`` cannot change it. What a publish
-holds and records is ``release.py``'s.
-"""
+"""``.hermretro/identity.json`` keeps the game's id, so a hand edit of ``game.json`` cannot change it."""
 
 from __future__ import annotations
 
@@ -33,7 +18,6 @@ SOURCE_FOLDERS = ("project", "assets", "plugins", "art")
 # Folders hermretro, the engine and the agent write that stay on this machine (docs/ holds the agent's plans,
 # scratch/ its helper scripts and working files).
 LOCAL_FOLDERS = ("build", "captures", "save-states", "artifacts", "node_modules", "docs", "scratch", ".hermretro")
-# The only names a game's ROM has.
 GAME_ROMS = (ROM_STEM + ".gbc", ROM_STEM + ".gb")
 
 STATE_DIR = game_card.RECORD_DIR
@@ -63,12 +47,10 @@ CHANGELOG_HEAD = "# Changelog\n"
 MARKERS = (f"<!-- {GENERATED} -->", f"# {GENERATED}")
 
 
-# -- what is where ------------------------------------------------------------------------
 
 
 def kind_of(root: Path, name: str) -> str:
-    """``game``, ``source`` or ``local`` for a top-level entry of the game folder. Anything unknown is local: it is
-    never published."""
+    """Anything unknown is local: it is never published."""
     if name in GAME_FILES:
         return "game"
     if name in SOURCE_FOLDERS or (name.lower().endswith(".gbsproj") and Path(root, name) == project_file(Path(root))):
@@ -77,8 +59,6 @@ def kind_of(root: Path, name: str) -> str:
 
 
 def game_rom(root: Path) -> str:
-    """The game's ROM, relative to its folder: ``canonical_rom`` for a game with its project, else (a game installed
-    without its source) the one ``game.json``'s ``rom`` names."""
     if project_file(Path(root)) is None:
         named = game_card.load(Path(root)).get("rom")
         if named in GAME_ROMS:
@@ -86,7 +66,6 @@ def game_rom(root: Path) -> str:
     return canonical_rom(Path(root))
 
 
-# -- the game's identity ------------------------------------------------------------------
 
 
 def state(root: Path, name: str) -> dict:
@@ -121,7 +100,6 @@ def write_state(root: Path, name: str, data: dict) -> None:
 
 
 def game_version(root: Path) -> str | None:
-    """The card's ``gameVersion`` (``1.2.3``), or None."""
     version = game_card.load(root).get("gameVersion")
     return version if isinstance(version, str) and VERSION_PATTERN.match(version) else None
 
@@ -136,10 +114,8 @@ def game_identity(root: Path, *, bounded: bool = False) -> str | None:
 
 @game_card.locked
 def new_identity(root: Path, *, fresh_changelog: bool = True) -> str:
-    """Make the folder a game of its own, for a remix (a copy of another game): a new id, the first version, a fresh
-    changelog (unless ``fresh_changelog`` is False: an installed game the user edited keeps theirs), no publish or
-    install record, and ``remixOf`` in ``game.json`` naming the game and version it came from. So it never publishes
-    over the original."""
+    """``fresh_changelog`` False keeps the changelog of an installed game the user edited. ``remixOf`` names the game
+    and version it came from, so it never publishes over the original."""
     root = Path(root)
     card = game_card.load(root)
     original = {"id": card.get("id"), "version": card.get("gameVersion")} if card.get("id") else None
@@ -155,11 +131,9 @@ def new_identity(root: Path, *, fresh_changelog: bool = True) -> str:
     return identifier
 
 
-# -- keeping the layout -------------------------------------------------------------------
 
 
 def needs_migration(root: Path) -> bool:
-    """Whether a library game still needs the managed layout supplied by ensure."""
     card = game_card.load(root)
     identity = game_identity(root)
     if project_file(root) is None:
@@ -197,12 +171,9 @@ def _needs_ignore_migration(root: Path) -> bool:
 
 @game_card.locked
 def ensure(root: Path, *, installing: bool = False) -> list[str]:
-    """Fill in what the game lacks: its id (kept in ``.hermretro/``, copied into ``game.json``), ``gameVersion``,
-    ``rom`` and ``format`` in ``game.json`` (never lowering a newer format), ``CHANGELOG.md``, ``.gitignore`` and the
-    ``LICENSE`` of the card's licence. The README is the agent's to write: ensure never writes it. Rewrites only
-    files it made itself (a ``.gitignore`` of the user's own only gains ``/scratch/``) and changes nothing that is
-    already right; never moves or deletes anything. A game installed without its source only has its id kept. Returns
-    the names it wrote."""
+    """The README is the agent's to write: ensure never writes it. Rewrites only files it made itself (a
+    ``.gitignore`` of the user's own only gains ``/scratch/``) and never moves or deletes anything. Returns the names
+    it wrote."""
     root = Path(root)
     card = game_card.load(root)
     project = project_file(root) is not None
@@ -245,7 +216,6 @@ def ensure(root: Path, *, installing: bool = False) -> list[str]:
 
 
 def card_format(card: dict) -> int | None:
-    """The card's ``format`` when it is one (a whole number from 1), else None."""
     value = card.get("format")
     return value if isinstance(value, int) and not isinstance(value, bool) and value >= 1 else None
 
@@ -288,7 +258,6 @@ def _licence_records(root: Path) -> list[str]:
 
 
 def _licence_to_write(root: Path, card: dict, *, installing: bool = False) -> str | None:
-    """The card's wanted licence when the game needs it and ensure may write it."""
     wanted = licence.text(root, card)
     path = root / licence.LICENSE_FILE
     if wanted is None or path.is_symlink():
@@ -310,7 +279,6 @@ def _licence_to_write(root: Path, card: dict, *, installing: bool = False) -> st
 
 
 def _write_licence(root: Path, card: dict, installing: bool) -> bool:
-    """Write the card's licence when needed, and remember the bytes hermretro wrote."""
     wanted = _licence_to_write(root, card, installing=installing)
     path = root / licence.LICENSE_FILE
     if wanted is None or not write_text(path, wanted):
@@ -365,7 +333,6 @@ def _template_files(name: str) -> frozenset[str]:
 
 
 def _template_text(path: Path, info: os.stat_result | None = None) -> str | None:
-    """``path``'s text when it is small enough to be a template file, else None."""
     info = path.stat() if info is None else info
     if not S_ISREG(info.st_mode) or info.st_size > 64 * 1024:
         return None
@@ -376,7 +343,6 @@ def _template_text(path: Path, info: os.stat_result | None = None) -> str | None
 
 
 def write_text(path: Path, text: str) -> bool:
-    """Write ``text`` atomically unless the file already holds it. Returns whether it wrote."""
     try:
         if path.read_text(encoding="utf-8") == text:
             return False
@@ -392,19 +358,17 @@ def write_text(path: Path, text: str) -> bool:
 
 
 def gitignore(root: Path) -> str:
-    """What a repository of the game leaves out: everything local, keeping the game's ROM in ``build/``."""
     rom = canonical_rom(Path(root))
     lines = [f"# {GENERATED}", f"/{STATE_DIR}/", "/build/*", f"!/{rom}"]
     lines += [f"/{folder}/" for folder in LOCAL_FOLDERS if folder not in ("build", STATE_DIR)]
     return "\n".join(lines) + "\n"
 
 
-# -- checking the layout ------------------------------------------------------------------
 
 
 def check(root: Path) -> dict:
-    """``{ok, problems, warnings}``, each a list of ``{code, path, message}``. A problem stops the game from being
-    shown or published until it is fixed; a warning does not (what it names stays on this machine)."""
+    """A problem stops the game from being shown or published until it is fixed; a warning does not (what it names
+    stays on this machine)."""
     root = Path(root)
     problems, warnings = [], []
     card = game_card.load(root)

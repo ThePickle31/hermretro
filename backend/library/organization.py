@@ -1,13 +1,4 @@
-"""How a game's ``art/`` is organized: the source of its art, kept beside the project and published with its source.
-Standard library only.
-
-``art/`` mirrors ``assets/``: ``art/sprites/hero.png`` is the source of ``assets/sprites/hero.png``, with the script
-that draws it and its metadata beside it (``art/sprites/hero.mjs``, ``art/sprites/hero.json``); a cover's source goes
-in ``art/cover/``, and files the whole game shares (a level map, a palette) directly in ``art/``. ``check`` reports
-what does not follow that, as layout warnings that never block anything; ``tidy`` fixes the one part that can be
-fixed without asking, the line endings of the text files the agent writes there.
-
-Only what a publish holds is looked at (``release.files``): no linked ``art/``, nothing reached through a link,
+"""Only what a publish holds is looked at (``release.files``): no linked ``art/``, nothing reached through a link,
 no hidden file, no editor leftover and no Python cache folder. GB Studio's files (``project/``, ``assets/``, the
 ``.gbsproj``) are never written here; ``assets/`` is only listed, to tell an art file named after the asset it mirrors.
 """
@@ -22,7 +13,6 @@ from pathlib import Path
 from .project import PYTHON_CACHE, SAVE_LEFTOVERS
 
 ART = "art"
-# The codes of check's warnings.
 CODES = frozenset({"ART_FOLDER", "ART_NAME", "ART_FILE", "ART_FORMAT"})
 # The folders of art/: assets/'s own (one per kind of asset), and the cover's.
 KINDS = ("avatars", "backgrounds", "cover", "emotes", "fonts", "music", "sounds", "sprites", "tilesets", "ui")
@@ -63,8 +53,7 @@ MAX_TEXT_BYTES = 1024 * 1024
 
 
 def check(root: Path) -> list[dict]:
-    """The layout warnings for ``root``'s ``art/``, each ``{code, path, message}``. Never raises: a file that cannot
-    be read is skipped."""
+    """Never raises: a file that cannot be read is skipped."""
     warnings, folders = [], set()
     try:
         files = art_files(Path(root))
@@ -126,9 +115,6 @@ def tidy(root: Path) -> list[str]:
 
 
 def art_files(root: Path) -> list[tuple[str, Path]]:
-    """The regular files a publish of the source holds under ``art/``, sorted, as (relative path, path): none when
-    ``art/`` is a link, nothing reached through a linked folder, no hidden name, no editor leftover and nothing in a
-    Python cache folder. At most MAX_FILES."""
     art = root / ART
     if art.is_symlink() or not art.is_dir():
         return []
@@ -262,7 +248,6 @@ def _text_bytes(path: Path) -> bytes | None:
 
 
 def _replace(path: Path, data: bytes) -> None:
-    """Replace ``path``'s bytes atomically, keeping its mode."""
     mode = path.stat().st_mode & 0o7777
     handle, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
     try:

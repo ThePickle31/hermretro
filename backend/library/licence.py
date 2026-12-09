@@ -1,6 +1,4 @@
-"""A game's licence: the card's ``license`` and the ``LICENSE`` file hermretro writes from it. Standard library only.
-
-The licences a game may name are the ones below: short enough to write in full, or ones whose text a game may name by
+"""The licences a game may name are the ones below: short enough to write in full, or ones whose text a game may name by
 its address (the Creative Commons licences let a work give their URI instead of a copy). A game made here starts with
 ``DEFAULT``; an older game names none until its author chooses, and publishing waits for one
 (``publish_ready.readiness``: ``NO_LICENSE``).
@@ -13,7 +11,6 @@ import time
 from pathlib import Path
 
 LICENSE_FILE = "LICENSE"
-# The licence a new game starts with.
 DEFAULT = "MIT"
 
 _MIT = """MIT License
@@ -99,14 +96,12 @@ _AFTER_HOLDER = re.compile(r"(?:\s*<[^<>]*>)?(?:[\s.,;]*all rights reserved)?[\s
 
 
 def problem(value) -> str | None:
-    """Why ``value`` is not a licence a game may name, or None."""
     if isinstance(value, str) and value in LICENSES:
         return None
     return "license must be one of: " + ", ".join(LICENSES) + "."
 
 
 def chosen(card: dict) -> str | None:
-    """The licence the card names, or None when it names none (or one that is not allowed)."""
     value = card.get("license")
     return value if isinstance(value, str) and value in LICENSES else None
 
@@ -157,7 +152,6 @@ def _plain(name: str) -> str:
 
 
 def _year(created) -> int:
-    """The year of the card's ``createdAt`` (seconds), or this year when it is not one."""
     if isinstance(created, (int, float)) and not isinstance(created, bool):
         try:
             return time.gmtime(created).tm_year
