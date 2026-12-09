@@ -529,7 +529,7 @@ RELEASED_FILES = ("../plugin.yaml",)
 
 
 def backend_sources(folder: Path) -> list[tuple[str, Path]]:
-    """Caches are skipped; a change to any other file must retire a running broker."""
+    """A change to any backend Python source outside ``__pycache__`` must retire a running broker."""
     return sorted(
         (path.relative_to(folder).as_posix(), path)
         for path in folder.rglob("*.py")

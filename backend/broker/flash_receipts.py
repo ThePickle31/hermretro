@@ -1,8 +1,8 @@
 """The page flash's device reads, the flash receipts and Check.
 
-A chat's ``flash`` is bound to a game only when its ``romPath`` is the ROM of the game the chat has open. Every
-``device operation_status`` answer settles the receipt it names. Check settles an ``unknown`` page flash only on a
-terminal answer, and only while the game's record is still that request's: a status read never proves a refusal.
+A chat's ``flash`` is bound to a game only when its ``romPath`` is the ROM of the game the chat has open. A terminal
+``device operation_status`` answer settles the pending receipt it names. Check settles an ``unknown`` page flash only
+on a terminal answer, and only while the game's record is still that request's: a status read never proves a refusal.
 """
 
 from __future__ import annotations

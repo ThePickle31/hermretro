@@ -1,9 +1,10 @@
 """Conversations of games installed from a link.
 
 A game without its source has no project to open: its worker's workspace is the game's folder
-(``GB_STUDIO_WORKSPACE_ROOT``, the engine's authorization for a standalone ROM), and a tool off ``ROM_ONLY_TOOLS``, a
-new one included, is refused. An installed game never gets a browser copy of its project: GB Studio's custom HTML
-header setting puts the project's own script in that copy.
+(``GB_STUDIO_WORKSPACE_ROOT``, the engine's authorization for a standalone ROM), and only read-only tools, the
+hardware tools and ``ROM_ONLY_TOOLS`` run there: any other tool, a new one included, is refused. An installed game
+never gets a browser copy of its project: GB Studio's custom HTML header setting puts the project's own script in
+that copy.
 
 ``test_build`` builds once in a worker of its own while the game is held and its folder locked, and is recorded as an
 ordinary build (``lastBuild``) too, so presenting it holds it to its checks like a build in its chat.
