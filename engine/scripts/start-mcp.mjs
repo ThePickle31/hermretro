@@ -30,8 +30,8 @@ import {
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const packageManifestBytes = 1024 * 1024;
-const packagedSetupGuidance =
-  "From a trusted compiled package, use scripts/setup.sh (macOS/Linux) or scripts/setup.ps1 (Windows) to run doctor, then plan with a new owned --root. Only explicitly authorized apply may prepare a replacement; plugin installation and activation remain separate.";
+const bundledRuntimeGuidance =
+  "The engine is bundled: check the engine installation, or point GB_STUDIO_RUNTIME_ROOT at a valid bundled engine.";
 const unsafeLauncherVariables = new Set([
   "BASH_ENV",
   "ENV",
@@ -306,7 +306,7 @@ function startMcpLauncher() {
     const selection = requestedRuntimeRoot ? "the explicitly configured runtime" : "this installed plugin";
     console.error(
       `hermretro engine could not find a prepared runtime for ${selection}. ` +
-        `${packagedSetupGuidance} ` +
+        `${bundledRuntimeGuidance} ` +
         `Inspected: ${candidateRoot}`,
     );
     process.exitCode = 1;

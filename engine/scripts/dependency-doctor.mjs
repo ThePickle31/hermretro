@@ -207,6 +207,8 @@ function compatible(id, detected, requiredVersion) {
 function nextStep(id, roots, platform = process.platform) {
   if (id === "node")
     return `Use the packaged setup bootstrap to provision a compatible Node executable under ${roots.nodeRoot}; selecting or activating a different bound executable is separate.`;
+  if (id === "runtime")
+    return `The engine is bundled: check the engine installation at ${roots.runtimeRoot}, or point the runtime root at a valid bundled engine.`;
   const group = ["python", "pyboy", "pillow", "uv"].includes(id)
     ? "emulator"
     : ["cli", "gbdk"].includes(id)

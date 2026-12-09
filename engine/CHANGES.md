@@ -23,7 +23,8 @@ holds every change since ModRetro's 1.0.34.
 - scripts/setup-runtime.mjs, scripts/setup.mjs, scripts/start-mcp.mjs, scripts/dependency-doctor.mjs,
   scripts/chromatic-runtime.mjs, scripts/setup-compiler.mjs: removed the runtime component's preparation, which the
   bundled engine never runs (setup leaves runtime out), the non-bundled branches only it served, and names nothing
-  calls (validateZipEntries, preflightWindowsGbStudio and the Chromatic checks only it used)
+  calls (validateZipEntries, preflightWindowsGbStudio and the Chromatic checks only it used); the launcher's and the
+  doctor's advice for a rejected runtime, and docs/setup.md, no longer point at preparing one
 
 ## 2.0.77
 

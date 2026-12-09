@@ -127,7 +127,7 @@ for plan, apply, and the follow-up doctor.
 
 | Component group | What setup prepares | Required for |
 | --- | --- | --- |
-| `runtime` | Nothing: setup leaves it out | Nothing in hermretro: its engine is bundled |
+| `runtime` | Nothing: doctor checks the bundled engine | Nothing in hermretro: its engine is bundled |
 | `build` | Official GB Studio CLI and GBDK | Native game project builds and official browser exports |
 | `emulator` | Isolated Python, PyBoy, and Pillow; managed uv when needed | Direct stepped play and real-frame observation |
 | `desktop` | Optional official GB Studio editor distribution | Visual editing in the desktop application |
@@ -204,13 +204,8 @@ inspection, not permission to repair those locations. With `--root`, doctor
 inspects that managed target instead.
 Plan/apply always target the owned setup root, not an existing bound toolchain.
 
-The passive shell doctor can also run from `<root>/runtime` with the enclosing
-`--root`. It still requires the setup ownership marker and never changes that
-root. Use the original compiled package outside the managed root for plan,
-apply, or doctor with executable `--probes`.
-
 Choose an absolute, dedicated `--root` outside the plugin. It must not enclose
-the plugin either, except for passive doctor above.
+the plugin either.
 Setup accepts a new/empty directory or one carrying its ownership marker.
 It refuses nonempty unowned roots and redirected setup paths; do not use a game
 directory or select an existing shared toolchain for

@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 430,
  "symlink_count": 0,
- "total_bytes": 33091686,
+ "total_bytes": 33091411,
  "suffix_counts": {
   ".js": 245,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "9eea5fe7f55812c9771f6a71a366f6d4429448f59784617ffcd88a0477c1300c",
+ "aggregate_sha256": "4122944670bf6ed54489a28e08fd34e37a4a4944227b337d9de933e49f352231",
  "entries": [
   {
    "path": "LICENSE",
@@ -178,9 +178,9 @@
   {
    "path": "docs/setup.md",
    "type": "file",
-   "size": 15446,
+   "size": 15148,
    "mode": "0o644",
-   "sha256": "75c891350fdd688f57d2a9d618c47209f1aaf42760b11e0991abb7a908f8c542"
+   "sha256": "ac1c3bd421ab07df7cdc2f48bab95147ed61b1431760a113347071489598d240"
   },
   {
    "path": "docs/stepped-playtesting.md",
@@ -1046,9 +1046,9 @@
   {
    "path": "scripts/dependency-doctor.mjs",
    "type": "file",
-   "size": 39854,
+   "size": 40023,
    "mode": "0o644",
-   "sha256": "3b7ffb3ff0672a3c3a25ea109fa836b52297b94d28901a8eee7772ae21d93cf0"
+   "sha256": "82debca0a038d16f40c353505f9ce0910c8ed90562ac75cb41aa7927def5f1ee"
   },
   {
    "path": "scripts/doctor.mjs",
@@ -1151,9 +1151,9 @@
   {
    "path": "scripts/start-mcp.mjs",
    "type": "file",
-   "size": 14075,
+   "size": 13929,
    "mode": "0o644",
-   "sha256": "7197b073767fc49a0846b3575c98c8f5e1eaea75ecdc97ad659261a42ebb6707"
+   "sha256": "e6c78056f9916d16eaa6a20f44e397f858c6918d9648a9a9066d6c5fd719fb0c"
   },
   {
    "path": "skills/chromatic-deployment/SKILL.md",
