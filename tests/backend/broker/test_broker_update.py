@@ -237,7 +237,7 @@ class BrokerAfterUpdate(unittest.TestCase):
 
         def connect(*args, **kwargs):
             nonlocal now
-            now = 0.04
+            now = max(now, 0.04)
             return None, failure
 
         def sleep(seconds):
