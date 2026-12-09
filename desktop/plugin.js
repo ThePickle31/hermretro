@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 61322dc8ad9dca741fc3cc9fc3e852e5ca3ecf2f19943a32f7d0f472c3654936
- * body: sha256 ac1b5f9d2577e6fe66a55b109b39cdc11c15899b65567eea0b06a427f4a1beec
+ * sources: sha256 107afa6a178fe5ac3199b59df5b360420a0e38b8438003fbcf9ffc0c92dafb1a
+ * body: sha256 f57694edc7029ec7840a866501ee9caa6cdbc9995908f3f1d0d0378084f6c7f5
  */
 var wy=Object.defineProperty;var o=(e,t)=>wy(e,"name",{value:t,configurable:!0});import{atom as we,Button as U,Codicon as G,CopyButton as hi,Dialog as Kt,DialogContent as St,DialogFooter as Nt,DialogHeader as lt,DialogTitle as ct,host as T,Input as gi,ListRow as Gu,MessageTextContent as as,
 PALETTE_AREA as zu,randomUuid as Dr,ROUTES_AREA as Wu,SandboxedFrame as ju,ScrollArea as Fu,SegmentedControl as Lu,SIDEBAR_NAV_AREA as Hu,Tip as dt,useQuery as ge,useQueryClient as Ie,useTheme as Yu,useValue as te}from"@hermes/plugin-sdk";
@@ -1399,25 +1399,26 @@ stored:e,item:t}){let n=t.payload??{},r=t.kind==="approval",i=(Array.isArray(n.c
 sk"}`,"data-prompt":"open",children:[h("div",{className:"cs-row",children:[a(G,{name:r?"shield":"comment-discussion",size:14}),a("b",{children:r?`${re} needs your OK`:`${re} is asking`})]}),r?a("p",{className:"\
 cs-small",children:n.description||n.tool_name||"A protected action"}):null,r&&n.command?a("pre",{className:"cs-b-cmd",children:n.command}):null,r?h("div",{className:"cs-row",children:[...i.map(s=>a(U,
 {onClick:o(()=>{fc(e,t,s)},"onClick"),size:"sm",variant:s==="deny"?"ghost":"outline",children:ys[s]},s)),a("span",{className:"cs-grow"}),a(U,{onClick:o(()=>xn(e),"onClick"),size:"sm",variant:"ghost",children:"\
-Answer in full chat"})]}):a(F1,{item:t,stored:e})]})}o(Ag,"BuildPromptCard");var L1=[];function H1({text:e}){let t=W(null),[n,r]=P(!1),[i,s]=P(!1);return ke(()=>{n||s(t.current.scrollHeight>t.current.clientHeight)}),a("span",{...i?{"aria-expanded":n,onClick:o(()=>{window.getSelection().
-isCollapsed&&r(!n)},"onClick"),onKeyDown:o(d=>{(d.key==="Enter"||d.key===" ")&&(d.preventDefault(),r(!n))},"onKeyDown"),role:"button",tabIndex:0}:{},className:"cs-b-said-text","data-open":n?"true":"fa\
-lse",ref:t,children:e})}o(H1,"Thought");function Ea({item:e,thought:t,root:n,onOpenAsset:r}){return a("div",{className:t?"cs-b-tool cs-b-thought":"cs-b-tool cs-b-note",children:h("div",{className:"cs-\
-b-tool-line cs-b-said",children:[a("span",{className:"cs-b-ico",children:a(G,{name:t?"thinking":"comment",size:12})}),t?a(H1,{text:e.text.trim()}):a(Yt,{featuredPaths:L1,item:e,onOpenAsset:r,root:n})]})})}
-o(Ea,"Said");function Y1({item:e}){let t=e.answers??(e.answered&&e.answered!=="answered"&&e.answered!=="answered elsewhere"?[e.answered]:[]);return h("div",{className:"cs-b-tool","data-state":"done",children:[
-h("div",{className:"cs-b-tool-line",children:[a("span",{className:"cs-b-ico",children:a(G,{name:"check",size:12})}),a("span",{className:"cs-b-tool-name",children:e.kind==="approval"?"You answered an a\
-pproval":"You answered"})]}),t.length?a("div",{className:"cs-b-chips",children:t.map((n,r)=>a("span",{className:"cs-b-chip",children:String(n).replace(ka,"")},r))}):null]})}o(Y1,"Answered");function _r({
-at:e,since:t,children:n}){return h("div",{className:"cs-b-tr",children:[a("span",{className:"cs-b-tr-at",children:e&&t?To(e-t):""}),n]})}o(_r,"TraceRow");function V1({assets:e,max:t=4}){let n=e.slice(
--t);return a("span",{"aria-hidden":!0,className:"cs-b-stack",children:n.map(r=>a("span",{className:"cs-b-stack-i",children:a(Qf,{asset:r})},`${r.path}#${r.version}`))})}o(V1,"AssetStack");function Us({
-parts:e,live:t,startedAt:n,endedAt:r,status:i,root:s,onOpenAsset:l}){let c=bo(),[d,u]=P(null),p=d?.live===t?d.shown:t,m=e.steps.length,f=t?Date.now()-4e3:null,g=t?a("i",{className:"cs-b-spin"}):a(G,{name:i===
-"interrupted"?"debug-stop":i==="error"?"error":"check",size:12}),b=n&&r?Po(r-n):null,y=t?e.running?it(e.running)[0]:"Working…":i==="interrupted"?"Stopped":null,x=m?`${m} ${m===1?"step":"steps"}`:t?null:
-e.entries.every(E=>E.type==="thought")?"Thought":"Activity",v=new Map;for(let E of e.assets){let w=v.get(E.version)??[];w.push(E),v.set(E.version,w)}let A=ia(e,s);return h("div",{className:`cs-b-wk${t?
-" live":""}`,"data-open":p?"true":"false",children:[h("div",{className:"cs-b-wk-row",children:[h("button",{"aria-expanded":p,title:p?"Hide steps":"Show steps",className:"cs-b-wk-head",onClick:o(()=>u(
-{live:t,shown:!p}),"onClick"),type:"button",children:[a("span",{className:`cs-b-ico ${i??""}`,children:g}),y?a("b",{children:y}):null,x?a("span",{children:x}):null,t?a("span",{className:"cs-b-dur",children:a(
-Vo,{since:n})}):b?a("span",{className:"cs-b-dur",children:b}):null,a(G,{name:p?"chevron-down":"chevron-right",size:12})]}),A.length&&!p?h("button",{"aria-label":`See the ${A.length===1?"picture":`${A.
-length} pictures`} this made`,className:"cs-b-wk-assets",id:c,onClick:o(E=>l?.(A[0],E.currentTarget),"onClick"),type:"button",children:[a(V1,{assets:A}),a("span",{children:`${A.length} ${A.length===1?
-"asset":"assets"}`})]}):null]}),p&&e.entries.length?a("div",{className:"cs-b-wk-body",children:e.entries.map((E,w)=>E.type==="step"?a(_r,{at:E.tool.startedAt,since:n,children:a(Xr,{assets:v.get(E.tool.
-id)??[],freshFrom:f,named:!0,onOpenAsset:l,tool:E.tool})},E.tool.id??`step${w}`):a(_r,{at:E.item.at,since:n,children:E.type==="asked"?a(Y1,{item:E.item}):a(Ea,{item:E.item,onOpenAsset:l,root:s,thought:E.
-type==="thought"})},`${E.type}${w}`))}):null]})}o(Us,"Worked");function yg({user:e,notice:t=null,stored:n}){return e.notice?a(hg,{at:e.at,notice:t??e.notice,stored:n}):h("div",{className:"cs-b-user",children:[e.attachments?.length?a("div",{className:"cs-b-chips",
+Answer in full chat"})]}):a(F1,{item:t,stored:e})]})}o(Ag,"BuildPromptCard");var L1=[];function H1({text:e}){let t=W(null),[n,r]=P(!1),[i,s]=P(!1);return ke(()=>{if(n)return;let d=t.current,u=o(()=>s(d.scrollHeight>d.clientHeight),"measure");if(u(),typeof ResizeObserver!="func\
+tion")return;let p=new ResizeObserver(u);return p.observe(d),()=>p.disconnect()},[n,e]),a("span",{...i?{"aria-expanded":n,onClick:o(()=>{window.getSelection().isCollapsed&&r(!n)},"onClick"),onKeyDown:o(
+d=>{(d.key==="Enter"||d.key===" ")&&(d.preventDefault(),r(!n))},"onKeyDown"),role:"button",tabIndex:0}:{},className:"cs-b-said-text","data-open":n?"true":"false",ref:t,children:e})}o(H1,"Thought");function Ea({
+item:e,thought:t,root:n,onOpenAsset:r}){return a("div",{className:t?"cs-b-tool cs-b-thought":"cs-b-tool cs-b-note",children:h("div",{className:"cs-b-tool-line cs-b-said",children:[a("span",{className:"\
+cs-b-ico",children:a(G,{name:t?"thinking":"comment",size:12})}),t?a(H1,{text:e.text.trim()}):a(Yt,{featuredPaths:L1,item:e,onOpenAsset:r,root:n})]})})}o(Ea,"Said");function Y1({item:e}){let t=e.answers??
+(e.answered&&e.answered!=="answered"&&e.answered!=="answered elsewhere"?[e.answered]:[]);return h("div",{className:"cs-b-tool","data-state":"done",children:[h("div",{className:"cs-b-tool-line",children:[
+a("span",{className:"cs-b-ico",children:a(G,{name:"check",size:12})}),a("span",{className:"cs-b-tool-name",children:e.kind==="approval"?"You answered an approval":"You answered"})]}),t.length?a("div",
+{className:"cs-b-chips",children:t.map((n,r)=>a("span",{className:"cs-b-chip",children:String(n).replace(ka,"")},r))}):null]})}o(Y1,"Answered");function _r({at:e,since:t,children:n}){return h("div",{className:"\
+cs-b-tr",children:[a("span",{className:"cs-b-tr-at",children:e&&t?To(e-t):""}),n]})}o(_r,"TraceRow");function V1({assets:e,max:t=4}){let n=e.slice(-t);return a("span",{"aria-hidden":!0,className:"cs-b\
+-stack",children:n.map(r=>a("span",{className:"cs-b-stack-i",children:a(Qf,{asset:r})},`${r.path}#${r.version}`))})}o(V1,"AssetStack");function Us({parts:e,live:t,startedAt:n,endedAt:r,status:i,root:s,
+onOpenAsset:l}){let c=bo(),[d,u]=P(null),p=d?.live===t?d.shown:t,m=e.steps.length,f=t?Date.now()-4e3:null,g=t?a("i",{className:"cs-b-spin"}):a(G,{name:i==="interrupted"?"debug-stop":i==="error"?"error":
+"check",size:12}),b=n&&r?Po(r-n):null,y=t?e.running?it(e.running)[0]:"Working…":i==="interrupted"?"Stopped":null,x=m?`${m} ${m===1?"step":"steps"}`:t?null:e.entries.every(E=>E.type==="thought")?"Tho\
+ught":"Activity",v=new Map;for(let E of e.assets){let w=v.get(E.version)??[];w.push(E),v.set(E.version,w)}let A=ia(e,s);return h("div",{className:`cs-b-wk${t?" live":""}`,"data-open":p?"true":"false",
+children:[h("div",{className:"cs-b-wk-row",children:[h("button",{"aria-expanded":p,title:p?"Hide steps":"Show steps",className:"cs-b-wk-head",onClick:o(()=>u({live:t,shown:!p}),"onClick"),type:"button",
+children:[a("span",{className:`cs-b-ico ${i??""}`,children:g}),y?a("b",{children:y}):null,x?a("span",{children:x}):null,t?a("span",{className:"cs-b-dur",children:a(Vo,{since:n})}):b?a("span",{className:"\
+cs-b-dur",children:b}):null,a(G,{name:p?"chevron-down":"chevron-right",size:12})]}),A.length&&!p?h("button",{"aria-label":`See the ${A.length===1?"picture":`${A.length} pictures`} this made`,className:"\
+cs-b-wk-assets",id:c,onClick:o(E=>l?.(A[0],E.currentTarget),"onClick"),type:"button",children:[a(V1,{assets:A}),a("span",{children:`${A.length} ${A.length===1?"asset":"assets"}`})]}):null]}),p&&e.entries.
+length?a("div",{className:"cs-b-wk-body",children:e.entries.map((E,w)=>E.type==="step"?a(_r,{at:E.tool.startedAt,since:n,children:a(Xr,{assets:v.get(E.tool.id)??[],freshFrom:f,named:!0,onOpenAsset:l,tool:E.
+tool})},E.tool.id??`step${w}`):a(_r,{at:E.item.at,since:n,children:E.type==="asked"?a(Y1,{item:E.item}):a(Ea,{item:E.item,onOpenAsset:l,root:s,thought:E.type==="thought"})},`${E.type}${w}`))}):null]})}
+o(Us,"Worked");function yg({user:e,notice:t=null,stored:n}){return e.notice?a(hg,{at:e.at,notice:t??e.notice,stored:n}):h("div",{className:"cs-b-user",children:[e.attachments?.length?a("div",{className:"cs-b-chips",
 children:e.attachments.map(r=>a(_i,{item:r},dr(r)))}):null,a("span",{children:e.text})]})}o(yg,"UserMessage");function Q1({turn:e,live:t,turnStartedAt:n=null,previousModel:r=null,chatBusy:i,latestBuild:s,
 build:l=null,game:c,root:d,ctx:u,stored:p,playerOpen:m,onPlay:f,onClosePlayer:g,onFrame:b,onOpenAsset:y,onSend:x,isLast:v,helpers:A=null,pickedHelper:E=null}){let w=A?.helpers??[],K=gm(Qr(e,d),A?.stepIds??
 []),N=w.filter(se=>se.status==="working"&&(se.waited||!t)),C=e.user,B=K.end,R=B?.at??null,M=t||e.items.length>0,I=C?.at??B?.startedAt??null,S=K.entries.length>0||t,k=B?.status==="complete"&&l?.state===

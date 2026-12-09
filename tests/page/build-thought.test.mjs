@@ -11,14 +11,26 @@ globalThis.window = dom.window
 globalThis.document = dom.window.document
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
+const watches = []
+
+globalThis.ResizeObserver = class {
+  constructor(callback) { watches.push(callback) }
+  observe() {}
+  disconnect() {}
+}
+
 const { act } = await import('react')
 const { createRoot } = await import('react-dom/client')
 const { jsx } = await import('react/jsx-runtime')
 const { Said } = await import('#pages/build/transcript/worked.js')
 
-const thought = async ({ scrollHeight, clientHeight }) => {
+const lines = (scrollHeight, clientHeight) => {
   Object.defineProperty(dom.window.HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => scrollHeight })
   Object.defineProperty(dom.window.HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => clientHeight })
+}
+
+const thought = async ({ scrollHeight, clientHeight }) => {
+  lines(scrollHeight, clientHeight)
   const node = document.createElement('div')
   document.body.append(node)
   await act(async () => createRoot(node).render(jsx(Said, { item: { kind: 'thought', text: ' Sprites first, then the map. ' }, thought: true })))
@@ -67,4 +79,12 @@ test('a click that ends a text selection leaves a longer thought as it is', asyn
   await click(text)
   assert.equal(text.dataset.open, 'false')
   dom.window.getSelection().removeAllRanges()
+})
+
+test('a thought that no longer fits once its column narrows becomes one to open', async () => {
+  const text = await thought({ scrollHeight: 40, clientHeight: 40 })
+
+  lines(60, 40)
+  await act(async () => watches.at(-1)())
+  assert.equal(text.getAttribute('role'), 'button')
 })

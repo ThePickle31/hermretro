@@ -18,10 +18,25 @@ function Thought({ text }) {
   const [long, setLong] = useState(false)
 
   useLayoutEffect(() => {
-    if (!open) {
-      setLong(body.current.scrollHeight > body.current.clientHeight)
+    if (open) {
+      return undefined
     }
-  })
+
+    const element = body.current
+    const measure = () => setLong(element.scrollHeight > element.clientHeight)
+
+    measure()
+
+    if (typeof ResizeObserver !== 'function') {
+      return undefined
+    }
+
+    const watch = new ResizeObserver(measure)
+
+    watch.observe(element)
+
+    return () => watch.disconnect()
+  }, [open, text])
 
   const onClick = () => {
     if (window.getSelection().isCollapsed) {
