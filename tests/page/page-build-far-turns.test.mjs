@@ -98,20 +98,23 @@ await runScenario(async ({ act, answered, buildScenario, check, dom, mount, page
   await act(async () => grown())
   check('and the long message is still the place kept', () => assert.equal(scrollTop, 360))
 
-  // At the bottom, the user opens a thought as a picture above it loads: the thought stays where it was, and the
-  // view no longer follows the end.
+  // At the bottom, the user opens a thought one line longer as a picture above it loads: the thought stays where it
+  // was, and the view no longer follows the end while it is open.
+  const fold = closing => act(async () => part.dispatchEvent(new dom.window.CustomEvent('cs-b-fold', { bubbles: true, detail: { closing } })))
   scrollTop = 1500
   await act(async () => scroller.dispatchEvent(new dom.window.Event('scroll')))
   part.getBoundingClientRect = box(300, 340)
-  await act(async () => part.dispatchEvent(new dom.window.Event('cs-b-fold', { bubbles: true })))
-  height = 2300
+  await fold(false)
+  height = 2020
   part.getBoundingClientRect = box(330, 370)
   await act(async () => grown())
-  check('a thought opened at the bottom stays where it was', () => assert.equal(scrollTop, 1530))
+  part.getBoundingClientRect = box(300, 340)
+  height = 2100
+  await act(async () => grown())
+  check('a thought opened at the bottom stays where it was as the conversation grows', () => assert.equal(scrollTop, 1530))
 
   // Folded again, the view is back at the end and follows it once more.
-  part.getBoundingClientRect = box(300, 340)
-  await act(async () => part.dispatchEvent(new dom.window.Event('cs-b-fold', { bubbles: true })))
+  await fold(true)
   height = 2030
   await act(async () => grown())
   height = 2100

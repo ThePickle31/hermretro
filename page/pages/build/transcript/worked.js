@@ -37,7 +37,7 @@ function Thought({ text }) {
   }, [text])
 
   const flip = () => {
-    body.current.dispatchEvent(new window.Event(FOLD, { bubbles: true }))
+    body.current.dispatchEvent(new window.CustomEvent(FOLD, { bubbles: true, detail: { closing: open } }))
     setOpen(!open)
   }
 

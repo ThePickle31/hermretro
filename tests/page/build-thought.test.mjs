@@ -101,8 +101,8 @@ test('opening or folding a thought tells the conversation around it', async () =
   const text = await thought(3)
   const folds = []
 
-  document.body.addEventListener('cs-b-fold', event => folds.push(event.target))
+  document.body.addEventListener('cs-b-fold', event => folds.push([event.target === text, event.detail.closing]))
   await click(text)
   await press(text, 'Enter')
-  assert.deepEqual(folds.map(node => node === text), [true, true])
+  assert.deepEqual(folds, [[true, false], [true, true]])
 })

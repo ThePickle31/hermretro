@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 3b712735adce71abac8bf93ed10be29619600398b8fc67a9190a30143780eca7
- * body: sha256 ec04a11d018ef6c4c50bf1b090691b23ae551ce704e7e81ef8c292ca517de9df
+ * sources: sha256 69e8faaa012ca74a066379cc1b33f7c0943d50291d8295b9892f22238a6f554b
+ * body: sha256 96b4461681855f558c3ff9bcb8e4e783af47cfd44c61c440f5bfb80b5f4c20f5
  */
 var ky=Object.defineProperty;var o=(e,t)=>ky(e,"name",{value:t,configurable:!0});import{atom as ve,Button as U,Codicon as G,CopyButton as hi,Dialog as Kt,DialogContent as St,DialogFooter as Nt,DialogHeader as lt,DialogTitle as ct,host as T,Input as gi,ListRow as zu,MessageTextContent as as,
 PALETTE_AREA as Wu,randomUuid as Dr,ROUTES_AREA as ju,SandboxedFrame as Fu,ScrollArea as Lu,SegmentedControl as Hu,SIDEBAR_NAV_AREA as Yu,Tip as dt,useQuery as be,useQueryClient as Ie,useTheme as Vu,useValue as te}from"@hermes/plugin-sdk";
@@ -1400,12 +1400,12 @@ sk"}`,"data-prompt":"open",children:[h("div",{className:"cs-row",children:[a(G,{
 cs-small",children:n.description||n.tool_name||"A protected action"}):null,r&&n.command?a("pre",{className:"cs-b-cmd",children:n.command}):null,r?h("div",{className:"cs-row",children:[...i.map(s=>a(U,
 {onClick:o(()=>{mc(e,t,s)},"onClick"),size:"sm",variant:s==="deny"?"ghost":"outline",children:ys[s]},s)),a("span",{className:"cs-grow"}),a(U,{onClick:o(()=>xn(e),"onClick"),size:"sm",variant:"ghost",children:"\
 Answer in full chat"})]}):a(H1,{item:t,stored:e})]})}o(yg,"BuildPromptCard");var Y1=[],Ea="cs-b-fold";function V1({text:e}){let t=W(null),[n,r]=P(!1),[i,s]=P(!1);Ee(()=>{let u=t.current,p=o(()=>s(u.scrollHeight>2*parseFloat(window.getComputedStyle(u).lineHeight)),"measure");if(p(),
-typeof ResizeObserver!="function")return;let m=new ResizeObserver(p);return m.observe(u),()=>m.disconnect()},[e]);let l=o(()=>{t.current.dispatchEvent(new window.Event(Ea,{bubbles:!0})),r(!n)},"flip");
-return a("span",{...i?{"aria-expanded":n,onClick:o(()=>{window.getSelection().isCollapsed&&l()},"onClick"),onKeyDown:o(u=>{(u.key==="Enter"||u.key===" ")&&(u.preventDefault(),l())},"onKeyDown"),role:"\
-button",tabIndex:0}:{},className:"cs-b-said-text","data-open":n?"true":"false",ref:t,children:e})}o(V1,"Thought");function Ka({item:e,thought:t,root:n,onOpenAsset:r}){return a("div",{className:t?"cs-b\
--tool cs-b-thought":"cs-b-tool cs-b-note",children:h("div",{className:"cs-b-tool-line cs-b-said",children:[a("span",{className:"cs-b-ico",children:a(G,{name:t?"thinking":"comment",size:12})}),t?a(V1,{
-text:e.text.trim()}):a(Yt,{featuredPaths:Y1,item:e,onOpenAsset:r,root:n})]})})}o(Ka,"Said");function Q1({item:e}){let t=e.answers??(e.answered&&e.answered!=="answered"&&e.answered!=="answered elsewher\
-e"?[e.answered]:[]);return h("div",{className:"cs-b-tool","data-state":"done",children:[h("div",{className:"cs-b-tool-line",children:[a("span",{className:"cs-b-ico",children:a(G,{name:"check",size:12})}),
+typeof ResizeObserver!="function")return;let m=new ResizeObserver(p);return m.observe(u),()=>m.disconnect()},[e]);let l=o(()=>{t.current.dispatchEvent(new window.CustomEvent(Ea,{bubbles:!0,detail:{closing:n}})),
+r(!n)},"flip");return a("span",{...i?{"aria-expanded":n,onClick:o(()=>{window.getSelection().isCollapsed&&l()},"onClick"),onKeyDown:o(u=>{(u.key==="Enter"||u.key===" ")&&(u.preventDefault(),l())},"onK\
+eyDown"),role:"button",tabIndex:0}:{},className:"cs-b-said-text","data-open":n?"true":"false",ref:t,children:e})}o(V1,"Thought");function Ka({item:e,thought:t,root:n,onOpenAsset:r}){return a("div",{className:t?
+"cs-b-tool cs-b-thought":"cs-b-tool cs-b-note",children:h("div",{className:"cs-b-tool-line cs-b-said",children:[a("span",{className:"cs-b-ico",children:a(G,{name:t?"thinking":"comment",size:12})}),t?a(
+V1,{text:e.text.trim()}):a(Yt,{featuredPaths:Y1,item:e,onOpenAsset:r,root:n})]})})}o(Ka,"Said");function Q1({item:e}){let t=e.answers??(e.answered&&e.answered!=="answered"&&e.answered!=="answered else\
+where"?[e.answered]:[]);return h("div",{className:"cs-b-tool","data-state":"done",children:[h("div",{className:"cs-b-tool-line",children:[a("span",{className:"cs-b-ico",children:a(G,{name:"check",size:12})}),
 a("span",{className:"cs-b-tool-name",children:e.kind==="approval"?"You answered an approval":"You answered"})]}),t.length?a("div",{className:"cs-b-chips",children:t.map((n,r)=>a("span",{className:"cs-\
 b-chip",children:String(n).replace(ka,"")},r))}):null]})}o(Q1,"Answered");function _r({at:e,since:t,children:n}){return h("div",{className:"cs-b-tr",children:[a("span",{className:"cs-b-tr-at",children:e&&
 t?To(e-t):""}),n]})}o(_r,"TraceRow");function X1({assets:e,max:t=4}){let n=e.slice(-t);return a("span",{"aria-hidden":!0,className:"cs-b-stack",children:n.map(r=>a("span",{className:"cs-b-stack-i",children:a(
@@ -1451,25 +1451,25 @@ null):N.current?Z.scrollTop=Z.scrollHeight:B(!0))},[f,t?.queued,R]);let D=W(null
 Ue=>Ue.getBoundingClientRect().bottom>V),oe=ue.slice(Math.max(ge,0),ge+2).flatMap(Ue=>[...Ue.querySelectorAll(_1)]),Te=oe.map(Ue=>Ue.getBoundingClientRect()),se=Te.findIndex(Ue=>Ue.top>=V&&Ue.top<ae),
 de=Te.findLastIndex(Ue=>Ue.top<V&&Ue.bottom>V),xe=ge===-1?null:oe[se]??oe[de]??ue[ge];D.current=xe?{node:xe,offset:xe.getBoundingClientRect().top-V}:null},"noteReading");q(()=>{let Z=K.current,V=Z?.firstElementChild;
 if(!V||typeof ResizeObserver!="function")return;let ae=new ResizeObserver(()=>{let ge=D.current;O.current==null&&(N.current?Z.scrollTop=Z.scrollHeight:ge?.node.isConnected&&(Z.scrollTop+=ge.node.getBoundingClientRect().
-top-Z.getBoundingClientRect().top-ge.offset,N.current=kg(Z)))}),ue=o(ge=>{N.current=!1,D.current={node:ge.target,offset:ge.target.getBoundingClientRect().top-Z.getBoundingClientRect().top}},"hold");return ae.
-observe(V),Z.addEventListener(Ea,ue),()=>{ae.disconnect(),Z.removeEventListener(Ea,ue)}},[n]);let F=o(()=>{let Z=K.current;Z&&(N.current=kg(Z),z(),N.current&&C&&B(!1))},"onScroll"),Q=o(()=>{let Z=K.current;
-N.current=!0,B(!1),Z?.scrollTo?.({behavior:"smooth",top:Z.scrollHeight})},"jump"),[ee,L]=P(null);q(()=>{if(!p)return;let Z=g.findIndex(ae=>ae.key===p.key);if(Z===-1)return;if(Z<g.length-R){M(g.length-
-Z);return}let V=K.current?.querySelector?.(`[data-turn="${p.key}"]`);V&&(m(null),N.current=!1,V.scrollIntoView?.({block:"start"}),z(),L({node:V}))},[p,R,g,m]),q(()=>{if(!ee)return;let{node:Z}=ee;Z.setAttribute(
-"data-flash","true");let V=setTimeout(()=>Z.removeAttribute("data-flash"),1600);return()=>{clearTimeout(V),Z.removeAttribute("data-flash")}},[ee]);let he=ke((Z,V,ae)=>S({assets:Z,index:V,opener:ae}),[]),
-Y=le(()=>{for(let Z=g.length-1;Z>=0;Z-=1)if(um(g[Z]))return Z;return-1},[g]),X=Math.max(0,g.length-R),fe=g.length-1,we=le(()=>{let Z=[],V=null;return g.forEach((ae,ue)=>{Z[ue]=V,ae.user?.model&&(V={model:ae.
-user.model,effort:ae.user.effort??""})}),Z},[g]),ne=da(t);return a(Ss.Provider,{value:ne,children:h("div",{className:"cs-b-txwrap",children:[a("div",{className:"cs-b-tx",onScroll:F,ref:K,children:h("d\
-iv",{className:"cs-b-col",children:[X>0?a("div",{className:"cs-b-earlier",children:a(U,{onClick:o(()=>{let Z=K.current;O.current=Z?Z.scrollHeight-Z.scrollTop:null,M(V=>V+Sa)},"onClick"),size:"sm",variant:"\
-ghost",children:`Show ${Math.min(X,Sa)} earlier messages`})},"earlier"):null,g.length?null:u,...g.slice(X).map((Z,V)=>{let ae=X+V;return a(vg,{build:y.get(ae)??null,chatBusy:k,ctx:e,game:ae===Y?r:null,
-isLast:ae===fe,helpers:v.get(Z.key)??null,pickedHelper:v.get(Z.key)?.helpers.includes(E)?E:null,latestBuild:ae===Y,live:k&&ae===fe,turnStartedAt:k&&ae===fe?t?.turnStartedAt??null:null,previousModel:we[ae]??
-null,onClosePlayer:l,onFrame:c,onOpenAsset:he,onPlay:s,onSend:d,playerOpen:ae===Y&&i,root:w,stored:n,turn:Z},Z.key)}),...dc(t).map((Z,V)=>h("div",{className:"cs-b-user queued",children:[a("span",{className:"\
-cs-b-qlabel",children:t.lost?.length?"Waiting · sent when you continue":`Queued · ${re} reads this when it finishes`}),a("span",{children:Z.text})]},`q${V}`)),t?.lost?.length&&!k?a($1,{chat:t,stored:n},
-"lost"):null,Y===-1&&(i||wr(r))&&g.length&&!k?a("div",{className:"cs-b-her",children:i?a(Lo,{ctx:e,game:r,note:null,onClose:l,onFrame:c,stored:n},`player:${r.id}`):a(Jr,{game:r,onPlay:s,state:"ready"})}):
-null]})}),C?h("button",{className:"cs-b-jump",onClick:Q,type:"button",children:[a(G,{name:"arrow-down",size:12}),"Latest"]}):null,I?a(ig,{assets:I.assets,chat:t,ctx:e,game:r,index:I.index,onClose:o(()=>S(
-null),"onClose"),onIndex:o(Z=>S(V=>({...V,index:Z})),"onIndex"),onSend:n?(...Z)=>Yh(n,...Z):null,opener:I.opener,root:w,stored:n,turns:g}):null]})})}o(Eg,"Transcript");function $1({chat:e,stored:t}){let n=dc(
-e).length,r=Ti();return h("div",{className:"cs-b-card warn",children:[h("div",{className:"cs-row",children:[a(G,{name:"debug-pause",size:14}),a("b",{children:`${re} stopped partway through`})]}),a("p",
-{className:"cs-small",children:`Hermes restarted while ${re} was working, so its last turn did not finish. What it already made is kept. ${n?`Continue to send your ${n===1?"waiting message":`${n} wait\
-ing messages`}.`:`Continue to have ${re} pick up where it stopped.`}`}),e.lostFailure?a("p",{className:"cs-small",children:e.lostFailure}):null,a("div",{className:"cs-row",children:a(U,{disabled:!!(e.
-resuming||r),onClick:o(()=>{Uf(t)},"onClick"),size:"sm",children:e.resuming?"Continuing…":"Continue"})})]})}o($1,"LostTurnCard");var Kg="Ask the user a few quick questions in one short message, offering sensible defaults. Once they have answered, reply with a short list of what you will make (concept, controls, core loop, rooms\
+top-Z.getBoundingClientRect().top-ge.offset,N.current=!!ge.closing&&kg(Z),B(oe=>oe&&!N.current)))}),ue=o(ge=>{N.current=!1,D.current={...ge.detail,node:ge.target,offset:ge.target.getBoundingClientRect().
+top-Z.getBoundingClientRect().top}},"hold");return ae.observe(V),Z.addEventListener(Ea,ue),()=>{ae.disconnect(),Z.removeEventListener(Ea,ue)}},[n]);let F=o(()=>{let Z=K.current;Z&&(N.current=kg(Z),z(),
+N.current&&C&&B(!1))},"onScroll"),Q=o(()=>{let Z=K.current;N.current=!0,B(!1),Z?.scrollTo?.({behavior:"smooth",top:Z.scrollHeight})},"jump"),[ee,L]=P(null);q(()=>{if(!p)return;let Z=g.findIndex(ae=>ae.
+key===p.key);if(Z===-1)return;if(Z<g.length-R){M(g.length-Z);return}let V=K.current?.querySelector?.(`[data-turn="${p.key}"]`);V&&(m(null),N.current=!1,V.scrollIntoView?.({block:"start"}),z(),L({node:V}))},
+[p,R,g,m]),q(()=>{if(!ee)return;let{node:Z}=ee;Z.setAttribute("data-flash","true");let V=setTimeout(()=>Z.removeAttribute("data-flash"),1600);return()=>{clearTimeout(V),Z.removeAttribute("data-flash")}},
+[ee]);let he=ke((Z,V,ae)=>S({assets:Z,index:V,opener:ae}),[]),Y=le(()=>{for(let Z=g.length-1;Z>=0;Z-=1)if(um(g[Z]))return Z;return-1},[g]),X=Math.max(0,g.length-R),fe=g.length-1,we=le(()=>{let Z=[],V=null;
+return g.forEach((ae,ue)=>{Z[ue]=V,ae.user?.model&&(V={model:ae.user.model,effort:ae.user.effort??""})}),Z},[g]),ne=da(t);return a(Ss.Provider,{value:ne,children:h("div",{className:"cs-b-txwrap",children:[
+a("div",{className:"cs-b-tx",onScroll:F,ref:K,children:h("div",{className:"cs-b-col",children:[X>0?a("div",{className:"cs-b-earlier",children:a(U,{onClick:o(()=>{let Z=K.current;O.current=Z?Z.scrollHeight-
+Z.scrollTop:null,M(V=>V+Sa)},"onClick"),size:"sm",variant:"ghost",children:`Show ${Math.min(X,Sa)} earlier messages`})},"earlier"):null,g.length?null:u,...g.slice(X).map((Z,V)=>{let ae=X+V;return a(vg,
+{build:y.get(ae)??null,chatBusy:k,ctx:e,game:ae===Y?r:null,isLast:ae===fe,helpers:v.get(Z.key)??null,pickedHelper:v.get(Z.key)?.helpers.includes(E)?E:null,latestBuild:ae===Y,live:k&&ae===fe,turnStartedAt:k&&
+ae===fe?t?.turnStartedAt??null:null,previousModel:we[ae]??null,onClosePlayer:l,onFrame:c,onOpenAsset:he,onPlay:s,onSend:d,playerOpen:ae===Y&&i,root:w,stored:n,turn:Z},Z.key)}),...dc(t).map((Z,V)=>h("d\
+iv",{className:"cs-b-user queued",children:[a("span",{className:"cs-b-qlabel",children:t.lost?.length?"Waiting · sent when you continue":`Queued · ${re} reads this when it finishes`}),a("span",{children:Z.
+text})]},`q${V}`)),t?.lost?.length&&!k?a($1,{chat:t,stored:n},"lost"):null,Y===-1&&(i||wr(r))&&g.length&&!k?a("div",{className:"cs-b-her",children:i?a(Lo,{ctx:e,game:r,note:null,onClose:l,onFrame:c,stored:n},
+`player:${r.id}`):a(Jr,{game:r,onPlay:s,state:"ready"})}):null]})}),C?h("button",{className:"cs-b-jump",onClick:Q,type:"button",children:[a(G,{name:"arrow-down",size:12}),"Latest"]}):null,I?a(ig,{assets:I.
+assets,chat:t,ctx:e,game:r,index:I.index,onClose:o(()=>S(null),"onClose"),onIndex:o(Z=>S(V=>({...V,index:Z})),"onIndex"),onSend:n?(...Z)=>Yh(n,...Z):null,opener:I.opener,root:w,stored:n,turns:g}):null]})})}
+o(Eg,"Transcript");function $1({chat:e,stored:t}){let n=dc(e).length,r=Ti();return h("div",{className:"cs-b-card warn",children:[h("div",{className:"cs-row",children:[a(G,{name:"debug-pause",size:14}),
+a("b",{children:`${re} stopped partway through`})]}),a("p",{className:"cs-small",children:`Hermes restarted while ${re} was working, so its last turn did not finish. What it already made is kept. ${n?
+`Continue to send your ${n===1?"waiting message":`${n} waiting messages`}.`:`Continue to have ${re} pick up where it stopped.`}`}),e.lostFailure?a("p",{className:"cs-small",children:e.lostFailure}):null,
+a("div",{className:"cs-row",children:a(U,{disabled:!!(e.resuming||r),onClick:o(()=>{Uf(t)},"onClick"),size:"sm",children:e.resuming?"Continuing…":"Continue"})})]})}o($1,"LostTurnCard");var Kg="Ask the user a few quick questions in one short message, offering sensible defaults. Once they have answered, reply with a short list of what you will make (concept, controls, core loop, rooms\
  or levels, characters, how to win and lose, art and colours, what is left out) and end your turn: change the list whenever the user asks, and create nothing until they approve it. Once the user appro\
 ves the list, create the project, save the approved list in it as docs/game/FIRST-BUILD.md and build all of it in one go. Before presenting, check every item against the build: keep building while any\
  is missing, and name in the build report only an item no tool can make. Then playtest it yourself using chromatic_emulator_run and chromatic_emulator_step; fill in its game card with chromatic_game_i\

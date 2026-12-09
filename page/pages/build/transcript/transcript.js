@@ -127,8 +127,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     reading.current = node ? { node, offset: node.getBoundingClientRect().top - top } : null
   }
 
-  // What grows the conversation after a render (a picture or card loading): keep the newest message in view while
-  // the user is at the bottom, else what they read where it is. A thought they open or fold is what they read.
+  // As the conversation grows, follow its end while the user is there, else keep what they read where it is.
   useEffect(() => {
     const element = scroller.current
     const column = element?.firstElementChild
@@ -148,13 +147,14 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
         element.scrollTop = element.scrollHeight
       } else if (kept?.node.isConnected) {
         element.scrollTop += kept.node.getBoundingClientRect().top - element.getBoundingClientRect().top - kept.offset
-        stuck.current = atEnd(element)
+        stuck.current = Boolean(kept.closing) && atEnd(element)
+        setBehind(behind => behind && !stuck.current)
       }
     })
 
     const hold = event => {
       stuck.current = false
-      reading.current = { node: event.target, offset: event.target.getBoundingClientRect().top - element.getBoundingClientRect().top }
+      reading.current = { ...event.detail, node: event.target, offset: event.target.getBoundingClientRect().top - element.getBoundingClientRect().top }
     }
 
     observer.observe(column)
