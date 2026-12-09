@@ -12,18 +12,16 @@ import { madeAssets } from './turns.js'
 // A note's pictures always show in the trace (the result features none of them away).
 const NO_PATHS = []
 
+export const FOLD = 'cs-b-fold'
+
 function Thought({ text }) {
   const body = useRef(null)
   const [open, setOpen] = useState(false)
   const [long, setLong] = useState(false)
 
   useLayoutEffect(() => {
-    if (open) {
-      return undefined
-    }
-
     const element = body.current
-    const measure = () => setLong(element.scrollHeight > element.clientHeight)
+    const measure = () => setLong(element.scrollHeight > 2 * parseFloat(window.getComputedStyle(element).lineHeight))
 
     measure()
 
@@ -36,18 +34,23 @@ function Thought({ text }) {
     watch.observe(element)
 
     return () => watch.disconnect()
-  }, [open, text])
+  }, [text])
+
+  const flip = () => {
+    body.current.dispatchEvent(new window.Event(FOLD, { bubbles: true }))
+    setOpen(!open)
+  }
 
   const onClick = () => {
     if (window.getSelection().isCollapsed) {
-      setOpen(!open)
+      flip()
     }
   }
 
   const onKeyDown = event => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      setOpen(!open)
+      flip()
     }
   }
 

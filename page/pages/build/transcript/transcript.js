@@ -27,6 +27,7 @@ import { findHelper, helperGroups } from './helpers/helper-groups.js'
 import { HelperProviders, useHelperProviders } from './helpers/helper-provider.js'
 import { TurnMemo } from './turn-view.js'
 import { buildHistory, deriveTurns, turnBuilt } from './turns.js'
+import { FOLD } from './worked.js'
 
 const TURN_PAGE = 40
 // The parts of a turn a reader's place is kept by.
@@ -125,9 +126,8 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     reading.current = node ? { node, offset: node.getBoundingClientRect().top - top } : null
   }
 
-  // Pictures and cards that load after a render (a before/after, a thumbnail) grow the conversation:
-  // keep the newest message in view while the user is at the bottom, and otherwise the turn they are reading
-  // where it is (what grew may be above it).
+  // What grows the conversation after a render (a picture or card loading): keep the newest message in view while
+  // the user is at the bottom, else what they read where it is. A thought they open or fold is what they read.
   useEffect(() => {
     const element = scroller.current
     const column = element?.firstElementChild
@@ -150,9 +150,18 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
       }
     })
 
-    observer.observe(column)
+    const hold = event => {
+      stuck.current = false
+      reading.current = { node: event.target, offset: event.target.getBoundingClientRect().top - element.getBoundingClientRect().top }
+    }
 
-    return () => observer.disconnect()
+    observer.observe(column)
+    element.addEventListener(FOLD, hold)
+
+    return () => {
+      observer.disconnect()
+      element.removeEventListener(FOLD, hold)
+    }
   }, [stored])
 
   const onScroll = () => {

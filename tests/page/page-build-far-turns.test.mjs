@@ -97,6 +97,14 @@ await runScenario(async ({ act, answered, buildScenario, check, dom, mount, page
   await act(async () => grown())
   check('and the long message is still the place kept', () => assert.equal(scrollTop, 360))
 
+  // At the bottom, the user opens a thought: it stays where it was, and the view no longer follows the end.
+  scrollTop = 1500
+  await act(async () => scroller.dispatchEvent(new dom.window.Event('scroll')))
+  part.getBoundingClientRect = box(300, 340)
+  await act(async () => part.dispatchEvent(new dom.window.Event('cs-b-fold', { bubbles: true })))
+  await act(async () => grown())
+  check('a thought opened at the bottom stays where it was', () => assert.equal(scrollTop, 1500))
+
   delete globalThis.IntersectionObserver
   delete globalThis.ResizeObserver
   await view.close()

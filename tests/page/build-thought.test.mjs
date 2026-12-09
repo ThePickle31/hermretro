@@ -5,7 +5,7 @@ import { registerAliases } from './aliases.mjs'
 registerAliases()
 
 const { JSDOM } = await import('jsdom')
-const dom = new JSDOM('<!doctype html><div id="root"></div>')
+const dom = new JSDOM('<!doctype html><style>.cs-b-said-text { line-height: 20px; }</style><div id="root"></div>')
 
 globalThis.window = dom.window
 globalThis.document = dom.window.document
@@ -24,13 +24,12 @@ const { createRoot } = await import('react-dom/client')
 const { jsx } = await import('react/jsx-runtime')
 const { Said } = await import('#pages/build/transcript/worked.js')
 
-const lines = (scrollHeight, clientHeight) => {
-  Object.defineProperty(dom.window.HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => scrollHeight })
-  Object.defineProperty(dom.window.HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => clientHeight })
+const lines = count => {
+  Object.defineProperty(dom.window.HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => count * 20 })
 }
 
-const thought = async ({ scrollHeight, clientHeight }) => {
-  lines(scrollHeight, clientHeight)
+const thought = async count => {
+  lines(count)
   const node = document.createElement('div')
   document.body.append(node)
   await act(async () => createRoot(node).render(jsx(Said, { item: { kind: 'thought', text: ' Sprites first, then the map. ' }, thought: true })))
@@ -41,14 +40,14 @@ const click = node => act(async () => { node.dispatchEvent(new dom.window.MouseE
 const press = (node, key) => act(async () => { node.dispatchEvent(new dom.window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, key })) })
 
 test('a thought shows the thinking bubble and its words', async () => {
-  const text = await thought({ scrollHeight: 40, clientHeight: 40 })
+  const text = await thought(2)
 
   assert.equal(text.textContent, 'Sprites first, then the map.')
   assert.ok(text.parentNode.querySelector('[data-icon="thinking"]') !== null)
 })
 
 test('a thought that fits its two lines is plain text', async () => {
-  const text = await thought({ scrollHeight: 40, clientHeight: 40 })
+  const text = await thought(2)
 
   assert.equal(text.dataset.open, 'false')
   assert.equal(text.getAttribute('role'), null)
@@ -56,8 +55,8 @@ test('a thought that fits its two lines is plain text', async () => {
   assert.equal(text.dataset.open, 'false')
 })
 
-test('a longer thought starts on two lines and opens and folds by click or key', async () => {
-  const text = await thought({ scrollHeight: 60, clientHeight: 40 })
+test('a longer thought starts folded and opens and folds by click or key', async () => {
+  const text = await thought(3)
 
   assert.equal(text.getAttribute('role'), 'button')
   assert.equal(text.getAttribute('aria-expanded'), 'false')
@@ -73,7 +72,7 @@ test('a longer thought starts on two lines and opens and folds by click or key',
 })
 
 test('a click that ends a text selection leaves a longer thought as it is', async () => {
-  const text = await thought({ scrollHeight: 60, clientHeight: 40 })
+  const text = await thought(3)
 
   dom.window.getSelection().selectAllChildren(text)
   await click(text)
@@ -82,9 +81,28 @@ test('a click that ends a text selection leaves a longer thought as it is', asyn
 })
 
 test('a thought that no longer fits once its column narrows becomes one to open', async () => {
-  const text = await thought({ scrollHeight: 40, clientHeight: 40 })
+  const text = await thought(2)
 
-  lines(60, 40)
+  lines(3)
   await act(async () => watches.at(-1)())
   assert.equal(text.getAttribute('role'), 'button')
+})
+
+test('an open thought that fits once its column widens is plain text again', async () => {
+  const text = await thought(3)
+
+  await click(text)
+  lines(2)
+  await act(async () => watches.at(-1)())
+  assert.equal(text.getAttribute('role'), null)
+})
+
+test('opening or folding a thought tells the conversation around it', async () => {
+  const text = await thought(3)
+  const folds = []
+
+  document.body.addEventListener('cs-b-fold', event => folds.push(event.target))
+  await click(text)
+  await press(text, 'Enter')
+  assert.deepEqual(folds.map(node => node === text), [true, true])
 })
