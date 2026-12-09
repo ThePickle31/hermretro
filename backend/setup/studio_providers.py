@@ -1,4 +1,4 @@
-"""Keeping a finished studio profile on the installing profile's providers after setup.
+"""Keeping a finished studio profile on the installing profile's providers after setup, and its Claude sign-in.
 
 Setup itself syncs while it configures the profile (studio_profile._configure); this runs the same sync later, in the
 background, whenever the installing profile changed (provider_sync.is_current), from either profile's side.
@@ -12,7 +12,7 @@ import threading
 from pathlib import Path
 
 from ..hermes import api as hermes_api
-from . import profile_publication, provider_sync, studio_profile
+from . import claude_login, profile_publication, provider_sync, studio_profile
 
 logger = logging.getLogger(__name__)
 
@@ -86,3 +86,15 @@ def _sync_locked(source: Path, studio: Path) -> None:
         logger.warning("hermretro could not bring the hermretro profile's providers up to date", exc_info=True)
     finally:
         provider_sync.lock.release()
+
+
+def sign_in_to_claude(home: Path) -> dict:
+    """Give the studio profile a Claude login of its own (claude_login.sign_in) and select it."""
+    found = _studio_for(home)  # the login is the studio's own: the installing profile need not be there any more
+    if found is None:
+        raise studio_profile.StudioProfileError("NOT_CREATED", "The hermretro profile has not been created yet.")
+    studio = found[0]
+    folder = claude_login.sign_in(studio)
+    with provider_sync.lock:
+        studio_profile.run_hermes(studio, "config", "set", claude_login.SETTING, folder)
+    return {"ok": True, "claude_login": claude_login.state(studio)}

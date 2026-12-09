@@ -135,6 +135,8 @@ A private Codex grant cannot be imported independently of its owner.
   "ok": true,
   "plugin": { "id": "hermretro", "version": "<plugin.yaml version>",
               "installed_in": { "profile": "default", "linked": false }, "root": "/abs/path" },
+  "platform": { "system": "linux | darwin", "machine": "x64 | arm64", "rosetta": false, "supported": true,
+                "qualified": true },
   "node": { "found": true, "version": "26.13.0", "required": "22" },
   "engine": { "present": true, "version": "2.0.0", "verified": true, "detail": "" },
   "hardware_enabled": false,
@@ -220,8 +222,17 @@ answer (`shared: true`) or its error. `status` reports `profile: { name, is_stud
 installed, ours, conflict, claude_login } }`; `conflict` is a `hermretro` profile someone else made (finishing it is
 refused with `NAME_TAKEN`), so the page names it before any download. `claude_login` is null unless the finished
 studio profile uses the Claude Subscription DirectSDK provider, then `{ provider, signed_in, via }` with `via` one of
-`token` (`CLAUDE_CODE_OAUTH_TOKEN` in its .env), `folder` (its `claude_config_dir`) or null (none). `signed_in` is Claude Code's own answer (`claude auth status`, asked at most once a minute
-per login). While it is false the Setup wizard keeps the profile step open.
+`token` (`CLAUDE_CODE_OAUTH_TOKEN` in its .env), `folder` (its `claude_config_dir`) or null (none: v0.0.13's Setup
+page offers `studio_claude_sign_in`). `signed_in` is Claude Code's own answer (`claude auth status`, asked at most
+once a minute per login). While it is false the Setup wizard keeps the profile step open.
+
+### `studio_claude_sign_in` — no params
+
+Gives the studio profile a Claude login of its own: Claude Code's browser sign-in (`claude auth login --claudeai`)
+into `<studio profile>/claude`, then selects that folder as its `claude_config_dir`. Needed on macOS when the
+installing profile uses Claude Code's default login, whose Keychain entry a second profile cannot reach
+(`backend/setup/claude_login.py`). Waits up to ten minutes for the browser. Returns `{ ok, claude_login }` or
+`{ ok: false, code, error }` with `code` one of `NOT_CREATED`, `CLAUDE_NOT_FOUND`, `SIGN_IN_TIMEOUT`, `SIGN_IN_FAILED`.
 
 ### `install` — params `{ action, admission?, run_id?, retire_legacy? }`
 

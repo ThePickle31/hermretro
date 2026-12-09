@@ -17,6 +17,7 @@ from ..hermes import host
 from ..hermes.declare import rpc
 from ..system import flags, host as host_os, paths
 from . import (
+    claude_login,
     downloads,
     first_run,
     prepared_copies,
@@ -51,6 +52,20 @@ _COMPONENT_LABELS = {
 _OPTIONAL_COMPONENTS = {"desktop"}
 
 
+def _platform_report() -> dict:
+    found = host_os.describe()
+    reported = provision._node_platform()  # cached per Node executable
+    node_arch = reported[1] if reported else None
+    return {
+        **found,
+        "node_arch": node_arch,
+        "qualified": found["supported"]
+        and not found["rosetta"]
+        and found["machine"] in ("arm64", "x64")
+        and node_arch in (None, found["machine"]),
+    }
+
+
 # The backend code this gateway process loaded. When the files on disk change (a plugin update), the running
 # Hermes keeps the old code until it restarts: the page says so.
 LOADED_FINGERPRINT = paths.code_fingerprint()
@@ -77,6 +92,8 @@ def rpc_status(ctx):
                     # profile loads now.
                     "root": str(paths.PLUGIN_ROOT),
                 },
+                # Linux and macOS on arm64 or x64 are supported alike; Rosetta works but is slow.
+                "platform": _platform_report(),
                 "node": {
                     "found": node["found"],
                     "version": node["version"],
@@ -169,6 +186,22 @@ def rpc_studio_profile(ctx):
             return {"ok": False, "error": f"{type(error).__name__}: {error}"}
 
     return finish
+
+
+@rpc("studio_claude_sign_in")
+def rpc_studio_claude_sign_in(ctx):
+    """Sign the studio profile in to Claude with a login of its own, in the browser (DirectSDK only)."""
+
+    def sign_in(params, **_kwargs):
+        try:
+            return studio_providers.sign_in_to_claude(host._data_dir().parents[1])
+        except (studio_profile.StudioProfileError, claude_login.SignInError) as error:
+            return {"ok": False, "code": error.code, "error": str(error)}
+        except Exception as error:
+            logger.exception("hermretro Claude sign-in failed")
+            return {"ok": False, "error": f"{type(error).__name__}: {error}"}
+
+    return sign_in
 
 
 # How a broker from before the install's cancel answers install_cancel: it has no such op, so the request falls

@@ -8,8 +8,8 @@ profile is given the login of the profile hermretro was installed into (``inheri
 On macOS Claude Code names the Keychain entry after the directory whenever ``CLAUDE_CONFIG_DIR`` is set
 (``Claude Code-credentials-<first 8 hex digits of its SHA-256>``), even to ``~/.claude``: a login made with it unset
 (``Claude Code-credentials``) can only be reached with it unset, which the plugin never does for a second profile.
-Whether a login works is asked of Claude Code itself (``claude auth status``), which reads the file or the Keychain as
-it will when the plugin runs it.
+That case needs a login of the studio's own (``sign_in``). Whether a login works is asked of Claude Code itself
+(``claude auth status``), which reads the file or the Keychain as it will when the plugin runs it.
 """
 
 from __future__ import annotations
@@ -42,6 +42,9 @@ _NOT_THIS_LOGIN = (
     "CLAUDE_CODE_USE_VERTEX",
     "CLAUDE_CODE_USE_FOUNDRY",
 )
+# The studio's own login folder, made by sign_in.
+OWN_DIR = "claude"
+_SIGN_IN_SECONDS = 600
 # The Setup page asks for the status often; Claude Code is asked at most this often per login.
 _CHECK_SECONDS = 60
 _checked: dict = {}
@@ -140,3 +143,37 @@ def state(studio_home: Path) -> dict | None:
         return status(config, hermes_api.read_profile_env(studio_home))
     except Exception:  # noqa: BLE001 - no Hermes here (tests, the broker) or an unreadable profile: unknown
         return None
+
+
+def sign_in(studio_home: Path, *, run=subprocess.run, command=claude_command, check=None) -> str:
+    """Make the studio profile a Claude login of its own: Claude Code's sign-in, in the browser, into the studio's own
+    folder. Answers the folder; raises ``SignInError`` when there is no login afterwards."""
+    executable = command()
+    if executable is None:
+        raise SignInError("CLAUDE_NOT_FOUND", "Claude Code is not installed, so there is nothing to sign in with.")
+    folder = studio_home / OWN_DIR
+    folder.mkdir(mode=0o700, exist_ok=True)
+    try:
+        done = run(
+            [executable, "auth", "login", "--claudeai"],
+            env=_environment(folder=str(folder)),
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=_SIGN_IN_SECONDS,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise SignInError("SIGN_IN_TIMEOUT", "The Claude sign-in was not finished in time.") from error
+    except OSError as error:
+        raise SignInError("SIGN_IN_FAILED", f"Claude Code could not be started ({error.strerror or error}).") from error
+    _checked.clear()
+    if done.returncode != 0 or not (check or logged_in)(folder=str(folder)):
+        tail = (done.stderr or done.stdout or "").strip().splitlines()[-1:]
+        raise SignInError("SIGN_IN_FAILED", " ".join(["The Claude sign-in did not finish.", *tail]))
+    return str(folder)
+
+
+class SignInError(Exception):
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code

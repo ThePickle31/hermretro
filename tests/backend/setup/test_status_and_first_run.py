@@ -15,6 +15,7 @@ from backend.broker import client  # noqa: E402 - the repository root goes on sy
 from backend.broker import engine  # noqa: E402 - the repository root goes on sys.path first
 from backend.broker import lane  # noqa: E402 - the repository root goes on sys.path first
 from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
+from backend.system import host as host_os  # noqa: E402 - the repository root goes on sys.path first
 from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
 from backend.setup import provision  # noqa: E402 - the repository root goes on sys.path first
 from backend.setup import studio_profile  # noqa: E402 - the repository root goes on sys.path first
@@ -56,7 +57,7 @@ class Home(unittest.TestCase):
 
 
 class NodeIsAskedOnce(unittest.TestCase):
-    def test_asking_twice_starts_node_once(self):
+    def test_two_polls_start_node_once(self):
         provision._platform_of.cache_clear()
         node = {"found": True, "path": sys.executable, "version": "24.0.0", "required": "22", "ok": True}
         answer = subprocess.CompletedProcess([], 0, stdout="linux x64\n", stderr="")
@@ -72,6 +73,26 @@ class NodeIsAskedOnce(unittest.TestCase):
 
 
 class NodeArchitecture(unittest.TestCase):
+    def report(self, machine, node):
+        with (
+            mock.patch.object(
+                host_os,
+                "describe",
+                return_value={"system": "darwin", "machine": machine, "rosetta": False, "supported": True},
+            ),
+            mock.patch.object(provision, "_node_platform", return_value=node),
+        ):
+            return setup_rpcs._platform_report()
+
+    def test_an_intel_node_on_apple_silicon_is_reported_and_not_qualified(self):
+        report = self.report("arm64", ("darwin", "x64"))
+        self.assertEqual(report["node_arch"], "x64")
+        self.assertFalse(report["qualified"])
+
+    def test_a_matching_or_unknown_node_is_fine(self):
+        self.assertTrue(self.report("arm64", ("darwin", "arm64"))["qualified"])
+        self.assertTrue(self.report("x64", None)["qualified"])
+
     def test_apple_silicon_homebrew_is_tried_before_usr_local(self):
         tried = []
 

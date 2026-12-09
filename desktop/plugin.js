@@ -5,14 +5,14 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 acecccb2dfe08b68fe105030e323eaded3f8da0b3e3b52ad746696a502fcbc92
- * body: sha256 692e374d4050f06241d3a0d4bdc824a959912c6e208b0b59d841a1edbd654b89
+ * sources: sha256 63f7f7c2b04b75f9a7678f313798ba7928a08811be9b11b1c778642bcde1508d
+ * body: sha256 c451f24effada73cb42c88c0e6acb3bf49d4653a2de1af251894621093343b25
  */
 var Ey=Object.defineProperty;var o=(e,t)=>Ey(e,"name",{value:t,configurable:!0});import{atom as we,Button as U,Codicon as q,CopyButton as hi,Dialog as Kt,DialogContent as St,DialogFooter as Nt,DialogHeader as at,DialogTitle as lt,host as P,Input as gi,ListRow as Uu,MessageTextContent as as,
 PALETTE_AREA as qu,randomUuid as Dr,ROUTES_AREA as zu,SandboxedFrame as Fu,ScrollArea as Wu,SegmentedControl as ju,SIDEBAR_NAV_AREA as Lu,Tip as ct,useQuery as ge,useQueryClient as Oe,useTheme as Hu,useValue as te}from"@hermes/plugin-sdk";
 import{createContext as un,memo as ho,useCallback as ve,useContext as je,useEffect as G,useId as go,useLayoutEffect as ke,useMemo as ae,useRef as F,useState as T,useSyncExternalStore as Yu}from"react";
 import{jsx as a,jsxs as h}from"react/jsx-runtime";var W="hermretro",bo="/hermretro",ht="demo",bi={id:ht,title:"Hello Color",kind:"gbdk",note:"ModRetro example"},Ke="hermretro",Vu=`hermes plugins enable ${W}`,ls=`/settings?tab=plugins&agent=${W}&profi\
-le=${Ke}`,xo=`/capabilities?tab=plugins&plugin=${W}`,re="HermRetro";var he=Object.freeze({asset:`plugin.${W}.asset`,asset_info:`plugin.${W}.asset_info`,asset_restore:`plugin.${W}.asset_restore`,assets:`plugin.${W}.assets`,benchmark:`plugin.${W}.benchmark`,benchmark_batch_delete:`\
+le=${Ke}`,xo=`/capabilities?tab=plugins&plugin=${W}`,re="HermRetro";var me=Object.freeze({asset:`plugin.${W}.asset`,asset_info:`plugin.${W}.asset_info`,asset_restore:`plugin.${W}.asset_restore`,assets:`plugin.${W}.assets`,benchmark:`plugin.${W}.benchmark`,benchmark_batch_delete:`\
 plugin.${W}.benchmark_batch_delete`,benchmark_compare:`plugin.${W}.benchmark_compare`,benchmark_cover:`plugin.${W}.benchmark_cover`,benchmark_export:`plugin.${W}.benchmark_export`,benchmark_keep:`plug\
 in.${W}.benchmark_keep`,benchmark_lineup_delete:`plugin.${W}.benchmark_lineup_delete`,benchmark_lineup_save:`plugin.${W}.benchmark_lineup_save`,benchmark_play:`plugin.${W}.benchmark_play`,benchmark_prompt_delete:`\
 plugin.${W}.benchmark_prompt_delete`,benchmark_prompt_save:`plugin.${W}.benchmark_prompt_save`,benchmark_rate:`plugin.${W}.benchmark_rate`,benchmark_run:`plugin.${W}.benchmark_run`,benchmark_run_start:`\
@@ -22,12 +22,12 @@ lugin.${W}.capture_image`,captures:`plugin.${W}.captures`,device_install:`plugin
 build_status`,game_delete:`plugin.${W}.game_delete`,game_go_back:`plugin.${W}.game_go_back`,game_image:`plugin.${W}.game_image`,game_inspect:`plugin.${W}.game_inspect`,game_install:`plugin.${W}.game_i\
 nstall`,game_jobs:`plugin.${W}.game_jobs`,game_thumb:`plugin.${W}.game_thumb`,game_update:`plugin.${W}.game_update`,game_updates:`plugin.${W}.game_updates`,games:`plugin.${W}.games`,install:`plugin.${W}\
 .install`,player:`plugin.${W}.player`,presentations:`plugin.${W}.presentations`,releases:`plugin.${W}.releases`,remove_tools:`plugin.${W}.remove_tools`,reset:`plugin.${W}.reset`,reset_plan:`plugin.${W}\
-.reset_plan`,status:`plugin.${W}.status`,studio_profile:`plugin.${W}.studio_profile`}),Qu=he.asset,Xu=he.asset_info,xi=he.asset_restore,Zu=he.assets,Ju=he.benchmark,_u=he.benchmark_batch_delete,$u=he.
-benchmark_compare,ep=he.benchmark_cover,tp=he.benchmark_export,np=he.benchmark_keep,rp=he.benchmark_lineup_delete,op=he.benchmark_lineup_save,sp=he.benchmark_play,ip=he.benchmark_prompt_delete,ap=he.benchmark_prompt_save,
-lp=he.benchmark_rate,cp=he.benchmark_run,Ai=he.benchmark_run_start,dp=he.benchmark_run_stop,up=he.benchmark_runs,pp=he.benchmark_setup_save,fp=he.benchmark_timeline,Il=he.benchmark_transcript,mp=he.build,
-hp=he.build_restore,gp=he.builds,bp=he.capture_image,xp=he.captures,Ap=he.device_install,cs=he.doctor,Mn=he.first_run,yp=he.game_build_status,ds=he.game_delete,wp=he.game_go_back,vp=he.game_image,kp=he.
-game_inspect,Ep=he.game_install,Kp=he.game_jobs,Sp=he.game_thumb,Dl=he.game_update,Np=he.game_updates,Cp=he.games,Tn=he.install,Gr=he.player,yi=he.presentations,Bp=he.releases,wi=he.remove_tools,Rp=he.
-reset,Gl=he.reset_plan,Ct=he.status,vi=he.studio_profile;var Ur,ki,Ft=we(0),Ao=new Map,Pn=new Map;function Mp(e=null,t=0,n=!1){return{selection:e,scannedAt:t,ambientStudio:n,scan:null,adoption:null}}o(Mp,"newDiscovery");function yo(){try{return P.state.profile?.
+.reset_plan`,status:`plugin.${W}.status`,studio_claude_sign_in:`plugin.${W}.studio_claude_sign_in`,studio_profile:`plugin.${W}.studio_profile`}),Qu=me.asset,Xu=me.asset_info,xi=me.asset_restore,Zu=me.
+assets,Ju=me.benchmark,_u=me.benchmark_batch_delete,$u=me.benchmark_compare,ep=me.benchmark_cover,tp=me.benchmark_export,np=me.benchmark_keep,rp=me.benchmark_lineup_delete,op=me.benchmark_lineup_save,
+sp=me.benchmark_play,ip=me.benchmark_prompt_delete,ap=me.benchmark_prompt_save,lp=me.benchmark_rate,cp=me.benchmark_run,Ai=me.benchmark_run_start,dp=me.benchmark_run_stop,up=me.benchmark_runs,pp=me.benchmark_setup_save,
+fp=me.benchmark_timeline,Il=me.benchmark_transcript,mp=me.build,hp=me.build_restore,gp=me.builds,bp=me.capture_image,xp=me.captures,Ap=me.device_install,cs=me.doctor,Mn=me.first_run,yp=me.game_build_status,
+ds=me.game_delete,wp=me.game_go_back,vp=me.game_image,kp=me.game_inspect,Ep=me.game_install,Kp=me.game_jobs,Sp=me.game_thumb,Dl=me.game_update,Np=me.game_updates,Cp=me.games,Tn=me.install,Gr=me.player,
+yi=me.presentations,Bp=me.releases,wi=me.remove_tools,Rp=me.reset,Gl=me.reset_plan,Ct=me.status,nK=me.studio_claude_sign_in,vi=me.studio_profile;var Ur,ki,Ft=we(0),Ao=new Map,Pn=new Map;function Mp(e=null,t=0,n=!1){return{selection:e,scannedAt:t,ambientStudio:n,scan:null,adoption:null}}o(Mp,"newDiscovery");function yo(){try{return P.state.profile?.
 get?.()??null}catch{return null}}o(yo,"activeProfile");var Si=o(()=>P.activeConnectionId?.()??P.state.connectionId?.get()??null,"ambientConnection");function Me(){let e=Si(),t=yo();if(Ur?.connectionId!==
 e||Ur?.profile!==t){let n=Ur,r=JSON.stringify([e,t]);if(n){let s=n.discovery.selection;n.connectionId&&s?.route?.connectionId===n.connectionId?Ao.set(n.key,s):Ao.delete(n.key)}Ur={connectionId:e,profile:t,
 key:r,stamp:Symbol(),discovery:Mp(Ao.get(r))},n&&ki?.(n)}return Ur}o(Me,"routingVisit");function Tp(e,t){ki=t;let n=P.state.connectionId?.listen?.(Me),r=P.state.profile?.listen?.(Me);e.onDispose?.(()=>{
@@ -189,8 +189,8 @@ g"&&Iy.test(t)):null,"cleanColors");function $p(e){return!e||typeof e!="object"?
 n,600)]))}o($p,"cleanMetadata");function Dy(e,t){let n=_p(e?.colors),r=_p(e?.original);return{n:Number.isInteger(e?.n)&&e.n>0&&e.n<=20?e.n:t+1,id:ir(e?.id,200),name:ir(e?.name,120),role:ir(e?.role,40),
 metadata:$p(e?.metadata),colors:n,original:n&&r?.length===n.length?r:n,image:fs(e?.image)}}o(Dy,"cleanMark");var Zl=o(e=>Array.isArray(e)?e.slice(0,20).map(Dy).filter(t=>t.id):[],"cleanMarks");function ef(e){
 return{target:{name:ir(e?.target?.name,120),role:ir(e?.target?.role,40),metadata:$p(e?.target?.metadata)},note:ir(e?.note,2e3),image:fs(e?.image)}}o(ef,"cleanNote");var tt=Object.freeze({KEY:"key",SNAP:"snap",HOLD:"hold",RELEASE:"release",THEME:"theme",VIEW:"view",PRESS:"press",FINISH:"finish",ANNOTATE:"annotate",MARK_COLOR:"mark-color",MARK_REMOVE:"mark-remove",
-MARKS_TAKE:"marks-take"}),$t=Object.freeze({LISTENING:"listening",LOG:"log",FOCUS:"focus",SNAP:"snap",NOTE:"annotate",STATE:"state",MARKS:"marks",TAKEN:"marks-taken"}),IK=Object.freeze(["full","screen",
-"device"]),DK=Object.freeze(["play","sound","restart","history","screenshot","record-video","annotate"]),Jl=160,tf=144,nf=850/1440,rf=.621177;var Uy=new Set(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","z","Z","x","X","Enter","Shift","p","P"]),qy="input, textarea, select, [contenteditable]",zy="button, a[href], [role=button], [role=tab],\
+MARKS_TAKE:"marks-take"}),$t=Object.freeze({LISTENING:"listening",LOG:"log",FOCUS:"focus",SNAP:"snap",NOTE:"annotate",STATE:"state",MARKS:"marks",TAKEN:"marks-taken"}),DK=Object.freeze(["full","screen",
+"device"]),GK=Object.freeze(["play","sound","restart","history","screenshot","record-video","annotate"]),Jl=160,tf=144,nf=850/1440,rf=.621177;var Uy=new Set(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","z","Z","x","X","Enter","Shift","p","P"]),qy="input, textarea, select, [contenteditable]",zy="button, a[href], [role=button], [role=tab],\
  [role=radio], [role=menuitem], [role=menuitemradio]",Fy="[role=tab], [role=radio], [role=menuitem], [role=menuitemradio]",of=Object.freeze({ready:!1,paused:!1,muted:!1,annotating:!1,recording:!1}),Wy=2500;
 function jy(e){let t=getComputedStyle(e);return{accent:t.getPropertyValue("--ui-accent").trim()||"#3d7bff",background:Mi(e.parentElement,getComputedStyle).css,ink:t.color}}o(jy,"appColours");function Ly({
 accent:e,background:t,ink:n}){return`:root{--hr-accent:${e}}body.codex-game-view-mounted{--cgv-background:${t}!important;--cgv-ink:${n}!important}`}o(Ly,"themeCss");function _l(e){let t=e.target;return!Uy.
@@ -991,7 +991,7 @@ window.addEventListener("resize",se),()=>{ie?.disconnect(),window.removeEventLis
 "function"?requestAnimationFrame(se):se();let De=o(de=>{N.current&&!N.current.contains(de.target)&&A(!1)},"away"),ie=o(de=>{de.key==="Escape"&&(de.preventDefault(),A(!1))},"key");return document.addEventListener(
 "mousedown",De),window.addEventListener("keydown",ie),()=>{document.removeEventListener("mousedown",De),window.removeEventListener("keydown",ie)}},[b]),G(()=>{s&&A(!0)},[s?.message]);let Z=o(se=>{A(!1),
 !m&&(g||se.model!==I.model||se.provider!==O)&&l({model:se.model,provider:se.provider,...I.fast&&!Vi(se.provider,se.caps)?{fast:!1}:{}},se)},"choose"),X=o(()=>A(!1),"close"),ce=V?V.total_models??V.models.
-length:0,me=$?null:j===Dt?[a("b",{children:"Starred"},"b"),ye?null:a("span",{children:"· from every provider"},"n")]:V?[a("b",{title:V.name,children:V.name},"b"),a("span",{children:ye?`· ${ce}`:`· ${ce}\
+length:0,he=$?null:j===Dt?[a("b",{children:"Starred"},"b"),ye?null:a("span",{children:"· from every provider"},"n")]:V?[a("b",{title:V.name,children:V.name},"b"),a("span",{children:ye?`· ${ce}`:`· ${ce}\
  ${ce===1?"model":"models"}`},"n")]:null,xe=$?"No model matches.":j===Dt?"Star a model with its ☆ to keep it here.":!R&&!i?.isError?"Loading…":i?.isError?"Could not list the models.":"No provider \
 is connected.";return h("div",{className:"cs-b-mp",ref:N,children:[h("button",{"aria-expanded":b,"aria-haspopup":"dialog",className:`cs-b-mp-chip${b?" open":""}${D?" warn":""}`,disabled:m,onClick:o(()=>A(
 !b),"onClick"),title:I.model?`${I.model} · ${E?.name??I.provider??""}`:"Model and effort",type:"button",children:[D?a(q,{name:"warning",size:12}):a(It,{className:"cs-b-mp-mark",letters:S.get(E?.slug)??
@@ -1000,7 +1000,7 @@ children:ra(I.effort)}),!D&&I.fast?a("span",{"aria-label":"Fast mode",className:
 t",title:`Switches when ${re} finishes this turn`,children:"next message"}):null,a(q,{name:"chevron-down",size:11})]}),b?h("div",{"aria-label":"Model and effort",className:`cs-b-mp-pop${f?" up":""}${ye?
 " narrow":""}${ne?" tiny":""}`,role:"dialog",style:Q?{left:Q.left,width:Q.width}:void 0,children:[s?h("div",{className:"cs-b-mp-confirm",children:[a("span",{className:"cs-grow",children:s.message}),a(
 U,{onClick:u,size:"sm",children:"Use it"}),a(U,{onClick:p,size:"sm",variant:"ghost",children:"Cancel"})]}):null,h("div",{className:"cs-b-mp-body",children:[a(Cs,{marks:S,onConnect:Oo(X),onTab:o(se=>{v(
-se),K("")},"onTab"),providers:B,tab:$?null:j}),a(Bs,{empty:xe,groups:pe,head:me,marks:S,onChoose:Z,onStar:o(se=>k(vn(se.provider,se.model)),"onStar"),placeholder:"Search models",query:y,search:C,setQuery:K,
+se),K("")},"onTab"),providers:B,tab:$?null:j}),a(Bs,{empty:xe,groups:pe,head:he,marks:S,onChoose:Z,onStar:o(se=>k(vn(se.provider,se.model)),"onStar"),placeholder:"Search models",query:y,search:C,setQuery:K,
 picked:o(se=>se.model===I.model&&se.provider===O,"picked"),stars:w,withProvider:!$&&j===Dt}),a(Ym,{caps:z,disabled:m,narrow:ye,onEffort:c,shown:I})]}),a(Vm,{disabled:m||!!s,fast:I.fast,held:r,narrow:ye,
 onFast:o(se=>d(se,{model:I.model,provider:I.provider}),"onFast"),onManage:Oo(X),speed:L})]}):null]})}o(Qm,"ModelPicker");function Xm({ctx:e,stored:t,chat:n,disabled:r}){let s=Ks(n?.runtime??null);return a(
 Qm,{ctx:e,confirm:n?.pickConfirm??null,disabled:r,pending:n?.pickConfirm?null:n?.heldPick??null,waiting:!!(n?.busy&&n?.heldPick),onCancelConfirm:o(()=>Bf(t),"onCancelConfirm"),onConfirm:o(()=>{Gn(t,{confirmed:!0})},
@@ -1146,8 +1146,8 @@ data?.url?`${B}:${w.data.url}`:null,I=F([]);G(()=>{let Te=I.current.filter(Fe=>F
 visible:p}),E=dh(S),O=Gh(e,t.id,i?.n??null,s),[D,z]=T(()=>O.counts.left>0||b.panel&&!O.counts.complete),[j,V]=T(!1),$=I1(k),L=D1(R),pe=$.width>0&&$.width<P1,Y=E.active||D,Q=O.counts.complete;G(()=>{Q&&
 z(!1)},[Q]),G(()=>{if(!E.active)return;let Te=o(Fe=>{Fe.key==="Escape"&&!Fe.target?.closest?.("textarea, input")&&E.cancel()},"escape");return window.addEventListener("keydown",Te),()=>window.removeEventListener(
 "keydown",Te)},[E.active]);let fe=w.data?.skins??[],ye=fe.some(Te=>Te.id===b.finish)?b.finish:w.data?.skin??"",ne=ae(()=>`view=${b.view}&color=${ye}`,[M]),Z=!!w.data?.url&&S.frame.ready,X=o(()=>{S.send(
-tt.VIEW,{view:b.view}),S.send(tt.FINISH,{id:ye})},"sync");G(()=>{Z&&X()},[Z,b.view,ye]);let ce=pe?0:Y?R1:M1,me=L?{width:screen.width,height:screen.height}:{width:Math.max(160,$.width-ce-2*T1),height:Math.
-max(144,Math.round($.height*O1))},xe=hh(b.view,b.scale,me),se=o(()=>{z(!D),A({panel:!D})},"togglePanel"),De={onAsk:o(()=>{Nh({bridge:S,game:t,stored:n,canUseBackend:K})},"onAsk"),onAnnotate:E.start,onShot:o(
+tt.VIEW,{view:b.view}),S.send(tt.FINISH,{id:ye})},"sync");G(()=>{Z&&X()},[Z,b.view,ye]);let ce=pe?0:Y?R1:M1,he=L?{width:screen.width,height:screen.height}:{width:Math.max(160,$.width-ce-2*T1),height:Math.
+max(144,Math.round($.height*O1))},xe=hh(b.view,b.scale,he),se=o(()=>{z(!D),A({panel:!D})},"togglePanel"),De={onAsk:o(()=>{Nh({bridge:S,game:t,stored:n,canUseBackend:K})},"onAsk"),onAnnotate:E.start,onShot:o(
 ()=>S.press("screenshot"),"onShot")},ie=o(async()=>{let Te=N.current;if(Te){V(!0);try{await ph({bridge:S,build:i?.n??null,game:t,notes:E.notes,stored:n,canUseBackend:K,sameFrame:o(()=>N.current===Te,"\
 sameFrame"),defer:o(Fe=>I.current.push({frame:Te,submit:Fe}),"defer")})}finally{V(!1)}}},"done"),de=E.active?a(xh,{annotate:E,layout:pe?"tabs":"side"}):D?a(Ah,{...De,build:i?.n??null,layout:pe?"tabs":
 "side",note:r,onWrong:o(Te=>{Sh({bridge:S,game:t,item:Te,playtest:O,stored:n,canUseBackend:K})},"onWrong"),playtest:O,ready:Z}):pe?null:a(yh,{counts:O.counts,onOpen:se}),Ee=E.active?a(bh,{busy:j,count:E.
@@ -1278,10 +1278,10 @@ cs-v-stage-in",children:t})}),...I]})}o(og,"StageViewport");function sg({ctx:e,a
 x&&v.last!==x&&y({last:x,byPath:new Map(v.byPath).set(x.path,x)});let K=v.byPath.get(g),w=Jh(g,b,K),k=Lt(g,f?.version),N=Yh({path:g,original:f?.version,edit:K,info:w,root:d,canRestore:o(()=>!hd(Ne.get()[p]),
 "canRestore"),onRefresh:o(()=>A(_=>_+1),"onRefresh")}),{state:C,loaded:R,shownNumber:B}=N,M=Sc(R?.dataUrl),I=w?.kind??(R?.sprite?"sprite":k.asset?.kind)??"image",S=w?.sprite??null,E=ae(()=>jf(S),[S]),
 O=w?.scenes??[],D=I==="cover"?["Image","In game"]:I==="sprite"?[...E.length?["Animation"]:[],"Sheet",...O.length?["In game"]:[]]:I==="background"&&O.length?["Image","In game"]:["Image"],[z,j]=T(null),
-V=D.includes(z)?z:D[0],[$,L]=T("Details"),[pe,Y]=T("fit"),[Q,fe]=T(!1),[ye,ne]=T(null),[Z,X]=T(!0),[ce,me]=T(0),[xe,se]=T(0),[De,ie]=T(!0),[de,Ee]=T(!1),[pt,Te]=T(0),Fe=F(null),dn=tg(Fe),ft=F(null),Or=ae(
+V=D.includes(z)?z:D[0],[$,L]=T("Details"),[pe,Y]=T("fit"),[Q,fe]=T(!1),[ye,ne]=T(null),[Z,X]=T(!0),[ce,he]=T(0),[xe,se]=T(0),[De,ie]=T(!0),[de,Ee]=T(!1),[pt,Te]=T(0),Fe=F(null),dn=tg(Fe),ft=F(null),Or=ae(
 ()=>M?Qf(M,32):[],[M]),Zt=ae(()=>Zh(M,I,w),[M,I,w]),Gt=S?.name||R?.sprite?.name||R?.name||dt(g??""),Nn=E[Math.min(ce,Math.max(0,E.length-1))]??null,Qe=Nn?.frames??[],rt=ta(S?.animSpeed),Le=Z?w?.palette?.
-colors:null,Ut=c?.assetChange,qt=Ut?.path===g,Ir=N.restoring||!md(c),er=[...new Set(t.filter(_=>_.path===g&&_.ask).map(_=>_.ask))];G(()=>{j(null),ne(null),se(0),me(0),Te(0),Y("fit")},[g,f?.version]),G(
-()=>se(0),[ce]),G(()=>{if(!E.length)return;let _=E.findIndex(be=>/walk|run|moving/i.test(be.name)&&be.frames.length>1);me(_===-1?Math.max(0,E.findIndex(be=>be.frames.length>1)):_)},[E]),G(()=>{if(V!==
+colors:null,Ut=c?.assetChange,qt=Ut?.path===g,Ir=N.restoring||!md(c),er=[...new Set(t.filter(_=>_.path===g&&_.ask).map(_=>_.ask))];G(()=>{j(null),ne(null),se(0),he(0),Te(0),Y("fit")},[g,f?.version]),G(
+()=>se(0),[ce]),G(()=>{if(!E.length)return;let _=E.findIndex(be=>/walk|run|moving/i.test(be.name)&&be.frames.length>1);he(_===-1?Math.max(0,E.findIndex(be=>be.frames.length>1)):_)},[E]),G(()=>{if(V!==
 "Animation"||!De||Qe.length<2)return;let _=setInterval(()=>se(be=>(be+1)%Qe.length),rt);return()=>clearInterval(_)},[V,De,Qe.length,rt]),G(()=>{$!=="Change"&&ne(null)},[$]),ke(()=>{let _=l??document.activeElement,
 be=ft.current;return be?.focus({preventScroll:!0}),()=>{let Et=document.activeElement;_?.isConnected&&(be?.contains(Et)||Et===document.body)&&_.focus({preventScroll:!0})}},[l]);let Jt=O[Math.min(pt,Math.
 max(0,O.length-1))]??null,tr=M?.naturalWidth??0,nr=M?.naturalHeight??0;V==="Animation"&&S?(tr=S.canvasWidth,nr=S.canvasHeight):V==="In game"&&Jt&&(tr=(Number(Jt.width)||20)*8,nr=(Number(Jt.height)||18)*
@@ -1308,7 +1308,7 @@ aria-selected":_===V,className:_===V?"on":"",onClick:o(()=>j(_),"onClick"),role:
 onClick:o(()=>Y(_),"onClick"),type:"button",children:`${_}×`},_)),V==="Image"||V==="Sheet"?a("button",{"aria-pressed":Q,className:`cs-v-chip${Q?" on":""}`,onClick:o(()=>fe(_=>!_),"onClick"),title:I===
 "sprite"?"8×16 tile grid":"8×8 tile grid",type:"button",children:a(q,{name:"symbol-numeric",size:12})}):null]}):null,a("button",{"aria-label":"Close",className:"cs-b-x",onClick:s,type:"button",children:a(
 q,{name:"close",size:14})})]}),h("div",{className:"cs-v-body",children:[a(og,{area:ye,kind:I,picking:Re,running:ue,shownView:V,stageRef:Fe,working:qt,playback:{animation:Nn,animations:E,colors:Le,frame:xe,
-frames:Qe,image:M,onion:de,playing:De,setAnimationIndex:me,setFrame:se,setOnion:Ee,setPlaying:ie,sprite:S},scenePicker:{scene:Jt,scenes:O,setSceneIndex:Te},children:Be}),h("div",{className:"cs-v-side",
+frames:Qe,image:M,onion:de,playing:De,setAnimationIndex:he,setFrame:se,setOnion:Ee,setPlaying:ie,sprite:S},scenePicker:{scene:Jt,scenes:O,setSceneIndex:Te},children:Be}),h("div",{className:"cs-v-side",
 children:[a("div",{className:"cs-v-tabs",role:"tablist",children:["Details","Change"].map(_=>h("button",{"aria-selected":$===_,className:$===_?"on":"",onClick:o(()=>L(_),"onClick"),role:"tab",type:"bu\
 tton",children:[_,_==="Change"&&qt?a("span",{className:"cs-b-spin"}):null]},_))}),h("div",{className:"cs-v-pane",children:[$==="Details"?a(Qh,{asset:f,checks:Zt,copyColour:Cn,gameColours:Z,info:w,kind:I,
 palette:Or,setGameColours:X,version:N,restoreBlocked:hd(c)}):null,a(Xh,{active:$==="Change",area:ye,asks:er,change:qt?Ut:null,disabled:Ir,image:M,kind:I,loaded:R,name:Gt,onArea:ne,onSend:i,path:g,progress:J,
@@ -1414,14 +1414,14 @@ build:l=null,game:c,root:d,ctx:u,stored:p,playerOpen:m,onPlay:f,onClosePlayer:g,
 changes.map(de=>de.image)??[]])ie&&!L.some(de=>de.path===ie.path&&de.version===ie.version)&&L.push(ie);C?.text&&L.forEach((ie,de)=>{L[de]={...ie,ask:C.text}});let pe=F(null);pe.current={assets:L,ask:C?.
 text};let Y=ve((ie,de)=>{let{assets:Ee,ask:pt}=pe.current,Te=Ee.findIndex(Fe=>Fe.path===ie.path&&Fe.version===ie.version);Te===-1?A([...Ee,{...ie,ask:pt}],Ee.length,de):A(Ee,Te,de)},[A]),Q=m&&!s,[fe,ye]=wg(),
 ne=!t&&l?.state!=="failed"&&!j&&$?a(hg,{frames:V,onOpen:Y}):null,Z=j?l?[]:[j]:ne?V.map(ie=>ie.path):[],X=null,ce=null;i&&c&&(s?ce=D?a("span",{children:`Playable again when ${re} finishes`}):null:Q?X=a(
-jo,{build:l,ctx:u,game:c,note:k.note,onClose:g,onFrame:b,report:O,stored:p},`player:${c.id}`):yr(c)?X=a(Zr,{game:c,onPlay:f,state:"ready"}):X=a(Zr,{game:c,state:"unplayable"}));let me=Q||D||j?null:X,xe=D||
+jo,{build:l,ctx:u,game:c,note:k.note,onClose:g,onFrame:b,report:O,stored:p},`player:${c.id}`):yr(c)?X=a(Zr,{game:c,onPlay:f,state:"ready"}):X=a(Zr,{game:c,state:"unplayable"}));let he=Q||D||j?null:X,xe=D||
 j?a(fg,{art:z,primary:j,replay:ne,play:Q?null:X,at:B,build:l,chatBusy:s,isLast:v,line:!!l&&!i,onOpenAsset:Y,onSend:x,parts:{...k,startedAt:I??null,endedAt:R?.at??null},playLabel:ce,report:O}):ne,se=k.
 outro.map((ie,de)=>a(Ht,{item:ie,featuredPaths:Z,onOpenAsset:Y,root:d},`o${de}`)),De=h("section",{className:"cs-b-turn","data-live":t||void 0,"data-turn":e.key,ref:fe,children:[C?a(kg,{notice:y?.notice,
 stored:p,user:C}):null,...e.items.filter(ie=>ie.kind==="user"&&ie.followup).map((ie,de)=>a(kg,{user:ie},ie.submission??`followup${de}`)),M?h("div",{className:"cs-b-her",children:[C?.model&&r&&(C.model!==
 r.model||(C.effort??"")!==(r.effort??""))?a("div",{className:"cs-b-who",children:`${Xe(C.model).name}${C.effort?` · ${ra(C.effort)}`:""}`}):null,...k.intro.map((ie,de)=>a(Ht,{item:ie,featuredPaths:Z,
 onOpenAsset:Y,root:d},`i${de}`)),S?a(Us,{endedAt:R?.at??null,live:t,onOpenAsset:Y,parts:k,root:d,startedAt:I??n??(t?Date.now():null),status:E},"worked"):null,w.length?a(bg,{helpers:w,picked:K,stored:p},
-"helpers"):null,N.length?a(Ag,{helpers:N,stored:p},"waiting"):null,...se,xe,Q?X:null,me&&k.note?h("div",{className:"cs-b-bc",children:[me,a("div",{className:"cs-b-bc-info",children:a("p",{className:"c\
-s-b-bc-note",children:k.note})})]}):me,...k.errors.map((ie,de)=>h("div",{className:"cs-b-card bad",children:[h("div",{className:"cs-row",children:[a(q,{name:"error",size:14}),a("b",{children:"Somethin\
+"helpers"):null,N.length?a(Ag,{helpers:N,stored:p},"waiting"):null,...se,xe,Q?X:null,he&&k.note?h("div",{className:"cs-b-bc",children:[he,a("div",{className:"cs-b-bc-info",children:a("p",{className:"c\
+s-b-bc-note",children:k.note})})]}):he,...k.errors.map((ie,de)=>h("div",{className:"cs-b-card bad",children:[h("div",{className:"cs-row",children:[a(q,{name:"error",size:14}),a("b",{children:"Somethin\
 g went wrong"})]}),a("p",{className:"cs-small",children:ie.text}),v&&!s&&ie.resend?a("div",{className:"cs-row",children:a(U,{onClick:o(()=>x(ie.resend.text,ie.resend.shown,ie.resend.attachments??[]),"\
 onClick"),size:"sm",variant:"outline",children:"Try again"})}):null]},`e${de}`)),k.buildFailed&&!t&&!D?h("div",{className:"cs-b-card bad",children:[h("div",{className:"cs-row",children:[a(q,{name:"err\
 or",size:14}),a("b",{children:"The build failed"})]}),a("p",{className:"cs-small",children:k.buildFailed}),v&&!s?a("div",{className:"cs-row",children:a(U,{onClick:o(()=>x("The build failed. Please fix\
@@ -1431,19 +1431,19 @@ v&&!s&&!t?a(mg,{stored:p,suggestions:O?.suggestions}):null]}):null]});return a(w
 Items"),Eg=ho(tv,(e,t)=>nv(e.turn.items,t.turn.items)&&e.turn.user===t.turn.user&&e.live===t.live&&e.turnStartedAt===t.turnStartedAt&&e.previousModel?.model===t.previousModel?.model&&e.previousModel?.
 effort===t.previousModel?.effort&&e.chatBusy===t.chatBusy&&e.latestBuild===t.latestBuild&&e.build===t.build&&e.isLast===t.isLast&&e.playerOpen===t.playerOpen&&e.root===t.root&&e.stored===t.stored&&e.helpers===
 t.helpers&&e.pickedHelper===t.pickedHelper&&(!t.latestBuild||e.game===t.game)&&e.onFrame===t.onFrame&&e.onOpenAsset===t.onOpenAsset);var Sa=40,Kg=o(e=>e.scrollHeight-e.scrollTop-e.clientHeight<64,"atEnd");function Sg({ctx:e,chat:t,stored:n,game:r,playerOpen:s,onPlay:i,onClosePlayer:l,onFrame:c,onSend:d,empty:u,focusTurn:p=null,onFocusHandled:m}){
-let f=t?.items??[],g=ae(()=>Wn(f),[f]),b=F(new Map),A=ae(()=>{let Z=new Map;for(let X of sa(g)){let ce=JSON.stringify(X),me=b.current.get(X.key),xe=me&&me.sig===ce?me.build:X;b.current.set(X.key,{sig:ce,
-build:xe}),Z.set(X.index,xe)}return Z},[g]),x=F(new Map),v=ae(()=>{let Z=new Map;for(let[X,ce]of la(g,t?.helpers)){let me=JSON.stringify(ce),xe=x.current.get(X);x.current.set(X,xe&&xe.sig===me?xe:{sig:me,
+let f=t?.items??[],g=ae(()=>Wn(f),[f]),b=F(new Map),A=ae(()=>{let Z=new Map;for(let X of sa(g)){let ce=JSON.stringify(X),he=b.current.get(X.key),xe=he&&he.sig===ce?he.build:X;b.current.set(X.key,{sig:ce,
+build:xe}),Z.set(X.index,xe)}return Z},[g]),x=F(new Map),v=ae(()=>{let Z=new Map;for(let[X,ce]of la(g,t?.helpers)){let he=JSON.stringify(ce),xe=x.current.get(X);x.current.set(X,xe&&xe.sig===he?xe:{sig:he,
 bundle:ce}),Z.set(X,x.current.get(X).bundle)}return Z},[g,t?.helpers]),y=te(Ko),K=ae(()=>y?.stored===n?ca(v,y):null,[v,y,n]),w=je(Ot),k=F(null),N=F(!0),[C,R]=T(!1),[B,M]=T(Sa),[I,S]=T(null),E=!!t?.busy;
 ke(()=>{N.current=!0,M(Sa),R(!1),S(null)},[n]),ke(()=>{ag(f)||lg(k.current)},[n,B]);let O=F(null);ke(()=>{let Z=k.current;Z&&(O.current!=null?(Z.scrollTop=Z.scrollHeight-O.current,O.current=null):N.current?
 Z.scrollTop=Z.scrollHeight:R(!0))},[f,t?.queued,B]);let D=F(null),z=o(()=>{D.current=ig(k.current)},"noteReading");G(()=>{let Z=k.current,X=Z?.firstElementChild;if(!X||typeof ResizeObserver!="function")
 return;let ce=new ResizeObserver(()=>{let xe=D.current;O.current==null&&(N.current?Z.scrollTop=Z.scrollHeight:xe?.node.isConnected&&(Z.scrollTop+=xe.node.getBoundingClientRect().top-Z.getBoundingClientRect().
-top-xe.offset,N.current=!!xe.closing&&Kg(Z),R(se=>se&&!N.current)))}),me=o(xe=>{N.current=!1,D.current={...xe.detail,node:xe.target,offset:xe.target.getBoundingClientRect().top-Z.getBoundingClientRect().
-top}},"hold");return ce.observe(X),Z.addEventListener(Ea,me),()=>{ce.disconnect(),Z.removeEventListener(Ea,me)}},[n]);let j=o(()=>{let Z=k.current;Z&&(N.current=Kg(Z),z(),N.current&&C&&R(!1))},"onScro\
+top-xe.offset,N.current=!!xe.closing&&Kg(Z),R(se=>se&&!N.current)))}),he=o(xe=>{N.current=!1,D.current={...xe.detail,node:xe.target,offset:xe.target.getBoundingClientRect().top-Z.getBoundingClientRect().
+top}},"hold");return ce.observe(X),Z.addEventListener(Ea,he),()=>{ce.disconnect(),Z.removeEventListener(Ea,he)}},[n]);let j=o(()=>{let Z=k.current;Z&&(N.current=Kg(Z),z(),N.current&&C&&R(!1))},"onScro\
 ll"),V=o(()=>{let Z=k.current;N.current=!0,R(!1),Z?.scrollTo?.({behavior:"smooth",top:Z.scrollHeight})},"jump"),[$,L]=T(null);G(()=>{if(!p)return;let Z=g.findIndex(ce=>ce.key===p.key);if(Z===-1)return;
 if(Z<g.length-B){M(g.length-Z);return}let X=k.current?.querySelector?.(`[data-turn="${p.key}"]`);X&&(m(null),N.current=!1,X.scrollIntoView?.({block:"start"}),z(),L({node:X}))},[p,B,g,m]),G(()=>{if(!$)
 return;let{node:Z}=$;Z.setAttribute("data-flash","true");let X=setTimeout(()=>Z.removeAttribute("data-flash"),1600);return()=>{clearTimeout(X),Z.removeAttribute("data-flash")}},[$]);let pe=ve((Z,X,ce)=>S(
-{assets:Z,index:X,opener:ce}),[]),Y=ae(()=>{for(let Z=g.length-1;Z>=0;Z-=1)if(am(g[Z]))return Z;return-1},[g]),Q=Math.max(0,g.length-B),fe=g.length-1,ye=ae(()=>{let Z=[],X=null;return g.forEach((ce,me)=>{
-Z[me]=X,ce.user?.model&&(X={model:ce.user.model,effort:ce.user.effort??""})}),Z},[g]),ne=da(t);return a(Ss.Provider,{value:ne,children:h("div",{className:"cs-b-txwrap",children:[a("div",{className:"cs\
+{assets:Z,index:X,opener:ce}),[]),Y=ae(()=>{for(let Z=g.length-1;Z>=0;Z-=1)if(am(g[Z]))return Z;return-1},[g]),Q=Math.max(0,g.length-B),fe=g.length-1,ye=ae(()=>{let Z=[],X=null;return g.forEach((ce,he)=>{
+Z[he]=X,ce.user?.model&&(X={model:ce.user.model,effort:ce.user.effort??""})}),Z},[g]),ne=da(t);return a(Ss.Provider,{value:ne,children:h("div",{className:"cs-b-txwrap",children:[a("div",{className:"cs\
 -b-tx",onScroll:j,ref:k,children:h("div",{className:"cs-b-col",children:[Q>0?a("div",{className:"cs-b-earlier",children:a(U,{onClick:o(()=>{let Z=k.current;O.current=Z?Z.scrollHeight-Z.scrollTop:null,
 M(X=>X+Sa)},"onClick"),size:"sm",variant:"ghost",children:`Show ${Math.min(Q,Sa)} earlier messages`})},"earlier"):null,g.length?null:u,...g.slice(Q).map((Z,X)=>{let ce=Q+X;return a(Eg,{build:A.get(ce)??
 null,chatBusy:E,ctx:e,game:ce===Y?r:null,isLast:ce===fe,helpers:v.get(Z.key)??null,pickedHelper:v.get(Z.key)?.helpers.includes(K)?K:null,latestBuild:ce===Y,live:E&&ce===fe,turnStartedAt:E&&ce===fe?t?.
@@ -1858,7 +1858,7 @@ E=Rb(c&&S&&!R?k:null,u),O=c&&S&&(R?!b[R]?.busy:E.removed),D=S&&(!c||!R);G(()=>{O
 j=z?null:M?.buildSession??I?.storedId??null,V=j?b[j]:null,[$,L]=T({}),pe=M&&j&&$[M.id]===j?j:null,Y=!!(M&&!z&&(!j||pe));G(()=>{L(J=>{let ue=Object.entries(J).filter(([Re,Be])=>N.some(_=>_.id===Re&&_.buildSession===
 Be));return ue.length===Object.keys(J).length?J:Object.fromEntries(ue)})},[N]);let[Q,fe,ye]=Zm(e,k==="new"||Y),ne=y.has(M?.id);G(()=>{j&&V?.runtime&&Kf(j,V.runtime),!(!j||V?.runtime||V?.opening||V?.failure||
 V?.deleted)&&(M?.session?.storedId===j&&M.session.exists===!1?Se(j,J=>J.missing?J:{...J,missing:!0}):Ji(j,M?.id))},[j,V?.runtime]),G(()=>{j&&V&&!V.busy&&(V.lastCompleteAt??0)>(V.seenAt??0)&&Se(j,J=>({
-...J,seenAt:Date.now()}))},[j,V?.lastCompleteAt,V?.busy]);let{onClosePlayer:Z,onFrame:X,onPlay:ce,playerOpen:me}=Wh(m,M,V,!D&&!z),xe=o(J=>{f&&m.choose(J===k?null:()=>r(J))},"select"),se=o(()=>xt()?(P.
+...J,seenAt:Date.now()}))},[j,V?.lastCompleteAt,V?.busy]);let{onClosePlayer:Z,onFrame:X,onPlay:ce,playerOpen:he}=Wh(m,M,V,!D&&!z),xe=o(J=>{f&&m.choose(J===k?null:()=>r(J))},"select"),se=o(()=>xt()?(P.
 notify({kind:"warning",message:tn}),!0):!1,"refuseWhileUpdating"),De=o(async({idea:J,name:ue,plan:Re})=>{if(se())return!1;let Be=null;try{Be=await fc(ue.trim()||"New game",Q);let _=await _r({action:"s\
 tart",stored:Be,name:ue.trim()||null,plan:Re}),be=await fd(Be,_?.pending?.createdAt),Et=_?J.trim():Bg({idea:J,name:ue,plan:Re});if(!await Hr(Be,Et,J.trim(),[],{mustLand:!0}))return _r({action:"cancel",
 stored:Be}).catch(()=>{}),xt()||P.notify({kind:"error",message:"Could not start the conversation: Hermes did not take the first message."}),!1;let Je={storedId:Be,name:ue.trim()||null,createdAt:Date.now()/
@@ -1886,9 +1886,9 @@ iv",{className:"cs-b-empty",children:a(qe,{quiet:!0,children:"Reading your games
  in the ${M.session.profileName?`“${M.session.profileName}”`:"other"} Hermes profile. Switch to that profile to keep working on it here.`})}):Ee?.missing?zt=h("div",{className:"cs-b-empty",children:[
 a("p",{className:"cs-small",children:"This game’s conversation was removed from Hermes. The game itself is fine."}),M?a(U,{disabled:ne,onClick:rt,size:"sm",children:"Start a new conversation"}):null]}):
 Ee?.failure?zt=h("div",{className:"cs-b-empty",children:[a("p",{className:"cs-error",children:`Could not open this conversation: ${Ee.failure}`}),a(U,{onClick:o(()=>{ws(de)},"onClick"),size:"sm",variant:"\
-outline",children:"Try again"})]}):!Ee?.items?.length&&!Ee?.busy?zt=a("div",{className:"cs-b-tx",children:h("div",{className:"cs-b-col",children:[kt,(me||yr(M))&&!V?.opening?a("div",{className:"cs-b-h\
-er",children:me?a(jo,{ctx:e,game:M,note:null,onClose:Z,onFrame:X,stored:de},`player:${M.id}`):a(Zr,{game:M,onPlay:ce,state:"ready"})}):null]})}):zt=a(Sg,{chat:Ee,ctx:e,empty:kt,game:M,onClosePlayer:Z,
-onFrame:X,onPlay:ce,onSend:o((J,ue,Re)=>{Qe(J,Re??[],ue??J)},"onSend"),focusTurn:dn?.stored===de?dn:null,onFocusHandled:ft,playerOpen:me,stored:de},de??"none");let Cn=k==="new"?h("div",{className:"cs-\
+outline",children:"Try again"})]}):!Ee?.items?.length&&!Ee?.busy?zt=a("div",{className:"cs-b-tx",children:h("div",{className:"cs-b-col",children:[kt,(he||yr(M))&&!V?.opening?a("div",{className:"cs-b-h\
+er",children:he?a(jo,{ctx:e,game:M,note:null,onClose:Z,onFrame:X,stored:de},`player:${M.id}`):a(Zr,{game:M,onPlay:ce,state:"ready"})}):null]})}):zt=a(Sg,{chat:Ee,ctx:e,empty:kt,game:M,onClosePlayer:Z,
+onFrame:X,onPlay:ce,onSend:o((J,ue,Re)=>{Qe(J,Re??[],ue??J)},"onSend"),focusTurn:dn?.stored===de?dn:null,onFocusHandled:ft,playerOpen:he,stored:de},de??"none");let Cn=k==="new"?h("div",{className:"cs-\
 b-chat cs-b-attract",children:[a(Qo,{id:"platformer"},"level"),nr,Pt,a(Gg,{onStart:De,updating:g,picker:a(id,{ctx:e,onPick:fe,options:ye,pick:Q,up:!1})},"new"),a(Nb,{entries:er,onAll:o(J=>Zt(ue=>({view:J,
 seq:(ue?.seq??0)+1})),"onAll"),onSelect:xe,others:Jt},"shelf")]}):h("div",{className:"cs-b-chat",children:[nr,Pt,zt,!D&&a(_f,{busy:!!Ee?.busy,game:M,fresh:Y,disabled:!!(!f||g||ne||z||Ee?.opening||Ee?.
 missing||Ee?.failure||!Y&&!Ee?.runtime),onSend:Qe,onStop:o(()=>{mc(de)},"onStop"),picker:z||Ee?.missing?null:Y?a(id,{ctx:e,disabled:ne||g,onPick:fe,options:ye,pick:Q}):de?a(Xm,{chat:Ee,ctx:e,disabled:!Ee?.
@@ -4708,15 +4708,15 @@ E=C?.update_target??null,O=!!(v&&(I&&v.version===I||E&&v.target===E||!I&&!E&&v.v
 (S&&g.phase==="idle"||g.phase==="partial"||D),refetchInterval:WE,retry:!1}),j=g.raced&&(z.dataUpdatedAt??0)>g.racedAt,V=!j&&g.raced||(Array.isArray(z.data)?z.data:[]);G(()=>{j&&b(X=>({...X,raced:void 0,
 racedAt:void 0}))},[j]);let $=o(X=>r?jE(X):s||(V.length?_o(V,X):null),"blockedFor"),L=$("update"),pe=ly({maintain:l,running:n,ready:S,revision:E??I,blocked:L,busy:w,phase:g.phase,enabled:!K&&t.data?.auto_update&&
 !d?.linked&&!C?.pinned_sha&&Array.isArray(z.data),sampledAt:z.dataUpdatedAt,confirmInstallIdle:i,queryClient:c}),Y=o(()=>{let X={version:I,target:E};y(X),$n(e,uy,X)},"later"),Q=o(async(X={})=>{if(w.current||
-!R)return;if(x(!0),L){s||b(se=>({...se,queued:X}));return}w.current=!0,en(!0),b({phase:"updating",step:0});let ce=!!Cu(e),me;try{let se=null;try{se=await Ua(N)}catch(De){me={kind:"failed",error:`Could\
- not reach the hermretro profile (${String(De?.message??De)})`}}me??=await za({install:R,studio:se,options:X,resume:ce,busy:o(()=>cn(se),"busy"),confirmInstallIdle:i,onStep:o(De=>b(ie=>({...ie,step:De})),
+!R)return;if(x(!0),L){s||b(se=>({...se,queued:X}));return}w.current=!0,en(!0),b({phase:"updating",step:0});let ce=!!Cu(e),he;try{let se=null;try{se=await Ua(N)}catch(De){he={kind:"failed",error:`Could\
+ not reach the hermretro profile (${String(De?.message??De)})`}}he??=await za({install:R,studio:se,options:X,resume:ce,busy:o(()=>cn(se),"busy"),confirmInstallIdle:i,onStep:o(De=>b(ie=>({...ie,step:De})),
 "onStep"),onWaiting:o(De=>b(ie=>({...ie,waiting:De})),"onWaiting"),installed:o(()=>$n(e,ln,{at:Date.now(),error:null}),"installed"),refused:o(()=>$n(e,ln,null),"refused"),remember:o(De=>{$n(e,ln,null),
-$n(e,Rr,{...De,from:p})},"remember")})}finally{w.current=!1,en(!1)}c.invalidateQueries({queryKey:[W]}),me.kind==="partial"||Cu(e)&&["failed","blocked"].includes(me.kind)?($n(e,ln,{at:Date.now(),error:me.
-error??null}),b({phase:"partial",step:0,error:me.error??null})):me.kind==="updated"?b({phase:me.restart||!me.pageRefreshed?"restart":"done",step:2,restartFor:me.restart?"hermes":"app",from:p}):me.kind===
-"current"?(b({phase:"idle",step:0}),x(!1),Y(),P.notify({kind:"success",message:"hermretro is already up to date."})):me.kind==="busy"?b(se=>({phase:ce?"partial":"idle",step:0,error:ce?se.error??null:null,
-queued:ce?!1:X,raced:me.chats,racedAt:z.dataUpdatedAt??0})):me.kind==="review"?b({phase:"review",step:0,review:me}):b({phase:"failed",step:0,error:me.error})},"start"),fe=o(async()=>{if(w.current)return;
+$n(e,Rr,{...De,from:p})},"remember")})}finally{w.current=!1,en(!1)}c.invalidateQueries({queryKey:[W]}),he.kind==="partial"||Cu(e)&&["failed","blocked"].includes(he.kind)?($n(e,ln,{at:Date.now(),error:he.
+error??null}),b({phase:"partial",step:0,error:he.error??null})):he.kind==="updated"?b({phase:he.restart||!he.pageRefreshed?"restart":"done",step:2,restartFor:he.restart?"hermes":"app",from:p}):he.kind===
+"current"?(b({phase:"idle",step:0}),x(!1),Y(),P.notify({kind:"success",message:"hermretro is already up to date."})):he.kind==="busy"?b(se=>({phase:ce?"partial":"idle",step:0,error:ce?se.error??null:null,
+queued:ce?!1:X,raced:he.chats,racedAt:z.dataUpdatedAt??0})):he.kind==="review"?b({phase:"review",step:0,review:he}):b({phase:"failed",step:0,error:he.error})},"start"),fe=o(async()=>{if(w.current)return;
 w.current=!0,en(!0),b({phase:"updating",step:1});let X;try{let ce=null;try{let xe=Me();ce=await Ua(N)??{...xe.discovery.selection,owner:xe}}catch(xe){X={kind:"failed",error:`Could not reach the hermre\
-tro profile (${String(xe?.message??xe)})`}}let me=await Wd(d);!X&&!me&&u&&u!==Ke&&(X={kind:"failed",error:`Could not reach the ${u} profile, where hermretro is installed`}),X??=await Fa({install:me,studio:ce,
+tro profile (${String(xe?.message??xe)})`}}let he=await Wd(d);!X&&!he&&u&&u!==Ke&&(X={kind:"failed",error:`Could not reach the ${u} profile, where hermretro is installed`}),X??=await Fa({install:he,studio:ce,
 busy:o(()=>cn(ce),"busy"),confirmInstallIdle:i,loadedNow:o(()=>$n(e,Rr,{result:"updated",restart:!1,at:Date.now(),from:p}),"loadedNow")})}finally{w.current=!1,en(!1)}(X.kind!=="reloaded"||!X.pageRefreshed)&&
 $n(e,Rr,null),X.kind==="busy"?(k.current={tried:!1,after:Date.now()},b({phase:"idle",step:0})):X.kind==="failed"?b({phase:"partial",step:0,error:X.error,reloadOnly:!0}):b({phase:X.kind==="reloaded"&&X.
 pageRefreshed?"done":"restart",step:2,restartFor:X.kind==="restart"?"hermes":"app",from:p}),c.invalidateQueries({queryKey:[W]})},"reload"),ye=D&&["idle","failed"].includes(g.phase)&&Array.isArray(z.data)&&
@@ -4738,7 +4738,7 @@ install?.run_id??""}@${ye??""}`:null,Z=F(null),X=F({fetching:!1,at:0,answerAt:0}
 fetching=!!y.isFetching},[y.isFetching]),G(()=>{let oe=fe.current;fe.current=Y,$&&oe&&!Y&&y.refetch?.()},[Y,$]),G(()=>{if(!ne||Z.current===ne)return;let oe=Number(ye)*1e3||0,Ue=X.current,_t=Ue.answerAt||
 Math.max(y.dataUpdatedAt??0,y.errorUpdatedAt??0),ky=y.isFetching?Ue.at>=oe:!!(y.data||y.isError)&&_t>=oe;Z.current=ne,(!oe||!ky)&&y.refetch?.()},[ne,y.isFetching]),G(()=>{let oe=j&&j.state!=="done"&&j.
 state!=="checking",Ue={fast:!!oe,pollDoctor:!!oe&&Y};n(_t=>_t.fast===Ue.fast&&_t.pollDoctor===Ue.pollDoctor?_t:Ue)},[j?.state,Y]);let ce=o((oe,Ue=null)=>{if(I.some(_t=>_t.id===oe)){f(_t=>oe===_t.page&&
-Ue===null?_t:Mu(oe,_t.visit+1,Ue));try{e.storage.set("page",oe)}catch{}}},"go"),me=F(ce);me.current=ce,G(()=>Hp((oe,Ue)=>me.current(oe,Ue)),[]),G(()=>{r.state==="arrival"&&me.current("build","new")},[
+Ue===null?_t:Mu(oe,_t.visit+1,Ue));try{e.storage.set("page",oe)}catch{}}},"go"),he=F(ce);he.current=ce,G(()=>Hp((oe,Ue)=>he.current(oe,Ue)),[]),G(()=>{r.state==="arrival"&&he.current("build","new")},[
 r.state]);let xe=o(()=>VA(s,k,w),"refresh"),se=o(()=>{l({hardwareWanted:!0}),P.navigate(ls)},"setUpDevice"),{liveOwner:De,pageLive:ie,frameRef:de,buildFrame:Ee,playerTarget:pt,gamesProfile:Te,metadataScope:Fe,
 readMetadata:dn,retainingEmulator:ft,retainingBuild:Or,actionsReady:Zt,canUseBackend:Gt,canHandoff:Nn,canMovePlayer:Qe}=_A({backend:x,canOpenPlayer:v,status:k,page:E,buildPlayer:p}),rt=E==="emulator",
 [Le,Ut]=T(()=>({id:ZA(e),reload:0})),[qt,Ir]=T(!1),[er,Jt]=T(null),[tr,nr]=T(!1),rr=!!(Le.id&&Le.id!==ht),kt=Zt&&rr,He=ge({queryKey:[W,"gameBuildStatus",Te,Le.id,Fe],queryFn:o(oe=>dn(oe,Ue=>Hs(Ue,Le.id)),
@@ -4765,6 +4765,6 @@ Wu,{className:"h-full",style:{height:"100%"},children:h("div",{className:"cs-pag
 page:E,playing:!!(Gu&&mt&&or.data?.url)},onGo:ce,onRefresh:xe,pages:I,update:Q,viaProfile:B},"nav"),h("div",{className:mi?`cs-pad ${mi}`:"cs-pad",children:[a(ry,{},"background"),Ol?h("div",{className:"\
 cs-repair",role:"status",children:[a(q,{name:"warning",size:14}),a("span",{children:`${Fd[Ol.id]} needs attention: ${Ol.title.toLowerCase()} again to keep building games.`}),a(U,{onClick:o(()=>P.navigate(
 ls),"onClick"),size:"sm",variant:"outline",children:"Repair"})]},"repair"):null,wy,z?null:Gu,!z&&mi&&Nn&&pi&&S.BelowPlayer?a(S.BelowPlayer,{shell:Tl,canMovePlayer:Qe},"side"):null,!z&&Ou?Du:null,mi?null:
-a(_m,{ctx:e},"foot")]},"pad")]})})}o(YE,"StudioContents");var _Q={id:W,name:"hermretro",register(e){jp(e),MA(e),e.registerSettingsPage?.({id:"settings",title:"hermretro",icon:"game",render:o(()=>a(WA,{ctx:e}),"render")}),e.registerMany([{id:"page",area:zu,data:{
+a(_m,{ctx:e},"foot")]},"pad")]})})}o(YE,"StudioContents");var $Q={id:W,name:"hermretro",register(e){jp(e),MA(e),e.registerSettingsPage?.({id:"settings",title:"hermretro",icon:"game",render:o(()=>a(WA,{ctx:e}),"render")}),e.registerMany([{id:"page",area:zu,data:{
 path:bo},render:o(()=>a(fy,{ctx:e}),"render")},{id:"nav",area:Lu,order:60,data:{codicon:"game",label:"HermRetro",path:bo}},{id:"open",area:qu,data:{id:`${W}.open`,label:"hermretro: Open",keywords:["ch\
-romatic","modretro","game boy","gbc","gb studio","rom","cartridge"],run:o(()=>P.navigate(bo),"run")}}])}};export{_Q as default};
+romatic","modretro","game boy","gbc","gb studio","rom","cartridge"],run:o(()=>P.navigate(bo),"run")}}])}};export{$Q as default};
