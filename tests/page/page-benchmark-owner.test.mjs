@@ -95,7 +95,9 @@ await runScenario(async helpers => {
 
   const view = () => document.querySelector('.cs-bm-batch')
   const one = () => document.querySelector('.cs-bm-one')
-  const history = () => document.querySelector('.cs-bm-history')
+  const shelf = () => document.querySelector('.cs-bm-shelf')
+  const list = () => document.querySelector('.cs-bm-all-batches')
+  const listed = () => list()?.querySelectorAll('li').length ?? 0
   const until = async (what, met) => {
     for (let turn = 0; turn < 100 && !met(); turn++) await settle()
     assert.ok(met(), what)
@@ -111,26 +113,30 @@ await runScenario(async helpers => {
   await mount(page)
   await settle()
   await tab('Benchmark')
-  await until('the batches are listed', () => history()?.querySelectorAll('li').length === 3)
+  await until('the batches stand on the floor', () => shelf()?.querySelectorAll('.cs-bm-stack').length === 3)
+  await click('All batches', shelf())
+  await until('the batches are listed', () => listed() === 3)
 
   // --- side by side
-  check('nothing is compared until two batches are ticked', () => {
-    assert.equal(button(history(), 'Compare').disabled, true)
+  await click('Select', list())
+  check('nothing is compared or deleted until batches are ticked', () => {
+    assert.equal(button(list(), 'Compare').disabled, true)
+    assert.equal(button(list(), 'Delete').disabled, true)
   })
-  const boxes = [...history().querySelectorAll('input[type="checkbox"]')]
+  const boxes = [...list().querySelectorAll('input[type="checkbox"]')]
   await press(boxes[0])
   check('one batch is not enough to compare', () => {
-    assert.equal(button(history(), 'Compare').disabled, true)
+    assert.equal(button(list(), 'Compare').disabled, true)
   })
   await press(boxes[1])
   check('two are', () => {
-    assert.equal(button(history(), 'Compare 2').disabled, false)
+    assert.equal(button(list(), 'Compare 2').disabled, false)
   })
   await press(boxes[2])
   check('a batch is ticked by its name and date', () => {
-    assert.match(history().querySelector('input').getAttribute('aria-label'), /^Choose Bolt Bounce, /)
+    assert.match(list().querySelector('input').getAttribute('aria-label'), /^Choose Bolt Bounce, /)
   })
-  await press(button(history(), 'Compare 3'))
+  await press(button(list(), 'Compare 3'))
   await until('the batches are side by side', () => Boolean(document.querySelector('.cs-bm-models tbody tr')))
   check('a row per model says how many of its runs finished and what they came to on average, the best marked', () => {
     assert.deepEqual(asked.compare, [[first.id, second.id, third.id]])
@@ -141,13 +147,14 @@ await runScenario(async helpers => {
     assert.equal(document.querySelectorAll('.cs-bm-compared li').length, 3)
   })
   await act(async () => emit({ type: 'plugin.hermretro.benchmark', payload: { batches: [third.id], deleted: true } }))
-  await until('back at the setup', () => Boolean(history()))
-  check('a batch deleted in another window closes the comparison it is in', () => {
+  await until('back at the list', () => Boolean(list()))
+  check('a batch deleted in another window closes the comparison it is in, back to the list with nothing ticked', () => {
     assert.ok(document.querySelector('.cs-bm-compared') === null, 'the comparison is closed')
+    assert.equal(list().querySelectorAll('input').length, 0)
   })
 
   // --- a rating
-  await press(history().querySelector('.cs-bm-open'))
+  await press(list().querySelector('.cs-bm-open'))
   await until('the batch is open', () => Boolean(view()?.querySelector('.cs-bm-stars')))
   check('each run that ended has five stars, none chosen', () => {
     assert.equal(view().querySelectorAll('.cs-bm-stars').length, 2)
@@ -229,12 +236,13 @@ await runScenario(async helpers => {
     assert.ok(!button(view(), 'Run again') && !button(view(), 'Export'), 'a running batch is neither run again nor exported')
     assert.equal(view().querySelectorAll('.cs-bm-stars').length, 0)
   })
-  await click('‹ Benchmark', view())
-  await until('back at the setup', () => history()?.querySelectorAll('li').length === 4)
+  await click('‹ All batches', view())
+  await until('back at the list', () => listed() === 4)
+  await click('Select', list())
   check('a batch that runs cannot be compared', () => {
-    assert.deepEqual([...history().querySelectorAll('input')].map(box => box.disabled), [true, false, false, false])
+    assert.deepEqual([...list().querySelectorAll('input')].map(box => box.disabled), [true, false, false, false])
   })
-  await press(history().querySelectorAll('.cs-bm-open')[1])
+  await press(list().querySelectorAll('.cs-bm-open')[1])
   await until('the ended batch is open', () => Boolean(button(view() ?? document, 'Run again')))
   check('nothing is run again while a batch runs', () => {
     assert.equal(button(view(), 'Run again').disabled, true)
@@ -260,23 +268,36 @@ await runScenario(async helpers => {
   await press(button(view(), 'Delete'))
   await until('the delete is asked again', () => Boolean(dialog()))
   await press(button(dialog(), 'Delete'))
-  await until('back at the setup without it', () => history()?.querySelectorAll('li').length === 3)
-  check('a deleted batch is gone from the history', () => {
+  await until('back at the list without it', () => listed() === 3)
+  check('a deleted batch is gone from the list', () => {
     assert.deepEqual(asked.delete[1], [first.id])
     assert.ok(!backend.batches.some(item => item.id === first.id))
   })
-  const ended = [...history().querySelectorAll('input')].slice(1)
+  await click('Select', list())
+  const ended = [...list().querySelectorAll('input')].slice(1)
   await press(ended[0])
   await press(ended[1])
-  await press(button(history(), 'Delete 2'))
+  await press(button(list(), 'Delete 2'))
   await until('the delete of both is asked', () => Boolean(dialog()))
   check('the dialog says how many', () => {
     assert.match(dialog().textContent, /Delete 2 batches\?/)
   })
   await press(button(dialog(), 'Delete'))
-  await until('only the running batch is left', () => history()?.querySelectorAll('li').length === 1)
+  await until('only the running batch is left', () => listed() === 1)
   check('the batches ticked are deleted in one ask', () => {
     assert.deepEqual(asked.delete[2], [second.id, third.id])
-    assert.equal(button(history(), 'Delete').disabled, true)
+    assert.equal(button(list(), 'Delete').disabled, true)
   })
+
+  const last = backend.batches[0]
+  backend.batches = []
+  await act(async () => emit({ type: 'plugin.hermretro.benchmark', payload: { batches: [last.id], deleted: true } }))
+  await until('the setup is back', () => Boolean(document.querySelector('.cs-bm-box')))
+  check('with its last batch gone the list gives way to the setup, its floor empty', () => {
+    assert.ok(!list() && !shelf())
+  })
+  backend.batches = [second]
+  await act(async () => emit({ type: 'plugin.hermretro.benchmark', payload: {} }))
+  await until('the new batch stands on the floor', () => shelf()?.querySelectorAll('.cs-bm-stack').length === 1)
+  check('and a batch run after that stands on the floor, the list not opened again', () => assert.ok(!list()))
 }, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun', 'benchmarkCover', 'benchmarkTimeline', 'benchmarkCompare'] })

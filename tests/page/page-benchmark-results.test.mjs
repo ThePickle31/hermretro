@@ -84,13 +84,13 @@ await runScenario(async helpers => {
   await mount(page)
   await settle()
   await tab('Benchmark')
-  await until('the batches are listed', () => Boolean(document.querySelector('.cs-bm-history button')))
+  await until('the batches are listed', () => Boolean(document.querySelector('.cs-bm-shelf button')))
   check('an ended batch is listed by its prompt with how many finished, and is not opened by itself', () => {
-    assert.match(document.querySelector('.cs-bm-history').textContent, /Bolt Bounce.*3 of 5 finished/)
+    assert.match(document.querySelector('.cs-bm-shelf').textContent, /Bolt Bounce.*3 of 5 finished/)
     assert.ok(!view(), 'no batch open')
   })
 
-  await click('Bolt Bounce', document.querySelector('.cs-bm-history'))
+  await click('Bolt Bounce', document.querySelector('.cs-bm-shelf'))
   await until('the batch is open', () => Boolean(view()?.querySelector('.cs-bm-wins')))
   check('the prompt is under the title with the batch\'s totals over its runs', () => {
     assert.equal(view().querySelector('.cs-bm-asked p').textContent, 'Make Bolt Bounce.')

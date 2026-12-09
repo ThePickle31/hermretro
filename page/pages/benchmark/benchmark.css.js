@@ -1,16 +1,12 @@
 import { MONO } from '#shared/styles/tokens.js'
 
 export const BENCHMARK_CSS = `
-/* benchmark: the prompt box and the models box */
-.cs-bm-prompt textarea::placeholder, .cs-bm-bar input::placeholder { color: var(--ui-text-quaternary); }
+/* benchmark: the page's own padding (the shell gives none), what every view shares */
+.cs-bm { --cs-bm-foot: 36px; --cs-bm-page: var(--cs-at-bg, var(--ui-bg-editor)); --cs-bm-soft: color-mix(in srgb, var(--ui-text-primary) 6%, transparent); display: flex; flex: 1; flex-direction: column; gap: 28px; min-height: calc(100svh - 130px); padding: 26px clamp(16px, 3.5cqi, 64px) var(--cs-bm-foot); }
 .cs-bm-bar { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-bm-bar select, .cs-bm-bar input { background: var(--ui-bg-quaternary); border: 1px solid transparent; border-radius: 6px; color: var(--ui-text-primary); font: inherit; font-size: 13px; height: 30px; max-width: 260px; min-width: 0; padding: 0 10px; }
-.cs-bm-bar input { flex: 1 1 160px; font: 12.5px ${MONO}; }
-.cs-bm-bar select:focus-visible, .cs-bm-bar input:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
 .cs-bm-grow { flex: 1; }
 .cs-bm-note { color: var(--ui-text-secondary); font-size: 13px; margin: 0; }
-/* the models box: its heading with the effort, the lineup's chips, the panel that adds models */
-.cs-bm-head { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+/* the switch over a run's chat, the lineup's chips, the panel that adds models */
 .cs-bm-label { color: var(--ui-text-tertiary); font: 700 11px/1 ${MONO}; letter-spacing: .1em; margin: 0; text-transform: uppercase; }
 .cs-bm-effort { background: var(--ui-bg-quaternary); border-radius: 7px; display: flex; flex-wrap: wrap; padding: 2px; }
 .cs-bm-effort button { appearance: none; background: transparent; border: 0; border-radius: 5px; color: var(--ui-text-tertiary); cursor: pointer; font: inherit; font-size: 12px; padding: 3px 9px; }

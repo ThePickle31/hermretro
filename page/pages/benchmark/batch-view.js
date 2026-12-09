@@ -66,7 +66,7 @@ async function reveal(ctx, path) {
  *  opens one run and `onPlay(folder)` its game in the player; `refresh` reads the batch again; `again` is
  *  `{ off, requestFor(asked), started(batch) }`: whether a batch may start now, the id its start carries (the
  *  page's: the same start asked twice makes one batch) and what to tell the page when it has started. */
-export function BatchView({ ctx, target, store, batch, labels, catalog, marks, arranged, onArrange, onBack, onDeleted, onPlay, onRun, refresh, reread, again }) {
+export function BatchView({ ctx, target, store, batch, labels, catalog, marks, arranged, back, onArrange, onBack, onDeleted, onPlay, onRun, refresh, reread, again }) {
   const change = useStoreChange({ call: target.call, store, reread })
   const deletion = useDeleteBatches({ target, store, reread, onDeleted })
   const busy = change.busy || deletion.busy
@@ -119,7 +119,7 @@ export function BatchView({ ctx, target, store, batch, labels, catalog, marks, a
               jsxs('div', {
                 className: 'cs-bm-named',
                 children: [
-                  jsx(Button, { onClick: onBack, size: 'sm', variant: 'ghost', children: '‹ Benchmark' }),
+                  jsx(Button, { onClick: onBack, size: 'sm', variant: 'ghost', children: `‹ ${back}` }),
                   jsx('h2', { className: 'cs-word cs-title', children: batchTitle(batch) }),
                   jsx('span', { className: 'cs-bm-note', children: batchDate(batch) })
                 ]

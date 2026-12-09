@@ -40,7 +40,9 @@ await runScenario(async helpers => {
     return { ok: true, batch: older }
   }
   const view = () => document.querySelector('.cs-bm-batch')
-  const box = () => document.querySelector('.cs-bm-models')
+  const box = () => document.querySelector('.cs-bm-box')
+  const shelf = () => document.querySelector('.cs-bm-shelf')
+  const prompt = () => document.querySelector('.cs-bm-prompt')
   const until = async (what, met) => {
     for (let turn = 0; turn < 100 && !met(); turn++) await settle()
     assert.ok(met(), what)
@@ -49,17 +51,18 @@ await runScenario(async helpers => {
   await mount(page)
   await settle()
   await tab('Benchmark')
-  await until('the setup is up with its history', () => Boolean(box()) && Boolean(document.querySelector('.cs-bm-history button')))
+  await until('the setup is up with its shelf', () => Boolean(box()) && Boolean(shelf()?.querySelector('.cs-bm-stack')))
   check('with no batch running the setup stays', () => assert.ok(!view(), 'no batch open'))
 
   await click('Run', box())
-  await until('the lost start says so', () => Boolean(box().querySelector('[role="alert"]')))
+  await until('the lost start says so', () => Boolean(document.querySelector('.cs-bm-setup > [role="alert"]')))
   // The same words saved under a name meanwhile are still the same start.
-  await click('Save prompt', document.querySelector('.cs-bm-prompt'))
-  await typeInto(document.querySelector('.cs-bm-prompt input'), 'Maze')
-  await click('Save', document.querySelector('.cs-bm-prompt'))
-  await until('the prompt is saved', () => document.querySelector('.cs-bm-prompt select').value === 'b'.repeat(16))
-  await click('Earlier one', document.querySelector('.cs-bm-history'))
+  await click('Unsaved prompt', prompt())
+  await click('Save as new', prompt())
+  await typeInto(prompt().querySelector('.cs-bm-naming input'), 'Maze')
+  await click('Save', prompt().querySelector('.cs-bm-naming'))
+  await until('the prompt is saved', () => prompt().querySelector('.cs-bm-name').textContent === 'Maze')
+  await click('Earlier one', shelf())
   await until('the earlier batch is open', () => Boolean(view()))
   await click('‹ Benchmark', view())
   await until('the setup is back', () => Boolean(box()))

@@ -2,27 +2,40 @@
 
 Behind the `benchmark` flag (`page/app/flags.js`): out of the nav until the status answer lists it.
 
-**Shows:** under the title, centred, one column at most 900px wide: one box with what a benchmark is set up with
-(`setup.js`), then the batches run before. The box, top to bottom: the prompt (`prompt-box.js`: a bar with the saved
-prompts to start from, then the text) and the models (`models-box.js`: the lineup's chips in the order picked and
-`model-panel.js`, the panel that adds models, then a bar with the saved lineups to start from, the effort every model
-is asked for and Run). Both bars are `saved-bar.js` (choose a saved one, save what the box holds by name, delete the
-chosen one; the prompt's actions at its end, the lineup's beside its select; a change asked by a click goes through
-`use-store-change.js`), and each says a refusal or a problem under its row. `benchmark-page.js` reads the `benchmark`
+**Shows:** the setup over the `platformer` background (`jsx(Background, { id: 'platformer' })`, `page/backgrounds/`),
+with its own padding and no footer (`pad: 'flush'`). Under the title, centred, one glass box at most 780px wide with
+what a benchmark is set up with (`setup.js`): the prompt (`prompt-box.js`: the saved prompts' menu, then the text) and
+a row with the models' pill (`models-box.js`), the effort's pill (`effort-menu.js`) and Run. The models' pill shows the
+lineup's provider marks and how many models it holds (Add models when none), and opens the lineup in a dialog: the
+saved lineups' menu and Done, the chips in the order picked, and `model-panel.js`, the panel that adds models. Both
+saved menus are `saved-menu.js`: a button named for the chosen one (Unsaved prompt, Unsaved lineup) that opens the
+saved ones to choose from, then Save changes (with one chosen), Save as new (which asks for a name in the menu) and
+Delete; a change asked by a click goes through `use-store-change.js`, and a save or a delete the store refused is
+said in the menu that asked, under its actions (only the saved ones scroll), which stays open (a name being typed stays too) and forgets the refusal when it closes; an answer that comes after the menu was closed moves no focus and says nothing. The
+effort's menu lists the Build page's efforts. A menu (`pop.js`) closes on Escape, a press outside it or focus leaving
+it, the arrow keys move through it, and a choice or Escape puts focus back on its button; it is never wider than the
+page, and a long name wraps in it. A draft that could not be saved and a Run that was refused are each a line under
+the box.
+`benchmark-page.js` reads the `benchmark`
 RPC (`backend/benchmark/README.md`) and shows the setup, or the reason the saved prompts could not be read. The saved
 prompts and lineups have one home, that read's answer in the query cache: a save or a delete puts its new list there.
 Run (`run-box.js`) starts a batch from what the box holds (off without text and a model, while one runs, or before
 the batches were read) and the page opens it. Run carries a request id kept by the page until a start succeeds,
 so the same start asked again makes no second batch, also after a visit to a batch's results; a changed setup
-(other words, models or effort; not the name the words are saved under) is a new start with a new id. Under the box (`history.js`), "Earlier": the batches run before as a grid of cards
-(`batch-card.js`), newest first. A card is its runs as a strip of small cartridges, the batch's title, its date and
-its state (Running, Stopped, else how many of its runs finished); it opens its results, and its tick box, in its
-own place beside the strip, chooses it for Delete and Compare (two to eight, never one that runs). A cartridge shows
+(other words, models or effort; not the name the words are saved under) is a new start with a new id.
+
+The batches run before stand on the level's floor (`batch-shelf.js`, marked `data-at-flat` so the level keeps its
+ground flat under them), newest first: each a stack of its runs' cartridges (five at most) over its title and its
+state (`batch-state.js`: Running, Stopped, else how many of its runs finished), which opens its results. As many
+stand there as the page is wide (`stacksThatFit`, six at most; the shelf is only as wide as they are, so the level is flat only under them), and after them a tile with how many batches there are
+opens All batches (`all-batches.js`): every batch as a row (`batch-row.js`: title, date, cartridges, state) that
+opens its results. Select there gives each row a tick box, with Delete and Compare (two to eight, never one that
+runs) and Done; a batch opened from that list goes back to it. A cartridge (`strip-cart.js`) shows
 its run's cover (`benchmark_cover`, under the key the batch's cartridges use, so they read it from there), kept once read,
-for a run that started and has ended, while its card is on screen; a run without one is a ghost. A batch's own cartridge shows a
+for a run that started and has ended, while its stack or row is on screen; a run without one is a ghost. A batch's own cartridge shows a
 cover only for a run that made a game.
 
-**The views**, chosen in `benchmark-page.js` and held in page state: the setup, one batch (`batch-view.js`), one
+**The views**, chosen in `benchmark-page.js` and held in page state: the setup, All batches, one batch (`batch-view.js`), one
 run (`run-view.js`), a run's game in the player (`play-view.js`) and batches side by side (`compare-view.js`). A batch (`batch-view.js`) has its title, date and state over its prompt
 (clamped to three lines) and its totals: how many runs finished, the effort, and the time and cost over the runs that started (a dash while one of them has not reported its number).
 Under them the board (`board.js`): a row per run with its cartridge (`run-cart.js`: the game's cover from
@@ -91,7 +104,7 @@ its mistakes. Compare (`compare-view.js`, `benchmark_compare`) is a row per prov
 across the ticked batches (two to eight): how many of its runs finished, the mean of each number over those that
 finished with a game, the lowest marked, and the mean of the ratings given. Delete (`delete-batches.js`,
 `benchmark_batch_delete`), in a batch and for the ticked batches, asks once in a dialog; the batches deleted leave
-the history, and a refusal is said under the button's row. A deletion accepted in any window (`{ batches, deleted }`)
+the list, and a refusal is said under the button's row. A deletion accepted in any window (`{ batches, deleted }`)
 closes whatever of those batches is open there: the batch, its run or game, a comparison with one of them.
 
 **Play** (`play-view.js`), on a run's row in the batch and in a run, only for a run whose game is `playable`. It takes the one
@@ -123,7 +136,7 @@ under its key (not the Build page's reading, which is per profile). The panel is
 starred models and list (from its front door), each row a tick box (rows not picked go off at 24 models); the
 unnamed endpoint (`custom`) is not offered, and Connect another provider only where the app is on the studio
 profile itself (elsewhere the app's settings are another profile's).
-A chosen model the catalog no longer lists is marked on its chip and stays until removed; while the catalog is
+A chosen model the catalog no longer lists is marked on its chip and on the pill, and stays until removed; while the catalog is
 loading or failed nothing is marked.
 
 A gateway from before the models (still running through an update) answers a setup without them: the page then
@@ -131,7 +144,7 @@ shows the prompt alone. A typed name always saves a new prompt or lineup, and Sa
 chosen lineup is the one the models equal, worked out from the lineups as they now are, until the owner chooses,
 saves, deletes or edits the models here: then it is that lineup (or none) until another window's models come in, when the
 page reads the store again for the lineups that window saved; until that read answers no lineup is chosen and the
-saved bar is off.
+saved menu is off.
 
 **The draft** (`draft.js`), one per store as one connection answers it: the chosen prompt, the text, the models and
 the effort. It is kept in the module, so the page is as it was left after a visit to another page, and saved with
@@ -141,12 +154,12 @@ the answered setup holds it, so a gateway from before the models never seems to 
 answer, refreshes the groups with no edit waiting (another window's save shows up), unless the read was asked for
 before the draft's own last save ended. Nothing is saved before the first read. A save that got no answer leaves
 what the store holds unknown, so its groups are sent again when the store next answers a read; one the backend could
-not make says why in the prompt's bar. A save answered `STORE_CHANGED` or `FLAG_OFF` is the last one sent until that
+not make says why under the box. A save answered `STORE_CHANGED` or `FLAG_OFF` is the last one sent until that
 store is read again: the page reads again, and another store has its own draft and setup.
 
-**Uses from other pages:** `#pages/build/index.js` (the model panel's parts, model names and provider marks, the chat's turn and steps),
+**Uses from other pages:** `#pages/build/index.js` (the model panel's parts, model names and provider marks, the efforts, a menu's arrow keys, the chat's turn and steps),
 `#pages/games/index.js` (the cartridge).
 
 **Tabs:** none. **Events:** the gateway's `plugin.hermretro.benchmark`. **Slots:** none.
 
-**Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models, the effort and the lineups), `tests/page/page-benchmark-update.test.mjs` (a gateway from before the models, then the new one), `tests/page/page-benchmark-run.test.mjs` (Run, Stop and a batch while it runs), `tests/page/page-benchmark-results.test.mjs` (an ended batch: its totals, verdicts, board and tool calls; and one run), `tests/page/benchmark-tool-kinds.test.mjs` (the kinds of work every tool falls under), `tests/page/benchmark-numbers.test.mjs` (a batch's totals), `tests/page/page-benchmark-history.test.mjs` (the cards of the batches run before and their covers), `tests/page/page-benchmark-live.test.mjs` (a running run: its numbers so far and its chat read live, Simple and Technical), `tests/page/page-benchmark-technical.test.mjs` (Technical's steps matched to their results, the reading's keys), `tests/page/page-benchmark-stored.test.mjs` (an ended run's Technical from its stored turn, read in answers: model calls, seconds, an id used twice, Show all asking for a call whole, a partial turn, the chat's rows when it cannot be read, a deleted chat), `tests/page/page-benchmark-stored-switch.test.mjs` (a run that ends while a result is open: the stored turn offers Show all again), `tests/page/page-benchmark-gone.test.mjs` (a run that ends while a read of its deleted chat is still out), `tests/page/page-benchmark-entry.test.mjs` (a running batch opened on entry, a start's request id kept), `tests/page/page-benchmark-owner.test.mjs` (a rating, Run again, Export, Keep, a run's chat and steps, Compare).
+**Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models' pill and dialog, the effort and the lineups), `tests/page/page-benchmark-update.test.mjs` (a gateway from before the models, then the new one), `tests/page/page-benchmark-run.test.mjs` (Run, Stop and a batch while it runs), `tests/page/page-benchmark-results.test.mjs` (an ended batch: its totals, verdicts, board and tool calls; and one run), `tests/page/benchmark-tool-kinds.test.mjs` (the kinds of work every tool falls under), `tests/page/benchmark-numbers.test.mjs` (a batch's totals), `tests/page/page-benchmark-history.test.mjs` (the batches run before: the stacks on the floor, their covers, how many fit, All batches and Select), `tests/page/benchmark-shelf.test.mjs` (how many stacks fit a width, and the shelf's, the rows' and the menus' widths), `tests/page/page-benchmark-live.test.mjs` (a running run: its numbers so far and its chat read live, Simple and Technical), `tests/page/page-benchmark-technical.test.mjs` (Technical's steps matched to their results, the reading's keys), `tests/page/page-benchmark-stored.test.mjs` (an ended run's Technical from its stored turn, read in answers: model calls, seconds, an id used twice, Show all asking for a call whole, a partial turn, the chat's rows when it cannot be read, a deleted chat), `tests/page/page-benchmark-stored-switch.test.mjs` (a run that ends while a result is open: the stored turn offers Show all again), `tests/page/page-benchmark-gone.test.mjs` (a run that ends while a read of its deleted chat is still out), `tests/page/page-benchmark-entry.test.mjs` (a running batch opened on entry, a start's request id kept), `tests/page/page-benchmark-owner.test.mjs` (a rating, Run again, Export, Keep, a run's chat and steps, Compare and Delete from All batches).

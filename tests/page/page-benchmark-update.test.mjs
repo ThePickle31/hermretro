@@ -33,7 +33,8 @@ await runScenario(async helpers => {
   }
   const clock = holdTimers(500)
   const text = () => document.querySelector('.cs-bm-prompt textarea')
-  const models = () => document.querySelector('.cs-bm-models')
+  const pill = () => document.querySelector('.cs-bm-box > .cs-bm-foot button[aria-haspopup="dialog"]')
+  const sheet = () => document.querySelector('.cs-bm-sheet')
   const refetch = async () => { await act(async () => { await scenario.queryClient.refetchQueries() }); await settle() }
 
   await mount(page)
@@ -42,7 +43,7 @@ await runScenario(async helpers => {
   await settle()
   check('a gateway from before the models gets the prompt box alone', () => {
     assert.equal(text().value, 'Make a racing game.')
-    assert.ok(!models())
+    assert.ok(!pill())
   })
   await typeInto(text(), 'Typed during the update.')
   await clock.fire()
@@ -53,15 +54,15 @@ await runScenario(async helpers => {
 
   updated = true
   await refetch()
-  check('once the new gateway answers, what was typed is there and the models box appears, empty', () => {
+  check('once the new gateway answers, what was typed is there and the models can be added', () => {
     assert.equal(text().value, 'Typed during the update.')
-    assert.ok(models())
-    assert.equal(models().querySelectorAll('.cs-bm-chip').length, 0)
+    assert.match(pill().textContent, /^Add models$/)
   })
   sent.length = 0
-  await click('Add models', models())
-  for (let turn = 0; turn < 100 && !models().querySelector('.cs-b-mp-row'); turn++) await settle()
-  await act(async () => { models().querySelector('.cs-b-mp-row').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await click('Add models')
+  check('the lineup opens empty', () => assert.equal(sheet().querySelectorAll('.cs-bm-chip').length, 0))
+  for (let turn = 0; turn < 100 && !sheet().querySelector('.cs-b-mp-row'); turn++) await settle()
+  await act(async () => { sheet().querySelector('.cs-b-mp-row').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   await clock.fire()
   check('a model picked now is saved, alone', () => {
     assert.deepEqual(sent, [{ models: [{ provider: 'claude-sub', model: 'claude-opus-5-5[1m]' }] }])

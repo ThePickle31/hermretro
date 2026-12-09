@@ -1,7 +1,7 @@
 // The prompt box: the text to benchmark, the saved prompts to start from, and saving the text as one of them.
 import { jsx, jsxs } from '#sdk'
 import { RPC_BENCHMARK_PROMPT_DELETE, RPC_BENCHMARK_PROMPT_SAVE } from '#app/rpc.js'
-import { SavedBar } from './saved-bar.js'
+import { SavedMenu } from './saved-menu.js'
 import { useStoreChange } from './use-store-change.js'
 
 // The backend's own limit (backend/benchmark/store.py): the box stops at it, so a save is not refused for size.
@@ -40,27 +40,29 @@ export function PromptBox({ state, kept, draft, call, reread, show }) {
         kept.change({ prompt: null })
       }
     }
+
+    return Boolean(answer)
   }
 
   const choose = id => {
     const picked = prompts.find(prompt => prompt.id === id)
 
-    change.forget()
     kept.change(picked ? { prompt: picked.id, text: picked.text } : { prompt: null })
   }
 
   return jsxs('div', {
     className: 'cs-bm-prompt',
     children: [
-      jsx(SavedBar, {
+      jsx(SavedMenu, {
         busy: change.busy,
         changed: chosen?.text !== draft.text,
         chosen,
         items: prompts,
         onChoose: choose,
+        onClosed: change.forget,
         onDelete: remove,
         onSave: save,
-        problem: change.problem || draft.problem,
+        problem: change.problem,
         savable: Boolean(draft.text.trim()),
         what: 'prompt'
       }),
@@ -69,7 +71,6 @@ export function PromptBox({ state, kept, draft, call, reread, show }) {
         maxLength: PROMPT_MAX_CHARACTERS,
         onChange: event => kept.change({ text: event.target.value }),
         placeholder: 'Describe the game to make',
-        rows: 6,
         value: draft.text
       })
     ]

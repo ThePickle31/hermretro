@@ -1,14 +1,17 @@
-// The Benchmark page: a prompt to run against several models. Its views: the setup with the batches run before, one
-// batch (while it runs and once it has ended), one model's run, and a run's game in the player.
-import { host, jsx, randomUuid, useEffect, useMemo, useQuery, useQueryClient, useRef, useState } from '#sdk'
+// The Benchmark page: a prompt to run against several models. Its views: the setup with the newest batches run
+// before, all of those batches, one batch (while it runs and once it has ended), one model's run, and a run's game
+// in the player.
+import { Button, host, jsx, jsxs, randomUuid, useEffect, useMemo, useQuery, useQueryClient, useRef, useState } from '#sdk'
+import { Background } from '#app/background.js'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK } from '#app/rpc.js'
 import { providerMarks } from '#pages/build/index.js'
 import { Working } from '#shared/ui/working.js'
+import { AllBatches } from './all-batches.js'
+import { BatchShelf } from './batch-shelf.js'
 import { BatchView } from './batch-view.js'
 import { useCatalog } from './catalog.js'
 import { CompareView } from './compare-view.js'
-import { History } from './history.js'
 import { batchTitle } from './numbers.js'
 import { PlayView, takePlayer } from './play-view.js'
 import { runLabels } from './run-cart.js'
@@ -26,8 +29,9 @@ function Views({ shell, target, state, reread, show, head }) {
   const [open, setOpen] = useState(undefined)
   // The run whose game is in the player, `{ batch, run }`: shown over the view it was opened from.
   const [playing, setPlaying] = useState(null)
-  // The batches read side by side (their ids), shown over the setup.
+  // The batches read side by side (their ids), shown over the list they were ticked in.
   const [compared, setCompared] = useState(null)
+  const [listing, setListing] = useState(false)
   const [arranged, setArranged] = useState({})
   // The start still unanswered: what was asked and its id. Kept here so a visit to a batch's results does not forget
   // it; asked again as it was it carries the same id (no second batch), and anything else asked is another batch.
@@ -82,8 +86,14 @@ function Views({ shell, target, state, reread, show, head }) {
 
   useEffect(() => (typeof host.onEvent === 'function' ? host.onEvent(CHANGED, event => event?.payload?.deleted && close(event.payload.batches ?? [event.payload.batch])) : undefined), [])
 
-  const earlier = () => jsx(History, { ...common, batches: batches ?? [], onCompare: compare, onDeleted: left, onOpen: id => setOpen({ batch: id }), reread }, 'history')
+  useEffect(() => {
+    if (batches && !batches.length) {
+      setListing(false)
+    }
+  }, [batches])
+
   const labels = useMemo(() => runLabels(shown?.runs ?? [], catalog), [shown, catalog])
+  const back = listing ? 'All batches' : 'Benchmark'
 
   const played = playing && shown?.id === playing.batch ? shown.runs.find(item => item.folder === playing.run) : null
   const onPlay = folder => {
@@ -104,6 +114,7 @@ function Views({ shell, target, state, reread, show, head }) {
       ...common,
       again: { off: Boolean(running), requestFor, started },
       arranged: arranged.batch === shown.id ? arranged : {},
+      back,
       batch: shown,
       ctx: shell.ctx,
       labels,
@@ -125,30 +136,40 @@ function Views({ shell, target, state, reread, show, head }) {
     const problem = batch.data?.error || batch.error?.message
 
     return problem
-      ? [head, jsx('p', { className: 'cs-bm-note', role: 'alert', children: problem }, 'note'), earlier()]
+      ? [jsx('div', { className: 'cs-bm-top', children: jsx(Button, { onClick: () => setOpen(null), size: 'sm', variant: 'ghost', children: `‹ ${back}` }) }, 'top'), jsx('p', { className: 'cs-bm-note', role: 'alert', children: problem }, 'note')]
       : [head, jsx(Working, { quiet: true, children: 'Reading the batch…' }, 'wait')]
   }
 
-  return [
-    head,
-    jsx(Setup, {
-      ctx: shell.ctx,
-      target,
-      state,
-      reread,
-      show,
-      // `ready` once the batches were read on this visit: until then nothing says whether one already runs.
-      runs: {
-        ready: fresh,
-        running: Boolean(running),
-        requestFor,
-        started,
-        refresh
-      }
-    }, 'setup'),
-    earlier()
-  ]
+  if (listing && batches?.length) {
+    return jsx(AllBatches, { batches, onBack: () => setListing(false), onCompare: compare, onDeleted: left, onOpen: id => setOpen({ batch: id }), reread, store: state.store, target }, 'all')
+  }
+
+  return jsxs('div', {
+    className: 'cs-bm-setup',
+    children: [
+      jsx(Background, { id: 'platformer' }, 'level'),
+      head,
+      jsx(Setup, {
+        ctx: shell.ctx,
+        target,
+        state,
+        reread,
+        show,
+        // `ready` once the batches were read on this visit: until then nothing says whether one already runs.
+        runs: {
+          ready: fresh,
+          running: Boolean(running),
+          requestFor,
+          started,
+          refresh
+        }
+      }, 'setup'),
+      batches?.length ? jsx(BatchShelf, { batches, onAll: () => setListing(true), onOpen: id => setOpen({ batch: id }), store: state.store, target }, 'shelf') : null
+    ]
+  })
 }
+
+const page = children => jsx('div', { className: 'cs-bm', children })
 
 export function Benchmark({ shell }) {
   const queryClient = useQueryClient()
@@ -175,7 +196,7 @@ export function Benchmark({ shell }) {
     const store = state.data.store
 
     // Another connection or another store (another Hermes answered) is another page, started from what it holds.
-    return jsx(Views, {
+    return page(jsx(Views, {
       head,
       shell,
       target,
@@ -184,12 +205,12 @@ export function Benchmark({ shell }) {
       // The saved prompts and lineups have one home, this read's answer: a save or a delete puts its new list there,
       // unless the store was read anew since (a factory reset): an answer about the store before is not this one's.
       show: patch => queryClient.setQueryData(queryKey, read => (read?.ok && read.store === store ? { ...read, ...patch } : read))
-    }, `${target.key} ${state.data.store}`)
+    }, `${target.key} ${state.data.store}`))
   }
 
   if (state.data || state.isError) {
-    return [head, jsx('p', { className: 'cs-bm-note', role: 'alert', children: state.data?.error || state.error?.message || 'The benchmark could not be read.' }, 'note')]
+    return page([head, jsx('p', { className: 'cs-bm-note', role: 'alert', children: state.data?.error || state.error?.message || 'The benchmark could not be read.' }, 'note')])
   }
 
-  return [head, jsx(Working, { quiet: true, children: 'Reading your prompts…' }, 'wait')]
+  return page([head, jsx(Working, { quiet: true, children: 'Reading your prompts…' }, 'wait')])
 }

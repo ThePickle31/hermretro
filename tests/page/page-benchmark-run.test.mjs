@@ -33,6 +33,7 @@ await runScenario(async helpers => {
     setup: { prompt: saved.id, text: saved.text, models: [opus, sol], effort: 'high' }
   })
   scenario.byMethod[rpc('benchmark_setup_save')] = params => ({ ok: true, setup: { prompt: null, text: params.text ?? saved.text, models: [opus, sol], effort: 'high' } })
+  scenario.byMethod[rpc('benchmark_prompt_save')] = () => ({ ok: false, code: 'INVALID', error: 'Another prompt is already called Racer.' })
   scenario.byMethod[rpc('benchmark_runs')] = params => { sent.runs.push(params.store); return { ok: true, batches: backend.batches } }
   scenario.byMethod[rpc('benchmark_run')] = params => {
     const found = backend.batches.find(item => item.id === params.batch)
@@ -49,7 +50,9 @@ await runScenario(async helpers => {
     backend.batches = [{ ...batch(['stopped', 'not_run'], params.batch), state: 'stopped', stop: true }]
     return { ok: true, batch: backend.batches[0] }
   }
-  const box = () => document.querySelector('.cs-bm-models')
+  const box = () => document.querySelector('.cs-bm-box')
+  const refusal = () => document.querySelector('.cs-bm-setup > [role="alert"]')
+  const shelf = () => document.querySelector('.cs-bm-shelf')
   const view = () => document.querySelector('.cs-bm-batch')
   const runButton = () => [...box().querySelectorAll('button')].find(node => node.textContent === 'Run')
   const stopButton = () => [...view().querySelectorAll('button')].find(node => node.textContent === 'Stop')
@@ -70,9 +73,9 @@ await runScenario(async helpers => {
   await act(async () => { emit({ type: 'plugin.hermretro.benchmark', payload: { batch: backend.batches[0].id, place: 1, state: 'running' } }) })
   await until('the other window\'s batch is found', () => runButton().disabled)
   check('a batch started in another window is found by its event: no second Run, and it is listed', () => {
-    assert.match(document.querySelector('.cs-bm-history').textContent, /Racer.*Running/)
+    assert.match(shelf().textContent, /Racer.*Running/)
   })
-  await click('Racer', document.querySelector('.cs-bm-history'))
+  await click('Racer', shelf())
   await until('the batch is open', () => rows().length === 2)
   check('the open batch has Stop', () => assert.ok(!stopButton().disabled))
   backend.batches = [{ ...batch(['running', 'not_run']), stop: true }]
@@ -84,11 +87,20 @@ await runScenario(async helpers => {
   await act(async () => { emit({ type: 'plugin.hermretro.benchmark', payload: {} }) })
   await until('nothing runs any more', () => Boolean(box()) && !runButton().disabled)
 
+  const prompt = () => document.querySelector('.cs-bm-prompt')
+  await click('Racer', prompt())
+  await click('Save as new', prompt())
+  await typeInto(prompt().querySelector('.cs-bm-naming input'), 'Racer')
+  await click('Save', prompt().querySelector('.cs-bm-naming'))
+  await until('the name is refused', () => Boolean(prompt().querySelector('[role="alert"]')))
+  await act(async () => { prompt().querySelector('textarea').dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true })) })
+
   backend.away = true
   await click('Run', box())
-  await until('the refusal is shown', () => Boolean(box().querySelector('[role="alert"]')))
-  check('a start Hermes could not take says so and opens nothing', () => {
-    assert.match(box().querySelector('[role="alert"]').textContent, /could not be reached/)
+  await until('the refusal is shown', () => Boolean(refusal()))
+  check('a start Hermes could not take says so under the box, whatever a save was refused before, and opens nothing', () => {
+    assert.match(refusal().textContent, /could not be reached/)
+    assert.equal(document.querySelectorAll('.cs-bm-setup [role="alert"]').length, 1)
     assert.ok(!view(), 'no batch')
   })
 
@@ -149,6 +161,6 @@ await runScenario(async helpers => {
   await act(async () => { emit({ type: 'plugin.hermretro.benchmark', payload: { reset: true } }) })
   await until('the emptied store is read', () => sent.runs.at(-1) === 'store-2')
   check('after a factory reset the page starts over from the store as it is now', () => {
-    assert.ok(!document.querySelector('.cs-bm-history')?.textContent.includes('Racer'))
+    assert.ok(!shelf())
   })
 }, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun'] })

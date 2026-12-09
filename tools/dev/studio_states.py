@@ -140,6 +140,7 @@ def seed_benchmark() -> None:
     studio.call("wait", target=BENCHMARK_MODELS[-1], timeout=30)
     for model in BENCHMARK_MODELS:
         studio.call("click", target=f'span.cs-b-mp-label >> text="{model}"')
+    studio.call("click", target="Done")
     studio.call("click", target="Run")
     try:
         studio.call("wait", target="Running", timeout=30)
