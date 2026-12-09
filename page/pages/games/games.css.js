@@ -14,6 +14,7 @@ export const GAMES_CSS = `
 .cs-cart:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 4px; }
 .cs-cart .slot { border-radius: 1.5cqw; display: grid; height: 56.76%; left: 13.38%; overflow: hidden; place-items: center; position: absolute; top: 28.82%; width: 73.24%; }
 .cs-cart .slot img { display: block; height: 100%; image-rendering: pixelated; object-fit: cover; width: 100%; }
+.cs-cart .slot img.late { animation: cs-watch-in .2s ease-out; }
 .cs-cart .ph { align-content: center; background: var(--ui-bg-elevated); color: var(--ui-text-tertiary); display: grid; font: 700 5cqw/1.3 ${MONO}; gap: 3cqw; height: 100%; letter-spacing: .06em; padding: 6cqw; text-align: center; text-transform: uppercase; width: 100%; }
 .cs-cart .ph small { color: var(--ui-text-quaternary); font-size: 3.6cqw; }
 .cs-cart .hov { display: grid; inset: 0; opacity: 0; place-items: center; position: absolute; transition: opacity .15s; }

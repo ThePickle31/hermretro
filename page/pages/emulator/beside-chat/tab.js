@@ -242,7 +242,7 @@ function SideEmulator({ ctx, initialGame, paneId }) {
                 }, 'note')
               : null,
             jsx(PlayerNotice, { game, onRefresh: () => setReload(value => value + 1), player, refreshing: player.isFetching }, 'notice'),
-            jsx(PlayerStage, { ctx, frameKey, frameRef, game, player, stageRef, visible: true }, 'player')
+            jsx(PlayerStage, { ctx, frameKey, frameRef, game, player, ready: bridge.frame.ready, stageRef, visible: true }, 'player')
           ]
         : [jsx(PlayerAway, { onBring: () => claimLive(surface), where: 'Playing in hermretro' }, 'away')])
     ]

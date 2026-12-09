@@ -129,7 +129,7 @@ export function PlayView({ ctx, target, store, batch, run, back, onBack }) {
             className: 'cs-rp-stage',
             children: jsxs('div', { className: 'cs-rp-msg', role: 'alert', children: [jsx('p', { className: 'cs-eyebrow', children: 'The game did not start' }), jsx(PlayButton, { onClick: again })] })
           })
-        : jsx(PlayerStage, { ctx, frameKey, frameRef, game, onLoad, player, visible: true })
+        : jsx(PlayerStage, { ctx, frameKey, frameRef, game, onLoad, player, ready: started, visible: true })
     ]
   })
 }

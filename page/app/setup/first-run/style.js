@@ -30,6 +30,7 @@ export const FIRST_RUN_CSS = `
 .cs-fr-pad:has(.cs-fr-ready) canvas { opacity:.93; transition:opacity .8s ease; }
 .cs-fr-pad:has(.cs-fr-ready) { background:transparent; }
 .cs-fr[data-scene=arrival] { pointer-events:none; }
+.cs-fr[data-scene=checking] { align-items:center; justify-content:center; }
 .cs-fr-ready { position:absolute; top:55%; width:100%; text-align:center; margin:0; color:var(--ui-text-primary); font:800 clamp(25px,5cqi,62px)/1.1 system-ui,sans-serif; letter-spacing:-.05em; text-shadow:0 2px 0 var(--ui-bg-editor); animation:cs-fr-finish 7.5s both; }
 @keyframes cs-fr-finish { 0%,100% {opacity:0} 12%,87% {opacity:1} }
 @container(max-width:520px) { .cs-fr-columns {grid-template-columns:1fr;gap:12px;padding-block:14px}.cs-fr-cart{width:100px;max-height:100px}.cs-fr-manual{padding:16px}.cs-fr-list{max-height:30vh} }

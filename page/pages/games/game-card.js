@@ -241,7 +241,7 @@ function ChangeTag({ game, job, deviceOp }) {
 }
 
 export function GameCard({ ctx, game, job = null, changes = null, deviceOp = null, hardwareOn, onInstall, onCheck, onDelete, onPlay, onMakeCover }) {
-  const [imageRef, image] = useVisibleGameImage(game)
+  const [imageRef, image, pending] = useVisibleGameImage(game)
   const title = game.displayTitle || game.title
   const card = game.card ?? null
   const busy = running(job) || writing(deviceOp)
@@ -258,6 +258,7 @@ export function GameCard({ ctx, game, job = null, changes = null, deviceOp = nul
         disabled: !playable,
         image,
         imageRef,
+        pending,
         label: playable ? `Play ${title}` : title,
         note: hasBuild ? 'Title screen after first play' : 'No build yet',
         onClick: () => onPlay(game.id),

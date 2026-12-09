@@ -251,7 +251,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
             children: jsx('div', {
               className: 'cs-ip-fit',
               style: { width: `${size.width}px`, height: `${size.height}px` },
-              children: jsx(PlayerStage, { ctx, frameKey, frameRef: setFrame, game, player, query, visible: true })
+              children: jsx(PlayerStage, { ctx, frameKey, frameRef: setFrame, game, player, query, ready, visible: true })
             })
           })
         ]

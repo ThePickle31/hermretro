@@ -58,8 +58,13 @@ export function PlayerNotice({ game, gameError, player, onRefresh, refreshing })
   })
 }
 
-/** `query` (e.g. `view=screen&color=hermes-midnight`) is added to the player's URL when the frame loads. */
-export function PlayerStage({ game, gameError, player, visible, frameRef, stageRef, frameKey, onLoad, ctx, query = '' }) {
+function Starting({ game }) {
+  return jsx('div', { className: 'cs-rp-msg cs-rp-starting', children: jsx(Working, { children: `Starting the player for ${game.title}…` }) })
+}
+
+/** `query` (e.g. `view=screen&color=hermes-midnight`) is added to the player's URL when the frame loads. The frame
+ *  stays unseen until `ready` (the bridge's `frame.ready`), then fades in; one that never reports shows by itself. */
+export function PlayerStage({ game, gameError, player, visible, ready = false, frameRef, stageRef, frameKey, onLoad, ctx, query = '' }) {
   let inner = null
 
   if (game) {
@@ -77,19 +82,22 @@ export function PlayerStage({ game, gameError, player, visible, frameRef, stageR
         ]
       })
     } else if (data?.url) {
-      inner = jsx(
-        SandboxedFrame,
-        { onLoad, ref: frameRef, sandbox: 'allow-scripts allow-downloads', src: query ? `${data.url}?${query}` : data.url, title: `${game.title} in ModRetro's Chromatic player` },
-        frameKey
-      )
+      inner = [
+        ready ? null : jsx(Starting, { game }, 'starting'),
+        jsx(
+          SandboxedFrame,
+          { onLoad, ref: frameRef, sandbox: 'allow-scripts allow-downloads', src: query ? `${data.url}?${query}` : data.url, title: `${game.title} in ModRetro's Chromatic player` },
+          frameKey
+        )
+      ]
     } else {
-      inner = jsx('div', { className: 'cs-rp-msg', children: jsx(Working, { children: `Starting the player for ${game.title}…` }) })
+      inner = jsx(Starting, { game })
     }
   } else if (!gameError) {
     inner = jsx('div', { className: 'cs-rp-msg', children: jsx(Working, { quiet: true, children: 'Reading your games…' }) })
   }
 
-  return jsx('div', { 'aria-hidden': visible ? undefined : true, className: visible ? 'cs-rp-stage' : 'cs-rp-stage off', ref: stageRef, children: inner })
+  return jsx('div', { 'aria-hidden': visible ? undefined : true, className: visible ? 'cs-rp-stage' : 'cs-rp-stage off', 'data-ready': ready || undefined, ref: stageRef, children: inner })
 }
 
 /** Where the live player is, shown by the surface that does not have it. */

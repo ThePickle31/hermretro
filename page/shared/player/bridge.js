@@ -51,7 +51,7 @@ export function forwardsGameKey(event) {
  * clicked inside that element, so arrows and Enter in the chat stay the chat's.
  * `frameKey`: changes whenever a new frame loads (or the frame goes away); the player's state starts over.
  * Returns { focused, frame, marks, snap, send, press, takeMarks }; `frame` is the player's state with
- * `press` attached, for the bar.
+ * `press` attached, for the bar. `frame.ready` is true once the frame of this `frameKey` has drawn its player.
  */
 export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, scopeRef = null, frameKey = null }) {
   const [focused, setFocused] = useState(false)
@@ -64,7 +64,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
   // Keys sent down to the game, by key: their keyup always follows, so no key stays held in the game.
   const held = useRef(new Map())
 
-  latest.current = { onAnnotate, visible }
+  latest.current = { frameKey, onAnnotate, visible }
 
   const post = useCallback(message => {
     try {
@@ -166,12 +166,13 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
       [FROM_FRAME.LISTENING]: () => {
         resetFrame()
         syncVisibility()
+        paint(false)
       },
       [FROM_FRAME.FOCUS]: data => setFocused(Boolean(data.value)),
       [FROM_FRAME.SNAP]: data => answer(data.id, cleanImage(data.url)),
       [FROM_FRAME.STATE]: data => {
         paint(false)
-        setState({ ready: true, paused: Boolean(data.paused), muted: Boolean(data.muted), annotating: Boolean(data.annotating), recording: Boolean(data.recording) })
+        setState({ key: latest.current.frameKey, ready: true, paused: Boolean(data.paused), muted: Boolean(data.muted), annotating: Boolean(data.annotating), recording: Boolean(data.recording) })
       },
       [FROM_FRAME.MARKS]: data => setMarks(cleanMarks(data.marks)),
       [FROM_FRAME.TAKEN]: data => answer(data.id, { image: cleanImage(data.image), marks: cleanMarks(data.marks) }),
@@ -257,5 +258,5 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
   // Close-ups of every mark take longer than one snap.
   const takeMarks = useCallback(() => ask(CMD.MARKS_TAKE, null, 10_000), [])
 
-  return { focused, frame: { ...state, press }, marks, snap, send, press, takeMarks }
+  return { focused, frame: { ...state, ready: state.ready && state.key === frameKey, press }, marks, snap, send, press, takeMarks }
 }

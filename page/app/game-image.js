@@ -9,7 +9,7 @@ import { RPC_GAME_IMAGE } from './rpc.js'
 
 const noProfile = { get: () => null }
 
-export function useGameImage(game, visible) {
+function useGameImageQuery(game, visible) {
   const ambient = useValue(host.state.profile ?? noProfile)
   const profile = currentRouting().selection?.profile ?? ambient
   const version = game?.imageVersion
@@ -25,15 +25,24 @@ export function useGameImage(game, visible) {
     },
     enabled: Boolean(visible && id && version),
     staleTime: Infinity,
+    gcTime: Infinity,
     refetchInterval: query => visible && query.state.error?.code === 'UNAVAILABLE' ? 30_000 : false,
     retry: (failures, error) => failures < 1 && !['CHANGED', 'NO_GAME', 'INVALID'].includes(error?.code)
   })
 
-  return version ? query.data ?? null : (game ? { thumb: game.thumb, cover: game.cover } : null)
+  return version
+    ? { image: query.data ?? null, pending: !query.data && !query.isError }
+    : { image: game ? { thumb: game.thumb, cover: game.cover } : null, pending: false }
+}
+
+export function useGameImage(game, visible) {
+  return useGameImageQuery(game, visible).image
 }
 
 export function useVisibleGameImage(game) {
   const [ref, visible] = useOnScreen(Boolean(game?.imageVersion))
 
-  return [ref, useGameImage(game, visible)]
+  const { image, pending } = useGameImageQuery(game, visible)
+
+  return [ref, image, pending]
 }

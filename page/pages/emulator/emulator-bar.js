@@ -48,14 +48,14 @@ function Captures({ game, open }) {
   })
 }
 
-/** The rebuilt banner and the bar above the player: only the player's controls. Below a narrow width
+/** The bar above the player (only the player's controls) and the rebuilt banner, which lies over the top of the
+ *  player so a game being played never moves. Below a narrow width
  *  the bar's buttons drop their labels (`.cs-lbl`) and keep their icons and tooltips. Drawn by the Emulator
  *  page and by the emulator tab beside the chat. */
 export function EmulatorBar({ ctx, game, player, focused, hardwareOn, rebuilt, capturesOpen, onAsk, onToggleCaptures, onFull, onReload, onLater, backendReady = true }) {
   const onDemo = game?.id === DEMO_ID
 
-  return [
-    rebuilt
+  const banner = rebuilt
       ? jsxs(
           'div',
           {
@@ -71,7 +71,11 @@ export function EmulatorBar({ ctx, game, player, focused, hardwareOn, rebuilt, c
           },
           'reload'
         )
-      : null,
+      : null
+
+  return jsxs('div', {
+    className: 'cs-rp-head',
+    children: [
     jsxs(
       'div',
       {
@@ -109,6 +113,8 @@ export function EmulatorBar({ ctx, game, player, focused, hardwareOn, rebuilt, c
       },
       'bar'
     ),
-    jsx(Captures, { game, open: backendReady && capturesOpen }, 'caps')
-  ]
+    jsx(Captures, { game, open: backendReady && capturesOpen }, 'caps'),
+      banner
+    ]
+  })
 }

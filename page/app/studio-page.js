@@ -424,7 +424,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const stage =
     showPlayerStage || frameKey
       ? pageLive
-        ? jsx(PlayerStage, { ctx, frameKey, frameRef, game, gameError, onLoad: onFrameLoad, player, stageRef, visible: playerVisible }, 'player')
+        ? jsx(PlayerStage, { ctx, frameKey, frameRef, game, gameError, onLoad: onFrameLoad, player, ready: bridge.frame.ready, stageRef, visible: playerVisible }, 'player')
         : onEmulator
           ? jsx(PlayerAway, { onBring: () => claimLive('page'), where: 'Playing beside the chat' }, 'player')
           : null

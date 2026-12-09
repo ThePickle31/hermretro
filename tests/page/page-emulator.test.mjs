@@ -70,6 +70,20 @@ await runScenario(async helpers => {
     // A user game gets the bar's Install contribution; the demo cartridge above does not.
     assert.ok([...dom.window.document.querySelectorAll('.cs-rp-bar button')].some(node => node.textContent.includes('Install')))
   })
+  const stage = () => dom.window.document.querySelector('.cs-rp-stage')
+  const says = data => act(async () => { dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: frame().contentWindow, data })) })
+  globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window)
+  check('the loading frame stays unseen behind the starting line', () => {
+    assert.equal(stage().dataset.ready, undefined); assert.match(stage().textContent, /Starting the player for Comet Drift/)
+  })
+  const starting = frame()
+  await says({ cs: 'listening' })
+  check('a frame that only listens is not shown yet', () => assert.equal(stage().dataset.ready, undefined))
+  await says({ cs: 'state', paused: false })
+  check('the frame is shown once its player is drawn, without loading again', () => {
+    assert.equal(stage().dataset.ready, 'true'); assert.doesNotMatch(stage().textContent, /Starting the player/); assert.ok(frame() === starting)
+  })
+  delete globalThis.getComputedStyle
   const loadedFrame = frame()
   const unreadable = { ok: true, game: { ...games[0], web: null, rom: { sha256: 'native-sha' } } }
   scenario.gameBuildStatus = answered(unreadable)
@@ -141,6 +155,10 @@ await runScenario(async helpers => {
   scenario.byMethod['plugin.hermretro.game_build_status'] = rebuilt
   await studio.rerender()
   check('a rebuild in chat (new ROM hash) shows the banner', () => { assert.match(text(), /Hermes rebuilt Comet Drift/); assert.match(text(), /Load the new build/) })
+  check('the banner lies over the player from the bar, so the game does not move', () => {
+    const head = dom.window.document.querySelector('.cs-rp-head')
+    assert.ok(head.querySelector('.cs-rp-bar')); assert.ok(head.lastElementChild.classList.contains('cs-reload'))
+  })
   const status = await scenario.fns.gameBuildStatus()
   check('the Emulator polls only the selected game summary every 5 s', () => {
     assert.equal(scenario.queries.filter(query => query.key === 'games').at(-1).enabled, false)
