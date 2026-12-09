@@ -479,7 +479,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
         jsx(Button, { onClick: () => void reopenBuildChat(shownStored), size: 'sm', variant: 'outline', children: 'Try again' })
       ]
     })
-  } else if (!shownChat?.items?.length && !shownChat?.busy) {
+  } else if ((!shownChat?.items?.length || shownChat.unsettled) && !shownChat?.busy) {
     // Nothing said yet: a playable game can still be played right here.
     body = jsx('div', {
       className: 'cs-b-tx',
@@ -557,7 +557,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
               status: shownChat ? jsx(BuildStatus, { chat: { ...shownChat, stored: shownStored }, onStop: () => void stopBuildChat(shownStored) }) : null,
               ask: openPrompt && shownStored ? jsx(BuildPromptCard, { item: openPrompt, stored: shownStored }, openPrompt.requestId ?? 'prompt') : null,
               stored: shownStored,
-              draftKey: composerKey || null
+              draftKey: stored ?? game?.id ?? null
             }, `composer:${composerKey}`)
           ]
         })

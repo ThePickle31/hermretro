@@ -5,7 +5,7 @@ import { requestBuildSnapshots, snapshotFor } from '#pages/build/build-snapshots
 import { BUILD_CHATS, chatRequest, patchChat } from './store.js'
 import { settledThoughts } from './thoughts.js'
 
-// How long an idle conversation's history waits for its answers before it is drawn without them.
+// How long an idle conversation that opens stays undrawn for its answers.
 const ANSWERS_WAIT_MS = 400
 
 /** The flag Hermes streams this session's reasoning by (its `/reasoning show|hide`, else the launch's Reasoning
@@ -29,22 +29,20 @@ async function confirmedBuilds(stored, game, items) {
   return new Set(unresolved.filter(tool => snapshotFor(tool, snapshots)))
 }
 
-/** The answers to what `items` (a resume's history) leaves open: `shown` (its thoughts: true, false, or null while
- *  not known) and `confirmed` (its ROM builds a snapshot corroborates). */
-export async function historyAnswers(stored, game, runtime, items) {
-  const [shown, confirmed] = await Promise.all([
-    items.some(item => item.held) ? thoughtsShown(runtime) : null,
-    confirmedBuilds(stored, game, items)
-  ])
-
-  return { shown, confirmed }
+/** The answers to what `items` (a resume's history) leaves open, each as it comes: `shown` (its thoughts: true,
+ *  false, or null while not known) and `confirmed` (its ROM builds a snapshot corroborates). */
+export function historyAnswers(stored, game, runtime, items) {
+  return [
+    items.some(item => item.held) ? thoughtsShown(runtime).then(shown => ({ shown, confirmed: new Set() })) : null,
+    confirmedBuilds(stored, game, items).then(confirmed => ({ shown: null, confirmed }))
+  ].filter(Boolean)
 }
 
-/** `answers`, or null once they have taken longer than a conversation waits to be drawn. */
-export const answersSoon = answers => Promise.race([answers, new Promise(resolve => setTimeout(resolve, ANSWERS_WAIT_MS, null))])
+/** Resolves once every answer is in, or an opening conversation has waited long enough to be drawn without them. */
+export const answersSoon = answers => Promise.race([Promise.all(answers), new Promise(resolve => setTimeout(resolve, ANSWERS_WAIT_MS))])
 
-/** `items` with those answers applied: held thoughts drawn or dropped, confirmed builds done. The confirmed tools
- *  are the resume's own objects, so this also settles a transcript that live events have added to. */
+/** `items` with one answer applied: held thoughts drawn or dropped, confirmed builds done. The confirmed tools are
+ *  the resume's own objects, so this also settles a transcript that live events have added to. */
 export function answered(items, { shown, confirmed }) {
   const built = confirmed.size
     ? items.map(item => item.kind === 'tools' && item.tools.some(tool => confirmed.has(tool))

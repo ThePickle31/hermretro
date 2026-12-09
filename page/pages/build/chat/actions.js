@@ -37,15 +37,15 @@ export async function openBuildChat(stored, game) {
     const pending = result?.pending ?? result?.info?.pending_submissions
     const at = Date.now()
     const items = historyItems(result?.messages, running, result?.display_messages)
-    const answers = historyAnswers(stored, game, runtime, items)
-    // A running turn's events need its history in place at once: only an idle conversation waits to be drawn whole.
-    const known = running ? null : await answersSoon(answers)
+    // An idle conversation with nothing on screen yet stays undrawn (`unsettled`) until its history's answers are in.
+    const unsettled = !running && !known?.items?.length
 
     patchChat(stored, chat => ({
       ...withInfo(chat, result?.info),
       runtime,
-      opening: false,
-      items: known ? answered(items, known) : items,
+      opening: unsettled,
+      unsettled,
+      items,
       queued: queuedTurns(pending, at),
       lost: lostTurns(pending),
       lostFailure: null,
@@ -58,17 +58,25 @@ export async function openBuildChat(stored, game) {
       lastEventAt: Date.now(),
       unreachable: 0
     }))
-    if (!known) {
-      void answers.then(late => patchChat(stored, chat => ({ ...chat, items: answered(chat.items, late) })))
-    }
     void refreshHelpers(stored)
+
+    const answers = historyAnswers(stored, game, runtime, items)
+
+    for (const answer of answers) {
+      void answer.then(known => patchChat(stored, chat => ({ ...chat, items: answered(chat.items, known) })))
+    }
+
+    if (unsettled) {
+      await answersSoon(answers)
+      patchChat(stored, chat => ({ ...chat, opening: false, unsettled: false }))
+    }
   } catch (error) {
     const { message } = describeRequestError(error)
 
     // Only a definite "no such session" means it was removed; anything else can be retried.
     const missing = error?.code === 4007 || /^session not found$/i.test(message.trim())
 
-    patchChat(stored, chat => ({ ...chat, opening: false, failure: message, missing }))
+    patchChat(stored, chat => ({ ...chat, opening: false, unsettled: false, failure: message, missing }))
   }
 }
 

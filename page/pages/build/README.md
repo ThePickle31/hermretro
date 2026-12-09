@@ -40,8 +40,8 @@ streaming while the page is closed, and `restoreNewGameDraft(ctx)`, the New Game
 profile).
 
 **Kept while the page lives** (in memory, `#shared/ui/kept-state.js` and `transcript/reading-place.js`): each
-conversation's unsent draft and attachments, the traces its reader opened or folded, and where they left it when
-not at its end. A stored conversation not attached yet shows "Opening the conversation…" from its first frame. A
+conversation's unsent draft and attachments (they never follow into another conversation), the traces its reader
+opened or folded, and the turn they left it at when not at its end. A stored conversation not attached yet shows "Opening the conversation…" from its first frame. A
 turn's key is its place among the turns (`deriveTurns`). A trace that opens or closes in view moves
 (`transcript/fold-body.js`); one already there when its turn is drawn does not.
 

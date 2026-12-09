@@ -17,7 +17,8 @@ export function attachToBuild(stored, attachments, text = '') {
 }
 
 /** `ask`: an open question or approval; while there is one the box is it (its choices where the text goes).
- *  `draftKey` names the conversation: what is typed and attached but not sent is kept under it. */
+ *  `draftKey` names the conversation (the game, until it has one): what is typed and attached but not sent is kept
+ *  under it, and never follows into another conversation. */
 export function BuildComposer({ busy, disabled, placeholder, onSend, onStop, stored = null, status = null, picker = null, game = null, fresh = false, ask = null, draftKey = null }) {
   const [text, setText] = useKeptState(draftKey && `draft:${draftKey}`, '')
   const [attachments, setAttachments] = useKeptState(draftKey && `attached:${draftKey}`, [])

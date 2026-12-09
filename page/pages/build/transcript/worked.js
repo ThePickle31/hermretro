@@ -123,6 +123,22 @@ export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAs
   const [fold, setFold] = useKeptState(foldKey && `fold:${foldKey}`, null)
   const shown = fold?.live === live ? fold.shown : live
   const body = useFoldBody(shown && parts.entries.length > 0)
+  const head = useRef(null)
+
+  // A trace that closes hands the focus it held to its own line, and takes none while it goes.
+  useLayoutEffect(() => {
+    const trace = head.current?.parentElement.nextElementSibling
+
+    if (!trace) {
+      return
+    }
+
+    if (!shown && trace.contains(document.activeElement)) {
+      head.current.focus()
+    }
+
+    trace.inert = !shown
+  }, [shown])
   const count = parts.steps.length
   const freshFrom = live ? Date.now() - 4_000 : null
   const icon = live
@@ -160,6 +176,7 @@ export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAs
             'aria-expanded': shown,
             title: shown ? 'Hide steps' : 'Show steps',
             className: 'cs-b-wk-head',
+            ref: head,
             onClick: () => setFold({ live, shown: !shown }),
             type: 'button',
             children: [

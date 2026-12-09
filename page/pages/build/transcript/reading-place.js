@@ -20,18 +20,36 @@ export function readingPlace(element) {
   return node ? { node, offset: node.getBoundingClientRect().top - top } : null
 }
 
+// Stored conversation → the turn its reader left it at and how far that turn's top was from the top of the view.
 const places = new Map()
 
-/** Where the reader left conversation `stored` ({ top, limit }: the scroll offset and how many turns were drawn),
- *  or null when they left it at its end. */
-export const keptPlace = stored => places.get(stored) ?? null
-
 /** Note where the reader is in `stored`: nothing while they follow its end. */
-export function keepPlace(stored, element, following, limit) {
-  if (following || !stored) {
-    places.delete(stored)
+export function keepPlace(stored, element, following) {
+  const { top } = element.getBoundingClientRect()
+  const turn = following ? null : [...element.querySelectorAll('[data-turn]')].find(node => node.getBoundingClientRect().bottom > top)
+
+  if (stored && turn) {
+    places.set(stored, { turn: turn.dataset.turn, offset: turn.getBoundingClientRect().top - top })
   } else {
-    places.set(stored, { top: element.scrollTop, limit })
+    places.delete(stored)
+  }
+}
+
+/** How many of `turns` to draw so the turn the reader left `stored` at is among them (at least `page`), or null
+ *  when they left it at its end or that turn is gone. */
+export function placeLimit(stored, turns, page) {
+  const index = turns.findIndex(turn => turn.key === places.get(stored)?.turn)
+
+  return index === -1 ? null : Math.max(page, turns.length - index)
+}
+
+/** Scroll `element` so the turn the reader left `stored` at is where it was in the view. */
+export function returnToPlace(stored, element) {
+  const place = places.get(stored)
+  const turn = place && [...element.querySelectorAll('[data-turn]')].find(node => node.dataset.turn === place.turn)
+
+  if (turn) {
+    element.scrollTop += turn.getBoundingClientRect().top - element.getBoundingClientRect().top - place.offset
   }
 }
 
