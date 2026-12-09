@@ -247,13 +247,13 @@ export function setupEmulator(options = {}) {
     writeTo(options.stdout ?? process.stdout, SETUP_USAGE);
     return { help: true, installed: false };
   }
-  if (selected.dryRun) return emulatorSetupPlan(options);
   const platform = options.platform ?? process.platform;
   if (platform !== "win32") {
     throw new Error(
-      "Native Node emulator setup is only supported on Windows; on macOS and Linux, use the packaged setup.mjs with an external dependency root.",
+      "This installer supports Windows only; on macOS and Linux, run node scripts/setup.mjs plan --components emulator with Node 22 or newer.",
     );
   }
+  if (selected.dryRun) return emulatorSetupPlan(options);
   const architecture = options.arch ?? process.arch;
   if (architecture !== "x64") {
     throw new Error(`The native Windows PyBoy environment currently requires x64; received ${architecture}.`);
@@ -421,24 +421,9 @@ export function setupEmulator(options = {}) {
   };
 }
 
-export function runSetupEmulator(options = {}) {
-  const arguments_ = options.argv ?? process.argv.slice(2);
-  const selected = parseEmulatorSetupArguments(arguments_);
-  if (selected.help) {
-    writeTo(options.stdout ?? process.stdout, SETUP_USAGE);
-    return 0;
-  }
-  if (selected.dryRun) {
-    emulatorSetupPlan(options);
-    return 0;
-  }
-  setupEmulator({ ...options, argv: arguments_ });
-  return 0;
-}
-
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    process.exitCode = runSetupEmulator();
+    setupEmulator({ argv: process.argv.slice(2) });
   } catch (error) {
     process.stderr.write(`Emulator setup failed: ${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 1;

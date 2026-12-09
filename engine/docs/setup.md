@@ -73,13 +73,14 @@ The setup scripts are in the engine's `scripts/` folder inside the installed
 plugin. Do not run `npm install` or `npm run setup` in the plugin folder.
 
 Name the root hermretro actually uses: `toolchain_doctor` reports it as
-`roots.setupRoot`. On macOS/Linux, run the setup manager with Node 22 or newer,
-such as the Node executable the doctor reports:
+`roots.setupRoot`. On macOS/Linux, run the setup manager with Node 22 or newer:
+the doctor reports hermretro's as the `path` of its `node` component.
 
 ```sh
+node="<path of the node component from toolchain_doctor>"
 root="<roots.setupRoot from toolchain_doctor>"
-node "/absolute/path/to/engine/scripts/setup.mjs" doctor --root "$root" --components build
-node "/absolute/path/to/engine/scripts/setup.mjs" plan --root "$root" --components build
+"$node" "/absolute/path/to/engine/scripts/setup.mjs" doctor --root "$root" --components build
+"$node" "/absolute/path/to/engine/scripts/setup.mjs" plan --root "$root" --components build
 ```
 
 On Windows x64, use PowerShell 5.1+; see [Windows setup](windows-setup.md):
@@ -103,8 +104,8 @@ doctor and plan passive, then apply the authorized plan. For example, on
 macOS/Linux:
 
 ```sh
-node "/absolute/path/to/engine/scripts/setup.mjs" apply --root "$root" --components build --yes
-node "/absolute/path/to/engine/scripts/setup.mjs" doctor --root "$root" --components build --json
+"$node" "/absolute/path/to/engine/scripts/setup.mjs" apply --root "$root" --components build --yes
+"$node" "/absolute/path/to/engine/scripts/setup.mjs" doctor --root "$root" --components build --json
 ```
 
 PowerShell accepts the same positional commands and `--options`. `--yes` records
@@ -179,7 +180,7 @@ optional editor and installer-only uv do not block tasks that do not need them.
 When executable checks are wanted, name them explicitly:
 
 ```sh
-node "/absolute/path/to/engine/scripts/setup.mjs" doctor --root "$root" --components build,emulator --probes cli-version,gbdk-version,emulator-import
+"$node" "/absolute/path/to/engine/scripts/setup.mjs" doctor --root "$root" --components build,emulator --probes cli-version,gbdk-version,emulator-import
 ```
 
 Or, once MCP is running:

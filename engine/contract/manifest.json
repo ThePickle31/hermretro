@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 427,
  "symlink_count": 0,
- "total_bytes": 32994635,
+ "total_bytes": 32994701,
  "suffix_counts": {
   ".js": 245,
   ".md": 60,
@@ -25,7 +25,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "9b77f3b57dad2e91504c26f374abf22550b41a3ae9cc05604986ed6558ac09e5",
+ "aggregate_sha256": "256e3981181c43b6df653c6878be813535708d877af43530a2c79a74b64c1ce0",
  "entries": [
   {
    "path": "LICENSE",
@@ -114,9 +114,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3327184,
+   "size": 3327211,
    "mode": "0o644",
-   "sha256": "2184b4c90788e4e457db281109e3220795cbb3231752e294081e3d837e5cc9ee"
+   "sha256": "f7062f0979346080ba23a1b2b91e82e4f4e8faff744c1e3e3282e047b71ffe95"
   },
   {
    "path": "docs/agent-guide.md",
@@ -177,9 +177,9 @@
   {
    "path": "docs/setup.md",
    "type": "file",
-   "size": 15029,
+   "size": 15124,
    "mode": "0o644",
-   "sha256": "9ad53eb5accc77f03bc0178f60e33ddaf8ee1feeb7e3db5bd207b06e886a29da"
+   "sha256": "b04961347cb7048231575f54819aec14a24cde5703a954235b1fd9daa35a8f39"
   },
   {
    "path": "docs/stepped-playtesting.md",
@@ -1045,9 +1045,9 @@
   {
    "path": "scripts/dependency-doctor.mjs",
    "type": "file",
-   "size": 39997,
+   "size": 40208,
    "mode": "0o644",
-   "sha256": "f761201123fdfaad267baf59d2a6cd1a39f756f1493a9d76a50d3b07fb359cd3"
+   "sha256": "e51830870654909aea85343daa0d5bcf2424cd7cf48f27de23c4f40e7c20b96d"
   },
   {
    "path": "scripts/doctor.mjs",
@@ -1087,9 +1087,9 @@
   {
    "path": "scripts/setup-compiler.mjs",
    "type": "file",
-   "size": 65601,
+   "size": 65686,
    "mode": "0o644",
-   "sha256": "cfb11069cef75aae1fec936076268c7f9829c6342677da68ba3448c8d65d4597"
+   "sha256": "5802c20fa2a2d4c05e66cb5704974823330d33961d1b751813eba07283f20e34"
   },
   {
    "path": "scripts/setup-components.mjs",
@@ -1101,9 +1101,9 @@
   {
    "path": "scripts/setup-emulator.mjs",
    "type": "file",
-   "size": 17211,
+   "size": 16806,
    "mode": "0o644",
-   "sha256": "91f9ccab027e20820902dd8a92cba3fa0b0106fd6396567e78b7580d8620d876"
+   "sha256": "c86d4346036e680af3d4b52c5d191381a3289f8501e1703a0b67424a3310a232"
   },
   {
    "path": "scripts/setup-io.mjs",
@@ -1122,9 +1122,9 @@
   {
    "path": "scripts/setup.ps1",
    "type": "file",
-   "size": 44012,
+   "size": 44035,
    "mode": "0o644",
-   "sha256": "ff5f2516fadcb86eb1d225aecbe162145dbaed9d7e04249004cb8d4fdbc34118"
+   "sha256": "d64ac25631656da7b1be38f51ce830db8d1b815f053cd85d850f1f1720495af0"
   },
   {
    "path": "scripts/start-mcp.mjs",
@@ -2011,9 +2011,9 @@
   {
    "path": "src/emulator/emulator-runtime.js",
    "type": "file",
-   "size": 4590,
+   "size": 4620,
    "mode": "0o644",
-   "sha256": "e8232e273f2f6b777499c12e98675b19a83fb150a6bfd960037263f98a06b423"
+   "sha256": "503c6cb8118c6fb2c8381ec658ddab544f4c5f804956aad87a6c46dfd336e9f9"
   },
   {
    "path": "src/emulator/emulator-session.js",

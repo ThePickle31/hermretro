@@ -22,8 +22,10 @@ holds every change since ModRetro's 1.0.34.
 
 - scripts/setup.sh, scripts/setup-compiler.sh, scripts/setup-emulator.sh: removed, the standalone installers for Linux
   and macOS, which the plugin never starts (it runs setup.mjs with its own Node); setup-compiler.mjs and
-  setup-emulator.mjs lose the Unix halves that only spawned them, and the advice in setup.mjs, dependency-doctor.mjs,
-  src/emulator/emulator-runtime.js and docs/ names setup.mjs instead; the Windows installers stay
+  setup-emulator.mjs lose the Unix halves that only spawned them and refuse macOS and Linux, dry run included,
+  pointing at setup.mjs plan; the advice in setup.mjs, setup.ps1, dependency-doctor.mjs and docs/ names setup.mjs with
+  Node 22 or newer instead (a CLI the old checkout installer built is also told to bind GB_STUDIO_TOOLCHAIN_ROOT), and
+  src/emulator/emulator-runtime.js points a missing PyBoy at toolchain_prepare; the Windows installers stay
 
 ## 2.0.79
 

@@ -1502,16 +1502,18 @@ export async function dispatchGbStudioSetup(arguments_ = process.argv.slice(2), 
     logger(SETUP_USAGE);
     return 0;
   }
+  const platform = options.platform ?? process.platform;
+  if (platform !== "win32") {
+    throw new Error(
+      "This installer supports Windows only; on macOS and Linux, run node scripts/setup.mjs plan --components build with Node 22 or newer.",
+    );
+  }
   if (selected.dryRun) {
     gbStudioSetupPlan({ ...options, args: arguments_ }, selected, logger);
     return 0;
   }
-  const platform = options.platform ?? process.platform;
-  if (platform === "win32") {
-    await setupWindowsGbStudio({ ...options, args: arguments_, platform });
-    return 0;
-  }
-  throw new Error(`Unsupported hermretro engine setup platform: ${platform}.`);
+  await setupWindowsGbStudio({ ...options, args: arguments_, platform });
+  return 0;
 }
 
 if (process.argv[1] && samePath(process.argv[1], SCRIPT_PATH)) {

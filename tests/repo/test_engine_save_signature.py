@@ -167,10 +167,11 @@ class CompiledCli(NodeScripts):
         self.assertIn("without the repeatable save signature", cli["detectionEvidence"][-1])
         self.assertIn("setup.mjs' plan", cli["nextSteps"][0])
 
-    def test_a_standalone_cli_built_without_it_is_incompatible_and_setup_rebuilds_it(self):
+    def test_a_standalone_cli_built_without_it_is_incompatible_with_a_plan_and_the_root_to_bind(self):
         cli = self.doctor("// old worker\n", packaged=False)
         self.assertEqual(cli["status"], "incompatible", cli)
         self.assertIn("setup.mjs' plan", cli["nextSteps"][0])
+        self.assertIn(f"until GB_STUDIO_TOOLCHAIN_ROOT names {self.tmp / 'toolchain'}.", cli["nextSteps"][0])
 
     def test_reuse_needs_the_patched_worker(self):
         _root, _toolchain, cli = self.make_cli(f"// {self.marker()}\n", packaged=False)

@@ -486,9 +486,11 @@ async function detectCli(result, context) {
           },
         );
         result.nextSteps = [
-          packaged || context.platform !== "win32"
+          packaged
             ? nextStep("cli", context.roots, context.platform)
-            : `Run scripts/setup.ps1 from ${context.roots.packageRoot} again, without --use-existing: it compiles the CLI in ${cliRoot} again.`,
+            : context.platform === "win32"
+              ? `Run scripts/setup.ps1 from ${context.roots.packageRoot} again, without --use-existing: it compiles the CLI in ${cliRoot} again.`
+              : `${nextStep("cli", context.roots, context.platform)} The engine keeps the CLI in ${cliRoot} until GB_STUDIO_TOOLCHAIN_ROOT names ${path.join(context.roots.setupRoot, "toolchain")}.`,
         ];
       }
     }
