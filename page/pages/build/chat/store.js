@@ -3,7 +3,6 @@ import { atom, host, randomUuid } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
 import { routeProfile, StudioProfileMissing, studioTarget } from '#app/routing.js'
 import { HELPER_EVENTS } from './helpers.js'
-import { settledThoughts } from './thoughts.js'
 
 // The game the Build page is showing (its pane plays presentations), or null.
 export const BUILD_VIEWING = atom(null)
@@ -34,7 +33,8 @@ export function injectBuildDraft(stored, text) {
 
 // Stored session id (a game's `session.storedId`) → the conversation as the Build page renders it: `items` (the
 // transcript), `busy` (true while a turn runs), `turnStartedAt`, `lastCompleteAt` (when the last turn ended),
-// `seenAt`, `runtime`/`seq`/`epoch` (the live session), `activity`, `segments` (see `patchChat` and chat/reducer.js).
+// `seenAt`, `runtime`/`seq`/`epoch` (the live session), `activity`, `segments` (see `patchChat` and chat/reducer.js),
+// `opening` (being attached) and `unsettled` (attached and idle, its history not drawn until its answers are in).
 export const BUILD_CHATS = atom({})
 
 export const buildChatIdle = chat => Boolean(chat?.runtime && !chat.busy && !chat.opening && !chat.queued?.length && !chat.lost?.length)
@@ -83,21 +83,6 @@ export async function retainChatRoute() {
     buildRetained.set(key, await host.retainProfile(route, { spawnPriority: 'foreground' }))
   } catch (error) {
     console.warn('[hermretro] could not keep the studio profile connection open:', describeRequestError(error).message)
-  }
-}
-
-/** An attached session's stored thoughts, drawn or dropped by the flag Hermes streams this session's reasoning by
- *  (its `/reasoning show|hide`, else the launch's Reasoning Blocks setting). They stay held while it is not known:
- *  the page asks again each time the conversation comes on screen (build-page.js). */
-export async function settleThoughts(stored, runtime) {
-  if (!BUILD_CHATS.get()[stored]?.items.some(item => item.held)) {
-    return
-  }
-
-  const shown = (await chatRequest('config.get', { key: 'show_reasoning', session_id: runtime }, 10_000).catch(() => null))?.value
-
-  if (shown === '1' || shown === '0') {
-    patchChat(stored, chat => ({ ...chat, items: settledThoughts(chat.items, shown === '1') }))
   }
 }
 

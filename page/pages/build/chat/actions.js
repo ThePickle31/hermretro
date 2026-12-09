@@ -2,13 +2,12 @@
 import { host } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
 import { studioTarget } from '#app/routing.js'
-import { ROM_BUILD_TOOL } from '#app/tools.js'
 import { isUpdating, UPDATING_MESSAGE } from '#app/update/lock.js'
-import { requestBuildSnapshots, snapshotFor } from '#pages/build/build-snapshots.js'
 import { attachmentLine } from './attachments.js'
 import { FAST_PROVIDERS, settleBuildPick } from './model-pick.js'
 import { refreshHelpers } from './helper-actions.js'
 import { historyItems } from './history.js'
+import { answered, answersSoon, historyAnswers } from './history-answers.js'
 import { endTurn, lostTurns, queuedTurns, sealText } from './reducer.js'
 import { APPROVAL_LABELS, schedulePromptCheck } from './requests.js'
 import { withInfo } from './steps.js'
@@ -38,11 +37,14 @@ export async function openBuildChat(stored, game) {
     const pending = result?.pending ?? result?.info?.pending_submissions
     const at = Date.now()
     const items = historyItems(result?.messages, running, result?.display_messages)
+    // An idle conversation with nothing on screen yet stays undrawn (`unsettled`) until its history's answers are in.
+    const unsettled = !running && !known?.items?.length
 
     patchChat(stored, chat => ({
       ...withInfo(chat, result?.info),
       runtime,
-      opening: false,
+      opening: unsettled,
+      unsettled,
       items,
       queued: queuedTurns(pending, at),
       lost: lostTurns(pending),
@@ -56,38 +58,25 @@ export async function openBuildChat(stored, game) {
       lastEventAt: Date.now(),
       unreachable: 0
     }))
-    if (game) {
-      void confirmStoredBuilds(stored, game, items)
-    }
     void refreshHelpers(stored)
+
+    const answers = historyAnswers(stored, game, runtime, items)
+
+    for (const answer of answers) {
+      void answer.then(known => patchChat(stored, chat => ({ ...chat, items: answered(chat.items, known) })))
+    }
+
+    if (unsettled) {
+      await answersSoon(stored, answers)
+      patchChat(stored, chat => ({ ...chat, opening: false, unsettled: false }))
+    }
   } catch (error) {
     const { message } = describeRequestError(error)
 
     // Only a definite "no such session" means it was removed; anything else can be retried.
     const missing = error?.code === 4007 || /^session not found$/i.test(message.trim())
 
-    patchChat(stored, chat => ({ ...chat, opening: false, failure: message, missing }))
-  }
-}
-
-/** Compact history leaves ROM results unknown until a kept snapshot corroborates the exact row. */
-async function confirmStoredBuilds(stored, game, items) {
-  const unresolved = items.flatMap(item => item.kind === 'tools' ? item.tools : [])
-    .filter(tool => tool.name === ROM_BUILD_TOOL && tool.state === 'unknown' && tool.resultCall && !tool.args?.sourcePath)
-  if (!unresolved.length) {
-    return
-  }
-
-  const snapshots = await requestBuildSnapshots(game, stored).catch(() => false)
-  const confirmed = new Set(unresolved.filter(tool => snapshotFor(tool, snapshots)))
-  if (confirmed.size) {
-    patchChat(stored, chat => ({
-      ...chat,
-      // These are the exact tool objects from this resume, even if live events appended more work.
-      items: chat.items.map(item => item.kind === 'tools' && item.tools.some(tool => confirmed.has(tool))
-        ? { ...item, tools: item.tools.map(tool => confirmed.has(tool) ? { ...tool, state: 'done' } : tool) }
-        : item)
-    }))
+    patchChat(stored, chat => ({ ...chat, opening: false, unsettled: false, failure: message, missing }))
   }
 }
 

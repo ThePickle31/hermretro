@@ -2,7 +2,9 @@
 import { Codicon, jsx, jsxs, useId, useLayoutEffect, useRef, useState } from '#sdk'
 import { AssetImage } from '#pages/build/assets/images.js'
 import { Elapsed } from '#shared/ui/elapsed.js'
+import { useKeptState } from '#shared/ui/kept-state.js'
 import { clock, spanWords } from '#shared/ui/time.js'
+import { useFoldBody } from './fold-body.js'
 import { SUGGESTED } from './questions.js'
 import { AgentText } from './reply.js'
 import { StepRow } from './step-row.js'
@@ -114,11 +116,29 @@ function AssetStack({ assets }) {
   })
 }
 
-export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAsset }) {
+/** `foldKey` names this trace in its conversation: the reader's fold is kept under it. */
+export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAsset, foldKey = null }) {
   const id = useId()
   // The reader's own fold lasts for the phase it was made in: open while the turn works, folded once it is done.
-  const [fold, setFold] = useState(null)
+  const [fold, setFold] = useKeptState(foldKey && `fold:${foldKey}`, null)
   const shown = fold?.live === live ? fold.shown : live
+  const body = useFoldBody(shown && parts.entries.length > 0)
+  const head = useRef(null)
+  const focusInside = useRef(false)
+
+  // A trace that closes hands the focus it held to its own line, and takes none while it goes.
+  useLayoutEffect(() => {
+    const trace = head.current?.parentElement.nextElementSibling
+
+    if (!shown && focusInside.current) {
+      focusInside.current = false
+      head.current.focus()
+    }
+
+    if (trace) {
+      trace.inert = !shown
+    }
+  }, [shown])
   const count = parts.steps.length
   const freshFrom = live ? Date.now() - 4_000 : null
   const icon = live
@@ -137,6 +157,13 @@ export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAs
   }
 
   const made = madeAssets(parts, root)
+  const rows = body.drawn
+    ? parts.entries.map((entry, index) =>
+    entry.type === 'step'
+      ? jsx(TraceRow, { at: entry.tool.startedAt, since: startedAt, children: jsx(StepRow, { assets: assetsByStep.get(entry.tool.id) ?? [], freshFrom, named: true, onOpenAsset, tool: entry.tool }) }, entry.tool.id ?? `step${index}`)
+      : jsx(TraceRow, { at: entry.item.at, since: startedAt, children: entry.type === 'asked' ? jsx(Answered, { item: entry.item }) : jsx(Said, { item: entry.item, onOpenAsset, root, thought: entry.type === 'thought' }) }, `${entry.type}${index}`)
+  )
+    : null
 
   return jsxs('div', {
     className: `cs-b-wk${live ? ' live' : ''}`,
@@ -149,6 +176,7 @@ export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAs
             'aria-expanded': shown,
             title: shown ? 'Hide steps' : 'Show steps',
             className: 'cs-b-wk-head',
+            ref: head,
             onClick: () => setFold({ live, shown: !shown }),
             type: 'button',
             children: [
@@ -171,14 +199,14 @@ export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAs
             : null
         ]
       }),
-      shown && parts.entries.length
+      body.drawn
         ? jsx('div', {
-            className: 'cs-b-wk-body',
-            children: parts.entries.map((entry, index) =>
-              entry.type === 'step'
-                ? jsx(TraceRow, { at: entry.tool.startedAt, since: startedAt, children: jsx(StepRow, { assets: assetsByStep.get(entry.tool.id) ?? [], freshFrom, named: true, onOpenAsset, tool: entry.tool }) }, entry.tool.id ?? `step${index}`)
-                : jsx(TraceRow, { at: entry.item.at, since: startedAt, children: entry.type === 'asked' ? jsx(Answered, { item: entry.item }) : jsx(Said, { item: entry.item, onOpenAsset, root, thought: entry.type === 'thought' }) }, `${entry.type}${index}`)
-            )
+            className: body.moved ? 'cs-b-wk-fold moved' : 'cs-b-wk-fold',
+            'data-open': shown ? 'true' : 'false',
+            onBlur: () => (focusInside.current = false),
+            onFocus: () => (focusInside.current = true),
+            onTransitionEnd: body.onTransitionEnd,
+            children: jsx('div', { children: jsx('div', { className: 'cs-b-wk-body', children: rows }) })
           })
         : null
     ]
