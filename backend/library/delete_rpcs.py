@@ -1,9 +1,3 @@
-"""The Games page's Delete (``deletion.py``). Declared in ``rpcs.py``; studio profile only (``studio_rpcs``).
-
-game_delete {action: "plan", id}                                 what each choice would do, synchronous
-game_delete {action: "delete", requestId, id, part, revision}    a job (kind ``delete``)
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -15,7 +9,6 @@ from .studio_rpcs import answered, bad, game_param, game_root, request_id, start
 
 
 def home_of(profile) -> Path:
-    """The profile home of a binding's profile identity (its plugin data folder); this profile's for none."""
     identity = Path(profile) if isinstance(profile, str) and profile else host._data_dir()
     return identity.parents[1]
 

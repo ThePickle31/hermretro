@@ -1,14 +1,4 @@
-"""Build conversation ownership, session aliases and pending New Game records.
-
-``games[id].session`` names the Hermes conversation that works on a game. ``pending[storedId]`` names
-a New Game conversation awaiting its first project. Matching uses the profile identity and session IDs.
-Each binding write uses the registry lock from load through save.
-
-``games[id].formerSessions`` keeps the bindings a game let go of (Stop editing, a replaced conversation), the newest
-``MAX_FORMER``: ``{storedId, profile, aliases, until}``. Deleting the game (``deletion.py``) deletes those chats too.
-A game without its source (``ownership.chat_allowed``) gets no conversation and no chat link: ``bind`` refuses it
-(``NO_SOURCE``) and the claims take nothing for it.
-"""
+"""Each binding write uses the registry lock from load through save."""
 
 from __future__ import annotations
 
@@ -46,7 +36,6 @@ def _session_matches(binding, profile: str | None, wanted: set) -> bool:
 
 
 def chats_allowed(entry) -> bool:
-    """Whether the library entry's game may have a chat (``ownership.chat_allowed`` of its folder)."""
     root = entry.get("projectRoot") if isinstance(entry, dict) else None
     return isinstance(root, str) and bool(root) and ownership.chat_allowed(Path(root))
 
@@ -71,8 +60,7 @@ def _let_go(entry: dict, binding: dict) -> None:
 
 
 def forget_game_chats(entry: dict) -> None:
-    """The game lets go of every chat it had: its conversation, the former ones and its chat link (Delete Source).
-    A first plan still owed stays owed."""
+    """A first plan still owed stays owed."""
     session = entry.pop("session", None)
     if isinstance(session, dict) and session.get("plan") is True:
         entry.setdefault("initialPlan", True)
@@ -81,8 +69,8 @@ def forget_game_chats(entry: dict) -> None:
 
 
 def _takes_chat(entry: dict, chat: dict) -> bool:
-    """Whether ``chat`` may become the game's chat link. A game with a Build conversation keeps that one: another
-    chat that touches it (with the user's go-ahead) must never become the chat that finds this game later."""
+    """A game with a Build conversation keeps that one: another chat that touches it (with the user's go-ahead) must
+    never become the chat that finds this game later."""
     session = entry.get("session")
     if not isinstance(session, dict):
         return True
@@ -101,7 +89,6 @@ def _chat_follows_session(entry: dict) -> None:
 
 
 def record_chat(entry: dict, chat: dict | None) -> None:
-    """Keep the game's chat link with its own conversation when one is bound; a game without its source keeps none."""
     if chat and _takes_chat(entry, chat) and chats_allowed(entry):
         entry["chat"] = chat
 

@@ -1,15 +1,6 @@
-"""Where Hermes's file tools may write: never into a game's ``.hermretro/``, and into a library game's folder only from
-that game's own conversation, and only a game that has its source. The library's ``pre_tool_call`` (``hooks.py``).
-
-A ``patch`` is read with Hermes's own V4A grammar (``tools/patch_parser.py``, reimplemented here: it is not plugin
+"""A ``patch`` is read with Hermes's own V4A grammar (``tools/patch_parser.py``, reimplemented here: it is not plugin
 API): ``*** Update File:``, ``*** Add File:``, ``*** Delete File:`` and ``*** Move File: a -> b``, with flexible
-whitespace, between ``*** Begin Patch`` and ``*** End Patch`` (from the top when there is no Begin). A delete or move
-acts on the directory entry itself, so its folder is checked, not what a link there points to. ``..`` is read both
-ways (by spelling first, as the engine does, and through links first, as ``Path.resolve`` does).
-
-Hermes resolves a relative path against the chat's own working folder (the terminal's last ``cd``, a Desktop override,
-``terminal.cwd``), and ``~`` with the home its subprocesses get; none of that is plugin API, so such a path is refused
-and the agent asked for an absolute one. A terminal command is not parsed: this guards the file tools, not the shell.
+whitespace, between ``*** Begin Patch`` and ``*** End Patch`` (from the top when there is no Begin).
 """
 
 from __future__ import annotations
@@ -21,7 +12,6 @@ from pathlib import Path
 from . import layout, ownership
 from .games import RegistryError
 
-# Hermes's own file-writing tools.
 FILE_WRITE_TOOLS = frozenset({"write_file", "patch"})
 _BEGIN = re.compile(r"^\*\*\*\s*Begin\s+Patch\s*$")
 _END = re.compile(r"^\*\*\*\s*End\s+Patch\s*$")
@@ -53,7 +43,6 @@ def patch_targets(text: str) -> list[tuple[str, bool]]:
 
 
 def targets(args: dict) -> list[tuple[str, bool]]:
-    """Every file a ``write_file`` or ``patch`` call would write: its ``path``, and a V4A patch's files."""
     found = [(args["path"], False)] if isinstance(args.get("path"), str) and args["path"] else []
     if isinstance(args.get("patch"), str):
         found += patch_targets(args["patch"])

@@ -1,11 +1,7 @@
-"""Carrying the user's own files from one version of an installed game's folder into another. Standard library only.
-
-``carry(old, new, moved, kept)`` moves what the user has in ``old`` that the new version does not bring: the local
-folders and files (``docs/``, ``captures/``, ``save-states/``, ``scratch/``, anything else), ``build/``'s other files
-and the record folder's own files, never the records that belong to the files they were made for (``RECORDS``) nor the
-folder lock's file (the change moves that one itself, so the lock follows the game). Folders are merged; where the
-new version has a file of the same name (letter case and Unicode spelling aside), the user's is kept beside it as
-``<name> (yours)``. Every move is one rename on the same disk, appended to ``moved`` so ``undo`` can reverse it.
+"""Never the records that belong to the files they were made for (``RECORDS``) nor the folder lock's file (the change
+moves that one itself, so the lock follows the game). Where the new version has a file of the same name (letter case
+and Unicode spelling aside), the user's is kept beside it as ``<name> (yours)``. Every move is one rename on the same
+disk, so ``undo`` can reverse it.
 """
 
 from __future__ import annotations
@@ -33,8 +29,8 @@ _FRESH_BUILD = frozenset({*(name.rsplit("/", 1)[1] for name in layout.GAME_ROMS)
 
 
 def carry(old: Path, new: Path, moved: list, kept: list) -> None:
-    """Move the user's files from ``old`` into ``new`` (module docstring). Every move is appended to ``moved`` as
-    ``(new path, old path)``; ``kept`` gets each file kept beside the new version's own as ``<name> (yours)``."""
+    """Every move is appended to ``moved`` as ``(new path, old path)``; ``kept`` gets each file kept beside the new
+    version's own as ``<name> (yours)``."""
     for name in sorted(os.listdir(old)):
         here = old / name
         if name == layout.STATE_DIR and _folder(here):
@@ -54,8 +50,7 @@ def carry(old: Path, new: Path, moved: list, kept: list) -> None:
 
 
 def undo(moved: list) -> list:
-    """Move everything ``moved`` names back, newest first. Returns the moves that could not be undone (each still at
-    its new path)."""
+    """Newest first. Returns the moves that could not be undone (each still at its new path)."""
     stuck = []
     for there, here in reversed(moved):
         try:
@@ -88,7 +83,6 @@ def same_name(folder: Path, name: str) -> Path | None:
 
 
 def _free(folder: Path, path: Path) -> Path:
-    """A name in ``folder`` for the user's ``path`` beside the new version's own: ``<name> (yours)``, ``(yours 2)``, …"""
     stem, suffix = (path.stem, path.suffix) if path.is_file() else (path.name, "")
     for number in range(1, 1000):
         candidate = f"{stem} ({'yours' if number == 1 else f'yours {number}'}){suffix}"

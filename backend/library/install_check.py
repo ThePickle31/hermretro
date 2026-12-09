@@ -1,20 +1,5 @@
-"""What a game fetched from a link must be before it reaches the library. Standard library only.
-
-``take_payload(checkout, game, mode)`` moves exactly what ``mode`` publishes out of the checked-out folder and nothing
-else: for a game alone (``game``) its game files (``project.GAME_FILES``) and the ROM its ``game.json`` names, never
-reading a project file; with its source (``game+source``, the folder has one ``.gbsproj``, else ``NO_SOURCE``) the
-``.gbsproj`` and the source folders too. Without a ``mode`` it is the folder's own: with its source when it has a
-``.gbsproj``, and a game alone that carries source folders without a project is refused. Everything else
-(``build/web``, other build output, notes, a ``.hermretro/`` of someone else's) stays behind and is deleted with the
-checkout, so no fetched browser code is ever served: the playable copy is made again here.
-
-``check(game, mode)`` then answers ``{ok, mode, card, rom, problems, warnings, needsBuildConsent, plugins}`` about that folder: a
-hermretro game whose ROM a Chromatic cartridge can hold. Each finding is ``{code, path, message}``. Every file read
-here is a regular file read with a size limit; links were refused before checkout (``install_git.tree_problems``).
-A game with its source needs the user's consent before it is built here (``needsBuildConsent``): building runs its
-author's code on this computer, not only ``plugins/`` (listed in ``plugins``, for the user to see) but the project's
-own engine (``assets/engine/``) and the compiler settings GB Studio hands to a shell. Without it, it plays the ROM it
-shipped with.
+"""Every file read here is a regular file read with a size limit; links were refused before checkout
+(``install_git.tree_problems``).
 """
 
 from __future__ import annotations
@@ -29,7 +14,6 @@ from . import cartridge, game_card, layout
 from .game_cover import check_cover
 from .project import GAME_FILES, canonical_rom
 
-# How many of a game's plugin files inspect lists.
 MAX_LISTED = 50
 MAX_TOTAL_BYTES = 50 * 1024 * 1024
 MAX_FILES = 5000
@@ -66,7 +50,6 @@ def take_payload(
 
 
 def _project_problem(checkout: Path, projects: list[str], sources: list[str], mode: str | None) -> dict | None:
-    """Why the folder's project cannot be taken for ``mode`` (``game+source``, or None: the folder's own)."""
     if len(projects) > 1:
         return _finding("PROJECTS", "", "The game has more than one .gbsproj; it must have one.")
     if projects and not _regular(checkout / projects[0]):
@@ -79,7 +62,6 @@ def _project_problem(checkout: Path, projects: list[str], sources: list[str], mo
 
 
 def payload_bytes(game: Path) -> int:
-    """How many bytes the folder ``take_payload`` made holds (its regular files)."""
     total = 0
     for directory, _folders, names in os.walk(game):
         for name in names:
@@ -89,8 +71,7 @@ def payload_bytes(game: Path) -> int:
 
 
 def check(game: Path, mode: str | None = None) -> dict:
-    """Whether the folder ``take_payload`` made for ``mode`` (None: the mode it took) is a game this hermretro
-    installs (module docstring)."""
+    """``mode`` None: the mode ``take_payload`` took."""
     game = Path(game)
     problems, warnings = [], []
     _walk(game, problems)
@@ -131,8 +112,6 @@ def check(game: Path, mode: str | None = None) -> dict:
 
 
 def read_card(folder: Path) -> tuple[dict, list[dict]]:
-    """The folder's ``game.json``, strictly: a regular file of at most 64 KB holding a JSON object with a game id, a
-    title and, when it says, a format this hermretro reads. Returns ``(card or {}, problems)``."""
     path = Path(folder) / game_card.CARD_FILE
     try:
         info = path.lstat()

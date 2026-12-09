@@ -1,16 +1,5 @@
-"""Delete's records (``deletion.py``): what each choice removes once its files are in the trash.
-
-    forget(identifier, root, part, registry, *, identity, shared, edited)   the names of the steps that failed
-
-| Choice | Steps, in order |
-|---|---|
-| ``everything`` | the library entry (``Registry.remove``: presentations and thumbnail too); unless another copy of the game is in the library (``shared``), the update check's entry and the flash records (``device_records.forget``); then ``library.game_deleted`` |
-| ``game`` | the recorded builds (``forget_builds``); ``install.json`` without its ``testBuild`` |
-| ``source`` | ``install.json`` as a game installed alone; the game's chats (``forget_game_chats``); then ``library.game_deleted`` |
-
-``library.game_deleted``'s listeners remove the build history and fence the image versions. Each step is safe to
-repeat, and a failed one (a disk error, a listener that failed) does not stop the next: the delete names it in
-``DELETE_UNFINISHED``, after the chats.
+"""Each step is safe to repeat, and a failed one (a disk error, a listener that failed) does not stop the next: the
+delete names it in ``DELETE_UNFINISHED``, after the chats.
 """
 
 from __future__ import annotations
@@ -26,8 +15,8 @@ logger = logging.getLogger(__name__)
 
 
 def forget(identifier: str, root: Path, part: str, registry, *, identity: str | None, shared: bool, edited: bool):
-    """Run ``part``'s record steps for the game ``identifier`` (in ``root``, ``identity`` its game id read before its
-    files moved); ``shared`` when another library game has that id. The names of the steps that failed."""
+    """``identity``: its game id, read before its files moved; ``shared`` when another library game has that id. The
+    names of the steps that failed."""
     failed = []
     for name, step in _steps(identifier, Path(root), part, registry, identity=identity, shared=shared, edited=edited):
         try:

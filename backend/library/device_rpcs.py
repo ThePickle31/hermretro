@@ -1,16 +1,7 @@
-"""The Games page's Install on Chromatic: a button and hermretro's own confirm dialog, asked every time, with no chat
-and no agent turn. Declared in ``rpcs.py``; studio profile only (``studio_rpcs``). Every action is synchronous and
-reads ``hardware_enabled`` from its own RPC's profile; the broker does the rest (``backend/broker/page_flash.py``),
-and only this RPC reaches it, on the user-only socket.
-
-    device_install {action: "devices", game}            a session and the Chromatics found (``NO_DEVICE``)
-    device_install {action: "confirm", session, choice}  the game read again: the dialog's facts and its confirmation
-    device_install {action: "flash", session, confirm}   the write (``CONFIRM_INVALID``, ``CONFIRM_STALE``, ...)
-    device_install {action: "status"}                    the session and every game's newest page flash
-    device_install {action: "cancel", session}           end a session that is not writing
-    device_install {action: "check", game}               ask again how an ``unknown`` flash ended
-
-The ROM is never named here: the broker reads it from the game's own records (``flash_rules``).
+"""hermretro's own confirm dialog, asked every time, with no chat and no agent turn. Every action reads
+``hardware_enabled`` from its own RPC's profile; the broker does the rest (``backend/broker/page_flash.py``), and only
+this RPC reaches it, on the user-only socket. The ROM is never named here: the broker reads it from the game's own
+records (``flash_rules``).
 """
 
 from __future__ import annotations
@@ -24,7 +15,6 @@ ACTIONS = ("devices", "confirm", "flash", "status", "cancel", "check")
 
 
 def _broker(action: str, **fields) -> dict:
-    """The broker's answer to the page flash's ``action``, as an RPC answer."""
     try:
         client = host.ensure_broker()
         with client:

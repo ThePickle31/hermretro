@@ -1,10 +1,4 @@
-"""Which ROM the Games page's Install on Chromatic may put on a cartridge. Standard library only: the broker reads the
-game with it again before anything reaches a device.
-
-    advisory(root, state, artifacts, last_build)   ``{ok: True}`` or ``{ok: False, code}``, from the records and the
-                                       shelf alone: what the page enables, never what flashes
-    checked(root, last_build)          the ROM itself, read once and checked: ``{ok: True, relative, sha256,
-                                       sizeBytes, identity, version, commit}`` or ``{ok: False, code, error}``
+"""The broker reads the game with this again before anything reaches a device.
 
 The ROM always comes from the game's own records; nothing a page or a chat sends names one. ``advisory`` reads no
 file time and no source: a game of the user's own is enabled when its ROM is the one its last recorded build made of

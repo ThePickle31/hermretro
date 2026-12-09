@@ -1,10 +1,3 @@
-"""The user's game library: which projects hermretro has worked on, and their build state.
-
-Written by the broker whenever a conversation selects, creates, builds or previews a project, and
-read by the desktop page (RPC ``games``). One small JSON file plus title-screen thumbnails, in a
-per-user directory that survives restarts. Stdlib only and no Hermes imports: the broker loads it.
-"""
-
 from __future__ import annotations
 
 import fcntl
@@ -90,8 +83,7 @@ class RegistryError(OSError):
 
 
 class Registry:
-    """``<dir>/games.json`` plus ``<dir>/thumbs/<id>.png``. Safe across processes: every change is
-    a locked read-modify-write and the file is replaced atomically."""
+    """Safe across processes: every change is a locked read-modify-write and the file is replaced atomically."""
 
     def __init__(self, directory: Path):
         self.directory = Path(directory)
@@ -144,7 +136,6 @@ class Registry:
         return self if records == self.directory else Registry(records)
 
     def entry_for(self, root: str) -> dict | None:
-        """The record of the game at ``root`` (its last build and the rest), from the registry that holds it."""
         real = Path(os.path.realpath(root))
         holding = self._holding(real)
         return holding.get(game_id(real)) if holding is not None else None
@@ -235,8 +226,6 @@ class Registry:
             return project.identified_game(identifier, entry)
 
     def move(self, old_root: str, new_root: str) -> tuple[str, str] | None:
-        """Re-key the game at ``old_root`` to the folder it moved to, keeping its chat, session and builds.
-        ``(old id, new id)``, or None when the library has no such game."""
         old_id, real = game_id(old_root), Path(os.path.realpath(new_root))
         with self._locked():
             data = self.load()
@@ -284,8 +273,8 @@ class Registry:
             self._save(data)
 
     def remove(self, identifier: str) -> dict | None:
-        """Take the game ``identifier`` out of the library (Delete), with its presentations; its thumbnail goes too.
-        Returns the entry it had, or None when there was none. Safe to repeat."""
+        """Its presentations and thumbnail go too. Returns the entry it had, or None when there was none. Safe to
+        repeat."""
         with self._locked():
             data = self.load()
             entry = data["games"].pop(identifier, None)
@@ -302,7 +291,6 @@ class Registry:
         return entry if isinstance(entry, dict) else None
 
     def forget_game_chats(self, identifier: str) -> None:
-        """The game ``identifier`` lets go of every chat it had (``bindings.forget_game_chats``): Delete Source."""
         with self._locked():
             data = self.load()
             entry = data["games"].get(identifier)
@@ -311,7 +299,6 @@ class Registry:
                 self._save(data)
 
     def forget_builds(self, root: str) -> None:
-        """Drop the recorded build and playable copy of a game whose files were replaced (an update)."""
         identifier = game_id(os.path.realpath(root))
         with self._locked():
             data = self.load()
@@ -324,9 +311,6 @@ class Registry:
     def present(
         self, root: str, *, chat: dict | None = None, note: str | None = None, unfinished: dict | None = None
     ) -> dict | None:
-        """Record that the agent showed this game to the user (``chromatic_present_game``): the chat
-        that did it, when, the note for the user and, for a game shown before it passed its checks, ``unfinished``
-        (the user's request and what was not verified). The desktop reads it back via ``presentations``."""
         real = Path(os.path.realpath(root))
         if not real.is_dir() or self._holding(real) is not self:
             return None
@@ -395,15 +379,11 @@ class Registry:
         entry = self.load()["games"].get(identifier)
         return project.identified_game(identifier, entry) if isinstance(entry, dict) else None
 
-    # -- Build conversations -------------------------------------------------------
 
     def binding_for(self, profile: str | None, ids, *, snapshot: dict | None = None) -> tuple[str | None, dict | None]:
-        """``("game", entry)``, ``("pending", record)`` or ``(None, None)`` for a conversation (read from ``snapshot``
-        when given)."""
         return bindings.binding_for(self, profile, ids, snapshot)
 
     def build_start(self, stored: str, profile: str | None, name: str | None = None, plan: bool = False) -> dict:
-        """Record a conversation started on New Game (before its project exists)."""
         return bindings.build_start(self, stored, profile, name, plan, max_pending=MAX_PENDING)
 
     def build_cancel(self, stored: str, profile: str | None) -> bool:
@@ -421,7 +401,6 @@ class Registry:
         return bindings.unbind(self, identifier, stored, profile)
 
     def claim_pending(self, identifier: str, profile: str | None, ids) -> dict | None:
-        """Bind a game to the pending conversation among ``ids``, if there is one and the game is free."""
         return bindings.claim_pending(self, identifier, profile, ids)
 
     def note_alias(self, profile: str | None, conversation_id: str, session_id: str) -> None:
@@ -432,7 +411,6 @@ class Registry:
     def pending(self, profile: str | None = None, *, snapshot: dict | None = None) -> list[dict]:
         return bindings.pending(self, profile, snapshot=snapshot)
 
-    # -- broker hook ---------------------------------------------------------------
     def observe(
         self,
         tool: str,
@@ -533,7 +511,6 @@ class Registry:
             )
         return None
 
-    # -- what the page sees ---------------------------------------------------------
     def describe(self, entry: dict, *, identifier: str | None = None) -> dict | None:
         root = shelf.registered_root(entry)
         if root is None:
@@ -547,7 +524,6 @@ class Registry:
     def library_listing(
         self, *, snapshot: dict | None = None, summary: bool = False, catalog: bool = False
     ) -> tuple[list[dict], list[str]]:
-        """Describe the shelf and identify registered games whose projects cannot be read."""
         data = self.load() if snapshot is None else snapshot
         games = []
         unavailable = []

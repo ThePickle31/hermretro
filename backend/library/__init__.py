@@ -1,7 +1,4 @@
-"""The games library: the user's games (games.json), each game's card (game.json + cover.png), the Build
-binding between a game and its conversation, the Games/Build/Emulator page RPCs and the plugin's game tools.
-
-Front door: what other features may use. Standard library only (the broker imports it): rpcs.py, tools.py
+"""Front door: what other features may use. Standard library only (the broker imports it): rpcs.py, tools.py
 and hooks.py are never imported from here.
 """
 

@@ -1,12 +1,5 @@
-"""hermretro for Hermes: plugin registration.
-
-Registration is fast and offline. It starts no process, downloads nothing and touches no USB:
-the broker and engine workers start lazily on the first tool call. In the hermretro profile it also puts this
-release's SOUL in place of an unedited older one, and its compaction cap where the profile has none or an earlier
-release's.
-
-Every backend feature declares what it adds (backend/<feature>/rpcs.py, tools.py, hooks.py, prompt.py; see
-backend/hermes/declare.py); this file registers them in the order of backend/features.py.
+"""Registration is fast and offline. It starts no process, downloads nothing and touches no USB:
+the broker and engine workers start lazily on the first tool call.
 """
 
 from __future__ import annotations
@@ -60,7 +53,6 @@ def _register_agent(ctx, declared):
         )
     for name, path in declared.skills:
         ctx.register_skill(name, path)
-    # Each hook once, at its first declaration's place; several features' callbacks are chained in order.
     for name in declared.hook_names():
         ctx.register_hook(name, declared.hook(name, ctx))
     register_section = getattr(ctx, "register_system_prompt_section", None)

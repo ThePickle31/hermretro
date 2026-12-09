@@ -1,7 +1,4 @@
-"""A game's categories: ``game.json``'s ``genres``, 1 to MAX_GENRES of GENRES, which the agent picks for the game and
-the user may choose instead. Standard library only.
-
-The user's choice is kept: a card with ``genresByUser`` true has its ``genres`` changed only by an update that says
+"""The user's choice is kept: a card with ``genresByUser`` true has its ``genres`` changed only by an update that says
 the user named them again (``choice_problem``).
 """
 
@@ -64,7 +61,6 @@ def counts(value) -> bool:
 
 
 def choice_problem(stored: dict, fields: dict, from_user) -> dict | None:
-    """Why an update may not set the card's categories as asked (``{code, problems}``), or None."""
     if from_user is None:
         if "genres" in fields and stored.get("genresByUser") is True:
             return {

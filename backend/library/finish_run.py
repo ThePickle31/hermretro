@@ -31,7 +31,6 @@ ELSEWHERE = (
 
 
 def read_manifest(folder: Path) -> dict | None:
-    """A recording folder's ``recording.json``, None when the folder holds none."""
     path = folder / MANIFEST
     try:
         if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_MANIFEST_BYTES:
@@ -118,7 +117,6 @@ def find_recording(root: Path, value: str, field: str = "finishRun") -> tuple[Pa
 
 
 def current_rom(root: Path, field: str = "finishRun") -> tuple[Path | None, str | None, str | None]:
-    """The game's ROM as it is now: ``(its path, its SHA-256, None)``, or ``(None, None, why there is none)``."""
     game = _game_rom(root) or _legacy_rom(root)
     if game is None:
         return None, None, f"{field}: this game has no ROM in build/ to check the recording against."
@@ -129,7 +127,6 @@ def current_rom(root: Path, field: str = "finishRun") -> tuple[Path | None, str 
 
 
 def played_rom(manifest: dict) -> str | None:
-    """The SHA-256 of the ROM a recording played, from its recording.json."""
     return manifest["rom"].get("sha256") if isinstance(manifest.get("rom"), dict) else None
 
 

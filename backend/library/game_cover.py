@@ -1,5 +1,3 @@
-"""The game card's cover: paths, standard-library PNG decoding, validation and the desktop data URL."""
-
 from __future__ import annotations
 
 import base64
@@ -184,7 +182,6 @@ def _read_cover(path: Path, size: int) -> tuple[dict, bytes]:
 
 
 def png_size(data: bytes) -> tuple[int, int] | None:
-    """A PNG's width and height from its header, without decoding it; None when it has no such header."""
     if len(data) < 33 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[8:16] != b"\x00\x00\x00\x0dIHDR":
         return None
     return struct.unpack(">II", data[16:24])
@@ -261,8 +258,6 @@ def _copy_problem(name: str) -> str:
 
 
 def _cover(root: Path, strict: bool) -> dict | None:
-    """``check_cover`` of the project's cover (None when there is no cover file); ``strict`` also refuses one
-    copied unchanged from the game's assets."""
     if not strict:
         cover = _display_cover(root, _cached_cover_result)
         return dict(cover) if cover is not None else None
@@ -322,5 +317,4 @@ def _display_cover(root: Path, read, *, required: bool = False):
 
 
 def cover_data_url(root: Path, *, required: bool = False) -> str | None:
-    """The cover as a data URL when it is valid for the shelf."""
     return _display_cover(root, _cached_display_cover, required=required)

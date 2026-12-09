@@ -1,25 +1,7 @@
-"""The chats a Delete deletes: every chat the library ever bound to the game, and nothing not proven its own.
-
-    reviewed(data, identifier, home_of)   the game's conversations as Hermes would delete them: {chats, kept, busy}
-    delete(chats)                         delete them, one conversation at a time: (deleted ids, ids left)
-
-**Which.** The game's current binding (``storedId`` and its aliases) and its former ones (``formerSessions``), each in
-its binding's profile. Left out: an id that is the current or a former binding of another game, or a pending New Game
-chat; the chat link (cleared by the caller, never deleted: an unbound game can record a general chat). Forks and other
-chats are left alone.
-
-**As Hermes deletes them.** Each id's footprint comes from Hermes's own reader (``api.chat_footprints``: the rows its
-delete takes, segments, compression chain both ways and delegates); ids whose footprints overlap are one
-conversation. A conversation whose footprint reaches an id left out above is kept whole (``kept``): deleting it would
-delete another game's chat. A conversation is busy while any of its rows has what Hermes's idle rule refuses; a store
-that cannot be read makes all of them busy.
-
-**Deleting.** One conversation at a time, each row by its exact id (``api.delete_chat``, Hermes's own CLI): just
-before, the footprint of its ids is read again, and only when it is still within what was reviewed. A row already
-gone counts as deleted, so Hermes never matches an id by prefix. What Hermes refuses (a turn started since) is left,
-and the others go on.
-
-Gateway side: reads Hermes only through ``backend.hermes.api``.
+"""A conversation whose footprint reaches an id that is not the game's (another game's binding, a pending New Game
+chat) is kept whole (``kept``): deleting it would delete another game's chat. Just before each conversation is deleted,
+the footprint of its ids is read again, and only when it is still within what was reviewed does it go. A row already
+gone counts as deleted, so Hermes never matches an id by prefix.
 """
 
 from __future__ import annotations
@@ -44,7 +26,6 @@ def _bindings(entry) -> list[dict]:
 
 
 def _others(data: dict, identifier: str) -> set[str]:
-    """Every id another game is or was bound to, and every pending New Game chat's."""
     found: set[str] = set()
     for other, entry in data["games"].items():
         if other != identifier:
@@ -56,7 +37,6 @@ def _others(data: dict, identifier: str) -> set[str]:
 
 
 def _wanted(data: dict, identifier: str, home_of) -> dict[Path, set[str]]:
-    """``{profile home: ids}`` of the game's own bindings, those of other games and pending chats left out."""
     others = _others(data, identifier)
     wanted: dict[Path, set[str]] = {}
     for binding in _bindings(data["games"].get(identifier)):
@@ -67,10 +47,9 @@ def _wanted(data: dict, identifier: str, home_of) -> dict[Path, set[str]]:
 
 
 def reviewed(data: dict, identifier: str, home_of) -> dict:
-    """The game ``identifier``'s conversations in the registry snapshot ``data``: ``{chats, kept, busy}``.
-    ``chats`` and ``kept`` are lists of ``{profile, ids, targets}`` (``ids`` the bound ids it holds, ``targets`` every
-    row Hermes deletes with them, sorted), ``busy`` whether any of ``chats`` has unfinished work or could not be read.
-    ``home_of(profile)`` is the profile home of a binding's profile identity."""
+    """``chats`` and ``kept`` are lists of ``{profile, ids, targets}`` (``ids`` the bound ids it holds, ``targets``
+    every row Hermes deletes with them, sorted). ``home_of(profile)`` is the profile home of a binding's profile
+    identity."""
     others = _others(data, identifier)
     chats, kept, busy = [], [], False
     for home, ids in sorted(_wanted(data, identifier, home_of).items()):
@@ -90,8 +69,7 @@ def reviewed(data: dict, identifier: str, home_of) -> dict:
 
 
 def _conversations(found: dict) -> list[dict]:
-    """The ids of ``found`` (``api.chat_footprints``) joined into conversations: ids whose targets overlap are one.
-    An absent id is a conversation of nothing (it counts as deleted)."""
+    """An absent id is a conversation of nothing (it counts as deleted)."""
     groups: list[dict] = []
     for identifier, footprint in sorted(found.items()):
         targets = set(footprint.get("targets") or [])
@@ -109,8 +87,6 @@ def _conversations(found: dict) -> list[dict]:
 
 
 def delete(chats: list[dict]) -> tuple[list[str], list[str]]:
-    """Delete each conversation of ``chats`` (``reviewed``'s) by its exact rows: ``(the ids now gone, the ids
-    left)``."""
     deleted, left = [], []
     for chat in chats:
         gone, stayed = _delete_one(Path(chat["profile"]), set(chat["ids"]), set(chat["targets"]))

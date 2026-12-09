@@ -1,8 +1,3 @@
-"""The library's Hermes hooks: a game's Build conversation is told which game it works on (``pre_llm_call``,
-ephemeral context every turn), and Hermes's file tools write into a library game's folder only from that game's own
-conversation and never into its ``.hermretro/`` (``pre_tool_call``). A terminal command is not parsed, so a shell
-command can still write there: this guards the file tools, not the shell."""
-
 from __future__ import annotations
 
 import stat
@@ -15,9 +10,6 @@ from . import file_guard
 
 @hook("pre_tool_call")
 def guard_game_record(tool_name=None, args=None, conversation_id=None, session_id=None, **_kwargs):
-    """``pre_tool_call``: refuse a file-tool write into a game's ``.hermretro/`` (its id and publish record), into a
-    library game's folder from any chat but that game's own conversation, or into a game without its source
-    (``file_guard``)."""
     if tool_name not in file_guard.FILE_WRITE_TOOLS or not isinstance(args, dict):
         return None
     ids = [str(value) for value in (conversation_id, session_id) if value]
@@ -27,7 +19,6 @@ def guard_game_record(tool_name=None, args=None, conversation_id=None, session_i
 
 @hook("pre_llm_call")
 def build_context(session_id=None, is_first_turn=False, **_kwargs):
-    """``pre_llm_call``: tell a game's Build conversation which game it is (ephemeral, per turn)."""
     if not isinstance(session_id, str) or not session_id:
         return None
     try:
