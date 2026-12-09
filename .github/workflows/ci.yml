@@ -32,9 +32,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The oldest Hermes this plugin supports (plugin.yaml requires_hermes), v0.23.3. Its install scanner and
+  # The oldest Hermes this plugin supports (plugin.yaml requires_hermes), v1.0.0. Its install scanner and
   # validator decide whether users can install a commit.
-  HERMES_REF: caafe5389ae585ef77387a962aee05b1bcf17029
+  HERMES_REF: 2e0157dd930767521e3f9ed1a7f61a7b59a0576d
 
 jobs:
   gate:
@@ -129,31 +129,31 @@ jobs:
       - name: python tools/check.py bundle lint page
         run: python tools/check.py bundle lint page --strict
 
-  # The install scan, with the scanner of the oldest supported Hermes. A job of its own: the checks above run the
+  # The install scan, with the scanner of the oldest supported Hermes, in that Hermes's own Python. A job of its own: the checks above run the
   # change's own tests, which must not be able to reach the scanner's checkout or the tree it reads.
   scan:
     name: Install scan
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Fetch Hermes's install scanner
-        run: |
-          set -euo pipefail
-          git init -q "$RUNNER_TEMP/hermes"
-          git -C "$RUNNER_TEMP/hermes" fetch -q --depth=1 https://github.com/NousResearch/hermes-agent.git "$HERMES_REF"
-          git -C "$RUNNER_TEMP/hermes" checkout -q --detach FETCH_HEAD
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - uses: ./.github/actions/hermes
+        with:
+          ref: ${{ env.HERMES_REF }}
+      # With Hermes's own Python: the scanner imports what Hermes installs (its YAML reader), not only the standard library.
       - name: python tools/check.py scan
-        run: python3 tools/check.py scan --strict --hermes-source "$RUNNER_TEMP/hermes"
-      # The unit tests have no Hermes, so they skip this test of the toolsets Hermes leaves the studio profile.
+        run: '"$HERMES_RUNTIME_PY" tools/check.py scan --strict --hermes-source "$HERMES_SOURCE"'
+      # The unit tests have no Hermes, so they skip this test of the toolsets Hermes leaves the studio profile. The
+      # first line keeps the test from passing by skipping.
       - name: python -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves
-        env:
-          HERMES_SOURCE: ${{ runner.temp }}/hermes
         run: |
-          test -f "$HERMES_SOURCE/toolsets.py" || { echo "FIX: Hermes has no toolsets.py: point hermes_toolsets() in tests/backend/setup/test_disabled_toolsets.py at where its toolsets are now"; exit 1; }
-          python3 -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves || { echo "FIX: a failed assertion: bring DISABLED_TOOLSETS in backend/setup/studio_settings.py in line with the toolsets of Hermes at HERMES_REF; an error before any assertion: hermes_toolsets() in the test can not load this Hermes's toolsets.py (testing.md says what it needs)"; exit 1; }
+          "$HERMES_RUNTIME_PY" -I -c 'import hermes_cli' || { echo "FIX: this Python does not import Hermes, so the test would not read its toolsets: see what .github/actions/hermes built"; exit 1; }
+          "$HERMES_RUNTIME_PY" -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves || { echo "FIX: a failed assertion: bring DISABLED_TOOLSETS in backend/setup/studio_settings.py in line with the toolsets of Hermes at HERMES_REF; an error before any assertion: the test can not import this Hermes's toolsets (testing.md says what it needs)"; exit 1; }
 
   # The Hermes checks run as parallel jobs, each with its own Hermes: validate, the clean install, the update from
   # the newest release, and on a pull request the update from its dev base.

@@ -33,7 +33,7 @@ export function playableUpdate(game, player) {
 function playerFailure(game, player) {
   if (player?.isError) {
     return describeRequestError(player.error).notLoaded
-      ? 'This profile is running an older copy of the hermretro backend. Reload the plugin (Capabilities › Plugins, switch it off and on) and press Refresh.'
+      ? 'This profile is running an older copy of the hermretro backend. Reload the plugin (Hermes Market › Plugins, switch it off and on) and press Refresh.'
       : studioError(player.error, 'run the player')
   }
 

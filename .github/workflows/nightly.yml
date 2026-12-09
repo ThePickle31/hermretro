@@ -102,11 +102,9 @@ jobs:
       # The toolsets Hermes main leaves the studio profile, imported by its own Python (ci.yml's scan job runs the
       # same test at the oldest supported Hermes). The first line keeps the test from passing by skipping.
       - name: python -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves
-        env:
-          HERMES_SOURCE: ""  # the test would load the checkout's toolsets.py alone; here Hermes's Python imports them
         run: |
           "$HERMES_RUNTIME_PY" -I -c 'import hermes_cli' || { echo "FIX: this Python does not import Hermes, so the test would not read its toolsets: see what .github/actions/hermes built"; exit 1; }
-          "$HERMES_RUNTIME_PY" -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves || { echo "FIX: a failed assertion: bring DISABLED_TOOLSETS in backend/setup/studio_settings.py in line with the toolsets of Hermes main; an error before any assertion: hermes_toolsets() in the test can not import this Hermes's toolsets (testing.md says what it needs)"; exit 1; }
+          "$HERMES_RUNTIME_PY" -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves || { echo "FIX: a failed assertion: bring DISABLED_TOOLSETS in backend/setup/studio_settings.py in line with the toolsets of Hermes main; an error before any assertion: the test can not import this Hermes's toolsets (testing.md says what it needs)"; exit 1; }
       - name: python tools/ci/clean_install_check.py
         run: python3 tools/ci/clean_install_check.py --hermes-python "$HERMES_RUNTIME_PY"
       - name: python tools/ci/clean_install_check.py --update-from

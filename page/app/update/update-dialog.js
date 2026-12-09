@@ -41,7 +41,7 @@ const p = (text, key = 'p') => jsx('p', { className: 'cs-upd-text', children: te
 /** [head, ...rest] for each phase. */
 function content(update, close) {
   const versions = { from: update.version, to: update.latest }
-  const plugins = jsx(Button, { onClick: update.openPlugins, size: 'sm', variant: 'link', children: 'Open Capabilities → Plugins' }, 'plugins')
+  const plugins = jsx(Button, { onClick: update.openPlugins, size: 'sm', variant: 'link', children: 'Open Hermes Market → Plugins' }, 'plugins')
 
   switch (update.phase) {
     case 'updating':

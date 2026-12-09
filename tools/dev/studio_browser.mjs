@@ -23,7 +23,7 @@ const STATE = path.join(sandbox, 'browser-state.json')
 const SHOTS = path.join(sandbox, 'shots')
 const ROUTE = '#/hermretro'
 const VIEWPORT = { width: 1440, height: 900 }
-// Hermes ships a package's desktop half switched off until the user turns it on (Capabilities > Plugins); this is
+// Hermes ships a package's desktop half switched off until the user turns it on (Hermes Market > Plugins); this is
 // that choice, made for the sandbox's page.
 const DECISIONS = 'hermes.desktop.pluginDecisions.v2'
 const errors = []

@@ -1,7 +1,7 @@
 import { useMaintenance } from './maintenance.js'
 // The update state every page shares (shell.pluginUpdate): whether a newer hermretro is out and what it changes, the
 // corner card that says so once per version, the dialog's progress, and how the last update went (told by the page
-// that loads after it). An update made outside this page (a terminal, Capabilities > Plugins) is loaded by itself.
+// that loads after it). An update made outside this page (a terminal, Hermes Market > Plugins) is loaded by itself.
 import { host, useEffect, useQuery, useQueryClient, useRef, useState } from '#sdk'
 import { LINKS } from '#shared/ui/links.js'
 import { callBackend } from '#app/backend.js'

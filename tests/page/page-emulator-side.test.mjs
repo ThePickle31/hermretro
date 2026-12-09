@@ -70,11 +70,11 @@ await runScenario(async helpers => {
   check('build completion opens NOTHING (nor failed presents or other tools)', () => { assert.equal(scenario.workspaces.length, 0); assert.ok(pageFrame()) })
   await finish('rt-comet', 'chromatic_present_game', presented('aaa111aaa111', 'Comet Drift', 'Try the double jump on the second ledge.', 101))
   const tabs = () => scenario.workspaces.filter(tab => !tab.closed)
-  check('chromatic_present_game opens one tab docked right of the chat, titled after the game', () => {
+  check('chromatic_present_game opens one tab docked right of the chat (the classic layout), titled after the game', () => {
     assert.equal(scenario.workspaces.length, 1)
     const [tab] = scenario.workspaces
     assert.equal(tab.id, 'hermretro.emulator.aaa111aaa111'); assert.equal(tab.options.title, 'Emulator · Comet Drift')
-    assert.deepEqual(tab.options.dock, { pane: 'workspace', pos: 'right' }); assert.equal(typeof tab.options.render, 'function')
+    assert.deepEqual(tab.options.dock, { pane: 'workspace', pos: 'right' }); assert.equal(tab.options.surface, undefined); assert.equal(typeof tab.options.render, 'function')
   })
   const side = await mount({ render: scenario.workspaces[0].options.render })
   const sideFrame = () => side.node.querySelector('.cs-rp-stage iframe')

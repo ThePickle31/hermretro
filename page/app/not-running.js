@@ -7,7 +7,7 @@ import { Lede } from '#shared/ui/text.js'
 import { Working } from '#shared/ui/working.js'
 
 /** Shown instead of the setup steps while the plugin's backend cannot be reached. Normally
- *  never seen: switching the plugin on in Capabilities turns on the page and the backend. */
+ *  never seen: switching the plugin on in Hermes Market turns on the page and the backend. */
 export function NotRunning({ backend, status, gateway, onRefresh, refreshing }) {
   // Looks through the profiles again and forgets the one in use: the way out of a profile that keeps failing.
   const refresh = jsx('div', {
@@ -51,7 +51,7 @@ export function NotRunning({ backend, status, gateway, onRefresh, refreshing }) 
       children: [
         jsx(Lede, {
           children:
-            'This page is visible, but the part of the plugin that does the work is off. Switch hermretro on in Capabilities → Plugins for the profile you want to use it in. This page continues by itself once it is on.'
+            'This page is visible, but the part of the plugin that does the work is off. Switch hermretro on in Hermes Market → Plugins for the profile you want to use it in. This page continues by itself once it is on.'
         }),
         jsx('div', {
           className: 'cs-actions',
@@ -59,7 +59,7 @@ export function NotRunning({ backend, status, gateway, onRefresh, refreshing }) 
             onClick: () => host.navigate(PLUGINS_HREF),
             size: 'sm',
             variant: 'default',
-            children: [jsx(Codicon, { name: 'extensions', size: 14 }), 'Open Capabilities → Plugins']
+            children: [jsx(Codicon, { name: 'extensions', size: 14 }), 'Open Hermes Market → Plugins']
           })
         }),
         jsxs('div', {

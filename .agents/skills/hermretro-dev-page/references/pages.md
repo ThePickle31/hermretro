@@ -28,7 +28,7 @@ which runs the update: Hermes's
 `plugins.manage update` in that profile (a caution scan or a widened plugin is shown and needs "Install anyway"; a
 dangerous verdict is never offered), then the `studio_profile` RPC there, then `plugins.manage toggle` off and on in
 the hermretro profile (Hermes reloads only the profile that ran the update), then the app's
-`hermesDesktop.reconcileDesktopPlugins` (the call Capabilities > Plugins makes; not in the plugin SDK, used only when
+`hermesDesktop.reconcileDesktopPlugins` (the call Hermes Market > Plugins makes; not in the plugin SDK, used only when
 present) so the app copies and reloads the new page. A storage marker (`update`, with the version it came `from`)
 makes the reloaded page open the dialog on the new version and what the releases it brought changed. No update while
 something is being built: while a chat in the hermretro profile has a turn under way (`session.active_list` there:
@@ -44,7 +44,7 @@ failed profile-settings step leaves it unfinished. Each yes given to Hermes (cau
 widened plugin) is kept for the next try. An update Hermes installed whose later steps failed is remembered
 (`updatePending`) and shown as "Finish update", which runs the remaining steps even though Hermes then answers
 "unchanged"; it never says "nothing was changed". An update made outside the page (status `restart_needed`: a
-terminal, Capabilities > Plugins) is loaded by itself, once per update, as soon as nothing is being built (a build the live check finds is
+terminal, Hermes Market > Plugins) is loaded by itself, once per update, as soon as nothing is being built (a build the live check finds is
 retried only on a newer check): the same steps from `studio_profile` on, shown by the chip; the marker is written only
 once Hermes runs the new code; a linked checkout is left to the dev loop.
 
@@ -82,7 +82,7 @@ The shell reads the passive first-run record before opening any page. The welcom
 ### Emulator
 
 - ModRetro's **real player** in a `SandboxedFrame`, served by the backend (`player.md`, the `player` RPC), always. It plays only the game picked with Play on the Games page (remembered across visits in `ctx.storage` `emulatorGame`, `page/app/studio-page.js`); a game a chat builds or presents never loads here by itself (presentations open in the tab beside the chat). A picked game waits for a successful library answer, and one no longer in the library is forgotten (a new game later made in its folder has the same id). With none picked it loads the **demo cartridge** (Hello Color; no chip or extra button for it, and no Install). Tests: `tests/page/page-emulator-pick.test.mjs`.
-- A failed or missing `player` RPC shows a compact notice with the reason and Refresh above an empty device area (for -32601: reload the plugin, Capabilities › Plugins).
+- A failed or missing `player` RPC shows a compact notice with the reason and Refresh above an empty device area (for -32601: reload the plugin, Hermes Market › Plugins).
 - Above it a thin bar with only the player's controls: keyboard-focus indicator, Install, Ask Hermes, Captures drawer, Full screen (no game tabs: Play on the Games shelf picks the game).
 - Below 700 px of page width the bar stops wrapping, and below 560 px its buttons keep only their icons, each with a tooltip; the header likewise stays one row (tighter segments, the update chip's dot only, and below 600 px no wordmark).
 - "Hermes rebuilt <game> · Load the new build" banner when the game's web ROM (`web.sha256`) changed after the frame loaded.

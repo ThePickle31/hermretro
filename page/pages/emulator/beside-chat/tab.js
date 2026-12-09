@@ -27,7 +27,9 @@ export function openSideEmulator(ctx, game) {
 
   try {
     const close = host.openWorkspace(key, {
-      dock: { pane: 'workspace', pos: 'right' },
+      ...(document.documentElement.dataset.shell === 'portal'
+        ? { surface: 'tool-panel', tabLead: () => jsx(Codicon, { name: 'play', size: 13 }) }
+        : { dock: { pane: 'workspace', pos: 'right' } }),
       minWidth: '22rem',
       title: `Emulator · ${game.title}`,
       render: () => jsx(SideEmulator, { ctx, initialGame: game, paneId: `plugin-workspace:${key}` }),

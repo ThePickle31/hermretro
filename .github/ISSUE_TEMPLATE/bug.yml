@@ -31,7 +31,7 @@ body:
     id: versions
     attributes:
       label: Versions
-      description: hermretro version (Capabilities > Plugins) and Hermes version (`hermes --version`).
+      description: hermretro version (Hermes Market > Plugins) and Hermes version (`hermes --version`).
     validations:
       required: true
   - type: textarea

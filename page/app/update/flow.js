@@ -1,4 +1,4 @@
-// Updating hermretro from its own page: Hermes's update (the same one as Capabilities > Plugins), then what Hermes
+// Updating hermretro from its own page: Hermes's update (the same one as Hermes Market > Plugins), then what Hermes
 // does not do by itself for us: reload the plugin in the hermretro profile (it only links the installed copy, and
 // Hermes reloads only the profile that ran the update), refresh that profile's settings, and refresh this page.
 // No React here, so the steps can be tested on their own.
@@ -121,7 +121,7 @@ export function pluginRow(list) {
   return rows.find(row => row?.name === ID || row?.key === ID) ?? null
 }
 
-/** The page's copy of itself is refreshed only by the app: the same call Capabilities > Plugins makes after an
+/** The page's copy of itself is refreshed only by the app: the same call Hermes Market > Plugins makes after an
  *  update. Not part of the plugin SDK, so it is used only when the app has it; false when it does not. */
 export async function refreshDesktopHalf() {
   const reconcile = globalThis.window?.hermesDesktop?.reconcileDesktopPlugins
@@ -366,7 +366,7 @@ export async function runUpdate({
   return { kind: 'updated', restart, pageRefreshed: await refreshDesktopHalf() }
 }
 
-/** Load files already on disk (an update made outside this page: a terminal, Capabilities > Plugins, git) into
+/** Load files already on disk (an update made outside this page: a terminal, Hermes Market > Plugins, git) into
  *  `studio` without updating: the same steps as the end of runUpdate, refused while something is being built.
  *  Resolves to `{ kind: 'reloaded', pageRefreshed }`, `{ kind: 'restart' }` (only a restart of Hermes loads it),
  *  `{ kind: 'busy', chats }` or `{ kind: 'failed', error }`; never throws. `loadedNow()` is called once Hermes runs the

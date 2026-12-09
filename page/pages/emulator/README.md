@@ -7,7 +7,7 @@ the captures strip there (`Captures` in `emulator-bar.js`, shown while the bar's
 every 5 s) lists the `captures` RPC (`backend/library/rpcs.py`, which reads `list_captures` in
 `backend/player/captures.py`: the game's `captures/` folder, newest first by `createdAt`);
 the descriptor adds the row under it (`beside-chat/row.js`). `beside-chat/` is the emulator tab beside the chat that opens when
-the agent presents a game. The nav segment carries a live dot while a game is loaded elsewhere (`Badge`).
+the agent presents a game: a tab of the tool panel in Hermes's new layout, a column of its own in the classic one. The nav segment carries a live dot while a game is loaded elsewhere (`Badge`).
 Padding `flush`, no footer.
 
 **Tabs:** none.
