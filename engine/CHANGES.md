@@ -18,6 +18,16 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.78
+
+- scripts/emulator_worker.py, src/emulator/, src/recording/, src/tool-domains/emulator.js, src/world/, src/device/,
+  src/build/, src/project/, src/authoring/game-scripts.js, src/graphics/contact-sheet.js,
+  src/preview/web-preview-captures.js, docs/recorded-playtesting.md, assets/devices/ (removed): code no tool reaches is
+  removed: the step, input, screenshot, timeline, capture-timeline and recent-frames worker methods and their service
+  halves, the worker's pause clock (it never ran) and recent-frames buffer, readRecording's review options, and unused
+  names, parameters and device artwork. recentFrameCount is ignored: emulator_run and emulator_replay still accept it,
+  and a recording that kept it still reads and replays
+
 ## 2.0.77
 
 - scripts/emulator_worker.py, src/debug/, src/emulator/, src/tool-domains/: emulator_reach, the goal-check search and
