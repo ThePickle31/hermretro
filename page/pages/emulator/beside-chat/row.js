@@ -2,6 +2,18 @@
 import { Button, Codicon, host, jsx, jsxs } from '#sdk'
 import { openSideEmulator } from './tab.js'
 
+/** Hermes's new layout shows the tab only beside a chat: back to the one the user was in, else a new one. */
+function showChat() {
+  const stored = host.state?.focusedStoredSessionId?.get()
+  const profile = host.state?.focusedSessionProfile?.get()
+
+  if (stored && typeof host.openSession === 'function') {
+    void host.openSession(stored, profile ? { profile } : {}).catch(() => host.navigate('/'))
+  } else {
+    host.navigate('/')
+  }
+}
+
 /** Under the Emulator page's player: the user's own way to move the game beside the chat. */
 export function SideEmulatorRow({ ctx, game, canMovePlayer }) {
   const canOpen = typeof host.openWorkspace === 'function'
@@ -14,9 +26,8 @@ export function SideEmulatorRow({ ctx, game, canMovePlayer }) {
       canOpen && game
         ? jsxs(Button, {
             onClick: () => {
-              // Hermes's new layout shows the tab only beside a chat.
               if (canMovePlayer() && openSideEmulator(ctx, game) && document.documentElement.dataset.shell === 'portal') {
-                host.navigate('/')
+                showChat()
               }
             },
             size: 'sm',

@@ -61,10 +61,10 @@ export function openSideEmulator(ctx, game) {
   }
 }
 
-/** Whether the tab's own box is laid out: Hermes keeps a tool-panel tab mounted but undisplayed off a chat, which its
- *  pane visibility does not say. */
+/** Whether the tab's own box is laid out, once measured: Hermes keeps a tool-panel tab mounted but undisplayed off a
+ *  chat, which its pane visibility does not say. */
 function useOnScreen(ref) {
-  const [onScreen, setOnScreen] = useState(true)
+  const [onScreen, setOnScreen] = useState(typeof ResizeObserver !== 'function')
 
   useEffect(() => {
     if (typeof ResizeObserver !== 'function') {
