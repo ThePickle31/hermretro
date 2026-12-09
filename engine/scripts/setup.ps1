@@ -629,7 +629,7 @@ try {
     $gbSetupOptions = Read-GbSetupArguments $gbSetupOriginalArguments
     $script:gbSetupJson = $gbSetupOptions.Json
     if ($gbSetupOptions.Help) { Write-GbSetupHelp; exit 0 }
-    if ($env:OS -cne 'Windows_NT') { throw 'This launcher supports Windows x64. Use scripts/setup.sh on macOS/Linux.' }
+    if ($env:OS -cne 'Windows_NT') { throw 'This launcher supports Windows x64. Use scripts/setup.mjs with Node 22 or newer on macOS/Linux.' }
     $gbSetupArchitecture = $env:PROCESSOR_ARCHITECTURE
     if (-not [string]::IsNullOrWhiteSpace($env:PROCESSOR_ARCHITEW6432)) { $gbSetupArchitecture = $env:PROCESSOR_ARCHITEW6432 }
     if ($gbSetupArchitecture -ine 'AMD64' -or -not [Environment]::Is64BitOperatingSystem) {

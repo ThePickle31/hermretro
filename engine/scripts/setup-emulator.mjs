@@ -2,7 +2,6 @@
 
 import { spawnSync as defaultSpawnSync } from "node:child_process";
 import { accessSync, constants, lstatSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,7 +20,7 @@ const UNSAFE_EXACT_VARIABLES = new Set([
 const SETUP_USAGE =
   "Usage: node scripts/setup-emulator.mjs [--dry-run] [--help]\n" +
   "Legacy developer setup for the optional PyBoy environment. --dry-run prints an unverified plan without running tools.\n" +
-  "For installed plugins, use the packaged setup.mjs (or setup.sh/setup.ps1) entrypoint and an external dependency root.";
+  "For installed plugins, use the packaged setup.mjs (or setup.ps1) entrypoint and an external dependency root.";
 
 export function parseEmulatorSetupArguments(arguments_) {
   const selected = { dryRun: false, help: false };
@@ -248,11 +247,13 @@ export function setupEmulator(options = {}) {
     writeTo(options.stdout ?? process.stdout, SETUP_USAGE);
     return { help: true, installed: false };
   }
-  if (selected.dryRun) return emulatorSetupPlan(options);
   const platform = options.platform ?? process.platform;
   if (platform !== "win32") {
-    throw new Error("Native Node emulator setup is only supported on Windows; use runSetupEmulator on Unix.");
+    throw new Error(
+      "This installer supports Windows only; on macOS and Linux, run node scripts/setup.mjs plan --components emulator with Node 22 or newer.",
+    );
   }
+  if (selected.dryRun) return emulatorSetupPlan(options);
   const architecture = options.arch ?? process.arch;
   if (architecture !== "x64") {
     throw new Error(`The native Windows PyBoy environment currently requires x64; received ${architecture}.`);
@@ -420,44 +421,9 @@ export function setupEmulator(options = {}) {
   };
 }
 
-/** Preserve the existing Unix bootstrap while exposing one portable npm entrypoint. */
-export function runSetupEmulator(options = {}) {
-  const arguments_ = options.argv ?? process.argv.slice(2);
-  const selected = parseEmulatorSetupArguments(arguments_);
-  if (selected.help) {
-    writeTo(options.stdout ?? process.stdout, SETUP_USAGE);
-    return 0;
-  }
-  if (selected.dryRun) {
-    emulatorSetupPlan(options);
-    return 0;
-  }
-  const platform = options.platform ?? process.platform;
-  if (platform === "win32") {
-    setupEmulator({ ...options, argv: arguments_ });
-    return 0;
-  }
-
-  const scriptDirectory = path.resolve(options.scriptDirectory ?? DEFAULT_SCRIPT_DIRECTORY);
-  const scriptPath = path.join(scriptDirectory, "setup-emulator.sh");
-  const spawn = options.spawnSync ?? defaultSpawnSync;
-  const result = spawn(scriptPath, arguments_, {
-    cwd: options.cwd ?? process.cwd(),
-    env: options.environment ?? process.env,
-    stdio: options.stdio ?? "inherit",
-    shell: false,
-    windowsHide: true,
-  });
-  if (result.error) {
-    throw new Error(`Unable to launch the existing Unix emulator setup: ${result.error.message}`);
-  }
-  if (result.signal != null) return 128 + (os.constants.signals[result.signal] ?? 0);
-  return result.status ?? 1;
-}
-
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    process.exitCode = runSetupEmulator();
+    setupEmulator({ argv: process.argv.slice(2) });
   } catch (error) {
     process.stderr.write(`Emulator setup failed: ${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 1;
