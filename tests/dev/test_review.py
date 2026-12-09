@@ -487,7 +487,3 @@ class Fill(unittest.TestCase):
         self.assertEqual(review.fill("a {{x}} b", {"x": "{{y}}"}), "a {{y}} b")
         with self.assertRaises(review.ReviewError):
             review.fill("{{missing}}", {})
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -6,13 +6,9 @@ Run alone: python -m unittest tests.backend.library.test_install_keep_both_trans
 """
 
 import os
-import sys
 import time
-import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.assets import fence, versions
 from backend.hermes import host
@@ -160,7 +156,3 @@ class Transfers(SwapCase):
         self.assertTrue((Path(failure.details["kept"]) / "incoming" / "game.json").is_file())  # the other version
         self.assertEqual(layout.game_identity(self.root), "ab" * 16)  # the old place is the edited copy's
         self.assertEqual(self.builds(self.old_id), ["3000", "2000", "1000"])
-
-
-if __name__ == "__main__":
-    unittest.main()

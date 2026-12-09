@@ -222,7 +222,3 @@ class PluginRpcTest(unittest.TestCase):
         ):
             with self.assertRaisesRegex(local_hermes.GatewayError, said):
                 self.answer(stdout)
-
-
-if __name__ == "__main__":
-    unittest.main()

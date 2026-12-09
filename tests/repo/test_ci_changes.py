@@ -111,7 +111,3 @@ class Changes(unittest.TestCase):
         self.assertNotEqual(done.returncode, 0)
         self.assertEqual(done.stdout, "", "nothing for $GITHUB_OUTPUT")
         self.assertIn("FIX:", done.stderr)
-
-
-if __name__ == "__main__":
-    unittest.main()

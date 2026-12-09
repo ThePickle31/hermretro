@@ -4,13 +4,10 @@ why the game goes out unfinished; chromatic_rom_build's result names the checks 
 
 import json
 import os
-import sys
 import time
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host
 from backend.hermes import results
@@ -416,7 +413,3 @@ class LastBuild(unittest.TestCase):
         record_build(self.root)
         entry = self.registry.get(library.game_id(self.root))
         self.assertIsNone(pipeline.rom_state(self.root, entry["lastBuild"])["problem"])
-
-
-if __name__ == "__main__":
-    unittest.main()

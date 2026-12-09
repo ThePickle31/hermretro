@@ -55,7 +55,3 @@ class HermesApiCheck(unittest.TestCase):
         self.assertIn("this Hermes lacks: hermes_cli.config.load_config_readonly", err)
         with mock.patch.object(hermes_api, "missing", return_value=[]):
             self.assertEqual(run(importer({}))[0], 0)
-
-
-if __name__ == "__main__":
-    unittest.main()

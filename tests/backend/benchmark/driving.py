@@ -1,12 +1,7 @@
 """What the driver's tests share: a stand-in for Hermes's gateway and a batch ready to be driven."""
 
-import sys
 import unittest
-from pathlib import Path
 from unittest import mock
-
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
 
 from backend.benchmark import batches, driver
 from backend.hermes.workflow import ON_ITS_OWN

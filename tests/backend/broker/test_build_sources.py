@@ -5,11 +5,8 @@ Run alone: python -m unittest tests.backend.broker.test_build_sources
 """
 
 import os
-import sys
 import unittest
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.broker.broker import Lane
 from backend.library import DIRECT_PLAYER_RECEIPT, games
@@ -106,7 +103,3 @@ class BuildSources(unittest.TestCase):
         last = self.build(save=lambda: scene.write_text('{"saved": "mid-build"}'), attest=True, live=True)
         self.assertNotIn("directPlayer", last)
         self.assertIn("web_preview", [tool for tool, _ in self.engine.calls])
-
-
-if __name__ == "__main__":
-    unittest.main()

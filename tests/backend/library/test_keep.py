@@ -3,13 +3,9 @@ plain files only, held to an installed game's limits, registered as the user's o
 fails."""
 
 import os
-import sys
 import unittest
 from pathlib import Path
 from unittest import mock
-
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
 
 from backend import library
 from backend.library import install_check, keep, layout
@@ -137,7 +133,3 @@ class Keep(unittest.TestCase):
         deep.mkdir(parents=True)
         self.assertEqual(self.refused(), "TOO_DEEP")
         self.assertEqual(self.left(), [])
-
-
-if __name__ == "__main__":
-    unittest.main()

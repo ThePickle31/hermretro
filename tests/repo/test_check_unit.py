@@ -156,7 +156,3 @@ class LayoutSummary(unittest.TestCase):
         note = unit_home.layout_note(lines, ["backend/f8.py", "docs/x.md"])
         self.assertTrue(re.search(r"over the size warning: backend/f8\.py, backend/f0\.py", note), note)
         self.assertIn("and 3 more", note)
-
-
-if __name__ == "__main__":
-    unittest.main()

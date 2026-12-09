@@ -5,12 +5,8 @@ Run alone: python -m unittest tests.backend.library.test_install_keep_both
 """
 
 import os
-import sys
-import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import game_card, install_swap, layout, play, release
 from backend.library.install_swap import SwapError
@@ -213,7 +209,3 @@ class FailingSteps(SwapCase):
         self.assertEqual(failure.code, "RECOVERY_NEEDED")
         self.assertTrue((self.root / "game.json").is_file())
         self.assertTrue((self.games / "Space Game (edited)" / "docs" / "plan.md").is_file())
-
-
-if __name__ == "__main__":
-    unittest.main()

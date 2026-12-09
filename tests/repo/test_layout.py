@@ -12,11 +12,9 @@ import tomllib
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-
 from tests.repo import allowances
 
+ROOT = Path(__file__).resolve().parents[2]
 LAYOUT = tomllib.loads((ROOT / "tools" / "layout.toml").read_text(encoding="utf-8"))
 
 
@@ -104,7 +102,3 @@ class Layout(unittest.TestCase):
             "knows whether it still holds:\n  " + "\n  ".join(problems) + "\nFIX: write it as "
             "'# hermretro: allow <rule> — <reason>' (rules: " + ", ".join(sorted(allowances.RULES)) + ")",
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

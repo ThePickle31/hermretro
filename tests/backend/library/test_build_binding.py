@@ -2,13 +2,9 @@
 
 import json
 import os
-import sys
 import threading
 import unittest
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host
 from backend.library import games
@@ -310,7 +306,3 @@ class RpcAndContext(unittest.TestCase):
         )
         self.assertIsNone(library_hooks.build_context(session_id="plain-chat"))
         self.assertIsNone(library_hooks.build_context())
-
-
-if __name__ == "__main__":
-    unittest.main()

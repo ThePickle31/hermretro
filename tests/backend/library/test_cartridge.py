@@ -3,11 +3,8 @@
 Run alone: python -m unittest tests.backend.library.test_cartridge
 """
 
-import sys
 import unittest
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import cartridge
 from tests.support import make_rom
@@ -89,7 +86,3 @@ class Cartridge(unittest.TestCase):
         self.assertEqual(cartridge.check_name(mono, "build/game.gb"), [])
         self.assertEqual([p["code"] for p in cartridge.check_name(mono, "build/game.gbc")], ["ROM_COLOUR"])
         self.assertEqual([p["code"] for p in cartridge.check_name(colour, "build/game.gb")], ["ROM_COLOUR"])
-
-
-if __name__ == "__main__":
-    unittest.main()

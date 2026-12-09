@@ -20,16 +20,13 @@ Run alone: python -m unittest tests.repo.test_boundaries
 import ast
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-
 from tests.repo import allowances
 
+ROOT = Path(__file__).resolve().parents[2]
 SHARED = ("system", "hermes")
 
 
@@ -360,7 +357,3 @@ class Boundaries(unittest.TestCase):
                 self.assertIn(expected, text)
             self.assertNotIn("planted.py:7:", text)  # allowed, with a reason
             self.assertIn("no reason", allowed[1].problem())  # the allowance without a reason is refused
-
-
-if __name__ == "__main__":
-    unittest.main()

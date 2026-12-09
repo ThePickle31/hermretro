@@ -3,7 +3,6 @@ however Hermes stored it (what a game's sessions and messages are: test_bench.py
 
 import json
 import sys
-import unittest
 from pathlib import Path
 from unittest import mock
 
@@ -38,7 +37,3 @@ class ToolResultTest(Fixture):
         for content in (framed, "\x00json:" + json.dumps(parts)):
             self.message("tool", tool_name="chromatic_playtest", content=content)
         self.assertEqual(bench.reports(self.home, ids=[SESSION])[SESSION[:14]].checked(), "yes")
-
-
-if __name__ == "__main__":
-    unittest.main()

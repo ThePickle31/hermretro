@@ -4,12 +4,9 @@ macOS's NSFileManager call (injected, or its messages through a fake sender: no 
 import ctypes
 import os
 import stat
-import sys
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.system import trash
 from backend.system.trash import Freedesktop, TrashError
@@ -257,7 +254,3 @@ class MacProbe(unittest.TestCase):
         probe = [arguments for selector, arguments in sent if selector.startswith(b"URLForDirectory:")]
         self.assertEqual(len(probe), 1)
         self.assertEqual(probe[0][3], (ctypes.c_bool, False))  # create:NO: a probe makes no trash folder
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -3,13 +3,10 @@ game's ROM (backend/library/finish_run.py) and required when the test plan's F1 
 
 import hashlib
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host
 from backend.assets import versions as host_assets
@@ -220,7 +217,3 @@ class FinishRun(unittest.TestCase):
         with mock.patch.object(hermes_host, "_chat_project", lambda *_ids: None):
             answer = self.report(finishRun=SESSION)
         self.assertIn("this chat has no game project", answer["error"])
-
-
-if __name__ == "__main__":
-    unittest.main()

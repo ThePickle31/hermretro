@@ -6,13 +6,10 @@ Run alone: python -m unittest tests.backend.hermes.test_game_workflow
 
 import json
 import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import workflow
 from backend.hermes import host as hermes_host
@@ -222,7 +219,3 @@ class CardRulesUpFront(unittest.TestCase):
 class StudioSoul(unittest.TestCase):
     def test_profiles_with_the_last_shipped_soul_get_this_one(self):
         self.assertIn("4a5f6954d64a86470419d70d67340d0e0d551aaae10a21bfd24a8d6a241ad1c5", studio_profile.OLDER_SOULS)
-
-
-if __name__ == "__main__":
-    unittest.main()

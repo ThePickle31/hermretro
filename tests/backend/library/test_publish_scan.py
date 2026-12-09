@@ -6,13 +6,9 @@ Run alone: python -m unittest tests.backend.library.test_publish_scan
 """
 
 import os
-import sys
 import time
-import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import freshness, install_check, publish_copy, publish_ready, release
 from tests.backend.library.test_publish_ready import Base, codes
@@ -202,7 +198,3 @@ class SourceDigest(Base):
         (self.root / "assets" / "sprites").unlink()
         (self.root / "assets" / "ship.png").symlink_to(elsewhere / "sprites" / "ship.png")
         self.assertEqual(self.digest(), ([("SOURCE_UNREADABLE", "assets/ship.png")], None))
-
-
-if __name__ == "__main__":
-    unittest.main()

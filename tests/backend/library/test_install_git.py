@@ -5,12 +5,9 @@ Run alone: python -m unittest tests.backend.library.test_install_git
 """
 
 import os
-import sys
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import install_git
 from backend.library.install_source import Source, SourceError, resolve
@@ -158,7 +155,3 @@ class Fetch(unittest.TestCase):
         with self.assertRaises(SourceError) as missing:
             install_git.settle(Source(link, None, None, tree="nope/x"))
         self.assertEqual(missing.exception.code, "NO_BRANCH")
-
-
-if __name__ == "__main__":
-    unittest.main()

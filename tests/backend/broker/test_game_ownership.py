@@ -4,14 +4,11 @@ Run alone: python -m unittest tests.backend.broker.test_game_ownership
 """
 
 import os
-import sys
 import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.broker.broker import Denied, Lane
 from backend.broker.engine import EngineError
@@ -399,7 +396,3 @@ class Ownership(unittest.TestCase):
                 (PROFILE, "x"), Lane((PROFILE, "x")), "project_select", {"projectPath": f"{self.frog}/away/../sub"}
             )
         self.assertEqual(refused.exception.code, "GAME_CHAT_ONLY")
-
-
-if __name__ == "__main__":
-    unittest.main()

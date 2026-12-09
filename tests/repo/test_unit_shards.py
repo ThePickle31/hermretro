@@ -290,7 +290,3 @@ class Reports(unittest.TestCase):
         self.assertIn(f"from-home-writer\nwritten by: {home_writer} (from-home-writer)", failure)
         self.assertIn(f"left by: {tmp_writer} (from-tmp-writer)", failure)
         self.assertNotIn(f"written by: {home_writer} (from-home-writer); ", failure)
-
-
-if __name__ == "__main__":
-    unittest.main()

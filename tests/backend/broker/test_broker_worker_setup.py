@@ -15,8 +15,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
 from backend.broker import client, lane, lifecycle, server
 from backend.broker.lane import Denied
 from backend.system import paths
@@ -199,7 +197,3 @@ class AWorkerHoldsItsCopy(unittest.TestCase):
                         break
                 time.sleep(0.05)
             self.assertTrue(unused, "released once the worker has exited")
-
-
-if __name__ == "__main__":
-    unittest.main()

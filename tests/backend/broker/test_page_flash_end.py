@@ -2,12 +2,7 @@
 be written, a library that cannot be read before the write, a stop agreed before the write, and a Check whose game
 was deleted or flashed again while it waited. A fake engine plays the device (page_device.py)."""
 
-import sys
-import unittest
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import device_records
 from tests.backend.broker.page_device import FakeDevice
@@ -67,7 +62,3 @@ class DeletedDuringCheck(PageFlashCase):
         device_records.write_page(self.broker.device_dir, self.identity, record)
         self.assertIsNone(self.act("check", identity=self.identity)["record"])
         self.assertIsNone(device_records.page_record(self.broker.device_dir, self.identity))
-
-
-if __name__ == "__main__":
-    unittest.main()

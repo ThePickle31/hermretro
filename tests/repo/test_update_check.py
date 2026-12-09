@@ -361,7 +361,3 @@ class IdleBroker:
         except OSError:
             pass
         self.listener.close()
-
-
-if __name__ == "__main__":
-    unittest.main()

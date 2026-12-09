@@ -6,11 +6,8 @@ Run alone: python -m unittest tests.backend.library.test_organization
 
 import os
 import stat
-import sys
 import unittest
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import layout, organization
 from tests.support import isolated_home, make_project
@@ -150,7 +147,3 @@ class Organization(unittest.TestCase):
             self.assertTrue(layout.check(self.root)["ok"])
         finally:
             broken.chmod(0o644)
-
-
-if __name__ == "__main__":
-    unittest.main()

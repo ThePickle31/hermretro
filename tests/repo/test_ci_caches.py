@@ -118,7 +118,3 @@ class Main(unittest.TestCase):
             code = caches.main(["prune", "--dry-run", "--repository", "owner/name"])
         self.assertEqual(code, 1)
         self.assertIn("gh failed: HTTP 502\nFIX: run it again when GitHub answers", errors.getvalue())
-
-
-if __name__ == "__main__":
-    unittest.main()

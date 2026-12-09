@@ -1,12 +1,6 @@
 """chromatic_playtest's bindings (backend/library/playtest.py): test-plan checks bound to recorded attempts, and the
 results that stand only while the check's binding and words are the ones they ran for."""
 
-import sys
-import unittest
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
 from backend.library import layout, plan_checks, playtest, playtest_run
 from tests.backend.library.playtest_fakes import (
     OTHER,
@@ -226,7 +220,3 @@ class Results(PlaytestCase):
         plan = plan_checks.read_plan(self.root)
         self.assertEqual(playtest.coverage(plan, playtest.read(self.root))["unbound"], ["T2", "F1"])
         self.assertEqual(self.kept(), {"T1": "passed"})
-
-
-if __name__ == "__main__":
-    unittest.main()

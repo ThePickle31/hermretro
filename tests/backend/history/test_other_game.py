@@ -4,11 +4,7 @@ its records) never lists or restores it, and a game without its source restores 
 Run alone: python -m unittest tests.backend.history.test_other_game
 """
 
-import sys
 import unittest
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.history import rpcs, snapshots
 from backend.history.rpcs import _snapshots_dir
@@ -47,7 +43,3 @@ class OtherGame(unittest.TestCase):
         game, _root = make_installed_game(self.home, identifier="11" * 16, title="Alone")
         answer = rpcs.rpc_build_restore(None)({"game": game, "id": "1000"})
         self.assertEqual((answer["ok"], answer["code"]), (False, "NO_SOURCE"))
-
-
-if __name__ == "__main__":
-    unittest.main()

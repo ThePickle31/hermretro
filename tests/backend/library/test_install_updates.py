@@ -9,14 +9,11 @@ import fcntl
 import io
 import json
 import shutil
-import sys
 import threading
 import unittest
 import urllib.error
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import install_git, install_locks, install_updates, installs
 from backend.library.install_source import Source
@@ -238,7 +235,3 @@ class RemoteCard(unittest.TestCase):
             self.assertIsNone(install_updates.remote_version(self.source, "a" * 40, "cd" * 16))
         with mock.patch.object(install_git, "remote_card", return_value=b"x" * (64 * 1024 + 1)):
             self.assertIsNone(install_updates.remote_version(self.source, "a" * 40, "ab" * 16))
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -9,13 +9,10 @@ the real library.
 """
 
 import re
-import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host
 from backend.library import games
@@ -110,7 +107,3 @@ class PresentationHistory(unittest.TestCase):
         self.assert_kept(kept)
         self.assertNotIn("conv-0", [item["conversationId"] for item in self.registry.presentations()])
         self.assertEqual(self.registry.presentations(since=START)[0]["conversationId"], "conv-1")
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -7,13 +7,9 @@ Run alone: python -m unittest tests.backend.library.test_jobs
 import contextlib
 import contextvars
 import errno
-import sys
 import threading
 import unittest
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import jobs
 from backend.library.installs import InstallError
@@ -137,7 +133,3 @@ class Jobs(unittest.TestCase):
                 self.start(f"request-{index}", intent={"kind": "update", "game": f"g{index}"})
                 settle()
         self.assertEqual([record["id"] for record in jobs.status()], ["request-3", "request-2"])
-
-
-if __name__ == "__main__":
-    unittest.main()

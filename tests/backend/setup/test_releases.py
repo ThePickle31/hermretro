@@ -109,7 +109,3 @@ class ReleasesTest(unittest.TestCase):
             thread.join(5)
         self.assertEqual(slow.calls, 1)
         self.assertEqual(len(answers), 3)
-
-
-if __name__ == "__main__":
-    unittest.main()

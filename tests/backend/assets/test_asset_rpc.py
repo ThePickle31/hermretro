@@ -2,12 +2,8 @@
 
 import json
 import os
-import sys
 import unittest
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.assets import rpcs as assets_rpcs
 from backend.hermes import host as hermes_host
@@ -162,7 +158,3 @@ class AssetRpc(unittest.TestCase):
         )
         self.assertTrue(restored["ok"], restored)
         self.assertEqual((cover.read_bytes(), outside.read_bytes()), (SPRITE_PNG, b"theirs"))
-
-
-if __name__ == "__main__":
-    unittest.main()

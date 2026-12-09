@@ -11,7 +11,6 @@ import uuid
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from backend.broker import leases
 
 
@@ -125,7 +124,3 @@ class LeaseRecovery(unittest.TestCase):
 
     def test_no_lease_is_a_quiet_no(self):
         self.assertEqual(leases.reclaim_stale(self.root, set()), {"cleared": False, "reason": "no lease"})
-
-
-if __name__ == "__main__":
-    unittest.main()

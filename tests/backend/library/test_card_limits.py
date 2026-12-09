@@ -1,17 +1,14 @@
 """The game card limits in .agents/skills/hermretro-dev-architecture/references/contract.md, game_card's constants and chromatic_game_info's schema agree."""
 
 import re
-import sys
 import unittest
 from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
 
 from backend.library import game_card
 from backend.library import game_cover
 from backend.library import tools as library_tools
 
+ROOT = Path(__file__).resolve().parents[3]
 CONTRACT = ROOT / ".agents/skills/hermretro-dev-architecture/references/contract.md"
 
 
@@ -93,7 +90,3 @@ class SchemaLimits(unittest.TestCase):
         self.assertEqual(props["tags"]["items"]["maxLength"], number(r"tags \(≤\d+, ≤(\d+) chars\)", doc))
         self.assertEqual(props["controls"]["maxProperties"], number(r"controls \(≤(\d+),", doc))
         self.assertEqual(props["controls"]["additionalProperties"]["maxLength"], number(r"action ≤(\d+) chars", doc))
-
-
-if __name__ == "__main__":
-    unittest.main()

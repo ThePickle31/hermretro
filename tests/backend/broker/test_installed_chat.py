@@ -8,13 +8,10 @@ Run alone: python -m unittest tests.backend.broker.test_installed_chat
 
 import json
 import os
-import sys
 import threading
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.broker import lifecycle
 from backend.broker.broker import HARDWARE, Denied
@@ -241,7 +238,3 @@ class RemixOfImportedSource(Base):
         self.remix(allowed=True)
         self.assertTrue(self.call("st-remix", "rom_build")["ok"])
         self.refused("INSTALLED_PLAYS_ROM", "st-remix", "web_build")
-
-
-if __name__ == "__main__":
-    unittest.main()

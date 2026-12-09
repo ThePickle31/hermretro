@@ -4,14 +4,9 @@ and seen gone before its folder goes; nothing a reset keeps lost; no id given tw
 
 import json
 import shutil
-import sys
 import threading
 import unittest
-from pathlib import Path
 from unittest import mock
-
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
 
 from backend.benchmark import batches, deletions, removal, reset, store
 from tests.support import isolated_home
@@ -343,7 +338,3 @@ class Removal(unittest.TestCase):
         self.delete([made["id"]], Hermes())
         self.assertEqual(list(self.batches.iterdir()), [])
         self.assertEqual(outside.read_text(encoding="utf-8"), "mine")
-
-
-if __name__ == "__main__":
-    unittest.main()

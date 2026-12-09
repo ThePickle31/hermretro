@@ -4,11 +4,7 @@
 Run alone: python -m unittest tests.backend.library.test_install_conflict
 """
 
-import sys
-import unittest
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import deletion, game_card, install_conflict, installs, layout, release
 from backend.library.install_conflict import Conflict
@@ -174,7 +170,3 @@ class Comparing(DeleteCase):
             install_conflict.changes(old, new),
             {"deleted": ["notes.md", "project/"], "replaced": ["game.json"], "added": ["LICENSE", "build/web/"]},
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

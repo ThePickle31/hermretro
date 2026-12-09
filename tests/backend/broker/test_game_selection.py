@@ -1,12 +1,8 @@
 """Project selection guards and automatic selection for a game's bound conversation."""
 
 import os
-import sys
 import unittest
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend import library
 from backend.broker.broker import Denied, Lane
@@ -163,7 +159,3 @@ class AutoSelect(unittest.TestCase):
         self.broker.select_bound_game(lane, engine)
         self.assertEqual(engine.calls, [])
         self.assertIsNone(lane.selected_root)
-
-
-if __name__ == "__main__":
-    unittest.main()

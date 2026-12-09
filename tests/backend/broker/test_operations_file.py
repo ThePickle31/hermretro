@@ -8,12 +8,9 @@ import contextlib
 import json
 import os
 import shutil
-import sys
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.broker.broker import Lane
 from backend.broker.lane import Denied
@@ -213,7 +210,3 @@ class BrokerAndGateway(unittest.TestCase):
                 hermes_host.make_tool_handler(ctx, {"name": "scene_apply"})(args, conversation_id="c", session_id="c")
         self.assertEqual(sent[0][1]["scratch_dir"], "/h/cache/scratch")
         self.assertNotIn("scratch_dir", sent[1][1])
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -4,12 +4,7 @@ waits for the game folder's lock (the one an installed game's update holds).
 Run alone: python -m unittest tests.backend.history.test_moved_game
 """
 
-import sys
 import unittest
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
 from unittest import mock
 
 from backend.history import listeners, moved, rpcs, snapshots
@@ -97,7 +92,3 @@ class MovedGame(unittest.TestCase):
         with mock.patch.object(rpcs.snapshots, "restore", side_effect=restore):
             rpcs.rpc_build_restore(None)({"game": game, "id": "1000"})
         self.assertEqual(held, [True])
-
-
-if __name__ == "__main__":
-    unittest.main()

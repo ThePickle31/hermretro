@@ -230,7 +230,3 @@ class RunTest(unittest.TestCase):
             cwd, why = bench.workspace("hermretro", self.folder / "home", worktree)
         self.assertEqual(cwd, self.folder / "home" / "workspace")
         self.assertIn("inside a checkout of hermretro", why)
-
-
-if __name__ == "__main__":
-    unittest.main()

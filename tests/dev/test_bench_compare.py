@@ -277,7 +277,3 @@ class CompareCommandTest(CliFixture):
         with redirect_stderr(error):
             self.assertEqual(self.cli.main(["bench", "report", "--against", str(self.before)]), 1)
         self.assertIn("--against is for bench compare", error.getvalue())
-
-
-if __name__ == "__main__":
-    unittest.main()

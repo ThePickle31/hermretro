@@ -8,12 +8,7 @@ Run alone: python -m unittest tests.backend.broker.test_chat_refusals
 
 import json
 import os
-import sys
-import unittest
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.broker.broker import Denied
 from backend.broker.lane import canonical_hash
@@ -128,7 +123,3 @@ class EnginePin(shared.Base):
         self.assertTrue(self.engines[-1].closed)
         self.assertEqual(self.engines[-1].calls, [])
         self.assertEqual(self.broker._live_holds(), {})
-
-
-if __name__ == "__main__":
-    unittest.main()

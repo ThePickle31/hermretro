@@ -7,10 +7,7 @@ Run alone: python -m unittest tests.backend.broker.test_game_rom_path
 import json
 import sys
 import unittest
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.broker.broker import Lane, game_rom_arguments
 from backend.broker.lane import Denied
@@ -113,7 +110,3 @@ class GameRomPath(unittest.TestCase):
     def test_the_tool_description_tells_the_agent(self):
         [schema] = [tool for tool in contracts.hermes_schemas() if tool["name"] == "chromatic_rom_build"]
         self.assertIn("build/game.gbc", schema["parameters"]["properties"]["outputPath"]["description"])
-
-
-if __name__ == "__main__":
-    unittest.main()

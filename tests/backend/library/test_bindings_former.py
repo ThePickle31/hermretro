@@ -1,11 +1,7 @@
 """The chats a game let go of (``formerSessions``), which Delete deletes too, and a game in a folder another game's
 records were left at."""
 
-import sys
 import unittest
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host
 from backend.library import bindings, layout
@@ -118,7 +114,3 @@ class AnotherGameInTheFolder(unittest.TestCase):
         entry = self.registry.upsert(str(root))
         self.assertEqual(entry["session"]["storedId"], "chat")
         self.assertEqual(self.registry.load()["games"][game]["identity"], layout.game_identity(root))
-
-
-if __name__ == "__main__":
-    unittest.main()

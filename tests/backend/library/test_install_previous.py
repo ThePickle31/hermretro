@@ -7,12 +7,8 @@ Run alone: python -m unittest tests.backend.library.test_install_previous
 
 import hashlib
 import os
-import sys
-import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import install_previous, install_swap, install_updates, installs, layout, release, shelf
 from backend.library.freshness import source_digest
@@ -144,7 +140,3 @@ class GoingBack(Base):
 
     def rom_sha(self, root):
         return hashlib.sha256((Path(root) / "build" / "game.gbc").read_bytes()).hexdigest()
-
-
-if __name__ == "__main__":
-    unittest.main()

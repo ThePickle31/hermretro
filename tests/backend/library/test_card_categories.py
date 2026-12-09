@@ -4,11 +4,7 @@ from a newer hermretro that name categories this one lacks.
 Run alone: python -m unittest tests.backend.library.test_card_categories
 """
 
-import sys
 import unittest
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import game_card
 from tests.support import complete_card, isolated_home, make_project
@@ -71,7 +67,3 @@ class Categories(unittest.TestCase):
         for stored in ([], ["  "], ["A", "B", "C", "D"], "Puzzle", [3]):
             game_card.set_fields(self.root, {"genres": stored})
             self.assertIn("genres", game_card.status(self.root, strict=True)["missing"], stored)
-
-
-if __name__ == "__main__":
-    unittest.main()

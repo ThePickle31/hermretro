@@ -2,12 +2,8 @@
 
 import os
 import stat
-import sys
 import unittest
 import unittest.mock
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.setup import studio_profile as sp
 from tests.backend.setup.studio_fixture import StudioFixture
@@ -128,7 +124,3 @@ class StudioSoul(StudioFixture):
             self.finish()
         self.assertEqual(raised.exception.code, "NAME_TAKEN")
         self.assertEqual((self.target / "SOUL.md").read_text(), "default soul")
-
-
-if __name__ == "__main__":
-    unittest.main()

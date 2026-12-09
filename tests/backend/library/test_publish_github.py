@@ -4,13 +4,10 @@
 Run alone: python -m unittest tests.backend.library.test_publish_github
 """
 
-import sys
 import tempfile
 import threading
 import unittest
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import install_locks, publish, publish_github
 from tests.backend.library.publish_fakes import ACCOUNT, REPO, TOKEN, PublishBase
@@ -110,7 +107,3 @@ class BoundedLock(unittest.TestCase):
                 thread.join()
             with install_locks.id_lock(Path(games), "ab" * 16, wait=0.2):
                 pass
-
-
-if __name__ == "__main__":
-    unittest.main()

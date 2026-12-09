@@ -7,13 +7,10 @@ Run alone: python -m unittest tests.backend.library.test_publish_ready
 
 import json
 import os
-import sys
 import time
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host
 from backend.library import (
@@ -441,7 +438,3 @@ class OneIdOneGame(Base):
         games = [{"projectRoot": str(self.root)}, {"projectRoot": str(alias)}]
         shelf.mark_duplicates(games)
         self.assertEqual([game["duplicateId"] for game in games], [None, None])
-
-
-if __name__ == "__main__":
-    unittest.main()

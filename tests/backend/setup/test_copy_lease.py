@@ -13,8 +13,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
 from backend.setup import copy_lease
 
 
@@ -142,7 +140,3 @@ class Launcher(unittest.TestCase):
         for environment in ({}, {copy_lease.DESCRIPTOR_VARIABLE: "1"}, {copy_lease.DESCRIPTOR_VARIABLE: "five"}):
             self.assertEqual(self.stdio(environment), "inherit", environment)
         self.assertEqual(self.stdio({copy_lease.DESCRIPTOR_VARIABLE: "5"}, "win32"), "inherit")
-
-
-if __name__ == "__main__":
-    unittest.main()

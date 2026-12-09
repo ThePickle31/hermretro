@@ -589,7 +589,3 @@ class GamesTest(unittest.TestCase):
         self.assertEqual([prompt.stem for prompt in bench.games(["bolt", "tide"])], ["2-bolt", "5-tidepool"])
         with self.assertRaises(bench.BenchError):
             bench.games(["nothing"])
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -1,13 +1,10 @@
 """chromatic_build_report: the Build page's build card, checked all-or-nothing and handed back."""
 
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import contracts
 from backend.hermes import workflow
@@ -368,7 +365,3 @@ class BuildReport(unittest.TestCase):
             self.assertIn(
                 "chromatic_build_report", library_hooks.build_context(session_id="s", is_first_turn=True)["context"]
             )
-
-
-if __name__ == "__main__":
-    unittest.main()

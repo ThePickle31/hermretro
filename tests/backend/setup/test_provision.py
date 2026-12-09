@@ -2,12 +2,9 @@
 
 import io
 import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.system import paths
 from backend.setup import provision, seed
@@ -96,7 +93,3 @@ class ApprovalTests(unittest.TestCase):
     def test_status_and_other_tools_are_not_interrupted(self):
         self.assertIsNone(self.hook(tool_name="chromatic_studio_device_cli", args={"action": "status"}))
         self.assertIsNone(self.hook(tool_name="chromatic_rom_build", args={}))
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -6,11 +6,7 @@ Run alone: python -m unittest tests.backend.library.test_game_rom
 
 import json
 import os
-import sys
 import unittest
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import games, project
 from tests.support import isolated_home, make_project
@@ -85,7 +81,3 @@ class GameRom(unittest.TestCase):
             conversation_id="c",
         )
         self.assertEqual(registry.get(games.game_id(self.root))["lastBuild"]["rom"], str(rom))
-
-
-if __name__ == "__main__":
-    unittest.main()

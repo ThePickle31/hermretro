@@ -16,8 +16,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
 from backend.library import games
 from backend.hermes import host as hermes_host
 from backend.system import paths
@@ -588,7 +586,3 @@ class DemoCartridge(unittest.TestCase):
             answer["demo"], {"id": "demo", "title": "Hello Color", "kind": "gbdk", "note": "ModRetro example"}
         )
         self.assertNotIn("url", answer["demo"])
-
-
-if __name__ == "__main__":
-    unittest.main()

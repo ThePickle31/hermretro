@@ -5,14 +5,10 @@ Run alone: python -m unittest tests.repo.test_support
 """
 
 import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
 
 from backend.system import paths
 from tests.support import isolated_home
@@ -58,7 +54,3 @@ class IsolatedRuntime(unittest.TestCase):
         with mock.patch.dict(os.environ, {"HERMRETRO_RUNTIME_DIR": str(inherited)}):
             self.run_inner(lambda: self.assert_own_runtime(avoid=inherited))
             self.assertEqual(os.environ["HERMRETRO_RUNTIME_DIR"], str(inherited))
-
-
-if __name__ == "__main__":
-    unittest.main()

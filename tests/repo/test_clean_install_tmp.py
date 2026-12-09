@@ -34,7 +34,3 @@ class WorkParent(unittest.TestCase):
             with self.assertRaises(ValueError) as raised:
                 self.parent(HERMRETRO_CLEAN_INSTALL_TMP=value)
             self.assertIn("FIX:", str(raised.exception))
-
-
-if __name__ == "__main__":
-    unittest.main()

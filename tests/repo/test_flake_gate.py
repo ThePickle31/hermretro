@@ -143,7 +143,3 @@ class RunAlone(unittest.TestCase):
             written = beats.stat().st_size
             time.sleep(0.5)
             self.assertEqual((written > 0, beats.stat().st_size), (True, written), "its child is stopped too")
-
-
-if __name__ == "__main__":
-    unittest.main()

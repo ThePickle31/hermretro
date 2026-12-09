@@ -87,7 +87,3 @@ class ScriptModelTest(unittest.TestCase):
         calls = [call for chunk in chunks for call in chunk["choices"][0]["delta"].get("tool_calls", [])]
         self.assertEqual(calls[0]["function"]["name"], "tool_call")
         self.assertEqual(chunks[-1]["choices"][0]["finish_reason"], "tool_calls")
-
-
-if __name__ == "__main__":
-    unittest.main()

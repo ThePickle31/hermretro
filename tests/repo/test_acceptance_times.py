@@ -59,7 +59,3 @@ class Evidence(unittest.TestCase):
         self.assertEqual(printed(self.file), "")
         self.file.write_text("[]")
         self.assertEqual(printed(self.file), "")
-
-
-if __name__ == "__main__":
-    unittest.main()

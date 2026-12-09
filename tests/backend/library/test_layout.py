@@ -7,13 +7,9 @@ Run alone: python -m unittest tests.backend.library.test_layout
 import json
 import os
 import shutil
-import sys
 import threading
 import unittest
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host
 from backend.library import freshness, game_card, games, layout, release
@@ -285,7 +281,3 @@ class PresentLayout(unittest.TestCase):
         answer = self.present()
         self.assertEqual(answer["code"], "LAYOUT")
         self.assertIn("game.json cannot be read", answer["error"])
-
-
-if __name__ == "__main__":
-    unittest.main()

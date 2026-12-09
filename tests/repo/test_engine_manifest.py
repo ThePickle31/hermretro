@@ -81,7 +81,3 @@ class EngineManifestTests(unittest.TestCase):
             f"{pin.relative_to(ROOT)} lists Python bytecode or Finder metadata, which a clean checkout does not have. "
             "FIX: python tools/engine/manifest.py write (it skips them) and commit the manifest",
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

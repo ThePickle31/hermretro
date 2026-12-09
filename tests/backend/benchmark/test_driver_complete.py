@@ -4,13 +4,9 @@ prompt each run's chat is sent ends with the instruction to make the whole game 
 
 import hashlib
 import os
-import sys
 import unittest
 from pathlib import Path
 from unittest import mock
-
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
 
 from backend import library
 from backend.benchmark import batches, driver
@@ -112,7 +108,3 @@ class Complete(unittest.TestCase):
         self.game.symlink_to(elsewhere)
         complete, state = self.judged()
         self.assertEqual((complete, state.called), (False, False))
-
-
-if __name__ == "__main__":
-    unittest.main()

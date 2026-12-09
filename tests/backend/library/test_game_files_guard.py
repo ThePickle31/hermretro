@@ -11,8 +11,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
 from backend.hermes import host as hermes_host
 from backend.library import file_guard, games, hooks, layout
 from tests.support import isolated_home, make_library_game, make_project
@@ -240,7 +238,3 @@ class PatchGrammar(unittest.TestCase):
             file_guard.patch_targets(text), [("/a", False), ("/b", True), ("/c", True), ("/d", True), ("/d", False)]
         )
         self.assertEqual(json.loads(json.dumps(file_guard.patch_targets(""))), [])
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -2,12 +2,8 @@
 
 import json
 import shutil
-import sys
 import unittest
 import unittest.mock
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.setup import claude_login, studio_profile as sp, studio_providers
 from tests.support import isolated_home
@@ -113,7 +109,3 @@ class StudioProviders(unittest.TestCase):
         with self.assertRaises(sp.StudioProfileError) as refused:
             studio_providers.sign_in_to_claude(other)  # still never from a profile that did not make the studio
         self.assertEqual(refused.exception.code, "NOT_CREATED")
-
-
-if __name__ == "__main__":
-    unittest.main()

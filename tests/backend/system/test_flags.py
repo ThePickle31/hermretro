@@ -1,12 +1,8 @@
 """Feature flags: on from HERMRETRO_FLAGS, or from a flag's switch in the plugin settings."""
 
 import os
-import sys
 import unittest
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.system import flags
 
@@ -74,7 +70,3 @@ class Flags(unittest.TestCase):
         self.enterContext(mock.patch.object(flags, "SWITCHES", frozenset({"switched", "left_off"})))
         self.assertEqual(flags.enabled(settings(flag_switched=True)), ["from_env", "switched"])
         self.assertEqual(flags.enabled(settings()), ["from_env"])
-
-
-if __name__ == "__main__":
-    unittest.main()

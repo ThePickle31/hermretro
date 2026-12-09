@@ -16,8 +16,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
 from backend.broker import client
 
 POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
@@ -283,7 +281,3 @@ class BrokerAfterUpdate(unittest.TestCase):
             client.ensure_broker(self.state, deadline=0.05)
         spawn.assert_not_called()
         clock.sleep.assert_not_called()
-
-
-if __name__ == "__main__":
-    unittest.main()

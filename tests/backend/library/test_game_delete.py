@@ -3,14 +3,9 @@ nothing when they refuse, and the order (moves, then records, then chats). The t
 Hermes and the broker are fakes (delete_fakes.py)."""
 
 import json
-import sys
 import threading
-import unittest
 from contextlib import contextmanager
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host
 from backend.library import delete_records, deletion, install_updates, installs, layout, play
@@ -343,7 +338,3 @@ class GameOnly(DeleteCase):
         self.hermes.add(self.profile_home, "old-chat")
         done = self.delete(game, root, "everything")
         self.assertEqual(done["deleted"], ["old-chat"])
-
-
-if __name__ == "__main__":
-    unittest.main()

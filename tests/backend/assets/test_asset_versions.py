@@ -6,12 +6,9 @@ import hashlib
 import json
 import os
 import re
-import sys
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.assets import rpcs as assets_rpcs
 from backend.assets import versions as assets_versions
@@ -440,7 +437,3 @@ class AssetRetention(unittest.TestCase):
         info = assets_rpcs.rpc_asset_info(None)({"root": str(self.game), "path": str(self.cover)})
         self.assertEqual([int(entry["id"]) // 10**9 - 1000 for entry in info["versions"]], newest)  # oldest first
         self.assertEqual([entry["current"] for entry in info["versions"]], [False] * (limit - 1) + [True])
-
-
-if __name__ == "__main__":
-    unittest.main()

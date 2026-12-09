@@ -3,17 +3,14 @@
 import os
 import re
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-
 from backend.system import paths
 
+ROOT = Path(__file__).resolve().parents[2]
 # Where the version may legitimately appear as text: the manifest itself, the engine (its own
 # versions), lockfiles, generated bundles and the README's note about upgrading from older versions.
 ALLOWED = ("plugin.yaml", "engine/", "tools/npm/package-lock.json", "desktop/plugin.js", "player/frame-shim.js")
@@ -144,7 +141,3 @@ class OneVersion(unittest.TestCase):
             f"the version {paths.PLUGIN_VERSION} is repeated; read it from plugin.yaml "
             "(backend: paths.PLUGIN_VERSION; page: status.plugin.version)",
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -7,11 +7,7 @@ Run alone: python -m unittest tests.backend.library.test_install_modes
 import json
 import os
 import shutil
-import sys
-import unittest
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import release
 from tests.backend.library.test_installs import Base
@@ -120,7 +116,3 @@ class UpdatesKeepTheMode(Base):
         _, link = make_game_repo(self.repos, source=True)
         self.install(link, mode="game")
         self.refused("MODE_DIFFERS", lambda: self.install(link, mode="game+source"))
-
-
-if __name__ == "__main__":
-    unittest.main()

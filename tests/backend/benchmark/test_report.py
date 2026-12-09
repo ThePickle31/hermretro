@@ -4,13 +4,9 @@ a rating, a run's steps, batches side by side, the export and a game kept as the
 import json
 import os
 import shutil
-import sys
 import unittest
 from pathlib import Path
 from unittest import mock
-
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
 
 from backend import library
 from backend.benchmark import batches, report, results, store
@@ -260,7 +256,3 @@ class Report(unittest.TestCase):
         (self.game(self.first) / "notes.txt").symlink_to(self.home / "benchmark")
         self.assertEqual(self.code(results.keep, self.id, self.first), "NOT_PLAIN")
         self.assertFalse(self.run_of(self.first)["kept"])
-
-
-if __name__ == "__main__":
-    unittest.main()

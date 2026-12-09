@@ -2,15 +2,10 @@
 refusals are answers, not errors."""
 
 import os
-import sys
 import threading
 import unittest
-from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
-
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
 
 from backend.benchmark import batches, deletions, driver, rpcs, store
 from tests.support import isolated_home
@@ -248,7 +243,3 @@ class RunRpcs(unittest.TestCase):
         self.assertEqual(answer, {"ok": True, "deleted": [made["id"]]})
         self.assertEqual([call.args[1] for call in deleted.call_args_list], ["here"])  # never one Hermes lacks
         self.assertEqual(list((self.home / "benchmark" / "batch").iterdir()), [])
-
-
-if __name__ == "__main__":
-    unittest.main()

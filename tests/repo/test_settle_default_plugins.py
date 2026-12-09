@@ -52,7 +52,3 @@ class DefaultPlugins(unittest.TestCase):
             out = Path(folder) / "defaults.json"
             update_inside.inside("defaults", str(out))
             self.assertEqual(json.loads(out.read_text()), {"installed": ["a"], "owed": ["b"]})
-
-
-if __name__ == "__main__":
-    unittest.main()

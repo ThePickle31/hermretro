@@ -4,13 +4,10 @@ import errno
 import json
 import os
 import sqlite3
-import sys
 import threading
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend import benchmark
 from backend.benchmark import batches as benchmark_batches
@@ -588,7 +585,3 @@ class Reset(unittest.TestCase):
             self.assertTrue(rpc({"part": "stop"})["ok"])
             self.assertTrue(rpc({"part": "history"})["ok"])
         self.assertFalse((self.data / "snapshots").exists())
-
-
-if __name__ == "__main__":
-    unittest.main()

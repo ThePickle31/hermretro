@@ -11,11 +11,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
 from backend.system import host as host_os
 
+ROOT = Path(__file__).resolve().parents[3]
 POSIX = host_os.LINUX or host_os.MACOS
 
 
@@ -166,7 +164,3 @@ class HostOs(unittest.TestCase):
         with self.assertRaises(RuntimeError) as caught:
             module.register(object())
         self.assertIn("Linux and macOS", str(caught.exception))
-
-
-if __name__ == "__main__":
-    unittest.main()

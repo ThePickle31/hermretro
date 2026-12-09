@@ -10,9 +10,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
 from backend import benchmark
 from backend.benchmark import batches, sessions
 from backend.broker import broker as broker_module
@@ -407,7 +404,3 @@ class TheTools(SessionCase):
         self.assertIs(benchmark.session_of, sessions.session_of)
         self.assertEqual(benchmark.destination(["bench-chat"]), str(self.game))
         self.assertIsNone(benchmark.destination(["plain-chat"]))
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -2,12 +2,9 @@
 ``game_build_status`` answer, and the binding writers that refuse such a game."""
 
 import json
-import sys
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host
 from backend.library import layout
@@ -204,7 +201,3 @@ class ShellRom(unittest.TestCase):
         self.assertEqual(
             library_rpcs.rpc_game_build_status(self.ctx)({"id": identifier})["game"]["version"], game["version"]
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -38,7 +38,3 @@ class MockupTest(unittest.TestCase):
         self.assertNotIn("</script><b>", page)
         data = page.split("const SHOTS = ", 1)[1].split("\n", 1)[0]
         self.assertEqual(json.loads(data.replace("<\\/", "</"))[0]["title"], "</script><b>")
-
-
-if __name__ == "__main__":
-    unittest.main()

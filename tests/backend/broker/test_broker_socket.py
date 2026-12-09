@@ -8,15 +8,12 @@ import json
 import os
 import shutil
 import socket
+import sys
 import tempfile
 import time
 import unittest
 from pathlib import Path
 from unittest import mock
-
-import sys
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.broker import client
 from backend.system import paths
@@ -137,7 +134,3 @@ class BrokerSocket(unittest.TestCase):
             self.assertTrue(self.reap(), "the broker did not exit")
         self.assertFalse((self.state / "broker.sock").exists())
         self.assertFalse((self.state / "broker.token").exists())
-
-
-if __name__ == "__main__":
-    unittest.main()

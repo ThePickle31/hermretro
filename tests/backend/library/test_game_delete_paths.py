@@ -4,12 +4,8 @@ no trash folder and probes none for a game it refuses."""
 
 import os
 import shutil
-import sys
-import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import device_records, install_updates, layout
 from backend.system import paths, trash
@@ -84,7 +80,3 @@ class Probe(DeleteCase):
         entry = self.registry.upsert(str(elsewhere))
         with mock.patch.object(trash, "destination", side_effect=AssertionError("probed")):
             self.assertEqual(self.plan(entry["id"], elsewhere)["choices"][0]["code"], "OUTSIDE_GAMES")
-
-
-if __name__ == "__main__":
-    unittest.main()

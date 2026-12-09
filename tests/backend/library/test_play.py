@@ -5,12 +5,9 @@ Run alone: python -m unittest tests.backend.library.test_play
 
 import json
 import os
-import sys
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend import library
 from backend.hermes import host
@@ -122,7 +119,3 @@ class ShellRom(unittest.TestCase):
         identifier, root = make_library_game(self.home)
         self.assertFalse(play.plays_in_shell(root))
         self.assertNotIn("shell", self.game(identifier))
-
-
-if __name__ == "__main__":
-    unittest.main()

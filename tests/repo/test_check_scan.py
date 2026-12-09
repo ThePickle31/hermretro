@@ -93,7 +93,3 @@ class ScannerPython(unittest.TestCase):
         (self.source / "recorded").write_text("broken", encoding="utf-8")
         with self.assertRaisesRegex(AssertionError, r"cannot read dependency environment\nFIX: "):
             check.scanner_python(self.source)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -4,14 +4,9 @@ Chromatic record of the game."""
 
 import errno
 import os
-import sys
 import threading
-import unittest
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host
 from backend.library import (
@@ -336,7 +331,3 @@ class ChromaticRecords(DeleteCase):
         self.assertIsNone(device_records.page_record(device, identity))
         self.assertIsNone(device_records.last_flashed(device, identity))
         self.assertEqual(device_records.pending(device), ["r-3"])  # another game's stays
-
-
-if __name__ == "__main__":
-    unittest.main()

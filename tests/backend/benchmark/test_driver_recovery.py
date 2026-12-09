@@ -2,12 +2,6 @@
 answer was lost, receipts that stop coming, and a batch whose driver is gone, with a stand-in for the gateway."""
 
 import json
-import sys
-import unittest
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
 
 from backend.benchmark import batches, driver, sessions, store
 from tests.backend.benchmark.driving import DONE, OPUS, SENT, SOL, DriverCase, Gateway
@@ -250,7 +244,3 @@ class Recovering(DriverCase):
         gateway = Gateway([{"status": "started"}])
         self.recover(gateway)
         self.assertEqual((gateway.cancelled, batches.read(batch)["runs"][0]["state"]), ([], "finished"))
-
-
-if __name__ == "__main__":
-    unittest.main()

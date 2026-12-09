@@ -4,11 +4,7 @@ links that carry credentials.
 Run alone: python -m unittest tests.backend.library.test_install_source
 """
 
-import sys
 import unittest
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library.install_source import Source, SourceError, from_record, resolve, within
 from tests.support import isolated_home
@@ -100,7 +96,3 @@ class Within(unittest.TestCase):
         for subdir in ("outside", "missing", "../x"):
             with self.subTest(subdir), self.assertRaises(SourceError):
                 within(root, subdir)
-
-
-if __name__ == "__main__":
-    unittest.main()

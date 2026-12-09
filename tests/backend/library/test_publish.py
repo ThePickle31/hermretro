@@ -5,12 +5,7 @@ is a fake gh and local bare repositories (publish_fakes.py).
 Run alone: python -m unittest tests.backend.library.test_publish
 """
 
-import sys
-import unittest
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host
 from backend.library import game_card, install_check, publish_git, release
@@ -320,7 +315,3 @@ class Payload(PublishBase):
         tree = git(self.remote(REPO), "ls-tree", "-r", "--name-only", answer["commit"]).splitlines()
         self.assertEqual(sorted(tree), names)
         self.assertNotIn("ROM_OLD", codes(self.call(action="check")), "judged by the game's own sources")
-
-
-if __name__ == "__main__":
-    unittest.main()

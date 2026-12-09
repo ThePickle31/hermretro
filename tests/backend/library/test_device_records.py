@@ -2,12 +2,9 @@
 records a new broker reads, and the flash receipts: bound only on a fresh admission, settled by the engine's result,
 newest first, never for a game that left the library."""
 
-import sys
 import tempfile
 import unittest
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import device_records
 
@@ -126,7 +123,3 @@ class PageRecords(unittest.TestCase):
         device_records.forget(device, game)  # Delete
         self.assertFalse(device_records.write_page(device, game, {"requestId": "r-2", "outcome": "x"}, replacing="r-2"))
         self.assertIsNone(device_records.page_record(device, game))
-
-
-if __name__ == "__main__":
-    unittest.main()

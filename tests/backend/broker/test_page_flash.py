@@ -5,14 +5,9 @@ the flash receipts. A fake engine plays the device (page_device.py): no device, 
 Run alone: python -m unittest tests.backend.broker.test_page_flash
 """
 
-import sys
 import threading
 import time
-import unittest
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 import backend.broker.page_flash as page_flash
 from backend.broker.lane import Denied, Lane
@@ -325,7 +320,3 @@ class ChatReceipts(PageFlashCase):
         self.chat_flash(lane, "build/game.gbc", "r5")
         self.chat_flash(lane, "build/game.gbc", "r5")  # bound once: the first binding stands
         self.assertEqual(device_records.pending(self.broker.device_dir), ["r5"])
-
-
-if __name__ == "__main__":
-    unittest.main()

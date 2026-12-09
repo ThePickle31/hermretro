@@ -2,13 +2,10 @@
 a job the page follows."""
 
 import os
-import sys
 import threading
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import api as hermes_api
 from backend.hermes import host as hermes_host
@@ -88,7 +85,3 @@ class DeleteRpc(unittest.TestCase):
                 self.assertEqual(self.call(params)["code"], "BAD_PARAMS")
         self.assertEqual(jobs.status(), [])
         self.assertTrue(self.root.is_dir())
-
-
-if __name__ == "__main__":
-    unittest.main()

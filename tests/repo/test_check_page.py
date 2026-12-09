@@ -183,7 +183,3 @@ class LintToolsFirst(unittest.TestCase):
         ):
             self.assertEqual(check.main(["unit"]), 0)
         self.assertEqual(started, ["unit"])
-
-
-if __name__ == "__main__":
-    unittest.main()

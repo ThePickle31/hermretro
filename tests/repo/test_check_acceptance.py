@@ -95,7 +95,3 @@ class AcceptanceParts(unittest.TestCase):
         )
         asked = re.search(r"^ +parts: '(.+)'$", (ROOT / ".github/workflows/ci.yml").read_text(), re.M)
         self.assertEqual(sorted(json.loads(asked[1])), sorted(parts))
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -2,13 +2,10 @@
 
 import json
 import re
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.player import skins
 
@@ -184,7 +181,3 @@ class AFolderOfSkins(unittest.TestCase):
         self.assertEqual((skins.skins(), skins.default_skin(), skins.rail_entries()), ([], "", ""))
         with mock.patch.object(skins, "SKINS_DIR", self.folder / "gone"):
             self.assertEqual((skins.skins(), skins.rail_entries(), skins.page_skins()), ([], "", []))
-
-
-if __name__ == "__main__":
-    unittest.main()

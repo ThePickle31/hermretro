@@ -4,12 +4,8 @@ Run alone: python -m unittest tests.backend.broker.test_game_holds
 """
 
 import os
-import sys
 import unittest
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.broker.broker import Denied, Lane
 from backend.broker import holds, lifecycle
@@ -131,7 +127,3 @@ class Holds(unittest.TestCase):
         with self.assertRaises(Denied) as refused:
             self.broker.control({"op": "hold_game", "root": "games/x"})
         self.assertEqual(refused.exception.code, "INVALID_ARGUMENTS")
-
-
-if __name__ == "__main__":
-    unittest.main()

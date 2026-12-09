@@ -3,12 +3,8 @@
 Run alone: python -m unittest tests.backend.library.test_game_workers
 """
 
-import sys
 import unittest
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import game_workers
 from tests.support import isolated_home
@@ -58,7 +54,3 @@ class Workers(unittest.TestCase):
         ):
             game_workers.BrokerWorkers().hold(self.home.base)
         self.assertEqual(refused.exception.code, "BROKER")
-
-
-if __name__ == "__main__":
-    unittest.main()

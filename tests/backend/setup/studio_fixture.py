@@ -1,12 +1,8 @@
 """What the studio profile's tests share: two profiles in an isolated home, and Hermes stood in for."""
 
 import json
-import sys
 import unittest
 import unittest.mock
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.setup import studio_profile as sp
 from tests.support import fake_profile_config, isolated_home

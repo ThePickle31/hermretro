@@ -386,8 +386,10 @@ broker denial, an adapter error, a block, an approval request, arguments the sch
 with the tool, code and error, and stops the steps after it.
 
 Shared helpers are `tests/support.py`, imported as `from tests.support import ...`; a test reaches another test's
-helpers as `from tests.backend.<feature>.<module> import ...`. Never put `tests/` itself on `sys.path` (only the
-repository root): `tests/backend` would then shadow the real `backend` package, and two test modules run together
+helpers as `from tests.backend.<feature>.<module> import ...`. Every way of running the tests starts from the
+repository root, which puts the root on `sys.path`: a test module does not add it again and has no `unittest.main()`
+block (the acceptance suite, run as a script, is the exception). Never put `tests/` itself on `sys.path`:
+`tests/backend` would then shadow the real `backend` package, and two test modules run together
 (`python -B -m unittest tests.backend.setup.test_remove_tools tests.backend.library.test_games`) fail with an
 ImportError that neither shows alone (`tests/repo/test_test_imports.py` refuses it).
 A test that needs a library game calls `make_library_game(home, name="Game") -> (game id, project root)` from

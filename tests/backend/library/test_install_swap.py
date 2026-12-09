@@ -6,13 +6,9 @@ Run alone: python -m unittest tests.backend.library.test_install_swap
 
 import json
 import os
-import sys
-import unittest
 from contextlib import ExitStack
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import install_carry, install_locks, install_previous, install_swap, layout
 from backend.library.install_swap import SwapError
@@ -249,7 +245,3 @@ class FailingSteps(SwapCase):
         self.assertEqual(failure.code, "RECOVERY_NEEDED")
         self.assertEqual(json.loads((self.root / "project" / "scene.gbsres").read_text()), {"v": 2})
         self.assertTrue((Path(failure.details["kept"]) / "previous" / "game.json").is_file())
-
-
-if __name__ == "__main__":
-    unittest.main()

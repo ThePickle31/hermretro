@@ -1,13 +1,10 @@
 """Setup's "Remove downloaded tools": deletes only hermretro's download folder, never games or anything else."""
 
 import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host
 from backend.system import paths
@@ -195,7 +192,3 @@ class RemoveDownloads(unittest.TestCase):
                 self.assertEqual((answer["ok"], answer["code"]), (False, "UNAVAILABLE"))
                 lock.assert_not_called()
                 self.assertTrue((self.cache / "toolchain" / "bin" / "gbdk").is_file())
-
-
-if __name__ == "__main__":
-    unittest.main()

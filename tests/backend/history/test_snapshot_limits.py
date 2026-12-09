@@ -1,15 +1,12 @@
 """The snapshot limits in .agents/skills/hermretro-dev-architecture/references/contract.md's build history paragraph are the ones snapshots enforces."""
 
 import re
-import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
 from backend.history import snapshots
 
+ROOT = Path(__file__).resolve().parents[3]
 CONTRACT = ROOT / ".agents/skills/hermretro-dev-architecture/references/contract.md"
 
 
@@ -44,7 +41,3 @@ class ContractLimits(unittest.TestCase):
 
     def test_kept_count(self):
         self.assertEqual(number(r"The newest (\d+) are kept", self.doc), snapshots.KEEP)
-
-
-if __name__ == "__main__":
-    unittest.main()

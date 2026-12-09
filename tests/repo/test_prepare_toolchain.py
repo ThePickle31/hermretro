@@ -214,7 +214,3 @@ class PrepareToolchain(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("the install could not be followed: OSError: connection reset", err)
         self.assert_stopped_and_kept(process, err)
-
-
-if __name__ == "__main__":
-    unittest.main()

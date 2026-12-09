@@ -3,15 +3,12 @@
 import base64
 import json
 import os
-import sys
 import tempfile
 import threading
 import time
 import unittest
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import contracts
 from backend.library import games
@@ -577,7 +574,3 @@ class GamesRpc(unittest.TestCase):
         self.assertTrue(thumb({"id": identifier, "png": later})["ok"])
         self.assertEqual((games.Registry(paths.library_dir()).thumbs / f"{identifier}.png").read_bytes(), PNG)
         self.assertTrue(library_rpcs.rpc_games(self.ctx)({})["games"][0]["thumb"].startswith("data:image/png"))
-
-
-if __name__ == "__main__":
-    unittest.main()

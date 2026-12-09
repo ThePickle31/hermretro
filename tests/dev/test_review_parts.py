@@ -126,7 +126,3 @@ class Sections(unittest.TestCase):
         body = "## Summary\nS\n\n## Review\nUnder review.\n\n## Notes\nN\n"
         new = review_pr.replace_section(body, "Review", "x")
         self.assertEqual(new, "## Summary\nS\n\n## Review\nx\n\n## Notes\nN\n")
-
-
-if __name__ == "__main__":
-    unittest.main()

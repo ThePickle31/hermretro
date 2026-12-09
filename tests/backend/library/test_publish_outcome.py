@@ -6,12 +6,7 @@ repositories (publish_fakes.py).
 Run alone: python -m unittest tests.backend.library.test_publish_outcome
 """
 
-import sys
-import unittest
-from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import publish_copy, publish_git, publish_tools, release
 from tests.backend.library.publish_fakes import REPO, PublishBase
@@ -133,7 +128,3 @@ class InheritedChangelog(PublishBase):
             self.assertIn("My take on it.", changelog)
             self.assertEqual(changelog.count("## 0.0.1 ("), 2)
             self.assertLess(changelog.index("My take on it."), changelog.index("The original game."))
-
-
-if __name__ == "__main__":
-    unittest.main()

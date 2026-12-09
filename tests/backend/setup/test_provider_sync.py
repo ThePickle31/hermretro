@@ -1,12 +1,9 @@
 """Keeping the studio profile on the installing profile's providers: what is copied, what is kept, the Claude login."""
 
 import json
-import sys
 import unittest
 import unittest.mock
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.setup import claude_login, provider_sync
 from tests.support import isolated_home
@@ -285,7 +282,3 @@ class ClaudeLogin(Profiles):
         self.directsdk(settings={"claude_config_dir": "/other"})
         self.assertIn("claude_config_dir", self.sync()["kept"])
         self.assertEqual(claude_login.setting(read_config(self.studio)), "/studio/claude")
-
-
-if __name__ == "__main__":
-    unittest.main()

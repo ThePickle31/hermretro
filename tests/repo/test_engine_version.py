@@ -11,11 +11,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-
 from backend.system import engine_tree, paths
 
+ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "tools" / "engine" / "version.py"
 PINNED = ROOT / "engine" / "contract" / "tools.json"
 # A throwaway repository: no identity, signing or hooks of whoever runs the tests.
@@ -236,7 +234,3 @@ class Bump(unittest.TestCase):
         self.git("commit", "--quiet", "-m", "no engine")
         self.base = self.git("rev-parse", "HEAD").strip()
         self.assert_passes(START)
-
-
-if __name__ == "__main__":
-    unittest.main()

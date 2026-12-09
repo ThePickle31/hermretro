@@ -4,14 +4,11 @@
 import json
 import os
 import sqlite3
-import sys
 import tempfile
 import unittest
 from contextlib import closing
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import games
 from backend.hermes import host as hermes_host
@@ -408,7 +405,3 @@ class BuildHistoryHost(unittest.TestCase):
         self.assertEqual((listed[0]["reason"], listed[0]["from"]), ("before-restore", first))
         for item in listed:
             self.assertEqual(set(item) - {"from"}, {"id", "at", "builds", "files", "bytes", "reason"})
-
-
-if __name__ == "__main__":
-    unittest.main()

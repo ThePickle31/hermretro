@@ -60,7 +60,3 @@ class Changelog(unittest.TestCase):
     def test_a_changelog_without_a_version_heading_is_refused(self):
         with self.assertRaisesRegex(bump.Refused, "FIX: "):
             bump.with_line("# Changes\n", "2.0.3", "x")
-
-
-if __name__ == "__main__":
-    unittest.main()

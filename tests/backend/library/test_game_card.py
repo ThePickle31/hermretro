@@ -3,15 +3,12 @@
 import json
 import os
 import struct
-import sys
 import tempfile
 import time
 import unittest
 import zlib
 from pathlib import Path
 from unittest import mock
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import game_card
 from backend.library import game_cover
@@ -354,7 +351,3 @@ class ToolsAndPresent(unittest.TestCase):
         chosen = self.info({"genres": ["Farming"], "genresFromUser": True})
         self.assertTrue(chosen["card"]["genresByUser"], chosen)
         self.assertEqual(self.info({"genres": ["Puzzle"]})["code"], "GENRES_FROM_USER")
-
-
-if __name__ == "__main__":
-    unittest.main()

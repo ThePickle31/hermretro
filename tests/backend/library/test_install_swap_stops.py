@@ -10,10 +10,7 @@ import json
 import os
 import subprocess
 import sys
-import unittest
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import layout, release
 from tests.backend.library.swap_fixture import SwapCase, files_everywhere
@@ -152,7 +149,3 @@ class Stops(SwapCase):
                 self.assertEqual((edited / "docs" / "plan.md").read_text(), "plan")
                 if other is not None:
                     self.assertEqual(self.scene(other), {"v": 2})
-
-
-if __name__ == "__main__":
-    unittest.main()

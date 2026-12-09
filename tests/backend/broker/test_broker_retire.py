@@ -20,8 +20,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
 from backend.broker import client, lifecycle, server
 from backend.broker.engine import EngineError, EngineProcess
 from backend.broker.lane import Denied, Lane
@@ -470,7 +468,3 @@ class Client(unittest.TestCase):
             client._shutdown_for_replacement(connected, replace=True)
         self.assertTrue(raised.exception.waits)
         connected.request.assert_called_with({"op": "shutdown", "replace": True})
-
-
-if __name__ == "__main__":
-    unittest.main()
