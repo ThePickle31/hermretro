@@ -41,11 +41,8 @@ infer CLI availability from an app bundle or PyBoy health from a compiler check.
 
 For missing dependencies, follow the [setup skill](../../setup/SKILL.md)
 and [Packaged setup](../../setup/references/setup.md).
-Run `setup.sh` or `setup.ps1` directly from the readable compiled package, review
-`plan --root <absolute-owned-root> --components <requested-groups>`, then use
-`apply --yes` for that same authorized selection. Reuse existing setup permission;
-ask only for missing scope. The launchers cover the pre-Node boundary without
-assuming MCP can already start. Choose `runtime` for authoring and add `build`,
+Prepare them with `chromatic_toolchain_prepare` for the requested groups. Reuse existing setup permission;
+ask only for missing scope. Choose `runtime` for authoring and add `build`,
 `emulator`, or optional `desktop` only as needed. Do not write into the immutable
 cache or change shared active toolchains. New preparation is not registration,
 installation, or rebind.

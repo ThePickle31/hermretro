@@ -80,7 +80,8 @@ export function assertRuntimeAvailable(workerPath, pythonPath, platform) {
   try {
     accessSync(pythonPath, constants.X_OK);
   } catch (error) {
-    const setupCommand = platform === "win32" ? "powershell -NoProfile -File scripts/setup.ps1" : "sh scripts/setup.sh";
+    const setupCommand =
+      platform === "win32" ? "powershell -NoProfile -File scripts/setup.ps1" : "node scripts/setup.mjs";
     throw new EmulatorError(
       `The direct-play PyBoy runtime is unavailable. From a trusted compiled package, run ${setupCommand} doctor, ` +
         "then plan --components emulator with a separate owned --root. Apply requires explicit setup consent; binding prepared dependencies is a separate action. " +

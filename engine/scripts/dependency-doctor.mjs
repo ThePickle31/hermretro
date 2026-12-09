@@ -206,7 +206,7 @@ function compatible(id, detected, requiredVersion) {
 
 function nextStep(id, roots, platform = process.platform) {
   if (id === "node")
-    return `Use the packaged setup bootstrap to provision a compatible Node executable under ${roots.nodeRoot}; selecting or activating a different bound executable is separate.`;
+    return `Use Node.js 22 or newer; on Windows, the packaged setup bootstrap provisions a compatible one under ${roots.nodeRoot}. Selecting or activating a different bound executable is separate.`;
   if (id === "runtime")
     return `The engine is bundled: check the engine installation at ${roots.runtimeRoot}, or point the runtime root at a valid bundled engine.`;
   const group = ["python", "pyboy", "pillow", "uv"].includes(id)
@@ -486,9 +486,9 @@ async function detectCli(result, context) {
           },
         );
         result.nextSteps = [
-          packaged
+          packaged || context.platform !== "win32"
             ? nextStep("cli", context.roots, context.platform)
-            : `Run ${context.platform === "win32" ? "scripts/setup.ps1" : "scripts/setup-compiler.sh --with-cli"} from ${context.roots.packageRoot} again, without --use-existing: it compiles the CLI in ${cliRoot} again.`,
+            : `Run scripts/setup.ps1 from ${context.roots.packageRoot} again, without --use-existing: it compiles the CLI in ${cliRoot} again.`,
         ];
       }
     }
