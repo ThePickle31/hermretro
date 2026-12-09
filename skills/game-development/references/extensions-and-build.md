@@ -41,11 +41,11 @@ infer CLI availability from an app bundle or PyBoy health from a compiler check.
 
 For missing dependencies, follow the [setup skill](../../setup/SKILL.md)
 and [Packaged setup](../../setup/references/setup.md).
-Prepare them with `chromatic_toolchain_prepare` for the requested groups. Reuse existing setup permission;
-ask only for missing scope. Choose `runtime` for authoring and add `build`,
-`emulator`, or optional `desktop` only as needed. Do not write into the immutable
-cache or change shared active toolchains. New preparation is not registration,
-installation, or rebind.
+Prepare them with `chromatic_toolchain_prepare`: `build` to compile, `emulator`
+for local play. Authoring needs nothing prepared (the engine is bundled), and the
+tool does not prepare the visual editor. Reuse existing setup permission; ask only
+for missing scope. Do not write into the immutable cache or change shared active
+toolchains. New preparation is not registration, installation, or rebind.
 
 hermretro runs on Linux and macOS only; it does not support Windows.
 The engine's Windows toolchain uses `.local/gbdk/bin/lcc.exe`, the official Node CLI,
