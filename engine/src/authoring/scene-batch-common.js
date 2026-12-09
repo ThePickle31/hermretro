@@ -1,5 +1,3 @@
-// What the scene batch's modules share: its error, and the checks and readings of a project's resources its
-// operations, its staging and its tools each make.
 import { GameStudioProjectError } from "../project/project-error.js";
 import { isObject } from "../shared/values.js";
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);

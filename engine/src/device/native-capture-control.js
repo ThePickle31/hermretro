@@ -1,18 +1,11 @@
-// Two of a capture session's controls: connecting the selected Chromatic (its USB audio's permission read again
-// first), and starting a recording, which the helper confirms later.
 import { randomUUID } from "node:crypto";
 import { NATIVE_LIMITS, nativeSelectionSchema, nativeStatusSchema } from "../device-capture/native-protocol.js";
 import { SESSION_BYTES } from "./native-capture-recording.js";
-/** An action that needs capture enabled, refused while it is off. */
 export class CaptureDisabledError extends Error {
   constructor() {
     super("Enable device capture in Settings → Connection first.");
   }
 }
-/**
- * Connects session `a` to the device `configuration` selects from its current list, while capture stays enabled
- * (`enableGeneration`): `permissionRequired` on macOS, and `current()` checks the session is still the service's.
- */
 export async function connectDevice(a, configuration, enableGeneration, { permissionRequired, current }) {
   if (
     !configuration ||
@@ -31,8 +24,7 @@ export async function connectDevice(a, configuration, enableGeneration, { permis
   if (s.audioId && !permissionRequired)
     throw new Error("USB audio capture is not supported on Linux in this build. Use video only.");
   if (s.audioId) {
-    // Passive connected status can carry a bounded permission snapshot.
-    // Recheck before using it to decide whether a new connection may start.
+    // A passive status's permission snapshot is rechecked before it decides whether a new connection may start.
     const observationBefore = a.observation;
     const fresh = nativeStatusSchema.parse(await a.helper.request("permission_status"));
     current();
@@ -65,7 +57,6 @@ export async function connectDevice(a, configuration, enableGeneration, { permis
   )
     throw new Error("The native connection did not match the selected Chromatic.");
 }
-/** Starts a recording of `durationMs` in session `a`; the answer carries `status(captureId)`. */
 export function startRecording(a, durationMs, enableGeneration, status) {
   if (a.observation?.connection !== "connected") throw new Error("Connect your Chromatic before recording.");
   if ([...a.recordings.values()].some((r) => ["starting", "recording", "finishing"].includes(r.state)))

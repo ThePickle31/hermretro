@@ -105,7 +105,6 @@ export class LinuxFrameStream {
       this.receive({ bytes, sha256, ...this.dimensions, pts: packet.pts, timeBase: this.timeBase, sourcePTS });
     }
   }
-  /** Ends the stream: what it holds must be whole frames, and at least one, unless it was `stopped` before its first. */
   finish(stopped = false) {
     this.ended = true;
     if (this.metadata || this.packets.length || this.bytes.length || (!this.count && !stopped))

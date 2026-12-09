@@ -1,5 +1,3 @@
-// A song composed from its sections (music_compose): each channel's rows, instruments and drums, written as a UGE file
-// GB Studio's tracker plays.
 import { assetError, assertDistributedProject, RESOURCE_ID, ensureName } from "./asset-common.js";
 import {
   BUNDLED_TRACKS,

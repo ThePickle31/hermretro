@@ -20,7 +20,6 @@ const settledView = ({ status, settled }) =>
   status.released &&
   !status.pending &&
   !status.closeEpoch;
-/** One async recording, with independent durable ownership and fresh close acknowledgments. */
 export class PreviewRecordingBroker {
   now;
   cartridgeType;
@@ -70,8 +69,7 @@ export class PreviewRecordingBroker {
     return this.busy || !!this.closeState;
   }
   forgetIdleViews() {
-    // The preview has already ruled out live views and in-flight HTTP requests. An abandoned view can
-    // no longer acknowledge closure, so require either idle status or confirmed journal settlement.
+    // An abandoned view cannot acknowledge closure: require idle status or confirmed journal settlement.
     if (this.active || [...this.views.values()].some((view) => !idleView(view.status) && !settledView(view)))
       return false;
     this.views.clear();
@@ -101,8 +99,7 @@ export class PreviewRecordingBroker {
     if (!job) return Promise.resolve();
     const snapshot = structuredClone(job);
     const task = this.pending.then(async () => {
-      // An earlier queued write may have failed after this snapshot was made.
-      // Once uncertain, no later terminal snapshot is allowed to release ownership.
+      // An earlier queued write may have failed: once uncertain, no terminal snapshot releases ownership.
       if (this.journalFailed || job.phase === "unknown") {
         snapshot.phase = "unknown";
         snapshot.error = job.error;
@@ -310,8 +307,7 @@ export class PreviewRecordingBroker {
             j.audioIncluded = status.audioIncluded;
             j.audioUnavailableReason = status.audioUnavailableReason;
           }
-          // Late evidence can improve diagnostics, never clear UNKNOWN. Save
-          // it even when no phase transition remains to trigger a journal write.
+          // Late evidence improves diagnostics but never clears UNKNOWN; it is saved even with no phase change left.
           if (previous !== JSON.stringify([j.diagnostics, j.audioIncluded, j.audioUnavailableReason]))
             void this.persist().catch(() => {});
         }

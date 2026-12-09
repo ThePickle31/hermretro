@@ -42,7 +42,6 @@ function isolatedCompilerEnvironment(temporaryDirectory) {
     preserveCertificateAuthority: true,
   });
 }
-/** Passive metadata readiness unless the caller explicitly names health probes. */
 export async function doctor(projectRoot, options = {}) {
   options.signal?.throwIfAborted();
   const root = await realpath(path.resolve(projectRoot));
@@ -52,7 +51,7 @@ export async function doctor(projectRoot, options = {}) {
     ? probeDependencies(report, { probes: options.probes, signal: options.signal })
     : report;
 }
-/** Compile an existing bounded C source or an actual native game project, without a shell. */
+// Never through a shell.
 export async function buildRom(options) {
   const root = await realpath(path.resolve(options.projectRoot));
   if (options.projectPath && options.sourcePath) {

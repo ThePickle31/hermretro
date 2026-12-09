@@ -1,5 +1,3 @@
-// GB Studio's events as its catalog lists them (gb-studio-events.json), and what the catalog says of a command: whether
-// GB Studio can build it, and why not. It imports none of the engine's project modules, so any of them can use it.
 import path from "node:path";
 import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { engineUrl } from "../engine-root.js";
@@ -125,7 +123,6 @@ function legacyMigrationConverts(command, descriptor) {
   const release = descriptor._release || "1";
   return version === "2.0.0" && typeof release === "string" && /^(?:[1-9]|1[0-3])$/.test(release);
 }
-// How to replace an event GB Studio deprecates, or undefined for one it does not.
 export function deprecatedEventGuidance(command) {
   const entry = Object.hasOwn(eventCatalog().events, command) ? eventCatalog().events[command] : undefined;
   if (!entry?.deprecated) return undefined;
@@ -133,7 +130,6 @@ export function deprecatedEventGuidance(command) {
     ? `Use ${entry.replacement} instead (event_describe describes it): ${entry.migration}`
     : entry.migration;
 }
-// For an event GB Studio lists but cannot compile (always one it deprecates): why, and how to replace it.
 export function unavailableEventMessage(command, where) {
   const entry = Object.hasOwn(eventCatalog().events, command) ? eventCatalog().events[command] : undefined;
   if (!entry?.unavailable) return undefined;

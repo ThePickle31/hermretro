@@ -1,5 +1,3 @@
-// A captured ROM or debug sidecar read only when it is the file the successful build wrote: inside its project,
-// not a link, unchanged while it is opened and read, and matching its recorded digest.
 import { constants } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
 import { hashDebugRom } from "./debug-symbols.js";

@@ -50,7 +50,7 @@ export function findSceneTrigger(scene, triggerId, access) {
   }
   return trigger;
 }
-/** Shape verified against actual upstream distributed GB Studio trigger resources. */
+// GB Studio's distributed trigger shape.
 export function createTriggerResource(input, id, index, symbol) {
   return {
     _resourceType: "trigger",

@@ -73,9 +73,7 @@ export class SnapshotReader {
       if (!emulator) throw new Error("Could not create the annotation inspection core.");
       return new SnapshotReader(module, emulator, context, (rom[0x143] & 0x80) !== 0);
     } catch (error) {
-      // Successful construction transfers ROM ownership to the core. On a
-      // rejected construction, discard this dedicated module without assuming
-      // whether the vendor already released its input buffer.
+      // A rejected construction may or may not have released the ROM buffer: discard this dedicated module.
       if (emulator) module._emulator_delete(emulator);
       else if (!passedToCore) module._free(pointer);
       throw error;
@@ -93,8 +91,7 @@ export class SnapshotReader {
       if (!copy) throw new Error("Could not copy the game state.");
       let sourceWindow = stateWindow(live, source);
       const copyWindow = stateWindow(inspector, copy);
-      // The preview bootstrap marks each module only after hashing the actual
-      // WASM supplied to its factory. Context metadata alone is insufficient.
+      // The bootstrap marks a module only after hashing the WASM given to its factory; context metadata is not enough.
       const verifiedOam =
         this.context.runtimeSha256 === OAM_RUNTIME &&
         live.codexRuntimeSha256 === OAM_RUNTIME &&
@@ -173,7 +170,6 @@ export function gameViewport(canvas) {
   if (canvas.width === 160) return bitmap;
   return { x: bitmap.x + 48 * scale, y: bitmap.y + 40 * scale, width: 160 * scale, height: 144 * scale };
 }
-/** Keep game hotkeys out of a frozen capture while preserving browser/button defaults. */
 export function captureGameKey(event, keys, frozen) {
   if (!frozen || event.key === "Escape" || event.key === " " || !Object.hasOwn(keys, event.key.toLowerCase())) return;
   event.stopImmediatePropagation();
@@ -277,8 +273,7 @@ function mount(canvas, api, player, reader, controls) {
     }
     const running = !player.isPaused;
     try {
-      // pause() enters rewind in GB Studio. Cancel the existing loop directly so
-      // opening the native editor cannot resume it through the blur handler.
+      // pause() enters rewind in GB Studio: cancel the loop directly so the blur handler cannot resume it.
       player.windowBlur();
       player.cancelAnimationFrame();
       player.audio.pause();

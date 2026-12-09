@@ -192,7 +192,6 @@ function mapVariables(definitions, globalsSource, variables, globalHeapWords) {
   }
   return { scriptMemoryAddress, maxGlobalVars, variables: mapped };
 }
-/** Build authenticated exact scene mappings from the ROM and artifacts of a single build. */
 export function createDebugManifest(input) {
   requireNonemptyString(input.projectRevision, "Project revision");
   requireNonemptyString(input.engineAbiVersion, "Engine ABI version");

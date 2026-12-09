@@ -57,8 +57,7 @@ function operationDiagnostics(operation) {
         ...(command.processStart === "not-started" ? { processStart: "not-started" } : {}),
         exit: boundary(process.exit),
         close: boundary(process.close),
-        // The service records this only after complete capture and validation of
-        // the supported envelope against this exact command. Raw JSON is not a cause.
+        // Recorded only after the supported envelope was captured and checked against this command; raw JSON is no cause.
         vendorCode: errorDetails.commandIndex === index ? diagnosticCode(errorDetails.vendorCode) : undefined,
         ...(failureDetails ? { failureDetails } : {}),
         // Raw strings, argv, environment, auth values and vendor details stay out of the UI.
@@ -150,8 +149,7 @@ export class PreviewFlashControl {
   #discoveryOperation(binding) {
     if (this.#discovery?.binding.generation !== binding.generation) return undefined;
     const operation = this.#discoveryResult ?? this.#operation(this.#discovery);
-    // Background results have bounded service retention. Keep this preview's
-    // settled selection or diagnostic until its next discovery replaces it.
+    // Service retention is bounded: keep this preview's settled selection or diagnostic until its next discovery.
     if (operation?.state !== "running") this.#discoveryResult = operation;
     return operation;
   }
@@ -184,8 +182,7 @@ export class PreviewFlashControl {
       observation = this.#operation(this.#observation);
     } catch (error) {
       if (!isObject(error) || error.code !== "CHROMATIC_OPERATION_UNKNOWN") throw error;
-      // A hidden preview may miss the terminal result before other observers
-      // replace it. Only a read-only scan may be recovered with a new discovery.
+      // A hidden preview may miss the terminal result; only a read-only scan may be recovered by a new discovery.
       observation = {
         state: "failed",
         error: {
@@ -245,9 +242,8 @@ export class PreviewFlashControl {
               message: discoveryError
                 ? chromaticErrorMessage(discoveryError)
                 : "Device discovery could not complete. Check the original operation in the plugin.",
-              // Background observations are separate from the latest manual flash.
-              // Their operation ID is the recovery handle; their private request ID
-              // is not accepted by the preview's manual-request lookup.
+              // Background observations are separate from the manual flash: their operation ID recovers them, never their
+              // private request ID.
               ...(this.#discovery
                 ? {
                     operation: {

@@ -1,12 +1,6 @@
 /// <reference lib="dom" />
 import { errorReport } from "./flash-report.js";
-/**
- * The Install on Chromatic control and its panel (`ui`, flash-dialog.js) drawn from the control's state: the
- * button and what it says, the panel's step (choosing a device, confirming, installing, done, or what went
- * wrong) and its error report. A device no longer offered is unselected, which ends a confirmation: what it
- * returns is whether the panel is still confirming, and whether its report changed (a copy of the old one is
- * then stale).
- */
+// A device no longer offered is unselected, which ends a confirmation.
 export function showPanel(ui, state) {
   const {
     button,
@@ -89,16 +83,14 @@ export function showPanel(ui, state) {
     (pending?.action === "flash" ||
       (snapshot?.operation?.command === "flash" &&
         (snapshot.operation.state === "unresolved" || snapshot.operation.cartridgeWrite === "outcome-unverified")));
-  // A setup failure is not a connected device. Keep existing operation
-  // recovery reachable even when its journal can no longer be accessed.
+  // A setup failure is not a connected device; operation recovery stays reachable without the journal.
   const setupRequired =
     accessDenied &&
     !pending &&
     !unknown &&
     snapshot?.operation?.command !== "flash" &&
     !(snapshot?.blocked && !discovering);
-  // A retained background scan can predate the current write. The write's
-  // live status takes precedence until it settles.
+  // A retained background scan can predate the current write, whose live status wins until it settles.
   const discoveryFailed = !!snapshot?.discoveryError && !installing;
   const diagnostics =
     discoveryFailed ||
@@ -178,8 +170,7 @@ export function showPanel(ui, state) {
     "aria-label",
     buttonLabel.textContent === description ? description : `${buttonLabel.textContent}: ${description}`,
   );
-  // Disabled buttons cannot receive keyboard focus or our control tooltip.
-  // Keep their explanation discoverable without enabling the install action.
+  // Disabled buttons take no focus or tooltip: the slot keeps their explanation reachable.
   installSlot.tabIndex = button.disabled ? 0 : -1;
   if (button.disabled) {
     installSlot.dataset.tooltip = description;
@@ -209,8 +200,7 @@ export function showPanel(ui, state) {
   if (singleDevice.textContent !== singleLabel) singleDevice.textContent = singleLabel;
   review.disabled = write.disabled = blocked || !select.value;
   check.disabled = busy;
-  // An in-flight write is necessarily unverified; only a settled or
-  // unresolved outcome is an error, unless the status read itself failed.
+  // A write in flight is unverified: only a settled or unresolved outcome, or a failed status read, is an error.
   const errorVisible =
     readFailed ||
     unknown ||

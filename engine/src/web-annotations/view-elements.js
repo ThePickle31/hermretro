@@ -1,7 +1,6 @@
 /// <reference lib="dom" />
 import { ICONS } from "./icons.js";
 const SVG_NS = "http://www.w3.org/2000/svg";
-/** How the player view makes its elements in `doc`: one with a class, an icon, a button and a button with an icon. */
 export function viewElements(doc) {
   const element = (tag, className) => {
     const node = doc.createElement(tag);

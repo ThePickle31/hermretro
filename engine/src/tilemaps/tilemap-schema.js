@@ -24,8 +24,7 @@ const adoptionPreimages = z
     sceneSha256: hash,
   })
   .strict();
-// An explicit, validated registration lives in the recipe's existing revision
-// domain. Origin evidence is not a permanent hash of later editable outputs.
+// A validated registration lives in the recipe's revision domain; origin evidence is no hash of later outputs.
 const adoptedBinding = z
   .object({
     version: z.literal(1),

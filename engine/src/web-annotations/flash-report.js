@@ -2,16 +2,14 @@
 import { copyFlashFailureDetails } from "./flash-diagnostics.js";
 /** Only diagnostic identifiers and measured boundaries enter the copied report. */
 export function errorReport(snapshot, readFailed, sourceRevision, statusErrorCode, pending) {
-  // A lost reply may leave a snapshot of a different operation. Never attach its
-  // closure or ROM to the new pending request.
+  // A lost reply may leave another operation's snapshot: never attach its closure or ROM to the new request.
   const rejectedBeforeDispatch =
     statusErrorCode === "PREVIEW_STORAGE_UNAVAILABLE" || statusErrorCode === "PREVIEW_REQUEST_REJECTED";
   const latestOperation =
     !rejectedBeforeDispatch && (!pending || snapshot?.operation?.requestId === pending.requestId)
       ? snapshot?.operation
       : undefined;
-  // Match the displayed error's precedence. A current discovery failure must
-  // not inherit a previous flash's identity, closure evidence, or ROM.
+  // As the displayed error's precedence: a current discovery failure never inherits a previous flash's evidence.
   const discovery =
     !rejectedBeforeDispatch &&
     !pending &&
@@ -20,8 +18,7 @@ export function errorReport(snapshot, readFailed, sourceRevision, statusErrorCod
     latestOperation?.state !== "unresolved" &&
     latestOperation?.cartridgeWrite !== "outcome-unverified";
   const operation = discovery ? snapshot?.discoveryError?.operation : latestOperation;
-  // A disconnected preview is not evidence of a device operation. Preserve
-  // operation recovery whenever a request, recorded operation or uncertainty exists.
+  // A disconnected preview is no evidence of a device operation; recovery stays while a request or uncertainty exists.
   const previewConnection =
     statusErrorCode === "PREVIEW_CONNECTION_LOST" &&
     !pending &&

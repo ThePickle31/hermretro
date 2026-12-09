@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 
-// Shared by passive doctor, setup planning, and explicit installation. These are
-// compatibility requirements; installVersion pins new installations separately.
+// Compatibility requirements, shared by doctor, setup planning and installation; installVersion pins new installs.
 export const DEPENDENCY_CATALOG = Object.freeze({
   node: {
     requiredVersion: "22",
@@ -127,8 +126,7 @@ export const GBDK_RELEASES = Object.freeze({
   "win32-x64": gbdk("gbdk-win64.zip", "266854ce92e3064871c5b28cd3436cc2a6cb136af9e7cf617140108f8c1c5890"),
 });
 
-// Commit-addressed upstream archives, inspected and hashed when this catalog was
-// prepared. The GBVM submodule is explicit, not an unpinned recursive download.
+// Commit-addressed upstream archives, hashed when this catalog was prepared; the GBVM submodule is explicit.
 export const SOURCE_RELEASES = Object.freeze({
   cli: {
     version: "4.3.2",

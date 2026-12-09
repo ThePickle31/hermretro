@@ -1,4 +1,3 @@
-// The session's tools: its status, and finding, choosing, creating and reading a project.
 import { z } from "zod";
 import { utf16Max } from "../zod-validation.js";
 import { inspectProject } from "../project/project-snapshot.js";

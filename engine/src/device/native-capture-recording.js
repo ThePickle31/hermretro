@@ -1,9 +1,6 @@
-// A recording's final receipt from the helper, published: its file verified and copied into the session's captures in
-// bounded chunks, or, when the recording is partial, its file kept where the helper left it and the recording failed.
 import { nativeRecordingSchema } from "../device-capture/native-protocol.js";
-/** What a session may save, its screenshots and recordings together. */
+// Screenshots and recordings together.
 export const SESSION_BYTES = 256 * 1024 * 1024;
-/** Publishes the receipt `result` for its recording in session `a`, the capture described by `metadata(result)`. */
 export async function publishRecording(a, result, metadata) {
   const recording = a.recordings.get(result.captureId);
   if (!recording) return;

@@ -1,6 +1,3 @@
-// A project's inventory as both its builders make it: project.js's inventoryProject, which reads the project's files,
-// and the world index's, which reads them from its census. Each gathers a distributed project's resources and its
-// assets from where it reads them; the resources in a legacy descriptor and every check that follows are here, once.
 import path from "node:path";
 import { duplicateSymbolDiagnostics } from "../authoring/resource-rules.js";
 import { decodeResourceBytes, ResourceCodecError } from "./resource-codec.js";
@@ -19,7 +16,6 @@ export function scriptSymbolRecord(script, resourcePath) {
   return { id: asString(script.id), name: asString(script.name), symbol: asString(script.symbol), resourcePath };
 }
 
-/** A legacy project's resources, all in its descriptor (at `descriptorPath` in the project). */
 export function legacyResources(descriptor, descriptorPath) {
   const settings = isObject(descriptor.settings) ? descriptor.settings : {};
   const scripts = [];
@@ -46,12 +42,6 @@ export function legacyResources(descriptor, descriptorPath) {
   return { settings, scripts, scenes, palettes };
 }
 
-/**
- * The inventory of a project its builder has gathered: the checks every inventory gets (missing backgrounds and
- * sprites, collision data, actors, triggers and the start outside their scene, the start scene and the player's
- * sprite, the project's version, symbols two resources emit), added to the gathered diagnostics, and its shape.
- * `descriptorPath` is the descriptor's path in the project, which a legacy project's settings are reported under.
- */
 export function completeInventory(
   discovery,
   { settings, scenes, scripts, palettes, assets, diagnostics },

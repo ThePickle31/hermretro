@@ -1,5 +1,3 @@
-// What a tool returns: its result as MCP content (structured, with a one-line summary of what it says), or its error
-// as an MCP error result, with the fields that error carries.
 import { RecordingAccessError } from "../recording/recording-maintenance.js";
 import { PreviewInputError } from "../preview/web-preview-input.js";
 import { PlaytestError } from "../emulator/playtest-errors.js";
@@ -143,10 +141,6 @@ export function formatErrorResult(error) {
   };
 }
 
-/**
- * The server's result functions, each with the paths it must not show redacted: `toolResult` a value, `errorResult`
- * an error, and `safely` an action's outcome, whichever it is.
- */
 export function createToolResults(redactPaths) {
   const toolResult = (value) => redactPaths(formatToolResult(value));
   const errorResult = (error) => redactPaths(formatErrorResult(error));

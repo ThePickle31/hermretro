@@ -1,5 +1,3 @@
-// An owner's scripts walked event by event: the variables each reads and writes, the actors, scenes and sprites it
-// names, the reusable scripts it calls (expanded with their arguments bound), and a reviewed plugin event's effects.
 import { extractReviewedEvent } from "./custom-event-dependencies.js";
 import { NATIVE_EVENT_COMMANDS } from "./native-event-commands.js";
 import { FORMAL_VARIABLE, identity, LOCAL_VARIABLE, nonempty, numberValue, owner, SCRIPT_KEY } from "./script-graph.js";
@@ -138,8 +136,7 @@ function expandCall(graph, args, context, event) {
     overrides: undefined,
   });
 }
-/** A reviewed plugin event: its contract's effects, each resolved to one resource of the project, and the branches it
- * runs; an event its contract cannot establish is left unverified, never read as the native command. */
+// An event its contract cannot establish is left unverified, never read as the native command.
 function walkReviewedEvent(graph, reviewed, candidate, args, context, event, seen, index) {
   const { id: eventId, command } = event;
   const contract = reviewed.contract;
@@ -172,8 +169,7 @@ function walkReviewedEvent(graph, reviewed, candidate, args, context, event, see
             context.owner,
           );
         } else {
-          // The caller's initial by-value read is already represented;
-          // writes to its private copy are not unresolved global effects.
+          // The caller's by-value read is already represented; writes to its private copy are not global effects.
           if (formal?.id && !formal.byReference && effect.access !== "read") continue;
           const before = graph.references.length;
           if (!variable(graph, effect.id, effect.access, context, event, seen)) targetsResolved = false;
@@ -239,8 +235,7 @@ function walkReviewedEvent(graph, reviewed, candidate, args, context, event, see
       }
       const destination = identity(candidates[0]);
       graph.edge(context.owner, destination, effect.relation, context.provenance, event);
-      // Hidden native/helper references must also protect native-output
-      // ownership; complete semantic coverage is not permission to erase them.
+      // Hidden native or helper references protect native-output ownership; full semantic coverage never erases them.
       graph.structuralReferences.push({
         owner: context.owner,
         target: destination,
@@ -282,12 +277,10 @@ function walkReviewedEvent(graph, reviewed, candidate, args, context, event, see
     `${command}: ${reviewed.reason ?? (result?.status === "incomplete" ? result.reason : "No reviewed effects")}`,
     context.owner,
   );
-  // Do not reinterpret an uncertain plugin override using the native
-  // command's semantics. The separate structural scan still preserves
-  // every authored reference, including opaque child branches.
+  // An uncertain plugin override is never read with the native command's semantics; the structural scan keeps every
+  // authored reference.
 }
-/** A native command's reads and writes, its scene transition, reusable-script call or dialogue; an unknown command's
- * variable fields are read heuristically. */
+// An unknown command's variable fields are read heuristically.
 function walkNativeEvent(graph, command, args, context, event, seen) {
   switch (command) {
     case "EVENT_IF":
@@ -306,8 +299,7 @@ function walkNativeEvent(graph, command, args, context, event, seen) {
       variable(graph, args.variable, "read-write", context, event, seen);
       break;
     case "EVENT_ENGINE_FIELD_STORE":
-      // The stock handler calls engineFieldStoreInVariable(key, value):
-      // value is the destination variable, not a script-value expression.
+      // The stock handler calls engineFieldStoreInVariable(key, value): value is the destination variable.
       if (!nonempty(args.engineFieldKey) || !nonempty(args.value)) {
         graph.limit(
           "UNRESOLVED_ENGINE_FIELD_STORE",
@@ -318,9 +310,8 @@ function walkNativeEvent(graph, command, args, context, event, seen) {
         const matches = graph.engineFields?.filter((field) => field.key === args.engineFieldKey);
         const field = matches?.length === 1 ? matches[0] : undefined;
         const disabled = graph.inventory.settings.disabledSceneTypeIds ?? [];
-        // compileData retains LOGO and used scene types, then filters fields
-        // by unused/disabled types before keyBy. A used type is sufficient
-        // even without consulting the stock schema; other types stay opaque.
+        // compileData keeps LOGO and used scene types, then filters fields by unused or disabled types before keyBy: a used
+        // type is enough; other types stay opaque.
         const enabled =
           field &&
           Array.isArray(disabled) &&
@@ -450,8 +441,7 @@ export function walkEvents(graph, events, context) {
       const sprite = nonempty(args[key]);
       if (sprite) graph.edge(context.owner, graph.target("asset", sprite), "sprite", context.provenance, event);
     }
-    // Call events can carry GB Studio's editor-only inline preview; the indexed
-    // reusable script is authoritative and must not be counted a second time.
+    // Call events can carry GB Studio's editor-only inline preview: the indexed reusable script alone counts.
     if (command === "EVENT_CALL_CUSTOM_EVENT") continue;
     if (candidate.children !== undefined && !isObject(candidate.children)) {
       graph.limit("INVALID_EVENT_CHILDREN", `Event ${eventId} has malformed child branches`, context.owner);

@@ -1,8 +1,3 @@
-// The fields the tools' input schemas share: identifiers, paths, names, tile positions, dimensions, revisions, colour
-// correction, image layouts, live-state selectors and a script's target. Most of the project tools in register.js, and
-// the emulator's step, observe and inspect, take their input schemas from world-, asset-, graphics-, script- and
-// emulator-schemas.js; the tilemap tools' are in tilemaps/tilemap-schema.js; a tool without arguments takes emptyInput,
-// here; and the rest are beside their definitions.
 import { z } from "zod";
 import { utf16Max } from "../zod-validation.js";
 export const emptyInput = z.object({}).strict();
@@ -27,7 +22,6 @@ export const colorCorrectionOption = z
     "none (default) writes the palette's exact colors; chromatic applies the color correction the hermretro player uses, an approximation of the Chromatic's screen.",
   );
 export const imageLayoutSchema = z.enum(["individual", "contact-sheet"]);
-/** The live-state selectors emulator_debug takes, shared by emulator_step's debug request. */
 export const liveStateSelectors = {
   variableIds: z.array(identifier).max(32).optional(),
   variableNames: z

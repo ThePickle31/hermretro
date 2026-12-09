@@ -1,4 +1,3 @@
-// Running a ROM in the headless emulator: run, replay, step, observe, inspect, listen, and close.
 import { z } from "zod";
 import { utf16Max } from "../zod-validation.js";
 import { displayPng, renderContactSheetPng } from "../graphics/contact-sheet.js";
@@ -9,9 +8,7 @@ import { EmulatorError } from "../emulator/emulator-errors.js";
 import { MAX_EMULATOR_BRANCH_ID_LENGTH, MAX_EMULATOR_OUTCOME_REASON_LENGTH } from "../emulator/emulator-limits.js";
 import { utf16Prefix } from "../shared/values.js";
 
-// Two instances of the path schema: the SDK writes a schema used twice in one tool as a $ref to the first use, and
-// emulator_run and emulator_replay take a ROM path beside their recording's output path. The pinned contract has each
-// in full.
+// Two instances: the SDK writes a schema used twice in a tool as a $ref, and the pinned contract has each in full.
 const boundedPath = pathSchema();
 const recordingPath = pathSchema();
 const recordingOptionsSchema = z
@@ -269,9 +266,6 @@ export function registerEmulatorTools(server, context) {
       }
     },
   );
-  /** A replay's verdict on expect, read where it ended within the replay's own operation: failed when a frame differs
-   *  (unless frames is ignore), not every input to toActionIndex played, or the scene or a variable is another;
-   *  needs-review when they could not be read; else passed. */
   async function replayVerdict(replayed, expect) {
     const { replay } = replayed;
     const problems = [];
@@ -326,9 +320,6 @@ export function registerEmulatorTools(server, context) {
     }
     return judged(undefined, observed);
   }
-  /** What a step tells the agent by default: where play stands and which frames its images are. Each sample's hash,
-   *  the recording's path, the span's frames (the step's own startFrame and frame) and its pins are in
-   *  detail:"full". */
   function compactObservation(observation) {
     return {
       frame: observation.frame,
@@ -343,12 +334,9 @@ export function registerEmulatorTools(server, context) {
       ...(observation.recordingSpan === undefined ? {} : { recordingSpan: compactSpan(observation.recordingSpan) }),
     };
   }
-  /** The recorded actions a step added, named as bindings and reviews take them: the attempt by its session and
-   *  branch. Its path is in emulator_run's result and in the recording's stop. */
   function compactSpan({ sessionId, branchId, fromActionIndex, toActionIndex, emptyInterval }) {
     return { sessionId, branchId, fromActionIndex, toActionIndex, ...(emptyInterval ? { emptyInterval } : {}) };
   }
-  /** The color correction returned frames get: the Chromatic's when asked and the session runs on color hardware. */
   function frameColors(observation, colorCorrection) {
     return colorCorrection === "chromatic" && observation.cgb === true ? "chromatic" : "none";
   }
@@ -395,8 +383,7 @@ export function registerEmulatorTools(server, context) {
       throw error;
     }
   }
-  /** The sheet's labels already name each tile's frame and input, so the compact result says only that it came; its
-   *  layout, hashes and provenance are in detail:"full". */
+  // The sheet's labels already name each tile's frame and input, so the compact result says only that it came.
   function contactSheetResult(observation, sheet, detail) {
     if (sheet === undefined) return { status: "omitted", reason: "includeImages:false" };
     if (detail !== "full") return { status: "available" };

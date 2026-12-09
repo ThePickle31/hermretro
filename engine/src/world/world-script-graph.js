@@ -1,6 +1,3 @@
-// The world script graph of a project: its resources as nodes, and what each script reads, writes, calls and shows
-// as references, with the structural references that keep resources together and what the walk could not establish.
-// A change to only some actors and triggers rebuilds their part of the graph from the one before.
 import { createHash } from "node:crypto";
 import { readdir, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
@@ -73,10 +70,8 @@ export async function supplementalResources(root, options) {
   return result;
 }
 async function indexedProjectEngineFields(root, files) {
-  // loadEngineSchema reads this local base and plugins/**/engine/engine.json.
-  // Project definitions are appended after the stock schema, so a unique,
-  // enabled project declaration proves that the compiler has this key. A
-  // stock-only key remains unproved here; graph inspection never runs a loader.
+  // loadEngineSchema appends project definitions (plugins/**/engine/engine.json) after the stock schema: a unique,
+  // enabled project declaration proves the key; a stock-only one stays unproved, as no loader runs here.
   if (!files) return undefined;
   const schemas = [...files]
     .map(([name, file]) => [(path.isAbsolute(name) ? path.relative(root, name) : name).split(path.sep).join("/"), file])
@@ -109,9 +104,6 @@ async function indexedProjectEngineFields(root, files) {
   }
   return fields;
 }
-/** The project's world script graph. Given the previous graph and the paths that changed since, when those are actors
- * and triggers edited in place it replaces only their parts of the previous graph and says so with `partial: true`;
- * otherwise it builds the whole graph again. */
 export async function buildWorldScriptGraph(projectRoot, options = {}) {
   const registry = options.reviewedCustomEvents ?? REVIEWED_CUSTOM_EVENTS;
   const files =
@@ -146,8 +138,7 @@ export async function buildWorldScriptGraph(projectRoot, options = {}) {
         if (changed.has(resource.resourcePath)) currentOwners.add(resource.resourcePath);
       }
     }
-    // Existing owners preserve stable IDs. Additions and removals can change
-    // opaque references authored elsewhere, so rebuild them conservatively.
+    // Existing owners keep stable IDs; additions and removals can change references authored elsewhere: rebuild.
     if (changed.size === changedOwners.size && changed.size === currentOwners.size) {
       const partial = await buildWorldScriptGraphInternal(projectRoot, options, resolution, changed);
       const retainedLimitations = previous.coverage.limitations.filter(

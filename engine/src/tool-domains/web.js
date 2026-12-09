@@ -1,4 +1,3 @@
-// The browser build and its player: web_build, web_preview, device_capture and web_preview_close.
 import { z } from "zod";
 import { utf16Max } from "../zod-validation.js";
 import { doctor } from "../build/build.js";

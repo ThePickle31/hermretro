@@ -1,10 +1,3 @@
-/**
- * Native ScriptValue forms accepted by GB Studio 4.3.x.
- *
- * This module deliberately has no runtime dependency on project authoring or
- * upstream source: every mutation boundary must be able to share it without
- * creating an import cycle or requiring an optional vendor checkout.
- */
 import { stableResourceId } from "../project/project-files.js";
 import { isObject } from "../shared/values.js";
 import { unbuildableEventMessage } from "./event-definitions.js";
@@ -230,13 +223,8 @@ function typedArgumentMessage(event, eventId, key) {
     return `Event ${eventId} (${event.command}) direction must be up, down, left or right, not ${JSON.stringify(value.value)}`;
   return `Event ${eventId} (${event.command}) argument ${key} must be a typed ScriptValue such as ${example}, not ${JSON.stringify(value)}`;
 }
-/**
- * Find newly introduced invalid native transitions without making an unrelated
- * edit responsible for malformed events that were already present historically.
- * Prefab argument overrides are intentionally excluded: their referenced event
- * commands live in separately resolved prefab resources, so treating every
- * override named x/y as a scene transition would reject valid native commands.
- */
+// Only newly introduced invalid transitions: an unrelated edit is never blamed for malformed events already there.
+// Prefab argument overrides are excluded: their commands live in separately resolved prefab resources.
 export function findInvalidNativeScriptEvent(proposed, previous, options = {}) {
   const previousIndex = indexScriptEvents(previous);
   const existingEvents = previousIndex.events;

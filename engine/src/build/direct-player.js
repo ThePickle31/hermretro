@@ -98,9 +98,8 @@ function webRomPath(name, override, colorMode) {
   return "rom/" + safe + (colorMode === "color" && !override.endsWith(".gb") ? ".gbc" : ".gb");
 }
 
-/** Current distributed resources need no migration. GB Studio overlays schema-checked settings
- * from all three resource trees on the defaults. Refuse ambiguity instead of reimplementing its
- * path sort and schema coercions; the same keys in any order must yield the same player settings. */
+// Refuse ambiguity rather than reimplement GB Studio's path sort and schema coercions over its three resource trees:
+// the same keys in any order must yield the same player settings.
 export async function directPlayerSettings(root, descriptor) {
   const metadata = await readResource(descriptor);
   if (

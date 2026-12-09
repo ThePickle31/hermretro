@@ -1,5 +1,3 @@
-// The inputs of the asset tools: images, sprites and audio imported, inspected, updated and deleted, and music
-// composed.
 import { z } from "zod";
 import { utf16Max } from "../zod-validation.js";
 import { DUTY_INSTRUMENTS, WAVE_INSTRUMENTS } from "../assets/music-compose.js";

@@ -1,5 +1,3 @@
-// A new project made from its template: the template copied with no link or excluded folder followed, each folder and
-// file it creates recorded so a failed creation removes them, and a blank game's settings.
 import path from "node:path";
 import { GameStudioProjectError } from "./project-error.js";
 import { realpathSync, statSync } from "node:fs";
@@ -66,7 +64,6 @@ export async function rememberCreatedDirectory(destination, entries) {
   }
   entries.push({ path: destination, identity });
 }
-/** Check the owned ancestors before writing or removing an entry in a new project. */
 async function assertCreatedParents(entries, destination) {
   for (const entry of entries) {
     if (!entry.identity.isDirectory() || !isWithin(entry.path, destination)) continue;

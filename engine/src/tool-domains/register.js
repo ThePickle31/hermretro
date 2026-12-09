@@ -41,7 +41,6 @@ function inspectedScriptTarget({ target, eventId: _eventId, ...flat }) {
   }
   return target ?? flat;
 }
-/** Register bounded domain-first project editing and readback operations. */
 export function registerProjectDomains(server, context) {
   function inspect(operation) {
     return context.safely(() => context.runRead(operation));

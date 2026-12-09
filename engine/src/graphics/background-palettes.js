@@ -1,4 +1,3 @@
-// A background's tile palettes (palette_paint): the palette each tile uses, read and painted.
 import { decodeResourceBytes, encodeResourceBytes } from "../project/resource-codec.js";
 import { GameStudioProjectError } from "../project/project-error.js";
 import {
@@ -24,7 +23,6 @@ export function decodeBackgroundPaletteTiles(metadata, totalTiles) {
   }
   return decoded;
 }
-/** Apply bounded palette edits without mutating metadata or accessing a project. */
 export function applyBackgroundPaletteEdits(metadata, input) {
   const { width, height } = input;
   if (input.edits.length === 0 || input.edits.length > 1_024) {

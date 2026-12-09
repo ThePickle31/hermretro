@@ -1,4 +1,3 @@
-// A ROM's header read and checked: its title, cartridge type, sizes, logo and checksums (rom_inspect).
 import { realpath } from "node:fs/promises";
 import path from "node:path";
 import { readRegularBytes, resolveExistingWithinRoot } from "./build-paths.js";
@@ -60,7 +59,6 @@ function romSizeFromCode(code) {
 export function readRomBytes(absolute) {
   return readRegularBytes(absolute, MAX_ROM_BYTES, "ROM");
 }
-/** Read and validate the bytes the Game Boy boot ROM actually checks. */
 export async function inspectRom(romPath, projectRoot) {
   let absolute;
   if (projectRoot) {

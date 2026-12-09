@@ -1,5 +1,3 @@
-// Where the web build reads and writes, as its system compares paths, and GB Studio's command-line tool it runs:
-// the one the toolchain root holds.
 import {
   isPathWithinRoot,
   readPlatformEnvironmentVariable,

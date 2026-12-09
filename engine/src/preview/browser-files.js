@@ -1,18 +1,10 @@
-// The engine's browser scripts as this process read them. Each page's list (the player's ANNOTATION_FILES, the capture
-// page's ASSETS) is read once, when its service is made as the server starts, and served from memory for the life of
-// the process: once that read has completed, an engine tree updated in place under a running worker no longer reaches
-// its pages (a tree updated while the read runs, file by file, can still give it mixed scripts). readAnnotationFile
-// reads one trusted file: canonical, regular, bounded and unchanged while it is read.
 import { open, realpath, lstat } from "node:fs/promises";
 import { constants } from "node:fs";
 import path from "node:path";
 import { isPathWithinRoot, assertSafePlatformPath } from "../platform.js";
 import { verifyAssetPath, pathsMatch } from "./web-preview-common.js";
 const MAX_ANNOTATION_FILE_BYTES = 1024 * 1024;
-/**
- * `names` (slash-separated, relative to `root`) read from `root`, as a promise of a `Map` from each name to its bytes.
- * The promise's rejection is handled here: each page that awaits it when it opens gets the error.
- */
+// The rejection is handled here: each page that awaits the promise gets the error.
 export function readBrowserFiles(root, names, platform) {
   const reading = (async () => {
     const resolved = path.resolve(root);
@@ -36,8 +28,7 @@ export function readBrowserFiles(root, names, platform) {
 export async function readAnnotationFile(root, relative, platform, maximum = MAX_ANNOTATION_FILE_BYTES) {
   const filename = await verifyAssetPath(root, relative, platform);
   if (filename === null) throw new Error(`Annotation input must be a canonical regular file: ${relative}`);
-  // Nonblocking open also prevents a regular file swapped for a FIFO from
-  // holding startup before the descriptor's type can be checked.
+  // Nonblocking, so a regular file swapped for a FIFO cannot hold startup before its type is checked.
   const handle = await open(
     filename,
     constants.O_RDONLY | (platform === "win32" ? 0 : constants.O_NOFOLLOW | constants.O_NONBLOCK),
@@ -47,8 +38,7 @@ export async function readAnnotationFile(root, relative, platform, maximum = MAX
     if (!before.isFile() || !Number.isSafeInteger(before.size) || before.size < 1 || before.size > maximum) {
       throw new Error(`Annotation input must contain 1–${maximum} bytes: ${relative}`);
     }
-    // The extra byte detects growth without allowing a replaced or growing file
-    // to turn this bounded startup read into an unbounded allocation.
+    // The extra byte detects growth without letting a growing file make this read unbounded.
     const bytes = Buffer.alloc(before.size + 1);
     let offset = 0;
     while (offset < bytes.length) {

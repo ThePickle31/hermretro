@@ -464,8 +464,7 @@ async function detectCli(result, context) {
       metadata.version,
       `CLI artifact, package version, engine metadata, VM header and platform GBDK resources: ${packagePath}; --version was not run.`,
     );
-    // The CLI setup compiles carries the repeatable save signature; one compiled before it is rebuilt by setup. A
-    // desktop application's CLI cannot be patched and is used as it is.
+    // Setup rebuilds a CLI compiled before the repeatable save signature; a desktop application's CLI is used as it is.
     if (result.status === "ready" && cliRoot === path.resolve(cliCandidates(root, context.platform)[0].directory)) {
       const worker = await boundedText(
         path.join(cliRoot, ...CLI_SAVE_SIGNATURE_PATCH.worker.split("/")),
@@ -526,8 +525,7 @@ async function pythonMetadata(result, context) {
   context.pythonPath = result.path;
   context.venvRoot = path.dirname(path.dirname(result.path));
   await detectFile(result, async () => {
-    // A venv executable normally links to its base interpreter. Keep the venv's
-    // invocation path: replacing it with realpath would change package selection.
+    // Keep the venv's invocation path: its realpath, the base interpreter, would change package selection.
     await regular(result.path, undefined, true, context.platform);
     const configPath = path.join(context.venvRoot, "pyvenv.cfg");
     const config = await boundedText(configPath, context.venvRoot, 64 * 1024);
@@ -779,8 +777,7 @@ async function executeProbe(command, args, options) {
     output: (String(value.stdout ?? "") + "\n" + String(value.stderr ?? "")).trim().slice(-4096),
   });
   try {
-    // Only the import-safe command/hash helpers are shared with setup. In
-    // particular, setupEnvironment (which prepares storage) is never called.
+    // Only the import-safe command and hash helpers are shared with setup; setupEnvironment is never called.
     const result = await runSetupCommand(command, args, {
       ...options,
       label: "Dependency probe",
@@ -902,9 +899,7 @@ export async function probeDependencies(report, { probes, signal } = {}) {
         const certificateAuthority = environmentValue(context.environment, "NODE_EXTRA_CA_CERTS", context.platform);
         if (name !== "emulator-import" && certificateAuthority !== undefined)
           env.NODE_EXTRA_CA_CERTS = certificateAuthority;
-        // GBDK 4.5's version probe expands argv[0] into a small native prefix
-        // buffer. A fixed relative GBDKDIR avoids path-length-dependent crashes;
-        // this does not change the standalone C build invocation.
+        // GBDK 4.5's version probe expands argv[0] into a small native buffer: a fixed relative GBDKDIR avoids the crash.
         if (name === "gbdk-version") {
           for (const key of Object.keys(env)) if (key.toUpperCase() === "GBDKDIR") delete env[key];
           env.GBDKDIR = "./";

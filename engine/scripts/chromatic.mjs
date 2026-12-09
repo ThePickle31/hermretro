@@ -44,8 +44,7 @@ export function systemElevationExecutable(
   let current = filename;
   while (true) {
     const entry = lstat(current);
-    // Windows servicing legitimately hardlinks PowerShell into WinSxS. Trust
-    // the host's SystemRoot; these path checks are not signature verification.
+    // Windows servicing hardlinks PowerShell into WinSxS: trust the host's SystemRoot (these checks are no signature).
     if (
       entry.isSymbolicLink() ||
       (current === filename ? !entry.isFile() || (platform !== "win32" && entry.nlink !== 1) : !entry.isDirectory()) ||
@@ -319,10 +318,8 @@ export class ChromaticNotStartedError extends Error {
   }
 }
 
-/** MCP transport: capture both pipes and own the original child through close.
- * A client timeout is not permission to interrupt a flash or start another one.
- * Overflow is reported, while the pipes continue draining without killing it.
- */
+// A client timeout is no permission to interrupt a flash or start another; an overflow is reported while the pipes
+// keep draining, without killing the child.
 export async function runChromaticCaptured(
   args,
   {
@@ -490,8 +487,7 @@ export async function runChromaticCaptured(
       child.once("close", (code, signal) => {
         result.close = { code, signal, at: new Date().toISOString() };
         emit({ type: "close", ...result.close });
-        // Node's own final-pipe listener can emit child.close before our
-        // stream.close listener. Snapshot after that same event has finished.
+        // Node's final-pipe listener can emit child.close before our stream.close: snapshot after that event finishes.
         queueMicrotask(() => {
           for (const name of ["stdout", "stderr"]) {
             const { chunks, ...state } = streams[name];

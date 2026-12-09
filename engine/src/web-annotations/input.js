@@ -13,11 +13,8 @@ export function remapSelectKey(keys, select) {
 }
 const MIN_PRESS_TICKS = 2 * 70_224;
 const RELEASE_POLL_MS = 16;
-/**
- * Keep a quick tap visible to the official emulator for two emulated frames.
- * Only pending releases are polled; this helper never advances the emulator.
- * Call clear on blur, visibility loss, pause, or a change of emulator state.
- */
+// Keeps a quick tap visible for two emulated frames without advancing the emulator; clear it on blur, visibility
+// loss, pause or a change of emulator state.
 export function createInputLatch(options) {
   const held = new Map();
   let timer;
@@ -83,8 +80,7 @@ export function createInputLatch(options) {
       }
       let sources = held.get(key);
       const existing = sources?.get(source);
-      // Key-repeat keeps the original age. A fresh press after a quick release
-      // cancels that release and gets its own minimum duration.
+      // Key-repeat keeps the original age; a fresh press after a quick release cancels it and gets its own minimum.
       if (existing && !existing.releasing) return;
       const first = !sources;
       if (!sources) {

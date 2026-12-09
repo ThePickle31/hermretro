@@ -1,5 +1,3 @@
-// The emulator's limits, each checked where a tool's input or the worker's answer is read: frames, inputs, samples,
-// inspection, recordings, clips and reviews, and the buttons it presses.
 export const MAX_EMULATOR_FRAMES = 3_600;
 export const MAX_EMULATOR_INSPECTION_BYTES = 2_048;
 export const MAX_EMULATOR_OAM_OBJECTS = 40;

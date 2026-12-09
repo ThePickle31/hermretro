@@ -1,6 +1,3 @@
-// What the emulator checks before it asks the worker: frame counts, integers, button sets, a step's inputs, an
-// inspection's bounds, a recording review's options, a clip's frames, a replay's options, a ROM's digest and a
-// recording package's protection. What it checks of the worker's answers is in emulator-answers.js.
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -37,7 +34,6 @@ export function digestRom(validatedRom) {
     });
   }
 }
-/** A step's ordered inputs as the worker runs them; the single buttons/frames form is one input. */
 export function stepInputs(options) {
   if (options === null || typeof options !== "object" || Array.isArray(options)) {
     throw new EmulatorError("A stepped action requires an options object");
@@ -145,7 +141,6 @@ export function validateFrames(frames, minimum = 1) {
     throw new EmulatorError(`Emulator frame counts must be integers between ${minimum} and ${MAX_EMULATOR_FRAMES}`);
   }
 }
-/** An inspection's view and its bounds: an OAM listing, or a memory or VRAM range inside one region and bank. */
 export function checkInspection(options) {
   if (options === null || typeof options !== "object") {
     throw new EmulatorError("Emulator inspection requires a bounded inspection view");
@@ -208,8 +203,6 @@ export function checkInspection(options) {
       throw new EmulatorError("Unsupported emulator inspection view");
   }
 }
-/** A recording review's options: its exact session and branch, an action interval and frame bounds it may read, a prefix
- * pin, and how many images (4 unless asked): that image count. */
 export function checkReviewOptions(options) {
   if (options === null || typeof options !== "object" || Array.isArray(options)) {
     throw new EmulatorError("Recording review requires an options object");
@@ -236,8 +229,7 @@ export function checkReviewOptions(options) {
   ) {
     throw new EmulatorError("Recording review requires an exact branchId");
   }
-  // Imported prefixes can contain more normalized actions than this journal
-  // has events. Bound the requested delta, not its absolute branch indices.
+  // Imported prefixes can hold more actions than this journal has events: bound the delta, not the absolute indices.
   validateInteger(options.fromActionIndex, "fromActionIndex", 0, Number.MAX_SAFE_INTEGER);
   validateInteger(options.toActionIndex, "toActionIndex", 0, Number.MAX_SAFE_INTEGER);
   if (
@@ -286,8 +278,6 @@ export function checkReviewOptions(options) {
   validateInteger(maxImages, "Review image limit", 1, MAX_EMULATOR_REVIEW_IMAGES);
   return maxImages;
 }
-/** A clip's frames: a start and an end within the recording, a frame limit, or a montage of ordered cuts within the
- * montage's seconds of game time. */
 export function checkClipFrames(options) {
   for (const [name, value] of [
     ["Clip start frame", options.startFrame],
@@ -328,7 +318,6 @@ export function checkClipFrames(options) {
     }
   }
 }
-/** A replay's options are those it takes, its session ID exact when given. */
 export function checkReplayOptions(options) {
   if (
     options === null ||
@@ -352,7 +341,6 @@ export function checkReplayOptions(options) {
     throw new EmulatorError("Replay sessionId must be a recording's 32-character session id");
   }
 }
-/** A checkpoint's label, when given: a string of at most the label length. */
 export function checkCheckpointLabel(label) {
   if (label !== undefined && (typeof label !== "string" || label.length > MAX_EMULATOR_CHECKPOINT_LABEL_LENGTH)) {
     throw new EmulatorError(
@@ -360,8 +348,6 @@ export function checkCheckpointLabel(label) {
     );
   }
 }
-/** A recording stop's outcome and its reason, each when given: an outcome the worker records, a reason of at most the
- * reason length. */
 export function checkRecordingOutcome(options) {
   if (options.outcome !== undefined && !["passed", "failed", "needs-review", "cancelled"].includes(options.outcome)) {
     throw new EmulatorError("Unknown recording outcome");

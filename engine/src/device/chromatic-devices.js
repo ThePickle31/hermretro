@@ -1,5 +1,3 @@
-// The devices the vendor tool lists: each a row with its player, grouped by player, and what discovery tells beside
-// them: a conflict when devices share a player number, and an association issue when USB functions match no device.
 import { isObject } from "../shared/values.js";
 import { ChromaticDeviceError, playerConflictRecovery, associationRecovery } from "./chromatic-errors.js";
 export function deviceRows(vendor) {

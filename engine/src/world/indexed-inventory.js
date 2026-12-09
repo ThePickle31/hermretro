@@ -1,5 +1,3 @@
-// What the world index makes of its files: the project's inventory, the lookups it answers from, the health of its
-// diagnostics, and changed actors and triggers put in place without building the inventory anew.
 import path from "node:path";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { duplicateSymbolDiagnostics } from "../authoring/resource-rules.js";
@@ -37,8 +35,6 @@ export function health(diagnostics) {
   }
   return { errorCount, warningCount, infoCount, byCode };
 }
-/** The project's inventory from its indexed files: its settings, scenes with their actors and triggers, scripts,
- * palettes and assets, with what is missing or malformed among them as diagnostics. */
 export function buildIndexedInventory(indexedFiles, discovery, descriptorName) {
   const { descriptor, format } = discovery;
   const diagnostics = [];
@@ -158,8 +154,7 @@ export function buildIndexedInventory(indexedFiles, discovery, descriptorName) {
       height: asNumber(nativeMetadata?.imageHeight) ?? file.pngHeader?.height ?? asNumber(nativeMetadata?.height),
     });
   }
-  // The cold/warm census only caches canonical regular files and rejects symlinks.
-  // Legacy descriptors identify plugin images by plugin name plus relative filename.
+  // The census caches only canonical regular files; legacy descriptors name plugin images by plugin and filename.
   for (const candidate of legacyPluginAssetCandidates(discovery)) {
     const file = indexedFiles.get(candidate.relativePath);
     if (!file || !isPhysicalPng(file)) continue;
@@ -190,8 +185,6 @@ export function buildIndexedInventory(indexedFiles, discovery, descriptorName) {
   }
   return completeInventory(discovery, { settings, scenes, scripts, palettes, assets, diagnostics }, descriptorName);
 }
-/** The lookups the index answers from: actors and triggers by scene and ID, each resource's scene, assets by ID and
- * by path, palettes by ID, and each kind's resources. */
 export function resourceMaps(inventory, variables = []) {
   const maps = {
     actors: new Map(),
@@ -241,9 +234,8 @@ export function resourceMaps(inventory, variables = []) {
   }
   return maps;
 }
-/** The changed actors and triggers put in place of the ones they were, in the inventory, the snapshot's maps and the
- * index's own, with their diagnostics checked again: the diagnostics, or undefined when a change is more than an edit
- * of resources the index already holds (a new or removed one, an ID changed), which needs the inventory built anew. */
+// Undefined when a change is more than an edit of resources the index holds (one new or removed, an ID changed):
+// the inventory is then built anew.
 export function replaceChangedOwners(inventory, previousSnapshot, files, maps, changedPaths) {
   const replacements = [];
   for (const relative of new Set(changedPaths)) {
@@ -340,8 +332,6 @@ export function replaceChangedOwners(inventory, previousSnapshot, files, maps, c
   inventory.diagnostics = diagnostics;
   return diagnostics;
 }
-/** The snapshot narrowed to one scene: its actors and triggers, the palettes and assets it names, and, when asked
- * for, the variables and the diagnostics of its folder. */
 export function sceneSelection(snapshot, maps, options) {
   const scene = snapshot.scenesById.get(options.sceneId);
   if (!scene)
@@ -381,7 +371,6 @@ export function sceneSelection(snapshot, maps, options) {
     },
   };
 }
-/** A frozen copy of the snapshot a caller can keep: its inventory and variables cloned, its maps frozen. */
 export function detachedSnapshot(current) {
   const inventory = structuredClone(current.inventory);
   deepFreeze(inventory);
@@ -410,7 +399,6 @@ export function detachedSnapshot(current) {
   };
   return Object.freeze(snapshot);
 }
-/** The assets an ID, a path, or both name: one, none, or more than one. */
 export function findAsset(maps, query) {
   let matches;
   if (query.assetId && query.assetPath) {

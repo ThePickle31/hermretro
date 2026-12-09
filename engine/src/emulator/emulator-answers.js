@@ -1,5 +1,3 @@
-// What the emulator checks of the worker's answers: a step's or an observation's execution and its frames (each sample
-// read back and checked), a replay's report, and what a step that failed tells of what ran.
 import { EmulatorError, EmulatorTimelineError } from "./emulator-errors.js";
 import { MAX_EMULATOR_SAMPLE_BYTES, MAX_EMULATOR_WATCH_EVENTS } from "./emulator-limits.js";
 import { PNG_SIGNATURE } from "../shared/bytes.js";
@@ -44,7 +42,6 @@ export function validateReplay(result) {
     }
   }
 }
-/** Where each requested sample lands: evenly spaced within its input, ending on the input's last frame. */
 export function sampleFrames(startFrame, inputs, stopped) {
   const frames = [];
   let inputStart = startFrame;
@@ -224,8 +221,6 @@ export function validateObservation(paths, result, step) {
     }
   }
 }
-/** What a step that failed ran of its frames (unknown, known in part, completed, or not at all) and what of its
- * images to expect, set on the failure it is reported as: that failure and its execution. */
 export function describeStepFailure(error, step, execution) {
   const failure =
     error instanceof EmulatorError

@@ -1,6 +1,3 @@
-// The paths the emulator takes, each kept inside its project: a ROM, a recording's or a clip's output, a recording
-// folder it selects, the artifacts folder clips go in, and where a new recording may be made. A path is refused when it
-// is unsafe for the platform, leaves the project (through a link too), or is not of the kind it must be.
 import { randomUUID } from "node:crypto";
 import { existsSync, lstatSync, realpathSync, statSync } from "node:fs";
 import { dirname, extname, relative, resolve } from "node:path";
@@ -91,8 +88,7 @@ export class EmulatorPaths {
       if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
     }
     const canonicalRoot = this.resolve(lexicalRoot, { existing: false });
-    // Both directions express equality using the selected platform's drive,
-    // separator, and case rules. Never bless a redirected packaged directory.
+    // Equal by the selected platform's drive, separator and case rules; never bless a redirected packaged directory.
     if (
       !isPathWithinRoot(lexicalRoot, canonicalRoot, this.#platform) ||
       !isPathWithinRoot(canonicalRoot, lexicalRoot, this.#platform)
@@ -148,8 +144,7 @@ export class EmulatorPaths {
     this.assertRecordingDestination(outputPath);
     return { ...value, outputPath };
   }
-  /** Where a clip of a recording may be written: inside that recording (its package protection intact) or the
-   * artifacts folder, and never from an archived recording, whose bytes stay as they are. */
+  // Inside the recording or the artifacts folder, never from an archived recording, whose bytes stay as they are.
   assertClipDestination(recordingRoot, outputPath) {
     if (this.#maintenance.isArchived(recordingRoot))
       throw new EmulatorError(

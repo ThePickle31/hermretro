@@ -155,8 +155,7 @@ export class InputOwner {
   finish(e, h, reason) {
     const hold = h.hold;
     if (!hold || hold.finishing) return;
-    // Keep ownership through every release attempt. Timer/clock failures must
-    // neither skip key-up nor expose a ready handle while release is pending.
+    // Ownership holds through every release attempt: a timer or clock failure never skips key-up.
     hold.finishing = true;
     this.clearTimer(h, hold);
     let released = true;

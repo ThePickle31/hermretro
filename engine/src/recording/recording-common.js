@@ -94,9 +94,7 @@ function asciiString(value) {
     (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
 }
-/** Sorted ASCII JSON for new records. Python key/string ordering is retained;
- * legacy floating-point spellings are authenticated by canonicalEventPayload.
- */
+// Sorted ASCII JSON, in Python's key and string order; legacy float spellings are authenticated by canonicalEventPayload.
 export function encoded(value) {
   function encode(item) {
     if (item === null) return "null";
@@ -113,10 +111,8 @@ export function encoded(value) {
   }
   return Buffer.from(encode(value), "utf8");
 }
-/** Preserve Python's floating-point lexemes when authenticating old journals.
- * JSON.parse alone destroys the distinction between 1.0 and 1. We canonicalize
- * strings, key order and whitespace, but retain the writer's number tokens.
- */
+// JSON.parse loses 1.0 versus 1: old journals keep the writer's number tokens, with strings, keys and whitespace
+// canonicalized.
 export function canonicalEventPayload(line) {
   const source = Buffer.from(line).toString("utf8");
   let offset = 0;

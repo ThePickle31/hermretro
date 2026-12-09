@@ -1,5 +1,3 @@
-// What a source debugging query selects and how its answer is shaped: its limits, the actors and variables a
-// selector names, their labels, an authored collision rectangle and the WRAM ranges read together.
 import { fail } from "./source-debug-error.js";
 import { decodeResourceBytes } from "../project/resource-codec.js";
 import { MAX_EMULATOR_INSPECTION_BYTES } from "../emulator/emulator-limits.js";

@@ -1,5 +1,3 @@
-// Where a web export is compiled and published: an isolated folder under a trusted parent, and the output replaced
-// as a whole under its lock, each file checked to be the one written.
 import { environmentValue, isInside, samePath, exists, resolveExistingAncestor } from "./web-build-paths.js";
 import path from "node:path";
 import os from "node:os";
@@ -23,8 +21,7 @@ async function trustedCompilerTemporaryParent(projectRoot, runtime) {
       assertSafePlatformPath(candidate, runtime.platform);
       const provided = path.resolve(candidate);
       const entry = await lstat(provided);
-      // /tmp is a system alias for /private/tmp on macOS; arbitrary
-      // environment-selected symbolic links are never trusted.
+      // /tmp is macOS's alias for /private/tmp; any other environment-selected link is never trusted.
       if (entry.isSymbolicLink() && (runtime.platform === "win32" || provided !== "/tmp")) continue;
       const canonical = await realpath(provided);
       const identity = runtime.platform === "win32" ? canonical.toLowerCase() : canonical;
@@ -166,8 +163,7 @@ async function retryPlatformRename(projectRoot, source, destination, runtime, ex
       }
     }
     try {
-      // Sampling is best effort; publication must authenticate the allocation
-      // immediately before each rename, including a platform retry.
+      // Sampling is best effort; the allocation is authenticated before each rename, a platform retry's too.
       if (expectedSource) await verifyResource(expectedSource);
       await runtime.rename(source, destination);
       return;

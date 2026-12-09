@@ -1,5 +1,3 @@
-// Palette-family constraint solving for image graphics. This module does not
-// decode pixels or assign shade indices; callers supply encodable tile colors.
 export const MAX_PALETTES = 8;
 const MAX_PALETTE_SEARCH_NODES = 100_000;
 function paletteKey(colors) {
@@ -13,8 +11,7 @@ export function includesPalette(family, palette) {
   }
   return true;
 }
-// Drop duplicates and subsets before search. Supersets impose every constraint
-// of their subsets, so they must be visited first, with deterministic tie breaks.
+// Drop duplicates and subsets first; supersets carry their subsets' constraints, so they go first, ties deterministic.
 function constrainedPalettes(tilePalettes, capacity) {
   const unique = Array.from(
     new Map(
@@ -137,8 +134,7 @@ export function packTilePalettes(tilePalettes, capacity) {
     return packingResult(greedyFamilies, lowerBound, "upper-bound", true);
   }
   const budget = { nodes: 0, exhausted: false };
-  // Hardware feasibility matters more than minimizing an already usable result:
-  // a greedy result above eight must never itself become a rejection.
+  // Hardware feasibility over minimizing a usable result: a greedy result above eight is never itself a rejection.
   if (upperBound > MAX_PALETTES) {
     const feasibleFamilies = findPacking(palettes, capacity, MAX_PALETTES, budget);
     if (feasibleFamilies === undefined) {

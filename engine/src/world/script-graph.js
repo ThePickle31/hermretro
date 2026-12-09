@@ -1,6 +1,3 @@
-// A world script graph while it is built: what the project holds (its resources by type and ID, its scenes' actors and
-// triggers, its global variables, reusable scripts, prefabs and engine fields), the bounds of the walk, and the nodes,
-// references, structural references and limitations gathered so far.
 import path from "node:path";
 import { PROJECT_RESPONSE_LIMITS } from "../project/project-access.js";
 import { isObject } from "../shared/values.js";
@@ -32,7 +29,6 @@ export function identity(resource) {
     resourcePath: resource.resourcePath,
   };
 }
-/** Whether a reference belongs to a resource at one of `paths`: its own, or its scene's edge that contains it. */
 export function referenceOfPaths(reference, paths) {
   return (
     paths.has(reference.owner.resourcePath) ||
@@ -64,8 +60,6 @@ export class ScriptGraph {
   byId = new Map();
   childrenByScene = new Map();
   #limitationKeys = new Set();
-  /** Its resources in the order the graph lists them: the settings, each scene with its actors and triggers, the
-   * palettes, assets and variables, then the reusable scripts and prefabs. */
   constructor({
     inventory,
     options,
@@ -140,7 +134,6 @@ export class ScriptGraph {
     this.authored.push(entry);
     this.nodes.push(identity(entry));
   }
-  /** A limitation, once for each code, resource and message. */
   limit(code, message, affected) {
     const key = `${code}:${affected?.resourcePath ?? ""}:${message}`;
     if (this.#limitationKeys.has(key)) return;
@@ -151,7 +144,6 @@ export class ScriptGraph {
       ...(affected ? { resourcePath: affected.resourcePath, owner: affected } : {}),
     });
   }
-  /** The resource of that type and ID, or, when the project has none, what a reference to it names. */
   target(type, id, sceneId) {
     const resource = this.byType.get(type)?.get(id);
     return resource ? identity(resource) : { type, id, ...(sceneId === undefined ? {} : { sceneId }) };

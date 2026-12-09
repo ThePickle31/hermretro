@@ -313,8 +313,7 @@ export async function restoreSaveState(player, text, expectedIdentity, canRestor
       writeMedia(player, [framebuffer, sgbFramebuffer]);
       return { status: "restored", file: saved };
     } catch (error) {
-      // A normal rejection can leave the player intact. Do not run a state
-      // loader with side effects when the original state is already present.
+      // A normal rejection can leave the player intact: never run a loader with side effects over the original state.
       let unchanged = false;
       try {
         unchanged = equal(readState(player, file), original);

@@ -1,5 +1,3 @@
-// What the preview's server and its routes share: where each route is mounted, its limits, and the responses and
-// checks every route makes (loopback only, its own headers, one of each).
 import path from "node:path";
 import { assertSafePlatformPath, isPathWithinRoot } from "../platform.js";
 import { lstat, realpath } from "node:fs/promises";
@@ -113,8 +111,7 @@ export async function verifyAssetPath(root, relative, platform) {
       if (metadata.isSymbolicLink()) return null;
       if (index < components.length - 1 && !metadata.isDirectory()) return null;
       if (index === components.length - 1 && !metadata.isFile()) return null;
-      // Some Windows reparse points do not report themselves as conventional symbolic links.
-      // Resolve every existing component so junctions and mount points cannot redirect a path.
+      // Some Windows reparse points are not reported as links: resolve every component so none redirects a path.
       if (platform === "win32" && !pathsMatch(await realpath(candidate), candidate, platform)) {
         return null;
       }

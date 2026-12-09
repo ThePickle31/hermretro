@@ -1,9 +1,6 @@
 /// <reference lib="dom" />
-// The capture page's measurement of one connection's frames: unique validated HTTP frames, successful decodes, DOM
-// submissions and latest-submission RAF opportunities (not source frames or display scanout), counted in one fixed
-// window of 60 seconds on the browser's clock, with bounded timing samples, written on the frame's element.
+// Counts HTTP frames, decodes, DOM submissions and RAF opportunities: not source frames or display scanout.
 import { createTimingDiagnostics } from "./native-timing-diagnostics.js";
-/** The connection a status describes, as a measurement is keyed: another key is another connection's measurement. */
 export function measurementKey(value) {
   return JSON.stringify([
     value.sessionId,
@@ -20,7 +17,6 @@ const distribution = () => ({
   observedIntervals: 0,
   longestGapMs: null,
 });
-/** One connection's frame counts and timing, from its first frame request; `onEnd` hears it end, before it is ended. */
 export class FrameMeasurement {
   counts = { delivered: 0, decoded: 0, submitted: 0, rafOpportunities: 0, duplicates: 0, errors: 0, stale: 0 };
   firstAtMs = {};
@@ -40,7 +36,6 @@ export class FrameMeasurement {
   endedAtMs;
   endReason;
   #onEnd;
-  /** With `timed`, the timing-V2 diagnostics too, when the page can make them. */
   constructor(state, startedAtMs, timed, onEnd) {
     this.key = measurementKey(state);
     this.serviceSessionId = state.sessionId;
@@ -63,7 +58,6 @@ export class FrameMeasurement {
     this.endedAtMs = Math.min(this.startedAtMs + 60000, Math.max(this.startedAtMs, now));
     this.endReason = reason;
   }
-  /** Whether the window is still open at `now`: it ends once 60 seconds have passed. */
   open(now = performance.now()) {
     if (now - this.startedAtMs >= 60000) this.end("window-complete", now);
     return this.endedAtMs === undefined;
@@ -75,7 +69,6 @@ export class FrameMeasurement {
     if (this.counts[counter] === 100000) this.end("counter-limit", now);
     return true;
   }
-  /** Counts `identity` at `stage` once: a frame at or before the stage's newest is not counted again. */
   countUnique(stage, identity, now = performance.now()) {
     const sequence = identity.previewSequence ?? identity.frameId,
       previous = this.sequences[stage];
@@ -156,7 +149,6 @@ export class FrameMeasurement {
       },
     });
   }
-  /** Writes the measurement on `frame`'s data, and its timing diagnostics when it keeps them. */
   publish(frame) {
     const now = performance.now();
     this.open(now);

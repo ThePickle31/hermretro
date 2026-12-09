@@ -1,4 +1,3 @@
-// The Install on Chromatic control's styles and its panel's, after the dialogs' own.
 import { DIALOG_STYLES } from "./dialog-styles.js";
 export const FLASH_STYLES =
   DIALOG_STYLES +

@@ -1,5 +1,3 @@
-// The folders a build runs in: an isolated one under a trusted temporary parent, or the shared one whose compiled
-// engine objects later builds reuse, claimed by one build at a time.
 import { assertSafePlatformPath, verifyWindowsPrivatePath } from "../platform.js";
 import path from "node:path";
 import { lstat, realpath, mkdtemp, rm, readdir, readFile, mkdir, writeFile } from "node:fs/promises";
@@ -13,8 +11,7 @@ async function trustedTemporaryParent(candidate, projectRoot) {
     assertSafePlatformPath(candidate);
     const absolute = path.resolve(candidate);
     const requested = await lstat(absolute);
-    // macOS intentionally links /tmp to /private/tmp; other redirected roots
-    // can place compiler intermediates in attacker-controlled locations.
+    // macOS links /tmp to /private/tmp; other redirected roots could put compiler output where an attacker controls it.
     if (requested.isSymbolicLink() && (process.platform === "win32" || absolute !== path.resolve("/tmp"))) return null;
     const canonical = await realpath(absolute);
     if (isInside(projectRoot, canonical)) return null;
@@ -53,8 +50,7 @@ async function selectTrustedTemporaryParent(projectRoot) {
   throw new Error("game compiler could not find a trusted temporary directory outside the selected project.");
 }
 export async function createIsolatedBuildDirectory(projectRoot) {
-  // GBDK's linker silently fails with the long absolute paths common in nested projects.
-  // A short, trusted OS parent preserves real compilation while mkdtemp isolates runs.
+  // GBDK's linker silently fails on the long absolute paths of nested projects: build under a short trusted parent.
   const temporaryParent = await selectTrustedTemporaryParent(projectRoot);
   const temporaryDirectory = await mkdtemp(path.join(temporaryParent, "gbs-"));
   try {

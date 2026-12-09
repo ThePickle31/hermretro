@@ -1,9 +1,4 @@
-// What a capture session reports of itself: its identity and view, whether capture is enabled and busy, its devices,
-// its recordings and saved captures, its latest frame and failures, and, on request, its diagnostic trace.
-/**
- * Session `a`'s status (for the capture with `captureId`, or its latest): the service's `capabilities`, the session's
- * `url`, whether it is `synthetic` (a UI review's) and whether capture is `supported` here.
- */
+// `synthetic`: a UI review's session.
 export function sessionStatus(a, { capabilities, url, synthetic, supported }, captureId, includeTrace) {
   const recording = captureId ? a.recordings.get(captureId) : [...a.recordings.values()].at(-1);
   const describe = (r) =>

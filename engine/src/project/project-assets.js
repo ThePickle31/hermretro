@@ -1,5 +1,3 @@
-// A project's assets as its inventory lists them: each image, song and sound under assets/ and its plugins, with its
-// metadata or what its file says, and the diagnostics of an asset without its record.
 import { open, lstat } from "node:fs/promises";
 import { PNG_SIGNATURE } from "../shared/bytes.js";
 import path from "node:path";
@@ -74,8 +72,7 @@ export async function collectAssets(discovery, diagnostics) {
       (dimensions && dimensions.width > 0 && dimensions.height > 0
         ? legacyRootMetadata.get(relativeParts[1] ?? "")?.(relativeParts.slice(2).join("/"))
         : null);
-    // GB Studio's built-in UI frame/cursor files are intentionally plain PNGs;
-    // they are not imported resources and never receive .gbsres sidecars.
+    // GB Studio's built-in UI frame and cursor are plain PNGs on purpose: never imported, never given a .gbsres.
     if (!metadata && discovery.format === "distributed" && relativeParts[1] !== "ui") {
       diagnostics.push({
         severity: "info",

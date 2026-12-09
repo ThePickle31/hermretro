@@ -1,11 +1,6 @@
 /// <reference lib="dom" />
 import { journalAccessMessage } from "./flash-request.js";
 import { FLASH_STYLES } from "./flash-styles.js";
-/**
- * The Install on Chromatic control on `root` (a player view, with its install slot): its button, the panel it
- * opens and the note shown when installation needs Setup, each as an element, and `node(tag, text)`, how they
- * are made.
- */
 export function mountFlashElements(root) {
   const doc = root.ownerDocument;
   const node = (tag, text) => {

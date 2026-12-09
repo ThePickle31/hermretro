@@ -1,5 +1,3 @@
-// The key a web export's record is signed with: the process's own, or one the user keeps in a folder only they can
-// write, checked before it is trusted.
 import { randomBytes, createHash } from "node:crypto";
 import { lstat, realpath, mkdir, open, link, unlink } from "node:fs/promises";
 import { verifyWindowsPrivatePath, assertSafePlatformPath } from "../platform.js";
@@ -7,8 +5,7 @@ import { environmentValue, samePath, isInside, exists } from "./web-build-paths.
 import path from "node:path";
 import { isSystemError } from "../shared/files.js";
 import { constants } from "node:fs";
-// Project-local files cannot authenticate themselves. Durable signing material
-// belongs only to a private toolchain directory outside the selected project.
+// Project files cannot authenticate themselves: durable signing material lives only in a private toolchain folder.
 export const PROCESS_WEB_BUILD_ATTESTATION_KEY = randomBytes(32);
 const TRUSTED_WEB_BUILD_KEYS = new Map();
 async function trustedOwnedDirectory(directory, uid, privateDirectory) {
@@ -108,8 +105,7 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
         await created?.close();
       }
       try {
-        // A hard link publishes a fully written private key atomically without
-        // allowing simultaneous processes to replace one another's key.
+        // A hard link publishes a fully written key atomically, and no other process can replace it.
         await link(temporaryPath, keyPath);
       } catch (error) {
         if (!isSystemError(error, "EEXIST")) throw error;
@@ -159,8 +155,7 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
   }
 }
 export async function signingKey(projectRoot, toolchainRoot, runtime) {
-  // A project-owned or overlapping toolchain can be modified through normal
-  // project authoring, so it must never contain a trusted durable secret.
+  // A project-owned or overlapping toolchain can change through ordinary authoring: it never holds a durable secret.
   if (
     isInside(projectRoot, toolchainRoot, runtime.platform) ||
     isInside(toolchainRoot, projectRoot, runtime.platform)

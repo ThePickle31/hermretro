@@ -2,7 +2,6 @@
 import { mountFlashElements } from "./flash-dialog.js";
 import { showPanel } from "./flash-panel.js";
 import { DeviceRequestRejected, JournalAccessError, PreviewConnectionError, requestDevice } from "./flash-request.js";
-/** One visible-preview device observer and install/recovery controller, shared by both views. */
 export function mountFlashControl(root, generation, current, verifyGame, sourceRevision) {
   const doc = root.ownerDocument;
   const ui = mountFlashElements(root);
@@ -237,8 +236,7 @@ export function mountFlashControl(root, generation, current, verifyGame, sourceR
       try {
         remember(undefined);
       } catch {
-        // Completion stops recovery in this page even if durable cleanup fails.
-        // The retained ID can still recover the same terminal result on reload.
+        // Recovery stops here even if durable cleanup fails; the retained ID still recovers the result on reload.
         pending = undefined;
       }
     }
@@ -349,8 +347,7 @@ export function mountFlashControl(root, generation, current, verifyGame, sourceR
             !reviewedOperation() &&
             operation?.command === "flash" &&
             (operation.state === "unresolved" || operation.cartridgeWrite === "outcome-unverified");
-          // A click during a background read queues one scan. Existing scans and
-          // writes keep their original status and request identity.
+          // A click during a background read queues one scan; existing scans and writes keep their status and request ID.
           if (
             dialog.open &&
             current() &&

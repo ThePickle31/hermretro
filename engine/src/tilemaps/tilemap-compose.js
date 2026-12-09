@@ -263,8 +263,7 @@ export function setTilemapCollisionCells(room, atlas, operation) {
       tilemapError("INVALID_TILEMAP_INPUT", "An assigned collision byte must be an integer between 0 and 255.");
     }
   }
-  // Validate the complete selection before changing any record. Unlike visual
-  // replacement, collision assignment retains the selected primitive identity.
+  // The whole selection is checked first; unlike visual replacement, collision assignment keeps the primitive identity.
   const cells = [...room.cells];
   for (const cell of operation.cells) {
     const index = cell.y * room.width + cell.x;

@@ -1,7 +1,4 @@
-// A capture session's loopback view, and the same view served by the emulator's listener: same-origin requests on the
-// view's own host and token only. It serves the page, its scripts and the device artwork, the session's frames (the
-// newest, or the one after a given frame, with a clock sample on request) and saved captures, and the controls posted
-// to it, which are the service's.
+// Same-origin requests on the view's own host and token only.
 import { timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -20,7 +17,6 @@ import {
 } from "./native-capture-http.js";
 import { frameMatchesStatus, waitFrameChange } from "./native-capture-frames.js";
 const NEXT_FRAME_WAIT_MS = 250;
-/** The page's scripts, read from the engine's modules once, as the capture service is made (browser-files.js). */
 export const ASSETS = [
   "device-capture/native-client.js",
   "device-capture/native-client-colors.js",
@@ -46,7 +42,6 @@ export const ASSETS = [
   "web-annotations/view-colors.js",
   "web-annotations/device-colors.js",
 ];
-/** The view of one capture service: each request is served for the service's session. */
 export class NativeCaptureView {
   #service;
   constructor(service) {
@@ -102,8 +97,7 @@ export class NativeCaptureView {
       if (!open) return { abandoned: true, waitDurationMs };
     }
   }
-  // Optional diagnostic sample. Never compete for the helper's single IPC
-  // slot: a busy poll or control simply leaves this sample unavailable.
+  // Optional: never compete for the helper's single IPC slot; a busy poll or control leaves the sample unavailable.
   async #frameClock(a, frame) {
     if (!this.#service.permissionRequired) return { reason: "unsupported" };
     if (

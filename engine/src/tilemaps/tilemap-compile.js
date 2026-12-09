@@ -1,4 +1,3 @@
-// A room compiled from its recipe and atlas (tilemap_compile): its background and collisions written as GB Studio's own.
 import { applyPreparedProjectTransaction } from "../authoring/scene-batch.js";
 import {
   palettePolicy,
@@ -64,8 +63,7 @@ export async function compileRoom(projectPath, input, operations, access) {
             : await readAtlas(snapshot.projectRoot, operation.atlasPath);
         if (sha256Hex(target.bytes) !== operation.atlasSha256)
           tilemapError("STALE_TILEMAP_ATLAS", "The selected replacement atlas does not match its explicit hash.");
-        // A separately registered atlas may add patterns, but must not rebind any
-        // existing tile or primitive. Diff/render then share the same old meanings.
+        // A registered atlas may add patterns but never rebind a tile or primitive, so diff and render keep old meanings.
         for (const [id, pattern] of bound.pixels.patterns) {
           if (target.pixels.patterns.get(id) !== pattern)
             tilemapError("TILEMAP_ATLAS_REBIND", `Replacement atlas changes or removes existing tile ${id}.`);

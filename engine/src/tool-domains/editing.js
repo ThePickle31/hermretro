@@ -1,4 +1,3 @@
-// The first editing tools: a scene, an actor, dialogue, the game's settings, and the graphics analysis.
 import { z } from "zod";
 import { utf16Max } from "../zod-validation.js";
 import { analyzeDialogue } from "../authoring/dialogue.js";

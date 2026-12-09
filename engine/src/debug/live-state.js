@@ -1,5 +1,3 @@
-// A running game's state as its memory holds it: where the build's symbols put the actors, the player, the
-// script contexts and the platform state in WRAM, and how their bytes decode.
 import { LIVE_STATE_LAYOUT } from "../build/build-provenance.js";
 export const WRAM_BASE = 0xc000;
 export const WRAM_BANKED_BASE = WRAM_BASE + 0x1000;

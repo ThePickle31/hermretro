@@ -1,5 +1,3 @@
-// The player page a preview serves: its scripts (ANNOTATION_FILES, served flat from web-annotations/), the device's
-// artwork, and the game's own page with them put in.
 import { MAX_PATH_SEGMENTS, PLAYER_MOUNT, ANNOTATION_MOUNT } from "./web-preview-common.js";
 import { assertSafePlatformPath } from "../platform.js";
 import path from "node:path";
@@ -8,7 +6,6 @@ import { PreviewStateStore } from "./web-preview-states.js";
 import { PreviewCaptureStore } from "./web-preview-captures.js";
 import { PreviewPlayerControl } from "./web-preview-player.js";
 import { readAnnotationFile } from "./browser-files.js";
-/** The player page's scripts, by the names it serves them under. */
 export const ANNOTATION_FILES = [
   "bridge.js",
   "native.js",
@@ -89,11 +86,6 @@ function annotationContext(options, platform) {
   }
   return { romPath, romSha256: romSha256.toLowerCase(), sourceRevision };
 }
-/**
- * The page a preview serves with annotations: `scripts`, the player's scripts as the process read them when it started
- * (`readBrowserFiles` of `ANNOTATION_FILES`, browser-files.js), with the device's artwork and the game's page as they
- * are now.
- */
 export async function prepareAnnotations(
   outputRoot,
   options,
@@ -176,8 +168,7 @@ export async function prepareAnnotations(
       etag: `"sha256-${context.runtimeSha256}"`,
       contentType: "application/wasm",
     });
-    // The actual official player receives these verified bytes, so later
-    // captures cannot label an old loaded core with a newly fetched hash.
+    // The player gets these verified bytes, so a capture never labels an old loaded core with a new hash.
     bootstrap =
       `<script>(function(){const expected=${JSON.stringify(context.runtimeSha256)};` +
       `const factory=Binjgb;const bytes=fetch(${JSON.stringify(`./${ANNOTATION_MOUNT}/${runtimeName}`)}).then(async response=>{` +

@@ -1,5 +1,3 @@
-// A scene batch's files staged and committed: each written beside its original under the resources' write locks,
-// checked against the image it was read as, and put in place all together, or each original put back.
 import {
   rollbackNativeReplacement,
   rollbackNativeImportFile,

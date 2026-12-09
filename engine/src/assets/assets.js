@@ -65,7 +65,7 @@ export async function updateAsset(projectRoot, input, access) {
   await writeProjectJsonAtomic(loaded.projectRoot, loaded.metadataPath, updated);
   return assetResult(updated, loaded.assetPath);
 }
-/** Initialize replacement art with an existing palette grid, without repainting reserved UI cells. */
+// Reserved UI cells are never repainted.
 async function copyBackgroundTileColors(projectPath, input, access) {
   if (
     !input.copyTileColorsFrom?.trim() ||

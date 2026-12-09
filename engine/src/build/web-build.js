@@ -46,7 +46,6 @@ function exportIdentity(manifest) {
     logicalBytes: manifest.files.reduce((sum, entry) => sum + entry.sizeBytes, 0),
   };
 }
-/** Preserve resource outcomes for public callers while keeping thrown validation errors. */
 export function webBuildFailureResult(error) {
   return error instanceof Error && "webBuildResult" in error ? error.webBuildResult : undefined;
 }
@@ -103,8 +102,7 @@ function nativeRomSignature(attestationKey, receipt) {
     .digest("hex");
 }
 async function batterylessProject(root, source) {
-  // Even a split or ambiguous settings resource can enable batteryless. The official
-  // web compiler decides the effective value when any resource requests it.
+  // Even a split or ambiguous settings resource can enable batteryless: the official web compiler decides.
   for (const top of RESOURCE_TOPS) {
     for await (const settings of settingsResources(path.join(root, top))) {
       if (settings.batterylessEnabled === true) return true;
@@ -243,8 +241,7 @@ export async function buildWeb(options) {
       if (!options.force && (await exists(outputPath))) {
         const cached = await readCachedManifest(outputPath, sourceRevision, attestationKey);
         const matchesNative = nativeSha && cached ? exportIdentity(cached).rom.sha256 === nativeSha : null;
-        // A previous exporter could have adopted a cartridge ROM when a split settings resource requested
-        // batteryless. Recompile once if the cached ROM is that cartridge ROM.
+        // An older exporter could have adopted a cartridge ROM for a split batteryless setting: recompile once if so.
         const replacedRom =
           batteryless === true ? matchesNative === true : batteryless === false && matchesNative === false;
         if (cached && !replacedRom) {

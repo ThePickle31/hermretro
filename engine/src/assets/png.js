@@ -1,5 +1,3 @@
-// An imported PNG checked before anything reads it: its size, chunks and dimensions within bounds, its pixels decoded
-// once, and a background's colours and dimensions the game can draw.
 import { assetError } from "./asset-common.js";
 import { PNG_SIGNATURE } from "../shared/bytes.js";
 import { inflateSync } from "node:zlib";
@@ -138,14 +136,11 @@ function validatePngStream(bytes) {
     }
     offset += length + 12;
   }
-  // pngjs's Adam7 branch lacks an output cap; its noninterlaced branch can
-  // silently truncate extra data. Prove the exact length with Node's capped
-  // inflater first. pngjs then receives the same private, size-proven bytes.
+  // pngjs's Adam7 branch has no output cap and its other one can truncate: prove the length with Node's capped inflater.
   const inflated = inflateSync(compressed, { maxOutputLength: inflatedLength });
   if (inflated.length !== inflatedLength) throw new Error("PNG scanline data does not match its header dimensions.");
   return { width, height };
 }
-/** Decode bounded PNG bytes without accessing or modifying a project. */
 export function decodePngBytes(bytes, resourcePath) {
   if (bytes.length > MAX_PNG_BYTES) {
     assetError("ASSET_TOO_LARGE", `PNG exceeds the ${MAX_PNG_BYTES}-byte safety limit.`, resourcePath);
@@ -222,7 +217,6 @@ export function validateBackgroundDimensions(width, height) {
     );
   }
 }
-/** Validate native background dimensions, opacity, and manual source shades. */
 export function validateBackgroundPng(image, autoColor = false) {
   validatePngDimensions(image.width, image.height);
   if (image.data.length !== image.width * image.height * 4) {

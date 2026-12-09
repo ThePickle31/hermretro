@@ -1,4 +1,3 @@
-// The player view's styles: its own, and its source switch's (the emulator or the device).
 export const STYLES = `
 body.codex-game-view-mounted {
   margin: 0;

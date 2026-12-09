@@ -1,5 +1,3 @@
-// A project's write locks: one per resource, and the project's own, each a record of its owner. The project's lock,
-// when its owner has died, is recovered, the recovery itself held by one process at a time.
 import { GameStudioProjectError } from "./project-error.js";
 import { userInfo, hostname } from "node:os";
 import { createHash, randomUUID } from "node:crypto";
@@ -375,11 +373,8 @@ async function releaseResourceLock(handle, lockPath, resourcePath, uid, token) {
     );
   }
 }
-/**
- * Serialize cooperating plugin writers on one existing canonical owner path in the same host filesystem namespace.
- * The lock lives outside the authored project and never takes over an abandoned/unknown owner. Editors and tools that
- * do not use this helper are not locked; read the fresh owner and recheck its revision just before replacing it.
- */
+// Serializes cooperating plugin writers only, outside the authored project, never taking over an unknown owner:
+// other editors are not locked, so read the fresh owner and recheck its revision just before replacing it.
 export async function withProjectResourceWriteLock(root, candidate, operation) {
   return withCanonicalProjectWriteLock(root, candidate, "resource", operation, {});
 }

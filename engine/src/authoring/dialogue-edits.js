@@ -1,5 +1,3 @@
-// An actor's or a trigger's dialogue written into its script (dialogue_update): the text event it names, or a new
-// one.
 import { isObject, asString } from "../shared/values.js";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { assignNativeScriptEventIds } from "../events/native-script-events.js";

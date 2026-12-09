@@ -19,7 +19,6 @@ import {
 import { NATIVE_LIMITS } from "./native-protocol.js";
 const permissions = { video: "not_required", audio: "not_supported" };
 const deviceAccess = { scan: scanChromaticVideoNodes, open: openBoundLinuxVideo, launch: LinuxCaptureProcess.launch };
-/** Linux implementation of the same capture protocol, using a pinned V4L2/VP8 executable. */
 export class LinuxNativeHelper {
   executable;
   events;
@@ -176,9 +175,7 @@ export class LinuxNativeHelper {
         throw new Error(
           `Cannot query the selected Chromatic video node. Check Linux USB/video access. ${text.slice(-1900)}`,
         );
-      // FFmpeg can suppress the terminal ENUM_FMT errno. Empty output is not
-      // evidence of a metadata node; only the explicit capability errors above
-      // establish that classification.
+      // FFmpeg can suppress the ENUM_FMT errno: empty output is no evidence of a metadata node, only the errors above are.
       if (!/(?:Raw {7}|Compressed):\s+(?!Unsupported\b)\S+\s+:.*:\s+\d+x\d+/.test(text))
         throw new Error(
           "The Linux video query returned no supported formats. Device availability is unconfirmed; reconnect or check the device before another attempt.",
@@ -216,7 +213,6 @@ export class LinuxNativeHelper {
     };
     return this.inventory;
   }
-  /** Opens the device, launches the producer on it and closes the descriptor: the producer, with its `first` frame. */
   async launchProducer(recording) {
     const node = this.node,
       fd = await this.io.open(node);
@@ -532,9 +528,8 @@ export class LinuxNativeHelper {
       return this.status();
     }
     if (action === "disconnect") {
-      // A recording that reached its deadline as this arrived reopens the preview as it finishes: wait for that, then
-      // close the preview too. That finish reports its own failure; a device release it could not confirm fails the
-      // disconnect as well, ahead of the preview's own.
+      // A recording that reached its deadline as this arrived reopens the preview: wait for it, then close the preview
+      // too; an unconfirmed device release fails the disconnect ahead of the preview's own failure.
       let unconfirmed;
       await this.recording?.ending?.catch((error) => {
         if (error instanceof NativeHelperError && error.uncertain) unconfirmed = error;
@@ -554,9 +549,8 @@ export class LinuxNativeHelper {
     this.cancelled = true;
     this.closing = (async () => {
       await this.operation?.catch(() => {});
-      // A recording that reached its deadline reopens the preview as it finishes: once that preview's device is open,
-      // it is closed with the rest, and its finish ends, before the devices are reported released. A release it could
-      // not confirm fails the close (fatal).
+      // A recording that reached its deadline reopens the preview: its device closes with the rest before the devices
+      // are reported released, and an unconfirmed release fails the close.
       await this.launching?.catch(() => {});
       if (this.producer)
         await this.finishProducer(this.producer, "close").catch((error) => {

@@ -1,5 +1,3 @@
-// Running GB Studio's compiler: its process group, its output within bounds, and stopping it, all of it, on a timeout
-// or a cancellation.
 import { promisify } from "node:util";
 import { execFile, spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
@@ -66,8 +64,7 @@ async function terminateBuildCommand(child, environment) {
       return `Compiler process cleanup could not be confirmed for process ${pid}.`;
     return undefined;
   }
-  // Windows has no negative-PID process groups. Use the trusted OS executable,
-  // before killing the parent, so taskkill can still enumerate its descendants.
+  // Windows has no negative-PID groups: the trusted taskkill runs before the parent dies, to still find its descendants.
   let treeTerminated = false;
   try {
     const systemRoot = readPlatformEnvironmentVariable(environment, "SystemRoot", "win32");
@@ -184,8 +181,7 @@ export async function runBuildCommand(command, args, options) {
     reason ??= requested;
     stopping ??= (async () => {
       let warning = await terminate();
-      // Descendants can inherit these pipes after escaping the process group.
-      // Never let a missing ChildProcess 'close' event defeat the time limit.
+      // Descendants can hold these pipes after escaping the group: a missing 'close' never defeats the time limit.
       if (!closed) await Promise.race([childClosed, delay(100)]);
       if (!closed && !executionSettled) {
         warning ??= `Compiler process cleanup could not be confirmed for process ${child.pid ?? "unknown"}; inherited output pipes remained open.`;

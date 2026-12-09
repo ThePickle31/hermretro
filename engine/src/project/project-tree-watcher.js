@@ -32,11 +32,8 @@ class ProjectTreeWatcher extends EventEmitter {
     this.#folders.clear();
     this.emit("close");
   }
-  /**
-   * Watch `folder` and every folder below it; `report` names each entry found as new. A watch follows the folder it
-   * was added on, and fs.watch and readdirSync follow symbolic links, so the folder must be the same folder (not a
-   * link) before the watch and after its listing; one that changed in between is not watched.
-   */
+  // fs.watch and readdirSync follow symbolic links, so the folder must be the same folder (not a link) before the
+  // watch and after its listing; one that changed in between is not watched.
   #watchFolder(folder, report) {
     if (this.#closed) return;
     let entries;
@@ -66,10 +63,8 @@ class ProjectTreeWatcher extends EventEmitter {
       if (entry.isDirectory() && !this.#folders.has(file)) this.#watchFolder(file, report);
     }
   }
-  /**
-   * An event from the watch on `folder`. One about the folder itself (it was removed, moved, replaced or changed;
-   * Node names it by the folder's own name) or from a folder no longer at its path watches that path again.
-   */
+  // Node names an event about the folder itself by the folder's own name; such an event, or one from a folder no
+  // longer at its path, watches that path again.
   #onFolderEvent(folder, watched, eventType, name) {
     if (this.#closed || this.#folders.get(folder) !== watched) return;
     try {
@@ -101,7 +96,6 @@ class ProjectTreeWatcher extends EventEmitter {
     this.#report("rename", folder);
     if (this.#folderAt(folder)) this.#watchFolder(folder, true);
   }
-  /** The folder's lstat, or undefined when `file` is gone or is not a folder now. */
   #folderAt(file) {
     try {
       const stats = lstatSync(file);
@@ -138,12 +132,8 @@ class ProjectTreeWatcher extends EventEmitter {
     this.emit("error", error);
   }
 }
-/**
- * A recursive project watch whose every failure is an "error" event. Node's recursive fs.watch is native on macOS and
- * Windows. On Linux, Node 24.22, 26.9 and newer keep one watch per folder whose handlers throw outside any "error"
- * event (ENOTDIR when a watched folder becomes a file, or a watch that cannot be added), which ends the engine; there
- * the engine keeps those per-folder watches itself, on every Node version.
- */
+// Every failure is an "error" event. On Linux, Node 24.22, 26.9 and newer throw from per-folder watch handlers
+// outside any "error" event, which ends the engine, so there the engine keeps per-folder watches itself.
 export function watchProjectTree(root, options, listener) {
   return process.platform === "linux"
     ? new ProjectTreeWatcher(root, options, listener)

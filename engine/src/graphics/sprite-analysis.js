@@ -1,5 +1,3 @@
-// The sprites a scene shows, as the hardware draws them: which sprites its actors and scripts use, how many objects a
-// scanline and a screen hold, and the sprite palettes left unused.
 import { eventCatalog, COMPILER_EVENT_COMMANDS } from "../events/event-definitions.js";
 import { isObject } from "../shared/values.js";
 import { SCRIPT_KEYS } from "../events/native-script-events.js";
@@ -14,9 +12,8 @@ const HARDWARE_SCREEN_HEIGHT = 144;
 export function nativeSpriteAnimationIndices(type, flipLeft) {
   const all = [0, 1, 2, 3, 4, 5, 6, 7];
   const multiMovement = flipLeft ? [0, 2, 3, 4, 6, 7] : all;
-  // Match GB Studio's compiler animationMapBySpriteType, which maps eight
-  // engine directions/states onto these authored source slots. Mirroring is
-  // horizontal only, so a mirrored slot does not change vertical geometry.
+  // GB Studio's animationMapBySpriteType maps eight directions and states onto these slots; mirroring is horizontal
+  // only, so it never changes vertical geometry.
   switch (type) {
     case "fixed":
       return { indices: [0], known: true };
@@ -215,9 +212,8 @@ export async function analyzeSprites(context) {
                 slots.add(slot);
                 referencedSlots.add(slot);
               }
-              // Native tile and canvas-origin Y both grow upward. The asset mode
-              // determines the compiled OAM anchor; the scene's hardware mode
-              // determines the selected span, including transparent object pixels.
+              // Tile and canvas-origin Y grow upward; the asset mode sets the compiled OAM anchor, the scene's hardware mode the
+              // span, transparent pixels included.
               if (
                 !spriteModeKnown ||
                 !assetModeKnown ||
@@ -237,8 +233,7 @@ export async function analyzeSprites(context) {
                 knownObjectsByOamScanline.set(oamY, (knownObjectsByOamScanline.get(oamY) ?? 0) + 1);
               }
             }
-            // One actor cannot display multiple frames at once. Keep the maximum
-            // for each row so independently animated actors can later be combined.
+            // One actor shows one frame at a time: keep each row's maximum so independently animated actors can combine.
             for (const [relativeY, count] of knownObjectsByRelativeScanline) {
               maximumKnownObjectsByRelativeScanline.set(
                 relativeY,
@@ -319,9 +314,8 @@ export async function analyzeSprites(context) {
     playerGeometryStatus,
     actorInstanceCount: context.scene.actors.length,
     staticOamObjects,
-    // Screen-pinned objects and world objects have different coordinate origins.
-    // Their separate maxima can align for an unknown camera offset, but actual
-    // runtime alignment or even co-visibility is not established.
+    // Pinned and world objects have different origins: their maxima may align for an unknown camera offset, which is
+    // not established.
     maximumScanlineObjects: maximumWorldScanlineObjects + maximumPinnedScanlineObjects,
     maximumWorldScanlineObjects,
     maximumPinnedScanlineObjects,

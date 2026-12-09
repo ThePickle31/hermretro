@@ -1,5 +1,3 @@
-// An imported background or sprite given new art (asset_import replace): the PNG at its path is overwritten and its
-// record kept, so every scene and actor that names the asset goes on using it.
 import { createHash } from "node:crypto";
 import { assetError } from "./asset-common.js";
 import { readBoundedPng, validateBackgroundPng, validatePixels } from "./png.js";
@@ -20,7 +18,6 @@ import { recipeBoundToBackground } from "../tilemaps/tilemap-files.js";
 // Art of another size cannot replace: scenes hold collisions and sizes, and sprites frames, for the old dimensions.
 export const RESIZED_ART =
   "For art of another size, import the new PNG at a new assetPath, then point the scene (scene_update backgroundId) or the actor (actor_update spriteSheetId) at it.";
-// What replace leaves as it is, so a call that asks for something else is refused before anything is read.
 function assertReplaceInput(input) {
   if (!input.sourcePath) {
     assetError("INVALID_INPUT", "replace needs sourcePath: the new PNG, somewhere else in the project.");
@@ -35,7 +32,6 @@ function assertReplaceInput(input) {
     );
   }
 }
-// The asset's record as it is now, refused when it is not what the call says it replaces.
 async function replaceableMetadata(target, input, context) {
   const { root, destination, relativeDestination, sidecar } = target;
   if (!(await projectPathExists(root, destination)) || !(await projectPathExists(root, sidecar))) {
@@ -59,7 +55,6 @@ async function replaceableMetadata(target, input, context) {
   context.claimedIds.add(metadata.id);
   return metadata;
 }
-// A background's own rules: its colour setting stays, and a tilemap room's background changes only through its recipe.
 async function assertReplaceableBackground(target, input, metadata) {
   const autoColor = metadata.autoColor === true;
   if (input.background?.autoColor !== undefined && input.background.autoColor !== autoColor) {
@@ -80,7 +75,6 @@ async function assertReplaceableBackground(target, input, metadata) {
     );
   }
 }
-// The sprite's record over the new pixels: its frames stay where they are, and what is counted from pixels is recounted.
 function replacedSpriteMetadata(target, metadata, image, previous, bytes, context) {
   // A sprite's own mode comes before the project's, as the scene analysis reads it.
   const smallTiles = (metadata.spriteMode ?? context.spriteMode) === "8x8";
@@ -98,7 +92,6 @@ function replacedSpriteMetadata(target, metadata, image, previous, bytes, contex
   assertSpriteTileLimit(compiledTileCount(image, metadata), context.colorMode);
   return { ...metadata, checksum, numTiles: spriteTileCount(image, metadata) };
 }
-/** Check a replacement and return what it writes: the new PNG, the asset's record, and what they replace. */
 export async function prepareReplacement(target, input, context) {
   const { root, destination, relativeDestination } = target;
   assertReplaceInput(input);
@@ -132,12 +125,10 @@ export async function prepareReplacement(target, input, context) {
     previous: { bytes: previous.bytes, metadata },
   };
 }
-/** Write a replacement over the asset's files, each whole or not at all. */
 export async function writeReplacement(item) {
   await writeProjectBytesAtomic(item.root, item.destination, item.bytes);
   await writeProjectJsonAtomic(item.root, item.sidecar, item.metadata);
 }
-/** Put back what a replacement overwrote, when a later write of its import fails. */
 export async function restoreReplacement(item) {
   await writeProjectBytesAtomic(item.root, item.destination, item.previous.bytes);
   await writeProjectJsonAtomic(item.root, item.sidecar, item.previous.metadata);

@@ -1,5 +1,3 @@
-// A song or a sound read and checked by its format (UGE, MOD, WAV, VGM): what it holds, and whether GB Studio can
-// play it within bounds.
 import { gunzipSync } from "node:zlib";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { assetError } from "./asset-common.js";

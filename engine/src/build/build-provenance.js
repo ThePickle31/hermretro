@@ -8,12 +8,10 @@ import { ProjectRevisionTree } from "../project/project-revision.js";
 import { isSystemError } from "../shared/files.js";
 const SOURCE_DIRECTORIES = ["project", "assets", "plugins"];
 const ENGINE_LAYOUT = "gbvm-farptr3-uword16-v1";
-// Deliberately process-local. A JSON document of asserted hashes is not a
-// receipt that this server built a selected project and captured its sidecars.
+// Process-local on purpose: a JSON document of asserted hashes is no receipt that this server built the project.
 const AUTHENTICATED_BUILDS = new WeakMap();
 const SOURCE_OBSERVATIONS = new WeakMap();
-// Parsed from the captured header, never accepted from a serialized artifact
-// or public caller. Keep the existing public ABI shape/digest unchanged.
+// Parsed from the captured header, never from a serialized artifact or a caller; the public ABI shape and digest stay.
 const ABI_GLOBAL_HEAPS = new WeakMap();
 function samePath(left, right) {
   return isPathWithinRoot(left, right) && isPathWithinRoot(right, left);
@@ -104,7 +102,6 @@ async function collectSourceFiles(root, directory, entries, observation, signal)
       });
   }
 }
-/** Strong exact-byte identity for the descriptor, authored files, and project plugins. */
 export async function captureBuildSourceProvenance(projectPath, compilerPath, signal) {
   signal?.throwIfAborted();
   const project = await realpath(path.resolve(projectPath));
@@ -201,8 +198,7 @@ function supportedGlobalHeap(vm) {
   return conditions.length === 0 && declaration && globalMapping ? heap : undefined;
 }
 function normalizeHeaderSource(bytes) {
-  // C phase 2 splices physical lines once, before recognizing comments or
-  // directives. The original bytes still supply the ABI digest below.
+  // C phase 2 splices physical lines before comments or directives; the ABI digest still uses the original bytes.
   const source = Buffer.from(bytes)
     .toString("utf8")
     .replace(/\\\r?\n/g, "");
@@ -214,8 +210,7 @@ function normalizeHeaderSource(bytes) {
         unterminated = true;
         return token;
       }
-      // Recognize literals before comments, then mask both. Quoted markers must
-      // not hide active directives or supply a fake structural declaration.
+      // Literals before comments, then mask both: a quoted marker must not hide a directive or fake a declaration.
       return token.replace(/[^\r\n]/g, " ");
     },
   );

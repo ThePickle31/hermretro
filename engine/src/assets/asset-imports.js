@@ -1,6 +1,3 @@
-// Assets imported into a project (asset_import): images checked and written beside their record, music and sounds
-// through audio.js's prepareAudioImport, new art over an imported image through asset-replace.js, a batch all or none,
-// and a native asset's own record kept.
 import path from "node:path";
 import { assetError, assertDistributedProject, RESOURCE_ID, ensureName } from "./asset-common.js";
 import { open, mkdir, rm } from "node:fs/promises";
@@ -39,7 +36,6 @@ import { projectColorMode } from "../graphics/sprite-analysis.js";
 import { RESIZED_ART, prepareReplacement, restoreReplacement, writeReplacement } from "./asset-replace.js";
 const MAX_BATCH_IMPORTS = 32;
 const IMPORT_ANALYSIS_VIOLATIONS = 8;
-// An import never overwrites an asset unasked: what replacing its art takes instead.
 const REPLACE_ART = `To replace art with a PNG of the same size, pass replace:true with sourcePath: the asset keeps its ID, so its scenes and actors keep using it. ${RESIZED_ART} A scene bound to a tilemap room keeps its background: pointing it at another leaves the room's recipe stale, so change that room through the tilemap tools (tilemap_inspect reads its binding).`;
 export function assetResult(metadata, relativeAssetPath, profile) {
   const kind = metadata._resourceType === "background" ? "background" : "sprite";
@@ -165,7 +161,6 @@ function importAnalysis(image, assetPath, kind, context) {
     violations: analysis.violations.slice(0, IMPORT_ANALYSIS_VIOLATIONS),
   };
 }
-// A PNG checked for import as a new asset, with the record written beside it: nothing may be at its destination yet.
 async function prepareNewImage(target, input, context, access) {
   const { root, destination, relativeDestination, sidecar } = target;
   const source = input.sourcePath
@@ -312,7 +307,6 @@ export async function prepareImport(root, input, context, access) {
     },
   };
 }
-// Every prepared import written: a failure removes the files this call created and puts back the art it replaced.
 export async function writePreparedImports(prepared) {
   const created = [];
   const replaced = [];
@@ -458,7 +452,6 @@ export async function importNativeMetadata(projectRoot, input, access) {
   );
   return { ...value, ...transaction };
 }
-/** Construct the same native background sidecar used by PNG import. */
 export function createBackgroundMetadata(input) {
   if (!RESOURCE_ID.test(input.id)) {
     assetError("INVALID_RESOURCE_ID", "An imported native game asset ID must be a valid UUID.");

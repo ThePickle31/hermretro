@@ -1,15 +1,11 @@
-// A Linux recording: the file FFmpeg's WebM pipe writes, with its digest and packet evidence, and what it reports while
-// it runs, once it finishes, and when it never started.
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { open } from "node:fs/promises";
 import path from "node:path";
 import { LinuxPacketStats } from "./linux-packet-stats.js";
 import { NATIVE_LIMITS } from "./native-protocol.js";
-/** How much longer than requested a recording's reported duration may run. */
 const DURATION_GRACE_MS = 15000;
-/** A new recording `id` of `duration` ms in `directory`, its file created there; `started`, `deadline` and `expires`
- * are its one deadline, taken before the preview closed. */
+// `started`, `deadline` and `expires` are its one deadline, taken before the preview closed.
 export async function openRecording(directory, { id, duration, started, deadline, expires }) {
   const basename = `capture-${id}.webm`,
     file = await open(
@@ -31,7 +27,6 @@ export async function openRecording(directory, { id, duration, started, deadline
     reason: "stop",
   };
 }
-/** The WebM pipe's consumer: each chunk written whole to the recording's file and digest, within its byte limit. */
 export function recordingWriter(recording) {
   return async (bytes) => {
     if (recording.bytes + bytes.length > NATIVE_LIMITS.maxRecordingBytes) {
@@ -48,7 +43,6 @@ export function recordingWriter(recording) {
     }
   };
 }
-/** A recording that is still running, as the status reports it. */
 export function recordingProgress(r) {
   return {
     captureId: r.id,
@@ -62,7 +56,6 @@ export function recordingProgress(r) {
     droppedAudioSamples: 0,
   };
 }
-/** A recording whose producer ended for `reason`, its file closed, with the session's `processes` so far. */
 export function finishedRecording(r, reason, processes) {
   const durationMs = Math.min(Math.max(0, performance.now() - r.started), r.requested + DURATION_GRACE_MS);
   return {
@@ -88,7 +81,6 @@ export function finishedRecording(r, reason, processes) {
     sourceClock: "ffmpeg-relative-input",
   };
 }
-/** A recording whose producer never started, for `error`, with the session's `processes` so far. */
 export function unstartedRecording(r, error, processes) {
   return {
     captureId: r.id,

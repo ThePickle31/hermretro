@@ -1,5 +1,3 @@
-// What a build's output says: GB Studio's errors and warnings as diagnostics, the events it dropped or could not
-// compile, and the build's log.
 import path from "node:path";
 import { resolveOutputWithinRoot, samePlatformPath } from "./build-paths.js";
 import { mkdir, lstat, realpath, writeFile, rename, rm } from "node:fs/promises";
@@ -19,8 +17,7 @@ export function readCommandFailure(error) {
     compilerStderr,
   };
 }
-// GB Studio's warning for an event it has no definition for (compileEntityEvents.ts): it leaves the event out and still
-// writes the ROM.
+// GB Studio's warning for an event it has no definition for (compileEntityEvents.ts): the ROM is still written.
 const GB_STUDIO_UNKNOWN_EVENT = /^No compiler for command "([^"]*)"\. Are you missing a plugin\? /;
 export function droppedGbStudioEvent(builder, stdout, stderr) {
   return (
@@ -35,8 +32,7 @@ const GB_STUDIO_BUILD_FAILURE = /^buildTask process terminated with error: /gm;
 const GB_STUDIO_EVENT_COMPILE_FAILURE =
   /^(?:Error: )?Compiling "([^"]+)" failed with error "([\s\S]*)"\. (\{(?:"\w+":"(?:[^"\\]|\\.)*",?)*\})$/;
 const GB_STUDIO_EVENT_COMPILE_LINE = /\bCompiling "[^"]+" failed with error "/;
-// The innermost event a failed GB Studio build stopped on, read from the worker's last failure record as a whole (a
-// cause can span lines), or undefined when something else stopped it.
+// Read from the worker's last failure record as a whole: a cause can span lines.
 function failedGbStudioEventCompile(stderr) {
   const text = stderr.replace(/\r\n/g, "\n");
   const record = [...text.matchAll(GB_STUDIO_BUILD_FAILURE)].at(-1);
@@ -115,7 +111,6 @@ export async function writeBuildLog(root, outputPath, { command, args, exitCode,
     };
   }
 }
-/** Add a small actionable index without replacing the original process log. */
 export function summarizeBuildDiagnostics(input) {
   const maximum = 16;
   const errors = [];
@@ -162,8 +157,7 @@ export function summarizeBuildDiagnostics(input) {
       suggestedAction:
         "Inspect the retained output prefix and fix a repeatedly emitted compiler error or overly verbose project plugin before retrying.",
     });
-  // A failed GB Studio build that stopped on an event's compile: that event once, with its replacement when GB Studio
-  // deprecates it (which then stands for the event's deprecation warning).
+  // That event once, with its replacement when GB Studio deprecates it (standing for its deprecation warning).
   const compileFailure =
     input.builder === "gb-studio-cli" && !input.success ? failedGbStudioEventCompile(input.stderr) : undefined;
   const failureGuidance = compileFailure && deprecatedEventGuidance(compileFailure.event);
@@ -208,7 +202,6 @@ export function summarizeBuildDiagnostics(input) {
       });
       continue;
     }
-    // The compile failure's own lines: each wrapper, and the cause as GB Studio printed it.
     if (compileFailure && (GB_STUDIO_EVENT_COMPILE_LINE.test(line) || failureLines.has(line))) continue;
     let code;
     let suggestedAction = "";

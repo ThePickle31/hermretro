@@ -1,5 +1,3 @@
-// The inputs of the scripting tools: a script inspected and edited, events described, variables and engine fields
-// read and set, and dialogue analysed and previewed.
 import { z } from "zod";
 import { utf16Max } from "../zod-validation.js";
 import {

@@ -1,10 +1,6 @@
-// What a capture session does with the helper's events: a fatal failure ends its capture and fails its recordings, a
-// status replaces its observation (and drops a frame the status no longer shows), a close that did not release the
-// devices is reported, and a recording's final receipt is published after any receipt before it.
 import { frameMatchesStatus, wakeFrameWaiters } from "./native-capture-frames.js";
 import { publishRecording } from "./native-capture-recording.js";
 import { traced } from "./native-capture-trace.js";
-/** Session `a` takes the helper's `event`: `observe` traces a status, and `metadata` describes a published recording. */
 export function takeHelperEvent(a, event, { observe, metadata }) {
   if (event.event === "fatal") {
     a.nativeFailure = { ...event.error, devicesReleased: false };

@@ -1,11 +1,8 @@
-// What an emulator service runs on, from its options and the environment: its project folder, the worker it starts,
-// the Python that runs it (the configured one, or the toolchain's) and how long it waits for an answer.
 import { accessSync, constants, existsSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, resolve } from "node:path";
 import { enginePath } from "../engine-root.js";
 import { runtimeExecutablePaths } from "../platform.js";
 import { EmulatorError } from "./emulator-errors.js";
-/** The project folder, as it is on disk: the option, GB_STUDIO_PROJECT_ROOT, or the current folder. */
 export function emulatorProjectRoot(options) {
   let projectRoot;
   const configuredRoot = options.projectRoot ?? process.env.GB_STUDIO_PROJECT_ROOT ?? process.cwd();
@@ -21,7 +18,6 @@ export function emulatorProjectRoot(options) {
   }
   return projectRoot;
 }
-/** The worker, the Python that runs it and the request timeout: a toolchain folder may be absent on first launch. */
 export function emulatorProcess(options, platform) {
   const bundledWorker = enginePath("scripts/emulator_worker.py");
   const workerPath = resolve(options.workerPath ?? bundledWorker);
@@ -46,8 +42,7 @@ export function emulatorProcess(options, platform) {
       }
     } catch (error) {
       if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
-        // The stable dependency root can be absent on first launch. Setup may
-        // populate it later; constructing the server must not require Python.
+        // The dependency root can be absent on first launch: constructing the server must not require Python.
         toolchainRoot = resolve(configuredToolchain);
       } else {
         throw new EmulatorError(`The emulator toolchain root is invalid: ${configuredToolchain}`, { cause: error });
@@ -71,8 +66,6 @@ export function emulatorProcess(options, platform) {
   }
   return { workerPath, pythonPath, requestTimeoutMs };
 }
-/** The worker and the Python that runs it are there to start: the worker's file, and a Python that can be run (or how
- * to set one up). */
 export function assertRuntimeAvailable(workerPath, pythonPath, platform) {
   if (!existsSync(workerPath)) {
     throw new EmulatorError(`The bundled emulator worker is missing: ${workerPath}`);

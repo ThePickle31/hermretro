@@ -1,5 +1,3 @@
-// How each operation of a scene batch changes its overlay: the project's resources as the batch leaves them,
-// which nothing is written from until every operation applies and the whole is checked.
 import path from "node:path";
 import {
   resolveProjectPath,
@@ -364,7 +362,6 @@ function resolveScriptOwner(overlay, fields) {
   }
   return { owner: overlay.scene, target };
 }
-// What the script checks need to know about the project a batch edits.
 export function overlayScriptProject(overlay) {
   return {
     projectRoot: overlay.inventory.projectRoot,

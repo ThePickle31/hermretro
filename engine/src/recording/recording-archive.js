@@ -125,8 +125,7 @@ export function readRecording(root, resolvePath) {
   if (rootIdentity.isSymbolicLink() || !rootIdentity.isDirectory()) {
     throw new Error("The recording directory has no valid recording.json");
   }
-  // Authorize the directory itself, even if it has no frame records that would
-  // otherwise call the resolver. Do not grant access from a valid journal hash.
+  // Authorize the directory itself, even with no frame records, and never from a valid journal hash alone.
   root = resolvePath(root, { existing: true });
   if (root !== canonicalRoot) throw new Error("The recording directory changed while it was being read");
   const manifestPath = join(root, "recording.json");
@@ -192,8 +191,7 @@ export function readRecording(root, resolvePath) {
       boundedInteger(row.sequence, "recording event sequence", 1, MAX_RECORDING_EVENTS);
       boundedInteger(row.frame, "recording event frame", 0, MAX_RECORDING_FRAMES);
       recordingBranchId(row.branchId);
-      // Parsing JSON into JS numbers loses Python's integral-float spelling.
-      // Canonicalize the source tokens, keeping that distinction, for old logs.
+      // JS numbers lose Python's integral-float spelling: canonicalize the source tokens for old logs, keeping it.
       if (
         row.sequence !== sequence + 1 ||
         row.previousDigest !== previous ||
@@ -325,8 +323,7 @@ export function readRecording(root, resolvePath) {
       }
     };
     guardJournal();
-    // Appends to a live journal are allowed; rewrites of authenticated bytes
-    // are not. Re-read only the committed prefix from the guarded descriptor.
+    // A live journal may be appended to, never rewritten: re-read only the committed prefix from the guarded descriptor.
     verifyReadPrefix(descriptor, eventBytes, eventHasher.copy().digest("hex"));
     guardJournal();
   } finally {

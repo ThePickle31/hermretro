@@ -1,11 +1,6 @@
 /// <reference lib="dom" />
-// The capture page's live view of the device: the session's newest frame, requested one at a time (each request
-// waiting, in the session, for a frame newer than the one shown), checked, decoded and shown, and each frame's
-// measurement and stage trace. A frame is read only while the page may read one (its host says when), and a frame
-// request the session cannot answer has the page refresh its status.
 import { FrameMeasurement, measurementKey } from "./native-client-metrics.js";
 import { answerEvent, frameIdentity, nativeTiming, timedAnswer } from "./native-client-frame.js";
-/** What a status says of the frame it lets the page show: a change makes the frame shown another's. */
 export function frameStateIdentity(value) {
   return JSON.stringify([
     value.active,
@@ -24,19 +19,10 @@ export function frameStateIdentity(value) {
     value.frameIdentityFailure?.code,
   ]);
 }
-/**
- * The live view on `frame` (an image element), its frames from the session's view at `base`, its stage traces kept by
- * `traces`, and with `timed` the timing-V2 diagnostics too. `host` is the page: `state()` its session's status,
- * `readable()` whether it may read a frame now, `recovering()` and `recover()` its status refresh after a frame request
- * the session could not answer, `reportable()` whether a frame's failure is shown now and `refused(error)` to show it,
- * and `shown()` that a frame was shown.
- */
 export class FrameFeed {
   /** Raised whenever the frame shown, and any request for the next one, stop being current. */
   generation = 0;
-  /** Why the last frame was refused, until one is shown. */
   error = "";
-  /** The current connection's measurement, once a frame has been requested for it. */
   measurement;
   #frame;
   #base;
@@ -59,15 +45,10 @@ export class FrameFeed {
     this.#timed = timed;
     this.#host = host;
   }
-  /**
-   * The session's status changing from `previous` to `next`: another frame identity clears the frame shown, and another
-   * connection ends its measurement.
-   */
   statusChanged(previous, next) {
     if (frameStateIdentity(next) !== frameStateIdentity(previous)) this.invalidate(true);
     if (this.measurement && this.measurement.key !== measurementKey(next)) this.measurement.end("connection-change");
   }
-  /** Hides and forgets the frame shown while the page is not connected. */
   disconnected() {
     this.#frame.hidden = true;
     this.#last = undefined;
@@ -81,7 +62,6 @@ export class FrameFeed {
   publish() {
     this.measurement?.publish(this.#frame);
   }
-  /** Ends the measurement for `reason` (the page going away) and writes it. */
   end(reason) {
     this.measurement?.end(reason);
     this.publish();
@@ -226,8 +206,7 @@ export class FrameFeed {
           value.event("request", fetchStarted);
           value.phase("fetch", fetchStarted);
         });
-      // Only advance the cursor after a frame was actually submitted. A failed
-      // decode must be able to retry the same verified frame on the next request.
+      // The cursor advances only after a frame is submitted, so a failed decode can retry the same verified frame.
       const fallback = this.#fallback;
       this.#fallback = false;
       const after = !fallback &&
@@ -414,8 +393,7 @@ export class FrameFeed {
       this.publish();
       this.schedule(failed ? 500 : capacity ? 100 : noChange ? 25 : 0);
     };
-    // A timed-out decoder may settle later. Keep the single in-flight latch until
-    // it does, so a stuck decoder cannot accumulate replacement requests.
+    // A timed-out decoder may settle later: the one in-flight latch stays until it does, so requests cannot pile up.
     void work.then(
       () => {
         settled = true;
@@ -454,7 +432,6 @@ export class FrameFeed {
       if (settled) finish();
     }
   }
-  // The frame's identity and timing, written on its element.
   #describe(identity, transferMs, decodeMs) {
     const data = this.#frame.dataset;
     data.nativeSessionId = identity.nativeSessionId;

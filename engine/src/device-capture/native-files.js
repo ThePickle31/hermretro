@@ -124,8 +124,7 @@ export class NativeCaptureFiles {
       throw new Error("Native frame exceeds its byte limit.");
     const file = await this.readVerifiedFile(artifact, true);
     try {
-      // These are the exact bytes hashed while the path, descriptor and directory
-      // identities were checked. Do not reopen/reread a live preview after that check.
+      // The exact bytes hashed while path, descriptor and directory identities were checked: never reread them.
       const bytes = file.contents;
       if (artifact.format === "jpeg") validateNativeJpeg(bytes, artifact);
       return bytes;

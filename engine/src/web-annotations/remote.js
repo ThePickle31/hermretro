@@ -36,8 +36,7 @@ async function readReply(response) {
   const reply = JSON.parse(text);
   if (!reply || typeof reply !== "object" || Array.isArray(reply)) throw new Error("Invalid player-control response.");
   if (!response.ok) {
-    // An expired view can explicitly discard an obsolete acknowledgment.
-    // Retain the cached result for deduplication and any unacknowledged snapshot.
+    // An expired view may discard an obsolete acknowledgment; the cached result stays for deduplication.
     if (reply.discardResult === true) return { discardResult: true };
     throw new Error("Player control is unavailable.");
   }
@@ -162,8 +161,7 @@ export function connectPlayerControl(options) {
   function cancelCurrentInput(reason) {
     const command = inputCommand;
     if (!command || cancelledInputId === command.id) return;
-    // Retried transport cancellations concern one command, not new lifecycle
-    // transitions. The UI still invalidates each actual human/lifecycle event.
+    // Retried cancellations concern one command; the UI still invalidates each human or lifecycle event.
     cancelledInputId = command.id;
     try {
       controls.cancelInput(reason);

@@ -34,12 +34,8 @@ function sameVersion(a, b) {
 function owned(stat) {
   return !process.getuid || stat.uid === process.getuid();
 }
-/**
- * Permanent local captures, outside the project's authored revision inputs.
- * Paths/inodes are checked around I/O and publication is exclusive. Node has
- * no portable openat/linkat API: this cannot atomically prevent a hostile
- * ancestor rename. The project directory must stay under the caller's control.
- */
+// Node has no portable openat/linkat API: these checks cannot atomically prevent a hostile ancestor rename, so the
+// project directory must stay under the caller's control.
 export class PreviewCaptureStore {
   root;
   directory;
@@ -49,7 +45,7 @@ export class PreviewCaptureStore {
   directoryPins = new Map();
   filePins = new Map();
   videoUploads = new Map();
-  /** Ordered, bounded physical-video chunks. Duplicate identical receipts never append twice. */
+  // A duplicate identical receipt never appends twice.
   async appendVideo(id, sequence, mimeType, bytes) {
     if (
       !physical(this.identity) ||
@@ -269,8 +265,7 @@ export class PreviewCaptureStore {
     } catch (error) {
       failure = error;
     }
-    // A failed write/close/cleanup never removes a published capture. Close all
-    // descriptors even if another close or the subsequent path check fails.
+    // A failed write, close or cleanup never removes a published capture, and every descriptor is closed.
     for (const file of files) {
       if (file.handle)
         try {

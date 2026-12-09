@@ -1,5 +1,3 @@
-// The inputs of the tools that read and edit a game's world: its scenes, actors, triggers and collisions, and what
-// depends on what.
 import { z } from "zod";
 import { utf16Max } from "../zod-validation.js";
 import {

@@ -131,8 +131,7 @@ const previewTimingSchema = z
       publishedAtMs: published,
     } = value;
     if (!(callback <= started && started <= encoded && encoded <= published)) return false;
-    // Older helpers omit the entire instrumentation group. Partial groups cannot
-    // establish which stages were measured for this exact frame.
+    // Older helpers omit the whole instrumentation group; a partial group cannot say which stages were measured.
     if (queued === undefined && hashed === undefined && written === undefined) return true;
     return (
       queued !== undefined &&

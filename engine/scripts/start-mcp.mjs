@@ -1,10 +1,6 @@
 #!/usr/bin/env node
 
-/**
- * Start the engine's MCP server from a prepared runtime: this package's own, an intentionally linked one, or an
- * explicitly configured checkout (GB_STUDIO_RUNTIME_ROOT). Keep this script dependency-free: it runs before anything
- * the runtime installs.
- */
+// Dependency-free: it runs before anything the runtime installs.
 
 import { spawn } from "node:child_process";
 import {
@@ -81,16 +77,12 @@ function deleteEnvironmentAliases(environment, name, platform) {
   }
 }
 
-/** Select only signals that are actually supported by the current platform. */
 export function mcpLauncherSignals(platform = process.platform) {
   return platform === "win32" ? ["SIGINT", "SIGTERM"] : ["SIGINT", "SIGTERM", "SIGHUP"];
 }
 
-/**
- * The server's standard streams, plus hermretro's lease on the prepared engine copy it runs in when the launcher was
- * given one (HERMRETRO_COPY_LEASE_FD, backend/setup/copy_lease.py), as the server's descriptor 3: the copy is not
- * removed while the server runs in it, even once this launcher has gone.
- */
+// HERMRETRO_COPY_LEASE_FD (backend/setup/copy_lease.py) becomes the server's descriptor 3: the prepared copy is not
+// removed while the server runs in it, even once this launcher has gone.
 export function mcpServerStdio(environment = process.env, platform = process.platform) {
   const value = platform === "win32" ? undefined : environment.HERMRETRO_COPY_LEASE_FD;
   if (!/^[0-9]+$/u.test(value ?? "") || Number(value) < 3) return "inherit";
@@ -137,8 +129,7 @@ export function prepareMcpLauncherEnvironment({
     ? path.resolve(workingDirectory, configuredToolchain)
     : defaultToolchainRoot;
 
-  // The host replaces cwd before launching cached plugins. Only explicitly
-  // configured roots can authorize a workspace; the runtime checkout never can.
+  // The host replaces cwd for cached plugins: only explicitly configured roots authorize a workspace.
   for (const variable of ["GB_STUDIO_WORKSPACE_ROOT", "GB_STUDIO_PROJECT_ROOT"]) {
     const configuredRoot = readEnvironment(environment, variable, platform)?.trim();
     deleteEnvironmentAliases(childEnvironment, variable, platform);

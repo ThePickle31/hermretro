@@ -1,4 +1,3 @@
-// The error source debugging reports, with the code its caller reads.
 export class SourceDebugError extends Error {
   code;
   constructor(code, message) {

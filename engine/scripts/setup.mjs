@@ -453,8 +453,7 @@ function serializedError(error) {
   for (let depth = 0; current && depth < 5; depth++, current = current.cause) {
     const details = current.details;
     if (details && typeof details === "object") {
-      // Download/storage recovery is independent of subprocess cleanup. Keep
-      // explicit bounded diagnostics without serializing arbitrary error data.
+      // Download and storage recovery is independent of subprocess cleanup: bounded diagnostics, never arbitrary error data.
       for (const name of ["source", "path", "partialPath", "cachePath", "expected", "actual"]) {
         if (recovery[name] === undefined && typeof details[name] === "string")
           recovery[name] = details[name].slice(0, 4096);
@@ -787,8 +786,7 @@ export async function applySetup(options = {}) {
     const errors = run.components.filter((entry) =>
       ["failed", "blocked", "cancelled", "manual-step-required"].includes(entry.status),
     );
-    // A prior component probe does not override a later missing dependency.
-    // uv is installer-only; an already usable emulator does not require it.
+    // A prior probe never overrides a later missing dependency; uv is installer-only, unneeded by a usable emulator.
     const notReady = plan.components
       .filter((entry) => entry.id !== "uv" && !metadataReady(run.report, entry.id))
       .map((entry) => entry.id);
