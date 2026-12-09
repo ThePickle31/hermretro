@@ -1,9 +1,6 @@
 """The desktop page's toolchain install, run by the broker with no chat: the engine's own toolchain_prepare in a
 throwaway worker, cancelled through MCP's own cancellation, given up only when nothing changes, and recorded in a
-journal (backend/setup/recovery.py) that a reload or a new broker reads.
-
-Stdlib only and no Hermes imports: the broker runs as `python -m backend.broker`.
-"""
+journal that a reload or a new broker reads."""
 
 from __future__ import annotations
 
@@ -21,8 +18,6 @@ from .lane import Denied
 
 
 def _prepare_failure(result: dict, structured: dict) -> str:
-    """One readable reason a toolchain_prepare call did not finish: the first failed component's
-    error, else the preflight's root issue, else the engine's message or thrown error, else its text."""
     run = structured.get("result")
     for component in (run.get("components") or []) if isinstance(run, dict) else []:
         if isinstance(component, dict) and component.get("status") in ("failed", "blocked"):
@@ -71,14 +66,10 @@ def _still_running(engine) -> bool:
 
 
 class _Cancel(threading.Event):
-    """An install's cancel request, with the reason the engine is told."""
-
     reason = "Cancelled by the user."
 
 
 class InstallMixin:
-    """The Broker's toolchain install for the desktop page: start, cancel, status."""
-
     def install_running(self) -> bool:
         with self.install_lock:
             return self.install.get("state") == "running"
@@ -100,7 +91,6 @@ class InstallMixin:
         return self.prepare_lock.locked() or self.install_running() or self.install_worker_left()
 
     def close_install_worker(self) -> None:
-        """The stopping broker's last try at the installer worker; an exit it cannot confirm is recorded."""
         engine = self.install_engine
         if engine is None:
             return
@@ -164,8 +154,6 @@ class InstallMixin:
     def start_install(
         self, *, admit_until: float | None = None, admit_before: float | None = None, first_run: dict | None = None
     ) -> dict:
-        """Prepare the game toolchain for the desktop page, without a chat. Runs the engine's own
-        toolchain_prepare in a throwaway worker on a background thread; install_status reports it."""
         with self.install_lock:
             self._check_install_admission(admit_until, admit_before)
             if self.install.get("state") == "running":
@@ -234,9 +222,8 @@ class InstallMixin:
         return snapshot
 
     def cancel_install(self, run_id: str | None) -> dict:
-        """Ask the running install named ``run_id`` to stop through the engine's own MCP cancellation. The install
-        thread then waits (bounded) for the engine to release its setup lock before it closes the worker. A cancel
-        for another run (one that finished, while a retry runs now) changes nothing and returns the status."""
+        """The install thread then waits (bounded) for the engine to release its setup lock before it closes the worker.
+        A cancel for another run (one that finished, while a retry runs now) changes nothing."""
         with self.install_lock:
             current = self.install.get("state") == "running" and bool(run_id) and run_id == self.install.get("run_id")
             cancel = getattr(self, "install_cancel", None) if current else None

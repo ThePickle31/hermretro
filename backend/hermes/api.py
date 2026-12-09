@@ -1,11 +1,8 @@
-"""Every place hermretro reaches into Hermes itself, behind one door. Stdlib only at import.
+"""Every place hermretro reaches into Hermes itself, behind one door (with api_chats.py).
 
-Hermes is imported inside each function, so this module loads anywhere (the broker, tests, CI without Hermes).
-Some of these names are not a public plugin API yet (Hermes's validator warns about them): keeping them here
-means a Hermes change breaks one door: this module and api_chats.py (a profile's chats), whose names this one answers
-and whose Hermes names are listed here too. `tools/ci/hermes_api_check.py` checks every name below: CI runs it on every
-pull request against the oldest supported Hermes (`HERMES_REF` in `.github/workflows/ci.yml`) and nightly against
-Hermes `main` (`nightly.yml`), before users update.
+Hermes is imported inside each function, so this module loads anywhere (the broker, tests, CI without Hermes). Some of
+these names are not a public plugin API yet: `tools/ci/hermes_api_check.py` checks every name in ``USED`` against the
+oldest supported Hermes and Hermes `main`.
 """
 
 from __future__ import annotations
@@ -19,7 +16,6 @@ import sys
 import threading
 from pathlib import Path
 
-# A profile's chats in its store, kept in their own module and answered here like every other name of this door.
 from .api_chats import ChatDeleteError, chat_footprints, chat_usage, delete_chat  # noqa: F401 - re-exported
 
 # (module, attribute) for every Hermes name used below and in api_chats.py.
@@ -96,14 +92,12 @@ def missing() -> list[str]:
 
 
 def plugin_data_dir(plugin_id: str) -> Path:
-    """This profile's private data folder for the plugin."""
     from plugins.plugin_storage import plugin_data_dir as data_dir
 
     return Path(data_dir(plugin_id))
 
 
 def tool_results_take_images() -> bool:
-    """Whether the active model route takes images inside tool results. Any failure means no."""
     try:
         from tools.vision_tools import _should_use_native_vision_fast_path
 
@@ -113,7 +107,7 @@ def tool_results_take_images() -> bool:
 
 
 def default_hermes_root() -> Path | None:
-    """The Hermes home that holds every profile, or None when Hermes cannot be imported here."""
+    """The home that holds every profile."""
     try:
         from hermes_constants import get_default_hermes_root
 
@@ -123,8 +117,7 @@ def default_hermes_root() -> Path | None:
 
 
 def scratch_dir() -> Path | None:
-    """This profile's scratch folder, ``<Hermes home>/cache/scratch`` (also the ``TMPDIR`` Hermes gives the agent's
-    commands), or None when Hermes cannot be imported here."""
+    """Also the ``TMPDIR`` Hermes gives the agent's commands."""
     try:
         from hermes_constants import get_scratch_dir
 
@@ -140,7 +133,6 @@ def profile_dir(name: str) -> Path:
 
 
 def enabled_plugins() -> list[str]:
-    """The plugins this profile's config turns on (read-only; empty when it cannot be read)."""
     try:
         from hermes_cli.config import load_config_readonly
 
@@ -151,9 +143,8 @@ def enabled_plugins() -> list[str]:
 
 
 def fallback_routes(profile_home: Path) -> list[dict]:
-    """The ``{provider, model}`` pairs a profile's Hermes turns to when a model's sign-in fails: its effective chain
-    (``fallback_providers`` and the older ``fallback_model``, from the effective config), each provider under its
-    canonical id. Raises when the config cannot be read."""
+    """What a profile's Hermes turns to when a model's sign-in fails, each provider under its canonical id. Raises when
+    the config cannot be read."""
     from hermes_cli.config_effective import load_user_config_effective
     from hermes_cli.fallback_config import get_fallback_chain
 
@@ -177,8 +168,8 @@ def read_profile_config(profile_home: Path) -> dict:
 
 
 def write_profile_config_key(profile_home: Path, key: str, value) -> None:
-    """Set one dotted key in a profile's config.yaml (None removes it): Hermes reads the file afresh and changes only that key, keeping
-    its comments. A config.yaml that is a link is written through to its target."""
+    """None removes it. Hermes reads the file afresh and changes only that key, keeping its comments; a config.yaml that
+    is a link is written through to its target."""
     from hermes_cli.config_backend import write_config_key
 
     write_config_key(profile_home / "config.yaml", key, value)
@@ -396,8 +387,7 @@ def notify_profile_created(profile_home: Path) -> None:
 
 
 def broadcast(event: str, payload: dict) -> None:
-    """Tell every Desktop window of this gateway ``plugin.hermretro.<event>`` with ``payload`` (Hermes's plugin event
-    bridge; delivery is per process). Nothing happens where Hermes cannot be reached: the page reads again on its own."""
+    """Delivery is per process. Nothing happens where Hermes cannot be reached: the page reads again on its own."""
     from ..system.paths import PLUGIN_ID  # here, not at import: backend.hermes hands Hermes's home over first
 
     try:
@@ -408,16 +398,9 @@ def broadcast(event: str, payload: dict) -> None:
         pass
 
 
-# -- Hermes's own CLI ---------------------------------------------------------------------------------------------
-
-
 def hermes_command() -> list[str]:
-    """How to run Hermes's own CLI from here."""
     found = shutil.which("hermes")
     return [found] if found else [sys.executable, "-m", "hermes_cli.main"]
-
-
-# -- the gateway's own interface (finite_chat.py drives a chat over it) ---------------------------------------------
 
 
 class GatewayError(Exception):

@@ -1,6 +1,4 @@
-"""An engine folder against its manifest: which of its files count, their digests and modes, and the manifest's own
-digest. No locations: backend/system/paths.py applies these to the bundled engine and its prepared copy, and
-tools/engine/manifest.py writes the manifest with them. Stdlib only."""
+"""An engine folder against its manifest. No locations: paths.py and tools/engine/manifest.py apply these."""
 
 from __future__ import annotations
 
@@ -20,33 +18,28 @@ def file_sha256(path: Path) -> str:
 
 
 def is_bytecode(name: str) -> bool:
-    """Whether a file or folder name is Python's own bytecode, which running the engine's scripts writes."""
     return name == "__pycache__" or name.endswith(".pyc")
 
 
 def is_left_beside(name: str) -> bool:
-    """Whether a file or folder name is one the system writes beside the engine's files rather than part of it:
-    Python's bytecode, or the .DS_Store macOS Finder leaves in a folder it showed (git ignores both, so an update
-    keeps them). Never recorded in the manifest, compared with it nor copied into the prepared engine."""
+    """Written beside the engine's files, not part of them: Python's bytecode, or the .DS_Store macOS Finder leaves.
+    git ignores both, so an update keeps them."""
     return is_bytecode(name) or name == ".DS_Store"
 
 
-# hermretro's record of the engine, at its top: its contract (tool contracts and manifest, paths.ENGINE_PINS) and its
-# changelog.
+# hermretro's record of the engine, at its top, which no copy or manifest of the engine holds: a note in the changelog
+# is not a change to the engine.
 ENGINE_RECORD = ("contract", "CHANGES.md")
 
 
 def is_engine_record(root: Path | str, path: Path | str) -> bool:
-    """Whether path is part of the engine's record (ENGINE_RECORD), which no copy or manifest of the engine holds: a
-    note in the changelog is not a change to the engine."""
     return Path(path).parent == Path(root) and Path(path).name in ENGINE_RECORD
 
 
 def engine_entries(root: Path, *, engine_folder: bool = True) -> list[Path]:
-    """Every file and link under root, sorted, but Python's bytecode and, in an engine folder (the bundled engine or
-    another checkout's), its record. A running script writes bytecode and renames it into place meanwhile, so it is
-    left out by name from the folder listing, before anything stats it; a link is listed whatever its name. A copy of
-    the engine holds no record, so one there is listed like any other file."""
+    """A running script writes bytecode and renames it into place meanwhile, so it is left out by name from the folder
+    listing, before anything stats it; a link is listed whatever its name. A copy of the engine holds no record, so one
+    there is listed like any other file."""
     found: list[Path] = []
     folders = [root]
     while folders:
@@ -71,9 +64,8 @@ def compare_tree(
     engine_folder: bool = True,
     executable: dict[str, bool] | None = None,
 ) -> list[str]:
-    """Every regular file under root against rel -> SHA-256. No extras, no symlinks. With ``executable`` (rel -> whether
-    its owner may run it, from the manifest), a file listed there must also keep that bit: the engine runs some itself.
-    Group and world bits are the checkout's umask, so they are not compared."""
+    """No extras, no symlinks. A file in ``executable`` keeps its owner's run bit (the engine runs some itself); group
+    and world bits are the checkout's umask, so they are not compared."""
     problems: list[str] = []
     seen: set[str] = set()
     for path in engine_entries(root, engine_folder=engine_folder):
@@ -98,10 +90,9 @@ def describe_problems(problems: list[str]) -> str:
 
 
 def executable(entries: list[dict]) -> dict[str, bool]:
-    """rel -> whether a manifest's entries record the file as runnable by its owner."""
     return {e["path"]: bool(int(e["mode"], 8) & stat.S_IXUSR) for e in entries if "mode" in e}
 
 
 def manifest_digest(entries: list[dict]) -> str:
-    """The digest of a manifest's entries, its ``aggregate_sha256`` (tools/engine/manifest.py writes it)."""
+    """The manifest's ``aggregate_sha256``."""
     return hashlib.sha256(json.dumps(entries, sort_keys=True, separators=(",", ":")).encode()).hexdigest()

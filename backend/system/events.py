@@ -1,19 +1,5 @@
-"""Events: how one feature lets others react to what it did, without importing them. Stdlib only.
-
-The feature that owns an event declares it in its front door (``EVENTS = {"library.build_reported": "..."}``
-in ``backend/<feature>/__init__.py``) and calls ``emit("library.build_reported", assets=[...])`` where it
-happens. Another feature reacts from its own ``listeners.py``::
-
-    from ..system.events import on
-
-    @on("library.build_reported")
-    def keep_reported_images(assets=(), **_payload): ...
-
-Listeners run in the emitter's thread, in feature order (backend/features.py), with the payload as keyword
-arguments. A listener that raises is logged and never breaks the emitter or the other listeners. Each
-feature's listeners.py is imported on the first emit. tests/repo/test_boundaries.py checks every emitted or
-listened name is declared exactly once. The broker process never emits (it does not load listeners).
-"""
+"""Events between features. Listeners run in the emitter's thread, in backend/features.py order; each feature's
+listeners.py is imported on the first emit. The broker process never emits (it does not load listeners)."""
 
 from __future__ import annotations
 
@@ -32,8 +18,6 @@ _BACKEND = __package__.rpartition(".")[0]  # "backend", or "<plugin>.backend" in
 
 
 def on(name: str):
-    """Listen to the event ``name`` (declared in its owner's front door ``EVENTS``)."""
-
     def listen(function: Callable):
         _listeners.setdefault(name, []).append(function)
         return function
@@ -58,8 +42,8 @@ def _load_listeners() -> None:
 
 
 def emit(name: str, **payload) -> int:
-    """Tell every listener of ``name``. Never raises because of a listener: returns how many failed (logged), for an
-    emitter whose step is not done until each listener has done its part (Delete)."""
+    """Never raises because of a listener: returns how many failed, for an emitter whose step is not done until each
+    listener has done its part (Delete)."""
     _load_listeners()
     failed = 0
     for listener in list(_listeners.get(name, ())):

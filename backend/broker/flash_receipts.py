@@ -1,14 +1,8 @@
-"""The device reads of the Games page's Install on Chromatic (a scan, an operation's status), the flash receipts
-(what this computer last put on a Chromatic for each game) and Check, for the Broker: the records
-``library.device_records`` keeps, written from here (Delete only empties them of a deleted game). Stdlib only and no
-Hermes imports.
+"""The page flash's device reads, the flash receipts and Check.
 
-- A chat's ``flash`` of the game it has open (its ``romPath`` is that game's ROM) is bound to that game, by the same
-  fresh-admission rule as the page's own (``device_records.bind``); any other chat flash is not attributed.
-- Every ``device operation_status`` answer, the page's poller's, a chat's, Check's or the Install dialog's own read of
-  each pending receipt, settles the receipt it names.
-- **Check** asks a fresh worker ``operation_status`` of an ``unknown`` page flash by its request id: only a terminal
-  answer settles it, and only while the game's record is still that request's. A status read never proves a refusal.
+A chat's ``flash`` is bound to a game only when its ``romPath`` is the ROM of the game the chat has open. Every
+``device operation_status`` answer settles the receipt it names. Check settles an ``unknown`` page flash only on a
+terminal answer, and only while the game's record is still that request's: a status read never proves a refusal.
 """
 
 from __future__ import annotations
@@ -47,8 +41,6 @@ def location(place) -> str | None:
 
 
 class FlashReceiptsMixin:
-    """The Broker's device reads and flash receipts for the page flash (``page_flash.py``)."""
-
     def _device(self, engine, arguments: dict) -> dict:
         try:
             result = engine.call_tool("device", arguments, timeout=30)
@@ -79,8 +71,6 @@ class FlashReceiptsMixin:
         return {"ok": True, "session": shown, "records": library.device_records.page_records(self.device_dir)}
 
     def _check(self, request: dict) -> dict:
-        """Ask a fresh worker how the ``unknown`` flash of the game ``identity`` ended; only a terminal answer
-        settles it."""
         identity = request.get("identity")
         record = library.device_records.page_record(self.device_dir, identity if isinstance(identity, str) else None)
         if record is None or record.get("outcome") != "unknown":
@@ -106,7 +96,6 @@ class FlashReceiptsMixin:
         return {"ok": True, "record": record}
 
     def _known(self, identity: str) -> bool:
-        """Whether a game of the library has the identity ``identity``."""
         for entry in self.games.load()["games"].values():
             if not isinstance(entry, dict):
                 continue
@@ -119,7 +108,6 @@ class FlashReceiptsMixin:
         return False
 
     def _write_record(self, identity: str, record: dict, *, replacing: str | None = None) -> bool:
-        """Keep ``record`` as the game's page flash (``device_records.write_page``); False when it was not written."""
         try:
             return library.device_records.write_page(
                 self.device_dir, identity, dict(record), self._known, replacing=replacing
@@ -129,7 +117,7 @@ class FlashReceiptsMixin:
             return False
 
     def _settle_pending(self, engine) -> None:
-        """Ask the status of every pending flash receipt (a chat's flash nobody followed)."""
+        """A chat's flash nobody followed."""
         for request_id in library.device_records.pending(self.device_dir):
             try:
                 snapshot = self._device(engine, {"command": "operation_status", "requestId": request_id})
@@ -138,8 +126,6 @@ class FlashReceiptsMixin:
             library.device_records.settle(self.device_dir, snapshot, self._known)
 
     def note_device_call(self, lane, tool: str, arguments: dict, result: dict, dispatched: float) -> None:
-        """A chat's own ``flash`` and ``device operation_status`` keep the receipts: a flash of the game the chat has
-        open is bound to that game, and any terminal status settles its pending receipt."""
         structured = structured_of(result)
         try:
             if tool == "device" and arguments.get("command") == "operation_status":
@@ -154,7 +140,6 @@ class FlashReceiptsMixin:
             self.trace(event="flash_receipt_failed", error=str(error)[:200])
 
     def _chat_flash_facts(self, lane, arguments: dict) -> dict | None:
-        """The game a chat's flash writes, when its ``romPath`` is the ROM of the game it has open; else None."""
         root = lane.selected_root or lane.rom_workspace
         rom = arguments.get("romPath")
         if not isinstance(root, str) or not isinstance(rom, str) or not isinstance(arguments.get("requestId"), str):

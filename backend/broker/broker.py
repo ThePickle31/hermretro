@@ -1,16 +1,8 @@
-"""The one authority for hermretro on this machine.
-
-A single elected process per user. Model tools, desktop RPC and every other
-caller are clients on a user-only Unix socket, so there is exactly one place
+"""The one authority for hermretro on this machine: a single elected process per user, so there is exactly one place
 that owns engine workers, project writer coordination and hardware admission.
 
-Each trusted owner (Hermes profile + durable conversation) gets a private,
-lazily started engine worker. The engine binds a worker to one project root,
-so a lane is "conversation -> its project worker".
-
-Stdlib only and no Hermes imports: this runs as `python -m backend.broker`. The lane work lives in
-lane.py, control operations and housekeeping in control.py, admission and stopping in lifecycle.py, the socket server
-and main() in server.py.
+Each trusted owner (Hermes profile + durable conversation) gets a private, lazily started engine worker. The engine
+binds a worker to one project root, so a lane is "conversation -> its project worker".
 """
 
 from __future__ import annotations
@@ -118,9 +110,9 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         self.read_only = {n for n, t in self.tools.items() if t.get("annotations", {}).get("readOnlyHint")}
         self.generation = secrets.token_hex(8)
         self.token = secrets.token_hex(32)
-        # The build this process runs, read once at start: the handshake must name the code loaded here, not
-        # the files on disk now. Read at each hello, a broker that `hermes plugins update` rewrote underneath
-        # claimed the new build's fingerprint, so the new client kept it (old code) instead of replacing it.
+        # Read once at start: the handshake must name the code loaded here, not the files on disk now. Read at each
+        # hello, a broker that `hermes plugins update` rewrote underneath would claim the new build's fingerprint, and
+        # the new client would keep it instead of replacing it.
         try:
             self.code_fingerprint, self.release_fingerprint = paths.loaded_fingerprints()
         except OSError:  # files already moving under it: any client replaces it
@@ -143,7 +135,6 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         self.settled = threading.Condition(self.table_lock)  # notified as each admitted request is answered
         self.hardware_lock = threading.Lock()
         self.prepare_lock = threading.Lock()
-        # The desktop page's own toolchain install (op install_start / install_status).
         self.install: dict = {"state": "idle"}
         self.install_lock = threading.Lock()
         self.install_engine = None
@@ -158,10 +149,9 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         self.pressure_idle = _env_seconds("HERMRETRO_LANE_PRESSURE_SECONDS", PRESSURE_IDLE_SECONDS)
         self.preview_idle = _env_seconds("HERMRETRO_PREVIEW_IDLE_SECONDS", PREVIEW_IDLE_SECONDS)
         self.broker_idle = _env_seconds("HERMRETRO_BROKER_IDLE_SECONDS", 10 * 60)
-        # The Games page's Install on Chromatic (op page_flash; page_flash.py).
         self.page_flash_init(paths.device_dir_for(state_dir))
 
-    # -- evidence (names and outcomes only; never tool arguments or results) ----
+    # Names and outcomes only; never tool arguments or results.
     def trace(self, **record) -> None:
         record["t"] = round(time.time(), 3)
         record["broker_generation"] = self.generation
@@ -174,7 +164,6 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         except OSError:
             pass
 
-    # -- identity ------------------------------------------------------------
     @staticmethod
     def owner_of(request: dict) -> tuple[str, str]:
         owner = request.get("owner")
@@ -215,7 +204,6 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         sources_before=None,
         direct_receipt=None,
     ) -> None:
-        """Keep the user's game library current: selections, creations, builds and previews."""
         if tool not in library.SELECTORS and tool not in ("rom_build", "web_preview"):
             return
         try:
@@ -234,7 +222,6 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         except Exception as error:
             self.trace(event="library_record_failed", tool=tool, error=f"{type(error).__name__}: {error}"[:200])
 
-    # -- admission -----------------------------------------------------------------
     def classify(self, tool: str) -> str:
         if tool in HARDWARE:
             return "hardware"

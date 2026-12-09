@@ -1,13 +1,8 @@
-"""The helpers every feature's Hermes side shares, and the engine tool handler.
+"""The helpers every feature's Hermes side shares, and the engine tool handler. Features call them as ``host.<name>``
+at call time, so one ``mock.patch.object(host, ...)`` reaches every module.
 
-Shared helpers (the data folder, the profile, the library registry, the chat's project, the broker client,
-subagent tracking, ``engine_call`` for a plugin tool that calls the engine, and for a post_tool_call hook an engine tool's result payload and its library game) live here; feature modules call them as ``host.<name>`` at call time, so one
-``mock.patch.object(host, ...)`` reaches every module. The approval hook is declared in hooks.py, the engine
-tools in tools.py, the prompt section and skills in prompt.py. Each feature declares its own RPCs, tools and
-hooks in its folder (backend/hermes/declare.py).
-
-Handlers run wherever Hermes dispatches tools (gateway, plugin host or an isolated
-turn process). They hold no state of their own: every call goes to the broker.
+Handlers run wherever Hermes dispatches tools (gateway, plugin host or an isolated turn process). They hold no state
+of their own: every call goes to the broker.
 """
 
 from __future__ import annotations
@@ -52,13 +47,11 @@ def _data_dir() -> Path:
 
 
 def _profile_identity() -> str:
-    """Canonical identity of the active Hermes profile: its plugin data directory."""
+    """The active profile's plugin data directory."""
     return str(_data_dir().resolve())
 
 
 def serving_profile(ctx) -> str:
-    """The name of the profile a plugin context serves (``ctx.profile_name``; an older Hermes without it: the profile
-    whose folder holds the plugin's data folder)."""
     try:
         return ctx.profile_name
     except Exception:  # an older Hermes without it: the plugin's data folder names the profile
@@ -66,16 +59,11 @@ def serving_profile(ctx) -> str:
 
 
 def serves_studio(ctx) -> bool:
-    """Whether a plugin context serves the studio profile (``profiles.is_studio``): the only one where the agent half
-    registers and the studio-only RPCs answer."""
     return profiles.is_studio(serving_profile(ctx))
 
 
 def _attach_images() -> bool:
-    """Whether the active model route takes images inside tool results.
-
-    Hermes has no public helper for this yet; core tools share this private gate. Any failure
-    means "do not attach", and the saved files still carry the images."""
+    """Any failure means "do not attach"; the saved files still carry the images."""
     return hermes_api.tool_results_take_images()
 
 
@@ -99,9 +87,8 @@ def on_subagent_stop(child_session_id=None, **_kwargs):
 
 
 def _deliver(response: dict, name: str, context: str | None = None, extra: dict | None = None):
-    """Shape a broker response for the model, with ``context`` (``chat_state``'s note after a compaction) and
-    ``extra`` (``results.encode``). By now the tool has already run, so a failure here (for example the frames folder
-    cannot be written) must not read as "the tool did not run"."""
+    """By now the tool has already run, so a failure here (the frames folder cannot be written, say) must not read as
+    "the tool did not run"."""
     try:
         return results.encode(response, name, _data_dir() / "frames", _attach_images(), context, extra)
     except Exception as error:
@@ -198,9 +185,8 @@ def _broker_activity(ids: list[str]) -> dict:
 
 
 def other_copy_busy(error: OtherCopyBusy, conversation_id: str, session_id: str) -> dict:
-    """The answer when another copy of the plugin's broker still runs games: whether one of them is this very
-    chat's (hermretro's folder changed while the chat was working), only other chats', or, when that copy cannot
-    be asked (an older version), unknown."""
+    """Whether one of that copy's games is this chat's (hermretro's folder changed while the chat was working); unknown
+    when that copy cannot be asked (an older version)."""
     own = None
     ids = [value for value in (conversation_id, session_id) if value]
     answer = _broker_activity(ids)
@@ -234,11 +220,8 @@ def other_copy_busy(error: OtherCopyBusy, conversation_id: str, session_id: str)
 
 
 def engine_call(tool: str, args: dict, kwargs: dict, policy: dict | None = None) -> tuple[dict, str | None]:
-    """Send one engine tool call (``tool``, its engine name) to the broker as the chat that Hermes's tool ``kwargs``
-    name, and fold the answer into the chat's state: ``(the broker's response, chat_state's note for the result)``.
-    ``policy`` holds the plugin settings the broker applies (hardware, the live player, the scratch folder); a plugin
-    tool calling engine tools that use none of them passes none. Raises OtherCopyBusy, BrokerRestarting and
-    BrokerUnavailable."""
+    """``(the broker's response, chat_state's note for the result)``. ``policy``: the plugin settings the broker applies
+    (hardware, the live player, the scratch folder). Raises OtherCopyBusy, BrokerRestarting and BrokerUnavailable."""
     conversation_id = str(kwargs.get("conversation_id") or "")
     session_id = str(kwargs.get("session_id") or "")
     owner = {"profile": _profile_identity(), "conversation_id": conversation_id} if conversation_id else None
@@ -323,9 +306,8 @@ def make_tool_handler(ctx, tool: dict):
 
 
 def _build_extra(response: dict, args: dict, conversation_id: str, session_id: str) -> dict | None:
-    """After a successful build of the game's ROM, the checks of its test plan whose results it left on an earlier
-    ROM (``library.after_build``, given the build's arguments and the ROM it made), as the result's ``testPlan``.
-    Never raises: the build has already run."""
+    """The test plan's checks whose results this build left on an earlier ROM. Never raises: the build has already
+    run."""
     try:
         result = response.get("result") if response.get("ok") else None
         structured = (result or {}).get("structuredContent")
@@ -341,7 +323,6 @@ def _build_extra(response: dict, args: dict, conversation_id: str, session_id: s
 
 
 def broker_restarting(error: BrokerRestarting) -> dict:
-    """The answer while a broker of older code makes way for this one after an update."""
     again = "in a minute" if error.waits else "in a few minutes; if it still answers this, tell the user"
     return {
         "error": f"{error} Nothing was run.",
@@ -353,16 +334,12 @@ def broker_restarting(error: BrokerRestarting) -> dict:
 
 
 def broker_unavailable(error: BrokerUnavailable) -> dict:
-    """The answer when the broker cannot run engine tools on this machine."""
     return {
         "error": str(error),
         "code": "UNAVAILABLE",
         "dispatched": False,
         "nextStep": "Load the skill hermretro:setup for how to prepare this machine. " + _STAY_IN_TOOLS,
     }
-
-
-# -- the games library, shared by the RPC and tool modules ---------------------------
 
 
 def _registry() -> library.Registry:
@@ -383,7 +360,6 @@ def _chat_binding(conversation_id: str, session_id: str) -> tuple[str | None, di
 
 
 def _bound_game(conversation_id: str, session_id: str) -> dict | None:
-    """The library entry of the game whose Build conversation this chat is, or None (not a game's chat)."""
     kind, entry = _chat_binding(conversation_id, session_id)
     return entry if kind == "game" and isinstance(entry, dict) else None
 
@@ -416,9 +392,6 @@ def _chat_project(conversation_id: str, session_id: str) -> str | None:
     return linked[0]["projectRoot"] if linked and isinstance(linked[0].get("projectRoot"), str) else None
 
 
-# -- what a post_tool_call hook reads: an engine tool's result and the library game it touched ---------
-
-
 def tool_result_payload(result) -> dict | None:
     """A tool result as the model saw it, as a dict: the JSON text parsed, or the multimodal envelope's text
     summary parsed; None when it is neither (a hook gets ``result`` exactly as Hermes delivered it)."""
@@ -433,9 +406,8 @@ def tool_result_payload(result) -> dict | None:
 
 
 def library_game_for(candidates) -> tuple[str, Path] | None:
-    """``(game id, real project root)`` of the library game whose project is, or most closely contains, the first of
-    ``candidates`` that is in one (paths from the result, the arguments, the chat; non-strings are skipped), or None.
-    The deepest root wins, so a project inside another game's folder is never taken for that game."""
+    """For the first of ``candidates`` inside a library game. The deepest root wins, so a project inside another game's
+    folder is never taken for that game."""
     roots = []
     for entry in _registry().load()["games"].values():
         if isinstance(entry, dict) and isinstance(entry.get("projectRoot"), str):
@@ -455,9 +427,6 @@ def library_game_for(candidates) -> tuple[str, Path] | None:
             root = max(holding, key=lambda path: len(path.parts))
             return library.game_id(root), root
     return None
-
-
-# -- hooks -------------------------------------------------------------------------
 
 
 def make_pre_tool_call(ctx):

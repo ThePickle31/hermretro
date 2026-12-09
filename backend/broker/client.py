@@ -199,12 +199,10 @@ _SCOPE_RUNNER: str | None = None  # "" once probed and unavailable
 def own_scope(env: dict, *, deadline: float | None = None) -> list[str]:
     """A command prefix that starts the broker in its own systemd scope, or ``[]``.
 
-    Under systemd the gateway's unit owns every process it starts, broker and engine workers
-    included, and stopping or restarting the gateway SIGKILLs them all (``KillMode=mixed``). A worker
-    killed that way never releases its emulator lease, which then blocks that game's emulator. In its
-    own scope the broker outlives gateway restarts as designed and still exits when idle. Used only
-    when the caller runs inside a systemd unit and a probe proves ``systemd-run --user --scope``
-    works; anywhere else (macOS, containers, no user bus) the broker starts as before."""
+    Under systemd the gateway's unit owns every process it starts, and stopping or restarting the gateway SIGKILLs
+    them all (``KillMode=mixed``): a worker killed that way never releases its emulator lease, which then blocks that
+    game's emulator. Used only when the caller runs inside a systemd unit and a probe proves
+    ``systemd-run --user --scope`` works."""
     global _SCOPE_RUNNER
     if _SCOPE_RUNNER is None:
         _SCOPE_RUNNER = _probe_scope(env, deadline=deadline)
@@ -321,20 +319,17 @@ def _shutdown_for_replacement(client: BrokerClient, *, replace: bool = False) ->
 
 
 def game_hold(client: BrokerClient, root: str, *, hold: bool) -> dict:
-    """Hold a game while an installed game's files are replaced, or release it (``backend/broker/holds.py``):
-    ``{ok: True}``, or ``{ok: False, denied: {code, message}}`` (``GAME_BUSY`` while a conversation has it open)."""
+    """``{ok: True}``, or ``{ok: False, denied: {code, message}}`` (``GAME_BUSY`` while a conversation has it open)."""
     return client.request({"op": "hold_game" if hold else "release_game", "root": root})
 
 
 def test_build(client: BrokerClient, root: str) -> dict:
-    """Build a game installed with its source once (``backend/broker/installed.py``): ``{ok: True, built, sha256,
-    error}``, or ``{ok: False, denied: {code, message}}`` (``GAME_BUSY`` while a conversation has it open)."""
+    """``{ok: True, built, sha256, error}``, or ``{ok: False, denied: {code, message}}`` (``GAME_BUSY`` while a
+    conversation has it open)."""
     return client.request({"op": "test_build", "root": root})
 
 
 def page_flash_request(client: BrokerClient, action: str, **fields) -> dict:
-    """The Games page's Install on Chromatic (``backend/broker/page_flash.py``): the action's answer, or ``{ok:
-    False, denied: {code, message}}``."""
     return client.request({"op": "page_flash", "action": action, **fields})
 
 

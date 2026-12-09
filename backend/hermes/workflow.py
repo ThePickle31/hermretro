@@ -1,11 +1,9 @@
 """Build instructions shared by the studio prompt, per-game context, tool results and Desktop fallback."""
 
-# A build is a checkpoint: the agent keeps authoring until everything agreed with the user is in the game.
 CHECKPOINT = (
     "A build is a checkpoint, not a hand-off: keep authoring until everything agreed for this build is in the game; "
     "only then "
 )
-# Handing the game to the user, in order, once everything agreed is built; the prompt section's steps end with it too.
 PRESENT = "show it with chromatic_present_game in the hermretro emulator"
 DELIVER = (
     "playtest it yourself using chromatic_emulator_run and chromatic_emulator_step; fill in its game card with chromatic_game_info; "
@@ -27,7 +25,6 @@ EDIT_GAME = (
     "For a game brought in for editing or already presented, make the requested changes, build and playtest them, "
     "update the game card as needed, then " + PRESENT + " and call chromatic_build_report."
 )
-# What keeps the game the user's real, buildable project.
 GAME_RULES = (
     "Read and change the game's .gbsres and .gbsproj files only through the chromatic_* tools, never yourself, and "
     "never open another game's project. Draw art as PNG files and bring it and audio in with chromatic_asset_import; "
@@ -37,7 +34,6 @@ GAME_RULES = (
     "change skills unless the user asks."
 )
 
-# The build card's guidance, for the Build conversation's context and the prompt section.
 BUILD_REPORT_GUIDANCE = (
     "At the end of a turn that changed or built the game (after building, your own playtest and presenting), "
     "call chromatic_build_report once (title, summary, changes with asset paths, tested/untested, notes, up to 4 "
@@ -55,8 +51,6 @@ SHOW_ART_CONTEXT = (
     "does not exist yet."
 )
 
-# Build it: what the first build holds is agreed as a list the user approves, then all of it is built before the game
-# is presented.
 AGREE_A_LIST = (
     "Ask the user a few quick questions in one short message, offering sensible defaults. Once they have answered, "
     "reply with a short list of what you will make (concept, controls, core loop, rooms or levels, characters, how "
@@ -68,7 +62,6 @@ BUILD_THE_LIST = (
     "docs/game/FIRST-BUILD.md and build all of it in one go. Before presenting, check every item against the build: "
     "keep building while any is missing, and name in the build report only an item no tool can make."
 )
-# Plan first: once the brief is approved, the same one full build.
 BUILD_THE_BRIEF = (
     "Once the user approves the brief, build everything in its scope in one go, then check the test plan against "
     "the build before presenting."
@@ -101,7 +94,6 @@ BUILD_BOUND = (
     "and check it against the list before presenting. Then " + DELIVER
 )
 
-# A benchmark run: one prompt, one turn and nobody to answer, so the whole game is made without asking.
 ON_ITS_OWN = (
     "Nobody will answer during this run, so do not ask questions or wait for approval: make every design decision "
     "yourself. Plan the game with hermretro:game-planning (brief, backlog and test plan, with the brief marked "

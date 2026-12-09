@@ -1,8 +1,4 @@
-"""A conversation's lane in the broker: its engine worker, its project selection and writer lease (the
-one-game-per-conversation guard of the Build page is ``selection.py``).
-
-Stdlib only and no Hermes imports: the broker runs as `python -m backend.broker`.
-"""
+"""A conversation's lane in the broker: its engine worker, its project selection and writer lease."""
 
 from __future__ import annotations
 
@@ -68,8 +64,6 @@ class Denied(Exception):
 
 
 class Lane:
-    """One conversation's private engine worker and what the broker knows about it."""
-
     def __init__(self, owner: tuple[str, str]):
         self.owner = owner
         self.key = hashlib.sha256("\0".join(owner).encode()).hexdigest()[:16]
@@ -198,9 +192,6 @@ def _chosen_engine(node: str) -> tuple[dict, int | None]:
 
 
 class LaneMixin:
-    """The Broker's lane work: starting and stopping workers, writer leases and project selection."""
-
-    # -- engine workers --------------------------------------------------------
     def new_engine(self, client_name: str, workspace: str | None = None) -> EngineProcess:
         if not paths.node_usable(self.node):
             # A client replaces an idle broker in this state; this one stays for the games it still runs.
@@ -245,7 +236,6 @@ class LaneMixin:
 
     @staticmethod
     def _open_preview(engine: EngineProcess) -> tuple[dict | None, str | None]:
-        """Ask the engine for the playable browser copy. Returns (result, None) or (None, why not)."""
         try:
             preview = engine.call_tool("web_preview", {}, timeout=DEFAULT_CALL_TIMEOUT)
         except EngineError as error:
@@ -437,7 +427,6 @@ class LaneMixin:
             engine.close()
             self.trace(event="worker_closed", owner_key=lane.key, reason=reason)
 
-    # -- project writer coordination ---------------------------------------------
     def _release_root(self, lane: Lane) -> None:
         with self.table_lock:
             if lane.selected_root and self.writer_leases.get(lane.selected_root) == lane.owner:

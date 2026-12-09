@@ -1,5 +1,5 @@
-"""The browser player server the page and the present tool show games in (ModRetro's real web player on a
-loopback port, one server per gateway process). Standard library only.
+"""The browser player server: ModRetro's web player on a loopback port, one server per gateway process. Standard
+library only.
 
 Front door: what other features may use.
 """

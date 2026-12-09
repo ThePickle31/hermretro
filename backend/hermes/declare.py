@@ -1,18 +1,7 @@
-"""How a backend feature declares what it adds to Hermes. Stdlib only.
+"""How a backend feature declares what it adds to Hermes, in its own rpcs.py, tools.py, hooks.py and prompt.py.
 
-A feature declares, in its own folder (the plugin's ``__init__.register`` collects them in the order of
-``backend/features.py``):
-
-    rpcs.py    @rpc("name") on a factory ``rpc_x(ctx) -> handler``: a page RPC (``plugin.hermretro.name``)
-    tools.py   TOOLS = (Tool(schema, handler, step_words=(...)), ...): plugin-owned agent tools
-               (TOOLS may also be a function returning them)
-    hooks.py   @hook("post_tool_call") on a callback, or @hook("pre_tool_call", needs_ctx=True) on a
-               factory ``make(ctx) -> callback``: Hermes hooks
-    prompt.py  skills(folder) and section(name, text, ...): skills and system-prompt sections
-
-Declarations are recorded per declaring module, in the order they are made. Several features may hook the
-same Hermes hook: it is registered once, at its first declaration's place, and calls every callback in
-feature order (``chain``), answering the first result that is not None.
+Several features may hook the same Hermes hook: it is registered once, at its first declaration's place, and calls
+every callback in feature order (``chain``), answering the first result that is not None.
 """
 
 from __future__ import annotations
@@ -24,7 +13,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# Modules a feature may declare in; any other name is ignored.
 PARTS = ("rpcs", "tools", "hooks", "prompt")
 
 _declared: dict[str, list[tuple]] = {}  # declaring module -> [(kind, ...)] in declaration order
@@ -36,7 +24,7 @@ def _record(entry: tuple, depth: int = 2) -> None:
 
 
 def rpc(name: str):
-    """Declare a page RPC. Decorates ``rpc_x(ctx)``, which returns the handler ``(params, **kwargs)``."""
+    """Decorates ``rpc_x(ctx)``, which returns the handler ``(params, **kwargs)``."""
 
     def mark(factory: Callable):
         _record(("rpc", name, factory))
@@ -46,7 +34,7 @@ def rpc(name: str):
 
 
 def hook(name: str, *, needs_ctx: bool = False):
-    """Declare a Hermes hook callback (``needs_ctx``: the function is a factory given the plugin ctx)."""
+    """``needs_ctx``: the function is a factory given the plugin ctx."""
 
     def mark(function: Callable):
         _record(("hook", name, function, needs_ctx))
@@ -56,20 +44,18 @@ def hook(name: str, *, needs_ctx: bool = False):
 
 
 def section(name: str, text: str, **options) -> None:
-    """Declare a system-prompt section (``ctx.register_system_prompt_section`` when Hermes has it)."""
+    """Registered with ``ctx.register_system_prompt_section`` when Hermes has it."""
     _record(("section", name, text, options))
 
 
 def skills(folder: Path) -> None:
-    """Declare every ``<folder>/<name>/SKILL.md`` as a skill, in name order."""
     _record(("skills", Path(folder)))
 
 
 @dataclass(frozen=True)
 class Tool:
-    """A plugin-owned agent tool. ``handler(args, **kwargs)``, or ``make(ctx)`` returning the handler.
-    ``step_words``: (while it runs, once it is done) for the Build page's step list; None hides the step
-    (checked against page/pages/build/transcript/step-words.js by tests/repo/test_lockstep.py)."""
+    """``handler(args, **kwargs)``, or ``make(ctx)`` returning the handler. ``step_words``: (while it runs, once it is
+    done) for the Build page's step list; None hides the step."""
 
     schema: dict
     handler: Callable | None = None
@@ -86,8 +72,7 @@ class Tool:
 
 
 def chain(callbacks: list[Callable]) -> Callable:
-    """One hook callback that calls each of ``callbacks`` in order with the keyword arguments it accepts
-    (as Hermes does for separate callbacks) and answers the first result that is not None."""
+    """Each callback gets the keyword arguments it accepts, as Hermes does for separate callbacks."""
 
     def call(callback, kwargs):
         try:
@@ -113,8 +98,6 @@ def chain(callbacks: list[Callable]) -> Callable:
 
 @dataclass
 class Declared:
-    """Everything the features declared, in registration order."""
-
     rpcs: list[tuple[str, Callable]] = field(default_factory=list)
     tools: list[Tool] = field(default_factory=list)
     skills: list[tuple[str, Path]] = field(default_factory=list)
@@ -125,7 +108,6 @@ class Declared:
         return list(dict.fromkeys(name for name, _function, _needs_ctx in self.hooks))
 
     def hook(self, name: str, ctx=None) -> Callable:
-        """The callback registered for ``name``: the one declared, or a ``chain`` of several."""
         callbacks = [
             function(ctx) if needs_ctx else function
             for hook_name, function, needs_ctx in self.hooks
@@ -137,8 +119,7 @@ class Declared:
 
 
 def collect(package: str, features: list[str]) -> Declared:
-    """Import each feature's declaration modules (``<package>.<feature>.<part>``) and gather what they
-    declared. ``package`` is the backend package as imported (``backend`` or ``<plugin>.backend``)."""
+    """``package`` is the backend package as imported (``backend`` or ``<plugin>.backend``)."""
     found = Declared()
     root = Path(importlib.import_module(package).__file__).parent
     for feature in features:

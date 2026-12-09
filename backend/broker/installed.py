@@ -1,22 +1,12 @@
-"""Conversations of games installed from a link (``library.installs``).
+"""Conversations of games installed from a link.
 
-A game without its source (installed so, or kept from one) has no project to open: its own conversation's worker is
-started with that game's folder as its workspace (``GB_STUDIO_WORKSPACE_ROOT``, the engine's authorization for a
-standalone ROM), and only ``ROM_ONLY_TOOLS`` run there: reads, the emulator, the hardware tools (behind their own
-setting and approval) and closing a preview; a tool not on that list, a new one included, is refused. A ROM a tool
-names must be the game's checked ROM, still those bytes (``ROM_CHANGED`` otherwise), and ``flash`` must expect that
-very SHA-256.
+A game without its source has no project to open: its worker's workspace is the game's folder
+(``GB_STUDIO_WORKSPACE_ROOT``, the engine's authorization for a standalone ROM), and a tool off ``ROM_ONLY_TOOLS``, a
+new one included, is refused. An installed game never gets a browser copy of its project: GB Studio's custom HTML
+header setting puts the project's own script in that copy.
 
-An installed game never gets a browser copy of its project (``web_build``, ``web_preview``), with its source or
-without: GB Studio's custom HTML header setting puts the project's own script in that copy. The player plays its ROM
-in hermretro's own player shell instead (``library.plays_in_shell``). A game installed with its source is built only
-once the user allowed it (``library.build_allowed``; ``BUILD_NOT_ALLOWED``): building runs its author's code.
-
-Control op ``test_build {root}``: that build, once, in a worker of its own that opens only that game, while the game is
-held (``holds.py``, exclusive: no conversation, update or other build has it meanwhile) and its folder locked (no
-history restore changes its sources), recorded under that hold as the library's ``testBuild`` and as an ordinary
-recorded build (``lastBuild``), so presenting it holds it to its checks like a build in its chat. Stdlib only and no
-Hermes imports: the broker runs as ``python -m backend.broker``.
+``test_build`` builds once in a worker of its own while the game is held and its folder locked, and is recorded as an
+ordinary build (``lastBuild``) too, so presenting it holds it to its checks like a build in its chat.
 """
 
 from __future__ import annotations
@@ -45,11 +35,8 @@ NOT_ALLOWED = (
 
 
 class InstalledMixin:
-    """The Broker's rules for installed games' conversations."""
-
     def rom_only_root(self, lane: Lane) -> str | None:
-        """The folder of this conversation's own game when it is a game without its source (its worker's workspace);
-        None otherwise."""
+        """None unless this conversation's own game is one without its source."""
         kind, bound = self.games.binding_for(lane.owner[0], [lane.owner[1], *lane.sessions_seen])
         root = bound.get("projectRoot") if kind == "game" else None
         if not isinstance(root, str) or not os.path.isdir(root) or library.rom_only_record(Path(root)) is None:
@@ -57,13 +44,10 @@ class InstalledMixin:
         return os.path.realpath(root)
 
     def rom_only_allows(self, tool: str) -> bool:
-        """Whether a conversation of a game without its source may run ``tool``."""
         return tool in self.read_only or tool in ROM_ONLY_TOOLS or self.classify(tool) == "hardware"
 
     def guard_installed(self, lane: Lane, tool: str, kind: str, arguments: dict) -> None:
-        """Refuse what an installed game's conversation may not do (before the engine is reached, and again once its
-        game is selected for it): a browser copy, a build the user did not allow, and for a game without its source
-        anything off ``ROM_ONLY_TOOLS`` or a ROM other than its checked one."""
+        """Before the engine is reached, and again once its game is selected for it."""
         rom_only = lane.rom_workspace
         selected = Path(lane.selected_root) if lane.selected_root else None
         installed = rom_only or (selected is not None and library.is_installed(selected))
@@ -111,8 +95,6 @@ class InstalledMixin:
             )
 
     def test_build(self, request: dict) -> dict:
-        """Build a game installed with its source once (control op ``test_build``): ``{ok, built, sha256, matches,
-        commit, error}``."""
         root = request.get("root")
         if not isinstance(root, str) or not os.path.isabs(root):
             raise Denied("INVALID_ARGUMENTS", "test_build takes the game's absolute folder.")

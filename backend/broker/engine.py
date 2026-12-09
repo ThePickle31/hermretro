@@ -1,10 +1,5 @@
-"""Lossless stdio MCP client for one private hermretro engine worker.
-
-Keeps the complete raw JSON-RPC result (`content[]`, `structuredContent`,
-`isError`, `_meta`) instead of normalising it to text. Stdlib only, and no
-Hermes imports: this module also runs inside the standalone broker process.
-One instance owns exactly one engine process.
-"""
+"""Lossless stdio MCP client for one private engine worker: it keeps the complete raw JSON-RPC result instead of
+normalising it to text."""
 
 from __future__ import annotations
 
@@ -65,8 +60,6 @@ def sanitized_environment(extra: dict[str, str] | None = None) -> dict[str, str]
 
 
 class EngineProcess:
-    """One private engine process speaking newline-delimited JSON-RPC."""
-
     def __init__(
         self,
         engine_root: Path,
@@ -101,7 +94,6 @@ class EngineProcess:
         self.started_monotonic: float | None = None
         self.ready_seconds: float | None = None
 
-    # -- lifecycle -------------------------------------------------------
     def start(self, timeout: float = 60.0) -> dict:
         if self._proc is not None:
             raise EngineError("Engine already started")
@@ -220,7 +212,6 @@ class EngineProcess:
         except (ProcessLookupError, PermissionError):
             pass
 
-    # -- wire ------------------------------------------------------------
     def _read_stdout(self) -> None:
         assert self._proc and self._proc.stdout
         for line in self._proc.stdout:
@@ -327,7 +318,6 @@ class EngineProcess:
             except queue.Empty:
                 continue
 
-    # -- MCP conveniences -------------------------------------------------
     def list_tools(self) -> tuple[list[dict], int]:
         tools: list[dict] = []
         cursor, pages = None, 0
@@ -348,7 +338,6 @@ class EngineProcess:
         *,
         meta: dict | None = None,
     ) -> dict:
-        """Return the complete raw MCP tool result, unmodified."""
         params = {"name": name, "arguments": arguments or {}}
         if meta is not None:
             params["_meta"] = meta

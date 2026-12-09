@@ -1,10 +1,4 @@
-"""Helpers any feature's plugin-owned tool shares: the failure answer and the project the tool acts on.
-
-A tool module imports them as ``from ..hermes.tool_args import tool_error, tool_project`` (the Hermes layer is shared,
-so every feature but the standard-library-only ones the broker imports may use it). A tool about the selected game
-resolves the project with ``tool_project`` and then its library game with ``host.library_game_for([root])``.
-``backend/library/tool_args.py`` re-exports both for the library's tool handlers.
-"""
+"""Helpers any feature's plugin-owned tool shares: the failure answer and the project the tool acts on."""
 
 from __future__ import annotations
 
@@ -18,13 +12,10 @@ from .results import ADAPTER_ERROR_NEXT_STEP
 
 
 def tool_error(message: str, code: str, next_step: str | None = None) -> str:
-    """A tool's failure answer: ``{"ok": false, "error": message, "code": code, "nextStep": ...}`` as JSON.
-    ``nextStep`` tells the agent what to do about it: ``next_step``, else the one its code always has."""
     next_step = next_step or NEXT_STEPS.get(code) or "Fix what the error says, then call the tool again."
     return json.dumps({"ok": False, "error": message, "code": code, "nextStep": next_step})
 
 
-# The next step of a failure whose code always means the same thing.
 NEXT_STEPS = {
     "ADAPTER_ERROR": ADAPTER_ERROR_NEXT_STEP,
     "INVALID_ARGUMENTS": "Fix the argument the error names and call the tool again.",
@@ -43,15 +34,11 @@ def _same_folder(one, other) -> bool:
 
 
 def other_game_refusal(tool: str, folder: Path, conversation_id: str, session_id: str) -> str | None:
-    """The refusal when this chat may not act on ``folder``: a library game is acted on only from its own
-    conversation. ``ONE_GAME_PER_CONVERSATION`` for a game's Build conversation and another folder, ``NEW_GAME_ONLY``
-    for a New Game conversation and an existing library game, ``GAME_CHAT_ONLY`` for any other chat and a library
-    game; None when the chat may act on it."""
+    """A library game is acted on only from its own conversation."""
     registry = host._registry()
     data = registry.load()
     ids = [value for value in (conversation_id, session_id) if value]
     kind, bound = registry.binding_for(host._profile_identity(), ids, snapshot=data) if ids else (None, None)
-    # The game the folder is in: itself, or the deepest game whose folder holds it.
     other = registry.owning_game(str(folder), snapshot=data)
     if kind == "game":
         if other is not None and other["id"] == bound.get("id") and _same_folder(folder, other["projectRoot"]):
@@ -84,10 +71,7 @@ def other_game_refusal(tool: str, folder: Path, conversation_id: str, session_id
 
 
 def tool_project(tool: str, args: dict, kwargs: dict) -> tuple[str | None, str | None]:
-    """The project a plugin-owned tool acts on: ``project`` when given, else this chat's. A game's Build
-    conversation acts on its own game only. Returns ``(root, None)`` or ``(None, error json)``; the codes are
-    ``INVALID_ARGUMENTS``, ``PROJECT_NOT_FOUND``, ``ONE_GAME_PER_CONVERSATION``, ``NEW_GAME_ONLY``, ``GAME_CHAT_ONLY``
-    and ``NO_PROJECT``."""
+    """``project`` when given, else this chat's: ``(root, None)`` or ``(None, error json)``."""
     conversation_id = str(kwargs.get("conversation_id") or "")
     session_id = str(kwargs.get("session_id") or "")
     project = args.get("project")

@@ -1,14 +1,7 @@
-"""Holding a game for an update of its files: while an installed game is replaced by a newer version (the library's
-``installs.update``), no conversation may have it open, and none may open it until the hold is released.
-
-Control ops ``hold_game {root}`` and ``release_game {root}``. A hold is refused with ``GAME_BUSY`` while any
-conversation's worker has the game selected (or, for a game installed without its source, as its workspace) and is
-alive (working on it, or open and idle: its engine still holds the old files), and it forgets the selection of a
-worker that is gone, so nothing points at the old folder. A hold lasts at most ``HOLD_SECONDS`` (a gateway that
-stopped mid-update does not keep the game shut); while one lasts the broker does not stop (a plain shutdown is
-``BUSY``, retirement waits, the idle exit waits), and a retiring broker takes no new one (``RESTARTING``). Releasing it closes the worker of any conversation that opened the
-game meanwhile and forgets its selection, so the next call opens the new files. ``refuse_held`` runs before every
-tool call. Stdlib only and no Hermes imports: the broker runs as ``python -m backend.broker``.
+"""A game held while an update replaces its files. A hold is refused while a conversation's worker that has the game is
+alive (open and idle too: its engine still holds the old files); it lasts at most ``HOLD_SECONDS``, so a gateway that
+stopped mid-update does not keep the game shut. Releasing it closes the worker of any conversation that opened the
+game meanwhile, so the next call opens the new files.
 
 A saved selection can coexist with an unselected diagnostic worker. Once its calls settle, a hold can proceed,
 keeping the saved root visible until release so no project call reopens it during the update.
@@ -49,9 +42,8 @@ class HoldsMixin:
         return {"ok": True}
 
     def _take_hold(self, root: str, *, seconds: float = HOLD_SECONDS) -> None:
-        """Hold ``root`` for ``seconds``, or refuse with ``GAME_BUSY``: it is held already (holds are exclusive), or
-        a conversation has it open. The worker of a conversation that no longer owns a game it had as its workspace
-        (Stop editing) is closed first, once its work has settled, so it does not keep the game busy."""
+        """Holds are exclusive. The worker of a conversation that no longer owns a game it had as its workspace (Stop
+        editing) is closed first, once its work has settled, so it does not keep the game busy."""
         self._close_detached(root)
         with self.table_lock:
             if self.retiring:  # it waits for the holds it has; a new one waits for the next broker

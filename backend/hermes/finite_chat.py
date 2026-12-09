@@ -1,7 +1,5 @@
-"""A finite chat in a profile's gateway, driven over the gateway's own interface (``api.on_gateway``): make the
-session, submit one prompt, ask where its turn is, cancel it. Used by the benchmark's runner. Standard library only;
-Hermes is reached through api.py, whose ``GatewayError`` (not reached) and ``GatewayRefused`` (answered no) these
-raise."""
+"""A finite chat in a profile's gateway, driven over the gateway's own interface. These raise api's ``GatewayError``
+(not reached) and ``GatewayRefused`` (answered no)."""
 
 from __future__ import annotations
 
@@ -30,11 +28,9 @@ def start_finite_chat(
     submission: str,
     created,
 ) -> dict:
-    """Create a session in ``profile_home``'s gateway and submit ``text`` to it as one finite turn:
-    ``{"session": id, "admission": id}``. ``created(session id)`` is called between the two, so the caller records
-    the session before the model can act (it may raise to submit nothing; that exception is passed on).
-    ``submission`` names the prompt to Hermes: submitted again under the same name (``reconcile_finite_chat``) it
-    answers the same admission, so a submit whose answer was lost is asked again and never runs twice."""
+    """``created(session id)`` is called between making the session and submitting, so the caller records the session
+    before the model can act (it may raise to submit nothing). ``submission`` names the prompt to Hermes: submitted
+    again under the same name it answers the same admission, so a submit whose answer was lost never runs twice."""
     refused: list[BaseException] = []
 
     async def work(client):
@@ -68,11 +64,9 @@ class _NotResumed(RuntimeError):
 
 
 def reconcile_finite_chat(profile_home: Path, session: str, submission: str, text: str, may_submit) -> dict:
-    """Where ``submission`` stands in a session ``start_finite_chat`` made, for a submit whose answer was lost:
-    ``{"admission": id or None, "busy": whether the session runs a turn}``. The admission is the one waiting or
-    running under that name; when there is none and ``may_submit()`` still says so after the session is opened, the
-    prompt is submitted again under the same name, which answers the admission Hermes already made (ended or not)
-    or makes it now. With ``may_submit`` false nothing is ever submitted."""
+    """For a submit whose answer was lost. With no admission waiting or running under that name, and ``may_submit()``
+    still true once the session is opened, the prompt is submitted again under the same name, which answers the
+    admission Hermes already made (ended or not) or makes it now."""
 
     async def work(client):
         try:

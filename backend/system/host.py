@@ -1,9 +1,5 @@
-"""Everything that differs between Linux and macOS, in one place. Stdlib only.
-
-hermretro supports Linux and macOS, Apple Silicon and Intel, with no difference a user can notice. Any
-call that exists on only one of them belongs here, with the other system's branch beside it.
-Windows is not supported: ``unsupported_reason`` says so before anything else loads.
-"""
+"""Everything that differs between Linux and macOS: a call that exists on one of them belongs here, with the other
+system's branch beside it. Windows is not supported: ``unsupported_reason`` says so before anything else loads."""
 
 from __future__ import annotations
 
@@ -25,8 +21,7 @@ from uuid import UUID
 LINUX = sys.platform.startswith("linux")
 MACOS = sys.platform == "darwin"
 
-# Network settings a child process needs to download through a proxy or a company certificate authority (setup
-# downloads about 700 MB through Node). Passed on to the broker, the engine and setup scripts, both spellings.
+# What a child process needs to download through a proxy or a company certificate authority, in both spellings.
 NETWORK_ENV = (
     "HTTPS_PROXY",
     "https_proxy",
@@ -97,17 +92,13 @@ def _inherited_temp(env: Mapping[str, str]) -> Path | None:
 
 
 def engine_temp_ready(env: Mapping[str, str]) -> bool:
-    """Whether a worker started with ``env`` gets a usable temp directory (without making one)."""
     return _inherited_temp(env) is not None or _short_temp_parent(SYSTEM_TEMP) is not None
 
 
 def engine_tempdir(env: Mapping[str, str]) -> tempfile.TemporaryDirectory | None:
-    """Give a worker a short private temp directory if Node's inherited one will not work.
-
-    Leave a usable parent alone. Otherwise make one in the system's short sticky temp root, whose whole
-    path only root can change. Its name carries this process's id (``hrt-<pid>-``) so a caller can tell the
-    directories one broker made. The caller owns it until its worker exits, never the inherited directory.
-    """
+    """Made in the system's short sticky temp root, whose whole path only root can change, when the inherited one will
+    not work. Its name carries this process's id so a caller can tell the directories one broker made. The caller
+    owns it until its worker exits."""
     if _inherited_temp(env) is not None:
         return None
     parent = _short_temp_parent(SYSTEM_TEMP)
@@ -139,7 +130,6 @@ def ignores_case(root: Path) -> bool:
 
 
 def unsupported_reason() -> str | None:
-    """Why hermretro cannot run on this computer, or None."""
     if LINUX or MACOS:
         return None
     name = "Windows" if sys.platform.startswith(("win", "cygwin", "msys")) else platform.system() or sys.platform
@@ -281,12 +271,11 @@ def native_arch() -> str:
 
 
 def system_name() -> str:
-    """``linux`` or ``darwin`` (the names Node.js and the engine use), else the lower-case system name."""
+    """The names Node.js and the engine use."""
     return "linux" if LINUX else "darwin" if MACOS else platform.system().lower()
 
 
 def describe() -> dict:
-    """For status reports: the system, the native architecture and whether Rosetta is in the way."""
     return {
         "system": system_name(),
         "machine": native_arch(),
