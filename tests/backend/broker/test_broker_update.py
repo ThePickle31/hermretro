@@ -1,7 +1,3 @@
-"""A broker of a release before the backend/ layout, still running after `hermes plugins update`: it reads its
-fingerprint from adapter/, which the update removes, so its handshake fails, and the client must ask it to stop and
-start the new one instead of waiting on it."""
-
 import json
 import shutil
 import socket
@@ -14,15 +10,9 @@ from unittest import mock
 
 from backend.broker import client
 
-BROKEN_HELLO = {"ok": False, "dispatched": None, "error": "FileNotFoundError: adapter/../plugin.yaml"}
 
-
-class OldBroker:
-    """Answers like such a broker once its files are gone: the handshake errors (after accepting the token),
-    and a shutdown is granted unless it is busy."""
-
-    def __init__(self, state: Path, busy: bool = False, silent_shutdown: bool = False):
-        self.busy, self.silent_shutdown = busy, silent_shutdown
+class OlderCodeBroker:
+    def __init__(self, state: Path):
         self.requests, self.socket_path = [], state / "broker.sock"
         state.mkdir(mode=0o700, parents=True, exist_ok=True)
         (state / "broker.token").write_text("token")
@@ -40,19 +30,15 @@ class OldBroker:
                     for line in stream:
                         request = json.loads(line)
                         self.requests.append(request["op"])
-                        if request["op"] == "hello":
-                            answer = BROKEN_HELLO
-                        elif self.silent_shutdown:
+                        if request["op"] != "hello":
                             continue
-                        elif self.busy:
-                            answer = {"ok": False, "denied": {"code": "BUSY", "message": "live workers"}}
-                        else:
-                            answer = {"ok": True}
+                        answer = {
+                            "ok": True,
+                            "loaded_code_fingerprint": "older",
+                            "plugin_root": str(client.paths.PLUGIN_ROOT),
+                        }
                         stream.write((json.dumps(answer) + "\n").encode())
                         stream.flush()
-                if "shutdown" in self.requests and not (self.busy or self.silent_shutdown):
-                    self.close()
-                    return
         except OSError:
             return  # closed by the test
 
@@ -66,11 +52,6 @@ class BrokerAfterUpdate(unittest.TestCase):
         self.base = Path(tempfile.mkdtemp(prefix="hu-", dir="/tmp")).resolve()  # short: socket paths are capped
         self.state = self.base / "run"
         self.addCleanup(shutil.rmtree, self.base, ignore_errors=True)
-
-    def old(self, **kwargs) -> OldBroker:
-        broker = OldBroker(self.state, **kwargs)
-        self.addCleanup(broker.close)
-        return broker
 
     def test_a_broker_that_never_answers_hello_obeys_the_startup_deadline(self):
         self.state.mkdir()
@@ -101,8 +82,9 @@ class BrokerAfterUpdate(unittest.TestCase):
             self.assertLess(time.monotonic() - began, 5.0)
         spawn.assert_not_called()
 
-    def test_a_silent_legacy_shutdown_is_unconfirmed_and_obeys_the_startup_deadline(self):
-        broker = self.old(silent_shutdown=True)
+    def test_a_silent_shutdown_is_unconfirmed_and_obeys_the_startup_deadline(self):
+        broker = OlderCodeBroker(self.state)
+        self.addCleanup(broker.close)
         with (
             mock.patch.object(client.node_discovery, "find_node", return_value={"ok": True, "path": "node"}),
             mock.patch.object(client, "spawn_broker") as spawn,
@@ -121,7 +103,6 @@ class BrokerAfterUpdate(unittest.TestCase):
     ):
         connected = client.BrokerClient.__new__(client.BrokerClient)
         connected.startup_deadline = None
-        connected.hello = {"install_start_monotonic": True}
         connected.sock = mock.Mock()
         connected.sock.recv.side_effect = TimeoutError
         with self.assertRaisesRegex(client.BrokerUnavailable, "did not answer install_start"):
@@ -139,106 +120,19 @@ class BrokerAfterUpdate(unittest.TestCase):
         connected.sock.settimeout.assert_called_with(None)
         self.assertEqual(json.loads(connected.sock.sendall.call_args.args[0])["timeout"], 900)
 
-    def test_an_older_broker_never_receives_an_unfenced_start(self):
-        connected = client.BrokerClient.__new__(client.BrokerClient)
-        connected.startup_deadline = None
-        connected.hello = {"ok": True}
-        connected.sock = mock.Mock()
-
-        answer = connected.request({"op": "install_start"})
-
-        self.assertEqual(
-            (answer["ok"], answer["dispatched"], answer["denied"]["code"]), (False, False, "BROKER_OUTDATED")
-        )
-        connected.sock.sendall.assert_not_called()
-
-    def test_an_older_fenced_broker_accepts_only_the_wall_clock_protocol(self):
-        connected = client.BrokerClient.__new__(client.BrokerClient)
-        connected.startup_deadline = None
-        connected.hello = {"install_start_deadline": True}
-        connected.sock = mock.Mock()
-        connected.sock.recv.return_value = b'{"ok":true}\n'
-
-        answer = connected.request({"op": "install_start", "admit_until": time.monotonic() + 60})
-        self.assertEqual(answer["denied"]["code"], "BROKER_OUTDATED")
-        connected.sock.sendall.assert_not_called()
-
-        self.assertTrue(connected.request({"op": "install_start"})["ok"])
-        wire = json.loads(connected.sock.sendall.call_args.args[0])
-        self.assertGreater(wire["admit_before"], time.time() * 1000)
-
     def test_a_malformed_shutdown_cannot_authorize_replacement(self):
         connected = mock.Mock()
         connected.request.return_value = {"ok": False, "denied": "invalid reply"}
         with self.assertRaisesRegex(client.BrokerUnavailable, "did not confirm shutdown"):
             client._shutdown_for_replacement(connected)
 
-    def test_a_plain_connect_never_stops_it(self):
-        broker = self.old()
-        found, error = client.try_connect(self.state)
-        self.assertIsNone(found)
-        self.assertIsInstance(error, client.LegacyBrokerHello)
-        self.assertEqual(broker.requests, ["hello"])
-
-    def test_the_client_asks_it_to_stop(self):
-        broker = self.old()
-        found, error = client.try_connect(self.state, retire_broken=True)
-        self.assertIsNone(found)
-        self.assertIsInstance(error, client.BrokenBroker)
-        self.assertTrue(isinstance(error, client.BrokenBroker) and error.stopping)
-        self.assertEqual(broker.requests, ["hello", "shutdown"])
-
-    def test_a_busy_one_is_reported_not_waited_on(self):
-        self.old(busy=True)
-        node = {"ok": True, "path": "node"}
-        with (
-            mock.patch.object(client.node_discovery, "find_node", lambda: node),
-            mock.patch.object(client, "spawn_broker") as spawn,
-        ):
-            with self.assertRaisesRegex(client.BrokerUnavailable, "previous version"):
-                client.ensure_broker(self.state, wait=5)
-        spawn.assert_not_called()
-
-    def test_a_stopped_one_is_replaced(self):
-        broker = self.old()
-        node = {"ok": True, "path": "node"}
-        started = []
-
-        def spawn(state, _node, *, deadline):  # the old one has stopped; the new one starts
-            started.append(state)
-            process = mock.Mock()
-            process.poll.return_value = None
-            return process
-
-        new = mock.Mock(
-            hello={
-                "ok": True,
-                "code_fingerprint": client.fingerprint.code_fingerprint(),
-                "loaded_code_fingerprint": client.fingerprint.code_fingerprint(),
-                "plugin_root": str(client.paths.PLUGIN_ROOT),
-            }
-        )
-        real = client.try_connect
-
-        def connect(state, retire_broken=False, **kwargs):  # the real socket until the new broker has been started
-            return (new, None) if started else real(state, retire_broken, **kwargs)
-
-        with (
-            mock.patch.object(client.node_discovery, "find_node", lambda: node),
-            mock.patch.object(client, "spawn_broker", spawn),
-            mock.patch.object(client, "try_connect", connect),
-        ):
-            self.assertIs(client.ensure_broker(self.state, wait=5), new)
-        self.assertEqual(broker.requests, ["hello", "shutdown"])
-        self.assertEqual(started, [self.state])
-
-    def assert_retry_uses_remaining_budget(self, failure):
+    def assert_retry_uses_remaining_budget(self, connection):
         now = 0.0
 
         def connect(*args, **kwargs):
             nonlocal now
             now = 0.04
-            return None, failure
+            return connection
 
         def sleep(seconds):
             nonlocal now
@@ -250,6 +144,7 @@ class BrokerAfterUpdate(unittest.TestCase):
             mock.patch.object(client.node_discovery, "find_node", return_value={"ok": True, "path": "node"}),
             mock.patch.object(client, "try_connect", side_effect=connect),
             mock.patch.object(client, "spawn_broker"),
+            mock.patch.object(client, "_retire_stale_broker", return_value=True),
             self.assertRaises(client.BrokerUnavailable),
         ):
             client.ensure_broker(self.state, wait=0.05)
@@ -257,10 +152,10 @@ class BrokerAfterUpdate(unittest.TestCase):
         self.assertAlmostEqual(clock.sleep.call_args.args[0], 0.01)
 
     def test_a_spawn_retry_uses_only_the_remaining_budget(self):
-        self.assert_retry_uses_remaining_budget(client.BrokerNotRunning("missing socket"))
+        self.assert_retry_uses_remaining_budget((None, client.BrokerNotRunning("missing socket")))
 
     def test_waiting_for_shutdown_uses_only_the_remaining_budget(self):
-        self.assert_retry_uses_remaining_budget(client.BrokenBroker(BROKEN_HELLO, True))
+        self.assert_retry_uses_remaining_budget((mock.Mock(), None))
 
     def test_a_failed_connect_that_uses_the_remaining_budget_does_not_spawn(self):
         clock = mock.Mock()

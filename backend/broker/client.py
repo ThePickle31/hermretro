@@ -22,14 +22,9 @@ class BrokerNotRunning(BrokerUnavailable):
     """The socket was missing or refused the connection."""
 
 
-class LegacyBrokerHello(BrokerUnavailable):
-    """The old broker accepted the token but its fingerprint path was removed by an upgrade."""
-
-
 class OtherCopyBusy(BrokerUnavailable):
-    """The running broker belongs to another copy of the plugin (another folder, or an older version that
-    cannot say which), and it still has live game workers, so it is neither used nor replaced.
-    ``plugin_root`` is that copy's folder when it said."""
+    """The running broker belongs to another copy of the plugin (another folder), and it still has live game
+    workers, so it is neither used nor replaced. ``plugin_root`` is that copy's folder."""
 
     def __init__(self, message: str, plugin_root: str | None = None):
         super().__init__(message)
@@ -103,9 +98,6 @@ class BrokerClient:
         op = obj.get("op")
         if op in QUICK_OPS:
             budget = self.control_timeout
-        elif op == "lane_status":
-            # lane_status may spend up to 15 seconds asking an idle engine about its emulator.
-            budget = 20.0
         elif op == "shutdown":
             # Setup removal allows longer for older brokers to answer. Replacement has the startup budget.
             budget = 15.0 if self.startup_deadline is None else self.control_timeout
@@ -116,31 +108,10 @@ class BrokerClient:
             deadline = time.monotonic() + budget
             if self.startup_deadline is not None:
                 deadline = min(deadline, self.startup_deadline)
-        monotonic_start = op == "install_start" and self.hello.get("install_start_monotonic") is True
-        if (
-            op == "install_start"
-            and not monotonic_start
-            and ("admit_until" in obj or self.hello.get("install_start_deadline") is not True)
-        ):
-            return {
-                "ok": False,
-                "dispatched": False,
-                "denied": {
-                    "code": "BROKER_OUTDATED",
-                    "message": "The older hermretro background process cannot safely start the install. "
-                    "Close its chats and try again.",
-                },
-            }
         try:
-            if monotonic_start and "admit_before" not in obj:
+            if op == "install_start":
                 # The broker is on this host and reads the same monotonic clock.
                 obj = {**obj, "admit_until": min(obj.get("admit_until", deadline), deadline)}
-            elif op == "install_start":
-                # Keep the older Unix-millisecond fence for callers and brokers that use it.
-                expires_at = min(
-                    obj.get("admit_before", float("inf")), (time.time() + _remaining(deadline, budget)) * 1000
-                )
-                obj = {**obj, "admit_before": expires_at}
             self.sock.settimeout(_remaining(deadline, budget) if budget is not None else None)
             self.sock.sendall((json.dumps(obj, separators=(",", ":")) + "\n").encode())
             line = bytearray()
@@ -279,15 +250,6 @@ def spawn_broker(state_dir: Path, node: str, *, deadline: float | None = None) -
         )
 
 
-class BrokenBroker(BrokerUnavailable):
-    """A broker failed inside its own handshake, so it cannot say which code it runs. ``stopping`` tells
-    whether it agreed to stop."""
-
-    def __init__(self, hello: dict, stopping: bool):
-        super().__init__(json.dumps(hello))
-        self.stopping = stopping
-
-
 def request_shutdown(client: BrokerClient, *, replace: bool = False) -> bool:
     """Return whether the broker agreed to stop. Only an explicit busy reply returns False.
 
@@ -333,35 +295,15 @@ def page_flash_request(client: BrokerClient, action: str, **fields) -> dict:
     return client.request({"op": "page_flash", "action": action, **fields})
 
 
-def try_connect(
-    state_dir: Path, retire_broken: bool = False, *, deadline: float | None = None
-) -> tuple[BrokerClient | None, Exception | None]:
+def try_connect(state_dir: Path, *, deadline: float | None = None) -> tuple[BrokerClient | None, Exception | None]:
     try:
         client = BrokerClient(state_dir, deadline=deadline)
     except (BrokerUnavailable, OSError, ValueError) as error:
         return None, error
     if client.hello.get("ok"):
         return client, None
-    message = json.dumps(client.hello)
-    hello_error = client.hello.get("error")
-    legacy = (
-        "denied" not in client.hello
-        and isinstance(hello_error, str)
-        and hello_error.startswith("FileNotFoundError:")
-        and "adapter/../plugin.yaml" in hello_error
-    )
-    failure = LegacyBrokerHello(message) if legacy else BrokerUnavailable(message)
-    if retire_broken and legacy:
-        # The handshake failed inside the broker, after it had accepted the token. A broker of the releases
-        # before the backend/ layout does this once an update has removed adapter/, the folder it reads its
-        # fingerprint from: it can never be compared, and every attempt keeps it from idling out. Ask it to
-        # stop, as a broker of another build is asked.
-        try:
-            failure = BrokenBroker(client.hello, _shutdown_for_replacement(client))
-        except BrokerUnavailable as error:
-            failure = error
     client.close()
-    return None, failure
+    return None, BrokerUnavailable(json.dumps(client.hello))
 
 
 def _workers_cannot_start(hello: dict, node: str) -> bool:
@@ -393,17 +335,9 @@ def ensure_broker(state_dir: Path | None = None, wait: float = 20.0, *, deadline
     last: Exception | None = None
     spawned: subprocess.Popen | None = None
     while time.monotonic() < deadline:
-        client, last = try_connect(state_dir, retire_broken=True, deadline=deadline)
+        client, last = try_connect(state_dir, deadline=deadline)
         delay = 0.05
-        if isinstance(last, BrokenBroker):
-            if not last.stopping:
-                raise OtherCopyBusy(
-                    "The previous version of hermretro is still running games. Finish or close those chats, then "
-                    "try again."
-                )
-            spawned = None
-            delay = 0.4
-        elif client is not None:
+        if client is not None:
             try:
                 if not _retire_stale_broker(client, node["path"], deadline):
                     return client

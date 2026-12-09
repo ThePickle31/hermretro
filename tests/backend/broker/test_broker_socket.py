@@ -87,9 +87,6 @@ class BrokerSocket(unittest.TestCase):
     def test_2_read_only_ops_answer_without_starting_a_worker(self):
         stats = self.ask({"op": "stats"})
         self.assertEqual((stats["ok"], stats["pid"], stats["lanes"]), (True, self.pid, []))
-        self.assertEqual(
-            self.ask({"op": "lane_status", "profile": "socket-test", "session_id": "nope"}), {"ok": True, "lane": None}
-        )
         activity = self.ask({"op": "activity", "profile": "socket-test", "ids": ["nope"]})
         self.assertEqual((activity["ok"], activity["lane"]), (True, None))
         install = self.ask({"op": "install_status"})
