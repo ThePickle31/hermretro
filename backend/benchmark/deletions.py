@@ -1,16 +1,4 @@
-"""The record of batches deleted (``deletions.json`` in the store): those whose deletion was accepted and is not
-finished, with the exact Hermes chats to delete, and the ids every deleted batch had. Read by batches.py (a batch
-pending deletion is not there for any read, and no id in the record is given to a new batch) and written by
-removal.py under the store's lock. Standard library only.
-
-    {"version": 1, "pending": {<batch id>: {"chats": [session id], "rows": [session id]}},
-     "returned": {<batch id>: [session id]}, "gone": [batch id]}
-
-``chats`` are the runs' own sessions and the batch's held chats; ``rows`` every session Hermes's delete of them
-reaches (its footprint), each of which must be gone before the batch's folder is deleted. ``returned`` are the rows
-of a batch given back (a chat continued after its deletion was accepted): a delete asked anew takes them too. A record this version
-cannot read answers ``STATE_UNAVAILABLE``: nothing is shown, given or deleted on a guess.
-"""
+"""A record this version cannot read answers ``STATE_UNAVAILABLE``: nothing is shown, given or deleted on a guess."""
 
 from __future__ import annotations
 
@@ -30,7 +18,6 @@ def _batches(value) -> bool:
 
 
 def read(home: int) -> dict:
-    """``{pending, gone}``, empty when there is no record."""
     body = store.read_json(home, RECORD)
     if body is store.ABSENT:
         return {"version": VERSION, "pending": {}, "returned": {}, "gone": []}
@@ -59,11 +46,9 @@ def write(home: int, body: dict) -> None:
 
 
 def hidden(home: int) -> set[str]:
-    """The batches whose deletion was accepted: not there for any read."""
     return set(read(home)["pending"])
 
 
 def taken(home: int) -> set[str]:
-    """Every id a deleted or given back batch had: never given to a new batch (a factory reset keeps the record)."""
     body = read(home)
     return {*body["pending"], *body["returned"], *body["gone"]}

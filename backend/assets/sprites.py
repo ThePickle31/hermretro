@@ -1,6 +1,3 @@
-"""How a GB Studio project shows its sprites and backgrounds: animations, palettes and the scenes that use
-them, read from the project's sidecar files for the asset viewer and thumbnails."""
-
 from __future__ import annotations
 
 import json
@@ -8,7 +5,7 @@ from pathlib import Path
 
 from ..hermes import host
 
-logger = host.logger  # one logger for the Hermes side of the backend,
+logger = host.logger
 
 # GB Studio's animation slots, by sprite type (the compiler's order).
 _ANIMATION_NAMES = {
@@ -72,8 +69,7 @@ def _tiles(frame) -> list[dict]:
 
 
 def _sprite_animations(meta: dict) -> dict:
-    """The first sprite state's animations, named the way GB Studio names its slots. A left slot left
-    empty with ``flipLeft`` is drawn as the right one mirrored."""
+    """A left slot left empty with ``flipLeft`` is drawn as the right one mirrored."""
     states = [state for state in meta.get("states") or [] if isinstance(state, dict)]
     state = states[0] if states else {}
     kind = str(state.get("animationType") or "fixed")
@@ -98,7 +94,6 @@ def _sprite_animations(meta: dict) -> dict:
 
 
 def _palette_slot(sprite: dict) -> int:
-    """The scene sprite palette slot (0-7) a sprite's tiles draw through: its first tile's ``paletteIndex``."""
     for animation in sprite.get("animations") or []:
         for frame in animation.get("frames") or []:
             for tile in frame:
@@ -108,7 +103,6 @@ def _palette_slot(sprite: dict) -> int:
 
 
 def _standing_frame(sprite: dict, direction: str) -> dict:
-    """The tiles an actor shows standing still, facing ``direction``, and whether they are mirrored."""
     animations = sprite.get("animations") or []
     facing = _FACING_SLOT.get(str(sprite.get("type") or ""), {})
     slot = facing.get(direction or "down", 0)
@@ -123,7 +117,6 @@ def _standing_frame(sprite: dict, direction: str) -> dict:
 
 
 def _project_index(root: Path) -> dict:
-    """Sprites, backgrounds, palettes, scenes and settings of a distributed GB Studio project."""
     resources = root / "project"
     index = {
         "sprites": {},
@@ -177,8 +170,7 @@ def _slot_palette_id(palette_ids, slot: int):
 
 
 def _actor_palette(index: dict, scene: dict, palette_id, slot: int = 0) -> dict | None:
-    """The palette an actor's sprite is painted with: its own, else the scene's sprite palette in the sprite's
-    slot, else the project's default for that slot (an empty scene slot uses the default, as GB Studio does)."""
+    """An empty scene slot uses the project's default, as GB Studio does."""
     settings = index["settings"]
     return (
         _palette(index, palette_id)
@@ -189,8 +181,6 @@ def _actor_palette(index: dict, scene: dict, palette_id, slot: int = 0) -> dict 
 
 
 def _scene_view(index: dict, scene: dict, sprites_cache: dict) -> dict:
-    """What a scene draws: its background, and each actor's standing frame at its place (the player at
-    the start position in the start scene)."""
     settings = index["settings"]
     background = index["backgrounds"].get(scene.get("backgroundId"))
     actors = []
@@ -270,8 +260,6 @@ def _project_stamp(root: Path) -> tuple:
 
 
 def _sprite_uses(root: Path) -> dict:
-    """For each sprite of a project, its first use in the game: the way it faces, and the scene and actor palette
-    its colours come from. Cached per project, with the project index, until one of its files changes."""
     stamp = _project_stamp(root)
     cached = _SPRITE_USES.get(str(root))
     if cached and cached[0] == stamp:
@@ -298,8 +286,6 @@ def _sprite_uses(root: Path) -> dict:
 
 
 def _sprite_look(root: Path, meta: dict) -> dict:
-    """How the game shows a sprite, for thumbnails: the palette it is painted with, the tiles of the
-    frame it stands in (facing the way its first use faces) and the frames it moves with."""
     try:
         sprite = _sprite_animations(meta)
         found = _sprite_uses(root)

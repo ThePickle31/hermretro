@@ -1,6 +1,3 @@
-"""Build history's Hermes hook: after a successful build of a library game, keep a snapshot of its files
-(``post_tool_call``; assets' own post_tool_call runs first, see backend/features.py)."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -15,8 +12,6 @@ logger = host.logger
 
 
 def build_succeeded(result, status=None) -> bool:
-    """Whether a delivered ``chromatic_rom_build`` result is a successful build: no error from Hermes or
-    the backend, and the engine's own ``structuredContent.success`` is true."""
     if status not in (None, "", "ok"):
         return False
     payload = host.tool_result_payload(result)
@@ -37,8 +32,6 @@ def snapshot_after_build(
     tool_call_id=None,
     **_kwargs,
 ):
-    """``post_tool_call``: after a successful build of a library game, keep a snapshot of its files for
-    the Build page's history (Restore). Never raises."""
     try:
         if tool_name != "chromatic_rom_build" or not build_succeeded(result, status):
             return

@@ -1,6 +1,3 @@
-"""A run's tool calls in the order they happened, and a batch written out as one file. Both are made from what the
-batch's folder already holds; the export names no folder of this computer."""
-
 from __future__ import annotations
 
 import os
@@ -11,7 +8,6 @@ from . import batches, results, store
 
 # The most steps answered; a run's later calls are counted in ``more``.
 MAX_STEPS = 500
-# How many batches are read side by side.
 MAX_COMPARED = 8
 EXPORT_VERSION = 1
 # What of a run's result is exported: its numbers and what Hermes said, not the folders it names.
@@ -44,8 +40,8 @@ def _run_of(batch: str, folder: str) -> dict:
 
 
 def _steps(events: list[dict], started) -> list[dict]:
-    """Calls of one tool that follow each other are one step: ``{at, tool, calls, errors, seconds}``, ``at`` the
-    seconds from the run's start to the step's first call ending."""
+    """Calls of one tool that follow each other are one step; ``at`` is the seconds from the run's start to the
+    step's first call ending."""
     steps: list[dict] = []
     for event in events:
         tool, at, took = event.get("tool"), event.get("at"), event.get("seconds")
@@ -70,7 +66,6 @@ def _steps(events: list[dict], started) -> list[dict]:
 
 
 def _told(batch: str, folder: str, started) -> dict:
-    """``timeline`` for a run known to be the batch's, which started at ``started``."""
     steps = _steps(batches.events(batch, folder), started)
     errors: dict[str, int] = {}
     for step in steps:
@@ -80,13 +75,11 @@ def _told(batch: str, folder: str, started) -> dict:
 
 
 def timeline(batch: str, folder: str) -> dict:
-    """``{steps, more, errors}`` for a run of the batch: its tool calls as steps (the first ``MAX_STEPS``; ``more``
-    counts the rest) and ``errors``, how many calls of each tool did not end well."""
     return _told(batch, folder, _run_of(batch, folder)["started"])
 
 
 def _homes() -> list[str]:
-    """The folders that name this computer's user: the home folder and hermretro's own, the longest first."""
+    """The longest first."""
     found = set()
     for folder in (os.path.expanduser("~"), str(paths.hermretro_home())):
         found |= {folder.rstrip(os.sep), os.path.realpath(folder)}
@@ -104,8 +97,8 @@ LOCAL_PATHS = (
 
 
 def _shareable(value, homes: list[str]):
-    """``value`` with no folder of this computer in any text (a prompt, what Hermes said): those folders are written
-    as ``~``, and of a path with folders only the file's name stays (``…/hero.png``)."""
+    """No folder of this computer in any text (a prompt, what Hermes said): those folders are written as ``~``, and
+    of a path with folders only the file's name stays (``…/hero.png``)."""
     if isinstance(value, str):
         for folder in homes:
             value = value.replace(folder, "~")
@@ -120,7 +113,6 @@ def _shareable(value, homes: list[str]):
 
 
 def compare(ids) -> dict:
-    """``{batches}``: two to ``MAX_COMPARED`` batches, each as ``results.view`` answers it, in the order asked."""
     if (
         not isinstance(ids, list)
         or not 2 <= len(ids) <= MAX_COMPARED
@@ -132,10 +124,9 @@ def compare(ids) -> dict:
 
 
 def export(batch: str) -> dict:
-    """Write the batch out as ``export.json`` in its own folder and answer ``{path}``: the prompt, the settings and,
-    for each run, its numbers, its tools, the owner's rating and its steps. No transcript and no session is in it,
-    a result's own folders are left out, and no text (the prompt, an error) names a folder of this computer: the
-    user's home folder and hermretro's are written as ``~`` and any other path keeps its file's name alone."""
+    """No transcript and no session is in it, a result's own folders are left out, and no text (the prompt, an
+    error) names a folder of this computer: the user's home folder and hermretro's are written as ``~`` and any
+    other path keeps its file's name alone."""
     body = results.view(batch)
     runs = []
     for run in body["runs"]:

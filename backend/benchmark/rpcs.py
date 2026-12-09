@@ -1,7 +1,3 @@
-"""The Benchmark page's RPCs: its saved prompts, saved lineups and remembered setup (store.py). Each answers only in the studio
-profile (``NOT_STUDIO`` elsewhere: the prompts are the studio's, and its runs will be), and ``FLAG_OFF`` while the
-``benchmark`` flag is off, before it opens anything. Declared with @rpc."""
-
 from __future__ import annotations
 
 from ..hermes import api as hermes_api
@@ -16,9 +12,6 @@ logger = host.logger
 
 
 def _handler(ctx, run):
-    """``run(params)`` as an RPC handler: the studio profile and the flag first, then the store's refusals as
-    ``{ok: false, code, error}``."""
-
     def handler(params, **_kwargs):
         if not host.serves_studio(ctx):
             return {"ok": False, "code": "NOT_STUDIO", "error": "The benchmark runs in the hermretro profile only."}
@@ -103,7 +96,6 @@ class _Gateway:
         return self._call(finite_chat.reconcile_finite_chat, session, submission, text, may_submit)
 
     def fallbacks(self) -> list[dict]:
-        """The pairs the studio profile's Hermes turns to when a model's sign-in fails."""
         return hermes_api.fallback_routes(self._home())
 
     @staticmethod
@@ -117,15 +109,12 @@ class _Gateway:
         return self._call(finite_chat.cancel_chat, session, admission)
 
     def usage(self, session: str) -> dict | None:
-        """What a run's chat has spent so far, None when Hermes cannot say."""
         return hermes_api.chat_usage(self._home(), session)
 
     def footprints(self, sessions: list[str]) -> dict | None:
-        """What Hermes's delete of each chat reaches and whether it is busy (``chat_footprints``)."""
         return hermes_api.chat_footprints(self._home(), sessions)
 
     def delete_chat(self, session: str) -> bool:
-        """Delete one chat, by its exact id, with Hermes's own delete: True when Hermes did."""
         try:
             hermes_api.delete_chat(self._home(), session)
         except hermes_api.ChatDeleteError as error:
@@ -139,7 +128,7 @@ def _announce(payload: dict) -> None:
 
 
 def resume_deletions() -> None:
-    """At the studio gateway's start, flag or not: finish the batch deletions a gateway that stopped left."""
+    """At the studio gateway's start, flag or not."""
     removal.resume(_Gateway(), _announce)
 
 
@@ -191,8 +180,8 @@ def _stop(params: dict) -> dict:
 
 
 def _runs(params: dict) -> dict:
-    """The history, after ending a batch whose driver is gone. Recovery is this read's alone (the page asks it every
-    two seconds while a batch runs): one batch's results never wait on another batch's turn at Hermes."""
+    """Recovery is this read's alone (the page asks it every two seconds while a batch runs): one batch's results
+    never wait on another batch's turn at Hermes."""
     store.same_store(params.get("store"))
     try:
         driver.recover(_Gateway())

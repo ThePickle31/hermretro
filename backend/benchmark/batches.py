@@ -1,12 +1,3 @@
-"""A batch's files: ``<hermretro home>/benchmark/batch/<date_time>/`` with ``batch.json`` and one folder per model
-run, plus the store's ``run.lock`` (who drives a batch holds it) and ``active.json`` (the sessions of the batch that
-runs, read by the tool rules). Standard library only.
-
-Every folder is opened relative to its parent's descriptor and never through a link, as store.py opens the store;
-``batch.json`` and ``active.json`` change under the store's short lock. A file of a version this code does not know
-is refused and never rewritten.
-"""
-
 from __future__ import annotations
 
 import fcntl
@@ -27,7 +18,7 @@ BATCHES = "batch"
 RUN_LOCK = "run.lock"
 ACTIVE = "active.json"
 HELD = "held-sessions.json"
-RESET_HELD = "reset-sessions.json"  # the chats a factory reset found held or active: every one, for good
+RESET_HELD = "reset-sessions.json"
 MAX_HELD = 200
 BATCH = "batch.json"
 RUN = "run.json"
@@ -53,14 +44,11 @@ def _unknown() -> StoreError:
 
 
 def slug(place: int, provider: str, model: str) -> str:
-    """A run's folder: its place in the batch and a short path-safe form of the pair (the pair itself is in the
-    records)."""
     words = re.sub(r"[^a-z0-9]+", "-", f"{provider}-{model}".lower()).strip("-")[:MAX_SLUG].strip("-")
     return f"{place:02d}-{words or 'model'}"
 
 
 def sub(parent: int, name: str, *, create: bool = False) -> int:
-    """The folder ``name`` inside ``parent``: a real folder of this user's, made 0700 when ``create``."""
     try:
         if create:
             with suppress(FileExistsError):
@@ -78,7 +66,7 @@ def sub(parent: int, name: str, *, create: bool = False) -> int:
 
 @contextmanager
 def _batch(batch: str, *, create: bool = False) -> Iterator[int]:
-    """A batch's folder. ``batch`` is checked against the one form a batch id has before it names anything."""
+    """``batch`` is checked against the one form a batch id has before it names anything."""
     if not isinstance(batch, str) or not store.BATCH_ID.fullmatch(batch):
         raise _unknown()
     home = store.open_folder(create=create)
@@ -113,8 +101,6 @@ def _run(batch: str, folder: str, *, create: bool = False) -> Iterator[int]:
 
 
 def take_run_lock() -> int | None:
-    """The store's one batch lock, taken without waiting: its descriptor (close it to let go), or None while another
-    driver holds it."""
     home = store.open_folder(create=True)
     assert home is not None
     try:
@@ -143,7 +129,7 @@ def _valid_batch(body) -> dict:
 
 
 def create(request: str, prompt: dict, models: list[dict], effort: str, turns: int) -> dict:
-    """Make a new batch's folder and ``batch.json``, every run waiting. The caller holds the run lock."""
+    """The caller holds the run lock."""
     started = time.time()
     stamp = time.strftime("%Y-%m-%d_%H-%M-%S", time.localtime(started))
     with store.locked(change=True) as home:
@@ -202,19 +188,17 @@ def _meta(fd: int) -> dict:
 
 
 def record(batch: str) -> dict:
-    """A batch's ``batch.json`` alone, with no run file read."""
     with _batch(batch) as fd:
         return _meta(fd)
 
 
 def read(batch: str) -> dict:
-    """A batch's ``batch.json``, each run's state taken from its ``result.json`` when it has one (the result file is
-    written first, so it wins)."""
+    """Each run's state is taken from its ``result.json`` when it has one: the result file is written first, so it
+    wins."""
     return detail(batch, files=False)
 
 
 def _file(batch_fd: int, folder, name: str):
-    """A run's JSON file, None when the run or the file is not there."""
     if not isinstance(folder, str) or not RUN_FOLDER.fullmatch(folder):
         return None
     try:
@@ -229,8 +213,7 @@ def _file(batch_fd: int, folder, name: str):
 
 
 def detail(batch: str, *, files: bool = True) -> dict:
-    """A batch with each run's ``run.json``, ``result.json``, ``rating.json`` and ``kept.json`` (None for one not
-    written yet). Each result is read once: the run's state and what is answered come from the same read."""
+    """Each result is read once: the run's state and what is answered come from the same read."""
     with _batch(batch) as fd:
         body = _meta(fd)
         for run in body["runs"]:
@@ -246,7 +229,6 @@ def detail(batch: str, *, files: bool = True) -> dict:
 
 
 def update(batch: str, change: Callable[[dict], None]) -> dict:
-    """Read ``batch.json``, let ``change`` alter it, write it back: one step under the store's lock."""
     with store.locked(change=True), _batch(batch) as fd:
         body = store.read_json(fd, BATCH)
         if body is store.ABSENT:
@@ -258,9 +240,7 @@ def update(batch: str, change: Callable[[dict], None]) -> dict:
 
 
 def listing(most: int | None = MAX_BATCHES) -> list[dict]:
-    """The batches' ``batch.json``, newest first (``most`` of them; all with None), with no run file read: a run's
-    state here is the one the driver wrote as it ended (``detail`` reads the results). One that cannot be read is
-    left out."""
+    """A run's state here is the one the driver wrote as it ended (``detail`` reads the results)."""
     home = store.open_folder(create=False)
     if home is None:
         return []
@@ -289,8 +269,7 @@ def listing(most: int | None = MAX_BATCHES) -> list[dict]:
 
 
 def open_game(batch: str, folder: str) -> int | None:
-    """A descriptor of a run's ``game/`` folder, reached from the store's own descriptor through no link. None when
-    it is not there. The caller closes it."""
+    """The caller closes it."""
     try:
         with _run(batch, folder) as run:
             return sub(run, GAME)
@@ -299,9 +278,7 @@ def open_game(batch: str, folder: str) -> int | None:
 
 
 def open_game_file(batch: str, folder: str, *path: str) -> int | None:
-    """A descriptor of one regular file of a run's game (``path`` under ``game/``), every folder on the way opened
-    from the store's own descriptor without following a link, and the file under no other name (no hard link). None
-    when it is not there or is anything else. The caller closes it."""
+    """The caller closes it."""
     try:
         with _run(batch, folder) as run:
             fd = os.dup(run)
@@ -323,15 +300,12 @@ def open_game_file(batch: str, folder: str, *path: str) -> int | None:
 
 
 def write_export(batch: str, data: dict) -> Path:
-    """Replace the batch's ``export.json`` under the store's lock, and say where it is."""
     with store.locked(change=True), _batch(batch) as fd:
         store.write_json(fd, EXPORT, data)
     return Path(os.path.realpath(store.folder())) / BATCHES / batch / EXPORT
 
 
 def _note(batch: str, folder: str, name: str, data: dict | None) -> None:
-    """Write one of the owner's notes on a run (None takes it away), under the store's lock. The run must be the
-    batch's."""
     with store.locked(change=True), _batch(batch) as parent:
         if not any(run.get("folder") == folder for run in _meta(parent)["runs"]):
             raise _unknown()
@@ -347,12 +321,10 @@ def _note(batch: str, folder: str, name: str, data: dict | None) -> None:
 
 
 def rate(batch: str, folder: str, stars: int | None) -> None:
-    """Keep the owner's rating of a run (None takes it away)."""
     _note(batch, folder, RATING, None if stars is None else {"stars": stars})
 
 
 def note_kept(batch: str, folder: str, game: str) -> None:
-    """Record that a run's game was copied into the user's games as the library's game ``game``."""
     _note(batch, folder, KEPT, {"game": game})
 
 
@@ -362,7 +334,6 @@ def write_run(batch: str, folder: str, name: str, data: dict) -> None:
 
 
 def read_run(batch: str, folder: str, name: str):
-    """A run's JSON file, None when it is not there."""
     try:
         with _run(batch, folder) as fd:
             body = store.read_json(fd, name)
@@ -412,25 +383,23 @@ def events(batch: str, folder: str) -> list[dict]:
 
 
 def mistake(event: dict) -> bool:
-    """Whether a tool call of ``events.jsonl`` did not end well: every count of a run's mistakes reads it so."""
     return event.get("status") not in (None, "", "ok")
 
 
 def tool_counts(batch: str, folder: str) -> tuple[dict[str, int], int]:
-    """A run's tool calls so far, ``({tool: calls}, mistakes)``, from its ``events.jsonl``."""
     seen = events(batch, folder)
     tools = Counter(event["tool"] for event in seen if isinstance(event.get("tool"), str))
     return dict(tools), sum(1 for event in seen if mistake(event))
 
 
 def game_path(batch: str, folder: str) -> Path:
-    """Where a run's game is made (the engine makes the folder itself, under the run's existing one)."""
+    """The engine makes the folder itself, under the run's existing one."""
     return Path(os.path.realpath(store.folder())) / BATCHES / batch / folder / GAME
 
 
 def unlinked(batch: str, folder: str) -> bool:
-    """Whether a run's ``game/`` is reached through real folders only. A link at the batches' folder, the batch, the
-    run or the game itself would make another folder (a library game, say) pass for the run's game."""
+    """A link at the batches' folder, the batch, the run or the game itself would make another folder (a library
+    game, say) pass for the run's game."""
     path = Path(os.path.realpath(store.folder()))
     for name in (BATCHES, batch, folder, GAME):
         path = path / name
@@ -446,7 +415,6 @@ def unlinked(batch: str, folder: str) -> bool:
 
 
 def active() -> dict | None:
-    """``{batch, sessions: {session id: run folder}}`` while a batch runs, else None."""
     home = store.open_folder(create=False)
     if home is None:
         return None
@@ -462,7 +430,6 @@ def active() -> dict | None:
 
 
 def set_active(batch: str, session: str | None = None, folder: str | None = None) -> None:
-    """Name the batch that runs, and add one of its sessions."""
     with store.locked(change=True) as home:
         assert home is not None
         body = store.read_json(home, ACTIVE)
@@ -474,8 +441,6 @@ def set_active(batch: str, session: str | None = None, folder: str | None = None
 
 
 def hold_session(batch: str, session: str, folder: str) -> None:
-    """Keep a chat under its run's rules after its batch has ended: its prompt was never confirmed gone at Hermes,
-    so should it run late it still works on its run's game and nothing else. The newest ``MAX_HELD`` are kept."""
     with store.locked(change=True) as home:
         assert home is not None
         body = store.read_json(home, HELD)
@@ -488,7 +453,6 @@ def hold_session(batch: str, session: str, folder: str) -> None:
 
 
 def held() -> dict:
-    """``{session id: [batch, run folder]}`` of the chats ``hold_session`` keeps, and of those a factory reset kept."""
     home = store.open_folder(create=False)
     if home is None:
         return {}

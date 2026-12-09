@@ -1,25 +1,5 @@
-"""Deleting ended batches for good (``benchmark_batch_delete``): each batch's folder with everything in it, and its
-runs' Hermes chats. Standard library only: Hermes is reached through the ``gateway`` the caller hands in
-(``footprints(ids)``, ``delete_chat(id)``).
-
-    begin(ids, asked, gateway)     refuse, or accept every batch asked in one write of the record
-    resume(gateway, announce)      finish what was accepted, on a thread of its own
-    keeping(batch)                 held by a Keep while it copies a run's game: no delete of that batch meanwhile
-
-**Accepting** (deletions.py's record). Refused, with nothing changed, for a batch that runs (``BATCH_RUNNING``: its
-state, or ``active.json``), one a Keep is copying from (``BATCH_BUSY``), and while Hermes is busy with one of its
-chats or cannot say (``CHATS_BUSY``). The chats are those its runs' ``run.json`` name and its held chats
-(``held-sessions.json``: this store's since its last reset), and the rows Hermes's delete of them reaches are read
-then. Under the store's lock, the store asked of and nothing running checked again, every batch asked goes into the
-record in one write: from then on no read shows it and no new batch takes its id.
-
-**Finishing** (one thread at a time). For each batch accepted: every row still in Hermes's store is deleted by its
-exact id (read just before, so Hermes never matches an id by prefix) and only once Hermes says every one is gone,
-under the store's lock, are its chats let go of (``held-sessions.json``), its folder deleted with no link followed
-(gone already after a factory reset, which keeps the record), and its id moved to ``gone``. A row Hermes refuses or
-cannot speak of leaves the batch for the next round, every ``RETRY_SECONDS`` while any is left, and on the next
-``benchmark`` or ``benchmark_runs`` read after a restart. Each batch finished is announced (``{batch, deleted: true}``).
-"""
+"""Standard library only: Hermes is reached through the ``gateway`` the caller hands in (``footprints(ids)``,
+``delete_chat(id)``)."""
 
 from __future__ import annotations
 
@@ -45,7 +25,6 @@ _wake = threading.Event()
 
 @contextmanager
 def keeping(batch: str) -> Iterator[None]:
-    """While held, ``begin`` refuses to delete ``batch`` (``BATCH_BUSY``)."""
     with _claims:
         _keeping[batch] = _keeping.get(batch, 0) + 1
     try:
@@ -74,7 +53,7 @@ def _refuse_running(batch: str, active: dict | None) -> None:
 
 
 def _held_of(batch: str, home: int) -> list[str]:
-    """The batch's chats ``held-sessions.json`` keeps (never ``reset-sessions.json``: an earlier store's)."""
+    """Never ``reset-sessions.json``: an earlier store's."""
     body = store.read_json(home, batches.HELD)
     held = body.get("sessions") if isinstance(body, dict) and store.versioned(body, batches.VERSION) else None
     if not isinstance(held, dict):
@@ -92,7 +71,6 @@ def _chats(batch: str) -> list[str]:
 
 
 def begin(ids, asked, gateway) -> list[str]:
-    """Accept the deletion of the batches ``ids``, every one or none: the ids accepted."""
     wanted = _ids(ids)
     active = batches.active()
     chats = {}
@@ -125,9 +103,9 @@ def begin(ids, asked, gateway) -> list[str]:
 
 
 def _gone(rows: list[str], gateway) -> bool | None:
-    """Delete every row still in Hermes's store, each by its exact id read just before: True once Hermes says none is
-    left, False when it refuses or cannot say (tried again later), None when deleting them now reaches a row the
-    deletion was not accepted for (a chat continued since)."""
+    """Each by its exact id read just before. True once Hermes says none is left, False when it refuses or cannot say
+    (tried again later), None when deleting them now reaches a row the deletion was not accepted for (a chat
+    continued since)."""
     accepted, left, tried = set(rows), set(rows), set()
     while left:
         found = gateway.footprints(sorted(left))
@@ -147,7 +125,7 @@ def _gone(rows: list[str], gateway) -> bool | None:
 
 
 def _let_go(home: int, sessions: set[str]) -> None:
-    """Take ``sessions`` out of the held chats, a factory reset's among them. The caller holds the store's lock."""
+    """The caller holds the store's lock."""
     for name in (batches.HELD, batches.RESET_HELD):
         body = store.read_json(home, name)
         held = body.get("sessions") if isinstance(body, dict) and store.versioned(body, batches.VERSION) else None
@@ -157,8 +135,7 @@ def _let_go(home: int, sessions: set[str]) -> None:
 
 
 def _finish(batch: str, entry: dict, gateway) -> bool | None:
-    """Delete one accepted batch, its chats first: True once it is gone, None when it was given back, False while
-    some is left."""
+    """True once it is gone, None when it was given back, False while some is left."""
     if not store.BATCH_ID.fullmatch(batch):
         raise store.unavailable()
     gone = _gone(entry["rows"], gateway)
@@ -191,9 +168,6 @@ def _finish(batch: str, entry: dict, gateway) -> bool | None:
 
 
 def _give_back(batch: str, entry: dict) -> bool:
-    """A chat of ``batch`` was continued after its deletion was accepted: the batch is shown again, for a delete
-    asked anew that takes the rows accepted now too, and nothing it still has is deleted. A batch a factory reset
-    took meanwhile is not there to show: its id is gone, and its chats left are the user's."""
     logger.warning("benchmark: a chat of the deleted batch %s was continued since; the batch is back", batch)
     with store.locked(change=True) as home:
         assert home is not None
@@ -229,7 +203,6 @@ def _pending() -> dict:
 
 
 def _round(gateway, announce: Callable[[dict], None]) -> bool:
-    """Try every accepted batch once: True while any is left."""
     left = False
     for batch, entry in _pending().items():
         try:
@@ -258,7 +231,7 @@ def _work(gateway, announce: Callable[[dict], None]) -> None:
 
 
 def resume(gateway, announce: Callable[[dict], None]) -> None:
-    """Finish the accepted deletions on a thread in a copy of the caller's context; when one already runs, wake it."""
+    """On a thread in a copy of the caller's context; when one already runs, wake it."""
     try:
         if not _pending():
             return

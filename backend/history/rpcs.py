@@ -1,5 +1,3 @@
-"""The Build page's build history: the builds and build_restore RPCs over the snapshots in snapshots.py."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -10,7 +8,7 @@ from ..hermes.declare import rpc
 from . import snapshots
 from .build_refs import confirm_build_calls
 
-logger = host.logger  # one logger for the Hermes side of the backend
+logger = host.logger
 
 
 def _snapshots_dir() -> Path:
@@ -19,8 +17,6 @@ def _snapshots_dir() -> Path:
 
 @rpc("builds")
 def rpc_builds(ctx):
-    """The Build page's build history for one library game: ``{game, stored?}`` → its snapshots, newest first."""
-
     def builds(params, **_kwargs):
         try:
             params = params if isinstance(params, dict) else {}
@@ -45,9 +41,6 @@ def rpc_builds(ctx):
 
 @rpc("build_restore")
 def rpc_build_restore(ctx):
-    """Put a game's files back as they were at one build (``{game, id}``). The current files are kept
-    first as a ``before-restore`` snapshot; the page then asks the agent to rebuild."""
-
     def build_restore(params, **_kwargs):
         try:
             params = params if isinstance(params, dict) else {}

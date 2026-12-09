@@ -1,8 +1,3 @@
-"""Which chats are a running batch's, and what such a chat may reach: its own run's ``game/`` and nothing of the
-user's library; no other chat reaches a benchmark's game. Standard library only: the broker and the tool handlers
-both ask here, from the batch's ``active.json`` (batches.py).
-"""
-
 from __future__ import annotations
 
 import os
@@ -19,8 +14,6 @@ CREATORS = frozenset({"project_create", "project_create_blank"})
 
 @dataclass(frozen=True)
 class Session:
-    """One benchmark chat: its batch, its run's folder and where its game is made."""
-
     batch: str
     folder: str
 
@@ -29,12 +22,11 @@ class Session:
         return batches.game_path(self.batch, self.folder)
 
     def holds(self, target) -> bool:
-        """Whether ``target`` is this run's game, the real folder: never what a link put in its place leads to."""
+        """The real folder: never what a link put in its place leads to."""
         return batches.unlinked(self.batch, self.folder) and _same(target, self.game)
 
 
 def session_of(ids) -> Session | None:
-    """The benchmark run one of these conversation or session ids belongs to, None for any other chat."""
     wanted = [value for value in ids if isinstance(value, str) and value]
     if not wanted:
         return None
@@ -60,7 +52,7 @@ def session_of(ids) -> Session | None:
 
 
 def _same(one, other) -> bool:
-    """Whether two paths are one folder; one that does not exist yet is compared by its parent and its name."""
+    """One that does not exist yet is compared by its parent and its name."""
     one, other = Path(os.path.realpath(one)), Path(os.path.realpath(other))
     try:
         return os.path.samefile(one, other)
@@ -73,8 +65,8 @@ def _same(one, other) -> bool:
 
 
 def selection_refusal(ids, target: str | None) -> tuple[str, str] | None:
-    """Why this chat may not create or select the project at ``target`` (resolved as the engine resolves it), as
-    ``(code, sentence)``: a benchmark chat works on its run's game only, and no other chat opens a benchmark's."""
+    """``target`` resolved as the engine resolves it. A benchmark chat works on its run's game only, and no other
+    chat opens a benchmark's."""
     session = session_of(ids)
     if session is not None:
         if target and session.holds(target):
@@ -92,8 +84,8 @@ def selection_refusal(ids, target: str | None) -> tuple[str, str] | None:
 
 
 def project_refusal(ids, project: str | None) -> tuple[str | None, tuple[str, str] | None]:
-    """For a plugin tool's ``project`` argument: ``(the project a benchmark chat acts on, a refusal)``. A benchmark
-    chat acts on its own game whatever it left out; any other chat is refused a folder inside the benchmark's."""
+    """``(the project a benchmark chat acts on, a refusal)``: any other chat is refused a folder inside the
+    benchmark's."""
     session = session_of(ids)
     if session is None:
         if project and paths.in_benchmark(project):
@@ -117,13 +109,11 @@ EMULATOR_ONLY = (
 
 
 def hardware_refusal(ids, tool: str) -> tuple[str, str] | None:
-    """A benchmark's game is played in the emulator only: its chat's engine tools reach no Chromatic."""
     if tool in HARDWARE and session_of(ids) is not None:
         return EMULATOR_ONLY
     return None
 
 
 def destination(ids) -> str | None:
-    """Where a benchmark chat's new project goes (its run's ``game/``), None for any other chat."""
     session = session_of(ids)
     return str(session.game) if session is not None else None

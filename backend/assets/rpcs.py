@@ -1,7 +1,3 @@
-"""Game images for the Build page: the asset, asset_info, asset_restore and assets RPCs. Kept versions
-live in versions.py, sprite and scene reading in sprites.py, the project image walk in project_files.py. Declared
-with @rpc."""
-
 from __future__ import annotations
 
 import base64
@@ -44,15 +40,13 @@ from .versions import (
 )
 from .writer_lock import RestoreConflict
 
-logger = host.logger  # one logger for the Hermes side of the backend,
+logger = host.logger
 
 
 @rpc("asset")
 def rpc_asset(ctx):
-    """One image for the Build page (a thumbnail, the asset viewer): only from the folder of the library game the
-    page shows (``root``, its project folder) or the frames Hermes saved from tool results. Answers a data URL, its size and, for a sprite, the
-    frame size and speed from its sidecar, so the page can animate it. With ``at`` (a reply or report's time, in
-    ms) it answers the version the file had then, when it was kept and the file has changed since."""
+    """Only from the folder of the library game the page shows (``root``) or the frames Hermes saved from tool
+    results."""
 
     def asset(params, **_kwargs):
         try:
@@ -157,10 +151,6 @@ def rpc_asset(ctx):
 
 @rpc("asset_info")
 def rpc_asset_info(ctx):
-    """What the asset viewer shows beside an image of the game at ``root``: its kind, every kept version, and for a sprite or
-    background its animations, the palette the game paints it with, and the scenes that use it (drawn
-    by the page as the game would)."""
-
     def asset_info(params, **_kwargs):
         try:
             params = params if isinstance(params, dict) else {}
@@ -240,9 +230,6 @@ def rpc_asset_info(ctx):
 
 @rpc("asset_restore")
 def rpc_asset_restore(ctx):
-    """Put a kept version of an image of the game at ``root`` back in place (the one there now is kept first, so this can
-    be undone the same way)."""
-
     def asset_restore(params, **_kwargs):
         try:
             params = params if isinstance(params, dict) else {}
@@ -275,10 +262,6 @@ ASSET_LIST_LIMIT = 400
 
 @rpc("assets")
 def rpc_assets(ctx):
-    """Every picture of one game, for the Build page's Assets panel: the game card's cover, then its
-    sprites, backgrounds and interface art, each with the name its sidecar gives it. Lists files only
-    (no image data); the page fetches each one through ``asset``."""
-
     def assets(params, **_kwargs):
         try:
             params = params if isinstance(params, dict) else {}

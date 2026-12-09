@@ -1,5 +1,4 @@
-"""What the Benchmark page reads of a batch: each run's numbers, whether its game can be played, its cover, and its
-game in the player. Nothing here writes. A game's files are reached from the store's own descriptor down, through no link
+"""Nothing here writes. A game's files are reached from the store's own descriptor down, through no link
 (``batches.open_game_file``): what a model left in its folder never points a read elsewhere."""
 
 from __future__ import annotations
@@ -22,27 +21,23 @@ STARS = range(1, 6)
 
 
 def stars(rating) -> int | None:
-    """The stars a ``rating.json`` holds, None when it holds none this code knows."""
     value = rating.get("stars") if isinstance(rating, dict) else None
     return value if type(value) is int and value in STARS else None
 
 
 def _origin(batch: str, folder: str) -> dict:
-    """What a run's kept copy is named by in the library: this store's place, the batch and the run."""
     return {"benchmark": store.place_id(), "batch": batch, "run": folder}
 
 
 def _kept(record, registry, origin: dict) -> bool:
-    """Whether the game a ``kept.json`` names is still this run's copy among the user's games. The library's id is
-    its folder's, and another game may since have taken a deleted copy's folder: the game there must say it was kept
-    from this run."""
+    """The library's id is its folder's, and another game may since have taken a deleted copy's folder: the game
+    there must say it was kept from this run."""
     game = record.get("game") if isinstance(record, dict) else None
     entry = registry.get(game) if isinstance(game, str) else None
     return bool(entry) and library.kept_from(Path(entry["projectRoot"])) == origin
 
 
 def rate(batch: str, folder: str, value) -> dict:
-    """Keep ``value`` (one to five stars, or None for none) as the owner's rating of a run."""
     if value is not None and (type(value) is not int or value not in STARS):
         raise store.StoreError("INVALID_ARGUMENTS", "A rating is one to five stars.")
     batches.rate(batch, folder, value)
@@ -59,7 +54,6 @@ def _bytes(batch: str, folder: str, *path: str, most: int) -> bytes | None:
 
 
 def rom_name(result) -> str | None:
-    """Which of the two ROM names the runner recorded for a run, None when it recorded none."""
     game = result.get("game") if isinstance(result, dict) else None
     recorded = game.get("rom") if isinstance(game, dict) else None
     name = os.path.basename(recorded) if isinstance(recorded, str) else None
@@ -67,21 +61,17 @@ def rom_name(result) -> str | None:
 
 
 def _unsettled() -> set[tuple[str, str]]:
-    """The (batch, run folder) pairs whose chat Hermes runs or might still run: the running batch's, and those kept
-    because their prompt was never proven gone."""
     active = batches.active()
     found = {(active["batch"], folder) for folder in active["sessions"].values()} if active else set()
     return found | {tuple(pair) for pair in batches.held().values() if isinstance(pair, list) and len(pair) == 2}
 
 
 def settled(batch: str, folder: str, result, unsettled: set | None = None) -> bool:
-    """Whether a run's output can no longer change: its result says it ended and no chat of it is running or held."""
     ended = isinstance(result, dict) and result.get("state") in batches.ENDED
     return ended and (batch, folder) not in (_unsettled() if unsettled is None else unsettled)
 
 
 def rom(batch: str, folder: str, result) -> bytes | None:
-    """A settled run's ROM, read once: the file the runner recorded, a cartridge's size. None when there is none."""
     name = rom_name(result)
     if name is None or not settled(batch, folder, result):
         return None
@@ -104,7 +94,6 @@ def _playable(batch: str, folder: str, result, unsettled: set) -> bool:
 
 
 def _counted(numbers: dict) -> dict:
-    """A run's numbers with ``builds`` (its ``chromatic_rom_build`` calls) and ``tool_calls`` (all of them) counted."""
     tools = numbers.get("tools") if isinstance(numbers.get("tools"), dict) else {}
     builds = tools.get(BUILD_TOOL, 0)
     return {
@@ -115,8 +104,6 @@ def _counted(numbers: dict) -> dict:
 
 
 def _live(batch: str, folder: str, session: str, usage: Callable[[str], dict | None]) -> dict:
-    """A running run's numbers so far, in its result's shape: tokens, model calls and cost as Hermes has kept them for
-    its chat (None when Hermes could not say), its tool calls from ``events.jsonl``."""
     spent = usage(session) or {}
     tools, mistakes = batches.tool_counts(batch, folder)
     return _counted(
@@ -131,13 +118,6 @@ def _live(batch: str, folder: str, session: str, usage: Callable[[str], dict | N
 
 
 def view(batch: str, usage: Callable[[str], dict | None] | None = None) -> dict:
-    """A batch as the page shows it: each run with ``started``, its ``result`` (without the folders it names, with
-    ``builds`` and ``tool_calls`` counted), ``game: {title, made, playable}`` (``made`` when the runner recorded a ROM
-    as the run ended, ``playable`` when that ROM can be played now), ``rating`` (the owner's stars, or None),
-    ``kept`` (whether a copy of its game is among the user's games), ``chat`` (its Hermes session once the run is
-    settled, for opening it: until then the chat is the run's alone), ``watch`` (that session whenever the run has
-    one, for reading its messages only) and ``live`` (while it runs and ``usage`` is given: its numbers so far, from
-    ``usage(session)`` and its tool calls)."""
     body = batches.detail(batch)
     unsettled = _unsettled()
     registry = library.Registry(paths.library_dir())
@@ -165,16 +145,14 @@ def view(batch: str, usage: Callable[[str], dict | None] | None = None) -> dict:
 
 
 def cover(batch: str, folder: str) -> str | None:
-    """A run's ``cover.png`` as a data URL, None unless it is a cover the shelf would show (the library's own check,
-    on the bytes answered)."""
+    """None unless it is a cover the shelf would show (the library's own check, on the bytes answered)."""
     data = _bytes(batch, folder, library.COVER_FILE, most=library.MAX_COVER_BYTES)
     return library.cover_image(data) if data is not None else None
 
 
 def play(batch: str, folder: str) -> dict:
-    """``{url, romSha256, title}``: a player frame for a settled run's game. Its ROM is read once here and played from
-    the player server's memory (``player.guest_url``): the library never learns of it, and nothing of the batch is
-    read again. Raises ``StoreError`` ``NO_GAME`` when the run has no game that can be played now."""
+    """Its ROM is read once here and played from the player server's memory (``player.guest_url``): the library
+    never learns of it, and nothing of the batch is read again."""
     run = next((run for run in batches.detail(batch)["runs"] if run["folder"] == folder), None)
     if run is None:
         raise store.StoreError("BATCH_UNKNOWN", "That benchmark run is not here.")
@@ -192,10 +170,8 @@ def play(batch: str, folder: str) -> dict:
 
 
 def keep(batch: str, folder: str) -> dict:
-    """Copy a settled run's game into the user's games (``library.keep_project``) and answer ``{game}``, its id
-    there. The run keeps its own copy. A keep whose note could not be written is finished by asking again: the copy
-    the library already made of this run is noted. Raises ``StoreError``: ``NO_GAME`` when there is nothing to keep now, else the
-    library's own refusal."""
+    """The run keeps its own copy. A keep whose note could not be written is finished by asking again: the copy the
+    library already made of this run is noted."""
     with removal.keeping(batch):  # the batch is not deleted while its game is copied and noted
         return _keep(batch, folder)
 

@@ -1,5 +1,3 @@
-"""Use the engine's project writer gate while Python replaces a live image."""
-
 import select
 import subprocess
 from contextlib import contextmanager
