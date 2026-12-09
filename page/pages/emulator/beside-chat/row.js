@@ -13,7 +13,12 @@ export function SideEmulatorRow({ ctx, game, canMovePlayer }) {
       jsx('span', { className: 'cs-grow' }),
       canOpen && game
         ? jsxs(Button, {
-            onClick: () => { if (canMovePlayer()) openSideEmulator(ctx, game) },
+            onClick: () => {
+              // Hermes's new layout shows the tab only beside a chat.
+              if (canMovePlayer() && openSideEmulator(ctx, game) && document.documentElement.dataset.shell === 'portal') {
+                host.navigate('/')
+              }
+            },
             size: 'sm',
             variant: 'ghost',
             children: [jsx(Codicon, { name: 'split-horizontal', size: 14 }), 'Open beside the chat']

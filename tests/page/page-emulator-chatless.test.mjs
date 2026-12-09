@@ -1,4 +1,4 @@
-// A game without its source in the players: the emulator tab beside the chat and the Emulator page show no Ask
+// A game without its source in the players, in Hermes's new layout (its tab is in the tool panel): the emulator tab beside the chat and the Emulator page show no Ask
 // Hermes for it, nor for any game before its status is read (the demo keeps its own), its Install on Chromatic comes from game_build_status alone, its player is
 // read again once its ROM is gone, and its tab closes once the game is gone from the library
 // (starting state: games-fixture.mjs).
@@ -8,7 +8,7 @@ import { gamesStudio } from './games-fixture.mjs'
 import { runScenario } from './harness.mjs'
 
 await runScenario(async helpers => {
-  const { act, answered, check, click, complete, emit, host, mount, scenario, settle, tab } = helpers
+  const { act, answered, check, click, complete, dom, emit, host, mount, scenario, settle, tab } = helpers
   const { games, studio } = await gamesStudio(helpers)
   const alone = {
     id: 'eee555eee555', title: 'Alone', displayTitle: 'Alone', projectRoot: '/home/u/ChromaticGames/Alone', kind: 'gbstudio', state: 'ready',
@@ -25,13 +25,19 @@ await runScenario(async helpers => {
   scenario.player = answered({ url: 'http://127.0.0.1:4567/tok/eee555eee555/index.html', romSha256: 'alone-rom', title: 'Alone' })
   scenario.byMethod['plugin.hermretro.presentations'] = () => ({ ok: true, now: Date.now() / 1000, presentations: [] })
   host.paneVisibility = () => ({ get: () => true })
+  dom.window.document.documentElement.dataset.shell = 'portal'
   await studio.rerender()
   await act(async () => {
     emit({ type: 'tool.complete', session_id: 'rt-alone', payload: { tool_id: 't-alone', name: 'chromatic_present_game', args: {},
       result: { ok: true, studio: { gameId: alone.id, playerUrl: 'http://127.0.0.1:4567/tok/eee555eee555/index.html', title: 'Alone', note: null, presentedAt: 1 } } } })
   })
   await settle()
-  check('presenting the game opens its tab beside the chat', () => { assert.equal(scenario.workspaces.length, 1) })
+  check('presenting the game opens its tab in the tool panel, and the game stays where it plays until the tab is on screen', () => {
+    assert.equal(scenario.workspaces.length, 1)
+    const { dock, surface, tabLead } = scenario.workspaces[0].options
+    assert.equal(surface, 'tool-panel'); assert.equal(dock, undefined); assert.equal(tabLead().props.name, 'play')
+    assert.ok(!/Playing beside the chat/.test(studio.node.textContent), 'the Studio keeps its player')
+  })
   const side = await mount({ render: scenario.workspaces[0].options.render })
   await settle()
   const sideButton = label => [...side.node.querySelectorAll('button')].find(node => node.textContent.includes(label))

@@ -33,8 +33,12 @@ when the agent is ready to present the game after making it, never for the whole
   `tool.complete`, payload `{tool_id, name, args, result, …}` (`result` already JSON-parsed by
   `tui_gateway/tool_progress._on_tool_complete`), envelope `session_id`. Only a successful
   `chromatic_present_game` (`result.ok` and `result.studio.gameId`) opens or fronts
-  `host.openWorkspace('hermretro.emulator.<game id>', {dock: {pane: 'workspace', pos: 'right'},
-  minWidth: '22rem', title: 'Emulator · <studio.title>'})`. `chromatic_rom_build` / `chromatic_web_preview`
+  `host.openWorkspace('hermretro.emulator.<game id>', {minWidth: '22rem', title: 'Emulator · <studio.title>', …})`:
+  in Hermes's new layout (`<html data-shell="portal">`) with `surface: 'tool-panel'` and a `tabLead` icon, a tab of
+  the tool panel; in the classic layout with `dock: {pane: 'workspace', pos: 'right'}`, a column of its own. Hermes
+  shows tool-panel tabs only beside a chat (mounted but undisplayed elsewhere, which `host.paneVisibility` does not
+  say), so there the tab takes the game once its own box is laid out (`WAITING` in `beside-chat/state.js`,
+  `useOnScreen` in `tab.js`), and the Emulator page's Open beside the chat goes to the chat (`host.navigate('/')`). `chromatic_rom_build` / `chromatic_web_preview`
   completions bump a counter so open beside-chat tabs check their game at once.
 - **Fallback.** The gateway sends `tool.complete` only while the chat's tool progress is not `off`, so every
   `message.complete` (600 ms later) calls RPC `presentations` with `since` = the backend's `now` from the

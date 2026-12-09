@@ -7,15 +7,12 @@ The Build page (page/pages/build/chat/actions.js, createBuildChat) opens each co
 `session.create {hidden: true, source: 'gui', model?, provider?, reasoning_effort?, fast?}` and no title, and sends
 the first message only when the answer has a fresh session with no history and, for a picked model, `info.model`
 and `info.provider` equal to the pick. This asks a real Hermes, in a throwaway home with no credentials and no
-turn, over both gateways Desktop can reach:
+turn, over the canonical gateway (`hermes-gateway-v1`, what Desktop dials), through Hermes's own client
+(`hermes_cli.gateway_client.connect_gateway`), with the parameters Desktop's
+`CanonicalDesktopProtocol.prepareCreate` sends (`reasoning`, `service_tier` and a fresh `request_id`); each new
+conversation is then resumed to read its stored history.
 
-- the canonical gateway (`hermes-gateway-v1`, what local Desktop dials), through Hermes's own client
-  (`hermes_cli.gateway_client.connect_gateway`), with the parameters Desktop's
-  `CanonicalDesktopProtocol.prepareCreate` sends (`reasoning`, `service_tier` and a fresh `request_id`);
-  each new conversation is then resumed to read its stored history;
-- the standalone `hermes serve` socket (`/api/ws` without a session authority), with the page's parameters as is.
-
-The first pick is sent twice with identical parameters (a fresh `request_id` each time on the canonical gateway), so a
+The first pick is sent twice with identical parameters (a fresh `request_id` each time), so a
 gateway that hands an earlier untitled session back for the same model and provider fails: every create's runtime and
 stored IDs must differ from every other create's.
 
@@ -30,7 +27,6 @@ import json
 import os
 import shutil
 import signal
-import socket
 import subprocess
 import sys
 import tempfile
@@ -52,7 +48,6 @@ PICKS = (
 # Fast is sent for a Codex pick only. Desktop renames both optional fields on the canonical gateway.
 PAGE_EXTRA = {"reasoning_effort": "high", "fast": True}
 CONFIG = "model:\n  default: openai/gpt-oss-120b\n  provider: openrouter\n"
-TOKEN = uuid.uuid4().hex  # the throwaway serve's dashboard token, never shown in output
 PREFIX = "hermretro-build-session-"
 # Every process this run starts inherits it, so cleanup finds what Hermes detached, during shutdown too.
 MARK = f"HERMRETRO_BUILD_SESSION_RUN={uuid.uuid4().hex}"
@@ -184,15 +179,13 @@ def environment(base: Path) -> dict[str, str]:
 
 
 @contextmanager
-def run_hermes(
-    base: Path, log: Path, args: list[str], extra_env: dict[str, str] | None = None
-) -> Iterator[subprocess.Popen]:
+def run_hermes(base: Path, log: Path, args: list[str]) -> Iterator[subprocess.Popen]:
     """Own the foreground child directly, in a process group of its own; never infer the process to stop from a PID
     file."""
     with log.open("w") as out:
         child = subprocess.Popen(
             [sys.executable, "-I", "-m", "hermes_cli.main", *args],
-            env=environment(base) | (extra_env or {}),
+            env=environment(base),
             cwd=base,
             stdin=subprocess.DEVNULL,
             stdout=out,
@@ -290,34 +283,6 @@ def canonical(base: Path) -> list[dict]:
         return json.loads(child.stdout.strip().splitlines()[-1])
 
 
-def serve(base: Path) -> list[dict]:
-    from websockets.sync.client import connect
-
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        port = probe.getsockname()[1]
-    log = base / "serve.log"
-    args = ["serve", "--skip-build", "--host", "127.0.0.1", "--port", str(port)]
-    with run_hermes(base, log, args, {"HERMES_DASHBOARD_SESSION_TOKEN": TOKEN}) as server:
-        deadline = time.monotonic() + 40
-        while True:
-            try:
-                ws = connect(f"ws://127.0.0.1:{port}/api/ws?token={TOKEN}", open_timeout=2, proxy=None)
-                break
-            except Exception as error:  # noqa: BLE001 - retried until serve is up or gone
-                if time.monotonic() > deadline or server.poll() is not None:
-                    raise RuntimeError(f"hermes serve did not come up ({error}):\n{log.read_text()[-2000:]}") from error
-                time.sleep(0.3)
-        answers = []
-        with ws:
-            for number, (_label, page, _pick) in enumerate(requests(), 1):
-                ws.send(json.dumps({"jsonrpc": "2.0", "id": str(number), "method": "session.create", "params": page}))
-                while (frame := json.loads(ws.recv(timeout=120))).get("id") != str(number):
-                    pass
-                answers.append({"error": frame["error"]} if "error" in frame else {"result": frame.get("result")})
-        return answers
-
-
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv == ["--canonical"]:  # internal: never attach this probe to a user's gateway
@@ -329,7 +294,6 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     try:
         import hermes_cli.gateway_client  # noqa: F401 - only proves this Python imports Hermes
-        import websockets.sync.client  # noqa: F401 - the serve check dials with it
     except Exception as error:  # noqa: BLE001 - every import failure is reported with its text
         print(f"this Python ({sys.executable}) cannot import Hermes: {type(error).__name__}: {error}", file=sys.stderr)
         print(IMPORT_FIX, file=sys.stderr)
@@ -350,14 +314,13 @@ def main(argv: list[str] | None = None) -> int:
         home.mkdir()
         (base / "home").mkdir()
         (home / "config.yaml").write_text(CONFIG)
-        for gateway, run in (("canonical gateway", canonical), ("hermes serve", serve)):
-            try:
-                answers = run(base)
-            except Exception as error:  # noqa: BLE001 - reported with the gateway it came from
-                found.append(f"{gateway}: {type(error).__name__}: {error}")
-                continue
-            shown.append(evidence(gateway, answers))
-            found += problems(gateway, answers)
+        try:
+            answers = canonical(base)
+        except Exception as error:  # noqa: BLE001 - reported with its text
+            found.append(f"canonical gateway: {type(error).__name__}: {error}")
+        else:
+            shown.append(evidence("canonical gateway", answers))
+            found += problems("canonical gateway", answers)
     finally:
         left = "\n".join(filter(None, (sweep(base), remove(base))))
     print("\n".join(shown))
@@ -368,7 +331,7 @@ def main(argv: list[str] | None = None) -> int:
     if found or left:
         return 1
     print(
-        f"ok: {len(requests())} untitled Build creates on each gateway: fresh sessions, no history, "
+        f"ok: {len(requests())} untitled Build creates on the canonical gateway: fresh sessions, no history, "
         "the picked model and provider confirmed"
     )
     return 0
