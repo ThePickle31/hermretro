@@ -55,8 +55,9 @@ def hold(root: Path, workers):
 
 
 class Change:
-    """One change's folder ``W`` (README, "Changing an installed game"): ``incoming`` (the version going in),
-    ``previous`` (the version going out) and ``old_slot`` (the previous version an update retires)."""
+    """One change's folder ``W`` (backend/library/README.md, "Changing an installed game"): ``incoming`` (the
+    version going in), ``previous`` (the version going out) and ``old_slot`` (the previous version an update
+    retires)."""
 
     def __init__(self, root: Path, what: str):
         self.root, self.games, self.what = Path(root), Path(root).parent, what
