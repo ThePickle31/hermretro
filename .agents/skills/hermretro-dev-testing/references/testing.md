@@ -349,9 +349,10 @@ clearly worse, and of any it could not judge, before releasing.
 ## Where tests live
 
 Tests mirror the code: `tests/backend/<feature>/test_*.py` for each backend feature, `tests/page/` for the page
-(`page-*.test.mjs`, the shared `harness.mjs` and the browser preview), `tests/repo/` for repository-wide checks
-(names in lock step, the version, the folder map and file sizes, only listed documents, no personal paths, the
-bundle) and
+(`page-*.test.mjs`, the shared `harness.mjs` and the browser preview), `tests/engine/` for the engine (its modules
+with `node --test`, and in Python what it ships: its scripts, served files and tool contracts), `tests/tools/` for
+`tools/` (one folder per tool folder: `check/`, `ci/`, `engine/`, `py/`), `tests/repo/` for repository-wide checks
+(names in lock step, the version, the folder map and file sizes, only listed documents, no personal paths) and
 `tests/acceptance/` for the real-engine run and `tests/dev/` for the development loop. Each folder is a package, so discovery runs from the root:
 `python -m unittest discover -s tests -t .`; one file: `python -m unittest tests/backend/broker/test_leases.py`;
 one feature's tests: `python -m unittest discover -s tests/backend/<feature> -t .`. These run with your own home
@@ -507,10 +508,10 @@ it.
   the generated `page/app/rpc-names.js` from the backend's `@rpc` declarations (and only when it changes; `--check`
   writes nothing and exits 1 when it is stale); `node tools/bundle/bundle.mjs` runs it too, before rebuilding the
   page. Commit the generated file with the backend change.
-- `tests/repo/test_tool_shapes.py` checks that fields of one name and meaning in the pinned engine tools have one
+- `tests/engine/test_tool_shapes.py` checks that fields of one name and meaning in the pinned engine tools have one
   shape (types, enums, number, length and item ranges, patterns, object and required keys) across them. After pinning
   a changed tool contract, a mismatch it names is fixed in the engine or its path is listed in
-  `tests/repo/tool_shape_differences.py` with why it differs (`OWN`, `GROUPS`, `NARROWER` or `WIDER`); an entry no
+  `tests/engine/tool_shape_differences.py` with why it differs (`OWN`, `GROUPS`, `NARROWER` or `WIDER`); an entry no
   longer needed, or a schema form it does not compare, fails it.
 
 ## Looking at the page

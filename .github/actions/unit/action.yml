@@ -29,7 +29,8 @@ runs:
           tools/npm/package-lock.json
           tools/engine/npm/package-lock.json
     # The repository unit tests use tools/npm's pinned packages. The engine's build tools let
-    # tests/repo/test_engine_bundle.py build a small engine, and the engine check builds and tests dist/server.js.
+    # tests/tools/engine/test_engine_bundle.py build a small engine, and the engine check builds and tests
+    # dist/server.js.
     - name: Install the Node test tools
       shell: bash
       run: |

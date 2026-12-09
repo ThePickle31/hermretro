@@ -57,8 +57,9 @@ Every folder in the repository.
 | `tests/` | Tests, mirroring the code layout; support.py holds the shared temp-folder helpers |
 | `tests/backend/` | Python unit tests, one folder per backend feature |
 | `tests/page/` | Page tests in jsdom, their harness and the browser preview |
-| `tests/engine/` | The engine's tests, run with `node --test` |
-| `tests/repo/` | Repository-wide checks: names in lock step, version, file sizes, portability, bundle, scan |
+| `tests/engine/` | The engine's tests, run with `node --test`, and Python tests of what it ships |
+| `tests/tools/` | Tests of `tools/`, one folder per tool folder |
+| `tests/repo/` | Repository-wide checks: names in lock step, version, file sizes, portability, documents |
 | `tests/acceptance/` | The real-engine run through the broker |
 | `tests/dev/` | Tests for the development loop (tools/dev) |
 | `tools/` | Developer tools; check.py runs every check |

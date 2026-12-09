@@ -1,6 +1,6 @@
 """The fields of the pinned engine tools that really differ from others of their name, by path, each with why.
 
-tests/repo/test_tool_shapes.py reads these. A path is the tool, then each field: ``[]`` for array items and
+tests/engine/test_tool_shapes.py reads these. A path is the tool, then each field: ``[]`` for array items and
 ``anyOf[i]`` for a field's forms.
 """
 

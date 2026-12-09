@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / "tools" / "ci" / "published_baseline.py"
+SCRIPT = Path(__file__).resolve().parents[3] / "tools" / "ci" / "published_baseline.py"
 
 
 def tag(patch: int) -> str:
