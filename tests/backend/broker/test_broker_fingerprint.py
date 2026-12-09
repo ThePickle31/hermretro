@@ -10,7 +10,6 @@ import hashlib
 import os
 import shutil
 import socket
-import sys
 import tempfile
 import threading
 import unittest
@@ -21,7 +20,6 @@ from backend.broker import client, server
 from backend.broker.broker import Broker
 from backend.system import paths
 
-POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
 NEW_BUILD = "new-build-on-disk"
 # What paths reports once an update has rewritten the files: a broker started then loads the new build.
 REWRITTEN = {
@@ -80,7 +78,6 @@ def launched(start, started: list) -> mock.Mock:
     return process
 
 
-@unittest.skipUnless(POSIX, "Linux and macOS only")
 class FingerprintOfTheLoadedBuild(unittest.TestCase):
     def setUp(self):
         self.base = Path(tempfile.mkdtemp(prefix="hf-", dir="/tmp")).resolve()  # short: socket paths are capped

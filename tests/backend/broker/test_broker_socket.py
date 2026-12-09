@@ -8,7 +8,6 @@ import json
 import os
 import shutil
 import socket
-import sys
 import tempfile
 import time
 import unittest
@@ -18,11 +17,9 @@ from unittest import mock
 from backend.broker import client
 from backend.system import paths
 
-POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
 OWNER = {"profile": "socket-test", "conversation_id": "conv-1"}
 
 
-@unittest.skipUnless(POSIX, "Linux and macOS only")
 class BrokerSocket(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
