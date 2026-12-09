@@ -11,7 +11,7 @@ export const EMULATOR_CSS = `
 .cs-rp-focus i { background: var(--ui-text-quaternary); border-radius: 50%; height: 7px; width: 7px; }
 .cs-rp-focus.on { color: var(--ui-green); }
 .cs-rp-focus.on i { background: var(--ui-green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-green) 25%, transparent); }
-.cs-rp-caps { animation: cs-watch-in .2s ease-out; background: linear-gradient(var(--ui-bg-quaternary), var(--ui-bg-quaternary)), var(--ui-bg-editor); border-top: 1px solid var(--ui-stroke-tertiary); display: flex; gap: 12px; overflow-x: auto; padding: 12px clamp(12px, 2cqi, 32px); }
+.cs-rp-caps { animation: cs-watch-in .2s ease-out; background: var(--ui-bg-quaternary); border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; gap: 12px; overflow-x: auto; padding: 12px clamp(12px, 2cqi, 32px); }
 .cs-rp-caps figure { display: flex; flex: none; flex-direction: column; gap: 4px; margin: 0; }
 .cs-rp-caps img, .cs-rp-caps video { aspect-ratio: auto 10 / 9; background: var(--ui-bg-tertiary); height: 120px; image-rendering: pixelated; }
 .cs-rp-caps figcaption { color: var(--ui-text-tertiary); font: 10px ${MONO}; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

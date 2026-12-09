@@ -34,7 +34,6 @@ export function Emulator({ shell }) {
 
 export function EmulatorOverPlayer({ shell }) {
   const { player } = shell
-  const { actionsReady } = useContext(StudioPlayerTarget)
 
-  return jsx(OverPlayer, { capturesOpen: shell.backend === 'ok' && actionsReady && player.capturesOpen, game: player.game, onLater: player.later, onReload: player.reload, rebuilt: player.rebuilt })
+  return jsx(OverPlayer, { game: player.game, onLater: player.later, onReload: player.reload, rebuilt: player.rebuilt })
 }

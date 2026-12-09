@@ -15,6 +15,15 @@ await runScenario(async ({ scenario, complete, mount, page, check, settle }) => 
   check('the studio opens on its first status', () => { assert.ok(nav(studio)); assert.deepEqual(asked, ['rt-1']) })
   await studio.close()
 
+  const connection = scenario.connectionId
+  answer = () => new Promise(() => {})
+  scenario.connectionId = 'other'
+  studio = await mount(page)
+  await settle()
+  check('another connection never borrows this one\'s good status', () => assert.match(studio.node.textContent, /Checking hermretro/))
+  await studio.close()
+  scenario.connectionId = connection
+
   const held = Promise.withResolvers()
   answer = () => held.promise
   scenario.focusedSessionId = 'rt-2'
@@ -36,10 +45,4 @@ await runScenario(async ({ scenario, complete, mount, page, check, settle }) => 
   check('a third chat does not bring back the status that problem replaced', () => {
     assert.equal(asked.at(-1), 'rt-3'); assert.match(studio.node.textContent, /Checking hermretro/)
   })
-  await studio.close()
-
-  scenario.connectionId = 'other'
-  studio = await mount(page)
-  await settle()
-  check('another connection never borrows this one\'s status', () => assert.match(studio.node.textContent, /Checking hermretro/))
 }, { liveQueries: ['status'] })

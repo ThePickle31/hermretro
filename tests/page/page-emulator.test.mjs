@@ -173,7 +173,10 @@ await runScenario(async helpers => {
   const over = () => dom.window.document.querySelector('.cs-rp-stage:not(.off) > .cs-rp-over')
   check("the banner is in the layer that lies over the foot of the player's stage", () => assert.ok(over().querySelector('.cs-reload')))
   await click('Captures')
-  check('the captures strip opens in that layer too', () => assert.ok(over().querySelector('.cs-rp-caps')))
+  check('the captures strip opens under the bar, outside the stage', () => {
+    const strip = dom.window.document.querySelector('.cs-rp-caps')
+    assert.equal(strip.previousElementSibling.className, 'cs-rp-bar'); assert.ok(strip.closest('.cs-rp-stage') === null, 'the strip is inside the stage')
+  })
   await click('Captures')
   const status = await scenario.fns.gameBuildStatus()
   check('the Emulator polls only the selected game summary every 5 s', () => {

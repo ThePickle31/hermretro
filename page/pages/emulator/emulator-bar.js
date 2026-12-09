@@ -1,16 +1,59 @@
-// The Emulator page: the bar above the player.
-import { Button, Codicon, jsx, jsxs, Tip } from '#sdk'
+// The Emulator page: the bar above the player and the captures strip under it.
+import { Button, Codicon, jsx, jsxs, Tip, useQuery } from '#sdk'
+import { callStudio, studioError } from '#app/backend.js'
 import { chatless } from '#app/chat-insert.js'
-import { DEMO_ID } from '#app/ids.js'
+import { DEMO_ID, ID } from '#app/ids.js'
+import { RPC_CAPTURES } from '#app/rpc.js'
 import { Slot } from '#app/slots.js'
 import { AsyncButton } from '#shared/ui/page.js'
+import { Small } from '#shared/ui/text.js'
+
+function Captures({ game, open }) {
+  const captures = useQuery({
+    queryKey: [ID, 'captures', game?.id ?? null],
+    queryFn: () => callStudio(RPC_CAPTURES, { id: game.id }),
+    enabled: Boolean(open && game),
+    refetchInterval: open ? 5_000 : false,
+    retry: false
+  })
+
+  if (!open) {
+    return null
+  }
+
+  const list = captures.data?.captures ?? []
+
+  return jsx('div', {
+    className: 'cs-rp-caps',
+    children: captures.isError
+      ? jsx(Small, { children: studioError(captures.error, 'list captures') })
+      : list.length
+        ? list.map(capture =>
+            jsxs(
+              'figure',
+              {
+                children: [
+                  capture.kind === 'screenshot' || /\.png$/i.test(capture.path ?? '')
+                    ? jsx('img', { alt: '', src: capture.url })
+                    : jsx('video', { controls: true, src: capture.url }),
+                  jsx('figcaption', { title: capture.path, children: String(capture.path ?? '').split('/').pop() })
+                ]
+              },
+              capture.path ?? capture.url
+            )
+          )
+        : jsx(Small, {
+            children: "Screenshots and videos you take with the camera and video buttons beside the device land here and in the game's captures folder."
+          })
+  })
+}
 
 /** The bar above the player: only the player's controls. Below a narrow width its buttons drop their labels
  *  (`.cs-lbl`) and keep their icons and tooltips. Drawn by the Emulator page and by the emulator tab beside the chat. */
 export function EmulatorBar({ ctx, game, player, focused, hardwareOn, capturesOpen, onAsk, onToggleCaptures, onFull, backendReady = true }) {
   const onDemo = game?.id === DEMO_ID
 
-  return jsxs('div', {
+  const bar = jsxs('div', {
     className: 'cs-rp-bar',
     children: [
       jsx('span', { className: 'cs-grow' }),
@@ -42,5 +85,7 @@ export function EmulatorBar({ ctx, game, player, focused, hardwareOn, capturesOp
         })
       })
     ]
-  })
+  }, 'bar')
+
+  return [bar, jsx(Captures, { game, open: backendReady && capturesOpen }, 'caps')]
 }
