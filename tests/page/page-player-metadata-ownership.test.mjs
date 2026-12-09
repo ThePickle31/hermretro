@@ -32,6 +32,7 @@ await runScenario(async env => {
   const followedB = Promise.withResolvers()
   let reprobe = false
   let bHasGame = false
+  let readsOnB = 0
   let pendingA
   let pendingB
   scenario.queryClient = client
@@ -45,7 +46,7 @@ await runScenario(async env => {
   scenario.requestProfileHook = (route, method, params) => {
     if (method === statusRpc) {
       if (reprobe && route === routeA) throw notLoaded.error
-      if (route === routeB && params.chat) {
+      if (route === routeB && params.sync !== false && ++readsOnB > 1) {
         followedB.resolve()
         return gateB.promise
       }
