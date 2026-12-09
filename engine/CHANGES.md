@@ -18,6 +18,10 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.81
+
+- src/, scripts/: comments that restated the code or told its history are removed; no code changed
+
 ## 2.0.80
 
 - scripts/setup.sh, scripts/setup-compiler.sh, scripts/setup-emulator.sh: removed, the standalone installers for Linux
