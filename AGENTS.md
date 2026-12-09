@@ -24,7 +24,7 @@ This guide holds the map, the commands and the rules. How to do each kind of wor
 | `.agents/skills/` | The development skills (below); `.claude/skills` links to the same folder |
 
 Python and page source files warn above 400 lines and fail above 600 (`tools/layout.toml` lists the exceptions); the
-bundler also refuses a bundled page file above 400 (`tools/bundle/lint.mjs` lists its exceptions).
+bundler also refuses a page JavaScript source file above 400 (`tools/bundle/lint.mjs` lists its exceptions).
 
 ## Commands
 
