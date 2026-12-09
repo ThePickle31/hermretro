@@ -24,8 +24,29 @@ const { createRoot } = await import('react-dom/client')
 const { jsx } = await import('react/jsx-runtime')
 const { Said } = await import('#pages/build/transcript/worked.js')
 
+let measures = 0
+
 const lines = count => {
-  Object.defineProperty(dom.window.HTMLElement.prototype, 'scrollHeight', { configurable: true, get: () => count * 20 })
+  Object.defineProperty(dom.window.HTMLElement.prototype, 'scrollHeight', {
+    configurable: true,
+    get: () => {
+      measures += 1
+
+      return count * 20
+    }
+  })
+}
+
+const streamed = async count => {
+  lines(count)
+  const node = document.createElement('div')
+  const root = createRoot(node)
+  const say = text => act(async () => root.render(jsx(Said, { item: { kind: 'thought', text }, thought: true })))
+
+  document.body.append(node)
+  await say('Sprites first')
+
+  return { say, text: node.querySelector('.cs-b-said-text') }
 }
 
 const thought = async count => {
@@ -105,4 +126,36 @@ test('opening or folding a thought tells the conversation around it', async () =
   await click(text)
   await press(text, 'Enter')
   assert.deepEqual(folds, [[true, false], [true, true]])
+})
+
+test('a thought that streams past its two lines becomes one to open', async () => {
+  const { say, text } = await streamed(1)
+
+  lines(3)
+  await say('Sprites first, then the map, then the title screen.')
+  assert.equal(text.getAttribute('role'), 'button')
+})
+
+test('a long thought is not measured again for each piece that streams in', async () => {
+  const { say, text } = await streamed(3)
+
+  const watching = watches.length
+
+  measures = 0
+  await say('Sprites first, then')
+  await say('Sprites first, then the map.')
+  assert.equal(measures, 0)
+  assert.equal(watches.length, watching)
+  assert.equal(text.getAttribute('role'), 'button')
+  lines(1)
+  await act(async () => watches.at(-1)())
+  assert.equal(text.getAttribute('role'), null)
+})
+
+test('a long thought replaced by other words is measured again', async () => {
+  const { say, text } = await streamed(3)
+
+  lines(1)
+  await say('Done.')
+  assert.equal(text.getAttribute('role'), null)
 })
