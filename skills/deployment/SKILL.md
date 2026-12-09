@@ -21,7 +21,7 @@ install it once with `chromatic_studio_device_cli` (see the
 for platform details and manual checks.
 
 If the plugin itself needs preparation, use the [setup skill](../setup/SKILL.md).
-Device tools with an existing ROM need only the runtime component. The public
+Device tools with an existing ROM need no setup component, only ModRetro's CLI (`chromatic_studio_device_cli`). The public
 `chromatic_setup` tool below handles hardware, not plugin dependencies.
 For a tool error, follow [recover the failed step](../game-development/references/recovery.md):
 missing project context, denied access, and an uncertain device action need different responses.

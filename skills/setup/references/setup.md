@@ -29,17 +29,17 @@ Node.js 22 or newer.
 ## Choose capabilities, not a desktop application
 
 Pass `--components` explicitly rather than relying on the broader
-`runtime,build,emulator` default. Use `runtime` for source inspection or edits
-without a build, or Chromatic device tools with an existing ROM;
-`runtime,build` to create or iterate a playable game, compile it, or show an
-official browser preview; `runtime,emulator` to playtest an existing ROM;
-and `runtime,build,emulator` for the edit/build/play loop. Add `desktop` only
-when the user wants the visual editor. Use the same selection and `--root`
+`runtime,build,emulator` default. The runtime is the bundled engine, which
+setup never installs: source inspection, edits without a build, and Chromatic
+device tools with an existing ROM need no component. Use `build` to create or
+iterate a playable game, compile it, or show an official browser preview;
+`emulator` to playtest an existing ROM; and `build,emulator` for the
+edit/build/play loop. Add `desktop` only when the user wants the visual editor. Use the same selection and `--root`
 for plan, apply, and the follow-up doctor.
 
 | Component group | What setup prepares | Required for |
 | --- | --- | --- |
-| `runtime` | Compiled plugin and locked production npm dependencies | Project inspection/authoring, ROM inspection, and Chromatic device tools through MCP |
+| `runtime` | Nothing: doctor checks the bundled engine | Project inspection/authoring, ROM inspection, and Chromatic device tools through MCP |
 | `build` | Official GB Studio CLI and GBDK | Native game project builds and official browser exports |
 | `emulator` | Isolated Python, PyBoy, and Pillow; managed uv when needed | Direct stepped play and real-frame observation |
 | `desktop` | Optional official GB Studio editor distribution | Visual editing in the desktop application |
@@ -59,7 +59,7 @@ the same claim.
 
 | Dependency | New-install version | Compatibility requirement |
 | --- | --- | --- |
-| Node.js | 24.15.0, with its npm | Node 22+; runtime preparation also needs a compatible sibling npm |
+| Node.js | 24.15.0, with its npm | Node 22+ |
 | GB Studio CLI / optional editor | 4.3.2 | 4.3.2 |
 | GBDK | 4.5.0 | 4.5.0 |
 | Python | Managed CPython 3.13.12 | Isolated Python 3.13 |
@@ -70,8 +70,7 @@ the same claim.
 The CLI is built from pinned official GB Studio and GBVM source archives with
 pinned Yarn 4.4.1. This path does not require Git, Corepack, or a global Yarn
 installation. Source archive hashes and build provenance are retained; no
-game-engine patch is part of setup. Runtime npm installation uses the packaged
-public-registry production lock with lifecycle scripts disabled. This is not a
+game-engine patch is part of setup. This is not a
 claim that every downloaded dependency or reused installation is byte-identical.
 
 ## Read doctor results correctly
@@ -117,20 +116,15 @@ inspection, not permission to repair those locations. With `--root`, doctor
 inspects that managed target instead.
 Plan/apply always target the owned setup root, not an existing bound toolchain.
 
-The passive shell doctor can also run from `<root>/runtime` with the enclosing
-`--root`. It still requires the setup ownership marker and never changes that
-root. Use the original compiled package outside the managed root for plan,
-apply, or doctor with executable `--probes`.
-
 Choose an absolute, dedicated `--root` outside the plugin package and immutable
-cache. It must not enclose the plugin either, except for passive doctor above.
+cache. It must not enclose the plugin either.
 Setup accepts a new/empty directory or one carrying its ownership marker.
 It refuses nonempty unowned roots and redirected setup paths; do not use a game
 directory or select an existing shared toolchain for
 adoption. `GB_STUDIO_SETUP_ROOT` selects the managed root; hermretro sets it to
 `~/.hermes/hermretro/.cache/toolchain` for every engine worker.
 
-The root contains separate `node`, `runtime`, `toolchain`, staging/cache, and
+The root contains separate `node`, `toolchain`, staging/cache, and
 receipt locations. Yarn uses one archive cache inside this root;
 separate setup roots remain isolated. Each toolchain still needs its own
 `node_modules`. Setup does not migrate or delete older caches.
@@ -174,8 +168,7 @@ dependencies is not authority for anything else.
 
 Packaged targets are macOS and Linux x64/arm64, plus experimental Windows x64.
 Windows ARM64 is unsupported. A targeted `linux-*-gnu` distribution requires
-glibc 2.39+ during runtime preparation and MCP startup, even for
-`--components runtime` and authoring-only use. A universal distribution leaves
+glibc 2.39+ during MCP startup, even for authoring-only use. A universal distribution leaves
 non-hardware authoring startup available without that vendor libc gate;
 Chromatic device commands retain their supported-target checks. This does not
 extend the setup platforms listed above.

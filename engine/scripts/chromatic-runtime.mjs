@@ -118,11 +118,6 @@ export const CHROMATIC_MEMBERS = Object.freeze(
 export const CHROMATIC_FILES = Object.freeze(
   Object.fromEntries(Object.entries(CHROMATIC_MEMBERS).map(([name, member]) => [name, member.sha256])),
 );
-export const CHROMATIC_REQUIRED_PATHS = Object.freeze([
-  "scripts/chromatic.mjs",
-  "scripts/chromatic-runtime.mjs",
-  ...Object.keys(CHROMATIC_FILES).map((name) => `${CHROMATIC_ROOT}/${name}`),
-]);
 // This fixed-order stream changes storage, not any supplier executable bytes.
 export const CHROMATIC_PACKED = Object.freeze({
   format: "brotli-concat-v1",
@@ -237,12 +232,6 @@ export const CHROMATIC_ARTWORK_MEMBERS = Object.freeze(
     }).map(([name, pin]) => [name, Object.freeze(pin)]),
   ),
 );
-export const CHROMATIC_STORAGE_SOURCES = Object.freeze([
-  CHROMATIC_PACKED.source,
-  CHROMATIC_PACKED_V2.source,
-  CHROMATIC_NOTICE_PACK.source,
-  CHROMATIC_ARTWORK_PACK.source,
-]);
 
 const commonMembers = ["NOTICE.md", "PROVENANCE.json", "SBOM.json"];
 function validatedTarget(target) {
@@ -307,16 +296,6 @@ function selectedMemberNames(target, format) {
   return [...commonMembers, `${target}/THIRD_PARTY_NOTICES.txt`, CHROMATIC_TARGETS[target]];
 }
 
-/** Packaging selection only; it need not match the packaging host. */
-export function chromaticRequiredPaths(target, format) {
-  if (target === undefined && format === undefined) return CHROMATIC_REQUIRED_PATHS;
-  return Object.freeze([
-    "scripts/chromatic.mjs",
-    "scripts/chromatic-runtime.mjs",
-    ...selectedMemberNames(target, format).map((name) => `${CHROMATIC_ROOT}/${name}`),
-    ...(format === CHROMATIC_PACKED_V2.format ? [`assets/devices/${CHROMATIC_ARTWORK_PACK.member}`] : []),
-  ]);
-}
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const same = (a, b) =>
   ["dev", "ino", "size", "mode", "nlink", "uid", "gid", "mtimeMs", "ctimeMs"].every((key) => a[key] === b[key]);
@@ -366,44 +345,6 @@ export function requireChromaticHostTarget(target, options) {
     );
   }
   return target;
-}
-
-/** Check the actual captured buffers that a preparer will write, not a later read. */
-export function verifyChromaticRecords(records, { platform = process.platform, target, format } = {}) {
-  const members = new Set(selectedMemberNames(target, format));
-  const selected = records.filter((record) => record.path.startsWith(CHROMATIC_ROOT + "/"));
-  if (selected.length !== members.size)
-    throw new Error("Captured Chromatic distribution has missing or extra members.");
-  const seen = new Set();
-  for (const record of selected) {
-    const name = record.path.slice(CHROMATIC_ROOT.length + 1);
-    const bytes = record.contents ?? record.bytes;
-    const member = physicalMember(name, format);
-    // Windows may report executable bits for EXEs and omit them for foreign
-    // binaries. Only pinned executable members accept both normalized modes;
-    // metadata and every POSIX host retain their exact pinned modes.
-    if (
-      seen.has(name) ||
-      !members.has(name) ||
-      !member ||
-      !Buffer.isBuffer(bytes) ||
-      bytes.length !== member.size ||
-      bytes.length > MAX_MEMBER_BYTES ||
-      createHash("sha256").update(bytes).digest("hex") !== member.sha256 ||
-      !allowedModes(name, member, platform).includes(record.mode)
-    ) {
-      throw new Error(`Captured Chromatic distribution differs from its pin or mode: ${name}`);
-    }
-    if (format !== undefined && name === executablePack(format).member) decodeChromaticExecutables(bytes, format);
-    if (format === CHROMATIC_PACKED_V2.format && name === CHROMATIC_NOTICE_PACK.member) decodeChromaticNotices(bytes);
-    seen.add(name);
-  }
-  if (format === CHROMATIC_PACKED_V2.format) {
-    const artwork = records.filter((record) => record.path === `assets/devices/${CHROMATIC_ARTWORK_PACK.member}`);
-    if (artwork.length !== 1 || artwork[0].mode !== CHROMATIC_ARTWORK_PACK.mode)
-      throw new Error("Missing or changed packed device artwork.");
-    decodeDeviceArtwork(artwork[0].contents ?? artwork[0].bytes);
-  }
 }
 
 function physicalMember(name, format) {
@@ -561,8 +502,7 @@ export function readPackedDeviceArtwork(directory) {
   );
 }
 
-/** Also used by packaging on other hosts; never executes an incompatible binary. */
-function inspectChromaticBundle(root, { target, format } = {}, materializePacked = false) {
+function inspectChromaticBundle(root, { target, format }, materializePacked) {
   const members = new Set(selectedMemberNames(target, format));
   const base = unlinked(path.join(root, CHROMATIC_ROOT));
   const directories = new Set([""]);
@@ -634,12 +574,6 @@ function inspectChromaticBundle(root, { target, format } = {}, materializePacked
   if (found.length !== members.size) throw new Error("Chromatic runtime is missing a pinned file.");
   if (format === CHROMATIC_PACKED_V2.format) readPackedDeviceArtwork(path.join(root, "assets", "devices"));
   return { version: CHROMATIC_VERSION, files: found, decoded, notices };
-}
-
-/** Passive authentication: decoding never writes into a package or cache. */
-export function verifyChromaticBundle(root = packageRoot, options = {}) {
-  const { decoded: _decoded, notices: _notices, ...result } = inspectChromaticBundle(root, options);
-  return result;
 }
 
 const CACHE_MARKER = Buffer.from(
