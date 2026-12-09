@@ -7,5 +7,5 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
 
 import backend.hermes  # noqa: F401 - tells backend.system how to ask Hermes for its home
-from backend.system import paths  # noqa: F401 - re-exported for the tools beside this file
+from backend.system import node_discovery, paths  # noqa: F401 - re-exported for the tools beside this file
 from backend.broker.engine import EngineProcess  # noqa: F401 - re-exported for reconcile_schemas

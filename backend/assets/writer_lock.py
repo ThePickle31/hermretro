@@ -2,7 +2,8 @@ import select
 import subprocess
 from contextlib import contextmanager
 
-from ..system.paths import ENGINE_ROOT, find_node
+from ..system.node_discovery import find_node
+from ..system.paths import ENGINE_ROOT
 
 
 # How long Node has to start and answer. Once running, it tries the lock once (`timeoutMs: 0`) and answers at once;

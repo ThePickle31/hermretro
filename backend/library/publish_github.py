@@ -15,7 +15,7 @@ import subprocess
 import time
 from dataclasses import dataclass, field
 
-from ..system import paths
+from ..system import node_discovery
 
 HOST = "github.com"
 TIMEOUT = 30
@@ -68,8 +68,8 @@ class Identity:
 
 
 def find_gh() -> str | None:
-    """The ``gh`` executable, found as Node is (``paths.find_command``)."""
-    return paths.find_command("gh")
+    """The ``gh`` executable, found as Node is (``node_discovery.find_command``)."""
+    return node_discovery.find_command("gh")
 
 
 def identity() -> Identity:

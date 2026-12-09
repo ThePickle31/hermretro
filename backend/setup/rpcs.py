@@ -11,7 +11,7 @@ from ..broker import (
 )
 from ..hermes import host
 from ..hermes.declare import rpc
-from ..system import flags, host as host_os, paths
+from ..system import engine_check, fingerprint, flags, host as host_os, node_discovery, paths
 from . import (
     claude_login,
     downloads,
@@ -63,7 +63,7 @@ def _platform_report() -> dict:
 
 # The backend code this gateway process loaded. When the files on disk change (a plugin update), the running
 # Hermes keeps the old code until it restarts: the page says so.
-LOADED_FINGERPRINT = paths.code_fingerprint()
+LOADED_FINGERPRINT = fingerprint.code_fingerprint()
 
 
 @rpc("first_run")
@@ -75,7 +75,7 @@ def rpc_first_run(ctx):
 def rpc_status(ctx):
     def status(params, **_kwargs):
         try:
-            node = paths.find_node()
+            node = node_discovery.find_node()
             answer = {
                 "ok": True,
                 "plugin": {
@@ -95,7 +95,7 @@ def rpc_status(ctx):
                     "required": node["required"],
                     "ok": node["ok"],
                 },
-                "engine": paths.verify_engine(),
+                "engine": engine_check.verify_engine(),
                 "deps": prepared_copies.summary(),
                 "auto_update": bool(ctx.get_config("auto_update", True)),
                 "hardware_enabled": bool(ctx.get_config("hardware_enabled", False)),
@@ -103,7 +103,7 @@ def rpc_status(ctx):
                 "flags": flags.enabled(ctx.get_config),
                 "profile": studio_profile.describe(host._data_dir().parents[1]),
                 # The files changed since it loaded them, or it loaded them across a change to the engine.
-                "restart_needed": paths.code_fingerprint() != LOADED_FINGERPRINT
+                "restart_needed": fingerprint.code_fingerprint() != LOADED_FINGERPRINT
                 or paths.engine_identity() != paths.ENGINE_IDENTITY,
             }
             # Each look at Setup brings the studio profile up to date with the installing profile's providers; a

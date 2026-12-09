@@ -12,7 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .. import library, setup
-from ..system import paths
+from ..system import node_discovery, paths
 from .engine import EngineError, EngineProcess, sanitized_environment
 
 DEFAULT_CALL_TIMEOUT = 900.0
@@ -174,7 +174,7 @@ def _chosen_engine(node: str) -> tuple[dict, int | None]:
     changed under the copy: rebuilt here), and for a prepared copy its lease, which the worker holds for as long as
     it runs so the copy is never removed under it."""
     for _ in range(2):
-        selection = setup.select_engine(node if paths.node_usable(node) else None)
+        selection = setup.select_engine(node if node_discovery.node_usable(node) else None)
         if not selection["check"].get("verified"):
             raise Denied(
                 "ENGINE_NOT_VERIFIED",
@@ -193,7 +193,7 @@ def _chosen_engine(node: str) -> tuple[dict, int | None]:
 
 class LaneMixin:
     def new_engine(self, client_name: str, workspace: str | None = None) -> EngineProcess:
-        if not paths.node_usable(self.node):
+        if not node_discovery.node_usable(self.node):
             # A client replaces an idle broker in this state; this one stays for the games it still runs.
             raise Denied(
                 "NODE_MISSING",

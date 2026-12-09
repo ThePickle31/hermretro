@@ -1,7 +1,9 @@
 # backend/system
 
-The machine, shared by every feature and the broker: locations (`paths.py`), an engine folder against its manifest
-(`engine_tree.py`), every Linux/macOS difference and
+The machine, shared by every feature and the broker: locations (`paths.py`), finding Node and other commands
+(`node_discovery.py`), an engine folder against its manifest (`engine_tree.py`), the bundled engine and its prepared
+copy checked against the engine's manifest (`engine_check.py`), the code fingerprint that retires a broker of other
+code (`fingerprint.py`), every Linux/macOS difference and
 the supported-system check (`host.py`), file identities that are saved and compared after a restart (`file_identity.py`: compared without the device number), events between features (`events.py`), the Hermes home handed over
 by the Hermes layer (`hermes_home.py`), which feature flags are on (`flags.py`; `page/app/flags.js` lists
 them), the studio profile's name and rule (`profiles.py`: `STUDIO_PROFILE`, `is_studio`, `profile_name`), and the system

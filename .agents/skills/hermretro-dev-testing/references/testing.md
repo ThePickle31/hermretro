@@ -43,7 +43,7 @@ installs through a broker of its own, started in a new folder under `/tmp`; it k
 end, on a failure or on Ctrl-C, SIGTERM or SIGHUP, sends it SIGTERM (it closes its workers, an unfinished installer
 included) and SIGKILL if it has not exited 30 s later. Only a run that succeeded and saw the broker exit removes that
 folder; any other names it. So a broker already running is never reused, replaced or stopped. What it still reads from
-the real Hermes home: Node discovery looks in the Hermes tools folder (`<Hermes home>/tools/node-*`, `paths.find_node`),
+the real Hermes home: Node discovery looks in the Hermes tools folder (`<Hermes home>/tools/node-*`, `node_discovery.find_node`),
 and its broker is handed `HERMRETRO_HOME` (`spawn_broker`), which the install only reads (where games live).
 
 A change that has to hold on another system (this machine is Linux and the change touches macOS, or the other way):

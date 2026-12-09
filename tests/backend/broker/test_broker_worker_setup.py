@@ -15,7 +15,7 @@ from unittest import mock
 
 from backend.broker import client, lane, lifecycle, server
 from backend.broker.lane import Denied
-from backend.system import paths
+from backend.system import engine_check, node_discovery, paths
 from backend.setup import copy_lease
 from tests.support import isolated_home
 from tests.backend.broker.test_broker_fingerprint import Running, launched
@@ -40,8 +40,8 @@ class StaleWorkerSetup(unittest.TestCase):
         self.temp_broken = False
         for patch in (
             mock.patch.dict(os.environ, {"HERMRETRO_HOME": str(self.base / "home"), "TMPDIR": str(self.base)}),
-            mock.patch.object(paths, "verify_engine", lambda: {"verified": True}),
-            mock.patch.object(paths, "find_node", lambda: self.found),
+            mock.patch.object(engine_check, "verify_engine", lambda: {"verified": True}),
+            mock.patch.object(node_discovery, "find_node", lambda: self.found),
             mock.patch.object(lifecycle, "RETIRE_RECHECK", 0.05),
             # The broker reads its workers' environment (sanitized_environment), the client the one it would pass.
             mock.patch.object(server, "sanitized_environment", lambda: {"TMPDIR": "/broker-temp"}),
@@ -102,7 +102,7 @@ class StaleWorkerSetup(unittest.TestCase):
         # A client of older code still uses it (it never asks it to make way): a new worker says what to do.
         with (
             mock.patch.object(
-                paths, "select_engine", return_value={"check": {"verified": True}, "root": paths.ENGINE_ROOT}
+                engine_check, "select_engine", return_value={"check": {"verified": True}, "root": paths.ENGINE_ROOT}
             ),
             self.assertRaises(Denied) as denied,
         ):
@@ -158,7 +158,7 @@ class ChoosingTheEngine(unittest.TestCase):
         self.assertEqual(raised.exception.code, "ENGINE_COPY_GONE")
 
 
-@unittest.skipUnless(paths.find_node()["ok"], "no usable Node.js")
+@unittest.skipUnless(node_discovery.find_node()["ok"], "no usable Node.js")
 class AWorkerHoldsItsCopy(unittest.TestCase):
     """A real worker started in a prepared copy, through the engine's own launcher and server, holds the copy's lease
     until it exits, after the broker has let go of its own descriptor."""
@@ -170,7 +170,7 @@ class AWorkerHoldsItsCopy(unittest.TestCase):
             shutil.copytree(paths.ENGINE_ROOT, copy, ignore=shutil.ignore_patterns("contract", "CHANGES.md"))
             copy_lease.create(copy)
             chosen = {"root": copy, "prepared": True, "check": {"verified": True}}
-            broker = mock.Mock(node=paths.find_node()["path"])
+            broker = mock.Mock(node=node_discovery.find_node()["path"])
             with mock.patch.object(lane.setup, "select_engine", return_value=chosen):
                 engine = lane.LaneMixin.new_engine(broker, "lease-test")
             try:

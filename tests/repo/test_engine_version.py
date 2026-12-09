@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.system import engine_tree, paths
+from backend.system import engine_check, engine_tree, paths
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "tools" / "engine" / "version.py"
@@ -65,11 +65,11 @@ class Headings(unittest.TestCase):
                     mock.patch.object(paths, "ENGINE_ROOT", root),
                     mock.patch.object(paths, "ENGINE_MANIFEST", manifest),
                 ):
-                    paths.verify_engine.cache_clear()
+                    engine_check.verify_engine.cache_clear()
                     try:
-                        check = paths.verify_engine()
+                        check = engine_check.verify_engine()
                     finally:
-                        paths.verify_engine.cache_clear()
+                        engine_check.verify_engine.cache_clear()
                 self.assertEqual((check["verified"], check["version"]), (False, None))
                 self.assertEqual(check["detail"], "package.json has no x.y.z version")
 

@@ -87,8 +87,8 @@ def update(args, hermes: list[str], tmp: Path, root: Path) -> int:
         # silent connection holds it (an idle exit waits for none) until the new drive has replaced it.
         held = hold_open(before["broker_socket"])
         # A gateway of the old version that Hermes has not restarted. Only a published release's with the backend/
-        # layout: their handshake rule never changes (paths.release_fingerprint), while one between releases may not
-        # match the next, and one from before backend/ reads adapter/, which the update removes.
+        # layout: their handshake rule never changes (fingerprint.release_fingerprint), while one between releases may
+        # not match the next, and one from before backend/ reads adapter/, which the update removes.
         if _stable_release(old) and _git("ls-tree", old, "backend/system/paths.py"):
             kept = OldGateway(args, tmp, root, fix)
             kept.wait_ready()

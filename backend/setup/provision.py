@@ -24,7 +24,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
-from ..system import engine_tree, host as host_os, paths
+from ..system import engine_check, engine_tree, host as host_os, node_discovery, paths
 from . import copy_lease
 
 CLI_DIR = "third-party/chromatic-cli"
@@ -56,7 +56,7 @@ def _node_platform(node_path: str | None = None) -> tuple[str, str] | None:
     """(platform, arch) as the Node.js that runs the engine reports them. The engine picks the CLI it accepts
     from its own ``process.platform``/``process.arch``, so a download must match Node, not this Python
     (they differ when one of them runs under Rosetta). node_path: the Node a worker runs with, else the one found."""
-    node_path = node_path or paths.find_node().get("path")
+    node_path = node_path or node_discovery.find_node().get("path")
     if not node_path:
         return None
     try:
@@ -195,7 +195,7 @@ def _member(archive: tarfile.TarFile, name: str, pin: dict) -> bytes:
 
 
 def _node(script: str, *args: str, cwd: Path, node_path: str | None = None) -> dict:
-    found = paths.find_node()
+    found = node_discovery.find_node()
     node_path = node_path or (found["path"] if found["ok"] else None)
     if not node_path:
         raise ProvisionError("NODE_REQUIRED", f"Node.js {found['required']} or newer is required.")
@@ -254,7 +254,7 @@ def install_device_cli(accept_vendor_terms: bool, opener=urllib.request.urlopen)
     with lock():  # held to the end: nothing removes or replaces the copy before its runtime has accepted it
         receipt = read_receipt() or {}
         if (receipt.get("target"), receipt.get("cli_version")) == (target, pins["version"]) and (
-            paths.verify_prepared_engine()["verified"]
+            engine_check.verify_prepared_engine()["verified"]
         ):  # a copy of this build, kept as it is (a worker may run in it) unless its runtime refuses it
             try:
                 return _installed(target, pins)
@@ -270,7 +270,7 @@ def install_device_cli(accept_vendor_terms: bool, opener=urllib.request.urlopen)
 
 
 def _installed(target: str, pins: dict) -> dict:
-    selection = paths.select_engine()
+    selection = engine_check.select_engine()
     if not selection["prepared"]:
         _require_loaded_engine()  # it changed after the copy was made: the copy is right, this process is not
         raise ProvisionError(
@@ -298,7 +298,7 @@ def _now() -> str:
 
 
 def _require_bundled_engine() -> None:
-    bundled = paths.verify_engine()
+    bundled = engine_check.verify_engine()
     if not bundled["verified"]:
         raise ProvisionError(
             "ENGINE_NOT_VERIFIED", "The bundled engine does not match its manifest: " + bundled["detail"]
@@ -341,7 +341,7 @@ def _prepare(
                 or engine_tree.is_engine_record(paths.ENGINE_ROOT, Path(folder) / n)
             ],
         )
-        problems = paths.staged_engine_problems(stage)
+        problems = engine_check.staged_engine_problems(stage)
         if problems:
             _require_loaded_engine()  # changed since this process loaded it: restart; otherwise it is just unverified
             raise ProvisionError(
@@ -358,7 +358,7 @@ def _prepare(
                 handle.write(data)
             os.chmod(destination, mode)
 
-        package_json = paths.prepared_package_json(target, stage / "package.json")  # the copied, checked one
+        package_json = engine_check.prepared_package_json(target, stage / "package.json")  # the copied, checked one
         (stage / "package.json").write_bytes(package_json)
         os.chmod(stage / "package.json", 0o644)
 

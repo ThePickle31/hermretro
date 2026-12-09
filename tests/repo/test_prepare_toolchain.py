@@ -97,7 +97,7 @@ class PrepareToolchain(unittest.TestCase):
         out, err = io.StringIO(), io.StringIO()
         with (
             mock.patch.dict(os.environ, environ),
-            mock.patch.object(prepare_toolchain.paths, "find_node", lambda: {"ok": True, "path": "node"}),
+            mock.patch.object(prepare_toolchain.node_discovery, "find_node", lambda: {"ok": True, "path": "node"}),
             mock.patch.object(prepare_toolchain.client, "spawn_broker", spawn_broker),
             mock.patch.object(prepare_toolchain.client, "try_connect", lambda state, **_: (broker, None)),
             contextlib.redirect_stdout(out),
