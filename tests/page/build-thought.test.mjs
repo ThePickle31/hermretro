@@ -146,6 +146,7 @@ test('a long thought is not measured again for each piece that streams in', asyn
   await say('Sprites first, then the map.')
   assert.equal(measures, 0)
   assert.equal(watches.length, watching)
+  assert.equal(text.getAttribute('role'), 'button')
   lines(1)
   await act(async () => watches.at(-1)())
   assert.equal(text.getAttribute('role'), null)
