@@ -8,7 +8,7 @@ from unittest import mock
 from backend.broker.broker import Denied
 from backend.broker.lane import canonical_hash
 from backend.hermes import host
-from backend.library import install_build
+from backend.library.install import install_build
 from tests.backend.broker import test_installed_chat as shared
 from tests.support import FakeBrokerClient, make_installed_game
 

@@ -17,34 +17,34 @@
   on the game's ROM, one `emulator_replay` per check that judges and finishes itself in the engine. `pipeline.py` is
   the gate `chromatic_present_game` and `chromatic_build_report` hold a game to (its ROM the last build of its
   sources, its bound checks and F1 passed on it) and what a build left to replay (`after_build`).
-- `installs.py` installs and updates a game from a link (below): `install_source.py` (links), `install_git.py` (git,
-  and a GitHub game's card at a commit), `install_check.py` (what a fetched game must be), `cartridge.py` (a ROM a
-  Chromatic cartridge can hold), `install_steps.py` (the fetch, payload and record steps an install and an update
-  share), `install_stage.py` (short-lived payloads from inspected links), `install_update.py` (an update and a go back,
-  in order), `install_locks.py` (the id and games locks, and
-  the factory reset's pause of them), `install_swap.py` (the reservation and the change of a game's folder),
-  `install_carry.py` (carrying the user's files), `install_previous.py` (the previous version kept for Go back),
-  `install_updates.py` (the update check and its cache), `game_workers.py` (the broker's hold on the game),
-  `jobs.py` (the long changes, run beside their RPC) and `install_rpcs.py` (the Games page's RPCs for them);
+- `install/installs.py` installs and updates a game from a link (below): `install/install_source.py` (links), `install/install_git.py` (git,
+  and a GitHub game's card at a commit), `install/install_check.py` (what a fetched game must be), `cartridge.py` (a ROM a
+  Chromatic cartridge can hold), `install/install_steps.py` (the fetch, payload and record steps an install and an update
+  share), `install/install_stage.py` (short-lived payloads from inspected links), `install/install_update.py` (an update and a go back,
+  in order), `install/install_locks.py` (the id and games locks, and
+  the factory reset's pause of them), `install/install_swap.py` (the reservation and the change of a game's folder),
+  `install/install_carry.py` (carrying the user's files), `install/install_previous.py` (the previous version kept for Go back),
+  `install/install_updates.py` (the update check and its cache), `game_workers.py` (the broker's hold on the game),
+  `jobs.py` (the long changes, run beside their RPC) and `install/install_rpcs.py` (the Games page's RPCs for them);
   `studio_rpcs.py` is what those studio-only RPCs share.
 - Delete (below): `deletion.py` (what each choice moves to the system trash, and its order), `delete_records.py` (the
   records each choice removes), `delete_chats.py` (the chats it deletes, as Hermes deletes them) and `delete_rpcs.py`
   (`game_delete`).
 - Install on Chromatic (below): `flash_rules.py` (which ROM the page may flash), `device_records.py` (the page flash
   records and flash receipts the broker writes, which Delete empties of a deleted game) and `device_rpcs.py` (`device_install`).
-- `publish.py` publishes a game with its source to GitHub (below): `publish_copy.py` (the private copy it is made
-  from and the release's writes), `publish_git.py` (the commit and the atomic push), `publish_github.py` (`gh`: the
-  signed-in account, a repository's state), `publish_settle.py` (a push whose outcome was not recorded) and
-  `publish_tools.py` (`chromatic_game_publish`).
+- `publish/publish_game.py` publishes a game with its source to GitHub (below): `publish/publish_copy.py` (the private copy it is made
+  from and the release's writes), `publish/publish_git.py` (the commit and the atomic push), `publish/publish_github.py` (`gh`: the
+  signed-in account, a repository's state), `publish/publish_settle.py` (a push whose outcome was not recorded) and
+  `publish/publish_tools.py` (`chromatic_game_publish`).
 - `rpcs.py`, `hooks.py` and `tools.py` connect the library to the page and Hermes.
 
 ## What it adds
 
-- RPCs (`rpcs.py`): `games`, `game_build_status`, `game_image`, `game_thumb`, `player`, `presentations`, `captures`, `capture_image`, `build`; and, the studio profile only, `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install_rpcs.py`), `game_delete` (`delete_rpcs.py`) and `device_install` (`device_rpcs.py`).
+- RPCs (`rpcs.py`): `games`, `game_build_status`, `game_image`, `game_thumb`, `player`, `presentations`, `captures`, `capture_image`, `build`; and, the studio profile only, `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install/install_rpcs.py`), `game_delete` (`delete_rpcs.py`) and `device_install` (`device_rpcs.py`).
 - Tools (`tools.py`): `chromatic_present_game`, `chromatic_game_info`, `chromatic_playtest` (in `playtest_tools.py`:
   binds test-plan checks to recordings and replays them through the engine), `chromatic_build_report` (in
   `report_tools.py`, held to the game's test plan and the last playtest run by `report_plan.py` and `plan_checks.py`,
-  its finishable run's recording read by `finish_run.py`), `chromatic_game_publish` (in `publish_tools.py`: check and
+  its finishable run's recording read by `finish_run.py`), `chromatic_game_publish` (in `publish/publish_tools.py`: check and
   push a publish to GitHub, below).
 - Hooks (`hooks.py`): `pre_llm_call` — tells a game's Build conversation which game it works on; `pre_tool_call` —
   blocks Hermes's `write_file` and `patch` (`file_guard.py`) from writing into a game's `.hermretro/` (wherever a link
@@ -178,11 +178,11 @@ script or note that is not UTF-8 with LF line endings and a final newline, or JS
 JSON indented by 2 spaces; GB Studio's own resources are not checked). `organization.tidy` fixes those line endings in place, never JSON (GB Studio's resources there are kept byte
 for byte) and nothing reached through a link.
 
-`publish_ready.py` is whether a game may be published: `readiness(root, source=..., last_build=...)` (layout, a
+`publish/publish_ready.py` is whether a game may be published: `readiness(root, source=..., last_build=...)` (layout, a
 complete card naming a licence whose `LICENSE` it has, a README of its own, a ROM that is the last build of its sources, fits a Chromatic
 cartridge and is the one `game.json`'s `romSha256` names, the project for a source publish, nothing `scan` blocks, and
 an install of exactly the published files passing the installer's own checks), and `scan(root, source=...)`
-(`publish_scan.py`: secrets and home-folder paths, in text and in the printable strings of binary files, hard links,
+(`publish/publish_scan.py`: secrets and home-folder paths, in text and in the printable strings of binary files, hard links,
 files an install would refuse, and the code under `plugins/`).
 `release.py` is what a publish holds and records (nothing reaches the network): `prepare_release(root, version, notes,
 fields=, date=)` (the release's writes: `gameVersion` and `fields` in the card, the version's changelog entry, added first
@@ -204,8 +204,8 @@ one game (one id) carry `duplicateId` in the games RPC.
 
 ## Installing a game from a link
 
-`installs.py` installs a published game from a link and updates it, the way Hermes installs a plugin from git (written
-again here: Hermes's helpers are not plugin API). The Games page reaches it through `install_rpcs.py` (below), passing
+`install/installs.py` installs a published game from a link and updates it, the way Hermes installs a plugin from git (written
+again here: Hermes's helpers are not plugin API). The Games page reaches it through `install/install_rpcs.py` (below), passing
 `workers=game_workers.BrokerWorkers()`.
 
 - **Links** (`install_source.resolve`): `owner/repo`, `owner/repo/sub/dir`, `owner/repo#sub/dir`, a GitHub page or
@@ -269,7 +269,7 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   the user's consent, and then it is built at once. The page never sends it.
 - **One id per machine**: installing a game the library has from the same source is an update, in the mode it was
   installed in (another is `MODE_DIFFERS`); from another source it installs only as the user chose (`conflict`,
-  `install_conflict.py`; none is `ALREADY_HAVE`), once the incoming game is fetched, checked and staged. **Rename**
+  `install/install_conflict.py`; none is `ALREADY_HAVE`), once the incoming game is fetched, checked and staged. **Rename**
   makes it a game of its own (`install_swap.make_own`, as Keep both does: a new id, `remixOf`, the install record kept
   as `imported.json`) titled as the user chose (a title another library game has, letter case aside as
   `install_conflict.fold` sets it, is `TITLE_TAKEN`) or, with none chosen, `<Title> (n)`, the lowest `n` no library game or games folder has; it gets no
@@ -310,7 +310,7 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 - **Its conversation**: a game alone has no project; its own chat's worker has its folder as its workspace and runs
   only reads, the emulator and the hardware tools on its checked ROM (`backend/broker/installed.py`). The Install on
   Chromatic prompt goes to the game's own Build conversation and claims only what was verified for its very ROM.
-- **The test build** (`install_build.py`): building a game with its source runs its author's code here (its plugins,
+- **The test build** (`install/install_build.py`): building a game with its source runs its author's code here (its plugins,
   the project's own engine in `assets/engine/`, compiler settings GB Studio hands to a shell), so it waits for the
   user's consent, `install.json`'s `buildConsent: {commit, digest, at}` for the commit installed and the digest of its
   source as installed (`sourceDigest`; an update asks again, the user's own edits since do not). A remix of it is
@@ -324,7 +324,7 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 
 ## Updating, going back and the update check
 
-**`update(root, workers=, choice=, source=, commit=, expect=, repair=)`** (`install_update.py`) runs in this order:
+**`update(root, workers=, choice=, source=, commit=, expect=, repair=)`** (`install/install_update.py`) runs in this order:
 
 1. **The baseline**, read under a shared library path lock: the root, library id, game id, canonical source, branch,
    mode, commit and the edit check with its digest. The read leaves the installed game alone. Git runs after the
@@ -435,7 +435,7 @@ After Take theirs it is the user's edited copy. An update retires the one before
 a version without a ROM the shell can play is not kept. It holds the old payload and nothing of the user's, so it is
 at most one more copy of the game per game. `shelf.installed_from` shows it as `previous: {version, commit}`.
 
-### The update check (`install_updates.py`)
+### The update check (`install/install_updates.py`)
 
 `<library dir>/updates.json`, by game id: `{attemptAt, seen: {canonical, ref, commit, version, at} | null}`, changed
 under `updates.lock`. `start(registry)` (the `game_updates` RPC, when the Games page opens and hourly) takes
@@ -452,7 +452,7 @@ when its card is this game's. The shelf reads only the cache: `install.update: {
 read. Each change is told to the page as `plugin.hermretro.updates`. The factory reset deletes the cache with the
 games.
 
-### Jobs and the RPCs (`jobs.py`, `install_rpcs.py`)
+### Jobs and the RPCs (`jobs.py`, `install/install_rpcs.py`)
 
 `game_install`, `game_update` and `game_go_back` start a job and answer at once with its record; `game_jobs` lists
 the records this gateway knows, and each step and end is told as `plugin.hermretro.job` (`api.broadcast`). The page
@@ -467,10 +467,10 @@ otherwise). Jobs live in memory: after a restart `game_jobs` knows none, and the
 away while its job runs under `unavailable`, not as removed. Its other reads of the new data (the cache, the slot, the
 jobs) make no network call and change nothing.
 
-Tests: `test_installs.py`, `test_install_modes.py`, `test_install_update.py`, `test_install_previous.py`,
-`test_install_swap.py`, `test_install_keep_both.py`, `test_install_swap_stops.py` (a child process killed after each
-step), `test_install_updates.py`, `test_install_git.py`, `test_install_source.py`, `test_jobs.py`,
-`test_install_rpcs.py`, `test_cartridge.py`, `test_game_workers.py`, `test_play.py` (real git repositories through
+Tests: `install/test_installs.py`, `install/test_install_modes.py`, `install/test_install_update.py`, `install/test_install_previous.py`,
+`install/test_install_swap.py`, `install/test_install_keep_both.py`, `install/test_install_swap_stops.py` (a child process killed after each
+step), `install/test_install_updates.py`, `install/test_install_git.py`, `install/test_install_source.py`, `test_jobs.py`,
+`install/test_install_rpcs.py`, `test_cartridge.py`, `test_game_workers.py`, `test_play.py` (real git repositories through
 `file://`), `tests/backend/broker/test_game_holds.py`, `tests/backend/broker/test_installed_chat.py`,
 `tests/backend/history/test_moved_game.py`, `tests/acceptance/installed.py`.
 
@@ -544,7 +544,7 @@ Every place each piece touches is in `.agents/skills/hermretro-dev-architecture/
 
 ## Publishing a game to GitHub
 
-`chromatic_game_publish` (`publish_tools.py`) publishes the chat's own game, with its source, to a public GitHub
+`chromatic_game_publish` (`publish/publish_tools.py`) publishes the chat's own game, with its source, to a public GitHub
 repository, step by step as the skill `hermretro-game-uploading` says (`skills/hermretro-game-uploading/SKILL.md`).
 Main conversation only (`PARENT_ONLY`), and only from the chat positively bound to the registered game
 (`host._bound_game`, checked again under the lock: `GAME_CHAT_ONLY`). Every `push` asks Hermes's approval first

@@ -3,7 +3,8 @@ import shutil
 from pathlib import Path
 from unittest import mock
 
-from backend.library import device_records, install_updates, layout
+from backend.library import device_records, layout
+from backend.library.install import install_updates
 from backend.system import paths, trash
 from tests.backend.library.delete_case import DeleteCase
 from tests.support import make_installed_game, make_library_game

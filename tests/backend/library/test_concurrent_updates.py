@@ -4,8 +4,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
-from backend.library import install_steps, install_swap, install_update, install_updates, layout, release
-from tests.backend.library.test_installs import Base
+from backend.library.install import install_steps, install_swap, install_update, install_updates
+from backend.library import layout, release
+from tests.backend.library.install.test_installs import Base
 from tests.support import git, make_game_repo, make_rom
 
 # How long one side waits for the other's step. Each is a real install or update (git and all): a tenth of a

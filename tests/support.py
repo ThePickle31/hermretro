@@ -389,7 +389,7 @@ def make_installed_game(
 ) -> tuple[str, Path]:
     """``chat`` binds it to that conversation; a game without its source gets the binding an earlier hermretro made
     (``bind_before``), since no chat may bind one now."""
-    from backend.library import installs
+    from backend.library.install import installs
 
     registry = hermes_host._registry()
     repo, link = make_game_repo(home.base / "repos" / secrets.token_hex(4), source=source, **game)

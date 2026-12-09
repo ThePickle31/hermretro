@@ -5,17 +5,9 @@ from concurrent.futures import ThreadPoolExecutor
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import (
-    deletion,
-    device_records,
-    install_git,
-    install_stage,
-    install_updates,
-    installs,
-    layout,
-    release,
-)
-from backend.library.install_source import resolve
+from backend.library import deletion, device_records, layout, release
+from backend.library.install import install_git, install_stage, install_updates, installs
+from backend.library.install.install_source import resolve
 from backend.setup import reset
 from backend.system import capture_staging, paths, trash
 from tests.backend.library.delete_case import DeleteCase

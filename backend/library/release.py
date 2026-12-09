@@ -1,6 +1,6 @@
 """Nothing here reaches the network.
 
-A publish (``publish.py``) goes: ``prepare_release`` (the release's writes: version, changelog entry, licence and
+A publish (``publish/publish_game.py``) goes: ``prepare_release`` (the release's writes: version, changelog entry, licence and
 author, ``organization.tidy``) on a private copy of the game, ``publish_ready.readiness`` (may it be published?) and
 ``files`` (exactly what to commit) on that copy, then, once GitHub accepted the push, the same ``prepare_release`` on
 the game and ``record_publish`` with the copy's ``payload_digest``. ``unpublished_changes`` compares the folder with
@@ -16,7 +16,8 @@ import os
 import time
 from pathlib import Path
 
-from . import game_card, layout, licence, organization, publish_github
+from . import game_card, layout, licence, organization
+from .publish import publish_github
 from .freshness import source_digest
 from .layout import INSTALL_FILE, PENDING_FILE, PUBLISH_FILE
 from .project import GAME_FILES, PYTHON_CACHE, SAVE_LEFTOVERS, file_sha256, project_file

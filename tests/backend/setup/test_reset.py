@@ -12,7 +12,7 @@ from backend.benchmark import batches as benchmark_batches
 from backend.benchmark import reset as benchmark_reset
 from backend.benchmark import store as benchmark_store
 from backend.hermes import host as hermes_host
-from backend.library import install_locks
+from backend.library.install import install_locks
 from backend.library.games import VERSION
 from backend.setup import reset, reset_rpcs, studio_profile
 from backend.system import paths
