@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 6c4c8dacef9c09ff91bd271b81bc92dc1fd88fc77690e0e5b98f5c1c679679f2
- * body: sha256 4b125eba5d7d75e45c83730b6df3c9d4f7a1a5511d57e9f6b28bcd6bc6520ae0
+ * sources: sha256 fd05f125b469bbc69e67230b7d414ef8738a1eefad089a599f538582c574b91d
+ * body: sha256 fda1fb09566a40f588e772aab6bfe348257535b66e6d52e73d3ebac151377347
  */
 var ay=Object.defineProperty;var o=(e,t)=>ay(e,"name",{value:t,configurable:!0});import{atom as we,Button as q,Codicon as W,CopyButton as pi,Dialog as Gt,DialogContent as Wt,DialogFooter as vt,DialogHeader as kt,DialogTitle as Kt,host as T,Input as fi,ListRow as Bu,MessageTextContent as ss,
 PALETTE_AREA as Ru,randomUuid as In,ROUTES_AREA as Mu,SandboxedFrame as Pu,ScrollArea as Tu,SegmentedControl as Ou,SIDEBAR_NAV_AREA as Iu,Tip as lt,useQuery as he,useQueryClient as Ie,useTheme as Du,useValue as re}from"@hermes/plugin-sdk";
@@ -3568,7 +3568,7 @@ line-height: 1.45; margin: 0 24px 14px; padding: 9px 11px; }
 .cs-upd-wait > :first-child { color: var(--ui-yellow); flex: none; margin-top: 2px; }
 .cs-upd-steps { border-top: 1px solid var(--ui-stroke-secondary); display: flex; flex-direction: column; gap: 8px; list-style: none; margin: 0; padding: 16px 24px 18px; }
 .cs-upd-steps li { align-items: center; color: var(--ui-text-tertiary); display: flex; font-size: 13.5px; gap: 10px; }
-.cs-upd-steps li > i { box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); display: block; height: 13px; width: 13px; }
+.cs-upd-steps li > :first-child { box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); display: block; height: 13px; width: 13px; }
 .cs-upd-steps li[data-state=done] { color: var(--ui-text-secondary); }
 .cs-upd-steps li[data-state=done] > :first-child { color: var(--ui-green); }
 .cs-upd-steps li[data-state=now] { color: var(--ui-text-primary); font-weight: 600; }
@@ -4141,7 +4141,7 @@ return t.filter(r).flatMap(n=>{let i=n.tabs?.filter(r);return!i||i.length===n.ta
 .cs-rst-bar i { background: var(--ui-red); display: block; height: 100%; transition: width .3s; }
 .cs-rst-steps { display: flex; flex-direction: column; gap: 8px; }
 .cs-rst-steps li { align-items: center; color: var(--ui-text-tertiary); display: flex; font-size: 13px; gap: 10px; }
-.cs-rst-steps li > i { border-radius: 50%; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); display: block; height: 13px; width: 13px; }
+.cs-rst-steps li > :first-child { border-radius: 50%; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); display: block; height: 13px; width: 13px; }
 .cs-rst-steps li[data-state=done] { color: var(--ui-text-secondary); }
 .cs-rst-steps li[data-state=done] > :first-child { color: var(--ui-green); }
 .cs-rst-steps li[data-state=now] { color: var(--ui-text-primary); font-weight: 600; }

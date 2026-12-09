@@ -361,6 +361,8 @@ SCAN = """
 import json, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
+if sys.argv[3:]:
+    import hermes_bootstrap
 from tools.plugin_guard import scan_plugin
 result = scan_plugin(Path(sys.argv[2]))
 bad = [{"severity": f.severity, "id": f.pattern_id, "file": f.file, "line": getattr(f, "line", None),
@@ -369,15 +371,16 @@ print(json.dumps({"verdict": result.verdict, "findings": len(result.findings), "
 """
 
 
-def scanner_python(source: Path) -> str:
-    """The Python that has the scanner's packages: an installed Hermes's own, asked of its launcher, else this one."""
+def scan_command(source: Path, target: Path) -> list[str]:
+    """The scanner's command line. An installed Hermes keeps the scanner's packages in an environment only its own
+    Python reaches, through the bootstrap its launcher imports; a bare checkout is scanned with this Python."""
     launcher = source / ".hermes" / "bin" / "hermes"
     if not launcher.is_file():
-        return sys.executable
+        return [sys.executable, "-I", "-c", SCAN, str(source), str(target)]
     asked = subprocess.run([str(launcher), "--print-runtime-command"], text=True, capture_output=True)
     if asked.returncode:
         raise AssertionError(tail(asked.stderr) + f"\nFIX: {launcher} does not start; check --hermes-source")
-    return json.loads(asked.stdout)[0]
+    return [json.loads(asked.stdout)[0], "-I", "-c", SCAN, str(source), str(target), "installed"]
 
 
 def check_scan(args) -> str:
@@ -390,9 +393,7 @@ def check_scan(args) -> str:
             destination = target / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, destination, follow_symlinks=False)
-        result = subprocess.run(
-            [scanner_python(source), "-I", "-c", SCAN, str(source), str(target)], text=True, capture_output=True
-        )
+        result = subprocess.run(scan_command(source, target), text=True, capture_output=True)
     if result.returncode:
         raise AssertionError(tail(result.stderr) + "\nFIX: the scanner itself failed; check --hermes-source")
     report = json.loads(result.stdout.strip().splitlines()[-1])

@@ -78,7 +78,7 @@ async function openStudio() {
   await expect(async () => {
     await nav.click()
     await shown.waitFor({ timeout: 5_000 })
-  }).toPass({ timeout: 60_000 })
+  }).toPass({ timeout: 30_000 })
 }
 
 await openStudio()
@@ -123,7 +123,7 @@ const VERBS = {
   go: async ({ page: name }) => {
     if (!page.url().includes(ROUTE)) await openStudio()
     // A flagged page's tab shows only once the status has answered, so the click waits for it.
-    await page.locator('.cs-page nav').getByRole('button', { name: name[0].toUpperCase() + name.slice(1) }).click({ timeout: 15_000 })
+    await expect(async () => (await find(name[0].toUpperCase() + name.slice(1))).click()).toPass({ timeout: 15_000 })
     return {}
   },
   click: async ({ target }) => (await (await find(target)).click(), {}),
