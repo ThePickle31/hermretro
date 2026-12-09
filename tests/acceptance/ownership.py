@@ -131,19 +131,17 @@ def check_hardware_policy(suite, client_a):
 
 
 def check_desktop_activity(suite, control):
-    by_conversation = control.request({"op": "lane_status", "profile": "s01-profile", "session_id": "conv-A"})
-    by_session = control.request(
-        {"op": "lane_status", "profile": "s01-profile", "session_id": "sess-A-2-after-compaction"}
-    )
-    other_profile = control.request({"op": "lane_status", "profile": "someone-else", "session_id": "conv-A"})
+    by_conversation = control.request({"op": "activity", "profile": "s01-profile", "ids": ["conv-A"]})
+    by_session = control.request({"op": "activity", "profile": "s01-profile", "ids": ["sess-A-2-after-compaction"]})
+    other_profile = control.request({"op": "activity", "profile": "someone-else", "ids": ["conv-A"]})
     doctor = control.request({"op": "doctor"})
     components = {c["id"]: c["status"] for c in structured(doctor).get("components", [])}
     suite.check(
         "D1",
         "Lane lookup works by conversation or runtime session id and is profile-scoped; doctor reports",
-        (by_conversation.get("lane") or {}).get("selected_root") == str(suite.project_a)
-        and (by_conversation.get("lane") or {}).get("emulator_active") is True
-        and (by_session.get("lane") or {}).get("selected_root") == str(suite.project_a)
+        (by_conversation.get("lane") or {}).get("project_root") == str(suite.project_a)
+        and (by_conversation.get("lane") or {}).get("alive") is True
+        and (by_session.get("lane") or {}).get("project_root") == str(suite.project_a)
         and other_profile.get("lane") is None
         and components.get("runtime") == "ready",
         components=components,

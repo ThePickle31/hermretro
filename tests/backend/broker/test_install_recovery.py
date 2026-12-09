@@ -109,9 +109,9 @@ class Recovery(unittest.TestCase):
 
     def test_idle_read_before_a_delayed_handler_cannot_be_followed_by_expired_admission(self):
         broker = bare_broker(None)
-        request = {"op": "install_start", "admit_before": 1000}
+        request = {"op": "install_start", "admit_until": 1}
 
-        with mock.patch.object(control.time, "time", return_value=2):
+        with mock.patch.object(control.time, "monotonic", return_value=2):
             self.assertEqual(broker.control({"op": "install_status"})["install"]["state"], "idle")
             with self.assertRaises(Denied) as rejected:
                 broker.control(request)
@@ -152,9 +152,9 @@ class Recovery(unittest.TestCase):
         broker.cancel_install(answer["install"]["run_id"])
         self.wait_finished(broker)
 
-    def test_an_older_clients_unfenced_start_is_denied(self):
+    def test_a_start_without_a_monotonic_deadline_is_denied(self):
         broker = bare_broker(None)
-        for request in ({"op": "install_start"}, {"op": "install_start", "admit_before": None}):
+        for request in ({"op": "install_start"}, {"op": "install_start", "admit_before": time.time() * 1000 + 60_000}):
             with self.subTest(request=request), self.assertRaises(Denied) as rejected:
                 broker.control(request)
             self.assertEqual(rejected.exception.code, "START_EXPIRED")

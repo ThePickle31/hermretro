@@ -26,11 +26,7 @@ class ControlMixin(InstallMixin):
         if op == "first_run_install":
             return self.first_run_install(request)
         if op == "install_start":
-            if "admit_until" in request:
-                install = self.start_install(admit_until=request.get("admit_until") or 0)
-            else:
-                install = self.start_install(admit_before=request.get("admit_before") or 0)
-            return {"ok": True, "install": install}
+            return {"ok": True, "install": self.start_install(admit_until=request.get("admit_until") or 0)}
         if op == "page_flash":
             return self.page_flash(request)
         if op in ("hold_game", "release_game"):
@@ -98,33 +94,6 @@ class ControlMixin(InstallMixin):
                 "frame": lane.last_frame,
                 "build": lane.last_build,
             }
-        if op == "lane_status":
-            # Read-only lookup for the desktop page: by conversation id, or by any runtime
-            # session id that conversation has used. Never starts a worker.
-            profile, session_id = request.get("profile"), request.get("session_id")
-            lane = None
-            with self.table_lock:
-                for candidate in self.lanes.values():
-                    if (
-                        candidate.owner[0] == profile
-                        and session_id
-                        and (candidate.owner[1] == session_id or session_id in candidate.sessions_seen)
-                    ):
-                        lane = candidate
-                        break
-            if lane is None:
-                return {"ok": True, "lane": None}
-            info = self.lane_info(lane)
-            info["alive"] = bool(lane.engine and lane.engine.alive())
-            info["emulator_active"] = None
-            if info["alive"] and lane.start_lock.acquire(blocking=False):
-                try:
-                    if lane.inflight == 0 and lane.engine and lane.engine.alive():
-                        status = self._worker_status(lane.engine, timeout=15)
-                        info["emulator_active"] = status.get("emulatorActive")
-                finally:
-                    lane.start_lock.release()
-            return {"ok": True, "lane": info}
         owner = self.owner_of(request)
         lane = self.lane_for(owner, create=False)
         if lane is None:

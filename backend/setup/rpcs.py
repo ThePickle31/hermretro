@@ -2,13 +2,7 @@ from __future__ import annotations
 
 import time
 
-from ..broker import (
-    BrokerNotRunning,
-    BrokerUnavailable,
-    BrokenBroker,
-    LegacyBrokerHello,
-    OtherCopyBusy,
-)
+from ..broker import BrokerNotRunning, BrokerUnavailable, OtherCopyBusy
 from ..hermes import host
 from ..hermes.declare import rpc
 from ..system import engine_check, fingerprint, flags, host as host_os, node_discovery, paths
@@ -25,7 +19,7 @@ from . import (
     studio_providers,
 )
 from . import reset_rpcs as _reset_rpcs_mod
-from .broker_stop import BROKER_STOP_WAIT, broker_lock, broker_stopped
+from .broker_stop import broker_stopped
 
 logger = host.logger
 
@@ -195,18 +189,8 @@ def rpc_studio_claude_sign_in(ctx):
     return sign_in
 
 
-# How a broker from before the install's cancel answers install_cancel: it has no such op, so the request falls
-# through to the lane ops, which need a conversation owner the page never sends.
-_NO_CANCEL = frozenset({"IDENTITY_REQUIRED", "UNKNOWN_OP"})
-_NO_CANCEL_MESSAGE = (
-    "This install is run by an older hermretro background process that cannot cancel it, so it is still running. "
-    "Wait for it to finish: this page moves on when the tools are verified."
-)
 _START_WINDOW = 60.0
 _START_EXPIRED = "The install start expired. Check the install status and try again."
-_LEGACY_BUSY = "The previous version of hermretro is still running games. Finish or close those chats, then try again."
-# The loaded fingerprint of the published v0.0.9 backend (protocol 2). It has install_status but no run_id.
-_UNNAMED_INSTALL_BROKER = "2013a14d51f86e69d64a840a"
 
 
 def _admission_pending(admission, boot_id: str | None, now: float) -> bool:
@@ -214,24 +198,6 @@ def _admission_pending(admission, boot_id: str | None, now: float) -> bool:
         return False
     deadline = admission.get("deadline")
     return type(deadline) in (int, float) and now < deadline <= now + _START_WINDOW
-
-
-def _install_connect(*, retire_legacy: bool):
-    run = paths.runtime_dir()
-    if not retire_legacy:
-        return host.try_connect(run)
-    deadline = time.monotonic() + BROKER_STOP_WAIT
-    client, error = host.try_connect(run, retire_broken=True, deadline=deadline)
-    if not isinstance(error, BrokenBroker):
-        return client, error
-    if not error.stopping:
-        raise OtherCopyBusy(_LEGACY_BUSY) from error
-    # An acknowledged shutdown can still be closing workers. Wait for election release, then read
-    # the journal or the broker that replaced it. This action never starts a broker.
-    with broker_lock(run, seconds=max(0, deadline - time.monotonic())) as held:
-        if not held:
-            raise BrokerUnavailable("The previous hermretro broker is still stopping.") from error
-    return host.try_connect(run, deadline=deadline)
 
 
 def _valid_install(install, *, starting: bool = False) -> bool:
@@ -262,7 +228,7 @@ def rpc_install(ctx):
                 if boot_id is None:
                     raise BrokerUnavailable("The gateway's boot identity could not be read.")
                 return {"ok": True, "admission": {"boot_id": boot_id, "deadline": time.monotonic() + _START_WINDOW}}
-            starting = action in ("start", "start_admitted")
+            starting = action == "start_admitted"
             admission = params.get("admission")
             boot_id = host_os.boot_id() if isinstance(admission, dict) else None
             # Sample before reading status, so an idle snapshot cannot predate admission expiry.
@@ -280,31 +246,20 @@ def rpc_install(ctx):
                 "space": recovery.free_space(root),
             }
             if starting:
-                if action == "start_admitted":
-                    answer["admission"] = admission
-                    if boot_id is None or not _admission_pending(admission, boot_id, time.monotonic()):
-                        return {
-                            **answer,
-                            "ok": False,
-                            "code": "START_EXPIRED",
-                            "error": _START_EXPIRED,
-                        }
-                deadline = admission["deadline"] if action == "start_admitted" else None
-                broker = host.ensure_broker(deadline=deadline) if deadline is not None else host.ensure_broker()
-                with broker as client:
-                    if deadline is not None:
-                        reply = client.request({"op": "install_start", "admit_until": deadline})
-                    else:
-                        expires_at = (time.time() + client.control_timeout) * 1000
-                        answer["start_expires_at"] = expires_at
-                        reply = client.request({"op": "install_start", "admit_before": expires_at})
+                answer["admission"] = admission
+                if boot_id is None or not _admission_pending(admission, boot_id, time.monotonic()):
+                    return {
+                        **answer,
+                        "ok": False,
+                        "code": "START_EXPIRED",
+                        "error": _START_EXPIRED,
+                    }
+                deadline = admission["deadline"]
+                with host.ensure_broker(deadline=deadline) as client:
+                    reply = client.request({"op": "install_start", "admit_until": deadline})
             elif action in ("status", "cancel"):
-                client, error = _install_connect(
-                    retire_legacy=action == "status" and params.get("retire_legacy") is True
-                )
+                client, error = host.try_connect(paths.runtime_dir())
                 if client is None:
-                    if action == "status" and isinstance(error, LegacyBrokerHello):
-                        return {**answer, "ok": False, "code": "BROKER_LEGACY", "error": str(error)}
                     if error is not None and not isinstance(error, BrokerNotRunning):
                         raise BrokerUnavailable(str(error)) from error
                     if action == "cancel":
@@ -317,11 +272,8 @@ def rpc_install(ctx):
                         answer["install"]["worker_left"] = True
                     return {**answer, **expired}
                 with client:
-                    unnamed_broker = client.hello.get("loaded_fingerprint") == _UNNAMED_INSTALL_BROKER
                     if action == "status":
                         reply = client.request({"op": "install_status"})
-                    elif unnamed_broker:
-                        return {**answer, "ok": False, "code": "CANCEL_UNSUPPORTED", "error": _NO_CANCEL_MESSAGE}
                     else:
                         reply = client.request({"op": "install_cancel", "run_id": params.get("run_id")})
             else:
@@ -338,19 +290,6 @@ def rpc_install(ctx):
                     raise BrokerUnavailable(
                         reply.get("error") or "The background process did not confirm the install status."
                     )
-                if action == "cancel" and denied.get("code") in _NO_CANCEL:
-                    # A broker from before cancel: it answers install_cancel as an ownerless lane op
-                    # (IDENTITY_REQUIRED), and the install it runs goes on.
-                    return {**answer, "ok": False, "code": "CANCEL_UNSUPPORTED", "error": _NO_CANCEL_MESSAGE}
-                if denied.get("code") == "UNKNOWN_OP":
-                    # An older broker kept alive by a running game; it retires once that game is closed.
-                    return {
-                        **answer,
-                        "ok": False,
-                        "code": "BROKER_OUTDATED",
-                        "error": "hermretro is still running an older session for a game in a chat. Close "
-                        "that game's chat (or wait a few minutes), then try again.",
-                    }
                 return {
                     **answer,
                     "ok": False,
@@ -358,14 +297,7 @@ def rpc_install(ctx):
                     "error": denied.get("message") or "The install request was refused.",
                 }
             install_state = reply.get("install")
-            legacy_progress = (
-                action == "status"
-                and unnamed_broker
-                and isinstance(install_state, dict)
-                and install_state.get("state") == "running"
-                and "run_id" not in install_state
-            )
-            if not legacy_progress and not _valid_install(install_state, starting=starting):
+            if not _valid_install(install_state, starting=starting):
                 raise BrokerUnavailable("The background process returned an invalid install status.")
             if "worker_left" in install_state and type(install_state["worker_left"]) is not bool:
                 raise BrokerUnavailable("The background process returned an invalid install status.")
@@ -375,8 +307,6 @@ def rpc_install(ctx):
                 and recovery.worker_left(recovery.read_journal())
             ):
                 install_state = {**install_state, "worker_left": True}
-            if legacy_progress:
-                answer["legacy_progress"] = True
             answer["install"] = install_state
             return {**answer, **expired}
         except OtherCopyBusy as error:
