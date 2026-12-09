@@ -182,7 +182,7 @@ def create(desktop: Path) -> None:
     name_endpoint(ports["model"])
     for key, value in (("webapp.enabled", "true"), ("webapp.port", str(ports["webapp"])), ("onboarding.run", "false")):
         run_hermes("config", "set", key, value)
-    # The toolchain (2.4 GB) is the real one's, read through a link.
+    # The toolchain (2.4 GB) is the real one's, read through a link; without one, Setup installs into the sandbox.
     toolchain = hermes.hermes_root() / hermes.PLUGIN / ".cache" / "toolchain"
     (HOME / hermes.PLUGIN / ".cache").mkdir(parents=True, exist_ok=True)
     if toolchain.is_dir():

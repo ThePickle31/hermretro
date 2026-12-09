@@ -1,7 +1,7 @@
 """`bench compare`: each game's report in a run beside the same game's in an earlier run, every measure's change,
 and the games that got clearly worse.
 
-The earlier run made exactly the same games: the games running beside each other share the machine and the
+By default the earlier run made exactly the same games: the games running beside each other share the machine and the
 subscription, so another set changes every chat's time. Measures without a floor move with how a game was made more
 than with how well, so they are shown only.
 """
