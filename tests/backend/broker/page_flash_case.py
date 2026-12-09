@@ -25,6 +25,7 @@ class PageFlashCase(unittest.TestCase):
         self.game, self.root = make_installed_game(self.home)
         self.identity = layout.game_identity(self.root)
         self.devices = [FakeDevice()]
+        self.ended, self.ending = threading.Condition(), 0
         self.broker = self.make_broker()
 
     def make_broker(self):
@@ -39,6 +40,19 @@ class PageFlashCase(unittest.TestCase):
         )
         broker.page_flash_init(self.home.base / "device")
         broker.new_engine = lambda _name, workspace=None: self.devices.pop(0) if self.devices else FakeDevice()
+        end = broker._end_session
+
+        def counted(session):
+            with self.ended:
+                self.ending += 1
+            try:
+                end(session)
+            finally:
+                with self.ended:
+                    self.ending -= 1
+                    self.ended.notify_all()
+
+        broker._end_session = counted
         return broker
 
     def act(self, action, **fields):
@@ -61,10 +75,9 @@ class PageFlashCase(unittest.TestCase):
         return self.act("flash", session=session, confirm=confirm, profile=PROFILE, hardware_enabled=hardware_enabled)
 
     def settled(self, seconds=5.0):
-        deadline = time.monotonic() + seconds
-        while self.broker.page_session is not None and time.monotonic() < deadline:
-            time.sleep(0.01)
-        self.assertIsNone(self.broker.page_session, "the flash did not end")
+        with self.ended:
+            ended = self.ended.wait_for(lambda: self.broker.page_session is None and not self.ending, seconds)
+        self.assertTrue(ended, "the flash did not end")
         return device_records.page_record(self.broker.device_dir, self.identity)
 
     def refused(self, code, call):
