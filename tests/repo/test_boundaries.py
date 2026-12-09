@@ -13,18 +13,14 @@ inside one feature cannot quietly break another:
   emitted only by the owner, listened to only from a feature's listeners.py, and always a literal.
 - backend/features.py lists every feature folder once.
 
-A line may break a rule on purpose with ``# hermretro: allow <rule> — <reason>`` (tests/repo/allowances.py).
 Run alone: python -m unittest tests.repo.test_boundaries
 """
 
 import ast
 import shutil
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-
-from tests.repo import allowances
 
 ROOT = Path(__file__).resolve().parents[2]
 SHARED = ("system", "hermes")
@@ -90,7 +86,7 @@ def event_uses(path: Path):
 
 
 def check(root: Path) -> list[tuple[str, str, int, str]]:
-    """Every broken rule as (rule, file, line, message). Allowances are applied by the caller."""
+    """Every broken rule as (rule, file, line, message)."""
     problems = []
     names = features(root)
     doors = {feature: front_door(root, feature) for feature in names}
@@ -281,47 +277,30 @@ FIXES = {
 }
 
 
-def report(problems, allowed) -> str:
-    lines = [
-        f"{file}:{line}: [{rule}] {message}"
-        for rule, file, line, message in problems
-        if not allowances.allows(allowed, file, line, rule)
-    ]
-    if not lines:
+def report(problems) -> str:
+    if not problems:
         return ""
-    rules = sorted({rule for rule, file, line, _ in problems if not allowances.allows(allowed, file, line, rule)})
+    lines = [f"{file}:{line}: [{rule}] {message}" for rule, file, line, message in problems]
+    rules = sorted({rule for rule, _, _, _ in problems})
     return (
         "\nBackend features connect only through what they expose, so changing one cannot quietly break another:\n  "
         + "\n  ".join(lines)
         + "\n"
         + "\n".join(f"FIX ({rule}): {FIXES[rule]}" for rule in rules)
-        + "\n(A deliberate exception: end the line with '# hermretro: allow <rule> — <reason>'.)"
     )
-
-
-def tracked(root: Path) -> list[str]:
-    out = subprocess.run(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "backend"],
-        cwd=root,
-        capture_output=True,
-        check=True,
-    ).stdout.decode()
-    return [name for name in out.split("\0") if name]
 
 
 class Boundaries(unittest.TestCase):
     def test_backend_features_connect_only_through_front_doors_and_declared_events(self):
-        allowed = allowances.in_files(ROOT, tracked(ROOT))
-        message = report(check(ROOT), allowed)
+        message = report(check(ROOT))
         self.assertFalse(message, message)
 
     def test_the_check_bites(self):
-        """Plant one break of each kind in a copy of backend/ and see each reported (and an allowance honoured)."""
+        """Plant one break of each kind in a copy of backend/ and see each reported."""
         with tempfile.TemporaryDirectory() as tmp:
             copy = Path(tmp)
             shutil.copytree(ROOT / "backend", copy / "backend", ignore=shutil.ignore_patterns("__pycache__"))
             assets = copy / "backend" / "assets" / "planted.py"
-            reason = "# hermretro" + ": allow front-door — "
             assets.write_text(
                 "from ..library.games import _json\n"
                 "from .. import player\n"
@@ -329,8 +308,6 @@ class Boundaries(unittest.TestCase):
                 "player.server\n"
                 "emit('assets.not_declared')\n"
                 "emit('library.build_reported')\n"
-                "from ..library.games import Registry  " + reason + "planted on purpose\n"
-                "from ..library.games import game_id  " + reason + "\n"
             )
             (copy / "backend" / "system" / "planted.py").write_text(
                 "from ..hermes import api\nfrom .. import library\n"
@@ -339,15 +316,12 @@ class Boundaries(unittest.TestCase):
             (copy / "backend" / "setup" / "planted_alias.py").write_text(
                 "import backend.library as lib\nimport backend.library\n\nlib.games\nbackend.library.games\n"
             )
-            problems = check(copy)
-            allowed = allowances.in_text(assets.read_text(), "backend/assets/planted.py")
-            text = report(problems, allowed)
+            text = report(check(copy))
             for expected in (
                 "planted.py:1: [front-door] imports backend.library.games",
                 "planted.py:4: [front-door] uses player.server",
                 "planted.py:5: [event] emit('assets.not_declared')",
                 "planted.py:6: [event] emits 'library.build_reported', owned by library",
-                "planted.py:8: [front-door]",
                 "backend/system/planted.py:1: [layer]",
                 "backend/system/planted.py:2: [layer] backend.system imports backend.library",
                 "backend/library/planted_registry.py:1: [layer] imports backend.features",
@@ -355,5 +329,3 @@ class Boundaries(unittest.TestCase):
                 "backend/setup/planted_alias.py:5: [front-door] uses backend.library.games",
             ):
                 self.assertIn(expected, text)
-            self.assertNotIn("planted.py:7:", text)  # allowed, with a reason
-            self.assertIn("no reason", allowed[1].problem())  # the allowance without a reason is refused
