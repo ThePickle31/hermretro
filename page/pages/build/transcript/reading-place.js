@@ -2,6 +2,8 @@
 
 // The parts of a turn a reader's place is kept by.
 const TURN_PARTS = '.cs-b-user, .cs-b-her > *, .cs-b-bc > *'
+// How much of a turn stays in view when a place kept in it is further down than the turn now reaches.
+const TURN_FOOT = 64
 
 /** What the user is reading in `element` and how far it is from the top of the view: the first part of the turn
  *  there (a message, the steps line, a part of its result) that starts in the view, so that what loads above it, in
@@ -20,16 +22,19 @@ export function readingPlace(element) {
   return node ? { node, offset: node.getBoundingClientRect().top - top } : null
 }
 
-// Stored conversation → the turn its reader left it at and how far that turn's top was from the top of the view.
+// Stored conversation → where its reader left it: the turn, which of its parts they read (-1: the turn itself) and
+// how far that was from the top of the view, and how far into the turn the view began.
 const places = new Map()
 
 /** Note where the reader is in `stored`: nothing while they follow its end. */
 export function keepPlace(stored, element, following) {
-  const { top } = element.getBoundingClientRect()
-  const turn = following ? null : [...element.querySelectorAll('[data-turn]')].find(node => node.getBoundingClientRect().bottom > top)
+  const place = following ? null : readingPlace(element)
+  const turn = place?.node.closest('[data-turn]')
 
   if (stored && turn) {
-    places.set(stored, { turn: turn.dataset.turn, offset: turn.getBoundingClientRect().top - top })
+    const into = element.getBoundingClientRect().top - turn.getBoundingClientRect().top
+
+    places.set(stored, { turn: turn.dataset.turn, part: [...turn.querySelectorAll(TURN_PARTS)].indexOf(place.node), offset: place.offset, into })
   } else {
     places.delete(stored)
   }
@@ -43,14 +48,23 @@ export function placeLimit(stored, turns, page) {
   return index === -1 ? null : Math.max(page, turns.length - index)
 }
 
-/** Scroll `element` so the turn the reader left `stored` at is where it was in the view. */
+/** Scroll `element` so what the reader of `stored` left is where it was in the view: the same part of that turn, or
+ *  when the turn has no such part any more, as far into the turn as they were and it still reaches. */
 export function returnToPlace(stored, element) {
   const place = places.get(stored)
   const turn = place && [...element.querySelectorAll('[data-turn]')].find(node => node.dataset.turn === place.turn)
 
-  if (turn) {
-    element.scrollTop += turn.getBoundingClientRect().top - element.getBoundingClientRect().top - place.offset
+  if (!turn) {
+    return
   }
+
+  const { top } = element.getBoundingClientRect()
+  const part = turn.querySelectorAll(TURN_PARTS)[place.part]
+  const box = turn.getBoundingClientRect()
+
+  element.scrollTop += part
+    ? part.getBoundingClientRect().top - top - place.offset
+    : box.top - top + Math.max(0, Math.min(place.into, box.bottom - box.top - TURN_FOOT))
 }
 
 /** Whether `items` is one message sent from this page a moment ago: the send that brought an empty conversation's

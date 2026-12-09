@@ -236,7 +236,8 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
 
   const shownStored = fresh ? null : stored
   const shownChat = shownStored ? chat : null
-  const shownItems = shownChat?.items ?? null
+  // An opening conversation's history counts for nothing on the page until it is drawn.
+  const shownItems = shownChat?.unsettled ? null : (shownChat?.items ?? null)
   const binding = local.bound[game?.id]
   // Keep a first edit's composer until handoff; a pending New Game uses its stored ID throughout.
   const composerKey = binding && binding.stored === stored ? (binding.replaces ?? game.id) : (stored ?? game?.id ?? '')

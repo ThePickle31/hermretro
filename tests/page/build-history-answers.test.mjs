@@ -5,7 +5,8 @@ import { registerAliases } from './aliases.mjs'
 
 registerAliases()
 
-const { answered } = await import('../../page/pages/build/chat/history-answers.js')
+const { answered, answersSoon } = await import('../../page/pages/build/chat/history-answers.js')
+const { patchChat } = await import('../../page/pages/build/chat/store.js')
 
 const build = { name: 'chromatic_rom_build', state: 'unknown' }
 const other = { name: 'terminal', state: 'done' }
@@ -28,4 +29,23 @@ test('a confirmed build is done, also in a transcript that has grown since', () 
 
   assert.deepEqual(settled[2].tools.map(tool => tool.state), ['done', 'done'])
   assert.ok(settled[2].tools[1] === other); assert.ok(settled[1] === grown[1]); assert.equal(build.state, 'unknown')
+})
+
+test('an opening conversation is drawn as soon as a turn starts in it, whatever is still unanswered', async () => {
+  const started = Date.now()
+  const drawn = answersSoon('st-busy', [new Promise(() => {})])
+
+  patchChat('st-other', chat => ({ ...chat, busy: true }))
+  patchChat('st-busy', chat => ({ ...chat, busy: true }))
+  await drawn
+  assert.ok(Date.now() - started < 300, 'it waited out its deadline')
+})
+
+test('else it is drawn once every answer is in, or after its wait', async () => {
+  await answersSoon('st-idle', [Promise.resolve({ shown: null, confirmed: new Set() })])
+
+  const started = Date.now()
+
+  await answersSoon('st-idle', [new Promise(() => {})])
+  assert.ok(Date.now() - started >= 350)
 })

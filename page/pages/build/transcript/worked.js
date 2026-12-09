@@ -124,20 +124,20 @@ export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAs
   const shown = fold?.live === live ? fold.shown : live
   const body = useFoldBody(shown && parts.entries.length > 0)
   const head = useRef(null)
+  const focusInside = useRef(false)
 
   // A trace that closes hands the focus it held to its own line, and takes none while it goes.
   useLayoutEffect(() => {
     const trace = head.current?.parentElement.nextElementSibling
 
-    if (!trace) {
-      return
-    }
-
-    if (!shown && trace.contains(document.activeElement)) {
+    if (!shown && focusInside.current) {
+      focusInside.current = false
       head.current.focus()
     }
 
-    trace.inert = !shown
+    if (trace) {
+      trace.inert = !shown
+    }
   }, [shown])
   const count = parts.steps.length
   const freshFrom = live ? Date.now() - 4_000 : null
@@ -203,6 +203,8 @@ export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAs
         ? jsx('div', {
             className: body.moved ? 'cs-b-wk-fold moved' : 'cs-b-wk-fold',
             'data-open': shown ? 'true' : 'false',
+            onBlur: () => (focusInside.current = false),
+            onFocus: () => (focusInside.current = true),
             onTransitionEnd: body.onTransitionEnd,
             children: jsx('div', { children: jsx('div', { className: 'cs-b-wk-body', children: rows }) })
           })

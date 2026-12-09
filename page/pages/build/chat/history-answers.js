@@ -38,8 +38,21 @@ export function historyAnswers(stored, game, runtime, items) {
   ].filter(Boolean)
 }
 
-/** Resolves once every answer is in, or an opening conversation has waited long enough to be drawn without them. */
-export const answersSoon = answers => Promise.race([Promise.all(answers), new Promise(resolve => setTimeout(resolve, ANSWERS_WAIT_MS))])
+/** Resolves when opening conversation `stored` is to be drawn: every answer is in, it has waited long enough, or a
+ *  turn has started in it. */
+export function answersSoon(stored, answers) {
+  return new Promise(resolve => {
+    const done = () => {
+      stop()
+      clearTimeout(timer)
+      resolve()
+    }
+    const stop = BUILD_CHATS.listen(chats => chats[stored]?.busy && done())
+    const timer = setTimeout(done, ANSWERS_WAIT_MS)
+
+    void Promise.all(answers).then(done)
+  })
+}
 
 /** `items` with one answer applied: held thoughts drawn or dropped, confirmed builds done. The confirmed tools are
  *  the resume's own objects, so this also settles a transcript that live events have added to. */

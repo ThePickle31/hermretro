@@ -67,7 +67,7 @@ export async function openBuildChat(stored, game) {
     }
 
     if (unsettled) {
-      await answersSoon(answers)
+      await answersSoon(stored, answers)
       patchChat(stored, chat => ({ ...chat, opening: false, unsettled: false }))
     }
   } catch (error) {
