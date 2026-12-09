@@ -38,7 +38,8 @@ when the agent is ready to present the game after making it, never for the whole
   the tool panel; in the classic layout with `dock: {pane: 'workspace', pos: 'right'}`, a column of its own. Hermes
   shows tool-panel tabs only beside a chat (mounted but undisplayed elsewhere, which `host.paneVisibility` does not
   say), so there the tab takes the game once its own box is laid out (`WAITING` in `beside-chat/state.js`,
-  `useOnScreen` in `tab.js`), and the Emulator page's Open beside the chat goes back to the chat the user was in (`host.openSession`, else a new one). `chromatic_rom_build` / `chromatic_web_preview`
+  `useOnScreen` in `tab.js`), and the Emulator page's Open beside the chat goes to the chat (`host.navigate('/')`, Hermes's new chat: resuming the
+  chat the user left would need its exact owner and tab, which the SDK does not hand a page). `chromatic_rom_build` / `chromatic_web_preview`
   completions bump a counter so open beside-chat tabs check their game at once.
 - **Fallback.** The gateway sends `tool.complete` only while the chat's tool progress is not `off`, so every
   `message.complete` (600 ms later) calls RPC `presentations` with `since` = the backend's `now` from the

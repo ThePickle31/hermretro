@@ -1,5 +1,5 @@
 // The emulator beside the chat in Hermes's new layout: a tab of the tool panel, which takes the game only once its own
-// box is on screen (Hermes shows the panel only beside a chat), and Open beside the chat goes back to the chat
+// box is on screen (Hermes shows the panel only beside a chat), and Open beside the chat goes to the chat
 // (starting state: games-fixture.mjs; Play on the shelf loads Comet Drift first).
 import assert from 'node:assert/strict'
 
@@ -61,16 +61,8 @@ await runScenario(async helpers => {
   await measure(0)
   await click('Bring it here')
   check('Bring it here moves the game back to the page', () => { assert.ok(pageFrame()); assert.ok(!sideFrame()) })
-  Object.assign(host.state, { focusedStoredSessionId: { get: () => 'stored-comet' }, focusedSessionProfile: { get: () => 'default' } })
-  const opened = []
-  host.openSession = async (stored, options) => { opened.push([stored, options]) }
   await click('Open beside the chat')
-  check('Open beside the chat goes back to the chat the user was in, and the game stays until the tab is on screen', () => {
-    assert.deepEqual(opened, [['stored-comet', { profile: 'default' }]]); assert.ok(pageFrame())
-  })
-  host.state.focusedStoredSessionId = { get: () => null }
-  await click('Open beside the chat')
-  check('with no chat to go back to it opens a new one', () => {
-    assert.deepEqual(scenario.navigations, ['/'])
+  check('Open beside the chat goes to the chat, and the game stays until the tab is on screen', () => {
+    assert.deepEqual(scenario.navigations, ['/']); assert.ok(pageFrame())
   })
 })
