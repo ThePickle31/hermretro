@@ -9,6 +9,9 @@ export const BUILD_TICK = atom(0)
 // Game id → the latest presentation the tab should show: { seq, note, t }.
 export const PRESENTED = atom({})
 
+// Game id → true while its tab in Hermes's tool panel waits to be on screen to take the game.
+export const WAITING = atom({})
+
 // Game id → close() of its open side tab.
 export const sideTabs = new Map()
 // Presentations already acted on ('<game id>:<presentedAt>'), so the fallback never repeats one.
