@@ -12,9 +12,13 @@ import { annotateGame, askAboutGame } from '#app/player/capture.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
 import { playableUpdate, PlayerAway, PlayerNotice, PlayerStage } from '#app/player/stage.js'
 import { PageStyle } from '#app/style.js'
-import { ALWAYS_VISIBLE, BUILD_TICK, PRESENTED, sideKey, sideSurface, sideTabs } from './state.js'
+import { ALWAYS_VISIBLE, BUILD_TICK, PRESENTED, sideKey, sideSurface, sideTabs, WAITING } from './state.js'
 
-/** Open (or bring forward) the emulator tab for one game, beside the chat. */
+const wait = (id, waiting) => WAITING.set({ ...WAITING.get(), [id]: waiting })
+
+/** Open (or bring forward) the emulator tab for one game, beside the chat. In Hermes's new layout it is a tab of the
+ *  tool panel, which Hermes shows only beside a chat: the tab takes the game once it is on screen. In the classic
+ *  layout it is a column of its own, on screen at once. */
 export function openSideEmulator(ctx, game) {
   if (!game || typeof host.openWorkspace !== 'function') {
     return false
@@ -22,17 +26,25 @@ export function openSideEmulator(ctx, game) {
 
   const key = sideKey(game.id)
   const surface = sideSurface(game.id)
+  const toolPanel = document.documentElement.dataset.shell === 'portal'
 
-  claimLive(surface)
+  if (toolPanel) {
+    wait(game.id, true)
+  } else {
+    claimLive(surface)
+  }
 
   try {
     const close = host.openWorkspace(key, {
-      dock: { pane: 'workspace', pos: 'right' },
+      ...(toolPanel
+        ? { surface: 'tool-panel', tabLead: () => jsx(Codicon, { name: 'play', size: 13 }) }
+        : { dock: { pane: 'workspace', pos: 'right' } }),
       minWidth: '22rem',
       title: `Emulator · ${game.title}`,
       render: () => jsx(SideEmulator, { ctx, initialGame: game, paneId: `plugin-workspace:${key}` }),
       onClose: () => {
         sideTabs.delete(game.id)
+        wait(game.id, false)
         releaseLive(surface)
       }
     })
@@ -41,11 +53,32 @@ export function openSideEmulator(ctx, game) {
 
     return true
   } catch (error) {
+    wait(game.id, false)
     releaseLive(surface)
     console.warn('[hermretro] the emulator could not open beside the chat:', String(error?.message ?? error))
 
     return false
   }
+}
+
+/** Whether the tab's own box is laid out, once measured: Hermes keeps a tool-panel tab mounted but undisplayed off a
+ *  chat, which its pane visibility does not say. */
+function useOnScreen(ref) {
+  const [onScreen, setOnScreen] = useState(typeof ResizeObserver !== 'function')
+
+  useEffect(() => {
+    if (typeof ResizeObserver !== 'function') {
+      return undefined
+    }
+
+    const watch = new ResizeObserver(([entry]) => setOnScreen(entry.contentRect.width > 0))
+
+    watch.observe(ref.current)
+
+    return () => watch.disconnect()
+  }, [])
+
+  return onScreen
 }
 
 /** The emulator tab beside the chat: the Emulator page's bar and player, sized to the tab. */
@@ -56,16 +89,21 @@ function SideEmulator({ ctx, initialGame, paneId }) {
   const owner = useValue(LIVE_PLAYER)
   const tick = useValue(BUILD_TICK)
   const [paneShown] = useState(() => (typeof host.paneVisibility === 'function' ? host.paneVisibility(paneId) : ALWAYS_VISIBLE))
-  const shown = useValue(paneShown) !== false
+  const scopeRef = useRef(null)
+  const onScreen = useOnScreen(scopeRef)
+  const shown = useValue(paneShown) !== false && onScreen
+  const waiting = Boolean(useValue(WAITING)[gameId])
   const live = owner === surface
   const checking = live && shown && !demo
 
-  // Nobody is playing (the Studio page was left, another tab closed): a visible tab takes the game.
+  // A visible tab takes the game when it was opened for it, or when nobody is playing (the Studio page was left,
+  // another tab closed).
   useEffect(() => {
-    if (owner === null && shown) {
+    if (shown && (waiting || owner === null)) {
+      wait(gameId, false)
       claimLive(surface)
     }
-  }, [owner, shown])
+  }, [owner, shown, waiting])
 
   useEffect(() => () => releaseLive(surface), [])
 
@@ -157,7 +195,6 @@ function SideEmulator({ ctx, initialGame, paneId }) {
   })
   const frameRef = useRef(null)
   const stageRef = useRef(null)
-  const scopeRef = useRef(null)
   const currentBuild = buildStatus.isError ? null : playableUpdate(buildStatus.data?.game, player.data)
   const rebuilt = Boolean(live && currentBuild && dismissed !== currentBuild)
   const frameKey = live && player.data?.url ? `${gameId}:${reload}:${player.data.url}` : null
