@@ -1,5 +1,3 @@
-// A plain page helper's test (.agents/skills/hermretro-dev-testing/references/testing.md): page/app/format.js's formatBytes(), the page's one
-// bytes formatter.
 import assert from 'node:assert/strict'
 import { registerAliases } from './aliases.mjs'
 import test from 'node:test'

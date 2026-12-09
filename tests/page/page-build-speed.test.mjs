@@ -1,6 +1,3 @@
-// The Build model panel's rail, stars and Standard / Fast bar (page/pages/build/composer/model-list.js,
-// model-settings.js): Fast only for ChatGPT or Codex Subscription and OpenAI API models that list fast mode, only on
-// their provider's tab, per conversation and in the New Game draft pick.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
@@ -160,7 +157,7 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
     assert.deepEqual(scenario.sets.at(-1), { session_id: 'rt-of-st-frog', key: 'fast', value: 'fast' })
   })
 
-  // Review round 1: a Fast still on its way must not carry over to a model without the switch.
+  // A Fast still on its way must not carry over to a model without the switch.
   await act(async () => { emit({ type: 'session.info', session_id: 'rt-of-st-frog', payload: { fast: false } }) })
   await settle()
   let release
@@ -186,7 +183,7 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
   await press(row('gpt-6.2-sol'))
   await settle()
 
-  // Review round 1: Standard / Fast and the Effort list are radio groups with one Tab stop, moved by arrow keys.
+  // Standard / Fast and the Effort list are radio groups with one Tab stop, moved by arrow keys.
   await open()
   check('each radio group has one Tab stop: the picked choice', () => {
     assert.deepEqual([...speed().querySelectorAll('button')].map(node => node.tabIndex), [0, -1])
@@ -200,7 +197,7 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
   check('and the next effort level', () => { assert.deepEqual(scenario.sets.at(-1), { session_id: 'rt-of-st-frog', key: 'reasoning', value: 'high' }) })
   await key('keydown', 'Escape')
 
-  // Review round 2: the panel shows a change still on its way, so the next choice is judged against it.
+  // The panel shows a change still on its way, so the next choice is judged against it.
   await act(async () => { emit({ type: 'session.info', session_id: 'rt-of-st-frog', payload: { model: 'gpt-6.2-sol', provider: 'openai-codex', reasoning_effort: 'medium', fast: false } }) })
   await settle()
   const waits = []
@@ -241,8 +238,7 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
   await settle()
   await open()
   check('long provider and model names wrap instead of being cut', () => {
-    // The rendered picker's own rules, not a synthetic probe that only rejects nowrap: a rule missing from
-    // the stylesheet now fails instead of counting as a pass.
+    // The rendered picker's own rules: a rule missing from the stylesheet fails.
     const css = el => dom.window.getComputedStyle(el)
     const prop = (el, name) => css(el).getPropertyValue(name).trim()
     assert.equal(prop(pop().querySelector('.cs-b-mp-head'), 'flex-wrap'), 'wrap', 'the head wraps provider and count')
@@ -260,7 +256,7 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
   await press(tile('ChatGPT or Codex Subscription'))
   await key('keydown', 'Escape')
 
-  // Review round 3: a message sent right after a switch waits for it, the Standard reset included.
+  // A message sent right after a switch waits for it, the Standard reset included.
   const calls = []
   const later = []
   scenario.byMethod['config.set'] = params => {
@@ -302,7 +298,7 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
   await act(async () => { emit({ type: 'message.complete', session_id: 'rt-of-st-frog', payload: { text: 'Thunder added.' } }) })
   await act(async () => { emit({ type: 'session.info', session_id: 'rt-of-st-frog', payload: { model: 'gpt-6.2-sol', provider: 'openai-codex', reasoning_effort: 'medium', fast: false } }) }); await settle()
 
-  // Review round 3: no speed change while a model's cost question is open, and none reaches it after Use it.
+  // No speed change while a model's cost question is open, and none reaches it after Use it.
   let costAsked = false
   scenario.byMethod['config.set'] = params => {
     scenario.sets.push(params)

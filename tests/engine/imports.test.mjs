@@ -12,7 +12,6 @@ import * as acorn from "acorn";
 
 const SRC = fileURLToPath(new URL("../../engine/src/", import.meta.url));
 
-/** Each module (by its path under src/) and the modules under src/ it imports. */
 function importGraph() {
   const graph = new Map();
   for (const entry of readdirSync(SRC, { recursive: true, withFileTypes: true })) {

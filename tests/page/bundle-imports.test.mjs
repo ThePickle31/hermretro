@@ -1,6 +1,3 @@
-// The bundler's import check (tools/bundle/bundle.mjs, importsOf and loaderImports): it reads real module
-// declarations, never import-shaped text in a string or comment, and accepts exactly the forms Hermes Desktop's
-// loader rewrites (apps/desktop/src/contrib/runtime-loader.ts), which the bundle then emits.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

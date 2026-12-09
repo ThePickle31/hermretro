@@ -1,20 +1,10 @@
-// Shared harness for the page tests (tests/page/page-*.test.mjs): it loads the built desktop/plugin.js
-// (what ships) with the SDK stand-in from sdk-stub.mjs into jsdom, and hands each scenario file a fresh page,
-// scenario object and the helpers below. After editing page/ run node tools/bundle/bundle.mjs first.
-// Needs react, react-dom and jsdom (tools/bundle/node-modules.mjs says where they come from):
-//   node tests/page/page-<name>.test.mjs [path to a node_modules folder, relative or absolute]
-// The bundle keeps module-level state (the Build conversations, the profile route), so each file runs in its
-// own process with its own copy; a file sets every precondition it relies on itself.
-// What a query shows is read at render time: the stub's useQuery returns scenario[<query key>] (scenario.games,
-// scenario.player, ...) while the page renders, so set that value before render() (or rerender after changing it);
-// a value set afterwards is not seen. A function there gets the query's whole key and answers for it (a per-game
-// query: scenario.captures = key => answered({ captures: byGame[key[2]] })).
-// Pass { liveQueries: ['player'] } to run the named query through TanStack Query's real cache and observer.
-// scenario.byMethod[<rpc>] is what a direct host.request call answers.
+// The page tests' harness: the built desktop/plugin.js (what ships) with the SDK stand-in from sdk-stub.mjs, in jsdom.
+// The bundle keeps module-level state, so each scenario file runs in its own process and sets every precondition it
+// relies on itself.
+// The stub's useQuery returns scenario[<query key>] at render time: set it before render(), or rerender after
+// changing it; a function there gets the query's whole key. { liveQueries: [...] } runs the named queries through
+// TanStack Query's real cache. scenario.byMethod[<rpc>] is what a direct host.request call answers.
 // A slot's contributions render in PAGES order (page/pages/index.js), not in the order pages were written.
-// Assert DOM presence and identity as booleans so failures do not inspect React's object graph, and the page's text
-// with shows(expected) / hides(expected) (a string or a RegExp), whose failures print only the part of the page
-// around the closest match instead of all of it.
 import assert from 'node:assert/strict'
 import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
@@ -35,13 +25,9 @@ export const modulesFrom = argv => (argv[2] ? path.resolve(argv[2]) : null)
 export const tabButton = (document, label) =>
   [...document.querySelectorAll('.cs-tabs button')].find(node => node.textContent === label) ?? null
 
-/** The label of the selected tab (`aria-selected`) in a page's own tab bar (`.cs-tabs`, app/page-view.js) inside
- *  `scope`, or null when it has none. The studio nav's open page is `currentTab()`, not this. */
 export const selectedPageTab = scope =>
   scope?.querySelector('.cs-tabs [role="tab"][aria-selected="true"]')?.textContent ?? null
 
-// The SDK stand-in, the bundle rewritten to use it, and the jsdom globals, in a temp folder that is removed
-// however the file ends.
 async function load(liveQueries) {
   // The page under test is the built bundle: never test one that no longer matches page/.
   const stale = staleReasons()
@@ -120,7 +106,6 @@ async function load(liveQueries) {
   }
 }
 
-// The registered page and every helper the scenarios share.
 function environment({ act, createRoot, dom, emit, host, plugin, scenario }) {
   const registrations = []
   const settingsPages = []
@@ -139,7 +124,6 @@ function environment({ act, createRoot, dom, emit, host, plugin, scenario }) {
   const render = async () => { await act(async () => { root.render(page.render()) }) }
   const text = () => dom.window.document.body.textContent.replace(/\s+/g, ' ')
   const heading = () => dom.window.document.querySelector('h2')?.textContent ?? null
-  // The first-run welcome's headline.
   const WELCOME = 'Make a game.Play it tonight.'
   const headings = () => [...dom.window.document.querySelectorAll('h2')].map(node => node.textContent)
   const click = async (label, scope = dom.window.document) => {
@@ -258,7 +242,6 @@ export function assertHides(page, expected, message) {
   assert.fail(`${message ? message + ': ' : ''}the page shows ${expected} at ${at}:\n  ${excerpt(page, at)}`)
 }
 
-// Query answers and backend replies.
 const answered = data => ({ data, isFetching: false, isPending: false })
 const notLoaded = { isError: true, error: Object.assign(new Error('unknown method'), { code: -32601 }), isFetching: false }
 const cli = state => ({ state, version: state === 'installed' ? '1.2.1' : null, terms: 'https://modretro.com/eula' })

@@ -1,4 +1,3 @@
-// Run alone: node tests/page/build-call-history.test.mjs
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { registerAliases } from './aliases.mjs'

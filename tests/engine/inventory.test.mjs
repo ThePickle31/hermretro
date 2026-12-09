@@ -1,6 +1,3 @@
-// engine/src/project/inventory.js: a project's inventory is the same from both its builders, project.js's
-// inventoryProject, which reads the project's files, and the world index's, which reads them from its census, on
-// projects that reach every check the inventory makes (and a legacy project, whose resources are in its descriptor).
 import assert from "node:assert/strict";
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

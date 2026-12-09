@@ -1,6 +1,3 @@
-"""tools/dev/studio.py: a sandbox process counts as the one it started only while its exact start mark and its
-command line still match, and records from before the marks were exact are still recognised."""
-
 import importlib.util
 import json
 import os

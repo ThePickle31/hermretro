@@ -1,8 +1,5 @@
-// engine/src/build/web-build.js: what a web build keeps from the compiler that made it. The compiler is a stand-in
-// CLI (a script that writes a small export: a page, a script, an emulator and a ROM) in a toolchain folder beside the
-// project, so each build here runs the real export path and no GB Studio. A cached export and a native ROM's receipt
-// are signed for the compiler by content (its CLI and its build worker): once either file is replaced, neither is
-// reused.
+// The compiler is a stand-in CLI (a script that writes a small export) in a toolchain folder beside the project, so
+// each build here runs the real export path and no GB Studio.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { appendFile, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";

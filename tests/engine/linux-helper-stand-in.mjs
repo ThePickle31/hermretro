@@ -76,14 +76,12 @@ export class StandInProcess {
       this.fail(error);
     }
   }
-  /** A preview frame: the framehash header first, then the JPEG, then its packet line. */
   async frame() {
     if (this.#pts === 0) await this.send(3, header("mjpeg", "16x16"));
     this.#pts += PERIOD;
     await this.send(1, JPEG);
     await this.send(3, `0, ${this.#pts}, ${this.#pts}, ${PERIOD}, ${JPEG.length}, ${sha256(JPEG)}\n`);
   }
-  /** A recording packet: its framehash line (the header first) and its WebM bytes. */
   async packet() {
     if (this.#packets === 0) await this.send(5, header("vp8", "1280x1152"));
     this.#packets += 1;
@@ -91,7 +89,6 @@ export class StandInProcess {
     await this.send(5, `0, ${pts}, ${pts}, ${PERIOD}, ${WEBM.length}, ${sha256(WEBM)}\n`);
     await this.send(4, WEBM);
   }
-  /** Ends the process with `code` or `signal`, its pipes settled. */
   exit({ code = 0, signal = null, stderr = "" } = {}) {
     if (this.closed) return;
     this.closed = true;

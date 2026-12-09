@@ -1,5 +1,3 @@
-// A restored studio profile's conflict offers adoption only when the backend shows its proof. A studio gateway still
-// bound to the old folder asks for a restart, whether the ambient gateway or only that studio answers first run.
 import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 

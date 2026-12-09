@@ -1,5 +1,4 @@
-// The Build chat's words can be selected and copied inside Hermes Desktop, which turns selection off for its whole
-// window (body { user-select: none }) and back on only in its own chat (page/pages/build/transcript/transcript.css.js).
+// Hermes Desktop turns selection off for its whole window (body { user-select: none }) and back on only in its own chat.
 import assert from 'node:assert/strict'
 
 import { frogPost } from './frog-post-fixture.mjs'

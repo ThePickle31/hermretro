@@ -11,7 +11,6 @@ import { CUSTOM_EVENT_RESOLUTION_PROFILE, ReviewedEventRegistry } from "../../en
 
 const EXAMPLES = fileURLToPath(new URL("../../engine/examples/", import.meta.url));
 
-/** A copy of an example in a new temporary folder, removed after the test: its folder. */
 export async function copyExample(t, name) {
   const folder = await mkdtemp(path.join(tmpdir(), "hermretro-graph-test-"));
   t.after(() => rm(folder, { recursive: true, force: true }));
@@ -84,8 +83,6 @@ export function actor(id, name, script, extra = {}) {
   };
 }
 
-/** The starter with three variables, reusable scripts, a prefab, two scenes, three actors and a trigger whose scripts
- * hold every kind of event the graph reads, each well formed and not. */
 export async function craftedProject(t) {
   const root = await copyExample(t, "starter");
   await write(root, "project/variables.gbsres", {

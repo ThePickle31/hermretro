@@ -1,8 +1,3 @@
-"""tools/engine/event_catalog.py: the engine's event catalog is generated from GB Studio's own event definitions and
-the hand-written guidance in event_guidance.mjs, and the generator stops on anything it cannot describe truthfully.
-The committed catalog and the cookbook are checked in test_event_catalog_committed.py; whether the catalog matches
-the toolchain's GB Studio is checked by the acceptance run (C1), which has the toolchain."""
-
 import importlib.util
 import json
 import os

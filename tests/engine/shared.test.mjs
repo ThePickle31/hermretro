@@ -35,7 +35,6 @@ function visit(node, each) {
   }
 }
 
-/** The names a parameter or variable pattern binds. */
 function bound(pattern) {
   if (!pattern) return [];
   if (pattern.type === "Identifier") return [pattern.name];

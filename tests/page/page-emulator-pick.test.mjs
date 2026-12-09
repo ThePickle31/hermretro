@@ -1,5 +1,3 @@
-// The Emulator page plays only the game the user picked on the Games page, remembered across visits; with none
-// picked it plays the demo cartridge. A game a chat builds never loads there by itself.
 import assert from 'node:assert/strict'
 
 import { gamesStudio } from './games-fixture.mjs'

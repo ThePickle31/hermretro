@@ -1,7 +1,3 @@
-// engine/src/emulator/emulator.js: the emulator as a session is played. How a service is made (its project, Python,
-// worker and request timeout), a ROM opened with the stand-in worker (emulator-fixture.mjs) and opened again, the replay
-// checks, and what a step that failed tells of its execution and its images. Each outcome is compared with
-// its expected copy in tests/engine/emulator-play/ (expected.mjs).
 import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -34,7 +30,6 @@ async function outcome(call, names) {
   return JSON.parse(text);
 }
 
-/** Every case's outcome as JSON, a case a line, each case run after the one before. */
 async function listed(cases, names) {
   const lines = [];
   for (const [name, call] of cases) lines.push(`${JSON.stringify(name)}: ${JSON.stringify(await outcome(call, names))}`);
@@ -94,7 +89,6 @@ test("a service is made from its project, Python, worker and request timeout", a
   );
 });
 
-/** The stand-in's project with a ROM in it, and the session it is opened in. */
 async function opened(t) {
   const { emulator, root } = await emulatorWithStandIn(t, { folders: ["roms", "artifacts/rec"] });
   await writeFile(path.join(root, "roms/game.gb"), "a ROM the stand-in plays");

@@ -1,7 +1,3 @@
-// The Benchmark page's models: the pill that counts them and opens the lineup (its chips, the panel that adds models
-// from the bound backend's catalog), the effort's menu, the lineups saved by name, saves that name only the group
-// edited, a read that brings another window's edit or lineup, and saved lineups that cannot be read. (An update
-// under way: page-benchmark-update.test.mjs.)
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'

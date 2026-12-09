@@ -11,8 +11,7 @@ from unittest import mock
 from backend.system import paths
 
 ROOT = Path(__file__).resolve().parents[2]
-# Where the version may legitimately appear as text: the manifest itself, the engine (its own
-# versions), lockfiles, generated bundles and the README's note about upgrading from older versions.
+# Where the version may appear as text: the manifest, the engine (its own versions), lockfiles and generated bundles.
 ALLOWED = ("plugin.yaml", "engine/", "tools/npm/package-lock.json", "desktop/plugin.js", "player/frame-shim.js")
 
 

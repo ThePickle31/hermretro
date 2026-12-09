@@ -117,7 +117,6 @@ await runScenario(async helpers => {
   await click('All batches', shelf())
   await until('the batches are listed', () => listed() === 3)
 
-  // --- side by side
   await click('Select', list())
   check('nothing is compared or deleted until batches are ticked', () => {
     assert.equal(button(list(), 'Compare').disabled, true)
@@ -153,7 +152,6 @@ await runScenario(async helpers => {
     assert.equal(list().querySelectorAll('input').length, 0)
   })
 
-  // --- a rating
   await press(list().querySelector('.cs-bm-open'))
   await until('the batch is open', () => Boolean(view()?.querySelector('.cs-bm-stars')))
   check('each run that ended has five stars, none chosen', () => {
@@ -182,14 +180,12 @@ await runScenario(async helpers => {
   })
   backend.refuse = null
 
-  // --- the export
   await press(button(view(), 'Export'))
   await until('the export is shown', () => scenario.revealed === '/home/u/benchmark/batch/x/export.json')
   check('the export is asked for this batch and shown where it is', () => {
     assert.deepEqual(asked.export, [first.id])
   })
 
-  // --- one run: its steps, its chat, its game kept
   await press(view().querySelector('.cs-cart'))
   await until('the run is open with its steps', () => Boolean(one()?.querySelector('.cs-bm-steps li')))
   check('what the run did is a line per step: when, what, how often and its mistakes', () => {
@@ -225,7 +221,6 @@ await runScenario(async helpers => {
   await click('‹ Bolt Bounce', one())
   await until('back at the batch', () => Boolean(view()))
 
-  // --- the same batch again
   await press(button(view(), 'Run again'))
   await until('the new batch is open', () => /Running/.test(view()?.querySelector('.cs-bm-top .cs-bm-state')?.textContent ?? ''))
   check('the same prompt, models, effort and turn limit start a new batch, which is opened', () => {
@@ -249,7 +244,6 @@ await runScenario(async helpers => {
     assert.equal(button(view(), 'Export').disabled, false)
   })
 
-  // --- deleting
   const dialog = () => document.querySelector('[role="dialog"]')
   await press(button(view(), 'Delete'))
   await until('the delete is asked', () => Boolean(dialog()))

@@ -1,5 +1,3 @@
-// The studio around the wizard: no panes, a fresh user without a Chromatic, the page's stylesheet and artwork,
-// and the dedicated hermretro profile the first step creates.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
@@ -17,11 +15,11 @@ await runScenario(async ({ act, dom, scenario, registrations, page, text, headin
     assert.equal(nav?.data.path, '/hermretro')
   })
 
-  // 9. No panes beside the chat: the agent's work and the game live on the Build page.
+  // No panes beside the chat: the agent's work and the game live on the Build page.
   check('the plugin contributes no panes (closing a plugin\'s only pane would switch it off)', () => {
     assert.equal(registrations.filter(entry => entry.area === 'panes').length, 0)
   })
-  // 8b. Someone without a Chromatic: one click from the choice page to the studio.
+  // Someone without a Chromatic: one click from the choice page to the studio.
   const kept = scenario.storage
   scenario.storage = {}
   scenario.status = answered(status()); scenario.doctor = answered(doctor([]))

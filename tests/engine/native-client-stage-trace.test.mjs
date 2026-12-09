@@ -1,8 +1,3 @@
-// engine/src/device-capture/native-client-stage-trace.js: the capture page's stage trace, on a clock the test sets: its
-// coverage between heartbeats, its events, stages and anchors, the clock readings it refuses, its window of 60
-// one-second buckets, its publication (at most once a second unless forced), its end, and the buckets it leaves out to
-// stay within its size. Each scenario's snapshots are compared with their expected copy in
-// tests/engine/native-client-stage-trace/ (expected.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
 

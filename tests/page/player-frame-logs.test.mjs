@@ -1,4 +1,3 @@
-// What the player frame forwards to the page as logs never carries the token in the frame's own address.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { withoutToken } from '../../page/frame/post.js'

@@ -1,5 +1,3 @@
-"""tools/ci/hermes_api_check.py tells a Python that cannot import Hermes apart from a Hermes that renamed a name."""
-
 import contextlib
 import io
 import sys

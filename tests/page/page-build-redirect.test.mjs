@@ -1,4 +1,3 @@
-// A redirected prompt stays inside the live build turn, even before its submission reply.
 import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 

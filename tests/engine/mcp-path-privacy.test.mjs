@@ -1,7 +1,3 @@
-// engine/src/mcp-path-privacy.js: what takes the paths outside the authorized workspace out of a tool's answer when
-// the server runs with GB_STUDIO_MCP_PATH_VISIBILITY=workspace-only (entry.js hands it to every tool result and tool
-// error). First through the server, as the agent's calls reach it, then the value shapes and path spellings it reads,
-// on POSIX folders that exist and on Windows paths by name.
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -18,7 +14,6 @@ import { copyStarter } from "./support.mjs";
 
 const ENGINE = fileURLToPath(new URL("../../engine", import.meta.url));
 
-/** A new folder that is not the workspace, removed after the test: its real path. */
 async function outsideFolder(t) {
   const folder = await realpath(await mkdtemp(path.join(tmpdir(), "hermretro-engine-outside-")));
   t.after(() => rm(folder, { recursive: true, force: true }));

@@ -1,6 +1,3 @@
-// asset_import's replace (engine/src/assets/asset-replace.js), called as the agent calls it, on the server in this
-// process: new art written over an imported background and a sprite with their records kept, then what replace
-// refuses, leaving the project as it was, and the import that still refuses an existing destination without it.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { cp, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
@@ -23,7 +20,6 @@ const LIGHT = [0xe0, 0xf8, 0xcf, 255];
 const DARK = [0x07, 0x18, 0x21, 255];
 const CLEAR = [0, 0, 0, 0];
 
-/** A PNG filled with one colour, with a block of another in its top left corner. */
 function png(width, height, fill, block, blockSize = 4) {
   const image = new PNG({ width, height });
   for (let y = 0; y < height; y += 1) {

@@ -1,8 +1,6 @@
 """Source files stay small enough to read (tools/layout.toml [size], with its listed [exceptions]).
 
 Warnings (printed, never failing) mark files over the warning size, to be split soon.
-
-Run alone: python -m unittest tests.repo.test_layout
 """
 
 import subprocess
@@ -31,12 +29,10 @@ def files() -> list[str]:
 
 
 def engine_module(name: str) -> bool:
-    """One of the engine's modules, which [size.engine] measures."""
     return name.startswith(LAYOUT["size"]["engine"]["root"]) and name.endswith(".js")
 
 
 def limit(name: str) -> int:
-    """The lines a source file may have: the engine's modules by [size.engine], the rest by [size]."""
     return LAYOUT["size"]["engine"]["fail"] if engine_module(name) else LAYOUT["size"]["fail"]
 
 
