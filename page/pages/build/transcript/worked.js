@@ -1,5 +1,5 @@
 // A turn's trace: every step and thought in the order it happened. Open while it works, folded once it is done.
-import { Codicon, jsx, jsxs, useId, useState } from '#sdk'
+import { Codicon, jsx, jsxs, useId, useLayoutEffect, useRef, useState } from '#sdk'
 import { AssetImage } from '#pages/build/assets/images.js'
 import { Elapsed } from '#shared/ui/elapsed.js'
 import { clock, spanWords } from '#shared/ui/time.js'
@@ -12,7 +12,40 @@ import { madeAssets } from './turns.js'
 // A note's pictures always show in the trace (the result features none of them away).
 const NO_PATHS = []
 
-/** The agent's own words in the trace: a thought in full, or a note (what it told the user between two steps, drawn
+function Thought({ text }) {
+  const body = useRef(null)
+  const [open, setOpen] = useState(false)
+  const [long, setLong] = useState(false)
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setLong(body.current.scrollHeight > body.current.clientHeight)
+    }
+  })
+
+  const onClick = () => {
+    if (window.getSelection().isCollapsed) {
+      setOpen(!open)
+    }
+  }
+
+  const onKeyDown = event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      setOpen(!open)
+    }
+  }
+
+  return jsx('span', {
+    ...(long ? { 'aria-expanded': open, onClick, onKeyDown, role: 'button', tabIndex: 0 } : {}),
+    className: 'cs-b-said-text',
+    'data-open': open ? 'true' : 'false',
+    ref: body,
+    children: text
+  })
+}
+
+/** The agent's own words in the trace: a thought, or a note (what it told the user between two steps, drawn
  *  as a reply is, with its pictures). */
 export function Said({ item, thought, root, onOpenAsset }) {
   return jsx('div', {
@@ -20,8 +53,8 @@ export function Said({ item, thought, root, onOpenAsset }) {
     children: jsxs('div', {
       className: 'cs-b-tool-line cs-b-said',
       children: [
-        jsx('span', { className: 'cs-b-ico', children: jsx(Codicon, { name: thought ? 'ellipsis' : 'comment', size: 12 }) }),
-        thought ? jsx('span', { className: 'cs-b-said-text', children: item.text.trim() }) : jsx(AgentText, { featuredPaths: NO_PATHS, item, onOpenAsset, root })
+        jsx('span', { className: 'cs-b-ico', children: jsx(Codicon, { name: thought ? 'thinking' : 'comment', size: 12 }) }),
+        thought ? jsx(Thought, { text: item.text.trim() }) : jsx(AgentText, { featuredPaths: NO_PATHS, item, onOpenAsset, root })
       ]
     })
   })
