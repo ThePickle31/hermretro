@@ -2,17 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import {
-  applyAdvisoryPolicy,
-  evaluateAdvisoryPolicy,
-  gitTreeStateFromListing,
-} from "../../tools/ci/dependency_advisory_policy.mjs";
+import { evaluateAdvisoryPolicy, gitTreeStateFromListing } from "../../tools/ci/dependency_advisory_policy.mjs";
 import { describeFinding } from "../../tools/ci/dependency_advisories.mjs";
-import {
-  AdvisoryReportError,
-  evaluateAuditReport,
-  npmCompatibleSatisfies,
-} from "../../tools/ci/dependency_advisory_report.mjs";
+import { AdvisoryReportError, evaluateAuditReport } from "../../tools/ci/dependency_advisory_report.mjs";
 
 const FIXTURES = JSON.parse(
   readFileSync(new URL("dependency-advisories/cases.json", import.meta.url), "utf8"),
@@ -24,6 +16,13 @@ function copy(value) {
 
 function rejects(message, action) {
   assert.throws(action, (error) => error instanceof AdvisoryReportError && error.message.includes(message));
+}
+
+const evaluate = (policy, context) => evaluateAdvisoryPolicy(policy, [context], { today: "2026-12-04" });
+
+function violates(message, policy, context) {
+  const messages = evaluate(policy, context).violations.map((violation) => violation.message);
+  assert.ok(messages.some((text) => text.includes(message)), `${message}: ${messages.join("; ")}`);
 }
 
 test("a valid clean npm v2 report is clean", () => {
@@ -124,8 +123,43 @@ test("production scope excludes dev-only instances before advisory attribution",
 });
 
 test("npm-compatible prerelease matching keeps both boundary directions", () => {
-  assert.equal(npmCompatibleSatisfies("1.0.0-beta.2", "^0"), false);
-  assert.equal(npmCompatibleSatisfies("0.1.0-beta.2", "^0"), true);
+  const lock = {
+    packages: {
+      "node_modules/pre": { version: "0.1.0-beta.2" },
+      "node_modules/holder/node_modules/pre": { version: "1.0.0-beta.2" },
+    },
+  };
+  const report = {
+    auditReportVersion: 2,
+    vulnerabilities: {
+      pre: {
+        name: "pre",
+        severity: "low",
+        isDirect: true,
+        via: [
+          {
+            source: 4,
+            name: "pre",
+            dependency: "pre",
+            title: "Prerelease advisory",
+            url: "https://github.com/advisories/GHSA-aaaa-bbbb-cccc",
+            severity: "low",
+            range: "^0",
+          },
+        ],
+        effects: [],
+        range: "^0",
+        nodes: ["node_modules/pre"],
+        fixAvailable: false,
+      },
+    },
+    metadata: {
+      vulnerabilities: { info: 0, low: 1, moderate: 0, high: 0, critical: 0, total: 1 },
+    },
+  };
+  assert.deepEqual(evaluateAuditReport(report, lock).findings[0].affected, [
+    { path: "node_modules/pre", version: "0.1.0-beta.2" },
+  ]);
 });
 
 function contextAndPolicy() {
@@ -162,22 +196,23 @@ function contextAndPolicy() {
 
 test("exceptions bind the exact lock instances, chains and reviewed source tree", () => {
   const { context, policy } = contextAndPolicy();
-  const applied = applyAdvisoryPolicy(policy, [context], { today: "2026-12-04" });
-  assert.equal(applied[0].exceptions.length, 3);
+  const { results, violations } = evaluate(policy, context);
+  assert.deepEqual(violations, []);
+  assert.equal(results[0].exceptions.length, 3);
 
   const changedLock = copy(context);
   changedLock.lockDigest = "c".repeat(64);
-  rejects("stale lock digest", () => applyAdvisoryPolicy(policy, [changedLock], { today: "2026-12-04" }));
+  violates("stale lock digest", policy, changedLock);
 
   const changedTree = copy(context);
   changedTree.treePaths = context.treePaths;
   changedTree.sourceTreeDigest = "d".repeat(64);
-  rejects("stale source-tree digest", () => applyAdvisoryPolicy(policy, [changedTree], { today: "2026-12-04" }));
+  violates("stale source-tree digest", policy, changedTree);
 
   const changedFinding = copy(context);
   changedFinding.treePaths = context.treePaths;
   changedFinding.findings[0].chains[0][0].version = "9.9.9";
-  rejects("stale dependency chains", () => applyAdvisoryPolicy(policy, [changedFinding], { today: "2026-12-04" }));
+  violates("stale dependency chains", policy, changedFinding);
 });
 
 test("policy evaluation reports every unexcepted finding with actionable detail", () => {
@@ -208,27 +243,25 @@ test("expired, extra and stale-target exceptions fail closed", () => {
   const { context, policy } = contextAndPolicy();
   const expired = copy(policy);
   expired.exceptions[0].reviewBy = "2026-12-03";
-  rejects("expired", () => applyAdvisoryPolicy(expired, [context], { today: "2026-12-04" }));
+  rejects("expired", () => evaluate(expired, context));
 
   const stale = copy(policy);
   stale.exceptions[0].ref = "main@old";
-  rejects("stale target", () => applyAdvisoryPolicy(stale, [context], { today: "2026-12-04" }));
+  violates("stale target", stale, context);
 
   const clean = { ...context, findings: [] };
-  rejects("unreported advisory", () => applyAdvisoryPolicy(policy, [clean], { today: "2026-12-04" }));
+  violates("unreported advisory", policy, clean);
 });
 
 test("exception dates and source evidence are strict", () => {
   const { context, policy } = contextAndPolicy();
   const invalidDate = copy(policy);
   invalidDate.exceptions[0].reviewBy = "2099-02-30";
-  rejects("must be an ISO date", () => applyAdvisoryPolicy(invalidDate, [context], { today: "2026-12-04" }));
+  rejects("must be an ISO date", () => evaluate(invalidDate, context));
 
   const selfReferential = copy(policy);
   selfReferential.exceptions[0].evidencePaths = [context.excludedPath];
-  rejects("cannot use the excluded policy file as evidence", () =>
-    applyAdvisoryPolicy(selfReferential, [context], { today: "2026-12-04" }),
-  );
+  violates("cannot use the excluded policy file as evidence", selfReferential, context);
 });
 
 test("the source digest includes modes but excludes only the allowlist file", () => {

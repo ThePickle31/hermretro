@@ -231,12 +231,6 @@ export function evaluateAdvisoryPolicy(
   return { results, violations, unexcepted };
 }
 
-export function applyAdvisoryPolicy(policyValue, contexts, options) {
-  const evaluation = evaluateAdvisoryPolicy(policyValue, contexts, options);
-  if (evaluation.violations.length) refuse(evaluation.violations[0].message);
-  return evaluation.results;
-}
-
 export function digestBytes(value) {
   return createHash("sha256").update(value).digest("hex");
 }
