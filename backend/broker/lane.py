@@ -92,7 +92,7 @@ class Lane:
         self.last_write = 0.0
         self.recording_until = 0.0  # monotonic: a recording a call started may run and save until then
         self.pending_notice: str | None = None
-        # What the desktop panel shows. Memory only: it describes this worker's life, nothing more.
+        # What `activity` reports. Memory only: it describes this worker's life, nothing more.
         self.activity: collections.deque = collections.deque(maxlen=80)
         self.current_tool: str | None = None
         self.last_frame: dict | None = None

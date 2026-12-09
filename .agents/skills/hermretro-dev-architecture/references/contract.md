@@ -224,7 +224,7 @@ refused with `NAME_TAKEN`), so the page names it before any download. `claude_lo
 studio profile uses the Claude Subscription DirectSDK provider, then `{ provider, signed_in, via }` with `via` one of
 `token` (`CLAUDE_CODE_OAUTH_TOKEN` in its .env), `folder` (its `claude_config_dir`) or null (none: v0.0.13's Setup
 page offers `studio_claude_sign_in`). `signed_in` is Claude Code's own answer (`claude auth status`, asked at most
-once a minute per login). While it is false the Setup wizard keeps the profile step open.
+once a minute per login). While it is false v0.0.13's Setup wizard keeps the profile step open.
 
 ### `studio_claude_sign_in` — no params
 
@@ -232,7 +232,8 @@ Gives the studio profile a Claude login of its own: Claude Code's browser sign-i
 into `<studio profile>/claude`, then selects that folder as its `claude_config_dir`. Needed on macOS when the
 installing profile uses Claude Code's default login, whose Keychain entry a second profile cannot reach
 (`backend/setup/claude_login.py`). Waits up to ten minutes for the browser. Returns `{ ok, claude_login }` or
-`{ ok: false, code, error }` with `code` one of `NOT_CREATED`, `CLAUDE_NOT_FOUND`, `SIGN_IN_TIMEOUT`, `SIGN_IN_FAILED`.
+`{ ok: false, code, error }` with `code` one of `NOT_CREATED`, `CLAUDE_NOT_FOUND`, `SIGN_IN_TIMEOUT`, `SIGN_IN_FAILED`,
+`HERMES_COMMAND_FAILED`.
 
 ### `install` — params `{ action, admission?, run_id?, retire_legacy? }`
 
