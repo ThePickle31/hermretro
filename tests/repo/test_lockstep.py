@@ -25,7 +25,7 @@ import unittest
 from pathlib import Path
 
 from backend.features import FEATURES
-from backend.hermes import contracts, declare
+from backend.hermes import declare, tools as hermes_tools
 from backend.system import flags, paths
 from tests.backend.hermes.test_registration import Recorder, load_plugin, plugin_storage
 
@@ -141,7 +141,7 @@ class LockStep(unittest.TestCase):
         # Every entry, whatever its form: an unregistered one in the list must fail as much as a missing one.
         listed = manifest_list(manifest, "provides_tools")
         self.assertEqual(set(listed), self.tools, "plugin.yaml provides_tools")
-        engine = [schema["name"] for schema in contracts.hermes_schemas()]
+        engine = [tool.name for tool in hermes_tools.TOOLS()]
         # plugin-owned tools first, then the engine's in pinned order: the registration order Hermes sees.
         self.assertEqual(listed[-len(engine) :], engine, "plugin.yaml's tail is not the engine's pinned order")
         self.assertEqual(len(set(listed)), len(listed), "plugin.yaml names a tool twice")

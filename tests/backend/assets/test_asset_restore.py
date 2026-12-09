@@ -45,7 +45,6 @@ class AssetRestore(unittest.TestCase):
 
         with (
             mock.patch.object(Path, "open", read_only_lock),
-            mock.patch.object(assets_rpcs, "emit") as emit,
             mock.patch.object(assets_rpcs.logger, "exception"),
         ):
             live = self.asset(self.params)
@@ -60,7 +59,6 @@ class AssetRestore(unittest.TestCase):
             self.assertEqual(info["versions"], [])
             self.assertFalse(self.restore({**self.params, "version": old["versionId"]})["ok"])
         self.assertEqual(self.cover.read_bytes(), PNG_B)
-        emit.assert_not_called()
 
     def test_restore_reports_success_when_only_the_final_listing_fails(self):
         self.write(PNG_A, 1000)
@@ -74,12 +72,10 @@ class AssetRestore(unittest.TestCase):
 
         with (
             mock.patch.object(assets_versions, "_versions", side_effect=fail_listing),
-            mock.patch.object(assets_rpcs, "emit") as emit,
             mock.patch.object(assets_rpcs.logger, "exception"),
         ):
             restored = self.restore({**self.params, "version": selected})
         self.assertEqual(restored, {"ok": True, "path": str(self.cover), "versions": []})
-        emit.assert_called_once_with("assets.image_restored", path=str(self.cover))
 
     def test_preview_reconciles_an_interrupted_restore_at_the_cap(self):
         limit = documented_keep()
@@ -189,7 +185,6 @@ class AssetRestore(unittest.TestCase):
 
         with (
             mock.patch.object(assets_versions, "write_json_atomic", side_effect=OSError("restore record disk full")),
-            mock.patch.object(assets_rpcs, "emit") as emit,
             mock.patch.object(assets_rpcs.logger, "exception"),
         ):
             answer = self.restore({**self.params, "version": selected})
@@ -197,7 +192,6 @@ class AssetRestore(unittest.TestCase):
         self.assertIn("restore record disk full", answer["error"])
         self.assertEqual(self.cover.read_bytes(), PNG_B)
         self.assertEqual([item.name for item in folder.iterdir()], [f"{selected}.png"])
-        emit.assert_not_called()
 
     def test_restore_leaves_current_bytes_in_place_if_the_backup_cannot_be_written(self):
         self.write(PNG_A, 1000)
@@ -213,7 +207,6 @@ class AssetRestore(unittest.TestCase):
 
         with (
             mock.patch.object(os, "replace", side_effect=fail_backup),
-            mock.patch.object(assets_rpcs, "emit") as emit,
             mock.patch.object(assets_rpcs.logger, "exception"),
         ):
             answer = self.restore({**self.params, "version": old_id})
@@ -221,7 +214,6 @@ class AssetRestore(unittest.TestCase):
         self.assertIn("backup disk full", answer["error"])
         self.assertEqual(self.cover.read_bytes(), PNG_B)
         self.assertEqual([item.name for item in folder.iterdir()], [f"{old_id}.png"])
-        emit.assert_not_called()
 
     @mock.patch.object(assets_versions, "ASSET_KEEP_VERSIONS", 2)
     def test_failed_live_replacement_preserves_history_at_the_cap(self):
@@ -241,7 +233,6 @@ class AssetRestore(unittest.TestCase):
 
         with (
             mock.patch.object(os, "replace", side_effect=fail_live_replace),
-            mock.patch.object(assets_rpcs, "emit") as emit,
             mock.patch.object(assets_rpcs.logger, "exception"),
         ):
             answer = self.restore({**self.params, "version": selected})
@@ -249,7 +240,6 @@ class AssetRestore(unittest.TestCase):
         self.assertIn("live replacement failed", answer["error"])
         self.assertEqual(self.cover.read_bytes(), PNG_B)
         self.assertEqual({item.name: item.read_bytes() for item in folder.iterdir()}, history)
-        emit.assert_not_called()
 
     @mock.patch.object(assets_versions, "ASSET_KEEP_VERSIONS", 2)
     def test_capture_keeps_the_live_version_with_an_older_mtime(self):
@@ -305,16 +295,12 @@ class AssetRestore(unittest.TestCase):
         self.write(PNG_B, 2000)
         folder = assets_versions._versions_dir(self.cover, self.game)
 
-        with (
-            project_writer_lock(self.game),
-            mock.patch.object(assets_rpcs, "emit") as emit,
-        ):
+        with project_writer_lock(self.game):
             answer = self.restore({**self.params, "version": selected})
 
         self.assertEqual(answer.get("code"), "CONFLICT", answer)
         self.assertEqual(self.cover.read_bytes(), PNG_B)
         self.assertEqual([item.name for item in folder.iterdir()], [f"{selected}.png"])
-        emit.assert_not_called()
 
     def test_restore_detects_external_edits_after_writing_the_backup(self):
         original_mtime = 2000 * 10**9
@@ -345,14 +331,7 @@ class AssetRestore(unittest.TestCase):
                     edit()
                     external.update(data=self.cover.read_bytes(), stat=self.cover.stat())
 
-                with (
-                    mock.patch.object(
-                        assets_versions,
-                        "write_json_atomic",
-                        side_effect=edit_after_backup,
-                    ),
-                    mock.patch.object(assets_rpcs, "emit") as emit,
-                ):
+                with mock.patch.object(assets_versions, "write_json_atomic", side_effect=edit_after_backup):
                     answer = self.restore({**self.params, "version": selected})
 
                 self.assertEqual(answer.get("code"), "CONFLICT", answer)
@@ -365,7 +344,6 @@ class AssetRestore(unittest.TestCase):
                 )
                 self.assertEqual({item.name: item.read_bytes() for item in folder.iterdir()}, history)
                 self.assertEqual(list(self.cover.parent.glob(f".{self.cover.name}.*.restore")), [])
-                emit.assert_not_called()
 
     def test_restore_at_the_cap_keeps_the_selected_version_and_what_it_replaced(self):
         limit = documented_keep()

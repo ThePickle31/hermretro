@@ -163,7 +163,6 @@ class RemoveDownloads(unittest.TestCase):
             mock.patch.object(paths, "runtime_dir", return_value=run),
             mock.patch.object(connected, "request", side_effect=error),
             mock.patch.object(broker_stop, "broker_lock") as lock,
-            mock.patch.object(setup_rpcs, "emit") as emit,
         ):
             for result in ((None, error), (connected, None)):
                 with mock.patch.object(hermes_host, "try_connect", return_value=result):
@@ -171,7 +170,6 @@ class RemoveDownloads(unittest.TestCase):
                 self.assertEqual((answer["ok"], answer["code"]), (False, "UNAVAILABLE"))
                 self.assertTrue((self.cache / "toolchain" / "bin" / "gbdk").is_file())
         lock.assert_not_called()
-        emit.assert_not_called()
 
     def test_malformed_shutdown_leaves_the_tools_in_place(self):
         run = self.home / "run"

@@ -259,7 +259,7 @@ test('pages read only shell fields the real shell provides, and pageShell() matc
   const storage = { page: 'games', setup: { onboarded: true, onboardStarted: true } }
   const real = { storage: { get: (key, fallback) => storage[key] ?? fallback, set: (key, value) => { storage[key] = value } }, os: {} }
 
-  scenario.status = answered({ ok: true, via_profile: 'hermretro', hardware_enabled: false, project: null, plugin: { version: '9' }, node: { ok: true }, engine: { present: true, verified: true },
+  scenario.status = answered({ ok: true, via_profile: 'hermretro', hardware_enabled: false, plugin: { version: '9' }, node: { ok: true }, engine: { present: true, verified: true },
     profile: { name: 'hermretro', is_studio: true, studio: { name: 'hermretro', exists: true, installed: true, ours: true } }, deps: { device_cli: { state: 'installed', version: '1.2.1' } } })
   scenario.doctor = answered({ ok: true, missing_required: [], components: [] })
   scenario.games = answered({ games: [game], device: { hardwareEnabled: false } })

@@ -277,16 +277,6 @@ def _cover(root: Path, strict: bool) -> dict | None:
     return cover
 
 
-def cover_problem(root: Path, strict: bool = True) -> str | None:
-    """What is wrong with the project's cover by the rules ``status`` uses (``strict``, the default, is
-    chromatic_present_game's: a cover copied unchanged from ``assets/`` is refused too), as the text ``status``
-    lists in ``problems``; None for a usable cover. A project without ``cover.png`` gets a sentence saying so."""
-    cover = _cover(Path(root), strict)
-    if cover is None:
-        return f"There is no {COVER_FILE} yet; draw one and set it with chromatic_game_info."
-    return None if cover["ok"] else cover["problem"]
-
-
 @lru_cache(maxsize=1024)
 def _cached_cover_result(path: Path, revision: tuple) -> dict:
     if revision[-1] > MAX_COVER_BYTES:

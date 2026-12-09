@@ -278,19 +278,6 @@ class AssetVersions(unittest.TestCase):
         self.assertFalse(assets_rpcs.rpc_assets(None)({"root": str(self.outside)})["ok"])  # not a library game
         self.assertFalse(assets_rpcs.rpc_assets(None)({})["ok"])
 
-    def test_older_versions_counts_the_kept_versions_but_not_the_current_one(self):
-        self.assertEqual(assets_versions.older_versions(self.cover.resolve(), self.game.resolve()), 0)  # no file yet
-        self.write(PNG_A, 1000)
-        self.shown()
-        self.assertEqual(
-            assets_versions.older_versions(self.cover.resolve(), self.game.resolve()), 0
-        )  # only the current one
-        self.write(PNG_B, 2000)
-        self.shown()
-        self.write(PNG_A, 3000)
-        self.shown()
-        self.assertEqual(assets_versions.older_versions(self.cover.resolve(), self.game.resolve()), 2)
-
     def test_a_folder_that_becomes_a_game_starts_with_none_of_the_outer_games_versions(self):
         pond = self.game / "pond"
         (pond / "assets").mkdir(parents=True)

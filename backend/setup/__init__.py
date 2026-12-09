@@ -15,7 +15,6 @@ from .first_run_store import (
     needs_repair as first_run_needs_repair,
     save as save_first_run,
 )
-from .trees import folder_bytes
 from .seed import seed_toolchain_cache
 from .recovery import (
     activity_mark,
@@ -43,7 +42,6 @@ __all__ = [
     "download_bytes",
     "explain",
     "foreign_lock_hint",
-    "folder_bytes",
     "free_space",
     "hold_copy",
     "install_progress",
@@ -59,7 +57,4 @@ __all__ = [
     "write_journal",
 ]
 
-EVENTS = {
-    "setup.tools_removed": "Setup removed the downloaded tools; root=<the emptied download folder, str>",
-    "setup.studio_profile_ready": "The hermretro studio profile was finished; profile=<the profile name, str>",
-}
+EVENTS: dict[str, str] = {}

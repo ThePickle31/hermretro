@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.hermes import contracts
+from backend.hermes import tools as hermes_tools
 from backend.hermes import workflow
 from backend.hermes import host as hermes_host
 from backend.assets import versions as host_assets
@@ -318,7 +318,7 @@ class BuildReport(unittest.TestCase):
     def test_schema_is_plugin_owned_and_strict(self):
         schema = report_tools.BUILD_REPORT_TOOL
         self.assertEqual(schema["name"], "chromatic_build_report")
-        self.assertNotIn("chromatic_build_report", {s["name"] for s in contracts.hermes_schemas()})
+        self.assertNotIn("chromatic_build_report", {tool.name for tool in hermes_tools.TOOLS()})
         parameters = schema["parameters"]
         self.assertFalse(parameters["additionalProperties"])
         self.assertEqual(parameters["required"], ["title", "summary"])

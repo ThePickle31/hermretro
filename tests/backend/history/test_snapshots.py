@@ -16,7 +16,6 @@ from backend.assets import versions as host_assets
 from backend.history import snapshots
 from backend.history import hooks as history_hooks
 from tests.support import make_project
-from backend.system import events
 from backend.history import rpcs as history_rpcs
 from tests.support import FakeBrokerClient, isolated_home, make_library_game, registered_hook
 
@@ -277,15 +276,6 @@ class BuildHistoryHost(unittest.TestCase):
         self.assertEqual(len(builds), 1)
         self.assertEqual(builds[0]["reason"], "build")
         self.assertEqual(builds[0]["builds"], [int(builds[0]["id"])])
-
-    def test_a_kept_build_announces_history_build_kept_once(self):
-        heard = []
-        listener = events.on("history.build_kept")(lambda **payload: heard.append(payload))
-        self.addCleanup(events._listeners["history.build_kept"].remove, listener)
-        self.hook(result=json.dumps({"structuredContent": {"success": False}}))
-        self.assertEqual(heard, [])
-        self.hook()
-        self.assertEqual(heard, [{"game": self.game, "root": self.root}])
 
     def test_the_project_comes_from_the_chat_when_the_result_does_not_name_it(self):
         bare = json.dumps({"structuredContent": {"success": True}})

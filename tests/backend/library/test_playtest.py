@@ -15,7 +15,7 @@ from tests.backend.library.playtest_fakes import (
 class Binding(PlaytestCase):
     def test_a_check_binds_to_a_recording_in_the_project(self):
         folder = self.recording()
-        binding, problems = self.bind("t1", SESSION, to_action_index=6)
+        binding, problems = self.bind("t1", SESSION, toActionIndex=6)
         self.assertEqual(problems, [])
         self.assertEqual(binding["id"], "T1")
         self.assertEqual(binding["recording"], "artifacts/playtests/session-1")
@@ -41,8 +41,8 @@ class Binding(PlaytestCase):
         for check, recording, options, problem in (
             ("T9", "artifacts/playtests/session-1", {}, "check must be an open check"),
             ("T1", "artifacts/playtests/missing", {}, "recording: artifacts/playtests/missing is no recording"),
-            ("T1", "artifacts/playtests/session-1", {"branch_id": "branch-0002"}, "branchId must be one of"),
-            ("T1", "artifacts/playtests/session-1", {"to_action_index": -1}, "toActionIndex must be"),
+            ("T1", "artifacts/playtests/session-1", {"branchId": "branch-0002"}, "branchId must be one of"),
+            ("T1", "artifacts/playtests/session-1", {"toActionIndex": -1}, "toActionIndex must be"),
             ("T1", "artifacts/playtests/live", {}, "still being made"),
             ("T1", "artifacts/playtests/session-1", {"expect": {"frames": "ignore"}}, "expect checks nothing"),
             ("T1", "artifacts/playtests/session-1", {"expect": {"scene": ""}}, "expect.scene must be"),
@@ -62,7 +62,7 @@ class Binding(PlaytestCase):
         live = {"sessionId": SESSION, "status": "recording", "branchId": "branch-0002"}
         live["branches"] = [{"branchId": "branch-0001"}, {"branchId": "branch-0002", "checkpointId": "c"}]
         engine = FakeEngine(emulator_recording=[answer(live)])
-        binding, problems = self.bind("T1", "artifacts/playtests/live", engine, to_action_index=4)
+        binding, problems = self.bind("T1", "artifacts/playtests/live", engine, toActionIndex=4)
         self.assertEqual(problems, [])
         self.assertEqual(binding["branchId"], "branch-0002")
         self.assertEqual(
@@ -79,7 +79,7 @@ class Binding(PlaytestCase):
             ({"ok": False, "denied": {"code": "LEASE_REQUIRED", "message": "not here"}}, "not here"),
         ):
             engine = FakeEngine(emulator_recording=[response])
-            binding, problems = self.bind("T2", "artifacts/playtests/live", engine, to_action_index=4)
+            binding, problems = self.bind("T2", "artifacts/playtests/live", engine, toActionIndex=4)
             self.assertIsNone(binding)
             self.assertIn(problem, " ".join(problems))
         self.assertEqual(list(playtest.read(self.root)["bindings"]), ["T1"])
@@ -125,7 +125,7 @@ class Binding(PlaytestCase):
             ("stopped", {}, "ended with outcome none"),
             ("live", {}, "is still recording"),
             ("restored", {}, "restored a checkpoint"),
-            ("passed", {"to_action_index": 3}, "F1 replays the whole run"),
+            ("passed", {"toActionIndex": 3}, "F1 replays the whole run"),
         ):
             binding, problems = self.bind("F1", f"artifacts/playtests/{name}", **options)
             self.assertIsNone(binding, name)
@@ -151,7 +151,7 @@ class Results(PlaytestCase):
         self.run_t1()
         self.assertEqual(self.kept(), {"T1": "passed"})
         self.assertEqual(self.kept("0" * 64), {})
-        self.bind(to_action_index=3)  # bound again: the result was for the binding before
+        self.bind(toActionIndex=3)  # bound again: the result was for the binding before
         self.assertEqual(self.kept(), {})
         self.run_t1()
         self.assertTrue(playtest.unbind(self.root, "T1"))
@@ -193,7 +193,7 @@ class Results(PlaytestCase):
         self.bind("T2")
 
         def rebind_meanwhile(_arguments):
-            self.bind("T2", to_action_index=2)
+            self.bind("T2", toActionIndex=2)
             return replayed()
 
         result = self.play(FakeEngine(emulator_replay=[replayed(), rebind_meanwhile]))

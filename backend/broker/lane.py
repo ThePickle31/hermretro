@@ -92,13 +92,12 @@ class Lane:
         self.last_write = 0.0
         self.recording_until = 0.0  # monotonic: a recording a call started may run and save until then
         self.pending_notice: str | None = None
-        # What the desktop panel shows. Memory only: it describes this worker's life, nothing more.
+        # What `activity` reports. Memory only: it describes this worker's life, nothing more.
         self.activity: collections.deque = collections.deque(maxlen=80)
         self.current_tool: str | None = None
         self.last_frame: dict | None = None
         self.last_build: dict | None = None
         self.preview_url: str | None = None
-        self.last_activity = 0.0
         # Told about every finished call (the broker records the game library through it).
         self.observer: Callable[..., None] | None = None
 
@@ -143,7 +142,6 @@ class Lane:
             )
             entry["error"] = str(message)[:240]
         self.activity.append(entry)
-        self.last_activity = now
         images = [b for b in result.get("content") or [] if b.get("type") == "image" and b.get("data")]
         if images:
             # A scaled contact sheet can be too large to keep: the frame moves on without a picture rather than

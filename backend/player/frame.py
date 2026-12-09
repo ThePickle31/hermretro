@@ -159,7 +159,7 @@ def bundled_player() -> Path:
 
 
 def shell_build(root: Path) -> dict:
-    """``game_build`` for a game the shell plays: the bundled player and the game's ROM (``library.shell_rom``)."""
+    """``game_build`` for a game the shell plays: the bundled player and the game's ROM (``library.verified``)."""
     web = demo_web_dir()
     _shell_player(web)
     found = library.verified(root)

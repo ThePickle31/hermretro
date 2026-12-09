@@ -114,12 +114,9 @@ async function callDiscoveredBackend(owner, discovery, current, method, params, 
   }
 }
 
-async function fetchStatus(owner, discovery, current, sessionId) {
-  // `chat` only picks which conversation's project to report. It is deliberately not sent as
-  // `session_id`: the gateway treats that as a session to authorize and rejects the whole call
-  // (not_found) for a chat that has no live session yet, such as a new draft.
+async function fetchStatus(owner, discovery, current) {
   const { data, profile, target, stillPresent, revision } = await callDiscoveredBackend(
-    owner, discovery, current, RPC_STATUS, sessionId ? { chat: sessionId } : {}
+    owner, discovery, current, RPC_STATUS, {}
   )
   if (!current()) return null
 
@@ -205,7 +202,7 @@ function cancelQuery({ client, queryKey, signal }) {
   if (!signal.aborted) void client.cancelQueries({ queryKey, exact: true })
 }
 
-async function fetchStatusForQuery(query, sessionId, profile, connectionId) {
+async function fetchStatusForQuery(query, profile, connectionId) {
   const owner = routingVisit()
   if (owner.profile !== profile || owner.connectionId !== connectionId) {
     cancelQuery(query) // A host refetch can run an outgoing observer before React updates its key.
@@ -220,7 +217,7 @@ async function fetchStatusForQuery(query, sessionId, profile, connectionId) {
   const current = () => currentRouting() === discovery &&
     (!request || (cached.promise === request && cached.state.fetchStatus === 'fetching'))
   while (current()) {
-    const status = await fetchStatus(owner, discovery, current, sessionId)
+    const status = await fetchStatus(owner, discovery, current)
     if (!current() || !status) return null
     // A deleted transport no longer owns this result. Let callers sharing the key await the next backend.
     if (status.stillPresent()) {
@@ -292,7 +289,7 @@ export function useBackend({ fast, pollDoctor, enabled = true }) {
 
   const status = useQuery({
     queryKey: [...STATUS_QUERY, sessionId ?? null, profile, connectionId],
-    queryFn: query => fetchStatusForQuery(query, sessionId, profile, connectionId),
+    queryFn: query => fetchStatusForQuery(query, profile, connectionId),
     enabled: enabled && connected,
     // Cheap and passive. Poll quickly during setup so a finished step is noticed at once.
     refetchInterval: fast ? 4_000 : 30_000,

@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.hermes import contracts
+from backend.hermes import tools as hermes_tools
 from backend.library import games
 from backend.hermes import host as hermes_host
 from backend.system import paths
@@ -261,7 +261,7 @@ class GamesRpc(unittest.TestCase):
         )
         answer = library_rpcs.rpc_games(self.ctx)({})
         self.assertTrue(answer["ok"])
-        self.assertEqual(answer["device"], {"hardwareEnabled": True, "skipped": False})
+        self.assertEqual(answer["device"], {"hardwareEnabled": True})
         [game] = answer["games"]
         self.assertEqual(
             set(game) - {"chat"},
@@ -349,7 +349,7 @@ class GamesRpc(unittest.TestCase):
                 conversation_id="conv",
                 session_id="s1",
             )
-            schema = next(s for s in contracts.hermes_schemas() if s["name"] == "chromatic_project_create")
+            schema = next(tool.schema for tool in hermes_tools.TOOLS() if tool.name == "chromatic_project_create")
         self.assertTrue(folder.is_dir(), "the games folder is created for the engine")
         self.assertEqual(
             [args["destinationPath"] for _owner, _tool, args in client.calls],
@@ -554,7 +554,7 @@ class GamesRpc(unittest.TestCase):
     def test_the_present_tool_is_plugin_owned_not_an_engine_tool(self):
         from backend.hermes import contracts
 
-        names = {schema["name"] for schema in contracts.hermes_schemas()}
+        names = {tool.name for tool in hermes_tools.TOOLS()}
         self.assertNotIn("chromatic_present_game", names)
         self.assertNotIn("present_game", {tool["name"] for tool in contracts.pinned_tools()})
         schema = library_tools.PRESENT_TOOL

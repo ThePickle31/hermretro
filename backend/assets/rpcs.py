@@ -11,7 +11,6 @@ from pathlib import Path
 from ..hermes import host
 from ..hermes.declare import rpc
 from ..library import cover_path
-from ..system.events import emit
 from .project_files import project_images
 from .sprites import (
     _ASSET_INFO_SCENES,
@@ -261,7 +260,6 @@ def rpc_asset_restore(ctx):
             versions = _restore_version(real, root, wanted)
             if versions is None:
                 return {"ok": False, "code": "MISSING", "error": "That version is no longer kept."}
-            emit("assets.image_restored", path=str(real))
             return {"ok": True, "path": str(real), "versions": versions}
         except RestoreConflict as error:
             return {"ok": False, "code": "CONFLICT", "error": str(error)}

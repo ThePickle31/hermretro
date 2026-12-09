@@ -44,8 +44,6 @@ MAX_BATCHES = 200
 MAX_SLUG = 60
 MAX_EVENT_BYTES = 2_000
 RUN_FOLDER = re.compile(r"\d\d-[a-z0-9-]{1,60}")
-BATCH_STATES = ("running", "finished", "stopped", "interrupted")
-RUN_STATES = ("waiting", "running", "finished", "incomplete", "failed", "stopped", "not_run", "interrupted")
 ENDED = ("finished", "incomplete", "failed", "stopped", "not_run", "interrupted")
 _FOLDER_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 

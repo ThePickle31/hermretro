@@ -86,7 +86,7 @@ class ControlMixin(InstallMixin):
                     engine.close()
             return {"ok": True, "result": result}
         if op == "activity":
-            # What the desktop panel draws for one chat. Memory only: no engine call, no worker start.
+            # One chat's lane, for the player and for diagnostics. Memory only: no engine call, no worker start.
             lane, matched = self.view_lane(request.get("profile"), request.get("ids"))
             if lane is None:
                 return {"ok": True, "lane": None, "matched": None}

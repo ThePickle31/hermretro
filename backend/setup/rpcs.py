@@ -1,12 +1,10 @@
-"""The Setup page's RPCs: status, doctor, activity, studio_profile, install, remove_tools, releases, and the factory
-reset's reset_plan and reset (reset_rpcs.py). Declared with
+"""The Setup page's RPCs: status, doctor, studio_profile, install, remove_tools, releases, and the factory reset's
+reset_plan and reset (reset_rpcs.py). Declared with
 @rpc; registered in this order (backend/hermes/declare.py)."""
 
 from __future__ import annotations
 
-import math
 import time
-from pathlib import Path
 
 from ..broker import (
     BrokerNotRunning,
@@ -18,7 +16,6 @@ from ..broker import (
 from ..hermes import host
 from ..hermes.declare import rpc
 from ..system import flags, host as host_os, paths
-from ..system.events import emit
 from . import (
     claude_login,
     downloads,
@@ -81,7 +78,7 @@ def rpc_first_run(ctx):
 
 @rpc("status")
 def rpc_status(ctx):
-    def status(params, *, session_id=None, **_kwargs):
+    def status(params, **_kwargs):
         try:
             node = paths.find_node()
             answer = {
@@ -109,8 +106,6 @@ def rpc_status(ctx):
                 "hardware_enabled": bool(ctx.get_config("hardware_enabled", False)),
                 # The feature flags that are on (page/app/flags.js): the page shows what they hide.
                 "flags": flags.enabled(ctx.get_config),
-                "broker": {"running": False},
-                "project": None,
                 "profile": studio_profile.describe(host._data_dir().parents[1]),
                 # The files changed since it loaded them, or it loaded them across a change to the engine.
                 "restart_needed": paths.code_fingerprint() != LOADED_FINGERPRINT
@@ -120,29 +115,6 @@ def rpc_status(ctx):
             # caller that only reads (`sync: false`, the benchmark's check) writes nothing.
             if (params or {}).get("sync", True) is not False:
                 studio_providers.sync_soon(host._data_dir().parents[1])
-            client, error = host.try_connect(paths.runtime_dir())  # never starts the broker
-            if client is None:
-                if error is not None and not isinstance(error, BrokerNotRunning):
-                    answer["broker"]["running"] = None
-            else:
-                with client:
-                    answer["broker"]["running"] = True
-                    # The page names the focused chat as "chat": a "session_id" parameter would make the
-                    # gateway authorize it as a live session and fail the call for a draft chat.
-                    wanted = (params or {}).get("chat") or session_id or (params or {}).get("session_id")
-                    try:
-                        lane = client.request(
-                            {"op": "lane_status", "profile": host._profile_identity(), "session_id": wanted}
-                        ).get("lane")
-                    except (BrokerUnavailable, ValueError):
-                        lane = None
-                    if lane and lane.get("selected_root"):
-                        answer["project"] = {
-                            "root": lane["selected_root"],
-                            "name": Path(lane["selected_root"]).name,
-                            "emulator_active": bool(lane.get("emulator_active")),
-                            "writer": bool(lane.get("writer")),
-                        }
             return answer
         except Exception as error:
             logger.exception("hermretro status failed")
@@ -200,55 +172,13 @@ def rpc_doctor(ctx, *, first_run=False):
     return doctor
 
 
-@rpc("activity")
-def rpc_activity(ctx):
-    """Live development view for one chat: project, last build, the latest emulator frame and a
-    short log. Read from the broker's memory; never starts the broker or a worker."""
-
-    def activity(params, *, session_id=None, **_kwargs):
-        try:
-            params = params or {}
-            ids = [value for value in (params.get("chat"), params.get("stored"), session_id) if value]
-            client, error = host.try_connect(paths.runtime_dir())
-            if client is None:
-                if error is not None and not isinstance(error, BrokerNotRunning):
-                    return {"ok": False, "error": str(error)}
-                return {"ok": True, "lane": None, "matched": None, "running": False}
-            with client:
-                answer = client.request(
-                    {"op": "activity", "profile": host._profile_identity(), "ids": ids, "limit": params.get("limit")}
-                )
-            if not answer.get("ok"):
-                return {"ok": False, "error": (answer.get("denied") or {}).get("message") or answer.get("error")}
-            frame = answer.get("frame")
-            if frame:
-                answer["frame"] = {
-                    "t": frame["t"],
-                    "tool": frame["tool"],
-                    "frame": frame.get("frame"),
-                    "src": f"data:{frame['mimeType']};base64,{frame['data']}" if frame.get("data") else None,
-                }
-            answer["running"] = True
-            return answer
-        except BrokerUnavailable as error:
-            return {"ok": False, "error": str(error)}
-        except Exception as error:
-            logger.exception("hermretro activity failed")
-            return {"ok": False, "error": f"{type(error).__name__}: {error}"}
-
-    return activity
-
-
 @rpc("studio_profile")
 def rpc_studio_profile(ctx):
     """Create or repair the dedicated studio profile."""
 
     def finish(params, **_kwargs):
         try:
-            finished = studio_profile.finish(host._data_dir().parents[1], create=(params or {}).get("create") is True)
-            if finished.get("ok"):
-                emit("setup.studio_profile_ready", profile=finished.get("profile"))
-            return finished
+            return studio_profile.finish(host._data_dir().parents[1], create=(params or {}).get("create") is True)
         except studio_profile.StudioProfileError as error:
             return {"ok": False, "code": error.code, "error": str(error)}
         except Exception as error:
@@ -288,17 +218,11 @@ _LEGACY_BUSY = "The previous version of hermretro is still running games. Finish
 _UNNAMED_INSTALL_BROKER = "2013a14d51f86e69d64a840a"
 
 
-def _numeric_deadline(value) -> bool:
-    return type(value) in (int, float) and 0 < value < math.inf
-
-
 def _admission_pending(admission, boot_id: str | None, now: float) -> bool:
-    if isinstance(admission, dict):
-        if boot_id is not None and admission.get("boot_id") != boot_id:
-            return False
-        admission = admission.get("deadline")
-    # A numeric grant saved by an older Desktop can still have a request in flight on this boot.
-    return _numeric_deadline(admission) and now < admission <= now + _START_WINDOW
+    if not isinstance(admission, dict) or (boot_id is not None and admission.get("boot_id") != boot_id):
+        return False
+    deadline = admission.get("deadline")
+    return type(deadline) in (int, float) and now < deadline <= now + _START_WINDOW
 
 
 def _install_connect(*, retire_legacy: bool):
@@ -348,7 +272,7 @@ def rpc_install(ctx):
                 if boot_id is None:
                     raise BrokerUnavailable("The gateway's boot identity could not be read.")
                 return {"ok": True, "admission": {"boot_id": boot_id, "deadline": time.monotonic() + _START_WINDOW}}
-            starting = action in ("start", "start_fenced", "start_admitted")
+            starting = action in ("start", "start_admitted")
             admission = params.get("admission")
             boot_id = host_os.boot_id() if isinstance(admission, dict) else None
             # Sample before reading status, so an idle snapshot cannot predate admission expiry.
@@ -358,7 +282,6 @@ def rpc_install(ctx):
                 if action == "status" and admission is not None and not _admission_pending(admission, boot_id, now)
                 else {}
             )
-            expires_at = params.get("expires_at") if action == "start_fenced" else None
             root = paths.setup_root()
             answer = {
                 "ok": True,
@@ -369,23 +292,20 @@ def rpc_install(ctx):
             if starting:
                 if action == "start_admitted":
                     answer["admission"] = admission
-                    valid = boot_id is not None and _admission_pending(admission, boot_id, time.monotonic())
-                else:
-                    valid = action == "start" or (_numeric_deadline(expires_at) and expires_at > time.time() * 1000)
-                if not valid:
-                    return {
-                        **answer,
-                        "ok": False,
-                        "code": "START_EXPIRED",
-                        "error": _START_EXPIRED,
-                    }
+                    if boot_id is None or not _admission_pending(admission, boot_id, time.monotonic()):
+                        return {
+                            **answer,
+                            "ok": False,
+                            "code": "START_EXPIRED",
+                            "error": _START_EXPIRED,
+                        }
                 deadline = admission["deadline"] if action == "start_admitted" else None
                 broker = host.ensure_broker(deadline=deadline) if deadline is not None else host.ensure_broker()
                 with broker as client:
                     if deadline is not None:
                         reply = client.request({"op": "install_start", "admit_until": deadline})
                     else:
-                        expires_at = min(expires_at or math.inf, (time.time() + client.control_timeout) * 1000)
+                        expires_at = (time.time() + client.control_timeout) * 1000
                         answer["start_expires_at"] = expires_at
                         reply = client.request({"op": "install_start", "admit_before": expires_at})
             elif action in ("status", "cancel"):
@@ -491,10 +411,7 @@ def rpc_remove_tools(ctx):
             with broker_stopped() as refused:
                 if refused:
                     return refused
-                removed = downloads.remove_downloads()
-            if removed.get("ok"):
-                emit("setup.tools_removed", root=removed.get("root"))
-            return removed
+                return downloads.remove_downloads()
         except provision.ProvisionError as error:
             return {"ok": False, "code": error.code, "error": str(error)}
         except BrokerUnavailable as error:

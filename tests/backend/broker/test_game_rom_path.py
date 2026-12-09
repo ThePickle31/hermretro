@@ -11,7 +11,7 @@ from unittest import mock
 
 from backend.broker.broker import Lane, game_rom_arguments
 from backend.broker.lane import Denied
-from backend.hermes import contracts
+from backend.hermes import tools as hermes_tools
 from backend.library import games
 from tests.backend.broker.bare import EngineStub, bare_broker
 from tests.support import isolated_home, make_project
@@ -108,5 +108,5 @@ class GameRomPath(unittest.TestCase):
         self.assertEqual(len(engine.calls), 2, "a refused build never reaches the engine")
 
     def test_the_tool_description_tells_the_agent(self):
-        [schema] = [tool for tool in contracts.hermes_schemas() if tool["name"] == "chromatic_rom_build"]
+        [schema] = [tool.schema for tool in hermes_tools.TOOLS() if tool.name == "chromatic_rom_build"]
         self.assertIn("build/game.gbc", schema["parameters"]["properties"]["outputPath"]["description"])

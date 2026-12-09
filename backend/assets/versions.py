@@ -532,13 +532,3 @@ def _available_versions(real: Path, folder: Path) -> list[dict]:
     except OSError:
         logger.debug("hermretro could not list image history", exc_info=True)
         return []
-
-
-def older_versions(real: Path, root: Path) -> int:
-    """How many kept versions of a game image (shown from ``root``) are older than the file as it is now (the current
-    one is not counted); 0 when none are kept or the file cannot be read."""
-    try:
-        with _version_lock(real):
-            return sum(1 for version in _versions(real, _versions_dir(real, root)) if not version["current"])
-    except OSError:
-        return 0

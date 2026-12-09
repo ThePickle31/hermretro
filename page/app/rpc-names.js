@@ -4,7 +4,6 @@ import { ID } from './ids.js'
 
 /** Every page RPC the backend declares: its name -> the method the page calls (`plugin.hermretro.<name>`). */
 export const RPC_NAMES = Object.freeze({
-  activity: `plugin.${ID}.activity`,
   asset: `plugin.${ID}.asset`,
   asset_info: `plugin.${ID}.asset_info`,
   asset_restore: `plugin.${ID}.asset_restore`,
@@ -59,7 +58,6 @@ export const RPC_NAMES = Object.freeze({
   studio_profile: `plugin.${ID}.studio_profile`,
 })
 
-export const RPC_ACTIVITY = RPC_NAMES.activity // backend/setup/rpcs.py
 export const RPC_ASSET = RPC_NAMES.asset // backend/assets/rpcs.py
 export const RPC_ASSET_INFO = RPC_NAMES.asset_info // backend/assets/rpcs.py
 export const RPC_ASSET_RESTORE = RPC_NAMES.asset_restore // backend/assets/rpcs.py

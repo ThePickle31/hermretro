@@ -62,13 +62,8 @@ Declared by the owning feature in its front door (`EVENTS`), emitted only by it,
 | Event | Payload | Emitted when | Heard by |
 |---|---|---|---|
 | `library.build_reported` | `game` (library id, str; `null` without a project), `assets` (absolute image paths, list of str) | `chromatic_build_report` accepted a build card | assets (keeps the shown images) |
-| `library.game_presented` | `game` (library id, str), `root` (project folder, str) | `chromatic_present_game` showed a game | — |
 | `library.game_deleted` | `id` (library id, str), `root` (its folder, str), `part` (`everything` or `source`, str) | Delete removed a game, or a downloaded game's source (`backend/library/deletion.py`) | history (removes the game's snapshots), assets (fences its images' kept versions) |
 | `library.game_moved` | `old`, `new` (library ids, str), `old_root`, `new_root` (folders, str), `identity` (the game id it had, str or None) | an installed game's update kept the user's edited copy as a game of its own in a new folder (`keep_both`); told again the other way, the copy moved back, when a listener failed | history (moves the game's snapshots, labelled the remix's), assets (moves its images' kept versions, never a fenced folder's) |
-| `setup.tools_removed` | `root` (the emptied download folder, str) | `remove_tools`, or the factory reset's `reset` (`toolchain`), emptied the download folder | — |
-| `setup.studio_profile_ready` | `profile` (profile name, str) | `studio_profile` finished the profile | — |
-| `assets.image_restored` | `path` (the image's absolute path, str) | `asset_restore` put a kept version back | — |
-| `history.build_kept` | `game` (library id, str), `root` (the real project folder, `pathlib.Path`) | a successful build was kept as a snapshot | — |
 - Tool names: every engine tool `X` in `engine/contract/tools.json` is exposed as `chromatic_X`
   (`project_select` → `chromatic_project_select`, `flash` → `chromatic_flash`), but those in
   `contracts.ENGINE_ONLY` (`emulator_smoke`, which only answers that goal checks were removed: a gateway of the
@@ -133,7 +128,7 @@ For `SIGN_IN_REQUIRED`, offer `provider_sign_in` with the same confirmation and 
 A successful browser reply completes the import. Root-shared OAuth remains under Hermes ownership.
 A private Codex grant cannot be imported independently of its owner.
 
-### `status` — params `{ chat?: string, sync?: boolean }`
+### `status` — params `{ sync?: boolean }`
 
 ```json
 {
@@ -145,22 +140,18 @@ A private Codex grant cannot be imported independently of its owner.
   "node": { "found": true, "version": "26.13.0", "required": "22" },
   "engine": { "present": true, "version": "2.0.0", "verified": true, "detail": "" },
   "hardware_enabled": false,
-  "flags": [],
-  "broker": { "running": true },
-  "project": null
+  "flags": []
 }
 ```
 
 `flags` names the feature flags that are on, sorted (`backend/system/flags.py`; `page/app/flags.js` lists them).
-`project` is `null` or `{ "root": "/abs/path", "name": "folder", "emulator_active": false, "writer": true }`
-for the conversation named by `chat` (the focused chat's id). When the handshake cannot be confirmed,
-`broker.running` is `null`. `plugin.installed_in` names the profile Hermes installed
-this copy into (the studio profile only links it), where the page runs Hermes's `plugins.manage update`; it is
-`{ "profile": null, "linked": true }` for a checkout linked in from elsewhere, which Hermes does not update.
+`plugin.installed_in` names the profile Hermes installed this copy into (the studio profile only links it), where the
+page runs Hermes's `plugins.manage update`; it is `{ "profile": null, "linked": true }` for a checkout linked in from
+elsewhere, which Hermes does not update.
 `plugin.root` is the folder the running code was loaded from and `restart_needed` says its files changed since:
 together, whether the gateway runs what a profile loads now (`python tools/dev bench run` checks both).
 Each call also brings the studio profile's providers up to date in the background; `sync: false` skips that, so
-the call only reads. `chat` is not called `session_id` on purpose: the gateway authorizes that name as a live session and rejects the call (`not_found`) for a draft chat. It never starts a worker.
+the call only reads. It never starts the broker or a worker.
 
 ### `doctor` — params `{ probe?: boolean }`
 
@@ -231,9 +222,9 @@ answer (`shared: true`) or its error. `status` reports `profile: { name, is_stud
 installed, ours, conflict, claude_login } }`; `conflict` is a `hermretro` profile someone else made (finishing it is
 refused with `NAME_TAKEN`), so the page names it before any download. `claude_login` is null unless the finished
 studio profile uses the Claude Subscription DirectSDK provider, then `{ provider, signed_in, via }` with `via` one of
-`token` (`CLAUDE_CODE_OAUTH_TOKEN` in its .env), `folder` (its `claude_config_dir`) or null (none: the page offers
-`studio_claude_sign_in`). `signed_in` is Claude Code's own answer (`claude auth status`, asked at most once a minute
-per login). While it is false the Setup wizard keeps the profile step open.
+`token` (`CLAUDE_CODE_OAUTH_TOKEN` in its .env), `folder` (its `claude_config_dir`) or null (none: v0.0.13's Setup
+page offers `studio_claude_sign_in`). `signed_in` is Claude Code's own answer (`claude auth status`, asked at most
+once a minute per login). While it is false v0.0.13's Setup wizard keeps the profile step open.
 
 ### `studio_claude_sign_in` — no params
 
@@ -241,7 +232,8 @@ Gives the studio profile a Claude login of its own: Claude Code's browser sign-i
 into `<studio profile>/claude`, then selects that folder as its `claude_config_dir`. Needed on macOS when the
 installing profile uses Claude Code's default login, whose Keychain entry a second profile cannot reach
 (`backend/setup/claude_login.py`). Waits up to ten minutes for the browser. Returns `{ ok, claude_login }` or
-`{ ok: false, code, error }` with `code` one of `NOT_CREATED`, `CLAUDE_NOT_FOUND`, `SIGN_IN_TIMEOUT`, `SIGN_IN_FAILED`.
+`{ ok: false, code?, error }` with `code` one of `NOT_CREATED`, `CLAUDE_NOT_FOUND`, `SIGN_IN_TIMEOUT`, `SIGN_IN_FAILED`,
+`HERMES_COMMAND_FAILED`, and none for a failure it did not expect.
 
 ### `install` — params `{ action, admission?, run_id?, retire_legacy? }`
 
@@ -272,15 +264,13 @@ before submitting `start_admitted`. The gateway echoes `admission` in the Start
 reply and bounds both startup and the broker request by the admission. The broker checks expiry under the install
 lock before admitting the run. After a lost acknowledgement or page remount, the page includes the saved
 admission in status requests. A confirmed status can echo `expired_admission` when the grant was already unusable
-before the status read, including after reboot. An older numeric grant can be reconciled by status and can hold
-the page for at most the 60-second admission window. Start requires a boot-bound grant. The page requires a
+before the status read, including after reboot. Start requires a boot-bound grant. The page requires a
 fresh idle result before changing the plugin. A known legacy handshake failure
 returns `BROKER_LEGACY`. An explicit Update or Reload can request `retire_legacy: true` to use the broker's
 ordinary shutdown guard and wait for its exit. A busy reply prevents the action.
 
-Older pages can still use `start` or `start_fenced` with its Unix-millisecond `expires_at` and
-`start_expires_at` reply. Older brokers can still answer status and cancel. Starts require the broker to
-advertise the matching deadline support. Status and cancel return:
+Older pages can still use `start`, with its Unix-millisecond `start_expires_at` reply. Older brokers can still answer
+status and cancel. Starts require the broker to advertise the matching deadline support. Status and cancel return:
 
 ```json
 {
@@ -405,22 +395,6 @@ is kept for 10 minutes; a failure is not kept. Never raises.
 { ok: true, releases: [{ version: "0.0.9", date: "2026-11-24T04:00:00Z", url, notes: [{ kind: "new" | "fixed", text }] }] }
 { ok: false, error }
 ```
-
-### `activity` — params `{ chat?: string, stored?: string, limit?: number }`
-
-Was for the panes beside the chat, which are gone (the Build page shows the agent's work); kept for older
-desktop halves and for the broker's own use. `chat` and `stored` are the focused chat's runtime and durable ids; either may
-match. Served from the broker's memory: no engine call, never starts the broker or a worker.
-
-```
-{ ok, running, matched: "chat" | null,
-  lane: { project_root, project_name, alive, busy, current_tool, preview_url } | null,
-  frame: { t, tool, frame, src /* data URL, or null when that image was too large to keep */ } | null,
-  build: { t, ok, seconds, rom, sha256, error } | null,
-  events: [{ t, tool, kind, ok, seconds, error? }] }
-```
-
-`matched: null` means the chat has no worker; another chat's is never shown.
 
 ## Studio pages (desktop) and their RPCs
 
