@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
 
-import clean_install_check  # noqa: E402 - tools/ci goes on sys.path first
+import clean_install_check
 
 REAL = Path("/nonexistent-home/.hermes")
 

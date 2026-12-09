@@ -8,8 +8,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.setup import studio_profile as sp  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import fake_profile_config, isolated_home  # noqa: E402 - the repository root goes on sys.path first
+from backend.setup import studio_profile as sp
+from tests.support import fake_profile_config, isolated_home
 
 
 def read_profile_env(home):

@@ -12,8 +12,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend.benchmark import batches, deletions, driver, rpcs, store  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402
+from backend.benchmark import batches, deletions, driver, rpcs, store
+from tests.support import isolated_home
 
 CTX = SimpleNamespace(get_config=lambda _key, default=None: default, profile_name="hermretro")
 FACTORIES = (

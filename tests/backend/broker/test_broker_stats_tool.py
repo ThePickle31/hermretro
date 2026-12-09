@@ -18,10 +18,10 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend.broker import client  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.test_broker_fingerprint import Running  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker import client
+from backend.system import paths
+from tests.backend.broker.test_broker_fingerprint import Running
+from tests.support import isolated_home
 
 TOOL = ROOT / "tools" / "debug" / "broker_stats.py"
 _spec = importlib.util.spec_from_file_location("broker_stats", TOOL)  # a script, not a package module

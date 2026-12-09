@@ -121,7 +121,7 @@ class Studio:
         start = time.monotonic()
         try:
             result = tool["handler"](args, **self.chat)
-        except Exception as error:  # noqa: BLE001 - Hermes hands the model the error; the post hook is told it
+        except Exception as error:  # Hermes hands the model the error; the post hook is told it
             result = json.dumps({"error": f"Error executing {name}: {error}"})
             outcome = ("error", type(error).__name__, str(error))
         else:

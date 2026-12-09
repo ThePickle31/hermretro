@@ -51,7 +51,7 @@ def chat_footprints(profile_home: Path, ids) -> dict[str, dict] | None:
         for footprint in present:
             footprint["busy"] = footprint["busy"] or bool(guarded & set(footprint["targets"]))
         return found
-    except Exception:  # noqa: BLE001 - a store that cannot be read makes every chat busy for the caller
+    except Exception:  # a store that cannot be read makes every chat busy for the caller
         return None
 
 
@@ -80,7 +80,7 @@ def chat_usage(profile_home: Path, session_id: str) -> dict | None:
             if reader.sessions.get(session_id) is None:
                 return None
             segments = [reader.sessions.get(segment) for segment in reader.lineage.chain(session_id) or (session_id,)]
-    except Exception:  # noqa: BLE001 - numbers that cannot be read are numbers not known
+    except Exception:  # numbers that cannot be read are numbers not known
         return None
     segments = [segment for segment in segments if segment is not None]
     statuses = [segment.cost_status for segment in segments if segment.cost_status]

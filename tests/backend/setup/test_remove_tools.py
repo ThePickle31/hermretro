@@ -9,12 +9,12 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import broker_stop  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import copy_lease, downloads, provision  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import rpcs as setup_rpcs  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import FakeBrokerClient, isolated_home  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import host as hermes_host
+from backend.system import paths
+from backend.setup import broker_stop
+from backend.setup import copy_lease, downloads, provision
+from backend.setup import rpcs as setup_rpcs
+from tests.support import FakeBrokerClient, isolated_home
 
 CLEAN = {k: v for k, v in os.environ.items() if k not in ("HERMRETRO_DEPS_ROOT", "GB_STUDIO_SETUP_ROOT")}
 

@@ -14,10 +14,10 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend.broker import broker as broker_module  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import progress as onboarding  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.bare import bare_broker  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.broker import Denied  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker import broker as broker_module
+from backend.setup import progress as onboarding
+from tests.backend.broker.bare import bare_broker
+from backend.broker.broker import Denied
 
 CATALOG = (ROOT / "engine/scripts/dependency-catalog.mjs").read_text()
 

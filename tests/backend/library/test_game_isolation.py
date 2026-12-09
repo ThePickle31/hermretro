@@ -14,14 +14,14 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import project_file  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import rpcs as library_rpcs  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import report_tools  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import tools as library_tools  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.broker import Denied, Lane  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.bare import EngineStub, bare_broker  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import FakeBrokerClient, isolated_home, make_library_game, make_project  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import host as hermes_host
+from backend.library import project_file
+from backend.library import rpcs as library_rpcs
+from backend.library import report_tools
+from backend.library import tools as library_tools
+from backend.broker.broker import Denied, Lane
+from tests.backend.broker.bare import EngineStub, bare_broker
+from tests.support import FakeBrokerClient, isolated_home, make_library_game, make_project
 
 PROFILE = "/profiles/hermretro"
 

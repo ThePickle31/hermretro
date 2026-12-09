@@ -15,8 +15,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import layout, release  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.library.swap_fixture import SwapCase, files_everywhere  # noqa: E402
+from backend.library import layout, release
+from tests.backend.library.swap_fixture import SwapCase, files_everywhere
 
 ROOT = Path(__file__).resolve().parents[3]
 # The child: patch the step after which it dies (os._exit: no cleanup, as a killed gateway), then run the change.

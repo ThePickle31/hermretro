@@ -28,10 +28,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from backend.features import FEATURES  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import contracts, declare  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import flags, paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.hermes.test_registration import Recorder, load_plugin, plugin_storage  # noqa: E402 - the repository root goes on sys.path first
+from backend.features import FEATURES
+from backend.hermes import contracts, declare
+from backend.system import flags, paths
+from tests.backend.hermes.test_registration import Recorder, load_plugin, plugin_storage
 
 # The ModRetro release the engine started from (the tag engine-upstream-1.0.34); the engine's own version moves on.
 MODRETRO_RELEASE = "1.0.34"

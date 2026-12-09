@@ -12,9 +12,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.assets import fence, listeners, versions  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host  # noqa: E402
-from tests.support import isolated_home  # noqa: E402
+from backend.assets import fence, listeners, versions
+from backend.hermes import host
+from tests.support import isolated_home
 
 
 class MovedGame(unittest.TestCase):

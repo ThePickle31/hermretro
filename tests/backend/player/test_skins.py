@@ -10,9 +10,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.player import skins  # noqa: E402 - the repository root goes on sys.path first
+from backend.player import skins
 
-from tests.support import isolated_home  # noqa: E402 - repository root above
+from tests.support import isolated_home
 
 WEBP = b"RIFF\x00\x00\x00\x00WEBPVP8 "
 

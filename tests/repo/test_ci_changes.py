@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "tools" / "ci" / "changes.py"
 sys.path.insert(0, str(SCRIPT.parent))
 
-import changes  # noqa: E402 - tools/ci goes on sys.path first
+import changes
 
 # A throwaway repository: no identity, signing or hooks of whoever runs the tests.
 ISOLATED = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]

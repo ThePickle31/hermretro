@@ -10,9 +10,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import flash_rules, layout, play, shelf  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, make_installed_game, make_library_game, make_rom, record_build  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import host as hermes_host
+from backend.library import flash_rules, layout, play, shelf
+from tests.support import isolated_home, make_installed_game, make_library_game, make_rom, record_build
 
 
 def install_record(root: Path, **changes) -> None:

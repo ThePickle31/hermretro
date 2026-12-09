@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from engine_dev import paths  # noqa: E402 - tools/engine goes on sys.path first
+from engine_dev import paths
 
 GENERATOR = Path(__file__).resolve().with_name("event_catalog.mjs")
 CATALOG = paths.ENGINE_ROOT / "src" / "events" / "gb-studio-events.json"

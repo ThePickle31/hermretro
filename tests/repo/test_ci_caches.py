@@ -12,7 +12,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
 
-import caches  # noqa: E402 - tools/ci/caches.py is imported from its own folder
+import caches
 
 DEV = "refs/heads/dev"
 LINUX = "toolchain-v1-Linux-X64-" + "a" * 64

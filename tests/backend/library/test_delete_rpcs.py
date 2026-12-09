@@ -10,12 +10,12 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.hermes import api as hermes_api  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402
-from backend.library import delete_chats, delete_rpcs, jobs  # noqa: E402
-from backend.system import trash  # noqa: E402
-from tests.backend.library.delete_fakes import FakeHermes, FakeWorkers  # noqa: E402
-from tests.support import isolated_home, make_library_game  # noqa: E402
+from backend.hermes import api as hermes_api
+from backend.hermes import host as hermes_host
+from backend.library import delete_chats, delete_rpcs, jobs
+from backend.system import trash
+from tests.backend.library.delete_fakes import FakeHermes, FakeWorkers
+from tests.support import isolated_home, make_library_game
 
 
 def settle():

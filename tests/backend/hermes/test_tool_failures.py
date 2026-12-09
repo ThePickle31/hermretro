@@ -13,13 +13,13 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.broker import BrokerRestarting, BrokerUnavailable, OtherCopyBusy  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.client import LEGACY_BUSY  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import contracts  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes.tool_args import tool_error  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import FakeBrokerClient, isolated_home  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker import BrokerRestarting, BrokerUnavailable, OtherCopyBusy
+from backend.broker.client import LEGACY_BUSY
+from backend.hermes import contracts
+from backend.hermes import host as hermes_host
+from backend.hermes.tool_args import tool_error
+from backend.system import paths
+from tests.support import FakeBrokerClient, isolated_home
 
 
 class OtherCopyOfThePlugin(unittest.TestCase):

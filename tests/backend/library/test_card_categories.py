@@ -10,8 +10,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import game_card  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import complete_card, isolated_home, make_project  # noqa: E402 - the repository root goes first
+from backend.library import game_card
+from tests.support import complete_card, isolated_home, make_project
 
 
 class Categories(unittest.TestCase):

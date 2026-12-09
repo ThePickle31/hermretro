@@ -11,10 +11,10 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.broker.broker import Denied, Lane  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker import holds, lifecycle  # noqa: E402
-from tests.backend.broker.bare import bare_broker  # noqa: E402
-from tests.support import isolated_home  # noqa: E402
+from backend.broker.broker import Denied, Lane
+from backend.broker import holds, lifecycle
+from tests.backend.broker.bare import bare_broker
+from tests.support import isolated_home
 
 PROFILE = "/profiles/studio"
 

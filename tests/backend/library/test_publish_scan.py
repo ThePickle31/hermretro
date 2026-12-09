@@ -14,9 +14,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import freshness, install_check, publish_copy, publish_ready, release  # noqa: E402 - root first
-from tests.backend.library.test_publish_ready import Base, codes  # noqa: E402
-from tests.support import make_rom  # noqa: E402
+from backend.library import freshness, install_check, publish_copy, publish_ready, release
+from tests.backend.library.test_publish_ready import Base, codes
+from tests.support import make_rom
 
 
 class Scan(Base):

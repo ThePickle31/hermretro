@@ -12,10 +12,10 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import game_card, install_swap, layout, play, release  # noqa: E402 - the repository root goes first
-from backend.library.install_swap import SwapError  # noqa: E402
-from backend.system import paths  # noqa: E402
-from tests.backend.library.swap_fixture import FakeRegistry, SwapCase, files_everywhere  # noqa: E402
+from backend.library import game_card, install_swap, layout, play, release
+from backend.library.install_swap import SwapError
+from backend.system import paths
+from tests.backend.library.swap_fixture import FakeRegistry, SwapCase, files_everywhere
 
 
 class KeepBoth(SwapCase):

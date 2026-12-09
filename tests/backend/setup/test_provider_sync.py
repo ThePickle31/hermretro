@@ -8,8 +8,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.setup import claude_login, provider_sync  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
+from backend.setup import claude_login, provider_sync
+from tests.support import isolated_home
 
 DIRECTSDK = claude_login.PLUGIN
 

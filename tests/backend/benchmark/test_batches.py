@@ -11,8 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend.benchmark import batches, store  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402
+from backend.benchmark import batches, store
+from tests.support import isolated_home
 
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
 

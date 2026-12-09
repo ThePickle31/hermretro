@@ -186,7 +186,7 @@ def built(done: dict, workers) -> dict:
         return done
     try:
         made = workers.test_build(Path(done["root"]))
-    except Exception as error:  # noqa: BLE001 - the install stands; the build is told as not made
+    except Exception as error:  # the install stands; the build is told as not made
         made = {"built": False, "error": getattr(error, "message", None) or str(error)}
     return {**done, "testBuild": made}
 

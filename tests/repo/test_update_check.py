@@ -17,8 +17,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
 
-import update_check  # noqa: E402 - tools/ci goes on sys.path first
-import update_inside  # noqa: E402 - tools/ci goes on sys.path first
+import update_check
+import update_inside
 
 
 # A throwaway repository: no identity, signing or hooks of whoever runs the tests.

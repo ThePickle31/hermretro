@@ -9,8 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.setup import claude_login, studio_profile as sp, studio_providers  # noqa: E402 - repository root first
-from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
+from backend.setup import claude_login, studio_profile as sp, studio_providers
+from tests.support import isolated_home
 
 
 def read_config(home):

@@ -11,10 +11,10 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.assets import versions as host_assets  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import plan_checks, report_plan, report_tools  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, record_build  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import host as hermes_host
+from backend.assets import versions as host_assets
+from backend.library import plan_checks, report_plan, report_tools
+from tests.support import isolated_home, record_build
 
 REPORT = {"title": "Burrow Run", "summary": "Three mazes to the den."}
 SESSION = "0123456789abcdef0123456789abcdef"

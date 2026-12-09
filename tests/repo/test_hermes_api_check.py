@@ -11,8 +11,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
 
-import hermes_api_check  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import api as hermes_api  # noqa: E402 - the repository root goes on sys.path first
+import hermes_api_check
+from backend.hermes import api as hermes_api
 
 
 def importer(broken: dict):

@@ -18,7 +18,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.broker import client  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker import client
 
 POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
 BROKEN_HELLO = {"ok": False, "dispatched": None, "error": "FileNotFoundError: adapter/../plugin.yaml"}

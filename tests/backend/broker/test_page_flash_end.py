@@ -9,9 +9,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import device_records  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.page_device import FakeDevice  # noqa: E402
-from tests.backend.broker.page_flash_case import PROFILE, PageFlashCase  # noqa: E402
+from backend.library import device_records
+from tests.backend.broker.page_device import FakeDevice
+from tests.backend.broker.page_flash_case import PROFILE, PageFlashCase
 
 
 class Released(PageFlashCase):

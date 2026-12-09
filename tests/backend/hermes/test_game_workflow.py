@@ -14,13 +14,13 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.hermes import workflow  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import results  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import game_card  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import hooks as library_hooks  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import tools as library_tools  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import studio_profile  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import workflow
+from backend.hermes import host as hermes_host
+from backend.hermes import results
+from backend.library import game_card
+from backend.library import hooks as library_hooks
+from backend.library import tools as library_tools
+from backend.setup import studio_profile
 
 # The steps in their order, as each source names them.
 ORDER = (

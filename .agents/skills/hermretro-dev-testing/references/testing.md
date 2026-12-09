@@ -80,16 +80,17 @@ ruff is pinned to one version with the SHA-256 of every published file (`tools/p
 `python tools/py/setup.py` makes a venv of the Python running it in `.dev/py` (git-ignored) and installs it with
 `pip --require-hashes --only-binary=:all:`, so nothing else can land and nothing is built. Run again, it returns
 at once unless `requirements.txt` changed (then `lint` says so and names the command). Settings, in
-`tools/py/ruff.toml`: lines up to 120 characters, Python 3.11 syntax, the rule groups E9 F B PLE UP SIM (with
-the few ignores it lists and why), quotes kept as written. The vendored player, `skills/`, `tools/npm/` and `.dev/`
+`tools/py/ruff.toml`: lines up to 120 characters, Python 3.11 syntax, the rule groups E9 F B PLE UP SIM and RUF100
+(with the few ignores it lists and why), quotes kept as written. The vendored player, `skills/`, `tools/npm/` and `.dev/`
 are not linted; the engine's Python (`engine/scripts/emulator_worker.py`) is linted but never reformatted (`[format]
 exclude`), so the engine keeps its own layout.
 
 - `python tools/check.py lint` checks; `python tools/check.py fix` applies ruff's safe fixes, `ruff format`, the
   page lint's fixes and the engine's format (`tools/engine/lint.mjs --fix`), lists the files it changed, then lints again. `.dev/py/bin/ruff rule <CODE>` explains a rule.
 - A deliberate exception is ruff's own `# noqa: <CODE>` on the line, followed by its reason after ` - ` or ` — `:
-  `lock = open(path, "a+")  # noqa: SIM115 - a lock held until the process exits`; an import after the
-  `sys.path` line says `# noqa: E402 - the repository root goes on sys.path first`. Prefer changing the code. (The page's escape is `// hermretro: allow <rule> — <reason>`.)
+  `lock = open(path, "a+")  # noqa: SIM115 - a lock held until the process exits`. Prefer changing the code. A
+  `noqa` that suppresses nothing, or names a rule not selected, fails the lint (`RUF100`). (The page's escape is
+  `// hermretro: allow <rule> — <reason>`.)
 - Updating ruff: change the version in `requirements.txt`, replace the hash lines with the digests listed at
   `https://pypi.org/pypi/ruff/<version>/json`, run the setup and `python tools/check.py fix`, and commit any
   reformatting as its own commit.

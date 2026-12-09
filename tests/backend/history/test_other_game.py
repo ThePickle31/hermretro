@@ -10,10 +10,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.history import rpcs, snapshots  # noqa: E402 - the repository root goes on sys.path first
-from backend.history.rpcs import _snapshots_dir  # noqa: E402
-from backend.library import layout  # noqa: E402
-from tests.support import isolated_home, make_installed_game, make_library_game  # noqa: E402
+from backend.history import rpcs, snapshots
+from backend.history.rpcs import _snapshots_dir
+from backend.library import layout
+from tests.support import isolated_home, make_installed_game, make_library_game
 
 
 class OtherGame(unittest.TestCase):

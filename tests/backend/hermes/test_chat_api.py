@@ -12,8 +12,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.hermes import api, api_chats  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402
+from backend.hermes import api, api_chats
+from tests.support import isolated_home
 
 
 class FakeStore:

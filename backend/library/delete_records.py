@@ -32,7 +32,7 @@ def forget(identifier: str, root: Path, part: str, registry, *, identity: str | 
     for name, step in _steps(identifier, Path(root), part, registry, identity=identity, shared=shared, edited=edited):
         try:
             step()
-        except Exception:  # noqa: BLE001 - a failed record step does not stop the rest; the delete names it
+        except Exception:  # a failed record step does not stop the rest; the delete names it
             logger.exception("hermretro: Delete could not remove %s of %s", name, identifier)
             failed.append(name)
     return failed

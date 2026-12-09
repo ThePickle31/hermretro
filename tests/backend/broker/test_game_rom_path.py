@@ -12,12 +12,12 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.broker.broker import Lane, game_rom_arguments  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.lane import Denied  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import contracts  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import games  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.bare import EngineStub, bare_broker  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, make_project  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker.broker import Lane, game_rom_arguments
+from backend.broker.lane import Denied
+from backend.hermes import contracts
+from backend.library import games
+from tests.backend.broker.bare import EngineStub, bare_broker
+from tests.support import isolated_home, make_project
 
 
 class GameRomPath(unittest.TestCase):

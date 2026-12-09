@@ -8,9 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "dev"))
 
-import review_findings as findings  # noqa: E402 - tools/dev goes on sys.path first
-import review_pr  # noqa: E402
-import review_tier as tier  # noqa: E402
+import review_findings as findings
+import review_pr
+import review_tier as tier
 
 
 def changed(*paths: str, lines: int = 1) -> list:

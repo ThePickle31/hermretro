@@ -12,10 +12,10 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend import library  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host  # noqa: E402
-from backend.library import layout, play  # noqa: E402
-from tests.support import isolated_home, make_installed_game, make_library_game, make_rom  # noqa: E402
+from backend import library
+from backend.hermes import host
+from backend.library import layout, play
+from tests.support import isolated_home, make_installed_game, make_library_game, make_rom
 
 
 class ShellRom(unittest.TestCase):

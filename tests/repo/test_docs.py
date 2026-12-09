@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from tests.repo.test_layout import LAYOUT, files  # noqa: E402 - the repository root goes on the path first
+from tests.repo.test_layout import LAYOUT, files
 
 # What counts as a document. Source, data and config files are judged by the layout test instead.
 DOCUMENT = (".md", ".markdown", ".txt", ".rst", ".adoc", ".org", ".log")

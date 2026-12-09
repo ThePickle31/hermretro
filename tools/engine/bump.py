@@ -23,9 +23,9 @@ import textwrap
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import version  # noqa: E402 - tools/engine/ goes on sys.path first
+import version
 
-from backend.system import paths  # noqa: E402 - version puts the repository root on sys.path
+from backend.system import paths  # version puts the repository root on sys.path
 
 ROOT = paths.PLUGIN_ROOT
 PACKAGE = ROOT / version.PACKAGE

@@ -18,8 +18,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.broker import client  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker import client
+from backend.system import paths
 
 POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
 OWNER = {"profile": "socket-test", "conversation_id": "conv-1"}
@@ -50,7 +50,7 @@ class BrokerSocket(unittest.TestCase):
         try:
             if not cls.stopped():
                 cls.broker.request({"op": "shutdown", "force": True})
-        except Exception:  # noqa: BLE001 - already gone
+        except Exception:  # already gone
             pass
         cls.broker.close()
         cls.reap()

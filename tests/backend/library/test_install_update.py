@@ -24,9 +24,9 @@ from backend.library import (
     layout,
     release,
     shelf,
-)  # noqa: E402
-from tests.backend.library.test_installs import Base  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import git, make_game_repo  # noqa: E402
+)
+from tests.backend.library.test_installs import Base
+from tests.support import git, make_game_repo
 
 
 class Choosing(Base):

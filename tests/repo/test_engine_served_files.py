@@ -27,7 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from backend.system.paths import ENGINE_ROOT  # noqa: E402 - the repository root goes on sys.path first
+from backend.system.paths import ENGINE_ROOT
 
 SRC = ENGINE_ROOT / "src"
 TOOLS = ROOT / "tools" / "engine" / "npm"

@@ -13,17 +13,17 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.hermes import contracts  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import games  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.bare import bare_broker  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.broker import Lane  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import rpcs as library_rpcs  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import tools as library_tools  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import tools as setup_tools  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import FakeBrokerClient, isolated_home, make_library_game, make_project, registered_hook  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import record_build, recorded_build  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import contracts
+from backend.library import games
+from backend.hermes import host as hermes_host
+from backend.system import paths
+from tests.backend.broker.bare import bare_broker
+from backend.broker.broker import Lane
+from backend.library import rpcs as library_rpcs
+from backend.library import tools as library_tools
+from backend.setup import tools as setup_tools
+from tests.support import FakeBrokerClient, isolated_home, make_library_game, make_project, registered_hook
+from tests.support import record_build, recorded_build
 
 
 PNG = base64.b64decode(

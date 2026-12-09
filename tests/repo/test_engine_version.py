@@ -14,7 +14,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from backend.system import engine_tree, paths  # noqa: E402 - the repository root goes on sys.path first
+from backend.system import engine_tree, paths
 
 SCRIPT = ROOT / "tools" / "engine" / "version.py"
 PINNED = ROOT / "engine" / "contract" / "tools.json"

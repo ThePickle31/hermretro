@@ -8,11 +8,11 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend import library  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker.broker import Denied, Lane  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import games  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.broker.bare import EngineStub, bare_broker  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, make_project  # noqa: E402 - the repository root goes on sys.path first
+from backend import library
+from backend.broker.broker import Denied, Lane
+from backend.library import games
+from tests.backend.broker.bare import EngineStub, bare_broker
+from tests.support import isolated_home, make_project
 
 PROFILE = "/profiles/studio"
 

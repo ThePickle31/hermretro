@@ -10,9 +10,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from backend.setup import studio_profile as sp  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.setup.studio_fixture import StudioFixture  # noqa: E402 - the repository root goes on sys.path first
+from backend.system import paths
+from backend.setup import studio_profile as sp
+from tests.backend.setup.studio_fixture import StudioFixture
 
 
 class StudioProfile(StudioFixture):

@@ -9,8 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend.benchmark import batches, driver, sessions, store  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.benchmark.driving import DONE, OPUS, SENT, SOL, DriverCase, Gateway  # noqa: E402
+from backend.benchmark import batches, driver, sessions, store
+from tests.backend.benchmark.driving import DONE, OPUS, SENT, SOL, DriverCase, Gateway
 
 
 class LostAnswers(DriverCase):

@@ -12,14 +12,14 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend import library  # noqa: E402 - the repository root goes on sys.path first
-from backend.benchmark import batches, driver  # noqa: E402
-from backend.hermes.workflow import ON_ITS_OWN  # noqa: E402
-from backend.library import plan_checks, playtest  # noqa: E402
-from backend.system import paths  # noqa: E402
-from tests.backend.benchmark.driving import DONE, OPUS, SOL, DriverCase, Gateway  # noqa: E402
-from tests.backend.library.playtest_fakes import write_recording  # noqa: E402
-from tests.support import isolated_home, make_project, recorded_build  # noqa: E402
+from backend import library
+from backend.benchmark import batches, driver
+from backend.hermes.workflow import ON_ITS_OWN
+from backend.library import plan_checks, playtest
+from backend.system import paths
+from tests.backend.benchmark.driving import DONE, OPUS, SOL, DriverCase, Gateway
+from tests.backend.library.playtest_fakes import write_recording
+from tests.support import isolated_home, make_project, recorded_build
 
 READY = {"rom": {"problem": None}, "checks": {"finish": "F1"}, "ready": True}
 

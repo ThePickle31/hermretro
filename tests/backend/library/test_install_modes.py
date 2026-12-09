@@ -13,9 +13,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import release  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.library.test_installs import Base  # noqa: E402
-from tests.support import commit_all, make_game_repo  # noqa: E402
+from backend.library import release
+from tests.backend.library.test_installs import Base
+from tests.support import commit_all, make_game_repo
 
 
 class Reviewing(Base):

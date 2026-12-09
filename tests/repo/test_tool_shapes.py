@@ -31,8 +31,8 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from backend.system.paths import ENGINE_PINS  # noqa: E402 - the repository root goes on sys.path first
-from tests.repo.tool_shape_differences import GROUPS, NARROWER, OWN, WIDER  # noqa: E402
+from backend.system.paths import ENGINE_PINS
+from tests.repo.tool_shape_differences import GROUPS, NARROWER, OWN, WIDER
 
 # What this check compares; any other keyword fails it, so a new schema form is taught here before it is trusted.
 COMPARED = {

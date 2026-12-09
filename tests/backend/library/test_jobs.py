@@ -15,8 +15,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import jobs  # noqa: E402 - the repository root goes on sys.path first
-from backend.library.installs import InstallError  # noqa: E402
+from backend.library import jobs
+from backend.library.installs import InstallError
 
 PROFILE = contextvars.ContextVar("profile", default="none")
 

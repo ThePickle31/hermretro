@@ -17,7 +17,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-import check  # noqa: E402 - tools/check.py is imported from its own folder
+import check
 
 # What `node --test` prints over two scenario files on tests/page/harness.mjs and one node:test file of 3 tests.
 NODE_OUTPUT = """\

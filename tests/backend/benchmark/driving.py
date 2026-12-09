@@ -8,9 +8,9 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend.benchmark import batches, driver  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes.workflow import ON_ITS_OWN  # noqa: E402
-from tests.support import isolated_home  # noqa: E402
+from backend.benchmark import batches, driver
+from backend.hermes.workflow import ON_ITS_OWN
+from tests.support import isolated_home
 
 # What a run's chat is sent for the batch prompt "Make a game.".
 SENT = "Make a game.\n\n" + ON_ITS_OWN

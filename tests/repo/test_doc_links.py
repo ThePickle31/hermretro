@@ -17,8 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from tests.repo.markdown import split_code_spans, without_fences  # noqa: E402 - the repository root goes on the path first
-from tests.repo.test_layout import files  # noqa: E402 - the repository root goes on sys.path first
+from tests.repo.markdown import split_code_spans, without_fences
+from tests.repo.test_layout import files
 
 SKIPPED = ("engine/", "tools/npm/", "desktop/", "player/")  # vendored or generated
 SELF = "tests/repo/test_doc_links.py"  # its examples of broken pointers

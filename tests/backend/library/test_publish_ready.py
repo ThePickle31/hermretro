@@ -15,7 +15,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.hermes import host  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import host
 from backend.library import (
     build_record,
     game_card,
@@ -26,14 +26,14 @@ from backend.library import (
     publish_ready,
     release,
     shelf,
-)  # noqa: E402
-from backend.library import tools as library_tools  # noqa: E402
-from backend.library.freshness import source_digest  # noqa: E402
-from backend.library.games import Registry  # noqa: E402
-from backend.library.project import file_sha256  # noqa: E402
-from backend.system import paths  # noqa: E402
-from tests.backend.library.test_installs import Workers  # noqa: E402
-from tests.support import commit_all, git, isolated_home, make_library_game, make_project, make_rom  # noqa: E402
+)
+from backend.library import tools as library_tools
+from backend.library.freshness import source_digest
+from backend.library.games import Registry
+from backend.library.project import file_sha256
+from backend.system import paths
+from tests.backend.library.test_installs import Workers
+from tests.support import commit_all, git, isolated_home, make_library_game, make_project, make_rom
 
 PROFILE = "hermretro"
 CLI = "out/cli/gb-studio-cli.js"

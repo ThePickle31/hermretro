@@ -16,9 +16,9 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend import player  # noqa: E402 - the repository root goes on sys.path first
-from backend.benchmark import batches, deletions, results, store  # noqa: E402 - as above
-from tests.support import isolated_home  # noqa: E402 - as above
+from backend import player
+from backend.benchmark import batches, deletions, results, store
+from tests.support import isolated_home
 
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
 SOL = {"provider": "openai-codex", "model": "gpt-6.1-sol"}

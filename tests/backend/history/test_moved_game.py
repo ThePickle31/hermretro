@@ -10,13 +10,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from unittest import mock  # noqa: E402
+from unittest import mock
 
-from backend.history import listeners, moved, rpcs, snapshots  # noqa: E402 - the repository root goes on sys.path first
-from backend.history.rpcs import _snapshots_dir  # noqa: E402
-from backend.hermes import host  # noqa: E402
-from backend.library import game_card, layout  # noqa: E402
-from tests.support import isolated_home, make_library_game  # noqa: E402
+from backend.history import listeners, moved, rpcs, snapshots
+from backend.history.rpcs import _snapshots_dir
+from backend.hermes import host
+from backend.library import game_card, layout
+from tests.support import isolated_home, make_library_game
 
 
 class MovedGame(unittest.TestCase):

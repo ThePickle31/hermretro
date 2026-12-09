@@ -10,8 +10,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library.install_source import Source, SourceError, from_record, resolve, within  # noqa: E402
-from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
+from backend.library.install_source import Source, SourceError, from_record, resolve, within
+from tests.support import isolated_home
 
 GH = "https://github.com/"
 

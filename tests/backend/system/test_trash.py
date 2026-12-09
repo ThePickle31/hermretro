@@ -11,9 +11,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.system import trash  # noqa: E402 - the repository root goes on sys.path first
-from backend.system.trash import Freedesktop, TrashError  # noqa: E402
-from tests.support import isolated_home  # noqa: E402
+from backend.system import trash
+from backend.system.trash import Freedesktop, TrashError
+from tests.support import isolated_home
 
 
 class FreedesktopCase(unittest.TestCase):

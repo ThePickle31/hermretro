@@ -18,15 +18,15 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import games  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from backend.player import captures, frame  # noqa: E402 - the repository root goes on sys.path first
-from backend.player import server as player_server  # noqa: E402 - the repository root goes on sys.path first
-from backend.player import skins  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import rpcs as library_rpcs  # noqa: E402 - the repository root goes on sys.path first
-from tests.backend.player.http_client import fetch, multipart  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, make_installed_game, make_rom  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import games
+from backend.hermes import host as hermes_host
+from backend.system import paths
+from backend.player import captures, frame
+from backend.player import server as player_server
+from backend.player import skins
+from backend.library import rpcs as library_rpcs
+from tests.backend.player.http_client import fetch, multipart
+from tests.support import isolated_home, make_installed_game, make_rom
 
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="

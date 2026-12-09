@@ -13,12 +13,12 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import game_card  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import game_cover  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, record_build, throwaway_profile  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import COVER, encode_png, make_project  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import tools as library_tools  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import game_card
+from backend.library import game_cover
+from backend.hermes import host as hermes_host
+from tests.support import isolated_home, record_build, throwaway_profile
+from tests.support import COVER, encode_png, make_project
+from backend.library import tools as library_tools
 
 GOOD = {
     "title": "Space Game",

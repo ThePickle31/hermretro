@@ -8,7 +8,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.system import flags  # noqa: E402 - the repository root goes on sys.path first
+from backend.system import flags
 
 MANIFEST = """name: hermretro
 config_schema:

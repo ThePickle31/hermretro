@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from backend.hermes import api as hermes_api  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import api as hermes_api
 
 IMPORT_FIX = (
     "FIX: run with a Python that imports Hermes and its dependencies (the Python of your Hermes install; "
@@ -32,7 +32,7 @@ def import_problems(importer=importlib.import_module) -> list[str]:
     for module in ("hermes_cli", *dict.fromkeys(module for module, _attribute in hermes_api.USED)):
         try:
             importer(module)
-        except Exception as error:  # noqa: BLE001 - every import failure is reported with its text
+        except Exception as error:
             problems.append(f"{module}: {type(error).__name__}: {error}")
             if module == "hermes_cli":
                 break

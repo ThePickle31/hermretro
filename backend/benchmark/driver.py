@@ -251,7 +251,7 @@ def _reconcile(gateway, record: dict, text: str, pause, may_submit, patient: boo
 def _fallbacks(gateway) -> list[dict]:
     try:
         return [pair for pair in gateway.fallbacks() if isinstance(pair, dict)]
-    except Exception:  # noqa: BLE001 - an unreadable config names no fallback
+    except Exception:  # an unreadable config names no fallback
         return []
 
 
@@ -262,7 +262,7 @@ def _route(gateway, pair: dict) -> tuple[str, str] | None:
         return None
     try:
         provider = gateway.provider(provider)
-    except Exception:  # noqa: BLE001 - a name Hermes cannot place is compared as written
+    except Exception:  # a name Hermes cannot place is compared as written
         pass
     return str(provider).strip().lower(), model.strip().lower()
 
@@ -351,7 +351,7 @@ def _complete(batch_id: str, folder: str) -> bool:
         if not isinstance(built, dict) or not built.get("ok"):
             return False
         where = library.pipeline_state(game, built)
-    except Exception:  # noqa: BLE001 - a game that cannot be read is not shown to be complete
+    except Exception:  # a game that cannot be read is not shown to be complete
         logger.debug("hermretro: a benchmark run's game was not judged", exc_info=True)
         return False
     checks = where["checks"]

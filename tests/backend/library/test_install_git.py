@@ -12,9 +12,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import install_git  # noqa: E402 - the repository root goes on sys.path first
-from backend.library.install_source import Source, SourceError, resolve  # noqa: E402
-from tests.support import commit_all, git, isolated_home, make_game_repo  # noqa: E402
+from backend.library import install_git
+from backend.library.install_source import Source, SourceError, resolve
+from tests.support import commit_all, git, isolated_home, make_game_repo
 
 GH = "https://github.com/"
 

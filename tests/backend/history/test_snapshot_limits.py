@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend.history import snapshots  # noqa: E402 - the repository root goes on sys.path first
+from backend.history import snapshots
 
 CONTRACT = ROOT / ".agents/skills/hermretro-dev-architecture/references/contract.md"
 

@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
 
-import acceptance_times  # noqa: E402 - tools/ci/acceptance_times.py is imported from its own folder
+import acceptance_times
 
 
 def printed(path: Path) -> str:

@@ -12,10 +12,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import game_card, licence, publish_tools, release  # noqa: E402 - the repository root goes first
-from tests.backend.library.publish_fakes import REPO, PublishBase  # noqa: E402
-from tests.backend.library.test_publish import codes  # noqa: E402
-from tests.support import git  # noqa: E402
+from backend.library import game_card, licence, publish_tools, release
+from tests.backend.library.publish_fakes import REPO, PublishBase
+from tests.backend.library.test_publish import codes
+from tests.support import git
 
 INHERITED = "MIT License\n\nCopyright (c) 2025 Ada Original\n\nPermission is hereby granted, free of charge.\n"
 

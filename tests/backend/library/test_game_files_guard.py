@@ -13,9 +13,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import file_guard, games, hooks, layout  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, make_library_game, make_project  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import host as hermes_host
+from backend.library import file_guard, games, hooks, layout
+from tests.support import isolated_home, make_library_game, make_project
 
 PROFILE = "/profiles/hermretro"
 

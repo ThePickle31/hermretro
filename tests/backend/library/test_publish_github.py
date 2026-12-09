@@ -12,9 +12,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import install_locks, publish, publish_github  # noqa: E402 - the repository root goes first
-from tests.backend.library.publish_fakes import ACCOUNT, REPO, TOKEN, PublishBase  # noqa: E402
-from tests.support import isolated_home  # noqa: E402
+from backend.library import install_locks, publish, publish_github
+from tests.backend.library.publish_fakes import ACCOUNT, REPO, TOKEN, PublishBase
+from tests.support import isolated_home
 
 
 class Identity(PublishBase):

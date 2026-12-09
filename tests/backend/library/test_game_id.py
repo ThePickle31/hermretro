@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import valid_id  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import valid_id
 
 
 class GameId(unittest.TestCase):

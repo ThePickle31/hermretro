@@ -11,9 +11,9 @@ from pathlib import Path
 TOP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 
-import bench_usage as usage  # noqa: E402 - tools/dev, put on the path just above
-from bench_usage import CARRIED, MODEL, OUTPUT, PROMPT, READ, SCREENSHOT, SYSTEM, UNCACHED, WRITE, ApiCall  # noqa: E402 - the same
-from tests.dev.test_bench import SESSION, Fixture, call  # noqa: E402 - after tools/dev, as test_bench imports bench
+import bench_usage as usage
+from bench_usage import CARRIED, MODEL, OUTPUT, PROMPT, READ, SCREENSHOT, SYSTEM, UNCACHED, WRITE, ApiCall
+from tests.dev.test_bench import SESSION, Fixture, call
 
 ARGUMENTS = {"name": "x"}  # 13 characters as JSON
 BUILD = [call("tool_call", {"calls": [{"name": "chromatic_rom_build", "arguments": ARGUMENTS}]})]

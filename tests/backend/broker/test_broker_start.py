@@ -15,8 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
+from backend.system import paths
+from tests.support import isolated_home
 
 POSIX = sys.platform.startswith("linux") or sys.platform == "darwin"
 UMASK = 0o022  # the broker's own umask, before it lowers it for the socket

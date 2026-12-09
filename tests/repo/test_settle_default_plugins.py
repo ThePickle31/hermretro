@@ -13,7 +13,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
 
-import update_inside  # noqa: E402 - tools/ci goes on sys.path first
+import update_inside
 
 
 class DefaultPlugins(unittest.TestCase):

@@ -9,13 +9,13 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import layout  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import rpcs as library_rpcs  # noqa: E402 - the repository root goes on sys.path first
-from backend.library.bindings import BindingError  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import play  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import make_project  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import bind_before, isolated_home, make_installed_game, make_library_game  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import host as hermes_host
+from backend.library import layout
+from backend.library import rpcs as library_rpcs
+from backend.library.bindings import BindingError
+from backend.library import play
+from tests.support import make_project
+from tests.support import bind_before, isolated_home, make_installed_game, make_library_game
 
 
 def remix(root: Path) -> None:

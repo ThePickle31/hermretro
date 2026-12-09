@@ -18,7 +18,7 @@ from unittest import mock
 TOP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 
-import bench  # noqa: E402 - tools/dev, put on the path just above (a dataclass needs its module importable)
+import bench  # tools/dev, put on the path just above (a dataclass needs its module importable)
 
 SESSION = "local-aaaa"
 RESTORE = json.dumps({"action": "restore"})

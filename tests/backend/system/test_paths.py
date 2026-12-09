@@ -12,8 +12,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend.broker import client  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import engine_tree, paths  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker import client
+from backend.system import engine_tree, paths
 
 CLEAN = {
     key: value

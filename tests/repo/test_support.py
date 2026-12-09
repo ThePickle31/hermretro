@@ -14,8 +14,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from backend.system import paths  # noqa: E402 - the repository root goes on the path first
-from tests.support import isolated_home  # noqa: E402 - the repository root goes on the path first
+from backend.system import paths
+from tests.support import isolated_home
 
 SHARED = Path("/tmp") / f"hermretro-{os.getuid()}"
 

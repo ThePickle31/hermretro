@@ -14,14 +14,14 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.assets import fence, versions  # noqa: E402 - the repository root goes first
-from backend.hermes import host  # noqa: E402
-from backend.history import rpcs, snapshots  # noqa: E402
-from backend.library import install_swap, layout  # noqa: E402
-from backend.library.install_swap import SwapError  # noqa: E402
-from backend.system.events import emit  # noqa: E402
-from tests.backend.library.swap_fixture import SwapCase, install_record  # noqa: E402
-from tests.support import make_game_folder, make_rom  # noqa: E402
+from backend.assets import fence, versions
+from backend.hermes import host
+from backend.history import rpcs, snapshots
+from backend.library import install_swap, layout
+from backend.library.install_swap import SwapError
+from backend.system.events import emit
+from tests.backend.library.swap_fixture import SwapCase, install_record
+from tests.support import make_game_folder, make_rom
 
 IMAGES = ("hero.png", "foe.png")
 

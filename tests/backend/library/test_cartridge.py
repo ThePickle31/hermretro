@@ -9,8 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import cartridge  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import make_rom  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import cartridge
+from tests.support import make_rom
 
 
 def codes(data: bytes) -> list[str]:

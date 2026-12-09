@@ -14,10 +14,10 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import install_carry, install_locks, install_previous, install_swap, layout  # noqa: E402 - the repository root goes first
-from backend.library.install_swap import SwapError  # noqa: E402
-from backend.system import capture_lock, capture_staging  # noqa: E402
-from tests.backend.library.swap_fixture import FakeRegistry, SwapCase, files_everywhere, tree  # noqa: E402
+from backend.library import install_carry, install_locks, install_previous, install_swap, layout
+from backend.library.install_swap import SwapError
+from backend.system import capture_lock, capture_staging
+from tests.backend.library.swap_fixture import FakeRegistry, SwapCase, files_everywhere, tree
 
 
 class Reserving(SwapCase):

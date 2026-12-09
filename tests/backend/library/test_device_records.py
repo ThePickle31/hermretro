@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import device_records  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import device_records
 
 FACTS = {"identity": "ab" * 16, "gameVersion": "0.1.0", "commit": None, "title": "Space Game", "via": "page",
          "romSha256": "c" * 64, "sizeBytes": 32768}  # fmt: skip
