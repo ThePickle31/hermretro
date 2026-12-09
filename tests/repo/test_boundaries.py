@@ -86,7 +86,7 @@ def event_uses(path: Path):
 
 
 def check(root: Path) -> list[tuple[str, str, int, str]]:
-    """Every broken rule as (rule, file, line, message). Allowances are applied by the caller."""
+    """Every broken rule as (rule, file, line, message)."""
     problems = []
     names = features(root)
     doors = {feature: front_door(root, feature) for feature in names}
