@@ -3,18 +3,14 @@ plain files only, held to an installed game's limits, registered as the user's o
 fails."""
 
 import os
-import sys
 import unittest
 from pathlib import Path
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
-from backend import library  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import install_check, keep, layout  # noqa: E402 - as above
-from backend.system import paths  # noqa: E402 - as above
-from tests.support import isolated_home, make_game_folder  # noqa: E402 - as above
+from backend import library
+from backend.library import install_check, keep, layout
+from backend.system import paths
+from tests.support import isolated_home, make_game_folder
 
 
 class Keep(unittest.TestCase):
@@ -137,7 +133,3 @@ class Keep(unittest.TestCase):
         deep.mkdir(parents=True)
         self.assertEqual(self.refused(), "TOO_DEEP")
         self.assertEqual(self.left(), [])
-
-
-if __name__ == "__main__":
-    unittest.main()

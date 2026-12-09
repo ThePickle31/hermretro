@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-import check  # noqa: E402 - tools/check.py is imported from its own folder
+import check
 
 # A scanner that needs a package only Hermes's environment has, as Hermes 1.0's does.
 GUARD = """
@@ -93,7 +93,3 @@ class ScannerPython(unittest.TestCase):
         (self.source / "recorded").write_text("broken", encoding="utf-8")
         with self.assertRaisesRegex(AssertionError, r"cannot read dependency environment\nFIX: "):
             check.scanner_python(self.source)
-
-
-if __name__ == "__main__":
-    unittest.main()

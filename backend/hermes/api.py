@@ -90,7 +90,7 @@ def missing() -> list[str]:
         try:
             if not hasattr(importlib.import_module(module), attribute):
                 gone.append(f"{module}.{attribute}")
-        except Exception:  # noqa: BLE001 - a module that fails to import is as good as missing
+        except Exception:  # a module that fails to import is as good as missing
             gone.append(f"{module}.{attribute}")
     return gone
 
@@ -108,7 +108,7 @@ def tool_results_take_images() -> bool:
         from tools.vision_tools import _should_use_native_vision_fast_path
 
         return bool(_should_use_native_vision_fast_path())
-    except Exception:  # noqa: BLE001 - any failure means the route takes no images
+    except Exception:  # any failure means the route takes no images
         return False
 
 
@@ -118,7 +118,7 @@ def default_hermes_root() -> Path | None:
         from hermes_constants import get_default_hermes_root
 
         return Path(get_default_hermes_root())
-    except Exception:  # noqa: BLE001 - no Hermes here: tests, CI, the broker's own process
+    except Exception:  # no Hermes here: tests, CI, the broker's own process
         return None
 
 
@@ -129,7 +129,7 @@ def scratch_dir() -> Path | None:
         from hermes_constants import get_scratch_dir
 
         return Path(get_scratch_dir(prune=False))
-    except Exception:  # noqa: BLE001 - no Hermes here: tests, CI, the broker's own process
+    except Exception:  # no Hermes here: tests, CI, the broker's own process
         return None
 
 
@@ -146,7 +146,7 @@ def enabled_plugins() -> list[str]:
 
         enabled = ((load_config_readonly() or {}).get("plugins") or {}).get("enabled") or []
         return [str(name) for name in enabled]
-    except Exception:  # noqa: BLE001 - an unreadable config means no plugins are on
+    except Exception:  # an unreadable config means no plugins are on
         return []
 
 
@@ -404,7 +404,7 @@ def broadcast(event: str, payload: dict) -> None:
         from hermes_cli.plugin_events import broadcast_plugin_event
 
         broadcast_plugin_event(PLUGIN_ID, event, payload)
-    except Exception:  # noqa: BLE001 - an event is a prompt to read again, never the outcome itself
+    except Exception:  # an event is a prompt to read again, never the outcome itself
         pass
 
 
@@ -471,7 +471,7 @@ def on_gateway(profile_home: Path, work):
             outcome["error"] = kind(f"{type(error).__name__}: {error}"[:300])
         except (GatewayClientError, OSError, TimeoutError) as error:
             outcome["error"] = GatewayError(f"{type(error).__name__}: {error}"[:300])
-        except Exception as error:  # noqa: BLE001 - a transport's own errors (WebSocket) are not importable here
+        except Exception as error:  # a transport's own errors (WebSocket) are not importable here
             outcome["error"] = GatewayError(f"{type(error).__name__}: {error}"[:300])
         finally:
             reset_hermes_home_override(token)

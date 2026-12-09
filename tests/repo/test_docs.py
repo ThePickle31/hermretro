@@ -8,14 +8,9 @@ Run alone: python -m unittest tests.repo.test_docs
 """
 
 import fnmatch
-import sys
 import unittest
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-
-from tests.repo.test_layout import LAYOUT, files  # noqa: E402 - the repository root goes on the path first
+from tests.repo.test_layout import LAYOUT, files
 
 # What counts as a document. Source, data and config files are judged by the layout test instead.
 DOCUMENT = (".md", ".markdown", ".txt", ".rst", ".adoc", ".org", ".log")
@@ -67,7 +62,3 @@ class Docs(unittest.TestCase):
         ):
             self.assertEqual(unlisted([stray], allowed), [stray], stray)
         self.assertEqual(unlisted(["backend/library/README.md", "skills/setup/SKILL.md"], allowed), [])
-
-
-if __name__ == "__main__":
-    unittest.main()

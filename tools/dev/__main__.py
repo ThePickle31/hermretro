@@ -39,14 +39,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import bench  # noqa: E402 - this folder, put on the path just above
-import bench_compare  # noqa: E402
-import local_hermes as hermes  # noqa: E402
-import mockup  # noqa: E402
-import remote  # noqa: E402
-import review  # noqa: E402
-import studio  # noqa: E402
-import studio_states  # noqa: E402
+import bench
+import bench_compare
+import local_hermes as hermes
+import mockup
+import remote
+import review
+import studio
+import studio_states
 
 TOP = Path(__file__).resolve().parents[2]
 BUNDLE = TOP / "desktop" / "plugin.js"

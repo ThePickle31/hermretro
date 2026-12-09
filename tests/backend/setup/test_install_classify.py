@@ -190,7 +190,3 @@ class FreeSpace(unittest.TestCase):
             space = recovery.free_space(self.root)
         self.assertTrue(space["enough"])
         self.assertIn("could not be measured", space["warning"])
-
-
-if __name__ == "__main__":
-    unittest.main()

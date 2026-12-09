@@ -15,8 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "py")]
 
-import check  # noqa: E402 - tools/ goes on sys.path first
-import unit_home  # noqa: E402 - tools/py/ goes on sys.path first
+import check
+import unit_home
 
 ROUNDS = 20
 BUDGET_S = 120

@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "engine"))
 
-import bump  # noqa: E402 - tools/engine/ goes on sys.path first
+import bump
 
 CHANGES = "# Changes\n\nWhat this is.\n\n## 2.0.2\n\n- `a.js`: one.\n\n## 2.0.1\n\n- `b.js`: two.\n"
 
@@ -60,7 +60,3 @@ class Changelog(unittest.TestCase):
     def test_a_changelog_without_a_version_heading_is_refused(self):
         with self.assertRaisesRegex(bump.Refused, "FIX: "):
             bump.with_line("# Changes\n", "2.0.3", "x")
-
-
-if __name__ == "__main__":
-    unittest.main()

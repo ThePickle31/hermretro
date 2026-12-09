@@ -92,7 +92,3 @@ class AliveTest(unittest.TestCase):
         self.assertTrue(started.startswith(("tick:", "lstart:")))
         self.assertIn("python", command.lower())
         self.assertEqual(studio.process(2**22 + 12345), (None, ""))
-
-
-if __name__ == "__main__":
-    unittest.main()

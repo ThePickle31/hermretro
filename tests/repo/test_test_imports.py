@@ -54,7 +54,3 @@ class TestImports(unittest.TestCase):
             "sys.path.insert(0, str(Path(__file__).resolve().parents[3]))\nfrom tests.support import throwaway_deps\n"
         )
         self.assertEqual(offenders(path, good), [])
-
-
-if __name__ == "__main__":
-    unittest.main()

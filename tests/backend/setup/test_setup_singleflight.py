@@ -74,7 +74,3 @@ class SingleFlight(unittest.TestCase):
         self.assertTrue(sp.describe(self.home, self.target)["studio"]["conflict"])
         (self.target / "profile.yaml").write_text(f"description: '{sp.DESCRIPTION}'\n")
         self.assertFalse(sp.describe(self.home, self.target)["studio"]["conflict"])
-
-
-if __name__ == "__main__":
-    unittest.main()

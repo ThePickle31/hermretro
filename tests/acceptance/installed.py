@@ -109,7 +109,7 @@ def check_installed_games(suite, client, rom_b: str):
                 named = json.loads(config.read())["rom"]
             with urllib.request.urlopen(base + named, timeout=10) as served:
                 served_sha = hashlib.sha256(served.read()).hexdigest()
-        except Exception as error:  # noqa: BLE001 - the check reports what failed
+        except Exception as error:
             named, served_sha = None, str(error)
         finally:
             if player_server._server is not None:

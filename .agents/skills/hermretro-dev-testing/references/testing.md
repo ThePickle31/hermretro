@@ -80,16 +80,17 @@ ruff is pinned to one version with the SHA-256 of every published file (`tools/p
 `python tools/py/setup.py` makes a venv of the Python running it in `.dev/py` (git-ignored) and installs it with
 `pip --require-hashes --only-binary=:all:`, so nothing else can land and nothing is built. Run again, it returns
 at once unless `requirements.txt` changed (then `lint` says so and names the command). Settings, in
-`tools/py/ruff.toml`: lines up to 120 characters, Python 3.11 syntax, the rule groups E9 F B PLE UP SIM (with
-the few ignores it lists and why), quotes kept as written. The vendored player, `skills/`, `tools/npm/` and `.dev/`
+`tools/py/ruff.toml`: lines up to 120 characters, Python 3.11 syntax, the rule groups E9 F B PLE UP SIM and RUF100
+(with the few ignores it lists and why), quotes kept as written. The vendored player, `skills/`, `tools/npm/` and `.dev/`
 are not linted; the engine's Python (`engine/scripts/emulator_worker.py`) is linted but never reformatted (`[format]
 exclude`), so the engine keeps its own layout.
 
 - `python tools/check.py lint` checks; `python tools/check.py fix` applies ruff's safe fixes, `ruff format`, the
   page lint's fixes and the engine's format (`tools/engine/lint.mjs --fix`), lists the files it changed, then lints again. `.dev/py/bin/ruff rule <CODE>` explains a rule.
 - A deliberate exception is ruff's own `# noqa: <CODE>` on the line, followed by its reason after ` - ` or ` — `:
-  `lock = open(path, "a+")  # noqa: SIM115 - a lock held until the process exits`; an import after the
-  `sys.path` line says `# noqa: E402 - the repository root goes on sys.path first`. Prefer changing the code. (The page's escape is `// hermretro: allow <rule> — <reason>`.)
+  `lock = open(path, "a+")  # noqa: SIM115 - a lock held until the process exits`. Prefer changing the code. A
+  `noqa` that suppresses nothing, or names a rule not selected, fails the lint (`RUF100`). (The page's escape is
+  `// hermretro: allow <rule> — <reason>`.)
 - Updating ruff: change the version in `requirements.txt`, replace the hash lines with the digests listed at
   `https://pypi.org/pypi/ruff/<version>/json`, run the setup and `python tools/check.py fix`, and commit any
   reformatting as its own commit.
@@ -385,8 +386,11 @@ broker denial, an adapter error, a block, an approval request, arguments the sch
 with the tool, code and error, and stops the steps after it.
 
 Shared helpers are `tests/support.py`, imported as `from tests.support import ...`; a test reaches another test's
-helpers as `from tests.backend.<feature>.<module> import ...`. Never put `tests/` itself on `sys.path` (only the
-repository root): `tests/backend` would then shadow the real `backend` package, and two test modules run together
+helpers as `from tests.backend.<feature>.<module> import ...`. The unit tests run as `python -m unittest` from the
+repository root, which puts the root on `sys.path`: a test module does not add it again and has no `unittest.main()`
+block. The acceptance suite is started as a script by its file name (`tests/acceptance/broker_acceptance.py`), so
+that script adds the root itself and reads its own arguments. Never put `tests/` itself on `sys.path`:
+`tests/backend` would then shadow the real `backend` package, and two test modules run together
 (`python -B -m unittest tests.backend.setup.test_remove_tools tests.backend.library.test_games`) fail with an
 ImportError that neither shows alone (`tests/repo/test_test_imports.py` refuses it).
 A test that needs a library game calls `make_library_game(home, name="Game") -> (game id, project root)` from

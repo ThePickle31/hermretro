@@ -51,7 +51,7 @@ def start_finite_chat(
         session = snapshot["stored_session_id"]
         try:
             created(session)
-        except BaseException as error:  # noqa: BLE001 - the caller's own refusal, raised again outside the loop
+        except BaseException as error:  # the caller's own refusal, raised again outside the loop
             refused.append(error)
             return {"session": session, "admission": None}
         admission = await _submit_finite(client, snapshot.get("session_id") or session, submission, text)
@@ -77,7 +77,7 @@ def reconcile_finite_chat(profile_home: Path, session: str, submission: str, tex
     async def work(client):
         try:
             resumed = await client.rpc("session.resume", session_id=session)
-        except Exception as error:  # noqa: BLE001 - not a refused prompt: on_gateway reports it as not reached
+        except Exception as error:  # not a refused prompt: on_gateway reports it as not reached
             raise _NotResumed(f"{type(error).__name__}: {error}") from error
         for pending in resumed.get("pending") or []:
             if isinstance(pending, dict) and pending.get("input_id") == submission:

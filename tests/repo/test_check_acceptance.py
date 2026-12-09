@@ -15,10 +15,10 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-import check  # noqa: E402 - tools/check.py is imported from its own folder
-import dev_toolchain  # noqa: E402 - check puts tools/py/ on sys.path
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
+import check
+import dev_toolchain  # check puts tools/py/ on sys.path
+from backend.system import paths
+from tests.support import isolated_home
 
 
 class AcceptanceEnvironment(unittest.TestCase):
@@ -95,7 +95,3 @@ class AcceptanceParts(unittest.TestCase):
         )
         asked = re.search(r"^ +parts: '(.+)'$", (ROOT / ".github/workflows/ci.yml").read_text(), re.M)
         self.assertEqual(sorted(json.loads(asked[1])), sorted(parts))
-
-
-if __name__ == "__main__":
-    unittest.main()

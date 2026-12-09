@@ -50,7 +50,7 @@ def sync_soon(home: Path) -> None:
     """Copy what changed in the installing profile's providers, in the background (each copy is a Hermes command)."""
     try:
         pair = sync_pair(home)
-    except Exception:  # noqa: BLE001 - no Hermes to find the profiles with (tests, an older Hermes): nothing to sync
+    except Exception:  # no Hermes to find the profiles with (tests, an older Hermes): nothing to sync
         logger.debug("hermretro could not find the profiles to sync providers between", exc_info=True)
         return
     if pair is not None and not provider_sync.is_current(*pair):
@@ -82,7 +82,7 @@ def _sync_locked(source: Path, studio: Path) -> None:
             if name not in on:
                 run("plugins", "enable", name)
         provider_sync.sync(source, studio, run, plugins=plugins)
-    except Exception:  # noqa: BLE001 - a failed sync leaves the profile as it was; setup's Repair runs it again
+    except Exception:  # a failed sync leaves the profile as it was; setup's Repair runs it again
         logger.warning("hermretro could not bring the hermretro profile's providers up to date", exc_info=True)
     finally:
         provider_sync.lock.release()

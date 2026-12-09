@@ -26,8 +26,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from backend.broker import client  # noqa: E402 - the repository root goes on sys.path first
-from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker import client
+from backend.system import paths
 
 NO_BROKER = 2
 NOT_ANSWERING = 3

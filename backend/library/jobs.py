@@ -88,13 +88,13 @@ class Job:
         if self._broadcast is not None:
             try:
                 self._broadcast("job", self.record())
-            except Exception:  # noqa: BLE001 - an event only prompts the page to read again
+            except Exception:  # an event only prompts the page to read again
                 logger.debug("hermretro: a job event was not sent", exc_info=True)
 
     def _run(self, run) -> None:
         try:
             result = run(self)
-        except Exception as error:  # noqa: BLE001 - every failure ends the job; none reaches the thread
+        except Exception as error:  # every failure ends the job; none reaches the thread
             self._end("failed", error=failure(error))
             return
         if isinstance(result, dict) and result.get("needsChoice"):

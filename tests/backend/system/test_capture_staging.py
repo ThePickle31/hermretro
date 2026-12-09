@@ -55,7 +55,3 @@ class CopiesAfterAReboot(unittest.TestCase):
                 self.copy()
                 self.assertEqual(self.records(), [other.name])
                 other.unlink()
-
-
-if __name__ == "__main__":
-    unittest.main()

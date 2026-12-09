@@ -88,7 +88,7 @@ class SwapCase(unittest.TestCase):
         def run():
             try:
                 step()
-            except BaseException as error:  # noqa: BLE001 - raised again below, on the test's thread
+            except BaseException as error:  # raised again below, on the test's thread
                 raised.append(error)
 
         thread = threading.Thread(target=run)

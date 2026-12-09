@@ -19,16 +19,13 @@ import json
 import re
 import shutil
 import subprocess
-import sys
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
 
+from backend.system.paths import ENGINE_ROOT
+
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-
-from backend.system.paths import ENGINE_ROOT  # noqa: E402 - the repository root goes on sys.path first
-
 SRC = ENGINE_ROOT / "src"
 TOOLS = ROOT / "tools" / "engine" / "npm"
 SCRIPT = Path(__file__).with_name("engine_served_files.mjs")
@@ -137,7 +134,3 @@ class ServedFiles(unittest.TestCase):
             ignores_query=True,
             entries=entries,
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

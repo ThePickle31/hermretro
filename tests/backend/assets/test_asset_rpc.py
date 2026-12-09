@@ -2,16 +2,12 @@
 
 import json
 import os
-import sys
 import unittest
-from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.assets import rpcs as assets_rpcs  # noqa: E402 - the repository root goes on sys.path first
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home, make_project  # noqa: E402 - the repository root goes on sys.path first
+from backend.assets import rpcs as assets_rpcs
+from backend.hermes import host as hermes_host
+from tests.support import isolated_home, make_project
 
 SPRITE_PNG = bytes.fromhex(
     "89504e470d0a1a0a0000000d4948445200000020000000100806000000"
@@ -162,7 +158,3 @@ class AssetRpc(unittest.TestCase):
         )
         self.assertTrue(restored["ok"], restored)
         self.assertEqual((cover.read_bytes(), outside.read_bytes()), (SPRITE_PNG, b"theirs"))
-
-
-if __name__ == "__main__":
-    unittest.main()

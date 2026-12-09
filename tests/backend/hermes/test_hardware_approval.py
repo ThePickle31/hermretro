@@ -67,10 +67,6 @@ class HardwareApproval(unittest.TestCase):
         self.assertIsNone(ask("chromatic_build", {}))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class PublishApproval(unittest.TestCase):
     """A push to GitHub asks every time, hardware or not, naming what goes out; check never asks."""
 

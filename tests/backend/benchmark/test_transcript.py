@@ -1,15 +1,10 @@
 import json
-import sys
 import unittest
 from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
 from unittest import mock
 
-from backend.benchmark import batches, results, store, transcript  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402 - as above
+from backend.benchmark import batches, results, store, transcript
+from tests.support import isolated_home
 
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
 BODY = "int main(void) {\n" + "  tick();\n" * 100_000 + "}\n"
@@ -265,7 +260,3 @@ class Transcript(unittest.TestCase):
             "src/part19999.c",
         )
         self.assertEqual(self.code(transcript.read, self.id, self.folder, -1), "INVALID_ARGUMENTS")
-
-
-if __name__ == "__main__":
-    unittest.main()

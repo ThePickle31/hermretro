@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from engine_dev import EngineProcess, paths  # noqa: E402 - tools/engine goes on sys.path first
+from engine_dev import EngineProcess, paths
 
 FIELDS = ("description", "inputSchema", "outputSchema", "annotations", "title")
 

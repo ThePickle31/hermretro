@@ -95,7 +95,3 @@ class VenvFailure(unittest.TestCase):
         fix = self.fail_with(OSError(errno.EIO, "Input/output error", "/x/.dev/py"))
         self.assertNotIn("python3-venv", fix)
         self.assertIn("read the error above", fix)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -20,9 +20,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from engine_dev import paths  # noqa: E402 - tools/engine goes on sys.path first
+from engine_dev import paths
 
-from backend.system import engine_tree  # noqa: E402 - engine_dev puts the repository root on sys.path
+from backend.system import engine_tree  # engine_dev puts the repository root on sys.path
 
 
 LEFT_OUT = frozenset(paths.VENDOR_ARCHIVES + paths.CAPTURE_FFMPEG)

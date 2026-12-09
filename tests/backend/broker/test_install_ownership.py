@@ -255,7 +255,3 @@ def _answered(answer):
     engine = BlockedEngine(answer)
     engine.release.set()
     return engine
-
-
-if __name__ == "__main__":
-    unittest.main()
