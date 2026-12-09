@@ -1,4 +1,3 @@
-// Building the ROM, reading one, and the toolchain that builds it.
 import path from "node:path";
 import { z } from "zod";
 import { prepareToolchain } from "../build/toolchain-prepare.js";

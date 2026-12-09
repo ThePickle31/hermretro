@@ -27,7 +27,6 @@ import {
   validateObservation,
   describeStepFailure,
 } from "./emulator-answers.js";
-/** A persistent, root-bounded session around an optional PyBoy installation. */
 export class EmulatorService {
   projectRoot;
   #pythonPath;
@@ -61,7 +60,6 @@ export class EmulatorService {
       requestTimeoutMs: this.#requestTimeoutMs,
     } = emulatorProcess(options, this.#platform));
   }
-  /** True only while a successfully opened ROM still has a live worker. */
   get active() {
     return this.#activeRomPath !== undefined && this.#worker !== undefined && this.#worker.running;
   }
@@ -103,7 +101,6 @@ export class EmulatorService {
     if (recording !== undefined) this.#replaySource = undefined;
     return opened;
   }
-  /** Boot a ROM as a recorded attempt booted and play its inputs again; the session stays open where it ends. */
   async replay(romPath, options = {}, signal) {
     if (signal?.aborted) throw new EmulatorError("The emulator replay request was cancelled before execution");
     checkReplayOptions(options);
@@ -155,11 +152,9 @@ export class EmulatorService {
       throw new EmulatorError("The emulator worker is closing; wait for cleanup before opening a ROM");
     }
   }
-  /** The SHA-256 of the ROM run and replay would open for romPath, validated as they validate it. */
   romSha256(romPath) {
     return digestRom(this.#paths.rom(romPath));
   }
-  /** End the current session and start the worker's next one: a ROM opened or a recording replayed. */
   async #openSession(method, params, { validatedRom, romDigest, recording, signal, timeoutMs }) {
     const generation = ++this.#sessionGeneration;
     const previous = this.#sessionBinding();
@@ -220,9 +215,7 @@ export class EmulatorService {
         }
         throw operationFailure;
       }
-      // A rejected open can leave its worker and recording-access lease alive
-      // even though no active ROM was established. Use the ordinary owned
-      // transport closure, without closing a session that superseded this run.
+      // A rejected open can leave its worker and lease alive: close its transport, never a session that superseded it.
       if (generation === this.#sessionGeneration && (this.#worker === openingWorker || this.#worker === undefined)) {
         try {
           await this.close();
@@ -260,8 +253,7 @@ export class EmulatorService {
       try {
         state = await this.#request(WORKER_METHODS.control, { action: "cancel" });
       } catch {
-        // Cancellation must also handle a failed/pending open, a timeout, or a
-        // concurrent caller which already closed the same worker.
+        // Also a failed or pending open, a timeout, or another caller that already closed the worker.
       } finally {
         if (this.#worker === worker) await this.close();
         else await worker.terminate();
@@ -304,7 +296,6 @@ export class EmulatorService {
   async recordingExport(options = {}) {
     return this.#request(WORKER_METHODS.recordingExport, this.#recordingSelection(options));
   }
-  /** Maintain finalized recording storage without starting an emulator. */
   async recordingMaintain(options) {
     return this.#access.maintain(options, this.#worker !== undefined);
   }
@@ -347,7 +338,6 @@ export class EmulatorService {
       ...(options.cuts === undefined ? {} : { cuts: options.cuts.map((cut) => ({ ...cut })) }),
     });
   }
-  /** The sole interactive play primitive: exact inputs, exact frames, genuine samples. */
   async playStep(options, signal, watch) {
     let execution = { status: "pre-execution-rejected" };
     let step;
@@ -398,7 +388,6 @@ export class EmulatorService {
       }
     }
   }
-  /** Encode the current framebuffer in memory, without ticking or journaling. */
   async observe() {
     const result = await this.#request(WORKER_METHODS.observe, {});
     validateObservation(this.#paths, result);
@@ -409,7 +398,6 @@ export class EmulatorService {
     checkInspection(options);
     return this.#request(WORKER_METHODS.inspect, { ...options }, this.#requestTimeoutMs, { keepSession });
   }
-  /** The APU's registers on the current frame, without ticking. */
   async audio() {
     return this.#request(WORKER_METHODS.audio, {});
   }

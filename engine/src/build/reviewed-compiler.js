@@ -30,17 +30,14 @@ export function compilerProfileValid(profile) {
   );
 }
 export function compilerDependenciesValid(files) {
-  // Reuse the same path, per-file, total-byte and count predicates. The CLI
-  // sentinel is validation-only and never becomes an observed extra input.
+  // The same predicates; the CLI sentinel is validation-only, never an observed extra input.
   return compilerProfileValid({
     id: "supplemental",
     files: [{ path: "out/cli/gb-studio-cli.js", bytes: 0, sha256: "0".repeat(64) }, ...files],
   });
 }
-/** Read only the relevant named files of the compiler the ordinary build would
- * select. Re-resolve both before and after reading: a new preferred candidate
- * must invalidate a prepared write even when the old candidate is unchanged.
- * No project JS, compiler, patch function or resolver implementation is run. */
+// Re-resolved before and after reading: a new preferred candidate invalidates a prepared write even when the old one
+// is unchanged. No project JS, compiler, patch function or resolver runs.
 export async function observeReviewedCompiler(projectRoot, profiles, configuredRoot, dependencies = []) {
   const rows = [];
   const reads = new Map();

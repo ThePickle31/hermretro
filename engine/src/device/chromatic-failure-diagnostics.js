@@ -4,9 +4,8 @@ const positiveInteger = (value) => Number.isSafeInteger(value) && value > 0;
 const nonnegativeInteger = (value) => Number.isSafeInteger(value) && value >= 0;
 const MAX_TEXT = 2048;
 const MAX_CAUSES = 8;
-// Both literals already occur in the recovery source or its test fixtures.
-// Match a complete message/cause leaf, never a substring of prose, a path,
-// credentials, or a raw log. Only these public constants can enter output.
+// Match a complete message or cause leaf, never a substring of prose, a path, credentials or a raw log: only these
+// public constants can enter output.
 const TOKENS = ["LIBUSB_ERROR_ACCESS", "IOKit 0xe00002be"];
 function completeProcess(command) {
   const process = command.process;
@@ -46,9 +45,7 @@ function completeProcess(command) {
     );
   });
 }
-/** Read only the exact original command accepted by the device service.
- * Raw messages stay server-side; output contains a bounded, fixed vocabulary.
- */
+// Only the exact original command the device service accepted; raw messages stay server-side.
 export function flashFailureDetails(operation, command) {
   if (
     !isObject(operation) ||
@@ -102,8 +99,7 @@ export function flashFailureDetails(operation, command) {
     source: "validated-vendor-error",
     phase: isObject(error.details) ? error.details.phase : undefined,
     observedTokens: TOKENS.filter((token) => texts.some((text) => text.trim() === token)),
-    // Project only recovery the service already produced; never run recovery
-    // classification again or infer an action from an observed token.
+    // Only recovery the service already produced: never classify again or infer an action from an observed token.
     recovery: details.recovery,
   });
 }

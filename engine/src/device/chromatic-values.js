@@ -1,5 +1,3 @@
-// Values a Chromatic operation is compared by: a plain copy, a canonical JSON form that does not depend on key order,
-// and its SHA-256.
 import { isObject } from "../shared/values.js";
 import { createHash } from "node:crypto";
 export function copy(value) {

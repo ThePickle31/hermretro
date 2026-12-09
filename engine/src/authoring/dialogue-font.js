@@ -1,5 +1,3 @@
-// A dialogue font loaded as the game draws it: its PNG read from the project within its bounds, and each glyph's
-// width measured and mapped to the characters it draws.
 import { readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { PNG } from "pngjs";

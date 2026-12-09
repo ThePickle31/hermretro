@@ -1,4 +1,3 @@
-// What a Chromatic operation reports of itself, and what a flash or a play must be given before it starts.
 import {
   CHROMATIC_LIVE_MAX_DURATION_SECONDS,
   CHROMATIC_LIVE_MIN_DURATION_SECONDS,
@@ -9,8 +8,6 @@ import { copy } from "./chromatic-values.js";
 import { isObject } from "../shared/values.js";
 export const MAX_ROM_BYTES = 8 * 1024 * 1024;
 export const LIVE_SOURCE = "host-emulation-streamed-to-Chromatic";
-/** An operation as it is reported and journaled: its commands' process closure, whether a cartridge write was dispatched, and
- * the session it ran in. */
 export function operationSnapshot(operation, sessionId) {
   const { settled: _settled, ...result } = operation;
   const writeDispatched = operation.commands.some(
@@ -65,8 +62,6 @@ export function operationSnapshot(operation, sessionId) {
     }),
   });
 }
-/** A flash's or a play's ROM binding (the exact SHA-256 and size rom_inspect returned, 8 MiB at most, in an authorized
- * root) and a play's emulation time and save mode. */
 export function checkRomInput(input, root) {
   if (input.command === "flash" || input.command === "play") {
     required(input.romPath, "romPath");

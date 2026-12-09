@@ -1,5 +1,3 @@
-// What the capture service's loopback routes read and answer: a bounded JSON body, a header given once, the control and
-// previous-frame shapes, and an error with its HTTP status.
 import { z } from "zod";
 import { nativeSelectionSchema } from "../device-capture/native-protocol.js";
 const MAX_REQUEST = 16 * 1024;

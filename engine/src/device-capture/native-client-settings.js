@@ -1,8 +1,5 @@
 /// <reference lib="dom" />
-// The capture page's settings dialog: its Connection and Recording tabs, chosen with a click or the arrow, Home and
-// End keys.
 const TABS = ["connection", "recording"];
-/** The dialog in the view's `element(id)`s; opening a tab closes the device `picker`. */
 export function mountSettings(element, picker) {
   const settings = element("settings-dialog");
   function tab(name, focus = false) {

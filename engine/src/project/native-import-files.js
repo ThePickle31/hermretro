@@ -298,11 +298,8 @@ function sameIdentity(actual, expected) {
     actual.mode === expected.mode
   );
 }
-/**
- * Capture the old pathname first, verify the captured inode, then publish with
- * link's no-replace semantics. Conflicting pathnames are retained for recovery.
- * The captured original remains available until finalization or rollback.
- */
+// The captured inode is verified, then published with link's no-replace semantics; conflicting paths and the
+// captured original are kept for recovery until finalization or rollback.
 export async function replaceNativeImportFile(root, relative, before, original, bytes, published) {
   const absolute = await nativeImportPath(root, relative, true);
   const directory = await mkdtemp(path.join(path.dirname(absolute), ".native-replacement-"));
@@ -486,8 +483,7 @@ export async function readNativeProjectMetadata(root) {
     try {
       info = await lstat(absolute);
     } catch (error) {
-      // Only an absent initial subtree is optional; a discovered directory that
-      // disappears during the census must not silently hide reserved identities.
+      // Only an absent initial subtree is optional: a folder that disappears mid-census must not hide reserved identities.
       if (missing(error) && (relative === "project" || relative === "assets")) continue;
       throw error;
     }

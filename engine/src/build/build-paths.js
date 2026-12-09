@@ -1,5 +1,3 @@
-// Where a build reads and writes: containment in the project, a path compared as its system compares it, and the
-// build's settings from the environment.
 import { isPathWithinRoot, readPlatformEnvironmentVariable, assertSafePlatformPath } from "../platform.js";
 import path from "node:path";
 import { constants } from "node:fs";
@@ -63,7 +61,6 @@ export async function exists(candidate) {
   }
 }
 
-/** Read a bounded file at its canonical path, rejecting changes while it is open. */
 export async function readRegularBytes(absolute, limit, label) {
   const before = await lstat(absolute);
   if (!before.isFile() || before.size > limit || !samePlatformPath(await realpath(absolute), absolute)) {

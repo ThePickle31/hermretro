@@ -1,9 +1,8 @@
 import { createHash } from "node:crypto";
 import { compilerDependenciesValid, compilerProfileValid } from "../build/reviewed-compiler.js";
 import { deepFreeze } from "../shared/values.js";
-/** The reviewed loader reads core handlers first, then this project glob, keyed
- * by the exported ID. We refuse duplicates instead of guessing glob order.
- * Inspection never evaluates project JavaScript or calls the compiler. */
+// The reviewed loader reads core handlers, then this project glob, keyed by exported ID: duplicates are refused,
+// not guessed by glob order, and project JavaScript is never evaluated.
 export const CUSTOM_EVENT_RESOLUTION_PROFILE = "gb-studio-4.3.2/project-event-exports/v1";
 const EVENT_FILE = /^plugins\/[^/]+\/(?:[^/]+\/)*events\/event[^/]*\.js$/;
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -11,10 +10,8 @@ const MAX_CONTRACTS = 714;
 const MAX_BINDINGS = 256;
 const MAX_EFFECTS = 4096;
 const compilerResourcePath = (name) => /^(?:project|assets|plugins)\/.+\.gbsres$/.test(name);
-// A project's own event handlers can read its plugins, engine assets, settings,
-// variables and engine fields, its descriptor, and the UI frame and cursor that
-// text and menu events draw with. A change to any of them changes what its
-// events mean, whether or not a reviewed contract covers them.
+// A project's event handlers can read its plugins, engine assets, settings, variables, engine fields, descriptor,
+// and the UI frame and cursor: a change to any of them changes what its events mean.
 const EVENT_INPUT_PREFIXES = ["plugins/", "assets/engine/"];
 const EVENT_INPUT_PATHS = [
   "project.gbsproj",
@@ -45,8 +42,7 @@ function bindingValid(binding) {
 function matches(binding, file) {
   return file?.sha256 === binding.sha256 && file.identity?.size === BigInt(binding.bytes);
 }
-/** Instances are immutable trusted source configuration. Creating a new one
- * changes the graph fingerprint, including its reviewed extractor code. */
+// Immutable trusted configuration: a new instance changes the graph fingerprint, extractor code included.
 export class ReviewedEventRegistry {
   contracts;
   fingerprint;
@@ -147,9 +143,8 @@ export class ReviewedEventRegistry {
     return undefined;
   }
   needsDependencyRefresh(files, changed) {
-    // An unrelated unreviewed export is already incomplete; opaque resources
-    // cannot make it reviewed. Present maintained handlers do require fresh
-    // dependency/layout checks, even when the changed file is opaque.
+    // An unrelated unreviewed export is already incomplete; maintained handlers still need fresh dependency and layout
+    // checks, even when the changed file is opaque.
     return (
       this.contracts.some((contract) => files.has(contract.handler.path)) ||
       changed.some((name) => EVENT_FILE.test(name))
@@ -198,8 +193,7 @@ export class ReviewedEventRegistry {
       [...paths].sort().map((name) => [name, files?.get(name)?.sha256, files?.get(name)?.identity?.size.toString()]),
     ]);
     const byCommand = new Map();
-    // An unreviewed export can shadow ANY other command. Do not infer its ID
-    // with a regex or execute it to make a reviewed binding appear unique.
+    // An unreviewed export can shadow ANY command: never infer its ID with a regex or run it to make a binding unique.
     const unknownExports = candidates.filter(
       ([name, file]) =>
         !this.contracts.some(
@@ -213,8 +207,7 @@ export class ReviewedEventRegistry {
       if (candidate.dependencies.some((binding) => !matches(binding, files?.get(binding.path)))) {
         return "A required reviewed helper or definition is missing or changed";
       }
-      // Closure controls which supplemental compiler inputs are observed.
-      // Report its failure first instead of blaming intentionally omitted pins.
+      // Closure decides which supplemental compiler inputs are observed: report its failure before omitted pins.
       const closureReason = this.projectClosureReason(candidate, files);
       if (closureReason) return closureReason;
       if (candidate.compilerProfile && compiler?.profileId !== candidate.compilerProfile.id) {
@@ -244,9 +237,8 @@ export class ReviewedEventRegistry {
       else if (unknownExports.length)
         reason = "An unreviewed or changed plugin export makes handler resolution uncertain";
       else if (!present.length) reason = "The reviewed handler is missing or changed";
-      // Alternative reviews may share ONE exact physical handler. A second
-      // actual export or conflicting command claim remains ambiguous, even if
-      // its helper/compiler requirements would subsequently fail.
+      // Reviews may share ONE physical handler; a second export or conflicting claim stays ambiguous even if its
+      // requirements would fail later.
       else if (new Set(present.map((candidate) => candidate.handler.path)).size !== 1) {
         reason = "Multiple reviewed files export this command";
       } else if (
@@ -283,8 +275,7 @@ export function extractReviewedEvent(contract, args, children, context) {
     return incomplete("An input field is outside the reviewed handler contract");
   }
   try {
-    // Do not apply editor defaults, execute project functions, or hand mutable
-    // indexed resources to a reviewed extractor.
+    // No editor defaults, no project functions, and no mutable indexed resources handed to a reviewed extractor.
     const result = contract.extract(deepFreeze(structuredClone(input)), deepFreeze(structuredClone(context)));
     if (result?.status !== "complete")
       return incomplete(result?.status === "incomplete" ? result.reason : "No complete effect result was returned");
@@ -347,5 +338,4 @@ export function extractReviewedEvent(contract, args, children, context) {
 }
 // Only reviewed maintained-source entries belong here. Project names, manifests
 // and `complete` flags cannot create authority or replace a current byte match.
-// It holds none today: the engine's reviewed contracts were all Wrecklight's.
 export const REVIEWED_CUSTOM_EVENTS = new ReviewedEventRegistry([]);

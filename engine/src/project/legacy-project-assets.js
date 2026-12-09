@@ -25,7 +25,7 @@ function collection(discovery, folder) {
 function namedAsset(value) {
   return isObject(value) && typeof value.id === "string" && value.id.length > 0 && typeof value.filename === "string";
 }
-/** Precompute per-folder lookups; existing exact native filenames outrank compatibility prefixes. */
+// Exact native filenames outrank compatibility prefixes.
 export function legacyPhysicalAssetMetadataLookup(discovery, folder, plugin, physicalFilenames) {
   if (!isAssetFolder(folder) || (plugin !== undefined && !safeSegment(plugin))) return () => null;
   const byFilename = new Map();

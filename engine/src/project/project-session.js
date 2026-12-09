@@ -20,7 +20,6 @@ import {
 } from "./project-creation.js";
 export const BLANK_PROJECT_GAME_TYPES = ["TOPDOWN", "PLATFORM", "ADVENTURE", "SHMUP", "POINTNCLICK"];
 export const BLANK_PROJECT_COLOR_MODES = ["mono", "mixed", "color"];
-/** Owns one explicitly authorized workspace and its selected native game project. */
 export class ProjectSession {
   runtimeRoot;
   selectedProject;
@@ -205,8 +204,7 @@ export class ProjectSession {
         author: input.author !== undefined ? input.author.trim() : "",
       };
       try {
-        // Claim the exact new directory exclusively. rename() could replace a
-        // concurrently created empty directory on some supported filesystems.
+        // Claim the new directory exclusively: rename() could replace a concurrent empty one on some filesystems.
         await mkdir(destination);
       } catch (error) {
         if (typeof error === "object" && error !== null && "code" in error && error.code === "EEXIST") {
@@ -227,8 +225,7 @@ export class ProjectSession {
       );
       await assertCompleteCreation(createdEntries);
       const created = await this.#discoverBounded(destination, this.#workspaceRoot ?? destination);
-      // Creating an exact project is an explicit grant for that directory only.
-      // Never expose its parent as a temporary or persistent workspace.
+      // Creating a project grants that directory only, never its parent as a workspace.
       this.#workspaceRoot ??= created.projectRoot;
       if (input.select === true) {
         const previousIndex = this.#worldIndex;

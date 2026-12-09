@@ -1,6 +1,5 @@
 /// <reference lib="dom" />
-// Diagnostic for the explicitly selected timing-V2 ROM. It is never enabled
-// for the ordinary device view and it does not create another image stream.
+// For the explicitly selected timing-V2 ROM only: never on in the ordinary view, and no extra image stream.
 const HEX = [
   [0x38, 0x44, 0x4c, 0x54, 0x64, 0x44, 0x38, 0],
   [0x10, 0x30, 0x10, 0x10, 0x10, 0x10, 0x38, 0],
@@ -192,8 +191,7 @@ export function createTimingDiagnostics(startedAt) {
       t.fileWrittenMs,
       t.publishedMs,
     ];
-    // The added stages must describe one complete, ordered native frame. Do not
-    // derive partial distributions from incomplete or malformed observations.
+    // The stages must describe one complete, ordered native frame: no partial distributions from a malformed one.
     if (
       nativeStages.every(
         (value, index) =>
@@ -279,8 +277,7 @@ export function createTimingDiagnostics(startedAt) {
     summaryFinal = endedAt !== undefined;
     const elapsed = Math.max(0, Math.min(60000, (endedAt ?? now) - startedAt)),
       seconds = Math.floor(elapsed / 1000);
-    // Without a single valid decoded counter, zero would imply a measured rate
-    // where the fixture was actually unreadable throughout the observation.
+    // Without one valid decoded counter, a zero would claim a measured rate for an unreadable fixture.
     const rates = (valid ? buckets.slice(0, seconds) : []).sort((a, b) => a - b),
       sorted = intervals.slice().sort((a, b) => a - b);
     const distributions = Object.fromEntries(

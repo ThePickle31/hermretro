@@ -1,11 +1,8 @@
-// The rules a resource written to a project must keep: its name, a symbol no other resource emits, properties that are
-// safe to write, and an actor's own fields. The project, the scene batch and the actor and trigger tools share them.
 import { findInvalidNativeScriptEvent } from "../events/native-script-events.js";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { resourceSlug } from "../project/project-files.js";
 import { isObject } from "../shared/values.js";
 
-/** Stable native IDs must resolve to exactly one physical project asset across resource kinds. */
 export function resolveNativeAssetIdentity(source, id) {
   const indexed = "asset" in source ? source.asset({ assetId: id }) : undefined;
   const matches = indexed?.matches ?? ("assets" in source ? source.assets.filter((asset) => asset.id === id) : []);

@@ -40,7 +40,6 @@ function recordingResult(value, active) {
   } else result.linksAvailable = true;
   return result;
 }
-/** Serves official game exports and optional annotation modules behind one capability URL. */
 async function verifyRecordingCapture(projectRoot, recording) {
   if (!recording.saved) return;
   const b = recording.binding;
@@ -85,11 +84,9 @@ export class WebPreviewService {
     this.#isProjectSelected = options.isProjectSelected ?? (() => true);
     this.#serveDeviceView = options.serveDeviceView;
     this.#deviceCaptureAvailability = options.deviceCaptureAvailability;
-    // The player's scripts, read now (as the server starts) and served as read for the life of the process.
     if (options.assetsRoot !== undefined)
       this.#scripts = readBrowserFiles(options.assetsRoot, ANNOTATION_FILES, this.#platform);
   }
-  /** The player's scripts as the service read them when it was made: a promise of a `Map` from each name to its bytes. */
   get scripts() {
     return this.#scripts;
   }
@@ -267,8 +264,7 @@ export class WebPreviewService {
         throw new Error("The game web export must contain a real index.html file.");
       }
       this.#assertClosureResolved();
-      // Finish all reads before replacing the live listener. Missing or changed
-      // trusted assets must not close an otherwise usable official preview.
+      // All reads finish before the listener is replaced: missing or changed assets never close a usable preview.
       const prepared =
         annotations === undefined
           ? undefined
@@ -294,9 +290,8 @@ export class WebPreviewService {
           activePreview.status.reused = true;
           return copyStatus(activePreview.status);
         }
-        // Keep the existing preview URL across rebuilds. All preparation above
-        // finishes before this synchronous swap, so requests see one complete
-        // context/module set. Already loaded pages retain their own ROM context.
+        // The preview URL stays across rebuilds; this swap is synchronous, so requests see one complete context. Pages
+        // already loaded keep their own ROM context.
         const status = { ...activePreview.status, reused: true };
         try {
           await this.#drainActive(activePreview, false);
@@ -417,8 +412,7 @@ export class WebPreviewService {
     return (this.#disposal ??= this.stop());
   }
   async stop() {
-    // A reopening operation can itself be waiting on a state write. Stop
-    // listener admission now, not only once that serialized operation drains.
+    // A reopening operation may wait on a state write: listener admission stops now, not once it drains.
     const pending = this.#active ? this.#stopActive() : undefined;
     void pending?.catch(() => undefined);
     return this.#serialize(async () => {
@@ -544,8 +538,7 @@ export class WebPreviewService {
     } finally {
       if (this.#disposed) active.annotations?.players?.recording?.dispose();
     }
-    // Stop accepting connections before waiting for writes. TCP closure may
-    // finish first, but the active record keeps ownership until both settle.
+    // Stop accepting connections before waiting for writes; the active record keeps ownership until both settle.
     const listener = new Promise((resolve, rejectStop) => {
       active.server.close((error) => {
         error ? rejectStop(error) : resolve();

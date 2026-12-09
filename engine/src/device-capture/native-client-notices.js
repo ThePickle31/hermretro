@@ -1,9 +1,5 @@
 /// <reference lib="dom" />
-// The capture page's notices: its state line, the partial recording it can recover, and the capture it saved last.
-// Inside the player they share a footer host, where each one is dismissed with a click (or Enter, or Space) until it
-// says something new.
 const DISMISSED = ["state", "view-feedback", "recovery", "screenshot-recovery"];
-/** The notices in the view's `element(id)`s, saved captures linked from the session's view at `base`. */
 export class CaptureNotices {
   #element;
   #base;
@@ -14,7 +10,6 @@ export class CaptureNotices {
   #dismissedRecovery = "";
   #capture = "";
   #toast;
-  /** With `footer` (the player's), each notice can be dismissed. `onError` hears a path that could not be copied. */
   constructor(element, base, footer, onError) {
     this.#element = element;
     this.#base = base;
@@ -41,7 +36,6 @@ export class CaptureNotices {
       });
     }
   }
-  /** The state line: `label`, or while `recording` its timer, unless dismissed while it said the same. */
   state(label, recording) {
     const key = recording ? "recording" : label;
     if (key !== this.#stateKey) {
@@ -51,7 +45,6 @@ export class CaptureNotices {
     this.#element("state").textContent = key === this.#dismissedState ? "" : label;
     this.#element("state").dataset.recording = String(recording);
   }
-  /** The partial recording kept at `path` (none when empty), until dismissed. */
   recovery(path) {
     const recovery = this.#element("recovery");
     if (path !== this.#recoveryPath) {
@@ -61,7 +54,6 @@ export class CaptureNotices {
     recovery.hidden = !path || path === this.#dismissedRecovery;
     recovery.textContent = "A partial recording was saved. Ask Hermes to recover it.";
   }
-  /** The session's last capture: a new one is shown for 8 seconds, with its link and its path to copy. */
   saved(capture) {
     if (!capture || capture.id === this.#capture) return;
     this.#capture = capture.id;

@@ -113,7 +113,6 @@ export function mountPlayerControls(canvas, original, context, isCurrent) {
       !view.root.querySelector("dialog[open]"),
     frame: () => Math.floor(player.ticks / 70_224),
   });
-  // The preview's checked build: one check, made when first needed and again after one that failed.
   function verifiedBuild() {
     identity ??= verifyPreviewGame(player, context, current).catch((error) => {
       identity = undefined;
@@ -198,8 +197,7 @@ export function mountPlayerControls(canvas, original, context, isCurrent) {
   }
   function releaseModalInputs() {
     releaseInputs();
-    // A modal captures keyup as well as keydown. Release the official player's
-    // held keyboard buttons without pausing an active canvas recording.
+    // A modal captures keyup too: release the held keyboard buttons without pausing a canvas recording.
     if (current() && !unusable) for (const method of Object.values(INPUT_METHODS)) player[method](false);
   }
   function pause() {
@@ -275,8 +273,7 @@ export function mountPlayerControls(canvas, original, context, isCurrent) {
       if (unusable) showError(error);
       throw new Error(error);
     }
-    // Rewind history belongs to the prior timeline. Recreate the vendor's
-    // existing helper, with the same allocation and input callback.
+    // Rewind history belongs to the prior timeline: recreate the vendor's helper with the same allocation and callback.
     try {
       player.rewind.destroy();
       player.rewind = new Rewind(player.module, player.e);
@@ -523,8 +520,7 @@ export function mountPlayerControls(canvas, original, context, isCurrent) {
       if (!current() || busy || unusable || player.isRewinding) throw new Error("The game is busy.");
       const build = await verifiedBuild();
       if (!current() || busy || unusable || player.isRewinding) throw new Error("The game is busy.");
-      // captureSaveState copies native state and both framebuffers synchronously
-      // before hashing. Playback continues while the detached bytes are hashed.
+      // The state is copied synchronously; playback continues while the detached bytes are hashed.
       const state = await captureSaveState(player, build, document.title || "Game preview");
       if (!current()) throw new Error("The game preview changed during capture.");
       return serializeSaveState(state);

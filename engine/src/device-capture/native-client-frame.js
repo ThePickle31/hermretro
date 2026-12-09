@@ -1,8 +1,4 @@
 /// <reference lib="dom" />
-// What the capture page reads from a frame's answer (the session's view, device/native-capture-view.js): the frame's
-// identity and its native timing from its headers, checked before its bytes are shown, and what the answer says for
-// the page's stage trace and timing diagnostics.
-/** A frame answer's identity from its X-Chromatic headers: it throws when one is missing, malformed or out of order. */
 export function frameIdentity(response) {
   const header = (name) => response.headers.get(`X-Chromatic-${name}`);
   const number = (name, integer = false, minimum = 0) => {
@@ -77,7 +73,6 @@ export function frameIdentity(response) {
   if (header("Wait-Duration-Ms") !== null) identity.waitMs = number("Wait-Duration-Ms");
   return identity;
 }
-/** The stage trace's event for a frame answer's HTTP status. */
 export function answerEvent(status) {
   return status === 200
     ? "http200"
@@ -91,7 +86,6 @@ export function answerEvent(status) {
             ? "http429"
             : "httpOther";
 }
-/** Whether a timed frame answer carried a clock sample, and if not, the reason the session gave (one it knows). */
 export function timedAnswer(response) {
   const raw = response.headers.get("X-Chromatic-Clock-Sample-Ms"),
     hasClock = raw !== null && !!raw.trim() && Number.isFinite(Number(raw)) && Number(raw) >= 0,
@@ -102,7 +96,6 @@ export function timedAnswer(response) {
       : undefined;
   return { hasClock, reason: hasClock ? undefined : reason };
 }
-/** The native timing a stage trace anchor keeps for a frame: null unless its answer carried the whole of it. */
 export function nativeTiming(identity) {
   return identity.callbackMs !== undefined &&
     identity.encodeStartedMs !== undefined &&

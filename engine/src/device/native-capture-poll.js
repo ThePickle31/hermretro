@@ -1,15 +1,8 @@
-// One poll of a capture session: the helper's status read (or, once capture was turned off, its disconnect) and, when
-// the status shows a newer frame, that frame read, checked against the status and published as the session's latest.
-// The preview cache's metrics and the diagnostic trace follow each step.
 import { NativeHelperError } from "../device-capture/native-helper.js";
 import { NativeCacheMetrics } from "../device-capture/native-cache-metrics.js";
 import { nativeStatusSchema } from "../device-capture/native-protocol.js";
 import { frameMatchesStatus, readImage, wakeFrameWaiters } from "./native-capture-frames.js";
 import { traced } from "./native-capture-trace.js";
-/**
- * Session `a`'s poll: `observe(status, now, observedVia, sample)` gives the trace a status, and `current()` says the
- * session is still the service's, for the selected project.
- */
 export async function readStatusAndFrame(a, { observe, current }) {
   const cycleStarted = performance.now();
   let metrics;

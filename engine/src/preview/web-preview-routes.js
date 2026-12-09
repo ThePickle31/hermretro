@@ -1,5 +1,3 @@
-// The preview's routes beside the game's own files: installing the game on a cartridge (serveDevice), the player's
-// controls, its saved moments and its captures. The device view is the router's (web-preview-router.js).
 import {
   DEVICE_MOUNT,
   reject,

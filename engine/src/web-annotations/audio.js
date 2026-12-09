@@ -2,11 +2,7 @@
 const AUDIO_FRAMES = 4096;
 const AUDIO_LATENCY_SEC = 0.1;
 const METHODS = ["pushBuffer", "pause", "resume"];
-/**
- * Route this player's output through one gain in its existing AudioContext.
- * Install before playback: older vendor sources have no retained handles and
- * cannot be rerouted. Pass the official volume getter to retain its PCM scaling.
- */
+// Install before playback: older vendor sources keep no handles and cannot be rerouted.
 export function mountAudioControl(audio, context, getVolume = () => 0.5) {
   const output = context.createGain();
   const sources = new Set();
@@ -47,8 +43,7 @@ export function mountAudioControl(audio, context, getVolume = () => 0.5) {
       const nowPlusLatency = nowSec + AUDIO_LATENCY_SEC;
       audio.startSec = audio.startSec || nowPlusLatency;
       if (audio.startSec < nowSec) {
-        // Match the vendor's underrun behavior: reset and wait for the next
-        // complete emulated buffer instead of playing a late buffer immediately.
+        // As the vendor does on an underrun: wait for the next complete buffer rather than play a late one.
         audio.startSec = nowPlusLatency;
         return;
       }

@@ -1,5 +1,4 @@
 /// <reference lib="dom" />
-// What the player checks with its preview: the game it plays, and a capture it saves there.
 async function digest(bytes) {
   const result = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes).buffer);
   return Array.from(new Uint8Array(result), (value) => value.toString(16).padStart(2, "0")).join("");

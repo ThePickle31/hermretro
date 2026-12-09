@@ -1,7 +1,4 @@
-// The host a Chromatic is used from, as the device tool reports it.
 import { selectChromaticTarget } from "../../scripts/chromatic-runtime.mjs";
-/** What the host offers the Chromatic: its platform and architecture, whether a bundled vendor target runs on it, the
- * plugin's support for it, its driver setup and its runtime prerequisites. */
 export function hostSupport(options) {
   const platform = options.platform ?? process.platform;
   const arch = options.arch ?? process.arch;

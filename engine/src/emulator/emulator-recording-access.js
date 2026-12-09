@@ -1,12 +1,7 @@
-// The recording access an emulator service holds: the project's recording maintenance, the lease a worker's start takes
-// (on POSIX systems) and the transports of the workers started under it, the lease given back only once each of them
-// has closed; the diagnostic of both; maintenance, only while no worker or lease is held; and the line a worker that
-// stopped leaves in its recording's journal.
 import { appendFileSync, existsSync, lstatSync, realpathSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { EmulatorError } from "./emulator-errors.js";
 export class RecordingAccess {
-  /** The project's RecordingMaintenance. */
   maintenance;
   #release;
   #transportsClosed = Promise.resolve();
@@ -22,16 +17,13 @@ export class RecordingAccess {
   acquire() {
     if (process.getuid) this.#release ??= this.maintenance.acquire();
   }
-  /** A worker started under the lease, its transport closing when `closed` settles. */
   opened(worker, closed) {
     this.#transports.add(worker);
     this.#transportsClosed = Promise.all([this.#transportsClosed, closed]).then(() => undefined);
   }
-  /** A worker's transport closed. */
   closed(worker) {
     this.#transports.delete(worker);
   }
-  /** The maintenance's view of the lease, with the service's own transports. */
   diagnostic({ workerAttached, pendingRequests, emulatorActive }) {
     return {
       ...this.maintenance.accessDiagnostic(),
@@ -43,7 +35,6 @@ export class RecordingAccess {
       },
     };
   }
-  /** Archive, retrieve or restore a recording, under a lease of its own, while no worker is attached. */
   maintain(options, workerAttached) {
     if (!["archive", "retrieve", "restore"].includes(options.action))
       throw new EmulatorError("Unknown recording maintenance action");
@@ -68,7 +59,6 @@ export class RecordingAccess {
     release();
     return result;
   }
-  /** Give the lease back once every worker started under it has closed its transport (two seconds at most). */
   async release() {
     const release = this.#release;
     if (!release) return;
@@ -94,8 +84,6 @@ export class RecordingAccess {
     }
   }
 }
-/** A line in the recording's worker journal for a worker that stopped while it recorded (when the folder is still a
- * real one, and its journal small); a full disk or an unreadable folder never stops the cleanup it is part of. */
 export function appendWorkerFailure(root, message) {
   try {
     if (!existsSync(root) || realpathSync(root) !== root || !statSync(root).isDirectory()) return;
@@ -105,7 +93,6 @@ export function appendWorkerFailure(root, message) {
       mode: 0o600,
     });
   } catch {
-    // The append-only worker journal still identifies an unfinished attempt.
-    // Cleanup must not be prevented by a full disk or inaccessible artifact.
+    // The append-only journal still identifies an unfinished attempt; a full disk or unreadable folder never stops cleanup.
   }
 }

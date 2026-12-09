@@ -271,7 +271,6 @@ function underMenu(position, items) {
 function scriptOwnerName(kind, resource) {
   return `${kind} ${resource.name || resource.id}`;
 }
-// Where the player stands when a scene starts: the project's start position and every scene switch's landing tile.
 function playerPositions(inventory, owners, scripts) {
   const positions = new Map();
   const add = (sceneId, x, y) => {

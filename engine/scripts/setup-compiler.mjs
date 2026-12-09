@@ -746,7 +746,7 @@ export async function patchWindowsCliConstants(constantsPath, options = {}) {
   return true;
 }
 
-// The compiler's repeatable save signature (hermretro): GB Studio hashes `JSON.stringify(projectData)`, which holds
+// The compiler's repeatable save signature: GB Studio hashes `JSON.stringify(projectData)`, which holds
 // what its asset loaders add on every load (`_v`, the load time, and `inode`) and a new random UUID for an asset
 // with no .gbsres, and leaves out the code a project brings. The patch hashes the project without the loaders'
 // metadata, its UUIDs numbered by first appearance, with the content of `assets/engine` and of every file in `plugins`
@@ -842,8 +842,7 @@ const SAVE_SIGNATURE_HUNKS = [
   ],
 ];
 
-/** Whether the source carries the patch (true), is the pinned original (false); anything else throws. Line endings
- * are compared as LF. */
+// Line endings are compared as LF.
 function saveSignaturePatched(source) {
   const text = normalizeSourceNewlines(source);
   if (
@@ -859,8 +858,7 @@ function saveSignaturePatched(source) {
   throw new Error("The pinned GB Studio compiler does not match the expected repeatable save-signature patch.");
 }
 
-/** The pinned compiler source with the repeatable save signature, in the source's own line endings; refuses any
- * source but the reviewed one. */
+// Keeps the source's own line endings.
 export function patchedSaveSignatureSource(original) {
   if (saveSignaturePatched(original)) {
     throw new Error("The pinned GB Studio compiler does not match the expected repeatable save-signature patch.");
@@ -870,8 +868,6 @@ export function patchedSaveSignatureSource(original) {
   return original.includes("\r\n") ? text.replace(/\n/g, "\r\n") : text;
 }
 
-/** Patch the verified GB Studio 4.3.2 compiler's save signature in place (see CLI_SAVE_SIGNATURE_PATCH), replacing the
- * whole file at once. Returns false when it already carries the patch. */
 export async function patchSaveSignature(compileDataPath, options = {}) {
   const platform = options.platform ?? process.platform;
   await requireRealFile(compileDataPath, "The verified GB Studio compiler source", platform);
@@ -887,7 +883,6 @@ export async function patchSaveSignature(compileDataPath, options = {}) {
   return true;
 }
 
-/** Whether a compiled CLI's build worker carries the repeatable save signature (CLI_SAVE_SIGNATURE_PATCH). */
 export async function cliWorkerCurrent(cliPath) {
   try {
     return (await readFile(path.join(path.dirname(cliPath), "buildWorker.js"), "utf8")).includes(
@@ -909,8 +904,7 @@ async function resolveCorepackScript(executable, context, override) {
     path.join(directory, "..", "lib", "node_modules", "corepack", "dist", "corepack.js"),
     path.join(directory, "node_modules", "corepack", "dist", "corepack.cjs"),
   ];
-  // `npm install --global corepack` may use a separate Windows npm prefix.
-  // Execute its JavaScript with trusted Node, never a PATH-provided .cmd shim.
+  // Corepack may sit under a separate Windows npm prefix: run its JavaScript with trusted Node, never a PATH .cmd shim.
   const configuredPath = caseInsensitiveValue(context.environment, "PATH") ?? "";
   for (const entry of configuredPath.split(path.delimiter)) {
     const prefix = entry.trim().replace(/^"(.*)"$/u, "$1");
@@ -1125,7 +1119,6 @@ async function verifyPinnedWorktree(git, paths, context) {
     .split(/\r?\n/u)
     .map((entry) => entry.trim())
     .filter(Boolean);
-  // Each reviewed source patch: the one file it may change, and its exact patched text.
   const reviewed = [
     { file: "src/consts.ts", patched: patchedWindowsCliSource, label: "constants", patch: "Windows compatibility" },
     {
@@ -1163,8 +1156,7 @@ async function ensureOfficialCli(local, paths, context) {
   await ensureManagedDirectory(local, path.dirname(paths.vendor), context.platform);
   const git = context.gitExecutable ?? (await resolveGitExecutable(context));
   if (!(await metadataIfPresent(paths.vendor))) {
-    // Git can leave a partial clone behind after a TLS failure. Each retry owns
-    // a fresh destination; never remove or reset a preexisting vendor checkout.
+    // Git can leave a partial clone after a TLS failure: each retry owns a fresh destination, never an existing checkout.
     const staging = await mkdtemp(path.join(path.dirname(paths.vendor), ".clone-gb-studio-"));
     let cloned = path.join(staging, "checkout");
     const cloneArguments = () => [
@@ -1261,8 +1253,7 @@ async function ensureOfficialCli(local, paths, context) {
 
   const corepack =
     context.corepackScript ?? (await resolveCorepackScript(context.nodeExecutable, context, context.corepackPath));
-  // Corepack trusts metadata in an existing executable cache without rehashing
-  // the cached package-manager bytes. Never execute a preexisting cached Yarn.
+  // Corepack trusts an existing cache's metadata without rehashing its bytes: never execute a preexisting cached Yarn.
   await assertManagedPathSafe(local, context.corepackHome, context.platform);
   await mkdir(context.corepackHome, { mode: 0o700 });
   await requireRealDirectory(context.corepackHome, "The fresh owned Corepack cache", context.platform);

@@ -1,6 +1,3 @@
-// The server's one emulator session: the PyBoy service bound to the authorized project, the queue its operations run
-// in one at a time, its cancellation and closing, and what the session's builds left for it (source debug contexts and
-// linker symbols, by ROM). The tools drive the emulator only through it.
 import { createSourceDebugContext } from "../debug/source-debug.js";
 import { compileStepWatch } from "../debug/step-watch.js";
 import { EmulatorService } from "./emulator.js";
@@ -61,10 +58,7 @@ export class EmulatorSession {
   #cancellation;
   #closing = false;
 
-  /**
-   * `session` is the project session that authorizes the emulator's root; `ready()` the server's initial selection;
-   * `selectedProject()` the selected project, or its selection error; `errorResult` how a tool reports an error.
-   */
+  // `ready()` is the server's initial project selection.
   constructor({ projectRoot, serviceOptions, session, ready, selectedProject, errorResult }) {
     this.#serviceOptions = serviceOptions;
     this.#service = new EmulatorService({ projectRoot, ...serviceOptions });
@@ -83,12 +77,10 @@ export class EmulatorSession {
     return this.#service.active;
   }
 
-  /** "source" while a build's source debug context is attached to the running ROM, "rom" otherwise. */
   get debugMode() {
     return this.#activeSourceDebug === undefined ? "rom" : "source";
   }
 
-  /** No new emulator work starts once the server is closing. */
   beginClosing() {
     this.#closing = true;
   }
@@ -190,7 +182,6 @@ export class EmulatorSession {
     }
   }
 
-  /** Binds a new service when the authorized root for `projectRoot` is not the one the service has. */
   async rebind(projectRoot) {
     const emulatorRoot = this.#session.authorizedOperationRoot(projectRoot);
     if (this.#service.projectRoot !== emulatorRoot) {
@@ -199,7 +190,6 @@ export class EmulatorSession {
     }
   }
 
-  /** Forgets what the last project's builds left: another project is selected. */
   forgetProject() {
     this.#sourceBuilds.clear();
     this.#buildSymbols.clear();
@@ -342,12 +332,8 @@ export class EmulatorSession {
     return this.#activeSourceDebug;
   }
 
-  /**
-   * A step's debug request, read on the step's last frame inside the same emulator operation. Variables are only the
-   * named ones, and a refusal is returned as data: the step has already run, so it is never an error to retry. The
-   * read never ends the session itself (a timeout fails only the read); its error text is bounded like the
-   * engine's other reported failures.
-   */
+  // A refusal is returned as data: the step has already run, so it is never an error to retry. A timeout fails only
+  // the read, never the session.
   async stepLiveState({ variableIds, variableNames, ...query }) {
     const reads = {
       status: () => this.#service.status({ keepSession: true }),

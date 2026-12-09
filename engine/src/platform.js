@@ -113,7 +113,6 @@ export function assertSafePlatformPath(input, platform = process.platform) {
     }
   }
 }
-/** Check canonical or lexical containment with the selected platform's path rules. */
 export function isPathWithinRoot(root, candidate, platform = process.platform) {
   try {
     assertSafePlatformPath(root, platform);

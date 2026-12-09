@@ -47482,11 +47482,8 @@ var ProjectTreeWatcher = class extends EventEmitter {
     this.#folders.clear();
     this.emit("close");
   }
-  /**
-   * Watch `folder` and every folder below it; `report` names each entry found as new. A watch follows the folder it
-   * was added on, and fs.watch and readdirSync follow symbolic links, so the folder must be the same folder (not a
-   * link) before the watch and after its listing; one that changed in between is not watched.
-   */
+  // fs.watch and readdirSync follow symbolic links, so the folder must be the same folder (not a link) before the
+  // watch and after its listing; one that changed in between is not watched.
   #watchFolder(folder, report) {
     if (this.#closed) return;
     let entries2;
@@ -47518,10 +47515,8 @@ var ProjectTreeWatcher = class extends EventEmitter {
       if (entry.isDirectory() && !this.#folders.has(file3)) this.#watchFolder(file3, report);
     }
   }
-  /**
-   * An event from the watch on `folder`. One about the folder itself (it was removed, moved, replaced or changed;
-   * Node names it by the folder's own name) or from a folder no longer at its path watches that path again.
-   */
+  // Node names an event about the folder itself by the folder's own name; such an event, or one from a folder no
+  // longer at its path, watches that path again.
   #onFolderEvent(folder, watched, eventType, name3) {
     if (this.#closed || this.#folders.get(folder) !== watched) return;
     try {
@@ -47553,7 +47548,6 @@ var ProjectTreeWatcher = class extends EventEmitter {
     this.#report("rename", folder);
     if (this.#folderAt(folder)) this.#watchFolder(folder, true);
   }
-  /** The folder's lstat, or undefined when `file` is gone or is not a folder now. */
   #folderAt(file3) {
     try {
       const stats = lstatSync3(file3);
@@ -48094,8 +48088,6 @@ var ScriptGraph = class {
   byId = /* @__PURE__ */ new Map();
   childrenByScene = /* @__PURE__ */ new Map();
   #limitationKeys = /* @__PURE__ */ new Set();
-  /** Its resources in the order the graph lists them: the settings, each scene with its actors and triggers, the
-   * palettes, assets and variables, then the reusable scripts and prefabs. */
   constructor({
     inventory,
     options,
@@ -48165,7 +48157,6 @@ var ScriptGraph = class {
     this.authored.push(entry);
     this.nodes.push(identity2(entry));
   }
-  /** A limitation, once for each code, resource and message. */
   limit(code, message2, affected) {
     const key = `${code}:${affected?.resourcePath ?? ""}:${message2}`;
     if (this.#limitationKeys.has(key)) return;
@@ -48176,7 +48167,6 @@ var ScriptGraph = class {
       ...affected ? { resourcePath: affected.resourcePath, owner: affected } : {}
     });
   }
-  /** The resource of that type and ID, or, when the project has none, what a reference to it names. */
   target(type, id3, sceneId) {
     const resource = this.byType.get(type)?.get(id3);
     return resource ? identity2(resource) : { type, id: id3, ...sceneId === void 0 ? {} : { sceneId } };
@@ -49422,10 +49412,8 @@ function category(relativePath2, descriptorPath) {
   return "other";
 }
 var ProjectFileCensus = class {
-  /** The indexed files by their path from the project's folder. */
   files = /* @__PURE__ */ new Map();
   tree = new ProjectRevisionTree();
-  /** The observed paths reported changed and not yet read again. */
   dirty = /* @__PURE__ */ new Set();
   root;
   projectPath;
@@ -49564,7 +49552,6 @@ var ProjectFileCensus = class {
       ...pngHeader ? { pngHeader } : {}
     };
   }
-  /** Every observed file read again from the project's folder: whether its plugin files differ from those before. */
   async readAll(root, descriptor) {
     const discovered = /* @__PURE__ */ new Map();
     const descriptorFile = await this.readFile(descriptor);
@@ -49587,7 +49574,6 @@ var ProjectFileCensus = class {
     );
     return previousPluginHashes.size !== nextPluginHashes.size || [...nextPluginHashes].some(([name3, digest3]) => previousPluginHashes.get(name3) !== digest3);
   }
-  /** The dirty paths read again: the paths whose files changed, and whether a plugin file did. */
   async apply(dirty) {
     let semanticChange = false;
     const changedPaths = /* @__PURE__ */ new Set();
@@ -49680,10 +49666,6 @@ var ProjectFileCensus = class {
     }
     return { changedPaths: [...changedPaths], semanticChange };
   }
-  /**
-   * Drop the indexed files at `relative` and below it that `keep` does not name: a changed path that is now gone, a
-   * file or another folder leaves nothing of what was there before. Returns whether a plugin file went.
-   */
   #drop(relative6, keep, changedPaths) {
     const descriptorRelative = path33.basename(this.projectPath);
     let pluginChanged = false;
@@ -50083,8 +50065,7 @@ var WorldReferenceMaps = class {
   incoming = /* @__PURE__ */ new Map();
   outgoing = /* @__PURE__ */ new Map();
   structural = /* @__PURE__ */ new Map();
-  /** The references of the resources at `changedPaths` replaced by the graph's: their own, and the edges from their
-   * scenes that contain them. Structural references belong to their owner alone. */
+  // Structural references belong to their owner alone.
   replaceOwners(graph, changedPaths) {
     const changed = new Set(changedPaths);
     const removeReferences = (map2, ofChanged2) => {
@@ -50118,7 +50099,6 @@ var WorldReferenceMaps = class {
       this.structural.set(graphKey(ref.target), existing);
     }
   }
-  /** Every reference the graph holds, in place of those before. */
   rebuild(graph) {
     for (const map2 of [this.incoming, this.outgoing, this.structural]) map2.clear();
     for (const ref of graph.references) {
@@ -50410,7 +50390,6 @@ var ProjectWorldIndex = class {
     await this.#rebuild(false);
     if (this.#census.dirty.size > 0) await this.#applyDirty([...this.#census.dirty]);
   }
-  /** Start the project watch, or after a failed one wait (doubling from 1 s to 1 min) before trying again. */
   #startWatcher() {
     if (Date.now() < this.#watchRetryAt) return;
     try {
@@ -50452,7 +50431,6 @@ var ProjectWorldIndex = class {
     this.#watchFailures += 1;
     this.#watchRetryAt = Date.now() + Math.min(WATCH_RETRY_MS * 2 ** (this.#watchFailures - 1), MAXIMUM_WATCH_RETRY_MS);
   }
-  /** Whether the project folder is no longer the folder the last full read found (moved, removed or replaced). */
   async #rootReplaced() {
     if (!this.#rootIdentity || this.#state === "disposed") return false;
     const current = await lstat14(this.projectRoot, { bigint: true }).catch(() => void 0);
@@ -53701,9 +53679,8 @@ async function analyzeSprites(context) {
     playerGeometryStatus,
     actorInstanceCount: context.scene.actors.length,
     staticOamObjects,
-    // Screen-pinned objects and world objects have different coordinate origins.
-    // Their separate maxima can align for an unknown camera offset, but actual
-    // runtime alignment or even co-visibility is not established.
+    // Pinned and world objects have different origins: their maxima may align for an unknown camera offset, which is
+    // not established.
     maximumScanlineObjects: maximumWorldScanlineObjects + maximumPinnedScanlineObjects,
     maximumWorldScanlineObjects,
     maximumPinnedScanlineObjects,
@@ -68155,7 +68132,7 @@ var PreviewCaptureStore = class {
   directoryPins = /* @__PURE__ */ new Map();
   filePins = /* @__PURE__ */ new Map();
   videoUploads = /* @__PURE__ */ new Map();
-  /** Ordered, bounded physical-video chunks. Duplicate identical receipts never append twice. */
+  // A duplicate identical receipt never appends twice.
   async appendVideo(id3, sequence2, mimeType, bytes2) {
     if (!physical(this.identity) || !CAPTURE_ID.test(id3) || !Number.isInteger(sequence2) || sequence2 < 0 || sequence2 >= 2048 || !bytes2.byteLength || bytes2.byteLength > 8 * 1024 * 1024)
       fail3("INVALID_MEDIA", "Invalid physical-video chunk.");
@@ -68694,8 +68671,7 @@ function flashFailureDetails(operation, command) {
     source: "validated-vendor-error",
     phase: isObject2(error62.details) ? error62.details.phase : void 0,
     observedTokens: TOKENS2.filter((token) => texts.some((text) => text.trim() === token)),
-    // Project only recovery the service already produced; never run recovery
-    // classification again or infer an action from an observed token.
+    // Only recovery the service already produced: never classify again or infer an action from an observed token.
     recovery: details.recovery
   });
 }
@@ -68738,8 +68714,7 @@ function operationDiagnostics(operation) {
         ...command.processStart === "not-started" ? { processStart: "not-started" } : {},
         exit: boundary(process3.exit),
         close: boundary(process3.close),
-        // The service records this only after complete capture and validation of
-        // the supported envelope against this exact command. Raw JSON is not a cause.
+        // Recorded only after the supported envelope was captured and checked against this command; raw JSON is no cause.
         vendorCode: errorDetails.commandIndex === index ? diagnosticCode(errorDetails.vendorCode) : void 0,
         ...failureDetails2 ? { failureDetails: failureDetails2 } : {},
         // Raw strings, argv, environment, auth values and vendor details stay out of the UI.
@@ -68858,9 +68833,8 @@ var PreviewFlashControl = class {
         discoveryError: {
           code: discoveryError?.code ?? "DEVICE_DISCOVERY_FAILED",
           message: discoveryError ? chromaticErrorMessage(discoveryError) : "Device discovery could not complete. Check the original operation in the plugin.",
-          // Background observations are separate from the latest manual flash.
-          // Their operation ID is the recovery handle; their private request ID
-          // is not accepted by the preview's manual-request lookup.
+          // Background observations are separate from the manual flash: their operation ID recovers them, never their
+          // private request ID.
           ...this.#discovery ? {
             operation: {
               operationId: this.#discovery.operationId,
@@ -71078,7 +71052,6 @@ var WebPreviewService = class {
     if (options.assetsRoot !== void 0)
       this.#scripts = readBrowserFiles(options.assetsRoot, ANNOTATION_FILES, this.#platform);
   }
-  /** The player's scripts as the service read them when it was made: a promise of a `Map` from each name to its bytes. */
   get scripts() {
     return this.#scripts;
   }
@@ -73241,7 +73214,6 @@ var LinuxFrameStream = class _LinuxFrameStream {
       this.receive({ bytes: bytes2, sha256: sha2562, ...this.dimensions, pts: packet.pts, timeBase: this.timeBase, sourcePTS });
     }
   }
-  /** Ends the stream: what it holds must be whole frames, and at least one, unless it was `stopped` before its first. */
   finish(stopped = false) {
     this.ended = true;
     if (this.metadata || this.packets.length || this.bytes.length || !this.count && !stopped)
@@ -73811,7 +73783,6 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
     };
     return this.inventory;
   }
-  /** Opens the device, launches the producer on it and closes the descriptor: the producer, with its `first` frame. */
   async launchProducer(recording) {
     const node2 = this.node, fd = await this.io.open(node2);
     let resolveFirst;
@@ -74707,8 +74678,7 @@ var NativeCaptureView = class {
       if (!open34) return { abandoned: true, waitDurationMs };
     }
   }
-  // Optional diagnostic sample. Never compete for the helper's single IPC
-  // slot: a busy poll or control simply leaves this sample unavailable.
+  // Optional: never compete for the helper's single IPC slot; a busy poll or control leaves the sample unavailable.
   async #frameClock(a, frame3) {
     if (!this.#service.permissionRequired) return { reason: "unsupported" };
     if (!a.helper || !a.enabled || a.observation?.connection !== "connected" || !frame3.metadata.connectionId || !frame3.metadata.timing)
@@ -75078,7 +75048,6 @@ var NativeDeviceCaptureService = class {
       this.opening = false;
     }
   }
-  /** Session `a`'s trace observes `status` while `a` is the service's session. */
   #observeTrace(a, status, now, observedVia, sample) {
     if (this.active === a) observeTrace(a, status, now, observedVia, sample);
   }
@@ -77388,15 +77357,10 @@ function workerError(details) {
   return error62;
 }
 var EmulatorWorker = class {
-  /** The worker's last stderr (eight chunks at most) and the output it wrote that was no answer. */
   diagnostics = [];
   #process;
   #pending = /* @__PURE__ */ new Map();
   #responses;
-  /**
-   * Start the worker. `onClose` is called once its streams have closed; `onEnd(error)` when it could not start or
-   * stopped, with the error that fails what was waiting.
-   */
   constructor({ pythonPath, workerPath, projectRoot, environment, onClose, onEnd }) {
     const worker = spawn4(pythonPath, ["-I", "-B", "-u", workerPath, "--root", projectRoot], {
       cwd: dirname3(workerPath),
@@ -77429,17 +77393,12 @@ var EmulatorWorker = class {
       onEnd(new EmulatorError(`The PyBoy emulator stopped (${reason})${details.length > 0 ? `: ${details}` : ""}`));
     });
   }
-  /** Whether the process has not exited. */
   get running() {
     return this.#process.exitCode === null && this.#process.signalCode === null;
   }
   get pendingRequests() {
     return this.#pending.size;
   }
-  /**
-   * Send one request and wait for its answer. When it times out, `onLost(error)` ends the worker, unless
-   * `keepSession` asks only to give up the request; a write that fails ends the worker too.
-   */
   request(id3, method, params, timeoutMs, { keepSession = false, onLost }) {
     return new Promise((resolveRequest, rejectRequest) => {
       const timeout = setTimeout(() => {
@@ -77468,7 +77427,6 @@ var EmulatorWorker = class {
       });
     });
   }
-  /** Read no more answers, and fail every request still waiting with `error`. */
   fail(error62) {
     this.#responses?.close();
     this.#responses = void 0;
@@ -77478,11 +77436,9 @@ var EmulatorWorker = class {
       request.reject(error62);
     }
   }
-  /** Close the worker's input: a worker asked to close ends once it has read it. */
   end() {
     this.#process.stdin.end();
   }
-  /** Stop the process: at once with SIGTERM, or with `grace` a second before it, then SIGKILL if it still runs. */
   async terminate(grace = false) {
     const worker = this.#process;
     if (worker.exitCode !== null || worker.signalCode !== null) return;
@@ -77565,7 +77521,6 @@ var RECORDING_METHODS = Object.freeze([
 import { appendFileSync, existsSync, lstatSync as lstatSync8, realpathSync as realpathSync9, statSync as statSync4 } from "node:fs";
 import { resolve as resolve3 } from "node:path";
 var RecordingAccess = class {
-  /** The project's RecordingMaintenance. */
   maintenance;
   #release;
   #transportsClosed = Promise.resolve();
@@ -77581,16 +77536,13 @@ var RecordingAccess = class {
   acquire() {
     if (process.getuid) this.#release ??= this.maintenance.acquire();
   }
-  /** A worker started under the lease, its transport closing when `closed` settles. */
   opened(worker, closed) {
     this.#transports.add(worker);
     this.#transportsClosed = Promise.all([this.#transportsClosed, closed]).then(() => void 0);
   }
-  /** A worker's transport closed. */
   closed(worker) {
     this.#transports.delete(worker);
   }
-  /** The maintenance's view of the lease, with the service's own transports. */
   diagnostic({ workerAttached, pendingRequests, emulatorActive }) {
     return {
       ...this.maintenance.accessDiagnostic(),
@@ -77602,7 +77554,6 @@ var RecordingAccess = class {
       }
     };
   }
-  /** Archive, retrieve or restore a recording, under a lease of its own, while no worker is attached. */
   maintain(options, workerAttached) {
     if (!["archive", "retrieve", "restore"].includes(options.action))
       throw new EmulatorError("Unknown recording maintenance action");
@@ -77627,7 +77578,6 @@ var RecordingAccess = class {
     release();
     return result;
   }
-  /** Give the lease back once every worker started under it has closed its transport (two seconds at most). */
   async release() {
     const release = this.#release;
     if (!release) return;
@@ -78073,8 +78023,7 @@ var EmulatorPaths = class {
     this.assertRecordingDestination(outputPath);
     return { ...value, outputPath };
   }
-  /** Where a clip of a recording may be written: inside that recording (its package protection intact) or the
-   * artifacts folder, and never from an archived recording, whose bytes stay as they are. */
+  // Inside the recording or the artifacts folder, never from an archived recording, whose bytes stay as they are.
   assertClipDestination(recordingRoot, outputPath) {
     if (this.#maintenance.isArchived(recordingRoot))
       throw new EmulatorError(
@@ -78358,7 +78307,6 @@ var EmulatorService = class {
       requestTimeoutMs: this.#requestTimeoutMs
     } = emulatorProcess(options, this.#platform));
   }
-  /** True only while a successfully opened ROM still has a live worker. */
   get active() {
     return this.#activeRomPath !== void 0 && this.#worker !== void 0 && this.#worker.running;
   }
@@ -78393,7 +78341,6 @@ var EmulatorService = class {
     if (recording !== void 0) this.#replaySource = void 0;
     return opened;
   }
-  /** Boot a ROM as a recorded attempt booted and play its inputs again; the session stays open where it ends. */
   async replay(romPath, options = {}, signal) {
     if (signal?.aborted) throw new EmulatorError("The emulator replay request was cancelled before execution");
     checkReplayOptions(options);
@@ -78438,11 +78385,9 @@ var EmulatorService = class {
       throw new EmulatorError("The emulator worker is closing; wait for cleanup before opening a ROM");
     }
   }
-  /** The SHA-256 of the ROM run and replay would open for romPath, validated as they validate it. */
   romSha256(romPath) {
     return digestRom(this.#paths.rom(romPath));
   }
-  /** End the current session and start the worker's next one: a ROM opened or a recording replayed. */
   async #openSession(method, params, { validatedRom, romDigest, recording, signal, timeoutMs }) {
     const generation = ++this.#sessionGeneration;
     const previous = this.#sessionBinding();
@@ -78569,7 +78514,6 @@ var EmulatorService = class {
   async recordingExport(options = {}) {
     return this.#request(WORKER_METHODS.recordingExport, this.#recordingSelection(options));
   }
-  /** Maintain finalized recording storage without starting an emulator. */
   async recordingMaintain(options) {
     return this.#access.maintain(options, this.#worker !== void 0);
   }
@@ -78612,7 +78556,6 @@ var EmulatorService = class {
       ...options.cuts === void 0 ? {} : { cuts: options.cuts.map((cut) => ({ ...cut })) }
     });
   }
-  /** The sole interactive play primitive: exact inputs, exact frames, genuine samples. */
   async playStep(options, signal, watch2) {
     let execution = { status: "pre-execution-rejected" };
     let step;
@@ -78659,7 +78602,6 @@ var EmulatorService = class {
       }
     }
   }
-  /** Encode the current framebuffer in memory, without ticking or journaling. */
   async observe() {
     const result = await this.#request(WORKER_METHODS.observe, {});
     validateObservation(this.#paths, result);
@@ -78670,7 +78612,6 @@ var EmulatorService = class {
     checkInspection(options);
     return this.#request(WORKER_METHODS.inspect, { ...options }, this.#requestTimeoutMs, { keepSession });
   }
-  /** The APU's registers on the current frame, without ticking. */
   async audio() {
     return this.#request(WORKER_METHODS.audio, {});
   }
@@ -78862,10 +78803,7 @@ var EmulatorSession = class {
   #controllers = /* @__PURE__ */ new Set();
   #cancellation;
   #closing = false;
-  /**
-   * `session` is the project session that authorizes the emulator's root; `ready()` the server's initial selection;
-   * `selectedProject()` the selected project, or its selection error; `errorResult` how a tool reports an error.
-   */
+  // `ready()` is the server's initial project selection.
   constructor({ projectRoot, serviceOptions, session, ready, selectedProject, errorResult }) {
     this.#serviceOptions = serviceOptions;
     this.#service = new EmulatorService({ projectRoot, ...serviceOptions });
@@ -78881,11 +78819,9 @@ var EmulatorSession = class {
   get active() {
     return this.#service.active;
   }
-  /** "source" while a build's source debug context is attached to the running ROM, "rom" otherwise. */
   get debugMode() {
     return this.#activeSourceDebug === void 0 ? "rom" : "source";
   }
-  /** No new emulator work starts once the server is closing. */
   beginClosing() {
     this.#closing = true;
   }
@@ -78980,7 +78916,6 @@ var EmulatorSession = class {
       if (this.#cancellation === closing) this.#cancellation = void 0;
     }
   }
-  /** Binds a new service when the authorized root for `projectRoot` is not the one the service has. */
   async rebind(projectRoot) {
     const emulatorRoot = this.#session.authorizedOperationRoot(projectRoot);
     if (this.#service.projectRoot !== emulatorRoot) {
@@ -78988,7 +78923,6 @@ var EmulatorSession = class {
       this.#service = new EmulatorService({ projectRoot: emulatorRoot, ...this.#serviceOptions });
     }
   }
-  /** Forgets what the last project's builds left: another project is selected. */
   forgetProject() {
     this.#sourceBuilds.clear();
     this.#buildSymbols.clear();
@@ -79115,12 +79049,8 @@ var EmulatorSession = class {
     }
     return this.#activeSourceDebug;
   }
-  /**
-   * A step's debug request, read on the step's last frame inside the same emulator operation. Variables are only the
-   * named ones, and a refusal is returned as data: the step has already run, so it is never an error to retry. The
-   * read never ends the session itself (a timeout fails only the read); its error text is bounded like the
-   * engine's other reported failures.
-   */
+  // A refusal is returned as data: the step has already run, so it is never an error to retry. A timeout fails only
+  // the read, never the session.
   async stepLiveState({ variableIds, variableNames, ...query }) {
     const reads = {
       status: () => this.#service.status({ keepSession: true }),

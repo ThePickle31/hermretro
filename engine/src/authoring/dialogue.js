@@ -120,10 +120,7 @@ export function textBoxFields(args) {
     showFrame: args.showFrame !== false && args.showFrame !== "false",
   };
 }
-/** The text area one dialogue event draws in: its left column and top row in tiles, its width in pixels, the
- * lines it shows at once and the box's height in tiles for a page of pageLines lines. The auto profile reads them from the event's own fields as GB Studio lays them out;
- * the conservative profile measures a 128-pixel, three-line box. maxWidthPx and maxVisibleLines override either,
- * maxWidthPx before an avatar's share. */
+// maxWidthPx and maxVisibleLines override either profile, maxWidthPx before an avatar's share.
 export function dialogueTextBox(event, input = {}, pageLines = 1) {
   const box = event?.box ?? DEFAULT_TEXT_BOX;
   const avatar = Boolean(input.avatarId ?? event?.avatarId);

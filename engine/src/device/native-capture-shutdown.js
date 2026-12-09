@@ -1,11 +1,7 @@
-// A capture session released: its poll stopped, the helper's last read given a bounded grace, the helper closed (which
-// releases the devices), its recordings' publication awaited, its uploads and its listener closed. Every step runs even
-// when one before it failed; the first failure is the one reported.
+// Every step runs even when one before it failed; the first failure is the one reported.
 import { NativeHelperError } from "../device-capture/native-helper.js";
-/**
- * Releases session `a`. `ready` hears whether that failed once the native side is done, before the listener has
- * closed (a close request's own connection holds it open); the answer is that failure, if any.
- */
+// `ready` hears the failure once the native side is done, before the listener closes: a close request's own
+// connection holds it open.
 export async function releaseSession(a, ready) {
   if (a.polling) clearTimeout(a.polling);
   await a.starting?.catch(() => {});
@@ -17,8 +13,7 @@ export async function releaseSession(a, ready) {
       failure = error;
     }
   };
-  // Filesystem reads do not inherit the helper's request timeout. Give the
-  // original lease/read a bounded grace, but always ask native Stop to run.
+  // Filesystem reads do not inherit the helper's timeout: the last read gets a bounded grace, and native Stop always runs.
   if (a.passive) {
     let timer;
     try {
@@ -83,8 +78,7 @@ export async function releaseSession(a, ready) {
       remember(error);
     }
   });
-  // An HTTP close request itself keeps this listener open. Report native
-  // cleanup first, while retaining ownership until that response drains.
+  // An HTTP close request keeps this listener open: report native cleanup first, keeping ownership until it drains.
   if (failed)
     a.error = `Native shutdown is unconfirmed: ${failure instanceof Error ? failure.message : String(failure)} This session remains reserved; do not start a replacement capture.`;
   ready({ failed, ...(failed ? { error: a.error } : {}) });

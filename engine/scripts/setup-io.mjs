@@ -326,8 +326,7 @@ export async function downloadArchive(
         },
         error,
       );
-      // An unconfirmed quarantine is never a reason to retry or replace the
-      // original failure. Keep the failed operation and cleanup error separate.
+      // An unconfirmed quarantine never retries or replaces the original failure: the two errors stay separate.
       if (cancelled || quarantineError) throw failure;
       lastError = failure;
       if (["UNTRUSTED_DOWNLOAD", "SIZE_LIMIT", "UNSAFE_PATH", "DESTINATION_EXISTS"].includes(code)) break;
@@ -1061,8 +1060,7 @@ async function killTree(child, force, options) {
   }
   const command = path.join(options.env.SystemRoot, "System32", "taskkill.exe");
   await new Promise((resolve, reject) => {
-    // Windows has no POSIX group signal. Force the explicitly owned tree rather
-    // than relying on GUI close messages that cannot stop headless installers.
+    // Windows has no group signal: force the owned tree, as close messages cannot stop headless installers.
     const killer = spawn(command, ["/PID", String(child.pid), "/T", "/F"], {
       shell: false,
       windowsHide: true,
@@ -1252,8 +1250,7 @@ export async function runSetupCommand(command, args, options = {}) {
     });
     child.once("close", (code, exitSignal) => {
       closed = true;
-      // A normal leader exit must not leave daemonized children in its owned
-      // Unix process group. Cancellation already has a group cleanup in flight.
+      // A normal leader exit must not leave daemons in its Unix group; cancellation already cleans the group.
       if (child.pid && cleanup.length === 0 && platform !== "win32") terminate(true);
       void finish(code, exitSignal, true);
     });

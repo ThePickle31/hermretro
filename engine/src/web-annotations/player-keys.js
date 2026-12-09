@@ -1,10 +1,4 @@
 /// <reference lib="dom" />
-/**
- * The game's on-screen buttons (pointer, keyboard and assistive clicks, held through `latch`) and the keyboard on
- * the player's page: the game's keys kept from the game where the page's own controls, notices and dialogs, or
- * the device's view, take them. `state()` reads the player's source, and whether it is busy or unusable, as a key
- * arrives; `annotating()` whether annotations are open.
- */
 export function listenGameInput({
   listen,
   view,
@@ -55,8 +49,7 @@ export function listenGameInput({
       return;
     }
     if (sourceMode === "device") {
-      // Let the device's own tabs/inputs receive the event before stopping it
-      // at the host below. Window capture would swallow their keyboard UI.
+      // The device's own tabs and inputs get the event first: window capture would swallow their keyboard UI.
       if ([view.deviceView, view.deviceActions, view.deviceFooter].some((host) => event.composedPath().includes(host)))
         return;
       if (Object.hasOwn(player.keyFuncs, event.key.toLowerCase()) || event.key === " ")

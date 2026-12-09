@@ -202,10 +202,8 @@ function validateFinalGraph(overlay, indexedAccess) {
       ? allAuthoredOwners(overlay.snapshot).filter((owner) => owner.sceneId !== overlay.scene.id)
       : [];
   if (deletedResources && indexedAccess) {
-    // The index proves the on-disk owners, not this proposed overlay. A new or
-    // changed surviving owner can introduce helper-hidden dependencies even
-    // when none existed before. Without overlay extraction, refuse that mixed
-    // transaction. Pure owner removal still removes its hidden references.
+    // The index proves on-disk owners, not this overlay: a new or changed surviving owner can bring helper-hidden
+    // dependencies, so such a mixed transaction is refused; removing an owner still removes its hidden references.
     const unchangedOwner = (next, previous) =>
       previous !== undefined && JSON.stringify(strippedResource(next)) === JSON.stringify(strippedResource(previous));
     const originalActors = new Map(originalScene?.actors.map((owner) => [owner.id, owner]));
@@ -227,8 +225,7 @@ function validateFinalGraph(overlay, indexedAccess) {
     const retainedReference = (reference) => {
       if (reference.owner.sceneId !== overlay.scene.id) return true;
       if (!reference.reviewedContract) return false;
-      // The final authored-argument scan cannot recover a hidden helper effect.
-      // Retain it conservatively while its owner survives this transaction.
+      // The final argument scan cannot recover a hidden helper effect: keep it while its owner survives.
       if (reference.owner.resourceType === "actor") return overlay.actors.has(reference.owner.resourceId);
       if (reference.owner.resourceType === "trigger") return overlay.triggers.has(reference.owner.resourceId);
       return true;

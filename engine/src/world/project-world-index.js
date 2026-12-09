@@ -28,8 +28,6 @@ const MAXIMUM_DIRTY_PATHS = 2_048;
 const WATCH_RETRY_MS = 1_000;
 const MAXIMUM_WATCH_RETRY_MS = 60_000;
 const EMPTY_COVERAGE = { complete: true, limitations: [] };
-/** One selected project's world index: its files (a ProjectFileCensus), kept fresh by a watcher and by the paths
- * tools report writing, and the inventory, snapshot, script graph and lookups published from them. */
 export class ProjectWorldIndex {
   projectPath;
   projectRoot;
@@ -306,7 +304,6 @@ export class ProjectWorldIndex {
     await this.#rebuild(false);
     if (this.#census.dirty.size > 0) await this.#applyDirty([...this.#census.dirty]);
   }
-  /** Start the project watch, or after a failed one wait (doubling from 1 s to 1 min) before trying again. */
   #startWatcher() {
     if (Date.now() < this.#watchRetryAt) return;
     try {
@@ -348,7 +345,6 @@ export class ProjectWorldIndex {
     this.#watchFailures += 1;
     this.#watchRetryAt = Date.now() + Math.min(WATCH_RETRY_MS * 2 ** (this.#watchFailures - 1), MAXIMUM_WATCH_RETRY_MS);
   }
-  /** Whether the project folder is no longer the folder the last full read found (moved, removed or replaced). */
   async #rootReplaced() {
     if (!this.#rootIdentity || this.#state === "disposed") return false;
     const current = await lstat(this.projectRoot, { bigint: true }).catch(() => undefined);
@@ -386,14 +382,10 @@ export class ProjectWorldIndex {
     } finally {
       this.#inAuthoritativeRebuild = false;
     }
-    // An editor can save while the cold census or verification is underway. Do
-    // not discard those watcher events: reconcile them against their final
-    // authored bytes before advertising a coherent generation.
+    // An editor can save during the cold census: reconcile those watcher events before advertising a generation.
     if (this.#census.dirty.size > 0) await this.#applyDirty([...this.#census.dirty]);
-    // A completed authoritative scan already reconciles a watcher that failed
-    // during that same scan. Retain its unavailability separately: callers can
-    // explicitly request another strong verification without duplicating the
-    // cold census or turning every cache hit into a project-wide scan.
+    // A completed scan already reconciles a watcher that failed during it; its unavailability is kept apart, so a caller
+    // can ask for another verification without every cache hit becoming a project-wide scan.
     this.#degraded = !this.#watcher;
     if (this.#watcher) this.#watchFailures = 0;
     this.#state = this.#degraded ? "invalidated" : "ready";
@@ -479,8 +471,7 @@ export class ProjectWorldIndex {
     const previousSnapshot = this.#snapshot;
     if (!inventory || !previousSnapshot || discovery.format !== "distributed" || changedPaths.length === 0)
       return false;
-    // Opaque project/assets files can be reviewed helper inputs. Their warm
-    // updates must publish coverage and semantic freshness, not only revision.
+    // Opaque project/assets files can be reviewed helper inputs: their updates publish coverage and semantic freshness.
     if (
       !this.#reviewedCustomEvents.needsDependencyRefresh(this.#census.files, changedPaths) &&
       changedPaths.every((relative) => {
@@ -550,8 +541,7 @@ export class ProjectWorldIndex {
       ...(previousGraph ? { previousGraph } : {}),
     });
     if (previousGraph && previousGraph.customEventFingerprint !== this.#graph.customEventFingerprint) {
-      // Required definitions can be public resources as well as plugin files.
-      // Their semantic binding changes even when the handler bytes do not.
+      // Required definitions can be public resources too: their binding changes even when the handler bytes do not.
       this.semanticGeneration += 1;
     }
     this.coverage = this.#graph.coverage;

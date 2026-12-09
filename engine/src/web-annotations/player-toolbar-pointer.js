@@ -1,11 +1,4 @@
 /// <reference lib="dom" />
-/**
- * A mouse press on one of the toolbar's controls while annotating: the press asks annotations to exit, and a
- * release over the same control then does what the control does (Resume for play and annotate). `toolbarActions` maps
- * each control to what it does; `annotations()` and `busy()` read the player's state when a press starts. What
- * it returns: `resumedClick(event, button)`, whether a click is the one such a press already acted on; `cancel()`;
- * and `pending()`, whether a press waits for its release.
- */
 export function watchToolbarPointer({
   listen,
   timers,
@@ -44,11 +37,9 @@ export function watchToolbarPointer({
     toolbarPointer = null;
     resumedPointer = null;
   }
-  // Native selection intercepts at Document capture. A real mouse gesture on
-  // our own controls can request the public exit API at Window capture. Only
-  // release over the same button commits its action; dragging away cancels it.
-  // Do not cancel native events, infer targets by coordinates, or bypass a
-  // rejected exit. Space-click remains the host's supported fallback.
+  // Native selection intercepts at Document capture, so a press on our controls asks the public exit API at Window
+  // capture; only a release over the same control commits its action. Never cancel native events, infer targets by
+  // coordinates or bypass a rejected exit: Space-click remains the host's fallback.
   listen(
     window,
     "pointerdown",
@@ -61,8 +52,7 @@ export function watchToolbarPointer({
       const button = event.composedPath().find((node) => toolbarActions.has(node));
       if (!button || button.disabled) return;
       resumedPointer = { id: event.pointerId, button };
-      // Native exit can resume the player before pointerup. Preserve the user's
-      // original Resume intent instead of toggling that newly running game off.
+      // Native exit can resume the player before pointerup: keep the user's Resume intent rather than toggle the game off.
       const operation = button === view.play || button === view.annotate ? resume : toolbarActions.get(button);
       let exit;
       try {

@@ -1,8 +1,5 @@
-// A capture session's diagnostic trace, when the session was opened with one: each status observed is sampled into the
-// trace of its connection, a new trace begun when the connection changes (once any poll in flight has ended), and an
-// instrumentation failure turns the trace off rather than the session.
 import { ServiceStageTrace } from "../device-capture/service-stage-trace.js";
-/** Runs `fn` on session `a`'s trace, if it has one that has not failed; a failure in it fails only the trace. */
+// A failure in `fn` fails only the trace.
 export function traced(a, fn) {
   if (!a.diagnosticTraceEnabled || a.traceFailed) return;
   try {
@@ -11,16 +8,10 @@ export function traced(a, fn) {
     a.traceFailed = true;
   }
 }
-/**
- * Session `a`'s trace observes `status` (seen `observedVia`): it is sampled (unless `sample` is false) into the trace
- * of its connection, or that trace ends and the next begins, once any poll in flight has ended.
- */
 export function observeTrace(a, status, now, observedVia = "status-response", sample = true) {
   if (!a.diagnosticTraceEnabled || a.traceFailed || a.closing || a.revoked) return;
   traced(a, () => {
-    // The helper parses stdout in sequence, but promise continuations can
-    // run after a newer event from the same stdout chunk. This watermark is
-    // trace-only; it does not change the capture service's observation.
+    // Promise continuations can run after a newer event from the same stdout chunk; this watermark is the trace's only.
     const watermark = a.traceWatermark;
     if (watermark?.sessionId === status.sessionId && status.stateSequence < watermark.stateSequence) return;
     a.traceWatermark = { sessionId: status.sessionId, stateSequence: status.stateSequence };
@@ -54,9 +45,7 @@ export function observeTrace(a, status, now, observedVia = "status-response", sa
       );
       return;
     }
-    // Without frame identity a connected status cannot establish continuity
-    // with the previous connection. Preserve its trace but do not mix it
-    // with events from an unidentifiable connection.
+    // Without frame identity a connected status cannot continue the previous connection's trace: keep it unmixed.
     if (!status.latestFrame) {
       end("identity-unavailable");
       return;

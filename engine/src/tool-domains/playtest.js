@@ -115,8 +115,7 @@ function validateRecordingReview(input, context) {
   }
 }
 export const recordingReviewSchema = z.object(recordingReviewShape).strict().superRefine(validateRecordingReview);
-// The registered schema is a plain object with the output options; the
-// cross-field checks run below.
+// A plain object with the output options; the cross-field checks run below.
 const recordingReviewToolSchema = z
   .object({
     ...recordingReviewShape,

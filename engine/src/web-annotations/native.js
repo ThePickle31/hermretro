@@ -59,8 +59,7 @@ export function connectAnnotations(canvas, api, hooks) {
     return entryPending;
   }
   function queryConfirmsExit(waiter) {
-    // A queued entry can still report the previous inactive mode. Seeing that
-    // same false value after queuing its cancellation is not an exit receipt.
+    // A queued entry can still report the previous inactive mode: that false after its cancellation is no exit receipt.
     return isActive() === false && (!waiter.needsActiveTransition || waiter.sawActive);
   }
   function finishExit(exited) {
@@ -82,8 +81,7 @@ export function connectAnnotations(canvas, api, hooks) {
     const current = api?.isActive ? isActive() : null;
     if (current !== null && current !== detail.active) return;
     if (!detail.active && entryPending && !pendingExit && !entryCancellationRequested) {
-      // An earlier inactive notification cannot cancel a newly queued entry,
-      // or make the player's mode-change callback resume it prematurely.
+      // An earlier inactive notification neither cancels a newly queued entry nor lets the player resume it early.
       return;
     }
     modeObservation++;
@@ -119,8 +117,7 @@ export function connectAnnotations(canvas, api, hooks) {
     };
     pendingExit = waiter;
     try {
-      // Keep this synchronous with the user's click. The host requires transient
-      // activation; acceptance only means it queued the mode-change request.
+      // Synchronous with the click: the host requires transient activation; acceptance only means the request queued.
       if (!api.toggle(false).accepted) finishExit(false);
       else if (entryPending) entryCancellationRequested = true;
     } catch {
@@ -316,8 +313,7 @@ export function connectAnnotations(canvas, api, hooks) {
         if (api?.toggle) {
           result = api.toggle(true);
         } else if (api?.request) {
-          // A live player may have no capture yet. Do not pause, clear an
-          // existing selection, or fabricate capture metadata before acceptance.
+          // A live player may have no capture yet: never pause, clear a selection or invent metadata before acceptance.
           const snapshot = currentSnapshot();
           result = api.request(canvas, {
             mode: "default",

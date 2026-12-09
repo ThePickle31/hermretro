@@ -1,5 +1,3 @@
-// Helpers for plain values, used across the engine. Imports nothing, so any module can use it.
-
 export function isObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -25,7 +23,6 @@ export function deepFreeze(value) {
   return Object.freeze(value);
 }
 
-/** A read-only Map: its entries are fixed when it is made. */
 export class FrozenMap {
   #entries;
   constructor(entries) {

@@ -299,8 +299,7 @@ function selectedMemberNames(target, format) {
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const same = (a, b) =>
   ["dev", "ino", "size", "mode", "nlink", "uid", "gid", "mtimeMs", "ctimeMs"].every((key) => a[key] === b[key]);
-// The largest 1.2.1 executable is 18,786,816 bytes. Admit only exact pinned
-// members below 24 MiB; size, digest, type and mode checks remain mandatory.
+// The largest 1.2.1 executable is 18,786,816 bytes; size, digest, type and mode checks still apply below 24 MiB.
 const MAX_MEMBER_BYTES = 24 * 1024 * 1024;
 const MAX_MANIFEST_BYTES = 1024 * 1024;
 const executableMembers = new Set(Object.values(CHROMATIC_TARGETS));
@@ -353,8 +352,7 @@ function physicalMember(name, format) {
   return CHROMATIC_MEMBERS[name];
 }
 
-/** All storage packs use a fixed reviewed layout, never names or sizes from
- * compressed input. Authenticate before allocating the larger dictionary. */
+// A fixed reviewed layout, never names or sizes from compressed input; authenticated before the larger allocation.
 function decodePack(bytes, pack, layout, copy = false) {
   if (
     !Buffer.isBuffer(bytes) ||
@@ -473,7 +471,6 @@ export function readChromaticPackageFormat(root = packageRoot) {
   return chromaticFormatFromManifest(manifest);
 }
 
-/** Return the complete original notice for an explicit target on any host. */
 export function readChromaticNotices(target, { root = packageRoot } = {}) {
   validatedTarget(target);
   const format = readChromaticPackageFormat(root);
@@ -515,10 +512,8 @@ function inspectChromaticBundle(root, { target, format }, materializePacked) {
   function visit(relative) {
     const filename = unlinked(path.join(base, ...relative.split("/")));
     const before = lstatSync(filename);
-    // Plugin installers may recreate source directories with mode 0775. Only
-    // packed input may be read from those directories: every byte is pinned,
-    // captured in memory, and materialized into the private executable cache.
-    // Never execute a file from a writable source directory or relax file modes.
+    // Plugin installers may recreate source folders with mode 0775: only pinned packed input, captured in memory, is read
+    // from them; never execute a file from a writable source folder or relax file modes.
     const writableSourceDirectory =
       materializePacked && format !== undefined && directories.has(relative) && before.isDirectory();
     const forbiddenWriteBits = writableSourceDirectory ? 0o002 : 0o022;
@@ -547,8 +542,7 @@ function inspectChromaticBundle(root, { target, format }, materializePacked) {
         throw new Error(`Unexpected Chromatic runtime member or size: ${relative}`);
       if (!allowedModes(relative, member, process.platform).includes(chromaticDiskMode(before.mode)))
         throw new Error(`Chromatic runtime member has an unexpected mode: ${relative}`);
-      // A writable source directory could swap a regular file for a FIFO
-      // between lstat and open. Do not block before the identity recheck.
+      // A writable source folder could swap a regular file for a FIFO between lstat and open: never block before the recheck.
       const fd = openSync(filename, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
       try {
         const opened = fstatSync(fd);
@@ -653,8 +647,7 @@ function readCacheFile(filename, size, sha256, mode) {
   }
 }
 
-/** Materialize only for an actual vendor invocation, outside immutable inputs.
- * A corrupt existing cache entry is a refusal, never an overwrite or fallback. */
+// Only for an actual vendor invocation; a corrupt cache entry is a refusal, never an overwrite or fallback.
 export function materializeChromaticExecutable(
   target,
   bytes,
@@ -702,8 +695,7 @@ export function materializeChromaticExecutable(
   const directory = path.join(bundle, target + "-" + member.sha256);
   const { identity: directoryIdentity } = ensureOwnedDirectory(directory);
   const executable = path.join(directory, path.basename(CHROMATIC_TARGETS[target]));
-  // Make the target notice readable before publishing its executable. Both
-  // files use the same no-overwrite, identity-checked promotion path.
+  // The target notice is published before its executable, by the same no-overwrite, identity-checked path.
   const files = [
     ...(notices === undefined
       ? []
@@ -813,8 +805,7 @@ export function resolveChromaticRuntime(options = {}) {
   }
 }
 
-// Offline notice access is deliberately separate from the vendor CLI. It does
-// not select a host executable, create a cache or contact a device.
+// Offline notice access, apart from the vendor CLI: no host executable, cache or device.
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
   try {
     if (process.argv.length !== 4 || process.argv[2] !== "--notices") {

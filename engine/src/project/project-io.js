@@ -1,5 +1,3 @@
-// How project.js and its editing tools read and write a project's files: inside its root, with no link followed out of
-// it, and each resource's keys kept safe.
 import path from "node:path";
 import { GameStudioProjectError } from "./project-error.js";
 import { realpath, access, readFile, mkdir, lstat, open, rename, rm, readdir } from "node:fs/promises";

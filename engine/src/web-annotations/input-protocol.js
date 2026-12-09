@@ -1,4 +1,3 @@
-/** Shared, data-only protocol for the existing browser player's ordinary inputs. */
 export const INPUT_BUTTONS = ["up", "down", "left", "right", "a", "b", "start", "select"];
 export const INPUT_LEASE_MS = 400;
 export const INPUT_MAX_MS = 2_000;

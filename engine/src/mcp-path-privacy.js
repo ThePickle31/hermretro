@@ -19,8 +19,7 @@ function escapeExpression(value) {
 function physicallyResolved(candidate, platform) {
   const paths = platformPath(candidate, platform);
   if (!paths.isAbsolute(candidate)) return undefined;
-  // A lexical Windows drive or UNC path cannot be resolved on the Unix hosts
-  // used by platform-injected tests. Actual Windows always verifies realpath.
+  // A Windows drive or UNC path cannot resolve on the Unix hosts of injected tests; real Windows verifies realpath.
   if (platform === "win32" && process.platform !== "win32" && paths === path.win32) {
     return paths.normalize(paths.resolve(candidate));
   }
@@ -136,9 +135,7 @@ function stringSanitizer(options) {
     const protectedValues = [];
     let placeholderPrefix = "\u0000codex-gb-authorized-";
     while (input.includes(placeholderPrefix)) placeholderPrefix += "-";
-    // Tool result fields often contain one whole filesystem path, which may
-    // legitimately contain spaces. Preserve or redact the complete value before
-    // applying text-oriented tokenization to compiler prose.
+    // A result field often holds one whole path, spaces included: handle the whole value before tokenizing prose.
     const completeCandidate = candidatePath(input, platform);
     if (completeCandidate !== undefined) {
       const physical = physicallyResolved(completeCandidate, platform);
@@ -203,10 +200,7 @@ function redactValue(value, sanitizeString) {
   }
   return output;
 }
-/**
- * Create an opt-in MCP response sanitizer. Direct build/doctor calls remain untouched;
- * only a server explicitly configured with workspace-only visibility is affected.
- */
+// Opt-in: only a server configured with workspace-only visibility sanitizes; direct build and doctor calls do not.
 export function createMcpPathPrivacy(options) {
   if (options.visibility === undefined || options.visibility.trim().length === 0) {
     return (value) => value;

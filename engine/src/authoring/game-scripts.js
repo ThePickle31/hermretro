@@ -97,8 +97,7 @@ const BRANCH_PATH_DEPTH_LIMIT = 64;
 function branchPathName(value) {
   return typeof value === "string" && value !== "" && value === value.trim() && value.length <= BRANCH_PATH_NAME_LIMIT;
 }
-// A branchPath that may reach the event with this id, wherever it is in the script. It follows a branch as the
-// selector does: into the first event with an id, never one of the same id after it.
+// Follows a branch as the selector does: into the first event with an id, never one of the same id after it.
 function branchPathTo(events, eventId, path = []) {
   const seen = new Set();
   for (const event of events) {
@@ -116,7 +115,6 @@ function branchPathTo(events, eventId, path = []) {
   }
   return undefined;
 }
-// Whether the selector, given this branchPath, lands on a branch it accepts.
 function selectsBranch(resource, target, branchPath) {
   try {
     scriptEvents(resource, { ...target, branchPath });
@@ -275,9 +273,8 @@ export function applyScriptEdit(resource, input, options = {}) {
   }
   assignNativeScriptEventIds(cloned);
   validateEventTree(cloned, options);
-  // What the edit writes is checked again even when unchanged: the updated event with the args its patch gives and the
-  // events its patch's branches hold (a branch the compiler skipped may have held one that cannot build), or the moved
-  // event.
+  // Checked again even when unchanged: the patched event and its branches' events (a skipped branch may hold one that
+  // cannot build), or the moved event.
   const explicitlyPatchedValues = new Map();
   if (input.action === "update") {
     for (const branch of isObject(input.patch.children) ? Object.values(input.patch.children) : []) {

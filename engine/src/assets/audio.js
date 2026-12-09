@@ -167,7 +167,6 @@ async function audioRegistry(root, access) {
   }
   return registry;
 }
-// Claims an ID and a unique song_/sound_ symbol for an audio file against every asset the compiler sees.
 export async function claimAudio(root, access, context, { kind, destination, id, name }) {
   context.audio ??= await audioRegistry(root, access);
   const { ids, symbols, unregistered } = context.audio;

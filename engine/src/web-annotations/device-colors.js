@@ -1,5 +1,4 @@
-// The player's device finishes, in their order, and the rail places that move some of them: ModRetro's Supply Co.
-// and DevDay editions come first. A host serving the player may serve its own module at this name.
+// A host serving the player may serve its own module at this name.
 export const DEVICE_COLORS = [
   { id: "codex", name: "DevDay Edition", background: "#ffffff", ink: "#27272b" },
   { id: "transparent-green", name: "Transparent Green", background: "#bedc63", ink: "#27272b" },

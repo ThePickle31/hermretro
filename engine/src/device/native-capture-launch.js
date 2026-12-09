@@ -1,18 +1,15 @@
-// The native helper a capture session runs: one a caller gives (helperFactory), or the pinned helper for this system,
-// verified against its manifest: Linux's for this architecture, or macOS's.
 import { statSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { NativeHelperProcess } from "../device-capture/native-helper.js";
 import { LinuxNativeHelper } from "../device-capture/linux-helper.js";
 import { readBoundedCaptureAsset } from "../device-capture/native-files.js";
-/** Whether this build has the pinned Linux helper for this architecture, executable: its manifest ships without them. */
+// Its manifest ships without the Linux helpers.
 export function linuxHelperPresent(manifest) {
   if (!manifest || !["arm64", "x64"].includes(process.arch)) return false;
   const helper = statSync(path.join(path.dirname(manifest), process.arch, "ffmpeg"), { throwIfNoEntry: false });
   return !!helper?.isFile() && (helper.mode & 0o111) !== 0;
 }
-/** Starts the helper the service's `options` call for, its events to `onEvent`. */
 export async function launchNativeHelper(options, onEvent) {
   if (options.helperFactory) return options.helperFactory(onEvent);
   if ((options.platform ?? process.platform) === "linux") {

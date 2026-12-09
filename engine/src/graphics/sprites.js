@@ -210,7 +210,6 @@ function spriteObjectCount(image, animations) {
   }
   return objects.size;
 }
-// Animations as their frames' tile placements.
 function tilePlacements(animations) {
   return animations.map((animation) =>
     asArray(asObject(animation, "animation").frames, "frames").map((frame) =>
@@ -257,7 +256,6 @@ export function addsInkOutsideFrames(image, previous, metadata, tileHeight) {
     (covered, at) => !covered && changed(at) && isInk(image, at % image.width, Math.floor(at / image.width)),
   );
 }
-/** Refuse a sprite with more distinct tiles than a scene of the project's colour mode can hold. */
 export function assertSpriteTileLimit(numTiles, colorMode) {
   const maxObjects = colorMode === "color" ? MAX_COLOR_SPRITE_OBJECTS : MAX_SPRITE_OBJECTS;
   if (numTiles > maxObjects) {

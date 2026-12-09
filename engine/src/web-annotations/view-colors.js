@@ -4,12 +4,7 @@ export const DEVICE_COLOR_KEY = "codex-gb-studio:device-color:v1";
 /** The number the last click on a color took, in either view, and the number of the click whose pick is remembered. */
 const DEVICE_COLOR_CLICKS_KEY = "hermretro:device-color-clicks:v1";
 const DEVICE_COLOR_PICK_KEY = "hermretro:device-color-pick:v1";
-/**
- * The device color this browser remembers: the one the person clicked last, in the emulator or the live view, of those
- * that loaded. Each click is numbered (numberClick); a pick is remembered once its artwork has loaded unless a later
- * click's pick already is (rememberPick), and a view shown again shows it, unless its own pick still loading was
- * clicked later.
- */
+// Clicks are numbered so a pick whose artwork loads late never replaces a later click's pick.
 export function rememberedColor(view) {
   try {
     return DEVICE_COLORS.find((color) => color.id === view?.localStorage.getItem(DEVICE_COLOR_KEY));
@@ -24,7 +19,6 @@ function storedNumber(view, key) {
     return 0;
   }
 }
-/** A number for a click on a color, after every click before it in this browser (0 without storage). */
 export function numberClick(view) {
   const click = storedNumber(view, DEVICE_COLOR_CLICKS_KEY) + 1;
   try {
@@ -34,11 +28,9 @@ export function numberClick(view) {
     return 0;
   }
 }
-/** The number of the click whose pick is remembered (0 for none). */
 export function rememberedClick(view) {
   return storedNumber(view, DEVICE_COLOR_PICK_KEY);
 }
-/** Remembers the color `id` picked by click number `click`, unless a later click's pick is remembered. */
 export function rememberPick(view, id, click) {
   if (click < rememberedClick(view)) return;
   try {
@@ -48,11 +40,6 @@ export function rememberPick(view, id, click) {
     /* Keep the current selection usable. */
   }
 }
-/**
- * The player view's device colors on `root`: the rail of finishes, the handheld's image in the one chosen (decoded
- * before it is shown, remembered in the browser's storage) and the page painted in its colors while the emulator is
- * shown, with the message when one cannot load. `make` is the view's way of making elements (view-elements.js).
- */
 export function mountColorRail(root, make) {
   const { element, icon, button } = make;
   const doc = root.ownerDocument;
@@ -120,7 +107,6 @@ export function mountColorRail(root, make) {
   paintColor();
   let colorGeneration = 0,
     loading; // The color loading, with the number of the person's last `click` on it when they picked it.
-  /** Shows `color` once its artwork has decoded; one the person picked with `click` is remembered then (rememberPick). */
   const selectColor = async (color, click) => {
     if (color.id === loading?.color.id) {
       // Picked again (or first, as a restore loads it): that click is the pick's.
@@ -165,19 +151,16 @@ export function mountColorRail(root, make) {
   return {
     colors,
     feedback: colorFeedback,
-    /** The handheld's image, in the color shown. */
     get shell() {
       return shell;
     },
-    /** Back in the emulator: its color painted again, and the one remembered shown, unless its own pick still loading
-     * was clicked later. */
+    // A pick still loading that was clicked later wins over the remembered color.
     restore() {
       paintColor();
       if (loading?.click !== undefined && loading.click > rememberedClick(doc.defaultView)) return;
       const color = rememberedColor(doc.defaultView);
       if (color) void selectColor(color);
     },
-    /** The page's own colors back, and no color shown after this. */
     dispose() {
       destroyed = true;
       colors.removeEventListener("click", colorClick);

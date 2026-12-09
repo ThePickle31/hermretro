@@ -1,5 +1,3 @@
-// The errors the emulator reports: a failure with what is known of its execution, and a timeline that stopped part way
-// with how far it got.
 export class EmulatorError extends Error {
   execution;
   imageDelivery;

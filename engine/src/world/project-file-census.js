@@ -1,6 +1,3 @@
-// The files a project's world index holds, as they were read and as they change: each observed file's category,
-// identity, digest and parsed resource; the folders walked to find them; the revision tree over the public ones; and
-// the dirty paths the watcher or a tool reported, read again into the paths that changed.
 import { createHash } from "node:crypto";
 import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
@@ -27,10 +24,8 @@ export function category(relativePath, descriptorPath) {
   return "other";
 }
 export class ProjectFileCensus {
-  /** The indexed files by their path from the project's folder. */
   files = new Map();
   tree = new ProjectRevisionTree();
-  /** The observed paths reported changed and not yet read again. */
   dirty = new Set();
   root;
   projectPath;
@@ -135,8 +130,7 @@ export class ProjectFileCensus {
     const relativePath = projectRelativePath(this.root, canonical, this.#platform);
     const fileCategory = category(relativePath, path.basename(this.projectPath));
     const semanticResource = relativePath.endsWith(".gbsproj") || relativePath.endsWith(".gbsres");
-    // Font mappings are useful cached projections, but arbitrary authored JSON
-    // remains revision-significant even when it is opaque or malformed.
+    // Font mappings are cached projections, but any authored JSON stays revision-significant, opaque or malformed.
     const optionalJson = relativePath.endsWith(".json") && relativePath.startsWith("assets/fonts/");
     const parseJson = semanticResource || optionalJson;
     let json;
@@ -187,7 +181,6 @@ export class ProjectFileCensus {
       ...(pngHeader ? { pngHeader } : {}),
     };
   }
-  /** Every observed file read again from the project's folder: whether its plugin files differ from those before. */
   async readAll(root, descriptor) {
     const discovered = new Map();
     const descriptorFile = await this.readFile(descriptor);
@@ -213,7 +206,6 @@ export class ProjectFileCensus {
       [...nextPluginHashes].some(([name, digest]) => previousPluginHashes.get(name) !== digest)
     );
   }
-  /** The dirty paths read again: the paths whose files changed, and whether a plugin file did. */
   async apply(dirty) {
     let semanticChange = false;
     const changedPaths = new Set();
@@ -313,10 +305,6 @@ export class ProjectFileCensus {
     }
     return { changedPaths: [...changedPaths], semanticChange };
   }
-  /**
-   * Drop the indexed files at `relative` and below it that `keep` does not name: a changed path that is now gone, a
-   * file or another folder leaves nothing of what was there before. Returns whether a plugin file went.
-   */
   #drop(relative, keep, changedPaths) {
     const descriptorRelative = path.basename(this.projectPath);
     let pluginChanged = false;

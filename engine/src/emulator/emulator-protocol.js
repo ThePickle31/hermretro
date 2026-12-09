@@ -1,8 +1,3 @@
-// The emulator worker's protocol, as the service speaks it to scripts/emulator_worker.py: each method it sends, named
-// once here and sent by that name (every one a method the worker's dispatch answers), those that start a worker of their
-// own, and those that read a recording without a session. The limits both sides hold are in emulator-limits.js;
-// tests/repo/test_emulator_protocol.py holds the worker to both.
-/** Every method the service sends, by the name the service uses for it. */
 export const WORKER_METHODS = Object.freeze({
   open: "open",
   replay: "replay",
@@ -21,9 +16,7 @@ export const WORKER_METHODS = Object.freeze({
   recordingStop: "recording_stop",
   clip: "clip",
 });
-/** The methods that start a worker when none is running: a ROM opened, or a recording replayed. */
 export const OPENING_METHODS = Object.freeze([WORKER_METHODS.open, WORKER_METHODS.replay]);
-/** The methods that read a recording named by its path, with a worker of their own when no session runs. */
 export const RECORDING_METHODS = Object.freeze([
   WORKER_METHODS.recordingStatus,
   WORKER_METHODS.recordingExport,

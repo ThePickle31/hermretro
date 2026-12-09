@@ -27,7 +27,6 @@ const admissionRefusals = new Set([
   "PROJECT_SELECTION_REQUIRED",
 ]);
 export function registerChromaticTools(server, context) {
-  // A device action runs on the project the session authorizes, once the initial selection is made.
   async function authorizedRoot() {
     await context.ready();
     return context.session.authorizedOperationRoot();
@@ -78,15 +77,12 @@ export function registerChromaticTools(server, context) {
       return result;
     } catch (error) {
       const result = context.errorResult(error);
-      // Only definite admission refusals describe this invocation as unstarted.
-      // Lookup, replay-conflict and journal failures cannot establish whether
-      // the original request already started, so retain its uncertainty.
+      // Only definite admission refusals mean unstarted; lookup, replay-conflict and journal failures keep the uncertainty.
       const code = error instanceof Error && "code" in error ? String(error.code) : "";
       let refused =
         !accepted && input.command !== "status" && input.command !== "operation_status" && admissionRefusals.has(code);
       if (refused && input.requestId) {
-        // Validation may run before request deduplication (for example when
-        // confirm is missing). Never apply its refusal to a retained original.
+        // Validation may run before deduplication (confirm missing): its refusal never applies to a retained original.
         try {
           context.chromatic.execute({ command: "operation_status", requestId: input.requestId });
           refused = false;

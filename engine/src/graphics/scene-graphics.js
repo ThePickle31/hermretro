@@ -159,8 +159,7 @@ export async function analyzeSceneGraphics(projectPath, input, access) {
       });
     }
   }
-  // Stored numTiles can outlive compiler removal/reuse of sprite content. It
-  // also does not establish sprite-mode normalization, dynamic reservations
+  // Stored numTiles can outlive the compiler's reuse of sprite content and says nothing of sprite mode, reservations
   // or the final VRAM layout.
   const spriteEstimateExceedsMaximum = spriteTileUsage === null ? null : spriteTileUsage > spriteAvailability.maximum;
   if (spriteEstimateExceedsMaximum === true) {

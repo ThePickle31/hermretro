@@ -1,5 +1,3 @@
-// A project's inventory as project_inventory pages it: its records filtered and sorted, each with the fields asked for,
-// and a cursor to the next page.
 import { assertMatchingAccess, compactSettings, loadProjectSnapshot } from "./project-snapshot.js";
 import { createHash } from "node:crypto";
 import { GameStudioProjectError } from "./project-error.js";

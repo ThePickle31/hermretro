@@ -62,12 +62,7 @@ function initializeNode(node) {
   for (const child of node.children.values()) initializeNode(child);
   rehashNode(node);
 }
-/**
- * Deterministic, domain-separated path trie for incrementally authored files.
- *
- * Construction hashes every node once. Updating one resource only rehashes its
- * path ancestry; unrelated file contents and branches are never revisited.
- */
+// A domain-separated path trie: updating one resource rehashes only its path ancestry.
 export class ProjectRevisionTree {
   #root = createNode();
   #entries = new Map();

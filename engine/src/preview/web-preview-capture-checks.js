@@ -1,5 +1,3 @@
-// What a capture must be before the preview's store keeps it: its build's and its own identity, a screenshot or
-// video of a known kind and size, a PNG that reads as one, and its record within bounds.
 import { PNG_SIGNATURE } from "../shared/bytes.js";
 import { PNG } from "pngjs";
 export const MAX_PREVIEW_SCREENSHOT_BYTES = 8 * 1024 * 1024;
@@ -101,15 +99,13 @@ export function validateHeader(kind, extension, header, size, metadata) {
     ) {
       fail("INVALID_MEDIA", "The PNG dimensions are invalid or differ from its metadata.");
     }
-    // Canvas PNGs are non-interlaced. Check this before decoding: pngjs bounds
-    // its non-interlaced inflate by dimensions, but not its interlaced inflate.
+    // Canvas PNGs are non-interlaced; pngjs bounds only its non-interlaced inflate, so check before decoding.
     if (header[24] > 8 || header[26] !== 0 || header[27] !== 0 || header[28] !== 0)
       fail("INVALID_MEDIA", "The screenshot must be a non-interlaced PNG with at most 8 bits per channel.");
   } else if (extension === "webm") {
     if (header.length < 12 || header.readUInt32BE(0) !== 0x1a45dfa3)
       fail("INVALID_MEDIA", "The recording is not a WebM file.");
-    // Inspect only the bounded EBML header, not encoded frame data. Incomplete
-    // media tails from interrupted recording remain useful and are preserved.
+    // Only the bounded EBML header: an interrupted recording's incomplete tail is still useful and kept.
     const vint = (offset) => {
       const first = header[offset];
       if (!first) fail("INVALID_MEDIA", "The WebM header is invalid.");

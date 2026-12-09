@@ -1,5 +1,3 @@
-// The errors a Chromatic operation reports, with the code a caller reads, and how the user recovers from each: a
-// cartridge that is not read, another player on the device, device access, association, HID and the vendor tool's own.
 import { isObject } from "../shared/values.js";
 export class ChromaticDeviceError extends Error {
   code;

@@ -1,4 +1,3 @@
-// The vendor tool's answers: its JSON envelope, and the lifecycle of one run, from its start to its last line.
 import { isObject } from "../shared/values.js";
 import { ChromaticDeviceError, chromaticErrorMessage, vendorRecovery } from "./chromatic-errors.js";
 import { canonical } from "./chromatic-values.js";
@@ -84,12 +83,9 @@ export class VendorLifecycle {
     return this.summary.error ? undefined : this.#final;
   }
 }
-/** What one vendor run came to, read from its process result: the vendor's answer, or the error it is reported as. It
- * keeps on `command` what it learns (the process, its answer, whether it started, an elevated run's closure). */
 export function readVendorResult(result, { command, args, lifecycle, operation, platform }) {
   command.process = result;
-  // Node reports failed spawn with error + close, without spawn or exit.
-  // An error after a spawned child must never qualify for this exception.
+  // Node reports a failed spawn with error and close, without spawn or exit; an error after a spawn never qualifies.
   if (
     result.error &&
     result.close &&
@@ -214,8 +210,8 @@ export function readVendorResult(result, { command, args, lifecycle, operation, 
     }
     return parsed;
   }
-  // A complete vendor rejection can have a nonzero exit. Preserve its useful
-  // cause without changing cartridgeWrite or treating process close as no-write proof.
+  // A complete vendor rejection can exit nonzero: keep its cause, without changing cartridgeWrite or reading the close
+  // as proof of no write.
   if (
     !result.error &&
     result.spawn &&

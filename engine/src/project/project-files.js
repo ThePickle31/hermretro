@@ -16,8 +16,7 @@ function validateProjectPath(candidate, platform) {
   }
 }
 function platformCandidate(candidate, operations, platform) {
-  // Simulated Windows fixtures live on the host's real POSIX filesystem. Still
-  // honor both Windows separators so their confinement checks remain genuine.
+  // Simulated Windows fixtures live on a POSIX filesystem: both separators are honoured so confinement checks hold.
   return platform === "win32" && operations === path.posix ? candidate.replace(/\\/g, "/") : candidate;
 }
 function absoluteProjectPath(root, candidate, platform = process.platform) {
@@ -97,8 +96,7 @@ export async function resolveProjectPath(root, candidate, options = {}) {
     }
     throw error;
   }
-  // Windows junctions and other reparse points need not advertise themselves
-  // as symbolic links. Check every existing component, not just its endpoint.
+  // Windows junctions and reparse points need not show as links: check every existing component, not the endpoint.
   await assertExistingWindowsAncestorsStayInside(absoluteRoot, absoluteCandidate, canonicalRoot, operations, platform);
   let existingAncestor = absoluteCandidate;
   let canonicalAncestor;

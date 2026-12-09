@@ -1,6 +1,4 @@
 /// <reference lib="dom" />
-// The capture page's stage trace (bounded browser-clock observations of each frame's stages, never image content) and
-// the page's record of it: the trace of its current connection, kept and written on the frame's element.
 /** Diagnostic only: bounded browser-clock observations, never image content. */
 export class BrowserStageTrace {
   key;
@@ -255,8 +253,7 @@ export class BrowserStageTrace {
     return json;
   }
 }
-// The service cache may be empty without changing the native connection. Its
-// native observation, not the cached frame, is the continuity authority.
+// The native observation, not the cached frame (which may be empty), is the continuity authority.
 function traceKey(value) {
   return JSON.stringify([
     value.sessionId,
@@ -267,12 +264,7 @@ function traceKey(value) {
     value.observation?.sourceGeneration ?? null,
   ]);
 }
-/**
- * The page's stage trace of its current connection, while the session has tracing on, written on `frame`'s data: the
- * connection's, and the one before it once a new one starts. `activity()` says what the view is doing now.
- */
 export class StageTraceRecorder {
-  /** The current connection's trace, if any. */
   trace;
   #publishedAt = -Infinity;
   #frame;
@@ -281,7 +273,6 @@ export class StageTraceRecorder {
     this.#frame = frame;
     this.#activity = activity;
   }
-  /** Runs `work` on `trace` while it is still the current one; a diagnostic failure never reaches the feed. */
   with(trace, work) {
     if (!trace || trace !== this.trace) return;
     try {
@@ -294,7 +285,6 @@ export class StageTraceRecorder {
     if (!this.trace) return;
     this.with(this.trace, (value) => value.event(event, performance.now()));
   }
-  /** Ends the current trace for `reason` and writes it: as the connection before the current one with `previous`. */
   finish(reason, previous = false) {
     if (!this.trace) return;
     this.with(this.trace, (value) => {
@@ -309,7 +299,6 @@ export class StageTraceRecorder {
       }
     });
   }
-  /** Follows the session's status `state`: a trace ends with its connection, and a new connection starts one. */
   follow(state, disposed) {
     const frame = this.#frame;
     try {
@@ -354,7 +343,6 @@ export class StageTraceRecorder {
       /* Do not make diagnostics a prerequisite for display. */
     }
   }
-  /** Writes the current trace, at most once a second. */
   publish() {
     if (!this.trace) return;
     this.with(this.trace, (value) => {

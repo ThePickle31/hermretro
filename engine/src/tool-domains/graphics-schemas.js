@@ -1,5 +1,3 @@
-// The inputs of the graphics tools: palettes made and assigned, backgrounds painted, a scene's graphics analysed
-// and previewed.
 import { z } from "zod";
 import { boundedName, boundedPath, colorCorrectionOption, identifier, tileCoordinate } from "./schemas.js";
 const paletteColor = z.string().regex(/^#?[\da-fA-F]{6}$/u);

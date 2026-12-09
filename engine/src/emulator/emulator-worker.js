@@ -1,18 +1,11 @@
-// One emulator worker process (scripts/emulator_worker.py) and the line protocol the service speaks with it: each
-// request one JSON line with its id, each answer matched to its request by that id (other output passed over and kept
-// as a diagnostic), a worker's error read into the error the tools report, its last stderr kept for the message when
-// it stops, and its ending failing whatever still waits.
 import { spawn } from "node:child_process";
 import { dirname } from "node:path";
 import { createInterface } from "node:readline";
 import { EmulatorError, EmulatorTimelineError } from "./emulator-errors.js";
 import { EMULATOR_BUTTONS } from "./emulator-limits.js";
-/** The worker's refusal once its recording is finalized (stopped, or failed at a limit), and how to go on. */
 const FINALIZED_RECORDING = "This recording is finalized; restart the ROM before advancing or changing inputs";
 const FINALIZED_RECORDING_RECOVERY =
   "A finalized recording (stopped, or failed at a recording limit) ends its session's play: boot again with emulator_run (restart:true, or recording:{} to record a new attempt), or continue from where it ended with emulator_replay, passing the recordingPath and branchId that emulator_recording returned for it";
-/** A worker's error answer as the error the service reports: a timeline that stopped part way with how far it got,
- * or a failure with what is known of its execution. */
 export function workerError(details) {
   const reported =
     typeof details.message === "string" ? details.message : "The PyBoy emulator reported an unknown error";
@@ -61,15 +54,10 @@ export function workerError(details) {
   return error;
 }
 export class EmulatorWorker {
-  /** The worker's last stderr (eight chunks at most) and the output it wrote that was no answer. */
   diagnostics = [];
   #process;
   #pending = new Map();
   #responses;
-  /**
-   * Start the worker. `onClose` is called once its streams have closed; `onEnd(error)` when it could not start or
-   * stopped, with the error that fails what was waiting.
-   */
   constructor({ pythonPath, workerPath, projectRoot, environment, onClose, onEnd }) {
     // Isolated Python ignores bytecode environment flags; avoid writing into external runtimes explicitly.
     const worker = spawn(pythonPath, ["-I", "-B", "-u", workerPath, "--root", projectRoot], {
@@ -103,17 +91,12 @@ export class EmulatorWorker {
       onEnd(new EmulatorError(`The PyBoy emulator stopped (${reason})${details.length > 0 ? `: ${details}` : ""}`));
     });
   }
-  /** Whether the process has not exited. */
   get running() {
     return this.#process.exitCode === null && this.#process.signalCode === null;
   }
   get pendingRequests() {
     return this.#pending.size;
   }
-  /**
-   * Send one request and wait for its answer. When it times out, `onLost(error)` ends the worker, unless
-   * `keepSession` asks only to give up the request; a write that fails ends the worker too.
-   */
   request(id, method, params, timeoutMs, { keepSession = false, onLost }) {
     return new Promise((resolveRequest, rejectRequest) => {
       const timeout = setTimeout(() => {
@@ -142,7 +125,6 @@ export class EmulatorWorker {
       });
     });
   }
-  /** Read no more answers, and fail every request still waiting with `error`. */
   fail(error) {
     this.#responses?.close();
     this.#responses = undefined;
@@ -152,11 +134,9 @@ export class EmulatorWorker {
       request.reject(error);
     }
   }
-  /** Close the worker's input: a worker asked to close ends once it has read it. */
   end() {
     this.#process.stdin.end();
   }
-  /** Stop the process: at once with SIGTERM, or with `grace` a second before it, then SIGKILL if it still runs. */
   async terminate(grace = false) {
     const worker = this.#process;
     if (worker.exitCode !== null || worker.signalCode !== null) return;

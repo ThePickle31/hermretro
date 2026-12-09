@@ -1,5 +1,3 @@
-// A web export's files and its record: the hashes of a game's sources and of the compiler, the files an export
-// holds within bounds, and the record of a cached export checked against them.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { createReadStream } from "node:fs";
 import path from "node:path";
@@ -72,8 +70,7 @@ export async function sourceFingerprint(root, projectPath, revision) {
     await hashSourceDirectory(root, path.join(root, "project"), digest);
     await hashSourceDirectory(root, path.join(root, "assets"), digest);
   }
-  // ProjectReadAccess revisions intentionally omit custom plugins, but those
-  // extensions can alter the real ROM and web template. Always include them.
+  // Revisions omit custom plugins, but a plugin can alter the ROM and web template: always include them.
   updateHash(digest, "project-plugins");
   await hashSourceDirectory(root, path.join(root, "plugins"), digest);
   return digest.digest("hex");

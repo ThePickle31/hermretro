@@ -182,14 +182,12 @@ function compositeFrame(canvas, source, previous, left, top, magnification, high
   }
   return changedPixels;
 }
-/** Recolors decoded RGBA pixels in place with the hermretro player's color correction. */
 function chromaticCorrectImage(image) {
   for (let offset = 0; offset < image.data.length; offset += 4) {
     image.data.set(chromaticDisplayColor(image.data[offset], image.data[offset + 1], image.data[offset + 2]), offset);
   }
   return image;
 }
-/** A frame as returned: color-corrected first when asked, then enlarged, decoding the PNG once. */
 export function displayPng(bytes, { colorCorrection = "none", magnification = 1 }) {
   if (!Number.isSafeInteger(magnification) || magnification < 1 || magnification > MAX_CONTACT_SHEET_MAGNIFICATION) {
     throw new ContactSheetError(
@@ -230,12 +228,7 @@ export function contactSheetLayout(dimensions, columns, magnification) {
     fits,
   };
 }
-/**
- * Compose existing PNG bytes only: no filesystem access, capture, worker call,
- * sampling, or provenance inference. Callers retain their original metadata.
- * Variable dimensions support authored scene projections without rescaling or
- * cropping them to a fabricated Game Boy framebuffer.
- */
+// Variable dimensions: authored scene projections are never rescaled or cropped to a Game Boy framebuffer.
 export function renderContactSheetPng(options) {
   options.signal?.throwIfAborted();
   if (!Array.isArray(options.images) || options.images.length < 1 || options.images.length > MAX_CONTACT_SHEET_FRAMES) {

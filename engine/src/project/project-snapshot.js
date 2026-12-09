@@ -128,8 +128,7 @@ export async function projectRevision(projectPath, access) {
   }
   return discoveryRevision(await discoverProject(projectPath));
 }
-/** Internal create-only transaction check: remove only its new outputs from the
- * current census to prove that the preexisting authored project stayed unchanged. */
+// Only the new outputs are removed from the census, to prove the existing authored project stayed unchanged.
 export async function projectRevisionBeforeAdditions(projectPath, additions) {
   return discoveryRevision(await discoverProject(projectPath), new Set(additions));
 }

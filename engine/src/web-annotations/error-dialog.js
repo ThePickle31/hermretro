@@ -35,8 +35,7 @@ const problems = {
   ],
 };
 let nextDialogId = 0;
-// Exact known messages select fixed guidance. Arbitrary native diagnostics never
-// become annotation or copied error content.
+// Exact known messages select fixed guidance: arbitrary native diagnostics never become shared content.
 const nativeCaptureGuidance = new Map([
   [
     "The device action is unconfirmed because its reply was lost. Check the original status; do not retry the action.",
@@ -226,8 +225,7 @@ export function mountPreviewErrorDialog(root, identity = {}, onOpen) {
         try {
           const parsed = parseRecordingDiagnostics(diagnostics);
           const container = parsed.mimeType.split(";")[0];
-          // Keep arbitrary browser strings local; only the known container
-          // class and validated scalar observations can be shared.
+          // Arbitrary browser strings stay local: only the known container class and validated scalars are shared.
           recorderDiagnostics = {
             ...parsed,
             mimeType: container === "video/webm" || container === "video/mp4" ? container : "unknown",

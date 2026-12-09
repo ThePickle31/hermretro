@@ -1,6 +1,5 @@
 import { spawn } from "node:child_process";
 import { NativeHelperError } from "./native-helper.js";
-/** Owns one direct native child, its bounded pipes, and its original close result. */
 export class LinuxCaptureProcess {
   child;
   record;
@@ -72,8 +71,7 @@ export class LinuxCaptureProcess {
     })();
   }
   static launch(executable, args, purpose, pipes, deviceFd, diagnostics = { bytes: 0 }) {
-    // Additional outputs are fixed child pipes; the only inherited file is the
-    // revalidated video node. No shell, network, user environment, or PATH lookup.
+    // The only inherited file is the revalidated video node: no shell, network, user environment or PATH lookup.
     const stdio = ["pipe", "pipe", "pipe", "ignore", "ignore", "ignore", deviceFd ?? "ignore"];
     for (const index of Object.keys(pipes).map(Number)) stdio[index] = "pipe";
     const child = spawn(executable, args, {

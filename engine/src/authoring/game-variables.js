@@ -8,8 +8,7 @@ const MAXIMUM_AUTOMATIC_VARIABLE_ID = 511;
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 function assertVariableId(value) {
   const numericId = Number(value);
-  // The official compiler normalizes global IDs with String(parseInt(id)).
-  // Require an exact, lossless decimal identity; IDs are not VM memory offsets.
+  // The compiler normalizes IDs with String(parseInt(id)): require an exact, lossless decimal (not a VM offset).
   if (!/^(?:0|[1-9]\d*)$/.test(value) || !Number.isSafeInteger(numericId) || String(numericId) !== value) {
     throw new GameStudioProjectError(
       "INVALID_INPUT",

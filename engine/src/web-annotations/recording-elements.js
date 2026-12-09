@@ -1,10 +1,5 @@
 /// <reference lib="dom" />
 import { ICONS } from "./icons.js";
-/**
- * The screenshot and recording controls on `host` and the toast that reports a capture on `noticeHost` (or
- * `host`): each as an element, with `element(tag, className)` and `action(label, className)`, how they and
- * the toast's links and buttons are made.
- */
 export function mountRecordingElements(host, noticeHost) {
   const doc = host.ownerDocument;
   host.dataset.previewRecording = "";

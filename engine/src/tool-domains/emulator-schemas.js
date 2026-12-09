@@ -1,4 +1,3 @@
-// The inputs of the emulator's step, observe and inspect tools.
 import { z } from "zod";
 import { identifier, imageLayoutSchema, liveStateSelectors, colorCorrectionOption } from "./schemas.js";
 import {

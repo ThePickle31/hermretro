@@ -1,5 +1,4 @@
 /// <reference lib="dom" />
-/** Neutral overlay styling shared with the compact capture settings. */
 export const DIALOG_STYLES = `
 .cgv-dialog { box-sizing: border-box; position: fixed; inset: 0; margin: auto; width: min(420px, calc(100vw - 32px)); height: fit-content; max-height: calc(100svh - 32px); overflow: auto; overscroll-behavior: contain; padding: 20px; border: 0; border-radius: 16px; background: #fff; color: #27272b; box-shadow: 0 18px 60px #0003; font: 14px/21px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-align: left; }
 .cgv-dialog[open] { display: flex; flex-direction: column; gap: 16px; }

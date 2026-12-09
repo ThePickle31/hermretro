@@ -56,7 +56,7 @@ export function findSceneActor(scene, actorId, access) {
   }
   return actor;
 }
-/** Match the actual distributed actor shape and existing deterministic dialogue IDs. */
+// GB Studio's distributed actor shape, with its deterministic dialogue IDs.
 export function createActorResource(input, id, index, symbol) {
   const script = [];
   if (input.dialogue !== undefined) {

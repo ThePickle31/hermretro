@@ -148,8 +148,7 @@ export class PreviewPlayerControl {
     this.prune(now);
     const recording = recordingStatus === undefined ? undefined : parseRecordingState(recordingStatus);
     if (recording?.retireId || this.recording?.isRetired(poll.viewId)) {
-      // This branch is synchronous and precedes any input/state dispatch or
-      // view registration. Retirement cannot swallow a racing command.
+      // Synchronous, before any dispatch or view registration, so retirement cannot swallow a racing command.
       if (
         !this.recording ||
         this.input.blocking ||
@@ -203,8 +202,7 @@ export class PreviewPlayerControl {
     };
     if (poll.result && !repeated) {
       const pending = this.finish(view);
-      // A lost reply may be retried after the view stops being live. Keep only its
-      // digest for one command-timeout window; retries must not extend that window.
+      // A lost reply may be retried after the view stops: keep only its digest, for one timeout window never extended.
       view.completed = { id: poll.result.id, digest: resultDigest, expiresAt: now + MAX_TIMEOUT_MS };
       if (poll.result.ok) {
         const result = {};

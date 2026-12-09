@@ -23,8 +23,7 @@ import path from "node:path";
 const OWNER = "codex-gb-studio-chromatic-operations-v1";
 const RECORD_LIMIT = 8 * 1024 * 1024;
 const STREAM_LIMIT = 8 * 1024 * 1024;
-// Keep the slot in the existing directory namespace so older plugin versions
-// can still admit explicit actions against the same journal after a rollback.
+// The existing slot namespace, so an older plugin can still admit explicit actions on this journal after a rollback.
 const OBSERVATION_DIRECTORY = createHash("sha256").update("chromatic-observation-slot-v1").digest("hex");
 const OPERATION_ID = /^(?:[a-f0-9]{64}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/u;
 const identity = (a, b) =>
@@ -218,8 +217,7 @@ export class ChromaticJournal {
         ),
         { code: "CHROMATIC_OWNERSHIP_UNRESOLVED", details: current },
       );
-    // Historical request IDs remain durable across sessions. Stream the names
-    // without a lifetime-use quota or loading the full history into memory.
+    // Request IDs stay durable across sessions: names are streamed, with no lifetime quota or full history in memory.
     const entries = opendirSync(this.root);
     try {
       for (let entry = entries.readSync(); entry; entry = entries.readSync()) {
@@ -248,8 +246,7 @@ export class ChromaticJournal {
       const lockIdentity = fstatSync(lockFd);
       const observation = initial.command === "observe_devices";
       const directory = path.join(this.root, observation ? OBSERVATION_DIRECTORY : operationId);
-      // Rotate only a settled read-only scan, while holding the shared claim.
-      // Interrupted scans and every explicit action keep their original evidence.
+      // Only a settled read-only scan rotates, under the shared claim; interrupted scans and explicit actions keep theirs.
       if (observation) this.#clearObservation(directory);
       mkdirSync(directory, { mode: 0o700 });
       owned(directory, lstatSync(directory), true);
@@ -258,8 +255,7 @@ export class ChromaticJournal {
       return lease;
     } catch (error) {
       closeSync(lockFd);
-      // Preserve an incomplete reservation. Never infer that no child could exist
-      // merely from a missing PID or partially written metadata after a crash.
+      // An incomplete reservation stays: a missing PID or partial metadata after a crash never proves no child exists.
       throw error;
     }
   }
@@ -290,8 +286,7 @@ export class ChromaticJournal {
     }
     if (!unchanged(before, lstatSync(directory))) throw new Error("Chromatic observation changed before rotation");
     if (operation.state === "failed") {
-      // Preserve a failed scan, including its original relative stream files.
-      // Reserve the destination exclusively so a prior operation is never replaced.
+      // A failed scan is kept, its stream files too, at an exclusively reserved destination that never replaces one.
       const id = saved.operationId;
       if (typeof id !== "string" || !OPERATION_ID.test(id) || id === OBSERVATION_DIRECTORY) {
         throw new Error("Invalid failed Chromatic observation identity");
@@ -303,8 +298,7 @@ export class ChromaticJournal {
       if (!unchanged(before, lstatSync(directory)) || !unchanged(reserved, lstatSync(destination))) {
         throw new Error("Chromatic observation changed before preservation");
       }
-      // Move into the exclusively created directory rather than replacing it:
-      // Windows cannot rename a directory over an existing empty directory.
+      // Windows cannot rename a directory over an existing empty one: move the entries in instead.
       for (const name of names) renameSync(path.join(directory, name), path.join(destination, name));
       rmdirSync(directory);
       return;

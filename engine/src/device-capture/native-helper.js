@@ -253,8 +253,7 @@ export class NativeHelperProcess {
       );
       return;
     }
-    // exit can precede the final stdout data. Keep reading until close, with a
-    // bound in case a pipe stays open after the owned process has exited.
+    // exit can precede the final stdout data: read until close, bounded in case a pipe outlives the process.
     this.waitForDrain();
   }
   endOutput() {
@@ -383,8 +382,7 @@ export class NativeHelperProcess {
   }
   fail(error) {
     if (this.terminal) return;
-    // Any post-ready transport failure leaves native finalization uncertain,
-    // including a crash between commands when there is no pending request.
+    // Any transport failure after ready leaves native finalization uncertain, even between commands.
     error = new NativeHelperError(
       error.message,
       true,

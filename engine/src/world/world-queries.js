@@ -300,8 +300,7 @@ export async function worldDependencies(access, query) {
   }
   let returned = 0;
   let coverageReturned = 0;
-  // Each cursor advances its own stream. Explicit coverage requests prioritize
-  // diagnostic progress when a reference and a diagnostic cannot fit together.
+  // Each cursor advances its own stream; coverage requests put diagnostics first when both cannot fit.
   const streams = query.coverageCursor === undefined ? ["references", "coverage"] : ["coverage", "references"];
   for (const stream of streams) {
     if (stream === "references") {

@@ -7,11 +7,6 @@ export class JournalAccessError extends Error {
     super(journalAccessMessage);
   }
 }
-/**
- * One request to the preview's device route for `generation`, its reply checked as belonging to it. A request
- * the route refused before running it, the route not reached and the installation record unreadable each throw
- * an error of their own.
- */
 export async function requestDevice(payload, generation) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);

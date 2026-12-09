@@ -255,9 +255,8 @@ async function adoptTilemapBinding(projectPath, input, operation, access) {
       if (recipeBytes.length > MAX_TILEMAP_JSON_BYTES)
         tilemapError("TILEMAP_LIMIT", "Adopted recipe exceeds its bounded JSON size.");
       const analysis = sourceAnalysis(snapshot, bound.scene, room, bound.background.image);
-      // Only the recipe changes. Exact no-op entries recheck ALL input preimages at
-      // commit without repainting, re-encoding collisions, or invalidating other
-      // recipes that pin the same immutable atlas. No newAssets or scene rebind.
+      // Only the recipe changes: no-op entries recheck every input preimage at commit, without repainting, re-encoding
+      // collisions or invalidating other recipes that pin the same atlas.
       const unchanged = [
         [bound.room.atlasPath, bound.atlasBytes],
         [bound.atlas.sourcePath, bound.sourceBytes],

@@ -31,7 +31,6 @@ export class NativeDeviceCaptureService {
   #view = new NativeCaptureView(this);
   constructor(options) {
     this.options = options;
-    // The capture page's scripts, read now (as the server starts) and served as read for the life of the process.
     this.scripts = readBrowserFiles(options.assetsRoot, ASSETS, options.platform ?? process.platform);
   }
   get permissionRequired() {
@@ -54,7 +53,6 @@ export class NativeDeviceCaptureService {
   status(captureId, includeTrace = false) {
     const a = this.active;
     const platform = this.options.platform ?? process.platform;
-    // A platform with no capture backend names none, and nothing a backend would offer.
     const capabilities =
       platform === "darwin" || platform === "linux"
         ? {
@@ -209,7 +207,6 @@ export class NativeDeviceCaptureService {
       this.opening = false;
     }
   }
-  /** Session `a`'s trace observes `status` while `a` is the service's session. */
   #observeTrace(a, status, now, observedVia, sample) {
     if (this.active === a) observeTrace(a, status, now, observedVia, sample);
   }
@@ -280,8 +277,7 @@ export class NativeDeviceCaptureService {
       a.passive = passive;
       await passive;
     }
-    // One acquisition at a time. Work consumes the interval rather than adding
-    // a second fixed delay after every status/read/release cycle.
+    // One acquisition at a time; work consumes the interval rather than adding a second fixed delay.
     this.schedule(a, Math.max(0, this.pollInterval(a) - (performance.now() - started)));
   }
   async waitForPassive(a) {

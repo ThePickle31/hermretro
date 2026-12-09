@@ -1,4 +1,3 @@
-// Distributed settings resources are loaded from all three GB Studio source trees.
 import { lstat, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 

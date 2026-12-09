@@ -1,6 +1,3 @@
-// A scene's static background drawn as the game draws it (graphics_preview_scene): its background PNG with each
-// tile's palette applied, or, for a background with automatic colours, each pixel in its own colour as the Game Boy
-// Color holds it; and a contact sheet of the backgrounds of the scenes asked for.
 import { validColors, FALLBACK_PALETTE_COLORS, HARDWARE_PALETTE_SLOTS, chromaticDisplayColor } from "./palettes.js";
 import { PNG } from "pngjs";
 import { readFile, mkdir, open } from "node:fs/promises";
@@ -20,8 +17,7 @@ const AUTOMATIC_COLOR_LIMITS = [
   "BACKGROUND_TRANSPARENCY",
   "PARTIAL_TRANSPARENCY",
 ];
-/** Whether GB Studio's automatic colours keep the background's own colours: every tile in at most four colours and
- * the tiles' colours in at most eight palettes. The codes that stop it, with how often each is found. */
+// GB Studio keeps a background's own colours only with at most four colours a tile and eight palettes in all.
 function automaticColorFit(context, source) {
   const analysis = analyzeGraphicsImage(source, context.background.resourcePath, {
     kind: "background",
@@ -202,7 +198,6 @@ export async function previewSceneGraphics(projectPath, input, access) {
   }
   return { ...rendered.metadata, magnification, outputPath: confirmedOutput };
 }
-/** The existing authored projection, composed without intermediate preview files or emulator work. */
 export async function previewSceneContactSheet(projectPath, input, access) {
   if (
     !Array.isArray(input.sceneIds) ||

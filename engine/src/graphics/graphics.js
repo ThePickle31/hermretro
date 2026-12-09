@@ -222,7 +222,6 @@ export async function analyzeGraphics(projectRoot, assetPath, options = {}) {
   const { assetPath: resolvedAssetPath, image } = await loadPng(projectRoot, assetPath);
   return analyzeGraphicsImage(image, resolvedAssetPath, options);
 }
-/** Analyze decoded PNG pixels without accessing files or changing the image. */
 export function analyzeGraphicsImage(image, assetPath, options = {}) {
   const { kind, colorMode, viewportWidth, viewportHeight } = resolveGraphicsOptions(options);
   checkedDimension(image.width, "PNG width");

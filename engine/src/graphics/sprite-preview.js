@@ -1,5 +1,3 @@
-// A sprite drawn (sprite_preview, sprite_contact_sheet): a frame composed from its tiles, scaled, and a sheet of its
-// frames with each one's label.
 import {
   integer,
   asNumber,
@@ -26,8 +24,7 @@ import { requirePalette, paletteProject, validColors, chromaticDisplayColor } fr
 function compositeFrame(source, metadata, frame) {
   const width = integer(asNumber(metadata.canvasWidth, 16), "sprite canvasWidth", 1, 256);
   const height = integer(asNumber(metadata.canvasHeight, 16), "sprite canvasHeight", 1, 256);
-  // Native 8x16 metasprites use a centered X origin and positive Y points up
-  // from the bottom tile row. Canvases narrower than 16 keep their X origin.
+  // 8x16 metasprites centre X and count Y up from the bottom tile row; canvases narrower than 16 keep their X origin.
   const originX = width < 16 ? 0 : width / 2 - SPRITE_TILE_WIDTH;
   const originY = height - SPRITE_TILE_HEIGHT;
   const image = new PNG({ width, height, colorType: 6 });

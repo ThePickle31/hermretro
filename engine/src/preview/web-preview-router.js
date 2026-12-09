@@ -1,5 +1,3 @@
-// Each request the preview serves: checked as loopback and carrying its capability, then answered by its route or
-// as one of the game's exported files.
 import { timingSafeEqual } from "node:crypto";
 import {
   MAX_PATH_SEGMENTS,
@@ -164,8 +162,7 @@ export async function serveAsset(request, response, active) {
     active.annotations &&
     (foldedRelative === ANNOTATION_MOUNT || foldedRelative.startsWith(`${ANNOTATION_MOUNT}${path.sep}`))
   ) {
-    // Reserve case aliases too: Windows must not fall through to an authored
-    // export file that shadows one of the trusted, pinned module responses.
+    // Case aliases too: on Windows an authored export file must not shadow a trusted, pinned module response.
     const canonicalMount = relative.startsWith(`${ANNOTATION_MOUNT}${path.sep}`);
     const asset = canonicalMount
       ? active.annotations.assets.get(relative.slice(ANNOTATION_MOUNT.length + path.sep.length))
@@ -190,13 +187,11 @@ export async function serveAsset(request, response, active) {
   }
   let handle;
   try {
-    // Windows does not implement O_NOFOLLOW. Its fallback is protected by component-by-component
-    // reparse checks plus canonical confinement and opened-descriptor identity verification.
+    // Windows has no O_NOFOLLOW: reparse checks, confinement and the descriptor's identity protect its fallback.
     const noFollow = active.platform === "win32" ? 0 : constants.O_NOFOLLOW;
     handle = await open(assetPath, constants.O_RDONLY | noFollow);
     const metadata = await handle.stat();
-    // Verify the opened descriptor against its canonical path after opening as well. A swapped
-    // parent-directory symlink must not turn the earlier confinement checks into a TOCTOU escape.
+    // The opened descriptor is checked against its canonical path, so a swapped parent link cannot escape (TOCTOU).
     const openedPath = await realpath(assetPath);
     const pathMetadata = await lstat(openedPath);
     if (

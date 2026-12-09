@@ -1,5 +1,3 @@
-// The debug artifacts a build keeps beside its ROM (its symbols and the live state's layout), copied from the build's
-// own files and checked.
 import path from "node:path";
 import { lstat, realpath, readFile, mkdir, readdir, mkdtemp, writeFile, rename, rm } from "node:fs/promises";
 import { samePlatformPath, resolveOutputWithinRoot } from "./build-paths.js";

@@ -430,8 +430,7 @@ export class RecordingMaintenance {
       throw new Error("Recording changed before archive");
     this.#incomplete = true;
     renameSync(original, archivePath);
-    // The original bytes remain intact even if subsequent publication fails.
-    // A partial operation is reported, never silently overwritten or replayed.
+    // The original bytes stay if publication fails; a partial operation is reported, never overwritten or replayed.
     try {
       mkdirSync(original, { mode: 0o700 });
       this.#protectedDirectory(original);
@@ -469,8 +468,7 @@ export class RecordingMaintenance {
     if (siblings >= MAX_SIBLING_RECORDINGS || reserved + restored.limits.maxBytes > MAX_SIBLING_RESERVED_BYTES) {
       throw new Error("Restoring this recording would exceed retained recording quota");
     }
-    // Move the exact reference directory out of the way, retaining it for
-    // recovery. Never rename over an existing destination, even an empty one.
+    // The reference directory is moved aside for recovery, never renamed over an existing destination, even an empty one.
     const parked = join(dirname(value.archivePath), "original-reference");
     if (!absent(parked)) throw new Error("Recording restoration is already pending");
     if (!file(join(original, POINTER), 4096).equals(raw)) throw new Error("Archive reference changed");

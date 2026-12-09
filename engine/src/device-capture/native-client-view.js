@@ -1,16 +1,9 @@
 /// <reference lib="dom" />
-// The capture page's view: its controls placed (on the page, or inside the player, the toolbar and the notices each in
-// a host of their own) and drawn from the session's status and what the page is doing.
 import { NATIVE_CAPTURE_VIEW } from "./native-page.js";
-/**
- * The view's controls in `root` (the capture page's body, or with `options.embedded` the player's device view, its
- * toolbar in `options.toolbarHost` and its notices in `options.footerHost`): where each part went, and `element(id)`.
- */
 export function mountCaptureView(root, options) {
   const scope = options.embedded ? (root.shadowRoot ?? root.attachShadow({ mode: "open" })) : root;
   if (options.embedded) scope.innerHTML = NATIVE_CAPTURE_VIEW;
-  // Move the actual controls, retaining one set of handlers and state. A separate
-  // shadow host keeps their existing styles without leaking them into the player.
+  // The controls move with their one set of handlers; a separate shadow host keeps their styles out of the player.
   const toolbar = options.embedded && options.toolbarHost ? scope.querySelector(".toolbar") : undefined;
   const toolbarScope = toolbar
     ? (options.toolbarHost.shadowRoot ?? options.toolbarHost.attachShadow({ mode: "open" }))
@@ -41,15 +34,9 @@ export function mountCaptureView(root, options) {
     scope.querySelector(`#${id}`) ?? toolbar?.querySelector(`#${id}`) ?? footer?.querySelector(`#${id}`);
   return { scope, toolbar, toolbarScope, footer, footerScope, element };
 }
-/** The USB audio inputs of `video`'s player in the session's device list. */
 export function matchingAudio(state, video) {
   return video?.player ? (state.devices?.audioDevices.filter((device) => device.player === video.player) ?? []) : [];
 }
-/**
- * Draws the controls from `page`: the session's `state`, the device list shown (`displayDevices`), and what the page is
- * doing (`pending` controls, an `uncertainRequest`, `pendingEnable`, `listingDevices`, `discoveryFailed`, and its own
- * `connectionMessage`). The answer: whether the view is connected.
- */
 export function renderControls(element, picker, notices, page) {
   const { state } = page,
     camera = element("camera");

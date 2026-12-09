@@ -135,9 +135,8 @@ async function gbdk(context) {
   if (!/^\s*#\s*define\s+__GBDK_VERSION\s+450(?:\s|$)/mu.test(await ownedText(context, header)))
     throw new SetupIoError("INCOMPATIBLE_COMPONENT", "The authenticated GBDK release does not identify version 4.5.0.");
   if (context.platform !== "win32") await makeSetupExecutable(context.setupRoot, executable);
-  // GBDK 4.5 lcc expands its install prefix through a 128-byte token buffer.
-  // Probe from the compiler root with a trusted short prefix; keep the absolute
-  // executable and its bytes unchanged, without changing any project build path.
+  // GBDK 4.5 lcc expands its prefix through a 128-byte buffer: probe from the compiler root with a short trusted prefix,
+  // the executable and project build paths unchanged.
   await command(context, executable, ["-v"], {
     label: "Verify the selected GBDK compiler",
     cwd: preparedPath,
@@ -218,9 +217,7 @@ export function patchArchiveBuildMetadata(source) {
   };
 }
 
-/** Replace one pinned source file with its reviewed patch (``patch(source)`` gives ``{source, receipt}``),
- * atomically: a patch can shorten the source, and an r+ write would leave stale trailing bytes behind it. Returns
- * the receipt with the bytes before and after. */
+// Atomically: a patch can shorten the source, and an r+ write would leave stale trailing bytes behind it.
 async function replaceSource(context, preparedPath, relative, patch) {
   const filename = path.join(preparedPath, ...relative.split("/"));
   const original = await ownedText(context, filename);
@@ -245,7 +242,6 @@ async function replaceSource(context, preparedPath, relative, patch) {
   return receipt;
 }
 
-/** The CLI's repeatable save signature (``patchedSaveSignatureSource``), as a setup patch with its receipt. */
 export function saveSignaturePatch(source) {
   let updated;
   try {
@@ -461,8 +457,7 @@ async function emulator(context) {
   await command(context, uvExecutable, [...common, ...managedInstall], {
     label: "Install the selected managed CPython",
   });
-  // setupEnvironment already sets UV_PYTHON_PREFERENCE=only-managed. uv rejects
-  // combining that explicit preference with its redundant --managed-python flag.
+  // setupEnvironment already sets UV_PYTHON_PREFERENCE=only-managed, which uv refuses beside --managed-python.
   const discovered = output(
     await command(
       context,

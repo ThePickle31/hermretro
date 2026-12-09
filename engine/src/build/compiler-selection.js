@@ -7,8 +7,7 @@ import {
   runtimeExecutablePaths,
 } from "../platform.js";
 import { ENGINE_ROOT } from "../engine-root.js";
-// Shared by compilation and reviewed dependency inspection. Selection is not
-// a trust claim: reviewed consumers independently match their expected bytes.
+// Selection is no trust claim: reviewed consumers match their expected bytes themselves.
 function configuredEnvironmentValue(name) {
   return readPlatformEnvironmentVariable(process.env, name);
 }
@@ -99,8 +98,7 @@ export async function findGbStudioCli(toolchainRoot) {
   }
   return null;
 }
-/** Re-run this selection at each strong dependency observation; never retain
- * a formerly selected candidate when a higher-priority one has appeared. */
+// Re-run at each strong dependency observation: a higher-priority candidate that appeared always wins.
 export async function selectProjectCompiler(projectRoot, configuredRoot) {
   const toolchainRoot = await resolveToolchainRoot(projectRoot, configuredRoot);
   const cliPath = await findGbStudioCli(toolchainRoot);

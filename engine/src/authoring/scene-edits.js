@@ -1,5 +1,3 @@
-// The first editing tools' scenes and settings: a scene created or updated (scene_create, scene_update) and the
-// project's settings (settings_update), each checked against the project as it is.
 import { inventoryProject, assertIndexedProjectAccess } from "../project/project.js";
 import {
   readJson,
@@ -103,7 +101,6 @@ function validateDimensions(input) {
     }
   }
 }
-/** Shared by direct and transactional scene edits; inspect the merged native resource. */
 export function validateNativeSceneUpdate(previous, updated, changes, backgroundExists, project) {
   if (updated.name !== undefined) validateName(updated.name, "Scene name");
   for (const key of ["width", "height"]) {

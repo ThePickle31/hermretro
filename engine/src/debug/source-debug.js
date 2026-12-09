@@ -1,5 +1,3 @@
-// A successful debug build's view of the running game in its authored terms (SourceDebugContext): the build's
-// captured artifacts checked, then inspect() answering which scene, actors, variables and collisions the game is at.
 import { realpath } from "node:fs/promises";
 import path from "node:path";
 import {

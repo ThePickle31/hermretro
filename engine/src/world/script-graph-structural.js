@@ -1,5 +1,3 @@
-// The structural scan of one resource: every string in it that names another resource of the project, as a
-// reference that keeps the two together whatever the events mean.
 import { FORMAL_VARIABLE, identity, LOCAL_VARIABLE, owner } from "./script-graph.js";
 import { isObject } from "../shared/values.js";
 export function scanStructural(graph, resource) {

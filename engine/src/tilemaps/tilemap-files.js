@@ -1,5 +1,3 @@
-// A tilemap's files read and checked: an atlas, a room's recipe and its background, each owned by the project and
-// within bounds, and the receipt of what a compile wrote.
 import { tilemapError, prepareAtlasPixels, validateRoomDimensions, tilePixels } from "./tilemap-compose.js";
 import path from "node:path";
 import { resolveProjectPath, stableResourceId } from "../project/project-files.js";
@@ -122,8 +120,8 @@ export function parseJson(bytes) {
     tilemapError("INVALID_TILEMAP_INPUT", "Tilemap JSON could not be parsed.");
   }
 }
-// The recipe of the tilemap room a background belongs to, or undefined: recipes are the .room.json files under
-// project/tilemaps, and each names its background by ID and path. A file there that cannot be read binds nothing.
+// Recipes are the .room.json files under project/tilemaps, each naming its background by ID and path; a file there
+// that cannot be read binds nothing.
 export async function recipeBoundToBackground(root, background) {
   const entries = await readdir(path.join(root, TILEMAP_FOLDER), { recursive: true, withFileTypes: true }).catch(
     (error) => {

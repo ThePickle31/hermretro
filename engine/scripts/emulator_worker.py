@@ -107,18 +107,15 @@ def bounded_recording_metadata(path: Path, maximum: int) -> bytes:
     return data
 
 
-# A persistent worker must identify the implementation it actually loaded, not
-# replacement source bytes that happen to appear at the same path later.
+# The implementation actually loaded, not bytes that later appear at the same path.
 WORKER_SHA256 = digest(Path(__file__).read_bytes())
 
 
 def rgba_digest(image: Any) -> str:
-    """The SHA-256 of a frame's RGBA pixels: a retained image's rgbaSha256, and each frame's compact hash."""
     return digest(image.convert("RGBA").tobytes())
 
 
 def recorded_frame_hashes(value: object, frames: int) -> str | None:
-    """A recording's compact hashes of `frames` played frames, or None when it kept none (an older recording)."""
     if value is None:
         return None
     if not isinstance(value, str) or len(value) != frames * FRAME_HASH_CHARS or not FRAME_HASHES.fullmatch(value):
@@ -127,7 +124,6 @@ def recorded_frame_hashes(value: object, frames: int) -> str | None:
 
 
 def recorded_action_hashes(value: object, action: dict[str, Any]) -> str | None:
-    """The compact hashes of the frames one normalized action played: none for a button change."""
     if action["type"] == "set_buttons":
         if value is not None:
             raise ValueError("A recorded button change plays no frames to hash")
@@ -164,7 +160,6 @@ def utf16_length(text: str) -> int:
 
 
 def utf16_prefix(text: str, limit: int) -> str:
-    """The longest start of text at most limit UTF-16 code units long, never splitting a character."""
     units = 0
     for index, character in enumerate(text):
         units += 2 if ord(character) > 0xFFFF else 1
@@ -193,7 +188,6 @@ def recording_branch_id(value: object) -> str:
 
 
 def cross_build_restore(value: object, prefix_length: int) -> dict[str, Any]:
-    """A branch's first restore from a checkpoint of another build: the action it followed and that build's ROM."""
     if (not isinstance(value, dict) or set(value) != {"actionIndex", "romSha256"} or not isinstance(value["romSha256"], str)
             or len(value["romSha256"]) != 64 or any(character not in "0123456789abcdef" for character in value["romSha256"])):
         raise ValueError("A recording branch's cross-build restore is invalid")
@@ -526,8 +520,7 @@ class Recording:
         self.root.mkdir(mode=0o700, exist_ok=False)
         (self.root / "frames").mkdir(mode=0o700)
         (self.root / "checkpoints").mkdir(mode=0o700)
-        # A caller may choose a recording beneath an otherwise packaged source
-        # directory. Local evidence must never become git/npm content by accident.
+        # A recording may sit beneath a packaged source folder: local evidence must never become git or npm content.
         self.write_new(self.root / ".gitignore", b"*\n")
         self.write_new(self.root / ".npmignore", b"*\n")
         self.header = {
@@ -577,8 +570,7 @@ class Recording:
         self.bytes_used += len(data)
         self.sequence += 1
         self.event_digest = row["digest"]
-        # Advance this cursor only after the actual append has completed. It is
-        # deliberately not a hash of reserialized events or a manifest snapshot.
+        # Advanced only after the append completed: never a hash of reserialized events or a manifest snapshot.
         self.event_bytes += len(data)
         self.event_hasher.update(data)
         self.committed_frame = row["frame"]
@@ -662,7 +654,6 @@ class Recording:
             self.pending_hashes.clear()
 
     def advanced(self, frame: int, *, source: str, initial: bool, pixels: str) -> None:
-        """Account one played frame, keeping the compact hash of its RGBA pixels (`pixels`, their SHA-256)."""
         if not initial and self.pending_frames and (source != self.pending_source or self.pending_frames >= MAX_FRAMES):
             self.flush_steps()
         self.total_frames += 1
@@ -695,8 +686,7 @@ class Recording:
         file = f"frames/{image_hash}.png"
         output = self.root / file
         if emergency:
-            # Keep room for a complete failure/footer even if the last image is
-            # unusually incompressible. Missing evidence is then reported, never fabricated.
+            # Room for a whole failure footer after an incompressible image: missing evidence is reported, not invented.
             footer_reserve = len(encoded(self.header)) + len(encoded(self.snapshot())) + 4096
             self.check_budget((0 if output.exists() else len(data)) + footer_reserve + 1024, emergency=True)
         if output.exists():
@@ -723,7 +713,6 @@ class Recording:
         self.boot_finished = True
 
     def replayed(self, provenance: dict[str, Any]) -> None:
-        """Keep which attempt, branch, ROM and action boundary this attempt replayed."""
         self.append("replay", **provenance)
         self.replay_of = provenance
 
@@ -766,12 +755,8 @@ def recorded_buttons(value: object) -> list[str]:
 
 
 class RecordingReviewSelection:
-    """Select bounded metadata from read_recording's authenticated event stream.
-
-    This does not read or write a journal, invoke the emulator, or infer physical
-    delivery from a normalized action. In particular, a branch's copied prefix
-    does not contain the source journal's controller-delivery records.
-    """
+    """This does not read or write a journal, invoke the emulator, or infer physical delivery from a normalized
+    action: a branch's copied prefix does not contain the source journal's controller-delivery records."""
 
     def __init__(self, options: dict[str, Any]) -> None:
         self.options = options
@@ -854,9 +839,7 @@ class RecordingReviewSelection:
                    else f"import-{origin['importEvent']['sequence']}-prefix-{origin['prefixOrdinal']}")
         if len(self.frames) >= MAX_REVIEW_FRAME_RECORDS:
             raise ValueError("Review retained-image metadata exceeds its limit; narrow the interval")
-        # Only at most maxImages of these records enter the response metadata.
-        # A 3,600-tick step can legitimately create 3,600 normalized actions and
-        # frame records; candidate metadata must not count as 3,600 returned PNGs.
+        # At most maxImages of these enter the response: a 3,600-tick step's 3,600 records never count as returned PNGs.
         self.frames.append({"sessionId": self.session_id, "branchId": self.branch_id,
                                  "evidenceId": f"{self.session_id}/{self.branch_id}/{locator}",
                                  "sequence": bounded_integer(item.get("sequence"), "recorded frame sequence", 1, MAX_RECORDING_EVENTS),
@@ -934,9 +917,7 @@ class RecordingReviewSelection:
                     self.retain(self.uncertainties, {"kind": "unassociated-controller-event", "event": identity,
                                                      "actionIndex": self.action_count, "frame": row["frame"]})
         elif kind == "failure":
-            # A partially delivered set_buttons can fail before either journal
-            # record is appended. Its unknown edges must not be reconstructed
-            # from a later normalized action (or exposed as a raw error log).
+            # A partly delivered set_buttons can fail before either record: never rebuild its edges from a later action.
             boundary = {"kind": "failure-boundary", "event": identity,
                         "actionIndex": self.action_count, "frame": row["frame"]}
             if self.action_count < self.start:
@@ -1096,8 +1077,7 @@ def read_recording(root: Path, resolve_path: Any, *, prefix_pin: dict[str, Any] 
                 branch["evidence"].append(evidence)
                 branch["frame"] = row["frame"]
                 if not boot_finished:
-                    # A hard interruption during boot can retain a valid shorter
-                    # clean-boot prefix, even before boot_complete was written.
+                    # A hard interruption during boot can keep a valid shorter clean-boot prefix, before boot_complete.
                     total_frames = max(total_frames, row["frame"])
                     branch["startingCondition"] = {**branch["startingCondition"], "initialFrames": row["frame"]}
             elif kind == "finish":
@@ -1122,9 +1102,7 @@ def read_recording(root: Path, resolve_path: Any, *, prefix_pin: dict[str, Any] 
                 if review is not None:
                     review.freeze(branches)
                 if manifest.get("status") == "recording":
-                    # A structural pin names these exact committed bytes, not
-                    # the latest journal length. A finalized source is different:
-                    # its complete tail must still pass the existing reader.
+                    # A pin names these committed bytes, not the length; a finalized source's tail is still read.
                     break
     if not branches:
         raise ValueError("Recording header is missing")
@@ -1338,8 +1316,6 @@ class ReplayComparison:
         self.actual: Any | None = None
 
     def compare(self, action_index: int, frame: int, image: Any, pixels: str | None = None) -> bool:
-        """Compare the replay's frame (its RGBA SHA-256 `pixels`, worked out when not given) with the attempt's at
-        this moment: the kept hash of that frame and any image retained there. True when it is the first difference."""
         kept = self.hashes[(frame - 1) * FRAME_HASH_CHARS:frame * FRAME_HASH_CHARS] if frame else UNKNOWN_FRAME_HASH
         retained = []
         while self.pending and (self.pending[0]["actionIndex"], self.pending[0]["frame"]) == (action_index, frame):
@@ -1406,7 +1382,6 @@ class TimelineExecutionError(RuntimeError):
 
 
 def png_sample(image: Any) -> dict[str, Any]:
-    """A native framebuffer as a returned PNG: its base64 bytes and the SHA-256 of the PNG and of its RGBA pixels."""
     rgba = image.convert("RGBA")
     if rgba.size != (160, 144):
         raise RuntimeError("The emulator framebuffer must have native 160 x 144 dimensions")
@@ -1418,7 +1393,6 @@ def png_sample(image: Any) -> dict[str, Any]:
 
 
 def cartridge_cgb(rom: bytes) -> bool:
-    """Whether the cartridge header asks for colour hardware."""
     return rom[0x143:0x144] in {b"\x80", b"\xc0"}
 
 
@@ -1431,14 +1405,12 @@ def create_pyboy(rom: bytes, cgb: bool | None, sound_emulated: bool) -> Any:
     if cgb is not None:
         options["cgb"] = cgb
     if cgb is False:
-        # PyBoy's default boot ROM follows the cartridge header, independently
-        # of its hardware override. Dual-mode ROMs need the DMG handoff too.
+        # PyBoy's default boot ROM follows the header, not its hardware override: dual-mode ROMs need the DMG one.
         bootrom = importlib.resources.files("pyboy").joinpath("core", "bootrom_dmg.bin")
         if not bootrom.is_file():
             raise RuntimeError("The installed PyBoy runtime is missing its bundled DMG boot ROM; "
                                "repair the emulator runtime before requesting monochrome mode")
-        # PyBoy reads the boot ROM during construction. Keep an extracted
-        # package resource alive until then, without modifying its bytes.
+        # PyBoy reads the boot ROM during construction: keep the extracted resource alive until then.
         with importlib.resources.as_file(bootrom) as bootrom_path:
             return PyBoy(io.BytesIO(rom), bootrom=str(bootrom_path), **options)
     return PyBoy(io.BytesIO(rom), **options)
@@ -1479,8 +1451,7 @@ class EmulatorWorker:
         return self.recording
 
     def clock_snapshot(self) -> dict[str, Any]:
-        # Observations do not sample a host clock or change its snapshot. This
-        # measures time spent executing native frames, never a paced-play rate.
+        # No host clock is sampled: this is time spent executing native frames, never a paced-play rate.
         return {"mode": "paused", "clockHz": GB_HZ,
                 "dotsPerFrame": FRAME_DOTS, "executionWallTimeMs": self.execution_ns / 1_000_000,
                 "gameTimeMs": self.frame * FRAME_DOTS * 1000 / GB_HZ}
@@ -1521,7 +1492,7 @@ class EmulatorWorker:
 
     def advance(self, frames: int, *, source: str = "manual", initial: bool = False,
                 on_frame: Any = None, until: Any = None) -> None:
-        """Play frames. `on_frame(frame, pixels)` sees each one with its RGBA SHA-256; True stops after it."""
+        """`on_frame(frame, pixels)` sees each frame with its RGBA SHA-256; True stops after it."""
         if frames == 0:
             return
         self.require_mutable()
@@ -1540,9 +1511,7 @@ class EmulatorWorker:
                 if recording is not None and recording.total_frames >= recording.limits["maxFrames"]:
                     raise RecordingLimitError("Recording frame limit reached; the attempt was retained")
                 if recording is not None:
-                    # Reserve journal capacity before a tick. PNGs are charged
-                    # by their encoded size; full storage retains the executed
-                    # timeline and explicitly marks unavailable evidence.
+                    # Journal room is reserved before a tick; a full store keeps the timeline, marking gaps.
                     recording.check_budget(2048)
                 try:
                     before = getattr(emulator, "frame_count", None)
@@ -1576,13 +1545,11 @@ class EmulatorWorker:
                     break
                 if until is not None and until():
                     break
-            # The historical clock-source helper may leave an uncommitted
-            # prefix in archive regressions. No live request schedules it.
+            # The clock source has no live caller; only archive regressions can leave its uncommitted prefix.
             if recording is not None and not initial and source != "clock":
                 recording.record_frame(self.current_image(), reason="step-end")
         finally:
-            # Paused/model-thinking time is not execution. Accumulate on both
-            # success and partial failure so another call cannot reset the limit.
+            # Paused time is not execution; it accumulates on success and partial failure, never reset.
             self.execution_ns += time.monotonic_ns() - execution_started_ns
 
     def state(self) -> dict[str, Any]:
@@ -1608,9 +1575,7 @@ class EmulatorWorker:
         return self.state()
 
     def session_plan(self, params: dict[str, Any], *, frames: int = 0) -> dict[str, Any]:
-        """Check a new session's ROM, boot, hardware and recording without touching the current session.
-
-        `frames` are the frames the session is about to play after its boot, held to the recording's limit too."""
+        """Check a new session's ROM, boot, hardware and recording without touching the current session."""
         rom_path = self.resolve_project_path(params.get("romPath"), existing=True)
         if not rom_path.is_file() or rom_path.suffix.lower() not in {".gb", ".gbc"}:
             raise ValueError("The ROM must be an existing .gb or .gbc file")
@@ -1651,16 +1616,13 @@ class EmulatorWorker:
         return symbols if digest(symbols) == receipt.get("sha256") else None
 
     def load(self, plan: dict[str, Any]) -> int:
-        """End the current session and start a clean one from a session plan, recorded when asked, before its
-        boot frames; returns those frames."""
         raw, cgb, limits, initial_frames = plan["rom"], plan["cgb"], plan["limits"], plan["initialFrames"]
         rom_sha256 = digest(raw)
         self.stop()
         if self.cancel_event.is_set():
             raise SessionCancelled("The emulator open request was cancelled")
 
-        # Every session is an isolated clean boot. A file-like cartridge never
-        # discovers adjacent battery RAM or RTC files, even without recording.
+        # Every session is an isolated clean boot: a file-like cartridge never finds adjacent battery RAM or RTC files.
         self.emulator = create_pyboy(raw, cgb, plan["soundEmulated"])
         self.emulator.set_emulation_speed(0)
         self.rom_path = plan["romPath"]
@@ -1693,17 +1655,12 @@ class EmulatorWorker:
         return initial_frames
 
     def boot(self, frames: int) -> None:
-        """Run a loaded session's remaining boot frames and mark its recording's boot complete."""
         self.advance(frames - self.frame, initial=self.recording is not None)
         if self.recording is not None:
             self.recording.boot_complete()
             self.record_current("boot-complete")
 
     def replay(self, params: dict[str, Any]) -> dict[str, Any]:
-        """Boot a ROM as a recorded attempt booted and play its inputs again, comparing every frame with the attempt's.
-
-        Stops at the first frame that differs unless asked to continue; the session stays open where the replay
-        ended, recorded as a new attempt unless recording is false."""
         if not isinstance(params, dict) or not {"romPath", "recordingPath"} <= set(params) or set(params) - {
                 "romPath", "recordingPath", "sessionId", "branchId", "toActionIndex", "onDivergence", "recording",
                 "symbols"}:
@@ -1831,15 +1788,12 @@ class EmulatorWorker:
                     try:
                         result["path"] = str(self.verified_evidence_bytes(current)[0])
                     except (OSError, ValueError, RuntimeError):
-                        # Retained files are optional supporting evidence. A
-                        # missing/corrupt archive must not prevent recovery of
-                        # this verified live framebuffer or trigger any repair.
+                        # Optional evidence: a missing or corrupt archive never blocks this verified frame.
                         pass
         return result
 
     @staticmethod
     def step_inputs(params: object) -> list[dict[str, Any]]:
-        """The validated ordered inputs of one play step: each a full held-button set, its frames and samples."""
         if not isinstance(params, dict) or "inputs" not in params or set(params) - {"inputs", "watch"}:
             raise RequestValidationError("A play step accepts only an ordered inputs list and a watch")
         inputs = params["inputs"]
@@ -1867,8 +1821,7 @@ class EmulatorWorker:
         return validated
 
     def play_step(self, params: dict[str, Any]) -> dict[str, Any]:
-        # Validate the entire request before controller events, ticks, encoding,
-        # or journal effects. Unknown/legacy fields never silently change play.
+        # The whole request is checked before any event, tick, encoding or journal write; unknown fields never play.
         inputs = self.step_inputs(params)
         watch = StepWatch(params["watch"], cgb=self.cgb) if "watch" in params else None
         frames = sum(item["frames"] for item in inputs)
@@ -1898,8 +1851,7 @@ class EmulatorWorker:
                 applied_buttons = set(self.active_buttons)
                 input_start = self.frame
                 count = item["samples"]
-                # Positive, strictly increasing integer offsets always include
-                # the input's exact endpoint; no sample is borrowed from another call.
+                # Strictly increasing offsets include the exact endpoint; no sample is borrowed from another call.
                 targets = [input_start + index * item["frames"] // count for index in range(1, count + 1)]
                 for target in targets or [input_start + item["frames"]]:
                     self.advance(target - self.frame, until=watched)
@@ -1914,8 +1866,7 @@ class EmulatorWorker:
             if unknown is not None:
                 unknown.start_frame = start_frame
                 unknown.requested_frames = frames
-                # An untrusted native clock cannot establish a final frame.
-                # The protocol handler closes this worker without extra ticks.
+                # An untrusted native clock cannot establish a final frame: the worker closes without extra ticks.
                 raise
             failed_frame = self.frame
             sampled_buttons = set(self.sampled_buttons)
@@ -2143,8 +2094,7 @@ class EmulatorWorker:
         }
         if len(encoded(result)) > MAX_REVIEW_METADATA_BYTES:
             raise ValueError("Review metadata exceeds 2 MiB; narrow the interval")
-        # Recheck the bytes this read actually authenticated. A later append is
-        # allowed for unfinished sources, never a rewrite of the selected prefix.
+        # Recheck the bytes this read authenticated: unfinished sources may grow, never rewrite the selected prefix.
         manifest_path = self.resolve_project_path(str(root / "recording.json"), existing=True)
         manifest_pin = data["sourcePins"]["manifest"]
         if manifest_path.stat().st_size != manifest_pin["byteLength"] or digest(bounded_recording_metadata(manifest_path, 1024 * 1024)) != manifest_pin["sha256"]:
@@ -2269,8 +2219,6 @@ class EmulatorWorker:
                 "stateSha256": state_hash, "automaticAdvance": 0}
 
     def same_build(self, rom_sha256: object, unstamped_sha256: object) -> bool:
-        """Whether a recorded ROM is the loaded one: the same bytes, or a rebuild of the same unchanged project
-        (`unstamped_rom_digest`)."""
         return rom_sha256 == self.rom_sha256 or (self.rom_unstamped_sha256 is not None and unstamped_sha256 == self.rom_unstamped_sha256)
 
     def checkpoint_restore(self, params: dict[str, Any]) -> dict[str, Any]:
@@ -2405,9 +2353,7 @@ class EmulatorWorker:
                 if marker.is_symlink() or not marker.is_file() or marker.stat().st_size != 2 or marker.read_bytes() != b"*\n":
                     raise ValueError("The recording directory's package-protection markers are missing or changed")
             return
-        # Keep this root lexical. Resolving a top-level artifacts symlink or
-        # Windows junction and then trusting its target could bless examples/
-        # (or another authored directory) as a packageable clip destination.
+        # A lexical root: trusting a resolved artifacts link or junction could bless examples/ as a clip destination.
         generated_root = self.project_root / "artifacts"
         is_junction = getattr(generated_root, "is_junction", lambda: False)
         if generated_root.is_symlink() or is_junction() or (
@@ -2443,9 +2389,7 @@ class EmulatorWorker:
             if sum(cut["endFrame"] - cut["startFrame"] + 1 for cut in cuts) * FRAME_DOTS > MAX_MONTAGE_SECONDS * GB_HZ:
                 raise RequestValidationError(f"A montage may contain at most {MAX_MONTAGE_SECONDS} seconds of native game time")
 
-        # A supporting clip can use an earlier retained interval of a failed
-        # attempt. Read committed files, never an export/capture or
-        # the live recording's flush-on-read compatibility helpers.
+        # A clip may use an earlier interval of a failed attempt: committed files only, never flush-on-read helpers.
         root = self.recording_path(params)
         recording = read_recording(root, self.resolve_project_path, check_cancel=check_cancel)
         branch_id = params.get("branchId", recording["branchId"])
@@ -2478,8 +2422,7 @@ class EmulatorWorker:
                     selected = [selected[round(index * (len(selected) - 1) / (max_frames - 1))] for index in range(max_frames)]
             segments.append((selected, end))
         else:
-            # Dedupe same-frame input edges within each cut, not across cuts.
-            # Reordered and repeated ranges intentionally repeat their images.
+            # Same-frame input edges are deduplicated within a cut, not across cuts: repeated ranges repeat images.
             logical_frames = list({item["frame"]: item for item in evidence}.values())
             occurrence_count = 0
             for cut in cuts:
@@ -2503,8 +2446,7 @@ class EmulatorWorker:
             for index, item in enumerate(frames):
                 boundary = frames[index + 1]["frame"] if index + 1 < len(frames) else end + 1
                 native_frame_periods += boundary - item["frame"]
-                # Carry GIF rounding across cuts, but never carry source time
-                # across them. Missing native frames hold the previous sample.
+                # GIF rounding carries across cuts, source time never does; a missing frame holds the previous sample.
                 centiseconds = round(native_frame_periods * FRAME_DOTS * 100 / GB_HZ)
                 duration = max(1, centiseconds - previous_centiseconds)
                 if duration > 65_535:
@@ -2519,8 +2461,7 @@ class EmulatorWorker:
                                 "outputStartMs": output_start, "outputEndMs": previous_centiseconds * 10,
                                 "sourceFrameCount": len(frames), "samples": samples, "sampledGaps": gaps})
 
-        # A live recording retains its finalization reserve even when the file
-        # reader labels its unfinished journal as interrupted.
+        # A live recording keeps its finalization reserve even when the reader calls its unfinished journal interrupted.
         active_recording = self.recording is not None and self.recording.root == root and self.recording.status == "recording"
         ceiling = recording["limits"]["maxBytes"] - (RECORDING_RESERVE_BYTES if active_recording or recording["status"] == "recording" else 0)
         used = artifact_usage(root, self.resolve_project_path)
@@ -2540,9 +2481,7 @@ class EmulatorWorker:
         try:
             for item in selected:
                 check_cancel()
-                # Never reopen a verified path with an unbounded read. Validate
-                # native dimensions before decoding and retain at most 600 RGB
-                # frame occurrences, closing all images on success or failure.
+                # Never an unbounded read: dimensions checked before decoding, at most 600 RGB frames held, all closed.
                 _path, png_bytes = self.verified_evidence_bytes(item)
                 with io.BytesIO(png_bytes) as source, Image.open(source) as source_image:
                     if source_image.format != "PNG" or source_image.size != (160, 144):
@@ -2573,23 +2512,19 @@ class EmulatorWorker:
                **({"cuts": cuts} if cuts is not None else {})}
         ledger_data = encoded(row) + b"\n"
         used = artifact_usage(root, self.resolve_project_path)
-        # An active attempt still needs its failure/finalization reserve. Once
-        # closed (or recovered as interrupted), derived clips can use remaining
-        # space up to the same hard byte cap without modifying the original log.
+        # An active attempt keeps its finalization reserve; once closed, clips may use the rest of the same hard cap.
         if used + len(data) + len(ledger_data) > ceiling:
             raise RecordingLimitError("Clip output would exceed the recording byte limit")
         ledger = root / "derived.jsonl"
         if ledger.exists() and (ledger.is_symlink() or ledger.stat().st_size + len(ledger_data) > 1024 * 1024):
             raise RecordingLimitError("The derived-artifact ledger reached its limit")
         output.parent.mkdir(parents=True, exist_ok=True)
-        # Parent creation may race an external rename/link replacement. Check
-        # the same physical boundary again immediately before artifact writes.
+        # Parent creation may race an external rename or link: check the same physical boundary again before writing.
         self.validate_clip_destination(output, root)
         if output.exists() or output.is_symlink():
             raise ValueError("A clip requires a new .gif output path; existing files are never overwritten")
         check_cancel()
-        # Reserve the derived bytes first. A failed external write remains
-        # charged, preventing repeated partial writes from escaping the quota.
+        # The derived bytes are reserved first: a failed write stays charged, so partial writes cannot escape the quota.
         with ledger.open("ab") as destination:
             destination.write(ledger_data)
         try:
@@ -2653,9 +2588,7 @@ class EmulatorWorker:
         recording = self.recording
         if recording is not None and recording.status == "recording":
             try:
-                # Flush only already-authenticated ticks. The native framebuffer
-                # after the failed tick has an unknown frame identity and must
-                # never be captured under the prefix's last confirmed number.
+                # Only authenticated ticks are flushed: the framebuffer after the failed tick has no known frame number.
                 recording.flush_steps(emergency=True)
                 if not recording.boot_finished:
                     recording.boot_complete()
@@ -2665,8 +2598,7 @@ class EmulatorWorker:
                 recording.finish("failed", failure=str(error), outcome="failed", reason="Native frame accounting is unavailable")
             except Exception as persistence_error:
                 logging.error("Could not finalize unverified native execution: %s", persistence_error)
-        # Detach first so even failed persistence cannot make stop() capture the
-        # unverified framebuffer. Stop never writes adjacent cartridge saves.
+        # Detached first so a failed write cannot make stop() capture the unverified framebuffer; no saves written.
         self.recording = None
         try:
             self.stop()
@@ -2878,9 +2810,7 @@ class EmulatorWorker:
             try:
                 result = self.play_step(params)
             except TimelineExecutionError as error:
-                # Execution facts survive a later image failure. Only attach
-                # boundaries already committed by the operation; never capture
-                # or flush extra evidence to manufacture an error receipt.
+                # Execution facts survive a later image failure: attach only committed boundaries, no extra evidence.
                 error.recording_span = self.recording_span(before)
                 raise
             span = self.recording_span(before)
@@ -2963,8 +2893,7 @@ def main() -> int:
     try:
         while not shutdown.is_set():
             try:
-                # There is no autonomous emulation loop. Wake only to process
-                # explicit requests or notice a process termination signal.
+                # No autonomous emulation loop: wake only for an explicit request or a termination signal.
                 line = requests.get(timeout=0.1)
             except queue.Empty:
                 continue
@@ -2998,9 +2927,7 @@ def main() -> int:
                 if unknown is not None:
                     respond({"id": request_id, "error": unknown})
                     break
-                # Invalid stepped requests and read-only observations/reviews
-                # never mutate the recording. Real cancellation/termination
-                # still uses fail-closed cleanup.
+                # Invalid steps and read-only reads never change the recording; real cancellation cleans up fail-closed.
                 if not isinstance(error, RequestValidationError) and (method not in {"recording_review", "observe", "clip"} or isinstance(error, SessionCancelled)):
                     worker.handle_failure(error, method=method)
                 if method == "open":

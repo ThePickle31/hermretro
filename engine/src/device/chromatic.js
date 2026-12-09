@@ -200,8 +200,7 @@ export class ChromaticService {
       commands: [],
       settled: Promise.resolve(),
     };
-    // A reported operation always has a durable reservation. A pre-admission
-    // journal error is returned directly, never cached as an unrecorded result.
+    // A reported operation always has a durable reservation; a journal error before admission is returned, never cached.
     try {
       this.#leases.set(
         operation.operationId,
@@ -409,8 +408,7 @@ export class ChromaticService {
         .map(([device]) => ({ device: device, identity: fingerprint(device) }));
       const identities = new Set(rows.map((row) => row.identity));
       const now = this.#now();
-      // Background scans must not revoke another client's selection or renew
-      // its consent window. Explicit discovery still clears tokens on admission.
+      // Background scans never revoke another client's selection or renew its consent; explicit discovery clears tokens.
       for (const [token, selection] of this.#selections) {
         if (selection.expiresAt <= now || !identities.has(selection.fingerprint)) this.#selections.delete(token);
       }

@@ -36,13 +36,8 @@ function metadata(id, file) {
 function newestFirst(a, b) {
   return Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id);
 }
-/**
- * Local rolling history, independent of the browser origin and preview port.
- * Canonical paths and inodes are checked around I/O, as in the other project
- * writers. Node has no portable openat/linkat/unlinkat API: these checks cannot
- * atomically confine pathname operations against hostile concurrent ancestor
- * renames. The project directory must remain under the caller's control.
- */
+// Node has no portable openat/linkat/unlinkat API: these checks cannot atomically confine pathname operations
+// against hostile concurrent ancestor renames, so the project directory must remain under the caller's control.
 export class PreviewStateStore {
   root;
   directory;
@@ -218,8 +213,7 @@ export class PreviewStateStore {
   async prune(directories) {
     const { records } = await this.history(directories);
     for (const candidate of records.slice(MAX_PREVIEW_STATES).reverse()) {
-      // A link or a changed/replaced file is not ours to remove. Revalidate the
-      // full payload before each deletion; metadata alone never authorizes it.
+      // A link or a changed file is not ours: the full payload is revalidated before each deletion, never metadata alone.
       if (candidate.stat.nlink !== 1 || (process.getuid && candidate.stat.uid !== process.getuid())) continue;
       const current = await this.readState(candidate.metadata.id, directories);
       if (!current || current.stat.nlink !== 1 || !sameVersion(current.stat, candidate.stat)) continue;
@@ -250,8 +244,7 @@ export class PreviewStateStore {
     try {
       return await this.readExistingState(id, directories);
     } catch (error) {
-      // Another preview process may prune this exact candidate at any point in
-      // the read. Treat disappearance as missing without widening a prune batch.
+      // Another preview may prune this candidate mid-read: disappearance is missing, without widening the batch.
       if (isError(error, "ENOENT")) return null;
       throw error;
     }
@@ -335,9 +328,8 @@ export class PreviewStateStore {
       await this.checkDirectories(directories);
     } finally {
       await handle.close();
-      // Only unlink the temporary name still pointing to the file we created.
-      // A crash can leave a complete final file plus this extra hard link; reads
-      // remain safe because every immutable payload is revalidated before use.
+      // Unlink only the temporary name still pointing at our file; a crash can leave an extra hard link, which is safe as
+      // every payload is revalidated before use.
       if (owned) {
         await this.checkDirectories(directories);
         const leftover = await lstat(temporary).catch((error) => {

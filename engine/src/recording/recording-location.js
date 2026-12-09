@@ -34,7 +34,6 @@ function bytes(path, maximum) {
     closeSync(fd);
   }
 }
-/** One canonical inventory shared by maintenance and the ordinary TS reader. */
 export function recordingInventory(root, resolvePath) {
   if (resolvePath(root, { existing: true }) !== root || realpathSync(root) !== root)
     throw new Error("Archive root is redirected");

@@ -1,10 +1,4 @@
 /// <reference lib="dom" />
-/**
- * The player view's saved-states menu, opened from `history` (its button in More): the states newest first, moved
- * through by the keyboard as a menu is, and closed by a choice, Escape, Tab, a press or focus outside it, or the window
- * losing focus. `make` is the view's way of making elements (view-elements.js); `available()` says whether the menu
- * can show (the view is on the page and More is open).
- */
 export function mountHistoryMenu(history, make, available) {
   const { element, button } = make;
   const doc = history.ownerDocument;
@@ -97,7 +91,6 @@ export function mountHistoryMenu(history, make, available) {
       const generation = ++historyGeneration;
       return () => !destroyed && available() && generation === historyGeneration;
     },
-    /** The menu open on `states`; choosing one closes it and calls `choose` with the state's id. */
     show(states, choose) {
       if (destroyed || !available()) return;
       const focusedId = historyItems.find((item) => item === doc.activeElement)?.dataset.stateId;
@@ -148,7 +141,6 @@ export function mountHistoryMenu(history, make, available) {
       const previous = historyItems.findIndex((item) => item.dataset.stateId === focusedId);
       focusHistory(previous < 0 ? 0 : previous);
     },
-    /** The menu closed, focus back on its button when `restoreFocus` and the menu was open. */
     close: closeHistory,
     dispose() {
       destroyed = true;
