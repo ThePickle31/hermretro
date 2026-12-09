@@ -3,7 +3,11 @@
 import assert from 'node:assert/strict'
 
 import { gamesStudio } from './games-fixture.mjs'
+import { registerAliases } from './aliases.mjs'
 import { runScenario } from './harness.mjs'
+
+registerAliases()
+const { EMULATOR_CSS } = await import('../../page/pages/emulator/emulator.css.js')
 
 await runScenario(async helpers => {
   const { act, dom, plugin, scenario, page, text, click, nav, tab, currentTab, settle, button, key, check, answered, notLoaded, complete } = helpers
@@ -85,7 +89,11 @@ await runScenario(async helpers => {
   })
   const unseen = helpers.holdTimers(8_000)
   await says({ cs: 'listening' })
-  check('a new document in the same frame starts unseen again', () => assert.equal(stage().dataset.shown, undefined))
+  check('a new document in the same frame starts unseen again, hidden at once', () => {
+    assert.equal(stage().dataset.shown, undefined)
+    assert.doesNotMatch(EMULATOR_CSS.match(/\.cs-rp-stage > iframe \{[^}]*\}/)[0], /transition/)
+    assert.match(EMULATOR_CSS.match(/\.cs-rp-stage\[data-shown\] > iframe \{[^}]*\}/)[0], /transition: opacity/)
+  })
   await unseen.fire()
   check('a document that never reports is shown by itself in the end', () => assert.equal(stage().dataset.shown, 'true'))
   await says({ cs: 'state', paused: false })
@@ -162,10 +170,8 @@ await runScenario(async helpers => {
   scenario.byMethod['plugin.hermretro.game_build_status'] = rebuilt
   await studio.rerender()
   check('a rebuild in chat (new ROM hash) shows the banner', () => { assert.match(text(), /Hermes rebuilt Comet Drift/); assert.match(text(), /Load the new build/) })
-  const over = () => dom.window.document.querySelector('.cs-rp-stage:not(.off)').previousElementSibling
-  check('the banner is in the layer that lies over the player, right before its stage', () => {
-    assert.equal(over().className, 'cs-rp-over'); assert.ok(over().querySelector('.cs-reload'))
-  })
+  const over = () => dom.window.document.querySelector('.cs-rp-stage:not(.off) > .cs-rp-over')
+  check("the banner is in the layer that lies over the foot of the player's stage", () => assert.ok(over().querySelector('.cs-reload')))
   await click('Captures')
   check('the captures strip opens in that layer too', () => assert.ok(over().querySelector('.cs-rp-caps')))
   await click('Captures')

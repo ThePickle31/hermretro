@@ -1,5 +1,6 @@
-// What lies over the top of the player: the captures strip and the rebuilt banner. Neither takes room in the page,
-// so a game being played never moves or changes size when one comes or goes.
+// What lies over the foot of the player's stage: the captures strip and the rebuilt banner. Neither takes room in the
+// page, so a game being played never moves or changes size when one comes or goes, and the player's own header stays
+// in reach.
 import { Button, Codicon, jsx, jsxs, useQuery } from '#sdk'
 import { callStudio, studioError } from '#app/backend.js'
 import { ID } from '#app/ids.js'
@@ -46,14 +47,13 @@ function Captures({ game, open }) {
   })
 }
 
-/** Rendered right before the player's stage, by the Emulator page and by the emulator tab beside the chat. */
+/** Given to the player's stage as its `over`, by the Emulator page and by the emulator tab beside the chat. */
 export function OverPlayer({ game, rebuilt, capturesOpen, onReload, onLater }) {
-  return jsx('div', {
+  return jsxs('div', {
     className: 'cs-rp-over',
-    children: jsxs('div', {
-      children: [
-        jsx(Captures, { game, open: capturesOpen }, 'caps'),
-        rebuilt
+    children: [
+      jsx(Captures, { game, open: capturesOpen }, 'caps'),
+      rebuilt
         ? jsxs(
             'div',
             {
@@ -70,7 +70,6 @@ export function OverPlayer({ game, rebuilt, capturesOpen, onReload, onLater }) {
             'reload'
           )
         : null
-      ]
-    })
+    ]
   })
 }

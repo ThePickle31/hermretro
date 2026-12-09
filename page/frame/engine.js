@@ -64,8 +64,10 @@ export function watchState() {
   }
 
   const watch = async root => {
-    // The first report shows the frame on the page: the handheld's picture is decoded by then.
-    await root.querySelector('img.cgv-shell')?.decode?.().catch(() => {})
+    // The first report shows the frame on the page: a handheld the view draws has its picture decoded by then.
+    if (document.documentElement.dataset.hrView !== 'screen') {
+      await root.querySelector('img.cgv-shell')?.decode?.().catch(() => {})
+    }
 
     const observer = new MutationObserver(() => report(root))
 

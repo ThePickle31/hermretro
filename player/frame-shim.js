@@ -3,8 +3,8 @@
  * Source: page/frame/. Rebuild: node tools/bundle/bundle.mjs
  * Inlined first in the player frame page by the player backend (backend/player/); imports nothing.
  * build: esbuild 0.28.2
- * sources: sha256 ac612be60cf295f35070facd1b7058062245194a1f7d91d9b22f4624f3257dd1
- * body: sha256 29f28f062f118dea6a4202bae32235217e8b7d9bfdbf593b922907fb31cccf7e
+ * sources: sha256 1e382222f0f09d06bfcfabbe285f0cb694d3af612520d28ff45f9f728ffbabaa
+ * body: sha256 d1bc800849538dbdba7153b637316040e135d4a983ef49e01db5718639a8aa24
  */
 (() => {
   // page/shared/player/protocol.js
@@ -517,8 +517,10 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
       }
     };
     const watch = async (root) => {
-      await root.querySelector("img.cgv-shell")?.decode?.().catch(() => {
-      });
+      if (document.documentElement.dataset.hrView !== "screen") {
+        await root.querySelector("img.cgv-shell")?.decode?.().catch(() => {
+        });
+      }
       const observer = new MutationObserver(() => report(root));
       observer.observe(root, { subtree: true, attributes: true, attributeFilter: ["data-paused", "data-muted", "data-annotating", "hidden"] });
       report(root);

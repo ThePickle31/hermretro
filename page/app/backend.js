@@ -275,13 +275,14 @@ export function doctorQueryOptions(data, profile = activeProfile()) {
   }
 }
 
-/** The newest good status read on this connection and profile, whichever chat was focused: what the shell draws
- *  with while the focused chat's own read is under way. */
+/** The newest status answer on this connection and profile, whichever chat was focused, when it was a good one: what
+ *  the shell draws with while the focused chat's own read is under way. */
 function lastStatus(client, profile, connectionId) {
-  const known = client.getQueryCache().findAll({ queryKey: STATUS_QUERY })
-    .filter(({ queryKey, state }) => queryKey[3] === profile && queryKey[4] === connectionId && state.data?.ok)
-
-  return known.sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0]?.state.data
+  const settled = ({ state }) => Math.max(state.dataUpdatedAt, state.errorUpdatedAt)
+  const newest = client.getQueryCache().findAll({ queryKey: STATUS_QUERY })
+    .filter(({ queryKey }) => queryKey[3] === profile && queryKey[4] === connectionId)
+    .sort((a, b) => settled(b) - settled(a))[0]?.state
+  return newest?.status === 'success' && newest.data?.ok ? newest.data : undefined
 }
 
 export function useBackend({ fast, pollDoctor, enabled = true }) {

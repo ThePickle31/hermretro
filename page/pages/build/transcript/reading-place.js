@@ -20,21 +20,16 @@ export function readingPlace(element) {
   return node ? { node, offset: node.getBoundingClientRect().top - top } : null
 }
 
-/** Whether the newest message of `items` was sent from this page a moment ago: the one message a conversation
- *  that just came on screen did not already hold. */
-export function justSent(items, now = Date.now()) {
-  const last = items?.at(-1)
-
-  return Boolean(last?.submission) && now - last.at < 1_000
+/** Whether `items` is one message sent from this page a moment ago: the send that brought an empty conversation's
+ *  transcript on screen, whose message comes in like any other that arrives. */
+export function firstSend(items, now = Date.now()) {
+  return items?.length === 1 && Boolean(items[0].submission) && now - items[0].at < 1_000
 }
 
-/** End the entry animation of everything already in `element`, so a conversation that opens is simply there.
- *  `arriving`: its last turn is arriving now and keeps its entry. */
-export function settleEntries(element, arriving = false) {
-  const kept = arriving ? [...(element?.querySelectorAll('[data-turn]') ?? [])].at(-1) : null
-
+/** End the entry animation of everything already in `element`, so a conversation that opens is simply there. */
+export function settleEntries(element) {
   for (const animation of element?.getAnimations?.({ subtree: true }) ?? []) {
-    if (animation.animationName === 'cs-b-in' && !kept?.contains(animation.effect?.target)) {
+    if (animation.animationName === 'cs-b-in') {
       animation.finish()
     }
   }

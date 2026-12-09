@@ -25,7 +25,7 @@ import { AssetGame } from '#pages/build/assets/cache.js'
 import { sendAssetChange } from '#pages/build/assets/changes.js'
 import { findHelper, helperGroups } from './helpers/helper-groups.js'
 import { HelperProviders, useHelperProviders } from './helpers/helper-provider.js'
-import { justSent, readingPlace, settleEntries } from './reading-place.js'
+import { firstSend, readingPlace, settleEntries } from './reading-place.js'
 import { TurnMemo } from './turn-view.js'
 import { buildHistory, deriveTurns, turnBuilt } from './turns.js'
 import { FOLD } from './worked.js'
@@ -87,7 +87,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
   }, [stored])
 
   // What the conversation already held is there at once, an earlier page of it too: only what arrives comes in.
-  useLayoutEffect(() => settleEntries(scroller.current, justSent(items)), [stored, limit])
+  useLayoutEffect(() => void (firstSend(items) || settleEntries(scroller.current)), [stored, limit])
 
   // Earlier messages load above what the user is reading: keep their place.
   const keepFromBottom = useRef(null)

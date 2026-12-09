@@ -409,11 +409,9 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   // ── body ──
   const showPage = !gated && (running || retainingPage)
   const statusPanel = running ? null : jsx(NotRunning, { backend, gateway, onRefresh: refresh, refreshing, status }, 'off')
+  const target = { key: playerTarget, actionsReady, canUseBackend }
   const body = showPage
-    ? jsx(StudioPlayerTarget.Provider, {
-        value: { key: playerTarget, actionsReady, canUseBackend },
-        children: jsx(PageView, { page: currentPage, shell }, page)
-      }, 'page')
+    ? jsx(StudioPlayerTarget.Provider, { value: target, children: jsx(PageView, { page: currentPage, shell }, page) }, 'page')
     : gated ? jsx(FirstRunScreen, { flow }, 'first-run') : statusPanel
 
   const pad = gated ? 'cs-fr-pad' : showPage ? (currentPage.pad ?? null) : null
@@ -421,10 +419,13 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const broken = running && settled && !gated ? steps.find(step => !step.hardware && !step.complete) : null
   // The player stays mounted (hidden and paused) while another page is shown, so the game is not reloaded.
   // Beside the chat instead: the Emulator page says so; other pages drop the hidden frame.
+  const playerOver = showPage && currentPage.OverPlayer
+    ? jsx(StudioPlayerTarget.Provider, { value: target, children: jsx(currentPage.OverPlayer, { shell }) }, 'over')
+    : null
   const stage =
     showPlayerStage || frameKey
       ? pageLive
-        ? jsx(PlayerStage, { ctx, frameKey, frameRef, game, gameError, onLoad: onFrameLoad, player, ready: bridge.frame.ready, stageRef, visible: playerVisible }, 'player')
+        ? jsx(PlayerStage, { ctx, frameKey, frameRef, game, gameError, onLoad: onFrameLoad, player, ready: bridge.frame.ready, stageRef, visible: playerVisible, over: playerOver }, 'player')
         : onEmulator
           ? jsx(PlayerAway, { onBring: () => claimLive('page'), where: 'Playing beside the chat' }, 'player')
           : null

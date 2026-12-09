@@ -162,11 +162,7 @@ await runScenario(async helpers => {
   await act(async () => { side.node.querySelector('.cs-rp-bar').dispatchEvent(new dom.window.Event('pointerdown', { bubbles: true })) })
   await key('keydown', 'ArrowRight', dom.window.document.body)
   check('after a click in the tab, they do', () => { assert.deepEqual(sidePosted.filter(m => m.type === 'key').map(m => m.key), ['ArrowRight']) })
-  check('what lies over the player comes after the note, right before the stage', () => {
-    const over = side.node.querySelector('.cs-rp-stage').previousElementSibling
-    assert.equal(over.className, 'cs-rp-over')
-    assert.ok(side.node.querySelector('.cs-side-note').compareDocumentPosition(over) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING)
-  })
+  check("what lies over the player is inside its stage", () => assert.ok(side.node.querySelector('.cs-rp-stage > .cs-rp-over') !== null, 'no layer in the stage'))
   await act(async () => { side.node.querySelector('.cs-side-note-x').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   check('the note can be dismissed', () => { assert.ok(!side.node.querySelector('.cs-side-note')) })
   const reloadBefore = sideReload()

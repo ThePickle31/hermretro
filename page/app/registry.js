@@ -7,6 +7,7 @@
 //                       nav = { page, setupPending, playing }
 //   pad                 'flush' or 'build': its own padding, without the footer
 //   BelowPlayer({ shell }) what follows the shell's one player on this page (needs pad)
+//   OverPlayer({ shell })  what lies over the foot of the shell's player on this page
 //   css                 its stylesheet chunks (app/style.js has the cascade order)
 //   events              { 'page.name': 'what happened, the payload' }: the events it emits (app/events.js)
 //   listens             { 'other.event': (payload, ctx) => ... }: listeners for the plugin's whole life
@@ -25,7 +26,7 @@ import { PAGE_EVENTS } from './events.js'
 import { PAGE_SLOTS } from './slots.js'
 import { installPageStyles } from './style.js'
 
-const PAGE_FIELDS = new Set(['id', 'label', 'Page', 'tabs', 'Badge', 'pad', 'BelowPlayer', 'css', 'events', 'listens', 'slots', 'contributes', 'register', 'flag'])
+const PAGE_FIELDS = new Set(['id', 'label', 'Page', 'tabs', 'Badge', 'pad', 'BelowPlayer', 'OverPlayer', 'css', 'events', 'listens', 'slots', 'contributes', 'register', 'flag'])
 const TAB_FIELDS = new Set(['id', 'label', 'Page', 'css', 'events', 'listens', 'slots', 'contributes', 'flag'])
 const ID = /^[a-z][a-z0-9-]*$/
 const NAME = /^[a-z][a-z0-9-]*\.[a-zA-Z][a-zA-Z0-9]*$/
@@ -124,7 +125,7 @@ function describe(item, where, fields, problems, flags, hideable) {
     problems.push(`${where}: label must be the text its nav segment or tab shows`)
   }
 
-  for (const key of ['Badge', 'BelowPlayer', 'register']) {
+  for (const key of ['Badge', 'BelowPlayer', 'OverPlayer', 'register']) {
     if (item[key] != null && !isFunction(item[key])) {
       problems.push(`${where}: ${key} must be a function`)
     }

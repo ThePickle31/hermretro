@@ -240,8 +240,10 @@ function SideEmulator({ ctx, initialGame, paneId }) {
                 }, 'note')
               : null,
             jsx(PlayerNotice, { game, onRefresh: () => setReload(value => value + 1), player, refreshing: player.isFetching }, 'notice'),
-            jsx(OverPlayer, { capturesOpen, game, onLater: () => setDismissed(currentBuild), onReload: () => setReload(value => value + 1), rebuilt }, 'over'),
-            jsx(PlayerStage, { ctx, frameKey, frameRef, game, player, ready: bridge.frame.ready, stageRef, visible: true }, 'player')
+            jsx(PlayerStage, {
+              ctx, frameKey, frameRef, game, player, ready: bridge.frame.ready, stageRef, visible: true,
+              over: jsx(OverPlayer, { capturesOpen, game, onLater: () => setDismissed(currentBuild), onReload: () => setReload(value => value + 1), rebuilt }, 'over')
+            }, 'player')
           ]
         : [jsx(PlayerAway, { onBring: () => claimLive(surface), where: 'Playing in hermretro' }, 'away')])
     ]

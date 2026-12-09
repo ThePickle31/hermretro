@@ -33,6 +33,16 @@ test('the report waits until the handheld picture is decoded', async () => {
   assert.deepEqual(posted.map(message => [message.cs, message.ready]), [['state', true]])
 })
 
+test('the bare screen, which hides the handheld, reports without its picture', async () => {
+  const { dom, posted, tick } = frame('<section class="codex-game-view"><img class="cgv-shell"></section>')
+
+  dom.window.document.documentElement.dataset.hrView = 'screen'
+  dom.window.document.querySelector('img').decode = () => new Promise(() => {})
+  watchState()
+  await tick()
+  assert.equal(posted.length, 1)
+})
+
 test('a picture that cannot be decoded, or a player without one, still reports', async () => {
   const broken = frame('<section class="codex-game-view"><img class="cgv-shell"></section>')
 

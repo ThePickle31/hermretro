@@ -29,8 +29,16 @@ await runScenario(async ({ scenario, complete, mount, page, check, settle }) => 
   check('that chat\'s own answer then decides what is shown', () => assert.match(studio.node.textContent, /hermretro reported a problem/))
   await studio.close()
 
-  scenario.connectionId = 'other'
   answer = () => new Promise(() => {})
+  scenario.focusedSessionId = 'rt-3'
+  studio = await mount(page)
+  await settle()
+  check('a third chat does not bring back the status that problem replaced', () => {
+    assert.equal(asked.at(-1), 'rt-3'); assert.match(studio.node.textContent, /Checking hermretro/)
+  })
+  await studio.close()
+
+  scenario.connectionId = 'other'
   studio = await mount(page)
   await settle()
   check('another connection never borrows this one\'s status', () => assert.match(studio.node.textContent, /Checking hermretro/))

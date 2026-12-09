@@ -86,8 +86,9 @@ function useFrameShown(frameKey, ready) {
 }
 
 /** `query` (e.g. `view=screen&color=hermes-midnight`) is added to the player's URL when the frame loads. The frame
- *  stays unseen behind the starting line until `ready` (the bridge's `frame.ready`), then fades in. */
-export function PlayerStage({ game, gameError, player, visible, ready = false, frameRef, stageRef, frameKey, onLoad, ctx, query = '' }) {
+ *  stays unseen behind the starting line until `ready` (the bridge's `frame.ready`), then fades in. `over` lies over
+ *  the foot of the stage. */
+export function PlayerStage({ game, gameError, player, visible, ready = false, frameRef, stageRef, frameKey, onLoad, ctx, query = '', over = null }) {
   const shown = useFrameShown(frameKey ?? null, ready)
   let inner = null
 
@@ -121,7 +122,7 @@ export function PlayerStage({ game, gameError, player, visible, ready = false, f
     inner = jsx('div', { className: 'cs-rp-msg', children: jsx(Working, { quiet: true, children: 'Reading your games…' }) })
   }
 
-  return jsx('div', { 'aria-hidden': visible ? undefined : true, className: visible ? 'cs-rp-stage' : 'cs-rp-stage off', 'data-shown': shown || undefined, ref: stageRef, children: inner })
+  return jsx('div', { 'aria-hidden': visible ? undefined : true, className: visible ? 'cs-rp-stage' : 'cs-rp-stage off', 'data-shown': shown || undefined, ref: stageRef, children: [inner, over] })
 }
 
 /** Where the live player is, shown by the surface that does not have it. */

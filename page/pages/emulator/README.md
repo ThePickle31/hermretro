@@ -1,7 +1,7 @@
 # Emulator
 
 **Shows:** ModRetro's real player. The player itself is the shell's (it stays loaded while other pages are
-shown); this page's `Page` (`emulator-page.js`) adds the bar above it (`emulator-bar.js`), the notice, and what lies over the top of the player without moving it
+shown); this page's `Page` (`emulator-page.js`) adds the bar above it (`emulator-bar.js`) and the notice, and its `OverPlayer` what lies over the foot of the player's stage without moving it
 (`over-player.js`: the rebuilt banner and the captures strip);
 the captures strip (`Captures` in `over-player.js`, shown while the bar's captures toggle is open, refetched
 every 5 s) lists the `captures` RPC (`backend/library/rpcs.py`, which reads `list_captures` in
