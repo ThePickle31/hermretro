@@ -125,7 +125,7 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
   await ev('tool.start', { tool_id: 'c1', name: 'chromatic_project_create', args: { name: 'Lamplight', content: 'x'.repeat(5000) } }, { seq: 8 })
   await act(async () => { emit({ type: 'message.delta', session_id: 'rt-other', payload: { text: 'not ours' } }) })
   const traceRows = () => [...build14.node.querySelectorAll('.cs-b-wk-body .cs-b-tr')]
-  check('while the turn works its trace is open from the first row: each thought in full, then each step as it starts', () => {
+  check('while the turn works its trace is open from the first row: each thought, then each step as it starts', () => {
     const head = build14.node.querySelector('.cs-b-wk-head')
     assert.equal(head.getAttribute('aria-expanded'), 'true'); assert.match(head.textContent, /Creating the project.*1 step.*\d:\d\d/)
     assert.deepEqual(traceRows().map(row => row.querySelector('.cs-b-tool').className.split(' ').at(-1)), ['cs-b-thought', 'cs-b-tool'])

@@ -44,6 +44,7 @@ profile).
 **Tests:** `tests/page/page-build.test.mjs` (New Game and the streamed conversation),
 `tests/page/page-build-transcript-media.test.mjs` (a turn's trace, build results, pictures, suggestions and mentions),
 `tests/page/build-trace.test.mjs` (thoughts from the stream and from a stored session, and what a turn's trace holds),
+`tests/page/build-thought.test.mjs` (a thought's two lines and its fold),
 `tests/page/page-build-inline-player.test.mjs` (playing builds, the play-test checklist and keyboard focus),
 `tests/page/page-build-player-switching.test.mjs` (game switches and delayed presentations),
 `tests/page/page-build-player-presentation.test.mjs` (first presentations, binding, and reconnects),
