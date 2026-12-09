@@ -84,7 +84,7 @@ export async function sendPromptToChat(ctx, prompt, { fresh = false, target = st
   if (!canUseBackend()) return
   if (typeof host.newChat === 'function') {
     try {
-      profile ? host.newChat(target.chatRoute ?? profile) : host.newChat()
+      await (profile ? host.newChat(target.chatRoute ?? profile) : host.newChat())
 
       if (await insertWhenMounted(ctx, 'new', prompt, canUseBackend)) {
         promptAdded()

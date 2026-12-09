@@ -27,7 +27,7 @@ export const EMULATOR_CSS = `
 .cs-rp-foot { align-items: center; border-top: 1px solid var(--ui-stroke-tertiary); display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 6px clamp(12px, 2cqi, 32px); }
 .cs-rp-hint { color: var(--ui-text-tertiary); font-size: 12px; }
 .cs-side-note { align-items: center; background: var(--ui-bg-secondary); border-bottom: 1px solid var(--ui-stroke-tertiary); color: var(--ui-text-secondary); display: flex; font-size: 12px; gap: 8px; line-height: 1.4; padding: 5px clamp(10px, 2cqi, 20px); }
-.cs-side-note > i { color: var(--ui-accent); flex: none; }
+.cs-side-note > .codicon { color: var(--ui-accent); flex: none; }
 .cs-side-note-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .cs-side-note-x { background: none; border: 0; border-radius: 4px; color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; flex: none; padding: 2px; }
 .cs-side-note-x:hover { color: var(--ui-text-primary); }

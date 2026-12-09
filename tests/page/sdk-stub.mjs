@@ -90,7 +90,11 @@ export const host = {
   // scenario.restartAnswer: what the restart resolves to (false: the user said no, or it failed).
   restartGateway: async () => { scenario.calls.push(['restartGateway']); return scenario.restartAnswer },
   notify: notice => scenario.notices.push(notice),
-  newChat: profile => scenario.calls.push(['newChat', profile ?? null]),
+  // scenario.newChatError: the new chat never opens (Hermes 1.0 answers with a promise).
+  newChat: async profile => {
+    scenario.calls.push(['newChat', profile ?? null])
+    if (scenario.newChatError) throw scenario.newChatError
+  },
   composer: { insertText: async (target, text) => { scenario.calls.push(['insert', target]); scenario.inserted.push([target, text]); return true } },
   openSession: async (stored, options) => { scenario.calls.push(['openSession', stored, options?.profile ?? null]) },
   onEvent: (type, listener) => {

@@ -25,7 +25,7 @@ export const RESET_CSS = `
 .cs-rst-bar i { background: var(--ui-red); display: block; height: 100%; transition: width .3s; }
 .cs-rst-steps { display: flex; flex-direction: column; gap: 8px; }
 .cs-rst-steps li { align-items: center; color: var(--ui-text-tertiary); display: flex; font-size: 13px; gap: 10px; }
-.cs-rst-steps li > i { border-radius: 50%; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); display: block; height: 13px; width: 13px; }
+.cs-rst-steps li > :first-child { border-radius: 50%; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); display: block; height: 13px; width: 13px; }
 .cs-rst-steps li[data-state=done] { color: var(--ui-text-secondary); }
 .cs-rst-steps li[data-state=done] > :first-child { color: var(--ui-green); }
 .cs-rst-steps li[data-state=now] { color: var(--ui-text-primary); font-weight: 600; }

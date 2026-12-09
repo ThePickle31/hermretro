@@ -14,7 +14,7 @@ runs that part of it alone). --unit-part K/N runs one machine's part of the unit
 
 Every failure ends with a line starting "FIX:". In GitHub Actions the results also go to the run summary.
 Options: --hermes-source DIR (a hermes-agent checkout for the scan; default $HERMES_SOURCE, then
-~/.hermes/hermes-agent), --strict (CI: a check that cannot run fails instead of being skipped),
+~/.hermes/hermes-agent; an installed Hermes is scanned with its own Python), --strict (CI: a check that cannot run fails instead of being skipped),
 --bounded (local Linux: run checks in a separate systemd scope with memory and swap limits).
 """
 
@@ -369,6 +369,46 @@ print(json.dumps({"verdict": result.verdict, "findings": len(result.findings), "
 """
 
 
+ENVIRONMENT = """
+import os
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from pm.environments import committed_venv, owning_home_root, venv_python
+source = Path(sys.argv[1])
+owner = owning_home_root(source)
+if owner:
+    os.environ["HERMES_HOME"] = str(owner)
+environment = committed_venv(source)
+print(venv_python(environment) if environment else "")
+"""
+
+
+def scanner_python(source: Path) -> str:
+    """The Python that has the scanner's packages: the one in the environment an installed Hermes recorded, in the
+    Hermes home that owns the checkout, else this one (a bare checkout). The record is only read: starting Hermes
+    instead could repair or update the install."""
+    if not (source / "pm" / "environments.py").is_file():
+        return sys.executable
+    asked = subprocess.run([sys.executable, "-I", "-c", ENVIRONMENT, str(source)], text=True, capture_output=True)
+    if asked.returncode:
+        raise AssertionError(
+            tail(asked.stderr) + f"\nFIX: the package environment of the Hermes at {source} cannot be read: "
+            "`hermes pm repair`, or pass --hermes-source"
+        )
+    return asked.stdout.strip() or sys.executable
+
+
+def run_scan(source: Path, target: Path) -> subprocess.CompletedProcess:
+    python = scanner_python(source)
+    try:
+        return subprocess.run([python, "-I", "-c", SCAN, str(source), str(target)], text=True, capture_output=True)
+    except OSError as error:
+        raise AssertionError(
+            f"{error}\nFIX: the Python of the Hermes at {source} cannot start: `hermes pm repair`, or pass --hermes-source"
+        ) from error
+
+
 def check_scan(args) -> str:
     source = Path(args.hermes_source or os.environ.get("HERMES_SOURCE") or Path.home() / ".hermes" / "hermes-agent")
     if not (source / "tools" / "plugin_guard.py").is_file():
@@ -379,9 +419,7 @@ def check_scan(args) -> str:
             destination = target / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, destination, follow_symlinks=False)
-        result = subprocess.run(
-            [sys.executable, "-I", "-c", SCAN, str(source), str(target)], text=True, capture_output=True
-        )
+        result = run_scan(source, target)
     if result.returncode:
         raise AssertionError(tail(result.stderr) + "\nFIX: the scanner itself failed; check --hermes-source")
     report = json.loads(result.stdout.strip().splitlines()[-1])
