@@ -41601,8 +41601,8 @@ async function releaseResourceLock(handle, lockPath, resourcePath, uid, token) {
     );
   }
 }
-async function withProjectResourceWriteLock(root, candidate, operation, options = {}) {
-  return withCanonicalProjectWriteLock(root, candidate, "resource", operation, options);
+async function withProjectResourceWriteLock(root, candidate, operation) {
+  return withCanonicalProjectWriteLock(root, candidate, "resource", operation, {});
 }
 async function withProjectWriteLock(root, operation, options = {}) {
   return withCanonicalProjectWriteLock(root, root, "project", operation, options);
@@ -43235,8 +43235,8 @@ async function readSelectedResource(context, target, owner3) {
   }
   return { ...context, resource, descriptor };
 }
-async function selectResource(projectPath, target, access4, existingInventory) {
-  const location = await locateResource(projectPath, target, access4, existingInventory);
+async function selectResource(projectPath, target, access4) {
+  const location = await locateResource(projectPath, target, access4);
   const loaded = await readProjectJsonWithRevision(location.projectRoot, location.filename);
   return { ...await readSelectedResource(location, target, loaded.json), revision: loaded.revision };
 }
@@ -44316,7 +44316,7 @@ var missing = (error62) => !!error62 && typeof error62 === "object" && "code" in
 var fail = (code, message2) => {
   throw new GameStudioProjectError(code, message2);
 };
-async function nativeImportPath(root, relative6, mustExist = false, allowHardLinks = false) {
+async function nativeImportPath(root, relative6, mustExist = false) {
   if (!relative6 || relative6.length > 4096 || relative6.split("/").length > 64 || relative6.includes("\\") || /[\x00-\x1f]/.test(relative6) || path19.posix.isAbsolute(relative6) || path19.posix.normalize(relative6) !== relative6 || relative6 === "." || relative6 === ".." || relative6.startsWith("../")) {
     fail("INVALID_RESOURCE_PATH", "Native import paths must be normalized project-relative paths.");
   }
@@ -44349,7 +44349,7 @@ async function nativeImportPath(root, relative6, mustExist = false, allowHardLin
     if (info.isSymbolicLink()) fail("UNSAFE_SYMLINK", `Native import path contains a symbolic link: ${relative6}.`);
     if (i < parts.length - 1 ? !info.isDirectory() : !info.isFile())
       fail("INVALID_RESOURCE_PATH", `Native import path has an invalid file type: ${relative6}.`);
-    if (i === parts.length - 1 && !allowHardLinks && info.nlink !== 1)
+    if (i === parts.length - 1 && info.nlink !== 1)
       fail("RESOURCE_PATH_ALIAS", `Native import source has hard-link aliases: ${relative6}.`);
   }
   const absolute = path19.join(root, relative6);
@@ -47899,9 +47899,6 @@ var ReviewedEventRegistry = class {
     }
     return void 0;
   }
-  hasProjectHandlers(files) {
-    return [...files.keys()].some((name3) => EVENT_FILE.test(name3));
-  }
   needsDependencyRefresh(files, changed) {
     return this.contracts.some((contract) => files.has(contract.handler.path)) || changed.some((name3) => EVENT_FILE.test(name3));
   }
@@ -50277,11 +50274,6 @@ var ProjectWorldIndex = class {
     this.#hit();
     return this.#census.files.get(this.#census.canonicalRelativePath(relativePath2));
   }
-  sceneForResource(resourcePath) {
-    this.#hit();
-    const sceneId = this.#maps.sceneIdsByResource.get(resourcePath);
-    return sceneId ? this.#requiredSnapshot().scenesById.get(sceneId) : void 0;
-  }
   scene(sceneId) {
     this.#hit();
     return this.#requiredSnapshot().scenesById.get(sceneId);
@@ -50329,11 +50321,6 @@ var ProjectWorldIndex = class {
   resourcesByKind(kind) {
     this.#hit();
     return this.#maps.kind.get(kind) ?? [];
-  }
-  resourcesByScene(sceneId) {
-    this.#hit();
-    const scene = this.#requiredSnapshot().scenesById.get(sceneId);
-    return scene ? [scene, ...scene.actors, ...scene.triggers] : [];
   }
   assetUsers(assetId) {
     return this.effectiveReferences({ type: "asset", id: assetId });
@@ -62385,7 +62372,6 @@ function registerEditingTools(server, context) {
 import { lstat as lstat24, mkdir as mkdir15, mkdtemp as mkdtemp4, realpath as realpath26, rename as rename7, rm as rm9, stat as stat6 } from "node:fs/promises";
 import path64 from "node:path";
 import { detectDependencies, probeDependencies } from "../scripts/dependency-doctor.mjs";
-import { detectDependencies as detectDependencies2, probeDependencies as probeDependencies2 } from "../scripts/dependency-doctor.mjs";
 
 // src/build/build-debug-artifacts.js
 import path61 from "node:path";
@@ -64428,8 +64414,8 @@ async function adoptNativeRom(staging, native) {
   if (roms.length !== 1) throw new Error("Official game web export must contain exactly one genuine Game Boy ROM.");
   await writeFile4(path70.join(staging, roms[0].path), native.bytes);
 }
-async function buildWeb(options, platformOptions = {}) {
-  const runtime = runtimeOptions(platformOptions);
+async function buildWeb(options) {
+  const runtime = runtimeOptions({});
   assertSafePlatformPath(options.projectRoot, runtime.platform);
   const root = await realpath31(path70.resolve(options.projectRoot));
   if (!(await stat9(root)).isDirectory()) throw new Error("The selected project root must be a real directory.");
@@ -65565,8 +65551,6 @@ function registerBuildTools(server, context) {
 
 // src/emulator/emulator-limits.js
 var MAX_EMULATOR_FRAMES = 3600;
-var MAX_EMULATOR_TIMELINE_ACTIONS = 128;
-var MAX_EMULATOR_TIMELINE_CHECKPOINTS = 64;
 var MAX_EMULATOR_INSPECTION_BYTES = 2048;
 var MAX_EMULATOR_OAM_OBJECTS = 40;
 var EMULATOR_CLOCK_HZ = 4194304;
@@ -65574,7 +65558,6 @@ var EMULATOR_DOTS_PER_FRAME = 70224;
 var MAX_EMULATOR_RECORDING_BYTES = 512 * 1024 * 1024;
 var MAX_EMULATOR_RECORDING_FRAMES = 216e3;
 var MAX_EMULATOR_RECORDING_WALL_MS = 36e5;
-var MAX_EMULATOR_RECENT_FRAMES = 64;
 var MAX_EMULATOR_CLIP_FRAMES = 600;
 var MAX_EMULATOR_CLIP_CUTS = 16;
 var MAX_EMULATOR_MONTAGE_SECONDS = 60;
@@ -65740,7 +65723,7 @@ var recordingPath = pathSchema();
 var recordingOptionsSchema = external_exports.object({
   outputPath: recordingPath.optional(),
   sampleEveryFrames: external_exports.number().int().min(1).max(3600).optional(),
-  recentFrameCount: external_exports.number().int().min(1).max(64).optional(),
+  recentFrameCount: external_exports.number().int().min(1).max(64).optional().describe("Ignored."),
   maxBytes: external_exports.number().int().min(65536).max(512 * 1024 * 1024).optional(),
   maxFrames: external_exports.number().int().min(1).max(216e3).optional(),
   maxWallTimeMs: external_exports.number().int().min(1).max(36e5).optional().describe(
@@ -68275,10 +68258,6 @@ var PreviewCaptureStore = class {
   async removeVideoSpool(file3, directories) {
     await this.checkDirectories(directories);
     await unlink8(file3.path);
-  }
-  videoPartial(id3) {
-    const upload = this.videoUploads.get(id3);
-    return upload ? { path: upload.file.path, bytes: upload.bytes, chunks: upload.hashes.length } : void 0;
   }
   async closeVideoUploads() {
     for (const upload of this.videoUploads.values()) {
@@ -75031,10 +75010,9 @@ var NativeDeviceCaptureService = class {
     try {
       if (!this.options.isSelected(projectRoot, generation)) throw new Error("Select a project first.");
       const assets = new Map(await this.scripts);
-      const artRoot = this.options.deviceAssetsRoot ?? path89.resolve(this.options.assetsRoot, "../assets/devices");
       for (const name3 of DEVICE_CAPTURE_IMAGES) {
         const data = await readBoundedCaptureAsset(
-          path89.join(artRoot, deviceArtworkFile(path89.basename(name3))),
+          path89.join(this.options.deviceAssetsRoot, deviceArtworkFile(path89.basename(name3))),
           3 * 1024 * 1024
         );
         if (!data || data.length > 3 * 1024 * 1024 || data.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" && (data.toString("ascii", 0, 4) !== "RIFF" || data.toString("ascii", 8, 12) !== "WEBP"))
@@ -76258,7 +76236,7 @@ function sceneLabel2(scene) {
 
 // src/emulator/emulator.js
 import { existsSync as existsSync4 } from "node:fs";
-import { extname as extname4 } from "node:path";
+import { extname as extname3 } from "node:path";
 
 // src/recording/recording-maintenance.js
 import { createHash as createHash45, randomUUID as randomUUID19 } from "node:crypto";
@@ -76409,23 +76387,15 @@ var MAX_FRAMES = 3600;
 var MAX_RECORDING_BYTES = 512 * 1024 * 1024;
 var MAX_RECORDING_FRAMES = 216e3;
 var MAX_RECORDING_WALL_MS = 36e5;
-var MAX_RECENT_FRAMES = 64;
 var MAX_ROM_BYTES3 = 32 * 1024 * 1024;
 var MAX_RECORDING_EVENTS = 25e4;
 var MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER;
 var MAX_RECORDING_EVENT_BYTES = 32 * 1024 * 1024;
-var MAX_REVIEW_ACTIONS = 4096;
-var MAX_REVIEW_METADATA_BYTES = 2 * 1024 * 1024;
-var MAX_REVIEW_FRAME_RECORDS = MAX_FRAMES + MAX_REVIEW_ACTIONS + 1;
 var RECORDING_RESERVE_BYTES = 16 * 1024;
 var MAX_SIBLING_RECORDINGS = 64;
 var MAX_SIBLING_RESERVED_BYTES = 1024 * 1024 * 1024;
-var WIDTH = 160;
-var HEIGHT = 144;
-var RGBA_BYTES = WIDTH * HEIGHT * 4;
 var DEFAULT_RECORDING_LIMITS = {
   sampleEveryFrames: 4,
-  recentFrameCount: 12,
   maxBytes: 64 * 1024 * 1024,
   maxFrames: 36e3,
   maxWallTimeMs: 9e5
@@ -76439,27 +76409,11 @@ function boundedInteger(value, name3, minimum, maximum) {
   }
   return value;
 }
-function sha256String(value, name3) {
-  if (typeof value !== "string" || !/^[0-9a-f]{64}$/.test(value))
-    throw new Error(`${name3} must be a lowercase SHA-256 digest`);
-  return value;
-}
 function recordingBranchId(value) {
   if (typeof value !== "string" || value.length < 11 || value.length > MAX_EMULATOR_BRANCH_ID_LENGTH || !/^branch-[0-9]+$/.test(value)) {
     throw new Error("An exact recording branchId is required");
   }
   return value;
-}
-function recordingPrefixPin(value) {
-  if (!isObject2(value) || Object.keys(value).sort().join(",") !== "byteLength,eventCount,eventDigest,sha256") {
-    throw new Error("A recording prefix pin requires eventCount, eventDigest, byteLength, and sha256");
-  }
-  return {
-    eventCount: boundedInteger(value.eventCount, "prefix event count", 1, MAX_RECORDING_EVENTS),
-    eventDigest: sha256String(value.eventDigest, "prefix event digest"),
-    byteLength: boundedInteger(value.byteLength, "prefix byte length", 1, MAX_RECORDING_BYTES),
-    sha256: sha256String(value.sha256, "prefix SHA-256")
-  };
 }
 function recordedButtons(value) {
   if (!Array.isArray(value) || value.length > BUTTONS.size || value.some((item) => typeof item !== "string" || !BUTTONS.has(item)) || new Set(value).size !== value.length) {
@@ -76480,12 +76434,11 @@ function normalizedRecordedAction(value) {
 function recordingLimits(value) {
   if (!isObject2(value)) throw new Error("The recording option must be an object or false");
   const unknown2 = Object.keys(value).filter(
-    (key) => key !== "outputPath" && !Object.hasOwn(DEFAULT_RECORDING_LIMITS, key)
+    (key) => !["outputPath", "recentFrameCount"].includes(key) && !Object.hasOwn(DEFAULT_RECORDING_LIMITS, key)
   );
   if (unknown2.length) throw new Error(`Unknown recording options: ${unknown2.sort().join(", ")}`);
   const bounds = {
     sampleEveryFrames: [1, MAX_FRAMES],
-    recentFrameCount: [1, MAX_RECENT_FRAMES],
     maxBytes: [64 * 1024, MAX_RECORDING_BYTES],
     maxFrames: [1, MAX_RECORDING_FRAMES],
     maxWallTimeMs: [1, MAX_RECORDING_WALL_MS]
@@ -76718,11 +76671,10 @@ function evidencePath(root, value, resolvePath, imported) {
   }
   return filename2;
 }
-function* journalLines(descriptor, checkCancel) {
+function* journalLines(descriptor) {
   let fragments = [];
   let length = 0;
   for (; ; ) {
-    checkCancel?.();
     const chunk = Buffer.allocUnsafe(JOURNAL_CHUNK_BYTES);
     const count3 = readSync4(descriptor, chunk, 0, chunk.length, null);
     if (count3 === 0) {
@@ -76731,7 +76683,6 @@ function* journalLines(descriptor, checkCancel) {
     }
     let start = 0;
     while (start < count3) {
-      checkCancel?.();
       const newline = chunk.subarray(0, count3).indexOf(10, start);
       const end = newline === -1 ? count3 : newline + 1;
       const part = chunk.subarray(start, end);
@@ -76747,12 +76698,11 @@ function* journalLines(descriptor, checkCancel) {
     }
   }
 }
-function verifyReadPrefix(descriptor, byteLength, expected, checkCancel) {
+function verifyReadPrefix(descriptor, byteLength, expected) {
   const hash3 = createHash44("sha256");
   const chunk = Buffer.allocUnsafe(JOURNAL_CHUNK_BYTES);
   let position2 = 0;
   while (position2 < byteLength) {
-    checkCancel?.();
     const count3 = readSync4(descriptor, chunk, 0, Math.min(chunk.length, byteLength - position2), position2);
     if (count3 === 0) throw new Error("The recording event source changed while it was being read");
     hash3.update(chunk.subarray(0, count3));
@@ -76760,10 +76710,7 @@ function verifyReadPrefix(descriptor, byteLength, expected, checkCancel) {
   }
   if (hash3.digest("hex") !== expected) throw new Error("The recording event source changed while it was being read");
 }
-function readRecording(root, resolvePath, options = {}) {
-  const { review, checkCancel } = options;
-  const prefixPin = options.prefixPin === void 0 ? void 0 : recordingPrefixPin(options.prefixPin);
-  checkCancel?.();
+function readRecording(root, resolvePath) {
   const rootIdentity = lstatSync6(root);
   const canonicalRoot = realpathSync7(root);
   if (rootIdentity.isSymbolicLink() || !rootIdentity.isDirectory()) {
@@ -76799,9 +76746,6 @@ function readRecording(root, resolvePath, options = {}) {
     throw new Error("The recording event log is missing or exceeds its limit");
   }
   const observedEventBytes = eventIdentity.size;
-  if (prefixPin !== void 0 && prefixPin.byteLength > observedEventBytes) {
-    throw new Error("The requested recording prefix is not present");
-  }
   const branches = /* @__PURE__ */ Object.create(null);
   const checkpoints = /* @__PURE__ */ Object.create(null);
   let current = "branch-0001";
@@ -76814,7 +76758,6 @@ function readRecording(root, resolvePath, options = {}) {
   let totalFrames = 0;
   const eventHasher = createHash44("sha256");
   let eventBytes = 0;
-  let selectedPrefix;
   const flags = constants24.O_RDONLY | (process.platform === "win32" ? 0 : constants24.O_NOFOLLOW ?? 0) | (constants24.O_NONBLOCK ?? 0);
   const descriptor = openSync4(eventPath, flags);
   try {
@@ -76823,7 +76766,7 @@ function readRecording(root, resolvePath, options = {}) {
     if (!opened.isFile() || !sameFile(opened, eventIdentity) || opened.size > maxBytes) {
       throw new Error("The recording event source changed while it was being read");
     }
-    for (const line of journalLines(descriptor, checkCancel)) {
+    for (const line of journalLines(descriptor)) {
       if (line.at(-1) !== 10) {
         if (manifest.status === "recording") {
           truncatedTail = true;
@@ -76935,22 +76878,6 @@ function readRecording(root, resolvePath, options = {}) {
       } else if (!["controller", "pause", "resume", "failure", "capture", "outcome", "replay"].includes(kind)) {
         throw new Error("Unsupported recording event kind");
       }
-      if (review !== void 0 && (prefixPin === void 0 || sequence2 <= prefixPin.eventCount)) {
-        review.accept(row, claimed, branches);
-      }
-      if (prefixPin !== void 0 && sequence2 === prefixPin.eventCount) {
-        selectedPrefix = {
-          eventCount: sequence2,
-          eventDigest: previous,
-          byteLength: eventBytes,
-          sha256: eventHasher.copy().digest("hex")
-        };
-        if (!sameJson(selectedPrefix, prefixPin)) {
-          throw new Error("The requested recording prefix failed its byte and event-chain integrity check");
-        }
-        review?.freeze(branches);
-        if (manifest.status === "recording") break;
-      }
     }
     const guardJournal = () => {
       const completed = fstatSync4(descriptor);
@@ -76961,7 +76888,7 @@ function readRecording(root, resolvePath, options = {}) {
       }
     };
     guardJournal();
-    verifyReadPrefix(descriptor, eventBytes, eventHasher.copy().digest("hex"), checkCancel);
+    verifyReadPrefix(descriptor, eventBytes, eventHasher.copy().digest("hex"));
     guardJournal();
   } finally {
     closeSync4(descriptor);
@@ -76971,16 +76898,12 @@ function readRecording(root, resolvePath, options = {}) {
   if (manifest.status !== "recording" && (manifest.eventDigest !== previous || manifest.eventCount !== sequence2 || manifest.status !== status)) {
     throw new Error("Finalized recording integrity check failed");
   }
-  if (prefixPin !== void 0 && selectedPrefix === void 0)
-    throw new Error("The requested recording prefix is not present");
   const completePrefix = {
     eventCount: sequence2,
     eventDigest: previous,
     byteLength: eventBytes,
     sha256: eventHasher.digest("hex")
   };
-  if (prefixPin === void 0) review?.freeze(branches);
-  checkCancel?.();
   if (!boundedReadFile(manifestPath, MANIFEST_BYTES, "Recording manifest").equals(manifestBytes)) {
     throw new Error("The recording manifest changed while it was being read");
   }
@@ -76997,7 +76920,6 @@ function readRecording(root, resolvePath, options = {}) {
     branchesById: branches,
     checkpointsById: checkpoints,
     truncatedTail,
-    prefixPin: selectedPrefix ?? completePrefix,
     sourcePins: {
       manifest: { byteLength: manifestBytes.length, sha256: sha256Hex(manifestBytes) },
       events: completePrefix,
@@ -77041,7 +76963,6 @@ function readRecording(root, resolvePath, options = {}) {
     ...Object.hasOwn(branch, "sourceSessionId") ? { sourceSessionId: branch.sourceSessionId } : {},
     ...Object.hasOwn(branch, "checkpointId") ? { checkpointId: branch.checkpointId } : {}
   }));
-  checkCancel?.();
   if (!boundedReadFile(manifestPath, MANIFEST_BYTES, "Recording manifest").equals(manifestBytes)) {
     throw new Error("The recording manifest changed while it was being read");
   }
@@ -77633,15 +77554,9 @@ var WORKER_METHODS = Object.freeze({
   close: "close",
   control: "control",
   playStep: "play_step",
-  step: "step",
-  input: "input",
-  timeline: "timeline",
-  captureTimeline: "capture_timeline",
   observe: "observe",
-  screenshot: "screenshot",
   inspect: "inspect",
   audio: "audio",
-  recentFrames: "recent_frames",
   checkpointSave: "checkpoint_save",
   checkpointRestore: "checkpoint_restore",
   recordingStatus: "recording_status",
@@ -77766,12 +77681,12 @@ function appendWorkerFailure(root, message2) {
 // src/emulator/emulator-paths.js
 import { randomUUID as randomUUID20 } from "node:crypto";
 import { existsSync as existsSync2, lstatSync as lstatSync10, realpathSync as realpathSync10, statSync as statSync5 } from "node:fs";
-import { dirname as dirname4, extname as extname2, relative as relative5, resolve as resolve5 } from "node:path";
+import { dirname as dirname4, extname, relative as relative5, resolve as resolve5 } from "node:path";
 
 // src/emulator/emulator-validation.js
 import { createHash as createHash46 } from "node:crypto";
 import { lstatSync as lstatSync9, readFileSync as readFileSync2 } from "node:fs";
-import { extname, resolve as resolve4 } from "node:path";
+import { resolve as resolve4 } from "node:path";
 var LOOK_ONLY_STEP = "A step advances at least one frame and samples its last; to look at the current frame without advancing, use emulator_observe, and to advance without images, set includeImages:false";
 function digestRom(validatedRom) {
   try {
@@ -77868,62 +77783,6 @@ function assertRecordingPackageProtection(recordingRoot) {
 function validateFrames(frames, minimum = 1) {
   if (!Number.isSafeInteger(frames) || frames < minimum || frames > MAX_EMULATOR_FRAMES) {
     throw new EmulatorError(`Emulator frame counts must be integers between ${minimum} and ${MAX_EMULATOR_FRAMES}`);
-  }
-}
-function validateTimelineActions(actions, options) {
-  if (!Array.isArray(actions) || options.requireActions && actions.length === 0 || actions.length > MAX_EMULATOR_TIMELINE_ACTIONS) {
-    throw new EmulatorError(
-      `An emulator timeline permits at most ${MAX_EMULATOR_TIMELINE_ACTIONS} actions${options.requireActions ? " and requires at least one action" : ""}`
-    );
-  }
-  let advancedFrames = 0;
-  for (const [index, action] of actions.entries()) {
-    if (action === null || typeof action !== "object") {
-      throw new EmulatorError(`Emulator timeline action ${index} must be an object`);
-    }
-    switch (action.type) {
-      case "hold":
-      case "tap":
-        if (!EMULATOR_BUTTONS.includes(action.button)) {
-          throw new EmulatorError(`Unknown Game Boy input button in timeline action ${index}`);
-        }
-        validateFrames(action.frames);
-        advancedFrames += action.frames;
-        if (action.settleFrames !== void 0) {
-          validateFrames(action.settleFrames, 0);
-          advancedFrames += action.settleFrames;
-        }
-        break;
-      case "step":
-        validateFrames(action.frames);
-        advancedFrames += action.frames;
-        break;
-      case "press":
-      case "release":
-        if (!EMULATOR_BUTTONS.includes(action.button)) {
-          throw new EmulatorError(`Unknown Game Boy input button in timeline action ${index}`);
-        }
-        break;
-      case "set_buttons":
-      case "hold_buttons":
-        if (!Array.isArray(action.buttons) || action.buttons.length > EMULATOR_BUTTONS.length || action.buttons.some((button) => !EMULATOR_BUTTONS.includes(button)) || new Set(action.buttons).size !== action.buttons.length) {
-          throw new EmulatorError(`Timeline action ${index} requires a unique bounded Game Boy button set`);
-        }
-        if (action.type === "hold_buttons") {
-          validateFrames(action.frames);
-          advancedFrames += action.frames;
-          if (action.settleFrames !== void 0) {
-            validateFrames(action.settleFrames, 0);
-            advancedFrames += action.settleFrames;
-          }
-        }
-        break;
-      default:
-        throw new EmulatorError(`Unknown emulator timeline action at index ${index}`);
-    }
-    if (advancedFrames > MAX_EMULATOR_FRAMES) {
-      throw new EmulatorError(`An emulator timeline may advance at most ${MAX_EMULATOR_FRAMES} total frames`);
-    }
   }
 }
 function checkInspection(options) {
@@ -78086,41 +77945,6 @@ function checkReplayOptions(options) {
     throw new EmulatorError("Replay sessionId must be a recording's 32-character session id");
   }
 }
-function checkInput(button, action, frames) {
-  if (!EMULATOR_BUTTONS.includes(button)) {
-    throw new EmulatorError(`Unknown Game Boy input button: ${String(button)}`);
-  }
-  if (action !== "press" && action !== "release" && action !== "tap") {
-    throw new EmulatorError(`Unknown Game Boy input action: ${String(action)}`);
-  }
-  if (frames !== void 0) {
-    validateFrames(frames);
-  }
-  if (frames !== void 0 && action !== "tap") {
-    throw new EmulatorError("A frame count is only supported for tap input actions");
-  }
-}
-function checkTimelineCheckpoints(paths, checkpoints) {
-  if (!Array.isArray(checkpoints) || checkpoints.length < 1 || checkpoints.length > MAX_EMULATOR_TIMELINE_CHECKPOINTS) {
-    throw new EmulatorError(
-      `An emulator capture timeline requires between 1 and ${MAX_EMULATOR_TIMELINE_CHECKPOINTS} checkpoints`
-    );
-  }
-  const actions = [];
-  const validatedCheckpoints = checkpoints.map((checkpoint, index) => {
-    if (checkpoint === null || typeof checkpoint !== "object" || !Array.isArray(checkpoint.actions)) {
-      throw new EmulatorError(`Emulator checkpoint ${index} requires an actions array`);
-    }
-    actions.push(...checkpoint.actions);
-    const outputPath = paths.resolve(checkpoint.outputPath, { existing: false });
-    if (extname(outputPath).toLowerCase() !== ".png") {
-      throw new EmulatorError("Emulator timeline screenshots must use the .png extension");
-    }
-    return { actions: checkpoint.actions, outputPath };
-  });
-  validateTimelineActions(actions, { requireActions: false });
-  return validatedCheckpoints;
-}
 function checkCheckpointLabel(label) {
   if (label !== void 0 && (typeof label !== "string" || label.length > MAX_EMULATOR_CHECKPOINT_LABEL_LENGTH)) {
     throw new EmulatorError(
@@ -78191,7 +78015,7 @@ var EmulatorPaths = class {
   }
   rom(romPath) {
     const validatedRom = this.resolve(romPath, { existing: true });
-    if (![".gb", ".gbc"].includes(extname2(validatedRom).toLowerCase())) {
+    if (![".gb", ".gbc"].includes(extname(validatedRom).toLowerCase())) {
       throw new EmulatorError("The emulator requires an existing .gb or .gbc ROM");
     }
     return validatedRom;
@@ -78243,13 +78067,12 @@ var EmulatorPaths = class {
     }
     const bounds = {
       sampleEveryFrames: [1, MAX_EMULATOR_FRAMES],
-      recentFrameCount: [1, MAX_EMULATOR_RECENT_FRAMES],
       maxBytes: [64 * 1024, MAX_EMULATOR_RECORDING_BYTES],
       maxFrames: [1, MAX_EMULATOR_RECORDING_FRAMES],
       maxWallTimeMs: [1, MAX_EMULATOR_RECORDING_WALL_MS]
     };
     for (const [key, item] of Object.entries(value)) {
-      if (key === "outputPath") continue;
+      if (key === "outputPath" || key === "recentFrameCount") continue;
       const bound = bounds[key];
       if (bound === void 0) throw new EmulatorError(`Unknown recording option: ${key}`);
       validateInteger(item, key, bound[0], bound[1]);
@@ -78284,7 +78107,7 @@ var EmulatorPaths = class {
 
 // src/emulator/emulator-runtime.js
 import { accessSync, constants as constants26, existsSync as existsSync3, realpathSync as realpathSync11, statSync as statSync6 } from "node:fs";
-import { basename as basename2, dirname as dirname5, extname as extname3, isAbsolute as isAbsolute4, resolve as resolve6 } from "node:path";
+import { basename as basename2, dirname as dirname5, extname as extname2, isAbsolute as isAbsolute4, resolve as resolve6 } from "node:path";
 function emulatorProjectRoot(options) {
   let projectRoot;
   const configuredRoot = options.projectRoot ?? process.env.GB_STUDIO_PROJECT_ROOT ?? process.cwd();
@@ -78334,7 +78157,7 @@ function emulatorProcess(options, platform) {
   if (!isAbsolute4(configuredPython)) {
     throw new EmulatorError("The emulator Python executable must be an absolute path");
   }
-  if (platform === "win32" && extname3(configuredPython).toLowerCase() !== ".exe") {
+  if (platform === "win32" && extname2(configuredPython).toLowerCase() !== ".exe") {
     throw new EmulatorError("The Windows emulator Python executable must be an absolute .exe path");
   }
   const pythonPath = resolve6(configuredPython);
@@ -78704,11 +78527,8 @@ var EmulatorService = class {
     }
   }
   async control(options) {
-    if (!["pause", "cancel"].includes(options?.action)) {
+    if (options?.action !== "cancel") {
       throw new EmulatorError("Continuous play is unavailable; use exact stepped actions or cancel");
-    }
-    if (options.action !== "cancel") {
-      return this.#request(WORKER_METHODS.control, { action: options.action });
     }
     if (this.#cancelPromise !== void 0) return this.#cancelPromise;
     this.#sessionGeneration++;
@@ -78731,11 +78551,6 @@ var EmulatorService = class {
     } finally {
       if (this.#cancelPromise === cancellation) this.#cancelPromise = void 0;
     }
-  }
-  async recentFrames(options = {}) {
-    if (options.limit !== void 0)
-      validateInteger(options.limit, "Recent frame limit", 1, MAX_EMULATOR_RECENT_FRAMES);
-    return this.#request(WORKER_METHODS.recentFrames, { ...options });
   }
   async checkpointSave(options = {}) {
     checkCheckpointLabel(options.label);
@@ -78793,7 +78608,7 @@ var EmulatorService = class {
   }
   async clip(options) {
     const outputPath = this.#paths.resolve(options.outputPath, { existing: false });
-    if (extname4(outputPath).toLowerCase() !== ".gif" || existsSync4(outputPath)) {
+    if (extname3(outputPath).toLowerCase() !== ".gif" || existsSync4(outputPath)) {
       throw new EmulatorError("A clip requires a new .gif output path; existing files are never overwritten");
     }
     const selection = this.#recordingSelection(options);
@@ -78808,10 +78623,6 @@ var EmulatorService = class {
       ...options.maxFrames === void 0 ? {} : { maxFrames: options.maxFrames },
       ...options.cuts === void 0 ? {} : { cuts: options.cuts.map((cut) => ({ ...cut })) }
     });
-  }
-  async step(frames = 1) {
-    validateFrames(frames);
-    return this.#request(WORKER_METHODS.step, { frames });
   }
   /** The sole interactive play primitive: exact inputs, exact frames, genuine samples. */
   async playStep(options, signal, watch2) {
@@ -78865,31 +78676,6 @@ var EmulatorService = class {
     const result = await this.#request(WORKER_METHODS.observe, {});
     validateObservation(this.#paths, result);
     return result;
-  }
-  async input(button, action, frames) {
-    checkInput(button, action, frames);
-    return this.#request(WORKER_METHODS.input, {
-      button,
-      action,
-      ...frames === void 0 ? {} : { frames }
-    });
-  }
-  async capture(outputPath) {
-    const validatedOutput = this.#paths.resolve(outputPath, { existing: false });
-    if (extname4(validatedOutput).toLowerCase() !== ".png") {
-      throw new EmulatorError("Emulator screenshots must use the .png extension");
-    }
-    return this.#request(WORKER_METHODS.screenshot, { outputPath: validatedOutput });
-  }
-  async timeline(actions) {
-    validateTimelineActions(actions, { requireActions: true });
-    return this.#request(WORKER_METHODS.timeline, { actions });
-  }
-  async captureTimeline(checkpoints) {
-    const validatedCheckpoints = checkTimelineCheckpoints(this.#paths, checkpoints);
-    return this.#request(WORKER_METHODS.captureTimeline, {
-      checkpoints: validatedCheckpoints
-    });
   }
   /** keepSession: a timeout fails this read only, leaving the session running (a diagnostic read after a step). */
   async inspect(options, { keepSession = false } = {}) {

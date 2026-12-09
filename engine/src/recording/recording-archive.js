@@ -7,18 +7,14 @@ import {
   boundedReadFile,
   canonicalEventPayload,
   encoded,
-  MAX_FRAMES,
   MAX_RECORDING_EVENT_BYTES,
   MAX_RECORDING_EVENTS,
   MAX_RECORDING_FRAMES,
-  MAX_REVIEW_ACTIONS,
-  MAX_REVIEW_IMAGES,
   MAX_SAFE_INTEGER,
   normalizedRecordedAction,
   recordingBranchId,
   recordingLimits,
   RecordingLimitError,
-  recordingPrefixPin,
   RECORDING_RESERVE_BYTES,
 } from "./recording-common.js";
 import { sha256Hex } from "../shared/bytes.js";
@@ -38,10 +34,6 @@ function jsonObject(bytes, message) {
 function sameJson(left, right) {
   return encoded(left ?? null).equals(encoded(right ?? null));
 }
-function sessionIdentity(value, message) {
-  if (typeof value !== "string" || !/^[0-9a-f]{32}$/u.test(value)) throw new Error(message);
-  return value;
-}
 function presentationFields(value) {
   const hasFrame = Object.hasOwn(value, "hasPresentedFrame");
   const hasType = Object.hasOwn(value, "presentationType");
@@ -56,59 +48,6 @@ function presentationFields(value) {
     throw new Error("Recorded native frame presentation metadata is invalid");
   }
   return { hasPresentedFrame: value.hasPresentedFrame, presentationType: value.presentationType };
-}
-export function reviewOptions(value) {
-  object(value, "Recording review options must be an object");
-  const allowed = new Set([
-    "recordingPath",
-    "sessionId",
-    "branchId",
-    "fromActionIndex",
-    "toActionIndex",
-    "fromFrame",
-    "toFrame",
-    "prefixPin",
-    "maxImages",
-  ]);
-  if (Object.keys(value).some((key) => !allowed.has(key))) throw new Error("Unknown recording review options");
-  const sessionId = sessionIdentity(value.sessionId, "Recording review requires an exact sessionId");
-  const branchId = recordingBranchId(value.branchId);
-  const start = boundedInteger(value.fromActionIndex, "fromActionIndex", 0, MAX_SAFE_INTEGER);
-  const end = boundedInteger(value.toActionIndex, "toActionIndex", 0, MAX_SAFE_INTEGER);
-  if (end < start || end - start > MAX_REVIEW_ACTIONS) {
-    throw new Error(
-      "Review requires an ordered interval of at most " +
-        MAX_REVIEW_ACTIONS +
-        " normalized actions; narrow the interval",
-    );
-  }
-  const result = {
-    sessionId,
-    branchId,
-    fromActionIndex: start,
-    toActionIndex: end,
-    maxImages: boundedInteger(
-      Object.hasOwn(value, "maxImages") ? value.maxImages : 4,
-      "review image limit",
-      1,
-      MAX_REVIEW_IMAGES,
-    ),
-  };
-  if (Object.hasOwn(value, "fromFrame") !== Object.hasOwn(value, "toFrame")) {
-    throw new Error("Review frame bounds must be supplied together");
-  }
-  if (Object.hasOwn(value, "fromFrame")) {
-    const fromFrame = boundedInteger(value.fromFrame, "fromFrame", 0, MAX_RECORDING_FRAMES);
-    const toFrame = boundedInteger(value.toFrame, "toFrame", 0, MAX_RECORDING_FRAMES);
-    if (toFrame < fromFrame || toFrame - fromFrame > MAX_FRAMES) {
-      throw new Error(
-        "Review requires an ordered interval of at most " + MAX_FRAMES + " native frames; narrow the interval",
-      );
-    }
-    Object.assign(result, { fromFrame, toFrame });
-  }
-  if (Object.hasOwn(value, "prefixPin")) result.prefixPin = recordingPrefixPin(value.prefixPin);
-  return result;
 }
 function requireBranch(branches, branchId) {
   const branch = branches[branchId];
@@ -141,11 +80,10 @@ function evidencePath(root, value, resolvePath, imported) {
   return filename;
 }
 /** Read at most one bounded event plus a small chunk, never the whole journal. */
-function* journalLines(descriptor, checkCancel) {
+function* journalLines(descriptor) {
   let fragments = [];
   let length = 0;
   for (;;) {
-    checkCancel?.();
     const chunk = Buffer.allocUnsafe(JOURNAL_CHUNK_BYTES);
     const count = readSync(descriptor, chunk, 0, chunk.length, null);
     if (count === 0) {
@@ -154,7 +92,6 @@ function* journalLines(descriptor, checkCancel) {
     }
     let start = 0;
     while (start < count) {
-      checkCancel?.();
       const newline = chunk.subarray(0, count).indexOf(10, start);
       const end = newline === -1 ? count : newline + 1;
       const part = chunk.subarray(start, end);
@@ -170,12 +107,11 @@ function* journalLines(descriptor, checkCancel) {
     }
   }
 }
-function verifyReadPrefix(descriptor, byteLength, expected, checkCancel) {
+function verifyReadPrefix(descriptor, byteLength, expected) {
   const hash = createHash("sha256");
   const chunk = Buffer.allocUnsafe(JOURNAL_CHUNK_BYTES);
   let position = 0;
   while (position < byteLength) {
-    checkCancel?.();
     const count = readSync(descriptor, chunk, 0, Math.min(chunk.length, byteLength - position), position);
     if (count === 0) throw new Error("The recording event source changed while it was being read");
     hash.update(chunk.subarray(0, count));
@@ -183,10 +119,7 @@ function verifyReadPrefix(descriptor, byteLength, expected, checkCancel) {
   }
   if (hash.digest("hex") !== expected) throw new Error("The recording event source changed while it was being read");
 }
-export function readRecording(root, resolvePath, options = {}) {
-  const { review, checkCancel } = options;
-  const prefixPin = options.prefixPin === undefined ? undefined : recordingPrefixPin(options.prefixPin);
-  checkCancel?.();
+export function readRecording(root, resolvePath) {
   const rootIdentity = lstatSync(root);
   const canonicalRoot = realpathSync(root);
   if (rootIdentity.isSymbolicLink() || !rootIdentity.isDirectory()) {
@@ -224,9 +157,6 @@ export function readRecording(root, resolvePath, options = {}) {
     throw new Error("The recording event log is missing or exceeds its limit");
   }
   const observedEventBytes = eventIdentity.size;
-  if (prefixPin !== undefined && prefixPin.byteLength > observedEventBytes) {
-    throw new Error("The requested recording prefix is not present");
-  }
   const branches = Object.create(null);
   const checkpoints = Object.create(null);
   let current = "branch-0001";
@@ -239,7 +169,6 @@ export function readRecording(root, resolvePath, options = {}) {
   let totalFrames = 0;
   const eventHasher = createHash("sha256");
   let eventBytes = 0;
-  let selectedPrefix;
   const flags =
     constants.O_RDONLY | (process.platform === "win32" ? 0 : (constants.O_NOFOLLOW ?? 0)) | (constants.O_NONBLOCK ?? 0);
   const descriptor = openSync(eventPath, flags);
@@ -249,7 +178,7 @@ export function readRecording(root, resolvePath, options = {}) {
     if (!opened.isFile() || !sameFile(opened, eventIdentity) || opened.size > maxBytes) {
       throw new Error("The recording event source changed while it was being read");
     }
-    for (const line of journalLines(descriptor, checkCancel)) {
+    for (const line of journalLines(descriptor)) {
       if (line.at(-1) !== 10) {
         if (manifest.status === "recording") {
           truncatedTail = true;
@@ -373,24 +302,6 @@ export function readRecording(root, resolvePath, options = {}) {
       } else if (!["controller", "pause", "resume", "failure", "capture", "outcome", "replay"].includes(kind)) {
         throw new Error("Unsupported recording event kind");
       }
-      if (review !== undefined && (prefixPin === undefined || sequence <= prefixPin.eventCount)) {
-        review.accept(row, claimed, branches);
-      }
-      if (prefixPin !== undefined && sequence === prefixPin.eventCount) {
-        selectedPrefix = {
-          eventCount: sequence,
-          eventDigest: previous,
-          byteLength: eventBytes,
-          sha256: eventHasher.copy().digest("hex"),
-        };
-        if (!sameJson(selectedPrefix, prefixPin)) {
-          throw new Error("The requested recording prefix failed its byte and event-chain integrity check");
-        }
-        review?.freeze(branches);
-        // Live pins name committed bytes. Finalized archives must still have
-        // their complete tail checked, even when only an earlier span is shown.
-        if (manifest.status === "recording") break;
-      }
     }
     const guardJournal = () => {
       const completed = fstatSync(descriptor);
@@ -416,7 +327,7 @@ export function readRecording(root, resolvePath, options = {}) {
     guardJournal();
     // Appends to a live journal are allowed; rewrites of authenticated bytes
     // are not. Re-read only the committed prefix from the guarded descriptor.
-    verifyReadPrefix(descriptor, eventBytes, eventHasher.copy().digest("hex"), checkCancel);
+    verifyReadPrefix(descriptor, eventBytes, eventHasher.copy().digest("hex"));
     guardJournal();
   } finally {
     closeSync(descriptor);
@@ -429,16 +340,12 @@ export function readRecording(root, resolvePath, options = {}) {
   ) {
     throw new Error("Finalized recording integrity check failed");
   }
-  if (prefixPin !== undefined && selectedPrefix === undefined)
-    throw new Error("The requested recording prefix is not present");
   const completePrefix = {
     eventCount: sequence,
     eventDigest: previous,
     byteLength: eventBytes,
     sha256: eventHasher.digest("hex"),
   };
-  if (prefixPin === undefined) review?.freeze(branches);
-  checkCancel?.();
   if (!boundedReadFile(manifestPath, MANIFEST_BYTES, "Recording manifest").equals(manifestBytes)) {
     throw new Error("The recording manifest changed while it was being read");
   }
@@ -455,7 +362,6 @@ export function readRecording(root, resolvePath, options = {}) {
     branchesById: branches,
     checkpointsById: checkpoints,
     truncatedTail,
-    prefixPin: selectedPrefix ?? completePrefix,
     sourcePins: {
       manifest: { byteLength: manifestBytes.length, sha256: sha256Hex(manifestBytes) },
       events: completePrefix,
@@ -503,7 +409,6 @@ export function readRecording(root, resolvePath, options = {}) {
     ...(Object.hasOwn(branch, "sourceSessionId") ? { sourceSessionId: branch.sourceSessionId } : {}),
     ...(Object.hasOwn(branch, "checkpointId") ? { checkpointId: branch.checkpointId } : {}),
   }));
-  checkCancel?.();
   if (!boundedReadFile(manifestPath, MANIFEST_BYTES, "Recording manifest").equals(manifestBytes)) {
     throw new Error("The recording manifest changed while it was being read");
   }

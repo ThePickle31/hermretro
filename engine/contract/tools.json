@@ -1522,6 +1522,7 @@
                     "maximum": 3600
                   },
                   "recentFrameCount": {
+                    "description": "Ignored.",
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 64
@@ -1637,6 +1638,7 @@
                     "maximum": 3600
                   },
                   "recentFrameCount": {
+                    "description": "Ignored.",
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 64

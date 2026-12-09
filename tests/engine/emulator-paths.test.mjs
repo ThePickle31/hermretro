@@ -1,6 +1,6 @@
-// engine/src/emulator/emulator.js: the paths the emulator takes, a screenshot's, a timeline's, a recording's and a ROM's,
-// each kept inside the project, refused when unsafe, redirected out of it or of the wrong kind (a recording's output
-// also when it is already there), and the recording folders it selects. Each call's outcome (the refusal, or the request as it reached the stand-in worker,
+// engine/src/emulator/emulator.js: the paths the emulator takes, a recording's and a ROM's, each kept inside the project,
+// refused when unsafe, redirected out of it or of the wrong kind (a recording's output also when it is already there),
+// and the recording folders it selects. Each call's outcome (the refusal, or the request as it reached the stand-in worker,
 // emulator-fixture.mjs) is compared with its expected copy in tests/engine/emulator-paths/ (expected.mjs).
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -54,29 +54,21 @@ async function project(t) {
   return { emulator, root, outside, names: [[root, "<root>"], [outside, "<outside>"], [path.dirname(root), "<tmp>"]] };
 }
 
-test("a screenshot's and a timeline's paths stay inside the project and of their kind", async (t) => {
+test("a recording's new output path stays inside the project", async (t) => {
   const { emulator, root, names } = await project(t);
-  const capture = (outputPath) => () => emulator.capture(outputPath);
-  const timeline = (outputPath) => () => emulator.captureTimeline([{ actions: [{ type: "step", frames: 1 }], outputPath }]);
+  const record = (outputPath) => () => emulator.run("roms/game.gb", { recording: { outputPath } });
   await matches(
-    "screenshots",
+    "outputs",
     await listed(
       [
-        ["no path", capture(undefined)],
-        ["an empty path", capture("")],
-        ["a blank path", capture("   ")],
-        ["a path with a NUL", capture("shot\0.png")],
-        ["a path up and out", capture("../shot.png")],
-        ["an absolute path outside", capture("/etc/shot.png")],
-        ["through a link out", capture("away/shot.png")],
-        ["not a png", capture("shot.jpg")],
-        ["a png in a folder not yet made", capture("shots/new/later/shot.png")],
-        ["a png that exists", capture("shots/taken.png")],
-        ["a png given absolute", capture(path.join(root, "shot.png"))],
-        ["a png", capture("shot.png")],
-        ["a timeline path outside", timeline("../shot.png")],
-        ["a timeline path not a png", timeline("shot.gif")],
-        ["a timeline", timeline("shots/one.png")],
+        ["an empty path", record("")],
+        ["a blank path", record("   ")],
+        ["a path with a NUL", record("attempt\0")],
+        ["a path up and out", record("../attempt")],
+        ["an absolute path outside", record("/etc/attempt")],
+        ["through a link out", record("away/attempt")],
+        ["in a folder not yet made", record("artifacts/new/later/attempt")],
+        ["given absolute", record(path.join(root, "artifacts/attempt"))],
       ],
       names,
     ),

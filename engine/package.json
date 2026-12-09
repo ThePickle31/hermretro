@@ -18,7 +18,6 @@
     "THIRD_PARTY_NOTICES.md",
     "dist/",
     "src/",
-    "assets/devices/",
     "assets/chromatic-cli/1.2.1.br",
     "assets/chromatic-cli/1.2.1-v2.br",
     "assets/chromatic-cli/notices-1.2.1.br",

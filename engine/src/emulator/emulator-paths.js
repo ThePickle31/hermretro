@@ -1,4 +1,4 @@
-// The paths the emulator takes, each kept inside its project: a ROM, a screenshot's or a recording's output, a recording
+// The paths the emulator takes, each kept inside its project: a ROM, a recording's or a clip's output, a recording
 // folder it selects, the artifacts folder clips go in, and where a new recording may be made. A path is refused when it
 // is unsafe for the platform, leaves the project (through a link too), or is not of the kind it must be.
 import { randomUUID } from "node:crypto";
@@ -8,7 +8,6 @@ import { assertSafePlatformPath, isPathWithinRoot } from "../platform.js";
 import { EmulatorError } from "./emulator-errors.js";
 import {
   MAX_EMULATOR_FRAMES,
-  MAX_EMULATOR_RECENT_FRAMES,
   MAX_EMULATOR_RECORDING_BYTES,
   MAX_EMULATOR_RECORDING_FRAMES,
   MAX_EMULATOR_RECORDING_WALL_MS,
@@ -131,13 +130,12 @@ export class EmulatorPaths {
     }
     const bounds = {
       sampleEveryFrames: [1, MAX_EMULATOR_FRAMES],
-      recentFrameCount: [1, MAX_EMULATOR_RECENT_FRAMES],
       maxBytes: [64 * 1024, MAX_EMULATOR_RECORDING_BYTES],
       maxFrames: [1, MAX_EMULATOR_RECORDING_FRAMES],
       maxWallTimeMs: [1, MAX_EMULATOR_RECORDING_WALL_MS],
     };
     for (const [key, item] of Object.entries(value)) {
-      if (key === "outputPath") continue;
+      if (key === "outputPath" || key === "recentFrameCount") continue;
       const bound = bounds[key];
       if (bound === undefined) throw new EmulatorError(`Unknown recording option: ${key}`);
       validateInteger(item, key, bound[0], bound[1]);

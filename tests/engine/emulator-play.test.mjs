@@ -1,6 +1,6 @@
 // engine/src/emulator/emulator.js: the emulator as a session is played. How a service is made (its project, Python,
-// worker and request timeout), a ROM opened with the stand-in worker (emulator-fixture.mjs) and opened again, the input
-// and replay checks, and what a step that failed tells of its execution and its images. Each outcome is compared with
+// worker and request timeout), a ROM opened with the stand-in worker (emulator-fixture.mjs) and opened again, the replay
+// checks, and what a step that failed tells of its execution and its images. Each outcome is compared with
 // its expected copy in tests/engine/emulator-play/ (expected.mjs).
 import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -120,27 +120,6 @@ test("a ROM opens a session, and opens it again only when asked or changed", asy
         ["a cancelled open", () => emulator.run("roms/game.gb", {}, AbortSignal.abort())],
         ["closed", () => emulator.close()],
         ["active once closed", () => emulator.active],
-      ],
-      names,
-    ),
-  );
-});
-
-test("an input is checked before it is sent", async (t) => {
-  const { emulator, names } = await opened(t);
-  await emulator.run("roms/game.gb");
-  await matches(
-    "input",
-    await listed(
-      [
-        ["an unknown button", () => emulator.input("turbo", "press")],
-        ["an unknown action", () => emulator.input("a", "hold")],
-        ["frames 0", () => emulator.input("a", "tap", 0)],
-        ["frames for a press", () => emulator.input("a", "press", 3)],
-        ["a press", () => emulator.input("a", "press")],
-        ["a release", () => emulator.input("b", "release")],
-        ["a tap", () => emulator.input("start", "tap")],
-        ["a tap of 4 frames", () => emulator.input("select", "tap", 4)],
       ],
       names,
     ),

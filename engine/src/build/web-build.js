@@ -182,8 +182,8 @@ async function adoptNativeRom(staging, native) {
   await writeFile(path.join(staging, roms[0].path), native.bytes);
 }
 /** Export the real, official game/Binjgb web player without inventing an HTML wrapper. */
-export async function buildWeb(options, platformOptions = {}) {
-  const runtime = runtimeOptions(platformOptions);
+export async function buildWeb(options) {
+  const runtime = runtimeOptions({});
   assertSafePlatformPath(options.projectRoot, runtime.platform);
   const root = await realpath(path.resolve(options.projectRoot));
   if (!(await stat(root)).isDirectory()) throw new Error("The selected project root must be a real directory.");

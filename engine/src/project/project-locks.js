@@ -380,8 +380,8 @@ async function releaseResourceLock(handle, lockPath, resourcePath, uid, token) {
  * The lock lives outside the authored project and never takes over an abandoned/unknown owner. Editors and tools that
  * do not use this helper are not locked; read the fresh owner and recheck its revision just before replacing it.
  */
-export async function withProjectResourceWriteLock(root, candidate, operation, options = {}) {
-  return withCanonicalProjectWriteLock(root, candidate, "resource", operation, options);
+export async function withProjectResourceWriteLock(root, candidate, operation) {
+  return withCanonicalProjectWriteLock(root, candidate, "resource", operation, {});
 }
 /** Gate public mutations; only a positively dead local owner with unchanged private metadata can be recovered. */
 export async function withProjectWriteLock(root, operation, options = {}) {
