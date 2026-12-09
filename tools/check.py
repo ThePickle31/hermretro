@@ -49,12 +49,11 @@ from lint_tools import (  # noqa: E402 - tools/py/ goes on sys.path first
     LINT_SETUP,
     RUFF_CHECK,
     RUFF_FORMAT,
+    RUFF_FORMAT_CHECK,
     RUFF_SETUP,
     lint_tools_missing,
     engine_lint,
     page_lint,
-    ruff_check,
-    ruff_format_check,
     ruff_missing,
 )
 
@@ -163,10 +162,10 @@ def check_lint(args) -> str:
     # ESLint over page/ and over the engine, and ruff over the Python, run at the same time (ruff takes a few
     # hundredths of a second).
     node = shutil.which("node")
-    eslint = start(page_lint(node, [])) if node else None
+    eslint = start(page_lint(node)) if node else None
     engine = start(engine_lint(node)) if node else None
     missing = ruff_missing()  # the commands come from tools/py/lint_tools.py
-    ruff = None if missing else (start(ruff_check(["."])), start(ruff_format_check(["."])))
+    ruff = None if missing else (start(RUFF_CHECK), start(RUFF_FORMAT_CHECK))
     problems, done = [], []
     if ruff:
         (lint_out, _), (format_out, _) = ruff[0].communicate(), ruff[1].communicate()

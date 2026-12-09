@@ -5,7 +5,7 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 391a7e1b5e3d3cf3a48397e11fe9532ae5c6ca86d798a58ddfa501b0794d51ab
+ * sources: sha256 1fedd15409e784c0d2fe0db7692a9be82341fa20e3d2f6bd45e458fa3ce58861
  * body: sha256 52b92f74cf8f7ddec75eecccbffa81f8fb026e90511dffc0d4102134138590da
  */
 var Ey=Object.defineProperty;var o=(e,t)=>Ey(e,"name",{value:t,configurable:!0});import{atom as we,Button as U,Codicon as q,CopyButton as hi,Dialog as Kt,DialogContent as St,DialogFooter as Nt,DialogHeader as at,DialogTitle as lt,host as P,Input as gi,ListRow as Uu,MessageTextContent as as,

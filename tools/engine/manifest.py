@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from engine_dev import dev_engine_root, paths  # noqa: E402 - tools/engine goes on sys.path first
+from engine_dev import paths  # noqa: E402 - tools/engine goes on sys.path first
 
 from backend.system import engine_tree  # noqa: E402 - engine_dev puts the repository root on sys.path
 
@@ -87,7 +87,7 @@ def main() -> int:
     if sys.argv[1] == "verify" and recorded is None:
         print(f"no manifest at {target}")
         return 1
-    current = build(dev_engine_root(), recorded)
+    current = build(paths.ENGINE_ROOT, recorded)
     if sys.argv[1] == "write":
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(current, indent=1) + "\n")
