@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 2e583c4334322d91bde164bf9ef1df438c05553278363b23c3e37df215df86d8
- * body: sha256 15af38a4faab2f161dbd9eeaee997280a5b876b317f20273161fb5442e25fd61
+ * sources: sha256 e3fd822365eac68c590ea62e026b5f1858273bfc60953a5c1cb4312397216cb8
+ * body: sha256 03472389bfd7542472c26dc4c3371d67927c3fee0de7afa91a939b9ac786b522
  */
 var pw=Object.defineProperty;var o=(e,t)=>pw(e,"name",{value:t,configurable:!0});import{atom as ye,Button as q,Codicon as z,CopyButton as ki,Dialog as St,DialogContent as Kt,DialogFooter as Nt,DialogHeader as ct,DialogTitle as dt,host as D,Input as Ei,ListRow as tu,MessageTextContent as hs,
 PALETTE_AREA as nu,randomUuid as Gr,ROUTES_AREA as ru,SandboxedFrame as ou,ScrollArea as su,SegmentedControl as iu,SIDEBAR_NAV_AREA as au,Tip as pt,useQuery as Ae,useQueryClient as Pe,useTheme as lu,useValue as oe}from"@hermes/plugin-sdk";
@@ -2110,23 +2110,23 @@ e?.data.status.restart_needed&&a("button",{disabled:n,onClick:l,children:"Load u
 ton",{disabled:n,onClick:t,children:"Check again"})]})}o(Nx,"LegacyGateway");function ni({id:e,label:t}){let n=qo(e);return n?m("span",{className:"cs-fr-logo","aria-hidden":!0,children:[a("img",{alt:"",src:n.light}),a("img",{alt:"",src:n.dark??n.light})]}):a("b",{"aria-hidden":!0,
 children:t.slice(0,1)})}o(ni,"ProviderLogo");var io=o(e=>e.status==="ready","ready"),S2=o(e=>e.price?`${e.label} · ${e.price}`:e.label,"priced");function tl({request:e,onDone:t,onCancel:n}){let[r,s]=M(null),[i,l]=M(null),[c,d]=M(null),[p,u]=M(""),
 [h,f]=M(!1),[g,b]=M(null),[y,x]=M({}),[w,A]=M(""),[k,v]=M(!1),[E,S]=M(0),N=F(null);U(()=>{let I=!0;return s(null),l(null),A(""),e("image_options").then(G=>{I&&(N.current=G.selected,s(G.providers),l((G.
-providers.find(L=>L.id===G.selected.provider&&io(L))??G.providers.find(io))?.id??null))},G=>{I&&A(G.message)}),()=>{I=!1}},[e,E]),U(()=>{if(!i)return;let I=!0;return d(null),e("image_models",{provider:i}).
+providers.find(L=>L.id===G.selected.provider&&io(L))??G.providers.find(io))?.id??null))},G=>{I&&A(G.message)}),()=>{I=!1}},[e,E]),U(()=>{if(!i)return;let I=!0;return d(null),u(""),e("image_models",{provider:i}).
 then(G=>{if(!I)return;let L=N.current.provider===i&&G.models.some(V=>V.id===N.current.model);d(G.models),u(L?N.current.model:G.default??G.models[0]?.id??"")},G=>{I&&A(G.message)}),()=>{I=!1}},[e,i]);let R=o(
 async I=>{v(!0),A("");try{await I()}catch(G){A(G.message)}finally{v(!1)}},"run"),C=o(I=>R(async()=>{let G;for(let L of I.keys)y[L]?.trim()&&(G=await e("image_key",{provider:I.id,name:L,value:y[L]}));G&&
 (s(G.providers),x({}),G.providers.some(L=>L.id===I.id&&io(L))&&(b(null),l(I.id)))}),"saveKeys"),P=r?.find(I=>I.id===i),T=(r??[]).filter(I=>I!==P),B=o(I=>io(I)?a("button",{type:"button",disabled:k,onClick:o(
-()=>l(I.id),"onClick"),children:"Use"}):I.status==="needs_key"?a("button",{type:"button",disabled:k,onClick:o(()=>{x({}),b(I.id)},"onClick"),children:"Add key"}):I.status==="needs_sign_in"?a("button",
-{type:"button",onClick:o(()=>D.navigate(pu),"onClick"),children:"Sign in"}):null,"action"),K=o(I=>[m("div",{className:"cs-fr-row cs-fr-act",children:[a(ni,{id:I.id,label:I.label}),a("strong",{children:I.
-label}),g===I.id?null:B(I)]},I.id),g===I.id&&m("form",{className:"cs-fr-key",onSubmit:o(G=>{G.preventDefault(),C(I)},"onSubmit"),children:[...I.keys.map(G=>a("input",{type:"password",autoComplete:"off",
-placeholder:G,"aria-label":G,disabled:k,value:y[G]??"",onChange:o(L=>x({...y,[G]:L.target.value}),"onChange")},G)),a("button",{type:"submit",disabled:k||!I.keys.some(G=>y[G]?.trim()),children:"Save"})]},
-`${I.id}-key`)],"line"),O=o((I,G)=>G.length?[a("div",{className:"cs-fr-group",children:I},I),...G.flatMap(K)]:[],"group");return m("section",{className:"cs-fr-providers","aria-label":"Image generation",
-children:[m("div",{className:"cs-fr-list-head",children:[a("h2",{children:"Image generation"}),r&&a("span",{children:`${r.filter(io).length} ready`})]}),!r&&!w&&a(Ge,{quiet:!0,children:"Finding image \
-providers…"}),P&&m("div",{className:"cs-fr-one",children:[a(ni,{id:P.id,label:P.label}),m("div",{children:[a("strong",{children:P.label}),a("small",{children:"Ready"})]}),a("select",{"aria-label":"M\
-odel",disabled:k||!c,value:p,onChange:o(I=>u(I.target.value),"onChange"),children:(c??[]).map(I=>a("option",{value:I.id,children:S2(I)},I.id))})]}),P&&!!T.length&&m("button",{type:"button",className:"\
-cs-fr-toggle","aria-expanded":h,onClick:o(()=>f(!h),"onClick"),children:[a("span",{children:"Other providers"}),a("span",{children:`${T.length} ${h?"⌄":"›"}`})]}),r&&(h||!P)&&a("div",{children:[...O(
-"Ready",T.filter(io)),...O("Needs setup",T.filter(I=>!io(I)))]}),w&&a("p",{role:"alert",children:w}),m("div",{className:"cs-fr-actions",children:[a("button",{type:"button",className:"cs-fr-primary",disabled:k||
-!P||!p,onClick:o(()=>{R(async()=>{await e("image_select",{provider:i,model:p}),t()})},"onClick"),children:n?"Save":"Continue"}),w&&a("button",{type:"button",disabled:k,onClick:o(()=>S(I=>I+1),"onClick"),
-children:"Refresh"}),n?a("button",{type:"button",disabled:k,onClick:n,children:"Cancel"}):a("button",{type:"button",disabled:k,onClick:o(()=>{R(async()=>{await e("skip_image"),t()})},"onClick"),children:"\
-Skip for now"})]})]})}o(tl,"ImagePicker");var K2={api_key:"API key",token:"API token",shared_oauth:"Shared sign-in",sign_in:"Browser sign-in",unavailable:"Unavailable"};function nl({request:e,onDone:t}){let[n,r]=M(null),[s,i]=M({}),[l,c]=M({}),
+()=>l(I.id),"onClick"),children:"Use"}):m("span",{children:[!!I.keys.length&&a("button",{type:"button",disabled:k,onClick:o(()=>{x({}),b(I.id)},"onClick"),children:"Add key"}),I.status==="needs_sign_i\
+n"&&a("button",{type:"button",onClick:o(()=>D.navigate(pu),"onClick"),children:"Sign in"})]}),"actions"),K=o(I=>[m("div",{className:"cs-fr-row cs-fr-act",children:[a(ni,{id:I.id,label:I.label}),a("str\
+ong",{children:I.label}),g===I.id?null:B(I)]},I.id),g===I.id&&m("form",{className:"cs-fr-key",onSubmit:o(G=>{G.preventDefault(),C(I)},"onSubmit"),children:[...I.keys.map(G=>a("input",{type:"password",
+autoComplete:"off",placeholder:G,"aria-label":G,disabled:k,value:y[G]??"",onChange:o(L=>x({...y,[G]:L.target.value}),"onChange")},G)),a("button",{type:"submit",disabled:k||!I.keys.some(G=>y[G]?.trim()),
+children:"Save"})]},`${I.id}-key`)],"line"),O=o((I,G)=>G.length?[a("div",{className:"cs-fr-group",children:I},I),...G.flatMap(K)]:[],"group");return m("section",{className:"cs-fr-providers","aria-labe\
+l":"Image generation",children:[m("div",{className:"cs-fr-list-head",children:[a("h2",{children:"Image generation"}),r&&a("span",{children:`${r.filter(io).length} ready`})]}),!r&&!w&&a(Ge,{quiet:!0,children:"\
+Finding image providers…"}),P&&m("div",{className:"cs-fr-one",children:[a(ni,{id:P.id,label:P.label}),m("div",{children:[a("strong",{children:P.label}),a("small",{children:"Ready"})]}),a("select",{"\
+aria-label":"Model",disabled:k||!c,value:p,onChange:o(I=>u(I.target.value),"onChange"),children:(c??[]).map(I=>a("option",{value:I.id,children:S2(I)},I.id))})]}),P&&!!T.length&&m("button",{type:"butto\
+n",className:"cs-fr-toggle","aria-expanded":h,onClick:o(()=>f(!h),"onClick"),children:[a("span",{children:"Other providers"}),a("span",{children:`${T.length} ${h?"⌄":"›"}`})]}),r&&(h||!P)&&a("div",
+{children:[...O("Ready",T.filter(io)),...O("Needs setup",T.filter(I=>!io(I)))]}),w&&a("p",{role:"alert",children:w}),m("div",{className:"cs-fr-actions",children:[a("button",{type:"button",className:"c\
+s-fr-primary",disabled:k||!P||!p,onClick:o(()=>{R(async()=>{await e("image_select",{provider:i,model:p}),t()})},"onClick"),children:n?"Save":"Continue"}),w&&a("button",{type:"button",disabled:k,onClick:o(
+()=>S(I=>I+1),"onClick"),children:"Refresh"}),n?a("button",{type:"button",disabled:k,onClick:n,children:"Cancel"}):a("button",{type:"button",disabled:k,onClick:o(()=>{R(async()=>{await e("skip_image"),
+t()})},"onClick"),children:"Skip for now"})]})]})}o(tl,"ImagePicker");var K2={api_key:"API key",token:"API token",shared_oauth:"Shared sign-in",sign_in:"Browser sign-in",unavailable:"Unavailable"};function nl({request:e,onDone:t}){let[n,r]=M(null),[s,i]=M({}),[l,c]=M({}),
 [d,p]=M(null),[u,h]=M(""),[f,g]=M(""),[b,y]=M(""),[x,w]=M(!1),[A,k]=M(0),[v,E]=M(null);U(()=>{let K=!0;return r(null),i({}),c({}),g(""),E(null),y(""),e("discover_providers").then(O=>{K&&(p(O.model_revision),
 r(O.providers))},O=>{K&&y(O.message)}),()=>{K=!1}},[e,A]);let S=o(K=>K.sources.find(O=>O.id===l[K.provider])??K.sources.find(O=>O.kind!=="unavailable")??K.sources[0],"sourceFor"),N=(n??[]).filter(K=>s[K.
 provider]).map(S).filter(K=>K.kind!=="unavailable"),R=N.flatMap(K=>K.models.map(O=>({source:K.id,model:O}))),C=R.find(K=>JSON.stringify(K)===f),P=o(async K=>{w(!0),y("");try{K==="skip_providers"?await e(
@@ -2181,7 +2181,8 @@ ius:3px; background:color-mix(in srgb,var(--ui-bg-secondary) 72%,transparent); }
 ius:0; background:none; font:inherit; font-size:12px; font-weight:400; color:var(--ui-text-secondary); cursor:pointer; }
 .cs-fr-group { font:700 11px/1 system-ui,sans-serif; letter-spacing:.07em; text-transform:uppercase; color:var(--ui-text-secondary); padding:14px 1px 5px; border-bottom:1px solid var(--ui-stroke-secon\
 dary); }
-.cs-fr-row.cs-fr-act { grid-template-columns:20px minmax(0,1fr) auto; min-height:39px; }.cs-fr-row.cs-fr-act button { padding:3px 10px; font-size:12px; color:var(--ui-text-primary); }
+.cs-fr-row.cs-fr-act { grid-template-columns:20px minmax(0,1fr) auto; min-height:39px; }.cs-fr-act > span:last-child { display:flex; gap:6px; }.cs-fr-row.cs-fr-act button { padding:3px 10px; font-size\
+:12px; color:var(--ui-text-primary); }
 .cs-fr-key { display:flex; gap:8px; align-items:center; padding:7px 1px 9px 30px; border-bottom:1px solid var(--ui-stroke-secondary); }
 .cs-fr-providers .cs-fr-key input { margin:0; flex:1; min-width:0; width:auto; font:12px monospace; padding:6px 8px; }
 .cs-fr-progress { border-top:1px solid var(--ui-stroke-secondary); padding-top:12px; }.cs-fr-progress div { flex:1; display:grid; grid-template-columns:1fr auto; font:12px monospace; }
@@ -2336,10 +2337,10 @@ components??[]).filter(P=>P.detected),C=ti({backend:t?.data?"ok":"checking",stat
 P.id} ${P.detected}`)].filter(Boolean).join(" · ")}),a(q,{disabled:i,onClick:o(()=>{k(async()=>{t?.first.studio_route&&t.first.completed&&await A("verify")})},"onClick"),children:"Check again"}),t?.first.
 state==="repair"&&a(q,{disabled:i,onClick:o(()=>{k(()=>A("retry_install"))},"onClick"),children:"Repair game tools"}),$a(t?.first)&&a(q,{disabled:i,onClick:o(()=>{k(()=>A("repair_profile",{},24e4))},"\
 onClick"),children:"Repair studio profile"}),t?.first.completed&&t.first.studio_route&&m("div",{children:[c?a(nl,{request:A,onDone:o(()=>{d(!1),w()},"onDone")}):a(q,{disabled:i,onClick:o(()=>{k(async()=>{
-await A("manage_providers"),d(!0)})},"onClick"),children:"Manage model providers"}),a("div",{children:p?a(tl,{request:A,onDone:o(()=>{u(!1),w()},"onDone"),onCancel:o(()=>u(!1),"onCancel")}):a(q,{disabled:i,
-onClick:o(()=>u(!0),"onClick"),children:"Manage image generation"})}),a(qx,{status:S,removeTools:o(()=>ft(y.current,Bi,{},12e4),"removeTools")}),m("details",{open:h.hardwareWanted||void 0,children:[a(
-"summary",{children:"Set up my Chromatic"}),...C.filter(P=>P.hardware).map(P=>m("section",{children:[a("h4",{children:P.title}),a(D2[P.id],{ctx:e,step:P,status:S,update:f,chat:E})]},P.id))]})]})]})}o(
-dp,"SetupSettings");function Wx({status:e}){let t=e.data?.profile,[n,r]=M(!1),[s,i]=M(null),l=!!t?.studio?.exists,c=!!t?.studio?.installed&&!n,d=o(async()=>{if(!(n||!t)){r(!0),i(null);try{await rp(t),D.notify({kind:"succ\
+await A("manage_providers"),d(!0)})},"onClick"),children:"Manage model providers"}),t.first.image_decision!==void 0&&a("div",{children:p?a(tl,{request:A,onDone:o(()=>{u(!1),w()},"onDone"),onCancel:o(()=>u(
+!1),"onCancel")}):a(q,{disabled:i,onClick:o(()=>u(!0),"onClick"),children:"Manage image generation"})}),a(qx,{status:S,removeTools:o(()=>ft(y.current,Bi,{},12e4),"removeTools")}),m("details",{open:h.hardwareWanted||
+void 0,children:[a("summary",{children:"Set up my Chromatic"}),...C.filter(P=>P.hardware).map(P=>m("section",{children:[a("h4",{children:P.title}),a(D2[P.id],{ctx:e,step:P,status:S,update:f,chat:E})]},
+P.id))]})]})]})}o(dp,"SetupSettings");function Wx({status:e}){let t=e.data?.profile,[n,r]=M(!1),[s,i]=M(null),l=!!t?.studio?.exists,c=!!t?.studio?.installed&&!n,d=o(async()=>{if(!(n||!t)){r(!0),i(null);try{await rp(t),D.notify({kind:"succ\
 ess",message:"hermretro profile ready"}),e.refetch?.()}catch(p){i(String(p?.message??p))}finally{r(!1)}}},"repair");return m("section",{className:"cs-studio-needed cs-content",role:"status",children:[
 a("h2",{children:l?"The hermretro profile needs repair":"The hermretro profile is not set up"}),a(st,{children:"Build chats run only in the hermretro profile, where the game-making tools and skills li\
 ve. "+(l?"It exists but is not answering as it should.":"It has not been created yet.")}),n?a(Ge,{children:l?"Repairing the profile…":"Creating the profile…"}):m("div",{className:"cs-col",children:[

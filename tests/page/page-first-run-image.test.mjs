@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 
-const row = (id, label, status, key) => ({ id, label, status, keys: key ? [key] : [] })
+const row = (id, label, status, ...keys) => ({ id, label, status, keys })
 const models = { nous: ['flux', 'gpt-image'], fal: ['klein', 'pro'] }
 
 await runScenario(async ({ scenario, answered, complete, doctor, render, click, check, shows, hides, settle, typeInto, button, dom }) => {
   let image = 'pending', fal = 'needs_key'
   const sent = []
   const listed = () => ({ ok: true, selected: { provider: null, model: null }, providers: [
-    row('nous', 'Nous Subscription', 'ready'), row('fal', 'FAL.ai', fal, 'FAL_KEY'), row('xai', 'xAI Grok Imagine (image)', 'needs_sign_in')] })
+    row('nous', 'Nous Subscription', 'ready'), row('fal', 'FAL.ai', fal, 'FAL_KEY'), row('codex', 'OpenAI Codex', 'needs_sign_in'), row('xai', 'xAI Grok Imagine', 'needs_sign_in', 'XAI_API_KEY')] })
   scenario.status = answered(complete)
   scenario.doctor = answered(doctor([]))
   scenario.byMethod['plugin.hermretro.first_run'] = params => {
@@ -37,9 +37,9 @@ await runScenario(async ({ scenario, answered, complete, doctor, render, click, 
     assert.ok(!actions().includes('verify'))
   })
   await click('Other providers')
-  check('the other providers are grouped by what they still need', () => {
+  check('the other providers are grouped by what they still need: a key, a sign-in, or either', () => {
     assert.deepEqual([...picker().querySelectorAll('.cs-fr-group')].map(node => node.textContent), ['Needs setup'])
-    assert.deepEqual([...picker().querySelectorAll('.cs-fr-row button')].map(node => node.textContent), ['Add key', 'Sign in'])
+    assert.deepEqual([...picker().querySelectorAll('.cs-fr-row button')].map(node => node.textContent), ['Add key', 'Sign in', 'Add key', 'Sign in'])
   })
   await click('Add key')
   check('a key cannot be saved empty', () => assert.equal(button('Save').disabled, true))

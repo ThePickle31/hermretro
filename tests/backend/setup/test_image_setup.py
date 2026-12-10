@@ -1,6 +1,6 @@
 from unittest import mock
 
-from backend.setup import first_run_store as store, image_setup
+from backend.setup import first_run, first_run_store as store, image_setup
 from tests.backend.setup.test_first_run import FirstRunFixture
 
 OPTIONS = {
@@ -74,6 +74,38 @@ class ImageSetup(FirstRunFixture):
         for refused in ({"name": "PATH", "value": "secret"}, {"name": "FAL_KEY", "value": " "}, {"name": "FAL_KEY"}):
             self.assertEqual(self.act("image_key", provider="fal", **refused)["code"], "IMAGE_UNAVAILABLE")
         self.set_env.assert_called_once()
+
+    def test_a_key_hermes_cannot_write_says_so(self):
+        self.set_env.side_effect = OSError("read-only")
+        answer = self.act("image_key", provider="fal", name="FAL_KEY", value="secret")
+        self.assertEqual((answer["code"], answer["error"]), ("IMAGE_UNAVAILABLE", "The key could not be saved."))
+
+    def test_nothing_is_written_through_a_link_to_another_file(self):
+        elsewhere = self.base / "elsewhere"
+        elsewhere.write_text("")
+        for name, action in ((".env", "image_key"), ("config.yaml", "image_select")):
+            path = self.target / name
+            path.unlink(missing_ok=True)
+            path.symlink_to(elsewhere)
+            answer = self.act(action, provider="fal", name="FAL_KEY", value="secret", model="flux")
+            self.assertEqual(answer["code"], "IMAGE_UNAVAILABLE")
+        self.set_env.assert_not_called()
+        self.select.assert_not_called()
+        self.assertEqual(self.rpc({})["image_decision"], "pending")
+
+    def test_a_finished_studio_answers_only_its_own_route_at_its_current_snapshot(self):
+        self.act("skip_image")
+        self.finish_setup()
+        stale = {**self.args, "snapshot": "0" * 32}
+        self.assertEqual(self.rpc({"action": "image_key", **stale})["code"], "STUDIO_REQUIRED")
+        self.ctx.profile_name = "work"
+        elsewhere = first_run.handler(self.ctx, self.doctor, self.ensure)
+        for action in ("image_options", "image_models", "image_key", "image_select"):
+            self.assertEqual(elsewhere({"action": action, **self.args})["code"], "STUDIO_REQUIRED")
+        self.options.assert_not_called()
+        self.select.assert_not_called()
+        self.set_env.assert_not_called()
+        self.assertEqual(self.act("image_options"), {"ok": True, **OPTIONS})
 
     def test_a_hermes_that_cannot_list_providers_still_lets_the_step_be_skipped(self):
         self.options.side_effect = ImportError("no tools_config")

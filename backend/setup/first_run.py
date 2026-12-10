@@ -120,9 +120,13 @@ def _served_copy(target):
     return (target / "plugins" / paths.PLUGIN_ID).resolve() == paths.PLUGIN_ROOT.resolve()
 
 
+def _studio_route(route, target, profile):
+    return route == (str(target), profile["profile"]) and profile["state"] == "owned" and _served_copy(target)
+
+
 def _view(route, target, profile, record):
     state = _state(record, profile)
-    studio = route == (str(target), profile["profile"]) and profile["state"] == "owned" and _served_copy(target)
+    studio = _studio_route(route, target, profile)
     return {
         "ok": True,
         "state": "connect" if state == "ready" and not studio else state,
@@ -312,9 +316,7 @@ def _handle(route, params, doctor, ensure_broker):
                 profile = _profile(target)
                 if (
                     not current["completed"]
-                    or profile["state"] != "owned"
-                    or not _served_copy(target)
-                    or route != (str(target), profile["profile"])
+                    or not _studio_route(route, target, profile)
                     or params.get("snapshot") != profile["snapshot"]
                     or not _names(current, profile)
                 ):
@@ -334,7 +336,8 @@ def _handle(route, params, doctor, ensure_broker):
     if action in ("discover_providers", "import_providers", "provider_sign_in"):
         return provider_import.handle(target, params)
     if action in ("image_options", "image_models", "image_key", "image_select", "skip_image"):
-        return image_setup.handle(target, params)
+        studio = _studio_route(route, target, profile) and params.get("snapshot") == profile["snapshot"]
+        return image_setup.handle(target, params, studio)
     if action not in ("verify", "skip_providers"):
         raise store.FirstRunError("UNKNOWN_ACTION", "Unknown first-run action.")
     if params.get("snapshot") != profile["snapshot"]:
@@ -344,7 +347,7 @@ def _handle(route, params, doctor, ensure_broker):
     tools = None
     verified = False
     if action == "verify":
-        if profile["state"] != "owned" or route != (str(target), profile["profile"]) or not _served_copy(target):
+        if not _studio_route(route, target, profile):
             raise store.FirstRunError("STUDIO_REQUIRED", "Reconnect to the HermRetro studio to verify setup.")
         tools = store.tool_identity()
         if paths.engine_identity() != paths.ENGINE_IDENTITY:

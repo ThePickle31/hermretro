@@ -44,3 +44,10 @@ class ImageApi(unittest.TestCase):
             with self.assertRaises(ValueError):
                 api.select_image(self.home, provider, name)
         self.assertNotIn("FAL_KEY", os.environ)
+
+    def test_a_provider_that_takes_a_sign_in_or_a_key_names_the_key(self):
+        self.assertEqual(self.status("xai"), "needs_sign_in")
+        self.assertEqual(api.image_key_names(self.home, "xai"), ["XAI_API_KEY"])
+        self.assertEqual(api.image_key_names(self.home, "openai-codex"), [])
+        api.set_profile_env(self.home, "XAI_API_KEY", "not-a-real-key")
+        self.assertEqual(self.status("xai"), "ready")

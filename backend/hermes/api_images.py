@@ -9,6 +9,8 @@ from pathlib import Path
 
 TOOLSET = "image_gen"
 STATUS = {"ready": "ready", "needs_keys": "needs_key", "needs_auth": "needs_sign_in"}
+# Hermes's `xai_grok` setup hook takes a sign-in or this key; the rows that use it name neither.
+HOOK_KEYS = {"xai_grok": ["XAI_API_KEY"]}
 
 
 @contextlib.contextmanager
@@ -35,6 +37,10 @@ def _rows(config: dict) -> list[dict]:
 
 def _id(row: dict) -> str:
     return row.get("image_gen_plugin_name") or row["imagegen_backend"]
+
+
+def _keys(row: dict) -> list[str]:
+    return [entry["key"] for entry in row.get("env_vars", [])] or HOOK_KEYS.get(row.get("post_setup"), [])
 
 
 def _row(config: dict, provider: str) -> dict:
@@ -68,7 +74,7 @@ def image_options(home: Path) -> dict:
                     "id": _id(row),
                     "label": row["name"].removesuffix(" (image)"),
                     "status": STATUS.get(provider_readiness_status(row, config), "unavailable"),
-                    "keys": [entry["key"] for entry in row.get("env_vars", [])],
+                    "keys": _keys(row),
                 }
                 for row in _rows(config)
             ],
@@ -110,4 +116,4 @@ def image_key_names(home: Path, provider: str) -> list[str]:
     from hermes_cli.config import load_config
 
     with _profile(home):
-        return [entry["key"] for entry in _row(load_config(), provider).get("env_vars", [])]
+        return _keys(_row(load_config(), provider))

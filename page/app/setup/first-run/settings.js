@@ -79,7 +79,7 @@ export function SetupSettings({ ctx }) {
     state?.first.completed && state.first.studio_route && jsxs('div', { children: [
       managing ? jsx(ProviderPicker, { request, onDone: () => { setManaging(false); void refresh() } }) :
         jsx(Button, { disabled: busy, onClick: () => void act(async () => { await request('manage_providers'); setManaging(true) }), children: 'Manage model providers' }),
-      jsx('div', { children: imaging ? jsx(ImagePicker, { request, onDone: () => { setImaging(false); void refresh() }, onCancel: () => setImaging(false) }) :
+      state.first.image_decision !== undefined && jsx('div', { children: imaging ? jsx(ImagePicker, { request, onDone: () => { setImaging(false); void refresh() }, onCancel: () => setImaging(false) }) :
         jsx(Button, { disabled: busy, onClick: () => setImaging(true), children: 'Manage image generation' }) }),
       jsx(RemoveTools, { status, removeTools: () => requestAt(binding.current, RPC_REMOVE_TOOLS, {}, 120_000) }),
       jsxs('details', { open: memory.hardwareWanted || undefined, children: [
