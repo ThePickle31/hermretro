@@ -108,4 +108,14 @@ await runScenario(async ({ act, dom, root, scenario, render, click, button, chec
     assert.deepEqual([...new Set(reads.map(read => JSON.stringify(read)))], ['{"action":"status"}'])
     assert.deepEqual(mutations, ['update', 'studio_profile', 'toggle', 'toggle'])
   })
+
+  scenario.storage.installStartPending = { admission: { boot_id: 'test-boot', deadline: 50 } }
+  await poll({ ...idle, expired_admission: { boot_id: 'test-boot', deadline: 51 } })
+  check('a saved Start stays while status reports another admission expired', () => {
+    assert.deepEqual(scenario.storage.installStartPending, { admission: { boot_id: 'test-boot', deadline: 50 } })
+  })
+  await poll({ ...idle, expired_admission: { boot_id: 'test-boot', deadline: 50 } })
+  check('a saved Start is forgotten once status reports its admission expired', () => {
+    assert.equal(scenario.storage.installStartPending, null)
+  })
 })
