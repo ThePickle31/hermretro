@@ -83,8 +83,10 @@ def finish(args) -> int:
     if not shutil.which("node"):
         print("node is not installed\nFIX: install Node.js 22 or newer, then python tools/dev setup")
         return 1
-    if not apply_fixes():
+    if missing := lint_tools_missing():
+        print("; ".join(missing) + f"\nFIX: {LINT_SETUP}")
         return 1
+    apply_fixes()
     for cmd in GENERATED:
         done = run(cmd)
         if done.returncode:

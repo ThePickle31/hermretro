@@ -81,10 +81,13 @@ jobs:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      engine: ${{ steps.needs.outputs.engine }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -99,20 +102,36 @@ jobs:
           cache-dependency-path: tools/py/requirements.txt
       - name: Install the pinned dev tools
         run: |
-          npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund
-          npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund
+          npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned repository tools from tools/npm/package-lock.json"; exit 1; }
+          npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned engine build tools from tools/engine/npm/package-lock.json"; exit 1; }
           python tools/py/setup.py
       - name: python tools/check.py finish
         run: |
           python tools/check.py finish
           git add --all
-          git diff --cached --binary > "$RUNNER_TEMP/finished.patch"
+          git diff --cached --binary --no-renames > "$RUNNER_TEMP/finished.patch"
           git diff --cached --stat
+      # The gate read the change as it was sent. A generated file it left for this job can be what needs the real
+      # engine (player/frame-shim.js after a change to page/frame/), so a fork's answer comes from the finished tree.
+      - name: Does the finished change need the real engine?
+        id: needs
+        shell: bash
+        run: |
+          git -c user.name=ci -c user.email=ci@invalid commit --quiet --amend --no-edit || { echo "FIX: read git's error above: the finished change could not be committed in this checkout"; exit 1; }
+          said=$(python3 tools/ci/changes.py HEAD^1 HEAD)
+          echo "$said"
+          if ! [[ "$said" =~ ^engine=(true|false)$ ]]; then
+            echo "::error::Invalid CI check selection. FIX: tools/ci/changes.py must print engine=true or engine=false, and nothing else"
+            exit 1
+          fi
+          echo "$said" >> "$GITHUB_OUTPUT"
+      # Kept as long as a failed job can be run again (30 days), and written over when this job runs again.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: finished
           path: ${{ runner.temp }}/finished.patch
-          retention-days: 1
+          retention-days: 30
+          overwrite: true
 
   # In jobs of their own: on one runner the five checks shared its four cores, and the unit tests took three times
   # as long.
@@ -150,6 +169,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2  # the base, for .github/actions/finished
       - if: needs.finish.result == 'success'
         uses: ./.github/actions/finished
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -183,6 +203,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2  # the base, for .github/actions/finished
       - if: needs.finish.result == 'success'
         uses: ./.github/actions/finished
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -211,6 +232,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2  # the base, for .github/actions/finished
       - if: needs.finish.result == 'success'
         uses: ./.github/actions/finished
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -300,7 +322,7 @@ jobs:
   integration:
     name: Integration
     needs: [gate, finish]
-    if: ${{ !cancelled() && needs.gate.outputs.engine == 'true' && needs.finish.result != 'failure' }}
+    if: ${{ !cancelled() && needs.finish.result != 'failure' && (needs.finish.outputs.engine || needs.gate.outputs.engine) == 'true' }}
     uses: ./.github/workflows/integration.yml
     with:
       systems: '["ubuntu-latest"]'
@@ -319,10 +341,10 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          # The run's summary page: each job's result, and what job `gate` said this change needs, which is why
+          # The run's summary page: each job's result, and what job `gate` (for a fork, `finish`) said this change needs, which is why
           # the real-engine job ran or was skipped.
           {
-            echo "$RESULTS" | jq -r '.gate.outputs // {} | "Real engine: \(.engine // "unknown")"'
+            echo "$RESULTS" | jq -r '"Real engine: \(.finish.outputs.engine // .gate.outputs.engine // "unknown")"'
             echo
             echo "| Job | Result |"
             echo "| --- | --- |"

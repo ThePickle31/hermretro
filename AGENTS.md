@@ -8,6 +8,30 @@ reaches `main` is exactly what users run.
 This guide holds the map, the commands and the rules. How to do each kind of work is in the development skills
 (`.agents/skills/`, below).
 
+## Contributing from a fork
+
+Everything an outside contributor, or their agent, needs:
+
+1. **Start from `dev`, not `main`.** A fork copies `main` alone, and `main` is the last release:
+   `git fetch https://github.com/ThePickle31/hermretro.git dev`, then `git switch -c <type>/<topic> FETCH_HEAD`
+   (`feat`, `fix`, `docs` or `chore`).
+2. **Change source files.** The generated files, the engine's manifest and the formats (rules 1 and 2 below) are
+   finished by a maintainer before the merge, and CI finishes them itself to test a fork's pull request. Committing
+   them is fine and never needed.
+3. **Check it:** `python tools/dev setup` once, `python tools/check.py finish`, then `python tools/check.py`, and
+   mend what fails by its `FIX:` line. This needs Python 3.11 or newer and Node.js 22 or newer, and no Hermes.
+4. **Open the pull request into `dev`** (`gh pr create --base dev`), its body under three headings: `## Summary`,
+   `## Why`, `## Testing` (what was run or tried, and on which system; "not tested" is an answer). One concern per
+   pull request. If it conflicts later, merge `dev` into the branch and run `python tools/check.py finish` again.
+5. **A new feature needs a maintainer's yes first.** Open an issue that says what you want to do and how it could
+   work, and wait for the answer. A bug fix, a skin, a background, a game-making skill, docs and tests need no
+   issue.
+6. **An issue:** search the open and closed ones first. A bug report says what happened, the steps, the system
+   (Linux or macOS, and the chip), the hermretro and Hermes versions, and the log lines if the broker is involved.
+   A security problem is reported privately (`.github/SECURITY.md`), never in an issue.
+7. **Leave `.github/workflows/` and `.github/actions/` alone:** a contributor's pull request that changes them is
+   not merged.
+
 ## Map
 
 | Path | What it is |
@@ -60,6 +84,8 @@ It also takes named checks or `full`, and applies the same limits to test-owned 
 1. **Generated files.** Never edit `desktop/plugin.js`, `player/frame-shim.js`, `page/app/rpc-names.js`
    or `engine/dist/server.js` by hand. Change `page/` or the backend and run `node tools/bundle/bundle.mjs`, or
    the engine's modules and run `node tools/engine/bundle.mjs`, and commit the generated files with the sources.
+   In a fork's pull request they may be left stale: CI rebuilds them to test it and a maintainer commits them
+   before the merge ("Contributing from a fork").
 2. **Engine changes are recorded.** `engine/` is hermretro's engine, started from ModRetro's
    Chromatic engine 1.0.34 (MIT; its licence and notices stay). Changes to the server are made in its `src/`
    modules (the bundle is built from them); its other files (`scripts/`, `skills/`, `docs/`) are edited in place.
@@ -105,5 +131,5 @@ add to it. Read the one for the work at hand.
 | `hermretro-dev-backgrounds` | making a background pages draw behind them, or choosing a page's background |
 | `hermretro-dev-skins` | making an emulator skin (a Chromatic device finish) |
 
-Pull requests go into `dev` (`.github/CONTRIBUTING.md`). This guide and the skills change in the same pull request as
+Pull requests go into `dev` ("Contributing from a fork", above). This guide and the skills change in the same pull request as
 any command or rule they describe.

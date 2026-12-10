@@ -115,12 +115,16 @@ for the whole account), and waiting for one was most of a run's time.
   run `python tools/dev remote <ssh host>` on a Mac first.
 - **A pull request from a fork** is tested as a maintainer would finish it. A contributor changes source files
   only, so job `finish` (forks only) runs `python tools/check.py finish` (the automatic fixes and formats, both
-  bundles, the engine's manifest) and hands what that changed to every other job as a patch
-  (`.github/actions/finished` applies it and puts it in the checkout's commit, which keeps its parents). A change
-  that works is green with or without its generated files committed; a maintainer runs the same command on the
-  branch and commits the result before the merge. This repository's own branches, and `dev`, are tested as
-  committed: there a stale generated file still fails. A fork's patch comes from the change's own tools, so a
-  fork's green run is the contributor's to read and never proof for the maintainer; `dev`'s run after the merge is.
+  bundles, the engine's manifest) and hands what that changed to every other job as a patch.
+  `.github/actions/finished` applies it and puts it in the checkout's commit, which keeps its parents; it refuses a
+  patch that touches anything but the generated files and the files the pull request itself changes, so the
+  checks a job runs are the checkout's. A change that works is green with or without its generated files
+  committed, and `finish`, not `gate`, says whether a fork needs the real engine (a generated file it rebuilt can
+  be what does). A maintainer runs the same command on the branch and commits the result before the merge. This
+  repository's own branches, and `dev`, are tested as committed: there a stale generated file still fails. A
+  fork's patch comes from the change's own tools, so a fork's green run is the contributor's to read and never
+  proof for the maintainer; `dev`'s run after the merge is. The patch is kept 30 days, as long as a failed job can
+  be run again.
 - **Integration** (`integration.yml`): toolchain install (cached) and acceptance on Linux, for pull requests that
   touch the backend, engine, player or toolchain (`ENGINE` in `tools/ci/changes.py`), though not for one that
   changes only `plugin.yaml`'s `version:` line, and for every push to `dev`, whatever it changed. `ci.yml` runs

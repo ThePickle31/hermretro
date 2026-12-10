@@ -2,7 +2,9 @@ name: A fork's finished change
 description: >-
   Puts the patch ci.yml's job `finish` made onto this checkout and into its commit, so the job tests the tree a
   maintainer commits before the merge. The commit keeps its parents (a pull request's merge commit: its first is
-  still the base). Needs the checkout, and job `finish` to have passed.
+  still the base). The patch may touch the generated files and the files the pull request itself changes, nothing
+  else, so the checks a job runs are the checkout's. Needs the checkout with its base (fetch-depth 2), and job
+  `finish` to have passed.
 
 runs:
   using: composite
@@ -19,6 +21,14 @@ runs:
           echo "The change was committed finished: nothing to apply"
           exit 0
         fi
+        changed=$(git diff --no-renames --name-only HEAD^1 HEAD) || { echo "FIX: this job's checkout needs the base commit (actions/checkout with fetch-depth: 2)"; exit 1; }
+        generated="desktop/plugin.js player/frame-shim.js page/app/rpc-names.js engine/dist/server.js engine/contract/manifest.json"
+        strays=$(git apply --numstat "$patch" | cut -f3- | grep -vxFf <(printf '%s\n' "$changed" $generated) || true)
+        if [ -n "$strays" ]; then
+          echo "$strays"
+          echo "FIX: python tools/check.py finish changed these files, which the pull request does not: commit that change to them in the pull request"
+          exit 1
+        fi
         git apply --stat "$patch" | tail -1
         git apply --index "$patch" || { echo "FIX: job finish made this patch from this commit: read its log, then run this job again"; exit 1; }
-        git -c user.name=ci -c user.email=ci@invalid commit --quiet --amend --no-edit
+        git -c user.name=ci -c user.email=ci@invalid commit --quiet --amend --no-edit || { echo "FIX: read git's error above: the finished change could not be committed in this checkout"; exit 1; }

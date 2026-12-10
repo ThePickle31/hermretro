@@ -1,20 +1,20 @@
 # Contributing to hermretro
 
 Thanks for helping. hermretro is a Hermes Agent plugin for making Game Boy and Game Boy Color games for the
-ModRetro Chromatic. Whatever reaches `main` is installed by users exactly as it is, so changes go through a pull
-request into `dev` and CI.
+ModRetro Chromatic.
 
-## Getting set up
+1. Fork the repository and branch from `dev` (your fork has only `main`, the last release):
+   `git fetch https://github.com/ThePickle31/hermretro.git dev`, then `git switch -c fix/my-change FETCH_HEAD`.
+2. Change the source files. You never need to rebuild a generated file, the engine's manifest or the formatting:
+   CI does it to test your change, and the maintainer commits it before the merge.
+3. Open a pull request into `dev` and fill in Summary, Why and Testing. CI is green when the change works; a
+   failure ends with a `FIX:` line. Your first pull request's run waits for the maintainer's approval.
+4. A new feature needs the maintainer's yes first: open an issue with the idea. Bug fixes, skins, backgrounds,
+   game-making skills, docs and tests need none.
 
-1. Linux or macOS (Apple Silicon or Intel), Python 3.11 or newer, Node.js 22 or newer, Git.
-2. Fork the repository, clone your fork and branch from `dev`: `feat/…`, `fix/…`, `docs/…` or `chore/…`.
-3. `python tools/dev setup` (ruff, the Python linter and formatter, the page tools and the engine's build tools;
-   development only).
-4. `python tools/check.py` must pass before you push. For backend or engine changes also run
-   `python tools/ci/prepare_toolchain.py` once (the toolchain, about 700 MB, into `~/.cache/hermretro-dev`, shared
-   by every checkout), then `python tools/check.py full`. A change to the engine is recorded with
-   `python tools/engine/bump.py "<files>: what changed and why"`.
-
+The agent guide (`AGENTS.md`, "Contributing from a fork") has the same steps in full, the commands for running
+the checks yourself, the map of the repository and the rules that protect users. The development skills in
+`.agents/skills/` hold how each kind of work is done. Linux and macOS are supported; Windows is not.
 
 ## Trying a change in Hermes Desktop
 
@@ -36,34 +36,5 @@ request into `dev` and CI.
    makes it). To try them from another profile, start the gateway with `HERMRETRO_EVERY_PROFILE=1` in its
    environment.
 
-## The rules that protect users
-
-The agent guide (`AGENTS.md`) lists them; in short:
-
-- Never hand-edit a generated file (the agent guide lists them): change its source (`page/`, or the backend for an
-  RPC or the Build workflow), run `node tools/bundle/bundle.mjs` and commit the files it rebuilt with your sources.
-- The engine (`engine/`): the server is changed in its `src/` modules, never in
-  `dist/server.js` (rebuild it with `node tools/engine/bundle.mjs`); its other files (`scripts/`, `skills/`, `docs/`)
-  are edited in place. Then `python tools/engine/bump.py "<files>: what changed and why"` records the change: it raises
-  the engine's version (`version` in `engine/package.json`), adds the line under its heading in `engine/CHANGES.md`,
-  rebuilds the bundle and writes a fresh manifest.
-- `python tools/check.py scan` must say `safe` (`.agents/skills/hermretro-dev-testing/references/install-scanner.md` lists what trips it).
-- Everything works the same on Linux and macOS; differences go in `backend/system/host.py`. Windows is not supported.
-- Tests never touch the real Hermes home and never run hardware tools.
-
-## Pull requests
-
-- One concern per pull request, against `dev`. The title is `type(scope): what it does` (`feat`, `fix`, `docs`,
-  `chore`, `test`, `ci`; the scope optional): it becomes the squash commit and the release-note line.
-- Fill in the template: what changed and why, and how you verified it (on which systems).
-- CI must be green (**All checks pass**). The maintainer reviews and merges; first-time contributors' workflow
-  runs wait for approval. A review holds the change to `tools/review/rules.md` (`tools/review/README.md` says
-  how a review runs).
-- If your pull request conflicts in `desktop/plugin.js`, merge `origin/dev`, run `node tools/bundle/bundle.mjs` and commit
-  the files it rebuilt.
-
-## More
-
-The development skills in `.agents/skills/` (AGENTS.md lists them) hold how each kind of work is done, with their
-reference pages: architecture, the page, testing, debugging, backgrounds, skins. Security problems: see `.github/SECURITY.md`,
-never a public issue. Everyone here follows `.github/CODE_OF_CONDUCT.md`.
+Security problems: see `.github/SECURITY.md`, never a public issue. Everyone here follows
+`.github/CODE_OF_CONDUCT.md`.

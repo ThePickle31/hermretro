@@ -46,6 +46,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ inputs.ref }}
+          fetch-depth: ${{ inputs.finished && 2 || 1 }}  # the base, for .github/actions/finished
       - if: inputs.finished
         uses: ./.github/actions/finished
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
