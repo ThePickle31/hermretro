@@ -30,7 +30,7 @@ within the tile budget. Returns the result's graphics analysis. The same picture
 - **Use it:** on a painted or generated picture for a title screen, an ending or a story still, then
   `chromatic_asset_import` the output with `background.autoColor: true` and set it on the scene. `sourcePath` is a
   PNG, JPEG or WebP file in the game or anywhere on this machine, at most 4096 pixels a side; one outside the
-  game, or not a PNG, is kept in the game as `<outputPath without .png>.source.png`. Default 160 × 144 and 7
+  game, not a PNG, or not named `.png`, is kept in the game as `<outputPath without .png>.source.png`. Default 160 × 144 and 7
   palettes, which leaves the scene's eighth to text; `width` and `height` in multiples of 8 for a wider scene.
   `mergedTiles` above 0 means detail was lost to the tile budget: ask for a smaller size or a plainer picture.
   Flat areas of colour come out cleaner than smooth gradients. Look at the output before importing it, and reduce

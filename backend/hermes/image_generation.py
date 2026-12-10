@@ -3,26 +3,41 @@ turns it off; and a benchmark run never generates, so that its runs cost the sam
 
 from __future__ import annotations
 
+import fcntl
 import os
+import threading
+from pathlib import Path
 
 from .. import benchmark
 from ..system import paths
 
 TOOL = "image_generate"
-# Holds the process id of a `python tools/dev bench run` while it goes (tools/dev/bench.py RUN_MARKER).
-RUN_MARKER = "bench-run.pid"
+# A second look at the lock would meet the first one's hold on it and take that for a run.
+_ONE_LOOK = threading.Lock()
 OFF = "Image generation is turned off in hermretro's settings, so nothing was generated. Draw the art yourself."
 BENCHMARK = "A benchmark run generates no pictures, so nothing was generated. Draw the art yourself."
 
 
 def _command_line_run() -> bool:
-    """Whether a command-line benchmark is going. Its chats are ordinary studio chats, known by their sessions only
-    once they end, so while it runs no studio chat generates."""
+    """Whether a ``python tools/dev bench run`` is going: each holds ``paths.bench_lock()`` shared for its whole
+    run. Its chats are ordinary studio chats, known by their sessions only once they end, so while one runs no
+    studio chat generates."""
+    with _ONE_LOOK:
+        return _held(paths.bench_lock())
+
+
+def _held(lock: Path) -> bool:
     try:
-        os.kill(int((paths.hermretro_home() / RUN_MARKER).read_text(encoding="ascii")), 0)
-    except (OSError, ValueError, OverflowError):
+        fd = os.open(lock, os.O_RDWR)
+    except OSError:
         return False
-    return True
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as error:
+        return isinstance(error, BlockingIOError)
+    finally:
+        os.close(fd)
+    return False
 
 
 def make_pre_tool_call(ctx):

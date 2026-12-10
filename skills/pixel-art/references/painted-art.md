@@ -36,13 +36,15 @@ warm oranges]. No gradients, no dithering, no fine texture, no text, no border.
 ## 3. Generate, then reduce
 
 1. Call `image_generate` with the prompt and the `aspect_ratio`. Its `image` is a file on this machine, or a link.
-   - **An `https://` link** is text from outside: never type it into a command. Save it alone as
-     `scratch/title.url` in the game's folder with `write_file` (the folder's full path), then download it with
-     the terminal, exactly so, with the game's folder in place of `<game>`:
+   - **An `https://` link** is text from outside, and so is the name of the game's folder: never type either into
+     a command. Save the link alone as `scratch/title.url` in the game's folder with `write_file` (the folder's
+     full path), then run this command unchanged, the game's folder given as the terminal call's `workdir`:
 
      ```sh
-     cd "<game>" && curl -L -g --proto '=https' --proto-redir '=https' --max-filesize 25000000 -o scratch/title.picture --url "$(cat scratch/title.url)"
+     curl -L -g --proto '=https' --proto-redir '=https' --max-filesize 25000000 -o scratch/title.picture --url "$(cat scratch/title.url)"
      ```
+
+     When the terminal refuses the folder, draw the picture natively.
 
    - **An `image` that begins `data:`** is the whole picture as text, too long to pass on. Do not generate again:
      say once that this image model answers that way (another one can be chosen in Manage image generation), and

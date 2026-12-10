@@ -1,4 +1,3 @@
-import os
 import subprocess
 import sys
 import unittest
@@ -8,6 +7,14 @@ from backend import benchmark
 from backend.hermes import image_generation
 from backend.system import paths
 from tests.support import isolated_home, registered_hook
+
+
+HOLD = """
+import fcntl, os, sys, time
+fcntl.flock(os.open(sys.argv[1], os.O_RDWR), fcntl.LOCK_SH)
+print("held", flush=True)
+time.sleep(60)
+"""
 
 
 class _Ctx:
@@ -38,18 +45,19 @@ class ImageGenerationInTheStudio(unittest.TestCase):
             self.assertIsNone(self.ask(chat="chat"))
 
     def test_nothing_generates_while_a_command_line_benchmark_runs(self):
-        marker = paths.hermretro_home() / image_generation.RUN_MARKER
-        marker.parent.mkdir(parents=True, exist_ok=True)
-        ended = subprocess.Popen([sys.executable, "-c", "pass"])
-        ended.wait()
-        for text, answer in (
-            (str(os.getpid()), {"action": "block", "message": image_generation.BENCHMARK}),
-            (str(ended.pid), None),
-            ("not a process", None),
-            ("9" * 40, None),
-        ):
-            with self.subTest(text):
-                marker.write_text(text, encoding="ascii")
-                self.assertEqual(self.ask(), answer)
-        marker.unlink()
+        lock = paths.bench_lock()
+        lock.parent.mkdir(parents=True)
+        lock.touch()
+        self.assertIsNone(self.ask())
+        runs = [subprocess.Popen([sys.executable, "-c", HOLD, lock], stdout=subprocess.PIPE) for _ in range(2)]
+        for run in runs:
+            self.addCleanup(run.stdout.close)
+            self.addCleanup(run.kill)
+            run.stdout.readline()
+        self.assertEqual(self.ask(), {"action": "block", "message": image_generation.BENCHMARK})
+        runs[0].kill()
+        runs[0].wait()
+        self.assertEqual(self.ask(), {"action": "block", "message": image_generation.BENCHMARK})
+        runs[1].kill()
+        runs[1].wait()
         self.assertIsNone(self.ask())

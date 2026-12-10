@@ -363,8 +363,9 @@ Run Bolt and Starling on each release candidate: `python tools/dev bench run bol
 the candidate, then `python tools/dev bench compare --against <folder>`, naming the last release's Bolt and Starling
 run (without `--against`, the newest earlier run of exactly those two), and read the session of any game it calls
 clearly worse, and of any it could not judge, before releasing. While `bench run` goes, no studio chat generates a
-picture (`<hermretro home>/bench-run.pid` holds its process id, read by `backend/hermes/image_generation.py`): a
-picture's cost would differ from one run to the next.
+picture: a picture's cost would differ from one run to the next. Each run holds a lock on
+`<hermretro home>/bench-run.lock` (`paths.bench_lock`), which `backend/hermes/image_generation.py` finds held; a
+gateway started with `HERMRETRO_HOME` needs the same value in the command's environment.
 
 ## Where tests live
 
