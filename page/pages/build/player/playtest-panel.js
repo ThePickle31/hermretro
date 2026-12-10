@@ -8,7 +8,7 @@ const KEYS = [
   ['Z', 'A'],
   ['X', 'B'],
   ['Enter', 'Start'],
-  ['Shift', 'Select']
+  ['P', 'Select']
 ]
 
 export function KeyHints({ className = 'cs-ip-keys' }) {

@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 ea79185488e1ef3de3c279daee2795acfdf98743648248dcf305b65f3cb0bca1
- * body: sha256 4930d0ac9a2214eb56405a9e5bfc67d38532449df73403e603457fc2930abca2
+ * sources: sha256 da621cf2b9572237d51aaa4ccb097ccf1f8dce2b132c4a4408c4eada747ee99a
+ * body: sha256 bd7171ae84eac979417a35b9dc6ea60497a3abb9bd2c2165359fc5ddebc47e17
  */
 var pw=Object.defineProperty;var o=(e,t)=>pw(e,"name",{value:t,configurable:!0});import{atom as ye,Button as q,Codicon as z,CopyButton as Ei,Dialog as St,DialogContent as Kt,DialogFooter as Nt,DialogHeader as ct,DialogTitle as dt,host as D,Input as Si,ListRow as tu,MessageTextContent as hs,
 PALETTE_AREA as nu,randomUuid as Gr,ROUTES_AREA as ru,SandboxedFrame as ou,ScrollArea as su,SegmentedControl as iu,SIDEBAR_NAV_AREA as au,Tip as pt,useQuery as Ae,useQueryClient as Te,useTheme as lu,useValue as re}from"@hermes/plugin-sdk";
@@ -1111,7 +1111,7 @@ l.key==="Escape"&&!l.nativeEvent.isComposing&&i()},"onKeyDown"),placeholder:"Wha
 ia-label":"Marked in the game",className:e==="side"?"cs-ip-panel":"cs-ip-panel tabs",children:[a("div",{className:"cs-ip-sh",children:a("span",{children:t.marks.length?`Marked ${t.marks.length}`:"Anno\
 tate"})}),t.marks.length?a("ol",{className:"cs-ip-marks",children:t.marks.map(n=>a(pv,{mark:n,note:t.notes[n.id],onColor:t.setColor,onNote:t.setNote,onRemove:t.remove,onCancel:t.cancel},n.id))}):a("p",
 {className:"cs-ip-note",children:`The game is frozen. Click a sprite or a tile to mark it; each one gets a number and a note for ${ne}. Change its colours here to try them on the frozen frame.`})]})}o(
-Vh,"AnnotatePanel");var uv=[["← ↑ ↓ →","move"],["Z","A"],["X","B"],["Enter","Start"],["Shift","Select"]];function Ra({className:e="cs-ip-keys"}){return a("div",{className:e,children:uv.map(([t,n])=>m("span",{children:[
+Vh,"AnnotatePanel");var uv=[["← ↑ ↓ →","move"],["Z","A"],["X","B"],["Enter","Start"],["P","Select"]];function Ra({className:e="cs-ip-keys"}){return a("div",{className:e,children:uv.map(([t,n])=>m("span",{children:[
 a("kbd",{children:t}),` ${n}`]},n))})}o(Ra,"KeyHints");var mv={untested:`${ne} didn’t test this`,review:"Needs your review",failed:`Failed in ${ne}’s test`,reported:`Reported · ${ne} is on it`};function fv({
 item:e,build:t,asking:n,onToggle:r,onWorked:s,onWrong:i}){let l=e.state==="fixed"?`Fixed in #${t} · check it again`:mv[e.state];return m("li",{className:"cs-ip-check","data-state":e.state,children:[m(
 "label",{children:[a("input",{checked:e.state==="done",disabled:e.state==="reported",onChange:o(c=>r(e,c.target.checked),"onChange"),type:"checkbox"}),m("span",{children:[a("span",{className:"cs-ip-ch\
@@ -1895,12 +1895,12 @@ iv",{className:"cs-b-pm-row",children:[a("span",{className:"cs-grow"}),a("button
 c)+1);return m("div",{className:"cs-b-pm-review",children:[a("b",{children:wn[c]}),a("span",{className:"cs-grow"}),d.length?a("button",{className:"cs-b-pm-btn quiet",disabled:!t,onClick:o(()=>l(!0),"o\
 nClick"),type:"button",children:"Skip the rest"}):null,n?a("button",{className:"cs-b-pm-btn go",onClick:s,type:"button",children:n===1?"Send 1 note":`Send ${n} notes`}):a("button",{className:"cs-b-pm-\
 btn go",disabled:!t,onClick:o(()=>r(!1),"onClick"),type:"button",children:"Approve"}),i?a(i2,{onCancel:o(()=>l(!1),"onCancel"),onSkip:o(()=>{l(!1),r(!0)},"onSkip"),rest:d,stage:c}):null]})}o(cx,"Revie\
-wBar");var a2={"D-pad":["←","↑","↓","→"],Up:["↑","W"],Down:["↓","S"],Left:["←","A"],Right:["→","D"],A:["Z"],B:["X"],Start:["Enter"],Select:["Shift"]},dx=o(e=>e.map(t=>a("kbd",{children:t},t)),
-"keys");function l2({controls:e}){return m("table",{className:"cs-b-pm-ctl",children:[a("thead",{children:m("tr",{children:[a("th",{}),a("th",{children:"Keyboard"}),a("th",{children:"Chromatic"})]})}),
-m("tbody",{children:[...e.map((t,n)=>m("tr",{children:[a("td",{children:t.action}),a("td",{children:dx(a2[t.button]??[])}),a("td",{children:dx([t.button])})]},n)),m("tr",{children:[a("td",{children:"M\
-ouse"}),a("td",{className:"wide",colSpan:2,children:"Click the buttons on the emulator’s Chromatic"})]},"mouse")]})]})}o(l2,"Controls");var px=o((e,t)=>m("div",{className:"cs-b-pm-part",children:[a(
-"span",{className:"cs-b-pm-eyebrow",children:e}),t]},e),"part");function ux({brief:e}){return m("div",{className:"cs-b-pm-card cs-b-pm-brief",children:[a("span",{className:"cs-b-pm-eyebrow",children:"\
-Brief"}),a("h3",{children:e.title}),a("p",{children:e.summary}),px("How it plays",a("ul",{children:e.plays.map((t,n)=>a("li",{children:t},n))})),e.controls.length?px("Controls",a(l2,{controls:e.controls})):
+wBar");var a2={"D-pad":["←","↑","↓","→"],Up:["↑","W"],Down:["↓","S"],Left:["←","A"],Right:["→","D"],A:["Z"],B:["X"],Start:["Enter"],Select:["P"]},dx=o(e=>e.map(t=>a("kbd",{children:t},t)),"ke\
+ys");function l2({controls:e}){return m("table",{className:"cs-b-pm-ctl",children:[a("thead",{children:m("tr",{children:[a("th",{}),a("th",{children:"Keyboard"}),a("th",{children:"Chromatic"})]})}),m(
+"tbody",{children:[...e.map((t,n)=>m("tr",{children:[a("td",{children:t.action}),a("td",{children:dx(a2[t.button]??[])}),a("td",{children:dx([t.button])})]},n)),m("tr",{children:[a("td",{children:"Mou\
+se"}),a("td",{className:"wide",colSpan:2,children:"Click the buttons on the emulator’s Chromatic"})]},"mouse")]})]})}o(l2,"Controls");var px=o((e,t)=>m("div",{className:"cs-b-pm-part",children:[a("s\
+pan",{className:"cs-b-pm-eyebrow",children:e}),t]},e),"part");function ux({brief:e}){return m("div",{className:"cs-b-pm-card cs-b-pm-brief",children:[a("span",{className:"cs-b-pm-eyebrow",children:"Br\
+ief"}),a("h3",{children:e.title}),a("p",{children:e.summary}),px("How it plays",a("ul",{children:e.plays.map((t,n)=>a("li",{children:t},n))})),e.controls.length?px("Controls",a(l2,{controls:e.controls})):
 null,e.details.length?a("dl",{className:"cs-b-pm-rows",children:e.details.flatMap((t,n)=>[a("dt",{children:t.name},`n${n}`),a("dd",{children:t.text},`t${n}`)])}):null]})}o(ux,"BriefCard");var c2="ABCDEFGHIJKL";function d2({stage:e,option:t}){return e==="cover"?a(Nn,{disabled:!0,image:{cover:t.image,thumb:t.image},label:t.name,title:t.name}):a("img",{alt:t.name,src:t.image})}o(d2,"Pictu\
 re");function mx({stage:e,options:t,pick:n,onPick:r}){let s=!!r;return m("div",{className:"cs-b-pm-card",children:[a("span",{className:"cs-b-pm-eyebrow",children:wn[e]}),a("div",{className:`cs-b-pm-sh\
 ots n${Math.min(t.length,3)}`,children:t.map((i,l)=>m(s?"button":"div",{"aria-pressed":s?n===l:void 0,className:`cs-b-pm-shot${s&&n===l?" pick":""}`,onClick:s?()=>r(l):void 0,type:s?"button":void 0,children:[
