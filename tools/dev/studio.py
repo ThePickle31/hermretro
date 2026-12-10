@@ -484,8 +484,9 @@ def clear_state() -> None:
 
 
 def reload() -> None:
-    for profile in ("default", hermes.STUDIO):
-        hermes.reload(HOME, profile)
+    hermes.reload(HOME, "default")
+    if PROFILE.is_dir():  # none before Setup has run (the first-run state)
+        hermes.reload(HOME, hermes.STUDIO)
     call("reload")
 
 

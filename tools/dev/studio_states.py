@@ -241,7 +241,7 @@ def begin(found: dict[str, dict], state: dict, desktop: Path) -> None:
         return
     if not current(found, parent):
         make(found, parent, desktop)
-    restore(MADE / f"{parent}.tar.gz", desktop, state=state)
+    reopen(parent, desktop, state)
 
 
 def hold(found: dict[str, dict], name: str, desktop: Path) -> None:
@@ -252,8 +252,13 @@ def hold(found: dict[str, dict], name: str, desktop: Path) -> None:
     if not current(found, name):
         make(found, name, desktop)
         return
-    restore(MADE / f"{name}.tar.gz", desktop)
+    reopen(name, desktop)
     held = name
+
+
+def reopen(name: str, desktop: Path, state: dict | None = None) -> None:
+    """The saved state ``name`` restored, for ``state`` (one that starts from it) with its changes to the home."""
+    restore(MADE / f"{name}.tar.gz", desktop, state=state)
     if recorded(name).get("backend") != studio_sync.stamp(studio_sync.BACKEND, desktop):
         print(f"the backend or Hermes changed since {name} was made; it stays as made until `studio seed`")
 

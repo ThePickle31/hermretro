@@ -226,6 +226,25 @@ class UpTest(unittest.TestCase):
         self.assertEqual(self.did, ["reload"])
 
 
+class ReloadTest(unittest.TestCase):
+    def test_a_backend_reload_asks_the_profiles_that_are_there_then_the_page(self):
+        home = isolated_home(self).base / "hermes"
+        did = []
+        for name, value in (
+            ("HOME", home),
+            ("PROFILE", home / "profiles" / "hermretro"),
+            ("call", lambda verb: did.append(f"page {verb}")),
+        ):
+            self.enterContext(mock.patch.object(studio, name, value))
+        self.enterContext(mock.patch.object(studio.hermes, "reload", lambda root, profile: did.append(profile)))
+        studio.reload()
+        self.assertEqual(did, ["default", "page reload"], "before Setup has run there is no studio profile")
+        (home / "profiles" / "hermretro").mkdir(parents=True)
+        del did[:]
+        studio.reload()
+        self.assertEqual(did, ["default", "hermretro", "page reload"])
+
+
 class AnswersTest(unittest.TestCase):
     def answer(self, outcome):
         with mock.patch.object(studio.urllib.request, "urlopen", side_effect=outcome):

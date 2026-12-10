@@ -92,13 +92,14 @@ async function settled() {
 
 await openStudio()
 
-/** The first visible element `target` names: a CSS selector, a button or link's name, or text on the page. */
+/** The first visible element `target` names: a CSS selector, a button or link's name, or text on the page. What
+ * reads as a selector and matches nothing (`cover.png`) is looked for as text. */
 async function find(target) {
   const candidates = /^[.#[]|^[a-z]+[.#[:]/.test(target)
-    ? [page.locator(target)]
+    ? [page.locator(target), page.getByText(target, { exact: true }), page.getByText(target)]
     : [page.getByRole('button', { name: target, exact: true }), page.getByRole('link', { name: target, exact: true }), page.getByRole('tab', { name: target, exact: true }), page.getByText(target, { exact: true }), page.getByRole('button', { name: target }), page.getByText(target)]
   for (const locator of candidates) {
-    const count = await locator.count()
+    const count = await locator.count().catch(() => 0) // text that is no selector at all (`a:b`)
     for (let index = 0; index < count; index += 1) if (await locator.nth(index).isVisible()) return locator.nth(index)
   }
   throw new Error(`nothing visible matches ${JSON.stringify(target)}`)

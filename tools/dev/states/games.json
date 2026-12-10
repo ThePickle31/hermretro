@@ -1,6 +1,6 @@
 {
   "shows": "the Games page with four games, one of them never built",
-  "from": "builds",
+  "from": "first-build",
   "saved": true,
   "steps": [
     "go games",

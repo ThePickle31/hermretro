@@ -355,6 +355,11 @@ class StatesTest(unittest.TestCase):
         self.backend = "another backend"
         self.assertEqual(self.run_(studio_states.scenario, "one"), ["restore states/one.tar.gz"])
         self.assertIn("since one was made; it stays as made until `studio seed`", self.said.getvalue())
+        self.state("emptied", steps=["wait Welcome"], remove=["profiles/hermretro"], **{"from": "two"})
+        self.run_(studio_states.scenario, "two")
+        self.backend = "a third backend"
+        self.run_(studio_states.scenario, "emptied")
+        self.assertIn("since two was made; it stays as made until `studio seed`", self.said.getvalue())
 
     def test_a_make_that_fails_leaves_nothing_taken_for_the_state(self):
         self.run_(studio_states.scenario, "one")
