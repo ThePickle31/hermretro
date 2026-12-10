@@ -105,6 +105,12 @@ class PluginSetting(unittest.TestCase):
             (status["flag_benchmark"], status["flags"], status["env_flags"]), (False, ["benchmark"], ["benchmark"])
         )
 
+    def test_a_saved_flag_is_not_named_as_the_environments(self):
+        self.enterContext(mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": ""}))
+        self.set({"key": "flag_benchmark", "value": True})
+        status = setup_rpcs.rpc_status(self.ctx)({"sync": False})
+        self.assertEqual((status["flag_benchmark"], status["flags"], status["env_flags"]), (True, ["benchmark"], []))
+
     def test_any_other_failed_write_is_an_answer(self):
         broken = Context(refusal=OSError("config.yaml does not read"))
         with self.assertLogs(level="ERROR"):
