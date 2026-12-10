@@ -30,7 +30,7 @@ function catalog(context, answers) {
       throw answer
     }
 
-    return answer
+    return typeof answer === 'function' ? answer() : answer
   }), staleTime: 0 }
   const read = async () => options.select(await client.fetchQuery(options))
 
@@ -97,15 +97,24 @@ test('a read asked before the five seconds are over is not the second answer', a
   assert.equal(again(), false)
 })
 
-test('a provider that lists only some of its models keeps the total it reported', async context => {
-  const some = models => ({ providers: [codex(models, { total_models: 19 })] })
-  const { read, confirmed } = catalog(context, [some(['a', 'b', 'c']), some(['a', 'b', 'c']), some(['a', 'b', 'd'])])
+test('the five seconds start when the first answer arrives', async context => {
+  const short = { providers: [codex(SHORT)] }
+  const { read, later, confirmed, again } = catalog(context, [full, full, () => { later(); return short }, short, short])
 
   await confirmed()
-  const held = (await read()).providers[0]
+  await read()
+  assert.deepEqual((await read()).providers[0].models, FULL)
+  assert.equal(again(), 5_000)
+  later()
+  assert.deepEqual((await read()).providers[0].models, SHORT)
+})
 
-  assert.deepEqual(held.models, ['a', 'b', 'c', 'd'])
-  assert.equal(held.total_models, 19)
+test('a provider that lists only some of its models is passed on as it came', async context => {
+  const some = models => ({ providers: [codex(models, { total_models: 3 })] })
+  const { read, confirmed } = catalog(context, [full, full, some(['gpt-6.2-sol', 'gpt-6.1-sol'])])
+
+  await confirmed()
+  assert.deepEqual((await read()).providers[0], some(['gpt-6.2-sol', 'gpt-6.1-sol']).providers[0])
 })
 
 test('an answer from another gateway keeps nothing and starts over', async context => {

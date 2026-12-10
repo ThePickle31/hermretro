@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 a9a007325cfc7f2bf0661de41cf007eb9b8f40d5e58702aac71bea6cd9fb7678
- * body: sha256 0c66a65d7808027440b5ae8b0c39c94f48ee9db0b4709015c9f2bcaac2abe58d
+ * sources: sha256 056bea5416ced71c603da96ddde729f22c2848699838c87df26b59d439f369b8
+ * body: sha256 fe3a1a74c83d560ced02f6a28761aa855ea3528f5ab0c8735b747b8c5129dfa0
  */
 var Ky=Object.defineProperty;var o=(e,t)=>Ky(e,"name",{value:t,configurable:!0});import{atom as Ae,Button as G,Codicon as q,CopyButton as fi,Dialog as kt,DialogContent as Et,DialogFooter as Kt,DialogHeader as ct,DialogTitle as dt,host as O,Input as mi,ListRow as qu,MessageTextContent as is,
 PALETTE_AREA as zu,randomUuid as Pr,ROUTES_AREA as Fu,SandboxedFrame as Wu,ScrollArea as ju,SegmentedControl as Lu,SIDEBAR_NAV_AREA as Hu,Tip as ut,useQuery as ye,useQueryClient as Me,useTheme as Yu,useValue as te}from"@hermes/plugin-sdk";
@@ -915,11 +915,11 @@ aba-token-plan","alibaba-token-plan-cn","dashscope-cn","dashscope-coding-cn","da
 mmandcode-claude"],deepinfra:["deep-infra","deepinfra","deepinfra-ai"],meta:["meta","meta-ai","model-api","msl","muse","muse-spark"],nebius:["nebius","nebius-tf","nebius-token-factory","nebius-tokenfa\
 ctory","token-factory","tokenfactory"],ramp:["ramp","ramp-router","router","router.com"],upstage:["solar","upstage"]},Lw=new Map(Object.entries(jw).flatMap(([e,t])=>t.map(n=>[n,e]))),Mo=o(e=>Ww[Lw.get(
 String(e??"").toLowerCase())]??null,"providerLogo");function Ot({slug:e,letters:t,className:n}){let r=Mo(e),s=Yu().renderedMode==="dark";return r?a("span",{"aria-hidden":!0,className:`${n} cs-b-logo${r.plate===(s?"dark":"light")?" plate":""}`,"data-bra\
-nd":r.name,children:a("img",{alt:"",draggable:!1,src:s?r.dark:r.light})}):a("span",{"aria-hidden":!0,className:n,children:t})}o(Ot,"ProviderMark");var Dm=o(e=>Array.isArray(e?.models)?e.models:[],"listed");function Hw(e,t){let n=Dm(e),r=Dm(t);if(n.every(i=>r.includes(i)))return t;let s=[...n,...r.filter(i=>!n.includes(i))];return{...t,models:s,capabilities:{
-...e.capabilities,...t.capabilities},total_models:Math.max(t.total_models??0,s.length)}}o(Hw,"keepListed");function Yw(e,t){return Array.isArray(e?.providers)&&Array.isArray(t?.providers)?{...t,providers:t.
-providers.map(n=>Hw(e.providers.find(r=>r.slug===n.slug),n))}:t}o(Yw,"keepModels");function Ks(e,t,n,r){return{queryKey:t,queryFn:o(async()=>{let s=n(),i=Date.now(),l=e.getQueryData(t),c=l?.source===s?
-l:null,d=await r();return c?.since!=null&&i-c.since>=5e3?{answer:d,source:s,since:null}:{answer:Yw(c?.answer,d),source:s,since:c?.since??i}},"queryFn"),refetchInterval:o(s=>s.state.status==="success"&&
-s.state.data.since!==null?5e3:!1,"refetchInterval"),select:o(s=>s.answer,"select")}}o(Ks,"catalogRead");var Vw=o(()=>ot()?.route?.connectionId??xo(),"answering");function Hr(e,t=!0,n={}){let r=te(O.state.gateway);return ye({...Ks(Me(),[L,"models",e??"profile"],Vw,()=>qe("model.options",e?{session_id:e}:
+nd":r.name,children:a("img",{alt:"",draggable:!1,src:s?r.dark:r.light})}):a("span",{"aria-hidden":!0,className:n,children:t})}o(Ot,"ProviderMark");var Dm=o(e=>Array.isArray(e?.models)?e.models:[],"listed");function Hw(e,t){let n=Dm(e),r=Dm(t);if(t.total_models>r.length||n.every(i=>r.includes(i)))return t;let s=[...n,...r.filter(i=>!n.includes(i))];
+return{...t,models:s,capabilities:{...e.capabilities,...t.capabilities},total_models:s.length}}o(Hw,"keepListed");function Yw(e,t){return Array.isArray(e?.providers)&&Array.isArray(t?.providers)?{...t,
+providers:t.providers.map(n=>Hw(e.providers.find(r=>r.slug===n.slug),n))}:t}o(Yw,"keepModels");function Ks(e,t,n,r){return{queryKey:t,queryFn:o(async()=>{let s=n(),i=Date.now(),l=e.getQueryData(t),c=l?.
+source===s?l:null,d=await r();return c?.since!=null&&i-c.since>=5e3?{answer:d,source:s,since:null}:{answer:Yw(c?.answer,d),source:s,since:c?.since??Date.now()}},"queryFn"),refetchInterval:o(s=>s.state.
+status==="success"&&s.state.data.since!==null?5e3:!1,"refetchInterval"),select:o(s=>s.answer,"select")}}o(Ks,"catalogRead");var Vw=o(()=>ot()?.route?.connectionId??xo(),"answering");function Hr(e,t=!0,n={}){let r=te(O.state.gateway);return ye({...Ks(Me(),[L,"models",e??"profile"],Vw,()=>qe("model.options",e?{session_id:e}:
 {},3e4)),enabled:t&&r==="open",staleTime:5*6e4,refetchOnWindowFocus:!1,retry:1,...n})}o(Hr,"useModelOptions");var Qw=[[/^(gpt|o\d|codex|chatgpt)/,"openai-api"],[/^claude/,"anthropic"],[/^gemini/,"gemini"],[/^grok/,"xai"],[/^qwen/,"qwen-oauth"],[/^deepseek/,"deepseek"],[/^kimi/,"kimi-coding"],[/^glm/,"zai"],[/^minimax/,
 "minimax"],[/^llama/,"meta"]];function Xw(e,t,n){let r=String(e??"").trim();if(!r)return null;if(t?.provider&&r===t.model)return t.provider;let s=(n??[]).filter(l=>l?.authenticated!==!1&&Array.isArray(
 l?.models)&&l.models.includes(r));if(s.length===1)return s[0].slug??null;let i=r.split("/").pop().toLowerCase();return Qw.find(([l])=>l.test(i))?.[1]??null}o(Xw,"helperProvider");var Zw=o(()=>null,"NO\

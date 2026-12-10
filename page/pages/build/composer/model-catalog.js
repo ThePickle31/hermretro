@@ -6,13 +6,13 @@ function keepListed(before, row) {
   const had = listed(before)
   const now = listed(row)
 
-  if (had.every(model => now.includes(model))) {
+  if (row.total_models > now.length || had.every(model => now.includes(model))) {
     return row
   }
 
   const models = [...had, ...now.filter(model => !had.includes(model))]
 
-  return { ...row, models, capabilities: { ...before.capabilities, ...row.capabilities }, total_models: Math.max(row.total_models ?? 0, models.length) }
+  return { ...row, models, capabilities: { ...before.capabilities, ...row.capabilities }, total_models: models.length }
 }
 
 function keepModels(last, answer) {
@@ -33,7 +33,7 @@ export function catalogRead(client, queryKey, from, read) {
 
       return held?.since != null && asked - held.since >= AGAIN_MS
         ? { answer, source, since: null }
-        : { answer: keepModels(held?.answer, answer), source, since: held?.since ?? asked }
+        : { answer: keepModels(held?.answer, answer), source, since: held?.since ?? Date.now() }
     },
     refetchInterval: query => (query.state.status === 'success' && query.state.data.since !== null ? AGAIN_MS : false),
     select: data => data.answer

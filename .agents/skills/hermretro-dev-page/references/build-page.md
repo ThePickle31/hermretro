@@ -380,7 +380,8 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   older than an hour without the models only a fresh read of the account may list (GPT-6.2, Astra) and reads the
   account again behind that answer. So each answer is asked again once, five seconds later, and until that second
   answer a provider keeps the models its last answer listed; a read asked sooner is not the second answer, an
-  answer from another gateway keeps nothing, and a failed read is not asked again.
+  answer from another gateway keeps nothing, a provider that lists only some of its models (`total_models` over
+  the list's length) is passed on as it came, and a failed read is not asked again.
   A reply names its model when it differs from the message before.
 - **Smoothness:** text events are applied once per frame; turns are memoised (only the live one
   re-renders); 40 turns at a time with "Show earlier messages" keeping the reading position; the view
