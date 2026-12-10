@@ -29,7 +29,3 @@ class SkinsFolder(unittest.TestCase):
         answer = self.call({})
         self.assertFalse(answer["ok"])
         self.assertEqual(answer["code"], "UNAVAILABLE")
-
-
-if __name__ == "__main__":
-    unittest.main()

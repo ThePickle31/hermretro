@@ -126,6 +126,14 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
   const beside = Boolean(aside) && !showPanel
   const narrow = !beside && room.width > 0 && room.width < NARROW
   const complete = playtest.counts.complete
+  const chosenPanel = useRef(prefs.panel)
+
+  useEffect(() => {
+    if (chosenPanel.current !== prefs.panel) {
+      chosenPanel.current = prefs.panel
+      setPanelOpen(prefs.panel)
+    }
+  }, [prefs.panel])
 
   // Ticking the last check folds the panel; the game takes the room.
   useEffect(() => {

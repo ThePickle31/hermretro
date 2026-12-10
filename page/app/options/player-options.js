@@ -1,10 +1,9 @@
-import { host, jsx, jsxs, useContext, useQuery } from '#sdk'
+import { host, jsx, jsxs, useQuery } from '#sdk'
 import { scaleLabel, SCALES, usePlayerPrefs } from '#pages/index.js'
-import { callStudio, readGamesShelf } from '#app/backend.js'
+import { callStudio } from '#app/backend.js'
 import { useGameImage } from '#app/game-image.js'
 import { ID } from '#app/ids.js'
 import { RPC_PLAYER, RPC_SKINS_FOLDER } from '#app/rpc.js'
-import { PlayerRequestsAllowed } from '#app/player/query.js'
 import { pickRow } from './pick.js'
 
 const VIEWS = [{ id: 'screen', label: 'Screen' }, { id: 'device', label: 'Chromatic' }]
@@ -44,26 +43,16 @@ function SkinArt({ url, skin, screen }) {
   })
 }
 
-function latestGame(games) {
-  return (games ?? []).filter(game => game.imageVersion).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))[0] ?? null
-}
-
-export function usePlayerOptions({ ctx }) {
+export function usePlayerOptions({ ctx, studio }) {
   const [prefs, setPrefs] = usePlayerPrefs(ctx)
-  const allowed = useContext(PlayerRequestsAllowed)
   const player = useQuery({
-    queryKey: [ID, 'optionSkins'],
-    queryFn: () => callStudio(RPC_PLAYER, {}, 30_000),
-    enabled: allowed,
-    staleTime: 60_000
+    queryKey: [ID, 'optionSkins', studio.scope],
+    queryFn: query => studio.read(query, request => request(RPC_PLAYER, {})),
+    enabled: studio.ready,
+    staleTime: 0,
+    retry: false
   })
-  const shelf = useQuery({
-    queryKey: [ID, 'optionGames'],
-    queryFn: () => readGamesShelf(),
-    enabled: allowed,
-    staleTime: 60_000
-  })
-  const image = useGameImage(latestGame(shelf.data?.games), allowed)
+  const image = useGameImage(studio.games.find(game => game.imageVersion) ?? null, studio.ready)
   const skins = (player.data?.skins ?? []).map(skin => ({ id: skin.id, label: skin.name }))
   const skin = skins.some(item => item.id === prefs.finish) ? prefs.finish : (player.data?.skin ?? '')
 

@@ -115,8 +115,29 @@ function BackgroundSlot({ background, shown }) {
   return jsx('div', { 'aria-hidden': true, className: 'cs-bg', 'data-bg': background.id, hidden: !shown, ref })
 }
 
+const PREVIEW_WIDTH = 1230
+
 export function BackgroundPreview({ id }) {
-  return jsx('div', { className: 'cs-bg-preview', children: jsx(BackgroundSlot, { background: byId.get(id), shown: true }) })
+  const box = useRef(null)
+  const [scale, setScale] = useState(0)
+
+  useLayoutEffect(() => {
+    const element = box.current
+    const Observer = element.ownerDocument.defaultView.ResizeObserver
+    const measure = () => setScale(element.clientWidth / PREVIEW_WIDTH)
+    const watch = typeof Observer === 'function' ? new Observer(measure) : null
+
+    measure()
+    watch?.observe(element)
+
+    return () => watch?.disconnect()
+  }, [])
+
+  return jsx('div', {
+    className: 'cs-bg-frame',
+    ref: box,
+    children: jsx('div', { className: 'cs-bg-preview', style: { transform: `scale(${scale})` }, children: jsx(BackgroundSlot, { background: byId.get(id), shown: true }) })
+  })
 }
 
 export function BackgroundLayer({ ctx }) {

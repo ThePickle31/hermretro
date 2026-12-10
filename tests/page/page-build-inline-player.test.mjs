@@ -242,6 +242,24 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.equal(ip().querySelector('.cs-ip-screen').dataset.view, 'device')
     assert.equal(scenario.storage.inlinePlayer.view, 'device')
   })
+  const options = async change => {
+    await act(async () => { controls.node.querySelector('.cs-opt-gear').click() })
+    await act(async () => { controls.node.querySelector(`.cs-opt-box [aria-label="${change} Playtest panel"]`).click() })
+    await act(async () => { controls.node.querySelector('.cs-opt-box').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
+  }
+  const panelButton = () => ip().querySelector('.cs-ip-bar button[aria-label="Play-test panel"]')
+  await options('Next')
+  check('Playtest panel Closed in Settings folds the open player\'s panel', () => {
+    assert.equal(scenario.storage.inlinePlayer.panel, false)
+    assert.ok(!ip().querySelector('.cs-ip-panel'))
+    assert.equal(panelButton().getAttribute('aria-pressed'), 'false')
+  })
+  await options('Next')
+  check('Open in Settings opens it again', () => {
+    assert.equal(scenario.storage.inlinePlayer.panel, true)
+    assert.ok(ip().querySelector('.cs-ip-panel'))
+    assert.equal(panelButton().getAttribute('aria-pressed'), 'true')
+  })
   const sentKeys = []
   const visibility = []
   const frame = ip().querySelector('iframe').contentWindow

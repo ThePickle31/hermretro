@@ -254,7 +254,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   })
   const current = buildStatus.data?.game
   const { games, shelf, demo, gameList, catalogPick, seedPlay } = useGamesShelf({
-    enabled: actionsReady, showingGames: page === 'games', usingShelf: page === 'games' || page === 'build',
+    enabled: actionsReady, showingGames: page === 'games', usingShelf: page === 'games' || page === 'build' || optionsOpen,
     gamesProfile, metadataScope, readMetadata, selectedId: emu.id
   })
   useRemovedGames({
@@ -448,7 +448,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
             className: ['cs-pad', pad, !gated && optionsOpen ? 'cs-opt-open' : null].filter(Boolean).join(' '),
             children: [
               jsx(BackgroundLayer, { ctx }, 'background'),
-              !gated && optionsOpen ? jsx(OptionsMenu, { ctx, onClose: () => setOptionsOpen(false) }, 'options') : null,
+              !gated && optionsOpen ? jsx(OptionsMenu, { ctx, onClose: () => setOptionsOpen(false), studio: { games: gameList, read: readMetadata, ready: actionsReady, scope: metadataScope } }, 'options') : null,
               broken
                 ? jsxs(
                     'div',

@@ -32,7 +32,16 @@ export const OPTIONS_CSS = `
 .cs-opt-shell { left: -44.7059%; max-width: none; position: absolute; top: -5.20833%; width: 188.235%; }
 .cs-opt-screen { aspect-ratio: 10 / 9; image-rendering: pixelated; left: 18.3529%; object-fit: contain; position: absolute; top: 11.5278%; width: 62.1177%; }
 .cs-opt-device[data-skin^=transparent-] .cs-opt-screen { top: 10.75%; }
-.cs-opt-preview { box-shadow: 0 0 0 3px var(--ui-accent); height: 280px; justify-self: center; overflow: hidden; width: 444px; }
+.cs-opt-device[data-skin=supply-co] .cs-opt-shell { height: 135.02%; left: -66.3%; top: -16.37%; width: 230.55%; }
+.cs-opt-preview { aspect-ratio: 1230 / 776; box-shadow: 0 0 0 3px var(--ui-accent); justify-self: center; overflow: hidden; width: min(444px, 100%); }
 .cs-opt-preview.blank { background: var(--ui-bg-editor); }
-.cs-bg-preview { height: 776px; isolation: isolate; overflow: hidden; position: relative; transform: scale(.361); transform-origin: 0 0; width: 1230px; }
+.cs-bg-frame { height: 100%; overflow: hidden; width: 100%; }
+.cs-bg-preview { height: 776px; isolation: isolate; overflow: hidden; position: relative; transform-origin: 0 0; width: 1230px; }
+@container (max-width: 600px) {
+  .cs-opt-box { padding: 24px 16px; width: calc(100% - 24px); }
+  .cs-opt-box h2 { font-size: 30px; }
+  .cs-opt-body.aside { grid-template-columns: minmax(0, 1fr); }
+  .cs-opt-row { font-size: 15px; grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .cs-opt-row > span { gap: 8px; }
+}
 `

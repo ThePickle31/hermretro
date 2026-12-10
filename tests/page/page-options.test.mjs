@@ -7,7 +7,7 @@ const SKINS = [{ id: 'hermes-midnight', name: 'Nous Black', swatch: '#15171c' },
 await runScenario(async ({ act, dom, scenario, buildScenario, render, click, check, answered, settle }) => {
   buildScenario({ selected: 'new' })
   scenario.optionSkins = answered({ ok: true, url: 'http://127.0.0.1:9/t/demo/index.html', skins: SKINS, skin: 'hermes-midnight' })
-  scenario.optionGames = answered({ ok: true, games: [{ id: 'older', imageVersion: 'a'.repeat(24), updatedAt: 10 }, { id: 'newest', imageVersion: 'b'.repeat(24), updatedAt: 20 }, { id: 'plain', imageVersion: null, updatedAt: 30 }] })
+  scenario.games = answered({ ok: true, games: [{ id: 'plain', title: 'Plain', imageVersion: null }, { id: 'newest', title: 'Newest', imageVersion: 'b'.repeat(24) }, { id: 'older', title: 'Older', imageVersion: 'a'.repeat(24) }] })
   scenario.gameImage = key => answered({ ok: true, thumb: `data:image/png;base64,${key[3]}`, cover: false })
   scenario.storage.inlinePlayer = { view: 'screen', scale: 2, finish: '', panel: true }
   scenario.byMethod['plugin.hermretro.skins_folder'] = { ok: true, path: '/h/hermretro/skins' }
@@ -21,7 +21,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   const shownTab = () => doc.querySelector('.cs-opt-tabs [aria-selected="true"]')?.textContent ?? null
   const press = async name => {
     const event = new dom.window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })
-    await act(async () => { doc.body.dispatchEvent(event) })
+    await act(async () => { (doc.activeElement ?? doc.body).dispatchEvent(event) })
     return event.defaultPrevented
   }
   const gear = () => doc.querySelector('.cs-opt-gear')
@@ -46,7 +46,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.deepEqual(rows(), ['View: Screen', 'Skin: Nous Black', 'Scale: 2×', 'Playtest panel: Open', 'Your skins: Open folder'])
     assert.equal(current(), 'View')
     assert.match(doc.querySelector('.cs-opt-shell').src, /\/t\/demo\/codex-annotations\/chromatic-hermes-midnight\.webp$/)
-    assert.equal(doc.querySelector('.cs-opt-screen').src, 'data:image/png;base64,newest', 'the newest game with a picture is on its screen')
+    assert.equal(doc.querySelector('.cs-opt-screen').src, 'data:image/png;base64,newest', 'the first game with a picture, newest first, is on its screen')
     assert.deepEqual([...doc.querySelectorAll('.cs-opt-foot span')].map(hint => hint.textContent), ['↑↓Move', '←→Change', '↵Open', 'EscBack'])
   })
 
@@ -103,15 +103,31 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.equal(current(), 'View')
   })
 
-  const field = doc.createElement('input')
-  doc.body.appendChild(field)
-  const typed = new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })
-  await act(async () => { field.dispatchEvent(typed) })
-  check('keys typed in a text field stay there', () => {
-    assert.equal(typed.defaultPrevented, false)
+  const keyOn = async (target, init) => {
+    const event = new dom.window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
+    await act(async () => { target.dispatchEvent(event) })
+    return event.defaultPrevented
+  }
+  const folderAsks = () => scenario.calls.filter(([, method]) => method === 'plugin.hermretro.skins_folder').length
+  const asked = folderAsks()
+  for (let i = 0; i < 6; i++) await press('ArrowDown')
+  const next = menu().querySelector('[aria-label="Next View"]')
+  next.focus()
+  const enterOnButton = await keyOn(next, { key: 'Enter' })
+  const shiftArrow = await keyOn(menu(), { key: 'ArrowRight', shiftKey: true })
+  const outside = doc.createElement('button')
+  doc.body.appendChild(outside)
+  const enterOutside = await keyOn(outside, { key: 'Enter' })
+  outside.remove()
+  check('Enter on a focused button stays the button\'s, and Shift or focus outside leave keys alone', () => {
+    assert.equal(current(), 'Your skins')
+    assert.equal(enterOnButton, false)
+    assert.equal(shiftArrow, false)
+    assert.equal(enterOutside, false)
+    assert.equal(folderAsks(), asked, 'the skins folder was not asked for again')
     assert.equal(scenario.storage.inlinePlayer.view, 'device')
   })
-  field.remove()
+  menu().focus()
 
   assert.equal(await press('Escape'), true)
   check('Esc closes the menu and the page comes back', () => {
