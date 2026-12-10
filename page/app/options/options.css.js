@@ -20,11 +20,12 @@ export const OPTIONS_CSS = `
 .cs-opt-gap { height: 14px; }
 .cs-opt-list { max-height: calc(41px * 12); min-height: 41px; overflow-y: auto; overscroll-behavior: contain; position: relative; scroll-snap-type: y mandatory; }
 .cs-opt-list > .cs-opt-row { scroll-snap-align: start; }
-.cs-opt-row { align-items: center; cursor: pointer; display: grid; font: 700 19px/1 ${DISPLAY}; grid-template-columns: 26px minmax(0, 1fr) auto; min-height: 41px; padding: 0 6px; text-transform: uppercase; }
+.cs-opt-row { align-items: center; cursor: pointer; display: grid; font: 700 19px/1 ${DISPLAY}; grid-template-columns: 26px minmax(0, 1fr) minmax(0, max-content); height: 41px; padding: 0 6px; text-transform: uppercase; white-space: nowrap; }
 .cs-opt-row > i { color: transparent; font-style: normal; }
-.cs-opt-row > b { color: var(--ui-text-secondary); font-weight: 700; }
-.cs-opt-row > span { align-items: center; color: var(--ui-text-primary); display: inline-flex; gap: 14px; }
+.cs-opt-row > b { color: var(--ui-text-secondary); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.cs-opt-row > span { align-items: center; color: var(--ui-text-primary); display: inline-flex; gap: 14px; padding-left: 14px; }
 .cs-opt-row button { appearance: none; background: none; border: 0; color: var(--ui-text-quaternary, var(--ui-text-tertiary)); cursor: pointer; font: inherit; padding: 0; }
+.cs-opt-row > span.cs-opt-dim, .cs-opt-row > span.cs-opt-picked { display: block; overflow: hidden; text-overflow: ellipsis; }
 .cs-opt-row > span.cs-opt-dim { color: var(--ui-text-tertiary); }
 .cs-opt-row > span.cs-opt-picked { color: var(--ui-green); }
 .cs-opt-row.on { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); }
@@ -50,7 +51,7 @@ export const OPTIONS_CSS = `
   .cs-opt-box { padding: 24px 16px; width: calc(100% - 24px); }
   .cs-opt-box h2 { font-size: 30px; }
   .cs-opt-body.aside { grid-template-columns: minmax(0, 1fr); }
-  .cs-opt-row { font-size: 15px; grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .cs-opt-row { font-size: 15px; grid-template-columns: 20px minmax(0, 1fr) minmax(0, max-content); }
   .cs-opt-row > span { gap: 8px; }
 }
 `

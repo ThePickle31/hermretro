@@ -6,6 +6,7 @@ export function useModelScreen({ ctx, back }) {
     provider.models.map(model => ({
       id: `${provider.slug}:${model}`,
       label: modelTitle(model),
+      title: model,
       value: provider.name,
       picked: provider.slug === slug && model === pick.model,
       pick: () => {

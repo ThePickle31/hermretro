@@ -6,7 +6,12 @@ function Value({ row }) {
   }
 
   if (row.open) {
-    return jsxs('span', { children: [row.value, jsx('button', { 'aria-label': row.value, onClick: row.open, type: 'button', children: '▶︎' })] })
+    const open = event => {
+      event.stopPropagation()
+      row.open()
+    }
+
+    return jsxs('span', { children: [row.value, jsx('button', { 'aria-label': row.value, onClick: open, type: 'button', children: '▶︎' })] })
   }
 
   if (!row.change) {
@@ -30,7 +35,14 @@ export function OptionRows({ rows, at, onPoint }) {
   const list = useRef(null)
 
   useLayoutEffect(() => {
-    list.current?.querySelector('.on')?.scrollIntoView?.({ block: 'nearest' })
+    const shown = list.current
+    const row = shown?.querySelector('.on')
+
+    if (row && row.offsetTop < shown.scrollTop) {
+      shown.scrollTop = row.offsetTop
+    } else if (row && row.offsetTop + row.offsetHeight > shown.scrollTop + shown.clientHeight) {
+      shown.scrollTop = row.offsetTop + row.offsetHeight - shown.clientHeight
+    }
   }, [at])
 
   return jsx('div', {
@@ -42,8 +54,9 @@ export function OptionRows({ rows, at, onPoint }) {
       jsxs('div', {
         'aria-current': index === at || undefined,
         className: index === at ? 'cs-opt-row on' : 'cs-opt-row',
-        onClick: () => (row.pick ? row.pick() : onPoint(index)),
+        onClick: () => (row.pick ?? (row.screen ? row.open : null) ?? (() => onPoint(index)))(),
         role: 'listitem',
+        title: row.title,
         children: [jsx('i', { children: '▶︎' }), jsx('b', { children: row.label }), jsx(Value, { row })]
       }, row.id)
     ])

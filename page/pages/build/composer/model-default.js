@@ -1,9 +1,10 @@
 import { atom, useMemo, useValue } from '#sdk'
 import { hasFastMode, modelChoice } from '#pages/build/chat/model-pick.js'
+import { effortLevels, fixedEffort } from './model-names.js'
 import { useModelOptions } from './model-options.js'
 
 const KEY = 'buildModel'
-const SAVES = atom(0)
+const PICKED = atom({ saves: 0, unsaved: null })
 
 function saved(ctx) {
   try {
@@ -16,13 +17,21 @@ function saved(ctx) {
 }
 
 function save(ctx, next) {
+  let unsaved = null
+
   try {
     ctx.storage.set(KEY, next)
   } catch {
-    // this visit only
+    unsaved = next
   }
 
-  SAVES.set(SAVES.get() + 1)
+  PICKED.set({ saves: PICKED.get().saves + 1, unsaved })
+}
+
+const effortAllowed = (caps, effort) => !caps || (!fixedEffort(caps) && effortLevels(caps).some(([key]) => key === effort))
+
+function withEffort({ effort, ...pick }, caps) {
+  return effort && effortAllowed(caps, effort) ? { ...pick, effort } : pick
 }
 
 export const signedInProviders = data =>
@@ -37,22 +46,23 @@ export const sessionProvider = (providers, provider) =>
     : null) ??
   null
 
+const modelCaps = (providers, provider, model) => sessionProvider(providers, provider)?.capabilities?.[model] ?? null
+
 export function useDraftPick(ctx, needed) {
-  useValue(SAVES)
-
+  const { unsaved } = useValue(PICKED)
   const options = useModelOptions(null, needed)
-  const pick = saved(ctx)
+  const pick = unsaved ?? saved(ctx)
   const route = [pick, options.data].find(value => value?.model && value?.provider && value.provider !== 'auto')
+  const caps = modelCaps(signedInProviders(options.data), route?.provider, route?.model)
 
-  return [{ ...pick, model: route?.model, provider: route?.provider }, next => save(ctx, next), options]
+  return [withEffort({ ...pick, model: route?.model, provider: route?.provider }, caps), next => save(ctx, next), options]
 }
 
 export function useNewChatModel(ctx) {
   const [pick, update, options] = useDraftPick(ctx, true)
   const providers = useMemo(() => signedInProviders(options.data), [options.data])
-  const current = sessionProvider(providers, pick.provider)
-  const slug = current?.slug ?? pick.provider
-  const caps = current?.capabilities?.[pick.model] ?? null
+  const slug = sessionProvider(providers, pick.provider)?.slug ?? pick.provider
+  const caps = modelCaps(providers, pick.provider, pick.model)
 
   return {
     pick,
@@ -61,6 +71,10 @@ export function useNewChatModel(ctx) {
     caps,
     fastOffered: hasFastMode(slug, caps),
     change: partial => update({ ...pick, ...partial }),
-    chooseModel: (provider, model) => update({ ...pick, ...modelChoice(pick.fast, { model, provider: provider.slug, caps: provider.capabilities?.[model] ?? null }) })
+    chooseModel: (provider, model) => {
+      const row = { model, provider: provider.slug, caps: provider.capabilities?.[model] ?? null }
+
+      update(withEffort({ ...pick, ...modelChoice(pick.fast, row) }, row.caps))
+    }
   }
 }

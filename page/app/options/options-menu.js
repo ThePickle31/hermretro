@@ -15,10 +15,11 @@ function nextTab(id, dir) {
 function OptionsBody({ view, ctx, studio, at, setAt, keys, onTab, onBack, onOpen }) {
   const { rows: listed, preview, aside, start = 0 } = view.useOptions({ ctx, studio, back: onBack })
   const rows = listed.map(row => (row.screen ? { ...row, open: () => onOpen(row.screen) } : row))
-  const here = at ?? start
+  const here = onTab ? at : at == null ? start : Math.max(0, rows.findIndex(item => item.id === at))
   const row = rows[here]
+  const point = index => setAt(onTab ? index : rows[index]?.id)
   const next = step => Math.max(onTab ? TABS_ROW : 0, Math.min(rows.length - 1, here + step))
-  const move = step => next(step) !== here && setAt(next(step))
+  const move = step => next(step) !== here && point(next(step))
 
   keys.current = (key, onBox) => {
     if (key === 'Escape') onBack()
@@ -38,7 +39,7 @@ function OptionsBody({ view, ctx, studio, at, setAt, keys, onTab, onBack, onOpen
   return jsxs('div', {
     className: aside ? 'cs-opt-body aside' : 'cs-opt-body',
     role: onTab ? 'tabpanel' : undefined,
-    children: [jsx(OptionRows, { at: here, onPoint: setAt, rows }), preview]
+    children: [jsx(OptionRows, { at: here, onPoint: point, rows }), preview]
   })
 }
 
@@ -85,6 +86,10 @@ export function OptionsMenu({ ctx, studio, onClose }) {
     if (keys.current?.(event.key, event.target === event.currentTarget)) {
       event.preventDefault()
       event.stopPropagation()
+
+      if (event.key.startsWith('Arrow')) {
+        box.current?.focus?.({ preventScroll: true })
+      }
     }
   }
 
