@@ -614,7 +614,8 @@ the conversation creates its project, then on the game (`games[id].stages`, `pla
     has none. An option's `image` is a PNG of up to 512 KB inside the project or the frames folder the tools save
     to (`<data dir>/frames`), with or without a leading `MEDIA:`; a `cover` option also passes the game card's
     cover check (`check_cover`) and is no unchanged copy of a game image (`copied_asset`), and the three of a
-    picked stage are three different pictures. The card keeps a copy of each picture in the project's
+    picked stage are three different pictures (compared as pixels at the screen's size, so a rescaled or
+    re-encoded copy is the same picture). Nothing is saved for a call that is refused. The card keeps a copy of each picture in the project's
     `.hermretro/plan/`, named by its SHA-256, so a review shows what it showed when it was handed over.
   - `chromatic_plan_progress { tasks: [{ name, state: "done" | "now" | "next" }] }` (one to twelve) →
     `{ ok, tasks }` (their count), replacing `tasks`. `NOT_BUILDING` until every stage is approved.

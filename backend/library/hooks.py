@@ -22,8 +22,9 @@ def guard_plan_stage(tool_name=None, conversation_id=None, session_id=None, **_k
     ids = [str(value) for value in (conversation_id, session_id) if value]
     if tool_name not in plan_stages.WAITS_FOR or not ids:
         return None
-    kind, bound = host._registry().binding_for(host._profile_identity(), ids)
-    message = plan_stages.refusal(plan_stages.state(bound), tool_name) if kind else None
+    profile = host._profile_identity()
+    kind, bound = host._registry().binding_for(profile, ids)
+    message = plan_stages.refusal(plan_stages.own(bound, profile), tool_name) if kind else None
     return {"action": "block", "message": message} if message else None
 
 
@@ -34,14 +35,14 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
     try:
         profile = host._profile_identity()
         kind, bound = host._registry().binding_for(profile, [session_id])
-        if kind and plan_stages.public(bound):
-            plan_stages.answered(host._registry(), bindings.bound_in(profile, [session_id]))
+        if kind and plan_stages.owned(bound, profile) and plan_stages.public(bound):
+            plan_stages.answered(host._registry(), bindings.plan_in(profile, ids=[session_id]))
     except Exception:
         return None
     if kind == "game":
         root = bound.get("projectRoot")
         title = bound.get("title") or Path(root or "").name
-        guidance = _game_guidance(bound, root, is_first_turn)
+        guidance = _game_guidance(bound, root, is_first_turn, plan_stages.own(bound, profile))
         return {
             "context": (
                 f"[hermretro] This is the Build conversation of the game \"{title}\" "
@@ -86,8 +87,7 @@ def _plan_guidance(pending: dict) -> str:
     return workflow.PLAN_PROJECT + workflow.stage_guidance(stages["approved"], current)
 
 
-def _game_guidance(game: dict, root: str | None, first: bool) -> str:
-    stages = plan_stages.state(game)
+def _game_guidance(game: dict, root: str | None, first: bool, stages: dict | None) -> str:
     current = plan_stages.open_stage(stages)
     if current:
         return workflow.stage_guidance(stages["approved"], current)

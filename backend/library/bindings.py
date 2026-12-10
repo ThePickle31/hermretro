@@ -279,10 +279,10 @@ def bound_in(profile: str | None, ids):
     return lambda data: _binding_in(data, profile, set(ids))[2]
 
 
-def game_in(profile: str | None, identifier: str):
+def plan_in(profile: str | None, *, game: str | None = None, ids=()):
     def find(data: dict):
-        entry = data["games"].get(identifier)
-        return entry if plan_stages.owned(entry, profile) else None
+        bound = data["games"].get(game) if game else _binding_in(data, profile, set(ids))[2]
+        return bound if plan_stages.owned(bound, profile) else None
 
     return find
 

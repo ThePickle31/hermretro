@@ -62,9 +62,13 @@ def begin(record: dict, profile: str | None) -> None:
     record["stages"] = {"approved": [], "profile": profile}
 
 
-def owned(bound, profile: str | None) -> bool:
+def own(bound, profile: str | None) -> dict | None:
     plan = state(bound)
-    return plan is not None and plan["profile"] in (None, profile)
+    return plan if plan and plan["profile"] in (None, profile) else None
+
+
+def owned(bound, profile: str | None) -> bool:
+    return own(bound, profile) is not None
 
 
 def carry(entry: dict, record: dict) -> None:
@@ -161,15 +165,26 @@ def ask(registry, find, questions, sheet) -> dict:
     return _change(registry, find, change)
 
 
+def _current(plan: dict, stage) -> None:
+    current = open_stage(plan)
+    if current is None:
+        raise StageError("NO_STAGE", "Every stage is approved: there is nothing left to review.")
+    if stage != current:
+        raise StageError("WRONG_STAGE", f"The stage to show now is {current}.")
+
+
+def expect(registry, find, stage) -> None:
+    plan = state(find(registry.load()))
+    if plan is None or plan["closed"]:
+        raise StageError("NO_PLAN", "This game has no planning session.")
+    _current(plan, stage)
+
+
 def show(registry, find, stage, card: dict, sheet) -> dict:
     noted = _sheet(sheet)
 
     def change(plan):
-        current = open_stage(plan)
-        if current is None:
-            raise StageError("NO_STAGE", "Every stage is approved: there is nothing left to review.")
-        if stage != current:
-            raise StageError("WRONG_STAGE", f"The stage to show now is {current}.")
+        _current(plan, stage)
         plan["cards"] = {**plan["cards"], stage: card}
         plan.update(shown=stage, review=plan["review"] + 1, held=True, questions=[])
         _note(plan, noted)

@@ -210,7 +210,7 @@ def _handler(name: str, act):
             kind, bound = registry.binding_for(profile, ids)
             root = Path(bound["projectRoot"]) if kind == "game" and bound.get("projectRoot") else None
             try:
-                return json.dumps({"ok": True, **act(registry, bindings.bound_in(profile, ids), args, root)})
+                return json.dumps({"ok": True, **act(registry, bindings.plan_in(profile, ids=ids), args, root)})
             except plan_stages.StageError as refused:
                 return tool_error(str(refused), refused.code, NEXT_STEPS[refused.code])
         except Exception as error:
@@ -227,6 +227,7 @@ def _ask(registry, find, args, _root) -> dict:
 
 def _review(registry, find, args, root) -> dict:
     stage = args.get("stage")
+    plan_stages.expect(registry, find, stage)
     card = plan_cards.card(stage, args, root, host._data_dir() / "frames")
     return {"stage": plan_stages.show(registry, find, stage, card, args.get("plan"))["shown"], "nextStep": WAIT}
 

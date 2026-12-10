@@ -99,7 +99,7 @@ class Binding(unittest.TestCase):
             self.registry.unbind(self.game, "st-plan", PROFILE)
             self.registry.bind(self.game, "st-reopened", PROFILE)
             self.assertEqual(library_hooks.build_context(session_id="st-reopened")["context"], bound)
-            session = bindings.game_in(PROFILE, self.game)
+            session = bindings.plan_in(PROFILE, game=self.game)
             shown = plan_stages.show(self.registry, session, "brief", {}, None)
             plan_stages.approve(self.registry, session, "brief", shown["review"], rest=True)
             self.registry.present(str(self.root))

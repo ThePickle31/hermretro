@@ -3,15 +3,17 @@ from __future__ import annotations
 import base64
 import hashlib
 import os
-import threading
+import stat
+import tempfile
 from pathlib import Path
 
 from . import plan_stages
 from .game_card import RECORD_DIR
-from .game_cover import check_cover, copied_asset
+from .game_cover import PngError, check_cover, copied_asset, decode_png
 from .plan_stages import StageError
 
 MAX_IMAGE_BYTES = 512 * 1024
+SCREEN = (160, 144)
 _COUNTS = {"style": (3, 3), "title": (3, 3), "cover": (3, 3), "levels": (0, 12)}
 
 
@@ -32,20 +34,35 @@ def _options(stage: str, value, root: Path | None, frames: Path) -> list[dict]:
         raise StageError("INVALID", f"The {stage} review takes {count} options.")
     if value and root is None:
         raise StageError("INVALID", "Pictures are reviewed once the project exists.")
-    listed = []
-    for item in value:
-        item = item if isinstance(item, dict) else {}
-        name = plan_stages.text(item.get("name"), 40)
-        if not name:
-            raise StageError("INVALID", "Each option needs a name of up to 40 characters.")
-        note = plan_stages.text(item.get("note"), 120)
-        source = _source(item.get("image"), root, frames)
-        if stage == "cover":
-            _cover(root, source)
-        listed.append({"name": name, "note": note or "", "image": _kept(source, root)})
-    if stage in plan_stages.PICKED and len({option["image"] for option in listed}) < len(listed):
-        raise StageError("INVALID", f"Each {stage} option needs its own picture: two of these are the same.")
-    return listed
+    found = [_option(stage, item, root, frames) for item in value]
+    if stage in plan_stages.PICKED and len({_look(option["data"]) for option in found}) < len(found):
+        raise StageError("INVALID", f"Each {stage} option needs its own picture: two of these look the same.")
+    return [{"name": o["name"], "note": o["note"], "image": _kept(o["data"], root)} for o in found]
+
+
+def _option(stage: str, item, root: Path, frames: Path) -> dict:
+    item = item if isinstance(item, dict) else {}
+    name = plan_stages.text(item.get("name"), 40)
+    if not name:
+        raise StageError("INVALID", "Each option needs a name of up to 40 characters.")
+    source = _source(item.get("image"), root, frames)
+    if stage == "cover":
+        _cover(root, source)
+    data = _read(source)
+    if data is None:
+        raise StageError("INVALID", f"{source} is not a PNG file of up to {MAX_IMAGE_BYTES // 1024} KB.")
+    return {"name": name, "note": plan_stages.text(item.get("note"), 120) or "", "data": data}
+
+
+def _look(data: bytes) -> str:
+    try:
+        width, height, pixels = decode_png(data)
+    except PngError:
+        return hashlib.sha256(data).hexdigest()
+    step = width // SCREEN[0] if (width % SCREEN[0], height % SCREEN[1]) == (0, 0) else 1
+    step = step if height // SCREEN[1] == step else 1
+    seen = [pixels[y * width + x] for y in range(0, height, step) for x in range(0, width, step)]
+    return hashlib.sha256(repr((width // step, seen)).encode()).hexdigest()
 
 
 def _cover(root: Path, source: Path) -> None:
@@ -70,29 +87,35 @@ def _source(value, root: Path | None, frames: Path) -> Path:
     return path
 
 
-def _kept(source: Path, root: Path) -> str:
-    data = _read(source)
-    if data is None:
-        raise StageError("INVALID", f"{source} is not a PNG file of up to {MAX_IMAGE_BYTES // 1024} KB.")
+def _kept(data: bytes, root: Path) -> str:
     folder = root / RECORD_DIR / "plan"
-    if not folder.resolve().is_relative_to(root.resolve()):
+    folder.mkdir(parents=True, exist_ok=True)
+    if folder.resolve() != root.resolve() / RECORD_DIR / "plan":
         raise StageError("INVALID", "This project's record folder is not inside it.")
     path = folder / f"{hashlib.sha256(data).hexdigest()}.png"
-    if not path.exists():
-        folder.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
-        temporary.write_bytes(data)
-        temporary.replace(path)
+    if _snapshot(path) is None:
+        handle, temporary = tempfile.mkstemp(dir=folder, suffix=".tmp")
+        with os.fdopen(handle, "wb") as file:
+            file.write(data)
+        os.replace(temporary, path)
     return str(path)
 
 
 def _read(path) -> bytes | None:
     try:
-        with open(path, "rb") as file:
+        handle = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(handle, "rb") as file:
+            if not stat.S_ISREG(os.fstat(handle).st_mode):
+                return None
             data = file.read(MAX_IMAGE_BYTES + 1)
-    except (OSError, TypeError):
+    except (OSError, TypeError, ValueError):
         return None
     return data if 0 < len(data) <= MAX_IMAGE_BYTES else None
+
+
+def _snapshot(path) -> bytes | None:
+    data = _read(path)
+    return data if data and hashlib.sha256(data).hexdigest() == Path(path).stem else None
 
 
 def detail(bound) -> dict | None:
@@ -111,5 +134,5 @@ def _shown_card(found: dict) -> dict:
 
 
 def _data_url(path) -> str | None:
-    data = _read(path)
+    data = _snapshot(path)
     return "data:image/png;base64," + base64.b64encode(data).decode("ascii") if data else None

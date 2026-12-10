@@ -531,7 +531,7 @@ def rpc_build(ctx):
                 return {"ok": True, "unbound": registry.unbind(str(params.get("game") or ""), stored, here)}
             if action in ("plan", "approve"):
                 game = params.get("game")
-                find = bindings.game_in(here, str(game)) if game else bindings.bound_in(here, [str(stored or "")])
+                find = bindings.plan_in(here, game=str(game)) if game else bindings.plan_in(here, ids=[str(stored)])
                 if action == "plan":
                     return {"ok": True, "plan": plan_cards.detail(find(registry.load()))}
                 stages = plan_stages.approve(

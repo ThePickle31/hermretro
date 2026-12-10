@@ -1,3 +1,5 @@
+import base64
+import hashlib
 import json
 import shutil
 import unittest
@@ -8,7 +10,7 @@ from backend.hermes import host as hermes_host
 from backend.library import hooks as library_hooks
 from backend.library import plan_stages, stage_tools
 from backend.library import rpcs as library_rpcs
-from tests.support import isolated_home, make_project
+from tests.support import encode_png, isolated_home, make_project
 
 PROFILE = "/profiles/studio"
 CHAT = "st-plan"
@@ -19,7 +21,18 @@ BRIEF = {
     "controls": [{"action": "Steer", "button": "D-pad"}, {"action": "Throw", "button": "A"}],
     "details": [{"name": "Downtown", "text": "8 packages in 60 s"}],
 }
-PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+
+
+def png(shade, scale=1):
+    return encode_png(160 * scale, 144 * scale, lambda x, y: (shade, (x // scale) % 256, (y // scale) % 256, 255))
+
+
+PNG = png(0)
+SHADES = {}
+
+
+def shade(name):
+    return SHADES.setdefault(name, len(SHADES) + 1)
 
 
 class PlanSession(unittest.TestCase):
@@ -81,7 +94,7 @@ class PlanSession(unittest.TestCase):
         self.create_project()
 
     def options(self, *names):
-        return [{"name": name, "image": self.picture(f"{name}.png", PNG + name.encode())} for name in names]
+        return [{"name": name, "image": self.picture(f"{name}.png", png(shade(name)))} for name in names]
 
     def test_a_plan_first_game_starts_with_every_stage_and_no_project(self):
         self.assertEqual(self.plan()["all"], list(plan_stages.STAGES))
@@ -153,14 +166,16 @@ class PlanSession(unittest.TestCase):
 
     def test_a_picture_saved_from_a_tool_result_is_an_option(self):
         self.to_style()
-        frames = hermes_host._data_dir() / "frames" / "ab"
-        frames.mkdir(parents=True)
+        frames = hermes_host._data_dir() / "frames"
+        (frames / "ab").mkdir(parents=True)
         options = []
-        for name in ("Neon", "Sodium", "Dusk"):
-            (frames / f"{name}.png").write_bytes(PNG + name.encode())
-            options.append({"name": name, "image": f"MEDIA:{frames / name}.png"})
-        same = [{**option, "image": options[0]["image"]} for option in options]
+        for index, name in enumerate(("Neon", "Sodium", "Dusk")):
+            (frames / "ab" / f"{name}.png").write_bytes(png(index + 1))
+            options.append({"name": name, "image": f"MEDIA:{frames / 'ab' / name}.png"})
+        (frames / "ab" / "Big.png").write_bytes(png(1, scale=2))
+        same = [*options[:2], {"name": "Big", "image": str(frames / "ab" / "Big.png")}]
         self.assertEqual(self.review("style", options=same)["code"], "INVALID")
+        self.assertFalse((self.root / ".hermretro" / "plan").exists())
         self.assertTrue(self.review("style", options=options)["ok"])
         shutil.rmtree(frames)
         self.assertTrue(self.plan()["cards"]["style"]["options"][0]["image"])
@@ -171,9 +186,21 @@ class PlanSession(unittest.TestCase):
         self.to_style()
         self.review("style", options=self.options("Neon", "Sodium", "Dusk"))
         before = self.plan()["cards"]["style"]["options"][0]["image"]
-        self.picture("Neon.png", PNG + b"changed")
+        self.picture("Neon.png", png(99))
         self.assertTrue(before)
         self.assertEqual(self.plan()["cards"]["style"]["options"][0]["image"], before)
+
+    def test_a_planted_snapshot_is_neither_trusted_nor_followed(self):
+        self.to_style()
+        secret = self.home.base / "secret.png"
+        secret.write_bytes(png(50))
+        folder = self.root / ".hermretro" / "plan"
+        folder.mkdir(parents=True)
+        (folder / f"{hashlib.sha256(png(shade('Neon'))).hexdigest()}.png").symlink_to(secret)
+        self.assertTrue(self.review("style", options=self.options("Neon", "Sodium", "Dusk"))["ok"])
+        shown = self.plan()["cards"]["style"]["options"][0]["image"]
+        self.assertEqual(base64.b64decode(shown.split(",")[1]), png(shade("Neon")))
+        self.assertEqual(secret.read_bytes(), png(50))
 
     def test_a_cover_the_library_would_refuse_is_not_reviewed(self):
         self.to_style()
@@ -239,9 +266,17 @@ class PlanSession(unittest.TestCase):
             self.registry.unbind(self.game, CHAT, PROFILE)
             self.registry.bind(self.game, "st-other", "/profiles/other")
             self.assertIsNone(self.build({"action": "plan", "game": self.game})["plan"])
+            self.assertIsNone(self.build({"action": "plan", "stored": "st-other"})["plan"])
+            taken = {"action": "approve", "stored": "st-other", "stage": "style", "review": review, "pick": 0}
+            self.assertEqual(self.build(taken)["code"], "NO_PLAN")
+            asked = stage_tools.plan_ask_handler({"questions": ["Why?"]}, session_id="st-other")
+            self.assertEqual(json.loads(asked)["code"], "NO_PLAN")
+            self.assertIsNone(library_hooks.guard_plan_stage(tool_name="write_file", session_id="st-other"))
+            library_hooks.build_context(session_id="st-other")
             shelf = library_rpcs.rpc_games(mock.Mock())({})
             self.assertIsNone(next(game for game in shelf["games"] if game["id"] == self.game)["stages"])
-        self.assertEqual(self.registry.get(self.game)["stages"]["approved"], ["brief"])
+        kept = self.registry.get(self.game)["stages"]
+        self.assertEqual((kept["approved"], kept["shown"]), (["brief"], "style"))
 
     def test_a_brief_names_its_controls(self):
         bare = {key: value for key, value in BRIEF.items() if key != "controls"}
