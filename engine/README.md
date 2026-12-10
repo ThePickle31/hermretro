@@ -80,7 +80,8 @@ Four rules keep it that way, each checked:
 The commands run from the hermretro repository root.
 
 1. Change the module in `src/` (or a file in `scripts/`, `skills/` or `docs/` in place).
-2. Run `python tools/check.py finish`: it rebuilds the bundle and writes a fresh manifest
+2. Run `python tools/check.py finish`: it applies the automatic fixes and formats across the checkout, rebuilds
+   the bundle and writes a fresh manifest
    (`node tools/engine/bundle.mjs` and `python tools/engine/manifest.py write`, each also run alone).
 3. Run `python tools/check.py full`, which includes the real-engine acceptance run.
 
