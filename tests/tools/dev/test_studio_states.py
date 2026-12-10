@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import shutil
 import sys
@@ -14,6 +16,7 @@ sys.path.insert(0, str(TOP / "tools" / "dev"))
 import studio
 import studio_inside
 import studio_states
+import studio_sync
 
 
 class Restore(unittest.TestCase):
@@ -28,6 +31,7 @@ class Restore(unittest.TestCase):
             (studio, "PROFILE", self.profile),
             (studio_states, "SNAPSHOTS", self.sandbox / "snapshots"),
             (studio_states, "BROWSER_STATE", self.sandbox / "browser-state.json"),
+            (studio_states, "SEEDED", self.sandbox / "snapshots" / "seed.json"),
         ):
             self.enterContext(mock.patch.object(owner, name, value))
         self.marker = self.profile / studio_settings.MARKER
@@ -126,10 +130,16 @@ class Restore(unittest.TestCase):
         self.assertFalse(self.home.exists())
         self.assertIsNone(store.read())
 
-    def load(self, rebind=None):
-        """Load a packed snapshot, the sandbox's processes stubbed; returns the calls in order."""
+    def load(self, rebind=None, **older):
+        """Load a packed snapshot, the sandbox's processes stubbed; returns the calls in order. ``older`` names what
+        the snapshots were seeded with that has changed since (`code`, `backend`)."""
         snapshots = self.sandbox / "snapshots"
         snapshots.mkdir(parents=True)
+        stamps = {
+            "code": studio_sync.stamp(studio_sync.SEED_INPUTS),
+            "backend": studio_sync.stamp(studio_sync.BACKEND, TOP),
+        }
+        studio_states.SEEDED.write_text(json.dumps({**stamps, **older}))
         (self.sandbox / "hermes-packed" / "hermes" / "profiles").mkdir(parents=True)
         (self.sandbox / "hermes-packed" / "hermes" / "plugins").mkdir()
         (self.sandbox / "hermes-packed" / "hermes" / "plugins" / "hermretro").symlink_to(self.sandbox / "seeder")
@@ -140,7 +150,7 @@ class Restore(unittest.TestCase):
         for name in ("stop", "stop_broker", "up"):
             self.enterContext(mock.patch.object(studio, name, lambda *args, name=name, **_: calls.append(name)))
         self.enterContext(mock.patch.object(studio, "alive", return_value=False))
-        self.enterContext(mock.patch.object(studio_states, "current", return_value=True))
+        self.enterContext(mock.patch.object(studio_states, "seed", lambda desktop: calls.append("seed")))
         link = self.home / "plugins" / "hermretro"
         self.enterContext(
             mock.patch.object(
@@ -154,6 +164,47 @@ class Restore(unittest.TestCase):
         calls = self.load()
         self.assertEqual(calls[-3:], [studio.TOP, "--rebind-studio", "up"])
         self.assertTrue((self.home / "profiles").is_dir())
+
+    def test_a_backend_or_hermes_change_keeps_the_snapshots_and_says_so(self):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            calls = self.load(backend="another backend")
+        self.assertNotIn("seed", calls)
+        self.assertEqual(calls[-1], "up")
+        self.assertIn("they stay as seeded until `studio seed`", said.getvalue())
+
+    def test_changed_seed_scripts_seed_again(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            calls = self.load(code="other seed scripts")
+        self.assertEqual(calls[0], "seed")
+
+    def test_snapshots_of_this_code_load_with_nothing_said(self):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            calls = self.load()
+        self.assertNotIn("seed", calls)
+        self.assertEqual(said.getvalue(), "")
+
+    def test_seeding_again_keeps_a_snapshot_saved_by_hand(self):
+        snapshots = self.sandbox / "snapshots"
+        snapshots.mkdir(parents=True)
+        for name in ("builds", "mine"):
+            (snapshots / f"{name}.tar.gz").write_text("older")
+        studio_states.SEEDED.write_text("{}")
+        for owner, name in (
+            (studio, "clear_state"),
+            (studio, "up"),
+            (studio, "call"),
+            (studio_states, "seed_benchmark"),
+        ):
+            self.enterContext(mock.patch.object(owner, name))
+        left = []
+        self.enterContext(
+            mock.patch.object(studio_states, "save", lambda name, desktop: left.append(studio_states.snapshots()))
+        )
+        with contextlib.redirect_stdout(io.StringIO()):
+            studio_states.seed(TOP)
+        self.assertEqual(left[0], ["mine"], "the first seeded snapshot was saved beside something else")
 
     def test_a_failed_rebind_says_how_to_go_on(self):
         failed = studio.StudioError("`hermes --run-module cProfile` failed in the sandbox: bad record")

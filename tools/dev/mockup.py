@@ -76,7 +76,7 @@ def restore() -> None:
 def shoot(folder: Path, desktop: Path, *, states: list[str], widths: list[int], themes: list[str], only: list[str]):
     # The round's one sync with dev: the bundle and every shot come from the same code.
     studio.up(desktop)
-    if not studio_states.current(desktop):  # seeding clears the sandbox's folder: before the build lands in it
+    if not studio_states.current():  # seeding clears the sandbox's folder: before the build lands in it
         studio_states.seed(desktop)
     ids = build(folder)
     unknown = sorted(set(only) - set(ids))
