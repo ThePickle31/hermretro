@@ -26,7 +26,8 @@ runs:
         git apply --stat "$patch" | tail -1
         git apply --index "$patch" || { echo "FIX: job finish made this patch from this commit: read its log, then run this job again"; exit 1; }
         # Read from the index, not from the patch's own account of itself: a rename there names one of its two paths.
-        strays=$(git diff --cached --no-renames --name-only | grep -vxFf <(printf '%s\n' "$changed" $generated) || true)
+        staged=$(git diff --cached --no-renames --name-only) || { echo "FIX: read git's error above: what the patch staged could not be listed"; exit 1; }
+        strays=$(grep -vxFf <(printf '%s\n' "$changed" $generated) <<< "$staged") || [ $? -eq 1 ] || { echo "FIX: read grep's error above: the staged paths could not be checked against the pull request's"; exit 1; }
         if [ -n "$strays" ]; then
           echo "$strays"
           echo "FIX: python tools/check.py finish changed these files, which the pull request does not: commit that change to them in the pull request"

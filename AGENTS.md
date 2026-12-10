@@ -24,7 +24,7 @@ Everything an outside contributor, or their agent, needs:
    welcome too.
 4. **Open the pull request into `dev`** (`gh pr create --base dev`), its body under three headings: `## Summary`,
    `## Why`, `## Testing` (what was run or tried, and on which system; "not tested" is an answer). One concern per
-   pull request. If it conflicts later, merge `dev` into the branch; a generated file may take either side.
+   pull request. If it conflicts later, merge `dev` into the branch, taking `dev`'s copy of a generated file.
 5. **A new feature needs a maintainer's yes first.** Open an issue that says what you want to do and how it could
    work, and wait for the answer. A bug fix, a skin, a background, a game-making skill, docs and tests need no
    issue.
