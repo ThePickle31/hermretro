@@ -1,0 +1,165 @@
+{
+  "shows": "the Games page with four games, one of them never built",
+  "from": "first-build",
+  "saved": true,
+  "steps": [
+    "go games",
+    "click New game",
+    "say Make a diver who lights lanterns on a reef. --timeout 900",
+    "go games",
+    "click New game",
+    "say Make a snail that delivers letters through a mossy garden. --timeout 900",
+    "go games",
+    "click New game",
+    "say Make a comet that drifts between three moons. --timeout 900",
+    "go games",
+    "wait Play Tinker Shop",
+    "wait Play Lantern Reef",
+    "wait Play Comet Drift",
+    "wait Build in chat"
+  ],
+  "scripts": [
+    {
+      "match": "a diver who lights lanterns on a reef",
+      "steps": [
+        {
+          "say": "Starting Lantern Reef from the starter.",
+          "call": [
+            {
+              "tool": "chromatic_project_create",
+              "args": {
+                "name": "Lantern Reef",
+                "destinationPath": "{GAMES}/Lantern Reef",
+                "template": "starter",
+                "select": true
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_game_info",
+              "args": {
+                "title": "Lantern Reef",
+                "tagline": "Light the reef before the tide turns.",
+                "description": "A diver swims a small reef and lights its lanterns one by one.",
+                "genres": [
+                  "Adventure"
+                ],
+                "controls": {
+                  "D-pad": "move",
+                  "A": "act"
+                },
+                "cover": "{ART}/cover_reef.png"
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_rom_build",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "say": "**Lantern Reef** is on the shelf."
+        }
+      ]
+    },
+    {
+      "match": "a snail that delivers letters through a mossy garden",
+      "steps": [
+        {
+          "say": "Starting Moss Courier from the starter.",
+          "call": [
+            {
+              "tool": "chromatic_project_create",
+              "args": {
+                "name": "Moss Courier",
+                "destinationPath": "{GAMES}/Moss Courier",
+                "template": "starter",
+                "select": true
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_game_info",
+              "args": {
+                "title": "Moss Courier",
+                "tagline": "Every letter, however slowly.",
+                "description": "A snail carries letters across a garden of moss and puddles.",
+                "genres": [
+                  "Puzzle"
+                ],
+                "controls": {
+                  "D-pad": "move",
+                  "A": "act"
+                },
+                "cover": "{ART}/cover_moss.png"
+              }
+            }
+          ]
+        },
+        {
+          "say": "**Moss Courier** is set up. It has no build yet."
+        }
+      ]
+    },
+    {
+      "match": "a comet that drifts between three moons",
+      "steps": [
+        {
+          "say": "Starting Comet Drift from the starter.",
+          "call": [
+            {
+              "tool": "chromatic_project_create",
+              "args": {
+                "name": "Comet Drift",
+                "destinationPath": "{GAMES}/Comet Drift",
+                "template": "starter",
+                "select": true
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_game_info",
+              "args": {
+                "title": "Comet Drift",
+                "tagline": "Ride the tail from moon to moon.",
+                "description": "A comet swings past three moons and picks up the dust each one leaves.",
+                "genres": [
+                  "Arcade"
+                ],
+                "controls": {
+                  "D-pad": "move",
+                  "A": "act"
+                },
+                "cover": "{ART}/cover_comet.png"
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_rom_build",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "say": "**Comet Drift** is on the shelf."
+        }
+      ]
+    }
+  ]
+}

@@ -14,8 +14,9 @@ message that contains its `match` text:
 Each completion of one user turn plays the next step: its reasoning (`"think"`, when it has one), its words,
 then its tool calls (Hermes runs them and asks again), until a step without calls ends the turn. `{NAME}` in a string is replaced by the NAME=VALUE
 given at start (the sandbox passes GAMES, the games folder). A step with `"hold": true` sends its words
-and waits until `POST /control/release`, so a turn can be photographed while it works. A message no script
-matches gets one plain reply.
+and waits until `POST /control/release`, so a turn can be photographed while it works. A step with a `"status"`
+answers with that HTTP status and its words as the error, so the turn fails (402 at once; Hermes tries a 500 again
+for minutes). A message no script matches gets one plain reply.
 """
 
 from __future__ import annotations
@@ -148,7 +149,9 @@ class Handler(BaseHTTPRequestHandler):
             }
             with self.log.open("a", encoding="utf-8") as out:
                 out.write(json.dumps(entry) + "\n")
-        if body.get("stream"):
+        if "status" in step:
+            self.reply_json(step["status"], {"error": {"message": step.get("say", ""), "type": "sandbox"}})
+        elif body.get("stream"):
             self.stream(step, calls, model)
         else:
             message = {"role": "assistant", "content": step.get("say") or None}

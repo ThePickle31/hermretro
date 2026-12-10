@@ -1,0 +1,11 @@
+{
+  "shows": "the Games page when the library does not read",
+  "from": "first-build",
+  "write": {
+    "hermretro/library/games.json": "{"
+  },
+  "steps": [
+    "go games",
+    "wait Could not read the game library"
+  ]
+}

@@ -4,6 +4,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.error
 import urllib.request
 from pathlib import Path
 from unittest import mock
@@ -72,8 +73,23 @@ class ScriptModelTest(unittest.TestCase):
         self.assertIn("t.json", words)
         self.assertEqual((calls, finish), ([], "stop"))
 
+    def test_a_step_with_a_status_fails_the_completion_with_its_words(self):
+        refusal = {"match": SCRIPT["match"], "steps": [{"status": 402, "say": "Out of credits."}]}
+        status, body = self.completion({"shows": "a state", "saved": True, "scripts": [refusal]})
+        self.assertEqual((status, json.loads(body)["error"]["message"]), (402, "Out of credits."))
+
     def streamed(self, state: dict) -> tuple[str, list, str]:
-        """One completion of the turn, from a states folder holding ``state``: its words, tool calls and finish."""
+        """The completion's words, tool calls and finish."""
+        status, body = self.completion(state)
+        events = [line[6:] for line in body.splitlines() if line.startswith("data: ")]
+        chunks = [json.loads(event) for event in events[:-1]]
+        self.assertEqual((status, events[-1]), (200, "[DONE]"))
+        words = "".join(chunk["choices"][0]["delta"].get("content", "") for chunk in chunks)
+        calls = [call for chunk in chunks for call in chunk["choices"][0]["delta"].get("tool_calls", [])]
+        return words, calls, chunks[-1]["choices"][0]["finish_reason"]
+
+    def completion(self, state: dict) -> tuple[int, str]:
+        """One completion of the turn, from a states folder holding ``state``: its HTTP status and body."""
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / "t.json").write_text(json.dumps(state), encoding="utf-8")
             script_model.Handler.folder = Path(folder)
@@ -87,13 +103,12 @@ class ScriptModelTest(unittest.TestCase):
                 request = urllib.request.Request(
                     f"http://127.0.0.1:{server.server_address[1]}/v1/chat/completions", data=json.dumps(body).encode()
                 )
-                with urllib.request.urlopen(request, timeout=10) as answer:
-                    events = [line[6:] for line in answer.read().decode().splitlines() if line.startswith("data: ")]
+                try:
+                    with urllib.request.urlopen(request, timeout=10) as answer:
+                        return answer.status, answer.read().decode()
+                except urllib.error.HTTPError as refused:
+                    with refused:
+                        return refused.code, refused.read().decode()
             finally:
                 server.shutdown()
                 server.server_close()
-        chunks = [json.loads(event) for event in events[:-1]]
-        self.assertEqual(events[-1], "[DONE]")
-        words = "".join(chunk["choices"][0]["delta"].get("content", "") for chunk in chunks)
-        calls = [call for chunk in chunks for call in chunk["choices"][0]["delta"].get("tool_calls", [])]
-        return words, calls, chunks[-1]["choices"][0]["finish_reason"]

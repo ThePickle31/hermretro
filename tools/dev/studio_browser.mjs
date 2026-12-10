@@ -92,13 +92,17 @@ async function settled() {
 
 await openStudio()
 
-/** The first visible element `target` names: a CSS selector, a button or link's name, or text on the page. */
+/** The first visible element `target` names: a CSS selector, in the page or a frame it shows now (the player's), a
+ * button or link's name, or text on the page. What reads as a selector and matches nothing (`cover.png`) is looked
+ * for as text, and what reads as a name or text and is neither (`div > iframe`) as a selector. */
 async function find(target) {
+  const shown = await page.locator('iframe:visible').all() // a frame the page hides keeps its elements "visible"
+  const css = [page.locator(target), ...shown.map(frame => frame.contentFrame().locator(target))]
   const candidates = /^[.#[]|^[a-z]+[.#[:]/.test(target)
-    ? [page.locator(target)]
-    : [page.getByRole('button', { name: target, exact: true }), page.getByRole('link', { name: target, exact: true }), page.getByRole('tab', { name: target, exact: true }), page.getByText(target, { exact: true }), page.getByRole('button', { name: target }), page.getByText(target)]
+    ? [...css, page.getByText(target, { exact: true }), page.getByText(target)]
+    : [page.getByRole('button', { name: target, exact: true }), page.getByRole('link', { name: target, exact: true }), page.getByRole('tab', { name: target, exact: true }), page.getByText(target, { exact: true }), page.getByRole('button', { name: target }), page.getByText(target), ...css]
   for (const locator of candidates) {
-    const count = await locator.count()
+    const count = await locator.count().catch(() => 0) // text that is no selector at all (`a:b`, `Build #1`)
     for (let index = 0; index < count; index += 1) if (await locator.nth(index).isVisible()) return locator.nth(index)
   }
   throw new Error(`nothing visible matches ${JSON.stringify(target)}`)
@@ -181,7 +185,7 @@ const VERBS = {
   idle: async ({ timeout = 600 }) => (await idle(timeout * 1000), {}),
   wait: async ({ target, ms, timeout = 60 }) => {
     if (ms) await page.waitForTimeout(ms)
-    if (target) await page.getByText(target).first().waitFor({ timeout: timeout * 1000 })
+    if (target) await expect(() => find(target)).toPass({ timeout: timeout * 1000 })
     return {}
   },
   eval: async ({ js }) => ({ value: await page.evaluate(js) }),
