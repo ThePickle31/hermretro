@@ -21,12 +21,13 @@ Creates one scene and returns its ID.
 
 - **Use it:** after importing its background with `chromatic_asset_import`; then add actors, triggers, collisions
   and scripts with the returned ID. `type` (such as `TOPDOWN`, `PLATFORM`, `ADVENTURE`, `SHMUP`, `POINTNCLICK` or
-  `LOGO`) defaults to the project's default scene type; `width` and `height` are in tiles (default 20 by 18, one
-  screen). `x` and `y` are only the scene's place on the editor's canvas, not gameplay.
+  `LOGO`, or a [custom type](../custom-scene-types.md) the game's plugins declare) defaults to the project's default
+  scene type; `width` and `height` are in tiles (default 20 by 18, one screen). `x` and `y` are only the scene's
+  place on the editor's canvas, not gameplay.
 - **Refusals:** `INVALID_EVENT`: a script given in `properties` holds an event GB Studio cannot compile; the message
   names the fix.
 - **Example:** `chromatic_scene_create {"name": "East Meadow", "type": "TOPDOWN", "width": 20, "height": 18, "backgroundId": "<background id>"}`
-- **More:** [platformer](../platformer.md), [top-down](../top-down.md), [shoot-'em-up](../shoot-em-up.md), [scene-mode starting points](../project-authoring.md#scene-mode-starting-points).
+- **More:** [platformer](../platformer.md), [top-down](../top-down.md), [shoot-'em-up](../shoot-em-up.md), [custom scene types](../custom-scene-types.md), [scene-mode starting points](../project-authoring.md#scene-mode-starting-points).
 
 ## `chromatic_scene_update`
 
