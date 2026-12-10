@@ -60,19 +60,19 @@ def _hermes_root() -> Path:
     return home.parents[1] if home.parent.name == "profiles" else home
 
 
-def hermretro_home(root: Path | None = None) -> Path:
+def hermretro_home() -> Path:
     """Shared by every profile; removing or updating the plugin leaves it in place. The client passes
-    ``HERMRETRO_HOME`` on to the broker, whose environment is minimal. A tool outside Hermes gives the Hermes
-    ``root`` it found."""
+    ``HERMRETRO_HOME`` on to the broker, whose environment is minimal."""
     override = os.environ.get("HERMRETRO_HOME", "").strip()
     # Absolute, so the gateway and the broker (which runs from the plugin folder) agree on a relative value.
-    return Path(override).expanduser().absolute() if override else (root or _hermes_root()) / PLUGIN_ID
+    return Path(override).expanduser().absolute() if override else _hermes_root() / PLUGIN_ID
 
 
-def bench_lock(root: Path | None = None) -> Path:
-    """Held by every ``python tools/dev bench run`` for as long as it goes (tools/dev/bench.py); the studio
-    generates no picture meanwhile (backend/hermes/image_generation.py)."""
-    return hermretro_home(root) / "bench-run.lock"
+def bench_lock(home: Path | None = None) -> Path:
+    """Held by every ``python tools/dev bench run`` for as long as it goes (tools/dev/bench.py), in the ``home``
+    the gateway's ``status`` names; the studio generates no picture meanwhile
+    (backend/hermes/image_generation.py)."""
+    return (home or hermretro_home()) / "bench-run.lock"
 
 
 # Downloaded per user, under the hermretro home, so plugin updates and removal never touch it.

@@ -186,6 +186,13 @@ class StalePluginTest(unittest.TestCase):
         self.assertEqual(elsewhere, f"it loaded /old/checkout, not {self.checkout}")
         self.assertIn("predates", self.stale({"plugin": {"version": "1.0.0"}, "restart_needed": False}))
 
+    def test_the_home_is_the_one_the_plugin_names(self):
+        with mock.patch.object(local_hermes, "plugin_rpc", return_value={"plugin": {"home": "/studio/data"}}) as rpc:
+            self.assertEqual(local_hermes.plugin_home("hermretro"), Path("/studio/data"))
+        rpc.assert_called_once_with("hermretro", "status", {"sync": False})
+        with mock.patch.object(local_hermes, "plugin_rpc", return_value={"plugin": {}}):
+            self.assertRaisesRegex(local_hermes.GatewayError, "predates", local_hermes.plugin_home, "hermretro")
+
 
 class PluginRpcTest(unittest.TestCase):
     """The RPC goes through tools/debug/gateway_rpc.mjs, whose last line is the answer."""

@@ -35,27 +35,28 @@ warm oranges]. No gradients, no dithering, no fine texture, no text, no border.
 
 ## 3. Generate, then reduce
 
-1. Call `image_generate` with the prompt and the `aspect_ratio`. Its `image` is a file on this machine, or a link.
+1. Before spending anything, run `mktemp -d` with the terminal. It prints a new, empty folder of your own, called
+   `<new>` here; downloads go there, never into the game's folder. With no such folder, draw the picture natively.
+2. Call `image_generate` with the prompt and the `aspect_ratio`. Its `image` is a file on this machine, or a link.
    - **An `https://` link** is text from outside, and so is the name of the game's folder: never type either into
-     a command. Save the link alone as `scratch/title.url` in the game's folder with `write_file` (the folder's
-     full path), then run this command unchanged, the game's folder given as the terminal call's `workdir`:
+     a command. Save the link alone as `<new>/link` with `write_file`, then run this command unchanged and alone,
+     with `<new>` as the terminal call's `workdir`. The picture is then `<new>/picture`:
 
      ```sh
-     curl -L -g --proto '=https' --proto-redir '=https' --max-filesize 25000000 -o scratch/title.picture --url "$(cat scratch/title.url)"
+     curl -L -g --proto '=https' --proto-redir '=https' --max-filesize 25000000 -o picture --url "$(cat link)"
      ```
-
-     When the terminal refuses the folder, draw the picture natively.
 
    - **An `image` that begins `data:`** is the whole picture as text, too long to pass on. Do not generate again:
      say once that this image model answers that way (another one can be chosen in Manage image generation), and
      draw the picture natively.
-2. Call `chromatic_graphics_reduce` with that file as `sourcePath` (whatever its name, the picture is read by its
-   bytes) and an `outputPath` beside the asset it makes, as all art is kept: `art/backgrounds/title.png` for
-   `assets/backgrounds/title.png`, `art/cover/cover.png` for the cover. The result's `source.path` is the painting
-   as the game keeps it. Save the prompt beside it (`art/backgrounds/title.txt`).
-3. Look at the output at its own size. It should read at a glance, with the subject clear of the crop.
+3. Call `chromatic_graphics_reduce` with that file's full path as `sourcePath` (whatever its name, the picture is
+   read by its bytes) and an `outputPath` beside the asset it makes, as all art is kept:
+   `art/backgrounds/title.png` for `assets/backgrounds/title.png`, `art/cover/cover.png` for the cover. The
+   result's `source.path` is the painting as the game keeps it. Save the prompt beside it
+   (`art/backgrounds/title.txt`).
+4. Look at the output at its own size. It should read at a glance, with the subject clear of the crop.
    `mergedTiles` above 0 means detail was lost to the tile budget.
-4. When it is muddy, generate again with a plainer prompt (fewer colour families, bigger shapes) before changing
+5. When it is muddy, generate again with a plainer prompt (fewer colour families, bigger shapes) before changing
    the reducer's numbers. Generate at most three times for one picture; then keep the best, or draw it natively
    and say why.
 

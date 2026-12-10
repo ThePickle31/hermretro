@@ -71,7 +71,7 @@ def engine_source(root: str | None, arguments: dict) -> dict:
     if source.startswith(("http://", "https://")):
         raise Refused(
             "PICTURE_IS_A_LINK",
-            "sourcePath is a link. Download it into the game's scratch/ folder with the terminal, then pass that file.",
+            "sourcePath is a link. Download it as hermretro:pixel-art's painted-art page says, then pass that file.",
         )
     game = Path(root).resolve()
     try:

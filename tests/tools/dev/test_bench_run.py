@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -139,11 +139,16 @@ class CurrentGatewayTest(unittest.TestCase):
 
 
 class NoPicturesTest(unittest.TestCase):
-    """The studio's own hook, asked while the command runs. The hermretro home is outside the Hermes root."""
+    """The studio's own hook, asked while the command runs. The gateway's hermretro home is outside the Hermes
+    root, and the gateway says where it is."""
 
     def setUp(self):
-        self.root = isolated_home(self).base / "hermes"
+        home = isolated_home(self)
+        os.environ.pop(bench.REMOTE_GATEWAY, None)
+        self.root = home.base / "hermes"
         self.root.mkdir()
+        self.status = {"plugin": {"home": str(home.home)}}
+        self.enterContext(mock.patch.object(bench.hermes, "plugin_rpc", side_effect=lambda *_: self.status))
 
     def generates(self):
         hook = registered_hook("pre_tool_call", mock.Mock(get_config=lambda key, default=None: default))
@@ -170,16 +175,26 @@ class NoPicturesTest(unittest.TestCase):
         self.assertEqual((seen, self.generates()), ([False], True))
 
     def test_runs_side_by_side_each_keep_it_off(self):
-        with bench.no_pictures(self.root):
-            with self.assertRaises(KeyboardInterrupt), bench.no_pictures(self.root):
+        with bench.no_pictures("hermretro"):
+            with self.assertRaises(KeyboardInterrupt), bench.no_pictures("hermretro"):
                 raise KeyboardInterrupt
             self.assertFalse(self.generates())
         self.assertTrue(self.generates())
 
-    def test_with_no_hermretro_home_named_the_lock_is_in_the_hermes_root(self):
-        del os.environ["HERMRETRO_HOME"]
-        with bench.no_pictures(self.root):
-            self.assertTrue((self.root / "hermretro" / "bench-run.lock").is_file())
+    def test_the_lock_is_where_the_gateway_says_whatever_the_commands_own_home(self):
+        with ExitStack() as run:
+            with mock.patch.dict(os.environ, {"HERMRETRO_HOME": "studio-data"}):
+                run.enter_context(bench.no_pictures("hermretro"))
+            self.assertFalse(self.generates())
+        self.assertTrue(self.generates())
+
+    def test_a_gateway_that_names_no_home_starts_no_run(self):
+        self.status = {"plugin": {"root": "/old/checkout"}}
+        with (
+            self.assertRaisesRegex(bench.BenchError, "predates this checkout: restart Hermes"),
+            bench.no_pictures("hermretro"),
+        ):
+            self.fail("the run started")
 
 
 class RunTest(unittest.TestCase):

@@ -364,8 +364,8 @@ the candidate, then `python tools/dev bench compare --against <folder>`, naming 
 run (without `--against`, the newest earlier run of exactly those two), and read the session of any game it calls
 clearly worse, and of any it could not judge, before releasing. While `bench run` goes, no studio chat generates a
 picture: a picture's cost would differ from one run to the next. Each run holds a lock on
-`<hermretro home>/bench-run.lock` (`paths.bench_lock`), which `backend/hermes/image_generation.py` finds held; a
-gateway started with `HERMRETRO_HOME` needs the same value in the command's environment.
+`<hermretro home>/bench-run.lock` (`paths.bench_lock`), in the home the gateway's `status` names, which
+`backend/hermes/image_generation.py` finds held.
 
 ## Where tests live
 

@@ -64,10 +64,14 @@ REMOTE_GATEWAY = "HERMES_TUI_GATEWAY_URL"
 
 
 @contextmanager
-def no_pictures(root: Path) -> Iterator[None]:
+def no_pictures(profile: str) -> Iterator[None]:
     """While a run goes the studio generates no pictures, whose cost would differ from one run to the next: the
-    gateway finds the lock held (backend/hermes/image_generation.py). Runs side by side each hold it."""
-    lock = paths.bench_lock(root)
+    gateway finds the lock held (backend/hermes/image_generation.py), in the home it names itself. Runs side by
+    side each hold it."""
+    try:
+        lock = paths.bench_lock(hermes.plugin_home(profile))
+    except hermes.GatewayError as error:
+        raise BenchError(f"{error}: restart Hermes, then run again") from error
     lock.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(lock, os.O_RDWR | os.O_CREAT, 0o600)
     try:

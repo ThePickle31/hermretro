@@ -153,7 +153,8 @@ works.
 {
   "ok": true,
   "plugin": { "id": "hermretro", "version": "<plugin.yaml version>",
-              "installed_in": { "profile": "default", "linked": false }, "root": "/abs/path" },
+              "installed_in": { "profile": "default", "linked": false }, "root": "/abs/path",
+              "home": "/abs/path" },
   "platform": { "system": "linux | darwin", "machine": "x64 | arm64", "rosetta": false, "supported": true,
                 "qualified": true },
   "node": { "found": true, "version": "26.13.0", "required": "22" },
@@ -169,6 +170,8 @@ page runs Hermes's `plugins.manage update`; it is `{ "profile": null, "linked": 
 elsewhere, which Hermes does not update.
 `plugin.root` is the folder the running code was loaded from and `restart_needed` says its files changed since:
 together, whether the gateway runs what a profile loads now (`python tools/dev bench run` checks both).
+`plugin.home` is the hermretro home as this process names it (`paths.hermretro_home()`), where `bench run` holds its
+lock.
 Each call also brings the studio profile's providers up to date in the background; `sync: false` skips that, so
 the call only reads. It never starts the broker or a worker.
 
