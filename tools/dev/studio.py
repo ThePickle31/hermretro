@@ -196,10 +196,15 @@ def create() -> None:
 
 
 def write_settings(body: dict) -> None:
-    temporary = CONFIG.with_name(f".{CONFIG.name}.{os.getpid()}")
+    write_json(CONFIG, body)
+
+
+def write_json(path: Path, body: dict) -> None:
+    """Moved into place whole: a reader, or a write that was interrupted, never meets half a file."""
+    temporary = path.with_name(f".{path.name}.{os.getpid()}")
     temporary.write_text(json.dumps(body, indent=2), encoding="utf-8")
     os.chmod(temporary, 0o600)
-    os.replace(temporary, CONFIG)
+    os.replace(temporary, path)
 
 
 def name_endpoint(port: int) -> None:
@@ -282,13 +287,14 @@ def start(name: str, argv: list[str], record: dict | None = None, **extra: str) 
         )
     entries = tracked()
     entries[name] = {"pid": child.pid, "started": process(child.pid)[0], **(record or {})}
-    PROCESSES.write_text(json.dumps(entries, indent=2), encoding="utf-8")
+    write_json(PROCESSES, entries)
 
 
 def note(name: str, **fields: str) -> None:
     entries = tracked()
-    entries[name].update(fields)
-    PROCESSES.write_text(json.dumps(entries, indent=2), encoding="utf-8")
+    if any(entries[name].get(field) != value for field, value in fields.items()):
+        entries[name].update(fields)
+        write_json(PROCESSES, entries)
 
 
 def stop(name: str) -> None:
@@ -306,7 +312,7 @@ def stop(name: str) -> None:
     entries = tracked()
     entries.pop(name, None)
     if SANDBOX.is_dir():
-        PROCESSES.write_text(json.dumps(entries, indent=2), encoding="utf-8")
+        write_json(PROCESSES, entries)
 
 
 def stop_older(name: str, code: str) -> None:
@@ -407,7 +413,7 @@ def up(desktop: Path, sync: bool = True) -> None:
             "gateway", ["hermes", "gateway", "run", "--external-supervisor"], record={"code": backend, "flags": flags()}
         )
     wait_for(lambda: answers(f"http://127.0.0.1:{ports['webapp']}/"), "the sandbox's gateway")
-    serving = tracked()["gateway"]["started"]
+    serving = "{pid} {started}".format(**tracked()["gateway"])  # the pid too: macOS's start mark is to the second
     browser = studio_sync.stamp(("tools/dev/studio_browser.mjs",), desktop)
     stop_older("browser", browser)
     port = SANDBOX / "browser.port"
