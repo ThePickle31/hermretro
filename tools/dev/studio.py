@@ -53,11 +53,9 @@ KEEP_ENV = (
 )
 FLAGS = ("benchmark",)
 # Hermes borrows the Claude Code and Codex logins of the machine it runs on, and lists their sessions. The sandbox's
-# processes look for both in a folder that is never made, and Hermes's managed layer switches the borrowing off in
-# every profile, one that Setup makes later too: on macOS the Claude Code login is in the Keychain, wherever that
-# folder is.
-NO_LOGINS = SANDBOX / "no-logins"
-MANAGED = SANDBOX / "managed"
+# processes look for both in a folder of the slot that is never made, and Hermes's managed layer switches the
+# borrowing off in every profile, one that Setup makes later too: on macOS the Claude Code login is in the Keychain,
+# wherever that folder is.
 POLICY = "auth:\n  adopt_external_logins: false\n"
 # The scripted model is the unnamed `custom` endpoint, and also this named one: the benchmark refuses the unnamed.
 ENDPOINT = "sandbox"
@@ -84,11 +82,11 @@ def flags() -> str:
 def managed() -> Path:
     """The managed layer, there for every process that is told of it. It is in the slot, not the checkout: a gateway
     outlives the worktree that started it."""
-    config = MANAGED / "config.yaml"
+    config = SANDBOX / "managed" / "config.yaml"
     if not config.is_file() or config.read_text(encoding="utf-8") != POLICY:
-        MANAGED.mkdir(parents=True, exist_ok=True)
+        config.parent.mkdir(parents=True, exist_ok=True)
         write_whole(config, POLICY)
-    return MANAGED
+    return config.parent
 
 
 def environment(**extra: str) -> dict[str, str]:
@@ -98,8 +96,8 @@ def environment(**extra: str) -> dict[str, str]:
         "HERMES_HOME": str(HOME),
         "HERMRETRO_RUNTIME_DIR": str(runtime_dir()),
         "HERMRETRO_FLAGS": flags(),
-        "CLAUDE_CONFIG_DIR": str(NO_LOGINS),
-        "CODEX_HOME": str(NO_LOGINS),
+        "CLAUDE_CONFIG_DIR": str(SANDBOX / "no-logins"),
+        "CODEX_HOME": str(SANDBOX / "no-logins"),
         "HERMES_MANAGED_DIR": str(managed()),
         **extra,
     }

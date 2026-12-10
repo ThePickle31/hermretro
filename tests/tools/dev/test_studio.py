@@ -241,8 +241,6 @@ class LoginsTest(unittest.TestCase):
         self.sandbox = isolated_home(self).base / "sandbox"
         for name, value in (
             ("SANDBOX", self.sandbox),
-            ("NO_LOGINS", self.sandbox / "no-logins"),
-            ("MANAGED", self.sandbox / "managed"),
             ("PROCESSES", self.sandbox / "processes.json"),
             ("alive", lambda name, entry=None: name in studio.tracked()),
         ):
