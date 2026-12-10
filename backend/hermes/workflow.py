@@ -54,8 +54,9 @@ SHOW_ART_CONTEXT = (
 AGREE_A_LIST = (
     "Reply with your own plan for the game, made from the user's idea: a short list of what you will make (concept, "
     "controls, core loop, rooms or levels, characters, how to win and lose, art and colours, what is left out), "
-    "deciding yourself whatever the idea leaves open, and end your turn. Discuss it with the user and change the "
-    "list whenever they ask, and create nothing until they approve it."
+    "deciding yourself whatever the idea leaves open and keeping any question for the discussion that follows, and "
+    "end your turn. Discuss it with the user and change the list whenever they ask, and create nothing until they "
+    "approve it."
 )
 BUILD_THE_LIST = (
     "Once the user approves the list, create the project, save the approved list in it as "
