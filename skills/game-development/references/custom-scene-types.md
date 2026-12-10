@@ -28,8 +28,8 @@ named after its file alone: give your file a name no engine file has (`orbit.c`,
 
 - `version` must be `"4.3.0-e1"`, the engine GB Studio 4.3.2 ships; without it every build warns that the plugin
   is based on an unknown engine version.
-- `sceneTypes` lists each new type: `key` (capital letters, digits and `_`), `label` (the name the editor shows) and
-  `files` (the type's header and source, relative to `engine/`).
+- `sceneTypes` lists each new type: `key` (a capital letter, then capital letters, digits and `_`: it becomes a C
+  name), `label` (the name the editor shows) and `files` (the type's header and source, relative to `engine/`).
 - `fields` (optional) lists its engine fields (below).
 
 ## The key selects the code
@@ -38,6 +38,9 @@ named after its file alone: give your file a name no engine file has (`orbit.c`,
   "ORBIT"}` or `chromatic_scene_create` with `"type": "ORBIT"`.
 - The key, in lower case, names the two functions the engine calls: key `ORBIT` needs `orbit_init` and
   `orbit_update`, spelt exactly so.
+- A new type has no player sprite, and its player is invisible until it gets one: `chromatic_settings_update
+  {"settings": {"defaultPlayerSprites": {"ORBIT": "<sprite id>"}}}` adds it to the sprites the other types have (a
+  scene's own `playerSpriteSheetId` comes first).
 - A scene whose `type` no `engine.json` declares is left out of the ROM (GB Studio's warning, `Scene type
   "<type>" is not enabled`, is in the build's log); with no scene left, the build fails with `No scenes are
   included in your project`. After adding a type, play a scene of it, not only the build.
@@ -65,8 +68,10 @@ In `_update`:
   `PX_TO_SUBPX(px)` and `SUBPX_TO_PX(subpx)` from `math.h`. The scene's size in pixels is `image_width` and
   `image_height` (`data_manager.h`). Keep the player inside them: a position below 0 wraps to the far edge.
 - The camera follows the player by itself (`camera.h`): set `camera_offset_x`, `camera_offset_y`,
-  `camera_deadzone_x` and `camera_deadzone_y` in `_init` to change how. A scene the size of the screen (20 × 18
-  tiles) never scrolls.
+  `camera_deadzone_x` and `camera_deadzone_y` in `_init` to change how. It follows only while `camera_settings`
+  holds `CAMERA_LOCK_FLAG`, which a Set Camera Position or Camera Move To event clears and no scene load sets
+  again: a scene that relies on following starts `_init` with `camera_settings |= CAMERA_LOCK_FLAG;`. A scene the
+  size of the screen (20 × 18 tiles) never scrolls.
 - To run triggers and actors' scripts, copy how `topdown.c` does it: `trigger_activate_at_intersection(&PLAYER.bounds,
   &PLAYER.pos, FALSE)` (`trigger.h`), `actor_overlapping_player()` and `player_register_collision_with(actor)`
   (`actor.h`), and `script_execute(...)` (`vm.h`).
@@ -81,8 +86,9 @@ A field the plugin declares is set like any other, with `chromatic_engine_field_
 - `cType` `"UBYTE"`, `"BYTE"`, `"UWORD"` or `"WORD"`: define a global of that C type with the field's `key` as its
   name in your `.c` file. The game sets it before the first scene, to the project's value or `defaultValue`, and
   only when a scene uses the field's `sceneType`.
-- `cType` `"define"`: the value becomes `#define <key> <value>` in `data/states_defines.h`, for a choice fixed at
-  build time.
+- `cType` `"define"`: a choice fixed at build time, written into `data/states_defines.h`. A slider, number or
+  select becomes `#define <key> <value>`. A checkbox becomes `#define <key>` with no value when it is on and
+  nothing when it is off: test it with `#ifdef <key>`, never as a number.
 - `type` is how the editor shows it: `"slider"` (with `min`, `max`), `"number"`, `"checkbox"`, `"select"` (with
   `options`). `group` and `label` are the heading and name it shows there.
 
@@ -183,6 +189,7 @@ void orbit_update(void) BANKED {
 }
 ```
 
-Then set a scene's `type` to `ORBIT`, build, and play it: in a 20 × 18 tile scene the player starts at (80, 25),
-straight above the middle, and holding Right for 64 ÷ `orbit_speed` frames brings it to (127, 72), right of the
-middle (`chromatic_emulator_debug`'s `live.player` `pixelX` and `pixelY`).
+Then give `ORBIT` a player sprite (`defaultPlayerSprites`, above), set a scene's `type` to `ORBIT`, build, and
+play it: in a 20 × 18 tile scene the player starts at (80, 25), straight above the middle, and with `orbit_speed`
+2, holding Right for 32 frames brings it to (127, 72), right of the middle (`chromatic_emulator_debug`'s
+`live.player` `pixelX` and `pixelY`). Look at the frame too: the player's sprite is on the circle.

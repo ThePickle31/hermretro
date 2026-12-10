@@ -1,10 +1,12 @@
 """The custom scene type page's worked example, through the real engine: its plugin files are written into a new game
-exactly as the page gives them, a scene is set to the type with one of its engine fields changed, and the ROM built
-from it runs the type's own C code in the emulator."""
+exactly as the page gives them, a scene is set to the type with a player sprite and one of its engine fields changed,
+and the ROM built from it runs the type's own C code in the emulator."""
 
+import base64
 import re
 from pathlib import Path
 
+from backend.library.game_cover import decode_png
 from tests.acceptance.fixture import structured
 
 OWNER_O = {"profile": "s01-profile", "conversation_id": "conv-orbit"}
@@ -17,13 +19,24 @@ def plugin_files() -> dict[str, str]:
 
 def call(client, tool: str, arguments: dict | None = None) -> dict:
     response = client.call(OWNER_O, tool, arguments or {})
-    return {**structured(response), "failed": bool((response.get("result") or {}).get("isError"))}
+    refused = response.get("denied") or response.get("error")
+    failed = bool(refused or (response.get("result") or {}).get("isError"))
+    return {**structured(response), "failed": failed, **({"refused": refused} if refused else {})}
 
 
 def player(client) -> tuple:
-    read = structured(client.call(OWNER_O, "emulator_debug", {"includeScene": False, "variableIds": []}))
-    live = (read.get("live") or {}).get("player") or {}
-    return live.get("pixelX"), live.get("pixelY")
+    live = (call(client, "emulator_debug", {"includeScene": False, "variableIds": []}).get("live") or {}).get("player")
+    return (live or {}).get("pixelX"), (live or {}).get("pixelY")
+
+
+def around(client, x: int, y: int) -> list:
+    """The screen's pixels in the 48 x 48 box about a point: a 16 x 16 sprite placed there is inside it."""
+    blocks = (client.call(OWNER_O, "emulator_observe", {}).get("result") or {}).get("content", [])
+    images = [block for block in blocks if block.get("type") == "image"]
+    if not images:
+        return []
+    width, _height, pixels = decode_png(base64.b64decode(images[-1]["data"]))
+    return [pixels[row * width + column] for row in range(y - 24, y + 24) for column in range(x - 24, x + 24)]
 
 
 def check(suite, client):
@@ -33,41 +46,61 @@ def check(suite, client):
         "project_create_blank",
         {"name": "E03 Orbit", "destinationPath": str(root), "colorMode": "color", "select": True},
     )
-    files = plugin_files()
+    files = {} if created["failed"] else plugin_files()
     for name, text in files.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_text(text)
-    start = call(client, "project_inventory")["scenes"][0]
+    inventory = call(client, "project_inventory", {"includeSettings": True})
+    start = (inventory.get("scenes") or [{}])[0].get("id")
+    sprite = ((inventory.get("settings") or {}).get("defaultPlayerSprites") or {}).get("TOPDOWN")
     steps = [
         created,
-        call(client, "scene_update", {"sceneId": start["id"], "type": "ORBIT", "width": 20, "height": 18}),
-        call(client, "settings_update", {"settings": {"startSceneId": start["id"], "startX": 2, "startY": 2}}),
+        inventory,
+        call(client, "scene_update", {"sceneId": start, "type": "ORBIT", "width": 20, "height": 18}),
+        call(
+            client,
+            "settings_update",
+            {
+                "settings": {
+                    "startSceneId": start,
+                    "startX": 2,
+                    "startY": 2,
+                    "defaultPlayerSprites": {"ORBIT": sprite},
+                }
+            },
+        ),
         call(client, "engine_field_update", {"updates": [{"id": "orbit_speed", "value": 2}]}),
     ]
+    problems = [item.get("code") for item in call(client, "project_inventory").get("diagnostics", [])]
     built = call(client, "rom_build")
-    client.call(OWNER_O, "emulator_run", {"romPath": built.get("outputPath"), "restart": True, "initialFrames": 180})
-    above = player(client)
-    client.call(OWNER_O, "emulator_step", {"inputs": [{"buttons": ["right"], "frames": 32}]})
-    right = player(client)
+    call(client, "emulator_run", {"romPath": built.get("outputPath"), "restart": True, "initialFrames": 180})
+    above, top_before, side_before = player(client), around(client, 80, 25), around(client, 127, 72)
+    call(client, "emulator_step", {"inputs": [{"buttons": ["right"], "frames": 32}]})
+    right, top_after, side_after = player(client), around(client, 80, 25), around(client, 127, 72)
     warnings = [item for item in built.get("diagnostics", []) if "ORBIT" in str(item) or "orbit" in str(item)]
     suite.check(
         "C9",
         "The custom scene type page's worked example builds as the page gives it: a scene set to ORBIT runs its C "
-        "code, which puts the player above the scene's middle, and Right held for 32 frames at the orbit_speed set "
-        "with engine_field_update carries it a quarter turn round",
+        "code, which puts the player and its sprite above the scene's middle, and Right held for 32 frames at the "
+        "orbit_speed set with engine_field_update carries both a quarter turn round",
         len(files) == 3
         and not any(step["failed"] for step in steps)
+        and "PLAYER_SPRITE_NOT_FOUND" not in problems
         and built.get("success") is True
         and not warnings
         and above == (80, 25)
-        and None not in right
-        and abs(right[0] - 127) <= 3
-        and abs(right[1] - 72) <= 3,
+        and right == (127, 72)
+        and bool(top_before)
+        and top_before != top_after
+        and side_before != side_after,
         files=sorted(files),
         failed=[step for step in steps if step["failed"]],
+        problems=problems,
         warnings=warnings,
         above=above,
         right=right,
+        sprite_left_the_top=top_before != top_after,
+        sprite_reached_the_side=side_before != side_after,
         success=built.get("success"),
         diagnostics=built.get("diagnostics", [])[:5],
         log=built.get("logPath"),
