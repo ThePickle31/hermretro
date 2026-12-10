@@ -107,7 +107,9 @@ class OneWorkflow(unittest.TestCase):
 
     def test_a_quick_new_game_agrees_a_list_and_builds_all_of_it(self):
         first = self.context("pending", {"name": "Robin", "plan": False})
-        self.assertLess(first.index("a few quick questions"), first.index("a short list of what you will make"))
+        self.assertIn("your own plan for the game, made from the user's idea", first)
+        self.assertIn("deciding yourself whatever the idea leaves open", first)
+        self.assertNotIn("questions", first.split(workflow.BUILD_THE_LIST)[0])
         self.assertIn("create nothing until they approve it", first)
         self.assertIn("docs/game/FIRST-BUILD.md and build all of it in one go", first)
         later = self.context("pending", {"name": "Robin", "plan": False}, first=False)
