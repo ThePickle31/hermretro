@@ -18,7 +18,7 @@ TAKES = {
     "go": "a page's name: go games",
     "click": "a target: a selector, a button's name or text on the page",
     "hover": "a target: a selector, a button's name or text on the page",
-    "key": "the keys to press, in order: key ArrowRight Enter, key Control+z",
+    "key": "the keys to press where the focus is, in order: key ArrowRight Enter, key Control+z",
     "say": "the message to send",
     "eval": "the JavaScript to run",
     "resize": "a width and, after it, a height: resize 900 700",
@@ -44,7 +44,7 @@ def arguments(ui: argparse.ArgumentParser, verbs: tuple[str, ...]) -> None:
     ui.add_argument("--widths", type=widths, help="shot: one picture at each of these page widths (comma-separated)")
     ui.add_argument("--themes", type=themes, help="shot: one picture in each of these themes (dark,light)")
     ui.add_argument("--by", type=int, help="scroll: this many pixels down (up when negative), over the target if any")
-    ui.add_argument("--into", help="type: the field to type into (default the message box); key: where to press them")
+    ui.add_argument("--into", help="type: the field to type into (default the message box)")
     ui.add_argument("--submit", action="store_true", help="type: press Enter after")
     ui.add_argument("--no-wait", action="store_true", help="say: return once sent, not when the turn ends")
     ui.add_argument("--ms", type=int, help="wait: this many milliseconds; key: hold each key this long")
@@ -70,11 +70,11 @@ def request(args) -> tuple[str, dict]:
     if verb in {"go", "click", "hover"}:
         return verb, {"page" if verb == "go" else "target": " ".join(rest)}
     if verb == "scroll":
-        if not (rest or args.by):
+        if not rest and args.by is None:
             raise studio.StudioError("scroll takes a target to bring into view, or --by PIXELS")
         return verb, {"target": " ".join(rest) or None, "by": args.by}
     if verb == "key":
-        return verb, {"keys": rest, "target": args.into, "ms": args.ms}
+        return verb, {"keys": rest, "ms": args.ms}
     if verb == "type":
         return verb, {"text": " ".join(rest), "target": args.into, "submit": args.submit}
     if verb == "say":

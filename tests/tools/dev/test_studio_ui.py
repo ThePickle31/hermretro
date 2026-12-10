@@ -104,8 +104,9 @@ class UiTest(unittest.TestCase):
                 "scroll 'Comet Drift'",
                 "scroll --by -300",
                 "scroll .cs-shelf --by 400",
+                "scroll .cs-shelf --by 0",
                 "key ArrowRight z --ms 200",
-                "key Control+a Backspace --into textarea",
+                "key Control+a Backspace",
             )
         )
         self.assertEqual(
@@ -115,8 +116,9 @@ class UiTest(unittest.TestCase):
                 ("scroll", {"target": "Comet Drift", "by": None}),
                 ("scroll", {"target": None, "by": -300}),
                 ("scroll", {"target": ".cs-shelf", "by": 400}),
-                ("key", {"keys": ["ArrowRight", "z"], "target": None, "ms": 200}),
-                ("key", {"keys": ["Control+a", "Backspace"], "target": "textarea", "ms": None}),
+                ("scroll", {"target": ".cs-shelf", "by": 0}),
+                ("key", {"keys": ["ArrowRight", "z"], "ms": 200}),
+                ("key", {"keys": ["Control+a", "Backspace"], "ms": None}),
             ],
         )
 

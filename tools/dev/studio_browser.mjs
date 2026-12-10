@@ -127,18 +127,24 @@ async function idle(timeout) {
   }
 }
 
-// With widths or themes: one picture at each, named NAME.<width>.<theme>.png, and the page left as it was. A name
-// that is a path is where the picture goes.
+/** Where a shot goes, as [path without its ending, ending]: a name that is a path is that file, as it is spelled. */
+function placed(name) {
+  if (!name || !path.isAbsolute(name)) return [path.join(SHOTS, (name || `shot-${Date.now()}`).replace(/[^\w.-]+/g, '-')), '.png']
+  const ending = /\.png$/i.exec(name)?.[0] ?? ''
+  return [name.slice(0, name.length - ending.length), ending || '.png']
+}
+
+// With widths or themes: one picture at each, named NAME.<width>.<theme>.png, and the page left as it was.
 async function shot({ name, full, target, widths, themes }) {
-  const base = name && path.isAbsolute(name) ? name.replace(/\.png$/, '') : path.join(SHOTS, (name || `shot-${Date.now()}`).replace(/[^\w.-]+/g, '-'))
+  const [base, png] = placed(name)
   mkdirSync(path.dirname(base), { recursive: true })
   const take = async (file, settle) => {
     await page.waitForTimeout(settle)
-    if (target) await (await find(target)).screenshot({ path: file })
-    else await page.screenshot({ path: file, fullPage: Boolean(full) })
+    if (target) await (await find(target)).screenshot({ path: file, type: 'png' })
+    else await page.screenshot({ path: file, type: 'png', fullPage: Boolean(full) })
     return file
   }
-  if (!widths && !themes) return { file: await take(`${base}.png`, 300) } // let a click's transition finish
+  if (!widths && !themes) return { file: await take(`${base}${png}`, 300) } // let a click's transition finish
   const before = { size: page.viewportSize(), scheme }
   const files = []
   try {
@@ -146,7 +152,7 @@ async function shot({ name, full, target, widths, themes }) {
       await setTheme(theme)
       for (const width of widths || [before.size.width]) {
         await page.setViewportSize({ width, height: before.size.height })
-        files.push(await take(`${base}.${width}.${theme}.png`, 700)) // the page lays itself out again
+        files.push(await take(`${base}.${width}.${theme}${png}`, 700)) // the page lays itself out again
       }
     }
   } finally {
@@ -168,16 +174,26 @@ const VERBS = {
   },
   click: async ({ target }) => (await (await find(target)).click(), {}),
   hover: async ({ target }) => (await (await find(target)).hover(), {}),
-  // Into view, or with `by` that many pixels of wheel over it (where the pointer is, with no target).
+  // Into view, or with `by` that many pixels of wheel over it (where the pointer is, with no target). The wheel
+  // moves the page a frame or two after the call returns.
   scroll: async ({ target, by }) => {
-    if (target) await (await find(target))[by ? 'hover' : 'scrollIntoViewIfNeeded']()
-    if (by) await page.mouse.wheel(0, by)
+    if (target) await (await find(target))[by == null ? 'scrollIntoViewIfNeeded' : 'hover']()
+    if (by) {
+      await page.mouse.wheel(0, by)
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+    }
     return {}
   },
-  // Held for `ms` each: a game reads its buttons once a frame, and misses a key let go at once.
-  key: async ({ keys, target, ms }) => {
-    const board = target ? await find(target) : page.keyboard
-    for (const key of keys) await board.press(key, { delay: ms || 0 })
+  // Where the focus is. Held for `ms` each: a game reads its buttons once a frame, and misses a key let go at once.
+  key: async ({ keys, ms }) => {
+    let chord
+    try {
+      for (chord of keys) await page.keyboard.press(chord, { delay: ms || 0 })
+    } catch (error) {
+      // One that fails at its last key (`Shift+Backspcae`) has its first ones down.
+      for (const held of chord.split('+').slice(0, -1)) await page.keyboard.up(held).catch(() => {})
+      throw error
+    }
     return {}
   },
   type: async ({ text, target, submit }) => {
