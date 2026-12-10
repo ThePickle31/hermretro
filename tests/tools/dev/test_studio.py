@@ -143,7 +143,7 @@ class UpTest(unittest.TestCase):
         self.enterContext(mock.patch.object(sys, "stdout"))
         self.track(
             model={"code": "same"},
-            gateway={"pid": 1, "started": "tick:1", "code": "same", "flags": studio.flags()},
+            gateway={"pid": 1, "started": "tick:1", "code": "same", "flags": studio.flags(), "borrows": "nothing"},
             browser={"pid": 2, "started": "tick:2", "code": "same", "gateway": "1 tick:1"},
         )
 
@@ -177,6 +177,14 @@ class UpTest(unittest.TestCase):
             studio.up(TOP)
         self.assertEqual(self.did, [])
         written.assert_not_called()
+
+    def test_a_gateway_started_while_it_could_reach_this_machines_logins_is_started_again(self):
+        before = studio.tracked()["gateway"]
+        del before["borrows"]
+        self.track(gateway=before)
+        studio.up(TOP)
+        self.assertEqual(self.did, ["stop gateway", "stop broker", "start gateway", "reload"])
+        self.assertEqual(studio.tracked()["gateway"]["borrows"], "nothing")
 
     def test_a_changed_backend_restarts_the_gateway_without_its_broker_and_reloads_the_page(self):
         self.stamps[studio.studio_sync.BACKEND] = "newer"
@@ -226,6 +234,57 @@ class UpTest(unittest.TestCase):
         self.assertEqual(self.did, ["reload"])
 
 
+class LoginsTest(unittest.TestCase):
+    """The sandbox's Hermes finds no Claude Code or Codex login of the machine it runs on."""
+
+    def setUp(self):
+        self.sandbox = isolated_home(self).base / "sandbox"
+        for name, value in (
+            ("SANDBOX", self.sandbox),
+            ("PROCESSES", self.sandbox / "processes.json"),
+            ("alive", lambda name, entry=None: name in studio.tracked()),
+        ):
+            self.enterContext(mock.patch.object(studio, name, value))
+
+    def test_its_processes_look_for_them_where_there_are_none_and_hermes_is_told_to_borrow_none(self):
+        elsewhere = {"CLAUDE_CONFIG_DIR": str(self.sandbox / ".claude"), "CODEX_HOME": str(self.sandbox / ".codex")}
+        with mock.patch.dict(os.environ, elsewhere):
+            given = studio.environment()
+        self.assertEqual({given["CLAUDE_CONFIG_DIR"], given["CODEX_HOME"]}, {str(self.sandbox / "no-logins")})
+        self.assertFalse((self.sandbox / "no-logins").exists())
+        policy = self.sandbox / "managed" / "config.yaml"
+        self.assertEqual(given["HERMES_MANAGED_DIR"], str(policy.parent))
+        self.assertEqual(policy.read_text(encoding="utf-8"), "auth:\n  adopt_external_logins: false\n")
+
+    def test_the_managed_layer_is_put_back_for_the_next_process_when_it_is_gone_or_changed(self):
+        policy = self.sandbox / "managed" / "config.yaml"
+        studio.environment()
+        policy.write_text("auth:\n  adopt_external_logins: true\n")
+        studio.environment()
+        self.assertEqual(policy.read_text(encoding="utf-8"), studio.POLICY)
+        shutil.rmtree(self.sandbox / "managed")
+        studio.environment()
+        self.assertEqual(policy.read_text(encoding="utf-8"), studio.POLICY)
+
+    def test_a_gateway_started_while_it_could_reach_them_is_not_reloaded(self):
+        self.sandbox.mkdir()
+        studio.write_json(studio.PROCESSES, {"gateway": {"pid": 1, "started": "tick:1", "code": "same"}})
+        asked = self.enterContext(mock.patch.object(studio.hermes, "reload"))
+        with self.assertRaises(studio.StudioError) as refused:
+            studio.reload()
+        self.assertEqual(
+            str(refused.exception),
+            "the sandbox's gateway can reach this machine's logins\nFIX: python tools/dev studio up",
+        )
+        asked.assert_not_called()
+
+    def test_one_started_since_and_one_that_is_not_running_are_not_refused(self):
+        self.sandbox.mkdir()
+        studio.sealed()
+        studio.write_json(studio.PROCESSES, {"gateway": {"pid": 1, "started": "tick:1", "borrows": "nothing"}})
+        studio.sealed()
+
+
 class ReloadTest(unittest.TestCase):
     def test_a_backend_reload_asks_the_profiles_that_are_there_then_the_page(self):
         home = isolated_home(self).base / "hermes"
@@ -233,6 +292,7 @@ class ReloadTest(unittest.TestCase):
         for name, value in (
             ("HOME", home),
             ("PROFILE", home / "profiles" / "hermretro"),
+            ("PROCESSES", home.parent / "processes.json"),
             ("call", lambda verb: did.append(f"page {verb}")),
         ):
             self.enterContext(mock.patch.object(studio, name, value))

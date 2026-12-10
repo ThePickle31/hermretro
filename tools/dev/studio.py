@@ -1,8 +1,8 @@
 """The sandbox: a private Hermes that loads this checkout, a scripted model and a headless browser on its Webapp.
 
 It lives in a slot outside the checkout (tools/dev/studio_slot.py), which this checkout holds until it is removed or
-resets it. Nothing in the real Hermes home is changed, no sign-in is copied and no window is opened: the processes
-get no display and the browser is headless.
+resets it. Nothing in the real Hermes home is changed, no sign-in is copied or borrowed and no window is opened:
+the processes get no display and the browser is headless.
 """
 
 from __future__ import annotations
@@ -52,6 +52,11 @@ KEEP_ENV = (
     "HERMRETRO_FLAGS",
 )
 FLAGS = ("benchmark",)
+# Hermes borrows the Claude Code and Codex logins of the machine it runs on, and lists their sessions. The sandbox's
+# processes look for both in a folder of the slot that is never made, and Hermes's managed layer switches the
+# borrowing off in every profile, one that Setup makes later too: on macOS the Claude Code login is in the Keychain,
+# wherever that folder is.
+POLICY = "auth:\n  adopt_external_logins: false\n"
 # The scripted model is the unnamed `custom` endpoint, and also this named one: the benchmark refuses the unnamed.
 ENDPOINT = "sandbox"
 MARKERS = {"model": "script_model.py", "gateway": "gateway run", "browser": "studio_browser.mjs"}
@@ -74,6 +79,16 @@ def flags() -> str:
     return ",".join(dict.fromkeys([*FLAGS, *(name for name in asked if name)]))
 
 
+def managed() -> Path:
+    """The managed layer, there for every process that is told of it. It is in the slot, not the checkout: a gateway
+    outlives the worktree that started it."""
+    config = SANDBOX / "managed" / "config.yaml"
+    if not config.is_file() or config.read_text(encoding="utf-8") != POLICY:
+        config.parent.mkdir(parents=True, exist_ok=True)
+        write_whole(config, POLICY)
+    return config.parent
+
+
 def environment(**extra: str) -> dict[str, str]:
     env = {key: os.environ[key] for key in KEEP_ENV if key in os.environ}
     return {
@@ -81,6 +96,9 @@ def environment(**extra: str) -> dict[str, str]:
         "HERMES_HOME": str(HOME),
         "HERMRETRO_RUNTIME_DIR": str(runtime_dir()),
         "HERMRETRO_FLAGS": flags(),
+        "CLAUDE_CONFIG_DIR": str(SANDBOX / "no-logins"),
+        "CODEX_HOME": str(SANDBOX / "no-logins"),
+        "HERMES_MANAGED_DIR": str(managed()),
         **extra,
     }
 
@@ -203,9 +221,13 @@ def write_settings(body: dict) -> None:
 
 
 def write_json(path: Path, body: dict) -> None:
+    write_whole(path, json.dumps(body, indent=2))
+
+
+def write_whole(path: Path, text: str) -> None:
     """Moved into place whole: a reader, or a write that was interrupted, never meets half a file."""
     temporary = path.with_name(f".{path.name}.{os.getpid()}")
-    temporary.write_text(json.dumps(body, indent=2), encoding="utf-8")
+    temporary.write_text(text, encoding="utf-8")
     os.chmod(temporary, 0o600)
     os.replace(temporary, path)
 
@@ -394,8 +416,9 @@ def up(desktop: Path, sync: bool = True) -> None:
     run_hermes("webapp", "--build-only", timeout=1800)
     backend = studio_sync.stamp(studio_sync.BACKEND, desktop)
     started = tracked().get("gateway") or {}
-    if alive("gateway") and (started.get("code"), started.get("flags")) != (backend, flags()):
-        print("the backend, Hermes or the flags changed since the sandbox's gateway started: restarting it")
+    serves = {"code": backend, "flags": flags(), "borrows": "nothing"}
+    if alive("gateway") and any(started.get(key) != value for key, value in serves.items()):
+        print("the backend, Hermes, the flags or what the gateway can reach changed since it started: restarting it")
         stop("gateway")
     model = studio_sync.stamp(("tools/dev/script_model.py", "tools/dev/state_files.py"), desktop)
     stop_older("model", model)
@@ -418,9 +441,7 @@ def up(desktop: Path, sync: bool = True) -> None:
         )
     if not alive("gateway"):
         stop_broker()  # one an earlier gateway left, however that gateway ended, runs the code of its time
-        start(
-            "gateway", ["hermes", "gateway", "run", "--external-supervisor"], record={"code": backend, "flags": flags()}
-        )
+        start("gateway", ["hermes", "gateway", "run", "--external-supervisor"], record=serves)
     wait_for(lambda: answers(f"http://127.0.0.1:{ports['webapp']}/"), "the sandbox's gateway")
     serving = "{pid} {started}".format(**tracked()["gateway"])  # the pid too: macOS's start mark is to the second
     browser = studio_sync.stamp(("tools/dev/studio_browser.mjs",), desktop)
@@ -483,7 +504,15 @@ def clear_state() -> None:
                 remove(path)
 
 
+def sealed() -> None:
+    """A gateway started before the sandbox kept this machine's logins from it still finds them: nothing drives its
+    page until `up` has started it again."""
+    if alive("gateway") and tracked()["gateway"].get("borrows") != "nothing":
+        raise StudioError("the sandbox's gateway can reach this machine's logins\nFIX: python tools/dev studio up")
+
+
 def reload() -> None:
+    sealed()
     hermes.reload(HOME, "default")
     if PROFILE.is_dir():  # none before Setup has run (the first-run state)
         hermes.reload(HOME, hermes.STUDIO)

@@ -122,6 +122,7 @@ def play(lines: list[str], made=lambda result: None) -> None:
 
 def run(args) -> int:
     with studio.held():
+        studio.sealed()
         if args.verb == "run":
             play(args.args, show)
         else:
