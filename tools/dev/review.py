@@ -88,7 +88,7 @@ class Review:
         return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
     def changed(self, *revisions: str) -> list[tier.Changed]:
-        return tier.numstat(git(self.root, "diff", "--numstat", "--no-renames", "-z", *revisions))
+        return tier.numstat(git(self.root, "diff", "--numstat", "--find-renames", "-z", *revisions))
 
     def since(self, old: str, new: str) -> list[tier.Changed]:
         """What the branch changed from old to new, what merges of dev brought in left out. The span is cut at each

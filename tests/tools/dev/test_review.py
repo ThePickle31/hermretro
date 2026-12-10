@@ -75,6 +75,10 @@ class Pass(unittest.TestCase):
         (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
         (self.root / rel).write_text(text)
 
+    def move(self, old: str, new: str) -> None:
+        (self.root / new).parent.mkdir(parents=True, exist_ok=True)
+        self.git(self.root, "mv", old, new)
+
     def commit(self, message: str) -> None:
         self.git(self.root, "add", "-A")
         self.git(self.root, "commit", "--quiet", "-m", message)
@@ -406,6 +410,39 @@ class Pass(unittest.TestCase):
         self.write("README.md", "# true\n")
         self.push("docs")
         self.assertIn("No other pass is due", self.review.record(1, "gpt-6.2-sol"))
+
+    def test_a_moved_file_counts_its_edit_alone_under_any_diff_settings(self):
+        text = [f"X{i} = {i}\n" for i in range(3000)]
+        self.on_dev("backend/library/big.py", "".join(text))
+        self.merge_dev()
+        renames = {"GIT_CONFIG_COUNT": "5", "GIT_CONFIG_KEY_4": "diff.renames", "GIT_CONFIG_VALUE_4": "false"}
+        with mock.patch.dict(os.environ, renames):
+            self.move("backend/library/big.py", "backend/assets/big.py")
+            self.push("move")
+            self.assertEqual(self.review.judged("HEAD"), tier.Judged("standard", ()))
+            self.write("backend/assets/big.py", "".join(f"Y{line}" for line in text[:600]) + "".join(text[600:]))
+            self.push("edit")
+            self.assertEqual(self.review.judged("HEAD"), tier.Judged("sensitive", ("1201 changed lines",)))
+
+    def test_a_moved_file_is_judged_by_both_its_names(self):
+        self.on_dev("backend/broker/out.py", "X = 1\n")
+        self.on_dev("backend/library/in.py", "Y = 1\n")
+        self.merge_dev()
+        self.move("backend/broker/out.py", "backend/library/out.py")
+        self.move("backend/library/in.py", "backend/setup/in.py")
+        self.push("moves")
+        self.assertEqual(
+            set(self.review.judged("HEAD").reasons),
+            {"the broker and its handshake", "the prepared engine copy, setup, removal and the factory reset"},
+        )
+
+    def test_a_file_moved_out_of_a_sensitive_path_after_a_pass_brings_a_security_review(self):
+        self.on_dev("backend/broker/old.py", "X = 1\n")
+        self.merge_dev()
+        self.run_pass(1, "## Important: backend/thing.py:1 X\n", "## Important: backend/thing.py:1 X\nAnswer: fixed\n")
+        self.move("backend/broker/old.py", "backend/library/old.py")
+        self.push("move")
+        self.assertIn("security-brief.md", self.review.prepare(2))
 
     def test_a_tests_only_pass_reads_the_tests_alone(self):
         self.run_pass(1, "## Important: backend/thing.py:1 X\n", "## Important: backend/thing.py:1 X\nAnswer: fixed\n")

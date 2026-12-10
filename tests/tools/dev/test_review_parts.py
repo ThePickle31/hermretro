@@ -51,6 +51,20 @@ class Tiers(unittest.TestCase):
         text = "3\t1\tbackend/a.py\0-\t-\tplayer/skin.webp\0"
         self.assertEqual(tier.numstat(text), [tier.Changed("backend/a.py", 4), tier.Changed("player/skin.webp", 0)])
 
+    def test_numstat_names_a_moved_file_twice_and_counts_its_edit_once(self):
+        text = "\0".join(
+            ["2\t1\t", "backend/broker/a.py", "backend/library/a.py", "0\t0\t", "tests/b.py", "tests/dev/b.py", ""]
+        )
+        self.assertEqual(
+            tier.numstat(text),
+            [
+                tier.Changed("backend/broker/a.py", 0),
+                tier.Changed("backend/library/a.py", 3),
+                tier.Changed("tests/b.py", 0),
+                tier.Changed("tests/dev/b.py", 0),
+            ],
+        )
+
     def test_the_readme_names_every_sensitive_path(self):
         readme = (ROOT / "tools" / "review" / "README.md").read_text(encoding="utf-8")
         for pattern, _reason in tier.SENSITIVE_PATHS:
