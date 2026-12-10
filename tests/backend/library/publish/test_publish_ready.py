@@ -88,9 +88,8 @@ class BuildRecord(Base):
         self.assertTrue(self.build())
         card = game_card.load(self.root)
         self.assertEqual(card["romSha256"], file_sha256(self.rom))
-        engine = json.loads((paths.ENGINE_ROOT / "package.json").read_text())["version"]
         built = {
-            "engine": engine,
+            "engine": f"{paths.PLUGIN_VERSION}-{paths.ENGINE_IDENTITY}",
             "verified": True,
             "gbStudio": "4.3.2",
             "gbStudioCommit": "c" * 40,

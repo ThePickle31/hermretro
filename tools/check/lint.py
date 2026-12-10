@@ -73,8 +73,8 @@ def check_lint(args) -> str:
             problems.append(
                 tail(output, 40)
                 + "\nFIX: python tools/check.py fix puts the engine in Prettier's format; fix every other "
-                'engine error as its message says, then record the engine change with python tools/engine/bump.py '
-                '"<files>: what changed and why" (a deliberate exception: // hermretro: allow <rule> \u2014 <reason> on its line)'
+                'engine error as its message says, then node tools/engine/bundle.mjs and python '
+                'tools/engine/manifest.py write (a deliberate exception: // hermretro: allow <rule> \u2014 <reason> on its line)'
             )
         elif not engine.returncode:
             done.insert(

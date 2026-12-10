@@ -17,7 +17,7 @@ from .trees import remove_tree
 # Each copy is named by the engine it was made from (paths.ENGINE_IDENTITY) and never changed once made: a worker
 # keeps reading from the copy it started in, even after the engine changes and a new copy appears beside it.
 
-_COPY_NAME = re.compile(r"\d+\.\d+\.\d+(?:-[0-9a-f]{12})?")
+_COPY_NAME = re.compile(r"[0-9a-f]{12}|\d+\.\d+\.\d+(?:-[0-9a-f]{12})?")  # by digest; by version before that
 _KINDS = ("executable", "notice")
 _NOT_REUSABLE: set[tuple] = set()  # earlier copies looked at, by their files' stamps: not read again until one changes
 

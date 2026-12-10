@@ -16,7 +16,7 @@ One test module: `python -m unittest tests.backend.<feature>.test_<name>` (unitt
 | unit | `python tools/check.py unit` | The Python tests, run with an empty home folder, an empty `TMPDIR` and no Hermes; fails if a test writes into the home or leaves anything in `TMPDIR`. Several processes at once (`tools/check/unit_shards.py`): the modules dealt into up to four by their times from the last run (`.dev/unit-times.json`; in the CI jobs that run `.github/actions/unit`, the times a passing run of that system on `dev` recorded, from a cache that each week's first such run renews. Only `dev` and pull requests into it read that cache: a run started by hand on another branch or a tag, and the night's Linux job, which runs `check.py` itself, deal by file size), each with its own home and `TMPDIR`. `--unit-part K/N` runs machine K's part where N machines share the tests (the parts are dealt by file size alone, so every machine deals the same). When five tests or fewer failed, each runs once more alone, 30 seconds at most: one that then passes (and is not skipped) is named `flaky:` above the `FIX:` line, and the check still fails |
 | bundle | `python tools/check.py bundle` | `desktop/plugin.js` and `player/frame-shim.js` match `page/` (each banner's `sources: sha256` covers whole folders: all of `page/` for the bundle, `page/frame/` and `page/shared/player/` for the shim, so an edit in `page/shared/player/` changes the shim's `sources` line even when the shim bundles none of it; commit that line with the edit) |
 | engine | `python tools/check.py engine` | The engine's `dist/server.js` is byte for byte what `node tools/engine/bundle.mjs` builds from its `src/` modules (`src/entry.js` is the server's own), with the esbuild and packages pinned in `tools/engine/npm/`; then the engine's own tests (below) |
-| lint | `python tools/check.py lint` | ESLint over `page/` (`tools/bundle/lint-page.mjs`): the boundaries between pages, the shell, `shared/` and the frame (`tools/bundle/lint-rules.mjs`), and a few correctness rules (undefined names, hooks order, duplicate keys…; unused names warn). ESLint over the engine's `src/` and `.mjs` scripts (`tools/engine/lint.mjs`): ESLint's recommended correctness rules but `no-control-regex` (the engine matches control characters on purpose), unused names failing, browser globals for the scripts the player's and capture pages run, and Prettier's format for layout (`tools/engine/prettier.json`: its defaults at 120 columns; `node tools/engine/lint.mjs --fix` applies it); fixing a report is an engine change (`tools/engine/bump.py`). Both use `tools/bundle/eslint-run.mjs`, so both take `// hermretro: allow <rule> — <reason>`; `node tools/bundle/lint-page.mjs` and `node tools/engine/lint.mjs` list every exception in use with its reason (the lint row counts them), and exit 3 when ESLint is not installed. At the same time ruff over the Python (`tools/py/ruff.toml`): `ruff check` (syntax errors, unused or undefined names, likely bugs, older syntax) and `ruff format --check` (one formatting for everyone). `python tools/check.py fix` applies ruff's and the page lint's automatic fixes and the formatting, and the engine's format |
+| lint | `python tools/check.py lint` | ESLint over `page/` (`tools/bundle/lint-page.mjs`): the boundaries between pages, the shell, `shared/` and the frame (`tools/bundle/lint-rules.mjs`), and a few correctness rules (undefined names, hooks order, duplicate keys…; unused names warn). ESLint over the engine's `src/` and `.mjs` scripts (`tools/engine/lint.mjs`): ESLint's recommended correctness rules but `no-control-regex` (the engine matches control characters on purpose), unused names failing, browser globals for the scripts the player's and capture pages run, and Prettier's format for layout (`tools/engine/prettier.json`: its defaults at 120 columns; `node tools/engine/lint.mjs --fix` applies it); fixing a report is an engine change (its bundle and manifest again). Both use `tools/bundle/eslint-run.mjs`, so both take `// hermretro: allow <rule> — <reason>`; `node tools/bundle/lint-page.mjs` and `node tools/engine/lint.mjs` list every exception in use with its reason (the lint row counts them), and exit 3 when ESLint is not installed. At the same time ruff over the Python (`tools/py/ruff.toml`): `ruff check` (syntax errors, unused or undefined names, likely bugs, older syntax) and `ruff format --check` (one formatting for everyone). `python tools/check.py fix` applies ruff's and the page lint's automatic fixes and the formatting, and the engine's format |
 | page | `python tools/check.py page` | Every `tests/page/**/*test*.mjs` with `node --test --test-reporter=spec`; it reports `N files, M checks passed, K failed` (each scenario file's checks, from its last line, plus each `node:test` test; TAP output is read too, and output it cannot count says `N files passed (check count unavailable)`). The built page in jsdom (`tests/page/page-*.test.mjs`, the files run in parallel), the inline player, and the page registry, events, slots and tabs from the sources (`tests/page/registry.test.mjs`) |
 | scan | `python tools/check.py scan` | Hermes's install scanner on exactly what a commit ships says `safe` |
 | acceptance | `[HERMRETRO_DEPS_ROOT=<folder>] python tools/check.py acceptance` | The real engine, compiler and emulator through the broker |
@@ -30,7 +30,7 @@ install the committed tree. `python tools/check.py acceptance` (part of `full`) 
 otherwise the one the hermretro page installed (`<hermretro home>/.cache/toolchain`); without either the check is skipped and said as not
 proven here (PR CI runs it on Linux when the change touches what it covers, the night on macOS too). It installs nothing, but it is not
 read-only there: its brokers and games live in a temporary folder, yet an engine worker that finds no prepared engine for
-the bundled version makes one in that `.cache` from an earlier copy's device CLI
+the bundled engine makes one in that `.cache` from an earlier copy's device CLI
 (`refresh_prepared_engine` in `backend/setup/prepared_copies.py`), then removes the other engines' copies of the same CLI build that no worker runs in, and the run writes `notes/evidence/broker-acceptance.json`.
 To make the development toolchain, run `python tools/ci/prepare_toolchain.py` once: every checkout and worktree on the
 machine uses it, and a restart keeps it. To use one somewhere else, name the same folder for both:
@@ -72,7 +72,7 @@ variables, reusable scripts, an actor prefab, scenes, actors and a trigger whose
 reads, well formed and not, and a reviewed plugin event. The capture page's client runs in jsdom
 (`native-client-browser.mjs`: jsdom comes from `tools/engine/npm/` too, with stand-ins for what it leaves out) against
 a capture service whose native helper is a stand-in (`native-capture-fixture.mjs`). These tests are not engine files:
-adding one changes no engine version.
+adding one changes no manifest.
 
 ## Linting and formatting the Python
 
@@ -109,7 +109,7 @@ for the whole account), and waiting for one was most of a run's time.
   install scan (apart, so no test of the change can reach the scanner), and with the oldest supported Hermes
   `plugins validate`, the clean install and the update from the newest release.
   A pull request also updates from its `dev` base (`HEAD^1`). Job `gate` fails a pull request that does not target
-  `dev`, or that changes the engine without raising its version (`tools/engine/version.py`), and decides whether the
+  `dev`, and decides whether the
   run needs the real engine. A change that breaks only on macOS shows it after the merge (below): for a
   change to `backend/system/`, `backend/setup/`, or to processes, locks, sockets or paths anywhere in the backend,
   run `python tools/dev remote <ssh host>` on a Mac first.
@@ -119,7 +119,7 @@ for the whole account), and waiting for one was most of a run's time.
   the suite's three parts (`PARTS` in `tests/acceptance/broker_acceptance.py`: `author`, `repeat`, `play`) as three
   jobs side by side, each from its own broker and its own two games; the night runs the suite whole on each
   system, as `python tools/check.py acceptance` does (`--part <name>` runs one part). The toolchain cache is keyed by what installs it, then by
-  the engine's contract: a new engine version alone starts from the newest toolchain the same installer made and the
+  the engine's contract: a changed engine alone starts from the newest toolchain the same installer made and the
   install brings it up to date, while a new pin or setup change installs afresh. Each run's summary page, and the
   step's log, lists the suite's longest stretches (`tools/ci/acceptance_times.py`: the evidence records for each
   check the seconds since the one before it, so work two checks share lands on the first).

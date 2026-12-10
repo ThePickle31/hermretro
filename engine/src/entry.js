@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -20,14 +19,14 @@ import { registerPlaytestTools } from "./tool-domains/playtest.js";
 import { registerTilemapTools } from "./tool-domains/tilemap.js";
 import { WebPreviewService } from "./preview/web-preview.js";
 import { NativeDeviceCaptureService } from "./device/native-device-capture.js";
-import { enginePath, engineUrl } from "./engine-root.js";
+import { enginePath } from "./engine-root.js";
 import { EmulatorSession } from "./emulator/emulator-session.js";
 import { createToolResults } from "./tool-domains/results.js";
 
 const SERVER_NAME = "hermretro-engine";
 const SERVER_TITLE = "hermretro engine";
-// The engine's version has one home, its package.json, one folder up from src/ and dist/ alike.
-const SERVER_VERSION = JSON.parse(readFileSync(engineUrl("package.json"), "utf8")).version;
+// The protocol asks for one; the engine has none of its own.
+const SERVER_VERSION = "1";
 const DEVICE_ASSETS = process.env.CHROMATIC_DEVICE_SKINS
   ? path.resolve(process.env.CHROMATIC_DEVICE_SKINS)
   : enginePath("../player/skins/");

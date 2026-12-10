@@ -1,11 +1,10 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.82",
  "distribution_directory_name": "engine",
  "file_count": 427,
  "symlink_count": 0,
- "total_bytes": 32915706,
+ "total_bytes": 32914878,
  "suffix_counts": {
   ".js": 245,
   ".md": 60,
@@ -25,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "8b046d7d24b68e0ff1c9748f570aa1798ca03b915cd0d636b46c3b62e892b58c",
+ "aggregate_sha256": "2bdbb731de4c6392358eb362413ed919139e63978bcda9bc6f638b3633f9c44c",
  "entries": [
   {
    "path": "LICENSE",
@@ -37,9 +36,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 18897,
+   "size": 18564,
    "mode": "0o644",
-   "sha256": "5963111b8e5f209f78c9cbdb798b93186445d6814e3e2e8c4c6fc0e2ff7a2b60"
+   "sha256": "990780bd733a351b79c84761f9fbd0b51bbf936ecdadaba9da27692c5f7bcac0"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -114,9 +113,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3321962,
+   "size": 3321840,
    "mode": "0o644",
-   "sha256": "6496708f3ecf73f283f18e50669cbe1e700016d4062cebc60809367309a84fd8"
+   "sha256": "7b6c92237138aa7ed32f79b2ec1199ad2da07e33204e435197db1954ad64344d"
   },
   {
    "path": "docs/agent-guide.md",
@@ -135,9 +134,9 @@
   {
    "path": "docs/chromatic-device-testing.md",
    "type": "file",
-   "size": 27989,
+   "size": 27979,
    "mode": "0o644",
-   "sha256": "383a2208c31aa3de39f3ef6421d3111cb05b2775d12a8bd7eca0af670b91dd0d"
+   "sha256": "434f988af5c8943fd40b51481de738eb8f02f65cbda27504a2134c55cb8ce741"
   },
   {
    "path": "docs/native-device-capture.md",
@@ -149,9 +148,9 @@
   {
    "path": "docs/native-sprite-import.md",
    "type": "file",
-   "size": 7141,
+   "size": 7143,
    "mode": "0o644",
-   "sha256": "0f7986a1df0bf4f9ffeac0d6911a474192aac7c7a17a5a422d49694549e5e79a"
+   "sha256": "db4921ea3b095dddd6454a8acedd9045f5901efb7917e47e6cf187120f04d3f0"
   },
   {
    "path": "docs/recorded-playtesting.md",
@@ -177,9 +176,9 @@
   {
    "path": "docs/setup.md",
    "type": "file",
-   "size": 15197,
+   "size": 15277,
    "mode": "0o644",
-   "sha256": "c2d8977aca7a7955f55a3e862e2d2454e15f8ef6e1c7e11f45ded982f1d10f4d"
+   "sha256": "6c24b1f3ab578df7bab9acc6fdcab38189c40161184cf176b3e6580778306dcd"
   },
   {
    "path": "docs/stepped-playtesting.md",
@@ -1017,9 +1016,9 @@
   {
    "path": "package.json",
    "type": "file",
-   "size": 2741,
+   "size": 2718,
    "mode": "0o644",
-   "sha256": "5fa9ffd85a1f1d01a3c57bb70e80076218809e791220e484f8a0f9d3a8cc5422"
+   "sha256": "7ce45142ad1dce7f9fd63ecc547b81f4e87ddd815c4f893bcc8619b92eb00845"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1038,16 +1037,16 @@
   {
    "path": "scripts/dependency-catalog.mjs",
    "type": "file",
-   "size": 6434,
+   "size": 6404,
    "mode": "0o644",
-   "sha256": "c850353017396ab4ed0b27628ab2b3c1cdd1b6d1b58afd3cd84d70d7dc0f595f"
+   "sha256": "c24aa6d37e78f929759db7fbe101bacab39a2894b74b64808ad32dd6a1781d50"
   },
   {
    "path": "scripts/dependency-doctor.mjs",
    "type": "file",
-   "size": 39927,
+   "size": 39685,
    "mode": "0o644",
-   "sha256": "e1a3be8555925df9174cfc4a70bcf0c610aec02639843690d03be2d592ea9e20"
+   "sha256": "e253f8e4d85b2bcc4daf2c7918f754adda749355e1acfd382c110d01fd87029b"
   },
   {
    "path": "scripts/doctor.mjs",
@@ -2060,9 +2059,9 @@
   {
    "path": "src/entry.js",
    "type": "file",
-   "size": 10884,
+   "size": 10734,
    "mode": "0o644",
-   "sha256": "dadd1a129c689bfbf1b991bb6265367ad3cdafea96cf7e5195f9bff072e3d20f"
+   "sha256": "f29183d32f85df970b43cd84731e0aa7f7563e4c22272145c8f58cab218a438d"
   },
   {
    "path": "src/events/event-catalog.js",

@@ -3,8 +3,7 @@
 
 Starts one private engine process, enumerates every tool, and diffs name,
 description, inputSchema, outputSchema and annotations against the pinned file.
-The server's name and title are pinned there too; its version is the engine's
-package.json version, which the pin leaves out so a version bump changes no pin.
+The server's name and title are pinned there too.
 Exits non-zero on any missing, extra, duplicate or altered contract.
 
     python tools/engine/reconcile_schemas.py engine/contract/tools.json [report.json]
@@ -37,7 +36,6 @@ def live_contracts(root: Path) -> dict:
             "tools": tools,
             "pages": pages,
             "ready_seconds": engine.ready_seconds,
-            "package_version": paths.engine_version(root / "package.json"),
         }
     finally:
         engine.close()
@@ -63,8 +61,6 @@ def compare(pinned_doc: dict, live: dict, pinned_path: Path) -> dict:
         "live_tools_canonical_sha256": canonical_hash(live_tools),
         "live_server_info": {key: value for key, value in server_info.items() if key != "version"},
         "pinned_server_info": pinned_doc.get("initialize", {}).get("serverInfo"),
-        "live_version_is_package_version": live["package_version"] is not None
-        and server_info.get("version") == live["package_version"],
         "engine_ready_seconds": round(ready, 3) if ready else None,
         "pages": live["pages"],
         "pinned_count": len(pinned_names),
@@ -76,15 +72,12 @@ def compare(pinned_doc: dict, live: dict, pinned_path: Path) -> dict:
         "order_identical": pinned_names == live_names,
         "altered": altered,
     }
-    if not report["live_version_is_package_version"]:  # named only when they differ: a passing report has no version
-        report["version_mismatch"] = {"live": server_info.get("version"), "package": live["package_version"]}
     report["passed"] = (
         not report["duplicates"]
         and not report["missing_from_live"]
         and not report["extra_in_live"]
         and not altered
         and report["live_server_info"] == report["pinned_server_info"]
-        and report["live_version_is_package_version"]
     )
     return report
 

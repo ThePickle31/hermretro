@@ -65,7 +65,7 @@ class Registry(unittest.TestCase):
 
     def test_the_web_exports_rom_is_reported_for_the_players_rebuilt_check(self):
         # The page compares the player's loaded hash with the web export's ROM. The engine writes the build's ROM
-        # into the export (engine/CHANGES.md), so the two are one file's bytes.
+        # into the export, so the two are one file's bytes.
         root = make_project(self.base)
         rom = root / "build" / "game.gbc"
         self.registry.observe(

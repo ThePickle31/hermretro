@@ -9350,7 +9350,6 @@ var require_png = __commonJS({
 });
 
 // src/entry.js
-import { readFileSync as readFileSync3 } from "node:fs";
 import os7 from "node:os";
 import path91 from "node:path";
 import { pathToFileURL as pathToFileURL2 } from "node:url";
@@ -79206,7 +79205,7 @@ function createToolResults(redactPaths) {
 // src/entry.js
 var SERVER_NAME = "hermretro-engine";
 var SERVER_TITLE = "hermretro engine";
-var SERVER_VERSION = JSON.parse(readFileSync3(engineUrl("package.json"), "utf8")).version;
+var SERVER_VERSION = "1";
 var DEVICE_ASSETS = process.env.CHROMATIC_DEVICE_SKINS ? path91.resolve(process.env.CHROMATIC_DEVICE_SKINS) : enginePath("../player/skins/");
 var TOOL_DOMAINS = [
   registerSessionTools,

@@ -66,7 +66,6 @@ def build(root: Path, recorded: dict | None = None) -> dict:
     return {
         "manifest_schema": 1,
         "package_name": package.get("name"),
-        "package_version": package.get("version"),
         "distribution_directory_name": root.name,
         "file_count": len(files),
         "symlink_count": len(entries) - len(files),

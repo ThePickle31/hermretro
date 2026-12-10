@@ -109,7 +109,7 @@ class ContractTests(unittest.TestCase):
             check["verified"],
             f"{check}. FIX: after editing engine/, run python tools/engine/manifest.py write and commit the manifest",
         )
-        self.assertEqual(check["version"], paths.ENGINE_VERSION)
+        self.assertEqual(check["identity"], paths.ENGINE_IDENTITY)
 
     def test_the_broker_fingerprint_covers_sub_packages_but_not_caches(self):
         # A running broker is retired when any backend source changes, including future sub-packages.

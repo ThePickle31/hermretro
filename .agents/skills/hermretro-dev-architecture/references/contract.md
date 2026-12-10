@@ -138,7 +138,7 @@ A private Codex grant cannot be imported independently of its owner.
   "platform": { "system": "linux | darwin", "machine": "x64 | arm64", "rosetta": false, "supported": true,
                 "qualified": true },
   "node": { "found": true, "version": "26.13.0", "required": "22" },
-  "engine": { "present": true, "version": "2.0.0", "verified": true, "detail": "" },
+  "engine": { "present": true, "identity": "0123456789ab", "verified": true, "detail": "" },
   "hardware_enabled": false,
   "flags": []
 }
@@ -887,7 +887,7 @@ built game as changed. Unknown keys are kept (later fields need no migration).
   license? /* MIT, CC-BY-4.0, CC-BY-SA-4.0, CC-BY-NC-4.0, CC0-1.0 or All-Rights-Reserved (licence.py) */,
   author? /* the licence's copyright holder, else "the authors of <title>" */,
   romSha256? /* the last successful build's ROM, what an install checks; absent until a build */,
-  builtWith? /* { engine, verified, gbStudio?, gbStudioCommit?, repeatable? }: what built it; absent until a build.
+  builtWith? /* { engine (hermretro's version and the engine's identity), verified, gbStudio?, gbStudioCommit?, repeatable? }: what built it; absent until a build.
                 The GB Studio parts only when verified: the CLI the build ran is the one the toolchain's setup installed */ }
 ```
 
