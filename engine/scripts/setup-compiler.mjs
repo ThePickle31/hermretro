@@ -252,25 +252,19 @@ function gbStudioSetupPlan(options, selected, logger) {
   const platform = options.platform ?? process.platform;
   const architecture = options.arch ?? process.arch;
   const environment = options.environment ?? process.env;
-  const configuredRoot =
-    platform === "win32"
-      ? caseInsensitiveValue(environment, "GB_STUDIO_TOOLCHAIN_ROOT")
-      : environment.GB_STUDIO_TOOLCHAIN_ROOT;
   const toolchainRoot = path.resolve(
     options.workingDirectory ?? options.cwd ?? process.cwd(),
-    options.toolchainRoot ?? configuredRoot ?? options.pluginRoot ?? PLUGIN_ROOT,
+    options.toolchainRoot ??
+      caseInsensitiveValue(environment, "GB_STUDIO_TOOLCHAIN_ROOT") ??
+      options.pluginRoot ??
+      PLUGIN_ROOT,
   );
-  const withCli =
-    platform === "win32" ||
-    platform === "linux" ||
-    selected.headless ||
-    selected.useExisting ||
-    (options.args ?? []).includes("--with-cli");
-  const withDesktop = selected.withDesktop || (platform === "darwin" && !selected.headless && !selected.useExisting);
   const components = [
     `GBDK ${WINDOWS_TOOLCHAIN_RELEASES.gbdk.version}`,
-    ...(withCli ? [`official GB Studio ${WINDOWS_TOOLCHAIN_RELEASES.gbStudio.version} CLI`] : []),
-    ...(withDesktop ? [`optional GB Studio ${WINDOWS_TOOLCHAIN_RELEASES.gbStudio.version} desktop editor`] : []),
+    `official GB Studio ${WINDOWS_TOOLCHAIN_RELEASES.gbStudio.version} CLI`,
+    ...(selected.withDesktop
+      ? [`optional GB Studio ${WINDOWS_TOOLCHAIN_RELEASES.gbStudio.version} desktop editor`]
+      : []),
   ];
   logger("[dry-run] Plan only; no tools were run and dependency health is unverified.");
   logger(`[dry-run] Target ${platform}-${architecture}; dependency destination ${path.join(toolchainRoot, ".local")}.`);
@@ -1500,7 +1494,7 @@ export async function dispatchGbStudioSetup(arguments_ = process.argv.slice(2), 
     );
   }
   if (selected.dryRun) {
-    gbStudioSetupPlan({ ...options, args: arguments_ }, selected, logger);
+    gbStudioSetupPlan(options, selected, logger);
     return 0;
   }
   await setupWindowsGbStudio({ ...options, args: arguments_, platform });

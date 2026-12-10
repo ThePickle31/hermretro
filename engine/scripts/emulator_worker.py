@@ -502,7 +502,6 @@ class Recording:
         self.bytes_used = 0
         self.pending_frames = 0
         self.pending_start = 0
-        self.pending_source = "manual"
         self.pending_hashes: list[str] = []
         self.boot_hashes: list[str] = []
         self.replay_of: dict[str, Any] | None = None
@@ -634,11 +633,11 @@ class Recording:
             result["reason"] = self.reason
         return result
 
-    def action(self, action: dict[str, Any], *, start_frame: int | None = None, source: str = "manual",
-               emergency: bool = False, frame_hashes: str | None = None) -> None:
+    def action(self, action: dict[str, Any], *, start_frame: int | None = None, emergency: bool = False,
+               frame_hashes: str | None = None) -> None:
         branch = self.branches[self.branch_id]
         index = len(branch["actions"]) + 1
-        self.append("action", action=action, actionIndex=index, source=source, emergency=emergency,
+        self.append("action", action=action, actionIndex=index, source="manual", emergency=emergency,
                     **({"startFrame": start_frame} if start_frame is not None else {}),
                     **({"frameHashes": frame_hashes} if frame_hashes is not None else {}))
         branch["actions"].append(action)
@@ -647,14 +646,14 @@ class Recording:
 
     def flush_steps(self, *, emergency: bool = False) -> None:
         if self.pending_frames:
-            frames, start, source = self.pending_frames, self.pending_start, self.pending_source
-            self.action({"type": "step", "frames": frames}, start_frame=start, source=source, emergency=emergency,
+            frames, start = self.pending_frames, self.pending_start
+            self.action({"type": "step", "frames": frames}, start_frame=start, emergency=emergency,
                         frame_hashes="".join(self.pending_hashes))
             self.pending_frames = 0
             self.pending_hashes.clear()
 
-    def advanced(self, frame: int, *, source: str, initial: bool, pixels: str) -> None:
-        if not initial and self.pending_frames and (source != self.pending_source or self.pending_frames >= MAX_FRAMES):
+    def advanced(self, frame: int, *, initial: bool, pixels: str) -> None:
+        if not initial and self.pending_frames >= MAX_FRAMES:
             self.flush_steps()
         self.total_frames += 1
         self.frame = frame
@@ -665,7 +664,6 @@ class Recording:
             return
         if not self.pending_frames:
             self.pending_start = frame - 1
-            self.pending_source = source
         self.pending_frames += 1
         self.pending_hashes.append(pixels[:FRAME_HASH_CHARS])
 
@@ -1490,8 +1488,7 @@ class EmulatorWorker:
             raise ValueError(f"Frame counts must be between {minimum} and {MAX_FRAMES}")
         return value
 
-    def advance(self, frames: int, *, source: str = "manual", initial: bool = False,
-                on_frame: Any = None, until: Any = None) -> None:
+    def advance(self, frames: int, *, initial: bool = False, on_frame: Any = None, until: Any = None) -> None:
         """`on_frame(frame, pixels)` sees each frame with its RGBA SHA-256; True stops after it."""
         if frames == 0:
             return
@@ -1536,7 +1533,7 @@ class EmulatorWorker:
                 self.restored_image = None
                 pixels = rgba_digest(self.current_image()) if recording is not None or on_frame is not None else None
                 if recording is not None:
-                    recording.advanced(self.frame, source=source, initial=initial, pixels=pixels)
+                    recording.advanced(self.frame, initial=initial, pixels=pixels)
                     if recording.total_frames % recording.limits["sampleEveryFrames"] == 0:
                         recording.record_frame(self.current_image(), reason="boot-periodic" if initial else "periodic")
                 if not alive:
@@ -1545,8 +1542,7 @@ class EmulatorWorker:
                     break
                 if until is not None and until():
                     break
-            # The clock source has no live caller; only archive regressions can leave its uncommitted prefix.
-            if recording is not None and not initial and source != "clock":
+            if recording is not None and not initial:
                 recording.record_frame(self.current_image(), reason="step-end")
         finally:
             # Paused time is not execution; it accumulates on success and partial failure, never reset.
@@ -2551,7 +2547,7 @@ class EmulatorWorker:
             return
         message = str(error)
         cause: BaseException | None = error
-        terminal = method in {"clock", "shutdown", "open"}
+        terminal = method in {"shutdown", "open"}
         cancelled = False
         while cause is not None:
             terminal = terminal or isinstance(cause, RecordingLimitError)
