@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 01415277b8d12cfe65a29e5e55ac2c9dc83ea86fcd2a3bd250c38cf3a60394b6
- * body: sha256 c5a48f7412c4c21fc6b8aa4150cbf514598fab488e09752b1d3226beabbdc87c
+ * sources: sha256 e121c5072359a5b5040b3480e69c084dd70519f37c62269a63a02ebfdef9a06f
+ * body: sha256 f91a43b637eee46eabdd24f2cb6e0979935c71949006c8d9e2a53afa894bf005
  */
 var Iy=Object.defineProperty;var o=(e,t)=>Iy(e,"name",{value:t,configurable:!0});import{atom as Ae,Button as G,Codicon as q,CopyButton as hi,Dialog as kt,DialogContent as Et,DialogFooter as Kt,DialogHeader as ct,DialogTitle as dt,host as O,Input as gi,ListRow as Lu,MessageTextContent as is,
 PALETTE_AREA as Hu,randomUuid as Pr,ROUTES_AREA as Yu,SandboxedFrame as Vu,ScrollArea as Qu,SegmentedControl as Xu,SIDEBAR_NAV_AREA as Zu,Tip as ut,useQuery as ye,useQueryClient as Me,useTheme as Ju,useValue as te}from"@hermes/plugin-sdk";
@@ -68,7 +68,7 @@ e.cancelQueries({queryKey:t,exact:!0})}o(Ni,"cancelQuery");async function qy(e,t
 return d.data?.ok?{...d.data,routeVisit:r.stamp,routeRevision:d.revision}:d.data}return null}o(qy,"fetchStatusForQuery");async function ds(e,t,n){if(!t())return Ni(e),null;try{let r=await n();return t()?
 r:null}finally{t()||Ni(e)}}o(ds,"fetchWhileCurrent");async function zy(e,t){if(e?.route)return O.requestProfile(e.route,ls,{},6e4);if(!e)throw new Error("The toolchain profile is unavailable.");return ds(
 t,()=>e.profile===bo()&&e.connectionId===xo(),()=>O.request(ls,{},6e4))}o(zy,"fetchDoctor");function Ll(e,t=bo()){let n=e?.doctorTarget;return{queryKey:[...Dr,n?.profile??e?.via_profile??e?.profile?.name??
-t,n?.connectionId??null,e?.deps?.toolchain_root,e?.deps?.engine_root,e?.engine?.version],queryFn:o(r=>zy(n,r),"queryFn"),staleTime:o(r=>r.state.status==="success"&&r.state.data?.ok&&r.state.data.missing_required?.
+t,n?.connectionId??null,e?.deps?.toolchain_root,e?.deps?.engine_root,e?.engine?.identity],queryFn:o(r=>zy(n,r),"queryFn"),staleTime:o(r=>r.state.status==="success"&&r.state.data?.ok&&r.state.data.missing_required?.
 length===0?6e4:0,"staleTime"),retry:!1}}o(Ll,"doctorQueryOptions");function Fy(e,t,n){let r=o(({state:i})=>Math.max(i.dataUpdatedAt,i.errorUpdatedAt),"settled"),s=e.getQueryCache().findAll({queryKey:nr}).
 filter(({queryKey:i})=>i[3]===t&&i[4]===n).sort((i,l)=>r(l)-r(i))[0]?.state;return s?.status==="success"&&s.data?.ok?s.data:void 0}o(Fy,"lastStatus");function Zp({fast:e,pollDoctor:t,enabled:n=!0}){let r=Me();
 U(()=>{Si=r},[r]);let s=te(O.state.gateway);te(O.state.connectionId??Hp),te(O.state.profile??Hp),te(Dt);let i=Be(),{connectionId:l,profile:c}=i,d=te(O.state.focusedSessionId),u=s==="open",p=o(()=>i===

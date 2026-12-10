@@ -72,7 +72,7 @@ variables, reusable scripts, an actor prefab, scenes, actors and a trigger whose
 reads, well formed and not, and a reviewed plugin event. The capture page's client runs in jsdom
 (`native-client-browser.mjs`: jsdom comes from `tools/engine/npm/` too, with stand-ins for what it leaves out) against
 a capture service whose native helper is a stand-in (`native-capture-fixture.mjs`). These tests are not engine files:
-adding one changes no engine version.
+adding one changes no manifest.
 
 ## Linting and formatting the Python
 
@@ -109,7 +109,7 @@ for the whole account), and waiting for one was most of a run's time.
   install scan (apart, so no test of the change can reach the scanner), and with the oldest supported Hermes
   `plugins validate`, the clean install and the update from the newest release.
   A pull request also updates from its `dev` base (`HEAD^1`). Job `gate` fails a pull request that does not target
-  `dev`, or that changes the engine without raising its version (`tools/engine/version.py`), and decides whether the
+  `dev`, and decides whether the
   run needs the real engine. A change that breaks only on macOS shows it after the merge (below): for a
   change to `backend/system/`, `backend/setup/`, or to processes, locks, sockets or paths anywhere in the backend,
   run `python tools/dev remote <ssh host>` on a Mac first.
@@ -119,7 +119,7 @@ for the whole account), and waiting for one was most of a run's time.
   the suite's three parts (`PARTS` in `tests/acceptance/broker_acceptance.py`: `author`, `repeat`, `play`) as three
   jobs side by side, each from its own broker and its own two games; the night runs the suite whole on each
   system, as `python tools/check.py acceptance` does (`--part <name>` runs one part). The toolchain cache is keyed by what installs it, then by
-  the engine's contract: a new engine version alone starts from the newest toolchain the same installer made and the
+  the engine's contract: a changed engine alone starts from the newest toolchain the same installer made and the
   install brings it up to date, while a new pin or setup change installs afresh. Each run's summary page, and the
   step's log, lists the suite's longest stretches (`tools/ci/acceptance_times.py`: the evidence records for each
   check the seconds since the one before it, so work two checks share lands on the first).

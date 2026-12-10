@@ -91,9 +91,9 @@ class OneVersion(unittest.TestCase):
             self.assertTrue((ROOT / rel).is_file(), rel)
 
     def test_an_engine_change_moves_the_full_fingerprint_and_not_the_releases(self):
-        # The backend reads the engine's package.json and manifest as it loads (ENGINE_VERSION, ENGINE_IDENTITY):
-        # a change to either retires a running broker, while released gateways (backend/ and plugin.yaml) see none.
-        self.assertTrue({"engine/package.json", "engine/contract/manifest.json"} <= set(fingerprint.LOADED_FILES))
+        # The backend reads the engine's manifest as it loads (ENGINE_IDENTITY): a change to it retires a running
+        # broker, while released gateways (backend/ and plugin.yaml) see none.
+        self.assertIn("engine/contract/manifest.json", fingerprint.LOADED_FILES)
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder)
             (base / "backend").mkdir()
@@ -103,14 +103,13 @@ class OneVersion(unittest.TestCase):
                 fingerprint._fingerprint_for.cache_clear()
                 try:
                     before = fingerprint.loaded_fingerprints()
-                    for number, rel in enumerate(("engine/package.json", "engine/contract/manifest.json"), 1):
-                        (base / rel).write_text(f"changed {number}\n", encoding="utf-8")
-                        stamp = 1_700_000_000_000_000_000 + number * 100_000_000_000
-                        os.utime(base / rel, ns=(stamp, stamp))
-                        code, released = fingerprint.loaded_fingerprints()
-                        self.assertNotEqual(code, before[0], rel)
-                        self.assertEqual(released, before[1], rel)
-                        before = (code, released)
+                    rel = "engine/contract/manifest.json"
+                    (base / rel).write_text("changed\n", encoding="utf-8")
+                    stamp = 1_700_000_100_000_000_000
+                    os.utime(base / rel, ns=(stamp, stamp))
+                    code, released = fingerprint.loaded_fingerprints()
+                    self.assertNotEqual(code, before[0])
+                    self.assertEqual(released, before[1])
                 finally:
                     fingerprint._fingerprint_for.cache_clear()
 

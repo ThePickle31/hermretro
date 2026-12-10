@@ -5,15 +5,15 @@ GBDK, runs them in PyBoy for stepped playtesting and recordings, serves the brow
 Chromatic through ModRetro's Chromatic CLI.
 
 It started from ModRetro's Chromatic plugin for Codex, release 1.0.34 (MIT, see [License](#license)). hermretro
-maintains it as `hermretro-engine`, from version 2.0.0: every change since 1.0.34 is listed in
-[`CHANGES.md`](CHANGES.md), and the tag `engine-upstream-1.0.34` holds that release as published.
+maintains it as `hermretro-engine`: [`CHANGES.md`](CHANGES.md) says how to read every change since 1.0.34, and the
+tag `engine-upstream-1.0.34` holds that release as published.
 
 ## How hermretro runs it
 
 - **The launcher.** hermretro's broker starts one engine per conversation with `scripts/start-mcp.mjs`, which checks
   the platform `package.json` names and starts `dist/server.js`. It runs from this folder in the plugin, or, once
   the Chromatic CLI is installed for hardware (`chromatic_studio_device_cli`), from a prepared copy under
-  `~/.hermes/hermretro/.cache/engine-<version>-<digest>/` (by default) that also holds the CLI build for the computer.
+  `~/.hermes/hermretro/.cache/engine-<digest>/` (by default) that also holds the CLI build for the computer.
 - **Setup.** The hermretro page installs the toolchain through the engine's `toolchain_prepare` tool, with the `build`
   and `emulator` components: the pinned GB Studio CLI and GBDK, and an isolated Python with PyBoy, under hermretro's
   own folder. The Chromatic CLI is a separate install, for hardware only.
@@ -28,7 +28,7 @@ maintains it as `hermretro-engine`, from version 2.0.0: every change since 1.0.3
 | `src/` | The server's source: one module per file, `entry.js` the server's own, and the player's browser files (`web-annotations/`, `device-capture/`) |
 | `dist/server.js` | The bundle, generated from `src/` by `tools/engine/bundle.mjs`; never edited by hand |
 | `contract/` | hermretro's record of the engine: its tool contracts and file manifest |
-| `CHANGES.md` | Also part of the record: every change hermretro made since ModRetro's 1.0.34, under the version that has it |
+| `CHANGES.md` | Also part of the record: where the engine came from and how to read hermretro's changes to it |
 | `scripts/` | The launcher, setup and doctor, the emulator worker and the Chromatic CLI runtime, used as they are (the bundle imports some of them) |
 | `skills/` | ModRetro's original agent skills, archived as published: they describe ModRetro's plugin, including parts this engine no longer has (Wrecklight, `native_graphics_update`). The ones hermretro gives its agent are adapted from them, in the repository's `skills/` |
 | `docs/` | Guides to the tools, setup, playtesting and the device |
@@ -81,11 +81,8 @@ The commands run from the hermretro repository root.
 
 1. Change the module in `src/` (or a file in `scripts/`, `skills/` or `docs/` in place).
 2. Rebuild the bundle with `node tools/engine/bundle.mjs`; `python tools/check.py engine` fails when it is stale.
-3. Raise `version` in `package.json`, the engine's only record of its version, usually by one patch (2.0.0 to
-   2.0.1): every change to the engine raises it, and CI fails one that does not (`tools/engine/version.py`).
-4. Add the change's line to [`CHANGES.md`](CHANGES.md) under a heading for the new version, and write a fresh
-   manifest with `python tools/engine/manifest.py write`.
-5. Run `python tools/check.py full`, which includes the real-engine acceptance run.
+3. Write a fresh manifest with `python tools/engine/manifest.py write`.
+4. Run `python tools/check.py full`, which includes the real-engine acceptance run.
 
 ## Names kept
 

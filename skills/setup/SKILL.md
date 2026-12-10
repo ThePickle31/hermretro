@@ -86,7 +86,7 @@ Everything is installed in `~/.hermes/hermretro/.cache/`, which plugin updates a
 | What | Where (in `~/.hermes/hermretro/.cache/`) | Installed by |
 | --- | --- | --- |
 | GB Studio CLI, GBDK, uv, Python, PyBoy, Pillow | `toolchain/` | `chromatic_toolchain_prepare` |
-| ModRetro's Chromatic CLI (hardware only) | `engine-<engine version>/` | `chromatic_studio_device_cli` |
+| ModRetro's Chromatic CLI (hardware only) | `engine-<engine digest>/` | `chromatic_studio_device_cli` |
 
 - For the whole picture call `chromatic_toolchain_doctor {"tasks":["authoring","projectBuild","cBuild","play"]}`;
   add `"probes":["cli-version","gbdk-version","emulator-import"]` to actually run the compiler and import

@@ -16,23 +16,20 @@ def _recorded() -> dict[str, str]:
 def verify_engine() -> dict:
     """The packed vendor archives and the Linux capture builds may be absent: that is the distributable form."""
     if not (paths.ENGINE_ROOT / "scripts" / "start-mcp.mjs").is_file():
-        return {"present": False, "version": None, "verified": False, "detail": "Bundled engine is missing."}
+        return {"present": False, "identity": None, "verified": False, "detail": "Bundled engine is missing."}
     try:
         problems = engine_tree.compare_tree(
             paths.ENGINE_ROOT, _recorded(), optional=frozenset(paths.VENDOR_ARCHIVES + paths.CAPTURE_FFMPEG)
         )
-        version = paths.engine_version(paths.ENGINE_ROOT / "package.json")
-        if version is None:
-            problems.append("package.json has no x.y.z version")
         return {
             "present": True,
-            "version": version,
+            "identity": paths.engine_identity(),
             "verified": not problems,
             "detail": engine_tree.describe_problems(problems),
             "vendor_archives_bundled": all((paths.ENGINE_ROOT / rel).is_file() for rel in paths.VENDOR_ARCHIVES),
         }
     except (OSError, ValueError, KeyError) as error:
-        return {"present": True, "version": None, "verified": False, "detail": f"Could not verify: {error}"}
+        return {"present": True, "identity": None, "verified": False, "detail": f"Could not verify: {error}"}
 
 
 def prepared_package_json(target: str, source: Path | None = None) -> bytes:
@@ -47,23 +44,20 @@ def staged_engine_problems(stage: Path) -> list[str]:
     cannot pass."""
     try:
         manifest = json.loads(paths.ENGINE_MANIFEST.read_text())
-        if paths._identity(paths.ENGINE_VERSION, manifest) != paths.ENGINE_IDENTITY:
+        if paths._identity(manifest) != paths.ENGINE_IDENTITY:
             return ["the engine's manifest changed since this process loaded it"]
         if engine_tree.manifest_digest(manifest["entries"]) != manifest["aggregate_sha256"]:
             return ["the engine's manifest entries do not match its digest"]
         expected = {e["path"]: e["sha256"] for e in manifest["entries"] if e["path"] not in paths.VENDOR_ARCHIVES}
     except (OSError, ValueError, KeyError, TypeError) as error:
         return [f"the engine's manifest cannot be read: {error}"]
-    problems = engine_tree.compare_tree(
+    return engine_tree.compare_tree(
         stage,
         expected,
         optional=frozenset(paths.CAPTURE_FFMPEG),
         engine_folder=False,
         executable=engine_tree.executable(manifest["entries"]),
     )
-    if paths.engine_version(stage / "package.json") != paths.ENGINE_VERSION:
-        problems.append(f"its package.json is not version {paths.ENGINE_VERSION}")
-    return problems
 
 
 def verify_prepared_engine() -> dict:
@@ -75,17 +69,11 @@ def verify_prepared_engine() -> dict:
     if not isinstance(receipt, dict):
         return {"present": True, "verified": False, "detail": "unreadable receipt"}
     try:
-        if receipt.get("engine_version") != paths.ENGINE_VERSION:
-            return {
-                "present": True,
-                "verified": False,
-                "detail": f"prepared for engine {receipt.get('engine_version')}, plugin now has {paths.ENGINE_VERSION}",
-            }
         manifest = json.loads(paths.ENGINE_MANIFEST.read_text())
         entries = manifest["entries"]
         # The copy is named for the engine this process loaded: a manifest that is another's cannot vouch for it.
         if (
-            paths._identity(paths.ENGINE_VERSION, manifest) != paths.ENGINE_IDENTITY
+            paths._identity(manifest) != paths.ENGINE_IDENTITY
             or engine_tree.manifest_digest(entries) != manifest["aggregate_sha256"]
         ):
             return {"present": True, "verified": False, "detail": "the engine changed since this process loaded it"}

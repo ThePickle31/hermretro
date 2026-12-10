@@ -258,7 +258,7 @@ export function doctorQueryOptions(data, profile = activeProfile()) {
 
   return {
     queryKey: [...DOCTOR_QUERY, target?.profile ?? data?.via_profile ?? data?.profile?.name ?? profile,
-      target?.connectionId ?? null, data?.deps?.toolchain_root, data?.deps?.engine_root, data?.engine?.version],
+      target?.connectionId ?? null, data?.deps?.toolchain_root, data?.deps?.engine_root, data?.engine?.identity],
     queryFn: query => fetchDoctor(target, query),
     staleTime: query => query.state.status === 'success' && query.state.data?.ok && query.state.data.missing_required?.length === 0 ? 60_000 : 0,
     retry: false

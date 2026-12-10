@@ -104,8 +104,7 @@ applies only where its paths cover the file. Don't report:
 ## `engine/**`
 
 - The server is changed in its `src/` modules; `engine/dist/server.js` is rebuilt from them, never edited.
-- Every engine change raises `version` in `engine/package.json` and adds its line under that version's heading
-  in `engine/CHANGES.md`. CI checks the bump: check that the line describes the change.
+- Every engine change comes with a fresh `engine/contract/manifest.json`.
 - A changed tool contract is pinned in `engine/contract/tools.json`, with its passing `schema-reconcile.json`.
 - Names that games, setup folders or browsers hold stay as they are (`engine/README.md`, "Names kept").
 - Text a person or the agent reads names Hermes and hermretro's engine, never Codex. The device stays "ModRetro

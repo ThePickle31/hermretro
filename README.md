@@ -95,7 +95,7 @@ Tested so far on Linux x64 (including the Desktop install above); macOS (Apple S
 ## How it is built
 
 - `engine/` — hermretro's engine, started from ModRetro's Chromatic engine 1.0.34 (MIT; its
-  changes are listed in `engine/CHANGES.md`) and verified against a manifest.
+  changes: `engine/CHANGES.md`) and verified against a manifest.
 - `backend/` — the Hermes side, one folder per feature. `broker/` is the single authority on the machine: it gives each conversation
   its own engine worker, coordinates writers on the same project, and gates hardware. Tool handlers and the
   desktop page are its clients.

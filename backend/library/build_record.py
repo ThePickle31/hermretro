@@ -37,14 +37,11 @@ def record_build(root: Path, rom_path: str, rom_sha256: str, cli_path: str | Non
 
 
 def built_with(cli_path: str | None = None) -> dict:
-    """What built a game: the engine's version, and when the GB Studio CLI the build ran (``cli_path``) is the one the
+    """What built a game: the plugin's version with the engine's identity, and when the GB Studio CLI the build ran (``cli_path``) is the one the
     toolchain's setup installed, that setup's GB Studio version and commit and whether its save signature is the
     repeatable one (a game rebuilt from its source matches its author's ROM only with that). ``verified`` says whether
     the CLI was that one; a CLI it cannot vouch for (the engine may take a project's own toolchain) names no version."""
-    found = {}
-    engine = _json(paths.ENGINE_ROOT / "package.json").get("version")
-    if isinstance(engine, str):
-        found["engine"] = engine
+    found = {"engine": f"{paths.PLUGIN_VERSION}-{paths.engine_identity()}"}
     receipt = _json(paths.setup_root() / "receipts" / "cli.json")
     destination = receipt.get("destination")
     found["verified"] = (

@@ -35,16 +35,6 @@ PLUGIN_VERSION = _manifest_version(PLUGIN_ROOT / "plugin.yaml")
 ENGINE_ROOT = PLUGIN_ROOT / "engine"
 
 
-def engine_version(package: Path) -> str | None:
-    """None when it cannot be read: that engine fails its manifest check too, so nothing is prepared or started."""
-    try:
-        version = json.loads(package.read_text(encoding="utf-8"))["version"]
-    except (OSError, ValueError, KeyError, TypeError):
-        return None
-    return version if isinstance(version, str) and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) else None
-
-
-ENGINE_VERSION = engine_version(ENGINE_ROOT / "package.json")
 # The engine reads its device art from here too.
 SKINS_DIR = PLUGIN_ROOT / "player" / "skins"
 # The record of the engine, not part of it: the manifest and the prepared copy leave it out.
@@ -84,7 +74,7 @@ DEPS_ROOT = Path(os.environ.get("HERMRETRO_DEPS_ROOT") or hermretro_home() / ".c
 
 def engine_identity() -> str:
     """As the files say now, so an edited engine is a new identity. ENGINE_IDENTITY is the one this process loaded."""
-    return _identity(engine_version(ENGINE_ROOT / "package.json"), _read_manifest())
+    return _identity(_read_manifest())
 
 
 def _read_manifest():
@@ -94,19 +84,18 @@ def _read_manifest():
         return None
 
 
-def _identity(version: str | None, manifest) -> str:
-    if version is None:
-        return "unknown"
+def _identity(manifest) -> str:
+    """The start of the manifest's digest of every engine file. "unknown" fails the manifest check too, so nothing is
+    prepared or started."""
     try:
-        return f"{version}-{manifest['aggregate_sha256'][:12]}"
+        return manifest["aggregate_sha256"][:12]
     except (KeyError, TypeError):
-        return version
+        return "unknown"
 
 
 # Named by the engine it was made from, and never changed once made (backend/setup/provision.py): two plugin copies
 # (an installed one and a dev checkout) share this folder, and a running worker keeps reading the copy it started in.
-# The version it names is ENGINE_VERSION, from the same reading of package.json.
-ENGINE_IDENTITY = _identity(ENGINE_VERSION, _read_manifest())
+ENGINE_IDENTITY = _identity(_read_manifest())
 PREPARED_ENGINE = DEPS_ROOT / f"engine-{ENGINE_IDENTITY}"  # bundled engine + ModRetro's CLI for this computer
 DEVICE_CLI_RECEIPT = DEPS_ROOT / f"device-cli-{ENGINE_IDENTITY}.json"
 # ModRetro's proprietary CLI, packed for all platforms. A distributable build of the plugin leaves

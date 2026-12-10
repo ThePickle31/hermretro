@@ -70,7 +70,7 @@ def engine_made_export(root: Path) -> bool:
 
 def _plays_rom(root: Path, rom: Path, web_export: dict | None = None, sources: str | None = None) -> bool:
     """Whether the web export's ROM is byte for byte ``rom``: the engine writes the ROM the last build made into
-    every export of the same sources (``engine/CHANGES.md``). A project with batteryless saves on always counts:
+    every export of the same sources. A project with batteryless saves on always counts:
     GB Studio compiles its web copy without them, so the bytes differ on purpose."""
     if project_settings(root).get("batterylessEnabled") is True:
         return True

@@ -30,7 +30,7 @@ from backend.system import flags, paths
 from tests.backend.hermes.test_registration import Recorder, load_plugin, plugin_storage
 
 ROOT = Path(__file__).resolve().parents[2]
-# The ModRetro release the engine started from (the tag engine-upstream-1.0.34); the engine's own version moves on.
+# The ModRetro release the engine started from (the tag engine-upstream-1.0.34).
 MODRETRO_RELEASE = "1.0.34"
 # Hermes's own tools that the Build page names in its step list (not plugin tools).
 HERMES_TOOLS_WITH_WORDS = {
@@ -255,25 +255,25 @@ class LockStep(unittest.TestCase):
             outside, [], "import Hermes only in backend/hermes/api.py or api_chats.py (and list the name in USED)"
         )
 
-    def test_the_engine_version_has_one_home(self):
-        # engine/package.json; the manifest records it from there, and the pinned serverInfo leaves it out.
+    def test_the_engine_has_one_name_and_no_version(self):
         package = json.loads(read("engine/package.json"))
-        self.assertEqual((package["name"], package["version"]), ("hermretro-engine", paths.ENGINE_VERSION))
+        self.assertEqual(package["name"], "hermretro-engine")
         self.assertEqual(
             sorted(p.name for p in paths.ENGINE_PINS.iterdir()),
             ["manifest.json", "schema-reconcile.json", "tools.json"],
         )
         manifest = json.loads((paths.ENGINE_PINS / "manifest.json").read_text())
-        self.assertEqual((manifest["package_name"], manifest["package_version"]), (package["name"], package["version"]))
+        self.assertEqual(manifest["package_name"], package["name"])
         server = json.loads(paths.PINNED_TOOLS.read_text())["initialize"]["serverInfo"]
         self.assertEqual(server, {"name": package["name"], "title": "hermretro engine"})
         runtime = json.loads(read("engine/scripts/runtime-package.json"))
         lock = json.loads(read("engine/scripts/runtime-package-lock.json"))
         self.assertEqual((runtime["name"], lock["name"], lock["packages"][""]["name"]), (package["name"],) * 3)
-        self.assertNotIn("version", runtime | lock | lock["packages"][""], "setup writes the package's version")
+        self.assertNotIn("version", package | manifest | server | runtime | lock | lock["packages"][""])
+        self.assertNotIn("package_version", manifest)
 
     def test_the_notices_name_the_release_the_engine_started_from(self):
-        # ModRetro's 1.0.34 (the tag engine-upstream-1.0.34), whatever the engine's own version is now.
+        # ModRetro's 1.0.34 (the tag engine-upstream-1.0.34).
         notices = read("THIRD_PARTY_NOTICES.md")
         self.assertIn(f"## ModRetro Chromatic Plugin engine {MODRETRO_RELEASE}", notices)
         mentioned = set(re.findall(r"ModRetro's ([0-9]+\.[0-9]+\.[0-9]+)", notices))
