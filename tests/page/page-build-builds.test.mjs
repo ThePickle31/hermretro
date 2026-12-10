@@ -152,6 +152,7 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
   check('the game rests as its own screen with Play, not as one of the turn’s playtest frames', () => {
     assert.ok(updating.node.querySelector('.cs-b-bc[data-build="2"] .cs-b-pc-go'))
     assert.equal(updating.node.querySelector('.cs-b-pc-screen img')?.getAttribute('src'), titleScreen)
+    assert.match(updating.node.querySelector('.cs-b-pc-screen img')?.alt ?? '', / title screen$/)
   })
   await key('keydown', 'Escape')
   await click('Update ready', updating.node); await click('Update', updating.node.ownerDocument.querySelector('.cs-upd-dlg')); await settle(40)

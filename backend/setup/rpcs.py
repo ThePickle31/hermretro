@@ -299,7 +299,8 @@ def rpc_install(ctx):
             install_state = reply.get("install")
             if not _valid_install(install_state, starting=starting):
                 raise BrokerUnavailable("The background process returned an invalid install status.")
-            if "worker_left" in install_state and type(install_state["worker_left"]) is not bool:
+            unreported = None if action == "status" else False
+            if type(install_state.get("worker_left", unreported)) is not bool:
                 raise BrokerUnavailable("The background process returned an invalid install status.")
             answer["install"] = install_state
             return {**answer, **expired}
