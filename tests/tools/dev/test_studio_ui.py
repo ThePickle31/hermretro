@@ -66,6 +66,7 @@ class UiTest(unittest.TestCase):
             "click",
             "hover",
             "key",
+            "key z --into .codex-game-view",
             "scroll",
             "scroll --by far",
             "say",

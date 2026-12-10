@@ -74,6 +74,8 @@ def request(args) -> tuple[str, dict]:
             raise studio.StudioError("scroll takes a target to bring into view, or --by PIXELS")
         return verb, {"target": " ".join(rest) or None, "by": args.by}
     if verb == "key":
+        if args.into:
+            raise studio.StudioError("key presses where the focus is: click the target first")
         return verb, {"keys": rest, "ms": args.ms}
     if verb == "type":
         return verb, {"text": " ".join(rest), "target": args.into, "submit": args.submit}

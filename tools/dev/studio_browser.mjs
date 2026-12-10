@@ -108,6 +108,16 @@ async function find(target) {
   throw new Error(`nothing visible matches ${JSON.stringify(target)}`)
 }
 
+/** A chord's keys: `Control+a` is two, and a `+` with nothing before it is the plus key (`Shift++`). */
+function chordKeys(chord) {
+  const keys = ['']
+  for (const char of chord) {
+    if (char === '+' && keys.at(-1)) keys.push('')
+    else keys[keys.length - 1] += char
+  }
+  return keys
+}
+
 let scheme = 'dark'
 async function setTheme(mode) {
   await page.emulateMedia({ colorScheme: mode })
@@ -185,14 +195,19 @@ const VERBS = {
     return {}
   },
   // Where the focus is. Held for `ms` each: a game reads its buttons once a frame, and misses a key let go at once.
+  // A chord that names no key at its end (`Shift+Backspcae`) lets go of the ones it had down.
   key: async ({ keys, ms }) => {
-    let chord
-    try {
-      for (chord of keys) await page.keyboard.press(chord, { delay: ms || 0 })
-    } catch (error) {
-      // One that fails at its last key (`Shift+Backspcae`) has its first ones down.
-      for (const held of chord.split('+').slice(0, -1)) await page.keyboard.up(held).catch(() => {})
-      throw error
+    for (const chord of keys) {
+      const down = []
+      try {
+        for (const key of chordKeys(chord)) {
+          await page.keyboard.down(key)
+          down.push(key)
+        }
+        if (ms) await page.waitForTimeout(ms)
+      } finally {
+        for (const key of down.reverse()) await page.keyboard.up(key)
+      }
     }
     return {}
   },
