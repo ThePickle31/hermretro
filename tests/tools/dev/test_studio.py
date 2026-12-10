@@ -244,7 +244,7 @@ class UpTest(unittest.TestCase):
 
 class EnvironmentTest(unittest.TestCase):
     def test_the_processes_look_for_the_claude_code_and_codex_logins_where_there_are_none(self):
-        elsewhere = {"CLAUDE_CONFIG_DIR": "/home/someone/.claude", "CODEX_HOME": "/home/someone/.codex"}
+        elsewhere = {"CLAUDE_CONFIG_DIR": str(Path.home() / ".claude"), "CODEX_HOME": str(Path.home() / ".codex")}
         with mock.patch.dict(os.environ, elsewhere):
             given = studio.environment()
         self.assertEqual({given["CLAUDE_CONFIG_DIR"], given["CODEX_HOME"]}, {str(studio.NO_LOGINS)})
