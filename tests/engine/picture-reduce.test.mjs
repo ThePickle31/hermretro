@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
+import { crc32, deflateSync } from "node:zlib";
 import { PNG } from "pngjs";
 
 import { reducePictureFile } from "../../engine/src/assets/picture-reduce.js";
@@ -165,6 +166,12 @@ test("a picture given as its bytes is kept beside the output, and both are writt
   });
   assert.equal(await readFile(path.join(root, "art/taken.png"), "utf8"), "kept");
   assert.equal(existsSync(path.join(root, "art/taken.source.png")), false);
+  await writeFile(path.join(root, "art/new.source.png"), "an earlier picture");
+  await assert.rejects(reducePictureFile(root, { ...given, outputPath: "art/new.png" }), {
+    code: "ASSET_ALREADY_EXISTS",
+  });
+  assert.equal(await readFile(path.join(root, "art/new.source.png"), "utf8"), "an earlier picture");
+  assert.equal(existsSync(path.join(root, "art/new.png")), false);
 
   const refused = (input, error) => assert.rejects(reducePictureFile(root, { outputPath: "art/c.png", ...input }), error);
   await refused({}, { code: "INVALID_INPUT" });
@@ -172,6 +179,36 @@ test("a picture given as its bytes is kept beside the output, and both are writt
   await refused({ sourcePng: Buffer.from("not a picture at all, however long").toString("base64") }, /not a valid PNG/);
   await refused({ ...given, width: 164 }, { code: "INVALID_REDUCE_SIZE" });
   assert.equal(existsSync(path.join(root, "art/c.png")) || existsSync(path.join(root, "art/c.source.png")), false);
+  await refused({ ...given, outputPath: "Build/title.png" }, { code: "INVALID_REDUCE_PATH" });
+  await assert.rejects(reducePictureFile(root, { ...given, outputPath: "../title.png" }));
+  assert.equal(existsSync(path.join(root, "Build")) || existsSync(path.join(root, "../title.source.png")), false);
+});
+
+test("an interlaced picture that inflates past its own size is refused before it is decoded", async (t) => {
+  const root = await project(t);
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const framed = Buffer.alloc(body.length + 8);
+    framed.writeUInt32BE(data.length, 0);
+    body.copy(framed, 4);
+    framed.writeUInt32BE(crc32(body), body.length + 4);
+    return framed;
+  };
+  const header = Buffer.from([0, 0, 0, 8, 0, 0, 0, 8, 8, 6, 0, 0, 1]);
+  const swollen = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(Buffer.alloc(8 * 1024 * 1024))),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+  await assert.rejects(reducePictureFile(root, { sourcePng: swollen.toString("base64"), outputPath: "art/s.png" }), {
+    code: "ERR_BUFFER_TOO_LARGE",
+  });
+  await writeFile(path.join(root, "art/swollen.png"), swollen);
+  await assert.rejects(reducePictureFile(root, { sourcePath: "art/swollen.png", outputPath: "art/s.png" }), {
+    code: "ERR_BUFFER_TOO_LARGE",
+  });
+  assert.equal(existsSync(path.join(root, "art/s.png")) || existsSync(path.join(root, "art/s.source.png")), false);
 });
 
 test("the tool keeps out of the project's own folders and within a background's limits", async (t) => {

@@ -3,9 +3,12 @@ import path from "node:path";
 import { PNG } from "pngjs";
 import { includesPalette, MAX_PALETTES, packTilePalettes } from "./graphics-palette-packing.js";
 import { PNG_SIGNATURE } from "../shared/bytes.js";
+import { validatePngStream } from "../assets/png.js";
 const MAX_IMAGE_BYTES = 24 * 1024 * 1024;
 const MAX_IMAGE_DIMENSION = 4096;
 const MAX_IMAGE_PIXELS = 4096 * 1024;
+// As assets/png.js counts them: eight bytes a pixel at most, and Adam7's filter bytes.
+const MAX_INFLATED_BYTES = MAX_IMAGE_PIXELS * 8 + MAX_IMAGE_DIMENSION * 7;
 const MAX_COLOR_SAMPLES = 32;
 const MAX_QUANTIZATION_SAMPLES = 24;
 const MAX_DIAGNOSTICS = 24;
@@ -173,6 +176,7 @@ export function decodePng(content, name) {
   if (width * height > MAX_IMAGE_PIXELS) {
     throw new RangeError(`PNG exceeds the ${MAX_IMAGE_PIXELS}-pixel safety limit.`);
   }
+  validatePngStream(content, MAX_INFLATED_BYTES);
   return PNG.sync.read(content, { checkCRC: true });
 }
 export async function loadPng(projectRoot, assetPath) {

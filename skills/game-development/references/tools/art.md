@@ -34,7 +34,8 @@ within the tile budget. Returns the result's graphics analysis. The same picture
   palettes, which leaves the scene's eighth to text; `width` and `height` in multiples of 8 for a wider scene.
   `mergedTiles` above 0 means detail was lost to the tile budget: ask for a smaller size or a plainer picture.
   Flat areas of colour come out cleaner than smooth gradients. Look at the output before importing it, and reduce
-  again after changing the picture rather than editing the output.
+  again after changing the picture rather than editing the output. A PNG from outside the game above 20 MB is too
+  large to publish as the kept copy: give that call an `outputPath` under `scratch/`.
 - **Refusals:** `ASSET_ALREADY_EXISTS`: nothing is written over, the output or the `.source.png` beside it; choose
   another `outputPath`. `INVALID_REDUCE_PATH`: `outputPath` is a `.png` in the game outside `assets/`, `project/`
   and `build/`. `INVALID_REDUCE_SIZE`: multiples of 8, at most 512 × 256 pixels in all, and `maxTiles` within the
