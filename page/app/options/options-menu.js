@@ -51,6 +51,11 @@ export function OptionsMenu({ ctx, studio, onClose }) {
     setAt(cursor)
   }
 
+  const switchTab = id => {
+    pick(id, TABS_ROW)
+    box.current?.focus?.({ preventScroll: true })
+  }
+
   const press = event => {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
       return
@@ -80,7 +85,7 @@ export function OptionsMenu({ ctx, studio, onClose }) {
             jsx('button', { 'aria-selected': item.id === tab, onClick: () => pick(item.id, 0), role: 'tab', type: 'button', children: item.label }, item.id)
           )
         }),
-        jsx(TabBody, { at, ctx, keys, onClose, onTab: id => pick(id, TABS_ROW), setAt, studio, tab: shown }, tab),
+        jsx(TabBody, { at, ctx, keys, onClose, onTab: switchTab, setAt, studio, tab: shown }, tab),
         jsx('div', {
           className: 'cs-opt-foot',
           children: HINTS.map(([key, label]) => jsxs('span', { children: [jsx('kbd', { children: key }), label] }, label))

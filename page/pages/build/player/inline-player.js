@@ -162,7 +162,11 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
   // Each frame loads in the view chosen when it loads; later changes go through commands, so the game
   // keeps running.
   const skins = player.data?.skins ?? []
-  const finish = skins.some(skin => skin.id === prefs.finish) ? prefs.finish : (player.data?.skin ?? '')
+  const shownFinish = useRef(null)
+  const finish = skins.some(skin => skin.id === prefs.finish) ? prefs.finish : (shownFinish.current ?? player.data?.skin ?? '')
+  if (skins.some(skin => skin.id === finish)) {
+    shownFinish.current = finish
+  }
   const query = useMemo(() => `view=${prefs.view}&color=${finish}`, [frameId])
   const ready = Boolean(player.data?.url) && bridge.frame.ready
   const sync = () => {

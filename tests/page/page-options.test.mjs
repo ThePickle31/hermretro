@@ -127,7 +127,18 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.equal(folderAsks(), asked, 'the skins folder was not asked for again')
     assert.equal(scenario.storage.inlinePlayer.view, 'device')
   })
-  menu().focus()
+  menu().querySelector('[aria-label="Previous View"]').focus()
+  for (let i = 0; i < 6; i++) await press('ArrowUp')
+  await press('ArrowRight')
+  const afterSwitch = doc.activeElement
+  await press('ArrowDown')
+  check('a tab switched from a focused row button keeps the keys in the menu', () => {
+    assert.equal(shownTab(), 'Look')
+    assert.ok(afterSwitch === menu(), 'focus moves to the menu')
+    assert.equal(current(), 'Background')
+  })
+  await press('ArrowUp')
+  await press('ArrowLeft')
 
   assert.equal(await press('Escape'), true)
   check('Esc closes the menu and the page comes back', () => {

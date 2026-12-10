@@ -260,6 +260,25 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.ok(ip().querySelector('.cs-ip-panel'))
     assert.equal(panelButton().getAttribute('aria-pressed'), 'true')
   })
+  scenario.optionSkins = answered({ ok: true, url: 'http://127.0.0.1:4567/tok/demo/index.html', skins: [...skins, { id: 'mine', name: 'Mine', swatch: '#123456' }], skin: 'hermes-midnight' })
+  const finishShown = () => ip().querySelector('.cs-ip-bar button[aria-label="Chromatic finish"] .cs-ip-lbl')?.textContent
+  const pickSkin = async () => {
+    await act(async () => { controls.node.querySelector('.cs-opt-gear').click() })
+    await act(async () => { controls.node.querySelector('.cs-opt-box [aria-label="Next Skin"]').click() })
+    await act(async () => { controls.node.querySelector('.cs-opt-box').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
+  }
+  await pickSkin()
+  check('a finish the open player has switches it at once', () => {
+    assert.equal(scenario.storage.inlinePlayer.finish, 'hermes-blue')
+    assert.equal(finishShown(), 'Nous Blue')
+  })
+  await pickSkin()
+  check('a finish added since the player opened is saved for its next open, and the open player keeps its finish', () => {
+    assert.equal(scenario.storage.inlinePlayer.finish, 'mine')
+    assert.equal(finishShown(), 'Nous Blue')
+  })
+  await pickSkin()
+  scenario.optionSkins = undefined
   const sentKeys = []
   const visibility = []
   const frame = ip().querySelector('iframe').contentWindow

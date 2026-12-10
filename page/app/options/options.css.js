@@ -38,6 +38,8 @@ export const OPTIONS_CSS = `
 .cs-bg-frame { height: 100%; overflow: hidden; width: 100%; }
 .cs-bg-preview { height: 776px; isolation: isolate; overflow: hidden; position: relative; transform-origin: 0 0; width: 1230px; }
 @container (max-width: 600px) {
+  .cs-opt-gear { padding: 0 7px; }
+  .cs-opt-gear-label { display: none; }
   .cs-opt-box { padding: 24px 16px; width: calc(100% - 24px); }
   .cs-opt-box h2 { font-size: 30px; }
   .cs-opt-body.aside { grid-template-columns: minmax(0, 1fr); }
