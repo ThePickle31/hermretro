@@ -10,6 +10,7 @@ from . import (
     claude_login,
     downloads,
     first_run,
+    plugin_settings,
     prepared_copies,
     progress as onboarding,
     provision,
@@ -92,8 +93,7 @@ def rpc_status(ctx):
                 },
                 "engine": engine_check.verify_engine(),
                 "deps": prepared_copies.summary(),
-                "auto_update": bool(ctx.get_config("auto_update", True)),
-                "hardware_enabled": bool(ctx.get_config("hardware_enabled", False)),
+                **plugin_settings.values(ctx),
                 # The feature flags that are on (page/app/flags.js): the page shows what they hide.
                 "flags": flags.enabled(ctx.get_config),
                 "profile": studio_profile.describe(host._data_dir().parents[1]),
@@ -111,6 +111,27 @@ def rpc_status(ctx):
             return {"ok": False, "error": f"{type(error).__name__}: {error}"}
 
     return status
+
+
+@rpc("plugin_setting")
+def rpc_plugin_setting(ctx):
+    def setting(params, **_kwargs):
+        params = params if isinstance(params, dict) else {}
+        key, value = params.get("key"), params.get("value")
+        if not host.serves_studio(ctx):
+            return {"ok": False, "code": "NOT_STUDIO", "error": "hermretro's settings change in the hermretro profile."}
+        if not isinstance(key, str) or key not in plugin_settings.DEFAULTS:
+            return {"ok": False, "code": "UNKNOWN_SETTING", "error": f"{key!r} is not one of hermretro's settings."}
+        if not isinstance(value, bool):
+            return {"ok": False, "code": "BAD_VALUE", "error": "value is true or false."}
+        try:
+            plugin_settings.save(host._data_dir().parents[1], key, value)
+        except Exception as error:
+            logger.exception("hermretro plugin_setting failed")
+            return {"ok": False, "error": f"{type(error).__name__}: {error}"}
+        return {"ok": True, "settings": plugin_settings.values(ctx)}
+
+    return setting
 
 
 @rpc("doctor")

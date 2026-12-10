@@ -1,7 +1,7 @@
 # backend/benchmark
 
-The Benchmark page's state, behind the `benchmark` flag (`backend/system/flags.py`; off for everyone, on with
-`HERMRETRO_FLAGS=benchmark`): the prompts and lineups saved by name, the setup the page was left with, and the
+The Benchmark page's state, behind the `benchmark` flag (`backend/system/flags.py`; off until its setting,
+`flag_benchmark`, or `HERMRETRO_FLAGS=benchmark` turns it on): the prompts and lineups saved by name, the setup the page was left with, and the
 batches: one prompt run on each chosen model, one after another, each as its own finite Hermes chat in the studio
 profile, with everything about each run, and the game it made, in the batch's own folder. Nothing is uploaded.
 

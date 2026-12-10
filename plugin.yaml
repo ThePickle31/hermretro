@@ -39,6 +39,10 @@ config_schema:
     type: bool
     default: true
     label: Image generation in the studio
+  flag_benchmark:
+    type: bool
+    default: false
+    label: Benchmark page
 provides_hooks:
   - pre_tool_call
   - subagent_start

@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 d8ef02db56a073d4dfb81051ae94f5856457e646273bd3e25f9d20493600e8dd
- * body: sha256 44dc9a4adb6d02cb43c03e5428555ef00d4daa1f8c9dcadb1f8f6ecfbc9dd33c
+ * sources: sha256 f0c8786466f70858e036e8ad67c0c85e9f6ad818cf535322de7cf5304d181006
+ * body: sha256 1fc8b9d2718e924ad00d99664a94b54528e2aa2d82f4bd03f1891d30e417a37d
  */
 var Pw=Object.defineProperty;var o=(e,t)=>Pw(e,"name",{value:t,configurable:!0});import{atom as he,Button as q,Codicon as z,CopyButton as Ci,Dialog as Rt,DialogContent as Mt,DialogFooter as Pt,DialogHeader as mt,DialogTitle as ft,host as D,Input as Bi,ListRow as uu,MessageTextContent as ys,
 PALETTE_AREA as mu,randomUuid as Wr,ROUTES_AREA as fu,SandboxedFrame as hu,ScrollArea as gu,SegmentedControl as bu,SIDEBAR_NAV_AREA as xu,Tip as ht,useQuery as xe,useQueryClient as Me,useTheme as yu,useValue as ee}from"@hermes/plugin-sdk";
@@ -21,13 +21,14 @@ plugin.${j}.benchmark_timeline`,benchmark_transcript:`plugin.${j}.benchmark_tran
 lugin.${j}.capture_image`,captures:`plugin.${j}.captures`,device_install:`plugin.${j}.device_install`,doctor:`plugin.${j}.doctor`,first_run:`plugin.${j}.first_run`,game_build_status:`plugin.${j}.game_\
 build_status`,game_delete:`plugin.${j}.game_delete`,game_go_back:`plugin.${j}.game_go_back`,game_image:`plugin.${j}.game_image`,game_inspect:`plugin.${j}.game_inspect`,game_install:`plugin.${j}.game_i\
 nstall`,game_jobs:`plugin.${j}.game_jobs`,game_thumb:`plugin.${j}.game_thumb`,game_update:`plugin.${j}.game_update`,game_updates:`plugin.${j}.game_updates`,games:`plugin.${j}.games`,install:`plugin.${j}\
-.install`,player:`plugin.${j}.player`,presentations:`plugin.${j}.presentations`,releases:`plugin.${j}.releases`,remove_tools:`plugin.${j}.remove_tools`,reset:`plugin.${j}.reset`,reset_plan:`plugin.${j}\
-.reset_plan`,skins_folder:`plugin.${j}.skins_folder`,status:`plugin.${j}.status`,studio_claude_sign_in:`plugin.${j}.studio_claude_sign_in`,studio_profile:`plugin.${j}.studio_profile`}),ku=pe.asset,Eu=pe.
-asset_info,Mi=pe.asset_restore,Su=pe.assets,Ku=pe.benchmark,Nu=pe.benchmark_batch_delete,Cu=pe.benchmark_compare,Bu=pe.benchmark_cover,Ru=pe.benchmark_export,Mu=pe.benchmark_keep,Pu=pe.benchmark_lineup_delete,
-Tu=pe.benchmark_lineup_save,Ou=pe.benchmark_play,Iu=pe.benchmark_prompt_delete,Du=pe.benchmark_prompt_save,Gu=pe.benchmark_rate,Uu=pe.benchmark_run,Pi=pe.benchmark_run_start,qu=pe.benchmark_run_stop,zu=pe.
-benchmark_runs,Fu=pe.benchmark_setup_save,Wu=pe.benchmark_timeline,rc=pe.benchmark_transcript,ju=pe.build,Lu=pe.build_restore,Hu=pe.builds,Yu=pe.capture_image,Vu=pe.captures,Qu=pe.device_install,ws=pe.
-doctor,Gn=pe.first_run,Xu=pe.game_build_status,vs=pe.game_delete,Zu=pe.game_go_back,Ju=pe.game_image,_u=pe.game_inspect,$u=pe.game_install,em=pe.game_jobs,tm=pe.game_thumb,oc=pe.game_update,nm=pe.game_updates,
-rm=pe.games,Un=pe.install,qn=pe.player,Ti=pe.presentations,om=pe.releases,Oi=pe.remove_tools,sm=pe.reset,sc=pe.reset_plan,im=pe.skins_folder,Tt=pe.status,zK=pe.studio_claude_sign_in,Ii=pe.studio_profile;var jr,Di,Lt=he(0),No=new Map,zn=new Map;function am(e=null,t=0,n=!1){return{selection:e,scannedAt:t,ambientStudio:n,scan:null,adoption:null}}o(am,"newDiscovery");function Co(){try{return D.state.profile?.
+.install`,player:`plugin.${j}.player`,plugin_setting:`plugin.${j}.plugin_setting`,presentations:`plugin.${j}.presentations`,releases:`plugin.${j}.releases`,remove_tools:`plugin.${j}.remove_tools`,reset:`\
+plugin.${j}.reset`,reset_plan:`plugin.${j}.reset_plan`,skins_folder:`plugin.${j}.skins_folder`,status:`plugin.${j}.status`,studio_claude_sign_in:`plugin.${j}.studio_claude_sign_in`,studio_profile:`plu\
+gin.${j}.studio_profile`}),ku=pe.asset,Eu=pe.asset_info,Mi=pe.asset_restore,Su=pe.assets,Ku=pe.benchmark,Nu=pe.benchmark_batch_delete,Cu=pe.benchmark_compare,Bu=pe.benchmark_cover,Ru=pe.benchmark_export,
+Mu=pe.benchmark_keep,Pu=pe.benchmark_lineup_delete,Tu=pe.benchmark_lineup_save,Ou=pe.benchmark_play,Iu=pe.benchmark_prompt_delete,Du=pe.benchmark_prompt_save,Gu=pe.benchmark_rate,Uu=pe.benchmark_run,Pi=pe.
+benchmark_run_start,qu=pe.benchmark_run_stop,zu=pe.benchmark_runs,Fu=pe.benchmark_setup_save,Wu=pe.benchmark_timeline,rc=pe.benchmark_transcript,ju=pe.build,Lu=pe.build_restore,Hu=pe.builds,Yu=pe.capture_image,
+Vu=pe.captures,Qu=pe.device_install,ws=pe.doctor,Gn=pe.first_run,Xu=pe.game_build_status,vs=pe.game_delete,Zu=pe.game_go_back,Ju=pe.game_image,_u=pe.game_inspect,$u=pe.game_install,em=pe.game_jobs,tm=pe.
+game_thumb,oc=pe.game_update,nm=pe.game_updates,rm=pe.games,Un=pe.install,qn=pe.player,zK=pe.plugin_setting,Ti=pe.presentations,om=pe.releases,Oi=pe.remove_tools,sm=pe.reset,sc=pe.reset_plan,im=pe.skins_folder,
+Tt=pe.status,FK=pe.studio_claude_sign_in,Ii=pe.studio_profile;var jr,Di,Lt=he(0),No=new Map,zn=new Map;function am(e=null,t=0,n=!1){return{selection:e,scannedAt:t,ambientStudio:n,scan:null,adoption:null}}o(am,"newDiscovery");function Co(){try{return D.state.profile?.
 get?.()??null}catch{return null}}o(Co,"activeProfile");var Bo=o(()=>D.activeConnectionId?.()??D.state.connectionId?.get()??null,"ambientConnection");function Be(){let e=Bo(),t=Co();if(jr?.connectionId!==
 e||jr?.profile!==t){let n=jr,r=JSON.stringify([e,t]);if(n){let s=n.discovery.selection;n.connectionId&&s?.route?.connectionId===n.connectionId?No.set(n.key,s):No.delete(n.key)}jr={connectionId:e,profile:t,
 key:r,stamp:Symbol(),discovery:am(No.get(r))},n&&Di?.(n)}return jr}o(Be,"routingVisit");function lm(e,t){Di=t;let n=D.state.connectionId?.listen?.(Be),r=D.state.profile?.listen?.(Be);e.onDispose?.(()=>{
@@ -187,8 +188,8 @@ g"&&Ww.test(t)):null,"cleanColors");function Bm(e){return!e||typeof e!="object"?
 n,600)]))}o(Bm,"cleanMetadata");function jw(e,t){let n=Cm(e?.colors),r=Cm(e?.original);return{n:Number.isInteger(e?.n)&&e.n>0&&e.n<=20?e.n:t+1,id:ur(e?.id,200),name:ur(e?.name,120),role:ur(e?.role,40),
 metadata:Bm(e?.metadata),colors:n,original:n&&r?.length===n.length?r:n,image:Ks(e?.image)}}o(jw,"cleanMark");var xc=o(e=>Array.isArray(e)?e.slice(0,20).map(jw).filter(t=>t.id):[],"cleanMarks");function Rm(e){
 return{target:{name:ur(e?.target?.name,120),role:ur(e?.target?.role,40),metadata:Bm(e?.target?.metadata)},note:ur(e?.note,2e3),image:Ks(e?.image)}}o(Rm,"cleanNote");var ot=Object.freeze({KEY:"key",SNAP:"snap",HOLD:"hold",RELEASE:"release",THEME:"theme",VIEW:"view",PRESS:"press",FINISH:"finish",ANNOTATE:"annotate",MARK_COLOR:"mark-color",MARK_REMOVE:"mark-remove",
-MARKS_TAKE:"marks-take"}),nn=Object.freeze({LISTENING:"listening",LOG:"log",FOCUS:"focus",SNAP:"snap",NOTE:"annotate",STATE:"state",MARKS:"marks",TAKEN:"marks-taken"}),AN=Object.freeze(["full","screen",
-"device"]),wN=Object.freeze(["play","sound","restart","history","screenshot","record-video","annotate"]),yc=160,Mm=144,Pm=850/1440,Tm=.621177;var Hw=new Set(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","z","Z","x","X","Enter","Shift","p","P"]),Yw="input, textarea, select, [contenteditable]",Vw="button, a[href], [role=button], [role=tab],\
+MARKS_TAKE:"marks-take"}),nn=Object.freeze({LISTENING:"listening",LOG:"log",FOCUS:"focus",SNAP:"snap",NOTE:"annotate",STATE:"state",MARKS:"marks",TAKEN:"marks-taken"}),wN=Object.freeze(["full","screen",
+"device"]),vN=Object.freeze(["play","sound","restart","history","screenshot","record-video","annotate"]),yc=160,Mm=144,Pm=850/1440,Tm=.621177;var Hw=new Set(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","z","Z","x","X","Enter","Shift","p","P"]),Yw="input, textarea, select, [contenteditable]",Vw="button, a[href], [role=button], [role=tab],\
  [role=radio], [role=menuitem], [role=menuitemradio]",Qw="[role=tab], [role=radio], [role=menuitem], [role=menuitemradio]",Om=Object.freeze({ready:!1,paused:!1,muted:!1,annotating:!1,recording:!1}),Xw=2500;
 function Zw(e){let t=getComputedStyle(e);return{accent:t.getPropertyValue("--ui-accent").trim()||"#3d7bff",background:ji(e.parentElement,getComputedStyle).css,ink:t.color}}o(Zw,"appColours");function Jw({
 accent:e,background:t,ink:n}){return`:root{--hr-accent:${e}}body.codex-game-view-mounted{--cgv-background:${t}!important;--cgv-ink:${n}!important}`}o(Jw,"themeCss");function Ac(e){let t=e.target;return!Hw.
@@ -4349,7 +4350,7 @@ width: 0; padding: 0 10px; }
 .cs-bm-listed .cs-bm-strip { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
 .cs-bm-listed .cs-cart { width: 30px; }
 .cs-bm-listed .cs-bm-state { font-weight: 600; text-align: right; }
-`;var EA={id:"benchmark",label:"Benchmark",Page:yA,pad:"flush",css:[AA,kA,wA,vA],flag:"benchmark"};var Lp=[x0,lx,vy,EA];var SA=Object.freeze({benchmark:{hides:"the Benchmark page",setting:!1}}),KA=o(e=>new Set(Array.isArray(e?.flags)?e.flags:[]),"flagsOn");var DS=new Set(["id","label","Page","tabs","Badge","pad","BelowPlayer","OverPlayer","css","events","listens","slots","contributes","register","flag"]),GS=new Set(["id","label","Page","css","events","l\
+`;var EA={id:"benchmark",label:"Benchmark",Page:yA,pad:"flush",css:[AA,kA,wA,vA],flag:"benchmark"};var Lp=[x0,lx,vy,EA];var SA=Object.freeze({benchmark:{hides:"the Benchmark page",setting:!0}}),KA=o(e=>new Set(Array.isArray(e?.flags)?e.flags:[]),"flagsOn");var DS=new Set(["id","label","Page","tabs","Badge","pad","BelowPlayer","OverPlayer","css","events","listens","slots","contributes","register","flag"]),GS=new Set(["id","label","Page","css","events","l\
 istens","slots","contributes","flag"]),NA=/^[a-z][a-z0-9-]*$/,US=/^[a-z][a-z0-9-]*\.[a-zA-Z][a-zA-Z0-9]*$/,bs=o(e=>typeof e=="function","isFunction");function qS(e,t=SA){let n=[],r=new Set,s={events:new Set,
 slots:new Set},i=[];e.forEach((l,c)=>{let d=`page/pages/${l?.id??`<#${c}>`}/index.js`;if(!l||typeof l!="object"){n.push(`page/pages/index.js lists something that is not a page descriptor at position ${c+
 1}`);return}(!NA.test(l.id??"")||r.has(l.id))&&n.push(`${d}: id must be a unique lowercase name, got ${JSON.stringify(l.id)}`);let p=Array.isArray(l.tabs)?l.tabs:[],u=l.flag!=null||!bs(l.Page)&&p.length>
@@ -5048,6 +5049,6 @@ a(bw,{update:_},"update-dialog"),G?null:a(rw,{nav:{page:K,playing:!!(pu&&$e&&en.
 update:_,viaProfile:C},"nav"),m("div",{className:["cs-pad",tc,!G&&xt?"cs-opt-open":null].filter(Boolean).join(" "),children:[a(cw,{ctx:e},"background"),!G&&xt?a(mw,{ctx:e,onClose:o(()=>In(!1),"onClose"),
 studio:{games:cr,read:it,ready:Nt,scope:_e}},"options"):null,nc?m("div",{className:"cs-repair",role:"status",children:[a(z,{name:"warning",size:14}),a("span",{children:`${bp[nc.id]} needs attention: ${nc.
 title.toLowerCase()} again to keep building games.`}),a(q,{onClick:o(()=>D.navigate(As),"onClick"),size:"sm",variant:"outline",children:"Repair"})]},"repair"):null,Bw,G?null:pu,!G&&tc&&Ve&&ut&&B.BelowPlayer?
-a(B.BelowPlayer,{shell:$l,canMovePlayer:Le},"side"):null,!G&&lu?du:null,tc?null:a(qh,{ctx:e},"foot")]},"pad")]})})}o(MK,"StudioContents");var p$={id:j,name:"hermretro",register(e){ym(e),PA(e),e.registerSettingsPage?.({id:"settings",title:"hermretro",icon:"game",render:o(()=>a(jA,{ctx:e}),"render")}),e.registerMany([{id:"page",area:fu,data:{
+a(B.BelowPlayer,{shell:$l,canMovePlayer:Le},"side"):null,!G&&lu?du:null,tc?null:a(qh,{ctx:e},"foot")]},"pad")]})})}o(MK,"StudioContents");var u$={id:j,name:"hermretro",register(e){ym(e),PA(e),e.registerSettingsPage?.({id:"settings",title:"hermretro",icon:"game",render:o(()=>a(jA,{ctx:e}),"render")}),e.registerMany([{id:"page",area:fu,data:{
 path:So},render:o(()=>a(kw,{ctx:e}),"render")},{id:"nav",area:xu,order:60,data:{codicon:"game",label:"HermRetro",path:So}},{id:"open",area:mu,data:{id:`${j}.open`,label:"hermretro: Open",keywords:["ch\
-romatic","modretro","game boy","gbc","gb studio","rom","cartridge"],run:o(()=>D.navigate(So),"run")}}])}};export{p$ as default};
+romatic","modretro","game boy","gbc","gb studio","rom","cartridge"],run:o(()=>D.navigate(So),"run")}}])}};export{u$ as default};

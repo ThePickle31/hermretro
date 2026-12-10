@@ -159,11 +159,16 @@ works.
                 "qualified": true },
   "node": { "found": true, "version": "26.13.0", "required": "22" },
   "engine": { "present": true, "identity": "0123456789ab", "verified": true, "detail": "" },
+  "auto_update": true,
   "hardware_enabled": false,
+  "live_player": true,
+  "image_generation": true,
+  "flag_benchmark": false,
   "flags": []
 }
 ```
 
+Every bool in `plugin.yaml`'s `config_schema` is answered by its key, as this profile's Hermes reads it.
 `flags` names the feature flags that are on, sorted (`backend/system/flags.py`; `page/app/flags.js` lists them).
 `plugin.installed_in` names the profile Hermes installed this copy into (the studio profile only links it), where the
 page runs Hermes's `plugins.manage update`; it is `{ "profile": null, "linked": true }` for a checkout linked in from
@@ -174,6 +179,22 @@ together, whether the gateway runs what a profile loads now (`python tools/dev b
 lock.
 Each call also brings the studio profile's providers up to date in the background; `sync: false` skips that, so
 the call only reads. It never starts the broker or a worker.
+
+### `plugin_setting` — params `{ key, value }`
+
+Sets one of hermretro's own settings in Hermes, as Hermes's Settings → Plugins → hermretro does:
+`plugins.entries.hermretro.settings.<key>` in this profile's `config.yaml`, through Hermes's config writer. `key` is a
+bool in `plugin.yaml`'s `config_schema` (`backend/setup/plugin_settings.py`), `value` true or false. Called with
+`callStudioOnly`: the studio profile's settings are the ones its tools read.
+
+```
+{ ok: true, settings: { auto_update, hardware_enabled, live_player, image_generation, flag_benchmark } }
+{ ok: false, code: "NOT_STUDIO" | "UNKNOWN_SETTING" | "BAD_VALUE", error }
+{ ok: false, error }                      // Hermes refused the write
+```
+
+`settings` is read back through Hermes as the next `status` reads it. Turning `hardware_enabled` on is the user's own
+gate, as in Hermes; each hardware action still asks (Hardware, below).
 
 ### `doctor` — params `{ probe?: boolean }`
 
