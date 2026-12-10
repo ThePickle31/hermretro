@@ -26,6 +26,7 @@ requested build or gameplay checks.
 | Need | Route |
 | --- | --- |
 | **A new static sprite** | When [image generation is available](#check-for-image-generation), start with the [two-step Image Generation workflow](references/prompting-recoverable-grids.md): generate a deliberately coarse design, then reconstruct it as whole filled grid cells. Otherwise draw it natively. Use the requested or existing project size; otherwise start at 32 × 32. |
+| **A title screen, ending, story still, or cover** (a picture seen whole) | When [image generation is available](#check-for-image-generation) and the project is in color, [paint it and fit it to the hardware](references/painted-art.md): generate the picture, then `chromatic_graphics_reduce` redraws it within the tile and palette limits. Otherwise draw it natively. |
 | **A background, tileset, or reusable room** | Use [native artwork and tile tools](references/native-pixel-tools.md#new-native-artwork), with [hardware and import guidance](references/hardware-and-imports.md) for palette and tile budgets. Use [native tilemaps](../game-development/references/tilemaps.md) for rooms built from authored tiles. |
 | **Exact pixel edits, manual art, palettes, or tile composition** | Use [native pixel authoring and plugin tools](references/native-pixel-tools.md). Author PNG/cel pixels directly; use the plugin for supported palette, tilemap, and sprite-metadata edits. Prefer this route when existing pixels must stay exact. |
 | **Animation from an approved still** | Use [native animation guidance](references/prompting-grid-animation.md): optional generated motion reference, deliberately authored native frames, then timed review. Preserve the approved still and working motions. |
@@ -37,10 +38,11 @@ pixel control. A generated grid still requires cell and visual review.
 
 ## Check for image generation
 
-Image Generation means Hermes's `image_generate` tool. It exists only when an image backend is set up (a `FAL_KEY`
-or a configured image provider), so check before choosing that route: it is in your tool list, or
-`tool_search` with `image generate` finds it. When it is missing, say so once if the user asked for generated art,
-and draw the art yourself:
+Image Generation means Hermes's `image_generate` tool. It exists only when the user has set up an image provider
+(hermretro's setup, or Manage image generation in its settings), so check before choosing that route: it is in your
+tool list, or `tool_search` with `image generate` finds it. Each picture costs the user money: generate what the
+game shows, not experiments. When the tool is missing, or a call is refused because image generation is turned off,
+say so once if the user asked for generated art, and draw the art yourself:
 
 1. Write a script file in the game's `art/` folder that draws the PNG at native size in the exact source colours
    of [hardware and imports](references/hardware-and-imports.md#native-source-images), beside it in the folder of
@@ -91,8 +93,9 @@ for actual scene behavior. Distinguish source previews from verified gameplay.
 - To show the user existing art, deliver the real file on its own line (`MEDIA:<project>/assets/sprites/<name>.png`).
   The hermretro Build page draws it in the game's colours, animates a sprite, and opens it in its viewer;
   a preview or contact sheet you draw instead is just a flat image there.
-- Cover art (required before `chromatic_present_game`): draw it yourself as native pixel art, never with
-  Image Generation: exactly 160x144, opaque, at most 32 colours from the game's own palettes, its main
-  character and title readable. Pass the PNG to `chromatic_game_info` as `cover`.
+- Cover art (required before `chromatic_present_game`): pixel art, exactly 160x144, opaque, at most 32 colours,
+  its main character and title readable. [Paint and reduce it](references/painted-art.md) when image generation
+  is available, otherwise draw it natively in the game's own palettes. Pass the PNG to `chromatic_game_info` as
+  `cover`.
 - Links into `../<skill>/` are sibling hermretro skills: open them with
   `skill_view("hermretro:<skill>", file_path="references/<file>")`.

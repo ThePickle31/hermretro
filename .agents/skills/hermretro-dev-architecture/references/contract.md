@@ -999,8 +999,8 @@ built game as changed. Unknown keys are kept (later fields need no migration).
   not count. A stored card's 1–3 genres count even when this hermretro lacks one (a newer one's);
   `chromatic_game_info` writes only these. Optional: about (≤4000), tags (≤12, ≤24 chars), controls (≤12, button ≤20
   chars, action ≤60 chars). `game.json` is at most 64 KB.
-- **Cover:** a PNG of at most 512 KB, exactly 160×144, every pixel opaque, 3–32 colours (pixel art, drawn natively, never
-  Image Generation), not a byte-identical copy of a PNG under `assets/` (any case of `.png`). Read by `backend/library/game_cover.py`
+- **Cover:** a PNG of at most 512 KB, exactly 160×144, every pixel opaque, 3–32 colours (pixel art: drawn natively, or a painted
+  picture reduced with `chromatic_graphics_reduce`), not a byte-identical copy of a PNG under `assets/` (any case of `.png`). Read by `backend/library/game_cover.py`
   with the standard library (8-bit and palette PNGs, not interlaced).
 - `chromatic_game_info` `{ title?, tagline?, description?, about?, genres?, genresFromUser?, tags?, controls?, license?,
   cover?, project? }` (`license` another than MIT only when the user asks): with no fields it reports the card;

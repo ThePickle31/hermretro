@@ -158,6 +158,8 @@ A failed run does not end the batch. The turn limit is 300 unless the request sa
 - Selecting a project, or a plugin tool's `project`, is refused unless it is that `game/` (`BENCHMARK_GAME_ONLY`).
 - The broker's hardware tools, `chromatic_game_publish` and the install of ModRetro's CLI
   (`chromatic_studio_device_cli`) are refused (`BENCHMARK_EMULATOR_ONLY`) before any approval.
+- Hermes's `image_generate` is blocked in a run's chat (`backend/hermes/image_generation.py`): a generated picture
+  costs money no run's totals count, so runs would stop comparing.
 - `chromatic_present_game` passes its checks and answers that the game is kept with the run: no library entry, no
   shelf, no player link.
 - Every other chat is refused a project inside `benchmark/` (`BENCHMARK_GAME`). Inside is decided by the folders'

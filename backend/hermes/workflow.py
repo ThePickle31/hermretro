@@ -26,7 +26,7 @@ EDIT_GAME = (
 )
 GAME_RULES = (
     "Read and change the game's .gbsres and .gbsproj files only through the chromatic_* tools, never yourself, and "
-    "never open another game's project. Draw art as PNG files and bring it and audio in with chromatic_asset_import; "
+    "never open another game's project. Make art as PNG files and bring it and audio in with chromatic_asset_import; "
     "never write under build/, and never build, export or playtest the game with other programs. Run helper "
     "code from a script file, not python -c or a heredoc. When no tool can do what the game needs, tell the user what "
     "is missing. hermretro owns LICENSE, .hermretro/ and game.json's id, gameVersion and rom. Do not create or "
@@ -87,7 +87,7 @@ STAGE_WORK = {
     "art": "draw and import the real player, enemies, objects and tiles in the approved style; the page lists them",
     "title": "build the title scene three ways with the approved art, capture each from the running game "
     "and pass the captures as options",
-    "cover": "draw three covers (160x144 PNG files, unlike the title screen) and pass them as options; set "
+    "cover": "make three covers (160x144 PNG files, unlike the title screen) and pass them as options; set "
     "the one they approve with chromatic_game_info",
     "level": "build the first level with its final art and controls, playtest it, show it with "
     "chromatic_present_game (unfinished: the first level's review) and pass its tuning",
