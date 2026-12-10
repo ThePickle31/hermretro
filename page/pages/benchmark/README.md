@@ -133,7 +133,8 @@ travels to another Hermes when the app changes connection or profile.
 
 **The models to pick from** (`catalog.js`): Hermes's `model.options`, read through the same bound backend and kept
 under its key (not the Build page's reading, which is per profile), with the Build page's `catalogRead` (asked
-again once, a provider's models kept until then). The panel is the Build page's own rail, search,
+again once, a provider's models kept until then; a row it marks `partial` rules no model out, like one that
+reports more models than it lists). The panel is the Build page's own rail, search,
 starred models and list (from its front door), each row a tick box (rows not picked go off at 24 models); the
 unnamed endpoint (`custom`) is not offered, and Connect another provider only where the app is on the studio
 profile itself (elsewhere the app's settings are another profile's).

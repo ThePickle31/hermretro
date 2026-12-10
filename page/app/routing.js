@@ -141,6 +141,8 @@ export function studioTarget() {
   return ambientStudio || activeProfile() === STUDIO_PROFILE ? { route: null, profile: null } : null
 }
 
+export const studioConnection = () => studioTarget()?.route?.connectionId ?? ambientConnection()
+
 export const ROUTE_SCAN_EVERY_MS = 30_000
 
 export function routeProfile(route) {

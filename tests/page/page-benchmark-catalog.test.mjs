@@ -13,6 +13,7 @@ await runScenario(async helpers => {
   const realSetInterval = globalThis.setInterval
   const realClearInterval = globalThis.clearInterval
   let listed = SHORT
+  let total = null
   let reads = 0
   let next = 2_000_000
   let ahead = 0
@@ -32,7 +33,7 @@ await runScenario(async helpers => {
   scenario.byMethod['model.options'] = () => {
     reads += 1
     return { model: 'gpt-6.1-sol', provider: 'openai-codex', providers: [
-      { slug: 'openai-codex', name: 'ChatGPT or Codex Subscription', authenticated: true, total_models: listed.length, models: listed }] }
+      { slug: 'openai-codex', name: 'ChatGPT or Codex Subscription', authenticated: true, total_models: total ?? listed.length, models: listed }] }
   }
   scenario.byMethod[rpc('benchmark')] = () => ({ ok: true, store: 'store-1', prompts: [], lineups: [], setup: { prompt: null, text: 'Make a racing game.', models: [gated], effort: 'high' } })
 
@@ -108,5 +109,17 @@ await runScenario(async helpers => {
     assert.ok(marked())
     assert.equal(reads, 5)
     assert.equal(again.size, 0)
+  })
+
+  listed = [...SHORT, 'gpt-5.6-sol']
+  await readNow()
+  await askAgain()
+  listed = SHORT
+  total = 2
+  await readNow()
+  check('an answer that lists only some of its models keeps the others listed and rules no model out', () => {
+    assert.deepEqual(rows(), [...SHORT, 'gpt-5.6-sol'])
+    assert.equal(head(), 'ChatGPT or Codex Subscription· 2 models')
+    assert.ok(!marked())
   })
 }, { liveQueries: ['benchmark', 'benchmarkModels'] })

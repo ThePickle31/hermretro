@@ -1,25 +1,32 @@
 const AGAIN_MS = 5_000
+const settled = new Map()
 
 const listed = row => (Array.isArray(row?.models) ? row.models : [])
+const rows = answer => (Array.isArray(answer?.providers) ? answer.providers : [])
+const rowOf = (answer, row) => rows(answer).find(item => item.slug === row.slug)
 
 function keepListed(before, row) {
   const had = listed(before)
   const now = listed(row)
 
-  if (row.total_models > now.length || had.every(model => now.includes(model))) {
+  if (had.every(model => now.includes(model))) {
     return row
   }
 
   const models = [...had, ...now.filter(model => !had.includes(model))]
 
-  return { ...row, models, capabilities: { ...before.capabilities, ...row.capabilities }, total_models: models.length }
+  return {
+    ...row,
+    models,
+    capabilities: { ...before.capabilities, ...row.capabilities },
+    total_models: Math.max(row.total_models ?? 0, models.length),
+    partial: row.total_models > now.length
+  }
 }
 
-function keepModels(last, answer) {
-  return Array.isArray(last?.providers) && Array.isArray(answer?.providers)
-    ? { ...answer, providers: answer.providers.map(row => keepListed(last.providers.find(item => item.slug === row.slug), row)) }
-    : answer
-}
+const keepModels = (last, answer) => (rows(answer).length ? { ...answer, providers: answer.providers.map(row => keepListed(rowOf(last, row), row)) } : answer)
+
+const leavesOut = (before, answer) => rows(answer).some(row => listed(rowOf(before, row)).some(model => !listed(row).includes(model)))
 
 export function catalogRead(client, queryKey, from, read) {
   return {
@@ -28,12 +35,23 @@ export function catalogRead(client, queryKey, from, read) {
       const source = from()
       const asked = Date.now()
       const last = client.getQueryData(queryKey)
-      const held = last?.source === source ? last : null
+      const held = last && last.source === source ? last : { answer: settled.get(source), since: null }
       const answer = await read()
+      const waiting = held.since !== null
+      const early = waiting && asked - held.since < AGAIN_MS
 
-      return held?.since != null && asked - held.since >= AGAIN_MS
-        ? { answer, source, since: null }
-        : { answer: keepModels(held?.answer, answer), source, since: held?.since ?? Date.now() }
+      if (waiting && !early && !leavesOut(held.first, answer)) {
+        settled.set(source, answer)
+
+        return { answer, source, since: null }
+      }
+
+      return {
+        answer: keepModels(held.answer, answer),
+        source,
+        since: early ? held.since : Date.now(),
+        first: early ? held.first : waiting ? null : answer
+      }
     },
     refetchInterval: query => (query.state.status === 'success' && query.state.data.since !== null ? AGAIN_MS : false),
     select: data => data.answer
