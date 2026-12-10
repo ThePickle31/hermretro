@@ -11,8 +11,9 @@
 played each time they are asked for. `check` names a check run before the save. `scripts` are what the scripted
 model answers (their form: script_model.py).
 
-The model answers a message with the first script whose `match` it holds, from any file, so a state's steps may
-hold only the `match` of its own scripts: what replays a state is then in its own file, and in its stamp.
+The model answers a message with the first script whose `match` it holds, from any file, so the text a state's
+steps send may hold only the `match` of its own scripts (`foreign`, which the commands check each step's text
+with): what replays a state is then in its own file, and in its stamp.
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ def read(folder: Path = FOLDER) -> dict[str, dict]:
     """Every state by name, checked: a file that is wrong names itself."""
     states = {path.stem: one(path) for path in sorted(folder.glob("*.json"))}
     for name, state in states.items():
-        problem = misplaced(states, name) or foreign(states, name) or missing_art(folder, state)
+        problem = misplaced(states, name) or missing_art(folder, state)
         if problem:
             raise StateError(f"{folder / state['file']}: {problem}")
     return states
@@ -84,12 +85,12 @@ def misplaced(states: dict[str, dict], name: str) -> str | None:
     return None
 
 
-def foreign(states: dict[str, dict], name: str) -> str | None:
-    others = [(script["match"], state["file"]) for state in states.values() for script in state["scripts"]]
-    for step in states[name]["steps"]:
-        for match, file in others:
-            if file != states[name]["file"] and match.lower() in step.lower():
-                return f"the step {step!r} holds {match!r}, the match of a script in {file}: a state's steps reach only its own scripts"
+def foreign(states: dict[str, dict], name: str, sent: str) -> str | None:
+    """Whether text the state ``name`` sends would be answered by another state's script, as the model matches."""
+    for other, state in states.items():
+        for script in state["scripts"]:
+            if other != name and script["match"].lower() in sent.lower():
+                return f"{sent!r} holds {script['match']!r}, the match of a script in {state['file']}: a state's steps reach only its own scripts"
     return None
 
 

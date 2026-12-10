@@ -78,13 +78,16 @@ class StateFilesTest(unittest.TestCase):
         self.state("one", saved=True, **{"from": "one"})
         self.assertIn("comes back to itself (one from one)", self.refused())
 
-    def test_a_step_reaches_only_the_scripts_of_its_own_file(self):
-        self.state("one", steps=["say Please make it brighter. --timeout 900"], scripts=[SCRIPT], **{"from": "base"})
-        self.assertEqual(state_files.read(self.folder)["one"]["scripts"], [SCRIPT])
+    def test_text_that_another_states_script_would_answer_is_foreign(self):
+        self.state("one", scripts=[SCRIPT], **{"from": "base"})
         self.state("two", scripts=[{"match": "MAKE IT", "steps": []}], **{"from": "base"})
-        problem = self.refused()
-        self.assertIn(str(self.folder / "one.json"), problem)
-        self.assertIn("holds 'MAKE IT', the match of a script in two.json", problem)
+        states = state_files.read(self.folder)
+        self.assertIsNone(state_files.foreign(states, "two", "Please make it."))
+        self.assertIsNone(state_files.foreign(states, "one", "Paint it."))
+        self.assertIn(
+            "holds 'MAKE IT', the match of a script in two.json",
+            state_files.foreign(states, "one", "Make it brighter."),
+        )
 
     def test_art_a_script_names_is_there(self):
         script = {"match": "cover", "steps": [{"call": [{"tool": "t", "args": {"cover": "{ART}/cover.png"}}]}]}

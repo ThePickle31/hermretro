@@ -125,14 +125,17 @@ def guard(desktop: Path) -> None:
 
 
 @contextlib.contextmanager
-def taken(desktop: Path):
-    """For the life of a command that may start the sandbox. A slot changes hands with nothing running in it."""
+def taken(desktop: Path, first=lambda: None):
+    """For the life of a command that may start the sandbox. A slot changes hands with nothing running in it.
+    ``first`` runs under the slot's lock and before that: what a command reads or refuses before it touches the
+    slot, and what no other command of this checkout may change while this one runs. Its answer is the `as` value."""
     with studio_slot.locked(SANDBOX):
+        read = first()
         if studio_slot.holds(SANDBOX, TOP):
             guard(desktop)
         else:
             take(desktop)
-        yield
+        yield read
 
 
 def take(desktop: Path) -> None:

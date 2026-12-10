@@ -22,6 +22,8 @@ import studio_ui
 SNAPSHOTS = studio.SANDBOX / "snapshots"
 MADE = SNAPSHOTS / "states"
 BROWSER_STATE = studio.SANDBOX / "browser-state.json"
+# What the seed made before states were files, in the folder snapshots saved by hand are in.
+OLD_SEED = ("new-game", "first-build", "builds", "benchmark")
 # The saved state the sandbox holds exactly, for the life of a command: set by a restore or a make, cleared when
 # anything else may have changed it. A chain made in one command restores nothing between its states.
 held: str | None = None
@@ -38,26 +40,55 @@ def checked(name: str) -> str:
 
 
 def states() -> dict[str, dict]:
-    """The state files, checked, with what only the sandbox's tools can tell: that each step is a `ui` line."""
+    """The state files, checked, with what only the sandbox's tools can tell: that each step is a `ui` line, and
+    that the text it sends reaches a script of its own file alone."""
     try:
         found = state_files.read()
     except state_files.StateError as error:
         raise studio.StudioError(str(error)) from error
-    for state in found.values():
+    for name, state in found.items():
         try:
-            studio_ui.requests(state["steps"])
+            sent = [words.get("text") or "" for _, words in studio_ui.requests(state["steps"])]
+            problem = next(filter(None, (state_files.foreign(found, name, text) for text in sent)), None)
             if state.get("check") not in (None, *CHECKS):
-                raise studio.StudioError(f"no check {state['check']!r}; one of: {', '.join(CHECKS)}")
+                problem = f"no check {state['check']!r}; one of: {', '.join(CHECKS)}"
+            if problem:
+                raise studio.StudioError(problem)
         except studio.StudioError as error:
             raise studio.StudioError(f"{state_files.FOLDER / state['file']}: {error}") from error
     return found
 
 
 def synced() -> dict[str, dict]:
-    """The state files as `dev` has them now. A command syncs the checkout once, here, before it reads them and
-    before it takes the slot; every start after that leaves the checkout alone, so what was read is what is played."""
+    """The state files as `dev` has them now. A command syncs the checkout once, here, and every start after that
+    leaves the checkout alone, so what was read is what is played."""
     studio_sync.sync_checkout()
     return states()
+
+
+def asked(verb: str, name: str | None) -> dict[str, dict] | None:
+    """What `studio seed|load|scenario` reads before the slot changes hands, under its lock: the state files, and
+    that the scenario asked for is one. A snapshot saved by hand loads without them (None): they may not even read."""
+    if verb == "load":
+        retire_old_seed()
+        if (SNAPSHOTS / f"{checked(name)}.tar.gz").is_file():
+            return None
+    found = synced()
+    if verb == "scenario":
+        named(found, name)
+    return found
+
+
+def retire_old_seed() -> None:
+    """A slot seeded before states were files holds the seed's snapshots where the ones saved by hand are, under one
+    stamp for them all. They are kept, out of the way: a load of their names is of the states now."""
+    stamp_of_all = SNAPSHOTS / "seed.json"
+    if stamp_of_all.is_file():
+        for name in OLD_SEED:
+            if (SNAPSHOTS / f"{name}.tar.gz").is_file():
+                (SNAPSHOTS / "before-states").mkdir(exist_ok=True)
+                (SNAPSHOTS / f"{name}.tar.gz").replace(SNAPSHOTS / "before-states" / f"{name}.tar.gz")
+        stamp_of_all.unlink()
 
 
 def named(found: dict[str, dict], name: str) -> dict:
@@ -90,6 +121,7 @@ def current(found: dict[str, dict], name: str) -> bool:
 
 
 def save(name: str, desktop: Path) -> None:
+    retire_old_seed()
     pack(SNAPSHOTS / f"{checked(name)}.tar.gz", desktop)
     print(f"saved {name}")
 
@@ -112,7 +144,7 @@ def pack(archive_path: Path, desktop: Path, sync: bool = True) -> None:
     studio.up(desktop, sync=sync)
 
 
-def restore(archive_path: Path, desktop: Path) -> None:
+def restore(archive_path: Path, desktop: Path, sync: bool = False) -> None:
     global held
     held = None
     if "token" not in studio.settings():
@@ -143,7 +175,7 @@ def restore(archive_path: Path, desktop: Path) -> None:
         studio.in_hermes("--rebind-studio")
     except studio.StudioError as error:
         raise studio.StudioError(f"{error}\nFIX: python tools/dev studio seed") from error
-    studio.up(desktop, sync=False)
+    studio.up(desktop, sync=sync)
 
 
 def hold(found: dict[str, dict], name: str, desktop: Path) -> None:
@@ -213,11 +245,11 @@ def depth(found: dict[str, dict], name: str) -> int:
     return 1 + depth(found, found[name]["from"]) if "from" in found[name] else 0
 
 
-def load(found: dict[str, dict], name: str, desktop: Path) -> None:
-    """An archive restored and nothing played: one saved by hand under the name, else the saved state of that name."""
-    by_hand = SNAPSHOTS / f"{checked(name)}.tar.gz"
-    if by_hand.is_file():
-        restore(by_hand, desktop)
+def load(found: dict[str, dict] | None, name: str, desktop: Path) -> None:
+    """An archive restored and nothing played: one saved by hand under the name (``found`` is None, `asked`), else
+    the saved state of that name."""
+    if found is None:
+        restore(SNAPSHOTS / f"{name}.tar.gz", desktop, sync=True)
     elif found.get(name, {}).get("saved"):
         hold(found, name, desktop)
     elif name in found:

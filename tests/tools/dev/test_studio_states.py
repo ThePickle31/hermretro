@@ -221,6 +221,7 @@ class StatesTest(unittest.TestCase):
             (studio_states, "held", None),
             (state_files, "read", lambda: self.read()),
             (studio_sync, "stamp", stamps),
+            (studio_sync, "sync_checkout", lambda: None),
             (studio_states, "restore", self.restore),
             (studio_states, "pack", self.pack),
             (studio_ui, "play", lambda steps: self.did.append(f"play {' / '.join(steps)}")),
@@ -237,7 +238,7 @@ class StatesTest(unittest.TestCase):
     def read(self):
         return READ(self.folder)
 
-    def restore(self, archive_path, desktop):
+    def restore(self, archive_path, desktop, sync=False):
         studio_states.held = None
         self.did.append(f"restore {archive_path.relative_to(self.snapshots)}")
 
@@ -252,6 +253,11 @@ class StatesTest(unittest.TestCase):
         command(studio_states.states(), *args, TOP, **kwargs)
         return self.did
 
+    def load(self, name):
+        studio_states.held, self.did = None, []
+        studio_states.load(studio_states.asked("load", name), name, TOP)
+        return self.did
+
     def test_a_state_asked_for_first_makes_its_chain_and_nothing_else(self):
         did = self.run_(studio_states.scenario, "one")
         self.assertEqual(
@@ -263,7 +269,7 @@ class StatesTest(unittest.TestCase):
     def test_a_state_that_is_current_is_restored(self):
         self.run_(studio_states.scenario, "one")
         self.assertEqual(self.run_(studio_states.scenario, "one"), ["restore states/one.tar.gz"])
-        self.assertEqual(self.run_(studio_states.load, "one"), ["restore states/one.tar.gz"])
+        self.assertEqual(self.load("one"), ["restore states/one.tar.gz"])
 
     def test_a_played_state_restores_the_one_it_starts_from_then_plays(self):
         self.run_(studio_states.scenario, "one")
@@ -348,19 +354,42 @@ class StatesTest(unittest.TestCase):
         self.snapshots.mkdir(parents=True)
         for name in ("mine", "one"):
             (self.snapshots / f"{name}.tar.gz").write_text("by hand")
-        self.assertEqual(self.run_(studio_states.load, "mine"), ["restore mine.tar.gz"])
-        self.assertEqual(self.run_(studio_states.load, "one"), ["restore one.tar.gz"])
+        self.assertEqual(self.load("mine"), ["restore mine.tar.gz"])
+        self.assertEqual(self.load("one"), ["restore one.tar.gz"])
         self.run_(studio_states.seed)
         self.assertEqual(self.run_(studio_states.scenario, "one"), ["restore states/one.tar.gz"])
         self.assertEqual((self.snapshots / "one.tar.gz").read_text(), "by hand")
         self.assertEqual(studio_states.snapshots(), ["mine", "one"])
 
+    def test_a_snapshot_saved_by_hand_loads_while_a_state_file_does_not_read(self):
+        self.snapshots.mkdir(parents=True)
+        (self.snapshots / "mine.tar.gz").write_text("by hand")
+        (self.folder / "one.json").write_text("{")
+        self.assertEqual(self.load("mine"), ["restore mine.tar.gz"])
+        with self.assertRaises(studio.StudioError):
+            self.load("one")
+
+    def test_what_the_old_seed_left_is_kept_out_of_the_way_of_the_states_and_of_hand_saves(self):
+        self.state("builds", saved=True, steps=["say builds"], **{"from": "root"})
+        self.snapshots.mkdir(parents=True)
+        for name in ("builds", "mine"):
+            (self.snapshots / f"{name}.tar.gz").write_text(f"old {name}")
+        (self.snapshots / "seed.json").write_text("{}")
+        self.assertEqual(self.load("builds")[-1], "pack states/builds.tar.gz")
+        self.assertEqual((self.snapshots / "before-states" / "builds.tar.gz").read_text(), "old builds")
+        self.assertEqual((self.snapshots / "mine.tar.gz").read_text(), "old mine")
+        self.assertEqual(studio_states.snapshots(), ["mine"])
+        self.assertFalse((self.snapshots / "seed.json").exists())
+        with mock.patch.object(studio_states, "pack", self.pack):
+            studio_states.save("builds", TOP)
+        self.assertEqual(self.load("builds"), ["restore builds.tar.gz"], "a save by hand after that is one")
+
     def test_load_plays_nothing_and_says_what_there_is(self):
         with self.assertRaises(studio.StudioError) as raised:
-            self.run_(studio_states.load, "played")
+            self.load("played")
         self.assertIn("FIX: python tools/dev studio scenario played", str(raised.exception))
         with self.assertRaises(studio.StudioError) as raised:
-            self.run_(studio_states.load, "nothing")
+            self.load("nothing")
         self.assertIn("no snapshot 'nothing' (there: one, root, two)", str(raised.exception))
 
     def test_a_scenario_that_is_no_state_is_refused(self):
@@ -378,6 +407,18 @@ class StatesTest(unittest.TestCase):
             studio_states.states()
         self.assertIn("one.json: no check 'nothing'", str(raised.exception))
 
+    def test_the_text_a_step_really_sends_reaches_only_its_own_scripts(self):
+        mine = {"match": "again today", "steps": []}
+        self.state("two", saved=True, scripts=[{"match": "make it brighter", "steps": []}], **{"from": "root"})
+        self.state("one", saved=True, steps=['say Make it "brighter" again today.'], scripts=[mine], **{"from": "root"})
+        with self.assertRaises(studio.StudioError) as raised:
+            studio_states.states()
+        self.assertIn("one.json: 'Make it brighter again today.' holds 'make it brighter'", str(raised.exception))
+        self.state(
+            "one", saved=True, steps=["say Once more, again today. --timeout 900"], scripts=[mine], **{"from": "root"}
+        )
+        self.assertIn("one", studio_states.states())
+
     def test_a_state_file_that_does_not_read_stops_the_command(self):
         (self.folder / "one.json").write_text("{")
         with self.assertRaises(studio.StudioError) as raised:
@@ -386,7 +427,8 @@ class StatesTest(unittest.TestCase):
 
 
 class CommandOrderTest(unittest.TestCase):
-    """A command that plays states syncs the checkout, reads the files, and only then takes the slot."""
+    """A command that plays states syncs the checkout and reads the files under the slot's lock, and only then lets the
+    slot change hands."""
 
     def setUp(self):
         spec = importlib.util.spec_from_file_location("dev_cli", TOP / "tools" / "dev" / "__main__.py")
@@ -394,19 +436,24 @@ class CommandOrderTest(unittest.TestCase):
         spec.loader.exec_module(self.cli)
         self.did = []
         self.found = {"builds": {"saved": True}}
+        self.snapshots = isolated_home(self).base / "snapshots"
+        self.snapshots.mkdir()
 
         @contextlib.contextmanager
-        def taken(desktop):
-            self.did.append("take the slot")
+        def locked(slot):
+            self.did.append("lock")
             yield
 
         for owner, name, value in (
+            (studio_states, "SNAPSHOTS", self.snapshots),
+            (studio.studio_slot, "locked", locked),
+            (studio.studio_slot, "holds", lambda slot, top: False),
+            (studio, "take", lambda desktop: self.did.append("take the slot")),
             (studio_sync, "sync_checkout", lambda: self.did.append("sync")),
             (studio_states, "states", self.states),
-            (studio, "taken", taken),
             (studio_states, "scenario", lambda found, name, desktop: self.did.append(f"scenario {name}")),
             (studio_states, "seed", lambda found, desktop: self.did.append("seed")),
-            (studio_states, "load", lambda found, name, desktop: self.did.append(f"load {name}")),
+            (studio_states, "load", lambda found, name, desktop: self.did.append(f"load {name} {found}")),
             (self.cli.mockup, "shoot", lambda folder, desktop, found, **asked: self.did.append(asked["states"])),
         ):
             self.enterContext(mock.patch.object(owner, name, value))
@@ -419,28 +466,30 @@ class CommandOrderTest(unittest.TestCase):
         return self.found
 
     def studio(self, verb, name=None):
-        return self.cli.cmd_studio(argparse.Namespace(verb=verb, name=name, desktop=str(TOP)))
+        self.did.clear()
+        self.cli.cmd_studio(argparse.Namespace(verb=verb, name=name, desktop=str(TOP)))
+        return self.did
 
-    def test_each_syncs_then_reads_then_takes_the_slot(self):
-        for verb, name, last in (
-            ("scenario", "builds", "scenario builds"),
-            ("load", "mine", "load mine"),
-            ("seed", None, "seed"),
-        ):
-            with self.subTest(verb=verb):
-                self.did.clear()
-                self.studio(verb, name)
-                self.assertEqual(self.did, ["sync", "read", "take the slot", last])
+    def test_each_syncs_and_reads_under_the_lock_before_the_slot_changes_hands(self):
+        before = ["lock", "sync", "read", "take the slot"]
+        self.assertEqual(self.studio("scenario", "builds"), [*before, "scenario builds"])
+        self.assertEqual(self.studio("seed"), [*before, "seed"])
+        self.assertEqual(self.studio("load", "builds"), [*before, f"load builds {self.found}"])
+
+    def test_a_load_of_a_snapshot_saved_by_hand_reads_no_state_file(self):
+        (self.snapshots / "mine.tar.gz").write_text("by hand")
+        self.assertEqual(self.studio("load", "mine"), ["lock", "take the slot", "load mine None"])
 
     def test_state_files_that_do_not_read_or_a_name_that_is_no_state_leave_the_slot_alone(self):
         with self.assertRaises(studio.StudioError):
             self.studio("scenario", "nothing")
+        self.assertEqual(self.did, ["lock", "sync", "read"])
         self.found = studio.StudioError("states/builds.json: `sevad` is not a key of a state")
         with self.assertRaises(studio.StudioError):
             self.studio("seed")
-        self.assertNotIn("take the slot", self.did)
+        self.assertEqual(self.did, ["lock", "sync", "read"])
 
-    def test_a_mockup_round_checks_its_states_before_it_takes_the_slot(self):
+    def test_a_mockup_round_checks_its_states_before_the_slot_changes_hands(self):
         folder = isolated_home(self).base / "round"
         folder.mkdir()
         (folder / "round.json").write_text(json.dumps({"states": ["builds", "nothing"]}))
@@ -449,7 +498,7 @@ class CommandOrderTest(unittest.TestCase):
         )
         with self.assertRaises(studio.StudioError):
             self.cli.cmd_mockup(asked)
-        self.assertEqual(self.did, ["sync", "read"])
+        self.assertEqual(self.did, ["lock", "sync", "read"])
         asked.states = "builds"
         self.cli.cmd_mockup(asked)
         self.assertEqual(self.did[-2:], ["take the slot", ["builds"]])

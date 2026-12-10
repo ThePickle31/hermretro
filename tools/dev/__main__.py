@@ -249,10 +249,7 @@ def cmd_studio(args) -> int:
             else:
                 studio_states.save(name, desktop)
     else:
-        found = studio_states.synced()
-        if verb == "scenario":
-            studio_states.named(found, name)
-        with studio.taken(desktop):
+        with studio.taken(desktop, lambda: studio_states.asked(verb, name)) as found:
             if verb == "seed":
                 studio_states.seed(found, desktop)
             elif verb == "load":
@@ -292,10 +289,14 @@ def cmd_mockup(args) -> int:
     settings = json.loads((folder / "round.json").read_text(encoding="utf-8"))
     desktop = desktop_source(args.desktop)
     states = listed(args.states) or settings.get("states") or ["builds"]
-    found = studio_states.synced()
-    for state in states:
-        studio_states.named(found, state)
-    with studio.taken(desktop):
+
+    def read() -> dict:
+        found = studio_states.synced()
+        for state in states:
+            studio_states.named(found, state)
+        return found
+
+    with studio.taken(desktop, read) as found:
         mockup.shoot(
             folder,
             desktop,
