@@ -254,16 +254,38 @@ class Scenarios(unittest.TestCase):
         self.assertTrue(step.get("hold"))
         self.assertEqual(step["say"], shows)
 
-    def test_skipping_the_rest_goes_straight_to_the_build_and_makes_the_project_only_from_the_brief(self):
+    def test_skipping_the_rest_makes_the_project_only_from_the_brief(self):
         scripts = script_model.load_scripts(TOP / "tools" / "dev" / "scripts")
 
-        def first_tool(said):
-            step, _ = script_model.next_step([{"role": "user", "content": said}], scripts)
-            return step["call"][0]["tool"]
+        def tools(said):
+            script = next(script for script in scripts if script["match"].lower() in said.lower())
+            return [call["tool"] for step in script["steps"] for call in step.get("call", [])]
 
         skip = "Skip the rest of the reviews and build the game."
-        self.assertEqual(first_tool(f"Approved: style (Dusk). {skip}"), "chromatic_plan_progress")
-        self.assertEqual(first_tool(f"Approved: brief. {skip}"), "chromatic_project_create")
+        self.assertEqual(tools(f"Approved: brief. {skip}")[0], "chromatic_project_create")
+        self.assertNotIn("chromatic_project_create", tools(f"Approved: style (Dusk). {skip}"))
+        self.assertNotIn("chromatic_plan_review", tools(f"Approved: style (Dusk). {skip}"))
+
+    def test_the_scripted_game_keeps_the_cover_the_user_approved(self):
+        scripts = script_model.load_scripts(TOP / "tools" / "dev" / "scripts")
+
+        def covers(said):
+            script = next(script for script in scripts if script["match"].lower() in said.lower())
+            calls = [call for step in script["steps"] for call in step.get("call", [])]
+            return [Path(call["args"]["cover"]).name for call in calls if call["tool"] == "chromatic_game_info"]
+
+        skip = "Skip the rest of the reviews and build the game."
+        self.assertEqual(covers("Approved: cover (The letter)."), ["cover-letter.png"])
+        self.assertEqual(covers("Approved: cover (The leap)."), ["cover-leap.png"])
+        self.assertEqual(covers(f"Approved: cover (The round). {skip}"), ["cover-round.png"])
+        self.assertEqual(covers(f"Approved: title (Ripples). {skip}"), ["cover-leap.png"])
+        for later in (
+            "Approved: first level.",
+            f"Approved: first level. {skip}",
+            "Approved: levels.",
+            f"Approved: levels. {skip}",
+        ):
+            self.assertEqual(covers(later), [], later)
 
     def test_every_scenario_loads_a_seeded_snapshot_and_says_what_a_script_answers(self):
         scripts = script_model.load_scripts(TOP / "tools" / "dev" / "scripts")
