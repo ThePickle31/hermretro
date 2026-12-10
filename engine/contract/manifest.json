@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.81",
+ "package_version": "2.0.82",
  "distribution_directory_name": "engine",
  "file_count": 427,
  "symlink_count": 0,
- "total_bytes": 32916466,
+ "total_bytes": 32915706,
  "suffix_counts": {
   ".js": 245,
   ".md": 60,
@@ -25,7 +25,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "d60b435047e83725c3289dbb5a1f7760bec227cb218ba5818d85e88186530d26",
+ "aggregate_sha256": "8b046d7d24b68e0ff1c9748f570aa1798ca03b915cd0d636b46c3b62e892b58c",
  "entries": [
   {
    "path": "LICENSE",
@@ -177,9 +177,9 @@
   {
    "path": "docs/setup.md",
    "type": "file",
-   "size": 15124,
+   "size": 15197,
    "mode": "0o644",
-   "sha256": "b04961347cb7048231575f54819aec14a24cde5703a954235b1fd9daa35a8f39"
+   "sha256": "c2d8977aca7a7955f55a3e862e2d2454e15f8ef6e1c7e11f45ded982f1d10f4d"
   },
   {
    "path": "docs/stepped-playtesting.md",
@@ -1019,7 +1019,7 @@
    "type": "file",
    "size": 2741,
    "mode": "0o644",
-   "sha256": "59fdeb57532e4f1cebe0380e825acf09c8da5e4845fd1b5f0655e1d90ab64fe5"
+   "sha256": "5fa9ffd85a1f1d01a3c57bb70e80076218809e791220e484f8a0f9d3a8cc5422"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1059,9 +1059,9 @@
   {
    "path": "scripts/emulator_worker.py",
    "type": "file",
-   "size": 169986,
+   "size": 169572,
    "mode": "0o755",
-   "sha256": "80595676d2f299d0c6560cad42b6b1b5f7c00b3e14893faf0eb90ccff7e8d8d7"
+   "sha256": "dccf1aeda8e856c1e90567ebc69f83a79b90747bcc48b7db7131e2d14f0d5849"
   },
   {
    "path": "scripts/node-releases.tsv",
@@ -1087,9 +1087,9 @@
   {
    "path": "scripts/setup-compiler.mjs",
    "type": "file",
-   "size": 64997,
+   "size": 64578,
    "mode": "0o644",
-   "sha256": "ae753d9a17e2f5a2086dcdf82253e606e906d8fee9f1ee678d3f2bd29594146b"
+   "sha256": "f5a0448c5ae0190dee4c2dcbfd41cbd2274a962ed1cf699adbda8c88f76c8e1f"
   },
   {
    "path": "scripts/setup-components.mjs",

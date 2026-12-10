@@ -18,6 +18,14 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.82
+
+- scripts/emulator_worker.py: the input-source parameter, whose only other value was "clock", and the "clock" failure
+  method removed: nothing sends them. Recordings are written as before, and a stored "clock" action still reads.
+  scripts/setup-compiler.mjs: gbStudioSetupPlan drops its macOS and Linux defaults, which only the removed shell
+  installers reached, and setupWindowsGbStudio's dry run refuses a system other than Windows, as the dispatcher
+  does. docs/setup.md: the Node sentence names what prepares Node now.
+
 ## 2.0.81
 
 - src/, scripts/: comments that restated the code or told its history are removed; no code changed
