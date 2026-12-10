@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 e121c5072359a5b5040b3480e69c084dd70519f37c62269a63a02ebfdef9a06f
- * body: sha256 f91a43b637eee46eabdd24f2cb6e0979935c71949006c8d9e2a53afa894bf005
+ * sources: sha256 cfd1d5e8a5d7c373ccc721d09671bb60fb03c27458d05acc3ae585ee83de729f
+ * body: sha256 a2342e8ef2f752785fc463eb57515562c0469804002495b682ef4cebbbcf787d
  */
 var Iy=Object.defineProperty;var o=(e,t)=>Iy(e,"name",{value:t,configurable:!0});import{atom as Ae,Button as G,Codicon as q,CopyButton as hi,Dialog as kt,DialogContent as Et,DialogFooter as Kt,DialogHeader as ct,DialogTitle as dt,host as O,Input as gi,ListRow as Lu,MessageTextContent as is,
 PALETTE_AREA as Hu,randomUuid as Pr,ROUTES_AREA as Yu,SandboxedFrame as Vu,ScrollArea as Qu,SegmentedControl as Xu,SIDEBAR_NAV_AREA as Zu,Tip as ut,useQuery as ye,useQueryClient as Me,useTheme as Ju,useValue as te}from"@hermes/plugin-sdk";
@@ -1916,12 +1916,12 @@ Vd,"useInstall");function Kk(e){if(!e)return{ok:!1,label:"Unknown"};let t=parseI
 required:t,version:e.found?e.version:null}}o(Kk,"nodeState");var Qb=["firmware","devmode","devicecli","hardware"],Sk=["profile","toolchain",...Qb],Nk={profile:"Create the hermretro profile",toolchain:"\
 Install the game toolchain",firmware:"Update your Chromatic",devmode:"Activate Developer Mode",devicecli:"Install ModRetro's device software",hardware:"Turn on hardware tools"},Da={firmware:"firmwareD\
 one",devmode:"devmodeDone"};function Vs(e){let[t,n]=T(()=>{try{return{...e.storage.get("setup",{})??{}}}catch{return{}}});return[t,o(s=>n(i=>{let l={...i,...s};try{e.storage.set("setup",l)}catch{}return l}),
-"update")]}o(Vs,"useSetupMemory");function Ck(e,t){let n=t.data,r=e.engine??{};return t.isError||n&&!n.ok?"error":n?(n.missing_required??[]).length||!r.present||r.verified===!1?"todo":"done":"checking"}
-o(Ck,"toolchainState");function Qs({backend:e,status:t,doctor:n,memory:r}){let s=e==="ok"?t.data:null,i=s?.deps?.device_cli,l={profile:s?!s.profile||s.profile.is_studio&&s.profile.studio?.claude_login?.
-signed_in!==!1?"done":"todo":"waiting",toolchain:s?Kk(s.node).ok?Ck(s,n):"blocked":"waiting",firmware:r.firmwareDone?"done":"todo",devmode:r.devmodeDone?"done":"todo",devicecli:i?i.state==="installed"||
-i.state==="bundled"?"done":i.state==="unsupported"?"blocked":"todo":"waiting",hardware:s?s.hardware_enabled?"done":"todo":"waiting"};return Sk.map(c=>({id:c,title:Nk[c],hardware:Qb.includes(c),manual:c in
-Da,state:l[c],complete:l[c]==="done"}))}o(Qs,"computeSteps");var Qd={profile:"Studio profile",toolchain:"Game toolchain",firmware:"Firmware",devmode:"Developer Mode",devicecli:"Device software",hardware:"\
-Hardware tools"};var Xb=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAAPAAAAEGCAMAAABsN+gQAAABIFBMVEUJFSuaoJ8NFjA1WJyk2LY2WJvRoY1qlJU1VphobXOX","bG/y7NFTbZHko2bazqc3Wpj+xnE0TF5KZa4fLFVCZrNDZ7iJbYUjL2hOcc2WhXgVVmy\
+"update")]}o(Vs,"useSetupMemory");function Ck(e,t){let n=t.data,r=e.engine??{};if(t.isError||n&&!n.ok)return"error";if(!n)return"checking";let s=r.verified===!1&&!e.restart_needed;return(n.missing_required??
+[]).length||!r.present||s?"todo":"done"}o(Ck,"toolchainState");function Qs({backend:e,status:t,doctor:n,memory:r}){let s=e==="ok"?t.data:null,i=s?.deps?.device_cli,l={profile:s?!s.profile||s.profile.is_studio&&
+s.profile.studio?.claude_login?.signed_in!==!1?"done":"todo":"waiting",toolchain:s?Kk(s.node).ok?Ck(s,n):"blocked":"waiting",firmware:r.firmwareDone?"done":"todo",devmode:r.devmodeDone?"done":"todo",devicecli:i?
+i.state==="installed"||i.state==="bundled"?"done":i.state==="unsupported"?"blocked":"todo":"waiting",hardware:s?s.hardware_enabled?"done":"todo":"waiting"};return Sk.map(c=>({id:c,title:Nk[c],hardware:Qb.
+includes(c),manual:c in Da,state:l[c],complete:l[c]==="done"}))}o(Qs,"computeSteps");var Qd={profile:"Studio profile",toolchain:"Game toolchain",firmware:"Firmware",devmode:"Developer Mode",devicecli:"\
+Device software",hardware:"Hardware tools"};var Xb=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAAPAAAAEGCAMAAABsN+gQAAABIFBMVEUJFSuaoJ8NFjA1WJyk2LY2WJvRoY1qlJU1VphobXOX","bG/y7NFTbZHko2bazqc3Wpj+xnE0TF5KZa4fLFVCZrNDZ7iJbYUjL2hOcc2WhXgVVmy\
 y6sFLPF9IbsRJb8RIb8UeLlIwO6ei","pcAUIDwZcuVugX4HDiEaJ0Q2T3kA//9/f3//AP8AAAA0VJUvTIkrMlItRXdGOFlCZrU6XKNFVnM+UHcqKlH+2ZQdKFA+YatJ","aJZoSWJWQV2hg5dmW4cpOmUeMFdHbcIOGDF0U2r956NKcckSHkqUhY7ZmYtTY3lsd4hSR\
 2krZHWReZDjp45PWoeomo3yx5Jr","pKP+4ZdvZ4vqtpBqaXcLFi0MFy+NZ3ILFSxmRV2zpJEMFy4XITv+86hNEj1kAAAAYHRSTlMe/+ce/17//5z////y///T//0d","5KRc/xck/wz//1jOnZMF/7MD/0VhhAECAQD+/v7///7+///+//7+/v/////+//77///+///\
 ///////////////////9wsf9P","//+Q+/+RVpqaAAAkVUlEQVR42u2dC0MaydL3HVxR1OBqErPJZvfsOe/zvFenZ2AG5KYoJCFACLhhiUSj3/9bvNX37pmeK+S2","a+8G0SDhN/+q6qrunu6Nk39Y23gAfgB+AH4AfgB+AH4AfgB+AP5egP/fb0//WcC/vH79++/7v\

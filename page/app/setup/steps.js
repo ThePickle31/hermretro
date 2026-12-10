@@ -66,7 +66,10 @@ export function toolchainState(data, doctor) {
     return 'checking'
   }
 
-  return (report.missing_required ?? []).length || !engine.present || engine.verified === false ? 'todo' : 'done'
+  // A gateway waiting for its restart checks the updated engine by the rules of the code it still runs.
+  const unverified = engine.verified === false && !data.restart_needed
+
+  return (report.missing_required ?? []).length || !engine.present || unverified ? 'todo' : 'done'
 }
 
 export function computeSteps({ backend, status, doctor, memory }) {

@@ -87,12 +87,14 @@ class ChoosingTheSource(Refresh):
 
     def test_the_newest_earlier_copy_gives_its_cli_and_every_copy_stays(self):
         oldest = self.earlier_copy("1.0.33")
-        source = self.earlier_copy("0123456789ab")
+        source = self.earlier_copy("0123456789ab", installed_at="2026-02-02T00:00:00Z")
+        newest = (paths.DEPS_ROOT / "device-cli-1.0.33.json").stat().st_mtime_ns + 1_000_000_000
+        os.utime(paths.DEPS_ROOT / "device-cli-0123456789ab.json", ns=(newest, newest))
         self.assertTrue(prepared_copies.refresh_prepared_engine("/usr/bin/node"))
         ((args, dates),) = self.built
         self.assertEqual(args, (TARGET, PINS, EXE, NOTICE))
         self.assertEqual(dates["node_path"], "/usr/bin/node")
-        self.assertEqual(dates["installed_at"], "2026-01-01T00:00:00Z")
+        self.assertEqual(dates["installed_at"], "2026-02-02T00:00:00Z")
         # The refresh only makes the copy: pruning, which select_engine runs after it, removes the others.
         self.assertTrue(source.exists())
         self.assertTrue(oldest.exists())

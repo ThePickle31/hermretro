@@ -173,7 +173,8 @@ imports; there are no exceptions).
 Hermes runs many chats (and profiles) in one gateway process. One broker per user owns all of that; the
 gateway talks to it over a private Unix socket with a token. A client replaces it when the backend's code on disk
 changes (the fingerprint covers every Python file under `backend/`, `__init__.py`, `plugin.yaml`, the engine's
-`package.json` and manifest, and the pinned `tools.json`: what the plugin reads as it loads, so an engine change
+`package.json` and manifest, and the pinned `tools.json`: what the plugin reads as it loads (and the engine's
+`package.json`, which released gateways hash), so an engine change
 retires it too; a prepared engine copy holds exactly the engine its process loaded, checked before it is published),
 and likewise when
 its handshake shows its new workers cannot start (its `node` was removed, or `temp_ok` is false while the

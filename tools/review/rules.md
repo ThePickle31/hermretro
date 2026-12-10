@@ -59,7 +59,7 @@ applies only where its paths cover the file. Don't report:
 - A gateway may run the previous release's code until Hermes restarts, against the new files on disk, and
   start brokers from them. The broker handshake's `loaded_fingerprint` follows the published releases' rule
   (`fingerprint.release_fingerprint`) and never changes; a new rule gets a new field. `LOADED_FILES` lists exactly the
-  files outside `backend/` that the backend reads as it loads.
+  files outside `backend/` that the backend reads as it loads, and `engine/package.json`, which released gateways hash.
 - A file a running process loads is moved, renamed or deleted only with the update check passing
   (`python tools/ci/clean_install_check.py --update-from`).
 - Features reach each other only through their front doors and events, and Hermes only through
