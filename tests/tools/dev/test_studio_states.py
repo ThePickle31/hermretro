@@ -135,30 +135,34 @@ class Restore(unittest.TestCase):
         self.assertFalse(self.home.exists())
         self.assertIsNone(store.read())
 
-    def restore(self, rebind=None, made=True):
+    def restore(self, rebind=None, made=True, state=None, turn=False):
         """Restore a packed snapshot, the sandbox's processes stubbed; returns the calls in order. ``made`` is false
         for a sandbox a failed creation left."""
         snapshots = self.sandbox / "snapshots"
         snapshots.mkdir(parents=True)
         studio.write_settings({"ports": {"model": 1, "webapp": 2}, **({"token": "token"} if made else {})})
-        (self.sandbox / "hermes-packed" / "hermes" / "profiles").mkdir(parents=True)
+        (self.sandbox / "hermes-packed" / "hermes" / "profiles" / "hermretro").mkdir(parents=True)
+        (self.sandbox / "hermes-packed" / "hermes" / "profiles" / "hermretro" / "config.yaml").write_text("made")
+        (self.sandbox / "hermes-packed" / "hermes" / "profiles" / "note").write_text("made")
         (self.sandbox / "hermes-packed" / "hermes" / "plugins").mkdir()
+        (self.sandbox / "seeder").mkdir()
         (self.sandbox / "hermes-packed" / "hermes" / "plugins" / "hermretro").symlink_to(self.sandbox / "seeder")
         with tarfile.open(snapshots / "builds.tar.gz", "w:gz") as archive:
             archive.add(self.sandbox / "hermes-packed" / "hermes", arcname="hermes")
         self.home.mkdir(parents=True)
-        calls = []
-        for step in ("stop", "stop_broker", "create"):
+        calls = self.calls = []
+        for step in ("stop", "stop_broker", "create", "release"):
             self.enterContext(mock.patch.object(studio, step, lambda *args, step=step, **_: calls.append(step)))
         self.enterContext(mock.patch.object(studio, "up", lambda desktop, sync=True: calls.append(("up", sync))))
-        self.enterContext(mock.patch.object(studio, "alive", return_value=False))
+        self.enterContext(mock.patch.object(studio, "alive", return_value=turn))
         link = self.home / "plugins" / "hermretro"
         self.enterContext(
             mock.patch.object(
                 studio, "in_hermes", side_effect=rebind or (lambda flag: calls.extend([link.resolve(), flag]))
             )
         )
-        studio_states.restore(snapshots / "builds.tar.gz", TOP)
+        (self.home / "kept").write_text("the home before the restore")
+        studio_states.restore(snapshots / "builds.tar.gz", TOP, state=state and {"file": "next.json", **state})
         return calls
 
     def test_a_restore_links_this_checkout_then_rebinds_before_the_sandbox_starts_as_the_checkout_is(self):
@@ -177,6 +181,37 @@ class Restore(unittest.TestCase):
         with self.assertRaises(studio.StudioError) as raised:
             self.restore(rebind=mock.Mock(side_effect=failed))
         self.assertIn("FIX: python tools/dev studio seed", str(raised.exception))
+
+    def test_a_state_takes_away_and_writes_in_the_home_it_starts_from_before_hermes_runs_on_it(self):
+        state = {"remove": ["profiles/hermretro"], "write": {"profiles/note": "{"}}
+        seen = []
+        self.restore(rebind=lambda flag: seen.append(sorted(os.listdir(self.home / "profiles"))), state=state)
+        self.assertEqual(seen, [["note"]])
+        self.assertEqual((self.home / "profiles" / "note").read_text(), "{")
+
+    def test_a_state_reaches_nothing_through_a_link_and_only_what_is_there(self):
+        for state, said in (
+            ({"remove": [], "write": {"plugins/hermretro/__init__.py": ""}}, "is not a folder of the home"),
+            ({"remove": ["plugins/hermretro/__init__.py"], "write": {}}, "is not a folder of the home"),
+            ({"remove": [], "write": {"profiles/hermretro/config.yaml/more": ""}}, "is not a folder of the home"),
+            ({"remove": [], "write": {"plugins/hermretro": ""}}, "a link or a folder, not a file to write over"),
+            ({"remove": [], "write": {"profiles": ""}}, "a link or a folder, not a file to write over"),
+            ({"remove": [], "write": {"installs": ""}}, "installs: not in the home it starts from"),
+            ({"remove": [], "write": {"profiles/games.json": ""}}, "not in the home it starts from"),
+            ({"remove": ["profiles/other"], "write": {}}, "not in the home it starts from"),
+        ):
+            with self.subTest(state=state), self.assertRaises(studio.StudioError) as raised:
+                shutil.rmtree(self.sandbox, ignore_errors=True)
+                self.restore(state=state, turn=True)
+            self.assertIn(said, str(raised.exception))
+            self.assertIn("next.json", str(raised.exception))
+            self.assertEqual(self.calls, [], "the sandbox that was running is not as it was")
+            self.assertEqual(os.listdir(self.home), ["kept"], "the home that was there is not as it was")
+            self.assertEqual(os.listdir(self.sandbox / "seeder"), [])
+
+    def test_a_state_takes_away_a_link_and_leaves_what_it_names(self):
+        self.restore(state={"remove": ["plugins/hermretro"], "write": {}})
+        self.assertTrue((self.sandbox / "seeder").is_dir())
 
     def packed(self, archive_path):
         for step in ("call", "stop", "stop_broker", "up"):
@@ -238,9 +273,10 @@ class StatesTest(unittest.TestCase):
     def read(self):
         return READ(self.folder)
 
-    def restore(self, archive_path, desktop, sync=False):
+    def restore(self, archive_path, desktop, sync=False, state=None):
         studio_states.held = None
-        self.did.append(f"restore {archive_path.relative_to(self.snapshots)}")
+        changed = f" without {', '.join(state['remove'])}" if state else ""
+        self.did.append(f"restore {archive_path.relative_to(self.snapshots)}{changed}")
 
     def pack(self, archive_path, desktop, sync=True):
         archive_path.parent.mkdir(parents=True, exist_ok=True)
@@ -276,6 +312,22 @@ class StatesTest(unittest.TestCase):
         did = self.run_(studio_states.scenario, "played", before_steps=lambda: self.did.append("before"))
         self.assertEqual(did, ["restore states/one.tar.gz", "before", "play say live --no-wait"])
         self.assertEqual(sorted(os.listdir(self.made)), ["one.json", "one.tar.gz", "root.json", "root.tar.gz"])
+
+    def test_a_state_that_changes_the_home_restores_it_changed_even_when_the_sandbox_holds_it(self):
+        self.state("emptied", steps=["wait Welcome"], remove=["profiles/hermretro"], **{"from": "one"})
+        did = self.run_(studio_states.scenario, "emptied")
+        self.assertEqual(
+            did[-3:],
+            ["pack states/one.tar.gz", "restore states/one.tar.gz without profiles/hermretro", "play wait Welcome"],
+        )
+        did = self.run_(studio_states.scenario, "emptied")
+        self.assertEqual(did, ["restore states/one.tar.gz without profiles/hermretro", "play wait Welcome"])
+        self.state("after", saved=True, steps=["wait Welcome"], remove=["profiles/hermretro"], **{"from": "one"})
+        did = self.run_(studio_states.scenario, "after")
+        self.assertEqual(
+            did,
+            ["restore states/one.tar.gz without profiles/hermretro", "play wait Welcome", "pack states/after.tar.gz"],
+        )
 
     def test_an_edited_state_is_made_again_from_the_one_before_it(self):
         self.run_(studio_states.scenario, "one")

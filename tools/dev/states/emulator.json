@@ -1,0 +1,9 @@
+{
+  "shows": "the emulator open on Tinker Shop",
+  "from": "first-build",
+  "steps": [
+    "go games",
+    "click Play Tinker Shop",
+    "wait '.cs-rp-stage[data-shown] iframe' --timeout 30"
+  ]
+}

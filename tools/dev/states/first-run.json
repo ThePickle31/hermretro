@@ -1,0 +1,11 @@
+{
+  "shows": "the first run, before the studio is set up",
+  "from": "new-game",
+  "remove": [
+    "profiles/hermretro",
+    "hermretro/first-run/record.json"
+  ],
+  "steps": [
+    "wait Setup HermRetro"
+  ]
+}

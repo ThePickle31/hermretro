@@ -181,7 +181,7 @@ const VERBS = {
   idle: async ({ timeout = 600 }) => (await idle(timeout * 1000), {}),
   wait: async ({ target, ms, timeout = 60 }) => {
     if (ms) await page.waitForTimeout(ms)
-    if (target) await page.getByText(target).first().waitFor({ timeout: timeout * 1000 })
+    if (target) await expect(() => find(target)).toPass({ timeout: timeout * 1000 })
     return {}
   },
   eval: async ({ js }) => ({ value: await page.evaluate(js) }),
