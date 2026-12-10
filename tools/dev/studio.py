@@ -215,7 +215,7 @@ def create() -> None:
     if toolchain.is_dir():
         (HOME / hermes.PLUGIN / ".cache" / "toolchain").symlink_to(toolchain, target_is_directory=True)
     (SANDBOX / "model.port").write_text(str(ports["model"]), encoding="utf-8")
-    write_settings({"ports": ports, "token": secrets.token_urlsafe(24), "endpoint": ENDPOINT})
+    write_settings({**settings(), "ports": ports, "token": secrets.token_urlsafe(24), "endpoint": ENDPOINT})
 
 
 def write_settings(body: dict) -> None:
@@ -329,13 +329,11 @@ def stop(name: str) -> None:
     if alive(name, entry):
         pid = entry["pid"]
         os.killpg(pid, signal.SIGTERM)
-        for _ in range(100):
-            if process(pid)[0] is None:
-                break
+        end = time.monotonic() + 10
+        while process(pid)[0] is not None and time.monotonic() < end:
             time.sleep(POLL)
-        else:
-            if alive(name, entry):  # still the same process, not a new one that took its pid
-                os.killpg(pid, signal.SIGKILL)
+        if alive(name, entry):  # still the same process, not a new one that took its pid
+            os.killpg(pid, signal.SIGKILL)
     entries = tracked()
     entries.pop(name, None)
     if SANDBOX.is_dir():
@@ -404,13 +402,15 @@ def link_checkout() -> None:
 
 def build_webapp(desktop: Path) -> None:
     """Hermes builds its Webapp in a few minutes the first time, and takes over a second to say one is current: it is
-    asked once for each commit Hermes is at. One changed with no commit: `hermes webapp --build-only`."""
-    commit = studio_sync.git("rev-parse", "HEAD", cwd=desktop.parents[1]).stdout.strip()
-    if commit and settings().get("webapp") == commit:
+    asked once for each commit a Hermes folder is at. One changed with no commit: `hermes webapp --build-only`."""
+    source = desktop.parents[1]
+    commit = studio_sync.git("rev-parse", "HEAD", cwd=source).stdout.strip()
+    built = {"hermes": str(source), "commit": commit}
+    if commit and settings().get("webapp") == built:
         return
     run_hermes("webapp", "--build-only", timeout=1800)
     if commit:
-        write_settings({**settings(), "webapp": commit})
+        write_settings({**settings(), "webapp": built})
 
 
 def up(desktop: Path, sync: bool = True) -> None:
@@ -503,10 +503,11 @@ def remove(path: Path) -> None:
 
 
 def clear_state() -> None:
-    """The ports stay: the Hermes home in a snapshot saved by hand names them."""
+    """The ports stay: the Hermes home in a snapshot saved by hand names them. So does the Webapp Hermes was asked
+    for, which is Hermes's and no part of the slot's state."""
     down()
     if CONFIG.is_file():
-        write_settings({"ports": settings()["ports"]})
+        write_settings({key: value for key, value in settings().items() if key in ("ports", "webapp")})
     for path in SANDBOX.iterdir():
         if path.name not in {HOME.name, "snapshots", studio_slot.RECORD, CONFIG.name}:
             remove(path)

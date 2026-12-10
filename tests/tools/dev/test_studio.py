@@ -113,6 +113,50 @@ class AliveTest(unittest.TestCase):
         self.assertEqual(studio.process(2**22 + 12345), (None, ""))
 
 
+class StopTest(unittest.TestCase):
+    """A process is asked to end, and killed only when it has not within ten seconds."""
+
+    def setUp(self):
+        self.sandbox = isolated_home(self).base / "sandbox"
+        self.sandbox.mkdir()
+        self.clock, self.ends_at, self.signals = 0.0, 0.0, []
+        for owner, name, value in (
+            (studio, "SANDBOX", self.sandbox),
+            (studio, "PROCESSES", self.sandbox / "processes.json"),
+            (studio, "process", self.process),
+            (studio.os, "killpg", lambda pid, sent: self.signals.append((pid, sent))),
+            (studio.time, "sleep", self.sleep),
+            (studio.time, "monotonic", lambda: self.clock),
+        ):
+            self.enterContext(mock.patch.object(owner, name, value))
+        studio.write_json(studio.PROCESSES, {"gateway": {"pid": 4242, "started": "tick:1"}})
+
+    def process(self, pid):
+        return (None, "") if self.clock >= self.ends_at else ("tick:1", "hermes gateway run")
+
+    def sleep(self, seconds):
+        self.clock += seconds
+
+    def test_one_that_ends_when_asked_is_not_killed(self):
+        self.ends_at = 0.3
+        studio.stop("gateway")
+        self.assertEqual(self.signals, [(4242, studio.signal.SIGTERM)])
+        self.assertLess(self.clock, 0.5)
+        self.assertEqual(studio.tracked(), {})
+
+    def test_one_that_stays_is_killed_after_ten_seconds(self):
+        self.ends_at = 60
+        studio.stop("gateway")
+        self.assertEqual(self.signals, [(4242, studio.signal.SIGTERM), (4242, studio.signal.SIGKILL)])
+        self.assertAlmostEqual(self.clock, 10, delta=0.2)
+        self.assertEqual(studio.tracked(), {})
+
+    def test_one_that_is_gone_gets_no_signal(self):
+        studio.stop("gateway")
+        self.assertEqual(self.signals, [])
+        self.assertEqual(studio.tracked(), {})
+
+
 class UpTest(unittest.TestCase):
     """`up` with its processes faked: which of them it stops, starts and asks to reload."""
 
@@ -257,16 +301,22 @@ class BuildWebappTest(unittest.TestCase):
         return subprocess.CompletedProcess(args, 0 if self.commit else 128, stdout=self.commit, stderr="")
 
     def test_it_is_asked_once_and_again_when_hermes_moved(self):
-        desktop = self.sandbox / "hermes-agent" / "apps" / "desktop"
-        studio.build_webapp(desktop)
-        studio.build_webapp(desktop)
+        source = self.sandbox / "hermes-agent"
+        studio.build_webapp(source / "apps" / "desktop")
+        studio.build_webapp(source / "apps" / "desktop")
         self.assertEqual(self.asked, [("webapp", "--build-only")])
-        self.assertEqual(studio.settings(), {"token": "token", "webapp": "one"})
-        self.git_calls.assert_called_with("rev-parse", "HEAD", cwd=self.sandbox / "hermes-agent")
+        self.assertEqual(studio.settings(), {"token": "token", "webapp": {"hermes": str(source), "commit": "one"}})
+        self.git_calls.assert_called_with("rev-parse", "HEAD", cwd=source)
         self.commit = "two\n"
-        studio.build_webapp(desktop)
+        studio.build_webapp(source / "apps" / "desktop")
         self.assertEqual(len(self.asked), 2)
-        self.assertEqual(studio.settings()["webapp"], "two")
+        self.assertEqual(studio.settings()["webapp"]["commit"], "two")
+
+    def test_another_hermes_folder_at_the_same_commit_is_asked(self):
+        studio.build_webapp(self.sandbox / "hermes-agent" / "apps" / "desktop")
+        studio.build_webapp(self.sandbox / "another" / "apps" / "desktop")
+        self.assertEqual(len(self.asked), 2)
+        self.assertEqual(studio.settings()["webapp"]["hermes"], str(self.sandbox / "another"))
 
     def test_a_build_that_failed_is_asked_for_again(self):
         failed = mock.patch.object(studio, "run_hermes", side_effect=studio.StudioError("the build failed"))
