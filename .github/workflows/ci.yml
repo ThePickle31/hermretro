@@ -36,7 +36,7 @@ env:
 
 jobs:
   gate:
-    name: Base branch, engine version and what the change needs
+    name: Base branch and what the change needs
     runs-on: ubuntu-latest
     timeout-minutes: 2
     outputs:
@@ -54,9 +54,6 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       # A pull request's checkout is its merge commit: the first parent is the base.
-      - name: python tools/engine/version.py HEAD^1 HEAD
-        if: github.event_name == 'pull_request'
-        run: python3 tools/engine/version.py HEAD^1 HEAD
       # A push to dev always has the real-engine run, whatever it changed: a newer merge cancels the run before it,
       # so each run covers the commits whose runs never finished. So does a run started by hand.
       - name: Does this need the real engine?

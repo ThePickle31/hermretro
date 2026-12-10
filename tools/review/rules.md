@@ -24,8 +24,8 @@ needs a file edited by hand, a process killed, an old checkout, or two processes
 each other is a Nit or a Question, not Important. A finding that a rule here was broken quotes the rule and
 applies only where its paths cover the file. Don't report:
 
-- what CI already enforces: formatting, lint, the page and engine bundles, the engine's manifest and
-  version bump, the file size limit, the committed-documents list, the install scan;
+- what CI already enforces: formatting, lint, the page and engine bundles, the engine's manifest, the
+  file size limit, the committed-documents list, the install scan;
 - code that looks wrong but is correct;
 - nitpicks a senior engineer wouldn't raise;
 - general concerns, such as more tests or another design, that no rule here names.
@@ -59,7 +59,7 @@ applies only where its paths cover the file. Don't report:
 - A gateway may run the previous release's code until Hermes restarts, against the new files on disk, and
   start brokers from them. The broker handshake's `loaded_fingerprint` follows the published releases' rule
   (`fingerprint.release_fingerprint`) and never changes; a new rule gets a new field. `LOADED_FILES` lists exactly the
-  files outside `backend/` that the backend reads as it loads.
+  files outside `backend/` that the backend reads as it loads, and `engine/package.json`, which released gateways hash.
 - A file a running process loads is moved, renamed or deleted only with the update check passing
   (`python tools/ci/clean_install_check.py --update-from`).
 - Features reach each other only through their front doors and events, and Hermes only through
@@ -104,8 +104,7 @@ applies only where its paths cover the file. Don't report:
 ## `engine/**`
 
 - The server is changed in its `src/` modules; `engine/dist/server.js` is rebuilt from them, never edited.
-- Every engine change raises `version` in `engine/package.json` and adds its line under that version's heading
-  in `engine/CHANGES.md`. CI checks the bump: check that the line describes the change.
+- Every engine change comes with a fresh `engine/contract/manifest.json`.
 - A changed tool contract is pinned in `engine/contract/tools.json`, with its passing `schema-reconcile.json`.
 - Names that games, setup folders or browsers hold stay as they are (`engine/README.md`, "Names kept").
 - Text a person or the agent reads names Hermes and hermretro's engine, never Codex. The device stays "ModRetro

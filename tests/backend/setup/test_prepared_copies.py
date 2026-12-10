@@ -87,12 +87,14 @@ class ChoosingTheSource(Refresh):
 
     def test_the_newest_earlier_copy_gives_its_cli_and_every_copy_stays(self):
         oldest = self.earlier_copy("1.0.33")
-        source = self.earlier_copy("1.0.34")
+        source = self.earlier_copy("0123456789ab", installed_at="2026-02-02T00:00:00Z")
+        newest = (paths.DEPS_ROOT / "device-cli-1.0.33.json").stat().st_mtime_ns + 1_000_000_000
+        os.utime(paths.DEPS_ROOT / "device-cli-0123456789ab.json", ns=(newest, newest))
         self.assertTrue(prepared_copies.refresh_prepared_engine("/usr/bin/node"))
         ((args, dates),) = self.built
         self.assertEqual(args, (TARGET, PINS, EXE, NOTICE))
         self.assertEqual(dates["node_path"], "/usr/bin/node")
-        self.assertEqual(dates["installed_at"], "2026-01-01T00:00:00Z")
+        self.assertEqual(dates["installed_at"], "2026-02-02T00:00:00Z")
         # The refresh only makes the copy: pruning, which select_engine runs after it, removes the others.
         self.assertTrue(source.exists())
         self.assertTrue(oldest.exists())
@@ -163,10 +165,14 @@ class Pruning(Refresh):
         paths.DEVICE_CLI_RECEIPT.write_text(json.dumps({"target": TARGET, "cli_version": "1.2.1"}))
 
     def test_the_other_engines_copies_go_once_this_ones_verifies(self):
-        older = [self.earlier_copy("1.0.33"), self.earlier_copy("1.0.34")]
+        older = [
+            self.earlier_copy("1.0.33"),
+            self.earlier_copy("2.0.82-0123456789ab"),
+            self.earlier_copy("0123456789ab"),
+        ]
         with mock.patch.object(engine_check, "verify_prepared_engine", return_value={"verified": True}):
-            self.assertEqual(prepared_copies.prune_prepared_copies(), 2)
-        self.assertEqual([copy.exists() for copy in older], [False, False])
+            self.assertEqual(prepared_copies.prune_prepared_copies(), 3)
+        self.assertEqual([copy.exists() for copy in older], [False, False, False])
         self.assertEqual(
             sorted(p.name for p in paths.DEPS_ROOT.glob("device-cli-*.json")), [paths.DEVICE_CLI_RECEIPT.name]
         )
@@ -266,7 +272,7 @@ class TheRealBuild(Refresh):
         super().setUp()
         bundled = self.base / "bundled"
         files = {
-            "package.json": '{"name": "hermretro-engine", "version": "2.0.0"}',
+            "package.json": '{"name": "hermretro-engine"}',
             "dist/server.js": "edited",
             "scripts/start-mcp.mjs": "",
         }
@@ -284,11 +290,10 @@ class TheRealBuild(Refresh):
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
-        # This process loaded the engine above, as one started after it was bundled: its version, its identity and the
-        # names of its copy and receipt.
+        # This process loaded the engine above, as one started after it was bundled: its identity and the names of its
+        # copy and receipt.
         identity = paths.engine_identity()
         for name, value in (
-            ("ENGINE_VERSION", "2.0.0"),
             ("ENGINE_IDENTITY", identity),
             ("PREPARED_ENGINE", paths.DEPS_ROOT / f"engine-{identity}"),
             ("DEVICE_CLI_RECEIPT", paths.DEPS_ROOT / f"device-cli-{identity}.json"),
@@ -324,13 +329,7 @@ class TheRealBuild(Refresh):
         # Nothing was marked unusable: once Hermes restarts, the same earlier copy gives its CLI.
         self.assertEqual(prepared_copies._NOT_REUSABLE, set())
 
-    def test_a_new_engine_version_waits_for_the_restart(self):
-        self.earlier_copy("1.0.33")
-        (paths.ENGINE_ROOT / "package.json").write_text('{"name": "hermretro-engine", "version": "2.0.1"}')
-        self.record_manifest(paths.ENGINE_ROOT, ["package.json", "dist/server.js", "scripts/start-mcp.mjs"])
-        self.assert_waits_for_the_restart()
-
-    def test_a_rewritten_manifest_alone_waits_for_the_restart(self):
+    def test_a_changed_engine_waits_for_the_restart(self):
         self.earlier_copy("1.0.33")
         (paths.ENGINE_ROOT / "dist" / "server.js").write_text("rebuilt")
         self.record_manifest(paths.ENGINE_ROOT, ["package.json", "dist/server.js", "scripts/start-mcp.mjs"])
@@ -346,20 +345,6 @@ class TheRealBuild(Refresh):
         self.manifest.write_text(json.dumps({**manifest, "aggregate_sha256": old}))
         self.assertFalse(prepared_copies.refresh_prepared_engine("/usr/bin/node"))
         self.assertFalse(paths.PREPARED_ENGINE.exists())
-
-    def test_a_version_read_before_an_update_and_its_manifest_after_publish_nothing(self):
-        # Loaded across an update: the old package.json, then the new manifest. The identity names the old version.
-        self.earlier_copy("1.0.33")
-        manifest = json.loads(self.manifest.read_text())
-        with (
-            mock.patch.object(paths, "ENGINE_VERSION", "1.9.9"),
-            mock.patch.object(paths, "ENGINE_IDENTITY", paths._identity("1.9.9", manifest)),
-        ):
-            self.assertFalse(prepared_copies.refresh_prepared_engine("/usr/bin/node"))
-            with self.assertRaises(provision.ProvisionError) as raised:
-                provision._prepare(TARGET, PINS, EXE, NOTICE)
-        self.assertEqual(raised.exception.code, "ENGINE_CHANGED")
-        self.assertEqual(prepared_copies._NOT_REUSABLE, set())
 
     def test_an_engine_rebuilt_before_its_manifest_publishes_nothing(self):
         # tools/engine/bundle.mjs ran, manifest.py not yet: the identity is the same, the files are not.

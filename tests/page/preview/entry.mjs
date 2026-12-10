@@ -12,7 +12,7 @@ const cli = state => ({ state, version: state === 'installed' ? '1.2.1' : null, 
 const status = (extra = {}) => ({
   ok: true,
   node: { found: true, version: '26.12.1', required: '22', ok: true },
-  engine: { present: true, version: '2.0.0', verified: true },
+  engine: { present: true, identity: '0123456789ab', verified: true },
   hardware_enabled: false,
   profile: { name: 'hermretro', is_studio: true, studio: { installed: true } },
   deps: { toolchain_root: '~/.hermes/hermretro/.cache/toolchain', device_cli: cli('missing') },

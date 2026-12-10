@@ -25,7 +25,7 @@ class RemoveDownloads(unittest.TestCase):
         self.cache = self.home / ".cache"
         (self.cache / "toolchain" / "bin").mkdir(parents=True)
         (self.cache / "toolchain" / "bin" / "gbdk").write_bytes(b"x" * 1000)
-        (self.cache / f"engine-{paths.ENGINE_VERSION}").mkdir()
+        (self.cache / f"engine-{paths.ENGINE_IDENTITY}").mkdir()
         (self.cache / "device-cli.json").write_text("{}")
         (self.home / "games" / "Frog").mkdir(parents=True)
         (self.home / "games" / "Frog" / "frog.gbsproj").write_text("{}")
@@ -39,17 +39,17 @@ class RemoveDownloads(unittest.TestCase):
 
     def test_a_game_still_running_from_a_copy_keeps_everything(self):
         # A worker a killed broker left behind still holds its copy's lease.
-        lease = copy_lease.hold(self.cache / f"engine-{paths.ENGINE_VERSION}")
+        lease = copy_lease.hold(self.cache / f"engine-{paths.ENGINE_IDENTITY}")
         self.addCleanup(os.close, lease)
         with self.assertRaises(provision.ProvisionError) as raised:
             downloads.remove_downloads()
         self.assertEqual(raised.exception.code, "IN_USE")
         self.assertTrue((self.cache / "toolchain" / "bin" / "gbdk").is_file())
-        self.assertTrue((self.cache / f"engine-{paths.ENGINE_VERSION}").is_dir())
+        self.assertTrue((self.cache / f"engine-{paths.ENGINE_IDENTITY}").is_dir())
 
     def test_the_copies_go_before_their_lease_files(self):
         # Moved while their leases are held: a worker starting meanwhile waits, then finds its copy gone.
-        copy = self.cache / f"engine-{paths.ENGINE_VERSION}"
+        copy = self.cache / f"engine-{paths.ENGINE_IDENTITY}"
         copy_lease.create(copy)
         moved, real = [], os.replace
 

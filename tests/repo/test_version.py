@@ -91,8 +91,9 @@ class OneVersion(unittest.TestCase):
             self.assertTrue((ROOT / rel).is_file(), rel)
 
     def test_an_engine_change_moves_the_full_fingerprint_and_not_the_releases(self):
-        # The backend reads the engine's package.json and manifest as it loads (ENGINE_VERSION, ENGINE_IDENTITY):
-        # a change to either retires a running broker, while released gateways (backend/ and plugin.yaml) see none.
+        # The backend reads the engine's manifest as it loads (ENGINE_IDENTITY), and released gateways hash its
+        # package.json too: a change to either retires a running broker, while released gateways' own rule (backend/
+        # and plugin.yaml) sees none.
         self.assertTrue({"engine/package.json", "engine/contract/manifest.json"} <= set(fingerprint.LOADED_FILES))
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder)

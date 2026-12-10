@@ -385,7 +385,6 @@ def _prepare(
 
     receipt = {
         "schema": 1,
-        "engine_version": paths.ENGINE_VERSION,
         "target": target,
         "cli_version": pins["version"],
         "package": pins["package"]["name"],

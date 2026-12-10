@@ -1,7 +1,7 @@
 # Play your game on a Chromatic
 
 hermretro installs ModRetro's CLI for this computer into a prepared copy of the
-engine (`~/.hermes/hermretro/.cache/engine-<version>-<digest>/` by default) with
+engine (`~/.hermes/hermretro/.cache/engine-<digest>/` by default) with
 `chromatic_studio_device_cli`, verified against the engine's pinned hashes. An
 unsafe or damaged entry stops the command; the plugin does not silently replace it.
 

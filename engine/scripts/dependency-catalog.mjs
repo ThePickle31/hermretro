@@ -9,8 +9,7 @@ export const DEPENDENCY_CATALOG = Object.freeze({
     source: "https://nodejs.org/download/release/v24.15.0/SHASUMS256.txt",
   },
   runtime: {
-    requiredVersion: "package",
-    versionPolicy: "package",
+    requiredVersion: "bundled",
     source: "packaged runtime and reviewed public-registry lock",
   },
   cli: {

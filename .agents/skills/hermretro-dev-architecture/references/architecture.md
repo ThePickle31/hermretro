@@ -3,7 +3,7 @@
 hermretro is one Hermes plugin with two halves. The **agent half** (Python, `__init__.py` + `backend/`) gives
 the agent the game-making tools; the **page half** (`desktop/plugin.js`, built from `page/`) is the
 hermretro page in Hermes Desktop. Underneath both is the **engine**, hermretro's own MCP server, `hermretro-engine`, under
-`engine/`, started from ModRetro's 1.0.34 (its changes: `engine/CHANGES.md`; what was left out:
+`engine/`, started from ModRetro's 1.0.34 (how to read its changes: `engine/CHANGES.md`; what was left out:
 `THIRD_PARTY_NOTICES.md`; the files: `engine/contract/manifest.json`).
 
 ```
@@ -44,8 +44,8 @@ Every folder in the repository.
 | `player/` | The browser player served to the page, its device art and the generated frame script |
 | `player/web/` | ModRetro's web player (vendored) |
 | `player/skins/` | The emulator's device skins, one folder each (`skin.webp`, `skin.json`) (`hermretro-dev-skins`) |
-| `engine/` | hermretro's engine, started from ModRetro's; changed in its `src/` modules (`src/entry.js` is the server's own), each change in `engine/CHANGES.md`; `dist/server.js` is built from them (`node tools/engine/bundle.mjs`) |
-| `engine/CHANGES.md` | hermretro's changes to the engine, one line each, under the engine version that has it (`version` in `engine/package.json`, raised by every change) |
+| `engine/` | hermretro's engine, started from ModRetro's; changed in its `src/` modules (`src/entry.js` is the server's own); `dist/server.js` is built from them (`node tools/engine/bundle.mjs`) |
+| `engine/CHANGES.md` | Where the engine came from and how to read hermretro's changes to it (`git log -- engine`); the engine has no version of its own |
 | `engine/contract/` | The engine's tool contracts and file manifest; with `engine/CHANGES.md`, the record of the engine, outside its manifest and copies |
 | `skills/` | Skills the plugin gives the agent |
 | `skills/game-development/` | Making a game project |
@@ -173,7 +173,8 @@ imports; there are no exceptions).
 Hermes runs many chats (and profiles) in one gateway process. One broker per user owns all of that; the
 gateway talks to it over a private Unix socket with a token. A client replaces it when the backend's code on disk
 changes (the fingerprint covers every Python file under `backend/`, `__init__.py`, `plugin.yaml`, the engine's
-`package.json` and manifest, and the pinned `tools.json`: what the plugin reads as it loads, so an engine change
+`package.json` and manifest, and the pinned `tools.json`: what the plugin reads as it loads (and the engine's
+`package.json`, which released gateways hash), so an engine change
 retires it too; a prepared engine copy holds exactly the engine its process loaded, checked before it is published),
 and likewise when
 its handshake shows its new workers cannot start (its `node` was removed, or `temp_ok` is false while the
@@ -219,7 +220,7 @@ the gateway (`page/pages/build/chat/`), never in another profile (`app/routing.j
 All of hermretro's own per-user state is in `~/.hermes/hermretro/` (see the README), shared by every profile and
 left alone by plugin updates and removal. The engine adds one folder of its own once a Chromatic is used:
 `~/.codex-gb-studio/chromatic/` (device-operation journal). The device CLI is unpacked in the prepared engine copy
-(`.cache/engine-<version>-<digest>/`), whose `package.json` names no packed format, so the engine never unpacks
+(`.cache/engine-<digest>/`), whose `package.json` names no packed format, so the engine never unpacks
 it into `~/.modretro-chromatic-runtime/` as ModRetro's packed plugin does. A copy for a new engine is made from an
 earlier one's CLI. Every worker running in a copy holds its lease (`engine-<name>.lease` beside it, `copy_lease.py`)
 for as long as it runs, the engine process and its server inheriting it, so nothing removes or replaces a copy a worker

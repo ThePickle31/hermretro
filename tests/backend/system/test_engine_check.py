@@ -26,7 +26,7 @@ class PreparedEngine(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
         self.release('{"name": "hermretro-engine", "bundledChromaticFormat": "packed"}')
-        receipt.write_text(json.dumps({"engine_version": paths.ENGINE_VERSION, "target": "linux-x64", "added": {}}))
+        receipt.write_text(json.dumps({"target": "linux-x64", "added": {}}))
 
     def release(self, package: str) -> None:
         """Ship a bundled engine with this package.json and prepare the copy from it, as provisioning does."""
@@ -36,7 +36,7 @@ class PreparedEngine(unittest.TestCase):
         manifest = {"entries": entries, "aggregate_sha256": engine_tree.manifest_digest(entries)}
         self.manifest.write_text(json.dumps(manifest))
         # The process checking it was started with this engine, as one is after a release.
-        patcher = mock.patch.object(paths, "ENGINE_IDENTITY", paths._identity(paths.ENGINE_VERSION, manifest))
+        patcher = mock.patch.object(paths, "ENGINE_IDENTITY", paths._identity(manifest))
         patcher.start()
         self.addCleanup(patcher.stop)
         self.prepared.mkdir(exist_ok=True)

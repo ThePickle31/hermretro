@@ -55,8 +55,9 @@ def _file_stamp(path: Path) -> tuple:
 
 
 # The plugin's files outside backend/ that its code reads as it loads, relative to the plugin root: the entry point,
-# the manifest (it holds the version), the engine's package.json and manifest (ENGINE_VERSION and ENGINE_IDENTITY, so
-# an engine change retires a running broker) and the tool contract the tools register (and the broker starts) with.
+# the manifest (it holds the version), the engine's manifest (ENGINE_IDENTITY, so an engine change retires a running
+# broker) and the tool contract the tools register (and the broker starts) with. The engine's package.json stays, read
+# as it loads or not: released gateways hash this list, and reject a broker whose hash leaves a file out.
 LOADED_FILES = (
     "__init__.py",
     "plugin.yaml",

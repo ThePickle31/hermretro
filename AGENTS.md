@@ -66,7 +66,7 @@ node tests/page/<name>.test.mjs  # one page test (rebuild the bundle first after
 node --import ./tests/engine/register.mjs --test tests/engine/<name>.test.mjs   # one engine test file
 node tools/bundle/bundle.mjs     # rebuild the page and the generated files after editing page/ or an RPC
 node tools/engine/bundle.mjs     # rebuild the engine's dist/server.js after editing its modules
-python tools/engine/bump.py "<line>"   # record an engine change: version, CHANGES.md line, bundle, manifest
+python tools/engine/manifest.py write   # record the engine's files after any change under engine/
 python tools/dev remote <host>   # the unit tests of this commit on another machine over ssh (macOS from Linux)
 ```
 
@@ -91,11 +91,9 @@ It also takes named checks or `full`, and applies the same limits to test-owned 
 2. **Engine changes are recorded.** `engine/` is hermretro's engine, started from ModRetro's
    Chromatic engine 1.0.34 (MIT; its licence and notices stay). Changes to the server are made in its `src/`
    modules (the bundle is built from them); its other files (`scripts/`, `skills/`, `docs/`) are edited in place.
-   Every engine change raises the engine's version (`version` in `engine/package.json`, its only home), usually
-   by one patch (2.0.0 to 2.0.1; CI fails a change that does not raise it), and comes with its line under that
-   version's heading in `engine/CHANGES.md`, the rebuilt bundle when a module changed, and a fresh manifest
-   (`python tools/engine/manifest.py write`): the plugin starts only an engine that matches it.
-   `python tools/engine/bump.py "<files>: what changed and why"` does all four.
+   Every engine change comes with the rebuilt bundle when a module changed and a fresh manifest
+   (`python tools/engine/manifest.py write`): the plugin starts only an engine that matches it. The engine has no
+   version of its own; the manifest's digest names it.
 3. **Install scanner.** `python tools/check.py scan` must say `safe`: one line rated high makes every install ask,
    one rated critical blocks installs. What trips it: `.agents/skills/hermretro-dev-testing/references/install-scanner.md` (instruction verbs aimed at
    agent configuration file names: write "this guide" instead).

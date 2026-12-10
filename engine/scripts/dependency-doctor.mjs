@@ -381,13 +381,9 @@ async function detectNode(result, context) {
 }
 
 async function detectRuntime(result, context) {
-  const { packageRoot, runtimeRoot } = context.roots;
+  const { runtimeRoot } = context.roots;
   result.path = runtimeRoot;
   await detectFile(result, async () => {
-    const source = await optionalObject(path.join(packageRoot, "package.json"), packageRoot);
-    const required = source?.version?.split("+")[0];
-    if (!version(required)) throw new Error("Source runtime package version is not known.");
-    result.requiredVersion = required;
     const installed = await object(path.join(runtimeRoot, "package.json"), runtimeRoot);
     if (installed.name !== "hermretro-engine") throw new Error("Runtime package identity is not hermretro-engine.");
     await regular(path.join(runtimeRoot, "dist", "server.js"), runtimeRoot);
@@ -404,7 +400,9 @@ async function detectRuntime(result, context) {
     if (starter._resourceType !== "project" || typeof starter.name !== "string" || !starter.name.trim())
       throw new Error("The packaged native game starter metadata is malformed.");
     if (installed.bundledMcp !== true) throw new Error("Runtime package is not a bundled engine.");
-    detected(result, installed.version, "Bundled MCP entrypoint, worker and starter are present; no modules imported.");
+    result.detectionEvidence.push("Bundled MCP entrypoint, worker and starter are present; no modules imported.");
+    result.status = "ready";
+    result.nextSteps = [];
   });
 }
 

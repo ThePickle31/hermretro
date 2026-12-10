@@ -11,6 +11,14 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
     assert.ok(![...nav().querySelectorAll('button')].some(button => button.textContent === 'Setup'))
   })
 
+  const repair = () => dom.window.document.querySelector('.cs-repair')
+  scenario.status = answered({ ...complete, engine: { ...complete.engine, verified: false } })
+  await render()
+  check('an engine that fails its check asks for a repair', () => { assert.ok(repair()) })
+  scenario.status = answered({ ...complete, engine: { ...complete.engine, verified: false }, restart_needed: true })
+  await render()
+  check('a gateway waiting for its restart does not judge the updated engine', () => { assert.ok(!repair()) })
+
   // Something breaks later: the page shows the backend explanation.
   scenario.status = notLoaded
   await render()
