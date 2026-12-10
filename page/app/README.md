@@ -48,5 +48,6 @@ Under `setup/`, the studio shell opens the full-screen installer on a new instal
 - `first-run/route.js` finds the current installation through passive reads. `first-run/use-first-run.js` attaches to its installation, waits for its studio route and performs verification.
 - `first-run/screen.js` shows the install manifest, live progress, provider decisions and the ready scene. The platformer continues behind the New Game composer.
 - `first-run/providers.js` imports connections selected from the local Hermes inventory.
-- `first-run/settings.js` provides profile, tool and provider maintenance and the optional Chromatic setup in plugin settings.
+- `first-run/image.js` chooses the studio's one image provider and model from those Hermes offers: the choice as a card, the others under it grouped by what they still need (a key saved here, a sign-in made in Hermes's own Accounts settings). `first-run/logo.js` draws a provider's logo for both.
+- `first-run/settings.js` provides profile, tool, provider and image generation maintenance and the optional Chromatic setup in plugin settings.
 - `install/install-status.js` reconciles the install's admission for callers checking whether update or repair can run. `hardware-steps.js` contains the four optional device steps.

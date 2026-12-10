@@ -14,7 +14,7 @@ Edit Build instructions in `workflow.py`. The system prompt, per-game hook and e
 
 ## Front door
 
-A shared layer: features import `backend.hermes.host` (shared helpers, called as `host.<name>` so one test patch reaches every module), `backend.hermes.declare` and `backend.hermes.tool_args`. The layer itself reaches features only through their front doors. Hermes is imported only in `api.py` and `api_chats.py`.
+A shared layer: features import `backend.hermes.host` (shared helpers, called as `host.<name>` so one test patch reaches every module), `backend.hermes.declare` and `backend.hermes.tool_args`. The layer itself reaches features only through their front doors. Hermes is imported only in `api.py`, `api_chats.py` and `api_images.py` (a profile's image generation: Hermes's providers, their models and the one chosen).
 
 ## Tests
 

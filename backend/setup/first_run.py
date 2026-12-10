@@ -12,6 +12,7 @@ from . import (
     first_run_adopt,
     first_run_profile,
     first_run_store as store,
+    image_setup,
     profile_publication,
     maintenance,
     progress,
@@ -135,6 +136,7 @@ def _view(route, target, profile, record):
         "session": record["session"] if record else None,
         "operation": record["operation"] if record else None,
         "provider_decision": record["provider_decision"] if record else None,
+        "image_decision": record.get("image_decision") if record else None,
         "adoptable": first_run_adopt.proof(record, profile) if state == "conflict" else None,
         "manifest": progress.manifest(),
     }
@@ -331,6 +333,8 @@ def _handle(route, params, doctor, ensure_broker):
         return _view(route, target, _profile(target), current)
     if action in ("discover_providers", "import_providers", "provider_sign_in"):
         return provider_import.handle(target, params)
+    if action in ("image_options", "image_models", "image_key", "image_select", "skip_image"):
+        return image_setup.handle(target, params)
     if action not in ("verify", "skip_providers"):
         raise store.FirstRunError("UNKNOWN_ACTION", "Unknown first-run action.")
     if params.get("snapshot") != profile["snapshot"]:
@@ -385,6 +389,8 @@ def _handle(route, params, doctor, ensure_broker):
                 raise store.FirstRunError("VERIFY_UNAVAILABLE", "The verified tool directory could not be found.")
             if current["provider_decision"] == "pending":
                 raise store.FirstRunError("PROVIDERS_PENDING", "Finish the provider step before continuing.")
+            if current.get("image_decision") == "pending":
+                raise store.FirstRunError("IMAGE_PENDING", "Finish the image generation step before continuing.")
             current.update(verified=tools, completed=True, repair_needed=False, repair_paused=False)
         store.save(current)
         return _view(route, target, profile, current)

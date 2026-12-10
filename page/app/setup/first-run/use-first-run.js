@@ -15,6 +15,7 @@ const activeVisit = {
 }
 const terminal = new Set(['failed', 'cancelled', 'interrupted'])
 const RESTART = 'Restart Hermes to finish.'
+const stepPending = data => data.provider_decision === 'pending' || data.image_decision === 'pending'
 const opening = { state: 'checking' }
 let confirmed = null
 
@@ -120,14 +121,14 @@ export function useFirstRun() {
           progress = (await request('install')).install
         }
         const retry = !applying && (terminal.has(progress.state) || state === 'repair')
-        if (binding.stale && progress.state === 'done' && !applying && !retry && data.provider_decision !== 'pending') {
+        if (binding.stale && progress.state === 'done' && !applying && !retry && !stepPending(data)) {
           publish({ data, state: 'error', error: RESTART })
           later(1500)
           return
         }
         publish({ data, state: 'installing', progress, retry })
         if (retry) { later(4000); return }
-        if (progress.state === 'done' && data.studio_route && data.provider_decision !== 'pending' && !applying) {
+        if (progress.state === 'done' && data.studio_route && !stepPending(data) && !applying) {
           verifying = true
           await request('verify')
           later(0)

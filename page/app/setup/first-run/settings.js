@@ -4,6 +4,7 @@ import { RPC_DOCTOR, RPC_FIRST_RUN, RPC_REMOVE_TOOLS, RPC_STATUS } from '#app/rp
 import { FirmwareBody, DevModeBody, DeviceSoftwareBody, HardwareBody } from '#app/setup/hardware-steps.js'
 import { RemoveTools } from '#app/setup/remove-tools.js'
 import { computeSteps, useSetupMemory } from '#app/setup/steps.js'
+import { ImagePicker } from './image.js'
 import { ProviderPicker } from './providers.js'
 import { bindingCurrent, readFirstRun, repairable, requestAt } from './route.js'
 import { BASE_CSS } from '#shared/styles/base.css.js'
@@ -16,6 +17,7 @@ export function SetupSettings({ ctx }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [managing, setManaging] = useState(false)
+  const [imaging, setImaging] = useState(false)
   const [memory, update] = useSetupMemory(ctx)
   const connection = useValue(host.state.connectionId)
   const profile = useValue(host.state.profile)
@@ -41,6 +43,7 @@ export function SetupSettings({ ctx }) {
     binding.current = null
     setState(null)
     setManaging(false)
+    setImaging(false)
     void refresh()
     return () => { cycle.current++ }
   }, [refresh, connection, profile])
@@ -76,6 +79,8 @@ export function SetupSettings({ ctx }) {
     state?.first.completed && state.first.studio_route && jsxs('div', { children: [
       managing ? jsx(ProviderPicker, { request, onDone: () => { setManaging(false); void refresh() } }) :
         jsx(Button, { disabled: busy, onClick: () => void act(async () => { await request('manage_providers'); setManaging(true) }), children: 'Manage model providers' }),
+      jsx('div', { children: imaging ? jsx(ImagePicker, { request, onDone: () => { setImaging(false); void refresh() }, onCancel: () => setImaging(false) }) :
+        jsx(Button, { disabled: busy, onClick: () => setImaging(true), children: 'Manage image generation' }) }),
       jsx(RemoveTools, { status, removeTools: () => requestAt(binding.current, RPC_REMOVE_TOOLS, {}, 120_000) }),
       jsxs('details', { open: memory.hardwareWanted || undefined, children: [
         jsx('summary', { children: 'Set up my Chromatic' }),

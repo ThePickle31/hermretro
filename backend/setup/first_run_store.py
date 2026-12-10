@@ -51,6 +51,7 @@ def read() -> dict | None:
             for key in ("profile_path", "deletion_path")
         )
         and record.get("provider_decision") in ("pending", "legacy", "skipped", "imported", "empty")
+        and record.get("image_decision") in (None, "pending", "skipped", "set")
     ):
         raise FirstRunError("STATE_UNAVAILABLE", "The first-run record could not be read.")
     return record
@@ -89,6 +90,7 @@ def new(profile_path: Path, snapshot: str, *, legacy: bool) -> dict:
         "operation": secrets.token_hex(8),
         "admitted": False,
         "provider_decision": "legacy" if legacy else "pending",
+        "image_decision": None if legacy else "pending",
         "verified": None,
         "completed": False,
     }
