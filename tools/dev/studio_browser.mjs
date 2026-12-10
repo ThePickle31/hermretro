@@ -91,6 +91,12 @@ async function find(target) {
   throw new Error(`nothing visible matches ${JSON.stringify(target)}`)
 }
 
+let scheme = 'dark'
+async function setTheme(mode) {
+  await page.emulateMedia({ colorScheme: mode })
+  scheme = mode
+}
+
 const busy = () => page.locator('.cs-b-pill.busy, button[aria-label="Stop"]').count()
 
 /** Until no turn runs, seen twice in a row a second apart (a turn's steps leave short gaps between them). */
@@ -104,13 +110,29 @@ async function idle(timeout) {
   }
 }
 
-async function shot({ name, full, target }) {
+// With widths or themes: one picture at each, named NAME.<width>.<theme>.png, and the page left as it was.
+async function shot({ name, full, target, widths, themes }) {
   mkdirSync(SHOTS, { recursive: true })
-  const file = path.join(SHOTS, `${(name || `shot-${Date.now()}`).replace(/[^\w.-]+/g, '-')}.png`)
-  await page.waitForTimeout(300) // let a click's transition finish
-  if (target) await (await find(target)).screenshot({ path: file })
-  else await page.screenshot({ path: file, fullPage: Boolean(full) })
-  return { file }
+  const base = path.join(SHOTS, (name || `shot-${Date.now()}`).replace(/[^\w.-]+/g, '-'))
+  const take = async (file, settle) => {
+    await page.waitForTimeout(settle)
+    if (target) await (await find(target)).screenshot({ path: file })
+    else await page.screenshot({ path: file, fullPage: Boolean(full) })
+    return file
+  }
+  if (!widths && !themes) return { file: await take(`${base}.png`, 300) } // let a click's transition finish
+  const before = { size: page.viewportSize(), scheme }
+  const files = []
+  for (const theme of themes || [scheme]) {
+    await setTheme(theme)
+    for (const width of widths || [before.size.width]) {
+      await page.setViewportSize({ width, height: before.size.height })
+      files.push(await take(`${base}.${width}.${theme}.png`, 700)) // the page lays itself out again
+    }
+  }
+  await page.setViewportSize(before.size)
+  await setTheme(before.scheme)
+  return { files }
 }
 
 const VERBS = {
@@ -147,7 +169,7 @@ const VERBS = {
   },
   eval: async ({ js }) => ({ value: await page.evaluate(js) }),
   resize: async ({ width, height }) => (await page.setViewportSize({ width, height: height || VIEWPORT.height }), {}),
-  theme: async ({ mode }) => (await page.emulateMedia({ colorScheme: mode }), {}),
+  theme: async ({ mode }) => (await setTheme(mode), {}),
   reload: async () => {
     await page.reload()
     await openStudio()
