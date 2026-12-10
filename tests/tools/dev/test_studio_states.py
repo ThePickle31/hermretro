@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from backend.hermes import api
 from backend.setup import first_run_store as store, studio_settings
 from tests.support import isolated_home, throwaway_deps
 
@@ -129,6 +130,20 @@ class Restore(unittest.TestCase):
         self.marker.write_text(json.dumps(data))
         studio_inside.rebind_studio(self.profile)
         self.assertNotIn("incarnation", json.loads(self.marker.read_text()))
+
+    def test_each_home_that_is_there_is_told_once_to_borrow_no_login(self):
+        configs = {self.home: {"auth": {"adopt_external_logins": True}}, self.profile: {"model": {}}}
+        written = []
+        self.enterContext(mock.patch.object(api, "read_profile_config", lambda home: configs[home]))
+        self.enterContext(mock.patch.object(api, "write_profile_config_key", lambda *args: written.append(args)))
+        self.home.mkdir(parents=True)
+        studio_inside.own_logins(self.home, self.profile)
+        self.assertEqual(written, [(self.home, "auth.adopt_external_logins", False)], "no studio profile yet")
+        self.profile.mkdir(parents=True)
+        configs[self.home] = {"auth": {"adopt_external_logins": False}}
+        del written[:]
+        studio_inside.own_logins(self.home, self.profile)
+        self.assertEqual(written, [(self.profile, "auth.adopt_external_logins", False)])
 
     def test_a_sandbox_without_a_studio_is_untouched(self):
         studio_inside.rebind_studio(self.profile)

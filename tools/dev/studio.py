@@ -1,8 +1,8 @@
 """The sandbox: a private Hermes that loads this checkout, a scripted model and a headless browser on its Webapp.
 
 It lives in a slot outside the checkout (tools/dev/studio_slot.py), which this checkout holds until it is removed or
-resets it. Nothing in the real Hermes home is changed, no sign-in is copied and no window is opened: the processes
-get no display and the browser is headless.
+resets it. Nothing in the real Hermes home is changed, no sign-in is copied or borrowed and no window is opened:
+the processes get no display and the browser is headless.
 """
 
 from __future__ import annotations
@@ -52,6 +52,9 @@ KEEP_ENV = (
     "HERMRETRO_FLAGS",
 )
 FLAGS = ("benchmark",)
+# Hermes borrows the Claude Code and Codex logins it finds in the user's home, and lists their sessions. The
+# sandbox's processes look for both in this folder, which is never made.
+NO_LOGINS = SANDBOX / "no-logins"
 # The scripted model is the unnamed `custom` endpoint, and also this named one: the benchmark refuses the unnamed.
 ENDPOINT = "sandbox"
 MARKERS = {"model": "script_model.py", "gateway": "gateway run", "browser": "studio_browser.mjs"}
@@ -81,6 +84,8 @@ def environment(**extra: str) -> dict[str, str]:
         "HERMES_HOME": str(HOME),
         "HERMRETRO_RUNTIME_DIR": str(runtime_dir()),
         "HERMRETRO_FLAGS": flags(),
+        "CLAUDE_CONFIG_DIR": str(NO_LOGINS),
+        "CODEX_HOME": str(NO_LOGINS),
         **extra,
     }
 
@@ -390,6 +395,10 @@ def up(desktop: Path, sync: bool = True) -> None:
         stop("gateway")
         name_endpoint(ports["model"])
         write_settings({**settings(), "endpoint": ENDPOINT})
+    if settings().get("logins") != "own":  # made before it refused them: its gateway may hold one, its homes allow it
+        stop("gateway")
+        in_hermes("--own-logins")
+        write_settings({**settings(), "logins": "own"})
     # A no-op (about a second) when the Webapp matches the Hermes on disk; the first build takes a few minutes.
     run_hermes("webapp", "--build-only", timeout=1800)
     backend = studio_sync.stamp(studio_sync.BACKEND, desktop)

@@ -121,13 +121,21 @@ class UpTest(unittest.TestCase):
         self.sandbox.mkdir()
         (self.sandbox / "browser.port").write_text("1")
         self.stamps, self.moved, self.reload_fails, self.did, self.starts = {}, False, None, [], 0
+        self.settings = {
+            "ports": {"model": 1, "webapp": 2},
+            "token": "token",
+            "endpoint": studio.ENDPOINT,
+            "logins": "own",
+        }
         fakes = {
             "SANDBOX": self.sandbox,
             "PROCESSES": self.sandbox / "processes.json",
             "OLD": self.sandbox / "old",
-            "settings": lambda: {"ports": {"model": 1, "webapp": 2}, "token": "token", "endpoint": studio.ENDPOINT},
+            "settings": lambda: self.settings,
+            "write_settings": self.settings.update,
             "link_checkout": lambda: None,
             "run_hermes": lambda *args, **kwargs: "",
+            "in_hermes": lambda flag: self.did.append(flag),
             "alive": lambda name, entry=None: name in studio.tracked(),
             "start": self.start,
             "stop": self.stop,
@@ -178,6 +186,14 @@ class UpTest(unittest.TestCase):
         self.assertEqual(self.did, [])
         written.assert_not_called()
 
+    def test_one_made_before_it_refused_borrowed_logins_refuses_them_before_its_gateway_runs_again(self):
+        del self.settings["logins"]
+        studio.up(TOP)
+        self.assertEqual(self.did, ["stop gateway", "--own-logins", "stop broker", "start gateway", "reload"])
+        self.did.clear()
+        studio.up(TOP)
+        self.assertEqual(self.did, [], "once")
+
     def test_a_changed_backend_restarts_the_gateway_without_its_broker_and_reloads_the_page(self):
         self.stamps[studio.studio_sync.BACKEND] = "newer"
         studio.up(TOP)
@@ -224,6 +240,16 @@ class UpTest(unittest.TestCase):
         self.moved = True
         studio.up(TOP)
         self.assertEqual(self.did, ["reload"])
+
+
+class EnvironmentTest(unittest.TestCase):
+    def test_the_processes_look_for_the_claude_code_and_codex_logins_where_there_are_none(self):
+        elsewhere = {"CLAUDE_CONFIG_DIR": "/home/someone/.claude", "CODEX_HOME": "/home/someone/.codex"}
+        with mock.patch.dict(os.environ, elsewhere):
+            given = studio.environment()
+        self.assertEqual({given["CLAUDE_CONFIG_DIR"], given["CODEX_HOME"]}, {str(studio.NO_LOGINS)})
+        self.assertEqual(studio.NO_LOGINS.parent, studio.SANDBOX)
+        self.assertFalse(studio.NO_LOGINS.exists())
 
 
 class ReloadTest(unittest.TestCase):
