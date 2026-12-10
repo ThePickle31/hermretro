@@ -99,6 +99,7 @@ def load(name: str, desktop: Path, sync: bool = True) -> None:
     if (restore / BROWSER_STATE.name).is_file():
         (restore / BROWSER_STATE.name).replace(BROWSER_STATE)
     shutil.rmtree(restore)
+    studio.link_checkout()
     try:
         studio.in_hermes("--rebind-studio")
     except studio.StudioError as error:

@@ -12,6 +12,7 @@ from tests.support import isolated_home, throwaway_deps
 TOP = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 import studio
+import studio_inside
 import studio_states
 
 
@@ -74,7 +75,7 @@ class Restore(unittest.TestCase):
         seeded = self.seeded({"made_by": "hermretro", "version": "1.0.0"}, verified=True)
         self.unpacked()
         self.assertNotEqual(store.tool_identity(), seeded["verified"], "unpacking gave the tools new stamps")
-        studio.rebind_studio()
+        studio_inside.rebind_studio(self.profile)
         marker = json.loads(self.marker.read_text())
         record = store.read()
         self.assertEqual(marker["incarnation"], store.incarnation(self.profile))
@@ -90,7 +91,7 @@ class Restore(unittest.TestCase):
         self.seeded({"made_by": "hermretro"}, verified=True)
         self.receipt.write_text('{"version": "other"}')
         self.unpacked()
-        studio.rebind_studio()
+        studio_inside.rebind_studio(self.profile)
         self.assertTrue(store.needs_repair(store.read()))
 
     def test_a_linked_toolchain_keeps_its_check(self):
@@ -98,18 +99,18 @@ class Restore(unittest.TestCase):
         self.toolchain(linked_to=shared)
         seeded = self.seeded({"made_by": "hermretro"}, verified=True)
         self.unpacked()
-        studio.rebind_studio()
+        studio_inside.rebind_studio(self.profile)
         self.assertEqual(store.read()["verified"], seeded["verified"])
         self.assertFalse(store.needs_repair(store.read()))
         (shared / "receipts" / "cli.json").unlink()
         (shared / "receipts" / "cli.json").write_text("[]")
-        studio.rebind_studio()
+        studio_inside.rebind_studio(self.profile)
         self.assertTrue(store.needs_repair(store.read()), "tools replaced behind the link still show as changed")
 
     def test_tools_never_checked_stay_unchecked(self):
         self.seeded({"made_by": "hermretro"}, verified=False)
         self.unpacked()
-        studio.rebind_studio()
+        studio_inside.rebind_studio(self.profile)
         self.assertIsNone(store.read()["verified"])
 
     def test_a_marker_from_before_incarnations_is_left_as_it_is(self):
@@ -117,11 +118,11 @@ class Restore(unittest.TestCase):
         data = json.loads(self.marker.read_text())
         del data["incarnation"]
         self.marker.write_text(json.dumps(data))
-        studio.rebind_studio()
+        studio_inside.rebind_studio(self.profile)
         self.assertNotIn("incarnation", json.loads(self.marker.read_text()))
 
     def test_a_sandbox_without_a_studio_is_untouched(self):
-        studio.rebind_studio()
+        studio_inside.rebind_studio(self.profile)
         self.assertFalse(self.home.exists())
         self.assertIsNone(store.read())
 
@@ -130,6 +131,8 @@ class Restore(unittest.TestCase):
         snapshots = self.sandbox / "snapshots"
         snapshots.mkdir(parents=True)
         (self.sandbox / "hermes-packed" / "hermes" / "profiles").mkdir(parents=True)
+        (self.sandbox / "hermes-packed" / "hermes" / "plugins").mkdir()
+        (self.sandbox / "hermes-packed" / "hermes" / "plugins" / "hermretro").symlink_to(self.sandbox / "seeder")
         with tarfile.open(snapshots / "builds.tar.gz", "w:gz") as archive:
             archive.add(self.sandbox / "hermes-packed" / "hermes", arcname="hermes")
         self.home.mkdir(parents=True)
@@ -138,15 +141,18 @@ class Restore(unittest.TestCase):
             self.enterContext(mock.patch.object(studio, name, lambda *args, name=name, **_: calls.append(name)))
         self.enterContext(mock.patch.object(studio, "alive", return_value=False))
         self.enterContext(mock.patch.object(studio_states, "current", return_value=True))
+        link = self.home / "plugins" / "hermretro"
         self.enterContext(
-            mock.patch.object(studio, "in_hermes", side_effect=rebind or (lambda flag: calls.append(flag)))
+            mock.patch.object(
+                studio, "in_hermes", side_effect=rebind or (lambda flag: calls.extend([link.resolve(), flag]))
+            )
         )
         studio_states.load("builds", TOP)
         return calls
 
-    def test_a_load_rebinds_before_the_sandbox_starts_again(self):
+    def test_a_load_links_this_checkout_then_rebinds_before_the_sandbox_starts_again(self):
         calls = self.load()
-        self.assertEqual(calls[-2:], ["--rebind-studio", "up"])
+        self.assertEqual(calls[-3:], [studio.TOP, "--rebind-studio", "up"])
         self.assertTrue((self.home / "profiles").is_dir())
 
     def test_a_failed_rebind_says_how_to_go_on(self):

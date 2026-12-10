@@ -46,6 +46,7 @@ import mockup
 import remote
 import review
 import studio
+import studio_slot
 import studio_states
 
 TOP = Path(__file__).resolve().parents[2]
@@ -224,40 +225,59 @@ def cmd_studio(args) -> int:
     if verb in {"save", "load", "scenario"} and not name:
         print(f"studio {verb} needs a name", file=sys.stderr)
         return 1
-    if verb == "up":
-        studio.up(desktop)
-    elif verb == "down":
-        studio.down()
-        print("sandbox stopped")
-    elif verb == "reset":
-        studio.reset()
-    elif verb == "reload":
-        studio.reload()
+    if verb == "status":
+        studio_status()
     elif verb == "release":
-        studio.release()
-    elif verb == "seed":
-        studio_states.seed(desktop)
-    elif verb == "save":
-        studio_states.save(name, desktop)
-    elif verb == "load":
-        studio_states.load(name, desktop)
-        print(f"loaded {name}")
-    elif verb == "scenario":
-        studio_states.scenario(name, desktop)
-    else:  # status
-        print(f"sandbox: {studio.SANDBOX if studio.CONFIG.is_file() else 'not created'}")
+        studio.mine()
+        studio.release()  # outside the sandbox's lock: it ends a turn a waiting `ui say` holds it for
+    elif verb in {"down", "reset", "reload"}:
+        with studio.held():
+            if verb == "down":
+                studio.down()
+                print("sandbox stopped")
+            elif verb == "reset":
+                studio.reset()
+            else:
+                studio.reload()
+    else:
+        with studio.taken(desktop):
+            if verb == "up":
+                studio.up(desktop)
+            elif verb == "seed":
+                studio_states.seed(desktop)
+            elif verb == "save":
+                studio_states.save(name, desktop)
+            elif verb == "load":
+                studio_states.load(name, desktop)
+                print(f"loaded {name}")
+            else:
+                studio_states.scenario(name, desktop)
+    return 0
+
+
+def studio_status() -> None:
+    if studio_slot.holds(studio.SANDBOX, TOP):
+        print(f"sandbox: {studio.SANDBOX}")
         for process in studio.MARKERS:
             print(f"{process}: {'running' if studio.alive(process) else 'stopped'}")
         if studio.alive("gateway"):
             gateway = studio.tracked().get("gateway", {})
             print(f"flags: {gateway.get('flags', 'not recorded (started before flags were)')}")
         print(f"snapshots: {', '.join(studio_states.snapshots()) or 'none'}")
-        for scenario, (_, _, _, what) in studio_states.SCENARIOS.items():
-            print(f"  scenario {scenario}: {what}")
-    return 0
+    else:
+        print("sandbox: not created")
+    for scenario, (_, _, _, what) in studio_states.SCENARIOS.items():
+        print(f"  scenario {scenario}: {what}")
+    for slot in studio_slot.slots():
+        print(f"  slot {slot.name}: {studio_slot.holder(slot) or 'free'}")
 
 
 def cmd_ui(args) -> int:
+    with studio.held():
+        return ui(args)
+
+
+def ui(args) -> int:
     rest = args.args
     verb = args.verb
     if verb == "shot":
@@ -299,14 +319,16 @@ def cmd_mockup(args) -> int:
         print(f"{folder} has no round.json", file=sys.stderr)
         return 1
     settings = json.loads((folder / "round.json").read_text(encoding="utf-8"))
-    mockup.shoot(
-        folder,
-        desktop_source(args.desktop),
-        states=listed(args.states) or settings.get("states") or ["builds"],
-        widths=[int(width) for width in listed(args.widths) or settings.get("widths") or [1440]],
-        themes=listed(args.themes) or settings.get("themes") or ["dark"],
-        only=listed(args.only),
-    )
+    desktop = desktop_source(args.desktop)
+    with studio.taken(desktop):
+        mockup.shoot(
+            folder,
+            desktop,
+            states=listed(args.states) or settings.get("states") or ["builds"],
+            widths=[int(width) for width in listed(args.widths) or settings.get("widths") or [1440]],
+            themes=listed(args.themes) or settings.get("themes") or ["dark"],
+            only=listed(args.only),
+        )
     return 0
 
 
