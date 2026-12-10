@@ -127,7 +127,7 @@ class UpTest(unittest.TestCase):
             "OLD": self.sandbox / "old",
             "settings": lambda: {"ports": {"model": 1, "webapp": 2}, "token": "token", "endpoint": studio.ENDPOINT},
             "link_checkout": lambda: None,
-            "run_hermes": lambda *args, **kwargs: "",
+            "build_webapp": lambda desktop: None,
             "alive": lambda name, entry=None: name in studio.tracked(),
             "start": self.start,
             "stop": self.stop,
@@ -197,6 +197,12 @@ class UpTest(unittest.TestCase):
         studio.up(TOP)
         self.assertEqual(self.did, ["stop broker", "start gateway", "reload"])
 
+    def test_the_webapp_is_built_before_the_gateway_that_serves_it_starts(self):
+        self.gone("gateway")
+        with mock.patch.object(studio, "build_webapp", lambda desktop: self.did.append(f"build {desktop.name}")):
+            studio.up(TOP)
+        self.assertEqual(self.did, [f"build {TOP.name}", "stop broker", "start gateway", "reload"])
+
     def test_a_browser_that_cannot_reload_the_page_is_replaced(self):
         for failure in (studio.StudioError("the page did not open"), ConnectionResetError()):
             with self.subTest(failure=failure):
@@ -232,6 +238,49 @@ class UpTest(unittest.TestCase):
         self.moved = True
         studio.up(TOP)
         self.assertEqual(self.did, ["reload"])
+
+
+class BuildWebappTest(unittest.TestCase):
+    """Hermes is asked for its Webapp once for each commit it is at."""
+
+    def setUp(self):
+        self.sandbox = isolated_home(self).base / "sandbox"
+        self.sandbox.mkdir()
+        self.commit, self.asked = "one\n", []
+        self.enterContext(mock.patch.object(studio, "CONFIG", self.sandbox / "sandbox.json"))
+        self.enterContext(mock.patch.object(studio, "run_hermes", lambda *args, **kwargs: self.asked.append(args)))
+        git = mock.patch.object(studio.studio_sync, "git", side_effect=self.git)
+        self.git_calls = self.enterContext(git)
+        studio.write_settings({"token": "token"})
+
+    def git(self, *args, cwd):
+        return subprocess.CompletedProcess(args, 0 if self.commit else 128, stdout=self.commit, stderr="")
+
+    def test_it_is_asked_once_and_again_when_hermes_moved(self):
+        desktop = self.sandbox / "hermes-agent" / "apps" / "desktop"
+        studio.build_webapp(desktop)
+        studio.build_webapp(desktop)
+        self.assertEqual(self.asked, [("webapp", "--build-only")])
+        self.assertEqual(studio.settings(), {"token": "token", "webapp": "one"})
+        self.git_calls.assert_called_with("rev-parse", "HEAD", cwd=self.sandbox / "hermes-agent")
+        self.commit = "two\n"
+        studio.build_webapp(desktop)
+        self.assertEqual(len(self.asked), 2)
+        self.assertEqual(studio.settings()["webapp"], "two")
+
+    def test_a_build_that_failed_is_asked_for_again(self):
+        failed = mock.patch.object(studio, "run_hermes", side_effect=studio.StudioError("the build failed"))
+        with failed, self.assertRaises(studio.StudioError):
+            studio.build_webapp(self.sandbox)
+        studio.build_webapp(self.sandbox)
+        self.assertEqual(len(self.asked), 1)
+
+    def test_a_hermes_that_names_no_commit_is_asked_every_time(self):
+        self.commit = ""
+        studio.build_webapp(self.sandbox)
+        studio.build_webapp(self.sandbox)
+        self.assertEqual(len(self.asked), 2)
+        self.assertEqual(studio.settings(), {"token": "token"})
 
 
 class LoginsTest(unittest.TestCase):

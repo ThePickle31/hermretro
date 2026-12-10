@@ -60,6 +60,8 @@ POLICY = "auth:\n  adopt_external_logins: false\n"
 # The scripted model is the unnamed `custom` endpoint, and also this named one: the benchmark refuses the unnamed.
 ENDPOINT = "sandbox"
 MARKERS = {"model": "script_model.py", "gateway": "gateway run", "browser": "studio_browser.mjs"}
+# Seconds between two looks at a process that is stopping or starting.
+POLL = 0.1
 
 
 class StudioError(Exception):
@@ -327,10 +329,10 @@ def stop(name: str) -> None:
     if alive(name, entry):
         pid = entry["pid"]
         os.killpg(pid, signal.SIGTERM)
-        for _ in range(40):
+        for _ in range(100):
             if process(pid)[0] is None:
                 break
-            time.sleep(0.25)
+            time.sleep(POLL)
         else:
             if alive(name, entry):  # still the same process, not a new one that took its pid
                 os.killpg(pid, signal.SIGKILL)
@@ -370,7 +372,7 @@ def stop_broker(timeout: float = 30) -> None:
         if time.monotonic() > end:
             pids = " ".join(map(str, running))
             raise StudioError(f"the sandbox's broker did not stop\nFIX: look at it (ps -ww -p {pids}), then run again")
-        time.sleep(0.25)
+        time.sleep(POLL)
 
 
 def wait_for(check, what: str, timeout: float = 90) -> None:
@@ -378,7 +380,7 @@ def wait_for(check, what: str, timeout: float = 90) -> None:
     while not check():
         if time.monotonic() > end:
             raise StudioError(f"{what} did not come up within {timeout:.0f} s\nFIX: read {SANDBOX / 'logs'}")
-        time.sleep(0.5)
+        time.sleep(POLL)
 
 
 def answers(url: str) -> bool:
@@ -400,6 +402,17 @@ def link_checkout() -> None:
             hermes.point(link, TOP)
 
 
+def build_webapp(desktop: Path) -> None:
+    """Hermes builds its Webapp in a few minutes the first time, and takes over a second to say one is current: it is
+    asked once for each commit Hermes is at. One changed with no commit: `hermes webapp --build-only`."""
+    commit = studio_sync.git("rev-parse", "HEAD", cwd=desktop.parents[1]).stdout.strip()
+    if commit and settings().get("webapp") == commit:
+        return
+    run_hermes("webapp", "--build-only", timeout=1800)
+    if commit:
+        write_settings({**settings(), "webapp": commit})
+
+
 def up(desktop: Path, sync: bool = True) -> None:
     moved = studio_sync.sync_checkout() if sync else False
     if (OLD / "sandbox.json").is_file():
@@ -412,8 +425,7 @@ def up(desktop: Path, sync: bool = True) -> None:
         stop("gateway")
         name_endpoint(ports["model"])
         write_settings({**settings(), "endpoint": ENDPOINT})
-    # A no-op (about a second) when the Webapp matches the Hermes on disk; the first build takes a few minutes.
-    run_hermes("webapp", "--build-only", timeout=1800)
+    build_webapp(desktop)
     backend = studio_sync.stamp(studio_sync.BACKEND, desktop)
     started = tracked().get("gateway") or {}
     serves = {"code": backend, "flags": flags(), "borrows": "nothing"}
