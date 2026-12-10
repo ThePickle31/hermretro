@@ -267,17 +267,43 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     await act(async () => { controls.node.querySelector('.cs-opt-box [aria-label="Next Skin"]').click() })
     await act(async () => { controls.node.querySelector('.cs-opt-box').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
   }
+  const firstPlayer = scenario.player
+  const finishSent = []
+  ip().querySelector('iframe').contentWindow.postMessage = message => message.type === 'finish' && finishSent.push(message.id)
+  globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window)
+  await act(async () => { dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: ip().querySelector('iframe').contentWindow, data: { cs: 'state' } })) })
+  delete globalThis.getComputedStyle
+  finishSent.length = 0
   await pickSkin()
   check('a finish the open player has switches it at once', () => {
     assert.equal(scenario.storage.inlinePlayer.finish, 'hermes-blue')
     assert.equal(finishShown(), 'Nous Blue')
+    assert.deepEqual(finishSent, ['hermes-blue'])
   })
   await pickSkin()
   check('a finish added since the player opened is saved for its next open, and the open player keeps its finish', () => {
     assert.equal(scenario.storage.inlinePlayer.finish, 'mine')
     assert.equal(finishShown(), 'Nous Blue')
+    assert.deepEqual(finishSent, ['hermes-blue'])
+  })
+  const nextFrame = async (url, frameSkins) => {
+    scenario.player = answered({ ...firstPlayer.data, url: `http://127.0.0.1:4567/tok/${url}/index.html`, skins: frameSkins })
+    await controls.rerender()
+  }
+  const frameColor = () => ip().querySelector('iframe').getAttribute('src').match(/color=([^&]*)/)[1]
+  await nextFrame('withmine', [...skins, { id: 'mine', name: 'Mine', swatch: '#123456' }])
+  check('a new frame that has the saved finish opens in it', () => {
+    assert.equal(frameColor(), 'mine')
+    assert.equal(finishShown(), 'Mine')
+  })
+  await nextFrame('withoutmine', skins)
+  check('a new frame without the saved finish opens in the default and keeps its finish picker', () => {
+    assert.equal(frameColor(), 'hermes-midnight')
+    assert.equal(finishShown(), 'Nous Black')
   })
   await pickSkin()
+  scenario.player = firstPlayer
+  await controls.rerender()
   scenario.optionSkins = undefined
   const sentKeys = []
   const visibility = []

@@ -163,9 +163,11 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
   // keeps running.
   const skins = player.data?.skins ?? []
   const shownFinish = useRef(null)
-  const finish = skins.some(skin => skin.id === prefs.finish) ? prefs.finish : (shownFinish.current ?? player.data?.skin ?? '')
-  if (skins.some(skin => skin.id === finish)) {
-    shownFinish.current = finish
+  const has = id => skins.some(skin => skin.id === id)
+  const shown = shownFinish.current?.frame === frameId ? shownFinish.current.id : null
+  const finish = has(prefs.finish) ? prefs.finish : (shown ?? player.data?.skin ?? '')
+  if (has(finish)) {
+    shownFinish.current = { frame: frameId, id: finish }
   }
   const query = useMemo(() => `view=${prefs.view}&color=${finish}`, [frameId])
   const ready = Boolean(player.data?.url) && bridge.frame.ready
