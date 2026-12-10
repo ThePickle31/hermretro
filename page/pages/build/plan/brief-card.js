@@ -9,7 +9,7 @@ const KEYS = {
   A: ['Z'],
   B: ['X'],
   Start: ['Enter'],
-  Select: ['Shift']
+  Select: ['P']
 }
 
 const keys = names => names.map(name => jsx('kbd', { children: name }, name))
