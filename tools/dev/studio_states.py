@@ -30,7 +30,9 @@ held: str | None = None
 
 
 def snapshots() -> list[str]:
-    return sorted(path.name.removesuffix(".tar.gz") for path in SNAPSHOTS.glob("*.tar.gz"))
+    """Those saved by hand."""
+    seeded = old_seed()
+    return sorted(path.name.removesuffix(".tar.gz") for path in SNAPSHOTS.glob("*.tar.gz") if path not in seeded)
 
 
 def checked(name: str) -> str:
@@ -68,27 +70,34 @@ def synced() -> dict[str, dict]:
 
 def asked(verb: str, name: str | None) -> dict[str, dict] | None:
     """What `studio seed|load|scenario` reads before the slot changes hands, under its lock: the state files, and
-    that the scenario asked for is one. A snapshot saved by hand loads without them (None): they may not even read."""
-    if verb == "load":
-        retire_old_seed()
-        if (SNAPSHOTS / f"{checked(name)}.tar.gz").is_file():
-            return None
+    that the scenario asked for is one. A snapshot saved by hand loads without them (None): they may not even read.
+    Nothing in the slot changes here: the checkout may not hold it yet."""
+    if verb == "load" and checked(name) in snapshots():
+        return None
     found = synced()
     if verb == "scenario":
         named(found, name)
     return found
 
 
-def retire_old_seed() -> None:
+def old_seed() -> list[Path]:
     """A slot seeded before states were files holds the seed's snapshots where the ones saved by hand are, under one
-    stamp for them all. They are kept, out of the way: a load of their names is of the states now."""
-    stamp_of_all = SNAPSHOTS / "seed.json"
-    if stamp_of_all.is_file():
-        for name in OLD_SEED:
-            if (SNAPSHOTS / f"{name}.tar.gz").is_file():
-                (SNAPSHOTS / "before-states").mkdir(exist_ok=True)
-                (SNAPSHOTS / f"{name}.tar.gz").replace(SNAPSHOTS / "before-states" / f"{name}.tar.gz")
-        stamp_of_all.unlink()
+    stamp written after them all. An archive of one of its names that is newer than the stamp was saved by hand."""
+    try:
+        stamped = (SNAPSHOTS / "seed.json").stat().st_mtime_ns
+    except OSError:
+        return []
+    archives = [SNAPSHOTS / f"{name}.tar.gz" for name in OLD_SEED]
+    return [path for path in archives if path.is_file() and path.stat().st_mtime_ns <= stamped]
+
+
+def retire_old_seed() -> None:
+    """The old seed's snapshots are kept, out of the way: a load of their names is of the states now. Done by a
+    command that holds the slot."""
+    for path in old_seed():
+        (SNAPSHOTS / "before-states").mkdir(exist_ok=True)
+        path.replace(SNAPSHOTS / "before-states" / path.name)
+    (SNAPSHOTS / "seed.json").unlink(missing_ok=True)
 
 
 def named(found: dict[str, dict], name: str) -> dict:
@@ -121,8 +130,9 @@ def current(found: dict[str, dict], name: str) -> bool:
 
 
 def save(name: str, desktop: Path) -> None:
+    archive_path = SNAPSHOTS / f"{checked(name)}.tar.gz"
     retire_old_seed()
-    pack(SNAPSHOTS / f"{checked(name)}.tar.gz", desktop)
+    pack(archive_path, desktop)
     print(f"saved {name}")
 
 
@@ -248,6 +258,7 @@ def depth(found: dict[str, dict], name: str) -> int:
 def load(found: dict[str, dict] | None, name: str, desktop: Path) -> None:
     """An archive restored and nothing played: one saved by hand under the name (``found`` is None, `asked`), else
     the saved state of that name."""
+    retire_old_seed()
     if found is None:
         restore(SNAPSHOTS / f"{name}.tar.gz", desktop, sync=True)
     elif found.get(name, {}).get("saved"):
