@@ -29,14 +29,27 @@ def player(client) -> tuple:
     return (live or {}).get("pixelX"), (live or {}).get("pixelY")
 
 
-def around(client, x: int, y: int) -> list:
-    """The screen's pixels in the 48 x 48 box about a point: a 16 x 16 sprite placed there is inside it."""
+def screen(client) -> tuple | None:
+    """The emulator's frame as its width and pixels, or None when the observation brought no picture."""
     blocks = (client.call(OWNER_O, "emulator_observe", {}).get("result") or {}).get("content", [])
     images = [block for block in blocks if block.get("type") == "image"]
     if not images:
-        return []
+        return None
     width, _height, pixels = decode_png(base64.b64decode(images[-1]["data"]))
+    return width, pixels
+
+
+def around(frame: tuple, x: int, y: int) -> list:
+    """A frame's pixels in the 48 x 48 box about a point: a 16 x 16 sprite placed there is inside it."""
+    width, pixels = frame
     return [pixels[row * width + column] for row in range(y - 24, y + 24) for column in range(x - 24, x + 24)]
+
+
+def sprite_moved(before: tuple | None, after: tuple | None) -> bool:
+    """Whether the screen changed both where the player was and where it went, between two frames that arrived."""
+    if before is None or after is None:
+        return False
+    return all(around(before, *place) != around(after, *place) for place in ((80, 25), (127, 72)))
 
 
 def check(suite, client):
@@ -74,9 +87,9 @@ def check(suite, client):
     problems = [item.get("code") for item in call(client, "project_inventory").get("diagnostics", [])]
     built = call(client, "rom_build")
     call(client, "emulator_run", {"romPath": built.get("outputPath"), "restart": True, "initialFrames": 180})
-    above, top_before, side_before = player(client), around(client, 80, 25), around(client, 127, 72)
+    above, before = player(client), screen(client)
     call(client, "emulator_step", {"inputs": [{"buttons": ["right"], "frames": 32}]})
-    right, top_after, side_after = player(client), around(client, 80, 25), around(client, 127, 72)
+    right, after = player(client), screen(client)
     warnings = [item for item in built.get("diagnostics", []) if "ORBIT" in str(item) or "orbit" in str(item)]
     suite.check(
         "C9",
@@ -90,17 +103,15 @@ def check(suite, client):
         and not warnings
         and above == (80, 25)
         and right == (127, 72)
-        and bool(top_before)
-        and top_before != top_after
-        and side_before != side_after,
+        and sprite_moved(before, after),
         files=sorted(files),
         failed=[step for step in steps if step["failed"]],
         problems=problems,
         warnings=warnings,
         above=above,
         right=right,
-        sprite_left_the_top=top_before != top_after,
-        sprite_reached_the_side=side_before != side_after,
+        frames=[frame is not None for frame in (before, after)],
+        sprite_moved=sprite_moved(before, after),
         success=built.get("success"),
         diagnostics=built.get("diagnostics", [])[:5],
         log=built.get("logPath"),

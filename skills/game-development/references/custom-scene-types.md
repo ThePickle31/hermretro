@@ -68,10 +68,9 @@ In `_update`:
   `PX_TO_SUBPX(px)` and `SUBPX_TO_PX(subpx)` from `math.h`. The scene's size in pixels is `image_width` and
   `image_height` (`data_manager.h`). Keep the player inside them: a position below 0 wraps to the far edge.
 - The camera follows the player by itself (`camera.h`): set `camera_offset_x`, `camera_offset_y`,
-  `camera_deadzone_x` and `camera_deadzone_y` in `_init` to change how. It follows only while `camera_settings`
-  holds `CAMERA_LOCK_FLAG`, which a Set Camera Position or Camera Move To event clears and no scene load sets
-  again: a scene that relies on following starts `_init` with `camera_settings |= CAMERA_LOCK_FLAG;`. A scene the
-  size of the screen (20 × 18 tiles) never scrolls.
+  `camera_deadzone_x` and `camera_deadzone_y` in `_init` to change how. A Set Camera Position or Camera Move To
+  event stops the following until the scene changes; a Set Camera Lock On Player event (`EVENT_CAMERA_SET_LOCK`)
+  after it starts it again. A scene the size of the screen (20 × 18 tiles) never scrolls.
 - To run triggers and actors' scripts, copy how `topdown.c` does it: `trigger_activate_at_intersection(&PLAYER.bounds,
   &PLAYER.pos, FALSE)` (`trigger.h`), `actor_overlapping_player()` and `player_register_collision_with(actor)`
   (`actor.h`), and `script_execute(...)` (`vm.h`).
