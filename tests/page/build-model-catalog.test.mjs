@@ -160,6 +160,24 @@ test('a read that another one overtook settles nothing', async context => {
   assert.deepEqual((await read(other)).providers[0].models, FULL)
 })
 
+test('nor while the read that overtook it is still out', async context => {
+  const other = ['hermretro', 'models', 'rt-1']
+  const slow = Promise.withResolvers()
+  const overtaking = Promise.withResolvers()
+  const { client, read, later, settled } = catalog(context, [full, full, short, () => slow.promise, () => overtaking.promise, short])
+
+  await settled()
+  await read()
+  later()
+  const overtaken = read()
+  const refetched = client.refetchQueries({ queryKey: KEY })
+  slow.resolve(short)
+  await new Promise(done => setImmediate(done))
+  assert.deepEqual((await read(other)).providers[0].models, FULL)
+  overtaking.resolve(full)
+  await Promise.all([overtaken, refetched])
+})
+
 test('an answer from another gateway keeps nothing and starts over', async context => {
   const { gateway, read, later, settled, again } = catalog(context, [full, full, short, short])
 

@@ -4,7 +4,8 @@ import { registerAliases } from './aliases.mjs'
 
 registerAliases()
 
-const { ambientConnection, routingVisit } = await import('#app/routing.js')
+const { scenario } = await import('./sdk-stub.mjs')
+const { routingVisit } = await import('#app/routing.js')
 const { benchmarkTarget } = await import('#pages/benchmark/target.js')
 
 test('a target names the gateway its requests go to, also after the studio route is gone', () => {
@@ -18,6 +19,11 @@ test('a target names the gateway its requests go to, also after the studio route
   assert.equal(target.key, JSON.stringify(['studio-gateway', true]))
 })
 
-test('with no studio route it is the app\'s own gateway', () => {
-  assert.equal(benchmarkTarget().connection, ambientConnection())
+test('on the studio profile itself it is the app\'s own gateway', () => {
+  scenario.connectionId = 'app-gateway'
+  scenario.appProfile = 'hermretro'
+  const target = benchmarkTarget()
+
+  assert.equal(target.connection, 'app-gateway')
+  assert.equal(target.here, true)
 })
