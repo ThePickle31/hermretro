@@ -11,7 +11,7 @@ registerAliases()
 const modules = findModules(['@tanstack/query-core'])
 assert.ok(modules, 'Run npm ci --prefix tools/npm --ignore-scripts to install the page test dependencies')
 const { QueryClient, QueryObserver } = createRequire(import.meta.url)(path.join(modules, '@tanstack/query-core'))
-const { catalogRead } = await import('#pages/build/composer/model-catalog.js')
+const { catalogRead, keepCatalogs } = await import('#pages/build/composer/model-catalog.js')
 
 const KEY = ['hermretro', 'models', 'profile']
 const codex = (models, more = {}) => ({ slug: 'openai-codex', name: 'ChatGPT or Codex Subscription', authenticated: true, total_models: models.length, models, ...more })
@@ -20,11 +20,10 @@ const FULL = ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-sol']
 const SHORT = ['gpt-6.1-sol']
 const full = { providers: [codex(FULL)] }
 const short = { providers: [codex(SHORT)] }
-let gateways = 0
 
-function catalog(context, answers) {
+function catalog(context, answers, stored = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const gateway = { id: `gateway-${(gateways += 1)}` }
+  const gateway = { id: 'gateway' }
   const options = queryKey => ({ ...catalogRead(client, queryKey, () => gateway.id, async () => {
     const answer = answers.shift()
 
@@ -38,10 +37,12 @@ function catalog(context, answers) {
   const later = () => context.mock.timers.tick(5_000)
 
   context.mock.timers.enable({ apis: ['Date'], now: 1_000_000 })
+  keepCatalogs({ storage: { get: (key, fallback) => stored[key] ?? fallback, set: (key, value) => { stored[key] = value } } })
 
   return {
     client,
     gateway,
+    stored,
     read,
     later,
     settled: async () => {
@@ -193,6 +194,79 @@ test('a read still out when its picker goes away is kept when it answers', async
   await asked
   assert.deepEqual(shown().providers[0].models, FULL)
 })
+
+test('the first read after the page starts keeps the models its gateway was saved with', async context => {
+  const caps = { 'gpt-6.2-sol': { fast: true } }
+  const { read, later, again } = catalog(context, [short, full], { modelCatalogs: [['gateway', [{ slug: 'openai-codex', models: FULL, capabilities: caps }]]] })
+  const [row] = (await read()).providers
+
+  assert.deepEqual(row.models, FULL)
+  assert.deepEqual(row.capabilities, caps)
+  assert.equal(row.name, 'ChatGPT or Codex Subscription')
+  assert.equal(again(), 5_000)
+  later()
+  assert.deepEqual((await read()).providers[0].models, FULL)
+})
+
+test('a settled answer is saved as each provider\'s models and what they can do, nothing else', async context => {
+  const caps = { 'gpt-6.1-sol': { fast: true } }
+  const answer = { model: 'gpt-6.1-sol', providers: [codex(SHORT, { capabilities: caps, usage: { windows: [] } }), claude] }
+  const { stored, read, settled } = catalog(context, [answer, answer, answer])
+
+  await read()
+  assert.equal(stored.modelCatalogs, undefined)
+  await settled()
+  assert.deepEqual(stored.modelCatalogs, [['gateway', [
+    { slug: 'openai-codex', models: SHORT, capabilities: caps },
+    { slug: 'claude-sub', models: ['claude-opus-5-5'], capabilities: undefined }
+  ]]])
+})
+
+test('a settled answer that lists only some of a provider\'s models adds to what was saved, a whole one replaces it', async context => {
+  const some = { providers: [codex([...SHORT, 'gpt-7-new'], { total_models: 4 })] }
+  const { stored, settled } = catalog(context, [full, full, some, some, short, short])
+  const saved = () => stored.modelCatalogs[0][1][0].models
+
+  await settled()
+  await settled()
+  assert.deepEqual(saved(), [...FULL, 'gpt-7-new'])
+  await settled()
+  assert.deepEqual(saved(), SHORT)
+})
+
+test('the last four gateways are saved, in the order they settled', async context => {
+  const { gateway, stored, settled } = catalog(context, Array(12).fill(full))
+
+  for (const id of ['1', '2', '3', '4', '1', '5']) {
+    gateway.id = id
+    await settled()
+  }
+
+  assert.deepEqual(stored.modelCatalogs.map(([id, [row]]) => [id, row.models]), ['3', '4', '1', '5'].map(id => [id, FULL]))
+})
+
+test('a settled answer that could not be saved is kept while the page lives', async context => {
+  const other = ['hermretro', 'models', 'rt-1']
+  const { read, settled } = catalog(context, [full, full, short], Object.freeze({}))
+
+  await settled()
+  assert.deepEqual((await read(other)).providers[0].models, FULL)
+})
+
+const untrusted = [
+  ['not a list', { gateway: [{ slug: 'openai-codex', models: FULL }] }],
+  ['not a list of gateways', ['gateway', null]],
+  ['not a list of providers', [['gateway', 'gone']]],
+  ['a list of anything else', [['gateway', [null, 4, { slug: 'openai-codex', models: 'all' }]]]]
+]
+
+for (const [what, value] of untrusted) {
+  test(`what was saved is not trusted: ${what}`, async context => {
+    const { read } = catalog(context, [short], { modelCatalogs: value })
+
+    assert.deepEqual(await read(), short)
+  })
+}
 
 test('an answer from another gateway keeps nothing and starts over', async context => {
   const { gateway, read, later, settled, again } = catalog(context, [full, full, short, short])

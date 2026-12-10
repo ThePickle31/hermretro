@@ -9,6 +9,7 @@ import { watchBuildChats } from './chat/events.js'
 import { forgetDeletedChats, injectBuildDraft, notePresented } from './chat/store.js'
 import { restoreNewGameDraft } from './new-game-draft.js'
 import { COMPOSER_CSS } from './composer/composer.css.js'
+import { keepCatalogs } from './composer/model-catalog.js'
 import { MENTIONS_CSS } from './composer/mentions.css.js'
 import { MODEL_PICKER_CSS } from './composer/model-picker.css.js'
 import { HEADER_CSS } from './header.css.js'
@@ -79,6 +80,7 @@ export const BUILD_PAGE = {
   register: ctx => {
     watchBuildChats(ctx)
     restoreNewGameDraft(ctx)
+    keepCatalogs(ctx)
   },
   listens: {
     'games.coverRequested': coverRequested,
