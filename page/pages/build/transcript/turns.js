@@ -199,8 +199,8 @@ export function buildHistory(turns) {
       }
     }
 
-    const said = String(turn.user?.text ?? '').trim().split('\n')[0]
-    const asked = isApproval(said) ? '' : said
+    const said = String(turn.user?.text ?? '').trim()
+    const asked = isApproval(said) ? '' : said.split('\n')[0]
 
     builds.push({
       n: builds.length + 1,

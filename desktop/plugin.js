@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 6e8563932c63f03c4772838d380ac7053fe11884fba3cd620065a604e7b91061
- * body: sha256 5e9b9d97e2d4d8d1edec2a0721f8a0c3ac80ae676fca3c3c8a9bc406dfd6ff05
+ * sources: sha256 299ba9cd74fa6df6e718729aec4a7007a28d6ba49578f916b8e0382fa005e92f
+ * body: sha256 a47afe7073784f376188e9d7e868b4518ec16956ae36c0297fe7daaba8433ec5
  */
 var iw=Object.defineProperty;var o=(e,t)=>iw(e,"name",{value:t,configurable:!0});import{atom as ye,Button as U,Codicon as z,CopyButton as vi,Dialog as St,DialogContent as Kt,DialogFooter as Nt,DialogHeader as ct,DialogTitle as dt,host as I,Input as ki,ListRow as _p,MessageTextContent as fs,
 PALETTE_AREA as $p,randomUuid as Gr,ROUTES_AREA as eu,SandboxedFrame as tu,ScrollArea as nu,SegmentedControl as ru,SIDEBAR_NAV_AREA as ou,Tip as pt,useQuery as Ae,useQueryClient as Te,useTheme as su,useValue as re}from"@hermes/plugin-sdk";
@@ -512,9 +512,9 @@ p.currentTarget)},"onClick"),title:`${c.name} · ${c.width}×${c.height}`,type:"
 push(u):l.push({images:[u],key:`r${d}`})}else l.push(fs?a(fs,{text:c.text},`t${d}`):a("span",{children:c.text},`t${d}`))}),a("div",{className:"cs-b-agent",children:l.map(c=>c?.images?a("div",{className:"\
 cs-b-rimgs",children:c.images},c.key):c)})},(e,t)=>e.item.text===t.item.text&&e.root===t.root&&e.onOpenAsset===t.onOpenAsset&&e.featuredPaths.length===t.featuredPaths.length&&e.featuredPaths.every((n,r)=>n===
 t.featuredPaths[r]));var hr=Ut({aside:null,quiet:!1,tail:null}),Ts=[["questions","Questions"],["brief","Brief"],["style","Style"],["art","Art"],["title","Title"],["cover","Cover"],["level","First level"],["levels","Levels"],
-["build","Build"]],wn=Object.fromEntries(Ts),Qr=["style","title","cover"],ua="Approved: ",u1=new RegExp(`^${ua}(${Ts.map(([,e])=>e.toLowerCase()).join("|")})( \\(.*\\))?\\.( Skip the rest of the reviews \
-and build the game\\.)?$`),vf=o(e=>u1.test(e),"isApproval");function kf(e){if(e.building)return"build";let t=e.all.find(n=>!e.approved.includes(n));return t==="brief"&&e.shown!=="brief"?"questions":t}
-o(kf,"planStep");var Ef=o((e,t)=>e.cards[t]?.options?.[e.picked[t]]??null,"pickedOption");function Ln(e){let t=[],n=null;for(let r of e)r.kind==="user"&&!r.followup||!n||n.ended&&r.kind!=="end"?(n={key:`t${t.length}`,user:r.kind==="user"?r:null,items:r.kind==="user"?[]:[r],ended:!1},t.push(
+["build","Build"]],wn=Object.fromEntries(Ts),Qr=["style","title","cover"],ua="Approved: ",u1=new RegExp(`^${ua}(${Ts.slice(1,-1).map(([,e])=>e.toLowerCase()).join("|")})( \\(.*\\))?\\.( Skip the rest of \
+the reviews and build the game\\.)?$`),vf=o(e=>u1.test(e),"isApproval");function kf(e){if(e.building)return"build";let t=e.all.find(n=>!e.approved.includes(n));return t==="brief"&&e.shown!=="brief"?"q\
+uestions":t}o(kf,"planStep");var Ef=o((e,t)=>e.cards[t]?.options?.[e.picked[t]]??null,"pickedOption");function Ln(e){let t=[],n=null;for(let r of e)r.kind==="user"&&!r.followup||!n||n.ended&&r.kind!=="end"?(n={key:`t${t.length}`,user:r.kind==="user"?r:null,items:r.kind==="user"?[]:[r],ended:!1},t.push(
 n)):n.items.push(r),r.kind==="end"&&(n.ended=!0);return t}o(Ln,"deriveTurns");function Xr(e,t){let n=[],r=[],s=[],i=null,l=null,c=null,d=e.items.some(S=>S.kind==="clarify");for(let S of e.items)if((S.
 kind==="assistant"||S.kind==="thought")&&!S.held&&S.text.trim())n.push({type:S.kind==="thought"?"thought":"text",item:S});else if(S.kind==="tools")for(let C of S.tools){let R=_e(C.name),K=R==="build_r\
 eport"&&C.state!=="failed"?C.info?.report??C.report:null;K&&(l=K,c=C.info?.reportedAt??C.finishedAt??C.startedAt??null),!pa.has(R)&&!(R==="clarify"&&d)&&n.push({type:"step",tool:C})}else S.kind==="cla\
@@ -529,11 +529,11 @@ s");var m1=new Set(["rom_build","web_build"]);function Wc(e){let t=null;for(let 
 (t=r);return t}o(Wc,"lastCompile");function jc(e){return e?e.state==="done"?"built":e.state:null}o(jc,"compileState");function Sf(e){return _e(e.name)==="rom_build"&&e.state!=="failed"&&!e.args?.sourcePath}
 o(Sf,"isGameBuild");function ma(e){let t=[];return e.forEach((n,r)=>{let s=Wc(n),i=jc(s);if(!i)return;let l=null,c=null,d=null,p=null;for(let m of n.items)if(m.kind==="end")d=m.at??d;else if(m.kind===
 "tools")for(let g of m.tools){_e(g.name)==="build_report"&&g.state!=="failed"?l=g.info?.report??g.report??l:_e(g.name)==="present_game"&&g.state==="done"&&(c=g.info?.unfinished??null);for(let b of g.state===
-"failed"?[]:g.info?.images??[])jn(b)==="Playtest frame"&&(p={path:b,version:g.id,kind:"Playtest frame"})}let u=String(n.user?.text??"").trim().split(`
-`)[0],h=vf(u)?"":u;t.push({n:t.length+1,key:n.key,index:r,state:i,title:l?.title??(h?h.length>48?`${h.slice(0,47)}…`:h:`Build ${t.length+1}`),endAt:d,unfinished:!!mc(l?.unfinished,c),buildRef:Sf(s)?
-s.info?.buildRef??null:null,resultCall:Sf(s)?s.resultCall??null:null,thumb:p})}),t}o(ma,"buildHistory");function Kf(e){let t=jc(Wc(e));return(t===null||t==="built")&&e.items.some(n=>n.kind==="tools"&&
-n.tools.some(r=>r.state==="done"&&Fc.has(_e(r.name))))}o(Kf,"turnBuilt");var f1=/^(vision_analyze|read_file|search_files|browser_exec|.+_inspect|.+_analyze|graphics_analyze_scene)$/;function fa(e,t){let n=e.
-assets.filter(r=>!r.looked&&r.kind!=="Playtest frame");for(let r of Ps(e.replies,t))r.kind!=="Playtest frame"&&!n.some(s=>s.path===r.path)&&n.push(r);return n}o(fa,"madeAssets");function Nf(e,t){let n=Math.max(0,Math.round(t/1e3-e));return n<5?"just now":n<60?`${n}s ago`:n<3600?`${Math.round(n/60)} min ago`:`${Math.round(n/3600)} h ago`}o(Nf,"ago");function Ht(e,t=1e3){let[n,
+"failed"?[]:g.info?.images??[])jn(b)==="Playtest frame"&&(p={path:b,version:g.id,kind:"Playtest frame"})}let u=String(n.user?.text??"").trim(),h=vf(u)?"":u.split(`
+`)[0];t.push({n:t.length+1,key:n.key,index:r,state:i,title:l?.title??(h?h.length>48?`${h.slice(0,47)}…`:h:`Build ${t.length+1}`),endAt:d,unfinished:!!mc(l?.unfinished,c),buildRef:Sf(s)?s.info?.buildRef??
+null:null,resultCall:Sf(s)?s.resultCall??null:null,thumb:p})}),t}o(ma,"buildHistory");function Kf(e){let t=jc(Wc(e));return(t===null||t==="built")&&e.items.some(n=>n.kind==="tools"&&n.tools.some(r=>r.
+state==="done"&&Fc.has(_e(r.name))))}o(Kf,"turnBuilt");var f1=/^(vision_analyze|read_file|search_files|browser_exec|.+_inspect|.+_analyze|graphics_analyze_scene)$/;function fa(e,t){let n=e.assets.filter(
+r=>!r.looked&&r.kind!=="Playtest frame");for(let r of Ps(e.replies,t))r.kind!=="Playtest frame"&&!n.some(s=>s.path===r.path)&&n.push(r);return n}o(fa,"madeAssets");function Nf(e,t){let n=Math.max(0,Math.round(t/1e3-e));return n<5?"just now":n<60?`${n}s ago`:n<3600?`${Math.round(n/60)} min ago`:`${Math.round(n/3600)} h ago`}o(Nf,"ago");function Ht(e,t=1e3){let[n,
 r]=M(()=>Date.now());return G(()=>{if(!e)return;r(Date.now());let s=setInterval(()=>r(Date.now()),t);return()=>clearInterval(s)},[e,t]),n}o(Ht,"useNow");function Do(e){let t=Math.max(0,Math.round(e/1e3));
 if(t<60)return`${t}s`;let n=Math.floor(t/60);return n<60?`${n}m ${String(t%60).padStart(2,"0")}s`:`${Math.floor(n/60)}h ${n%60}m`}o(Do,"spanWords");function Go(e){let t=Math.max(0,Math.floor(e/1e3));return`${Math.
 floor(t/60)}:${String(t%60).padStart(2,"0")}`}o(Go,"clock");function vn(e){if(!e)return"";try{return new Date(e).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}catch{return""}}o(vn,"timeOfDa\

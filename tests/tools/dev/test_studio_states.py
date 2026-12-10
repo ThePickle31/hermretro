@@ -254,7 +254,20 @@ class Scenarios(unittest.TestCase):
         self.assertTrue(step.get("hold"))
         self.assertEqual(step["say"], shows)
 
-    def test_skipping_the_rest_is_answered_by_the_build_not_by_the_next_review(self):
+    def test_skipping_the_rest_goes_straight_to_the_build_and_makes_the_project_only_from_the_brief(self):
         scripts = script_model.load_scripts(TOP / "tools" / "dev" / "scripts")
-        said = "Approved: style (Dusk). Skip the rest of the reviews and build the game."
-        self.assertEqual(script_model.next_step([{"role": "user", "content": said}], scripts)[1], "plan-0-skip.json")
+
+        def first_tool(said):
+            step, _ = script_model.next_step([{"role": "user", "content": said}], scripts)
+            return step["call"][0]["tool"]
+
+        skip = "Skip the rest of the reviews and build the game."
+        self.assertEqual(first_tool(f"Approved: style (Dusk). {skip}"), "chromatic_plan_progress")
+        self.assertEqual(first_tool(f"Approved: brief. {skip}"), "chromatic_project_create")
+
+    def test_every_scenario_loads_a_seeded_snapshot_and_says_what_a_script_answers(self):
+        scripts = script_model.load_scripts(TOP / "tools" / "dev" / "scripts")
+        for name, (snapshot, message, _, _) in studio_states.SCENARIOS.items():
+            self.assertIn(snapshot, studio_states.SEEDED_NAMES, name)
+            if message:
+                self.assertTrue(script_model.next_step([{"role": "user", "content": message}], scripts)[1], name)

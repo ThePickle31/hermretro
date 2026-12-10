@@ -178,6 +178,7 @@ def seed_plan() -> None:
         studio.call("click", target="Decide for me")
         studio.call("click", target="Decide for me")
         studio.call("wait", target="Here is the brief.", timeout=120)
+        studio.call("wait", target="Skip the rest", timeout=30)
         studio.call("click", target="Approve")
         studio.call("wait", target="Three looks for the pond.", timeout=300)
         studio.call("wait", target="Skip the rest", timeout=30)

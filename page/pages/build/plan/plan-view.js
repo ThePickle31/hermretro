@@ -16,7 +16,7 @@ export const PLAN_STEPS = [
 export const STAGE_NAMES = Object.fromEntries(PLAN_STEPS)
 export const PICKED_STAGES = ['style', 'title', 'cover']
 export const APPROVED = 'Approved: '
-const APPROVAL = new RegExp(`^${APPROVED}(${PLAN_STEPS.map(([, name]) => name.toLowerCase()).join('|')})( \\(.*\\))?\\.( Skip the rest of the reviews and build the game\\.)?$`)
+const APPROVAL = new RegExp(`^${APPROVED}(${PLAN_STEPS.slice(1, -1).map(([, name]) => name.toLowerCase()).join('|')})( \\(.*\\))?\\.( Skip the rest of the reviews and build the game\\.)?$`)
 
 export const isApproval = text => APPROVAL.test(text)
 
