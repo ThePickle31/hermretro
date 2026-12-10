@@ -11,7 +11,7 @@ A change's tier comes from the paths it changes, against `origin/dev` (a moved f
 - **Light**: Markdown and tests alone. No review. Markdown an agent acts on is not light: the plugin's
   `skills/` and `profile/`, the development skills in `.agents/`, `AGENTS.md`, and this folder.
 - **Sensitive**: a path where a missed bug costs a user most, or more than 1000 changed lines (lockfiles and
-  generated files not counted, a moved file by its edits alone). Sensitive comes first: a change with one
+  generated files not counted, a file git finds moved by its edits alone). Sensitive comes first: a change with one
   sensitive path is sensitive whatever else it holds. A security review runs beside pass 1, and beside a later
   pass when it reads a sensitive path or follows the fix of a security finding. Size alone brings it to pass 1
   only; a security finding's fix still brings it back.

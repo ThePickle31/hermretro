@@ -99,16 +99,16 @@ def later(changed: list[Changed]) -> str:
 
 
 def numstat(text: str) -> list[Changed]:
-    """A binary file counts no lines; a moved file is both its names, its edit counted once."""
+    """A binary file counts no lines; a moved file is both its names, what its edit removed on the old one and what
+    it added on the new."""
     found = []
     entries = iter(text.split("\0"))
     for entry in entries:
         fields = entry.lstrip("\n").split("\t", 2)
         if len(fields) == 3:
-            added, deleted, path = fields
-            lines = (int(added) if added.isdigit() else 0) + (int(deleted) if deleted.isdigit() else 0)
-            if path:
-                found.append(Changed(path, lines))
+            added, deleted = (int(count) if count.isdigit() else 0 for count in fields[:2])
+            if fields[2]:
+                found.append(Changed(fields[2], added + deleted))
             else:
-                found += [Changed(next(entries), 0), Changed(next(entries), lines)]
+                found += [Changed(next(entries), deleted), Changed(next(entries), added)]
     return found
