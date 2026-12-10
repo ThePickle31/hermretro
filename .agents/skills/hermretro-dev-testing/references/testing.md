@@ -110,7 +110,7 @@ for the whole account), and waiting for one was most of a run's time.
   `plugins validate`, the clean install and the update from the newest release.
   A pull request also updates from its `dev` base (`HEAD^1`). Job `gate` fails a pull request that does not target
   `dev`, or that changes the engine without raising its version (`tools/engine/version.py`), and decides whether the
-  run needs the real engine. A change that breaks only on macOS shows it after the merge (below): for a
+  run needs the real engine (for a fork, job `finish` decides: below). A change that breaks only on macOS shows it after the merge (below): for a
   change to `backend/system/`, `backend/setup/`, or to processes, locks, sockets or paths anywhere in the backend,
   run `python tools/dev remote <ssh host>` on a Mac first.
 - **A pull request from a fork** is tested as a maintainer would finish it. A contributor changes source files
@@ -182,7 +182,7 @@ for the whole account), and waiting for one was most of a run's time.
   `headSha` against the tag.
 
 The single required check is **All checks pass**. Its summary page lists each job's result and whether job `gate`
-said the change needs the real engine.
+(for a fork, job `finish`) said the change needs the real engine.
 
 ### When the night fails
 

@@ -18,11 +18,13 @@ Everything an outside contributor, or their agent, needs:
 2. **Change source files.** The generated files, the engine's manifest and the formats (rules 1 and 2 below) are
    finished by a maintainer before the merge, and CI finishes them itself to test a fork's pull request. Committing
    them is fine and never needed.
-3. **Check it:** `python tools/dev setup` once, `python tools/check.py finish`, then `python tools/check.py`, and
-   mend what fails by its `FIX:` line. This needs Python 3.11 or newer and Node.js 22 or newer, and no Hermes.
+3. **Check it if you can:** `python tools/dev setup` once, `python tools/check.py finish`, then
+   `python tools/check.py`, and mend what fails by its `FIX:` line (Python 3.11 or newer and Node.js 22 or newer;
+   no Hermes). CI runs the same checks on the pull request, so a change sent without them, a docs fix say, is
+   welcome too.
 4. **Open the pull request into `dev`** (`gh pr create --base dev`), its body under three headings: `## Summary`,
    `## Why`, `## Testing` (what was run or tried, and on which system; "not tested" is an answer). One concern per
-   pull request. If it conflicts later, merge `dev` into the branch and run `python tools/check.py finish` again.
+   pull request. If it conflicts later, merge `dev` into the branch; a generated file may take either side.
 5. **A new feature needs a maintainer's yes first.** Open an issue that says what you want to do and how it could
    work, and wait for the answer. A bug fix, a skin, a background, a game-making skill, docs and tests need no
    issue.
