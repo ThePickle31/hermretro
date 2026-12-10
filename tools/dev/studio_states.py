@@ -77,7 +77,7 @@ def current() -> bool:
 def load(name: str, desktop: Path, sync: bool = True) -> None:
     archive_path = SNAPSHOTS / f"{checked(name)}.tar.gz"
     if name in SEEDED_NAMES and snapshots() and not current():
-        print("the snapshots were made by other seed scripts or sandbox tools: seeding again")
+        print("the snapshots were made by another engine, other seed scripts or other sandbox tools: seeding again")
         seed(desktop)
     if not archive_path.is_file():
         known = ", ".join(snapshots()) or "none yet"
