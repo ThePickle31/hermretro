@@ -107,7 +107,7 @@ const PROVIDER_BRANDS = {
   lmstudio: ['lmstudio'],
   anthropic: ['anthropic'],
   claude: ['claude-subscription-directsdk-experimental'],
-  openai: ['openai-api', 'openai-codex'],
+  openai: ['openai', 'openai-api', 'openai-codex'],
   qwen: ['alibaba', 'qwen-oauth'],
   xai: ['xai', 'xai-oauth'],
   xiaomimimo: ['xiaomi'],

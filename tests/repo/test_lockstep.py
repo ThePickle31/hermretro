@@ -246,13 +246,19 @@ class LockStep(unittest.TestCase):
         hermes_modules = r"(hermes_cli|hermes_constants|hermes_state|plugins|tools|agent|gateway)\b"
         outside = []
         for source in [*(ROOT / "backend").rglob("*.py"), ROOT / "__init__.py"]:
-            if source.parent == ROOT / "backend" / "hermes" and source.name in ("api.py", "api_chats.py"):
+            if source.parent == ROOT / "backend" / "hermes" and source.name in (
+                "api.py",
+                "api_chats.py",
+                "api_images.py",
+            ):
                 continue
             for number, line in enumerate(source.read_text(encoding="utf-8").splitlines(), 1):
                 if re.match(rf"\s*(from|import) {hermes_modules}", line):
                     outside.append(f"{source.relative_to(ROOT)}:{number}")
         self.assertEqual(
-            outside, [], "import Hermes only in backend/hermes/api.py or api_chats.py (and list the name in USED)"
+            outside,
+            [],
+            "import Hermes only in backend/hermes/api.py, api_chats.py or api_images.py (and list the name in USED)",
         )
 
     def test_the_engine_has_one_name_and_no_version(self):

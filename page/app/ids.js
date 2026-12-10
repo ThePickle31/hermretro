@@ -12,6 +12,8 @@ export const ENABLE_COMMAND = `hermes plugins enable ${ID}`
 // pages a desktop half registers. `&profile=` makes the form edit the hermretro profile, where the hardware tools
 // are, even while the app is on another; a Hermes without it ignores it and edits the profile the app is on.
 export const AGENT_SETTINGS_HREF = `/settings?tab=plugins&agent=${ID}&profile=${STUDIO_PROFILE}`
+// Hermes's own sign-ins (Nous, ChatGPT, xAI): a login made there is one every profile can use.
+export const ACCOUNTS_HREF = '/settings?tab=providers'
 export const PLUGINS_HREF = `/capabilities?tab=plugins&plugin=${ID}`
 
 export const AGENT = 'HermRetro'

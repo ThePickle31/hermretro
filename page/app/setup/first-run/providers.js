@@ -1,6 +1,6 @@
 // Keys are provider IDs. Selecting a connection never changes the order of the inventory.
 import { jsx, jsxs, useEffect, useState } from '#sdk'
-import { providerLogo } from '#shared/art/providers/index.js'
+import { ProviderLogo } from './logo.js'
 
 const labels = { api_key: 'API key', token: 'API token', shared_oauth: 'Shared sign-in', sign_in: 'Browser sign-in', unavailable: 'Unavailable' }
 
@@ -59,11 +59,8 @@ export function ProviderPicker({ request, onDone }) {
       value: filter, onChange: e => setFilter(e.target.value) }),
     jsx('div', { className: 'cs-fr-list', children: visible.map(row => {
       const source = sourceFor(row), active = !!picked[row.provider]
-      const logo = providerLogo(row.provider)
       return jsxs('div', { className: 'cs-fr-row', 'data-picked': active || undefined, children: [
-        logo ? jsxs('span', { className: 'cs-fr-logo', 'aria-hidden': true, children: [
-          jsx('img', { alt: '', src: logo.light }), jsx('img', { alt: '', src: logo.dark ?? logo.light })
-        ] }) : jsx('b', { 'aria-hidden': true, children: row.label.slice(0, 1) }),
+        jsx(ProviderLogo, { id: row.provider, label: row.label }),
         jsxs('div', { children: [jsx('strong', { children: row.label }), row.sources.length > 1
           ? jsx('select', { 'aria-label': `Source for ${row.label}`, disabled: busy, value: source.id,
               onChange: e => { revise(); setSources({ ...sources, [row.provider]: e.target.value }) },
