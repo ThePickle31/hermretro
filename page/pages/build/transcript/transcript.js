@@ -28,11 +28,13 @@ import { firstSend, keepPlace, placeLimit, readingPlace, returnToPlace, settleEn
 import { TurnMemo } from './turn-view.js'
 import { buildHistory, deriveTurns, turnBuilt } from './turns.js'
 import { FOLD } from './worked.js'
+import { PlanView } from '#pages/build/plan/plan-view.js'
 
 const TURN_PAGE = 40
 const atEnd = element => element.scrollHeight - element.scrollTop - element.clientHeight < 64
 
 export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClosePlayer, onFrame, onSend, empty, focusTurn = null, onFocusHandled }) {
+  const plan = useContext(PlanView)
   const items = chat?.items ?? []
   const turns = useMemo(() => deriveTurns(items), [items])
   // Each turn's build (#n), the same object while it is unchanged so finished turns do not re-render.
@@ -344,7 +346,8 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
                     ? jsx(InlinePlayer, { ctx, game, note: null, onClose: onClosePlayer, onFrame, stored }, `player:${game.id}`)
                     : jsx(PlayCard, { game, onPlay, state: 'ready' })
                 })
-              : null
+              : null,
+            plan.tail
           ]
         })
       }),

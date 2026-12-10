@@ -106,6 +106,26 @@ Details and `viewer/change-form.js` owns the draft and focuses the text area whe
 `viewer/stage-viewport.js` draws the stage controls. `viewer/in-game.js` requests the
 background and actor images for the selected scene when its canvas is shown.
 
+## The planning session
+
+A Plan first game (a game or a pending conversation whose row has `stages`) is drawn as a planning session by
+`plan/plan-session.js` `usePlanSession`, which `build-page.js` calls once; every other game gets `null` from it and
+the usual chat. It reads the session with the `build` RPC's `plan` action (again whenever the turn starts, ends or
+gains a step) and approves with its `approve` action, then sends `Approved: <stage> (<pick>).` as the user's message.
+
+| Part | File | Where it goes |
+|---|---|---|
+| The step track and Show work | `plan/plan-track.js` `PlanTrack` | the header, in place of the status pill |
+| The plan panel | `plan/plan-sheet.js` `PlanSheet` | beside the chat (`.cs-b-plan`) |
+| The questions, one at a time | `plan/question-form.js` `QuestionForm` | the composer's `ask` (replaces the message box) |
+| Approve, Skip the rest and its confirm, Send notes | `plan/review-bar.js` `ReviewBar` | the composer's `review` |
+| The stage's card (brief, options, art, tuning) | `plan/stage-card.js`, `plan/brief-card.js`, `plan/options-card.js`, `plan/art-card.js` | the end of the transcript (`PlanView.tail`) |
+| The build's progress and the finished card | `plan/build-progress.js` | the end of the transcript |
+
+`PlanView` (`plan/plan-view.js`) is the context the transcript and the player read: `quiet` hides each turn's
+Worked section until Show work, `tail` is drawn after the last turn, and `aside` (the first level's tuning) puts
+the in-chat player's controls and that card beside a smaller screen. Styles: `plan/plan.css.js` (`.cs-b-pm-*`).
+
 ## The header
 
 `build-page.js` builds the header (`header.cs-b-head`) from these parts (and a Discard button for a game not made yet):

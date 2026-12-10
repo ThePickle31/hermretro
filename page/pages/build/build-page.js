@@ -33,9 +33,11 @@ import { Background } from '#app/background.js'
 import { Working } from '#shared/ui/working.js'
 import { BuildSwitcher, switcherEntries } from './switcher.js'
 import { CartShelf } from './cart-shelf.js'
+import { usePlanSession } from './plan/plan-session.js'
+import { PlanView } from './plan/plan-view.js'
 import { useBuildSelection } from './selection.js'
 
-export function BuildPage({ ctx, games, selection, onSelect, pendingGames, localPending, changePending, loaded, libraryError, unavailable = [], onLibraryChanged, playerVisit, backendReady = true, updating = false }) {
+export function BuildPage({ ctx, games, selection, onSelect, pendingGames, localPending, changePending, loaded, libraryError, unavailable = [], onLibraryChanged, playerVisit, hardwareOn = false, backendReady = true, updating = false }) {
   const chats = useValue(BUILD_CHATS)
   const helperPanel = useValue(BUILD_HELPER_PANEL)
   const [helperWidth, setHelperWidth] = useHelperWidth(ctx)
@@ -394,6 +396,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
     selected,
     title
   })
+  const plan = usePlanSession({ chat: shownChat, ctx, game, hardwareOn, onLibraryChanged, onPlay, pending: pendingItem, playing: playerOpen, send: text => send(text) })
   const header =
     selected === 'new'
       ? jsx('header', { className: 'cs-b-head', children: switcher })
@@ -401,8 +404,8 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
           className: 'cs-b-head',
           children: [
             switcher,
-            jsx(BuildPill, { builds, chat: shownChat, game }),
-            jsx('span', { className: 'cs-grow' }),
+            plan ? plan.track : jsx(BuildPill, { builds, chat: shownChat, game }),
+            plan ? null : jsx('span', { className: 'cs-grow' }),
             game && !elsewhere
               ? jsx(BuildsMenu, {
                   builds,
@@ -504,6 +507,34 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
     }, shownStored ?? 'none')
   }
 
+  const composer = !waitingForSelection && jsx(BuildComposer, {
+    busy: Boolean(shownChat?.busy),
+    game,
+    fresh,
+    disabled: Boolean(!backendReady || updating || startingGame || elsewhere || shownChat?.opening || shownChat?.missing || shownChat?.failure || (!fresh && !shownChat?.runtime)),
+    onSend: send,
+    onStop: () => void stopBuildChat(shownStored),
+    picker: elsewhere || shownChat?.missing
+      ? null
+      : fresh
+        ? jsx(DraftModelPicker, { ctx, disabled: startingGame || updating, onPick: setDraftPick, options: draftOptions, pick: draftPick })
+        : shownStored
+          ? jsx(ChatModelPicker, { chat: shownChat, ctx, disabled: !shownChat?.runtime, stored: shownStored })
+          : null,
+    placeholder: updating
+      ? 'hermretro is updating. You can send again in a moment.'
+      : startingGame
+        ? 'Starting the conversation…'
+        : shownChat?.busy
+          ? `Reply to ${AGENT}…`
+          : (plan?.placeholder ?? `Tell ${AGENT} what to change in ${title}…`),
+    status: shownChat ? jsx(BuildStatus, { chat: { ...shownChat, stored: shownStored }, onStop: () => void stopBuildChat(shownStored) }) : null,
+    ask: openPrompt && shownStored ? jsx(BuildPromptCard, { item: openPrompt, stored: shownStored }, openPrompt.requestId ?? 'prompt') : (plan?.ask ?? null),
+    review: plan?.review ?? null,
+    stored: shownStored,
+    draftKey: stored ?? game?.id ?? null
+  }, `composer:${composerKey}`)
+
   const main =
     selected === 'new'
       ? jsxs('div', {
@@ -521,33 +552,9 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
           children: [
             header,
             libraryNotice,
-            body,
-            !waitingForSelection && jsx(BuildComposer, {
-              busy: Boolean(shownChat?.busy),
-              game,
-              fresh,
-              disabled: Boolean(!backendReady || updating || startingGame || elsewhere || shownChat?.opening || shownChat?.missing || shownChat?.failure || (!fresh && !shownChat?.runtime)),
-              onSend: send,
-              onStop: () => void stopBuildChat(shownStored),
-              picker: elsewhere || shownChat?.missing
-                ? null
-                : fresh
-                  ? jsx(DraftModelPicker, { ctx, disabled: startingGame || updating, onPick: setDraftPick, options: draftOptions, pick: draftPick })
-                  : shownStored
-                    ? jsx(ChatModelPicker, { chat: shownChat, ctx, disabled: !shownChat?.runtime, stored: shownStored })
-                    : null,
-              placeholder: updating
-                ? 'hermretro is updating. You can send again in a moment.'
-                : startingGame
-                  ? 'Starting the conversation…'
-                  : shownChat?.busy
-                    ? `Reply to ${AGENT}…`
-                    : `Tell ${AGENT} what to change in ${title}…`,
-              status: shownChat ? jsx(BuildStatus, { chat: { ...shownChat, stored: shownStored }, onStop: () => void stopBuildChat(shownStored) }) : null,
-              ask: openPrompt && shownStored ? jsx(BuildPromptCard, { item: openPrompt, stored: shownStored }, openPrompt.requestId ?? 'prompt') : null,
-              stored: shownStored,
-              draftKey: stored ?? game?.id ?? null
-            }, `composer:${composerKey}`)
+            ...(plan
+              ? [jsxs('div', { className: 'cs-b-plan', children: [jsxs('div', { className: 'cs-b-plan-main', children: [jsx(PlanView.Provider, { value: plan.view, children: body }, 'body'), composer] }, 'main'), plan.sheet] }, 'plan')]
+              : [body, composer])
           ]
         })
 

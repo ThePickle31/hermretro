@@ -13,8 +13,10 @@ import { usePlayerPrefs } from './prefs.js'
 import { askAboutMoment, reportCheck } from './report-flow.js'
 import { playerSize } from './scale.js'
 import { usePlaytest } from './use-playtest.js'
+import { PlanView } from '#pages/build/plan/plan-view.js'
 
 const PANEL_WIDTH = 300
+const ASIDE_WIDTH = 220
 const FOLD_WIDTH = 34
 const STAGE_PAD = 16
 const NARROW = 760
@@ -115,12 +117,14 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
   const bridge = usePlayerBridge({ ctx, frameKey: frameId, frameRef, scopeRef: rootRef, visible: live })
   const annotate = useAnnotate(bridge)
   const playtest = usePlaytest(ctx, game.id, build?.n ?? null, report)
-  const [panelOpen, setPanelOpen] = useState(() => playtest.counts.left > 0 || (prefs.panel && !playtest.counts.complete))
+  const { aside } = useContext(PlanView)
+  const [panelOpen, setPanelOpen] = useState(() => !aside && (playtest.counts.left > 0 || (prefs.panel && !playtest.counts.complete)))
   const [sending, setSending] = useState(false)
   const room = useRoom(rootRef)
   const full = useFullScreen(screenRef)
-  const narrow = room.width > 0 && room.width < NARROW
   const showPanel = annotate.active || panelOpen
+  const beside = Boolean(aside) && !showPanel
+  const narrow = !beside && room.width > 0 && room.width < NARROW
   const complete = playtest.counts.complete
 
   // Ticking the last check folds the panel; the game takes the room.
@@ -164,11 +168,17 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
     }
   }, [ready, prefs.view, finish])
 
-  const side = narrow ? 0 : showPanel ? PANEL_WIDTH : FOLD_WIDTH
+  const side = beside ? ASIDE_WIDTH : narrow ? 0 : showPanel ? PANEL_WIDTH : FOLD_WIDTH
   const box = full
     ? { width: screen.width, height: screen.height }
     : { width: Math.max(160, room.width - side - 2 * STAGE_PAD), height: Math.max(144, Math.round(room.height * HEIGHT_SHARE)) }
   const size = playerSize(prefs.view, prefs.scale, box)
+  useEffect(() => {
+    if (beside) {
+      rootRef.current?.scrollIntoView?.({ block: 'end' })
+    }
+  }, [beside, size.height])
+
   const togglePanel = () => {
     setPanelOpen(!panelOpen)
     setPrefs({ panel: !panelOpen })
@@ -206,9 +216,11 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
           playtest,
           ready
         })
-      : narrow
-        ? null
-        : jsx(FoldedPanel, { counts: playtest.counts, onOpen: togglePanel })
+      : beside
+        ? jsxs('div', { className: 'cs-ip-aside', children: [jsx(KeyHints, {}), aside] })
+        : narrow
+          ? null
+          : jsx(FoldedPanel, { counts: playtest.counts, onOpen: togglePanel })
 
   const bar = annotate.active
     ? jsx(AnnotateBar, { busy: sending, count: annotate.marks.length, onCancel: annotate.cancel, onDone: () => void done(), title: game.title })
@@ -257,7 +269,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
       bar,
       jsxs('div', { className: 'cs-ip-body', children: [stage, narrow ? null : panel] }),
       narrow ? panel : null,
-      showPanel ? null : jsx(KeyHints, {})
+      showPanel || beside ? null : jsx(KeyHints, {})
     ]
   })
 }

@@ -36,6 +36,7 @@ export const INLINE_PLAYER_CSS = `
 .cs-ip-pop-row > span { flex: 1; }
 .cs-ip-swatch { border-radius: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, white 25%, transparent); display: block; height: 14px; width: 14px; }
 .cs-ip-body { display: flex; min-height: 0; }
+.cs-ip-aside { border-left: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; flex: none; flex-direction: column; gap: 12px; overflow-y: auto; padding: 12px; width: 220px; }
 .cs-ip-stage { align-items: center; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--ui-bg-editor) 85%, black), color-mix(in srgb, var(--ui-bg-editor) 55%, black) 75%); display: flex; flex: 1; flex-direction: column; justify-content: center; min-width: 0; padding: 16px; }
 .cs-ip-screen { flex: none; max-width: 100%; position: relative; }
 .cs-ip-screen[data-view=screen] { border-radius: 4px; box-shadow: 0 0 0 1px color-mix(in srgb, white 8%, transparent), 0 20px 50px color-mix(in srgb, black 55%, transparent); overflow: hidden; }

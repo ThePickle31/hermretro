@@ -22,6 +22,7 @@ import { HELPERS_CSS } from './transcript/helpers/helpers.css.js'
 import { TRANSCRIPT_CSS } from './transcript/transcript.css.js'
 import { WORKED_CSS } from './transcript/worked.css.js'
 import { VIEWER_CSS } from './viewer/viewer.css.js'
+import { PLAN_CSS } from './plan/plan.css.js'
 
 export { buildShowing, isBuildSession } from './chat/store.js'
 export { catalogRead } from './composer/model-catalog.js'
@@ -75,6 +76,7 @@ export const BUILD_PAGE = {
     CART_SHELF_CSS,
     HELPERS_CSS,
     HELPER_PANEL_CSS,
+    PLAN_CSS,
     BUILD_RESPONSIVE_CSS
   ],
   register: ctx => {

@@ -32,6 +32,7 @@ export function Build({ shell }) {
   }
   const build = jsx(BuildPage, {
     ctx: shell.ctx,
+    hardwareOn: shell.hardwareOn,
     games,
     // The Games page's list shows at once, but only Build's own read can say a game is gone.
     loaded: Boolean(shell.games.data) && !shell.games.isPlaceholderData && !shell.games.isError && !shell.retainingBuild,
