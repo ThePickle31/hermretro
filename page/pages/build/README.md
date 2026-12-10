@@ -45,7 +45,7 @@ opened or folded, and the turn that was at the top of their view when they left 
 turn's key is its place among the turns (`deriveTurns`). A trace that opens or closes in view moves
 (`transcript/fold-body.js`); one already there when its turn is drawn does not.
 
-**Page state** (`shell.ctx.storage`, [.agents/skills/hermretro-dev-page/references/adding.md, "Adding to the page"](../../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page)): `buildSelected`, `buildModel`, `buildModelStars`, `buildNewGame` (the New Game draft), `modelCatalogs` (the models each gateway last settled on, the Benchmark page's too), `inlinePlayer` (read and changed live by the OPTIONS menu's Player tab too, through `usePlayerPrefs`) and `playtest`.
+**Page state** (`shell.ctx.storage`, [.agents/skills/hermretro-dev-page/references/adding.md, "Adding to the page"](../../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page)): `buildSelected`, `buildModel` (the model, effort and Fast new chats start on, shared live with the OPTIONS menu's Game tab through `useDraftPick`), `buildModelStars`, `buildNewGame` (the New Game draft), `buildStartWith` (`build` or `plan`, how New Game starts, set in the Game tab), `modelCatalogs` (the models each gateway last settled on, the Benchmark page's too), `inlinePlayer` (read and changed live by the OPTIONS menu's Player tab too, through `usePlayerPrefs`) and `playtest`.
 
 **Tests:** `tests/page/page-build.test.mjs` (New Game and the streamed conversation),
 `tests/page/page-build-transcript-media.test.mjs` (a turn's trace, build results, pictures, suggestions and mentions),

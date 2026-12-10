@@ -1,6 +1,6 @@
 import { Codicon, jsx, jsxs } from '#sdk'
 import { AGENT } from '#app/ids.js'
-import { EFFORTS, modelName } from './model-names.js'
+import { EFFORTS, effortLevels, fixedEffort, modelName } from './model-names.js'
 
 const FAST_HINT = 'Quicker replies. Uses more of your plan'
 const ARROWS = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }
@@ -29,8 +29,8 @@ export function radioProps(keys, current, index, pick, disabled) {
 }
 
 export function EffortColumn({ caps, shown, disabled, narrow, onEffort }) {
-  const fixed = caps ? caps.reasoning === false : false
-  const levels = EFFORTS.filter(([key]) => key !== 'none' || caps?.can_disable_reasoning !== false)
+  const fixed = fixedEffort(caps)
+  const levels = effortLevels(caps)
   const picked = EFFORTS.find(([key]) => key === shown.effort)
 
   return jsxs('div', {

@@ -9,6 +9,7 @@ export const OPTIONS_CSS = `
 .cs-opt { inset: 0; pointer-events: none; position: absolute; }
 .cs-opt-box { -webkit-backdrop-filter: blur(10px) saturate(.8); backdrop-filter: blur(10px) saturate(.8); background: color-mix(in srgb, var(--ui-bg-editor) 72%, transparent); box-shadow: inset 0 0 0 3px var(--ui-accent), 0 0 0 4px color-mix(in srgb, var(--ui-bg-editor) 70%, transparent); margin: 34px auto 0; max-width: 820px; outline: none; padding: 30px 40px; pointer-events: auto; position: sticky; top: 92px; width: calc(100% - 48px); }
 .cs-opt-box h2 { color: var(--ui-text-primary); font: 700 40px/1 ${DISPLAY}; margin: 0 0 6px; text-align: center; text-transform: uppercase; }
+.cs-opt-box h2 em { color: var(--ui-text-tertiary); font-style: normal; }
 .cs-opt-tabs { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; margin: 18px 0 24px; }
 .cs-opt-tabs button { appearance: none; background: none; border: 0; color: var(--ui-text-tertiary); cursor: pointer; font: 700 15px/1 ${DISPLAY}; padding: 0; text-transform: uppercase; }
 .cs-opt-tabs button:hover { color: var(--ui-text-primary); }
@@ -17,11 +18,14 @@ export const OPTIONS_CSS = `
 .cs-opt-body { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
 .cs-opt-body.aside { grid-template-columns: minmax(0, 1fr) 190px; }
 .cs-opt-gap { height: 14px; }
+.cs-opt-list { max-height: calc(100vh - 340px); min-height: 41px; overflow-y: auto; }
 .cs-opt-row { align-items: center; cursor: pointer; display: grid; font: 700 19px/1 ${DISPLAY}; grid-template-columns: 26px minmax(0, 1fr) auto; min-height: 41px; padding: 0 6px; text-transform: uppercase; }
 .cs-opt-row > i { color: transparent; font-style: normal; }
 .cs-opt-row > b { color: var(--ui-text-secondary); font-weight: 700; }
 .cs-opt-row > span { align-items: center; color: var(--ui-text-primary); display: inline-flex; gap: 14px; }
 .cs-opt-row button { appearance: none; background: none; border: 0; color: var(--ui-text-quaternary, var(--ui-text-tertiary)); cursor: pointer; font: inherit; padding: 0; }
+.cs-opt-row > span.cs-opt-dim { color: var(--ui-text-tertiary); }
+.cs-opt-row > span.cs-opt-picked { color: var(--ui-green); }
 .cs-opt-row.on { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); }
 .cs-opt-row.on > i, .cs-opt-row.on button { color: var(--ui-accent); }
 .cs-opt-row.on > b { color: var(--ui-text-primary); }

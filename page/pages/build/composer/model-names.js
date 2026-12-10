@@ -8,6 +8,8 @@ export const EFFORTS = [
   ['xhigh', 'X-high', 'Big features, whole levels'],
   ['max', 'Max', 'Slowest, uses the most of your plan']
 ]
+export const fixedEffort = caps => (caps ? caps.reasoning === false : false)
+export const effortLevels = caps => EFFORTS.filter(([key]) => key !== 'none' || caps?.can_disable_reasoning !== false)
 export const effortLabel = value => EFFORTS.find(([key]) => key === value)?.[1] ?? (value === 'ultra' ? 'Ultra' : value ? value : 'Default')
 
 export function modelName(id) {
@@ -44,6 +46,12 @@ export function modelName(id) {
     .replace(/^GPT (\d)/, 'GPT-$1')
 
   return { name: name || String(id ?? ''), tags }
+}
+
+export const modelTitle = id => {
+  const { name, tags } = modelName(id)
+
+  return [name, ...tags].join(' ')
 }
 
 export const providerMark = name => (String(name ?? '?').replace(/[^A-Za-z0-9]/g, '')[0] ?? '?').toUpperCase()

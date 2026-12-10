@@ -1,9 +1,7 @@
 import { host, useQueryClient, useState } from '#sdk'
 import { callStudioOnly, STATUS_QUERY, studioError } from '#app/backend.js'
 import { RPC_PLUGIN_SETTING } from '#app/rpc.js'
-import { pickRow } from './pick.js'
-
-const SWITCH = [{ id: true, label: 'On' }, { id: false, label: 'Off' }]
+import { ON_OFF, pickRow } from './pick.js'
 
 export function usePluginSetting({ status, setting, label, forcedOn = false }) {
   const client = useQueryClient()
@@ -28,5 +26,5 @@ export function usePluginSetting({ status, setting, label, forcedOn = false }) {
     return { id: setting, label, value: forcedOn ? 'On' : '', change: null }
   }
 
-  return pickRow({ id: setting, label, choices: SWITCH, current: value, choose: next => void choose(next) })
+  return pickRow({ id: setting, label, choices: ON_OFF, current: value, choose: next => void choose(next) })
 }
