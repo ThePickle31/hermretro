@@ -107,6 +107,7 @@ Params: none. Result:
     "job": { "id": "…", "kind": "install" | "update" | "go_back", "game": "…", "title": "…", "state": "running" | "needsChoice" | "succeeded" | "failed", "step": "fetching" | null, … } | null,
     "chat": { "sessionId": "…", "title": "…", "conversationId": "…", "profile": "…", "thisProfile": true } | null,
     "session": { "storedId": "…", "createdAt": 1731400000, "thisProfile": true, "profileName": null, "exists": true } | null,
+    "stages": { "all": [ "brief", "style", "art", "title", "cover", "level", "levels" ], "approved": [ "brief" ], "shown": "style" | null, "questions": [ ], "building": false } | null,
     "error": "<last build error, ≤240 chars>" | null
   } ],
   "unavailable": [ "<unreadable registered game id, or one whose folder is away while its job runs>", … ],

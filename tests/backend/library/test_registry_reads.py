@@ -275,9 +275,9 @@ class RegistryReads(unittest.TestCase):
         self.assertEqual(
             answer["pending"],
             [
-                {"storedId": "bad", "name": None, "createdAt": None, "exists": None},
-                {"storedId": "infinite", "name": None, "createdAt": None, "exists": None},
-                {"storedId": "valid", "name": "x" * 120, "createdAt": 123, "exists": None},
+                {"storedId": "bad", "name": None, "createdAt": None, "stages": None, "exists": None},
+                {"storedId": "infinite", "name": None, "createdAt": None, "stages": None, "exists": None},
+                {"storedId": "valid", "name": "x" * 120, "createdAt": 123, "stages": None, "exists": None},
             ],
         )
         self.assertEqual(self.registry.path.read_bytes(), original)

@@ -17,9 +17,8 @@ AUTHOR_AND_DELIVER = (
 )
 GAME_STEPS = (
     "For a new game, use the chosen mode. Build it: propose your own plan from the user's idea and create the "
-    "project once they approve it. Plan first: use hermretro:game-planning to interview the user, create the project "
-    "to hold the draft, and wait for explicit brief approval before authoring or building. For either mode, "
-    + AUTHOR_AND_DELIVER
+    "project once they approve it. Plan first: use hermretro:game-planning to question the user and show the "
+    "brief, and create the project once they approve it on the Build page. For either mode, " + AUTHOR_AND_DELIVER
 )
 EDIT_GAME = (
     "For a game brought in for editing or already presented, make the requested changes, build and playtest them, "
@@ -70,20 +69,52 @@ BUILD_THE_BRIEF = (
 
 BUILD_START = AGREE_A_LIST + " " + BUILD_THE_LIST + " Then " + DELIVER
 PLAN_START = (
-    "Plan it first: load hermretro:game-planning, interview the user briefly, create the project, write "
-    "the game brief, backlog and test plan into it, and wait for the user to approve the brief before "
-    "authoring or building. Record the approval in the brief. " + BUILD_THE_BRIEF + " Then " + DELIVER
-)
-PLAN_CONTINUE = (
-    "Finish the short interview, then create the project to hold the draft brief, backlog and test plan "
-    "(hermretro:game-planning). Wait for explicit brief approval before authoring or building and record "
-    "the approval in the brief. " + BUILD_THE_BRIEF + " Then " + DELIVER
+    "Plan it with them first (hermretro:game-planning, Planning session). Ask what the idea leaves open with "
+    "chromatic_plan_ask and end your turn; their answers come back in one message, and you may ask again about "
+    "what those open up. Once nothing that matters is open, or they tell you to decide, show the brief with "
+    "chromatic_plan_review (stage brief) and end your turn. Create no project until they approve the brief on the "
+    "Build page: project creation refuses before that."
 )
 PLAN_BOUND = (
     "Before authoring or building, check docs/game/GAME-BRIEF.md. If the brief is missing or still awaiting "
     "approval, use hermretro:game-planning to finish or revise it and wait for the user's explicit approval. "
     "Record that approval in the brief before starting the build. " + BUILD_THE_BRIEF + " Then " + DELIVER
 )
+STAGE_WORK = {
+    "brief": "ask what is still open with chromatic_plan_ask, or show the brief",
+    "style": "build one real scene of the game with the engine's tools, capture it from the running game in three "
+    "styles (a palette and tile treatment each) and pass the captures as options",
+    "art": "draw and import the real player, enemies, objects and tiles in the approved style; the page lists them",
+    "title": "build the title scene three ways with the approved art, capture each from the running game "
+    "and pass the captures as options",
+    "cover": "draw three covers (160x144 PNG files, unlike the title screen) and pass them as options; set "
+    "the one they approve with chromatic_game_info",
+    "level": "build the first level with its final art and controls, playtest it, show it with "
+    "chromatic_present_game (unfinished: the first level's review) and pass its tuning",
+    "levels": "render a layout of every other level with chromatic_graphics_preview_scene and pass them as options (none when the game has one level)",
+}
+
+
+PLAN_PROJECT = "Create the project and write the approved brief, backlog and test plan into it first. "
+PLAN_BUILD = (
+    "The user has approved every review stage of this game. List what is left to build with "
+    "chromatic_plan_progress and keep it current as you work. "
+    + BUILD_THE_BRIEF.replace("Once the user approves the brief, build", "Build")
+    + " Then "
+    + DELIVER
+)
+
+
+def stage_guidance(approved: list[str], stage: str) -> str:
+    return (
+        f"The user reviews this game in stages and has approved {', '.join(approved) or 'none'} "
+        f"(hermretro:game-planning, Planning session). Now the {stage} review: {STAGE_WORK[stage]}. Then call "
+        "chromatic_plan_review and end your turn, with no build report. Only the user approves a stage, on the "
+        "Build page: a message from them without that approval withdraws the review, so make what they ask and show the "
+        "stage again. After the last stage you build the rest in one go."
+    )
+
+
 BUILD_CONTINUE = (
     "Until the user approves the list of what you will make, create nothing and change the list as "
     "they ask. " + BUILD_THE_LIST + " Then " + DELIVER

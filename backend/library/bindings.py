@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from . import ownership, project
+from . import ownership, plan_stages, project
 
 MAX_FORMER = 32
 NO_SOURCE = "This game was installed without its source, so it has no chat."
@@ -118,6 +118,8 @@ def build_start(registry, stored: str, profile: str | None, name: str | None, pl
             "name": _pending_name(name),
             "plan": plan is True,
         }
+        if plan is True:
+            plan_stages.begin(record, profile)
         data["pending"][stored] = record
         # Keep the newest few: an abandoned New Game should not linger forever.
         records = [
@@ -175,6 +177,7 @@ def bind(registry, identifier: str, stored: str, profile: str | None, *, replace
         entry["session"] = {"storedId": stored, "profile": profile, "createdAt": time.time(), "aliases": []}
         if kind == "pending":
             entry.setdefault("initialPlan", other.get("plan") is True)
+            plan_stages.carry(entry, other)
         elif isinstance(current, dict) and current.get("plan") is True:
             entry.setdefault("initialPlan", True)
         if entry.get("initialPlan") is True:
@@ -225,6 +228,7 @@ def claim_pending(registry, identifier: str, profile: str | None, ids) -> dict |
             "aliases": record.get("aliases", []),
         }
         entry.setdefault("initialPlan", record.get("plan") is True)
+        plan_stages.carry(entry, record)
         if entry["initialPlan"] is True:
             entry["session"]["plan"] = True
         _chat_follows_session(entry)
@@ -271,6 +275,18 @@ def note_alias(registry, profile: str | None, conversation_id: str, session_id: 
         registry._save(data)
 
 
+def bound_in(profile: str | None, ids):
+    return lambda data: _binding_in(data, profile, set(ids))[2]
+
+
+def plan_in(profile: str | None, *, game: str | None = None, ids=()):
+    def find(data: dict):
+        bound = data["games"].get(game) if game else _binding_in(data, profile, set(ids))[2]
+        return bound if plan_stages.owned(bound, profile) else None
+
+    return find
+
+
 def _binding_in(data: dict, profile: str | None, wanted: set) -> tuple[str | None, str | None, dict | None]:
     for identifier, entry in data["games"].items():
         if (
@@ -293,6 +309,7 @@ def pending(registry, profile: str | None = None, *, snapshot: dict | None = Non
             "name": _pending_name(r.get("name")),
             "createdAt": project.timestamp(r.get("createdAt"), None),
             "profile": r.get("profile"),
+            "stages": plan_stages.public(r),
         }
         for r in data["pending"].values()
         if isinstance(r, dict)

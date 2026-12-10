@@ -12,7 +12,7 @@ from . import games as library
 from . import delete_rpcs as _delete_rpcs_mod
 from . import device_rpcs as _device_rpcs_mod
 from .install import install_rpcs as _install_rpcs_mod
-from . import direct_play, game_card, jobs, ownership, play, shelf, shelf_reads
+from . import bindings, direct_play, game_card, jobs, ownership, plan_cards, plan_stages, play, shelf, shelf_reads
 from .thumbnails import read_thumbnail
 
 logger = host.logger
@@ -133,6 +133,8 @@ def _route_games(
         item.pop("profile", None)
         item["exists"] = None if existing is None else item["storedId"] in existing
     for game, chat in zip(listed, links, strict=True):
+        if not plan_stages.owned(entries.get(game["id"]), here):
+            game["stages"] = None
         if game.get("source") is False:
             game["chat"] = game["session"] = None
             continue
@@ -506,7 +508,9 @@ def rpc_build(ctx):
       {action: "start", stored, name?, plan?}     a New Game conversation, before its project exists
       {action: "bind", game, stored, replace?}    give a game its conversation (replace: the removed one's id)
       {action: "cancel", stored}                  forget a New Game conversation that made nothing
-      {action: "unbind", game, stored}            stop editing: the game lets go of its conversation"""
+      {action: "unbind", game, stored}            stop editing: the game lets go of its conversation
+      {action: "plan", game | stored}             a Plan first game's planning session, with its cards
+      {action: "approve", game | stored, stage, review, pick?, rest?}   the user approves the review shown to them"""
 
     def build(params, **_kwargs):
         params = params if isinstance(params, dict) else {}
@@ -516,7 +520,7 @@ def rpc_build(ctx):
         try:
             registry = host._registry()
             if action == "start":
-                record = registry.build_start(stored, here, params.get("name"), plan=params.get("plan") is True)
+                record = registry.build_start(stored, here, params.get("name"), params.get("plan") is True)
                 return {"ok": True, "pending": {key: record[key] for key in ("storedId", "name", "createdAt")}}
             if action == "bind":
                 entry = registry.bind(str(params.get("game") or ""), stored, here, replace=params.get("replace"))
@@ -525,8 +529,22 @@ def rpc_build(ctx):
                 return {"ok": True, "cancelled": registry.build_cancel(stored, here)}
             if action == "unbind":
                 return {"ok": True, "unbound": registry.unbind(str(params.get("game") or ""), stored, here)}
+            if action in ("plan", "approve"):
+                game = params.get("game")
+                find = bindings.plan_in(here, game=str(game)) if game else bindings.plan_in(here, ids=[str(stored)])
+                if action == "plan":
+                    return {"ok": True, "plan": plan_cards.detail(find(registry.load()))}
+                stages = plan_stages.approve(
+                    registry,
+                    find,
+                    params.get("stage"),
+                    params.get("review"),
+                    rest=params.get("rest") is True,
+                    pick=params.get("pick"),
+                )
+                return {"ok": True, "stages": plan_stages.public({"stages": stages})}
             return {"ok": False, "code": "INVALID", "error": "Unknown action."}
-        except library.BindingError as error:
+        except (library.BindingError, plan_stages.StageError) as error:
             return {"ok": False, "code": error.code, "error": str(error)}
         except Exception as error:
             logger.exception("hermretro build failed")

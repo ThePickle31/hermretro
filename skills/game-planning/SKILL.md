@@ -1,7 +1,7 @@
 ---
 name: game-planning
 description: "Use when planning a new GB game. Write brief and tests."
-version: 0.1.0
+version: 0.3.0
 license: MIT
 metadata:
   hermes:
@@ -59,14 +59,17 @@ approved by the user, that the build and test work follows.
 
 ## Workflow
 
-1. **Interview briefly.** Ask only what you cannot reasonably default, in one
-   short message: the pitch, who plays it, core loop, controls, mono or color,
-   tone/art references, rough size, and anything explicitly out of scope.
-   Offer sensible defaults rather than a long questionnaire.
+1. **Settle what is open.** A Plan first game started on the Build page is
+   planned in a [planning session](#planning-session): it asks the user what
+   the idea leaves open, gets the brief approved before any project exists,
+   and then follows steps 2 to 6. For any other plan (a change to an existing
+   game, a run nobody will answer), read the request, ask in the chat only
+   what it leaves open and decide the rest yourself.
 2. **Find the project folder.** Planning docs live in the game's project folder
    under `docs/game/`. If the project does not exist yet, create it first (load
    `hermretro:game-development`; without `destinationPath`,
-   `chromatic_project_create` puts it in the Studio's games folder). A
+   `chromatic_project_create` puts it in the Studio's games folder); in a
+   planning session, only once the user has approved the brief. A
    Hermes conversation stays bound to one project root, so plan in the same
    chat you will build in. These files are outside `project/` and `assets/`,
    so writing them does not change the engine's project revision.
@@ -95,13 +98,16 @@ approved by the user, that the build and test work follows.
    - `docs/game/DECISIONS.md`: dated, numbered entries for decisions and scope
      changes, with status (proposed / approved / superseded).
 
-   Before review, go through the [solvability checklist](#solvability-checklist)
+   Before review (in a planning session, as soon as the documents are
+   written), go through the [solvability checklist](#solvability-checklist)
    for every room and every placed hazard, and write what it finds into the
    brief's Solvability table and the test plan.
 4. **Review with the user.** Summarize the brief in a few lines, list open
    questions, and ask for approval. Do not author scenes, art or scripts, or
    build, on silence: until approval the project holds only its starter and
-   these documents.
+   these documents. In a planning session the user approved the brief on its
+   card before the project existed: record that approval in the brief and go
+   on to the next stage.
 5. **Hand off.** Once approved, load `hermretro:game-development` and build every
    in-scope item in one go: a build along the way is a checkpoint, not a
    hand-off. Run `TEST-PLAN.md` checks with `hermretro:rom-debugging` and
@@ -128,6 +134,76 @@ approved by the user, that the build and test work follows.
      planning, write F1 as one run from power-on through every room and
      mechanic with no dead end; `difficulty` says how a run goes and where a
      player fails or gets stuck.
+
+## Planning session
+
+A game started with Plan first on the Build page is planned with the user in
+a session the page draws: your questions, a plan panel, then seven review
+stages, one card each, that only the user approves. Your context says each
+turn where the session is. Three tools drive it, from the main conversation
+only ([their cards](../game-development/references/tools/handing-over.md)).
+
+**Ask what is open.**
+
+1. Read the idea and work out what it already settles. Never ask about that.
+2. Ask only what is still open, with `chromatic_plan_ask`: one to five
+   questions a call, the most important first, each a single open sentence
+   about this game. The page shows them one at a time with a box the user
+   types into, so give no choices and no examples that read as options. End
+   your turn: every answer comes back in one message.
+3. Ask again about what the answers open up. Stop when nothing that matters
+   is open, or when the user says to decide: then decide the rest yourself.
+4. Send `plan` with each `chromatic_plan_ask` and `chromatic_plan_review`
+   call, so the plan panel fills in: the whole plan so far, replacing the
+   last one, as lines `{section, text, by}` under Concept, Play, World, Art
+   and sound, Left out. `by` is `user` for what they said, `agent` for what
+   you decided and `open` for what is still undecided.
+
+**Show the brief.** Call `chromatic_plan_review` with stage `brief` and end
+your turn. No project exists yet, and project creation refuses until the
+user approves the brief. Once they do, create the project and write
+`GAME-BRIEF.md` (with the approval), `BACKLOG.md` and `TEST-PLAN.md` as in
+steps 2 and 3.
+
+**Then one stage per review**, in this order. Do the stage's work, call
+`chromatic_plan_review` with the stage and what the table lists, and end
+your turn with no build report.
+
+| Stage | What you make | What the call passes |
+|---|---|---|
+| `brief` | The brief, from the idea and the answers | `brief`: `title`, `summary` (what will be built, 2-3 sentences), `plays` (how the game plays, a line each), `controls` (each `{action, button}`, the button one of D-pad, Up, Down, Left, Right, A, B, Start, Select; the page adds the keyboard keys), `details` (each `{name, text}`: every level, how it is won, what is left out) |
+| `style` | One real scene of the game, built with the engine's tools and captured from the running game in three styles (a palette and tile treatment each) | `options`: the captures |
+| `art` | The real player, enemies, objects and tiles in the approved style, imported with `chromatic_asset_import` | Nothing: the page lists the project's assets, and the user can leave a note on any of them |
+| `title` | The title scene built three ways with the approved art, each captured from the running game | `options`: the captures |
+| `cover` | Three covers: 160x144 opaque PNG files of 3 to 32 colours, unlike the title screen | `options`: the covers. Set the approved one with `chromatic_game_info` |
+| `level` | The first level, complete: final art, controls, hazards, its way out. Build it, play it yourself and show it with `chromatic_present_game` (`unfinished`: "the first level's review") | `tuning`: the numbers that set its feel (speed, clock, counts), each `{name, value}` |
+| `levels` | A layout of every other level, rendered with `chromatic_graphics_preview_scene` | `options`: one picture per level; an empty list when the game has one level |
+
+Each option is `{name, note, image}`: `note` one line on what sets it apart,
+`image` a PNG of up to 512 KB that is a file in the project or the frame file
+a tool result's `images` listed (a leading `MEDIA:` is accepted).
+
+- **Picking and approving.** For `style`, `title` and `cover` the user picks
+  one option and approves it; the other stages they approve as shown. Carry
+  on with what they picked. "Skip the rest" approves every remaining stage at
+  once: build the game without further reviews.
+- **A message without an approval withdraws the review.** Make what it asks
+  and show the stage again, even when it only asked a question. A note left on assets in the `art` stage arrives as such a
+  message, naming the assets.
+- **While the user has not answered**, your questions or a shown stage, the
+  tools that change the game refuse (the file tools too), and the build report refuses until every
+  stage is approved. Never work around a refusal with another tool or by
+  writing project files yourself.
+
+Write each approval into the brief (stage, date, brief revision) and each
+change the user asked for into `DECISIONS.md`. The approved style is the
+brief's art direction; the approved first level's tuning is the tuning every
+other level uses.
+
+After the last stage, list what is left to build with
+`chromatic_plan_progress` (each task `done`, `now` or `next`), call it again
+as each task is done, build the rest in one go and deliver it as in the
+Workflow's last two steps.
 
 ## Solvability checklist
 

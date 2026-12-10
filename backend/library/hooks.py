@@ -5,7 +5,7 @@ from pathlib import Path
 
 from ..hermes import host, workflow
 from ..hermes.declare import hook
-from . import file_guard
+from . import bindings, file_guard, plan_stages
 
 
 @hook("pre_tool_call")
@@ -17,18 +17,32 @@ def guard_game_record(tool_name=None, args=None, conversation_id=None, session_i
     return {"action": "block", "message": message} if message else None
 
 
+@hook("pre_tool_call")
+def guard_plan_stage(tool_name=None, conversation_id=None, session_id=None, **_kwargs):
+    ids = [str(value) for value in (conversation_id, session_id) if value]
+    if tool_name not in plan_stages.WAITS_FOR or not ids:
+        return None
+    profile = host._profile_identity()
+    kind, bound = host._registry().binding_for(profile, ids)
+    message = plan_stages.refusal(plan_stages.own(bound, profile), tool_name) if kind else None
+    return {"action": "block", "message": message} if message else None
+
+
 @hook("pre_llm_call")
 def build_context(session_id=None, is_first_turn=False, **_kwargs):
     if not isinstance(session_id, str) or not session_id:
         return None
     try:
-        kind, bound = host._registry().binding_for(host._profile_identity(), [session_id])
+        profile = host._profile_identity()
+        kind, bound = host._registry().binding_for(profile, [session_id])
+        if kind and plan_stages.owned(bound, profile) and plan_stages.public(bound):
+            plan_stages.answered(host._registry(), bindings.plan_in(profile, ids=[session_id]))
     except Exception:
         return None
     if kind == "game":
         root = bound.get("projectRoot")
         title = bound.get("title") or Path(root or "").name
-        guidance = _game_guidance(bound, root, is_first_turn)
+        guidance = _game_guidance(bound, root, is_first_turn, plan_stages.own(bound, profile))
         return {
             "context": (
                 f"[hermretro] This is the Build conversation of the game \"{title}\" "
@@ -48,12 +62,12 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
     if kind == "pending":
         name = bound.get("name")
         called = f" called \"{name}\"" if name else ""
-        if is_first_turn:
-            start = "; their message is the idea. " + (
-                workflow.PLAN_START if bound.get("plan") else workflow.BUILD_START
-            )
+        if bound.get("plan") and plan_stages.state(bound):
+            start = ("; their message is the idea. " if is_first_turn else ". ") + _plan_guidance(bound)
+        elif is_first_turn:
+            start = "; their message is the idea. " + workflow.BUILD_START
         else:
-            start = ". " + (workflow.PLAN_CONTINUE if bound.get("plan") else workflow.BUILD_CONTINUE)
+            start = ". " + workflow.BUILD_CONTINUE
         return {
             "context": (
                 f"[hermretro] The user started a new Game Boy Color game{called} with New Game on the "
@@ -65,7 +79,20 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
     return None
 
 
-def _game_guidance(game: dict, root: str | None, first: bool) -> str:
+def _plan_guidance(pending: dict) -> str:
+    stages = plan_stages.state(pending)
+    current = plan_stages.open_stage(stages)
+    if current in (None, "brief"):
+        return workflow.PLAN_START if current else workflow.PLAN_PROJECT + workflow.PLAN_BUILD
+    return workflow.PLAN_PROJECT + workflow.stage_guidance(stages["approved"], current)
+
+
+def _game_guidance(game: dict, root: str | None, first: bool, stages: dict | None) -> str:
+    current = plan_stages.open_stage(stages)
+    if current:
+        return workflow.stage_guidance(stages["approved"], current)
+    if stages and stages["finishedAt"] and not stages["closed"] and not plan_stages.delivered(game, stages):
+        return workflow.PLAN_BUILD
     presented = game.get("presented")
     if isinstance(presented, dict) and isinstance(presented.get("t"), (int, float)):
         return workflow.EDIT_GAME

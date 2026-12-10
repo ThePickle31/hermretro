@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 cfd1d5e8a5d7c373ccc721d09671bb60fb03c27458d05acc3ae585ee83de729f
- * body: sha256 a2342e8ef2f752785fc463eb57515562c0469804002495b682ef4cebbbcf787d
+ * sources: sha256 01b2b161663da21cfbe39c0d94695320aa4c607834fb35221f2807dcf297d3aa
+ * body: sha256 85cafa424e2d92970f5191c72a25c4f3b41da26721b5fb4eb4f70ff0b639529d
  */
 var Iy=Object.defineProperty;var o=(e,t)=>Iy(e,"name",{value:t,configurable:!0});import{atom as Ae,Button as G,Codicon as q,CopyButton as hi,Dialog as kt,DialogContent as Et,DialogFooter as Kt,DialogHeader as ct,DialogTitle as dt,host as O,Input as gi,ListRow as Lu,MessageTextContent as is,
 PALETTE_AREA as Hu,randomUuid as Pr,ROUTES_AREA as Yu,SandboxedFrame as Vu,ScrollArea as Qu,SegmentedControl as Xu,SIDEBAR_NAV_AREA as Zu,Tip as ut,useQuery as ye,useQueryClient as Me,useTheme as Ju,useValue as te}from"@hermes/plugin-sdk";
@@ -491,10 +491,10 @@ patch:Mc("Editing","Edited"),read_file:Mc("Reading","Read"),search_files:["Searc
 Looked at ${t}`]},"vision_analyze"),web_search:["Searching the web","Searched the web"],web_extract:["Reading a web page","Read a web page"],browser_exec:["Using the browser","Used the browser"],delegate_task:[
 "Handing a task to a helper","A helper finished a task"],image_generate:["Generating an image","Generated an image"],desktop_preview:["Opening a preview","Opened a preview"],clarify:o(e=>{let t=Array.
 isArray(e?.questions)?e.questions.length:1;return["Asking you",`Asked you ${t===1?"a question":`${t} questions`}`]},"clarify")},ra=new Set(["tool_describe","tool_search","todo","memory","skill_manage",
-"skills_list","session_search","tool_call","session_status","build_report"]),Tc=new Set(["rom_build","web_build","web_preview","present_game"]),$e=o(e=>String(e??"").replace(/^chromatic_/,""),"shortTo\
-ol");function st(e){let t=$e(e.name),n=Gw[t],r=typeof n=="function"?n(e.args??{}):n;if(e.state==="unknown")return[r?.[0]??"Building","Build outcome unknown"];if(r)return r;let s=t.replace(/[_.]/g," ");
-return[`Using ${s}`,`Used ${s}`]}o(st,"stepWords");function dm(e){if(e.state==="failed"&&e.info?.error)return e.info.error;if(e.progress?.message)return e.progress.message;if($e(e.name)==="terminal"&&
-e.args?.command)return e.args.command.split(`
+"skills_list","session_search","tool_call","session_status","build_report","plan_ask","plan_review","plan_progress"]),Tc=new Set(["rom_build","web_build","web_preview","present_game"]),$e=o(e=>String(
+e??"").replace(/^chromatic_/,""),"shortTool");function st(e){let t=$e(e.name),n=Gw[t],r=typeof n=="function"?n(e.args??{}):n;if(e.state==="unknown")return[r?.[0]??"Building","Build outcome unknown"];if(r)
+return r;let s=t.replace(/[_.]/g," ");return[`Using ${s}`,`Used ${s}`]}o(st,"stepWords");function dm(e){if(e.state==="failed"&&e.info?.error)return e.info.error;if(e.progress?.message)return e.progress.
+message;if($e(e.name)==="terminal"&&e.args?.command)return e.args.command.split(`
 `)[0];let t=e.summary??e.preview??"";return typeof t=="string"?t:""}o(dm,"stepDetail");function um(e,t){return typeof e!="string"||!/\.(png|gif|jpe?g|webp)$/i.test(e)?null:So(e)?e.replace(/^file:\/\//,
 ""):No(t,e)}o(um,"imagePath");function pm(e,t){return e.state!=="done"||!$e(e.name).startsWith("emulator_")?[]:(e.info?.images??[]).map(n=>um(n,t)).filter(n=>n&&Gn(n)==="Playtest frame")}o(pm,"capture\
 dFrames");function fm(e,t){let n=[],r=o(s=>{let i=um(s,t);i&&!n.includes(i)&&n.push(i)},"add");r(e.image);for(let s of e.info?.images??[])r(s);r(e.args?.image_url),r(e.info?.assetPath??e.args?.assetPath);
@@ -3628,7 +3628,7 @@ find(A=>A.key===d.key),y=c?r:D0(r,b,d.down),x=new Map(Ct.map(A=>[A.key,c?null:pu
 "sortBy"),running:c,sort:d}),...y.map((A,K)=>h("div",{className:"cs-bm-row","data-state":A.state,onClick:o(()=>p(A.folder),"onClick"),role:"row",children:[a("span",{className:"cs-bm-rank",role:"cell",
 children:!c&&ul(A)?K+1:""}),a("span",{role:"cell",children:a(ts,{batch:n.id,label:s.get(A.folder),run:A,store:t,target:e})}),h("div",{className:"cs-bm-who",role:"rowheader",children:[a(ns,{catalog:i,label:s.
 get(A.folder),marks:l,run:A}),a(ml,{run:A})]}),...Ct.map(E=>a(C2,{metric:E,off:!c&&!ul(A),run:A,runs:r,top:x.get(E.key)===A},E.key)),a(R2,{batch:n,label:s.get(A.folder),onPlay:m,refresh:f,reread:g,run:A,
-running:c,store:t,target:e})]},A.folder))]})}o(Q0,"Board");var X0="Other",Z0=[["Guides",/^(skill_view|skills_list|tool_describe|tool_search)$/],["Project",/^chromatic_(project_\w+|session_status|game_info|settings_update|engine_field_\w+|world_dependencies)$/],
+running:c,store:t,target:e})]},A.folder))]})}o(Q0,"Board");var X0="Other",Z0=[["Guides",/^(skill_view|skills_list|tool_describe|tool_search)$/],["Project",/^chromatic_(project_\w+|session_status|game_info|plan_\w+|settings_update|engine_field_\w+|world_dependencies)$/],
 ["Scenes and scripts",/^chromatic_(scene|actor|trigger|script|event|dialogue|variable|collision|tilemap)_\w+$/],["Art and sound",/^(chromatic_(asset|sprite|palette|graphics|music)_\w+|vision_analyze|image_generate)$/],
 ["Files and terminal",/^(terminal|execute_code|write_file|patch|read_file|search_files)$/],["Builds and playtests",/^chromatic_(rom_\w+|web_\w+|emulator_\w+|toolchain_\w+|playtest|build_report|present_game)$/],
 ["Helpers",/^delegate_task$/]],M2=o(e=>Z0.find(([,t])=>t.test(e))?.[0]??X0,"kindOf"),T2=o(e=>e.reduce((t,n)=>t+n,0),"total");function J0(e){let t=z0(e);return[...Z0.map(([n])=>n),X0].map(n=>({name:n,tools:t.
