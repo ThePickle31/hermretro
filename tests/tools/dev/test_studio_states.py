@@ -192,7 +192,7 @@ class Restore(unittest.TestCase):
             (snapshots / f"{name}.tar.gz").write_text("older")
         studio_states.SEEDED.write_text("{}")
         for owner, name in (
-            (studio, "create"),
+            (studio, "clear_state"),
             (studio, "up"),
             (studio, "call"),
             (studio_states, "seed_benchmark"),
@@ -205,6 +205,18 @@ class Restore(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             studio_states.seed(TOP)
         self.assertEqual(left[0], ["mine"], "the first seeded snapshot was saved beside something else")
+
+    def test_a_seed_that_fails_leaves_nothing_a_load_would_take_for_current(self):
+        snapshots = self.sandbox / "snapshots"
+        snapshots.mkdir(parents=True)
+        (snapshots / "builds.tar.gz").write_text("older")
+        studio_states.SEEDED.write_text(json.dumps({"code": studio_sync.stamp(studio_sync.SEED_INPUTS)}))
+        self.assertTrue(studio_states.current())
+        self.enterContext(mock.patch.object(studio, "clear_state", side_effect=studio.StudioError("hermes failed")))
+        with self.assertRaises(studio.StudioError):
+            studio_states.seed(TOP)
+        self.assertFalse(studio_states.current())
+        self.assertEqual(studio_states.snapshots(), [])
 
     def test_a_failed_rebind_says_how_to_go_on(self):
         failed = studio.StudioError("`hermes --run-module cProfile` failed in the sandbox: bad record")

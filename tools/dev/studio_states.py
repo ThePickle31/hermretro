@@ -153,10 +153,10 @@ def seed_benchmark() -> None:
 
 
 def seed(desktop: Path) -> None:
-    studio.create()
+    SEEDED.unlink(missing_ok=True)  # first: a seed that fails leaves nothing a load would take for current
     for name in (*(name for name, *_ in SEED), "benchmark"):  # a snapshot saved by hand (`studio save`) stays
         (SNAPSHOTS / f"{name}.tar.gz").unlink(missing_ok=True)
-    SEEDED.unlink(missing_ok=True)
+    studio.clear_state()
     studio.up(desktop)
     studio.call("storage", key="setup", value={"onboarded": True})
     studio.call("reload")

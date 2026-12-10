@@ -304,3 +304,12 @@ class CreateTest(Holding):
         self.assertEqual(studio.settings()["ports"], ports)
         self.assertNotEqual(studio.settings()["token"], "older")
         self.assertEqual((self.sandbox / "model.port").read_text(), "4001")
+
+    def test_a_creation_that_fails_keeps_the_ports_and_is_still_to_be_made(self):
+        self.slot(1, self.mine)
+        ports = {"model": 4001, "webapp": 4002}
+        studio.write_settings({"ports": ports, "token": "older", "endpoint": studio.ENDPOINT})
+        failed = mock.patch.object(studio, "in_hermes", side_effect=studio.StudioError("hermes failed"))
+        with failed, contextlib.redirect_stdout(io.StringIO()), self.assertRaises(studio.StudioError):
+            studio.create()
+        self.assertEqual(studio.settings(), {"ports": ports})
