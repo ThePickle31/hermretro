@@ -25,6 +25,7 @@ from backend.broker.client import BrokerClient, ensure_broker
 from tests.acceptance import (
     art,
     art_limits,
+    art_reduce,
     audio,
     authoring,
     custom_scene_types,
@@ -165,6 +166,7 @@ def play(suite, run):
     projects.check_owner_identity(suite, client_a, client_b, run.first_status)
     art.check_art_import(suite, client_b)
     art_limits.check_art_limits(suite, client_b)
+    art_reduce.check_art_reduce(suite, client_b)
     debugging.check_live_state(suite, client_b)
     debugging.check_debug_defaults(suite, client_b)
     debugging.check_step_live_state(suite, client_b)

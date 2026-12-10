@@ -1,8 +1,8 @@
 """The sandbox: a private Hermes that loads this checkout, a scripted model and a headless browser on its Webapp.
 
 It lives in a slot outside the checkout (tools/dev/studio_slot.py), which this checkout holds until it is removed or
-resets it. Nothing in the real Hermes home is changed, no sign-in is copied and no window is opened: the processes
-get no display and the browser is headless.
+resets it. Nothing in the real Hermes home is changed, no sign-in is copied or borrowed and no window is opened:
+the processes get no display and the browser is headless.
 """
 
 from __future__ import annotations
@@ -52,9 +52,16 @@ KEEP_ENV = (
     "HERMRETRO_FLAGS",
 )
 FLAGS = ("benchmark",)
+# Hermes borrows the Claude Code and Codex logins of the machine it runs on, and lists their sessions. The sandbox's
+# processes look for both in a folder of the slot that is never made, and Hermes's managed layer switches the
+# borrowing off in every profile, one that Setup makes later too: on macOS the Claude Code login is in the Keychain,
+# wherever that folder is.
+POLICY = "auth:\n  adopt_external_logins: false\n"
 # The scripted model is the unnamed `custom` endpoint, and also this named one: the benchmark refuses the unnamed.
 ENDPOINT = "sandbox"
 MARKERS = {"model": "script_model.py", "gateway": "gateway run", "browser": "studio_browser.mjs"}
+# Seconds between two looks at a process that is stopping or starting.
+POLL = 0.1
 
 
 class StudioError(Exception):
@@ -74,6 +81,16 @@ def flags() -> str:
     return ",".join(dict.fromkeys([*FLAGS, *(name for name in asked if name)]))
 
 
+def managed() -> Path:
+    """The managed layer, there for every process that is told of it. It is in the slot, not the checkout: a gateway
+    outlives the worktree that started it."""
+    config = SANDBOX / "managed" / "config.yaml"
+    if not config.is_file() or config.read_text(encoding="utf-8") != POLICY:
+        config.parent.mkdir(parents=True, exist_ok=True)
+        write_whole(config, POLICY)
+    return config.parent
+
+
 def environment(**extra: str) -> dict[str, str]:
     env = {key: os.environ[key] for key in KEEP_ENV if key in os.environ}
     return {
@@ -81,6 +98,9 @@ def environment(**extra: str) -> dict[str, str]:
         "HERMES_HOME": str(HOME),
         "HERMRETRO_RUNTIME_DIR": str(runtime_dir()),
         "HERMRETRO_FLAGS": flags(),
+        "CLAUDE_CONFIG_DIR": str(SANDBOX / "no-logins"),
+        "CODEX_HOME": str(SANDBOX / "no-logins"),
+        "HERMES_MANAGED_DIR": str(managed()),
         **extra,
     }
 
@@ -195,7 +215,7 @@ def create() -> None:
     if toolchain.is_dir():
         (HOME / hermes.PLUGIN / ".cache" / "toolchain").symlink_to(toolchain, target_is_directory=True)
     (SANDBOX / "model.port").write_text(str(ports["model"]), encoding="utf-8")
-    write_settings({"ports": ports, "token": secrets.token_urlsafe(24), "endpoint": ENDPOINT})
+    write_settings({**settings(), "ports": ports, "token": secrets.token_urlsafe(24), "endpoint": ENDPOINT})
 
 
 def write_settings(body: dict) -> None:
@@ -203,9 +223,13 @@ def write_settings(body: dict) -> None:
 
 
 def write_json(path: Path, body: dict) -> None:
+    write_whole(path, json.dumps(body, indent=2))
+
+
+def write_whole(path: Path, text: str) -> None:
     """Moved into place whole: a reader, or a write that was interrupted, never meets half a file."""
     temporary = path.with_name(f".{path.name}.{os.getpid()}")
-    temporary.write_text(json.dumps(body, indent=2), encoding="utf-8")
+    temporary.write_text(text, encoding="utf-8")
     os.chmod(temporary, 0o600)
     os.replace(temporary, path)
 
@@ -305,13 +329,11 @@ def stop(name: str) -> None:
     if alive(name, entry):
         pid = entry["pid"]
         os.killpg(pid, signal.SIGTERM)
-        for _ in range(40):
-            if process(pid)[0] is None:
-                break
-            time.sleep(0.25)
-        else:
-            if alive(name, entry):  # still the same process, not a new one that took its pid
-                os.killpg(pid, signal.SIGKILL)
+        end = time.monotonic() + 10
+        while process(pid)[0] is not None and time.monotonic() < end:
+            time.sleep(POLL)
+        if alive(name, entry):  # still the same process, not a new one that took its pid
+            os.killpg(pid, signal.SIGKILL)
     entries = tracked()
     entries.pop(name, None)
     if SANDBOX.is_dir():
@@ -348,7 +370,7 @@ def stop_broker(timeout: float = 30) -> None:
         if time.monotonic() > end:
             pids = " ".join(map(str, running))
             raise StudioError(f"the sandbox's broker did not stop\nFIX: look at it (ps -ww -p {pids}), then run again")
-        time.sleep(0.25)
+        time.sleep(POLL)
 
 
 def wait_for(check, what: str, timeout: float = 90) -> None:
@@ -356,7 +378,7 @@ def wait_for(check, what: str, timeout: float = 90) -> None:
     while not check():
         if time.monotonic() > end:
             raise StudioError(f"{what} did not come up within {timeout:.0f} s\nFIX: read {SANDBOX / 'logs'}")
-        time.sleep(0.5)
+        time.sleep(POLL)
 
 
 def answers(url: str) -> bool:
@@ -378,6 +400,19 @@ def link_checkout() -> None:
             hermes.point(link, TOP)
 
 
+def build_webapp(desktop: Path) -> None:
+    """Hermes builds its Webapp in a few minutes the first time, and takes over a second to say one is current: it is
+    asked once for each commit a Hermes folder is at. One changed with no commit: `hermes webapp --build-only`."""
+    source = desktop.parents[1]
+    commit = studio_sync.git("rev-parse", "HEAD", cwd=source).stdout.strip()
+    built = {"hermes": str(source), "commit": commit}
+    if commit and settings().get("webapp") == built:
+        return
+    run_hermes("webapp", "--build-only", timeout=1800)
+    if commit:
+        write_settings({**settings(), "webapp": built})
+
+
 def up(desktop: Path, sync: bool = True) -> None:
     moved = studio_sync.sync_checkout() if sync else False
     if (OLD / "sandbox.json").is_file():
@@ -390,12 +425,12 @@ def up(desktop: Path, sync: bool = True) -> None:
         stop("gateway")
         name_endpoint(ports["model"])
         write_settings({**settings(), "endpoint": ENDPOINT})
-    # A no-op (about a second) when the Webapp matches the Hermes on disk; the first build takes a few minutes.
-    run_hermes("webapp", "--build-only", timeout=1800)
+    build_webapp(desktop)
     backend = studio_sync.stamp(studio_sync.BACKEND, desktop)
     started = tracked().get("gateway") or {}
-    if alive("gateway") and (started.get("code"), started.get("flags")) != (backend, flags()):
-        print("the backend, Hermes or the flags changed since the sandbox's gateway started: restarting it")
+    serves = {"code": backend, "flags": flags(), "borrows": "nothing"}
+    if alive("gateway") and any(started.get(key) != value for key, value in serves.items()):
+        print("the backend, Hermes, the flags or what the gateway can reach changed since it started: restarting it")
         stop("gateway")
     model = studio_sync.stamp(("tools/dev/script_model.py", "tools/dev/state_files.py"), desktop)
     stop_older("model", model)
@@ -418,9 +453,7 @@ def up(desktop: Path, sync: bool = True) -> None:
         )
     if not alive("gateway"):
         stop_broker()  # one an earlier gateway left, however that gateway ended, runs the code of its time
-        start(
-            "gateway", ["hermes", "gateway", "run", "--external-supervisor"], record={"code": backend, "flags": flags()}
-        )
+        start("gateway", ["hermes", "gateway", "run", "--external-supervisor"], record=serves)
     wait_for(lambda: answers(f"http://127.0.0.1:{ports['webapp']}/"), "the sandbox's gateway")
     serving = "{pid} {started}".format(**tracked()["gateway"])  # the pid too: macOS's start mark is to the second
     browser = studio_sync.stamp(("tools/dev/studio_browser.mjs",), desktop)
@@ -470,10 +503,11 @@ def remove(path: Path) -> None:
 
 
 def clear_state() -> None:
-    """The ports stay: the Hermes home in a snapshot saved by hand names them."""
+    """The ports stay: the Hermes home in a snapshot saved by hand names them. So does the Webapp Hermes was asked
+    for, which is Hermes's and no part of the slot's state."""
     down()
     if CONFIG.is_file():
-        write_settings({"ports": settings()["ports"]})
+        write_settings({key: value for key, value in settings().items() if key in ("ports", "webapp")})
     for path in SANDBOX.iterdir():
         if path.name not in {HOME.name, "snapshots", studio_slot.RECORD, CONFIG.name}:
             remove(path)
@@ -483,7 +517,15 @@ def clear_state() -> None:
                 remove(path)
 
 
+def sealed() -> None:
+    """A gateway started before the sandbox kept this machine's logins from it still finds them: nothing drives its
+    page until `up` has started it again."""
+    if alive("gateway") and tracked()["gateway"].get("borrows") != "nothing":
+        raise StudioError("the sandbox's gateway can reach this machine's logins\nFIX: python tools/dev studio up")
+
+
 def reload() -> None:
+    sealed()
     hermes.reload(HOME, "default")
     if PROFILE.is_dir():  # none before Setup has run (the first-run state)
         hermes.reload(HOME, hermes.STUDIO)

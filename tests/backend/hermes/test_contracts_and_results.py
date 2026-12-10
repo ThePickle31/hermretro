@@ -39,11 +39,15 @@ class ContractTests(unittest.TestCase):
                 required = [key for key in required if key != "destinationPath"]
             if tool["name"] == "scene_apply":  # the operations may come from a file instead
                 required = [key for key in required if key != "operations"]
+            if tool["name"] == "graphics_reduce":  # the agent names a file; hermretro passes its bytes when needed
+                required = ["sourcePath", *required]
             self.assertEqual(schema["parameters"].get("required"), required)
-            # hermretro's own arguments (the broker takes them out before the engine sees the call).
+            # hermretro's own arguments (the broker takes them out before the engine sees the call), and the
+            # engine's that hermretro fills itself.
             extra = {"scene_apply": ["operationsPath"]}.get(tool["name"], [])
+            filled = {"graphics_reduce": ["sourcePng"]}.get(tool["name"], [])
             self.assertEqual(
-                sorted(schema["parameters"].get("properties", {})),
+                sorted([*schema["parameters"].get("properties", {}), *filled]),
                 sorted([*tool["inputSchema"].get("properties", {}), *extra]),
             )
 

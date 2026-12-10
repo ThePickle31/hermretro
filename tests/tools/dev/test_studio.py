@@ -127,7 +127,7 @@ class UpTest(unittest.TestCase):
             "OLD": self.sandbox / "old",
             "settings": lambda: {"ports": {"model": 1, "webapp": 2}, "token": "token", "endpoint": studio.ENDPOINT},
             "link_checkout": lambda: None,
-            "run_hermes": lambda *args, **kwargs: "",
+            "build_webapp": lambda desktop: None,
             "alive": lambda name, entry=None: name in studio.tracked(),
             "start": self.start,
             "stop": self.stop,
@@ -143,7 +143,7 @@ class UpTest(unittest.TestCase):
         self.enterContext(mock.patch.object(sys, "stdout"))
         self.track(
             model={"code": "same"},
-            gateway={"pid": 1, "started": "tick:1", "code": "same", "flags": studio.flags()},
+            gateway={"pid": 1, "started": "tick:1", "code": "same", "flags": studio.flags(), "borrows": "nothing"},
             browser={"pid": 2, "started": "tick:2", "code": "same", "gateway": "1 tick:1"},
         )
 
@@ -178,6 +178,14 @@ class UpTest(unittest.TestCase):
         self.assertEqual(self.did, [])
         written.assert_not_called()
 
+    def test_a_gateway_started_while_it_could_reach_this_machines_logins_is_started_again(self):
+        before = studio.tracked()["gateway"]
+        del before["borrows"]
+        self.track(gateway=before)
+        studio.up(TOP)
+        self.assertEqual(self.did, ["stop gateway", "stop broker", "start gateway", "reload"])
+        self.assertEqual(studio.tracked()["gateway"]["borrows"], "nothing")
+
     def test_a_changed_backend_restarts_the_gateway_without_its_broker_and_reloads_the_page(self):
         self.stamps[studio.studio_sync.BACKEND] = "newer"
         studio.up(TOP)
@@ -188,6 +196,12 @@ class UpTest(unittest.TestCase):
         self.gone("gateway")
         studio.up(TOP)
         self.assertEqual(self.did, ["stop broker", "start gateway", "reload"])
+
+    def test_the_webapp_is_built_before_the_gateway_that_serves_it_starts(self):
+        self.gone("gateway")
+        with mock.patch.object(studio, "build_webapp", lambda desktop: self.did.append(f"build {desktop.name}")):
+            studio.up(TOP)
+        self.assertEqual(self.did, [f"build {TOP.name}", "stop broker", "start gateway", "reload"])
 
     def test_a_browser_that_cannot_reload_the_page_is_replaced(self):
         for failure in (studio.StudioError("the page did not open"), ConnectionResetError()):
@@ -226,6 +240,106 @@ class UpTest(unittest.TestCase):
         self.assertEqual(self.did, ["reload"])
 
 
+class BuildWebappTest(unittest.TestCase):
+    """Hermes is asked for its Webapp once for each commit it is at."""
+
+    def setUp(self):
+        self.sandbox = isolated_home(self).base / "sandbox"
+        self.sandbox.mkdir()
+        self.commit, self.asked = "one\n", []
+        self.enterContext(mock.patch.object(studio, "CONFIG", self.sandbox / "sandbox.json"))
+        self.enterContext(mock.patch.object(studio, "run_hermes", lambda *args, **kwargs: self.asked.append(args)))
+        git = mock.patch.object(studio.studio_sync, "git", side_effect=self.git)
+        self.git_calls = self.enterContext(git)
+        studio.write_settings({"token": "token"})
+
+    def git(self, *args, cwd):
+        return subprocess.CompletedProcess(args, 0 if self.commit else 128, stdout=self.commit, stderr="")
+
+    def test_it_is_asked_once_and_again_when_hermes_moved(self):
+        source = self.sandbox / "hermes-agent"
+        studio.build_webapp(source / "apps" / "desktop")
+        studio.build_webapp(source / "apps" / "desktop")
+        self.assertEqual(self.asked, [("webapp", "--build-only")])
+        self.assertEqual(studio.settings(), {"token": "token", "webapp": {"hermes": str(source), "commit": "one"}})
+        self.git_calls.assert_called_with("rev-parse", "HEAD", cwd=source)
+        self.commit = "two\n"
+        studio.build_webapp(source / "apps" / "desktop")
+        self.assertEqual(len(self.asked), 2)
+        self.assertEqual(studio.settings()["webapp"]["commit"], "two")
+
+    def test_another_hermes_folder_at_the_same_commit_is_asked(self):
+        studio.build_webapp(self.sandbox / "hermes-agent" / "apps" / "desktop")
+        studio.build_webapp(self.sandbox / "another" / "apps" / "desktop")
+        self.assertEqual(len(self.asked), 2)
+        self.assertEqual(studio.settings()["webapp"]["hermes"], str(self.sandbox / "another"))
+
+    def test_a_build_that_failed_is_asked_for_again(self):
+        failed = mock.patch.object(studio, "run_hermes", side_effect=studio.StudioError("the build failed"))
+        with failed, self.assertRaises(studio.StudioError):
+            studio.build_webapp(self.sandbox)
+        studio.build_webapp(self.sandbox)
+        self.assertEqual(len(self.asked), 1)
+
+    def test_a_hermes_that_names_no_commit_is_asked_every_time(self):
+        self.commit = ""
+        studio.build_webapp(self.sandbox)
+        studio.build_webapp(self.sandbox)
+        self.assertEqual(len(self.asked), 2)
+        self.assertEqual(studio.settings(), {"token": "token"})
+
+
+class LoginsTest(unittest.TestCase):
+    """The sandbox's Hermes finds no Claude Code or Codex login of the machine it runs on."""
+
+    def setUp(self):
+        self.sandbox = isolated_home(self).base / "sandbox"
+        for name, value in (
+            ("SANDBOX", self.sandbox),
+            ("PROCESSES", self.sandbox / "processes.json"),
+            ("alive", lambda name, entry=None: name in studio.tracked()),
+        ):
+            self.enterContext(mock.patch.object(studio, name, value))
+
+    def test_its_processes_look_for_them_where_there_are_none_and_hermes_is_told_to_borrow_none(self):
+        elsewhere = {"CLAUDE_CONFIG_DIR": str(self.sandbox / ".claude"), "CODEX_HOME": str(self.sandbox / ".codex")}
+        with mock.patch.dict(os.environ, elsewhere):
+            given = studio.environment()
+        self.assertEqual({given["CLAUDE_CONFIG_DIR"], given["CODEX_HOME"]}, {str(self.sandbox / "no-logins")})
+        self.assertFalse((self.sandbox / "no-logins").exists())
+        policy = self.sandbox / "managed" / "config.yaml"
+        self.assertEqual(given["HERMES_MANAGED_DIR"], str(policy.parent))
+        self.assertEqual(policy.read_text(encoding="utf-8"), "auth:\n  adopt_external_logins: false\n")
+
+    def test_the_managed_layer_is_put_back_for_the_next_process_when_it_is_gone_or_changed(self):
+        policy = self.sandbox / "managed" / "config.yaml"
+        studio.environment()
+        policy.write_text("auth:\n  adopt_external_logins: true\n")
+        studio.environment()
+        self.assertEqual(policy.read_text(encoding="utf-8"), studio.POLICY)
+        shutil.rmtree(self.sandbox / "managed")
+        studio.environment()
+        self.assertEqual(policy.read_text(encoding="utf-8"), studio.POLICY)
+
+    def test_a_gateway_started_while_it_could_reach_them_is_not_reloaded(self):
+        self.sandbox.mkdir()
+        studio.write_json(studio.PROCESSES, {"gateway": {"pid": 1, "started": "tick:1", "code": "same"}})
+        asked = self.enterContext(mock.patch.object(studio.hermes, "reload"))
+        with self.assertRaises(studio.StudioError) as refused:
+            studio.reload()
+        self.assertEqual(
+            str(refused.exception),
+            "the sandbox's gateway can reach this machine's logins\nFIX: python tools/dev studio up",
+        )
+        asked.assert_not_called()
+
+    def test_one_started_since_and_one_that_is_not_running_are_not_refused(self):
+        self.sandbox.mkdir()
+        studio.sealed()
+        studio.write_json(studio.PROCESSES, {"gateway": {"pid": 1, "started": "tick:1", "borrows": "nothing"}})
+        studio.sealed()
+
+
 class ReloadTest(unittest.TestCase):
     def test_a_backend_reload_asks_the_profiles_that_are_there_then_the_page(self):
         home = isolated_home(self).base / "hermes"
@@ -233,6 +347,7 @@ class ReloadTest(unittest.TestCase):
         for name, value in (
             ("HOME", home),
             ("PROFILE", home / "profiles" / "hermretro"),
+            ("PROCESSES", home.parent / "processes.json"),
             ("call", lambda verb: did.append(f"page {verb}")),
         ):
             self.enterContext(mock.patch.object(studio, name, value))

@@ -2,6 +2,7 @@ import argparse
 import contextlib
 import io
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -24,6 +25,7 @@ class UiTest(unittest.TestCase):
         self.answers = {}
         self.enterContext(mock.patch.object(studio, "call", self.call))
         self.enterContext(mock.patch.object(studio, "held", contextlib.nullcontext))
+        self.sealed = self.enterContext(mock.patch.object(studio, "sealed"))
         self.printed = io.StringIO()
         self.enterContext(contextlib.redirect_stdout(self.printed))
 
@@ -63,6 +65,11 @@ class UiTest(unittest.TestCase):
             "resize",
             "go",
             "click",
+            "hover",
+            "key",
+            "key z --into .codex-game-view",
+            "scroll",
+            "scroll --by far",
             "say",
             "eval",
             "go ''",
@@ -91,6 +98,41 @@ class UiTest(unittest.TestCase):
         self.assertEqual(self.calls[0][1]["themes"], ["dark", "light"])
         self.assertEqual(self.printed.getvalue().splitlines(), files)
 
+    def test_the_pointer_and_the_keys_are_driven_like_the_rest(self):
+        studio_ui.run(
+            parsed(
+                "run",
+                "hover 'Tinker Shop'",
+                "scroll 'Comet Drift'",
+                "scroll --by -300",
+                "scroll .cs-shelf --by 400",
+                "scroll .cs-shelf --by 0",
+                "key ArrowRight z --ms 200",
+                "key Control+a Backspace",
+            )
+        )
+        self.assertEqual(
+            self.calls,
+            [
+                ("hover", {"target": "Tinker Shop"}),
+                ("scroll", {"target": "Comet Drift", "by": None}),
+                ("scroll", {"target": None, "by": -300}),
+                ("scroll", {"target": ".cs-shelf", "by": 400}),
+                ("scroll", {"target": ".cs-shelf", "by": 0}),
+                ("key", {"keys": ["ArrowRight", "z"], "ms": 200}),
+                ("key", {"keys": ["Control+a", "Backspace"], "ms": None}),
+            ],
+        )
+
+    def test_a_shot_named_with_a_folder_goes_there_and_a_bare_name_in_the_slot(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(contextlib.chdir(folder))
+        studio_ui.run(parsed("run", "shot card", "shot round/card", f"shot {folder / 'after.png'}"))
+        self.assertEqual(
+            [words["name"] for _, words in self.calls],
+            ["card", str(Path.cwd() / "round" / "card"), str(folder / "after.png")],
+        )
+
     def test_a_time_limit_is_sent_only_when_one_is_given(self):
         studio_ui.run(
             parsed("run", "say Make it brighter. --timeout 900", "wait Export --timeout 600", "idle --timeout 30")
@@ -107,6 +149,13 @@ class UiTest(unittest.TestCase):
                 ("idle", {}),
             ],
         )
+
+    def test_a_gateway_that_can_reach_this_machines_logins_is_not_driven(self):
+        self.sealed.side_effect = studio.StudioError("the sandbox's gateway can reach this machine's logins")
+        for words in (("url",), ("run", "go games", "shot card")):
+            with self.assertRaises(studio.StudioError):
+                studio_ui.run(parsed(*words))
+        self.assertEqual(self.calls, [])
 
     def test_a_single_verb_still_makes_one_call(self):
         self.answers = {"url": {"url": "http://127.0.0.1:1/#/hermretro"}}

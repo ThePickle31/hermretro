@@ -61,6 +61,7 @@ const STEP_WORDS = {
   palette_paint: ['Painting colours', 'Painted colours'],
   palette_inspect: ['Looking at the palettes', 'Looked at the palettes'],
   graphics_analyze: ['Checking the graphics limits', 'Checked the graphics limits'],
+  graphics_reduce: ['Fitting a picture', 'Fitted a picture'],
   graphics_analyze_scene: ['Checking the scene\u2019s graphics', 'Checked the scene\u2019s graphics'],
   graphics_preview_scene: ['Rendering the scene', 'Rendered the scene'],
   collision_edit: ['Drawing walls', 'Drew walls'],

@@ -108,6 +108,16 @@ async function find(target) {
   throw new Error(`nothing visible matches ${JSON.stringify(target)}`)
 }
 
+/** A chord's keys: `Control+a` is two, and a `+` with nothing before it is the plus key (`Shift++`). */
+function chordKeys(chord) {
+  const keys = ['']
+  for (const char of chord) {
+    if (char === '+' && keys.at(-1)) keys.push('')
+    else keys[keys.length - 1] += char
+  }
+  return keys
+}
+
 let scheme = 'dark'
 async function setTheme(mode) {
   await page.emulateMedia({ colorScheme: mode })
@@ -127,17 +137,24 @@ async function idle(timeout) {
   }
 }
 
+/** Where a shot goes, as [path without its ending, ending]: a name that is a path is that file, as it is spelled. */
+function placed(name) {
+  if (!name || !path.isAbsolute(name)) return [path.join(SHOTS, (name || `shot-${Date.now()}`).replace(/[^\w.-]+/g, '-')), '.png']
+  const ending = /\.png$/i.exec(name)?.[0] ?? ''
+  return [name.slice(0, name.length - ending.length), ending || '.png']
+}
+
 // With widths or themes: one picture at each, named NAME.<width>.<theme>.png, and the page left as it was.
 async function shot({ name, full, target, widths, themes }) {
-  mkdirSync(SHOTS, { recursive: true })
-  const base = path.join(SHOTS, (name || `shot-${Date.now()}`).replace(/[^\w.-]+/g, '-'))
+  const [base, png] = placed(name)
+  mkdirSync(path.dirname(base), { recursive: true })
   const take = async (file, settle) => {
     await page.waitForTimeout(settle)
-    if (target) await (await find(target)).screenshot({ path: file })
-    else await page.screenshot({ path: file, fullPage: Boolean(full) })
+    if (target) await (await find(target)).screenshot({ path: file, type: 'png' })
+    else await page.screenshot({ path: file, type: 'png', fullPage: Boolean(full) })
     return file
   }
-  if (!widths && !themes) return { file: await take(`${base}.png`, 300) } // let a click's transition finish
+  if (!widths && !themes) return { file: await take(`${base}${png}`, 300) } // let a click's transition finish
   const before = { size: page.viewportSize(), scheme }
   const files = []
   try {
@@ -145,7 +162,7 @@ async function shot({ name, full, target, widths, themes }) {
       await setTheme(theme)
       for (const width of widths || [before.size.width]) {
         await page.setViewportSize({ width, height: before.size.height })
-        files.push(await take(`${base}.${width}.${theme}.png`, 700)) // the page lays itself out again
+        files.push(await take(`${base}.${width}.${theme}${png}`, 700)) // the page lays itself out again
       }
     }
   } finally {
@@ -166,6 +183,34 @@ const VERBS = {
     return {}
   },
   click: async ({ target }) => (await (await find(target)).click(), {}),
+  hover: async ({ target }) => (await (await find(target)).hover(), {}),
+  // Into view, or with `by` that many pixels of wheel over it (where the pointer is, with no target). The wheel
+  // moves the page a frame or two after the call returns.
+  scroll: async ({ target, by }) => {
+    if (target) await (await find(target))[by == null ? 'scrollIntoViewIfNeeded' : 'hover']()
+    if (by) {
+      await page.mouse.wheel(0, by)
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+    }
+    return {}
+  },
+  // Where the focus is. Held for `ms` each: a game reads its buttons once a frame, and misses a key let go at once.
+  // A chord that names no key at its end (`Shift+Backspcae`) lets go of the ones it had down.
+  key: async ({ keys, ms }) => {
+    for (const chord of keys) {
+      const down = []
+      try {
+        for (const key of chordKeys(chord)) {
+          await page.keyboard.down(key)
+          down.push(key)
+        }
+        if (ms) await page.waitForTimeout(ms)
+      } finally {
+        for (const key of down.reverse()) await page.keyboard.up(key)
+      }
+    }
+    return {}
+  },
   type: async ({ text, target, submit }) => {
     const box = target ? await find(target) : page.locator('textarea:visible').last()
     await box.fill(text)

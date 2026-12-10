@@ -3268,8 +3268,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path92) {
-      let input2 = path92;
+    function removeDotSegments(path93) {
+      let input2 = path93;
       const output2 = [];
       let nextSlash = -1;
       let len = 0;
@@ -3343,11 +3343,11 @@ var require_utils = __commonJS({
       }
       return output2.join("");
     }
-    function removeDotSegmentsRelative(path92) {
-      if (path92 === "" || path92[0] === "/") {
-        return removeDotSegments(path92);
+    function removeDotSegmentsRelative(path93) {
+      if (path93 === "" || path93[0] === "/") {
+        return removeDotSegments(path93);
       }
-      const segments = path92.split("/");
+      const segments = path93.split("/");
       const last = segments.length - 1;
       const output2 = [];
       let trailingDirectory = false;
@@ -3710,8 +3710,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path92 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path92 && path92 !== "/" ? path92 : void 0;
+        const path93 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path93 && path93 !== "/" ? path93 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -9221,7 +9221,7 @@ var require_png = __commonJS({
     var Parser = require_parser_async();
     var Packer = require_packer_async();
     var PNGSync = require_png_sync();
-    var PNG13 = exports.PNG = function(options) {
+    var PNG14 = exports.PNG = function(options) {
       Stream.call(this);
       options = options || {};
       this.width = options.width | 0;
@@ -9250,9 +9250,9 @@ var require_png = __commonJS({
       this._parser.on("close", this._handleClose.bind(this));
       this._packer.on("error", this.emit.bind(this, "error"));
     };
-    util2.inherits(PNG13, Stream);
-    PNG13.sync = PNGSync;
-    PNG13.prototype.pack = function() {
+    util2.inherits(PNG14, Stream);
+    PNG14.sync = PNGSync;
+    PNG14.prototype.pack = function() {
       if (!this.data || !this.data.length) {
         this.emit("error", "No data provided");
         return this;
@@ -9264,7 +9264,7 @@ var require_png = __commonJS({
       );
       return this;
     };
-    PNG13.prototype.parse = function(data, callback) {
+    PNG14.prototype.parse = function(data, callback) {
       if (callback) {
         let onParsed, onError;
         onParsed = function(parsedData) {
@@ -9282,27 +9282,27 @@ var require_png = __commonJS({
       this.end(data);
       return this;
     };
-    PNG13.prototype.write = function(data) {
+    PNG14.prototype.write = function(data) {
       this._parser.write(data);
       return true;
     };
-    PNG13.prototype.end = function(data) {
+    PNG14.prototype.end = function(data) {
       this._parser.end(data);
     };
-    PNG13.prototype._metadata = function(metadata2) {
+    PNG14.prototype._metadata = function(metadata2) {
       this.width = metadata2.width;
       this.height = metadata2.height;
       this.emit("metadata", metadata2);
     };
-    PNG13.prototype._gamma = function(gamma) {
+    PNG14.prototype._gamma = function(gamma) {
       this.gamma = gamma;
     };
-    PNG13.prototype._handleClose = function() {
+    PNG14.prototype._handleClose = function() {
       if (!this._parser.writable && !this._packer.readable) {
         this.emit("close");
       }
     };
-    PNG13.bitblt = function(src, dst, srcX, srcY, width, height, deltaX, deltaY) {
+    PNG14.bitblt = function(src, dst, srcX, srcY, width, height, deltaX, deltaY) {
       srcX |= 0;
       srcY |= 0;
       width |= 0;
@@ -9324,11 +9324,11 @@ var require_png = __commonJS({
         );
       }
     };
-    PNG13.prototype.bitblt = function(dst, srcX, srcY, width, height, deltaX, deltaY) {
-      PNG13.bitblt(this, dst, srcX, srcY, width, height, deltaX, deltaY);
+    PNG14.prototype.bitblt = function(dst, srcX, srcY, width, height, deltaX, deltaY) {
+      PNG14.bitblt(this, dst, srcX, srcY, width, height, deltaX, deltaY);
       return this;
     };
-    PNG13.adjustGamma = function(src) {
+    PNG14.adjustGamma = function(src) {
       if (src.gamma) {
         for (let y = 0; y < src.height; y++) {
           for (let x = 0; x < src.width; x++) {
@@ -9343,15 +9343,15 @@ var require_png = __commonJS({
         src.gamma = 0;
       }
     };
-    PNG13.prototype.adjustGamma = function() {
-      PNG13.adjustGamma(this);
+    PNG14.prototype.adjustGamma = function() {
+      PNG14.adjustGamma(this);
     };
   }
 });
 
 // src/entry.js
 import os7 from "node:os";
-import path91 from "node:path";
+import path92 from "node:path";
 import { pathToFileURL as pathToFileURL2 } from "node:url";
 
 // node_modules/zod/v3/helpers/util.js
@@ -9728,8 +9728,8 @@ function getErrorMap() {
 
 // node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path92, errorMaps, issueData } = params;
-  const fullPath = [...path92, ...issueData.path || []];
+  const { data, path: path93, errorMaps, issueData } = params;
+  const fullPath = [...path93, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -9844,11 +9844,11 @@ var errorUtil;
 
 // node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path92, key) {
+  constructor(parent, value, path93, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path92;
+    this._path = path93;
     this._key = key;
   }
   get path() {
@@ -13803,10 +13803,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema2) {
   return mergeDefs(schema2._zod.def);
 }
-function getElementAtPath(obj2, path92) {
-  if (!path92)
+function getElementAtPath(obj2, path93) {
+  if (!path93)
     return obj2;
-  return path92.reduce((acc, key) => acc?.[key], obj2);
+  return path93.reduce((acc, key) => acc?.[key], obj2);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -14146,11 +14146,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path92, issues) {
+function prefixIssues(path93, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path92);
+    iss.path.unshift(path93);
     return iss;
   });
 }
@@ -14612,16 +14612,16 @@ function flattenError(error62, mapper = (issue2) => issue2.message) {
 }
 function formatError(error62, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error63, path92 = []) => {
+  const processError = (error63, path93 = []) => {
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path92, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path93, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path92, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path93, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path92, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path93, ...issue2.path]);
       } else {
-        const fullpath = [...path92, ...issue2.path];
+        const fullpath = [...path93, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -14660,17 +14660,17 @@ function formatError(error62, mapper = (issue2) => issue2.message) {
 }
 function treeifyError(error62, mapper = (issue2) => issue2.message) {
   const result = { errors: [] };
-  const processError = (error63, path92 = []) => {
+  const processError = (error63, path93 = []) => {
     var _a3;
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path92, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path93, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path92, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path93, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path92, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path93, ...issue2.path]);
       } else {
-        const fullpath = [...path92, ...issue2.path];
+        const fullpath = [...path93, ...issue2.path];
         if (fullpath.length === 0) {
           result.errors.push(mapper(issue2));
           continue;
@@ -14709,8 +14709,8 @@ function treeifyError(error62, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path92 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path92) {
+  const path93 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path93) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -30261,11 +30261,11 @@ function normalizeObjectSchema(schema2) {
   }
   return void 0;
 }
-function getDotPath(path92) {
-  if (path92.length === 0) {
+function getDotPath(path93) {
+  if (path93.length === 0) {
     return "object root";
   }
-  return path92.reduce((acc, seg, index) => {
+  return path93.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -32492,13 +32492,13 @@ function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
     throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
   }
-  const path92 = ref.slice(1).split("/").filter(Boolean);
-  if (path92.length === 0) {
+  const path93 = ref.slice(1).split("/").filter(Boolean);
+  if (path93.length === 0) {
     return ctx.rootSchema;
   }
   const defsKey = ctx.version === "draft-2020-12" ? "$defs" : "definitions";
-  if (path92[0] === defsKey) {
-    const key = path92[1] === void 0 ? void 0 : decodeJSONPointerSegment(path92[1]);
+  if (path93[0] === defsKey) {
+    const key = path93[1] === void 0 ? void 0 : decodeJSONPointerSegment(path93[1]);
     if (!key || !ctx.defs[key]) {
       throw new Error(`Reference not found: ${ref}`);
     }
@@ -42990,15 +42990,15 @@ var BRANCH_PATH_DEPTH_LIMIT = 64;
 function branchPathName(value) {
   return typeof value === "string" && value !== "" && value === value.trim() && value.length <= BRANCH_PATH_NAME_LIMIT;
 }
-function branchPathTo(events, eventId, path92 = []) {
+function branchPathTo(events, eventId, path93 = []) {
   const seen = /* @__PURE__ */ new Set();
   for (const event of events) {
     if (!isObject2(event) || seen.has(event.id)) continue;
     seen.add(event.id);
-    if (event.id === eventId) return path92;
-    if (path92.length === BRANCH_PATH_DEPTH_LIMIT || !branchPathName(event.id)) continue;
+    if (event.id === eventId) return path93;
+    if (path93.length === BRANCH_PATH_DEPTH_LIMIT || !branchPathName(event.id)) continue;
     for (const [branch, children] of Object.entries(isObject2(event.children) ? event.children : {})) {
-      const found = Array.isArray(children) && branchPathName(branch) ? branchPathTo(children, eventId, [...path92, { eventId: event.id, branch }]) : void 0;
+      const found = Array.isArray(children) && branchPathName(branch) ? branchPathTo(children, eventId, [...path93, { eventId: event.id, branch }]) : void 0;
       if (found) return found;
     }
   }
@@ -43014,8 +43014,8 @@ function selectsBranch(resource, target, branchPath) {
 }
 function eventNotInBranch(resource, target, eventId) {
   const found = branchPathTo(resource[resolveScriptKey(target)], eventId);
-  const path92 = found && selectsBranch(resource, target, found) ? found : void 0;
-  const where = path92 === void 0 ? "" : path92.length === 0 ? "; it is at the script's top level: leave out branchPath" : `; it is nested under another event: pass branchPath ${JSON.stringify(path92)}`;
+  const path93 = found && selectsBranch(resource, target, found) ? found : void 0;
+  const where = path93 === void 0 ? "" : path93.length === 0 ? "; it is at the script's top level: leave out branchPath" : `; it is nested under another event: pass branchPath ${JSON.stringify(path93)}`;
   return new GameStudioProjectError(
     "EVENT_NOT_FOUND",
     `No event with id ${eventId} exists in the selected branch${where}`
@@ -52518,9 +52518,9 @@ async function updateEngineFields(projectPath, input2, access4) {
 }
 
 // src/graphics/graphics.js
-var import_pngjs = __toESM(require_png(), 1);
-import { open as open12, realpath as realpath18 } from "node:fs/promises";
-import path41 from "node:path";
+var import_pngjs2 = __toESM(require_png(), 1);
+import { open as open13, realpath as realpath18 } from "node:fs/promises";
+import path42 from "node:path";
 
 // src/graphics/graphics-palette-packing.js
 var MAX_PALETTES = 8;
@@ -52678,17 +52678,216 @@ function packTilePalettes(tilePalettes, capacity) {
   return packingResult(greedyFamilies, lowerBound, "exact", false);
 }
 
+// src/assets/png.js
+var import_pngjs = __toESM(require_png(), 1);
+import { inflateSync } from "node:zlib";
+import path41 from "node:path";
+import { open as open12 } from "node:fs/promises";
+var MAX_PNG_BYTES = 16 * 1024 * 1024;
+var MAX_PNG_CHUNKS = 4096;
+var MAX_BACKGROUND_DIMENSION = 2040;
+var MAX_BACKGROUND_PIXELS = 1048320;
+var MAX_PNG_INFLATED_BYTES = MAX_BACKGROUND_PIXELS * 8 + MAX_BACKGROUND_DIMENSION * 7;
+var PNG_IHDR = 1229472850;
+var PNG_PLTE = 1347179589;
+var PNG_IDAT = 1229209940;
+var PNG_IEND = 1229278788;
+var ADAM7_PASSES = [
+  [0, 0, 8, 8],
+  [4, 0, 8, 8],
+  [0, 4, 4, 8],
+  [2, 0, 4, 4],
+  [0, 2, 2, 4],
+  [1, 0, 2, 2],
+  [0, 1, 1, 2]
+];
+var BACKGROUND_COLORS = /* @__PURE__ */ new Set(["#071821", "#306850", "#86c06c", "#e0f8cf"]);
+var SPRITE_COLORS = /* @__PURE__ */ new Set(["#071821", "#86c06c", "#e0f8cf", "#65ff00"]);
+function colorAt(image, offset) {
+  return `#${(image.data[offset] ?? 0).toString(16).padStart(2, "0")}${(image.data[offset + 1] ?? 0).toString(16).padStart(2, "0")}${(image.data[offset + 2] ?? 0).toString(16).padStart(2, "0")}`;
+}
+function validatePngDimensions(width, height, resourcePath) {
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 || width > MAX_BACKGROUND_DIMENSION || height > MAX_BACKGROUND_DIMENSION || width * height > MAX_BACKGROUND_PIXELS) {
+    assetError("INVALID_ASSET_DIMENSIONS", "PNG dimensions exceed bounded native game asset limits.", resourcePath);
+  }
+}
+function validatePngHeader(bytes2, resourcePath) {
+  if (bytes2.length < 24 || !bytes2.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(8) !== 13 || bytes2.readUInt32BE(12) !== PNG_IHDR) {
+    assetError("INVALID_PNG", "The asset is not a valid PNG image.", resourcePath);
+  }
+  validatePngDimensions(bytes2.readUInt32BE(16), bytes2.readUInt32BE(20), resourcePath);
+}
+function validatePngStream(bytes2, limits = { inflated: MAX_PNG_INFLATED_BYTES, chunks: MAX_PNG_CHUNKS }) {
+  if (bytes2.length < 33) throw new Error("Truncated IHDR chunk.");
+  const width = bytes2.readUInt32BE(16), height = bytes2.readUInt32BE(20);
+  const depth = bytes2[24], colorType = bytes2[25], interlace = bytes2[28];
+  const channels = (/* @__PURE__ */ new Map([
+    [0, 1],
+    [2, 3],
+    [3, 1],
+    [4, 2],
+    [6, 4]
+  ])).get(colorType);
+  const depths = colorType === 0 ? [1, 2, 4, 8, 16] : colorType === 3 ? [1, 2, 4, 8] : [8, 16];
+  if (channels === void 0 || !depths.includes(depth) || bytes2[26] !== 0 || bytes2[27] !== 0 || interlace !== 0 && interlace !== 1) {
+    throw new Error("Unsupported PNG color, depth, compression, filter, or interlace method.");
+  }
+  let compressedLength = 0;
+  let chunkCount = 0;
+  let idatState = 0;
+  let hasPalette = false, hasEnd = false;
+  for (let offset = 8; offset < bytes2.length; ) {
+    if (++chunkCount > limits.chunks) throw new Error(`PNG exceeds the ${limits.chunks}-chunk safety limit.`);
+    if (bytes2.length - offset < 12) throw new Error("Truncated PNG chunk.");
+    const length = bytes2.readUInt32BE(offset), type = bytes2.readUInt32BE(offset + 4);
+    if (length > bytes2.length - offset - 12) throw new Error("PNG chunk length exceeds the input.");
+    const end = offset + length + 12;
+    if (type === PNG_IHDR && (offset !== 8 || length !== 13))
+      throw new Error("PNG requires one leading 13-byte IHDR chunk.");
+    if (type === PNG_PLTE) {
+      if (hasPalette || idatState !== 0 || length === 0 || length > 768 || length % 3 !== 0) {
+        throw new Error("PNG requires at most one palette of 1\u2013256 entries before IDAT.");
+      }
+      hasPalette = true;
+    }
+    if (type === PNG_IDAT) {
+      if (idatState === 2) throw new Error("PNG IDAT chunks must be consecutive.");
+      idatState = 1;
+      compressedLength += length;
+    } else if (idatState === 1) {
+      idatState = 2;
+    }
+    if (type === PNG_IEND) {
+      if (length !== 0 || end !== bytes2.length) throw new Error("PNG requires a terminal empty IEND chunk.");
+      hasEnd = true;
+    }
+    offset = end;
+  }
+  if (!hasEnd || compressedLength === 0 || colorType === 3 && !hasPalette)
+    throw new Error("PNG is missing image data, palette, or IEND.");
+  const passes = interlace === 1 ? ADAM7_PASSES : [[0, 0, 1, 1]];
+  let inflatedLength = 0;
+  for (const [startX, startY, stepX, stepY] of passes) {
+    const passWidth = Math.max(0, Math.ceil((width - startX) / stepX));
+    const passHeight = Math.max(0, Math.ceil((height - startY) / stepY));
+    if (passWidth && passHeight) inflatedLength += (Math.ceil(passWidth * channels * depth / 8) + 1) * passHeight;
+  }
+  if (!Number.isSafeInteger(inflatedLength) || inflatedLength < 1 || inflatedLength > limits.inflated) {
+    throw new Error("PNG decompression exceeds the bounded source-pixel limit.");
+  }
+  const compressed = Buffer.allocUnsafe(compressedLength);
+  let written = 0;
+  for (let offset = 8; offset < bytes2.length; ) {
+    const length = bytes2.readUInt32BE(offset);
+    if (bytes2.readUInt32BE(offset + 4) === PNG_IDAT) {
+      bytes2.copy(compressed, written, offset + 8, offset + 8 + length);
+      written += length;
+    }
+    offset += length + 12;
+  }
+  const inflated = inflateSync(compressed, { maxOutputLength: inflatedLength });
+  if (inflated.length !== inflatedLength) throw new Error("PNG scanline data does not match its header dimensions.");
+  return { width, height };
+}
+function decodePngBytes(bytes2, resourcePath) {
+  if (bytes2.length > MAX_PNG_BYTES) {
+    assetError("ASSET_TOO_LARGE", `PNG exceeds the ${MAX_PNG_BYTES}-byte safety limit.`, resourcePath);
+  }
+  const input2 = Buffer.from(bytes2);
+  validatePngHeader(input2, resourcePath);
+  try {
+    const { width, height } = validatePngStream(input2);
+    const image = import_pngjs.PNG.sync.read(input2, { checkCRC: true });
+    if (image.width !== width || image.height !== height || image.data.length !== width * height * 4) {
+      throw new Error("Decoded PNG dimensions or RGBA length differ from the bounded header.");
+    }
+    return image;
+  } catch (error62) {
+    assetError(
+      "INVALID_PNG",
+      `PNG decoding or CRC validation failed: ${error62 instanceof Error ? error62.message : String(error62)}`,
+      resourcePath
+    );
+  }
+}
+async function readBoundedPng(projectRoot, filename2) {
+  const safePath = await resolveProjectPath(projectRoot, filename2, { mustExist: true });
+  if (path41.extname(safePath).toLowerCase() !== ".png") {
+    assetError("INVALID_ASSET_PATH", "Native image assets must use the .png extension.", safePath);
+  }
+  const handle = await open12(safePath, "r");
+  try {
+    const info = await handle.stat();
+    if (!info.isFile()) assetError("INVALID_ASSET", "A native game asset must be a regular PNG file.", safePath);
+    if (info.size > MAX_PNG_BYTES) {
+      assetError("ASSET_TOO_LARGE", `PNG exceeds the ${MAX_PNG_BYTES}-byte safety limit.`, safePath);
+    }
+    const header = Buffer.alloc(24);
+    const { bytesRead } = await handle.read(header, 0, header.length, 0);
+    validatePngHeader(header.subarray(0, bytesRead), safePath);
+    const bytes2 = await handle.readFile();
+    return { bytes: bytes2, image: decodePngBytes(bytes2, safePath) };
+  } finally {
+    await handle.close();
+  }
+}
+function validatePixels(image, kind, autoColor) {
+  for (let index = 0; index < image.data.length; index += 4) {
+    const alpha = image.data[index + 3] ?? 0;
+    const color = colorAt(image, index);
+    if (kind === "background") {
+      if (alpha !== 255) {
+        assetError("BACKGROUND_TRANSPARENCY", "native game backgrounds must be completely opaque.");
+      }
+      if (!autoColor && !BACKGROUND_COLORS.has(color)) {
+        assetError(
+          "INVALID_BACKGROUND_COLOR",
+          `Manual-color backgrounds cannot contain ${color}: use only ${[...BACKGROUND_COLORS].join(", ")}.`
+        );
+      }
+    } else {
+      if (alpha !== 0 && alpha !== 255) {
+        assetError("SPRITE_PARTIAL_TRANSPARENCY", "native game sprites cannot contain partially transparent pixels.");
+      }
+      if (alpha !== 0 && !SPRITE_COLORS.has(color)) {
+        assetError("INVALID_SPRITE_COLOR", `native game sprite source artwork cannot contain ${color}.`);
+      }
+    }
+  }
+}
+function validateBackgroundDimensions(width, height) {
+  validatePngDimensions(width, height);
+  if (width < 160 || height < 144 || width % 8 !== 0 || height % 8 !== 0) {
+    assetError(
+      "INVALID_BACKGROUND_DIMENSIONS",
+      "Backgrounds must be at least 160 \xD7 144 and divisible into 8 \xD7 8 tiles."
+    );
+  }
+}
+function validateBackgroundPng(image, autoColor = false) {
+  validatePngDimensions(image.width, image.height);
+  if (image.data.length !== image.width * image.height * 4) {
+    assetError("INVALID_PNG", "Decoded PNG pixels must contain exactly four RGBA bytes per pixel.");
+  }
+  validatePixels(image, "background", autoColor);
+  validateBackgroundDimensions(image.width, image.height);
+}
+
 // src/graphics/graphics.js
 var MAX_IMAGE_BYTES = 24 * 1024 * 1024;
 var MAX_IMAGE_DIMENSION = 4096;
 var MAX_IMAGE_PIXELS = 4096 * 1024;
+var STREAM_LIMITS = {
+  inflated: MAX_IMAGE_PIXELS * 8 + MAX_IMAGE_DIMENSION * 7,
+  chunks: MAX_IMAGE_BYTES / 512
+};
 var MAX_COLOR_SAMPLES = 32;
 var MAX_QUANTIZATION_SAMPLES = 24;
 var MAX_DIAGNOSTICS = 24;
 var TILE_SIZE = 8;
 function isWithinRoot(root, candidate) {
-  const relativePath2 = path41.relative(root, candidate);
-  return relativePath2 !== ".." && !relativePath2.startsWith(`..${path41.sep}`) && !path41.isAbsolute(relativePath2);
+  const relativePath2 = path42.relative(root, candidate);
+  return relativePath2 !== ".." && !relativePath2.startsWith(`..${path42.sep}`) && !path42.isAbsolute(relativePath2);
 }
 function asHex(red, green, blue) {
   return `#${red.toString(16).padStart(2, "0")}${green.toString(16).padStart(2, "0")}${blue.toString(16).padStart(2, "0")}`;
@@ -52826,10 +53025,25 @@ function spriteTileUse(orientedTiles, tileWidth, tileHeight, spriteMode = "8x16"
 function encodedPattern(pixels, indices) {
   return pixels.map((pixel2) => (pixel2 === null ? 0 : indices.get(pixel2) ?? 0).toString()).join("");
 }
+function decodePng(content, name3) {
+  if (content.length > MAX_IMAGE_BYTES) {
+    throw new RangeError(`Graphics asset exceeds the ${MAX_IMAGE_BYTES}-byte safety limit.`);
+  }
+  if (content.length < 24 || !content.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE) || content.toString("ascii", 12, 16) !== "IHDR") {
+    throw new Error(`Graphics asset is not a valid PNG image: ${name3}`);
+  }
+  const width = checkedDimension(content.readUInt32BE(16), "PNG width");
+  const height = checkedDimension(content.readUInt32BE(20), "PNG height");
+  if (width * height > MAX_IMAGE_PIXELS) {
+    throw new RangeError(`PNG exceeds the ${MAX_IMAGE_PIXELS}-pixel safety limit.`);
+  }
+  validatePngStream(content, STREAM_LIMITS);
+  return import_pngjs2.PNG.sync.read(content, { checkCRC: true });
+}
 async function loadPng(projectRoot, assetPath) {
   const root = await realpath18(projectRoot);
-  const requestedPath = path41.resolve(root, assetPath);
-  const requestedRoot = path41.resolve(projectRoot);
+  const requestedPath = path42.resolve(root, assetPath);
+  const requestedRoot = path42.resolve(projectRoot);
   if (!isWithinRoot(root, requestedPath) && !isWithinRoot(requestedRoot, requestedPath)) {
     throw new Error(`Graphics asset must stay within the project root: ${assetPath}`);
   }
@@ -52837,10 +53051,10 @@ async function loadPng(projectRoot, assetPath) {
   if (!isWithinRoot(root, resolvedPath)) {
     throw new Error(`Graphics asset resolves outside the project root: ${assetPath}`);
   }
-  if (path41.extname(resolvedPath).toLowerCase() !== ".png") {
+  if (path42.extname(resolvedPath).toLowerCase() !== ".png") {
     throw new Error(`Graphics assets must be PNG files: ${assetPath}`);
   }
-  const handle = await open12(resolvedPath, "r");
+  const handle = await open13(resolvedPath, "r");
   try {
     const information = await handle.stat();
     if (!information.isFile()) {
@@ -52849,20 +53063,9 @@ async function loadPng(projectRoot, assetPath) {
     if (information.size > MAX_IMAGE_BYTES) {
       throw new RangeError(`Graphics asset exceeds the ${MAX_IMAGE_BYTES}-byte safety limit.`);
     }
-    const header = Buffer.alloc(24);
-    const { bytesRead } = await handle.read(header, 0, header.length, 0);
-    if (bytesRead < header.length || !header.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE) || header.toString("ascii", 12, 16) !== "IHDR") {
-      throw new Error(`Graphics asset is not a valid PNG image: ${assetPath}`);
-    }
-    const width = checkedDimension(header.readUInt32BE(16), "PNG width");
-    const height = checkedDimension(header.readUInt32BE(20), "PNG height");
-    if (width * height > MAX_IMAGE_PIXELS) {
-      throw new RangeError(`PNG exceeds the ${MAX_IMAGE_PIXELS}-pixel safety limit.`);
-    }
-    const content = await handle.readFile();
-    const image = import_pngjs.PNG.sync.read(content, { checkCRC: true });
+    const image = decodePng(await handle.readFile(), assetPath);
     return {
-      assetPath: path41.relative(root, resolvedPath).split(path41.sep).join("/"),
+      assetPath: path42.relative(root, resolvedPath).split(path42.sep).join("/"),
       image
     };
   } finally {
@@ -53414,7 +53617,7 @@ function createNativeSpriteMetadata(bytes2, pngBytes, image, output2, existingId
 }
 
 // src/graphics/sprite-analysis.js
-import path42 from "node:path";
+import path43 from "node:path";
 var MAX_OAM_OBJECTS = 40;
 var MAX_SCANLINE_OBJECTS = 10;
 var OAM_COORDINATE_RANGE = 256;
@@ -53546,7 +53749,7 @@ async function analyzeSprites(context) {
       if (asset === null || asset.metadataPath === null) return null;
       const metadata2 = await readProjectJson(
         context.inventory.projectRoot,
-        path42.join(context.inventory.projectRoot, asset.metadataPath)
+        path43.join(context.inventory.projectRoot, asset.metadataPath)
       );
       const slots = /* @__PURE__ */ new Set();
       let maximumFrameObjects = 0;
@@ -54200,201 +54403,6 @@ async function updateSprite(projectRoot, input2, access4) {
 
 // src/assets/asset-imports.js
 import { createHash as createHash19 } from "node:crypto";
-
-// src/assets/png.js
-var import_pngjs2 = __toESM(require_png(), 1);
-import { inflateSync } from "node:zlib";
-import path43 from "node:path";
-import { open as open13 } from "node:fs/promises";
-var MAX_PNG_BYTES = 16 * 1024 * 1024;
-var MAX_PNG_CHUNKS = 4096;
-var MAX_BACKGROUND_DIMENSION = 2040;
-var MAX_BACKGROUND_PIXELS = 1048320;
-var MAX_PNG_INFLATED_BYTES = MAX_BACKGROUND_PIXELS * 8 + MAX_BACKGROUND_DIMENSION * 7;
-var PNG_IHDR = 1229472850;
-var PNG_PLTE = 1347179589;
-var PNG_IDAT = 1229209940;
-var PNG_IEND = 1229278788;
-var ADAM7_PASSES = [
-  [0, 0, 8, 8],
-  [4, 0, 8, 8],
-  [0, 4, 4, 8],
-  [2, 0, 4, 4],
-  [0, 2, 2, 4],
-  [1, 0, 2, 2],
-  [0, 1, 1, 2]
-];
-var BACKGROUND_COLORS = /* @__PURE__ */ new Set(["#071821", "#306850", "#86c06c", "#e0f8cf"]);
-var SPRITE_COLORS = /* @__PURE__ */ new Set(["#071821", "#86c06c", "#e0f8cf", "#65ff00"]);
-function colorAt(image, offset) {
-  return `#${(image.data[offset] ?? 0).toString(16).padStart(2, "0")}${(image.data[offset + 1] ?? 0).toString(16).padStart(2, "0")}${(image.data[offset + 2] ?? 0).toString(16).padStart(2, "0")}`;
-}
-function validatePngDimensions(width, height, resourcePath) {
-  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 || width > MAX_BACKGROUND_DIMENSION || height > MAX_BACKGROUND_DIMENSION || width * height > MAX_BACKGROUND_PIXELS) {
-    assetError("INVALID_ASSET_DIMENSIONS", "PNG dimensions exceed bounded native game asset limits.", resourcePath);
-  }
-}
-function validatePngHeader(bytes2, resourcePath) {
-  if (bytes2.length < 24 || !bytes2.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(8) !== 13 || bytes2.readUInt32BE(12) !== PNG_IHDR) {
-    assetError("INVALID_PNG", "The asset is not a valid PNG image.", resourcePath);
-  }
-  validatePngDimensions(bytes2.readUInt32BE(16), bytes2.readUInt32BE(20), resourcePath);
-}
-function validatePngStream(bytes2) {
-  if (bytes2.length < 33) throw new Error("Truncated IHDR chunk.");
-  const width = bytes2.readUInt32BE(16), height = bytes2.readUInt32BE(20);
-  const depth = bytes2[24], colorType = bytes2[25], interlace = bytes2[28];
-  const channels = (/* @__PURE__ */ new Map([
-    [0, 1],
-    [2, 3],
-    [3, 1],
-    [4, 2],
-    [6, 4]
-  ])).get(colorType);
-  const depths = colorType === 0 ? [1, 2, 4, 8, 16] : colorType === 3 ? [1, 2, 4, 8] : [8, 16];
-  if (channels === void 0 || !depths.includes(depth) || bytes2[26] !== 0 || bytes2[27] !== 0 || interlace !== 0 && interlace !== 1) {
-    throw new Error("Unsupported PNG color, depth, compression, filter, or interlace method.");
-  }
-  let compressedLength = 0;
-  let chunkCount = 0;
-  let idatState = 0;
-  let hasPalette = false, hasEnd = false;
-  for (let offset = 8; offset < bytes2.length; ) {
-    if (++chunkCount > MAX_PNG_CHUNKS) throw new Error(`PNG exceeds the ${MAX_PNG_CHUNKS}-chunk safety limit.`);
-    if (bytes2.length - offset < 12) throw new Error("Truncated PNG chunk.");
-    const length = bytes2.readUInt32BE(offset), type = bytes2.readUInt32BE(offset + 4);
-    if (length > bytes2.length - offset - 12) throw new Error("PNG chunk length exceeds the input.");
-    const end = offset + length + 12;
-    if (type === PNG_IHDR && (offset !== 8 || length !== 13))
-      throw new Error("PNG requires one leading 13-byte IHDR chunk.");
-    if (type === PNG_PLTE) {
-      if (hasPalette || idatState !== 0 || length === 0 || length > 768 || length % 3 !== 0) {
-        throw new Error("PNG requires at most one palette of 1\u2013256 entries before IDAT.");
-      }
-      hasPalette = true;
-    }
-    if (type === PNG_IDAT) {
-      if (idatState === 2) throw new Error("PNG IDAT chunks must be consecutive.");
-      idatState = 1;
-      compressedLength += length;
-    } else if (idatState === 1) {
-      idatState = 2;
-    }
-    if (type === PNG_IEND) {
-      if (length !== 0 || end !== bytes2.length) throw new Error("PNG requires a terminal empty IEND chunk.");
-      hasEnd = true;
-    }
-    offset = end;
-  }
-  if (!hasEnd || compressedLength === 0 || colorType === 3 && !hasPalette)
-    throw new Error("PNG is missing image data, palette, or IEND.");
-  const passes = interlace === 1 ? ADAM7_PASSES : [[0, 0, 1, 1]];
-  let inflatedLength = 0;
-  for (const [startX, startY, stepX, stepY] of passes) {
-    const passWidth = Math.max(0, Math.ceil((width - startX) / stepX));
-    const passHeight = Math.max(0, Math.ceil((height - startY) / stepY));
-    if (passWidth && passHeight) inflatedLength += (Math.ceil(passWidth * channels * depth / 8) + 1) * passHeight;
-  }
-  if (!Number.isSafeInteger(inflatedLength) || inflatedLength < 1 || inflatedLength > MAX_PNG_INFLATED_BYTES) {
-    throw new Error("PNG decompression exceeds the bounded source-pixel limit.");
-  }
-  const compressed = Buffer.allocUnsafe(compressedLength);
-  let written = 0;
-  for (let offset = 8; offset < bytes2.length; ) {
-    const length = bytes2.readUInt32BE(offset);
-    if (bytes2.readUInt32BE(offset + 4) === PNG_IDAT) {
-      bytes2.copy(compressed, written, offset + 8, offset + 8 + length);
-      written += length;
-    }
-    offset += length + 12;
-  }
-  const inflated = inflateSync(compressed, { maxOutputLength: inflatedLength });
-  if (inflated.length !== inflatedLength) throw new Error("PNG scanline data does not match its header dimensions.");
-  return { width, height };
-}
-function decodePngBytes(bytes2, resourcePath) {
-  if (bytes2.length > MAX_PNG_BYTES) {
-    assetError("ASSET_TOO_LARGE", `PNG exceeds the ${MAX_PNG_BYTES}-byte safety limit.`, resourcePath);
-  }
-  const input2 = Buffer.from(bytes2);
-  validatePngHeader(input2, resourcePath);
-  try {
-    const { width, height } = validatePngStream(input2);
-    const image = import_pngjs2.PNG.sync.read(input2, { checkCRC: true });
-    if (image.width !== width || image.height !== height || image.data.length !== width * height * 4) {
-      throw new Error("Decoded PNG dimensions or RGBA length differ from the bounded header.");
-    }
-    return image;
-  } catch (error62) {
-    assetError(
-      "INVALID_PNG",
-      `PNG decoding or CRC validation failed: ${error62 instanceof Error ? error62.message : String(error62)}`,
-      resourcePath
-    );
-  }
-}
-async function readBoundedPng(projectRoot, filename2) {
-  const safePath = await resolveProjectPath(projectRoot, filename2, { mustExist: true });
-  if (path43.extname(safePath).toLowerCase() !== ".png") {
-    assetError("INVALID_ASSET_PATH", "Native image assets must use the .png extension.", safePath);
-  }
-  const handle = await open13(safePath, "r");
-  try {
-    const info = await handle.stat();
-    if (!info.isFile()) assetError("INVALID_ASSET", "A native game asset must be a regular PNG file.", safePath);
-    if (info.size > MAX_PNG_BYTES) {
-      assetError("ASSET_TOO_LARGE", `PNG exceeds the ${MAX_PNG_BYTES}-byte safety limit.`, safePath);
-    }
-    const header = Buffer.alloc(24);
-    const { bytesRead } = await handle.read(header, 0, header.length, 0);
-    validatePngHeader(header.subarray(0, bytesRead), safePath);
-    const bytes2 = await handle.readFile();
-    return { bytes: bytes2, image: decodePngBytes(bytes2, safePath) };
-  } finally {
-    await handle.close();
-  }
-}
-function validatePixels(image, kind, autoColor) {
-  for (let index = 0; index < image.data.length; index += 4) {
-    const alpha = image.data[index + 3] ?? 0;
-    const color = colorAt(image, index);
-    if (kind === "background") {
-      if (alpha !== 255) {
-        assetError("BACKGROUND_TRANSPARENCY", "native game backgrounds must be completely opaque.");
-      }
-      if (!autoColor && !BACKGROUND_COLORS.has(color)) {
-        assetError(
-          "INVALID_BACKGROUND_COLOR",
-          `Manual-color backgrounds cannot contain ${color}: use only ${[...BACKGROUND_COLORS].join(", ")}.`
-        );
-      }
-    } else {
-      if (alpha !== 0 && alpha !== 255) {
-        assetError("SPRITE_PARTIAL_TRANSPARENCY", "native game sprites cannot contain partially transparent pixels.");
-      }
-      if (alpha !== 0 && !SPRITE_COLORS.has(color)) {
-        assetError("INVALID_SPRITE_COLOR", `native game sprite source artwork cannot contain ${color}.`);
-      }
-    }
-  }
-}
-function validateBackgroundDimensions(width, height) {
-  validatePngDimensions(width, height);
-  if (width < 160 || height < 144 || width % 8 !== 0 || height % 8 !== 0) {
-    assetError(
-      "INVALID_BACKGROUND_DIMENSIONS",
-      "Backgrounds must be at least 160 \xD7 144 and divisible into 8 \xD7 8 tiles."
-    );
-  }
-}
-function validateBackgroundPng(image, autoColor = false) {
-  validatePngDimensions(image.width, image.height);
-  if (image.data.length !== image.width * image.height * 4) {
-    assetError("INVALID_PNG", "Decoded PNG pixels must contain exactly four RGBA bytes per pixel.");
-  }
-  validatePixels(image, "background", autoColor);
-  validateBackgroundDimensions(image.width, image.height);
-}
 
 // src/assets/asset-replace.js
 import { createHash as createHash18 } from "node:crypto";
@@ -59164,7 +59172,7 @@ async function worldDependencies(access4, query) {
   let frontier = [graphNode(query.node, query.sceneId)];
   const limitations = [];
   let examined = 0;
-  traversal: for (let distance = 0; distance < depth && frontier.length > 0; distance += 1) {
+  traversal: for (let distance2 = 0; distance2 < depth && frontier.length > 0; distance2 += 1) {
     const next = [];
     for (const current of frontier) {
       const currentKey = nodeIdentity(current);
@@ -59198,9 +59206,9 @@ async function worldDependencies(access4, query) {
       "STALE_CURSOR",
       "The semantic dependency cursor points beyond the current result set"
     );
-  const coverage = mergeCoverage(access4.coverage, limitations);
-  const reviewedEvents = coverage.reviewedCustomEvents ?? [];
-  const coverageTotal = coverage.limitations.length + reviewedEvents.length;
+  const coverage2 = mergeCoverage(access4.coverage, limitations);
+  const reviewedEvents = coverage2.reviewedCustomEvents ?? [];
+  const coverageTotal = coverage2.limitations.length + reviewedEvents.length;
   if (coverageOffset > coverageTotal)
     throw new GameStudioProjectError(
       "STALE_CURSOR",
@@ -59211,13 +59219,13 @@ async function worldDependencies(access4, query) {
   function resultPage(returned2, coverageReturned2) {
     const nextOffset = offset + returned2;
     const nextCoverageOffset = coverageOffset + coverageReturned2;
-    const pageLimitations = coverage.limitations.slice(
-      Math.min(coverageOffset, coverage.limitations.length),
-      Math.min(nextCoverageOffset, coverage.limitations.length)
+    const pageLimitations = coverage2.limitations.slice(
+      Math.min(coverageOffset, coverage2.limitations.length),
+      Math.min(nextCoverageOffset, coverage2.limitations.length)
     );
     const pageReviewedEvents = reviewedEvents.slice(
-      Math.max(0, coverageOffset - coverage.limitations.length),
-      Math.max(0, nextCoverageOffset - coverage.limitations.length)
+      Math.max(0, coverageOffset - coverage2.limitations.length),
+      Math.max(0, nextCoverageOffset - coverage2.limitations.length)
     );
     return {
       revision: access4.revision,
@@ -59230,11 +59238,11 @@ async function worldDependencies(access4, query) {
       total: sorted.length,
       returned: returned2,
       coverage: {
-        complete: coverage.complete,
+        complete: coverage2.complete,
         limitations: pageLimitations,
-        ...coverage.reviewedCustomEvents === void 0 ? {} : { reviewedCustomEvents: pageReviewedEvents },
+        ...coverage2.reviewedCustomEvents === void 0 ? {} : { reviewedCustomEvents: pageReviewedEvents },
         pagination: {
-          limitations: { total: coverage.limitations.length, returned: pageLimitations.length },
+          limitations: { total: coverage2.limitations.length, returned: pageLimitations.length },
           reviewedCustomEvents: { total: reviewedEvents.length, returned: pageReviewedEvents.length },
           nextCursor: nextCoverageOffset < coverageTotal ? encodeSemanticCursor({
             revision: access4.revision,
@@ -59270,7 +59278,7 @@ async function worldDependencies(access4, query) {
     );
   }
   if (coverageLimit > 0 && !fits(0, 1)) {
-    const kind = coverageOffset < coverage.limitations.length ? "semantic coverage limitation" : "reviewed custom-event evidence record";
+    const kind = coverageOffset < coverage2.limitations.length ? "semantic coverage limitation" : "reviewed custom-event evidence record";
     throw new GameStudioProjectError("RESPONSE_TOO_LARGE", `One ${kind} cannot fit the 32 KiB response limit`);
   }
   let returned = 0;
@@ -59987,6 +59995,7 @@ var assetSchemas = {
 };
 
 // src/tool-domains/graphics-schemas.js
+var SOURCE_PNG_BASE64 = 32 * 1024 * 1024;
 var paletteColor = external_exports.string().regex(/^#?[\da-fA-F]{6}$/u);
 var paletteColors = external_exports.array(paletteColor).min(3).max(4).describe(
   "Four colors, lightest to darkest; or three for a sprite palette (lightest, middle, darkest), stored as entries 0, 1 and 3 because sprites never show entry 2. Three colors in an update keep the palette's entry 2."
@@ -60018,6 +60027,17 @@ var graphicsSchemas = {
         slot: external_exports.number().int().min(0).max(7)
       }).strict()
     ).min(1).max(1024)
+  }).strict(),
+  graphicsReduce: external_exports.object({
+    sourcePath: boundedPath.optional().describe("The picture: a PNG in the project, at most 4096 pixels a side, 4194304 pixels and 24 MB."),
+    sourcePng: external_exports.string().max(SOURCE_PNG_BASE64).optional().describe(
+      "Instead of sourcePath, a picture from outside the project: the PNG's bytes in base64, within the same limits. It is kept in the project as <outputPath without .png>.source.png."
+    ),
+    outputPath: boundedPath.describe("A new PNG in the project, outside assets/, project/ and build/."),
+    width: external_exports.number().int().min(160).max(2040).optional().describe("Pixels, a multiple of 8; default 160."),
+    height: external_exports.number().int().min(144).max(2040).optional().describe("Pixels, a multiple of 8; default 144."),
+    palettes: external_exports.number().int().min(1).max(8).optional().describe("Default 7, which leaves the scene's eighth palette to text; 8 only for a scene that shows none."),
+    maxTiles: external_exports.number().int().min(8).max(384).optional().describe("Different tiles kept; default the project's background budget (384 in color, 192 in mixed).")
   }).strict(),
   sceneGraphicsAnalyze: external_exports.object({
     sceneId: identifier,
@@ -61922,8 +61942,490 @@ function registerSessionTools(server, context) {
   );
 }
 
-// src/authoring/dialogue-edits.js
+// src/assets/picture-reduce.js
+var import_pngjs9 = __toESM(require_png(), 1);
+import { mkdir as mkdir13, realpath as realpath23, rm as rm7 } from "node:fs/promises";
 import path60 from "node:path";
+
+// src/graphics/reduce.js
+var TILE_SIZE4 = 8;
+var TILE_PIXELS2 = TILE_SIZE4 * TILE_SIZE4;
+var PALETTE_COLORS = 4;
+var FIT_ROUNDS = 12;
+var SETTLE_ROUNDS = 4;
+function toLinear(channel) {
+  const value = channel / 255;
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+function toChannel(linear) {
+  const value = linear <= 31308e-7 ? linear * 12.92 : 1.055 * linear ** (1 / 2.4) - 0.055;
+  return Math.min(255, Math.max(0, Math.round(value * 255)));
+}
+function oklab(red, green, blue) {
+  const l = Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue);
+  const m = Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue);
+  const s = Math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+  ];
+}
+function linearFromOklab(lightness, a, b) {
+  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s
+  ];
+}
+var RAW = {
+  display: (red, green, blue) => [red, green, blue].map((channel) => Math.round(channel * 255 / 31)),
+  guess: (red, green, blue) => [red, green, blue].map((channel) => channel * 31 / 255)
+};
+var SHOWN = {
+  display: (red, green, blue) => chromaticDisplayColor(red << 3, green << 3, blue << 3),
+  guess: (red, green, blue) => [
+    (31 * red - 5 * green - blue) / 200,
+    (3 * red + 35 * green - 13 * blue) / 200,
+    (-9 * red - 5 * green + 39 * blue) / 200
+  ]
+};
+function gamutColor(gamut, lightness, a, b) {
+  const guess = gamut.guess(...linearFromOklab(lightness, a, b).map(toChannel));
+  let best;
+  for (let corner = 0; corner < 8; corner += 1) {
+    const raw2 = guess.map(
+      (channel, index) => Math.min(31, Math.max(0, corner >> index & 1 ? Math.ceil(channel) : Math.floor(channel)))
+    );
+    const rgb = gamut.display(...raw2);
+    const lab = oklab(toLinear(rgb[0]), toLinear(rgb[1]), toLinear(rgb[2]));
+    const error62 = (lab[0] - lightness) ** 2 + (lab[1] - a) ** 2 + (lab[2] - b) ** 2;
+    if (best === void 0 || error62 < best.error) {
+      best = { rgb, lab, key: rgb.join(","), error: error62 };
+    }
+  }
+  return best;
+}
+function coverCrop(sourceWidth, sourceHeight, width, height) {
+  const scale = Math.min(sourceWidth / width, sourceHeight / height);
+  const cropWidth = width * scale;
+  const cropHeight = height * scale;
+  return { x: (sourceWidth - cropWidth) / 2, y: (sourceHeight - cropHeight) / 2, width: cropWidth, height: cropHeight };
+}
+function coverage(start, size, count3) {
+  const spans = [];
+  for (let index = 0; index < count3; index += 1) {
+    const from = start + index * size / count3;
+    const to = start + (index + 1) * size / count3;
+    const cells = [];
+    for (let cell = Math.floor(from); cell < to; cell += 1) {
+      cells.push([cell, Math.min(to, cell + 1) - Math.max(from, cell)]);
+    }
+    spans.push(cells);
+  }
+  return spans;
+}
+function resample(image, crop, width, height) {
+  const linear = new Float32Array(image.width * image.height * 3);
+  for (let index = 0; index < image.width * image.height; index += 1) {
+    for (let channel = 0; channel < 3; channel += 1) {
+      linear[index * 3 + channel] = toLinear(image.data[index * 4 + channel]);
+    }
+  }
+  const columns = coverage(crop.x, crop.width, width);
+  const rows = coverage(crop.y, crop.height, height);
+  const pixels = new Float32Array(width * height * 3);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const sum = [0, 0, 0];
+      let weight = 0;
+      for (const [sourceY, rowWeight] of rows[y]) {
+        for (const [sourceX, columnWeight] of columns[x]) {
+          const share = rowWeight * columnWeight;
+          const offset = (Math.min(sourceY, image.height - 1) * image.width + Math.min(sourceX, image.width - 1)) * 3;
+          sum[0] += linear[offset] * share;
+          sum[1] += linear[offset + 1] * share;
+          sum[2] += linear[offset + 2] * share;
+          weight += share;
+        }
+      }
+      pixels.set(oklab(sum[0] / weight, sum[1] / weight, sum[2] / weight), (y * width + x) * 3);
+    }
+  }
+  return pixels;
+}
+function distance(pixels, offset, lab) {
+  const lightness = pixels[offset] - lab[0];
+  const a = pixels[offset + 1] - lab[1];
+  const b = pixels[offset + 2] - lab[2];
+  return lightness * lightness + a * a + b * b;
+}
+function nearest(pixels, offset, palette) {
+  let best = 0;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (let index = 0; index < palette.length; index += 1) {
+    const candidate = distance(pixels, offset, palette[index].lab);
+    if (candidate < bestDistance) {
+      bestDistance = candidate;
+      best = index;
+    }
+  }
+  return [best, bestDistance];
+}
+function tileOffsets(tile2, tilesWide, width) {
+  const left = tile2 % tilesWide * TILE_SIZE4;
+  const top = Math.floor(tile2 / tilesWide) * TILE_SIZE4;
+  const offsets = [];
+  for (let y = 0; y < TILE_SIZE4; y += 1) {
+    for (let x = 0; x < TILE_SIZE4; x += 1) {
+      offsets.push(((top + y) * width + left + x) * 3);
+    }
+  }
+  return offsets;
+}
+function tileError(pixels, offsets, palette) {
+  let error62 = 0;
+  for (const offset of offsets) {
+    error62 += nearest(pixels, offset, palette)[1];
+  }
+  return error62;
+}
+function fitPalette(gamut, pixels, offsets, seed) {
+  let palette = seed;
+  if (palette === void 0) {
+    const mean = [0, 0, 0];
+    for (const offset of offsets) {
+      mean[0] += pixels[offset] / offsets.length;
+      mean[1] += pixels[offset + 1] / offsets.length;
+      mean[2] += pixels[offset + 2] / offsets.length;
+    }
+    palette = [gamutColor(gamut, ...mean)];
+    while (palette.length < PALETTE_COLORS) {
+      let worst = offsets[0];
+      let worstDistance = -1;
+      for (const offset of offsets) {
+        const candidate = nearest(pixels, offset, palette)[1];
+        if (candidate > worstDistance) {
+          worstDistance = candidate;
+          worst = offset;
+        }
+      }
+      palette.push(gamutColor(gamut, pixels[worst], pixels[worst + 1], pixels[worst + 2]));
+    }
+  }
+  for (let round = 0; round < FIT_ROUNDS; round += 1) {
+    const sums = palette.map(() => [0, 0, 0, 0]);
+    for (const offset of offsets) {
+      const sum = sums[nearest(pixels, offset, palette)[0]];
+      sum[0] += pixels[offset];
+      sum[1] += pixels[offset + 1];
+      sum[2] += pixels[offset + 2];
+      sum[3] += 1;
+    }
+    palette = palette.map((color, index) => {
+      const sum = sums[index];
+      return sum[3] === 0 ? color : gamutColor(gamut, sum[0] / sum[3], sum[1] / sum[3], sum[2] / sum[3]);
+    });
+  }
+  return palette;
+}
+function bestPalette(pixels, offsets, palettes, allowed) {
+  const errors = palettes.map(
+    (palette, index) => allowed === void 0 || allowed.has(index) ? tileError(pixels, offsets, palette) : Number.POSITIVE_INFINITY
+  );
+  const best = errors.indexOf(Math.min(...errors));
+  return [best, errors[best]];
+}
+function refit(gamut, pixels, tiles, palettes, assigned) {
+  return palettes.map((palette, index) => {
+    const offsets = tiles.filter((_, tile2) => assigned[tile2] === index).flat();
+    return offsets.length === 0 ? palette : fitPalette(gamut, pixels, offsets, palette);
+  });
+}
+function fitPalettes(gamut, pixels, tiles, count3) {
+  let palettes = [fitPalette(gamut, pixels, tiles.flat())];
+  for (; ; ) {
+    let assigned;
+    let worstTile;
+    for (let round = 0; round <= FIT_ROUNDS; round += 1) {
+      const before = assigned;
+      const choices = tiles.map((offsets) => bestPalette(pixels, offsets, palettes));
+      assigned = choices.map(([palette]) => palette);
+      worstTile = choices.reduce((worst, [, error62], tile2) => error62 > choices[worst][1] ? tile2 : worst, 0);
+      if (before?.every((palette, tile2) => palette === assigned[tile2])) {
+        break;
+      }
+      palettes = refit(gamut, pixels, tiles, palettes, assigned);
+    }
+    if (palettes.length === count3) {
+      return palettes;
+    }
+    palettes.push(fitPalette(gamut, pixels, tiles[worstTile]));
+  }
+}
+function colorKeys(colors) {
+  return new Set(colors.map((color) => color.key));
+}
+function drawTile(pixels, offsets, palette, whole) {
+  const picks = offsets.map((offset) => nearest(pixels, offset, palette));
+  const colors = picks.map(([index]) => palette[index]);
+  let error62 = picks.reduce((total, [, miss]) => total + miss, 0);
+  if (whole) {
+    const shown = /* @__PURE__ */ new Map();
+    for (const color of colors) {
+      shown.set(color.key, (shown.get(color.key) ?? 0) + 1);
+    }
+    for (const color of palette) {
+      if (shown.has(color.key)) {
+        continue;
+      }
+      let pixel2;
+      let cost = Number.POSITIVE_INFINITY;
+      offsets.forEach((offset, index) => {
+        const candidate = distance(pixels, offset, color.lab) - picks[index][1];
+        if (shown.get(colors[index].key) > 1 && candidate < cost) {
+          pixel2 = index;
+          cost = candidate;
+        }
+      });
+      shown.set(colors[pixel2].key, shown.get(colors[pixel2].key) - 1);
+      shown.set(color.key, 1);
+      colors[pixel2] = color;
+      error62 += cost;
+    }
+  }
+  return { colors, error: error62 };
+}
+function drawTiles(pixels, tiles, palettes) {
+  const open34 = /* @__PURE__ */ new Set();
+  const waited = palettes.map(() => 0);
+  return tiles.map((offsets) => {
+    const [wanted, wantedError] = bestPalette(pixels, offsets, palettes);
+    if (open34.has(wanted)) {
+      return { palette: wanted, colors: drawTile(pixels, offsets, palettes[wanted]).colors };
+    }
+    const whole = drawTile(pixels, offsets, palettes[wanted], true);
+    const [other, otherError] = bestPalette(pixels, offsets, palettes, open34);
+    if (whole.error <= waited[wanted] + otherError) {
+      open34.add(wanted);
+      return { palette: wanted, colors: whole.colors, opens: true };
+    }
+    waited[wanted] += otherError - wantedError;
+    return { palette: other, colors: drawTile(pixels, offsets, palettes[other]).colors };
+  });
+}
+function studioPalettes(tileColors) {
+  const groups = Array.from(new Map(tileColors.map((keys) => [Array.from(keys).sort().join("|"), keys])).values());
+  for (let index = 0; index < groups.length; index += 1) {
+    for (let other = index + 1; other < groups.length; other += 1) {
+      const joined = /* @__PURE__ */ new Set([...groups[index], ...groups[other]]);
+      if (joined.size <= PALETTE_COLORS) {
+        groups[index] = joined;
+        groups.splice(other, 1);
+        other = index;
+      }
+    }
+  }
+  return groups.length;
+}
+function mergeTiles(cells, limit) {
+  const distinct = /* @__PURE__ */ new Map();
+  for (const cell of cells) {
+    const key = `${cell.palette} ${cell.colors.map((color) => color.key).join(" ")}`;
+    const tile2 = distinct.get(key) ?? { palette: cell.palette, colors: cell.colors, cells: [] };
+    tile2.cells.push(cell);
+    tile2.kept ||= cell.opens;
+    distinct.set(key, tile2);
+  }
+  const tiles = Array.from(distinct.values());
+  const between = (left, right) => {
+    let total = 0;
+    for (let pixel2 = 0; pixel2 < TILE_PIXELS2; pixel2 += 1) {
+      const from = left.colors[pixel2].lab;
+      const to = right.colors[pixel2].lab;
+      total += (from[0] - to[0]) ** 2 + (from[1] - to[1]) ** 2 + (from[2] - to[2]) ** 2;
+    }
+    return total;
+  };
+  const closest = (tile2) => {
+    tile2.cost = Number.POSITIVE_INFINITY;
+    for (const other of tiles) {
+      if (other === tile2 || other.merged || other.palette !== tile2.palette) {
+        continue;
+      }
+      const cost = between(tile2, other) * tile2.cells.length;
+      if (cost < tile2.cost) {
+        tile2.cost = cost;
+        tile2.nearest = other;
+      }
+    }
+  };
+  const loose = tiles.filter((tile2) => !tile2.kept);
+  loose.forEach(closest);
+  let remaining = tiles.length;
+  while (remaining > limit) {
+    const cheapest = loose.reduce(
+      (best, tile2) => !tile2.merged && !(best?.cost <= tile2.cost) ? tile2 : best,
+      void 0
+    );
+    const into = cheapest.nearest;
+    cheapest.merged = true;
+    for (const cell of cheapest.cells) {
+      cell.colors = into.colors;
+    }
+    into.cells.push(...cheapest.cells);
+    remaining -= 1;
+    for (const tile2 of loose) {
+      if (!tile2.merged && (tile2.nearest === cheapest || tile2 === into)) {
+        closest(tile2);
+      }
+    }
+  }
+  return tiles.length - remaining;
+}
+function reducePicture(image, { width, height, palettes: paletteLimit, maxTiles, shown }) {
+  const gamut = shown ? SHOWN : RAW;
+  const crop = coverCrop(image.width, image.height, width, height);
+  const pixels = resample(image, crop, width, height);
+  const tilesWide = width / TILE_SIZE4;
+  const tiles = Array.from(
+    { length: tilesWide * (height / TILE_SIZE4) },
+    (_, tile2) => tileOffsets(tile2, tilesWide, width)
+  );
+  let palettes = fitPalettes(gamut, pixels, tiles, paletteLimit);
+  let drawn = drawTiles(pixels, tiles, palettes);
+  for (let round = 0; round < SETTLE_ROUNDS; round += 1) {
+    palettes = refit(
+      gamut,
+      pixels,
+      tiles,
+      palettes,
+      drawn.map((tile2) => tile2.palette)
+    );
+    drawn = drawTiles(pixels, tiles, palettes);
+  }
+  const cells = drawn.map((tile2, index) => ({ ...tile2, offsets: tiles[index] }));
+  const mergedTiles = mergeTiles(cells, maxTiles);
+  const data = Buffer.alloc(width * height * 4, 255);
+  for (const cell of cells) {
+    cell.offsets.forEach((offset, pixel2) => {
+      data.set(cell.colors[pixel2].rgb, offset / 3 * 4);
+    });
+  }
+  return {
+    image: { width, height, data },
+    crop: {
+      x: Math.round(crop.x),
+      y: Math.round(crop.y),
+      width: Math.round(crop.width),
+      height: Math.round(crop.height)
+    },
+    palettes: studioPalettes(cells.map((cell) => colorKeys(cell.colors))),
+    mergedTiles
+  };
+}
+
+// src/assets/picture-reduce.js
+var MAX_REDUCED_PIXELS = 512 * 256;
+var DEFAULT_PALETTES = 7;
+var TILE_LIMITS = { mixed: 192, color: 384 };
+var KEPT_FOLDERS = ["assets", "project", "build"];
+function reduceError(code, message2) {
+  throw new GameStudioProjectError(code, message2);
+}
+async function loadSource(projectRoot, input2) {
+  if (input2.sourcePath === void 0 === (input2.sourcePng === void 0)) {
+    reduceError("INVALID_INPUT", "Give the picture as sourcePath or as sourcePng, one of them.");
+  }
+  if (input2.sourcePath !== void 0) {
+    return loadPng(projectRoot, input2.sourcePath);
+  }
+  const content = Buffer.from(input2.sourcePng, "base64");
+  return { content, image: decodePng(content, "sourcePng") };
+}
+async function writeNew(files) {
+  const created = [];
+  try {
+    for (const [filename2, content] of files) {
+      await exclusiveWrite(filename2, content, created);
+    }
+  } catch (error62) {
+    await Promise.allSettled(created.map((filename2) => rm7(filename2, { force: true })));
+    throw error62;
+  }
+}
+async function reducePictureFile(projectRoot, input2, access4) {
+  const settings = (await paletteProject(projectRoot, access4)).settings;
+  const colorMode = projectColorMode(settings);
+  const tileLimit = TILE_LIMITS[colorMode];
+  if (tileLimit === void 0) {
+    reduceError(
+      "REDUCE_NEEDS_COLOR",
+      "A monochrome project has no automatic palettes: draw its art in the four shades."
+    );
+  }
+  const width = input2.width ?? 160;
+  const height = input2.height ?? 144;
+  const palettes = input2.palettes ?? DEFAULT_PALETTES;
+  const maxTiles = input2.maxTiles ?? tileLimit;
+  if (width % 8 !== 0 || height % 8 !== 0) {
+    reduceError("INVALID_REDUCE_SIZE", "width and height must be multiples of 8.");
+  }
+  if (width * height > MAX_REDUCED_PIXELS) {
+    reduceError("INVALID_REDUCE_SIZE", `width \xD7 height may be at most ${MAX_REDUCED_PIXELS} pixels.`);
+  }
+  if (maxTiles > tileLimit) {
+    reduceError("INVALID_REDUCE_SIZE", `A ${colorMode} project's background holds at most ${tileLimit} tiles.`);
+  }
+  if (path60.extname(input2.outputPath).toLowerCase() !== ".png") {
+    reduceError("INVALID_REDUCE_PATH", "outputPath must use the .png extension.");
+  }
+  const source = await loadSource(projectRoot, input2);
+  const outputPath = await resolveProjectPath(projectRoot, input2.outputPath, { allowRoot: false });
+  const folder = path60.relative(await realpath23(projectRoot), outputPath).split(path60.sep)[0];
+  if (KEPT_FOLDERS.includes(folder.toLowerCase())) {
+    reduceError(
+      "INVALID_REDUCE_PATH",
+      `outputPath must be outside ${folder}/: write the picture under art/ and bring it in with asset_import.`
+    );
+  }
+  const reduced = reducePicture(source.image, {
+    width,
+    height,
+    palettes,
+    maxTiles,
+    shown: settings.colorCorrection !== "none"
+  });
+  await mkdir13(path60.dirname(outputPath), { recursive: true });
+  const confirmedOutput = await resolveProjectPath(projectRoot, outputPath, { allowRoot: false });
+  const keptSource = confirmedOutput.replace(/\.png$/i, ".source.png");
+  const png = new import_pngjs9.PNG({ width, height });
+  png.data = reduced.image.data;
+  await writeNew([
+    ...source.content === void 0 ? [] : [[keptSource, source.content]],
+    [confirmedOutput, import_pngjs9.PNG.sync.write(png)]
+  ]);
+  return {
+    outputPath: confirmedOutput,
+    width,
+    height,
+    source: {
+      path: source.assetPath ?? path60.relative(await realpath23(projectRoot), keptSource).split(path60.sep).join("/"),
+      width: source.image.width,
+      height: source.image.height,
+      crop: reduced.crop
+    },
+    palettes: reduced.palettes,
+    mergedTiles: reduced.mergedTiles,
+    analysis: importAnalysis(reduced.image, input2.outputPath, "background", { colorMode })
+  };
+}
+
+// src/authoring/dialogue-edits.js
+import path61 from "node:path";
 import { createHash as createHash27 } from "node:crypto";
 function findTextEvent(events, eventId) {
   for (const value of events) {
@@ -62001,7 +62503,7 @@ async function updateDialogue(projectPath, input2, indexedAccess) {
       `No trigger with id ${input2.triggerId} exists in scene ${scene.id}`
     );
   const selected = actor ?? trigger ?? scene;
-  const target = path60.join(inventory.projectRoot, selected.resourcePath);
+  const target = path61.join(inventory.projectRoot, selected.resourcePath);
   return withProjectResourceWriteLock(inventory.projectRoot, target, async () => {
     const loaded = await readProjectJsonWithRevision(inventory.projectRoot, target);
     const stale = () => {
@@ -62342,16 +62844,26 @@ function registerEditingTools(server, context) {
     },
     async ({ assetPath, ...options }) => safely(() => runRead((project) => analyzeGraphics(project.projectRoot, assetPath, options)))
   );
+  server.registerTool(
+    "graphics_reduce",
+    {
+      title: "Fit a picture to the Game Boy Color",
+      description: "Redraw a picture (a painting, a photo, a large drawing) as a new PNG that imports as a background with automatic palettes: cropped to the target's shape and scaled, every 8 x 8 tile in at most four colors, palettes as GB Studio groups them, and the tile budget met by redrawing the tiles cheapest to lose as their nearest neighbors. Nothing is written over. Returns the import's analysis of the result. The same picture always gives the same result. Not for sprites, and not for a monochrome project.",
+      inputSchema: graphicsSchemas.graphicsReduce,
+      annotations: updateExisting
+    },
+    async (input2) => safely(() => runMutation((project, access4) => reducePictureFile(project.projectRoot, input2, access4)))
+  );
 }
 
 // src/build/build.js
-import { lstat as lstat24, mkdir as mkdir15, mkdtemp as mkdtemp4, realpath as realpath26, rename as rename7, rm as rm9, stat as stat6 } from "node:fs/promises";
-import path64 from "node:path";
+import { lstat as lstat24, mkdir as mkdir16, mkdtemp as mkdtemp4, realpath as realpath27, rename as rename7, rm as rm10, stat as stat6 } from "node:fs/promises";
+import path65 from "node:path";
 import { detectDependencies, probeDependencies } from "../scripts/dependency-doctor.mjs";
 
 // src/build/build-debug-artifacts.js
-import path61 from "node:path";
-import { lstat as lstat21, realpath as realpath23, readFile as readFile15, mkdir as mkdir13, readdir as readdir12, mkdtemp as mkdtemp3, writeFile as writeFile2, rename as rename5, rm as rm7 } from "node:fs/promises";
+import path62 from "node:path";
+import { lstat as lstat21, realpath as realpath24, readFile as readFile15, mkdir as mkdir14, readdir as readdir12, mkdtemp as mkdtemp3, writeFile as writeFile2, rename as rename5, rm as rm8 } from "node:fs/promises";
 import { createHash as createHash29 } from "node:crypto";
 
 // src/debug/debug-symbols.js
@@ -62682,7 +63194,7 @@ function decodeCurrentScene(manifest, bytes2) {
 
 // src/build/build-debug-artifacts.js
 async function secureInternalBuildFile(directory, filename2) {
-  const candidate = path61.join(directory, filename2);
+  const candidate = path62.join(directory, filename2);
   let metadata2;
   try {
     metadata2 = await lstat21(candidate);
@@ -62692,7 +63204,7 @@ async function secureInternalBuildFile(directory, filename2) {
     }
     throw error62;
   }
-  if (metadata2.isSymbolicLink() || !metadata2.isFile() || !samePlatformPath(await realpath23(candidate), candidate)) {
+  if (metadata2.isSymbolicLink() || !metadata2.isFile() || !samePlatformPath(await realpath24(candidate), candidate)) {
     throw new Error(`Same-build debug artifact must be a real internal file: ${filename2}`);
   }
   return readFile15(candidate);
@@ -62700,12 +63212,12 @@ async function secureInternalBuildFile(directory, filename2) {
 async function secureDebugArtifactDirectory(root, outputPath) {
   const directory = await resolveOutputWithinRoot(root, `${outputPath}.debug`);
   try {
-    await mkdir13(directory, { mode: 448 });
+    await mkdir14(directory, { mode: 448 });
   } catch (error62) {
     if (!(error62 instanceof Error) || !("code" in error62) || error62.code !== "EEXIST") throw error62;
   }
   const metadata2 = await lstat21(directory);
-  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePlatformPath(await realpath23(directory), directory)) {
+  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePlatformPath(await realpath24(directory), directory)) {
     throw new Error(`Debug artifact directory must be a real project-local directory: ${directory}`);
   }
   return directory;
@@ -62725,7 +63237,7 @@ async function sameBuildLiveStateLayout(buildRoot) {
     for (const [file3, sha2562] of Object.entries(LIVE_STATE_ENGINE_SHA256)) {
       if (file3.startsWith("src/states/")) {
         try {
-          await lstat21(path61.join(buildRoot, file3));
+          await lstat21(path62.join(buildRoot, file3));
         } catch (error62) {
           if (error62 instanceof Error && "code" in error62 && error62.code === "ENOENT") continue;
           throw error62;
@@ -62740,7 +63252,7 @@ async function sameBuildLiveStateLayout(buildRoot) {
   }
 }
 async function captureSameBuildDebugArtifacts(root, temporaryDirectory, outputPath, builtRom = outputPath) {
-  const directory = path61.join(temporaryDirectory, "_gbsbuild", "build", "rom");
+  const directory = path62.join(temporaryDirectory, "_gbsbuild", "build", "rom");
   let metadata2;
   try {
     metadata2 = await lstat21(directory);
@@ -62750,7 +63262,7 @@ async function captureSameBuildDebugArtifacts(root, temporaryDirectory, outputPa
     }
     throw error62;
   }
-  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePlatformPath(await realpath23(directory), directory)) {
+  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePlatformPath(await realpath24(directory), directory)) {
     throw new Error("Official game compiler internal ROM directory must be a real isolated directory");
   }
   const candidates = (await readdir12(directory, { withFileTypes: true })).filter(
@@ -62760,7 +63272,7 @@ async function captureSameBuildDebugArtifacts(root, temporaryDirectory, outputPa
     throw new Error("Official game compiler debug capture requires exactly one regular same-build internal ROM");
   }
   const internalRomFilename = candidates[0].name;
-  const stem = path61.basename(internalRomFilename, path61.extname(internalRomFilename));
+  const stem = path62.basename(internalRomFilename, path62.extname(internalRomFilename));
   const [internalRom, finalRom, noi, globals] = await Promise.all([
     secureInternalBuildFile(directory, internalRomFilename),
     readFile15(builtRom),
@@ -62774,26 +63286,26 @@ async function captureSameBuildDebugArtifacts(root, temporaryDirectory, outputPa
   parseNoiDefinitions(noi.toString("utf8"));
   parseGlobalsDefinitions(globals.toString("utf8"));
   const artifactDirectory = await secureDebugArtifactDirectory(root, outputPath);
-  const noiPath = path61.join(artifactDirectory, "symbols.noi");
-  const globalsPath = path61.join(artifactDirectory, "globals.i");
+  const noiPath = path62.join(artifactDirectory, "symbols.noi");
+  const globalsPath = path62.join(artifactDirectory, "globals.i");
   await Promise.all([assertSafeDebugArtifactDestination(noiPath), assertSafeDebugArtifactDestination(globalsPath)]);
-  const stagingDirectory = await mkdtemp3(path61.join(artifactDirectory, ".capture-"));
+  const stagingDirectory = await mkdtemp3(path62.join(artifactDirectory, ".capture-"));
   try {
-    const stagedNoi = path61.join(stagingDirectory, "symbols.noi");
-    const stagedGlobals = path61.join(stagingDirectory, "globals.i");
+    const stagedNoi = path62.join(stagingDirectory, "symbols.noi");
+    const stagedGlobals = path62.join(stagingDirectory, "globals.i");
     await Promise.all([
       writeFile2(stagedNoi, noi, { flag: "wx", mode: 384 }),
       writeFile2(stagedGlobals, globals, { flag: "wx", mode: 384 })
     ]);
     await Promise.all([rename5(stagedNoi, noiPath), rename5(stagedGlobals, globalsPath)]);
   } finally {
-    await rm7(stagingDirectory, { recursive: true, force: true });
+    await rm8(stagingDirectory, { recursive: true, force: true });
   }
   let sourceDebugAbi;
   let sourceDebugUnavailableReason;
   let liveStateLayout;
   try {
-    const include = path61.join(temporaryDirectory, "_gbsbuild", "include");
+    const include = path62.join(temporaryDirectory, "_gbsbuild", "include");
     const [bankdata, dataManager, vm] = await Promise.all([
       secureInternalBuildFile(include, "bankdata.h"),
       secureInternalBuildFile(include, "data_manager.h"),
@@ -62802,7 +63314,7 @@ async function captureSameBuildDebugArtifacts(root, temporaryDirectory, outputPa
     sourceDebugAbi = verifyBuildDebugAbi({ bankdata, dataManager, vm });
     if (!sourceDebugAbi)
       sourceDebugUnavailableReason = "The same-build engine headers do not match a supported scene-pointer and global-variable layout.";
-    else liveStateLayout = await sameBuildLiveStateLayout(path61.join(temporaryDirectory, "_gbsbuild"));
+    else liveStateLayout = await sameBuildLiveStateLayout(path62.join(temporaryDirectory, "_gbsbuild"));
   } catch {
     sourceDebugUnavailableReason = "The official build did not preserve the engine headers needed to authenticate source-debug memory layouts.";
   }
@@ -62819,10 +63331,10 @@ async function captureSameBuildDebugArtifacts(root, temporaryDirectory, outputPa
 }
 
 // src/build/build-diagnostics.js
-import path62 from "node:path";
-import { mkdir as mkdir14, lstat as lstat22, realpath as realpath24, writeFile as writeFile3, rename as rename6, rm as rm8 } from "node:fs/promises";
+import path63 from "node:path";
+import { mkdir as mkdir15, lstat as lstat22, realpath as realpath25, writeFile as writeFile3, rename as rename6, rm as rm9 } from "node:fs/promises";
 var SUCCESS_STDOUT_TAIL_LINES = 20;
-var BUILD_LOG_DIRECTORY = path62.join("build", "logs");
+var BUILD_LOG_DIRECTORY = path63.join("build", "logs");
 function readCommandFailure(error62) {
   if (!(error62 instanceof Error)) {
     return { exitCode: null, stdout: "", stderr: String(error62), compilerStderr: "" };
@@ -62893,18 +63405,18 @@ async function writeBuildLog(root, outputPath, { command, args, exitCode, stdout
   let staged;
   try {
     const directory = await resolveOutputWithinRoot(root, BUILD_LOG_DIRECTORY);
-    await mkdir14(directory, { recursive: true });
+    await mkdir15(directory, { recursive: true });
     const metadata2 = await lstat22(directory);
-    if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePlatformPath(await realpath24(directory), directory)) {
+    if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePlatformPath(await realpath25(directory), directory)) {
       throw new Error(`the log folder must be a real project-local directory: ${directory}`);
     }
-    logPath = path62.join(directory, `${path62.basename(outputPath)}.log`);
+    logPath = path63.join(directory, `${path63.basename(outputPath)}.log`);
     staged = `${logPath}.${process.pid}-${Date.now()}.tmp`;
     await writeFile3(staged, text, { flag: "wx", mode: 420 });
     await rename6(staged, logPath);
     return { logPath };
   } catch (error62) {
-    if (staged) await rm8(staged, { force: true }).catch(() => {
+    if (staged) await rm9(staged, { force: true }).catch(() => {
     });
     return {
       logError: `The build log could not be written${logPath ? ` to ${logPath}` : ""}: ${error62 instanceof Error ? error62.message : String(error62)}`
@@ -63073,8 +63585,8 @@ ${input2.stdout}`.split(/\r?\n/)) {
 import { promisify as promisify2 } from "node:util";
 import { execFile as execFile2, spawn } from "node:child_process";
 import { setTimeout as delay2 } from "node:timers/promises";
-import { realpath as realpath25, lstat as lstat23 } from "node:fs/promises";
-import path63 from "node:path";
+import { realpath as realpath26, lstat as lstat23 } from "node:fs/promises";
+import path64 from "node:path";
 var execFileAsync2 = promisify2(execFile2);
 function processRunning(child) {
   return child.pid !== void 0 && child.exitCode === null && child.signalCode === null;
@@ -63136,10 +63648,10 @@ async function terminateBuildCommand(child, environment) {
   try {
     const systemRoot = readPlatformEnvironmentVariable(environment, "SystemRoot", "win32");
     if (!systemRoot) throw new Error("No trusted Windows SystemRoot is available");
-    const canonicalRoot = await realpath25(systemRoot);
-    const taskkill = path63.join(canonicalRoot, "System32", "taskkill.exe");
+    const canonicalRoot = await realpath26(systemRoot);
+    const taskkill = path64.join(canonicalRoot, "System32", "taskkill.exe");
     const metadata2 = await lstat23(taskkill);
-    if (!metadata2.isFile() || metadata2.isSymbolicLink() || !samePlatformPath(taskkill, await realpath25(taskkill))) {
+    if (!metadata2.isFile() || metadata2.isSymbolicLink() || !samePlatformPath(taskkill, await realpath26(taskkill))) {
       throw new Error("The Windows process-tree terminator is not a real system executable");
     }
     await execFileAsync2(taskkill, ["/PID", String(pid), "/T", "/F"], {
@@ -63346,8 +63858,8 @@ async function runBuildCommand(command, args, options) {
 var MAX_TIMEOUT_MS = 6e5;
 var DEFAULT_TIMEOUT_MS = 12e4;
 async function resolveProjectBuildInput(projectRoot, projectPath) {
-  const project = await resolveExistingWithinRoot(await realpath26(path64.resolve(projectRoot)), projectPath);
-  if (path64.extname(project).toLowerCase() !== ".gbsproj") {
+  const project = await resolveExistingWithinRoot(await realpath27(path65.resolve(projectRoot)), projectPath);
+  if (path65.extname(project).toLowerCase() !== ".gbsproj") {
     throw new Error("Input must be a .gbsproj file.");
   }
   return project;
@@ -63359,13 +63871,13 @@ function isolatedCompilerEnvironment(temporaryDirectory) {
 }
 async function doctor(projectRoot, options = {}) {
   options.signal?.throwIfAborted();
-  const root = await realpath26(path64.resolve(projectRoot));
+  const root = await realpath27(path65.resolve(projectRoot));
   const report = Object.assign(await detectDependencies(options), { projectRoot: root });
   options.signal?.throwIfAborted();
   return options.probes?.length ? probeDependencies(report, { probes: options.probes, signal: options.signal }) : report;
 }
 async function buildRom(options) {
-  const root = await realpath26(path64.resolve(options.projectRoot));
+  const root = await realpath27(path65.resolve(options.projectRoot));
   if (options.projectPath && options.sourcePath) {
     throw new Error("Provide either projectPath or sourcePath, not both.");
   }
@@ -63388,16 +63900,16 @@ async function buildRom(options) {
   }
   const source = await resolveExistingWithinRoot(root, options.projectPath ?? options.sourcePath);
   const expectedInputExtension = options.projectPath ? ".gbsproj" : ".c";
-  if (path64.extname(source).toLowerCase() !== expectedInputExtension) {
+  if (path65.extname(source).toLowerCase() !== expectedInputExtension) {
     throw new Error(`Input must be a ${expectedInputExtension} file.`);
   }
   if (!(await stat6(source)).isFile()) {
     throw new Error(`Input is not a regular file: ${source}`);
   }
   const defaultExtension = colorMode === "dmg" ? ".gb" : ".gbc";
-  const defaultOutput = path64.join("build", `${path64.basename(source, expectedInputExtension)}${defaultExtension}`);
+  const defaultOutput = path65.join("build", `${path65.basename(source, expectedInputExtension)}${defaultExtension}`);
   const outputPath = await resolveOutputWithinRoot(root, options.outputPath ?? defaultOutput);
-  if (![".gb", ".gbc"].includes(path64.extname(outputPath).toLowerCase())) {
+  if (![".gb", ".gbc"].includes(path65.extname(outputPath).toLowerCase())) {
     throw new Error("ROM output must have a .gb or .gbc extension.");
   }
   if (samePlatformPath(source, outputPath)) {
@@ -63431,7 +63943,7 @@ async function buildRom(options) {
     romArguments = (rom) => [...colorFlags, "-o", rom, source];
     builder = "gbdk";
   }
-  await mkdir15(path64.dirname(outputPath), { recursive: true });
+  await mkdir16(path65.dirname(outputPath), { recursive: true });
   await resolveOutputWithinRoot(root, outputPath);
   try {
     const existing = await lstat24(outputPath);
@@ -63457,8 +63969,8 @@ async function buildRom(options) {
   const debugOptional = () => options.debugArtifactsOptional === true && options.signal?.aborted !== true;
   let stagingDirectory;
   try {
-    stagingDirectory = await mkdtemp4(path64.join(path64.dirname(outputPath), ".rom-build-"));
-    const builtRom = path64.join(stagingDirectory, path64.basename(outputPath));
+    stagingDirectory = await mkdtemp4(path65.join(path65.dirname(outputPath), ".rom-build-"));
+    const builtRom = path65.join(stagingDirectory, path65.basename(outputPath));
     const args = romArguments(builtRom);
     try {
       if (options.captureDebugArtifacts) {
@@ -63556,7 +64068,7 @@ async function buildRom(options) {
       rom = null;
     } else {
       await rename7(builtRom, outputPath);
-      rom = { ...rom, path: await realpath26(outputPath) };
+      rom = { ...rom, path: await realpath27(outputPath) };
     }
     const log = await writeBuildLog(root, outputPath, { command, args, exitCode, stdout, stderr });
     const result = {
@@ -63597,7 +64109,7 @@ async function buildRom(options) {
     buildFailed = true;
     throw error62;
   } finally {
-    if (stagingDirectory) await rm9(stagingDirectory, { recursive: true, force: true }).catch(() => {
+    if (stagingDirectory) await rm10(stagingDirectory, { recursive: true, force: true }).catch(() => {
     });
     if (temporaryDirectory) {
       try {
@@ -63614,12 +64126,12 @@ async function buildRom(options) {
 
 // src/build/web-build.js
 import { createHash as createHash32, createHmac as createHmac2, timingSafeEqual as timingSafeEqual3 } from "node:crypto";
-import { mkdir as mkdir17, mkdtemp as mkdtemp6, realpath as realpath31, rename as rename8, rm as rm11, stat as stat9, writeFile as writeFile4 } from "node:fs/promises";
-import path70 from "node:path";
+import { mkdir as mkdir18, mkdtemp as mkdtemp6, realpath as realpath32, rename as rename8, rm as rm12, stat as stat9, writeFile as writeFile4 } from "node:fs/promises";
+import path71 from "node:path";
 
 // src/build/gb-studio-settings.js
 import { lstat as lstat25, readdir as readdir13, readFile as readFile16 } from "node:fs/promises";
-import path65 from "node:path";
+import path66 from "node:path";
 var RESOURCE_TOPS = ["project", "assets", "plugins"];
 async function entries(directory) {
   return readdir13(directory, { withFileTypes: true }).catch((error62) => {
@@ -63635,7 +64147,7 @@ async function readResource(file3) {
 async function* settingsResources(directory) {
   for (const entry of await entries(directory)) {
     if (entry.name.startsWith(".")) continue;
-    const child = path65.join(directory, entry.name);
+    const child = path66.join(directory, entry.name);
     if (entry.isDirectory()) yield* settingsResources(child);
     else if (entry.name.endsWith(".gbsres")) {
       const resource = await readResource(child);
@@ -63645,14 +64157,14 @@ async function* settingsResources(directory) {
 }
 
 // src/build/web-build-paths.js
-import path66 from "node:path";
-import { lstat as lstat26, realpath as realpath27, stat as stat7 } from "node:fs/promises";
+import path67 from "node:path";
+import { lstat as lstat26, realpath as realpath28, stat as stat7 } from "node:fs/promises";
 function isInside2(root, candidate, platform = process.platform) {
   return isPathWithinRoot(root, candidate, platform);
 }
 function samePath2(left, right, platform = process.platform) {
   if (platform === "win32") {
-    return path66.win32.normalize(left).toLowerCase() === path66.win32.normalize(right).toLowerCase();
+    return path67.win32.normalize(left).toLowerCase() === path67.win32.normalize(right).toLowerCase();
   }
   return left === right;
 }
@@ -63671,13 +64183,13 @@ async function exists4(candidate) {
 }
 async function resolveExistingFile(root, input2, runtime) {
   assertSafePlatformPath(input2, runtime.platform);
-  const candidate = path66.resolve(root, input2);
+  const candidate = path67.resolve(root, input2);
   if (!isInside2(root, candidate, runtime.platform)) throw new Error(`Project input escapes the project root: ${input2}`);
   const metadata2 = await lstat26(candidate);
   if (metadata2.isSymbolicLink() || !metadata2.isFile()) {
     throw new Error(`Project input must be a real regular file: ${input2}`);
   }
-  const canonical2 = await realpath27(candidate);
+  const canonical2 = await realpath28(candidate);
   if (!samePath2(canonical2, candidate, runtime.platform) || !isInside2(root, canonical2, runtime.platform)) {
     throw new Error(`Project input resolves through a symbolic link or outside the project root: ${input2}`);
   }
@@ -63687,14 +64199,14 @@ async function resolveExistingAncestor(root, candidate, runtime) {
   let ancestor = candidate;
   while (true) {
     try {
-      const canonical2 = await realpath27(ancestor);
+      const canonical2 = await realpath28(ancestor);
       if (!samePath2(canonical2, ancestor, runtime.platform) || !isInside2(root, canonical2, runtime.platform)) {
         throw new Error(`Web output resolves through a symbolic link or outside the project root: ${candidate}`);
       }
       return;
     } catch (error62) {
       if (!isSystemError(error62, "ENOENT")) throw error62;
-      const parent = path66.dirname(ancestor);
+      const parent = path67.dirname(ancestor);
       if (samePath2(parent, ancestor, runtime.platform) || !isInside2(root, parent, runtime.platform)) {
         throw new Error(`Web output escapes the project root: ${candidate}`);
       }
@@ -63707,8 +64219,8 @@ async function resolveOutput(root, input2, runtime) {
     throw new Error("Web output must name a non-empty project-relative build directory.");
   }
   assertSafePlatformPath(input2, runtime.platform);
-  const output2 = path66.resolve(root, input2);
-  const buildRoot = path66.join(root, "build");
+  const output2 = path67.resolve(root, input2);
+  const buildRoot = path67.join(root, "build");
   if (samePath2(output2, buildRoot, runtime.platform) || !isInside2(buildRoot, output2, runtime.platform)) {
     throw new Error("Web output must be a directory inside the selected project's build directory.");
   }
@@ -63725,19 +64237,19 @@ function cliCandidates(root, runtime) {
   return runtimeExecutablePaths(root, runtime.platform).cliCandidates;
 }
 async function canonicalToolchainRoot(candidate) {
-  const root = await realpath27(path66.resolve(candidate));
+  const root = await realpath28(path67.resolve(candidate));
   if (!(await stat7(root)).isDirectory()) {
     throw new Error("The selected game toolchain root must name an existing directory.");
   }
-  const local = path66.join(root, ".local");
+  const local = path67.join(root, ".local");
   if (await exists4(local)) {
     const metadata2 = await lstat26(local);
     if (metadata2.isSymbolicLink()) {
-      const canonical2 = await realpath27(local);
-      if (path66.basename(canonical2) !== ".local" || !(await stat7(canonical2)).isDirectory()) {
+      const canonical2 = await realpath28(local);
+      if (path67.basename(canonical2) !== ".local" || !(await stat7(canonical2)).isDirectory()) {
         throw new Error("A linked game toolchain must resolve to an actual .local directory.");
       }
-      return path66.dirname(canonical2);
+      return path67.dirname(canonical2);
     }
   }
   return root;
@@ -63750,11 +64262,11 @@ async function discoverToolchainRoot(projectRoot, runtime, configuredRoot) {
     if ((await Promise.all(cliCandidates(current, runtime).map((candidate) => exists4(candidate)))).some(Boolean)) {
       return canonicalToolchainRoot(current);
     }
-    const parent = path66.dirname(current);
+    const parent = path67.dirname(current);
     if (parent === current) break;
     current = parent;
   }
-  const packageRoot = await realpath27(ENGINE_ROOT);
+  const packageRoot = await realpath28(ENGINE_ROOT);
   if ((await Promise.all(cliCandidates(packageRoot, runtime).map((candidate) => exists4(candidate)))).some(Boolean)) {
     return canonicalToolchainRoot(packageRoot);
   }
@@ -63768,7 +64280,7 @@ async function findOfficialCli(projectRoot, runtime, configuredRoot) {
     if (metadata2.isSymbolicLink() || !metadata2.isFile()) {
       throw new Error("The official game CLI must be a real regular file.");
     }
-    const canonical2 = await realpath27(candidate);
+    const canonical2 = await realpath28(candidate);
     if (!isInside2(root, canonical2)) {
       throw new Error("The official game CLI resolves outside its selected toolchain root.");
     }
@@ -63781,15 +64293,15 @@ async function findOfficialCli(projectRoot, runtime, configuredRoot) {
 
 // src/build/web-build-signing.js
 import { randomBytes, createHash as createHash30 } from "node:crypto";
-import { lstat as lstat27, realpath as realpath28, mkdir as mkdir16, open as open21, link as link3, unlink as unlink6 } from "node:fs/promises";
-import path67 from "node:path";
+import { lstat as lstat27, realpath as realpath29, mkdir as mkdir17, open as open21, link as link3, unlink as unlink6 } from "node:fs/promises";
+import path68 from "node:path";
 import { constants as constants9 } from "node:fs";
 var PROCESS_WEB_BUILD_ATTESTATION_KEY = randomBytes(32);
 var TRUSTED_WEB_BUILD_KEYS = /* @__PURE__ */ new Map();
 async function trustedOwnedDirectory(directory, uid, privateDirectory) {
   try {
     const metadata2 = await lstat27(directory);
-    return !metadata2.isSymbolicLink() && metadata2.isDirectory() && metadata2.uid === uid && (metadata2.mode & (privateDirectory ? 63 : 18)) === 0 && await realpath28(directory) === directory;
+    return !metadata2.isSymbolicLink() && metadata2.isDirectory() && metadata2.uid === uid && (metadata2.mode & (privateDirectory ? 63 : 18)) === 0 && await realpath29(directory) === directory;
   } catch {
     return false;
   }
@@ -63806,28 +64318,28 @@ async function windowsSigningDirectory(toolchainRoot, projectRoot, runtime) {
   let localDirectory;
   try {
     assertSafePlatformPath(configured, runtime.platform);
-    const requested = path67.resolve(configured);
+    const requested = path68.resolve(configured);
     const requestedMetadata = await lstat27(requested);
     if (requestedMetadata.isSymbolicLink() || !requestedMetadata.isDirectory()) return null;
-    localDirectory = await realpath28(requested);
+    localDirectory = await realpath29(requested);
     if (!samePath2(localDirectory, requested, runtime.platform)) return null;
     if (!await windowsPrivatePath(localDirectory, runtime, "secret")) return null;
   } catch {
     return null;
   }
-  const toolchainIdentity = createHash30("sha256").update(path67.win32.normalize(toolchainRoot).toLowerCase()).digest("hex");
+  const toolchainIdentity = createHash30("sha256").update(path68.win32.normalize(toolchainRoot).toLowerCase()).digest("hex");
   let current = localDirectory;
   for (const segment of ["Codex", "GBStudio", "WebPreview", toolchainIdentity]) {
-    current = path67.join(current, segment);
+    current = path68.join(current, segment);
     if (isInside2(projectRoot, current, runtime.platform)) return null;
     try {
       try {
-        await mkdir16(current, { mode: 448 });
+        await mkdir17(current, { mode: 448 });
       } catch (error62) {
         if (!isSystemError(error62, "EEXIST")) return null;
       }
       const metadata2 = await lstat27(current);
-      if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath28(current), current, runtime.platform) || !await windowsPrivatePath(current, runtime, "secret"))
+      if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath29(current), current, runtime.platform) || !await windowsPrivatePath(current, runtime, "secret"))
         return null;
     } catch {
       return null;
@@ -63839,22 +64351,22 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
   const windows = runtime.platform === "win32";
   const uid = !windows && typeof process.getuid === "function" ? process.getuid() : void 0;
   if (!windows && uid === void 0) return null;
-  const localDirectory = windows ? void 0 : path67.join(toolchainRoot, ".local");
+  const localDirectory = windows ? void 0 : path68.join(toolchainRoot, ".local");
   if (!windows && !await trustedOwnedDirectory(localDirectory, uid, false)) return null;
-  const keyDirectory = windows ? await windowsSigningDirectory(toolchainRoot, projectRoot, runtime) : path67.join(localDirectory, ".codex-web-cache");
+  const keyDirectory = windows ? await windowsSigningDirectory(toolchainRoot, projectRoot, runtime) : path68.join(localDirectory, ".codex-web-cache");
   if (!keyDirectory) return null;
-  const keyPath = path67.join(keyDirectory, "attestation.key");
+  const keyPath = path68.join(keyDirectory, "attestation.key");
   try {
     if (!windows) {
       try {
-        await mkdir16(keyDirectory, { mode: 448 });
+        await mkdir17(keyDirectory, { mode: 448 });
       } catch (error62) {
         if (!isSystemError(error62, "EEXIST")) return null;
       }
       if (!await trustedOwnedDirectory(keyDirectory, uid, true)) return null;
     }
     if (!await exists4(keyPath)) {
-      const temporaryPath = path67.join(keyDirectory, `.attestation-${randomBytes(12).toString("hex")}`);
+      const temporaryPath = path68.join(keyDirectory, `.attestation-${randomBytes(12).toString("hex")}`);
       let created;
       try {
         created = await open21(
@@ -63877,7 +64389,7 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
       }
     }
     const before = await lstat27(keyPath);
-    if (before.isSymbolicLink() || !before.isFile() || !samePath2(await realpath28(keyPath), keyPath, runtime.platform) || windows && !await windowsPrivatePath(keyPath, runtime, "secret"))
+    if (before.isSymbolicLink() || !before.isFile() || !samePath2(await realpath29(keyPath), keyPath, runtime.platform) || windows && !await windowsPrivatePath(keyPath, runtime, "secret"))
       return null;
     const descriptor = await open21(keyPath, constants9.O_RDONLY | (windows ? 0 : constants9.O_NOFOLLOW ?? 0));
     try {
@@ -63888,7 +64400,7 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
       const result = await descriptor.read(bytes2, 0, bytes2.length, 0);
       if (result.bytesRead !== 32) return null;
       const named = await lstat27(keyPath);
-      if (named.isSymbolicLink() || named.dev !== metadata2.dev || named.ino !== metadata2.ino || !samePath2(await realpath28(keyPath), keyPath, runtime.platform) || (windows ? !await windowsPrivatePath(keyDirectory, runtime, "secret") || !await windowsPrivatePath(keyPath, runtime, "secret") : !await trustedOwnedDirectory(keyDirectory, uid, true) || !await trustedOwnedDirectory(localDirectory, uid, false)))
+      if (named.isSymbolicLink() || named.dev !== metadata2.dev || named.ino !== metadata2.ino || !samePath2(await realpath29(keyPath), keyPath, runtime.platform) || (windows ? !await windowsPrivatePath(keyDirectory, runtime, "secret") || !await windowsPrivatePath(keyPath, runtime, "secret") : !await trustedOwnedDirectory(keyDirectory, uid, true) || !await trustedOwnedDirectory(localDirectory, uid, false)))
         return null;
       return Buffer.from(bytes2.subarray(0, 32));
     } finally {
@@ -63914,8 +64426,8 @@ async function signingKey(projectRoot, toolchainRoot, runtime) {
 // src/build/web-build-artifacts.js
 import { createHash as createHash31, createHmac, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
 import { createReadStream } from "node:fs";
-import path68 from "node:path";
-import { lstat as lstat28, realpath as realpath29, readdir as readdir14, readFile as readFile17 } from "node:fs/promises";
+import path69 from "node:path";
+import { lstat as lstat28, realpath as realpath30, readdir as readdir14, readFile as readFile17 } from "node:fs/promises";
 var MAX_ARTIFACT_FILES = 4096;
 var MAX_ARTIFACT_BYTES = 128 * 1024 * 1024;
 var MANIFEST_FILENAME = ".codex-web-build.json";
@@ -63927,7 +64439,7 @@ async function hashFile(filePath2) {
 }
 async function compilerBoundKey(attestationKey, cliPath) {
   const digest3 = createHash31("sha256").update("codex-gb-studio\0compiler\0v1\0");
-  for (const file3 of [cliPath, path68.join(path68.dirname(cliPath), "buildWorker.js")])
+  for (const file3 of [cliPath, path69.join(path69.dirname(cliPath), "buildWorker.js")])
     updateHash(digest3, await hashFile(file3).catch(() => "missing"));
   return createHmac("sha256", attestationKey).update("codex-gb-studio\0compiler-bound\0v1\0").update(digest3.digest()).digest();
 }
@@ -63940,26 +64452,26 @@ function updateHash(digest3, value) {
 async function hashSourceDirectory(root, directory, digest3) {
   if (!await exists4(directory)) return;
   const metadata2 = await lstat28(directory);
-  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || await realpath29(directory) !== directory) {
+  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || await realpath30(directory) !== directory) {
     throw new Error("game source directories must be real directories inside the selected project.");
   }
   const entries2 = (await readdir14(directory, { withFileTypes: true })).sort(
     (left, right) => Buffer.compare(Buffer.from(left.name), Buffer.from(right.name))
   );
   for (const entry of entries2) {
-    const candidate = path68.join(directory, entry.name);
+    const candidate = path69.join(directory, entry.name);
     const entryMetadata = await lstat28(candidate);
     if (entryMetadata.isSymbolicLink()) {
-      throw new Error(`game source fingerprint refuses symbolic links: ${path68.relative(root, candidate)}`);
+      throw new Error(`game source fingerprint refuses symbolic links: ${path69.relative(root, candidate)}`);
     }
     if (entryMetadata.isDirectory()) {
       await hashSourceDirectory(root, candidate, digest3);
       continue;
     }
     if (!entryMetadata.isFile()) {
-      throw new Error(`game source fingerprint refuses non-regular files: ${path68.relative(root, candidate)}`);
+      throw new Error(`game source fingerprint refuses non-regular files: ${path69.relative(root, candidate)}`);
     }
-    updateHash(digest3, path68.relative(root, candidate).split(path68.sep).join("/"));
+    updateHash(digest3, path69.relative(root, candidate).split(path69.sep).join("/"));
     updateHash(digest3, await hashFile(candidate));
   }
 }
@@ -63972,13 +64484,13 @@ async function sourceFingerprint(root, projectPath, revision2) {
     updateHash(digest3, "indexed-revision");
     updateHash(digest3, revision2);
   } else {
-    updateHash(digest3, path68.relative(root, projectPath).split(path68.sep).join("/"));
+    updateHash(digest3, path69.relative(root, projectPath).split(path69.sep).join("/"));
     updateHash(digest3, await hashFile(projectPath));
-    await hashSourceDirectory(root, path68.join(root, "project"), digest3);
-    await hashSourceDirectory(root, path68.join(root, "assets"), digest3);
+    await hashSourceDirectory(root, path69.join(root, "project"), digest3);
+    await hashSourceDirectory(root, path69.join(root, "assets"), digest3);
   }
   updateHash(digest3, "project-plugins");
-  await hashSourceDirectory(root, path68.join(root, "plugins"), digest3);
+  await hashSourceDirectory(root, path69.join(root, "plugins"), digest3);
   return digest3.digest("hex");
 }
 async function collectArtifacts(root) {
@@ -63989,8 +64501,8 @@ async function collectArtifacts(root) {
       (left, right) => Buffer.compare(Buffer.from(left.name), Buffer.from(right.name))
     );
     for (const entry of entries2) {
-      const candidate = path68.join(directory, entry.name);
-      const relative6 = path68.relative(root, candidate).split(path68.sep).join("/");
+      const candidate = path69.join(directory, entry.name);
+      const relative6 = path69.relative(root, candidate).split(path69.sep).join("/");
       if (relative6 === MANIFEST_FILENAME) continue;
       const metadata2 = await lstat28(candidate);
       if (metadata2.isSymbolicLink()) {
@@ -64022,7 +64534,7 @@ async function validateArtifacts(root, sourceRevision, attestationKey) {
   const wasmFiles = files.filter((entry) => entry.path.toLowerCase().endsWith(".wasm") && entry.sizeBytes >= 8);
   let validWasm = false;
   for (const candidate of wasmFiles) {
-    const bytes2 = await readFile17(path68.join(root, candidate.path));
+    const bytes2 = await readFile17(path69.join(root, candidate.path));
     if (bytes2.subarray(0, WASM_MAGIC.length).equals(WASM_MAGIC)) {
       validWasm = true;
       break;
@@ -64034,7 +64546,7 @@ async function validateArtifacts(root, sourceRevision, attestationKey) {
     throw new Error("Official game web export must contain exactly one genuine Game Boy ROM.");
   }
   const rom = roms[0];
-  const metadata2 = await inspectRom(path68.join(root, rom.path), root);
+  const metadata2 = await inspectRom(path69.join(root, rom.path), root);
   if (!metadata2.valid) throw new Error("Official game web export contains an invalid Game Boy ROM.");
   const unsigned = {
     version: 1,
@@ -64048,7 +64560,7 @@ async function validateArtifacts(root, sourceRevision, attestationKey) {
   return { ...unsigned, signature };
 }
 async function readCachedManifest(root, sourceRevision, attestationKey) {
-  const manifestPath = path68.join(root, MANIFEST_FILENAME);
+  const manifestPath = path69.join(root, MANIFEST_FILENAME);
   try {
     const metadata2 = await lstat28(manifestPath);
     if (metadata2.isSymbolicLink() || !metadata2.isFile() || metadata2.size > MAX_ARTIFACT_BYTES) return null;
@@ -64065,23 +64577,23 @@ async function readCachedManifest(root, sourceRevision, attestationKey) {
 }
 
 // src/build/web-build-output.js
-import path69 from "node:path";
+import path70 from "node:path";
 import os3 from "node:os";
-import { lstat as lstat29, realpath as realpath30, stat as stat8, mkdtemp as mkdtemp5, rm as rm10, readdir as readdir15 } from "node:fs/promises";
+import { lstat as lstat29, realpath as realpath31, stat as stat8, mkdtemp as mkdtemp5, rm as rm11, readdir as readdir15 } from "node:fs/promises";
 var BUILD_LOCKS = /* @__PURE__ */ new Map();
 var MAX_WINDOWS_PUBLISH_RETRIES = 6;
 async function trustedCompilerTemporaryParent(projectRoot, runtime) {
   const uid = typeof process.getuid === "function" ? process.getuid() : void 0;
   const localData = environmentValue(process.env, "LOCALAPPDATA", runtime.platform);
-  const candidates = runtime.platform === "win32" ? [...localData ? [path69.join(localData, "Temp")] : [], os3.tmpdir()] : [os3.tmpdir(), "/tmp"];
+  const candidates = runtime.platform === "win32" ? [...localData ? [path70.join(localData, "Temp")] : [], os3.tmpdir()] : [os3.tmpdir(), "/tmp"];
   const inspected = /* @__PURE__ */ new Set();
   for (const candidate of candidates) {
     try {
       assertSafePlatformPath(candidate, runtime.platform);
-      const provided = path69.resolve(candidate);
+      const provided = path70.resolve(candidate);
       const entry = await lstat29(provided);
       if (entry.isSymbolicLink() && (runtime.platform === "win32" || provided !== "/tmp")) continue;
-      const canonical2 = await realpath30(provided);
+      const canonical2 = await realpath31(provided);
       const identity6 = runtime.platform === "win32" ? canonical2.toLowerCase() : canonical2;
       if (inspected.has(identity6) || isInside2(projectRoot, canonical2, runtime.platform)) continue;
       inspected.add(identity6);
@@ -64101,31 +64613,31 @@ async function trustedCompilerTemporaryParent(projectRoot, runtime) {
 }
 async function createIsolatedCompilerDirectory(projectRoot, runtime, resources) {
   const parent = await trustedCompilerTemporaryParent(projectRoot, runtime);
-  const directory = await mkdtemp5(path69.join(parent, "gbs-web-"));
+  const directory = await mkdtemp5(path70.join(parent, "gbs-web-"));
   resources.allocations.push({ kind: "temporary", path: directory, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
   resources.temporary = await resourceIdentity(directory);
   const metadata2 = await lstat29(directory);
-  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath30(directory), directory, runtime.platform) || !samePath2(path69.dirname(directory), parent, runtime.platform) || isInside2(projectRoot, directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
+  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath31(directory), directory, runtime.platform) || !samePath2(path70.dirname(directory), parent, runtime.platform) || isInside2(projectRoot, directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
     throw new Error("The official game web compiler temporary directory is unsafe.");
   }
   return { directory, parent };
 }
 async function removeIsolatedCompilerDirectory(directory, parent, runtime, expected) {
-  if (!samePath2(await realpath30(parent), parent, runtime.platform)) {
+  if (!samePath2(await realpath31(parent), parent, runtime.platform)) {
     throw new Error("Refusing to remove a game web compiler directory from an altered temporary parent.");
   }
-  if (!samePath2(path69.dirname(directory), parent, runtime.platform) || !/^gbs-web-[A-Za-z\d]{6}$/u.test(path69.basename(directory))) {
+  if (!samePath2(path70.dirname(directory), parent, runtime.platform) || !/^gbs-web-[A-Za-z\d]{6}$/u.test(path70.basename(directory))) {
     throw new Error("Refusing to remove an unexpected game web compiler temporary directory.");
   }
   const metadata2 = await lstat29(directory);
-  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || metadata2.dev !== expected.identity.dev || metadata2.ino !== expected.identity.ino || !samePath2(await realpath30(directory), directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
+  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || metadata2.dev !== expected.identity.dev || metadata2.ino !== expected.identity.ino || !samePath2(await realpath31(directory), directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
     throw new Error("Refusing to remove a relocated game web compiler temporary directory.");
   }
-  await rm10(directory, { recursive: true, force: true });
+  await rm11(directory, { recursive: true, force: true });
 }
 async function resourceIdentity(directory) {
   const entry = await lstat29(directory);
-  if (!entry.isDirectory() || entry.isSymbolicLink() || await realpath30(directory) !== directory) {
+  if (!entry.isDirectory() || entry.isSymbolicLink() || await realpath31(directory) !== directory) {
     throw new Error("Refusing an unsafe web-build resource directory.");
   }
   return {
@@ -64158,7 +64670,7 @@ async function sampleResource(resource) {
       sample.allocatedBytes += entry.blocks * 512;
       if (sample.logicalBytes > MAX_ARTIFACT_BYTES) throw new Error("Resource sample byte limit reached.");
       if (entry.isDirectory() && !entry.isSymbolicLink()) {
-        for (const name3 of await readdir15(candidate)) await visit2(path69.join(candidate, name3));
+        for (const name3 of await readdir15(candidate)) await visit2(path70.join(candidate, name3));
       }
     };
     await visit2(resource.path);
@@ -64177,14 +64689,14 @@ async function retryPlatformRename(projectRoot, source, destination, runtime, ex
         if (!isInside2(projectRoot, candidate, runtime.platform)) {
           throw new Error("Refusing to publish a web export outside the selected project.");
         }
-        const parent = path69.dirname(candidate);
+        const parent = path70.dirname(candidate);
         const parentMetadata = await lstat29(parent);
-        if (parentMetadata.isSymbolicLink() || !parentMetadata.isDirectory() || !samePath2(await realpath30(parent), parent, runtime.platform) || !isInside2(projectRoot, parent, runtime.platform)) {
+        if (parentMetadata.isSymbolicLink() || !parentMetadata.isDirectory() || !samePath2(await realpath31(parent), parent, runtime.platform) || !isInside2(projectRoot, parent, runtime.platform)) {
           throw new Error("Refusing to publish through a relocated or reparse-point web output parent.");
         }
       }
       const sourceMetadata = await lstat29(source);
-      if (sourceMetadata.isSymbolicLink() || !sourceMetadata.isDirectory() || !samePath2(await realpath30(source), source, runtime.platform)) {
+      if (sourceMetadata.isSymbolicLink() || !sourceMetadata.isDirectory() || !samePath2(await realpath31(source), source, runtime.platform)) {
         throw new Error("Refusing to publish a relocated or reparse-point web output directory.");
       }
       if (await exists4(destination)) {
@@ -64204,7 +64716,7 @@ async function retryPlatformRename(projectRoot, source, destination, runtime, ex
   }
 }
 async function replaceOutput(root, staged, output2, runtime, resources) {
-  await resolveExistingAncestor(root, path69.dirname(output2), runtime);
+  await resolveExistingAncestor(root, path70.dirname(output2), runtime);
   const staging = resources.staging;
   if (!staging || staging.path !== staged) throw new Error("Web publication has no matching staging allocation.");
   await verifyResource(staging);
@@ -64214,14 +64726,14 @@ async function replaceOutput(root, staged, output2, runtime, resources) {
     return;
   }
   const metadata2 = await lstat29(output2);
-  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath30(output2), output2, runtime.platform)) {
+  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath31(output2), output2, runtime.platform)) {
     throw new Error("Refusing to replace a relocated or symbolic-link game web output.");
   }
-  const backup = await mkdtemp5(path69.join(path69.dirname(output2), ".web-previous-"));
+  const backup = await mkdtemp5(path70.join(path70.dirname(output2), ".web-previous-"));
   resources.allocations.push({ kind: "previous", path: backup, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
   resources.previous = await resourceIdentity(backup);
   await verifyResource(resources.previous);
-  await rm10(backup, { recursive: true, force: true });
+  await rm11(backup, { recursive: true, force: true });
   resources.previous.cleanup = "removed";
   await retryPlatformRename(root, output2, backup, runtime);
   resources.previous = await resourceIdentity(backup);
@@ -64242,7 +64754,7 @@ async function replaceOutput(root, staged, output2, runtime, resources) {
     throw error62;
   }
   await verifyResource(resources.previous);
-  await rm10(backup, { recursive: true, force: true });
+  await rm11(backup, { recursive: true, force: true });
   resources.previous.cleanup = "removed";
 }
 async function withOutputLock(output2, operation) {
@@ -64316,17 +64828,17 @@ function commandFailure(error62) {
     stderr: failure2.stderr?.toString() || failure2.message
   };
 }
-var NATIVE_ROM_RECEIPT = path70.join("build", ".codex-rom-build.json");
+var NATIVE_ROM_RECEIPT = path71.join("build", ".codex-rom-build.json");
 async function nativeRomRevision(projectRoot, projectPath) {
-  const root = await realpath31(path70.resolve(projectRoot));
-  return { root, revision: await sourceFingerprint(root, await realpath31(projectPath)) };
+  const root = await realpath32(path71.resolve(projectRoot));
+  return { root, revision: await sourceFingerprint(root, await realpath32(projectPath)) };
 }
 function nativeRomSignature(attestationKey, receipt) {
   return createHmac2("sha256", attestationKey).update("codex-gb-studio\0native-rom-receipt\0v1\0").update(JSON.stringify(receipt)).digest("hex");
 }
 async function batterylessProject(root, source) {
   for (const top of RESOURCE_TOPS) {
-    for await (const settings of settingsResources(path70.join(root, top))) {
+    for await (const settings of settingsResources(path71.join(root, top))) {
       if (settings.batterylessEnabled === true) return true;
     }
   }
@@ -64334,17 +64846,17 @@ async function batterylessProject(root, source) {
   return project?._resourceType !== "project" && project?.settings?.batterylessEnabled === true;
 }
 async function rememberNativeRom(before, projectPath, rom, toolchainRoot) {
-  const receiptPath = path70.join(before.root, NATIVE_ROM_RECEIPT);
-  await rm11(receiptPath, { force: true });
-  const romPath = path70.relative(before.root, rom.path).split(path70.sep).join("/");
-  if (romPath.startsWith("../") || path70.isAbsolute(romPath) || !/^[a-f\d]{64}$/u.test(rom.sha256 ?? "")) return;
+  const receiptPath = path71.join(before.root, NATIVE_ROM_RECEIPT);
+  await rm12(receiptPath, { force: true });
+  const romPath = path71.relative(before.root, rom.path).split(path71.sep).join("/");
+  if (romPath.startsWith("../") || path71.isAbsolute(romPath) || !/^[a-f\d]{64}$/u.test(rom.sha256 ?? "")) return;
   if ((await nativeRomRevision(before.root, projectPath)).revision !== before.revision) return;
   const runtime = runtimeOptions();
   const official = await findOfficialCli(before.root, runtime, toolchainRoot);
   const receipt = { version: 1, sourceRevision: before.revision, romPath, sha256: rom.sha256 };
   const key = await compilerBoundKey(await signingKey(before.root, official.toolchainRoot, runtime), official.cliPath);
   const signature = nativeRomSignature(key, receipt);
-  await mkdir17(path70.dirname(receiptPath), { recursive: true });
+  await mkdir18(path71.dirname(receiptPath), { recursive: true });
   const temporary = `${receiptPath}.${process.pid}-${Date.now()}`;
   await writeFile4(temporary, JSON.stringify({ ...receipt, signature }) + "\n", { flag: "wx", mode: 384 });
   await rename8(temporary, receiptPath);
@@ -64352,7 +64864,7 @@ async function rememberNativeRom(before, projectPath, rom, toolchainRoot) {
 }
 async function nativeReceiptFor(root, sourceRevision, attestationKey) {
   try {
-    const raw2 = await readRegularBytes(path70.join(root, NATIVE_ROM_RECEIPT), 32 * 1024, "Build receipt");
+    const raw2 = await readRegularBytes(path71.join(root, NATIVE_ROM_RECEIPT), 32 * 1024, "Build receipt");
     const { signature, ...receipt } = JSON.parse(raw2);
     if (receipt.version !== 1 || receipt.sourceRevision !== sourceRevision || typeof receipt.romPath !== "string" || typeof receipt.sha256 !== "string" || !/^[a-f\d]{64}$/u.test(receipt.sha256) || typeof signature !== "string" || !/^[a-f\d]{64}$/u.test(signature))
       return null;
@@ -64365,7 +64877,7 @@ async function nativeReceiptFor(root, sourceRevision, attestationKey) {
 }
 async function nativeRomFor(root, receipt) {
   try {
-    const romPath = path70.resolve(root, receipt.romPath);
+    const romPath = path71.resolve(root, receipt.romPath);
     if (!isInside2(root, romPath)) return null;
     const bytes2 = await readRomBytes(romPath);
     return createHash32("sha256").update(bytes2).digest("hex") === receipt.sha256 ? { sha256: receipt.sha256, bytes: bytes2 } : null;
@@ -64376,12 +64888,12 @@ async function nativeRomFor(root, receipt) {
 async function adoptNativeRom(staging, native) {
   const roms = (await collectArtifacts(staging)).filter((entry) => /\.(?:gb|gbc)$/iu.test(entry.path));
   if (roms.length !== 1) throw new Error("Official game web export must contain exactly one genuine Game Boy ROM.");
-  await writeFile4(path70.join(staging, roms[0].path), native.bytes);
+  await writeFile4(path71.join(staging, roms[0].path), native.bytes);
 }
 async function buildWeb(options) {
   const runtime = runtimeOptions();
   assertSafePlatformPath(options.projectRoot, runtime.platform);
-  const root = await realpath31(path70.resolve(options.projectRoot));
+  const root = await realpath32(path71.resolve(options.projectRoot));
   if (!(await stat9(root)).isDirectory()) throw new Error("The selected project root must be a real directory.");
   if (options.force !== void 0 && typeof options.force !== "boolean") {
     throw new Error("force must be a boolean.");
@@ -64391,10 +64903,10 @@ async function buildWeb(options) {
     throw new Error(`timeoutMs must be an integer between 1000 and ${MAX_TIMEOUT_MS2}.`);
   }
   const source = await resolveExistingFile(root, options.projectPath, runtime);
-  if (path70.extname(source).toLowerCase() !== ".gbsproj") {
+  if (path71.extname(source).toLowerCase() !== ".gbsproj") {
     throw new Error("The official game web exporter requires a .gbsproj project file.");
   }
-  const outputPath = await resolveOutput(root, options.outputPath ?? path70.join("build", "web"), runtime);
+  const outputPath = await resolveOutput(root, options.outputPath ?? path71.join("build", "web"), runtime);
   return withOutputLock(outputPath, async () => {
     const sourceRevision = await sourceFingerprint(root, source, options.revision);
     const official = await findOfficialCli(root, runtime, options.toolchainRoot);
@@ -64453,8 +64965,8 @@ async function buildWeb(options) {
           }
           result.success = true;
           result.cached = true;
-          result.indexPath = path70.join(outputPath, cached2.indexPath);
-          result.romPath = path70.join(outputPath, cached2.romPath);
+          result.indexPath = path71.join(outputPath, cached2.indexPath);
+          result.romPath = path71.join(outputPath, cached2.romPath);
           result.exportIdentity = exportIdentity(cached2);
           return result;
         }
@@ -64463,9 +64975,9 @@ async function buildWeb(options) {
         throw new Error(
           "No unchanged, verified web export is available. Cache-only preview will not compile or replace it."
         );
-      await mkdir17(path70.dirname(outputPath), { recursive: true });
-      await resolveExistingAncestor(root, path70.dirname(outputPath), runtime);
-      const staging = await mkdtemp6(path70.join(path70.dirname(outputPath), ".web-stage-"));
+      await mkdir18(path71.dirname(outputPath), { recursive: true });
+      await resolveExistingAncestor(root, path71.dirname(outputPath), runtime);
+      const staging = await mkdtemp6(path71.join(path71.dirname(outputPath), ".web-stage-"));
       resources.allocations.push({ kind: "staging", path: staging, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
       resources.staging = await resourceIdentity(staging);
       temporary = await createIsolatedCompilerDirectory(root, runtime, resources);
@@ -64493,7 +65005,7 @@ async function buildWeb(options) {
       }
       if (native) await adoptNativeRom(staging, native);
       const manifest = await validateArtifacts(staging, sourceRevision, attestationKey);
-      await writeFile4(path70.join(staging, MANIFEST_FILENAME), JSON.stringify(manifest, null, 2) + "\n", {
+      await writeFile4(path71.join(staging, MANIFEST_FILENAME), JSON.stringify(manifest, null, 2) + "\n", {
         encoding: "utf8",
         flag: "wx",
         mode: 384
@@ -64501,8 +65013,8 @@ async function buildWeb(options) {
       await sampleResource(resources.staging);
       await replaceOutput(root, staging, outputPath, runtime, resources);
       result.success = true;
-      result.indexPath = path70.join(outputPath, manifest.indexPath);
-      result.romPath = path70.join(outputPath, manifest.romPath);
+      result.indexPath = path71.join(outputPath, manifest.indexPath);
+      result.romPath = path71.join(outputPath, manifest.romPath);
       result.exportIdentity = exportIdentity(manifest);
       return result;
     } catch (error62) {
@@ -64530,11 +65042,11 @@ async function buildWeb(options) {
           if (kind === "temporary") {
             await removeIsolatedCompilerDirectory(
               resource.path,
-              temporary?.parent ?? path70.dirname(resource.path),
+              temporary?.parent ?? path71.dirname(resource.path),
               runtime,
               resource
             );
-          } else await rm11(resource.path, { recursive: true, force: true });
+          } else await rm12(resource.path, { recursive: true, force: true });
           resource.cleanup = "removed";
         } catch (error62) {
           resource.cleanup = "unresolved";
@@ -65160,14 +65672,14 @@ function registerWebTools(server, context) {
 }
 
 // src/tool-domains/build.js
-import path73 from "node:path";
+import path74 from "node:path";
 
 // src/build/toolchain-prepare.js
-import path71 from "node:path";
+import path72 from "node:path";
 import { pathToFileURL } from "node:url";
 async function prepareToolchain(packageRoot, components, options = {}) {
   const environment = options.environment ?? process.env;
-  const moduleUrl = pathToFileURL(path71.join(packageRoot, "scripts/setup.mjs")).href;
+  const moduleUrl = pathToFileURL(path72.join(packageRoot, "scripts/setup.mjs")).href;
   const run = options.run ?? (await import(moduleUrl)).runSetup;
   const args = ["--components", [...new Set(components)].join(","), "--json"];
   const boundRoot = readPlatformEnvironmentVariable(environment, "GB_STUDIO_TOOLCHAIN_ROOT");
@@ -65175,7 +65687,7 @@ async function prepareToolchain(packageRoot, components, options = {}) {
     packageRoot,
     environment,
     signal: options.signal,
-    boundToolchainRoot: boundRoot ? path71.resolve(boundRoot) : void 0
+    boundToolchainRoot: boundRoot ? path72.resolve(boundRoot) : void 0
   };
   const plan = await run(["plan", ...args], context);
   if (!plan.canApply)
@@ -65196,7 +65708,7 @@ async function prepareToolchain(packageRoot, components, options = {}) {
 
 // src/build/direct-player.js
 import { lstat as lstat30 } from "node:fs/promises";
-import path72 from "node:path";
+import path73 from "node:path";
 var PROFILE = {
   id: "gb-studio-4.3.2",
   files: [
@@ -65229,7 +65741,7 @@ var PROFILE = {
     ],
     ["appData/wasm/binjgb/binjgb.js", 13922, "0d8d628de318d0867f223797e16e8d598760ccf7f2c5a23aad12d4e46bc18cac"],
     ["appData/wasm/binjgb/binjgb.wasm", 98840, "69aa17be45fec5fde585af4f39ed850b5d64107ec094a6482f316fef2fe7c945"]
-  ].map(([path92, bytes2, sha2562]) => ({ path: path92, bytes: bytes2, sha256: sha2562 }))
+  ].map(([path93, bytes2, sha2562]) => ({ path: path93, bytes: bytes2, sha256: sha2562 }))
 };
 var COMPILER_SHA256 = PROFILE.files[0].sha256;
 var CONTROLS = {
@@ -65286,18 +65798,18 @@ async function directPlayerSettings(root, descriptor) {
     (value) => typeof value === "string" && value.length <= 512 && value.isWellFormed()
   ))
     return null;
-  if (await lstat30(path72.join(root, "assets", "engine")).catch((error62) => {
+  if (await lstat30(path73.join(root, "assets", "engine")).catch((error62) => {
     if (error62?.code === "ENOENT") return null;
     throw error62;
   }))
     return null;
-  if ((await entries(path72.join(root, "plugins"))).some(
+  if ((await entries(path73.join(root, "plugins"))).some(
     (entry) => !entry.isFile() || !["README.md", ".gitkeep"].includes(entry.name)
   ))
     return null;
   const observed = /* @__PURE__ */ new Map();
   for (const top of RESOURCE_TOPS) {
-    for await (const settings of settingsResources(path72.join(root, top))) {
+    for await (const settings of settingsResources(path73.join(root, top))) {
       for (const key of Object.keys(DEFAULTS)) {
         if (!Object.hasOwn(settings, key)) continue;
         const value = settings[key];
@@ -65324,8 +65836,8 @@ async function directPlayerSettings(root, descriptor) {
   };
 }
 async function prepareDirectPlayer(before, projectPath, outputPath, toolchainRoot) {
-  const romPath = path72.relative(before.root, path72.resolve(before.root, outputPath ?? "")).split(path72.sep).join("/");
-  const descriptor = path72.relative(before.root, projectPath).split(path72.sep).join("/");
+  const romPath = path73.relative(before.root, path73.resolve(before.root, outputPath ?? "")).split(path73.sep).join("/");
+  const descriptor = path73.relative(before.root, projectPath).split(path73.sep).join("/");
   if (!ROM.test(romPath) || descriptor.includes("/") || !descriptor.endsWith(".gbsproj")) return null;
   const presentation = await directPlayerSettings(before.root, projectPath);
   if (!presentation) return null;
@@ -65335,7 +65847,7 @@ async function prepareDirectPlayer(before, projectPath, outputPath, toolchainRoo
 }
 async function directPlayerReceipt(prepared, result, toolchainRoot) {
   const { before, descriptor, romPath, presentation, compiler } = prepared;
-  if (!result.success || !result.rom?.valid || result.builder !== "gb-studio-cli" || result.args[0] !== compiler.cliPath || result.args[2] !== path72.join(before.root, descriptor) || result.outputPath !== path72.join(before.root, romPath) || result.rom.path !== result.outputPath)
+  if (!result.success || !result.rom?.valid || result.builder !== "gb-studio-cli" || result.args[0] !== compiler.cliPath || result.args[2] !== path73.join(before.root, descriptor) || result.outputPath !== path73.join(before.root, romPath) || result.rom.path !== result.outputPath)
     return null;
   const after = await observeReviewedCompiler(before.root, [PROFILE], toolchainRoot);
   if (compiler.fingerprint !== after.fingerprint || compiler.profileId !== after.profileId) return null;
@@ -65367,7 +65879,7 @@ function registerBuildTools(server, context) {
     }
     return runArtifact(async (project, access4) => {
       const projectPath = input2.projectPath ?? project.projectPath;
-      const selected = path73.resolve(project.projectRoot, projectPath) === path73.resolve(project.projectPath);
+      const selected = path74.resolve(project.projectRoot, projectPath) === path74.resolve(project.projectPath);
       const before = selected ? await nativeRomRevision(project.projectRoot, project.projectPath).catch(() => null) : null;
       if (selected) await access4.strongRefresh();
       const inventory = selected ? await access4.legacyInventory() : await inventoryProject(await resolveProjectBuildInput(project.projectRoot, projectPath));
@@ -65411,7 +65923,7 @@ function registerBuildTools(server, context) {
           if (receipt) reportDirectPlayer(receipt);
         }
       }
-      const relative6 = path73.relative(project.projectRoot, result.outputPath).split(path73.sep).join("/");
+      const relative6 = path74.relative(project.projectRoot, result.outputPath).split(path74.sep).join("/");
       if (relative6.startsWith("project/") || relative6.startsWith("assets/"))
         await access4.noteCommittedPaths([result.outputPath]);
       if (result.success && result.debugArtifacts) emulator.rememberBuildSymbols(result.debugArtifacts);
@@ -66149,7 +66661,7 @@ function registerEmulatorSmokeTools(server, context) {
 // src/tool-domains/playtest.js
 import { createHash as createHash33 } from "node:crypto";
 import { constants as constants10 } from "node:fs";
-import { lstat as lstat31, open as open22, realpath as realpath32 } from "node:fs/promises";
+import { lstat as lstat31, open as open22, realpath as realpath33 } from "node:fs/promises";
 var recordingPrefixPinSchema = external_exports.object({
   eventCount: external_exports.number().int().min(1).max(MAX_EMULATOR_RECORDING_EVENTS),
   eventDigest: external_exports.string().regex(/^[0-9a-f]{64}$/u),
@@ -66205,13 +66717,13 @@ var recordingReviewToolSchema = external_exports.object({
   )
 }).strict();
 async function reviewedImage(frame3, authorizedRoot) {
-  const root = await realpath32(authorizedRoot);
-  const path92 = await realpath32(frame3.path);
+  const root = await realpath33(authorizedRoot);
+  const path93 = await realpath33(frame3.path);
   const entry = await lstat31(frame3.path);
-  if (!isPathWithinRoot(root, path92) || entry.isSymbolicLink() || !entry.isFile() || entry.size > 1024 * 1024) {
+  if (!isPathWithinRoot(root, path93) || entry.isSymbolicLink() || !entry.isFile() || entry.size > 1024 * 1024) {
     throw new Error("Review images must be bounded regular files inside the authorized workspace.");
   }
-  const file3 = await open22(path92, constants10.O_RDONLY | (constants10.O_NOFOLLOW ?? 0) | (constants10.O_NONBLOCK ?? 0));
+  const file3 = await open22(path93, constants10.O_RDONLY | (constants10.O_NOFOLLOW ?? 0) | (constants10.O_NONBLOCK ?? 0));
   try {
     const before = await file3.stat();
     if (!before.isFile() || before.size > 1024 * 1024)
@@ -66224,7 +66736,7 @@ async function reviewedImage(frame3, authorizedRoot) {
       count3 += read.bytesRead;
     }
     const after = await file3.stat();
-    if (count3 !== before.size || after.size !== before.size || after.mtimeMs !== before.mtimeMs || await realpath32(frame3.path) !== path92)
+    if (count3 !== before.size || after.size !== before.size || after.mtimeMs !== before.mtimeMs || await realpath33(frame3.path) !== path93)
       throw new Error("The recorded review image changed while being read.");
     const bytes2 = buffer.subarray(0, count3);
     if (bytes2.length < 24 || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash33("sha256").update(bytes2).digest("hex") !== frame3.sha256) {
@@ -66457,11 +66969,11 @@ function registerPlaytestTools(server, context) {
 }
 
 // src/tilemaps/tilemaps.js
-var import_pngjs10 = __toESM(require_png(), 1);
-import path74 from "node:path";
+var import_pngjs11 = __toESM(require_png(), 1);
+import path75 from "node:path";
 
 // src/tilemaps/tilemap-compile.js
-var import_pngjs9 = __toESM(require_png(), 1);
+var import_pngjs10 = __toESM(require_png(), 1);
 import { isDeepStrictEqual as isDeepStrictEqual2 } from "node:util";
 function primitiveMeaning(primitive) {
   return Object.fromEntries(Object.entries(primitive).filter(([key]) => key !== "name"));
@@ -66527,7 +67039,7 @@ async function compileRoom(projectPath, input2, operations, access4) {
       const difference = tilemapDiff(bound.room.cells, room2.cells, room2.width, pixels);
       const image = renderTilemap(room2, pixels);
       const analysis = sourceAnalysis(snapshot, bound.scene, room2, image);
-      const png = difference.pixelTiles === 0 ? bound.background.pngBytes : import_pngjs9.PNG.sync.write(image);
+      const png = difference.pixelTiles === 0 ? bound.background.pngBytes : import_pngjs10.PNG.sync.write(image);
       const paletteEdits = room2.cells.flatMap(
         (cell, index) => cell.paletteByte === bound.room.cells[index].paletteByte ? [] : [{ x: index % room2.width, y: Math.floor(index / room2.width), slot: cell.paletteByte }]
       );
@@ -66751,7 +67263,7 @@ async function createTilemapIndexed(projectPath, rawInput, access4) {
       const nativeMetadata = createBackgroundMetadata({
         id: backgroundId,
         name: input2.name,
-        filename: path74.basename(input2.backgroundPath),
+        filename: path75.basename(input2.backgroundPath),
         widthPx: width * 8,
         heightPx: height * 8
       });
@@ -66795,7 +67307,7 @@ async function createTilemapIndexed(projectPath, rawInput, access4) {
       validateRoomCells(room2, pixels);
       const image = renderTilemap(room2, pixels);
       const analysis = sourceAnalysis(snapshot, scene, room2, image);
-      const png = input2.base.type === "existing" ? existing.pngBytes : import_pngjs10.PNG.sync.write(image);
+      const png = input2.base.type === "existing" ? existing.pngBytes : import_pngjs11.PNG.sync.write(image);
       if (input2.base.type === "existing") metadata2.tileColors = existing.metadata.tileColors;
       else {
         const base = input2.base;
@@ -66815,7 +67327,7 @@ async function createTilemapIndexed(projectPath, rawInput, access4) {
         id: backgroundId,
         name: input2.name,
         type: "background",
-        filename: path74.basename(input2.backgroundPath),
+        filename: path75.basename(input2.backgroundPath),
         resourcePath: input2.backgroundPath,
         metadataPath: `${input2.backgroundPath}.gbsres`,
         hasMetadata: true,
@@ -66986,7 +67498,7 @@ async function inspectTilemapIndexed(projectPath, rawInput, access4) {
 }
 async function withTilemapIndex(projectPath, access4, action) {
   if (access4) {
-    const requested = path74.resolve(projectPath);
+    const requested = path75.resolve(projectPath);
     if (requested !== access4.projectPath && requested !== access4.projectRoot)
       tilemapError("STALE_PROJECT", "Indexed access belongs to another project.");
     return action(access4);
@@ -67082,8 +67594,8 @@ import { randomUUID as randomUUID9 } from "node:crypto";
 
 // src/preview/web-preview-recording-journal.js
 import { constants as constants11 } from "node:fs";
-import { lstat as lstat32, mkdir as mkdir18, open as open23, opendir as opendir3, realpath as realpath33, rename as rename9, unlink as unlink7, link as link4 } from "node:fs/promises";
-import path75 from "node:path";
+import { lstat as lstat32, mkdir as mkdir19, open as open23, opendir as opendir3, realpath as realpath34, rename as rename9, unlink as unlink7, link as link4 } from "node:fs/promises";
+import path76 from "node:path";
 import { randomUUID as randomUUID8 } from "node:crypto";
 
 // src/web-annotations/recording-protocol.js
@@ -67316,14 +67828,14 @@ var RecordingJournal = class {
   pin;
   constructor(root) {
     this.root = root;
-    this.directory = path75.join(path75.resolve(root), "captures", ".browser-recordings");
+    this.directory = path76.join(path76.resolve(root), "captures", ".browser-recordings");
   }
   async directorySafe(create = false) {
-    const root = path75.resolve(this.root);
-    if (await realpath33(root) !== root) throw new Error("Recording project must be a canonical directory.");
-    for (const dir of [root, path75.dirname(this.directory), this.directory]) {
+    const root = path76.resolve(this.root);
+    if (await realpath34(root) !== root) throw new Error("Recording project must be a canonical directory.");
+    for (const dir of [root, path76.dirname(this.directory), this.directory]) {
       if (create && dir !== root)
-        await mkdir18(dir, { mode: 448 }).catch((error62) => {
+        await mkdir19(dir, { mode: 448 }).catch((error62) => {
           if (error62.code !== "EEXIST") throw error62;
         });
       const s = await lstat32(dir);
@@ -67337,7 +67849,7 @@ var RecordingJournal = class {
     }
   }
   async readFile(name3) {
-    const file3 = path75.join(this.directory, name3);
+    const file3 = path76.join(this.directory, name3);
     const before = await lstat32(file3);
     if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size > LIMIT || typeof process.getuid === "function" && before.uid !== process.getuid())
       throw new Error("Unsafe recording journal entry.");
@@ -67397,7 +67909,7 @@ var RecordingJournal = class {
     recordingId(id3);
     await this.directorySafe(true);
     const lock = await open23(
-      path75.join(this.directory, "active.json"),
+      path76.join(this.directory, "active.json"),
       constants11.O_CREAT | constants11.O_EXCL | constants11.O_WRONLY | constants11.O_NOFOLLOW,
       384
     );
@@ -67418,9 +67930,9 @@ var RecordingJournal = class {
       await this.directorySafe();
       const data = JSON.stringify(parseRecordingJob(value)) + "\n";
       if (Buffer.byteLength(data) > LIMIT) throw new Error("Recording journal entry exceeds 32 KiB.");
-      const target = path75.join(this.directory, `${id3}.json`);
+      const target = path76.join(this.directory, `${id3}.json`);
       if (!initial) await this.readFile(`${id3}.json`);
-      const temporary = path75.join(this.directory, `${id3}.${randomUUID8()}.tmp`);
+      const temporary = path76.join(this.directory, `${id3}.${randomUUID8()}.tmp`);
       const handle = await open23(
         temporary,
         constants11.O_WRONLY | constants11.O_CREAT | constants11.O_EXCL | constants11.O_NOFOLLOW,
@@ -67460,7 +67972,7 @@ var RecordingJournal = class {
     const lock = await this.readFile("active.json");
     if (lock.id !== id3) throw new Error("Recording journal lock changed.");
     await this.directorySafe();
-    await unlink7(path75.join(this.directory, "active.json"));
+    await unlink7(path76.join(this.directory, "active.json"));
     await this.syncDirectory();
   }
   async activeId() {
@@ -67927,17 +68439,17 @@ var PreviewRecordingBroker = class {
 
 // src/preview/web-preview.js
 import { randomBytes as randomBytes3 } from "node:crypto";
-import { lstat as lstat38, realpath as realpath39 } from "node:fs/promises";
+import { lstat as lstat38, realpath as realpath40 } from "node:fs/promises";
 import { createServer } from "node:http";
-import path81 from "node:path";
+import path82 from "node:path";
 
 // src/preview/web-preview-captures.js
 import { createHash as createHash34, randomUUID as randomUUID10 } from "node:crypto";
 import { constants as constants12, openAsBlob } from "node:fs";
-import { link as link5, lstat as lstat33, mkdir as mkdir19, open as open24, realpath as realpath34, unlink as unlink8 } from "node:fs/promises";
+import { link as link5, lstat as lstat33, mkdir as mkdir20, open as open24, realpath as realpath35, unlink as unlink8 } from "node:fs/promises";
 
 // src/preview/web-preview-capture-checks.js
-var import_pngjs11 = __toESM(require_png(), 1);
+var import_pngjs12 = __toESM(require_png(), 1);
 var MAX_PREVIEW_SCREENSHOT_BYTES = 8 * 1024 * 1024;
 var MAX_PREVIEW_VIDEO_BYTES = 128 * 1024 * 1024;
 var MAX_PREVIEW_CAPTURE_METADATA_BYTES = 2 * 1024 * 1024;
@@ -68068,7 +68580,7 @@ function validatePng(bytes2, metadata2) {
   }
   if (!ended) fail3("INVALID_MEDIA", "The PNG screenshot has no complete ending.");
   try {
-    import_pngjs11.PNG.sync.read(bytes2, { checkCRC: true });
+    import_pngjs12.PNG.sync.read(bytes2, { checkCRC: true });
   } catch {
     fail3("INVALID_MEDIA", "The PNG screenshot is incomplete or corrupt.");
   }
@@ -68502,7 +69014,7 @@ var PreviewCaptureStore = class {
   async directoryStat(filename2, expected) {
     const before = await lstat33(filename2);
     if (before.isSymbolicLink() || !before.isDirectory() || !owned2(before)) unsafe();
-    const canonical2 = await realpath34(filename2), after = await lstat33(filename2);
+    const canonical2 = await realpath35(filename2), after = await lstat33(filename2);
     if (!this.matches(canonical2, filename2) || !sameFile(before, after) || expected && !sameFile(expected, after))
       unsafe();
     return after;
@@ -68524,7 +69036,7 @@ var PreviewCaptureStore = class {
         if (expected) unsafe();
         if (filename2 === this.root) unsafe();
         if (!create) return null;
-        await mkdir19(filename2, { mode: 448 }).catch((error63) => {
+        await mkdir20(filename2, { mode: 448 }).catch((error63) => {
           if (!isError(error63, "EEXIST")) throw error63;
         });
         stat10 = await this.directoryStat(filename2);
@@ -68537,7 +69049,7 @@ var PreviewCaptureStore = class {
   }
   async namedFile(filename2, expected, links = 1) {
     const before = await lstat33(filename2);
-    if (!before.isFile() || before.isSymbolicLink() || !owned2(before) || before.nlink !== links || !isPathWithinRoot(this.directory, filename2, this.platform) || !this.matches(await realpath34(filename2), filename2))
+    if (!before.isFile() || before.isSymbolicLink() || !owned2(before) || before.nlink !== links || !isPathWithinRoot(this.directory, filename2, this.platform) || !this.matches(await realpath35(filename2), filename2))
       unsafe();
     const after = await lstat33(filename2);
     if (!sameVersion(before, after) || expected && !sameFile(expected, after) || after.nlink !== links) unsafe();
@@ -69005,8 +69517,8 @@ async function listenLoopback(server, closedPort) {
 }
 
 // src/preview/web-preview-common.js
-import path76 from "node:path";
-import { lstat as lstat34, realpath as realpath35 } from "node:fs/promises";
+import path77 from "node:path";
+import { lstat as lstat34, realpath as realpath36 } from "node:fs/promises";
 var LOOPBACK_ADDRESS = "127.0.0.1";
 var CAPABILITY_BYTES = 32;
 var MAX_REQUEST_TARGET_LENGTH = 8192;
@@ -69048,7 +69560,7 @@ var MIME_TYPES = {
 };
 function pathsMatch(left, right, platform) {
   if (platform !== "win32") return left === right;
-  return path76.win32.normalize(left).toLowerCase() === path76.win32.normalize(right).toLowerCase();
+  return path77.win32.normalize(left).toLowerCase() === path77.win32.normalize(right).toLowerCase();
 }
 function secureHeaders(response) {
   response.setHeader("X-Content-Type-Options", "nosniff");
@@ -69085,10 +69597,10 @@ function isAuthorizedRequest(request, port) {
   return true;
 }
 function assetContentType(relative6) {
-  const extension = path76.extname(relative6).toLowerCase();
+  const extension = path77.extname(relative6).toLowerCase();
   if (extension === ".html" && relative6 !== "index.html") return void 0;
   if (extension === ".json") {
-    const basename3 = path76.basename(relative6).toLowerCase();
+    const basename3 = path77.basename(relative6).toLowerCase();
     if (basename3 !== "gbstudio.json" && basename3 !== "manifest.json") return void 0;
   }
   return MIME_TYPES[extension];
@@ -69100,23 +69612,23 @@ async function verifyAssetPath(root, relative6, platform) {
       assertSafePlatformPath(relative6, platform);
     }
     const rootMetadata = await lstat34(root);
-    if (!rootMetadata.isDirectory() || rootMetadata.isSymbolicLink() || !pathsMatch(await realpath35(root), root, platform)) {
+    if (!rootMetadata.isDirectory() || rootMetadata.isSymbolicLink() || !pathsMatch(await realpath36(root), root, platform)) {
       return null;
     }
     let candidate = root;
-    const components = relative6.split(path76.sep);
+    const components = relative6.split(path77.sep);
     for (let index = 0; index < components.length; index += 1) {
-      candidate = path76.join(candidate, components[index]);
+      candidate = path77.join(candidate, components[index]);
       if (!isPathWithinRoot(root, candidate, platform)) return null;
       const metadata2 = await lstat34(candidate);
       if (metadata2.isSymbolicLink()) return null;
       if (index < components.length - 1 && !metadata2.isDirectory()) return null;
       if (index === components.length - 1 && !metadata2.isFile()) return null;
-      if (platform === "win32" && !pathsMatch(await realpath35(candidate), candidate, platform)) {
+      if (platform === "win32" && !pathsMatch(await realpath36(candidate), candidate, platform)) {
         return null;
       }
     }
-    const canonical2 = await realpath35(candidate);
+    const canonical2 = await realpath36(candidate);
     if (!pathsMatch(canonical2, candidate, platform) || !isPathWithinRoot(root, canonical2, platform)) {
       return null;
     }
@@ -69151,13 +69663,13 @@ function stateResponse(request, response, status, value) {
 }
 
 // src/preview/web-preview-annotations.js
-import path78 from "node:path";
+import path79 from "node:path";
 import { createHash as createHash36, randomBytes as randomBytes2 } from "node:crypto";
 
 // src/preview/web-preview-states.js
 import { randomUUID as randomUUID12 } from "node:crypto";
 import { constants as constants13 } from "node:fs";
-import { link as link6, lstat as lstat35, mkdir as mkdir20, open as open25, opendir as opendir4, realpath as realpath36, unlink as unlink9 } from "node:fs/promises";
+import { link as link6, lstat as lstat35, mkdir as mkdir21, open as open25, opendir as opendir4, realpath as realpath37, unlink as unlink9 } from "node:fs/promises";
 
 // src/web-annotations/save-state.js
 var MAX_SAVE_STATE_BYTES = 1024 * 1024;
@@ -69422,7 +69934,7 @@ var PreviewStateStore = class {
   async directoryStat(filename2, expected) {
     const before = await lstat35(filename2);
     if (before.isSymbolicLink() || !before.isDirectory()) unsafe2();
-    const canonical2 = await realpath36(filename2);
+    const canonical2 = await realpath37(filename2);
     const after = await lstat35(filename2);
     if (!this.matches(canonical2, filename2) || !sameFile(before, after) || expected && !sameFile(after, expected))
       unsafe2();
@@ -69442,7 +69954,7 @@ var PreviewStateStore = class {
       } catch (error62) {
         if (!isError2(error62, "ENOENT")) throw error62;
         if (!create) return null;
-        await mkdir20(filename2, { mode: 448 }).catch((error63) => {
+        await mkdir21(filename2, { mode: 448 }).catch((error63) => {
           if (!isError2(error63, "EEXIST")) throw error63;
         });
         stat10 = await this.directoryStat(filename2);
@@ -69502,7 +70014,7 @@ var PreviewStateStore = class {
   }
   async namedFile(filename2, expected) {
     const stat10 = await lstat35(filename2);
-    if (stat10.isSymbolicLink() || !stat10.isFile() || expected && !sameFile(stat10, expected) || !this.matches(await realpath36(filename2), filename2) || !isPathWithinRoot(this.directory, filename2, this.platform))
+    if (stat10.isSymbolicLink() || !stat10.isFile() || expected && !sameFile(stat10, expected) || !this.matches(await realpath37(filename2), filename2) || !isPathWithinRoot(this.directory, filename2, this.platform))
       unsafe2();
     return stat10;
   }
@@ -70142,21 +70654,21 @@ var PreviewPlayerControl = class {
 };
 
 // src/preview/browser-files.js
-import { open as open26, realpath as realpath37, lstat as lstat36 } from "node:fs/promises";
+import { open as open26, realpath as realpath38, lstat as lstat36 } from "node:fs/promises";
 import { constants as constants14 } from "node:fs";
-import path77 from "node:path";
+import path78 from "node:path";
 var MAX_ANNOTATION_FILE_BYTES = 1024 * 1024;
 function readBrowserFiles(root, names, platform) {
   const reading = (async () => {
-    const resolved = path77.resolve(root);
+    const resolved = path78.resolve(root);
     if (platform === "win32") assertSafePlatformPath(resolved, platform);
     const directory = await lstat36(resolved);
-    if (!directory.isDirectory() || directory.isSymbolicLink() || !pathsMatch(await realpath37(resolved), resolved, platform)) {
+    if (!directory.isDirectory() || directory.isSymbolicLink() || !pathsMatch(await realpath38(resolved), resolved, platform)) {
       throw new Error("Annotation assets must use a canonical directory without links or reparse points.");
     }
     const files = /* @__PURE__ */ new Map();
     for (const name3 of names)
-      files.set(name3, await readAnnotationFile(resolved, name3.split("/").join(path77.sep), platform));
+      files.set(name3, await readAnnotationFile(resolved, name3.split("/").join(path78.sep), platform));
     return files;
   })();
   reading.catch(() => {
@@ -70183,7 +70695,7 @@ async function readAnnotationFile(root, relative6, platform, maximum = MAX_ANNOT
       offset += bytesRead;
     }
     const after = await handle.stat();
-    const canonical2 = await realpath37(filename2);
+    const canonical2 = await realpath38(filename2);
     const named = await lstat36(filename2);
     if (!pathsMatch(canonical2, filename2, platform) || !isPathWithinRoot(root, canonical2, platform) || named.isSymbolicLink() || !named.isFile() || before.dev !== named.dev || before.ino !== named.ino || offset !== before.size || after.size !== before.size || named.size !== before.size || after.mtimeMs !== before.mtimeMs || after.ctimeMs !== before.ctimeMs || named.mtimeMs !== after.mtimeMs || named.ctimeMs !== after.ctimeMs) {
       throw new Error(`Annotation input changed while reading it: ${relative6}`);
@@ -70253,7 +70765,7 @@ var MAX_DEVICE_IMAGE_BYTES = 3 * 1024 * 1024;
 function annotationContext(options, platform) {
   if (typeof options !== "object" || options === null) throw new Error("Annotations require their options.");
   const { romPath, romSha256, sourceRevision } = options;
-  if (typeof romPath !== "string" || romPath.length === 0 || romPath.length > 1024 || /[\\:%?#\u0000-\u001f]/u.test(romPath) || path78.posix.isAbsolute(romPath) || path78.win32.isAbsolute(romPath) || romPath.split("/").length > MAX_PATH_SEGMENTS || romPath.split("/").some((part) => !part || part.startsWith(".") || part.length > 255) || !/\.(?:gb|gbc)$/iu.test(romPath)) {
+  if (typeof romPath !== "string" || romPath.length === 0 || romPath.length > 1024 || /[\\:%?#\u0000-\u001f]/u.test(romPath) || path79.posix.isAbsolute(romPath) || path79.win32.isAbsolute(romPath) || romPath.split("/").length > MAX_PATH_SEGMENTS || romPath.split("/").some((part) => !part || part.startsWith(".") || part.length > 255) || !/\.(?:gb|gbc)$/iu.test(romPath)) {
     throw new Error("Annotation ROM path must name a web-export-relative .gb or .gbc file.");
   }
   if (platform === "win32") assertSafePlatformPath(romPath, platform);
@@ -70281,7 +70793,7 @@ async function prepareAnnotations(outputRoot, options, scripts, platform, flashE
     assetHashes.push({ path: filename2, sha256: sha2562 });
   }
   if (options.deviceAssetsRoot !== void 0) {
-    const deviceRoot = path78.resolve(options.deviceAssetsRoot);
+    const deviceRoot = path79.resolve(options.deviceAssetsRoot);
     for (const filename2 of DEVICE_IMAGES) {
       const bytes3 = await readAnnotationFile(deviceRoot, deviceArtworkFile(filename2), platform, MAX_DEVICE_IMAGE_BYTES);
       if (!bytes3 || bytes3.length > MAX_DEVICE_IMAGE_BYTES)
@@ -70310,8 +70822,8 @@ async function prepareAnnotations(outputRoot, options, scripts, platform, flashE
       if (deviceCaptureAvailability) context.deviceCaptureAvailability = deviceCaptureAvailability;
     }
     const [rom, runtime] = await Promise.all([
-      readAnnotationFile(outputRoot, context.romPath.split("/").join(path78.sep), platform, 8 * 1024 * 1024),
-      readAnnotationFile(outputRoot, path78.join("js", "binjgb.wasm"), platform, 16 * 1024 * 1024)
+      readAnnotationFile(outputRoot, context.romPath.split("/").join(path79.sep), platform, 8 * 1024 * 1024),
+      readAnnotationFile(outputRoot, path79.join("js", "binjgb.wasm"), platform, 16 * 1024 * 1024)
     ]);
     if (rom.length < 336 || createHash36("sha256").update(rom).digest("hex") !== context.romSha256) {
       throw new Error("Saved states require the verified exported cartridge.");
@@ -70322,8 +70834,8 @@ async function prepareAnnotations(outputRoot, options, scripts, platform, flashE
       context.flash = { generation: randomBytes2(16).toString("hex") };
       flash = {
         generation: context.flash.generation,
-        projectRoot: path78.resolve(options.projectRoot),
-        romPath: path78.join(outputRoot, ...context.romPath.split("/")),
+        projectRoot: path79.resolve(options.projectRoot),
+        romPath: path79.join(outputRoot, ...context.romPath.split("/")),
         romSha256: context.romSha256,
         romSizeBytes: rom.length
       };
@@ -70406,10 +70918,10 @@ async function prepareAnnotations(outputRoot, options, scripts, platform, flashE
           sourceRevision: context.sourceRevision,
           runtimeSha256: context.runtimeSha256
         },
-        path78.resolve(options.projectRoot),
+        path79.resolve(options.projectRoot),
         captureCartridgeType
       ),
-      projectRoot: path78.resolve(options.projectRoot)
+      projectRoot: path79.resolve(options.projectRoot)
     } : {},
     index: { bytes: bytes2, etag: `"annotations-${fingerprint2}"`, contentType: "text/html; charset=utf-8" }
   };
@@ -70417,10 +70929,10 @@ async function prepareAnnotations(outputRoot, options, scripts, platform, flashE
 
 // src/preview/web-preview-router.js
 import { timingSafeEqual as timingSafeEqual4 } from "node:crypto";
-import path80 from "node:path";
+import path81 from "node:path";
 
 // src/preview/web-preview-routes.js
-import path79 from "node:path";
+import path80 from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 async function serveDevice(request, response, active, relative6) {
@@ -70621,7 +71133,7 @@ async function serveHistory(request, response, active, relative6) {
     stateResponse(request, response, 200, { states: listed2 });
     return;
   }
-  const name3 = relative6.startsWith(`${STATE_MOUNT}${path79.sep}`) ? relative6.slice(STATE_MOUNT.length + path79.sep.length) : "";
+  const name3 = relative6.startsWith(`${STATE_MOUNT}${path80.sep}`) ? relative6.slice(STATE_MOUNT.length + path80.sep.length) : "";
   const match = /^([a-f0-9]{64})\.gbstate\.json$/.exec(name3);
   const text = match ? await states.read(match[1]) : null;
   if (!current()) {
@@ -70761,7 +71273,7 @@ async function serveCaptures(request, response, active, relative6) {
     reject(response, 400, "Request body not allowed");
     return;
   }
-  const parts = relative6.split(path79.sep);
+  const parts = relative6.split(path80.sep);
   if (parts.length !== 3 || parts[0] !== CAPTURE_MOUNT || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[1]) || parts[2] !== "media" && parts[2] !== "metadata") {
     reject(response, 404, "Not found");
     return;
@@ -70781,7 +71293,7 @@ async function serveCaptures(request, response, active, relative6) {
     response.setHeader("Content-Type", file3.mimeType);
     response.setHeader("Accept-Ranges", "bytes");
     response.setHeader("ETag", `"sha256-${file3.sha256}"`);
-    const filename2 = path79.basename(parts[2] === "metadata" ? file3.record.metadataPath : file3.record.path);
+    const filename2 = path80.basename(parts[2] === "metadata" ? file3.record.metadataPath : file3.record.path);
     const download = parts[2] === "media" && file3.record.kind === "video" || new URL(request.url, active.status.url).searchParams.get("download") === "1";
     response.setHeader("Content-Disposition", `${download ? "attachment" : "inline"}; filename="${filename2}"`);
     let start = 0, end = file3.bytes - 1;
@@ -70819,7 +71331,7 @@ async function serveCaptures(request, response, active, relative6) {
 
 // src/preview/web-preview-router.js
 import { constants as constants15 } from "node:fs";
-import { open as open27, realpath as realpath38, lstat as lstat37 } from "node:fs/promises";
+import { open as open27, realpath as realpath39, lstat as lstat37 } from "node:fs/promises";
 import { pipeline as pipeline2 } from "node:stream/promises";
 function matchesCapability(received, expected) {
   if (!/^[a-f0-9]{64}$/.test(received)) return false;
@@ -70855,7 +71367,7 @@ function relativeAssetPath(target, capability, platform) {
     }
     decoded.push(value);
   }
-  return decoded.join(path80.sep);
+  return decoded.join(path81.sep);
 }
 async function serveAsset(request, response, active) {
   if (!isAuthorizedRequest(request, active.status.port)) {
@@ -70880,9 +71392,9 @@ async function serveAsset(request, response, active) {
   active.requests++;
   response.once("close", () => active.requests--);
   const foldedRelative = relative6.toLowerCase();
-  if (foldedRelative === DEVICE_VIEW_MOUNT || foldedRelative.startsWith(`${DEVICE_VIEW_MOUNT}${path80.sep}`)) {
+  if (foldedRelative === DEVICE_VIEW_MOUNT || foldedRelative.startsWith(`${DEVICE_VIEW_MOUNT}${path81.sep}`)) {
     const projectRoot = active.annotations?.projectRoot;
-    if (!active.serveDeviceView || !projectRoot || !active.acceptingStateRequests || !active.isProjectSelected(projectRoot) || !relative6.startsWith(`${DEVICE_VIEW_MOUNT}${path80.sep}`)) {
+    if (!active.serveDeviceView || !projectRoot || !active.acceptingStateRequests || !active.isProjectSelected(projectRoot) || !relative6.startsWith(`${DEVICE_VIEW_MOUNT}${path81.sep}`)) {
       reject(response, 409, "The selected game preview is unavailable.");
       return;
     }
@@ -70890,7 +71402,7 @@ async function serveAsset(request, response, active) {
       request,
       response,
       projectRoot,
-      relative6.slice(DEVICE_VIEW_MOUNT.length + 1).split(path80.sep).join("/"),
+      relative6.slice(DEVICE_VIEW_MOUNT.length + 1).split(path81.sep).join("/"),
       `http://${LOOPBACK_ADDRESS}:${active.status.port}`
     );
     active.stateWrites.add(operation);
@@ -70901,11 +71413,11 @@ async function serveAsset(request, response, active) {
     }
     return;
   }
-  if (foldedRelative === ACTIVATION_MOUNT || foldedRelative.startsWith(`${ACTIVATION_MOUNT}${path80.sep}`)) {
+  if (foldedRelative === ACTIVATION_MOUNT || foldedRelative.startsWith(`${ACTIVATION_MOUNT}${path81.sep}`)) {
     reject(response, 404, "Not found");
     return;
   }
-  if (foldedRelative === CAPTURE_MOUNT || foldedRelative.startsWith(`${CAPTURE_MOUNT}${path80.sep}`)) {
+  if (foldedRelative === CAPTURE_MOUNT || foldedRelative.startsWith(`${CAPTURE_MOUNT}${path81.sep}`)) {
     const operation = serveCaptures(request, response, active, relative6);
     active.stateWrites.add(operation);
     try {
@@ -70915,15 +71427,15 @@ async function serveAsset(request, response, active) {
     }
     return;
   }
-  if (foldedRelative === DEVICE_MOUNT || foldedRelative.startsWith(`${DEVICE_MOUNT}${path80.sep}`)) {
+  if (foldedRelative === DEVICE_MOUNT || foldedRelative.startsWith(`${DEVICE_MOUNT}${path81.sep}`)) {
     await serveDevice(request, response, active, relative6);
     return;
   }
-  if (foldedRelative === STATE_MOUNT || foldedRelative.startsWith(`${STATE_MOUNT}${path80.sep}`)) {
+  if (foldedRelative === STATE_MOUNT || foldedRelative.startsWith(`${STATE_MOUNT}${path81.sep}`)) {
     await serveHistory(request, response, active, relative6);
     return;
   }
-  if (foldedRelative === PLAYER_MOUNT || foldedRelative.startsWith(`${PLAYER_MOUNT}${path80.sep}`)) {
+  if (foldedRelative === PLAYER_MOUNT || foldedRelative.startsWith(`${PLAYER_MOUNT}${path81.sep}`)) {
     await servePlayer(request, response, active, relative6);
     return;
   }
@@ -70935,9 +71447,9 @@ async function serveAsset(request, response, active) {
     reject(response, 400, "Request body not allowed");
     return;
   }
-  if (active.annotations && (foldedRelative === ANNOTATION_MOUNT || foldedRelative.startsWith(`${ANNOTATION_MOUNT}${path80.sep}`))) {
-    const canonicalMount = relative6.startsWith(`${ANNOTATION_MOUNT}${path80.sep}`);
-    const asset = canonicalMount ? active.annotations.assets.get(relative6.slice(ANNOTATION_MOUNT.length + path80.sep.length)) : void 0;
+  if (active.annotations && (foldedRelative === ANNOTATION_MOUNT || foldedRelative.startsWith(`${ANNOTATION_MOUNT}${path81.sep}`))) {
+    const canonicalMount = relative6.startsWith(`${ANNOTATION_MOUNT}${path81.sep}`);
+    const asset = canonicalMount ? active.annotations.assets.get(relative6.slice(ANNOTATION_MOUNT.length + path81.sep.length)) : void 0;
     if (asset) serveBufferedAsset(request, response, asset);
     else reject(response, 404, "Not found");
     return;
@@ -70961,7 +71473,7 @@ async function serveAsset(request, response, active) {
     const noFollow = active.platform === "win32" ? 0 : constants15.O_NOFOLLOW;
     handle = await open27(assetPath, constants15.O_RDONLY | noFollow);
     const metadata2 = await handle.stat();
-    const openedPath = await realpath38(assetPath);
+    const openedPath = await realpath39(assetPath);
     const pathMetadata = await lstat37(openedPath);
     if (!pathsMatch(openedPath, assetPath, active.platform) || !isPathWithinRoot(active.status.outputRoot, openedPath, active.platform) || pathMetadata.isSymbolicLink() || metadata2.dev !== pathMetadata.dev || metadata2.ino !== pathMetadata.ino || !metadata2.isFile() || metadata2.size > MAX_STATIC_FILE_BYTES) {
       await handle.close();
@@ -71061,12 +71573,12 @@ var WebPreviewService = class {
   async control(input2) {
     const active = this.#active;
     const annotations = active?.annotations;
-    if ((!active || annotations?.projectRoot !== path81.resolve(input2.projectRoot)) && ["recording_status", "read_capture"].includes(input2.action)) {
+    if ((!active || annotations?.projectRoot !== path82.resolve(input2.projectRoot)) && ["recording_status", "read_capture"].includes(input2.action)) {
       const recording = await new PreviewRecordingBroker(input2.projectRoot).read(input2.recordingId);
       if (input2.action === "read_capture") await verifyRecordingCapture(input2.projectRoot, recording);
       return { success: true, action: input2.action, recording: recordingResult(recording) };
     }
-    if (!active || !annotations?.states || !annotations.players || !pathsMatch(path81.resolve(input2.projectRoot), annotations.projectRoot, this.#platform)) {
+    if (!active || !annotations?.states || !annotations.players || !pathsMatch(path82.resolve(input2.projectRoot), annotations.projectRoot, this.#platform)) {
       throw new Error("Open a browser preview for the selected project first.");
     }
     const { states, players } = annotations;
@@ -71180,13 +71692,13 @@ var WebPreviewService = class {
         throw new Error("A game web-export directory is required.");
       }
       if (this.#platform === "win32") assertSafePlatformPath(outputRoot, this.#platform);
-      const candidate = path81.resolve(outputRoot);
+      const candidate = path82.resolve(outputRoot);
       if (this.#platform === "win32") assertSafePlatformPath(candidate, this.#platform);
       const requested = await lstat38(candidate);
       if (requested.isSymbolicLink() || !requested.isDirectory()) {
         throw new Error("The game web-export directory must be a real directory.");
       }
-      const root = await realpath39(candidate);
+      const root = await realpath40(candidate);
       if (this.#platform === "win32" && !pathsMatch(root, candidate, this.#platform)) {
         throw new Error("The game web-export directory must not contain a reparse point.");
       }
@@ -71465,7 +71977,7 @@ var WebPreviewService = class {
 // src/device/native-device-capture.js
 import { randomBytes as randomBytes4, randomUUID as randomUUID18 } from "node:crypto";
 import { createServer as createServer2 } from "node:http";
-import path89 from "node:path";
+import path90 from "node:path";
 
 // src/web-annotations/device-colors.js
 var DEVICE_COLORS = [
@@ -71641,9 +72153,9 @@ main{min-height:100svh;display:flex;flex-direction:column;justify-content:safe c
 import { spawn as spawn2 } from "node:child_process";
 import { createHash as createHash37, randomUUID as randomUUID15 } from "node:crypto";
 import { constants as constants16 } from "node:fs";
-import { lstat as lstat39, open as open28, realpath as realpath40 } from "node:fs/promises";
+import { lstat as lstat39, open as open28, realpath as realpath41 } from "node:fs/promises";
 import os4 from "node:os";
-import path82 from "node:path";
+import path83 from "node:path";
 var MAX_LINE = 64 * 1024;
 var MAX_REQUEST = 8192;
 var MAX_STDERR = 8192;
@@ -71657,7 +72169,7 @@ var NativeHelperError = class extends Error {
   }
 };
 async function verifyExecutable(filename2, expectedSha256) {
-  if (!path82.isAbsolute(filename2) || await realpath40(filename2) !== filename2 || !/^[a-f0-9]{64}$/.test(expectedSha256))
+  if (!path83.isAbsolute(filename2) || await realpath41(filename2) !== filename2 || !/^[a-f0-9]{64}$/.test(expectedSha256))
     throw new Error("Native capture helper must have a pinned canonical executable.");
   const named = await lstat39(filename2);
   if (!named.isFile() || named.nlink !== 1 || named.size < 1 || named.size > 16 * 1024 * 1024 || !(named.mode & 73) || named.mode & 18)
@@ -71710,11 +72222,11 @@ var NativeHelperProcess = class _NativeHelperProcess {
         "Native device capture is currently available on macOS only. Emulator capture remains available."
       );
     await verifyExecutable(options.executable, options.sha256);
-    const temporaryRoot = await realpath40(os4.tmpdir());
+    const temporaryRoot = await realpath41(os4.tmpdir());
     const child = spawn2(options.executable, ["--stdio"], {
       stdio: ["pipe", "pipe", "pipe"],
       shell: false,
-      cwd: path82.dirname(options.executable),
+      cwd: path83.dirname(options.executable),
       env: { PATH: "/usr/bin:/bin", LANG: "en_US.UTF-8", TMPDIR: temporaryRoot }
     });
     return _NativeHelperProcess.attach(child, options.onEvent);
@@ -72073,8 +72585,8 @@ var NativeHelperProcess = class _NativeHelperProcess {
 // src/device-capture/native-files.js
 import { createHash as createHash38 } from "node:crypto";
 import { constants as constants17 } from "node:fs";
-import { lstat as lstat40, open as open29, realpath as realpath41 } from "node:fs/promises";
-import path83 from "node:path";
+import { lstat as lstat40, open as open29, realpath as realpath42 } from "node:fs/promises";
+import path84 from "node:path";
 import os5 from "node:os";
 
 // src/device-capture/native-jpeg.js
@@ -72242,10 +72754,10 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
     this.identity = identity6;
   }
   static async create(directory) {
-    if (!path83.isAbsolute(directory) || path83.resolve(directory) !== directory || await realpath41(directory) !== directory)
+    if (!path84.isAbsolute(directory) || path84.resolve(directory) !== directory || await realpath42(directory) !== directory)
       throw new Error("Native capture directory is not canonical.");
-    const temporaryRoot = await realpath41(os5.tmpdir());
-    if (path83.dirname(directory) !== temporaryRoot || !/^chromatic-native-capture-[A-Za-z0-9-]+$/.test(path83.basename(directory)))
+    const temporaryRoot = await realpath42(os5.tmpdir());
+    if (path84.dirname(directory) !== temporaryRoot || !/^chromatic-native-capture-[A-Za-z0-9-]+$/.test(path84.basename(directory)))
       throw new Error("Native capture directory must be a generated session under the local temporary directory.");
     const stat10 = await lstat40(directory);
     if (!stat10.isDirectory() || !owner2(stat10) || (stat10.mode & 511) !== 448)
@@ -72254,7 +72766,7 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
   }
   async checkDirectory() {
     const stat10 = await lstat40(this.directory);
-    if (!same(stat10, this.identity) || !stat10.isDirectory() || (stat10.mode & 511) !== 448 || await realpath41(this.directory) !== this.directory)
+    if (!same(stat10, this.identity) || !stat10.isDirectory() || (stat10.mode & 511) !== 448 || await realpath42(this.directory) !== this.directory)
       throw new Error("Native capture directory changed.");
   }
   async verifiedFile(artifact) {
@@ -72264,7 +72776,7 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
     if (!artifact.basename || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,104}$/.test(artifact.basename) || artifact.basename.includes("..") || !artifact.sha256 || !/^[a-f0-9]{64}$/.test(artifact.sha256) || !Number.isSafeInteger(artifact.bytes) || artifact.bytes < 1 || artifact.bytes > NATIVE_LIMITS.maxRecordingBytes)
       throw new Error("Invalid native artifact reference.");
     await this.checkDirectory();
-    const filename2 = path83.join(this.directory, artifact.basename);
+    const filename2 = path84.join(this.directory, artifact.basename);
     const named = await lstat40(filename2);
     if (!named.isFile() || named.nlink !== 1 || !owner2(named) || (named.mode & 511) !== 384 || named.size !== artifact.bytes)
       throw new Error("Native artifact is not a private regular file of the expected size.");
@@ -72312,7 +72824,7 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
   }
 };
 async function readBoundedCaptureAsset(filename2, maximum) {
-  if (await realpath41(filename2) !== path83.resolve(filename2))
+  if (await realpath42(filename2) !== path84.resolve(filename2))
     throw new Error("Capture assets must not use symbolic links.");
   const file3 = await open29(filename2, constants17.O_RDONLY | constants17.O_NOFOLLOW);
   try {
@@ -73003,20 +73515,20 @@ function takeHelperEvent(a, event, { observe, metadata: metadata2 }) {
 
 // src/device/native-capture-launch.js
 import { statSync as statSync3 } from "node:fs";
-import path87 from "node:path";
+import path88 from "node:path";
 
 // src/device-capture/linux-helper.js
 import { createHash as createHash42, randomUUID as randomUUID17 } from "node:crypto";
 import { constants as constants20 } from "node:fs";
-import { lstat as lstat42, mkdtemp as mkdtemp7, open as open32, realpath as realpath43, unlink as unlink10 } from "node:fs/promises";
+import { lstat as lstat42, mkdtemp as mkdtemp7, open as open32, realpath as realpath44, unlink as unlink10 } from "node:fs/promises";
 import os6 from "node:os";
-import path86 from "node:path";
+import path87 from "node:path";
 
 // src/device-capture/linux-device.js
 import { createHash as createHash39 } from "node:crypto";
 import { constants as constants18 } from "node:fs";
-import { lstat as lstat41, open as open30, readdir as readdir16, realpath as realpath42 } from "node:fs/promises";
-import path84 from "node:path";
+import { lstat as lstat41, open as open30, readdir as readdir16, realpath as realpath43 } from "node:fs/promises";
+import path85 from "node:path";
 var SYSFS = "/sys/class/video4linux";
 function identity4(stat10) {
   return [stat10.dev, stat10.ino, stat10.rdev, stat10.uid, stat10.gid, stat10.mode, stat10.ctimeNs].join(":");
@@ -73041,18 +73553,18 @@ function isMissing2(error62) {
 }
 async function describe3(name3) {
   if (!/^video\d{1,4}$/.test(name3)) return void 0;
-  const sysfs = await realpath42(path84.join(SYSFS, name3));
+  const sysfs = await realpath43(path85.join(SYSFS, name3));
   if (!sysfs.startsWith("/sys/devices/")) throw new Error("Linux video node has an unexpected sysfs target.");
-  const label = await attribute(path84.join(sysfs, "name"));
+  const label = await attribute(path85.join(sysfs, "name"));
   const match = /^Chromatic - Player (0[1-9]|[1-9][0-9])$/.exec(label);
   if (!match) return void 0;
   const player2 = match[1];
   let parent = sysfs, usb;
-  for (let depth = 0; depth < 12 && parent.startsWith("/sys/devices/"); depth++, parent = path84.dirname(parent)) {
+  for (let depth = 0; depth < 12 && parent.startsWith("/sys/devices/"); depth++, parent = path85.dirname(parent)) {
     let vendor, product;
     try {
-      vendor = await attribute(path84.join(parent, "idVendor"));
-      product = await attribute(path84.join(parent, "idProduct"));
+      vendor = await attribute(path85.join(parent, "idVendor"));
+      product = await attribute(path85.join(parent, "idProduct"));
     } catch (error62) {
       if (isMissing2(error62)) continue;
       throw error62;
@@ -73064,16 +73576,16 @@ async function describe3(name3) {
   }
   if (!usb) return void 0;
   const [bus, deviceNumber] = await Promise.all([
-    attribute(path84.join(usb, "busnum")),
-    attribute(path84.join(usb, "devnum"))
+    attribute(path85.join(usb, "busnum")),
+    attribute(path85.join(usb, "devnum"))
   ]);
   if (![bus, deviceNumber].every((value) => /^\d{1,6}$/.test(value) && Number(value) > 0))
     throw new Error("Linux USB instance metadata is invalid.");
-  const device = /^(\d+):(\d+)$/.exec(await attribute(path84.join(sysfs, "dev")));
+  const device = /^(\d+):(\d+)$/.exec(await attribute(path85.join(sysfs, "dev")));
   if (!device) throw new Error("Linux video node has an invalid device number.");
   const major = BigInt(device[1]), minor = BigInt(device[2]);
   const rdev = (major & 0xfffn) << 8n | (major & ~0xfffn) << 32n | minor & 0xffn | (minor & ~0xffn) << 12n;
-  const filename2 = path84.join("/dev", name3), stat10 = await lstat41(filename2, { bigint: true });
+  const filename2 = path85.join("/dev", name3), stat10 = await lstat41(filename2, { bigint: true });
   if (!stat10.isCharacterDevice() || stat10.rdev !== rdev)
     throw new Error("Linux video device does not match its sysfs identity.");
   return { name: name3, label, player: player2, filename: filename2, sysfs, usb, usbInstance: `${bus}:${deviceNumber}`, identity: identity4(stat10) };
@@ -73438,7 +73950,7 @@ var SCREENSHOT_ARGS = [
 import { createHash as createHash41 } from "node:crypto";
 import { constants as constants19 } from "node:fs";
 import { open as open31 } from "node:fs/promises";
-import path85 from "node:path";
+import path86 from "node:path";
 
 // src/device-capture/linux-packet-stats.js
 var LinuxPacketStats = class {
@@ -73503,7 +74015,7 @@ var LinuxPacketStats = class {
 var DURATION_GRACE_MS = 15e3;
 async function openRecording(directory, { id: id3, duration: duration4, started, deadline, expires }) {
   const basename3 = `capture-${id3}.webm`, file3 = await open31(
-    path85.join(directory, basename3),
+    path86.join(directory, basename3),
     constants19.O_WRONLY | constants19.O_CREAT | constants19.O_EXCL | constants19.O_NOFOLLOW,
     384
   );
@@ -73649,7 +74161,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
   static async launch(options) {
     if (process.platform !== "linux") throw new Error("The Linux capture backend requires a Linux host.");
     await verifyExecutable(options.executable, options.sha256);
-    const directory = await mkdtemp7(path86.join(await realpath43(os6.tmpdir()), "chromatic-native-capture-"));
+    const directory = await mkdtemp7(path87.join(await realpath44(os6.tmpdir()), "chromatic-native-capture-"));
     await NativeCaptureFiles.create(directory);
     return new _LinuxNativeHelper(options.executable, directory, options.onEvent);
   }
@@ -73954,7 +74466,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
     }
     const basename3 = `${png ? "snapshot" : "preview"}-${randomUUID17()}.${png ? "png" : "jpeg"}`;
     const file3 = await open32(
-      path86.join(this.ready.sessionDir, basename3),
+      path87.join(this.ready.sessionDir, basename3),
       constants20.O_WRONLY | constants20.O_CREAT | constants20.O_EXCL | constants20.O_NOFOLLOW,
       384
     );
@@ -73968,7 +74480,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
     if (!png) {
       this.previewFiles.push({ name: basename3, stat: stat10 });
       while (this.previewFiles.length > 2) {
-        const old = this.previewFiles.shift(), filename2 = path86.join(this.ready.sessionDir, old.name), current = await lstat42(filename2);
+        const old = this.previewFiles.shift(), filename2 = path87.join(this.ready.sessionDir, old.name), current = await lstat42(filename2);
         if (current.ino !== old.stat.ino || current.dev !== old.stat.dev || !current.isFile() || current.nlink !== 1)
           throw new Error("Owned preview file changed before retirement.");
         await unlink10(filename2);
@@ -74116,7 +74628,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
 // src/device/native-capture-launch.js
 function linuxHelperPresent(manifest) {
   if (!manifest || !["arm64", "x64"].includes(process.arch)) return false;
-  const helper = statSync3(path87.join(path87.dirname(manifest), process.arch, "ffmpeg"), { throwIfNoEntry: false });
+  const helper = statSync3(path88.join(path88.dirname(manifest), process.arch, "ffmpeg"), { throwIfNoEntry: false });
   return !!helper?.isFile() && (helper.mode & 73) !== 0;
 }
 async function launchNativeHelper(options, onEvent) {
@@ -74132,7 +74644,7 @@ async function launchNativeHelper(options, onEvent) {
     }).strict().parse(JSON.parse(bytes3.toString("utf8")));
     const selected = manifest2.architectures[process.arch];
     return LinuxNativeHelper.launch({
-      executable: path87.join(path87.dirname(options.linuxHelperManifest), selected.file),
+      executable: path88.join(path88.dirname(options.linuxHelperManifest), selected.file),
       sha256: selected.sha256,
       onEvent
     });
@@ -74147,7 +74659,7 @@ async function launchNativeHelper(options, onEvent) {
     sha256: external_exports.string().regex(/^[a-f0-9]{64}$/)
   }).strict().parse(JSON.parse(bytes2.toString("utf8")));
   return NativeHelperProcess.launch({
-    executable: path87.join(path87.dirname(options.helperManifest), manifest.file),
+    executable: path88.join(path88.dirname(options.helperManifest), manifest.file),
     sha256: manifest.sha256,
     onEvent
   });
@@ -74578,7 +75090,7 @@ function sessionStatus(a, { capabilities, url: url2, synthetic, supported }, cap
 
 // src/device/native-capture-view.js
 import { timingSafeEqual as timingSafeEqual5 } from "node:crypto";
-import path88 from "node:path";
+import path89 from "node:path";
 import { pipeline as pipeline3 } from "node:stream/promises";
 
 // src/device-capture/native-page.js
@@ -74817,7 +75329,7 @@ var NativeCaptureView = class {
             res.setHeader("Content-Type", file3.mimeType);
             res.setHeader("Content-Length", file3.bytes);
             if (file3.record.kind === "video" && part !== "metadata")
-              res.setHeader("Content-Disposition", `attachment; filename="${path88.basename(file3.record.path)}"`);
+              res.setHeader("Content-Disposition", `attachment; filename="${path89.basename(file3.record.path)}"`);
             if (req.method === "HEAD") res.end();
             else await pipeline3(file3.handle.createReadStream({ start: 0, end: file3.bytes - 1, autoClose: false }), res);
           } finally {
@@ -74969,7 +75481,7 @@ var NativeDeviceCaptureService = class {
       const assets = new Map(await this.scripts);
       for (const name3 of DEVICE_CAPTURE_IMAGES) {
         const data = await readBoundedCaptureAsset(
-          path89.join(this.options.deviceAssetsRoot, deviceArtworkFile(path89.basename(name3))),
+          path90.join(this.options.deviceAssetsRoot, deviceArtworkFile(path90.basename(name3))),
           3 * 1024 * 1024
         );
         if (!data || data.length > 3 * 1024 * 1024 || data.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" && (data.toString("ascii", 0, 4) !== "RIFF" || data.toString("ascii", 8, 12) !== "WEBP"))
@@ -75409,8 +75921,8 @@ var NativeDeviceCaptureService = class {
 };
 
 // src/debug/source-debug.js
-import { realpath as realpath45 } from "node:fs/promises";
-import path90 from "node:path";
+import { realpath as realpath46 } from "node:fs/promises";
+import path91 from "node:path";
 
 // src/debug/source-debug-error.js
 var SourceDebugError = class extends Error {
@@ -75427,7 +75939,7 @@ function fail5(code, message2) {
 
 // src/debug/source-debug-artifacts.js
 import { constants as constants21 } from "node:fs";
-import { lstat as lstat43, open as open33, realpath as realpath44 } from "node:fs/promises";
+import { lstat as lstat43, open as open33, realpath as realpath45 } from "node:fs/promises";
 var SHA2567 = /^[a-f0-9]{64}$/;
 function samePath3(left, right) {
   return isPathWithinRoot(left, right) && isPathWithinRoot(right, left);
@@ -75442,7 +75954,7 @@ async function authenticatedFile(root, filename2, expectedHash) {
   let handle;
   try {
     const metadata2 = await lstat43(filename2, { bigint: true });
-    if (!metadata2.isFile() || metadata2.isSymbolicLink() || !samePath3(await realpath44(filename2), filename2)) {
+    if (!metadata2.isFile() || metadata2.isSymbolicLink() || !samePath3(await realpath45(filename2), filename2)) {
       fail5("SOURCE_DEBUG_ARTIFACT_MISMATCH", "A captured debug artifact was replaced by a symbolic link or non-file.");
     }
     handle = await open33(
@@ -75650,7 +76162,7 @@ var SourceDebugContext = class _SourceDebugContext {
         receipt.artifacts.sourceDebugUnavailableReason ?? "The same-build engine layout is unsupported for source debugging."
       );
     if (options.projectPath && !samePath3(
-      await realpath45(path90.resolve(path90.dirname(receipt.source.projectPath), options.projectPath)),
+      await realpath46(path91.resolve(path91.dirname(receipt.source.projectPath), options.projectPath)),
       receipt.source.projectPath
     )) {
       fail5("SOURCE_DEBUG_PROJECT_MISMATCH", "The captured build belongs to a different selected project.");
@@ -75674,7 +76186,7 @@ var SourceDebugContext = class _SourceDebugContext {
         "Authored sources or project plugins changed after this build. Rebuild before enabling source-aware debugging."
       );
     }
-    const root = path90.dirname(receipt.source.projectPath);
+    const root = path91.dirname(receipt.source.projectPath);
     const [rom, noi, globals] = await Promise.all([
       authenticatedFile(root, receipt.outputPath, receipt.artifacts.romSha256),
       authenticatedFile(root, receipt.artifacts.noiPath, receipt.artifacts.noiSha256),
@@ -75762,7 +76274,7 @@ var SourceDebugContext = class _SourceDebugContext {
       );
     }
     await this.#validateSource();
-    const root = path90.dirname(this.projectPath);
+    const root = path91.dirname(this.projectPath);
     await Promise.all([
       authenticatedFile(root, this.#receipt.outputPath, this.#receipt.artifacts.romSha256),
       authenticatedFile(root, this.#receipt.artifacts.noiPath, this.#receipt.artifacts.noiSha256),
@@ -76218,7 +76730,7 @@ import { closeSync as closeSync2, constants as constants22, fstatSync as fstatSy
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 var MAX_BYTES2 = 512 * 1024 * 1024;
 var MAX_ENTRIES = 2e4;
-var inside = (root, path92) => path92 === root || path92.startsWith(root + sep);
+var inside = (root, path93) => path93 === root || path93.startsWith(root + sep);
 function unchanged2(a, b) {
   return ["dev", "ino", "mode", "uid", "gid", "nlink", "size", "mtimeMs", "ctimeMs"].every((key) => a[key] === b[key]);
 }
@@ -76227,11 +76739,11 @@ function owned3(st) {
     throw new Error("Recording archive requires owned paths without special or writable-by-others permission bits");
   }
 }
-function bytes(path92, maximum) {
-  const before = lstatSync4(path92);
+function bytes(path93, maximum) {
+  const before = lstatSync4(path93);
   owned3(before);
   if (!before.isFile() || before.nlink !== 1 || before.size > maximum) throw new Error("Invalid archive metadata file");
-  const fd = openSync2(path92, constants22.O_RDONLY | (constants22.O_NOFOLLOW ?? 0) | (constants22.O_NONBLOCK ?? 0));
+  const fd = openSync2(path93, constants22.O_RDONLY | (constants22.O_NOFOLLOW ?? 0) | (constants22.O_NONBLOCK ?? 0));
   try {
     if (!unchanged2(before, fstatSync2(fd))) throw new Error("Archive metadata identity changed");
     const out = Buffer.alloc(before.size + 1);
@@ -76241,7 +76753,7 @@ function bytes(path92, maximum) {
       size += n;
       if (size > before.size) throw new Error("Archive metadata grew");
     }
-    if (size !== before.size || !unchanged2(before, fstatSync2(fd)) || !unchanged2(before, lstatSync4(path92)))
+    if (size !== before.size || !unchanged2(before, fstatSync2(fd)) || !unchanged2(before, lstatSync4(path93)))
       throw new Error("Archive metadata changed");
     return out.subarray(0, size);
   } finally {
@@ -76254,20 +76766,20 @@ function recordingInventory(root, resolvePath) {
   const rows = [];
   let total = 0;
   let count3 = 0;
-  const visit2 = (path92) => {
-    const before = lstatSync4(path92);
+  const visit2 = (path93) => {
+    const before = lstatSync4(path93);
     owned3(before);
     if (++count3 > MAX_ENTRIES) throw new Error("Recording member limit exceeded");
-    const name3 = relative(root, path92);
+    const name3 = relative(root, path93);
     if (before.isDirectory()) {
       rows.push([name3, "directory", before.mode & 4095]);
-      for (const child of readdirSync4(path92).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b))))
-        visit2(join(path92, child));
+      for (const child of readdirSync4(path93).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b))))
+        visit2(join(path93, child));
     } else {
       if (!before.isFile() || before.nlink !== 1) throw new Error("Recording contains a linked or non-regular member");
       total += before.size;
       if (total > MAX_BYTES2) throw new Error("Recording archive byte limit exceeded");
-      const fd = openSync2(path92, constants22.O_RDONLY | (constants22.O_NOFOLLOW ?? 0) | (constants22.O_NONBLOCK ?? 0));
+      const fd = openSync2(path93, constants22.O_RDONLY | (constants22.O_NOFOLLOW ?? 0) | (constants22.O_NONBLOCK ?? 0));
       try {
         if (!unchanged2(before, fstatSync2(fd))) throw new Error("Recording member identity changed");
         const hash3 = createHash43("sha256");
@@ -76285,7 +76797,7 @@ function recordingInventory(root, resolvePath) {
         closeSync2(fd);
       }
     }
-    if (!unchanged2(before, lstatSync4(path92))) throw new Error("Recording changed during inventory");
+    if (!unchanged2(before, lstatSync4(path93))) throw new Error("Recording changed during inventory");
   };
   visit2(root);
   for (const marker of [".gitignore", ".npmignore"])
@@ -76498,14 +77010,14 @@ function canonicalEventPayload(line) {
   return Buffer.from(result, "utf8");
 }
 function inside2(root, value) {
-  const path92 = relative2(root, value);
-  return path92 === "" || !isAbsolute2(path92) && path92 !== ".." && !path92.startsWith(`..${sep2}`);
+  const path93 = relative2(root, value);
+  return path93 === "" || !isAbsolute2(path93) && path93 !== ".." && !path93.startsWith(`..${sep2}`);
 }
-function boundedReadFile(path92, maximum, label = "Recording metadata") {
-  const before = lstatSync5(path92);
+function boundedReadFile(path93, maximum, label = "Recording metadata") {
+  const before = lstatSync5(path93);
   if (!before.isFile() || before.isSymbolicLink()) throw new Error(`${label} must be a regular file`);
   if (before.size > maximum) throw new Error(`${label} exceeds its byte limit`);
-  const fd = openSync3(path92, constants23.O_RDONLY | (constants23.O_NOFOLLOW ?? 0) | (constants23.O_NONBLOCK ?? 0));
+  const fd = openSync3(path93, constants23.O_RDONLY | (constants23.O_NOFOLLOW ?? 0) | (constants23.O_NONBLOCK ?? 0));
   try {
     const opened = fstatSync3(fd);
     if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino)
@@ -76522,7 +77034,7 @@ function boundedReadFile(path92, maximum, label = "Recording metadata") {
       chunks.push(buffer.subarray(0, count3));
     }
     const after = fstatSync3(fd);
-    const pathAfter = lstatSync5(path92);
+    const pathAfter = lstatSync5(path93);
     if (after.size !== size || after.dev !== pathAfter.dev || after.ino !== pathAfter.ino || !pathAfter.isFile() || pathAfter.isSymbolicLink() || opened.size !== after.size || opened.mtimeMs !== after.mtimeMs) {
       throw new Error(`${label} changed while being read`);
     }
@@ -76539,12 +77051,12 @@ function directoryBytes(root) {
     if (!identity6.isDirectory() || identity6.isSymbolicLink())
       throw new Error("Recording files and directories must not be symbolic links");
     for (const name3 of readdirSync5(directory)) {
-      const path92 = join2(directory, name3);
-      const stat10 = lstatSync5(path92);
+      const path93 = join2(directory, name3);
+      const stat10 = lstatSync5(path93);
       count3 += 1;
       if (count3 > MAX_RECORDING_EVENTS) throw new RecordingLimitError("Recording storage exceeds the supported limit");
       if (stat10.isSymbolicLink()) throw new Error("Recording files and directories must not be symbolic links");
-      if (stat10.isDirectory()) walk(path92);
+      if (stat10.isDirectory()) walk(path93);
       else if (stat10.isFile()) total += stat10.size;
       else throw new Error("Recording artifacts must be regular files");
       if (total > MAX_RECORDING_BYTES) throw new RecordingLimitError("Recording storage exceeds the supported limit");
@@ -76571,9 +77083,9 @@ function artifactUsage(root, resolvePath) {
     const bytes2 = boundedReadFile(ledger, 1024 * 1024, "The derived-artifact ledger");
     for (const line of bytes2.toString("utf8").split(/\r?\n/).filter(Boolean)) {
       const row = JSON.parse(line);
-      const path92 = resolvePath(row.path, { existing: false });
+      const path93 = resolvePath(row.path, { existing: false });
       const size = boundedInteger(row.bytes, "derived artifact size", 0, MAX_RECORDING_BYTES);
-      if (!inside2(root, path92) && !(originalRoot && inside2(originalRoot, path92))) total += size;
+      if (!inside2(root, path93) && !(originalRoot && inside2(originalRoot, path93))) total += size;
     }
   }
   return total;
@@ -76929,10 +77441,10 @@ function readRecording(root, resolvePath) {
 // src/recording/recording-maintenance.js
 var POINTER = ".recording-archive.json";
 var MAX_ENTRIES2 = 2e4;
-var inside3 = (root, path92) => path92 === root || path92.startsWith(root + sep4);
-var absent2 = (path92) => {
+var inside3 = (root, path93) => path93 === root || path93.startsWith(root + sep4);
+var absent2 = (path93) => {
   try {
-    lstatSync7(path92);
+    lstatSync7(path93);
     return false;
   } catch (error62) {
     if (error62.code === "ENOENT") return true;
@@ -76947,14 +77459,14 @@ function owned4(entry) {
     throw new Error("Recording maintenance requires owned paths without special or writable-by-others permission bits");
   }
 }
-function file2(path92, maximum, expected) {
-  const before = lstatSync7(path92);
+function file2(path93, maximum, expected) {
+  const before = lstatSync7(path93);
   owned4(before);
   if (expected !== void 0 && !same2(expected, before)) throw new Error("Recording file changed before opening");
   if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size > maximum) {
     throw new Error("Unsafe or oversized recording maintenance file");
   }
-  const fd = openSync5(path92, constants25.O_RDONLY | (constants25.O_NOFOLLOW ?? 0) | (constants25.O_NONBLOCK ?? 0));
+  const fd = openSync5(path93, constants25.O_RDONLY | (constants25.O_NOFOLLOW ?? 0) | (constants25.O_NONBLOCK ?? 0));
   try {
     if (!same2(before, fstatSync5(fd))) throw new Error("Recording file identity changed");
     const buffer = Buffer.alloc(before.size + 1);
@@ -76965,7 +77477,7 @@ function file2(path92, maximum, expected) {
       if (size > before.size) throw new Error("Recording file grew");
     }
     const bytes2 = buffer.subarray(0, size);
-    if (bytes2.length !== before.size || !same2(before, fstatSync5(fd)) || !same2(before, lstatSync7(path92))) {
+    if (bytes2.length !== before.size || !same2(before, fstatSync5(fd)) || !same2(before, lstatSync7(path93))) {
       throw new Error("Recording file changed during reading");
     }
     return bytes2;
@@ -77051,7 +77563,7 @@ var RecordingMaintenance = class {
       }
     };
     try {
-      for (const [label, path93] of [
+      for (const [label, path94] of [
         ["authorized-root", this.project],
         ["artifacts", join4(this.project, "artifacts")],
         ["access-directory", join4(this.project, "artifacts", ".recording-access")]
@@ -77059,30 +77571,30 @@ var RecordingMaintenance = class {
         stage = label;
         let st2;
         try {
-          st2 = lstatSync7(path93);
+          st2 = lstatSync7(path94);
         } catch (error62) {
           if (error62.code !== "ENOENT" || label === "authorized-root") throw error62;
           verifyDirectories();
           return { ...common, lease: { status: "absent-observed", missing: label } };
         }
-        if (!st2.isDirectory() || st2.isSymbolicLink() || realpathSync8(path93) !== path93 || st2.uid !== process.getuid() || (st2.mode & 3602) !== 0)
+        if (!st2.isDirectory() || st2.isSymbolicLink() || realpathSync8(path94) !== path94 || st2.uid !== process.getuid() || (st2.mode & 3602) !== 0)
           throw new AccessSnapshotError("unsafe-path");
-        directories.push({ path: path93, stat: st2 });
+        directories.push({ path: path94, stat: st2 });
       }
       stage = "lease-file";
-      const path92 = join4(this.project, "artifacts", ".recording-access", "lease.json");
+      const path93 = join4(this.project, "artifacts", ".recording-access", "lease.json");
       let st;
       try {
-        st = lstatSync7(path92);
+        st = lstatSync7(path93);
       } catch (error62) {
         if (error62.code !== "ENOENT") throw error62;
         verifyDirectories();
         return { ...common, lease: { status: "absent-observed", missing: "lease-file" } };
       }
-      if (!st.isFile() || st.isSymbolicLink() || st.nlink !== 1 || st.uid !== process.getuid() || (st.mode & 4095) !== 384 || st.size > 4096 || realpathSync8(path92) !== path92)
+      if (!st.isFile() || st.isSymbolicLink() || st.nlink !== 1 || st.uid !== process.getuid() || (st.mode & 4095) !== 384 || st.size > 4096 || realpathSync8(path93) !== path93)
         throw new AccessSnapshotError("unsafe-file");
-      const raw2 = file2(path92, 4096, st);
-      if (!same2(st, lstatSync7(path92))) throw new AccessSnapshotError("changed");
+      const raw2 = file2(path93, 4096, st);
+      if (!same2(st, lstatSync7(path93))) throw new AccessSnapshotError("changed");
       stage = "lease-schema";
       let parsed;
       try {
@@ -77096,7 +77608,7 @@ var RecordingMaintenance = class {
       }
       const sha2562 = createHash45("sha256").update(raw2).digest("hex");
       verifyDirectories();
-      if (!same2(st, lstatSync7(path92))) throw new AccessSnapshotError("changed");
+      if (!same2(st, lstatSync7(path93))) throw new AccessSnapshotError("changed");
       const matchesSavedLease = this.#leased && this.#savedLease !== void 0 && same2(st, this.#savedLease.identity) && sha2562 === this.#savedLease.sha256;
       return {
         ...common,
@@ -77124,10 +77636,10 @@ var RecordingMaintenance = class {
   }
   resolvePath = (value, { existing }) => {
     if (typeof value !== "string") throw new Error("A recording path is required");
-    const path92 = resolve2(this.project, value);
-    if (!inside3(this.project, path92)) throw new Error("Recording path is outside the authorized project");
+    const path93 = resolve2(this.project, value);
+    if (!inside3(this.project, path93)) throw new Error("Recording path is outside the authorized project");
     let part = this.project;
-    for (const segment of relative4(this.project, path92).split(sep4).filter(Boolean)) {
+    for (const segment of relative4(this.project, path93).split(sep4).filter(Boolean)) {
       part = join4(part, segment);
       if (absent2(part)) {
         if (existing) throw new Error("Recording path is missing");
@@ -77137,18 +77649,18 @@ var RecordingMaintenance = class {
       owned4(st);
       if (st.isSymbolicLink() || realpathSync8(part) !== part) throw new Error("Recording path is redirected");
     }
-    return path92;
+    return path93;
   };
-  #directory(path92) {
-    this.resolvePath(path92, { existing: true });
-    if (!lstatSync7(path92).isDirectory()) throw new Error("Expected a recording directory");
+  #directory(path93) {
+    this.resolvePath(path93, { existing: true });
+    if (!lstatSync7(path93).isDirectory()) throw new Error("Expected a recording directory");
   }
-  #protectedDirectory(path92) {
-    this.resolvePath(path92, { existing: false });
-    if (absent2(path92)) mkdirSync2(path92, { mode: 448 });
-    this.#directory(path92);
+  #protectedDirectory(path93) {
+    this.resolvePath(path93, { existing: false });
+    if (absent2(path93)) mkdirSync2(path93, { mode: 448 });
+    this.#directory(path93);
     for (const marker of [".gitignore", ".npmignore"]) {
-      const name3 = join4(path92, marker);
+      const name3 = join4(path93, marker);
       if (absent2(name3)) writeFileSync2(name3, "*\n", { flag: "wx", mode: 384 });
       if (!file2(name3, 2).equals(Buffer.from("*\n"))) throw new Error("Recording package-protection marker differs");
     }
@@ -77162,16 +77674,16 @@ var RecordingMaintenance = class {
     this.#directory(artifacts);
     const root = join4(artifacts, ".recording-access");
     this.#protectedDirectory(root);
-    const path92 = join4(root, "lease.json");
+    const path93 = join4(root, "lease.json");
     const bytes2 = Buffer.from(JSON.stringify({ schemaVersion: 1, pid: process.pid, token: randomUUID19() }) + "\n");
     try {
-      writeFileSync2(path92, bytes2, { flag: "wx", mode: 384 });
+      writeFileSync2(path93, bytes2, { flag: "wx", mode: 384 });
     } catch (error62) {
       const failure2 = new RecordingAccessError(error62);
       this.#lastAcquisitionFailure = failure2.failure;
       throw failure2;
     }
-    const identity6 = lstatSync7(path92);
+    const identity6 = lstatSync7(path93);
     this.#leased = true;
     this.#savedLease = {
       identity: identity6,
@@ -77181,9 +77693,9 @@ var RecordingMaintenance = class {
     return () => {
       if (this.#incomplete)
         throw new Error("Recording maintenance is incomplete; access lease retained for reconciliation");
-      if (!same2(identity6, lstatSync7(path92)) || !file2(path92, 4096).equals(bytes2))
+      if (!same2(identity6, lstatSync7(path93)) || !file2(path93, 4096).equals(bytes2))
         throw new Error("Recording access lease changed; closure is unresolved");
-      unlinkSync2(path92);
+      unlinkSync2(path93);
       this.#leased = false;
       this.#savedLease = void 0;
     };
@@ -77239,8 +77751,8 @@ var RecordingMaintenance = class {
     }
     return absent2(join4(original, POINTER)) ? original : this.retrieve(original).archivePath;
   }
-  isArchived(path92) {
-    return inside3(this.#archiveRoot(), path92);
+  isArchived(path93) {
+    return inside3(this.#archiveRoot(), path93);
   }
   archive(recordingPath2) {
     if (!this.#leased) throw new Error("Recording maintenance requires exclusive access");
@@ -77605,9 +78117,9 @@ var RecordingAccess = class {
 function appendWorkerFailure(root, message2) {
   try {
     if (!existsSync(root) || realpathSync9(root) !== root || !statSync4(root).isDirectory()) return;
-    const path92 = resolve3(root, "worker-failures.jsonl");
-    if (existsSync(path92) && (lstatSync8(path92).isSymbolicLink() || statSync4(path92).size > 8192)) return;
-    appendFileSync(path92, `${JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), message: message2.slice(0, 2e3) })}
+    const path93 = resolve3(root, "worker-failures.jsonl");
+    if (existsSync(path93) && (lstatSync8(path93).isSymbolicLink() || statSync4(path93).size > 8192)) return;
+    appendFileSync(path93, `${JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), message: message2.slice(0, 2e3) })}
 `, {
       mode: 384
     });
@@ -77705,9 +78217,9 @@ function validateInteger(value, name3, minimum, maximum) {
 function assertRecordingPackageProtection(recordingRoot) {
   try {
     for (const name3 of [".gitignore", ".npmignore"]) {
-      const path92 = resolve4(recordingRoot, name3);
-      const entry = lstatSync9(path92);
-      if (entry.isSymbolicLink() || !entry.isFile() || entry.size !== 2 || !readFileSync2(path92).equals(Buffer.from("*\n"))) {
+      const path93 = resolve4(recordingRoot, name3);
+      const entry = lstatSync9(path93);
+      if (entry.isSymbolicLink() || !entry.isFile() || entry.size !== 2 || !readFileSync2(path93).equals(Buffer.from("*\n"))) {
         throw new Error("recording package-protection marker changed");
       }
     }
@@ -77910,17 +78422,17 @@ var EmulatorPaths = class {
     this.#platform = platform;
     this.#maintenance = maintenance;
   }
-  resolve(path92, options) {
-    if (typeof path92 !== "string" || path92.trim().length === 0) {
+  resolve(path93, options) {
+    if (typeof path93 !== "string" || path93.trim().length === 0) {
       throw new EmulatorError("An emulator ROM or output path must be a non-empty string");
     }
     try {
-      assertSafePlatformPath(path92, this.#platform);
+      assertSafePlatformPath(path93, this.#platform);
     } catch (error62) {
       const reason = error62 instanceof Error ? error62.message : String(error62);
       throw new EmulatorError(`The emulator path is not safe: ${reason}`, { cause: error62 });
     }
-    const candidate = resolve5(this.projectRoot, path92);
+    const candidate = resolve5(this.projectRoot, path93);
     let resolvedPath;
     try {
       if (options.existing) {
@@ -77957,8 +78469,8 @@ var EmulatorPaths = class {
     }
     return validatedRom;
   }
-  recordingDirectory(path92) {
-    const resolved = this.resolve(path92, { existing: false });
+  recordingDirectory(path93) {
+    const resolved = this.resolve(path93, { existing: false });
     if (!existsSync2(resolved) || !statSync5(resolved).isDirectory()) {
       throw new EmulatorError("recordingPath must name an existing recording directory");
     }
@@ -78120,7 +78632,7 @@ function assertRuntimeAvailable(workerPath, pythonPath, platform) {
 
 // src/emulator/emulator-answers.js
 import { createHash as createHash47 } from "node:crypto";
-var import_pngjs12 = __toESM(require_png(), 1);
+var import_pngjs13 = __toESM(require_png(), 1);
 import { openSync as openSync6, constants as constants27, fstatSync as fstatSync6, readSync as readSync6, closeSync as closeSync6 } from "node:fs";
 function validateReplay(result) {
   const replay = result?.replay;
@@ -78210,7 +78722,7 @@ function validateObservation(paths, result, step) {
     if (bytes2.toString("base64") !== sample.pngBase64 || bytes2.length < 24 || bytes2.length > MAX_EMULATOR_SAMPLE_BYTES || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash47("sha256").update(bytes2).digest("hex") !== sample.sha256) {
       throw new EmulatorError("The stepped observation failed PNG dimension or SHA-256 verification");
     }
-    const decoded = import_pngjs12.PNG.sync.read(bytes2, { checkCRC: true });
+    const decoded = import_pngjs13.PNG.sync.read(bytes2, { checkCRC: true });
     if (createHash47("sha256").update(decoded.data).digest("hex") !== sample.rgbaSha256) {
       throw new EmulatorError("The stepped observation failed RGBA framebuffer verification");
     }
@@ -79096,10 +79608,10 @@ function formatToolResult(value) {
     (truncation) => truncation === true || typeof truncation === "object" && truncation !== null && Object.values(truncation).some((field) => field === true)
   ))
     labels.push("partial results");
-  const coverage = toRecord(structuredContent.coverage);
-  if (typeof coverage.complete === "boolean")
-    labels.push(`dependency coverage ${coverage.complete ? "complete" : "incomplete"}`);
-  const coveragePagination = toRecord(coverage.pagination);
+  const coverage2 = toRecord(structuredContent.coverage);
+  if (typeof coverage2.complete === "boolean")
+    labels.push(`dependency coverage ${coverage2.complete ? "complete" : "incomplete"}`);
+  const coveragePagination = toRecord(coverage2.pagination);
   const coverageLimitations = toRecord(coveragePagination.limitations);
   const coverageEvidence = toRecord(coveragePagination.reviewedCustomEvents);
   if (typeof coverageLimitations.total === "number" && typeof coverageLimitations.returned === "number" && typeof coverageEvidence.total === "number" && typeof coverageEvidence.returned === "number") {
@@ -79206,7 +79718,7 @@ function createToolResults(redactPaths) {
 var SERVER_NAME = "hermretro-engine";
 var SERVER_TITLE = "hermretro engine";
 var SERVER_VERSION = "1";
-var DEVICE_ASSETS = process.env.CHROMATIC_DEVICE_SKINS ? path91.resolve(process.env.CHROMATIC_DEVICE_SKINS) : enginePath("../player/skins/");
+var DEVICE_ASSETS = process.env.CHROMATIC_DEVICE_SKINS ? path92.resolve(process.env.CHROMATIC_DEVICE_SKINS) : enginePath("../player/skins/");
 var TOOL_DOMAINS = [
   registerSessionTools,
   registerEditingTools,
@@ -79409,7 +79921,7 @@ async function main() {
   await server.connect(transport);
 }
 var entrypoint = process.argv[1];
-if (entrypoint && import.meta.url === pathToFileURL2(path91.resolve(entrypoint)).href) {
+if (entrypoint && import.meta.url === pathToFileURL2(path92.resolve(entrypoint)).href) {
   main().catch((error62) => {
     const message2 = error62 instanceof Error ? error62.message : String(error62);
     process.stderr.write(`${SERVER_NAME}: ${message2}
