@@ -223,13 +223,13 @@ test('a settled answer is saved as each provider\'s models and what they can do,
 })
 
 test('a settled answer that lists only some of a provider\'s models adds to what was saved, a whole one replaces it', async context => {
-  const some = { providers: [codex(SHORT, { total_models: 3 })] }
+  const some = { providers: [codex([...SHORT, 'gpt-7-new'], { total_models: 4 })] }
   const { stored, settled } = catalog(context, [full, full, some, some, short, short])
   const saved = () => stored.modelCatalogs[0][1][0].models
 
   await settled()
   await settled()
-  assert.deepEqual(saved(), FULL)
+  assert.deepEqual(saved(), [...FULL, 'gpt-7-new'])
   await settled()
   assert.deepEqual(saved(), SHORT)
 })
