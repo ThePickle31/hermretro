@@ -5,7 +5,7 @@
  *   node tools/engine/lint.mjs --fix     put every file in Prettier's format first (the only automatic fix)
  *   node tools/engine/lint.mjs FILE...   only these files
  *
- * Fixing a report changes the engine: rebuild its bundle and write its manifest.
+ * Fixing a report changes the engine: python tools/check.py finish rebuilds its bundle and writes its manifest.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -136,5 +136,5 @@ if (isMain(import.meta.url)) {
   const argv = process.argv.slice(2)
   const report = await lintEngine({ fix: argv.includes('--fix'), files: argv.filter(arg => !arg.startsWith('--')) })
 
-  process.exit(printReport(report, ' (then node tools/engine/bundle.mjs and python tools/engine/manifest.py write)'))
+  process.exit(printReport(report, ' (then python tools/check.py finish)'))
 }

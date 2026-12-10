@@ -60,7 +60,7 @@ def main() -> int:
         return 0
     print(
         "the event catalog differs from GB Studio's event definitions\n"
-        "FIX: python tools/engine/event_catalog.py write, python tools/engine/manifest.py write",
+        "FIX: python tools/engine/event_catalog.py write, python tools/check.py finish",
         file=sys.stderr,
     )
     return 1
