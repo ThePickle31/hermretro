@@ -288,10 +288,11 @@ class CreateTest(Holding):
         self.assertTrue(studio_slot.holds(self.sandbox, self.mine))
         self.assertEqual(json.loads((self.sandbox / studio_slot.RECORD).read_text())["checkout"], str(self.mine))
 
-    def test_a_sandbox_made_again_keeps_its_ports(self):
+    def test_a_sandbox_made_again_keeps_its_ports_and_the_webapp_hermes_was_asked_for(self):
         self.slot(1, self.mine)
         ports = {"model": 4001, "webapp": 4002}
-        studio.write_settings({"ports": ports, "token": "older"})
+        asked = {"hermes": "/hermes-agent", "commit": "one"}
+        studio.write_settings({"ports": ports, "token": "older", "webapp": asked})
         for owner, name, value in (
             (studio, "in_hermes", lambda flag: studio.PROFILE.mkdir(parents=True)),
             (studio, "run_hermes", mock.Mock()),
@@ -302,6 +303,7 @@ class CreateTest(Holding):
         with contextlib.redirect_stdout(io.StringIO()):
             studio.create()
         self.assertEqual(studio.settings()["ports"], ports)
+        self.assertEqual(studio.settings()["webapp"], asked)
         self.assertNotEqual(studio.settings()["token"], "older")
         self.assertEqual((self.sandbox / "model.port").read_text(), "4001")
 

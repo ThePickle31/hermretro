@@ -60,6 +60,8 @@ POLICY = "auth:\n  adopt_external_logins: false\n"
 # The scripted model is the unnamed `custom` endpoint, and also this named one: the benchmark refuses the unnamed.
 ENDPOINT = "sandbox"
 MARKERS = {"model": "script_model.py", "gateway": "gateway run", "browser": "studio_browser.mjs"}
+# Seconds between two looks at a process that is stopping or starting.
+POLL = 0.1
 
 
 class StudioError(Exception):
@@ -213,7 +215,7 @@ def create() -> None:
     if toolchain.is_dir():
         (HOME / hermes.PLUGIN / ".cache" / "toolchain").symlink_to(toolchain, target_is_directory=True)
     (SANDBOX / "model.port").write_text(str(ports["model"]), encoding="utf-8")
-    write_settings({"ports": ports, "token": secrets.token_urlsafe(24), "endpoint": ENDPOINT})
+    write_settings({**settings(), "ports": ports, "token": secrets.token_urlsafe(24), "endpoint": ENDPOINT})
 
 
 def write_settings(body: dict) -> None:
@@ -327,13 +329,11 @@ def stop(name: str) -> None:
     if alive(name, entry):
         pid = entry["pid"]
         os.killpg(pid, signal.SIGTERM)
-        for _ in range(40):
-            if process(pid)[0] is None:
-                break
-            time.sleep(0.25)
-        else:
-            if alive(name, entry):  # still the same process, not a new one that took its pid
-                os.killpg(pid, signal.SIGKILL)
+        end = time.monotonic() + 10
+        while process(pid)[0] is not None and time.monotonic() < end:
+            time.sleep(POLL)
+        if alive(name, entry):  # still the same process, not a new one that took its pid
+            os.killpg(pid, signal.SIGKILL)
     entries = tracked()
     entries.pop(name, None)
     if SANDBOX.is_dir():
@@ -370,7 +370,7 @@ def stop_broker(timeout: float = 30) -> None:
         if time.monotonic() > end:
             pids = " ".join(map(str, running))
             raise StudioError(f"the sandbox's broker did not stop\nFIX: look at it (ps -ww -p {pids}), then run again")
-        time.sleep(0.25)
+        time.sleep(POLL)
 
 
 def wait_for(check, what: str, timeout: float = 90) -> None:
@@ -378,7 +378,7 @@ def wait_for(check, what: str, timeout: float = 90) -> None:
     while not check():
         if time.monotonic() > end:
             raise StudioError(f"{what} did not come up within {timeout:.0f} s\nFIX: read {SANDBOX / 'logs'}")
-        time.sleep(0.5)
+        time.sleep(POLL)
 
 
 def answers(url: str) -> bool:
@@ -400,6 +400,19 @@ def link_checkout() -> None:
             hermes.point(link, TOP)
 
 
+def build_webapp(desktop: Path) -> None:
+    """Hermes builds its Webapp in a few minutes the first time, and takes over a second to say one is current: it is
+    asked once for each commit a Hermes folder is at. One changed with no commit: `hermes webapp --build-only`."""
+    source = desktop.parents[1]
+    commit = studio_sync.git("rev-parse", "HEAD", cwd=source).stdout.strip()
+    built = {"hermes": str(source), "commit": commit}
+    if commit and settings().get("webapp") == built:
+        return
+    run_hermes("webapp", "--build-only", timeout=1800)
+    if commit:
+        write_settings({**settings(), "webapp": built})
+
+
 def up(desktop: Path, sync: bool = True) -> None:
     moved = studio_sync.sync_checkout() if sync else False
     if (OLD / "sandbox.json").is_file():
@@ -412,8 +425,7 @@ def up(desktop: Path, sync: bool = True) -> None:
         stop("gateway")
         name_endpoint(ports["model"])
         write_settings({**settings(), "endpoint": ENDPOINT})
-    # A no-op (about a second) when the Webapp matches the Hermes on disk; the first build takes a few minutes.
-    run_hermes("webapp", "--build-only", timeout=1800)
+    build_webapp(desktop)
     backend = studio_sync.stamp(studio_sync.BACKEND, desktop)
     started = tracked().get("gateway") or {}
     serves = {"code": backend, "flags": flags(), "borrows": "nothing"}
@@ -491,10 +503,11 @@ def remove(path: Path) -> None:
 
 
 def clear_state() -> None:
-    """The ports stay: the Hermes home in a snapshot saved by hand names them."""
+    """The ports stay: the Hermes home in a snapshot saved by hand names them. So does the Webapp Hermes was asked
+    for, which is Hermes's and no part of the slot's state."""
     down()
     if CONFIG.is_file():
-        write_settings({"ports": settings()["ports"]})
+        write_settings({key: value for key, value in settings().items() if key in ("ports", "webapp")})
     for path in SANDBOX.iterdir():
         if path.name not in {HOME.name, "snapshots", studio_slot.RECORD, CONFIG.name}:
             remove(path)
