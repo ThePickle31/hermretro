@@ -18,7 +18,8 @@ export const OPTIONS_CSS = `
 .cs-opt-body { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
 .cs-opt-body.aside { grid-template-columns: minmax(0, 1fr) 190px; }
 .cs-opt-gap { height: 14px; }
-.cs-opt-list { max-height: calc(100vh - 340px); min-height: 41px; overflow-y: auto; }
+.cs-opt-list { max-height: calc(41px * 12); min-height: 41px; overflow-y: auto; overscroll-behavior: contain; position: relative; scroll-snap-type: y mandatory; }
+.cs-opt-list > .cs-opt-row { scroll-snap-align: start; }
 .cs-opt-row { align-items: center; cursor: pointer; display: grid; font: 700 19px/1 ${DISPLAY}; grid-template-columns: 26px minmax(0, 1fr) auto; min-height: 41px; padding: 0 6px; text-transform: uppercase; }
 .cs-opt-row > i { color: transparent; font-style: normal; }
 .cs-opt-row > b { color: var(--ui-text-secondary); font-weight: 700; }
@@ -41,6 +42,8 @@ export const OPTIONS_CSS = `
 .cs-opt-preview.blank { background: var(--ui-bg-editor); }
 .cs-bg-frame { height: 100%; overflow: hidden; width: 100%; }
 .cs-bg-preview { height: 776px; isolation: isolate; overflow: hidden; position: relative; transform-origin: 0 0; width: 1230px; }
+@media (max-height: 820px) { .cs-opt-list { max-height: calc(41px * 8); } }
+@media (max-height: 640px) { .cs-opt-list { max-height: calc(41px * 6); } }
 @container (max-width: 600px) {
   .cs-opt-gear { padding: 0 7px; }
   .cs-opt-gear-label { display: none; }

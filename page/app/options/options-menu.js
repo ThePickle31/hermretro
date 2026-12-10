@@ -17,11 +17,13 @@ function OptionsBody({ view, ctx, studio, at, setAt, keys, onTab, onBack, onOpen
   const rows = listed.map(row => (row.screen ? { ...row, open: () => onOpen(row.screen) } : row))
   const here = at ?? start
   const row = rows[here]
+  const next = step => Math.max(onTab ? TABS_ROW : 0, Math.min(rows.length - 1, here + step))
+  const move = step => next(step) !== here && setAt(next(step))
 
   keys.current = (key, onBox) => {
     if (key === 'Escape') onBack()
-    else if (key === 'ArrowUp') setAt(Math.max(onTab ? TABS_ROW : 0, here - 1))
-    else if (key === 'ArrowDown') setAt(Math.min(rows.length - 1, here + 1))
+    else if (key === 'ArrowUp') move(-1)
+    else if (key === 'ArrowDown') move(1)
     else if (key === 'ArrowLeft' || key === 'ArrowRight') {
       const dir = key === 'ArrowLeft' ? -1 : 1
 
