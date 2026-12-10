@@ -24,6 +24,7 @@ class UiTest(unittest.TestCase):
         self.answers = {}
         self.enterContext(mock.patch.object(studio, "call", self.call))
         self.enterContext(mock.patch.object(studio, "held", contextlib.nullcontext))
+        self.sealed = self.enterContext(mock.patch.object(studio, "sealed"))
         self.printed = io.StringIO()
         self.enterContext(contextlib.redirect_stdout(self.printed))
 
@@ -107,6 +108,13 @@ class UiTest(unittest.TestCase):
                 ("idle", {}),
             ],
         )
+
+    def test_a_gateway_that_can_reach_this_machines_logins_is_not_driven(self):
+        self.sealed.side_effect = studio.StudioError("the sandbox's gateway can reach this machine's logins")
+        for words in (("url",), ("run", "go games", "shot card")):
+            with self.assertRaises(studio.StudioError):
+                studio_ui.run(parsed(*words))
+        self.assertEqual(self.calls, [])
 
     def test_a_single_verb_still_makes_one_call(self):
         self.answers = {"url": {"url": "http://127.0.0.1:1/#/hermretro"}}

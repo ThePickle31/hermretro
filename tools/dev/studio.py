@@ -53,11 +53,12 @@ KEEP_ENV = (
 )
 FLAGS = ("benchmark",)
 # Hermes borrows the Claude Code and Codex logins of the machine it runs on, and lists their sessions. The sandbox's
-# processes look for both in a folder that is never made, and Hermes's managed layer (managed/config.yaml) switches
-# the borrowing off in every profile, one that Setup makes later too: on macOS the Claude Code login is in the
-# Keychain, wherever that folder is.
+# processes look for both in a folder that is never made, and Hermes's managed layer switches the borrowing off in
+# every profile, one that Setup makes later too: on macOS the Claude Code login is in the Keychain, wherever that
+# folder is.
 NO_LOGINS = SANDBOX / "no-logins"
-MANAGED = HERE / "managed"
+MANAGED = SANDBOX / "managed"
+POLICY = "auth:\n  adopt_external_logins: false\n"
 # The scripted model is the unnamed `custom` endpoint, and also this named one: the benchmark refuses the unnamed.
 ENDPOINT = "sandbox"
 MARKERS = {"model": "script_model.py", "gateway": "gateway run", "browser": "studio_browser.mjs"}
@@ -80,6 +81,16 @@ def flags() -> str:
     return ",".join(dict.fromkeys([*FLAGS, *(name for name in asked if name)]))
 
 
+def managed() -> Path:
+    """The managed layer, there for every process that is told of it. It is in the slot, not the checkout: a gateway
+    outlives the worktree that started it."""
+    config = MANAGED / "config.yaml"
+    if not config.is_file() or config.read_text(encoding="utf-8") != POLICY:
+        MANAGED.mkdir(parents=True, exist_ok=True)
+        write_whole(config, POLICY)
+    return MANAGED
+
+
 def environment(**extra: str) -> dict[str, str]:
     env = {key: os.environ[key] for key in KEEP_ENV if key in os.environ}
     return {
@@ -89,7 +100,7 @@ def environment(**extra: str) -> dict[str, str]:
         "HERMRETRO_FLAGS": flags(),
         "CLAUDE_CONFIG_DIR": str(NO_LOGINS),
         "CODEX_HOME": str(NO_LOGINS),
-        "HERMES_MANAGED_DIR": str(MANAGED),
+        "HERMES_MANAGED_DIR": str(managed()),
         **extra,
     }
 
@@ -212,9 +223,13 @@ def write_settings(body: dict) -> None:
 
 
 def write_json(path: Path, body: dict) -> None:
+    write_whole(path, json.dumps(body, indent=2))
+
+
+def write_whole(path: Path, text: str) -> None:
     """Moved into place whole: a reader, or a write that was interrupted, never meets half a file."""
     temporary = path.with_name(f".{path.name}.{os.getpid()}")
-    temporary.write_text(json.dumps(body, indent=2), encoding="utf-8")
+    temporary.write_text(text, encoding="utf-8")
     os.chmod(temporary, 0o600)
     os.replace(temporary, path)
 
@@ -492,7 +507,8 @@ def clear_state() -> None:
 
 
 def sealed() -> None:
-    """A gateway started before the sandbox kept this machine's logins from it still finds them."""
+    """A gateway started before the sandbox kept this machine's logins from it still finds them: nothing drives its
+    page until `up` has started it again."""
     if alive("gateway") and tracked()["gateway"].get("borrows") != "nothing":
         raise StudioError("the sandbox's gateway can reach this machine's logins\nFIX: python tools/dev studio up")
 
@@ -506,7 +522,6 @@ def reload() -> None:
 
 
 def call(verb: str, **args) -> dict:
-    sealed()
     port_file = SANDBOX / "browser.port"
     if not (alive("browser") and port_file.is_file()):
         raise StudioError("the sandbox is not up\nFIX: python tools/dev studio up")

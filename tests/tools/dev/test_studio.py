@@ -238,31 +238,53 @@ class LoginsTest(unittest.TestCase):
     """The sandbox's Hermes finds no Claude Code or Codex login of the machine it runs on."""
 
     def setUp(self):
-        self.base = isolated_home(self).base
-        self.enterContext(mock.patch.object(studio, "PROCESSES", self.base / "processes.json"))
-        self.enterContext(mock.patch.object(studio, "alive", lambda name, entry=None: name in studio.tracked()))
+        self.sandbox = isolated_home(self).base / "sandbox"
+        for name, value in (
+            ("SANDBOX", self.sandbox),
+            ("NO_LOGINS", self.sandbox / "no-logins"),
+            ("MANAGED", self.sandbox / "managed"),
+            ("PROCESSES", self.sandbox / "processes.json"),
+            ("alive", lambda name, entry=None: name in studio.tracked()),
+        ):
+            self.enterContext(mock.patch.object(studio, name, value))
 
     def test_its_processes_look_for_them_where_there_are_none_and_hermes_is_told_to_borrow_none(self):
-        elsewhere = {"CLAUDE_CONFIG_DIR": str(self.base / ".claude"), "CODEX_HOME": str(self.base / ".codex")}
+        elsewhere = {"CLAUDE_CONFIG_DIR": str(self.sandbox / ".claude"), "CODEX_HOME": str(self.sandbox / ".codex")}
         with mock.patch.dict(os.environ, elsewhere):
             given = studio.environment()
-        self.assertEqual({given["CLAUDE_CONFIG_DIR"], given["CODEX_HOME"]}, {str(studio.SANDBOX / "no-logins")})
-        managed = Path(given["HERMES_MANAGED_DIR"]) / "config.yaml"
-        self.assertEqual(managed.read_text(encoding="utf-8"), "auth:\n  adopt_external_logins: false\n")
+        self.assertEqual({given["CLAUDE_CONFIG_DIR"], given["CODEX_HOME"]}, {str(self.sandbox / "no-logins")})
+        self.assertFalse((self.sandbox / "no-logins").exists())
+        policy = self.sandbox / "managed" / "config.yaml"
+        self.assertEqual(given["HERMES_MANAGED_DIR"], str(policy.parent))
+        self.assertEqual(policy.read_text(encoding="utf-8"), "auth:\n  adopt_external_logins: false\n")
 
-    def test_a_gateway_started_while_it_could_reach_them_is_not_driven(self):
+    def test_the_managed_layer_is_put_back_for_the_next_process_when_it_is_gone_or_changed(self):
+        policy = self.sandbox / "managed" / "config.yaml"
+        studio.environment()
+        policy.write_text("auth:\n  adopt_external_logins: true\n")
+        studio.environment()
+        self.assertEqual(policy.read_text(encoding="utf-8"), studio.POLICY)
+        shutil.rmtree(self.sandbox / "managed")
+        studio.environment()
+        self.assertEqual(policy.read_text(encoding="utf-8"), studio.POLICY)
+
+    def test_a_gateway_started_while_it_could_reach_them_is_not_reloaded(self):
+        self.sandbox.mkdir()
         studio.write_json(studio.PROCESSES, {"gateway": {"pid": 1, "started": "tick:1", "code": "same"}})
         asked = self.enterContext(mock.patch.object(studio.hermes, "reload"))
-        for drive in (studio.reload, lambda: studio.call("url")):
-            with self.assertRaises(studio.StudioError) as refused:
-                drive()
-            self.assertIn("FIX: python tools/dev studio up", str(refused.exception))
+        with self.assertRaises(studio.StudioError) as refused:
+            studio.reload()
+        self.assertEqual(
+            str(refused.exception),
+            "the sandbox's gateway can reach this machine's logins\nFIX: python tools/dev studio up",
+        )
         asked.assert_not_called()
 
-    def test_one_that_is_not_running_is_only_not_up(self):
-        with self.assertRaises(studio.StudioError) as refused:
-            studio.call("url")
-        self.assertIn("the sandbox is not up", str(refused.exception))
+    def test_one_started_since_and_one_that_is_not_running_are_not_refused(self):
+        self.sandbox.mkdir()
+        studio.sealed()
+        studio.write_json(studio.PROCESSES, {"gateway": {"pid": 1, "started": "tick:1", "borrows": "nothing"}})
+        studio.sealed()
 
 
 class ReloadTest(unittest.TestCase):
