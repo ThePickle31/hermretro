@@ -83,21 +83,35 @@ class ImageSetup(FirstRunFixture):
     def test_nothing_is_written_through_a_link_to_another_file(self):
         elsewhere = self.base / "elsewhere"
         elsewhere.write_text("")
-        for name, action in ((".env", "image_key"), ("config.yaml", "image_select")):
+        for name, action in ((".env", "image_key"), (".env.lock", "image_key"), ("config.yaml", "image_select")):
             path = self.target / name
             path.unlink(missing_ok=True)
             path.symlink_to(elsewhere)
             answer = self.act(action, provider="fal", name="FAL_KEY", value="secret", model="flux")
-            self.assertEqual(answer["code"], "IMAGE_UNAVAILABLE")
+            self.assertEqual((answer["code"], name in answer["error"]), ("IMAGE_UNAVAILABLE", True))
+            path.unlink()
         self.set_env.assert_not_called()
         self.select.assert_not_called()
         self.assertEqual(self.rpc({})["image_decision"], "pending")
 
+    def test_a_running_setup_takes_the_step_once_and_only_after_the_provider_step(self):
+        with store.locked():
+            store.save({**store.read(), "provider_decision": "pending"})
+        for action in ("image_options", "image_key", "image_select", "skip_image"):
+            self.assertEqual(self.act(action)["code"], "SETUP_CHANGED")
+        self.options.assert_not_called()
+        self.act("skip_providers")
+        self.assertEqual(self.act("image_select", provider="nous", model="flux"), {"ok": True})
+        for action in ("image_options", "image_models", "image_key", "image_select", "skip_image"):
+            self.assertEqual(self.act(action, provider="fal", model="flux")["code"], "SETUP_CHANGED")
+        self.select.assert_called_once_with(self.target, "nous", "flux")
+        self.options.assert_not_called()
+        self.set_env.assert_not_called()
+
     def test_a_finished_studio_answers_only_its_own_route_at_its_current_snapshot(self):
         self.act("skip_image")
         self.finish_setup()
-        stale = {**self.args, "snapshot": "0" * 32}
-        self.assertEqual(self.rpc({"action": "image_key", **stale})["code"], "STUDIO_REQUIRED")
+        self.assertEqual(self.rpc({"action": "image_key", **self.args, "snapshot": "0" * 32})["code"], "SETUP_CHANGED")
         self.ctx.profile_name = "work"
         elsewhere = first_run.handler(self.ctx, self.doctor, self.ensure)
         for action in ("image_options", "image_models", "image_key", "image_select"):

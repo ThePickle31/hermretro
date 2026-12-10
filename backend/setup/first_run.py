@@ -336,8 +336,7 @@ def _handle(route, params, doctor, ensure_broker):
     if action in ("discover_providers", "import_providers", "provider_sign_in"):
         return provider_import.handle(target, params)
     if action in ("image_options", "image_models", "image_key", "image_select", "skip_image"):
-        studio = _studio_route(route, target, profile) and params.get("snapshot") == profile["snapshot"]
-        return image_setup.handle(target, params, studio)
+        return image_setup.handle(target, params, profile, _studio_route(route, target, profile))
     if action not in ("verify", "skip_providers"):
         raise store.FirstRunError("UNKNOWN_ACTION", "Unknown first-run action.")
     if params.get("snapshot") != profile["snapshot"]:

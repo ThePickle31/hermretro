@@ -61,12 +61,12 @@ export function ImagePicker({ request, onDone, onCancel }) {
   const chosen = rows?.find(row => row.id === picked)
   const others = (rows ?? []).filter(row => row !== chosen)
   const actions = row => ready(row) ? jsx('button', { type: 'button', disabled: busy, onClick: () => setPicked(row.id), children: 'Use' }) : jsxs('span', { children: [
-    !!row.keys.length && jsx('button', { type: 'button', disabled: busy, onClick: () => { setKeys({}); setAdding(row.id) }, children: 'Add key' }),
+    !!row.keys.length && adding !== row.id && jsx('button', { type: 'button', disabled: busy, onClick: () => { setKeys({}); setAdding(row.id) }, children: 'Add key' }),
     row.status === 'needs_sign_in' && jsx('button', { type: 'button', onClick: () => host.navigate(ACCOUNTS_HREF), children: 'Sign in' })
   ] })
   const line = row => [
     jsxs('div', { className: 'cs-fr-row cs-fr-act', children: [
-      jsx(ProviderLogo, { id: row.id, label: row.label }), jsx('strong', { children: row.label }), adding === row.id ? null : actions(row)
+      jsx(ProviderLogo, { id: row.id, label: row.label }), jsx('strong', { children: row.label }), actions(row)
     ] }, row.id),
     adding === row.id && jsxs('form', { className: 'cs-fr-key', onSubmit: event => { event.preventDefault(); void saveKeys(row) }, children: [
       ...row.keys.map(name => jsx('input', { type: 'password', autoComplete: 'off', placeholder: name, 'aria-label': name, disabled: busy,

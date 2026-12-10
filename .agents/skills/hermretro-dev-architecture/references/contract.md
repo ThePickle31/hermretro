@@ -132,7 +132,7 @@ A private Codex grant cannot be imported independently of its owner.
 
 The image generation step follows the provider step in a new studio (`image_decision` `pending`; a studio from before
 the step has none and is never asked) and holds `verify` back with `IMAGE_PENDING` until it is answered. Its actions
-take the session and work on the studio profile. `image_options` returns
+take the session and the studio's current `snapshot`, and work on the studio profile. `image_options` returns
 `selected: {provider, model}` (what the studio's config holds, each null when unset) and `providers`, one row per
 provider Hermes offers for its `image_gen` toolset: `id`, `label`, `status` (`ready`, `needs_key`, `needs_sign_in` or
 `unavailable`, as Hermes judges it for the studio: its own `.env`, and the sign-ins it shares with the main Hermes)
@@ -141,10 +141,11 @@ and `keys` (the `.env` names it reads; a provider that takes a sign-in or a key 
 studio's `.env` and returns the options again. `image_select` takes a ready `provider` and one of its `model`s,
 writes both through Hermes's own writer (`image_gen.provider`, `image_gen.model`: one provider and one model, all
 Hermes takes) and records `set`. `skip_image` records `skipped` and writes nothing. A completed studio sends the same
-actions from plugin settings, and they answer only the studio's own route at its current `snapshot`
-(`STUDIO_REQUIRED` anywhere else); a setup still running answers the profile that runs it. What Hermes refuses, or
-cannot list, answers `IMAGE_UNAVAILABLE`, as does a write when the studio's `.env` or `config.yaml` is a link;
-skipping still works.
+actions from plugin settings, and they answer only the studio's own route (`STUDIO_REQUIRED` anywhere else). A setup
+still running answers the profile that runs it, and only in the step's turn: after the provider step and until it is
+answered (`SETUP_CHANGED` otherwise; a skip already recorded may be sent again). What Hermes refuses, or cannot list,
+answers `IMAGE_UNAVAILABLE`, as does a write when the studio's `.env` or `config.yaml` is a link; skipping still
+works.
 
 ### `status` — params `{ sync?: boolean }`
 

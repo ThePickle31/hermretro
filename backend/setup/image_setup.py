@@ -6,13 +6,15 @@ from ..hermes import api
 from . import first_run_store as store
 
 
-def _record(target, params):
+def _record(target, params, profile):
     record = store.required(params.get("session"))
     if (
         record["profile_path"] != str(target)
         or target.is_symlink()
         or not store.names(record, target)
         or api.profile_is_deleted(target)
+        or profile["state"] != "owned"
+        or params.get("snapshot") != profile["snapshot"]
     ):
         raise store.FirstRunError("SETUP_CHANGED", "The studio changed. Read its current status.")
     return record
@@ -27,15 +29,16 @@ def _hermes(call, *args):
         raise store.FirstRunError("IMAGE_UNAVAILABLE", "Hermes could not read its image providers.") from None
 
 
-def _own_file(target, name):
+def _own_files(target, *names):
     """Hermes writes through a link, which may lead to another profile's file."""
-    if (target / name).is_symlink():
-        raise store.FirstRunError("IMAGE_UNAVAILABLE", f"The studio's {name} is a link to another file.")
+    for name in names:
+        if (target / name).is_symlink():
+            raise store.FirstRunError("IMAGE_UNAVAILABLE", f"The studio's {name} is a link to another file.")
 
 
-def _decide(target, params, decision):
+def _decide(target, params, profile, decision):
     with store.locked():
-        record = _record(target, params)
+        record = _record(target, params, profile)
         if decision == "skipped" and record.get("image_decision") not in ("pending", "skipped"):
             raise store.FirstRunError("SETUP_CHANGED", "Image generation is already set up.")
         record["image_decision"] = decision
@@ -48,28 +51,37 @@ def _save_key(target, params):
         raise store.FirstRunError("IMAGE_UNAVAILABLE", "This provider does not use that key.")
     if not isinstance(value, str) or not value.strip():
         raise store.FirstRunError("IMAGE_UNAVAILABLE", "Enter the key.")
-    _own_file(target, ".env")
+    _own_files(target, ".env", ".env.lock")
     try:
         api.set_profile_env(target, name, value.strip())
     except (OSError, ValueError):
         raise store.FirstRunError("IMAGE_UNAVAILABLE", "The key could not be saved.") from None
 
 
-def handle(target, params, studio):
-    """A setup still running answers the profile that runs it; a finished studio, only its own route."""
+def _in_turn(record, action):
+    """A running setup takes the step once, after the provider step; a skip already recorded may be sent again."""
+    decision = record.get("image_decision")
+    asked = record["provider_decision"] != "pending" and decision == "pending"
+    return asked or (action == "skip_image" and decision == "skipped")
+
+
+def handle(target, params, profile, studio):
+    """A running setup answers the profile that runs it, in the step's turn; a finished studio, only its own route."""
     action = params["action"]
-    record = _record(target, params)
-    if (record["completed"] or not record.get("image_decision")) and not studio:
+    record = _record(target, params, profile)
+    if record["completed"] and not studio:
         raise store.FirstRunError("STUDIO_REQUIRED", "Reconnect to the current HermRetro studio.")
+    if not record["completed"] and not _in_turn(record, action):
+        raise store.FirstRunError("SETUP_CHANGED", "Setup changed. Read its current status.")
     if action == "skip_image":
-        _decide(target, params, "skipped")
+        _decide(target, params, profile, "skipped")
         return {"ok": True}
     if action == "image_models":
         return {"ok": True, **_hermes(api.image_models, target, params.get("provider"))}
     if action == "image_select":
-        _own_file(target, "config.yaml")
+        _own_files(target, "config.yaml")
         _hermes(api.select_image, target, params.get("provider"), params.get("model"))
-        _decide(target, params, "set")
+        _decide(target, params, profile, "set")
         return {"ok": True}
     if action == "image_key":
         _save_key(target, params)
