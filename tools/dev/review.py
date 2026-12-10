@@ -267,7 +267,7 @@ class Review:
         lines = [f"Pass {n}, tier {judged.tier}{why}, pinned to {head[:10]} in {checkout}."]
         lines += [f"  {folder / KINDS[kind][1]}" for kind in kinds]
         lines.append(
-            "Start each brief's reviewer with delegate_task, its model as hermretro-dev-maintain's table says."
+            "Start each brief's reviewer with delegate_task, its model as hermretro-dev-workflow's table says."
         )
         return "\n".join(lines)
 
