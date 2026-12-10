@@ -75,6 +75,19 @@ async function openStudio() {
     await nav.click()
     await shown.waitFor({ timeout: 5_000 })
   }).toPass({ timeout: 30_000 })
+  await settled()
+}
+
+/** Until the page shows no loading sign (asking for its status, reading its games, opening a conversation), seen
+ * twice in a row: one request's sign goes a moment before the next one's comes. A page that keeps its sign (an
+ * install under way) is left as it is after ten seconds. */
+async function settled() {
+  const end = Date.now() + 10_000
+  let quiet = 0
+  while (quiet < 2 && Date.now() < end) {
+    quiet = (await page.locator('.cs-watch:visible, .cs-b-skel:visible').count()) ? 0 : quiet + 1
+    await page.waitForTimeout(150)
+  }
 }
 
 await openStudio()
@@ -145,6 +158,7 @@ const VERBS = {
     if (!page.url().includes(ROUTE)) await openStudio()
     // A flagged page's tab shows only once the status has answered, so the click waits for it.
     await expect(async () => (await find(name[0].toUpperCase() + name.slice(1))).click()).toPass({ timeout: 15_000 })
+    await settled()
     return {}
   },
   click: async ({ target }) => (await (await find(target)).click(), {}),
