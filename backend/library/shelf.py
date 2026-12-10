@@ -8,7 +8,7 @@ from typing import NamedTuple
 from ..system import paths
 from . import direct_play, device_records, flash_rules, freshness, game_card, layout, ownership
 from .install import install_build, install_previous, install_updates
-from . import play, project, release
+from . import plan_stages, play, project, release
 from .game_cover import MAX_COVER_BYTES, cover_path
 from .shelf_reads import reading, stamp
 from .thumbnails import MAX_THUMB_BYTES
@@ -113,6 +113,7 @@ def game_details(entry: dict, identifier: str, root: Path, artifacts: dict, stat
         "flash": None if state == "unchecked" else flash_rules.advisory(root, state, artifacts, entry.get("lastBuild")),
         "chat": chat if isinstance(chat, dict) else None,
         "session": public_session(entry.get("session")),
+        "stages": plan_stages.public(entry),
     }
 
 

@@ -9,7 +9,7 @@ from ..hermes import host
 from ..hermes.declare import Tool
 from . import freshness, game_card, layout, licence, organization, pipeline, play, playtest_tools
 from .publish import publish_tools
-from . import report_tools
+from . import report_tools, stage_tools
 from . import games as library
 from . import direct_play
 from .tool_args import tool_error, tool_project
@@ -341,5 +341,6 @@ TOOLS = (
     Tool(GAME_INFO_TOOL, game_info_handler, step_words=("Writing the game card", "Wrote the game card")),
     *playtest_tools.TOOLS,
     *report_tools.TOOLS,
+    *stage_tools.TOOLS,
     *publish_tools.TOOLS,
 )

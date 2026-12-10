@@ -58,18 +58,21 @@ menu, Escape closes the right-click menu, then the library list, then the menu. 
 
 `games[id].session = {storedId, profile, createdAt, aliases}` (aliases: live session ids after
 compression rotates them, noted on each tool call) and `pending[storedId] = {storedId, profile, name,
-plan, createdAt, aliases}` (New Game conversations whose project does not exist yet; the newest `games.MAX_PENDING` are kept).
+plan, createdAt, aliases, stages?}` (`stages`: a Plan first conversation's planning session, which moves to its game; New Game conversations whose project does not exist yet; the newest `games.MAX_PENDING` are kept).
 The first project a pending conversation creates is bound to it (`observe` → `claim_pending`);
 selecting an existing game does not claim it. Unknown top-level keys in `games.json` are kept, since
 every hermretro copy shares the file.
 The `games` RPC returns `games[].session = {storedId, createdAt, thisProfile, profileName, exists} |
-null` and `pending: [{storedId, name, createdAt, exists}]` for this profile. `exists` is read from
+null` and `pending: [{storedId, name, createdAt, exists, stages}]` for this profile (`stages` as the game object's). `exists` is read from
 the profile's session database (`null` when unknown).
 
 ### `build` RPC
 
 Params name the session `stored`, never `session_id` (the gateway would authorize it as live):
-`{action: "start", stored, name?, plan?}` → `{ok, pending}`; `{action: "bind", game, stored,
+`{action: "start", stored, name?, plan?}` → `{ok, pending}` (`plan: true` is Plan first: the record gets a
+planning session); `{action: "plan", game | stored}` → `{ok, plan}` (the session with its cards, or null) and
+`{action: "approve", game | stored, stage, pick?, rest?}` → `{ok, stages}` (the contract's "Planning
+session"; `STALE`, `NO_PICK`, `NO_PLAN`); `{action: "bind", game, stored,
 replace?}` → `{ok, game, session}` (`replace` is the stored id of the conversation the page saw was
 removed, and the swap happens only while the game is still bound to exactly that one; omit it otherwise);
 `{action: "cancel", stored}` → `{ok, cancelled}`; `{action: "unbind", game, stored}` → `{ok, unbound}`

@@ -3,7 +3,8 @@
 These tools hand a built, tested game to the user: the game card the Games page shows, the hermretro emulator
 beside the chat, the build card that ends the turn on the Build page, and publishing it to GitHub. They are
 hermretro's own tools: they read the game's files and the library, never call the engine and never touch a device
-(publishing also reaches GitHub). Each runs only in the main conversation (`PARENT_ONLY` from a delegated subagent)
+(publishing also reaches GitHub). The three `chromatic_plan_*` tools plan a Plan first game with the user and
+work before its project exists. Each runs only in the main conversation (`PARENT_ONLY` from a delegated subagent)
 and only on this chat's own game (`GAME_CHAT_ONLY`, `ONE_GAME_PER_CONVERSATION` for another one).
 
 ## `chromatic_game_info`
@@ -56,6 +57,51 @@ it took on their own evidence.
 - **More:** [report against the plan](../../../game-planning/SKILL.md#workflow) (step 6),
   [finishable](../../../rom-debugging/SKILL.md#finishable),
   [the test plan, replayed](../../../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed).
+
+## `chromatic_plan_ask`
+
+Asks the user the questions their idea leaves open, in a Plan first game's planning session: the Build page shows
+them one at a time, each with a box to type into, and sends every answer back in one message.
+
+- **Use it:** from the main conversation, while a stage is still to approve, as the last call of the turn. One to
+  five questions (up to 300 characters each), open ones: no list of choices. `plan` is the whole plan so far for the
+  page's plan panel, replacing the last one sent: up to 30 lines `{section, text, by}`, `by` one of `user`, `agent`,
+  `open`. The tools that change the game refuse until the user answers.
+- **Refusals:** `NO_PLAN`: this conversation has no planning session; carry on without it. `NO_STAGE`: every stage
+  is approved, so nothing is left to ask about. `INVALID`: send the call again as its schema describes.
+  `PARENT_ONLY`: only the main conversation plans with the user.
+- **Example:** `chromatic_plan_ask {"questions": ["What does the player do most of the time?", "How does a run end?"], "plan": [{"section": "Concept", "text": "A fox delivers mail across a snowy town", "by": "user"}, {"section": "Play", "text": "How a run ends", "by": "open"}]}`
+- **More:** [planning session](../../../game-planning/SKILL.md#planning-session).
+
+## `chromatic_plan_review`
+
+Hands the current stage of a Plan first game's planning session to the user: the Build page draws it as a card from
+this call's arguments and asks them to approve it.
+
+- **Use it:** from the main conversation, once the current stage's work is done, as the last call of the turn.
+  `stage` is the one your context names. `brief` takes `brief` (`title`, `summary`, `plays`, and optionally
+  `controls` and `details`); `style`, `title` and `cover` take `options` (two or three for the user to pick from);
+  `levels` takes `options` (one per level); `level` takes `tuning`; `art` takes nothing. An option is
+  `{name, note?, image}`, the image a PNG of up to 512 KB in the project or the frame file a tool result's `images`
+  listed. `plan` as for `chromatic_plan_ask`. The tools that change the game refuse until the user answers.
+- **Refusals:** `WRONG_STAGE`: the error names the stage to show now. `NO_STAGE`: every stage is approved; carry
+  on. `NO_PLAN`: this conversation has no planning session; carry on without it. `INVALID`: the message says which
+  argument (a missing brief field, an image that is not a PNG in the project or one a tool saved, or too large).
+  `PARENT_ONLY`.
+- **Example:** `chromatic_plan_review {"stage": "style", "options": [{"name": "Dusk", "note": "Purple sky, flat tiles", "image": "docs/game/style/dusk.png"}, {"name": "Noon", "note": "Bright, dithered ground", "image": "docs/game/style/noon.png"}]}`
+- **More:** [planning session](../../../game-planning/SKILL.md#planning-session).
+
+## `chromatic_plan_progress`
+
+Lists what is left to build in a Plan first game once every stage is approved; the Build page shows the list while
+you work.
+
+- **Use it:** when the build starts, and again as each task is done, with the whole list each time: up to 12 tasks
+  `{name, state}`, `state` one of `done`, `now`, `next`.
+- **Refusals:** `NOT_BUILDING`: a stage is still to approve; show it with `chromatic_plan_review` first. `NO_PLAN`,
+  `INVALID`, `PARENT_ONLY`: as for `chromatic_plan_ask`.
+- **Example:** `chromatic_plan_progress {"tasks": [{"name": "Level 2", "state": "done"}, {"name": "Level 3", "state": "now"}, {"name": "Ending", "state": "next"}]}`
+- **More:** [planning session](../../../game-planning/SKILL.md#planning-session).
 
 ## `chromatic_game_publish`
 

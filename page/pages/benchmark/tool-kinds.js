@@ -4,7 +4,7 @@ const OTHER = 'Other'
 
 const KINDS = [
   ['Guides', /^(skill_view|skills_list|tool_describe|tool_search)$/],
-  ['Project', /^chromatic_(project_\w+|session_status|game_info|settings_update|engine_field_\w+|world_dependencies)$/],
+  ['Project', /^chromatic_(project_\w+|session_status|game_info|plan_\w+|settings_update|engine_field_\w+|world_dependencies)$/],
   ['Scenes and scripts', /^chromatic_(scene|actor|trigger|script|event|dialogue|variable|collision|tilemap)_\w+$/],
   ['Art and sound', /^(chromatic_(asset|sprite|palette|graphics|music)_\w+|vision_analyze|image_generate)$/],
   ['Files and terminal', /^(terminal|execute_code|write_file|patch|read_file|search_files)$/],

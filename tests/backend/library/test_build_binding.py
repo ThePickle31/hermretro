@@ -5,7 +5,7 @@ import unittest
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import games
+from backend.library import games, plan_stages
 from backend.library import hooks as library_hooks
 from backend.library import rpcs as library_rpcs
 from tests.support import isolated_home, make_project
@@ -73,7 +73,7 @@ class Binding(unittest.TestCase):
             mock.patch.object(hermes_host, "_profile_identity", return_value=PROFILE),
         ):
             pending = library_hooks.build_context(session_id="st-plan", is_first_turn=True)["context"]
-            self.assertIn("wait for the user to approve the brief before authoring or building", pending)
+            self.assertIn("Create no project until they approve the brief", pending)
             self.registry.observe(
                 "project_create_blank",
                 {"select": True},
@@ -86,13 +86,12 @@ class Binding(unittest.TestCase):
             )
             self.assertEqual(self.registry.pending(PROFILE), [])
             before_brief = library_hooks.build_context(session_id="st-plan")["context"]
-            self.assertIn("If the brief is missing or still awaiting approval", before_brief)
+            self.assertIn("Now the brief review", before_brief)
             brief = self.root / "docs" / "game" / "GAME-BRIEF.md"
             brief.parent.mkdir(parents=True, exist_ok=True)
             brief.write_text("- Status: proposed\n")
             bound = library_hooks.build_context(session_id="st-plan")["context"]
-            self.assertIn("wait for the user's explicit approval", bound)
-            self.assertIn("Record that approval in the brief before starting the build", bound)
+            self.assertIn("Only the user approves a stage, on the Build page", bound)
             self.assertNotIn("create the project", bound)
             self.assertEqual(library_hooks.build_context(session_id="st-live")["context"], bound)
             self.registry.upsert(str(self.root), build={"ok": True})
@@ -100,6 +99,9 @@ class Binding(unittest.TestCase):
             self.registry.unbind(self.game, "st-plan", PROFILE)
             self.registry.bind(self.game, "st-reopened", PROFILE)
             self.assertEqual(library_hooks.build_context(session_id="st-reopened")["context"], bound)
+            session = plan_stages.by_game(self.game)
+            plan_stages.show(self.registry, session, "brief", {}, None)
+            plan_stages.approve(self.registry, session, "brief", rest=True)
             self.registry.present(str(self.root))
             delivered = library_hooks.build_context(session_id="st-reopened")["context"]
             self.assertIn("make the requested changes", delivered)

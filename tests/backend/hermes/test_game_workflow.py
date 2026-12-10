@@ -11,7 +11,7 @@ from unittest import mock
 from backend.hermes import workflow
 from backend.hermes import host as hermes_host
 from backend.hermes import results
-from backend.library import game_card
+from backend.library import game_card, plan_stages
 from backend.library import hooks as library_hooks
 from backend.library import tools as library_tools
 from backend.setup import studio_profile
@@ -42,8 +42,7 @@ class OneWorkflow(unittest.TestCase):
             "BUILD_START",
             "BUILD_CONTINUE",
             "BUILD_BOUND",
-            "PLAN_START",
-            "PLAN_CONTINUE",
+            "PLAN_BUILD",
             "PLAN_BOUND",
         ):
             with self.subTest(name):
@@ -96,8 +95,8 @@ class OneWorkflow(unittest.TestCase):
 
     def test_a_planned_new_game_waits_for_the_users_approval(self):
         context = self.context("pending", {"name": "Robin", "plan": True})
-        self.assertLess(context.index("create the project"), context.index("wait for the user to approve the brief"))
-        self.assertIn("before authoring or building", context)
+        self.assertLess(context.index("chromatic_plan_ask"), context.index("show the brief with chromatic_plan_review"))
+        self.assertIn("Create no project until they approve the brief", context)
         self.assertNotIn(workflow.BUILD_THE_LIST, context)
 
     def test_a_quick_new_game_still_playtests_before_presenting(self):
@@ -117,8 +116,11 @@ class OneWorkflow(unittest.TestCase):
         self.assertIn(workflow.BUILD_THE_LIST, later)
 
     def test_a_planned_game_builds_its_whole_brief(self):
-        for first in (True, False):
-            self.assertIn(workflow.BUILD_THE_BRIEF, self.context("pending", {"plan": True}, first=first))
+        self.assertIn("Build everything in its scope in one go", workflow.PLAN_BUILD)
+        approved = {"plan": True, "stages": {"approved": list(plan_stages.STAGES), "finishedAt": 5}}
+        with mock.patch.object(plan_stages, "answered"):
+            for first in (True, False):
+                self.assertIn(workflow.PLAN_BUILD, self.context("pending", approved, first=first))
 
     def test_a_build_is_a_checkpoint_until_everything_agreed_is_in(self):
         self.assertIn("a build is a checkpoint, not a hand-off", workflow.GAME_STEPS)
@@ -142,8 +144,8 @@ class OneWorkflow(unittest.TestCase):
 
     def test_a_planned_game_keeps_waiting_for_approval_on_later_turns(self):
         context = self.context("pending", {"name": "Robin", "plan": True}, first=False)
-        self.assertIn("Wait for explicit brief approval before authoring or building", context)
-        self.assertNotIn("brief approval", self.context("pending", {"name": "Robin"}, first=False))
+        self.assertIn("Create no project until they approve the brief", context)
+        self.assertNotIn("approve the brief", self.context("pending", {"name": "Robin"}, first=False))
 
     def test_a_checkpoint_does_not_clear_plan_first_guidance_but_a_presentation_does(self):
         game = {"projectRoot": "/g/robin", "initialPlan": True, "lastBuild": {"ok": True}, "lastWebExport": {"t": 1}}

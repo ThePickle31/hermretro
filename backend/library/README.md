@@ -2,6 +2,10 @@
 
 - `games.py` owns registry storage, file locking and broker observations. `bindings.py` handles Build conversation
   ownership, session aliases, pending New Game records and the game's linked chat.
+- `plan_stages.py` keeps a Plan first game's planning session: the questions asked, the seven review stages and
+  the ones approved, the plan panel's lines, the build's tasks, and which tools wait for the user.
+  `plan_cards.py` checks each stage's card (the brief, the option pictures, the tuning) and reads the session
+  for the page.
 - `thumbnails.py` reads title-screen thumbnails and decodes PNG uploads.
 - `project.py` handles game IDs, reads project titles, settings, the game's ROM and build files. `freshness.py` says
   whether the playable copy is the current game (`export_freshness`; the sources, `source_files`, `source_digest`,
@@ -44,9 +48,14 @@
 - Tools (`tools.py`): `chromatic_present_game`, `chromatic_game_info`, `chromatic_playtest` (in `playtest_tools.py`:
   binds test-plan checks to recordings and replays them through the engine), `chromatic_build_report` (in
   `report_tools.py`, held to the game's test plan and the last playtest run by `report_plan.py` and `plan_checks.py`,
-  its finishable run's recording read by `finish_run.py`), `chromatic_game_publish` (in `publish/publish_tools.py`: check and
+  its finishable run's recording read by `finish_run.py`), `chromatic_plan_ask`, `chromatic_plan_review` and
+  `chromatic_plan_progress` (in `stage_tools.py`: a Plan first game's planning session, its questions, its
+  current review stage and the build's tasks), `chromatic_game_publish` (in `publish/publish_tools.py`: check and
   push a publish to GitHub, below).
-- Hooks (`hooks.py`): `pre_llm_call` — tells a game's Build conversation which game it works on; `pre_tool_call` —
+- Hooks (`hooks.py`): `pre_llm_call` — tells a game's Build conversation which game it works on, and a Plan first
+  game's where its planning session is (it also notes the user's answer there); `pre_tool_call` — holds a Plan
+  first game's tools while its session waits for the user, project creation until the brief is approved and
+  the build report until every stage is (`plan_stages.py`), and
   blocks Hermes's `write_file` and `patch` (`file_guard.py`) from writing into a game's `.hermretro/` (wherever a link
   takes it), into a library game's folder from any chat but that game's own conversation, and into a game without its
   source (`ownership.editable`: an install without its source). The game is the deepest library folder holding the
@@ -88,6 +97,9 @@ Read-only paths use `host.try_connect` to reach an already running broker. The t
     Kept across conversation changes. An older entry can still carry the mode in its session. For an older
     conversation without a saved mode, Studio looks for planning files written after it was bound and checks
     for activity that predates it.
+  - `stages`: a Plan first game's planning session, `{approved, shown, held, closed, finishedAt, questions,
+    sheet, cards, picked, tasks}` (`plan_stages.py`; the contract's "Planning session"), carried over from
+    the pending record. Absent for a game started without one.
   - `session`: the game's Build conversation, `{storedId, profile, createdAt, aliases, plan?, edit?}` (`aliases`:
     up to 16 later session ids of it, since compression rotates them, `plan`: true when it began with Plan first,
     `edit`: true when Edit opened a game with no recorded New Game mode). Absent when the game has none.
@@ -99,7 +111,7 @@ Read-only paths use `host.try_connect` to reach an already running broker. The t
   A game without its source (`ownership.chat_allowed`) gets no `session` and no `chat`: `bind` refuses it
   (`NO_SOURCE`), the claims and the chat link take nothing for it; a binding an earlier hermretro made stays, hidden.
 - `presentations`: the last 100 presentations, oldest first: `{gameId, t, note, title, sessionId, conversationId, profile, unfinished?}`.
-- `pending`: pending builds, the Build page's New Game conversations whose project does not exist yet, stored id → `{storedId, profile, createdAt, name, plan}` (the newest `games.MAX_PENDING` are kept). Written by the `build` RPC's `start` (`Registry.build_start`) and removed by its `cancel` (`Registry.build_cancel`) or when the conversation's first project claims it (`claim_pending`).
+- `pending`: pending builds, the Build page's New Game conversations whose project does not exist yet, stored id → `{storedId, profile, createdAt, name, plan, stages?}` (`stages`: a Plan first conversation's planning session, which moves to the game its first project becomes; the newest `games.MAX_PENDING` are kept). Written by the `build` RPC's `start` (`Registry.build_start`) and removed by its `cancel` (`Registry.build_cancel`) or when the conversation's first project claims it (`claim_pending`).
 
 `Registry.load()["games"]` holds raw entries, including games whose folders are gone. The registry key determines
 the game id used by the shelf, chat bindings, and thumbnails. The `games` RPC reads one snapshot for seeding,

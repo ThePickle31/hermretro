@@ -49,6 +49,9 @@ provides_tools:
   - chromatic_game_info
   - chromatic_playtest
   - chromatic_build_report
+  - chromatic_plan_ask
+  - chromatic_plan_progress
+  - chromatic_plan_review
   - chromatic_game_publish
   - chromatic_session_status
   - chromatic_project_discover

@@ -275,6 +275,7 @@ class GamesRpc(unittest.TestCase):
                 "thumb",
                 "error",
                 "session",
+                "stages",
                 "cover",
                 "card",
                 "layout",
