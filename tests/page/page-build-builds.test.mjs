@@ -127,7 +127,8 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
   scenario.storage.buildSelected = 'fff666fff666'
   const titleScreen = 'data:image/png;base64,TITLE'
   scenario.games = answered({ ...scenario.games.data, games: scenario.games.data.games.map(game =>
-    game.id === 'fff666fff666' ? { ...game, thumb: titleScreen, web: { sha256: 'w2', builtAt: 2020 } } : game) })
+    game.id === 'fff666fff666' ? { ...game, imageVersion: 'title', web: { sha256: 'w2', builtAt: 2020 } } : game) })
+  scenario.gameImage = key => key[3] === 'fff666fff666' ? answered({ ok: true, thumb: titleScreen, cover: false }) : undefined
 
   // While hermretro updates, Restore (which restores files and sends a build request) and the chat box start nothing.
   snapshots = [{ id: 'snap-1', buildRefs: ['first'], buildCalls: [{ id: 'b1', ref: 'first', timestamp: 1020 }], reason: 'build' }]

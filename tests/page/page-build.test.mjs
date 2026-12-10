@@ -297,19 +297,19 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
     assert.ok(!/Frog Post/.test(menu14.textContent)); assert.match(shelfAfter.textContent, /Frog Post/)
   })
   await build14.close()
-  // An older backend without the build RPC: the binding lasts this visit, and the message names the project.
   buildAnswer = () => { throw Object.assign(new Error('unknown method'), { code: -32601 }) }
   lib14[0] = { ...lib14[0], session: null }
   scenario.games = answered({ games: [...lib14], device: { hardwareEnabled: false, skipped: true } })
   scenario.storage.buildSelected = 'fff666fff666'
   const build14o = await mount(page)
   await settle()
+  const submitted = submits.length
   await typeInto(build14o.node.querySelector('textarea[aria-label="Message Hermes"]'), 'add snow')
   await click('Send', build14o.node.querySelector('.cs-b-comp'))
   await settle()
-  check('on an older backend the first message names the project instead, and still shows what the user typed', () => {
-    assert.match(submits.at(-1).text, /\/home\/u\/games\/FrogPost/); assert.match(submits.at(-1).text, /add snow$/)
-    assert.equal([...build14o.node.querySelectorAll('.cs-b-user')].at(-1).textContent, 'add snow')
+  check('a gateway without the build RPC refuses the first message with a notice', () => {
+    assert.equal(submits.length, submitted)
+    assert.equal(scenario.notices.at(-1).message, 'Could not start the conversation: unknown method')
   })
   await build14o.close()
   buildAnswer = () => ({ ok: true })

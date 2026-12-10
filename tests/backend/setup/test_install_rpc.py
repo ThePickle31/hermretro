@@ -136,15 +136,12 @@ class InstallRpc(unittest.TestCase):
             self.assertEqual(self.rpc(attempt).get("expired_admission"), attempt["admission"])
             self.assertEqual(self.rpc({"admission": 150}).get("expired_admission"), 150)
 
-    def test_a_retained_broker_and_a_missing_broker_report_a_journaled_worker(self):
-        terminal = {"state": "failed", "elsewhere": False}
-        client = FakeBrokerClient({"ok": True, "install": terminal})
+    def test_a_missing_broker_reports_a_journaled_worker(self):
         recovery.write_journal({"state": "failed", "worker_pgid": os.getpgid(0)})
-        for connection in ((client, None), (None, BrokerNotRunning("missing socket"))):
-            with mock.patch.object(hermes_host, "try_connect", return_value=connection):
-                answer = self.rpc({"action": "status"})
-                self.assertEqual(answer["install"]["state"], "failed")
-                self.assertIs(answer["install"]["worker_left"], True)
+        with mock.patch.object(hermes_host, "try_connect", return_value=(None, BrokerNotRunning("missing socket"))):
+            answer = self.rpc({"action": "status"})
+        self.assertEqual(answer["install"]["state"], "failed")
+        self.assertIs(answer["install"]["worker_left"], True)
 
     def start(self):
         admission = {"boot_id": "same-boot", "deadline": time.monotonic() + 30}

@@ -12,10 +12,10 @@ The cards read these fields from the shelf summary (every field: [.agents/skills
 `imageVersion`, `card` (`tagline`, `description`, `genres`, `complete`), `layout`
 (a problem or warning shows the Layout tag, titled with each finding's message), `rom`,
 `webExport`, `install` (`update`, `previous` and `repair` a downloaded game's menu rows), `job` (a change running on it), `section`, `source` (false: a game without its source, with no chat: no Open its chat, cover art, Build or Fix in chat; `chatless`, `#app/chat-insert.js`), `flash` (why Install on Chromatic is disabled), `deviceOp` (its newest write to a Chromatic), `chat` and `projectRoot`.
-When a cartridge enters the viewport, `useVisibleGameImage` resolves its `imageVersion` through `game_image`. Older
-gateways supply the inline `thumb` and `cover` fields. `CartridgeButton` in `cartridge.js` draws the artwork and adds
-the "No cover" tag (`.nocover`, styled in `games.css.js`) for an image that shows the title screen. Build's New Game
-shelf uses the same button through `Cartridge`.
+When a cartridge enters the viewport, `useVisibleGameImage` resolves its `imageVersion` through `game_image`.
+`CartridgeButton` in `cartridge.js` draws the artwork and adds the "No cover" tag (`.nocover`, styled in
+`games.css.js`) for an image that shows the title screen. Build's New Game shelf uses the same button through
+`Cartridge`.
 
 **Downloaded** (`install/`): installing and updating games from a link, below My games. `install/downloaded.js` is the
 section (its heading and the link field, always shown; the review card; the downloaded games' cards and a card for each

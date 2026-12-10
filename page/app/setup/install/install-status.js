@@ -31,10 +31,6 @@ function validAdmission(admission) {
 }
 
 function sameAdmission(left, right) {
-  if (typeof left === 'number') {
-    return left === right // The stored format before admissions carried a boot identity.
-  }
-
   return validAdmission(left) && left.boot_id === right?.boot_id && left.deadline === right?.deadline
 }
 

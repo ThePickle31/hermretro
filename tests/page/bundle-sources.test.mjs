@@ -5,10 +5,8 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { WORKFLOW_SOURCE } from '../../tools/bundle/page-declarations.mjs'
-
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
-const COPIED = ['page', 'tools/bundle', 'desktop/plugin.js', 'player/frame-shim.js', WORKFLOW_SOURCE]
+const COPIED = ['page', 'tools/bundle', 'desktop/plugin.js', 'player/frame-shim.js']
 
 test('source edits mark stale the outputs whose source hashes cover them', async t => {
   const work = mkdtempSync(path.join(os.tmpdir(), 'hermretro-bundle-'))

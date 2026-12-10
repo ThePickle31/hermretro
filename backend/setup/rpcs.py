@@ -301,12 +301,6 @@ def rpc_install(ctx):
                 raise BrokerUnavailable("The background process returned an invalid install status.")
             if "worker_left" in install_state and type(install_state["worker_left"]) is not bool:
                 raise BrokerUnavailable("The background process returned an invalid install status.")
-            if (
-                action == "status"
-                and "worker_left" not in install_state
-                and recovery.worker_left(recovery.read_journal())
-            ):
-                install_state = {**install_state, "worker_left": True}
             answer["install"] = install_state
             return {**answer, **expired}
         except OtherCopyBusy as error:

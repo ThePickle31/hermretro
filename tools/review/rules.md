@@ -1,7 +1,7 @@
 # Review rules
 
 What a review of a hermretro change holds it to, by the paths each rule covers. Skip the generated files
-(`desktop/plugin.js`, `player/frame-shim.js`, `page/app/rpc-names.js`, `page/pages/build/workflow.js`,
+(`desktop/plugin.js`, `player/frame-shim.js`, `page/app/rpc-names.js`,
 `engine/dist/server.js`), `engine/contract/manifest.json` and lockfiles: CI checks that they match their
 sources.
 

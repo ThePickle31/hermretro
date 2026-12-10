@@ -29,7 +29,6 @@ GENERATED = (
     "desktop/plugin.js",
     "player/frame-shim.js",
     "page/app/rpc-names.js",
-    "page/pages/build/workflow.js",
     "engine/dist/server.js",
     "engine/contract/manifest.json",
 )

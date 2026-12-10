@@ -5,7 +5,7 @@ export function libraryGames(now2) {
   return [
     { id: 'aaa111aaa111', title: 'Comet Drift', source: true, projectRoot: '/home/u/ChromaticGames/CometDrift', kind: 'gbstudio', state: 'ready',
       rom: { path: '/home/u/ChromaticGames/CometDrift/build/web/rom/game.gbc', sha256: 'sha-one', size: 262144, builtAt: now2 - 120 },
-      webExport: true, thumb: 'data:image/png;base64,AAAA', chat: { sessionId: 'stored-comet', title: 'Comet Drift — first level' }, error: null,
+      webExport: true, imageVersion: 'comet-art', chat: { sessionId: 'stored-comet', title: 'Comet Drift — first level' }, error: null,
       card: { title: 'Comet Drift', tagline: 'Dodge, boost, survive.', description: 'Steer a comet through an asteroid field.', about: null,
         genres: ['Arcade', 'Shooter'], tags: ['space'], controls: { A: 'Boost', 'D-Pad': 'Steer' },
         complete: true, missing: [], hasCover: true, coverForBuild: 'sha-one' }, layout: { ok: true, problems: [], warnings: [] } },
@@ -38,6 +38,7 @@ export async function gamesStudio({ scenario, page, mount, click, tab, answered,
   const now2 = Math.round(Date.now() / 1000)
   const games = libraryGames(now2)
   scenario.games = answered({ games, gamesDir: '/home/u/.hermes/hermretro/games', device: { hardwareEnabled: true, skipped: false } })
+  scenario.gameImage = key => key[3] === 'aaa111aaa111' ? answered({ ok: true, thumb: 'data:image/png;base64,AAAA', cover: false }) : undefined
   scenario.player = { isPending: true }
   const studio = await mount(page)
   await tab('Games')

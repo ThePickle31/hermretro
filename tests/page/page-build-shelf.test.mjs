@@ -11,9 +11,10 @@ await runScenario(async ({ buildScenario, act, dom, scenario, page, click, tab, 
   const library = [
     game('ccc333ccc333', 'Moon Courier'),
     game('bbb222bbb222', 'Frog Post', { session: { storedId: 'st-frog' } }),
-    game('aaa111aaa111', 'Comet Drift', { session: { storedId: 'st-comet' }, thumb: 'data:image/png;base64,AAAA', cover: true })
+    game('aaa111aaa111', 'Comet Drift', { session: { storedId: 'st-comet' }, imageVersion: 'comet-art', cover: true })
   ]
   scenario.games = answered({ games: library, device: { hardwareEnabled: false, skipped: true } })
+  scenario.gameImage = key => key[3] === 'aaa111aaa111' ? answered({ ok: true, thumb: 'data:image/png;base64,AAAA', cover: true }) : undefined
   scenario.byMethod['session.resume'] = params => ({ session_id: `rt-of-${params.session_id}`, running: false, messages: [] })
   const view = await mount(page)
   await tab('Games')

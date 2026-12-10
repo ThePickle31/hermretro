@@ -32,7 +32,7 @@ function useGameImageQuery(game, visible) {
 
   return version
     ? { image: query.data ?? null, pending: !query.data && !query.isError }
-    : { image: game ? { thumb: game.thumb, cover: game.cover } : null, pending: false }
+    : { image: game ? { thumb: null, cover: false } : null, pending: false }
 }
 
 export function useGameImage(game, visible) {

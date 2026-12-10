@@ -52,7 +52,7 @@ class OneWorkflow(unittest.TestCase):
                     self.assertIn(step, text)
                 in_order(self, text)
 
-    def test_the_build_it_fallback_hands_the_complete_game_to_the_users_emulator(self):
+    def test_build_it_hands_the_complete_game_to_the_users_emulator(self):
         start = workflow.BUILD_START
         self.assertLess(
             start.index("check every item"), start.index("chromatic_present_game in the hermretro emulator")
