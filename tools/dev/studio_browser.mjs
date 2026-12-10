@@ -127,10 +127,11 @@ async function idle(timeout) {
   }
 }
 
-// With widths or themes: one picture at each, named NAME.<width>.<theme>.png, and the page left as it was.
+// With widths or themes: one picture at each, named NAME.<width>.<theme>.png, and the page left as it was. A name
+// that is a path is where the picture goes.
 async function shot({ name, full, target, widths, themes }) {
-  mkdirSync(SHOTS, { recursive: true })
-  const base = path.join(SHOTS, (name || `shot-${Date.now()}`).replace(/[^\w.-]+/g, '-'))
+  const base = name && path.isAbsolute(name) ? name.replace(/\.png$/, '') : path.join(SHOTS, (name || `shot-${Date.now()}`).replace(/[^\w.-]+/g, '-'))
+  mkdirSync(path.dirname(base), { recursive: true })
   const take = async (file, settle) => {
     await page.waitForTimeout(settle)
     if (target) await (await find(target)).screenshot({ path: file })
@@ -166,6 +167,19 @@ const VERBS = {
     return {}
   },
   click: async ({ target }) => (await (await find(target)).click(), {}),
+  hover: async ({ target }) => (await (await find(target)).hover(), {}),
+  // Into view, or with `by` that many pixels of wheel over it (where the pointer is, with no target).
+  scroll: async ({ target, by }) => {
+    if (target) await (await find(target))[by ? 'hover' : 'scrollIntoViewIfNeeded']()
+    if (by) await page.mouse.wheel(0, by)
+    return {}
+  },
+  // Held for `ms` each: a game reads its buttons once a frame, and misses a key let go at once.
+  key: async ({ keys, target, ms }) => {
+    const board = target ? await find(target) : page.keyboard
+    for (const key of keys) await board.press(key, { delay: ms || 0 })
+    return {}
+  },
   type: async ({ text, target, submit }) => {
     const box = target ? await find(target) : page.locator('textarea:visible').last()
     await box.fill(text)
