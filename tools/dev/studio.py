@@ -345,10 +345,11 @@ def wait_for(check, what: str, timeout: float = 90) -> None:
 
 
 def answers(url: str) -> bool:
+    """A gateway that is still starting answers 503, and a page loaded then never becomes the app."""
     try:
         urllib.request.urlopen(url, timeout=2).close()
-    except urllib.error.HTTPError:
-        return True
+    except urllib.error.HTTPError as error:
+        return error.code < 500
     except OSError:
         return False
     return True
@@ -370,8 +371,7 @@ def up(desktop: Path, sync: bool = True) -> None:
         create()
     link_checkout()
     ports = settings()["ports"]
-    renamed = settings().get("endpoint") != ENDPOINT  # a sandbox made before the named endpoint
-    if renamed:
+    if settings().get("endpoint") != ENDPOINT:  # a sandbox made before the named endpoint
         stop("gateway")
         name_endpoint(ports["model"])
         write_settings({**settings(), "endpoint": ENDPOINT})
@@ -379,11 +379,9 @@ def up(desktop: Path, sync: bool = True) -> None:
     run_hermes("webapp", "--build-only", timeout=1800)
     backend = studio_sync.stamp(studio_sync.BACKEND, desktop)
     started = tracked().get("gateway") or {}
-    restarted = alive("gateway") and (started.get("code"), started.get("flags")) != (backend, flags())
-    if restarted:
+    if alive("gateway") and (started.get("code"), started.get("flags")) != (backend, flags()):
         print("the backend, Hermes or the flags changed since the sandbox's gateway started: restarting it")
         stop("gateway")
-        stop_broker()
     model = studio_sync.stamp(("tools/dev/script_model.py",), desktop)
     stop_older("model", model)
     if not alive("model"):
@@ -397,17 +395,24 @@ def up(desktop: Path, sync: bool = True) -> None:
             [sys.executable, str(HERE / "script_model.py"), str(SANDBOX / "model.port"), str(SCRIPTS), *names],
             record={"code": model},
         )
-    if not alive("gateway"):
+    fresh = not alive("gateway")
+    if fresh:
+        stop_broker()  # one an earlier gateway left, however that gateway ended, runs the code of its time
         start(
             "gateway", ["hermes", "gateway", "run", "--external-supervisor"], record={"code": backend, "flags": flags()}
         )
     wait_for(lambda: answers(f"http://127.0.0.1:{ports['webapp']}/"), "the sandbox's gateway")
     browser = studio_sync.stamp(("tools/dev/studio_browser.mjs",), desktop)
     stop_older("browser", browser)
-    if alive("browser") and (moved or restarted or renamed):
-        call("reload")
-    if not alive("browser"):
-        (SANDBOX / "browser.port").unlink(missing_ok=True)
+    port = SANDBOX / "browser.port"
+    if alive("browser") and port.is_file() and (moved or fresh):
+        try:
+            call("reload")
+        except StudioError:
+            stop("browser")  # one that cannot show the page again is replaced by one that signs in anew
+    if not (alive("browser") and port.is_file()):
+        stop("browser")  # one an interrupted `up` left before it was ready
+        port.unlink(missing_ok=True)
         start(
             "browser",
             ["node", str(HERE / "studio_browser.mjs"), str(SANDBOX), str(desktop)],

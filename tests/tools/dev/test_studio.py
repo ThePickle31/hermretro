@@ -1,4 +1,5 @@
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -108,3 +109,100 @@ class AliveTest(unittest.TestCase):
         self.assertTrue(started.startswith(("tick:", "lstart:")))
         self.assertIn("python", command.lower())
         self.assertEqual(studio.process(2**22 + 12345), (None, ""))
+
+
+class UpTest(unittest.TestCase):
+    """`up` with its processes faked: which of them it stops, starts and asks to reload."""
+
+    def setUp(self):
+        self.sandbox = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.sandbox, ignore_errors=True)
+        (self.sandbox / "browser.port").write_text("1")
+        self.running = {"model": {"code": "same"}, "gateway": {"code": "same", "flags": studio.flags()}, "browser": {}}
+        self.stamps, self.moved, self.reload_fails, self.did = {}, False, False, []
+        fakes = {
+            "SANDBOX": self.sandbox,
+            "OLD": self.sandbox / "old",
+            "settings": lambda: {"ports": {"model": 1, "webapp": 2}, "token": "token", "endpoint": studio.ENDPOINT},
+            "link_checkout": lambda: None,
+            "run_hermes": lambda *args, **kwargs: "",
+            "tracked": lambda: self.running,
+            "alive": lambda name, entry=None: name in self.running,
+            "start": self.start,
+            "stop": self.stop,
+            "stop_broker": lambda: self.did.append("stop broker"),
+            "wait_for": lambda check, what, timeout=90: None,
+            "call": self.call,
+        }
+        for name, value in fakes.items():
+            self.enterContext(mock.patch.object(studio, name, value))
+        sync = studio.studio_sync
+        self.enterContext(mock.patch.object(sync, "sync_checkout", lambda: self.moved))
+        self.enterContext(mock.patch.object(sync, "stamp", lambda paths, desktop=None: self.stamps.get(paths, "same")))
+        self.enterContext(mock.patch.object(sys, "stdout"))
+
+    def start(self, name, argv, record=None, **extra):
+        self.running[name] = record or {}
+        self.did.append(f"start {name}")
+        if name == "browser":
+            (self.sandbox / "browser.port").write_text("1")
+
+    def stop(self, name):
+        if self.running.pop(name, None) is not None:
+            self.did.append(f"stop {name}")
+
+    def call(self, verb):
+        if self.reload_fails:
+            raise studio.StudioError("the page did not open")
+        self.did.append(verb)
+
+    def test_nothing_changed_and_everything_running_is_left_alone(self):
+        studio.up(TOP)
+        self.assertEqual(self.did, [])
+
+    def test_a_changed_backend_restarts_the_gateway_without_its_broker_and_reloads_the_page(self):
+        self.stamps[studio.studio_sync.BACKEND] = "newer"
+        studio.up(TOP)
+        self.assertEqual(self.did, ["stop gateway", "stop broker", "start gateway", "reload"])
+        self.assertEqual(self.running["gateway"]["code"], "newer")
+
+    def test_a_gateway_that_died_is_started_without_the_broker_it_left_and_the_page_reloads(self):
+        del self.running["gateway"]
+        studio.up(TOP)
+        self.assertEqual(self.did, ["stop broker", "start gateway", "reload"])
+
+    def test_a_browser_that_cannot_reload_the_page_is_replaced(self):
+        del self.running["gateway"]
+        self.reload_fails = True
+        studio.up(TOP)
+        self.assertEqual(self.did, ["stop broker", "start gateway", "stop browser", "start browser"])
+
+    def test_a_browser_left_before_it_was_ready_is_replaced(self):
+        (self.sandbox / "browser.port").unlink()
+        studio.up(TOP)
+        self.assertEqual(self.did, ["stop browser", "start browser"])
+
+    def test_a_checkout_that_moved_reloads_the_page_alone(self):
+        self.moved = True
+        studio.up(TOP)
+        self.assertEqual(self.did, ["reload"])
+
+
+class AnswersTest(unittest.TestCase):
+    def answer(self, outcome):
+        with mock.patch.object(studio.urllib.request, "urlopen", side_effect=outcome):
+            return studio.answers("http://127.0.0.1:1/")
+
+    def error(self, code):
+        error = studio.urllib.error.HTTPError("http://127.0.0.1:1/", code, "", None, io.BytesIO())
+        self.addCleanup(error.close)
+        return error
+
+    def test_a_gateway_that_is_still_starting_has_not_answered(self):
+        self.assertFalse(self.answer(self.error(503)))
+
+    def test_a_gateway_that_asks_for_a_sign_in_has_answered(self):
+        self.assertTrue(self.answer(self.error(401)))
+
+    def test_a_port_nothing_listens_on_has_not_answered(self):
+        self.assertFalse(self.answer(ConnectionRefusedError()))
