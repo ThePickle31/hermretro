@@ -158,23 +158,22 @@ class TakenTest(Holding):
         self.assertIsNone(studio_slot.holder(self.sandbox))
 
     def test_no_other_slot_changes_hands_while_this_one_is_stopped(self):
-        order = []
+        waiting, seen = threading.Event(), []
 
         def another_claim():
-            with mock.patch.object(sys, "stderr"), studio_slot.claiming():
-                order.append("another claim")
+            with mock.patch.object(sys, "stderr", mock.Mock(write=lambda text: waiting.set())), studio_slot.claiming():
+                seen.append(studio_slot.holder(self.sandbox))
 
         claim = threading.Thread(target=another_claim)
 
         def down():
             claim.start()
-            claim.join(0.2)
-            order.append("stopped" if claim.is_alive() else "stopped after another claim")
+            waiting.wait(5)
 
         with mock.patch.object(studio, "down", down), studio.taken(self.desktop):
-            order.append("recorded")
+            pass
         claim.join(5)
-        self.assertEqual(order, ["stopped", "recorded", "another claim"])
+        self.assertEqual(seen, [self.mine], "another claim ran before this slot was recorded")
 
     def test_keys_in_the_hermes_source_stop_it_before_the_slot_is_touched(self):
         (self.desktop.parents[1] / ".env").write_text("KEY=1\n")
@@ -184,6 +183,12 @@ class TakenTest(Holding):
         self.assertEqual(studio_slot.slots(), [])
 
     def test_keys_that_appear_while_it_waits_for_the_slot_still_stop_it(self):
+        self.keys_appear_behind(studio_slot.locked(self.sandbox))
+
+    def test_keys_that_appear_while_it_waits_for_another_claim_still_stop_it(self):
+        self.keys_appear_behind(studio_slot.claiming())
+
+    def keys_appear_behind(self, lock):
         waiting, outcome = threading.Event(), []
 
         def command():
@@ -194,14 +199,16 @@ class TakenTest(Holding):
                 except studio.StudioError as error:
                     outcome.append(str(error))
 
-        with studio_slot.locked(self.sandbox):
+        with lock:
             queued = threading.Thread(target=command)
             queued.start()
-            self.assertTrue(waiting.wait(5), "the command did not wait for the slot")
+            self.assertTrue(waiting.wait(5), "the command did not wait")
             (self.desktop.parents[1] / ".env").write_text("KEY=1\n")
         queued.join(5)
         self.assertEqual(len(outcome), 1)
         self.assertIn("FIX: move them to ~/.hermes/.env", outcome[0])
+        self.assertEqual(self.stopped, [])
+        self.assertIsNone(studio_slot.holder(self.sandbox))
 
 
 class StopBrokerTest(unittest.TestCase):

@@ -128,20 +128,22 @@ def guard(desktop: Path) -> None:
 def taken(desktop: Path):
     """For the life of a command that may start the sandbox. A slot changes hands with nothing running in it."""
     with studio_slot.locked(SANDBOX):
-        guard(desktop)
-        if not studio_slot.holds(SANDBOX, TOP):
-            take()
+        if studio_slot.holds(SANDBOX, TOP):
+            guard(desktop)
+        else:
+            take(desktop)
         yield
 
 
-def take() -> None:
-    """What changed while this command waited for the slot's lock is seen here, with no other slot changing hands."""
+def take(desktop: Path) -> None:
+    """What changed while this command waited for its locks is seen here, with no other slot changing hands."""
     with studio_slot.claiming():
+        guard(desktop)
         other = studio_slot.holder(SANDBOX)
         if other:
             raise StudioError(f"{other} took sandbox {SANDBOX.name} just now\nFIX: run the command again")
         if studio_slot.path(TOP) != SANDBOX:
-            raise StudioError("this checkout took another sandbox just now\nFIX: run the command again")
+            raise StudioError("the sandbox for this checkout changed just now\nFIX: run the command again")
         down()
         studio_slot.record(SANDBOX, TOP)
 
