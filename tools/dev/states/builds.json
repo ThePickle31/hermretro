@@ -76,7 +76,7 @@
             {
               "tool": "terminal",
               "args": {
-                "command": "cp '{GAMES}/Tinker Shop/project/scenes/start/scene.gbsres' '{GAMES}/Tinker Shop/project/scenes/start/scene.gbsres'.before && printf '{' > '{GAMES}/Tinker Shop/project/scenes/start/scene.gbsres'"
+                "command": "{ [ -e '{GAMES}/Tinker Shop/project/scenes/start/scene.gbsres'.before ] || cp '{GAMES}/Tinker Shop/project/scenes/start/scene.gbsres' '{GAMES}/Tinker Shop/project/scenes/start/scene.gbsres'.before; } && printf '{' > '{GAMES}/Tinker Shop/project/scenes/start/scene.gbsres'"
               }
             }
           ]
