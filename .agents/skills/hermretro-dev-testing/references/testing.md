@@ -108,11 +108,15 @@ for the whole account), and waiting for one was most of a run's time.
   tests): the unit and engine tests on Python 3.14 and again on Python 3.11, the bundle, lint and page checks, the
   install scan (apart, so no test of the change can reach the scanner), and with the oldest supported Hermes
   `plugins validate`, the clean install and the update from the newest release.
-  A pull request also updates from its `dev` base (`HEAD^1`). Job `gate` fails a pull request that does not target
-  `dev`, and decides whether the
+  A pull request also updates from its `dev` base (`HEAD^1`). Job `gate` decides whether the
   run needs the real engine (for a fork, job `finish` decides: below). A change that breaks only on macOS shows it after the merge (below): for a
   change to `backend/system/`, `backend/setup/`, or to processes, locks, sockets or paths anywhere in the backend,
   run `python tools/dev remote <ssh host>` on a Mac first.
+- **A pull request into `main`** has no checks: `ci.yml` runs for pull requests into `dev` alone. `retarget.yml`
+  moves one opened into `main` (GitHub's choice for a fork) to `dev` and comments with the commands that bring the
+  branch up to date and push, which starts the checks: GitHub starts no workflow for a change made with a
+  workflow's own token, so the move itself starts none. It runs with a token that can write to pull requests, and
+  so never checks out or runs the pull request's code. Dependabot's pull requests are left where they are.
 - **A pull request from a fork** is tested as a maintainer would finish it. A contributor changes source files
   only, so job `finish` (forks only) runs `python tools/check.py finish` (the automatic fixes and formats, both
   bundles, the engine's manifest) and hands what that changed to every other job as a patch.

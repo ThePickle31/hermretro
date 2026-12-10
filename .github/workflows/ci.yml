@@ -14,7 +14,9 @@
 name: CI
 
 on:
+  # Into dev alone: a pull request opened into main is moved there by retarget.yml and tested from its next push.
   pull_request:
+    branches: [dev]
   push:
     branches: [dev]
   workflow_dispatch:
@@ -36,19 +38,12 @@ env:
 
 jobs:
   gate:
-    name: Base branch and what the change needs
+    name: What the change needs
     runs-on: ubuntu-latest
     timeout-minutes: 2
     outputs:
       engine: ${{ steps.needs.outputs.engine }}
     steps:
-      - name: Pull requests go to dev; main moves only at a release
-        if: github.event_name == 'pull_request' && github.base_ref != 'dev'
-        env:
-          BASE: ${{ github.base_ref }}
-        run: |
-          echo "::error::This pull request targets ${BASE}. FIX: edit the pull request and change its base branch to dev."
-          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
