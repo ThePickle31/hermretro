@@ -12,6 +12,15 @@ VERBS = ("shot", "text", "go", "click", "type", "say", "wait", "idle", "eval", "
          "url")  # fmt: skip
 
 
+TAKES = {
+    "go": "a page's name: go games",
+    "click": "a target: a selector, a button's name or text on the page",
+    "say": "the message to send",
+    "eval": "the JavaScript to run",
+    "resize": "a width and, after it, a height: resize 900 700",
+}
+
+
 def widths(value: str) -> list[int]:
     return [int(width) for width in value.split(",")]
 
@@ -39,6 +48,8 @@ def arguments(ui: argparse.ArgumentParser, verbs: tuple[str, ...]) -> None:
 def request(args) -> tuple[str, dict]:
     """The browser call a parsed `ui` command stands for."""
     rest, verb = args.args, args.verb
+    if verb in TAKES and not rest:
+        raise studio.StudioError(f"{verb} takes {TAKES[verb]}")
     if verb == "shot":
         return verb, {
             "name": rest[0] if rest else None,
@@ -60,8 +71,8 @@ def request(args) -> tuple[str, dict]:
     if verb == "eval":
         return verb, {"js": " ".join(rest)}
     if verb == "resize":
-        if not rest or not all(size.isdigit() for size in rest[:2]):
-            raise studio.StudioError("resize takes a width and, after it, a height: resize 900 700")
+        if not all(size.isdigit() for size in rest[:2]):
+            raise studio.StudioError(f"resize takes {TAKES[verb]}")
         return verb, {"width": int(rest[0]), "height": int(rest[1]) if len(rest) > 1 else None}
     if verb == "theme":
         return verb, {"mode": rest[0] if rest else "dark"}
