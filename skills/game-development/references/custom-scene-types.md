@@ -69,8 +69,10 @@ In `_update`:
   `image_height` (`data_manager.h`). Keep the player inside them: a position below 0 wraps to the far edge.
 - The camera follows the player by itself (`camera.h`): set `camera_offset_x`, `camera_offset_y`,
   `camera_deadzone_x` and `camera_deadzone_y` in `_init` to change how. A Set Camera Position or Camera Move To
-  event stops the following until the scene changes; a Set Camera Lock On Player event (`EVENT_CAMERA_SET_LOCK`)
-  after it starts it again. A scene the size of the screen (20 × 18 tiles) never scrolls.
+  event stops the following. A Change Scene or Restore Previous Scene event starts it again, and so does a Set
+  Camera Lock On Player event (`EVENT_CAMERA_SET_LOCK`) in the same scene; a Game Data Load does not, so a scene
+  that must follow also sets `camera_settings |= CAMERA_LOCK_FLAG;` in `_init`. A scene the size of the screen
+  (20 × 18 tiles) never scrolls.
 - To run triggers and actors' scripts, copy how `topdown.c` does it: `trigger_activate_at_intersection(&PLAYER.bounds,
   &PLAYER.pos, FALSE)` (`trigger.h`), `actor_overlapping_player()` and `player_register_collision_with(actor)`
   (`actor.h`), and `script_execute(...)` (`vm.h`).
