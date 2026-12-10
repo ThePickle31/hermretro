@@ -283,7 +283,7 @@ class ToolShapeTests(unittest.TestCase):
             mismatches(self.tools, LISTED),
             {},
             "FIX: give these fields one shape in the engine (its src/ modules), or list the differing path in "
-            "tests/engine/test_tool_shapes.py (OWN, GROUPS, NARROWER or WIDER) with why it really differs",
+            "tests/engine/tool_shape_differences.py (OWN, GROUPS, NARROWER or WIDER) with why it really differs",
         )
 
     def test_every_listed_difference_is_still_needed(self):
