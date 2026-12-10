@@ -63,7 +63,8 @@ applies only where its paths cover the file. Don't report:
 - A file a running process loads is moved, renamed or deleted only with the update check passing
   (`python tools/ci/clean_install_check.py --update-from`).
 - Features reach each other only through their front doors and events, and Hermes only through
-  `backend/hermes/api.py` (with `api_chats.py`, a profile's chats, whose names it answers).
+  `backend/hermes/api.py` (with `api_chats.py`, a profile's chats, and `api_images.py`, a profile's image generation,
+  whose names it answers).
 - The plugin's tools, skills, hooks and prompt register only in the `hermretro` profile, unless
   `HERMRETRO_EVERY_PROFILE=1` is in the gateway's environment (development).
 - The hardware actions stay behind the user's `hardware_enabled` setting and go through Hermes's approval prompt

@@ -229,7 +229,8 @@ rename `FIX:`.
 The unit tests have no Hermes, so they skip `tests/backend/setup/test_disabled_toolsets.py` `WhatHermesLeaves` (the tools
 Hermes leaves the studio profile, read from Hermes's own toolsets). Hermes's own Python (above) imports them and runs
 it: the scan job at `HERMES_REF`, the nightly on Hermes `main`. Another Python skips it. It gives Hermes an empty
-home of its own. The unit row says how many tests a run skipped (`Ran 1969 tests in
+home of its own. `tests/backend/hermes/test_image_api.py` runs the same way, beside it: Hermes's own image providers,
+readiness, models and writers on a throwaway profile (`backend/hermes/api_images.py`). The unit row says how many tests a run skipped (`Ran 1969 tests in
 41.400s (4 processes), 3 skipped`).
 
 CI and nightly also run `tools/ci/build_session_check.py` with that Python. The check starts

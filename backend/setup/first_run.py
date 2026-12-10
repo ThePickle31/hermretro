@@ -12,6 +12,7 @@ from . import (
     first_run_adopt,
     first_run_profile,
     first_run_store as store,
+    image_setup,
     profile_publication,
     maintenance,
     progress,
@@ -119,9 +120,13 @@ def _served_copy(target):
     return (target / "plugins" / paths.PLUGIN_ID).resolve() == paths.PLUGIN_ROOT.resolve()
 
 
+def _studio_route(route, target, profile):
+    return route == (str(target), profile["profile"]) and profile["state"] == "owned" and _served_copy(target)
+
+
 def _view(route, target, profile, record):
     state = _state(record, profile)
-    studio = route == (str(target), profile["profile"]) and profile["state"] == "owned" and _served_copy(target)
+    studio = _studio_route(route, target, profile)
     return {
         "ok": True,
         "state": "connect" if state == "ready" and not studio else state,
@@ -135,6 +140,7 @@ def _view(route, target, profile, record):
         "session": record["session"] if record else None,
         "operation": record["operation"] if record else None,
         "provider_decision": record["provider_decision"] if record else None,
+        "image_decision": record.get("image_decision") if record else None,
         "adoptable": first_run_adopt.proof(record, profile) if state == "conflict" else None,
         "manifest": progress.manifest(),
     }
@@ -310,9 +316,7 @@ def _handle(route, params, doctor, ensure_broker):
                 profile = _profile(target)
                 if (
                     not current["completed"]
-                    or profile["state"] != "owned"
-                    or not _served_copy(target)
-                    or route != (str(target), profile["profile"])
+                    or not _studio_route(route, target, profile)
                     or params.get("snapshot") != profile["snapshot"]
                     or not _names(current, profile)
                 ):
@@ -331,6 +335,8 @@ def _handle(route, params, doctor, ensure_broker):
         return _view(route, target, _profile(target), current)
     if action in ("discover_providers", "import_providers", "provider_sign_in"):
         return provider_import.handle(target, params)
+    if action in ("image_options", "image_models", "image_key", "image_select", "skip_image"):
+        return image_setup.handle(target, params, profile, _studio_route(route, target, profile))
     if action not in ("verify", "skip_providers"):
         raise store.FirstRunError("UNKNOWN_ACTION", "Unknown first-run action.")
     if params.get("snapshot") != profile["snapshot"]:
@@ -340,7 +346,7 @@ def _handle(route, params, doctor, ensure_broker):
     tools = None
     verified = False
     if action == "verify":
-        if profile["state"] != "owned" or route != (str(target), profile["profile"]) or not _served_copy(target):
+        if not _studio_route(route, target, profile):
             raise store.FirstRunError("STUDIO_REQUIRED", "Reconnect to the HermRetro studio to verify setup.")
         tools = store.tool_identity()
         if paths.engine_identity() != paths.ENGINE_IDENTITY:
@@ -385,6 +391,8 @@ def _handle(route, params, doctor, ensure_broker):
                 raise store.FirstRunError("VERIFY_UNAVAILABLE", "The verified tool directory could not be found.")
             if current["provider_decision"] == "pending":
                 raise store.FirstRunError("PROVIDERS_PENDING", "Finish the provider step before continuing.")
+            if current.get("image_decision") == "pending":
+                raise store.FirstRunError("IMAGE_PENDING", "Finish the image generation step before continuing.")
             current.update(verified=tools, completed=True, repair_needed=False, repair_paused=False)
         store.save(current)
         return _view(route, target, profile, current)

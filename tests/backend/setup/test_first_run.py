@@ -107,6 +107,8 @@ class FirstRun(FirstRunFixture):
         self.assertEqual(self.rpc({"action": "verify", **args})["code"], "STUDIO_REQUIRED")
         self.assertTrue(self.rpc({"action": "skip_providers", **args})["ok"])
         self.enable_verification()
+        self.assertEqual(self.rpc({"action": "verify", **args})["code"], "IMAGE_PENDING")
+        self.assertTrue(self.rpc({"action": "skip_image", **args})["ok"])
         self.assertEqual(self.rpc({"action": "verify", **args})["state"], "ready")
         self.assertEqual(self.rpc({})["state"], "ready")
         paths.setup_root().rename(self.base / "old-tools")
@@ -259,6 +261,7 @@ class FirstRun(FirstRunFixture):
         self.enable_verification()
         args = {"session": start["session"], "snapshot": self.rpc({})["snapshot"]}
         self.assertTrue(self.rpc({"action": "skip_providers", **args})["ok"])
+        self.assertTrue(self.rpc({"action": "skip_image", **args})["ok"])
         self.doctor.return_value["ready"]["play"] = False
         self.doctor.return_value["components"][-1]["status"] = "broken"
         self.assertEqual(self.rpc({"action": "verify", **args})["state"], "repair")

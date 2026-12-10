@@ -213,6 +213,10 @@ jobs:
         run: |
           "$HERMES_RUNTIME_PY" -I -c 'import hermes_cli' || { echo "FIX: this Python does not import Hermes, so the test would not read its toolsets: see what .github/actions/hermes built"; exit 1; }
           "$HERMES_RUNTIME_PY" -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves || { echo "FIX: a failed assertion: bring DISABLED_TOOLSETS in backend/setup/studio_settings.py in line with the toolsets of Hermes at HERMES_REF; an error before any assertion: the test can not import this Hermes's toolsets (testing.md says what it needs)"; exit 1; }
+      # The same way: the image providers, their models and the writers are Hermes's own (backend/hermes/api_images.py).
+      - name: python -m unittest tests.backend.hermes.test_image_api
+        run: |
+          "$HERMES_RUNTIME_PY" -m unittest tests.backend.hermes.test_image_api || { echo "FIX: a failed assertion: bring backend/hermes/api_images.py in line with how this Hermes lists, judges and writes image providers (hermes_cli/tools_config.py and tools_config_providers.py); an error before any assertion: a name it imports is gone (python tools/ci/hermes_api_check.py names it)"; exit 1; }
 
   validate:
     name: Hermes validation

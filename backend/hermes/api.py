@@ -1,4 +1,4 @@
-"""Every place hermretro reaches into Hermes itself, behind one door (with api_chats.py).
+"""Every place hermretro reaches into Hermes itself, behind one door (with api_chats.py and api_images.py).
 
 Hermes is imported inside each function, so this module loads anywhere (the broker, tests, CI without Hermes). Some of
 these names are not a public plugin API yet: `tools/ci/hermes_api_check.py` checks every name in ``USED``, and one
@@ -17,8 +17,9 @@ import threading
 from pathlib import Path
 
 from .api_chats import ChatDeleteError, chat_footprints, chat_usage, delete_chat  # noqa: F401 - re-exported
+from .api_images import image_key_names, image_models, image_options, select_image  # noqa: F401 - re-exported
 
-# (module, attribute) for every Hermes name used below and in api_chats.py.
+# (module, attribute) for every Hermes name used below, in api_chats.py and in api_images.py.
 USED = (
     ("hermes_cli.plugins_cmd_update", "dashboard_update_user_plugin"),
     ("plugins.plugin_storage", "plugin_data_dir"),
@@ -74,6 +75,19 @@ USED = (
     ("hermes_cli.fallback_config", "get_fallback_chain"),
     ("hermes_cli.config_effective", "load_user_config_effective"),
     ("hermes_cli.providers", "normalize_provider"),
+    # Not plugin API: what `hermes tools` and Hermes's own settings page list and write for image generation.
+    ("agent.secret_scope", "build_profile_secret_scope"),
+    ("agent.secret_scope", "set_secret_scope"),
+    ("agent.secret_scope", "reset_secret_scope"),
+    ("hermes_cli.config", "load_config"),
+    ("hermes_cli.config", "save_config"),
+    ("hermes_cli.tools_config", "TOOL_CATEGORIES"),
+    ("hermes_cli.tools_config", "IMAGEGEN_BACKENDS"),
+    ("hermes_cli.tools_config", "_visible_providers"),  # private: no public list of a toolset's providers yet
+    ("hermes_cli.tools_config", "_plugin_image_gen_catalog"),  # private: no public catalog of a provider's models yet
+    ("hermes_cli.tools_config_providers", "provider_readiness_status"),
+    ("hermes_cli.tools_config_providers", "apply_provider_selection"),
+    ("tools.tool_backend_helpers", "read_selection"),
 )
 # Names Hermes moved, oldest home first: a Hermes has one group whole.
 USED_ONE_OF = (
