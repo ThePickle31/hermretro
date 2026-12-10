@@ -59,3 +59,10 @@ class EnvParserHomes(unittest.TestCase):
         self.hermes(NEW_HOME)
         with mock.patch.object(api, "USED", (("hermes_yaml", "safe_load"), ("hermes_yaml", "gone"))):
             self.assertEqual(api.missing(), ["hermes_yaml.gone"])
+
+    def test_a_dotted_name_is_a_method_of_a_class(self):
+        self.hermes(NEW_HOME)
+        plugins = types.SimpleNamespace(PluginContext=type("PluginContext", (), {"set_config": print}))
+        names = (("hermes_cli.plugins", "PluginContext.set_config"), ("hermes_cli.plugins", "PluginContext.gone"))
+        with mock.patch.dict(sys.modules, {"hermes_cli.plugins": plugins}), mock.patch.object(api, "USED", names):
+            self.assertEqual(api.missing(), ["hermes_cli.plugins.PluginContext.gone"])

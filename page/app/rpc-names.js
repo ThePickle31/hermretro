@@ -48,6 +48,7 @@ export const RPC_NAMES = Object.freeze({
   games: `plugin.${ID}.games`,
   install: `plugin.${ID}.install`,
   player: `plugin.${ID}.player`,
+  plugin_setting: `plugin.${ID}.plugin_setting`,
   presentations: `plugin.${ID}.presentations`,
   releases: `plugin.${ID}.releases`,
   remove_tools: `plugin.${ID}.remove_tools`,
@@ -103,6 +104,7 @@ export const RPC_GAME_UPDATES = RPC_NAMES.game_updates // backend/library/rpcs.p
 export const RPC_GAMES = RPC_NAMES.games // backend/library/rpcs.py
 export const RPC_INSTALL = RPC_NAMES.install // backend/setup/rpcs.py
 export const RPC_PLAYER = RPC_NAMES.player // backend/library/rpcs.py
+export const RPC_PLUGIN_SETTING = RPC_NAMES.plugin_setting // backend/setup/rpcs.py
 export const RPC_PRESENTATIONS = RPC_NAMES.presentations // backend/library/rpcs.py
 export const RPC_RELEASES = RPC_NAMES.releases // backend/setup/rpcs.py
 export const RPC_REMOVE_TOOLS = RPC_NAMES.remove_tools // backend/setup/rpcs.py

@@ -39,7 +39,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.ok(menu())
     assert.equal(gear().getAttribute('aria-pressed'), 'true')
     assert.equal(doc.querySelector('.cs-opt h2').textContent, 'Options')
-    assert.deepEqual(tabs(), ['Player', 'Look'])
+    assert.deepEqual(tabs(), ['Player', 'Look', 'Labs'])
     assert.equal(shownTab(), 'Player')
     assert.ok(doc.querySelector('nav[aria-label="Studio pages"] [aria-current]') === null, 'no page current')
     assert.ok(doc.querySelector('.cs-pad').classList.contains('cs-opt-open'))

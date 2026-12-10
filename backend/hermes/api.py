@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import functools
 import importlib
 import os
 import shutil
@@ -19,7 +20,8 @@ from pathlib import Path
 from .api_chats import ChatDeleteError, chat_footprints, chat_usage, delete_chat  # noqa: F401 - re-exported
 from .api_images import image_key_names, image_models, image_options, select_image  # noqa: F401 - re-exported
 
-# (module, attribute) for every Hermes name used below, in api_chats.py and in api_images.py.
+# (module, attribute) for every Hermes name used below, in api_chats.py and in api_images.py; a dotted attribute is a
+# class's method.
 USED = (
     ("hermes_cli.plugins_cmd_update", "dashboard_update_user_plugin"),
     ("plugins.plugin_storage", "plugin_data_dir"),
@@ -67,6 +69,7 @@ USED = (
     ("hermes_constants", "profile_tombstone_path"),
     ("hermes_cli.gateway_multiplex_served", "notify_multiplexer_profiles_changed"),
     ("hermes_cli.plugin_events", "broadcast_plugin_event"),
+    ("hermes_cli.plugins", "PluginContext.set_config"),  # the plugin_setting RPC's ctx.set_config
     ("persistence_assembly", "open_persistence_reader"),
     # Not plugin API: the client `hermes chat` itself uses to reach a profile's gateway (the benchmark's runs).
     ("hermes_cli.gateway_client", "connect_gateway"),
@@ -102,8 +105,7 @@ def _lacking(names) -> list[str]:
     gone = []
     for module, attribute in names:
         try:
-            if not hasattr(importlib.import_module(module), attribute):
-                gone.append(f"{module}.{attribute}")
+            functools.reduce(getattr, attribute.split("."), importlib.import_module(module))
         except Exception:  # a module that fails to import is as good as missing
             gone.append(f"{module}.{attribute}")
     return gone
