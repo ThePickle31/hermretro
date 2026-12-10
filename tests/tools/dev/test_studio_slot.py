@@ -143,6 +143,7 @@ class TakenTest(Holding):
         self.slot(1, other)
         with self.assertRaises(studio.StudioError) as refused, studio.taken(self.desktop):
             self.fail("ran in a slot another checkout holds")
+        self.assertIn(str(other), str(refused.exception))
         self.assertTrue(str(refused.exception).endswith("FIX: run the command again"))
         self.assertEqual(self.stopped, [])
         self.assertTrue(studio_slot.holds(self.sandbox, other))
@@ -155,6 +156,25 @@ class TakenTest(Holding):
         self.assertTrue(str(refused.exception).endswith("FIX: run the command again"))
         self.assertEqual(self.stopped, [])
         self.assertIsNone(studio_slot.holder(self.sandbox))
+
+    def test_no_other_slot_changes_hands_while_this_one_is_stopped(self):
+        order = []
+
+        def another_claim():
+            with mock.patch.object(sys, "stderr"), studio_slot.claiming():
+                order.append("another claim")
+
+        claim = threading.Thread(target=another_claim)
+
+        def down():
+            claim.start()
+            claim.join(0.2)
+            order.append("stopped" if claim.is_alive() else "stopped after another claim")
+
+        with mock.patch.object(studio, "down", down), studio.taken(self.desktop):
+            order.append("recorded")
+        claim.join(5)
+        self.assertEqual(order, ["stopped", "recorded", "another claim"])
 
     def test_keys_in_the_hermes_source_stop_it_before_the_slot_is_touched(self):
         (self.desktop.parents[1] / ".env").write_text("KEY=1\n")
@@ -196,6 +216,13 @@ class StopBrokerTest(unittest.TestCase):
             studio.stop_broker()
         self.assertEqual(self.signals, [(4242, studio.signal.SIGTERM)])
         self.assertEqual(list(seen), [], "it stopped looking while the broker was still there")
+
+    def test_a_listing_that_failed_is_not_a_broker_that_is_gone(self):
+        failed = mock.Mock(returncode=1, stdout="", stderr="ps: out of memory")
+        with mock.patch.object(studio.subprocess, "run", return_value=failed):
+            with self.assertRaises(studio.StudioError) as refused:
+                studio.stop_broker()
+        self.assertIn("FIX: run `ps -A`", str(refused.exception))
 
     def test_a_broker_that_stays_fails_with_what_to_look_at(self):
         with mock.patch.object(studio, "brokers", lambda: [4242]), self.assertRaises(studio.StudioError) as failed:

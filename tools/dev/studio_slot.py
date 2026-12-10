@@ -57,14 +57,23 @@ def record(slot: Path, top: Path) -> None:
     os.replace(temporary, slot / RECORD)
 
 
-@contextlib.contextmanager
 def locked(slot: Path):
     """For the life of a command: the lock file is beside the slot's folder, which a reset removes."""
-    slot.parent.mkdir(parents=True, exist_ok=True)
-    with slot.with_name(f"{slot.name}.lock").open("w") as handle:
+    return flock(slot.with_name(f"{slot.name}.lock"), f"waiting for another command in sandbox {slot.name}")
+
+
+def claiming():
+    """One checkout at a time takes a slot, from its check of the pool to its record."""
+    return flock(POOL / "claim.lock", "waiting for another checkout to take its sandbox")
+
+
+@contextlib.contextmanager
+def flock(file: Path, waiting: str):
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with file.open("w") as handle:
         try:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            print(f"waiting for another command in sandbox {slot.name}", file=sys.stderr, flush=True)
+            print(waiting, file=sys.stderr, flush=True)
             fcntl.flock(handle, fcntl.LOCK_EX)
         yield

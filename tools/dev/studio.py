@@ -130,12 +130,20 @@ def taken(desktop: Path):
     with studio_slot.locked(SANDBOX):
         guard(desktop)
         if not studio_slot.holds(SANDBOX, TOP):
-            # While this command waited for the lock, another checkout took the slot, or this one took another.
-            if studio_slot.path(TOP) != SANDBOX:
-                raise StudioError(f"sandbox {SANDBOX.name} is no longer the one to take\nFIX: run the command again")
-            down()
-            studio_slot.record(SANDBOX, TOP)
+            take()
         yield
+
+
+def take() -> None:
+    """What changed while this command waited for the slot's lock is seen here, with no other slot changing hands."""
+    with studio_slot.claiming():
+        other = studio_slot.holder(SANDBOX)
+        if other:
+            raise StudioError(f"{other} took sandbox {SANDBOX.name} just now\nFIX: run the command again")
+        if studio_slot.path(TOP) != SANDBOX:
+            raise StudioError("this checkout took another sandbox just now\nFIX: run the command again")
+        down()
+        studio_slot.record(SANDBOX, TOP)
 
 
 @contextlib.contextmanager
@@ -293,9 +301,11 @@ def stop(name: str) -> None:
 
 def brokers() -> list[int]:
     """The plugin's broker starts in its own session, so it is found by its command line and run folder."""
-    rows = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,command="], capture_output=True, text=True).stdout
+    listing = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,command="], capture_output=True, text=True)
+    if listing.returncode:
+        raise StudioError(f"ps could not list the processes: {listing.stderr.strip()}\nFIX: run `ps -A` and see why")
     found = []
-    for row in rows.splitlines():
+    for row in listing.stdout.splitlines():
         pid, _, command = row.strip().partition(" ")
         if "-m backend.broker " in command and f" --state-dir {runtime_dir()} " in f"{command} ":
             found.append(int(pid))
