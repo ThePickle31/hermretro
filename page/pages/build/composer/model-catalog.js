@@ -1,6 +1,7 @@
 const AGAIN_MS = 5_000
 const KEY = 'modelCatalogs'
 const GATEWAYS = 4
+const settled = new Map()
 let storage = null
 
 const listed = row => (Array.isArray(row?.models) ? row.models : [])
@@ -9,28 +10,20 @@ const rowOf = (answer, row) => rows(answer).find(item => item?.slug === row.slug
 
 export function keepCatalogs(ctx) {
   storage = ctx?.storage ?? null
+  settled.clear()
 }
 
 function saved() {
   try {
-    return Object.entries(storage?.get(KEY, null) ?? {})
+    const kept = storage?.get(KEY, null)
+
+    return Array.isArray(kept) ? kept.filter(Array.isArray) : []
   } catch {
     return []
   }
 }
 
-const settledOn = source => ({ providers: saved().find(([gateway]) => gateway === String(source))?.[1] })
-
-function settle(source, answer) {
-  const others = saved().filter(([gateway]) => gateway !== String(source))
-  const providers = rows(answer).map(({ slug, models, capabilities }) => ({ slug, models, capabilities }))
-
-  try {
-    storage?.set(KEY, Object.fromEntries([...others.slice(1 - GATEWAYS), [source, providers]]))
-  } catch {
-    // not saved
-  }
-}
+const settledOn = source => settled.get(source) ?? { providers: saved().find(([gateway]) => gateway === source)?.[1] }
 
 function keepListed(before, row) {
   const had = listed(before)
@@ -48,6 +41,21 @@ function keepListed(before, row) {
     capabilities: { ...before.capabilities, ...row.capabilities },
     total_models: Math.max(row.total_models ?? 0, models.length),
     partial: row.total_models > now.length
+  }
+}
+
+function settle(source, answer) {
+  const before = settledOn(source)
+  const providers = rows(answer)
+    .map(row => (row.total_models > listed(row).length ? keepListed(rowOf(before, row), row) : row))
+    .map(({ slug, models, capabilities }) => ({ slug, models, capabilities }))
+
+  settled.set(source, { providers })
+
+  try {
+    storage?.set(KEY, [...saved().filter(([gateway]) => gateway !== source).slice(1 - GATEWAYS), [source, providers]])
+  } catch {
+    // this visit only
   }
 }
 

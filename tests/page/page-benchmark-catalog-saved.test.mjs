@@ -10,7 +10,7 @@ await runScenario(async ({ act, answered, buildScenario, check, complete, dom, m
   let reads = 0
 
   buildScenario()
-  scenario.storage.modelCatalogs = { 'app-gateway': [{ slug: 'openai-codex', models: FULL }] }
+  scenario.storage.modelCatalogs = [['app-gateway', [{ slug: 'openai-codex', models: FULL }]]]
   scenario.connectionId = 'app-gateway'
   scenario.status = answered({ ...complete, hardware_enabled: false, flags: ['benchmark'] })
   scenario.games = answered({ games: [], device: { hardwareEnabled: false, skipped: true } })

@@ -197,7 +197,7 @@ test('a read still out when its picker goes away is kept when it answers', async
 
 test('the first read after the page starts keeps the models its gateway was saved with', async context => {
   const caps = { 'gpt-6.2-sol': { fast: true } }
-  const { read, later, again } = catalog(context, [short, full], { modelCatalogs: { gateway: [{ slug: 'openai-codex', models: FULL, capabilities: caps }] } })
+  const { read, later, again } = catalog(context, [short, full], { modelCatalogs: [['gateway', [{ slug: 'openai-codex', models: FULL, capabilities: caps }]]] })
   const [row] = (await read()).providers
 
   assert.deepEqual(row.models, FULL)
@@ -216,24 +216,51 @@ test('a settled answer is saved as each provider\'s models and what they can do,
   await read()
   assert.equal(stored.modelCatalogs, undefined)
   await settled()
-  assert.deepEqual(stored.modelCatalogs, { gateway: [
+  assert.deepEqual(stored.modelCatalogs, [['gateway', [
     { slug: 'openai-codex', models: SHORT, capabilities: caps },
     { slug: 'claude-sub', models: ['claude-opus-5-5'], capabilities: undefined }
-  ] })
+  ]]])
 })
 
-test('the last four gateways are saved', async context => {
-  const { gateway, stored, settled } = catalog(context, Array(10).fill(full))
+test('a settled answer that lists only some of a provider\'s models adds to what was saved, a whole one replaces it', async context => {
+  const some = { providers: [codex(SHORT, { total_models: 3 })] }
+  const { stored, settled } = catalog(context, [full, full, some, some, short, short])
+  const saved = () => stored.modelCatalogs[0][1][0].models
 
-  for (const id of ['one', 'two', 'three', 'four', 'one', 'five']) {
+  await settled()
+  await settled()
+  assert.deepEqual(saved(), FULL)
+  await settled()
+  assert.deepEqual(saved(), SHORT)
+})
+
+test('the last four gateways are saved, in the order they settled', async context => {
+  const { gateway, stored, settled } = catalog(context, Array(12).fill(full))
+
+  for (const id of ['1', '2', '3', '4', '1', '5']) {
     gateway.id = id
     await settled()
   }
 
-  assert.deepEqual(Object.keys(stored.modelCatalogs), ['three', 'four', 'one', 'five'])
+  assert.deepEqual(stored.modelCatalogs.map(([id, [row]]) => [id, row.models]), ['3', '4', '1', '5'].map(id => [id, FULL]))
 })
 
-for (const [what, value] of [['not a list of gateways', 'gone'], ['not a list of providers', { gateway: 'gone' }], ['a list of anything else', { gateway: [null, 4, { slug: 'openai-codex', models: 'all' }] }]]) {
+test('a settled answer that could not be saved is kept while the page lives', async context => {
+  const other = ['hermretro', 'models', 'rt-1']
+  const { read, settled } = catalog(context, [full, full, short], Object.freeze({}))
+
+  await settled()
+  assert.deepEqual((await read(other)).providers[0].models, FULL)
+})
+
+const untrusted = [
+  ['not a list', { gateway: [{ slug: 'openai-codex', models: FULL }] }],
+  ['not a list of gateways', ['gateway', null]],
+  ['not a list of providers', [['gateway', 'gone']]],
+  ['a list of anything else', [['gateway', [null, 4, { slug: 'openai-codex', models: 'all' }]]]]
+]
+
+for (const [what, value] of untrusted) {
   test(`what was saved is not trusted: ${what}`, async context => {
     const { read } = catalog(context, [short], { modelCatalogs: value })
 

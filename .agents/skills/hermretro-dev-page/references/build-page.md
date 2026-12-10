@@ -385,7 +385,8 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   answer its gateway settled on (each page names the gateway its request goes to by its connection id, so they
   share it; a read another one replaced settles nothing). That answer is saved in the page's storage
   (`modelCatalogs`: each provider's models and their capabilities, for the last four gateways, bound by the Build
-  page's `register`), so the first read after the app starts keeps them too. A read asked sooner is not the second answer; a second
+  page's `register`; a provider that lists only some of its models adds to what was saved), so the first read after
+  the app starts keeps them too. A read asked sooner is not the second answer; a second
   answer that leaves out models the first listed is asked once more; an answer from another gateway keeps
   nothing; a row that keeps models though its answer listed only some of them (`total_models` over the list's
   length) is marked `partial`; a failed read is not asked again.
