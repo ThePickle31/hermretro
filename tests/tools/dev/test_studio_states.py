@@ -373,12 +373,16 @@ class StatesTest(unittest.TestCase):
         self.state("builds", saved=True, steps=["say builds"], **{"from": "root"})
         self.state("new-game", saved=True, steps=["say new"], **{"from": "root"})
         self.snapshots.mkdir(parents=True)
-        for at, name in enumerate(("builds", "mine", "seed.json", "new-game")):  # new-game saved by hand since
+        for at, name in enumerate(("builds", "mine", "seed.json", "new-game"), 1):  # new-game saved by hand since
             path = self.snapshots / (name if name.endswith(".json") else f"{name}.tar.gz")
             path.write_text(f"old {name}")
             os.utime(path, (at, at))
         self.assertEqual(studio_states.snapshots(), ["mine", "new-game"])
         self.assertEqual(os.listdir(self.snapshots).count("before-states"), 0, "listing them moved them")
+        for refused in ("played", "nothing"):
+            with self.assertRaises(studio.StudioError):
+                self.load(refused)
+        self.assertEqual(os.listdir(self.snapshots).count("before-states"), 0, "a load refused moved them")
         self.assertEqual(self.load("new-game"), ["restore new-game.tar.gz"])
         self.assertEqual(self.load("builds")[-1], "pack states/builds.tar.gz")
         self.assertEqual((self.snapshots / "before-states" / "builds.tar.gz").read_text(), "old builds")
@@ -486,7 +490,7 @@ class CommandOrderTest(unittest.TestCase):
         self.assertEqual(self.studio("load", "mine"), ["lock", "take the slot", "load mine None"])
 
     def test_a_command_refused_the_slot_leaves_what_the_old_seed_left_there(self):
-        for at, name in enumerate(("builds.tar.gz", "seed.json")):
+        for at, name in enumerate(("builds.tar.gz", "seed.json"), 1):
             (self.snapshots / name).write_text("old")
             os.utime(self.snapshots / name, (at, at))
         refusal = studio.StudioError("another checkout took sandbox 2 just now")
@@ -497,9 +501,10 @@ class CommandOrderTest(unittest.TestCase):
                 self.assertEqual(sorted(os.listdir(self.snapshots)), ["builds.tar.gz", "seed.json"])
 
     def test_state_files_that_do_not_read_or_a_name_that_is_no_state_leave_the_slot_alone(self):
-        with self.assertRaises(studio.StudioError):
-            self.studio("scenario", "nothing")
-        self.assertEqual(self.did, ["lock", "sync", "read"])
+        for verb in ("scenario", "load"):
+            with self.subTest(verb=verb), self.assertRaises(studio.StudioError):
+                self.studio(verb, "nothing")
+            self.assertEqual(self.did, ["lock", "sync", "read"])
         self.found = studio.StudioError("states/builds.json: `sevad` is not a key of a state")
         with self.assertRaises(studio.StudioError):
             self.studio("seed")

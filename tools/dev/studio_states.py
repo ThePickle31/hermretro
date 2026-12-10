@@ -70,25 +70,40 @@ def synced() -> dict[str, dict]:
 
 def asked(verb: str, name: str | None) -> dict[str, dict] | None:
     """What `studio seed|load|scenario` reads before the slot changes hands, under its lock: the state files, and
-    that the scenario asked for is one. A snapshot saved by hand loads without them (None): they may not even read.
+    that what is asked for is there. A snapshot saved by hand loads without them (None): they may not even read.
     Nothing in the slot changes here: the checkout may not hold it yet."""
     if verb == "load" and checked(name) in snapshots():
         return None
     found = synced()
     if verb == "scenario":
         named(found, name)
+    if verb == "load":
+        saved(found, name)
     return found
+
+
+def saved(found: dict[str, dict], name: str) -> None:
+    if name not in found:
+        known = ", ".join([*snapshots(), *(state for state in found if found[state]["saved"])])
+        raise studio.StudioError(f"no snapshot {name!r} (there: {known})")
+    if not found[name]["saved"]:
+        raise studio.StudioError(f"{name} is played, not saved\nFIX: python tools/dev studio scenario {name}")
 
 
 def old_seed() -> list[Path]:
     """A slot seeded before states were files holds the seed's snapshots where the ones saved by hand are, under one
     stamp written after them all. An archive of one of its names that is newer than the stamp was saved by hand."""
-    try:
-        stamped = (SNAPSHOTS / "seed.json").stat().st_mtime_ns
-    except OSError:
-        return []
+    stamped = written(SNAPSHOTS / "seed.json")
     archives = [SNAPSHOTS / f"{name}.tar.gz" for name in OLD_SEED]
-    return [path for path in archives if path.is_file() and path.stat().st_mtime_ns <= stamped]
+    return [path for path in archives if 0 < written(path) <= stamped]
+
+
+def written(path: Path) -> int:
+    """When, or 0 for what is not there: `studio status` reads while another command may be moving it."""
+    try:
+        return path.stat().st_mtime_ns
+    except OSError:
+        return 0
 
 
 def retire_old_seed() -> None:
@@ -261,13 +276,8 @@ def load(found: dict[str, dict] | None, name: str, desktop: Path) -> None:
     retire_old_seed()
     if found is None:
         restore(SNAPSHOTS / f"{name}.tar.gz", desktop, sync=True)
-    elif found.get(name, {}).get("saved"):
-        hold(found, name, desktop)
-    elif name in found:
-        raise studio.StudioError(f"{name} is played, not saved\nFIX: python tools/dev studio scenario {name}")
     else:
-        known = ", ".join([*snapshots(), *(state for state in found if found[state]["saved"])])
-        raise studio.StudioError(f"no snapshot {name!r} (there: {known})")
+        hold(found, name, desktop)
 
 
 def scenario(found: dict[str, dict], name: str, desktop: Path, before_steps=None) -> None:
