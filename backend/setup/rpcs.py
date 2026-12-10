@@ -97,6 +97,7 @@ def rpc_status(ctx):
                 **plugin_settings.values(ctx),
                 # The feature flags that are on (page/app/flags.js): the page shows what they hide.
                 "flags": flags.enabled(ctx.get_config),
+                "env_flags": sorted(flags.from_environment()),
                 "profile": studio_profile.describe(host._data_dir().parents[1]),
                 # The files changed since it loaded them, or it loaded them across a change to the engine.
                 "restart_needed": fingerprint.code_fingerprint() != LOADED_FINGERPRINT
@@ -128,7 +129,7 @@ def rpc_plugin_setting(ctx):
         try:
             ctx.set_config(key, value)
         except PermissionError as error:
-            return {"ok": False, "code": "MANAGED", "error": str(error)}
+            return {"ok": False, "code": "DENIED" if error.errno else "MANAGED", "error": str(error)}
         except Exception as error:
             logger.exception("hermretro plugin_setting failed")
             return {"ok": False, "error": f"{type(error).__name__}: {error}"}

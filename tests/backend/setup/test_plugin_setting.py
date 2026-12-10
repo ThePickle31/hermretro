@@ -86,6 +86,25 @@ class PluginSetting(unittest.TestCase):
         )
         self.assertEqual(managed.settings, {})
 
+    def test_a_write_the_system_refuses_is_denied_with_its_message(self):
+        locked = Context(refusal=PermissionError(13, "Permission denied", "/h/profiles/hermretro/.config.yaml.lock"))
+        self.assertEqual(
+            self.set({"key": "hardware_enabled", "value": True}, locked),
+            {
+                "ok": False,
+                "code": "DENIED",
+                "error": "[Errno 13] Permission denied: '/h/profiles/hermretro/.config.yaml.lock'",
+            },
+        )
+
+    def test_the_status_names_the_flags_the_environment_turns_on_apart(self):
+        self.enterContext(mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": "benchmark"}))
+        self.set({"key": "flag_benchmark", "value": False})
+        status = setup_rpcs.rpc_status(self.ctx)({"sync": False})
+        self.assertEqual(
+            (status["flag_benchmark"], status["flags"], status["env_flags"]), (False, ["benchmark"], ["benchmark"])
+        )
+
     def test_any_other_failed_write_is_an_answer(self):
         broken = Context(refusal=OSError("config.yaml does not read"))
         with self.assertLogs(level="ERROR"):

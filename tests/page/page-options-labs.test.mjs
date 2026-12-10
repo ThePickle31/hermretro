@@ -42,14 +42,16 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.equal(arrows(), 0)
   })
 
-  withStatus({ flag_benchmark: false, flags: ['benchmark'] })
-  await render()
-  await press('ArrowRight')
-  check('a flag the environment turns on shows On and cannot be switched off here', () => {
-    assert.deepEqual(rows(), ['Benchmark page: On'])
-    assert.equal(arrows(), 0)
-    assert.ok(!(SETTING in scenario.paramsByMethod))
-  })
+  for (const saved of [false, true]) {
+    withStatus({ flag_benchmark: saved, flags: ['benchmark'], env_flags: ['benchmark'] })
+    await render()
+    await press('ArrowRight')
+    check(`a flag the environment turns on shows On and cannot be switched here, saved ${saved ? 'On' : 'Off'}`, () => {
+      assert.deepEqual(rows(), ['Benchmark page: On'])
+      assert.equal(arrows(), 0)
+      assert.ok(!(SETTING in scenario.paramsByMethod))
+    })
+  }
 
   withStatus({ flag_benchmark: false })
   await render()
