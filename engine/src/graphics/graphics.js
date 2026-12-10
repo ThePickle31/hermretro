@@ -7,8 +7,12 @@ import { validatePngStream } from "../assets/png.js";
 const MAX_IMAGE_BYTES = 24 * 1024 * 1024;
 const MAX_IMAGE_DIMENSION = 4096;
 const MAX_IMAGE_PIXELS = 4096 * 1024;
-// As assets/png.js counts them: eight bytes a pixel at most, and Adam7's filter bytes.
-const MAX_INFLATED_BYTES = MAX_IMAGE_PIXELS * 8 + MAX_IMAGE_DIMENSION * 7;
+// Eight bytes a pixel at most and Adam7's filter bytes, as assets/png.js counts them; a file of the largest size
+// in chunks of 512 bytes, where encoders write 4 KiB or more.
+const STREAM_LIMITS = {
+  inflated: MAX_IMAGE_PIXELS * 8 + MAX_IMAGE_DIMENSION * 7,
+  chunks: MAX_IMAGE_BYTES / 512,
+};
 const MAX_COLOR_SAMPLES = 32;
 const MAX_QUANTIZATION_SAMPLES = 24;
 const MAX_DIAGNOSTICS = 24;
@@ -176,7 +180,7 @@ export function decodePng(content, name) {
   if (width * height > MAX_IMAGE_PIXELS) {
     throw new RangeError(`PNG exceeds the ${MAX_IMAGE_PIXELS}-pixel safety limit.`);
   }
-  validatePngStream(content, MAX_INFLATED_BYTES);
+  validatePngStream(content, STREAM_LIMITS);
   return PNG.sync.read(content, { checkCRC: true });
 }
 export async function loadPng(projectRoot, assetPath) {

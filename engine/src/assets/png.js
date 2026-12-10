@@ -56,7 +56,7 @@ function validatePngHeader(bytes, resourcePath) {
   validatePngDimensions(bytes.readUInt32BE(16), bytes.readUInt32BE(20), resourcePath);
 }
 /** Check the exact stream pngjs will inflate, before its parser can allocate. */
-export function validatePngStream(bytes, maxInflatedLength = MAX_PNG_INFLATED_BYTES) {
+export function validatePngStream(bytes, limits = { inflated: MAX_PNG_INFLATED_BYTES, chunks: MAX_PNG_CHUNKS }) {
   if (bytes.length < 33) throw new Error("Truncated IHDR chunk.");
   const width = bytes.readUInt32BE(16),
     height = bytes.readUInt32BE(20);
@@ -86,7 +86,7 @@ export function validatePngStream(bytes, maxInflatedLength = MAX_PNG_INFLATED_BY
   let hasPalette = false,
     hasEnd = false;
   for (let offset = 8; offset < bytes.length;) {
-    if (++chunkCount > MAX_PNG_CHUNKS) throw new Error(`PNG exceeds the ${MAX_PNG_CHUNKS}-chunk safety limit.`);
+    if (++chunkCount > limits.chunks) throw new Error(`PNG exceeds the ${limits.chunks}-chunk safety limit.`);
     if (bytes.length - offset < 12) throw new Error("Truncated PNG chunk.");
     const length = bytes.readUInt32BE(offset),
       type = bytes.readUInt32BE(offset + 4);
@@ -122,7 +122,7 @@ export function validatePngStream(bytes, maxInflatedLength = MAX_PNG_INFLATED_BY
     const passHeight = Math.max(0, Math.ceil((height - startY) / stepY));
     if (passWidth && passHeight) inflatedLength += (Math.ceil((passWidth * channels * depth) / 8) + 1) * passHeight;
   }
-  if (!Number.isSafeInteger(inflatedLength) || inflatedLength < 1 || inflatedLength > maxInflatedLength) {
+  if (!Number.isSafeInteger(inflatedLength) || inflatedLength < 1 || inflatedLength > limits.inflated) {
     throw new Error("PNG decompression exceeds the bounded source-pixel limit.");
   }
   // Copy in a second pass rather than allocating an array per untrusted chunk.

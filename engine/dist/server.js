@@ -52717,7 +52717,7 @@ function validatePngHeader(bytes2, resourcePath) {
   }
   validatePngDimensions(bytes2.readUInt32BE(16), bytes2.readUInt32BE(20), resourcePath);
 }
-function validatePngStream(bytes2, maxInflatedLength = MAX_PNG_INFLATED_BYTES) {
+function validatePngStream(bytes2, limits = { inflated: MAX_PNG_INFLATED_BYTES, chunks: MAX_PNG_CHUNKS }) {
   if (bytes2.length < 33) throw new Error("Truncated IHDR chunk.");
   const width = bytes2.readUInt32BE(16), height = bytes2.readUInt32BE(20);
   const depth = bytes2[24], colorType = bytes2[25], interlace = bytes2[28];
@@ -52737,7 +52737,7 @@ function validatePngStream(bytes2, maxInflatedLength = MAX_PNG_INFLATED_BYTES) {
   let idatState = 0;
   let hasPalette = false, hasEnd = false;
   for (let offset = 8; offset < bytes2.length; ) {
-    if (++chunkCount > MAX_PNG_CHUNKS) throw new Error(`PNG exceeds the ${MAX_PNG_CHUNKS}-chunk safety limit.`);
+    if (++chunkCount > limits.chunks) throw new Error(`PNG exceeds the ${limits.chunks}-chunk safety limit.`);
     if (bytes2.length - offset < 12) throw new Error("Truncated PNG chunk.");
     const length = bytes2.readUInt32BE(offset), type = bytes2.readUInt32BE(offset + 4);
     if (length > bytes2.length - offset - 12) throw new Error("PNG chunk length exceeds the input.");
@@ -52772,7 +52772,7 @@ function validatePngStream(bytes2, maxInflatedLength = MAX_PNG_INFLATED_BYTES) {
     const passHeight = Math.max(0, Math.ceil((height - startY) / stepY));
     if (passWidth && passHeight) inflatedLength += (Math.ceil(passWidth * channels * depth / 8) + 1) * passHeight;
   }
-  if (!Number.isSafeInteger(inflatedLength) || inflatedLength < 1 || inflatedLength > maxInflatedLength) {
+  if (!Number.isSafeInteger(inflatedLength) || inflatedLength < 1 || inflatedLength > limits.inflated) {
     throw new Error("PNG decompression exceeds the bounded source-pixel limit.");
   }
   const compressed = Buffer.allocUnsafe(compressedLength);
@@ -52877,7 +52877,10 @@ function validateBackgroundPng(image, autoColor = false) {
 var MAX_IMAGE_BYTES = 24 * 1024 * 1024;
 var MAX_IMAGE_DIMENSION = 4096;
 var MAX_IMAGE_PIXELS = 4096 * 1024;
-var MAX_INFLATED_BYTES = MAX_IMAGE_PIXELS * 8 + MAX_IMAGE_DIMENSION * 7;
+var STREAM_LIMITS = {
+  inflated: MAX_IMAGE_PIXELS * 8 + MAX_IMAGE_DIMENSION * 7,
+  chunks: MAX_IMAGE_BYTES / 512
+};
 var MAX_COLOR_SAMPLES = 32;
 var MAX_QUANTIZATION_SAMPLES = 24;
 var MAX_DIAGNOSTICS = 24;
@@ -53034,7 +53037,7 @@ function decodePng(content, name3) {
   if (width * height > MAX_IMAGE_PIXELS) {
     throw new RangeError(`PNG exceeds the ${MAX_IMAGE_PIXELS}-pixel safety limit.`);
   }
-  validatePngStream(content, MAX_INFLATED_BYTES);
+  validatePngStream(content, STREAM_LIMITS);
   return import_pngjs2.PNG.sync.read(content, { checkCRC: true });
 }
 async function loadPng(projectRoot, assetPath) {

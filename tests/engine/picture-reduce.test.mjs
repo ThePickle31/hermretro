@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
-import { crc32, deflateSync } from "node:zlib";
+import { deflateSync } from "node:zlib";
 import { PNG } from "pngjs";
 
 import { reducePictureFile } from "../../engine/src/assets/picture-reduce.js";
@@ -184,23 +184,55 @@ test("a picture given as its bytes is kept beside the output, and both are writt
   assert.equal(existsSync(path.join(root, "Build")) || existsSync(path.join(root, "../title.source.png")), false);
 });
 
-test("an interlaced picture that inflates past its own size is refused before it is decoded", async (t) => {
-  const root = await project(t);
-  const chunk = (type, data) => {
-    const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
-    const framed = Buffer.alloc(body.length + 8);
-    framed.writeUInt32BE(data.length, 0);
-    body.copy(framed, 4);
-    framed.writeUInt32BE(crc32(body), body.length + 4);
-    return framed;
-  };
-  const header = Buffer.from([0, 0, 0, 8, 0, 0, 0, 8, 8, 6, 0, 0, 1]);
-  const swollen = Buffer.concat([
+function crc32(bytes) {
+  let crc = ~0;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+    }
+  }
+  return ~crc >>> 0;
+}
+function chunk(type, data) {
+  const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+  const framed = Buffer.alloc(body.length + 8);
+  framed.writeUInt32BE(data.length, 0);
+  body.copy(framed, 4);
+  framed.writeUInt32BE(crc32(body), body.length + 4);
+  return framed;
+}
+/** A PNG of these chunks after its header: 8 bits a channel, RGBA. */
+function pngOf(width, height, interlace, ...chunks) {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 6, 0, 0, interlace], 8);
+  return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", header),
-    chunk("IDAT", deflateSync(Buffer.alloc(8 * 1024 * 1024))),
+    ...chunks,
     chunk("IEND", Buffer.alloc(0)),
   ]);
+}
+
+test("a large picture written in many small chunks is read", async (t) => {
+  const root = await project(t);
+  const row = Buffer.alloc(1024 * 4 + 1, 200);
+  row[0] = 0;
+  const rows = deflateSync(Buffer.concat(Array(1024).fill(row)), { level: 0 });
+  const pieces = [];
+  for (let offset = 0; offset < rows.length; offset += 512) {
+    pieces.push(chunk("IDAT", rows.subarray(offset, offset + 512)));
+  }
+  assert.ok(pieces.length > 8000);
+  const given = { sourcePng: pngOf(1024, 1024, 0, ...pieces).toString("base64"), outputPath: "art/flat.png" };
+  assert.equal((await reducePictureFile(root, given)).analysis.status, "valid");
+});
+
+test("an interlaced picture that inflates past its own size is refused before it is decoded", async (t) => {
+  const root = await project(t);
+  const swollen = pngOf(8, 8, 1, chunk("IDAT", deflateSync(Buffer.alloc(8 * 1024 * 1024))));
   await assert.rejects(reducePictureFile(root, { sourcePng: swollen.toString("base64"), outputPath: "art/s.png" }), {
     code: "ERR_BUFFER_TOO_LARGE",
   });
