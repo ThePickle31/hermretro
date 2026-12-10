@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 TOP = Path(__file__).resolve().parents[3]
@@ -72,3 +73,41 @@ class SyncCheckoutTest(unittest.TestCase):
         self.assertIn("feat/x is 1 commits behind dev", said)
         self.assertIn("FIX: git rebase origin/dev", said)
         self.assertFalse((self.clone / "second").exists())
+
+
+class StampTest(unittest.TestCase):
+    def setUp(self):
+        self.top = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.top, ignore_errors=True)
+        for name in (*studio_sync.BACKEND, *studio_sync.SEED_INPUTS):
+            path = self.top / name
+            file = path if path.suffix else path / "one.txt"
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(name)
+        patcher = mock.patch.object(studio_sync, "TOP", self.top)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_a_backend_change_leaves_the_seed_stamp_as_it_was(self):
+        seeded, backend = studio_sync.stamp(studio_sync.SEED_INPUTS), studio_sync.stamp(studio_sync.BACKEND)
+        (self.top / "backend" / "one.txt").write_text("changed")
+        self.assertEqual(studio_sync.stamp(studio_sync.SEED_INPUTS), seeded)
+        self.assertNotEqual(studio_sync.stamp(studio_sync.BACKEND), backend)
+
+    def test_another_hermes_commit_changes_the_backend_stamp_and_not_the_seed_stamp(self):
+        desktop = self.top / "hermes-agent" / "apps" / "desktop"
+        commit = mock.Mock(stdout="1111\n")
+        with mock.patch.object(studio_sync, "git", return_value=commit) as git:
+            seeded, backend = (
+                studio_sync.stamp(studio_sync.SEED_INPUTS),
+                studio_sync.stamp(studio_sync.BACKEND, desktop),
+            )
+            git.assert_called_once_with("rev-parse", "HEAD", cwd=self.top / "hermes-agent")
+            commit.stdout = "2222\n"
+            self.assertEqual(studio_sync.stamp(studio_sync.SEED_INPUTS), seeded)
+            self.assertNotEqual(studio_sync.stamp(studio_sync.BACKEND, desktop), backend)
+
+    def test_a_seed_script_change_changes_the_seed_stamp(self):
+        seeded = studio_sync.stamp(studio_sync.SEED_INPUTS)
+        (self.top / "tools" / "dev" / "scripts" / "one.txt").write_text("changed")
+        self.assertNotEqual(studio_sync.stamp(studio_sync.SEED_INPUTS), seeded)

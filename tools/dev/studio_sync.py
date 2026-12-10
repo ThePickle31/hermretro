@@ -6,11 +6,11 @@ from pathlib import Path
 
 TOP = Path(__file__).resolve().parents[2]
 DEV = "dev"
-# What the sandbox's gateway runs (a change means a restart) and what the seeded snapshots were made by (a change
-# means seeding again). Page changes need neither: the page reloads.
+# What the sandbox's gateway runs: a change means a restart. Page changes need none: the page reloads.
 BACKEND = ("__init__.py", "plugin.yaml", "backend", "engine/contract")
+# What made the seeded snapshots: a change means seeding again. The backend and Hermes are not among them: each reads
+# what an older version of itself stored, as it does for a user who updates.
 SEED_INPUTS = (
-    *BACKEND,
     "tools/dev/scripts",
     "tools/dev/studio.py",
     "tools/dev/studio_inside.py",
@@ -45,8 +45,9 @@ def sync_checkout(top: Path = TOP) -> bool:
     return True
 
 
-def stamp(paths: tuple[str, ...], desktop: Path) -> str:
-    digest = hashlib.sha256(git("rev-parse", "HEAD", cwd=desktop.parents[1]).stdout.encode())
+def stamp(paths: tuple[str, ...], desktop: Path | None = None) -> str:
+    """The files under ``paths``, and with ``desktop`` the commit of the Hermes it belongs to."""
+    digest = hashlib.sha256(git("rev-parse", "HEAD", cwd=desktop.parents[1]).stdout.encode() if desktop else b"")
     for part in paths:
         root = TOP / part
         for file in sorted([root] if root.is_file() else (item for item in root.rglob("*") if item.is_file())):

@@ -11,7 +11,7 @@ import studio_sync
 
 SNAPSHOTS = studio.SANDBOX / "snapshots"
 BROWSER_STATE = studio.SANDBOX / "browser-state.json"
-SEEDED = SNAPSHOTS / "seed.json"  # what made the snapshots (studio_sync.SEED_INPUTS): seeded again when it changes
+SEEDED = SNAPSHOTS / "seed.json"  # what made the snapshots, and the backend and Hermes they were made with
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,40}")
 # The seed: messages sent in order (each matches a script in scripts/), the snapshot saved after them, and text the
 # page must then show (so a failed step stops the seed where it happened).
@@ -20,6 +20,7 @@ SEED = (
     ("first-build", ("Make a cozy workshop where a little robot fixes toys.",), "Build #1"),
     ("builds", ("Make the robot brighter.", "Add calm background music."), "A brighter robot"),
 )
+SEEDED_NAMES = (*(name for name, *_ in SEED), "benchmark")  # every other snapshot was saved by hand
 # name -> (snapshot, message sent live after loading it or None, text to wait for, what it shows)
 SCENARIOS = {
     "new-game": ("new-game", None, None, "Build's New Game screen, no games yet"),
@@ -62,22 +63,27 @@ def save(name: str, desktop: Path) -> None:
     print(f"saved {name}")
 
 
-def current(desktop: Path) -> bool:
+def seeded() -> dict:
     try:
-        made_by = json.loads(SEEDED.read_text(encoding="utf-8"))["code"]
-    except (OSError, ValueError, KeyError):
-        return False
-    return made_by == studio_sync.stamp(studio_sync.SEED_INPUTS, desktop)
+        return json.loads(SEEDED.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def current() -> bool:
+    return seeded().get("code") == studio_sync.stamp(studio_sync.SEED_INPUTS)
 
 
 def load(name: str, desktop: Path, sync: bool = True) -> None:
     archive_path = SNAPSHOTS / f"{checked(name)}.tar.gz"
-    if snapshots() and not current(desktop):
-        print("the snapshots were made by older code (backend, Hermes or the seed scripts changed): seeding again")
+    if name in SEEDED_NAMES and snapshots() and not current():
+        print("the snapshots were made by other seed scripts or sandbox tools: seeding again")
         seed(desktop)
     if not archive_path.is_file():
         known = ", ".join(snapshots()) or "none yet"
         raise studio.StudioError(f"no snapshot {name!r} (saved: {known})\nFIX: python tools/dev studio seed")
+    if "token" not in studio.settings():
+        studio.create()  # one a failed creation left: `up` would make it after the restore, over the restored home
     if studio.alive("model"):
         studio.release()  # a held scripted turn (the working scenario) ends instead of waiting forever
     # Unpacked aside first: a damaged snapshot fails here and the current state stays as it is.
@@ -105,6 +111,8 @@ def load(name: str, desktop: Path, sync: bool = True) -> None:
     except studio.StudioError as error:
         raise studio.StudioError(f"{error}\nFIX: python tools/dev studio seed") from error
     studio.up(desktop, sync=sync)
+    if seeded().get("backend") != studio_sync.stamp(studio_sync.BACKEND, desktop):  # after `up` synced the checkout
+        print("the backend or Hermes changed since the snapshots were seeded; they stay as seeded until `studio seed`")
 
 
 def scenario(name: str, desktop: Path, before_turn=None, sync: bool = True) -> None:
@@ -148,8 +156,10 @@ def seed_benchmark() -> None:
 
 
 def seed(desktop: Path) -> None:
+    SEEDED.unlink(missing_ok=True)  # first: a seed that fails leaves nothing a load would take for current
+    for name in SEEDED_NAMES:
+        (SNAPSHOTS / f"{name}.tar.gz").unlink(missing_ok=True)
     studio.clear_state()
-    shutil.rmtree(SNAPSHOTS, ignore_errors=True)
     studio.up(desktop)
     studio.call("storage", key="setup", value={"onboarded": True})
     studio.call("reload")
@@ -164,5 +174,9 @@ def seed(desktop: Path) -> None:
         save(name, desktop)
     seed_benchmark()
     save("benchmark", desktop)
-    SEEDED.write_text(json.dumps({"code": studio_sync.stamp(studio_sync.SEED_INPUTS, desktop)}), encoding="utf-8")
+    stamps = {
+        "code": studio_sync.stamp(studio_sync.SEED_INPUTS),
+        "backend": studio_sync.stamp(studio_sync.BACKEND, desktop),
+    }
+    SEEDED.write_text(json.dumps(stamps), encoding="utf-8")
     print(f"seeded: {', '.join(snapshots())}")

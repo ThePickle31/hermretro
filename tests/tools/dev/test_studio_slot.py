@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import shutil
 import sys
@@ -285,3 +287,39 @@ class CreateTest(Holding):
         self.assertEqual(seen, {"link": False, "installs": True})
         self.assertTrue(studio_slot.holds(self.sandbox, self.mine))
         self.assertEqual(json.loads((self.sandbox / studio_slot.RECORD).read_text())["checkout"], str(self.mine))
+
+    def test_a_sandbox_made_again_keeps_its_ports(self):
+        self.slot(1, self.mine)
+        ports = {"model": 4001, "webapp": 4002}
+        studio.write_settings({"ports": ports, "token": "older"})
+        for owner, name, value in (
+            (studio, "in_hermes", lambda flag: studio.PROFILE.mkdir(parents=True)),
+            (studio, "run_hermes", mock.Mock()),
+            (studio, "free_port", mock.Mock(side_effect=AssertionError("it chose other ports"))),
+            (studio.hermes, "hermes_root", lambda: self.base),
+        ):
+            self.enterContext(mock.patch.object(owner, name, value))
+        with contextlib.redirect_stdout(io.StringIO()):
+            studio.create()
+        self.assertEqual(studio.settings()["ports"], ports)
+        self.assertNotEqual(studio.settings()["token"], "older")
+        self.assertEqual((self.sandbox / "model.port").read_text(), "4001")
+
+    def test_a_creation_that_fails_keeps_the_ports_and_is_still_to_be_made(self):
+        self.slot(1, self.mine)
+        ports = {"model": 4001, "webapp": 4002}
+        studio.write_settings({"ports": ports, "token": "older", "endpoint": studio.ENDPOINT})
+        failed = mock.patch.object(studio, "in_hermes", side_effect=studio.StudioError("hermes failed"))
+        with failed, contextlib.redirect_stdout(io.StringIO()), self.assertRaises(studio.StudioError):
+            studio.create()
+        self.assertEqual(studio.settings(), {"ports": ports})
+
+    def test_a_clearing_that_stops_partway_has_kept_the_ports(self):
+        self.slot(1, self.mine)
+        ports = {"model": 4001, "webapp": 4002}
+        studio.write_settings({"ports": ports, "token": "older"})
+        (self.sandbox / "logs").mkdir()
+        with mock.patch.object(studio, "remove", side_effect=OSError("busy")), self.assertRaises(OSError):
+            studio.clear_state()
+        self.assertEqual(studio.settings(), {"ports": ports})
+        self.assertEqual(sorted(path.name for path in self.sandbox.iterdir()), ["logs", "sandbox.json", "slot.json"])

@@ -166,7 +166,7 @@ def create() -> None:
     clear_state()  # what a try that failed left
     print(f"creating sandbox {SANDBOX.name} (once)…", flush=True)
     HOME.mkdir(parents=True, exist_ok=True)
-    ports = {"model": free_port(), "webapp": free_port()}
+    ports = settings().get("ports") or {"model": free_port(), "webapp": free_port()}
     in_hermes("--finish-profile")
     # Installed in the default profile too, as a user's is: the page asks the profile the app is on first.
     (HOME / "plugins").mkdir(exist_ok=True)
@@ -196,8 +196,10 @@ def create() -> None:
 
 
 def write_settings(body: dict) -> None:
-    CONFIG.write_text(json.dumps(body, indent=2), encoding="utf-8")
-    os.chmod(CONFIG, 0o600)
+    temporary = CONFIG.with_name(f".{CONFIG.name}.{os.getpid()}")
+    temporary.write_text(json.dumps(body, indent=2), encoding="utf-8")
+    os.chmod(temporary, 0o600)
+    os.replace(temporary, CONFIG)
 
 
 def name_endpoint(port: int) -> None:
@@ -358,7 +360,7 @@ def up(desktop: Path, sync: bool = True) -> None:
     moved = studio_sync.sync_checkout() if sync else False
     if (OLD / "sandbox.json").is_file():
         print(f"{OLD} is this checkout's old sandbox, no longer used: remove it once nothing of it runs")
-    if not CONFIG.is_file():
+    if "token" not in settings():  # never made, or cleared to be made again
         create()
     link_checkout()
     ports = settings()["ports"]
@@ -431,9 +433,12 @@ def remove(path: Path) -> None:
 
 
 def clear_state() -> None:
+    """The ports stay: the Hermes home in a snapshot saved by hand names them."""
     down()
+    if CONFIG.is_file():
+        write_settings({"ports": settings()["ports"]})
     for path in SANDBOX.iterdir():
-        if path.name not in {HOME.name, "snapshots", studio_slot.RECORD}:
+        if path.name not in {HOME.name, "snapshots", studio_slot.RECORD, CONFIG.name}:
             remove(path)
     if HOME.is_dir():
         for path in HOME.iterdir():
