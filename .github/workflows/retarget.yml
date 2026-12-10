@@ -1,0 +1,46 @@
+# A pull request opened into main (GitHub's choice for a fork: main is the default branch, because Hermes installs
+# it) is moved to dev, where every change goes, and told how to start its checks: ci.yml runs for pull requests
+# into dev alone, and a base change made with this workflow's own token starts no run, so the checks wait for the
+# contributor's next push. It runs from main's copy of this file: a release carries a change to it there.
+#
+# Safety: pull_request_target gives this workflow a token that can write to pull requests, for forks too. So it
+# never checks out or runs the pull request's code: it reads the number from the event and calls GitHub.
+
+name: Retarget
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  to-dev:
+    name: Move the pull request to dev
+    # Dependabot's security updates open into main and are redone by hand (.github/dependabot.yml).
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Change the base to dev and say how to start the checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}.git
+        run: |
+          gh api --method PATCH "repos/$REPO/pulls/$PR" -f base=dev --silent || { echo "FIX: change the pull request's base branch to dev by hand (gh pr edit $PR --base dev), then read GitHub's error above"; exit 1; }
+          gh pr comment "$PR" --repo "$REPO" --body-file - <<EOF || { echo "FIX: the base is dev now; post this workflow's comment on the pull request by hand, then read GitHub's error above"; exit 1; }
+          This pull request now targets \`dev\`: every change goes there, and \`main\` moves only at a release. Its checks start on the next push. To bring the branch up to date with \`dev\` and start them:
+
+          \`\`\`sh
+          git fetch $SOURCE dev
+          git merge FETCH_HEAD
+          git push
+          \`\`\`
+
+          If the merge says the branch is already up to date, push an empty commit: \`git commit --allow-empty -m "start the checks"\`, then \`git push\`.
+          EOF

@@ -103,16 +103,20 @@ Pull requests and merges are tested on Linux; macOS and the newest Hermes are te
 commit, and the unit and engine tests on Apple Silicon after each merge. macOS runners are few (five jobs at once
 for the whole account), and waiting for one was most of a run's time.
 
-- **Every pull request, and every push to `dev`** (`.github/workflows/ci.yml`), on Linux, each in a job of its own
+- **Every pull request into `dev`, and every push to `dev`** (`.github/workflows/ci.yml`), on Linux, each in a job of its own
   (checks that share a runner share its four cores, and the unit tests took three times as long beside the page
   tests): the unit and engine tests on Python 3.14 and again on Python 3.11, the bundle, lint and page checks, the
   install scan (apart, so no test of the change can reach the scanner), and with the oldest supported Hermes
   `plugins validate`, the clean install and the update from the newest release.
-  A pull request also updates from its `dev` base (`HEAD^1`). Job `gate` fails a pull request that does not target
-  `dev`, and decides whether the
+  A pull request also updates from its `dev` base (`HEAD^1`). Job `gate` decides whether the
   run needs the real engine (for a fork, job `finish` decides: below). A change that breaks only on macOS shows it after the merge (below): for a
   change to `backend/system/`, `backend/setup/`, or to processes, locks, sockets or paths anywhere in the backend,
   run `python tools/dev remote <ssh host>` on a Mac first.
+- **A pull request into `main`** has no checks: `ci.yml` runs for pull requests into `dev` alone. `retarget.yml`
+  moves one opened into `main` (GitHub's choice for a fork) to `dev` and comments with the commands that bring the
+  branch up to date and push, which starts the checks: the move itself starts none (a base
+  change made with a workflow's own token starts no run), so they wait for the contributor's next push. It runs with a token that can write to pull requests, and
+  so never checks out or runs the pull request's code. Dependabot's pull requests (by its login) are left where they are.
 - **A pull request from a fork** is tested as a maintainer would finish it. A contributor changes source files
   only, so job `finish` (forks only) runs `python tools/check.py finish` (the automatic fixes and formats, both
   bundles, the engine's manifest) and hands what that changed to every other job as a patch.
@@ -210,7 +214,7 @@ with the `FIX:` line that reruns it.
 `tools/ci/hermes_api_check.py` checks that a Hermes still has every name in `backend/hermes/api.py` `USED`, and one
 whole group of each entry in `USED_ONE_OF` (a name Hermes moved: its old home and its new one). CI runs
 it with Hermes's own Python (`$HERMES_RUNTIME_PY`, built from a hermes-agent checkout by `tools/ci/hermes_runtime.py`
-in `.github/actions/hermes`): on every pull request at `HERMES_REF` (`ci.yml`, the oldest supported Hermes) and
+in `.github/actions/hermes`): on every pull request into `dev` at `HERMES_REF` (`ci.yml`, the oldest supported Hermes) and
 nightly on Hermes `main`. Locally it needs the Python of your Hermes install, which has Hermes's dependencies:
 
 ```sh
