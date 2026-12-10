@@ -16,8 +16,8 @@ AUTHOR_AND_DELIVER = (
     "(a build is a checkpoint, not a hand-off); once all of it is in, " + DELIVER
 )
 GAME_STEPS = (
-    "For a new game, use the chosen mode. Build it: ask a few questions, get approval of a short scope list, "
-    "then create the project. Plan first: use hermretro:game-planning to interview the user, create the project "
+    "For a new game, use the chosen mode. Build it: propose your own plan from the user's idea and create the "
+    "project once they approve it. Plan first: use hermretro:game-planning to interview the user, create the project "
     "to hold the draft, and wait for explicit brief approval before authoring or building. For either mode, "
     + AUTHOR_AND_DELIVER
 )
@@ -52,10 +52,11 @@ SHOW_ART_CONTEXT = (
 )
 
 AGREE_A_LIST = (
-    "Ask the user a few quick questions in one short message, offering sensible defaults. Once they have answered, "
-    "reply with a short list of what you will make (concept, controls, core loop, rooms or levels, characters, how "
-    "to win and lose, art and colours, what is left out) and end your turn: change the list whenever the user asks, "
-    "and create nothing until they approve it."
+    "Reply with your own plan for the game, made from the user's idea: a short list of what you will make (concept, "
+    "controls, core loop, rooms or levels, characters, how to win and lose, art and colours, what is left out), "
+    "deciding yourself whatever the idea leaves open and keeping any question for the discussion that follows, and "
+    "end your turn. Discuss it with the user and change the list whenever they ask, and create nothing until they "
+    "approve it."
 )
 BUILD_THE_LIST = (
     "Once the user approves the list, create the project, save the approved list in it as "
