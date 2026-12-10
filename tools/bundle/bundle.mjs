@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 
 import { lineCount, lintSources, sourceFiles } from './lint.mjs'
 import { findModules, MISSING_HINT } from './node-modules.mjs'
-import { pageDeclarations, watchWorkflow, WORKFLOW_SOURCE } from './page-declarations.mjs'
+import { pageDeclarations } from './page-declarations.mjs'
 import { pixelFontDataUrl } from './pixel-font.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -82,7 +82,6 @@ const TARGETS = [
     output: 'desktop/plugin.js',
     entry: `${SOURCE}/index.js`,
     sources: [SOURCE],
-    declarations: [WORKFLOW_SOURCE],
     about: [
       'hermretro \u2014 Hermes Desktop half. GENERATED FILE, do not edit.',
       `Source: ${SOURCE}/ (one folder per page). Rebuild: node tools/bundle/bundle.mjs`,
@@ -115,7 +114,6 @@ const TARGETS = [
     output: 'player/frame-shim.js',
     entry: `${SOURCE}/frame/index.js`,
     sources: [`${SOURCE}/frame`, `${SOURCE}/shared/player`],
-    declarations: [],
     about: [
       'hermretro \u2014 the player frame shim. GENERATED FILE, do not edit.',
       `Source: ${SOURCE}/frame/. Rebuild: node tools/bundle/bundle.mjs`,
@@ -192,7 +190,7 @@ function sourcesHash(target) {
   const hash = createHash('sha256')
   const files = target.sources.flatMap(folder => sourceFiles(abs(folder)).map(name => `${folder}/${name}`))
 
-  for (const file of [...files, ...target.declarations, 'tools/bundle/bundle.mjs', 'tools/bundle/pixel-font.mjs'].sort()) {
+  for (const file of [...files, 'tools/bundle/bundle.mjs', 'tools/bundle/pixel-font.mjs'].sort()) {
     hash.update(file).update('\0').update(readFileSync(abs(file)))
   }
 
@@ -357,16 +355,13 @@ async function watch(tools) {
       }
     }
     const buildOptions = options(target)
-    if (target.declarations.includes(WORKFLOW_SOURCE)) {
-      buildOptions.plugins.push(watchWorkflow(ROOT))
-    }
     buildOptions.plugins.push({ name: 'emit', setup: build => build.onEnd(onEnd) })
     const context = await tools.esbuild.context(buildOptions)
 
     await context.watch()
   }
 
-  console.log(`watching ${SOURCE}/ and ${WORKFLOW_SOURCE} (Ctrl+C to stop)`)
+  console.log(`watching ${SOURCE}/ (Ctrl+C to stop)`)
 
   return new Promise(() => {})
 }

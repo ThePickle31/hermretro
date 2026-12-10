@@ -1,4 +1,4 @@
-"""Build instructions shared by the studio prompt, per-game context, tool results and Desktop fallback."""
+"""Build instructions shared by the studio prompt, per-game context and tool results."""
 
 CHECKPOINT = (
     "A build is a checkpoint, not a hand-off: keep authoring until everything agreed for this build is in the game; "

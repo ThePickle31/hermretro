@@ -24,7 +24,7 @@ import { buildHistory, deriveTurns } from './transcript/turns.js'
 import { describeRequestError } from '#app/backend.js'
 import { AGENT } from '#app/ids.js'
 import { isUpdating, UPDATING_MESSAGE } from '#app/update/lock.js'
-import { buildRpc, newGamePrompt } from './binding.js'
+import { buildRpc } from './binding.js'
 import { BuildPill, BuildsMenu } from './builds-menu.js'
 import { restoreProjectBuild } from './build-restore.js'
 import { BuildPromptCard } from './transcript/questions.js'
@@ -33,14 +33,14 @@ import { Background } from '#app/background.js'
 import { Working } from '#shared/ui/working.js'
 import { BuildSwitcher, switcherEntries } from './switcher.js'
 import { CartShelf } from './cart-shelf.js'
-import { useBuildSelection, useMissingBuildGame } from './selection.js'
+import { useBuildSelection } from './selection.js'
 
-export function BuildPage({ ctx, games, selection, onSelect, pendingGames, localPending, changePending, loaded, libraryError, unavailable, onLibraryChanged, playerVisit, backendReady = true, updating = false }) {
+export function BuildPage({ ctx, games, selection, onSelect, pendingGames, localPending, changePending, loaded, libraryError, unavailable = [], onLibraryChanged, playerVisit, backendReady = true, updating = false }) {
   const chats = useValue(BUILD_CHATS)
   const helperPanel = useValue(BUILD_HELPER_PANEL)
   const [helperWidth, setHelperWidth] = useHelperWidth(ctx)
   const startingGames = useValue(BUILD_STARTING)
-  // Bindings made this visit, until the library answers with them (and the only record on an older backend).
+  // Bindings made this visit, until the library answers with them.
   // released: game id → the stored id it let go of with Stop editing, until the library stops listing it.
   const [local, setLocal] = useState({ bound: {}, released: {} })
   const selected = useBuildSelection(ctx, selection, onSelect)
@@ -86,8 +86,8 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
   const game = made ?? rail.find(item => item.id === selected) ?? null
   const pendingItem = pending.find(item => item.storedId === pendingId) ?? null
   const missingSelection = selected !== 'new' && !game && !pendingItem
-  const missingGame = useMissingBuildGame(loaded && missingSelection && !pendingId ? selected : null, unavailable)
-  const removed = loaded && missingSelection && (pendingId ? !chats[pendingId]?.busy : missingGame.removed)
+  const unreadable = loaded && missingSelection && !pendingId && unavailable.includes(selected)
+  const removed = loaded && missingSelection && (pendingId ? !chats[pendingId]?.busy : !unreadable)
   const waitingForSelection = missingSelection && (!loaded || !pendingId)
 
   // A remembered selection that is gone (game removed, New Game discarded elsewhere) falls back to New game.
@@ -180,14 +180,12 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
     try {
       id = await createBuildChat(name.trim() || 'New game', draftPick)
       // The backend tells the agent each turn that this is a New Game conversation (and how to start), so
-      // the idea is sent as the user wrote it. An older backend gets the instructions in the message.
+      // the idea is sent as the user wrote it.
       const recorded = await buildRpc({ action: 'start', stored: id, name: name.trim() || null, plan })
       const firstTurn = await playerSelection(id, recorded?.pending?.createdAt)
 
       // Only a first message Hermes accepted starts the game: otherwise New Game keeps the idea to send again.
-      const first = recorded ? idea.trim() : newGamePrompt({ idea, name, plan })
-
-      if (!(await sendBuildChat(id, first, idea.trim(), [], { mustLand: true }))) {
+      if (!(await sendBuildChat(id, idea.trim(), idea.trim(), [], { mustLand: true }))) {
         void buildRpc({ action: 'cancel', stored: id }).catch(() => {})
 
         if (!isUpdating()) {
@@ -266,7 +264,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
       return stored ? sendBuildChat(stored, text, shown, attachments, options) : false
     }
 
-    const { id, title, projectRoot } = game
+    const { id, title } = game
     // Check the shared atom directly, including two sends before React renders the disabled composer.
     if (BUILD_STARTING.get().has(id)) {
       return false
@@ -278,21 +276,14 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
       if (refuseWhileUpdating()) {
         return false
       }
-      const [recorded] = await Promise.all([
+      await Promise.all([
         buildRpc({ action: 'bind', game: id, stored: target, ...(replaces ? { replace: replaces } : {}) }),
         cursor
       ])
 
       setLocal(current => ({ ...current, bound: { ...current.bound, [id]: { stored: target, replaces: stored } } }))
       onLibraryChanged()
-      // An older backend cannot tell the agent which game this is: say it in the first message.
-      return await sendBuildChat(
-        target,
-        recorded ? text : `Work on my existing hermretro game "${title}" at ${projectRoot} (select that project first). ${text}`,
-        shown,
-        attachments,
-        options
-      )
+      return await sendBuildChat(target, text, shown, attachments, options)
     } catch (error) {
       host.notify({ kind: 'error', message: `Could not start the conversation: ${describeRequestError(error).message}` })
       return false
@@ -444,7 +435,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
     })
   })
 
-  const selectionError = libraryError || missingGame.error
+  const selectionError = libraryError || (unreadable ? 'Could not read the selected game.' : null)
   const libraryNotice = selectionError ? jsx('p', { className: 'cs-error cs-b-library-error', role: 'alert', children: selectionError }, 'library-error') : null
   let body
 

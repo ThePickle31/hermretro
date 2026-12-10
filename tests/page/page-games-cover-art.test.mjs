@@ -9,9 +9,10 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
   scenario.games = answered({ games: [
     frogPost({ session: null, card: null, cover: false }),
     { id: 'ccc333ccc333', title: 'Comet', displayTitle: 'Comet Drift', source: true, projectRoot: '/home/u/games/Comet', kind: 'gbstudio', state: 'ready',
-      rom: { sha256: 'r1' }, webExport: true, thumb: 'data:image/png;base64,COVER', cover: true, chat: null, error: null, session: null,
+      rom: { sha256: 'r1' }, webExport: true, imageVersion: 'comet-cover', cover: true, chat: null, error: null, session: null,
       card: { title: 'Comet Drift', tagline: 'Dodge comets in a tiny ship.', description: 'Fly through three comet belts.', genres: ['Arcade', 'Action'],
         tags: [], controls: {}, complete: true, missing: [], hasCover: true } }], device: { hardwareEnabled: false, skipped: true } })
+  scenario.gameImage = key => key[3] === 'ccc333ccc333' ? answered({ ok: true, thumb: 'data:image/png;base64,COVER', cover: true }) : undefined
   scenario.storage.page = 'games'
   const shelf = await mount(page)
   await settle()

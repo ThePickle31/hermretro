@@ -42,13 +42,11 @@ await runScenario(async ({ act, answered, buildScenario, check, mount, page, sce
     assert.equal(interval({ state: { error: null } }), false)
   })
 
-  const thumbnail = 'data:image/png;base64,THUMBNAIL'
-  scenario.games = answered({ games: [{ ...game, imageVersion: undefined, thumb: thumbnail }] })
+  scenario.games = answered({ games: [{ ...game, imageVersion: null, cover: false }] })
   await view.rerender()
-  check('an older gateway still shows its inline title screen without an artwork request', () => {
+  check('a game without artwork shows no image and makes no artwork request', () => {
     assert.equal(artwork().enabled, false)
-    assert.equal(play().querySelector('img').getAttribute('src'), thumbnail)
-    assert.equal(play().querySelector('img').alt, 'Frog Post title screen')
+    assert.equal(play().querySelector('img') === null, true)
   })
   await view.close()
 })

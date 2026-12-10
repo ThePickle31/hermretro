@@ -122,8 +122,7 @@ The registry is `state_dir/games.json`, updated by the broker whenever a lane se
 On `ok: false` the page shows the read error and retains any cached result. A nonempty `unavailable` list
 shows the shelf's read notice alongside the cards that loaded. An empty library requires a successful
 answer with no unreadable games.
-The Build page keeps the selected ID if it appears in `unavailable`. With an older shelf that omits the field,
-Build asks `game_build_status` before clearing a missing selection.
+The Build page keeps the selected ID if it appears in `unavailable`, and clears a missing selection otherwise.
 
 ### `game_build_status` → check one game's build
 Params `{ "id": "…" }`. Result `{ ok, game: { id, title, projectRoot, rom, webExport, web, shell?, install, chat, session },

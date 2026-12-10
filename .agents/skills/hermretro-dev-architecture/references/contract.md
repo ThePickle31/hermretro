@@ -251,8 +251,7 @@ SIGTERM and then SIGKILL for the worker's process group when the worker does not
 `WORKER_STILL_RUNNING` when even the close could not confirm the worker exited: then the user quits and reopens
 Hermes before trying again. While the worker is still alive, status reports `install.worker_left: true` even in a
 terminal state. The page blocks Start, Update and Reload, the broker stays up, and a chat's
-`chromatic_toolchain_prepare` and `remove_tools` are refused. For a retained broker without the liveness field,
-the gateway checks the journal's recorded worker group. `status` and `cancel` never start the broker.
+`chromatic_toolchain_prepare` and `remove_tools` are refused. `status` and `cancel` never start the broker.
 With no broker running, `status` reports the last install from its journal
 (`<deps root>/page-install.json`), a `running` one as `interrupted`. An unanswered broker request returns
 `UNAVAILABLE`. `prepare_start` returns `{ ok: true, admission: { boot_id, deadline } }`. The deadline is on the
