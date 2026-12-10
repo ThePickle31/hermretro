@@ -381,7 +381,7 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   account again behind that answer. So each answer is asked again once, five seconds later, and until that second
   answer a provider keeps the models its last answer listed; a first read under a key keeps those of the last
   answer its gateway settled on (each page names the gateway its request goes to by its connection id, so they
-  share it; a read that was cancelled settles nothing). A read asked sooner is not the second answer; a second
+  share it; a read another one replaced settles nothing). A read asked sooner is not the second answer; a second
   answer that leaves out models the first listed is asked once more; an answer from another gateway keeps
   nothing; a row that keeps models though its answer listed only some of them (`total_models` over the list's
   length) is marked `partial`; a failed read is not asked again.

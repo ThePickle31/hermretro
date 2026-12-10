@@ -10,7 +10,7 @@ registerAliases()
 
 const modules = findModules(['@tanstack/query-core'])
 assert.ok(modules, 'Run npm ci --prefix tools/npm --ignore-scripts to install the page test dependencies')
-const { QueryClient } = createRequire(import.meta.url)(path.join(modules, '@tanstack/query-core'))
+const { QueryClient, QueryObserver } = createRequire(import.meta.url)(path.join(modules, '@tanstack/query-core'))
 const { catalogRead } = await import('#pages/build/composer/model-catalog.js')
 
 const KEY = ['hermretro', 'models', 'profile']
@@ -50,6 +50,8 @@ function catalog(context, answers) {
       await read()
     },
     again: (queryKey = KEY) => options(queryKey).refetchInterval(client.getQueryCache().find({ queryKey })),
+    observe: () => new QueryObserver(client, options(KEY)).subscribe(() => {}),
+    shown: () => options(KEY).select(client.getQueryData(KEY)),
     failed: () => client.fetchQuery(options(KEY)).then(() => false, () => true)
   }
 }
@@ -176,6 +178,20 @@ test('nor while the read that overtook it is still out', async context => {
   assert.deepEqual((await read(other)).providers[0].models, FULL)
   overtaking.resolve(full)
   await Promise.all([overtaken, refetched])
+})
+
+test('a read still out when its picker goes away is kept when it answers', async context => {
+  const slow = Promise.withResolvers()
+  const { client, observe, shown, later } = catalog(context, [short, () => slow.promise])
+  const leave = observe()
+
+  await new Promise(done => setImmediate(done))
+  later()
+  const asked = client.refetchQueries({ queryKey: KEY })
+  leave()
+  slow.resolve(full)
+  await asked
+  assert.deepEqual(shown().providers[0].models, FULL)
 })
 
 test('an answer from another gateway keeps nothing and starts over', async context => {

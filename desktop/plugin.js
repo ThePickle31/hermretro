@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 40eddd42ced816e8cde963875834895b972d134ad0b23627d764103643392f6e
- * body: sha256 df01c5f1b8a22705aed38cc9dcd80b0bbcf0ad492b441843e7bed9eda98f50c1
+ * sources: sha256 8c5f2f8a7091a4ae13076a17ff65dc23712bd32ea41dab52886d51783a4383b8
+ * body: sha256 76d16c364023f2b30d345b7f9f9603e20761b76eb9a2651646475f7d1e2f0e3b
  */
 var Cy=Object.defineProperty;var o=(e,t)=>Cy(e,"name",{value:t,configurable:!0});import{atom as Ae,Button as G,Codicon as q,CopyButton as fi,Dialog as kt,DialogContent as Et,DialogFooter as Kt,DialogHeader as ct,DialogTitle as dt,host as O,Input as mi,ListRow as Fu,MessageTextContent as is,
 PALETTE_AREA as Wu,randomUuid as Pr,ROUTES_AREA as ju,SandboxedFrame as Lu,ScrollArea as Hu,SegmentedControl as Yu,SIDEBAR_NAV_AREA as Vu,Tip as ut,useQuery as ye,useQueryClient as Me,useTheme as Qu,useValue as te}from"@hermes/plugin-sdk";
@@ -918,9 +918,10 @@ String(e??"").toLowerCase())]??null,"providerLogo");function Ot({slug:e,letters:
 nd":r.name,children:a("img",{alt:"",draggable:!1,src:s?r.dark:r.light})}):a("span",{"aria-hidden":!0,className:n,children:t})}o(Ot,"ProviderMark");var Gm=new Map,aa=o(e=>Array.isArray(e?.models)?e.models:[],"listed"),ld=o(e=>Array.isArray(e?.providers)?e.providers:[],"rows"),qm=o((e,t)=>ld(e).find(n=>n.slug===t.slug),"rowOf");function Qw(e,t){let n=aa(
 e),r=aa(t);if(n.every(i=>r.includes(i)))return t;let s=[...n,...r.filter(i=>!n.includes(i))];return{...t,models:s,capabilities:{...e.capabilities,...t.capabilities},total_models:Math.max(t.total_models??
 0,s.length),partial:t.total_models>r.length}}o(Qw,"keepListed");var Xw=o((e,t)=>ld(t).length?{...t,providers:t.providers.map(n=>Qw(qm(e,n),n))}:t,"keepModels"),Zw=o((e,t)=>ld(t).some(n=>aa(qm(e,n)).some(
-r=>!aa(n).includes(r))),"leavesOut");function Ks(e,t,n,r){return{queryKey:t,queryFn:o(async({signal:s})=>{let i=n(),l=Date.now(),c=e.getQueryData(t),d=c&&c.source===i?c:{answer:Gm.get(i),since:null},u=await r(),
-p=d.since!==null,m=p&&l-d.since<5e3;return p&&!m&&!Zw(d.first,u)?(s.aborted||Gm.set(i,u),{answer:u,source:i,since:null}):{answer:Xw(d.answer,u),source:i,since:m?d.since:Date.now(),first:m?d.first:p?null:
-u}},"queryFn"),refetchInterval:o(s=>s.state.status==="success"&&s.state.data.since!==null?5e3:!1,"refetchInterval"),select:o(s=>s.answer,"select")}}o(Ks,"catalogRead");var Jw=o(()=>ot()?.route?.connectionId??xo(),"answering");function Hr(e,t=!0,n={}){let r=te(O.state.gateway);return ye({...Ks(Me(),[L,"models",e??"profile"],Jw,()=>qe("model.options",e?{session_id:e}:
+r=>!aa(n).includes(r))),"leavesOut");function Ks(e,t,n,r){return{queryKey:t,queryFn:o(async()=>{let s=e.getQueryCache().find?.({queryKey:t,exact:!0}),i=s?.promise,l=n(),c=Date.now(),d=e.getQueryData(t),
+u=d&&d.source===l?d:{answer:Gm.get(l),since:null},p=await r(),m=u.since!==null,f=m&&c-u.since<5e3;return m&&!f&&!Zw(u.first,p)?(s?.promise===i&&Gm.set(l,p),{answer:p,source:l,since:null}):{answer:Xw(u.
+answer,p),source:l,since:f?u.since:Date.now(),first:f?u.first:m?null:p}},"queryFn"),refetchInterval:o(s=>s.state.status==="success"&&s.state.data.since!==null?5e3:!1,"refetchInterval"),select:o(s=>s.answer,
+"select")}}o(Ks,"catalogRead");var Jw=o(()=>ot()?.route?.connectionId??xo(),"answering");function Hr(e,t=!0,n={}){let r=te(O.state.gateway);return ye({...Ks(Me(),[L,"models",e??"profile"],Jw,()=>qe("model.options",e?{session_id:e}:
 {},3e4)),enabled:t&&r==="open",staleTime:5*6e4,refetchOnWindowFocus:!1,retry:1,...n})}o(Hr,"useModelOptions");var _w=[[/^(gpt|o\d|codex|chatgpt)/,"openai-api"],[/^claude/,"anthropic"],[/^gemini/,"gemini"],[/^grok/,"xai"],[/^qwen/,"qwen-oauth"],[/^deepseek/,"deepseek"],[/^kimi/,"kimi-coding"],[/^glm/,"zai"],[/^minimax/,
 "minimax"],[/^llama/,"meta"]];function $w(e,t,n){let r=String(e??"").trim();if(!r)return null;if(t?.provider&&r===t.model)return t.provider;let s=(n??[]).filter(l=>l?.authenticated!==!1&&Array.isArray(
 l?.models)&&l.models.includes(r));if(s.length===1)return s[0].slug??null;let i=r.split("/").pop().toLowerCase();return _w.find(([l])=>l.test(i))?.[1]??null}o($w,"helperProvider");var e1=o(()=>null,"NO\

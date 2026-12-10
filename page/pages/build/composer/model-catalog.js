@@ -31,7 +31,9 @@ const leavesOut = (before, answer) => rows(answer).some(row => listed(rowOf(befo
 export function catalogRead(client, queryKey, from, read) {
   return {
     queryKey,
-    queryFn: async ({ signal }) => {
+    queryFn: async () => {
+      const query = client.getQueryCache().find?.({ queryKey, exact: true })
+      const fetch = query?.promise
       const source = from()
       const asked = Date.now()
       const last = client.getQueryData(queryKey)
@@ -41,7 +43,7 @@ export function catalogRead(client, queryKey, from, read) {
       const early = waiting && asked - held.since < AGAIN_MS
 
       if (waiting && !early && !leavesOut(held.first, answer)) {
-        if (!signal.aborted) {
+        if (query?.promise === fetch) {
           settled.set(source, answer)
         }
 
