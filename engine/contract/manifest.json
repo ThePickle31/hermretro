@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 427,
  "symlink_count": 0,
- "total_bytes": 32914786,
+ "total_bytes": 32914868,
  "suffix_counts": {
   ".js": 245,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "0d675efcb6b1cbf0e05b903638243243b212c4ecfcbcc7351d1d879cb5786dc6",
+ "aggregate_sha256": "79cc3bcc87f66afcdcacc7fe1ef25c4e619874c4d5adf7186a63196797ea045c",
  "entries": [
   {
    "path": "LICENSE",
@@ -36,9 +36,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 18542,
+   "size": 18554,
    "mode": "0o644",
-   "sha256": "ff6de4f13988c82db2cc7b3b495385ac6594f4c094bfa515c2209a8c312b6552"
+   "sha256": "e492cec1a23243d799d7b28a595d552eae73a3b2c73485c9f71d31e0e7fba3ac"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -134,9 +134,9 @@
   {
    "path": "docs/chromatic-device-testing.md",
    "type": "file",
-   "size": 27989,
+   "size": 27979,
    "mode": "0o644",
-   "sha256": "383a2208c31aa3de39f3ef6421d3111cb05b2775d12a8bd7eca0af670b91dd0d"
+   "sha256": "434f988af5c8943fd40b51481de738eb8f02f65cbda27504a2134c55cb8ce741"
   },
   {
    "path": "docs/native-device-capture.md",
@@ -176,9 +176,9 @@
   {
    "path": "docs/setup.md",
    "type": "file",
-   "size": 15197,
+   "size": 15277,
    "mode": "0o644",
-   "sha256": "c2d8977aca7a7955f55a3e862e2d2454e15f8ef6e1c7e11f45ded982f1d10f4d"
+   "sha256": "6c24b1f3ab578df7bab9acc6fdcab38189c40161184cf176b3e6580778306dcd"
   },
   {
    "path": "docs/stepped-playtesting.md",

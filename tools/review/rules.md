@@ -24,8 +24,8 @@ needs a file edited by hand, a process killed, an old checkout, or two processes
 each other is a Nit or a Question, not Important. A finding that a rule here was broken quotes the rule and
 applies only where its paths cover the file. Don't report:
 
-- what CI already enforces: formatting, lint, the page and engine bundles, the engine's manifest and
-  version bump, the file size limit, the committed-documents list, the install scan;
+- what CI already enforces: formatting, lint, the page and engine bundles, the engine's manifest, the
+  file size limit, the committed-documents list, the install scan;
 - code that looks wrong but is correct;
 - nitpicks a senior engineer wouldn't raise;
 - general concerns, such as more tests or another design, that no rule here names.

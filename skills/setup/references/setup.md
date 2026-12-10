@@ -83,7 +83,8 @@ Each component reports `ready`, `missing`, `broken`, `incompatible`, or
 `unsupported`, its required and detected version, selected path, provenance,
 evidence, and next steps. `ready` means **compatible metadata**, not executable
 health or a successful game build. Missing version evidence is not silently
-treated as readiness.
+treated as readiness; the bundled engine alone has no version, and is ready
+when its files are there.
 
 Task readiness is separate for `authoring`, `projectBuild`, `cBuild`, `play`, and
 `desktop`. Overall `ready` requires every requested task, not “CLI or GBDK.” The

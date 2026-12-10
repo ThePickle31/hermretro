@@ -41,7 +41,7 @@ def built_with(cli_path: str | None = None) -> dict:
     toolchain's setup installed, that setup's GB Studio version and commit and whether its save signature is the
     repeatable one (a game rebuilt from its source matches its author's ROM only with that). ``verified`` says whether
     the CLI was that one; a CLI it cannot vouch for (the engine may take a project's own toolchain) names no version."""
-    found = {"engine": f"{paths.PLUGIN_VERSION}-{paths.engine_identity()}"}
+    found = {"engine": f"{paths.PLUGIN_VERSION}-{paths.ENGINE_IDENTITY}"}
     receipt = _json(paths.setup_root() / "receipts" / "cli.json")
     destination = receipt.get("destination")
     found["verified"] = (

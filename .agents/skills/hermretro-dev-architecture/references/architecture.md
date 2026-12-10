@@ -219,7 +219,7 @@ the gateway (`page/pages/build/chat/`), never in another profile (`app/routing.j
 All of hermretro's own per-user state is in `~/.hermes/hermretro/` (see the README), shared by every profile and
 left alone by plugin updates and removal. The engine adds one folder of its own once a Chromatic is used:
 `~/.codex-gb-studio/chromatic/` (device-operation journal). The device CLI is unpacked in the prepared engine copy
-(`.cache/engine-<version>-<digest>/`), whose `package.json` names no packed format, so the engine never unpacks
+(`.cache/engine-<digest>/`), whose `package.json` names no packed format, so the engine never unpacks
 it into `~/.modretro-chromatic-runtime/` as ModRetro's packed plugin does. A copy for a new engine is made from an
 earlier one's CLI. Every worker running in a copy holds its lease (`engine-<name>.lease` beside it, `copy_lease.py`)
 for as long as it runs, the engine process and its server inheriting it, so nothing removes or replaces a copy a worker

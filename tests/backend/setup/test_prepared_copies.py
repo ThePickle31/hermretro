@@ -87,7 +87,7 @@ class ChoosingTheSource(Refresh):
 
     def test_the_newest_earlier_copy_gives_its_cli_and_every_copy_stays(self):
         oldest = self.earlier_copy("1.0.33")
-        source = self.earlier_copy("1.0.34")
+        source = self.earlier_copy("0123456789ab")
         self.assertTrue(prepared_copies.refresh_prepared_engine("/usr/bin/node"))
         ((args, dates),) = self.built
         self.assertEqual(args, (TARGET, PINS, EXE, NOTICE))
@@ -163,10 +163,14 @@ class Pruning(Refresh):
         paths.DEVICE_CLI_RECEIPT.write_text(json.dumps({"target": TARGET, "cli_version": "1.2.1"}))
 
     def test_the_other_engines_copies_go_once_this_ones_verifies(self):
-        older = [self.earlier_copy("1.0.33"), self.earlier_copy("1.0.34")]
+        older = [
+            self.earlier_copy("1.0.33"),
+            self.earlier_copy("2.0.82-0123456789ab"),
+            self.earlier_copy("0123456789ab"),
+        ]
         with mock.patch.object(engine_check, "verify_prepared_engine", return_value={"verified": True}):
-            self.assertEqual(prepared_copies.prune_prepared_copies(), 2)
-        self.assertEqual([copy.exists() for copy in older], [False, False])
+            self.assertEqual(prepared_copies.prune_prepared_copies(), 3)
+        self.assertEqual([copy.exists() for copy in older], [False, False, False])
         self.assertEqual(
             sorted(p.name for p in paths.DEPS_ROOT.glob("device-cli-*.json")), [paths.DEVICE_CLI_RECEIPT.name]
         )

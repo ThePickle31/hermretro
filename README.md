@@ -140,7 +140,7 @@ home, shared by every profile: `~/.hermes/hermretro/` (or `hermretro/` inside `$
 |---|---|
 | `games/` | The games you make. `chromatic_project_create` puts a new game here unless you name another folder |
 | `library/` | The Games shelf: which projects it lists, their thumbnails and chats |
-| `.cache/` | Downloaded tools (GB Studio, GBDK, the emulator, about 2.3 GB) and ModRetro's CLI (`engine-<version>/`); safe to delete, setup downloads them again |
+| `.cache/` | Downloaded tools (GB Studio, GBDK, the emulator, about 2.3 GB) and ModRetro's CLI (`engine-<digest>/`); safe to delete, setup downloads them again |
 | `run/` | The background broker's socket, logs and lock |
 
 Removing or updating the plugin leaves this folder alone, so your games stay. A full `hermes uninstall`
