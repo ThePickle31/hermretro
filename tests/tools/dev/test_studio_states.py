@@ -1,6 +1,9 @@
+import argparse
 import contextlib
+import importlib.util
 import io
 import json
+import os
 import shutil
 import sys
 import tarfile
@@ -13,10 +16,12 @@ from tests.support import isolated_home, throwaway_deps
 
 TOP = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
+import state_files
 import studio
 import studio_inside
 import studio_states
 import studio_sync
+import studio_ui
 
 
 class Restore(unittest.TestCase):
@@ -32,7 +37,6 @@ class Restore(unittest.TestCase):
             (studio, "CONFIG", self.sandbox / "sandbox.json"),
             (studio_states, "SNAPSHOTS", self.sandbox / "snapshots"),
             (studio_states, "BROWSER_STATE", self.sandbox / "browser-state.json"),
-            (studio_states, "SEEDED", self.sandbox / "snapshots" / "seed.json"),
         ):
             self.enterContext(mock.patch.object(owner, name, value))
         self.marker = self.profile / studio_settings.MARKER
@@ -131,110 +135,324 @@ class Restore(unittest.TestCase):
         self.assertFalse(self.home.exists())
         self.assertIsNone(store.read())
 
-    def load(self, rebind=None, name="builds", made=True, **older):
-        """Load a packed snapshot, the sandbox's processes stubbed; returns the calls in order. ``older`` names what
-        the snapshots were seeded with that has changed since (`code`, `backend`); ``made`` is false for a sandbox
-        a failed creation left."""
+    def restore(self, rebind=None, made=True):
+        """Restore a packed snapshot, the sandbox's processes stubbed; returns the calls in order. ``made`` is false
+        for a sandbox a failed creation left."""
         snapshots = self.sandbox / "snapshots"
         snapshots.mkdir(parents=True)
         studio.write_settings({"ports": {"model": 1, "webapp": 2}, **({"token": "token"} if made else {})})
-        stamps = {
-            "code": studio_sync.stamp(studio_sync.SEED_INPUTS),
-            "backend": studio_sync.stamp(studio_sync.BACKEND, TOP),
-        }
-        studio_states.SEEDED.write_text(json.dumps({**stamps, **older}))
         (self.sandbox / "hermes-packed" / "hermes" / "profiles").mkdir(parents=True)
         (self.sandbox / "hermes-packed" / "hermes" / "plugins").mkdir()
         (self.sandbox / "hermes-packed" / "hermes" / "plugins" / "hermretro").symlink_to(self.sandbox / "seeder")
-        with tarfile.open(snapshots / f"{name}.tar.gz", "w:gz") as archive:
+        with tarfile.open(snapshots / "builds.tar.gz", "w:gz") as archive:
             archive.add(self.sandbox / "hermes-packed" / "hermes", arcname="hermes")
         self.home.mkdir(parents=True)
         calls = []
-        for step in ("stop", "stop_broker", "up", "create"):
+        for step in ("stop", "stop_broker", "create"):
             self.enterContext(mock.patch.object(studio, step, lambda *args, step=step, **_: calls.append(step)))
+        self.enterContext(mock.patch.object(studio, "up", lambda desktop, sync=True: calls.append(("up", sync))))
         self.enterContext(mock.patch.object(studio, "alive", return_value=False))
-        self.enterContext(mock.patch.object(studio_states, "seed", lambda desktop: calls.append("seed")))
         link = self.home / "plugins" / "hermretro"
         self.enterContext(
             mock.patch.object(
                 studio, "in_hermes", side_effect=rebind or (lambda flag: calls.extend([link.resolve(), flag]))
             )
         )
-        studio_states.load(name, TOP)
+        studio_states.restore(snapshots / "builds.tar.gz", TOP)
         return calls
 
-    def test_a_load_links_this_checkout_then_rebinds_before_the_sandbox_starts_again(self):
-        calls = self.load()
-        self.assertEqual(calls[-3:], [studio.TOP, "--rebind-studio", "up"])
+    def test_a_restore_links_this_checkout_then_rebinds_before_the_sandbox_starts_as_the_checkout_is(self):
+        calls = self.restore()
+        self.assertEqual(calls[-3:], [studio.TOP, "--rebind-studio", ("up", False)])
         self.assertTrue((self.home / "profiles").is_dir())
 
-    def test_a_backend_or_hermes_change_keeps_the_snapshots_and_says_so(self):
-        said = io.StringIO()
-        with contextlib.redirect_stdout(said):
-            calls = self.load(backend="another backend")
-        self.assertNotIn("seed", calls)
-        self.assertEqual(calls[-1], "up")
-        self.assertIn("they stay as seeded until `studio seed`", said.getvalue())
-
-    def test_changed_seed_scripts_seed_again(self):
-        with contextlib.redirect_stdout(io.StringIO()):
-            calls = self.load(code="other seed scripts")
-        self.assertEqual(calls[0], "seed")
-
-    def test_a_snapshot_saved_by_hand_loads_whatever_made_the_seeded_ones(self):
-        with contextlib.redirect_stdout(io.StringIO()):
-            calls = self.load(name="mine", code="other seed scripts")
-        self.assertNotIn("seed", calls)
-        self.assertEqual(calls[-1], "up")
-
     def test_a_sandbox_a_failed_creation_left_is_made_before_the_snapshot_is_restored(self):
-        calls = self.load(made=False)
+        calls = self.restore(made=False)
         self.assertEqual(calls[0], "create")
-        self.assertEqual(calls[-1], "up")
+        self.assertEqual(calls[-1], ("up", False))
         self.assertTrue((self.home / "profiles").is_dir(), "the restored home is not there")
-
-    def test_snapshots_of_this_code_load_with_nothing_said(self):
-        said = io.StringIO()
-        with contextlib.redirect_stdout(said):
-            calls = self.load()
-        self.assertNotIn("seed", calls)
-        self.assertEqual(said.getvalue(), "")
-
-    def test_seeding_again_keeps_a_snapshot_saved_by_hand(self):
-        snapshots = self.sandbox / "snapshots"
-        snapshots.mkdir(parents=True)
-        for name in ("builds", "mine"):
-            (snapshots / f"{name}.tar.gz").write_text("older")
-        studio_states.SEEDED.write_text("{}")
-        for owner, name in (
-            (studio, "clear_state"),
-            (studio, "up"),
-            (studio, "call"),
-            (studio_states, "seed_benchmark"),
-        ):
-            self.enterContext(mock.patch.object(owner, name))
-        left = []
-        self.enterContext(
-            mock.patch.object(studio_states, "save", lambda name, desktop: left.append(studio_states.snapshots()))
-        )
-        with contextlib.redirect_stdout(io.StringIO()):
-            studio_states.seed(TOP)
-        self.assertEqual(left[0], ["mine"], "the first seeded snapshot was saved beside something else")
-
-    def test_a_seed_that_fails_leaves_nothing_a_load_would_take_for_current(self):
-        snapshots = self.sandbox / "snapshots"
-        snapshots.mkdir(parents=True)
-        (snapshots / "builds.tar.gz").write_text("older")
-        studio_states.SEEDED.write_text(json.dumps({"code": studio_sync.stamp(studio_sync.SEED_INPUTS)}))
-        self.assertTrue(studio_states.current())
-        self.enterContext(mock.patch.object(studio, "clear_state", side_effect=studio.StudioError("hermes failed")))
-        with self.assertRaises(studio.StudioError):
-            studio_states.seed(TOP)
-        self.assertFalse(studio_states.current())
-        self.assertEqual(studio_states.snapshots(), [])
 
     def test_a_failed_rebind_says_how_to_go_on(self):
         failed = studio.StudioError("`hermes --run-module cProfile` failed in the sandbox: bad record")
         with self.assertRaises(studio.StudioError) as raised:
-            self.load(rebind=mock.Mock(side_effect=failed))
+            self.restore(rebind=mock.Mock(side_effect=failed))
         self.assertIn("FIX: python tools/dev studio seed", str(raised.exception))
+
+    def packed(self, archive_path):
+        for step in ("call", "stop", "stop_broker", "up"):
+            self.enterContext(mock.patch.object(studio, step))
+        studio_states.pack(archive_path, TOP)
+
+    def test_a_snapshot_is_packed_whole_under_its_name(self):
+        (self.home / "profiles").mkdir(parents=True)
+        (self.home / "installs").mkdir()
+        archive_path = self.sandbox / "snapshots" / "states" / "builds.tar.gz"
+        self.packed(archive_path)
+        with tarfile.open(archive_path) as archive:
+            self.assertEqual(archive.getnames(), ["hermes/profiles"])
+        self.assertEqual(os.listdir(archive_path.parent), ["builds.tar.gz"])
+
+    def test_a_pack_that_fails_leaves_the_snapshot_that_was_there(self):
+        archive_path = self.sandbox / "snapshots" / "mine.tar.gz"
+        archive_path.parent.mkdir(parents=True)
+        archive_path.write_text("older")
+        with self.assertRaises(OSError):
+            self.packed(archive_path)  # no Hermes home to pack
+        self.assertEqual(archive_path.read_text(), "older")
+
+
+class StatesTest(unittest.TestCase):
+    """Which states a command makes, restores and plays, with the sandbox itself faked."""
+
+    def setUp(self):
+        base = isolated_home(self).base
+        self.folder, self.snapshots = base / "states", base / "sandbox" / "snapshots"
+        self.folder.mkdir()
+        self.made = self.snapshots / "states"
+        self.tools, self.backend, self.did = "tools", "backend", []
+        self.state("root", saved=True, steps=["wait Ready"])
+        self.state("one", saved=True, steps=["say one"], **{"from": "root"})
+        self.state("two", saved=True, steps=["say two"], **{"from": "root"})
+        self.state("played", steps=["say live --no-wait"], **{"from": "one"})
+        stamps = lambda paths, desktop=None: self.backend if paths == studio_sync.BACKEND else self.tools
+        for owner, name, value in (
+            (studio_states, "SNAPSHOTS", self.snapshots),
+            (studio_states, "MADE", self.made),
+            (studio_states, "held", None),
+            (state_files, "read", lambda: self.read()),
+            (studio_sync, "stamp", stamps),
+            (studio_states, "restore", self.restore),
+            (studio_states, "pack", self.pack),
+            (studio_ui, "play", lambda steps: self.did.append(f"play {' / '.join(steps)}")),
+            (studio, "clear_state", lambda: self.did.append("new sandbox")),
+            (studio, "up", lambda desktop, sync=True: None),
+        ):
+            self.enterContext(mock.patch.object(owner, name, value))
+        self.said = io.StringIO()
+        self.enterContext(contextlib.redirect_stdout(self.said))
+
+    def state(self, name, **fields):
+        (self.folder / f"{name}.json").write_text(json.dumps({"shows": name, **fields}), encoding="utf-8")
+
+    def read(self):
+        return READ(self.folder)
+
+    def restore(self, archive_path, desktop):
+        studio_states.held = None
+        self.did.append(f"restore {archive_path.relative_to(self.snapshots)}")
+
+    def pack(self, archive_path, desktop, sync=True):
+        archive_path.parent.mkdir(parents=True, exist_ok=True)
+        archive_path.write_text("packed")
+        self.did.append(f"pack {archive_path.relative_to(self.snapshots)}")
+
+    def run_(self, command, *args, **kwargs):
+        """One command: the state files read first, and nothing held from the command before."""
+        studio_states.held, self.did = None, []
+        command(studio_states.states(), *args, TOP, **kwargs)
+        return self.did
+
+    def test_a_state_asked_for_first_makes_its_chain_and_nothing_else(self):
+        did = self.run_(studio_states.scenario, "one")
+        self.assertEqual(
+            did, ["new sandbox", "play wait Ready", "pack states/root.tar.gz", "play say one", "pack states/one.tar.gz"]
+        )
+        self.assertEqual(sorted(os.listdir(self.made)), ["one.json", "one.tar.gz", "root.json", "root.tar.gz"])
+        self.assertIn("scenario one ready", self.said.getvalue())
+
+    def test_a_state_that_is_current_is_restored(self):
+        self.run_(studio_states.scenario, "one")
+        self.assertEqual(self.run_(studio_states.scenario, "one"), ["restore states/one.tar.gz"])
+        self.assertEqual(self.run_(studio_states.load, "one"), ["restore states/one.tar.gz"])
+
+    def test_a_played_state_restores_the_one_it_starts_from_then_plays(self):
+        self.run_(studio_states.scenario, "one")
+        did = self.run_(studio_states.scenario, "played", before_steps=lambda: self.did.append("before"))
+        self.assertEqual(did, ["restore states/one.tar.gz", "before", "play say live --no-wait"])
+        self.assertEqual(sorted(os.listdir(self.made)), ["one.json", "one.tar.gz", "root.json", "root.tar.gz"])
+
+    def test_an_edited_state_is_made_again_from_the_one_before_it(self):
+        self.run_(studio_states.scenario, "one")
+        self.state("one", saved=True, steps=["say one, again"], **{"from": "root"})
+        did = self.run_(studio_states.scenario, "one")
+        self.assertEqual(did, ["restore states/root.tar.gz", "play say one, again", "pack states/one.tar.gz"])
+
+    def test_what_a_state_shows_and_another_state_file_leave_it_current(self):
+        self.run_(studio_states.scenario, "one")
+        (self.folder / "one.json").write_text(
+            json.dumps({"shows": "reworded", "saved": True, "steps": ["say one"], "from": "root"})
+        )
+        self.state("three", saved=True, steps=["say three"], **{"from": "one"})
+        self.assertEqual(self.run_(studio_states.scenario, "one"), ["restore states/one.tar.gz"])
+
+    def test_other_tools_or_an_edited_state_above_make_the_chain_again(self):
+        self.run_(studio_states.scenario, "one")
+        self.tools = "other tools"
+        self.assertEqual(len(self.run_(studio_states.scenario, "one")), 5)
+        self.state("root", saved=True, steps=["wait Readier"])
+        self.assertEqual(len(self.run_(studio_states.scenario, "one")), 5)
+
+    def test_a_backend_or_hermes_change_keeps_a_state_and_says_so(self):
+        self.run_(studio_states.scenario, "one")
+        self.backend = "another backend"
+        self.assertEqual(self.run_(studio_states.scenario, "one"), ["restore states/one.tar.gz"])
+        self.assertIn("since one was made; it stays as made until `studio seed`", self.said.getvalue())
+
+    def test_a_make_that_fails_leaves_nothing_taken_for_the_state(self):
+        self.run_(studio_states.scenario, "one")
+        self.state("one", saved=True, steps=["say one, again"], **{"from": "root"})
+        failed = mock.patch.object(studio_ui, "play", side_effect=studio.StudioError("step 'say one, again': no box"))
+        with failed, self.assertRaises(studio.StudioError) as raised:
+            self.run_(studio_states.scenario, "one")
+        self.assertIn(f"{state_files.FOLDER / 'one.json'}: step 'say one, again': no box", str(raised.exception))
+        self.assertEqual(sorted(os.listdir(self.made)), ["root.json", "root.tar.gz"])
+        self.assertEqual(len(self.run_(studio_states.scenario, "one")), 3)
+
+    def test_a_state_edited_while_it_is_made_is_not_recorded(self):
+        def edited(archive_path, desktop, sync=True):
+            self.pack(archive_path, desktop)
+            self.state("root", saved=True, steps=["wait Readier"])
+
+        with mock.patch.object(studio_states, "pack", edited), self.assertRaises(studio.StudioError) as raised:
+            self.run_(studio_states.scenario, "root")
+        self.assertIn("what makes root changed while it was made", str(raised.exception))
+        self.assertEqual(os.listdir(self.made), ["root.tar.gz"])
+        self.assertFalse(studio_states.current(studio_states.states(), "root"))
+
+    def test_an_archive_without_its_stamp_is_made_again(self):
+        self.made.mkdir(parents=True)
+        (self.made / "root.tar.gz").write_text("half made")
+        self.assertEqual(self.run_(studio_states.scenario, "root")[0], "new sandbox")
+
+    def test_a_check_runs_before_the_state_is_saved(self):
+        self.state("root", saved=True, steps=["wait Ready"], check="built")
+        with mock.patch.dict(studio_states.CHECKS, {"built": lambda: self.did.append("check")}):
+            did = self.run_(studio_states.scenario, "root")
+        self.assertEqual(did[-2:], ["check", "pack states/root.tar.gz"])
+
+    def test_a_seed_makes_every_saved_state_again_each_from_the_one_it_starts_from(self):
+        self.run_(studio_states.scenario, "one")
+        did = self.run_(studio_states.seed)
+        self.assertEqual(
+            did,
+            ["new sandbox", "play wait Ready", "pack states/root.tar.gz", "play say one", "pack states/one.tar.gz",
+             "restore states/root.tar.gz", "play say two", "pack states/two.tar.gz"],
+        )  # fmt: skip
+
+    def test_ensure_makes_what_the_named_states_start_from_and_restores_nothing(self):
+        did = self.run_(studio_states.ensure, ["played", "one", "two"])
+        self.assertEqual([step for step in did if step.startswith("pack")][-1], "pack states/two.tar.gz")
+        self.assertEqual(self.run_(studio_states.ensure, ["played", "one", "two"]), [])
+
+    def test_a_snapshot_saved_by_hand_is_loaded_as_it_is_and_no_make_touches_it(self):
+        self.snapshots.mkdir(parents=True)
+        for name in ("mine", "one"):
+            (self.snapshots / f"{name}.tar.gz").write_text("by hand")
+        self.assertEqual(self.run_(studio_states.load, "mine"), ["restore mine.tar.gz"])
+        self.assertEqual(self.run_(studio_states.load, "one"), ["restore one.tar.gz"])
+        self.run_(studio_states.seed)
+        self.assertEqual(self.run_(studio_states.scenario, "one"), ["restore states/one.tar.gz"])
+        self.assertEqual((self.snapshots / "one.tar.gz").read_text(), "by hand")
+        self.assertEqual(studio_states.snapshots(), ["mine", "one"])
+
+    def test_load_plays_nothing_and_says_what_there_is(self):
+        with self.assertRaises(studio.StudioError) as raised:
+            self.run_(studio_states.load, "played")
+        self.assertIn("FIX: python tools/dev studio scenario played", str(raised.exception))
+        with self.assertRaises(studio.StudioError) as raised:
+            self.run_(studio_states.load, "nothing")
+        self.assertIn("no snapshot 'nothing' (there: one, root, two)", str(raised.exception))
+
+    def test_a_scenario_that_is_no_state_is_refused(self):
+        with self.assertRaises(studio.StudioError) as raised:
+            studio_states.named(studio_states.states(), "nothing")
+        self.assertIn("one of: one, played, root, two", str(raised.exception))
+
+    def test_a_step_that_is_no_ui_line_and_a_check_that_is_none_name_their_file(self):
+        self.state("one", saved=True, steps=["resize wide"], **{"from": "root"})
+        with self.assertRaises(studio.StudioError) as raised:
+            studio_states.states()
+        self.assertIn(f"{state_files.FOLDER / 'one.json'}: step 'resize wide'", str(raised.exception))
+        self.state("one", saved=True, check="nothing", **{"from": "root"})
+        with self.assertRaises(studio.StudioError) as raised:
+            studio_states.states()
+        self.assertIn("one.json: no check 'nothing'", str(raised.exception))
+
+    def test_a_state_file_that_does_not_read_stops_the_command(self):
+        (self.folder / "one.json").write_text("{")
+        with self.assertRaises(studio.StudioError) as raised:
+            studio_states.states()
+        self.assertIn(str(self.folder / "one.json"), str(raised.exception))
+
+
+class CommandOrderTest(unittest.TestCase):
+    """A command that plays states syncs the checkout, reads the files, and only then takes the slot."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("dev_cli", TOP / "tools" / "dev" / "__main__.py")
+        self.cli = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.cli)
+        self.did = []
+        self.found = {"builds": {"saved": True}}
+
+        @contextlib.contextmanager
+        def taken(desktop):
+            self.did.append("take the slot")
+            yield
+
+        for owner, name, value in (
+            (studio_sync, "sync_checkout", lambda: self.did.append("sync")),
+            (studio_states, "states", self.states),
+            (studio, "taken", taken),
+            (studio_states, "scenario", lambda found, name, desktop: self.did.append(f"scenario {name}")),
+            (studio_states, "seed", lambda found, desktop: self.did.append("seed")),
+            (studio_states, "load", lambda found, name, desktop: self.did.append(f"load {name}")),
+            (self.cli.mockup, "shoot", lambda folder, desktop, found, **asked: self.did.append(asked["states"])),
+        ):
+            self.enterContext(mock.patch.object(owner, name, value))
+        self.enterContext(contextlib.redirect_stdout(io.StringIO()))
+
+    def states(self):
+        self.did.append("read")
+        if isinstance(self.found, Exception):
+            raise self.found
+        return self.found
+
+    def studio(self, verb, name=None):
+        return self.cli.cmd_studio(argparse.Namespace(verb=verb, name=name, desktop=str(TOP)))
+
+    def test_each_syncs_then_reads_then_takes_the_slot(self):
+        for verb, name, last in (
+            ("scenario", "builds", "scenario builds"),
+            ("load", "mine", "load mine"),
+            ("seed", None, "seed"),
+        ):
+            with self.subTest(verb=verb):
+                self.did.clear()
+                self.studio(verb, name)
+                self.assertEqual(self.did, ["sync", "read", "take the slot", last])
+
+    def test_state_files_that_do_not_read_or_a_name_that_is_no_state_leave_the_slot_alone(self):
+        with self.assertRaises(studio.StudioError):
+            self.studio("scenario", "nothing")
+        self.found = studio.StudioError("states/builds.json: `sevad` is not a key of a state")
+        with self.assertRaises(studio.StudioError):
+            self.studio("seed")
+        self.assertNotIn("take the slot", self.did)
+
+    def test_a_mockup_round_checks_its_states_before_it_takes_the_slot(self):
+        folder = isolated_home(self).base / "round"
+        folder.mkdir()
+        (folder / "round.json").write_text(json.dumps({"states": ["builds", "nothing"]}))
+        asked = argparse.Namespace(
+            folder=str(folder), desktop=str(TOP), states=None, widths=None, themes=None, only=None
+        )
+        with self.assertRaises(studio.StudioError):
+            self.cli.cmd_mockup(asked)
+        self.assertEqual(self.did, ["sync", "read"])
+        asked.states = "builds"
+        self.cli.cmd_mockup(asked)
+        self.assertEqual(self.did[-2:], ["take the slot", ["builds"]])
+
+
+READ = state_files.read

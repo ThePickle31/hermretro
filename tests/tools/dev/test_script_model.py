@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import sys
 import tempfile
 import threading
 import unittest
@@ -8,6 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 TOP = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(TOP / "tools" / "dev"))
 _spec = importlib.util.spec_from_file_location("script_model", TOP / "tools" / "dev" / "script_model.py")
 script_model = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(script_model)
@@ -59,8 +61,21 @@ class ScriptModelTest(unittest.TestCase):
         self.assertEqual(calls[1]["function"]["name"], "clarify")
 
     def test_the_server_streams_words_then_tool_calls(self):
+        words, calls, finish = self.streamed({"shows": "a state", "saved": True, "scripts": [SCRIPT]})
+        self.assertEqual(words, "Repainting.")
+        self.assertEqual(calls[0]["function"]["name"], "tool_call")
+        self.assertEqual(finish, "tool_calls")
+
+    def test_state_files_that_do_not_read_are_the_answer(self):
+        words, calls, finish = self.streamed({"saved": True})
+        self.assertIn("(The sandbox's state files do not read: ", words)
+        self.assertIn("t.json", words)
+        self.assertEqual((calls, finish), ([], "stop"))
+
+    def streamed(self, state: dict) -> tuple[str, list, str]:
+        """One completion of the turn, from a states folder holding ``state``: its words, tool calls and finish."""
         with tempfile.TemporaryDirectory() as folder:
-            (Path(folder) / "t.json").write_text(json.dumps(SCRIPT), encoding="utf-8")
+            (Path(folder) / "t.json").write_text(json.dumps(state), encoding="utf-8")
             script_model.Handler.folder = Path(folder)
             script_model.Handler.names = {"GAMES": "/g"}
             script_model.Handler.log = None
@@ -80,7 +95,5 @@ class ScriptModelTest(unittest.TestCase):
         chunks = [json.loads(event) for event in events[:-1]]
         self.assertEqual(events[-1], "[DONE]")
         words = "".join(chunk["choices"][0]["delta"].get("content", "") for chunk in chunks)
-        self.assertEqual(words, "Repainting.")
         calls = [call for chunk in chunks for call in chunk["choices"][0]["delta"].get("tool_calls", [])]
-        self.assertEqual(calls[0]["function"]["name"], "tool_call")
-        self.assertEqual(chunks[-1]["choices"][0]["finish_reason"], "tool_calls")
+        return words, calls, chunks[-1]["choices"][0]["finish_reason"]

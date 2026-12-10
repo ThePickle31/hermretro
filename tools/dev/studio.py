@@ -23,6 +23,7 @@ import urllib.request
 from pathlib import Path
 
 import local_hermes as hermes
+import state_files
 import studio_slot
 import studio_sync
 
@@ -34,7 +35,6 @@ HOME = SANDBOX / "hermes"
 PROFILE = HOME / "profiles" / hermes.STUDIO
 CONFIG = SANDBOX / "sandbox.json"
 PROCESSES = SANDBOX / "processes.json"
-SCRIPTS = HERE / "scripts"
 # About 1.2 GB, made on first use: kept when the sandbox's state is cleared or restored, never put in a snapshot.
 HEAVY = ("installs", "cache")
 # No keys or tokens, and no display, so nothing the sandbox's processes start can open a window.
@@ -394,17 +394,23 @@ def up(desktop: Path, sync: bool = True) -> None:
     if alive("gateway") and (started.get("code"), started.get("flags")) != (backend, flags()):
         print("the backend, Hermes or the flags changed since the sandbox's gateway started: restarting it")
         stop("gateway")
-    model = studio_sync.stamp(("tools/dev/script_model.py",), desktop)
+    model = studio_sync.stamp(("tools/dev/script_model.py", "tools/dev/state_files.py"), desktop)
     stop_older("model", model)
     if not alive("model"):
         names = [
             f"GAMES={HOME / hermes.PLUGIN / 'games'}",
-            f"ART={SCRIPTS / 'art'}",
+            f"ART={state_files.FOLDER / 'art'}",
             f"ENGINE={TOP / 'engine'}",
         ]
         start(
             "model",
-            [sys.executable, str(HERE / "script_model.py"), str(SANDBOX / "model.port"), str(SCRIPTS), *names],
+            [
+                sys.executable,
+                str(HERE / "script_model.py"),
+                str(SANDBOX / "model.port"),
+                str(state_files.FOLDER),
+                *names,
+            ],
             record={"code": model},
         )
     if not alive("gateway"):

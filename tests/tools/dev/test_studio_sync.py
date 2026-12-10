@@ -112,7 +112,9 @@ class StampTest(unittest.TestCase):
         (self.top / "engine" / "contract" / "manifest.json").write_text('{"aggregate_sha256": "another"}')
         self.assertNotEqual(studio_sync.stamp(studio_sync.SEED_INPUTS), seeded)
 
-    def test_a_seed_script_change_changes_the_seed_stamp(self):
-        seeded = studio_sync.stamp(studio_sync.SEED_INPUTS)
-        (self.top / "tools" / "dev" / "scripts" / "one.txt").write_text("changed")
-        self.assertNotEqual(studio_sync.stamp(studio_sync.SEED_INPUTS), seeded)
+    def test_what_carries_out_a_states_steps_changes_the_seed_stamp(self):
+        for tool in ("studio_ui.py", "studio_browser.mjs", "script_model.py", "state_files.py"):
+            with self.subTest(tool=tool):
+                seeded = studio_sync.stamp(studio_sync.SEED_INPUTS)
+                (self.top / "tools" / "dev" / tool).write_text("changed")
+                self.assertNotEqual(studio_sync.stamp(studio_sync.SEED_INPUTS), seeded)

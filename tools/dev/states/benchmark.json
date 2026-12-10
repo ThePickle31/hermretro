@@ -1,0 +1,83 @@
+{
+  "shows": "the Benchmark page with one ended batch of two scripted runs",
+  "from": "builds",
+  "saved": true,
+  "steps": [
+    "go benchmark",
+    "wait Add models",
+    "type Make a tiny game where a paper plane glides across one room. --into 'textarea[aria-label=\"Prompt\"]'",
+    "click Add models",
+    "wait sandbox",
+    "click 'button:has-text(\"sandbox\")'",
+    "wait Script 2 --timeout 30",
+    "click 'span.cs-b-mp-label >> text=\"Script\"'",
+    "click 'span.cs-b-mp-label >> text=\"Script 2\"'",
+    "click Done",
+    "click Run",
+    "wait Running --timeout 30",
+    "wait Export --timeout 600"
+  ],
+  "check": "benchmark",
+  "scripts": [
+    {
+      "match": "a tiny game where a paper plane glides",
+      "steps": [
+        {
+          "think": "The starter first: its room and player, built as it is.",
+          "say": "Starting from the starter.",
+          "call": [
+            {
+              "tool": "chromatic_project_create",
+              "args": {
+                "name": "Paper Glide",
+                "destinationPath": "{GAMES}/Paper Glide",
+                "template": "starter",
+                "select": true
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_game_info",
+              "args": {
+                "title": "Paper Glide",
+                "tagline": "The starter, built as Paper Glide.",
+                "description": "The starter's room and player, not changed yet.",
+                "genres": [
+                  "Action"
+                ],
+                "controls": {
+                  "D-pad": "move"
+                },
+                "cover": "{ART}/cover.png"
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_rom_build",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_present_game",
+              "args": {
+                "note": "The starter as it is: move with the D-pad."
+              }
+            }
+          ]
+        },
+        {
+          "say": "**Paper Glide** is the starter, built. The plane is still to make."
+        }
+      ]
+    }
+  ]
+}

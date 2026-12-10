@@ -1,0 +1,29 @@
+{
+  "shows": "a turn under way (ends with `studio release`)",
+  "from": "builds",
+  "steps": [
+    "say Give the robot a dash. --no-wait",
+    "wait Working --timeout 120"
+  ],
+  "scripts": [
+    {
+      "match": "give the robot a dash",
+      "steps": [
+        {
+          "think": "A dash is a short burst of speed. Read how the robot moves now before changing it.",
+          "say": "Adding a dash on B: twice the walking speed for half a second.",
+          "hold": true,
+          "call": [
+            {
+              "tool": "chromatic_project_inspect",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "say": "Done."
+        }
+      ]
+    }
+  ]
+}

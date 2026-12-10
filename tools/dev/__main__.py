@@ -9,7 +9,8 @@
   watch             rebuild the page on every save, keep Hermes Desktop's copy current and serve the
                     browser preview, live against the real gateway (prints its address)
   studio VERB       the sandbox: a private Hermes on this checkout with a scripted model and a headless
-                    browser (up, down, reset, status, reload, seed, save, load, scenario, release)
+                    browser (up, down, reset, status, reload, seed, save, load, scenario, release); a
+                    scenario is a state, one file in tools/dev/states/ (tools/dev/state_files.py)
   ui VERB           drive the sandbox's page and take screenshots (shot, text, go, click, type, say, ...);
                     `ui run "STEP" "STEP" ...` plays several verbs in one call, each step a verb with its words
   mockup FOLDER     shoot a round of mockups in the sandbox, in every state, width and theme, and write
@@ -241,19 +242,24 @@ def cmd_studio(args) -> int:
                 studio.reset()
             else:
                 studio.reload()
-    else:
+    elif verb in {"up", "save"}:
         with studio.taken(desktop):
             if verb == "up":
                 studio.up(desktop)
-            elif verb == "seed":
-                studio_states.seed(desktop)
-            elif verb == "save":
+            else:
                 studio_states.save(name, desktop)
+    else:
+        found = studio_states.synced()
+        if verb == "scenario":
+            studio_states.named(found, name)
+        with studio.taken(desktop):
+            if verb == "seed":
+                studio_states.seed(found, desktop)
             elif verb == "load":
-                studio_states.load(name, desktop)
+                studio_states.load(found, name, desktop)
                 print(f"loaded {name}")
             else:
-                studio_states.scenario(name, desktop)
+                studio_states.scenario(found, name, desktop)
     return 0
 
 
@@ -268,8 +274,8 @@ def studio_status() -> None:
         print(f"snapshots: {', '.join(studio_states.snapshots()) or 'none'}")
     else:
         print("sandbox: not created")
-    for scenario, (_, _, _, what) in studio_states.SCENARIOS.items():
-        print(f"  scenario {scenario}: {what}")
+    for scenario, state in studio_states.states().items():
+        print(f"  scenario {scenario}: {state['shows']}")
     for slot in studio_slot.slots():
         print(f"  slot {slot.name}: {studio_slot.holder(slot) or 'free'}")
 
@@ -285,11 +291,16 @@ def cmd_mockup(args) -> int:
         return 1
     settings = json.loads((folder / "round.json").read_text(encoding="utf-8"))
     desktop = desktop_source(args.desktop)
+    states = listed(args.states) or settings.get("states") or ["builds"]
+    found = studio_states.synced()
+    for state in states:
+        studio_states.named(found, state)
     with studio.taken(desktop):
         mockup.shoot(
             folder,
             desktop,
-            states=listed(args.states) or settings.get("states") or ["builds"],
+            found,
+            states=states,
             widths=[int(width) for width in listed(args.widths) or settings.get("widths") or [1440]],
             themes=listed(args.themes) or settings.get("themes") or ["dark"],
             only=listed(args.only),
