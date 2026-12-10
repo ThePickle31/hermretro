@@ -177,6 +177,7 @@ class UpdatedOnDisk(Home):
         status = setup_rpcs.rpc_status(CTX)
         self.assertFalse(status({})["restart_needed"])
         self.assertEqual(status({})["plugin"]["root"], str(paths.PLUGIN_ROOT))  # with it, where the code came from
+        self.assertEqual(status({})["plugin"]["home"], str(paths.hermretro_home()))
         with mock.patch.object(fingerprint, "code_fingerprint", return_value="changed-on-disk"):
             self.assertTrue(status({})["restart_needed"])
         # Loaded across an engine change: the fingerprint it recorded is the new engine's, its identity the old one.

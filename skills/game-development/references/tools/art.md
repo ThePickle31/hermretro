@@ -30,7 +30,7 @@ within the tile budget. Returns the result's graphics analysis. The same picture
 - **Use it:** on a painted or generated picture for a title screen, an ending or a story still, then
   `chromatic_asset_import` the output with `background.autoColor: true` and set it on the scene. `sourcePath` is a
   PNG, JPEG or WebP file in the game or anywhere on this machine, at most 4096 pixels a side; one outside the
-  game, or not a PNG, is kept in the game as `<outputPath without .png>.source.png`. Default 160 × 144 and 7
+  game, not a PNG, or not named `.png`, is kept in the game as `<outputPath without .png>.source.png`. Default 160 × 144 and 7
   palettes, which leaves the scene's eighth to text; `width` and `height` in multiples of 8 for a wider scene.
   `mergedTiles` above 0 means detail was lost to the tile budget: ask for a smaller size or a plainer picture.
   Flat areas of colour come out cleaner than smooth gradients. Look at the output before importing it, and reduce
@@ -40,7 +40,7 @@ within the tile budget. Returns the result's graphics analysis. The same picture
   another `outputPath`. `INVALID_REDUCE_PATH`: `outputPath` is a `.png` in the game outside `assets/`, `project/`
   and `build/`. `INVALID_REDUCE_SIZE`: multiples of 8, at most 512 × 256 pixels in all, and `maxTiles` within the
   project's budget. `REDUCE_NEEDS_COLOR`: a monochrome project has no automatic palettes. `PICTURE_IS_A_LINK`:
-  download it into the game's `scratch/` folder with the terminal first. `PICTURE_FORMAT`, `PICTURE_TOO_LARGE`,
+  download it first, as `hermretro:pixel-art`'s painted-art page says. `PICTURE_FORMAT`, `PICTURE_TOO_LARGE`,
   `PICTURE_NOT_FOUND`: pass a PNG, JPEG or WebP file of at most 24 MB, 4096 pixels a side and 4194304 pixels.
 - **Example:** `chromatic_graphics_reduce {"sourcePath": "scratch/title-painting.png", "outputPath": "art/backgrounds/title.png"}`
 - **More:** [native source images](../../../pixel-art/references/hardware-and-imports.md#native-source-images).

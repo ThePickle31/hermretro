@@ -63,15 +63,15 @@ def _as_png(picture: Path, kind: str, source: str) -> bytes:
 
 
 def engine_source(root: str | None, arguments: dict) -> dict:
-    """The call's arguments, with a picture the engine cannot read given as ``sourcePng``. A PNG in the game, and
-    what the engine refuses itself (no project, a missing argument), stay as they are."""
+    """The call's arguments, with a picture the engine cannot read given as ``sourcePng``. A PNG in the game named
+    as one, and what the engine refuses itself (no project, a missing argument), stay as they are."""
     source = arguments.get("sourcePath")
     if not root or not isinstance(source, str):
         return arguments
     if source.startswith(("http://", "https://")):
         raise Refused(
             "PICTURE_IS_A_LINK",
-            "sourcePath is a link. Download it into the game's scratch/ folder with the terminal, then pass that file.",
+            "sourcePath is a link. Download it as hermretro:pixel-art's painted-art page says, then pass that file.",
         )
     game = Path(root).resolve()
     try:
@@ -81,7 +81,7 @@ def engine_source(root: str | None, arguments: dict) -> dict:
             kind = _format(handle.read(12))
     except OSError:
         raise Refused("PICTURE_NOT_FOUND", f"{source} is not a file on this machine.") from None
-    if kind == "PNG" and picture.is_relative_to(game):
+    if kind == "PNG" and picture.suffix.lower() == ".png" and picture.is_relative_to(game):
         return arguments
     if kind is None:
         raise Refused("PICTURE_FORMAT", f"{source} is not a PNG, JPEG or WebP picture.")

@@ -35,6 +35,10 @@ config_schema:
       Studio emulator plays. Hermes can then show you the newest build when it is ready to try, and
       an emulator you already have open can load it. Adds a few seconds to each build. Loading a
       new build restarts the game in the player.
+  image_generation:
+    type: bool
+    default: true
+    label: Image generation in the studio
 provides_hooks:
   - pre_tool_call
   - subagent_start

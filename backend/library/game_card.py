@@ -243,9 +243,8 @@ def next_step(missing: list[str]) -> str:
         return "The game card is complete."
     words = [("cover (the PNG path)" if field == "cover" else field) for field in missing]
     draw = (
-        f"Draw a {COVER_WIDTH}x{COVER_HEIGHT} pixel-art cover yourself in the game's own palette (its main "
-        "character and title on a scene from the game; see hermretro:pixel-art, never Image Generation), "
-        "then call"
+        f"Make a {COVER_WIDTH}x{COVER_HEIGHT} pixel-art cover (its main character and title on a scene from the "
+        "game; hermretro:pixel-art says how), then call"
         if "cover" in missing
         else "Call"
     )

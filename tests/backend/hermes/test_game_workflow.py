@@ -177,9 +177,9 @@ class OneWorkflow(unittest.TestCase):
             os.utime(brief, (bound_at - 2, bound_at - 2))
             self.assertIn(workflow.EDIT_GAME, self.context("game", game, first=False))
 
-    def test_drawing_art_and_importing_it_and_audio_stays_allowed(self):
+    def test_making_art_and_importing_it_and_audio_stays_allowed(self):
         self.assertIn(
-            "Draw art as PNG files and bring it and audio in with chromatic_asset_import", workflow.GAME_RULES
+            "Make art as PNG files and bring it and audio in with chromatic_asset_import", workflow.GAME_RULES
         )
 
     def test_a_build_says_to_playtest_and_fill_the_card_before_presenting(self):
@@ -215,7 +215,7 @@ class CardRulesUpFront(unittest.TestCase):
             "not interlaced",
             f"{game_card.MAX_COVER_BYTES // 1024} KB",
             "unchanged copy of an image under assets/",
-            "never Image",
+            "painted and reduced",
         ):
             self.assertIn(needed, rules)
         self.assertIn("placeholder words", library_tools.GAME_INFO_TOOL["description"])

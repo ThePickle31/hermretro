@@ -9,9 +9,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
+
+from tests.support import isolated_home, registered_hook
 
 TOP = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
@@ -134,6 +136,65 @@ class CurrentGatewayTest(unittest.TestCase):
         stale.assert_not_called()
         reload.assert_not_called()
         self.assertIn("no game matches no-such-game", error)
+
+
+class NoPicturesTest(unittest.TestCase):
+    """The studio's own hook, asked while the command runs. The gateway's hermretro home is outside the Hermes
+    root, and the gateway says where it is."""
+
+    def setUp(self):
+        home = isolated_home(self)
+        os.environ.pop(bench.REMOTE_GATEWAY, None)
+        self.root = home.base / "hermes"
+        self.root.mkdir()
+        self.status = {"plugin": {"home": str(home.home)}}
+        self.enterContext(mock.patch.object(bench.hermes, "plugin_rpc", side_effect=lambda *_: self.status))
+
+    def generates(self):
+        hook = registered_hook("pre_tool_call", mock.Mock(get_config=lambda key, default=None: default))
+        return hook(tool_name="image_generate", args={}, conversation_id="chat", session_id="chat") is None
+
+    def test_the_studio_generates_nothing_while_the_command_runs(self):
+        checkout, plugins = self.root / "checkout", self.root / "profiles" / "hermretro" / "plugins"
+        checkout.mkdir()
+        plugins.mkdir(parents=True)
+        (plugins / "hermretro").symlink_to(checkout)
+        seen = []
+        with (
+            mock.patch.object(cli.shutil, "which", return_value="/bin/tool"),
+            mock.patch.object(cli.hermes, "hermes_root", return_value=self.root),
+            mock.patch.object(cli, "TOP", checkout),
+            mock.patch.object(cli.bench.hermes, "stale_plugin", return_value=None),
+            mock.patch.object(cli.bench, "no_other_copy_games"),
+            mock.patch.object(cli.bench, "run", side_effect=lambda *_: seen.append(self.generates()) or self.root),
+            mock.patch.object(cli.bench, "reports", return_value={}),
+            mock.patch.object(cli.bench, "table", return_value=""),
+            redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(cli.main(["bench", "run"]), 0)
+        self.assertEqual((seen, self.generates()), ([False], True))
+
+    def test_runs_side_by_side_each_keep_it_off(self):
+        with bench.no_pictures("hermretro"):
+            with self.assertRaises(KeyboardInterrupt), bench.no_pictures("hermretro"):
+                raise KeyboardInterrupt
+            self.assertFalse(self.generates())
+        self.assertTrue(self.generates())
+
+    def test_the_lock_is_where_the_gateway_says_whatever_the_commands_own_home(self):
+        with ExitStack() as run:
+            with mock.patch.dict(os.environ, {"HERMRETRO_HOME": "studio-data"}):
+                run.enter_context(bench.no_pictures("hermretro"))
+            self.assertFalse(self.generates())
+        self.assertTrue(self.generates())
+
+    def test_a_gateway_that_names_no_home_starts_no_run(self):
+        self.status = {"plugin": {"root": "/old/checkout"}}
+        with (
+            self.assertRaisesRegex(bench.BenchError, "predates this checkout: restart Hermes"),
+            bench.no_pictures("hermretro"),
+        ):
+            self.fail("the run started")
 
 
 class RunTest(unittest.TestCase):

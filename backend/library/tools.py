@@ -173,8 +173,8 @@ def present_game_handler(args: dict, **kwargs) -> str:
 
 
 COVER_RULES = (
-    f"The cover is pixel art you draw yourself in the game's own palette (see hermretro:pixel-art), never Image "
-    f"Generation and never an unchanged copy of an image under assets/: exactly {game_card.COVER_WIDTH}x"
+    f"The cover is pixel art, drawn in the game's own palette or painted and reduced (hermretro:pixel-art says how), "
+    f"never an unchanged copy of an image under assets/: exactly {game_card.COVER_WIDTH}x"
     f"{game_card.COVER_HEIGHT}, every pixel opaque, {game_card.MIN_COVER_COLOURS} to {game_card.MAX_COVER_COLOURS} "
     f"colours, a plain 8-bit or palette PNG (not interlaced) of at most {game_card.MAX_COVER_BYTES // 1024} KB."
 )
@@ -253,7 +253,7 @@ GAME_INFO_TOOL = {
             "cover": {
                 "type": "string",
                 "maxLength": 4096,
-                "description": "Path of the cover PNG you drew (absolute, or relative to the project). " + COVER_RULES,
+                "description": "Path of the cover PNG you made (absolute, or relative to the project). " + COVER_RULES,
             },
             "project": {
                 "type": "string",

@@ -4,6 +4,7 @@ of what each chat cost and where its time went, read from Hermes's own records.
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import re
@@ -14,13 +15,17 @@ import sys
 import threading
 import time
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
+sys.path.append(str(Path(__file__).resolve().parents[2]))
+
 import bench_usage
 import local_hermes as hermes
+from backend.system import paths
 from bench_sessions import BenchError, calls, decoded, family, snapshot, spent, tool_result, unique
 
 GAMES = Path(__file__).resolve().parent / "bench_games"
@@ -56,6 +61,24 @@ SESSION_LINE = re.compile(r"^session_id: (\S+)\s*$", re.MULTILINE)
 LOG_TIME = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),\d+ ", re.MULTILINE)
 # Set, `hermes chat` talks to the gateway it names instead of this machine's (Hermes's hermes_cli/gateway_client.py).
 REMOTE_GATEWAY = "HERMES_TUI_GATEWAY_URL"
+
+
+@contextmanager
+def no_pictures(profile: str) -> Iterator[None]:
+    """While a run goes the studio generates no pictures, whose cost would differ from one run to the next: the
+    gateway finds the lock held (backend/hermes/image_generation.py), in the home it names itself. Runs side by
+    side each hold it."""
+    try:
+        lock = paths.bench_lock(hermes.plugin_home(profile))
+    except hermes.GatewayError as error:
+        raise BenchError(f"{error}: restart Hermes, then run again") from error
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(lock, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_SH)
+        yield
+    finally:
+        os.close(fd)
 
 
 def games(names: list[str]) -> list[Path]:

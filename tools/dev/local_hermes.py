@@ -164,6 +164,14 @@ def stale_plugin(profile: str, checkout: Path) -> str | None:
     return None
 
 
+def plugin_home(profile: str) -> Path:
+    """The hermretro home as the running plugin names it: its environment may have moved it."""
+    home = (plugin_rpc(profile, "status", {"sync": False}).get("plugin") or {}).get("home")
+    if not home:
+        raise GatewayError("its hermretro does not say where its home is, so it predates this checkout")
+    return Path(home)
+
+
 def refresh_desktop(root: Path, checkout: Path) -> bool:
     """Desktop re-copies a linked plugin by itself when its source changes, but only from the folder it was watching at
     start, so after `live` points the link elsewhere this keeps the app on the new checkout."""

@@ -68,6 +68,13 @@ def hermretro_home() -> Path:
     return Path(override).expanduser().absolute() if override else _hermes_root() / PLUGIN_ID
 
 
+def bench_lock(home: Path | None = None) -> Path:
+    """Held by every ``python tools/dev bench run`` for as long as it goes (tools/dev/bench.py), in the ``home``
+    the gateway's ``status`` names; the studio generates no picture meanwhile
+    (backend/hermes/image_generation.py)."""
+    return (home or hermretro_home()) / "bench-run.lock"
+
+
 # Downloaded per user, under the hermretro home, so plugin updates and removal never touch it.
 DEPS_ROOT = Path(os.environ.get("HERMRETRO_DEPS_ROOT") or hermretro_home() / ".cache").resolve()
 
