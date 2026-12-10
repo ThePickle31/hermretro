@@ -1,97 +1,187 @@
+"""The sandbox's states (state_files.py) and its snapshots.
+
+A saved state's snapshot is `snapshots/states/NAME.tar.gz`, with its stamp beside it and written last: an archive
+without one was never finished and is made again. A snapshot saved by hand (`studio save NAME`) is
+`snapshots/NAME.tar.gz`. The two never share a path, so neither can replace the other.
+"""
+
 from __future__ import annotations
 
+import hashlib
 import json
-import re
+import os
 import shutil
 import tarfile
 from pathlib import Path
 
+import state_files
 import studio
 import studio_sync
+import studio_ui
 
 SNAPSHOTS = studio.SANDBOX / "snapshots"
+MADE = SNAPSHOTS / "states"
 BROWSER_STATE = studio.SANDBOX / "browser-state.json"
-SEEDED = SNAPSHOTS / "seed.json"  # what made the snapshots, and the backend and Hermes they were made with
-NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,40}")
-# The seed: messages sent in order (each matches a script in scripts/), the snapshot saved after them, and text the
-# page must then show (so a failed step stops the seed where it happened).
-SEED = (
-    ("new-game", (), "What are we making?"),
-    ("first-build", ("Make a cozy workshop where a little robot fixes toys.",), "Build #1"),
-    ("builds", ("Make the robot brighter.", "Add calm background music."), "A brighter robot"),
-)
-SEEDED_NAMES = (*(name for name, *_ in SEED), "benchmark")  # every other snapshot was saved by hand
-# name -> (snapshot, message sent live after loading it or None, text to wait for, what it shows)
-SCENARIOS = {
-    "new-game": ("new-game", None, None, "Build's New Game screen, no games yet"),
-    "first-build": ("first-build", None, None, "one game, built once and ready to play"),
-    "builds": ("builds", None, None, "three builds: an art edit (before/after) and a failed build last"),
-    "working": ("builds", "Give the robot a dash.", "Working", "a turn under way (ends with `studio release`)"),
-    "question": ("builds", "Add a morning bell.", "When should the bell ring?", "a question card waiting"),
-    "benchmark": ("benchmark", None, None, "the Benchmark page with one ended batch of two scripted runs"),
-}
-# The benchmark's seed: its prompt (scripts/benchmark.json answers it) run on both of the scripted model's names.
-BENCHMARK_PROMPT = "Make a tiny game where a paper plane glides across one room."
-BENCHMARK_MODELS = ("Script", "Script 2")
+# What the seed made before states were files, in the folder snapshots saved by hand are in.
+OLD_SEED = ("new-game", "first-build", "builds", "benchmark")
+# The saved state the sandbox holds exactly, for the life of a command: set by a restore or a make, cleared when
+# anything else may have changed it. A chain made in one command restores nothing between its states.
+held: str | None = None
 
 
 def snapshots() -> list[str]:
-    return sorted(path.name.removesuffix(".tar.gz") for path in SNAPSHOTS.glob("*.tar.gz"))
+    """Those saved by hand."""
+    seeded = old_seed()
+    return sorted(path.name.removesuffix(".tar.gz") for path in SNAPSHOTS.glob("*.tar.gz") if path not in seeded)
 
 
 def checked(name: str) -> str:
-    if not NAME.fullmatch(name):
+    if not state_files.NAME.fullmatch(name):
         raise studio.StudioError(f"{name!r} is not a snapshot name: lowercase letters, digits and dashes")
     return name
 
 
+def states() -> dict[str, dict]:
+    """The state files, checked, with what only the sandbox's tools can tell: that each step is a `ui` line, and
+    that the text it sends reaches a script of its own file alone."""
+    try:
+        found = state_files.read()
+    except state_files.StateError as error:
+        raise studio.StudioError(str(error)) from error
+    for name, state in found.items():
+        try:
+            sent = [words.get("text") or "" for _, words in studio_ui.requests(state["steps"])]
+            problem = next(filter(None, (state_files.foreign(found, name, text) for text in sent)), None)
+            if state.get("check") not in (None, *CHECKS):
+                problem = f"no check {state['check']!r}; one of: {', '.join(CHECKS)}"
+            if problem:
+                raise studio.StudioError(problem)
+        except studio.StudioError as error:
+            raise studio.StudioError(f"{state_files.FOLDER / state['file']}: {error}") from error
+    return found
+
+
+def synced() -> dict[str, dict]:
+    """The state files as `dev` has them now. A command syncs the checkout once, here, and every start after that
+    leaves the checkout alone, so what was read is what is played."""
+    studio_sync.sync_checkout()
+    return states()
+
+
+def asked(verb: str, name: str | None) -> dict[str, dict] | None:
+    """What `studio seed|load|scenario` reads before the slot changes hands, under its lock: the state files, and
+    that what is asked for is there. A snapshot saved by hand loads without them (None): they may not even read.
+    Nothing in the slot changes here: the checkout may not hold it yet."""
+    if verb == "load" and checked(name) in snapshots():
+        return None
+    found = synced()
+    if verb == "scenario":
+        named(found, name)
+    if verb == "load":
+        saved(found, name)
+    return found
+
+
+def saved(found: dict[str, dict], name: str) -> None:
+    if name not in found:
+        known = ", ".join([*snapshots(), *(state for state in found if found[state]["saved"])])
+        raise studio.StudioError(f"no snapshot {name!r} (there: {known})")
+    if not found[name]["saved"]:
+        raise studio.StudioError(f"{name} is played, not saved\nFIX: python tools/dev studio scenario {name}")
+
+
+def old_seed() -> list[Path]:
+    """A slot seeded before states were files holds the seed's snapshots where the ones saved by hand are, under one
+    stamp written after them all. An archive of one of its names that is newer than the stamp was saved by hand."""
+    stamped = written(SNAPSHOTS / "seed.json")
+    archives = [SNAPSHOTS / f"{name}.tar.gz" for name in OLD_SEED]
+    return [path for path in archives if 0 < written(path) <= stamped]
+
+
+def written(path: Path) -> int:
+    """When, or 0 for what is not there: `studio status` reads while another command may be moving it."""
+    try:
+        return path.stat().st_mtime_ns
+    except OSError:
+        return 0
+
+
+def retire_old_seed() -> None:
+    """The old seed's snapshots are kept, out of the way: a load of their names is of the states now. Done by a
+    command that holds the slot."""
+    for path in old_seed():
+        (SNAPSHOTS / "before-states").mkdir(exist_ok=True)
+        path.replace(SNAPSHOTS / "before-states" / path.name)
+    (SNAPSHOTS / "seed.json").unlink(missing_ok=True)
+
+
+def named(found: dict[str, dict], name: str) -> dict:
+    if name not in found:
+        raise studio.StudioError(f"no scenario {name!r}; one of: {', '.join(found)}")
+    return found[name]
+
+
+def base(found: dict[str, dict], name: str) -> str:
+    """The saved state a scenario restores: itself, or the one a played state starts from."""
+    return name if named(found, name)["saved"] else found[name]["from"]
+
+
+def stamp(found: dict[str, dict], name: str) -> str:
+    """A saved state is as current as its chain: the tools that replay every state, then each recipe down to its own."""
+    state = found[name]
+    above = stamp(found, state["from"]) if "from" in state else studio_sync.stamp(studio_sync.SEED_INPUTS)
+    return hashlib.sha256(above.encode() + state_files.recipe(found, name)).hexdigest()
+
+
+def recorded(name: str) -> dict:
+    try:
+        return json.loads((MADE / f"{name}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def current(found: dict[str, dict], name: str) -> bool:
+    return (MADE / f"{name}.tar.gz").is_file() and recorded(name).get("code") == stamp(found, name)
+
+
 def save(name: str, desktop: Path) -> None:
-    """The gateway is stopped first, so its database is settled."""
-    checked(name)
+    archive_path = SNAPSHOTS / f"{checked(name)}.tar.gz"
+    retire_old_seed()
+    pack(archive_path, desktop)
+    print(f"saved {name}")
+
+
+def pack(archive_path: Path, desktop: Path, sync: bool = True) -> None:
+    """The gateway is stopped first, so its database is settled. Written beside its name and moved there whole."""
     studio.call("save")
     studio.stop("browser")
     studio.stop("gateway")
     studio.stop_broker()
-    SNAPSHOTS.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(SNAPSHOTS / f"{name}.tar.gz", "w:gz") as archive:
+    archive_path.parent.mkdir(parents=True, exist_ok=True)
+    staged = archive_path.with_name(f".{archive_path.name}.{os.getpid()}")
+    with tarfile.open(staged, "w:gz") as archive:
         for path in studio.HOME.iterdir():
             if path.name not in studio.HEAVY:  # links (toolchain, plugin) are stored as links
                 archive.add(path, arcname=f"hermes/{path.name}")
         if BROWSER_STATE.is_file():
             archive.add(BROWSER_STATE, arcname=BROWSER_STATE.name)
-    studio.up(desktop)
-    print(f"saved {name}")
+    os.replace(staged, archive_path)
+    studio.up(desktop, sync=sync)
 
 
-def seeded() -> dict:
-    try:
-        return json.loads(SEEDED.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-
-
-def current() -> bool:
-    return seeded().get("code") == studio_sync.stamp(studio_sync.SEED_INPUTS)
-
-
-def load(name: str, desktop: Path, sync: bool = True) -> None:
-    archive_path = SNAPSHOTS / f"{checked(name)}.tar.gz"
-    if name in SEEDED_NAMES and snapshots() and not current():
-        print("the snapshots were made by another engine, other seed scripts or other sandbox tools: seeding again")
-        seed(desktop)
-    if not archive_path.is_file():
-        known = ", ".join(snapshots()) or "none yet"
-        raise studio.StudioError(f"no snapshot {name!r} (saved: {known})\nFIX: python tools/dev studio seed")
+def restore(archive_path: Path, desktop: Path, sync: bool = False) -> None:
+    global held
+    held = None
     if "token" not in studio.settings():
         studio.create()  # one a failed creation left: `up` would make it after the restore, over the restored home
     if studio.alive("model"):
         studio.release()  # a held scripted turn (the working scenario) ends instead of waiting forever
     # Unpacked aside first: a damaged snapshot fails here and the current state stays as it is.
-    restore = studio.SANDBOX / ".restore"
-    shutil.rmtree(restore, ignore_errors=True)
+    aside = studio.SANDBOX / ".restore"
+    shutil.rmtree(aside, ignore_errors=True)
     with tarfile.open(archive_path) as archive:
-        archive.extractall(restore, filter="tar")
-    if not (restore / "hermes").is_dir():
+        archive.extractall(aside, filter="tar")
+    if not (aside / "hermes").is_dir():
         raise studio.StudioError(f"{archive_path} holds no Hermes home\nFIX: python tools/dev studio seed")
     studio.stop("browser")
     studio.stop("gateway")
@@ -99,84 +189,118 @@ def load(name: str, desktop: Path, sync: bool = True) -> None:
     for path in studio.HOME.iterdir():
         if path.name not in studio.HEAVY:
             studio.remove(path)
-    for path in (restore / "hermes").iterdir():
+    for path in (aside / "hermes").iterdir():
         path.replace(studio.HOME / path.name)
     BROWSER_STATE.unlink(missing_ok=True)
-    if (restore / BROWSER_STATE.name).is_file():
-        (restore / BROWSER_STATE.name).replace(BROWSER_STATE)
-    shutil.rmtree(restore)
+    if (aside / BROWSER_STATE.name).is_file():
+        (aside / BROWSER_STATE.name).replace(BROWSER_STATE)
+    shutil.rmtree(aside)
     studio.link_checkout()
     try:
         studio.in_hermes("--rebind-studio")
     except studio.StudioError as error:
         raise studio.StudioError(f"{error}\nFIX: python tools/dev studio seed") from error
     studio.up(desktop, sync=sync)
-    if seeded().get("backend") != studio_sync.stamp(studio_sync.BACKEND, desktop):  # after `up` synced the checkout
-        print("the backend or Hermes changed since the snapshots were seeded; they stay as seeded until `studio seed`")
 
 
-def scenario(name: str, desktop: Path, before_turn=None, sync: bool = True) -> None:
-    """A page reload would lose a live turn: ``before_turn`` is where to do one."""
-    if name not in SCENARIOS:
-        raise studio.StudioError(f"no scenario {name!r}; one of: {', '.join(SCENARIOS)}")
-    snapshot, message, wait_for, _ = SCENARIOS[name]
-    load(snapshot, desktop, sync=sync)
-    if before_turn:
-        before_turn()
-    if message:
-        studio.call("say", text=message, wait=False)
-        studio.call("wait", target=wait_for, timeout=120)
+def hold(found: dict[str, dict], name: str, desktop: Path) -> None:
+    """The sandbox holding the saved state ``name`` exactly, made first when it is missing or stale."""
+    global held
+    if held == name:
+        return
+    if not current(found, name):
+        make(found, name, desktop)
+        return
+    restore(MADE / f"{name}.tar.gz", desktop)
+    held = name
+    if recorded(name).get("backend") != studio_sync.stamp(studio_sync.BACKEND, desktop):
+        print(f"the backend or Hermes changed since {name} was made; it stays as made until `studio seed`")
+
+
+def make(found: dict[str, dict], name: str, desktop: Path) -> None:
+    """The one place a state's snapshot is written. The stamp goes first and comes back last: a make that fails
+    leaves nothing a later command would take for the state."""
+    global held
+    state, archive_path, record = found[name], MADE / f"{name}.tar.gz", MADE / f"{name}.json"
+    record.unlink(missing_ok=True)
+    archive_path.unlink(missing_ok=True)
+    code = stamp(found, name)
+    if "from" in state:
+        hold(found, state["from"], desktop)
+    else:
+        studio.clear_state()
+        studio.up(desktop, sync=False)
+    held = None
+    print(f"making {name}", flush=True)
+    play(state)
+    if "check" in state:
+        CHECKS[state["check"]]()
+    pack(archive_path, desktop, sync=False)
+    if stamp(states(), name) != code:
+        raise studio.StudioError(f"what makes {name} changed while it was made\nFIX: run the command again")
+    studio.write_json(record, {"code": code, "backend": studio_sync.stamp(studio_sync.BACKEND, desktop)})
+    held = name
+
+
+def play(state: dict) -> None:
+    try:
+        studio_ui.play(state["steps"])
+    except studio.StudioError as error:
+        raise studio.StudioError(f"{state_files.FOLDER / state['file']}: {error}") from error
+
+
+def ensure(found: dict[str, dict], names: list[str], desktop: Path) -> None:
+    """The saved state under each of ``names`` made when it is missing or stale, and nothing restored."""
+    for name in dict.fromkeys(base(found, name) for name in names):
+        if not current(found, name):
+            make(found, name, desktop)
+
+
+def seed(found: dict[str, dict], desktop: Path) -> None:
+    """Every saved state made again, whatever its stamp says."""
+    saved = [name for name, state in found.items() if state["saved"]]
+    for name in saved:
+        (MADE / f"{name}.json").unlink(missing_ok=True)
+    for name in sorted(saved, key=lambda name: depth(found, name)):  # a state right after the one it starts from
+        hold(found, name, desktop)
+    print(f"seeded: {', '.join(saved)}")
+
+
+def depth(found: dict[str, dict], name: str) -> int:
+    return 1 + depth(found, found[name]["from"]) if "from" in found[name] else 0
+
+
+def load(found: dict[str, dict] | None, name: str, desktop: Path) -> None:
+    """An archive restored and nothing played: one saved by hand under the name (``found`` is None, `asked`), else
+    the saved state of that name."""
+    retire_old_seed()
+    if found is None:
+        restore(SNAPSHOTS / f"{name}.tar.gz", desktop, sync=True)
+    else:
+        hold(found, name, desktop)
+
+
+def scenario(found: dict[str, dict], name: str, desktop: Path, before_steps=None) -> None:
+    """A page reload would lose a live turn: ``before_steps`` is where to do one."""
+    global held
+    state = named(found, name)
+    hold(found, base(found, name), desktop)
+    held = None  # whoever asked for the scenario goes on to use the sandbox
+    if before_steps:
+        before_steps()
+    if not state["saved"]:
+        play(state)
     print(f"scenario {name} ready")
 
 
-def seed_benchmark() -> None:
-    print("running a benchmark batch", flush=True)
-    studio.call("go", page="benchmark")
-    studio.call("wait", target="Add models", timeout=60)  # the page has read its store
-    studio.call("type", text=BENCHMARK_PROMPT, target='textarea[aria-label="Prompt"]')
-    studio.call("click", target="Add models")
-    studio.call("wait", target=studio.ENDPOINT, timeout=60)  # the catalog is read apart from the store
-    studio.call("click", target=f'button:has-text("{studio.ENDPOINT}")')
-    studio.call("wait", target=BENCHMARK_MODELS[-1], timeout=30)
-    for model in BENCHMARK_MODELS:
-        studio.call("click", target=f'span.cs-b-mp-label >> text="{model}"')
-    studio.call("click", target="Done")
-    studio.call("click", target="Run")
-    try:
-        studio.call("wait", target="Running", timeout=30)
-        studio.call("wait", target="Export", timeout=600)  # offered once the batch has ended
-    except studio.StudioError as error:
-        raise studio.StudioError(f"seeding benchmark: the batch did not end ({error})") from error
+def benchmark_built() -> None:
+    """Each run played the script to its build and has no test plan, so it ended incomplete: what the page shows for
+    an ended batch is as true of two runs that built nothing."""
     batch = next((studio.HOME / studio.hermes.PLUGIN / "benchmark" / "batch").iterdir())
     runs = json.loads((batch / "batch.json").read_text(encoding="utf-8"))["runs"]
     built = [any((batch / run["folder"] / "game" / "build").glob("game.gb*")) for run in runs]
     if [run["state"] for run in runs] != ["incomplete", "incomplete"] or not all(built):
-        # Each run played the script to its build: no test plan, so not finished.
-        raise studio.StudioError(f"seeding benchmark: the batch's runs did not both build the scripted game ({runs})")
+        raise studio.StudioError(f"the batch's runs did not both build the scripted game ({runs})")
 
 
-def seed(desktop: Path) -> None:
-    SEEDED.unlink(missing_ok=True)  # first: a seed that fails leaves nothing a load would take for current
-    for name in SEEDED_NAMES:
-        (SNAPSHOTS / f"{name}.tar.gz").unlink(missing_ok=True)
-    studio.clear_state()
-    studio.up(desktop)
-    studio.call("storage", key="setup", value={"onboarded": True})
-    studio.call("reload")
-    for name, messages, shows in SEED:
-        for message in messages:
-            print(f"sending: {message}", flush=True)
-            studio.call("say", text=message, timeout=900)
-        try:
-            studio.call("wait", target=shows, timeout=30)
-        except studio.StudioError as error:
-            raise studio.StudioError(f"seeding {name}: the page does not show {shows!r} ({error})") from error
-        save(name, desktop)
-    seed_benchmark()
-    save("benchmark", desktop)
-    stamps = {
-        "code": studio_sync.stamp(studio_sync.SEED_INPUTS),
-        "backend": studio_sync.stamp(studio_sync.BACKEND, desktop),
-    }
-    SEEDED.write_text(json.dumps(stamps), encoding="utf-8")
-    print(f"seeded: {', '.join(snapshots())}")
+CHECKS = {"benchmark": benchmark_built}

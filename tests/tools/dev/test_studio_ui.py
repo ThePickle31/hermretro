@@ -91,6 +91,23 @@ class UiTest(unittest.TestCase):
         self.assertEqual(self.calls[0][1]["themes"], ["dark", "light"])
         self.assertEqual(self.printed.getvalue().splitlines(), files)
 
+    def test_a_time_limit_is_sent_only_when_one_is_given(self):
+        studio_ui.run(
+            parsed("run", "say Make it brighter. --timeout 900", "wait Export --timeout 600", "idle --timeout 30")
+        )
+        studio_ui.run(parsed("run", "say Make it brighter. --no-wait", "wait Export", "idle"))
+        self.assertEqual(
+            self.calls,
+            [
+                ("say", {"text": "Make it brighter.", "wait": True, "timeout": 900}),
+                ("wait", {"target": "Export", "ms": None, "timeout": 600}),
+                ("idle", {"timeout": 30}),
+                ("say", {"text": "Make it brighter.", "wait": False}),
+                ("wait", {"target": "Export", "ms": None}),
+                ("idle", {}),
+            ],
+        )
+
     def test_a_single_verb_still_makes_one_call(self):
         self.answers = {"url": {"url": "http://127.0.0.1:1/#/hermretro"}}
         studio_ui.run(parsed("url"))

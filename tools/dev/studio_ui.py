@@ -43,11 +43,13 @@ def arguments(ui: argparse.ArgumentParser, verbs: tuple[str, ...]) -> None:
     ui.add_argument("--submit", action="store_true", help="type: press Enter after")
     ui.add_argument("--no-wait", action="store_true", help="say: return once sent, not when the turn ends")
     ui.add_argument("--ms", type=int, help="wait: this many milliseconds")
+    ui.add_argument("--timeout", type=int, help="say, wait, idle: give up after this many seconds")
 
 
 def request(args) -> tuple[str, dict]:
     """The browser call a parsed `ui` command stands for."""
     rest, verb = args.args, args.verb
+    limit = {"timeout": args.timeout} if args.timeout else {}  # left out, the browser's own limit for the verb
     if verb in TAKES and not " ".join(rest).strip():
         raise studio.StudioError(f"{verb} takes {TAKES[verb]}")
     if verb == "shot":
@@ -65,9 +67,11 @@ def request(args) -> tuple[str, dict]:
     if verb == "type":
         return verb, {"text": " ".join(rest), "target": args.into, "submit": args.submit}
     if verb == "say":
-        return verb, {"text": " ".join(rest), "wait": not args.no_wait}
+        return verb, {"text": " ".join(rest), "wait": not args.no_wait, **limit}
     if verb == "wait":
-        return verb, {"target": " ".join(rest) or None, "ms": args.ms}
+        return verb, {"target": " ".join(rest) or None, "ms": args.ms, **limit}
+    if verb == "idle":
+        return verb, limit
     if verb == "eval":
         return verb, {"js": " ".join(rest)}
     if verb == "resize":
@@ -108,15 +112,19 @@ def requests(lines: list[str]) -> list[tuple[str, dict]]:
     return calls
 
 
+def play(lines: list[str], made=lambda result: None) -> None:
+    for line, (verb, words) in zip(lines, requests(lines), strict=True):
+        try:
+            made(studio.call(verb, **words))
+        except studio.StudioError as error:
+            raise studio.StudioError(f"step {line!r}: {error}") from error
+
+
 def run(args) -> int:
     with studio.held():
-        if args.verb != "run":
+        if args.verb == "run":
+            play(args.args, show)
+        else:
             verb, words = request(args)
             show(studio.call(verb, **words))
-            return 0
-        for line, (verb, words) in zip(args.args, requests(args.args), strict=True):
-            try:
-                show(studio.call(verb, **words))
-            except studio.StudioError as error:
-                raise studio.StudioError(f"step {line!r}: {error}") from error
     return 0
