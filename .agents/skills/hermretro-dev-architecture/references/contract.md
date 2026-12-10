@@ -591,7 +591,7 @@ once a deletion is accepted, `{ batch, deleted: true }` once a deleted batch is 
 A game started with Plan first (`build` `start` with `plan: true`) is planned with its user in a session
 (`backend/library/plan_stages.py`): the agent's questions, then seven review stages in order, `brief`, `style`,
 `art`, `title`, `cover`, `level` (the first level, playable) and `levels` (the other levels' layouts). Every Plan
-first game has all seven; Build it has none. The session is `stages = {approved, shown, review, held, closed, finishedAt,
+first game has all seven; Build it has none. The session is `stages = {profile, approved, shown, review, held, closed, finishedAt,
 questions, sheet, cards, picked, tasks}` in `games.json`: on the pending record (`pending[stored].stages`) until
 the conversation creates its project, then on the game (`games[id].stages`, `plan_stages.carry`).
 
@@ -613,8 +613,9 @@ the conversation creates its project, then on the game (`games[id].stages`, `pla
     `{ name, note?, image }`), `levels` none to twelve; `level` is `tuning [{ name, value }]` (up to eight); `art`
     has none. An option's `image` is a PNG of up to 512 KB inside the project or the frames folder the tools save
     to (`<data dir>/frames`), with or without a leading `MEDIA:`; a `cover` option also passes the game card's
-    cover check (`check_cover`). The card keeps a copy of each picture in the frames folder, named by its
-    SHA-256, so a review shows what it showed when it was handed over.
+    cover check (`check_cover`) and is no unchanged copy of a game image (`copied_asset`), and the three of a
+    picked stage are three different pictures. The card keeps a copy of each picture in the project's
+    `.hermretro/plan/`, named by its SHA-256, so a review shows what it showed when it was handed over.
   - `chromatic_plan_progress { tasks: [{ name, state: "done" | "now" | "next" }] }` (one to twelve) →
     `{ ok, tasks }` (their count), replacing `tasks`. `NOT_BUILDING` until every stage is approved.
 - The user's next message clears `held`, `questions` and `shown` (`pre_llm_call`, `plan_stages.answered`): a
@@ -622,11 +623,12 @@ the conversation creates its project, then on the game (`games[id].stages`, `pla
   `build` `{action: "approve", game | stored, stage, review, pick?, rest?}` → `{ok, stages}` (the game object's
   `stages`). `STALE` unless `stage` is both shown and current and `review` is the shown review's number; `NO_PICK`
   when `style`, `title` or `cover` gets no `pick` that is the index of an option (kept in `picked`); `NO_PLAN`,
-  also for a game whose conversation is another profile's. `rest` approves every remaining stage too.
+  also from a profile other than the one that started the session (`stages.profile`, kept through Stop editing
+  and a new conversation). `rest` approves every remaining stage too.
 - The page reads the session with `build` `{action: "plan", game | stored}` → `{ok, plan}`: `plan_cards.detail`,
   the game object's `stages` plus `sheet`, `cards` (each option's `image` as a PNG data URL, or null when the file
-  cannot be read), `picked` (`{stage: index}`) and `tasks`; null without an open session, and for a game whose
-  conversation is another profile's (the `games` RPC gives such a game no `stages` either).
+  cannot be read), `picked` (`{stage: index}`) and `tasks`; null without an open session, and in a profile other than
+  the session's own (the `games` RPC gives such a game no `stages` either).
 - `pre_tool_call` blocks the tools in `plan_stages.WAITS_FOR` in the bound conversation while a stage is left to
   approve: all of them while `held` (the authoring tools, `chromatic_game_info`, and Hermes's `write_file` and
   `patch`); `chromatic_project_create` and `chromatic_project_create_blank` until `brief`

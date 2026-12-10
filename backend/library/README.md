@@ -97,8 +97,8 @@ Read-only paths use `host.try_connect` to reach an already running broker. The t
     Kept across conversation changes. An older entry can still carry the mode in its session. For an older
     conversation without a saved mode, Studio looks for planning files written after it was bound and checks
     for activity that predates it.
-  - `stages`: a Plan first game's planning session, `{approved, shown, held, closed, finishedAt, questions,
-    sheet, cards, picked, tasks}` (`plan_stages.py`; the contract's "Planning session"), carried over from
+  - `stages`: a Plan first game's planning session, `{profile, approved, shown, review, held, closed, finishedAt,
+    questions, sheet, cards, picked, tasks}` (`plan_stages.py`; the contract's "Planning session"), carried over from
     the pending record. Absent for a game started without one.
   - `session`: the game's Build conversation, `{storedId, profile, createdAt, aliases, plan?, edit?}` (`aliases`:
     up to 16 later session ids of it, since compression rotates them, `plan`: true when it began with Plan first,

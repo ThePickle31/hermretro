@@ -7,7 +7,8 @@ import threading
 from pathlib import Path
 
 from . import plan_stages
-from .game_cover import check_cover
+from .game_card import RECORD_DIR
+from .game_cover import check_cover, copied_asset
 from .plan_stages import StageError
 
 MAX_IMAGE_BYTES = 512 * 1024
@@ -29,6 +30,8 @@ def _options(stage: str, value, root: Path | None, frames: Path) -> list[dict]:
     if not isinstance(value, list) or not least <= len(value) <= most:
         count = f"{least}" if least == most else f"{least} to {most}"
         raise StageError("INVALID", f"The {stage} review takes {count} options.")
+    if value and root is None:
+        raise StageError("INVALID", "Pictures are reviewed once the project exists.")
     listed = []
     for item in value:
         item = item if isinstance(item, dict) else {}
@@ -37,10 +40,21 @@ def _options(stage: str, value, root: Path | None, frames: Path) -> list[dict]:
             raise StageError("INVALID", "Each option needs a name of up to 40 characters.")
         note = plan_stages.text(item.get("note"), 120)
         source = _source(item.get("image"), root, frames)
-        if stage == "cover" and not (checked := check_cover(source))["ok"]:
-            raise StageError("INVALID", checked["problem"])
-        listed.append({"name": name, "note": note or "", "image": _kept(source, frames)})
+        if stage == "cover":
+            _cover(root, source)
+        listed.append({"name": name, "note": note or "", "image": _kept(source, root)})
+    if stage in plan_stages.PICKED and len({option["image"] for option in listed}) < len(listed):
+        raise StageError("INVALID", f"Each {stage} option needs its own picture: two of these are the same.")
     return listed
+
+
+def _cover(root: Path, source: Path) -> None:
+    checked = check_cover(source)
+    if not checked["ok"]:
+        raise StageError("INVALID", checked["problem"])
+    copied = copied_asset(root, source)
+    if copied:
+        raise StageError("INVALID", f"{source.name} is an unchanged copy of {copied}. Draw cover art for it.")
 
 
 def _source(value, root: Path | None, frames: Path) -> Path:
@@ -56,14 +70,16 @@ def _source(value, root: Path | None, frames: Path) -> Path:
     return path
 
 
-def _kept(source: Path, frames: Path) -> str:
+def _kept(source: Path, root: Path) -> str:
     data = _read(source)
     if data is None:
         raise StageError("INVALID", f"{source} is not a PNG file of up to {MAX_IMAGE_BYTES // 1024} KB.")
-    digest = hashlib.sha256(data).hexdigest()
-    path = frames / digest[:2] / f"{digest}.png"
+    folder = root / RECORD_DIR / "plan"
+    if not folder.resolve().is_relative_to(root.resolve()):
+        raise StageError("INVALID", "This project's record folder is not inside it.")
+    path = folder / f"{hashlib.sha256(data).hexdigest()}.png"
     if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
         temporary = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
         temporary.write_bytes(data)
         temporary.replace(path)

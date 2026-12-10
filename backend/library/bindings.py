@@ -119,7 +119,7 @@ def build_start(registry, stored: str, profile: str | None, name: str | None, pl
             "plan": plan is True,
         }
         if plan is True:
-            plan_stages.begin(record)
+            plan_stages.begin(record, profile)
         data["pending"][stored] = record
         # Keep the newest few: an abandoned New Game should not linger forever.
         records = [
@@ -282,8 +282,7 @@ def bound_in(profile: str | None, ids):
 def game_in(profile: str | None, identifier: str):
     def find(data: dict):
         entry = data["games"].get(identifier)
-        session = entry.get("session") if isinstance(entry, dict) else None
-        return entry if isinstance(session, dict) and session.get("profile") in (None, profile) else None
+        return entry if plan_stages.owned(entry, profile) else None
 
     return find
 

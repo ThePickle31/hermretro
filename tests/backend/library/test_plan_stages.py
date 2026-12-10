@@ -1,4 +1,5 @@
 import json
+import shutil
 import unittest
 from unittest import mock
 
@@ -80,7 +81,7 @@ class PlanSession(unittest.TestCase):
         self.create_project()
 
     def options(self, *names):
-        return [{"name": name, "image": self.picture(f"{name}.png")} for name in names]
+        return [{"name": name, "image": self.picture(f"{name}.png", PNG + name.encode())} for name in names]
 
     def test_a_plan_first_game_starts_with_every_stage_and_no_project(self):
         self.assertEqual(self.plan()["all"], list(plan_stages.STAGES))
@@ -152,11 +153,17 @@ class PlanSession(unittest.TestCase):
 
     def test_a_picture_saved_from_a_tool_result_is_an_option(self):
         self.to_style()
-        frame = hermes_host._data_dir() / "frames" / "ab" / "abcd.png"
-        frame.parent.mkdir(parents=True)
-        frame.write_bytes(PNG)
-        options = [{"name": name, "image": f"MEDIA:{frame}"} for name in ("Neon", "Sodium", "Dusk")]
+        frames = hermes_host._data_dir() / "frames" / "ab"
+        frames.mkdir(parents=True)
+        options = []
+        for name in ("Neon", "Sodium", "Dusk"):
+            (frames / f"{name}.png").write_bytes(PNG + name.encode())
+            options.append({"name": name, "image": f"MEDIA:{frames / name}.png"})
+        same = [{**option, "image": options[0]["image"]} for option in options]
+        self.assertEqual(self.review("style", options=same)["code"], "INVALID")
         self.assertTrue(self.review("style", options=options)["ok"])
+        shutil.rmtree(frames)
+        self.assertTrue(self.plan()["cards"]["style"]["options"][0]["image"])
         self.assertTrue(self.approve("style", pick=2)["ok"])
         self.assertEqual(self.plan()["picked"], {"style": 2})
 
@@ -165,6 +172,7 @@ class PlanSession(unittest.TestCase):
         self.review("style", options=self.options("Neon", "Sodium", "Dusk"))
         before = self.plan()["cards"]["style"]["options"][0]["image"]
         self.picture("Neon.png", PNG + b"changed")
+        self.assertTrue(before)
         self.assertEqual(self.plan()["cards"]["style"]["options"][0]["image"], before)
 
     def test_a_cover_the_library_would_refuse_is_not_reviewed(self):
@@ -228,7 +236,12 @@ class PlanSession(unittest.TestCase):
             self.assertIsNone(self.build({"action": "plan", "game": self.game})["plan"])
             stolen = self.build({"action": "approve", "game": self.game, "stage": "style", "review": review, "pick": 0})
             self.assertEqual(stolen["code"], "NO_PLAN")
-        self.assertEqual(self.plan()["approved"], ["brief"])
+            self.registry.unbind(self.game, CHAT, PROFILE)
+            self.registry.bind(self.game, "st-other", "/profiles/other")
+            self.assertIsNone(self.build({"action": "plan", "game": self.game})["plan"])
+            shelf = library_rpcs.rpc_games(mock.Mock())({})
+            self.assertIsNone(next(game for game in shelf["games"] if game["id"] == self.game)["stages"])
+        self.assertEqual(self.registry.get(self.game)["stages"]["approved"], ["brief"])
 
     def test_a_brief_names_its_controls(self):
         bare = {key: value for key, value in BRIEF.items() if key != "controls"}

@@ -58,8 +58,13 @@ class StageError(Exception):
         self.code = code
 
 
-def begin(record: dict) -> None:
-    record["stages"] = {"approved": []}
+def begin(record: dict, profile: str | None) -> None:
+    record["stages"] = {"approved": [], "profile": profile}
+
+
+def owned(bound, profile: str | None) -> bool:
+    plan = state(bound)
+    return plan is not None and plan["profile"] in (None, profile)
 
 
 def carry(entry: dict, record: dict) -> None:
@@ -73,6 +78,7 @@ def state(bound) -> dict | None:
         return None
     finished = record.get("finishedAt")
     return {
+        "profile": record.get("profile") if isinstance(record.get("profile"), str) else None,
         "approved": [stage for stage in STAGES if stage in record["approved"]],
         "shown": record.get("shown") if record.get("shown") in STAGES else None,
         "review": record.get("review") if isinstance(record.get("review"), int) else 0,

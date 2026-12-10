@@ -133,6 +133,8 @@ def _route_games(
         item.pop("profile", None)
         item["exists"] = None if existing is None else item["storedId"] in existing
     for game, chat in zip(listed, links, strict=True):
+        if not plan_stages.owned(entries.get(game["id"]), here):
+            game["stages"] = None
         if game.get("source") is False:
             game["chat"] = game["session"] = None
             continue
@@ -140,8 +142,6 @@ def _route_games(
         if session:
             owner = session.pop("profile")
             session["thisProfile"] = owner in (None, here)
-            if not session["thisProfile"]:
-                game["stages"] = None
             session["profileName"] = _profile_name(owner) if owner else None
             session["exists"] = (
                 None if existing is None or not session["thisProfile"] else session["storedId"] in existing
@@ -510,7 +510,7 @@ def rpc_build(ctx):
       {action: "cancel", stored}                  forget a New Game conversation that made nothing
       {action: "unbind", game, stored}            stop editing: the game lets go of its conversation
       {action: "plan", game | stored}             a Plan first game's planning session, with its cards
-      {action: "approve", game | stored, stage, pick?, rest?}   the user approves the review stage shown to them"""
+      {action: "approve", game | stored, stage, review, pick?, rest?}   the user approves the review shown to them"""
 
     def build(params, **_kwargs):
         params = params if isinstance(params, dict) else {}
