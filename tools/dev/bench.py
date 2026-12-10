@@ -14,7 +14,8 @@ import sys
 import threading
 import time
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
@@ -56,6 +57,22 @@ SESSION_LINE = re.compile(r"^session_id: (\S+)\s*$", re.MULTILINE)
 LOG_TIME = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),\d+ ", re.MULTILINE)
 # Set, `hermes chat` talks to the gateway it names instead of this machine's (Hermes's hermes_cli/gateway_client.py).
 REMOTE_GATEWAY = "HERMES_TUI_GATEWAY_URL"
+
+
+# In the Hermes root: this process's id while a run goes (backend/hermes/image_generation.py RUN_MARKER).
+RUN_MARKER = Path("hermretro") / "bench-run.pid"
+
+
+@contextmanager
+def no_pictures(root: Path) -> Iterator[None]:
+    """While a run goes the studio generates no pictures, whose cost would differ from one run to the next."""
+    marker = root / RUN_MARKER
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text(str(os.getpid()), encoding="ascii")
+    try:
+        yield
+    finally:
+        marker.unlink(missing_ok=True)
 
 
 def games(names: list[str]) -> list[Path]:

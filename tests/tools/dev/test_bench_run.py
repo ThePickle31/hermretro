@@ -123,6 +123,23 @@ class CurrentGatewayTest(unittest.TestCase):
         run.assert_not_called()
         return stale, reload, error.getvalue()
 
+    def test_the_run_goes_with_its_marker_in_place_and_ends_without_it(self):
+        marker = self.root / bench.RUN_MARKER
+        seen = []
+        with (
+            mock.patch.object(cli.shutil, "which", return_value="/bin/tool"),
+            mock.patch.object(cli.hermes, "hermes_root", return_value=self.root),
+            mock.patch.object(cli, "TOP", self.checkout),
+            mock.patch.object(cli.bench.hermes, "stale_plugin", return_value=None),
+            mock.patch.object(cli.bench, "no_other_copy_games"),
+            mock.patch.object(cli.bench, "run", side_effect=lambda *_: seen.append(marker.read_text()) or self.root),
+            mock.patch.object(cli.bench, "reports", return_value={}),
+            mock.patch.object(cli.bench, "table", return_value=""),
+            redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(cli.main(["bench", "run"]), 0)
+        self.assertEqual((seen, marker.exists()), ([str(os.getpid())], False))
+
     def test_run_starts_no_game_on_a_gateway_it_cannot_bring_current(self):
         stale, reload, error = self.cli()
         reload.assert_called_once_with(self.root, ["hermretro"])  # every profile that loads hermretro
@@ -191,6 +208,18 @@ class RunTest(unittest.TestCase):
         self.assertEqual(Path(log[1]).resolve(), (self.folder / "home" / "workspace").resolve())
         self.assertEqual(record["cwd"], str(self.folder / "home" / "workspace"))
         self.assertIn("boom", (folder / "2-fails.log").read_text(encoding="utf-8"))
+
+    def test_a_run_leaves_its_process_id_where_the_studio_looks_and_takes_it_away(self):
+        from backend.hermes import image_generation
+        from backend.system import paths
+
+        root = self.folder / "root"
+        with mock.patch.dict(os.environ, {"HERMRETRO_HOME": str(root / "hermretro")}):
+            self.assertEqual(root / bench.RUN_MARKER, paths.hermretro_home() / image_generation.RUN_MARKER)
+        with self.assertRaises(KeyboardInterrupt), bench.no_pictures(root):
+            self.assertEqual((root / bench.RUN_MARKER).read_text(encoding="ascii"), str(os.getpid()))
+            raise KeyboardInterrupt
+        self.assertFalse((root / bench.RUN_MARKER).exists())
 
     def test_the_chats_start_in_the_profiles_working_folder(self):
         home, checkout, games = self.folder / "home", self.folder / "checkout", self.folder / "games"

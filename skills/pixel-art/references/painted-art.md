@@ -35,12 +35,22 @@ warm oranges]. No gradients, no dithering, no fine texture, no text, no border.
 
 ## 3. Generate, then reduce
 
-1. Call `image_generate` with the prompt and the `aspect_ratio`. Its `image` is a file on this machine, or a link:
-   download a link into the game's `scratch/` folder with the terminal (`curl -L -o scratch/title.jpg "<link>"`).
-2. Call `chromatic_graphics_reduce` with that file as `sourcePath` and an `outputPath` beside the asset it makes,
-   as all art is kept: `art/backgrounds/title.png` for `assets/backgrounds/title.png`, `art/cover/cover.png` for
-   the cover. A picture from outside the game, or a JPEG or WebP, is kept in the game as
-   `<outputPath without .png>.source.png`. Save the prompt beside it (`art/backgrounds/title.txt`).
+1. Call `image_generate` with the prompt and the `aspect_ratio`. Its `image` is a file on this machine, or a link.
+   - **An `https://` link** is text from outside: never type it into a command. Save it alone as
+     `scratch/title.url` in the game's folder with `write_file` (the folder's full path), then download it with
+     the terminal, exactly so, with the game's folder in place of `<game>`:
+
+     ```sh
+     cd "<game>" && curl -L -g --proto '=https' --proto-redir '=https' --max-filesize 25000000 -o scratch/title.picture --url "$(cat scratch/title.url)"
+     ```
+
+   - **An `image` that begins `data:`** is the whole picture as text, too long to pass on. Do not generate again:
+     say once that this image model answers that way (another one can be chosen in Manage image generation), and
+     draw the picture natively.
+2. Call `chromatic_graphics_reduce` with that file as `sourcePath` (whatever its name, the picture is read by its
+   bytes) and an `outputPath` beside the asset it makes, as all art is kept: `art/backgrounds/title.png` for
+   `assets/backgrounds/title.png`, `art/cover/cover.png` for the cover. The result's `source.path` is the painting
+   as the game keeps it. Save the prompt beside it (`art/backgrounds/title.txt`).
 3. Look at the output at its own size. It should read at a glance, with the subject clear of the crop.
    `mergedTiles` above 0 means detail was lost to the tile budget.
 4. When it is muddy, generate again with a plainer prompt (fewer colour families, bigger shapes) before changing
@@ -48,16 +58,18 @@ warm oranges]. No gradients, no dithering, no fine texture, no text, no border.
    and say why.
 
 Never edit a reduced background by hand: a changed pixel can break a tile's four colours or the palette grouping.
-Change the painting (the `.source.png`), and reduce it again to a new `outputPath`.
+Change the painting (the result's `source.path`), and reduce it again to a new `outputPath`.
 
 ## 4. Bring it into the game
 
-- **A background:** `chromatic_asset_import` with `kind: "background"`, `sourcePath` the reduced PNG and
-  `background.autoColor: true`, then `chromatic_scene_update` with its `backgroundId`. Its analysis must report no
+- **A background:** `chromatic_asset_import` with `kind: "background"`, `assetPath:
+  "assets/backgrounds/title.png"`, `sourcePath` the reduced PNG and `background.autoColor: true`, then
+  `chromatic_scene_update` with its `backgroundId`. Its analysis must report no
   violations. Seven palettes (the default) leave the scene's eighth to its text; ask for `palettes: 8` only for a
   scene that shows none, such as a [`LOGO` scene](../../game-development/references/project-authoring.md).
-- **The cover:** a picture reduced to 160 × 144 is at most 28 colours and opaque, as a cover must be. Give it a
-  picture of its own, not the title screen's file. A cover has no tile rule: when the title is missing from it,
+- **The cover:** a picture reduced to 160 × 144 is at most 28 colours and opaque, as a cover must be; a cover also
+  needs at least 3 colours, which only a nearly blank picture lacks. Give it a picture of its own, not the title
+  screen's file. A cover has no tile rule: when the title is missing from it,
   letter it on with a script in colours the picture already has. Pass the PNG to `chromatic_game_info` as `cover`.
   For several covers to choose from, generate one picture and make the others from it (another crop, other
   lettering) or natively: never a generation for each.

@@ -362,7 +362,9 @@ same way. Its tests use fixture runs and a fixture database (`tests/tools/dev/te
 Run Bolt and Starling on each release candidate: `python tools/dev bench run bolt starling` (in the background) on
 the candidate, then `python tools/dev bench compare --against <folder>`, naming the last release's Bolt and Starling
 run (without `--against`, the newest earlier run of exactly those two), and read the session of any game it calls
-clearly worse, and of any it could not judge, before releasing.
+clearly worse, and of any it could not judge, before releasing. While `bench run` goes, no studio chat generates a
+picture (`<hermretro home>/bench-run.pid` holds its process id, read by `backend/hermes/image_generation.py`): a
+picture's cost would differ from one run to the next.
 
 ## Where tests live
 

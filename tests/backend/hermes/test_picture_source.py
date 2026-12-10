@@ -51,6 +51,12 @@ class APictureForTheEngine(Game):
             self.assertEqual(self.call(sourcePath=source), "sent")
             self.assertEqual(self.sent.pop(), {**CALL, "sourcePath": source})
 
+    def test_a_png_in_the_game_under_another_name_goes_as_its_bytes(self):
+        (self.game / "scratch").mkdir()
+        (self.game / "scratch/title.picture").write_bytes(PICTURE)
+        self.assertEqual(self.call(sourcePath="scratch/title.picture"), "sent")
+        self.assertEqual(self.sent_png(), (PICTURE, REST))
+
     def test_a_chat_with_no_game_is_left_for_the_engine_to_refuse(self):
         with mock.patch.object(hermes_host, "_chat_project", lambda *_ids: None):
             self.assertEqual(self.call(sourcePath="/nowhere/painting.png"), "sent")

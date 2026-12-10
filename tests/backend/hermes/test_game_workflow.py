@@ -215,7 +215,7 @@ class CardRulesUpFront(unittest.TestCase):
             "not interlaced",
             f"{game_card.MAX_COVER_BYTES // 1024} KB",
             "unchanged copy of an image under assets/",
-            "never Image",
+            "painted and reduced",
         ):
             self.assertIn(needed, rules)
         self.assertIn("placeholder words", library_tools.GAME_INFO_TOOL["description"])
