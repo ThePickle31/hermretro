@@ -65,6 +65,13 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.deepEqual(scenario.storage.buildModel, { model: 'claude-opus-5-5', provider: 'anthropic', effort: 'minimal' })
   })
 
+  await press('ArrowLeft')
+  check('Default stays in the cycle, and choosing it clears the saved effort', () => {
+    assert.ok(rows().includes('Effort: Default'))
+    assert.deepEqual(scenario.storage.buildModel, { model: 'claude-opus-5-5', provider: 'anthropic' })
+  })
+  await press('ArrowRight')
+
   await press('ArrowUp')
   await press('Enter')
   check('Enter on Model opens its own screen with every signed-in model and the current one marked', () => {

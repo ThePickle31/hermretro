@@ -28,8 +28,25 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, check, ans
     await settle()
   }
 
+  await act(async () => { doc.querySelector('.cs-b-new .cs-b-mp-chip').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  check('New Game\'s Effort waits for the models', () => {
+    const levels = [...doc.querySelectorAll('.cs-b-mp-levels button')]
+    assert.ok(levels.length > 0)
+    assert.ok(levels.every(level => level.disabled))
+  })
+  await act(async () => { doc.querySelector('.cs-b-new .cs-b-mp-chip').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+
   await act(async () => { doc.querySelector('.cs-opt-gear').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   await press('ArrowDown')
+  await press('ArrowDown')
+  await press('ArrowRight')
+  check('the Effort row waits for the models too, and saves nothing meanwhile', () => {
+    const row = [...doc.querySelectorAll('.cs-opt-row')].find(item => item.querySelector('b').textContent === 'Effort')
+    assert.equal(row.querySelector('span').textContent, '')
+    assert.equal(row.querySelectorAll('button').length, 0)
+    assert.deepEqual(scenario.storage.buildModel, { model: 'gpt-5-mini', provider: 'openai-codex' })
+  })
+  await press('ArrowUp')
   await press('Enter')
   check('the Model screen opens empty while the models load, and the arrows leave its cursor alone', () => {
     assert.equal(doc.querySelector('.cs-opt h2').textContent, 'Options › Model')

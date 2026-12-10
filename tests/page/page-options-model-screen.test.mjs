@@ -99,7 +99,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, check, ans
     assert.equal(row.getPropertyValue('white-space'), 'nowrap')
     assert.equal(dom.window.getComputedStyle(doc.querySelector('.cs-opt-row b')).getPropertyValue('text-overflow'), 'ellipsis')
   })
-  check('a model row keeps at least half its width for the model, however long the provider\'s name', () => {
+  check('model rows declare their model column as minmax(50%, 1fr)', () => {
     const columns = dom.window.getComputedStyle(doc.querySelector('.cs-opt-row.pick')).getPropertyValue('grid-template-columns')
     assert.match(columns, /minmax\(50%, 1fr\)/)
   })

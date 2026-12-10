@@ -14,7 +14,7 @@ import { AGENT } from '#app/ids.js'
 import { effortLabel, modelName, providerMark, providerMarks } from './model-names.js'
 import { ProviderMark } from './provider-logo.js'
 import { useModelOptions } from './model-options.js'
-import { sessionProvider, signedInProviders } from './model-default.js'
+import { effortReady, sessionProvider, signedInProviders } from './model-default.js'
 import { connectProvider, ModelList, ProviderRail, STARRED, starKey, useModelRows } from './model-list.js'
 import { EffortColumn, SpeedBar } from './model-settings.js'
 
@@ -80,7 +80,7 @@ export function useModelStars(ctx) {
 /** `pending` is a change not yet confirmed by Hermes (held for the turn's end, or on its way): the panel shows it, so
  *  every next choice (Fast, an arrow key) is judged against the model and effort it will run on. `waiting` says it is
  *  held until the turn ends. */
-function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = null, options, onPick, onEffort, onFast, onConfirm, onCancelConfirm, disabled = false, up = true, draft = false }) {
+function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = null, options, onPick, onEffort, onFast, onConfirm, onCancelConfirm, disabled = false, effortLocked = false, up = true, draft = false }) {
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState(null)
   const [query, setQuery] = useState('')
@@ -283,7 +283,7 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
                     stars,
                     withProvider: !needle && activeTab === STARRED
                   }),
-                  jsx(EffortColumn, { caps, disabled, narrow, onEffort, shown })
+                  jsx(EffortColumn, { caps, disabled: disabled || effortLocked, narrow, onEffort, shown })
                 ]
               }),
               jsx(SpeedBar, { disabled: disabled || Boolean(confirm), fast: shown.fast, held: waiting, narrow, onFast: on => onFast(on, { model: shown.model, provider: shown.provider }), onManage: connectProvider(close), speed })
@@ -321,6 +321,7 @@ export function DraftModelPicker({ ctx, pick, onPick, options, up = true, disabl
     ctx,
     draft: true,
     disabled,
+    effortLocked: !effortReady(pick, options),
     up,
     onEffort: effort => onPick({ ...pick, effort }),
     onFast: fast => onPick({ ...pick, fast }),

@@ -6,10 +6,10 @@ import { usePluginSetting } from './plugin-setting.js'
 const START = [{ id: false, label: 'Build it' }, { id: true, label: 'Plan first' }]
 const MODEL_SCREEN = { title: 'Model', useOptions: useModelScreen }
 
-function efforts(caps, effort) {
+function efforts(caps) {
   const levels = fixedEffort(caps) ? [] : effortLevels(caps).map(([id, label]) => ({ id, label }))
 
-  return levels.some(level => level.id === effort) ? levels : [{ id: effort, label: effortLabel(effort) }, ...levels]
+  return [{ id: '', label: effortLabel('') }, ...levels]
 }
 
 export function useGameOptions({ ctx, studio }) {
@@ -22,7 +22,9 @@ export function useGameOptions({ ctx, studio }) {
     rows: [
       pickRow({ id: 'start', label: 'Start with', choices: START, current: plan, choose: setPlan }),
       { id: 'model', label: 'Model', value: model.pick.model ? modelTitle(model.pick.model) : '', screen: MODEL_SCREEN },
-      pickRow({ id: 'effort', label: 'Effort', choices: efforts(model.caps, effort), current: effort, choose: next => model.change({ effort: next }) }),
+      model.effortOpen
+        ? pickRow({ id: 'effort', label: 'Effort', choices: efforts(model.caps), current: effort, choose: next => model.change({ effort: next }) })
+        : { id: 'effort', label: 'Effort', value: '' },
       model.fastOffered ? pickRow({ id: 'fast', label: 'Fast', choices: ON_OFF, current: model.pick.fast === true, choose: fast => model.change({ fast }) }) : null,
       { ...playable, gap: true }
     ].filter(Boolean)

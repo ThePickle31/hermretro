@@ -48,6 +48,8 @@ export const sessionProvider = (providers, provider) =>
 
 const modelCaps = (providers, provider, model) => sessionProvider(providers, provider)?.capabilities?.[model] ?? null
 
+export const effortReady = (pick, options) => Boolean(pick.model && pick.provider) && !options.isPending
+
 export function useDraftPick(ctx, needed) {
   const { unsaved } = useValue(PICKED)
   const options = useModelOptions(null, needed)
@@ -55,9 +57,16 @@ export function useDraftPick(ctx, needed) {
   const route = [pick, options.data].find(value => value?.model && value?.provider && value.provider !== 'auto')
   const providers = signedInProviders(options.data)
   const caps = modelCaps(providers, route?.provider, route?.model)
-  const update = next => save(ctx, withEffort(next, modelCaps(providers, next.provider, next.model)))
+  const shown = withEffort({ ...pick, model: route?.model, provider: route?.provider }, caps)
+  const update = next => {
+    if ((next.effort ?? '') !== (shown.effort ?? '') && !effortReady(next, options)) {
+      return
+    }
 
-  return [withEffort({ ...pick, model: route?.model, provider: route?.provider }, caps), update, options]
+    save(ctx, withEffort(next, modelCaps(providers, next.provider, next.model)))
+  }
+
+  return [shown, update, options]
 }
 
 export function useNewChatModel(ctx) {
@@ -72,6 +81,7 @@ export function useNewChatModel(ctx) {
     slug,
     caps,
     fastOffered: hasFastMode(slug, caps),
+    effortOpen: effortReady(pick, options),
     change: partial => update({ ...pick, ...partial }),
     chooseModel: (provider, model) => update({ ...pick, ...modelChoice(pick.fast, { model, provider: provider.slug, caps: provider.capabilities?.[model] ?? null }) })
   }
