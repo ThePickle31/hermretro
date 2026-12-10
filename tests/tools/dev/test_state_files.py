@@ -29,7 +29,22 @@ class StateFilesTest(unittest.TestCase):
 
     def test_the_committed_states_read_and_each_message_they_send_has_a_script_of_their_own(self):
         states = state_files.read()
-        self.assertEqual(set(states) >= {"new-game", "first-build", "builds", "working", "question", "benchmark"}, True)
+        self.assertEqual(
+            set(states),
+            {
+                "new-game",
+                "first-build",
+                "builds",
+                "working",
+                "question",
+                "benchmark",
+                "games",
+                "emulator",
+                "first-run",
+                "library-error",
+                "turn-error",
+            },
+        )
         for name, state in states.items():
             for step in state["steps"]:
                 if step.startswith(("say ", "type ")):
@@ -40,7 +55,16 @@ class StateFilesTest(unittest.TestCase):
         self.state("next", **{"from": "base"})
         self.assertEqual(
             state_files.read(self.folder)["next"],
-            {"shows": "next", "from": "base", "saved": False, "steps": [], "scripts": [], "file": "next.json"},
+            {
+                "shows": "next",
+                "from": "base",
+                "saved": False,
+                "steps": [],
+                "remove": [],
+                "write": {},
+                "scripts": [],
+                "file": "next.json",
+            },
         )
 
     def test_a_file_that_is_wrong_names_itself(self):
@@ -54,6 +78,20 @@ class StateFilesTest(unittest.TestCase):
             ('{"shows": "x", "saved": true, "scripts": [{"match": "hi"}]}', "no `steps`"),
             ('{"shows": "x"}', "starts `from`"),
             ('{"shows": "x", "from": "nothing"}', "not a saved state"),
+            ('{"shows": "x", "saved": true, "remove": ["profiles"]}', "the state it starts `from`"),
+            ('{"shows": "x", "from": "base", "remove": "profiles"}', "`remove`"),
+            ('{"shows": "x", "from": "base", "remove": ["../outside"]}', "'../outside' is not a path inside"),
+            ('{"shows": "x", "from": "base", "remove": [""]}', "'' is not a path inside"),
+            ('{"shows": "x", "from": "base", "remove": [7]}', "7 is not a path inside"),
+            ('{"shows": "x", "from": "base", "write": {"/etc/hosts": ""}}', "'/etc/hosts' is not a path inside"),
+            ('{"shows": "x", "from": "base", "write": {"a/../../b": ""}}', "'a/../../b' is not a path inside"),
+            ('{"shows": "x", "from": "base", "write": {"./games.json": ""}}', "'./games.json' is not a path inside"),
+            ('{"shows": "x", "from": "base", "remove": ["profiles//hermretro"]}', "is not a path inside"),
+            ('{"shows": "x", "from": "base", "remove": ["profiles/"]}', "'profiles/' is not a path inside"),
+            ('{"shows": "x", "saved": true, "scripts": [{"match": "hi", "steps": [{"status": "402"}]}]}', "`status`"),
+            ('{"shows": "x", "saved": true, "scripts": [{"match": "hi", "steps": [{"status": 200}]}]}', "`status`"),
+            ('{"shows": "x", "saved": true, "scripts": [{"match": "hi", "steps": [{"status": 402.0}]}]}', "`status`"),
+            ('{"shows": "x", "from": "base", "write": {"games.json": {}}}', "the text to write there"),
         ):
             with self.subTest(wrong=wrong):
                 (self.folder / "next.json").write_text(wrong, encoding="utf-8")
@@ -119,6 +157,8 @@ class StateFilesTest(unittest.TestCase):
             {"steps": ["wait Readier"], "scripts": [script]},
             {"steps": ["wait Ready"], "scripts": [{**script, "steps": []}]},
             {"steps": ["wait Ready"], "scripts": [script], "check": "benchmark"},
+            {"steps": ["wait Ready"], "scripts": [script], "remove": ["profiles/hermretro"]},
+            {"steps": ["wait Ready"], "scripts": [script], "write": {"library/games.json": "{"}},
         ):
             with self.subTest(changed=changed):
                 self.assertNotEqual(self.recipe(**changed), made)

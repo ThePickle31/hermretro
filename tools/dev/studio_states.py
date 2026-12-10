@@ -169,20 +169,24 @@ def pack(archive_path: Path, desktop: Path, sync: bool = True) -> None:
     studio.up(desktop, sync=sync)
 
 
-def restore(archive_path: Path, desktop: Path, sync: bool = False) -> None:
+def restore(archive_path: Path, desktop: Path, sync: bool = False, state: dict | None = None) -> None:
+    """``state`` is one that starts from this archive: its `remove` and `write` are done before Hermes runs."""
     global held
-    held = None
     if "token" not in studio.settings():
         studio.create()  # one a failed creation left: `up` would make it after the restore, over the restored home
-    if studio.alive("model"):
-        studio.release()  # a held scripted turn (the working scenario) ends instead of waiting forever
-    # Unpacked aside first: a damaged snapshot fails here and the current state stays as it is.
+    # Unpacked aside first: a damaged snapshot, or a state's change that does not fit it, fails here and the sandbox
+    # stays as it is, a turn it holds open too.
     aside = studio.SANDBOX / ".restore"
     shutil.rmtree(aside, ignore_errors=True)
     with tarfile.open(archive_path) as archive:
         archive.extractall(aside, filter="tar")
-    if not (aside / "hermes").is_dir():
+    if (aside / "hermes").is_symlink() or not (aside / "hermes").is_dir():
         raise studio.StudioError(f"{archive_path} holds no Hermes home\nFIX: python tools/dev studio seed")
+    if state:
+        rewrite(aside / "hermes", state)
+    held = None
+    if studio.alive("model"):
+        studio.release()  # a held scripted turn (the working scenario) ends instead of waiting forever
     studio.stop("browser")
     studio.stop("gateway")
     studio.stop_broker()
@@ -203,6 +207,43 @@ def restore(archive_path: Path, desktop: Path, sync: bool = False) -> None:
     studio.up(desktop, sync=sync)
 
 
+def rewrite(home: Path, state: dict) -> None:
+    try:
+        for path in state["remove"]:
+            studio.remove(placed(home, path))
+        for path, text in sorted(state["write"].items()):  # the order the stamp reads them in
+            target = placed(home, path)
+            if target.is_symlink() or not target.is_file():
+                raise studio.StudioError(f"{path}: a link or a folder, not a file to write over")
+            target.write_text(text, encoding="utf-8")
+    except studio.StudioError as error:
+        raise studio.StudioError(f"{state_files.FOLDER / state['file']}: {error}") from error
+
+
+def placed(home: Path, path: str) -> Path:
+    """What a state's `remove` or `write` names in a home unpacked aside: something that is there. A snapshot stores
+    the plugin and the toolchain as links out of the sandbox, and nothing is reached through a link."""
+    target = home / path
+    above = [folder for folder in target.parents if home in folder.parents]
+    if any(folder.is_symlink() or not folder.is_dir() for folder in above):
+        raise studio.StudioError(f"{path}: the folder it is in is not a folder of the home it starts from")
+    if not os.path.lexists(target):
+        raise studio.StudioError(f"{path}: not in the home it starts from")
+    return target
+
+
+def begin(found: dict[str, dict], state: dict, desktop: Path) -> None:
+    """The sandbox on the saved state ``state`` starts from, that home changed by the state's `remove` and `write`.
+    A change that does not fit leaves the sandbox as it was, or on that saved state when it had to be made first."""
+    parent = state["from"]
+    if not (state["remove"] or state["write"]):
+        hold(found, parent, desktop)
+        return
+    if not current(found, parent):
+        make(found, parent, desktop)
+    reopen(parent, desktop, state)
+
+
 def hold(found: dict[str, dict], name: str, desktop: Path) -> None:
     """The sandbox holding the saved state ``name`` exactly, made first when it is missing or stale."""
     global held
@@ -211,8 +252,13 @@ def hold(found: dict[str, dict], name: str, desktop: Path) -> None:
     if not current(found, name):
         make(found, name, desktop)
         return
-    restore(MADE / f"{name}.tar.gz", desktop)
+    reopen(name, desktop)
     held = name
+
+
+def reopen(name: str, desktop: Path, state: dict | None = None) -> None:
+    """The saved state ``name`` restored, for ``state`` (one that starts from it) with its changes to the home."""
+    restore(MADE / f"{name}.tar.gz", desktop, state=state)
     if recorded(name).get("backend") != studio_sync.stamp(studio_sync.BACKEND, desktop):
         print(f"the backend or Hermes changed since {name} was made; it stays as made until `studio seed`")
 
@@ -226,7 +272,7 @@ def make(found: dict[str, dict], name: str, desktop: Path) -> None:
     archive_path.unlink(missing_ok=True)
     code = stamp(found, name)
     if "from" in state:
-        hold(found, state["from"], desktop)
+        begin(found, state, desktop)
     else:
         studio.clear_state()
         studio.up(desktop, sync=False)
@@ -284,7 +330,10 @@ def scenario(found: dict[str, dict], name: str, desktop: Path, before_steps=None
     """A page reload would lose a live turn: ``before_steps`` is where to do one."""
     global held
     state = named(found, name)
-    hold(found, base(found, name), desktop)
+    if state["saved"]:
+        hold(found, name, desktop)
+    else:
+        begin(found, state, desktop)
     held = None  # whoever asked for the scenario goes on to use the sandbox
     if before_steps:
         before_steps()

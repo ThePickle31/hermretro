@@ -1,0 +1,20 @@
+{
+  "shows": "a turn the model's provider refused, on a game with one build",
+  "from": "first-build",
+  "steps": [
+    "say Give the robot a night shift. --timeout 120",
+    "wait Something went wrong",
+    "wait This account is out of credits."
+  ],
+  "scripts": [
+    {
+      "match": "give the robot a night shift",
+      "steps": [
+        {
+          "status": 402,
+          "say": "This account is out of credits."
+        }
+      ]
+    }
+  ]
+}
