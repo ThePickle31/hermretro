@@ -53,9 +53,11 @@ export function useDraftPick(ctx, needed) {
   const options = useModelOptions(null, needed)
   const pick = unsaved ?? saved(ctx)
   const route = [pick, options.data].find(value => value?.model && value?.provider && value.provider !== 'auto')
-  const caps = modelCaps(signedInProviders(options.data), route?.provider, route?.model)
+  const providers = signedInProviders(options.data)
+  const caps = modelCaps(providers, route?.provider, route?.model)
+  const update = next => save(ctx, withEffort(next, modelCaps(providers, next.provider, next.model)))
 
-  return [withEffort({ ...pick, model: route?.model, provider: route?.provider }, caps), next => save(ctx, next), options]
+  return [withEffort({ ...pick, model: route?.model, provider: route?.provider }, caps), update, options]
 }
 
 export function useNewChatModel(ctx) {
@@ -71,10 +73,6 @@ export function useNewChatModel(ctx) {
     caps,
     fastOffered: hasFastMode(slug, caps),
     change: partial => update({ ...pick, ...partial }),
-    chooseModel: (provider, model) => {
-      const row = { model, provider: provider.slug, caps: provider.capabilities?.[model] ?? null }
-
-      update(withEffort({ ...pick, ...modelChoice(pick.fast, row) }, row.caps))
-    }
+    chooseModel: (provider, model) => update({ ...pick, ...modelChoice(pick.fast, { model, provider: provider.slug, caps: provider.capabilities?.[model] ?? null }) })
   }
 }

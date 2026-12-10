@@ -53,7 +53,7 @@ export function OptionRows({ rows, at, onPoint }) {
       row.gap ? jsx('div', { className: 'cs-opt-gap' }, `${row.id}-gap`) : null,
       jsxs('div', {
         'aria-current': index === at || undefined,
-        className: index === at ? 'cs-opt-row on' : 'cs-opt-row',
+        className: ['cs-opt-row', row.pick ? 'pick' : '', index === at ? 'on' : ''].filter(Boolean).join(' '),
         onClick: () => (row.pick ?? (row.screen ? row.open : null) ?? (() => onPoint(index)))(),
         role: 'listitem',
         title: row.title,

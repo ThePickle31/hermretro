@@ -42,6 +42,16 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, check, ans
   }
   const label = text => [...doc.querySelectorAll('.cs-opt-row b')].find(node => node.textContent === text)
 
+  await clickOn(doc.querySelector('.cs-b-new .cs-b-mp-chip'))
+  await clickOn(doc.querySelector('.cs-b-mp-rail [aria-label="Anthropic"]'))
+  await clickOn(doc.querySelector(`.cs-b-mp-row[title="${opus} · Anthropic"]`))
+  check('New Game\'s own picker drops a carried effort the next model rejects', () => {
+    assert.equal(scenario.storage.buildModel.model, opus)
+    assert.ok(!('effort' in scenario.storage.buildModel))
+  })
+  scenario.storage.buildModel = { model: 'gpt-6.2-sol', provider: 'openai-codex', effort: 'none' }
+  await render()
+
   await clickOn(doc.querySelector('.cs-opt-gear'))
   check('a saved Off shows for a model that can turn reasoning off', () => assert.ok(rows().includes('Effort: Off')))
 
@@ -88,6 +98,10 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, check, ans
     assert.equal(row.getPropertyValue('height'), '41px')
     assert.equal(row.getPropertyValue('white-space'), 'nowrap')
     assert.equal(dom.window.getComputedStyle(doc.querySelector('.cs-opt-row b')).getPropertyValue('text-overflow'), 'ellipsis')
+  })
+  check('a model row keeps at least half its width for the model, however long the provider\'s name', () => {
+    const columns = dom.window.getComputedStyle(doc.querySelector('.cs-opt-row.pick')).getPropertyValue('grid-template-columns')
+    assert.match(columns, /minmax\(50%, 1fr\)/)
   })
   await press('Escape')
 
