@@ -48,7 +48,7 @@ def arguments(ui: argparse.ArgumentParser, verbs: tuple[str, ...]) -> None:
 def request(args) -> tuple[str, dict]:
     """The browser call a parsed `ui` command stands for."""
     rest, verb = args.args, args.verb
-    if verb in TAKES and not rest:
+    if verb in TAKES and not " ".join(rest).strip():
         raise studio.StudioError(f"{verb} takes {TAKES[verb]}")
     if verb == "shot":
         return verb, {

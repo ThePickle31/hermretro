@@ -65,6 +65,8 @@ class UiTest(unittest.TestCase):
             "click",
             "say",
             "eval",
+            "go ''",
+            "say '  '",
             "click 'Tinker Shop",
             "shot card --widths wide",
             "shot card --themes blue",
