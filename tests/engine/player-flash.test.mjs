@@ -98,13 +98,40 @@ function previewAnswer(route, body) {
   return reply(route.state);
 }
 
+function heldTimers(t, atLeast) {
+  const { setTimeout: set, clearTimeout: clear } = globalThis;
+  const held = new Map();
+  let now = 0;
+  let last = 0;
+  globalThis.setTimeout = (run, ms = 0, ...args) => {
+    if (ms < atLeast) return set(run, ms, ...args);
+    held.set(++last, { due: now + ms, run: () => run(...args) });
+    return last;
+  };
+  globalThis.clearTimeout = (id) => (held.delete(id) ? undefined : clear(id));
+  t.after(() => {
+    globalThis.setTimeout = set;
+    globalThis.clearTimeout = clear;
+  });
+  return () => {
+    now = Math.min(...[...held.values()].map((timer) => timer.due));
+    for (const [id, timer] of held) {
+      if (timer.due !== now) continue;
+      held.delete(id);
+      timer.run();
+    }
+  };
+}
+
 /**
  * The control mounted on the game's page (sessionStorage holding `stored` first), its route answering as the preview
  * does from `route.state` (or a test's `route.answer`), and what each step changes read. `first` is what the page asks
  * the route first (none, when it can ask nothing). Each request the control sends the route is read for its method,
- * options and headers; and the clock the control reads can be moved on (`advance`).
+ * options and headers; the clock the control reads can be moved on (`advance`), and its polls of half a second or
+ * more run only when a step runs them (`timedPoll`).
  */
 async function mounted(t, { stored, state = {}, first = "observe" } = {}) {
+  const runDueTimers = heldTimers(t, 500);
   const browser = playerWindow(t, { page: PAGE });
   if (stored !== undefined) sessionStorage.setItem(STORAGE_KEY, stored);
   const route = { state, inFlight: 0, verified: 0, verify: undefined, answer: undefined, found: undefined, nextScan: 0, time: 0 };
@@ -185,17 +212,22 @@ async function mounted(t, { stored, state = {}, first = "observe" } = {}) {
     s.add(step, { page: page.changes(), asked: requests(), kept: kept() });
     asked = browser.requests.length;
   };
-  // The page's next poll of the route, made on its own timer (one asking for `action`, when given).
+  // The page's next request asking for `action`, made at once on what a step did.
   const polled = async (action) => {
     const sent = browser.requests.length;
     await until(
-      () => browser.requests.slice(sent).some((entry) => !action || entry.body.action === action),
-      `the page's next poll${action ? ` (${action})` : ""}`,
+      () => browser.requests.slice(sent).some((entry) => entry.body.action === action),
+      `the page's next poll (${action})`,
     );
+  };
+  const timedPoll = async () => {
+    const sent = browser.requests.length;
+    runDueTimers();
+    await until(() => browser.requests.length > sent, "the page's next poll on its timer");
   };
   // The preview's scan done: the request the page makes next (on its own timer) publishes it.
   const scanned = async () => {
-    if (route.scan) await polled();
+    if (route.scan) await timedPoll();
     await settled();
   };
   // The panel opened, its status read and its refresh (a scan) answered and published.
@@ -246,6 +278,7 @@ async function mounted(t, { stored, state = {}, first = "observe" } = {}) {
     click,
     reopen,
     polled,
+    timedPoll,
     settled,
     scanned,
     opened,
@@ -259,7 +292,7 @@ async function mounted(t, { stored, state = {}, first = "observe" } = {}) {
 }
 
 test("finding a Chromatic and installing the game on it", async (t) => {
-  const { route, s, read, watched, click, polled, scanned, opened, advance } = await mounted(t);
+  const { route, s, read, watched, click, polled, timedPoll, scanned, opened, advance } = await mounted(t);
   route.found = [DEVICE];
   await watched();
   await read("looking for a Chromatic");
@@ -278,7 +311,7 @@ test("finding a Chromatic and installing the game on it", async (t) => {
     ["write", "installing"],
   ]) {
     route.state.operation = operation(request, { stage, cartridgeWrite: "in-progress" });
-    await polled();
+    await timedPoll();
     await read(step);
   }
   route.state = {
@@ -291,7 +324,7 @@ test("finding a Chromatic and installing the game on it", async (t) => {
       diagnostics: { processCompletion: "closed", commands: [{ ...COMMAND, exit: { code: 0 }, close: { code: 0 } }] },
     }),
   };
-  await polled();
+  await timedPoll();
   await read("installed");
   // A device found again is given a new token: the write used up the old one.
   route.found = [{ ...DEVICE, token: RENEWED }];
@@ -524,7 +557,7 @@ test("a write recovered after a reload", async (t) => {
   first.click('[data-action="flash-status"]');
   await first.read("its write still running");
   first.route.state.operation = { ...first.route.state.operation, state: "failed", cartridgeWrite: "not-started", diagnostics: { processCompletion: "closed", commands: [COMMAND] } };
-  await first.polled();
+  await first.timedPoll();
   await first.read("its write failed: the request forgotten");
   await first.s.check("recovered");
 });
