@@ -143,17 +143,64 @@ class TakenTest(Holding):
         self.slot(1, other)
         with self.assertRaises(studio.StudioError) as refused, studio.taken(self.desktop):
             self.fail("ran in a slot another checkout holds")
-        self.assertIn(str(other), str(refused.exception))
         self.assertTrue(str(refused.exception).endswith("FIX: run the command again"))
         self.assertEqual(self.stopped, [])
         self.assertTrue(studio_slot.holds(self.sandbox, other))
+
+    def test_a_checkout_that_took_another_slot_meanwhile_does_not_take_a_second(self):
+        self.slot(1)
+        self.slot(2, self.mine)
+        with self.assertRaises(studio.StudioError) as refused, studio.taken(self.desktop):
+            self.fail("took a second slot")
+        self.assertTrue(str(refused.exception).endswith("FIX: run the command again"))
+        self.assertEqual(self.stopped, [])
+        self.assertIsNone(studio_slot.holder(self.sandbox))
 
     def test_keys_in_the_hermes_source_stop_it_before_the_slot_is_touched(self):
         (self.desktop.parents[1] / ".env").write_text("KEY=1\n")
         with self.assertRaises(studio.StudioError) as refused, studio.taken(self.desktop):
             self.fail("ran with Hermes's own keys in reach")
         self.assertIn("FIX: move them to ~/.hermes/.env", str(refused.exception))
-        self.assertFalse(self.pool.exists())
+        self.assertEqual(studio_slot.slots(), [])
+
+    def test_keys_that_appear_while_it_waits_for_the_slot_still_stop_it(self):
+        waiting, outcome = threading.Event(), []
+
+        def command():
+            with mock.patch.object(sys, "stderr", mock.Mock(write=lambda text: waiting.set())):
+                try:
+                    with studio.taken(self.desktop):
+                        outcome.append("ran")
+                except studio.StudioError as error:
+                    outcome.append(str(error))
+
+        with studio_slot.locked(self.sandbox):
+            queued = threading.Thread(target=command)
+            queued.start()
+            self.assertTrue(waiting.wait(5), "the command did not wait for the slot")
+            (self.desktop.parents[1] / ".env").write_text("KEY=1\n")
+        queued.join(5)
+        self.assertEqual(len(outcome), 1)
+        self.assertIn("FIX: move them to ~/.hermes/.env", outcome[0])
+
+
+class StopBrokerTest(unittest.TestCase):
+    def setUp(self):
+        self.signals = []
+        self.enterContext(mock.patch.object(studio.os, "kill", lambda pid, sent: self.signals.append((pid, sent))))
+        self.enterContext(mock.patch.object(studio.time, "sleep", lambda seconds: None))
+
+    def test_it_returns_only_once_the_broker_is_gone(self):
+        seen = iter([[4242], [4242], [4242], []])
+        with mock.patch.object(studio, "brokers", lambda: next(seen)):
+            studio.stop_broker()
+        self.assertEqual(self.signals, [(4242, studio.signal.SIGTERM)])
+        self.assertEqual(list(seen), [], "it stopped looking while the broker was still there")
+
+    def test_a_broker_that_stays_fails_with_what_to_look_at(self):
+        with mock.patch.object(studio, "brokers", lambda: [4242]), self.assertRaises(studio.StudioError) as failed:
+            studio.stop_broker(timeout=0)
+        self.assertIn("FIX: look at it (ps -ww -p 4242)", str(failed.exception))
 
 
 class HeldTest(Holding):

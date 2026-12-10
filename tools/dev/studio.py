@@ -127,12 +127,12 @@ def guard(desktop: Path) -> None:
 @contextlib.contextmanager
 def taken(desktop: Path):
     """For the life of a command that may start the sandbox. A slot changes hands with nothing running in it."""
-    guard(desktop)
     with studio_slot.locked(SANDBOX):
+        guard(desktop)
         if not studio_slot.holds(SANDBOX, TOP):
-            other = studio_slot.holder(SANDBOX)
-            if other:
-                raise StudioError(f"{other} took sandbox {SANDBOX.name} just now\nFIX: run the command again")
+            # While this command waited for the lock, another checkout took the slot, or this one took another.
+            if studio_slot.path(TOP) != SANDBOX:
+                raise StudioError(f"sandbox {SANDBOX.name} is no longer the one to take\nFIX: run the command again")
             down()
             studio_slot.record(SANDBOX, TOP)
         yield
@@ -291,16 +291,29 @@ def stop(name: str) -> None:
         PROCESSES.write_text(json.dumps(entries, indent=2), encoding="utf-8")
 
 
-def stop_broker() -> None:
-    """The plugin's broker starts in its own session; its engine workers exit with it."""
+def brokers() -> list[int]:
+    """The plugin's broker starts in its own session, so it is found by its command line and run folder."""
     rows = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,command="], capture_output=True, text=True).stdout
+    found = []
     for row in rows.splitlines():
         pid, _, command = row.strip().partition(" ")
         if "-m backend.broker " in command and f" --state-dir {runtime_dir()} " in f"{command} ":
-            try:
-                os.kill(int(pid), signal.SIGTERM)
-            except ProcessLookupError:
-                pass
+            found.append(int(pid))
+    return found
+
+
+def stop_broker(timeout: float = 30) -> None:
+    """Until it is gone: it closes its engine workers and removes its socket before it exits, and what follows hands
+    its home to another checkout, replaces it or removes it."""
+    for pid in brokers():
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGTERM)
+    end = time.monotonic() + timeout
+    while running := brokers():
+        if time.monotonic() > end:
+            pids = " ".join(map(str, running))
+            raise StudioError(f"the sandbox's broker did not stop\nFIX: look at it (ps -ww -p {pids}), then run again")
+        time.sleep(0.25)
 
 
 def wait_for(check, what: str, timeout: float = 90) -> None:

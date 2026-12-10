@@ -13,6 +13,7 @@ SEED_INPUTS = (
     *BACKEND,
     "tools/dev/scripts",
     "tools/dev/studio.py",
+    "tools/dev/studio_inside.py",
     "tools/dev/studio_states.py",
     "tools/dev/script_model.py",
 )
