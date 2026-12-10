@@ -14,7 +14,7 @@ the pages, `registry.js` checks each page's descriptor, declares their events an
 from the page (the header chip, the corner card, the update dialog and its steps, the release notes, the state pages
 read as `shell.pluginUpdate`). `options/`: the OPTIONS menu the header's Settings button opens over the page area
 (`options-menu.js`: its tabs, rows and keys, ↑↓ rows, ←→ values, or tabs from the tab bar above the first row, ↵ opens,
-Esc closes; `tabs.js` lists the tabs, one entry each: Player, the inline player's choices with the skin's device art around the newest game's picture, Look, and Labs, the Benchmark page's switch; `plugin-setting.js`: `usePluginSetting`, a row for one of hermretro's own settings in Hermes, read from the status answer and written with `plugin_setting`, which then reads the status again). `look.js`: the
+Esc closes; `tabs.js` lists the tabs, one entry each: Player, the inline player's choices with the skin's device art around the newest game's picture, Look, and Labs, the Benchmark page's switch; `plugin-setting.js`: `usePluginSetting`, a row for one of hermretro's own settings in Hermes, read from the status answer and written with `plugin_setting`, which then reads the status again; read-only while the status has no value for it, and On when the caller says the environment forces it). `look.js`: the
 background choice (plugin storage `background`: `platformer`, or `blank` for none), which `background-layer.js`
 follows for every page. `reset/`: hermretro's page under Settings → Plugins (`settings-page.js`, registered by `page/index.js`): the
 factory reset, its dialog and its steps (`reset-steps.js`: the backend's `reset_plan` and `reset`, then the studio chats

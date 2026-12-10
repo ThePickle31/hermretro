@@ -7,10 +7,13 @@ const SETTINGS = { auto_update: true, hardware_enabled: false, live_player: true
 
 await runScenario(async ({ act, dom, scenario, buildScenario, render, click, check, answered, complete, settle }) => {
   buildScenario({ selected: 'new' })
+  const withStatus = extra => { scenario.status = answered({ ...complete, hardware_enabled: false, ...extra }) }
+  withStatus({ flag_benchmark: false })
   await render()
 
   const doc = dom.window.document
   const rows = () => [...doc.querySelectorAll('.cs-opt-row')].map(row => `${row.querySelector('b').textContent}: ${row.querySelector('span').textContent.replace(/[◀▶︎]/g, '').trim()}`)
+  const arrows = () => doc.querySelectorAll('.cs-opt-row button').length
   const pages = () => [...doc.querySelectorAll('nav[aria-label="Studio pages"] button')].map(button => button.textContent)
   const press = async name => {
     await act(async () => { (doc.activeElement ?? doc.body).dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })) })
@@ -21,15 +24,42 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await click('Labs', doc.querySelector('.cs-opt-tabs'))
   check('Labs shows the Benchmark page switch as the status has it', () => {
     assert.deepEqual(rows(), ['Benchmark page: Off'])
+    assert.equal(arrows(), 2)
     assert.ok(!pages().includes('Benchmark'))
   })
+
+  scenario.status = { isPending: true, isFetching: true, data: undefined }
+  await render()
+  check('with no status yet the row shows nothing and cannot change', () => {
+    assert.deepEqual(rows(), ['Benchmark page: '])
+    assert.equal(arrows(), 0)
+  })
+
+  withStatus({})
+  await render()
+  check('a status without the setting leaves the row unchangeable too', () => {
+    assert.deepEqual(rows(), ['Benchmark page: '])
+    assert.equal(arrows(), 0)
+  })
+
+  withStatus({ flag_benchmark: false, flags: ['benchmark'] })
+  await render()
+  await press('ArrowRight')
+  check('a flag the environment turns on shows On and cannot be switched off here', () => {
+    assert.deepEqual(rows(), ['Benchmark page: On'])
+    assert.equal(arrows(), 0)
+    assert.ok(!(SETTING in scenario.paramsByMethod))
+  })
+
+  withStatus({ flag_benchmark: false })
+  await render()
 
   scenario.byMethod[SETTING] = { ok: true, settings: { ...SETTINGS, flag_benchmark: true } }
   const next = doc.querySelector('[aria-label="Next Benchmark page"]')
   next.focus()
   await act(async () => { next.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   await settle()
-  check('a click on its value writes the setting, shows the answer and reads the status again', () => {
+  check('a click on its value writes the setting, shows the answer and asks for the status again', () => {
     assert.deepEqual(scenario.paramsByMethod[SETTING], { key: 'flag_benchmark', value: true })
     assert.deepEqual(rows(), ['Benchmark page: On'])
     assert.deepEqual(scenario.invalidated.at(-1), ['hermretro', 'status'])
@@ -38,7 +68,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
 
   scenario.status = answered({ ...complete, hardware_enabled: false, flag_benchmark: true, flags: ['benchmark'] })
   await render()
-  check('the status read again puts the Benchmark page in the nav', () => {
+  check('a status answer listing the flag puts the Benchmark page in the nav', () => {
     assert.ok(pages().includes('Benchmark'))
     assert.deepEqual(rows(), ['Benchmark page: On'])
   })

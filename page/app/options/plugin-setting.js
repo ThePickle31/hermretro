@@ -5,13 +5,14 @@ import { pickRow } from './pick.js'
 
 const SWITCH = [{ id: true, label: 'On' }, { id: false, label: 'Off' }]
 
-export function usePluginSetting({ status, setting, label }) {
+export function usePluginSetting({ status, setting, label, forcedOn = false }) {
   const client = useQueryClient()
   const [answer, setAnswer] = useState(null)
-  const settings = answer?.over === status ? answer.settings : status
+  const settings = answer && answer.over === status ? answer.settings : status
+  const value = settings?.[setting]
 
-  const choose = async value => {
-    const saved = await callStudioOnly(RPC_PLUGIN_SETTING, { key: setting, value })
+  const choose = async next => {
+    const saved = await callStudioOnly(RPC_PLUGIN_SETTING, { key: setting, value: next })
       .catch(error => ({ ok: false, error: studioError(error, 'change this setting') }))
 
     if (!saved?.ok) {
@@ -23,5 +24,9 @@ export function usePluginSetting({ status, setting, label }) {
     void client.invalidateQueries({ queryKey: STATUS_QUERY })
   }
 
-  return pickRow({ id: setting, label, choices: SWITCH, current: Boolean(settings?.[setting]), choose: value => void choose(value) })
+  if (forcedOn || typeof value !== 'boolean') {
+    return { id: setting, label, value: forcedOn ? 'On' : '', change: null }
+  }
+
+  return pickRow({ id: setting, label, choices: SWITCH, current: value, choose: next => void choose(next) })
 }

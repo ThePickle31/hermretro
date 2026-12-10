@@ -183,14 +183,17 @@ the call only reads. It never starts the broker or a worker.
 ### `plugin_setting` — params `{ key, value }`
 
 Sets one of hermretro's own settings in Hermes, as Hermes's Settings → Plugins → hermretro does:
-`plugins.entries.hermretro.settings.<key>` in this profile's `config.yaml`, through Hermes's config writer. `key` is a
-bool in `plugin.yaml`'s `config_schema` (`backend/setup/plugin_settings.py`), `value` true or false. Called with
-`callStudioOnly`: the studio profile's settings are the ones its tools read.
+`plugins.entries.hermretro.settings.<key>` in this profile's `config.yaml`, through the plugin context's `set_config`,
+the writer Hermes's own settings page uses (its lock, and its refusals of a managed install and of a key an
+administrator manages). `key` is a bool in `plugin.yaml`'s `config_schema` (`backend/setup/plugin_settings.py`),
+`value` true or false. Only in the profile named `hermretro`, `HERMRETRO_EVERY_PROFILE` or not: the studio profile's
+settings are the ones its tools read. Called with `callStudioOnly`.
 
 ```
 { ok: true, settings: { auto_update, hardware_enabled, live_player, image_generation, flag_benchmark } }
 { ok: false, code: "NOT_STUDIO" | "UNKNOWN_SETTING" | "BAD_VALUE", error }
-{ ok: false, error }                      // Hermes refused the write
+{ ok: false, code: "MANAGED", error }     // Hermes refused it: a managed install or an administrator's key
+{ ok: false, error }                      // the write failed
 ```
 
 `settings` is read back through Hermes as the next `status` reads it. Turning `hardware_enabled` on is the user's own

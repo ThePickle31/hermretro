@@ -1,5 +1,9 @@
 import { usePluginSetting } from './plugin-setting.js'
 
+const forcedOn = status => status?.flag_benchmark === false && Boolean(status.flags?.includes('benchmark'))
+
 export function useLabsOptions({ studio }) {
-  return { rows: [usePluginSetting({ status: studio.status, setting: 'flag_benchmark', label: 'Benchmark page' })] }
+  const { status } = studio
+
+  return { rows: [usePluginSetting({ status, setting: 'flag_benchmark', label: 'Benchmark page', forcedOn: forcedOn(status) })] }
 }

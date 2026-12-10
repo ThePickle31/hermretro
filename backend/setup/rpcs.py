@@ -6,6 +6,7 @@ from ..broker import BrokerNotRunning, BrokerUnavailable, OtherCopyBusy
 from ..hermes import host
 from ..hermes.declare import rpc
 from ..system import engine_check, fingerprint, flags, host as host_os, node_discovery, paths
+from ..system.profiles import STUDIO_PROFILE
 from . import (
     claude_login,
     downloads,
@@ -118,14 +119,16 @@ def rpc_plugin_setting(ctx):
     def setting(params, **_kwargs):
         params = params if isinstance(params, dict) else {}
         key, value = params.get("key"), params.get("value")
-        if not host.serves_studio(ctx):
+        if ctx.profile_name != STUDIO_PROFILE:
             return {"ok": False, "code": "NOT_STUDIO", "error": "hermretro's settings change in the hermretro profile."}
         if not isinstance(key, str) or key not in plugin_settings.DEFAULTS:
             return {"ok": False, "code": "UNKNOWN_SETTING", "error": f"{key!r} is not one of hermretro's settings."}
         if not isinstance(value, bool):
             return {"ok": False, "code": "BAD_VALUE", "error": "value is true or false."}
         try:
-            plugin_settings.save(host._data_dir().parents[1], key, value)
+            ctx.set_config(key, value)
+        except PermissionError as error:
+            return {"ok": False, "code": "MANAGED", "error": str(error)}
         except Exception as error:
             logger.exception("hermretro plugin_setting failed")
             return {"ok": False, "error": f"{type(error).__name__}: {error}"}
