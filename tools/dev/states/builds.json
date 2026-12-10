@@ -5,7 +5,8 @@
   "steps": [
     "say Make the robot brighter. --timeout 900",
     "say Add calm background music. --timeout 900",
-    "wait A brighter robot"
+    "wait A brighter robot",
+    "wait Ask HermRetro to fix it"
   ],
   "scripts": [
     {
@@ -70,18 +71,36 @@
       "match": "add calm background music",
       "steps": [
         {
-          "say": "Adding a calm loop and building it.",
+          "say": "Adding a calm loop to the workshop scene and building it.",
           "call": [
             {
-              "tool": "chromatic_rom_build",
+              "tool": "terminal",
               "args": {
-                "timeoutMs": 1000
+                "command": "{ [ -e '{GAMES}/Tinker Shop/project/scenes/start/scene.gbsres'.before ] || cp '{GAMES}/Tinker Shop/project/scenes/start/scene.gbsres' '{GAMES}/Tinker Shop/project/scenes/start/scene.gbsres'.before; } && printf '{' > '{GAMES}/Tinker Shop/project/scenes/start/scene.gbsres'"
               }
             }
           ]
         },
         {
-          "say": "The build stopped before it finished. Nothing else changed: you are still playing the last build."
+          "call": [
+            {
+              "tool": "chromatic_rom_build",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "terminal",
+              "args": {
+                "command": "mv '{GAMES}/Tinker Shop/project/scenes/start/scene.gbsres'.before '{GAMES}/Tinker Shop/project/scenes/start/scene.gbsres'"
+              }
+            }
+          ]
+        },
+        {
+          "say": "The build failed: the scene file I wrote does not read. I put the scene back as it was, so you are still playing the last build."
         }
       ]
     }
