@@ -12,7 +12,7 @@ const UNNAMED_PROVIDER = 'custom'
  *  rules one out. */
 export function useCatalog(target) {
   const options = useQuery({
-    ...catalogRead(useQueryClient(), [ID, 'benchmarkModels', target.key], () => target.call('model.options', {})),
+    ...catalogRead(useQueryClient(), [ID, 'benchmarkModels', target.key], () => target.key, () => target.call('model.options', {})),
     staleTime: 60_000,
     refetchOnWindowFocus: false,
     retry: 1

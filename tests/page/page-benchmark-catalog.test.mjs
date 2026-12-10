@@ -15,6 +15,10 @@ await runScenario(async helpers => {
   let listed = SHORT
   let reads = 0
   let next = 2_000_000
+  let ahead = 0
+  const realNow = Date.now
+
+  Date.now = () => realNow() + ahead
 
   globalThis.setInterval = (fn, ms, ...args) => {
     if (ms !== 5_000) return realSetInterval(fn, ms, ...args)
@@ -45,6 +49,7 @@ await runScenario(async helpers => {
     const due = [...again.values()]
     const before = reads
 
+    ahead += 5_000
     await act(async () => { for (const run of due) run() })
     await until('the catalog was read again', () => reads > before)
     await settle()
@@ -72,10 +77,16 @@ await runScenario(async helpers => {
     assert.equal(again.size, 0)
   })
 
+  const readNow = async () => {
+    const before = reads
+
+    await act(async () => { await scenario.queryClient.invalidateQueries({ predicate: query => query.queryKey[1] === 'benchmarkModels' }) })
+    await until('the catalog was read', () => reads > before)
+    await settle()
+  }
+
   listed = SHORT
-  await act(async () => { await scenario.queryClient.invalidateQueries({ predicate: query => query.queryKey[1] === 'benchmarkModels' }) })
-  await until('the catalog was read a third time', () => reads === 3)
-  await settle()
+  await readNow()
   check('a later answer that leaves models out keeps them listed until it is asked again', () => {
     assert.deepEqual(rows(), FULL)
     assert.equal(head(), 'ChatGPT or Codex Subscription· 3 models')
@@ -83,11 +94,19 @@ await runScenario(async helpers => {
     assert.ok(again.size > 0)
   })
 
+  await readNow()
+  check('a read before the five seconds are over keeps them too, and the answer is still asked again', () => {
+    assert.deepEqual(rows(), FULL)
+    assert.ok(!marked())
+    assert.equal(reads, 4)
+    assert.ok(again.size > 0)
+  })
+
   await askAgain()
   check('models the second answer leaves out too are gone', () => {
     assert.deepEqual(rows(), SHORT)
     assert.ok(marked())
-    assert.equal(reads, 4)
+    assert.equal(reads, 5)
     assert.equal(again.size, 0)
   })
 }, { liveQueries: ['benchmark', 'benchmarkModels'] })

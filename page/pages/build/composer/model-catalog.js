@@ -5,16 +5,14 @@ const listed = row => (Array.isArray(row?.models) ? row.models : [])
 function keepListed(before, row) {
   const had = listed(before)
   const now = listed(row)
-  const kept = had.filter(model => !now.includes(model)).length
 
-  return kept
-    ? {
-        ...row,
-        models: [...had, ...now.filter(model => !had.includes(model))],
-        capabilities: { ...before.capabilities, ...row.capabilities },
-        total_models: (row.total_models ?? now.length) + kept
-      }
-    : row
+  if (had.every(model => now.includes(model))) {
+    return row
+  }
+
+  const models = [...had, ...now.filter(model => !had.includes(model))]
+
+  return { ...row, models, capabilities: { ...before.capabilities, ...row.capabilities }, total_models: Math.max(row.total_models ?? 0, models.length) }
 }
 
 function keepModels(last, answer) {
@@ -23,16 +21,21 @@ function keepModels(last, answer) {
     : answer
 }
 
-export function catalogRead(client, queryKey, read) {
+export function catalogRead(client, queryKey, from, read) {
   return {
     queryKey,
     queryFn: async () => {
+      const source = from()
+      const asked = Date.now()
       const last = client.getQueryData(queryKey)
+      const held = last?.source === source ? last : null
       const answer = await read()
 
-      return last?.confirmed === false ? { answer, confirmed: true } : { answer: keepModels(last?.answer, answer), confirmed: false }
+      return held?.since != null && asked - held.since >= AGAIN_MS
+        ? { answer, source, since: null }
+        : { answer: keepModels(held?.answer, answer), source, since: held?.since ?? asked }
     },
-    refetchInterval: query => (query.state.status === 'success' && query.state.data.confirmed === false ? AGAIN_MS : false),
+    refetchInterval: query => (query.state.status === 'success' && query.state.data.since !== null ? AGAIN_MS : false),
     select: data => data.answer
   }
 }

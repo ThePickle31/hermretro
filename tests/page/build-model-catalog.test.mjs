@@ -18,10 +18,12 @@ const codex = (models, more = {}) => ({ slug: 'openai-codex', name: 'ChatGPT or 
 const claude = { slug: 'claude-sub', name: 'Claude Subscription', authenticated: true, total_models: 1, models: ['claude-opus-5-5'] }
 const FULL = ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-sol']
 const SHORT = ['gpt-6.1-sol']
+const full = { providers: [codex(FULL)] }
 
-function catalog(answers) {
+function catalog(context, answers) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const options = { ...catalogRead(client, KEY, async () => {
+  const gateway = { id: 'A' }
+  const options = { ...catalogRead(client, KEY, () => gateway.id, async () => {
     const answer = answers.shift()
 
     if (answer instanceof Error) {
@@ -30,35 +32,45 @@ function catalog(answers) {
 
     return answer
   }), staleTime: 0 }
-  const query = () => client.getQueryCache().find({ queryKey: KEY })
+  const read = async () => options.select(await client.fetchQuery(options))
+
+  context.mock.timers.enable({ apis: ['Date'], now: 1_000_000 })
 
   return {
-    read: async () => options.select(await client.fetchQuery(options)),
-    again: () => options.refetchInterval(query()),
+    gateway,
+    read,
+    later: () => context.mock.timers.tick(5_000),
+    confirmed: async () => {
+      await read()
+      context.mock.timers.tick(5_000)
+      await read()
+    },
+    again: () => options.refetchInterval(client.getQueryCache().find({ queryKey: KEY })),
     failed: () => client.fetchQuery(options).then(() => false, () => true)
   }
 }
 
-test('each answer is asked again once, five seconds later', async () => {
-  const { read, again } = catalog([{ providers: [codex(SHORT)] }, { providers: [codex(FULL)] }])
+test('an answer asks for a second one in five seconds, and the second for none', async context => {
+  const { read, later, again } = catalog(context, [{ providers: [codex(SHORT)] }, full])
 
   assert.deepEqual((await read()).providers[0].models, SHORT)
   assert.equal(again(), 5_000)
+  later()
   assert.deepEqual((await read()).providers[0].models, FULL)
   assert.equal(again(), false)
 })
 
-test('a provider keeps the models its last answer listed until the second answer', async () => {
+test('a provider keeps the models its last answer listed until the second answer', async context => {
   const caps = { 'gpt-6.2-sol': { fast: true }, 'gpt-6.1-sol': { fast: false } }
-  const { read, again } = catalog([
-    { providers: [codex(FULL, { capabilities: caps })] },
-    { providers: [codex(FULL, { capabilities: caps })] },
+  const first = { providers: [codex(FULL, { capabilities: caps })] }
+  const { read, later, confirmed, again } = catalog(context, [
+    first,
+    first,
     { model: 'gpt-6.1-sol', providers: [codex([...SHORT, 'gpt-7-new'], { capabilities: { 'gpt-7-new': { fast: true } } }), claude] },
     { providers: [codex(SHORT), claude] }
   ])
 
-  await read()
-  await read()
+  await confirmed()
   const held = await read()
 
   assert.equal(held.model, 'gpt-6.1-sol')
@@ -67,28 +79,64 @@ test('a provider keeps the models its last answer listed until the second answer
   assert.deepEqual(held.providers[0].capabilities, { ...caps, 'gpt-7-new': { fast: true } })
   assert.deepEqual(held.providers[1], claude)
   assert.equal(again(), 5_000)
+  later()
   assert.deepEqual((await read()).providers[0], codex(SHORT))
   assert.equal(again(), false)
 })
 
-test('a provider the answer no longer lists keeps nothing', async () => {
-  const { read } = catalog([{ providers: [codex(FULL), claude] }, { providers: [codex(FULL), claude] }, { providers: [claude] }])
+test('a read asked before the five seconds are over is not the second answer', async context => {
+  const short = { providers: [codex(SHORT)] }
+  const { read, later, confirmed, again } = catalog(context, [full, full, short, short, short])
 
+  await confirmed()
   await read()
+  assert.deepEqual((await read()).providers[0].models, FULL)
+  assert.equal(again(), 5_000)
+  later()
+  assert.deepEqual((await read()).providers[0].models, SHORT)
+  assert.equal(again(), false)
+})
+
+test('a provider that lists only some of its models keeps the total it reported', async context => {
+  const some = models => ({ providers: [codex(models, { total_models: 19 })] })
+  const { read, confirmed } = catalog(context, [some(['a', 'b', 'c']), some(['a', 'b', 'c']), some(['a', 'b', 'd'])])
+
+  await confirmed()
+  const held = (await read()).providers[0]
+
+  assert.deepEqual(held.models, ['a', 'b', 'c', 'd'])
+  assert.equal(held.total_models, 19)
+})
+
+test('an answer from another gateway keeps nothing and starts over', async context => {
+  const short = { providers: [codex(SHORT)] }
+  const { gateway, read, later, confirmed, again } = catalog(context, [full, full, short, short])
+
+  await confirmed()
+  gateway.id = 'B'
+  assert.deepEqual((await read()).providers[0].models, SHORT)
+  assert.equal(again(), 5_000)
+  later()
   await read()
+  assert.equal(again(), false)
+})
+
+test('a provider the answer no longer lists keeps nothing', async context => {
+  const { read, confirmed } = catalog(context, [{ providers: [codex(FULL), claude] }, { providers: [codex(FULL), claude] }, { providers: [claude] }])
+
+  await confirmed()
   assert.deepEqual((await read()).providers, [claude])
 })
 
-test('an answer without providers is passed on as it came', async () => {
-  const { read } = catalog([{ providers: [codex(FULL)] }, { providers: [codex(FULL)] }, { ok: false }])
+test('an answer without providers is passed on as it came', async context => {
+  const { read, confirmed } = catalog(context, [full, full, { ok: false }])
 
-  await read()
-  await read()
+  await confirmed()
   assert.deepEqual(await read(), { ok: false })
 })
 
-test('a read that failed is not asked again', async () => {
-  const { read, again, failed } = catalog([{ providers: [codex(FULL)] }, new Error('gateway closed')])
+test('a read that failed is not asked again', async context => {
+  const { read, again, failed } = catalog(context, [full, new Error('gateway closed')])
 
   await read()
   assert.equal(await failed(), true)
