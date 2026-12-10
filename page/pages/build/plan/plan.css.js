@@ -3,7 +3,7 @@ import { DISPLAY, MONO } from '#shared/styles/tokens.js'
 export const PLAN_CSS = `
 .cs-b-plan { display: flex; flex: 1; justify-content: center; min-height: 0; }
 .cs-b-plan-main { display: flex; flex: 1; flex-direction: column; max-width: calc(var(--cs-b-width) + 120px); min-height: 0; min-width: 0; }
-.cs-b-pm-head { align-items: center; display: flex; flex: 1; gap: 12px; min-width: 0; }
+.cs-b-pm-head { align-items: center; container-type: inline-size; display: flex; flex: 1; gap: 12px; min-width: 0; }
 .cs-b-pm-tag { color: var(--ui-accent); font: 700 10px/1 ${MONO}; letter-spacing: .14em; text-transform: uppercase; }
 .cs-b-pm-track { display: flex; flex: 1; gap: 2px; list-style: none; margin: 0; min-width: 0; overflow: hidden; padding: 0; }
 .cs-b-pm-track li { align-items: center; color: var(--ui-text-quaternary, var(--ui-text-tertiary)); display: flex; flex: none; font: 600 10px/1 ${MONO}; gap: 6px; letter-spacing: .08em; padding: 6px 8px; text-transform: uppercase; }
@@ -112,6 +112,7 @@ button.cs-b-pm-shot { cursor: pointer; }
 .cs-b-pm-ready { display: grid; gap: 18px; grid-template-columns: 170px 1fr; }
 .cs-b-pm-ready > div { display: flex; flex-direction: column; gap: 14px; }
 .cs-b-pm-ready .cs-cart { pointer-events: none; }
-@media (max-width: 1100px) { .cs-b-pm-sheet { display: none; } .cs-b-pm-track li:not(.now) { display: none; } }
+@media (max-width: 1100px) { .cs-b-pm-sheet { display: none; } }
+@container (max-width: 900px) { .cs-b-pm-track li:not(.now) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .cs-b-pm-spin, .cs-b-pm-bar i.on, .cs-b-pm-note, .cs-b-pm-pop { animation: none; } }
 `

@@ -33,7 +33,7 @@ SCENARIOS = {
     "plan-working": (
         "plan",
         "Make the dusk one warmer.",
-        "Working",
+        "Warming up the dusk look.",
         "a planning turn under way (ends with `studio release`)",
     ),
 }

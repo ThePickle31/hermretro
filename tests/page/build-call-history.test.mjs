@@ -245,4 +245,6 @@ test('a build made after an approval is not named after the approval', () => {
 
   assert.equal(built('Approved: cover (The leap).'), 'Build 1')
   assert.equal(built('Make the frog faster'), 'Make the frog faster')
+  assert.equal(built('Approved: style (Dusk). Skip the rest of the reviews and build the game.'), 'Build 1')
+  assert.equal(built('Approved: add the dash'), 'Approved: add the dash')
 })

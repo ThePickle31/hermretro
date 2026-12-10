@@ -17,6 +17,7 @@ import studio
 import studio_inside
 import studio_states
 import studio_sync
+import script_model
 
 
 class Restore(unittest.TestCase):
@@ -241,9 +242,19 @@ class Restore(unittest.TestCase):
 
 
 class Scenarios(unittest.TestCase):
-    def test_every_scenario_loads_a_seeded_snapshot_and_says_what_a_script_answers(self):
-        scripts = [json.loads(path.read_text())["match"].lower() for path in (TOP / "tools/dev/scripts").glob("*.json")]
-        for name, (snapshot, message, _, _) in studio_states.SCENARIOS.items():
-            self.assertIn(snapshot, studio_states.SEEDED_NAMES, name)
-            if message:
-                self.assertTrue(any(match in message.lower() for match in scripts), name)
+    def test_the_planning_scenarios_load_the_seeded_plan(self):
+        self.assertIn("plan", studio_states.SEEDED_NAMES)
+        self.assertEqual(studio_states.SCENARIOS["plan"][:2], ("plan", None))
+        self.assertEqual(studio_states.SCENARIOS["plan-working"][0], "plan")
+
+    def test_the_held_planning_turn_waits_for_what_its_script_says_while_held(self):
+        _, message, shows, _ = studio_states.SCENARIOS["plan-working"]
+        scripts = script_model.load_scripts(TOP / "tools" / "dev" / "scripts")
+        step, _ = script_model.next_step([{"role": "user", "content": message}], scripts)
+        self.assertTrue(step.get("hold"))
+        self.assertEqual(step["say"], shows)
+
+    def test_skipping_the_rest_is_answered_by_the_build_not_by_the_next_review(self):
+        scripts = script_model.load_scripts(TOP / "tools" / "dev" / "scripts")
+        said = "Approved: style (Dusk). Skip the rest of the reviews and build the game."
+        self.assertEqual(script_model.next_step([{"role": "user", "content": said}], scripts)[1], "plan-0-skip.json")
