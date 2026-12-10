@@ -12,7 +12,7 @@ const UNNAMED_PROVIDER = 'custom'
  *  rules one out. */
 export function useCatalog(target) {
   const options = useQuery({
-    ...catalogRead(useQueryClient(), [ID, 'benchmarkModels', target.key], () => target.key, () => target.call('model.options', {})),
+    ...catalogRead(useQueryClient(), [ID, 'benchmarkModels', target.key], () => target.connection, () => target.call('model.options', {})),
     staleTime: 60_000,
     refetchOnWindowFocus: false,
     retry: 1
@@ -32,7 +32,7 @@ export function useCatalog(target) {
       available: pair => {
         const provider = providers.find(item => item.slug === pair.provider)
 
-        return !known || Boolean(provider && (provider.models.includes(pair.model) || (provider.total_models ?? 0) > provider.models.length))
+        return !known || Boolean(provider && (provider.models.includes(pair.model) || provider.partial || (provider.total_models ?? 0) > provider.models.length))
       }
     }
   }, [listed, options.isError])
