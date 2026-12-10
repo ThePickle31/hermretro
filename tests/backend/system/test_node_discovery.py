@@ -68,6 +68,30 @@ class NodeDiscovery(unittest.TestCase):
                 found = node_discovery.find_node()
             self.assertEqual((found["path"], found["version"], found["ok"]), (str(node), "99.1.2", True))
 
+    def test_node_is_found_in_the_setup_folder_named_when_it_is_looked_for(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            node = base / "setup" / "node" / "v98.7.6" / "bin" / "node"
+            node.parent.mkdir(parents=True)
+            node.write_text("#!/bin/sh\necho v98.7.6\n")
+            node.chmod(0o755)
+            env = {
+                "HOME": tmp,
+                "HERMES_HOME": str(base / "hermes" / "profiles" / "hermretro"),
+                "PATH": "",
+                "GB_STUDIO_SETUP_ROOT": str(base / "setup"),
+            }
+            real_stamp = node_discovery._node_stamp
+            with (
+                mock.patch.dict(os.environ, env, clear=True),
+                mock.patch.object(paths.hermes_home, "asked", return_value=None),
+                mock.patch.object(
+                    node_discovery, "_node_stamp", side_effect=lambda p: real_stamp(p) if p == str(node) else None
+                ),
+            ):
+                found = node_discovery.find_node()
+            self.assertEqual((found["path"], found["version"], found["ok"]), (str(node), "98.7.6", True))
+
     def test_a_failed_candidate_before_a_working_one_is_not_probed_on_every_lookup(self):
         self.addCleanup(node_discovery._failed_probes.clear)
         with tempfile.TemporaryDirectory() as tmp:

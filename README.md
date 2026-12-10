@@ -62,6 +62,7 @@ the copy in the profile you installed it into, the page reloads the plugin in th
 that copy) and then refreshes itself. Normally no restart is needed; if the chip says **Restart to finish**, quit
 and reopen Hermes. An update waits while a game is being built or the game tools are installing, then starts by
 itself. An update made elsewhere (a terminal, Hermes Market > Plugins) is loaded by the page on its own.
+Updates are supported from the newest release only; after updating from an older one, quit and reopen Hermes.
 
 ### If something goes wrong
 
