@@ -163,10 +163,11 @@ def mine() -> None:
 
 
 def create() -> None:
+    # A sandbox made again keeps its ports: the snapshots saved by hand in its slot name them.
+    ports = settings().get("ports") or {"model": free_port(), "webapp": free_port()}
     clear_state()  # what a try that failed left
     print(f"creating sandbox {SANDBOX.name} (once)…", flush=True)
     HOME.mkdir(parents=True, exist_ok=True)
-    ports = {"model": free_port(), "webapp": free_port()}
     in_hermes("--finish-profile")
     # Installed in the default profile too, as a user's is: the page asks the profile the app is on first.
     (HOME / "plugins").mkdir(exist_ok=True)

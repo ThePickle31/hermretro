@@ -81,8 +81,6 @@ def load(name: str, desktop: Path, sync: bool = True) -> None:
     if not archive_path.is_file():
         known = ", ".join(snapshots()) or "none yet"
         raise studio.StudioError(f"no snapshot {name!r} (saved: {known})\nFIX: python tools/dev studio seed")
-    if seeded().get("backend") != studio_sync.stamp(studio_sync.BACKEND, desktop):
-        print("the backend or Hermes changed since the snapshots were seeded; they stay as seeded until `studio seed`")
     if studio.alive("model"):
         studio.release()  # a held scripted turn (the working scenario) ends instead of waiting forever
     # Unpacked aside first: a damaged snapshot fails here and the current state stays as it is.
@@ -110,6 +108,8 @@ def load(name: str, desktop: Path, sync: bool = True) -> None:
     except studio.StudioError as error:
         raise studio.StudioError(f"{error}\nFIX: python tools/dev studio seed") from error
     studio.up(desktop, sync=sync)
+    if seeded().get("backend") != studio_sync.stamp(studio_sync.BACKEND, desktop):  # after `up` synced the checkout
+        print("the backend or Hermes changed since the snapshots were seeded; they stay as seeded until `studio seed`")
 
 
 def scenario(name: str, desktop: Path, before_turn=None, sync: bool = True) -> None:
@@ -153,7 +153,7 @@ def seed_benchmark() -> None:
 
 
 def seed(desktop: Path) -> None:
-    studio.clear_state()
+    studio.create()
     for name in (*(name for name, *_ in SEED), "benchmark"):  # a snapshot saved by hand (`studio save`) stays
         (SNAPSHOTS / f"{name}.tar.gz").unlink(missing_ok=True)
     SEEDED.unlink(missing_ok=True)

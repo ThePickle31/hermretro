@@ -94,6 +94,19 @@ class StampTest(unittest.TestCase):
         self.assertEqual(studio_sync.stamp(studio_sync.SEED_INPUTS), seeded)
         self.assertNotEqual(studio_sync.stamp(studio_sync.BACKEND), backend)
 
+    def test_another_hermes_commit_changes_the_backend_stamp_and_not_the_seed_stamp(self):
+        desktop = self.top / "hermes-agent" / "apps" / "desktop"
+        commit = mock.Mock(stdout="1111\n")
+        with mock.patch.object(studio_sync, "git", return_value=commit) as git:
+            seeded, backend = (
+                studio_sync.stamp(studio_sync.SEED_INPUTS),
+                studio_sync.stamp(studio_sync.BACKEND, desktop),
+            )
+            git.assert_called_once_with("rev-parse", "HEAD", cwd=self.top / "hermes-agent")
+            commit.stdout = "2222\n"
+            self.assertEqual(studio_sync.stamp(studio_sync.SEED_INPUTS), seeded)
+            self.assertNotEqual(studio_sync.stamp(studio_sync.BACKEND, desktop), backend)
+
     def test_a_seed_script_change_changes_the_seed_stamp(self):
         seeded = studio_sync.stamp(studio_sync.SEED_INPUTS)
         (self.top / "tools" / "dev" / "scripts" / "one.txt").write_text("changed")

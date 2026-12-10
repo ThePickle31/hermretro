@@ -192,7 +192,7 @@ class Restore(unittest.TestCase):
             (snapshots / f"{name}.tar.gz").write_text("older")
         studio_states.SEEDED.write_text("{}")
         for owner, name in (
-            (studio, "clear_state"),
+            (studio, "create"),
             (studio, "up"),
             (studio, "call"),
             (studio_states, "seed_benchmark"),
