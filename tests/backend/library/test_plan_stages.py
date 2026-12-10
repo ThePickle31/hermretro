@@ -2,6 +2,7 @@ import json
 import unittest
 from unittest import mock
 
+from backend.hermes import contracts
 from backend.hermes import host as hermes_host
 from backend.library import hooks as library_hooks
 from backend.library import plan_stages, stage_tools
@@ -45,7 +46,8 @@ class PlanSession(unittest.TestCase):
         return self.build({"action": "plan", "stored": CHAT})["plan"]
 
     def approve(self, stage, **more):
-        return self.build({"action": "approve", "stored": CHAT, "stage": stage, **more})
+        review = (self.plan() or {}).get("review")
+        return self.build({"action": "approve", "stored": CHAT, "stage": stage, "review": review, **more})
 
     def blocked(self, tool):
         answer = library_hooks.guard_plan_stage(tool_name=tool, conversation_id=CHAT, session_id=CHAT)
@@ -66,11 +68,16 @@ class PlanSession(unittest.TestCase):
             profile=PROFILE,
         )["id"]
 
-    def picture(self, name):
+    def picture(self, name, data=PNG):
         path = self.root / "docs" / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(PNG)
+        path.write_bytes(data)
         return f"docs/{name}"
+
+    def to_style(self):
+        self.review("brief", brief=BRIEF)
+        self.approve("brief")
+        self.create_project()
 
     def options(self, *names):
         return [{"name": name, "image": self.picture(f"{name}.png")} for name in names]
@@ -128,14 +135,14 @@ class PlanSession(unittest.TestCase):
         self.assertEqual(details["cards"]["brief"]["title"], "Night Shift")
 
     def test_a_picked_stage_shows_pictures_and_keeps_the_users_pick(self):
-        self.review("brief", brief=BRIEF)
-        self.approve("brief")
-        self.create_project()
+        self.to_style()
         outside = self.home.base / "elsewhere.png"
         outside.write_bytes(PNG)
-        refused = self.review("style", options=[{"name": "Neon", "image": str(outside)}])
-        self.assertEqual(refused["code"], "INVALID")
-        self.assertEqual(self.review("style", options=[{"name": "Neon", "image": "docs/none.png"}])["code"], "INVALID")
+        two = self.options("Neon", "Sodium")
+        for bad in (str(outside), "docs/none.png"):
+            refused = self.review("style", options=[*two, {"name": "Dusk", "image": bad}])
+            self.assertEqual(refused["code"], "INVALID", bad)
+        self.assertEqual(self.review("style", options=two)["code"], "INVALID")
         self.assertTrue(self.review("style", options=self.options("Neon", "Sodium", "Dusk"))["ok"])
         shown = self.plan()["cards"]["style"]["options"]
         self.assertTrue(shown[0]["image"].startswith("data:image/png;base64,"))
@@ -144,15 +151,95 @@ class PlanSession(unittest.TestCase):
         self.assertEqual(self.plan()["picked"], {"style": 1})
 
     def test_a_picture_saved_from_a_tool_result_is_an_option(self):
-        self.review("brief", brief=BRIEF)
-        self.approve("brief")
-        self.create_project()
+        self.to_style()
         frame = hermes_host._data_dir() / "frames" / "ab" / "abcd.png"
         frame.parent.mkdir(parents=True)
         frame.write_bytes(PNG)
-        self.assertTrue(self.review("style", options=[{"name": "Neon", "image": f"MEDIA:{frame}"}])["ok"])
-        self.assertTrue(self.approve("style")["ok"])
-        self.assertEqual(self.plan()["picked"], {"style": 0})
+        options = [{"name": name, "image": f"MEDIA:{frame}"} for name in ("Neon", "Sodium", "Dusk")]
+        self.assertTrue(self.review("style", options=options)["ok"])
+        self.assertTrue(self.approve("style", pick=2)["ok"])
+        self.assertEqual(self.plan()["picked"], {"style": 2})
+
+    def test_a_review_shows_the_pictures_as_they_were_when_shown(self):
+        self.to_style()
+        self.review("style", options=self.options("Neon", "Sodium", "Dusk"))
+        before = self.plan()["cards"]["style"]["options"][0]["image"]
+        self.picture("Neon.png", PNG + b"changed")
+        self.assertEqual(self.plan()["cards"]["style"]["options"][0]["image"], before)
+
+    def test_a_cover_the_library_would_refuse_is_not_reviewed(self):
+        self.to_style()
+        for stage in ("style", "art", "title"):
+            self.review(stage, options=self.options("A", "B", "C"))
+            self.approve(stage, pick=0)
+        refused = self.review("cover", options=self.options("A", "B", "C"))
+        self.assertEqual(refused["code"], "INVALID")
+        self.assertIsNone(self.plan()["shown"])
+
+    def test_a_click_on_a_replaced_review_approves_nothing(self):
+        self.review("brief", brief=BRIEF)
+        first = self.plan()["review"]
+        self.turn()
+        self.assertIsNone(self.plan()["shown"])
+        self.assertEqual(self.approve("brief", review=first)["code"], "STALE")
+        self.review("brief", brief={**BRIEF, "title": "Night Run"})
+        self.assertEqual(self.approve("brief", review=first)["code"], "STALE")
+        self.assertTrue(self.approve("brief")["ok"])
+
+    def test_a_game_with_one_level_reviews_no_other_levels(self):
+        self.to_style()
+        for stage in ("style", "art", "title", "cover", "level"):
+            with mock.patch("backend.library.plan_cards.check_cover", return_value={"ok": True}):
+                self.review(stage, options=self.options("A", "B", "C"))
+            self.approve(stage, pick=0)
+        self.assertTrue(self.review("levels", options=[])["ok"])
+        self.assertTrue(self.approve("levels")["ok"])
+        self.assertTrue(self.plan()["building"])
+
+    def test_a_waiting_review_holds_every_way_of_changing_the_game(self):
+        self.to_style()
+        self.review("style", options=self.options("Neon", "Sodium", "Dusk"))
+        for tool in ("chromatic_settings_update", "chromatic_game_info", "chromatic_collision_edit", "write_file"):
+            self.assertIn("has not answered", self.blocked(tool), tool)
+        self.assertIsNone(self.blocked("chromatic_emulator_observe"))
+        self.turn()
+        self.assertIsNone(self.blocked("write_file"))
+
+    def test_every_engine_tool_that_writes_the_game_waits(self):
+        runs_or_shows = {
+            "project_select", "web_build", "web_preview", "web_preview_close", "device_capture", "rom_build",
+            "toolchain_prepare", "sprite_preview", "sprite_contact_sheet", "graphics_preview_scene",
+            "dialogue_preview", "setup", "flash", "play",
+        }  # fmt: skip
+        writers = {
+            tool["name"]
+            for tool in contracts.pinned_tools()
+            if not (tool.get("annotations") or {}).get("readOnlyHint")
+            and tool["name"] not in runs_or_shows
+            and not tool["name"].startswith("emulator_")
+        }
+        self.assertEqual({name for name in writers if f"chromatic_{name}" not in plan_stages.WAITS_FOR}, set())
+
+    def test_another_profile_neither_reads_nor_approves_the_session(self):
+        self.to_style()
+        self.review("style", options=self.options("Neon", "Sodium", "Dusk"))
+        review = self.plan()["review"]
+        with mock.patch.object(hermes_host, "_profile_identity", lambda: "/profiles/other"):
+            self.assertIsNone(self.build({"action": "plan", "game": self.game})["plan"])
+            stolen = self.build({"action": "approve", "game": self.game, "stage": "style", "review": review, "pick": 0})
+            self.assertEqual(stolen["code"], "NO_PLAN")
+        self.assertEqual(self.plan()["approved"], ["brief"])
+
+    def test_a_brief_names_its_controls(self):
+        bare = {key: value for key, value in BRIEF.items() if key != "controls"}
+        self.assertEqual(self.review("brief", brief=bare)["code"], "INVALID")
+
+    def test_a_plan_first_chat_from_before_sessions_keeps_the_list_guidance(self):
+        with self.registry._locked():
+            data = self.registry.load()
+            del data["pending"][CHAT]["stages"]
+            self.registry._save(data)
+        self.assertNotIn("chromatic_plan_ask", self.turn())
 
     def test_skipping_the_rest_approves_every_stage_and_the_build_lists_its_tasks(self):
         tasks = [{"name": "The docks", "state": "now"}, {"name": "Music", "state": "next"}]
@@ -180,6 +267,14 @@ class PlanSession(unittest.TestCase):
         self.assertIsNotNone(self.build({"action": "plan", "game": self.game})["plan"])
         self.turn()
         self.assertIsNone(self.build({"action": "plan", "game": self.game})["plan"])
+
+    def test_a_look_at_an_unfinished_build_keeps_the_session(self):
+        self.review("brief", brief=BRIEF)
+        self.approve("brief", rest=True)
+        self.create_project()
+        self.registry.present(str(self.root), unfinished={"why": "asked"})
+        self.assertIn("approved every review stage", self.turn())
+        self.assertTrue(self.build({"action": "plan", "game": self.game})["plan"]["building"])
         self.assertIsNone(self.blocked("chromatic_build_report"))
 
     def test_a_helper_conversation_never_plans(self):

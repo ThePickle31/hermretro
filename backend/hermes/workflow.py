@@ -82,16 +82,16 @@ PLAN_BOUND = (
 )
 STAGE_WORK = {
     "brief": "ask what is still open with chromatic_plan_ask, or show the brief",
-    "style": "build one real scene of the game with the engine's tools, capture it from the running game in two or "
-    "three styles (a palette and tile treatment each) and pass the captures as options",
+    "style": "build one real scene of the game with the engine's tools, capture it from the running game in three "
+    "styles (a palette and tile treatment each) and pass the captures as options",
     "art": "draw and import the real player, enemies, objects and tiles in the approved style; the page lists them",
-    "title": "build the title scene two or three ways with the approved art, capture each from the running game "
+    "title": "build the title scene three ways with the approved art, capture each from the running game "
     "and pass the captures as options",
-    "cover": "draw two or three covers (160x144 PNG files, unlike the title screen) and pass them as options; set "
+    "cover": "draw three covers (160x144 PNG files, unlike the title screen) and pass them as options; set "
     "the one they approve with chromatic_game_info",
     "level": "build the first level with its final art and controls, playtest it, show it with "
     "chromatic_present_game (unfinished: the first level's review) and pass its tuning",
-    "levels": "render a layout of every other level with chromatic_graphics_preview_scene and pass them as options",
+    "levels": "render a layout of every other level with chromatic_graphics_preview_scene and pass them as options (none when the game has one level)",
 }
 
 
@@ -110,8 +110,8 @@ def stage_guidance(approved: list[str], stage: str) -> str:
         f"The user reviews this game in stages and has approved {', '.join(approved) or 'none'} "
         f"(hermretro:game-planning, Planning session). Now the {stage} review: {STAGE_WORK[stage]}. Then call "
         "chromatic_plan_review and end your turn, with no build report. Only the user approves a stage, on the "
-        "Build page: a message from them without that approval asks for changes, so make them and show the stage "
-        "again. After the last stage you build the rest in one go."
+        "Build page: a message from them without that approval withdraws the review, so make what they ask and show the "
+        "stage again. After the last stage you build the rest in one go."
     )
 
 

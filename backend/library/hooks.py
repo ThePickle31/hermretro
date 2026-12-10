@@ -35,9 +35,7 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
         profile = host._profile_identity()
         kind, bound = host._registry().binding_for(profile, [session_id])
         if kind and plan_stages.public(bound):
-            presented = bound.get("presented")
-            shown = presented.get("t") if isinstance(presented, dict) else None
-            plan_stages.answered(host._registry(), bindings.bound_in(profile, [session_id]), presented=shown)
+            plan_stages.answered(host._registry(), bindings.bound_in(profile, [session_id]))
     except Exception:
         return None
     if kind == "game":
@@ -63,7 +61,7 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
     if kind == "pending":
         name = bound.get("name")
         called = f" called \"{name}\"" if name else ""
-        if bound.get("plan"):
+        if bound.get("plan") and plan_stages.state(bound):
             start = ("; their message is the idea. " if is_first_turn else ". ") + _plan_guidance(bound)
         elif is_first_turn:
             start = "; their message is the idea. " + workflow.BUILD_START
@@ -84,7 +82,7 @@ def _plan_guidance(pending: dict) -> str:
     stages = plan_stages.state(pending)
     current = plan_stages.open_stage(stages)
     if current in (None, "brief"):
-        return workflow.PLAN_START if current or stages is None else workflow.PLAN_PROJECT + workflow.PLAN_BUILD
+        return workflow.PLAN_START if current else workflow.PLAN_PROJECT + workflow.PLAN_BUILD
     return workflow.PLAN_PROJECT + workflow.stage_guidance(stages["approved"], current)
 
 
@@ -93,13 +91,11 @@ def _game_guidance(game: dict, root: str | None, first: bool) -> str:
     current = plan_stages.open_stage(stages)
     if current:
         return workflow.stage_guidance(stages["approved"], current)
-    presented = game.get("presented")
-    shown = presented.get("t") if isinstance(presented, dict) else None
-    finished = (stages or {}).get("finishedAt")
-    if isinstance(shown, (int, float)) and shown >= (finished or 0):
-        return workflow.EDIT_GAME
-    if finished:
+    if stages and stages["finishedAt"] and not stages["closed"] and not plan_stages.delivered(game, stages):
         return workflow.PLAN_BUILD
+    presented = game.get("presented")
+    if isinstance(presented, dict) and isinstance(presented.get("t"), (int, float)):
+        return workflow.EDIT_GAME
 
     session = game.get("session")
     session = session if isinstance(session, dict) else {}

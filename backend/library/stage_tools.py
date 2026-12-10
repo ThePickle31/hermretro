@@ -75,8 +75,8 @@ PLAN_REVIEW_TOOL = {
     "description": (
         "Hand the current review stage of a Plan first game to the user. The Build page shows the stage from this "
         "call's arguments and asks them to approve it; the tools that change the game wait until they answer, so end "
-        "your turn after this call. brief takes brief; style, title and cover take options (two or three for the "
-        "user to pick from); levels takes options (one per level); level takes tuning; art takes nothing (the page "
+        "your turn after this call. brief takes brief; style, title and cover take options (three for the user "
+        "to pick from); levels takes options (one per other level, none when there is none); level takes tuning; art takes nothing (the page "
         "lists the project's assets)."
     ),
     "parameters": {
@@ -105,7 +105,8 @@ PLAN_REVIEW_TOOL = {
                     "controls": {
                         "type": "array",
                         "maxItems": 10,
-                        "description": "What each button does. The page adds the keyboard key of each button.",
+                        "minItems": 1,
+                        "description": "What each button does. The page adds each button's keyboard key and the mouse.",
                         "items": {
                             "type": "object",
                             "properties": {
@@ -131,10 +132,10 @@ PLAN_REVIEW_TOOL = {
                         },
                     },
                 },
-                "required": ["title", "summary", "plays"],
+                "required": ["title", "summary", "plays", "controls"],
                 "additionalProperties": False,
             },
-            "options": {"type": "array", "minItems": 1, "maxItems": 12, "items": _OPTION},
+            "options": {"type": "array", "maxItems": 12, "items": _OPTION},
             "tuning": {
                 "type": "array",
                 "maxItems": 8,
@@ -204,6 +205,8 @@ def _handler(name: str, act):
             ids = [str(kwargs[key]) for key in ("conversation_id", "session_id") if kwargs.get(key)]
             profile = host._profile_identity()
             registry = host._registry()
+            if len(ids) == 2:
+                registry.note_alias(profile, *ids)
             kind, bound = registry.binding_for(profile, ids)
             root = Path(bound["projectRoot"]) if kind == "game" and bound.get("projectRoot") else None
             try:

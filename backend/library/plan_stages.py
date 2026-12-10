@@ -37,11 +37,17 @@ _AUTHORING = (
     "dialogue_update",
     "variable_set",
     "variable_delete",
+    "settings_update",
+    "engine_field_update",
+    "collision_edit",
+    "game_info",
 )
 WAITS_FOR = {
     "chromatic_project_create": ("brief",),
     "chromatic_project_create_blank": ("brief",),
     **{f"chromatic_{name}": () for name in _AUTHORING},
+    "write_file": (),
+    "patch": (),
     "chromatic_build_report": STAGES,
 }
 
@@ -69,6 +75,7 @@ def state(bound) -> dict | None:
     return {
         "approved": [stage for stage in STAGES if stage in record["approved"]],
         "shown": record.get("shown") if record.get("shown") in STAGES else None,
+        "review": record.get("review") if isinstance(record.get("review"), int) else 0,
         "held": record.get("held") is True,
         "closed": record.get("closed") is True,
         "finishedAt": finished if isinstance(finished, (int, float)) else None,
@@ -92,6 +99,7 @@ def public(bound) -> dict | None:
         "all": list(STAGES),
         "approved": plan["approved"],
         "shown": plan["shown"],
+        "review": plan["review"],
         "questions": plan["questions"],
         "building": open_stage(plan) is None,
     }
@@ -111,19 +119,23 @@ def refusal(plan: dict | None, tool: str) -> str | None:
     )
 
 
-def by_game(identifier: str):
-    return lambda data: data["games"].get(identifier)
+def delivered(bound, plan: dict | None) -> bool:
+    presented = bound.get("presented") if isinstance(bound, dict) else None
+    if not plan or plan["finishedAt"] is None or not isinstance(presented, dict) or presented.get("unfinished"):
+        return False
+    shown = presented.get("t")
+    return isinstance(shown, (int, float)) and shown >= plan["finishedAt"]
 
 
-def _change(registry, find, change) -> dict:
+def _change(registry, find, change, *, bound: bool = False) -> dict:
     with registry._locked():
         data = registry.load()
-        bound = find(data)
-        plan = state(bound)
+        found = find(data)
+        plan = state(found)
         if plan is None or plan["closed"]:
             raise StageError("NO_PLAN", "This game has no planning session.")
-        change(plan)
-        bound["stages"] = plan
+        change(plan, found) if bound else change(plan)
+        found["stages"] = plan
         registry._save(data)
         return plan
 
@@ -153,32 +165,30 @@ def show(registry, find, stage, card: dict, sheet) -> dict:
         if stage != current:
             raise StageError("WRONG_STAGE", f"The stage to show now is {current}.")
         plan["cards"] = {**plan["cards"], stage: card}
-        plan.update(shown=stage, held=True, questions=[])
+        plan.update(shown=stage, review=plan["review"] + 1, held=True, questions=[])
         _note(plan, noted)
 
     return _change(registry, find, change)
 
 
-def answered(registry, find, *, presented=None) -> None:
-    def change(plan):
-        plan.update(held=False, questions=[])
-        finished = plan["finishedAt"]
-        if finished is not None and isinstance(presented, (int, float)) and presented >= finished:
+def answered(registry, find) -> None:
+    def change(plan, bound):
+        plan.update(held=False, questions=[], shown=None)
+        if delivered(bound, plan):
             plan["closed"] = True
 
-    _change(registry, find, change)
+    _change(registry, find, change, bound=True)
 
 
-def approve(registry, find, stage, *, rest: bool = False, pick=None) -> dict:
+def approve(registry, find, stage, review, *, rest: bool = False, pick=None) -> dict:
     def change(plan):
-        if stage != plan["shown"] or stage != open_stage(plan):
-            raise StageError("STALE", "That stage is not the one waiting for your review.")
+        if stage != plan["shown"] or stage != open_stage(plan) or review != plan["review"]:
+            raise StageError("STALE", "That review is not the one waiting for you.")
         options = plan["cards"].get(stage, {}).get("options") or []
-        if stage in PICKED and options:
-            chosen = 0 if len(options) == 1 else pick
-            if not isinstance(chosen, int) or isinstance(chosen, bool) or not 0 <= chosen < len(options):
+        if stage in PICKED:
+            if not isinstance(pick, int) or isinstance(pick, bool) or not 0 <= pick < len(options):
                 raise StageError("NO_PICK", "Pick one of the options first.")
-            plan["picked"] = {**plan["picked"], stage: chosen}
+            plan["picked"] = {**plan["picked"], stage: pick}
         plan["approved"] = list(STAGES) if rest else [*plan["approved"], stage]
         plan.update(shown=None, held=False)
         if open_stage(plan) is None:
@@ -242,12 +252,13 @@ def brief_card(value) -> dict:
     value = value if isinstance(value, dict) else {}
     title, summary = text(value.get("title"), 60), text(value.get("summary"), 600)
     plays = _strings(value.get("plays"), 8, 200)
-    if not title or not summary or not plays:
-        raise StageError("INVALID", "brief needs a title, a summary and plays (how the game plays, line by line).")
+    controls = rows(value.get("controls") or [], 10, {"action": 40, "button": BUTTONS}, "brief.controls")
+    if not title or not summary or not plays or not controls:
+        raise StageError("INVALID", "brief needs a title, a summary, plays (line by line) and controls.")
     return {
         "title": title,
         "summary": summary,
         "plays": plays,
-        "controls": rows(value.get("controls") or [], 10, {"action": 40, "button": BUTTONS}, "brief.controls"),
+        "controls": controls,
         "details": rows(value.get("details") or [], 12, {"name": 30, "text": 300}, "brief.details"),
     }

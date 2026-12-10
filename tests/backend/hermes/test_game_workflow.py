@@ -93,8 +93,12 @@ class OneWorkflow(unittest.TestCase):
         ):
             return library_hooks.build_context(session_id="s", is_first_turn=first)["context"]
 
+    def planning(self, first=True):
+        with mock.patch.object(plan_stages, "answered"):
+            return self.context("pending", {"name": "Robin", "plan": True, "stages": {"approved": []}}, first)
+
     def test_a_planned_new_game_waits_for_the_users_approval(self):
-        context = self.context("pending", {"name": "Robin", "plan": True})
+        context = self.planning()
         self.assertLess(context.index("chromatic_plan_ask"), context.index("show the brief with chromatic_plan_review"))
         self.assertIn("Create no project until they approve the brief", context)
         self.assertNotIn(workflow.BUILD_THE_LIST, context)
@@ -143,7 +147,7 @@ class OneWorkflow(unittest.TestCase):
         self.assertIn(workflow.GAME_RULES, context)
 
     def test_a_planned_game_keeps_waiting_for_approval_on_later_turns(self):
-        context = self.context("pending", {"name": "Robin", "plan": True}, first=False)
+        context = self.planning(first=False)
         self.assertIn("Create no project until they approve the brief", context)
         self.assertNotIn("approve the brief", self.context("pending", {"name": "Robin"}, first=False))
 

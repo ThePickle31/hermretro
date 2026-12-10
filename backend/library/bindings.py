@@ -279,6 +279,15 @@ def bound_in(profile: str | None, ids):
     return lambda data: _binding_in(data, profile, set(ids))[2]
 
 
+def game_in(profile: str | None, identifier: str):
+    def find(data: dict):
+        entry = data["games"].get(identifier)
+        session = entry.get("session") if isinstance(entry, dict) else None
+        return entry if isinstance(session, dict) and session.get("profile") in (None, profile) else None
+
+    return find
+
+
 def _binding_in(data: dict, profile: str | None, wanted: set) -> tuple[str | None, str | None, dict | None]:
     for identifier, entry in data["games"].items():
         if (

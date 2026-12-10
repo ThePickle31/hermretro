@@ -5,7 +5,7 @@ import unittest
 from unittest import mock
 
 from backend.hermes import host as hermes_host
-from backend.library import games, plan_stages
+from backend.library import bindings, games, plan_stages
 from backend.library import hooks as library_hooks
 from backend.library import rpcs as library_rpcs
 from tests.support import isolated_home, make_project
@@ -99,9 +99,9 @@ class Binding(unittest.TestCase):
             self.registry.unbind(self.game, "st-plan", PROFILE)
             self.registry.bind(self.game, "st-reopened", PROFILE)
             self.assertEqual(library_hooks.build_context(session_id="st-reopened")["context"], bound)
-            session = plan_stages.by_game(self.game)
-            plan_stages.show(self.registry, session, "brief", {}, None)
-            plan_stages.approve(self.registry, session, "brief", rest=True)
+            session = bindings.game_in(PROFILE, self.game)
+            shown = plan_stages.show(self.registry, session, "brief", {}, None)
+            plan_stages.approve(self.registry, session, "brief", shown["review"], rest=True)
             self.registry.present(str(self.root))
             delivered = library_hooks.build_context(session_id="st-reopened")["context"]
             self.assertIn("make the requested changes", delivered)

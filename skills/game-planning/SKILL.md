@@ -172,12 +172,12 @@ your turn with no build report.
 | Stage | What you make | What the call passes |
 |---|---|---|
 | `brief` | The brief, from the idea and the answers | `brief`: `title`, `summary` (what will be built, 2-3 sentences), `plays` (how the game plays, a line each), `controls` (each `{action, button}`, the button one of D-pad, Up, Down, Left, Right, A, B, Start, Select; the page adds the keyboard keys), `details` (each `{name, text}`: every level, how it is won, what is left out) |
-| `style` | One real scene of the game, built with the engine's tools and captured from the running game in two or three styles (a palette and tile treatment each) | `options`: the captures |
+| `style` | One real scene of the game, built with the engine's tools and captured from the running game in three styles (a palette and tile treatment each) | `options`: the captures |
 | `art` | The real player, enemies, objects and tiles in the approved style, imported with `chromatic_asset_import` | Nothing: the page lists the project's assets, and the user can leave a note on any of them |
-| `title` | The title scene built two or three ways with the approved art, each captured from the running game | `options`: the captures |
-| `cover` | Two or three covers: 160x144 PNG files, unlike the title screen | `options`: the covers. Set the approved one with `chromatic_game_info` |
+| `title` | The title scene built three ways with the approved art, each captured from the running game | `options`: the captures |
+| `cover` | Three covers: 160x144 opaque PNG files of 3 to 32 colours, unlike the title screen | `options`: the covers. Set the approved one with `chromatic_game_info` |
 | `level` | The first level, complete: final art, controls, hazards, its way out. Build it, play it yourself and show it with `chromatic_present_game` (`unfinished`: "the first level's review") | `tuning`: the numbers that set its feel (speed, clock, counts), each `{name, value}` |
-| `levels` | A layout of every other level, rendered with `chromatic_graphics_preview_scene` | `options`: one picture per level |
+| `levels` | A layout of every other level, rendered with `chromatic_graphics_preview_scene` | `options`: one picture per level; an empty list when the game has one level |
 
 Each option is `{name, note, image}`: `note` one line on what sets it apart,
 `image` a PNG of up to 512 KB that is a file in the project or the frame file
@@ -187,11 +187,11 @@ a tool result's `images` listed (a leading `MEDIA:` is accepted).
   one option and approves it; the other stages they approve as shown. Carry
   on with what they picked. "Skip the rest" approves every remaining stage at
   once: build the game without further reviews.
-- **A message without an approval asks for changes.** Make them and show the
-  stage again. A note left on assets in the `art` stage arrives as such a
+- **A message without an approval withdraws the review.** Make what it asks
+  and show the stage again, even when it only asked a question. A note left on assets in the `art` stage arrives as such a
   message, naming the assets.
 - **While the user has not answered**, your questions or a shown stage, the
-  tools that change the game refuse, and the build report refuses until every
+  tools that change the game refuse (the file tools too), and the build report refuses until every
   stage is approved. Never work around a refusal with another tool or by
   writing project files yourself.
 

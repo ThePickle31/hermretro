@@ -140,6 +140,8 @@ def _route_games(
         if session:
             owner = session.pop("profile")
             session["thisProfile"] = owner in (None, here)
+            if not session["thisProfile"]:
+                game["stages"] = None
             session["profileName"] = _profile_name(owner) if owner else None
             session["exists"] = (
                 None if existing is None or not session["thisProfile"] else session["storedId"] in existing
@@ -529,11 +531,16 @@ def rpc_build(ctx):
                 return {"ok": True, "unbound": registry.unbind(str(params.get("game") or ""), stored, here)}
             if action in ("plan", "approve"):
                 game = params.get("game")
-                find = plan_stages.by_game(str(game)) if game else bindings.bound_in(here, [str(stored or "")])
+                find = bindings.game_in(here, str(game)) if game else bindings.bound_in(here, [str(stored or "")])
                 if action == "plan":
                     return {"ok": True, "plan": plan_cards.detail(find(registry.load()))}
                 stages = plan_stages.approve(
-                    registry, find, params.get("stage"), rest=params.get("rest") is True, pick=params.get("pick")
+                    registry,
+                    find,
+                    params.get("stage"),
+                    params.get("review"),
+                    rest=params.get("rest") is True,
+                    pick=params.get("pick"),
                 )
                 return {"ok": True, "stages": plan_stages.public({"stages": stages})}
             return {"ok": False, "code": "INVALID", "error": "Unknown action."}

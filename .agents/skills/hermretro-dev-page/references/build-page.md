@@ -71,7 +71,7 @@ the profile's session database (`null` when unknown).
 Params name the session `stored`, never `session_id` (the gateway would authorize it as live):
 `{action: "start", stored, name?, plan?}` → `{ok, pending}` (`plan: true` is Plan first: the record gets a
 planning session); `{action: "plan", game | stored}` → `{ok, plan}` (the session with its cards, or null) and
-`{action: "approve", game | stored, stage, pick?, rest?}` → `{ok, stages}` (the contract's "Planning
+`{action: "approve", game | stored, stage, review, pick?, rest?}` → `{ok, stages}` (the contract's "Planning
 session"; `STALE`, `NO_PICK`, `NO_PLAN`); `{action: "bind", game, stored,
 replace?}` → `{ok, game, session}` (`replace` is the stored id of the conversation the page saw was
 removed, and the swap happens only while the game is still bound to exactly that one; omit it otherwise);

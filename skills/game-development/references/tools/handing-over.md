@@ -79,16 +79,18 @@ Hands the current stage of a Plan first game's planning session to the user: the
 this call's arguments and asks them to approve it.
 
 - **Use it:** from the main conversation, once the current stage's work is done, as the last call of the turn.
-  `stage` is the one your context names. `brief` takes `brief` (`title`, `summary`, `plays`, and optionally
-  `controls` and `details`); `style`, `title` and `cover` take `options` (two or three for the user to pick from);
-  `levels` takes `options` (one per level); `level` takes `tuning`; `art` takes nothing. An option is
+  `stage` is the one your context names. `brief` takes `brief` (`title`, `summary`, `plays`, `controls`, and optionally
+  `details`); `style`, `title` and `cover` take `options` (exactly three for the user to pick from); `levels`
+  takes `options` (one per other level, an empty list when the game has one level); `level` takes `tuning`; `art`
+  takes nothing. An option is
   `{name, note?, image}`, the image a PNG of up to 512 KB in the project or the frame file a tool result's `images`
   listed. `plan` as for `chromatic_plan_ask`. The tools that change the game refuse until the user answers.
 - **Refusals:** `WRONG_STAGE`: the error names the stage to show now. `NO_STAGE`: every stage is approved; carry
   on. `NO_PLAN`: this conversation has no planning session; carry on without it. `INVALID`: the message says which
-  argument (a missing brief field, an image that is not a PNG in the project or one a tool saved, or too large).
+  argument (a missing brief field, the wrong number of options, an image that is not a PNG in the project or one a
+  tool saved, or too large, or a cover that is not a 160x144 opaque PNG of 3 to 32 colours).
   `PARENT_ONLY`.
-- **Example:** `chromatic_plan_review {"stage": "style", "options": [{"name": "Dusk", "note": "Purple sky, flat tiles", "image": "docs/game/style/dusk.png"}, {"name": "Noon", "note": "Bright, dithered ground", "image": "docs/game/style/noon.png"}]}`
+- **Example:** `chromatic_plan_review {"stage": "style", "options": [{"name": "Dusk", "note": "Purple sky, flat tiles", "image": "docs/game/style/dusk.png"}, {"name": "Noon", "note": "Bright, dithered ground", "image": "docs/game/style/noon.png"}, {"name": "Night", "note": "Deep blues, lit windows", "image": "docs/game/style/night.png"}]}`
 - **More:** [planning session](../../../game-planning/SKILL.md#planning-session).
 
 ## `chromatic_plan_progress`
