@@ -92,7 +92,7 @@ It also takes named checks or `full`, and applies the same limits to test-owned 
    Chromatic engine 1.0.34 (MIT; its licence and notices stay). Changes to the server are made in its `src/`
    modules (the bundle is built from them); its other files (`scripts/`, `skills/`, `docs/`) are edited in place.
    Every engine change comes with the rebuilt bundle when a module changed and a fresh manifest
-   (`python tools/engine/manifest.py write`): the plugin starts only an engine that matches it. The engine has no
+   (`python tools/check.py finish` makes both): the plugin starts only an engine that matches it. The engine has no
    version of its own; the manifest's digest names it.
 3. **Install scanner.** `python tools/check.py scan` must say `safe`: one line rated high makes every install ask,
    one rated critical blocks installs. What trips it: `.agents/skills/hermretro-dev-testing/references/install-scanner.md` (instruction verbs aimed at
