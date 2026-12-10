@@ -28,8 +28,9 @@ Ask Hermes for the work you want to do:
 [hermretro's setup skill](../../skills/setup/SKILL.md) prepares the
 dependencies and checks readiness. The commands below are reference
 instructions for the agent and maintainers; users do not need to copy them into
-a terminal. No manual Node/npm installation is required: hermretro uses the
-Node.js Hermes installs, and on Windows `setup.ps1` can prepare the pinned Node.
+a terminal. No manual Node/npm installation is required: hermretro needs
+Node.js 22 or newer, which Hermes normally supplies, and on Windows x64
+`setup.ps1 apply` can prepare the pinned Node.
 
 ## Where the engine comes from
 

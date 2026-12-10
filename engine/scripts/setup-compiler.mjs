@@ -1294,7 +1294,7 @@ function windowsSetupSelection(options) {
   const selected = parseWindowsSetupArguments(arguments_);
   const platform = options.platform ?? process.platform;
   const architecture = options.arch ?? process.arch;
-  if (!selected.help && !selected.dryRun && (platform !== "win32" || architecture !== "x64")) {
+  if (!selected.help && (platform !== "win32" || (!selected.dryRun && architecture !== "x64"))) {
     throw new Error(
       `Experimental native hermretro engine setup supports Windows x64 only; received ${platform} ${architecture}.`,
     );

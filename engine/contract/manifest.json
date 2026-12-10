@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 427,
  "symlink_count": 0,
- "total_bytes": 32915669,
+ "total_bytes": 32915706,
  "suffix_counts": {
   ".js": 245,
   ".md": 60,
@@ -25,7 +25,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "a66ed10a71031b0552a35356955c95d6bed37a0847ae935b74ee6d532685e35c",
+ "aggregate_sha256": "8b046d7d24b68e0ff1c9748f570aa1798ca03b915cd0d636b46c3b62e892b58c",
  "entries": [
   {
    "path": "LICENSE",
@@ -177,9 +177,9 @@
   {
    "path": "docs/setup.md",
    "type": "file",
-   "size": 15162,
+   "size": 15197,
    "mode": "0o644",
-   "sha256": "aba851afab736808a8150c0dd9e00ea079d3e3db656138b9d8d601df6dc43828"
+   "sha256": "c2d8977aca7a7955f55a3e862e2d2454e15f8ef6e1c7e11f45ded982f1d10f4d"
   },
   {
    "path": "docs/stepped-playtesting.md",
@@ -1087,9 +1087,9 @@
   {
    "path": "scripts/setup-compiler.mjs",
    "type": "file",
-   "size": 64576,
+   "size": 64578,
    "mode": "0o644",
-   "sha256": "e72035a644ff616bb94f4bac52a9626398773aeacfe6aa8f9ff7265ef123f600"
+   "sha256": "f5a0448c5ae0190dee4c2dcbfd41cbd2274a962ed1cf699adbda8c88f76c8e1f"
   },
   {
    "path": "scripts/setup-components.mjs",
