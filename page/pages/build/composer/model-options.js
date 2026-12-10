@@ -11,7 +11,7 @@ export function useModelOptions(runtime, needed = true, more = {}) {
   const gateway = useValue(host.state.gateway)
 
   return useQuery({
-    ...catalogRead(useQueryClient(), [ID, 'models', runtime ?? 'profile'], answering, () => chatRequest('model.options', runtime ? { session_id: runtime } : {}, 30_000)),
+    ...catalogRead(useQueryClient(), [ID, 'models', answering(), runtime ?? 'profile'], answering, () => chatRequest('model.options', runtime ? { session_id: runtime } : {}, 30_000)),
     enabled: needed && gateway === 'open',
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,

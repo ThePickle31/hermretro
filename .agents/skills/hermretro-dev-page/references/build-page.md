@@ -376,7 +376,8 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   saves it as a pick. Creation passes the chosen `reasoning_effort` and the draft's `fast` choice for a ChatGPT or
   Codex Subscription or OpenAI API model. The first message is not bound or sent if the returned session already
   has history or does not confirm the model and provider sent with the request.
-  Every read of `model.options` is `catalogRead` (`composer/model-catalog.js`). Hermes answers from a model list
+  Every read of `model.options` is `catalogRead` (`composer/model-catalog.js`), the Build page's kept per gateway
+  and conversation (`composer/model-options.js`). Hermes answers from a model list
   older than an hour without the models only a fresh read of the account may list (GPT-6.2, Astra) and reads the
   account again behind that answer. So each answer is asked again once, five seconds later, and until that second
   answer a provider keeps the models its last answer listed; a first read under a key keeps those of the last

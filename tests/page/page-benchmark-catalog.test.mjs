@@ -122,4 +122,13 @@ await runScenario(async helpers => {
     assert.equal(head(), 'ChatGPT or Codex Subscription· 2 models')
     assert.ok(!marked())
   })
+
+  listed = []
+  await readNow()
+  await askAgain()
+  await askAgain()
+  check('a provider that lists none of the models it reports rules no model out either', () => {
+    assert.equal(again.size, 0)
+    assert.ok(!marked())
+  })
 }, { liveQueries: ['benchmark', 'benchmarkModels'] })

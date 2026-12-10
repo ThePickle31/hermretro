@@ -62,6 +62,7 @@ turn's key is its place among the turns (`deriveTurns`). A trace that opens or c
 `tests/page/page-build-viewer.test.mjs` (focus while a sprite animates and scene image loading),
 `tests/page/page-build-speed.test.mjs` (the model panel's rail, stars and Standard / Fast),
 `tests/page/build-model-catalog.test.mjs` (the read of `model.options`: asked again, twice when the second answer leaves out models, and the models kept until then),
+`tests/page/page-build-model-gateway.test.mjs` (New Game's models follow the gateway the app is on),
 `tests/page/page-build-model-routing.test.mjs` (fresh sessions and the picked route),
 `tests/page/build-player.test.mjs`, `tests/page/registry.test.mjs` (its listeners), `tests/page/platformer-run.test.mjs`
 (the New Game form over the platformer),
