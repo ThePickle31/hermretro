@@ -13,10 +13,6 @@ function doing(chat) {
   return running ? stepWords(running)[0] : chat?.activity === 'writing' ? 'Writing' : 'Thinking'
 }
 
-export function PlanWorking({ chat }) {
-  return jsxs('div', { className: 'cs-b-pm-working', role: 'status', children: [jsx('i', { className: 'cs-b-pm-spin' }), doing(chat)] })
-}
-
 function Ready({ ctx, game, hardwareOn, onPlay }) {
   return jsxs('div', {
     className: 'cs-b-pm-card cs-b-pm-ready',
@@ -71,8 +67,7 @@ export function BuildProgress({ plan, chat, busy, ctx, game, hardwareOn, onPlay 
             ]
           }, index)
         )
-      }),
-      !tasks.length && busy ? jsx(PlanWorking, { chat }) : null
+      })
     ]
   })
 }

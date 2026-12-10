@@ -118,11 +118,11 @@ function AssetStack({ assets }) {
   })
 }
 
-export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAsset, foldKey = null }) {
+export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAsset, foldKey = null, folded = false }) {
   const id = useId()
   // The reader's own fold lasts for the phase it was made in: open while the turn works, folded once it is done.
   const [fold, setFold] = useKeptState(foldKey && `fold:${foldKey}`, null)
-  const shown = fold?.live === live ? fold.shown : live
+  const shown = fold?.live === live ? fold.shown : live && !folded
   const body = useFoldBody(shown && parts.entries.length > 0)
   const head = useRef(null)
   const focusInside = useRef(false)

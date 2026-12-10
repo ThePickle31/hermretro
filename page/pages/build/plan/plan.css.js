@@ -1,11 +1,11 @@
 import { DISPLAY, MONO } from '#shared/styles/tokens.js'
 
 export const PLAN_CSS = `
-.cs-b-plan { display: flex; flex: 1; min-height: 0; }
-.cs-b-plan-main { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; }
+.cs-b-plan { display: flex; flex: 1; justify-content: center; min-height: 0; }
+.cs-b-plan-main { display: flex; flex: 1; flex-direction: column; max-width: calc(var(--cs-b-width) + 120px); min-height: 0; min-width: 0; }
 .cs-b-pm-head { align-items: center; display: flex; flex: 1; gap: 12px; min-width: 0; }
 .cs-b-pm-tag { color: var(--ui-accent); font: 700 10px/1 ${MONO}; letter-spacing: .14em; text-transform: uppercase; }
-.cs-b-pm-track { display: flex; flex: 1; gap: 2px; justify-content: flex-end; list-style: none; margin: 0; min-width: 0; overflow: hidden; padding: 0; }
+.cs-b-pm-track { display: flex; flex: 1; gap: 2px; list-style: none; margin: 0; min-width: 0; overflow: hidden; padding: 0; }
 .cs-b-pm-track li { align-items: center; color: var(--ui-text-quaternary, var(--ui-text-tertiary)); display: flex; flex: none; font: 600 10px/1 ${MONO}; gap: 6px; letter-spacing: .08em; padding: 6px 8px; text-transform: uppercase; }
 .cs-b-pm-track li i { background: currentColor; display: block; height: 6px; opacity: .5; width: 6px; }
 .cs-b-pm-track li.done { color: var(--ui-green); }
@@ -83,8 +83,8 @@ button.cs-b-pm-shot { cursor: pointer; }
 .cs-b-pm-dots i { background: var(--ui-stroke-secondary); display: block; height: 6px; width: 18px; }
 .cs-b-pm-dots i.done { background: var(--ui-green); }
 .cs-b-pm-dots i.now { background: var(--ui-accent); }
-.cs-b-pm-sheet { border-left: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; flex: none; flex-direction: column; font-size: 13.5px; gap: 16px; overflow-y: auto; padding: 20px 22px; width: 318px; }
-.cs-b-pm-sheet h3 { font: 400 17px/1 ${DISPLAY}; letter-spacing: .03em; margin: 0; text-transform: uppercase; }
+.cs-b-pm-sheet { background: var(--ui-bg-secondary); box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); box-sizing: border-box; display: flex; flex: none; flex-direction: column; font-size: 13.5px; gap: 16px; margin: 16px clamp(14px, 3cqi, 28px) 16px 0; overflow-y: auto; padding: 0 20px 16px; width: 340px; }
+.cs-b-pm-sheet h3 { background: var(--ui-bg-secondary); border-bottom: 1px solid var(--ui-stroke-secondary); font: 400 17px/1 ${DISPLAY}; letter-spacing: .03em; margin: 0 -20px; padding: 16px 20px 14px; position: sticky; text-transform: uppercase; top: 0; }
 .cs-b-pm-sec { display: flex; flex-direction: column; gap: 6px; }
 .cs-b-pm-sec p { align-items: baseline; display: flex; gap: 8px; line-height: 1.45; margin: 0; }
 .cs-b-pm-sec p::before { background: var(--ui-accent); content: ""; flex: none; height: 5px; transform: translateY(-2px); width: 5px; }
@@ -95,7 +95,6 @@ button.cs-b-pm-shot { cursor: pointer; }
 .cs-b-pm-key { border-top: 1px solid var(--ui-stroke-tertiary); color: var(--ui-text-tertiary); display: flex; font-size: 11.5px; gap: 14px; margin-top: auto; padding-top: 12px; }
 .cs-b-pm-key span::before { background: var(--ui-accent); content: ""; display: inline-block; height: 5px; margin-right: 6px; transform: translateY(-1px); width: 5px; }
 .cs-b-pm-key span + span::before { background: var(--ui-text-quaternary, var(--ui-text-tertiary)); }
-.cs-b-pm-working { align-items: center; color: var(--ui-text-secondary); display: flex; font-size: 13px; gap: 10px; }
 .cs-b-pm-spin { animation: cs-b-pm-spin .9s linear infinite; border: 2px solid color-mix(in srgb, var(--ui-accent) 30%, transparent); border-radius: 50%; border-top-color: var(--ui-accent); display: block; flex: none; height: 9px; width: 9px; }
 @keyframes cs-b-pm-spin { to { transform: rotate(360deg); } }
 .cs-b-pm-bar { background: var(--ui-stroke-tertiary); height: 6px; }

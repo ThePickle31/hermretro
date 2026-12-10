@@ -122,8 +122,8 @@ gains a step) and approves with its `approve` action, then sends `Approved: <sta
 | The stage's card (brief, options, art, tuning) | `plan/stage-card.js`, `plan/brief-card.js`, `plan/options-card.js`, `plan/art-card.js` | the end of the transcript (`PlanView.tail`) |
 | The build's progress and the finished card | `plan/build-progress.js` | the end of the transcript |
 
-`PlanView` (`plan/plan-view.js`) is the context the transcript and the player read: `quiet` hides each turn's
-Worked section until Show work, `tail` is drawn after the last turn, and `aside` (the first level's tuning) puts
+`PlanView` (`plan/plan-view.js`) is the context the transcript and the player read: `quiet` hides each finished turn's
+Worked section until Show work and starts the running turn's folded, `tail` is drawn after the last turn, and `aside` (the first level's tuning) puts
 the in-chat player's controls and that card beside a smaller screen. Styles: `plan/plan.css.js` (`.cs-b-pm-*`).
 
 ## The header

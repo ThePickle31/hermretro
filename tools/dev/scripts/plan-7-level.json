@@ -1,0 +1,50 @@
+{
+  "match": "Approved: cover",
+  "steps": [
+    {
+      "call": [
+        {
+          "tool": "chromatic_rom_build",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "call": [
+        {
+          "tool": "chromatic_present_game",
+          "args": {
+            "note": "Round 1 is playable."
+          }
+        }
+      ]
+    },
+    {
+      "call": [
+        {
+          "tool": "chromatic_plan_review",
+          "args": {
+            "stage": "level",
+            "tuning": [
+              {
+                "name": "Hop speed",
+                "value": "8 frames"
+              },
+              {
+                "name": "Heron speed",
+                "value": "Slow"
+              },
+              {
+                "name": "Letters",
+                "value": "2"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "say": "Round 1 is ready to play."
+    }
+  ]
+}

@@ -15,6 +15,7 @@ export const PLAN_STEPS = [
 ]
 export const STAGE_NAMES = Object.fromEntries(PLAN_STEPS)
 export const PICKED_STAGES = ['style', 'title', 'cover']
+export const APPROVED = 'Approved: '
 
 export function planStep(plan) {
   if (plan.building) {

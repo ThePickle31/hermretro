@@ -20,7 +20,7 @@ SEED = (
     ("first-build", ("Make a cozy workshop where a little robot fixes toys.",), "Build #1"),
     ("builds", ("Make the robot brighter.", "Add calm background music."), "A brighter robot"),
 )
-SEEDED_NAMES = (*(name for name, *_ in SEED), "benchmark")  # every other snapshot was saved by hand
+SEEDED_NAMES = (*(name for name, *_ in SEED), "benchmark", "plan")  # every other snapshot was saved by hand
 # name -> (snapshot, message sent live after loading it or None, text to wait for, what it shows)
 SCENARIOS = {
     "new-game": ("new-game", None, None, "Build's New Game screen, no games yet"),
@@ -29,10 +29,19 @@ SCENARIOS = {
     "working": ("builds", "Give the robot a dash.", "Working", "a turn under way (ends with `studio release`)"),
     "question": ("builds", "Add a morning bell.", "When should the bell ring?", "a question card waiting"),
     "benchmark": ("benchmark", None, None, "the Benchmark page with one ended batch of two scripted runs"),
+    "plan": ("plan", None, None, "a Plan first game at its style review: three options, the plan panel filled in"),
+    "plan-working": (
+        "plan",
+        "Make the dusk one warmer.",
+        "Working",
+        "a planning turn under way (ends with `studio release`)",
+    ),
 }
 # The benchmark's seed: its prompt (scripts/benchmark.json answers it) run on both of the scripted model's names.
 BENCHMARK_PROMPT = "Make a tiny game where a paper plane glides across one room."
 BENCHMARK_MODELS = ("Script", "Script 2")
+# The planning session's seed: a Plan first game (scripts/plan-*.json answer it) taken to its style review.
+PLAN_IDEA = "A frog delivers letters across a pond"
 
 
 def snapshots() -> list[str]:
@@ -155,6 +164,27 @@ def seed_benchmark() -> None:
         raise studio.StudioError(f"seeding benchmark: the batch's runs did not both build the scripted game ({runs})")
 
 
+def seed_plan() -> None:
+    print("planning a game", flush=True)
+    studio.call("go", page="build")
+    studio.call("click", target='[aria-label$="switch game"]')
+    studio.call("click", target='[role="menuitem"]:has-text("New game")')
+    studio.call("wait", target="What are we making?", timeout=30)
+    studio.call("click", target='[data-mode="plan"]')
+    studio.call("type", text=PLAN_IDEA, target='[aria-label="Your game idea"]')
+    studio.call("click", target="Start planning")
+    try:
+        studio.call("wait", target="Question 1 of 2", timeout=120)
+        studio.call("click", target="Decide for me")
+        studio.call("click", target="Decide for me")
+        studio.call("wait", target="Here is the brief.", timeout=120)
+        studio.call("click", target="Approve")
+        studio.call("wait", target="Three looks for the pond.", timeout=300)
+        studio.call("wait", target="Skip the rest", timeout=30)
+    except studio.StudioError as error:
+        raise studio.StudioError(f"seeding plan: the session did not reach its style review ({error})") from error
+
+
 def seed(desktop: Path) -> None:
     SEEDED.unlink(missing_ok=True)  # first: a seed that fails leaves nothing a load would take for current
     for name in SEEDED_NAMES:
@@ -174,6 +204,8 @@ def seed(desktop: Path) -> None:
         save(name, desktop)
     seed_benchmark()
     save("benchmark", desktop)
+    seed_plan()
+    save("plan", desktop)
     stamps = {
         "code": studio_sync.stamp(studio_sync.SEED_INPUTS),
         "backend": studio_sync.stamp(studio_sync.BACKEND, desktop),

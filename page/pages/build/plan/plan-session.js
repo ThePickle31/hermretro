@@ -1,10 +1,10 @@
 import { host, jsx, useEffect, useState } from '#sdk'
 import { buildRpc } from '#pages/build/binding.js'
 import { notesMessage } from './art-card.js'
-import { BuildProgress, PlanWorking } from './build-progress.js'
+import { BuildProgress } from './build-progress.js'
 import { PlanSheet } from './plan-sheet.js'
 import { PlanTrack } from './plan-track.js'
-import { PICKED_STAGES, STAGE_NAMES } from './plan-view.js'
+import { APPROVED, PICKED_STAGES, STAGE_NAMES } from './plan-view.js'
 import { QuestionForm } from './question-form.js'
 import { ReviewBar } from './review-bar.js'
 import { LevelCard, PlanTail, StageCard } from './stage-card.js'
@@ -13,7 +13,7 @@ function approvalMessage(plan, pick, rest) {
   const option = PICKED_STAGES.includes(plan.shown) ? plan.cards[plan.shown]?.options?.[pick] : null
   const what = `${STAGE_NAMES[plan.shown].toLowerCase()}${option ? ` (${option.name})` : ''}`
 
-  return rest ? `Approved: ${what}. Skip the rest of the reviews and build the game.` : `Approved: ${what}.`
+  return rest ? `${APPROVED}${what}. Skip the rest of the reviews and build the game.` : `${APPROVED}${what}.`
 }
 
 function usePlan(target, busy, steps) {
@@ -79,9 +79,7 @@ export function usePlanSession({ ctx, game, pending, chat, send, onPlay, playing
 
   if (plan.building) {
     tail = jsx(BuildProgress, { busy, chat, ctx, game, hardwareOn, onPlay, plan })
-  } else if (busy) {
-    tail = jsx(PlanWorking, { chat })
-  } else if (shown && !(playing && tuning.length)) {
+  } else if (reviewing && !(playing && tuning.length)) {
     tail = jsx(StageCard, { game, notes, onNotes: setNotes, onPick: setPick, pick, plan })
   }
 
@@ -102,6 +100,6 @@ export function usePlanSession({ ctx, game, pending, chat, send, onPlay, playing
       : null,
     sheet: jsx(PlanSheet, { plan }),
     track: jsx(PlanTrack, { onWork: () => setWork(!work), plan, work }),
-    view: { aside: tuning.length ? jsx(LevelCard, { tuning }) : null, quiet: !work, tail: tail ? jsx(PlanTail, { children: tail }, plan.building ? 'build' : busy ? 'working' : shown) : null }
+    view: { aside: tuning.length ? jsx(LevelCard, { tuning }) : null, quiet: !work, tail: tail ? jsx(PlanTail, { children: tail }, plan.building ? 'build' : shown) : null }
   }
 }

@@ -238,3 +238,12 @@ class Restore(unittest.TestCase):
         with self.assertRaises(studio.StudioError) as raised:
             self.load(rebind=mock.Mock(side_effect=failed))
         self.assertIn("FIX: python tools/dev studio seed", str(raised.exception))
+
+
+class Scenarios(unittest.TestCase):
+    def test_every_scenario_loads_a_seeded_snapshot_and_says_what_a_script_answers(self):
+        scripts = [json.loads(path.read_text())["match"].lower() for path in (TOP / "tools/dev/scripts").glob("*.json")]
+        for name, (snapshot, message, _, _) in studio_states.SCENARIOS.items():
+            self.assertIn(snapshot, studio_states.SEEDED_NAMES, name)
+            if message:
+                self.assertTrue(any(match in message.lower() for match in scripts), name)

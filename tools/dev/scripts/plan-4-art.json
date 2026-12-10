@@ -1,0 +1,18 @@
+{
+  "match": "Approved: style",
+  "steps": [
+    {
+      "call": [
+        {
+          "tool": "chromatic_plan_review",
+          "args": {
+            "stage": "art"
+          }
+        }
+      ]
+    },
+    {
+      "say": "The art is in."
+    }
+  ]
+}

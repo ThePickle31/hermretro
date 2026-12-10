@@ -1,4 +1,5 @@
 import { mergeUnfinished } from '#pages/build/chat/report.js'
+import { APPROVED } from '#pages/build/plan/plan-view.js'
 import { replyAssets } from './reply.js'
 import { assetKind, capturedFrames, BUILD_STEPS, HIDDEN_STEPS, shortTool, stepImages, stepWords } from './step-words.js'
 
@@ -198,7 +199,8 @@ export function buildHistory(turns) {
       }
     }
 
-    const asked = String(turn.user?.text ?? '').trim().split('\n')[0]
+    const said = String(turn.user?.text ?? '').trim().split('\n')[0]
+    const asked = said.startsWith(APPROVED) ? '' : said
 
     builds.push({
       n: builds.length + 1,

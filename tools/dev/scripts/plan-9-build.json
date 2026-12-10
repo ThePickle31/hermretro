@@ -1,0 +1,106 @@
+{
+  "match": "Approved: levels",
+  "steps": [
+    {
+      "call": [
+        {
+          "tool": "chromatic_plan_progress",
+          "args": {
+            "tasks": [
+              {
+                "name": "Round 1",
+                "state": "done"
+              },
+              {
+                "name": "Round 2",
+                "state": "now"
+              },
+              {
+                "name": "Round 3",
+                "state": "next"
+              },
+              {
+                "name": "Title and ending",
+                "state": "next"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "think": "Round 2 next.",
+      "say": "Building round 2.",
+      "hold": true,
+      "call": [
+        {
+          "tool": "chromatic_rom_build",
+          "args": {}
+        }
+      ]
+    },
+    {
+      "call": [
+        {
+          "tool": "chromatic_plan_progress",
+          "args": {
+            "tasks": [
+              {
+                "name": "Round 1",
+                "state": "done"
+              },
+              {
+                "name": "Round 2",
+                "state": "done"
+              },
+              {
+                "name": "Round 3",
+                "state": "done"
+              },
+              {
+                "name": "Title and ending",
+                "state": "done"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "call": [
+        {
+          "tool": "chromatic_build_report",
+          "args": {
+            "title": "Frog Post",
+            "summary": "All three rounds are playable.",
+            "changes": [
+              {
+                "kind": "added",
+                "text": "Three rounds"
+              }
+            ],
+            "tested": [
+              "Every round can be finished"
+            ],
+            "untested": [
+              "A real Chromatic"
+            ],
+            "notes": [],
+            "suggestions": [
+              "Add sound"
+            ]
+          }
+        },
+        {
+          "tool": "chromatic_present_game",
+          "args": {
+            "note": "Hop with the D-pad."
+          }
+        }
+      ]
+    },
+    {
+      "say": "**Frog Post** is ready."
+    }
+  ]
+}

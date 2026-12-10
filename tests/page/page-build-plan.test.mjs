@@ -64,9 +64,12 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   })
 
   const options = ['Dusk', 'Noon', 'Night'].map(name => ({ name, image: PIXEL, note: '' }))
-  check('while the agent works there is nothing to review', () => {
+  check('while the agent works there is nothing to review, and its work is one folded line', () => {
     assert.ok(!find('.cs-b-pm-form')); assert.ok(!find('.cs-b-pm-review'))
+    assert.equal(find('.cs-b-wk.live').dataset.open, 'false')
   })
+  await act(async () => { find('.cs-b-wk.live .cs-b-wk-head').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  check('the line opens to what the agent is doing', () => assert.equal(find('.cs-b-wk.live').dataset.open, 'true'))
   await reply(session({ approved: ['brief'], shown: 'style', review: 4, cards: { style: { options } }, sheet: [{ section: 'Game', text: 'A frog delivers the post', by: 'user' }] }))
   const approve = () => [...view.node.querySelectorAll('.cs-b-pm-review button')].find(button => button.textContent === 'Approve')
   check('a style review shows its versions and waits for a pick', () => {

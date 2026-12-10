@@ -54,6 +54,10 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   })
   await click('Backgrounds', view.node)
   check('a tab shows its own pieces', () => assert.deepEqual(tiles(), ['Pond']))
+  find('.cs-b-tx').getBoundingClientRect = () => ({ bottom: 600 })
+  await act(async () => { find('.cs-b-pm-asset').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, clientX: 120, clientY: 500 })) })
+  check('a note near the message box opens upward, clear of it', () => assert.equal(find('.cs-b-pm-note').style.top, '324px'))
+  await click('Cancel', view.node)
   await act(async () => { find('.cs-b-pm-asset').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, clientX: 120, clientY: 90 })) })
   check('clicking a piece opens its note where it was clicked', () => {
     assert.match(find('.cs-b-pm-note').textContent, /Note on Pond/)
