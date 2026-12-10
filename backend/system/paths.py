@@ -1,4 +1,4 @@
-"""Locations and environment discovery. Hermes is consulted only through hermes_home.py."""
+"""Locations. Hermes is consulted only through hermes_home.py."""
 
 from __future__ import annotations
 
