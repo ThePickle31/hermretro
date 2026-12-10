@@ -78,7 +78,7 @@ function validateImportedBackground(image, autoColor) {
     );
   }
 }
-async function exclusiveWrite(filename, content, created) {
+export async function exclusiveWrite(filename, content, created) {
   let handle;
   try {
     handle = await open(filename, "wx", 0o600);
@@ -144,7 +144,7 @@ async function topdownGridSize(root, access) {
   );
   return Number(field?.value) === 16 ? 16 : 8;
 }
-function importAnalysis(image, assetPath, kind, context) {
+export function importAnalysis(image, assetPath, kind, context) {
   const analysis = analyzeGraphicsImage(image, assetPath, {
     kind,
     colorMode: context.colorMode,

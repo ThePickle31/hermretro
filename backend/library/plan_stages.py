@@ -13,6 +13,7 @@ _AUTHORING = (
     "asset_update",
     "asset_delete",
     "sprite_edit",
+    "graphics_reduce",
     "palette_create",
     "palette_update",
     "palette_assign",
