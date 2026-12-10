@@ -4,7 +4,7 @@
 
 1. Prefer existing scene types, actor/trigger scripts, variables, custom events, assets, and project settings.
 2. Add a project-local JavaScript script-event plugin when creators need a reusable event in the visual scripting UI; custom commands belong to that extension and must not become privileged global event types.
-3. Add an engine plugin when a behavior requires C/assembly runtime changes, configurable engine fields, or a genuinely new scene type.
+3. Add an engine plugin when a behavior requires C/assembly runtime changes, configurable engine fields, or a genuinely new scene type: [custom scene types in C](custom-scene-types.md) gives the exact files and a worked example.
 4. Eject the engine only when authorized and necessary; it increases maintenance and upgrade cost.
 
 Examples: a tactics combat scene can be its own plugin-defined scene type; an RPG shop transaction can often be expressed as existing events plus variables; a new camera/runtime behavior may require a targeted engine plugin. Prefer registering a new scene type over replacing a built-in one because overriding upstream behavior makes upgrades harder.

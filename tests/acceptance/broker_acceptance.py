@@ -27,6 +27,7 @@ from tests.acceptance import (
     art_limits,
     audio,
     authoring,
+    custom_scene_types,
     debugging,
     edge_warnings,
     events,
@@ -144,6 +145,7 @@ def author(suite, run):
     )
     authoring.check_symbols_and_events(suite, run.client_b)
     events.check_events(suite, run.client_b)
+    custom_scene_types.check(suite, run.client_b)
     golden_path.check_golden_path(suite)
 
 

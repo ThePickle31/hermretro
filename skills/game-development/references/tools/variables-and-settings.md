@@ -70,7 +70,8 @@ Sets engine-field values, changing an existing override or adding one. Checkbox 
 1.
 
 - **Use it:** to change jump height, gravity, walking speed, the top-down grid and similar engine numbers. The tool
-  does not check that an id is a real GB Studio field: take ids from scene types or from the inspect, and its
+  does not check that an id is a real GB Studio field: take ids from scene types, a
+  [custom scene type](../custom-scene-types.md#engine-fields)'s `engine.json` or the inspect, and its
   `revision` as `expectedRevision`. A value keeps the type the field already has (number or string).
 - **Refusals:** `STALE_RESOURCE`: the overrides changed; inspect again. `INVALID_INPUT`: a checkbox given something
   other than 0 or 1, a value of the wrong type, or a non-integer number. `DUPLICATE_ENGINE_FIELD_ID`: an id given
