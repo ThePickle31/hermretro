@@ -1,6 +1,6 @@
 """What the sandbox runs inside Hermes's own Python, where the backend imports:
 
-    hermes --run-module cProfile -o /dev/null tools/dev/studio_inside.py --finish-profile | --rebind-studio | --own-logins
+    hermes --run-module cProfile -o /dev/null tools/dev/studio_inside.py --finish-profile | --rebind-studio
 
 The home is the `HERMES_HOME` it is started with: it never chooses a sandbox.
 """
@@ -45,19 +45,6 @@ def rebind_studio(profile: Path) -> None:
         store.save(record)
 
 
-def own_logins(*homes: Path) -> None:
-    """On macOS the Claude Code login is in the Keychain, where no folder of the sandbox's stands in for it: there
-    only a home's own config keeps Hermes from borrowing it."""
-    from backend.hermes import api
-
-    for home in homes:
-        if (
-            home.is_dir()
-            and (api.read_profile_config(home).get("auth") or {}).get("adopt_external_logins") is not False
-        ):
-            api.write_profile_config_key(home, "auth.adopt_external_logins", False)
-
-
 def unpacked(checked: dict, now: dict) -> bool:
     """A toolchain linked to the real home's is never re-stamped: its files did not move, so a change there must still
     show as one."""
@@ -82,8 +69,5 @@ if __name__ == "__main__":
         studio_profile.finish(home, target=profile, enabled=[], create=True)
     elif sys.argv[1:] == ["--rebind-studio"]:
         rebind_studio(profile)
-        own_logins(home, profile)  # a snapshot saved before the sandbox refused them
-    elif sys.argv[1:] == ["--own-logins"]:
-        own_logins(home, profile)
     else:
         raise SystemExit("Run python tools/dev studio up to create the sandbox.")

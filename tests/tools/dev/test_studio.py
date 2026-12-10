@@ -121,21 +121,13 @@ class UpTest(unittest.TestCase):
         self.sandbox.mkdir()
         (self.sandbox / "browser.port").write_text("1")
         self.stamps, self.moved, self.reload_fails, self.did, self.starts = {}, False, None, [], 0
-        self.settings = {
-            "ports": {"model": 1, "webapp": 2},
-            "token": "token",
-            "endpoint": studio.ENDPOINT,
-            "logins": "own",
-        }
         fakes = {
             "SANDBOX": self.sandbox,
             "PROCESSES": self.sandbox / "processes.json",
             "OLD": self.sandbox / "old",
-            "settings": lambda: self.settings,
-            "write_settings": self.settings.update,
+            "settings": lambda: {"ports": {"model": 1, "webapp": 2}, "token": "token", "endpoint": studio.ENDPOINT},
             "link_checkout": lambda: None,
             "run_hermes": lambda *args, **kwargs: "",
-            "in_hermes": lambda flag: self.did.append(flag),
             "alive": lambda name, entry=None: name in studio.tracked(),
             "start": self.start,
             "stop": self.stop,
@@ -151,7 +143,7 @@ class UpTest(unittest.TestCase):
         self.enterContext(mock.patch.object(sys, "stdout"))
         self.track(
             model={"code": "same"},
-            gateway={"pid": 1, "started": "tick:1", "code": "same", "flags": studio.flags()},
+            gateway={"pid": 1, "started": "tick:1", "code": "same", "flags": studio.flags(), "borrows": "nothing"},
             browser={"pid": 2, "started": "tick:2", "code": "same", "gateway": "1 tick:1"},
         )
 
@@ -186,13 +178,13 @@ class UpTest(unittest.TestCase):
         self.assertEqual(self.did, [])
         written.assert_not_called()
 
-    def test_one_made_before_it_refused_borrowed_logins_refuses_them_before_its_gateway_runs_again(self):
-        del self.settings["logins"]
+    def test_a_gateway_started_while_it_could_reach_this_machines_logins_is_started_again(self):
+        before = studio.tracked()["gateway"]
+        del before["borrows"]
+        self.track(gateway=before)
         studio.up(TOP)
-        self.assertEqual(self.did, ["stop gateway", "--own-logins", "stop broker", "start gateway", "reload"])
-        self.did.clear()
-        studio.up(TOP)
-        self.assertEqual(self.did, [], "once")
+        self.assertEqual(self.did, ["stop gateway", "stop broker", "start gateway", "reload"])
+        self.assertEqual(studio.tracked()["gateway"]["borrows"], "nothing")
 
     def test_a_changed_backend_restarts_the_gateway_without_its_broker_and_reloads_the_page(self):
         self.stamps[studio.studio_sync.BACKEND] = "newer"
@@ -242,14 +234,35 @@ class UpTest(unittest.TestCase):
         self.assertEqual(self.did, ["reload"])
 
 
-class EnvironmentTest(unittest.TestCase):
-    def test_the_processes_look_for_the_claude_code_and_codex_logins_where_there_are_none(self):
-        elsewhere = {"CLAUDE_CONFIG_DIR": str(Path.home() / ".claude"), "CODEX_HOME": str(Path.home() / ".codex")}
+class LoginsTest(unittest.TestCase):
+    """The sandbox's Hermes finds no Claude Code or Codex login of the machine it runs on."""
+
+    def setUp(self):
+        self.base = isolated_home(self).base
+        self.enterContext(mock.patch.object(studio, "PROCESSES", self.base / "processes.json"))
+        self.enterContext(mock.patch.object(studio, "alive", lambda name, entry=None: name in studio.tracked()))
+
+    def test_its_processes_look_for_them_where_there_are_none_and_hermes_is_told_to_borrow_none(self):
+        elsewhere = {"CLAUDE_CONFIG_DIR": str(self.base / ".claude"), "CODEX_HOME": str(self.base / ".codex")}
         with mock.patch.dict(os.environ, elsewhere):
             given = studio.environment()
-        self.assertEqual({given["CLAUDE_CONFIG_DIR"], given["CODEX_HOME"]}, {str(studio.NO_LOGINS)})
-        self.assertEqual(studio.NO_LOGINS.parent, studio.SANDBOX)
-        self.assertFalse(studio.NO_LOGINS.exists())
+        self.assertEqual({given["CLAUDE_CONFIG_DIR"], given["CODEX_HOME"]}, {str(studio.SANDBOX / "no-logins")})
+        managed = Path(given["HERMES_MANAGED_DIR"]) / "config.yaml"
+        self.assertEqual(managed.read_text(encoding="utf-8"), "auth:\n  adopt_external_logins: false\n")
+
+    def test_a_gateway_started_while_it_could_reach_them_is_not_driven(self):
+        studio.write_json(studio.PROCESSES, {"gateway": {"pid": 1, "started": "tick:1", "code": "same"}})
+        asked = self.enterContext(mock.patch.object(studio.hermes, "reload"))
+        for drive in (studio.reload, lambda: studio.call("url")):
+            with self.assertRaises(studio.StudioError) as refused:
+                drive()
+            self.assertIn("FIX: python tools/dev studio up", str(refused.exception))
+        asked.assert_not_called()
+
+    def test_one_that_is_not_running_is_only_not_up(self):
+        with self.assertRaises(studio.StudioError) as refused:
+            studio.call("url")
+        self.assertIn("the sandbox is not up", str(refused.exception))
 
 
 class ReloadTest(unittest.TestCase):
@@ -259,6 +272,7 @@ class ReloadTest(unittest.TestCase):
         for name, value in (
             ("HOME", home),
             ("PROFILE", home / "profiles" / "hermretro"),
+            ("PROCESSES", home.parent / "processes.json"),
             ("call", lambda verb: did.append(f"page {verb}")),
         ):
             self.enterContext(mock.patch.object(studio, name, value))

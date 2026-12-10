@@ -52,9 +52,12 @@ KEEP_ENV = (
     "HERMRETRO_FLAGS",
 )
 FLAGS = ("benchmark",)
-# Hermes borrows the Claude Code and Codex logins it finds in the user's home, and lists their sessions. The
-# sandbox's processes look for both in this folder, which is never made.
+# Hermes borrows the Claude Code and Codex logins of the machine it runs on, and lists their sessions. The sandbox's
+# processes look for both in a folder that is never made, and Hermes's managed layer (managed/config.yaml) switches
+# the borrowing off in every profile, one that Setup makes later too: on macOS the Claude Code login is in the
+# Keychain, wherever that folder is.
 NO_LOGINS = SANDBOX / "no-logins"
+MANAGED = HERE / "managed"
 # The scripted model is the unnamed `custom` endpoint, and also this named one: the benchmark refuses the unnamed.
 ENDPOINT = "sandbox"
 MARKERS = {"model": "script_model.py", "gateway": "gateway run", "browser": "studio_browser.mjs"}
@@ -86,6 +89,7 @@ def environment(**extra: str) -> dict[str, str]:
         "HERMRETRO_FLAGS": flags(),
         "CLAUDE_CONFIG_DIR": str(NO_LOGINS),
         "CODEX_HOME": str(NO_LOGINS),
+        "HERMES_MANAGED_DIR": str(MANAGED),
         **extra,
     }
 
@@ -395,16 +399,13 @@ def up(desktop: Path, sync: bool = True) -> None:
         stop("gateway")
         name_endpoint(ports["model"])
         write_settings({**settings(), "endpoint": ENDPOINT})
-    if settings().get("logins") != "own":  # made before it refused them: its gateway may hold one, its homes allow it
-        stop("gateway")
-        in_hermes("--own-logins")
-        write_settings({**settings(), "logins": "own"})
     # A no-op (about a second) when the Webapp matches the Hermes on disk; the first build takes a few minutes.
     run_hermes("webapp", "--build-only", timeout=1800)
     backend = studio_sync.stamp(studio_sync.BACKEND, desktop)
     started = tracked().get("gateway") or {}
-    if alive("gateway") and (started.get("code"), started.get("flags")) != (backend, flags()):
-        print("the backend, Hermes or the flags changed since the sandbox's gateway started: restarting it")
+    serves = {"code": backend, "flags": flags(), "borrows": "nothing"}
+    if alive("gateway") and any(started.get(key) != value for key, value in serves.items()):
+        print("the backend, Hermes, the flags or what the gateway can reach changed since it started: restarting it")
         stop("gateway")
     model = studio_sync.stamp(("tools/dev/script_model.py", "tools/dev/state_files.py"), desktop)
     stop_older("model", model)
@@ -427,9 +428,7 @@ def up(desktop: Path, sync: bool = True) -> None:
         )
     if not alive("gateway"):
         stop_broker()  # one an earlier gateway left, however that gateway ended, runs the code of its time
-        start(
-            "gateway", ["hermes", "gateway", "run", "--external-supervisor"], record={"code": backend, "flags": flags()}
-        )
+        start("gateway", ["hermes", "gateway", "run", "--external-supervisor"], record=serves)
     wait_for(lambda: answers(f"http://127.0.0.1:{ports['webapp']}/"), "the sandbox's gateway")
     serving = "{pid} {started}".format(**tracked()["gateway"])  # the pid too: macOS's start mark is to the second
     browser = studio_sync.stamp(("tools/dev/studio_browser.mjs",), desktop)
@@ -492,7 +491,14 @@ def clear_state() -> None:
                 remove(path)
 
 
+def sealed() -> None:
+    """A gateway started before the sandbox kept this machine's logins from it still finds them."""
+    if alive("gateway") and tracked()["gateway"].get("borrows") != "nothing":
+        raise StudioError("the sandbox's gateway can reach this machine's logins\nFIX: python tools/dev studio up")
+
+
 def reload() -> None:
+    sealed()
     hermes.reload(HOME, "default")
     if PROFILE.is_dir():  # none before Setup has run (the first-run state)
         hermes.reload(HOME, hermes.STUDIO)
@@ -500,6 +506,7 @@ def reload() -> None:
 
 
 def call(verb: str, **args) -> dict:
+    sealed()
     port_file = SANDBOX / "browser.port"
     if not (alive("browser") and port_file.is_file()):
         raise StudioError("the sandbox is not up\nFIX: python tools/dev studio up")
