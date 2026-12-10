@@ -92,11 +92,12 @@ async function settled() {
 
 await openStudio()
 
-/** The first visible element `target` names: a CSS selector, in the page or a frame it shows (the player's), a
+/** The first visible element `target` names: a CSS selector, in the page or a frame it shows now (the player's), a
  * button or link's name, or text on the page. What reads as a selector and matches nothing (`cover.png`) is looked
  * for as text, and what reads as a name or text and is neither (`div > iframe`) as a selector. */
 async function find(target) {
-  const css = page.frames().map(frame => frame.locator(target))
+  const shown = await page.locator('iframe:visible').all() // a frame the page hides keeps its elements "visible"
+  const css = [page.locator(target), ...shown.map(frame => frame.contentFrame().locator(target))]
   const candidates = /^[.#[]|^[a-z]+[.#[:]/.test(target)
     ? [...css, page.getByText(target, { exact: true }), page.getByText(target)]
     : [page.getByRole('button', { name: target, exact: true }), page.getByRole('link', { name: target, exact: true }), page.getByRole('tab', { name: target, exact: true }), page.getByText(target, { exact: true }), page.getByRole('button', { name: target }), page.getByText(target), ...css]
