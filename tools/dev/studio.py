@@ -1,11 +1,13 @@
 """The sandbox: a private Hermes that loads this checkout, a scripted model and a headless browser on its Webapp.
 
-Everything lives in `.dev/sandbox/` of this checkout. Nothing in the real Hermes home is changed, no sign-in is
-copied and no window is opened: the processes get no display and the browser is headless.
+It lives in a slot outside the checkout (tools/dev/studio_slot.py), which this checkout holds until it is removed or
+resets it. Nothing in the real Hermes home is changed, no sign-in is copied and no window is opened: the processes
+get no display and the browser is headless.
 """
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -21,11 +23,13 @@ import urllib.request
 from pathlib import Path
 
 import local_hermes as hermes
+import studio_slot
 import studio_sync
 
 TOP = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
-SANDBOX = TOP / ".dev" / "sandbox"
+SANDBOX = studio_slot.path(TOP)
+OLD = TOP / ".dev" / "sandbox"
 HOME = SANDBOX / "hermes"
 PROFILE = HOME / "profiles" / hermes.STUDIO
 CONFIG = SANDBOX / "sandbox.json"
@@ -97,49 +101,7 @@ def run_hermes(*args: str, home: Path = HOME, timeout: float = 600, check: bool 
 
 
 def in_hermes(flag: str) -> None:
-    run_hermes("--run-module", "cProfile", "-o", os.devnull, str(Path(__file__).resolve()), flag)
-
-
-def rebind_studio() -> None:
-    """The plugin owns its studio by the profile folder's device and inode, and trusts its last tool check by the tools'
-    stamps; unpacking a snapshot makes new ones, so without this the page refuses the studio or repairs a toolchain it
-    already checked."""
-    from backend.setup import first_run_store as store, studio_settings
-    from backend.system import paths
-
-    if not PROFILE.is_dir():
-        return
-    incarnation = store.incarnation(PROFILE)
-    marker = PROFILE / studio_settings.MARKER
-    if marker.is_file():
-        data = json.loads(marker.read_text(encoding="utf-8"))
-        if "incarnation" in data:
-            paths.write_json_atomic(marker, {**data, "incarnation": incarnation}, indent=None)
-    record = store.read()
-    if record:
-        record.update(profile=incarnation, deletion=store.deletion_stamp(Path(record["deletion_path"])))
-        tools = store.tool_identity()
-        if (
-            record["verified"] is not None
-            and not paths.setup_root().is_symlink()
-            and unpacked(record["verified"], tools)
-        ):
-            record["verified"] = tools
-        store.save(record)
-
-
-def unpacked(checked: dict, now: dict) -> bool:
-    """A toolchain linked to the real home's is never re-stamped: its files did not move, so a change there must still
-    show as one."""
-    return (
-        checked.get("root") == now["root"]
-        and checked.get("engine") == now["engine"]
-        and len(checked.get("artifacts") or []) == len(now["artifacts"])
-        and all(
-            (old is None) == (new is None) and (old is None or old[3] == new[3])
-            for old, new in zip(checked["artifacts"], now["artifacts"], strict=True)
-        )
-    )
+    run_hermes("--run-module", "cProfile", "-o", os.devnull, str(HERE / "studio_inside.py"), flag)
 
 
 def free_port() -> int:
@@ -152,7 +114,7 @@ def settings() -> dict:
     return json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.is_file() else {}
 
 
-def create(desktop: Path) -> None:
+def guard(desktop: Path) -> None:
     if shutil.which("hermes") is None:
         raise StudioError("Hermes is not installed here.\nFIX: install Hermes Agent, then run this again")
     # Hermes also loads its source checkout's .env whatever HERMES_HOME says: keys there would reach the sandbox.
@@ -160,7 +122,49 @@ def create(desktop: Path) -> None:
         raise StudioError(
             f"{desktop.parents[1] / '.env'} would give the sandbox its keys\nFIX: move them to ~/.hermes/.env"
         )
-    print("creating the sandbox (once)…", flush=True)
+
+
+@contextlib.contextmanager
+def taken(desktop: Path):
+    """For the life of a command that may start the sandbox. A slot changes hands with nothing running in it."""
+    with studio_slot.locked(SANDBOX):
+        if studio_slot.holds(SANDBOX, TOP):
+            guard(desktop)
+        else:
+            take(desktop)
+        yield
+
+
+def take(desktop: Path) -> None:
+    """What changed while this command waited for its locks is seen here, with no other slot changing hands."""
+    with studio_slot.claiming():
+        guard(desktop)
+        other = studio_slot.holder(SANDBOX)
+        if other:
+            raise StudioError(f"{other} took sandbox {SANDBOX.name} just now\nFIX: run the command again")
+        if studio_slot.path(TOP) != SANDBOX:
+            raise StudioError("the sandbox for this checkout changed just now\nFIX: run the command again")
+        down()
+        studio_slot.record(SANDBOX, TOP)
+
+
+@contextlib.contextmanager
+def held():
+    """For the life of a command that drives the sandbox this checkout holds."""
+    mine()
+    with studio_slot.locked(SANDBOX):
+        mine()
+        yield
+
+
+def mine() -> None:
+    if not studio_slot.holds(SANDBOX, TOP):
+        raise StudioError("the sandbox is not up\nFIX: python tools/dev studio up")
+
+
+def create() -> None:
+    clear_state()  # what a try that failed left
+    print(f"creating sandbox {SANDBOX.name} (once)…", flush=True)
     HOME.mkdir(parents=True, exist_ok=True)
     ports = {"model": free_port(), "webapp": free_port()}
     in_hermes("--finish-profile")
@@ -297,16 +301,31 @@ def stop(name: str) -> None:
         PROCESSES.write_text(json.dumps(entries, indent=2), encoding="utf-8")
 
 
-def stop_broker() -> None:
-    """The plugin's broker starts in its own session; its engine workers exit with it."""
-    rows = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,command="], capture_output=True, text=True).stdout
-    for row in rows.splitlines():
+def brokers() -> list[int]:
+    """The plugin's broker starts in its own session, so it is found by its command line and run folder."""
+    listing = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,command="], capture_output=True, text=True)
+    if listing.returncode:
+        raise StudioError(f"ps could not list the processes: {listing.stderr.strip()}\nFIX: run `ps -A` and see why")
+    found = []
+    for row in listing.stdout.splitlines():
         pid, _, command = row.strip().partition(" ")
         if "-m backend.broker " in command and f" --state-dir {runtime_dir()} " in f"{command} ":
-            try:
-                os.kill(int(pid), signal.SIGTERM)
-            except ProcessLookupError:
-                pass
+            found.append(int(pid))
+    return found
+
+
+def stop_broker(timeout: float = 30) -> None:
+    """Until it is gone: it closes its engine workers and removes its socket before it exits, and what follows hands
+    its home to another checkout, replaces it or removes it."""
+    for pid in brokers():
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGTERM)
+    end = time.monotonic() + timeout
+    while running := brokers():
+        if time.monotonic() > end:
+            pids = " ".join(map(str, running))
+            raise StudioError(f"the sandbox's broker did not stop\nFIX: look at it (ps -ww -p {pids}), then run again")
+        time.sleep(0.25)
 
 
 def wait_for(check, what: str, timeout: float = 90) -> None:
@@ -327,13 +346,21 @@ def answers(url: str) -> bool:
     return True
 
 
+def link_checkout() -> None:
+    """A slot's last holder, a snapshot's seeding checkout or a mockup round that stopped early left them elsewhere."""
+    for home in (HOME, PROFILE):
+        link = home / "plugins" / hermes.PLUGIN
+        if link.is_symlink():
+            hermes.point(link, TOP)
+
+
 def up(desktop: Path, sync: bool = True) -> None:
     moved = studio_sync.sync_checkout() if sync else False
+    if (OLD / "sandbox.json").is_file():
+        print(f"{OLD} is this checkout's old sandbox, no longer used: remove it once nothing of it runs")
     if not CONFIG.is_file():
-        create(desktop)
-    link = HOME / "plugins" / hermes.PLUGIN
-    if link.is_symlink() and link.resolve() != TOP.resolve():
-        hermes.point(link, TOP)  # a mockup round that stopped early left its overlay linked
+        create()
+    link_checkout()
     ports = settings()["ports"]
     renamed = settings().get("endpoint") != ENDPOINT  # a sandbox made before the named endpoint
     if renamed:
@@ -391,13 +418,9 @@ def down() -> None:
 
 
 def reset() -> None:
-    """Only the folder this tool made (it holds sandbox.json)."""
     down()
-    if SANDBOX.is_dir():
-        if not CONFIG.is_file():
-            raise StudioError(f"{SANDBOX} has no sandbox.json, so it is not removed\nFIX: look at it, then remove it")
-        shutil.rmtree(SANDBOX)  # links (the toolchain, the plugin) are removed, never followed
-    print("sandbox removed")
+    shutil.rmtree(SANDBOX)  # links (the toolchain, the plugin) are removed, never followed
+    print(f"sandbox {SANDBOX.name} removed")
 
 
 def remove(path: Path) -> None:
@@ -409,14 +432,13 @@ def remove(path: Path) -> None:
 
 def clear_state() -> None:
     down()
-    if not CONFIG.is_file():
-        return
     for path in SANDBOX.iterdir():
-        if path.name not in {HOME.name, "snapshots"}:
+        if path.name not in {HOME.name, "snapshots", studio_slot.RECORD}:
             remove(path)
-    for path in HOME.iterdir():
-        if path.name not in HEAVY:
-            remove(path)
+    if HOME.is_dir():
+        for path in HOME.iterdir():
+            if path.name not in HEAVY:
+                remove(path)
 
 
 def reload() -> None:
@@ -444,15 +466,3 @@ def call(verb: str, **args) -> dict:
 def release() -> None:
     port = settings()["ports"]["model"]
     urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/control/release", data=b"{}"), timeout=5)
-
-
-if __name__ == "__main__":
-    sys.path.insert(0, str(TOP))
-    if sys.argv[1:] == ["--finish-profile"]:
-        from backend.setup import studio_profile
-
-        studio_profile.finish(HOME, target=PROFILE, enabled=[], create=True)
-    elif sys.argv[1:] == ["--rebind-studio"]:
-        rebind_studio()
-    else:
-        raise SystemExit("Run python tools/dev studio up to create the sandbox.")

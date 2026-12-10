@@ -7,8 +7,6 @@ sandbox's real page is put back at the end, also when a shot fails.
 from __future__ import annotations
 
 import base64
-import contextlib
-import fcntl
 import json
 import re
 import shutil
@@ -75,62 +73,46 @@ def restore() -> None:
         studio.call("theme", mode="dark")
 
 
-@contextlib.contextmanager
-def one_round():
-    """One round at a time per checkout: rounds share the sandbox's browser, page and overlay."""
-    lock = studio.TOP / ".dev" / "mockup.lock"
-    lock.parent.mkdir(exist_ok=True)
-    with lock.open("w") as handle:
-        try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as error:
-            raise studio.StudioError("another mockup round is running in this checkout's sandbox") from error
-        yield
-
-
 def shoot(folder: Path, desktop: Path, *, states: list[str], widths: list[int], themes: list[str], only: list[str]):
-    with one_round():
-        # The round's one sync with dev: the bundle and every shot come from the same code.
-        studio.up(desktop)
-        if not studio_states.current(desktop):  # seeding clears the sandbox's folder: before the build lands in it
-            studio_states.seed(desktop)
-        ids = build(folder)
-        unknown = sorted(set(only) - set(ids))
-        if unknown:
-            raise studio.StudioError(
-                f"no mockup {', '.join(unknown)} in {folder / 'mockups'} (there: {', '.join(ids)})"
-            )
-        variants = ["current", *[mockup for mockup in ids if not only or mockup in only]]
-        names = titles(folder, ids)
-        # Shot into a folder of their own; the last round's pictures are replaced only once every shot is taken.
-        staged = folder / "shots.new"
-        shutil.rmtree(staged, ignore_errors=True)
-        staged.mkdir()
-        entries = []
-        page = studio.SANDBOX / "mockup-plugin.js"
-        try:
-            for state in states:
-                studio_states.scenario(state, desktop, before_turn=lambda: install(page), sync=False)
-                for variant in variants:
-                    studio.call("eval", js=SWITCH.format(id=json.dumps(variant)))
-                    for theme in themes:
-                        studio.call("theme", mode=theme)
-                        for width in widths:
-                            studio.call("resize", width=width, height=900)
-                            studio.call("wait", ms=700)
-                            name = f"{variant}.{state}.{width}.{theme}"
-                            shutil.move(studio.call("shot", name=f"mockup-{name}")["file"], staged / f"{name}.png")
-                            entries.append(
-                                {"file": f"{name}.png", "mockup": variant, "label": label(variant),
-                                 "title": names[variant], "state": state, "width": width, "theme": theme}
-                            )  # fmt: skip
-                            print(folder / "shots" / f"{name}.png", flush=True)
-        finally:
-            restore()
-        shutil.rmtree(folder / "shots", ignore_errors=True)
-        staged.rename(folder / "shots")
-        gallery(folder, [{**entry, "file": str(folder / "shots" / entry["file"])} for entry in entries])
-        return entries
+    # The round's one sync with dev: the bundle and every shot come from the same code.
+    studio.up(desktop)
+    if not studio_states.current(desktop):  # seeding clears the sandbox's folder: before the build lands in it
+        studio_states.seed(desktop)
+    ids = build(folder)
+    unknown = sorted(set(only) - set(ids))
+    if unknown:
+        raise studio.StudioError(f"no mockup {', '.join(unknown)} in {folder / 'mockups'} (there: {', '.join(ids)})")
+    variants = ["current", *[mockup for mockup in ids if not only or mockup in only]]
+    names = titles(folder, ids)
+    # Shot into a folder of their own; the last round's pictures are replaced only once every shot is taken.
+    staged = folder / "shots.new"
+    shutil.rmtree(staged, ignore_errors=True)
+    staged.mkdir()
+    entries = []
+    page = studio.SANDBOX / "mockup-plugin.js"
+    try:
+        for state in states:
+            studio_states.scenario(state, desktop, before_turn=lambda: install(page), sync=False)
+            for variant in variants:
+                studio.call("eval", js=SWITCH.format(id=json.dumps(variant)))
+                for theme in themes:
+                    studio.call("theme", mode=theme)
+                    for width in widths:
+                        studio.call("resize", width=width, height=900)
+                        studio.call("wait", ms=700)
+                        name = f"{variant}.{state}.{width}.{theme}"
+                        shutil.move(studio.call("shot", name=f"mockup-{name}")["file"], staged / f"{name}.png")
+                        entries.append(
+                            {"file": f"{name}.png", "mockup": variant, "label": label(variant),
+                             "title": names[variant], "state": state, "width": width, "theme": theme}
+                        )  # fmt: skip
+                        print(folder / "shots" / f"{name}.png", flush=True)
+    finally:
+        restore()
+    shutil.rmtree(folder / "shots", ignore_errors=True)
+    staged.rename(folder / "shots")
+    gallery(folder, [{**entry, "file": str(folder / "shots" / entry["file"])} for entry in entries])
+    return entries
 
 
 def gallery(folder: Path, entries: list[dict]) -> Path:
