@@ -43,6 +43,8 @@ class StateFilesTest(unittest.TestCase):
                 "first-run",
                 "library-error",
                 "turn-error",
+                "plan",
+                "plan-working",
             },
         )
         for name, state in states.items():
