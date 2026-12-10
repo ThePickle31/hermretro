@@ -110,9 +110,21 @@ for the whole account), and waiting for one was most of a run's time.
   `plugins validate`, the clean install and the update from the newest release.
   A pull request also updates from its `dev` base (`HEAD^1`). Job `gate` fails a pull request that does not target
   `dev`, and decides whether the
-  run needs the real engine. A change that breaks only on macOS shows it after the merge (below): for a
+  run needs the real engine (for a fork, job `finish` decides: below). A change that breaks only on macOS shows it after the merge (below): for a
   change to `backend/system/`, `backend/setup/`, or to processes, locks, sockets or paths anywhere in the backend,
   run `python tools/dev remote <ssh host>` on a Mac first.
+- **A pull request from a fork** is tested as a maintainer would finish it. A contributor changes source files
+  only, so job `finish` (forks only) runs `python tools/check.py finish` (the automatic fixes and formats, both
+  bundles, the engine's manifest) and hands what that changed to every other job as a patch.
+  `.github/actions/finished` applies it and puts it in the checkout's commit, which keeps its parents; it refuses a
+  patch that touches anything but the generated files and the files the pull request itself changes, so the
+  checks a job runs are the checkout's. A change that works is green with or without its generated files
+  committed, and `finish`, not `gate`, says whether a fork needs the real engine (a generated file it rebuilt can
+  be what does). A maintainer runs the same command on the branch and commits the result before the merge. This
+  repository's own branches, and `dev`, are tested as committed: there a stale generated file still fails. A
+  fork's patch comes from the change's own tools, so a fork's green run is the contributor's to read and never
+  proof for the maintainer; `dev`'s run after the merge is. The patch is kept 30 days, as long as a failed job can
+  be run again.
 - **Integration** (`integration.yml`): toolchain install (cached) and acceptance on Linux, for pull requests that
   touch the backend, engine, player or toolchain (`ENGINE` in `tools/ci/changes.py`), though not for one that
   changes only `plugin.yaml`'s `version:` line, and for every push to `dev`, whatever it changed. `ci.yml` runs
@@ -170,7 +182,7 @@ for the whole account), and waiting for one was most of a run's time.
   `headSha` against the tag.
 
 The single required check is **All checks pass**. Its summary page lists each job's result and whether job `gate`
-said the change needs the real engine.
+(for a fork, job `finish`) said the change needs the real engine.
 
 ### When the night fails
 
