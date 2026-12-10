@@ -41,7 +41,9 @@ export function catalogRead(client, queryKey, from, read) {
       const early = waiting && asked - held.since < AGAIN_MS
 
       if (waiting && !early && !leavesOut(held.first, answer)) {
-        settled.set(source, answer)
+        if (client.getQueryData(queryKey) === last) {
+          settled.set(source, answer)
+        }
 
         return { answer, source, since: null }
       }

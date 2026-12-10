@@ -40,6 +40,7 @@ function catalog(context, answers) {
   context.mock.timers.enable({ apis: ['Date'], now: 1_000_000 })
 
   return {
+    client,
     gateway,
     read,
     later,
@@ -142,6 +143,20 @@ test('a first read under another key keeps the models the gateway last settled o
   assert.equal(again(other), 5_000)
   later()
   assert.deepEqual((await read(other)).providers[0].models, SHORT)
+})
+
+test('a read that another one overtook settles nothing', async context => {
+  const other = ['hermretro', 'models', 'rt-1']
+  const slow = Promise.withResolvers()
+  const { client, read, later } = catalog(context, [short, () => slow.promise, full, short])
+
+  await read()
+  later()
+  const overtaken = read().catch(() => null)
+  await client.refetchQueries({ queryKey: KEY })
+  slow.resolve(short)
+  await overtaken
+  assert.deepEqual((await read(other)).providers[0].models, FULL)
 })
 
 test('an answer from another gateway keeps nothing and starts over', async context => {

@@ -7,11 +7,13 @@ export function benchmarkTarget() {
   const owner = routingVisit()
   const studio = studioTarget()
   const route = studio?.route ?? null
+  const connection = route?.connectionId ?? owner.connectionId
 
   return {
     // Whether the Desktop app is on the studio profile itself: only then are its settings this backend's.
     here: Boolean(studio) && !route,
-    key: JSON.stringify([route?.connectionId ?? owner.connectionId, Boolean(studio)]),
+    connection,
+    key: JSON.stringify([connection, Boolean(studio)]),
     call: async (method, params = {}) => {
       if (!studio) {
         throw new StudioProfileMissing()
