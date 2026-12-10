@@ -78,14 +78,14 @@ async function openStudio() {
   await settled()
 }
 
-/** Until the page shows no loading sign (asking for its status, reading its games), seen twice in a row: one
- * request's sign goes a moment before the next one's comes. A page that keeps its sign (an install under way) is
- * left as it is after ten seconds. */
+/** Until the page shows no loading sign (asking for its status, reading its games, opening a conversation), seen
+ * twice in a row: one request's sign goes a moment before the next one's comes. A page that keeps its sign (an
+ * install under way) is left as it is after ten seconds. */
 async function settled() {
   const end = Date.now() + 10_000
   let quiet = 0
   while (quiet < 2 && Date.now() < end) {
-    quiet = (await page.locator('.cs-watch:visible').count()) ? 0 : quiet + 1
+    quiet = (await page.locator('.cs-watch:visible, .cs-b-skel:visible').count()) ? 0 : quiet + 1
     await page.waitForTimeout(150)
   }
 }
