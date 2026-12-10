@@ -9,8 +9,11 @@ DEV = "dev"
 # What the sandbox's gateway runs: a change means a restart. Page changes need none: the page reloads.
 BACKEND = ("__init__.py", "plugin.yaml", "backend", "engine/contract")
 # What made the seeded snapshots: a change means seeding again. The backend and Hermes are not among them: each reads
-# what an older version of itself stored, as it does for a user who updates.
+# what an older version of itself stored, as it does for a user who updates. The engine is, by the manifest that names
+# it: a snapshot holds the game tools' check for one engine, and after another the page opens on Setup, whose repair
+# cannot run on the sandbox's linked toolchain.
 SEED_INPUTS = (
+    "engine/contract/manifest.json",
     "tools/dev/scripts",
     "tools/dev/studio.py",
     "tools/dev/studio_inside.py",
