@@ -1,4 +1,5 @@
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -9,6 +10,8 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+
+from tests.support import isolated_home
 
 TOP = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
@@ -108,3 +111,136 @@ class AliveTest(unittest.TestCase):
         self.assertTrue(started.startswith(("tick:", "lstart:")))
         self.assertIn("python", command.lower())
         self.assertEqual(studio.process(2**22 + 12345), (None, ""))
+
+
+class UpTest(unittest.TestCase):
+    """`up` with its processes faked: which of them it stops, starts and asks to reload."""
+
+    def setUp(self):
+        self.sandbox = isolated_home(self).base / "sandbox"
+        self.sandbox.mkdir()
+        (self.sandbox / "browser.port").write_text("1")
+        self.stamps, self.moved, self.reload_fails, self.did, self.starts = {}, False, None, [], 0
+        fakes = {
+            "SANDBOX": self.sandbox,
+            "PROCESSES": self.sandbox / "processes.json",
+            "OLD": self.sandbox / "old",
+            "settings": lambda: {"ports": {"model": 1, "webapp": 2}, "token": "token", "endpoint": studio.ENDPOINT},
+            "link_checkout": lambda: None,
+            "run_hermes": lambda *args, **kwargs: "",
+            "alive": lambda name, entry=None: name in studio.tracked(),
+            "start": self.start,
+            "stop": self.stop,
+            "stop_broker": lambda: self.did.append("stop broker"),
+            "wait_for": lambda check, what, timeout=90: None,
+            "call": self.call,
+        }
+        for name, value in fakes.items():
+            self.enterContext(mock.patch.object(studio, name, value))
+        sync = studio.studio_sync
+        self.enterContext(mock.patch.object(sync, "sync_checkout", lambda: self.moved))
+        self.enterContext(mock.patch.object(sync, "stamp", lambda paths, desktop=None: self.stamps.get(paths, "same")))
+        self.enterContext(mock.patch.object(sys, "stdout"))
+        self.track(
+            model={"code": "same"},
+            gateway={"pid": 1, "started": "tick:1", "code": "same", "flags": studio.flags()},
+            browser={"pid": 2, "started": "tick:2", "code": "same", "gateway": "1 tick:1"},
+        )
+
+    def track(self, **entries):
+        """The record is the file a new command reads, never a dictionary the test and `up` share."""
+        studio.write_json(studio.PROCESSES, {**studio.tracked(), **entries})
+
+    def gone(self, name):
+        studio.write_json(studio.PROCESSES, {key: entry for key, entry in studio.tracked().items() if key != name})
+
+    def start(self, name, argv, record=None, **extra):
+        self.starts += 1
+        mark = self.starts + 10
+        self.track(**{name: {"pid": mark, "started": f"tick:{mark}", **(record or {})}})
+        self.did.append(f"start {name}")
+        if name == "browser":
+            (self.sandbox / "browser.port").write_text("1")
+
+    def stop(self, name):
+        if name in studio.tracked():
+            self.gone(name)
+            self.did.append(f"stop {name}")
+
+    def call(self, verb):
+        if self.reload_fails:
+            raise self.reload_fails
+        self.did.append(verb)
+
+    def test_nothing_changed_and_everything_running_is_left_alone(self):
+        with mock.patch.object(studio, "write_json") as written:
+            studio.up(TOP)
+        self.assertEqual(self.did, [])
+        written.assert_not_called()
+
+    def test_a_changed_backend_restarts_the_gateway_without_its_broker_and_reloads_the_page(self):
+        self.stamps[studio.studio_sync.BACKEND] = "newer"
+        studio.up(TOP)
+        self.assertEqual(self.did, ["stop gateway", "stop broker", "start gateway", "reload"])
+        self.assertEqual(studio.tracked()["gateway"]["code"], "newer")
+
+    def test_a_gateway_that_died_is_started_without_the_broker_it_left_and_the_page_reloads(self):
+        self.gone("gateway")
+        studio.up(TOP)
+        self.assertEqual(self.did, ["stop broker", "start gateway", "reload"])
+
+    def test_a_browser_that_cannot_reload_the_page_is_replaced(self):
+        for failure in (studio.StudioError("the page did not open"), ConnectionResetError()):
+            with self.subTest(failure=failure):
+                self.gone("gateway")
+                self.reload_fails, self.did = failure, []
+                studio.up(TOP)
+                self.assertEqual(self.did, ["stop broker", "start gateway", "stop browser", "start browser"])
+
+    def test_an_up_that_ended_waiting_for_the_gateway_leaves_the_reload_to_the_next(self):
+        self.stamps[studio.studio_sync.BACKEND] = "newer"
+        late = mock.patch.object(studio, "wait_for", side_effect=studio.StudioError("did not come up"))
+        with late, self.assertRaises(studio.StudioError):
+            studio.up(TOP)
+        self.assertEqual(self.did, ["stop gateway", "stop broker", "start gateway"])
+        self.did.clear()
+        studio.up(TOP)
+        self.assertEqual(self.did, ["reload"])
+        self.did.clear()
+        studio.up(TOP)
+        self.assertEqual(self.did, [])
+
+    def test_another_gateway_with_the_same_start_mark_reloads_the_page(self):
+        self.track(gateway={**studio.tracked()["gateway"], "pid": 9})
+        studio.up(TOP)
+        self.assertEqual(self.did, ["reload"])
+
+    def test_a_browser_left_before_it_was_ready_is_replaced(self):
+        (self.sandbox / "browser.port").unlink()
+        studio.up(TOP)
+        self.assertEqual(self.did, ["stop browser", "start browser"])
+
+    def test_a_checkout_that_moved_reloads_the_page_alone(self):
+        self.moved = True
+        studio.up(TOP)
+        self.assertEqual(self.did, ["reload"])
+
+
+class AnswersTest(unittest.TestCase):
+    def answer(self, outcome):
+        with mock.patch.object(studio.urllib.request, "urlopen", side_effect=outcome):
+            return studio.answers("http://127.0.0.1:1/")
+
+    def error(self, code):
+        error = studio.urllib.error.HTTPError("http://127.0.0.1:1/", code, "", None, io.BytesIO())
+        self.addCleanup(error.close)
+        return error
+
+    def test_a_gateway_that_is_still_starting_has_not_answered(self):
+        self.assertFalse(self.answer(self.error(503)))
+
+    def test_a_gateway_that_asks_for_a_sign_in_has_answered(self):
+        self.assertTrue(self.answer(self.error(401)))
+
+    def test_a_port_nothing_listens_on_has_not_answered(self):
+        self.assertFalse(self.answer(ConnectionRefusedError()))

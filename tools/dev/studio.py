@@ -196,10 +196,15 @@ def create() -> None:
 
 
 def write_settings(body: dict) -> None:
-    temporary = CONFIG.with_name(f".{CONFIG.name}.{os.getpid()}")
+    write_json(CONFIG, body)
+
+
+def write_json(path: Path, body: dict) -> None:
+    """Moved into place whole: a reader, or a write that was interrupted, never meets half a file."""
+    temporary = path.with_name(f".{path.name}.{os.getpid()}")
     temporary.write_text(json.dumps(body, indent=2), encoding="utf-8")
     os.chmod(temporary, 0o600)
-    os.replace(temporary, CONFIG)
+    os.replace(temporary, path)
 
 
 def name_endpoint(port: int) -> None:
@@ -282,7 +287,14 @@ def start(name: str, argv: list[str], record: dict | None = None, **extra: str) 
         )
     entries = tracked()
     entries[name] = {"pid": child.pid, "started": process(child.pid)[0], **(record or {})}
-    PROCESSES.write_text(json.dumps(entries, indent=2), encoding="utf-8")
+    write_json(PROCESSES, entries)
+
+
+def note(name: str, **fields: str) -> None:
+    entries = tracked()
+    if any(entries[name].get(field) != value for field, value in fields.items()):
+        entries[name].update(fields)
+        write_json(PROCESSES, entries)
 
 
 def stop(name: str) -> None:
@@ -300,7 +312,7 @@ def stop(name: str) -> None:
     entries = tracked()
     entries.pop(name, None)
     if SANDBOX.is_dir():
-        PROCESSES.write_text(json.dumps(entries, indent=2), encoding="utf-8")
+        write_json(PROCESSES, entries)
 
 
 def stop_older(name: str, code: str) -> None:
@@ -345,10 +357,11 @@ def wait_for(check, what: str, timeout: float = 90) -> None:
 
 
 def answers(url: str) -> bool:
+    """A gateway that is still starting answers 503, and a page loaded then never becomes the app."""
     try:
         urllib.request.urlopen(url, timeout=2).close()
-    except urllib.error.HTTPError:
-        return True
+    except urllib.error.HTTPError as error:
+        return error.code < 500
     except OSError:
         return False
     return True
@@ -370,8 +383,7 @@ def up(desktop: Path, sync: bool = True) -> None:
         create()
     link_checkout()
     ports = settings()["ports"]
-    renamed = settings().get("endpoint") != ENDPOINT  # a sandbox made before the named endpoint
-    if renamed:
+    if settings().get("endpoint") != ENDPOINT:  # a sandbox made before the named endpoint
         stop("gateway")
         name_endpoint(ports["model"])
         write_settings({**settings(), "endpoint": ENDPOINT})
@@ -379,11 +391,9 @@ def up(desktop: Path, sync: bool = True) -> None:
     run_hermes("webapp", "--build-only", timeout=1800)
     backend = studio_sync.stamp(studio_sync.BACKEND, desktop)
     started = tracked().get("gateway") or {}
-    restarted = alive("gateway") and (started.get("code"), started.get("flags")) != (backend, flags())
-    if restarted:
+    if alive("gateway") and (started.get("code"), started.get("flags")) != (backend, flags()):
         print("the backend, Hermes or the flags changed since the sandbox's gateway started: restarting it")
         stop("gateway")
-        stop_broker()
     model = studio_sync.stamp(("tools/dev/script_model.py",), desktop)
     stop_older("model", model)
     if not alive("model"):
@@ -398,16 +408,25 @@ def up(desktop: Path, sync: bool = True) -> None:
             record={"code": model},
         )
     if not alive("gateway"):
+        stop_broker()  # one an earlier gateway left, however that gateway ended, runs the code of its time
         start(
             "gateway", ["hermes", "gateway", "run", "--external-supervisor"], record={"code": backend, "flags": flags()}
         )
     wait_for(lambda: answers(f"http://127.0.0.1:{ports['webapp']}/"), "the sandbox's gateway")
+    serving = "{pid} {started}".format(**tracked()["gateway"])  # the pid too: macOS's start mark is to the second
     browser = studio_sync.stamp(("tools/dev/studio_browser.mjs",), desktop)
     stop_older("browser", browser)
-    if alive("browser") and (moved or restarted or renamed):
-        call("reload")
-    if not alive("browser"):
-        (SANDBOX / "browser.port").unlink(missing_ok=True)
+    port = SANDBOX / "browser.port"
+    # The browser's entry names the gateway whose page it shows, so a page of an earlier gateway is reloaded even
+    # when the `up` that started this one ended before it got here.
+    if alive("browser") and port.is_file() and (moved or tracked()["browser"].get("gateway") != serving):
+        try:
+            call("reload")
+        except (StudioError, OSError):
+            stop("browser")  # one that cannot show the page again is replaced by one that signs in anew
+    if not (alive("browser") and port.is_file()):
+        stop("browser")  # one an interrupted `up` left before it was ready
+        port.unlink(missing_ok=True)
         start(
             "browser",
             ["node", str(HERE / "studio_browser.mjs"), str(SANDBOX), str(desktop)],
@@ -418,6 +437,7 @@ def up(desktop: Path, sync: bool = True) -> None:
         if not alive("browser"):
             log = (SANDBOX / "logs" / "browser.log").read_text(encoding="utf-8", errors="replace")
             raise StudioError(f"the sandbox's browser stopped:\n{log.strip()[-1500:]}")
+    note("browser", gateway=serving)
     print(f"sandbox up: Webapp on 127.0.0.1:{ports['webapp']}, model on {ports['model']} ({SANDBOX})")
 
 
