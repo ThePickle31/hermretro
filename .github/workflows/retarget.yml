@@ -1,6 +1,7 @@
 # A pull request opened into main (GitHub's choice for a fork: main is the default branch, because Hermes installs
 # it) is moved to dev, where every change goes, and told how to start its checks: ci.yml runs for pull requests
-# into dev alone, and GitHub starts no workflow for a change this one's own token makes.
+# into dev alone, and a base change made with this workflow's own token starts no run, so the checks wait for the
+# contributor's next push. It runs from main's copy of this file: a release carries a change to it there.
 #
 # Safety: pull_request_target gives this workflow a token that can write to pull requests, for forks too. So it
 # never checks out or runs the pull request's code: it reads the number from the event and calls GitHub.
@@ -18,7 +19,7 @@ jobs:
   to-dev:
     name: Move the pull request to dev
     # Dependabot's security updates open into main and are redone by hand (.github/dependabot.yml).
-    if: github.event.pull_request.user.type != 'Bot'
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
