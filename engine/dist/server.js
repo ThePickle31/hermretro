@@ -52826,6 +52826,20 @@ function spriteTileUse(orientedTiles, tileWidth, tileHeight, spriteMode = "8x16"
 function encodedPattern(pixels, indices) {
   return pixels.map((pixel2) => (pixel2 === null ? 0 : indices.get(pixel2) ?? 0).toString()).join("");
 }
+function decodePng(content, name3) {
+  if (content.length > MAX_IMAGE_BYTES) {
+    throw new RangeError(`Graphics asset exceeds the ${MAX_IMAGE_BYTES}-byte safety limit.`);
+  }
+  if (content.length < 24 || !content.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE) || content.toString("ascii", 12, 16) !== "IHDR") {
+    throw new Error(`Graphics asset is not a valid PNG image: ${name3}`);
+  }
+  const width = checkedDimension(content.readUInt32BE(16), "PNG width");
+  const height = checkedDimension(content.readUInt32BE(20), "PNG height");
+  if (width * height > MAX_IMAGE_PIXELS) {
+    throw new RangeError(`PNG exceeds the ${MAX_IMAGE_PIXELS}-pixel safety limit.`);
+  }
+  return import_pngjs.PNG.sync.read(content, { checkCRC: true });
+}
 async function loadPng(projectRoot, assetPath) {
   const root = await realpath18(projectRoot);
   const requestedPath = path41.resolve(root, assetPath);
@@ -52849,18 +52863,7 @@ async function loadPng(projectRoot, assetPath) {
     if (information.size > MAX_IMAGE_BYTES) {
       throw new RangeError(`Graphics asset exceeds the ${MAX_IMAGE_BYTES}-byte safety limit.`);
     }
-    const header = Buffer.alloc(24);
-    const { bytesRead } = await handle.read(header, 0, header.length, 0);
-    if (bytesRead < header.length || !header.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE) || header.toString("ascii", 12, 16) !== "IHDR") {
-      throw new Error(`Graphics asset is not a valid PNG image: ${assetPath}`);
-    }
-    const width = checkedDimension(header.readUInt32BE(16), "PNG width");
-    const height = checkedDimension(header.readUInt32BE(20), "PNG height");
-    if (width * height > MAX_IMAGE_PIXELS) {
-      throw new RangeError(`PNG exceeds the ${MAX_IMAGE_PIXELS}-pixel safety limit.`);
-    }
-    const content = await handle.readFile();
-    const image = import_pngjs.PNG.sync.read(content, { checkCRC: true });
+    const image = decodePng(await handle.readFile(), assetPath);
     return {
       assetPath: path41.relative(root, resolvedPath).split(path41.sep).join("/"),
       image
@@ -58199,8 +58202,8 @@ async function wrappingPlayers(inventory, sprites, untouchedScenes) {
   const { startMoveSpeed = 1 } = inventory.settings ?? {};
   if (!(Math.floor(startMoveSpeed * SUBPIXELS) > 0) || (await engineField(inventory, "SHOOTER_MOVEMENT_TYPE") ?? "MOVEMENT_TYPE_FREE") !== "MOVEMENT_TYPE_FREE" || await gameBringsCompilerInput(inventory.projectRoot))
     return [];
-  const open35 = (scene) => Number(scene.width) === SCREEN_TILES_WIDE && untouchedScenes.has(scene.id) && decodeCollisions2(scene, scene.width * scene.height).every((cell) => cell === 0);
-  return [...playerSprites(inventory, sprites, "SHMUP", open35)].filter(([id3]) => sprites.get(id3).boundsX > 0).map(([id3, scenes]) => {
+  const open34 = (scene) => Number(scene.width) === SCREEN_TILES_WIDE && untouchedScenes.has(scene.id) && decodeCollisions2(scene, scene.width * scene.height).every((cell) => cell === 0);
+  return [...playerSprites(inventory, sprites, "SHMUP", open34)].filter(([id3]) => sprites.get(id3).boundsX > 0).map(([id3, scenes]) => {
     const sprite = sprites.get(id3);
     return spriteWarning(
       inventory,
@@ -59987,6 +59990,7 @@ var assetSchemas = {
 };
 
 // src/tool-domains/graphics-schemas.js
+var SOURCE_PNG_BASE64 = 32 * 1024 * 1024;
 var paletteColor = external_exports.string().regex(/^#?[\da-fA-F]{6}$/u);
 var paletteColors = external_exports.array(paletteColor).min(3).max(4).describe(
   "Four colors, lightest to darkest; or three for a sprite palette (lightest, middle, darkest), stored as entries 0, 1 and 3 because sprites never show entry 2. Three colors in an update keep the palette's entry 2."
@@ -60020,7 +60024,10 @@ var graphicsSchemas = {
     ).min(1).max(1024)
   }).strict(),
   graphicsReduce: external_exports.object({
-    sourcePath: boundedPath.describe("The picture: a PNG in the project, of any size."),
+    sourcePath: boundedPath.optional().describe("The picture: a PNG in the project, at most 4096 pixels a side, 4194304 pixels and 24 MB."),
+    sourcePng: external_exports.string().max(SOURCE_PNG_BASE64).optional().describe(
+      "Instead of sourcePath, a picture from outside the project: the PNG's bytes in base64, within the same limits. It is kept in the project as <outputPath without .png>.source.png."
+    ),
     outputPath: boundedPath.describe("A new PNG in the project, outside assets/, project/ and build/."),
     width: external_exports.number().int().min(160).max(2040).optional().describe("Pixels, a multiple of 8; default 160."),
     height: external_exports.number().int().min(144).max(2040).optional().describe("Pixels, a multiple of 8; default 144."),
@@ -61932,7 +61939,7 @@ function registerSessionTools(server, context) {
 
 // src/assets/picture-reduce.js
 var import_pngjs9 = __toESM(require_png(), 1);
-import { mkdir as mkdir13, open as open21, realpath as realpath23 } from "node:fs/promises";
+import { mkdir as mkdir13, realpath as realpath23, rm as rm7 } from "node:fs/promises";
 import path60 from "node:path";
 
 // src/graphics/reduce.js
@@ -62188,17 +62195,17 @@ function drawTile(pixels, offsets, palette, whole) {
   return { colors, error: error62 };
 }
 function drawTiles(pixels, tiles, palettes) {
-  const open35 = /* @__PURE__ */ new Set();
+  const open34 = /* @__PURE__ */ new Set();
   const waited = palettes.map(() => 0);
   return tiles.map((offsets) => {
     const [wanted, wantedError] = bestPalette(pixels, offsets, palettes);
-    if (open35.has(wanted)) {
+    if (open34.has(wanted)) {
       return { palette: wanted, colors: drawTile(pixels, offsets, palettes[wanted]).colors };
     }
     const whole = drawTile(pixels, offsets, palettes[wanted], true);
-    const [other, otherError] = bestPalette(pixels, offsets, palettes, open35);
+    const [other, otherError] = bestPalette(pixels, offsets, palettes, open34);
     if (whole.error <= waited[wanted] + otherError) {
-      open35.add(wanted);
+      open34.add(wanted);
       return { palette: wanted, colors: whole.colors, opens: true };
     }
     waited[wanted] += otherError - wantedError;
@@ -62324,23 +62331,25 @@ var KEPT_FOLDERS = ["assets", "project", "build"];
 function reduceError(code, message2) {
   throw new GameStudioProjectError(code, message2);
 }
-async function writeNewPng(outputPath, image) {
-  const png = new import_pngjs9.PNG({ width: image.width, height: image.height });
-  png.data = image.data;
-  const file3 = await open21(outputPath, "wx", 384).catch((error62) => {
-    if (error62 instanceof Error && "code" in error62 && error62.code === "EEXIST") {
-      reduceError(
-        "REDUCE_OUTPUT_EXISTS",
-        "The output already exists and was preserved. Choose a new project-local .png outputPath."
-      );
-    }
-    throw error62;
-  });
+async function loadSource(projectRoot, input2) {
+  if (input2.sourcePath === void 0 === (input2.sourcePng === void 0)) {
+    reduceError("INVALID_INPUT", "Give the picture as sourcePath or as sourcePng, one of them.");
+  }
+  if (input2.sourcePath !== void 0) {
+    return loadPng(projectRoot, input2.sourcePath);
+  }
+  const content = Buffer.from(input2.sourcePng, "base64");
+  return { content, image: decodePng(content, "sourcePng") };
+}
+async function writeNew(files) {
+  const created = [];
   try {
-    await file3.writeFile(import_pngjs9.PNG.sync.write(png));
-    await file3.sync();
-  } finally {
-    await file3.close();
+    for (const [filename2, content] of files) {
+      await exclusiveWrite(filename2, content, created);
+    }
+  } catch (error62) {
+    await Promise.allSettled(created.map((filename2) => rm7(filename2, { force: true })));
+    throw error62;
   }
 }
 async function reducePictureFile(projectRoot, input2, access4) {
@@ -62369,7 +62378,7 @@ async function reducePictureFile(projectRoot, input2, access4) {
   if (path60.extname(input2.outputPath).toLowerCase() !== ".png") {
     reduceError("INVALID_REDUCE_PATH", "outputPath must use the .png extension.");
   }
-  const source = await loadPng(projectRoot, input2.sourcePath);
+  const source = await loadSource(projectRoot, input2);
   const outputPath = await resolveProjectPath(projectRoot, input2.outputPath, { allowRoot: false });
   const folder = path60.relative(await realpath23(projectRoot), outputPath).split(path60.sep)[0];
   if (KEPT_FOLDERS.includes(folder.toLowerCase())) {
@@ -62387,12 +62396,23 @@ async function reducePictureFile(projectRoot, input2, access4) {
   });
   await mkdir13(path60.dirname(outputPath), { recursive: true });
   const confirmedOutput = await resolveProjectPath(projectRoot, outputPath, { allowRoot: false });
-  await writeNewPng(confirmedOutput, reduced.image);
+  const keptSource = confirmedOutput.replace(/\.png$/i, ".source.png");
+  const png = new import_pngjs9.PNG({ width, height });
+  png.data = reduced.image.data;
+  await writeNew([
+    ...source.content === void 0 ? [] : [[keptSource, source.content]],
+    [confirmedOutput, import_pngjs9.PNG.sync.write(png)]
+  ]);
   return {
     outputPath: confirmedOutput,
     width,
     height,
-    source: { path: source.assetPath, width: source.image.width, height: source.image.height, crop: reduced.crop },
+    source: {
+      path: source.assetPath ?? path60.relative(await realpath23(projectRoot), keptSource).split(path60.sep).join("/"),
+      width: source.image.width,
+      height: source.image.height,
+      crop: reduced.crop
+    },
     palettes: reduced.palettes,
     mergedTiles: reduced.mergedTiles,
     analysis: importAnalysis(reduced.image, input2.outputPath, "background", { colorMode })
@@ -62823,7 +62843,7 @@ function registerEditingTools(server, context) {
     "graphics_reduce",
     {
       title: "Fit a picture to the Game Boy Color",
-      description: "Redraw a project PNG of any size (a painting, a photo, a large drawing) as a new PNG that imports as a background with automatic palettes: cropped to the target's shape and scaled, every 8 x 8 tile in at most four colors, palettes as GB Studio groups them, and the tile budget met by redrawing the rarest tiles as their nearest neighbors. Returns the import's analysis of the result. The same picture always gives the same result. Not for sprites, and not for a monochrome project.",
+      description: "Redraw a picture (a painting, a photo, a large drawing) as a new PNG that imports as a background with automatic palettes: cropped to the target's shape and scaled, every 8 x 8 tile in at most four colors, palettes as GB Studio groups them, and the tile budget met by redrawing the tiles cheapest to lose as their nearest neighbors. Nothing is written over. Returns the import's analysis of the result. The same picture always gives the same result. Not for sprites, and not for a monochrome project.",
       inputSchema: graphicsSchemas.graphicsReduce,
       annotations: updateExisting
     },
@@ -62832,13 +62852,13 @@ function registerEditingTools(server, context) {
 }
 
 // src/build/build.js
-import { lstat as lstat24, mkdir as mkdir16, mkdtemp as mkdtemp4, realpath as realpath27, rename as rename7, rm as rm9, stat as stat6 } from "node:fs/promises";
+import { lstat as lstat24, mkdir as mkdir16, mkdtemp as mkdtemp4, realpath as realpath27, rename as rename7, rm as rm10, stat as stat6 } from "node:fs/promises";
 import path65 from "node:path";
 import { detectDependencies, probeDependencies } from "../scripts/dependency-doctor.mjs";
 
 // src/build/build-debug-artifacts.js
 import path62 from "node:path";
-import { lstat as lstat21, realpath as realpath24, readFile as readFile15, mkdir as mkdir14, readdir as readdir12, mkdtemp as mkdtemp3, writeFile as writeFile2, rename as rename5, rm as rm7 } from "node:fs/promises";
+import { lstat as lstat21, realpath as realpath24, readFile as readFile15, mkdir as mkdir14, readdir as readdir12, mkdtemp as mkdtemp3, writeFile as writeFile2, rename as rename5, rm as rm8 } from "node:fs/promises";
 import { createHash as createHash29 } from "node:crypto";
 
 // src/debug/debug-symbols.js
@@ -63274,7 +63294,7 @@ async function captureSameBuildDebugArtifacts(root, temporaryDirectory, outputPa
     ]);
     await Promise.all([rename5(stagedNoi, noiPath), rename5(stagedGlobals, globalsPath)]);
   } finally {
-    await rm7(stagingDirectory, { recursive: true, force: true });
+    await rm8(stagingDirectory, { recursive: true, force: true });
   }
   let sourceDebugAbi;
   let sourceDebugUnavailableReason;
@@ -63307,7 +63327,7 @@ async function captureSameBuildDebugArtifacts(root, temporaryDirectory, outputPa
 
 // src/build/build-diagnostics.js
 import path63 from "node:path";
-import { mkdir as mkdir15, lstat as lstat22, realpath as realpath25, writeFile as writeFile3, rename as rename6, rm as rm8 } from "node:fs/promises";
+import { mkdir as mkdir15, lstat as lstat22, realpath as realpath25, writeFile as writeFile3, rename as rename6, rm as rm9 } from "node:fs/promises";
 var SUCCESS_STDOUT_TAIL_LINES = 20;
 var BUILD_LOG_DIRECTORY = path63.join("build", "logs");
 function readCommandFailure(error62) {
@@ -63391,7 +63411,7 @@ async function writeBuildLog(root, outputPath, { command, args, exitCode, stdout
     await rename6(staged, logPath);
     return { logPath };
   } catch (error62) {
-    if (staged) await rm8(staged, { force: true }).catch(() => {
+    if (staged) await rm9(staged, { force: true }).catch(() => {
     });
     return {
       logError: `The build log could not be written${logPath ? ` to ${logPath}` : ""}: ${error62 instanceof Error ? error62.message : String(error62)}`
@@ -64084,7 +64104,7 @@ async function buildRom(options) {
     buildFailed = true;
     throw error62;
   } finally {
-    if (stagingDirectory) await rm9(stagingDirectory, { recursive: true, force: true }).catch(() => {
+    if (stagingDirectory) await rm10(stagingDirectory, { recursive: true, force: true }).catch(() => {
     });
     if (temporaryDirectory) {
       try {
@@ -64101,7 +64121,7 @@ async function buildRom(options) {
 
 // src/build/web-build.js
 import { createHash as createHash32, createHmac as createHmac2, timingSafeEqual as timingSafeEqual3 } from "node:crypto";
-import { mkdir as mkdir18, mkdtemp as mkdtemp6, realpath as realpath32, rename as rename8, rm as rm11, stat as stat9, writeFile as writeFile4 } from "node:fs/promises";
+import { mkdir as mkdir18, mkdtemp as mkdtemp6, realpath as realpath32, rename as rename8, rm as rm12, stat as stat9, writeFile as writeFile4 } from "node:fs/promises";
 import path71 from "node:path";
 
 // src/build/gb-studio-settings.js
@@ -64268,7 +64288,7 @@ async function findOfficialCli(projectRoot, runtime, configuredRoot) {
 
 // src/build/web-build-signing.js
 import { randomBytes, createHash as createHash30 } from "node:crypto";
-import { lstat as lstat27, realpath as realpath29, mkdir as mkdir17, open as open22, link as link3, unlink as unlink6 } from "node:fs/promises";
+import { lstat as lstat27, realpath as realpath29, mkdir as mkdir17, open as open21, link as link3, unlink as unlink6 } from "node:fs/promises";
 import path68 from "node:path";
 import { constants as constants9 } from "node:fs";
 var PROCESS_WEB_BUILD_ATTESTATION_KEY = randomBytes(32);
@@ -64344,7 +64364,7 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
       const temporaryPath = path68.join(keyDirectory, `.attestation-${randomBytes(12).toString("hex")}`);
       let created;
       try {
-        created = await open22(
+        created = await open21(
           temporaryPath,
           constants9.O_WRONLY | constants9.O_CREAT | constants9.O_EXCL | (windows ? 0 : constants9.O_NOFOLLOW ?? 0),
           384
@@ -64366,7 +64386,7 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
     const before = await lstat27(keyPath);
     if (before.isSymbolicLink() || !before.isFile() || !samePath2(await realpath29(keyPath), keyPath, runtime.platform) || windows && !await windowsPrivatePath(keyPath, runtime, "secret"))
       return null;
-    const descriptor = await open22(keyPath, constants9.O_RDONLY | (windows ? 0 : constants9.O_NOFOLLOW ?? 0));
+    const descriptor = await open21(keyPath, constants9.O_RDONLY | (windows ? 0 : constants9.O_NOFOLLOW ?? 0));
     try {
       const metadata2 = await descriptor.stat();
       if (!metadata2.isFile() || metadata2.size !== 32 || !windows && (metadata2.uid !== uid || (metadata2.mode & 511) !== 384))
@@ -64554,7 +64574,7 @@ async function readCachedManifest(root, sourceRevision, attestationKey) {
 // src/build/web-build-output.js
 import path70 from "node:path";
 import os3 from "node:os";
-import { lstat as lstat29, realpath as realpath31, stat as stat8, mkdtemp as mkdtemp5, rm as rm10, readdir as readdir15 } from "node:fs/promises";
+import { lstat as lstat29, realpath as realpath31, stat as stat8, mkdtemp as mkdtemp5, rm as rm11, readdir as readdir15 } from "node:fs/promises";
 var BUILD_LOCKS = /* @__PURE__ */ new Map();
 var MAX_WINDOWS_PUBLISH_RETRIES = 6;
 async function trustedCompilerTemporaryParent(projectRoot, runtime) {
@@ -64608,7 +64628,7 @@ async function removeIsolatedCompilerDirectory(directory, parent, runtime, expec
   if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || metadata2.dev !== expected.identity.dev || metadata2.ino !== expected.identity.ino || !samePath2(await realpath31(directory), directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
     throw new Error("Refusing to remove a relocated game web compiler temporary directory.");
   }
-  await rm10(directory, { recursive: true, force: true });
+  await rm11(directory, { recursive: true, force: true });
 }
 async function resourceIdentity(directory) {
   const entry = await lstat29(directory);
@@ -64708,7 +64728,7 @@ async function replaceOutput(root, staged, output2, runtime, resources) {
   resources.allocations.push({ kind: "previous", path: backup, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
   resources.previous = await resourceIdentity(backup);
   await verifyResource(resources.previous);
-  await rm10(backup, { recursive: true, force: true });
+  await rm11(backup, { recursive: true, force: true });
   resources.previous.cleanup = "removed";
   await retryPlatformRename(root, output2, backup, runtime);
   resources.previous = await resourceIdentity(backup);
@@ -64729,7 +64749,7 @@ async function replaceOutput(root, staged, output2, runtime, resources) {
     throw error62;
   }
   await verifyResource(resources.previous);
-  await rm10(backup, { recursive: true, force: true });
+  await rm11(backup, { recursive: true, force: true });
   resources.previous.cleanup = "removed";
 }
 async function withOutputLock(output2, operation) {
@@ -64822,7 +64842,7 @@ async function batterylessProject(root, source) {
 }
 async function rememberNativeRom(before, projectPath, rom, toolchainRoot) {
   const receiptPath = path71.join(before.root, NATIVE_ROM_RECEIPT);
-  await rm11(receiptPath, { force: true });
+  await rm12(receiptPath, { force: true });
   const romPath = path71.relative(before.root, rom.path).split(path71.sep).join("/");
   if (romPath.startsWith("../") || path71.isAbsolute(romPath) || !/^[a-f\d]{64}$/u.test(rom.sha256 ?? "")) return;
   if ((await nativeRomRevision(before.root, projectPath)).revision !== before.revision) return;
@@ -65021,7 +65041,7 @@ async function buildWeb(options) {
               runtime,
               resource
             );
-          } else await rm11(resource.path, { recursive: true, force: true });
+          } else await rm12(resource.path, { recursive: true, force: true });
           resource.cleanup = "removed";
         } catch (error62) {
           resource.cleanup = "unresolved";
@@ -66636,7 +66656,7 @@ function registerEmulatorSmokeTools(server, context) {
 // src/tool-domains/playtest.js
 import { createHash as createHash33 } from "node:crypto";
 import { constants as constants10 } from "node:fs";
-import { lstat as lstat31, open as open23, realpath as realpath33 } from "node:fs/promises";
+import { lstat as lstat31, open as open22, realpath as realpath33 } from "node:fs/promises";
 var recordingPrefixPinSchema = external_exports.object({
   eventCount: external_exports.number().int().min(1).max(MAX_EMULATOR_RECORDING_EVENTS),
   eventDigest: external_exports.string().regex(/^[0-9a-f]{64}$/u),
@@ -66698,7 +66718,7 @@ async function reviewedImage(frame3, authorizedRoot) {
   if (!isPathWithinRoot(root, path93) || entry.isSymbolicLink() || !entry.isFile() || entry.size > 1024 * 1024) {
     throw new Error("Review images must be bounded regular files inside the authorized workspace.");
   }
-  const file3 = await open23(path93, constants10.O_RDONLY | (constants10.O_NOFOLLOW ?? 0) | (constants10.O_NONBLOCK ?? 0));
+  const file3 = await open22(path93, constants10.O_RDONLY | (constants10.O_NOFOLLOW ?? 0) | (constants10.O_NONBLOCK ?? 0));
   try {
     const before = await file3.stat();
     if (!before.isFile() || before.size > 1024 * 1024)
@@ -67569,7 +67589,7 @@ import { randomUUID as randomUUID9 } from "node:crypto";
 
 // src/preview/web-preview-recording-journal.js
 import { constants as constants11 } from "node:fs";
-import { lstat as lstat32, mkdir as mkdir19, open as open24, opendir as opendir3, realpath as realpath34, rename as rename9, unlink as unlink7, link as link4 } from "node:fs/promises";
+import { lstat as lstat32, mkdir as mkdir19, open as open23, opendir as opendir3, realpath as realpath34, rename as rename9, unlink as unlink7, link as link4 } from "node:fs/promises";
 import path76 from "node:path";
 import { randomUUID as randomUUID8 } from "node:crypto";
 
@@ -67828,7 +67848,7 @@ var RecordingJournal = class {
     const before = await lstat32(file3);
     if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size > LIMIT || typeof process.getuid === "function" && before.uid !== process.getuid())
       throw new Error("Unsafe recording journal entry.");
-    const handle = await open24(file3, constants11.O_RDONLY | constants11.O_NOFOLLOW);
+    const handle = await open23(file3, constants11.O_RDONLY | constants11.O_NOFOLLOW);
     try {
       const actual = await handle.stat();
       if (actual.ino !== before.ino || actual.dev !== before.dev) throw new Error("Recording journal changed.");
@@ -67883,7 +67903,7 @@ var RecordingJournal = class {
   async reserve(id3, value) {
     recordingId(id3);
     await this.directorySafe(true);
-    const lock = await open24(
+    const lock = await open23(
       path76.join(this.directory, "active.json"),
       constants11.O_CREAT | constants11.O_EXCL | constants11.O_WRONLY | constants11.O_NOFOLLOW,
       384
@@ -67908,7 +67928,7 @@ var RecordingJournal = class {
       const target = path76.join(this.directory, `${id3}.json`);
       if (!initial) await this.readFile(`${id3}.json`);
       const temporary = path76.join(this.directory, `${id3}.${randomUUID8()}.tmp`);
-      const handle = await open24(
+      const handle = await open23(
         temporary,
         constants11.O_WRONLY | constants11.O_CREAT | constants11.O_EXCL | constants11.O_NOFOLLOW,
         384
@@ -67932,7 +67952,7 @@ var RecordingJournal = class {
   }
   async syncDirectory() {
     if (process.platform === "win32") return;
-    const handle = await open24(this.directory, constants11.O_RDONLY | constants11.O_DIRECTORY | constants11.O_NOFOLLOW);
+    const handle = await open23(this.directory, constants11.O_RDONLY | constants11.O_DIRECTORY | constants11.O_NOFOLLOW);
     try {
       const stat10 = await handle.stat();
       if (stat10.ino !== this.pin?.ino || stat10.dev !== this.pin.dev)
@@ -68421,7 +68441,7 @@ import path82 from "node:path";
 // src/preview/web-preview-captures.js
 import { createHash as createHash34, randomUUID as randomUUID10 } from "node:crypto";
 import { constants as constants12, openAsBlob } from "node:fs";
-import { link as link5, lstat as lstat33, mkdir as mkdir20, open as open25, realpath as realpath35, unlink as unlink8 } from "node:fs/promises";
+import { link as link5, lstat as lstat33, mkdir as mkdir20, open as open24, realpath as realpath35, unlink as unlink8 } from "node:fs/promises";
 
 // src/preview/web-preview-capture-checks.js
 var import_pngjs12 = __toESM(require_png(), 1);
@@ -68848,7 +68868,7 @@ var PreviewCaptureStore = class {
         for (const file3 of files) this.filePins.set(file3.final, await this.namedFile(file3.final, file3.stat));
         await this.checkDirectories(directories);
         if (this.platform !== "win32") {
-          const parent = await open25(this.directory, constants12.O_RDONLY | constants12.O_DIRECTORY | constants12.O_NOFOLLOW);
+          const parent = await open24(this.directory, constants12.O_RDONLY | constants12.O_DIRECTORY | constants12.O_NOFOLLOW);
           try {
             if (!sameFile(await parent.stat(), directories.at(-1).stat)) unsafe();
             await parent.sync();
@@ -69032,7 +69052,7 @@ var PreviewCaptureStore = class {
   }
   async createTemporary(file3, directories) {
     await this.checkDirectories(directories);
-    file3.handle = await open25(
+    file3.handle = await open24(
       file3.path,
       constants12.O_WRONLY | constants12.O_CREAT | constants12.O_EXCL | (this.platform === "win32" ? 0 : constants12.O_NOFOLLOW),
       384
@@ -69054,7 +69074,7 @@ var PreviewCaptureStore = class {
     if (!Number.isSafeInteger(named.size) || named.size < 1 || named.size > limit)
       fail3("CORRUPT_FILE", "The saved capture exceeds its supported size.");
     await this.checkDirectories(directories);
-    const handle = await open25(
+    const handle = await open24(
       filename2,
       constants12.O_RDONLY | (this.platform === "win32" ? 0 : constants12.O_NOFOLLOW | constants12.O_NONBLOCK)
     );
@@ -69644,7 +69664,7 @@ import { createHash as createHash36, randomBytes as randomBytes2 } from "node:cr
 // src/preview/web-preview-states.js
 import { randomUUID as randomUUID12 } from "node:crypto";
 import { constants as constants13 } from "node:fs";
-import { link as link6, lstat as lstat35, mkdir as mkdir21, open as open26, opendir as opendir4, realpath as realpath37, unlink as unlink9 } from "node:fs/promises";
+import { link as link6, lstat as lstat35, mkdir as mkdir21, open as open25, opendir as opendir4, realpath as realpath37, unlink as unlink9 } from "node:fs/promises";
 
 // src/web-annotations/save-state.js
 var MAX_SAVE_STATE_BYTES = 1024 * 1024;
@@ -70006,7 +70026,7 @@ var PreviewStateStore = class {
     let named = await this.namedFile(filename2);
     if (!Number.isSafeInteger(named.size) || named.size < 1 || named.size > MAX_SAVE_STATE_FILE_BYTES) return null;
     await this.checkDirectories(directories);
-    const handle = await open26(
+    const handle = await open25(
       filename2,
       constants13.O_RDONLY | (this.platform === "win32" ? 0 : constants13.O_NOFOLLOW | constants13.O_NONBLOCK)
     );
@@ -70047,7 +70067,7 @@ var PreviewStateStore = class {
     const temporary = this.paths.join(this.directory, `.${id3}.${randomUUID12()}.tmp`);
     const filename2 = this.paths.join(this.directory, `${id3}.gbstate.json`);
     await this.checkDirectories(directories);
-    const handle = await open26(
+    const handle = await open25(
       temporary,
       constants13.O_WRONLY | constants13.O_CREAT | constants13.O_EXCL | (this.platform === "win32" ? 0 : constants13.O_NOFOLLOW),
       384
@@ -70078,7 +70098,7 @@ var PreviewStateStore = class {
       }
     }
     if (this.platform !== "win32") {
-      const parent = await open26(this.directory, constants13.O_RDONLY | constants13.O_DIRECTORY | constants13.O_NOFOLLOW);
+      const parent = await open25(this.directory, constants13.O_RDONLY | constants13.O_DIRECTORY | constants13.O_NOFOLLOW);
       try {
         if (!sameFile(await parent.stat(), directories.at(-1).stat)) unsafe2();
         await parent.sync();
@@ -70629,7 +70649,7 @@ var PreviewPlayerControl = class {
 };
 
 // src/preview/browser-files.js
-import { open as open27, realpath as realpath38, lstat as lstat36 } from "node:fs/promises";
+import { open as open26, realpath as realpath38, lstat as lstat36 } from "node:fs/promises";
 import { constants as constants14 } from "node:fs";
 import path78 from "node:path";
 var MAX_ANNOTATION_FILE_BYTES = 1024 * 1024;
@@ -70653,7 +70673,7 @@ function readBrowserFiles(root, names, platform) {
 async function readAnnotationFile(root, relative6, platform, maximum = MAX_ANNOTATION_FILE_BYTES) {
   const filename2 = await verifyAssetPath(root, relative6, platform);
   if (filename2 === null) throw new Error(`Annotation input must be a canonical regular file: ${relative6}`);
-  const handle = await open27(
+  const handle = await open26(
     filename2,
     constants14.O_RDONLY | (platform === "win32" ? 0 : constants14.O_NOFOLLOW | constants14.O_NONBLOCK)
   );
@@ -71306,7 +71326,7 @@ async function serveCaptures(request, response, active, relative6) {
 
 // src/preview/web-preview-router.js
 import { constants as constants15 } from "node:fs";
-import { open as open28, realpath as realpath39, lstat as lstat37 } from "node:fs/promises";
+import { open as open27, realpath as realpath39, lstat as lstat37 } from "node:fs/promises";
 import { pipeline as pipeline2 } from "node:stream/promises";
 function matchesCapability(received, expected) {
   if (!/^[a-f0-9]{64}$/.test(received)) return false;
@@ -71446,7 +71466,7 @@ async function serveAsset(request, response, active) {
   let handle;
   try {
     const noFollow = active.platform === "win32" ? 0 : constants15.O_NOFOLLOW;
-    handle = await open28(assetPath, constants15.O_RDONLY | noFollow);
+    handle = await open27(assetPath, constants15.O_RDONLY | noFollow);
     const metadata2 = await handle.stat();
     const openedPath = await realpath39(assetPath);
     const pathMetadata = await lstat37(openedPath);
@@ -72128,7 +72148,7 @@ main{min-height:100svh;display:flex;flex-direction:column;justify-content:safe c
 import { spawn as spawn2 } from "node:child_process";
 import { createHash as createHash37, randomUUID as randomUUID15 } from "node:crypto";
 import { constants as constants16 } from "node:fs";
-import { lstat as lstat39, open as open29, realpath as realpath41 } from "node:fs/promises";
+import { lstat as lstat39, open as open28, realpath as realpath41 } from "node:fs/promises";
 import os4 from "node:os";
 import path83 from "node:path";
 var MAX_LINE = 64 * 1024;
@@ -72149,7 +72169,7 @@ async function verifyExecutable(filename2, expectedSha256) {
   const named = await lstat39(filename2);
   if (!named.isFile() || named.nlink !== 1 || named.size < 1 || named.size > 16 * 1024 * 1024 || !(named.mode & 73) || named.mode & 18)
     throw new Error("Native capture helper has unsafe permissions or size.");
-  const handle = await open29(filename2, constants16.O_RDONLY | constants16.O_NOFOLLOW);
+  const handle = await open28(filename2, constants16.O_RDONLY | constants16.O_NOFOLLOW);
   try {
     const before = await handle.stat(), digest3 = createHash37("sha256"), buffer = Buffer.alloc(65536);
     let offset = 0;
@@ -72560,7 +72580,7 @@ var NativeHelperProcess = class _NativeHelperProcess {
 // src/device-capture/native-files.js
 import { createHash as createHash38 } from "node:crypto";
 import { constants as constants17 } from "node:fs";
-import { lstat as lstat40, open as open30, realpath as realpath42 } from "node:fs/promises";
+import { lstat as lstat40, open as open29, realpath as realpath42 } from "node:fs/promises";
 import path84 from "node:path";
 import os5 from "node:os";
 
@@ -72755,7 +72775,7 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
     const named = await lstat40(filename2);
     if (!named.isFile() || named.nlink !== 1 || !owner2(named) || (named.mode & 511) !== 384 || named.size !== artifact.bytes)
       throw new Error("Native artifact is not a private regular file of the expected size.");
-    const handle = await open30(filename2, constants17.O_RDONLY | constants17.O_NOFOLLOW);
+    const handle = await open29(filename2, constants17.O_RDONLY | constants17.O_NOFOLLOW);
     try {
       const before = await handle.stat();
       if (!same(before, named) || before.size !== artifact.bytes)
@@ -72801,7 +72821,7 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
 async function readBoundedCaptureAsset(filename2, maximum) {
   if (await realpath42(filename2) !== path84.resolve(filename2))
     throw new Error("Capture assets must not use symbolic links.");
-  const file3 = await open30(filename2, constants17.O_RDONLY | constants17.O_NOFOLLOW);
+  const file3 = await open29(filename2, constants17.O_RDONLY | constants17.O_NOFOLLOW);
   try {
     const before = await file3.stat();
     if (!before.isFile() || before.size < 1 || before.size > maximum)
@@ -72997,7 +73017,7 @@ function waitFrameChange(a, req, res, delay3) {
   return new Promise((resolve7) => {
     let settled = false, timer;
     const socket = req.socket;
-    const finish = (open35) => {
+    const finish = (open34) => {
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
@@ -73005,7 +73025,7 @@ function waitFrameChange(a, req, res, delay3) {
       res.off("close", closed);
       req.off("aborted", closed);
       socket.off("close", closed);
-      resolve7(open35);
+      resolve7(open34);
     };
     const changed = () => finish(true), closed = () => finish(false);
     a.frameWaiters.add(changed);
@@ -73495,21 +73515,21 @@ import path88 from "node:path";
 // src/device-capture/linux-helper.js
 import { createHash as createHash42, randomUUID as randomUUID17 } from "node:crypto";
 import { constants as constants20 } from "node:fs";
-import { lstat as lstat42, mkdtemp as mkdtemp7, open as open33, realpath as realpath44, unlink as unlink10 } from "node:fs/promises";
+import { lstat as lstat42, mkdtemp as mkdtemp7, open as open32, realpath as realpath44, unlink as unlink10 } from "node:fs/promises";
 import os6 from "node:os";
 import path87 from "node:path";
 
 // src/device-capture/linux-device.js
 import { createHash as createHash39 } from "node:crypto";
 import { constants as constants18 } from "node:fs";
-import { lstat as lstat41, open as open31, readdir as readdir16, realpath as realpath43 } from "node:fs/promises";
+import { lstat as lstat41, open as open30, readdir as readdir16, realpath as realpath43 } from "node:fs/promises";
 import path85 from "node:path";
 var SYSFS = "/sys/class/video4linux";
 function identity4(stat10) {
   return [stat10.dev, stat10.ino, stat10.rdev, stat10.uid, stat10.gid, stat10.mode, stat10.ctimeNs].join(":");
 }
 async function attribute(filename2) {
-  const file3 = await open31(filename2, constants18.O_RDONLY | constants18.O_NOFOLLOW);
+  const file3 = await open30(filename2, constants18.O_RDONLY | constants18.O_NOFOLLOW);
   try {
     const before = await file3.stat();
     if (!before.isFile()) throw new Error("Linux camera metadata is not a regular sysfs attribute.");
@@ -73589,7 +73609,7 @@ async function openBoundLinuxVideo(node2) {
   const current = await describe3(node2.name);
   if (!current || current.identity !== node2.identity || current.sysfs !== node2.sysfs || current.usb !== node2.usb || current.usbInstance !== node2.usbInstance || current.label !== node2.label)
     throw new Error("The selected Linux Chromatic changed. Refresh the device list before connecting.");
-  const file3 = await open31(node2.filename, constants18.O_RDONLY | constants18.O_NOFOLLOW | constants18.O_NONBLOCK);
+  const file3 = await open30(node2.filename, constants18.O_RDONLY | constants18.O_NOFOLLOW | constants18.O_NONBLOCK);
   try {
     const stat10 = await file3.stat({ bigint: true });
     if (!stat10.isCharacterDevice() || identity4(stat10) !== node2.identity)
@@ -73924,7 +73944,7 @@ var SCREENSHOT_ARGS = [
 // src/device-capture/linux-recording.js
 import { createHash as createHash41 } from "node:crypto";
 import { constants as constants19 } from "node:fs";
-import { open as open32 } from "node:fs/promises";
+import { open as open31 } from "node:fs/promises";
 import path86 from "node:path";
 
 // src/device-capture/linux-packet-stats.js
@@ -73989,7 +74009,7 @@ var LinuxPacketStats = class {
 // src/device-capture/linux-recording.js
 var DURATION_GRACE_MS = 15e3;
 async function openRecording(directory, { id: id3, duration: duration4, started, deadline, expires }) {
-  const basename3 = `capture-${id3}.webm`, file3 = await open32(
+  const basename3 = `capture-${id3}.webm`, file3 = await open31(
     path86.join(directory, basename3),
     constants19.O_WRONLY | constants19.O_CREAT | constants19.O_EXCL | constants19.O_NOFOLLOW,
     384
@@ -74440,7 +74460,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
       bytes2 = Buffer.concat(chunks);
     }
     const basename3 = `${png ? "snapshot" : "preview"}-${randomUUID17()}.${png ? "png" : "jpeg"}`;
-    const file3 = await open33(
+    const file3 = await open32(
       path87.join(this.ready.sessionDir, basename3),
       constants20.O_WRONLY | constants20.O_CREAT | constants20.O_EXCL | constants20.O_NOFOLLOW,
       384
@@ -75159,9 +75179,9 @@ var NativeCaptureView = class {
       if (frame3) return { frame: frame3, abandoned: false, waitDurationMs };
       const remaining = deadline - performance.now();
       if (req.method === "HEAD" || remaining <= 0) return { abandoned: false, waitDurationMs };
-      const started = performance.now(), open35 = await waitFrameChange(a, req, res, remaining);
+      const started = performance.now(), open34 = await waitFrameChange(a, req, res, remaining);
       waitDurationMs += Math.max(0, performance.now() - started);
-      if (!open35) return { abandoned: true, waitDurationMs };
+      if (!open34) return { abandoned: true, waitDurationMs };
     }
   }
   // Optional: never compete for the helper's single IPC slot; a busy poll or control leaves the sample unavailable.
@@ -75914,7 +75934,7 @@ function fail5(code, message2) {
 
 // src/debug/source-debug-artifacts.js
 import { constants as constants21 } from "node:fs";
-import { lstat as lstat43, open as open34, realpath as realpath45 } from "node:fs/promises";
+import { lstat as lstat43, open as open33, realpath as realpath45 } from "node:fs/promises";
 var SHA2567 = /^[a-f0-9]{64}$/;
 function samePath3(left, right) {
   return isPathWithinRoot(left, right) && isPathWithinRoot(right, left);
@@ -75932,7 +75952,7 @@ async function authenticatedFile(root, filename2, expectedHash) {
     if (!metadata2.isFile() || metadata2.isSymbolicLink() || !samePath3(await realpath45(filename2), filename2)) {
       fail5("SOURCE_DEBUG_ARTIFACT_MISMATCH", "A captured debug artifact was replaced by a symbolic link or non-file.");
     }
-    handle = await open34(
+    handle = await open33(
       filename2,
       constants21.O_RDONLY | (process.platform === "win32" ? 0 : constants21.O_NOFOLLOW ?? 0)
     );
@@ -79480,7 +79500,7 @@ var EmulatorSession = class {
       () => this.#service.replay(romPath, this.#withBuildSymbols(romPath, options), signal)
     );
   }
-  async #open(romPath, debugMode, signal, open35) {
+  async #open(romPath, debugMode, signal, open34) {
     await this.#ready();
     this.authorizedRoot();
     let chosen = { context: void 0 };
@@ -79505,7 +79525,7 @@ var EmulatorSession = class {
               "EMULATOR_OPERATION_CANCELLED",
               "The emulator open request was cancelled before execution."
             );
-          return open35();
+          return open34();
         },
         isActive: () => signal?.aborted !== true && this.#cancellation === void 0 && this.#service.active,
         status: () => this.#service.status()

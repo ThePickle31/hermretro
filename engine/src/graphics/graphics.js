@@ -156,6 +156,25 @@ function spriteTileUse(orientedTiles, tileWidth, tileHeight, spriteMode = "8x16"
 function encodedPattern(pixels, indices) {
   return pixels.map((pixel) => (pixel === null ? 0 : (indices.get(pixel) ?? 0)).toString()).join("");
 }
+/** A PNG's pixels, refused before it is decoded when it is not a PNG or is past the size limits. */
+export function decodePng(content, name) {
+  if (content.length > MAX_IMAGE_BYTES) {
+    throw new RangeError(`Graphics asset exceeds the ${MAX_IMAGE_BYTES}-byte safety limit.`);
+  }
+  if (
+    content.length < 24 ||
+    !content.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE) ||
+    content.toString("ascii", 12, 16) !== "IHDR"
+  ) {
+    throw new Error(`Graphics asset is not a valid PNG image: ${name}`);
+  }
+  const width = checkedDimension(content.readUInt32BE(16), "PNG width");
+  const height = checkedDimension(content.readUInt32BE(20), "PNG height");
+  if (width * height > MAX_IMAGE_PIXELS) {
+    throw new RangeError(`PNG exceeds the ${MAX_IMAGE_PIXELS}-pixel safety limit.`);
+  }
+  return PNG.sync.read(content, { checkCRC: true });
+}
 export async function loadPng(projectRoot, assetPath) {
   const root = await realpath(projectRoot);
   const requestedPath = path.resolve(root, assetPath);
@@ -179,22 +198,7 @@ export async function loadPng(projectRoot, assetPath) {
     if (information.size > MAX_IMAGE_BYTES) {
       throw new RangeError(`Graphics asset exceeds the ${MAX_IMAGE_BYTES}-byte safety limit.`);
     }
-    const header = Buffer.alloc(24);
-    const { bytesRead } = await handle.read(header, 0, header.length, 0);
-    if (
-      bytesRead < header.length ||
-      !header.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE) ||
-      header.toString("ascii", 12, 16) !== "IHDR"
-    ) {
-      throw new Error(`Graphics asset is not a valid PNG image: ${assetPath}`);
-    }
-    const width = checkedDimension(header.readUInt32BE(16), "PNG width");
-    const height = checkedDimension(header.readUInt32BE(20), "PNG height");
-    if (width * height > MAX_IMAGE_PIXELS) {
-      throw new RangeError(`PNG exceeds the ${MAX_IMAGE_PIXELS}-pixel safety limit.`);
-    }
-    const content = await handle.readFile();
-    const image = PNG.sync.read(content, { checkCRC: true });
+    const image = decodePng(await handle.readFile(), assetPath);
     return {
       assetPath: path.relative(root, resolvedPath).split(path.sep).join("/"),
       image,

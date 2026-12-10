@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { boundedName, boundedPath, colorCorrectionOption, identifier, tileCoordinate } from "./schemas.js";
+// A 24 MB PNG, the largest the engine reads, in base64.
+const SOURCE_PNG_BASE64 = 32 * 1024 * 1024;
 const paletteColor = z.string().regex(/^#?[\da-fA-F]{6}$/u);
 const paletteColors = z
   .array(paletteColor)
@@ -49,7 +51,16 @@ export const graphicsSchemas = {
     .strict(),
   graphicsReduce: z
     .object({
-      sourcePath: boundedPath.describe("The picture: a PNG in the project, of any size."),
+      sourcePath: boundedPath
+        .optional()
+        .describe("The picture: a PNG in the project, at most 4096 pixels a side, 4194304 pixels and 24 MB."),
+      sourcePng: z
+        .string()
+        .max(SOURCE_PNG_BASE64)
+        .optional()
+        .describe(
+          "Instead of sourcePath, a picture from outside the project: the PNG's bytes in base64, within the same limits. It is kept in the project as <outputPath without .png>.source.png.",
+        ),
       outputPath: boundedPath.describe("A new PNG in the project, outside assets/, project/ and build/."),
       width: z.number().int().min(160).max(2040).optional().describe("Pixels, a multiple of 8; default 160."),
       height: z.number().int().min(144).max(2040).optional().describe("Pixels, a multiple of 8; default 144."),

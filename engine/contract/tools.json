@@ -911,16 +911,21 @@
     {
       "name": "graphics_reduce",
       "title": "Fit a picture to the Game Boy Color",
-      "description": "Redraw a project PNG of any size (a painting, a photo, a large drawing) as a new PNG that imports as a background with automatic palettes: cropped to the target's shape and scaled, every 8 x 8 tile in at most four colors, palettes as GB Studio groups them, and the tile budget met by redrawing the rarest tiles as their nearest neighbors. Returns the import's analysis of the result. The same picture always gives the same result. Not for sprites, and not for a monochrome project.",
+      "description": "Redraw a picture (a painting, a photo, a large drawing) as a new PNG that imports as a background with automatic palettes: cropped to the target's shape and scaled, every 8 x 8 tile in at most four colors, palettes as GB Studio groups them, and the tile budget met by redrawing the tiles cheapest to lose as their nearest neighbors. Nothing is written over. Returns the import's analysis of the result. The same picture always gives the same result. Not for sprites, and not for a monochrome project.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
           "sourcePath": {
+            "description": "The picture: a PNG in the project, at most 4096 pixels a side, 4194304 pixels and 24 MB.",
             "type": "string",
             "minLength": 1,
-            "maxLength": 4096,
-            "description": "The picture: a PNG in the project, of any size."
+            "maxLength": 4096
+          },
+          "sourcePng": {
+            "description": "Instead of sourcePath, a picture from outside the project: the PNG's bytes in base64, within the same limits. It is kept in the project as <outputPath without .png>.source.png.",
+            "type": "string",
+            "maxLength": 33554432
           },
           "outputPath": {
             "type": "string",
@@ -954,7 +959,6 @@
           }
         },
         "required": [
-          "sourcePath",
           "outputPath"
         ],
         "additionalProperties": false

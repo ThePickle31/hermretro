@@ -103,14 +103,17 @@ def hermes_schema(tool: dict) -> dict:
                 "standalone C (sourcePath)."
             )
     if tool["name"] == "graphics_reduce":
-        # hermretro's own step: backend/hermes/picture_source.py brings such a picture into the game.
-        source = parameters.get("properties", {}).get("sourcePath")
+        # hermretro's own step: backend/hermes/picture_source.py gives the engine such a picture as sourcePng.
+        properties = parameters.get("properties", {})
+        properties.pop("sourcePng", None)
+        parameters["required"] = ["sourcePath", *parameters.get("required", [])]
+        source = properties.get("sourcePath")
         if isinstance(source, dict):
             source["description"] = (
-                "The picture, of any size: a PNG, JPEG or WebP file in the game or anywhere on this machine "
-                "(image_generate's image path; download a link into the game first). One outside the game, or not "
-                "a PNG, is first written into the game as a PNG beside the output, <outputPath without "
-                ".png>.source.png."
+                "The picture: a PNG, JPEG or WebP file in the game or anywhere on this machine (image_generate's "
+                "image path; download a link into the game's scratch/ folder first), at most 4096 pixels a side, "
+                "4194304 pixels and 24 MB. One outside the game, or not a PNG, is kept in the game as a PNG beside "
+                "the output, <outputPath without .png>.source.png."
             )
     if tool["name"] == "script_inspect":
         # The engine lists a plain object (its MCP SDK drops a refinement from the listed schema) and refuses an

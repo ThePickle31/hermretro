@@ -78,7 +78,7 @@ function validateImportedBackground(image, autoColor) {
     );
   }
 }
-async function exclusiveWrite(filename, content, created) {
+export async function exclusiveWrite(filename, content, created) {
   let handle;
   try {
     handle = await open(filename, "wx", 0o600);

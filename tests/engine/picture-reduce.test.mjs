@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -144,8 +145,33 @@ test("the tool writes a new PNG the import accepts, and never writes over one", 
     height: 300,
     crop: { x: 33, y: 0, width: 333, height: 300 },
   });
-  await assert.rejects(reducePictureFile(root, CALL), { code: "REDUCE_OUTPUT_EXISTS" });
+  await assert.rejects(reducePictureFile(root, CALL), { code: "ASSET_ALREADY_EXISTS" });
   assert.deepEqual(PNG.sync.read(await readFile(path.join(root, CALL.outputPath))).data, written.data);
+});
+
+test("a picture given as its bytes is kept beside the output, and both are written or neither", async (t) => {
+  const root = await project(t);
+  const bytes = await readFile(path.join(root, "art/painting.png"));
+  const given = { sourcePng: bytes.toString("base64"), outputPath: "art/backgrounds/hills.png" };
+  const result = await reducePictureFile(root, given);
+  assert.equal(result.source.path, "art/backgrounds/hills.source.png");
+  assert.deepEqual(await readFile(path.join(root, result.source.path)), bytes);
+  const fromFile = await reducePictureFile(root, { ...CALL, outputPath: "art/b.png" });
+  assert.deepEqual(await readFile(path.join(root, given.outputPath)), await readFile(fromFile.outputPath));
+
+  await writeFile(path.join(root, "art/taken.png"), "kept");
+  await assert.rejects(reducePictureFile(root, { ...given, outputPath: "art/taken.png" }), {
+    code: "ASSET_ALREADY_EXISTS",
+  });
+  assert.equal(await readFile(path.join(root, "art/taken.png"), "utf8"), "kept");
+  assert.equal(existsSync(path.join(root, "art/taken.source.png")), false);
+
+  const refused = (input, error) => assert.rejects(reducePictureFile(root, { outputPath: "art/c.png", ...input }), error);
+  await refused({}, { code: "INVALID_INPUT" });
+  await refused({ ...given, sourcePath: "art/painting.png" }, { code: "INVALID_INPUT" });
+  await refused({ sourcePng: Buffer.from("not a picture at all, however long").toString("base64") }, /not a valid PNG/);
+  await refused({ ...given, width: 164 }, { code: "INVALID_REDUCE_SIZE" });
+  assert.equal(existsSync(path.join(root, "art/c.png")) || existsSync(path.join(root, "art/c.source.png")), false);
 });
 
 test("the tool keeps out of the project's own folders and within a background's limits", async (t) => {

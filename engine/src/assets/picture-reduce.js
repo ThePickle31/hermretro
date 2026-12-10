@@ -1,8 +1,8 @@
-import { mkdir, open, realpath } from "node:fs/promises";
+import { mkdir, realpath, rm } from "node:fs/promises";
 import path from "node:path";
 import { PNG } from "pngjs";
-import { importAnalysis } from "./asset-imports.js";
-import { loadPng } from "../graphics/graphics.js";
+import { exclusiveWrite, importAnalysis } from "./asset-imports.js";
+import { decodePng, loadPng } from "../graphics/graphics.js";
 import { paletteProject } from "../graphics/palettes.js";
 import { reducePicture } from "../graphics/reduce.js";
 import { projectColorMode } from "../graphics/sprite-analysis.js";
@@ -15,26 +15,33 @@ const KEPT_FOLDERS = ["assets", "project", "build"];
 function reduceError(code, message) {
   throw new GameStudioProjectError(code, message);
 }
-async function writeNewPng(outputPath, image) {
-  const png = new PNG({ width: image.width, height: image.height });
-  png.data = image.data;
-  const file = await open(outputPath, "wx", 0o600).catch((error) => {
-    if (error instanceof Error && "code" in error && error.code === "EEXIST") {
-      reduceError(
-        "REDUCE_OUTPUT_EXISTS",
-        "The output already exists and was preserved. Choose a new project-local .png outputPath.",
-      );
-    }
-    throw error;
-  });
+/** The picture to reduce: a PNG in the project, or one from outside it given as its bytes. */
+async function loadSource(projectRoot, input) {
+  if ((input.sourcePath === undefined) === (input.sourcePng === undefined)) {
+    reduceError("INVALID_INPUT", "Give the picture as sourcePath or as sourcePng, one of them.");
+  }
+  if (input.sourcePath !== undefined) {
+    return loadPng(projectRoot, input.sourcePath);
+  }
+  const content = Buffer.from(input.sourcePng, "base64");
+  return { content, image: decodePng(content, "sourcePng") };
+}
+/** New files only, and all of them or none. */
+async function writeNew(files) {
+  const created = [];
   try {
-    await file.writeFile(PNG.sync.write(png));
-    await file.sync();
-  } finally {
-    await file.close();
+    for (const [filename, content] of files) {
+      await exclusiveWrite(filename, content, created);
+    }
+  } catch (error) {
+    await Promise.allSettled(created.map((filename) => rm(filename, { force: true })));
+    throw error;
   }
 }
-/** A project PNG redrawn as a new PNG that imports as a background with automatic palettes. */
+/**
+ * A picture redrawn as a new PNG that imports as a background with automatic palettes. One given as its bytes is
+ * kept beside it, as `<output>.source.png`.
+ */
 export async function reducePictureFile(projectRoot, input, access) {
   const settings = (await paletteProject(projectRoot, access)).settings;
   const colorMode = projectColorMode(settings);
@@ -61,7 +68,7 @@ export async function reducePictureFile(projectRoot, input, access) {
   if (path.extname(input.outputPath).toLowerCase() !== ".png") {
     reduceError("INVALID_REDUCE_PATH", "outputPath must use the .png extension.");
   }
-  const source = await loadPng(projectRoot, input.sourcePath);
+  const source = await loadSource(projectRoot, input);
   const outputPath = await resolveProjectPath(projectRoot, input.outputPath, { allowRoot: false });
   const folder = path.relative(await realpath(projectRoot), outputPath).split(path.sep)[0];
   if (KEPT_FOLDERS.includes(folder.toLowerCase())) {
@@ -79,12 +86,28 @@ export async function reducePictureFile(projectRoot, input, access) {
   });
   await mkdir(path.dirname(outputPath), { recursive: true });
   const confirmedOutput = await resolveProjectPath(projectRoot, outputPath, { allowRoot: false });
-  await writeNewPng(confirmedOutput, reduced.image);
+  const keptSource = confirmedOutput.replace(/\.png$/i, ".source.png");
+  const png = new PNG({ width, height });
+  png.data = reduced.image.data;
+  await writeNew([
+    ...(source.content === undefined ? [] : [[keptSource, source.content]]),
+    [confirmedOutput, PNG.sync.write(png)],
+  ]);
   return {
     outputPath: confirmedOutput,
     width,
     height,
-    source: { path: source.assetPath, width: source.image.width, height: source.image.height, crop: reduced.crop },
+    source: {
+      path:
+        source.assetPath ??
+        path
+          .relative(await realpath(projectRoot), keptSource)
+          .split(path.sep)
+          .join("/"),
+      width: source.image.width,
+      height: source.image.height,
+      crop: reduced.crop,
+    },
     palettes: reduced.palettes,
     mergedTiles: reduced.mergedTiles,
     analysis: importAnalysis(reduced.image, input.outputPath, "background", { colorMode }),

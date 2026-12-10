@@ -349,7 +349,7 @@ export function registerEditingTools(server, context) {
     {
       title: "Fit a picture to the Game Boy Color",
       description:
-        "Redraw a project PNG of any size (a painting, a photo, a large drawing) as a new PNG that imports as a background with automatic palettes: cropped to the target's shape and scaled, every 8 x 8 tile in at most four colors, palettes as GB Studio groups them, and the tile budget met by redrawing the rarest tiles as their nearest neighbors. Returns the import's analysis of the result. The same picture always gives the same result. Not for sprites, and not for a monochrome project.",
+        "Redraw a picture (a painting, a photo, a large drawing) as a new PNG that imports as a background with automatic palettes: cropped to the target's shape and scaled, every 8 x 8 tile in at most four colors, palettes as GB Studio groups them, and the tile budget met by redrawing the tiles cheapest to lose as their nearest neighbors. Nothing is written over. Returns the import's analysis of the result. The same picture always gives the same result. Not for sprites, and not for a monochrome project.",
       inputSchema: graphicsSchemas.graphicsReduce,
       annotations: updateExisting,
     },
