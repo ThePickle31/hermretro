@@ -45,7 +45,7 @@ opened or folded, and the turn that was at the top of their view when they left 
 turn's key is its place among the turns (`deriveTurns`). A trace that opens or closes in view moves
 (`transcript/fold-body.js`); one already there when its turn is drawn does not.
 
-**Page state** (`shell.ctx.storage`, [.agents/skills/hermretro-dev-page/references/adding.md, "Adding to the page"](../../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page)): `buildSelected`, `buildModel`, `buildModelStars`, `buildNewGame` (the New Game draft), `inlinePlayer` and `playtest`.
+**Page state** (`shell.ctx.storage`, [.agents/skills/hermretro-dev-page/references/adding.md, "Adding to the page"](../../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page)): `buildSelected`, `buildModel`, `buildModelStars`, `buildNewGame` (the New Game draft), `modelCatalogs` (the models each gateway last settled on, the Benchmark page's too), `inlinePlayer` and `playtest`.
 
 **Tests:** `tests/page/page-build.test.mjs` (New Game and the streamed conversation),
 `tests/page/page-build-transcript-media.test.mjs` (a turn's trace, build results, pictures, suggestions and mentions),
@@ -61,7 +61,7 @@ turn's key is its place among the turns (`deriveTurns`). A trace that opens or c
 `tests/page/page-build-restore.test.mjs` (the viewer's Restore redraws the file's pictures),
 `tests/page/page-build-viewer.test.mjs` (focus while a sprite animates and scene image loading),
 `tests/page/page-build-speed.test.mjs` (the model panel's rail, stars and Standard / Fast),
-`tests/page/build-model-catalog.test.mjs` (the read of `model.options`: asked again, twice when the second answer leaves out models, and the models kept until then),
+`tests/page/build-model-catalog.test.mjs` (the read of `model.options`: asked again, twice when the second answer leaves out models, the models kept until then, and what is saved of a settled answer),
 `tests/page/page-build-model-gateway.test.mjs` (New Game's models follow the gateway the app is on, and a read for the one it left is not sent),
 `tests/page/page-build-model-routing.test.mjs` (fresh sessions and the picked route),
 `tests/page/build-player.test.mjs`, `tests/page/registry.test.mjs` (its listeners), `tests/page/platformer-run.test.mjs`

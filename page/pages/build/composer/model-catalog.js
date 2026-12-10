@@ -1,9 +1,36 @@
 const AGAIN_MS = 5_000
-const settled = new Map()
+const KEY = 'modelCatalogs'
+const GATEWAYS = 4
+let storage = null
 
 const listed = row => (Array.isArray(row?.models) ? row.models : [])
 const rows = answer => (Array.isArray(answer?.providers) ? answer.providers : [])
-const rowOf = (answer, row) => rows(answer).find(item => item.slug === row.slug)
+const rowOf = (answer, row) => rows(answer).find(item => item?.slug === row.slug)
+
+export function keepCatalogs(ctx) {
+  storage = ctx?.storage ?? null
+}
+
+function saved() {
+  try {
+    return Object.entries(storage?.get(KEY, null) ?? {})
+  } catch {
+    return []
+  }
+}
+
+const settledOn = source => ({ providers: saved().find(([gateway]) => gateway === String(source))?.[1] })
+
+function settle(source, answer) {
+  const others = saved().filter(([gateway]) => gateway !== String(source))
+  const providers = rows(answer).map(({ slug, models, capabilities }) => ({ slug, models, capabilities }))
+
+  try {
+    storage?.set(KEY, Object.fromEntries([...others.slice(1 - GATEWAYS), [source, providers]]))
+  } catch {
+    // not saved
+  }
+}
 
 function keepListed(before, row) {
   const had = listed(before)
@@ -37,14 +64,14 @@ export function catalogRead(client, queryKey, from, read) {
       const source = from()
       const asked = Date.now()
       const last = client.getQueryData(queryKey)
-      const held = last && last.source === source ? last : { answer: settled.get(source), since: null }
+      const held = last && last.source === source ? last : { answer: settledOn(source), since: null }
       const answer = await read()
       const waiting = held.since !== null
       const early = waiting && asked - held.since < AGAIN_MS
 
       if (waiting && !early && !leavesOut(held.first, answer)) {
         if (query?.promise === fetch) {
-          settled.set(source, answer)
+          settle(source, answer)
         }
 
         return { answer, source, since: null }
