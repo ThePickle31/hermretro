@@ -23,6 +23,7 @@ import { WORKED_CSS } from './transcript/worked.css.js'
 import { VIEWER_CSS } from './viewer/viewer.css.js'
 
 export { buildShowing, isBuildSession } from './chat/store.js'
+export { catalogRead } from './composer/model-catalog.js'
 export { connectProvider, ModelList, ProviderRail, STARRED, starKey, useModelRows } from './composer/model-list.js'
 export { EFFORTS, modelName, providerMarks } from './composer/model-names.js'
 export { radioProps } from './composer/model-settings.js'

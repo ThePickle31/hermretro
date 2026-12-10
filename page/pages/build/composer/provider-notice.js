@@ -1,7 +1,7 @@
 // `model.options` lists providers without calling a model: nothing is billed to find out.
-import { Button, Codicon, host, jsx, jsxs, useQuery, useValue } from '#sdk'
-import { chatRequest } from '#pages/build/chat/store.js'
-import { AGENT, ID, STUDIO_PROFILE } from '#app/ids.js'
+import { Button, Codicon, host, jsx, jsxs } from '#sdk'
+import { AGENT, STUDIO_PROFILE } from '#app/ids.js'
+import { useModelOptions } from './model-options.js'
 
 export const PROVIDERS_HREF = '/settings?tab=providers'
 
@@ -10,20 +10,11 @@ export function noProviderReady(data) {
 }
 
 export function ProviderNotice() {
-  const gateway = useValue(host.state.gateway)
-  const options = useQuery({
-    queryKey: [ID, 'models', 'profile'],
-    queryFn: () => chatRequest('model.options', {}, 30_000),
-    enabled: gateway === 'open',
-    staleTime: 5 * 60_000,
-    // Asked again each time New Game shows (coming back from Settings after signing in), and silent until it answers:
-    // the answer from before the sign-in is not shown again.
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: false,
-    retry: 1
-  })
+  // Asked again each time New Game shows (coming back from Settings after signing in), and silent until it answers:
+  // the answer from before the sign-in is not shown again.
+  const options = useModelOptions(null, true, { refetchOnMount: 'always' })
 
-  if (options.isFetching || !noProviderReady(options.data)) {
+  if ((options.isFetching && !options.isFetchedAfterMount) || !noProviderReady(options.data)) {
     return null
   }
 
