@@ -5,7 +5,7 @@ import { clearNewGameDraft, editNewGameDraft, NEW_GAME_DRAFT, NEW_GAME_STARTING 
 // The two ways to start, as the backend tells the agent (backend/library/rpcs.py build context): keep the words in step.
 const NEW_GAME_MODES = [
   { id: 'build', title: 'Build it', text: 'Approve a short list before the project is created.', ends: 'Ends with a game you can play' },
-  { id: 'plan', title: 'Plan first', text: 'Start a project for the brief, backlog and test plan. Approve the brief before authoring begins.', ends: 'Ends with a plan to review' }
+  { id: 'plan', title: 'Plan first', text: 'Answer a few questions, then approve each part as it is made.', ends: 'Ends with a game you can play' }
 ]
 
 /** No name field: the agent names the project when it creates it. `onStart` answers true once the conversation has

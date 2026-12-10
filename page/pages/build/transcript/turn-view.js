@@ -1,4 +1,4 @@
-import { Button, Codicon, jsx, jsxs, memo, useCallback, useRef } from '#sdk'
+import { Button, Codicon, jsx, jsxs, memo, useCallback, useContext, useRef } from '#sdk'
 import { AssetHold } from '#pages/build/assets/cache.js'
 import { attachmentKey } from '#pages/build/chat/attachments.js'
 import { AttachmentChip } from '#pages/build/composer/attachment-chip.js'
@@ -16,6 +16,7 @@ import { useNearView } from './near-view.js'
 import { AgentText, replyAssets } from './reply.js'
 import { turnParts } from './turns.js'
 import { Worked } from './worked.js'
+import { PlanView } from '#pages/build/plan/plan-view.js'
 
 function UserMessage({ user, notice = null, stored }) {
   // Helpers finished: the gateway's message, not the user's.
@@ -45,7 +46,7 @@ function TurnView({ turn, live, turnStartedAt = null, previousModel = null, chat
   const agentAt = end?.at ?? null
   const hasAgent = live || turn.items.length > 0
   const startedAt = user?.at ?? end?.startedAt ?? null
-  const showWorked = parts.entries.length > 0 || live
+  const showWorked = !useContext(PlanView).quiet && (parts.entries.length > 0 || live)
   // A turn that ended with its build not finished: its steps line says so.
   const workStatus = end?.status === 'complete' && build?.state === 'failed' ? 'error' : (end?.status ?? null)
   const report = parts.report

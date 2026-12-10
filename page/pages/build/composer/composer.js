@@ -14,7 +14,7 @@ export function attachToBuild(stored, attachments, text = '') {
 }
 
 /** What is typed and attached but not sent is kept under `draftKey`, and never follows into another conversation. */
-export function BuildComposer({ busy, disabled, placeholder, onSend, onStop, stored = null, status = null, picker = null, game = null, fresh = false, ask = null, draftKey = null }) {
+export function BuildComposer({ busy, disabled, placeholder, onSend, onStop, stored = null, status = null, picker = null, game = null, fresh = false, ask = null, review = null, draftKey = null }) {
   const [text, setText] = useKeptState(draftKey && `draft:${draftKey}`, '')
   const [attachments, setAttachments] = useKeptState(draftKey && `attached:${draftKey}`, [])
   const [mention, setMention] = useState(null)
@@ -152,6 +152,7 @@ export function BuildComposer({ busy, disabled, placeholder, onSend, onStop, sto
     className: 'cs-b-comp',
     children: [
       status,
+      review,
       mention && game && !disabled ? jsx(MentionPicker, { index: pick, items: matches, onHover: setPick, onPick: choose, query: mention.query }) : null,
       attachments.length
         ? jsx('div', {
