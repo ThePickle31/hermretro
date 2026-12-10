@@ -303,6 +303,12 @@ def stop(name: str) -> None:
         PROCESSES.write_text(json.dumps(entries, indent=2), encoding="utf-8")
 
 
+def stop_older(name: str, code: str) -> None:
+    """One started from other code than the checkout's now: `up` starts it again."""
+    if alive(name) and tracked()[name].get("code") != code:
+        stop(name)
+
+
 def brokers() -> list[int]:
     """The plugin's broker starts in its own session, so it is found by its command line and run folder."""
     listing = subprocess.run(["ps", "-A", "-ww", "-o", "pid=,command="], capture_output=True, text=True)
@@ -379,8 +385,7 @@ def up(desktop: Path, sync: bool = True) -> None:
         stop("gateway")
         stop_broker()
     model = studio_sync.stamp(("tools/dev/script_model.py",), desktop)
-    if alive("model") and tracked().get("model", {}).get("code") != model:
-        stop("model")
+    stop_older("model", model)
     if not alive("model"):
         names = [
             f"GAMES={HOME / hermes.PLUGIN / 'games'}",
@@ -397,6 +402,8 @@ def up(desktop: Path, sync: bool = True) -> None:
             "gateway", ["hermes", "gateway", "run", "--external-supervisor"], record={"code": backend, "flags": flags()}
         )
     wait_for(lambda: answers(f"http://127.0.0.1:{ports['webapp']}/"), "the sandbox's gateway")
+    browser = studio_sync.stamp(("tools/dev/studio_browser.mjs",), desktop)
+    stop_older("browser", browser)
     if alive("browser") and (moved or restarted or renamed):
         call("reload")
     if not alive("browser"):
@@ -404,6 +411,7 @@ def up(desktop: Path, sync: bool = True) -> None:
         start(
             "browser",
             ["node", str(HERE / "studio_browser.mjs"), str(SANDBOX), str(desktop)],
+            record={"code": browser},
             STUDIO_TOKEN=settings()["token"],
         )
         wait_for(lambda: (SANDBOX / "browser.port").is_file() or not alive("browser"), "the sandbox's browser")

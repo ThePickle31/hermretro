@@ -84,6 +84,25 @@ class AliveTest(unittest.TestCase):
         ):
             self.assertFalse(studio.alive("browser"))
 
+    def test_one_started_from_other_code_is_stopped(self):
+        self.processes.write_text(json.dumps({"browser": {"pid": 4242, "started": "tick:1000", "code": "older"}}))
+        with self.running("tick:1000"), mock.patch.object(studio, "stop") as stop:
+            studio.stop_older("browser", "older")
+            stop.assert_not_called()
+            studio.stop_older("browser", "newer")
+            stop.assert_called_once_with("browser")
+
+    def test_one_started_before_its_code_was_recorded_is_stopped(self):
+        self.record("tick:1000")
+        with self.running("tick:1000"), mock.patch.object(studio, "stop") as stop:
+            studio.stop_older("browser", "newer")
+        stop.assert_called_once_with("browser")
+
+    def test_one_that_is_not_running_is_left(self):
+        with mock.patch.object(studio, "stop") as stop:
+            studio.stop_older("browser", "newer")
+        stop.assert_not_called()
+
     def test_this_process_has_a_mark_and_a_gone_one_has_none(self):
         started, command = studio.process(os.getpid())
         self.assertTrue(started.startswith(("tick:", "lstart:")))

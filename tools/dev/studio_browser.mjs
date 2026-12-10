@@ -123,15 +123,18 @@ async function shot({ name, full, target, widths, themes }) {
   if (!widths && !themes) return { file: await take(`${base}.png`, 300) } // let a click's transition finish
   const before = { size: page.viewportSize(), scheme }
   const files = []
-  for (const theme of themes || [scheme]) {
-    await setTheme(theme)
-    for (const width of widths || [before.size.width]) {
-      await page.setViewportSize({ width, height: before.size.height })
-      files.push(await take(`${base}.${width}.${theme}.png`, 700)) // the page lays itself out again
+  try {
+    for (const theme of themes || [scheme]) {
+      await setTheme(theme)
+      for (const width of widths || [before.size.width]) {
+        await page.setViewportSize({ width, height: before.size.height })
+        files.push(await take(`${base}.${width}.${theme}.png`, 700)) // the page lays itself out again
+      }
     }
+  } finally {
+    await page.setViewportSize(before.size)
+    await setTheme(before.scheme)
   }
-  await page.setViewportSize(before.size)
-  await setTheme(before.scheme)
   return { files }
 }
 

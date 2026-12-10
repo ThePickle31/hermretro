@@ -56,22 +56,32 @@ class UiTest(unittest.TestCase):
         self.assertEqual(str(failed.exception), "step 'click Instal': nothing visible matches \"Instal\"")
         self.assertEqual([verb for verb, _ in self.calls], ["go", "click"])
 
-    def test_a_mistyped_step_stops_the_run_before_its_first_step(self):
-        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()) as said:
-            studio_ui.run(parsed("run", "go games", "clik Install"))
-        self.assertEqual(self.calls, [])
-        self.assertIn("clik", said.getvalue())
+    def test_a_step_that_cannot_be_read_stops_the_run_before_its_first_step(self):
+        for step in (
+            "clik Install",
+            "resize 9oo",
+            "resize",
+            "click 'Tinker Shop",
+            "shot card --widths wide",
+            "shot card --themes blue",
+            "run 'go games'",
+        ):
+            with self.subTest(step=step), self.assertRaises(studio.StudioError) as refused:
+                studio_ui.run(parsed("run", "go games", step))
+            self.assertTrue(str(refused.exception).startswith(f"step {step!r}: "), str(refused.exception))
+            self.assertEqual(self.calls, [])
 
-    def test_a_run_is_not_a_step(self):
-        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
-            studio_ui.run(parsed("run", "run 'go games'"))
+    def test_a_size_that_is_not_a_number_is_refused(self):
+        with self.assertRaises(studio.StudioError) as refused:
+            studio_ui.run(parsed("resize", "9oo"))
+        self.assertIn("resize 900 700", str(refused.exception))
         self.assertEqual(self.calls, [])
 
     def test_a_shot_at_several_widths_and_themes_prints_every_picture(self):
-        files = ["/shots/card.900.dark.png", "/shots/card.900.light.png"]
+        files = [f"/shots/card.{width}.{theme}.png" for theme in ("dark", "light") for width in (1440, 900)]
         self.answers = {"shot": {"files": files}}
-        studio_ui.run(parsed("shot", "card", "--widths", "900", "--themes", "dark,light"))
-        self.assertEqual(self.calls[0][1]["widths"], [900])
+        studio_ui.run(parsed("shot", "card", "--widths", "1440,900", "--themes", "dark,light"))
+        self.assertEqual(self.calls[0][1]["widths"], [1440, 900])
         self.assertEqual(self.calls[0][1]["themes"], ["dark", "light"])
         self.assertEqual(self.printed.getvalue().splitlines(), files)
 
