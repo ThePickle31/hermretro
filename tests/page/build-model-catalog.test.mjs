@@ -156,6 +156,7 @@ test('a read that another one overtook settles nothing', async context => {
   await client.refetchQueries({ queryKey: KEY })
   slow.resolve(short)
   await overtaken
+  await new Promise(done => setImmediate(done))
   assert.deepEqual((await read(other)).providers[0].models, FULL)
 })
 
