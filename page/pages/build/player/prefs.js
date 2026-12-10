@@ -1,9 +1,11 @@
-import { useCallback, useState } from '#sdk'
+import { atom, useCallback, useValue } from '#sdk'
 import { SCALES } from './scale.js'
 
 const KEY = 'inlinePlayer'
 
 const DEFAULTS = { view: 'screen', scale: 'fit', finish: '', panel: true }
+
+const PREFS = atom(null)
 
 function clean(saved) {
   const value = { ...DEFAULTS, ...(saved && typeof saved === 'object' ? saved : {}) }
@@ -16,20 +18,17 @@ function clean(saved) {
   }
 }
 
+const current = ctx => PREFS.get() ?? clean(ctx.storage.get(KEY, null))
+
 export function usePlayerPrefs(ctx) {
-  const [prefs, setPrefs] = useState(() => clean(ctx.storage.get(KEY, null)))
+  const prefs = useValue(PREFS) ?? current(ctx)
 
-  const update = useCallback(
-    partial =>
-      setPrefs(current => {
-        const next = clean({ ...current, ...partial })
+  const update = useCallback(partial => {
+    const next = clean({ ...current(ctx), ...partial })
 
-        ctx.storage.set(KEY, next)
-
-        return next
-      }),
-    []
-  )
+    ctx.storage.set(KEY, next)
+    PREFS.set(next)
+  }, [])
 
   return [prefs, update]
 }

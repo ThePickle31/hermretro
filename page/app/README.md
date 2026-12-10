@@ -12,7 +12,11 @@ the pages, `registry.js` checks each page's descriptor, declares their events an
 (the hermretro profile), `chat-insert.js` and `prompt-block.js` (prompts into chats),
 `ids.js`, `tools.js` (agent tool names), `game-prompts.js`, `format.js`, `paths.js`. `update/`: updating hermretro
 from the page (the header chip, the corner card, the update dialog and its steps, the release notes, the state pages
-read as `shell.pluginUpdate`). `reset/`: hermretro's page under Settings → Plugins (`settings-page.js`, registered by `page/index.js`): the
+read as `shell.pluginUpdate`). `options/`: the OPTIONS menu the header's Settings button opens over the page area
+(`options-menu.js`: its tabs, rows and keys, ↑↓ rows, ←→ values, or tabs from the tab bar above the first row, ↵ opens,
+Esc closes; `tabs.js` lists the tabs, one entry each: Player, the inline player's choices with the skin's device art around the newest game's picture, and Look). `look.js`: the
+background choice (plugin storage `background`: `platformer`, or `blank` for none), which `background-layer.js`
+follows for every page. `reset/`: hermretro's page under Settings → Plugins (`settings-page.js`, registered by `page/index.js`): the
 factory reset, its dialog and its steps (`reset-steps.js`: the backend's `reset_plan` and `reset`, then the studio chats
 or profile through Hermes, then the update). The stop names the parts to come, so the backend refuses a Benchmark whose batch runs before anything stops (the only part checked ahead). Games and Benchmark are kept unless chosen; Benchmark is offered only
 where the plan says it holds something (`offeredParts`), and a part not offered is never deleted, by Delete
@@ -31,7 +35,7 @@ show (`visiblePages` in `registry.js`, read from the status answer's `flags`).
 pages, only `#pages/index.js`. Pages may use the plumbing and hubs, never the shell modules (`studio-page.js`,
 `nav.js`, `not-running.js`, `registry.js`, `page-view.js`, `shell.css.js`, `background-layer.js`).
 
-**Tests:** `tests/page/registry.test.mjs` (registry, events, slots, tabs, feature flags, stylesheet order); `tests/page/page-update.test.mjs`
+**Tests:** `tests/page/registry.test.mjs` (registry, events, slots, tabs, feature flags, stylesheet order); `tests/page/page-options.test.mjs` (the OPTIONS menu: keys, tabs, values, saving); `tests/page/page-update.test.mjs`
 (the update chip and its steps), `tests/page/page-update-busy.test.mjs` (no update while a game is being built),
 `tests/page/page-update-retry.test.mjs` (approvals kept, a half-done update finished); `tests/page/page-reset.test.mjs` (the factory reset: choices, confirm, its steps in order, the restart), `tests/page/page-reset-benchmark.test.mjs` (its Benchmark part); every
 `tests/page/page-*.test.mjs` drives the shell through the built bundle.

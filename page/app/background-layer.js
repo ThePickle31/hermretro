@@ -3,6 +3,7 @@
 import { jsx, useLayoutEffect, useRef, useState } from '#sdk'
 import { BACKGROUNDS } from '#backgrounds/index.js'
 import { onBackgroundChange, wantedBackground } from './background.js'
+import { useLook } from './look.js'
 
 const byId = new Map(BACKGROUNDS.map(background => [background.id, background]))
 
@@ -114,12 +115,18 @@ function BackgroundSlot({ background, shown }) {
   return jsx('div', { 'aria-hidden': true, className: 'cs-bg', 'data-bg': background.id, hidden: !shown, ref })
 }
 
-export function BackgroundLayer() {
-  const [wanted, setWanted] = useState(wantedBackground)
+export function BackgroundPreview({ id }) {
+  return jsx('div', { className: 'cs-bg-preview', children: jsx(BackgroundSlot, { background: byId.get(id), shown: true }) })
+}
+
+export function BackgroundLayer({ ctx }) {
+  const [look] = useLook(ctx)
+  const [asked, setAsked] = useState(wantedBackground)
+  const wanted = look === 'blank' ? null : asked
   const [started, setStarted] = useState([])
 
   useLayoutEffect(() => {
-    const update = () => setWanted(wantedBackground())
+    const update = () => setAsked(wantedBackground())
 
     update()
 

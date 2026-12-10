@@ -71,8 +71,18 @@ def _read(folder: Path, *, personal: bool) -> dict | None:
     return skin
 
 
+def _user_dir() -> Path:
+    return paths.hermretro_home() / "skins"
+
+
+def user_skins_dir() -> Path:
+    folder = _user_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
 def _roots() -> tuple[Path, Path]:
-    return SKINS_DIR, paths.hermretro_home() / "skins"
+    return SKINS_DIR, _user_dir()
 
 
 def skins() -> list[dict]:

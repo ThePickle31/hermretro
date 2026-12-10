@@ -35,7 +35,7 @@ asks Hermes. No folder is known for a guest and nothing is written for one.
 
 ## Front door
 
-`backend.player`: `get_server`, `guest_url` (a ROM played from memory: Guests, above), `game_build`, `demo_build`, `DEMO`, `DEMO_ID`, `is_demo`, `demo_captures_root`, `capture_root`, `captures_paused` (no capture is written while it is held: the factory reset), `list_captures`, `save_capture`, `PlayerError`, `page_skins`, `default_skin`. Standard library only.
+`backend.player`: `get_server`, `guest_url` (a ROM played from memory: Guests, above), `game_build`, `demo_build`, `DEMO`, `DEMO_ID`, `is_demo`, `demo_captures_root`, `capture_root`, `captures_paused` (no capture is written while it is held: the factory reset), `list_captures`, `save_capture`, `PlayerError`, `page_skins`, `default_skin`, `user_skins_dir` (the user's skins folder, made when missing). Standard library only.
 
 ## Tests
 

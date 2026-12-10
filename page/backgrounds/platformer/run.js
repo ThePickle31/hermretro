@@ -52,7 +52,7 @@ export function runAttract({ host, canvasEl, makeWorld, env, seed }) {
   const sync = () => {
     timer = null
     if (isHidden()) return
-    const area = host.getBoundingClientRect()
+    const area = { width: host.offsetWidth, height: host.offsetHeight }
     if (area.width < 40 || area.height < 40) { pause(); return }
     const W = Math.ceil(area.width / SCALE), H = Math.ceil(area.height / SCALE)
     const arriving = !!host.querySelector?.('[data-at-flat="arrival"]')
@@ -116,6 +116,8 @@ export function runAttract({ host, canvasEl, makeWorld, env, seed }) {
   const visibilityChanged = () => {
     if (isHidden()) {
       pause()
+      host.style.removeProperty('--cs-at-bg')
+      bgCss = ''
       unwatchPage?.()
       unwatchPage = null
     } else if (!unwatchPage) {

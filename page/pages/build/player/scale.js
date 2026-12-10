@@ -4,6 +4,8 @@ import { DEVICE_RATIO, DEVICE_SCREEN_SHARE, SCREEN_H, SCREEN_W } from '#shared/p
 /** `fit` is the largest whole step that fits. */
 export const SCALES = Object.freeze(['fit', 2, 3, 4])
 
+export const scaleLabel = scale => (scale === 'fit' ? 'Fit' : `${scale}\u00d7`)
+
 const screenAt = step => ({ width: SCREEN_W * step, height: SCREEN_H * step })
 
 /** Frame size for the handheld whose screen is `step` × the Game Boy's. Not rounded: the handheld art
