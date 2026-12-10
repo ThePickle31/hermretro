@@ -196,8 +196,10 @@ def create() -> None:
 
 
 def write_settings(body: dict) -> None:
-    CONFIG.write_text(json.dumps(body, indent=2), encoding="utf-8")
-    os.chmod(CONFIG, 0o600)
+    temporary = CONFIG.with_name(f".{CONFIG.name}.{os.getpid()}")
+    temporary.write_text(json.dumps(body, indent=2), encoding="utf-8")
+    os.chmod(temporary, 0o600)
+    os.replace(temporary, CONFIG)
 
 
 def name_endpoint(port: int) -> None:
@@ -433,12 +435,11 @@ def remove(path: Path) -> None:
 def clear_state() -> None:
     """The ports stay: the Hermes home in a snapshot saved by hand names them."""
     down()
-    ports = settings().get("ports")
+    if CONFIG.is_file():
+        write_settings({"ports": settings()["ports"]})
     for path in SANDBOX.iterdir():
-        if path.name not in {HOME.name, "snapshots", studio_slot.RECORD}:
+        if path.name not in {HOME.name, "snapshots", studio_slot.RECORD, CONFIG.name}:
             remove(path)
-    if ports:
-        write_settings({"ports": ports})
     if HOME.is_dir():
         for path in HOME.iterdir():
             if path.name not in HEAVY:

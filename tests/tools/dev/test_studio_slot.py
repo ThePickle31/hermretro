@@ -313,3 +313,13 @@ class CreateTest(Holding):
         with failed, contextlib.redirect_stdout(io.StringIO()), self.assertRaises(studio.StudioError):
             studio.create()
         self.assertEqual(studio.settings(), {"ports": ports})
+
+    def test_a_clearing_that_stops_partway_has_kept_the_ports(self):
+        self.slot(1, self.mine)
+        ports = {"model": 4001, "webapp": 4002}
+        studio.write_settings({"ports": ports, "token": "older"})
+        (self.sandbox / "logs").mkdir()
+        with mock.patch.object(studio, "remove", side_effect=OSError("busy")), self.assertRaises(OSError):
+            studio.clear_state()
+        self.assertEqual(studio.settings(), {"ports": ports})
+        self.assertEqual(sorted(path.name for path in self.sandbox.iterdir()), ["logs", "sandbox.json", "slot.json"])

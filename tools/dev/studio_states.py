@@ -20,6 +20,7 @@ SEED = (
     ("first-build", ("Make a cozy workshop where a little robot fixes toys.",), "Build #1"),
     ("builds", ("Make the robot brighter.", "Add calm background music."), "A brighter robot"),
 )
+SEEDED_NAMES = (*(name for name, *_ in SEED), "benchmark")  # every other snapshot was saved by hand
 # name -> (snapshot, message sent live after loading it or None, text to wait for, what it shows)
 SCENARIOS = {
     "new-game": ("new-game", None, None, "Build's New Game screen, no games yet"),
@@ -75,12 +76,14 @@ def current() -> bool:
 
 def load(name: str, desktop: Path, sync: bool = True) -> None:
     archive_path = SNAPSHOTS / f"{checked(name)}.tar.gz"
-    if snapshots() and not current():
+    if name in SEEDED_NAMES and snapshots() and not current():
         print("the snapshots were made by other seed scripts or sandbox tools: seeding again")
         seed(desktop)
     if not archive_path.is_file():
         known = ", ".join(snapshots()) or "none yet"
         raise studio.StudioError(f"no snapshot {name!r} (saved: {known})\nFIX: python tools/dev studio seed")
+    if "token" not in studio.settings():
+        studio.create()  # one a failed creation left: `up` would make it after the restore, over the restored home
     if studio.alive("model"):
         studio.release()  # a held scripted turn (the working scenario) ends instead of waiting forever
     # Unpacked aside first: a damaged snapshot fails here and the current state stays as it is.
@@ -154,7 +157,7 @@ def seed_benchmark() -> None:
 
 def seed(desktop: Path) -> None:
     SEEDED.unlink(missing_ok=True)  # first: a seed that fails leaves nothing a load would take for current
-    for name in (*(name for name, *_ in SEED), "benchmark"):  # a snapshot saved by hand (`studio save`) stays
+    for name in SEEDED_NAMES:
         (SNAPSHOTS / f"{name}.tar.gz").unlink(missing_ok=True)
     studio.clear_state()
     studio.up(desktop)
