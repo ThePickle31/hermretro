@@ -107,6 +107,11 @@ class StampTest(unittest.TestCase):
             self.assertEqual(studio_sync.stamp(studio_sync.SEED_INPUTS), seeded)
             self.assertNotEqual(studio_sync.stamp(studio_sync.BACKEND, desktop), backend)
 
+    def test_another_engine_changes_the_seed_stamp(self):
+        seeded = studio_sync.stamp(studio_sync.SEED_INPUTS)
+        (self.top / "engine" / "contract" / "manifest.json").write_text('{"aggregate_sha256": "another"}')
+        self.assertNotEqual(studio_sync.stamp(studio_sync.SEED_INPUTS), seeded)
+
     def test_a_seed_script_change_changes_the_seed_stamp(self):
         seeded = studio_sync.stamp(studio_sync.SEED_INPUTS)
         (self.top / "tools" / "dev" / "scripts" / "one.txt").write_text("changed")
