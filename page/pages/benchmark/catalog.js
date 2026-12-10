@@ -1,7 +1,8 @@
 // Kept under the bound backend's key, never the Build page's own reading (which is per profile, whatever the
 // connection).
-import { useMemo, useQuery } from '#sdk'
+import { useMemo, useQuery, useQueryClient } from '#sdk'
 import { ID } from '#app/ids.js'
+import { catalogRead } from '#pages/build/index.js'
 
 // The catalog's unnamed endpoint (whatever the profile's config points at today): its slug does not say which
 // endpoint a later run would reach, so it is not offered (backend/benchmark/store.py refuses it too).
@@ -11,8 +12,7 @@ const UNNAMED_PROVIDER = 'custom'
  *  rules one out. */
 export function useCatalog(target) {
   const options = useQuery({
-    queryKey: [ID, 'benchmarkModels', target.key],
-    queryFn: () => target.call('model.options', {}),
+    ...catalogRead(useQueryClient(), [ID, 'benchmarkModels', target.key], () => target.key, () => target.call('model.options', {})),
     staleTime: 60_000,
     refetchOnWindowFocus: false,
     retry: 1

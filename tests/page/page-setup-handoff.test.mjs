@@ -36,6 +36,11 @@ await runScenario(async ({ act, createRoot, dom, host, mount, scenario, page, ro
   check('while the providers are asked again (back from Settings), the earlier answer is not shown', () => {
     assert.ok(!doc.querySelector('.cs-b-provider'))
   })
+  scenario.models = { data: { providers: [{ slug: 'anthropic', name: 'Anthropic', authenticated: false, models: ['claude'] }] }, isFetching: true, isFetchedAfterMount: true }
+  await render()
+  check('asked once more after that answer, the notice stays', () => {
+    assert.ok(doc.querySelector('.cs-b-provider'))
+  })
   scenario.models = answered({ providers: [{ slug: 'anthropic', name: 'Anthropic', authenticated: false, models: ['claude'] }] })
   await render()
   scenario.navigations.length = 0

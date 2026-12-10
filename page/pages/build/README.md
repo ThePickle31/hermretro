@@ -34,7 +34,7 @@ with `shell.go('build', game.id)`.
 **Starts with the plugin** (`register`): `watchBuildChats(ctx)`, the gateway listeners that keep a conversation
 streaming while the page is closed, and `restoreNewGameDraft(ctx)`, the New Game box's kept draft.
 
-**Other pages use:** the model panel's parts (`composer/model-list.js`, `composer/model-names.js`, the starred models, `ProviderMark`), from the front door: the Benchmark page picks its models with them. It draws a run's chat with the chat's own parts (`historyItems`, whose steps also keep the arguments they sent as `sent`, what came back as `returned` and the model's call they came in as `call` (`<n>:<id>`, the id's nth use), and which, for raw messages, can add a `call` item per model call; `unwrapCalls`; `deriveTurns`, `turnParts`, `Worked`, `TraceRow`, `Said`, `StepRow`, `AgentText`) and switches its readings with the model panel's `radioProps`, also from the front door.
+**Other pages use:** the model panel's parts (`composer/model-list.js`, `composer/model-names.js`, the starred models, `ProviderMark`) and the read of `model.options` (`catalogRead`, `composer/model-catalog.js`), from the front door: the Benchmark page picks its models with them. It draws a run's chat with the chat's own parts (`historyItems`, whose steps also keep the arguments they sent as `sent`, what came back as `returned` and the model's call they came in as `call` (`<n>:<id>`, the id's nth use), and which, for raw messages, can add a `call` item per model call; `unwrapCalls`; `deriveTurns`, `turnParts`, `Worked`, `TraceRow`, `Said`, `StepRow`, `AgentText`) and switches its readings with the model panel's `radioProps`, also from the front door.
 
 **Uses from other pages:** `#pages/games/index.js` (game states, and the `Cartridge` of the New Game shelf), `#app/setup/index.js` (creating the studio
 profile).
@@ -61,6 +61,7 @@ turn's key is its place among the turns (`deriveTurns`). A trace that opens or c
 `tests/page/page-build-restore.test.mjs` (the viewer's Restore redraws the file's pictures),
 `tests/page/page-build-viewer.test.mjs` (focus while a sprite animates and scene image loading),
 `tests/page/page-build-speed.test.mjs` (the model panel's rail, stars and Standard / Fast),
+`tests/page/build-model-catalog.test.mjs` (the read of `model.options`: asked again once, models kept until then),
 `tests/page/page-build-model-routing.test.mjs` (fresh sessions and the picked route),
 `tests/page/build-player.test.mjs`, `tests/page/registry.test.mjs` (its listeners), `tests/page/platformer-run.test.mjs`
 (the New Game form over the platformer),
