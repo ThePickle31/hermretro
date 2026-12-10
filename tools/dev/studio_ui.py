@@ -4,17 +4,21 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shlex
+from pathlib import Path
 
 import studio
 
-VERBS = ("shot", "text", "go", "click", "type", "say", "wait", "idle", "eval", "resize", "theme", "reload", "errors",
-         "url")  # fmt: skip
+VERBS = ("shot", "text", "go", "click", "hover", "scroll", "type", "key", "say", "wait", "idle", "eval", "resize",
+         "theme", "reload", "errors", "url")  # fmt: skip
 
 
 TAKES = {
     "go": "a page's name: go games",
     "click": "a target: a selector, a button's name or text on the page",
+    "hover": "a target: a selector, a button's name or text on the page",
+    "key": "the keys to press where the focus is, in order: key ArrowRight Enter, key Control+z",
     "say": "the message to send",
     "eval": "the JavaScript to run",
     "resize": "a width and, after it, a height: resize 900 700",
@@ -39,10 +43,11 @@ def arguments(ui: argparse.ArgumentParser, verbs: tuple[str, ...]) -> None:
     ui.add_argument("--of", help="shot: only this element (a selector, a button's name or text)")
     ui.add_argument("--widths", type=widths, help="shot: one picture at each of these page widths (comma-separated)")
     ui.add_argument("--themes", type=themes, help="shot: one picture in each of these themes (dark,light)")
+    ui.add_argument("--by", type=int, help="scroll: this many pixels down (up when negative), over the target if any")
     ui.add_argument("--into", help="type: the field to type into (default the message box)")
     ui.add_argument("--submit", action="store_true", help="type: press Enter after")
     ui.add_argument("--no-wait", action="store_true", help="say: return once sent, not when the turn ends")
-    ui.add_argument("--ms", type=int, help="wait: this many milliseconds")
+    ui.add_argument("--ms", type=int, help="wait: this many milliseconds; key: hold each key this long")
     ui.add_argument("--timeout", type=int, help="say, wait, idle: give up after this many seconds")
 
 
@@ -54,7 +59,7 @@ def request(args) -> tuple[str, dict]:
         raise studio.StudioError(f"{verb} takes {TAKES[verb]}")
     if verb == "shot":
         return verb, {
-            "name": rest[0] if rest else None,
+            "name": placed(rest[0]) if rest else None,
             "full": args.full,
             "target": args.of,
             "widths": args.widths,
@@ -62,8 +67,16 @@ def request(args) -> tuple[str, dict]:
         }
     if verb == "text":
         return verb, {"target": rest[0] if rest else None}
-    if verb in {"go", "click"}:
+    if verb in {"go", "click", "hover"}:
         return verb, {"page" if verb == "go" else "target": " ".join(rest)}
+    if verb == "scroll":
+        if not rest and args.by is None:
+            raise studio.StudioError("scroll takes a target to bring into view, or --by PIXELS")
+        return verb, {"target": " ".join(rest) or None, "by": args.by}
+    if verb == "key":
+        if args.into:
+            raise studio.StudioError("key presses where the focus is: click the target first")
+        return verb, {"keys": rest, "ms": args.ms}
     if verb == "type":
         return verb, {"text": " ".join(rest), "target": args.into, "submit": args.submit}
     if verb == "say":
@@ -81,6 +94,11 @@ def request(args) -> tuple[str, dict]:
     if verb == "theme":
         return verb, {"mode": rest[0] if rest else "dark"}
     return verb, {}
+
+
+def placed(name: str) -> str:
+    """A shot named with a folder goes there, read from where the command runs; a bare name goes in the slot."""
+    return str(Path(name).absolute()) if os.sep in name else name
 
 
 def show(result: dict) -> None:

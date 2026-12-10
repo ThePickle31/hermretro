@@ -2,6 +2,7 @@ import argparse
 import contextlib
 import io
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -64,6 +65,11 @@ class UiTest(unittest.TestCase):
             "resize",
             "go",
             "click",
+            "hover",
+            "key",
+            "key z --into .codex-game-view",
+            "scroll",
+            "scroll --by far",
             "say",
             "eval",
             "go ''",
@@ -91,6 +97,41 @@ class UiTest(unittest.TestCase):
         self.assertEqual(self.calls[0][1]["widths"], [1440, 900])
         self.assertEqual(self.calls[0][1]["themes"], ["dark", "light"])
         self.assertEqual(self.printed.getvalue().splitlines(), files)
+
+    def test_the_pointer_and_the_keys_are_driven_like_the_rest(self):
+        studio_ui.run(
+            parsed(
+                "run",
+                "hover 'Tinker Shop'",
+                "scroll 'Comet Drift'",
+                "scroll --by -300",
+                "scroll .cs-shelf --by 400",
+                "scroll .cs-shelf --by 0",
+                "key ArrowRight z --ms 200",
+                "key Control+a Backspace",
+            )
+        )
+        self.assertEqual(
+            self.calls,
+            [
+                ("hover", {"target": "Tinker Shop"}),
+                ("scroll", {"target": "Comet Drift", "by": None}),
+                ("scroll", {"target": None, "by": -300}),
+                ("scroll", {"target": ".cs-shelf", "by": 400}),
+                ("scroll", {"target": ".cs-shelf", "by": 0}),
+                ("key", {"keys": ["ArrowRight", "z"], "ms": 200}),
+                ("key", {"keys": ["Control+a", "Backspace"], "ms": None}),
+            ],
+        )
+
+    def test_a_shot_named_with_a_folder_goes_there_and_a_bare_name_in_the_slot(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(contextlib.chdir(folder))
+        studio_ui.run(parsed("run", "shot card", "shot round/card", f"shot {folder / 'after.png'}"))
+        self.assertEqual(
+            [words["name"] for _, words in self.calls],
+            ["card", str(Path.cwd() / "round" / "card"), str(folder / "after.png")],
+        )
 
     def test_a_time_limit_is_sent_only_when_one_is_given(self):
         studio_ui.run(
