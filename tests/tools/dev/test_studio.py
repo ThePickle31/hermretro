@@ -11,6 +11,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from tests.support import isolated_home
+
 TOP = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 _spec = importlib.util.spec_from_file_location("studio", TOP / "tools" / "dev" / "studio.py")
@@ -115,13 +117,18 @@ class UpTest(unittest.TestCase):
     """`up` with its processes faked: which of them it stops, starts and asks to reload."""
 
     def setUp(self):
-        self.sandbox = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.sandbox, ignore_errors=True)
+        self.sandbox = isolated_home(self).base / "sandbox"
+        self.sandbox.mkdir()
         (self.sandbox / "browser.port").write_text("1")
-        self.running = {"model": {"code": "same"}, "gateway": {"code": "same", "flags": studio.flags()}, "browser": {}}
-        self.stamps, self.moved, self.reload_fails, self.did = {}, False, False, []
+        self.running = {
+            "model": {"code": "same"},
+            "gateway": {"started": "tick:1", "code": "same", "flags": studio.flags()},
+            "browser": {"started": "tick:2", "code": "same", "gateway": "tick:1"},
+        }
+        self.stamps, self.moved, self.reload_fails, self.did, self.starts = {}, False, None, [], 0
         fakes = {
             "SANDBOX": self.sandbox,
+            "PROCESSES": self.sandbox / "processes.json",
             "OLD": self.sandbox / "old",
             "settings": lambda: {"ports": {"model": 1, "webapp": 2}, "token": "token", "endpoint": studio.ENDPOINT},
             "link_checkout": lambda: None,
@@ -142,7 +149,8 @@ class UpTest(unittest.TestCase):
         self.enterContext(mock.patch.object(sys, "stdout"))
 
     def start(self, name, argv, record=None, **extra):
-        self.running[name] = record or {}
+        self.starts += 1
+        self.running[name] = {"started": f"tick:{self.starts + 10}", **(record or {})}
         self.did.append(f"start {name}")
         if name == "browser":
             (self.sandbox / "browser.port").write_text("1")
@@ -153,7 +161,7 @@ class UpTest(unittest.TestCase):
 
     def call(self, verb):
         if self.reload_fails:
-            raise studio.StudioError("the page did not open")
+            raise self.reload_fails
         self.did.append(verb)
 
     def test_nothing_changed_and_everything_running_is_left_alone(self):
@@ -172,10 +180,25 @@ class UpTest(unittest.TestCase):
         self.assertEqual(self.did, ["stop broker", "start gateway", "reload"])
 
     def test_a_browser_that_cannot_reload_the_page_is_replaced(self):
-        del self.running["gateway"]
-        self.reload_fails = True
+        for failure in (studio.StudioError("the page did not open"), ConnectionResetError()):
+            with self.subTest(failure=failure):
+                del self.running["gateway"]
+                self.reload_fails, self.did = failure, []
+                studio.up(TOP)
+                self.assertEqual(self.did, ["stop broker", "start gateway", "stop browser", "start browser"])
+
+    def test_an_up_that_ended_waiting_for_the_gateway_leaves_the_reload_to_the_next(self):
+        self.stamps[studio.studio_sync.BACKEND] = "newer"
+        late = mock.patch.object(studio, "wait_for", side_effect=studio.StudioError("did not come up"))
+        with late, self.assertRaises(studio.StudioError):
+            studio.up(TOP)
+        self.assertEqual(self.did, ["stop gateway", "stop broker", "start gateway"])
+        self.did.clear()
         studio.up(TOP)
-        self.assertEqual(self.did, ["stop broker", "start gateway", "stop browser", "start browser"])
+        self.assertEqual(self.did, ["reload"])
+        self.did.clear()
+        studio.up(TOP)
+        self.assertEqual(self.did, [])
 
     def test_a_browser_left_before_it_was_ready_is_replaced(self):
         (self.sandbox / "browser.port").unlink()

@@ -285,6 +285,12 @@ def start(name: str, argv: list[str], record: dict | None = None, **extra: str) 
     PROCESSES.write_text(json.dumps(entries, indent=2), encoding="utf-8")
 
 
+def note(name: str, **fields: str) -> None:
+    entries = tracked()
+    entries[name].update(fields)
+    PROCESSES.write_text(json.dumps(entries, indent=2), encoding="utf-8")
+
+
 def stop(name: str) -> None:
     entry = tracked().get(name)
     if alive(name, entry):
@@ -395,20 +401,22 @@ def up(desktop: Path, sync: bool = True) -> None:
             [sys.executable, str(HERE / "script_model.py"), str(SANDBOX / "model.port"), str(SCRIPTS), *names],
             record={"code": model},
         )
-    fresh = not alive("gateway")
-    if fresh:
+    if not alive("gateway"):
         stop_broker()  # one an earlier gateway left, however that gateway ended, runs the code of its time
         start(
             "gateway", ["hermes", "gateway", "run", "--external-supervisor"], record={"code": backend, "flags": flags()}
         )
     wait_for(lambda: answers(f"http://127.0.0.1:{ports['webapp']}/"), "the sandbox's gateway")
+    serving = tracked()["gateway"]["started"]
     browser = studio_sync.stamp(("tools/dev/studio_browser.mjs",), desktop)
     stop_older("browser", browser)
     port = SANDBOX / "browser.port"
-    if alive("browser") and port.is_file() and (moved or fresh):
+    # The browser's entry names the gateway whose page it shows, so a page of an earlier gateway is reloaded even
+    # when the `up` that started this one ended before it got here.
+    if alive("browser") and port.is_file() and (moved or tracked()["browser"].get("gateway") != serving):
         try:
             call("reload")
-        except StudioError:
+        except (StudioError, OSError):
             stop("browser")  # one that cannot show the page again is replaced by one that signs in anew
     if not (alive("browser") and port.is_file()):
         stop("browser")  # one an interrupted `up` left before it was ready
@@ -423,6 +431,7 @@ def up(desktop: Path, sync: bool = True) -> None:
         if not alive("browser"):
             log = (SANDBOX / "logs" / "browser.log").read_text(encoding="utf-8", errors="replace")
             raise StudioError(f"the sandbox's browser stopped:\n{log.strip()[-1500:]}")
+    note("browser", gateway=serving)
     print(f"sandbox up: Webapp on 127.0.0.1:{ports['webapp']}, model on {ports['model']} ({SANDBOX})")
 
 
