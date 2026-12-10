@@ -1,0 +1,122 @@
+"""python tools/dev ui VERB: drives the sandbox's page and prints what each verb made."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shlex
+
+import studio
+
+VERBS = ("shot", "text", "go", "click", "type", "say", "wait", "idle", "eval", "resize", "theme", "reload", "errors",
+         "url")  # fmt: skip
+
+
+TAKES = {
+    "go": "a page's name: go games",
+    "click": "a target: a selector, a button's name or text on the page",
+    "say": "the message to send",
+    "eval": "the JavaScript to run",
+    "resize": "a width and, after it, a height: resize 900 700",
+}
+
+
+def widths(value: str) -> list[int]:
+    return [int(width) for width in value.split(",")]
+
+
+def themes(value: str) -> list[str]:
+    names = value.split(",")
+    if set(names) - {"dark", "light"}:
+        raise ValueError(value)
+    return names
+
+
+def arguments(ui: argparse.ArgumentParser, verbs: tuple[str, ...]) -> None:
+    ui.add_argument("verb", choices=verbs)
+    ui.add_argument("args", nargs="*", help="what the verb takes: a name, a target, text, a size; run: its steps")
+    ui.add_argument("--full", action="store_true", help="shot: the whole scrolling page")
+    ui.add_argument("--of", help="shot: only this element (a selector, a button's name or text)")
+    ui.add_argument("--widths", type=widths, help="shot: one picture at each of these page widths (comma-separated)")
+    ui.add_argument("--themes", type=themes, help="shot: one picture in each of these themes (dark,light)")
+    ui.add_argument("--into", help="type: the field to type into (default the message box)")
+    ui.add_argument("--submit", action="store_true", help="type: press Enter after")
+    ui.add_argument("--no-wait", action="store_true", help="say: return once sent, not when the turn ends")
+    ui.add_argument("--ms", type=int, help="wait: this many milliseconds")
+
+
+def request(args) -> tuple[str, dict]:
+    """The browser call a parsed `ui` command stands for."""
+    rest, verb = args.args, args.verb
+    if verb in TAKES and not " ".join(rest).strip():
+        raise studio.StudioError(f"{verb} takes {TAKES[verb]}")
+    if verb == "shot":
+        return verb, {
+            "name": rest[0] if rest else None,
+            "full": args.full,
+            "target": args.of,
+            "widths": args.widths,
+            "themes": args.themes,
+        }
+    if verb == "text":
+        return verb, {"target": rest[0] if rest else None}
+    if verb in {"go", "click"}:
+        return verb, {"page" if verb == "go" else "target": " ".join(rest)}
+    if verb == "type":
+        return verb, {"text": " ".join(rest), "target": args.into, "submit": args.submit}
+    if verb == "say":
+        return verb, {"text": " ".join(rest), "wait": not args.no_wait}
+    if verb == "wait":
+        return verb, {"target": " ".join(rest) or None, "ms": args.ms}
+    if verb == "eval":
+        return verb, {"js": " ".join(rest)}
+    if verb == "resize":
+        if not all(size.isdigit() for size in rest[:2]):
+            raise studio.StudioError(f"resize takes {TAKES[verb]}")
+        return verb, {"width": int(rest[0]), "height": int(rest[1]) if len(rest) > 1 else None}
+    if verb == "theme":
+        return verb, {"mode": rest[0] if rest else "dark"}
+    return verb, {}
+
+
+def show(result: dict) -> None:
+    for key in ("file", "text", "url"):
+        if key in result:
+            print(result[key])
+            return
+    if "files" in result:
+        print("\n".join(result["files"]))
+    elif result:
+        print(json.dumps(result, indent=2))
+
+
+class Step(argparse.ArgumentParser):
+    def error(self, message: str):
+        raise studio.StudioError(message)
+
+
+def requests(lines: list[str]) -> list[tuple[str, dict]]:
+    """Every step is read before the first runs: a mistyped one stops the run before it changes the page."""
+    step = Step(add_help=False)
+    arguments(step, VERBS)
+    calls = []
+    for line in lines:
+        try:
+            calls.append(request(step.parse_args(shlex.split(line))))
+        except (ValueError, studio.StudioError) as error:
+            raise studio.StudioError(f"step {line!r}: {error}") from error
+    return calls
+
+
+def run(args) -> int:
+    with studio.held():
+        if args.verb != "run":
+            verb, words = request(args)
+            show(studio.call(verb, **words))
+            return 0
+        for line, (verb, words) in zip(args.args, requests(args.args), strict=True):
+            try:
+                show(studio.call(verb, **words))
+            except studio.StudioError as error:
+                raise studio.StudioError(f"step {line!r}: {error}") from error
+    return 0

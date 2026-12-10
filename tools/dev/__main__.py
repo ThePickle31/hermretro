@@ -10,7 +10,8 @@
                     browser preview, live against the real gateway (prints its address)
   studio VERB       the sandbox: a private Hermes on this checkout with a scripted model and a headless
                     browser (up, down, reset, status, reload, seed, save, load, scenario, release)
-  ui VERB           drive the sandbox's page and take screenshots (shot, text, go, click, type, say, ...)
+  ui VERB           drive the sandbox's page and take screenshots (shot, text, go, click, type, say, ...);
+                    `ui run "STEP" "STEP" ...` plays several verbs in one call, each step a verb with its words
   mockup FOLDER     shoot a round of mockups in the sandbox, in every state, width and theme, and write
                     FOLDER/gallery.html
   remote HOST       the unit tests of this checkout's HEAD on another machine over ssh, for a change that
@@ -48,6 +49,7 @@ import review
 import studio
 import studio_slot
 import studio_states
+import studio_ui
 
 TOP = Path(__file__).resolve().parents[2]
 BUNDLE = TOP / "desktop" / "plugin.js"
@@ -272,43 +274,6 @@ def studio_status() -> None:
         print(f"  slot {slot.name}: {studio_slot.holder(slot) or 'free'}")
 
 
-def cmd_ui(args) -> int:
-    with studio.held():
-        return ui(args)
-
-
-def ui(args) -> int:
-    rest = args.args
-    verb = args.verb
-    if verb == "shot":
-        result = studio.call("shot", name=rest[0] if rest else None, full=args.full, target=args.of)
-    elif verb == "text":
-        result = studio.call("text", target=rest[0] if rest else None)
-    elif verb in {"go", "click"}:
-        result = studio.call(verb, **{"page" if verb == "go" else "target": " ".join(rest)})
-    elif verb == "type":
-        result = studio.call("type", text=" ".join(rest), target=args.into, submit=args.submit)
-    elif verb == "say":
-        result = studio.call("say", text=" ".join(rest), wait=not args.no_wait)
-    elif verb == "wait":
-        result = studio.call("wait", target=" ".join(rest) or None, ms=args.ms)
-    elif verb == "eval":
-        result = studio.call("eval", js=" ".join(rest))
-    elif verb == "resize":
-        result = studio.call("resize", width=int(rest[0]), height=int(rest[1]) if len(rest) > 1 else None)
-    elif verb == "theme":
-        result = studio.call("theme", mode=rest[0] if rest else "dark")
-    else:
-        result = studio.call(verb)
-    for key in ("file", "text", "url"):
-        if key in result:
-            print(result[key])
-            return 0
-    if result:
-        print(json.dumps(result, indent=2))
-    return 0
-
-
 def listed(value: str | None) -> list[str]:
     return [item for item in (value or "").split(",") if item]
 
@@ -423,19 +388,8 @@ def parser() -> argparse.ArgumentParser:
     sandbox.add_argument("--desktop", help="Hermes Desktop's source folder (default $HERMES_SOURCE/apps/desktop)")
     sandbox.set_defaults(run=cmd_studio)
     ui = commands.add_parser("ui")
-    ui.add_argument(
-        "verb",
-        choices=["shot", "text", "go", "click", "type", "say", "wait", "idle", "eval", "resize", "theme", "reload",
-                 "errors", "url"],
-    )  # fmt: skip
-    ui.add_argument("args", nargs="*", help="what the verb takes: a name, a target, text, a size")
-    ui.add_argument("--full", action="store_true", help="shot: the whole scrolling page")
-    ui.add_argument("--of", help="shot: only this element (a selector, a button's name or text)")
-    ui.add_argument("--into", help="type: the field to type into (default the message box)")
-    ui.add_argument("--submit", action="store_true", help="type: press Enter after")
-    ui.add_argument("--no-wait", action="store_true", help="say: return once sent, not when the turn ends")
-    ui.add_argument("--ms", type=int, help="wait: this many milliseconds")
-    ui.set_defaults(run=cmd_ui)
+    studio_ui.arguments(ui, (*studio_ui.VERBS, "run"))
+    ui.set_defaults(run=studio_ui.run)
     round_ = commands.add_parser("mockup")
     round_.add_argument("folder", help="a round: round.json and mockups/*.jsx")
     round_.add_argument("--states", help="scenarios, comma-separated (default: round.json's, else builds)")
