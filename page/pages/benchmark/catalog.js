@@ -1,5 +1,5 @@
-// Kept under the bound backend's key, never the Build page's own reading (which is per profile, whatever the
-// connection).
+// Kept under the bound backend's key, never the Build page's own reading (which follows the studio's route as it is
+// at each read).
 import { useMemo, useQuery, useQueryClient } from '#sdk'
 import { ID } from '#app/ids.js'
 import { catalogRead } from '#pages/build/index.js'
@@ -8,8 +8,8 @@ import { catalogRead } from '#pages/build/index.js'
 // endpoint a later run would reach, so it is not offered (backend/benchmark/store.py refuses it too).
 const UNNAMED_PROVIDER = 'custom'
 
-/** Until the catalog was read nothing is said to be missing. A provider that lists only some of its models never
- *  rules one out. */
+/** Until the catalog was read nothing is said to be missing. A provider that lists only some of its models, or none
+ *  of them, never rules one out. */
 export function useCatalog(target) {
   const options = useQuery({
     ...catalogRead(useQueryClient(), [ID, 'benchmarkModels', target.key], () => target.connection, () => target.call('model.options', {})),
@@ -20,17 +20,15 @@ export function useCatalog(target) {
   const listed = options.data?.providers
 
   return useMemo(() => {
-    const providers = Array.isArray(listed)
-      ? listed.filter(item => item?.authenticated && item.slug !== UNNAMED_PROVIDER && Array.isArray(item.models) && item.models.length)
-      : []
     const known = Array.isArray(listed)
+    const signedIn = known ? listed.filter(item => item?.authenticated && item.slug !== UNNAMED_PROVIDER && Array.isArray(item.models)) : []
 
     return {
-      providers,
+      providers: signedIn.filter(item => item.models.length),
       known,
       failed: options.isError,
       available: pair => {
-        const provider = providers.find(item => item.slug === pair.provider)
+        const provider = signedIn.find(item => item.slug === pair.provider)
 
         return !known || Boolean(provider && (provider.models.includes(pair.model) || provider.partial || (provider.total_models ?? 0) > provider.models.length))
       }
