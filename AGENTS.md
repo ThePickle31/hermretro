@@ -33,6 +33,7 @@ python tools/dev setup           # once per checkout, again when a tools/ lockfi
 python tools/check.py            # fast checks: unit, bundle, engine, lint, page, scan
 python tools/check.py --bounded  # run local Linux checks in their own memory-limited scope
 python tools/check.py fix        # automatic lint fixes, the Python formatting and the engine's format
+python tools/check.py finish     # the same fixes, then the generated files and the engine's manifest rebuilt
 python tools/check.py full       # plus the real-engine run (its toolchain: hermretro-dev-testing)
 python -m unittest tests.backend.<feature>.test_<name>   # one module (unittest, not pytest)
 node tests/page/<name>.test.mjs  # one page test (rebuild the bundle first after editing page/)

@@ -4,6 +4,7 @@
     python tools/check.py full           fast checks plus the real-engine acceptance run
     python tools/check.py unit page      only the named checks
     python tools/check.py fix            apply the linters' automatic fixes and the Python formatting, then lint
+    python tools/check.py finish         the same fixes, then rebuild the generated files and the engine's manifest
 
 Checks: unit (Python unit tests), bundle (generated files match page/), engine (the engine's dist/server.js is what
 its modules build, and the engine's tests in tests/engine/ pass), lint (ESLint over page/: the boundaries between pages and a few correctness rules; ruff over the
@@ -22,14 +23,16 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import shlex
 import shutil
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from check import check_resources, step_summary
 from check.acceptance import check_acceptance
 from check.bundle import check_bundle
-from check.common import ROOT, Skip, run, shipped_files
+from check.common import ROOT, Skip, run, shipped_files, tail
 from check.engine import check_engine
 from check.lint import check_lint
 from check.lint_tools import LINT_SETUP, RUFF_CHECK, RUFF_FORMAT, RUFF_SETUP, lint_tools_missing, ruff_missing
@@ -46,10 +49,10 @@ def tree_digest() -> dict[str, str]:
     return {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in names}
 
 
-def fix(args) -> int:
+def apply_fixes() -> bool:
     if missing := ruff_missing():
         print(f"{missing}\nFIX: {RUFF_SETUP}")
-        return 1
+        return False
     before = tree_digest()
     steps = [RUFF_CHECK[:2] + ["--fix", "--quiet", *RUFF_CHECK[2:]], RUFF_FORMAT]
     if node := shutil.which("node"):
@@ -62,7 +65,34 @@ def fix(args) -> int:
     after = tree_digest()
     changed = sorted(name for name in after if before.get(name) != after[name])
     print(f"fixed {len(changed)} files" + "".join(f"\n  {name}" for name in changed))
-    return main(["lint", *(["--strict"] if args.strict else [])])
+    return True
+
+
+def fix(args) -> int:
+    return main(["lint", *(["--strict"] if args.strict else [])]) if apply_fixes() else 1
+
+
+GENERATED = [
+    ["node", "tools/bundle/bundle.mjs"],
+    ["node", "tools/engine/bundle.mjs"],
+    [sys.executable, "tools/engine/manifest.py", "write"],
+]
+
+
+def finish(args) -> int:
+    if not shutil.which("node"):
+        print("node is not installed\nFIX: install Node.js 22 or newer, then python tools/dev setup")
+        return 1
+    if not apply_fixes():
+        return 1
+    for cmd in GENERATED:
+        done = run(cmd)
+        if done.returncode:
+            said = tail(done.stdout + done.stderr)
+            print(said if "FIX:" in said else f"{said}\nFIX: {shlex.join(cmd)}, and fix what it reports")
+            return 1
+    print("rebuilt the generated files and the engine's manifest")
+    return 0
 
 
 CHECKS = {
@@ -85,7 +115,9 @@ def unit_part(text: str) -> tuple[int, int]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").strip().splitlines()[0])
-    parser.add_argument("checks", nargs="*", help="fast (default), full, fix, or check names: " + ", ".join(ALL))
+    parser.add_argument(
+        "checks", nargs="*", help="fast (default), full, fix, finish, or check names: " + ", ".join(ALL)
+    )
     parser.add_argument("--hermes-source")
     parser.add_argument("--strict", action="store_true")
     parser.add_argument("--bounded", action="store_true", help="limit a local Linux run in its own systemd scope")
@@ -103,6 +135,8 @@ def main(argv: list[str] | None = None) -> int:
     names = args.checks or ["fast"]
     if names == ["fix"]:
         return fix(args)
+    if names == ["finish"]:
+        return finish(args)
     wanted = [c for name in names for c in (FAST if name == "fast" else ALL if name == "full" else [name])]
     unknown = [name for name in wanted if name not in CHECKS]
     if unknown:

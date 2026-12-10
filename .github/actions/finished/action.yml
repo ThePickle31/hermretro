@@ -1,0 +1,24 @@
+name: A fork's finished change
+description: >-
+  Puts the patch ci.yml's job `finish` made onto this checkout and into its commit, so the job tests the tree a
+  maintainer commits before the merge. The commit keeps its parents (a pull request's merge commit: its first is
+  still the base). Needs the checkout, and job `finish` to have passed.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: finished
+        path: ${{ runner.temp }}/finished
+    - name: Apply the finished change
+      shell: bash
+      run: |
+        patch="$RUNNER_TEMP/finished/finished.patch"
+        if [ ! -s "$patch" ]; then
+          echo "The change was committed finished: nothing to apply"
+          exit 0
+        fi
+        git apply --stat "$patch" | tail -1
+        git apply --index "$patch" || { echo "FIX: job finish made this patch from this commit: read its log, then run this job again"; exit 1; }
+        git -c user.name=ci -c user.email=ci@invalid commit --quiet --amend --no-edit

@@ -113,6 +113,14 @@ for the whole account), and waiting for one was most of a run's time.
   run needs the real engine. A change that breaks only on macOS shows it after the merge (below): for a
   change to `backend/system/`, `backend/setup/`, or to processes, locks, sockets or paths anywhere in the backend,
   run `python tools/dev remote <ssh host>` on a Mac first.
+- **A pull request from a fork** is tested as a maintainer would finish it. A contributor changes source files
+  only, so job `finish` (forks only) runs `python tools/check.py finish` (the automatic fixes and formats, both
+  bundles, the engine's manifest) and hands what that changed to every other job as a patch
+  (`.github/actions/finished` applies it and puts it in the checkout's commit, which keeps its parents). A change
+  that works is green with or without its generated files committed; a maintainer runs the same command on the
+  branch and commits the result before the merge. This repository's own branches, and `dev`, are tested as
+  committed: there a stale generated file still fails. A fork's patch comes from the change's own tools, so a
+  fork's green run is the contributor's to read and never proof for the maintainer; `dev`'s run after the merge is.
 - **Integration** (`integration.yml`): toolchain install (cached) and acceptance on Linux, for pull requests that
   touch the backend, engine, player or toolchain (`ENGINE` in `tools/ci/changes.py`), though not for one that
   changes only `plugin.yaml`'s `version:` line, and for every push to `dev`, whatever it changed. `ci.yml` runs

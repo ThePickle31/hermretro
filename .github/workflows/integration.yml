@@ -22,6 +22,10 @@ on:
         description: JSON list of the suite's parts, each a job ("" = the whole suite in one)
         type: string
         default: '[""]'
+      finished:
+        description: Test a fork's change as ci.yml's job `finish` finished it
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,6 +46,8 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ inputs.ref }}
+      - if: inputs.finished
+        uses: ./.github/actions/finished
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"

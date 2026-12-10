@@ -5,6 +5,11 @@
 #
 # Safety: this workflow runs code from pull requests (forks included), so it uses no secrets, its token
 # can only read, and every action is pinned to a full commit SHA (the repository requires it).
+#
+# A pull request from a fork changes source files only: job `finish` makes the rest (the formats, the generated
+# files, the engine's manifest: python tools/check.py finish) and every other job tests the tree with that on it,
+# so a change that works is green. A maintainer commits the same before the merge. This repository's own branches,
+# and dev, are tested as committed.
 
 name: CI
 
@@ -71,10 +76,50 @@ jobs:
           fi
           echo "$said" >> "$GITHUB_OUTPUT"
 
+  finish:
+    name: Finish a fork's change
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            tools/npm/package-lock.json
+            tools/engine/npm/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: tools/py/requirements.txt
+      - name: Install the pinned dev tools
+        run: |
+          npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund
+          npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund
+          python tools/py/setup.py
+      - name: python tools/check.py finish
+        run: |
+          python tools/check.py finish
+          git add --all
+          git diff --cached --binary > "$RUNNER_TEMP/finished.patch"
+          git diff --cached --stat
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: finished
+          path: ${{ runner.temp }}/finished.patch
+          retention-days: 1
+
   # In jobs of their own: on one runner the five checks shared its four cores, and the unit tests took three times
   # as long.
   unit:
     name: Unit and engine tests (Python ${{ matrix.python }})
+    needs: finish
+    if: ${{ !cancelled() && needs.finish.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -86,6 +131,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
+      - if: needs.finish.result == 'success'
+        uses: ./.github/actions/finished
       - uses: ./.github/actions/unit
         with:
           python: ${{ matrix.python }}
@@ -95,12 +142,16 @@ jobs:
 
   page:
     name: Bundle, lint and page
+    needs: finish
+    if: ${{ !cancelled() && needs.finish.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - if: needs.finish.result == 'success'
+        uses: ./.github/actions/finished
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -120,14 +171,20 @@ jobs:
 
   # A job of its own: the checks above run the change's own tests, which must not be able to reach the scanner's
   # checkout or the tree it reads.
+  # A fork's finished change is the exception: its patch comes from the change's own tools, so this job's answer for
+  # a fork is the contributor's to read, never the maintainer's proof. dev's own run scans what was committed.
   scan:
     name: Install scan
+    needs: finish
+    if: ${{ !cancelled() && needs.finish.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - if: needs.finish.result == 'success'
+        uses: ./.github/actions/finished
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -146,12 +203,16 @@ jobs:
 
   validate:
     name: Hermes validation
+    needs: finish
+    if: ${{ !cancelled() && needs.finish.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - if: needs.finish.result == 'success'
+        uses: ./.github/actions/finished
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -186,6 +247,8 @@ jobs:
 
   install:
     name: Clean install
+    needs: finish
+    if: ${{ !cancelled() && needs.finish.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -193,6 +256,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0  # the whole history: Hermes clones this checkout
+      - if: needs.finish.result == 'success'
+        uses: ./.github/actions/finished
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -204,6 +269,8 @@ jobs:
 
   update:
     name: Update from ${{ matrix.from.name }}
+    needs: finish
+    if: ${{ !cancelled() && needs.finish.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -217,6 +284,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0  # every tag and origin/main: the update check installs the newest release first
+      - if: needs.finish.result == 'success'
+        uses: ./.github/actions/finished
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -230,17 +299,18 @@ jobs:
 
   integration:
     name: Integration
-    needs: gate
-    if: needs.gate.outputs.engine == 'true'
+    needs: [gate, finish]
+    if: ${{ !cancelled() && needs.gate.outputs.engine == 'true' && needs.finish.result != 'failure' }}
     uses: ./.github/workflows/integration.yml
     with:
       systems: '["ubuntu-latest"]'
       parts: '["author", "repeat", "play"]'
+      finished: ${{ needs.finish.result == 'success' }}
 
   all-checks-pass:
     name: All checks pass
     if: always()
-    needs: [gate, unit, page, scan, validate, install, update, integration]
+    needs: [gate, finish, unit, page, scan, validate, install, update, integration]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
