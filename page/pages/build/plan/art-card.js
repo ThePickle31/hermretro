@@ -57,9 +57,10 @@ export function ArtCard({ game, notes, onNotes }) {
   const noted = list => list.filter(asset => notes[asset.path]).length
 
   const openNote = (event, asset) => {
-    const up = event.clientY + NOTE.height > window.innerHeight
+    const room = event.currentTarget.closest('.cs-b-tx')?.getBoundingClientRect() ?? { bottom: window.innerHeight, right: window.innerWidth }
+    const up = event.clientY + NOTE.height > room.bottom
 
-    setOpen({ asset, at: { up, x: Math.max(8, Math.min(event.clientX, window.innerWidth - NOTE.width - 8)), y: up ? event.clientY - NOTE.height : event.clientY } })
+    setOpen({ asset, at: { up, x: Math.max(8, Math.min(event.clientX, room.right - NOTE.width - 8)), y: up ? event.clientY - NOTE.height : event.clientY } })
   }
 
   const save = text => {

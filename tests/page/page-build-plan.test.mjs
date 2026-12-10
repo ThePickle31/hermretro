@@ -64,11 +64,21 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   })
 
   const options = ['Dusk', 'Noon', 'Night'].map(name => ({ name, image: PIXEL, note: '' }))
-  check('while the agent works there is nothing to review', () => {
+  check('while the agent works there is nothing to review, and its work is one folded line', () => {
     assert.ok(!find('.cs-b-pm-form')); assert.ok(!find('.cs-b-pm-review'))
+    assert.equal(find('.cs-b-wk.live').dataset.open, 'false')
+  })
+  await act(async () => emit({ type: 'tool.start', session_id: 'rt-frog', payload: { tool_id: 't1', name: 'chromatic_project_inspect', args: {} } }))
+  check('a step under way stays folded', () => assert.ok(!find('.cs-b-wk.live .cs-b-tr')))
+  await act(async () => { find('.cs-b-wk.live .cs-b-wk-head').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await settle()
+  check('the line opens to what the agent is doing', () => {
+    assert.equal(find('.cs-b-wk.live').dataset.open, 'true')
+    assert.equal(view.node.querySelectorAll('.cs-b-wk.live .cs-b-tr').length, 1)
   })
   await reply(session({ approved: ['brief'], shown: 'style', review: 4, cards: { style: { options } }, sheet: [{ section: 'Game', text: 'A frog delivers the post', by: 'user' }] }))
   const approve = () => [...view.node.querySelectorAll('.cs-b-pm-review button')].find(button => button.textContent === 'Approve')
+  check('the finished turn’s work is hidden again', () => assert.ok(!find('.cs-b-wk')))
   check('a style review shows its versions and waits for a pick', () => {
     assert.equal(find('.cs-b-pm-track [aria-current="step"]').textContent, 'Style')
     assert.deepEqual([...view.node.querySelectorAll('.cs-b-pm-shot b')].map(name => name.textContent), ['ADusk', 'BNoon', 'CNight'])

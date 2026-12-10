@@ -1,0 +1,1375 @@
+{
+  "shows": "a Plan first game at its style review: three options, the plan panel filled in",
+  "from": "new-game",
+  "saved": true,
+  "steps": [
+    "click '[data-mode=\"plan\"]'",
+    "type A frog delivers letters across a pond --into '[aria-label=\"Your game idea\"]'",
+    "click Start planning",
+    "wait Question 1 of 2 --timeout 120",
+    "click Decide for me",
+    "click Decide for me",
+    "wait Here is the brief. --timeout 120",
+    "wait Skip the rest --timeout 30",
+    "click Approve",
+    "wait Three looks for the pond. --timeout 300",
+    "wait Skip the rest --timeout 30"
+  ],
+  "scripts": [
+    {
+      "match": "Approved: brief. Skip the rest of the reviews",
+      "steps": [
+        {
+          "call": [
+            {
+              "tool": "chromatic_project_create",
+              "args": {
+                "name": "Frog Post",
+                "destinationPath": "{GAMES}/Frog Post",
+                "template": "starter",
+                "select": true
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "terminal",
+              "args": {
+                "command": "mkdir -p \"{GAMES}/Frog Post/art\" && cp \"{ART}/plan-cover-leap.png\" \"{ART}/plan-cover-letter.png\" \"{ART}/plan-cover-round.png\" \"{ART}/plan-level-bank.png\" \"{ART}/plan-level-reeds.png\" \"{ART}/plan-style-dusk.png\" \"{ART}/plan-style-morning.png\" \"{ART}/plan-style-night.png\" \"{ART}/plan-title-night.png\" \"{ART}/plan-title-postmark.png\" \"{ART}/plan-title-ripples.png\" \"{GAMES}/Frog Post/art/\""
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_game_info",
+              "args": {
+                "title": "Frog Post",
+                "tagline": "Deliver the pond's letters before the heron finds you.",
+                "description": "A small frog carries the pond's letters from pad to pad. Each round is one delivery: reach every mailbox and stay out of the heron's row.",
+                "genres": [
+                  "Action",
+                  "Puzzle"
+                ],
+                "controls": {
+                  "D-pad": "hop",
+                  "A": "pick up or deliver"
+                },
+                "cover": "{GAMES}/Frog Post/art/plan-cover-leap.png"
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_progress",
+              "args": {
+                "tasks": [
+                  {
+                    "name": "Round 1",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 2",
+                    "state": "now"
+                  },
+                  {
+                    "name": "Round 3",
+                    "state": "next"
+                  },
+                  {
+                    "name": "Title and ending",
+                    "state": "next"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "think": "Round 2 next.",
+          "say": "Building round 2.",
+          "call": [
+            {
+              "tool": "chromatic_rom_build",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_progress",
+              "args": {
+                "tasks": [
+                  {
+                    "name": "Round 1",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 2",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 3",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Title and ending",
+                    "state": "done"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_build_report",
+              "args": {
+                "title": "Frog Post",
+                "summary": "All three rounds are playable.",
+                "changes": [
+                  {
+                    "kind": "added",
+                    "text": "Three rounds"
+                  }
+                ],
+                "tested": [
+                  "Every round can be finished"
+                ],
+                "untested": [
+                  "A real Chromatic"
+                ],
+                "notes": [],
+                "suggestions": [
+                  "Add sound"
+                ]
+              }
+            },
+            {
+              "tool": "chromatic_present_game",
+              "args": {
+                "note": "Hop with the D-pad."
+              }
+            }
+          ]
+        },
+        {
+          "say": "**Frog Post** is ready."
+        }
+      ]
+    },
+    {
+      "match": "Approved: cover (The letter). Skip the rest of the reviews",
+      "steps": [
+        {
+          "call": [
+            {
+              "tool": "chromatic_game_info",
+              "args": {
+                "title": "Frog Post",
+                "tagline": "Deliver the pond's letters before the heron finds you.",
+                "description": "A small frog carries the pond's letters from pad to pad. Each round is one delivery: reach every mailbox and stay out of the heron's row.",
+                "genres": [
+                  "Action",
+                  "Puzzle"
+                ],
+                "controls": {
+                  "D-pad": "hop",
+                  "A": "pick up or deliver"
+                },
+                "cover": "{GAMES}/Frog Post/art/plan-cover-letter.png"
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_progress",
+              "args": {
+                "tasks": [
+                  {
+                    "name": "Round 1",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 2",
+                    "state": "now"
+                  },
+                  {
+                    "name": "Round 3",
+                    "state": "next"
+                  },
+                  {
+                    "name": "Title and ending",
+                    "state": "next"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "think": "Round 2 next.",
+          "say": "Building round 2.",
+          "call": [
+            {
+              "tool": "chromatic_rom_build",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_progress",
+              "args": {
+                "tasks": [
+                  {
+                    "name": "Round 1",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 2",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 3",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Title and ending",
+                    "state": "done"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_build_report",
+              "args": {
+                "title": "Frog Post",
+                "summary": "All three rounds are playable.",
+                "changes": [
+                  {
+                    "kind": "added",
+                    "text": "Three rounds"
+                  }
+                ],
+                "tested": [
+                  "Every round can be finished"
+                ],
+                "untested": [
+                  "A real Chromatic"
+                ],
+                "notes": [],
+                "suggestions": [
+                  "Add sound"
+                ]
+              }
+            },
+            {
+              "tool": "chromatic_present_game",
+              "args": {
+                "note": "Hop with the D-pad."
+              }
+            }
+          ]
+        },
+        {
+          "say": "**Frog Post** is ready."
+        }
+      ]
+    },
+    {
+      "match": "Approved: cover (The round). Skip the rest of the reviews",
+      "steps": [
+        {
+          "call": [
+            {
+              "tool": "chromatic_game_info",
+              "args": {
+                "title": "Frog Post",
+                "tagline": "Deliver the pond's letters before the heron finds you.",
+                "description": "A small frog carries the pond's letters from pad to pad. Each round is one delivery: reach every mailbox and stay out of the heron's row.",
+                "genres": [
+                  "Action",
+                  "Puzzle"
+                ],
+                "controls": {
+                  "D-pad": "hop",
+                  "A": "pick up or deliver"
+                },
+                "cover": "{GAMES}/Frog Post/art/plan-cover-round.png"
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_progress",
+              "args": {
+                "tasks": [
+                  {
+                    "name": "Round 1",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 2",
+                    "state": "now"
+                  },
+                  {
+                    "name": "Round 3",
+                    "state": "next"
+                  },
+                  {
+                    "name": "Title and ending",
+                    "state": "next"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "think": "Round 2 next.",
+          "say": "Building round 2.",
+          "call": [
+            {
+              "tool": "chromatic_rom_build",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_progress",
+              "args": {
+                "tasks": [
+                  {
+                    "name": "Round 1",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 2",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 3",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Title and ending",
+                    "state": "done"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_build_report",
+              "args": {
+                "title": "Frog Post",
+                "summary": "All three rounds are playable.",
+                "changes": [
+                  {
+                    "kind": "added",
+                    "text": "Three rounds"
+                  }
+                ],
+                "tested": [
+                  "Every round can be finished"
+                ],
+                "untested": [
+                  "A real Chromatic"
+                ],
+                "notes": [],
+                "suggestions": [
+                  "Add sound"
+                ]
+              }
+            },
+            {
+              "tool": "chromatic_present_game",
+              "args": {
+                "note": "Hop with the D-pad."
+              }
+            }
+          ]
+        },
+        {
+          "say": "**Frog Post** is ready."
+        }
+      ]
+    },
+    {
+      "match": "Approved: first level. Skip the rest of the reviews",
+      "steps": [
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_progress",
+              "args": {
+                "tasks": [
+                  {
+                    "name": "Round 1",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 2",
+                    "state": "now"
+                  },
+                  {
+                    "name": "Round 3",
+                    "state": "next"
+                  },
+                  {
+                    "name": "Title and ending",
+                    "state": "next"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "think": "Round 2 next.",
+          "say": "Building round 2.",
+          "call": [
+            {
+              "tool": "chromatic_rom_build",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_progress",
+              "args": {
+                "tasks": [
+                  {
+                    "name": "Round 1",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 2",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 3",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Title and ending",
+                    "state": "done"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_build_report",
+              "args": {
+                "title": "Frog Post",
+                "summary": "All three rounds are playable.",
+                "changes": [
+                  {
+                    "kind": "added",
+                    "text": "Three rounds"
+                  }
+                ],
+                "tested": [
+                  "Every round can be finished"
+                ],
+                "untested": [
+                  "A real Chromatic"
+                ],
+                "notes": [],
+                "suggestions": [
+                  "Add sound"
+                ]
+              }
+            },
+            {
+              "tool": "chromatic_present_game",
+              "args": {
+                "note": "Hop with the D-pad."
+              }
+            }
+          ]
+        },
+        {
+          "say": "**Frog Post** is ready."
+        }
+      ]
+    },
+    {
+      "match": "Approved: levels. Skip the rest of the reviews",
+      "steps": [
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_progress",
+              "args": {
+                "tasks": [
+                  {
+                    "name": "Round 1",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 2",
+                    "state": "now"
+                  },
+                  {
+                    "name": "Round 3",
+                    "state": "next"
+                  },
+                  {
+                    "name": "Title and ending",
+                    "state": "next"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "think": "Round 2 next.",
+          "say": "Building round 2.",
+          "call": [
+            {
+              "tool": "chromatic_rom_build",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_progress",
+              "args": {
+                "tasks": [
+                  {
+                    "name": "Round 1",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 2",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 3",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Title and ending",
+                    "state": "done"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_build_report",
+              "args": {
+                "title": "Frog Post",
+                "summary": "All three rounds are playable.",
+                "changes": [
+                  {
+                    "kind": "added",
+                    "text": "Three rounds"
+                  }
+                ],
+                "tested": [
+                  "Every round can be finished"
+                ],
+                "untested": [
+                  "A real Chromatic"
+                ],
+                "notes": [],
+                "suggestions": [
+                  "Add sound"
+                ]
+              }
+            },
+            {
+              "tool": "chromatic_present_game",
+              "args": {
+                "note": "Hop with the D-pad."
+              }
+            }
+          ]
+        },
+        {
+          "say": "**Frog Post** is ready."
+        }
+      ]
+    },
+    {
+      "match": "Skip the rest of the reviews",
+      "steps": [
+        {
+          "call": [
+            {
+              "tool": "chromatic_game_info",
+              "args": {
+                "title": "Frog Post",
+                "tagline": "Deliver the pond's letters before the heron finds you.",
+                "description": "A small frog carries the pond's letters from pad to pad. Each round is one delivery: reach every mailbox and stay out of the heron's row.",
+                "genres": [
+                  "Action",
+                  "Puzzle"
+                ],
+                "controls": {
+                  "D-pad": "hop",
+                  "A": "pick up or deliver"
+                },
+                "cover": "{GAMES}/Frog Post/art/plan-cover-leap.png"
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_progress",
+              "args": {
+                "tasks": [
+                  {
+                    "name": "Round 1",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 2",
+                    "state": "now"
+                  },
+                  {
+                    "name": "Round 3",
+                    "state": "next"
+                  },
+                  {
+                    "name": "Title and ending",
+                    "state": "next"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "think": "Round 2 next.",
+          "say": "Building round 2.",
+          "call": [
+            {
+              "tool": "chromatic_rom_build",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_progress",
+              "args": {
+                "tasks": [
+                  {
+                    "name": "Round 1",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 2",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 3",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Title and ending",
+                    "state": "done"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_build_report",
+              "args": {
+                "title": "Frog Post",
+                "summary": "All three rounds are playable.",
+                "changes": [
+                  {
+                    "kind": "added",
+                    "text": "Three rounds"
+                  }
+                ],
+                "tested": [
+                  "Every round can be finished"
+                ],
+                "untested": [
+                  "A real Chromatic"
+                ],
+                "notes": [],
+                "suggestions": [
+                  "Add sound"
+                ]
+              }
+            },
+            {
+              "tool": "chromatic_present_game",
+              "args": {
+                "note": "Hop with the D-pad."
+              }
+            }
+          ]
+        },
+        {
+          "say": "**Frog Post** is ready."
+        }
+      ]
+    },
+    {
+      "match": "a frog delivers letters across a pond",
+      "steps": [
+        {
+          "think": "The idea names the hero and the place. It leaves open how the frog moves and what stops it.",
+          "say": "Two things first.",
+          "call": [
+            {
+              "tool": "chromatic_plan_ask",
+              "args": {
+                "questions": [
+                  "How does the frog get around: hopping pad to pad, or swimming freely?",
+                  "What gets in the frog's way?"
+                ],
+                "plan": [
+                  {
+                    "section": "Concept",
+                    "text": "A frog delivers letters across a pond",
+                    "by": "user"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Over to you."
+        }
+      ]
+    },
+    {
+      "match": "What gets in the frog's way?",
+      "steps": [
+        {
+          "think": "Enough to write the brief.",
+          "call": [
+            {
+              "tool": "chromatic_plan_review",
+              "args": {
+                "stage": "brief",
+                "plan": [
+                  {
+                    "section": "Concept",
+                    "text": "A frog delivers letters across a pond",
+                    "by": "user"
+                  },
+                  {
+                    "section": "Play",
+                    "text": "Hop between lily pads",
+                    "by": "user"
+                  },
+                  {
+                    "section": "Play",
+                    "text": "Three levels, each a little longer",
+                    "by": "agent"
+                  },
+                  {
+                    "section": "Art and sound",
+                    "text": "Soft greens, four colours a tile",
+                    "by": "agent"
+                  },
+                  {
+                    "section": "Left out",
+                    "text": "Sound, for now",
+                    "by": "open"
+                  }
+                ],
+                "brief": {
+                  "title": "Frog Post",
+                  "summary": "A small frog carries the pond's letters from pad to pad. Each level is one delivery round: reach every mailbox before the heron finds you.",
+                  "plays": [
+                    "Hop one lily pad at a time across the pond",
+                    "Pick up a letter at the post office, drop it at a mailbox",
+                    "The heron patrols; stay out of its row",
+                    "Three rounds, each a little longer"
+                  ],
+                  "controls": [
+                    {
+                      "action": "Hop",
+                      "button": "D-pad"
+                    },
+                    {
+                      "action": "Pick up or deliver",
+                      "button": "A"
+                    },
+                    {
+                      "action": "Look at the map",
+                      "button": "B"
+                    },
+                    {
+                      "action": "Pause",
+                      "button": "Start"
+                    }
+                  ],
+                  "details": [
+                    {
+                      "name": "Round 1",
+                      "text": "The home pond, two mailboxes"
+                    },
+                    {
+                      "name": "Round 2",
+                      "text": "The reeds, four mailboxes and one heron"
+                    },
+                    {
+                      "name": "Round 3",
+                      "text": "The far bank at dusk, six mailboxes"
+                    },
+                    {
+                      "name": "Left out",
+                      "text": "Sound and saving"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Here is the brief."
+        }
+      ]
+    },
+    {
+      "match": "Approved: brief",
+      "steps": [
+        {
+          "call": [
+            {
+              "tool": "chromatic_project_create",
+              "args": {
+                "name": "Frog Post",
+                "destinationPath": "{GAMES}/Frog Post",
+                "template": "starter",
+                "select": true
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "terminal",
+              "args": {
+                "command": "mkdir -p \"{GAMES}/Frog Post/art\" && cp \"{ART}/plan-cover-leap.png\" \"{ART}/plan-cover-letter.png\" \"{ART}/plan-cover-round.png\" \"{ART}/plan-level-bank.png\" \"{ART}/plan-level-reeds.png\" \"{ART}/plan-style-dusk.png\" \"{ART}/plan-style-morning.png\" \"{ART}/plan-style-night.png\" \"{ART}/plan-title-night.png\" \"{ART}/plan-title-postmark.png\" \"{ART}/plan-title-ripples.png\" \"{GAMES}/Frog Post/art/\""
+              }
+            }
+          ]
+        },
+        {
+          "think": "Three looks for the same pond scene.",
+          "call": [
+            {
+              "tool": "chromatic_plan_review",
+              "args": {
+                "stage": "style",
+                "options": [
+                  {
+                    "name": "Morning",
+                    "note": "Bright greens, clear water",
+                    "image": "art/plan-style-morning.png"
+                  },
+                  {
+                    "name": "Dusk",
+                    "note": "Warm sky, long shadows",
+                    "image": "art/plan-style-dusk.png"
+                  },
+                  {
+                    "name": "Night",
+                    "note": "Deep blues, glowing pads",
+                    "image": "art/plan-style-night.png"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Three looks for the pond."
+        }
+      ]
+    },
+    {
+      "match": "Approved: style",
+      "steps": [
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_review",
+              "args": {
+                "stage": "art"
+              }
+            }
+          ]
+        },
+        {
+          "say": "The art is in."
+        }
+      ]
+    },
+    {
+      "match": "Approved: art",
+      "steps": [
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_review",
+              "args": {
+                "stage": "title",
+                "options": [
+                  {
+                    "name": "Postmark",
+                    "note": "The name on a stamp",
+                    "image": "art/plan-title-postmark.png"
+                  },
+                  {
+                    "name": "Ripples",
+                    "note": "The name in the water",
+                    "image": "art/plan-title-ripples.png"
+                  },
+                  {
+                    "name": "Night post",
+                    "note": "The name under the moon",
+                    "image": "art/plan-title-night.png"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Three title screens."
+        }
+      ]
+    },
+    {
+      "match": "Approved: title",
+      "steps": [
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_review",
+              "args": {
+                "stage": "cover",
+                "options": [
+                  {
+                    "name": "The leap",
+                    "note": "Frog mid-hop",
+                    "image": "art/plan-cover-leap.png"
+                  },
+                  {
+                    "name": "The round",
+                    "note": "The whole pond",
+                    "image": "art/plan-cover-round.png"
+                  },
+                  {
+                    "name": "The letter",
+                    "note": "One sealed letter",
+                    "image": "art/plan-cover-letter.png"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Three covers."
+        }
+      ]
+    },
+    {
+      "match": "Approved: cover (The letter)",
+      "steps": [
+        {
+          "call": [
+            {
+              "tool": "chromatic_game_info",
+              "args": {
+                "title": "Frog Post",
+                "tagline": "Deliver the pond's letters before the heron finds you.",
+                "description": "A small frog carries the pond's letters from pad to pad. Each round is one delivery: reach every mailbox and stay out of the heron's row.",
+                "genres": [
+                  "Action",
+                  "Puzzle"
+                ],
+                "controls": {
+                  "D-pad": "hop",
+                  "A": "pick up or deliver"
+                },
+                "cover": "{GAMES}/Frog Post/art/plan-cover-letter.png"
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_rom_build",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_present_game",
+              "args": {
+                "note": "Round 1 is playable."
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_review",
+              "args": {
+                "stage": "level",
+                "tuning": [
+                  {
+                    "name": "Hop speed",
+                    "value": "8 frames"
+                  },
+                  {
+                    "name": "Heron speed",
+                    "value": "Slow"
+                  },
+                  {
+                    "name": "Letters",
+                    "value": "2"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Round 1 is ready to play."
+        }
+      ]
+    },
+    {
+      "match": "Approved: cover (The round)",
+      "steps": [
+        {
+          "call": [
+            {
+              "tool": "chromatic_game_info",
+              "args": {
+                "title": "Frog Post",
+                "tagline": "Deliver the pond's letters before the heron finds you.",
+                "description": "A small frog carries the pond's letters from pad to pad. Each round is one delivery: reach every mailbox and stay out of the heron's row.",
+                "genres": [
+                  "Action",
+                  "Puzzle"
+                ],
+                "controls": {
+                  "D-pad": "hop",
+                  "A": "pick up or deliver"
+                },
+                "cover": "{GAMES}/Frog Post/art/plan-cover-round.png"
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_rom_build",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_present_game",
+              "args": {
+                "note": "Round 1 is playable."
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_review",
+              "args": {
+                "stage": "level",
+                "tuning": [
+                  {
+                    "name": "Hop speed",
+                    "value": "8 frames"
+                  },
+                  {
+                    "name": "Heron speed",
+                    "value": "Slow"
+                  },
+                  {
+                    "name": "Letters",
+                    "value": "2"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Round 1 is ready to play."
+        }
+      ]
+    },
+    {
+      "match": "Approved: cover",
+      "steps": [
+        {
+          "call": [
+            {
+              "tool": "chromatic_game_info",
+              "args": {
+                "title": "Frog Post",
+                "tagline": "Deliver the pond's letters before the heron finds you.",
+                "description": "A small frog carries the pond's letters from pad to pad. Each round is one delivery: reach every mailbox and stay out of the heron's row.",
+                "genres": [
+                  "Action",
+                  "Puzzle"
+                ],
+                "controls": {
+                  "D-pad": "hop",
+                  "A": "pick up or deliver"
+                },
+                "cover": "{GAMES}/Frog Post/art/plan-cover-leap.png"
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_rom_build",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_present_game",
+              "args": {
+                "note": "Round 1 is playable."
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_review",
+              "args": {
+                "stage": "level",
+                "tuning": [
+                  {
+                    "name": "Hop speed",
+                    "value": "8 frames"
+                  },
+                  {
+                    "name": "Heron speed",
+                    "value": "Slow"
+                  },
+                  {
+                    "name": "Letters",
+                    "value": "2"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Round 1 is ready to play."
+        }
+      ]
+    },
+    {
+      "match": "Approved: first level",
+      "steps": [
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_review",
+              "args": {
+                "stage": "levels",
+                "options": [
+                  {
+                    "name": "Round 2",
+                    "note": "The reeds",
+                    "image": "art/plan-level-reeds.png"
+                  },
+                  {
+                    "name": "Round 3",
+                    "note": "The far bank",
+                    "image": "art/plan-level-bank.png"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "The other two rounds."
+        }
+      ]
+    },
+    {
+      "match": "Approved: levels",
+      "steps": [
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_progress",
+              "args": {
+                "tasks": [
+                  {
+                    "name": "Round 1",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 2",
+                    "state": "now"
+                  },
+                  {
+                    "name": "Round 3",
+                    "state": "next"
+                  },
+                  {
+                    "name": "Title and ending",
+                    "state": "next"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "think": "Round 2 next.",
+          "say": "Building round 2.",
+          "hold": true,
+          "call": [
+            {
+              "tool": "chromatic_rom_build",
+              "args": {}
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_plan_progress",
+              "args": {
+                "tasks": [
+                  {
+                    "name": "Round 1",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 2",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Round 3",
+                    "state": "done"
+                  },
+                  {
+                    "name": "Title and ending",
+                    "state": "done"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "call": [
+            {
+              "tool": "chromatic_build_report",
+              "args": {
+                "title": "Frog Post",
+                "summary": "All three rounds are playable.",
+                "changes": [
+                  {
+                    "kind": "added",
+                    "text": "Three rounds"
+                  }
+                ],
+                "tested": [
+                  "Every round can be finished"
+                ],
+                "untested": [
+                  "A real Chromatic"
+                ],
+                "notes": [],
+                "suggestions": [
+                  "Add sound"
+                ]
+              }
+            },
+            {
+              "tool": "chromatic_present_game",
+              "args": {
+                "note": "Hop with the D-pad."
+              }
+            }
+          ]
+        },
+        {
+          "say": "**Frog Post** is ready."
+        }
+      ]
+    }
+  ]
+}

@@ -46,7 +46,8 @@ function TurnView({ turn, live, turnStartedAt = null, previousModel = null, chat
   const agentAt = end?.at ?? null
   const hasAgent = live || turn.items.length > 0
   const startedAt = user?.at ?? end?.startedAt ?? null
-  const showWorked = !useContext(PlanView).quiet && (parts.entries.length > 0 || live)
+  const quiet = useContext(PlanView).quiet
+  const showWorked = live || (!quiet && parts.entries.length > 0)
   // A turn that ended with its build not finished: its steps line says so.
   const workStatus = end?.status === 'complete' && build?.state === 'failed' ? 'error' : (end?.status ?? null)
   const report = parts.report
@@ -150,7 +151,7 @@ function TurnView({ turn, live, turnStartedAt = null, previousModel = null, chat
                 : null,
               ...parts.intro.map((item, index) => jsx(AgentText, { item, featuredPaths, onOpenAsset: openAsset, root }, `i${index}`)),
               showWorked
-                ? jsx(Worked, { endedAt: end?.at ?? null, foldKey: stored && `${stored}:${turn.key}`, live, onOpenAsset: openAsset, parts, root, startedAt: startedAt ?? turnStartedAt ?? (live ? Date.now() : null), status: workStatus }, 'worked')
+                ? jsx(Worked, { endedAt: end?.at ?? null, folded: quiet, foldKey: stored && `${stored}:${turn.key}`, live, onOpenAsset: openAsset, parts, root, startedAt: startedAt ?? turnStartedAt ?? (live ? Date.now() : null), status: workStatus }, 'worked')
                 : null,
               group.length ? jsx(HelperGroup, { helpers: group, picked: pickedHelper, stored }, 'helpers') : null,
               waitingOn.length ? jsx(HelperWaiting, { helpers: waitingOn, stored }, 'waiting') : null,

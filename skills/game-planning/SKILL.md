@@ -1,7 +1,7 @@
 ---
 name: game-planning
 description: "Use when planning a new GB game. Write brief and tests."
-version: 0.3.0
+version: 0.3.1
 license: MIT
 metadata:
   hermes:
@@ -184,8 +184,9 @@ Each option is `{name, note, image}`: `note` one line on what sets it apart,
 a tool result's `images` listed (a leading `MEDIA:` is accepted).
 
 - **Picking and approving.** For `style`, `title` and `cover` the user picks
-  one option and approves it; the other stages they approve as shown. Carry
-  on with what they picked. "Skip the rest" approves every remaining stage at
+  one option and approves it; the other stages they approve as shown. The
+  approval arrives as their message, "Approved: style (Dusk).", naming the
+  stage and the option picked. Carry on with what they picked. "Skip the rest" approves every remaining stage at
   once: build the game without further reviews.
 - **A message without an approval withdraws the review.** Make what it asks
   and show the stage again, even when it only asked a question. A note left on assets in the `art` stage arrives as such a

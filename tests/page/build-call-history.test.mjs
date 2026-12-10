@@ -235,3 +235,18 @@ test('a call id used again is named by its use, and a model call after an untime
   assert.deepEqual(stepsFor(items).map(step => [step.call, step.sent?.path ?? null, step.returned]), [['0:w1', 'a.c', '{"wrote":"a.c"}'], ['1:w1', 'b.c', '{"wrote":"b.c"}'], ['-1:gone', null, 'orphan']])
   assert.deepEqual(items.filter(item => item.kind === 'call').map(item => item.took), [null, null, 2])
 })
+
+test('a build made after an approval is not named after the approval', () => {
+  const payload = { ...deferred, tool_id: callId }
+  const built = text => {
+    const started = reduceChat({ items: [{ kind: 'user', text }], busy: true }, { type: 'tool.start', payload })
+    return buildsFor(reduceChat(started, { type: 'tool.complete', payload: { ...payload, result: JSON.stringify({ buildRef: ref }) } }).items)[0].title
+  }
+
+  assert.equal(built('Approved: cover (The leap).'), 'Build 1')
+  assert.equal(built('Make the frog faster'), 'Make the frog faster')
+  assert.equal(built('Approved: style (Dusk). Skip the rest of the reviews and build the game.'), 'Build 1')
+  assert.equal(built('Approved: add the dash'), 'Approved: add the dash')
+  assert.equal(built('Approved: build.'), 'Approved: build.')
+  assert.equal(built('Approved: cover.\nAnd make the frog faster'), 'Approved: cover.')
+})

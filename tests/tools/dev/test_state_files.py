@@ -43,6 +43,8 @@ class StateFilesTest(unittest.TestCase):
                 "first-run",
                 "library-error",
                 "turn-error",
+                "plan",
+                "plan-working",
             },
         )
         for name, state in states.items():
@@ -166,3 +168,39 @@ class StateFilesTest(unittest.TestCase):
     def test_scripts_come_with_the_file_that_holds_them(self):
         self.state("one", scripts=[SCRIPT], **{"from": "base"})
         self.assertEqual(state_files.scripts(state_files.read(self.folder)), [{**SCRIPT, "file": "one.json"}])
+
+
+class PlanStatesTest(unittest.TestCase):
+    SKIP = "Skip the rest of the reviews and build the game."
+
+    def script(self, said):
+        scripts = state_files.scripts(state_files.read())
+        return next(script for script in scripts if script["match"].lower() in said.lower())
+
+    def calls(self, said):
+        return [call for step in self.script(said)["steps"] for call in step.get("call", [])]
+
+    def covers(self, said):
+        return [Path(call["args"]["cover"]).name for call in self.calls(said) if call["tool"] == "chromatic_game_info"]
+
+    def test_the_held_planning_turn_waits_for_what_its_script_says_while_held(self):
+        state = state_files.read()["plan-working"]
+        held = self.script(state["steps"][0])["steps"][0]
+        self.assertEqual(state["from"], "plan")
+        self.assertTrue(held.get("hold"))
+        self.assertIn(held["say"], state["steps"][1])
+
+    def test_skipping_the_rest_makes_the_project_only_from_the_brief(self):
+        tools = [call["tool"] for call in self.calls(f"Approved: style (Dusk). {self.SKIP}")]
+        self.assertEqual(self.calls(f"Approved: brief. {self.SKIP}")[0]["tool"], "chromatic_project_create")
+        self.assertNotIn("chromatic_project_create", tools)
+        self.assertNotIn("chromatic_plan_review", tools)
+
+    def test_the_scripted_game_keeps_the_cover_the_user_approved(self):
+        self.assertEqual(self.covers("Approved: cover (The letter)."), ["plan-cover-letter.png"])
+        self.assertEqual(self.covers("Approved: cover (The leap)."), ["plan-cover-leap.png"])
+        self.assertEqual(self.covers(f"Approved: cover (The round). {self.SKIP}"), ["plan-cover-round.png"])
+        self.assertEqual(self.covers(f"Approved: title (Ripples). {self.SKIP}"), ["plan-cover-leap.png"])
+        for later in ("Approved: first level.", "Approved: levels."):
+            self.assertEqual(self.covers(later), [], later)
+            self.assertEqual(self.covers(f"{later} {self.SKIP}"), [], later)
