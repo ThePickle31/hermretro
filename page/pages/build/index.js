@@ -39,6 +39,8 @@ export { AgentText } from './transcript/reply.js'
 export { useModelStars } from './composer/model-picker.js'
 export { ProviderMark } from './composer/provider-logo.js'
 export { createBuildPlayerVisit } from './player/use-inline-player.js'
+export { usePlayerPrefs } from './player/prefs.js'
+export { scaleLabel, SCALES } from './player/scale.js'
 export { moveFocus } from './player/arrow-keys.js'
 export { toolResultObject, unwrapCalls } from './chat/tool-results.js'
 

@@ -126,6 +126,14 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
   const beside = Boolean(aside) && !showPanel
   const narrow = !beside && room.width > 0 && room.width < NARROW
   const complete = playtest.counts.complete
+  const chosenPanel = useRef(prefs.panel)
+
+  useEffect(() => {
+    if (chosenPanel.current !== prefs.panel) {
+      chosenPanel.current = prefs.panel
+      setPanelOpen(prefs.panel)
+    }
+  }, [prefs.panel])
 
   // Ticking the last check folds the panel; the game takes the room.
   useEffect(() => {
@@ -154,7 +162,13 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
   // Each frame loads in the view chosen when it loads; later changes go through commands, so the game
   // keeps running.
   const skins = player.data?.skins ?? []
-  const finish = skins.some(skin => skin.id === prefs.finish) ? prefs.finish : (player.data?.skin ?? '')
+  const shownFinish = useRef(null)
+  const has = id => skins.some(skin => skin.id === id)
+  const shown = shownFinish.current?.frame === frameId ? shownFinish.current.id : null
+  const finish = has(prefs.finish) ? prefs.finish : (shown ?? player.data?.skin ?? '')
+  if (has(finish)) {
+    shownFinish.current = { frame: frameId, id: finish }
+  }
   const query = useMemo(() => `view=${prefs.view}&color=${finish}`, [frameId])
   const ready = Boolean(player.data?.url) && bridge.frame.ready
   const sync = () => {

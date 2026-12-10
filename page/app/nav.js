@@ -1,8 +1,9 @@
 import { Codicon, jsx, jsxs, Tip } from '#sdk'
+import { SettingsButton } from './options/settings-button.js'
 import { UpdateChip } from './update/chip.js'
 
-export function StudioNav({ pages, nav, onGo, onRefresh, viaProfile = null, update = null }) {
-  const page = nav.page
+export function StudioNav({ pages, nav, onGo, onRefresh, options, viaProfile = null, update = null }) {
+  const page = options.open ? null : nav.page
 
   return jsxs('header', {
     className: 'cs-top',
@@ -50,7 +51,8 @@ export function StudioNav({ pages, nav, onGo, onRefresh, viaProfile = null, upda
         children: [
           jsx('button', { type: 'button', className: 'cs-refresh', title: 'Check studio connection', onClick: onRefresh,
             children: jsxs('span', { children: [jsx(Codicon, { name: 'refresh', size: 14 }), jsx('span', { className: 'cs-sr', children: 'Check studio connection' })] }) }),
-          update ? jsx(UpdateChip, { update }) : null
+          update ? jsx(UpdateChip, { update }) : null,
+          jsx(SettingsButton, { onToggle: options.toggle, open: options.open })
         ]
       })
     ]

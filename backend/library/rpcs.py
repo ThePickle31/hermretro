@@ -346,6 +346,17 @@ def _skins() -> dict:
     return {"skins": player_server.page_skins(), "skin": player_server.default_skin()}
 
 
+@rpc("skins_folder")
+def rpc_skins_folder(ctx):
+    def skins_folder(params, **_kwargs):
+        try:
+            return {"ok": True, "path": str(player_server.user_skins_dir())}
+        except OSError as error:
+            return {"ok": False, "code": "UNAVAILABLE", "error": str(error)}
+
+    return skins_folder
+
+
 @rpc("player")
 def rpc_player(ctx):
     """Open ModRetro's real player for one game, served from this process's loopback server. Without

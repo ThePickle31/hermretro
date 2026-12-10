@@ -44,7 +44,7 @@
 
 ## What it adds
 
-- RPCs (`rpcs.py`): `games`, `game_build_status`, `game_image`, `game_thumb`, `player`, `presentations`, `captures`, `capture_image`, `build`; and, the studio profile only, `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install/install_rpcs.py`), `game_delete` (`delete_rpcs.py`) and `device_install` (`device_rpcs.py`).
+- RPCs (`rpcs.py`): `games`, `game_build_status`, `game_image`, `game_thumb`, `player`, `skins_folder`, `presentations`, `captures`, `capture_image`, `build`; and, the studio profile only, `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install/install_rpcs.py`), `game_delete` (`delete_rpcs.py`) and `device_install` (`device_rpcs.py`).
 - Tools (`tools.py`): `chromatic_present_game`, `chromatic_game_info`, `chromatic_playtest` (in `playtest_tools.py`:
   binds test-plan checks to recordings and replays them through the engine), `chromatic_build_report` (in
   `report_tools.py`, held to the game's test plan and the last playtest run by `report_plan.py` and `plan_checks.py`,

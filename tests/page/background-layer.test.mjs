@@ -105,3 +105,48 @@ test('pages share a running background and get it back as they left it', async (
     node.remove()
   }
 })
+
+test('Blank keeps every background hidden, paused, and back on Nous Platformer', async () => {
+  const platformer = BACKGROUNDS.find(background => background.id === 'platformer')
+  const real = platformer.start
+  const runs = []
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+  platformer.start = ({ layer, env }) => {
+    const run = { layer, visibility: [] }
+    runs.push(run)
+    return env.onVisibilityChange(() => run.visibility.push(env.isHidden()))
+  }
+  const storage = { background: 'blank' }
+  const ctx = { storage: { get: (key, fallback) => storage[key] ?? fallback, set: (key, value) => { storage[key] = value } } }
+  const { useLook } = await import('../../page/app/look.js')
+  let choose = null
+  const Chooser = () => {
+    choose = useLook(ctx)[1]
+    return null
+  }
+  const node = document.createElement('div')
+  document.body.append(node)
+  const root = createRoot(node)
+  const page = () => act(async () => root.render(jsxs('div', { className: 'cs-pad', children: [jsx(BackgroundLayer, { ctx }, 'bg'), jsx(Chooser, {}, 'chooser'), jsx(Background, { id: 'platformer' }, 'ask')] })))
+
+  try {
+    await page()
+    assert.equal(runs.length, 0, 'a page asking for the platformer gets none')
+    assert.ok(node.querySelector('.cs-bg') === null, 'no layer')
+
+    await act(async () => choose('platformer'))
+    assert.equal(storage.background, 'platformer')
+    assert.equal(runs.length, 1)
+    assert.equal(node.querySelector('.cs-bg').hidden, false)
+
+    await act(async () => choose('blank'))
+    assert.equal(storage.background, 'blank')
+    assert.equal(node.querySelector('.cs-bg').hidden, true, 'hidden')
+    assert.equal(runs[0].visibility.at(-1), true, 'and paused')
+  } finally {
+    await act(async () => root.unmount())
+    platformer.start = real
+    delete document.hidden
+    node.remove()
+  }
+})

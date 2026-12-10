@@ -21,7 +21,8 @@ function setup({ still = false, hidden = false } = {}) {
   const doc = dom.window.document, host = doc.querySelector('.cs-pad'), form = doc.querySelector('.cs-b-new')
   // layout: jsdom has none, so the area and the canvas report a rectangle
   const box = (el, x, y, w, h) => { el.getBoundingClientRect = () => ({ left: x, top: y, right: x + w, bottom: y + h, width: w, height: h }) }
-  box(host, 0, 0, 1200, 800); box(doc.querySelector('canvas'), 0, 0, 1200, 800)
+  const size = (w, h) => Object.defineProperties(host, { offsetWidth: { configurable: true, value: w }, offsetHeight: { configurable: true, value: h } })
+  size(1200, 800); box(doc.querySelector('canvas'), 0, 0, 1200, 800)
   const worlds = [], frames = new Map(), timers = new Map(), paints = new Map()
   const makeWorld = seed => {
     const w = { seed, builds: [], palettes: [], renders: 0, steps: 0, score: 0, coinsGot: 0 }
@@ -50,7 +51,7 @@ function setup({ still = false, hidden = false } = {}) {
   const stop = runAttract({ host, canvasEl: doc.querySelector('canvas'), makeWorld, env, seed: 5 })
   const tick = (n = 1) => { for (let i = 0; i < n; i++) { now += 1000 / 60; fire(frames, now) } }
   return {
-    dom, doc, host, form, worlds, frames, timers, paints, tick, paint: () => fire(paints), fireTimers: () => fire(timers), stop, observed: () => observed,
+    dom, doc, host, form, size, worlds, frames, timers, paints, tick, paint: () => fire(paints), fireTimers: () => fire(timers), stop, observed: () => observed,
     listening: () => [theme, visibility, ...motion.listeners].filter(Boolean).length,
     resize: () => resized?.(), theme: () => theme?.(), hide: value => { hidden = value; visibility() },
     setMotion: value => { motion.matches = value; for (const listener of motion.listeners) listener() }
@@ -82,7 +83,7 @@ test('a resize to the same size (the page shown again, or another page with this
   t.paint()
   t.resize(); t.fireTimers()
   assert.equal(t.worlds.length, 1, 'she keeps playing the same level')
-  t.host.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1000, bottom: 800, width: 1000, height: 800 })
+  t.size(1000, 800)
   t.resize(); t.fireTimers()
   assert.equal(t.worlds.length, 2, 'a new size: a level that fits it')
   t.stop()
@@ -98,11 +99,11 @@ test('while hidden it waits: another page\'s size rebuilds nothing until it is s
   assert.equal(t.frames.size, 0, 'cancelled the scheduled frame')
   assert.equal(t.timers.size, 0, 'cancelled the scheduled rebuild')
   assert.equal(t.observed(), null, 'hidden backgrounds do not watch the other page layout')
-  t.host.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1200, bottom: 2400, width: 1200, height: 2400 })
+  t.size(1200, 2400)
   t.resize(); t.theme(); t.fireTimers(); t.tick(100)
   assert.equal(t.timers.size, 0, 'hidden changes schedule no work')
   assert.equal(t.worlds.length, 1, 'no rebuild while another page is shown')
-  t.host.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1200, bottom: 800, width: 1200, height: 800 })
+  t.size(1200, 800)
   t.hide(false)
   t.paint()
   t.tick(1)
@@ -134,7 +135,7 @@ test('returning to a resized page waits for paint before replacing the retained 
   const t = setup()
   t.paint()
   t.hide(true)
-  t.host.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1000, bottom: 800, width: 1000, height: 800 })
+  t.size(1000, 800)
   t.hide(false)
   t.resize(); t.theme(); t.setMotion(true); t.fireTimers(); t.tick(4)
   assert.equal(t.worlds.length, 1, 'visibility and other wakeups cannot rebuild before the form has painted')

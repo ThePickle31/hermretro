@@ -3,7 +3,9 @@
 **Shows:** what pages draw behind them. Each background is one folder here with an `index.js` exporting its
 descriptor `{ id, css, start }`; `index.js` lists them, one line each. A page shows one by rendering
 `jsx(Background, { id })` (`#app/background.js`); the shell's layer (`app/background-layer.js`) draws it behind the
-page area, keeps it running when the next page asks for the same one, and keeps it paused while no page does.
+page area, keeps it running when the next page asks for the same one, and keeps it paused while no page does or
+the user chose Blank (the OPTIONS menu's Look tab, `app/look.js`). `BackgroundPreview` starts one in a page-sized box
+scaled down (that tab's preview); it runs only while that preview is shown.
 How to make one: `.agents/skills/hermretro-dev-backgrounds/SKILL.md`.
 
 **Boundaries:** a background imports only its own folder and `#shared/`; only `app/` imports this registry, and
@@ -16,11 +18,11 @@ pages choose a background by its id (`tools/bundle/lint-rules.mjs`).
 ## The platformer (`platformer/`)
 
 A Game Boy Color style platformer where the Nous Girl plays one level by herself (no ROM: a canvas at native pixels,
-scaled x2 with pixelated scaling, dimmed). It is built for the page area's size and rebuilt only when that size, or
+scaled x2 with pixelated scaling, dimmed). It is built for the page area's layout size (a transform only draws it smaller) and rebuilt only when that size, or
 the flat ground the page asks for (`data-at-flat`), changes. The ground offset (`--cs-at-ground`) sets the shelf and
 form geometry before their first paint. On first show and on return, level generation waits for a render
 opportunity. The sky follows the theme (day on a light page, night on a dark one) and supplies the page colour
-(`--cs-at-bg`). Hiding its layer or the window pauses the frame loop, and reduced motion shows a still frame.
+(`--cs-at-bg`). Hiding its layer or the window pauses the frame loop and takes `--cs-at-bg` off the page, and reduced motion shows a still frame.
 Visibility, motion, theme and layout changes wake it as needed.
 
 | File | What it is |

@@ -17,7 +17,7 @@ export const RESPONSIVE_CSS = `
 }
 @container (max-width: 600px) {
   .cs-brand { display: none; }
-  .cs-top { gap: 8px; padding-left: 12px; padding-right: 8px; }
+  .cs-top { gap: 8px; grid-template-columns: auto minmax(0, 1fr) auto; padding-left: 12px; padding-right: 8px; }
   .cs-seg { flex: 1 1 auto; margin: 0; }
   .cs-seg button { flex: 1 0 auto; gap: 5px; justify-content: center; letter-spacing: .06em; padding: 7px 8px; }
 }

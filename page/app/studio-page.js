@@ -42,6 +42,7 @@ import { Footer } from '#shared/ui/page.js'
 import { StudioNav } from './nav.js'
 import { NotRunning } from './not-running.js'
 import { BackgroundLayer } from './background-layer.js'
+import { OptionsMenu } from './options/options-menu.js'
 import { PageView } from './page-view.js'
 import { useRemovedGames } from './removed-games.js'
 import { flagsOn } from './flags.js'
@@ -236,6 +237,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const { liveOwner, pageLive, frameRef, buildFrame, playerTarget, gamesProfile, metadataScope, readMetadata, retainingEmulator, retainingBuild, actionsReady, canUseBackend, canHandoff, canMovePlayer } =
     usePlayerContinuity({ backend, canOpenPlayer, status, page, buildPlayer })
   const onEmulator = page === 'emulator'
+  const [optionsOpen, setOptionsOpen] = useState(false)
   const [emu, setEmu] = useState(() => ({ id: pickedGame(ctx), reload: 0 }))
   const [emuOpened, setEmuOpened] = useState(false)
   const [dismissed, setDismissed] = useState(null)
@@ -252,7 +254,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   })
   const current = buildStatus.data?.game
   const { games, shelf, demo, gameList, catalogPick, seedPlay } = useGamesShelf({
-    enabled: actionsReady, showingGames: page === 'games', usingShelf: page === 'games' || page === 'build',
+    enabled: actionsReady, showingGames: page === 'games', usingShelf: page === 'games' || page === 'build' || optionsOpen,
     gamesProfile, metadataScope, readMetadata, selectedId: emu.id
   })
   useRemovedGames({
@@ -317,7 +319,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
     : null
   const playerVisible = Boolean(showPlayerStage || frameKey) && pageLive && onEmulator
   const retainingPage = retainingBuild || (!running && playerVisible)
-  const bridge = usePlayerBridge({ ctx, frameKey, frameRef, onAnnotate: data => annotateGame(ctx, game, data, canUseBackend), visible: playerVisible })
+  const bridge = usePlayerBridge({ ctx, frameKey, frameRef, onAnnotate: data => annotateGame(ctx, game, data, canUseBackend), visible: playerVisible && !optionsOpen })
   const ask = () => askAboutGame(ctx, game, bridge.snap, canUseBackend)
 
   const artwork = buildStatus.isError ? null : current
@@ -428,8 +430,12 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
               StudioNav,
               {
                 nav: { page, playing: Boolean(stage && game && player.data?.url) },
-                onGo: go,
+                onGo: id => {
+                  setOptionsOpen(false)
+                  go(id)
+                },
                 onRefresh: refresh,
+                options: { open: optionsOpen, toggle: () => setOptionsOpen(open => !open) },
                 pages,
                 update: pluginUpdate,
                 viaProfile
@@ -439,9 +445,10 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
         jsxs(
           'div',
           {
-            className: pad ? `cs-pad ${pad}` : 'cs-pad',
+            className: ['cs-pad', pad, !gated && optionsOpen ? 'cs-opt-open' : null].filter(Boolean).join(' '),
             children: [
-              jsx(BackgroundLayer, {}, 'background'),
+              jsx(BackgroundLayer, { ctx }, 'background'),
+              !gated && optionsOpen ? jsx(OptionsMenu, { ctx, onClose: () => setOptionsOpen(false), studio: { games: gameList, read: readMetadata, ready: actionsReady, scope: metadataScope } }, 'options') : null,
               broken
                 ? jsxs(
                     'div',

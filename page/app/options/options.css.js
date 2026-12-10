@@ -1,0 +1,49 @@
+import { DISPLAY, MONO } from '#shared/styles/tokens.js'
+
+export const OPTIONS_CSS = `
+.cs-opt-gear { align-items: center; appearance: none; background: transparent; border: 0; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; font: 700 10.5px/1 ${MONO}; gap: 8px; height: 28px; letter-spacing: .12em; padding: 0 12px; text-transform: uppercase; }
+.cs-opt-gear:hover { background: var(--ui-bg-quaternary); color: var(--ui-text-primary); }
+.cs-opt-gear:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.cs-opt-gear[aria-pressed=true] { background: var(--ui-accent); box-shadow: none; color: var(--ui-bg-editor); }
+.cs-pad.cs-opt-open > :not(.cs-bg):not(.cs-opt) { visibility: hidden; }
+.cs-opt { inset: 0; pointer-events: none; position: absolute; }
+.cs-opt-box { -webkit-backdrop-filter: blur(10px) saturate(.8); backdrop-filter: blur(10px) saturate(.8); background: color-mix(in srgb, var(--ui-bg-editor) 72%, transparent); box-shadow: inset 0 0 0 3px var(--ui-accent), 0 0 0 4px color-mix(in srgb, var(--ui-bg-editor) 70%, transparent); margin: 34px auto 0; max-width: 820px; outline: none; padding: 30px 40px; pointer-events: auto; position: sticky; top: 92px; width: calc(100% - 48px); }
+.cs-opt-box h2 { color: var(--ui-text-primary); font: 700 40px/1 ${DISPLAY}; margin: 0 0 6px; text-align: center; text-transform: uppercase; }
+.cs-opt-tabs { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; margin: 18px 0 24px; }
+.cs-opt-tabs button { appearance: none; background: none; border: 0; color: var(--ui-text-tertiary); cursor: pointer; font: 700 15px/1 ${DISPLAY}; padding: 0; text-transform: uppercase; }
+.cs-opt-tabs button:hover { color: var(--ui-text-primary); }
+.cs-opt-tabs button[aria-selected=true] { color: var(--ui-accent); text-decoration: underline; text-underline-offset: 6px; }
+.cs-opt-tabs.at button[aria-selected=true] { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ui-accent) 14%, transparent); }
+.cs-opt-body { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+.cs-opt-body.aside { grid-template-columns: minmax(0, 1fr) 190px; }
+.cs-opt-gap { height: 14px; }
+.cs-opt-row { align-items: center; cursor: pointer; display: grid; font: 700 19px/1 ${DISPLAY}; grid-template-columns: 26px minmax(0, 1fr) auto; min-height: 41px; padding: 0 6px; text-transform: uppercase; }
+.cs-opt-row > i { color: transparent; font-style: normal; }
+.cs-opt-row > b { color: var(--ui-text-secondary); font-weight: 700; }
+.cs-opt-row > span { align-items: center; color: var(--ui-text-primary); display: inline-flex; gap: 14px; }
+.cs-opt-row button { appearance: none; background: none; border: 0; color: var(--ui-text-quaternary, var(--ui-text-tertiary)); cursor: pointer; font: inherit; padding: 0; }
+.cs-opt-row.on { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); }
+.cs-opt-row.on > i, .cs-opt-row.on button { color: var(--ui-accent); }
+.cs-opt-row.on > b { color: var(--ui-text-primary); }
+.cs-opt-foot { color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font: 700 10.5px/1 ${MONO}; gap: 20px; justify-content: center; letter-spacing: .12em; margin-top: 24px; text-transform: uppercase; }
+.cs-opt-foot kbd { background: var(--ui-bg-tertiary); box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-primary); font: inherit; margin-right: 6px; padding: 3px 6px; }
+.cs-opt-aside { align-items: center; display: flex; justify-content: center; }
+.cs-opt-device { aspect-ratio: 850 / 1440; filter: drop-shadow(0 6px 0 color-mix(in srgb, black 35%, transparent)); overflow: hidden; position: relative; width: 176px; }
+.cs-opt-shell { left: -44.7059%; max-width: none; position: absolute; top: -5.20833%; width: 188.235%; }
+.cs-opt-screen { aspect-ratio: 10 / 9; image-rendering: pixelated; left: 18.3529%; object-fit: contain; position: absolute; top: 11.5278%; width: 62.1177%; }
+.cs-opt-device[data-skin^=transparent-] .cs-opt-screen { top: 10.75%; }
+.cs-opt-device[data-skin=supply-co] .cs-opt-shell { height: 135.02%; left: -66.3%; top: -16.37%; width: 230.55%; }
+.cs-opt-preview { aspect-ratio: 1230 / 776; box-shadow: 0 0 0 3px var(--ui-accent); justify-self: center; overflow: hidden; width: min(444px, 100%); }
+.cs-opt-preview.blank { background: var(--ui-bg-editor); }
+.cs-bg-frame { height: 100%; overflow: hidden; width: 100%; }
+.cs-bg-preview { height: 776px; isolation: isolate; overflow: hidden; position: relative; transform-origin: 0 0; width: 1230px; }
+@container (max-width: 600px) {
+  .cs-opt-gear { padding: 0 7px; }
+  .cs-opt-gear-label { display: none; }
+  .cs-opt-box { padding: 24px 16px; width: calc(100% - 24px); }
+  .cs-opt-box h2 { font-size: 30px; }
+  .cs-opt-body.aside { grid-template-columns: minmax(0, 1fr); }
+  .cs-opt-row { font-size: 15px; grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .cs-opt-row > span { gap: 8px; }
+}
+`
