@@ -73,11 +73,19 @@ def restore() -> None:
         studio.call("theme", mode="dark")
 
 
-def shoot(folder: Path, desktop: Path, *, states: list[str], widths: list[int], themes: list[str], only: list[str]):
-    # The round's one sync with dev: the bundle and every shot come from the same code.
-    studio.up(desktop)
-    if not studio_states.current():  # seeding clears the sandbox's folder: before the build lands in it
-        studio_states.seed(desktop)
+def shoot(
+    folder: Path,
+    desktop: Path,
+    found: dict,
+    *,
+    states: list[str],
+    widths: list[int],
+    themes: list[str],
+    only: list[str],
+):
+    # The round synced with dev once, before the state files were read: the bundle and every shot come from that code.
+    studio_states.ensure(found, states, desktop)  # a make clears the sandbox's folder: before the build lands in it
+    studio.up(desktop, sync=False)
     ids = build(folder)
     unknown = sorted(set(only) - set(ids))
     if unknown:
@@ -92,7 +100,7 @@ def shoot(folder: Path, desktop: Path, *, states: list[str], widths: list[int], 
     page = studio.SANDBOX / "mockup-plugin.js"
     try:
         for state in states:
-            studio_states.scenario(state, desktop, before_turn=lambda: install(page), sync=False)
+            studio_states.scenario(found, state, desktop, before_steps=lambda: install(page))
             for variant in variants:
                 studio.call("eval", js=SWITCH.format(id=json.dumps(variant)))
                 for theme in themes:

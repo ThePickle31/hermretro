@@ -1,9 +1,10 @@
 """The sandbox's model: an OpenAI-compatible endpoint that plays committed scripts instead of thinking.
 
-    python tools/dev/script_model.py <port file> <scripts dir> [NAME=VALUE ...]
+    python tools/dev/script_model.py <port file> <states dir> [NAME=VALUE ...]
 
-Started by `python tools/dev studio up` on a free loopback port (written to <port file>). A script
-(`tools/dev/scripts/*.json`, read again for every request, so an edit applies at once) answers the user message that contains its `match` text:
+Started by `python tools/dev studio up` on a free loopback port (written to <port file>). A script (one of a state
+file's `scripts`, state_files.py; read again for every request, so an edit applies at once) answers the user
+message that contains its `match` text:
 
     {"match": "make comet drift", "steps": [
         {"say": "Setting it up.", "call": [{"tool": "chromatic_project_create", "args": {...}}]},
@@ -29,20 +30,13 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import state_files
+
 SECOND = "/benchmark"
 MODELS = ("script", "script-2")  # two names for one model: a benchmark batch runs each pair once
 UNMATCHED = "(The sandbox's scripted model has no script for this message.)"
 release = threading.Condition()
 released = {"generation": 0}
-
-
-def load_scripts(folder: Path) -> list[dict]:
-    scripts = []
-    for path in sorted(folder.glob("*.json")):
-        script = json.loads(path.read_text(encoding="utf-8"))
-        script["file"] = path.name
-        scripts.append(script)
-    return scripts
 
 
 def fill(value, names: dict[str, str]):
@@ -138,7 +132,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         offered = {tool.get("function", {}).get("name") for tool in body.get("tools") or []}
         model = body.get("model") if body.get("model") in MODELS else MODELS[0]
-        step, script = next_step(body.get("messages") or [], load_scripts(self.folder))
+        try:
+            step, script = next_step(body.get("messages") or [], state_files.scripts(state_files.read(self.folder)))
+        except state_files.StateError as error:
+            step, script = {"say": f"(The sandbox's state files do not read: {error})"}, ""
         step = fill(step, self.names)
         calls = tool_calls(step, offered)
         if self.log:
