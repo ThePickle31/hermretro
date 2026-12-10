@@ -156,7 +156,7 @@ function spriteTileUse(orientedTiles, tileWidth, tileHeight, spriteMode = "8x16"
 function encodedPattern(pixels, indices) {
   return pixels.map((pixel) => (pixel === null ? 0 : (indices.get(pixel) ?? 0)).toString()).join("");
 }
-async function loadPng(projectRoot, assetPath) {
+export async function loadPng(projectRoot, assetPath) {
   const root = await realpath(projectRoot);
   const requestedPath = path.resolve(root, assetPath);
   const requestedRoot = path.resolve(projectRoot);

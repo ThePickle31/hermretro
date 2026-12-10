@@ -274,6 +274,8 @@ unknown fields, event branches, source assets, and neighboring authored files:
   inspected pixel hashes when only palette assignments change.
 - `graphics_analyze` and `graphics_analyze_scene` inspect hardware and engine
   budgets; `graphics_preview_scene` produces a static authored-art projection.
+  `graphics_reduce` redraws a project PNG of any size as a new background PNG
+  within those limits, for import with `background.autoColor`.
 - `dialogue_analyze`, `dialogue_update`, and `dialogue_preview` operate on
   native dialogue, the selected project font, and static text-box previews.
 - `settings_update` patches only requested project settings and rejects an

@@ -144,7 +144,7 @@ async function topdownGridSize(root, access) {
   );
   return Number(field?.value) === 16 ? 16 : 8;
 }
-function importAnalysis(image, assetPath, kind, context) {
+export function importAnalysis(image, assetPath, kind, context) {
   const analysis = analyzeGraphicsImage(image, assetPath, {
     kind,
     colorMode: context.colorMode,

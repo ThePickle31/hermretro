@@ -47,6 +47,28 @@ export const graphicsSchemas = {
         .max(1_024),
     })
     .strict(),
+  graphicsReduce: z
+    .object({
+      sourcePath: boundedPath.describe("The picture: a PNG in the project, of any size."),
+      outputPath: boundedPath.describe("A new PNG in the project, outside assets/, project/ and build/."),
+      width: z.number().int().min(160).max(2040).optional().describe("Pixels, a multiple of 8; default 160."),
+      height: z.number().int().min(144).max(2040).optional().describe("Pixels, a multiple of 8; default 144."),
+      palettes: z
+        .number()
+        .int()
+        .min(1)
+        .max(8)
+        .optional()
+        .describe("Default 7, which leaves the scene's eighth palette to text; 8 only for a scene that shows none."),
+      maxTiles: z
+        .number()
+        .int()
+        .min(8)
+        .max(384)
+        .optional()
+        .describe("Different tiles kept; default the project's background budget (384 in color, 192 in mixed)."),
+    })
+    .strict(),
   sceneGraphicsAnalyze: z
     .object({
       sceneId: identifier,

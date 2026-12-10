@@ -2,11 +2,11 @@
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
  "distribution_directory_name": "engine",
- "file_count": 427,
+ "file_count": 429,
  "symlink_count": 0,
- "total_bytes": 32914948,
+ "total_bytes": 32956222,
  "suffix_counts": {
-  ".js": 245,
+  ".js": 247,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "b8e613ea8cf1647ebebb883ade10d0ec153c03a7251f7771dffbe88180436d42",
+ "aggregate_sha256": "5f47da0583a1bd646bc2791d284fefb2a34b96b23744091c6be7f7b1bd57b302",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,16 +113,16 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3321840,
+   "size": 3341210,
    "mode": "0o644",
-   "sha256": "7b6c92237138aa7ed32f79b2ec1199ad2da07e33204e435197db1954ad64344d"
+   "sha256": "571283cdea5ba1f042a20024612d3f7b4186c214056fe601d2d33c4569e82bfc"
   },
   {
    "path": "docs/agent-guide.md",
    "type": "file",
-   "size": 44725,
+   "size": 44866,
    "mode": "0o644",
-   "sha256": "893fcaea4861571dca08452a5c0227ea85b0050aca852212028508c3c80165d7"
+   "sha256": "d69ed02721622bccbf5a5f68f310746f8c0fc39bba225dfe43d3e2d38f2b63d8"
   },
   {
    "path": "docs/architecture.md",
@@ -1289,9 +1289,9 @@
   {
    "path": "src/assets/asset-imports.js",
    "type": "file",
-   "size": 19869,
+   "size": 19876,
    "mode": "0o644",
-   "sha256": "856b0e7a2cbf7f0c7118ca9dcde60846b7812a8d8383f0aef3b264d0183e2642"
+   "sha256": "def3e38fd107f77a7801a246d09b51b5c85375f2a9e105fc9fd6d54478d19367"
   },
   {
    "path": "src/assets/asset-replace.js",
@@ -1327,6 +1327,13 @@
    "size": 14993,
    "mode": "0o644",
    "sha256": "2919f26beca093e940336393700d6b00f3a059fd8c1403f7f7b44de677d6b6a6"
+  },
+  {
+   "path": "src/assets/picture-reduce.js",
+   "type": "file",
+   "size": 3873,
+   "mode": "0o644",
+   "sha256": "0e626fab22f5e3e8baa1fc4459ca684ebfef5691bd6430d0cc2dee81f88db851"
   },
   {
    "path": "src/assets/png.js",
@@ -2129,9 +2136,9 @@
   {
    "path": "src/graphics/graphics.js",
    "type": "file",
-   "size": 18868,
+   "size": 18875,
    "mode": "0o644",
-   "sha256": "0cb0b464100cb4fac66c41412dc455c87cafb324f22738331042c1cca7e074aa"
+   "sha256": "a8dbac83692cd4b177743803c3f02296b9713e059706b757e4521573ad6cd54b"
   },
   {
    "path": "src/graphics/native-sprite-metadata.js",
@@ -2153,6 +2160,13 @@
    "size": 6138,
    "mode": "0o644",
    "sha256": "5b970858d17717dd9ac200e9fe207654e548ea2a6974cbdd393c56b465eb622f"
+  },
+  {
+   "path": "src/graphics/reduce.js",
+   "type": "file",
+   "size": 15993,
+   "mode": "0o644",
+   "sha256": "362ff3f676e40c49138e5acab6bd3699003432785cd02d1e64895af03246cd1b"
   },
   {
    "path": "src/graphics/scene-graphics.js",
@@ -2549,9 +2563,9 @@
   {
    "path": "src/tool-domains/editing.js",
    "type": "file",
-   "size": 14738,
+   "size": 15704,
    "mode": "0o644",
-   "sha256": "2e526e1c42c72387b232a4769bbf0875474310fe2af8ebd483ba06387a0ed5c6"
+   "sha256": "035c86615e5e9a249edc6eef5165f20f42e49d06a8a6b4e9355d0caf19a0b35f"
   },
   {
    "path": "src/tool-domains/emulator-schemas.js",
@@ -2577,9 +2591,9 @@
   {
    "path": "src/tool-domains/graphics-schemas.js",
    "type": "file",
-   "size": 2541,
+   "size": 3458,
    "mode": "0o644",
-   "sha256": "85e7214a2d3c64492d511d4d48adacad7145e84a26f2b7870356fe5c78dac98b"
+   "sha256": "c1a7602b82d3df7feb2b4846cd6a983b7e29c4525533032401a0ef471299488e"
   },
   {
    "path": "src/tool-domains/playtest.js",

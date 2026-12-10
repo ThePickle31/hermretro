@@ -52,6 +52,7 @@ unknown fields, event branches, source assets, and neighboring authored files.
   inspected pixel hashes when only palette assignments change.
 - `chromatic_graphics_analyze` and `chromatic_graphics_analyze_scene` inspect hardware and engine
   budgets; `chromatic_graphics_preview_scene` produces a static authored-art projection.
+  `chromatic_graphics_reduce` redraws a finished picture as a background PNG within those limits.
   For an authored overview, `chromatic_graphics_preview_scene` also accepts ordered `sceneIds`
   (1–16 distinct scenes) and `columns` (1–8) instead of `sceneId`. It writes a new
   labeled STATIC / NOT GAMEPLAY sheet. Both forms are enlarged 2x unless integer

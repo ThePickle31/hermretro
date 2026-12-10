@@ -217,6 +217,12 @@ jobs:
       - name: python -m unittest tests.backend.hermes.test_image_api
         run: |
           "$HERMES_RUNTIME_PY" -m unittest tests.backend.hermes.test_image_api || { echo "FIX: a failed assertion: bring backend/hermes/api_images.py in line with how this Hermes lists, judges and writes image providers (hermes_cli/tools_config.py and tools_config_providers.py); an error before any assertion: a name it imports is gone (python tools/ci/hermes_api_check.py names it)"; exit 1; }
+      # The same way: a JPEG or a WebP picture is read with the Pillow Hermes installs (backend/hermes/picture_source.py).
+      # The first line keeps the test from passing by skipping.
+      - name: python -m unittest tests.backend.hermes.test_picture_source
+        run: |
+          "$HERMES_RUNTIME_PY" -I -c 'import PIL' || { echo "FIX: this Hermes's Python has no Pillow, so the test would not read a JPEG or a WebP: see what .github/actions/hermes built"; exit 1; }
+          "$HERMES_RUNTIME_PY" -m unittest tests.backend.hermes.test_picture_source || { echo "FIX: a failed assertion: bring backend/hermes/picture_source.py in line with how this Hermes's Pillow reads and writes pictures"; exit 1; }
 
   validate:
     name: Hermes validation
