@@ -336,8 +336,6 @@ def cmd_review(args) -> int:
 def cmd_bench(args) -> int:
     root = hermes.hermes_root()
     profile = root / "profiles" / hermes.STUDIO
-    if args.custom_games and args.verb != "run":
-        raise bench.BenchError("--custom-games is for bench run")
     if args.verb == "report":
         if args.games:
             raise bench.BenchError("bench report takes no games (--run FOLDER or --sessions ID ...)")
@@ -363,7 +361,7 @@ def cmd_bench(args) -> int:
     bench.current_gateway(root, hermes.STUDIO, TOP, lambda: reload_profiles(root, hermes.loading_profiles(root)))
     bench.no_other_copy_games(TOP)
     with bench.no_pictures(hermes.STUDIO):
-        folder = bench.run(prompts, hermes.STUDIO, profile, bench.RUNS, TOP, args.custom_games)
+        folder = bench.run(prompts, hermes.STUDIO, profile, bench.RUNS, TOP, bench.studio_kind(hermes.STUDIO))
     try:
         print(bench.table(bench.reports(profile, folder)))
     except (bench.BenchError, sqlite3.Error) as error:
@@ -433,7 +431,6 @@ def parser() -> argparse.ArgumentParser:
         "--against",
         help="compare: this earlier run (default: the newest finished one before it with exactly its games)",
     )
-    shared.add_argument("--custom-games", action="store_true", help="run: ask each chat for a C game (not enforced)")
     verbs = benchmark.add_subparsers(dest="verb", required=True)
     for verb in ("run", "report", "compare"):
         verbs.add_parser(verb, parents=[shared])

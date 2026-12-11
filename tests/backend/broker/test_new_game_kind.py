@@ -1,7 +1,8 @@
 """A New Game conversation makes the kind of game its pending record names, through the broker: the build RPC's start
 records ``gbdk`` while Custom games is on and ``gbstudio`` while it is off, a creator of the other kind is refused before
-any worker starts, and the right one makes a game of that kind. A game's own conversation selects, builds and edits its
-game of either kind whatever the switch says."""
+any worker starts, and the right one makes a game of that kind. Any other studio chat makes the kind its first turn
+kept, in the same way. A game's own conversation selects, builds and edits its game of either kind whatever the switch
+says."""
 
 import json
 import os
@@ -18,7 +19,7 @@ from backend.library import rpcs as library_rpcs
 from backend.library.project import game_kind
 from backend.system import paths
 from tests.backend.broker.bare import EngineStub, bare_broker
-from tests.support import isolated_home, make_c_game, make_library_game, make_project
+from tests.support import isolated_home, make_c_game, make_library_game, make_project, registered_hook
 
 PINNED = json.loads(paths.PINNED_TOOLS.read_text())["tools"]
 READ_ONLY = frozenset(t["name"] for t in PINNED if t.get("annotations", {}).get("readOnlyHint"))
@@ -109,7 +110,15 @@ class NewGameKind(BrokerCase):
         folder = paths.games_dir(create=True) / f"{chat}-{tool}-{arguments.get('template', 'blank')}"
         return self.call(chat, tool, {**arguments, "destinationPath": str(folder), "select": True})
 
-    def refused(self, chat, creator, made_in):
+    def plain(self, on: bool) -> str:
+        """A studio chat that did not start from New Game, after its first turn with Custom games ``on`` or off."""
+        self.chats += 1
+        chat = f"plain-{self.chats}"
+        self.settings["flag_custom_games"] = on
+        registered_hook("pre_llm_call", self.ctx)(session_id=chat, is_first_turn=True)
+        return chat
+
+    def refused(self, chat, creator, made_in, bound="pending"):
         calls = self.worker_calls()
         with self.assertRaises(Denied) as denied:
             self.create(chat, creator)
@@ -118,7 +127,7 @@ class NewGameKind(BrokerCase):
         self.assertIn(words, str(denied.exception))
         self.assertIn("Nothing was changed.", str(denied.exception))
         self.assertEqual(self.worker_calls(), calls, "no worker ran it")
-        self.assertEqual(self.binding(chat)[0], "pending")
+        self.assertEqual(self.binding(chat)[0], bound)
 
     def made(self, chat, creator, made_in):
         self.assertTrue(self.create(chat, creator)["ok"])
@@ -167,7 +176,29 @@ class NewGameKind(BrokerCase):
         self.refused("older", CREATORS["gbdk"][0], "gbstudio")
         self.made("older", CREATORS["gbstudio"][1], "gbstudio")
 
-    def test_a_chat_that_is_no_new_game_creates_either_kind_as_before(self):
+    def test_a_plain_chat_is_refused_a_creator_of_the_other_kind_than_its_first_turn_kept(self):
+        for made_in, on in SWITCH.items():
+            for creator in CREATORS[OTHER[made_in]]:
+                with self.subTest(made_in=made_in, creator=creator):
+                    self.refused(self.plain(on), creator, made_in, bound=None)
+
+    def test_a_plain_chat_makes_a_game_of_the_kind_its_first_turn_kept(self):
+        for made_in, on in SWITCH.items():
+            for creator in CREATORS[made_in]:
+                with self.subTest(made_in=made_in, creator=creator):
+                    self.made(self.plain(on), creator, made_in)
+
+    def test_the_switch_flipped_after_a_plain_chats_first_turn_changes_nothing_for_it(self):
+        for made_in, on in SWITCH.items():
+            with self.subTest(made_in=made_in):
+                chat = self.plain(on)
+                self.settings["flag_custom_games"] = not on
+                with mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": "" if on else "custom_games"}):
+                    registered_hook("pre_llm_call", self.ctx)(session_id=chat)
+                    self.refused(chat, CREATORS[OTHER[made_in]][0], made_in, bound=None)
+                    self.made(chat, CREATORS[made_in][0], made_in)
+
+    def test_a_chat_no_turn_kept_a_kind_for_creates_either_kind(self):
         for flags in ("", "custom_games"):
             with mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": flags}):
                 for made_in, creators in CREATORS.items():

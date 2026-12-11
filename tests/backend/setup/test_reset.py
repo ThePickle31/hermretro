@@ -201,7 +201,7 @@ class Reset(unittest.TestCase):
         answer = reset.clear("games", self.data, [])
         self.assertTrue(answer["ok"])
         self.assertEqual(list(self.games.iterdir()), [])
-        self.assertEqual(list((self.places.home / "library").iterdir()), [])
+        self.assertEqual([place.name for place in (self.places.home / "library").iterdir()], ["games.lock"])
         self.assertTrue(
             (self.data / "asset-versions").exists(),
             "kept image versions belong to Build history",
@@ -215,7 +215,7 @@ class Reset(unittest.TestCase):
         for name in ("updates.json", "updates.lock", "updates.batch.lock"):
             write(library / name, 2)
         self.assertTrue(reset.clear("games", self.data, [])["ok"])
-        self.assertEqual(list(library.iterdir()), [])
+        self.assertEqual([place.name for place in library.iterdir()], ["games.lock"])
 
     def test_games_are_refused_while_a_change_or_an_update_check_runs_and_none_starts_meanwhile(self):
         for name, held in (
@@ -241,7 +241,7 @@ class Reset(unittest.TestCase):
         write(library / "notes.txt", 2)
         with mock.patch.dict(os.environ, {"HERMRETRO_LIBRARY_DIR": str(library)}):
             reset.clear("games", self.data, [])
-        self.assertEqual(sorted(p.name for p in library.iterdir()), ["notes.txt"])
+        self.assertEqual(sorted(p.name for p in library.iterdir()), ["games.lock", "notes.txt"])
 
     def test_a_configured_folder_at_the_review_cache_path_keeps_its_files(self):
         shared = paths.install_review_dir()

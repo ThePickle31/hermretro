@@ -13,7 +13,8 @@ from backend.benchmark import batches
 from backend.broker.broker import Denied
 from backend.broker.selection import OTHER_KIND
 from backend.library.project import game_kind
-from tests.backend.broker.test_new_game_kind import CREATORS, EDITS, OTHER, REFUSAL, BrokerCase
+from tests.backend.broker.test_new_game_kind import CREATORS, EDITS, OTHER, REFUSAL, SWITCH, BrokerCase
+from tests.support import registered_hook
 
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
 
@@ -70,6 +71,15 @@ class RunKind(BrokerCase):
         for made_in, flags in (("gbstudio", "custom_games"), ("gbdk", "")):
             with self.subTest(made_in=made_in), mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": flags}):
                 chat = self.run_chat(made_in)
+                self.refused(chat, CREATORS[OTHER[made_in]][0], made_in)
+                self.made(chat, CREATORS[made_in][0], made_in)
+
+    def test_a_runs_turn_with_the_switch_the_other_way_is_told_nothing_and_holds_its_batchs_kind(self):
+        for made_in, on in SWITCH.items():
+            with self.subTest(made_in=made_in):
+                chat = self.run_chat(made_in)
+                self.settings["flag_custom_games"] = not on
+                self.assertIsNone(registered_hook("pre_llm_call", self.ctx)(session_id=chat, is_first_turn=True))
                 self.refused(chat, CREATORS[OTHER[made_in]][0], made_in)
                 self.made(chat, CREATORS[made_in][0], made_in)
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 import stat
 from pathlib import Path
 
+from .. import benchmark
 from ..hermes import host, workflow
 from ..hermes.declare import hook
 from . import bindings, file_guard, plan_stages
@@ -80,6 +81,40 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
             )
         }
     return None
+
+
+@hook("pre_llm_call", needs_ctx=True)
+def make_chat_context(ctx):
+    def chat_context(session_id=None, **_kwargs):
+        """A chat with no game and no New Game record makes a new game of the kind Custom games names the first time
+        it is asked, kept for it; told only of C, since the system prompt's rules are GB Studio's. A benchmark run's
+        chat and a subagent's are left alone."""
+        if not isinstance(session_id, str) or not session_id or host._is_child(session_id):
+            return None
+        try:
+            if benchmark.session_of([session_id]) is not None:
+                return None
+            made_in = host._registry().chat_kind(host._profile_identity(), session_id, lambda: bindings.kind(ctx))
+        except Exception:
+            return None
+        if made_in != "gbdk":
+            return None
+        return {
+            "context": "[hermretro] A new game made in this chat is written in C: create its project with "
+            f"{bindings.NEW_PROJECT[made_in]}. " + workflow.C_GAME_RULES
+        }
+
+    return chat_context
+
+
+@hook("post_compaction")
+def follow_rotation(session_id=None, old_session_id=None, **_kwargs):
+    """A compaction that moved the conversation into a new session: its game, New Game record or kept kind is found
+    under the new id too, before that session's first turn, whose hooks know only that id."""
+    try:
+        host._registry().note_alias(host._profile_identity(), str(old_session_id or ""), str(session_id or ""))
+    except Exception:
+        return None
 
 
 def _plan_guidance(pending: dict, made_in: str) -> str:

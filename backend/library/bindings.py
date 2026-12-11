@@ -9,6 +9,7 @@ from ..system import flags
 from . import ownership, plan_stages, project
 
 MAX_FORMER = 32
+CHAT_KINDS = "chatKinds"
 NO_SOURCE = "This game was installed without its source, so it has no chat."
 # How a New Game conversation creates its project, by the kind of game it makes.
 NEW_PROJECT = {
@@ -150,16 +151,44 @@ def build_start(
         if plan is True:
             plan_stages.begin(record, profile)
         data["pending"][stored] = record
-        # Keep the newest few: an abandoned New Game should not linger forever.
-        records = [
-            (key, project.timestamp(item.get("createdAt")))
-            for key, item in data["pending"].items()
-            if isinstance(item, dict)
-        ]
-        for key, _ in sorted(records, key=lambda item: item[1])[:-max_pending]:
-            del data["pending"][key]
+        _keep_newest(data["pending"], max_pending)  # an abandoned New Game should not linger forever
         registry._save(data)
         return record
+
+
+def _keep_newest(records: dict, most: int) -> None:
+    dated = [(key, project.timestamp(item.get("createdAt"))) for key, item in records.items() if isinstance(item, dict)]
+    for key, _ in sorted(dated, key=lambda item: item[1])[:-most]:
+        del records[key]
+
+
+def chat_kind(registry, profile: str | None, stored: str, kind, *, max_kept: int) -> str | None:
+    """What a chat with no game and no New Game record makes: the kind ``kind()`` names the first time it is asked,
+    kept for that chat in ``chatKinds``. None for a chat that has a game or a New Game record."""
+    with registry._locked():
+        data = registry.load()
+        if _binding_in(data, profile, {stored})[0] is not None:
+            return None
+        record = _kept_in(data, profile, {stored})
+        if record is None:
+            record = {"storedId": stored, "profile": profile, "createdAt": time.time(), "kind": kind(), "aliases": []}
+            kept = data.setdefault(CHAT_KINDS, {})
+            kept[stored] = record
+            _keep_newest(kept, max_kept)
+            registry._save(data)
+        return new_game_kind(record)
+
+
+def kept_kind(registry, profile: str | None, ids) -> str | None:
+    """The kind ``chat_kind`` kept for a chat, None when it kept none."""
+    record = _kept_in(registry.load(), profile, {value for value in ids if isinstance(value, str) and value})
+    return new_game_kind(record) if record else None
+
+
+def _kept_in(data: dict, profile: str | None, wanted: set) -> dict | None:
+    kept = data.get(CHAT_KINDS)
+    records = kept.values() if isinstance(kept, dict) else ()
+    return next((record for record in records if _session_matches(record, profile, wanted)), None)
 
 
 def build_cancel(registry, stored: str, profile: str | None) -> bool:
@@ -291,17 +320,59 @@ def claim_in(data: dict, identifier: str, profile: str | None, conversation_id, 
     return True
 
 
+def forget_chats(registry, kept: set[str] | None = None) -> None:
+    """Games let go of conversations that are gone (the factory reset deleted the studio's chats): a Build
+    session, a chat link, a New Game conversation not yet claimed and a chat's kept kind, unless named in ``kept``
+    (the session ids still there; None: none are). A first plan still owed stays owed."""
+    if not registry.path.exists():
+        return
+    kept = kept or set()
+    with registry._locked():
+        data = registry.load()
+        for entry in data["games"].values():
+            if not isinstance(entry, dict):
+                continue
+            session, chat = entry.get("session"), entry.get("chat")
+            if isinstance(session, dict) and not ({session.get("storedId"), *session_aliases(session)} & kept):
+                if session.get("plan") is True:
+                    entry.setdefault("initialPlan", True)
+                del entry["session"]
+            if isinstance(chat, dict) and not ({chat.get("sessionId"), chat.get("conversationId")} & kept):
+                del entry["chat"]
+            former = [item for item in former_sessions(entry) if {item.get("storedId"), *session_aliases(item)} & kept]
+            if former:
+                entry["formerSessions"] = former
+            else:
+                entry.pop("formerSessions", None)
+        data["pending"] = {stored: value for stored, value in (data.get("pending") or {}).items() if stored in kept}
+        if isinstance(data.get(CHAT_KINDS), dict):
+            data[CHAT_KINDS] = {stored: value for stored, value in data[CHAT_KINDS].items() if stored in kept}
+        registry._save(data)
+
+
 def note_alias(registry, profile: str | None, conversation_id: str, session_id: str) -> None:
+    """Every record the chat has (its game's binding or New Game record, and its kept kind, which a Games reset keeps)
+    finds it under both ids."""
     if not conversation_id or not session_id or conversation_id == session_id:
         return
     with registry._locked():
         data = registry.load()
         kind, _, found = _binding_in(data, profile, {conversation_id})
-        binding = found.get("session") if kind == "game" else found
-        if not isinstance(binding, dict) or session_id in session_aliases(binding):
-            return
-        binding["aliases"] = (session_aliases(binding) + [session_id])[-16:]
-        registry._save(data)
+        records = [
+            found.get("session") if kind == "game" else found,
+            _kept_in(data, profile, {conversation_id, session_id}),
+        ]
+        added = [_aliased(record, (conversation_id, session_id)) for record in records if isinstance(record, dict)]
+        if any(added):
+            registry._save(data)
+
+
+def _aliased(binding: dict, ids) -> bool:
+    known = {binding["storedId"], *session_aliases(binding)}
+    added = [value for value in ids if value not in known]
+    if added:
+        binding["aliases"] = (session_aliases(binding) + added)[-16:]
+    return bool(added)
 
 
 def bound_in(profile: str | None, ids):
