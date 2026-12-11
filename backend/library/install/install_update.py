@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import game_card, layout, project, release
-from . import install_build, install_git, install_previous, install_swap, install_updates
+from . import install_build, install_previous, install_swap, install_updates
 from .install_locks import id_lock, root_lock
 from .install_steps import CHOICES, InstallError, guard
 from . import install_steps as steps
@@ -102,9 +102,6 @@ def update(
     source = steps.settled(source if source is not None else record["source"], allow_local)
     if fetched is not None and (fetched.source, fetched.commit) != (source, commit):
         fetched = None
-    if base["edited"] and choice is None:
-        target = commit or guard(lambda: install_git.remote_commit(source))  # the tip the choice is bound to
-        return _ask(root, {"baseline": base, "source": source.record(), "commit": target})
     if kept is not None:
         return kept
     step("fetching")
@@ -120,6 +117,9 @@ def update(
             raise InstallError(
                 "ANOTHER_GAME", "The source now holds a different game; it was not installed over this one."
             )
+        _same_kind(_kind(record), steps.payload_kind(incoming.folder, card))
+        if base["edited"] and choice is None:
+            return _ask(root, {"baseline": base, "source": source.record(), "commit": head})
         if repair and head != base["commit"]:
             with _current(root, base) as current:
                 selected = _selection(root, registry, current)
@@ -143,7 +143,6 @@ def update(
         move = shutil.move if fetched is not None else os.rename
         report = steps.payload(incoming.folder, game, base["mode"], move=move)
         steps.finish(game, source, head, report, base["mode"], allow_build)
-        _same_kind(root, game)
         step("installing")
         with _current(root, base), steps.entered(install_swap.hold(root, workers)), game_card.folder_lock(root):
             asked = _compare(root, registry, base, target)
@@ -183,7 +182,7 @@ def go_back(
         kept = install_previous.previous(root)
         if kept is None:
             raise InstallError("NO_PREVIOUS", "There is no previous version of this game to go back to.")
-        _same_kind(root, Path(kept["folder"]))
+        _same_kind(_kind(release.installed(root)), _kind(release.installed(Path(kept["folder"]))))
         if expect is not None:
             _bound(expect, base, choice)
             if expect.get("previous") != kept["commit"]:
@@ -212,10 +211,13 @@ def go_back(
         return {**steps.done(root, record["mode"], record.get("commit"), changed=True), **swapped}
 
 
-def _same_kind(root: Path, incoming: Path) -> None:
-    """Each version's kind as it was installed, whatever the user changed since: an install recorded before kinds were
-    recorded is a GB Studio game's."""
-    have, coming = ((release.installed(folder) or {}).get("kind", "gbstudio") for folder in (root, incoming))
+def _kind(record: dict | None) -> str:
+    """An installed version's kind as it was installed, whatever the user changed since: an install recorded before
+    kinds were recorded is a GB Studio game's."""
+    return (record or {}).get("kind", "gbstudio")
+
+
+def _same_kind(have: str, coming: str) -> None:
     if have != coming:
         raise InstallError(
             "KIND_DIFFERS",

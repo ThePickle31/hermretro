@@ -60,6 +60,13 @@ def take_payload(
     return mode, []
 
 
+def payload_kind(checkout: Path, card: dict) -> tuple[str | None, list[dict]]:
+    """``(kind, problems)`` of a fetched payload whose card was read: ``game_kind`` (its project file by the one rule,
+    else what its card says, else ``gbstudio``) once the card and the project file agree."""
+    problem = _kind_problem(card, [path.name for path in project_files(checkout)])
+    return (None, [problem]) if problem is not None else (game_kind(checkout) or "gbstudio", [])
+
+
 def _kind_problem(card: dict, projects: list[str]) -> dict | None:
     """What the card says against the payload's project file: a ``gbdk.json`` is a game written in C, whose card says
     ``kind`` ``gbdk`` and a format of at least ``C_FORMAT``; a ``.gbsproj`` is a GB Studio game, whose card does not
