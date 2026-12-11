@@ -200,6 +200,13 @@ export const emulatorSchemas = {
         .describe(
           "memory/vram only: optional for VRAM (0–1) or WRAM (0–7). A banked WRAM range must fit within 4 KiB.",
         ),
+      symbol: z
+        .string()
+        .regex(/^[A-Za-z_][A-Za-z0-9_]{0,99}$/)
+        .optional()
+        .describe(
+          "memory only, a game written in C: the C variable of this name, in place of region, offset and bank, while the emulator runs the selected game's last build. length is 1 to 256 bytes, and 1 or 2 also gives value (unsigned, little-endian). Work RAM, high RAM or cartridge RAM only, not a banked symbol.",
+        ),
     })
     .strict(),
 };

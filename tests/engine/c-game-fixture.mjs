@@ -1,4 +1,5 @@
-// A C game in a temporary folder, and a toolchain whose lcc is the stand-in (lcc-stand-in.mjs): no GBDK is needed.
+// A C game in a temporary folder, and a toolchain whose lcc and png2asset are stand-ins (lcc-stand-in.mjs,
+// png2asset-stand-in.mjs): no GBDK is needed.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fsPromises, { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -7,10 +8,16 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { PNG } from "pngjs";
+
 import { buildCGame } from "../../engine/src/build/c-build.js";
+import { createGbStudioServer } from "../../engine/src/entry.js";
 import { discoverProject } from "../../engine/src/project/project.js";
 
 const STAND_IN = fileURLToPath(new URL("./lcc-stand-in.mjs", import.meta.url));
+const CONVERTER_STAND_IN = fileURLToPath(new URL("./png2asset-stand-in.mjs", import.meta.url));
 export const DESCRIPTOR = { name: "Test Game", author: "", colorMode: "gbc-only", saveKiB: 0 };
 export const MAIN = "void main(void) {}\n";
 
@@ -23,22 +30,29 @@ async function temporaryFolder(t, prefix) {
   return folder;
 }
 
-/** A toolchain at `<parent>/<folder>` whose `.local/gbdk/bin/lcc` runs the stand-in; `calls()` reads what it was run with. */
-export async function standInToolchain(t, folder = "toolchain") {
-  const toolchainRoot = path.join(await temporaryFolder(t, "hermretro-lcc-"), folder);
-  const bin = path.join(toolchainRoot, ".local", "gbdk", "bin");
-  await mkdir(bin, { recursive: true });
-  const record = path.join(toolchainRoot, "calls.jsonl");
+/** `bin/<name>` running `script`, which records each call in the toolchain's `<record>`; the reader of those calls. */
+async function standIn(toolchainRoot, bin, name, script, recordName) {
+  const record = path.join(toolchainRoot, recordName);
   await writeFile(record, "");
-  const lcc = path.join(bin, "lcc");
-  await writeFile(lcc, `#!/bin/sh\nexec ${shellWord(process.execPath)} ${shellWord(STAND_IN)} ${shellWord(record)} "$@"\n`);
-  await chmod(lcc, 0o700);
-  const calls = async () =>
+  const file = path.join(bin, name);
+  await writeFile(file, `#!/bin/sh\nexec ${shellWord(process.execPath)} ${shellWord(script)} ${shellWord(record)} "$@"\n`);
+  await chmod(file, 0o700);
+  return async () =>
     (await readFile(record, "utf8"))
       .split("\n")
       .filter(Boolean)
       .map((line) => JSON.parse(line));
-  return { toolchainRoot, lcc, calls };
+}
+
+/** A toolchain at `<parent>/<folder>` whose `.local/gbdk/bin/lcc` and `png2asset` run the stand-ins; `calls()` and
+ * `conversions()` read what each was run with. */
+export async function standInToolchain(t, folder = "toolchain") {
+  const toolchainRoot = path.join(await temporaryFolder(t, "hermretro-lcc-"), folder);
+  const bin = path.join(toolchainRoot, ".local", "gbdk", "bin");
+  await mkdir(bin, { recursive: true });
+  const calls = await standIn(toolchainRoot, bin, "lcc", STAND_IN, "calls.jsonl");
+  const conversions = await standIn(toolchainRoot, bin, "png2asset", CONVERTER_STAND_IN, "conversions.jsonl");
+  return { toolchainRoot, lcc: path.join(bin, "lcc"), calls, conversions };
 }
 
 /** A C game holding `files` (path to text; gbdk.json and src/main.c unless given), selected as it was made, with a
@@ -78,6 +92,36 @@ export async function builtFiles(root, rom = "build/game.gbc") {
 export async function assertNoStaging(root) {
   const left = (await readdir(path.join(root, "build")).catch(() => [])).filter((name) => name.startsWith(".c-build-"));
   assert.deepEqual(left, [], "the staging folder is removed");
+}
+
+/** An engine server with `projectPath` selected and `toolchainRoot` as its toolchain; `call(name, input)` calls a tool
+ * and gives its result. */
+export async function engineServer(t, projectPath, toolchainRoot) {
+  const previous = process.env.GB_STUDIO_TOOLCHAIN_ROOT;
+  process.env.GB_STUDIO_TOOLCHAIN_ROOT = toolchainRoot;
+  t.after(() => {
+    if (previous === undefined) delete process.env.GB_STUDIO_TOOLCHAIN_ROOT;
+    else process.env.GB_STUDIO_TOOLCHAIN_ROOT = previous;
+  });
+  const { server, close } = createGbStudioServer({ projectRoot: projectPath });
+  const [serverSide, clientSide] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverSide);
+  const client = new Client({ name: "hermretro-engine-test", version: "1" });
+  await client.connect(clientSide);
+  t.after(async () => {
+    await client.close();
+    await close();
+  });
+  return (name, input = {}) => client.callTool({ name, arguments: input });
+}
+
+/** A PNG `width` by `height` whose pixel at (x, y) is `color(x, y)`, an [r, g, b, a]. */
+export function pngOf(width, height, color) {
+  const png = new PNG({ width, height });
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) png.data.set(color(x, y), (y * width + x) * 4);
+  }
+  return PNG.sync.write(png);
 }
 
 /** Replaces `node:fs/promises`'s `name`, in every module that imports it, with `make(original)` until the test ends. */

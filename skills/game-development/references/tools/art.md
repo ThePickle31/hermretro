@@ -3,7 +3,7 @@
 These tools check PNGs against the hardware, register them as native backgrounds and sprites, set sprite metadata,
 manage the project's colour palettes and which scene slots and tiles use them, and write static previews of the
 authored art. Only `chromatic_graphics_reduce` draws pixels, and only to fit a finished picture to the hardware:
-the PNG is drawn first, then brought in. Backgrounds and sprites use
+the PNG is drawn first, then brought in (into a game written in C, made C with `chromatic_graphics_to_c`). Backgrounds and sprites use
 different source colours ([native source images](../../../pixel-art/references/hardware-and-imports.md#native-source-images)).
 
 ## `chromatic_graphics_analyze`
@@ -15,8 +15,11 @@ Checks a project PNG as GB Studio would compile it: size, distinct and flipped 8
   asset when a scene's tiles overflow. Fix every violation in the source and analyze again. `kind` defaults to
   `background` and `colorMode` to `mixed`: pass the project's mode. `allowFlipDeduplication` only when the project
   enables it.
+- **In a game written in C:** the limits are the hardware's: 256 tiles (what one tile map names; a sprite sheet
+  counted in 8 × 8 tiles), flips allowed, raw 15-bit colours. Leave out `colorMode`.
 - **Refusals:** "must stay within the project root" or "must be PNG files": analyze only a PNG inside the project
   (copy a drawing into it first). `PROJECT_SELECTION_REQUIRED`: create or select the project first.
+  `INVALID_INPUT`: `colorMode` on a game written in C.
 - **Example:** `chromatic_graphics_analyze {"assetPath": "art/backgrounds/town.png", "kind": "background", "colorMode": "color"}`
 - **More:** [diagnosis order](../../../pixel-art/references/hardware-and-imports.md#diagnosis-order),
   [engine budgets](../../../pixel-art/references/hardware-and-imports.md#native-engine-budgets).
@@ -36,6 +39,8 @@ within the tile budget. Returns the result's graphics analysis. The same picture
   Flat areas of colour come out cleaner than smooth gradients. Look at the output before importing it, and reduce
   again after changing the picture rather than editing the output. A PNG from outside the game above 20 MB is too
   large to publish as the kept copy: give that call an `outputPath` under `scratch/`.
+- **In a game written in C:** raw 15-bit colours (no colour correction), 8 palettes by default, at most 256 tiles,
+  and the output outside `src/` and `build/` (such as `assets/title.png`); then `chromatic_graphics_to_c` makes its C.
 - **Refusals:** `ASSET_ALREADY_EXISTS`: nothing is written over, the output or the `.source.png` beside it; choose
   another `outputPath`. `INVALID_REDUCE_PATH`: `outputPath` is a `.png` in the game outside `assets/`, `project/`
   and `build/`. `INVALID_REDUCE_SIZE`: multiples of 8, at most 512 × 256 pixels in all, and `maxTiles` within the
@@ -44,6 +49,26 @@ within the tile budget. Returns the result's graphics analysis. The same picture
   `PICTURE_NOT_FOUND`: pass a PNG, JPEG or WebP file of at most 24 MB, 4096 pixels a side and 4194304 pixels.
 - **Example:** `chromatic_graphics_reduce {"sourcePath": "scratch/title-painting.png", "outputPath": "art/backgrounds/title.png"}`
 - **More:** [native source images](../../../pixel-art/references/hardware-and-imports.md#native-source-images).
+
+## `chromatic_graphics_to_c`
+
+Makes a PNG in a game written in C into C source with GBDK's `png2asset`: `<name>.c` and `<name>.h` under `src/`,
+named after the file. A background becomes tiles, a tile map, its colour attributes and palettes; a sprite sheet
+becomes tiles, metasprites (one a frame) and palettes. Returns the files, `tiles`, `palettes`, the map's size or the
+frames, the `symbols`, the `include` line and `use`, the GBDK calls that load it.
+
+- **Use it:** after drawing a picture (or fitting one with `chromatic_graphics_reduce`) and before writing the code
+  that shows it; then `chromatic_rom_build`. Convert again after changing the picture: it replaces its own earlier
+  output of that name. `frameWidth`, `frameHeight` and `spriteMode` are for a sprite sheet (frames in reading order;
+  default one frame of the whole sheet, `8x8` sprites). `banked: true` puts the data in a switchable bank for a game
+  with many pictures: call `SWITCH_ROM(BANK(<name>))` before loading it.
+- **Refusals:** `PICTURE_DOES_NOT_FIT`: tiles in more than four colours (a sprite's three and transparency), more than
+  eight palettes, transparency in a background or more than 256 tiles; it names the tiles and what to do.
+  `OUTPUT_EXISTS`: the `.c` or `.h` is a file this tool did not make; choose another `outputPath`. `INVALID_OUTPUT`:
+  `outputPath` is a `.c` under `src/` named in letters, digits and `_`. `NOT_C_GAME`: a GB Studio project brings
+  pictures in with `chromatic_asset_import`. `CONVERTER_FAILED`: nothing was written; `chromatic_graphics_analyze`
+  the picture.
+- **Example:** `chromatic_graphics_to_c {"sourcePath": "assets/hero.png", "outputPath": "src/art/hero.c", "kind": "sprite", "frameWidth": 16, "frameHeight": 16}`
 
 ## `chromatic_asset_import`
 

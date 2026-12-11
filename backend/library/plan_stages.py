@@ -14,6 +14,7 @@ _AUTHORING = (
     "asset_delete",
     "sprite_edit",
     "graphics_reduce",
+    "graphics_to_c",
     "palette_create",
     "palette_update",
     "palette_assign",

@@ -116,7 +116,8 @@ A folder's project file is its `.gbsproj` if it has one, else its top-level
 project index (`withSelectedProjectAccess`, which every GB Studio tool reaches)
 refuses a C project with `C_GAME` before building anything; `withSelectedProject`
 hands a tool the selected project alone, under the same transition guard, and
-the C build runs on it in the project's write queue.
+the C build runs on it in the project's write queue, as do `graphics_reduce` and
+`graphics_to_c` on a C game (under the project write lock) and `graphics_analyze`.
 
 A C build compiles a copy of the game's project file, `src/` and `assets/`, and
 its digest is of that copy. What the compiler read is checked before anything is
@@ -346,7 +347,10 @@ low-level regression coverage is development-only. See
 
 `emulator_inspect` exposes bounded, read-only target-side observations: at most
 40 actual OAM entries or at most 256 bytes from an allowlisted VRAM, WRAM, OAM,
-or HRAM region with validated bank selection. It cannot read cartridge ROM,
+or HRAM region with validated bank selection, or, in a game written in C, from a
+variable named by `symbol` in work RAM, high RAM or cartridge RAM, resolved from
+the selected game's `game.noi` only while the running ROM's SHA-256 is the one
+its `build.json` names. It cannot read cartridge ROM,
 boot ROM, host memory/files, arbitrary I/O, or write emulated memory. High-level
 game-state views are not inferred in ROM-only mode; authored global variable
 names do not imply verified runtime memory addresses. The separate
