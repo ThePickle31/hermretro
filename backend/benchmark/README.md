@@ -244,9 +244,11 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
   spaces and no quotes cannot be told from the words after it and is cut at the first space. So the file can be handed on. The batch's own records keep
   the prompt as typed.
 - `benchmark_keep` copies a settled run's game of either kind into the user's games (`library.keep_project`: a copy
-  of plain files only, held to an installed game's limits, with the card's `kind` and `format` its project file says; the build record goes along with its paths moved, so the copy plays at
-  once). The run keeps its own files and remembers the copy's library id in `kept.json`. The copy is named by its
-  run in the library (`origin`: this store's place, never which reset it is since (`store.place_id`), the batch, the run;
+  of plain files only, without the agent's playtest recordings (`artifacts/`), held to an installed game's limits,
+  with the card's `kind` and `format` its project file says; the build record goes along with its paths moved, so the
+  copy plays at once). The run keeps its own files and remembers the copy's library id in `kept.json`. The copy is
+  named by its run in the library (`origin`: this store's place, never which reset it is since (`store.place_id`),
+  the batch, the run;
   `library.kept_from`): `kept` is true while the
   library's game of the noted id says it was kept from this run (the library's id is the folder's, which another
   game, another run's copy too, can take once the copy is deleted), and a kept game is not kept twice
