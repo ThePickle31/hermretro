@@ -124,10 +124,14 @@ published (`build/c-dependencies.js`): the preprocessor's dependency list
 (`-Wf-MD`, every file an `#include` reached, however its path was spelled), and
 every `.incbin` and `.include` in the assembly lcc assembled (the authored `.s`
 files, the `.asm` it generated, where `INCBIN` and inline `__asm` land, and the
-files of the copy they include), whose operand must be a path in quotes that
-stays in the copy or GBDK. A build that read anything else fails with
-`C_SOURCE_OUTSIDE_GAME` and replaces nothing. The compiler is still not confined
-by the operating system: it runs as the user and can open any file the user can.
+files of the copy they include), whose operand must be a path in quotes. Each is
+resolved as the assembler resolves it (from its working directory, the copy's
+root, then the assembled file's folder and its `-I` folder), and the file it
+would open must be in the copy or GBDK; a directive is a statement's own, after
+its labels, never text in a string or a comment. A build that read anything
+else fails with `C_SOURCE_OUTSIDE_GAME` and replaces nothing. The compiler is
+still not confined by the operating system: it runs as the user and can open any
+file the user can.
 An assembler macro that builds a directive's name out of pieces is not seen by
 the check, which reads directives as written; the check is honest provenance for
 a game written in good faith, and build consent remains what stands between an
