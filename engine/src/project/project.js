@@ -1,4 +1,4 @@
-import { readdir, realpath, stat } from "node:fs/promises";
+import { realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { PROJECT_REVISION_ALGORITHM } from "./project-access.js";
 import { GameStudioProjectError } from "./project-error.js";
@@ -6,23 +6,21 @@ import { completeInventory, legacyResources, materializeResource, scriptSymbolRe
 import { asString, isObject } from "../shared/values.js";
 import { toRelative, isSystemError, exists, readJson, walkFiles } from "./project-io.js";
 import { collectAssets } from "./project-assets.js";
-async function descriptorsIn(directory) {
-  let entries;
-  try {
-    entries = await readdir(directory, { withFileTypes: true });
-  } catch (error) {
-    if (isSystemError(error, "ENOENT") || isSystemError(error, "ENOTDIR")) return [];
-    throw error;
-  }
-  return entries
-    .filter((entry) => (entry.isFile() || entry.isSymbolicLink()) && entry.name.toLowerCase().endsWith(".gbsproj"))
-    .map((entry) => path.join(directory, entry.name))
-    .sort((left, right) => left.localeCompare(right));
-}
+import { descriptorsIn, isCDescriptor, isDescriptor } from "./project-descriptor.js";
 export async function discoverProject(startPath = process.cwd()) {
   const requested = path.resolve(startPath);
   let descriptorPath;
-  if (requested.toLowerCase().endsWith(".gbsproj")) {
+  if (isDescriptor(requested)) {
+    if (
+      isCDescriptor(requested) &&
+      (await descriptorsIn(path.dirname(requested))).some((file) => !isCDescriptor(file))
+    ) {
+      throw new GameStudioProjectError(
+        "INVALID_INPUT",
+        `This folder is a GB Studio project: its .gbsproj is its project file, not ${path.basename(requested)}`,
+        requested,
+      );
+    }
     descriptorPath = requested;
   } else {
     let directory = requested;
@@ -43,7 +41,7 @@ export async function discoverProject(startPath = process.cwd()) {
       if (matches.length > 1) {
         throw new GameStudioProjectError(
           "AMBIGUOUS_PROJECT",
-          `More than one .gbsproj file exists in ${directory}; provide an explicit project file`,
+          `More than one project file exists in ${directory}; provide an explicit project file`,
           directory,
         );
       }
@@ -59,7 +57,7 @@ export async function discoverProject(startPath = process.cwd()) {
   if (!descriptorPath) {
     throw new GameStudioProjectError(
       "PROJECT_NOT_FOUND",
-      `No .gbsproj project was found at or above ${requested}`,
+      `No project (.gbsproj or gbdk.json) was found at or above ${requested}`,
       requested,
     );
   }
@@ -78,7 +76,7 @@ export async function discoverProject(startPath = process.cwd()) {
   }
   const descriptor = await readJson(projectRoot, path.join(projectRoot, path.basename(descriptorPath)));
   const projectPath = path.join(projectRoot, path.basename(descriptorPath));
-  const format = Array.isArray(descriptor.scenes) ? "legacy" : "distributed";
+  const format = isCDescriptor(projectPath) ? "c" : Array.isArray(descriptor.scenes) ? "legacy" : "distributed";
   return {
     projectPath,
     projectRoot,
