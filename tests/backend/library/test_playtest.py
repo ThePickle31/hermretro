@@ -137,6 +137,24 @@ class Binding(PlaytestCase):
         binding, _ = self.bind(expect={"scene": "Cellar", "frames": "match"})
         self.assertEqual(binding["expect"]["frames"], "match")
 
+    def test_a_c_games_check_binds_its_frames_alone(self):
+        (self.root / "gbdk.json").write_text("{}")
+        self.recording()
+        for expect in (
+            {"variables": {"steps": 30}},
+            {"scene": "Cellar", "frames": "match"},
+            {"variables": {}, "hp": 3},
+        ):
+            items = [{"check": "T1"}, {"check": "T2", "expect": expect}]
+            bindings, problems = playtest.bind_many(self.root, FakeEngine(), "artifacts/playtests/session-1", items)
+            self.assertEqual(bindings, [])
+            self.assertEqual(problems, [f"T2: {playtest.C_EXPECT}"])
+        self.assertIn('expect {"frames":"match"}', playtest.C_EXPECT)
+        self.assertIn('chromatic_emulator_inspect {"view":"memory","symbol"', playtest.C_EXPECT)
+        self.assertEqual(playtest.read(self.root)["bindings"], {})
+        binding, problems = self.bind("T2", expect={"frames": "match"})
+        self.assertEqual((problems, binding["expect"]), ([], {"frames": "match"}))
+
 
 class Results(PlaytestCase):
     def run_t1(self):
