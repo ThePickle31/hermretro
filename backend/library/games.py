@@ -277,6 +277,19 @@ class Registry:
                 }
             self._save(data)
 
+    def forget_games(self) -> None:
+        """Every game and its records go (the factory reset deleted Games), and the file with them, unless it keeps a
+        kind for a studio chat, which outlives the games (``bindings.CHAT_KINDS``)."""
+        try:
+            kept = bool(self.load().get(bindings.CHAT_KINDS))
+        except RegistryError:
+            kept = False
+        if not kept:
+            self.path.unlink(missing_ok=True)
+            return
+        with self._locked():
+            self._save({"version": VERSION, "games": {}, bindings.CHAT_KINDS: self.load().get(bindings.CHAT_KINDS)})
+
     def remove(self, identifier: str) -> dict | None:
         """Its presentations and thumbnail go too. Returns the entry it had, or None when there was none. Safe to
         repeat."""

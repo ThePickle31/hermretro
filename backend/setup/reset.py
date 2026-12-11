@@ -27,9 +27,10 @@ PARTS = ("games", "benchmark", "history", "chats", "settings", "toolchain", "log
 CAPTURES = "captures"
 # The broker's own logs in its run folder (its socket, token and lock stay).
 LOGS = ("broker.stderr.log", "broker.stderr.log.1", "trace.jsonl", "trace.jsonl.1")
-# What the library folder holds of the games (a folder the user configured may hold more): the registry, the
-# thumbnails and the update cache. Its captures/ (the demo cartridge's) belong to Logs & captures.
-LIBRARY = ("games.json", "games.lock", "thumbs", *UPDATE_FILES)
+# What the library folder holds of the games (a folder the user configured may hold more): the thumbnails and the
+# update cache, and the registry, which keeps the kinds of the studio's chats (`_forget_games`). Its captures/ (the demo
+# cartridge's) belong to Logs & captures.
+LIBRARY = ("games.lock", "thumbs", *UPDATE_FILES)
 # Where Hermes keeps the plugin's settings: `settings`, and `config` (the older place it still reads a setting from).
 SETTINGS_KEYS = ("settings", "config")
 
@@ -155,6 +156,15 @@ def _forget_chats(kept: set[str] | None = None) -> None:
     there. Only in the library's own file, never one a link stands in for."""
     if _in_library("games.json") and not (paths.library_dir() / "games.json").is_symlink():
         Registry(paths.library_dir()).forget_chats(kept)
+
+
+def _forget_games() -> None:
+    """The library's own registry lets go of the games; one a link stands in for goes, never followed."""
+    for registry in _in_library("games.json"):
+        if registry.is_symlink():
+            _remove(registry)
+        else:
+            Registry(paths.library_dir()).forget_games()
 
 
 def _session_ids() -> set[str]:
@@ -350,6 +360,7 @@ def clear(part: str, data: Path, homes: list[Path]) -> dict:
                     result = _clear_stages(part, data)
                 if not result["ok"]:
                     return result
+                _forget_games()
                 reviewed_bytes, left = clear_install_reviews()
                 removed = result["removed_bytes"] + reviewed_bytes
                 return (

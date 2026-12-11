@@ -3,6 +3,7 @@ turn is read, kept for that chat: with the switch on its turns name the C templa
 they add nothing to the system prompt's GB Studio rules, and the switch turned over afterwards changes neither."""
 
 import os
+import sqlite3
 import unittest
 from unittest import mock
 
@@ -10,6 +11,7 @@ from backend.hermes import host, workflow
 from backend.library import games
 from backend.library import hooks as library_hooks
 from backend.library import rpcs as library_rpcs
+from backend.setup import reset, studio_profile
 from tests.support import isolated_home, make_library_game, registered_hook
 
 IN_C = (
@@ -108,6 +110,36 @@ class ChatKind(unittest.TestCase):
         self.assertEqual(sorted(self.kept()), sorted(f"chat-{n}" for n in range(2, games.MAX_CHAT_KINDS + 2)))
         host._registry().forget_chats({"chat-5"})
         self.assertEqual(list(self.kept()), ["chat-5"])
+
+    def test_deleting_games_keeps_the_kind_of_each_chat_the_user_keeps(self):
+        make_library_game(self.home, "Bee Run", chat="game-chat")
+        self.turn("plain", on=True)
+        self.assertTrue(reset.clear("games", self.home.data, [])["ok"])
+        self.assertEqual(host._registry().load()["games"], {})
+        self.assertEqual(list(self.kept()), ["plain"])
+        self.assertEqual(self.turn("plain", on=False), IN_C)
+
+    def test_deleting_chats_drops_the_kinds_of_the_chats_that_went(self):
+        studio = self.home.base / "studio"
+        studio.mkdir()
+        with sqlite3.connect(studio / "state.db") as db:
+            db.execute("CREATE TABLE sessions (id TEXT, parent_session_id TEXT, model_config TEXT)")
+            db.executemany("INSERT INTO sessions VALUES (?, NULL, '{}')", [("gone",), ("refused",)])
+        for chat in ("gone", "refused"):
+            self.turn(chat, on=True)
+
+        def delete(home, *arguments):
+            if arguments[2] == "gone":
+                with sqlite3.connect(home / "state.db") as db:
+                    db.execute("DELETE FROM sessions WHERE id = 'gone'")
+
+        self.enterContext(mock.patch.object(studio_profile, "studio_dir", lambda: studio))
+        self.enterContext(mock.patch.object(studio_profile, "studio_is_ours", lambda: True))
+        self.enterContext(mock.patch.object(studio_profile, "run_hermes", delete))
+        self.assertEqual(reset.clear("chats", self.home.data, [])["code"], "CHATS_LEFT")
+        self.assertEqual(list(self.kept()), ["refused"])
+        self.assertTrue(reset.clear("links", self.home.data, [])["ok"], "the studio profile went, with every chat")
+        self.assertEqual(self.kept(), {})
 
 
 if __name__ == "__main__":
