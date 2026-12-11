@@ -9,7 +9,7 @@ import { readOutsideGame } from "./c-dependencies.js";
 /** What every command of one C build may print in all, both streams together: one command's limit for one stream. */
 export const C_OUTPUT_BUDGET_BYTES = 8 * 1024 * 1024;
 
-function compilerEnvironment(temporary) {
+export function compilerEnvironment(temporary) {
   const environment = sanitizeSubprocessEnvironment(process.env, process.platform, temporary, {
     preserveCertificateAuthority: true,
   });
