@@ -446,7 +446,42 @@ file that a `.s` file includes, it looks from the copy's root and in GBDK only,
 so a directive there names another of the game's files by its path from the
 game's folder, such as `src/audio/notes.inc`. The compilers' output
 is kept up to 8 MiB for the whole build: past that the build stops and the
-result says `outputTruncated`. The ROM is checked as a cartridge (logo, both
+result says `outputTruncated`. The linker's map is read within an 8 MiB limit
+of its own, apart from that budget, and checked for what each part of memory
+holds. The check covers the areas the linker places: an area of the fixed bank
+reaching past `0x4000` (GBDK 4.5.0 places an overfull fixed bank in bank 1's
+place with at most a warning, and the ROM works only until a bank is switched),
+a switchable bank holding more than 16384 bytes, or variables reaching past
+`0xDFEE` fails the build with `ROM_BANK_OVERFLOW` (its `bank`) or
+`WORK_RAM_OVERFLOW`, saying by how many bytes. A variable given its address
+(`__at`) is not placed by the linker, and the map gives its address but not its
+size: one at `0xDFEE` to `0xDFFF` fails the build with `WORK_RAM_OVERFLOW`
+naming it (its `symbol`) and its address, and one below must end by `0xDFEE`,
+which the build cannot check. A map that cannot be read, or that lists no area
+of the fixed bank (every real build's does), fails the build with
+`BUILD_FAILED`. The stack starts at `0xE000`
+(GBDK's `.STACK`) and grows down; GBDK's start-up and its vblank interrupt,
+taken during `vsync()`, write it down to `0xDFEE` in the smallest game
+(measured), so a game's own calls need more room than that. A link that fails
+says why:
+`BANKED_FILE_TOO_LARGE` (the banked file one 16 KiB bank cannot hold, a picture
+`graphics_to_c` made among them: a background's tables take 2 bytes a map tile
+and 16 a distinct tile), `ROM_OUT_OF_BANKS` (the banked files need more than the
+255 switchable banks GBDK's bank packer fills for this cartridge),
+`UNDEFINED_SYMBOL` or `SYMBOL_DEFINED_TWICE` (its `symbol`, as the linker spells
+it: a C name with `_` before it, so `asm_answer` in C is `_asm_answer`, an
+assembly label as written; its advice gives the name to define in a `.c` file
+and the label, `_asm_answer::`, in a `.s` file; the linker's line does not say
+whether the second definition is another of the game's files or GBDK's own, so
+the diagnostic says both); only a failure none of these explains is
+`BUILD_FAILED`, with the advice to run `toolchain_doctor`. A compiler warning
+in any file the build copied from the game (a source, a header, an included
+`.def`, by its path from the game's folder as the folder spells it, also when
+an `#include` names it in other letter case on a disk that ignores case) is a
+`COMPILER_WARNING` with its file and line and never fails the build; one in
+GBDK's own headers is left out;
+at most 16 diagnostics are listed, errors first.
+The ROM is checked as a cartridge (logo, both
 checksums, its size, the cartridge type, RAM size and color flag asked for)
 before anything is replaced; then `build/game.gbc.debug/` (`game.map`,
 `game.noi`, `game.sym`, and `build.json` with the ROM's SHA-256) is replaced,
@@ -455,8 +490,8 @@ game. A failed or cancelled build, or one whose ROM cannot be put in place,
 replaces nothing. Its `colorMode` comes from `gbdk.json` and its symbols are
 always kept, so `colorMode` and `captureDebugArtifacts` are refused; `timeoutMs`
 covers the whole build, the cartridge check included. What stopped a build (the
-time limit, a cancel, the output limit, a file read from outside the game, the
-cartridge check) is its first diagnostic, ahead of any compile error, and its
+time limit, a cancel, the output limit, a file read from outside the game, an
+overfilled bank or work RAM, the cartridge check) is its first diagnostic, ahead of any compile error, and its
 build log says it too; `exitCode` is the first failed command's, none for a
 stopped one, and 0 only when no command failed or stopped. The
 result's `_meta` holds `hermretro/build-sources`, the digest of the files it
@@ -760,7 +795,20 @@ when it has more than one bank (32 or 128 KiB: the window shows whichever bank
 the game has selected, and the symbol does not say which bank holds the
 variable), and when the whole window reads `0xFF`, as RAM the game has disabled
 does: PyBoy keeps the mapper's enable flag to itself, so the tool cannot tell
-that RAM from enabled RAM holding only `0xFF`.
+that RAM from enabled RAM holding only `0xFF`. A frame step ends where the
+emulator's frame ends, at the end of the vertical blank, and knows nothing of
+the game's `vsync()`, which returns as the vertical blank begins: after a step
+the game is some way into its next update, and one whose update takes more than
+a frame can be anywhere in it, so a variable may already hold what the next
+update gave it, or half of it. A count of updates the game adds to as each
+completes, seen to change, confirms an update completed, not that what is read
+then is that update's, and a step can end partway through a copy: to read an
+update whole, have the game copy what matters, when the update completes, into
+the one of two copies it last left alone, then set a one-byte variable naming
+that copy, and read the copy it names without stepping in between. GB
+Studio's source debugging (`debugMode:"source"`, `emulator_debug`, and
+`emulator_step`'s `until`, `watch` and `debug`) does not apply to a game written
+in C, and its refusals say so rather than asking for a rebuild.
 Source-mode `emulator_debug` requires an exact authenticated official build
 and unchanged source. Neither tool permits memory writes, cartridge/boot ROM
 dumps, arbitrary host files, or a shell.

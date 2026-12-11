@@ -10,7 +10,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { runtimeExecutablePaths } from "../../engine/src/platform.js";
-import { cMain, cStudio, pngOf, shown } from "./c-game-fixture.mjs";
+import { builtFiles, cMain, cStudio, pngOf, shown } from "./c-game-fixture.mjs";
 
 const TOOLCHAIN = process.env.GB_STUDIO_TOOLCHAIN_ROOT;
 const tools = TOOLCHAIN ? runtimeExecutablePaths(TOOLCHAIN) : undefined;
@@ -125,6 +125,35 @@ test("a background past 255 tiles a side, which set_bkg_submap cannot reach, is 
   assert.equal(refused.structuredContent.code, "PICTURE_DOES_NOT_FIT");
   assert.match(refused.structuredContent.error, /at most 255 tiles \(2040 pixels\) wide and tall.*Split it/);
   assert.equal(existsSync(path.join(studio.root, "src/long.c")), false);
+});
+
+test("a picture whose tables pass a bank fails its build, banked or not, saying to convert it in pieces, and replaces nothing", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t, "Huge");
+  assert.equal((await studio.call("rom_build")).success, true);
+  const before = await builtFiles(studio.root);
+  await studio.write("assets/huge.png", pngOf(1024, 1024, (x, y) => (x % 8 === y % 8 ? [0, 0, 0, 255] : [255, 255, 255, 255])));
+  for (const [banked, expected] of [
+    [true, { code: "BANKED_FILE_TOO_LARGE", resourcePath: "src/huge.c" }],
+    [false, { code: "ROM_BANK_OVERFLOW", bank: 0 }],
+  ]) {
+    const made = await studio.call("graphics_to_c", { sourcePath: "assets/huge.png", outputPath: "src/huge.c", kind: "background", banked });
+    assert.deepEqual([made.tiles, made.mapWidth, made.mapHeight], [1, 128, 128]);
+    const [defined, call] = banked ? [made.use, "show_huge();"] : ["", made.use];
+    await studio.write("src/main.c", `${HEADERS}${made.include}\n${defined}\nvoid main(void) { DISPLAY_OFF; ${call} SHOW_BKG; DISPLAY_ON; for (;;) vsync(); }\n`);
+    const build = await studio.call("rom_build");
+    assert.deepEqual([build.success, build.rom], [false, null]);
+    const errors = build.diagnostics.filter((diagnostic) => diagnostic.severity === "error");
+    assert.deepEqual(
+      errors.map(({ code, bank, resourcePath }) => ({ code, bank, resourcePath })),
+      [{ bank: undefined, resourcePath: undefined, ...expected }],
+    );
+    if (banked) assert.match(errors[0].message, /^src\/huge\.c is banked and holds 32792 bytes/, "a map tile's 2 bytes, a tile's 16");
+    assert.match(
+      errors[0].suggestedAction,
+      /convert a picture again with graphics_to_c.* in pieces whose tables each fit in a bank \(a background's take 2 bytes a map tile and 16 a distinct tile\)/,
+    );
+    assert.deepEqual(await builtFiles(studio.root), before);
+  }
 });
 
 const [RED, BLUE, CLEAR] = [

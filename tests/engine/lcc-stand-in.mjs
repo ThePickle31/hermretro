@@ -9,6 +9,10 @@
 //   SPAM <bytes>       the compile prints that many bytes to its standard error
 //   SAY <line>         the compile prints that line to its standard error and goes on
 //   LINK_FAIL          the link fails on an undefined global
+//   LINK_SAY <line>    the link prints that line to its standard output and goes on
+//   LINK_STOP          the link fails after printing what it was told to
+//   MAP <line>         the link writes that line to its map, which otherwise lists only a fixed-bank area
+//   BARE_MAP           the link writes its map without that fixed-bank area
 //   BAD_LOGO, BAD_HEADER_CHECKSUM, BAD_GLOBAL_CHECKSUM, BAD_SIZE, BAD_TYPE, BAD_RAM, BAD_COLOR
 //                      the link writes a ROM that fails that cartridge check
 // Usage: lcc-stand-in.mjs <calls file> <lcc arguments>
@@ -18,6 +22,7 @@ import { setTimeout as delay } from "node:timers/promises";
 
 const LOGO = "ceed6666cc0d000b03730083000c000d0008111f8889000edccc6ee6ddddd999bbbb67636e0eecccdddc999fbbb9333e";
 const RAM_CODES = { "-Wm-ya1": 0x02, "-Wm-ya4": 0x03, "-Wm-ya16": 0x04 };
+const FIXED_BANK_AREA = "_CODE                               00000200    00000001 =           1. bytes (REL,CON)";
 
 const [calls, ...args] = process.argv.slice(2);
 await appendFile(calls, `${JSON.stringify({ args, cwd: process.cwd() })}\n`);
@@ -81,12 +86,17 @@ if (args.includes("-c")) {
   const text = (await Promise.all(objects.map((object) => readFile(object, "utf8")))).join("\n");
   const sleep = /^LINK_SLEEP (\d+)$/m.exec(text);
   if (sleep) await delay(Number(sleep[1]));
+  const said = text.split("\n").filter((line) => line.startsWith("LINK_SAY "));
+  for (const line of said) process.stdout.write(`${line.slice(9)}\n`);
+  if (text.includes("LINK_STOP")) process.exit(1);
   if (text.includes("LINK_FAIL")) {
     process.stderr.write("\n?ASlink-Warning-Undefined Global '_nope' referenced by module 'main'\n");
     process.exit(1);
   }
   const base = output.slice(0, -path.extname(output).length);
   await writeFile(output, rom(text));
-  for (const extension of ["map", "noi", "sym", "ihx"]) await writeFile(`${base}.${extension}`, `${extension}\n${text}`);
+  for (const extension of ["noi", "sym", "ihx"]) await writeFile(`${base}.${extension}`, `${extension}\n${text}`);
+  const map = text.split("\n").filter((line) => line.startsWith("MAP ")).map((line) => line.slice(4));
+  await writeFile(`${base}.map`, `${[...(text.includes("BARE_MAP") ? [] : [FIXED_BANK_AREA]), ...map].join("\n")}\n`);
   process.stderr.write(`Converted ${base}.noi to ${base}.sym.\n`);
 }
