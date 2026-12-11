@@ -67612,6 +67612,8 @@ var replayExpectSchema = external_exports.object({
   )
 }).strict();
 var initialFrameCount = external_exports.number().int().min(0).max(3600);
+var SOURCE_EXPECT_UNREADABLE = "The scene and variables are read only on a ROM rom_build built in this session: rebuild it and replay again.";
+var C_GAME_EXPECT_UNREADABLE = "This game is written in C: a replay reads no GB Studio scene or variables, and no rebuild changes that. Replay the same recording, branch and toActionIndex again with expect {frames:'match'} so the frames decide, and read a variable by its C name with emulator_inspect {view:'memory', symbol, length}.";
 function lostSession(observation) {
   const recorded = observation.recordingSpan !== void 0;
   return {
@@ -67775,10 +67777,10 @@ function registerEmulatorTools(server, context) {
       ...observed2 === void 0 ? {} : { observed: observed2 }
     });
     if (expect.scene === void 0 && names.length === 0) return judged();
-    if (replayed.debugMode !== "source")
-      return judged(
-        "The scene and variables are read only on a ROM rom_build built in this session: rebuild it and replay again."
-      );
+    if (replayed.debugMode !== "source") {
+      const project = await selectedProject().catch(() => void 0);
+      return judged(project?.format === "c" ? C_GAME_EXPECT_UNREADABLE : SOURCE_EXPECT_UNREADABLE);
+    }
     let state3;
     try {
       state3 = await emulator.inspectSource({
