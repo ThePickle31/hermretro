@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 429,
  "symlink_count": 0,
- "total_bytes": 32959423,
+ "total_bytes": 32959603,
  "suffix_counts": {
   ".js": 247,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "ed78d8e3571ce475206d09948a5ea62f67031034fab16b0b8d536bedb66b6379",
+ "aggregate_sha256": "41dfc885fd7bbbc8f21c81fd890733e40c58ccd5fa6a3320f2dd96c114ce7b99",
  "entries": [
   {
    "path": "LICENSE",
@@ -1044,9 +1044,9 @@
   {
    "path": "scripts/dependency-doctor.mjs",
    "type": "file",
-   "size": 39699,
+   "size": 39879,
    "mode": "0o644",
-   "sha256": "c8c1487641de945046f160cb841ee503031c244b8f71312af4066b83f3c7a8d1"
+   "sha256": "1b5eb56199310a99b548ad8d4ae58888e8e8327c3b27c0a92034a28ce2538c0b"
   },
   {
    "path": "scripts/doctor.mjs",
