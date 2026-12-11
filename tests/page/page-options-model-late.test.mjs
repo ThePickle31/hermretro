@@ -51,6 +51,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, check, ans
   check('the Model screen opens empty while the models load, and the arrows leave its cursor alone', () => {
     assert.equal(doc.querySelector('.cs-opt h2').textContent, 'Options › Model')
     assert.deepEqual(labels(), [])
+    assert.deepEqual([...doc.querySelectorAll('.cs-opt-foot span')].map(hint => hint.textContent), ['EscBack'], 'nowhere to move, nothing to choose')
   })
   await press('ArrowDown')
   await press('ArrowUp')

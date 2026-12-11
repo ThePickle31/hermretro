@@ -1,15 +1,16 @@
 import { host, useQueryClient, useState } from '#sdk'
 import { callStudioOnly, STATUS_QUERY, studioError } from '#app/backend.js'
 import { RPC_PLUGIN_SETTING } from '#app/rpc.js'
-import { ON_OFF, pickRow } from './pick.js'
+import { infoRow, toggleRow } from './rows.js'
 
-export function usePluginSetting({ status, setting, label, forcedOn = false }) {
+export function useHermesSetting({ studio, setting, label, forcedOn = false, gap }) {
+  const { status } = studio
   const client = useQueryClient()
   const [answer, setAnswer] = useState(null)
   const settings = answer && answer.over === status ? answer.settings : status
   const value = settings?.[setting]
 
-  const choose = async next => {
+  const set = async next => {
     const saved = await callStudioOnly(RPC_PLUGIN_SETTING, { key: setting, value: next })
       .catch(error => ({ ok: false, error: studioError(error, 'change this setting') }))
 
@@ -22,9 +23,13 @@ export function usePluginSetting({ status, setting, label, forcedOn = false }) {
     void client.invalidateQueries({ queryKey: STATUS_QUERY })
   }
 
-  if (forcedOn || typeof value !== 'boolean') {
-    return { id: setting, label, value: forcedOn ? 'On' : '', change: null }
+  if (forcedOn) {
+    return toggleRow({ id: setting, label, gap, on: true, locked: true })
   }
 
-  return pickRow({ id: setting, label, choices: ON_OFF, current: value, choose: next => void choose(next) })
+  if (typeof value !== 'boolean') {
+    return infoRow({ id: setting, label, gap })
+  }
+
+  return toggleRow({ id: setting, label, gap, on: value, set: next => void set(next) })
 }

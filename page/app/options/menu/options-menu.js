@@ -1,20 +1,22 @@
 import { jsx, jsxs, useEffect, useRef, useState } from '#sdk'
-import { OptionRows } from './option-rows.js'
-import { OPTION_TABS } from './tabs.js'
+import { OPTION_TABS } from '#app/options/tabs.js'
+import { footHints, OptionRows } from './option-rows.js'
 
-const HINTS = [['↑↓', 'Move'], ['←→', 'Change'], ['↵', 'Open'], ['Esc', 'Back']]
-const SCREEN_HINTS = [['↑↓', 'Move'], ['↵', 'Choose'], ['Esc', 'Back']]
 const TABS_ROW = -1
 
-function nextTab(id, dir) {
-  const index = OPTION_TABS.findIndex(tab => tab.id === id)
+function nextTab(tabs, id, dir) {
+  const index = tabs.findIndex(tab => tab.id === id)
 
-  return OPTION_TABS[(index + dir + OPTION_TABS.length) % OPTION_TABS.length].id
+  return tabs[(index + dir + tabs.length) % tabs.length].id
 }
 
 function OptionsBody({ view, ctx, studio, at, setAt, keys, onTab, onBack, onOpen }) {
-  const { rows: listed, preview, aside, start = 0 } = view.useOptions({ ctx, studio, back: onBack })
-  const rows = listed.map(row => (row.screen ? { ...row, open: () => onOpen(row.screen) } : row))
+  const { rows: listed, beside, below, dialog, start = 0 } = view.useRows({ ctx, studio, back: onBack })
+  const rows = listed.filter(Boolean).map((row, index) => {
+    const run = row.screen ? () => onOpen(row.screen) : row.open
+
+    return run ? { ...row, open: () => { point(index); run() } } : row
+  })
   const here = onTab ? at : at == null ? start : Math.max(0, rows.findIndex(item => item.id === at))
   const row = rows[here]
   const point = index => setAt(onTab ? index : rows[index]?.id)
@@ -36,11 +38,18 @@ function OptionsBody({ view, ctx, studio, at, setAt, keys, onTab, onBack, onOpen
     return true
   }
 
-  return jsxs('div', {
-    className: aside ? 'cs-opt-body aside' : 'cs-opt-body',
-    role: onTab ? 'tabpanel' : undefined,
-    children: [jsx(OptionRows, { at: here, onPoint: point, rows }), preview]
-  })
+  return [
+    jsxs('div', {
+      className: beside ? 'cs-opt-body aside' : 'cs-opt-body',
+      role: onTab ? 'tabpanel' : undefined,
+      children: [jsx(OptionRows, { at: here, onPoint: point, rows }), beside && jsx('div', { className: 'cs-opt-aside', children: beside }), below]
+    }, 'body'),
+    jsx('div', {
+      className: 'cs-opt-foot',
+      children: footHints(rows, Boolean(onTab)).map(([key, label]) => jsxs('span', { children: [jsx('kbd', { children: key }), label] }, label))
+    }, 'foot'),
+    dialog && jsx('div', { className: 'cs-opt-dlg-slot', onKeyDown: event => event.stopPropagation(), children: dialog }, 'dialog')
+  ]
 }
 
 function Title({ screens }) {
@@ -53,13 +62,13 @@ function Title({ screens }) {
   return jsxs('h2', { children: [jsx('em', { children: `${titles.slice(0, -1).join(' › ')} › ` }), titles.at(-1)] })
 }
 
-export function OptionsMenu({ ctx, studio, onClose }) {
-  const [tab, setTab] = useState(OPTION_TABS[0].id)
+export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
+  const [tab, setTab] = useState(tabs[0].id)
   const [at, setAt] = useState(0)
   const [screens, setScreens] = useState([])
   const box = useRef(null)
   const keys = useRef(null)
-  const shown = OPTION_TABS.find(item => item.id === tab)
+  const shown = tabs.find(item => item.id === tab)
   const screen = screens.at(-1)
 
   useEffect(() => box.current?.focus?.({ preventScroll: true }), [screens.length])
@@ -75,8 +84,8 @@ export function OptionsMenu({ ctx, studio, onClose }) {
   }
 
   const body = screen
-    ? { at: screen.at, onBack: () => setScreens(screens.slice(0, -1)), setAt: next => setScreens([...screens.slice(0, -1), { ...screen, at: next }]), view: screen }
-    : { at, onBack: onClose, onTab: dir => switchTab(nextTab(tab, dir)), setAt, view: shown }
+    ? { at: screen.at, onBack: () => setScreens(list => list.slice(0, -1)), setAt: next => setScreens(list => [...list.slice(0, -1), { ...list.at(-1), at: next }]), view: screen }
+    : { at, onBack: onClose, onTab: dir => switchTab(nextTab(tabs, tab, dir)), setAt, view: shown }
 
   const press = event => {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
@@ -107,15 +116,11 @@ export function OptionsMenu({ ctx, studio, onClose }) {
           'aria-label': 'Options tabs',
           className: at === TABS_ROW ? 'cs-opt-tabs at' : 'cs-opt-tabs',
           role: 'tablist',
-          children: OPTION_TABS.map(item =>
+          children: tabs.map(item =>
             jsx('button', { 'aria-selected': item.id === tab, onClick: () => pick(item.id, 0), role: 'tab', type: 'button', children: item.label }, item.id)
           )
         }),
-        jsx(OptionsBody, { ...body, ctx, keys, onOpen: next => setScreens([...screens, { ...next, at: null }]), studio }, screen ? screens.map(item => item.title).join('/') : tab),
-        jsx('div', {
-          className: 'cs-opt-foot',
-          children: (screen ? SCREEN_HINTS : HINTS).map(([key, label]) => jsxs('span', { children: [jsx('kbd', { children: key }), label] }, label))
-        })
+        jsx(OptionsBody, { ...body, ctx, keys, onOpen: next => setScreens(list => [...list, { ...next, at: null }]), studio }, screen ? screens.map(item => item.title).join('/') : tab)
       ]
     })
   })

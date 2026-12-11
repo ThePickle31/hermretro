@@ -13,6 +13,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
 
   const doc = dom.window.document
   const rows = () => [...doc.querySelectorAll('.cs-opt-row')].map(row => `${row.querySelector('b').textContent}: ${row.querySelector('span').textContent.replace(/[◀▶︎]/g, '').trim()}`)
+  const hints = () => [...doc.querySelectorAll('.cs-opt-foot span')].map(hint => hint.textContent)
   const arrows = () => doc.querySelectorAll('.cs-opt-row button').length
   const pages = () => [...doc.querySelectorAll('nav[aria-label="Studio pages"] button')].map(button => button.textContent)
   const press = async name => {
@@ -25,6 +26,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   check('Labs shows the Benchmark page switch as the status has it', () => {
     assert.deepEqual(rows(), ['Benchmark page: Off'])
     assert.equal(arrows(), 2)
+    assert.deepEqual(hints(), ['↑↓Move', '←→Change', 'EscBack'])
     assert.ok(!pages().includes('Benchmark'))
   })
 
@@ -49,6 +51,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     check(`a flag the environment turns on shows On and cannot be switched here, saved ${saved ? 'On' : 'Off'}`, () => {
       assert.deepEqual(rows(), ['Benchmark page: On'])
       assert.equal(arrows(), 0)
+      assert.deepEqual(hints(), ['↑↓Move', 'EscBack'])
       assert.ok(!(SETTING in scenario.paramsByMethod))
     })
   }

@@ -1,0 +1,82 @@
+# The settings menu
+
+The header's Settings button opens OPTIONS over the page area: tabs along the top, rows under them, ↑↓ rows, ←→
+values (or tabs, from the tab bar above the first row), ↵ opens, Esc goes back. A tab or a screen only says which
+rows it shows; the menu draws them, moves the cursor, takes the keys and writes the hints in the foot.
+
+## Layout
+
+```
+page/app/options/
+  menu/               the menu itself: options-menu.js (tabs, screens, keys, hints), option-rows.js (drawing rows, footHints),
+                      options.css.js, settings-button.js
+  rows.js             every row kind
+  hermes-setting.js   useHermesSetting: a toggle row for one of hermretro's plugin settings in Hermes
+  tabs.js             the tab list, one line per tab
+  game/               game.js (GAME_TAB), model-screen.js (MODEL_SCREEN)
+  player/ look/ labs/ one file each: player.js, look.js, labs.js
+```
+
+A tab is `{ id, label, useRows }`, a screen `{ title, useRows }`, each exported from its own file. `useRows({ ctx,
+studio, back })` is a hook and returns `{ rows, start?, beside?, below?, dialog? }`:
+
+| Key | What it is |
+|---|---|
+| `rows` | the rows, top to bottom; a falsy entry is dropped, so write `cond && screenRow(...)` |
+| `start` | the row the cursor starts on (a screen; default the first) |
+| `beside` | an element shown to the right of the rows (Player's device art) |
+| `below` | an element shown under them (Look's background preview) |
+| `dialog` | an element shown over the box: a confirm or a form; the keys pressed inside it never reach the menu, so it handles its own Esc |
+
+The foot's hints come from the rows: ↑↓ Move when there is somewhere to move (two places among the rows and a tab's
+tab bar), ←→ Change when a row changes, ↵ Open when a row runs or opens a screen, ↵ Choose when the rows are list
+items, and Esc Back always. Running or opening a row, by key, by a click on the row or by a click on its ▶, puts the
+cursor on it first.
+
+The tabs: Game (the defaults for new games: Start with, the Model screen listing every signed-in model, effort,
+Fast, Playable copy), Player (the inline player's choices beside the skin's device art around the newest game's
+picture), Look (the background, previewed below) and Labs (the Benchmark page's switch).
+
+## Add a setting
+
+One line in a tab's `rows`, from `#app/options/rows.js`. Every kind takes `gap: true` (a space above it) and
+`tone` (`good`, `warn` or `danger`), which colours its value; a list entry that is picked or not keeps ✓ and its own colours.
+
+| Helper | Shows | Notes |
+|---|---|---|
+| `choiceRow({ id, label, choices, current, choose, locked })` | ◀ value ▶ | `choices` are `{ id, label }`; `choose(id)`; `locked` shows the value with no arrows |
+| `toggleRow({ id, label, on, set, locked })` | ◀ On/Off ▶ | `set(boolean)` |
+| `actionRow({ id, label, value, run })` | value ▶ | ↵ or a click on its ▶ runs `run`; a null `run` shows no ▶ |
+| `screenRow({ id, label, value, screen })` | value ▶ | ↵ or a click opens `screen` |
+| `infoRow({ id, label, value })` | value | read-only |
+| `itemRow({ id, label, value, picked, choose })` | ✓ value | an entry of a list screen, chosen with ↵ or a click; a `picked` that is not a boolean shows the value plain, in its `tone` |
+
+## Add a tab
+
+1. A folder `page/app/options/<name>/` with `<name>.js` exporting `<NAME>_TAB = { id, label, useRows }`.
+2. One line in `tabs.js`: its place in `OPTION_TABS`.
+3. A test, `tests/page/page-options-<name>.test.mjs`: open the menu, click the tab, read its rows and press its keys.
+
+## Add a sub-screen
+
+A file in the tab's folder exporting `<NAME>_SCREEN = { title, useRows }`, and a `screenRow` pointing at it. The
+menu titles it `Options › <title>`, Esc comes back to the row that opened it, and `useRows` gets `back` to return
+by itself (as the Model screen does after a choice).
+
+## Save a setting
+
+- **Per browser:** a prefs atom in plugin storage, as `#app/look.js` (`useLook`) or the player's `usePlayerPrefs`;
+  the row's `choose` writes it.
+- **In Hermes:** `useHermesSetting({ studio, setting, label, forcedOn, gap })` with the setting's key from
+  `plugin.yaml`. It reads the status answer and writes with `plugin_setting`, then reads the status again; it shows
+  no value and cannot change while the status has none, and `forcedOn` shows On, locked (as Labs does for a flag the
+  environment turns on).
+
+## Tests
+
+`tests/page/page-options-rows.test.mjs` reads the sources: the row kinds, the hints, the tones drawn and a dialog's keys. The others drive the built
+bundle (`node tools/bundle/bundle.mjs` first): `page-options.test.mjs` (the menu: keys, tabs, values, saving, the
+Player and Look tabs), `page-options-labs.test.mjs` (a Hermes setting's row: its value, the write, a refusal),
+`page-options-game.test.mjs` (the Game tab, the Model screen, New Game following them),
+`page-options-model-late.test.mjs` and `page-options-model-screen.test.mjs` (the Model screen's cursor, an effort the
+next model does not allow, clicks and focus). A new tab or screen gets its own `page-options-<name>.test.mjs`.

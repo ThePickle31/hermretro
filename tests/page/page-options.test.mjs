@@ -90,6 +90,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.equal(current(), null)
     assert.deepEqual(rows(), ['Background: Nous Platformer'])
     assert.ok(doc.querySelector('.cs-opt-preview .cs-bg-preview'))
+    assert.deepEqual([...doc.querySelectorAll('.cs-opt-foot span')].map(hint => hint.textContent), ['↑↓Move', '←→Change', 'EscBack'], 'no Open on a tab with nothing to open')
   })
 
   await press('ArrowDown')

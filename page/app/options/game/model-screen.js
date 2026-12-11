@@ -1,15 +1,16 @@
 import { modelTitle, useNewChatModel } from '#pages/index.js'
+import { itemRow } from '#app/options/rows.js'
 
-export function useModelScreen({ ctx, back }) {
+function useModelRows({ ctx, back }) {
   const { pick, providers, slug, chooseModel } = useNewChatModel(ctx)
   const rows = providers.flatMap(provider =>
-    provider.models.map(model => ({
+    provider.models.map(model => itemRow({
       id: `${provider.slug}:${model}`,
       label: modelTitle(model),
       title: model,
       value: provider.name,
       picked: provider.slug === slug && model === pick.model,
-      pick: () => {
+      choose: () => {
         chooseModel(provider, model)
         back()
       }
@@ -18,3 +19,5 @@ export function useModelScreen({ ctx, back }) {
 
   return { rows, start: Math.max(0, rows.findIndex(row => row.picked)) }
 }
+
+export const MODEL_SCREEN = { title: 'Model', useRows: useModelRows }
