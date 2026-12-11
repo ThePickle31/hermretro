@@ -1,7 +1,7 @@
 import json
 
 from backend.benchmark import batches, driver, sessions, store
-from tests.backend.benchmark.driving import DONE, OPUS, SENT, SOL, DriverCase, Gateway
+from tests.backend.benchmark.driving import DONE, OPUS, SENT, SETTINGS, SOL, DriverCase, Gateway
 
 
 class LostAnswers(DriverCase):
@@ -92,7 +92,7 @@ class LostAnswers(DriverCase):
 
         gateway.reconcile = away  # recovery cannot learn it either
         with self.assertRaises(store.StoreError) as refused:
-            driver.start("c" * 16, {"name": None, "text": "x"}, [OPUS], "high", 300, gateway, self.events.append)
+            driver.start("c" * 16, {"name": None, "text": "x"}, *SETTINGS, gateway, self.events.append)
         self.assertEqual((refused.exception.code, len(batches.listing())), ("BATCH_RUNNING", 1))
 
     def test_receipts_that_stop_coming_leave_the_batch_running_under_the_rules(self):

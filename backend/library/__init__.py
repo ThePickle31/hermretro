@@ -13,6 +13,7 @@ from .install.install_stage import clear_cache as clear_install_reviews
 from .install.install_stage import start_cleanup as start_install_review_cleanup
 from .install.install_updates import FILES as UPDATE_FILES
 from .bindings import NEW_PROJECT, new_game_kind
+from .bindings import kind_of as started_kind
 from .games import (
     MAX_SAVE_BYTES,
     PNG_MAGIC,
@@ -25,7 +26,6 @@ from .games import (
     valid_id,
     web_dir,
 )
-from .games import _json as read_json
 from .freshness import plays_game_rom, source_digest
 from .ownership import chat_allowed, engine_path
 from .layout import GAME_ROMS, game_identity, game_version
@@ -42,7 +42,9 @@ from .project import (
     BUILD_SOURCES,
     ROM_STEM,
     built_rom_sha256,
+    MAX_C_PROJECT_BYTES,
     canonical_rom,
+    descriptor_name,
     web_export_metadata,
     written_in_c,
 )
@@ -53,6 +55,7 @@ from .release import publish_preview
 __all__ = [
     "COVER_FILE",
     "MAX_COVER_BYTES",
+    "MAX_C_PROJECT_BYTES",
     "MAX_ROM_BYTES",
     "MAX_SAVE_BYTES",
     "NEW_PROJECT",
@@ -80,6 +83,7 @@ __all__ = [
     "clear_install_reviews",
     "cover_path",
     "device_records",
+    "descriptor_name",
     "engine_path",
     "file_sha256",
     "flash_rules",
@@ -103,11 +107,11 @@ __all__ = [
     "project_file",
     "project_files",
     "publish_preview",
-    "read_json",
     "record_test_build",
     "rom_only_record",
     "source_digest",
     "start_install_review_cleanup",
+    "started_kind",
     "valid_id",
     "verified",
     "web_dir",

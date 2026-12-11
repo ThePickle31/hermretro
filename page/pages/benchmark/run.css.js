@@ -8,7 +8,7 @@ export const RUN_CSS = `
 .cs-bm-who .cs-bm-bar { margin-top: 4px; }
 .cs-bm-standing { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .cs-bm-standing .cs-bm-state { font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0; line-height: 1.4; text-transform: none; }
-.cs-bm-stats { display: flex; }
+.cs-bm-stats { display: flex; flex-wrap: wrap; row-gap: 12px; }
 .cs-bm-stats > div { border-left: 1px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; gap: 5px; min-width: 104px; padding: 2px 20px; }
 .cs-bm-stats b { color: var(--ui-text-primary); font: 600 24px/1 ${MONO}; letter-spacing: -.02em; }
 .cs-bm-stats small { color: var(--ui-text-tertiary); font-size: 11.5px; }
@@ -46,7 +46,7 @@ export const RUN_CSS = `
 .cs-bm-all { appearance: none; background: none; border: 0; color: var(--ui-accent); cursor: pointer; font: inherit; font-size: 11px; grid-column: 2; justify-self: start; padding: 2px 0 0; }
 @container (max-width: 1000px) {
   .cs-bm-hero { grid-template-columns: 78px minmax(0, 1fr); }
-  .cs-bm-stats { flex-wrap: wrap; grid-column: 1 / -1; row-gap: 12px; }
+  .cs-bm-stats { grid-column: 1 / -1; }
   .cs-bm-stats > div:first-child { border-left: 0; padding-left: 0; }
   .cs-bm-under { gap: 18px; grid-template-columns: minmax(0, 1fr) 168px; }
 }

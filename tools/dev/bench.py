@@ -23,17 +23,14 @@ from typing import NamedTuple
 
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 
+import bench_chat
 import bench_usage
 import local_hermes as hermes
 from backend.system import paths
-from bench_sessions import BenchError, calls, decoded, family, snapshot, spent, tool_result, unique
+from bench_sessions import BenchError, calls, decoded, family, made_kind, snapshot, spent, tool_result, unique
 
 GAMES = Path(__file__).resolve().parent / "bench_games"
 RUNS = Path(__file__).resolve().parents[2] / "notes" / "bench"
-REASONING = "high"
-# The studio profile's working folder when its terminal.cwd names none (backend/setup/studio_profile.py): a studio chat
-# starts there, so Hermes reads no project's guide into its system prompt, as it would in a checkout.
-WORKSPACE = "workspace"
 BROKER_STATS = Path(__file__).resolve().parents[1] / "debug" / "broker_stats.py"
 # Sessions recorded before engine/src/ name engine/modretro-chromatic/; the prepared copy is
 # <hermretro home>/.cache/engine-<identity>/.
@@ -89,42 +86,6 @@ def games(names: list[str]) -> list[Path]:
     return chosen
 
 
-def command(prompt: Path, profile: str) -> list[str]:
-    return ["hermes", "-p", profile, "chat", "--query-file", str(prompt), "--oneshot", "-Q", "--reasoning", REASONING]
-
-
-def workspace(profile: str, home: Path, checkout: Path | None) -> tuple[Path, str | None]:
-    """Never inside the checkout, whose guide Hermes would put in every chat's system prompt."""
-    asked = subprocess.run(
-        ["hermes", "-p", profile, "config", "get", "terminal.cwd"], capture_output=True, text=True, check=False
-    )
-    configured = Path(asked.stdout.strip()).expanduser() if asked.returncode == 0 and asked.stdout.strip() else None
-    fallback = home / WORKSPACE
-    if configured is None or not configured.is_absolute():
-        return fallback, f"terminal.cwd is not set, so the chats start in {fallback}"
-    if not configured.is_dir():
-        return fallback, f"terminal.cwd {configured} is not a folder, so the chats start in {fallback}"
-    if checkout and (
-        configured.resolve().is_relative_to(checkout.resolve())
-        or repository(configured) in {repository(checkout)} - {None}
-    ):
-        return (
-            fallback,
-            f"terminal.cwd {configured} is inside a checkout of hermretro, so the chats start in {fallback}",
-        )
-    return configured, None
-
-
-def repository(folder: Path) -> Path | None:
-    asked = subprocess.run(
-        ["git", "-C", str(folder), "rev-parse", "--path-format=absolute", "--git-common-dir"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return Path(asked.stdout.strip()).resolve() if asked.returncode == 0 and asked.stdout.strip() else None
-
-
 def write_record(folder: Path, record: dict) -> None:
     temporary = folder / "run.json.tmp"
     temporary.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
@@ -176,8 +137,9 @@ def no_other_copy_games(checkout: Path) -> None:
         )
 
 
-def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Path | None) -> Path:
-    cwd, why = workspace(profile, home, checkout)
+def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Path | None, custom_games: bool) -> Path:
+    kind = "gbdk" if custom_games else "gbstudio"
+    cwd, why = bench_chat.workspace(profile, home, checkout)
     if why:
         print(why, flush=True)
     folder = runs / time.strftime("%Y%m%d-%H%M%S")
@@ -189,7 +151,8 @@ def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Pat
         "checkout": str(checkout) if checkout else None,
         "commit": commit_of(checkout),
         "cwd": str(cwd),
-        "reasoning": REASONING,
+        "reasoning": bench_chat.REASONING,
+        "kind": kind,
         "games": {},
     }
     cwd.mkdir(parents=True, exist_ok=True)
@@ -199,9 +162,10 @@ def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Pat
     try:
         for prompt in prompts:
             log = folder / f"{prompt.stem}.log"
+            sent = bench_chat.query(prompt, kind, folder)
             with log.open("wb") as out:
                 child = subprocess.Popen(
-                    command(prompt, profile),
+                    bench_chat.command(sent, profile),
                     cwd=cwd,
                     stdin=subprocess.DEVNULL,
                     stdout=out,
@@ -209,7 +173,7 @@ def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Pat
                 )
             children[prompt.stem] = child
             record["games"][prompt.stem] = {
-                "prompt": prompt.read_text(encoding="utf-8"),
+                "prompt": sent.read_text(encoding="utf-8"),
                 "log": log.name,
                 "pid": child.pid,
                 "started": time.time(),
@@ -321,6 +285,7 @@ class Report:
     skill_pages: int = 0
     described: int = 0
     presented: bool = False
+    kind: str | None = None  # gbdk or gbstudio, by the project file of the game the chat made last
     last_build: str = "none"
     rom: str | None = None
     playtests: list[dict] = field(default_factory=list)
@@ -403,6 +368,8 @@ def report(
             built = decoded(decoded(result.get("structuredContent"), dict).get("rom"), dict).get("sha256")
             found.rom = found.rom if code else built
         found.presented |= tool == "chromatic_present_game" and not code
+        if not code:
+            found.kind = made_kind(tool, result) or found.kind
         if tool == "chromatic_playtest" and isinstance(result.get("checks"), list):
             found.playtests.append(result)
         # What came back, not what was asked: a refused or unchanged page, or an unknown or repeated name, returns none.
@@ -509,6 +476,7 @@ ROWS = (
     ("last playtest", lambda r: playtest(r.playtests[-1] if r.playtests else {})),
     ("final ROM checked", lambda r: r.checked()),
     ("presented", lambda r: "yes" if r.presented else "no"),
+    ("game kind", lambda r: r.kind or "none"),
     ("ended normally", lambda r: r.ended),
 )
 
