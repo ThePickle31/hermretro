@@ -51,8 +51,9 @@ menu, Escape closes the right-click menu, then the library list, then the menu. 
 - **Auto-select:** the first read, write or runtime call of a game's conversation selects its game
   (`select_bound_game`) and the result's `notice` says so. A failed attempt is not repeated for the
   same worker; a failed status sync after a good select still records the selection.
-- **Per-turn context:** a `pre_llm_call` hook tells a game's conversation which game it is, and a New
-  Game conversation how to start (name, Plan it first). The page therefore sends the user's own words.
+- **Per-turn context:** a `pre_llm_call` hook tells a game's conversation which game it is and its kind's rules,
+  and a New Game conversation how to start (name, Plan it first, and what to make it in: C unless the user's
+  message asks for GB Studio, or what the approved brief says). The page therefore sends the user's own words.
 
 ### Binding (`games.json`)
 

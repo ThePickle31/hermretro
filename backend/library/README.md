@@ -52,8 +52,11 @@
   `chromatic_plan_progress` (in `stage_tools.py`: a Plan first game's planning session, its questions, its
   current review stage and the build's tasks), `chromatic_game_publish` (in `publish/publish_tools.py`: check and
   push a publish to GitHub, below).
-- Hooks (`hooks.py`): `pre_llm_call` — tells a game's Build conversation which game it works on, and a Plan first
-  game's where its planning session is (it also notes the user's answer there); `pre_tool_call` — holds a Plan
+- Hooks (`hooks.py`): `pre_llm_call` — tells a game's Build conversation which game it works on and the rules of its
+  kind (`workflow.KIND_RULES`, by `project.recorded_kind`), and a Plan first game's where its planning session is (it
+  also notes the user's answer there); a New Game conversation hears how to start its game (`workflow.new_game`): in
+  C, unless the turn's message names GB Studio (then the agent reads whether the user asks for it) or the brief the
+  user saw names its kind (`plan_stages.planned_kind`, the brief's first line, `Made in`); `pre_tool_call` — holds a Plan
   first game's tools while its session waits for the user, project creation until the brief is approved and
   the build report until every stage is (`plan_stages.py`), and
   blocks Hermes's `write_file` and `patch` (`file_guard.py`) from writing into a game's `.hermretro/` (wherever a link

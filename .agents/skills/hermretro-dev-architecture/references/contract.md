@@ -665,8 +665,9 @@ the conversation creates its project, then on the game (`games[id].stages`, `pla
   - `chromatic_plan_review { stage, brief? | options? | tuning?, plan? }` hands the current stage to the user:
     `{ ok, stage, nextStep }`, with the stage's card stored in `cards`, `shown` set, `review` raised by one,
     `questions` cleared and `held` true. `WRONG_STAGE` (not the current one), `NO_STAGE` (none left). The card (`plan_cards.card`): `brief` is
-    `brief { title, summary, plays[], controls[{ action, button }], details[{ name, text }] }` (`button` one of
-    `plan_stages.BUTTONS`; at least one control); `style`, `title` and `cover` are `options` (exactly three
+    `brief { title, madeIn, summary, plays[], controls[{ action, button }], details[{ name, text }] }` (`madeIn`
+    `C` or `GB Studio`, stored as the first `details` row, `Made in`, which `plan_stages.planned_kind` reads back for
+    the conversation's context; `button` one of `plan_stages.BUTTONS`; at least one control); `style`, `title` and `cover` are `options` (exactly three
     `{ name, note?, image }`), `levels` none to twelve; `level` is `tuning [{ name, value }]` (up to eight); `art`
     has none. An option's `image` is a PNG of up to 512 KB inside the project or the frames folder the tools save
     to (`<data dir>/frames`), with or without a leading `MEDIA:`; a `cover` option also passes the game card's

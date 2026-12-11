@@ -97,6 +97,7 @@ class Studio:
     post hook was told it (``ok``, ``error`` or ``blocked``)."""
 
     def __init__(self, plugin, chat: dict):
+        self.plugin = plugin
         self.ctx = PluginContext()
         plugin.register(self.ctx)
         self.chat = chat
