@@ -126,7 +126,7 @@ class Refused(unittest.TestCase):
                 fifo = self.root / name
                 os.mkfifo(fifo)
                 answers = []
-                walk = threading.Thread(target=lambda: answers.append(self.snapshot()), daemon=True)
+                walk = threading.Thread(target=lambda into=answers: into.append(self.snapshot()), daemon=True)
                 walk.start()
                 walk.join(30)
                 if walk.is_alive():
