@@ -3,9 +3,9 @@ import { jsx, jsxs, useState } from '#sdk'
 import { ProviderLogo } from './logo.js'
 import { importLabel, SOURCE_LABELS, useProviderPicker } from './use-provider-picker.js'
 
-export function ProviderPicker({ request, onDone, skipOnLeave }) {
+export function ProviderPicker({ request, restartNeeded, onDone, skipOnLeave }) {
   const [filter, setFilter] = useState('')
-  const { rows, picked, model, setModel, error, busy, login, sourceFor, selected, opts, choice, perform, toggle, pickSource, reload } = useProviderPicker({ request, onDone, skipOnLeave })
+  const { rows, picked, model, setModel, error, busy, login, sourceFor, selected, opts, choice, perform, toggle, pickSource, reload, opened } = useProviderPicker({ request, restartNeeded, onDone, skipOnLeave })
   const visible = (rows ?? []).filter(row => row.label.toLowerCase().includes(filter.trim().toLowerCase()))
   return jsxs('section', { className: 'cs-fr-providers', 'aria-label': 'Model providers', children: [
     jsxs('div', { className: 'cs-fr-list-head', children: [jsx('h2', { children: 'Model providers' }),
@@ -39,7 +39,7 @@ export function ProviderPicker({ request, onDone, skipOnLeave }) {
       rows && jsx('button', { type: 'button', className: 'cs-fr-primary', disabled: busy || (rows.length > 0 && !selected.length),
         onClick: () => void perform('import_providers'), children: importLabel(rows, selected) }),
       error && jsx('button', { type: 'button', disabled: busy, onClick: reload, children: 'Refresh' }),
-      jsx('button', { type: 'button', disabled: busy, onClick: () => void perform('skip_providers'), children: 'Skip for now' })
+      jsx('button', { type: 'button', disabled: busy || !opened, onClick: () => void perform('skip_providers'), children: 'Skip for now' })
     ] })
   ] })
 }

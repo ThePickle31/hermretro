@@ -164,6 +164,15 @@ def _apply(target, record, request_id, writes, model_revision):
             raise store.FirstRunError("IMPORT_UNAVAILABLE", "Hermes could not save the selected connection.")
 
 
+def _completed_by(record, params, request_id):
+    return (
+        record["provider_decision"] != "pending"
+        and record.get("provider_request") == request_id
+        and isinstance(params.get("visit"), str)
+        and record.get("provider_request_visit") == params["visit"]
+    )
+
+
 def handle(target, params):
     answer = _choose(target, params)
     if params["action"] == "provider_sign_in" and answer.get("code") == "SIGN_IN_REQUIRED":
@@ -192,10 +201,8 @@ def _choose(target, params, grant=None):
         with store.locked():
             record = store.required(params.get("session"))
             _target(target, record)
-            if record["provider_decision"] != "pending":
-                if action in ("import_providers", "provider_sign_in") and record.get("provider_request") == request_id:
-                    return {"ok": True, "provider_decision": record["provider_decision"]}
-                raise inventory.changed()
+            if action in ("import_providers", "provider_sign_in") and _completed_by(record, params, request_id):
+                return {"ok": True, "provider_decision": record["provider_decision"]}
             store.check_visit(record, params)
             if not record.get("provider_salt"):
                 record["provider_salt"] = secrets.token_hex(32)
@@ -240,13 +247,15 @@ def _choose(target, params, grant=None):
         with store.locked():
             record = store.required(params.get("session"))
             _target(target, record)
-            if record["provider_decision"] != "pending":
-                raise inventory.changed()
             store.check_visit(record, params)
             _apply(target, record, request_id, writes, (default or {}).get("revision"))
             _target(target, record)
             for key in ("provider_import", "provider_visit", "provider_before"):
                 record.pop(key, None)
-            record.update(provider_decision="imported" if rows else "empty", provider_request=request_id)
+            record.update(
+                provider_decision="imported" if rows else "empty",
+                provider_request=request_id,
+                provider_request_visit=params["visit"],
+            )
             store.save(record)
             return {"ok": True, "provider_decision": record["provider_decision"]}

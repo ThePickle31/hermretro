@@ -331,10 +331,11 @@ def _handle(route, params, doctor, ensure_broker):
                         setup_session=current["session"], incarnation=profile["profile"], from_profile=STUDIO_PROFILE
                     )
                     paths.write_json_atomic(target / studio_profile.MARKER, marker)
-                if current["provider_decision"] != "pending":
-                    current["provider_before"] = current["provider_decision"]
+                if store.provider_decision(current) != "pending":
+                    current["provider_before"] = store.provider_decision(current)
                 current.update(provider_decision="pending", provider_visit=secrets.token_hex(16))
                 current.pop("provider_request", None)
+                current.pop("provider_request_visit", None)
                 store.save(current)
         return {**_view(route, target, _profile(target), current), "visit": current["provider_visit"]}
     if action in ("discover_providers", "import_providers", "provider_sign_in"):

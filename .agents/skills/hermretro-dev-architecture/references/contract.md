@@ -126,7 +126,9 @@ current one, as does a browser sign-in whose visit was replaced or ended while t
 completed studio remembers the decision it replaced: status keeps reporting that decision, and maintenance and
 `verify` are not held by the visit. `skip_providers` ends the visit and restores that decision (`skipped` when there
 was none, as in a first run); a successful import ends it too. Opening a legacy studio's providers switches it to
-selective import.
+selective import. A completed studio whose step reads `pending` with no visit (one left open by an earlier release)
+reads as `skipped`. A visit that imported answers an identical `import_providers` or `provider_sign_in` sent again with
+its own token with the same success; any other request with an ended token answers `PROVIDERS_REOPENED`.
 With a published studio and pending decision, `discover_providers` takes the session and returns
 `model_revision` and one row per provider. Each source exposes its opaque `id`, profile, authentication
 `kind` and locally known `models`. An unavailable private login or missing studio plugin has a reason.

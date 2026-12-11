@@ -23,7 +23,7 @@ function providerRow(picker, row) {
 function modelRow(picker) {
   const choices = [{ id: '', label: 'Choose a model' }, ...picker.opts.map(opt => ({ id: JSON.stringify(opt), label: opt.model }))]
 
-  return choiceRow({ id: 'model', label: 'Default model', gap: true, choices, current: picker.choice ? picker.model : '', choose: picker.setModel })
+  return choiceRow({ id: 'model', label: 'Default model', gap: true, choices, current: picker.choice ? picker.model : '', choose: picker.setModel, locked: picker.busy })
 }
 
 function actionRows(picker) {
@@ -42,7 +42,7 @@ function useProvidersRows({ back }) {
   const setup = useStudioSetup({ checks: false })
   const first = setup.state?.first
   const live = Boolean(first?.completed && first.studio_route)
-  const picker = useProviderPicker({ request: setup.request, ready: live, skipOnLeave: true, onDone: back })
+  const picker = useProviderPicker({ request: setup.request, restartNeeded: setup.restartNeeded, ready: live, skipOnLeave: true, onDone: back })
 
   useNotifyError(setup.error || picker.error)
 

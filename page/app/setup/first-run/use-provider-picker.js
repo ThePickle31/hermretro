@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from '#sdk'
+import { RESTART_TO_LOAD } from './route.js'
 
 export const SOURCE_LABELS = { api_key: 'API key', token: 'API token', shared_oauth: 'Shared sign-in', sign_in: 'Browser sign-in', unavailable: 'Unavailable' }
 
@@ -9,7 +10,7 @@ export const importLabel = (rows, selected) =>
 
 const leave = (request, visit) => void Promise.resolve().then(() => request('skip_providers', { visit })).catch(() => {})
 
-export function useProviderPicker({ request, onDone, ready = true, skipOnLeave = false }) {
+export function useProviderPicker({ request, restartNeeded, onDone, ready = true, skipOnLeave = false }) {
   const [rows, setRows] = useState(null)
   const [picked, setPicked] = useState({})
   const [sources, setSources] = useState({})
@@ -19,6 +20,8 @@ export function useProviderPicker({ request, onDone, ready = true, skipOnLeave =
   const [busy, setBusy] = useState(false)
   const [refresh, setRefresh] = useState(0)
   const [login, setLogin] = useState(null)
+  const [opened, setOpened] = useState(false)
+  const [reopened, setReopened] = useState(false)
   const visit = useRef(null)
   useEffect(() => {
     if (!ready) return undefined
@@ -29,14 +32,21 @@ export function useProviderPicker({ request, onDone, ready = true, skipOnLeave =
     setModel('')
     setLogin(null)
     setError('')
-    request('manage_providers').then(opened => {
+    setOpened(false)
+    setReopened(false)
+    restartNeeded().then(stale => {
+      if (stale) throw new Error(RESTART_TO_LOAD)
+      return request('manage_providers')
+    }).then(answer => {
+      if (!answer.visit) throw new Error(RESTART_TO_LOAD)
       if (!current) {
-        if (skipOnLeave) leave(request, opened.visit)
+        if (skipOnLeave) leave(request, answer.visit)
         return
       }
-      visit.current = opened.visit
-      return request('discover_providers', { visit: opened.visit }).then(answer => {
-        if (current) { setRevision(answer.model_revision); setRows(answer.providers) }
+      visit.current = answer.visit
+      setOpened(true)
+      return request('discover_providers', { visit: answer.visit }).then(found => {
+        if (current) { setRevision(found.model_revision); setRows(found.providers) }
       })
     }).catch(reason => { if (current) setError(reason.message) })
     return () => {
@@ -50,28 +60,32 @@ export function useProviderPicker({ request, onDone, ready = true, skipOnLeave =
   const opts = selected.flatMap(source => source.models.map(name => ({ source: source.id, model: name })))
   const choice = opts.find(opt => JSON.stringify(opt) === model)
   const perform = async action => {
-    const opened = visit.current
+    const open = visit.current
     setBusy(true)
     setError('')
     try {
       if (action === 'skip_providers') {
-        await request(action, { visit: opened })
+        await request(action, { visit: open })
       } else {
-        await request(action, { visit: opened, source: login?.source, sources: selected.map(s => s.id),
+        await request(action, { visit: open, source: login?.source, sources: selected.map(s => s.id),
           default_model: choice ? { ...choice, revision } : null }, action === 'provider_sign_in' ? 315_000 : undefined)
       }
-      if (visit.current === opened) visit.current = null
+      if (visit.current === open) visit.current = null
       onDone()
     } catch (reason) {
       setError(reason.message)
       setLogin(reason.code === 'SIGN_IN_REQUIRED' ? reason : null)
+      if (reason.code === 'PROVIDERS_REOPENED') setReopened(true)
     } finally {
       setBusy(false)
     }
   }
-  const revise = () => { setLogin(null); setError('') }
+  const revise = () => {
+    setLogin(null)
+    if (!reopened) setError('')
+  }
   return {
-    rows, picked, model, setModel, error, busy, login, sourceFor, selected, opts, choice, perform,
+    rows, picked, model, setModel, error, busy, login, opened, sourceFor, selected, opts, choice, perform,
     toggle: provider => { revise(); setPicked({ ...picked, [provider]: !picked[provider] }) },
     pickSource: (provider, id) => { revise(); setSources({ ...sources, [provider]: id }) },
     reload: () => { revise(); setRefresh(n => n + 1) }

@@ -104,7 +104,10 @@ def required(session: str) -> dict:
 
 
 def provider_decision(record: dict) -> str:
-    return record.get("provider_before", record["provider_decision"])
+    decision = record.get("provider_before", record["provider_decision"])
+    if decision == "pending" and record["completed"] and "provider_visit" not in record:
+        return "skipped"
+    return decision
 
 
 def check_visit(record: dict, params: dict) -> None:

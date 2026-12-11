@@ -93,6 +93,7 @@ class ProviderImport(ProviderImportFixture):
         self.assertFalse((self.target / ".env").exists())
         for _ in range(2):
             self.assertEqual(self.action("import_providers", **args)["provider_decision"], "imported")
+        self.assertEqual(self.action("import_providers", visit="stale", **args)["code"], "PROVIDERS_REOPENED")
         self.assertEqual(read_profile_env(self.target), {"FIRST_API_KEY": "private-work"})
         self.assertEqual(self.read_config(self.target)["model"], {"provider": "first", "default": "model-1"})
         self.assertNotIn("private-", store.record_path().read_text())
@@ -274,7 +275,7 @@ class ProviderImport(ProviderImportFixture):
 
         with mock.patch("backend.setup.provider_signin.login", side_effect=sign_in):
             self.assertEqual(
-                self.action("provider_sign_in", sources=[choice], source=choice)["code"], "PROVIDERS_CHANGED"
+                self.action("provider_sign_in", sources=[choice], source=choice)["code"], "PROVIDERS_REOPENED"
             )
         self.assertEqual(read_profile_env(self.target), {})
         self.assertEqual(store.read()["provider_decision"], "skipped")

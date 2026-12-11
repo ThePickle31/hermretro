@@ -54,7 +54,7 @@ class CompletedStudio(FirstRunFixture):
         self.assertEqual(store.read()["provider_decision"], "legacy")
         self.assertEqual(self.act("skip_providers", visit=new)["code"], "PROVIDERS_REOPENED")
 
-    def test_maintenance_waits_only_for_a_first_run_step(self):
+    def update(self):
         origin = self.base / "owner"
         (origin / "plugins").mkdir(parents=True)
         (origin / "plugins" / paths.PLUGIN_ID).symlink_to(paths.PLUGIN_ROOT)
@@ -65,15 +65,19 @@ class CompletedStudio(FirstRunFixture):
             mock.patch.object(maintenance, "broker_stopped", side_effect=lambda: contextlib.nullcontext(None)),
             mock.patch.object(maintenance.api, "update_studio_plugin", return_value="updated"),
         ):
-            self.decide("pending")
-            self.visit()
-            with self.assertRaises(store.FirstRunError):
-                maintenance.update(self.target, first_run._profile(self.target), args)
-            self.decide("skipped")
-            self.visit()
-            self.assertEqual(
-                maintenance.update(self.target, first_run._profile(self.target), args)["result"], "updated"
-            )
+            return maintenance.update(self.target, first_run._profile(self.target), args)["result"]
+
+    def test_an_open_visit_holds_no_maintenance(self):
+        self.visit()
+        self.assertEqual(self.update(), "updated")
+
+    def test_a_settings_visit_left_by_the_last_release_reads_as_skipped(self):
+        self.decide("pending")
+        self.assertEqual(self.rpc({})["provider_decision"], "skipped")
+        self.assertEqual(self.update(), "updated")
+        self.assertEqual(self.act("verify")["state"], "ready")
+        self.visit()
+        self.assertEqual(store.read()["provider_before"], "skipped")
 
 
 class FirstRunVisit(FirstRunFixture):
@@ -81,6 +85,7 @@ class FirstRunVisit(FirstRunFixture):
         start = self.create_selected_studio()
         args = {"session": start["session"], "snapshot": self.rpc({})["snapshot"]}
         self.assertEqual(self.rpc({"action": "skip_providers", **args})["code"], "PROVIDERS_REOPENED")
+        self.assertEqual(self.rpc({})["provider_decision"], "pending")
         visit = self.rpc({"action": "manage_providers", **args})["visit"]
         self.assertEqual(self.rpc({})["provider_decision"], "pending")
         self.assertNotIn("provider_before", store.read())
@@ -111,6 +116,15 @@ class VisitImport(ProviderImportFixture):
         for action in ("discover_providers", "import_providers"):
             self.assertEqual(self.action(action, visit=old, sources=[choice])["code"], "PROVIDERS_REOPENED")
         self.assertEqual(read_profile_env(self.target), {})
+
+    def test_only_the_visit_that_imported_has_its_import_acknowledged(self):
+        self.write_env(self.home, "FIRST_API_KEY", "first")
+        args = {"sources": [self.sources()["first"]]}
+        old, self.visit = self.visit, self.open_providers()
+        for _ in range(2):
+            self.assertEqual(self.action("import_providers", **args)["provider_decision"], "imported")
+        self.assertEqual(self.action("import_providers", visit=old, **args)["code"], "PROVIDERS_REOPENED")
+        self.assertEqual(self.action("discover_providers")["code"], "PROVIDERS_REOPENED")
 
     def test_an_import_ends_its_visit(self):
         self.write_env(self.home, "FIRST_API_KEY", "first")

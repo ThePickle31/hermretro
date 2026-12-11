@@ -8,7 +8,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   scenario.status = answered({ ...complete, ...SETTINGS, hardware_enabled: false })
 
   const first = { ...scenario.firstRun, state: 'ready', image_decision: 'set', snapshot: 's1', operation: 'op1' }
-  const backend = { visit: null, opened: 0, imports: [] }
+  const backend = { visit: null, opened: 0, imports: [], restart: false, released: false }
   const reopened = { ok: false, code: 'PROVIDERS_REOPENED', error: 'Model providers were opened again. Refresh to continue.' }
   const held = {}
   const failing = new Set()
@@ -25,6 +25,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     }
     switch (params.action) {
       case 'manage_providers':
+        if (backend.released) return first
         backend.visit = `v${++backend.opened}`
         return { ...first, visit: backend.visit }
       case 'discover_providers': return open ? { ok: true, model_revision: 'r1', providers: PROVIDERS } : reopened
@@ -48,13 +49,14 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
       default: return first
     }
   }
+  scenario.byMethod['plugin.hermretro.status'] = () => ({ ok: true, restart_needed: backend.restart })
   scenario.requestProfileHook = async (route, method) => {
     if (method === 'plugin.hermretro.status') return { ok: true, plugin: { version: '9.9.9', installed_in: null }, profile: { is_studio: true } }
     throw new Error(`unexpected ${method}`)
   }
   await render()
 
-  const { box, title, rows, tone, press, point, open, enter, studioTab } = studioMenu({ act, dom, click, settle })
+  const { box, title, row, rows, tone, press, point, open, enter, studioTab } = studioMenu({ act, dom, click, settle })
   const calls = action => sent.filter(params => params.action === action)
   const listed = ['Anthropic: Shared sign-in · default', 'OpenRouter: Browser sign-in · work', 'Import providers:']
 
@@ -97,6 +99,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await point('OpenRouter')
   await enter('Import 1 provider')
   await enter('Sign in')
+  check('the default model is locked while the sign-in runs', () => assert.ok(!row('Default model').querySelector('button'), 'no arrows'))
   await press('Escape')
   await settle(40)
   await open('Model providers')
@@ -132,6 +135,11 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await enter('Import 1 provider')
   check('an import refused because Providers were opened again shows why and offers Refresh', () => {
     assert.equal(scenario.notices.at(-1).message, reopened.error)
+    assert.equal(rows().at(-1), 'Refresh:')
+  })
+  await point('OpenRouter')
+  check('changing the selection keeps the refusal and Refresh up', () => {
+    assert.match(rows()[1], /^OpenRouter: Added/)
     assert.equal(rows().at(-1), 'Refresh:')
   })
   await enter('Refresh')
@@ -188,4 +196,31 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.equal(calls('discover_providers').at(-1).visit, `v${opened + 1}`)
     assert.deepEqual(rows(), listed)
   })
+  await press('Escape')
+  await settle(40)
+
+  backend.restart = true
+  const managed = calls('manage_providers').length
+  await open('Model providers')
+  check('a gateway waiting for its restart opens no visit and says to restart Hermes', () => {
+    assert.equal(calls('manage_providers').length, managed)
+    assert.deepEqual(rows(), ['Refresh:'])
+    assert.equal(scenario.notices.at(-1).message, 'Restart Hermes to load the updated plugin.')
+  })
+  await press('Escape')
+  await settle(40)
+
+  backend.restart = false
+  backend.released = true
+  const searches = calls('discover_providers').length
+  const skips = calls('skip_providers').length
+  await open('Model providers')
+  check('a released gateway that answers without a visit gets the same answer, with no search', () => {
+    assert.equal(calls('manage_providers').length, managed + 1)
+    assert.equal(calls('discover_providers').length, searches)
+    assert.deepEqual(rows(), ['Refresh:'])
+  })
+  await press('Escape')
+  await settle(40)
+  check('leaving it skips nothing', () => assert.equal(calls('skip_providers').length, skips))
 })
