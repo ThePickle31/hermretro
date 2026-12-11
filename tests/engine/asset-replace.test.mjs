@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { cp, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
@@ -32,7 +32,7 @@ function png(width, height, fill, block, blockSize = 4) {
 
 /** The starter selected on a server, with new art of the starter's own sizes waiting outside its assets. */
 async function studio(t) {
-  const project = await realpath(await copyStarter(t));
+  const project = await copyStarter(t);
   const root = path.dirname(project);
   await mkdir(path.join(root, "imports"), { recursive: true });
   await writeFile(path.join(root, NEW_BACKGROUND), png(160, 144, LIGHT, DARK));

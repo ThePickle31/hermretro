@@ -45,7 +45,7 @@ test("the server names itself and lists exactly the pinned tools, field by field
 });
 
 test("a project outside the server's workspace is refused, naming the refused path", async (t) => {
-  const project = await realpath(await copyStarter(t));
+  const project = await copyStarter(t);
   const outside = await realpath(await mkdtemp(path.join(tmpdir(), "hermretro-engine-outside-")));
   t.after(() => rm(outside, { recursive: true, force: true }));
   const client = await connected(t, { projectRoot: project });
@@ -108,7 +108,7 @@ test("settings reject an own __proto__ sprite-map key before Zod can discard it"
 });
 
 test("setup puts the specific preflight refusal in the tool text and keeps the plan", async (t) => {
-  const setupRoot = await realpath(path.dirname(await copyStarter(t)));
+  const setupRoot = path.dirname(await copyStarter(t));
   const previous = process.env.GB_STUDIO_SETUP_ROOT;
   t.after(() => {
     if (previous === undefined) delete process.env.GB_STUDIO_SETUP_ROOT;
