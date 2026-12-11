@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..system import paths
-from . import batches, store
+from . import batches, kinds, store
 
 # The engine tools that reach a physical Chromatic, as the broker classes them (backend/broker/broker.py HARDWARE).
 HARDWARE = frozenset({"device", "setup", "flash", "play", "device_capture"})
@@ -112,6 +112,18 @@ def hardware_refusal(ids, tool: str) -> tuple[str, str] | None:
     if tool in HARDWARE and session_of(ids) is not None:
         return EMULATOR_ONLY
     return None
+
+
+def made_in(ids) -> str | None:
+    """The kind a run's chat makes its game in, as its batch recorded it; None for any other chat, or once its batch
+    is gone."""
+    session = session_of(ids)
+    if session is None:
+        return None
+    try:
+        return kinds.made_in(batches.record(session.batch))
+    except store.StoreError:
+        return None
 
 
 def destination(ids) -> str | None:

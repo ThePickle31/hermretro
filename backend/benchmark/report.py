@@ -24,6 +24,7 @@ RESULT_FIELDS = (
     "tokens",
     "calls",
     "cost",
+    "kind",
     "tools",
     "tool_errors",
     "builds",

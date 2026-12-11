@@ -60,7 +60,9 @@ class Maker(EngineStub):
         return not self.closed
 
 
-class NewGameKind(unittest.TestCase):
+class BrokerCase(unittest.TestCase):
+    """A broker whose workers make the project a creator asks for, with Custom games off in the environment."""
+
     def setUp(self):
         self.home = isolated_home(self)
         self.enterContext(mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": ""}))
@@ -84,6 +86,14 @@ class NewGameKind(unittest.TestCase):
         self.engines.append(Maker(self.home.base))
         return self.engines[-1]
 
+    def call(self, chat, tool, arguments=None):
+        return self.broker.call({"conversation": chat, "tool": tool, "arguments": arguments or {}})
+
+    def worker_calls(self) -> int:
+        return sum(len(engine.calls) for engine in self.engines)
+
+
+class NewGameKind(BrokerCase):
     def start(self, on: bool) -> str:
         self.chats += 1
         chat = f"new-game-{self.chats}"
@@ -94,23 +104,20 @@ class NewGameKind(unittest.TestCase):
     def binding(self, chat):
         return host._registry().binding_for(host._profile_identity(), [chat])
 
-    def call(self, chat, tool, arguments=None):
-        return self.broker.call({"conversation": chat, "tool": tool, "arguments": arguments or {}})
-
     def create(self, chat, creator):
         tool, arguments = creator
         folder = paths.games_dir(create=True) / f"{chat}-{tool}-{arguments.get('template', 'blank')}"
         return self.call(chat, tool, {**arguments, "destinationPath": str(folder), "select": True})
 
     def refused(self, chat, creator, made_in):
-        calls = sum(len(engine.calls) for engine in self.engines)
+        calls = self.worker_calls()
         with self.assertRaises(Denied) as denied:
             self.create(chat, creator)
         code, words = REFUSAL[made_in]
         self.assertEqual(denied.exception.code, code)
         self.assertIn(words, str(denied.exception))
         self.assertIn("Nothing was changed.", str(denied.exception))
-        self.assertEqual(sum(len(engine.calls) for engine in self.engines), calls, "no worker ran it")
+        self.assertEqual(self.worker_calls(), calls, "no worker ran it")
         self.assertEqual(self.binding(chat)[0], "pending")
 
     def made(self, chat, creator, made_in):

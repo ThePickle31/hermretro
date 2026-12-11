@@ -112,7 +112,13 @@ def binding_for(registry, profile: str | None, ids, snapshot: dict | None = None
 def kind(ctx) -> str:
     """What a New Game started now makes: ``gbdk`` while Custom games is on (``ctx``: Hermes's plugin ctx, whose
     settings ``flags.enabled`` reads, with ``HERMRETRO_FLAGS``), else ``gbstudio``."""
-    return "gbdk" if "custom_games" in flags.enabled(ctx.get_config) else "gbstudio"
+    return kind_of(flags.enabled(ctx.get_config))
+
+
+def kind_of(switched) -> str:
+    """What a game started with the switches ``switched`` (``flags.enabled``) on makes: ``gbdk`` with Custom games
+    among them, else ``gbstudio``."""
+    return "gbdk" if "custom_games" in switched else "gbstudio"
 
 
 def new_game_kind(pending: dict) -> str:
