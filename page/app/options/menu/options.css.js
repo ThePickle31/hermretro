@@ -35,6 +35,7 @@ export const OPTIONS_CSS = `
 .cs-opt-row.on > b { color: var(--ui-text-primary); }
 .cs-opt-row > span.cs-opt-danger, .cs-opt-row > span.cs-opt-danger button, .cs-opt-row:has(> span.cs-opt-danger) > b, .cs-opt-row.on:has(> span.cs-opt-danger) > i { color: var(--ui-red); }
 .cs-opt-row.on:has(> span.cs-opt-danger) { background: color-mix(in srgb, var(--ui-red) 14%, transparent); }
+.cs-opt-main { display: contents; }
 .cs-opt-dlg { align-items: center; background: color-mix(in srgb, var(--ui-bg-editor) 55%, transparent); display: flex; inset: 0; justify-content: center; position: absolute; z-index: 1; }
 .cs-opt-dlg-box { background: var(--ui-bg-editor); box-shadow: inset 0 0 0 3px var(--ui-red), 0 0 0 4px color-mix(in srgb, var(--ui-bg-editor) 70%, transparent); display: grid; gap: 22px; padding: 32px 40px; text-align: center; width: min(440px, calc(100% - 32px)); }
 .cs-opt-dlg h3 { color: var(--ui-text-primary); font: 700 26px/1 ${DISPLAY}; margin: 0; text-transform: uppercase; }

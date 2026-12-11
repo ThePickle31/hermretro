@@ -1,25 +1,9 @@
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
+import { FIRST_RUN, IMAGES, PLAN, PROVIDERS, SETTINGS, STUDIO, studioMenu } from './options-studio-fixture.mjs'
 
-const FIRST_RUN = 'plugin.hermretro.first_run'
 const SETTING = 'plugin.hermretro.plugin_setting'
-const SETTINGS = { auto_update: true, hardware_enabled: false, live_player: true, image_generation: true }
-const STUDIO = { connectionId: 'local', profile: 'hermretro', targetProfile: 'hermretro' }
-
-const IMAGES = [
-  { id: 'fal', label: 'FAL', status: 'ready', keys: ['FAL_KEY'] },
-  { id: 'openai', label: 'OpenAI', status: 'needs_key', keys: ['OPENAI_API_KEY'] },
-  { id: 'xai', label: 'xAI', status: 'needs_sign_in', keys: [] }
-]
-const PROVIDERS = [
-  { provider: 'anthropic', label: 'Anthropic', sources: [{ id: 'a1', kind: 'shared_oauth', profile: 'default', models: ['claude-opus'] }] },
-  { provider: 'openrouter', label: 'OpenRouter', sources: [{ id: 'o1', kind: 'sign_in', profile: 'default', models: ['auto'] }] }
-]
-const PLAN = {
-  ok: true,
-  parts: { games: { bytes: 1e6, count: 2 }, history: { bytes: 1e6 }, chats: { count: 1 }, profile: { ours: true }, settings: {}, toolchain: { bytes: 1e9, custom: false }, logs: { bytes: 1e6 } }
-}
 
 await runScenario(async ({ act, dom, scenario, buildScenario, render, click, check, answered, complete, settle, typeInto }) => {
   buildScenario({ selected: 'new' })
@@ -55,43 +39,14 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await render()
   first = { ...first, state: 'repair' }
 
-  const doc = dom.window.document
-  const box = () => doc.querySelector('.cs-opt-box')
-  const title = () => box().querySelector('h2').textContent
-  const rowNodes = () => [...doc.querySelectorAll('.cs-opt-row')]
-  const rows = () => rowNodes().map(row => `${row.querySelector('b').textContent}: ${row.querySelector('span').textContent.replace(/[◀▶︎]/g, '').replace(/\s+/g, ' ')}`.trim())
-  const row = label => rowNodes().find(node => node.querySelector('b').textContent === label)
-  const tone = label => row(label).querySelector('span').className.replace('cs-opt-', '')
+  const { doc, box, title, rows, row, tone, dialog, press, point, open, enter, studioTab } = studioMenu({ act, dom, click, settle })
   const sentActions = () => sent.map(params => params.action)
-  const dialog = () => doc.querySelector('.cs-opt-dlg [role=dialog]')
-  const press = async (name, target = box()) => {
-    await act(async () => { target.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })) })
-    await settle()
-  }
-  const point = async label => {
-    await act(async () => { row(label).dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
-    box().focus()
-  }
-  const open = async label => {
-    await act(async () => { row(label).dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
-    await settle(40)
-  }
-  const enter = async label => {
-    await point(label)
-    await press('Enter')
-    await settle(40)
-  }
-  const studioTab = async () => {
-    await click('Studio', doc.querySelector('.cs-opt-tabs'))
-    await settle(40)
-  }
 
-  await act(async () => { doc.querySelector('.cs-opt-gear').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   await studioTab()
   check('the Studio tab comes after Look and before Labs', () => {
     assert.deepEqual([...doc.querySelectorAll('.cs-opt-tabs button')].map(node => node.textContent).slice(-2), ['Studio', 'Labs'])
   })
-  check('it lists the studio rows, with the game tools needing a repair in the warning colour', () => {
+  check('a repair found while the menu is open shows the game tools in the warning colour', () => {
     assert.deepEqual(rows(), [
       'Auto update: On', 'Version: 9.9.9', 'Model providers:', 'Image generation: FAL', 'Game tools: Repair', 'Remove downloaded tools:', 'Factory reset:'
     ])
@@ -121,7 +76,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   first = { ...first, state: 'repair_profile' }
   await click('Labs', doc.querySelector('.cs-opt-tabs'))
   await studioTab()
-  check('the Studio profile row shows only when the profile needs repair', () => {
+  check('a profile repair found while the menu is open adds the Studio profile row', () => {
     assert.equal(rows()[5], 'Studio profile: Repair')
     assert.equal(tone('Studio profile'), 'warn')
   })
@@ -152,15 +107,15 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   })
 
   await open('Model providers')
-  check('Model providers opens its screen, asks to manage providers and lists them with their sign-in', () => {
+  check('Model providers opens its screen, asks to manage providers and lists them with their sign-in and profile', () => {
     assert.equal(title(), 'Options › Providers')
     assert.ok(sentActions().includes('manage_providers'))
-    assert.deepEqual(rows(), ['Anthropic: Shared sign-in', 'OpenRouter: Browser sign-in', 'Import providers:'])
+    assert.deepEqual(rows(), ['Anthropic: Shared sign-in · default', 'OpenRouter: Browser sign-in · default', 'Import providers:'])
     assert.match(box().querySelector('.cs-opt-foot').textContent, /Add or remove/)
   })
   await press('Enter')
   check('Enter adds a provider and Import counts it', () => {
-    assert.deepEqual(rows(), ['Anthropic: Added · Shared sign-in', 'OpenRouter: Browser sign-in', 'Default model: Choose a model', 'Import 1 provider:'])
+    assert.deepEqual(rows(), ['Anthropic: Added · Shared sign-in · default', 'OpenRouter: Browser sign-in · default', 'Default model: Choose a model', 'Import 1 provider:'])
     assert.equal(tone('Anthropic'), 'good')
   })
   await enter('Import 1 provider')
@@ -180,7 +135,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await open('Image generation')
   check('Image generation lists the provider in use, its model and the others', () => {
     assert.equal(title(), 'Options › Images')
-    assert.deepEqual(rows(), ['FAL: ✓ Ready', 'Model: Default', 'OpenAI: Add key', 'xAI: Sign in'])
+    assert.deepEqual(rows(), ['FAL: ✓ Ready', 'Model: Default', 'OpenAI: Add key', 'xAI: Add key'])
   })
   await point('Model')
   await press('ArrowRight')
@@ -189,7 +144,10 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.deepEqual({ action: sentActions().at(-1), provider, model }, { action: 'image_select', provider: 'fal', model: 'pro' })
     assert.equal(rows()[1], 'Model: Pro')
   })
-  await enter('xAI')
+  await point('xAI')
+  await press('ArrowRight')
+  check('a provider with a key or a sign-in switches between them with the arrows', () => assert.equal(rows()[3], 'xAI: Sign in'))
+  await press('Enter')
   check('Sign in opens Hermes accounts', () => assert.equal(scenario.navigations.at(-1), '/settings?tab=providers'))
   await enter('OpenAI')
   const key = () => dialog().querySelector('input[type=password]')

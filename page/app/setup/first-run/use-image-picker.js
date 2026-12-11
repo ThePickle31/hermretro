@@ -4,7 +4,7 @@ export const readyImage = row => row.status === 'ready'
 export const pricedModel = model => model.price ? `${model.label} · ${model.price}` : model.label
 const defaultModel = answer => answer.default ?? answer.models[0]?.id ?? ''
 
-export function useImagePicker({ request, ready = true }) {
+export function useImagePicker({ request, ready = true, fallback = true }) {
   const [rows, setRows] = useState(null)
   const [picked, setPicked] = useState(null)
   const [models, setModels] = useState(null)
@@ -20,12 +20,14 @@ export function useImagePicker({ request, ready = true }) {
     let current = true
     setRows(null)
     setPicked(null)
+    setAdding(null)
+    setKeys({})
     setError('')
     request('image_options').then(answer => {
       if (!current) return
       saved.current = answer.selected
       setRows(answer.providers)
-      setPicked((answer.providers.find(row => row.id === answer.selected.provider && readyImage(row)) ?? answer.providers.find(readyImage))?.id ?? null)
+      setPicked((answer.providers.find(row => row.id === answer.selected.provider && readyImage(row)) ?? (fallback ? answer.providers.find(readyImage) : null))?.id ?? null)
     }, reason => { if (current) setError(reason.message) })
     return () => { current = false }
   }, [request, refresh, ready])
@@ -47,18 +49,18 @@ export function useImagePicker({ request, ready = true }) {
     setError('')
     try { return await work() } catch (reason) { setError(reason.message) } finally { setBusy(false) }
   }
-  const select = async (provider, next) => {
-    await request('image_select', { provider, model: next })
+  const select = async (provider, next, send = request) => {
+    await send('image_select', { provider, model: next })
     saved.current = { provider, model: next }
   }
-  const saveKeys = row => run(async () => {
+  const saveKeys = (row, send = request) => run(async () => {
     let answer
-    for (const name of row.keys) if (keys[name]?.trim()) answer = await request('image_key', { provider: row.id, name, value: keys[name] })
+    for (const name of row.keys) if (keys[name]?.trim()) answer = await send('image_key', { provider: row.id, name, value: keys[name] })
     if (!answer) return false
     setRows(answer.providers)
     setKeys({})
     const usable = answer.providers.some(item => item.id === row.id && readyImage(item))
-    if (usable) { setAdding(null); setPicked(row.id) }
+    if (usable) setAdding(null)
     return usable
   })
   const chosen = rows?.find(row => row.id === picked)
@@ -67,9 +69,10 @@ export function useImagePicker({ request, ready = true }) {
     others: (rows ?? []).filter(row => row !== chosen),
     reload: () => setRefresh(n => n + 1),
     choose: next => run(async () => { await select(picked, next); setModel(next) }),
-    use: provider => run(async () => {
-      await select(provider, defaultModel(await request('image_models', { provider })))
+    use: (provider, send = request) => run(async () => {
+      await select(provider, defaultModel(await send('image_models', { provider })), send)
       setPicked(provider)
+      return true
     })
   }
 }

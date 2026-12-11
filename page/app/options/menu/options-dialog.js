@@ -10,6 +10,17 @@ export function OptionsDialog({ title, onCancel, onSubmit, actions, children }) 
     return () => before?.focus?.({ preventScroll: true })
   }, [])
 
+  const keys = event => {
+    if (event.key === 'Escape') onCancel()
+    if (event.key !== 'Tab') return
+    const stops = [...box.current.querySelectorAll('input:not(:disabled), button:not(:disabled)')]
+    const edge = event.shiftKey ? stops[0] : stops.at(-1)
+
+    if (event.target === edge || !stops.includes(event.target)) {
+      event.preventDefault()
+      ;(event.shiftKey ? stops.at(-1) : stops[0])?.focus()
+    }
+  }
   const buttons = jsx('div', {
     className: 'cs-opt-dlg-acts',
     children: actions.map(action =>
@@ -19,7 +30,7 @@ export function OptionsDialog({ title, onCancel, onSubmit, actions, children }) 
 
   return jsx('div', {
     className: 'cs-opt-dlg',
-    onKeyDown: event => event.key === 'Escape' && onCancel(),
+    onKeyDown: keys,
     children: jsxs('div', {
       'aria-label': title,
       className: 'cs-opt-dlg-box',

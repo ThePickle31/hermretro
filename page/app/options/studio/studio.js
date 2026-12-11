@@ -1,4 +1,4 @@
-import { jsx } from '#sdk'
+import { jsx, useRef } from '#sdk'
 import { useHermesSetting } from '#app/options/hermes-setting.js'
 import { OptionsDialog } from '#app/options/menu/options-dialog.js'
 import { actionRow, infoRow, screenRow } from '#app/options/rows.js'
@@ -24,8 +24,9 @@ function RemoveDialog({ removal }) {
 }
 
 function useStudioRows({ studio }) {
-  const setup = useStudioSetup()
-  const removal = useRemoveTools({ status: { refetch: setup.refresh }, removeTools: setup.removeTools })
+  const setup = useStudioSetup({ checks: false })
+  const held = useRef(null)
+  const removal = useRemoveTools({ status: { refetch: setup.refresh }, removeTools: () => held.current.removeTools() })
   const first = setup.state?.first
   const live = Boolean(first?.completed && first.studio_route)
   const images = live && first.image_decision !== undefined
@@ -50,7 +51,7 @@ function useStudioRows({ studio }) {
         run: repair ? run('retry_install') : live ? run('verify') : null
       }),
       repairable(first) && actionRow({ id: 'profile', label: 'Studio profile', value: 'Repair', tone: 'warn', run: run('repair_profile', 240_000) }),
-      live && actionRow({ id: 'remove', label: 'Remove downloaded tools', run: removal.state === 'idle' ? removal.ask : null }),
+      live && actionRow({ id: 'remove', label: 'Remove downloaded tools', run: removal.state === 'idle' ? () => { held.current = setup.hold(); removal.ask() } : null }),
       screenRow({ id: 'reset', label: 'Factory reset', tone: 'danger', gap: true, screen: RESET_SCREEN })
     ],
     dialog: removal.state === 'confirm' && jsx(RemoveDialog, { removal })

@@ -2,6 +2,8 @@ import { useEffect, useState } from '#sdk'
 
 export const SOURCE_LABELS = { api_key: 'API key', token: 'API token', shared_oauth: 'Shared sign-in', sign_in: 'Browser sign-in', unavailable: 'Unavailable' }
 
+export const sourceLabel = source => `${SOURCE_LABELS[source.kind]} · ${source.profile}`
+
 export const importLabel = (rows, selected) =>
   rows.length ? ['Import', selected.length || null, selected.length === 1 ? 'provider' : 'providers'].filter(Boolean).join(' ') : 'Continue'
 

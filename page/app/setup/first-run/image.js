@@ -17,7 +17,7 @@ export function ImagePicker({ request, onDone, onCancel }) {
     jsxs('div', { className: 'cs-fr-row cs-fr-act', children: [
       jsx(ProviderLogo, { id: row.id, label: row.label }), jsx('strong', { children: row.label }), actions(row)
     ] }, row.id),
-    adding === row.id && jsx(ImageKeyForm, { row, keys, setKeys, busy, onSave: () => saveKeys(row) }, `${row.id}-key`)
+    adding === row.id && jsx(ImageKeyForm, { row, keys, setKeys, busy, onSave: async () => { if (await saveKeys(row)) setPicked(row.id) } }, `${row.id}-key`)
   ]
   const group = (title, items) => items.length ? [jsx('div', { className: 'cs-fr-group', children: title }, title), ...items.flatMap(line)] : []
   return jsxs('section', { className: 'cs-fr-providers', 'aria-label': 'Image generation', children: [

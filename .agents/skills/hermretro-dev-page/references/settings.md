@@ -2,7 +2,8 @@
 
 The header's Settings button opens OPTIONS over the page area: tabs along the top, rows under them, ↑↓ rows, ←→
 values (or tabs, from the tab bar above the first row), ↵ opens, Esc goes back. A tab or a screen only says which
-rows it shows; the menu draws them, moves the cursor, takes the keys and writes the hints in the foot.
+rows it shows; the menu draws them, moves the cursor, takes the keys and writes the hints in the foot. The studio page
+keys the menu by the app's connection and profile, so a switch drops every open screen, dialog and draft.
 
 ## Layout
 
@@ -28,7 +29,7 @@ studio, back })` is a hook and returns `{ rows, start?, beside?, below?, dialog?
 | `start` | the row the cursor starts on (a screen; default the first); it places the cursor until the first move, or until a row is run or opened |
 | `beside` | an element shown to the right of the rows (Player's device art) |
 | `below` | an element shown under them (Look's background preview) |
-| `dialog` | an element shown over the box: a confirm or a form; the keys pressed inside it never reach the menu, so it handles its own Esc; `OptionsDialog({ title, onCancel, onSubmit?, actions, children })` from `menu/options-dialog.js` draws one, and its Esc cancels |
+| `dialog` | an element shown over the box: a confirm or a form; the keys pressed inside it never reach the menu, so it handles its own Esc; the tabs, rows and foot behind it are inert; `OptionsDialog({ title, onCancel, onSubmit?, actions, children })` from `menu/options-dialog.js` draws one, keeps Tab and Shift+Tab inside it, and its Esc cancels |
 
 The foot's hints come from the rows: ↑↓ Move when there is somewhere to move (two places among the rows and a tab's
 tab bar), ←→ Change when a row changes, ↵ Open when a row runs or opens a screen, ↵ Choose when the rows are list
@@ -39,7 +40,7 @@ The tabs: Game (the defaults for new games: Start with, the Model screen listing
 Fast, Playable copy), Player (the inline player's choices beside the skin's device art around the newest game's
 picture), Look (the background, previewed below), Chromatic (the hardware tools switch and Set up my Chromatic, whose
 Set up screen lists the hardware steps from `#app/setup/steps.js` with their states, each running the action the
-set-up steps run), Studio (Auto update, the version, the Providers and Images screens over the first-run pickers' hooks in `#app/setup/first-run/`, the game tools' check and repair, the studio profile's repair when it needs one, Remove downloaded tools, and the Reset screen over `#app/reset/use-reset.js` with a typed confirmation) and Labs (the Benchmark page's switch).
+set-up steps run), Studio (Auto update, the version, the Providers and Images screens over the first-run pickers' hooks in `#app/setup/first-run/`, the game tools' check and repair, the studio profile's repair when it needs one, Remove downloaded tools, and the Reset screen over `studio.reset`, the studio page's own `#app/reset/use-reset.js`, with a typed confirmation; the page draws the reset's progress and result, so they stay up when the menu closes) and Labs (the Benchmark page's switch).
 
 ## Add a setting
 
@@ -65,7 +66,7 @@ One line in a tab's `rows`, from `#app/options/rows.js`. Every kind takes `gap: 
 
 A file in the tab's folder exporting `<NAME>_SCREEN = { title, useRows }`, and a `screenRow` pointing at it. The
 menu titles it `Options › <title>`, Esc comes back to the row that opened it, and `useRows` gets `back` to return
-by itself (as the Model screen does after a choice).
+by itself (as the Model screen does after a choice); `back` closes only that screen, and only while it is on top.
 
 ## Save a setting
 
@@ -82,6 +83,6 @@ by itself (as the Model screen does after a choice).
 bundle (`node tools/bundle/bundle.mjs` first): `page-options.test.mjs` (the menu: keys, tabs, values, saving, the
 Player and Look tabs), `page-options-labs.test.mjs` (a Hermes setting's row: its value, the write, a refusal),
 `page-options-game.test.mjs` (the Game tab, the Model screen, New Game following them),
-`page-options-chromatic.test.mjs` (the Chromatic tab, its progress, the Set up screen's states and actions), `page-options-studio.test.mjs` (the Studio tab, its repairs and removal, the Providers, Images and Reset screens and the typed reset),
+`page-options-chromatic.test.mjs` (the Chromatic tab, its progress, the Set up screen's states and actions), `page-options-studio.test.mjs` (the Studio tab, its repairs and removal, the Providers, Images and Reset screens and the typed reset), `page-options-studio-guards.test.mjs` (an inert menu behind a dialog, a changed reset plan, a reset outliving the menu, leaving Providers early, a connection switch), `page-options-studio-load.test.mjs` (failed searches, the image provider in use),
 `page-options-model-late.test.mjs` and `page-options-model-screen.test.mjs` (the Model screen's cursor, an effort the
 next model does not allow, clicks and focus). A new tab or screen gets its own `page-options-<name>.test.mjs`.

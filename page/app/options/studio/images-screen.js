@@ -1,20 +1,42 @@
-import { host, jsx } from '#sdk'
+import { host, jsx, useRef, useState } from '#sdk'
 import { ACCOUNTS_HREF } from '#app/ids.js'
 import { OptionsDialog } from '#app/options/menu/options-dialog.js'
-import { actionRow, choiceRow, infoRow } from '#app/options/rows.js'
+import { actionRow, choiceRow, infoRow, itemRow } from '#app/options/rows.js'
 import { ImageKeyForm } from '#app/setup/first-run/image-key-form.js'
 import { pricedModel, readyImage, useImagePicker } from '#app/setup/first-run/use-image-picker.js'
 import { useStudioSetup } from '#app/setup/first-run/use-studio-setup.js'
 import { useNotifyError } from './notify-error.js'
 
-function otherAction(image, row) {
+const ROUTES = [{ id: 'key', label: 'Add key' }, { id: 'sign-in', label: 'Sign in' }]
+
+function otherRow(image, row, ways) {
   const idle = action => (image.busy ? null : action)
+  const addKey = idle(() => {
+    ways.hold()
+    image.setKeys({})
+    image.setAdding(row.id)
+  })
+  const signIn = () => host.navigate(ACCOUNTS_HREF)
+  const shown = { id: row.id, label: row.label, gap: ways.gap }
 
-  if (readyImage(row)) return { value: 'Use', run: idle(() => void image.use(row.id)) }
-  if (row.keys.length) return { value: 'Add key', run: idle(() => { image.setKeys({}); image.setAdding(row.id) }) }
-  if (row.status === 'needs_sign_in') return { value: 'Sign in', run: () => host.navigate(ACCOUNTS_HREF) }
+  if (readyImage(row)) return actionRow({ ...shown, value: 'Use', run: idle(() => void image.use(row.id)) })
+  if (row.keys.length && row.status === 'needs_sign_in') {
+    const route = ROUTES.find(item => item.id === ways.routes[row.id]) ?? ROUTES[0]
 
-  return {}
+    return itemRow({
+      ...shown,
+      value: route.label,
+      verb: route.label,
+      choose: route === ROUTES[0] ? addKey : signIn,
+      choices: ROUTES,
+      current: route.id,
+      switchTo: next => ways.route(row.id, next)
+    })
+  }
+  if (row.keys.length) return actionRow({ ...shown, value: 'Add key', run: addKey })
+  if (row.status === 'needs_sign_in') return actionRow({ ...shown, value: 'Sign in', run: signIn })
+
+  return actionRow(shown)
 }
 
 function chosenRows({ chosen, models, model, busy, choose }) {
@@ -30,10 +52,10 @@ function chosenRows({ chosen, models, model, busy, choose }) {
   ]
 }
 
-function KeyDialog({ image, row }) {
+function KeyDialog({ image, row, held }) {
   const close = () => image.setAdding(null)
   const save = async () => {
-    if (await image.saveKeys(row)) await image.use(row.id)
+    if (await image.saveKeys(row, held.request)) await image.use(row.id, held.request)
   }
 
   return jsx(OptionsDialog, {
@@ -45,24 +67,34 @@ function KeyDialog({ image, row }) {
 }
 
 function useImagesRows() {
-  const setup = useStudioSetup()
+  const setup = useStudioSetup({ checks: false })
+  const [routes, setRoutes] = useState({})
+  const held = useRef(null)
   const first = setup.state?.first
   const ready = Boolean(first?.completed && first.studio_route && first.image_decision !== undefined)
-  const image = useImagePicker({ request: setup.request, ready })
+  const image = useImagePicker({ request: setup.request, ready, fallback: false })
   const adding = image.rows?.find(row => row.id === image.adding)
+  const ways = {
+    routes,
+    route: (id, next) => setRoutes(current => ({ ...current, [id]: next })),
+    hold: () => (held.current = setup.hold())
+  }
 
   useNotifyError(setup.error || image.error)
 
   if (!image.rows) {
-    return { rows: [infoRow({ id: 'finding', label: 'Finding image providers…' })] }
+    return {
+      rows: [
+        setup.error || image.error
+          ? actionRow({ id: 'refresh', label: 'Refresh', run: image.busy ? null : ready ? image.reload : setup.refresh })
+          : infoRow({ id: 'finding', label: 'Finding image providers…' })
+      ]
+    }
   }
 
   return {
-    rows: [
-      ...chosenRows(image),
-      ...image.others.map((row, index) => actionRow({ id: row.id, label: row.label, gap: index === 0 && Boolean(image.chosen), ...otherAction(image, row) }))
-    ],
-    dialog: adding && jsx(KeyDialog, { image, row: adding })
+    rows: [...chosenRows(image), ...image.others.map((row, index) => otherRow(image, row, { ...ways, gap: index === 0 && Boolean(image.chosen) }))],
+    dialog: adding && held.current && jsx(KeyDialog, { image, held: held.current, row: adding })
   }
 }
 

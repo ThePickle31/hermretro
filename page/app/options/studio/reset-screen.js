@@ -1,11 +1,9 @@
-import { jsx, jsxs, useEffect } from '#sdk'
+import { jsx, useEffect, useRef } from '#sdk'
 import { OptionsDialog } from '#app/options/menu/options-dialog.js'
 import { actionRow, choiceRow } from '#app/options/rows.js'
-import { RESET_CSS } from '#app/reset/reset.css.js'
-import { RESET_CHOICES, ResetDialog, typedReset } from '#app/reset/reset-dialog.js'
-import { useReset } from '#app/reset/use-reset.js'
+import { RESET_CHOICES, typedReset } from '#app/reset/reset-dialog.js'
 
-const RUN_PHASES = ['failed', 'running', 'done']
+const OPEN_PHASES = ['loading', 'choose', 'confirm']
 
 function TypeReset({ reset }) {
   const go = () => typedReset(reset) && reset.run()
@@ -22,27 +20,23 @@ function TypeReset({ reset }) {
   })
 }
 
-function RunDialog({ reset, back }) {
-  const close = () => {
-    reset.close()
-    back()
-  }
+function useResetRows({ studio, back }) {
+  const { reset } = studio
+  const latest = useRef(reset)
+  const shown = useRef(false)
 
-  return jsxs('div', { children: [jsx('style', { children: RESET_CSS }), jsx(ResetDialog, { reset: { ...reset, close } })] })
-}
-
-function dialogFor(reset, back) {
-  if (reset.phase === 'confirm') return jsx(TypeReset, { reset })
-
-  return RUN_PHASES.includes(reset.phase) && jsx(RunDialog, { back, reset })
-}
-
-function useResetRows({ ctx, back }) {
-  const reset = useReset(ctx)
+  latest.current = reset
 
   useEffect(() => {
     if (reset.phase === 'closed') reset.open()
+
+    return () => OPEN_PHASES.includes(latest.current.phase) && latest.current.close()
   }, [])
+
+  useEffect(() => {
+    if (reset.phase !== 'closed') shown.current = true
+    else if (shown.current) back()
+  }, [reset.phase])
 
   return {
     rows: [
@@ -52,7 +46,7 @@ function useResetRows({ ctx, back }) {
       actionRow({ id: 'all', label: 'Delete everything', tone: 'danger', gap: true, run: reset.deleteAll }),
       actionRow({ id: 'reset', label: 'Reset', tone: 'danger', run: reset.phase === 'choose' ? reset.confirm : null })
     ],
-    dialog: dialogFor(reset, back)
+    dialog: reset.phase === 'confirm' && jsx(TypeReset, { reset })
   }
 }
 

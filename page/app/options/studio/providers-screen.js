@@ -1,18 +1,17 @@
-import { host, useEffect, useRef, useState } from '#sdk'
+import { host, useCallback, useEffect, useRef, useState } from '#sdk'
 import { actionRow, choiceRow, infoRow, itemRow } from '#app/options/rows.js'
-import { importLabel, SOURCE_LABELS, useProviderPicker } from '#app/setup/first-run/use-provider-picker.js'
+import { importLabel, sourceLabel, useProviderPicker } from '#app/setup/first-run/use-provider-picker.js'
 import { useStudioSetup } from '#app/setup/first-run/use-studio-setup.js'
 import { useNotifyError } from './notify-error.js'
 
 function providerRow(picker, row) {
   const source = picker.sourceFor(row)
-  const added = Boolean(picker.picked[row.provider])
-  const kind = SOURCE_LABELS[source.kind]
+  const added = picker.selected.includes(source)
 
   return itemRow({
     id: row.provider,
     label: row.label,
-    value: added ? `Added · ${kind}` : kind,
+    value: added ? `Added · ${sourceLabel(source)}` : sourceLabel(source),
     tone: added ? 'good' : undefined,
     verb: 'Add or remove',
     choose: picker.busy || source.kind === 'unavailable' ? null : () => picker.toggle(row.provider),
@@ -41,39 +40,51 @@ function actionRows(picker) {
 }
 
 function useProvidersRows({ back }) {
-  const setup = useStudioSetup()
+  const setup = useStudioSetup({ checks: false })
   const [managed, setManaged] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const pending = useRef(false)
+  const left = useRef(false)
+  const flight = useRef(null)
+  const send = useCallback((...args) => (flight.current = setup.request(...args)), [setup.request])
   const first = setup.state?.first
   const live = Boolean(first?.completed && first.studio_route)
   const picker = useProviderPicker({
-    request: setup.request,
+    request: send,
     ready: managed,
     onDone: () => {
       pending.current = false
-      back()
+      if (!left.current) back()
     }
   })
 
   useEffect(() => {
     if (!live || managed) return
     void setup.act(async () => {
-      await setup.request('manage_providers')
+      await send('manage_providers')
       pending.current = true
       setManaged(true)
     })
-  }, [live])
+  }, [live, attempt])
 
   useEffect(() => () => {
-    if (pending.current) {
-      setup.request('skip_providers').catch(error => host.notify({ kind: 'error', message: error.message }))
-    }
+    left.current = true
+    const settle = () => pending.current && setup.request('skip_providers').catch(error => host.notify({ kind: 'error', message: error.message }))
+    Promise.resolve(flight.current).then(settle, settle)
   }, [])
 
   useNotifyError(setup.error || picker.error)
 
   if (!picker.rows) {
-    return { rows: [infoRow({ id: 'finding', label: 'Finding providers…' })] }
+    const retry = !live ? setup.refresh : managed ? picker.reload : () => setAttempt(count => count + 1)
+
+    return {
+      rows: [
+        setup.error || picker.error
+          ? actionRow({ id: 'refresh', label: 'Refresh', run: setup.busy ? null : retry })
+          : infoRow({ id: 'finding', label: 'Finding providers…' })
+      ]
+    }
   }
 
   return {
