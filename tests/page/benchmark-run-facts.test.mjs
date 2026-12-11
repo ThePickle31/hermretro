@@ -6,7 +6,7 @@ registerAliases()
 const { JSDOM } = await import('jsdom')
 const { RUN_CSS } = await import('#pages/benchmark/run.css.js')
 
-test('a run\'s facts wrap beside its game, so all seven fit a pane of about 1,010 px', () => {
+test('a run\'s facts wrap onto rows 12 px apart', () => {
   const dom = new JSDOM(`<!doctype html><style>${RUN_CSS}</style><div class="cs-bm-hero"><div class="cs-bm-stats"></div></div>`)
   const style = dom.window.getComputedStyle(dom.window.document.querySelector('.cs-bm-stats'))
 

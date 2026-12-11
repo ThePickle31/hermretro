@@ -302,7 +302,7 @@ def result_of(
         "tool_errors": mistakes,
         "game": {
             "folder": str(game) if project is not None else None,
-            "title": _title(project) if project is not None else None,
+            "title": _title(batch_id, folder, project) if project is not None else None,
             "rom": str(rom) if rom is not None and rom.is_file() else None,
         },
     }
@@ -317,8 +317,13 @@ def _project(batch_id: str, folder: str):
     return None if project is None or project.is_symlink() else project
 
 
-def _title(project) -> str:
-    return library.project_name(project) or project.stem
+def _title(batch_id: str, folder: str, project) -> str:
+    """The name the run's own project file gives its game: the file is opened as the run's files are."""
+    handle = batches.open_game_file(batch_id, folder, project.name)
+    if handle is None:
+        return project.stem
+    with os.fdopen(handle, "rb") as reader:
+        return library.descriptor_name(reader.read(library.MAX_C_PROJECT_BYTES + 1)) or project.stem
 
 
 def _complete(batch_id: str, folder: str) -> bool:

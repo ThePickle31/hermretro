@@ -35,7 +35,7 @@ _MAX_WEB_CONFIG_BYTES = 64 * 1024
 # Match the engine's manifest reader. Capture publication verifies the earlier reads by stamp.
 _MAX_WEB_MANIFEST_BYTES = 128 * 1024 * 1024
 # The engine's limit on a file a C build reads, its gbdk.json among them (c_sources.MAX_FILE_BYTES).
-_MAX_C_PROJECT_BYTES = 20 * 1024 * 1024
+MAX_C_PROJECT_BYTES = 20 * 1024 * 1024
 
 
 _hash_cache: dict[tuple, str] = {}
@@ -173,22 +173,34 @@ def _json(path: Path, *, required: bool = False) -> dict:
 def _c_project_json(path: Path) -> dict:
     """A C game's ``gbdk.json`` as the engine reads one: a file of the game, never through a link, within its limit."""
     try:
-        text = shelf_reads.record_text(Path(os.path.realpath(path.parent), path.name), _MAX_C_PROJECT_BYTES)
+        text = shelf_reads.record_text(Path(os.path.realpath(path.parent), path.name), MAX_C_PROJECT_BYTES)
         value = json.loads(text or "{}")
     except (OSError, ValueError, RecursionError):
         return {}
     return value if isinstance(value, dict) else {}
 
 
-def project_name(project: Path) -> str | None:
-    """The name a game's project file gives it; a C game's ``gbdk.json`` read as the engine reads one."""
-    name = (_c_project_json(project) if project.name.lower() == C_PROJECT_FILE else _json(project)).get("name")
+def _name(value: dict) -> str | None:
+    name = value.get("name")
     return name.strip()[:200] if isinstance(name, str) and name.strip() else None
+
+
+def descriptor_name(data: bytes) -> str | None:
+    """The name a project file's bytes give the game: a JSON object within ``MAX_C_PROJECT_BYTES``, else None."""
+    try:
+        value = json.loads(data) if len(data) <= MAX_C_PROJECT_BYTES else None
+    except (ValueError, RecursionError):
+        return None
+    return _name(value) if isinstance(value, dict) else None
 
 
 def project_title(root: Path, fallback: str | None = None) -> str:
     project = game_project_file(root)
-    name = project_name(project) if project else None
+    name = (
+        _name(_c_project_json(project) if project.name.lower() == C_PROJECT_FILE else _json(project))
+        if project
+        else None
+    )
     if name:
         return name
     exported = _json(web_dir(root) / "gbstudio.json").get("project")
@@ -303,8 +315,9 @@ def web_export_metadata(root: Path, *, previous: _WebExportMetadata | None = Non
 def canonical_rom(root: Path) -> str:
     """The game's one ROM, relative to its project: every build of the project writes it (the broker sets
     ``chromatic_rom_build``'s ``outputPath``). ``build/game.gb`` for a monochrome project (``colorMode`` ``mono``),
-    else ``build/game.gbc``."""
-    return ROM_STEM + (".gb" if project_settings(root).get("colorMode") == "mono" else ".gbc")
+    else ``build/game.gbc``, always for a C game."""
+    mono = not written_in_c(root) and project_settings(root).get("colorMode") == "mono"
+    return ROM_STEM + (".gb" if mono else ".gbc")
 
 
 def project_settings(root: Path) -> dict:

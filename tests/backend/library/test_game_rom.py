@@ -29,6 +29,13 @@ class GameRom(unittest.TestCase):
         descriptor.write_text(json.dumps({"name": "Rom Game", "settings": {"colorMode": "mono"}}))
         self.assertEqual(project.canonical_rom(self.root), "build/game.gb")
 
+    def test_a_c_game_names_its_colour_rom_whatever_gb_studio_settings_it_holds(self):
+        (self.root / "gbdk.json").write_text(json.dumps({"name": "Rom Game"}))
+        for descriptor in self.root.glob("*.gbsproj"):
+            descriptor.unlink()
+        self.color_mode("mono")
+        self.assertEqual(project.canonical_rom(self.root), "build/game.gbc")
+
     def test_a_newer_rom_left_in_build_is_not_the_game(self):
         stray = self.root / "build" / "playtest.gbc"
         stray.write_bytes(b"\4" * 1024)

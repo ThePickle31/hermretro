@@ -240,6 +240,21 @@ class Untrusted(unittest.TestCase):
                 self.assertNoGame(result)
                 self.assertNotIn("Secret", json.dumps(result))
 
+    def test_a_project_file_hard_linked_to_a_file_outside_the_run_is_not_read_for_its_name(self):
+        secret = self.outside / "secret.json"
+        secret.write_text(json.dumps({"_resourceType": "project", "name": "Secret"}))
+        for kind, request, name in zip(MAKERS, ("a" * 16, "b" * 16), ("gbdk.json", "game.gbsproj"), strict=True):
+            with self.subTest(kind=kind):
+
+                def linked(game, kind=kind, name=name):
+                    MAKERS[kind](game.parent)
+                    (game / name).unlink()
+                    os.link(secret, game / name)
+
+                result = self.result(kind, request, linked)
+                self.assertEqual(result["game"]["title"], Path(name).stem)
+                self.assertNotIn("Secret", json.dumps(result))
+
     def test_an_oversized_c_project_file_is_not_read_for_its_name(self):
         def oversized(game):
             c_game(game.parent)
