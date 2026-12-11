@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
@@ -82,6 +82,18 @@ test("a name another picture made C already has under src/ is refused, naming it
   converted(await game.toC({ outputPath: "src/title.c" }));
 });
 
+test("a picture made C and renamed still holds its name: another of that name is refused, naming the renamed file", async (t) => {
+  const game = await studio(t);
+  converted(await game.toC({ outputPath: "src/forest/tiles.c" }));
+  await rename(path.join(game.root, "src/forest/tiles.c"), path.join(game.root, "src/forest/old_tiles.c"));
+  refused(
+    await game.toC({ outputPath: "src/cave/tiles.c" }),
+    "OUTPUT_NAME_TAKEN",
+    /src\/forest\/old_tiles\.c is already a picture made C named tiles/,
+  );
+  converted(await game.toC({ outputPath: "src/cave/old_tiles.c" }));
+});
+
 test("a destination in a folder the build skips is refused with why, by the build's own rule", async (t) => {
   const game = await studio(t);
   for (const outputPath of ["src/.art/title.c", "src/__pycache__/title.c", "src/levels/.old/title.c"]) {
@@ -112,6 +124,23 @@ test("a pair whose header cannot follow its source puts back what was there, byt
   refused(await game.toC({ outputPath: "src/fresh.c" }), "ENOSPC");
   assert.deepEqual(await srcFiles(game.root), earlier, "no source without its header");
   assert.deepEqual(await readdir(path.join(game.root, "build")), [], "the staging folder is removed");
+});
+
+test("a pair whose header cannot follow and whose earlier source cannot go back keeps that source and says where", async (t) => {
+  const game = await studio(t);
+  converted(await game.toC({}));
+  const earlier = await readFile(path.join(game.root, "src/title.c"));
+  replaceFsPromise(t, "rename", (rename) => async (from, to) => {
+    if (path.basename(to) === "title.h" || path.basename(from) === ".earlier.c") {
+      throw Object.assign(new Error("the disk is full"), { code: "ENOSPC" });
+    }
+    return rename(from, to);
+  });
+  await writeFile(path.join(game.root, "assets/title.png"), pngOf(160, 144, (x) => QUAD[(x >> 3) % 4]));
+  const result = await game.toC({});
+  refused(result, "EARLIER_SOURCE_KEPT", /src\/title\.c could not be replaced \(the disk is full\), nor the earlier one put back \(the disk is full\): the earlier one is kept at (build\/\.c-art-\w+\/\.earlier\.c)\. Move it back to src\/title\.c\./);
+  const kept = /kept at (\S+)\. Move/.exec(result.structuredContent.error)[1];
+  assert.deepEqual(await readFile(path.join(game.root, kept)), earlier, "the earlier source is kept, byte for byte");
 });
 
 test("a cancel after png2asset has run and before the pair is published writes nothing", async (t) => {

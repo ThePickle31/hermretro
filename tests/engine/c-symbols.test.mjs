@@ -114,7 +114,7 @@ test("a read by name is refused with why: another ROM, stale or missing symbols,
   await refusal(cSymbolLocation(studio, ROM, "frames", 2), "NOT_C_GAME", /emulator_debug/);
 });
 
-test("a variable in cartridge RAM is read only when the cartridge has RAM and the game has it enabled", async (t) => {
+test("a variable in cartridge RAM is read only when the cartridge has one bank of RAM and the game has it enabled", async (t) => {
   const { project } = await built(t);
   const asked = [];
   const emulator = (cartridgeRam) => ({
@@ -133,12 +133,22 @@ test("a variable in cartridge RAM is read only when the cartridge has RAM and th
   await refusal(
     readCSymbol(emulator({ kib: 8, enabled: false }), project, "saved", 1),
     "SYMBOL_NOT_READABLE",
-    /disabled on this frame: read it while the game has it enabled \(after ENABLE_RAM, before DISABLE_RAM\)/,
+    /reads 0xFF in every byte on this frame, as it does while the game has it disabled: the tool cannot tell that it is enabled/,
   );
+  for (const [kib, banks] of [
+    [32, 4],
+    [128, 16],
+  ]) {
+    await refusal(
+      readCSymbol(emulator({ kib, enabled: true }), project, "saved", 1),
+      "SYMBOL_NOT_READABLE",
+      new RegExp(`has ${kib} KiB of it in ${banks} banks: its window at 0xa000 shows whichever bank the game has selected.*A variable in work RAM is, and so is one in cartridge RAM with saveKiB 8, one bank\\.`),
+    );
+  }
   const saved = await readCSymbol(emulator({ kib: 8, enabled: true }), project, "saved", 1);
   assert.deepEqual([saved.symbol, saved.region, saved.value, "cartridgeRam" in saved], ["saved", "sram", 0x5a, false]);
   assert.equal((await readCSymbol(emulator({ kib: 0, enabled: false }), project, "frames", 2)).value, 0x015a);
-  assert.deepEqual(asked, [true, true, true, undefined]);
+  assert.deepEqual(asked, [true, true, true, true, true, undefined]);
   const wram = { view: "memory", region: "wram", offset: 0, length: 1 };
   assert.throws(() => checkInspection({ ...wram, cartridgeRam: true }), /cartridgeRam is true, with the sram region/);
   assert.throws(() => checkInspection({ ...wram, region: "sram", cartridgeRam: 1 }), /cartridgeRam is true/);

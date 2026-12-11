@@ -1,6 +1,6 @@
 """A game written in C, built by the toolchain's real GBDK and played in its PyBoy, its pictures made C by its png2asset
-and its variables read by name: the engine tests that need them (tests/engine/c-game-real.test.mjs, c-art-real.test.mjs
-and c-picture-real.test.mjs), which the fast checks skip, run here with the suite's toolchain."""
+and its variables read by name: the engine tests that need them (tests/engine/c-game-real.test.mjs, c-art-real.test.mjs,
+c-picture-real.test.mjs and c-symbols-real.test.mjs), which the fast checks skip, run here with the suite's toolchain."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ TESTS = [
     "tests/engine/c-game-real.test.mjs",
     "tests/engine/c-art-real.test.mjs",
     "tests/engine/c-picture-real.test.mjs",
+    "tests/engine/c-symbols-real.test.mjs",
 ]
 ENGINE_PACKAGES = ROOT / "tools" / "engine" / "npm" / "node_modules"
 

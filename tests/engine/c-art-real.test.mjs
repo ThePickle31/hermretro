@@ -1,19 +1,18 @@
 // A C game's pictures made C by the real png2asset, built by the real GBDK and shown in the engine's emulator (PyBoy),
-// and its variables read by name, all from the toolchain GB_STUDIO_TOOLCHAIN_ROOT names. Skipped, saying so, without
-// one: the fast checks skip it, and the acceptance check runs it with its toolchain (tests/acceptance/c_games.py).
-// By hand:
+// all from the toolchain GB_STUDIO_TOOLCHAIN_ROOT names. Skipped, saying so, without one: the fast checks skip it, and
+// the acceptance check runs it with its toolchain (tests/acceptance/c_games.py). By hand:
 //   GB_STUDIO_TOOLCHAIN_ROOT=<setup root>/toolchain node --import ./tests/engine/register.mjs --test tests/engine/c-art-real.test.mjs
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
 import { PNG } from "pngjs";
 
 import { runtimeExecutablePaths } from "../../engine/src/platform.js";
-import { cStudio, pngOf } from "./c-game-fixture.mjs";
+import { cMain, cStudio, pngOf, shown } from "./c-game-fixture.mjs";
 
 const TOOLCHAIN = process.env.GB_STUDIO_TOOLCHAIN_ROOT;
 const tools = TOOLCHAIN ? runtimeExecutablePaths(TOOLCHAIN) : undefined;
@@ -21,40 +20,7 @@ const MISSING =
   tools && existsSync(tools.gbdkCompiler) && existsSync(tools.gbdkAssetConverter) && existsSync(tools.emulatorPython)
     ? false
     : `no GBDK and PyBoy in GB_STUDIO_TOOLCHAIN_ROOT (${TOOLCHAIN ?? "unset"})`;
-if (MISSING) test(`C art and symbols with the real toolchain: skipped, ${MISSING}`, { skip: MISSING }, () => {});
-
-/** The game's src/main.c: GBDK's headers, `includes`, then `body` once with the display off, then a frame loop. */
-function main(includes, body, loop = "") {
-  return [
-    "#include <gb/gb.h>",
-    "#include <gb/cgb.h>",
-    "#include <gb/metasprites.h>",
-    "#include <stdint.h>",
-    ...includes,
-    "void main(void) {",
-    "    DISPLAY_OFF;",
-    `    ${body}`,
-    "    SHOW_BKG; SHOW_SPRITES; DISPLAY_ON;",
-    `    for (;;) { vsync(); ${loop} }`,
-    "}",
-    "",
-  ].join("\n");
-}
-
-/** Builds the game, runs its ROM and gives the screen's pixels. */
-async function shown(studio) {
-  const build = await studio.call("rom_build");
-  assert.equal(build.success, true, JSON.stringify(build.diagnostics));
-  await studio.call("emulator_run", { romPath: build.rom.path });
-  return screen(studio);
-}
-async function screen(studio) {
-  const result = await studio.attempt("emulator_observe", { includeImages: true });
-  const image = result.content.find((item) => item.type === "image");
-  const png = PNG.sync.read(Buffer.from(image.data, "base64"));
-  assert.deepEqual([png.width, png.height], [160, 144]);
-  return png;
-}
+if (MISSING) test(`C art with the real toolchain: skipped, ${MISSING}`, { skip: MISSING }, () => {});
 
 /** A pixel as the hardware holds it: five bits a channel, as png2asset's RGB8 makes it. */
 const rgb555 = (data, offset) => `${data[offset] >> 3},${data[offset + 1] >> 3},${data[offset + 2] >> 3}`;
@@ -128,10 +94,70 @@ test("a background and a sprite sheet made C show on the screen in the colours t
     banked: true,
   });
   assert.deepEqual([title.palettes, title.mapWidth, title.mapHeight, hero.frames, hero.palettes], [6, 20, 18, 2, 1]);
-  await studio.write("src/main.c", main([title.include, hero.include, hero.use], `${title.use} show_hero(1, 80, 72);`));
+  await studio.write("src/main.c", cMain([title.include, hero.include, hero.use], `${title.use} show_hero(1, 0, 80, 72);`));
   const png = await shown(studio);
   const opaque = (data, offset) => data[offset + 3] === 255;
   const expected = await backgroundWithSprite(studio, "assets/title.png", "assets/hero.png", 16, opaque);
+  assert.deepEqual(differences(png, expected), { count: 0, first: [] });
+  await studio.call("emulator_close");
+});
+
+/** Twelve tiles in colours {a,b}, {c,d}, {a,b,e}, {c,d,f}, three times over in other colours, over the screen: they
+ * fit six palettes, where png2asset's own first fit in tile order takes nine and keeps eight. */
+const COLOUR = (copy, k) => [8 * (copy * 6 + k + 1), 64 + 8 * k, 200 - 16 * copy, 255];
+const firstFit = () =>
+  pngOf(160, 144, (x, y) => {
+    const tile = ((x >> 3) + (y >> 3) * 20) % 12;
+    const sets = [[0, 1], [2, 3], [0, 1, 4], [2, 3, 5]][tile % 4];
+    return COLOUR(tile >> 2, sets[(x + y) % sets.length]);
+  });
+
+test("a background whose palettes png2asset alone would pack past eight shows in the six the preflight found", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t, "Packed");
+  await studio.write("assets/fit.png", firstFit());
+  const fit = await studio.call("graphics_to_c", { sourcePath: "assets/fit.png", outputPath: "src/fit.c", kind: "background" });
+  assert.equal(fit.palettes, 6);
+  await studio.write("src/main.c", cMain([fit.include], fit.use));
+  const png = await shown(studio);
+  const picture = PNG.sync.read(await readFile(path.join(studio.root, "assets/fit.png")));
+  assert.deepEqual(
+    differences(png, (x, y) => [picture.data, (y * 160 + x) * 4]),
+    { count: 0, first: [] },
+  );
+  await studio.call("emulator_close");
+});
+
+/** Three 8 × 8 frames: one opaque colour, two opaque colours, and nothing drawn. */
+const opaqueSheet = () => pngOf(24, 8, (x, y) => [SPRITE[0], SPRITE[(x + y) % 2], [0, 0, 0, 0]][x >> 3]);
+
+test("a sprite's opaque tiles keep every colour on the screen, and a sheet with nothing drawn is refused", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t, "Opaque");
+  await studio.write("assets/title.png", background());
+  await studio.write("assets/dots.png", opaqueSheet());
+  await studio.write("assets/none.png", pngOf(8, 8, () => [0, 0, 0, 0]));
+  const empty = await studio.attempt("graphics_to_c", { sourcePath: "assets/none.png", outputPath: "src/none.c", kind: "sprite" });
+  assert.equal(empty.structuredContent.code, "PICTURE_EMPTY", empty.structuredContent.error);
+  const title = await studio.call("graphics_to_c", { sourcePath: "assets/title.png", outputPath: "src/title.c", kind: "background" });
+  const dots = await studio.call("graphics_to_c", {
+    sourcePath: "assets/dots.png",
+    outputPath: "src/dots.c",
+    kind: "sprite",
+    frameWidth: 8,
+    frameHeight: 8,
+    banked: true,
+  });
+  await studio.write("src/main.c", cMain([title.include, dots.include, dots.use], `${title.use} show_dots(0, 0, 40, 40); show_dots(1, 1, 100, 90);`));
+  const png = await shown(studio);
+  const objects = (await studio.call("emulator_inspect", { view: "oam", visibleOnly: true })).objects;
+  assert.deepEqual(objects.map((object) => object.index), [0, 1]);
+  const [picture, frames] = await Promise.all(["title", "dots"].map(async (name) => PNG.sync.read(await readFile(path.join(studio.root, `assets/${name}.png`)))));
+  const expected = (x, y) => {
+    for (const [frame, object] of objects.entries()) {
+      const [spriteX, spriteY] = [x - object.x, y - object.y];
+      if (spriteX >= 0 && spriteX < 8 && spriteY >= 0 && spriteY < 8) return [frames.data, (spriteY * 24 + frame * 8 + spriteX) * 4];
+    }
+    return [picture.data, (y * 160 + x) * 4];
+  };
   assert.deepEqual(differences(png, expected), { count: 0, first: [] });
   await studio.call("emulator_close");
 });
@@ -147,8 +173,8 @@ test("a sprite drawn on the transparent green converts, and the green shows the 
   const title = await studio.call("graphics_to_c", { sourcePath: "assets/title.png", outputPath: "src/title.c", kind: "background" });
   const hero = await studio.call("graphics_to_c", { sourcePath: "assets/hero.png", outputPath: "src/hero.c", kind: "sprite" });
   assert.equal(hero.palettes, 1);
-  const show = hero.use.replace("[frame]", "[0]").replace(", x, y)", ", 80, 72)");
-  await studio.write("src/main.c", main([title.include, hero.include], `${title.use} ${show}`));
+  const show = hero.use.replace("[frame]", "[0]").replaceAll("first", "0").replace(", x, y)", ", 80, 72)");
+  await studio.write("src/main.c", cMain([title.include, hero.include], `${title.use} ${show}`));
   const png = await shown(studio);
   const drawn = (data, offset) => !KEY.every((channel, index) => data[offset + index] === channel);
   const expected = await backgroundWithSprite(studio, "assets/title.png", "assets/hero.png", 0, drawn);
@@ -195,7 +221,7 @@ test("a painting fitted with graphics_reduce, made C and built shows as it was r
     banked: true,
   });
   assert.ok(title.palettes <= 8 && title.tiles <= 256, JSON.stringify(title));
-  await studio.write("src/main.c", main([title.include, title.use], "show_title();"));
+  await studio.write("src/main.c", cMain([title.include, title.use], "show_title();"));
   const png = await shown(studio);
   const picture = PNG.sync.read(await readFile(path.join(studio.root, "assets/title.png")));
   assert.deepEqual(
@@ -220,7 +246,8 @@ test("an 8×16 sprite sheet made C shows on the screen as drawn, one object a sp
     spriteMode: "8x16",
   });
   assert.deepEqual([tall.frames, tall.spriteMode, tall.palettes], [2, "8x16", 1]);
-  await studio.write("src/main.c", main([tall.include], tall.use.replace("[frame]", "[1]").replace(", x, y)", ", 80, 72)")));
+  const show = tall.use.replace("[frame]", "[1]").replaceAll("first", "0").replace(", x, y)", ", 80, 72)");
+  await studio.write("src/main.c", cMain([tall.include], show));
   const png = await shown(studio);
   const objects = (await studio.call("emulator_inspect", { view: "oam", visibleOnly: true })).objects;
   assert.equal(objects.length, 1, JSON.stringify(objects));
@@ -250,7 +277,7 @@ test("a tile png2asset counts in four colours at a level's edge converts and sho
   assert.ok(alone.status !== 0 || alone.signal !== null, "png2asset alone fails on it");
   const edge = await studio.call("graphics_to_c", { sourcePath: "assets/edge.png", outputPath: "src/edge.c", kind: "background" });
   assert.equal(edge.palettes, 1);
-  await studio.write("src/main.c", main([edge.include], edge.use));
+  await studio.write("src/main.c", cMain([edge.include], edge.use));
   const png = await shown(studio);
   const picture = PNG.sync.read(await readFile(path.join(studio.root, "assets/edge.png")));
   assert.deepEqual(
@@ -278,84 +305,8 @@ test("two pictures made C with one name do not link: the second is refused, nami
   for (const extension of ["c", "h"]) {
     await studio.write(`src/cave/tiles.${extension}`, await readFile(path.join(studio.root, `src/forest/tiles.${extension}`)));
   }
-  await studio.write("src/main.c", main([forest.include], forest.use));
+  await studio.write("src/main.c", cMain([forest.include], forest.use));
   const build = await studio.call("rom_build");
   assert.equal(build.success, false);
   assert.match(await readFile(build.logPath, "utf8"), /Multiple definition of _tiles_tiles/i);
-});
-
-test("a variable in cartridge RAM is refused while the cartridge has none or the game has it disabled", { skip: MISSING }, async (t) => {
-  const studio = await cStudio(t, "Saves");
-  const saving = (body) => main(["__at(0xA010) uint8_t saved;"], body);
-  const refusal = async (said) => {
-    const result = await studio.attempt("emulator_inspect", { view: "memory", symbol: "saved", length: 1 });
-    assert.equal(result.structuredContent.code, "SYMBOL_NOT_READABLE", result.structuredContent.error);
-    assert.equal(result.structuredContent.value, undefined);
-    assert.match(result.structuredContent.error, said);
-  };
-  await studio.write("src/main.c", saving("ENABLE_RAM; saved = 0x5A;"));
-  await shown(studio);
-  await refusal(/saved is in cartridge RAM, and this cartridge has none/);
-  await studio.write("gbdk.json", JSON.stringify({ name: "Saves", author: "", saveKiB: 8 }));
-  await studio.write("src/main.c", saving("ENABLE_RAM; saved = 0x5A; DISABLE_RAM;"));
-  await shown(studio);
-  await refusal(/disabled on this frame: read it while the game has it enabled/);
-  await studio.call("emulator_close");
-});
-
-const COUNTER = [
-  main(
-    ['#include "far.h"', "volatile uint16_t frames;", "volatile uint8_t lives = 3;", "volatile uint32_t big;", "uint8_t buffer[300];", "const uint8_t table[4] = {1, 2, 3, 4};", "__at(0xA010) uint8_t saved;"],
-    "ENABLE_RAM; saved = 0x5A; big = 0x11223344; buffer[0] = 7; buffer[255] = 9;",
-    "frames++;",
-  ),
-  "#pragma bank 255\n#include <gb/gb.h>\n#include <stdint.h>\nBANKREF(far_data)\nconst uint8_t far_data[4] = {1, 2, 3, 4};\n",
-  "#include <gb/gb.h>\n#include <stdint.h>\nBANKREF_EXTERN(far_data)\nextern const uint8_t far_data[];\n",
-];
-
-test("a C variable is read by name from the running build, each width, and refused with why", { skip: MISSING }, async (t) => {
-  const studio = await cStudio(t, "Counter");
-  await studio.write("gbdk.json", JSON.stringify({ name: "Counter", author: "", saveKiB: 8 }));
-  const [mainSource, far, farHeader] = COUNTER;
-  await studio.write("src/main.c", mainSource);
-  await studio.write("src/far.c", far);
-  await studio.write("src/far.h", farHeader);
-  await shown(studio);
-  const read = (symbol, length) => studio.call("emulator_inspect", { view: "memory", symbol, length });
-  const before = await read("frames", 2);
-  assert.deepEqual([before.symbol, before.region, before.length], ["frames", "wram", 2]);
-  await studio.call("emulator_step", { buttons: [], frames: 10 });
-  assert.equal((await read("frames", 2)).value, before.value + 10, "ten frames counted ten");
-  assert.equal((await read("lives", 1)).value, 3);
-  const big = await read("big", 4);
-  assert.deepEqual([big.hex, big.value], ["44332211", undefined]);
-  const buffer = await read("buffer", 256);
-  assert.deepEqual([buffer.hex.length, buffer.hex.slice(0, 2), buffer.hex.slice(-2)], [512, "07", "09"]);
-  const saved = await read("saved", 1);
-  assert.deepEqual([saved.region, saved.address, saved.value], ["sram", "0xa010", 0x5a]);
-  const bank = await read("_current_bank", 1);
-  assert.equal(bank.region, "hram");
-
-  const refusal = async (input, code, said) => {
-    const result = await studio.attempt("emulator_inspect", { view: "memory", length: 1, ...input });
-    assert.equal(result.structuredContent.code, code, result.structuredContent.error);
-    assert.match(result.structuredContent.error, said);
-  };
-  await refusal({ symbol: "frams" }, "SYMBOL_NOT_FOUND", /Nearest: frames/);
-  await refusal({ symbol: "far_data" }, "SYMBOL_NOT_READABLE", /in bank \d+ at 0x4\w+: a banked symbol/);
-  await refusal({ symbol: "table" }, "SYMBOL_NOT_READABLE", /outside work RAM, high RAM and cartridge RAM/);
-  await refusal({ symbol: "buffer", length: 257 }, "INVALID_INPUT", /1 to 256 bytes/);
-
-  const record = path.join(studio.root, "build/game.gbc.debug/build.json");
-  const built = await readFile(record, "utf8");
-  await writeFile(record, JSON.stringify({ romSha256: "0".repeat(64) }));
-  await refusal({ symbol: "frames" }, "SYMBOLS_DO_NOT_MATCH", /not the build the selected game's symbols describe/);
-  await writeFile(record, built);
-  assert.equal((await read("lives", 1)).value, 3);
-
-  await studio.write("scratch/other.c", "#include <gb/gb.h>\nvoid main(void) { for (;;) vsync(); }\n");
-  const other = await studio.call("rom_build", { sourcePath: "scratch/other.c" });
-  await studio.call("emulator_run", { romPath: other.outputPath });
-  await refusal({ symbol: "frames" }, "SYMBOLS_DO_NOT_MATCH", /running ROM \(\w+\) is not the build/);
-  await studio.call("emulator_close");
 });

@@ -92,6 +92,8 @@ for (const [name, width, height, banked] of [
   ["edge", 32, 18, true],
   ["wide", 48, 18, true],
   ["tall", 20, 40, false],
+  ["widest", 255, 18, true],
+  ["tallest", 20, 255, true],
 ]) {
   for (const fromBanked of [false, true]) {
     const where = fromBanked ? "a banked function" : "the fixed bank";
@@ -115,3 +117,64 @@ for (const [name, width, height, banked] of [
     });
   }
 }
+
+test("a background past 255 tiles a side, which set_bkg_submap cannot reach, is refused with the limit", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t, "Limit");
+  await studio.write("assets/long.png", picture(256, 18));
+  const refused = await studio.attempt("graphics_to_c", { sourcePath: "assets/long.png", outputPath: "src/long.c", kind: "background" });
+  assert.equal(refused.structuredContent.code, "PICTURE_DOES_NOT_FIT");
+  assert.match(refused.structuredContent.error, /at most 255 tiles \(2040 pixels\) wide and tall.*Split it/);
+  assert.equal(existsSync(path.join(studio.root, "src/long.c")), false);
+});
+
+const [RED, BLUE, CLEAR] = [
+  [255, 0, 0, 255],
+  [0, 0, 255, 255],
+  [0, 0, 0, 0],
+];
+
+/** The visible objects' OAM slots and tiles once main has run `body`, with the sheet's banked `use` defined. */
+async function objectsAfter(studio, made, body) {
+  await studio.write("src/main.c", `${HEADERS}#include <gb/metasprites.h>\n${made.include}\n${made.use}\nvoid main(void) { DISPLAY_OFF; ${body} SHOW_SPRITES; DISPLAY_ON; for (;;) vsync(); }\n`);
+  const build = await studio.call("rom_build");
+  assert.equal(build.success, true, JSON.stringify(build.diagnostics));
+  await studio.call("emulator_run", { romPath: build.rom.path });
+  await studio.call("emulator_step", { buttons: [], frames: 4 });
+  const { objects } = await studio.call("emulator_inspect", { view: "oam", visibleOnly: true });
+  await studio.call("emulator_close");
+  return objects.map((object) => [object.index, object.tile]);
+}
+
+test("showing a frame of fewer objects hides what the last one left in the sheet's slots, and no slot after them", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t, "Frames");
+  await studio.write("assets/walk.png", pngOf(32, 8, (x) => (x >= 24 ? CLEAR : x % 2 ? RED : BLUE)));
+  const walk = await studio.call("graphics_to_c", {
+    sourcePath: "assets/walk.png",
+    outputPath: "src/walk.c",
+    kind: "sprite",
+    frameWidth: 16,
+    frameHeight: 8,
+    banked: true,
+  });
+  assert.deepEqual([walk.frames, walk.objects], [2, 2]);
+  const objects = await objectsAfter(studio, walk, "show_walk(0, 0, 40, 40); show_walk(0, 2, 100, 100); show_walk(1, 0, 40, 40);");
+  assert.deepEqual(objects.map(([index]) => index), [0, 2, 3]);
+});
+
+test("a sheet of 288 frames shows frame 256 as itself, not frame 0", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t, "Many");
+  await studio.write("assets/many.png", pngOf(128, 144, (x, y) => ((y >> 3) * 16 + (x >> 3) >= 256 && (x & 7) < 4 ? BLUE : RED)));
+  const many = await studio.call("graphics_to_c", {
+    sourcePath: "assets/many.png",
+    outputPath: "src/many.c",
+    kind: "sprite",
+    frameWidth: 8,
+    frameHeight: 8,
+    banked: true,
+  });
+  assert.deepEqual([many.frames, many.tiles], [288, 2]);
+  assert.deepEqual(await objectsAfter(studio, many, "show_many(255, 0, 40, 40); show_many(256, 1, 80, 40);"), [
+    [0, 0],
+    [1, 1],
+  ]);
+});

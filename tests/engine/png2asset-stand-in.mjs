@@ -1,8 +1,10 @@
 // Stands in for GBDK's png2asset in graphics_to_c's tests: records each call and the PNG it was given, then writes
-// the .c and .h the real one would, as far as the tool reads them. The output's name steers it:
+// the .c and .h the real one would, as far as the tool reads them, a sheet's frame n in n + 1 objects. The output's
+// name steers it:
 //   crash_*    stops on a segmentation fault, as the real one does on a tile it cannot hold
 //   silent_*   ends well and writes nothing, as the real one does when it cannot write its files
 //   wide_*     says its picture made 300 tiles
+//   empty_*    says its picture made no tiles
 //   slow_*     never ends until it is stopped
 // Usage: png2asset-stand-in.mjs <calls file> <png2asset arguments>
 import { appendFile, readFile, writeFile } from "node:fs/promises";
@@ -28,11 +30,15 @@ else if (!name.startsWith("silent_")) {
       banner,
       `#define ${name}_WIDTH ${frameWidth}`,
       `#define ${name}_HEIGHT ${frameHeight}`,
-      `#define ${name}_TILE_COUNT ${name.startsWith("wide_") ? 300 : 7}`,
+      `#define ${name}_TILE_COUNT ${name.startsWith("wide_") ? 300 : name.startsWith("empty_") ? 0 : 7}`,
       `#define ${name}_PALETTE_COUNT 2`,
       map ? `extern const unsigned char ${name}_map[];` : `extern const metasprite_t* const ${name}_metasprites[${frames}];`,
       "",
     ].join("\n"),
   );
-  await writeFile(output, `${banner}const uint8_t ${name}_tiles[112];\n`);
+  const items = (frame) => Array.from({ length: frame + 1 }, (_, item) => `\tMETASPR_ITEM(${item * 8}, 0, ${item}, 0),\n`);
+  const sheet = map
+    ? []
+    : Array.from({ length: frames }, (_, frame) => `const metasprite_t ${name}_metasprite${frame}[] = {\n${items(frame).join("")}\tMETASPR_TERM\n};\n`);
+  await writeFile(output, [`${banner}const uint8_t ${name}_tiles[112];\n`, ...sheet].join(""));
 }

@@ -67,7 +67,7 @@ test("a background becomes tiles, a map, its attributes and palettes: png2asset'
   const game = await studio(t);
   const result = converted(await game.toC(TITLE));
   const [call] = await game.conversions();
-  assert.deepEqual(call.args, ["title.png", "-map", "-use_map_attributes", "-o", "title.c"]);
+  assert.deepEqual(call.args, ["title.png", "-map", "-use_map_attributes", "-keep_palette_order", "-o", "title.c"]);
   assert.match(path.relative(game.root, call.cwd), /^build[/\\]\.c-art-/);
   assert.deepEqual(result, {
     sourcePath: "assets/title.png",
@@ -96,7 +96,7 @@ test("a background becomes tiles, a map, its attributes and palettes: png2asset'
   assert.deepEqual(await readdir(path.join(game.root, "build")), [], "the staging folder is removed");
 });
 
-test("a sprite sheet's frame size, sprite size and bank reach png2asset, and nothing else does", async (t) => {
+test("a sprite sheet's frame size, sprite size and bank reach png2asset, and nothing else does; use draws a frame from a first slot and hides the rest of the sheet's", async (t) => {
   const game = await studio(t, { "assets/hero.png.meta": "-keep_palette_order" });
   const whole = converted(await game.toC(HERO));
   const framed = converted(
@@ -106,20 +106,27 @@ test("a sprite sheet's frame size, sprite size and bank reach png2asset, and not
   assert.deepEqual(
     (await game.conversions()).map((call) => call.args),
     [
-      ["hero.png", "-spr8x8", "-sw", "32", "-sh", "16", "-o", "hero.c"],
-      ["hero2.png", "-spr8x16", "-sw", "16", "-sh", "16", "-b", "255", "-o", "hero2.c"],
-      ["title.png", "-map", "-use_map_attributes", "-b", "255", "-o", "title.c"],
+      ["hero.png", "-spr8x8", "-sw", "32", "-sh", "16", "-keep_palette_order", "-o", "hero.c"],
+      ["hero2.png", "-spr8x16", "-sw", "16", "-sh", "16", "-keep_palette_order", "-b", "255", "-o", "hero2.c"],
+      ["title.png", "-map", "-use_map_attributes", "-keep_palette_order", "-b", "255", "-o", "title.c"],
     ],
   );
   assert.deepEqual(
-    [whole.frames, whole.frameWidth, whole.frameHeight, whole.spriteMode, whole.banked],
-    [1, 32, 16, "8x8", false],
+    [whole.frames, whole.frameWidth, whole.frameHeight, whole.spriteMode, whole.banked, whole.objects],
+    [1, 32, 16, "8x8", false, 1],
+  );
+  assert.equal(
+    whole.use,
+    "set_sprite_palette(0, hero_PALETTE_COUNT, hero_palettes); set_sprite_data(0, hero_TILE_COUNT, hero_tiles); SPRITES_8x8; hide_sprites_range(first + move_metasprite_ex(hero_metasprites[frame], 0, 0, first, x, y), first + 1);",
   );
   assert.deepEqual(whole.symbols, { tiles: "hero_tiles", metasprites: "hero_metasprites", palettes: "hero_palettes" });
-  assert.deepEqual([framed.frames, framed.frameWidth, framed.spriteMode, framed.include], [2, 16, "8x16", '#include "hero2.h"']);
+  assert.deepEqual(
+    [framed.frames, framed.frameWidth, framed.spriteMode, framed.include, framed.objects],
+    [2, 16, "8x16", '#include "hero2.h"', 2],
+  );
   assert.equal(
     framed.use,
-    "void show_hero2(uint8_t frame, uint8_t x, uint8_t y) NONBANKED { uint8_t saved = CURRENT_BANK; SWITCH_ROM(BANK(hero2)); set_sprite_palette(0, hero2_PALETTE_COUNT, hero2_palettes); set_sprite_data(0, hero2_TILE_COUNT, hero2_tiles); SPRITES_8x16; move_metasprite_ex(hero2_metasprites[frame], 0, 0, 0, x, y); SWITCH_ROM(saved); }",
+    "void show_hero2(uint16_t frame, uint8_t first, uint8_t x, uint8_t y) NONBANKED { uint8_t saved = CURRENT_BANK; SWITCH_ROM(BANK(hero2)); set_sprite_palette(0, hero2_PALETTE_COUNT, hero2_palettes); set_sprite_data(0, hero2_TILE_COUNT, hero2_tiles); SPRITES_8x16; hide_sprites_range(first + move_metasprite_ex(hero2_metasprites[frame], 0, 0, first, x, y), first + 2); SWITCH_ROM(saved); }",
   );
   assert.equal(
     banked.use,
@@ -127,7 +134,7 @@ test("a sprite sheet's frame size, sprite size and bank reach png2asset, and not
   );
 });
 
-test("a map the hardware's 32 by 32 holds is drawn whole; a wider or taller one as far as it holds, saying so", async (t) => {
+test("a map the hardware's 32 by 32 holds is drawn whole; a wider or taller one as far as it holds, saying so; one past 255 tiles a side is refused", async (t) => {
   const game = await studio(t);
   const map = async (width, height) => {
     await writeFile(path.join(game.root, "assets/map.png"), pngOf(width * 8, height * 8, (x) => QUAD[(x >> 3) % 4]));
@@ -149,6 +156,31 @@ test("a map the hardware's 32 by 32 holds is drawn whole; a wider or taller one 
     40,
     "/* map is 20 by 40 tiles and the hardware's map 32 by 32: this draws its first 20 by 32, the first screen; draw the rest in strips with set_bkg_submap as the camera moves. */ set_bkg_submap_attributes(0, 0, 20, 32, map_map_attributes, 20); set_bkg_submap(0, 0, 20, 32, map_map, 20);",
   ]);
+  assert.deepEqual((await map(255, 4)).slice(0, 2), [255, 4]);
+  assert.deepEqual((await map(4, 255)).slice(0, 2), [4, 255]);
+  const conversions = (await game.conversions()).length;
+  for (const [width, height] of [
+    [256, 4],
+    [4, 256],
+  ]) {
+    await writeFile(path.join(game.root, "assets/map.png"), pngOf(width * 8, height * 8, (x) => QUAD[(x >> 3) % 4]));
+    refused(
+      await game.toC({ ...TITLE, sourcePath: "assets/map.png", outputPath: "src/map.c" }),
+      "PICTURE_DOES_NOT_FIT",
+      new RegExp(`at most 255 tiles \\(2040 pixels\\) wide and tall, as far as set_bkg_submap reaches into a map; this one is ${width * 8} × ${height * 8} pixels\\. Split it`),
+    );
+  }
+  assert.equal((await game.conversions()).length, conversions, "png2asset never ran");
+});
+
+test("a sheet with nothing drawn, where png2asset makes no tiles, is refused and nothing is written", async (t) => {
+  const game = await studio(t);
+  refused(
+    await game.toC({ ...HERO, outputPath: "src/art/empty_hero.c" }),
+    "PICTURE_EMPTY",
+    /assets\/hero\.png has nothing drawn: every pixel is transparent, so png2asset made no tiles/,
+  );
+  await assertNothingWritten(game);
 });
 
 test("a regenerate replaces its own output, and nothing it did not make is written over", async (t) => {

@@ -162,6 +162,39 @@ export async function cStudio(t, name = "Art") {
   return { root, call, attempt, write };
 }
 
+/** The game's src/main.c: GBDK's headers, `includes`, then `body` once with the display off, then a frame loop. */
+export function cMain(includes, body, loop = "") {
+  return [
+    "#include <gb/gb.h>",
+    "#include <gb/cgb.h>",
+    "#include <gb/metasprites.h>",
+    "#include <stdint.h>",
+    ...includes,
+    "void main(void) {",
+    "    DISPLAY_OFF;",
+    `    ${body}`,
+    "    SHOW_BKG; SHOW_SPRITES; DISPLAY_ON;",
+    `    for (;;) { vsync(); ${loop} }`,
+    "}",
+    "",
+  ].join("\n");
+}
+
+/** Builds the game, runs its ROM and gives the screen's pixels. */
+export async function shown(studio) {
+  const build = await studio.call("rom_build");
+  assert.equal(build.success, true, JSON.stringify(build.diagnostics));
+  await studio.call("emulator_run", { romPath: build.rom.path });
+  return screen(studio);
+}
+export async function screen(studio) {
+  const result = await studio.attempt("emulator_observe", { includeImages: true });
+  const image = result.content.find((item) => item.type === "image");
+  const png = PNG.sync.read(Buffer.from(image.data, "base64"));
+  assert.deepEqual([png.width, png.height], [160, 144]);
+  return png;
+}
+
 /** A PNG `width` by `height` whose pixel at (x, y) is `color(x, y)`, an [r, g, b, a]. */
 export function pngOf(width, height, color) {
   const png = new PNG({ width, height });
