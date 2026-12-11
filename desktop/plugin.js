@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 133f63f847c16e70857ffec5d9d9d664839fd7c9e80af05c595aee6b313050dc
- * body: sha256 8111ba2e884915062e79c4d197dbd593f0825ae6c0d11e2912c6e0c63a0a9305
+ * sources: sha256 7799cc761244037a21b2333f2ef98cbf495002c429c397ab0c137a46db86a497
+ * body: sha256 67703a2308df4ba7273f6d26b1d131f46ccc63308582ca8b26b5ed6a1def9d44
  */
 var u1=Object.defineProperty;var o=(e,t)=>u1(e,"name",{value:t,configurable:!0});import{atom as fe,Button as q,Codicon as z,CopyButton as Wi,Dialog as Bt,DialogContent as Rt,DialogFooter as Mt,DialogHeader as mt,DialogTitle as ft,host as D,Input as ji,ListRow as Iu,MessageTextContent as Bs,
 PALETTE_AREA as Du,randomUuid as Qr,ROUTES_AREA as Gu,SandboxedFrame as Uu,ScrollArea as qu,SegmentedControl as zu,SIDEBAR_NAV_AREA as Fu,Tip as ht,useQuery as be,useQueryClient as Me,useTheme as Wu,useValue as ee}from"@hermes/plugin-sdk";
@@ -4929,8 +4929,8 @@ return he(()=>{c!==i&&l(c)}),c.map(d=>a(Tw,{background:ac.get(d),shown:d===s},d)
 ...s}){let i=Math.max(0,e.findIndex(c=>c.id===t)),l=o(c=>n(e[(i+c+e.length)%e.length].id),"step");return{...Gi({...s,value:e[i]?.label}),change:r||e.length<2?null:l}}o(mn,"choiceRow");function Ui({on:e,
 set:t,...n}){return mn({...n,choices:LK,current:e,choose:t})}o(Ui,"toggleRow");function lc({run:e,...t}){return{...Gi(t),open:e??null}}o(lc,"actionRow");function cc({screen:e,...t}){return{...Gi(t),screen:e}}
 o(cc,"screenRow");function dc(e){return Gi(e)}o(dc,"infoRow");function Dw({picked:e,choose:t,title:n,...r}){return{...Gi(r),title:n,picked:e,pick:t}}o(Dw,"itemRow");function Wr({studio:e,setting:t,label:n,forcedOn:r=!1,gap:s}){let{status:i,statusKey:l}=e,c=Me(),d=i?.[t],p=o(async u=>{let h=await Oe(Nm,{key:t,value:u}).catch(f=>({ok:!1,error:Ye(f,"change this sett\
-ing")}));if(!h?.ok){D.notify({kind:"error",message:h?.error||"The setting could not be changed."});return}c.setQueryData(l,{...i,...h.settings}),c.invalidateQueries({queryKey:bn})},"set");return r?Ui(
-{id:t,label:n,gap:s,on:!0,locked:!0}):typeof d!="boolean"?dc({id:t,label:n,gap:s}):Ui({id:t,label:n,gap:s,on:d,set:o(u=>{p(u)},"set")})}o(Wr,"useHermesSetting");function HK(e){return e.state==="done"?{value:e.id==="hardware"?"On":"Done",tone:"good"}:e.state==="blocked"?{value:"Unsupported"}:e.state==="waiting"?{value:"…"}:e.id==="hardware"?{value:"Off"}:{value:e.
+ing")}));if(!h?.ok){D.notify({kind:"error",message:h?.error||"The setting could not be changed."});return}c.setQueryData(l,f=>f&&{...f,...h.settings}),c.invalidateQueries({queryKey:bn})},"set");return r?
+Ui({id:t,label:n,gap:s,on:!0,locked:!0}):typeof d!="boolean"?dc({id:t,label:n,gap:s}):Ui({id:t,label:n,gap:s,on:d,set:o(u=>{p(u)},"set")})}o(Wr,"useHermesSetting");function HK(e){return e.state==="done"?{value:e.id==="hardware"?"On":"Done",tone:"good"}:e.state==="blocked"?{value:"Unsupported"}:e.state==="waiting"?{value:"…"}:e.id==="hardware"?{value:"Off"}:{value:e.
 id==="devicecli"?"Install":"To do",tone:"warn"}}o(HK,"shown");function YK({step:e,update:t,hardware:n,prompt:r}){return e.manual?()=>t({[xs[e.id]]:!e.complete}):e.id==="devicecli"?e.state==="todo"&&!r.
 pending?()=>{r.send()}:null:n.change?()=>n.change(1):null}o(YK,"action");function VK({studio:e}){let t=Wr({studio:e,setting:"hardware_enabled",label:ys.hardware}),n=e.steps.filter(s=>s.hardware);return{
 rows:n.map(s=>lc({id:s.id,label:ys[s.id],...HK(s),run:YK({step:s,update:e.updateSetup,hardware:t,prompt:e.deviceSoftware})})),start:Math.max(0,n.findIndex(s=>!s.complete))}}o(VK,"useSetupRows");var Gw={

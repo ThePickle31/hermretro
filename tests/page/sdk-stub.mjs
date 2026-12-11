@@ -160,7 +160,8 @@ export const useQueryClient = () => scenario.queryClient ?? ({
   getQueryData: queryKey => scenario.queryData.get(JSON.stringify(queryKey)),
   setQueryData: (queryKey, value) => {
     const key = JSON.stringify(queryKey)
-    const next = typeof value === 'function' ? value(scenario.queryData.get(key)) : value
+    const latest = scenario.queryData.has(key) ? scenario.queryData.get(key) : scenario[queryKey[1]]?.data
+    const next = typeof value === 'function' ? value(latest) : value
 
     scenario.queryData.set(key, next)
     scenario.written.set(key, { over: scenario[queryKey[1]], data: next })

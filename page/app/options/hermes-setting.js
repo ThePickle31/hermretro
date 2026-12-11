@@ -17,7 +17,7 @@ export function useHermesSetting({ studio, setting, label, forcedOn = false, gap
       return
     }
 
-    client.setQueryData(statusKey, { ...status, ...saved.settings })
+    client.setQueryData(statusKey, latest => latest && { ...latest, ...saved.settings })
     void client.invalidateQueries({ queryKey: STATUS_QUERY })
   }
 

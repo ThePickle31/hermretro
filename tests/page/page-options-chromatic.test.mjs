@@ -39,11 +39,14 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   const other = { ok: true, hardware_enabled: false }
   scenario.queryData.set(otherKey, other)
   scenario.byMethod[SETTING] = { ok: true, settings: { hardware_enabled: true } }
+  scenario.queryData.set(statusKey, { ...scenario.status.data, polled: true })
   await press('ArrowRight')
-  check('the hardware switch writes hardware_enabled, counts the step at once and reads the status again', () => {
+  check('the hardware switch writes hardware_enabled into the newest status, counts the step at once and reads the status again', () => {
     assert.deepEqual(scenario.paramsByMethod[SETTING], { key: 'hardware_enabled', value: true })
     assert.equal(scenario.queryData.get(statusKey).hardware_enabled, true)
+    assert.equal(scenario.queryData.get(statusKey).polled, true, 'the save merges into the newest status')
     assert.ok(scenario.queryData.get(otherKey) === other, 'another status entry is left as it was')
+    assert.equal(scenario.written.has(otherKey), false, 'and is never written, so its error and time stay too')
     assert.deepEqual(rows(), ['Hardware tools: On', 'Set up my Chromatic: 3 of 4'])
     assert.deepEqual(scenario.invalidated.at(-1), ['hermretro', 'status'])
   })
