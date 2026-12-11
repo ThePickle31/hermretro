@@ -69,3 +69,24 @@ class CWithSource(Base):
 
     def broker_calls(self):
         return [call for engine in self.engines for call in engine.calls]
+
+
+class CWithoutSource(Base):
+    """A game written in C installed alone has no project here: the same ROM-only guard as any game alone."""
+
+    def setUp(self):
+        super().setUp()
+        self.game_id, self.root = make_installed_game(self.home, c=True, chat="st-c-rom")
+        self.real = os.path.realpath(self.root)
+        self.rom = str(Path(self.real) / "build" / "game.gbc")
+
+    def test_its_chat_plays_and_inspects_its_checked_rom_and_edits_or_builds_nothing(self):
+        self.assertEqual(game_card.load(self.root)["kind"], "gbdk")
+        self.assertTrue(self.call("st-c-rom", "rom_inspect", {"romPath": self.rom})["ok"])
+        self.assertTrue(self.call("st-c-rom", "emulator_run", {"romPath": self.rom})["ok"])
+        self.assertEqual(self.started, [self.real])
+        for tool in ("rom_build", "asset_import", "variable_set"):
+            self.refused("INSTALLED_WITHOUT_SOURCE", "st-c-rom", tool)
+        with self.assertRaises(Denied) as refused:
+            self.broker.test_build({"root": self.real})
+        self.assertEqual(refused.exception.code, "NOT_INSTALLED_WITH_SOURCE")

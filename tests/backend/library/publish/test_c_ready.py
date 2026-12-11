@@ -174,4 +174,7 @@ class CReady(unittest.TestCase):
             self.skipTest("this disk ignores letter case")
         (self.root / "gbdk.json").rename(self.root / "GBDK.json")
         self.assertIn("GBDK.json", release.files(self.root, source=True))
-        self.assertEqual(self.problems(last_build(self.root)), [])
+        built = last_build(self.root)
+        self.assertEqual(self.problems(built), [])
+        (self.root / "GBDK.json").write_text(json.dumps({"name": "Dot", "saveKiB": 8}))
+        self.assertIn("ROM_OLD", self.problems(built), "its build compiled GBDK.json under that name")

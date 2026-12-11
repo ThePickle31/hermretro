@@ -56,7 +56,10 @@ class CPayload(Base):
 
 class Installing(CPayload):
     def test_a_c_game_installs_with_its_source_its_kind_and_its_format(self):
-        _repo, link = self.c_repo()
+        repo, link = self.c_repo()
+        (repo / "assets" / "engine").mkdir()
+        (repo / "assets" / "engine" / "engine.json").write_text("{}")  # a GB Studio game's own engine; not here
+        link = self.committed(repo)
         found = self.inspect(link)
         self.assertTrue(found["ok"])
         self.assertEqual((found["mode"], found["format"], found["needsBuildConsent"]), ("game+source", 2, True))
@@ -65,7 +68,7 @@ class Installing(CPayload):
         result = self.install(link)
         root = Path(result["root"])
         self.assertEqual((result["mode"], result["testBuildDue"]), ("game+source", True))
-        self.assertEqual(files(root), C_FILES)
+        self.assertEqual(files(root), sorted([*C_FILES, "assets/engine/engine.json"]))
         card = self.card(root)
         self.assertEqual((card["kind"], card["format"], card["rom"]), ("gbdk", 2, "build/game.gbc"))
         self.assertEqual(project.game_kind(root), "gbdk")
