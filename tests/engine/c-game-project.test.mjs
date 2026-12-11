@@ -94,17 +94,6 @@ test("the template guards hold for the c template: no destination inside it, no 
   assert.equal((await call("project_select", { projectPath: TEMPLATE, allowStarter: true })).format, "c");
 });
 
-test("a new game is pointed at the C template, and GB Studio's creators at a user who asks for GB Studio", async (t) => {
-  const { client } = await connected(t);
-  const { tools } = await client.listTools();
-  const described = Object.fromEntries(tools.map((tool) => [tool.name, tool.description]));
-  const create = described.project_create;
-  assert.ok(create.indexOf("c, a game written in C") < create.indexOf("starter, a GB Studio game"), create);
-  assert.match(create, /the template for a new game; or starter, a GB Studio game, when the user asks for GB Studio/);
-  assert.match(described.project_create_blank, /GB Studio project, for a user who asks for GB Studio.*template c/s);
-  assert.match(client.getInstructions(), /^Use project_create with template c for a new game, a game written in C;/);
-});
-
 test("an unknown template is refused", async (t) => {
   const parent = await temporaryFolder(t);
   const { client } = await connected(t);
