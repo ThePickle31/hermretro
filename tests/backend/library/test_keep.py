@@ -1,12 +1,14 @@
 import os
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
 from backend import library
 from backend.library.install import install_check
-from backend.library import keep, layout
+from backend.library import finish_run, freshness, keep, layout, pipeline, plan_checks, playtest
 from backend.system import paths
+from tests.backend.library.playtest_fakes import write_recording
 from tests.support import isolated_home, make_game_folder
 
 
@@ -130,3 +132,65 @@ class Keep(unittest.TestCase):
         deep.mkdir(parents=True)
         self.assertEqual(self.refused(), "TOO_DEEP")
         self.assertEqual(self.left(), [])
+
+
+class KeepWithoutRecordings(unittest.TestCase):
+    def setUp(self):
+        self.home = isolated_home(self)
+        self.source = self.home.base / "elsewhere" / "game"
+        make_game_folder(self.source, source=True, title="Bolt")
+        plan = plan_checks.plan_path(self.source)
+        plan.parent.mkdir(parents=True)
+        plan.write_text("| ID | Then | Status |\n|---|---|---|\n| T1 | the gate stays shut | passed |\n")
+        rom = (self.source / "build" / "game.gbc").read_bytes()
+        recording = write_recording(self.source / "artifacts" / "playtests" / "session-1", rom=rom)
+        self.sha = finish_run.current_rom(self.source)[1]
+        item = {"check": "T1", "toActionIndex": 4}
+        bindings, problems = playtest.bind_many(self.source, None, str(recording), [item], named=False)
+        self.assertEqual(problems, [])
+        binding = bindings[0]
+        passed = {"id": "T1", "result": "passed", "romSha256": self.sha, "check": binding["check"]}
+        playtest.keep(self.source, {"T1": {**passed, "revision": binding["revision"]}})
+        for number in range(install_check.MAX_FILES):
+            (recording / f"frame-{number}.png").touch()
+        runs = self.source / "artifacts" / "playtest-runs" / "f1"
+        runs.mkdir(parents=True)
+        with open(runs / "frames.bin", "wb") as large:
+            large.truncate(install_check.MAX_TOTAL_BYTES + 1)
+        self.build = {
+            "t": time.time(),
+            "ok": True,
+            "rom": str(self.source / "build" / "game.gbc"),
+            "sha256": self.sha,
+            "sources": freshness.source_digest(self.source),
+        }
+
+    def keep(self) -> dict:
+        folder = os.open(self.source, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            return library.keep_project(folder, str(self.source), "Bolt", self.build)
+        finally:
+            os.close(folder)
+
+    def test_a_game_whose_recordings_are_past_the_limits_is_kept_without_them(self):
+        outside = {
+            path.relative_to(self.source).as_posix()
+            for path in self.source.rglob("*")
+            if path.is_file() and path.relative_to(self.source).parts[0] != keep.LEFT_OUT
+        }
+        root = Path(self.keep()["projectRoot"])
+        self.assertFalse((root / keep.LEFT_OUT).exists())
+        for name in outside - {"game.json"}:
+            self.assertEqual((root / name).read_bytes(), (self.source / name).read_bytes(), name)
+        self.assertTrue((self.source / "artifacts" / "playtests" / "session-1" / "recording.json").is_file())
+
+    def test_the_kept_game_plays_and_its_checks_read_as_they_did(self):
+        entry = self.keep()
+        root = Path(entry["projectRoot"])
+        game = next(game for game in library.Registry(paths.library_dir()).library() if game["id"] == entry["id"])
+        self.assertEqual((game["state"], game["rom"]["path"]), ("ready", str(root / "build" / "game.gbc")))
+        last = library.Registry(paths.library_dir()).get(entry["id"])["lastBuild"]
+        kept = pipeline.state(root, last)
+        self.assertEqual(kept["rom"], {"path": str(root / "build" / "game.gbc"), "sha256": self.sha, "problem": None})
+        self.assertEqual(kept["checks"], pipeline.state(self.source, self.build)["checks"])
+        self.assertEqual(kept["checks"]["passed"], ["T1"])
