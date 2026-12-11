@@ -1,5 +1,6 @@
 // A C game in a temporary folder, and a toolchain whose lcc is the stand-in (lcc-stand-in.mjs): no GBDK is needed.
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, watch } from "node:fs";
 import fsPromises, { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -7,6 +8,7 @@ import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 import { buildCGame } from "../../engine/src/build/c-build.js";
 import { discoverProject } from "../../engine/src/project/project.js";
@@ -30,6 +32,13 @@ export async function outsideFile(t, name = "secret.h") {
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, "OUTSIDE\n");
   return file;
+}
+
+/** A named pipe outside any game, at `name` in a temporary folder. */
+export async function outsidePipe(t, name = "pipe") {
+  const pipe = path.join(await temporaryFolder(t, "hermretro-outside-"), name);
+  await promisify(execFile)("mkfifo", [pipe]);
+  return pipe;
 }
 
 /** A toolchain at `<parent>/<folder>` whose `.local/gbdk/bin/lcc` runs the stand-in; `calls()` reads what it was run with. */

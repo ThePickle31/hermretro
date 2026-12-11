@@ -1,4 +1,4 @@
-import { open, readFile, realpath } from "node:fs/promises";
+import { access, constants, readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { isMissing } from "../project/project-creation.js";
 import { isInside } from "./build-paths.js";
@@ -53,28 +53,30 @@ async function readIfPresent(file, required) {
   try {
     return await readFile(file, "utf8");
   } catch (error) {
-    if ((isMissing(error) || error.code === "EISDIR") && !required) return undefined;
+    if (isMissing(error) && !required) return undefined;
     throw error;
   }
 }
 
 const allowed = (roots, file) => isInside(roots.staging, file) || isInside(roots.gbdk, file);
 
-async function outsideDependency(roots, source, dependencies, compiled) {
+async function outsideDependency(roots, source, dependencies, compiled, halted) {
   const text = await readIfPresent(dependencies, compiled);
   for (const file of text === undefined ? [] : dependencyFiles(text)) {
+    const stop = halted();
+    if (stop) return { halted: stop };
     const real = await realOrResolved(path.resolve(roots.staging, file));
     if (!allowed(roots, real)) return { resourcePath: source, file: real };
   }
   return undefined;
 }
 
-async function opens(file) {
+async function readable(file) {
   try {
-    await (await open(file, "r")).close();
+    await access(file, constants.R_OK);
     return true;
   } catch (error) {
-    if (["ENOENT", "ENOTDIR", "EACCES", "EPERM", "EISDIR", "ELOOP"].includes(error.code)) return false;
+    if (["ENOENT", "ENOTDIR", "EACCES", "EPERM", "ELOOP"].includes(error.code)) return false;
     throw error;
   }
 }
@@ -88,12 +90,14 @@ async function chosen(roots, named, search) {
   const candidates = path.isAbsolute(named)
     ? [named]
     : [roots.staging, ...search].map((base) => path.resolve(base, named));
-  for (const candidate of candidates) if (await opens(candidate)) return realpath(candidate);
+  for (const candidate of candidates) if (await readable(candidate)) return realpath(candidate);
   return undefined;
 }
 
-async function outsideDirective(roots, file, { search, include }, place, seen) {
+async function outsideDirective(roots, file, { search, include }, place, { seen, halted }) {
   if (seen.has(file)) return undefined;
+  const stop = halted();
+  if (stop) return { halted: stop };
   seen.add(file);
   const text = await readIfPresent(file, false);
   for (const [index, line] of (text ?? "").split(/\r?\n/).entries()) {
@@ -108,25 +112,28 @@ async function outsideDirective(roots, file, { search, include }, place, seen) {
     const nested =
       directive.include &&
       isInside(roots.staging, real) &&
-      (await outsideDirective(roots, real, { search: include, include }, undefined, seen));
+      (await stat(real)).isFile() &&
+      (await outsideDirective(roots, real, { search: include, include }, undefined, { seen, halted }));
     if (nested) return nested;
   }
   return undefined;
 }
 
 /** The first file the compile of `source` read from outside the staged game and GBDK, with where it was named: the
- * preprocessor's dependency list, then every .incbin and .include of the assembly lcc assembled. */
-export async function readOutsideGame(roots, source, object, compiled) {
+ * preprocessor's dependency list, then every .incbin and .include of the assembly lcc assembled. Between files it
+ * stops with `{ halted }` once `halted()` names a reason. */
+export async function readOutsideGame(roots, source, object, compiled, halted) {
+  const walk = { seen: new Set(), halted };
   if (source.endsWith(".s")) {
     const file = path.join(roots.staging, source);
     const include = [path.join(roots.gbdk, "lib", "gb")];
-    return outsideDirective(roots, file, { search: [path.dirname(file), ...include], include }, undefined, new Set());
+    return outsideDirective(roots, file, { search: [path.dirname(file), ...include], include }, undefined, walk);
   }
   const stem = path.join(roots.staging, object.replace(/\.o$/, ""));
   const assembly = { search: [path.dirname(stem)], include: [] };
   return (
-    (await outsideDependency(roots, source, `${stem}.d`, compiled)) ??
-    (await outsideDirective(roots, `${stem}.asm`, assembly, { resourcePath: source }, new Set()))
+    (await outsideDependency(roots, source, `${stem}.d`, compiled, halted)) ??
+    (await outsideDirective(roots, `${stem}.asm`, assembly, { resourcePath: source }, walk))
   );
 }
 
