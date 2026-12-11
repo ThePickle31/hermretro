@@ -502,14 +502,21 @@ async function detectCli(result, context) {
 
 async function detectGbdk(result, context) {
   const root = context.roots.toolchainRoot;
-  result.path = path.join(root, ".local", "gbdk", "bin", context.platform === "win32" ? "lcc.exe" : "lcc");
+  const executable = (name) =>
+    path.join(root, ".local", "gbdk", "bin", context.platform === "win32" ? `${name}.exe` : name);
+  result.path = executable("lcc");
   await detectFile(result, async () => {
     await regular(result.path, root, true, context.platform);
+    await regular(executable("png2asset"), root, true, context.platform);
     const header = path.join(root, ".local", "gbdk", "include", "gbdk", "version.h");
     const source = await boundedText(header, root, 64 * 1024);
     const encoded = source.match(/^\s*#\s*define\s+__GBDK_VERSION\s+(\d{3})(?:\s|$)/mu)?.[1];
     if (!encoded) throw new Error("GBDK version header is missing its version definition.");
-    detected(result, encoded.split("").join("."), `GBDK version header: ${header}; lcc was not executed.`);
+    detected(
+      result,
+      encoded.split("").join("."),
+      `GBDK version header: ${header}; lcc and png2asset were not executed.`,
+    );
   });
 }
 
