@@ -162,8 +162,25 @@ function headerNumbers(text, name) {
   };
 }
 
+const MAP_SIDE = 32;
+
+/** The calls that draw a background's map: all of it, or as much as the hardware's 32 by 32 map holds. */
+function mapCalls(name, width, height) {
+  if (width <= MAP_SIDE && height <= MAP_SIDE) {
+    return `set_bkg_attributes(0, 0, ${width}, ${height}, ${name}_map_attributes); set_bkg_tiles(0, 0, ${width}, ${height}, ${name}_map);`;
+  }
+  const [shownWidth, shownHeight] = [Math.min(width, MAP_SIDE), Math.min(height, MAP_SIDE)];
+  return `/* ${name} is ${width} by ${height} tiles and the hardware's map 32 by 32: this draws its first ${shownWidth} by ${shownHeight}, the first screen; draw the rest in strips with set_bkg_submap as the camera moves. */ set_bkg_submap_attributes(0, 0, ${shownWidth}, ${shownHeight}, ${name}_map_attributes, ${width}); set_bkg_submap(0, 0, ${shownWidth}, ${shownHeight}, ${name}_map, ${width});`;
+}
+
+/** The calls as they are for a picture in the fixed bank; for a banked one, a function in the fixed bank that
+ * switches to the picture's bank for them and back to the caller's. */
+function useOf(name, input, parameters, calls) {
+  if (!input.banked) return calls;
+  return `void show_${name}(${parameters}) NONBANKED { uint8_t saved = CURRENT_BANK; SWITCH_ROM(BANK(${name})); ${calls} SWITCH_ROM(saved); }`;
+}
+
 function described(name, input, numbers) {
-  const banked = input.banked ? `SWITCH_ROM(BANK(${name})); ` : "";
   if (input.kind === "background") {
     const [width, height] = [numbers.width / 8, numbers.height / 8];
     return {
@@ -175,7 +192,12 @@ function described(name, input, numbers) {
         attributes: `${name}_map_attributes`,
         palettes: `${name}_palettes`,
       },
-      use: `${banked}set_bkg_palette(0, ${name}_PALETTE_COUNT, ${name}_palettes); set_bkg_data(0, ${name}_TILE_COUNT, ${name}_tiles); set_bkg_attributes(0, 0, ${width}, ${height}, ${name}_map_attributes); set_bkg_tiles(0, 0, ${width}, ${height}, ${name}_map);`,
+      use: useOf(
+        name,
+        input,
+        "void",
+        `set_bkg_palette(0, ${name}_PALETTE_COUNT, ${name}_palettes); set_bkg_data(0, ${name}_TILE_COUNT, ${name}_tiles); ${mapCalls(name, width, height)}`,
+      ),
     };
   }
   const spriteMode = input.spriteMode ?? "8x8";
@@ -185,7 +207,12 @@ function described(name, input, numbers) {
     frameHeight: numbers.height,
     spriteMode,
     symbols: { tiles: `${name}_tiles`, metasprites: `${name}_metasprites`, palettes: `${name}_palettes` },
-    use: `${banked}set_sprite_palette(0, ${name}_PALETTE_COUNT, ${name}_palettes); set_sprite_data(0, ${name}_TILE_COUNT, ${name}_tiles); SPRITES_${spriteMode}; move_metasprite_ex(${name}_metasprites[frame], 0, 0, 0, x, y);`,
+    use: useOf(
+      name,
+      input,
+      "uint8_t frame, uint8_t x, uint8_t y",
+      `set_sprite_palette(0, ${name}_PALETTE_COUNT, ${name}_palettes); set_sprite_data(0, ${name}_TILE_COUNT, ${name}_tiles); SPRITES_${spriteMode}; move_metasprite_ex(${name}_metasprites[frame], 0, 0, 0, x, y);`,
+    ),
   };
 }
 
