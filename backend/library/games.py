@@ -53,6 +53,10 @@ MAX_NOTE_CHARS = 300
 FIRST_CARDS_PER_SECTION = 4
 
 
+def _encoded(data: dict) -> bytes:
+    return json.dumps(data, indent=1, sort_keys=True).encode()
+
+
 def _atomic_write(path: Path, data: bytes, *, replace: bool = True) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
@@ -124,7 +128,13 @@ class Registry:
         return {"version": VERSION, "presentations": [], "pending": {}, **data}
 
     def _save(self, data: dict) -> None:
-        _atomic_write(self.path, json.dumps(data, indent=1, sort_keys=True).encode())
+        _atomic_write(self.path, _encoded(data))
+
+    def _size(self) -> int:
+        try:
+            return self.path.stat().st_size
+        except FileNotFoundError:
+            return 0
 
     def _holding(self, real: Path) -> Registry | None:
         """The registry that holds the game at ``real``: this one; for a benchmark run's game the run's own records
@@ -277,18 +287,29 @@ class Registry:
                 }
             self._save(data)
 
-    def forget_games(self) -> None:
-        """Every game and its records go (the factory reset deleted Games), and the file with them, unless it keeps a
-        kind for a studio chat, which outlives the games (``bindings.CHAT_KINDS``)."""
+    def _without_games(self) -> bytes | None:
+        """The file once its games go: the kinds kept for studio chats, which outlive the games
+        (``bindings.CHAT_KINDS``), or none."""
+        try:
+            kept = self.load().get(bindings.CHAT_KINDS)
+        except RegistryError:
+            kept = None
+        return _encoded({"version": VERSION, "games": {}, bindings.CHAT_KINDS: kept}) if kept else None
+
+    def games_bytes(self) -> int:
+        """What ``forget_games`` would free."""
+        return self._size() - len(self._without_games() or b"")
+
+    def forget_games(self) -> int:
+        """Every game and its records go (the factory reset deleted Games), and the file with them unless it keeps a
+        kind for a studio chat. Returns the bytes that freed."""
         with self._locked():
-            try:
-                kept = self.load().get(bindings.CHAT_KINDS)
-            except RegistryError:
-                kept = None
-            if kept:
-                self._save({"version": VERSION, "games": {}, bindings.CHAT_KINDS: kept})
+            before, left = self._size(), self._without_games()
+            if left:
+                _atomic_write(self.path, left)
             else:
                 self.path.unlink(missing_ok=True)
+            return before - len(left or b"")
 
     def remove(self, identifier: str) -> dict | None:
         """Its presentations and thumbnail go too. Returns the entry it had, or None when there was none. Safe to

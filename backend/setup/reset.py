@@ -158,17 +158,27 @@ def _forget_chats(kept: set[str] | None = None) -> None:
         Registry(paths.library_dir()).forget_chats(kept)
 
 
+def _registry_bytes() -> int:
+    """What deleting Games frees from the library's registry (``_forget_games``)."""
+    for place in _in_library("games.json"):
+        if place.is_symlink():
+            return _bytes(place)
+        if place.exists():
+            return Registry(paths.library_dir()).games_bytes()
+    return 0
+
+
 def _forget_games() -> int:
     """The library's own registry lets go of the games; one a link stands in for goes, never followed. Returns the
     bytes that freed; raises OSError when it could not be deleted or rewritten."""
-    registry = _in_library("games.json")
-    before = _bytes(*registry)
-    for place in registry:
+    for place in _in_library("games.json"):
         if place.is_symlink():
+            size = _bytes(place)
             place.unlink()
-        elif place.exists():
-            Registry(paths.library_dir()).forget_games()
-    return before - _bytes(*registry)
+            return size
+        if place.exists():
+            return Registry(paths.library_dir()).forget_games()
+    return 0
 
 
 def _session_ids() -> set[str]:
@@ -256,7 +266,7 @@ def plan(data: Path) -> dict:
         "ok": True,
         "parts": {
             "games": {
-                "bytes": _bytes(*_places("games", data), *_in_library("games.json")) + install_review_bytes(),
+                "bytes": _bytes(*_places("games", data)) + _registry_bytes() + install_review_bytes(),
                 "count": len(_game_roots()),
             },
             # The Benchmark page's saved prompts and lineups and every batch with its games (zero when never used).

@@ -27,17 +27,35 @@ class GamesRegistry(unittest.TestCase):
     def keep_a_kind(self, chat: str = "plain") -> None:
         self.registry.chat_kind(host._profile_identity(), chat, lambda: "gbdk")
 
-    def test_the_plan_and_the_deleted_total_count_the_registry_deleted_or_shrunk(self):
+    def planned(self) -> int:
+        return reset.plan(self.home.data)["parts"]["games"]["bytes"]
+
+    def test_the_plan_and_the_deleted_total_count_what_goes_of_the_registry_deleted_or_shrunk(self):
         for kept in (False, True):
             with self.subTest(kept=kept):
                 make_library_game(self.home, f"Game {kept}")
                 if kept:
                     self.keep_a_kind()
-                before = self.held()
-                self.assertEqual(reset.plan(self.home.data)["parts"]["games"]["bytes"], before)
+                before, planned = self.held(), self.planned()
                 answer = reset.clear("games", self.home.data, [])
                 self.assertEqual(answer, {"ok": True, "removed_bytes": before - self.held()})
+                self.assertEqual(planned, answer["removed_bytes"])
                 self.assertEqual(self.registry.path.exists(), kept)
+                self.assertEqual(self.planned(), 0)
+
+    def test_a_kind_a_chat_saves_before_the_registry_shrinks_leaves_the_deleted_total_what_went(self):
+        self.keep_a_kind("earlier")
+        reset.clear("games", self.home.data, [])
+        forget, held = games.Registry.forget_games, []
+
+        def forget_games(registry):
+            self.keep_a_kind("later")
+            held.append(self.held())
+            return forget(registry)
+
+        with mock.patch.object(games.Registry, "forget_games", forget_games):
+            answer = reset.clear("games", self.home.data, [])
+        self.assertEqual(answer, {"ok": True, "removed_bytes": held[0] - self.held()})
 
     def test_a_registry_that_could_not_be_deleted_is_said_with_what_went(self):
         registry_bytes = self.registry.path.stat().st_size
@@ -58,7 +76,7 @@ class GamesRegistry(unittest.TestCase):
 
         def forget_games(registry):
             waiting.append("plain")
-            forget(registry)
+            return forget(registry)
 
         def load(registry):
             data = read(registry)
