@@ -41,7 +41,15 @@ function useResetRows({ studio, back }) {
   return {
     rows: [
       ...reset.offered.map(({ id, label }) =>
-        choiceRow({ id, label, choices: RESET_CHOICES, current: reset.choices[id], choose: value => reset.choose(id, value), locked: Boolean(reset.forced[id]) })
+        choiceRow({
+          id,
+          label,
+          note: reset.forced[id] ?? reset.notes[id],
+          choices: RESET_CHOICES,
+          current: reset.choices[id],
+          choose: value => reset.choose(id, value),
+          locked: Boolean(reset.forced[id])
+        })
       ),
       actionRow({ id: 'all', label: 'Delete everything', tone: 'danger', gap: true, run: reset.deleteAll }),
       actionRow({ id: 'reset', label: 'Reset', tone: 'danger', run: reset.phase === 'choose' ? reset.confirm : null })
