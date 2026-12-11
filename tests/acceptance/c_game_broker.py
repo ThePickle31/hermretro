@@ -14,23 +14,23 @@ OWNER_D = {"profile": "s01-profile", "conversation_id": "conv-dot"}
 BROKEN = "#include <gb/gb.h>\nvoid main(void) { int x = ; }\n"
 
 
-def call(client, tool: str, arguments: dict | None = None) -> dict:
-    response = client.call(OWNER_D, tool, arguments or {})
+def call(client, tool: str, arguments: dict | None = None, owner: dict = OWNER_D) -> dict:
+    response = client.call(owner, tool, arguments or {})
     result = response.get("result") or {}
     text = " ".join(block.get("text", "") for block in result.get("content", []) if block.get("type") == "text")
     failed = bool(response.get("denied") or response.get("error") or result.get("isError"))
     return {**structured(response), "failed": failed, "text": text, "meta": result.get("_meta") or {}}
 
 
-def marker(client) -> tuple | None:
+def marker(client, owner: dict = OWNER_D) -> tuple | None:
     """Where the starter's marker (sprite 0) is on the screen (the emulator gives an OAM entry's screen place)."""
-    objects = call(client, "emulator_inspect", {"view": "oam", "visibleOnly": True}).get("objects") or []
+    objects = call(client, "emulator_inspect", {"view": "oam", "visibleOnly": True}, owner).get("objects") or []
     found = next((item for item in objects if item.get("index") == 0), None)
     return (found["x"], found["y"]) if found else None
 
 
-def screen(client) -> tuple | None:
-    blocks = (client.call(OWNER_D, "emulator_observe", {"includeImages": True}).get("result") or {}).get("content", [])
+def screen(client, owner: dict = OWNER_D) -> tuple | None:
+    blocks = (client.call(owner, "emulator_observe", {"includeImages": True}).get("result") or {}).get("content", [])
     images = [block for block in blocks if block.get("type") == "image"]
     if not images:
         return None
@@ -55,11 +55,11 @@ def rom_digest(path) -> str | None:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest() if path and Path(path).is_file() else None
 
 
-def play(client, rom) -> tuple:
-    call(client, "emulator_run", {"romPath": rom, "restart": True})
-    start, before = marker(client), screen(client)
-    call(client, "emulator_step", {"buttons": ["right"], "frames": 30})
-    return start, marker(client), before, screen(client)
+def play(client, rom, owner: dict = OWNER_D) -> tuple:
+    call(client, "emulator_run", {"romPath": rom, "restart": True}, owner)
+    start, before = marker(client, owner), screen(client, owner)
+    call(client, "emulator_step", {"buttons": ["right"], "frames": 30}, owner)
+    return start, marker(client, owner), before, screen(client, owner)
 
 
 def check(suite, client):

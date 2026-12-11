@@ -1,6 +1,6 @@
 """One rule names a game's project file (backend/library/descriptors.py), and every consumer takes it from there: the
-library, the broker's selection of a game's conversation, the forced ROM path's project file, the layout check and the
-install's classification of a payload."""
+library, the broker's selection of a game's conversation, the forced ROM path's project file, the layout check, the
+install's classification of a payload against its card, and what a publish carries."""
 
 import json
 import os
@@ -9,46 +9,72 @@ import unittest
 
 from backend import library
 from backend.broker.broker import Denied, Lane, game_rom_arguments
-from backend.library import games, layout, project
+from backend.library import games, layout, project, release
 from backend.library.install import install_check
+from backend.library.publish import publish_copy
 from tests.backend.broker.bare import EngineStub, bare_broker
 from tests.support import isolated_home, make_game_folder
 
 PROFILE = "/profiles/studio"
 FILE, FOLDER, LINK = "file", "folder", "link"
-# (case, the folder's entries, its project file by the rule, what an install that infers its mode does)
+GB_CARD, C_CARD = "gbstudio", "gbdk"
+# (case, the folder's entries, its project file by the rule, what an install that infers its mode does with a GB Studio
+# game's card and with a C game's card, the project file a publish of the folder carries or the code it refuses with)
 CASES = (
     (
         "a folder named like a .gbsproj beside a gbdk.json",
         {"example.gbsproj": FOLDER, "gbdk.json": FILE},
         "gbdk.json",
-        "C_GAME",
+        ("KIND", "BAD_PROJECT"),
+        "gbdk.json",
     ),
     (
         "a folder named gbdk.json beside a .gbsproj",
         {"gbdk.json": FOLDER, "space.gbsproj": FILE},
         "space.gbsproj",
-        "game+source space.gbsproj",
+        ("game+source space.gbsproj", "KIND"),
+        "space.gbsproj",
     ),
-    ("a folder named like a .gbsproj alone", {"example.gbsproj": FOLDER}, None, "BAD_PROJECT"),
-    ("a folder named gbdk.json alone", {"gbdk.json": FOLDER}, None, "BAD_PROJECT"),
-    ("a .GBSPROJ", {"Space.GBSPROJ": FILE}, "Space.GBSPROJ", "game+source Space.GBSPROJ"),
-    ("a GBDK.JSON", {"GBDK.JSON": FILE}, "GBDK.JSON", "C_GAME"),
-    ("both files", {"space.gbsproj": FILE, "gbdk.json": FILE}, "space.gbsproj", "game+source space.gbsproj"),
+    ("a folder named like a .gbsproj alone", {"example.gbsproj": FOLDER}, None, ("BAD_PROJECT", "BAD_PROJECT"), ""),
+    ("a folder named gbdk.json alone", {"gbdk.json": FOLDER}, None, ("BAD_PROJECT", "BAD_PROJECT"), ""),
+    ("a .GBSPROJ", {"Space.GBSPROJ": FILE}, "Space.GBSPROJ", ("game+source Space.GBSPROJ", "KIND"), "Space.GBSPROJ"),
+    ("a GBDK.JSON", {"GBDK.JSON": FILE}, "GBDK.JSON", ("KIND", "game+source GBDK.JSON"), "GBDK.JSON"),
+    (
+        "a GBDK.JSON beside a .GBSPROJ",
+        {"GBDK.JSON": FILE, "Space.GBSPROJ": FILE},
+        "Space.GBSPROJ",
+        ("game+source Space.GBSPROJ", "KIND"),
+        "Space.GBSPROJ",
+    ),
+    (
+        "both files",
+        {"space.gbsproj": FILE, "gbdk.json": FILE},
+        "space.gbsproj",
+        ("game+source space.gbsproj", "KIND"),
+        "space.gbsproj",
+    ),
     (
         "a link named like a .gbsproj beside a gbdk.json",
         {"alias.gbsproj": LINK, "gbdk.json": FILE},
         "alias.gbsproj",
-        "BAD_PROJECT",
+        ("BAD_PROJECT", "KIND"),
+        "SOURCE_UNREADABLE",
     ),
     (
         "a link named gbdk.json beside a .gbsproj",
         {"gbdk.json": LINK, "space.gbsproj": FILE},
         "space.gbsproj",
-        "game+source space.gbsproj",
+        ("game+source space.gbsproj", "KIND"),
+        "space.gbsproj",
     ),
-    ("a link named like a .gbsproj alone", {"alias.gbsproj": LINK}, "alias.gbsproj", "BAD_PROJECT"),
-    ("a link named gbdk.json alone", {"gbdk.json": LINK}, "gbdk.json", "C_GAME"),
+    (
+        "a link named like a .gbsproj alone",
+        {"alias.gbsproj": LINK},
+        "alias.gbsproj",
+        ("BAD_PROJECT", "KIND"),
+        "SOURCE_UNREADABLE",
+    ),
+    ("a link named gbdk.json alone", {"gbdk.json": LINK}, "gbdk.json", ("KIND", "BAD_PROJECT"), "SOURCE_UNREADABLE"),
 )
 
 
@@ -72,7 +98,7 @@ class OneRule(unittest.TestCase):
         self.outside.write_text(json.dumps({"name": "Elsewhere"}))
 
     def test_every_consumer_agrees_with_the_rule(self):
-        for index, (case, entries, expected, inferred) in enumerate(CASES):
+        for index, (case, entries, expected, inferred, published) in enumerate(CASES):
             with self.subTest(case):
                 root = self.base / f"game-{index}"
                 root.mkdir()
@@ -89,8 +115,11 @@ class OneRule(unittest.TestCase):
                     self.assertEqual(self.builds_from(root, name), name == expected, name)
                 codes = [problem["code"] for problem in layout.check(root)["problems"]]
                 self.assertEqual("NO_PROJECT" in codes, expected is None, codes)
-                self.assertEqual(self.installed(root, entries, None), inferred)
-                self.assertEqual(self.installed(root, entries, "game"), "C_GAME" if kind == "gbdk" else "game")
+                for card, taken in zip((GB_CARD, C_CARD), inferred, strict=True):
+                    self.assertEqual(self.installed(root, entries, None, card), taken, card)
+                    alone = "KIND" if expected is not None and kind != card else "game"
+                    self.assertEqual(self.installed(root, entries, "game", card), alone, card)
+                self.assertEqual(self.published(root), published)
 
     def selected(self, root, conversation) -> str:
         self.registry.upsert(str(root))
@@ -113,13 +142,13 @@ class OneRule(unittest.TestCase):
             return False
         return True
 
-    def installed(self, root, entries: dict, mode) -> str:
+    def installed(self, root, entries: dict, mode, card) -> str:
         """The mode the install takes the payload in, with the project file it carries, or the code it refuses with."""
         payload = self.base / "payload"
         game = self.base / "taken"
         for folder in (payload, game):
             shutil.rmtree(folder, ignore_errors=True)
-        make_game_folder(payload)
+        make_game_folder(payload, c=card == C_CARD)
         lay_out(payload, entries, self.outside)
         taken, problems = install_check.take_payload(payload, game, mode)
         if problems:
@@ -127,6 +156,13 @@ class OneRule(unittest.TestCase):
         self.assertEqual(install_check.check(game)["mode"], taken)
         carried = sorted(name for name in os.listdir(game) if library.is_project_name(name))
         return f"{taken} {' '.join(carried)}".strip()
+
+    def published(self, root) -> str:
+        """The project file a publish of the folder copies, or the code it refuses with."""
+        problems, _digest = publish_copy.snapshot(root, self.base / f"copy-{root.name}")
+        if problems:
+            return problems[0]["code"]
+        return " ".join(name for name in release.files(root, source=True) if library.is_project_name(name))
 
 
 if __name__ == "__main__":

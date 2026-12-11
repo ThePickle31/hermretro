@@ -13,7 +13,7 @@ show the refs it is kept (``PUBLISH_UNCONFIRMED``).
 
 The version comes from the last publish, never the card: the first is the card's ``gameVersion`` (a new game's
 0.0.1), each later one ``release.next_version`` of the last (``bump``). An installed game is never published
-(``NOT_YOURS``: remix it), nor yet a game written in C (``C_GAME``). A first publish goes only to an existing (``REPO_MISSING``), empty (``REPO_NOT_EMPTY``: no
+(``NOT_YOURS``: remix it). A first publish goes only to an existing (``REPO_MISSING``), empty (``REPO_NOT_EMPTY``: no
 ref at all) repository the account may push to (``NO_ACCESS``), on its default branch; an update only to the
 recorded repository (``OTHER_REPO``), on the recorded branch while it is the default (``BRANCH_CHANGED``) and its
 head is the recorded commit (``REMOTE_MOVED``). The push is atomic with exact expectations for both refs, never
@@ -32,7 +32,6 @@ from .. import game_card, layout, licence, release
 from ..install import install_locks
 from . import publish_copy, publish_git, publish_github, publish_settle
 from ..game_cover import cover_path
-from ..project import written_in_c
 
 LOCK_WAIT = 10
 FALLBACK_NAME = "chromatic-game"
@@ -212,13 +211,11 @@ def _plan(root: Path, record: dict | None, account, options: Options) -> Plan:
 
 
 def _game_findings(root: Path, record: dict | None, plan: Plan, options: Options) -> list[dict]:
-    """What about the game itself stops a publish: an install, a game written in C, nothing new since the last
-    publish, another repository than the recorded one, a file name git cannot hold."""
+    """What about the game itself stops a publish: an install, nothing new since the last publish, another repository
+    than the recorded one, a file name git cannot hold."""
     found = []
     if release.installed(root) is not None:
         found.append(_finding("NOT_YOURS", "", "This game was installed from someone else's repository."))
-    if written_in_c(root):
-        found.append(_finding("C_GAME", "", "Publishing a game written in C is not available yet."))
     if options.repo and record and options.repo.lower() != str(record.get("repo")).lower():
         found.append(_finding("OTHER_REPO", "", f"The game is published to {record.get('repo')}, not {options.repo}."))
     card = game_card.load(root)

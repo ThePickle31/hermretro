@@ -146,6 +146,13 @@ def payload(folder: Path, game: Path, mode: str | None, *, move=os.rename) -> di
     return report
 
 
+def payload_kind(folder: Path, card: dict) -> str:
+    kind, problems = install_check.payload_kind(folder, card)
+    if problems:
+        raise InstallError("NOT_INSTALLABLE", "This game cannot be installed.", problems=problems)
+    return kind
+
+
 def finish(game: Path, source: Source, commit: str, report: dict, mode: str, allow_build: bool = False) -> None:
     """The fetched game as an installed game, still in staging: its layout, its install record (in ``mode``, with
     ``rom.published``: its author's card named the checked ROM's SHA-256) and, for a game with its source the user
