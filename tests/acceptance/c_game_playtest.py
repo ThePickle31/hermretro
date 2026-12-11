@@ -37,6 +37,9 @@ void main(void) {
 }
 """
 ROUTE = [{"buttons": ["right"], "frames": 30}, {"buttons": [], "frames": 10}]
+UNREADABLE = (
+    "The scene and variables are read only on a ROM rom_build built in this session: rebuild it and replay again."
+)
 
 
 def check(suite):
@@ -83,13 +86,16 @@ def by_variable(check, studio, root):
     ran = studio.call("chromatic_playtest")
     t1 = next((entry for entry in ran.get("checks") or [] if entry.get("id") == "T1"), {})
     held = studio.call("chromatic_present_game", {"note": "Hold right."})
+    unjudged = ((held.get("pipeline") or {}).get("checks") or {}).get("error")
     check(
         all(answer.get("ok") is True for answer in bound)
         and t1.get("result") == "error"
-        and held.get("code") == "PLAYTEST_FIRST",
+        and t1.get("problems") == [UNREADABLE]
+        and held.get("code") == "PLAYTEST_FIRST"
+        and unjudged == ["T1"],
         bound=[answer.get("problems") or answer.get("error") for answer in bound],
         t1=[t1.get("result"), t1.get("problems")],
-        held=held.get("code") or held.get("ok"),
+        held=[held.get("code") or held.get("ok"), unjudged],
     )
     return recording
 
