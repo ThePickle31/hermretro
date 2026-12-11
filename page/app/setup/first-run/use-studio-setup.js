@@ -1,7 +1,7 @@
 import { host, useCallback, useEffect, useRef, useState, useValue } from '#sdk'
 import { routingVisit } from '#app/routing.js'
 import { RPC_DOCTOR, RPC_FIRST_RUN, RPC_REMOVE_TOOLS, RPC_STATUS } from '#app/rpc.js'
-import { readFirstRun, requestAt } from './route.js'
+import { readFirstRun, requestAt, restartNeeded } from './route.js'
 
 function sender(current) {
   return (action, extra = {}, timeout) => {
@@ -45,10 +45,11 @@ export function useStudioSetup({ checks = true } = {}) {
     setBusy(true)
     try { await fn(); await refresh() } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
+  const stale = useCallback(() => restartNeeded(binding.current), [])
   const removeTools = useCallback(() => requestAt(binding.current, RPC_REMOVE_TOOLS, {}, 120_000), [])
   const hold = () => {
     const held = binding.current
     return { request: sender(held), removeTools: () => requestAt(held, RPC_REMOVE_TOOLS, {}, 120_000) }
   }
-  return { state, error, busy, binding, connection, profile, refresh, request, act, removeTools, hold }
+  return { state, error, busy, binding, connection, profile, refresh, request, act, removeTools, hold, restartNeeded: stale }
 }

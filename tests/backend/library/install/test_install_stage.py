@@ -64,6 +64,19 @@ class ReviewStage(Base):
         self.assertTrue(done["testBuildDue"])
         self.assertEqual(self.workers.built, [])
 
+    def test_a_folder_named_gbdk_json_beside_a_gbsproj_plays_no_part(self):
+        repo, link = make_game_repo(self.repos, source=True)
+        (repo / "gbdk.json").mkdir()
+        (repo / "gbdk.json" / "x").write_text("x")
+        commit_all(repo, "a folder named gbdk.json")
+        read = self.inspect(link)
+        self.assertEqual(read["modes"]["game+source"]["problems"], [])
+        [cache] = self.archives()
+        with zipfile.ZipFile(cache) as archive:
+            self.assertEqual([name for name in archive.namelist() if name.startswith("gbdk.json")], [])
+        done = self.confirm(read)
+        self.assertEqual((done["mode"], (Path(done["root"]) / "gbdk.json").exists()), ("game+source", False))
+
     def test_reviewed_update_and_same_source_handoff_reuse_the_read(self):
         repo, link = make_game_repo(self.repos)
         root = Path(self.confirm(self.inspect(link))["root"])

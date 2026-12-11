@@ -1,6 +1,4 @@
 import {
-  Button,
-  Codicon,
   host,
   jsx,
   jsxs,
@@ -14,6 +12,7 @@ import {
   useValue
 } from '#sdk'
 import { ART_DATA } from '#shared/art/index.js'
+import { remember, stored } from '#shared/storage.js'
 import { PlayerRouteConfirmed, studioError, studioPlayerRequest, useBackend } from './backend.js'
 import { lendGo, studioChat } from './chat-insert.js'
 import { useSendPrompt } from './prompt-block.js'
@@ -26,8 +25,9 @@ import { refreshStudio } from './studio-refresh.js'
 import {
   computeSteps,
   FirstRunScreen,
+  RepairBanner,
+  useClaudeSignIn,
   useFirstRun,
-  STEP_SHORT,
   useInstall,
   useSetupMemory
 } from './setup/index.js'
@@ -82,14 +82,9 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const [memory, update] = useSetupMemory(ctx)
   // Build's selection and player survive a backend outage that unmounts the page.
   const [{ page: requestedPage, buildSelection, buildPending, buildPlayer, visit }, setNavigation] = useState(() => {
-    let stored = 'build'
+    const page = stored(ctx, 'page', 'build')
 
-    try {
-      stored = ctx.storage.get('page', 'build')
-    } catch {
-      // use the default
-    }
-    return pageVisit(pageById(stored) ? stored : 'build', 0)
+    return pageVisit(pageById(page) ? page : 'build', 0)
   })
   // Late asynchronous actions from a previous visit must not change the new selection.
   const changeBuildVisit = useCallback(change => {
@@ -215,11 +210,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
       ? current
       : pageVisit(id, current.visit + 1, selection)))
 
-    try {
-      ctx.storage.set('page', id)
-    } catch {
-      // remembered for this visit only
-    }
+    remember(ctx, 'page', id)
   }
   const goRef = useRef(go)
   goRef.current = go
@@ -245,6 +236,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const [optionsOpen, setOptionsOpen] = useState(false)
   const optionsFor = String(useValue(activeVisit).id)
   const reset = useReset(ctx)
+  const claudeSignIn = useClaudeSignIn({ canUseBackend, ready: actionsReady, scope: metadataScope, onSignedIn: refresh })
   const deviceSoftware = useSendPrompt(ctx, DEVICE_CLI_PROMPT, studioChat(status.data?.doctorTarget?.route ?? null, canOpenPlayer))
   const [emu, setEmu] = useState(() => ({ id: pickedGame(ctx), reload: 0 }))
   const [emuOpened, setEmuOpened] = useState(false)
@@ -283,11 +275,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   useEffect(() => {
     if (removed) {
       setEmu(current => ({ id: null, reload: current.reload }))
-      try {
-        ctx.storage.set(EMULATOR_GAME, null)
-      } catch {
-        // for this visit only
-      }
+      remember(ctx, EMULATOR_GAME, null)
     }
   }, [removed, emu.id])
 
@@ -339,11 +327,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const play = id => {
     seedPlay(id)
     setEmu(current => ({ id, reload: current.reload + 1 }))
-    try {
-      ctx.storage.set(EMULATOR_GAME, id)
-    } catch {
-      // remembered for this visit only
-    }
+    remember(ctx, EMULATOR_GAME, id)
     go('emulator')
   }
 
@@ -458,21 +442,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
             children: [
               jsx(BackgroundLayer, { ctx }, 'background'),
               !gated && optionsOpen ? jsx(OptionsMenu, { ctx, onClose: () => setOptionsOpen(false), studio: { games: gameList, read: readMetadata, ready: actionsReady, scope: metadataScope, status: status.data, statusKey, steps, updateSetup: update, deviceSoftware, reset } }, optionsFor) : null,
-              broken
-                ? jsxs(
-                    'div',
-                    {
-                      className: 'cs-repair',
-                      role: 'status',
-                      children: [
-                        jsx(Codicon, { name: 'warning', size: 14 }),
-                        jsx('span', { children: `${STEP_SHORT[broken.id]} needs attention: ${broken.title.toLowerCase()} again to keep building games.` }),
-                        jsx(Button, { onClick: () => host.navigate(AGENT_SETTINGS_HREF), size: 'sm', variant: 'outline', children: 'Repair' })
-                      ]
-                    },
-                    'repair'
-                  )
-                : null,
+              broken ? jsx(RepairBanner, { step: broken, profile: status.data?.profile, signIn: claudeSignIn }, 'repair') : null,
               body,
               gated ? null : stage,
               !gated && pad && canHandoff && selected && currentPage.BelowPlayer ? jsx(currentPage.BelowPlayer, { shell, canMovePlayer }, 'side') : null,

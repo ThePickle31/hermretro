@@ -2,18 +2,15 @@ import { atom, host, useLayoutEffect, useQueryClient, useRef, useValue } from '#
 import { fetchWhileCurrent, STATUS_QUERY } from '#app/backend.js'
 import { currentRouting, routeStillPresent, routingVisit } from '#app/routing.js'
 import { LIVE_PLAYER } from '#shared/player/live.js'
+import { stored } from '#shared/storage.js'
 
 const noBuildFrame = atom(null)
 
 export const EMULATOR_GAME = 'emulatorGame'
 
 export function pickedGame(ctx) {
-  try {
-    const id = ctx.storage.get(EMULATOR_GAME, null)
-    return typeof id === 'string' && id ? id : null
-  } catch {
-    return null
-  }
+  const id = stored(ctx, EMULATOR_GAME)
+  return typeof id === 'string' && id ? id : null
 }
 
 /** The same mounted library game can wait for metadata from a newly adopted profile. */

@@ -393,10 +393,13 @@ Each compile is checked for what it read: an `#include`, an `INCBIN`, or an
 `.incbin` or `.include` in assembly (which must name its file by a path in
 quotes) that reaches a file outside the copy and GBDK fails the build with
 `C_SOURCE_OUTSIDE_GAME`, naming the source and the file. GBDK's assembler looks
-for a relative path from the copy's root first, then from the assembled file's
-own folder, so `.include "../common.inc"` in `src/audio/song.s` reads
-`src/common.inc` unless the game holds a `build/common.inc`, which it would read
-instead and which fails the build. The compilers' output
+for a relative path in a `.s` file from the copy's root first, then from the
+file's own folder, then in GBDK, so `.include "../common.inc"` in
+`src/audio/song.s` reads `src/common.inc` unless the game holds a
+`build/common.inc`, which it would read instead and which fails the build. In a
+file that a `.s` file includes, it looks from the copy's root and in GBDK only,
+so a directive there names another of the game's files by its path from the
+game's folder, such as `src/audio/notes.inc`. The compilers' output
 is kept up to 8 MiB for the whole build: past that the build stops and the
 result says `outputTruncated`. The ROM is checked as a cartridge (logo, both
 checksums, its size, the cartridge type, RAM size and color flag asked for)
@@ -725,11 +728,6 @@ Keep all project edits, builds, captures, and emulator artifacts inside their
 explicitly authorized roots. Preserve authored scenes, events, assets, unknown
 fields, custom extensions, compatibility modes, and existing tracked ROMs.
 Never replace a tracked cartridge or change another project without permission.
-
-`GB_STUDIO_MCP_PATH_VISIBILITY=workspace-only` preserves usable authorized
-project, ROM, and capture paths while redacting unrelated developer-home,
-runtime, toolchain, and Python locations from tool responses. Redaction does
-not grant additional filesystem authority.
 
 Reinspect changed focused resources before reporting success. Build the actual
 project when compilation matters; repeat bounded emulator steps and inspect the

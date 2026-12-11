@@ -1,14 +1,11 @@
 import { jsx, jsxs, useState } from '#sdk'
+import { remember, stored } from '#shared/storage.js'
 
 // The remembered tab, even one its flag hides for now: the tab shown falls back to the first until it is back.
 function storedTab(ctx, page) {
-  try {
-    const id = ctx?.storage?.get?.(`tab:${page.id}`, null)
+  const id = stored(ctx, `tab:${page.id}`)
 
-    return typeof id === 'string' && id ? id : (page.tabs[0]?.id ?? null)
-  } catch {
-    return page.tabs[0]?.id ?? null
-  }
+  return typeof id === 'string' && id ? id : (page.tabs[0]?.id ?? null)
 }
 
 function TabbedPage({ page, shell }) {
@@ -19,11 +16,7 @@ function TabbedPage({ page, shell }) {
   const pick = id => {
     setChosen(id)
 
-    try {
-      shell.ctx?.storage?.set?.(`tab:${page.id}`, id)
-    } catch {
-      // remembered for this visit only
-    }
+    remember(shell.ctx, `tab:${page.id}`, id)
   }
 
   return [

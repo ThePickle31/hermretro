@@ -24,7 +24,7 @@ class ImageSetup(FirstRunFixture):
         self.set_env = self.enterContext(mock.patch.object(api, "set_profile_env"))
         start = self.create_selected_studio()
         self.args = {"session": start["session"], "snapshot": self.rpc({})["snapshot"]}
-        self.assertTrue(self.act("skip_providers")["ok"])
+        self.assertTrue(self.skip_providers(self.args)["ok"])
 
     def act(self, action, **params):
         return self.rpc({"action": action, **self.args, **params})
@@ -100,7 +100,7 @@ class ImageSetup(FirstRunFixture):
         for action in ("image_options", "image_key", "image_select", "skip_image"):
             self.assertEqual(self.act(action)["code"], "SETUP_CHANGED")
         self.options.assert_not_called()
-        self.act("skip_providers")
+        self.skip_providers(self.args)
         self.assertEqual(self.act("image_select", provider="nous", model="flux"), {"ok": True})
         for action in ("image_options", "image_models", "image_key", "image_select", "skip_image"):
             self.assertEqual(self.act(action, provider="fal", model="flux")["code"], "SETUP_CHANGED")

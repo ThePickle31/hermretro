@@ -1,6 +1,7 @@
 // A C game in a temporary folder, and a toolchain whose lcc and png2asset are stand-ins (lcc-stand-in.mjs,
 // png2asset-stand-in.mjs): no GBDK is needed.
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, watch } from "node:fs";
 import fsPromises, { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -8,6 +9,7 @@ import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -21,6 +23,8 @@ const STAND_IN = fileURLToPath(new URL("./lcc-stand-in.mjs", import.meta.url));
 const CONVERTER_STAND_IN = fileURLToPath(new URL("./png2asset-stand-in.mjs", import.meta.url));
 export const DESCRIPTOR = { name: "Test Game", author: "", colorMode: "gbc-only", saveKiB: 0 };
 export const MAIN = "void main(void) {}\n";
+/** The line graphics_to_c puts at the top of the .c and .h it makes as `name`. */
+export const MARK = (name) => `// Made by hermretro's graphics_to_c as ${name}.c and ${name}.h: converting again replaces both.\n`;
 
 const shellWord = (value) => `'${value.replaceAll("'", "'\\''")}'`;
 export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -37,6 +41,13 @@ export async function outsideFile(t, name = "secret.h") {
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, "OUTSIDE\n");
   return file;
+}
+
+/** A named pipe outside any game, at `name` in a temporary folder. */
+export async function outsidePipe(t, name = "pipe") {
+  const pipe = path.join(await temporaryFolder(t, "hermretro-outside-"), name);
+  await promisify(execFile)("mkfifo", [pipe]);
+  return pipe;
 }
 
 /** `bin/<name>` running `script`, which records each call in the toolchain's `<record>`; the reader of those calls. */
@@ -124,6 +135,66 @@ export async function engineServer(t, projectPath, toolchainRoot) {
   return (name, input = {}) => client.callTool({ name, arguments: input });
 }
 
+/** A new C game made with project_create and selected: its folder, `call` (which fails the test on an error),
+ * `attempt` (which gives the result as it is) and `write` (a file in the game). */
+export async function cStudio(t, name = "Art") {
+  const { server, close } = createGbStudioServer();
+  const [serverSide, clientSide] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverSide);
+  const client = new Client({ name: "hermretro-engine-test", version: "1" });
+  await client.connect(clientSide);
+  t.after(async () => {
+    await client.close();
+    await close();
+  });
+  const attempt = (tool, input = {}) => client.callTool({ name: tool, arguments: input });
+  const call = async (tool, input = {}) => {
+    const result = await attempt(tool, input);
+    assert.notEqual(result.isError, true, `${tool}: ${result.content[0]?.text}`);
+    return result.structuredContent;
+  };
+  const root = path.join(await temporaryFolder(t, "hermretro-real-c-"), name);
+  await call("project_create", { name, template: "c", destinationPath: root, select: true });
+  const write = async (file, content) => {
+    await mkdir(path.dirname(path.join(root, file)), { recursive: true });
+    await writeFile(path.join(root, file), content);
+  };
+  return { root, call, attempt, write };
+}
+
+/** The game's src/main.c: GBDK's headers, `includes`, then `body` once with the display off, then a frame loop. */
+export function cMain(includes, body, loop = "") {
+  return [
+    "#include <gb/gb.h>",
+    "#include <gb/cgb.h>",
+    "#include <gb/metasprites.h>",
+    "#include <stdint.h>",
+    ...includes,
+    "void main(void) {",
+    "    DISPLAY_OFF;",
+    `    ${body}`,
+    "    SHOW_BKG; SHOW_SPRITES; DISPLAY_ON;",
+    `    for (;;) { vsync(); ${loop} }`,
+    "}",
+    "",
+  ].join("\n");
+}
+
+/** Builds the game, runs its ROM and gives the screen's pixels. */
+export async function shown(studio) {
+  const build = await studio.call("rom_build");
+  assert.equal(build.success, true, JSON.stringify(build.diagnostics));
+  await studio.call("emulator_run", { romPath: build.rom.path });
+  return screen(studio);
+}
+export async function screen(studio) {
+  const result = await studio.attempt("emulator_observe", { includeImages: true });
+  const image = result.content.find((item) => item.type === "image");
+  const png = PNG.sync.read(Buffer.from(image.data, "base64"));
+  assert.deepEqual([png.width, png.height], [160, 144]);
+  return png;
+}
+
 /** A PNG `width` by `height` whose pixel at (x, y) is `color(x, y)`, an [r, g, b, a]. */
 export function pngOf(width, height, color) {
   const png = new PNG({ width, height });
@@ -146,19 +217,34 @@ export function replaceFsPromise(t, name, make) {
 
 const recorded = (game) => readFileSync(path.join(game.toolchainRoot, "calls.jsonl"), "utf8");
 
-/** Until the test ends, performance.now counts each command the stand-in starts from now on as taking `ms`, however
- * long it really took: a build's time limit is spent by its commands, never by how fast this machine is. */
+/** Until the test ends, performance.now counts each command the stand-in starts from now on as taking `ms`, and time
+ * passes only then. A timer set meanwhile runs from that clock as of the last call the test saw recorded, never its own
+ * command's, and fires once a later call brings the clock to its time: a build's time limit is spent by its commands,
+ * never by how fast this machine is. */
 export function commandsTake(t, game, ms) {
-  const real = performance.now.bind(performance);
   const before = recorded(game).split("\n").length;
-  const start = real();
-  let [commands, since] = [0, start];
-  t.mock.method(performance, "now", () => {
-    const now = real();
-    const started = recorded(game).split("\n").length - before;
-    if (started !== commands) [commands, since] = [started, now];
-    return start + commands * ms + (now - since);
+  const start = performance.now();
+  const clock = () => start + (recorded(game).split("\n").length - before) * ms;
+  t.mock.method(performance, "now", clock);
+  let seen = start;
+  const timers = new Set();
+  const clear = globalThis.clearTimeout;
+  t.mock.method(globalThis, "setTimeout", (callback, delay) => {
+    const timer = { at: seen + delay, callback, unref: () => timer, ref: () => timer };
+    timers.add(timer);
+    return timer;
   });
+  t.mock.method(globalThis, "clearTimeout", (timer) => timers.delete(timer) || clear(timer));
+  const watcher = watch(path.join(game.toolchainRoot, "calls.jsonl"), (event) => {
+    if (event !== "change" || timers.size === 0) return;
+    seen = clock();
+    for (const timer of timers) {
+      if (timer.at > seen) continue;
+      timers.delete(timer);
+      timer.callback();
+    }
+  });
+  t.after(() => watcher.close());
 }
 
 /** A signal that aborts as soon as the stand-in starts compiling `source`. */

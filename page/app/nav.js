@@ -1,9 +1,18 @@
-import { Codicon, jsx, jsxs, Tip } from '#sdk'
+import { Codicon, jsx, jsxs, Tip, useEffect, useRef } from '#sdk'
 import { SettingsButton } from './options/menu/settings-button.js'
 import { UpdateChip } from './update/chip.js'
 
 export function StudioNav({ pages, nav, onGo, onRefresh, options, viaProfile = null, update = null }) {
   const page = options.open ? null : nav.page
+  const strip = useRef(null)
+
+  useEffect(() => {
+    const tab = strip.current?.querySelector('[aria-current]')?.getBoundingClientRect()
+    const shown = strip.current?.getBoundingClientRect()
+
+    if (tab && tab.left < shown.left) strip.current.scrollLeft -= shown.left - tab.left
+    else if (tab && tab.right > shown.right) strip.current.scrollLeft += tab.right - shown.right
+  }, [page])
 
   return jsxs('header', {
     className: 'cs-top',
@@ -33,6 +42,7 @@ export function StudioNav({ pages, nav, onGo, onRefresh, options, viaProfile = n
       jsx('nav', {
         'aria-label': 'Studio pages',
         className: 'cs-seg',
+        ref: strip,
         children: pages.map(({ id, label, Badge }) =>
           jsxs(
             'button',

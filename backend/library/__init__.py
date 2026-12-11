@@ -42,13 +42,10 @@ from .project import (
     ROM_STEM,
     built_rom_sha256,
     canonical_rom,
-    game_project_file,
-    is_project_file,
-    is_project_name,
-    project_files,
     web_export_metadata,
     written_in_c,
 )
+from .descriptors import game_project_file, is_project_file, is_project_name, project_files
 from .release import installed as install_record
 from .release import publish_preview
 

@@ -1,14 +1,5 @@
-import { Button, Codicon, host, jsx, jsxs } from '#sdk'
-
-async function openFolder(ctx, path) {
-  const shown = await ctx.os?.revealPath?.(path).catch(() => false)
-
-  if (!shown) {
-    const copied = await ctx.os?.writeClipboard?.(path).catch(() => false)
-
-    host.notify({ kind: 'info', message: copied ? 'The games folder is on the computer running Hermes. Its path is copied.' : path })
-  }
-}
+import { Button, Codicon, jsx, jsxs } from '#sdk'
+import { revealOrCopy } from '#shared/ui/links.js'
 
 export function GamesFolder({ ctx, path }) {
   if (typeof path !== 'string' || !path) {
@@ -21,7 +12,7 @@ export function GamesFolder({ ctx, path }) {
       jsx('span', { className: 'cs-faint', children: 'Games folder' }),
       jsx('span', { className: 'cs-mono', title: path, children: path }),
       jsxs(Button, {
-        onClick: () => void openFolder(ctx, path),
+        onClick: () => void revealOrCopy(ctx, path, 'The games folder is on the computer running Hermes. Its path is copied.'),
         size: 'sm',
         variant: 'ghost',
         children: [jsx(Codicon, { name: 'folder-opened', size: 14 }), 'Open games folder']

@@ -42,7 +42,7 @@ def update(target, profile, params):
         record = store.required(params.get("session"))
         if (
             not record["completed"]
-            or record["provider_decision"] == "pending"
+            or store.provider_decision(record) == "pending"
             or store.needs_repair(record)
             or record["profile_path"] != str(target)
             or profile["state"] != "owned"
