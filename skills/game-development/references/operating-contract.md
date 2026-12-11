@@ -41,11 +41,6 @@ explicitly authorized roots. Preserve authored scenes, events, assets, unknown
 fields, custom extensions, compatibility modes, and existing tracked ROMs.
 Never replace a tracked cartridge or change another project without permission.
 
-`GB_STUDIO_MCP_PATH_VISIBILITY=workspace-only` preserves usable authorized
-project, ROM, and capture paths while redacting unrelated developer-home,
-runtime, toolchain, and Python locations from tool responses. Redaction does
-not grant additional filesystem authority.
-
 Reinspect changed focused resources before reporting success. Build the actual
 project when compilation matters; repeat bounded emulator steps and inspect the
 resulting framebuffer when gameplay behavior matters. State exactly which
