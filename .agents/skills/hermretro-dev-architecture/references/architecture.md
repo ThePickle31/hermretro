@@ -233,8 +233,8 @@ version Go back restores) and `recovered/<folder>-<UTC time>/` (each change's ow
 nothing of the user's: what a failure or a stop left, named by `RECOVERY_NEEDED`); the update check's cache is
 `<library>/updates.json` (with `updates.lock` and `updates.batch.lock`), and `run/changes.lock` keeps the factory
 reset and every change of the games apart. The gateway keeps a private, bounded archive of recently inspected
-payloads under `<hermretro home>/install-reviews/`, with its inventory in memory. Jobs are in the gateway's
-memory only. `<hermretro home>/device/` holds
+payloads, and of those an update asked about, under `<hermretro home>/install-reviews/`, with its inventory in
+memory. Jobs are in the gateway's memory only. `<hermretro home>/device/` holds
 what this computer put on a Chromatic (`page-flash.json`, `flashes.json`, written by the broker and, to forget a
 deleted game, by Delete in the gateway, under the records' lock: `backend/library/device_records.py`). Delete moves to
 the system trash (`backend/system/trash.py`), and fences a deleted game's image versions in the profile's

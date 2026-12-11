@@ -18,6 +18,9 @@ from .install_source import Source, SourceError, resolve, within
 
 CHOICES = ("keep_mine", "take_theirs", "keep_both")
 MODES = release.INSTALL_MODES
+# The published files ``layout.ensure`` rewrites when installing: the card's managed fields, the ignore list's
+# ``/scratch/``. It only adds a missing changelog or licence and leaves the rest as published.
+REWRITTEN = (game_card.CARD_FILE, ".gitignore")
 
 
 class InstallError(Exception):
@@ -71,10 +74,15 @@ def holding_off_reset(change):
 def check_params(*, choice=None, commit=None, mode=None) -> None:
     if choice is not None and choice not in CHOICES:
         raise InstallError("BAD_CHOICE", f"Choose one of {', '.join(CHOICES)}.")
-    if commit is not None and not install_git.is_commit(commit):
-        raise InstallError("BAD_COMMIT", "Install the exact commit that was read (40 hex digits).")
+    if commit is not None:
+        check_commit(commit)
     if mode is not None and mode not in MODES:
         raise InstallError("BAD_MODE", f"Install as one of {', '.join(MODES)}.")
+
+
+def check_commit(commit) -> None:
+    if not install_git.is_commit(commit):
+        raise InstallError("BAD_COMMIT", "Install the exact commit that was read (40 hex digits).")
 
 
 def staging(games: Path) -> Path:
@@ -109,10 +117,8 @@ def fetch(source: Source, workspace: Path, commit: str | None = None) -> Fetched
     A requested commit and any fresh clone must match that tip (``SOURCE_MOVED`` otherwise). An unsafe fresh tree
     stops everything before checkout (``NOT_INSTALLABLE``)."""
     seen, at = checked_tip(source, commit)
-    if commit is not None and (folder := install_stage.restore(source, commit, workspace)) is not None:
-        card, problems = install_check.read_card(folder)
-        if not problems:
-            return Fetched(folder, source, seen, card, at)
+    if commit is not None and (kept := reviewed(source, workspace, commit)) is not None:
+        return Fetched(kept.folder, source, seen, kept.card, at)
     checkout = workspace / "clone"
     head = guard(lambda: install_git.fetch(source, checkout))
     if head != seen:
@@ -136,6 +142,17 @@ def fetch(source: Source, workspace: Path, commit: str | None = None) -> Fetched
     return Fetched(folder, source, head, card, at)
 
 
+def reviewed(source: Source, workspace: Path, commit: str, *, wait: float = 0) -> Fetched | None:
+    """The raw files an earlier fetch of ``commit`` kept (``install_stage``), verified and with their card checked
+    again, as that fetch saw them: no remote is read. ``wait``: seconds to wait for a busy cache."""
+    kept = install_stage.restore(source, commit, workspace, wait=wait)
+    if kept is None:
+        return None
+    folder, at = kept
+    card, problems = install_check.read_card(folder)
+    return None if problems else Fetched(folder, source, commit, card, at)
+
+
 def payload(folder: Path, game: Path, mode: str | None, *, move=os.rename) -> dict:
     taken, problems = install_check.take_payload(folder, game, mode, move=move)
     if mode == "game+source" and any(problem["code"] == "NO_SOURCE" for problem in problems):
@@ -144,6 +161,32 @@ def payload(folder: Path, game: Path, mode: str | None, *, move=os.rename) -> di
     if not report["ok"]:
         raise InstallError("NOT_INSTALLABLE", "This game cannot be installed.", problems=report["problems"])
     return report
+
+
+def copy(source: Path, target: Path) -> None:
+    if source.is_dir():
+        shutil.copytree(source, target, symlinks=True)
+    else:
+        shutil.copy2(source, target, follow_symlinks=False)
+
+
+class Taken:
+    """``take_payload``'s move for an update: it copies the files ``finish`` may rewrite (``REWRITTEN``) and moves the
+    rest with ``move``; ``back`` moves those back, so the fetched folder is whole again for a question to keep."""
+
+    def __init__(self, move):
+        self.move, self.moved = move, []
+
+    def __call__(self, source: Path, target: Path) -> None:
+        if source.name in REWRITTEN:
+            copy(source, target)
+            return
+        self.move(source, target)
+        self.moved.append((source, target))
+
+    def back(self) -> None:
+        for source, target in self.moved:
+            self.move(target, source)
 
 
 def payload_kind(folder: Path, card: dict) -> str:

@@ -1,19 +1,24 @@
+import fcntl
 import json
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from backend.library.install import (
     install_git,
     install_locks,
     install_previous,
+    install_stage,
     install_steps,
+    install_swap,
     install_updates,
     installs,
 )
 from backend.library import layout, release, shelf
+from backend.system import paths
 from tests.backend.library.install.test_installs import Base
-from tests.support import git, make_game_repo
+from tests.support import commit_all, git, make_game_repo
 
 
 class Choosing(Base):
@@ -29,7 +34,74 @@ class Choosing(Base):
         asked = self.update(root)
         self.assertEqual((asked["needsChoice"], asked["expect"]["commit"]), (True, tip))
         self.new_version(repo, "0.3.0", fill=3)  # the branch moves while the choice is open
+        install_updates.observe(root, install_updates.look(root, allow_local=True))  # and a check sees it
+        done = self.update(root, choice="take_theirs", expect=asked["expect"])
+        self.assertEqual((done["commit"], release.installed(root)["commit"]), (tip, tip))
+        self.assertEqual((root / "project" / "scene.gbsres").read_text(), "{}")
+        self.assertIs(install_updates.update_info(root)["available"], True)  # what the check saw stays newer
+
+    def test_an_edited_games_update_fetches_once(self):
+        repo, _, root = self.edited()
+        tip = self.new_version(repo)
+        with mock.patch.object(install_git, "fetch", wraps=install_git.fetch) as clone:
+            asked = self.update(root)
+            done = self.update(root, choice="keep_both", expect=asked["expect"])
+        self.assertEqual((clone.call_count, done["commit"]), (1, tip))
+        self.assertEqual((Path(done["remix"]) / "project" / "scene.gbsres").read_text(), '{"mine": true}')
+
+    def test_a_choice_whose_fetch_is_no_longer_kept_fetches_that_commit_or_says_the_source_moved(self):
+        repo, _, root = self.edited()
+        tip = self.new_version(repo)
+        asked = self.update(root)
+        install_stage.clear_cache()
+        self.new_version(repo, "0.3.0", fill=3)
         self.refused("SOURCE_MOVED", lambda: self.update(root, choice="take_theirs", expect=asked["expect"]))
+        self.assertEqual((root / "project" / "scene.gbsres").read_text(), '{"mine": true}')
+        git(repo, "reset", "-q", "--hard", tip)
+        done = self.update(root, choice="take_theirs", expect=asked["expect"])
+        self.assertEqual((done["commit"], self.card(root)["gameVersion"]), (tip, "0.2.0"))
+
+    def test_a_choice_waits_for_a_busy_cache_and_installs_what_its_question_kept(self):
+        repo, _, root = self.edited()
+        tip = self.new_version(repo)
+        asked = self.update(root)
+        self.new_version(repo, "0.3.0", fill=3)
+        held, release_cache = threading.Event(), threading.Event()
+
+        def inspection():
+            with install_stage._locked(paths.install_review_dir()):
+                held.set()
+                release_cache.wait(10)
+
+        holder = threading.Thread(target=inspection)
+        holder.start()
+        held.wait(10)
+        contended = []
+
+        def flock(fd, operation):
+            try:
+                fcntl.flock(fd, operation)
+            except BlockingIOError:
+                contended.append(fd)
+                release_cache.set()
+                raise
+
+        cache_locks = SimpleNamespace(flock=flock, LOCK_EX=fcntl.LOCK_EX, LOCK_NB=fcntl.LOCK_NB)
+        with (
+            mock.patch.object(install_stage, "fcntl", cache_locks),
+            mock.patch.object(install_git, "fetch", wraps=install_git.fetch) as clone,
+        ):
+            done = self.update(root, choice="take_theirs", expect=asked["expect"])
+        holder.join()
+        self.assertEqual((len(contended), clone.call_count, done["commit"]), (1, 0, tip))
+
+    def test_a_choice_without_an_exact_commit_is_refused(self):
+        repo, _, root = self.edited()
+        self.new_version(repo)
+        asked = self.update(root)
+        for commit in (["0" * 40], None):
+            expect = {**asked["expect"], "commit": commit}
+            self.refused("BAD_COMMIT", lambda expect=expect: self.update(root, choice="take_theirs", expect=expect))
         self.assertEqual((root / "project" / "scene.gbsres").read_text(), '{"mine": true}')
 
     def test_a_reviewed_update_is_bound_to_the_reviewed_source_and_commit(self):
@@ -85,11 +157,38 @@ class Racing(Base):
             real_finish(*args, **kwargs)
             (root / "project" / "scene.gbsres").write_text('{"mine": true}')
 
-        with mock.patch.object(install_steps, "finish", side_effect=finish):
-            asked = self.update(root)
-        self.assertEqual((asked["needsChoice"], asked["expect"]["commit"]), (True, tip))
-        self.assertIs(asked["expect"]["baseline"]["edited"], True)  # the game as it is now, which the choice re-reads
-        self.assertEqual((root / "project" / "scene.gbsres").read_text(), '{"mine": true}')
+        with mock.patch.object(install_git, "fetch", wraps=install_git.fetch) as clone:
+            with mock.patch.object(install_steps, "finish", side_effect=finish):
+                asked = self.update(root)
+            self.assertEqual((asked["needsChoice"], asked["expect"]["commit"]), (True, tip))
+            self.assertIs(
+                asked["expect"]["baseline"]["edited"], True
+            )  # the game as it is now, which the choice re-reads
+            self.assertEqual((root / "project" / "scene.gbsres").read_text(), '{"mine": true}')
+            self.new_version(repo, "0.3.0", fill=3)
+            done = self.update(root, choice="take_theirs", expect=asked["expect"])
+        self.assertEqual((clone.call_count, done["commit"], release.installed(root)["commit"]), (1, tip, tip))
+
+    def test_an_untouched_games_update_moves_its_payload_without_a_second_copy(self):
+        repo, link = make_game_repo(self.repos, source=True)
+        (repo / "README.md").write_text("# Space Game\n")
+        commit_all(repo, "A README")
+        root = Path(self.install(link)["root"])
+        self.new_version(repo)
+        real_replace, staged = install_swap.replace, []
+
+        def replace(root, game, *args, **kwargs):
+            payload = ("game.gbc", "scene.gbsres", "README.md")
+            staged.extend(
+                sorted(path.relative_to(game.parent) for path in game.parent.rglob("*") if path.name in payload)
+            )
+            return real_replace(root, game, *args, **kwargs)
+
+        with mock.patch.object(install_swap, "replace", side_effect=replace):
+            self.update(root)
+        self.assertEqual(
+            staged, [Path("game/README.md"), Path("game/build/game.gbc"), Path("game/project/scene.gbsres")]
+        )
 
 
 class HoldingOffReset(Base):
