@@ -1,13 +1,9 @@
 import { z } from "zod";
 import { utf16Max } from "../zod-validation.js";
 import { analyzeDialogue } from "../authoring/dialogue.js";
-import { analyzeGraphics } from "../graphics/graphics.js";
-import { reducePictureFile } from "../assets/picture-reduce.js";
-import { graphicsSchemas } from "./graphics-schemas.js";
-import { customProperties, dimension, direction, identifier, revision, tileCoordinate } from "./schemas.js";
+import { customProperties, direction, identifier, revision, tileCoordinate } from "./schemas.js";
 import { GameStudioProjectError } from "../project/project-error.js";
-import { createOnly, readOnly, updateExisting } from "./annotations.js";
-import { boundedPath } from "./schemas.js";
+import { createOnly, updateExisting } from "./annotations.js";
 import { createScene, updateScene, updateSettings } from "../authoring/scene-edits.js";
 import { updateDialogue } from "../authoring/dialogue-edits.js";
 import { createActor } from "../authoring/actors.js";
@@ -77,7 +73,7 @@ async function prepareDialogueMutation(projectPath, text, options, target, acces
 }
 
 export function registerEditingTools(server, context) {
-  const { safely, runRead, runMutation } = context;
+  const { safely, runMutation } = context;
   server.registerTool(
     "scene_create",
     {
@@ -322,38 +318,5 @@ export function registerEditingTools(server, context) {
           return { ...result, revision: access.revision };
         }),
       ),
-  );
-  server.registerTool(
-    "graphics_analyze",
-    {
-      title: "Analyze Game Boy pixel art",
-      description:
-        "Inspect a real project PNG for dimensions, distinct/flipped tiles, 15-bit GBC colors, palette families, quantization, viewport usage, hardware budgets, and precise violations.",
-      inputSchema: z
-        .object({
-          assetPath: boundedPath,
-          kind: z.enum(["background", "sprite", "tileset"]).optional(),
-          colorMode: z.enum(["mono", "mixed", "color"]).optional(),
-          allowFlipDeduplication: z.boolean().optional(),
-          viewportWidth: dimension.optional(),
-          viewportHeight: dimension.optional(),
-        })
-        .strict(),
-      annotations: readOnly,
-    },
-    async ({ assetPath, ...options }) =>
-      safely(() => runRead((project) => analyzeGraphics(project.projectRoot, assetPath, options))),
-  );
-  server.registerTool(
-    "graphics_reduce",
-    {
-      title: "Fit a picture to the Game Boy Color",
-      description:
-        "Redraw a picture (a painting, a photo, a large drawing) as a new PNG that imports as a background with automatic palettes: cropped to the target's shape and scaled, every 8 x 8 tile in at most four colors, palettes as GB Studio groups them, and the tile budget met by redrawing the tiles cheapest to lose as their nearest neighbors. Nothing is written over. Returns the import's analysis of the result. The same picture always gives the same result. Not for sprites, and not for a monochrome project.",
-      inputSchema: graphicsSchemas.graphicsReduce,
-      annotations: updateExisting,
-    },
-    async (input) =>
-      safely(() => runMutation((project, access) => reducePictureFile(project.projectRoot, input, access))),
   );
 }

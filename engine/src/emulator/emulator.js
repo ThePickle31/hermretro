@@ -63,6 +63,9 @@ export class EmulatorService {
   get active() {
     return this.#activeRomPath !== undefined && this.#worker !== undefined && this.#worker.running;
   }
+  get romDigest() {
+    return this.active ? this.#activeRomDigest : undefined;
+  }
   async run(romPath, options = {}, signal) {
     if (signal?.aborted) throw new EmulatorError("The emulator open request was cancelled before execution");
     const validatedRom = this.#paths.rom(romPath);

@@ -57,7 +57,7 @@ async function findLcc(root, configuredRoot) {
   return lcc;
 }
 
-function compilerEnvironment(temporary) {
+export function compilerEnvironment(temporary) {
   const environment = sanitizeSubprocessEnvironment(process.env, process.platform, temporary, {
     preserveCertificateAuthority: true,
   });

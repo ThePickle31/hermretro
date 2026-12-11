@@ -84,6 +84,7 @@ MEMORY_REGIONS = {
     "wram": (0xC000, 0x2000),
     "oam": (0xFE00, 0xA0),
     "hram": (0xFF80, 0x7F),
+    "sram": (0xA000, 0x2000),
 }
 
 
