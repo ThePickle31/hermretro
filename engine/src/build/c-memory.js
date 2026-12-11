@@ -96,7 +96,7 @@ function stackDiagnostic({ name, address, size, resourcePath }) {
     symbol: name,
     ...(resourcePath === undefined ? {} : { resourcePath }),
     message: `${name} is placed ${where} the ${STACK_FLOOR_BYTES} bytes below ${hex(STACK)} that the stack takes: it starts at ${hex(STACK)} and grows down, and GBDK's start-up and vblank interrupt alone write down to ${hex(WORK_RAM.end)}. Nothing was replaced.`,
-    suggestedAction: `Give it an address where it ends by ${hex(WORK_RAM.end)}, or drop its __at and let the linker place it, then rebuild.`,
+    suggestedAction: `Give it an address where its last byte is at ${hex(WORK_RAM.end - 1)} or below, or drop its __at and let the linker place it, then rebuild.`,
   };
 }
 

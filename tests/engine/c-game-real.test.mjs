@@ -245,6 +245,29 @@ test("an error in any file the game includes from src/ is reported with its file
   );
 });
 
+test("an error a #line directive places in a file outside the game is reported, not taken for a read of it", { skip: NO_GBDK }, async (t) => {
+  const result = await built(await temporaryFolder(t), {
+    "src/levels/made.c": '#line 7 "/made/level.c"\nint x = ;\n#include <gb/gb.h>\n#include <gb/cgb.h>\n#include <stdio.h>\n',
+  });
+  assert.equal(result.success, false);
+  assert.deepEqual(
+    result.diagnostics.map(({ code, message }) => ({ code, message })),
+    [{ code: "COMPILER_ERROR", message: "/made/level.c:7: syntax error: token -> ';' ; column 9" }],
+  );
+});
+
+test("a file outside the game included before an #error is refused", { skip: NO_GBDK }, async (t) => {
+  const outside = path.join(await temporaryFolder(t), "notes.txt");
+  await writeFile(outside, "secretwords\n");
+  const result = await built(await temporaryFolder(t), {
+    "src/main.c": `#error stop here\n#include "${outside}"\nvoid main(void) {}\n`,
+  });
+  assert.deepEqual(
+    result.diagnostics.map(({ code, resourcePath, file }) => ({ code, resourcePath, file })),
+    [{ code: "C_SOURCE_OUTSIDE_GAME", resourcePath: "src/main.c", file: outside }],
+  );
+});
+
 test("a file outside the game included before GBDK's headers is refused, and nothing the build returns quotes it", { skip: NO_GBDK }, async (t) => {
   const outside = path.join(await temporaryFolder(t), "notes.txt");
   await writeFile(outside, "secretwords\n");

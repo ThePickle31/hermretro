@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 446,
  "symlink_count": 0,
- "total_bytes": 33133003,
+ "total_bytes": 33137476,
  "suffix_counts": {
   ".js": 262,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "9987d410e7574ffd4c8ded6218f5b2729a17d9555476acaa12556468d7358a2e",
+ "aggregate_sha256": "80929f7b2e2ed3c28c691abf5b3a802bde0051627062af7114430e0a08b2d7be",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,9 +113,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3413056,
+   "size": 3414796,
    "mode": "0o644",
-   "sha256": "3947c13003041740f8027bfa4e4c00e6d5803d86c1ebcee6e40366985d04d5a3"
+   "sha256": "34149ef99dfa2256723d0d26baf99b66e78a952239ba06f9ca83891f4ed5f9f7"
   },
   {
    "path": "docs/agent-guide.md",
@@ -127,9 +127,9 @@
   {
    "path": "docs/architecture.md",
    "type": "file",
-   "size": 25562,
+   "size": 26026,
    "mode": "0o644",
-   "sha256": "63576b6aadfe1639b7fd5feec7d043b5052589150860605c1640e4f059c2eb96"
+   "sha256": "31b18e63807be13d89ab54f7fb20850295aa7b8da5087dfbf06a82a45d7c4504"
   },
   {
    "path": "docs/chromatic-device-testing.md",
@@ -1534,16 +1534,16 @@
   {
    "path": "src/build/c-commands.js",
    "type": "file",
-   "size": 4389,
+   "size": 5732,
    "mode": "0o644",
-   "sha256": "188160153e8b33f7fbae76b281fe00bd48b29b4cc1b57f2d7addbd8bf8c25322"
+   "sha256": "a8af1727de4e51ee408055b45648300aa4f4bd210bb733c96fe89d04ded01b7e"
   },
   {
    "path": "src/build/c-dependencies.js",
    "type": "file",
-   "size": 7042,
+   "size": 7639,
    "mode": "0o644",
-   "sha256": "c37305249208ef0505394e909ab4990fc07ef5f96507cdc5e6e3abcb0618c31e"
+   "sha256": "c40d2130010bf73d0dff6cc5f478a891c0772deb202369d83af8a899c1298e87"
   },
   {
    "path": "src/build/c-diagnostics.js",
@@ -1555,16 +1555,16 @@
   {
    "path": "src/build/c-game-settings.js",
    "type": "file",
-   "size": 2807,
+   "size": 3114,
    "mode": "0o644",
-   "sha256": "35978ce078e681424db99f78d8d3633c19921b8d4a25f25367d9a60037d214c3"
+   "sha256": "5c30d413783a0838ee0e853e673e724adc604407b30102ea501c33a834d2395e"
   },
   {
    "path": "src/build/c-memory.js",
    "type": "file",
-   "size": 7294,
+   "size": 7316,
    "mode": "0o644",
-   "sha256": "f8a8b2a9826f05e8741c8c819bd9ae7d017ffd03777112625bad7b152bce50f5"
+   "sha256": "195a7e4f9302277b40a513d944ce5c2e7b159a0f8d8577929b62eb580ed992b4"
   },
   {
    "path": "src/build/c-placed.js",

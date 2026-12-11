@@ -129,11 +129,58 @@ test("a C source that read a file outside the game is refused even when its comp
   assert.deepEqual(located(refusal), { resourcePath: "src/main.c", line: undefined, file });
 });
 
-test("a C source whose failed compile wrote no dependency list is refused for the file outside the game its errors name", async (t) => {
+test("a C source whose failed compile wrote no dependency list is refused for the file outside the game its preprocessor alone lists", async (t) => {
   const file = await outsideFile(t);
-  const { refusal } = await refused(t, { "src/main.c": `QUOTE ${file}\n` });
+  const { game, refusal } = await refused(t, { "src/main.c": `QUOTE ${file}\n` });
   assert.deepEqual(located(refusal), { resourcePath: "src/main.c", line: undefined, file });
+  assert.deepEqual(
+    (await game.calls()).at(-1).args,
+    ["-Isrc", "-Wf-M", "-Wf-Wp-MG,-MF,build/preprocessed.d", "-c", "-o", "build/obj/src/main.c.o", "src/main.c"],
+  );
 });
+
+test("an error a failed compile locates in a file outside the game, as a #line names it, is returned, not refused", async (t) => {
+  const file = await outsideFile(t);
+  const { result } = await rebuilt(t, { "src/main.c": `NAME ${file}\n` });
+  assert.deepEqual(
+    result.diagnostics.map(({ code, message }) => [code, message]),
+    [["COMPILER_ERROR", `${file}:7: syntax error: token -> ';' ; column 9`]],
+  );
+});
+
+/** What a failed build returns and logs, as one text. */
+const everything = async (result) => `${JSON.stringify(result)}\n${await readFile(result.logPath, "utf8")}`;
+
+test("a failed compile whose reads neither it nor the preprocessor alone listed keeps none of what it printed, only why", async (t) => {
+  const { result } = await rebuilt(t, { "src/a.c": "FAIL earlier\n", "src/main.c": "UNLISTED\nSAY secret words\nFAIL broken\n" });
+  assert.doesNotMatch(await everything(result), /secret words|broken/);
+  assert.deepEqual(result.diagnostics.map(({ code, resourcePath }) => [code, resourcePath]), [
+    ["COMPILER_ERROR", "src/a.c"],
+    ["COMPILER_ERROR", undefined],
+  ]);
+  assert.equal(
+    result.diagnostics[1].message,
+    "src/main.c: error: its compile failed and the files it read could not be listed, so what it printed is left out.",
+  );
+});
+
+for (const [stop, code, options, text, why] of [
+  ["the time limit", "BUILD_TIMEOUT", { timeoutMs: 5_000 }, "SLEEP 60000", "the build's time limit passed"],
+  ["the output budget", "BUILD_OUTPUT_LIMIT", {}, `SPAM ${9 * 1024 * 1024}`, "the build's output limit was reached"],
+]) {
+  test(`a compile stopped by ${stop} keeps none of what it printed, only why, and earlier compiles keep theirs`, async (t) => {
+    const files = { "src/a.c": "FAIL earlier\n", "src/main.c": `SAY secret words\n${text}\n` };
+    const { result } = await rebuilt(t, files, { options });
+    const returned = await everything(result);
+    assert.doesNotMatch(returned, /secret words|xxxx/);
+    assert.match(returned, /src\/a\.c:1: error 20: earlier/);
+    assert.ok(
+      result.stderr.includes(`src/main.c: what its compile printed is left out: ${why} before the files it read were checked.`),
+      result.stderr,
+    );
+    assert.deepEqual(result.diagnostics.map((diagnostic) => diagnostic.code), [code, "COMPILER_ERROR"]);
+  });
+}
 
 for (const [name, text] of [
   ["read and printed", (file) => `READ ${file}\nSAY secret words\nFAIL broken\n`],

@@ -77,7 +77,7 @@ test("a variable placed by address in the 18 bytes below 0xE000 overfills work R
     const [ram, ...rest] = placed(address);
     assert.deepEqual([ram.code, ram.symbol, rest], ["WORK_RAM_OVERFLOW", "_edge", []]);
     assert.match(ram.message, new RegExp(`^_edge is placed at 0x${address.toString(16).toUpperCase()}, in the 18 bytes below 0xE000 that the stack takes`));
-    assert.match(ram.suggestedAction, /ends by 0xDFEE, or drop its __at/);
+    assert.match(ram.suggestedAction, /its last byte is at 0xDFED or below, or drop its __at/);
   }
   assert.deepEqual(placed(0xe000), []);
   const both = memoryDiagnostics(map({ end: 0x300, ram: 0xdfef - 0xc0a0, placed: [global(0xdff0, "_edge", "main")] }));
@@ -114,7 +114,7 @@ test("a variable placed by address below 0xDFEE that reaches into the stack's 18
   const [ram, ...rest] = placed(0xdfe0, 32);
   assert.deepEqual([ram.code, ram.symbol, ram.resourcePath, rest], ["WORK_RAM_OVERFLOW", "big", "src/main.c", []]);
   assert.match(ram.message, /^big is placed from 0xDFE0 to 0xDFFF, reaching into the 18 bytes below 0xE000 that the stack takes/);
-  assert.match(ram.suggestedAction, /ends by 0xDFEE, or drop its __at/);
+  assert.match(ram.suggestedAction, /its last byte is at 0xDFED or below, or drop its __at/);
   assert.equal(placed(0xdfe0, 15)[0].code, "WORK_RAM_OVERFLOW");
   assert.deepEqual(placed(0xdfee, 1), [], "one that starts in the stack's room is the map's to name");
 });

@@ -40,8 +40,8 @@ linked with `-autobank`: a file starting `#pragma bank 255` goes in whichever sw
   `ROM_OUT_OF_BANKS`.
 - `ROM_BANK_OVERFLOW` (its `bank`; 0 is the fixed bank, which holds every file without `#pragma bank`) and
   `WORK_RAM_OVERFLOW` (the game's variables past `0xDFEE`: the stack starts at `0xE000` and grows down) fail the
-  build, saying by how many bytes. A variable placed by address (`__at`) must end by `0xDFEE` too: one that does not
-  fails with `WORK_RAM_OVERFLOW`, naming it and the bytes it takes. How deep the game's own calls take the stack below that is not
+  build, saying by how many bytes. A variable placed by address (`__at`) must have its last byte at `0xDFED` or below: one that
+  reaches the stack's room fails with `WORK_RAM_OVERFLOW`, naming it and the bytes it takes. How deep the game's own calls take the stack below that is not
   checked: keep `_DATA` in [the map](#the-map-and-the-symbols) clear of it.
 - `BUILD_FAILED`: a failure none of these explains; the line that matters is in `stdout` or `stderr`.
 - `stdout` and `stderr`: the compiler's and the linker's output, only `stdout`'s last lines when the build succeeded

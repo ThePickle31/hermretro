@@ -6,7 +6,11 @@
 //   EDIT <path>        the compile appends a line to that file (a game's source edited while it builds)
 //   READ <path>        the compile lists that file as read in its dependency file, as the preprocessor would
 //   QUOTE <path>       the compile fails quoting that file's first line in an error located in it, before it writes its
-//                      dependency file, as sdcc does when it stops before its preprocessor ends
+//                      dependency file, as sdcc does when it stops before its preprocessor ends; the preprocessor alone
+//                      (-Wf-M) lists it
+//   NAME <path>        the compile fails with an error located in that file, as a #line directive names it, before it
+//                      writes its dependency file
+//   UNLISTED           neither the compile nor the preprocessor alone writes a dependency file
 //   ASM <line>         the compile writes that line to the assembly it generates, beside the object
 //   SPAM <bytes>       the compile prints that many bytes to its standard error
 //   SAY <line>         the compile prints that line to its standard error and goes on
@@ -37,16 +41,29 @@ function spam(bytes) {
   return new Promise((resolve) => process.stderr.write(line.repeat(Math.ceil(bytes / line.length)), resolve));
 }
 
+const words = (lines, word) => lines.filter((line) => line.startsWith(`${word} `)).map((line) => line.slice(word.length + 1));
+const rule = (source, files) => `${output}: ${[source, ...files].map(escaped).join(" \\\n ")}\n`;
+
+async function preprocess(text, source) {
+  const lines = text.split("\n").map((line) => line.trim());
+  const listed = args.find((arg) => arg.startsWith("-Wf-Wp-MG,-MF,")).slice(14);
+  if (!lines.includes("UNLISTED")) await writeFile(listed, rule(source, [...words(lines, "READ"), ...words(lines, "QUOTE")]));
+}
+
 async function compile(text, source) {
   const stem = output.slice(0, -path.extname(output).length);
   const lines = text.split("\n").map((line) => line.trim());
-  const read = lines.filter((line) => line.startsWith("READ ")).map((line) => line.slice(5));
-  const quoted = lines.find((line) => line.startsWith("QUOTE "))?.slice(6);
+  const [quoted] = words(lines, "QUOTE");
   if (quoted) {
     process.stdout.write(`${quoted}:1: error 1: Syntax error, declaration ignored at '${(await readFile(quoted, "utf8")).split("\n")[0]}'\n`);
     process.exit(1);
   }
-  await writeFile(`${stem}.d`, `${output}: ${[source, ...read].map(escaped).join(" \\\n ")}\n`);
+  const [named] = words(lines, "NAME");
+  if (named) {
+    process.stdout.write(`${named}:7: syntax error: token -> ';' ; column 9\n`);
+    process.exit(1);
+  }
+  if (!lines.includes("UNLISTED")) await writeFile(`${stem}.d`, rule(source, words(lines, "READ")));
   const assembly = lines.filter((line) => line.startsWith("ASM ")).map((line) => line.slice(4));
   if (assembly.length > 0) await writeFile(`${stem}.asm`, `${assembly.join("\n")}\n`);
   for (const [index, line] of lines.entries()) {
@@ -83,7 +100,9 @@ function rom(markers) {
   return bytes;
 }
 
-if (args.includes("-c")) {
+if (args.includes("-Wf-M")) {
+  await preprocess(await readFile(args.at(-1), "utf8"), args.at(-1));
+} else if (args.includes("-c")) {
   const source = args.at(-1);
   const text = await readFile(source, "utf8");
   await compile(text, source);

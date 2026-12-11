@@ -62282,7 +62282,7 @@ var C_ANALYSIS = {
 };
 
 // src/graphics/c-picture.js
-import { mkdir as mkdir17, mkdtemp as mkdtemp2, readFile as readFile18, realpath as realpath26, rm as rm9, writeFile as writeFile5 } from "node:fs/promises";
+import { mkdir as mkdir17, mkdtemp as mkdtemp2, readFile as readFile18, realpath as realpath26, rm as rm10, writeFile as writeFile5 } from "node:fs/promises";
 import path69 from "node:path";
 
 // src/graphics/c-picture-indexed.js
@@ -63108,6 +63108,9 @@ function readCGameSettings(bytes2) {
 function compileArguments(source, object6) {
   return ["-Isrc", "-Wf-MD", "-c", "-o", object6, source];
 }
+function preprocessArguments(source, object6, dependencies) {
+  return ["-Isrc", "-Wf-M", `-Wf-Wp-MG,-MF,${dependencies}`, "-c", "-o", object6, source];
+}
 function debugArguments(source, assembly) {
   return ["-Isrc", "-Wf--debug", "-S", "-o", assembly, source];
 }
@@ -63137,13 +63140,13 @@ function expectedCartridge(settings) {
 }
 
 // src/build/c-dependencies.js
-import { access as access4, constants as constants9, readFile as readFile16, realpath as realpath25, stat as stat6 } from "node:fs/promises";
+import { access as access4, constants as constants9, readFile as readFile16, realpath as realpath25, rm as rm9, stat as stat6 } from "node:fs/promises";
 import path66 from "node:path";
 var LABEL = /^\s*(?:[A-Za-z_.$][\w.$]*|\d+\$)\s*::?/;
 var DIRECTIVE = /^\s*\.(incbin|include)(?![\w$.])(.*)$/i;
 var QUOTED = /^\s*"([^"]*)"/;
-var LOCATED = /^(.+?):\d+:/;
 var slashed2 = (relative6) => relative6.split(path66.sep).join("/");
+var PREPROCESSED = path66.join("build", "preprocessed.d");
 function dependencyFiles(text) {
   const body = text.replace(/\\\r?\n/g, " ");
   const prerequisites = body.slice(body.search(/:\s/) + 1);
@@ -63164,9 +63167,6 @@ function dependencyFiles(text) {
   if (current) files.push(current);
   return files;
 }
-function messageFiles(output2) {
-  return output2.split(/\r?\n/).flatMap((line) => LOCATED.exec(line.trim())?.slice(1) ?? []);
-}
 function assemblerDirective(line) {
   let statement = line;
   for (let label = LABEL.exec(statement); label; label = LABEL.exec(statement)) {
@@ -63175,31 +63175,40 @@ function assemblerDirective(line) {
   const match = DIRECTIVE.exec(statement);
   return match ? { include: match[1].toLowerCase() === "include", operand: match[2].trim() } : void 0;
 }
-async function realOrResolved(file3) {
+async function realIfPresent(file3) {
   try {
     return await realpath25(file3);
   } catch (error62) {
-    if (isMissing(error62)) return file3;
+    if (isMissing(error62)) return void 0;
     throw error62;
   }
 }
-async function readIfPresent(file3, required3) {
+async function readIfPresent(file3) {
   try {
     return await readFile16(file3, "utf8");
   } catch (error62) {
-    if (isMissing(error62) && !required3) return void 0;
+    if (isMissing(error62)) return void 0;
     throw error62;
   }
 }
 var allowed = (roots, file3) => isInside(roots.staging, file3) || isInside(roots.gbdk, file3);
-async function outsideDependency(roots, source, dependencies, { ok, stdout, stderr }, halted) {
-  const text = await readIfPresent(dependencies, ok);
-  for (const file3 of text === void 0 ? messageFiles(`${stdout}
-${stderr}`) : dependencyFiles(text)) {
+async function dependencyList(roots, stem, preprocess2) {
+  const text = await readIfPresent(`${stem}.d`);
+  if (text !== void 0) return { text };
+  const listed2 = path66.join(roots.staging, PREPROCESSED);
+  await rm9(listed2, { force: true });
+  const stop = await preprocess2(PREPROCESSED);
+  if (stop) return { halted: stop };
+  const generated = await readIfPresent(listed2);
+  return generated === void 0 ? { unlisted: true } : { text: generated, generated: true };
+}
+async function outsideDependency(roots, source, { text, generated }, halted) {
+  for (const file3 of dependencyFiles(text)) {
     const stop = halted();
     if (stop) return { halted: stop };
-    const real = await realOrResolved(path66.resolve(roots.staging, file3));
-    if (!allowed(roots, real)) return { resourcePath: source, file: real };
+    const resolved = path66.resolve(roots.staging, file3);
+    const real = await realIfPresent(resolved) ?? (generated ? void 0 : resolved);
+    if (real !== void 0 && !allowed(roots, real)) return { resourcePath: source, file: real };
   }
   return void 0;
 }
@@ -63222,7 +63231,7 @@ async function outsideDirective(roots, file3, { search, include }, place, { seen
   const stop = halted();
   if (stop) return { halted: stop };
   seen.add(file3);
-  const text = await readIfPresent(file3, false);
+  const text = await readIfPresent(file3);
   for (const [index, line] of (text ?? "").split(/\r?\n/).entries()) {
     const directive = assemblerDirective(line);
     if (!directive) continue;
@@ -63237,7 +63246,7 @@ async function outsideDirective(roots, file3, { search, include }, place, { seen
   }
   return void 0;
 }
-async function readOutsideGame(roots, source, object6, outcome, halted) {
+async function readOutsideGame(roots, source, object6, { preprocess: preprocess2, halted }) {
   const walk = { seen: /* @__PURE__ */ new Set(), halted };
   if (source.endsWith(".s")) {
     const file3 = path66.join(roots.staging, source);
@@ -63246,7 +63255,9 @@ async function readOutsideGame(roots, source, object6, outcome, halted) {
   }
   const stem = path66.join(roots.staging, object6.replace(/\.o$/, ""));
   const assembly = { search: [path66.dirname(stem)], include: [] };
-  return await outsideDependency(roots, source, `${stem}.d`, outcome, halted) ?? await outsideDirective(roots, `${stem}.asm`, assembly, { resourcePath: source }, walk);
+  const listed2 = await dependencyList(roots, stem, preprocess2);
+  if (listed2.text === void 0) return listed2;
+  return await outsideDependency(roots, source, listed2, halted) ?? await outsideDirective(roots, `${stem}.asm`, assembly, { resourcePath: source }, walk);
 }
 function outsideGameDiagnostic({ resourcePath, line, file: file3, literal: literal2 }) {
   const where = line === void 0 ? resourcePath : `${resourcePath}:${line}`;
@@ -63328,19 +63339,46 @@ function commandRunner(lcc, staging, deadline, signal) {
   };
 }
 var stopped = (outcome) => outcome.cancelled || outcome.timedOut || outcome.outputLimit;
+var stopOf = ({ cancelled, timedOut, outputLimit, cleanupWarning }) => ({
+  cancelled,
+  timedOut,
+  outputLimit,
+  cleanupWarning
+});
+function why({ cancelled, timedOut }) {
+  if (cancelled) return "the build was cancelled";
+  return timedOut ? "the build's time limit passed" : "the build's output limit was reached";
+}
+var withheld = (outcome, line) => ({ ...outcome, stdout: "", stderr: line });
+var unchecked = (source, stop) => `${source}: what its compile printed is left out: ${why(stop)} before the files it read were checked.`;
 async function compileAndLink({ lcc, roots, deadline, signal, sources, objects, linkArgs }) {
   const run = commandRunner(lcc, roots.staging, deadline, signal);
   const halted = () => signal?.aborted ? { cancelled: true } : performance.now() >= deadline ? { timedOut: true } : void 0;
   await mkdir16(path68.join(roots.staging, "tmp"));
   const outcomes = [];
   for (const [index, source] of sources.entries()) {
-    await mkdir16(path68.dirname(path68.join(roots.staging, objects[index])), { recursive: true });
-    const outcome = await run(compileArguments(source, objects[index]));
-    if (stopped(outcome)) return { outcomes: [...outcomes, outcome] };
-    const outside = await readOutsideGame(roots, source, objects[index], outcome, halted);
-    if (outside?.halted) return { outcomes: [...outcomes, outcome, unstarted(outside.halted)] };
-    if (outside) return { outcomes: [...outcomes, { ...outcome, stdout: "", stderr: "" }], outside };
-    outcomes.push(outcome);
+    const object6 = objects[index];
+    await mkdir16(path68.dirname(path68.join(roots.staging, object6)), { recursive: true });
+    const outcome = await run(compileArguments(source, object6));
+    if (stopped(outcome)) return { outcomes: [...outcomes, withheld(outcome, unchecked(source, outcome))] };
+    const preprocess2 = async (dependencies) => {
+      const pass = await run(preprocessArguments(source, object6, dependencies));
+      return stopped(pass) ? stopOf(pass) : void 0;
+    };
+    const checked = await readOutsideGame(roots, source, object6, { preprocess: preprocess2, halted });
+    if (checked?.halted) {
+      return {
+        outcomes: [...outcomes, withheld(outcome, unchecked(source, checked.halted)), unstarted(checked.halted)]
+      };
+    }
+    if (checked?.unlisted) {
+      const line = `${source}: error: its compile failed and the files it read could not be listed, so what it printed is left out.`;
+      outcomes.push({ ...withheld(outcome, line), ok: false });
+    } else if (checked) {
+      return { outcomes: [...outcomes, withheld(outcome, "")], outside: checked };
+    } else {
+      outcomes.push(outcome);
+    }
   }
   if (!outcomes.every((outcome) => outcome.ok)) return { outcomes };
   outcomes.push(await run(linkArgs));
@@ -63616,7 +63654,7 @@ async function pictureToC(projectRoot, input2, { toolchainRoot, signal } = {}) {
     keep = error62.code === EARLIER_KEPT;
     throw error62;
   } finally {
-    if (!keep) await rm9(staging, { recursive: true, force: true }).catch(() => {
+    if (!keep) await rm10(staging, { recursive: true, force: true }).catch(() => {
     });
   }
   return {
@@ -63634,7 +63672,7 @@ async function pictureToC(projectRoot, input2, { toolchainRoot, signal } = {}) {
 
 // src/assets/picture-reduce.js
 var import_pngjs9 = __toESM(require_png(), 1);
-import { mkdir as mkdir18, realpath as realpath27, rm as rm10 } from "node:fs/promises";
+import { mkdir as mkdir18, realpath as realpath27, rm as rm11 } from "node:fs/promises";
 import path70 from "node:path";
 
 // src/graphics/reduce.js
@@ -64050,7 +64088,7 @@ async function writeNew(files) {
       await exclusiveWrite(filename2, content, created);
     }
   } catch (error62) {
-    await Promise.allSettled(created.map((filename2) => rm10(filename2, { force: true })));
+    await Promise.allSettled(created.map((filename2) => rm11(filename2, { force: true })));
     throw error62;
   }
 }
@@ -64210,13 +64248,13 @@ function registerGraphicsTools(server, context) {
 }
 
 // src/build/build.js
-import { lstat as lstat26, mkdir as mkdir20, mkdtemp as mkdtemp4, realpath as realpath29, rename as rename8, rm as rm12, stat as stat7 } from "node:fs/promises";
+import { lstat as lstat26, mkdir as mkdir20, mkdtemp as mkdtemp4, realpath as realpath29, rename as rename8, rm as rm13, stat as stat7 } from "node:fs/promises";
 import path72 from "node:path";
 import { detectDependencies, probeDependencies } from "../scripts/dependency-doctor.mjs";
 
 // src/build/build-debug-artifacts.js
 import path71 from "node:path";
-import { lstat as lstat25, realpath as realpath28, readFile as readFile19, mkdir as mkdir19, readdir as readdir12, mkdtemp as mkdtemp3, writeFile as writeFile6, rename as rename7, rm as rm11 } from "node:fs/promises";
+import { lstat as lstat25, realpath as realpath28, readFile as readFile19, mkdir as mkdir19, readdir as readdir12, mkdtemp as mkdtemp3, writeFile as writeFile6, rename as rename7, rm as rm12 } from "node:fs/promises";
 import { createHash as createHash30 } from "node:crypto";
 
 // src/debug/debug-symbols.js
@@ -64652,7 +64690,7 @@ async function captureSameBuildDebugArtifacts(root, temporaryDirectory, outputPa
     ]);
     await Promise.all([rename7(stagedNoi, noiPath), rename7(stagedGlobals, globalsPath)]);
   } finally {
-    await rm11(stagingDirectory, { recursive: true, force: true });
+    await rm12(stagingDirectory, { recursive: true, force: true });
   }
   let sourceDebugAbi;
   let sourceDebugUnavailableReason;
@@ -64938,7 +64976,7 @@ async function buildRom(options) {
     buildFailed = true;
     throw error62;
   } finally {
-    if (stagingDirectory) await rm12(stagingDirectory, { recursive: true, force: true }).catch(() => {
+    if (stagingDirectory) await rm13(stagingDirectory, { recursive: true, force: true }).catch(() => {
     });
     if (temporaryDirectory) {
       try {
@@ -64955,7 +64993,7 @@ async function buildRom(options) {
 
 // src/build/web-build.js
 import { createHash as createHash33, createHmac as createHmac2, timingSafeEqual as timingSafeEqual3 } from "node:crypto";
-import { mkdir as mkdir22, mkdtemp as mkdtemp6, realpath as realpath34, rename as rename9, rm as rm14, stat as stat10, writeFile as writeFile7 } from "node:fs/promises";
+import { mkdir as mkdir22, mkdtemp as mkdtemp6, realpath as realpath34, rename as rename9, rm as rm15, stat as stat10, writeFile as writeFile7 } from "node:fs/promises";
 import path78 from "node:path";
 
 // src/build/gb-studio-settings.js
@@ -65408,7 +65446,7 @@ async function readCachedManifest(root, sourceRevision, attestationKey) {
 // src/build/web-build-output.js
 import path77 from "node:path";
 import os3 from "node:os";
-import { lstat as lstat31, realpath as realpath33, stat as stat9, mkdtemp as mkdtemp5, rm as rm13, readdir as readdir15 } from "node:fs/promises";
+import { lstat as lstat31, realpath as realpath33, stat as stat9, mkdtemp as mkdtemp5, rm as rm14, readdir as readdir15 } from "node:fs/promises";
 var BUILD_LOCKS = /* @__PURE__ */ new Map();
 var MAX_WINDOWS_PUBLISH_RETRIES = 6;
 async function trustedCompilerTemporaryParent(projectRoot, runtime) {
@@ -65463,7 +65501,7 @@ async function removeIsolatedCompilerDirectory(directory, parent, runtime, expec
   if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || metadata2.dev !== expected.identity.dev || metadata2.ino !== expected.identity.ino || !samePath2(await realpath33(directory), directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
     throw new Error("Refusing to remove a relocated game web compiler temporary directory.");
   }
-  await rm13(directory, { recursive: true, force: true });
+  await rm14(directory, { recursive: true, force: true });
 }
 async function resourceIdentity(directory) {
   const entry = await lstat31(directory);
@@ -65563,7 +65601,7 @@ async function replaceOutput(root, staged, output2, runtime, resources) {
   resources.allocations.push({ kind: "previous", path: backup, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
   resources.previous = await resourceIdentity(backup);
   await verifyResource(resources.previous);
-  await rm13(backup, { recursive: true, force: true });
+  await rm14(backup, { recursive: true, force: true });
   resources.previous.cleanup = "removed";
   await retryPlatformRename(root, output2, backup, runtime);
   resources.previous = await resourceIdentity(backup);
@@ -65584,7 +65622,7 @@ async function replaceOutput(root, staged, output2, runtime, resources) {
     throw error62;
   }
   await verifyResource(resources.previous);
-  await rm13(backup, { recursive: true, force: true });
+  await rm14(backup, { recursive: true, force: true });
   resources.previous.cleanup = "removed";
 }
 async function withOutputLock(output2, operation) {
@@ -65677,7 +65715,7 @@ async function batterylessProject(root, source) {
 }
 async function rememberNativeRom(before, projectPath, rom, toolchainRoot) {
   const receiptPath = path78.join(before.root, NATIVE_ROM_RECEIPT);
-  await rm14(receiptPath, { force: true });
+  await rm15(receiptPath, { force: true });
   const romPath = path78.relative(before.root, rom.path).split(path78.sep).join("/");
   if (romPath.startsWith("../") || path78.isAbsolute(romPath) || !/^[a-f\d]{64}$/u.test(rom.sha256 ?? "")) return;
   if ((await nativeRomRevision(before.root, projectPath)).revision !== before.revision) return;
@@ -65876,7 +65914,7 @@ async function buildWeb(options) {
               runtime,
               resource
             );
-          } else await rm14(resource.path, { recursive: true, force: true });
+          } else await rm15(resource.path, { recursive: true, force: true });
           resource.cleanup = "removed";
         } catch (error62) {
           resource.cleanup = "unresolved";
@@ -66537,7 +66575,7 @@ async function prepareToolchain(packageRoot, components, options = {}) {
 }
 
 // src/build/c-build.js
-import { lstat as lstat32, mkdir as mkdir23, mkdtemp as mkdtemp7, readFile as readFile22, realpath as realpath35, rename as rename10, rm as rm15, writeFile as writeFile8 } from "node:fs/promises";
+import { lstat as lstat32, mkdir as mkdir23, mkdtemp as mkdtemp7, readFile as readFile22, realpath as realpath35, rename as rename10, rm as rm16, writeFile as writeFile8 } from "node:fs/promises";
 import path81 from "node:path";
 
 // src/build/c-cartridge.js
@@ -66765,7 +66803,7 @@ function stackDiagnostic({ name: name3, address, size, resourcePath }) {
     symbol: name3,
     ...resourcePath === void 0 ? {} : { resourcePath },
     message: `${name3} is placed ${where} the ${STACK_FLOOR_BYTES} bytes below ${hex4(STACK)} that the stack takes: it starts at ${hex4(STACK)} and grows down, and GBDK's start-up and vblank interrupt alone write down to ${hex4(WORK_RAM.end)}. Nothing was replaced.`,
-    suggestedAction: `Give it an address where it ends by ${hex4(WORK_RAM.end)}, or drop its __at and let the linker place it, then rebuild.`
+    suggestedAction: `Give it an address where its last byte is at ${hex4(WORK_RAM.end - 1)} or below, or drop its __at and let the linker place it, then rebuild.`
   };
 }
 function memoryDiagnostics(mapText, placed = []) {
@@ -66857,7 +66895,7 @@ async function commitBuild(staging, output2, sha2562) {
     installed = true;
     await rename10(path81.join(staging, STAGED_ROM), output2);
   } catch (error62) {
-    if (installed) await rm15(destination, { recursive: true, force: true });
+    if (installed) await rm16(destination, { recursive: true, force: true });
     if (kept) await rename10(previous, destination);
     throw error62;
   }
@@ -66984,7 +67022,7 @@ async function buildCGame(project, options) {
       sourcesDigest: sourcesDigest(files)
     };
   } finally {
-    await rm15(staging, { recursive: true, force: true }).catch(() => {
+    await rm16(staging, { recursive: true, force: true }).catch(() => {
     });
   }
 }

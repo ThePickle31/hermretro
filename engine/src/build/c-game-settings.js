@@ -51,6 +51,12 @@ export function compileArguments(source, object) {
   return ["-Isrc", "-Wf-MD", "-c", "-o", object, source];
 }
 
+/** sdcc's preprocessor alone on `source`, writing the files it read to `dependencies`, a header it could not find as
+ * the source spells it. */
+export function preprocessArguments(source, object, dependencies) {
+  return ["-Isrc", "-Wf-M", `-Wf-Wp-MG,-MF,${dependencies}`, "-c", "-o", object, source];
+}
+
 /** A compile of `source` to `assembly` alone, with sdcc's debug information beside it. */
 export function debugArguments(source, assembly) {
   return ["-Isrc", "-Wf--debug", "-S", "-o", assembly, source];
