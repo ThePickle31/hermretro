@@ -1,7 +1,7 @@
 import json
 
 from backend.benchmark import batches, driver, reset, sessions, store
-from tests.backend.benchmark.driving import DONE, OPUS, SENT, SOL, DriverCase, Gateway
+from tests.backend.benchmark.driving import DONE, OPUS, SENT, SETTINGS, SOL, DriverCase, Gateway
 
 
 class ABatch(DriverCase):
@@ -235,9 +235,7 @@ class Stopping(DriverCase):
 
 class Starting(DriverCase):
     def start(self, gateway, request="b" * 16):
-        batch = driver.start(
-            request, {"name": None, "text": "Make a game."}, [OPUS], "high", 300, gateway, self.events.append
-        )
+        batch = driver.start(request, {"name": None, "text": "Make a game."}, *SETTINGS, gateway, self.events.append)
         for thread in __import__("threading").enumerate():
             if thread.name == "hermretro-benchmark":
                 thread.join(30)
@@ -266,9 +264,7 @@ class Starting(DriverCase):
         held = batches.take_run_lock()
         self.addCleanup(__import__("os").close, held)
         with self.assertRaises(store.StoreError) as refused:
-            driver.start(
-                "c" * 16, {"name": None, "text": "x"}, [OPUS], "high", 300, Gateway([DONE]), self.events.append
-            )
+            driver.start("c" * 16, {"name": None, "text": "x"}, *SETTINGS, Gateway([DONE]), self.events.append)
         self.assertEqual((refused.exception.code, batches.listing()), ("BATCH_RUNNING", []))
 
     def test_a_start_read_from_before_a_reset_makes_no_batch(self):
@@ -278,9 +274,7 @@ class Starting(DriverCase):
             pass
         gateway = Gateway([DONE])
         with self.assertRaises(store.StoreError) as refused:
-            driver.start(
-                "c" * 16, {"name": None, "text": "x"}, [OPUS], "high", 300, gateway, self.events.append, asked_of=before
-            )
+            driver.start("c" * 16, {"name": None, "text": "x"}, *SETTINGS, gateway, self.events.append, asked_of=before)
         self.assertEqual((refused.exception.code, len(batches.listing()), gateway.started), ("STORE_CHANGED", 1, []))
         again = batches.take_run_lock()  # the refusal let go of the lock
         self.assertIsNotNone(again)

@@ -12,7 +12,8 @@ from .engine import EngineError, EngineProcess
 from .lane import WRITE_PATH_KEYS, Denied, Lane, _same_folder, canonical_descriptor, confirmed_selection
 
 
-# A New Game conversation creates a game of the kind its pending record names, and is refused the other kind.
+# A New Game conversation, or a benchmark run's chat, creates a game of the kind its record names, and is refused the other
+# kind.
 OTHER_KIND = {
     "gbstudio": (
         "CUSTOM_GAMES_OFF",
@@ -85,10 +86,11 @@ class SelectionMixin:
         only, a New Game conversation only makes its new project, and any other chat makes new projects (each becomes
         that chat's game) but opens no library game."""
         profile, conversation = owner
-        kind, bound = self.games.binding_for(profile, [conversation, *lane.sessions_seen])
+        ids = [conversation, *lane.sessions_seen]
+        kind, bound = self.games.binding_for(profile, ids)
         target = self._selection_target(lane, tool, arguments)
         # A benchmark run's chat works on its run's game only, and no other chat opens a benchmark's game.
-        refused = benchmark.selection_refusal([conversation, *lane.sessions_seen], target)
+        refused = benchmark.selection_refusal(ids, target)
         if refused is not None:
             raise Denied(*refused)
         if kind == "game":
@@ -112,7 +114,7 @@ class SelectionMixin:
                 "open that game on the Build page. Nothing was changed.",
             )
         if tool != "project_select":
-            made_in = library.new_game_kind(bound) if kind == "pending" else None
+            made_in = library.new_game_kind(bound) if kind == "pending" else benchmark.made_in(ids)
             if made_in and made_in != _created_kind(tool, arguments):
                 raise Denied(*OTHER_KIND[made_in])
             holder = self._project_holding(target) if target else None

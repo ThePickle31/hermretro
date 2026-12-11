@@ -68,6 +68,7 @@ CAPABILITIES = (
     ("final ROM checked", lambda r: r.checked() == "yes"),
 )
 ENDED = "ended normally"
+KIND = "game kind"
 NORMAL = "yes"
 MISSING = {"no session", "no such session"}
 
@@ -113,6 +114,11 @@ def unjudged(folder: Path, profile_home: Path, reports: dict[str, Report]) -> di
         elif reports[name].ended in MISSING:
             reasons[name] = f"{reports[name].ended} in {profile_home / 'state.db'}"
     return reasons
+
+
+def other_kinds(before: Report, after: Report) -> bool:
+    """Two kinds of game measure how each is made, not the model: a chat that made none has no kind to differ."""
+    return None not in (before.kind, after.kind) and before.kind != after.kind
 
 
 def change(measure: Measure, before: float | None, after: float | None) -> str:
@@ -165,6 +171,7 @@ def game_table(name: str, columns: tuple[str, str], before: Report, after: Repor
     for label, holds in CAPABILITIES:
         cells.append([label, yes(holds(before)), yes(holds(after)), "worse" if label in flagged else ""])
     cells.append([ENDED, before.ended, after.ended, "worse" if ENDED in flagged else ""])
+    cells.append([KIND, before.kind or "none", after.kind or "none", ""])
     widths = [max(len(row[column]) for row in cells) for column in range(len(cells[0]))]
     lines = ["  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)).rstrip() for row in cells]
     lines.append(f"sessions: {before.session} -> {after.session}")
@@ -203,6 +210,9 @@ def compare(profile_home: Path, run: Path, against: Path) -> tuple[str, int]:
         for name, reason in unjudged(folder, profile_home, reports).items():
             if name in reasons:
                 reasons[name].append(f"{side}: {reason}")
+    for name in shared:
+        if other_kinds(before[name], after[name]):
+            reasons[name].append(f"its game is {before[name].kind} in against and {after[name].kind} in run")
     flagged = {name: [] if reasons[name] else judged(before[name], after[name]) for name in shared}
     for name in shared:
         lines += ["", *game_table(name, (against.name, run.name), before[name], after[name], flagged[name])]

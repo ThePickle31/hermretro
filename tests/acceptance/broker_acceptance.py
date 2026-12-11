@@ -28,6 +28,7 @@ from tests.acceptance import (
     art_reduce,
     audio,
     authoring,
+    benchmark_run,
     c_game_broker,
     c_game_playtest,
     c_game_publish,
@@ -158,6 +159,7 @@ def author(suite, run):
     c_game_playtest.check(suite)
     c_game_publish.check(suite, run.client_b)
     new_game_kind.check(suite)
+    benchmark_run.check(suite)
 
 
 def repeat(suite, run):
