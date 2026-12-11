@@ -514,7 +514,15 @@ something, `warning`. Each failure is `{ ok: false, code, error }`, and the page
   "game+source": CHANGES | null }, rename: { title, taken } }`, `CHANGES` `{ deleted, replaced, added }` (paths in
   the game, a folder with a trailing `/`): what Overwrite would do in that mode; `rename`: the title Rename suggests
   (`Title (1)`, …) and the library's games (`{ id, title }`), whose titles it refuses. `containsCode`: the source has plugins
-  (listed in `plugins`) or its own engine.
+  (listed in `plugins`) or its own engine (a GB Studio game's: a game written in C has neither).
+- **What an install takes**: a payload's project file (the one rule, `descriptors.py`) and its card are read together
+  before anything is taken, in either mode. A `.gbsproj` is a GB Studio game (a `gbdk.json` beside it is not taken),
+  whose card must not say `kind` `gbdk`; a `gbdk.json` and no `.gbsproj` is a game written in C, whose card must say
+  `kind` `gbdk` (`KIND`) and `format` 2 or later (`FORMAT`); a card whose `format` is above `layout.FORMAT_VERSION` is
+  `NEWER_FORMAT`. With its source a GB Studio game takes its `.gbsproj`, `project/`, `assets/`, `plugins/` and `art/`,
+  a game written in C its `gbdk.json` under the name it has, `src/` (`NO_SOURCE` without it), `assets/` and `art/`; a
+  payload with neither project file installs alone and keeps its card's kind and format. A `build/<rom>.debug/`
+  folder is never taken.
 - **A job**: the RPC answers at once with its record, `JOB` = `{ id, kind, game, title, state, step, result?, error?,
   choices?, expect? }`: `kind` `install`, `update` or `go_back`; `game` the library id (an install's: the game id read,
   as it has no folder yet); `state` `running` (`step`: `fetching`, `checking`, `installing`), `needsChoice` (`choices`
@@ -524,7 +532,9 @@ something, `warning`. Each failure is `{ ok: false, code, error }`, and the page
   ended); with others it is `REQUEST_REUSED`. Each step and end is the gateway event `plugin.hermretro.job` (the
   record as its payload). Jobs live in memory: after a gateway restart `game_jobs` knows none.
 - **Codes a job ends with**: `SOURCE_MOVED` (the branch moved since it was read), `NOT_INSTALLABLE` (`problems`),
-  `NO_SOURCE`, `MODE_DIFFERS`, `ALREADY_HAVE`, `ANOTHER_GAME`, `CHANGED` (the game changed since the change was read or
+  `NO_SOURCE`, `MODE_DIFFERS`, `KIND_DIFFERS` (an update or a Go back to a version of the other kind, by each
+  version's `install.json` `kind`: a game keeps its kind; refused before any folder is swapped), `ALREADY_HAVE`,
+  `ANOTHER_GAME`, `CHANGED` (the game changed since the change was read or
   asked; nothing changed), `GAME_BUSY` (another change has it, a conversation has it open, or a reset runs),
   `NO_GAME` (the game was removed before Go back started), `RESTARTING`, `NO_PREVIOUS`, `MOVED` (Reinstall of a branch that moved: update it instead), `SWAP_FAILED` (nothing
   was changed; Keep both too when the edited copy's build history or image versions could not move with it), `RECOVERY_NEEDED` (`kept`: the folder that holds what the user may need, named in `error`),
@@ -943,8 +953,10 @@ PENDING .hermretro/publish-pending.json { repo, repoId, branch, old, commit, tag
 Codes: `GH_MISSING`, `GH_SIGNED_OUT`, `GITHUB_UNAVAILABLE`; `NOT_READY` (several `problems`: readiness on the private
 copy, `UNREADABLE`, `FILE_TOO_LARGE`, `HARD_LINK`, `TOO_MANY`, `TOO_LARGE` (counting exactly the files the publish
 holds), `SOURCE_UNREADABLE` (a source a build reads that the publish cannot hold or read safely: a linked source
-folder or file, a hard link, a leftover too large, so the ROM cannot be held to the sources), `BAD_NAME`) or a single problem's own code (`NO_README`, `HOME_PATH`, `SECRET`, …); `NOT_YOURS`,
-`C_GAME` (a game written in C is not published yet), `NO_CHANGES`, `LICENSE_CONFLICT` (the game's own `LICENSE` does not state the licence being published, or its
+folder or file, a hard link, a leftover too large, so the ROM cannot be held to the sources; for a game written in C,
+a link or a special file anywhere in its project file, `src/`, `assets/` or `art/`, the sentence saying which and what
+to do), `BAD_NAME`) or a single problem's own code (`NO_README`, `HOME_PATH`, `SECRET`, …); `NOT_YOURS`,
+`NO_CHANGES`, `LICENSE_CONFLICT` (the game's own `LICENSE` does not state the licence being published, or its
 copyright line, CC0's waiver, names another holder than `copyright`);
 `REPO_MISSING`, `REPO_GONE`, `REPO_NOT_EMPTY` (any ref, tags too), `REPO_UNKNOWN`, `NO_ACCESS`, `OTHER_ACCOUNT` (not
 a repository of the signed-in account itself: an organization's or another account's), `REPO_PRIVATE`,
@@ -1011,7 +1023,8 @@ built game as changed. Unknown keys are kept (later fields need no migration).
   remixOf? /* { id, version } of the game a remix came from */,
   format /* the folder's format: 1 for a GB Studio game, 2 (layout.FORMAT_VERSION) for a game written in C; a higher
             one is kept, and an install refuses one newer than FORMAT_VERSION */,
-  kind /* gbstudio or gbdk (written in C), what its project file says; an install refuses gbdk for now */,
+  kind /* gbstudio or gbdk (written in C), what its project file says; an install holds it to the payload's project
+          file */,
   license? /* MIT, CC-BY-4.0, CC-BY-SA-4.0, CC-BY-NC-4.0, CC0-1.0 or All-Rights-Reserved (licence.py) */,
   author? /* the licence's copyright holder, else "the authors of <title>" */,
   romSha256? /* the last successful build's ROM, what an install checks; absent until a build */,
@@ -1033,7 +1046,8 @@ built game as changed. Unknown keys are kept (later fields need no migration).
   the library's `lastBuild`): the layout's problems (incl. `FORMAT_NEWER`), `CARD`, `NO_LICENSE`, `NO_LICENSE_TEXT`,
   `NO_README` (no `README.md` of its own in the publish),
   `LICENSE_STALE` (the `LICENSE` hermretro wrote, or a made-here game's template one, is another licence), `NO_ROM`, `ROM_OLD` (`pipeline.rom_state`: not
-  the last build of the sources by their digest), `ROM_UNFIT` (not a ROM a Chromatic cartridge holds, `cartridge.py`),
+  the last build of the sources by their digest; for a game written in C, the digest its build reported of the
+  project file, `src/` and `assets/` it compiled, against those files in the publish's copy), `ROM_UNFIT` (not a ROM a Chromatic cartridge holds, `cartridge.py`),
   `ROM_SHA_STALE` (`romSha256` is not this ROM: build again), `NO_SOURCE`, the scan's blocking findings, and
   `INSTALL_<code>`: what an install of exactly the published files would refuse (`install_git.tree_problems`,
   `install_check.take_payload` and `check`). `publish_ready.scan(root, source=)` (`backend/library/publish/publish_scan.py`) → `{ blocking,

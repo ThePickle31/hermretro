@@ -20,8 +20,8 @@ from . import c_sources, game_card, layout, licence, organization
 from .publish import publish_github
 from .freshness import source_digest
 from .layout import INSTALL_FILE, PENDING_FILE, PUBLISH_FILE
-from .descriptors import project_file, project_files
-from .project import GAME_FILES, PYTHON_CACHE, SAVE_LEFTOVERS, file_sha256, written_in_c
+from .descriptors import game_project_file, project_files
+from .project import GAME_FILES, PYTHON_CACHE, SAVE_LEFTOVERS, file_sha256, game_kind, written_in_c
 
 VERSION_PARTS = ("major", "minor", "patch")
 # installed_digest's version, which an install record names.
@@ -31,18 +31,19 @@ INSTALL_MODES = ("game", "game+source")
 
 def files(root: Path, *, source: bool) -> list[str]:
     """Every file a publish holds, relative and sorted: the game files that exist and the game's ROM, and with
-    ``source`` the ``.gbsproj`` and every file under the source folders. Symbolic links, hidden files, Python's
-    cache folders and anything reached through a linked folder are never included."""
+    ``source`` its project file under the name it has (``game_project_file``: a ``.gbsproj``, or a game written in
+    C's ``gbdk.json``) and every file under the source folders of its kind (``layout.source_folders``). Symbolic links,
+    hidden files, Python's cache folders and anything reached through a linked folder are never included."""
     root = Path(root)
     found = [name for name in GAME_FILES if _regular(root / name)]
     rom = layout.game_rom(root)
     if _regular(root / rom) and not (root / "build").is_symlink():
         found.append(rom)
     if source:
-        descriptor = project_file(root)
+        descriptor = game_project_file(root)
         if descriptor is not None and _regular(descriptor):
             found.append(descriptor.name)
-        for folder in layout.SOURCE_FOLDERS:
+        for folder in layout.source_folders(root):
             if (root / folder).is_symlink():
                 continue
             for directory, folders, names in os.walk(root / folder):
@@ -199,8 +200,9 @@ def record_install(root: Path, *, source: dict, commit: str, mode: str, rom: dic
     """Record where an installed game came from (``install/installs.py``): ``source`` is ``Source.record()`` (``{canonical,
     url, ref, subdir}``, no credentials), ``commit`` the commit installed, ``mode`` ``game`` or ``game+source``,
     ``rom`` the ROM that was checked (``{path, sha256, published?}``, ``path`` relative to the game; ``published``
-    whether its author's ``game.json`` named that SHA-256) and ``fingerprint`` the ``installed_digest`` of the files as
-    installed (``fingerprintVersion``), which tells an untouched install from one edited since."""
+    whether its author's ``game.json`` named that SHA-256), ``kind`` the version's kind as installed (``gbstudio`` for a
+    card that names none) and ``fingerprint`` the ``installed_digest`` of the files as installed
+    (``fingerprintVersion``), which tells an untouched install from one edited since."""
     if mode not in INSTALL_MODES:
         raise ValueError(f"Not an install mode: {mode!r}.")
     checked = {"path": rom["path"], "sha256": rom["sha256"]}
@@ -211,6 +213,7 @@ def record_install(root: Path, *, source: dict, commit: str, mode: str, rom: dic
         "commit": commit,
         "mode": mode,
         "rom": checked,
+        "kind": game_kind(root) or "gbstudio",
         "fingerprint": installed_digest(root, mode=mode),
         "fingerprintVersion": FINGERPRINT_VERSION,
         "installedAt": time.time(),

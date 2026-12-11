@@ -24,8 +24,8 @@ from urllib.parse import unquote
 from .. import cartridge, game_card, layout, licence, pipeline, release
 from ..install import install_check, install_git
 from . import publish_scan
-from ..descriptors import is_project_name
-from ..project import file_sha256, project_file
+from ..descriptors import game_project_file, is_project_name
+from ..project import file_sha256
 
 
 def readiness(root: Path, *, source: bool, last_build: dict | None = None, sources: str | None = None) -> dict:
@@ -46,14 +46,14 @@ def readiness(root: Path, *, source: bool, last_build: dict | None = None, sourc
     if not (rom.is_file() and not rom.is_symlink()):
         problems.append(_finding("NO_ROM", relative, "The game has not been built."))
     else:
-        if project_file(root) is not None and (why := pipeline.rom_state(root, last_build, sources)["problem"]):
+        if game_project_file(root) is not None and (why := pipeline.rom_state(root, last_build, sources)["problem"]):
             problems.append(_finding("ROM_OLD", relative, why))
         info = cartridge.inspect(rom)
         for problem in info["problems"] + cartridge.check_name(info, relative):
             problems.append(_finding("ROM_UNFIT", relative, problem["message"]))
         if stored.get("romSha256") != file_sha256(rom):
             problems.append(_finding("ROM_SHA_STALE", relative, "game.json's romSha256 is not this ROM; build again."))
-    if source and project_file(root) is None:
+    if source and game_project_file(root) is None:
         problems.append(_finding("NO_SOURCE", "", "The game has no source to publish."))
     found = scan(root, source=source)
     problems += found["blocking"]

@@ -251,10 +251,14 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   could not be removed and excludes them from claims while they remain. A Games reset clears archives in the marked
   cache directory while preserving its other files.
 - **Install modes** (`install_check.take_payload(checkout, game, mode)`): only what the mode publishes is taken. The
-  game alone (`game`): the game files and the ROM its `game.json` names, never a project file, so a broken
-  `.gbsproj` cannot block it. With its source (`game+source`, one regular `.gbsproj`, else `NO_SOURCE`): the
-  `.gbsproj` and the source folders too, hidden files included. Without a mode (direct callers) it is the folder's
-  own, and source folders without a `.gbsproj` are refused (`SOURCE_WITHOUT_PROJECT`), as is more than one
+  payload's project file (the one rule) is read with its card first, in either mode: a `gbdk.json` needs a card of
+  `kind` `gbdk` (`KIND`) and `format` 2 or later (`FORMAT`), a `.gbsproj` a card that does not say `gbdk` (`KIND`); a
+  payload with neither keeps its card's kind and format. The game alone (`game`): the game files and the ROM its
+  `game.json` names, never a project file, so a broken project file cannot block it. With its source (`game+source`,
+  one regular project file, else `NO_SOURCE`): the project file under the name it has and the source folders of its
+  kind too (`layout.source_folders`: `project/`, `assets/`, `plugins/`, `art/`, or a game written in C's `src/`,
+  `assets/`, `art/`), hidden files included. Without a mode (direct callers) it is the folder's own, and source
+  folders without a project file are refused (`SOURCE_WITHOUT_PROJECT`), as is more than one
   (`PROJECTS`), and an entry named like a project file of the kind that wins (the `.gbsproj` names when there is one,
   else `gbdk.json`; `descriptors.of_winning_kind`) that is not a regular file (`BAD_PROJECT`: a folder, which the one
   rule does not count, or a project file that is a link). A folder named `gbdk.json` beside a `.gbsproj` plays no
@@ -265,10 +269,10 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   id and a title, a `format` this hermretro reads (`layout.FORMAT_VERSION`; newer is `NEWER_FORMAT`), a ROM at
   `build/game.gb[c]` that a Chromatic cartridge can hold (32 KiB times a power of two up to 8 MiB, matching its
   header; the Nintendo logo and both checksums; a cartridge type GB Studio or GBDK writes, `cartridge.CARTRIDGE_TYPES`;
-  `.gbc` only for a colour game), not a game written in C (`C_GAME`: its card's `kind` `gbdk`, or a `gbdk.json` that is
-  its project file by the one rule, so a stray one beside a `.gbsproj` is a GB Studio game's; not available yet), equal to the card's `romSha256`, which the game alone must have (`NO_ROM_SHA`), a
+  `.gbc` only for a colour game), equal to the card's `romSha256`, which the game alone must have (`NO_ROM_SHA`), a
   usable cover (its size read from its header before it is decoded, and never decoded past what that size needs),
-  and the project's folder for a game with its source. A game with its source installs either way, but is built
+  and the project's folder for a game with its source (`project/`, or a game written in C's `src/`). Its limits (5000
+  files, 20 MiB a file, 50 MB in all) are a C build's own, so a game written in C that installs is within them. A game with its source installs either way, but is built
   here only with the user's consent (`needsBuildConsent`; `plugins` lists its plugin files for them to see), see the
   test build below.
 - **`inspect(link)`** answers what the link holds (title, id, version, format, `author`, `licence`, cover, README,
@@ -303,8 +307,9 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   exclusively, all without waiting: a reset is refused (`GAME_BUSY`) while an install, update, go back, publish or
   update check runs, and none starts while it deletes the games.
 - **The record**, `.hermretro/install.json`: `{source: {canonical, url, ref, subdir}, commit, mode, rom: {path,
-  sha256, published}, fingerprint, fingerprintVersion, installedAt}` (`url` carries no credentials; `rom` is the ROM
-  the install checked, `published` whether the author's `game.json` named its SHA-256). `installed_digest` (the
+  sha256, published}, kind, fingerprint, fingerprintVersion, installedAt}` (`url` carries no credentials; `rom` is the
+  ROM the install checked, `published` whether the author's `game.json` named its SHA-256; `kind` the version's kind
+  as installed, `gbstudio` or `gbdk`, which a record without one is taken to be `gbstudio`). `installed_digest` (the
   `fingerprint`, version 3) covers the game files but a README and `.gitignore` nobody wrote (`layout.replaceable`),
   the `LICENSE` hermretro writes and `game.json`'s fields it writes itself (`layout.MANAGED_FIELDS`: `format`,
   `romSha256`, `builtWith`), every file of the project and the source folders (hidden ones too), a project file that
@@ -331,8 +336,9 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 - **Its conversation**: a game alone has no project; its own chat's worker has its folder as its workspace and runs
   only reads, the emulator and the hardware tools on its checked ROM (`backend/broker/installed.py`). The Install on
   Chromatic prompt goes to the game's own Build conversation and claims only what was verified for its very ROM.
-- **The test build** (`install/install_build.py`): building a game with its source runs its author's code here (its plugins,
-  the project's own engine in `assets/engine/`, compiler settings GB Studio hands to a shell), so it waits for the
+- **The test build** (`install/install_build.py`): building a game with its source trusts its author's source here (a GB
+  Studio game's plugins, the project's own engine in `assets/engine/`, compiler settings GB Studio hands to a shell; a
+  game written in C's source, handed to a compiler that is not confined to it), so it waits for the
   user's consent, `install.json`'s `buildConsent: {commit, digest, at}` for the commit installed and the digest of its
   source as installed (`sourceDigest`; an update asks again, the user's own edits since do not). A remix of it is
   built only with the consent in its `imported.json`, by the same check. The page has no consent step: a
@@ -368,14 +374,16 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 It keeps the user's local files (`docs/`, `captures/`, `save-states/`, `scratch/`, `build/`'s other files but the ROM,
 its symbols and `web/`, `.hermretro/`'s own files), merging folders, and keeps a file whose name the new version now uses beside
 it as `<name> (yours)` (`install_carry`). It drops the game's recorded build. A source that now holds another game is
-refused (`ANOTHER_GAME`). **Reinstall** (`repair=True`) puts a deleted ROM back: when the branch is still at the
+refused (`ANOTHER_GAME`), and so is a version of the other kind (`KIND_DIFFERS`, by each version's recorded `kind`,
+whatever the user changed since: a game keeps its kind), before any folder is swapped. **Reinstall** (`repair=True`) puts a deleted ROM back: when the branch is still at the
 recorded commit it installs it again in the recorded mode (skipping the "unchanged" answer) and keeps no previous
 version. When the branch moved, Reinstall rechecks the selected installation under the game and path locks.
 If the installation still matches, it returns `MOVED` and records the tip so Update shows at once. If another
 action changed the selection while Reinstall staged the files, it returns `CHANGED`.
 
 **`go_back(root, workers=, choice=, expect=)`** restores the previous version (`install_previous.previous`: the slot
-must be this game's id, source and mode, with a ROM the shell can play, else `NO_PREVIOUS`): its ROM, its files and
+must be this game's id, source and mode, with a ROM the shell can play, else `NO_PREVIOUS`; of the game's own kind,
+else `KIND_DIFFERS`): its ROM, its files and
 its build record (the slot's `lastBuild`, only while its `sha256` is the restored ROM's and its `sources` the restored
 `source_digest`). Save states are carried with the user's files (the Desktop player serves none yet). An edited game
 asks first (`expect: {baseline, previous}`): Keep mine changes nothing, Take theirs drops the edits, Keep both makes
@@ -587,7 +595,11 @@ whether it is public) or `unknown` (a 403, a rate limit, a timeout: `status`, `r
   (`release.prepare_release`), then readiness runs on the copy with the library's `lastBuild` (scan, install checks,
   the ROM the last build of the game's sources, by the source digest the copy gave: the copied files' bytes and the
   leftovers read with the same no-follow reads, 50 MB of them at most; a linked source folder or file, a hard link,
-  or one too large or unreadable leaves it unknown, `SOURCE_UNREADABLE`), and a `LICENSE` hermretro does not write
+  or one too large or unreadable leaves it unknown, `SOURCE_UNREADABLE`; a game written in C's digest is of the
+  project file, `src/` and `assets/` in the copy, as its build stages them, and a link or a special file anywhere in
+  the game's project file, `src/`, `assets/` or `art/`, listed as its build lists them, `c_sources`, is
+  `SOURCE_UNREADABLE` with what to do, where a GB Studio game's publish leaves a link in `art/` out), and a `LICENSE`
+  hermretro does not write
   (the user's own, or the one a remix inherited) that does not state the licence, or whose copyright line (CC0: its
   waiver) names another holder than the one being published (`licence.holders`), is `LICENSE_CONFLICT`.
 - **The version** comes from the last publish record, never the card: the first is the card's `gameVersion`
@@ -622,7 +634,7 @@ whether it is public) or `unknown` (a 403, a rate limit, a timeout: `status`, `r
   (`finished` or `dropped`, its repository, version and link): a check that settles one answers only that, at once
   (no staging or readiness after it could lose it, and no next release is planned), and its `nextStep` reports that
   push. `NO_CHANGES` when nothing changed since
-  the last publish, `NOT_YOURS` for an installed game (remix it first), `C_GAME` for a game written in C (not yet).
+  the last publish, `NOT_YOURS` for an installed game (remix it first).
 
 ## Delete
 

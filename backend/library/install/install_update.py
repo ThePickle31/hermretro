@@ -142,8 +142,8 @@ def update(
         game = staging / "game"
         move = shutil.move if fetched is not None else os.rename
         report = steps.payload(incoming.folder, game, base["mode"], move=move)
-        _same_kind(root, game)
         steps.finish(game, source, head, report, base["mode"], allow_build)
+        _same_kind(root, game)
         step("installing")
         with _current(root, base), steps.entered(install_swap.hold(root, workers)), game_card.folder_lock(root):
             asked = _compare(root, registry, base, target)
@@ -213,8 +213,9 @@ def go_back(
 
 
 def _same_kind(root: Path, incoming: Path) -> None:
-    """A card that names no kind is a GB Studio game's, from before games recorded theirs."""
-    have, coming = (project.game_kind(folder) or "gbstudio" for folder in (root, incoming))
+    """Each version's kind as it was installed, whatever the user changed since: an install recorded before kinds were
+    recorded is a GB Studio game's."""
+    have, coming = ((release.installed(folder) or {}).get("kind", "gbstudio") for folder in (root, incoming))
     if have != coming:
         raise InstallError(
             "KIND_DIFFERS",

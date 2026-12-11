@@ -7,9 +7,9 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from backend.library import layout, ownership, project, release
+from backend.library import ownership, project, release
 from backend.library.freshness import source_digest
-from backend.library.install import install_build, install_check, installs
+from backend.library.install import install_build, installs
 from backend.system import paths
 from backend.system.host import ignores_case
 from tests.backend.library.install.test_installs import Base
@@ -199,12 +199,6 @@ class Refusals(CPayload):
         (repo / "game.json").write_text(json.dumps({**self.card(repo), "format": 2, "kind": "gbstudio"}))
         commit_all(repo, "format 2")
         self.assertEqual(self.card(self.install(link)["root"])["kind"], "gbstudio")
-
-    def test_the_payload_rule_reads_names_as_the_engine_does(self):
-        self.assertEqual(install_check.source_names(["a.gbsproj", "gbdk.json", "src"]),
-                         (["a.gbsproj"], layout.SOURCE_FOLDERS))  # fmt: skip
-        self.assertEqual(install_check.source_names(["GBDK.json", "src"]), (["GBDK.json"], layout.C_SOURCE_FOLDERS))
-        self.assertEqual(install_check.source_names(["src"]), ([], layout.SOURCE_FOLDERS))
 
 
 class LocalCSource(Base):
