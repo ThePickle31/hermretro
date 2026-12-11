@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 445,
  "symlink_count": 0,
- "total_bytes": 33124076,
+ "total_bytes": 33125676,
  "suffix_counts": {
   ".js": 261,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "d416fe5770b9b6338eb8ca3eb580671e09394fd5179f23827ecedfb623d37cf1",
+ "aggregate_sha256": "86f6388cdddac7a63288d8a0512fb67295c020a1b0f622495ce9227d0cb74f78",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,16 +113,16 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3409819,
+   "size": 3410416,
    "mode": "0o644",
-   "sha256": "66e4fa41f9d2800d102156ffb29daf591af556d4a0ead588eaa97d9842bf1da0"
+   "sha256": "11e32491a5c9c6fc33ec819a4584204992a6ed53d3a3366721eb5cad9e7dfe68"
   },
   {
    "path": "docs/agent-guide.md",
    "type": "file",
-   "size": 57385,
+   "size": 57573,
    "mode": "0o644",
-   "sha256": "868bb64bcc6409482422a75afd3d8e98b31bccee756a0081200501db23ca1cb5"
+   "sha256": "cc2209dec6d9ec0ce93574989f2f4fa0a4a4adae56101ce8610c3c3ffe39b744"
   },
   {
    "path": "docs/architecture.md",
@@ -1520,9 +1520,9 @@
   {
    "path": "src/build/c-build.js",
    "type": "file",
-   "size": 8834,
+   "size": 8977,
    "mode": "0o644",
-   "sha256": "287a1f9fb65d5fc900bc75d4bfa5268257d1b8e212ed343134fe8c32b4f23ef4"
+   "sha256": "1473da445986830aeb91fb14863c94bb704cd70ca357754855a94b2560900b35"
   },
   {
    "path": "src/build/c-cartridge.js",
@@ -1548,9 +1548,9 @@
   {
    "path": "src/build/c-diagnostics.js",
    "type": "file",
-   "size": 5885,
+   "size": 6557,
    "mode": "0o644",
-   "sha256": "dfff0d63a74556c32f8ddc7ecff662466418be46701df80a1ee60f1a416c4f46"
+   "sha256": "f1af8354a3016d4fba822b7592c28a27d583eb11d0a18f968964737a9e6963e4"
   },
   {
    "path": "src/build/c-game-settings.js",

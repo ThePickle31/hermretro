@@ -76,9 +76,10 @@ advancing.
   `symbol` reads a variable by its C name (with `view: "memory"` and `length`, 1 to 256 bytes; a `length` of 1 or 2
   also gives `value`) while the emulator runs the game's last build. A step ends at the end of the emulator's frame,
   which knows nothing of `vsync()`: by then `vsync()` has returned and the game is some way into its next update, or
-  anywhere in one that takes more than a frame, so a variable that update changes may be half-done. What the game
-  writes last in its update, just before `vsync()`, holds the last finished update's value: to see an update whole,
-  have the game count its updates there, and step a frame at a time until the count changes.
+  anywhere in one that takes more than a frame, so a variable may already hold what the next update gave it, or half
+  of it. A count of updates the game adds to as each completes, seen to change, confirms an update completed, not
+  that what is read then is that update's: to read an update whole, have the game copy what matters into variables
+  it writes once, when the update completes, and read those.
 - **Refusals:** "No emulator session is running": boot the ROM with `chromatic_emulator_run` first. "The requested
   byte range exceeds the region": `offset` plus `length` must stay inside the region. With `symbol`:
   `SYMBOLS_DO_NOT_MATCH`: build with `chromatic_rom_build` and run `build/game.gbc`; `SYMBOL_NOT_FOUND` names the

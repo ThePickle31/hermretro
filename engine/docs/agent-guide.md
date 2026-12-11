@@ -476,8 +476,10 @@ whether the second definition is another of the game's files or GBDK's own, so
 the diagnostic says both); only a failure none of these explains is
 `BUILD_FAILED`, with the advice to run `toolchain_doctor`. A compiler warning
 in any file the build copied from the game (a source, a header, an included
-`.def`, by its path from the game's folder) is a `COMPILER_WARNING` with its
-file and line and never fails the build; one in GBDK's own headers is left out;
+`.def`, by its path from the game's folder as the folder spells it, also when
+an `#include` names it in other letter case on a disk that ignores case) is a
+`COMPILER_WARNING` with its file and line and never fails the build; one in
+GBDK's own headers is left out;
 at most 16 diagnostics are listed, errors first.
 The ROM is checked as a cartridge (logo, both
 checksums, its size, the cartridge type, RAM size and color flag asked for)
@@ -797,13 +799,14 @@ that RAM from enabled RAM holding only `0xFF`. A frame step ends where the
 emulator's frame ends, at the end of the vertical blank, and knows nothing of
 the game's `vsync()`, which returns as the vertical blank begins: after a step
 the game is some way into its next update, and one whose update takes more than
-a frame can be anywhere in it, so a variable that update changes may be
-half-done. What the game writes last in its update, just before `vsync()`,
-holds the last finished update's value: to see an update whole, have the game
-count its updates there, and step a frame at a time until that count changes. GB Studio's source
-debugging (`debugMode:"source"`, `emulator_debug`, and `emulator_step`'s
-`until`, `watch` and `debug`) does not apply to a game written in C, and its
-refusals say so rather than asking for a rebuild.
+a frame can be anywhere in it, so a variable may already hold what the next
+update gave it, or half of it. A count of updates the game adds to as each
+completes, seen to change, confirms an update completed, not that what is read
+then is that update's: to read an update whole, have the game copy what matters
+into variables it writes once, when the update completes, and read those. GB
+Studio's source debugging (`debugMode:"source"`, `emulator_debug`, and
+`emulator_step`'s `until`, `watch` and `debug`) does not apply to a game written
+in C, and its refusals say so rather than asking for a rebuild.
 Source-mode `emulator_debug` requires an exact authenticated official build
 and unchanged source. Neither tool permits memory writes, cartridge/boot ROM
 dumps, arbitrary host files, or a shell.
