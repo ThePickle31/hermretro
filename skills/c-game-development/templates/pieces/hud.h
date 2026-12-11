@@ -1,12 +1,16 @@
 #ifndef HUD_H
 #define HUD_H
 
+#include <gb/cgb.h>
 #include <stdint.h>
 
 /* Text on the window layer, a second tile map drawn over the background and left still when it scrolls.
    The font is 43 tiles in VRAM bank 1, so the background keeps all 256 tiles of bank 0. */
 #define HUD_FONT_TILE 0 /* the font's first tile in VRAM bank 1 */
 #define HUD_PALETTE 7   /* the background palette the text uses: colour 0 the paper, colour 3 the ink */
+
+/* Paper, two greys, ink: set_bkg_palette(HUD_PALETTE, 1, hud_colors), or put them in the fade's palettes. */
+extern const palette_color_t hud_colors[4];
 
 /* Loads the font and shows the window over the bottom rows of the screen, cleared (18 rows: the whole screen). */
 void hud_init(uint8_t rows);

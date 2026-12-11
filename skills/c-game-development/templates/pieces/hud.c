@@ -52,7 +52,7 @@ static const uint8_t font[GLYPHS * 8] = {
     0x04,0x04,0x08,0x10,0x20,0x40,0x40,0x00,  /* / */
 };
 
-static const palette_color_t hud_colors[] = {RGB(2, 3, 6), RGB(10, 12, 16), RGB(20, 22, 25), RGB(31, 31, 29)};
+const palette_color_t hud_colors[4] = {RGB(2, 3, 6), RGB(10, 12, 16), RGB(20, 22, 25), RGB(31, 31, 29)};
 
 static uint8_t glyph(char c) {
     if (c >= '0' && c <= '9') return HUD_FONT_TILE + 1 + (uint8_t)(c - '0');
@@ -77,7 +77,6 @@ void hud_init(uint8_t rows) {
     fill_win_rect(0, 0, DEVICE_SCREEN_WIDTH, rows, 0x08 | HUD_PALETTE);
     VBK_REG = VBK_BANK_0;
     fill_win_rect(0, 0, DEVICE_SCREEN_WIDTH, rows, glyph(' '));
-    set_bkg_palette(HUD_PALETTE, 1, hud_colors);
     move_win(DEVICE_WINDOW_PX_OFFSET_X, DEVICE_SCREEN_PX_HEIGHT - rows * 8);
     SHOW_WIN;
 }

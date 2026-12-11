@@ -208,7 +208,7 @@ test("hud: text and a zero-padded number on the window, in the font's own pixels
     "src/main.c": harness({
       includes: ["input.h", "hud.h"],
       top: "uint16_t score;",
-      setup: 'hud_init(2); hud_text(1, 0, "SCORE:"); hud_text(0, 1, "Lives 3/4 -ok!?."); hud_number(8, 0, score, 5);',
+      setup: 'set_bkg_palette(HUD_PALETTE, 1, hud_colors); hud_init(2); hud_text(1, 0, "SCORE:"); hud_text(0, 1, "Lives 3/4 -ok!?."); hud_number(8, 0, score, 5);',
       loop: "input_update(); if (input_pressed & J_A) { score += 7; hud_number(8, 0, score, 5); }",
     }),
   });
