@@ -101,6 +101,7 @@ def update(
     if expect is not None:
         _bound(expect, base, choice)
         source, commit = expect.get("source"), expect.get("commit")
+        steps.check_commit(commit)
     source = steps.settled(source if source is not None else record["source"], allow_local)
     if fetched is not None and (fetched.source, fetched.commit) != (source, commit):
         fetched = None
@@ -122,8 +123,7 @@ def update(
             )
         _same_kind(_kind(record), steps.payload_kind(incoming.folder, card))
         if base["edited"] and choice is None:
-            install_stage.remember(source, head, incoming.folder, card, at)
-            return _ask(root, {"baseline": base, "source": source.record(), "commit": head})
+            return _kept(_ask(root, {"baseline": base, "source": source.record(), "commit": head}), incoming, at)
         if repair and head != base["commit"]:
             with _current(root, base) as current:
                 selected = _selection(root, registry, current)
@@ -136,7 +136,7 @@ def update(
             with _current(root, base):
                 asked = _compare(root, registry, base, target)
                 if asked is not None:
-                    return asked
+                    return _kept(asked, incoming, at)
                 if allow_build and base["mode"] == "game+source":
                     install_build.allow(root)
                 install_updates.observe(root, seen)
@@ -145,13 +145,13 @@ def update(
         step("checking")
         game = staging / "game"
         move = shutil.move if fetched is not None else os.rename
-        report = steps.payload(incoming.folder, game, base["mode"], move=move)
+        report = steps.payload(incoming.folder, game, base["mode"], move=steps.copy if choice is None else move)
         steps.finish(game, source, head, report, base["mode"], allow_build)
         step("installing")
         with _current(root, base), steps.entered(install_swap.hold(root, workers)), game_card.folder_lock(root):
             asked = _compare(root, registry, base, target)
             if asked is not None:
-                return asked
+                return _kept(asked, incoming, at)
             if base["edited"] and choice == "keep_both":
                 swapped = guard(lambda: install_swap.keep_both(root, registry, staged=game))
             else:
@@ -251,6 +251,12 @@ def _compare(root: Path, registry, base: dict, target: dict) -> dict | None:
     if base["edited"]:
         raise _changed()
     return _ask(root, {"baseline": now, **target})
+
+
+def _kept(asked: dict, incoming: steps.Fetched, at: float) -> dict:
+    """The question, with the raw files its fetch brought kept for the choice's run (``install_stage``)."""
+    install_stage.remember(incoming.source, incoming.commit, incoming.folder, incoming.card, at)
+    return asked
 
 
 def _ask(root: Path, expect: dict) -> dict:

@@ -243,10 +243,11 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   is listed first (`install_git.tree`) and refused before checkout for a link, a submodule, a file over 20 MB (or left
   out by the filter), more than 5000 files or 50 MB, or two paths that are one on a Mac's disk (letter case, Unicode
   spelling); then its card is read (`NOT_INSTALLABLE` for any of these: both modes stop).
-- **A reviewed fetch** rechecks the remote tip on confirmation. A gateway can reuse the raw payload it inspected, or
-  that an update's question fetched, for that exact transport URL, branch, subfolder and commit. It copies the archive
-  into private staging, verifies the copy's SHA-256 against its in-memory inventory and runs the usual payload checks
-  there. A cache miss uses the shallow fetch. The cache under `<hermretro home>/install-reviews/` keeps up to eight
+- **A reviewed fetch**: a gateway can reuse the raw payload it inspected, or that an update's question fetched, for
+  that exact transport URL, branch, subfolder and commit. A link's confirmation, and a choice whose payload is no
+  longer cached, check the remote tip first; a choice with cached files reads no remote. It copies the archive into
+  private staging, verifies the copy's SHA-256 against its in-memory inventory and runs the usual payload checks there.
+  A cache miss uses the shallow fetch. The cache under `<hermretro home>/install-reviews/` keeps up to eight
   archives and 128 MiB for up to ten minutes of reuse. One gateway thread removes expired archives while idle and
   retries filesystem failures. Studio startup sweeps expired archives, interrupted writes and pending deletions. A
   copy holds a claim until staged.
@@ -365,8 +366,9 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
    required or a choice is asked.
 3. **A choice**: a game edited since it was installed answers `needsChoice`, with `expect: {baseline, source,
    commit}`: for the shelf's Update the tip it fetched, for a reviewed update (the link pasted again) the source and
-   commit the user read. The question keeps what it fetched in the review cache, and the choice's run installs exactly
-   that, reading no remote, even when the branch has moved since; once the cache no longer holds it, the run fetches
+   commit the user read. Every question, including one an edit made during the fetch asks when comparing, keeps what
+   it fetched in the review cache, and the choice's run installs exactly that commit (`BAD_COMMIT` when `expect` has
+   none), reading no remote, even when the branch has moved since; once the cache no longer holds it, the run fetches
    that commit again (`SOURCE_MOVED` when the branch moved). `keep_mine` changes nothing and fetches nothing. Then the
    checks, in the recorded mode (a `game+source` install whose repository dropped its source is `NO_SOURCE`, and stays
    as it is).

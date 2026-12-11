@@ -57,6 +57,15 @@ class Choosing(Base):
         done = self.update(root, choice="take_theirs", expect=asked["expect"])
         self.assertEqual((done["commit"], self.card(root)["gameVersion"]), (tip, "0.2.0"))
 
+    def test_a_choice_without_an_exact_commit_is_refused(self):
+        repo, _, root = self.edited()
+        self.new_version(repo)
+        asked = self.update(root)
+        for commit in (["0" * 40], None):
+            expect = {**asked["expect"], "commit": commit}
+            self.refused("BAD_COMMIT", lambda expect=expect: self.update(root, choice="take_theirs", expect=expect))
+        self.assertEqual((root / "project" / "scene.gbsres").read_text(), '{"mine": true}')
+
     def test_a_reviewed_update_is_bound_to_the_reviewed_source_and_commit(self):
         repo, _, root = self.edited()
         git(repo, "checkout", "-q", "-b", "beta")
@@ -110,11 +119,17 @@ class Racing(Base):
             real_finish(*args, **kwargs)
             (root / "project" / "scene.gbsres").write_text('{"mine": true}')
 
-        with mock.patch.object(install_steps, "finish", side_effect=finish):
-            asked = self.update(root)
-        self.assertEqual((asked["needsChoice"], asked["expect"]["commit"]), (True, tip))
-        self.assertIs(asked["expect"]["baseline"]["edited"], True)  # the game as it is now, which the choice re-reads
-        self.assertEqual((root / "project" / "scene.gbsres").read_text(), '{"mine": true}')
+        with mock.patch.object(install_git, "fetch", wraps=install_git.fetch) as clone:
+            with mock.patch.object(install_steps, "finish", side_effect=finish):
+                asked = self.update(root)
+            self.assertEqual((asked["needsChoice"], asked["expect"]["commit"]), (True, tip))
+            self.assertIs(
+                asked["expect"]["baseline"]["edited"], True
+            )  # the game as it is now, which the choice re-reads
+            self.assertEqual((root / "project" / "scene.gbsres").read_text(), '{"mine": true}')
+            self.new_version(repo, "0.3.0", fill=3)
+            done = self.update(root, choice="take_theirs", expect=asked["expect"])
+        self.assertEqual((clone.call_count, done["commit"], release.installed(root)["commit"]), (1, tip, tip))
 
 
 class HoldingOffReset(Base):

@@ -71,10 +71,15 @@ def holding_off_reset(change):
 def check_params(*, choice=None, commit=None, mode=None) -> None:
     if choice is not None and choice not in CHOICES:
         raise InstallError("BAD_CHOICE", f"Choose one of {', '.join(CHOICES)}.")
-    if commit is not None and not install_git.is_commit(commit):
-        raise InstallError("BAD_COMMIT", "Install the exact commit that was read (40 hex digits).")
+    if commit is not None:
+        check_commit(commit)
     if mode is not None and mode not in MODES:
         raise InstallError("BAD_MODE", f"Install as one of {', '.join(MODES)}.")
+
+
+def check_commit(commit) -> None:
+    if not install_git.is_commit(commit):
+        raise InstallError("BAD_COMMIT", "Install the exact commit that was read (40 hex digits).")
 
 
 def staging(games: Path) -> Path:
@@ -153,6 +158,13 @@ def payload(folder: Path, game: Path, mode: str | None, *, move=os.rename) -> di
     if not report["ok"]:
         raise InstallError("NOT_INSTALLABLE", "This game cannot be installed.", problems=report["problems"])
     return report
+
+
+def copy(source: Path, target: Path) -> None:
+    if source.is_dir():
+        shutil.copytree(source, target, symlinks=True)
+    else:
+        shutil.copy2(source, target, follow_symlinks=False)
 
 
 def payload_kind(folder: Path, card: dict) -> str:
