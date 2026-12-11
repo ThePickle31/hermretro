@@ -1,5 +1,6 @@
-"""The C game skill without a toolchain: what it names exists, its C is the pieces' own text, and every tool call it
-shows is one the tool's schema accepts. tests/engine/c-*-real.test.mjs build and play the pieces themselves."""
+"""The C game skill without a toolchain: what it names exists, its C is the pieces' own text, every tool call it
+shows is one the tool's schema accepts, and no command it shows runs a path through a shell.
+tests/engine/c-*-real.test.mjs build and play the pieces themselves."""
 
 import json
 import re
@@ -8,6 +9,7 @@ from pathlib import Path
 
 from backend.features import FEATURES
 from backend.hermes import declare
+from tests.acceptance.studio import schema_problem
 from tests.backend.hermes.test_skills import ROOT, SKILLS, fenced
 
 SKILL = SKILLS / "c-game-development"
@@ -75,17 +77,15 @@ class CGameSkillTest(unittest.TestCase):
         calls = [
             (page.name, name, arguments)
             for page in PAGES
-            for name, arguments in re.findall(r"`(chromatic_\w+) (\{.*?\})`", text(page))
+            for name, arguments in re.findall(r"`(chromatic_\w+)\s+(\{[^`]*\})`", text(page))
         ]
         self.assertGreater(len(calls), 10)
+        self.assertIn("chromatic_rom_inspect", {name for _page, name, _arguments in calls})
         for page, name, arguments in calls:
             where = f"{page}: {name} {arguments}"
             self.assertIn(name, schemas, where)
-            properties = schemas[name].get("properties", {})
-            for key, value in json.loads(arguments).items():
-                self.assertIn(key, properties, where)
-                if "enum" in properties[key]:
-                    self.assertIn(value, properties[key]["enum"], where)
+            schema = {**schemas[name], "additionalProperties": False}
+            self.assertIsNone(schema_problem(schema, json.loads(arguments), name), where)
 
     def test_no_shell_command_shown_takes_a_path_placeholder(self):
         for page in PAGES:
