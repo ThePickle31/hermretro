@@ -310,16 +310,32 @@ unknown fields, event branches, source assets, and neighboring authored files:
   picture against those limits first (`png2asset` crashes with nothing said on
   a tile of too many colors or too many palettes), counting a color as
   `png2asset` keeps it, each channel's top five bits, and an 8×16 sprite's two
-  tiles as one palette; the copy `png2asset` reads holds each channel at that
-  level, so a picture that passes converts. A sprite's transparent pixels are
+  tiles as one palette. The copy `png2asset` reads is an indexed PNG holding the
+  palettes that check packed, four entries each, every tile's pixels in its own
+  palette, given with `-keep_palette_order`: so a picture that passes converts
+  in exactly those palettes (`png2asset`'s own packing, first fit in tile order,
+  can need more than eight, and then it keeps eight and its map names the rest).
+  A sprite's palettes start with transparency and its colours follow, so an
+  opaque sprite tile keeps every colour. A sprite's transparent pixels are
   fully transparent ones or GB Studio's transparent green (`#65ff00`), which the
-  copy holds fully transparent, since `png2asset` knows only alpha. It refuses a map of more than 256
-  tiles, an `outputPath` in a folder the build skips (a name with a leading `.`
+  copy holds at that first entry. It refuses a map of more than 256
+  tiles, a background over 255 tiles (2040 pixels) a side, as far as
+  `set_bkg_submap`'s 8-bit coordinates and source width reach, a picture whose
+  palettes the search could not fit in eight within its budget, a sheet with
+  nothing drawn (`PICTURE_EMPTY`: `png2asset` makes no tiles of it), an
+  `outputPath` in a folder the build skips (a name with a leading `.`
   or `__pycache__`), and, with `OUTPUT_NAME_TAKEN`, a name another picture made C
-  under `src/` already has (both would define the same symbols). It marks the
+  under `src/` already has, by the name in its mark whatever that file is called
+  now (both would define the same symbols). It marks the
   `.c` and `.h` with a first line of its own and moves them into `src/` as one
   step, only when all is well: a cancel before then writes nothing, and a header
-  that cannot follow its source puts the earlier source back. Its `use` loads the picture. For a banked one it is a function,
+  that cannot follow its source puts the earlier source back, or, when that
+  fails too, keeps it in the staging folder and names it (`EARLIER_SOURCE_KEPT`).
+  Its `use` loads the picture; a sprite sheet's draws frame `frame` (16 bits)
+  from OAM slot `first` with `move_metasprite_ex` and hides the rest of the
+  sheet's slots, up to `objects`, the most any frame takes (from `png2asset`'s
+  metasprites), so a frame of fewer objects leaves none of the last one's and
+  no slot past `first + objects` is touched. For a banked one it is a function,
   `show_<name>`, marked `NONBANKED` so that it sits in the fixed bank, which
   saves `CURRENT_BANK`, switches to the picture's bank and switches back, so
   banked code can call it through a declaration. It belongs in a file without
@@ -725,10 +741,12 @@ address must lie with all `length` bytes (1 to 256) in work RAM, high RAM or
 cartridge RAM (`0xA000`–`0xDFFF`, `0xFF80`–`0xFFFE`) and not in a switchable
 bank; a `length` of 1 or 2 also returns `value`, unsigned little-endian. A
 missing symbol is refused with the nearest names. A variable in cartridge RAM is
-refused when the cartridge has none (its header's RAM size, from `saveKiB`) or
-the game has it disabled on that frame; PyBoy keeps the mapper's enable flag to
-itself, so RAM whose whole window reads `0xFF`, as disabled RAM does, counts as
-disabled.
+refused when the cartridge has none (its header's RAM size, from `saveKiB`),
+when it has more than one bank (32 or 128 KiB: the window shows whichever bank
+the game has selected, and the symbol does not say which bank holds the
+variable), and when the whole window reads `0xFF`, as RAM the game has disabled
+does: PyBoy keeps the mapper's enable flag to itself, so the tool cannot tell
+that RAM from enabled RAM holding only `0xFF`.
 Source-mode `emulator_debug` requires an exact authenticated official build
 and unchanged source. Neither tool permits memory writes, cartridge/boot ROM
 dumps, arbitrary host files, or a shell.
