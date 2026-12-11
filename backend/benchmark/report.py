@@ -4,7 +4,7 @@ import os
 import re
 
 from ..system import paths
-from . import batches, results, store
+from . import batches, kinds, results, store
 
 # The most steps answered; a run's later calls are counted in ``more``.
 MAX_STEPS = 500
@@ -121,7 +121,11 @@ def compare(ids) -> dict:
         or not all(isinstance(batch, str) for batch in ids)
     ):
         raise store.StoreError("INVALID_ARGUMENTS", f"Two to {MAX_COMPARED} different batches are compared.")
-    return {"batches": [results.view(batch) for batch in ids]}
+    return {"batches": [_made_in(results.view(batch)) for batch in ids]}
+
+
+def _made_in(body: dict) -> dict:
+    return {**body, "kind": kinds.made_in(body)}
 
 
 def export(batch: str) -> dict:
