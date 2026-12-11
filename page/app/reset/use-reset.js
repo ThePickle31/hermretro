@@ -275,8 +275,14 @@ export function useReset(ctx) {
     notes: settled.notes,
     typed,
     type: setTyped,
-    choose: (id, value) => setChoices(current => ({ ...current, [id]: value })),
-    deleteAll: () => setChoices(Object.fromEntries(Object.keys(DEFAULT_CHOICES).map(id => [id, 'delete']))),
+    choose: (id, value) => {
+      setTyped('')
+      setChoices(current => ({ ...current, [id]: value }))
+    },
+    deleteAll: () => {
+      setTyped('')
+      setChoices(Object.fromEntries(Object.keys(DEFAULT_CHOICES).map(id => [id, 'delete'])))
+    },
     open: () => setState({ phase: 'loading' }),
     confirm: () => setState(current => ({ ...current, phase: 'confirm' })),
     // Back to the choices: a changed plan is confirmed again.

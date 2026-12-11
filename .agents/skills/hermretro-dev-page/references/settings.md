@@ -2,19 +2,22 @@
 
 The header's Settings button opens OPTIONS over the page area: tabs along the top, rows under them, ↑↓ rows, ←→
 values (or tabs, from the tab bar above the first row), ↵ opens, Esc goes back. A tab or a screen only says which
-rows it shows; the menu draws them, moves the cursor, takes the keys and writes the hints in the foot.
+rows it shows; the menu draws them, moves the cursor, takes the keys and writes the hints in the foot. The studio page
+keys the menu by the routing visit (`activeVisit` in `#app/routing.js`), so a connection or profile switch, even away and
+back at once, drops every open screen, dialog and draft.
 
 ## Layout
 
 ```
 page/app/options/
   menu/               the menu itself: options-menu.js (tabs, screens, keys, hints), option-rows.js (drawing rows, footHints),
-                      options.css.js, settings-button.js
+                      options-dialog.js (OptionsDialog, for `dialog`), options.css.js, settings-button.js
   rows.js             every row kind
   hermes-setting.js   useHermesSetting: a toggle row for one of hermretro's plugin settings in Hermes
   tabs.js             the tab list, one line per tab
   game/               game.js (GAME_TAB), model-screen.js (MODEL_SCREEN)
   chromatic/          chromatic.js (CHROMATIC_TAB), setup-screen.js (SETUP_SCREEN)
+  studio/             studio.js (STUDIO_TAB), images-screen.js, reset-screen.js, notify-error.js
   player/ look/ labs/ one file each: player.js, look.js, labs.js
 ```
 
@@ -27,18 +30,18 @@ studio, back })` is a hook and returns `{ rows, start?, beside?, below?, dialog?
 | `start` | the row the cursor starts on (a screen; default the first); it places the cursor until the first move, or until a row is run or opened |
 | `beside` | an element shown to the right of the rows (Player's device art) |
 | `below` | an element shown under them (Look's background preview) |
-| `dialog` | an element shown over the box: a confirm or a form; the keys pressed inside it never reach the menu, so it handles its own Esc |
+| `dialog` | an element shown over the box: a confirm or a form; the keys pressed inside it never reach the menu, so it handles its own Esc; the tabs, rows and foot behind it are inert; `OptionsDialog({ title, onCancel, onSubmit?, actions, children })` from `menu/options-dialog.js` draws one, keeps Tab and Shift+Tab inside it, and its Esc cancels |
 
 The foot's hints come from the rows: ↑↓ Move when there is somewhere to move (two places among the rows and a tab's
 tab bar), ←→ Change when a row changes, ↵ Open when a row runs or opens a screen, ↵ Choose when the rows are list
-items, and Esc Back always. Running or opening a row, by key, by a click on the row or by a click on its ▶, puts the
+items (or the first item's `verb`), and Esc Back always. Running or opening a row, by key, by a click on the row or by a click on its ▶, puts the
 cursor on it first.
 
 The tabs: Game (the defaults for new games: Start with, the Model screen listing every signed-in model, effort,
 Fast, Playable copy), Player (the inline player's choices beside the skin's device art around the newest game's
 picture), Look (the background, previewed below), Chromatic (the hardware tools switch and Set up my Chromatic, whose
 Set up screen lists the hardware steps from `#app/setup/steps.js` with their states, each running the action the
-set-up steps run) and Labs (the Benchmark page's switch).
+set-up steps run), Studio (Auto update, the version, the Images screen over the first-run image picker's hook in `#app/setup/first-run/`, the game tools' check and repair, the studio profile's repair when it needs one, Remove downloaded tools, and the Reset screen over `studio.reset`, the studio page's own `#app/reset/use-reset.js`, with a typed confirmation; the page draws the reset's progress and result, so they stay up when the menu closes) and Labs (the Benchmark page's switch).
 
 ## Add a setting
 
@@ -52,7 +55,7 @@ One line in a tab's `rows`, from `#app/options/rows.js`. Every kind takes `gap: 
 | `actionRow({ id, label, value, run })` | value ▶ | ↵ or a click on its ▶ runs `run`; a null `run` shows no ▶ |
 | `screenRow({ id, label, value, screen })` | value ▶ | ↵ or a click opens `screen` |
 | `infoRow({ id, label, value })` | value | read-only |
-| `itemRow({ id, label, value, picked, choose })` | ✓ value | an entry of a list screen, chosen with ↵ or a click; a `picked` that is not a boolean shows the value plain, in its `tone` |
+| `itemRow({ id, label, value, picked, choose, verb, choices, current, switchTo })` | ✓ value | an entry of a list screen, chosen with ↵ or a click; `verb` names ↵ in the hints (default Choose); `choices`, `current` and `switchTo` give it ←→ as `choiceRow`; a `picked` that is not a boolean shows the value plain, in its `tone` |
 
 ## Add a tab
 
@@ -81,6 +84,6 @@ by itself (as the Model screen does after a choice).
 bundle (`node tools/bundle/bundle.mjs` first): `page-options.test.mjs` (the menu: keys, tabs, values, saving, the
 Player and Look tabs), `page-options-labs.test.mjs` (a Hermes setting's row: its value, the write, a refusal),
 `page-options-game.test.mjs` (the Game tab, the Model screen, New Game following them),
-`page-options-chromatic.test.mjs` (the Chromatic tab, its progress, the Set up screen's states and actions),
+`page-options-chromatic.test.mjs` (the Chromatic tab, its progress, the Set up screen's states and actions), `page-options-studio.test.mjs` (the Studio tab, its repairs and removal, the Images and Reset screens and the typed reset), `page-options-studio-guards.test.mjs` (an inert menu behind a dialog, a changed reset plan, a reset outliving the menu, a connection switch), `page-options-studio-load.test.mjs` (a failed image provider search, the image provider in use),
 `page-options-model-late.test.mjs` and `page-options-model-screen.test.mjs` (the Model screen's cursor, an effort the
 next model does not allow, clicks and focus). A new tab or screen gets its own `page-options-<name>.test.mjs`.

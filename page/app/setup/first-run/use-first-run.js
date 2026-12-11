@@ -1,18 +1,9 @@
 import { host, useCallback, useEffect, useRef, useState, useValue } from '#sdk'
 import { busyChats } from '#app/update/flow.js'
-import { routeRevisions, routingVisit } from '#app/routing.js'
+import { activeVisit, routeRevisions } from '#app/routing.js'
 import { RPC_FIRST_RUN, RPC_INSTALL } from '#app/rpc.js'
 import { readFirstRun, requestAt } from './route.js'
 
-// A→B→A can be batched into one React update. Subscribe to the visit identity itself.
-const activeVisit = {
-  get: routingVisit,
-  listen(listener) {
-    const connection = host.state.connectionId?.listen?.(listener)
-    const profile = host.state.profile?.listen?.(listener)
-    return () => { connection?.(); profile?.() }
-  }
-}
 const terminal = new Set(['failed', 'cancelled', 'interrupted'])
 const RESTART = 'Restart Hermes to finish.'
 const stepPending = data => data.provider_decision === 'pending' || data.image_decision === 'pending'

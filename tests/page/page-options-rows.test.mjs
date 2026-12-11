@@ -76,6 +76,21 @@ test('itemRow is a list entry: picked or not, chosen as a whole', () => {
   assert.deepEqual([row.picked, row.pick, row.title, row.value], [true, choose, 'm-1', 'A'])
 })
 
+test('itemRow names its ↵ verb, changes through choices as choiceRow does, and carries a tone', () => {
+  const switched = []
+  const row = itemRow({ id: 'p', label: 'P', value: 'Add key', tone: 'good', verb: 'Add key', choose: () => {}, choices: SIZES, current: 3, switchTo: id => switched.push(id) })
+
+  assert.equal(row.verb, 'Add key')
+  row.change(1)
+  row.change(-1)
+  assert.deepEqual(switched, [1, 2])
+  assert.deepEqual([row.picked, row.tone, row.value], [undefined, 'good', 'Add key'])
+  assert.equal(itemRow({ id: 'p', label: 'P', choose: () => {} }).verb, 'Choose')
+  assert.equal(itemRow({ id: 'p', label: 'P', choose: () => {} }).change, undefined)
+  assert.equal(itemRow({ id: 'p', label: 'P', choose: () => {}, choices: SIZES.slice(0, 1), current: 1, switchTo: () => {} }).change, null)
+  assert.deepEqual(labels([row], true), ['↑↓ Move', '←→ Change', '↵ Add key', 'Esc Back'])
+})
+
 test('the hints name only what the rows shown do, in a fixed order', () => {
   const choice = choiceRow({ id: 'size', label: 'Size', choices: SIZES, current: 1, choose: () => {} })
   const locked = toggleRow({ id: 'fast', label: 'Fast', on: true, locked: true })

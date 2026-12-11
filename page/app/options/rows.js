@@ -27,6 +27,8 @@ export function infoRow(shown) {
   return row(shown)
 }
 
-export function itemRow({ picked, choose, title, ...shown }) {
-  return { ...row(shown), title, picked, pick: choose }
+export function itemRow({ picked, choose, title, verb = 'Choose', choices, current, switchTo, ...shown }) {
+  const { change } = choices ? choiceRow({ ...shown, choices, current, choose: switchTo }) : {}
+
+  return { ...row(shown), title, picked, pick: choose, verb, change }
 }

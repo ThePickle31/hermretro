@@ -10,7 +10,7 @@ function nextTab(tabs, id, dir) {
   return tabs[(index + dir + tabs.length) % tabs.length].id
 }
 
-function OptionsBody({ view, ctx, studio, at, setAt, keys, onTab, onBack, onOpen, onRun }) {
+function OptionsBody({ view, ctx, studio, bar, at, setAt, keys, onTab, onBack, onOpen, onRun }) {
   const { rows: listed, beside, below, dialog, start = 0 } = view.useRows({ ctx, studio, back: onBack })
   const rows = listed.filter(Boolean).map((row, index) => {
     const run = row.screen ? () => onOpen(row.screen) : row.open
@@ -40,14 +40,21 @@ function OptionsBody({ view, ctx, studio, at, setAt, keys, onTab, onBack, onOpen
 
   return [
     jsxs('div', {
-      className: beside ? 'cs-opt-body aside' : 'cs-opt-body',
-      role: onTab ? 'tabpanel' : undefined,
-      children: [jsx(OptionRows, { at: here, onPoint: point, rows }), beside && jsx('div', { className: 'cs-opt-aside', children: beside }), below]
-    }, 'body'),
-    jsx('div', {
-      className: 'cs-opt-foot',
-      children: footHints(rows, Boolean(onTab)).map(([key, label]) => jsxs('span', { children: [jsx('kbd', { children: key }), label] }, label))
-    }, 'foot'),
+      className: 'cs-opt-main',
+      inert: Boolean(dialog) || undefined,
+      children: [
+        bar,
+        jsxs('div', {
+          className: beside ? 'cs-opt-body aside' : 'cs-opt-body',
+          role: onTab ? 'tabpanel' : undefined,
+          children: [jsx(OptionRows, { at: here, onPoint: point, rows }), beside && jsx('div', { className: 'cs-opt-aside', children: beside }), below]
+        }),
+        jsx('div', {
+          className: 'cs-opt-foot',
+          children: footHints(rows, Boolean(onTab)).map(([key, label]) => jsxs('span', { children: [jsx('kbd', { children: key }), label] }, label))
+        })
+      ]
+    }, 'main'),
     dialog && jsx('div', { className: 'cs-opt-dlg-slot', onKeyDown: event => event.stopPropagation(), children: dialog }, 'dialog')
   ]
 }
@@ -112,15 +119,22 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
       tabIndex: -1,
       children: [
         jsx(Title, { screens }),
-        screen ? jsx('div', { className: 'cs-opt-gap' }) : jsx('div', {
-          'aria-label': 'Options tabs',
-          className: at === TABS_ROW ? 'cs-opt-tabs at' : 'cs-opt-tabs',
-          role: 'tablist',
-          children: tabs.map(item =>
-            jsx('button', { 'aria-selected': item.id === tab, onClick: () => pick(item.id, 0), role: 'tab', type: 'button', children: item.label }, item.id)
-          )
-        }),
-        jsx(OptionsBody, { ...body, ctx, keys, onRun: () => box.current?.focus?.({ preventScroll: true }), onOpen: next => setScreens(list => [...list, { ...next, at: null }]), studio }, screen ? screens.map(item => item.title).join('/') : tab)
+        jsx(OptionsBody, {
+          ...body,
+          bar: screen ? jsx('div', { className: 'cs-opt-gap' }) : jsx('div', {
+            'aria-label': 'Options tabs',
+            className: at === TABS_ROW ? 'cs-opt-tabs at' : 'cs-opt-tabs',
+            role: 'tablist',
+            children: tabs.map(item =>
+              jsx('button', { 'aria-selected': item.id === tab, onClick: () => pick(item.id, 0), role: 'tab', type: 'button', children: item.label }, item.id)
+            )
+          }),
+          ctx,
+          keys,
+          onRun: () => box.current?.focus?.({ preventScroll: true }),
+          onOpen: next => setScreens(list => [...list, { ...next, at: null }]),
+          studio
+        }, screen ? screens.map(item => item.title).join('/') : tab)
       ]
     })
   })
