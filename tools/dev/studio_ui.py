@@ -36,6 +36,9 @@ def themes(value: str) -> list[str]:
     return names
 
 
+LITERAL = "\0"  # no command-line word holds it
+
+
 def arguments(ui: argparse.ArgumentParser, verbs: tuple[str, ...]) -> None:
     ui.add_argument("verb", choices=verbs)
     ui.add_argument("args", nargs="*", help="what the verb takes: a name, a target, text, a size; run: its steps")
@@ -59,9 +62,13 @@ def parsed(words: list[str]) -> argparse.Namespace:
 
 
 def intermixed(parser: argparse.ArgumentParser, words: list[str], namespace=None) -> argparse.Namespace:
-    """Words and options in any order, and every word after ``--`` as written: Python 3.11's intermixed parse reads
-    options again after ``--``."""
-    return (parser.parse_args if "--" in words else parser.parse_intermixed_args)(words, namespace)
+    """Words and options in any order, and every word after the first ``--`` a word as written: Python 3.11's
+    intermixed parse reads options again after ``--``, so a word there that looks like one is marked until parsed."""
+    cut = words.index("--") if "--" in words else len(words)
+    literal = (LITERAL + word if word.startswith("-") else word for word in words[cut + 1 :])
+    args = parser.parse_intermixed_args([*words[:cut], *literal], namespace)
+    args.args = [word.removeprefix(LITERAL) for word in args.args]
+    return args
 
 
 def request(args) -> tuple[str, dict]:
