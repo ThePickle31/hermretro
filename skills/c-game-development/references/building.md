@@ -27,7 +27,8 @@ linked with `-autobank`: a file starting `#pragma bank 255` goes in whichever sw
 - `success` and `rom` (`path`, `sizeBytes`, `sha256`, the header read back). `chromatic_rom_inspect
   {"romPath": "build/game.gbc"}` reads the same header later.
 - `diagnostics`: errors first, then warnings, each with `code`, `message` and `suggestedAction`, saying what to do.
-  A compile error has `resourcePath` and `line` (`src/main.c`, 9); every source is compiled even after one fails.
+  A compile error has `resourcePath` and `line` (`src/main.c`, 9), in any of the game's files; every source is
+  compiled even after one fails.
   `diagnostics` holds at most 16 (`diagnosticsTruncated` then true); the rest, and warnings from GBDK's own headers,
   are in the log at `logPath`.
 - `COMPILER_WARNING`: a warning in any of the game's files, with its file and line
@@ -39,8 +40,8 @@ linked with `-autobank`: a file starting `#pragma bank 255` goes in whichever sw
   `ROM_OUT_OF_BANKS`.
 - `ROM_BANK_OVERFLOW` (its `bank`; 0 is the fixed bank, which holds every file without `#pragma bank`) and
   `WORK_RAM_OVERFLOW` (the game's variables past `0xDFEE`: the stack starts at `0xE000` and grows down) fail the
-  build, saying by how many bytes. A variable placed by address (`__at`) must end by `0xDFEE` too, which the build
-  checks only for one placed in those last bytes. How deep the game's own calls take the stack below that is not
+  build, saying by how many bytes. A variable placed by address (`__at`) must end by `0xDFEE` too: one that does not
+  fails with `WORK_RAM_OVERFLOW`, naming it and the bytes it takes. How deep the game's own calls take the stack below that is not
   checked: keep `_DATA` in [the map](#the-map-and-the-symbols) clear of it.
 - `BUILD_FAILED`: a failure none of these explains; the line that matters is in `stdout` or `stderr`.
 - `stdout` and `stderr`: the compiler's and the linker's output, only `stdout`'s last lines when the build succeeded

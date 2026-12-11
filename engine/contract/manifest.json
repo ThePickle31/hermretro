@@ -2,11 +2,11 @@
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
  "distribution_directory_name": "engine",
- "file_count": 445,
+ "file_count": 446,
  "symlink_count": 0,
- "total_bytes": 33125913,
+ "total_bytes": 33133003,
  "suffix_counts": {
-  ".js": 261,
+  ".js": 262,
   ".md": 60,
   ".gbsres": 42,
   ".json": 22,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "7e83955bc1285242d5101255f45f0bc1f3156dbe248fe674ed174565c689fe8c",
+ "aggregate_sha256": "9987d410e7574ffd4c8ded6218f5b2729a17d9555476acaa12556468d7358a2e",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,23 +113,23 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3410461,
+   "size": 3413056,
    "mode": "0o644",
-   "sha256": "c5493d669e409ef0c9f317e68c8ab960f1830264d7e1e03cde91a7835228af1c"
+   "sha256": "3947c13003041740f8027bfa4e4c00e6d5803d86c1ebcee6e40366985d04d5a3"
   },
   {
    "path": "docs/agent-guide.md",
    "type": "file",
-   "size": 57720,
+   "size": 57862,
    "mode": "0o644",
-   "sha256": "48d459bdc74a0302ef57dca44f8ca988af579a1166bf3c723b65a3eabad8c9f4"
+   "sha256": "5342842c36c9422ebba7041b5d08c6f08256b30cbcfc542d9e9056b9f5b9db38"
   },
   {
    "path": "docs/architecture.md",
    "type": "file",
-   "size": 25397,
+   "size": 25562,
    "mode": "0o644",
-   "sha256": "2bd4eb328185ce895ce58b7ba1aa4a3bf1f7ed01ee75645256a786e1874a973a"
+   "sha256": "63576b6aadfe1639b7fd5feec7d043b5052589150860605c1640e4f059c2eb96"
   },
   {
    "path": "docs/chromatic-device-testing.md",
@@ -1520,9 +1520,9 @@
   {
    "path": "src/build/c-build.js",
    "type": "file",
-   "size": 8977,
+   "size": 9237,
    "mode": "0o644",
-   "sha256": "1473da445986830aeb91fb14863c94bb704cd70ca357754855a94b2560900b35"
+   "sha256": "6077729799221868c8fbe69c318cd8bdeb090c2a5cdf7ce22884eb7c565cdaf7"
   },
   {
    "path": "src/build/c-cartridge.js",
@@ -1534,37 +1534,44 @@
   {
    "path": "src/build/c-commands.js",
    "type": "file",
-   "size": 3923,
+   "size": 4389,
    "mode": "0o644",
-   "sha256": "d811bed05d0f794697ceb1ae12cf5cc48cf4e2b0f335811bf7ea648255f6a556"
+   "sha256": "188160153e8b33f7fbae76b281fe00bd48b29b4cc1b57f2d7addbd8bf8c25322"
   },
   {
    "path": "src/build/c-dependencies.js",
    "type": "file",
-   "size": 6496,
+   "size": 7042,
    "mode": "0o644",
-   "sha256": "8dad1a32ddd2ea4282aed90c1b4ab7db948d0f62b540efdfeafc2bcd2aa61f26"
+   "sha256": "c37305249208ef0505394e909ab4990fc07ef5f96507cdc5e6e3abcb0618c31e"
   },
   {
    "path": "src/build/c-diagnostics.js",
    "type": "file",
-   "size": 6557,
+   "size": 6525,
    "mode": "0o644",
-   "sha256": "f1af8354a3016d4fba822b7592c28a27d583eb11d0a18f968964737a9e6963e4"
+   "sha256": "a3c7d35be8dc2006ed4c8d3e7a3513f7461f69d84a2696bc766c5f5950c430b9"
   },
   {
    "path": "src/build/c-game-settings.js",
    "type": "file",
-   "size": 2598,
+   "size": 2807,
    "mode": "0o644",
-   "sha256": "4881eb62e81e8642dd817ac6a3f78efbb1881f39c74823fb1b75d0a4744f133a"
+   "sha256": "35978ce078e681424db99f78d8d3633c19921b8d4a25f25367d9a60037d214c3"
   },
   {
    "path": "src/build/c-memory.js",
    "type": "file",
-   "size": 6716,
+   "size": 7294,
    "mode": "0o644",
-   "sha256": "de01f5919f1d4863ad2ab611e6b72a4f191f8b4ac30baa425715a358f1b0bc6b"
+   "sha256": "f8a8b2a9826f05e8741c8c819bd9ae7d017ffd03777112625bad7b152bce50f5"
+  },
+  {
+   "path": "src/build/c-placed.js",
+   "type": "file",
+   "size": 2221,
+   "mode": "0o644",
+   "sha256": "0cfdab1ad0445290445a6b1e544814dd74051c1da61b3aa3b8cad7878f9f5a4b"
   },
   {
    "path": "src/build/c-sources.js",
@@ -2654,9 +2661,9 @@
   {
    "path": "src/tool-domains/build.js",
    "type": "file",
-   "size": 12104,
+   "size": 12044,
    "mode": "0o644",
-   "sha256": "b2ac9554ffd8f63d85f633dad784c2701d58ff42e15464f9936fa293acc91e72"
+   "sha256": "b15852cf4b9faff1d5a260e67c456e32d7bd2c86620f1c8cbfae162f1a4474d8"
   },
   {
    "path": "src/tool-domains/chromatic.js",

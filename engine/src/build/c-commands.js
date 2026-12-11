@@ -5,6 +5,7 @@ import { runBuildCommand } from "./build-command.js";
 import { readCommandFailure } from "./build-diagnostics.js";
 import { compileArguments } from "./c-game-settings.js";
 import { readOutsideGame } from "./c-dependencies.js";
+import { measurePlaced } from "./c-placed.js";
 
 /** What every command of one C build may print in all, both streams together: one command's limit for one stream. */
 export const C_OUTPUT_BUDGET_BYTES = 8 * 1024 * 1024;
@@ -45,8 +46,9 @@ function commandRunner(lcc, staging, deadline, signal) {
 
 const stopped = (outcome) => outcome.cancelled || outcome.timedOut || outcome.outputLimit;
 
-/** Each source compiled, even after one fails, and what its compile read checked; then one link when all compiled.
- * Stops at a cancel, the time limit, the output budget, or a file read from outside the game (`outside`). */
+/** Each source compiled, even after one fails, and what its compile read checked; then one link when all compiled, and
+ * what the linked game places by address (`placed`). Stops at a cancel, the time limit, the output budget, or a file
+ * read from outside the game (`outside`), keeping nothing that compile printed, which may quote that file. */
 export async function compileAndLink({ lcc, roots, deadline, signal, sources, objects, linkArgs }) {
   const run = commandRunner(lcc, roots.staging, deadline, signal);
   const halted = () =>
@@ -56,14 +58,17 @@ export async function compileAndLink({ lcc, roots, deadline, signal, sources, ob
   for (const [index, source] of sources.entries()) {
     await mkdir(path.dirname(path.join(roots.staging, objects[index])), { recursive: true });
     const outcome = await run(compileArguments(source, objects[index]));
+    if (stopped(outcome)) return { outcomes: [...outcomes, outcome] };
+    const outside = await readOutsideGame(roots, source, objects[index], outcome, halted);
+    if (outside?.halted) return { outcomes: [...outcomes, outcome, unstarted(outside.halted)] };
+    if (outside) return { outcomes: [...outcomes, { ...outcome, stdout: "", stderr: "" }], outside };
     outcomes.push(outcome);
-    if (stopped(outcome)) return { outcomes };
-    const outside = await readOutsideGame(roots, source, objects[index], outcome.ok, halted);
-    if (outside?.halted) return { outcomes: [...outcomes, unstarted(outside.halted)] };
-    if (outside) return { outcomes, outside };
   }
-  if (outcomes.every((outcome) => outcome.ok)) outcomes.push(await run(linkArgs));
-  return { outcomes };
+  if (!outcomes.every((outcome) => outcome.ok)) return { outcomes };
+  outcomes.push(await run(linkArgs));
+  if (!outcomes.at(-1).ok) return { outcomes };
+  const { placed, failed } = await measurePlaced(roots.staging, sources, objects, run);
+  return { outcomes: failed ? [...outcomes, failed] : outcomes, placed };
 }
 
 /** The first compiler error and the stop that ended the build, kept apart, and the output of every command. */

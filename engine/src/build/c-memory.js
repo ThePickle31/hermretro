@@ -87,33 +87,45 @@ function overflowDiagnostic({ key, bank, needed, over }) {
   };
 }
 
-function stackDiagnostic({ name, address }) {
+function stackDiagnostic({ name, address, size, resourcePath }) {
+  const where =
+    size === undefined ? `at ${hex(address)}, in` : `from ${hex(address)} to ${hex(address + size - 1)}, reaching into`;
   return {
     severity: "error",
     code: "WORK_RAM_OVERFLOW",
     symbol: name,
-    message: `${name} is placed at ${hex(address)}, in the ${STACK_FLOOR_BYTES} bytes below ${hex(STACK)} that the stack takes: it starts at ${hex(STACK)} and grows down, and GBDK's start-up and vblank interrupt alone write down to ${hex(WORK_RAM.end)}. Nothing was replaced.`,
+    ...(resourcePath === undefined ? {} : { resourcePath }),
+    message: `${name} is placed ${where} the ${STACK_FLOOR_BYTES} bytes below ${hex(STACK)} that the stack takes: it starts at ${hex(STACK)} and grows down, and GBDK's start-up and vblank interrupt alone write down to ${hex(WORK_RAM.end)}. Nothing was replaced.`,
     suggestedAction: `Give it an address where it ends by ${hex(WORK_RAM.end)}, or drop its __at and let the linker place it, then rebuild.`,
   };
 }
 
-/** A diagnostic for each bank or work RAM a C build's linker map overfills, and each variable it places in the
- * stack's room; a map that lists no area of the fixed bank is not one the check can read. */
-export function memoryDiagnostics(mapText) {
+/** A diagnostic for each bank or work RAM a C build's linker map overfills, each variable it places in the stack's
+ * room, and each of the `placed` variables (name, address, size) that starts in work RAM below it and reaches into it;
+ * a map that lists no area of the fixed bank is not one the check can read. */
+export function memoryDiagnostics(mapText, placed = []) {
   const areas = mapAreas(mapText);
   if (!areas.some(({ address }) => regionOf(address)?.key === "fixed")) {
     throw new Error("The linker's map lists no area of the fixed bank");
   }
   const inStack = ({ address }) => address >= WORK_RAM.end && address < STACK;
-  return [...overflows(areas).map(overflowDiagnostic), ...placedSymbols(mapText).filter(inStack).map(stackDiagnostic)];
+  const intoStack = ({ address, size }) =>
+    address >= WORK_RAM.start && address < WORK_RAM.end && address + size > WORK_RAM.end;
+  return [
+    ...overflows(areas).map(overflowDiagnostic),
+    ...placedSymbols(mapText).filter(inStack).map(stackDiagnostic),
+    ...placed.filter(intoStack).map(stackDiagnostic),
+  ];
 }
 
-/** What the linker's map at `mapPath` shows overfilled, the map read within a limit of its own as large as the
- * commands' output budget (8 MiB) and apart from it; a map that cannot be read so, or checked, is a failure of its own. */
-export async function mapDiagnostics(mapPath) {
+/** What the linker's map at `mapPath` and the `placed` variables show overfilled, the map read within a limit of its
+ * own as large as the commands' output budget (8 MiB) and apart from it; a map that cannot be read so, or checked, is
+ * a failure of its own. */
+export async function mapDiagnostics(mapPath, placed) {
   try {
     return memoryDiagnostics(
       (await readRegularBytes(mapPath, C_OUTPUT_BUDGET_BYTES, "The linker's map")).toString("utf8"),
+      placed,
     );
   } catch (error) {
     return [

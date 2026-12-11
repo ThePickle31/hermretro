@@ -5,6 +5,8 @@
 //   LINK_SLEEP <ms>    the link waits that long first
 //   EDIT <path>        the compile appends a line to that file (a game's source edited while it builds)
 //   READ <path>        the compile lists that file as read in its dependency file, as the preprocessor would
+//   QUOTE <path>       the compile fails quoting that file's first line in an error located in it, before it writes its
+//                      dependency file, as sdcc does when it stops before its preprocessor ends
 //   ASM <line>         the compile writes that line to the assembly it generates, beside the object
 //   SPAM <bytes>       the compile prints that many bytes to its standard error
 //   SAY <line>         the compile prints that line to its standard error and goes on
@@ -39,6 +41,11 @@ async function compile(text, source) {
   const stem = output.slice(0, -path.extname(output).length);
   const lines = text.split("\n").map((line) => line.trim());
   const read = lines.filter((line) => line.startsWith("READ ")).map((line) => line.slice(5));
+  const quoted = lines.find((line) => line.startsWith("QUOTE "))?.slice(6);
+  if (quoted) {
+    process.stdout.write(`${quoted}:1: error 1: Syntax error, declaration ignored at '${(await readFile(quoted, "utf8")).split("\n")[0]}'\n`);
+    process.exit(1);
+  }
   await writeFile(`${stem}.d`, `${output}: ${[source, ...read].map(escaped).join(" \\\n ")}\n`);
   const assembly = lines.filter((line) => line.startsWith("ASM ")).map((line) => line.slice(4));
   if (assembly.length > 0) await writeFile(`${stem}.asm`, `${assembly.join("\n")}\n`);

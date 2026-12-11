@@ -6,6 +6,7 @@ import { isInside } from "./build-paths.js";
 const LABEL = /^\s*(?:[A-Za-z_.$][\w.$]*|\d+\$)\s*::?/;
 const DIRECTIVE = /^\s*\.(incbin|include)(?![\w$.])(.*)$/i;
 const QUOTED = /^\s*"([^"]*)"/;
+const LOCATED = /^(.+?):\d+:/;
 const slashed = (relative) => relative.split(path.sep).join("/");
 
 /** The prerequisites of the one rule in a dependency file, unescaped as GCC's preprocessor writes them. */
@@ -28,6 +29,11 @@ export function dependencyFiles(text) {
   }
   if (current) files.push(current);
   return files;
+}
+
+/** The files a compiler's messages are located in, each named at a line's start as `file:line:`. */
+export function messageFiles(output) {
+  return output.split(/\r?\n/).flatMap((line) => LOCATED.exec(line.trim())?.slice(1) ?? []);
 }
 
 /** An assembler statement's .incbin or .include after its labels: whether it includes, and its operand as written. */
@@ -60,9 +66,11 @@ async function readIfPresent(file, required) {
 
 const allowed = (roots, file) => isInside(roots.staging, file) || isInside(roots.gbdk, file);
 
-async function outsideDependency(roots, source, dependencies, compiled, halted) {
-  const text = await readIfPresent(dependencies, compiled);
-  for (const file of text === undefined ? [] : dependencyFiles(text)) {
+// sdcc writes no dependency list when it stops before its preprocessor ends, as on a file that is not C: the files its
+// messages name are what it read then.
+async function outsideDependency(roots, source, dependencies, { ok, stdout, stderr }, halted) {
+  const text = await readIfPresent(dependencies, ok);
+  for (const file of text === undefined ? messageFiles(`${stdout}\n${stderr}`) : dependencyFiles(text)) {
     const stop = halted();
     if (stop) return { halted: stop };
     const real = await realOrResolved(path.resolve(roots.staging, file));
@@ -119,10 +127,11 @@ async function outsideDirective(roots, file, { search, include }, place, { seen,
   return undefined;
 }
 
-/** The first file the compile of `source` read from outside the staged game and GBDK, with where it was named: the
- * preprocessor's dependency list, then every .incbin and .include of the assembly lcc assembled. Between files it
- * stops with `{ halted }` once `halted()` names a reason. */
-export async function readOutsideGame(roots, source, object, compiled, halted) {
+/** The first file the compile of `source`, ending in `outcome`, read from outside the staged game and GBDK, with where
+ * it was named: the preprocessor's dependency list (without one, the files the compiler's messages name), then every
+ * .incbin and .include of the assembly lcc assembled. Between files it stops with `{ halted }` once `halted()` names a
+ * reason. */
+export async function readOutsideGame(roots, source, object, outcome, halted) {
   const walk = { seen: new Set(), halted };
   if (source.endsWith(".s")) {
     const file = path.join(roots.staging, source);
@@ -132,7 +141,7 @@ export async function readOutsideGame(roots, source, object, compiled, halted) {
   const stem = path.join(roots.staging, object.replace(/\.o$/, ""));
   const assembly = { search: [path.dirname(stem)], include: [] };
   return (
-    (await outsideDependency(roots, source, `${stem}.d`, compiled, halted)) ??
+    (await outsideDependency(roots, source, `${stem}.d`, outcome, halted)) ??
     (await outsideDirective(roots, `${stem}.asm`, assembly, { resourcePath: source }, walk))
   );
 }

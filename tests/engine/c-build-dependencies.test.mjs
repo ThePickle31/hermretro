@@ -129,6 +129,27 @@ test("a C source that read a file outside the game is refused even when its comp
   assert.deepEqual(located(refusal), { resourcePath: "src/main.c", line: undefined, file });
 });
 
+test("a C source whose failed compile wrote no dependency list is refused for the file outside the game its errors name", async (t) => {
+  const file = await outsideFile(t);
+  const { refusal } = await refused(t, { "src/main.c": `QUOTE ${file}\n` });
+  assert.deepEqual(located(refusal), { resourcePath: "src/main.c", line: undefined, file });
+});
+
+for (const [name, text] of [
+  ["read and printed", (file) => `READ ${file}\nSAY secret words\nFAIL broken\n`],
+  ["quoted in an error", (file) => `QUOTE ${file}\n`],
+]) {
+  test(`what a compile prints after it ${name} a file outside the game is neither returned nor logged`, async (t) => {
+    const file = await outsideFile(t);
+    await writeFile(file, "secret words\n");
+    const { result } = await refused(t, { "src/a.c": "FAIL earlier\n", "src/main.c": text(file) });
+    const returned = JSON.stringify(result);
+    assert.match(returned, /src\/a\.c:1: error 20: earlier/, "the earlier compile's output is kept");
+    assert.doesNotMatch(returned, /secret words/);
+    assert.doesNotMatch(await readFile(result.logPath, "utf8"), /secret words/);
+  });
+}
+
 test("an .incbin outside the game in the assembly a C source generates is refused, naming the C source", async (t) => {
   const file = await outsideFile(t, "tiles.bin");
   const { refusal } = await refused(t, { "src/main.c": `ASM \t.INCBIN "${file}"\n` });
@@ -188,7 +209,7 @@ for (const directive of [".incbin", ".include"]) {
         const { result, refusal } = await refused(t, { ...earlier, "src/b.s": `${own}\t${directive} "${named(pipe)}"\n` }, pipe);
         assert.deepEqual(located(refusal), { resourcePath: "src/b.s", line: own ? 2 : 1, file: named(pipe) });
         const failed = result.diagnostics.filter((diagnostic) => diagnostic.code === "COMPILER_ERROR");
-        assert.deepEqual(failed.map((diagnostic) => diagnostic.resourcePath), [...Object.keys(earlier), ...(own ? ["src/b.s"] : [])]);
+        assert.deepEqual(failed.map((diagnostic) => diagnostic.resourcePath), Object.keys(earlier), "what the refused compile printed is not kept");
       });
     }
   }
