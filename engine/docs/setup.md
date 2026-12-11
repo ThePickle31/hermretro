@@ -8,7 +8,7 @@ manager underneath: its components, pins, readiness and recovery, and the
 commands a maintainer can use to inspect or repair a setup root by hand.
 
 The engine can author, build, and directly playtest games without the GB Studio
-desktop editor. It ships installers and a shared dependency catalog, not every
+desktop editor. It ships a Windows installer and a shared dependency catalog, not every
 third-party binary. Necessary dependency preparation is part of an authorized
 request to create, build, or preview a game, unless the user limits downloads or
 changes. The agent performs that setup in a separate owned dependency directory
