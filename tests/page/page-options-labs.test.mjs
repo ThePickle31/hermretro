@@ -66,6 +66,18 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     })
   }
 
+  withStatus({ ...OFF, flags: ['benchmark', 'custom_games'], env_flags: ['benchmark', 'custom_games'] })
+  await render()
+  await press('ArrowDown')
+  await press('ArrowRight')
+  check('with both switches locked there is nothing to change, and the arrow key on Custom games changes nothing', () => {
+    assert.equal(doc.querySelector('.cs-opt-row.on b').textContent, 'Custom games')
+    assert.deepEqual(rows(), ['Benchmark page: On', 'Custom games: On'])
+    assert.equal(arrows(), 0)
+    assert.deepEqual(hints(), ['↑↓Move', 'EscBack'])
+    assert.ok(!(SETTING in scenario.paramsByMethod))
+  })
+
   withStatus(OFF)
   await render()
 
