@@ -1,15 +1,22 @@
+import path from "node:path";
+
 const ERROR =
   /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined (?:symbol|global)|unresolved symbol|syntax error)(?:\s|$)/i;
 const SOURCE_LOCATION = /(?:^|[\s'"(])((?:src|assets)[/\\][^\r\n'"():]*?\.(?:c|h|s|inc))(?:[:(](\d+))?/i;
-const WARNING = /^((?:src|assets)[/\\][^\r\n'"():]*?\.(?:c|h|s|inc)):(\d+)(?::\d+)?: warning\b/i;
+const WARNING = /^(.+?):(\d+)(?::\d+)?: warning\b/i;
 const TOO_LARGE_FOR_BANK =
   /^BankPack: ERROR! Area \S+, bank \d+, size (\d+) is too large for bank size (\d+) \(file (?:build\/obj\/)?(.+?)(?:\.o)?\)$/;
 const OUT_OF_BANKS = /^BankPack: ERROR! Failed to assign bank for Area \S+, bank \d+, size (\d+)\. Out of banks!$/;
-const UNDEFINED = /^\?ASlink-Warning-Undefined Global '(.+)' referenced by module '(.+)'$/;
+const UNDEFINED = /^\?ASlink-Warning-Undefined Global '(.+)' referenced by module '(.*)'$/;
 const DUPLICATE = /^Multiple definition of (\S+)$/;
 const CLEANUP_UNCONFIRMED = /compiler process cleanup could not be confirmed/i;
 
-const cName = (symbol) => symbol.replace(/^_/, "");
+/** How a game's file defines `symbol`, as the linker spells it: in C without the linker's leading _, in assembly as an
+ * exported label. */
+function definitions(symbol) {
+  const label = `${symbol}:: in a .s file`;
+  return symbol.startsWith("_") ? `${symbol.slice(1)} in a .c file or ${label}` : label;
+}
 
 function located(line) {
   const match = SOURCE_LOCATION.exec(line);
@@ -19,14 +26,15 @@ function located(line) {
   return { resourcePath, ...(Number.isSafeInteger(number) && number > 0 ? { line: number } : {}) };
 }
 
-function warning(line) {
+function warning(line, staged) {
   const match = WARNING.exec(line);
+  const resourcePath = match && path.posix.normalize(match[1]);
   return (
-    match && {
+    staged.includes(resourcePath) && {
       severity: "warning",
       code: "COMPILER_WARNING",
       message: line,
-      resourcePath: match[1].replaceAll("\\", "/"),
+      resourcePath,
       line: Number(match[2]),
       suggestedAction:
         "The compiler went on, but this line may not do what it says (a value that does not fit its type, a function that returns nothing): check it.",
@@ -59,24 +67,25 @@ function linkFailure(line) {
     const [, symbol, module] = undefinedSymbol;
     return {
       code: "UNDEFINED_SYMBOL",
-      message: `${cName(symbol)} is used in module ${module} but defined in none of the files the build linked, the game's or GBDK's. Nothing was replaced.`,
-      symbol: cName(symbol),
-      suggestedAction: `Define ${cName(symbol)} once in a .c or .s file under src/, correct its name, or remove its use, then rebuild.`,
+      message: `${symbol} is used ${module ? `in module ${module}` : "in an assembly file"} but defined in none of the files the build linked, the game's or GBDK's. Nothing was replaced.`,
+      symbol,
+      suggestedAction: `Define it once under src/, as ${definitions(symbol)}, correct its name, or remove its use, then rebuild.`,
     };
   }
   const duplicate = DUPLICATE.exec(line);
   if (duplicate) {
+    const [, symbol] = duplicate;
     return {
       code: "SYMBOL_DEFINED_TWICE",
-      message: `${cName(duplicate[1])} is defined more than once among the files the build linked: in more than one of the game's, or in one of them and in GBDK, which defines some names itself. Nothing was replaced.`,
-      symbol: cName(duplicate[1]),
-      suggestedAction: `If several of the game's files define ${cName(duplicate[1])}, keep one definition and declare it extern in the others (a shared header does it once), or make each file's own static; if only one does, GBDK has that name: rename the game's. Then rebuild.`,
+      message: `${symbol} is defined more than once among the files the build linked: in more than one of the game's, or in one of them and in GBDK, which defines some names itself. Nothing was replaced.`,
+      symbol,
+      suggestedAction: `If several of the game's files define it (as ${definitions(symbol)}), keep one definition and have the others use it (declared extern in C, a shared header does it once; a .s file uses it by name), or make each file's own private (static in C, a label with one colon in a .s file); if only one does, GBDK has that name: rename the game's. Then rebuild.`,
     };
   }
   return undefined;
 }
 
-function lineDiagnostic(line, success) {
+function lineDiagnostic(line, success, staged) {
   const severity = success ? "warning" : "error";
   if (CLEANUP_UNCONFIRMED.test(line)) {
     return {
@@ -87,7 +96,7 @@ function lineDiagnostic(line, success) {
         "Inspect the reported compiler process before starting another build. No successful build or debug receipt is claimed.",
     };
   }
-  const found = warning(line);
+  const found = warning(line, staged);
   if (found) return found;
   const failure = linkFailure(line);
   if (failure) return { severity, ...failure };
@@ -105,12 +114,13 @@ function lineDiagnostic(line, success) {
   };
 }
 
-/** What a C build's commands printed, as diagnostics: errors, the link's refusals, and the compiler's warnings. */
-export function cOutputDiagnostics({ stdout, stderr, success }) {
+/** What a C build's commands printed, as diagnostics: errors, the link's refusals, and the compiler's warnings in the
+ * game's files, the paths it staged (`staged`). */
+export function cOutputDiagnostics({ stdout, stderr, success, staged }) {
   return `${stderr}\n${stdout}`
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean)
-    .map((line) => lineDiagnostic(line, success))
+    .map((line) => lineDiagnostic(line, success, staged))
     .filter(Boolean);
 }

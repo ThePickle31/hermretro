@@ -6,7 +6,8 @@ const STACK = 0xe000;
 // GBDK 4.5.0's start-up and its vblank interrupt, taken during vsync(), write the stack down to 0xDFEE (measured).
 const STACK_FLOOR_BYTES = 18;
 const WORK_RAM = { start: 0xc000, end: STACK - STACK_FLOOR_BYTES };
-const AREA = /^(\S+)\s+([0-9A-F]{8})\s+([0-9A-F]{8})\s+=\s+\d+\. bytes \(([^)]*)\)$/i;
+const AREA = /^(.+?)\s+([0-9A-F]{8})\s+([0-9A-F]{8})\s+=\s+\d+\. bytes \(([^)]*)\)$/i;
+const DEFINED = /^([0-9A-F]{8})\s+(\S+)\s+\S+$/i;
 const hex = (value) => `0x${value.toString(16).toUpperCase()}`;
 
 /** The areas of a linker map that take space: name, address (its bank in the bits above 16) and size. */
@@ -16,6 +17,18 @@ export function mapAreas(text) {
     if (!match || match[4].split(",").includes("ABS")) return [];
     const size = Number.parseInt(match[3], 16);
     return size === 0 ? [] : [{ name: match[1], address: Number.parseInt(match[2], 16), size }];
+  });
+}
+
+/** The symbols a module defines in a linker map's absolute areas, which a game places by address (C's __at): name, as
+ * the linker spells it, and address. */
+export function placedSymbols(text) {
+  let absolute = false;
+  return text.split(/\r?\n/).flatMap((line) => {
+    const area = AREA.exec(line.trim());
+    if (area) absolute = area[4].split(",").includes("ABS");
+    const symbol = absolute && DEFINED.exec(line.trim());
+    return symbol ? [{ name: symbol[2], address: Number.parseInt(symbol[1], 16) }] : [];
   });
 }
 
@@ -74,17 +87,34 @@ function overflowDiagnostic({ key, bank, needed, over }) {
   };
 }
 
-/** A diagnostic for each bank or work RAM a C build's linker map overfills. */
-export function memoryDiagnostics(mapText) {
-  return overflows(mapAreas(mapText)).map(overflowDiagnostic);
+function stackDiagnostic({ name, address }) {
+  return {
+    severity: "error",
+    code: "WORK_RAM_OVERFLOW",
+    symbol: name,
+    message: `${name} is placed at ${hex(address)}, in the ${STACK_FLOOR_BYTES} bytes below ${hex(STACK)} that the stack takes: it starts at ${hex(STACK)} and grows down, and GBDK's start-up and vblank interrupt alone write down to ${hex(WORK_RAM.end)}. Nothing was replaced.`,
+    suggestedAction: `Give it an address where it ends by ${hex(WORK_RAM.end)}, or drop its __at and let the linker place it, then rebuild.`,
+  };
 }
 
-/** What the linker's map at `mapPath` shows overfilled, read within the build's output budget; a map that cannot be
- * read so is a failure of its own. */
+/** A diagnostic for each bank or work RAM a C build's linker map overfills, and each variable it places in the
+ * stack's room; a map that lists no area of the fixed bank is not one the check can read. */
+export function memoryDiagnostics(mapText) {
+  const areas = mapAreas(mapText);
+  if (!areas.some(({ address }) => regionOf(address)?.key === "fixed")) {
+    throw new Error("The linker's map lists no area of the fixed bank");
+  }
+  const inStack = ({ address }) => address >= WORK_RAM.end && address < STACK;
+  return [...overflows(areas).map(overflowDiagnostic), ...placedSymbols(mapText).filter(inStack).map(stackDiagnostic)];
+}
+
+/** What the linker's map at `mapPath` shows overfilled, the map read within a limit of its own as large as the
+ * commands' output budget (8 MiB) and apart from it; a map that cannot be read so, or checked, is a failure of its own. */
 export async function mapDiagnostics(mapPath) {
-  let text;
   try {
-    text = (await readRegularBytes(mapPath, C_OUTPUT_BUDGET_BYTES, "The linker's map")).toString("utf8");
+    return memoryDiagnostics(
+      (await readRegularBytes(mapPath, C_OUTPUT_BUDGET_BYTES, "The linker's map")).toString("utf8"),
+    );
   } catch (error) {
     return [
       {
@@ -96,5 +126,4 @@ export async function mapDiagnostics(mapPath) {
       },
     ];
   }
-  return memoryDiagnostics(text);
 }

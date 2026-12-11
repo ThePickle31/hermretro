@@ -36,7 +36,7 @@ export async function runWithSourceDebugState(current, setContext, operation) {
 }
 
 const C_GAME_DEBUGGING =
-  "This game is written in C: GB Studio's source debugging (debugMode:'source', emulator_debug, and emulator_step's until, watch and debug) does not apply to it, and no rebuild changes that. Read a variable by its C name with emulator_inspect {view:'memory', symbol, length}, step frames with emulator_step, and read it again.";
+  "This game is written in C: GB Studio's source debugging (debugMode:'source', emulator_debug, and emulator_step's until, watch and debug) does not apply to it, and no rebuild changes that. Read a variable by its C name with emulator_inspect {view:'memory', symbol, length} while the emulator runs the selected game's default build, build/game.gbc (rom_build without outputPath), step frames with emulator_step, and read it again.";
 
 function sourceDebugUnavailable(error) {
   return { unavailable: { available: false, code: error.code, reason: error.message } };
