@@ -310,7 +310,16 @@ unknown fields, event branches, source assets, and neighboring authored files:
   picture against those limits first (`png2asset` crashes with nothing said on
   a tile of too many colors or too many palettes), refuses a map of more than
   256 tiles, and moves `<name>.c` and `<name>.h` into `src/` only when all is
-  well. It replaces only a file that is `png2asset`'s earlier output of the same
+  well. Its `use` loads the picture. For a banked one it is a function,
+  `show_<name>`, marked `NONBANKED` so that it sits in the fixed bank, which
+  saves `CURRENT_BANK`, switches to the picture's bank and switches back, so
+  banked code can call it through a declaration. It belongs in a file without
+  `#pragma bank`: GBDK 4.5.0 puts a banked file's `const` data in the fixed bank
+  when a `NONBANKED` function is defined after that data (measured). GBDK's `set_bkg_tiles` wraps a map wider or taller
+  than the hardware's 32 by 32 onto its own top-left, so for such a background
+  `use` draws the first 32 by 32 with `set_bkg_submap` and says so; the rest is
+  drawn in strips as the camera moves. `mapWidth` and `mapHeight` give the map
+  in tiles. It replaces only a file that is `png2asset`'s earlier output of the same
   name; any other file there is refused with `OUTPUT_EXISTS`.
 - `dialogue_analyze`, `dialogue_update`, and `dialogue_preview` operate on
   native dialogue, the selected project font, and static text-box previews.
