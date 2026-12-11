@@ -1,4 +1,5 @@
-"""A Plan first game's planning session holds a C game's writing tools as it holds GB Studio's."""
+"""A Plan first game started with Custom games on is planned as every game is: its planning session holds a C game's
+writing tools as it holds GB Studio's."""
 
 import unittest
 from unittest import mock
@@ -25,8 +26,9 @@ class PlanKind(unittest.TestCase):
     def setUp(self):
         isolated_home(self)
         self.enterContext(mock.patch.object(hermes_host, "_profile_identity", lambda: PROFILE))
-        build = library_rpcs.rpc_build(mock.Mock(get_config=lambda _key, default=None: default))
+        build = library_rpcs.rpc_build(mock.Mock(get_config=lambda key, default=None: key == "flag_custom_games"))
         self.assertTrue(build({"action": "start", "stored": CHAT, "plan": True})["ok"])
+        self.assertEqual(hermes_host._registry().binding_for(PROFILE, [CHAT])[1]["kind"], "gbdk")
 
     def blocked(self, tool):
         answer = library_hooks.guard_plan_stage(tool_name=tool, conversation_id=CHAT, session_id=CHAT)

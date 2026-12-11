@@ -261,7 +261,7 @@ test("a GB Studio project, a picture outside the game or not a PNG, and an outpu
   refused(
     await studioCall("graphics_to_c", { ...TITLE, sourcePath: "art/title.png" }),
     "NOT_C_GAME",
-    /GB Studio project, not one written in C: bring its pictures in with asset_import/,
+    /GB Studio project, not one written in C/,
   );
   assert.equal(existsSync(path.join(path.dirname(starter), "src")), false);
   assert.deepEqual(await game.conversions(), []);

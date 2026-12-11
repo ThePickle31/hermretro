@@ -5,18 +5,24 @@ rules of its own kind whatever the switch says."""
 
 import json
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
+from backend.broker.selection import OTHER_KIND
+from backend.features import FEATURES
+from backend.hermes import declare, workflow
 from backend.hermes import host as hermes_host
-from backend.hermes import workflow
+from backend.library import bindings
 from backend.library import hooks as library_hooks
 from backend.library import plan_stages
 from backend.library import rpcs as library_rpcs
 from tests.backend.library.kind_words import foreign
 from tests.support import isolated_home, make_c_game, make_project
+
+ROOT = Path(__file__).resolve().parents[3]
 
 C_WORDS = ("gbdk", 'template "c"', "c-game-development", "graphics_to_c")
 GB_STUDIO_CREATORS = ("chromatic_project_create_blank", 'template "starter"', "GB Studio")
@@ -32,6 +38,20 @@ def on_dev(name: str | None, start: str) -> str:
         + " Create exactly one new project (chromatic_project_create or chromatic_project_create_blank): it becomes "
         "this conversation's game. " + workflow.GAME_RULES
     )
+
+
+def stage_on_dev(approved: list[str], stage: str) -> str:
+    """origin/dev's review stage guidance, in its workflow.py's words."""
+    return (
+        f"The user reviews this game in stages and has approved {', '.join(approved) or 'none'} "
+        f"(hermretro:game-planning, Planning session). Now the {stage} review: {workflow.STAGE_WORK[stage]}. Then call "
+        "chromatic_plan_review and end your turn, with no build report. Only the user approves a stage, on the "
+        "Build page: a message from them without that approval withdraws the review, so make what they ask and show the "
+        "stage again. After the last stage you build the rest in one go."
+    )
+
+
+REVIEW = {"gbstudio": stage_on_dev, "gbdk": lambda approved, stage: workflow.stage_guidance(approved, stage, "gbdk")}
 
 
 def in_c(name: str | None, start: str) -> str:
@@ -76,7 +96,7 @@ def new_game_cases(kind: str) -> dict[str, tuple[dict, bool, str]]:
     }
     for index, stage in enumerate(STAGES[1:], 1):
         approved = list(STAGES[:index])
-        guidance = workflow.PLAN_PROJECT + workflow.stage_guidance(approved, stage, kind)
+        guidance = workflow.PLAN_PROJECT + REVIEW[kind](approved, stage)
         cases[f"plan first, {stage} review"] = (
             {"plan": True, "stages": {"approved": approved}},
             False,
@@ -217,7 +237,7 @@ class ExistingGame(Context):
             cases[f"{stage} review"] = (
                 {"stages": {"approved": approved}},
                 False,
-                workflow.stage_guidance(approved, stage, kind),
+                REVIEW[kind](approved, stage),
             )
         return cases
 
@@ -249,6 +269,42 @@ class ExistingGame(Context):
             self.assertIn(word, workflow.C_GAME_RULES)
         self.assertIn("A game keeps its kind: when it hits a wall, fix it in its own kind", workflow.C_GAME_RULES)
         self.assertNotIn("A game keeps its kind", workflow.GAME_RULES)
+
+
+class TrueNames(unittest.TestCase):
+    """What a game written in C is told names only what is there: tools, their arguments and templates, the skill, and
+    what graphics_to_c's use and a failed build's diagnostics give."""
+
+    TEXTS = (
+        workflow.C_GAME_RULES,
+        *workflow.C_STAGE_WORK.values(),
+        *bindings.NEW_PROJECT.values(),
+        *(message for _code, message in OTHER_KIND.values()),
+    )
+
+    def test_every_tool_argument_template_and_skill_named_exists(self):
+        schemas = {tool.name: tool.schema for tool in declare.collect("backend", FEATURES).tools}
+        templates = schemas["chromatic_project_create"]["parameters"]["properties"]["template"]["enum"]
+        for text in self.TEXTS:
+            for name in re.findall(r"\bchromatic_\w+", text):
+                self.assertIn(name, schemas, text)
+            for name, argument in re.findall(r"(chromatic_\w+) \((\w+)\)", text):
+                self.assertIn(argument, schemas[name]["parameters"]["properties"], text)
+            for template in re.findall(r'template "(\w+)"', text):
+                self.assertIn(template, templates, text)
+            for skill in re.findall(r"hermretro:([\w-]+)", text):
+                self.assertTrue((ROOT / "skills" / skill / "SKILL.md").is_file(), skill)
+
+    def test_what_graphics_to_c_and_a_failed_build_give_is_what_the_rules_say(self):
+        schemas = {tool.name: tool.schema for tool in declare.collect("backend", FEATURES).tools}
+        converter = schemas["chromatic_graphics_to_c"]["description"]
+        for function in ("load_<name>", "show_<name>"):
+            self.assertIn(function, workflow.C_GAME_RULES)
+            self.assertIn(function, converter)
+        diagnostics = (ROOT / "engine" / "src" / "build" / "c-diagnostics.js").read_text(encoding="utf-8")
+        self.assertIn("(each a code and a suggestedAction)", workflow.C_GAME_RULES)
+        for field in ("code", "suggestedAction"):
+            self.assertIn(f"{field}:", diagnostics)
 
 
 if __name__ == "__main__":
