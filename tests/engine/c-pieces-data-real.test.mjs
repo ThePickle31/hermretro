@@ -377,6 +377,47 @@ test("sound: a tune on all four channels, effects that take a channel and give i
   assert.deepEqual((await heard(studio)).active, []);
 });
 
+test("sound: a tune that ends falls silent, and an effect inside a long note gives the channel back to that note", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t);
+  await studio.writeAll({
+    ...(await pieces("input", "sound")),
+    "src/main.c": harness({
+      includes: ["input.h", "sound.h"],
+      top: [
+        "static const uint8_t pulse_once[] = {0xF0, NOTE_E4, 12, SOUND_END};",
+        "static const uint8_t wave_once[] = {0x20, NOTE_C4, 12, SOUND_END};",
+        "static const uint8_t held[] = {0xF0, NOTE_C4, 200, SOUND_LOOP};",
+        "static const uint8_t blip[] = {0xF1, NOTE_C6, 6, SOUND_END};",
+        "static const uint8_t *const once[4] = {0, pulse_once, wave_once, 0};",
+        "static const uint8_t *const long_note[4] = {held, 0, 0, 0};",
+      ].join("\n"),
+      setup: "sound_init();",
+      loop: [
+        "input_update();",
+        "if (input_pressed & J_START) music_play(once);",
+        "if (input_pressed & J_SELECT) music_play(long_note);",
+        "if (input_pressed & J_A) sfx_play(0, blip);",
+        "sound_update();",
+      ].join("\n"),
+    }),
+  });
+  await studio.run(await studio.build());
+  await studio.step(["start"], 2);
+  await studio.step([], 4);
+  assert.deepEqual((await heard(studio)).active, ["pulse2", "wave"]);
+  await studio.step([], 20);
+  const ended = await heard(studio);
+  assert.deepEqual([ended.active, ended.registers[0x07], ended.registers[0x0a] & 0x80], [[], 0x00, 0]);
+
+  await studio.step(["select"], 2);
+  await studio.step([], 10);
+  await studio.step(["a"], 2);
+  assert.equal((await heard(studio)).registers[0x02], 0xf1);
+  await studio.step([], 20);
+  const back = await heard(studio);
+  assert.deepEqual([back.active, back.registers[0x02]], [["pulse1"], 0xf0], "the long note sounds again");
+});
+
 test("random: seeded by when start is pressed, the same press the same numbers, all within range", { skip: MISSING }, async (t) => {
   const studio = await cStudio(t);
   await studio.writeAll({

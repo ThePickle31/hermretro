@@ -22,8 +22,9 @@ The Game Boy has four sound channels, written through registers `NR10_REG` to `N
 [sound.c](../templates/pieces/sound.c) is a small player driven by the frame loop: `sound_update()` once a frame
 starts each note when its time comes. A sound is a list of bytes: the channel's instrument (its `NRx2` envelope, or
 for the wave channel its `NR32` level), then pairs of a note and how many frames it lasts, then `SOUND_LOOP` or
-`SOUND_END`. A tune is one sound a channel; an effect takes one channel over until it ends, and the tune's part
-there comes back after. From [tune.c](../templates/pieces/tune.c), the example tune's drums and two effects:
+`SOUND_END`, which silences the channel. A tune is one sound a channel; an effect takes one channel over until it
+ends, and the tune's part there comes back at once, partway through its note. From
+[tune.c](../templates/pieces/tune.c), the example tune's drums and two effects:
 
 ```c
 static const uint8_t drums[] = {
