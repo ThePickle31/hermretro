@@ -30,9 +30,10 @@ function expected(frame, x, y) {
 }
 
 /** The lines the pivot is swept along: a row at its `y` from FAR before the left edge to FAR past the right, a column
- * at its `x` from FAR above the top to FAR below the bottom. */
+ * at its `x` from FAR above the top to FAR below the bottom, both less a line's `shift`, for a sheet drawn that far
+ * from the pivot. */
 const ROW_AND_COLUMN = [{ y: 72 }, { x: 80 }];
-const along = (line) => ("y" in line ? ["right", (place) => [place, line.y]] : ["down", (place) => [line.x, place]]);
+const along = ({ x, y, shift = 0 }) => (y !== undefined ? ["right", (place) => [place - shift, y]] : ["down", (place) => [x, place - shift]]);
 
 /** The C that moves the pivot: right or down a pixel a press, and start to the next line's start. */
 function pivot(lines) {
@@ -157,10 +158,7 @@ test(`sprites: three sheets in consecutive slots that fill the 40, each shown at
     draws.push({ ...sheet, use: converted.use, objects: converted.objects });
   }
   assert.equal(draws.at(-1).first + draws.at(-1).objects, 40);
-  const lines = [
-    ...[...new Set(SHEETS.map(({ dy }) => 72 - dy))].map((y) => ({ y })),
-    ...[...new Set(SHEETS.map(({ dx }) => 80 - dx))].map((x) => ({ x })),
-  ];
+  const lines = [...SHEETS.map(({ dx, dy }) => ({ y: 72 - dy, shift: dx })), ...SHEETS.map(({ dx, dy }) => ({ x: 80 - dx, shift: dy }))];
   const moves = pivot(lines);
   await studio.writeAll({
     ...(await pieces("input", "sprites")),
