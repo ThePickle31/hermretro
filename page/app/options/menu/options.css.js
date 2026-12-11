@@ -28,10 +28,13 @@ export const OPTIONS_CSS = `
 .cs-opt-row button { appearance: none; background: none; border: 0; color: var(--ui-text-quaternary, var(--ui-text-tertiary)); cursor: pointer; font: inherit; padding: 0; }
 .cs-opt-row > span.cs-opt-dim, .cs-opt-row > span.cs-opt-picked { display: block; overflow: hidden; text-overflow: ellipsis; }
 .cs-opt-row > span.cs-opt-dim { color: var(--ui-text-tertiary); }
-.cs-opt-row > span.cs-opt-picked { color: var(--ui-green); }
+.cs-opt-row > span.cs-opt-picked, .cs-opt-row > span.cs-opt-good { color: var(--ui-green); }
+.cs-opt-row > span.cs-opt-warn { color: var(--ui-yellow); }
 .cs-opt-row.on { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); }
 .cs-opt-row.on > i, .cs-opt-row.on button { color: var(--ui-accent); }
 .cs-opt-row.on > b { color: var(--ui-text-primary); }
+.cs-opt-row > span.cs-opt-danger, .cs-opt-row > span.cs-opt-danger button, .cs-opt-row:has(> span.cs-opt-danger) > b, .cs-opt-row.on:has(> span.cs-opt-danger) > i { color: var(--ui-red); }
+.cs-opt-row.on:has(> span.cs-opt-danger) { background: color-mix(in srgb, var(--ui-red) 14%, transparent); }
 .cs-opt-foot { color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font: 700 10.5px/1 ${MONO}; gap: 20px; justify-content: center; letter-spacing: .12em; margin-top: 24px; text-transform: uppercase; }
 .cs-opt-foot kbd { background: var(--ui-bg-tertiary); box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-primary); font: inherit; margin-right: 6px; padding: 3px 6px; }
 .cs-opt-aside { align-items: center; display: flex; justify-content: center; }

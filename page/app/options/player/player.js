@@ -4,7 +4,7 @@ import { callStudio } from '#app/backend.js'
 import { useGameImage } from '#app/game-image.js'
 import { ID } from '#app/ids.js'
 import { RPC_PLAYER, RPC_SKINS_FOLDER } from '#app/rpc.js'
-import { pickRow } from './pick.js'
+import { actionRow, choiceRow } from '#app/options/rows.js'
 
 const VIEWS = [{ id: 'screen', label: 'Screen' }, { id: 'device', label: 'Chromatic' }]
 const PANEL = [{ id: true, label: 'Open' }, { id: false, label: 'Closed' }]
@@ -28,22 +28,21 @@ async function openSkinsFolder(ctx) {
 }
 
 function SkinArt({ url, skin, screen }) {
-  return jsx('div', {
-    className: 'cs-opt-aside',
-    children: url && skin
-      ? jsxs('div', {
-          className: 'cs-opt-device',
-          'data-skin': skin,
-          children: [
-            jsx('img', { alt: '', className: 'cs-opt-shell', src: new URL(`codex-annotations/chromatic-${skin}.webp`, url).href }),
-            screen ? jsx('img', { alt: '', className: 'cs-opt-screen', src: screen }) : null
-          ]
-        })
-      : null
+  if (!url || !skin) {
+    return null
+  }
+
+  return jsxs('div', {
+    className: 'cs-opt-device',
+    'data-skin': skin,
+    children: [
+      jsx('img', { alt: '', className: 'cs-opt-shell', src: new URL(`codex-annotations/chromatic-${skin}.webp`, url).href }),
+      screen ? jsx('img', { alt: '', className: 'cs-opt-screen', src: screen }) : null
+    ]
   })
 }
 
-export function usePlayerOptions({ ctx, studio }) {
+function usePlayerRows({ ctx, studio }) {
   const [prefs, setPrefs] = usePlayerPrefs(ctx)
   const player = useQuery({
     queryKey: [ID, 'optionSkins', studio.scope],
@@ -57,14 +56,15 @@ export function usePlayerOptions({ ctx, studio }) {
   const skin = skins.some(item => item.id === prefs.finish) ? prefs.finish : (player.data?.skin ?? '')
 
   return {
-    aside: true,
     rows: [
-      pickRow({ id: 'view', label: 'View', choices: VIEWS, current: prefs.view, choose: view => setPrefs({ view }) }),
-      pickRow({ id: 'skin', label: 'Skin', choices: skins, current: skin, choose: finish => setPrefs({ finish }) }),
-      pickRow({ id: 'scale', label: 'Scale', choices: SIZES, current: prefs.scale, choose: scale => setPrefs({ scale }) }),
-      pickRow({ id: 'panel', label: 'Playtest panel', choices: PANEL, current: prefs.panel, choose: panel => setPrefs({ panel }) }),
-      { id: 'skins', label: 'Your skins', value: 'Open folder', gap: true, open: () => void openSkinsFolder(ctx) }
+      choiceRow({ id: 'view', label: 'View', choices: VIEWS, current: prefs.view, choose: view => setPrefs({ view }) }),
+      choiceRow({ id: 'skin', label: 'Skin', choices: skins, current: skin, choose: finish => setPrefs({ finish }) }),
+      choiceRow({ id: 'scale', label: 'Scale', choices: SIZES, current: prefs.scale, choose: scale => setPrefs({ scale }) }),
+      choiceRow({ id: 'panel', label: 'Playtest panel', choices: PANEL, current: prefs.panel, choose: panel => setPrefs({ panel }) }),
+      actionRow({ id: 'skins', label: 'Your skins', value: 'Open folder', gap: true, run: () => void openSkinsFolder(ctx) })
     ],
-    preview: jsx(SkinArt, { screen: image?.thumb ?? null, skin, url: player.data?.ok ? player.data.url : null })
+    beside: jsx(SkinArt, { screen: image?.thumb ?? null, skin, url: player.data?.ok ? player.data.url : null })
   }
 }
+
+export const PLAYER_TAB = { id: 'player', label: 'Player', useRows: usePlayerRows }

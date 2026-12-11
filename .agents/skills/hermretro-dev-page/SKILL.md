@@ -15,4 +15,5 @@ its events, slots and tests.
 | [references/adding.md](references/adding.md) | adding a page, tab, event, slot or contribution, a feature flag, calling the backend |
 | [references/pages.md](references/pages.md) | the pages and the approved designs: Setup, Games, Emulator |
 | [references/build-page.md](references/build-page.md) | the Build page: one game, one conversation, its RPCs and its parts |
+| [references/settings.md](references/settings.md) | the studio's settings menu: adding a setting, a tab or a sub-screen, saving a setting |
 | [references/player.md](references/player.md) | the emulator beside the chat, the library and player RPCs, the player server, page and frame messages |

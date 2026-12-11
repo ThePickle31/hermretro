@@ -1,5 +1,5 @@
 import { Codicon, jsx, jsxs, Tip } from '#sdk'
-import { SettingsButton } from './options/settings-button.js'
+import { SettingsButton } from './options/menu/settings-button.js'
 import { UpdateChip } from './update/chip.js'
 
 export function StudioNav({ pages, nav, onGo, onRefresh, options, viaProfile = null, update = null }) {

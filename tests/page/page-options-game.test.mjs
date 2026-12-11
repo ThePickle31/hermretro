@@ -48,6 +48,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.equal(doc.querySelector('.cs-opt-tabs [aria-selected="true"]').textContent, 'Game')
     assert.deepEqual(rows(), ['Start with: Build it', 'Model: Claude Opus 5.5', 'Effort: Default', 'Playable copy: Off'])
     assert.equal(current(), 'Start with')
+    assert.deepEqual(hints(), ['↑↓Move', '←→Change', '↵Open', 'EscBack'])
     assert.equal(scenario.storage.buildModel, undefined)
   })
 

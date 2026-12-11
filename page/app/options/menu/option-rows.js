@@ -1,9 +1,17 @@
 import { jsx, jsxs, useLayoutEffect, useRef } from '#sdk'
 
+const HINTS = [['↑↓', 'Move'], ['←→', 'Change', row => row.change], ['↵', 'Open', row => row.open ?? row.screen], ['↵', 'Choose', row => row.pick], ['Esc', 'Back']]
+
+export function footHints(rows) {
+  return HINTS.filter(([, , shows]) => !shows || rows.some(shows)).map(([key, label]) => [key, label])
+}
+
 function Value({ row }) {
   if (row.pick) {
     return jsx('span', { className: row.picked ? 'cs-opt-picked' : 'cs-opt-dim', children: row.picked ? `✓ ${row.value}` : row.value })
   }
+
+  const tone = row.tone ? `cs-opt-${row.tone}` : undefined
 
   if (row.open) {
     const open = event => {
@@ -11,11 +19,11 @@ function Value({ row }) {
       row.open()
     }
 
-    return jsxs('span', { children: [row.value, jsx('button', { 'aria-label': row.value, onClick: open, type: 'button', children: '▶︎' })] })
+    return jsxs('span', { className: tone, children: [row.value, jsx('button', { 'aria-label': row.value, onClick: open, type: 'button', children: '▶︎' })] })
   }
 
   if (!row.change) {
-    return jsx('span', { children: row.value })
+    return jsx('span', { className: tone, children: row.value })
   }
 
   const step = (dir, mark, label) => jsx('button', {

@@ -1,9 +1,7 @@
 import { jsx, jsxs, useEffect, useRef, useState } from '#sdk'
-import { OptionRows } from './option-rows.js'
-import { OPTION_TABS } from './tabs.js'
+import { OPTION_TABS } from '#app/options/tabs.js'
+import { footHints, OptionRows } from './option-rows.js'
 
-const HINTS = [['↑↓', 'Move'], ['←→', 'Change'], ['↵', 'Open'], ['Esc', 'Back']]
-const SCREEN_HINTS = [['↑↓', 'Move'], ['↵', 'Choose'], ['Esc', 'Back']]
 const TABS_ROW = -1
 
 function nextTab(id, dir) {
@@ -13,8 +11,8 @@ function nextTab(id, dir) {
 }
 
 function OptionsBody({ view, ctx, studio, at, setAt, keys, onTab, onBack, onOpen }) {
-  const { rows: listed, preview, aside, start = 0 } = view.useOptions({ ctx, studio, back: onBack })
-  const rows = listed.map(row => (row.screen ? { ...row, open: () => onOpen(row.screen) } : row))
+  const { rows: listed, beside, below, dialog, start = 0 } = view.useRows({ ctx, studio, back: onBack })
+  const rows = listed.filter(Boolean).map(row => (row.screen ? { ...row, open: () => onOpen(row.screen) } : row))
   const here = onTab ? at : at == null ? start : Math.max(0, rows.findIndex(item => item.id === at))
   const row = rows[here]
   const point = index => setAt(onTab ? index : rows[index]?.id)
@@ -36,11 +34,17 @@ function OptionsBody({ view, ctx, studio, at, setAt, keys, onTab, onBack, onOpen
     return true
   }
 
-  return jsxs('div', {
-    className: aside ? 'cs-opt-body aside' : 'cs-opt-body',
-    role: onTab ? 'tabpanel' : undefined,
-    children: [jsx(OptionRows, { at: here, onPoint: point, rows }), preview]
-  })
+  return [
+    jsxs('div', {
+      className: beside ? 'cs-opt-body aside' : 'cs-opt-body',
+      role: onTab ? 'tabpanel' : undefined,
+      children: [jsx(OptionRows, { at: here, onPoint: point, rows }), beside && jsx('div', { className: 'cs-opt-aside', children: beside }), below, dialog]
+    }, 'body'),
+    jsx('div', {
+      className: 'cs-opt-foot',
+      children: footHints(rows).map(([key, label]) => jsxs('span', { children: [jsx('kbd', { children: key }), label] }, label))
+    }, 'foot')
+  ]
 }
 
 function Title({ screens }) {
@@ -111,11 +115,7 @@ export function OptionsMenu({ ctx, studio, onClose }) {
             jsx('button', { 'aria-selected': item.id === tab, onClick: () => pick(item.id, 0), role: 'tab', type: 'button', children: item.label }, item.id)
           )
         }),
-        jsx(OptionsBody, { ...body, ctx, keys, onOpen: next => setScreens([...screens, { ...next, at: null }]), studio }, screen ? screens.map(item => item.title).join('/') : tab),
-        jsx('div', {
-          className: 'cs-opt-foot',
-          children: (screen ? SCREEN_HINTS : HINTS).map(([key, label]) => jsxs('span', { children: [jsx('kbd', { children: key }), label] }, label))
-        })
+        jsx(OptionsBody, { ...body, ctx, keys, onOpen: next => setScreens([...screens, { ...next, at: null }]), studio }, screen ? screens.map(item => item.title).join('/') : tab)
       ]
     })
   })
