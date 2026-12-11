@@ -60,13 +60,14 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
 
   const reread = Promise.withResolvers()
   let refetched = 0
-  scenario.status = { ...answered(signedOut), refetch: () => { refetched++; return reread.promise } }
+  const rereading = { ...answered(signedOut), refetch: () => { refetched++; return reread.promise } }
+  scenario.status = rereading
   await render()
   scenario.byMethod[signIn] = () => new Promise(resolve => { finish = resolve })
   await click('Sign in to Claude')
   scenario.status = notLoaded
   await render()
-  scenario.status = answered(signedOut)
+  scenario.status = rereading
   await render()
   check('a sign-in still running when the banner comes back keeps its button off', () => {
     assert.match(repair()?.textContent ?? '', /Waiting for the Claude sign-in/)

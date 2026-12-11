@@ -20,8 +20,11 @@ function signInError(data) {
 
 export function useClaudeSignIn({ canUseBackend, ready, scope, onSignedIn }) {
   const [pending, setPending] = useState([])
-  const shown = useRef(scope)
-  useLayoutEffect(() => { shown.current = scope }, [scope])
+  const shown = useRef(null)
+  useLayoutEffect(() => {
+    shown.current = { scope, onSignedIn }
+    return () => { shown.current = null }
+  })
   const working = pending.includes(scope)
 
   const signIn = async () => {
@@ -36,11 +39,12 @@ export function useClaudeSignIn({ canUseBackend, ready, scope, onSignedIn }) {
         throw new Error(signInError(data))
       }
 
-      if (shown.current !== studio) return
+      const page = shown.current
+      if (page?.scope !== studio) return
       host.notify({ kind: 'success', message: 'Signed in to Claude' })
-      await onSignedIn()
+      await page.onSignedIn()
     } catch (error) {
-      if (shown.current === studio) host.notify({ kind: 'error', message: studioError(error, 'sign in to Claude') })
+      if (shown.current?.scope === studio) host.notify({ kind: 'error', message: studioError(error, 'sign in to Claude') })
     } finally {
       setPending(current => current.filter(key => key !== studio))
     }

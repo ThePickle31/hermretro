@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 6039cd4c6a56791c14ae157a37e65101865455ade83641dfd6d1abd27dbf0587
- * body: sha256 fcba59c286a8112d132812b64a76134a1ad116551ee835e4df1c003f64ea7709
+ * sources: sha256 8ae4135023dd5b9fab9c8bc05ad63f08d2750b426d080035e1067e19a3c24069
+ * body: sha256 502ae4be4788bba9ac3b48ab311b8df1ac4f1bedc9136accdcc90958c828feca
  */
 var Hv=Object.defineProperty;var o=(e,t)=>Hv(e,"name",{value:t,configurable:!0});import{atom as me,Button as q,Codicon as z,CopyButton as ea,Dialog as Tt,DialogContent as Pt,DialogFooter as Ot,DialogHeader as ht,DialogTitle as gt,host as O,Input as ta,ListRow as df,MessageTextContent as qs,
 PALETTE_AREA as pf,randomUuid as $r,ROUTES_AREA as uf,SandboxedFrame as ff,ScrollArea as mf,SegmentedControl as hf,SIDEBAR_NAV_AREA as gf,Tip as bt,useQuery as xe,useQueryClient as Re,useTheme as bf,useValue as ee}from"@hermes/plugin-sdk";
@@ -2003,12 +2003,13 @@ i.state==="installed"||i.state==="bundled"?"done":i.state==="unsupported"?"block
 includes(c),manual:c in ks,state:l[c],complete:l[c]==="done"}))}o(Ci,"computeSteps");var Es={profile:"Studio profile",toolchain:"Game toolchain",firmware:"Firmware",devmode:"Developer Mode",devicecli:"\
 Device software",hardware:"Hardware tools"};var rS=66e4;function oS(e,t){return e.id==="profile"&&!!t?.is_studio&&t.studio?.claude_login?.signed_in===!1}o(oS,"needsClaude");function sS(e){return e?.ok?e.claude_login?.via==="token"?"Claude is st\
 ill not signed in: the studio's CLAUDE_CODE_OAUTH_TOKEN is used first, and it does not work.":"Claude is still not signed in.":e?.error||"The Claude sign-in did not finish."}o(sS,"signInError");function ou({
-canUseBackend:e,ready:t,scope:n,onSignedIn:r}){let[s,i]=R([]),l=G(n);he(()=>{l.current=n},[n]);let c=s.includes(n);return{working:c,disabled:c||!t,signIn:o(async()=>{if(!e())return;let p=n;i(u=>[...u,
-p]);try{let u=await xt(sm,{},rS);if(u?.claude_login?.signed_in!==!0)throw new Error(sS(u));if(l.current!==p)return;O.notify({kind:"success",message:"Signed in to Claude"}),await r()}catch(u){l.current===
-p&&O.notify({kind:"error",message:Le(u,"sign in to Claude")})}finally{i(u=>u.filter(h=>h!==p))}},"signIn")}}o(ou,"useClaudeSignIn");function iS(e,t,n){return t?{text:n.working?"Waiting for the Claude \
-sign-in…":`${Es[e.id]} needs attention: Claude is not signed in.`,button:{disabled:n.disabled,onClick:o(()=>{n.signIn()},"onClick"),children:"Sign in to Claude"}}:{text:`${Es[e.id]} needs attention:\
- ${e.title.toLowerCase()} again to keep building games.`,button:{onClick:o(()=>O.navigate(Oo),"onClick"),children:"Repair"}}}o(iS,"bannerParts");function su({step:e,profile:t,signIn:n}){let{text:r,button:s}=iS(
-e,oS(e,t),n);return m("div",{className:"cs-repair",role:"status",children:[a(z,{name:"warning",size:14}),a("span",{children:r}),a(q,{...s,size:"sm",variant:"outline"})]})}o(su,"RepairBanner");var O0=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAAPAAAAEGCAMAAABsN+gQAAABIFBMVEUJFSuaoJ8NFjA1WJyk2LY2WJvRoY1qlJU1VphobXOX","bG/y7NFTbZHko2bazqc3Wpj+xnE0TF5KZa4fLFVCZrNDZ7iJbYUjL2hOcc2WhXgVVmy\
+canUseBackend:e,ready:t,scope:n,onSignedIn:r}){let[s,i]=R([]),l=G(null);he(()=>(l.current={scope:n,onSignedIn:r},()=>{l.current=null}));let c=s.includes(n);return{working:c,disabled:c||!t,signIn:o(async()=>{
+if(!e())return;let p=n;i(u=>[...u,p]);try{let u=await xt(sm,{},rS);if(u?.claude_login?.signed_in!==!0)throw new Error(sS(u));let h=l.current;if(h?.scope!==p)return;O.notify({kind:"success",message:"Si\
+gned in to Claude"}),await h.onSignedIn()}catch(u){l.current?.scope===p&&O.notify({kind:"error",message:Le(u,"sign in to Claude")})}finally{i(u=>u.filter(h=>h!==p))}},"signIn")}}o(ou,"useClaudeSignIn");
+function iS(e,t,n){return t?{text:n.working?"Waiting for the Claude sign-in…":`${Es[e.id]} needs attention: Claude is not signed in.`,button:{disabled:n.disabled,onClick:o(()=>{n.signIn()},"onClick"),
+children:"Sign in to Claude"}}:{text:`${Es[e.id]} needs attention: ${e.title.toLowerCase()} again to keep building games.`,button:{onClick:o(()=>O.navigate(Oo),"onClick"),children:"Repair"}}}o(iS,"ban\
+nerParts");function su({step:e,profile:t,signIn:n}){let{text:r,button:s}=iS(e,oS(e,t),n);return m("div",{className:"cs-repair",role:"status",children:[a(z,{name:"warning",size:14}),a("span",{children:r}),
+a(q,{...s,size:"sm",variant:"outline"})]})}o(su,"RepairBanner");var O0=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAAPAAAAEGCAMAAABsN+gQAAABIFBMVEUJFSuaoJ8NFjA1WJyk2LY2WJvRoY1qlJU1VphobXOX","bG/y7NFTbZHko2bazqc3Wpj+xnE0TF5KZa4fLFVCZrNDZ7iJbYUjL2hOcc2WhXgVVmy\
 y6sFLPF9IbsRJb8RIb8UeLlIwO6ei","pcAUIDwZcuVugX4HDiEaJ0Q2T3kA//9/f3//AP8AAAA0VJUvTIkrMlItRXdGOFlCZrU6XKNFVnM+UHcqKlH+2ZQdKFA+YatJ","aJZoSWJWQV2hg5dmW4cpOmUeMFdHbcIOGDF0U2r956NKcckSHkqUhY7ZmYtTY3lsd4hSR\
 2krZHWReZDjp45PWoeomo3yx5Jr","pKP+4ZdvZ4vqtpBqaXcLFi0MFy+NZ3ILFSxmRV2zpJEMFy4XITv+86hNEj1kAAAAYHRSTlMe/+ce/17//5z////y///T//0d","5KRc/xck/wz//1jOnZMF/7MD/0VhhAECAQD+/v7///7+///+//7+/v/////+//77///+///\
 ///////////////////9wsf9P","//+Q+/+RVpqaAAAkVUlEQVR42u2dC0MaydL3HVxR1OBqErPJZvfsOe/zvFenZ2AG5KYoJCFACLhhiUSj3/9bvNX37pmeK+S2","a+8G0SDhN/+q6qrunu6Nk39Y23gAfgB+AH4AfgB+AH4AfgB+AP5egP/fb0//WcC/vH79++/7v\
