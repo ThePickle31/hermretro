@@ -2,8 +2,8 @@ import path from "node:path";
 
 const ERROR =
   /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined (?:symbol|global)|unresolved symbol|syntax error)(?:\s|$)/i;
-const SOURCE_LOCATION = /(?:^|[\s'"(])((?:src|assets)[/\\][^\r\n'"():]*?\.(?:c|h|s|inc))(?:[:(](\d+))?/i;
-const WARNING = /^(.+?):(\d+)(?::\d+)?: warning\b/i;
+const LOCATION = /^(.+?):(\d+)(?::\d+)?:/;
+const WARNING = /^.+?:\d+(?::\d+)?: warning\b/i;
 const TOO_LARGE_FOR_BANK =
   /^BankPack: ERROR! Area \S+, bank \d+, size (\d+) is too large for bank size (\d+) \(file (?:build\/obj\/)?(.+?)(?:\.o)?\)$/;
 const OUT_OF_BANKS = /^BankPack: ERROR! Failed to assign bank for Area \S+, bank \d+, size (\d+)\. Out of banks!$/;
@@ -18,14 +18,6 @@ function definitions(symbol) {
   return symbol.startsWith("_") ? `${symbol.slice(1)} in a .c file or ${label}` : label;
 }
 
-function located(line) {
-  const match = SOURCE_LOCATION.exec(line);
-  const resourcePath = match?.[1]?.replaceAll("\\", "/");
-  if (!resourcePath || resourcePath.length > 1024) return {};
-  const number = Number(match[2]);
-  return { resourcePath, ...(Number.isSafeInteger(number) && number > 0 ? { line: number } : {}) };
-}
-
 const folded = (name) => name.normalize("NFC").toLowerCase();
 
 /** The staged file the compiler names `reported`, as it was staged: on a disk that ignores letter case another
@@ -36,16 +28,21 @@ async function stagedSpelling(reported, staged, onDisk) {
   return same && (await onDisk(reported)) ? same : undefined;
 }
 
-async function warning(line, staged, onDisk) {
-  const match = WARNING.exec(line);
+/** The staged file and line a compiler's message names at its start, as `file:line:`; none for any other file. */
+async function located(line, staged, onDisk) {
+  const match = LOCATION.exec(line);
   const resourcePath = match && (await stagedSpelling(path.posix.normalize(match[1]), staged, onDisk));
+  return resourcePath ? { resourcePath, line: Number(match[2]) } : {};
+}
+
+async function warning(line, staged, onDisk) {
+  const where = WARNING.test(line) ? await located(line, staged, onDisk) : {};
   return (
-    resourcePath && {
+    where.resourcePath && {
       severity: "warning",
       code: "COMPILER_WARNING",
       message: line,
-      resourcePath,
-      line: Number(match[2]),
+      ...where,
       suggestedAction:
         "The compiler went on, but this line may not do what it says (a value that does not fit its type, a function that returns nothing): check it.",
     }
@@ -111,7 +108,7 @@ async function lineDiagnostic(line, success, staged, onDisk) {
   const failure = linkFailure(line);
   if (failure) return { severity, ...failure };
   if (!ERROR.test(line)) return undefined;
-  const where = located(line);
+  const where = await located(line, staged, onDisk);
   return {
     severity,
     code: "COMPILER_ERROR",
@@ -125,7 +122,8 @@ async function lineDiagnostic(line, success, staged, onDisk) {
 }
 
 /** What a C build's commands printed, as diagnostics: errors, the link's refusals, and the compiler's warnings in the
- * game's files, the paths it staged (`staged`), which `onDisk` looks up in the staged copy. */
+ * game's files, the paths it staged (`staged`), which `onDisk` looks up in the staged copy; an error is located in
+ * those files the same way. */
 export async function cOutputDiagnostics({ stdout, stderr, success, staged, onDisk }) {
   const lines = `${stderr}\n${stdout}`
     .split(/\r?\n/)

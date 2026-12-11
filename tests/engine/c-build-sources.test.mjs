@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdir, readFile, symlink, truncate, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, rename, rm, symlink, truncate, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
@@ -154,6 +155,28 @@ test("a game with no .c or .s under src/ is refused", async (t) => {
   await assert.rejects(game.build(), { code: "INVALID_C_SOURCES", message: /at least one \.c or \.s file/ });
   await assertNoStaging(game.root);
 });
+
+for (const [name, act] of [
+  ["removed", (file) => rm(file)],
+  ["renamed GBDK.JSON", (file) => rename(file, path.join(path.dirname(file), "GBDK.JSON"))],
+]) {
+  test(`a gbdk.json ${name} after the game was selected is a project not found, unless the disk still opens it`, async (t) => {
+    const game = await cGame(t);
+    const descriptor = path.join(game.root, "gbdk.json");
+    await act(descriptor);
+    if (existsSync(descriptor)) {
+      assert.equal((await game.build()).result.success, true, "a disk that ignores letter case opens it");
+    } else {
+      await assert.rejects(game.build(), {
+        code: "PROJECT_NOT_FOUND",
+        message: `The selected project does not exist: ${descriptor}`,
+        resourcePath: descriptor,
+      });
+      assert.deepEqual(await game.calls(), []);
+    }
+    await assertNoStaging(game.root);
+  });
+}
 
 for (const [name, text, message] of [
   ["not JSON", "{ name: ", /gbdk\.json is not valid JSON/],

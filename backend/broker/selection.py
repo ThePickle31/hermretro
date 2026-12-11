@@ -12,8 +12,7 @@ from .engine import EngineError, EngineProcess
 from .lane import WRITE_PATH_KEYS, Denied, Lane, _same_folder, canonical_descriptor, confirmed_selection
 
 
-# A New Game conversation, or a benchmark run's chat, creates a game of the kind its record names, and is refused the other
-# kind.
+# A chat with no game of its own creates a game of the kind ``_made_in`` names, and is refused the other kind.
 OTHER_KIND = {
     "gbstudio": (
         "CUSTOM_GAMES_OFF",
@@ -84,7 +83,7 @@ class SelectionMixin:
     def guard_selection(self, owner: tuple[str, str], lane: Lane, tool: str, arguments: dict) -> None:
         """A library game is opened and edited only from its own conversation: a game's conversation works on that game
         only, a New Game conversation only makes its new project, and any other chat makes new projects (each becomes
-        that chat's game) but opens no library game."""
+        that chat's game) of the kind kept for it, but opens no library game."""
         profile, conversation = owner
         ids = [conversation, *lane.sessions_seen]
         kind, bound = self.games.binding_for(profile, ids)
@@ -114,7 +113,7 @@ class SelectionMixin:
                 "open that game on the Build page. Nothing was changed.",
             )
         if tool != "project_select":
-            made_in = library.new_game_kind(bound) if kind == "pending" else benchmark.made_in(ids)
+            made_in = self._made_in(profile, ids, kind, bound)
             if made_in and made_in != _created_kind(tool, arguments):
                 raise Denied(*OTHER_KIND[made_in])
             holder = self._project_holding(target) if target else None
@@ -151,6 +150,14 @@ class SelectionMixin:
                 f"\"{title}\" is a hermretro game, and a game is worked on only in its own conversation. Tell the "
                 f"user to open \"{title}\" on the hermretro Build page and continue there. Nothing was changed.",
             )
+
+    def _made_in(self, profile: str, ids: list, kind: str | None, bound) -> str | None:
+        """The kind of game a chat with no game of its own makes: a New Game conversation the one its pending record
+        names, a benchmark run's chat its batch's, any other chat the one the studio kept for it
+        (``Registry.chat_kind``); None when none is named."""
+        if kind == "pending":
+            return library.new_game_kind(bound)
+        return benchmark.made_in(ids) or self.games.kept_kind(profile, ids)
 
     def ownership_refusal(self, lane: Lane, snapshot: dict | None = None) -> Denied | None:
         """The library game holding the open project is not this chat's own (another conversation's, or none since

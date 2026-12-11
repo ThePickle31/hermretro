@@ -55,8 +55,10 @@
   push a publish to GitHub, below).
 - Hooks (`hooks.py`): `pre_llm_call` — tells a game's Build conversation which game it works on and the rules of its
   kind (`workflow.KIND_RULES`, by `project.written_in_c`), a New Game conversation how to start the kind its pending
-  record names (`bindings.NEW_PROJECT`), and a Plan first game's where its planning session is (it also notes the
-  user's answer there); `pre_tool_call` — holds a Plan
+  record names (`bindings.NEW_PROJECT`), any other studio chat the kind of game it makes (`make_chat_context`, below:
+  C only, since the system prompt's rules are GB Studio's), and a Plan first game's where its planning session is (it
+  also notes the user's answer there); `post_compaction` — a conversation that moved into a new session keeps its
+  game or New Game record and its kept kind there (`note_alias`), before that session's first turn; `pre_tool_call` — holds a Plan
   first game's tools while its session waits for the user, project creation until the brief is approved and
   the build report until every stage is (`plan_stages.py`), and
   blocks Hermes's `write_file` and `patch` (`file_guard.py`) from writing into a game's `.hermretro/` (wherever a link
@@ -104,7 +106,8 @@ Read-only paths use `host.try_connect` to reach an already running broker. The t
     questions, sheet, cards, picked, tasks}` (`plan_stages.py`; the contract's "Planning session"), carried over from
     the pending record. Absent for a game started without one.
   - `session`: the game's Build conversation, `{storedId, profile, createdAt, aliases, plan?, edit?}` (`aliases`:
-    up to 16 later session ids of it, since compression rotates them, `plan`: true when it began with Plan first,
+    up to 16 later session ids of it, since compression rotates them (noted on each compaction and engine tool
+    call), `plan`: true when it began with Plan first,
     `edit`: true when Edit opened a game with no recorded New Game mode). Absent when the game has none.
   - `formerSessions`: the bindings it let go of (Stop editing, a replaced conversation), the newest 32, each
     `{storedId, profile, aliases, until}`; Delete deletes those chats too (`bindings.py`).
@@ -115,6 +118,7 @@ Read-only paths use `host.try_connect` to reach an already running broker. The t
   (`NO_SOURCE`), the claims and the chat link take nothing for it; a binding an earlier hermretro made stays, hidden.
 - `presentations`: the last 100 presentations, oldest first: `{gameId, t, note, title, sessionId, conversationId, profile, unfinished?}`.
 - `pending`: pending builds, the Build page's New Game conversations whose project does not exist yet, stored id → `{storedId, profile, createdAt, name, plan, kind, stages?}` (`kind`: `gbdk` when Custom games was on at the start, else `gbstudio`, as for a record without it; `bindings.kind` decides it by `bindings.kind_of`, as a benchmark batch's is decided, `bindings.new_game_kind` reads it; `stages`: a Plan first conversation's planning session, which moves to the game its first project becomes; the newest `games.MAX_PENDING` are kept). Written by the `build` RPC's `start` (`Registry.build_start`) and removed by its `cancel` (`Registry.build_cancel`) or when the conversation's first project claims it (`claim_pending`).
+- `chatKinds`: the kind of game a studio chat with no game and no pending record makes, stored id → `{storedId, profile, createdAt, kind, aliases}`: read from Custom games on its first turn (`Registry.chat_kind`, from `pre_llm_call`; never for a benchmark run's chat or a subagent's) and kept, so the switch turned over later changes nothing for that chat; `aliases` as a `session`'s (`note_alias` adds the conversation id and later session ids). The broker reads it (`Registry.kept_kind`) to refuse a creator of the other kind. The newest `games.MAX_CHAT_KINDS` are kept; the factory reset drops those of deleted chats and keeps the others when it deletes Games (`Registry.forget_games`). Absent from registries written before it.
 
 `Registry.load()["games"]` holds raw entries, including games whose folders are gone. The registry key determines
 the game id used by the shelf, chat bindings, and thumbnails. The `games` RPC reads one snapshot for seeding,
@@ -252,12 +256,14 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   is listed first (`install_git.tree`) and refused before checkout for a link, a submodule, a file over 20 MB (or left
   out by the filter), more than 5000 files or 50 MB, or two paths that are one on a Mac's disk (letter case, Unicode
   spelling); then its card is read (`NOT_INSTALLABLE` for any of these: both modes stop).
-- **A reviewed fetch** rechecks the remote tip on confirmation. A gateway can reuse the raw payload it inspected
-  for that exact transport URL, branch, subfolder and commit. It copies the archive into private staging, verifies
-  the copy's SHA-256 against its in-memory inventory and runs the usual payload checks there. A cache miss uses
-  the shallow fetch. The cache under `<hermretro home>/install-reviews/` keeps up to eight archives and 128 MiB for
-  up to ten minutes of reuse. One gateway thread removes expired archives while idle and retries filesystem failures.
-  Studio startup sweeps expired archives, interrupted writes and pending deletions. A copy holds a claim until staged.
+- **A reviewed fetch**: a gateway can reuse the raw payload it inspected, or that an update's question fetched, for
+  that exact transport URL, branch, subfolder and commit. A link's confirmation, and a choice whose payload is no
+  longer cached, check the remote tip first; a choice with cached files reads no remote. It copies the archive into
+  private staging, verifies the copy's SHA-256 against its in-memory inventory and runs the usual payload checks there.
+  A cache miss uses the shallow fetch. The cache under `<hermretro home>/install-reviews/` keeps up to eight
+  archives and 128 MiB for up to ten minutes of reuse. One gateway thread removes expired archives while idle and
+  retries filesystem failures. Studio startup sweeps expired archives, interrupted writes and pending deletions. A
+  copy holds a claim until staged.
   Delete marks the game's archives before moving its files, then removes the archives. The cache retries any that
   could not be removed and excludes them from claims while they remain. A Games reset clears archives in the marked
   cache directory while preserving its other files.
@@ -373,9 +379,13 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
    required or a choice is asked.
 3. **A choice**: a game edited since it was installed answers `needsChoice`, with `expect: {baseline, source,
    commit}`: for the shelf's Update the tip it fetched, for a reviewed update (the link pasted again) the source and
-   commit the user read. The choice's run installs exactly those (`SOURCE_MOVED` otherwise); `keep_mine` changes
-   nothing and fetches nothing. Then the checks, in the recorded mode (a `game+source` install whose repository
-   dropped its source is `NO_SOURCE`, and stays as it is).
+   commit the user read. Every question, including one an edit made during the fetch asks when comparing, keeps what
+   it fetched in the review cache, and the choice's run installs exactly that commit (`BAD_COMMIT` when `expect` has
+   none), reading no remote, even when the branch has moved since; both wait up to ten seconds for a cache another
+   inspection is using. Once the cache no longer holds it, the run fetches that commit again (`SOURCE_MOVED` when the
+   branch moved). `keep_mine` changes nothing and fetches nothing. Then the
+   checks, in the recorded mode (a `game+source` install whose repository dropped its source is `NO_SOURCE`, and stays
+   as it is).
 4. **Reserving** (below): use the baseline's game id before reading the folder again. `GAME_BUSY` changes nothing.
 5. **Comparing**: the baseline read again under the reservation, and `expect`: any difference is `CHANGED` (a staged
    update cannot land on a copy whose mode, commit or source changed meanwhile, and of two updates staged together

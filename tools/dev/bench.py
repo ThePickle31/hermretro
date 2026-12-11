@@ -26,6 +26,7 @@ sys.path.append(str(Path(__file__).resolve().parents[2]))
 import bench_chat
 import bench_usage
 import local_hermes as hermes
+from backend.library import started_kind
 from backend.system import paths
 from bench_sessions import BenchError, calls, decoded, family, made_kind, snapshot, spent, tool_result, unique
 
@@ -137,8 +138,17 @@ def no_other_copy_games(checkout: Path) -> None:
         )
 
 
-def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Path | None, custom_games: bool) -> Path:
-    kind = "gbdk" if custom_games else "gbstudio"
+def studio_kind(profile: str) -> str:
+    """The kind of game Custom games names in the gateway: each chat of the run keeps it from its first turn, as every
+    studio chat with no game of its own does."""
+    try:
+        switched = hermes.plugin_rpc(profile, "status", {"sync": False}).get("flags")
+    except hermes.GatewayError as error:
+        raise BenchError(f"{error}: restart Hermes, then run again") from error
+    return started_kind(switched if isinstance(switched, list) else [])
+
+
+def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Path | None, kind: str) -> Path:
     cwd, why = bench_chat.workspace(profile, home, checkout)
     if why:
         print(why, flush=True)
@@ -162,10 +172,9 @@ def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Pat
     try:
         for prompt in prompts:
             log = folder / f"{prompt.stem}.log"
-            sent = bench_chat.query(prompt, kind, folder)
             with log.open("wb") as out:
                 child = subprocess.Popen(
-                    bench_chat.command(sent, profile),
+                    bench_chat.command(prompt, profile),
                     cwd=cwd,
                     stdin=subprocess.DEVNULL,
                     stdout=out,
@@ -173,7 +182,7 @@ def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Pat
                 )
             children[prompt.stem] = child
             record["games"][prompt.stem] = {
-                "prompt": sent.read_text(encoding="utf-8"),
+                "prompt": prompt.read_text(encoding="utf-8"),
                 "log": log.name,
                 "pid": child.pid,
                 "started": time.time(),

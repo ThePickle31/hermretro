@@ -123,7 +123,12 @@ a C game only reads, under that transition guard alone.
 A C build compiles a copy of the game's project file, `src/` and `assets/`, and
 its digest is of that copy. What the compiler read is checked before anything is
 published (`build/c-dependencies.js`): the preprocessor's dependency list
-(`-Wf-MD`, every file an `#include` reached, however its path was spelled), and
+(`-Wf-MD`, every file an `#include` reached, however its path was spelled; sdcc
+writes none when it stops before its preprocessor ends, as on a file that is not
+C, and then its preprocessor alone writes one, `-Wf-M -Wf-Wp-MG,-MF,…`, with the
+same include folders and defines and the source and `src/` by their absolute
+paths: it ends on any file, names each file it opened by its absolute path, and
+a header it could not find as spelled, which is not taken for a read), and
 every `.incbin` and `.include` in the assembly lcc assembled (the authored `.s`
 files, the `.asm` it generated, where `INCBIN` and inline `__asm` land, and the
 files of the copy they include), whose operand must be a path in quotes. Each is
@@ -133,7 +138,11 @@ included file from the copy's root and the `-I` folder only, so it names another
 of the game's files by its path from the game's folder), and the file it
 would open must be in the copy or GBDK; a directive is a statement's own, after
 its labels, never text in a string or a comment. A build that read anything
-else fails with `C_SOURCE_OUTSIDE_GAME` and replaces nothing. The compiler is
+else fails with `C_SOURCE_OUTSIDE_GAME` and replaces nothing, and keeps nothing
+that compile printed, which may quote the file. A compile whose reads were not
+checked, cancelled, out of time or past the output budget before its check
+ended, or listed by neither pass, keeps nothing it printed either: one line in
+its place names its source and why; earlier checked compiles keep theirs. The compiler is
 still not confined by the operating system: it runs as the user and can open any
 file the user can.
 An assembler macro that builds a directive's name out of pieces is not seen by

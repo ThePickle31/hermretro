@@ -2,13 +2,12 @@ from __future__ import annotations
 
 import base64
 import os
-import shutil
 import tempfile
 from pathlib import Path
 
 from ...system import paths
 from .. import game_card, layout, licence, release
-from . import install_check, install_conflict, install_git, install_stage, install_update
+from . import install_check, install_conflict, install_stage, install_update
 from . import install_steps as steps
 from ..descriptors import project_entries
 from ..games import Registry
@@ -68,7 +67,7 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
             "conflict": _conflict(holders, reviews, workspace, source, commit, card, registry),
         }
         if any(review is not None and review[0]["ok"] for review in reviews.values()):
-            install_stage.remember(source, commit, folder, card)
+            install_stage.remember(source, commit, folder, card, fetched.at)
         return found
 
 
@@ -94,17 +93,10 @@ def _conflict(
 
 def _review(folder: Path, game: Path, mode: str) -> tuple[dict, dict]:
     """Made on a copy of its payload: the checkout stays as it is for the other mode."""
-    taken, problems = install_check.take_payload(folder, game, mode, move=_copy)
+    taken, problems = install_check.take_payload(folder, game, mode, move=steps.copy)
     report = install_check.check(game, taken) if not problems else {"ok": False, "problems": problems}
     size = install_check.payload_bytes(game) if game.is_dir() else 0
     return {"ok": report["ok"], "problems": report["problems"], "size": size}, report
-
-
-def _copy(source: Path, target: Path) -> None:
-    if source.is_dir():
-        shutil.copytree(source, target, symlinks=True)
-    else:
-        shutil.copy2(source, target, follow_symlinks=False)
 
 
 @steps.holding_off_reset
@@ -127,8 +119,7 @@ def install(
     (Overwrite aside, once the game it replaces is in the trash)."""
     source = steps.settled(source, allow_local)
     steps.check_params(mode=mode)
-    if not install_git.is_commit(commit):
-        raise InstallError("BAD_COMMIT", "Install the exact commit that was read (40 hex digits).")
+    steps.check_commit(commit)
     registry = steps.registry_of(registry)
     games = Path(games_dir) if games_dir else paths.games_dir(create=True)
     step("fetching")

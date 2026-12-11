@@ -1,4 +1,4 @@
-import { access, constants, readFile, realpath, stat } from "node:fs/promises";
+import { access, constants, readFile, realpath, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { isMissing } from "../project/project-creation.js";
 import { isInside } from "./build-paths.js";
@@ -7,6 +7,7 @@ const LABEL = /^\s*(?:[A-Za-z_.$][\w.$]*|\d+\$)\s*::?/;
 const DIRECTIVE = /^\s*\.(incbin|include)(?![\w$.])(.*)$/i;
 const QUOTED = /^\s*"([^"]*)"/;
 const slashed = (relative) => relative.split(path.sep).join("/");
+const PREPROCESSED = path.join("build", "preprocessed.d");
 
 /** The prerequisites of the one rule in a dependency file, unescaped as GCC's preprocessor writes them. */
 export function dependencyFiles(text) {
@@ -40,33 +41,49 @@ export function assemblerDirective(line) {
   return match ? { include: match[1].toLowerCase() === "include", operand: match[2].trim() } : undefined;
 }
 
-async function realOrResolved(file) {
+async function realIfPresent(file) {
   try {
     return await realpath(file);
   } catch (error) {
-    if (isMissing(error)) return file;
+    if (isMissing(error)) return undefined;
     throw error;
   }
 }
 
-async function readIfPresent(file, required) {
+async function readIfPresent(file) {
   try {
     return await readFile(file, "utf8");
   } catch (error) {
-    if (isMissing(error) && !required) return undefined;
+    if (isMissing(error)) return undefined;
     throw error;
   }
 }
 
 const allowed = (roots, file) => isInside(roots.staging, file) || isInside(roots.gbdk, file);
 
-async function outsideDependency(roots, source, dependencies, compiled, halted) {
-  const text = await readIfPresent(dependencies, compiled);
-  for (const file of text === undefined ? [] : dependencyFiles(text)) {
+// sdcc writes its dependency list when its preprocessor ends, which a compile that stops first, as on a file that is
+// not C, never lets it do; its preprocessor alone (`preprocess`) ends on any file.
+async function dependencyList(roots, stem, preprocess) {
+  const text = await readIfPresent(`${stem}.d`);
+  if (text !== undefined) return { text };
+  const listed = path.join(roots.staging, PREPROCESSED);
+  await rm(listed, { force: true });
+  const stop = await preprocess(PREPROCESSED);
+  if (stop) return { halted: stop };
+  const generated = await readIfPresent(listed);
+  return generated === undefined ? { unlisted: true } : { text: generated, generated: true };
+}
+
+// A list from the preprocessor alone (`generated`) names each file it opened by its absolute path and a header it could
+// not find as the source spells it: a relative one, or one not there, was not read.
+async function outsideDependency(roots, source, { text, generated }, halted) {
+  for (const file of dependencyFiles(text)) {
     const stop = halted();
     if (stop) return { halted: stop };
-    const real = await realOrResolved(path.resolve(roots.staging, file));
-    if (!allowed(roots, real)) return { resourcePath: source, file: real };
+    if (generated && !path.isAbsolute(file)) continue;
+    const resolved = path.resolve(roots.staging, file);
+    const real = (await realIfPresent(resolved)) ?? (generated ? undefined : resolved);
+    if (real !== undefined && !allowed(roots, real)) return { resourcePath: source, file: real };
   }
   return undefined;
 }
@@ -99,7 +116,7 @@ async function outsideDirective(roots, file, { search, include }, place, { seen,
   const stop = halted();
   if (stop) return { halted: stop };
   seen.add(file);
-  const text = await readIfPresent(file, false);
+  const text = await readIfPresent(file);
   for (const [index, line] of (text ?? "").split(/\r?\n/).entries()) {
     const directive = assemblerDirective(line);
     if (!directive) continue;
@@ -120,9 +137,10 @@ async function outsideDirective(roots, file, { search, include }, place, { seen,
 }
 
 /** The first file the compile of `source` read from outside the staged game and GBDK, with where it was named: the
- * preprocessor's dependency list, then every .incbin and .include of the assembly lcc assembled. Between files it
- * stops with `{ halted }` once `halted()` names a reason. */
-export async function readOutsideGame(roots, source, object, compiled, halted) {
+ * preprocessor's dependency list (the compile's, else one from `preprocess(file)`, which runs the preprocessor alone
+ * to write it and gives a reason when stopped), then every .incbin and .include of the assembly lcc assembled. Between
+ * files it stops with `{ halted }` once `halted()` names a reason; `{ unlisted: true }` when neither list was written. */
+export async function readOutsideGame(roots, source, object, { preprocess, halted }) {
   const walk = { seen: new Set(), halted };
   if (source.endsWith(".s")) {
     const file = path.join(roots.staging, source);
@@ -131,8 +149,10 @@ export async function readOutsideGame(roots, source, object, compiled, halted) {
   }
   const stem = path.join(roots.staging, object.replace(/\.o$/, ""));
   const assembly = { search: [path.dirname(stem)], include: [] };
+  const listed = await dependencyList(roots, stem, preprocess);
+  if (listed.text === undefined) return listed;
   return (
-    (await outsideDependency(roots, source, `${stem}.d`, compiled, halted)) ??
+    (await outsideDependency(roots, source, listed, halted)) ??
     (await outsideDirective(roots, `${stem}.asm`, assembly, { resourcePath: source }, walk))
   );
 }

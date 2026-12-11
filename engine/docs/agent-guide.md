@@ -433,11 +433,13 @@ and 50 MB in all) into a folder under `build/`, compiles each `.c` and `.s` unde
 the copy's `src/` with GBDK's `lcc` (`-Isrc`, from the copy), and links them once
 with autobanking, MBC5 (with `saveKiB` of battery RAM) and the color flag of
 `colorMode`. The flags are the engine's alone. Every source is compiled even
-after one fails, so one build reports each file's errors, located in `src/`.
+after one fails, so one build reports each file's errors, located in any file
+the build copied.
 Each compile is checked for what it read: an `#include`, an `INCBIN`, or an
 `.incbin` or `.include` in assembly (which must name its file by a path in
 quotes) that reaches a file outside the copy and GBDK fails the build with
-`C_SOURCE_OUTSIDE_GAME`, naming the source and the file. GBDK's assembler looks
+`C_SOURCE_OUTSIDE_GAME`, naming the source and the file, and with nothing that
+compile printed. GBDK's assembler looks
 for a relative path in a `.s` file from the copy's root first, then from the
 file's own folder, then in GBDK, so `.include "../common.inc"` in
 `src/audio/song.s` reads `src/common.inc` unless the game holds a
@@ -454,10 +456,11 @@ place with at most a warning, and the ROM works only until a bank is switched),
 a switchable bank holding more than 16384 bytes, or variables reaching past
 `0xDFEE` fails the build with `ROM_BANK_OVERFLOW` (its `bank`) or
 `WORK_RAM_OVERFLOW`, saying by how many bytes. A variable given its address
-(`__at`) is not placed by the linker, and the map gives its address but not its
-size: one at `0xDFEE` to `0xDFFF` fails the build with `WORK_RAM_OVERFLOW`
-naming it (its `symbol`) and its address, and one below must end by `0xDFEE`,
-which the build cannot check. A map that cannot be read, or that lists no area
+(`__at`) is not placed by the linker: one at `0xDFEE` to `0xDFFF` fails the build
+with `WORK_RAM_OVERFLOW` naming it (its `symbol`) and its address, and one in C
+that starts in work RAM below `0xDFEE` and reaches `0xDFEE` fails the same way naming its
+range and file (`resourcePath`); its size is read from a second compile of that
+file with sdcc's `--debug`. A map that cannot be read, or that lists no area
 of the fixed bank (every real build's does), fails the build with
 `BUILD_FAILED`. The stack starts at `0xE000`
 (GBDK's `.STACK`) and grows down; GBDK's start-up and its vblank interrupt,

@@ -125,6 +125,13 @@ export async function buildCGame(project, options) {
   try {
     const descriptor = path.basename(project.projectPath);
     const files = await stageCSources(root, staging, descriptor);
+    if (!files.some((file) => file.path === descriptor)) {
+      throw new GameStudioProjectError(
+        "PROJECT_NOT_FOUND",
+        `The selected project does not exist: ${project.projectPath}`,
+        project.projectPath,
+      );
+    }
     const settings = readCGameSettings(await readFile(path.join(staging, descriptor)));
     const sources = files.map((file) => file.path).filter((file) => /^src\/.+\.[cs]$/.test(file));
     if (sources.length === 0) {
@@ -143,7 +150,7 @@ export async function buildCGame(project, options) {
     const checked = linked
       ? await cartridgeProblems(path.join(staging, STAGED_ROM), expectedCartridge(settings))
       : undefined;
-    const overfilled = linked ? await mapDiagnostics(path.join(staging, STAGED_MAP)) : [];
+    const overfilled = linked ? await mapDiagnostics(path.join(staging, STAGED_MAP), compiled.placed) : [];
     const cancelled = stop?.cancelled === true || signal?.aborted === true;
     const timedOut = stop?.timedOut === true || (linked && performance.now() > deadline);
     const ended = [

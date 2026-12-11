@@ -1,11 +1,9 @@
-"""How each chat of a bench run starts: the command, the prompt file it is sent and the folder it starts in."""
+"""How each chat of a bench run starts: the command and the folder it starts in."""
 
 from __future__ import annotations
 
 import subprocess
 from pathlib import Path
-
-from backend.benchmark.told import kind_context
 
 REASONING = "high"
 # The studio profile's working folder when its terminal.cwd names none (backend/setup/studio_profile.py): a studio chat
@@ -15,17 +13,6 @@ WORKSPACE = "workspace"
 
 def command(prompt: Path, profile: str) -> list[str]:
     return ["hermes", "-p", profile, "chat", "--query-file", str(prompt), "--oneshot", "-Q", "--reasoning", REASONING]
-
-
-def query(prompt: Path, kind: str, folder: Path) -> Path:
-    """A game made in C is told so after its prompt, as a benchmark batch's run is; a GB Studio game's prompt goes as
-    written."""
-    told = kind_context(kind)
-    if not told:
-        return prompt
-    sent = folder / prompt.name
-    sent.write_text(prompt.read_text(encoding="utf-8").rstrip() + "\n\n" + told + "\n", encoding="utf-8")
-    return sent
 
 
 def workspace(profile: str, home: Path, checkout: Path | None) -> tuple[Path, str | None]:

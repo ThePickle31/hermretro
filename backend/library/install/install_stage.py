@@ -1,4 +1,5 @@
-"""Short-lived raw payloads from inspected links. Only this gateway's memory can authorize a cache read.
+"""Short-lived raw payloads from inspected links and from updates that asked first. Only this gateway's memory can
+authorize a cache read.
 
 The disk holds uncompressed archives, each bounded by the checkout limits and named independently of its source.
 An ownership marker and directory lock protect publication, copying and eviction across gateways. A copy is checked in the install's
@@ -43,6 +44,8 @@ _MARKER = ".hermretro-review-cache"
 _MARKER_PART = _MARKER + ".part"
 _MAX_PENDING_BYTES = 64 * 1024
 _CLEANUP_RETRY = 60
+# Seconds an update's question and choice wait for a cache another inspection or update is writing or reading.
+WAIT = 10
 
 
 @dataclass(frozen=True)
@@ -52,6 +55,7 @@ class Entry:
     digest: bytes
     expires: float
     owner: int
+    at: float
 
 
 _entries: dict[tuple[Path, Source, str], Entry] = {}
@@ -88,15 +92,16 @@ class _ArchiveOutput:
         self.stream.flush()
 
 
-def remember(source: Source, commit: str, folder: Path, card: dict) -> None:
-    """Keep the raw files that either install mode may see. A failure only leaves the original fetch path."""
+def remember(source: Source, commit: str, folder: Path, card: dict, at: float, *, wait: float = 0) -> None:
+    """Keep the raw files that either install mode may see, with ``at``, when the fetch saw that commit at the tip. A
+    failure, or a cache still busy after ``wait`` seconds, only leaves the original fetch path."""
     root = paths.install_review_dir()
     name = f"{_identity(card['id'])}-{uuid.uuid4().hex}.zip"
     partial = name + ".part"
     try:
         if os.path.realpath(root) in (os.path.realpath(paths.games_dir()), os.path.realpath(paths.library_dir())):
             return
-        with changes_open(), _locked(root, create=True) as (directory, pending):
+        with changes_open(), _locked(root, create=True, wait=wait) as (directory, pending):
             if not _prune(root, directory, pending=pending, reserve=min(MAX_BYTES, MAX_ARCHIVE_BYTES)):
                 return
             fd = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory)
@@ -110,7 +115,7 @@ def remember(source: Source, commit: str, folder: Path, card: dict) -> None:
                 key = (root, source, commit)
                 with _inventory:
                     before = _entries.pop(key, None)
-                    _entries[key] = Entry(name, stamp, output.digest.digest(), time.monotonic() + TTL, os.getpid())
+                    _entries[key] = Entry(name, stamp, output.digest.digest(), time.monotonic() + TTL, os.getpid(), at)
                 if before is not None:
                     _unlink(directory, before.name)
                 _schedule(root, info.st_mtime + TTL)
@@ -121,14 +126,15 @@ def remember(source: Source, commit: str, folder: Path, card: dict) -> None:
         pass
 
 
-def restore(source: Source, commit: str, workspace: Path) -> Path | None:
-    """Copy a claimed archive, verify that copy, and unpack the raw files into the install's staging folder."""
+def restore(source: Source, commit: str, workspace: Path, *, wait: float = 0) -> tuple[Path, float] | None:
+    """Copy a claimed archive, verify that copy, and unpack the raw files into the install's staging folder: that
+    folder and the ``at`` it was kept with. None for a miss, and for a cache still busy after ``wait`` seconds."""
     root = paths.install_review_dir()
     key = (root, source, commit)
     target = workspace / "review"
     try:
         with ExitStack() as files:
-            with _locked(root) as (directory, pending):
+            with _locked(root, wait=wait) as (directory, pending):
                 _prune(root, directory, pending=pending)
                 with _inventory:
                     entry = _entries.get(key)
@@ -146,7 +152,7 @@ def restore(source: Source, commit: str, workspace: Path) -> Path | None:
     except (OSError, ValueError, zipfile.BadZipFile):
         shutil.rmtree(target, ignore_errors=True)
         return None
-    return target
+    return target, entry.at
 
 
 @contextmanager
@@ -161,7 +167,7 @@ def forget_after_move(identity: str | None):
     with ExitStack() as lock:
         cache = None
         try:
-            cache = lock.enter_context(_locked(root, wait=True))
+            cache = lock.enter_context(_locked(root, wait=None))
         except (FileNotFoundError, NotADirectoryError, _UnownedCache):
             pass
         except OSError as error:
@@ -227,7 +233,7 @@ def clear_cache() -> tuple[int, list[Path]]:
     root = paths.install_review_dir()
     removed, left = 0, []
     try:
-        with _locked(root, wait=True) as (directory, pending):
+        with _locked(root, wait=None) as (directory, pending):
             for name, info in _archive_entries(directory):
                 try:
                     if _unlink(directory, name, strict=True) and _private_file(info):
@@ -287,7 +293,7 @@ def _reap() -> None:
                 continue
             del _deadlines[root]
         try:
-            with _locked(root, wait=True) as (directory, pending):
+            with _locked(root, wait=None) as (directory, pending):
                 _prune(root, directory, pending=pending)
         except (FileNotFoundError, NotADirectoryError, _UnownedCache):
             pass
@@ -301,8 +307,9 @@ def _identity(identity: str) -> str:
 
 
 @contextmanager
-def _locked(root: Path, *, create: bool = False, wait: bool = False):
-    """Open the cache without following links and pin that directory for this operation."""
+def _locked(root: Path, *, create: bool = False, wait: float | None = 0):
+    """Open the cache without following links and pin that directory for this operation. ``wait``: seconds to wait for
+    another operation (None: as long as it takes); ``BlockingIOError`` after."""
     if create:
         root.parent.mkdir(parents=True, exist_ok=True)
     home = os.open(root.parent, _DIRECTORY)
@@ -319,7 +326,7 @@ def _locked(root: Path, *, create: bool = False, wait: bool = False):
             info = os.fstat(directory)
             if info.st_uid != os.getuid() or info.st_mode & 0o077:
                 raise _UnownedCache("review cache is not private")
-            fcntl.flock(directory, fcntl.LOCK_EX | (0 if wait or made else fcntl.LOCK_NB))
+            _lock(directory, None if made else wait)
             pending = set()
             try:
                 marker = os.stat(_MARKER, dir_fd=directory, follow_symlinks=False)
@@ -339,6 +346,18 @@ def _locked(root: Path, *, create: bool = False, wait: bool = False):
             os.close(directory)
     finally:
         os.close(home)
+
+
+def _lock(directory: int, wait: float | None) -> None:
+    deadline = None if wait is None else time.monotonic() + wait
+    while True:
+        try:
+            fcntl.flock(directory, fcntl.LOCK_EX | (0 if deadline is None else fcntl.LOCK_NB))
+            return
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.1)
 
 
 def _read_pending(directory: int) -> set[str]:

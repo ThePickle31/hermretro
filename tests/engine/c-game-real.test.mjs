@@ -209,15 +209,17 @@ test("data and comments that mention .include and .incbin, in assembly and in C'
   assert.ok((await readFile(result.outputPath)).includes("Use .include for data"));
 });
 
-test("a source that includes a file from scratch/ fails to build, where it includes it", { skip: NO_GBDK }, async (t) => {
+test("a source that includes a file from scratch/ fails to build, where it includes it, even with a build/scratch/ of that name", { skip: NO_GBDK }, async (t) => {
   const folder = await temporaryFolder(t);
-  await mkdir(path.join(folder, "scratch"), { recursive: true });
-  await writeFile(path.join(folder, "scratch", "helper.h"), "#define HELPER 1\n");
-  const result = await built(folder, { "src/main.c": '#include "../scratch/helper.h"\nvoid main(void) {}\n' });
+  const result = await built(folder, {
+    "scratch/helper.h": "#define HELPER 1\n",
+    "build/scratch/helper.h": "#define HELPER 1\n",
+    "src/main.c": '#include "../scratch/helper.h"\nvoid main(void) {}\n',
+  });
   assert.equal(result.success, false);
   assert.deepEqual(
-    result.diagnostics.map(({ resourcePath, line }) => ({ resourcePath, line }))[0],
-    { resourcePath: "src/main.c", line: 1 },
+    result.diagnostics.map(({ code, resourcePath, line }) => ({ code, resourcePath, line }))[0],
+    { code: "COMPILER_ERROR", resourcePath: "src/main.c", line: 1 },
   );
   assert.match(`${result.stdout}\n${result.stderr}`, /scratch\/helper\.h: No such file/);
 });
@@ -231,6 +233,58 @@ test("a syntax error is reported with its file and line", { skip: NO_GBDK }, asy
     result.diagnostics.map(({ code, resourcePath, line }) => ({ code, resourcePath, line })),
     [{ code: "COMPILER_ERROR", resourcePath: "src/levels/bad.c", line: 3 }],
   );
+});
+
+test("an error in any file the game includes from src/ is reported with its file and line", { skip: NO_GBDK }, async (t) => {
+  const result = await built(await temporaryFolder(t), {
+    "src/main.c": '#include "levels/data.txt"\nvoid main(void) {}\n',
+    "src/levels/data.txt": "int x = ;\n",
+  });
+  assert.equal(result.success, false);
+  assert.deepEqual(
+    result.diagnostics.map(({ code, resourcePath, line }) => ({ code, resourcePath, line })),
+    [{ code: "COMPILER_ERROR", resourcePath: "src/levels/data.txt", line: 1 }],
+  );
+});
+
+test("an error a #line directive places in a file outside the game is reported, not taken for a read of it", { skip: NO_GBDK }, async (t) => {
+  const result = await built(await temporaryFolder(t), {
+    "src/levels/made.c": '#line 7 "/made/level.c"\nint x = ;\n#include <gb/gb.h>\n#include <gb/cgb.h>\n#include <stdio.h>\n',
+  });
+  assert.equal(result.success, false);
+  assert.deepEqual(
+    result.diagnostics.map(({ code, message }) => ({ code, message })),
+    [{ code: "COMPILER_ERROR", message: "/made/level.c:7: syntax error: token -> ';' ; column 9" }],
+  );
+});
+
+test("a file outside the game included after an #error is refused", { skip: NO_GBDK }, async (t) => {
+  const outside = path.join(await temporaryFolder(t), "notes.txt");
+  await writeFile(outside, "secretwords\n");
+  const result = await built(await temporaryFolder(t), {
+    "src/main.c": `#error stop here\n#include "${outside}"\nvoid main(void) {}\n`,
+  });
+  assert.deepEqual(
+    result.diagnostics.map(({ code, resourcePath, file }) => ({ code, resourcePath, file })),
+    [{ code: "C_SOURCE_OUTSIDE_GAME", resourcePath: "src/main.c", file: outside }],
+  );
+});
+
+test("a file outside the game included before GBDK's headers is refused, and nothing the build returns quotes it", { skip: NO_GBDK }, async (t) => {
+  const outside = path.join(await temporaryFolder(t), "notes.txt");
+  await writeFile(outside, "secretwords\n");
+  const folder = await temporaryFolder(t);
+  await cp(TEMPLATE, folder, { recursive: true });
+  const main = path.join(folder, "src/main.c");
+  await writeFile(main, `#include "${outside}"\n${await readFile(main, "utf8")}`);
+  const result = (await buildCGame(await discoverProject(folder), { toolchainRoot: TOOLCHAIN })).result;
+  assert.equal(result.success, false);
+  assert.deepEqual(
+    result.diagnostics.map(({ code, resourcePath, file }) => ({ code, resourcePath, file })),
+    [{ code: "C_SOURCE_OUTSIDE_GAME", resourcePath: "src/main.c", file: outside }],
+  );
+  assert.doesNotMatch(JSON.stringify(result), /secretwords/);
+  assert.doesNotMatch(await readFile(result.logPath, "utf8"), /secretwords/);
 });
 
 test("a game in a long folder with a space in its path builds", { skip: NO_GBDK }, async (t) => {

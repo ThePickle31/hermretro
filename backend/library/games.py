@@ -60,8 +60,13 @@ VERSION = 1
 SELECTORS = frozenset({"project_select", "project_create", "project_create_blank"})
 MAX_PRESENTATIONS = 100
 MAX_PENDING = 50
+MAX_CHAT_KINDS = 50
 MAX_NOTE_CHARS = 300
 FIRST_CARDS_PER_SECTION = 4
+
+
+def _encoded(data: dict) -> bytes:
+    return json.dumps(data, indent=1, sort_keys=True).encode()
 
 
 def _atomic_write(path: Path, data: bytes, *, replace: bool = True) -> None:
@@ -135,7 +140,13 @@ class Registry:
         return {"version": VERSION, "presentations": [], "pending": {}, **data}
 
     def _save(self, data: dict) -> None:
-        _atomic_write(self.path, json.dumps(data, indent=1, sort_keys=True).encode())
+        _atomic_write(self.path, _encoded(data))
+
+    def _size(self) -> int:
+        try:
+            return self.path.stat().st_size
+        except FileNotFoundError:
+            return 0
 
     def _holding(self, real: Path) -> Registry | None:
         """The registry that holds the game at ``real``: this one; for a benchmark run's game the run's own records
@@ -258,37 +269,31 @@ class Registry:
         return old_id, new_id
 
     def forget_chats(self, kept: set[str] | None = None) -> None:
-        """Games let go of conversations that are gone (the factory reset deleted the studio's chats): a Build
-        session, a chat link and a New Game conversation not yet claimed, unless named in ``kept`` (the session ids
-        still there; None: none are). A first plan still owed stays owed."""
-        if not self.path.exists():
-            return
-        kept = kept or set()
+        bindings.forget_chats(self, kept)
+
+    def _without_games(self) -> bytes | None:
+        """The file once its games go: the kinds kept for studio chats, which outlive the games
+        (``bindings.CHAT_KINDS``), or none."""
+        try:
+            kept = self.load().get(bindings.CHAT_KINDS)
+        except RegistryError:
+            kept = None
+        return _encoded({"version": VERSION, "games": {}, bindings.CHAT_KINDS: kept}) if kept else None
+
+    def games_bytes(self) -> int:
+        """What ``forget_games`` would free."""
+        return self._size() - len(self._without_games() or b"")
+
+    def forget_games(self) -> int:
+        """Every game and its records go (the factory reset deleted Games), and the file with them unless it keeps a
+        kind for a studio chat. Returns the bytes that freed."""
         with self._locked():
-            data = self.load()
-            for entry in data["games"].values():
-                if not isinstance(entry, dict):
-                    continue
-                session, chat = entry.get("session"), entry.get("chat")
-                if isinstance(session, dict) and not (
-                    {session.get("storedId"), *bindings.session_aliases(session)} & kept
-                ):
-                    if session.get("plan") is True:
-                        entry.setdefault("initialPlan", True)
-                    del entry["session"]
-                if isinstance(chat, dict) and not ({chat.get("sessionId"), chat.get("conversationId")} & kept):
-                    del entry["chat"]
-                former = [
-                    item
-                    for item in bindings.former_sessions(entry)
-                    if {item.get("storedId"), *bindings.session_aliases(item)} & kept
-                ]
-                if former:
-                    entry["formerSessions"] = former
-                else:
-                    entry.pop("formerSessions", None)
-            data["pending"] = {stored: value for stored, value in (data.get("pending") or {}).items() if stored in kept}
-            self._save(data)
+            before, left = self._size(), self._without_games()
+            if left:
+                _atomic_write(self.path, left)
+            else:
+                self.path.unlink(missing_ok=True)
+            return before - len(left or b"")
 
     def remove(self, identifier: str) -> dict | None:
         """Its presentations, thumbnail and battery save go too. Returns the entry it had, or None when there was none. Safe to
@@ -403,6 +408,12 @@ class Registry:
 
     def build_start(self, stored: str, profile: str | None, name=None, plan=False, kind=lambda: "gbstudio") -> dict:
         return bindings.build_start(self, stored, profile, name, plan, kind, max_pending=MAX_PENDING)
+
+    def chat_kind(self, profile: str | None, stored: str, kind) -> str | None:
+        return bindings.chat_kind(self, profile, stored, kind, max_kept=MAX_CHAT_KINDS)
+
+    def kept_kind(self, profile: str | None, ids) -> str | None:
+        return bindings.kept_kind(self, profile, ids)
 
     def build_cancel(self, stored: str, profile: str | None) -> bool:
         return bindings.build_cancel(self, stored, profile)
