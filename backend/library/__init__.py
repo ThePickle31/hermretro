@@ -12,6 +12,7 @@ from .install.install_stage import cache_bytes as install_review_bytes
 from .install.install_stage import clear_cache as clear_install_reviews
 from .install.install_stage import start_cleanup as start_install_review_cleanup
 from .install.install_updates import FILES as UPDATE_FILES
+from .bindings import NEW_PROJECT, new_game_kind
 from .games import (
     PNG_MAGIC,
     SELECTORS,
@@ -55,6 +56,7 @@ __all__ = [
     "COVER_FILE",
     "MAX_COVER_BYTES",
     "MAX_ROM_BYTES",
+    "NEW_PROJECT",
     "BUILD_SOURCES",
     "cover_image",
     "GAME_ROMS",
@@ -91,6 +93,7 @@ __all__ = [
     "install_record",
     "keep_project",
     "kept_from",
+    "new_game_kind",
     "install_review_bytes",
     "is_installed",
     "is_project_file",

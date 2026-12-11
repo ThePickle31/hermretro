@@ -63,17 +63,19 @@ def step(check_id: str, title: str):
 
 
 class PluginContext:
-    """Hermes's plugin ctx as the studio profile gives it: the plugin's settings as a new profile has them, and what
-    ``register`` hands Hermes."""
+    """Hermes's plugin ctx as the studio profile gives it: the plugin's settings as a new profile has them unless a
+    step sets one in ``settings``, and what ``register`` hands Hermes."""
 
     profile_name = STUDIO_PROFILE
 
     def __init__(self):
         self.tools: dict[str, dict] = {}
         self.hooks: dict[str, object] = {}
+        self.rpcs: dict[str, object] = {}
+        self.settings: dict[str, object] = {}
 
-    def get_config(self, _key, default=None):
-        return default
+    def get_config(self, key, default=None):
+        return self.settings.get(key, default)
 
     def register_tool(self, name, toolset, schema, handler, emoji=None):
         self.tools[name] = {"schema": schema, "handler": handler}
@@ -82,7 +84,7 @@ class PluginContext:
         self.hooks[name] = handler
 
     def register_rpc(self, name, handler):
-        pass
+        self.rpcs[name] = handler
 
     def register_skill(self, name, path):
         pass
@@ -97,7 +99,6 @@ class Studio:
     post hook was told it (``ok``, ``error`` or ``blocked``)."""
 
     def __init__(self, plugin, chat: dict):
-        self.plugin = plugin
         self.ctx = PluginContext()
         plugin.register(self.ctx)
         self.chat = chat

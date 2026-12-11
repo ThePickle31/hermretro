@@ -12,6 +12,25 @@ from .engine import EngineError, EngineProcess
 from .lane import WRITE_PATH_KEYS, Denied, Lane, _same_folder, canonical_descriptor, confirmed_selection
 
 
+# A New Game conversation creates a game of the kind its pending record names, and is refused the other kind.
+OTHER_KIND = {
+    "gbstudio": (
+        "CUSTOM_GAMES_OFF",
+        "Custom games is off for this game, so it is made in GB Studio: create its project with "
+        'chromatic_project_create_blank or chromatic_project_create, template "starter". Nothing was changed.',
+    ),
+    "gbdk": (
+        "MADE_IN_C",
+        'This game is made in C: create its project with chromatic_project_create, template "c". When C hits a wall, '
+        "fix the C rather than start a GB Studio project. Nothing was changed.",
+    ),
+}
+
+
+def _created_kind(tool: str, arguments: dict) -> str:
+    return "gbdk" if tool == "project_create" and arguments.get("template") == "c" else "gbstudio"
+
+
 class SelectionMixin:
     def _selection_target(self, lane: Lane, tool: str, arguments: dict) -> str | None:
         """The project root a selector would work on: the selected project, or the new folder, resolved as the engine
@@ -93,6 +112,9 @@ class SelectionMixin:
                 "open that game on the Build page. Nothing was changed.",
             )
         if tool != "project_select":
+            made_in = library.new_game_kind(bound) if kind == "pending" else None
+            if made_in and made_in != _created_kind(tool, arguments):
+                raise Denied(*OTHER_KIND[made_in])
             holder = self._project_holding(target) if target else None
             if holder is not None:
                 where = os.path.realpath(paths.games_dir())
@@ -115,9 +137,8 @@ class SelectionMixin:
             raise Denied(
                 "NEW_GAME_ONLY",
                 "This conversation is for a new game, so it opens no existing project. Create the new game's "
-                'project with chromatic_project_create, template "c" (chromatic_project_create_blank only when the '
-                "user asked for GB Studio). To work on an existing game, tell the user to open it on the hermretro "
-                "Build page. Nothing was changed.",
+                f"project with {library.NEW_PROJECT[library.new_game_kind(bound)]}. To work on an existing "
+                "game, tell the user to open it on the hermretro Build page. Nothing was changed.",
             )
         # The game itself, or the game whose folder holds it (a project inside a game's folder is that game's files).
         entry = self.games.owning_game(target) if target else None

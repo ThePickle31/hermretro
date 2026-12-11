@@ -53,9 +53,8 @@ say so once if the user asked for generated art, and draw the art yourself:
    check again until it reports no violations (colours, tile budget, size). Its `tileBudget` is the importer's own
    count; never count tiles or colours with a script of your own, which counts differently (raw colours, no
    flipped copies) and sets the wrong target. A delegated subagent can call it too.
-3. In a game written in C, put it in its place under `assets/` and make it into C with `chromatic_graphics_to_c`
-   ([art in C](../c-game-development/references/art.md)). In a GB Studio game, import it once with
-   `chromatic_asset_import` (`sourcePath` the checked PNG, `assetPath` its place under `assets/`). An import writes the asset even when its analysis reports violations, and a second import to the
+3. Import it once with `chromatic_asset_import` (`sourcePath` the checked PNG, `assetPath` its place under
+   `assets/`). An import writes the asset even when its analysis reports violations, and a second import to the
    same `assetPath` is refused with `ASSET_ALREADY_EXISTS` unless it is a redraw of the same size passed with
    `replace: true` (a sprite's inside the tiles its frames already use), so import only a PNG that has passed.
 4. Look at it with `chromatic_sprite_preview` or `chromatic_graphics_preview_scene`, then in the game.
@@ -63,7 +62,7 @@ say so once if the user asked for generated art, and draw the art yourself:
 ## Work in the right context
 
 Source-art exploration can stay in the workspace. Before changing a game,
-select the intended game (its `gbdk.json`, or a GB Studio game's `.gbsproj`) and inspect the actual asset, style, and
+select the intended `.gbsproj` and inspect the actual asset, style, and
 compatibility mode. Follow the [project operating guide](../game-development/references/project-selection.md)
 for selection and revision safeguards; keep original and editable artwork.
 A script or data file kept in the game refers to other files by paths relative
@@ -86,7 +85,7 @@ for actual scene behavior. Distinguish source previews from verified gameplay.
 
 - To show art in the running game, build with `chromatic_rom_build`, playtest it, make sure the game card
   is complete (`chromatic_game_info`), then call `chromatic_present_game` with a `note` on what to look at.
-- In a GB Studio game, `chromatic_asset_import` imports several PNGs at once (`assets`) and larger sprites with the `metasprite`
+- `chromatic_asset_import` imports several PNGs at once (`assets`) and larger sprites with the `metasprite`
   profile. Sprites show palette entries 0, 1 and 3 only: give sprite palettes three colors
   ([palette mapping and import profiles](references/hardware-and-imports.md#sprite-palette-mapping)).
 - Previews are enlarged by default; `colorCorrection: "chromatic"` on previews and on color-hardware
