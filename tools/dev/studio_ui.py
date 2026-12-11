@@ -66,7 +66,7 @@ def intermixed(parser: argparse.ArgumentParser, words: list[str], namespace=None
     intermixed parse reads options again after ``--``, so a word there that looks like one is marked until parsed."""
     cut = words.index("--") if "--" in words else len(words)
     literal = (LITERAL + word if word.startswith("-") else word for word in words[cut + 1 :])
-    args = parser.parse_intermixed_args([*words[:cut], *literal], namespace)
+    args = parser.parse_intermixed_args([*words[: cut + 1], *literal], namespace)
     args.args = [word.removeprefix(LITERAL) for word in args.args]
     return args
 

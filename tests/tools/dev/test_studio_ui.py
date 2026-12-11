@@ -188,6 +188,17 @@ class UiTest(unittest.TestCase):
             ],
         )
 
+    def test_an_option_missing_its_value_before_a_double_dash_is_refused(self):
+        with (
+            mock.patch.object(cli.shutil, "which", return_value="/bin/node"),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            with self.assertRaises(SystemExit):
+                cli.main(["ui", "type", "hello", "--into", "--", ".box"])
+        with self.assertRaises(studio.StudioError):
+            studio_ui.run(parsed("run", "type hello --into -- .box"))
+        self.assertEqual(self.calls, [])
+
     def test_a_single_verb_still_makes_one_call(self):
         self.answers = {"url": {"url": "http://127.0.0.1:1/#/hermretro"}}
         studio_ui.run(parsed("url"))
