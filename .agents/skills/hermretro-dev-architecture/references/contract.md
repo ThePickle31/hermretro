@@ -450,8 +450,10 @@ is kept for 10 minutes; a failure is not kept. Never raises.
 
 The pictures the page asks for instead of carrying them in its bundle, read from `art/` in the plugin folder: the
 cartridge (`--cs-cart`) and every provider logo in `art/providers/`, keyed by file name as the brand table
-(`page/shared/art/providers/index.js`) names them. The page asks with `callBackend` once per session
-(`page/app/art.js`). Never raises.
+(`page/shared/art/providers/index.js`) names them. Only regular files are read, never through a link. The page asks
+once per session, once the studio answers `status`, with `callStudio` (the backend already chosen: it never changes
+the route or looks for another profile); a failure, or an older backend without it, is kept for the session as no
+pictures, under a key outside `[ID]` so a refresh or an update does not ask again (`page/app/art.js`). Never raises.
 
 ```
 { ok: true, cart: "data:image/png;base64,…", logos: { "openai.png": "data:image/png;base64,…", "xai.svg": "data:image/svg+xml;base64,…" } }

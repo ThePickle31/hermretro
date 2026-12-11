@@ -21,9 +21,12 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, settle
   check('the shipped page carries the provider artwork notice', () => {
     assert.match(readFileSync(new URL('../../desktop/plugin.js', import.meta.url), 'utf8').slice(0, 800), /not covered by the MIT licence/)
   })
-  check('the shipped page carries no logo', () => {
+  check('the shipped page carries no logo and no cartridge, in the rows the bundler writes', () => {
     const bundle = readFileSync(new URL('../../desktop/plugin.js', import.meta.url), 'utf8')
-    assert.ok(!bundle.includes(artFile('providers/openai.png').toString('base64').slice(0, 200)))
+    const logos = Object.values(LOGOS).flatMap(logo => [logo.light, logo.dark]).map(name => `providers/${name}`)
+    for (const name of ['cart-hermretro.png', ...logos].filter(name => name.endsWith('.png'))) {
+      assert.ok(!bundle.includes(JSON.stringify(artFile(name).toString('base64').slice(0, 96))), name)
+    }
     assert.ok(!bundle.includes('data:image/svg+xml'))
   })
   check('provider aliases and unknown providers', () => {

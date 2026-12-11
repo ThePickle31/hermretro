@@ -1,17 +1,19 @@
-import { host, useQuery, useValue } from '#sdk'
+import { useQuery } from '#sdk'
 import { providerBrand } from '#shared/art/providers/index.js'
-import { callBackend } from './backend.js'
+import { callStudio } from './backend.js'
 import { ID } from './ids.js'
 import { RPC_PAGE_ART } from './rpc.js'
 
-export function usePageArt() {
-  const open = useValue(host.state.gateway) === 'open'
+const PAGE_ART_QUERY = [`${ID}-session`, 'page-art']
+
+export function usePageArt(ask = false) {
   const { data } = useQuery({
-    queryKey: [ID, 'page-art'],
-    queryFn: async () => (await callBackend(RPC_PAGE_ART, {}, 30_000)).data,
-    enabled: open,
+    queryKey: PAGE_ART_QUERY,
+    queryFn: () => callStudio(RPC_PAGE_ART, {}, 30_000).catch(() => null),
+    enabled: ask,
     staleTime: Infinity,
     gcTime: Infinity,
+    refetchOnMount: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     retry: false
