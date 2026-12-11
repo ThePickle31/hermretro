@@ -319,8 +319,9 @@ def next_step(answer: dict) -> str:
     if answer["unrecorded"]:
         steps.append(
             "Not replayed, their recordings are no longer in the game (their results stand): "
-            f"{', '.join(answer['unrecorded'])}. Play each again with recording:{{}} and bind the new recording with "
-            'chromatic_playtest {"action":"bind"}.'
+            f"{', '.join(answer['unrecorded'])}. Play each again with recording:{{}}, bind the new recording with "
+            'chromatic_playtest {"action":"bind"}, then run chromatic_playtest {} again and give that run\'s results '
+            "in chromatic_build_report."
         )
     waiting = answer["stale"] + answer["unbound"]
     if waiting:
@@ -328,7 +329,7 @@ def next_step(answer: dict) -> str:
             f"Not bound: {', '.join(waiting)}. Play each from a fresh boot with recording:{{}} and bind it with "
             'chromatic_playtest {"action":"bind"} once it passes.'
         )
-    if not answer["checks"]:
+    if not answer["checks"] or answer["unrecorded"]:
         return " ".join(steps)
     report = "Give these results in chromatic_build_report's checks (a bound check's result there must agree with them)"
     if answer.get("finishRun"):

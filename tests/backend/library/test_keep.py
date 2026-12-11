@@ -205,4 +205,4 @@ class KeepWithoutRecordings(unittest.TestCase):
             ran = json.loads(playtest_tools.playtest_handler({}, session_id="s1", conversation_id="c1"))
         self.assertEqual(pipeline.state(root, last)["checks"]["passed"], ["T1"])
         self.assertEqual((ran["checks"], ran["unrecorded"], engine.calls), ([], ["T1"], []))
-        self.assertIn("T1. Play each again with recording:{} and bind the new recording", ran["nextStep"])
+        self.assertIn("T1. Play each again with recording:{}, bind the new recording", ran["nextStep"])

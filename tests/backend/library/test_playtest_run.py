@@ -160,6 +160,8 @@ class Runs(PlaytestCase):
         self.assertEqual([arguments["recordingPath"] for _tool, arguments in engine.calls], [str(present)])
         self.assertEqual(([entry["id"] for entry in result["checks"]], result["unrecorded"]), (["T1"], ["T2"]))
         self.assertIn("no longer in the game (their results stand): T2. Play each again", result["nextStep"])
+        self.assertIn("then run chromatic_playtest {} again and give that run's results", result["nextStep"])
+        self.assertNotIn("Give these results", result["nextStep"])
         self.assertEqual(self.kept(), {"T1": "failed", "T2": "passed"})
         shutil.rmtree(present)
         engine = FakeEngine()
