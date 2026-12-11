@@ -17,7 +17,7 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from .. import library
 from ..system import paths
@@ -382,11 +382,18 @@ class _Handler(GuestRoutes):
                 body.extend(reader.read())
         return bytes(body)
 
-    def _keep_save(self, identifier: str, body: bytes):
+    def _keep_save(self, identifier: str, length: int):
+        asked = pauses()
+        revision = parse_qs(urlsplit(self.path).query).get("revision", [""])[0]
+        body = self._body(length)
         if not body:
             raise UploadError(400, "Expected the cartridge's RAM.")
-        library.Registry(paths.library_dir()).keep_battery_save(identifier, body)
-        return self._json(200, {"ok": True})
+        registry = library.Registry(paths.library_dir())
+        try:
+            kept = library.keep_battery_save(registry, identifier, body, revision, asked)
+        except library.SaveChanged as error:
+            return self._json(409, {"error": str(error)})
+        return self._json(200, {"ok": True, "revision": kept})
 
     def do_POST(self):
         self._body_unread = True
@@ -404,7 +411,7 @@ class _Handler(GuestRoutes):
             if rel == "codex-captures":
                 return self._capture_post(player, identifier, self._post_length(MAX_FORM))
             if rel == "codex-save" and library.valid_id(identifier):
-                return self._keep_save(identifier, self._body(self._post_length(library.MAX_SAVE_BYTES)))
+                return self._keep_save(identifier, self._post_length(library.MAX_SAVE_BYTES))
             if rel == "codex-device":
                 body = self._body(self._post_length(MAX_JSON_BYTES))
                 try:
@@ -460,8 +467,7 @@ class _Handler(GuestRoutes):
                 identifier,
                 _Generation(destination, (self.pin, self.direct_pin), build["romSha256"], build["sourceRevision"]),
             )
-        kept = library.Registry(paths.library_dir()).battery_save(identifier) or b""
-        save = kept if library.valid_id(identifier) else None
+        save = library.battery_save(library.Registry(paths.library_dir()), identifier)
         document = frame_document(build, generation, player.annotation_path(), save)
         return self._send(200, document, "text/html; charset=utf-8")
 

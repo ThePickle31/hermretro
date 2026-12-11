@@ -13,6 +13,19 @@ const ARROW_GROUP = '[role=tab], [role=radio], [role=menuitem], [role=menuitemra
 
 const IDLE = Object.freeze({ ready: false, paused: false, muted: false, annotating: false, recording: false })
 const REPLY_MS = 2500
+// Each open player whose frame keeps a battery save: its flush, null while it keeps none.
+const keepers = new Set()
+
+/** Close, replace or reload a player with `action` once every open player's battery save has its answer. */
+export function afterSaves(action) {
+  const flushing = [...keepers].map(flush => flush()).filter(Boolean)
+
+  if (flushing.length) {
+    void Promise.all(flushing).then(() => action())
+  } else {
+    action()
+  }
+}
 
 /** The app's colours where the frame sits: the background behind it (so the player's page looks part of the
  *  app, whatever finish the handheld is in), the text colour and the accent. */
@@ -52,6 +65,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
   const sequence = useRef(0)
   const latest = useRef({})
   const armed = useRef(!scopeRef)
+  const keeps = useRef(false)
   // Keys sent down to the game, by key: their keyup always follows, so no key stays held in the game.
   const held = useRef(new Map())
 
@@ -93,6 +107,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
     setState(IDLE)
     setMarks([])
     held.current.clear()
+    keeps.current = false
 
     for (const resolve of replies.current.values()) {
       resolve()
@@ -153,8 +168,9 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
     }
 
     const handlers = {
-      [FROM_FRAME.LISTENING]: () => {
+      [FROM_FRAME.LISTENING]: data => {
         resetFrame()
+        keeps.current = data.saves === true
         syncVisibility()
         paint(false)
       },
@@ -166,6 +182,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
       },
       [FROM_FRAME.MARKS]: data => setMarks(cleanMarks(data.marks)),
       [FROM_FRAME.TAKEN]: data => answer(data.id, { image: cleanImage(data.image), marks: cleanMarks(data.marks) }),
+      [FROM_FRAME.FLUSHED]: data => answer(data.id, true),
       [FROM_FRAME.NOTE]: data => void latest.current.onAnnotate?.(cleanNote(data)),
       [FROM_FRAME.LOG]: data => data.level === 'error' && console.warn('[Chromatic player]', String(data.text ?? '').slice(0, 500))
     }
@@ -242,6 +259,14 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
 
   // Leaving the page pauses the game and its sound; coming back resumes it (the frame stays loaded).
   useEffect(syncVisibility, [visible, frameKey])
+
+  useEffect(() => {
+    const flush = () => (keeps.current ? ask(CMD.FLUSH, false) : null)
+
+    keepers.add(flush)
+
+    return () => keepers.delete(flush)
+  }, [])
 
   const press = useCallback(action => send(CMD.PRESS, { action }), [])
   const snap = useCallback(() => ask(CMD.SNAP, ''), [])

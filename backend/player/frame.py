@@ -65,7 +65,8 @@ def engine_bootstrap(runtime_sha256: str, annotation_path: str) -> str:
 
     A deferred factory's script load fires after it runs and before the next deferred script runs.
     The vendor calls Binjgb while declaring its lexical bindings. At the end of that script's turn, hand
-    the bindings to the visibility shim before the ROM loader can read Emulator.start.
+    the bindings to the visibility shim before the ROM loader can read Emulator.start, and the player's ``vm`` to the
+    save keeper, which flushes its cartridge RAM.
     """
     runtime_name = f"binjgb-{runtime_sha256}.wasm"
     return (
@@ -80,7 +81,7 @@ def engine_bootstrap(runtime_sha256: str, annotation_path: str) -> str:
         "Binjgb=options=>{if(!playbackBound)queueMicrotask(()=>{"
         'if(!playbackBound && typeof Emulator!=="undefined" && typeof emulator!=="undefined"){playbackBound=true;'
         'dispatchEvent(new CustomEvent("hermretro-player-runtime",{detail:{Emulator,currentPlayer:()=>emulator,'
-        "context:Audio.ctx}}));}});return Promise.all([bytes,import("
+        'vm:typeof vm!=="undefined"?vm:null,context:Audio.ctx}}));}});return Promise.all([bytes,import('
         + json.dumps(f"./{annotation_path}/input-owner.js")
         + ")]).then(([wasmBinary,input])=>factory({...options,wasmBinary}).then(module=>{module.codexRuntimeSha256=expected;"
         "input.installInputOwner(module);return module;}));};return true;}"
@@ -270,12 +271,12 @@ def _titled_document(html: str, title: str) -> str:
 
 
 def frame_document(
-    build: dict, capture_generation: str | None, annotation_path: str, save: bytes | None = None
+    build: dict, capture_generation: str | None, annotation_path: str, save: tuple[bytes, str] | None = None
 ) -> bytes:
     """``capture_generation`` is None for a guest: its context names no capture saver (the player's screenshots are
     then browser downloads) and its shim offers nothing that asks Hermes (``data-guest``). ``save``, for a library
-    game, is its battery save (empty without one): the shim starts the player on it and keeps what the player
-    writes (``data-save``)."""
+    game, is its battery save (empty without one) and its revision: the shim starts the player on it and keeps what
+    the player writes (``data-save``, ``data-save-revision``)."""
     html = (build["web"] / "index.html").read_text(encoding="utf-8")
     if build.get("direct") is not None:
         html = _direct_document(html, build["direct"])
@@ -291,7 +292,7 @@ def frame_document(
         raise PlayerError("This web build does not use the official GB Studio browser player.")
     html = html[: player.start()] + engine_bootstrap(build["runtimeSha256"], annotation_path) + html[player.start() :]
     guest = capture_generation is None
-    kept = "" if save is None else f' data-save="{base64.b64encode(save).decode()}"'
+    kept = "" if save is None else f' data-save="{base64.b64encode(save[0]).decode()}" data-save-revision="{save[1]}"'
     shim = ("<script data-guest>" if guest else f"<script{kept}>") + frame_shim() + "</script>\n"
     head = re.search(r"<head\b[^>]*>", html, re.IGNORECASE)
     html = html[: head.end()] + "\n" + shim + html[head.end() :] if head else shim + html

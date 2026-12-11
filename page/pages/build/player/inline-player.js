@@ -1,7 +1,7 @@
 import { jsx, jsxs, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useValue } from '#sdk'
 import { PlayerRouteConfirmed, studioPlayerRequest } from '#app/backend.js'
 import { PlayerRequestsAllowed, StudioPlayerTarget, usePlayerQuery } from '#app/player/query.js'
-import { usePlayerBridge } from '#shared/player/bridge.js'
+import { afterSaves, usePlayerBridge } from '#shared/player/bridge.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
 import { CMD } from '#shared/player/protocol.js'
 import { PlayerAway, PlayerNotice, PlayerStage } from '#app/player/stage.js'
@@ -244,7 +244,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
         finish,
         frame: bridge.frame,
         hint: bridge.focused ? 'keys go to the game' : 'click the game to play',
-        onClose,
+        onClose: () => afterSaves(onClose),
         onFull: () => void screenRef.current?.requestFullscreen?.()?.catch?.(() => {}),
         onMore: id => (id === 'restart' ? bridge.press('restart') : bridge.press('record-video')),
         panelToggle: jsx(BarButton, { icon: 'checklist', label: 'Play-test panel', onClick: togglePanel, pressed: panelOpen, text: 'Play-test' }),

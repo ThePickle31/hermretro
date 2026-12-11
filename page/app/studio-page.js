@@ -33,7 +33,7 @@ import {
   useSetupMemory
 } from './setup/index.js'
 import { createBuildPlayerVisit } from '#pages/index.js'
-import { usePlayerBridge } from '#shared/player/bridge.js'
+import { afterSaves, usePlayerBridge } from '#shared/player/bridge.js'
 import { annotateGame, askAboutGame } from './player/capture.js'
 import { readGameBuildStatus } from './player/build-status.js'
 import { useTitleScreen } from './player/title-screen.js'
@@ -326,12 +326,12 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const playing = playerVisible && bridge.frame.ready && !bridge.frame.paused
   const onFrameLoad = useTitleScreen({ ctx, frameKey, frameRef, gameId: thumbnailGame, playing, snap: bridge.snap, canUseBackend })
 
-  const play = id => {
+  const play = id => afterSaves(() => {
     seedPlay(id)
     setEmu(current => ({ id, reload: current.reload + 1 }))
     remember(ctx, EMULATOR_GAME, id)
     go('emulator')
-  }
+  })
 
   const shell = {
     ctx,

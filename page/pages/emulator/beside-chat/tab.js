@@ -7,7 +7,7 @@ import { readGameBuildStatus } from '#app/player/build-status.js'
 import { usePlayerQuery } from '#app/player/query.js'
 import { EmulatorBar } from '#pages/emulator/emulator-bar.js'
 import { OverPlayer } from '#pages/emulator/over-player.js'
-import { usePlayerBridge } from '#shared/player/bridge.js'
+import { afterSaves, usePlayerBridge } from '#shared/player/bridge.js'
 import { annotateGame, askAboutGame } from '#app/player/capture.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
 import { playableUpdate, PlayerAway, PlayerNotice, PlayerStage } from '#app/player/stage.js'
@@ -154,7 +154,7 @@ function SideEmulator({ ctx, initialGame, paneId }) {
     if (seq !== seenSeq.current) {
       seenSeq.current = seq
       setDismissed(null)
-      setReload(value => value + 1)
+      afterSaves(() => setReload(value => value + 1))
     }
   }, [presentation?.seq])
 

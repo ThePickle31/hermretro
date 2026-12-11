@@ -3,8 +3,8 @@
  * Source: page/frame/. Rebuild: node tools/bundle/bundle.mjs
  * Inlined first in the player frame page by the player backend (backend/player/); imports nothing.
  * build: esbuild 0.28.2
- * sources: sha256 6e1a5a400f3f14d79a2d3a40fec7d062c2b8033fc61633d2ea51c8b350270b4d
- * body: sha256 b1047400811c457459ca6aac0757be636865f20dc7537572bfef8b8e14fe44c2
+ * sources: sha256 1f922f1148955b57d02f982ceb48be1eba6e924fe4783696636dc165eff169a8
+ * body: sha256 d6fcae76c8dfb905a5df4455b4baf97b9262e863f48ffc4def45c2113185dc42
  */
 (() => {
   // page/shared/player/protocol.js
@@ -21,7 +21,8 @@
     ANNOTATE: "annotate",
     MARK_COLOR: "mark-color",
     MARK_REMOVE: "mark-remove",
-    MARKS_TAKE: "marks-take"
+    MARKS_TAKE: "marks-take",
+    FLUSH: "flush"
   });
   var FROM_FRAME = Object.freeze({
     LISTENING: "listening",
@@ -31,7 +32,8 @@
     NOTE: "annotate",
     STATE: "state",
     MARKS: "marks",
-    TAKEN: "marks-taken"
+    TAKEN: "marks-taken",
+    FLUSHED: "flushed"
   });
   var VIEWS = Object.freeze(["full", "screen", "device"]);
   var PRESSABLE = Object.freeze(["play", "sound", "restart", "history", "screenshot", "record-video", "annotate"]);
@@ -596,7 +598,7 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
     }
     style.textContent = typeof css === "string" ? css : "";
   };
-  function listenForCommands(annotate) {
+  function listenForCommands(annotate, saves2) {
     const holdGame = installPlaybackHold();
     const handlers = {
       // Dispatched on the body: the player's handlers call target.closest and ignore keys aimed at its
@@ -613,17 +615,98 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
       [CMD.ANNOTATE]: ({ on }) => annotate && (on ? !annotate.isActive() && press("annotate") : annotate.setActive(false)),
       [CMD.MARK_COLOR]: ({ id, index, value }) => annotate?.setColor(id, index, value),
       [CMD.MARK_REMOVE]: ({ id }) => annotate?.removeMark(id),
-      [CMD.MARKS_TAKE]: ({ id }) => annotate?.takeMarks(id)
+      [CMD.MARKS_TAKE]: ({ id }) => annotate?.takeMarks(id),
+      [CMD.FLUSH]: ({ id }) => void saves2?.flush().then(() => post({ cs: FROM_FRAME.FLUSHED, id }))
     };
     addEventListener("message", (event) => {
-      const data = event.data;
-      if (event.source === parent && data && data.cs === TO_FRAME) {
-        handlers[data.type]?.(data);
+      const data2 = event.data;
+      if (event.source === parent && data2 && data2.cs === TO_FRAME) {
+        handlers[data2.type]?.(data2);
       }
     });
     addEventListener("focus", () => post({ cs: FROM_FRAME.FOCUS, value: true }));
     addEventListener("blur", () => post({ cs: FROM_FRAME.FOCUS, value: false }));
-    post({ cs: FROM_FRAME.LISTENING });
+    post({ cs: FROM_FRAME.LISTENING, saves: Boolean(saves2) });
+  }
+
+  // page/frame/saves.js
+  var SAVE_KEY = "extram";
+  var KEEPALIVE_BYTES = 64 * 1024;
+  var RUNTIME_READY2 = "hermretro-player-runtime";
+  var RESTART = '.codex-game-view [data-action="restart"]';
+  function batterySave({ save, saveRevision }) {
+    if (save === void 0) {
+      return null;
+    }
+    let revision = saveRevision;
+    let held = save ? JSON.stringify(Array.from(atob(save), (character) => character.charCodeAt(0))) : null;
+    let wanted = held;
+    let refused = false;
+    let running = null;
+    let vm = null;
+    const send = async (value) => {
+      const body = Uint8Array.from(JSON.parse(value));
+      try {
+        const response = await fetch(`./codex-save?revision=${encodeURIComponent(revision)}`, { method: "POST", body, keepalive: body.length <= KEEPALIVE_BYTES });
+        const answer = response.ok ? await response.json() : null;
+        refused = response.status === 409;
+        if (typeof answer?.revision !== "string") {
+          return false;
+        }
+        revision = answer.revision;
+        held = value;
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const run = async () => {
+      while (!refused && wanted !== held) {
+        if (!await send(wanted)) {
+          return;
+        }
+      }
+    };
+    const drain = () => {
+      running ??= run().finally(() => {
+        running = null;
+      });
+      return running;
+    };
+    const flush = () => {
+      if (vm?.extRamUpdated) {
+        vm.extRamUpdated = false;
+        vm.updateExtRam();
+      }
+      return drain();
+    };
+    addEventListener(RUNTIME_READY2, ({ detail }) => {
+      vm = detail.vm;
+    }, { once: true });
+    addEventListener("pagehide", flush);
+    let restarting = false;
+    document.addEventListener("click", (event) => {
+      const restart = event.target?.closest?.(RESTART);
+      if (restart && !restarting) {
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        void flush().then(() => {
+          restarting = true;
+          restart.click();
+          restarting = false;
+        });
+      }
+    }, true);
+    return {
+      seed: held,
+      write(value) {
+        if (JSON.parse(value).length) {
+          wanted = value;
+          void drain();
+        }
+      },
+      flush
+    };
   }
 
   // page/frame/sandbox.js
@@ -652,8 +735,6 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
     addEventListener("error", (event) => send("error", [`${event.message} @${event.lineno}`]));
     addEventListener("unhandledrejection", (event) => send("error", ["unhandled: ", event.reason]));
   }
-  var SAVE_KEY = "extram";
-  var KEEPALIVE_BYTES = 64 * 1024;
   function memoryStorage(seed = {}, written = () => {
   }) {
     const items = new Map(Object.entries(seed));
@@ -673,21 +754,14 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
       }
     };
   }
-  function keepSave(key, value) {
-    const body = key === SAVE_KEY ? Uint8Array.from(JSON.parse(value)) : [];
-    if (body.length) {
-      fetch("./codex-save", { method: "POST", body, keepalive: body.length <= KEEPALIVE_BYTES }).catch(() => {
-      });
-    }
-  }
-  function installStorage(params2, defaultColor, colorKey, save) {
+  function installStorage(params2, defaultColor, colorKey, saves2) {
     const asked = params2.get("color") || "";
     const color = /^[a-z0-9-]{1,40}$/.test(asked) ? asked : defaultColor;
     const seed = { [colorKey]: color };
-    if (save) {
-      seed[SAVE_KEY] = JSON.stringify(Array.from(atob(save), (character) => character.charCodeAt(0)));
+    if (saves2?.seed) {
+      seed[SAVE_KEY] = saves2.seed;
     }
-    const local = save === void 0 ? memoryStorage(seed) : memoryStorage(seed, keepSave);
+    const local = saves2 ? memoryStorage(seed, (key, value) => key === SAVE_KEY && saves2.write(value)) : memoryStorage(seed);
     Object.defineProperty(window, "localStorage", { value: local, configurable: true });
     Object.defineProperty(window, "sessionStorage", { value: memoryStorage(), configurable: true });
   }
@@ -706,11 +780,13 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
 
   // page/frame/index.js
   var params = new URLSearchParams(location.search);
+  var data = document.currentScript.dataset;
+  var saves = batterySave(data);
   forwardLogs();
-  installStorage(params, "__DEFAULT_COLOR__", "__COLOR_KEY__", document.currentScript.dataset.save);
+  installStorage(params, "__DEFAULT_COLOR__", "__COLOR_KEY__", saves);
   installFetch();
   setView(params.get("view") || "full");
   installStyles();
-  listenForCommands("guest" in document.currentScript.dataset ? null : installAnnotateHost());
+  listenForCommands("guest" in data ? null : installAnnotateHost(), saves);
   watchState();
 })();

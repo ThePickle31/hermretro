@@ -164,8 +164,7 @@ class PlayerServer(unittest.TestCase):
         self.assertGreater(html.index("document.oai"), head)
         # The shim keeps the handheld's finish in memory, under the player's key, the first skin by default.
         self.assertIn(
-            f'installStorage(params, "{skins.default_skin()}", "codex-gb-studio:device-color:v1", '
-            "document.currentScript.dataset.save)",
+            f'installStorage(params, "{skins.default_skin()}", "codex-gb-studio:device-color:v1", saves)',
             html,
         )
         self.assertNotIn("__COLOR_KEY__", html)

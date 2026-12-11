@@ -15,7 +15,6 @@ from .install.install_updates import FILES as UPDATE_FILES
 from .bindings import NEW_PROJECT, new_game_kind
 from .bindings import kind_of as started_kind
 from .games import (
-    MAX_SAVE_BYTES,
     PNG_MAGIC,
     SELECTORS,
     Registry,
@@ -27,6 +26,7 @@ from .games import (
     web_dir,
 )
 from .freshness import plays_game_rom, source_digest
+from .saves import MAX_SAVE_BYTES, SaveChanged, battery_save, keep_battery_save
 from .ownership import chat_allowed, engine_path
 from .layout import GAME_ROMS, game_identity, game_version
 from .direct_play import RECEIPT as DIRECT_PLAYER_RECEIPT
@@ -68,12 +68,14 @@ __all__ = [
     "UPDATE_FILES",
     "KeepError",
     "Registry",
+    "SaveChanged",
     "SwapError",
     "DIRECT_PLAYER_RECEIPT",
     "direct_player",
     "playable_direct_player",
     "read_direct_rom",
     "after_build",
+    "battery_save",
     "pipeline_state",
     "build_allowed",
     "built_rom_sha256",
@@ -94,6 +96,7 @@ __all__ = [
     "game_version",
     "has_web_export",
     "install_record",
+    "keep_battery_save",
     "keep_project",
     "kept_from",
     "new_game_kind",

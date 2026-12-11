@@ -17,7 +17,7 @@ const setTheme = css => {
   style.textContent = typeof css === 'string' ? css : ''
 }
 
-export function listenForCommands(annotate) {
+export function listenForCommands(annotate, saves) {
   const holdGame = installPlaybackHold()
   const handlers = {
     // Dispatched on the body: the player's handlers call target.closest and ignore keys aimed at its
@@ -35,7 +35,8 @@ export function listenForCommands(annotate) {
     [CMD.ANNOTATE]: ({ on }) => annotate && (on ? !annotate.isActive() && press('annotate') : annotate.setActive(false)),
     [CMD.MARK_COLOR]: ({ id, index, value }) => annotate?.setColor(id, index, value),
     [CMD.MARK_REMOVE]: ({ id }) => annotate?.removeMark(id),
-    [CMD.MARKS_TAKE]: ({ id }) => annotate?.takeMarks(id)
+    [CMD.MARKS_TAKE]: ({ id }) => annotate?.takeMarks(id),
+    [CMD.FLUSH]: ({ id }) => void saves?.flush().then(() => post({ cs: FROM_FRAME.FLUSHED, id }))
   }
 
   addEventListener('message', event => {
@@ -48,5 +49,5 @@ export function listenForCommands(annotate) {
 
   addEventListener('focus', () => post({ cs: FROM_FRAME.FOCUS, value: true }))
   addEventListener('blur', () => post({ cs: FROM_FRAME.FOCUS, value: false }))
-  post({ cs: FROM_FRAME.LISTENING })
+  post({ cs: FROM_FRAME.LISTENING, saves: Boolean(saves) })
 }

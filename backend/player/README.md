@@ -2,10 +2,14 @@
 
 The loopback HTTP routes live in `server.py`. `frame.py` assembles the game or demo frame and adapts the engine player; a game installed from a link, and a game written in C (`library.plays_in_shell`), plays its ROM in the demo's bundled player (`shell_build`: its `gbstudio.json` and `rom/game.gb[c]` served for that game), never a web export of its own. `captures.py` owns media files, sidecars and stable capture IDs. `skins.py` reads bundled finishes and the user's skins folder.
 
-**Battery saves**: a library game's frame starts its player on the game's battery save (the shim's `data-save`), and
-the shim posts each write of the player's cartridge RAM to `codex-save`, kept by the library (`<library>/saves/<id>.sav`,
-128 KiB at most): a game keeps its save when its player is closed, reloaded or restarted, as a Chromatic does. The demo
-and a guest keep none.
+**Battery saves**: a library game's frame starts its player on the game's battery save and its revision (the shim's
+`data-save`, `data-save-revision`), and the shim posts each write of the player's cartridge RAM to
+`codex-save?revision=<the one it replaces>`, one at a time, kept by the library (`<library>/saves/<id>.sav`, 128 KiB at
+most, `library.keep_battery_save`), which answers the new revision, or 409 when the game, its save or the library
+changed since (the shim then sends nothing more). Before the page closes, replaces or reloads a player it asks the frame
+to flush (`afterSaves`); the shim also flushes on `pagehide` and holds the player's Restart until the save has its
+answer: a game keeps its save when its player is closed, reloaded or restarted, as a Chromatic does. The demo and a
+guest keep none.
 
 A supported stock GB Studio build can play its canonical ROM directly. The broker keeps the engine's verified
 receipt in `lastBuild`, and the player serves the bundled runtime with the receipt's title, author, background,

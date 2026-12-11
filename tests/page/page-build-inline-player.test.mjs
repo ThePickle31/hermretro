@@ -397,7 +397,19 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   assert.ok(keptChip)
   scenario.status = timeout
   await controls.rerender()
+  const saving = playerFrame().contentWindow
+  const flushes = []
+  const frameSays = data => act(async () => { dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: saving, data })) })
+  saving.postMessage = command => command.type === 'flush' && flushes.push(command.id)
+  globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window)
+  await frameSays({ cs: 'listening', saves: true })
+  delete globalThis.getComputedStyle
   await act(async () => { ip().querySelector('.cs-ip-bar button[aria-label="Close the game"]').click() })
+  check('Close waits for the game\'s battery save to have its answer', () => {
+    assert.equal(flushes.length, 1)
+    assert.ok(ip(), 'the player stays until then')
+  })
+  await frameSays({ cs: 'flushed', id: flushes[0] })
   assert.ok(ip() === null, 'the inline player closed')
   assert.ok(composer() === keptComposer)
   scenario.status = healthy

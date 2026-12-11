@@ -2,6 +2,7 @@ import { atom, useCallback, useEffect, useValue } from '#sdk'
 import { callStudioOnly, describeRequestError } from '#app/backend.js'
 import { RPC_PRESENTATIONS } from '#app/rpc.js'
 import { BUILD_PRESENTED, buildRuntime } from '#pages/build/chat/store.js'
+import { afterSaves } from '#shared/player/bridge.js'
 import { canPlayInBuild } from './play-card.js'
 
 function selectionState(startedChat = null, createdAt = undefined) {
@@ -90,7 +91,7 @@ export function useInlinePlayer({ state, mountedGame }, game, chat, visible) {
   return {
     playerOpen,
     onFrame,
-    onPlay: () => gameId && state.set({ ...state.get(), openFor: gameId }),
+    onPlay: () => gameId && afterSaves(() => state.set({ ...state.get(), openFor: gameId })),
     onClosePlayer: () => state.set({ ...state.get(), openFor: null, seen: BUILD_PRESENTED.get() })
   }
 }
