@@ -6,6 +6,7 @@ import base64
 import hashlib
 from pathlib import Path
 
+from backend import library
 from backend.library.game_cover import decode_png
 from tests.acceptance.fixture import structured
 
@@ -69,16 +70,25 @@ def check(suite, client):
     built = call(client, "rom_build")
     rom = built.get("outputPath")
     start, end, before, after = play(client, rom)
+    registry = library.Registry(suite.state)
+    as_built = library.source_digest(root)
+    source = root / "src" / "main.c"
+    source.write_text(source.read_text().replace("int16_t x = 24, y = 72;", "int16_t x = 40, y = 72;"))
+    recorded = ((registry.get(library.game_id(root)) or {}).get("lastBuild") or {}).get("sources")
     suite.check(
         "CB1",
         "A game written in C is made from the C template, selected and built through the broker (the engine's source "
-        "digest kept by the broker, not handed to the agent), and the D-pad moves its marker on the emulator's screen",
+        "digest kept by the broker in the build record, not handed to the agent, and still that digest after a source "
+        "file is edited), and the D-pad moves its marker on the emulator's screen",
         not created["failed"]
         and (root / "gbdk.json").is_file()
         and built.get("success") is True
         and rom == str(root / "build" / "game.gbc")
         and (root / "build" / "game.gbc.debug").is_dir()
         and "hermretro/build-sources" not in built["meta"]
+        and isinstance(as_built, str)
+        and recorded == as_built
+        and library.source_digest(root) != as_built
         and start is not None
         and end is not None
         and end[0] > start[0]
@@ -88,15 +98,15 @@ def check(suite, client):
         success=built.get("success"),
         rom=rom,
         meta=sorted(built["meta"]),
+        recorded=recorded,
+        as_built=as_built,
         start=start,
         end=end,
         frames=[frame is not None for frame in (before, after)],
         diagnostics=built.get("diagnostics", [])[:5],
     )
 
-    source = root / "src" / "main.c"
     first = rom_digest(rom)
-    source.write_text(source.read_text().replace("int16_t x = 24, y = 72;", "int16_t x = 40, y = 72;"))
     rebuilt = call(client, "rom_build")
     moved_start, _end, _before, _after = play(client, rebuilt.get("outputPath"))
     suite.check(
