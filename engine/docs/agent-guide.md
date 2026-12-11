@@ -331,14 +331,24 @@ unknown fields, event branches, source assets, and neighboring authored files:
   step, only when all is well: a cancel before then writes nothing, and a header
   that cannot follow its source puts the earlier source back, or, when that
   fails too, keeps it in the staging folder and names it (`EARLIER_SOURCE_KEPT`).
-  Its `use` loads the picture; a sprite sheet's draws frame `frame` (16 bits)
-  from OAM slot `first` with `move_metasprite_ex` and hides the rest of the
-  sheet's slots, up to `objects`, the most any frame takes (from `png2asset`'s
-  metasprites), so a frame of fewer objects leaves none of the last one's and
-  no slot past `first + objects` is touched. For a banked one it is a function,
-  `show_<name>`, marked `NONBANKED` so that it sits in the fixed bank, which
+  Its `use` loads the picture. A sprite sheet's is two functions:
+  `load_<name>(first_tile, first_palette)` loads its tiles and palettes from
+  that tile and palette and sets the sprite size, and `show_<name>` draws frame
+  `frame` (16 bits) from OAM slot `first` with `move_metasprite_ex`, whose base
+  tile and base property are those first tile and palette (GBDK adds the base
+  property to each object's attributes, so the palette number moves up by it),
+  and hides the rest of the sheet's slots, up to `objects`, the most any frame
+  takes (from `png2asset`'s metasprites), so a frame of fewer objects leaves
+  none of the last one's and no slot past `first + objects` is touched; when
+  `first + objects` passes 40 it does nothing, since GBDK's
+  `hide_sprites_range` clears past its 40-entry shadow OAM. A sheet whose
+  largest frame takes more than 40 objects is refused. Several sheets share the
+  screen at their own tiles, palettes and slots, from the result's `tiles`,
+  `palettes` and `objects`; the sprite size is one setting for the whole
+  screen, so every sheet on it is converted at one size. For a banked picture
+  each function is marked `NONBANKED` so that it sits in the fixed bank, and
   saves `CURRENT_BANK`, switches to the picture's bank and switches back, so
-  banked code can call it through a declaration. It belongs in a file without
+  banked code can call it through a declaration. Each belongs in a file without
   `#pragma bank`: GBDK 4.5.0 puts a banked file's `const` data in the fixed bank
   when a `NONBANKED` function is defined after that data (measured). GBDK's `set_bkg_tiles` wraps a map wider or taller
   than the hardware's 32 by 32 onto its own top-left, so for such a background
@@ -740,7 +750,11 @@ the emulator runs the ROM whose SHA-256 that folder's `build.json` names. The
 address must lie with all `length` bytes (1 to 256) in work RAM, high RAM or
 cartridge RAM (`0xA000`–`0xDFFF`, `0xFF80`–`0xFFFE`) and not in a switchable
 bank; a `length` of 1 or 2 also returns `value`, unsigned little-endian. A
-missing symbol is refused with the nearest names. A variable in cartridge RAM is
+missing symbol is refused with the nearest names. A read reaching work RAM's
+switchable window (`0xD000`–`0xDFFF`) is refused while the game has a bank other
+than 1 selected (`SVBK`, `0xFF70`, where 0 selects 1): GBDK's linker lays work
+RAM out flat and its start-up never switches bank, so a variable there is in
+bank 1. A variable in cartridge RAM is
 refused when the cartridge has none (its header's RAM size, from `saveKiB`),
 when it has more than one bank (32 or 128 KiB: the window shows whichever bank
 the game has selected, and the symbol does not say which bank holds the

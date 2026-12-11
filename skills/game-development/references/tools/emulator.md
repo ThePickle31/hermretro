@@ -81,7 +81,9 @@ advancing.
   in cartridge RAM the cartridge has none of (set `saveKiB`), or has more than one bank of (`saveKiB` 32 or 128: the
   read cannot tell which bank holds it; keep the variable in work RAM, or use `saveKiB` 8, to read it by name), or
   whose window reads `0xFF` in every byte on this frame, as it does while the game has it disabled (read it once the
-  game has it enabled and has written to it).
+  game has it enabled and has written to it), or a variable in work RAM from `0xD000` on while the game has a work
+  RAM bank other than 1 selected (`SVBK`, `0xFF70`): GBDK places it in bank 1, so read it on a frame where the game
+  has bank 1 selected.
 - **Example:** `chromatic_emulator_inspect {"view": "oam", "visibleOnly": true, "includeScanlineSummary": true}`
 - **More:** [memory and live state](../emulator-playtesting.md#memory-and-live-state).
 
