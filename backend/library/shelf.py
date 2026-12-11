@@ -8,7 +8,7 @@ from typing import NamedTuple
 from ..system import paths
 from . import direct_play, device_records, flash_rules, freshness, game_card, layout, ownership
 from .install import install_build, install_previous, install_updates
-from . import plan_stages, play, project, release
+from . import pipeline, plan_stages, play, project, release
 from .game_cover import MAX_COVER_BYTES, cover_path
 from .shelf_reads import reading, stamp
 from .thumbnails import MAX_THUMB_BYTES
@@ -79,16 +79,23 @@ def artifacts_for(
 
 
 def build_state(root: Path, last: dict, artifacts: dict, built: float | None, *, walk: bool = True) -> str:
-    """The shelf's ``state``: ``ready``, ``changed`` (sources newer than its ROM), ``failed`` (its last build),
-    ``unbuilt`` (no ROM: never built, or its ROM deleted) or, for a game without its source, ``romChanged`` (its
-    checked ROM is missing or changed). ``walk`` False reads no source file: ``changed`` is then ``ready``."""
+    """The shelf's ``state``: ``ready``, ``changed`` (sources newer than its ROM; for a game written in C, its ROM is
+    not the last build of its sources as they stand, ``pipeline.rom_state``, as presenting it says), ``failed`` (its
+    last build), ``unbuilt`` (no ROM: never built, or its ROM deleted) or, for a game without its source,
+    ``romChanged`` (its checked ROM is missing or changed). ``walk`` False reads no source file: ``changed`` is then
+    ``ready``."""
     if play.rom_only_record(root) is not None:
         return "ready" if artifacts["rom"] else "romChanged"
     if last.get("ok") is False and (built is None or project.timestamp(last.get("t")) >= built):
         return "failed"
     if built is None:
         return "unbuilt"
-    return "changed" if walk and freshness.sources_newer_than(root, built) else "ready"
+    if not walk:
+        return "ready"
+    if project.written_in_c(root):
+        sources = freshness.c_source_digest(root, cached=True)
+        return "changed" if pipeline.rom_state(root, last, sources)["problem"] else "ready"
+    return "changed" if freshness.sources_newer_than(root, built) else "ready"
 
 
 def game_section(root: Path) -> str:

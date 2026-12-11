@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 const { registerEmulatorSmokeTools } = await import("../../engine/src/tool-domains/emulator-smoke.js");
-const { createToolResults } = await import("../../engine/src/tool-domains/results.js");
+const { toolResults } = await import("../../engine/src/tool-domains/results.js");
 
 test("emulator_smoke takes the requests of the release with goal checks and answers that they were removed", async () => {
   const tools = new Map();
   registerEmulatorSmokeTools(
     { registerTool: (name, config, handler) => tools.set(name, { config, handler }) },
-    createToolResults((value) => value),
+    toolResults,
   );
   const { config, handler } = tools.get("emulator_smoke");
   const request = { romPath: "game.gb", checks: [{ id: "T3", steps: [{ goal: { scene: "Level 1" } }] }], soak: true };

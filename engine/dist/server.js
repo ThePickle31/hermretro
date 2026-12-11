@@ -416,11 +416,11 @@ var require_codegen = __commonJS({
         const rhs = this.rhs === void 0 ? "" : ` = ${this.rhs}`;
         return `${varKind} ${this.name}${rhs};` + _n;
       }
-      optimizeNames(names, constants28) {
+      optimizeNames(names, constants29) {
         if (!names[this.name.str])
           return;
         if (this.rhs)
-          this.rhs = optimizeExpr(this.rhs, names, constants28);
+          this.rhs = optimizeExpr(this.rhs, names, constants29);
         return this;
       }
       get names() {
@@ -437,10 +437,10 @@ var require_codegen = __commonJS({
       render({ _n }) {
         return `${this.lhs} = ${this.rhs};` + _n;
       }
-      optimizeNames(names, constants28) {
+      optimizeNames(names, constants29) {
         if (this.lhs instanceof code_1.Name && !names[this.lhs.str] && !this.sideEffects)
           return;
-        this.rhs = optimizeExpr(this.rhs, names, constants28);
+        this.rhs = optimizeExpr(this.rhs, names, constants29);
         return this;
       }
       get names() {
@@ -501,8 +501,8 @@ var require_codegen = __commonJS({
       optimizeNodes() {
         return `${this.code}` ? this : void 0;
       }
-      optimizeNames(names, constants28) {
-        this.code = optimizeExpr(this.code, names, constants28);
+      optimizeNames(names, constants29) {
+        this.code = optimizeExpr(this.code, names, constants29);
         return this;
       }
       get names() {
@@ -531,12 +531,12 @@ var require_codegen = __commonJS({
         }
         return nodes.length > 0 ? this : void 0;
       }
-      optimizeNames(names, constants28) {
+      optimizeNames(names, constants29) {
         const { nodes } = this;
         let i = nodes.length;
         while (i--) {
           const n = nodes[i];
-          if (n.optimizeNames(names, constants28))
+          if (n.optimizeNames(names, constants29))
             continue;
           subtractNames(names, n.names);
           nodes.splice(i, 1);
@@ -589,12 +589,12 @@ var require_codegen = __commonJS({
           return void 0;
         return this;
       }
-      optimizeNames(names, constants28) {
+      optimizeNames(names, constants29) {
         var _a3;
-        this.else = (_a3 = this.else) === null || _a3 === void 0 ? void 0 : _a3.optimizeNames(names, constants28);
-        if (!(super.optimizeNames(names, constants28) || this.else))
+        this.else = (_a3 = this.else) === null || _a3 === void 0 ? void 0 : _a3.optimizeNames(names, constants29);
+        if (!(super.optimizeNames(names, constants29) || this.else))
           return;
-        this.condition = optimizeExpr(this.condition, names, constants28);
+        this.condition = optimizeExpr(this.condition, names, constants29);
         return this;
       }
       get names() {
@@ -617,10 +617,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.iteration})` + super.render(opts);
       }
-      optimizeNames(names, constants28) {
-        if (!super.optimizeNames(names, constants28))
+      optimizeNames(names, constants29) {
+        if (!super.optimizeNames(names, constants29))
           return;
-        this.iteration = optimizeExpr(this.iteration, names, constants28);
+        this.iteration = optimizeExpr(this.iteration, names, constants29);
         return this;
       }
       get names() {
@@ -656,10 +656,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.varKind} ${this.name} ${this.loop} ${this.iterable})` + super.render(opts);
       }
-      optimizeNames(names, constants28) {
-        if (!super.optimizeNames(names, constants28))
+      optimizeNames(names, constants29) {
+        if (!super.optimizeNames(names, constants29))
           return;
-        this.iterable = optimizeExpr(this.iterable, names, constants28);
+        this.iterable = optimizeExpr(this.iterable, names, constants29);
         return this;
       }
       get names() {
@@ -701,11 +701,11 @@ var require_codegen = __commonJS({
         (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNodes();
         return this;
       }
-      optimizeNames(names, constants28) {
+      optimizeNames(names, constants29) {
         var _a3, _b;
-        super.optimizeNames(names, constants28);
-        (_a3 = this.catch) === null || _a3 === void 0 ? void 0 : _a3.optimizeNames(names, constants28);
-        (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNames(names, constants28);
+        super.optimizeNames(names, constants29);
+        (_a3 = this.catch) === null || _a3 === void 0 ? void 0 : _a3.optimizeNames(names, constants29);
+        (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNames(names, constants29);
         return this;
       }
       get names() {
@@ -1006,7 +1006,7 @@ var require_codegen = __commonJS({
     function addExprNames(names, from) {
       return from instanceof code_1._CodeOrName ? addNames(names, from.names) : names;
     }
-    function optimizeExpr(expr, names, constants28) {
+    function optimizeExpr(expr, names, constants29) {
       if (expr instanceof code_1.Name)
         return replaceName(expr);
       if (!canOptimize(expr))
@@ -1021,14 +1021,14 @@ var require_codegen = __commonJS({
         return items;
       }, []));
       function replaceName(n) {
-        const c = constants28[n.str];
+        const c = constants29[n.str];
         if (c === void 0 || names[n.str] !== 1)
           return n;
         delete names[n.str];
         return c;
       }
       function canOptimize(e) {
-        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants28[c.str] !== void 0);
+        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants29[c.str] !== void 0);
       }
     }
     function subtractNames(names, from) {
@@ -7748,7 +7748,7 @@ var require_crc = __commonJS({
 var require_parser = __commonJS({
   "node_modules/pngjs/lib/parser.js"(exports, module) {
     "use strict";
-    var constants28 = require_constants();
+    var constants29 = require_constants();
     var CrcCalculator = require_crc();
     var Parser = module.exports = function(options, dependencies) {
       this._options = options;
@@ -7759,12 +7759,12 @@ var require_parser = __commonJS({
       this._palette = [];
       this._colorType = 0;
       this._chunks = {};
-      this._chunks[constants28.TYPE_IHDR] = this._handleIHDR.bind(this);
-      this._chunks[constants28.TYPE_IEND] = this._handleIEND.bind(this);
-      this._chunks[constants28.TYPE_IDAT] = this._handleIDAT.bind(this);
-      this._chunks[constants28.TYPE_PLTE] = this._handlePLTE.bind(this);
-      this._chunks[constants28.TYPE_tRNS] = this._handleTRNS.bind(this);
-      this._chunks[constants28.TYPE_gAMA] = this._handleGAMA.bind(this);
+      this._chunks[constants29.TYPE_IHDR] = this._handleIHDR.bind(this);
+      this._chunks[constants29.TYPE_IEND] = this._handleIEND.bind(this);
+      this._chunks[constants29.TYPE_IDAT] = this._handleIDAT.bind(this);
+      this._chunks[constants29.TYPE_PLTE] = this._handlePLTE.bind(this);
+      this._chunks[constants29.TYPE_tRNS] = this._handleTRNS.bind(this);
+      this._chunks[constants29.TYPE_gAMA] = this._handleGAMA.bind(this);
       this.read = dependencies.read;
       this.error = dependencies.error;
       this.metadata = dependencies.metadata;
@@ -7779,10 +7779,10 @@ var require_parser = __commonJS({
       };
     };
     Parser.prototype.start = function() {
-      this.read(constants28.PNG_SIGNATURE.length, this._parseSignature.bind(this));
+      this.read(constants29.PNG_SIGNATURE.length, this._parseSignature.bind(this));
     };
     Parser.prototype._parseSignature = function(data) {
-      let signature = constants28.PNG_SIGNATURE;
+      let signature = constants29.PNG_SIGNATURE;
       for (let i = 0; i < signature.length; i++) {
         if (data[i] !== signature[i]) {
           this.error(new Error("Invalid file signature"));
@@ -7799,7 +7799,7 @@ var require_parser = __commonJS({
         name3 += String.fromCharCode(data[i]);
       }
       let ancillary = Boolean(data[4] & 32);
-      if (!this._hasIHDR && type !== constants28.TYPE_IHDR) {
+      if (!this._hasIHDR && type !== constants29.TYPE_IHDR) {
         this.error(new Error("Expected IHDR on beggining"));
         return;
       }
@@ -7847,7 +7847,7 @@ var require_parser = __commonJS({
         this.error(new Error("Unsupported bit depth " + depth));
         return;
       }
-      if (!(colorType in constants28.COLORTYPE_TO_BPP_MAP)) {
+      if (!(colorType in constants29.COLORTYPE_TO_BPP_MAP)) {
         this.error(new Error("Unsupported color type"));
         return;
       }
@@ -7864,16 +7864,16 @@ var require_parser = __commonJS({
         return;
       }
       this._colorType = colorType;
-      let bpp = constants28.COLORTYPE_TO_BPP_MAP[this._colorType];
+      let bpp = constants29.COLORTYPE_TO_BPP_MAP[this._colorType];
       this._hasIHDR = true;
       this.metadata({
         width,
         height,
         depth,
         interlace: Boolean(interlace),
-        palette: Boolean(colorType & constants28.COLORTYPE_PALETTE),
-        color: Boolean(colorType & constants28.COLORTYPE_COLOR),
-        alpha: Boolean(colorType & constants28.COLORTYPE_ALPHA),
+        palette: Boolean(colorType & constants29.COLORTYPE_PALETTE),
+        color: Boolean(colorType & constants29.COLORTYPE_COLOR),
+        alpha: Boolean(colorType & constants29.COLORTYPE_ALPHA),
         bpp,
         colorType
       });
@@ -7897,7 +7897,7 @@ var require_parser = __commonJS({
     };
     Parser.prototype._parseTRNS = function(data) {
       this._crc.write(data);
-      if (this._colorType === constants28.COLORTYPE_PALETTE_COLOR) {
+      if (this._colorType === constants29.COLORTYPE_PALETTE_COLOR) {
         if (this._palette.length === 0) {
           this.error(new Error("Transparency chunk must be after palette"));
           return;
@@ -7911,10 +7911,10 @@ var require_parser = __commonJS({
         }
         this.palette(this._palette);
       }
-      if (this._colorType === constants28.COLORTYPE_GRAYSCALE) {
+      if (this._colorType === constants29.COLORTYPE_GRAYSCALE) {
         this.transColor([data.readUInt16BE(0)]);
       }
-      if (this._colorType === constants28.COLORTYPE_COLOR) {
+      if (this._colorType === constants29.COLORTYPE_COLOR) {
         this.transColor([
           data.readUInt16BE(0),
           data.readUInt16BE(2),
@@ -7928,7 +7928,7 @@ var require_parser = __commonJS({
     };
     Parser.prototype._parseGAMA = function(data) {
       this._crc.write(data);
-      this.gamma(data.readUInt32BE(0) / constants28.GAMMA_DIVISION);
+      this.gamma(data.readUInt32BE(0) / constants29.GAMMA_DIVISION);
       this._handleChunkEnd();
     };
     Parser.prototype._handleIDAT = function(length) {
@@ -7940,7 +7940,7 @@ var require_parser = __commonJS({
     };
     Parser.prototype._parseIDAT = function(length, data) {
       this._crc.write(data);
-      if (this._colorType === constants28.COLORTYPE_PALETTE_COLOR && this._palette.length === 0) {
+      if (this._colorType === constants29.COLORTYPE_PALETTE_COLOR && this._palette.length === 0) {
         throw new Error("Expected palette not found");
       }
       this.inflateData(data);
@@ -8428,9 +8428,9 @@ var require_parser_async = __commonJS({
 var require_bitpacker = __commonJS({
   "node_modules/pngjs/lib/bitpacker.js"(exports, module) {
     "use strict";
-    var constants28 = require_constants();
+    var constants29 = require_constants();
     module.exports = function(dataIn, width, height, options) {
-      let outHasAlpha = [constants28.COLORTYPE_COLOR_ALPHA, constants28.COLORTYPE_ALPHA].indexOf(
+      let outHasAlpha = [constants29.COLORTYPE_COLOR_ALPHA, constants29.COLORTYPE_ALPHA].indexOf(
         options.colorType
       ) !== -1;
       if (options.colorType === options.inputColorType) {
@@ -8450,11 +8450,11 @@ var require_bitpacker = __commonJS({
       }
       let data = options.bitDepth !== 16 ? dataIn : new Uint16Array(dataIn.buffer);
       let maxValue = 255;
-      let inBpp = constants28.COLORTYPE_TO_BPP_MAP[options.inputColorType];
+      let inBpp = constants29.COLORTYPE_TO_BPP_MAP[options.inputColorType];
       if (inBpp === 4 && !options.inputHasAlpha) {
         inBpp = 3;
       }
-      let outBpp = constants28.COLORTYPE_TO_BPP_MAP[options.colorType];
+      let outBpp = constants29.COLORTYPE_TO_BPP_MAP[options.colorType];
       if (options.bitDepth === 16) {
         maxValue = 65535;
         outBpp *= 2;
@@ -8478,24 +8478,24 @@ var require_bitpacker = __commonJS({
         let blue;
         let alpha = maxValue;
         switch (options.inputColorType) {
-          case constants28.COLORTYPE_COLOR_ALPHA:
+          case constants29.COLORTYPE_COLOR_ALPHA:
             alpha = data[inIndex + 3];
             red = data[inIndex];
             green = data[inIndex + 1];
             blue = data[inIndex + 2];
             break;
-          case constants28.COLORTYPE_COLOR:
+          case constants29.COLORTYPE_COLOR:
             red = data[inIndex];
             green = data[inIndex + 1];
             blue = data[inIndex + 2];
             break;
-          case constants28.COLORTYPE_ALPHA:
+          case constants29.COLORTYPE_ALPHA:
             alpha = data[inIndex + 1];
             red = data[inIndex];
             green = red;
             blue = red;
             break;
-          case constants28.COLORTYPE_GRAYSCALE:
+          case constants29.COLORTYPE_GRAYSCALE:
             red = data[inIndex];
             green = red;
             blue = red;
@@ -8528,8 +8528,8 @@ var require_bitpacker = __commonJS({
         for (let x = 0; x < width; x++) {
           let rgba = getRGBA(data, inIndex);
           switch (options.colorType) {
-            case constants28.COLORTYPE_COLOR_ALPHA:
-            case constants28.COLORTYPE_COLOR:
+            case constants29.COLORTYPE_COLOR_ALPHA:
+            case constants29.COLORTYPE_COLOR:
               if (options.bitDepth === 8) {
                 outData[outIndex] = rgba.red;
                 outData[outIndex + 1] = rgba.green;
@@ -8546,8 +8546,8 @@ var require_bitpacker = __commonJS({
                 }
               }
               break;
-            case constants28.COLORTYPE_ALPHA:
-            case constants28.COLORTYPE_GRAYSCALE: {
+            case constants29.COLORTYPE_ALPHA:
+            case constants29.COLORTYPE_GRAYSCALE: {
               let grayscale = (rgba.red + rgba.green + rgba.blue) / 3;
               if (options.bitDepth === 8) {
                 outData[outIndex] = grayscale;
@@ -8720,7 +8720,7 @@ var require_filter_pack = __commonJS({
 var require_packer = __commonJS({
   "node_modules/pngjs/lib/packer.js"(exports, module) {
     "use strict";
-    var constants28 = require_constants();
+    var constants29 = require_constants();
     var CrcStream = require_crc();
     var bitPacker = require_bitpacker();
     var filter = require_filter_pack();
@@ -8733,23 +8733,23 @@ var require_packer = __commonJS({
       options.inputHasAlpha = options.inputHasAlpha != null ? options.inputHasAlpha : true;
       options.deflateFactory = options.deflateFactory || zlib.createDeflate;
       options.bitDepth = options.bitDepth || 8;
-      options.colorType = typeof options.colorType === "number" ? options.colorType : constants28.COLORTYPE_COLOR_ALPHA;
-      options.inputColorType = typeof options.inputColorType === "number" ? options.inputColorType : constants28.COLORTYPE_COLOR_ALPHA;
+      options.colorType = typeof options.colorType === "number" ? options.colorType : constants29.COLORTYPE_COLOR_ALPHA;
+      options.inputColorType = typeof options.inputColorType === "number" ? options.inputColorType : constants29.COLORTYPE_COLOR_ALPHA;
       if ([
-        constants28.COLORTYPE_GRAYSCALE,
-        constants28.COLORTYPE_COLOR,
-        constants28.COLORTYPE_COLOR_ALPHA,
-        constants28.COLORTYPE_ALPHA
+        constants29.COLORTYPE_GRAYSCALE,
+        constants29.COLORTYPE_COLOR,
+        constants29.COLORTYPE_COLOR_ALPHA,
+        constants29.COLORTYPE_ALPHA
       ].indexOf(options.colorType) === -1) {
         throw new Error(
           "option color type:" + options.colorType + " is not supported at present"
         );
       }
       if ([
-        constants28.COLORTYPE_GRAYSCALE,
-        constants28.COLORTYPE_COLOR,
-        constants28.COLORTYPE_COLOR_ALPHA,
-        constants28.COLORTYPE_ALPHA
+        constants29.COLORTYPE_GRAYSCALE,
+        constants29.COLORTYPE_COLOR,
+        constants29.COLORTYPE_COLOR_ALPHA,
+        constants29.COLORTYPE_ALPHA
       ].indexOf(options.inputColorType) === -1) {
         throw new Error(
           "option input color type:" + options.inputColorType + " is not supported at present"
@@ -8773,7 +8773,7 @@ var require_packer = __commonJS({
     };
     Packer.prototype.filterData = function(data, width, height) {
       let packedData = bitPacker(data, width, height, this._options);
-      let bpp = constants28.COLORTYPE_TO_BPP_MAP[this._options.colorType];
+      let bpp = constants29.COLORTYPE_TO_BPP_MAP[this._options.colorType];
       let filteredData = filter(packedData, width, height, this._options, bpp);
       return filteredData;
     };
@@ -8793,8 +8793,8 @@ var require_packer = __commonJS({
     };
     Packer.prototype.packGAMA = function(gamma) {
       let buf = Buffer.alloc(4);
-      buf.writeUInt32BE(Math.floor(gamma * constants28.GAMMA_DIVISION), 0);
-      return this._packChunk(constants28.TYPE_gAMA, buf);
+      buf.writeUInt32BE(Math.floor(gamma * constants29.GAMMA_DIVISION), 0);
+      return this._packChunk(constants29.TYPE_gAMA, buf);
     };
     Packer.prototype.packIHDR = function(width, height) {
       let buf = Buffer.alloc(13);
@@ -8805,13 +8805,13 @@ var require_packer = __commonJS({
       buf[10] = 0;
       buf[11] = 0;
       buf[12] = 0;
-      return this._packChunk(constants28.TYPE_IHDR, buf);
+      return this._packChunk(constants29.TYPE_IHDR, buf);
     };
     Packer.prototype.packIDAT = function(data) {
-      return this._packChunk(constants28.TYPE_IDAT, data);
+      return this._packChunk(constants29.TYPE_IDAT, data);
     };
     Packer.prototype.packIEND = function() {
-      return this._packChunk(constants28.TYPE_IEND, null);
+      return this._packChunk(constants29.TYPE_IEND, null);
     };
   }
 });
@@ -8822,7 +8822,7 @@ var require_packer_async = __commonJS({
     "use strict";
     var util2 = __require("util");
     var Stream = __require("stream");
-    var constants28 = require_constants();
+    var constants29 = require_constants();
     var Packer = require_packer();
     var PackerAsync = module.exports = function(opt) {
       Stream.call(this);
@@ -8833,7 +8833,7 @@ var require_packer_async = __commonJS({
     };
     util2.inherits(PackerAsync, Stream);
     PackerAsync.prototype.pack = function(data, width, height, gamma) {
-      this.emit("data", Buffer.from(constants28.PNG_SIGNATURE));
+      this.emit("data", Buffer.from(constants29.PNG_SIGNATURE));
       this.emit("data", this._packer.packIHDR(width, height));
       if (gamma) {
         this.emit("data", this._packer.packGAMA(gamma));
@@ -9161,7 +9161,7 @@ var require_packer_sync = __commonJS({
     if (!zlib.deflateSync) {
       hasSyncZlib = false;
     }
-    var constants28 = require_constants();
+    var constants29 = require_constants();
     var Packer = require_packer();
     module.exports = function(metaData, opt) {
       if (!hasSyncZlib) {
@@ -9172,7 +9172,7 @@ var require_packer_sync = __commonJS({
       let options = opt || {};
       let packer = new Packer(options);
       let chunks = [];
-      chunks.push(Buffer.from(constants28.PNG_SIGNATURE));
+      chunks.push(Buffer.from(constants29.PNG_SIGNATURE));
       chunks.push(packer.packIHDR(metaData.width, metaData.height));
       if (metaData.gamma) {
         chunks.push(packer.packGAMA(metaData.gamma));
@@ -9350,7 +9350,6 @@ var require_png = __commonJS({
 });
 
 // src/entry.js
-import os7 from "node:os";
 import path97 from "node:path";
 import { pathToFileURL as pathToFileURL2 } from "node:url";
 
@@ -38755,12 +38754,12 @@ var StdioServerTransport = class {
 
 // src/authoring/scene-batch.js
 import { rmdir as rmdir2 } from "node:fs/promises";
-import path22 from "node:path";
+import path23 from "node:path";
 
 // src/project/project-files.js
 import { createHash, randomUUID } from "node:crypto";
-import { lstat as lstat2, mkdir, open as open2, readFile, realpath as realpath2, rename, rm } from "node:fs/promises";
-import path2 from "node:path";
+import { lstat as lstat2, mkdir as mkdir2, open as open2, readFile, realpath as realpath2, rename, rm } from "node:fs/promises";
+import path3 from "node:path";
 
 // src/platform.js
 import { execFile } from "node:child_process";
@@ -39090,11 +39089,26 @@ var GameStudioProjectError = class extends Error {
 };
 
 // src/shared/files.js
+import { randomBytes } from "node:crypto";
+import { mkdir } from "node:fs/promises";
+import path2 from "node:path";
 function isSystemError(error62, code) {
   return typeof error62 === "object" && error62 !== null && "code" in error62 && error62.code === code;
 }
 function sameFile(left, right) {
   return left.dev === right.dev && left.ino === right.ino;
+}
+async function makeHexDirectory(parent, prefix2) {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const directory = path2.join(parent, `${prefix2}${randomBytes(3).toString("hex")}`);
+    try {
+      await mkdir(directory, { mode: 448 });
+      return directory;
+    } catch (error62) {
+      if (!isSystemError(error62, "EEXIST")) throw error62;
+    }
+  }
+  throw new Error(`No free temporary directory name in ${parent}.`);
 }
 
 // src/project/project-files.js
@@ -39110,7 +39124,7 @@ function validateProjectPath(candidate, platform) {
   }
 }
 function platformCandidate(candidate, operations, platform) {
-  return platform === "win32" && operations === path2.posix ? candidate.replace(/\\/g, "/") : candidate;
+  return platform === "win32" && operations === path3.posix ? candidate.replace(/\\/g, "/") : candidate;
 }
 function absoluteProjectPath(root, candidate, platform = process.platform) {
   const operations = platformPath(root, platform);
@@ -39261,8 +39275,8 @@ async function readProjectJson(root, candidate) {
 async function writeProjectBytesAtomic(root, candidate, value) {
   const absoluteCandidate = absoluteProjectPath(root, candidate);
   const resourcePath = await resolveProjectPath(root, absoluteCandidate, { allowRoot: false });
-  const parentPath = path2.dirname(resourcePath);
-  await mkdir(parentPath, { recursive: true });
+  const parentPath = path3.dirname(resourcePath);
+  await mkdir2(parentPath, { recursive: true });
   const safeParent = await resolveProjectPath(root, parentPath, { mustExist: true });
   try {
     const entry = await lstat2(absoluteCandidate);
@@ -39277,14 +39291,14 @@ async function writeProjectBytesAtomic(root, candidate, value) {
     if (!isSystemError(error62, "ENOENT")) throw error62;
   }
   const confirmedTarget = await resolveProjectPath(root, absoluteCandidate, { allowRoot: false });
-  if (path2.dirname(confirmedTarget) !== safeParent || confirmedTarget !== resourcePath) {
+  if (path3.dirname(confirmedTarget) !== safeParent || confirmedTarget !== resourcePath) {
     throw new GameStudioProjectError(
       "UNSAFE_SYMLINK",
       `The native project resource location changed while preparing ${absoluteCandidate}`,
       absoluteCandidate
     );
   }
-  const temporaryPath = path2.join(safeParent, `.${path2.basename(resourcePath)}.${process.pid}.${randomUUID()}.tmp`);
+  const temporaryPath = path3.join(safeParent, `.${path3.basename(resourcePath)}.${process.pid}.${randomUUID()}.tmp`);
   let handle;
   try {
     handle = await open2(temporaryPath, "wx", 384);
@@ -39372,14 +39386,14 @@ function isSemanticCursorCurrent(payload, current, query) {
 // src/project/project-snapshot.js
 import { createHash as createHash5 } from "node:crypto";
 import { readdir as readdir3, readFile as readFile3, realpath as realpath5 } from "node:fs/promises";
-import path11 from "node:path";
+import path12 from "node:path";
 
 // src/project/project.js
 import { realpath as realpath4, stat } from "node:fs/promises";
-import path9 from "node:path";
+import path10 from "node:path";
 
 // src/project/inventory.js
-import path5 from "node:path";
+import path6 from "node:path";
 
 // src/shared/values.js
 function isObject2(value) {
@@ -39433,14 +39447,14 @@ var FrozenMap = class {
 };
 
 // src/events/event-definitions.js
-import path4 from "node:path";
+import path5 from "node:path";
 import { readdirSync, readFileSync, realpathSync as realpathSync2, statSync } from "node:fs";
 
 // src/engine-root.js
-import path3 from "node:path";
+import path4 from "node:path";
 import { fileURLToPath } from "node:url";
 var ENGINE_URL = new URL("../", import.meta.url);
-var ENGINE_ROOT = path3.resolve(fileURLToPath(ENGINE_URL));
+var ENGINE_ROOT = path4.resolve(fileURLToPath(ENGINE_URL));
 function engineUrl(relative6) {
   return new URL(relative6, ENGINE_URL);
 }
@@ -39476,9 +39490,9 @@ function projectHasPluginEvents(projectRoot) {
     } catch {
       return false;
     }
-    const events = PLUGIN_EVENT_DIRECTORY.test(path4.basename(directory));
+    const events = PLUGIN_EVENT_DIRECTORY.test(path5.basename(directory));
     for (const entry of entries2) {
-      const child = path4.join(directory, entry.name);
+      const child = path5.join(directory, entry.name);
       if (events && PLUGIN_EVENT_FILE.test(entry.name)) return true;
       let folder = entry.isDirectory();
       if (entry.isSymbolicLink()) {
@@ -39492,7 +39506,7 @@ function projectHasPluginEvents(projectRoot) {
     }
     return false;
   };
-  return visit2(path4.join(projectRoot, "plugins"));
+  return visit2(path5.join(projectRoot, "plugins"));
 }
 function unbuildableEventMessage(command, where, project = {}) {
   const entry = typeof command === "string" && Object.hasOwn(eventCatalog().events, command) ? eventCatalog().events[command] : void 0;
@@ -40267,7 +40281,7 @@ function completeInventory(discovery, { settings, scenes, scripts, palettes, ass
   const triggers = scenes.flatMap((scene) => scene.triggers);
   return {
     ...discovery,
-    name: asString(descriptor.name, path5.basename(discovery.projectPath, ".gbsproj")),
+    name: asString(descriptor.name, path6.basename(discovery.projectPath, ".gbsproj")),
     author: asString(descriptor.author),
     settings,
     scenes,
@@ -40288,14 +40302,14 @@ function completeInventory(discovery, { settings, scenes, scripts, palettes, ass
 }
 
 // src/project/project-io.js
-import path6 from "node:path";
-import { realpath as realpath3, access, readFile as readFile2, mkdir as mkdir2, lstat as lstat3, open as open3, rename as rename2, rm as rm2, readdir } from "node:fs/promises";
+import path7 from "node:path";
+import { realpath as realpath3, access, readFile as readFile2, mkdir as mkdir3, lstat as lstat3, open as open3, rename as rename2, rm as rm2, readdir } from "node:fs/promises";
 import { createHash as createHash2 } from "node:crypto";
 var FORBIDDEN_KEYS = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
 var IMMUTABLE_RESOURCE_KEYS = /* @__PURE__ */ new Set(["id", "_resourceType", "_index"]);
 function assertWithinRoot(root, candidate) {
-  const relative6 = path6.relative(root, candidate);
-  if (relative6 === ".." || relative6.startsWith(`..${path6.sep}`) || path6.isAbsolute(relative6)) {
+  const relative6 = path7.relative(root, candidate);
+  if (relative6 === ".." || relative6.startsWith(`..${path7.sep}`) || path7.isAbsolute(relative6)) {
     throw new GameStudioProjectError(
       "PATH_OUTSIDE_PROJECT",
       `Refusing to access a path outside the native game project: ${candidate}`,
@@ -40305,10 +40319,10 @@ function assertWithinRoot(root, candidate) {
 }
 function toRelative(root, candidate) {
   assertWithinRoot(root, candidate);
-  return path6.relative(root, candidate).split(path6.sep).join("/");
+  return path7.relative(root, candidate).split(path7.sep).join("/");
 }
 async function ensureSafeExistingPath(root, candidate) {
-  const absolute = path6.resolve(candidate);
+  const absolute = path7.resolve(candidate);
   assertWithinRoot(root, absolute);
   let canonical2;
   try {
@@ -40356,15 +40370,15 @@ async function readJson(root, candidate) {
   return parsed;
 }
 async function writeJsonAtomic(root, candidate, value) {
-  const absolute = path6.resolve(candidate);
+  const absolute = path7.resolve(candidate);
   assertWithinRoot(root, absolute);
-  const parent = path6.dirname(absolute);
+  const parent = path7.dirname(absolute);
   let existingAncestor = parent;
   while (!await exists(existingAncestor)) {
-    existingAncestor = path6.dirname(existingAncestor);
+    existingAncestor = path7.dirname(existingAncestor);
   }
   await ensureSafeExistingPath(root, existingAncestor);
-  await mkdir2(parent, { recursive: true });
+  await mkdir3(parent, { recursive: true });
   await ensureSafeExistingPath(root, parent);
   if (await exists(absolute)) {
     const targetStat = await lstat3(absolute);
@@ -40373,7 +40387,7 @@ async function writeJsonAtomic(root, candidate, value) {
     }
     await ensureSafeExistingPath(root, absolute);
   }
-  const temporary = path6.join(parent, `.${path6.basename(absolute)}.${process.pid}.${Date.now()}.tmp`);
+  const temporary = path7.join(parent, `.${path7.basename(absolute)}.${process.pid}.${Date.now()}.tmp`);
   let handle;
   try {
     handle = await open3(temporary, "wx", 384);
@@ -40430,7 +40444,7 @@ async function walkFiles(root, directory) {
   const entries2 = await readdir(directory, { withFileTypes: true });
   entries2.sort((left, right) => left.name.localeCompare(right.name));
   for (const entry of entries2) {
-    const candidate = path6.join(directory, entry.name);
+    const candidate = path7.join(directory, entry.name);
     if (entry.isSymbolicLink()) {
       let destination;
       try {
@@ -40462,7 +40476,7 @@ function sha256Hex(value) {
 }
 
 // src/project/project-assets.js
-import path7 from "node:path";
+import path8 from "node:path";
 
 // src/project/legacy-project-assets.js
 function isAssetFolder(folder) {
@@ -40557,19 +40571,19 @@ function assetType(folder, metadata2) {
   return lookup[folder] ?? folder;
 }
 async function collectAssets(discovery, diagnostics) {
-  const assetsRoot = path7.join(discovery.projectRoot, "assets");
+  const assetsRoot = path8.join(discovery.projectRoot, "assets");
   const files = await walkFiles(discovery.projectRoot, assetsRoot);
-  const physicalAssets = files.filter((file3) => ASSET_EXTENSIONS.has(path7.extname(file3).toLowerCase()));
+  const physicalAssets = files.filter((file3) => ASSET_EXTENSIONS.has(path8.extname(file3).toLowerCase()));
   const physicalSet = new Set(physicalAssets);
   const result = [];
   const physicalPngDimensions = /* @__PURE__ */ new Map();
   const legacyRootFilenames = new Map(["backgrounds", "sprites"].map((folder) => [folder, /* @__PURE__ */ new Set()]));
   for (const file3 of physicalAssets) {
-    if (path7.extname(file3).toLowerCase() !== ".png") continue;
+    if (path8.extname(file3).toLowerCase() !== ".png") continue;
     const dimensions3 = await pngDimensions(file3);
     physicalPngDimensions.set(file3, dimensions3);
     if (!dimensions3 || dimensions3.width <= 0 || dimensions3.height <= 0) continue;
-    const [folder, ...filename2] = path7.relative(assetsRoot, file3).split(path7.sep);
+    const [folder, ...filename2] = path8.relative(assetsRoot, file3).split(path8.sep);
     if (folder) legacyRootFilenames.get(folder)?.add(filename2.join("/"));
   }
   const legacyRootMetadata = new Map(
@@ -40596,9 +40610,9 @@ async function collectAssets(discovery, diagnostics) {
     result.push({
       ...nativeMetadata ?? {},
       id: asString(nativeMetadata?.id),
-      name: asString(nativeMetadata?.name, path7.basename(file3, path7.extname(file3))),
+      name: asString(nativeMetadata?.name, path8.basename(file3, path8.extname(file3))),
       type: assetType(relativeParts[1] ?? "asset", metadata2),
-      filename: asString(nativeMetadata?.filename, path7.basename(file3)),
+      filename: asString(nativeMetadata?.filename, path8.basename(file3)),
       resourcePath: relative6,
       metadataPath: metadata2 ? toRelative(discovery.projectRoot, metadataFile) : null,
       hasMetadata: metadata2 !== null,
@@ -40607,8 +40621,8 @@ async function collectAssets(discovery, diagnostics) {
     });
   }
   for (const candidate of legacyPluginAssetCandidates(discovery)) {
-    const physical2 = path7.join(discovery.projectRoot, candidate.relativePath);
-    const folder = path7.join(discovery.projectRoot, ...candidate.relativePath.split("/").slice(0, 3));
+    const physical2 = path8.join(discovery.projectRoot, candidate.relativePath);
+    const folder = path8.join(discovery.projectRoot, ...candidate.relativePath.split("/").slice(0, 3));
     let canonical2;
     try {
       const entry = await lstat4(physical2);
@@ -40627,9 +40641,9 @@ async function collectAssets(discovery, diagnostics) {
     result.push({
       ...metadata2,
       id: asString(metadata2.id),
-      name: asString(metadata2.name, path7.basename(physical2, path7.extname(physical2))),
+      name: asString(metadata2.name, path8.basename(physical2, path8.extname(physical2))),
       type: assetType(candidate.folder, null),
-      filename: asString(metadata2.filename, path7.basename(physical2)),
+      filename: asString(metadata2.filename, path8.basename(physical2)),
       resourcePath: candidate.relativePath,
       metadataPath: null,
       hasMetadata: false,
@@ -40653,16 +40667,16 @@ async function collectAssets(discovery, diagnostics) {
 
 // src/project/project-descriptor.js
 import { readdir as readdir2 } from "node:fs/promises";
-import path8 from "node:path";
+import path9 from "node:path";
 var C_DESCRIPTOR = "gbdk.json";
 var isStudioName = (name3) => name3.toLowerCase().endsWith(".gbsproj");
 var isCName = (name3) => name3.toLowerCase() === C_DESCRIPTOR;
 function isDescriptor(file3) {
-  const name3 = path8.basename(file3);
+  const name3 = path9.basename(file3);
   return isStudioName(name3) || isCName(name3);
 }
 function isCDescriptor(file3) {
-  return isCName(path8.basename(file3));
+  return isCName(path9.basename(file3));
 }
 function descriptorNames(names) {
   const studio = names.filter(isStudioName);
@@ -40678,18 +40692,18 @@ async function descriptorsIn(directory) {
   }
   return descriptorNames(
     entries2.filter((entry) => entry.isFile() || entry.isSymbolicLink()).map((entry) => entry.name)
-  ).map((name3) => path8.join(directory, name3));
+  ).map((name3) => path9.join(directory, name3));
 }
 
 // src/project/project.js
 async function discoverProject(startPath = process.cwd()) {
-  const requested = path9.resolve(startPath);
+  const requested = path10.resolve(startPath);
   let descriptorPath;
   if (isDescriptor(requested)) {
-    if (isCDescriptor(requested) && (await descriptorsIn(path9.dirname(requested))).some((file3) => !isCDescriptor(file3))) {
+    if (isCDescriptor(requested) && (await descriptorsIn(path10.dirname(requested))).some((file3) => !isCDescriptor(file3))) {
       throw new GameStudioProjectError(
         "INVALID_INPUT",
-        `This folder is a GB Studio project: its .gbsproj is its project file, not ${path9.basename(requested)}`,
+        `This folder is a GB Studio project: its .gbsproj is its project file, not ${path10.basename(requested)}`,
         requested
       );
     }
@@ -40697,7 +40711,7 @@ async function discoverProject(startPath = process.cwd()) {
   } else {
     let directory = requested;
     try {
-      if ((await stat(requested)).isFile()) directory = path9.dirname(requested);
+      if ((await stat(requested)).isFile()) directory = path10.dirname(requested);
     } catch (error62) {
       if (isSystemError2(error62, "ENOENT")) {
         throw new GameStudioProjectError(
@@ -40721,7 +40735,7 @@ async function discoverProject(startPath = process.cwd()) {
         descriptorPath = matches2[0];
         break;
       }
-      const parent = path9.dirname(directory);
+      const parent = path10.dirname(directory);
       if (parent === directory) break;
       directory = parent;
     }
@@ -40735,7 +40749,7 @@ async function discoverProject(startPath = process.cwd()) {
   }
   let projectRoot;
   try {
-    projectRoot = await realpath4(path9.dirname(descriptorPath));
+    projectRoot = await realpath4(path10.dirname(descriptorPath));
   } catch (error62) {
     if (isSystemError2(error62, "ENOENT")) {
       throw new GameStudioProjectError(
@@ -40746,8 +40760,8 @@ async function discoverProject(startPath = process.cwd()) {
     }
     throw error62;
   }
-  const descriptor = await readJson(projectRoot, path9.join(projectRoot, path9.basename(descriptorPath)));
-  const projectPath = path9.join(projectRoot, path9.basename(descriptorPath));
+  const descriptor = await readJson(projectRoot, path10.join(projectRoot, path10.basename(descriptorPath)));
+  const projectPath = path10.join(projectRoot, path10.basename(descriptorPath));
   const format = isCDescriptor(projectPath) ? "c" : Array.isArray(descriptor.scenes) ? "legacy" : "distributed";
   return {
     projectPath,
@@ -40776,7 +40790,7 @@ async function inventoryProject(projectPath, indexedAccess) {
       toRelative(projectRoot, discovery.projectPath)
     ));
   } else {
-    const projectResourcesRoot = path9.join(projectRoot, "project");
+    const projectResourcesRoot = path10.join(projectRoot, "project");
     if (!await exists(projectResourcesRoot)) {
       diagnostics.push({
         severity: "error",
@@ -40784,7 +40798,7 @@ async function inventoryProject(projectPath, indexedAccess) {
         message: "Distributed project is missing its project/ resource directory"
       });
     }
-    const settingsPath = path9.join(projectResourcesRoot, "settings.gbsres");
+    const settingsPath = path10.join(projectResourcesRoot, "settings.gbsres");
     if (await exists(settingsPath)) settings = await readJson(projectRoot, settingsPath);
     else
       diagnostics.push({
@@ -40793,17 +40807,17 @@ async function inventoryProject(projectPath, indexedAccess) {
         message: "Distributed project has no project/settings.gbsres resource"
       });
     const resourceFiles2 = await walkFiles(projectRoot, projectResourcesRoot);
-    const sceneFiles = resourceFiles2.filter((file3) => path9.basename(file3) === "scene.gbsres");
+    const sceneFiles = resourceFiles2.filter((file3) => path10.basename(file3) === "scene.gbsres");
     for (const sceneFile of sceneFiles) {
       const sceneData = await readJson(projectRoot, sceneFile);
-      const sceneDirectory = path9.dirname(sceneFile);
+      const sceneDirectory = path10.dirname(sceneFile);
       const actors = [];
       const triggers = [];
       for (const [kind, destination] of [
         ["actors", actors],
         ["triggers", triggers]
       ]) {
-        for (const resourceFile of await walkFiles(projectRoot, path9.join(sceneDirectory, kind))) {
+        for (const resourceFile of await walkFiles(projectRoot, path10.join(sceneDirectory, kind))) {
           if (!resourceFile.endsWith(".gbsres")) continue;
           const resource = await readJson(projectRoot, resourceFile);
           destination.push(materializeResource(resource, toRelative(projectRoot, resourceFile)));
@@ -40845,7 +40859,7 @@ async function inventoryProject(projectPath, indexedAccess) {
   );
 }
 function assertIndexedProjectAccess(projectPath, indexedAccess) {
-  const requestedPath = path9.resolve(projectPath);
+  const requestedPath = path10.resolve(projectPath);
   if (requestedPath !== indexedAccess.projectPath && requestedPath !== indexedAccess.projectRoot) {
     throw new GameStudioProjectError(
       "STALE_PROJECT",
@@ -40863,7 +40877,7 @@ function assertIndexedProjectAccess(projectPath, indexedAccess) {
 
 // src/project/project-revision.js
 import { createHash as createHash4 } from "node:crypto";
-import path10 from "node:path";
+import path11 from "node:path";
 var SHA256_HEX2 = /^[a-f\d]{64}$/u;
 var ROOT_DOMAIN = Buffer.from(`codex-gb-studio\0${PROJECT_REVISION_ALGORITHM}\0root\0`, "utf8");
 var NODE_DOMAIN = Buffer.from(`codex-gb-studio\0${PROJECT_REVISION_ALGORITHM}\0node\0`, "utf8");
@@ -40880,7 +40894,7 @@ function updateLength(digest3, length) {
   digest3.update(encoded2);
 }
 function normalizeRelativePath(relativePath2) {
-  if (typeof relativePath2 !== "string" || relativePath2.length === 0 || relativePath2.includes("\0") || relativePath2.includes("\\") || path10.posix.isAbsolute(relativePath2) || path10.posix.normalize(relativePath2) !== relativePath2 || relativePath2 === "." || relativePath2 === ".." || relativePath2.startsWith("../")) {
+  if (typeof relativePath2 !== "string" || relativePath2.length === 0 || relativePath2.includes("\0") || relativePath2.includes("\\") || path11.posix.isAbsolute(relativePath2) || path11.posix.normalize(relativePath2) !== relativePath2 || relativePath2 === "." || relativePath2 === ".." || relativePath2.startsWith("../")) {
     throw new TypeError("Project revision paths must be normalized, project-relative POSIX paths");
   }
   return relativePath2;
@@ -41010,8 +41024,8 @@ var INSPECTION_SETTINGS = [
   "compilerPreset"
 ];
 function withinProject(root, candidate) {
-  const relative6 = path11.relative(root, candidate);
-  if (relative6 === ".." || relative6.startsWith(`..${path11.sep}`) || path11.isAbsolute(relative6)) {
+  const relative6 = path12.relative(root, candidate);
+  if (relative6 === ".." || relative6.startsWith(`..${path12.sep}`) || path12.isAbsolute(relative6)) {
     throw new GameStudioProjectError(
       "PATH_OUTSIDE_PROJECT",
       `Refusing to access a path outside the native game project: ${candidate}`,
@@ -41035,7 +41049,7 @@ async function authoredFiles(root, directory) {
   entries2.sort((left, right) => left.name.localeCompare(right.name));
   const files = [];
   for (const entry of entries2) {
-    const candidate = path11.join(canonical2, entry.name);
+    const candidate = path12.join(canonical2, entry.name);
     if (entry.isSymbolicLink()) {
       let destination;
       try {
@@ -41075,8 +41089,8 @@ async function discoveryRevision(discovery, exclude = /* @__PURE__ */ new Set())
   }
   const files = [
     descriptor,
-    ...await authoredFiles(root, path11.join(root, "project")),
-    ...await authoredFiles(root, path11.join(root, "assets"))
+    ...await authoredFiles(root, path12.join(root, "project")),
+    ...await authoredFiles(root, path12.join(root, "assets"))
   ];
   const entries2 = [];
   for (const file3 of files) {
@@ -41085,7 +41099,7 @@ async function discoveryRevision(discovery, exclude = /* @__PURE__ */ new Set())
     if (canonical2 !== file3) {
       throw new GameStudioProjectError("STALE_PROJECT", "An authored project resource changed during collection", file3);
     }
-    const relative6 = path11.relative(root, file3).split(path11.sep).join("/");
+    const relative6 = path12.relative(root, file3).split(path12.sep).join("/");
     if (exclude.has(relative6)) continue;
     const content = await readFile3(file3);
     entries2.push({
@@ -41095,27 +41109,27 @@ async function discoveryRevision(discovery, exclude = /* @__PURE__ */ new Set())
   }
   return new ProjectRevisionTree(entries2).revision();
 }
-function assertMatchingAccess(projectPath, access4) {
-  const requestedPath = path11.resolve(projectPath);
-  if (requestedPath !== access4.projectPath && requestedPath !== access4.projectRoot) {
+function assertMatchingAccess(projectPath, access5) {
+  const requestedPath = path12.resolve(projectPath);
+  if (requestedPath !== access5.projectPath && requestedPath !== access5.projectRoot) {
     throw new GameStudioProjectError(
       "STALE_PROJECT",
       "Indexed project access does not belong to the requested native game project",
       requestedPath
     );
   }
-  if (access4.revisionAlgorithm !== PROJECT_REVISION_ALGORITHM) {
+  if (access5.revisionAlgorithm !== PROJECT_REVISION_ALGORITHM) {
     throw new GameStudioProjectError(
       "STALE_PROJECT",
       "Indexed project access uses an obsolete project revision algorithm"
     );
   }
 }
-async function projectRevision(projectPath, access4) {
-  if (access4) {
-    assertMatchingAccess(projectPath, access4);
-    await access4.ensureFresh();
-    return access4.revision;
+async function projectRevision(projectPath, access5) {
+  if (access5) {
+    assertMatchingAccess(projectPath, access5);
+    await access5.ensureFresh();
+    return access5.revision;
   }
   return discoveryRevision(await discoverProject(projectPath));
 }
@@ -41127,9 +41141,9 @@ async function projectVariables(inventory) {
   let resourcePath;
   if (inventory.format === "legacy") {
     entries2 = inventory.descriptor.variables;
-    resourcePath = path11.basename(inventory.projectPath);
+    resourcePath = path12.basename(inventory.projectPath);
   } else {
-    const filename2 = path11.join(inventory.projectRoot, "project", "variables.gbsres");
+    const filename2 = path12.join(inventory.projectRoot, "project", "variables.gbsres");
     let canonical2;
     try {
       canonical2 = await realpath5(filename2);
@@ -41178,7 +41192,7 @@ function projectHealth(diagnostics) {
   }
   return { errorCount, warningCount, infoCount, byCode };
 }
-async function loadProjectSnapshot(projectPath, options = {}, access4) {
+async function loadProjectSnapshot(projectPath, options = {}, access5) {
   const attempts = options.maxAttempts ?? 3;
   if (!Number.isSafeInteger(attempts) || attempts < 1 || attempts > 10) {
     throw new GameStudioProjectError("INVALID_INPUT", "Snapshot maxAttempts must be an integer between 1 and 10");
@@ -41187,16 +41201,16 @@ async function loadProjectSnapshot(projectPath, options = {}, access4) {
   if (!Number.isSafeInteger(generation) || generation < 0) {
     throw new GameStudioProjectError("INVALID_INPUT", "Snapshot selectionGeneration must be a non-negative integer");
   }
-  if (access4) {
-    assertMatchingAccess(projectPath, access4);
-    if (options.selectionGeneration !== void 0 && generation !== access4.selectionGeneration) {
+  if (access5) {
+    assertMatchingAccess(projectPath, access5);
+    if (options.selectionGeneration !== void 0 && generation !== access5.selectionGeneration) {
       throw new GameStudioProjectError(
         "STALE_PROJECT",
         "Indexed project access belongs to a different project selection"
       );
     }
-    await access4.ensureFresh();
-    return access4.snapshot();
+    await access5.ensureFresh();
+    return access5.snapshot();
   }
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const discovery = await discoverProject(projectPath);
@@ -41304,20 +41318,20 @@ async function inspectProject(projectPath, options = {}, indexedAccess) {
 }
 
 // src/authoring/triggers.js
-import path15 from "node:path";
+import path16 from "node:path";
 
 // src/authoring/actors.js
 import { lstat as lstat6, unlink as unlink2 } from "node:fs/promises";
-import path14 from "node:path";
+import path15 from "node:path";
 
 // src/authoring/scene-edits.js
-import path13 from "node:path";
+import path14 from "node:path";
 
 // src/project/project-locks.js
 import { userInfo, hostname as hostname3 } from "node:os";
 import { createHash as createHash6, randomUUID as randomUUID2 } from "node:crypto";
-import path12 from "node:path";
-import { realpath as realpath6, mkdir as mkdir3, lstat as lstat5, open as open5, link, unlink } from "node:fs/promises";
+import path13 from "node:path";
+import { realpath as realpath6, mkdir as mkdir4, lstat as lstat5, open as open5, link, unlink } from "node:fs/promises";
 import { constants } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 var RESOURCE_LOCK_TIMEOUT_MS = 5e3;
@@ -41335,7 +41349,7 @@ function resourceLockOwner() {
   if (process.platform === "win32") {
     const user = userInfo();
     const identity6 = createHash6("sha256").update(`${user.homedir.toLowerCase()}\0${user.username.toLowerCase()}`).digest("hex");
-    return { key: identity6, temporaryBase: path12.join(user.homedir, "AppData", "Local", "Temp") };
+    return { key: identity6, temporaryBase: path13.join(user.homedir, "AppData", "Local", "Temp") };
   }
   const uid = BigInt(process.geteuid?.() ?? process.getuid?.() ?? userInfo().uid);
   return { uid, key: String(uid), temporaryBase: "/tmp" };
@@ -41347,9 +41361,9 @@ async function resourceLockDirectory(resourcePath) {
   try {
     const owner3 = resourceLockOwner();
     const temporaryBase = await realpath6(owner3.temporaryBase);
-    const directory = path12.join(temporaryBase, `codex-gb-studio-resource-locks-v1-${owner3.key}`);
+    const directory = path13.join(temporaryBase, `codex-gb-studio-resource-locks-v1-${owner3.key}`);
     try {
-      await mkdir3(directory, { mode: 448 });
+      await mkdir4(directory, { mode: 448 });
     } catch (error62) {
       if (!isSystemError(error62, "EEXIST")) throw error62;
     }
@@ -41448,7 +41462,7 @@ function projectLockOwnerIsDead(record4) {
 }
 function projectRecoveryPath(lockPath, token) {
   const key = createHash6("sha256").update(`project-recovery\0${lockPath}\0${token}`).digest("hex");
-  return path12.join(path12.dirname(lockPath), `${key}.recovery`);
+  return path13.join(path13.dirname(lockPath), `${key}.recovery`);
 }
 function projectRecoveryPendingPath(electionPath, token) {
   return `${electionPath}.${token}.pending`;
@@ -41654,7 +41668,7 @@ async function withCanonicalProjectWriteLock(root, candidate, scope, operation, 
   }
   const { directory, uid } = await resourceLockDirectory(resourcePath);
   const key = createHash6("sha256").update(scope === "project" ? `project-root\0${resourcePath}` : resourcePath).digest("hex");
-  const lockPath = path12.join(directory, `${key}.lock`);
+  const lockPath = path13.join(directory, `${key}.lock`);
   const deadline = performance.now() + timeoutMs;
   while (true) {
     let handle;
@@ -41739,7 +41753,7 @@ async function authoringContext(projectPath, indexedAccess, options = {}) {
     } else if (legacy) {
       settings = isObject2(descriptor.settings) ? descriptor.settings : {};
     } else {
-      const settingsPath = path13.join(indexedAccess.projectRoot, "project", "settings.gbsres");
+      const settingsPath = path14.join(indexedAccess.projectRoot, "project", "settings.gbsres");
       settings = await exists(settingsPath) ? await readJson(indexedAccess.projectRoot, settingsPath) : {};
     }
   }
@@ -41840,7 +41854,7 @@ function nextIndex(resources) {
 async function availablePath(root, parent, base, extension) {
   for (let index = 1; index < 1e4; index++) {
     const slug = index === 1 ? base : `${base}_${index}`;
-    const candidate = path13.join(parent, `${slug}${extension}`);
+    const candidate = path14.join(parent, `${slug}${extension}`);
     assertWithinRoot(root, candidate);
     if (!await exists(candidate)) return { absolute: candidate, slug };
   }
@@ -41902,14 +41916,14 @@ async function createScene(projectPath, input2, indexedAccess) {
       };
     });
   }
-  const chosen = await availablePath(
+  const chosen2 = await availablePath(
     inventory.projectRoot,
-    path13.join(inventory.projectRoot, "project", "scenes"),
+    path14.join(inventory.projectRoot, "project", "scenes"),
     slugBase,
     ""
   );
-  const { slug } = chosen;
-  const target = path13.join(chosen.absolute, "scene.gbsres");
+  const { slug } = chosen2;
+  const target = path14.join(chosen2.absolute, "scene.gbsres");
   const id3 = input2.id ?? stableId(inventory.descriptor.name ?? "project", "scene", slug);
   if (indexedAccess ? indexedAccess.scene(id3) !== void 0 : inventory.scenes.some((scene2) => scene2.id === id3)) {
     throw new GameStudioProjectError("DUPLICATE_RESOURCE_ID", `A scene with id ${id3} already exists`);
@@ -41938,7 +41952,7 @@ async function updateScene(projectPath, input2, indexedAccess) {
   for (const key of ["name", "type", "width", "height", "x", "y", "backgroundId"]) {
     if (input2[key] !== void 0) updates[key] = input2[key];
   }
-  const target = path13.join(inventory.projectRoot, existing.resourcePath);
+  const target = path14.join(inventory.projectRoot, existing.resourcePath);
   const backgroundExists = (id3) => resolveNativeAssetIdentity(indexedAccess ?? inventory, id3)?.type === "background";
   return withProjectResourceWriteLock(inventory.projectRoot, target, async () => {
     const loaded = await readProjectJsonWithRevision(inventory.projectRoot, target);
@@ -41985,7 +41999,7 @@ async function updateSettings(projectPath, updates, indexedAccess) {
     includeSettings: true,
     includeLegacyDescriptor: false
   });
-  const target = inventory.format === "distributed" ? path13.join(inventory.projectRoot, "project", "settings.gbsres") : inventory.projectPath;
+  const target = inventory.format === "distributed" ? path14.join(inventory.projectRoot, "project", "settings.gbsres") : inventory.projectPath;
   if (inventory.format === "distributed" && !await exists(target)) {
     const settings = mergeObjects({ _resourceType: "settings", ...inventory.settings }, updates);
     await writeJsonAtomic(inventory.projectRoot, target, settings);
@@ -42039,8 +42053,8 @@ function findProjectScene(inventory, sceneId) {
   }
   return scene;
 }
-function findSceneActor(scene, actorId, access4) {
-  const actor = access4 ? access4.actor(scene.id, actorId) : scene.actors.find((candidate) => candidate.id === actorId);
+function findSceneActor(scene, actorId, access5) {
+  const actor = access5 ? access5.actor(scene.id, actorId) : scene.actors.find((candidate) => candidate.id === actorId);
   if (!actor) {
     throw new GameStudioProjectError("ACTOR_NOT_FOUND", `No actor with id ${actorId} exists in scene ${scene.id}`);
   }
@@ -42214,7 +42228,7 @@ function assertResourceNotReferenced(inventory, kind, targetId, sceneId) {
   }
 }
 async function removeProjectResource(root, candidate) {
-  const absolute = path14.isAbsolute(candidate) ? candidate : path14.resolve(root, candidate);
+  const absolute = path15.isAbsolute(candidate) ? candidate : path15.resolve(root, candidate);
   const initial = await lstat6(absolute);
   if (initial.isSymbolicLink() || !initial.isFile()) {
     throw new GameStudioProjectError(
@@ -42234,14 +42248,14 @@ async function removeProjectResource(root, candidate) {
   }
   await unlink2(safePath);
 }
-async function inspectActor(projectPath, input2, access4) {
-  if (access4) await access4.ensureFresh();
-  const inventory = access4 ? void 0 : await inventoryProject(projectPath);
-  const context = access4 ?? inventory;
+async function inspectActor(projectPath, input2, access5) {
+  if (access5) await access5.ensureFresh();
+  const inventory = access5 ? void 0 : await inventoryProject(projectPath);
+  const context = access5 ?? inventory;
   const scene = findProjectScene(context, input2.sceneId);
-  const selected = findSceneActor(scene, input2.actorId, access4);
-  const target = path14.resolve(context.projectRoot, selected.resourcePath);
-  const format = inventory?.format ?? access4.projectInspection().format;
+  const selected = findSceneActor(scene, input2.actorId, access5);
+  const target = path15.resolve(context.projectRoot, selected.resourcePath);
+  const format = inventory?.format ?? access5.projectInspection().format;
   const loaded = await readProjectJsonWithRevision(context.projectRoot, target);
   if (format === "distributed") assertDistributedOwnerIdentity(loaded.json, "actor", input2.actorId, scene.id);
   const actor = format === "distributed" ? loaded.json : (() => {
@@ -42258,19 +42272,19 @@ async function inspectActor(projectPath, input2, access4) {
     revision: loaded.revision
   };
 }
-async function updateActor(projectPath, input2, access4) {
-  if (access4) await access4.ensureFresh();
-  const inventory = access4 ? void 0 : await inventoryProject(projectPath);
-  const context = access4 ?? inventory;
+async function updateActor(projectPath, input2, access5) {
+  if (access5) await access5.ensureFresh();
+  const inventory = access5 ? void 0 : await inventoryProject(projectPath);
+  const context = access5 ?? inventory;
   const scene = findProjectScene(context, input2.sceneId);
-  const selected = findSceneActor(scene, input2.actorId, access4);
-  const target = path14.resolve(context.projectRoot, selected.resourcePath);
-  const format = inventory?.format ?? access4.projectInspection().format;
+  const selected = findSceneActor(scene, input2.actorId, access5);
+  const target = path15.resolve(context.projectRoot, selected.resourcePath);
+  const format = inventory?.format ?? access5.projectInspection().format;
   return withProjectResourceWriteLock(context.projectRoot, target, async () => {
     const loaded = await readProjectJsonWithRevision(context.projectRoot, target);
     assertLoadedResourceRevision(context.projectRoot, target, loaded.revision, input2.expectedRevision);
     if (format === "distributed") assertDistributedOwnerIdentity(loaded.json, "actor", input2.actorId, scene.id);
-    if (format === "legacy" && access4 && typeof access4.strongRefresh === "function") await access4.strongRefresh();
+    if (format === "legacy" && access5 && typeof access5.strongRefresh === "function") await access5.strongRefresh();
     const ownerScene = format === "distributed" ? scene : findLegacyProjectScene(loaded.json, selected.resourcePath, scene.id);
     const original = format === "distributed" ? loaded.json : findLegacySceneCollectionResource(loaded.json, scene.id, "actors", input2.actorId);
     let actor = mergeActorChanges(original, input2);
@@ -42281,10 +42295,10 @@ async function updateActor(projectPath, input2, access4) {
           "actor",
           original,
           actor,
-          takenResourceSymbols(await inventoryProject(projectPath, access4), input2.actorId)
+          takenResourceSymbols(await inventoryProject(projectPath, access5), input2.actorId)
         )
       };
-    const validationContext = format === "legacy" ? access4 ?? await inventoryProject(projectPath) : context;
+    const validationContext = format === "legacy" ? access5 ?? await inventoryProject(projectPath) : context;
     validateActorResource(validationContext, ownerScene, actor, original, {
       explicitlyPatchedValues: explicitlyPatchedNativeScriptValues(input2.properties),
       properties: input2.properties,
@@ -42299,7 +42313,7 @@ async function updateActor(projectPath, input2, access4) {
     await assertExpectedResourceRevision(context.projectRoot, target, loaded.revision);
     await writeProjectJsonAtomic(context.projectRoot, target, updated);
     const revision2 = await resourceRevision(context.projectRoot, target);
-    if (access4) await access4.noteCommittedPaths([target]);
+    if (access5) await access5.noteCommittedPaths([target]);
     return {
       projectPath: context.projectPath,
       projectRoot: context.projectRoot,
@@ -42310,28 +42324,28 @@ async function updateActor(projectPath, input2, access4) {
     };
   });
 }
-async function deleteActor(projectPath, input2, access4) {
-  if (access4 && typeof access4.ensureFresh === "function") await access4.ensureFresh();
-  const inventory = access4 ? void 0 : await inventoryProject(projectPath);
-  const context = access4 ?? inventory;
+async function deleteActor(projectPath, input2, access5) {
+  if (access5 && typeof access5.ensureFresh === "function") await access5.ensureFresh();
+  const inventory = access5 ? void 0 : await inventoryProject(projectPath);
+  const context = access5 ?? inventory;
   const scene = findProjectScene(context, input2.sceneId);
-  const actor = findSceneActor(scene, input2.actorId, access4);
-  const target = path14.resolve(context.projectRoot, actor.resourcePath);
+  const actor = findSceneActor(scene, input2.actorId, access5);
+  const target = path15.resolve(context.projectRoot, actor.resourcePath);
   return withProjectResourceWriteLock(context.projectRoot, target, async () => {
     const loaded = await readProjectJsonWithRevision(context.projectRoot, target);
     assertLoadedResourceRevision(context.projectRoot, target, loaded.revision, input2.expectedRevision);
-    if (access4) await access4.strongRefresh();
-    if (access4 && !access4.coverage.complete) {
+    if (access5) await access5.strongRefresh();
+    if (access5 && !access5.coverage.complete) {
       throw new GameStudioProjectError(
         "RESOURCE_REFERENCED",
         `Cannot delete actor ${actor.id}: complete reference coverage could not be verified`,
         actor.resourcePath
       );
     }
-    const format = inventory?.format ?? access4.projectInspection().format;
+    const format = inventory?.format ?? access5.projectInspection().format;
     if (format === "legacy") findLegacySceneCollectionResource(loaded.json, scene.id, "actors", input2.actorId);
     else assertDistributedOwnerIdentity(loaded.json, "actor", input2.actorId, scene.id);
-    const references = format === "legacy" ? { scenes: legacyDescriptorScenes(loaded.json, actor.resourcePath) } : access4 ?? await inventoryProject(projectPath);
+    const references = format === "legacy" ? { scenes: legacyDescriptorScenes(loaded.json, actor.resourcePath) } : access5 ?? await inventoryProject(projectPath);
     assertResourceNotReferenced(references, "actor", actor.id, scene.id);
     if (format === "distributed") {
       await assertExpectedResourceRevision(context.projectRoot, target, loaded.revision);
@@ -42346,7 +42360,7 @@ async function deleteActor(projectPath, input2, access4) {
       await assertExpectedResourceRevision(context.projectRoot, target, loaded.revision);
       await writeProjectJsonAtomic(context.projectRoot, target, descriptor);
     }
-    if (access4) await access4.noteCommittedPaths([target]);
+    if (access5) await access5.noteCommittedPaths([target]);
     return {
       projectPath: context.projectPath,
       projectRoot: context.projectRoot,
@@ -42406,7 +42420,7 @@ async function createActor(projectPath, input2, indexedAccess) {
   const inventory = await authoringContext(projectPath, indexedAccess, { includeLegacyDescriptor: false });
   const scene = findScene(inventory, input2.sceneId, indexedAccess);
   const base = safeSlug(input2.name, "actor");
-  const owner3 = path14.join(inventory.projectRoot, scene.resourcePath);
+  const owner3 = path15.join(inventory.projectRoot, scene.resourcePath);
   return withProjectResourceWriteLock(inventory.projectRoot, owner3, async () => {
     const loaded = await readProjectJsonWithRevision(inventory.projectRoot, owner3);
     let target;
@@ -42418,7 +42432,7 @@ async function createActor(projectPath, input2, indexedAccess) {
     if (inventory.format === "distributed") {
       if (loaded.json.id !== scene.id)
         throw new GameStudioProjectError("SCENE_NOT_FOUND", `Scene ${scene.id} disappeared during actor creation`);
-      const actorsDirectory = path14.join(path14.dirname(owner3), "actors");
+      const actorsDirectory = path15.join(path15.dirname(owner3), "actors");
       existingActors = await Promise.all(
         (await walkFiles(inventory.projectRoot, actorsDirectory)).filter((filename2) => filename2.endsWith(".gbsres")).map(
           async (filename2) => materializeResource(
@@ -42427,9 +42441,9 @@ async function createActor(projectPath, input2, indexedAccess) {
           )
         )
       );
-      const chosen = await availablePath(inventory.projectRoot, actorsDirectory, base, ".gbsres");
-      target = chosen.absolute;
-      slug = chosen.slug;
+      const chosen2 = await availablePath(inventory.projectRoot, actorsDirectory, base, ".gbsres");
+      target = chosen2.absolute;
+      slug = chosen2.slug;
       ownerScene = { ...scene, ...loaded.json, actors: existingActors };
       existingId = (id4) => existingActors.some((actor2) => actor2.id === id4) || (indexedAccess ? indexedAccess.resource({ type: "actor", id: id4 }) !== void 0 : inventory.actors.some((actor2) => actor2.id === id4));
     } else {
@@ -42490,8 +42504,8 @@ async function createActor(projectPath, input2, indexedAccess) {
 }
 
 // src/authoring/triggers.js
-function findSceneTrigger(scene, triggerId, access4) {
-  const trigger = access4 ? access4.trigger(scene.id, triggerId) : scene.triggers.find((candidate) => candidate.id === triggerId);
+function findSceneTrigger(scene, triggerId, access5) {
+  const trigger = access5 ? access5.trigger(scene.id, triggerId) : scene.triggers.find((candidate) => candidate.id === triggerId);
   if (!trigger) {
     throw new GameStudioProjectError(
       "TRIGGER_NOT_FOUND",
@@ -42565,7 +42579,7 @@ function validateTriggerResource(scene, trigger, previous, options = {}) {
 async function availableTriggerPath(root, parent, base) {
   for (let index = 1; index < 1e4; index++) {
     const slug = index === 1 ? base : `${base}_${index}`;
-    const candidate = path15.join(parent, `${slug}.gbsres`);
+    const candidate = path16.join(parent, `${slug}.gbsres`);
     if (!await projectPathExists(root, candidate)) return { absolute: candidate, slug };
   }
   throw new GameStudioProjectError(
@@ -42573,14 +42587,14 @@ async function availableTriggerPath(root, parent, base) {
     `Could not choose a unique trigger resource path for ${base}`
   );
 }
-async function inspectTrigger(projectPath, input2, access4) {
-  if (access4) await access4.ensureFresh();
-  const inventory = access4 ? void 0 : await inventoryProject(projectPath);
-  const context = access4 ?? inventory;
+async function inspectTrigger(projectPath, input2, access5) {
+  if (access5) await access5.ensureFresh();
+  const inventory = access5 ? void 0 : await inventoryProject(projectPath);
+  const context = access5 ?? inventory;
   const scene = findProjectScene(context, input2.sceneId);
-  const selected = findSceneTrigger(scene, input2.triggerId, access4);
-  const target = path15.resolve(context.projectRoot, selected.resourcePath);
-  const format = inventory?.format ?? access4.projectInspection().format;
+  const selected = findSceneTrigger(scene, input2.triggerId, access5);
+  const target = path16.resolve(context.projectRoot, selected.resourcePath);
+  const format = inventory?.format ?? access5.projectInspection().format;
   const loaded = await readProjectJsonWithRevision(context.projectRoot, target);
   if (format === "distributed") assertDistributedOwnerIdentity(loaded.json, "trigger", input2.triggerId, scene.id);
   const trigger = format === "distributed" ? loaded.json : (() => {
@@ -42597,7 +42611,7 @@ async function inspectTrigger(projectPath, input2, access4) {
     revision: loaded.revision
   };
 }
-async function createTrigger(projectPath, input2, access4) {
+async function createTrigger(projectPath, input2, access5) {
   validateResourceName(input2.name, "Trigger name");
   if (input2.properties !== void 0) {
     if (!isObject2(input2.properties)) {
@@ -42605,32 +42619,32 @@ async function createTrigger(projectPath, input2, access4) {
     }
     assertSafeResourceProperties(input2.properties, "Trigger properties");
   }
-  if (access4) await access4.ensureFresh();
-  const inventory = access4 ? void 0 : await inventoryProject(projectPath);
-  const context = access4 ?? inventory;
+  if (access5) await access5.ensureFresh();
+  const inventory = access5 ? void 0 : await inventoryProject(projectPath);
+  const context = access5 ?? inventory;
   const scene = findProjectScene(context, input2.sceneId);
-  const sceneTarget = path15.resolve(context.projectRoot, scene.resourcePath);
+  const sceneTarget = path16.resolve(context.projectRoot, scene.resourcePath);
   const base = resourceSlug(input2.name, "trigger");
-  const format = inventory?.format ?? access4.projectInspection().format;
+  const format = inventory?.format ?? access5.projectInspection().format;
   return withProjectResourceWriteLock(context.projectRoot, sceneTarget, async () => {
     const loaded = await readProjectJsonWithRevision(context.projectRoot, sceneTarget);
     assertLoadedResourceRevision(context.projectRoot, sceneTarget, loaded.revision, input2.expectedRevision);
     if (format === "distributed" && loaded.json.id !== input2.sceneId) {
       throw new GameStudioProjectError("SCENE_NOT_FOUND", `Scene ${input2.sceneId} disappeared during update`);
     }
-    if (format === "distributed" && access4 && typeof access4.strongRefresh === "function") await access4.strongRefresh();
-    const distributedContext = format === "distributed" ? access4 ?? await inventoryProject(projectPath) : void 0;
+    if (format === "distributed" && access5 && typeof access5.strongRefresh === "function") await access5.strongRefresh();
+    const distributedContext = format === "distributed" ? access5 ?? await inventoryProject(projectPath) : void 0;
     const ownerScene = distributedContext ? findProjectScene(distributedContext, input2.sceneId) : findLegacyProjectScene(loaded.json, scene.resourcePath, input2.sceneId);
     let slug = base;
     let target;
     if (format === "distributed") {
-      const chosen = await availableTriggerPath(
+      const chosen2 = await availableTriggerPath(
         context.projectRoot,
-        path15.join(path15.dirname(sceneTarget), "triggers"),
+        path16.join(path16.dirname(sceneTarget), "triggers"),
         base
       );
-      slug = chosen.slug;
-      target = chosen.absolute;
+      slug = chosen2.slug;
+      target = chosen2.absolute;
     } else {
       target = sceneTarget;
       let suffix = 1;
@@ -42652,7 +42666,7 @@ async function createTrigger(projectPath, input2, access4) {
     const symbol2 = uniqueResourceSymbol(
       "trigger",
       input2.name,
-      takenResourceSymbols(await inventoryProject(projectPath, access4))
+      takenResourceSymbols(await inventoryProject(projectPath, access5))
     );
     const trigger = mergeTriggerChanges(
       createTriggerResource(input2, id3, nextResourceIndex(ownerScene.triggers), symbol2),
@@ -42669,7 +42683,7 @@ async function createTrigger(projectPath, input2, access4) {
     await assertExpectedResourceRevision(context.projectRoot, sceneTarget, loaded.revision);
     await writeProjectJsonAtomic(context.projectRoot, target, updated);
     const revision2 = await resourceRevision(context.projectRoot, target);
-    if (access4) await access4.noteCommittedPaths([target]);
+    if (access5) await access5.noteCommittedPaths([target]);
     return {
       projectPath: context.projectPath,
       projectRoot: context.projectRoot,
@@ -42680,14 +42694,14 @@ async function createTrigger(projectPath, input2, access4) {
     };
   });
 }
-async function updateTrigger(projectPath, input2, access4) {
-  if (access4) await access4.ensureFresh();
-  const inventory = access4 ? void 0 : await inventoryProject(projectPath);
-  const context = access4 ?? inventory;
+async function updateTrigger(projectPath, input2, access5) {
+  if (access5) await access5.ensureFresh();
+  const inventory = access5 ? void 0 : await inventoryProject(projectPath);
+  const context = access5 ?? inventory;
   const scene = findProjectScene(context, input2.sceneId);
-  const selected = findSceneTrigger(scene, input2.triggerId, access4);
-  const target = path15.resolve(context.projectRoot, selected.resourcePath);
-  const format = inventory?.format ?? access4.projectInspection().format;
+  const selected = findSceneTrigger(scene, input2.triggerId, access5);
+  const target = path16.resolve(context.projectRoot, selected.resourcePath);
+  const format = inventory?.format ?? access5.projectInspection().format;
   return withProjectResourceWriteLock(context.projectRoot, target, async () => {
     const loaded = await readProjectJsonWithRevision(context.projectRoot, target);
     assertLoadedResourceRevision(context.projectRoot, target, loaded.revision, input2.expectedRevision);
@@ -42702,7 +42716,7 @@ async function updateTrigger(projectPath, input2, access4) {
           "trigger",
           original,
           trigger,
-          takenResourceSymbols(await inventoryProject(projectPath, access4), input2.triggerId)
+          takenResourceSymbols(await inventoryProject(projectPath, access5), input2.triggerId)
         )
       };
     validateTriggerResource(ownerScene, trigger, original, {
@@ -42719,7 +42733,7 @@ async function updateTrigger(projectPath, input2, access4) {
     await assertExpectedResourceRevision(context.projectRoot, target, loaded.revision);
     await writeProjectJsonAtomic(context.projectRoot, target, updated);
     const revision2 = await resourceRevision(context.projectRoot, target);
-    if (access4) await access4.noteCommittedPaths([target]);
+    if (access5) await access5.noteCommittedPaths([target]);
     return {
       projectPath: context.projectPath,
       projectRoot: context.projectRoot,
@@ -42730,28 +42744,28 @@ async function updateTrigger(projectPath, input2, access4) {
     };
   });
 }
-async function deleteTrigger(projectPath, input2, access4) {
-  if (access4 && typeof access4.ensureFresh === "function") await access4.ensureFresh();
-  const inventory = access4 ? void 0 : await inventoryProject(projectPath);
-  const context = access4 ?? inventory;
+async function deleteTrigger(projectPath, input2, access5) {
+  if (access5 && typeof access5.ensureFresh === "function") await access5.ensureFresh();
+  const inventory = access5 ? void 0 : await inventoryProject(projectPath);
+  const context = access5 ?? inventory;
   const scene = findProjectScene(context, input2.sceneId);
-  const trigger = findSceneTrigger(scene, input2.triggerId, access4);
-  const target = path15.resolve(context.projectRoot, trigger.resourcePath);
+  const trigger = findSceneTrigger(scene, input2.triggerId, access5);
+  const target = path16.resolve(context.projectRoot, trigger.resourcePath);
   return withProjectResourceWriteLock(context.projectRoot, target, async () => {
     const loaded = await readProjectJsonWithRevision(context.projectRoot, target);
     assertLoadedResourceRevision(context.projectRoot, target, loaded.revision, input2.expectedRevision);
-    if (access4) await access4.strongRefresh();
-    if (access4 && !access4.coverage.complete) {
+    if (access5) await access5.strongRefresh();
+    if (access5 && !access5.coverage.complete) {
       throw new GameStudioProjectError(
         "RESOURCE_REFERENCED",
         `Cannot delete trigger ${trigger.id}: complete reference coverage could not be verified`,
         trigger.resourcePath
       );
     }
-    const format = inventory?.format ?? access4.projectInspection().format;
+    const format = inventory?.format ?? access5.projectInspection().format;
     if (format === "legacy") findLegacySceneCollectionResource(loaded.json, scene.id, "triggers", input2.triggerId);
     else assertDistributedOwnerIdentity(loaded.json, "trigger", input2.triggerId, scene.id);
-    const references = format === "legacy" ? { scenes: legacyDescriptorScenes(loaded.json, trigger.resourcePath) } : access4 ?? await inventoryProject(projectPath);
+    const references = format === "legacy" ? { scenes: legacyDescriptorScenes(loaded.json, trigger.resourcePath) } : access5 ?? await inventoryProject(projectPath);
     assertResourceNotReferenced(references, "trigger", trigger.id, scene.id);
     if (format === "distributed") {
       await assertExpectedResourceRevision(context.projectRoot, target, loaded.revision);
@@ -42766,7 +42780,7 @@ async function deleteTrigger(projectPath, input2, access4) {
       await assertExpectedResourceRevision(context.projectRoot, target, loaded.revision);
       await writeProjectJsonAtomic(context.projectRoot, target, descriptor);
     }
-    if (access4) await access4.noteCommittedPaths([target]);
+    if (access5) await access5.noteCommittedPaths([target]);
     return {
       projectPath: context.projectPath,
       projectRoot: context.projectRoot,
@@ -42930,12 +42944,12 @@ function allAuthoredOwners(snapshot) {
 }
 
 // src/authoring/scene-batch-operations.js
-import path19 from "node:path";
+import path20 from "node:path";
 import { readFile as readFile4 } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 
 // src/authoring/game-scripts.js
-import path16 from "node:path";
+import path17 from "node:path";
 var FORBIDDEN_KEYS3 = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
 var VALID_DIRECTIONS = /* @__PURE__ */ new Set(["up", "down", "left", "right"]);
 var MAXIMUM_EVENT_DEPTH2 = 64;
@@ -43191,23 +43205,23 @@ function applyScriptEdit(resource, input2, options = {}) {
   if (invalid3) throw new GameStudioProjectError("INVALID_EVENT", invalid3.message);
   return { resource: cloned, event, action: input2.action, index, scriptKey };
 }
-async function locateResource(projectPath, target, access4, existingInventory) {
+async function locateResource(projectPath, target, access5, existingInventory) {
   if (!target || typeof target.sceneId !== "string" || !target.sceneId) {
     throw new GameStudioProjectError("INVALID_INPUT", "Script targets require a sceneId");
   }
   if (target.actorId && target.triggerId) {
     throw new GameStudioProjectError("INVALID_INPUT", "Specify either actorId or triggerId, not both");
   }
-  if (access4) await access4.ensureFresh();
-  const inventory = access4 ? void 0 : existingInventory ?? await inventoryProject(projectPath);
-  const projectRoot = access4?.projectRoot ?? inventory.projectRoot;
-  const selectedProjectPath = access4?.projectPath ?? inventory.projectPath;
-  const format = access4 ? access4.projectInspection().format : inventory.format;
-  const scene = access4 ? access4.scene(target.sceneId) : inventory.scenes.find((candidate) => candidate.id === target.sceneId);
+  if (access5) await access5.ensureFresh();
+  const inventory = access5 ? void 0 : existingInventory ?? await inventoryProject(projectPath);
+  const projectRoot = access5?.projectRoot ?? inventory.projectRoot;
+  const selectedProjectPath = access5?.projectPath ?? inventory.projectPath;
+  const format = access5 ? access5.projectInspection().format : inventory.format;
+  const scene = access5 ? access5.scene(target.sceneId) : inventory.scenes.find((candidate) => candidate.id === target.sceneId);
   if (!scene) throw new GameStudioProjectError("SCENE_NOT_FOUND", `No scene with id ${target.sceneId} exists`);
   let selected = scene;
   if (target.actorId) {
-    const actor = access4 ? access4.actor(scene.id, target.actorId) : scene.actors.find((candidate) => candidate.id === target.actorId);
+    const actor = access5 ? access5.actor(scene.id, target.actorId) : scene.actors.find((candidate) => candidate.id === target.actorId);
     if (!actor)
       throw new GameStudioProjectError(
         "ACTOR_NOT_FOUND",
@@ -43216,7 +43230,7 @@ async function locateResource(projectPath, target, access4, existingInventory) {
     selected = actor;
   }
   if (target.triggerId) {
-    const trigger = access4 ? access4.trigger(scene.id, target.triggerId) : scene.triggers.find((candidate) => candidate.id === target.triggerId);
+    const trigger = access5 ? access5.trigger(scene.id, target.triggerId) : scene.triggers.find((candidate) => candidate.id === target.triggerId);
     if (!trigger)
       throw new GameStudioProjectError(
         "TRIGGER_NOT_FOUND",
@@ -43224,7 +43238,7 @@ async function locateResource(projectPath, target, access4, existingInventory) {
       );
     selected = trigger;
   }
-  const filename2 = path16.join(projectRoot, selected.resourcePath);
+  const filename2 = path17.join(projectRoot, selected.resourcePath);
   return {
     projectPath: selectedProjectPath,
     projectRoot,
@@ -43261,8 +43275,8 @@ async function readSelectedResource(context, target, owner3) {
   }
   return { ...context, resource, descriptor };
 }
-async function selectResource(projectPath, target, access4) {
-  const location = await locateResource(projectPath, target, access4);
+async function selectResource(projectPath, target, access5) {
+  const location = await locateResource(projectPath, target, access5);
   const loaded = await readProjectJsonWithRevision(location.projectRoot, location.filename);
   return { ...await readSelectedResource(location, target, loaded.json), revision: loaded.revision };
 }
@@ -43275,8 +43289,8 @@ async function assertRevision(root, filename2, expected, actual) {
     );
   }
 }
-async function inspectScript(projectPath, input2, access4) {
-  const selection = await selectResource(projectPath, input2.target, access4);
+async function inspectScript(projectPath, input2, access5) {
+  const selection = await selectResource(projectPath, input2.target, access5);
   let events = structuredClone(scriptEvents(selection.resource, input2.target));
   if (input2.eventId !== void 0) {
     const event = events.find((candidate) => candidate.id === input2.eventId);
@@ -43297,8 +43311,8 @@ async function inspectScript(projectPath, input2, access4) {
     revision: selection.revision
   };
 }
-async function editSelectedScript(projectPath, input2, access4, inventory) {
-  const location = await locateResource(projectPath, input2.target, access4, inventory);
+async function editSelectedScript(projectPath, input2, access5, inventory) {
+  const location = await locateResource(projectPath, input2.target, access5, inventory);
   return withProjectResourceWriteLock(location.projectRoot, location.filename, async () => {
     const loaded = await readProjectJsonWithRevision(location.projectRoot, location.filename);
     const beforeRevision = loaded.revision;
@@ -43307,7 +43321,7 @@ async function editSelectedScript(projectPath, input2, access4, inventory) {
     const applied = applyScriptEdit(selection.resource, input2, {
       projectRoot: location.projectRoot,
       legacyDescriptor: selection.descriptor,
-      ...access4 ? { sceneExists: (sceneId) => access4.scene(sceneId) !== void 0 } : { knownSceneIds: new Set(selection.inventory.scenes.map((scene) => scene.id)) }
+      ...access5 ? { sceneExists: (sceneId) => access5.scene(sceneId) !== void 0 } : { knownSceneIds: new Set(selection.inventory.scenes.map((scene) => scene.id)) }
     });
     let updated = applied.resource;
     if (selection.format === "legacy") {
@@ -43330,7 +43344,7 @@ async function editSelectedScript(projectPath, input2, access4, inventory) {
     }
     await assertRevision(selection.projectRoot, selection.filename, beforeRevision);
     await writeProjectJsonAtomic(selection.projectRoot, selection.filename, updated);
-    if (access4) await access4.noteCommittedPaths([selection.selected.resourcePath]);
+    if (access5) await access5.noteCommittedPaths([selection.selected.resourcePath]);
     return {
       projectPath: selection.projectPath,
       projectRoot: selection.projectRoot,
@@ -43346,8 +43360,8 @@ async function editSelectedScript(projectPath, input2, access4, inventory) {
     };
   });
 }
-async function editScript(projectPath, input2, access4) {
-  return editSelectedScript(projectPath, input2, access4);
+async function editScript(projectPath, input2, access5) {
+  return editSelectedScript(projectPath, input2, access5);
 }
 function buildSceneTransitionEvent(input2, destination) {
   if (destination.id !== input2.destinationSceneId) {
@@ -43382,10 +43396,10 @@ function buildSceneTransitionEvent(input2, destination) {
     }
   };
 }
-async function createSceneTransition(projectPath, input2, access4) {
-  if (access4) await access4.ensureFresh();
-  const inventory = access4 ? void 0 : await inventoryProject(projectPath);
-  const destination = access4 ? access4.scene(input2.destinationSceneId) : inventory.scenes.find((scene) => scene.id === input2.destinationSceneId);
+async function createSceneTransition(projectPath, input2, access5) {
+  if (access5) await access5.ensureFresh();
+  const inventory = access5 ? void 0 : await inventoryProject(projectPath);
+  const destination = access5 ? access5.scene(input2.destinationSceneId) : inventory.scenes.find((scene) => scene.id === input2.destinationSceneId);
   if (!destination)
     throw new GameStudioProjectError(
       "SCENE_NOT_FOUND",
@@ -43400,13 +43414,13 @@ async function createSceneTransition(projectPath, input2, access4) {
       ...input2.index === void 0 ? {} : { index: input2.index },
       ...input2.expectedRevision === void 0 ? {} : { expectedRevision: input2.expectedRevision }
     },
-    access4,
+    access5,
     inventory
   );
 }
 
 // src/authoring/game-variables.js
-import path17 from "node:path";
+import path18 from "node:path";
 var MAXIMUM_AUTOMATIC_VARIABLE_ID = 511;
 var FORBIDDEN_KEYS4 = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
 function assertVariableId(value) {
@@ -43512,20 +43526,20 @@ function applyVariableUpdate(resource, input2, options = {}) {
   validateVariableList(variables);
   return { resource: cloned, variable: variable2, action: input2.action, created: !existing };
 }
-async function selectVariables(projectPath, access4) {
-  if (access4) await access4.ensureFresh();
-  const inventory = access4 ? void 0 : await inventoryProject(projectPath);
-  const projectRoot = access4?.projectRoot ?? inventory.projectRoot;
-  const selectedProjectPath = access4?.projectPath ?? inventory.projectPath;
-  const format = access4 ? access4.projectInspection().format : inventory.format;
+async function selectVariables(projectPath, access5) {
+  if (access5) await access5.ensureFresh();
+  const inventory = access5 ? void 0 : await inventoryProject(projectPath);
+  const projectRoot = access5?.projectRoot ?? inventory.projectRoot;
+  const selectedProjectPath = access5?.projectPath ?? inventory.projectPath;
+  const format = access5 ? access5.projectInspection().format : inventory.format;
   const context = { projectPath: selectedProjectPath, projectRoot, ...inventory ? { inventory } : {} };
   if (format === "legacy") {
     const resource2 = await readProjectJson(projectRoot, selectedProjectPath);
     if (resource2.variables === void 0) resource2.variables = [];
-    return { ...context, filename: selectedProjectPath, resourcePath: path17.basename(selectedProjectPath), resource: resource2 };
+    return { ...context, filename: selectedProjectPath, resourcePath: path18.basename(selectedProjectPath), resource: resource2 };
   }
   const resourcePath = "project/variables.gbsres";
-  const filename2 = path17.join(projectRoot, resourcePath);
+  const filename2 = path18.join(projectRoot, resourcePath);
   const resource = await readProjectJson(projectRoot, filename2);
   if (resource._resourceType !== "variables") {
     throw new GameStudioProjectError(
@@ -43561,13 +43575,13 @@ function referencedVariableIds(inventory) {
   }
   return references;
 }
-async function inspectVariables(projectPath, input2 = {}, access4) {
-  const selected = await selectVariables(projectPath, access4);
+async function inspectVariables(projectPath, input2 = {}, access5) {
+  const selected = await selectVariables(projectPath, access5);
   let variables = structuredClone(variableList(selected.resource));
   validateVariableList(variables);
   if (input2.variableId !== void 0) {
     assertVariableId(input2.variableId);
-    if (access4 && !access4.variable(input2.variableId)) {
+    if (access5 && !access5.variable(input2.variableId)) {
       throw new GameStudioProjectError("VARIABLE_NOT_FOUND", `No variable with id ${input2.variableId} exists`);
     }
     const variable2 = variables.find((candidate) => candidate.id === input2.variableId);
@@ -43584,9 +43598,9 @@ async function inspectVariables(projectPath, input2 = {}, access4) {
     revision: await resourceRevision(selected.projectRoot, selected.filename)
   };
 }
-async function updateVariable(projectPath, input2, access4) {
-  if (access4 && input2.action === "delete") await access4.strongRefresh();
-  const selected = await selectVariables(projectPath, access4);
+async function updateVariable(projectPath, input2, access5) {
+  if (access5 && input2.action === "delete") await access5.strongRefresh();
+  const selected = await selectVariables(projectPath, access5);
   if (input2.expectedRevision !== void 0 && await resourceRevision(selected.projectRoot, selected.filename) !== input2.expectedRevision) {
     throw new GameStudioProjectError(
       "STALE_RESOURCE",
@@ -43594,7 +43608,7 @@ async function updateVariable(projectPath, input2, access4) {
       selected.filename
     );
   }
-  if (access4 && input2.action === "delete" && !access4.coverage.complete && variableList(selected.resource).some((variable2) => variable2.id === input2.variableId)) {
+  if (access5 && input2.action === "delete" && !access5.coverage.complete && variableList(selected.resource).some((variable2) => variable2.id === input2.variableId)) {
     throw new GameStudioProjectError(
       "VARIABLE_IN_USE",
       `Cannot delete variable ${input2.variableId}: complete reference coverage could not be verified`,
@@ -43603,10 +43617,10 @@ async function updateVariable(projectPath, input2, access4) {
   }
   let references;
   if (input2.action === "delete") {
-    if (access4 && input2.variableId !== void 0) {
+    if (access5 && input2.variableId !== void 0) {
       const target = { type: "variable", id: input2.variableId };
-      references = access4.effectiveReferences(target).length > 0 || access4.structuralReferences(target).length > 0 ? /* @__PURE__ */ new Set([input2.variableId]) : /* @__PURE__ */ new Set();
-    } else if (!access4) {
+      references = access5.effectiveReferences(target).length > 0 || access5.structuralReferences(target).length > 0 ? /* @__PURE__ */ new Set([input2.variableId]) : /* @__PURE__ */ new Set();
+    } else if (!access5) {
       references = referencedVariableIds(selected.inventory);
     }
   }
@@ -43614,7 +43628,7 @@ async function updateVariable(projectPath, input2, access4) {
     referencedVariableIds: references
   });
   await writeProjectJsonAtomic(selected.projectRoot, selected.filename, applied.resource);
-  if (access4) await access4.noteCommittedPaths([selected.resourcePath]);
+  if (access5) await access5.noteCommittedPaths([selected.resourcePath]);
   return {
     projectPath: selected.projectPath,
     projectRoot: selected.projectRoot,
@@ -43627,7 +43641,7 @@ async function updateVariable(projectPath, input2, access4) {
 }
 
 // src/authoring/collisions.js
-import path18 from "node:path";
+import path19 from "node:path";
 var MAXIMUM_SCENE_DIMENSION = 255;
 var MAXIMUM_EDITS = 1024;
 var MAXIMUM_SAMPLES = 32;
@@ -43740,19 +43754,19 @@ function applyCollisionEdits(scene, input2) {
     height
   };
 }
-async function locateScene(projectPath, sceneId, access4) {
+async function locateScene(projectPath, sceneId, access5) {
   if (typeof sceneId !== "string" || !sceneId)
     throw new GameStudioProjectError("INVALID_INPUT", "Collision operations require a sceneId");
-  if (access4) await access4.ensureFresh();
-  const completeInventory2 = access4 ? void 0 : await inventoryProject(projectPath);
+  if (access5) await access5.ensureFresh();
+  const completeInventory2 = access5 ? void 0 : await inventoryProject(projectPath);
   const inventory = completeInventory2 ?? {
-    projectPath: access4.projectPath,
-    projectRoot: access4.projectRoot,
-    format: access4.projectInspection().format
+    projectPath: access5.projectPath,
+    projectRoot: access5.projectRoot,
+    format: access5.projectInspection().format
   };
-  const selected = access4 ? access4.scene(sceneId) : completeInventory2.scenes.find((scene) => scene.id === sceneId);
+  const selected = access5 ? access5.scene(sceneId) : completeInventory2.scenes.find((scene) => scene.id === sceneId);
   if (!selected) throw new GameStudioProjectError("SCENE_NOT_FOUND", `No scene with id ${sceneId} exists`);
-  const filename2 = path18.join(inventory.projectRoot, selected.resourcePath);
+  const filename2 = path19.join(inventory.projectRoot, selected.resourcePath);
   return { inventory, selected, filename: filename2 };
 }
 async function loadSelectedScene(location) {
@@ -43769,11 +43783,11 @@ async function loadSelectedScene(location) {
     throw new GameStudioProjectError("SCENE_NOT_FOUND", `Scene ${selected.id} disappeared during collision selection`);
   return { inventory, selected, filename: filename2, scene, descriptor: loaded, revision: indexedLoad?.revision };
 }
-async function selectScene(projectPath, sceneId, access4) {
-  return loadSelectedScene(await locateScene(projectPath, sceneId, access4));
+async function selectScene(projectPath, sceneId, access5) {
+  return loadSelectedScene(await locateScene(projectPath, sceneId, access5));
 }
-async function inspectCollisions(projectPath, input2, access4) {
-  const selected = await selectScene(projectPath, input2.sceneId, access4);
+async function inspectCollisions(projectPath, input2, access5) {
+  const selected = await selectScene(projectPath, input2.sceneId, access5);
   const { width, height } = dimensions(selected.scene);
   const cells = decodeCollisions(selected.scene);
   const x = input2.x ?? 0;
@@ -43814,8 +43828,8 @@ async function inspectCollisions(projectPath, input2, access4) {
     revision: selected.revision ?? await resourceRevision(selected.inventory.projectRoot, selected.filename)
   };
 }
-async function editCollisions(projectPath, input2, access4) {
-  const located = await locateScene(projectPath, input2.sceneId, access4);
+async function editCollisions(projectPath, input2, access5) {
+  const located = await locateScene(projectPath, input2.sceneId, access5);
   return withProjectResourceWriteLock(located.inventory.projectRoot, located.filename, async () => {
     const selected = await loadSelectedScene(located);
     if (input2.expectedRevision !== void 0 && selected.revision !== input2.expectedRevision) {
@@ -43844,7 +43858,7 @@ async function editCollisions(projectPath, input2, access4) {
       );
     }
     await writeProjectJsonAtomic(selected.inventory.projectRoot, selected.filename, owner3);
-    if (access4) await access4.noteCommittedPaths([selected.filename]);
+    if (access5) await access5.noteCommittedPaths([selected.filename]);
     return {
       projectPath: selected.inventory.projectPath,
       projectRoot: selected.inventory.projectRoot,
@@ -43866,7 +43880,7 @@ async function stageFile(overlay, relativePath2, after) {
     existing.after = after;
     return;
   }
-  const absolutePath = path19.join(overlay.snapshot.projectRoot, relativePath2);
+  const absolutePath = path20.join(overlay.snapshot.projectRoot, relativePath2);
   await resolveProjectPath(overlay.snapshot.projectRoot, absolutePath, { mustExist: false });
   let before = null;
   if (await projectPathExists(overlay.snapshot.projectRoot, absolutePath)) {
@@ -43981,13 +43995,13 @@ function nextOverlayIndex(resources) {
 }
 async function chooseResourcePath(overlay, kind, name3) {
   const base = resourceSlug(name3, kind === "actors" ? "actor" : "trigger");
-  const folder = path19.join(path19.dirname(overlay.scene.relativePath), kind);
+  const folder = path20.join(path20.dirname(overlay.scene.relativePath), kind);
   for (let index = 1; index <= 1e4; index++) {
     const slug = index === 1 ? base : `${base}_${index}`;
-    const relativePath2 = path19.join(folder, `${slug}.gbsres`).split(path19.sep).join("/");
+    const relativePath2 = path20.join(folder, `${slug}.gbsres`).split(path20.sep).join("/");
     const staged = overlay.staged.get(relativePath2);
     if (staged?.after === null) continue;
-    if (staged || await projectPathExists(overlay.snapshot.projectRoot, path19.join(overlay.snapshot.projectRoot, relativePath2)))
+    if (staged || await projectPathExists(overlay.snapshot.projectRoot, path20.join(overlay.snapshot.projectRoot, relativePath2)))
       continue;
     return { relativePath: relativePath2, slug };
   }
@@ -44038,18 +44052,18 @@ async function chooseCreatedResource(overlay, kind, name3, fields2) {
   const requestedId = fields2.id === void 0 ? void 0 : requiredString(fields2.id, `${singular[0].toUpperCase()}${singular.slice(1)} id`);
   const deleted = kind === "actors" ? overlay.deletedActorIds : overlay.deletedTriggerIds;
   const replacing = requestedId !== void 0 && deleted.has(requestedId);
-  const chosen = replacing ? { relativePath: overlay.deletedPaths.get(requestedId) } : overlay.format === "distributed" ? await chooseResourcePath(overlay, kind, name3) : { relativePath: overlay.scene.relativePath, slug: resourceSlug(name3, singular) };
-  const id3 = requestedId ?? stableResourceId(overlay.scene.id, singular, chosen.slug);
+  const chosen2 = replacing ? { relativePath: overlay.deletedPaths.get(requestedId) } : overlay.format === "distributed" ? await chooseResourcePath(overlay, kind, name3) : { relativePath: overlay.scene.relativePath, slug: resourceSlug(name3, singular) };
+  const id3 = requestedId ?? stableResourceId(overlay.scene.id, singular, chosen2.slug);
   assertUniqueResourceId(overlay, id3, replacing);
   deleted.delete(id3);
-  return { id: id3, relativePath: chosen.relativePath };
+  return { id: id3, relativePath: chosen2.relativePath };
 }
 async function applyActorOperation(overlay, type, fields2) {
   assertKnownScene(fields2, overlay.scene.id);
   if (type === "actor.create") {
     const name3 = requiredString(fields2.name, "Actor name");
-    const chosen = await chooseCreatedResource(overlay, "actors", name3, fields2);
-    const id3 = chosen.id;
+    const chosen2 = await chooseCreatedResource(overlay, "actors", name3, fields2);
+    const id3 = chosen2.id;
     const input2 = { ...fields2, sceneId: overlay.scene.id, name: name3 };
     const created = createActorResource(
       input2,
@@ -44059,11 +44073,11 @@ async function applyActorOperation(overlay, type, fields2) {
     );
     const value = fields2.properties === void 0 ? created : mergeActorChanges(created, { sceneId: overlay.scene.id, actorId: id3, properties: fields2.properties });
     validateActorResource(overlay.inventory, sceneResource(overlay), value, void 0, overlayScriptProject(overlay));
-    const resource2 = { id: id3, relativePath: chosen.relativePath, value };
+    const resource2 = { id: id3, relativePath: chosen2.relativePath, value };
     overlay.actors.set(id3, resource2);
     pushLegacyResource(overlay, "actors", value);
     await markResource(overlay, resource2);
-    return { resourceId: id3, resourcePath: chosen.relativePath };
+    return { resourceId: id3, resourcePath: chosen2.relativePath };
   }
   const actorId = selectedResourceId(fields2, "actorId", "Actor id");
   const resource = overlay.actors.get(actorId);
@@ -44098,8 +44112,8 @@ async function applyTriggerOperation(overlay, type, fields2) {
   assertKnownScene(fields2, overlay.scene.id);
   if (type === "trigger.create") {
     const name3 = requiredString(fields2.name, "Trigger name");
-    const chosen = await chooseCreatedResource(overlay, "triggers", name3, fields2);
-    const id3 = chosen.id;
+    const chosen2 = await chooseCreatedResource(overlay, "triggers", name3, fields2);
+    const id3 = chosen2.id;
     const input2 = { ...fields2, sceneId: overlay.scene.id, name: name3 };
     const created = createTriggerResource(
       input2,
@@ -44109,11 +44123,11 @@ async function applyTriggerOperation(overlay, type, fields2) {
     );
     const value = fields2.properties === void 0 ? created : mergeTriggerChanges(created, { sceneId: overlay.scene.id, triggerId: id3, properties: fields2.properties });
     validateTriggerResource(sceneResource(overlay), value, void 0, overlayScriptProject(overlay));
-    const resource2 = { id: id3, relativePath: chosen.relativePath, value };
+    const resource2 = { id: id3, relativePath: chosen2.relativePath, value };
     overlay.triggers.set(id3, resource2);
     pushLegacyResource(overlay, "triggers", value);
     await markResource(overlay, resource2);
-    return { resourceId: id3, resourcePath: chosen.relativePath };
+    return { resourceId: id3, resourcePath: chosen2.relativePath };
   }
   const triggerId = selectedResourceId(fields2, "triggerId", "Trigger id");
   const resource = overlay.triggers.get(triggerId);
@@ -44221,7 +44235,7 @@ async function loadVariablesResource(overlay) {
     return overlay.variables;
   }
   const relativePath2 = "project/variables.gbsres";
-  const absolutePath = path19.join(overlay.snapshot.projectRoot, relativePath2);
+  const absolutePath = path20.join(overlay.snapshot.projectRoot, relativePath2);
   const value = await projectPathExists(overlay.snapshot.projectRoot, absolutePath) ? await readProjectJson(overlay.snapshot.projectRoot, absolutePath) : { _resourceType: "variables", variables: [], constants: [] };
   overlay.variables = { id: "variables", relativePath: relativePath2, value };
   return overlay.variables;
@@ -44336,14 +44350,14 @@ async function applyOperation(overlay, operation, index) {
 // src/project/native-import-files.js
 import { randomUUID as randomUUID3 } from "node:crypto";
 import { constants as constants2 } from "node:fs";
-import { link as link2, lstat as lstat7, mkdir as mkdir4, mkdtemp, open as open6, opendir, rename as rename3, rmdir, unlink as unlink3 } from "node:fs/promises";
-import path20 from "node:path";
+import { link as link2, lstat as lstat7, mkdir as mkdir5, mkdtemp, open as open6, opendir, rename as rename3, rmdir, unlink as unlink3 } from "node:fs/promises";
+import path21 from "node:path";
 var missing = (error62) => !!error62 && typeof error62 === "object" && "code" in error62 && error62.code === "ENOENT";
 var fail = (code, message2) => {
   throw new GameStudioProjectError(code, message2);
 };
 async function nativeImportPath(root, relative6, mustExist = false) {
-  if (!relative6 || relative6.length > 4096 || relative6.split("/").length > 64 || relative6.includes("\\") || /[\x00-\x1f]/.test(relative6) || path20.posix.isAbsolute(relative6) || path20.posix.normalize(relative6) !== relative6 || relative6 === "." || relative6 === ".." || relative6.startsWith("../")) {
+  if (!relative6 || relative6.length > 4096 || relative6.split("/").length > 64 || relative6.includes("\\") || /[\x00-\x1f]/.test(relative6) || path21.posix.isAbsolute(relative6) || path21.posix.normalize(relative6) !== relative6 || relative6 === "." || relative6 === ".." || relative6.startsWith("../")) {
     fail("INVALID_RESOURCE_PATH", "Native import paths must be normalized project-relative paths.");
   }
   let parent = root;
@@ -44364,7 +44378,7 @@ async function nativeImportPath(root, relative6, mustExist = false) {
       if (entry.name !== component && entry.name.normalize("NFC").toLowerCase() === key)
         fail("RESOURCE_PATH_ALIAS", `Native import path has a case or Unicode alias: ${relative6}.`);
     }
-    parent = path20.join(parent, component);
+    parent = path21.join(parent, component);
     let info;
     try {
       info = await lstat7(parent);
@@ -44378,7 +44392,7 @@ async function nativeImportPath(root, relative6, mustExist = false) {
     if (i === parts.length - 1 && info.nlink !== 1)
       fail("RESOURCE_PATH_ALIAS", `Native import source has hard-link aliases: ${relative6}.`);
   }
-  const absolute = path20.join(root, relative6);
+  const absolute = path21.join(root, relative6);
   if (await resolveProjectPath(root, absolute, { mustExist, allowRoot: false }) !== absolute)
     fail("RESOURCE_PATH_ALIAS", "Native import path resolves through an alias.");
   return absolute;
@@ -44438,13 +44452,13 @@ var NativeImportFileError = class extends Error {
   }
 };
 var message = (error62) => error62 instanceof Error ? error62.message : String(error62);
-var relativePath = (root, file3) => path20.relative(root, file3).split(path20.sep).join("/");
+var relativePath = (root, file3) => path21.relative(root, file3).split(path21.sep).join("/");
 async function publishNativeImportFile(root, relative6, bytes2, published) {
   const absolute = await nativeImportPath(root, relative6);
-  await mkdir4(path20.dirname(absolute), { recursive: true });
+  await mkdir5(path21.dirname(absolute), { recursive: true });
   await nativeImportPath(root, relative6);
-  const directory = await mkdtemp(path20.join(path20.dirname(absolute), ".native-import-"));
-  const temporary = path20.join(directory, "payload");
+  const directory = await mkdtemp(path21.join(path21.dirname(absolute), ".native-import-"));
+  const temporary = path21.join(directory, "payload");
   let handle;
   let receipt;
   let failure2;
@@ -44504,11 +44518,11 @@ var NativeRecoveryConflict = class extends Error {
   }
 };
 async function rollbackNativeImportFile(root, relative6, expected) {
-  const parent = path20.posix.dirname(relative6);
-  const absolute = path20.join(root, relative6);
+  const parent = path21.posix.dirname(relative6);
+  const absolute = path21.join(root, relative6);
   await nativeImportPath(root, `${parent}/.rollback-check-${randomUUID3()}`);
-  const directory = await mkdtemp(path20.join(path20.dirname(absolute), ".native-recovery-"));
-  const captured = path20.join(directory, "payload");
+  const directory = await mkdtemp(path21.join(path21.dirname(absolute), ".native-recovery-"));
+  const captured = path21.join(directory, "payload");
   let moved = false;
   let failure2;
   try {
@@ -44549,7 +44563,7 @@ async function rollbackNativeImportFile(root, relative6, expected) {
         await unlink3(captured);
         moved = false;
       } catch {
-        retained.push(path20.relative(root, captured).split(path20.sep).join("/"));
+        retained.push(path21.relative(root, captured).split(path21.sep).join("/"));
       }
     }
     failure2 = new NativeRecoveryConflict(`${relative6}: ${message(error62)}`, retained);
@@ -44572,8 +44586,8 @@ function sameIdentity(actual, expected) {
 }
 async function replaceNativeImportFile(root, relative6, before, original, bytes2, published) {
   const absolute = await nativeImportPath(root, relative6, true);
-  const directory = await mkdtemp(path20.join(path20.dirname(absolute), ".native-replacement-"));
-  const payload = path20.join(directory, "payload"), backup = path20.join(directory, "original");
+  const directory = await mkdtemp(path21.join(path21.dirname(absolute), ".native-replacement-"));
+  const payload = path21.join(directory, "payload"), backup = path21.join(directory, "original");
   const backupPath = relativePath(root, backup), directoryPath = relativePath(root, directory);
   let captured = false, installed = false, handle;
   let payloadIdentity;
@@ -44690,7 +44704,7 @@ async function verifiedReplacementBackup(root, receipt) {
 }
 async function finalizeNativeReplacement(root, receipt) {
   await verifiedReplacementBackup(root, receipt);
-  await unlink3(path20.join(root, receipt.backupPath));
+  await unlink3(path21.join(root, receipt.backupPath));
   receipt.backupRemoved = true;
   try {
     await rmdir(receipt.directory);
@@ -44715,8 +44729,8 @@ async function rollbackNativeReplacement(root, relative6, receipt) {
   }
   try {
     await verifiedReplacementBackup(root, receipt);
-    await link2(path20.join(root, receipt.backupPath), path20.join(root, relative6));
-    await unlink3(path20.join(root, receipt.backupPath));
+    await link2(path21.join(root, receipt.backupPath), path21.join(root, relative6));
+    await unlink3(path21.join(root, receipt.backupPath));
     receipt.backupRemoved = true;
     await rmdir(receipt.directory);
   } catch (error62) {
@@ -44733,7 +44747,7 @@ async function readNativeProjectMetadata(root) {
     const relative6 = pending.pop();
     if (relative6.split("/").length > 64)
       fail("NATIVE_IMPORT_BOUNDS", "Native project metadata exceeds the directory depth limit.");
-    const absolute = path20.join(root, relative6);
+    const absolute = path21.join(root, relative6);
     let info;
     try {
       info = await lstat7(absolute);
@@ -44782,7 +44796,7 @@ async function readNativeProjectMetadata(root) {
 
 // src/authoring/scene-batch-staging.js
 import { readFile as readFile5, unlink as unlink4, lstat as lstat8 } from "node:fs/promises";
-import path21 from "node:path";
+import path22 from "node:path";
 async function restoreOriginalFile(projectRoot, staged) {
   if (staged.replacement) {
     await rollbackNativeReplacement(projectRoot, staged.relativePath, staged.replacement);
@@ -44861,7 +44875,7 @@ async function withStagedResourceWriteLocks(projectRoot, staged, action) {
       await verifyStagedBeforeImage(projectRoot, entry);
       candidates.add(entry.absolutePath);
     } else if (/^project\/scenes\/[^/]+\/(?:actors|triggers)\//u.test(entry.relativePath)) {
-      const sceneOwner = path21.join(path21.dirname(path21.dirname(entry.absolutePath)), "scene.gbsres");
+      const sceneOwner = path22.join(path22.dirname(path22.dirname(entry.absolutePath)), "scene.gbsres");
       if (await projectPathExists(projectRoot, sceneOwner)) candidates.add(sceneOwner);
     }
   }
@@ -45018,7 +45032,7 @@ async function commitLockedStagedFiles(snapshot, ordered, indexedAccess, verifyS
       for (const entry of applied)
         if (entry.createdIdentity?.temporaryDirectory)
           retainedPaths.push(
-            path21.relative(snapshot.projectRoot, entry.createdIdentity.temporaryDirectory).split(path21.sep).join("/")
+            path22.relative(snapshot.projectRoot, entry.createdIdentity.temporaryDirectory).split(path22.sep).join("/")
           );
       throw new ProjectTransactionError(
         recoveryFailures.length || error62 instanceof NativeRecoveryConflict ? "TRANSACTION_RECOVERY_CONFLICT" : original instanceof GameStudioProjectError ? original.code : "TRANSACTION_COMMIT_FAILED",
@@ -45058,14 +45072,14 @@ async function commitLockedStagedFiles(snapshot, ordered, indexedAccess, verifyS
   }
 }
 function normalizedPreparedPath(relativePath2) {
-  if (typeof relativePath2 !== "string" || relativePath2.length === 0 || relativePath2.includes("\0") || relativePath2.includes("\\") || path21.posix.isAbsolute(relativePath2) || path21.posix.normalize(relativePath2) !== relativePath2 || relativePath2 === "." || relativePath2 === ".." || relativePath2.startsWith("../")) {
+  if (typeof relativePath2 !== "string" || relativePath2.length === 0 || relativePath2.includes("\0") || relativePath2.includes("\\") || path22.posix.isAbsolute(relativePath2) || path22.posix.normalize(relativePath2) !== relativePath2 || relativePath2 === "." || relativePath2 === ".." || relativePath2.startsWith("../")) {
     projectError("INVALID_RESOURCE_PATH", "Prepared file paths must be normalized, project-relative POSIX paths");
   }
   return relativePath2;
 }
 async function preparedPath(projectRoot, relativePath2) {
   const normalized = normalizedPreparedPath(relativePath2);
-  const absolutePath = path21.join(projectRoot, normalized);
+  const absolutePath = path22.join(projectRoot, normalized);
   const resolved = await resolveProjectPath(projectRoot, absolutePath, { allowRoot: false });
   if (resolved !== absolutePath) {
     projectError("UNSAFE_SYMLINK", `Prepared resource ${relativePath2} resolves through an aliased project path`);
@@ -45073,7 +45087,7 @@ async function preparedPath(projectRoot, relativePath2) {
   let ancestor = projectRoot;
   const components = normalized.split("/");
   for (let index = 0; index < components.length; index++) {
-    ancestor = path21.join(ancestor, components[index]);
+    ancestor = path22.join(ancestor, components[index]);
     let entry;
     try {
       entry = await lstat8(ancestor);
@@ -45180,7 +45194,7 @@ var MAX_REFERENCE_SAMPLES = 10;
 var projectMutationQueues = /* @__PURE__ */ new Map();
 function assertIndexedProjectAccess2(projectPath, indexedAccess) {
   if (!indexedAccess) return;
-  const requestedPath = path22.resolve(projectPath);
+  const requestedPath = path23.resolve(projectPath);
   if (requestedPath !== indexedAccess.projectPath && requestedPath !== indexedAccess.projectRoot) {
     projectError("STALE_PROJECT", "Indexed project access does not belong to the requested native game project");
   }
@@ -45265,7 +45279,7 @@ async function inspectScene(projectPath, input2, indexedAccess) {
     revision2 = snapshot.revision;
     selected = findScene2(snapshot, sceneId);
   }
-  const format = path22.resolve(projectRoot, selected.resourcePath) === path22.resolve(selectedProjectPath) ? "legacy" : "distributed";
+  const format = path23.resolve(projectRoot, selected.resourcePath) === path23.resolve(selectedProjectPath) ? "legacy" : "distributed";
   const loaded = await readProjectJsonWithRevision(projectRoot, selected.resourcePath);
   const nativeScene = format === "legacy" ? Array.isArray(loaded.json.scenes) ? loaded.json.scenes.find((value) => isObject2(value) && value.id === sceneId) : void 0 : loaded.json;
   if (!isObject2(nativeScene) || nativeScene.id !== sceneId) {
@@ -45522,11 +45536,11 @@ async function applySceneBatch(projectPath, input2, indexedAccess) {
 async function pruneEmptySceneDirectories(projectRoot, relativePaths) {
   const candidates = /* @__PURE__ */ new Set();
   for (const relativePath2 of relativePaths) {
-    let current = path22.dirname(path22.join(projectRoot, relativePath2));
-    const scenesRoot = path22.join(projectRoot, "project", "scenes");
-    while (current !== scenesRoot && current.startsWith(`${scenesRoot}${path22.sep}`)) {
+    let current = path23.dirname(path23.join(projectRoot, relativePath2));
+    const scenesRoot = path23.join(projectRoot, "project", "scenes");
+    while (current !== scenesRoot && current.startsWith(`${scenesRoot}${path23.sep}`)) {
       candidates.add(current);
-      current = path22.dirname(current);
+      current = path23.dirname(current);
     }
   }
   for (const candidate of [...candidates].sort((left, right) => right.length - left.length)) {
@@ -45613,7 +45627,7 @@ import {
 import fs from "node:fs";
 import { createHash as createHash7, randomUUID as randomUUID4 } from "node:crypto";
 import os from "node:os";
-import path23 from "node:path";
+import path24 from "node:path";
 var OWNER = "codex-gb-studio-chromatic-operations-v1";
 var RECORD_LIMIT = 8 * 1024 * 1024;
 var STREAM_LIMIT = 8 * 1024 * 1024;
@@ -45633,8 +45647,8 @@ function boundedRead(fd, size) {
   if (readSync(fd, Buffer.alloc(1), 0, 1, offset)) throw new Error("Chromatic journal grew while reading");
   return bytes2;
 }
-function owned(filename2, stat10, directory) {
-  if (stat10.isSymbolicLink() || (directory ? !stat10.isDirectory() : !stat10.isFile() || stat10.nlink !== 1) || realpathSync3(filename2) !== path23.resolve(filename2) || process.getuid && stat10.uid !== process.getuid() || process.platform !== "win32" && (stat10.mode & 511) !== (directory ? 448 : 384)) {
+function owned(filename2, stat11, directory) {
+  if (stat11.isSymbolicLink() || (directory ? !stat11.isDirectory() : !stat11.isFile() || stat11.nlink !== 1) || realpathSync3(filename2) !== path24.resolve(filename2) || process.getuid && stat11.uid !== process.getuid() || process.platform !== "win32" && (stat11.mode & 511) !== (directory ? 448 : 384)) {
     throw new Error(`Unsafe Chromatic operation journal identity: ${filename2}`);
   }
 }
@@ -45690,7 +45704,7 @@ function createDirectory(parent, name3) {
   const parentStat = lstatSync2(parent);
   if (!parentStat.isDirectory() || parentStat.isSymbolicLink() || realpathSync3(parent) !== parent || process.getuid && parentStat.uid !== process.getuid() || process.platform !== "win32" && parentStat.mode & 18)
     throw new Error("Chromatic state parent must be an owned canonical directory");
-  const target = path23.join(parent, name3);
+  const target = path24.join(parent, name3);
   try {
     mkdirSync(target, { mode: 448 });
   } catch (error62) {
@@ -45713,13 +45727,13 @@ var ChromaticJournal = class {
   root;
   #custom;
   constructor(root) {
-    this.root = root ? path23.resolve(root) : path23.join(os.homedir(), ".codex-gb-studio", "chromatic");
+    this.root = root ? path24.resolve(root) : path24.join(os.homedir(), ".codex-gb-studio", "chromatic");
     this.#custom = root !== void 0;
   }
   #root(create) {
     if (create) {
       if (!this.#custom) createDirectory(realpathSync3(os.homedir()), ".codex-gb-studio");
-      createDirectory(path23.dirname(this.root), path23.basename(this.root));
+      createDirectory(path24.dirname(this.root), path24.basename(this.root));
     }
     try {
       owned(this.root, lstatSync2(this.root), true);
@@ -45727,7 +45741,7 @@ var ChromaticJournal = class {
       if (!create && absent(error62)) return false;
       throw error62;
     }
-    const marker = path23.join(this.root, "owner.json");
+    const marker = path24.join(this.root, "owner.json");
     if (create && !readJson2(marker, 4096)) {
       if (readdirSync2(this.root).length) throw new Error("Chromatic journal directory is unowned");
       const fd = openSync(marker, constants3.O_WRONLY | constants3.O_CREAT | constants3.O_EXCL, 384);
@@ -45742,17 +45756,17 @@ var ChromaticJournal = class {
   }
   current() {
     if (!this.#root(false)) return void 0;
-    return readJson2(path23.join(this.root, "active.json"), 4096);
+    return readJson2(path24.join(this.root, "active.json"), 4096);
   }
   read(operationId) {
     if (!OPERATION_ID.test(operationId)) throw new Error("Invalid Chromatic operation ID");
     if (!this.#root(false)) return void 0;
-    let directory = path23.join(this.root, operationId);
+    let directory = path24.join(this.root, operationId);
     try {
       owned(directory, lstatSync2(directory), true);
     } catch (error62) {
       if (!absent(error62)) throw error62;
-      directory = path23.join(this.root, OBSERVATION_DIRECTORY);
+      directory = path24.join(this.root, OBSERVATION_DIRECTORY);
       try {
         owned(directory, lstatSync2(directory), true);
       } catch (error63) {
@@ -45760,8 +45774,8 @@ var ChromaticJournal = class {
         throw error63;
       }
     }
-    const saved = readJson2(path23.join(directory, "operation.json"));
-    if (directory === path23.join(this.root, OBSERVATION_DIRECTORY) && saved?.operationId !== operationId)
+    const saved = readJson2(path24.join(directory, "operation.json"));
+    if (directory === path24.join(this.root, OBSERVATION_DIRECTORY) && saved?.operationId !== operationId)
       return void 0;
     if (!saved || saved.operationId !== operationId || !saved.operation || typeof saved.operation !== "object")
       throw new Error("Chromatic operation record is incomplete");
@@ -45776,8 +45790,8 @@ var ChromaticJournal = class {
         return {
           ...command,
           retainedPartialOutput: {
-            stdout: readOutput(path23.join(directory, `command-${index}.stdout`)),
-            stderr: readOutput(path23.join(directory, `command-${index}.stderr`))
+            stdout: readOutput(path24.join(directory, `command-${index}.stdout`)),
+            stderr: readOutput(path24.join(directory, `command-${index}.stderr`))
           }
         };
       });
@@ -45804,7 +45818,7 @@ var ChromaticJournal = class {
     } finally {
       entries2.closeSync();
     }
-    const lockPath = path23.join(this.root, "active.json");
+    const lockPath = path24.join(this.root, "active.json");
     const lockFd = openSync(lockPath, constants3.O_RDWR | constants3.O_CREAT | constants3.O_EXCL, 384);
     try {
       writeAll(
@@ -45822,7 +45836,7 @@ var ChromaticJournal = class {
       );
       const lockIdentity = fstatSync(lockFd);
       const observation = initial.command === "observe_devices";
-      const directory = path23.join(this.root, observation ? OBSERVATION_DIRECTORY : operationId);
+      const directory = path24.join(this.root, observation ? OBSERVATION_DIRECTORY : operationId);
       if (observation) this.#clearObservation(directory);
       mkdirSync(directory, { mode: 448 });
       owned(directory, lstatSync2(directory), true);
@@ -45843,7 +45857,7 @@ var ChromaticJournal = class {
       throw error62;
     }
     owned(directory, before, true);
-    const saved = readJson2(path23.join(directory, "operation.json"));
+    const saved = readJson2(path24.join(directory, "operation.json"));
     const operation = saved?.operation;
     if (!operation || operation.command !== "observe_devices" || !["succeeded", "failed"].includes(String(operation.state))) {
       throw new Error("The previous Chromatic observation is not settled; preserve its record");
@@ -45852,7 +45866,7 @@ var ChromaticJournal = class {
     for (const name3 of names) {
       if (!["operation.json", "command-0.stdout", "command-0.stderr"].includes(name3))
         throw new Error("Unexpected Chromatic observation evidence; preserve it for review");
-      const filename2 = path23.join(directory, name3);
+      const filename2 = path24.join(directory, name3);
       owned(filename2, lstatSync2(filename2), false);
     }
     if (!unchanged(before, lstatSync2(directory))) throw new Error("Chromatic observation changed before rotation");
@@ -45861,18 +45875,18 @@ var ChromaticJournal = class {
       if (typeof id3 !== "string" || !OPERATION_ID.test(id3) || id3 === OBSERVATION_DIRECTORY) {
         throw new Error("Invalid failed Chromatic observation identity");
       }
-      const destination = path23.join(this.root, id3);
+      const destination = path24.join(this.root, id3);
       mkdirSync(destination, { mode: 448 });
       const reserved = lstatSync2(destination);
       owned(destination, reserved, true);
       if (!unchanged(before, lstatSync2(directory)) || !unchanged(reserved, lstatSync2(destination))) {
         throw new Error("Chromatic observation changed before preservation");
       }
-      for (const name3 of names) renameSync(path23.join(directory, name3), path23.join(destination, name3));
+      for (const name3 of names) renameSync(path24.join(directory, name3), path24.join(destination, name3));
       rmdirSync(directory);
       return;
     }
-    for (const name3 of names) unlinkSync(path23.join(directory, name3));
+    for (const name3 of names) unlinkSync(path24.join(directory, name3));
     rmdirSync(directory);
   }
 };
@@ -45900,7 +45914,7 @@ var ChromaticJournalLease = class {
       JSON.stringify({ owner: OWNER, schemaVersion: 1, operationId: this.operationId, operation }) + "\n"
     );
     if (bytes2.length > RECORD_LIMIT) throw new Error("Chromatic operation exceeds its durable record bound");
-    const destination = path23.join(this.directory, "operation.json");
+    const destination = path24.join(this.directory, "operation.json");
     if (this.#recordIdentity) {
       const current = lstatSync2(destination);
       owned(destination, current, false);
@@ -45908,7 +45922,7 @@ var ChromaticJournalLease = class {
         throw new Error("Chromatic operation checkpoint changed outside its owner");
     }
     owned(this.directory, lstatSync2(this.directory), true);
-    const temporary = path23.join(this.directory, `.checkpoint-${randomUUID4()}.json`);
+    const temporary = path24.join(this.directory, `.checkpoint-${randomUUID4()}.json`);
     try {
       const fd = openSync(temporary, constants3.O_WRONLY | constants3.O_CREAT | constants3.O_EXCL, 384);
       try {
@@ -45927,7 +45941,7 @@ var ChromaticJournalLease = class {
     const names = { stdout: `command-${index}.stdout`, stderr: `command-${index}.stderr` };
     for (const stream of ["stdout", "stderr"]) {
       const fd = openSync(
-        path23.join(this.directory, names[stream]),
+        path24.join(this.directory, names[stream]),
         constants3.O_WRONLY | constants3.O_CREAT | constants3.O_EXCL,
         384
       );
@@ -46005,10 +46019,10 @@ var ChromaticJournalLease = class {
 
 // src/build/rom-header.js
 import { realpath as realpath8 } from "node:fs/promises";
-import path25 from "node:path";
+import path26 from "node:path";
 
 // src/build/build-paths.js
-import path24 from "node:path";
+import path25 from "node:path";
 import { constants as constants4 } from "node:fs";
 import { realpath as realpath7, access as access2, lstat as lstat9, open as open7 } from "node:fs/promises";
 function isInside(root, candidate) {
@@ -46025,7 +46039,7 @@ function configuredEnvironmentValue(name3) {
 }
 async function resolveExistingWithinRoot(root, input2) {
   assertSafePlatformPath(input2);
-  const absolute = path24.resolve(root, input2);
+  const absolute = path25.resolve(root, input2);
   if (!isInside(root, absolute)) {
     throw new Error(`Path escapes the project root: ${input2}`);
   }
@@ -46037,7 +46051,7 @@ async function resolveExistingWithinRoot(root, input2) {
 }
 async function resolveOutputWithinRoot(root, input2) {
   assertSafePlatformPath(input2);
-  const absolute = path24.resolve(root, input2);
+  const absolute = path25.resolve(root, input2);
   if (!isInside(root, absolute)) {
     throw new Error(`Output path escapes the project root: ${input2}`);
   }
@@ -46053,7 +46067,7 @@ async function resolveOutputWithinRoot(root, input2) {
       if (!(error62 instanceof Error) || !("code" in error62) || error62.code !== "ENOENT") {
         throw error62;
       }
-      const parent = path24.dirname(ancestor);
+      const parent = path25.dirname(ancestor);
       if (parent === ancestor || !isInside(root, parent)) {
         throw new Error(`Output path escapes the project root: ${input2}`);
       }
@@ -46155,10 +46169,10 @@ function readRomBytes(absolute) {
 async function inspectRom(romPath, projectRoot) {
   let absolute;
   if (projectRoot) {
-    const root = await realpath8(path25.resolve(projectRoot));
+    const root = await realpath8(path26.resolve(projectRoot));
     absolute = await resolveExistingWithinRoot(root, romPath);
   } else {
-    absolute = await realpath8(path25.resolve(romPath));
+    absolute = await realpath8(path26.resolve(romPath));
   }
   const bytes2 = await readRomBytes(absolute);
   if (bytes2.length < HEADER_MINIMUM_BYTES) {
@@ -46278,11 +46292,11 @@ function hidRecovery(error62, causes, platform) {
   const checks = [
     platform === "linux" ? "Check that the selected Chromatic exposes streaming USB (VID 0x374e, PID 0x010f) and a HID gamepad with readable hidraw permissions." : platform === "win32" ? "Check that the selected Chromatic's USB and HID gamepad interfaces appear in Device Manager without device-access errors." : "Check that the selected Chromatic's USB and HID gamepad interfaces are visible and accessible to this application."
   ];
-  const access4 = deviceAccessRecovery(platform);
+  const access5 = deviceAccessRecovery(platform);
   return {
-    code: needsAccess ? access4.code : "CHROMATIC_HID_INPUT_UNAVAILABLE",
-    action: needsAccess ? access4.action : "check_hid_input",
-    message: `${status === "missing" ? "No accessible HID gamepad was found for the selected Chromatic." : status === "ambiguous" ? "Multiple HID gamepads matched the selected Chromatic; the input association is ambiguous." : status === "permission_denied" ? "Access to the selected Chromatic's HID input was denied." : "The selected Chromatic's HID input is unavailable; the cause has not been established."} ${checks[0]} ${needsAccess ? access4.message + " " : ""}After the original operation finishes, unplug and replug Chromatic, then rediscover before another authorized attempt.`,
+    code: needsAccess ? access5.code : "CHROMATIC_HID_INPUT_UNAVAILABLE",
+    action: needsAccess ? access5.action : "check_hid_input",
+    message: `${status === "missing" ? "No accessible HID gamepad was found for the selected Chromatic." : status === "ambiguous" ? "Multiple HID gamepads matched the selected Chromatic; the input association is ambiguous." : status === "permission_denied" ? "Access to the selected Chromatic's HID input was denied." : "The selected Chromatic's HID input is unavailable; the cause has not been established."} ${checks[0]} ${needsAccess ? access5.message + " " : ""}After the original operation finishes, unplug and replug Chromatic, then rediscover before another authorized attempt.`,
     diagnostics: {
       source: "vendor-reported",
       component: "hid_input",
@@ -46520,8 +46534,8 @@ function readVendorResult(result, { command, args, lifecycle, operation, platfor
 }
 
 // src/device/chromatic-saves.js
-import { lstat as lstat10, realpath as realpath9, open as open8, mkdir as mkdir5, opendir as opendir2 } from "node:fs/promises";
-import path26 from "node:path";
+import { lstat as lstat10, realpath as realpath9, open as open8, mkdir as mkdir6, opendir as opendir2 } from "node:fs/promises";
+import path27 from "node:path";
 import { constants as constants5 } from "node:fs";
 var SAVE_OWNER = "codex-gb-studio-live-demo-saves-v1";
 var SAVE_MARKER = ".codex-live-demo.json";
@@ -46541,7 +46555,7 @@ async function saveDirectory(filename2) {
   return info;
 }
 async function saveMarker(directory, expected, create) {
-  const filename2 = path26.join(directory, SAVE_MARKER);
+  const filename2 = path27.join(directory, SAVE_MARKER);
   if (create) {
     const handle2 = await open8(filename2, "wx", 384);
     try {
@@ -46572,16 +46586,16 @@ async function saveMarker(directory, expected, create) {
 }
 async function isolatedLiveSaves(root, sha2562, create) {
   try {
-    let current = path26.resolve(root);
+    let current = path27.resolve(root);
     await saveDirectory(current);
     for (const segment of ["artifacts", "chromatic-live-saves", sha2562]) {
       const parent = current;
       const parentInfo = await saveDirectory(parent);
-      current = path26.join(parent, segment);
+      current = path27.join(parent, segment);
       let created = false;
       if (create) {
         try {
-          await mkdir5(current, { mode: 448 });
+          await mkdir6(current, { mode: 448 });
           created = true;
         } catch (error62) {
           if (error62.code !== "EEXIST") throw error62;
@@ -46607,7 +46621,7 @@ async function isolatedLiveSaves(root, sha2562, create) {
       const before = await saveDirectory(directory);
       for await (const entry of await opendir2(directory)) {
         if (++entries2 > 256) throw new Error("Live-demo save directory exceeds its entry limit.");
-        const filename2 = path26.join(directory, entry.name);
+        const filename2 = path27.join(directory, entry.name);
         const info = await lstat10(filename2);
         saveOwned(info, info.isDirectory());
         if (await realpath9(filename2) !== filename2) throw new Error("Live-demo save member is redirected.");
@@ -47284,190 +47298,8 @@ var ChromaticService = class {
   }
 };
 
-// src/mcp-path-privacy.js
-import { realpathSync as realpathSync4 } from "node:fs";
-import path27 from "node:path";
-import { fileURLToPath as fileURLToPath2 } from "node:url";
-var REDACTED_MCP_PATH = "[path outside authorized workspace]";
-var PATH_BODY = String.raw`[^\s"'\x60<>[\]{}(),;|]*`;
-var PATH_TOKEN = new RegExp(
-  String.raw`(?:file:(?:\/\/|\\\/\\\/)(?:localhost)?(?:\/|\\\/)?|(?<![A-Za-z\d_.:\/-])(?:[A-Za-z]:[\\/]|\\?\/|%2F))${PATH_BODY}`,
-  "gu"
-);
-var WINDOWS_PATH_TOKEN = new RegExp(
-  String.raw`(?:file:(?:\/\/|\\\/\\\/)(?:localhost)?(?:\/|\\\/)?|(?<![A-Za-z\d_.:\/-])(?:[A-Za-z]:(?:[\\/]|%5[cC]|%2[fF])|\\\\(?:\?\\|\.\\)?|\/\/(?=[^\/\s])|(?:%5[cC]){2}|\\?\/|%2F))${PATH_BODY}`,
-  "giu"
-);
-function escapeExpression(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-function physicallyResolved(candidate, platform) {
-  const paths = platformPath(candidate, platform);
-  if (!paths.isAbsolute(candidate)) return void 0;
-  if (platform === "win32" && process.platform !== "win32" && paths === path27.win32) {
-    return paths.normalize(paths.resolve(candidate));
-  }
-  const missing2 = [];
-  let existing = paths.resolve(candidate);
-  while (true) {
-    try {
-      const resolved = realpathSync4.native(existing);
-      return paths.resolve(resolved, ...missing2.reverse());
-    } catch (error62) {
-      if (!(error62 instanceof Error) || !("code" in error62) || error62.code !== "ENOENT" && error62.code !== "ENOTDIR") {
-        return void 0;
-      }
-      const parent = paths.dirname(existing);
-      if (parent === existing) return void 0;
-      missing2.push(paths.basename(existing));
-      existing = parent;
-    }
-  }
-}
-function rootAliases(root, platform) {
-  if (root === void 0 || root.trim().length === 0 || !platformPath(root, platform).isAbsolute(root)) {
-    return /* @__PURE__ */ new Set();
-  }
-  const paths = platformPath(root, platform);
-  const aliases = /* @__PURE__ */ new Set([paths.resolve(root)]);
-  const physical2 = physicallyResolved(root, platform);
-  if (physical2 !== void 0) aliases.add(physical2);
-  for (const alias of [...aliases]) {
-    if (platform === "win32") {
-      aliases.add(alias.replaceAll("\\", "/"));
-      aliases.add(alias.replaceAll("\\", "\\\\"));
-    }
-    const encoded2 = encodeURI(alias);
-    aliases.add(encoded2);
-    aliases.add(alias.replaceAll("/", "\\/"));
-    aliases.add(encoded2.replaceAll("/", "\\/"));
-  }
-  return aliases;
-}
-function candidatePath(value, platform) {
-  let decoded = value.replaceAll("\\/", "/");
-  if (decoded.toLowerCase().startsWith("file://")) {
-    try {
-      decoded = fileURLToPath2(decoded, { windows: platform === "win32" });
-    } catch {
-      decoded = decoded.replace(/^file:\/\/(?:localhost)?/, "");
-    }
-  }
-  if (decoded.includes("%")) {
-    try {
-      decoded = decodeURIComponent(decoded);
-    } catch {
-    }
-  }
-  return platformPath(decoded, platform).isAbsolute(decoded) || /^[A-Za-z]:[\\/]/.test(decoded) || platform === "win32" && /^[A-Za-z]:(?![\\/])/.test(decoded) ? decoded : void 0;
-}
-function rootExpression(root, platform) {
-  const escaped = platform === "win32" ? [...root].map((character) => character === "\\" || character === "/" ? "[\\\\/]" : escapeExpression(character)).join("") : escapeExpression(root);
-  if (platform === "win32") {
-    return new RegExp(
-      String.raw`(?<![A-Za-z\d_.-])(?:file:(?:\/\/|\\\/\\\/)(?:localhost)?)?${escaped}(?=$|[\\/\s"'\x60<>[\]{}(),;|]|%(?:2[fF]|5[cC]))(?:(?:[\\/]|%(?:2[fF]|5[cC]))${PATH_BODY})?`,
-      "giu"
-    );
-  }
-  return new RegExp(
-    String.raw`(?<![A-Za-z\d_.-])(?:file:(?:\/\/|\\\/\\\/)(?:localhost)?)?${escaped}(?=$|[\\/\s"'\x60<>[\]{}(),;|])(?:[\\/]${PATH_BODY})?`,
-    "gu"
-  );
-}
-function stringSanitizer(options) {
-  const platform = options.platform ?? process.platform;
-  const configuredRoot = options.workspaceRoot;
-  const getWorkspace = typeof configuredRoot === "function" ? configuredRoot : () => configuredRoot;
-  return (input2) => {
-    const configuredWorkspace = getWorkspace();
-    const physicalWorkspace = configuredWorkspace === void 0 ? void 0 : physicallyResolved(configuredWorkspace, platform);
-    const workspaceRoots = /* @__PURE__ */ new Set();
-    for (const alias of [configuredWorkspace, ...options.workspaceAliases ?? []]) {
-      if (alias === void 0) continue;
-      const physicalAlias = physicallyResolved(alias, platform);
-      if (physicalWorkspace !== void 0 && physicalAlias !== void 0 && isPathWithinRoot(physicalWorkspace, physicalAlias, platform) && isPathWithinRoot(physicalAlias, physicalWorkspace, platform)) {
-        for (const root of rootAliases(alias, platform)) workspaceRoots.add(root);
-      }
-    }
-    const secrets = /* @__PURE__ */ new Set();
-    for (const root of [
-      options.runtimeRoot,
-      options.toolchainRoot,
-      options.pythonPath,
-      options.home,
-      ...options.homeAliases ?? [],
-      process.execPath
-    ]) {
-      for (const alias of rootAliases(root, platform)) secrets.add(alias);
-    }
-    const protectedValues = [];
-    let placeholderPrefix = "\0codex-gb-authorized-";
-    while (input2.includes(placeholderPrefix)) placeholderPrefix += "-";
-    const completeCandidate = candidatePath(input2, platform);
-    if (completeCandidate !== void 0) {
-      const physical2 = physicallyResolved(completeCandidate, platform);
-      return physicalWorkspace !== void 0 && physical2 !== void 0 && isPathWithinRoot(physicalWorkspace, physical2, platform) ? input2 : REDACTED_MCP_PATH;
-    }
-    let sanitized = input2;
-    for (const root of [...workspaceRoots].sort((left, right) => right.length - left.length)) {
-      sanitized = sanitized.replace(rootExpression(root, platform), (matched) => {
-        const candidate = candidatePath(matched, platform);
-        const physical2 = candidate === void 0 ? void 0 : physicallyResolved(candidate, platform);
-        if (physicalWorkspace === void 0 || physical2 === void 0 || !isPathWithinRoot(physicalWorkspace, physical2, platform)) {
-          return REDACTED_MCP_PATH;
-        }
-        const index = protectedValues.push(matched) - 1;
-        return `${placeholderPrefix}${index}\0`;
-      });
-    }
-    for (const root of [...secrets].sort((left, right) => right.length - left.length)) {
-      sanitized = sanitized.replace(rootExpression(root, platform), REDACTED_MCP_PATH);
-    }
-    sanitized = sanitized.replace(platform === "win32" ? WINDOWS_PATH_TOKEN : PATH_TOKEN, (matched) => {
-      const candidate = candidatePath(matched, platform);
-      const physical2 = candidate === void 0 ? void 0 : physicallyResolved(candidate, platform);
-      if (physicalWorkspace !== void 0 && physical2 !== void 0 && isPathWithinRoot(physicalWorkspace, physical2, platform)) {
-        return matched;
-      }
-      return REDACTED_MCP_PATH;
-    });
-    for (let index = 0; index < protectedValues.length; index += 1) {
-      sanitized = sanitized.replace(`${placeholderPrefix}${index}\0`, protectedValues[index]);
-    }
-    return sanitized;
-  };
-}
-function redactValue(value, sanitizeString) {
-  if (typeof value === "string") return sanitizeString(value);
-  if (Array.isArray(value)) return value.map((entry) => redactValue(entry, sanitizeString));
-  if (value === null || typeof value !== "object") return value;
-  const record4 = value;
-  const preserveBinary = record4.type === "image" || record4.type === "audio";
-  const output2 = {};
-  for (const [key, entry] of Object.entries(record4)) {
-    let sanitizedKey = sanitizeString(key);
-    if (Object.hasOwn(output2, sanitizedKey)) {
-      let suffix = 2;
-      while (Object.hasOwn(output2, `${sanitizedKey}#${suffix}`)) suffix += 1;
-      sanitizedKey = `${sanitizedKey}#${suffix}`;
-    }
-    output2[sanitizedKey] = preserveBinary && key === "data" ? entry : redactValue(entry, sanitizeString);
-  }
-  return output2;
-}
-function createMcpPathPrivacy(options) {
-  if (options.visibility === void 0 || options.visibility.trim().length === 0) {
-    return (value) => value;
-  }
-  if (options.visibility !== "workspace-only") {
-    throw new Error("GB_STUDIO_MCP_PATH_VISIBILITY must be unset or workspace-only.");
-  }
-  const sanitizeString = stringSanitizer(options);
-  return (value) => redactValue(value, sanitizeString);
-}
-
 // src/project/project-session.js
-import { lstat as lstat16, mkdir as mkdir7, realpath as realpath16, stat as stat4 } from "node:fs/promises";
+import { lstat as lstat16, mkdir as mkdir8, realpath as realpath16, stat as stat4 } from "node:fs/promises";
 import path38 from "node:path";
 
 // src/world/project-world-index.js
@@ -48197,15 +48029,15 @@ var ScriptGraph = class {
     const resource = this.byType.get(type)?.get(id3);
     return resource ? identity2(resource) : { type, id: id3, ...sceneId === void 0 ? {} : { sceneId } };
   }
-  edge(source, destination, relation, provenance = "authored", event, access4, extra) {
+  edge(source, destination, relation, provenance = "authored", event, access5, extra) {
     this.references.push({
       owner: source,
       target: destination,
       relation,
       provenance,
-      confidence: access4 === "unknown" || provenance === "heuristic" ? "partial" : "verified",
+      confidence: access5 === "unknown" || provenance === "heuristic" ? "partial" : "verified",
       ...event ? { event } : {},
-      ...access4 ? { access: access4 } : {},
+      ...access5 ? { access: access5 } : {},
       ...extra
     });
   }
@@ -48283,7 +48115,7 @@ var NATIVE_EVENT_COMMANDS = new Set(
 );
 
 // src/world/script-graph-events.js
-function resolveVariable(graph, raw2, context, access4) {
+function resolveVariable(graph, raw2, context, access5) {
   const value = typeof raw2 === "string" ? raw2 : isObject2(raw2) && raw2.type === "variable" ? nonempty(raw2.value) : void 0;
   if (!value) {
     if (raw2 !== void 0)
@@ -48300,14 +48132,14 @@ function resolveVariable(graph, raw2, context, access4) {
       );
       return void 0;
     }
-    if (!binding.byReference && (access4 === "write" || access4 === "read-write")) return void 0;
-    return { id: binding.id, access: binding.byReference ? access4 : "read" };
+    if (!binding.byReference && (access5 === "write" || access5 === "read-write")) return void 0;
+    return { id: binding.id, access: binding.byReference ? access5 : "read" };
   }
-  if (LOCAL_VARIABLE.test(value)) return { id: `${context.owner.resourceId}:${value}`, access: access4 };
-  return { id: value, access: access4 };
+  if (LOCAL_VARIABLE.test(value)) return { id: `${context.owner.resourceId}:${value}`, access: access5 };
+  return { id: value, access: access5 };
 }
-function variable(graph, raw2, access4, context, event, seen) {
-  const resolved = resolveVariable(graph, raw2, context, access4);
+function variable(graph, raw2, access5, context, event, seen) {
+  const resolved = resolveVariable(graph, raw2, context, access5);
   if (!resolved) return false;
   const key = `${resolved.id}:${resolved.access}`;
   if (seen.has(key)) return true;
@@ -49380,18 +49212,18 @@ function inventoryProjectSnapshot(snapshot, options = {}) {
   }
   return result;
 }
-async function inventoryProjectNormalized(projectPath, options = {}, selectionGeneration = 0, access4) {
-  if (access4) {
-    assertMatchingAccess(projectPath, access4);
-    if (selectionGeneration !== 0 && selectionGeneration !== access4.selectionGeneration) {
+async function inventoryProjectNormalized(projectPath, options = {}, selectionGeneration = 0, access5) {
+  if (access5) {
+    assertMatchingAccess(projectPath, access5);
+    if (selectionGeneration !== 0 && selectionGeneration !== access5.selectionGeneration) {
       throw new GameStudioProjectError(
         "STALE_PROJECT",
         "Indexed project access belongs to a different project selection"
       );
     }
-    if (options.resourceTypes?.includes("diagnostic")) await access4.strongRefresh();
-    await access4.ensureFresh();
-    if (options.layout !== "legacy") return access4.normalizedInventory(options);
+    if (options.resourceTypes?.includes("diagnostic")) await access5.strongRefresh();
+    await access5.ensureFresh();
+    if (options.layout !== "legacy") return access5.normalizedInventory(options);
     validateOptions(options);
     if (options.detail !== "full") {
       throw new GameStudioProjectError(
@@ -49405,7 +49237,7 @@ async function inventoryProjectNormalized(projectPath, options = {}, selectionGe
         "Legacy full project inventory does not support normalized filters or cursors"
       );
     }
-    const inventory = await access4.legacyInventory();
+    const inventory = await access5.legacyInventory();
     if (Buffer.byteLength(JSON.stringify(inventory)) > MAXIMUM_LEGACY_BYTES) {
       throw new GameStudioProjectError(
         "INVENTORY_PAGE_TOO_LARGE",
@@ -50647,8 +50479,8 @@ var ProjectWorldIndex = class {
 
 // src/project/project-creation.js
 import path37 from "node:path";
-import { realpathSync as realpathSync5, statSync as statSync2 } from "node:fs";
-import { lstat as lstat15, realpath as realpath15, readdir as readdir6, open as open10, rmdir as rmdir3, unlink as unlink5, mkdir as mkdir6, readFile as readFile8 } from "node:fs/promises";
+import { realpathSync as realpathSync4, statSync as statSync2 } from "node:fs";
+import { lstat as lstat15, realpath as realpath15, readdir as readdir6, open as open10, rmdir as rmdir3, unlink as unlink5, mkdir as mkdir7, readFile as readFile8 } from "node:fs/promises";
 var EXCLUDED_TEMPLATE_DIRECTORIES = /* @__PURE__ */ new Set([".git", ".local", "artifacts", "build", "dist", "node_modules"]);
 function isWithin(root, candidate) {
   const relative6 = path37.relative(root, candidate);
@@ -50672,7 +50504,7 @@ function nonEmptyPath(value, label) {
 function canonicalDirectory(value, label) {
   const requested = path37.resolve(nonEmptyPath(value, label));
   try {
-    const canonical2 = realpathSync5(requested);
+    const canonical2 = realpathSync4(requested);
     if (!statSync2(canonical2).isDirectory()) {
       throw new Error("not a directory");
     }
@@ -50789,7 +50621,7 @@ async function copyTrustedTemplate(source, destination, descriptorPath, createdE
     }
     if (details.isDirectory()) {
       await assertCreatedParents(createdEntries, destinationPath);
-      await mkdir6(destinationPath);
+      await mkdir7(destinationPath);
       await rememberCreatedDirectory(destinationPath, createdEntries);
       await copyTrustedTemplate(sourcePath, destinationPath, descriptorPath, createdEntries, overrides);
     } else if (details.isFile()) {
@@ -51019,7 +50851,7 @@ var ProjectSession = class {
         author: input2.author !== void 0 ? input2.author.trim() : ""
       };
       try {
-        await mkdir7(destination);
+        await mkdir8(destination);
       } catch (error62) {
         if (typeof error62 === "object" && error62 !== null && "code" in error62 && error62.code === "EEXIST") {
           throw new GameStudioProjectError(
@@ -51352,7 +51184,7 @@ var ProjectSession = class {
         }
       } catch (error62) {
         if (!isMissing(error62)) throw error62;
-        await mkdir7(current);
+        await mkdir8(current);
       }
     }
     try {
@@ -51402,8 +51234,8 @@ var RESOURCE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[
 function assetError(code, message2, resourcePath) {
   throw new GameStudioProjectError(code, message2, resourcePath);
 }
-async function assertDistributedProject(projectRoot, access4) {
-  const project = access4 ? access4.projectInspection() : await discoverProject(projectRoot);
+async function assertDistributedProject(projectRoot, access5) {
+  const project = access5 ? access5.projectInspection() : await discoverProject(projectRoot);
   if (project.format !== "distributed") {
     assetError("UNSUPPORTED_PROJECT_FORMAT", "Native PNG asset authoring requires a distributed native game project.");
   }
@@ -51413,16 +51245,16 @@ function ensureName(value) {
   if (!value.trim()) assetError("INVALID_INPUT", "Asset names cannot be empty.");
   return value.trim();
 }
-async function findAssetMetadata(projectRoot, input2, access4) {
+async function findAssetMetadata(projectRoot, input2, access5) {
   if (!input2.assetId && !input2.assetPath) {
     assetError("INVALID_INPUT", "Provide either assetId or assetPath.");
   }
-  const project = access4 ? void 0 : await inventoryProject(projectRoot);
-  const root = access4?.projectRoot ?? project.projectRoot;
+  const project = access5 ? void 0 : await inventoryProject(projectRoot);
+  const root = access5?.projectRoot ?? project.projectRoot;
   const expectedPath = input2.assetPath ? projectRelativePath(root, await resolveProjectPath(root, input2.assetPath, { mustExist: true })) : void 0;
   let asset;
-  if (access4) {
-    const lookup = access4.asset({ assetId: input2.assetId, assetPath: expectedPath });
+  if (access5) {
+    const lookup = access5.asset({ assetId: input2.assetId, assetPath: expectedPath });
     if (lookup.status === "unique") asset = lookup.asset;
   } else {
     const matches2 = project.assets.filter(
@@ -51845,8 +51677,8 @@ async function discoveredAudio(root) {
   }
   return found;
 }
-async function audioRegistry(root, access4) {
-  const inventory = access4 ? await access4.legacyInventory() : await inventoryProject(root);
+async function audioRegistry(root, access5) {
+  const inventory = access5 ? await access5.legacyInventory() : await inventoryProject(root);
   const registry2 = {
     ids: new Set(inventory.assets.map((asset) => asset.id).filter((id3) => typeof id3 === "string" && id3)),
     symbols: new Set(inventory.assets.map((asset) => asset.symbol).filter((symbol2) => typeof symbol2 === "string")),
@@ -51859,8 +51691,8 @@ async function audioRegistry(root, access4) {
   }
   return registry2;
 }
-async function claimAudio(root, access4, context, { kind, destination, id: id3, name: name3 }) {
-  context.audio ??= await audioRegistry(root, access4);
+async function claimAudio(root, access5, context, { kind, destination, id: id3, name: name3 }) {
+  context.audio ??= await audioRegistry(root, access5);
   const { ids, symbols, unregistered } = context.audio;
   if (context.claimedIds.has(id3) || ids.has(id3)) {
     assetError("DUPLICATE_RESOURCE_ID", `The asset ID ${id3} is already used by this native game project.`);
@@ -51894,7 +51726,7 @@ function audioResult(metadata2, assetPath, details) {
     playEvent: kind === "music" ? { command: "EVENT_MUSIC_PLAY", args: { musicId: metadata2.id } } : { command: "EVENT_SOUND_PLAY_EFFECT", args: { type: metadata2.id, priority: "medium" } }
   };
 }
-async function prepareAudioImport(root, input2, context, access4) {
+async function prepareAudioImport(root, input2, context, access5) {
   if (input2.background !== void 0 || input2.sprite !== void 0) {
     assetError("INVALID_INPUT", "background and sprite options apply only to image assets.");
   }
@@ -51929,7 +51761,7 @@ async function prepareAudioImport(root, input2, context, access4) {
   const filename2 = path39.relative(target.folder, destination).split(path39.sep).join("/");
   const name3 = ensureName(input2.name ?? path39.basename(filename2, path39.extname(filename2)));
   const id3 = input2.id ?? stableResourceId("asset", input2.kind, relativeDestination);
-  const symbol2 = await claimAudio(root, access4, context, { kind: input2.kind, destination, id: id3, name: name3 });
+  const symbol2 = await claimAudio(root, access5, context, { kind: input2.kind, destination, id: id3, name: name3 });
   const metadata2 = audioMetadata(input2.kind, { id: id3, name: name3, symbol: symbol2, filename: filename2, type: target.type });
   return {
     root,
@@ -51952,7 +51784,7 @@ async function inspectAudioAsset(loaded) {
 
 // src/assets/asset-imports.js
 import path46 from "node:path";
-import { open as open15, mkdir as mkdir8, rm as rm3 } from "node:fs/promises";
+import { open as open15, mkdir as mkdir9, rm as rm3 } from "node:fs/promises";
 
 // src/graphics/palettes.js
 import { createHash as createHash16 } from "node:crypto";
@@ -51968,14 +51800,14 @@ async function paletteCursorQuery(projectPath) {
   const canonicalDescriptor = await realpath17(projectPath);
   return `${PALETTE_INSPECTION_CURSOR_QUERY}:${createHash16("sha256").update(canonicalDescriptor).digest("hex")}`;
 }
-async function paletteProject(projectPath, access4) {
-  if (access4 === void 0) return inventoryProject(projectPath);
-  await access4.ensureFresh();
-  const inspection = access4.projectInspection();
-  const completeSettings = access4.settings?.() ?? inspection.settings;
+async function paletteProject(projectPath, access5) {
+  if (access5 === void 0) return inventoryProject(projectPath);
+  await access5.ensureFresh();
+  const inspection = access5.projectInspection();
+  const completeSettings = access5.settings?.() ?? inspection.settings;
   return {
-    projectPath: access4.projectPath,
-    projectRoot: access4.projectRoot,
+    projectPath: access5.projectPath,
+    projectRoot: access5.projectRoot,
     format: inspection.format,
     settings: completeSettings,
     palettes: [],
@@ -52026,15 +51858,15 @@ function spritePaletteView(palette) {
     ] : []
   };
 }
-function requirePalette(inventory, id3, access4) {
-  const palette = access4 === void 0 ? inventory.palettes.find((candidate) => candidate.id === id3) : access4.palette(id3);
+function requirePalette(inventory, id3, access5) {
+  const palette = access5 === void 0 ? inventory.palettes.find((candidate) => candidate.id === id3) : access5.palette(id3);
   if (palette === void 0) {
     throw new GameStudioProjectError("PALETTE_NOT_FOUND", `No palette exists with id ${id3}.`);
   }
   return palette;
 }
-function requireScene(inventory, id3, access4) {
-  const scene = access4 === void 0 ? inventory.scenes.find((candidate) => candidate.id === id3) : access4.scene(id3);
+function requireScene(inventory, id3, access5) {
+  const scene = access5 === void 0 ? inventory.scenes.find((candidate) => candidate.id === id3) : access5.scene(id3);
   if (scene === void 0) {
     throw new GameStudioProjectError("SCENE_NOT_FOUND", `No scene exists with id ${id3}.`);
   }
@@ -52043,23 +51875,23 @@ function requireScene(inventory, id3, access4) {
 function paletteIds(value) {
   return Array.isArray(value) ? value.map((id3) => typeof id3 === "string" ? id3 : "") : [];
 }
-function resolvePaletteSlots(inventory, scene, target, access4) {
+function resolvePaletteSlots(inventory, scene, target, access5) {
   const defaults = paletteIds(
     target === "background" ? inventory.settings.defaultBackgroundPaletteIds : inventory.settings.defaultSpritePaletteIds
   );
   const overrides = paletteIds(target === "background" ? scene.paletteIds : scene.spritePaletteIds);
   return Array.from({ length: HARDWARE_PALETTE_SLOTS }, (_, slot2) => {
-    const firstPaletteId = slot2 === 0 && !overrides[slot2] && !defaults[slot2] ? access4 === void 0 ? inventory.palettes[0]?.id : access4.resourcesByKind("palette")[0]?.id : void 0;
+    const firstPaletteId = slot2 === 0 && !overrides[slot2] && !defaults[slot2] ? access5 === void 0 ? inventory.palettes[0]?.id : access5.resourcesByKind("palette")[0]?.id : void 0;
     const id3 = overrides[slot2] || defaults[slot2] || firstPaletteId;
-    return id3 === void 0 ? null : access4 === void 0 ? inventory.palettes.find((palette) => palette.id === id3) ?? null : access4.palette(id3) ?? null;
+    return id3 === void 0 ? null : access5 === void 0 ? inventory.palettes.find((palette) => palette.id === id3) ?? null : access5.palette(id3) ?? null;
   });
 }
-function resolveUiPalette(inventory, access4) {
+function resolveUiPalette(inventory, access5) {
   const id3 = typeof inventory.settings.defaultUIPaletteId === "string" ? inventory.settings.defaultUIPaletteId : null;
   const defaults = paletteIds(inventory.settings.defaultBackgroundPaletteIds);
   const detectedSlot = id3 === null ? -1 : defaults.indexOf(id3);
   const slot2 = detectedSlot < 0 ? DEFAULT_UI_PALETTE_SLOT : detectedSlot;
-  const palette = id3 === null ? void 0 : access4 === void 0 ? inventory.palettes.find((candidate) => candidate.id === id3) : access4.palette(id3);
+  const palette = id3 === null ? void 0 : access5 === void 0 ? inventory.palettes.find((candidate) => candidate.id === id3) : access5.palette(id3);
   return {
     id: id3,
     colors: Array.isArray(palette?.colors) && palette.colors.length === 4 ? normalizeColors(palette.colors) : [...FALLBACK_PALETTE_COLORS],
@@ -52067,10 +51899,10 @@ function resolveUiPalette(inventory, access4) {
     source: palette === void 0 ? "fallback" : "project-palette"
   };
 }
-function referencedSceneCount(inventory, paletteId, access4) {
-  if (access4 !== void 0) {
+function referencedSceneCount(inventory, paletteId, access5) {
+  if (access5 !== void 0) {
     const sceneIds = /* @__PURE__ */ new Set();
-    for (const reference of access4.effectiveReferences({ type: "palette", id: paletteId })) {
+    for (const reference of access5.effectiveReferences({ type: "palette", id: paletteId })) {
       if (reference.owner.resourceType === "scene") {
         sceneIds.add(reference.owner.sceneId ?? reference.owner.resourceId);
       }
@@ -52093,7 +51925,7 @@ function validatePositiveInteger(value, field) {
     throw new GameStudioProjectError("INVALID_PALETTE_EDIT", `${field} must be a positive integer.`);
   }
 }
-async function inspectPalettes(projectPath, access4, input2 = {}) {
+async function inspectPalettes(projectPath, access5, input2 = {}) {
   if (input2.paletteId !== void 0 && (typeof input2.paletteId !== "string" || input2.paletteId.trim().length === 0 || input2.paletteId.trim().length > 256)) {
     throw new GameStudioProjectError(
       "INVALID_PALETTE_INSPECTION",
@@ -52112,13 +51944,13 @@ async function inspectPalettes(projectPath, access4, input2 = {}) {
       "Use paletteId for one palette, or use limit and cursor to list palettes; do not combine them."
     );
   }
-  const standaloneRevision = access4 === void 0 ? await projectRevision(projectPath) : void 0;
-  const inventory = await paletteProject(projectPath, access4);
+  const standaloneRevision = access5 === void 0 ? await projectRevision(projectPath) : void 0;
+  const inventory = await paletteProject(projectPath, access5);
   const cursorIdentity = {
-    revision: access4?.revision ?? standaloneRevision,
-    revisionAlgorithm: access4?.revisionAlgorithm ?? PROJECT_REVISION_ALGORITHM,
-    selectionGeneration: access4?.selectionGeneration ?? 0,
-    semanticGeneration: access4?.semanticGeneration ?? 0
+    revision: access5?.revision ?? standaloneRevision,
+    revisionAlgorithm: access5?.revisionAlgorithm ?? PROJECT_REVISION_ALGORITHM,
+    selectionGeneration: access5?.selectionGeneration ?? 0,
+    semanticGeneration: access5?.semanticGeneration ?? 0
   };
   let offset = 0;
   let cursorQuery;
@@ -52140,7 +51972,7 @@ async function inspectPalettes(projectPath, access4, input2 = {}) {
     offset = cursor.offset;
   }
   const focused = input2.paletteId !== void 0;
-  const indexedPalettes = focused ? [] : access4 === void 0 ? inventory.palettes : access4.resourcesByKind("palette");
+  const indexedPalettes = focused ? [] : access5 === void 0 ? inventory.palettes : access5.resourcesByKind("palette");
   const paletteCount = focused ? inventory.counts.palettes : indexedPalettes.length;
   if (offset > paletteCount) {
     throw new GameStudioProjectError(
@@ -52148,13 +51980,13 @@ async function inspectPalettes(projectPath, access4, input2 = {}) {
       "The palette inspection cursor points beyond the current list. Restart the list without cursor."
     );
   }
-  const candidates = focused ? [requirePalette(inventory, input2.paletteId.trim(), access4)] : indexedPalettes.slice(offset);
+  const candidates = focused ? [requirePalette(inventory, input2.paletteId.trim(), access5)] : indexedPalettes.slice(offset);
   const limit = input2.limit ?? PALETTE_INSPECTION_PAGE_LIMIT;
   const palettes = [];
   let responseBytes2 = 0;
   for (const palette of candidates) {
     if (palettes.length >= limit) break;
-    const entry = { ...palette, affectedSceneCount: referencedSceneCount(inventory, palette.id, access4) };
+    const entry = { ...palette, affectedSceneCount: referencedSceneCount(inventory, palette.id, access5) };
     const entryBytes = Buffer.byteLength(JSON.stringify(entry));
     if (entryBytes > PALETTE_INSPECTION_BYTE_LIMIT) {
       if (palettes.length > 0) break;
@@ -52170,7 +52002,7 @@ async function inspectPalettes(projectPath, access4, input2 = {}) {
   const nextOffset = offset + palettes.length;
   const truncated = !focused && nextOffset < paletteCount;
   const includePaging = focused || input2.limit !== void 0 || input2.cursor !== void 0 || truncated;
-  if (includePaging && access4 === void 0 && standaloneRevision !== await projectRevision(projectPath)) {
+  if (includePaging && access5 === void 0 && standaloneRevision !== await projectRevision(projectPath)) {
     throw new GameStudioProjectError(
       "STALE_PROJECT",
       "The project changed while inspecting palettes. Restart the list without cursor."
@@ -52180,7 +52012,7 @@ async function inspectPalettes(projectPath, access4, input2 = {}) {
     projectPath: inventory.projectPath,
     projectRoot: inventory.projectRoot,
     palettes,
-    reservedUiPalette: resolveUiPalette(inventory, access4),
+    reservedUiPalette: resolveUiPalette(inventory, access5),
     ...includePaging ? {
       revision: cursorIdentity.revision,
       paletteCount,
@@ -52194,15 +52026,15 @@ async function inspectPalettes(projectPath, access4, input2 = {}) {
     } : {}
   };
 }
-async function createPalette(projectPath, input2, access4) {
-  const inventory = await paletteProject(projectPath, access4);
+async function createPalette(projectPath, input2, access5) {
+  const inventory = await paletteProject(projectPath, access5);
   const name3 = input2.name.trim();
   if (name3.length === 0) {
     throw new GameStudioProjectError("INVALID_PALETTE_NAME", "Palette names must not be empty.");
   }
   const colors = normalizeColors(input2.colors);
   const id3 = input2.id?.trim() || stableResourceId("palette", name3);
-  if (access4 === void 0 ? inventory.palettes.some((palette2) => palette2.id === id3) : access4.palette(id3) !== void 0) {
+  if (access5 === void 0 ? inventory.palettes.some((palette2) => palette2.id === id3) : access5.palette(id3) !== void 0) {
     throw new GameStudioProjectError("DUPLICATE_PALETTE_ID", `A palette already exists with id ${id3}.`);
   }
   const palette = {
@@ -52242,9 +52074,9 @@ async function createPalette(projectPath, input2, access4) {
     affectedSceneCount: 0
   };
 }
-async function updatePalette(projectPath, input2, access4) {
-  const inventory = await paletteProject(projectPath, access4);
-  const existing = requirePalette(inventory, input2.paletteId, access4);
+async function updatePalette(projectPath, input2, access5) {
+  const inventory = await paletteProject(projectPath, access5);
+  const existing = requirePalette(inventory, input2.paletteId, access5);
   if (input2.name !== void 0 && input2.name.trim().length === 0) {
     throw new GameStudioProjectError("INVALID_PALETTE_NAME", "Palette names must not be empty.");
   }
@@ -52285,15 +52117,15 @@ async function updatePalette(projectPath, input2, access4) {
     projectRoot: inventory.projectRoot,
     resourcePath: existing.resourcePath,
     palette,
-    affectedSceneCount: referencedSceneCount(inventory, input2.paletteId, access4)
+    affectedSceneCount: referencedSceneCount(inventory, input2.paletteId, access5)
   };
 }
-async function assignScenePalette(projectPath, input2, access4) {
-  const inventory = await paletteProject(projectPath, access4);
-  const scene = requireScene(inventory, input2.sceneId, access4);
-  const palette = requirePalette(inventory, input2.paletteId, access4);
+async function assignScenePalette(projectPath, input2, access5) {
+  const inventory = await paletteProject(projectPath, access5);
+  const scene = requireScene(inventory, input2.sceneId, access5);
+  const palette = requirePalette(inventory, input2.paletteId, access5);
   validateSlot(input2.slot);
-  const uiPalette = resolveUiPalette(inventory, access4);
+  const uiPalette = resolveUiPalette(inventory, access5);
   if (input2.target === "background" && input2.slot === uiPalette.slot && input2.allowUiSlot !== true) {
     throw new GameStudioProjectError(
       "UI_PALETTE_SLOT_RESERVED",
@@ -52407,33 +52239,33 @@ function fieldEntries(resource, legacy, filename2) {
   }
   return resource.engineFieldValues;
 }
-function assertIndexedProject(projectPath, access4) {
+function assertIndexedProject(projectPath, access5) {
   const requested = path41.resolve(projectPath);
-  if (requested !== access4.projectPath && requested !== access4.projectRoot) {
+  if (requested !== access5.projectPath && requested !== access5.projectRoot) {
     throw new GameStudioProjectError(
       "STALE_PROJECT",
       "Indexed project access does not belong to the requested native game project"
     );
   }
-  if (access4.revisionAlgorithm !== PROJECT_REVISION_ALGORITHM) {
+  if (access5.revisionAlgorithm !== PROJECT_REVISION_ALGORITHM) {
     throw new GameStudioProjectError(
       "STALE_PROJECT",
       "Indexed project access uses an obsolete project revision algorithm"
     );
   }
 }
-async function selectEngineFields(projectPath, access4, authoritative = false) {
-  if (access4) {
-    assertIndexedProject(projectPath, access4);
-    await access4.ensureFresh();
+async function selectEngineFields(projectPath, access5, authoritative = false) {
+  if (access5) {
+    assertIndexedProject(projectPath, access5);
+    await access5.ensureFresh();
   }
-  const discovery = access4 ? void 0 : await discoverProject(projectPath);
-  const projectRoot = access4?.projectRoot ?? discovery.projectRoot;
-  const selectedProjectPath = access4?.projectPath ?? discovery.projectPath;
-  const legacy = (access4 ? access4.projectInspection().format : discovery.format) === "legacy";
+  const discovery = access5 ? void 0 : await discoverProject(projectPath);
+  const projectRoot = access5?.projectRoot ?? discovery.projectRoot;
+  const selectedProjectPath = access5?.projectPath ?? discovery.projectPath;
+  const legacy = (access5 ? access5.projectInspection().format : discovery.format) === "legacy";
   const resourcePath = legacy ? path41.basename(selectedProjectPath) : ENGINE_FIELD_RESOURCE_PATH;
   const filename2 = path41.join(projectRoot, resourcePath);
-  const cached2 = !authoritative ? access4?.authoredFile?.(resourcePath) : void 0;
+  const cached2 = !authoritative ? access5?.authoredFile?.(resourcePath) : void 0;
   const loaded = cached2?.json ? { json: structuredClone(cached2.json), revision: cached2.sha256 } : await readProjectJsonWithRevision(projectRoot, filename2);
   const resource = loaded.json;
   fieldEntries(resource, legacy, filename2);
@@ -52474,7 +52306,7 @@ function validateFieldUpdate(update, existing) {
     throw new GameStudioProjectError("INVALID_INPUT", `Checkbox engine field ${update.id} must use numeric 0 or 1`);
   }
 }
-async function inspectEngineFields(projectPath, input2 = {}, access4) {
+async function inspectEngineFields(projectPath, input2 = {}, access5) {
   const limit = input2.limit ?? MAX_ENGINE_FIELD_INSPECTION;
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_ENGINE_FIELD_INSPECTION) {
     throw new GameStudioProjectError(
@@ -52495,7 +52327,7 @@ async function inspectEngineFields(projectPath, input2 = {}, access4) {
       throw new GameStudioProjectError("INVALID_INPUT", "Engine field inspection IDs must not contain duplicates");
     }
   }
-  const selected = await selectEngineFields(projectPath, access4);
+  const selected = await selectEngineFields(projectPath, access5);
   const matching = fieldEntries(selected.resource, selected.legacy, selected.filename).filter(
     (field) => !requested || requested.has(field.id)
   );
@@ -52510,14 +52342,14 @@ async function inspectEngineFields(projectPath, input2 = {}, access4) {
     revision: selected.revision
   };
 }
-async function updateEngineFields(projectPath, input2, access4) {
+async function updateEngineFields(projectPath, input2, access5) {
   if (!Array.isArray(input2.updates) || input2.updates.length < 1 || input2.updates.length > MAX_ENGINE_FIELD_UPDATES) {
     throw new GameStudioProjectError(
       "INVALID_INPUT",
       `Engine field updates require between 1 and ${MAX_ENGINE_FIELD_UPDATES} entries`
     );
   }
-  const selected = await selectEngineFields(projectPath, access4, true);
+  const selected = await selectEngineFields(projectPath, access5, true);
   if (input2.expectedRevision !== void 0 && selected.revision !== input2.expectedRevision) {
     throw new GameStudioProjectError(
       "STALE_RESOURCE",
@@ -52547,8 +52379,8 @@ async function updateEngineFields(projectPath, input2, access4) {
     applied.push({ id: update.id, value: update.value, created: !existing });
   }
   await writeProjectJsonAtomic(selected.projectRoot, selected.filename, selected.resource);
-  if (access4) await access4.noteCommittedPaths([selected.resourcePath]);
-  const updated = access4?.authoredFile?.(selected.resourcePath);
+  if (access5) await access5.noteCommittedPaths([selected.resourcePath]);
+  const updated = access5?.authoredFile?.(selected.resourcePath);
   return {
     projectPath: selected.projectPath,
     projectRoot: selected.projectRoot,
@@ -54248,7 +54080,7 @@ function withPaletteIndex(metadata2, paletteIndex) {
   }
   return metadata2;
 }
-async function createSpriteResource(projectRoot, input2, access4) {
+async function createSpriteResource(projectRoot, input2, access5) {
   const paletteIndex = input2.paletteIndex === void 0 ? void 0 : integer3(input2.paletteIndex, "paletteIndex", 0, 7);
   if ((input2.frameWidth !== void 0 || input2.frameHeight !== void 0) && input2.profile !== "metasprite") {
     spriteError("INVALID_INPUT", "frameWidth and frameHeight apply to the metasprite profile only.");
@@ -54257,7 +54089,7 @@ async function createSpriteResource(projectRoot, input2, access4) {
     if (!input2.templateAssetId) {
       spriteError("SPRITE_TEMPLATE_REQUIRED", "The template profile requires an existing templateAssetId.");
     }
-    const template = await findAssetMetadata(projectRoot, { assetId: input2.templateAssetId }, access4);
+    const template = await findAssetMetadata(projectRoot, { assetId: input2.templateAssetId }, access5);
     if (template.metadata._resourceType !== "sprite") {
       spriteError("INVALID_SPRITE_TEMPLATE", "A sprite template must refer to an existing sprite asset.");
     }
@@ -54327,12 +54159,12 @@ async function createSpriteResource(projectRoot, input2, access4) {
   };
   return { metadata: metadata2, diagnostics: layout.diagnostics };
 }
-async function loadSprite(projectRoot, input2, access4) {
+async function loadSprite(projectRoot, input2, access5) {
   const assetId = input2.spriteId ?? input2.assetId;
   if (input2.spriteId && input2.assetId && input2.spriteId !== input2.assetId) {
     spriteError("INVALID_INPUT", "spriteId and assetId must identify the same sprite.");
   }
-  const loaded = await findAssetMetadata(projectRoot, { assetId, assetPath: input2.assetPath }, access4);
+  const loaded = await findAssetMetadata(projectRoot, { assetId, assetPath: input2.assetPath }, access5);
   if (loaded.metadata._resourceType !== "sprite") {
     spriteError("INVALID_SPRITE_RESOURCE", `Asset ${loaded.assetPath} is not a native game sprite.`);
   }
@@ -54410,12 +54242,12 @@ function summarizeSprite(metadata2, assetPath, includeFrames = false) {
     states
   };
 }
-async function inspectSprite(projectRoot, input2, access4) {
-  const loaded = await loadSprite(projectRoot, input2, access4);
+async function inspectSprite(projectRoot, input2, access5) {
+  const loaded = await loadSprite(projectRoot, input2, access5);
   return summarizeSprite(loaded.metadata, loaded.assetPath, input2.includeFrames);
 }
-async function updateSprite(projectRoot, input2, access4) {
-  const loaded = await loadSprite(projectRoot, input2, access4);
+async function updateSprite(projectRoot, input2, access5) {
+  const loaded = await loadSprite(projectRoot, input2, access5);
   const updated = structuredClone(loaded.metadata);
   if (input2.name !== void 0) {
     const name3 = input2.name.trim();
@@ -55386,7 +55218,7 @@ async function exclusiveWrite(filename2, content, created) {
     await handle.close();
   }
 }
-async function importAssetBatch(projectRoot, input2, access4) {
+async function importAssetBatch(projectRoot, input2, access5) {
   const { assets, ...single2 } = input2;
   if (Object.values(single2).some((value) => value !== void 0)) {
     assetError("INVALID_INPUT", "assets replaces the single-asset fields: give each asset its own entry.");
@@ -55394,12 +55226,12 @@ async function importAssetBatch(projectRoot, input2, access4) {
   if (!Array.isArray(assets) || assets.length < 1 || assets.length > MAX_BATCH_IMPORTS) {
     assetError("INVALID_INPUT", `assets takes 1\u2013${MAX_BATCH_IMPORTS} entries.`);
   }
-  const root = await assertDistributedProject(projectRoot, access4);
-  const context = await importContext(root, access4);
+  const root = await assertDistributedProject(projectRoot, access5);
+  const context = await importContext(root, access5);
   const prepared = [];
   for (const [index, entry] of assets.entries()) {
     try {
-      prepared.push(await prepareImport(root, entry, context, access4));
+      prepared.push(await prepareImport(root, entry, context, access5));
     } catch (error62) {
       if (!(error62 instanceof GameStudioProjectError)) throw error62;
       throw new GameStudioProjectError(
@@ -55412,20 +55244,20 @@ async function importAssetBatch(projectRoot, input2, access4) {
   await writePreparedImports(prepared);
   return { imported: prepared.map((item) => item.result), count: prepared.length };
 }
-async function importContext(root, access4) {
-  const settings = (await paletteProject(root, access4)).settings;
+async function importContext(root, access5) {
+  const settings = (await paletteProject(root, access5)).settings;
   return {
     colorMode: projectColorMode(settings),
     spriteMode: settings.spriteMode === "8x8" ? "8x8" : "8x16",
     sceneType: typeof settings.defaultSceneTypeId === "string" && settings.defaultSceneTypeId ? settings.defaultSceneTypeId : "TOPDOWN",
-    gridSize: await topdownGridSize(root, access4),
+    gridSize: await topdownGridSize(root, access5),
     claimedIds: /* @__PURE__ */ new Set(),
     claimedPaths: /* @__PURE__ */ new Set()
   };
 }
-async function topdownGridSize(root, access4) {
+async function topdownGridSize(root, access5) {
   if (!await projectPathExists(root, path46.join(root, ENGINE_FIELD_RESOURCE_PATH))) return 8;
-  const selected = await selectEngineFields(root, access4);
+  const selected = await selectEngineFields(root, access5);
   const field = fieldEntries(selected.resource, selected.legacy, selected.filename).find(
     (entry) => entry.id === "topdown_grid"
   );
@@ -55446,7 +55278,7 @@ function importAnalysis(image, assetPath, kind, context) {
     violations: analysis.violations.slice(0, IMPORT_ANALYSIS_VIOLATIONS)
   };
 }
-async function prepareNewImage(target, input2, context, access4) {
+async function prepareNewImage(target, input2, context, access5) {
   const { root, destination, relativeDestination, sidecar } = target;
   const source = input2.sourcePath ? await resolveProjectPath(root, input2.sourcePath, { mustExist: true }) : await resolveProjectPath(root, destination, { mustExist: true });
   await resolveProjectPath(root, destination);
@@ -55472,7 +55304,7 @@ async function prepareNewImage(target, input2, context, access4) {
   const filename2 = path46.basename(destination);
   const name3 = ensureName(input2.name ?? path46.basename(filename2, ".png"));
   const id3 = input2.id ?? stableResourceId("asset", input2.kind, relativeDestination);
-  const duplicate = context.claimedIds.has(id3) || (access4 ? access4.asset({ assetId: id3 }).status !== "missing" : (await inventoryProject(root)).assets.some((asset) => asset.id === id3));
+  const duplicate = context.claimedIds.has(id3) || (access5 ? access5.asset({ assetId: id3 }).status !== "missing" : (await inventoryProject(root)).assets.some((asset) => asset.id === id3));
   if (duplicate) {
     assetError("DUPLICATE_RESOURCE_ID", `The asset ID ${id3} is already used by this native game project.`);
   }
@@ -55508,13 +55340,13 @@ async function prepareNewImage(target, input2, context, access4) {
         spriteMode: context.spriteMode,
         colorMode: context.colorMode
       },
-      access4
+      access5
     ));
   }
   context.claimedIds.add(id3);
   return { bytes: bytes2, image, metadata: metadata2, diagnostics };
 }
-async function prepareImport(root, input2, context, access4) {
+async function prepareImport(root, input2, context, access5) {
   if (input2.sprite?.profile === "native_metadata") {
     assetError("INVALID_INPUT", "A native_metadata sprite imports on its own with expectedRevision, not in assets.");
   }
@@ -55527,7 +55359,7 @@ async function prepareImport(root, input2, context, access4) {
   if (input2.replace && isAudioKind(input2.kind)) {
     assetError("INVALID_INPUT", "replace applies to a background or sprite PNG only.");
   }
-  if (isAudioKind(input2.kind)) return prepareAudioImport(root, input2, context, access4);
+  if (isAudioKind(input2.kind)) return prepareAudioImport(root, input2, context, access5);
   if (input2.kind !== "background" && input2.kind !== "sprite") {
     assetError("INVALID_INPUT", "Asset kind must be background, sprite, music or sound.");
   }
@@ -55543,7 +55375,7 @@ async function prepareImport(root, input2, context, access4) {
     assetError("ASSET_ALREADY_EXISTS", `${relativeDestination} appears twice in this import.`, destination);
   }
   const target = { root, destination, relativeDestination, sidecar: `${destination}.gbsres` };
-  const asset = input2.replace ? await prepareReplacement(target, input2, context) : await prepareNewImage(target, input2, context, access4);
+  const asset = input2.replace ? await prepareReplacement(target, input2, context) : await prepareNewImage(target, input2, context, access5);
   const { bytes: bytes2, image, metadata: metadata2, diagnostics = [] } = asset;
   context.claimedPaths.add(destination);
   const analysis = importAnalysis(image, relativeDestination, input2.kind, context);
@@ -55586,7 +55418,7 @@ async function writePreparedImports(prepared) {
         continue;
       }
       const parent = path46.dirname(item.destination);
-      await mkdir8(parent, { recursive: true });
+      await mkdir9(parent, { recursive: true });
       await resolveProjectPath(item.root, parent, { mustExist: true });
       if (item.copiesSource) await exclusiveWrite(item.destination, item.bytes, created);
       await exclusiveWrite(item.sidecar, `${JSON.stringify(item.metadata, null, 2)}
@@ -55598,7 +55430,7 @@ async function writePreparedImports(prepared) {
     throw error62;
   }
 }
-async function importNativeMetadata(projectRoot, input2, access4) {
+async function importNativeMetadata(projectRoot, input2, access5) {
   const options = input2.sprite;
   if (input2.replace) {
     assetError("INVALID_INPUT", "replace does not apply to native_metadata, which creates only new outputs.");
@@ -55697,7 +55529,7 @@ async function importNativeMetadata(projectRoot, input2, access4) {
         }
       };
     },
-    access4
+    access5
   );
   return { ...value, ...transaction };
 }
@@ -55802,9 +55634,9 @@ function applyBackgroundPaletteEdits(metadata2, input2) {
     tileSlotHistogram
   };
 }
-async function paintBackgroundPalette(projectPath, input2, access4) {
-  const inventory = await paletteProject(projectPath, access4);
-  const background = access4 === void 0 ? inventory.assets.find((asset) => asset.type === "background" && asset.id === input2.backgroundId) : access4.asset({ assetId: input2.backgroundId }).asset;
+async function paintBackgroundPalette(projectPath, input2, access5) {
+  const inventory = await paletteProject(projectPath, access5);
+  const background = access5 === void 0 ? inventory.assets.find((asset) => asset.type === "background" && asset.id === input2.backgroundId) : access5.asset({ assetId: input2.backgroundId }).asset;
   if (background === void 0 || background.type !== "background" || background.metadataPath === null) {
     throw new GameStudioProjectError(
       "BACKGROUND_NOT_FOUND",
@@ -55814,7 +55646,7 @@ async function paintBackgroundPalette(projectPath, input2, access4) {
   if (input2.edits.length === 0 || input2.edits.length > 1024) {
     throw new GameStudioProjectError("INVALID_PALETTE_EDIT", "Provide between 1 and 1,024 bounded palette edits.");
   }
-  const scene = input2.sceneId === void 0 ? void 0 : requireScene(inventory, input2.sceneId, access4);
+  const scene = input2.sceneId === void 0 ? void 0 : requireScene(inventory, input2.sceneId, access5);
   if (scene !== void 0 && scene.backgroundId !== background.id) {
     throw new GameStudioProjectError(
       "SCENE_BACKGROUND_MISMATCH",
@@ -55825,12 +55657,12 @@ async function paintBackgroundPalette(projectPath, input2, access4) {
   const metadata2 = await readProjectJson(inventory.projectRoot, metadataPath);
   const width = typeof metadata2.width === "number" ? metadata2.width : Math.ceil((background.width ?? 0) / 8);
   const height = typeof metadata2.height === "number" ? metadata2.height : Math.ceil((background.height ?? 0) / 8);
-  const sceneSlots = scene === void 0 ? void 0 : resolvePaletteSlots(inventory, scene, "background", access4);
+  const sceneSlots = scene === void 0 ? void 0 : resolvePaletteSlots(inventory, scene, "background", access5);
   const applied = applyBackgroundPaletteEdits(metadata2, {
     width,
     height,
     edits: input2.edits,
-    reservedUiSlot: resolveUiPalette(inventory, access4).slot,
+    reservedUiSlot: resolveUiPalette(inventory, access5).slot,
     ...sceneSlots === void 0 ? {} : {
       assignedSlots: sceneSlots.flatMap((palette, slot2) => palette === null ? [] : [slot2])
     }
@@ -55838,8 +55670,8 @@ async function paintBackgroundPalette(projectPath, input2, access4) {
   if (applied.affectedTileCount > 0) {
     await writeProjectJsonAtomic(inventory.projectRoot, metadataPath, applied.metadata);
   }
-  const affectedSceneCount = access4 === void 0 ? inventory.scenes.filter((candidate) => candidate.backgroundId === background.id).length : new Set(
-    access4.assetUsers(background.id).filter((reference) => reference.owner.resourceType === "scene").map((reference) => reference.owner.sceneId ?? reference.owner.resourceId).filter((sceneId) => access4.scene(sceneId)?.backgroundId === background.id)
+  const affectedSceneCount = access5 === void 0 ? inventory.scenes.filter((candidate) => candidate.backgroundId === background.id).length : new Set(
+    access5.assetUsers(background.id).filter((reference) => reference.owner.resourceType === "scene").map((reference) => reference.owner.sceneId ?? reference.owner.resourceId).filter((sceneId) => access5.scene(sceneId)?.backgroundId === background.id)
   ).size;
   return {
     projectPath: inventory.projectPath,
@@ -55853,31 +55685,31 @@ async function paintBackgroundPalette(projectPath, input2, access4) {
 }
 
 // src/assets/assets.js
-async function importAsset(projectRoot, { detail = "compact", ...input2 }, access4) {
-  if (input2.assets !== void 0) return importAssetBatch(projectRoot, input2, access4);
+async function importAsset(projectRoot, { detail = "compact", ...input2 }, access5) {
+  if (input2.assets !== void 0) return importAssetBatch(projectRoot, input2, access5);
   if (input2.sprite?.profile === "native_metadata") {
-    const { idMap, patternAccounting, ...imported } = await importNativeMetadata(projectRoot, input2, access4);
+    const { idMap, patternAccounting, ...imported } = await importNativeMetadata(projectRoot, input2, access5);
     return detail === "full" ? { ...imported, idMap, patternAccounting } : imported;
   }
-  const root = await assertDistributedProject(projectRoot, access4);
-  const prepared = await prepareImport(root, input2, await importContext(root, access4), access4);
+  const root = await assertDistributedProject(projectRoot, access5);
+  const prepared = await prepareImport(root, input2, await importContext(root, access5), access5);
   await writePreparedImports([prepared]);
   return prepared.result;
 }
-async function inspectAsset(projectRoot, input2, access4) {
-  const loaded = await findAssetMetadata(projectRoot, input2, access4);
+async function inspectAsset(projectRoot, input2, access5) {
+  const loaded = await findAssetMetadata(projectRoot, input2, access5);
   if (isAudioKind(loaded.metadata._resourceType)) return inspectAudioAsset(loaded);
   if (loaded.metadata._resourceType !== "background" && loaded.metadata._resourceType !== "sprite") {
     assetError("UNSUPPORTED_ASSET_KIND", `Asset ${loaded.assetPath} is not a registered background or sprite.`);
   }
   return assetResult(loaded.metadata, loaded.assetPath);
 }
-async function updateAsset(projectRoot, input2, access4) {
-  if (input2.copyTileColorsFrom !== void 0) return copyBackgroundTileColors(projectRoot, input2, access4);
+async function updateAsset(projectRoot, input2, access5) {
+  if (input2.copyTileColorsFrom !== void 0) return copyBackgroundTileColors(projectRoot, input2, access5);
   if (input2.expectedRevision !== void 0 || input2.dryRun !== void 0) {
     assetError("INVALID_INPUT", "expectedRevision and dryRun apply to copyTileColorsFrom only.");
   }
-  const loaded = await findAssetMetadata(await assertDistributedProject(projectRoot, access4), input2, access4);
+  const loaded = await findAssetMetadata(await assertDistributedProject(projectRoot, access5), input2, access5);
   if (loaded.metadata._resourceType !== "background" && loaded.metadata._resourceType !== "sprite") {
     assetError("UNSUPPORTED_ASSET_KIND", "Only native background and sprite metadata can be updated.");
   }
@@ -55899,7 +55731,7 @@ async function updateAsset(projectRoot, input2, access4) {
   await writeProjectJsonAtomic(loaded.projectRoot, loaded.metadataPath, updated);
   return assetResult(updated, loaded.assetPath);
 }
-async function copyBackgroundTileColors(projectPath, input2, access4) {
+async function copyBackgroundTileColors(projectPath, input2, access5) {
   if (!input2.copyTileColorsFrom?.trim() || !input2.expectedRevision?.trim() || input2.name !== void 0 || input2.autoColor !== void 0) {
     assetError(
       "INVALID_INPUT",
@@ -56007,22 +55839,22 @@ async function copyBackgroundTileColors(projectPath, input2, access4) {
         }
       };
     },
-    access4
+    access5
   );
   return { ...value, ...transaction };
 }
-async function deleteAsset(projectRoot, input2, access4) {
-  const root = await assertDistributedProject(projectRoot, access4);
-  if (access4) await access4.strongRefresh();
-  const loaded = await findAssetMetadata(root, input2, access4);
+async function deleteAsset(projectRoot, input2, access5) {
+  const root = await assertDistributedProject(projectRoot, access5);
+  if (access5) await access5.strongRefresh();
+  const loaded = await findAssetMetadata(root, input2, access5);
   if (loaded.metadata._resourceType !== "background" && loaded.metadata._resourceType !== "sprite") {
     assetError("UNSUPPORTED_ASSET_KIND", "Only registered background and sprite assets can be deleted.");
   }
   const id3 = String(loaded.metadata.id);
   let inUse;
-  if (access4) {
+  if (access5) {
     const identity6 = { type: "asset", id: id3, resourcePath: loaded.metadataPath };
-    inUse = !access4.coverage.complete || access4.assetUsers(id3).length > 0 || access4.structuralReferences(identity6).some((reference) => reference.owner.resourcePath !== loaded.metadataPath);
+    inUse = !access5.coverage.complete || access5.assetUsers(id3).length > 0 || access5.structuralReferences(identity6).some((reference) => reference.owner.resourcePath !== loaded.metadataPath);
   } else {
     const inventory = await inventoryProject(loaded.projectRoot);
     const usedByScene = inventory.scenes.some((scene) => scene.backgroundId === id3);
@@ -56053,7 +55885,7 @@ async function deleteAsset(projectRoot, input2, access4) {
 // src/authoring/dialogue-preview.js
 var import_pngjs5 = __toESM(require_png(), 1);
 import { createHash as createHash20 } from "node:crypto";
-import { lstat as lstat18, mkdir as mkdir9, open as open17, readFile as readFile10, realpath as realpath20 } from "node:fs/promises";
+import { lstat as lstat18, mkdir as mkdir10, open as open17, readFile as readFile10, realpath as realpath20 } from "node:fs/promises";
 import path50 from "node:path";
 
 // src/authoring/dialogue.js
@@ -56163,7 +55995,7 @@ function addMappings(mapping, source, glyphCount) {
     }
   }
 }
-async function loadDialogueFont(inventory, requestedFontId, access4) {
+async function loadDialogueFont(inventory, requestedFontId, access5) {
   const fontId = requestedFontId ?? (typeof inventory.settings.defaultFontId === "string" ? inventory.settings.defaultFontId : "");
   const fonts = inventory.assets.filter((asset2) => asset2.type === "font");
   const asset = fontId ? fonts.find((candidate) => candidate.id === fontId) : fonts.length === 1 ? fonts[0] : void 0;
@@ -56174,13 +56006,13 @@ async function loadDialogueFont(inventory, requestedFontId, access4) {
     );
   }
   const mappingPath = asset.resourcePath.replace(/\.png$/iu, ".json");
-  const indexedAccess = access4;
+  const indexedAccess = access5;
   const pngDigest = indexedAccess?.authoredFile?.(asset.resourcePath)?.sha256;
   const sidecarDigest = asset.metadataPath ? indexedAccess?.authoredFile?.(asset.metadataPath)?.sha256 : void 0;
   const mappingDigest = indexedAccess?.authoredFile?.(mappingPath)?.sha256;
   const cacheKey = pngDigest === void 0 ? void 0 : JSON.stringify([asset.id, fontId, pngDigest, sidecarDigest ?? null, mappingDigest ?? null]);
-  if (access4 && cacheKey) {
-    const cached2 = indexedFontCache.get(access4)?.get(cacheKey);
+  if (access5 && cacheKey) {
+    const cached2 = indexedFontCache.get(access5)?.get(cacheKey);
     if (cached2) return cached2;
   }
   const image = decodeFontImage(
@@ -56209,11 +56041,11 @@ async function loadDialogueFont(inventory, requestedFontId, access4) {
     mapping,
     resourcePath: asset.resourcePath
   };
-  if (access4 && cacheKey) {
-    let fonts2 = indexedFontCache.get(access4);
+  if (access5 && cacheKey) {
+    let fonts2 = indexedFontCache.get(access5);
     if (!fonts2) {
       fonts2 = /* @__PURE__ */ new Map();
-      indexedFontCache.set(access4, fonts2);
+      indexedFontCache.set(access5, fonts2);
     }
     fonts2.set(cacheKey, font);
     if (fonts2.size > 32) fonts2.delete(fonts2.keys().next().value);
@@ -56275,7 +56107,7 @@ function collectResourceEvents(resource, sceneId, owner3, requestedScriptKey, de
     visit2(value, key);
   }
 }
-function collectDialogueEvents(inventory, input2 = {}, access4) {
+function collectDialogueEvents(inventory, input2 = {}, access5) {
   if (input2.actorId && input2.triggerId)
     throw new GameStudioProjectError(
       "INVALID_DIALOGUE_TARGET",
@@ -56283,7 +56115,7 @@ function collectDialogueEvents(inventory, input2 = {}, access4) {
     );
   let scenes = inventory.scenes;
   if (input2.sceneId) {
-    const indexedScene = access4?.scene(input2.sceneId);
+    const indexedScene = access5?.scene(input2.sceneId);
     scenes = indexedScene ? [indexedScene] : scenes.filter((scene) => scene.id === input2.sceneId);
     if (scenes.length === 0)
       throw new GameStudioProjectError("SCENE_NOT_FOUND", `No scene exists with id ${input2.sceneId}`);
@@ -56416,61 +56248,61 @@ function transformPages(font, pages, maxWidth, maxVisibleLines, wrap, paginate) 
   }
   return result;
 }
-function verifyAvatar(inventory, avatarId, access4) {
+function verifyAvatar(inventory, avatarId, access5) {
   if (!avatarId) return void 0;
-  const lookup = access4?.asset({ assetId: avatarId });
+  const lookup = access5?.asset({ assetId: avatarId });
   const avatar = lookup?.status === "unique" && lookup.asset.type === "avatar" ? lookup.asset : inventory.assets.find((asset) => asset.type === "avatar" && asset.id === avatarId);
   if (!avatar) throw new GameStudioProjectError("AVATAR_NOT_FOUND", `The selected avatar does not exist: ${avatarId}`);
   if (!inventory.assets.includes(avatar)) inventory.assets.push(avatar);
   return avatar;
 }
-function focusedDialogueInventory(access4, input2) {
-  const inspection = access4.projectInspection();
-  const indexedAccess = access4;
+function focusedDialogueInventory(access5, input2) {
+  const inspection = access5.projectInspection();
+  const indexedAccess = access5;
   const authoredSettings = indexedAccess.authoredFile?.("project/settings.gbsres")?.json;
-  const descriptorPath = path49.relative(access4.projectRoot, access4.projectPath).split(path49.sep).join("/");
+  const descriptorPath = path49.relative(access5.projectRoot, access5.projectPath).split(path49.sep).join("/");
   const descriptor = indexedAccess.authoredFile?.(descriptorPath)?.json;
   const legacySettings = isObject2(descriptor?.settings) ? descriptor.settings : void 0;
   const settings = indexedAccess.settings?.() ?? authoredSettings ?? legacySettings ?? inspection.settings;
   let scenes;
   if (input2.sceneId) {
-    const scene = access4.scene(input2.sceneId);
+    const scene = access5.scene(input2.sceneId);
     scenes = scene ? [scene] : [];
   } else if (input2.actorId || input2.triggerId) {
     const ownerType = input2.actorId ? "actor" : "trigger";
     const ownerId = input2.actorId ?? input2.triggerId;
-    const owner3 = access4.resource({ type: ownerType, id: ownerId });
+    const owner3 = access5.resource({ type: ownerType, id: ownerId });
     if (owner3) {
       const ownerDirectory = owner3.resourcePath.replace(/\/(?:actors|triggers)\/[^/]+$/u, "");
-      scenes = access4.resourcesByKind("scene").filter((scene) => scene.resourcePath.startsWith(`${ownerDirectory}/`));
+      scenes = access5.resourcesByKind("scene").filter((scene) => scene.resourcePath.startsWith(`${ownerDirectory}/`));
     } else {
       scenes = [];
     }
   } else if (input2.text !== void 0 && input2.eventId === void 0) {
     scenes = [];
   } else {
-    scenes = [...access4.resourcesByKind("scene")];
+    scenes = [...access5.resourcesByKind("scene")];
   }
   const assets = [];
   const selectedFontId = input2.fontId ?? (typeof settings.defaultFontId === "string" ? settings.defaultFontId : "");
   if (selectedFontId) {
-    const font = access4.asset({ assetId: selectedFontId });
+    const font = access5.asset({ assetId: selectedFontId });
     if (font.status === "unique" && font.asset.type === "font") assets.push(font.asset);
   } else {
-    for (const candidate of access4.resourcesByKind("asset")) {
+    for (const candidate of access5.resourcesByKind("asset")) {
       const asset = candidate;
       if (asset.type === "font") assets.push(asset);
     }
   }
   for (const scene of scenes) {
     if (typeof scene.backgroundId !== "string" || !scene.backgroundId) continue;
-    const background = access4.asset({ assetId: scene.backgroundId });
+    const background = access5.asset({ assetId: scene.backgroundId });
     if (background.status === "unique" && background.asset.type === "background" && !assets.includes(background.asset)) {
       assets.push(background.asset);
     }
   }
   const uiPaletteId = settings.defaultUIPaletteId;
-  const uiPalette = typeof uiPaletteId === "string" ? access4.palette(uiPaletteId) : void 0;
+  const uiPalette = typeof uiPaletteId === "string" ? access5.palette(uiPaletteId) : void 0;
   return {
     projectPath: inspection.projectPath,
     projectRoot: inspection.projectRoot,
@@ -56495,11 +56327,11 @@ function focusedDialogueInventory(access4, input2) {
     }
   };
 }
-async function prepareDialogue(projectPath, input2 = {}, access4) {
-  if (access4) await access4.ensureFresh();
-  const inventory = access4 ? focusedDialogueInventory(access4, input2) : (await loadProjectSnapshot(projectPath)).inventory;
-  const font = await loadDialogueFont(inventory, input2.fontId, access4);
-  const matching = input2.text !== void 0 && !input2.eventId && !input2.sceneId && !input2.actorId && !input2.triggerId ? [] : collectDialogueEvents(inventory, input2, access4);
+async function prepareDialogue(projectPath, input2 = {}, access5) {
+  if (access5) await access5.ensureFresh();
+  const inventory = access5 ? focusedDialogueInventory(access5, input2) : (await loadProjectSnapshot(projectPath)).inventory;
+  const font = await loadDialogueFont(inventory, input2.fontId, access5);
+  const matching = input2.text !== void 0 && !input2.eventId && !input2.sceneId && !input2.actorId && !input2.triggerId ? [] : collectDialogueEvents(inventory, input2, access5);
   const hasInlineText = input2.text !== void 0;
   let events;
   if (hasInlineText) {
@@ -56531,7 +56363,7 @@ async function prepareDialogue(projectPath, input2 = {}, access4) {
   const boxes = events.map((event) => dialogueTextBox(event, input2));
   const layoutBox = boxes.length > 0 ? void 0 : dialogueTextBox(void 0, input2);
   const anyAvatar = Boolean(input2.avatarId || events.some((event) => event.avatarId));
-  if (input2.avatarId) verifyAvatar(inventory, input2.avatarId, access4);
+  if (input2.avatarId) verifyAvatar(inventory, input2.avatarId, access5);
   const diagnostics = [];
   const diagnosticCounts = {};
   const pageSummaries = [];
@@ -56546,7 +56378,7 @@ async function prepareDialogue(projectPath, input2 = {}, access4) {
   };
   for (const [eventIndex, event] of events.entries()) {
     const avatarId = input2.avatarId ?? event.avatarId;
-    verifyAvatar(inventory, avatarId, access4);
+    verifyAvatar(inventory, avatarId, access5);
     const { maxWidthPx, maxVisibleLines: visibleLines } = boxes[eventIndex];
     const originalPages = Array.isArray(event.text) ? [...event.text] : [event.text];
     if (originalPages.length + pageSummaries.length > MAX_PAGES)
@@ -56723,9 +56555,9 @@ function projectDialogueAnalysis(analysis, input2) {
     }
   }
 }
-async function analyzeDialogue(projectPath, input2 = {}, access4) {
-  const analysis = (await prepareDialogue(projectPath, input2, access4)).analysis;
-  return access4 || input2.eventLimit !== void 0 || input2.pageLimit !== void 0 ? projectDialogueAnalysis(analysis, input2) : analysis;
+async function analyzeDialogue(projectPath, input2 = {}, access5) {
+  const analysis = (await prepareDialogue(projectPath, input2, access5)).analysis;
+  return access5 || input2.eventLimit !== void 0 || input2.pageLimit !== void 0 ? projectDialogueAnalysis(analysis, input2) : analysis;
 }
 
 // src/authoring/dialogue-preview.js
@@ -56978,7 +56810,7 @@ async function resolveOutputPath(projectRoot, outputPath) {
     }
   }
   assertInsideRoot(projectRoot, await realpath20(ancestor));
-  await mkdir9(parent, { recursive: true });
+  await mkdir10(parent, { recursive: true });
   const canonicalParent = await realpath20(parent);
   assertInsideRoot(projectRoot, canonicalParent);
   const destination = path50.join(canonicalParent, path50.basename(candidate));
@@ -56994,8 +56826,8 @@ async function resolveOutputPath(projectRoot, outputPath) {
   }
   return destination;
 }
-async function previewDialogue(projectPath, input2, access4) {
-  const prepared = await prepareDialogue(projectPath, input2, access4);
+async function previewDialogue(projectPath, input2, access5) {
+  const prepared = await prepareDialogue(projectPath, input2, access5);
   const allPages = prepared.analysis.pages;
   if (allPages.length === 0)
     throw new GameStudioProjectError("DIALOGUE_NOT_FOUND", "No dialogue pages match the requested preview");
@@ -57826,7 +57658,7 @@ import path53 from "node:path";
 
 // src/build/build-directories.js
 import path52 from "node:path";
-import { lstat as lstat20, realpath as realpath22, mkdtemp as mkdtemp2, rm as rm5, readdir as readdir10, readFile as readFile11, mkdir as mkdir10, writeFile } from "node:fs/promises";
+import { lstat as lstat20, realpath as realpath22, rm as rm5, readdir as readdir10, readFile as readFile11, mkdir as mkdir11, writeFile } from "node:fs/promises";
 import os2 from "node:os";
 import { createHash as createHash22, randomUUID as randomUUID6 } from "node:crypto";
 import { writeFileSync } from "node:fs";
@@ -57861,13 +57693,13 @@ async function selectTrustedTemporaryParent(projectRoot) {
     if (considered.has(deduplicated)) continue;
     considered.add(deduplicated);
     const trusted = await trustedTemporaryParent(absolute, projectRoot);
-    if (trusted !== null) return trusted;
+    if (trusted !== null && !trusted.includes("src")) return trusted;
   }
   throw new Error("game compiler could not find a trusted temporary directory outside the selected project.");
 }
 async function createIsolatedBuildDirectory(projectRoot) {
   const temporaryParent = await selectTrustedTemporaryParent(projectRoot);
-  const temporaryDirectory = await mkdtemp2(path52.join(temporaryParent, "gbs-"));
+  const temporaryDirectory = await makeHexDirectory(temporaryParent, "gbs-");
   try {
     const existing = await lstat20(temporaryDirectory);
     if (existing.isSymbolicLink() || !existing.isDirectory() || !samePlatformPath(await realpath22(temporaryDirectory), temporaryDirectory) || !samePlatformPath(path52.dirname(temporaryDirectory), temporaryParent) || isInside(projectRoot, temporaryDirectory)) {
@@ -57995,7 +57827,7 @@ async function claimSharedBuildDirectory(projectRoot, projectFile, gbStudioCli) 
   const name3 = createHash22("sha256").update(`${uid}\0${projectFile}`).digest("hex").slice(0, 6);
   const directory = path52.join(temporaryParent, `gbs_${name3}`);
   try {
-    await mkdir10(directory, { mode: 448 });
+    await mkdir11(directory, { mode: 448 });
   } catch (error62) {
     if (!isSystemError(error62, "EEXIST")) throw error62;
   }
@@ -58780,20 +58612,20 @@ var FIXED_SOURCE_SHADES2 = /* @__PURE__ */ new Map([
   ["86C06C", 1],
   ["E0F8CF", 0]
 ]);
-async function loadSceneGraphicsContext(projectPath, sceneId, access4) {
-  if (access4 !== void 0) await access4.ensureFresh();
-  const inventory = access4 === void 0 ? await inventoryProject(projectPath) : {
-    projectPath: access4.projectPath,
-    projectRoot: access4.projectRoot,
-    settings: access4.settings?.() ?? access4.projectInspection().settings,
+async function loadSceneGraphicsContext(projectPath, sceneId, access5) {
+  if (access5 !== void 0) await access5.ensureFresh();
+  const inventory = access5 === void 0 ? await inventoryProject(projectPath) : {
+    projectPath: access5.projectPath,
+    projectRoot: access5.projectRoot,
+    settings: access5.settings?.() ?? access5.projectInspection().settings,
     palettes: [],
     assets: []
   };
-  const scene = access4 === void 0 ? inventory.scenes.find((candidate) => candidate.id === sceneId) : access4.scene(sceneId);
+  const scene = access5 === void 0 ? inventory.scenes.find((candidate) => candidate.id === sceneId) : access5.scene(sceneId);
   if (scene === void 0) {
     throw new GameStudioProjectError("SCENE_NOT_FOUND", `No scene exists with id ${sceneId}.`);
   }
-  const background = access4 === void 0 ? inventory.assets.find((asset) => asset.type === "background" && asset.id === scene.backgroundId) : access4.asset({ assetId: typeof scene.backgroundId === "string" ? scene.backgroundId : "" }).asset;
+  const background = access5 === void 0 ? inventory.assets.find((asset) => asset.type === "background" && asset.id === scene.backgroundId) : access5.asset({ assetId: typeof scene.backgroundId === "string" ? scene.backgroundId : "" }).asset;
   if (background === void 0 || background.type !== "background" || background.metadataPath === null) {
     throw new GameStudioProjectError(
       "BACKGROUND_NOT_FOUND",
@@ -58822,9 +58654,9 @@ async function loadSceneGraphicsContext(projectPath, sceneId, access4) {
     width,
     height,
     colorMode: projectColorMode(inventory.settings),
-    backgroundPalettes: resolvePaletteSlots(inventory, scene, "background", access4),
-    objectPalettes: resolvePaletteSlots(inventory, scene, "sprite", access4),
-    ...access4 === void 0 ? {} : { access: access4 }
+    backgroundPalettes: resolvePaletteSlots(inventory, scene, "background", access5),
+    objectPalettes: resolvePaletteSlots(inventory, scene, "sprite", access5),
+    ...access5 === void 0 ? {} : { access: access5 }
   };
 }
 function paletteHistogram(values) {
@@ -58832,7 +58664,7 @@ function paletteHistogram(values) {
   for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
   return Object.fromEntries(Array.from(counts).sort(([left], [right]) => left - right));
 }
-async function analyzeSceneGraphics(projectPath, input2, access4) {
+async function analyzeSceneGraphics(projectPath, input2, access5) {
   if (input2.detail !== void 0 && input2.detail !== "summary" && input2.detail !== "tiles") {
     throw new GameStudioProjectError("INVALID_GRAPHICS_DETAIL", "Scene graphics detail must be summary or tiles.");
   }
@@ -58845,7 +58677,7 @@ async function analyzeSceneGraphics(projectPath, input2, access4) {
       `Tile limits must be integers between 1 and ${MAX_TILE_DETAILS}.`
     );
   }
-  const context = await loadSceneGraphicsContext(projectPath, input2.sceneId, access4);
+  const context = await loadSceneGraphicsContext(projectPath, input2.sceneId, access5);
   const allowFlips = context.colorMode === "color" && context.inventory.settings.autoTileFlipEnabled === true && context.scene.autoTileFlipEnabled !== false && context.metadata.autoTileFlipEnabled !== false;
   const analysis = await analyzeGraphics(context.inventory.projectRoot, context.background.resourcePath, {
     kind: "background",
@@ -58864,7 +58696,7 @@ async function analyzeSceneGraphics(projectPath, input2, access4) {
   const spriteTileUsage = spriteTileUsageUnknown ? null : spriteAnalysis.sprites.reduce((total, sprite) => total + (sprite.tileCount ?? 0), 0);
   const histogram = paletteHistogram(context.tileColors);
   const usedTileSlots = Object.keys(histogram).map(Number).filter((slot2) => slot2 < HARDWARE_PALETTE_SLOTS);
-  const uiPalette = resolveUiPalette(context.inventory, access4);
+  const uiPalette = resolveUiPalette(context.inventory, access5);
   const diagnostics = analysis.violations.map(({ severity, code, message: message2 }) => ({ severity, code, message: message2 }));
   const unusedSpriteSlots = unusedSpritePaletteSlots(context.scene, context.colorMode, spriteAnalysis);
   if (unusedSpriteSlots.length > 0)
@@ -58937,7 +58769,7 @@ async function analyzeSceneGraphics(projectPath, input2, access4) {
     flipDeduplicationApplied: allowFlips
   };
   let returnedSprites = spriteAnalysis.sprites;
-  if (access4 !== void 0) {
+  if (access5 !== void 0) {
     returnedSprites = [];
     let spriteResponseBytes = 0;
     for (const sprite of spriteAnalysis.sprites) {
@@ -59140,10 +58972,10 @@ function queryIdentity(query, direction2, depth) {
 function responseBytes(value) {
   return Buffer.byteLength(JSON.stringify(value), "utf8");
 }
-function assertNodeExists(access4, node2, sceneId) {
+function assertNodeExists(access5, node2, sceneId) {
   if (node2.type === "settings") return;
   if (node2.type === "asset") {
-    const lookup = access4.asset({ assetId: node2.id });
+    const lookup = access5.asset({ assetId: node2.id });
     if (lookup.status === "unique") return;
     throw new GameStudioProjectError(
       lookup.status === "ambiguous" ? "AMBIGUOUS_ASSET" : "RESOURCE_NOT_FOUND",
@@ -59152,11 +58984,11 @@ function assertNodeExists(access4, node2, sceneId) {
   }
   if (node2.type === "actor" || node2.type === "trigger") {
     if (sceneId) {
-      const resource = node2.type === "actor" ? access4.actor(sceneId, node2.id) : access4.trigger(sceneId, node2.id);
+      const resource = node2.type === "actor" ? access5.actor(sceneId, node2.id) : access5.trigger(sceneId, node2.id);
       if (resource) return;
-    } else if (access4.resource(node2)) return;
-  } else if (access4.resource(node2)) return;
-  if ((node2.type === "script" || node2.type === "actorPrefab" || node2.type === "triggerPrefab") && (access4.effectiveReferences(node2).length > 0 || access4.effectiveOutgoingReferences(node2).length > 0)) {
+    } else if (access5.resource(node2)) return;
+  } else if (access5.resource(node2)) return;
+  if ((node2.type === "script" || node2.type === "actorPrefab" || node2.type === "triggerPrefab") && (access5.effectiveReferences(node2).length > 0 || access5.effectiveOutgoingReferences(node2).length > 0)) {
     return;
   }
   throw new GameStudioProjectError("RESOURCE_NOT_FOUND", `No ${node2.type} exists with id ${node2.id}`);
@@ -59164,7 +58996,7 @@ function assertNodeExists(access4, node2, sceneId) {
 function graphNode(node2, sceneId) {
   return node2.type === "actor" || node2.type === "trigger" ? { ...node2, ...sceneId ? { sceneId } : {} } : { ...node2 };
 }
-async function worldDependencies(access4, query) {
+async function worldDependencies(access5, query) {
   if (!isObject2(query.node) || !VALID_NODE_TYPES.has(query.node.type) || typeof query.node.id !== "string" || query.node.id.length === 0 || query.node.id.length > 256) {
     invalidInput("A dependency query requires a supported resource node and a bounded nonempty id");
   }
@@ -59181,15 +59013,15 @@ async function worldDependencies(access4, query) {
     invalidInput("A scene filter must be a bounded nonempty scene id");
   }
   const limit = positiveLimit(query.limit, PROJECT_RESPONSE_LIMITS.defaultSemanticPageSize, "limit");
-  await access4.ensureFresh();
-  assertNodeExists(access4, query.node, query.sceneId);
+  await access5.ensureFresh();
+  assertNodeExists(access5, query.node, query.sceneId);
   const identity6 = queryIdentity(query, direction2, depth);
   const coverageIdentity = `coverage:${identity6}`;
   let offset = 0;
   if (query.cursor !== void 0) {
     const decoded = decodeSemanticCursor(query.cursor);
     if (!decoded) throw new GameStudioProjectError("INVALID_CURSOR", "The semantic dependency cursor is malformed");
-    if (!isSemanticCursorCurrent(decoded, access4, identity6)) {
+    if (!isSemanticCursorCurrent(decoded, access5, identity6)) {
       throw new GameStudioProjectError(
         "STALE_CURSOR",
         "The semantic dependency cursor no longer matches this project, selection, semantics, or query"
@@ -59201,7 +59033,7 @@ async function worldDependencies(access4, query) {
   if (query.coverageCursor !== void 0) {
     const decoded = decodeSemanticCursor(query.coverageCursor);
     if (!decoded) throw new GameStudioProjectError("INVALID_CURSOR", "The semantic coverage cursor is malformed");
-    if (!isSemanticCursorCurrent(decoded, access4, coverageIdentity)) {
+    if (!isSemanticCursorCurrent(decoded, access5, coverageIdentity)) {
       throw new GameStudioProjectError(
         "STALE_CURSOR",
         "The semantic coverage cursor no longer matches this project, selection, semantics, or query"
@@ -59221,8 +59053,8 @@ async function worldDependencies(access4, query) {
       const currentKey = nodeIdentity(current);
       if (visited.has(currentKey)) continue;
       visited.add(currentKey);
-      const incoming = direction2 !== "outgoing" ? access4.effectiveReferences(current) : [];
-      const outgoing = direction2 !== "incoming" ? access4.effectiveOutgoingReferences(current) : [];
+      const incoming = direction2 !== "outgoing" ? access5.effectiveReferences(current) : [];
+      const outgoing = direction2 !== "incoming" ? access5.effectiveOutgoingReferences(current) : [];
       for (const reference of [...incoming, ...outgoing]) {
         examined += 1;
         if (examined > MAXIMUM_TRAVERSED_REFERENCES) {
@@ -59249,7 +59081,7 @@ async function worldDependencies(access4, query) {
       "STALE_CURSOR",
       "The semantic dependency cursor points beyond the current result set"
     );
-  const coverage2 = mergeCoverage(access4.coverage, limitations);
+  const coverage2 = mergeCoverage(access5.coverage, limitations);
   const reviewedEvents = coverage2.reviewedCustomEvents ?? [];
   const coverageTotal = coverage2.limitations.length + reviewedEvents.length;
   if (coverageOffset > coverageTotal)
@@ -59271,10 +59103,10 @@ async function worldDependencies(access4, query) {
       Math.max(0, nextCoverageOffset - coverage2.limitations.length)
     );
     return {
-      revision: access4.revision,
-      revisionAlgorithm: access4.revisionAlgorithm,
-      selectionGeneration: access4.selectionGeneration,
-      semanticGeneration: access4.semanticGeneration,
+      revision: access5.revision,
+      revisionAlgorithm: access5.revisionAlgorithm,
+      selectionGeneration: access5.selectionGeneration,
+      semanticGeneration: access5.semanticGeneration,
       node: query.node,
       direction: direction2,
       references: sorted.slice(offset, nextOffset),
@@ -59288,20 +59120,20 @@ async function worldDependencies(access4, query) {
           limitations: { total: coverage2.limitations.length, returned: pageLimitations.length },
           reviewedCustomEvents: { total: reviewedEvents.length, returned: pageReviewedEvents.length },
           nextCursor: nextCoverageOffset < coverageTotal ? encodeSemanticCursor({
-            revision: access4.revision,
-            revisionAlgorithm: access4.revisionAlgorithm,
-            selectionGeneration: access4.selectionGeneration,
-            semanticGeneration: access4.semanticGeneration,
+            revision: access5.revision,
+            revisionAlgorithm: access5.revisionAlgorithm,
+            selectionGeneration: access5.selectionGeneration,
+            semanticGeneration: access5.semanticGeneration,
             query: coverageIdentity,
             offset: nextCoverageOffset
           }) : null
         }
       },
       nextCursor: nextOffset < sorted.length ? encodeSemanticCursor({
-        revision: access4.revision,
-        revisionAlgorithm: access4.revisionAlgorithm,
-        selectionGeneration: access4.selectionGeneration,
-        semanticGeneration: access4.semanticGeneration,
+        revision: access5.revision,
+        revisionAlgorithm: access5.revisionAlgorithm,
+        selectionGeneration: access5.selectionGeneration,
+        semanticGeneration: access5.semanticGeneration,
         query: identity6,
         offset: nextOffset
       }) : null
@@ -59806,8 +59638,8 @@ async function bundledTrack(name3) {
     composeError(`There is no bundled track "${name3}" (${BUNDLED_TRACKS.join(", ")}).`);
   return JSON.parse(await readFile12(path57.join(BUNDLED_MUSIC, `${name3}.json`), "utf8"));
 }
-async function composeMusic(projectRoot, input2, access4) {
-  const root = await assertDistributedProject(projectRoot, access4);
+async function composeMusic(projectRoot, input2, access5) {
+  const root = await assertDistributedProject(projectRoot, access5);
   if (input2.bundled !== void 0 && (input2.sections !== void 0 || input2.order !== void 0 || input2.instruments !== void 0 || input2.ticksPerRow !== void 0)) {
     composeError("bundled writes a finished track; leave out sections, order, instruments and ticksPerRow.");
   }
@@ -59852,7 +59684,7 @@ async function composeMusic(projectRoot, input2, access4) {
     const id3 = input2.id ?? stableResourceId("asset", "music", relativeDestination);
     const symbol2 = await claimAudio(
       root,
-      access4,
+      access5,
       { claimedIds: /* @__PURE__ */ new Set(), claimedPaths: /* @__PURE__ */ new Set() },
       { kind: "music", destination, id: id3, name: name3 }
     );
@@ -60266,7 +60098,7 @@ var changesDevice = {
 
 // src/graphics/scene-render.js
 var import_pngjs8 = __toESM(require_png(), 1);
-import { readFile as readFile14, mkdir as mkdir12, open as open20 } from "node:fs/promises";
+import { readFile as readFile14, mkdir as mkdir13, open as open20 } from "node:fs/promises";
 import path59 from "node:path";
 
 // src/graphics/contact-sheet.js
@@ -60605,7 +60437,7 @@ import { createHash as createHash26 } from "node:crypto";
 // src/graphics/sprite-preview.js
 var import_pngjs7 = __toESM(require_png(), 1);
 import path58 from "node:path";
-import { mkdir as mkdir11, open as open19, readFile as readFile13 } from "node:fs/promises";
+import { mkdir as mkdir12, open as open19, readFile as readFile13 } from "node:fs/promises";
 import { createHash as createHash25, randomUUID as randomUUID7 } from "node:crypto";
 function compositeFrame2(source, metadata2, frame3) {
   const width = integer3(asNumber2(metadata2.canvasWidth, 16), "sprite canvasWidth", 1, 256);
@@ -60657,7 +60489,7 @@ async function writePreview(root, relativeOutput, image) {
     spriteError("INVALID_INPUT", "Sprite previews require a project-local .png outputPath.");
   }
   const output2 = await resolveProjectPath(root, relativeOutput);
-  await mkdir11(path58.dirname(output2), { recursive: true });
+  await mkdir12(path58.dirname(output2), { recursive: true });
   await resolveProjectPath(root, path58.dirname(output2), { mustExist: true });
   const bytes2 = import_pngjs7.PNG.sync.write(image);
   const handle = await open19(output2, "wx", 384).catch((error62) => {
@@ -60697,10 +60529,10 @@ function enlargedScale(metadata2, side) {
   const largest = Math.max(asNumber2(metadata2.canvasWidth, 16), asNumber2(metadata2.canvasHeight, 16));
   return Math.min(8, Math.max(1, Math.floor(side / largest)));
 }
-async function spriteDisplay(projectRoot, input2, access4) {
+async function spriteDisplay(projectRoot, input2, access5) {
   let shades;
   if (input2.paletteId !== void 0) {
-    const palette = requirePalette(await paletteProject(projectRoot, access4), input2.paletteId, access4);
+    const palette = requirePalette(await paletteProject(projectRoot, access5), input2.paletteId, access5);
     const colors = validColors(palette.colors);
     if (colors === void 0)
       spriteError("INVALID_PALETTE_COLORS", `Palette ${input2.paletteId} does not hold four RGB colors.`);
@@ -60730,13 +60562,13 @@ async function spriteDisplay(projectRoot, input2, access4) {
     }
   };
 }
-async function previewSprite(projectRoot, input2, access4) {
-  const loaded = await loadSprite(projectRoot, input2, access4);
+async function previewSprite(projectRoot, input2, access5) {
+  const loaded = await loadSprite(projectRoot, input2, access5);
   const stateIndex = integer3(input2.stateIndex ?? 0, "stateIndex", 0, 31);
   const animationIndex = integer3(input2.animationIndex ?? 0, "animationIndex", 0, 7);
   const frameIndex = integer3(input2.frameIndex ?? 0, "frameIndex", 0, 31);
   const scale = integer3(input2.scale ?? enlargedScale(loaded.metadata, PREVIEW_FRAME_SIDE), "scale", 1, 8);
-  const display = await spriteDisplay(loaded.projectRoot, input2, access4);
+  const display = await spriteDisplay(loaded.projectRoot, input2, access5);
   const frame3 = selectedFrame(loaded.metadata, stateIndex, animationIndex, frameIndex);
   const source = import_pngjs7.PNG.sync.read(
     await readFile13(await resolveProjectPath(loaded.projectRoot, loaded.assetPath, { mustExist: true })),
@@ -60823,12 +60655,12 @@ function blit(source, target, originX, originY) {
     }
   }
 }
-async function spriteContactSheet(projectRoot, input2, access4) {
-  const loaded = await loadSprite(projectRoot, input2, access4);
+async function spriteContactSheet(projectRoot, input2, access5) {
+  const loaded = await loadSprite(projectRoot, input2, access5);
   const stateIndex = integer3(input2.stateIndex ?? 0, "stateIndex", 0, 31);
   const columns = integer3(input2.columns ?? 4, "columns", 1, 8);
   const scale = integer3(input2.scale ?? enlargedScale(loaded.metadata, SHEET_FRAME_SIDE), "scale", 1, 8);
-  const display = await spriteDisplay(loaded.projectRoot, input2, access4);
+  const display = await spriteDisplay(loaded.projectRoot, input2, access5);
   const state3 = asObject(asArray(loaded.metadata.states, "states")[stateIndex], `state ${stateIndex}`);
   const frames = [];
   for (const [animationIndex, animationEntry] of asArray(state3.animations, "animations").entries()) {
@@ -60998,14 +60830,14 @@ async function renderSceneGraphics(context, sourcePath, displayMode, colorCorrec
     }
   };
 }
-async function previewSceneGraphics(projectPath, input2, access4) {
+async function previewSceneGraphics(projectPath, input2, access5) {
   if (input2.displayMode !== void 0 && input2.displayMode !== "color" && input2.displayMode !== "mono") {
     throw new GameStudioProjectError("INVALID_DISPLAY_MODE", "Display mode must be color or mono.");
   }
   if (path59.extname(input2.outputPath).toLowerCase() !== ".png") {
     throw new GameStudioProjectError("INVALID_PREVIEW_PATH", "Scene graphics previews must use the .png extension.");
   }
-  const context = await loadSceneGraphicsContext(projectPath, input2.sceneId, access4);
+  const context = await loadSceneGraphicsContext(projectPath, input2.sceneId, access5);
   const pixels = context.width * context.height * 64;
   const magnification = input2.magnification ?? (pixels * 4 <= MAX_PREVIEW_PIXELS ? 2 : 1);
   if (!Number.isSafeInteger(magnification) || magnification < 1 || magnification > 4 || pixels * magnification * magnification > MAX_PREVIEW_PIXELS * 4) {
@@ -61025,7 +60857,7 @@ async function previewSceneGraphics(projectPath, input2, access4) {
     );
   }
   const rendered = await renderSceneGraphics(context, sourcePath, input2.displayMode ?? "color", input2.colorCorrection);
-  await mkdir12(path59.dirname(outputPath), { recursive: true });
+  await mkdir13(path59.dirname(outputPath), { recursive: true });
   const confirmedOutput = await resolveProjectPath(context.inventory.projectRoot, outputPath, { allowRoot: false });
   const png = import_pngjs8.PNG.sync.write(scaledImage(rendered.image, magnification));
   const file3 = await open20(confirmedOutput, "wx", 384).catch((error62) => {
@@ -61045,7 +60877,7 @@ async function previewSceneGraphics(projectPath, input2, access4) {
   }
   return { ...rendered.metadata, magnification, outputPath: confirmedOutput };
 }
-async function previewSceneContactSheet(projectPath, input2, access4) {
+async function previewSceneContactSheet(projectPath, input2, access5) {
   if (!Array.isArray(input2.sceneIds) || input2.sceneIds.length < 1 || input2.sceneIds.length > 16 || new Set(input2.sceneIds).size !== input2.sceneIds.length || Array.from(input2.sceneIds).some((id3) => typeof id3 !== "string" || id3.trim().length === 0 || id3.length > 256)) {
     throw new GameStudioProjectError(
       "INVALID_PREVIEW_OPTIONS",
@@ -61072,7 +60904,7 @@ async function previewSceneContactSheet(projectPath, input2, access4) {
   const selected = [];
   let totalPixels = 0;
   for (const sceneId of input2.sceneIds) {
-    const context = await loadSceneGraphicsContext(projectPath, sceneId, access4);
+    const context = await loadSceneGraphicsContext(projectPath, sceneId, access5);
     totalPixels += context.width * context.height * 64;
     if (totalPixels > MAX_PREVIEW_PIXELS) {
       throw new GameStudioProjectError(
@@ -61124,7 +60956,7 @@ async function previewSceneContactSheet(projectPath, input2, access4) {
     title: "STATIC SCENE CONTACT SHEET",
     subtitle: "BACKGROUND ONLY / NOT RUNTIME"
   });
-  await mkdir12(path59.dirname(outputPath), { recursive: true });
+  await mkdir13(path59.dirname(outputPath), { recursive: true });
   const confirmedOutput = await resolveProjectPath(root, outputPath, { allowRoot: false });
   const file3 = await open20(confirmedOutput, "wx", 384);
   try {
@@ -61168,10 +61000,10 @@ function registerProjectDomains(server, context) {
   }
   function mutate(operation, committedPaths) {
     return context.safely(
-      () => context.runMutation(async (project, access4) => {
-        const result = await operation(project, access4);
+      () => context.runMutation(async (project, access5) => {
+        const result = await operation(project, access5);
         const paths = committedPaths?.(result, project) ?? [];
-        if (paths.length > 0) await access4.noteCommittedPaths(paths);
+        if (paths.length > 0) await access5.noteCommittedPaths(paths);
         return result;
       })
     );
@@ -61193,7 +61025,7 @@ function registerProjectDomains(server, context) {
       inputSchema: worldSchemas.sceneInspect,
       annotations: readOnly
     },
-    async (input2) => inspect((project, access4) => inspectScene(project.projectPath, input2, access4))
+    async (input2) => inspect((project, access5) => inspectScene(project.projectPath, input2, access5))
   );
   server.registerTool(
     "scene_delete",
@@ -61203,7 +61035,7 @@ function registerProjectDomains(server, context) {
       inputSchema: worldSchemas.sceneDelete,
       annotations: updateExisting
     },
-    async (input2) => transact((project, access4) => deleteScene(project.projectPath, input2, access4))
+    async (input2) => transact((project, access5) => deleteScene(project.projectPath, input2, access5))
   );
   server.registerTool(
     "scene_apply",
@@ -61213,7 +61045,7 @@ function registerProjectDomains(server, context) {
       inputSchema: worldSchemas.sceneApply,
       annotations: updateExisting
     },
-    async (input2) => transact((project, access4) => applySceneBatch(project.projectPath, input2, access4))
+    async (input2) => transact((project, access5) => applySceneBatch(project.projectPath, input2, access5))
   );
   server.registerTool(
     "actor_inspect",
@@ -61223,7 +61055,7 @@ function registerProjectDomains(server, context) {
       inputSchema: worldSchemas.actorInspect,
       annotations: readOnly
     },
-    async (input2) => inspect((project, access4) => inspectActor(project.projectPath, input2, access4))
+    async (input2) => inspect((project, access5) => inspectActor(project.projectPath, input2, access5))
   );
   server.registerTool(
     "actor_update",
@@ -61233,7 +61065,7 @@ function registerProjectDomains(server, context) {
       inputSchema: worldSchemas.actorUpdate,
       annotations: updateExisting
     },
-    async (input2) => mutate((project, access4) => updateActor(project.projectPath, input2, access4))
+    async (input2) => mutate((project, access5) => updateActor(project.projectPath, input2, access5))
   );
   server.registerTool(
     "actor_delete",
@@ -61243,7 +61075,7 @@ function registerProjectDomains(server, context) {
       inputSchema: worldSchemas.actorDelete,
       annotations: updateExisting
     },
-    async (input2) => mutate((project, access4) => deleteActor(project.projectPath, input2, access4))
+    async (input2) => mutate((project, access5) => deleteActor(project.projectPath, input2, access5))
   );
   server.registerTool(
     "trigger_inspect",
@@ -61253,7 +61085,7 @@ function registerProjectDomains(server, context) {
       inputSchema: worldSchemas.triggerInspect,
       annotations: readOnly
     },
-    async (input2) => inspect((project, access4) => inspectTrigger(project.projectPath, input2, access4))
+    async (input2) => inspect((project, access5) => inspectTrigger(project.projectPath, input2, access5))
   );
   server.registerTool(
     "trigger_create",
@@ -61263,7 +61095,7 @@ function registerProjectDomains(server, context) {
       inputSchema: worldSchemas.triggerCreate,
       annotations: createOnly
     },
-    async (input2) => mutate((project, access4) => createTrigger(project.projectPath, input2, access4))
+    async (input2) => mutate((project, access5) => createTrigger(project.projectPath, input2, access5))
   );
   server.registerTool(
     "trigger_update",
@@ -61273,7 +61105,7 @@ function registerProjectDomains(server, context) {
       inputSchema: worldSchemas.triggerUpdate,
       annotations: updateExisting
     },
-    async (input2) => mutate((project, access4) => updateTrigger(project.projectPath, input2, access4))
+    async (input2) => mutate((project, access5) => updateTrigger(project.projectPath, input2, access5))
   );
   server.registerTool(
     "trigger_delete",
@@ -61283,7 +61115,7 @@ function registerProjectDomains(server, context) {
       inputSchema: worldSchemas.triggerDelete,
       annotations: updateExisting
     },
-    async (input2) => mutate((project, access4) => deleteTrigger(project.projectPath, input2, access4))
+    async (input2) => mutate((project, access5) => deleteTrigger(project.projectPath, input2, access5))
   );
   server.registerTool(
     "asset_import",
@@ -61293,8 +61125,8 @@ function registerProjectDomains(server, context) {
       inputSchema: assetSchemas.assetImport,
       annotations: updateExisting
     },
-    async (input2) => input2.sprite?.profile === "native_metadata" ? transact((project, access4) => importAsset(project.projectRoot, input2, access4)) : mutate(
-      (project, access4) => importAsset(project.projectRoot, input2, access4),
+    async (input2) => input2.sprite?.profile === "native_metadata" ? transact((project, access5) => importAsset(project.projectRoot, input2, access5)) : mutate(
+      (project, access5) => importAsset(project.projectRoot, input2, access5),
       (result) => (result.imported ?? [result]).flatMap((asset) => [asset.assetPath, asset.metadataPath])
     )
   );
@@ -61306,7 +61138,7 @@ function registerProjectDomains(server, context) {
       inputSchema: assetSchemas.assetInspect,
       annotations: readOnly
     },
-    async (input2) => inspect((project, access4) => inspectAsset(project.projectRoot, input2, access4))
+    async (input2) => inspect((project, access5) => inspectAsset(project.projectRoot, input2, access5))
   );
   server.registerTool(
     "music_compose",
@@ -61317,7 +61149,7 @@ function registerProjectDomains(server, context) {
       annotations: updateExisting
     },
     async (input2) => mutate(
-      (project, access4) => composeMusic(project.projectRoot, input2, access4),
+      (project, access5) => composeMusic(project.projectRoot, input2, access5),
       (result) => [result.assetPath, result.metadataPath]
     )
   );
@@ -61329,8 +61161,8 @@ function registerProjectDomains(server, context) {
       inputSchema: assetSchemas.assetUpdate,
       annotations: updateExisting
     },
-    async (input2) => input2.copyTileColorsFrom !== void 0 ? transact((project, access4) => updateAsset(project.projectPath, input2, access4)) : mutate(
-      (project, access4) => updateAsset(project.projectRoot, input2, access4),
+    async (input2) => input2.copyTileColorsFrom !== void 0 ? transact((project, access5) => updateAsset(project.projectPath, input2, access5)) : mutate(
+      (project, access5) => updateAsset(project.projectRoot, input2, access5),
       (result) => [result.metadataPath]
     )
   );
@@ -61343,7 +61175,7 @@ function registerProjectDomains(server, context) {
       annotations: updateExisting
     },
     async (input2) => mutate(
-      (project, access4) => deleteAsset(project.projectRoot, input2, access4),
+      (project, access5) => deleteAsset(project.projectRoot, input2, access5),
       (result) => [result.assetPath, result.metadataPath]
     )
   );
@@ -61355,7 +61187,7 @@ function registerProjectDomains(server, context) {
       inputSchema: assetSchemas.spriteInspect,
       annotations: readOnly
     },
-    async (input2) => inspect((project, access4) => inspectSprite(project.projectRoot, input2, access4))
+    async (input2) => inspect((project, access5) => inspectSprite(project.projectRoot, input2, access5))
   );
   server.registerTool(
     "sprite_edit",
@@ -61366,7 +61198,7 @@ function registerProjectDomains(server, context) {
       annotations: updateExisting
     },
     async (input2) => mutate(
-      (project, access4) => updateSprite(project.projectRoot, input2, access4),
+      (project, access5) => updateSprite(project.projectRoot, input2, access5),
       (result) => [result.metadataPath]
     )
   );
@@ -61378,7 +61210,7 @@ function registerProjectDomains(server, context) {
       inputSchema: assetSchemas.spritePreview,
       annotations: updateExisting
     },
-    async (input2) => mutate((project, access4) => previewSprite(project.projectRoot, input2, access4), authoredOutput)
+    async (input2) => mutate((project, access5) => previewSprite(project.projectRoot, input2, access5), authoredOutput)
   );
   server.registerTool(
     "sprite_contact_sheet",
@@ -61388,7 +61220,7 @@ function registerProjectDomains(server, context) {
       inputSchema: assetSchemas.spriteContactSheet,
       annotations: updateExisting
     },
-    async (input2) => mutate((project, access4) => spriteContactSheet(project.projectRoot, input2, access4), authoredOutput)
+    async (input2) => mutate((project, access5) => spriteContactSheet(project.projectRoot, input2, access5), authoredOutput)
   );
   server.registerTool(
     "palette_inspect",
@@ -61406,7 +61238,7 @@ function registerProjectDomains(server, context) {
       }).strict(),
       annotations: readOnly
     },
-    async (input2) => inspect((project, access4) => inspectPalettes(project.projectPath, access4, input2))
+    async (input2) => inspect((project, access5) => inspectPalettes(project.projectPath, access5, input2))
   );
   server.registerTool(
     "palette_create",
@@ -61417,7 +61249,7 @@ function registerProjectDomains(server, context) {
       annotations: createOnly
     },
     async (input2) => mutate(
-      (project, access4) => createPalette(project.projectPath, input2, access4),
+      (project, access5) => createPalette(project.projectPath, input2, access5),
       (result) => [result.resourcePath]
     )
   );
@@ -61430,7 +61262,7 @@ function registerProjectDomains(server, context) {
       annotations: updateExisting
     },
     async (input2) => mutate(
-      (project, access4) => updatePalette(project.projectPath, input2, access4),
+      (project, access5) => updatePalette(project.projectPath, input2, access5),
       (result) => [result.resourcePath]
     )
   );
@@ -61443,7 +61275,7 @@ function registerProjectDomains(server, context) {
       annotations: updateExisting
     },
     async (input2) => mutate(
-      (project, access4) => assignScenePalette(project.projectPath, input2, access4),
+      (project, access5) => assignScenePalette(project.projectPath, input2, access5),
       (result) => [result.resourcePath]
     )
   );
@@ -61456,7 +61288,7 @@ function registerProjectDomains(server, context) {
       annotations: updateExisting
     },
     async (input2) => mutate(
-      (project, access4) => paintBackgroundPalette(project.projectPath, input2, access4),
+      (project, access5) => paintBackgroundPalette(project.projectPath, input2, access5),
       (result) => [result.resourcePath]
     )
   );
@@ -61468,7 +61300,7 @@ function registerProjectDomains(server, context) {
       inputSchema: graphicsSchemas.sceneGraphicsAnalyze,
       annotations: readOnly
     },
-    async (input2) => inspect((project, access4) => analyzeSceneGraphics(project.projectPath, input2, access4))
+    async (input2) => inspect((project, access5) => analyzeSceneGraphics(project.projectPath, input2, access5))
   );
   server.registerTool(
     "graphics_preview_scene",
@@ -61479,16 +61311,16 @@ function registerProjectDomains(server, context) {
       annotations: updateExisting
     },
     async (input2) => mutate(
-      (project, access4) => {
+      (project, access5) => {
         const { sceneId, sceneIds, columns, ...options } = input2;
         if (sceneIds !== void 0) {
           if (sceneId !== void 0) throw new Error("Supply sceneId or sceneIds, not both.");
-          return previewSceneContactSheet(project.projectPath, { ...options, sceneIds, columns }, access4);
+          return previewSceneContactSheet(project.projectPath, { ...options, sceneIds, columns }, access5);
         }
         if (sceneId === void 0 || columns !== void 0) {
           throw new Error("Supply sceneId for a single preview, or sceneIds for contact-sheet layout options.");
         }
-        return previewSceneGraphics(project.projectPath, { ...options, sceneId }, access4);
+        return previewSceneGraphics(project.projectPath, { ...options, sceneId }, access5);
       },
       (result, project) => typeof result.outputPath === "string" ? authoredOutput({ outputPath: result.outputPath }, project) : []
     )
@@ -61506,7 +61338,7 @@ function registerProjectDomains(server, context) {
         target: inspectedScriptTarget(input2),
         ...input2.eventId === void 0 ? {} : { eventId: input2.eventId }
       });
-      return context.runRead((project, access4) => inspectScript(project.projectPath, request, access4));
+      return context.runRead((project, access5) => inspectScript(project.projectPath, request, access5));
     })
   );
   server.registerTool(
@@ -61517,7 +61349,7 @@ function registerProjectDomains(server, context) {
       inputSchema: scriptSchemas.scriptEdit,
       annotations: updateExisting
     },
-    async (input2) => mutate((project, access4) => editScript(project.projectPath, liftTargetEventId(input2), access4))
+    async (input2) => mutate((project, access5) => editScript(project.projectPath, liftTargetEventId(input2), access5))
   );
   server.registerTool(
     "script_transition",
@@ -61527,7 +61359,7 @@ function registerProjectDomains(server, context) {
       inputSchema: scriptSchemas.scriptTransition,
       annotations: updateExisting
     },
-    async (input2) => mutate((project, access4) => createSceneTransition(project.projectPath, input2, access4))
+    async (input2) => mutate((project, access5) => createSceneTransition(project.projectPath, input2, access5))
   );
   server.registerTool(
     "event_describe",
@@ -61547,7 +61379,7 @@ function registerProjectDomains(server, context) {
       inputSchema: scriptSchemas.variableInspect,
       annotations: readOnly
     },
-    async (input2) => inspect((project, access4) => inspectVariables(project.projectPath, input2, access4))
+    async (input2) => inspect((project, access5) => inspectVariables(project.projectPath, input2, access5))
   );
   server.registerTool(
     "variable_set",
@@ -61557,7 +61389,7 @@ function registerProjectDomains(server, context) {
       inputSchema: scriptSchemas.variableSet,
       annotations: updateExisting
     },
-    async (input2) => mutate((project, access4) => updateVariable(project.projectPath, { ...input2, action: "upsert" }, access4))
+    async (input2) => mutate((project, access5) => updateVariable(project.projectPath, { ...input2, action: "upsert" }, access5))
   );
   server.registerTool(
     "variable_delete",
@@ -61567,7 +61399,7 @@ function registerProjectDomains(server, context) {
       inputSchema: scriptSchemas.variableDelete,
       annotations: updateExisting
     },
-    async (input2) => mutate((project, access4) => updateVariable(project.projectPath, { ...input2, action: "delete" }, access4))
+    async (input2) => mutate((project, access5) => updateVariable(project.projectPath, { ...input2, action: "delete" }, access5))
   );
   server.registerTool(
     "engine_field_inspect",
@@ -61577,7 +61409,7 @@ function registerProjectDomains(server, context) {
       inputSchema: scriptSchemas.engineFieldInspect,
       annotations: readOnly
     },
-    async (input2) => inspect((project, access4) => inspectEngineFields(project.projectPath, input2, access4))
+    async (input2) => inspect((project, access5) => inspectEngineFields(project.projectPath, input2, access5))
   );
   server.registerTool(
     "engine_field_update",
@@ -61587,7 +61419,7 @@ function registerProjectDomains(server, context) {
       inputSchema: scriptSchemas.engineFieldUpdate,
       annotations: updateExisting
     },
-    async (input2) => mutate((project, access4) => updateEngineFields(project.projectPath, input2, access4))
+    async (input2) => mutate((project, access5) => updateEngineFields(project.projectPath, input2, access5))
   );
   server.registerTool(
     "collision_inspect",
@@ -61597,7 +61429,7 @@ function registerProjectDomains(server, context) {
       inputSchema: worldSchemas.collisionInspect,
       annotations: readOnly
     },
-    async (input2) => inspect((project, access4) => inspectCollisions(project.projectPath, input2, access4))
+    async (input2) => inspect((project, access5) => inspectCollisions(project.projectPath, input2, access5))
   );
   server.registerTool(
     "collision_edit",
@@ -61607,7 +61439,7 @@ function registerProjectDomains(server, context) {
       inputSchema: worldSchemas.collisionEdit,
       annotations: updateExisting
     },
-    async (input2) => mutate((project, access4) => editCollisions(project.projectPath, input2, access4))
+    async (input2) => mutate((project, access5) => editCollisions(project.projectPath, input2, access5))
   );
   server.registerTool(
     "dialogue_analyze",
@@ -61617,7 +61449,7 @@ function registerProjectDomains(server, context) {
       inputSchema: scriptSchemas.dialogueAnalyze,
       annotations: readOnly
     },
-    async (input2) => inspect((project, access4) => analyzeDialogue(project.projectPath, input2, access4))
+    async (input2) => inspect((project, access5) => analyzeDialogue(project.projectPath, input2, access5))
   );
   server.registerTool(
     "dialogue_preview",
@@ -61627,7 +61459,7 @@ function registerProjectDomains(server, context) {
       inputSchema: scriptSchemas.dialoguePreview,
       annotations: updateExisting
     },
-    async (input2) => mutate((project, access4) => previewDialogue(project.projectPath, input2, access4), authoredOutput)
+    async (input2) => mutate((project, access5) => previewDialogue(project.projectPath, input2, access5), authoredOutput)
   );
   server.registerTool(
     "world_dependencies",
@@ -61637,7 +61469,7 @@ function registerProjectDomains(server, context) {
       inputSchema: worldSchemas.worldDependencies,
       annotations: readOnly
     },
-    async (input2) => inspect((_project, access4) => worldDependencies(access4, input2))
+    async (input2) => inspect((_project, access5) => worldDependencies(access5, input2))
   );
 }
 
@@ -61822,7 +61654,7 @@ function registerSessionTools(server, context) {
     webPreview,
     deviceCapture,
     chromatic,
-    safely,
+    safely: safely2,
     ready,
     selectedProject,
     selectProject,
@@ -61837,7 +61669,7 @@ function registerSessionTools(server, context) {
       inputSchema: external_exports.object({ includeIndexStats: external_exports.boolean().optional() }).strict(),
       annotations: readOnly
     },
-    async ({ includeIndexStats }) => safely(async () => {
+    async ({ includeIndexStats }) => safely2(async () => {
       await ready();
       return {
         selected: session.selectedProject !== void 0,
@@ -61864,7 +61696,7 @@ function registerSessionTools(server, context) {
       inputSchema: external_exports.object({ projectPath: boundedPath.optional() }).strict(),
       annotations: readOnly
     },
-    async ({ projectPath }) => safely(async () => {
+    async ({ projectPath }) => safely2(async () => {
       if (projectPath === void 0) return selectedProject();
       await ready();
       return session.discover(projectPath);
@@ -61878,7 +61710,7 @@ function registerSessionTools(server, context) {
       inputSchema: external_exports.object({ projectPath: boundedPath, allowStarter: external_exports.boolean().optional() }).strict(),
       annotations: changeSession
     },
-    async (input2) => safely(() => emulator.perform(() => selectProject(input2)))
+    async (input2) => safely2(() => emulator.perform(() => selectProject(input2)))
   );
   server.registerTool(
     "project_create",
@@ -61894,7 +61726,7 @@ function registerSessionTools(server, context) {
       }).strict(),
       annotations: createOnly
     },
-    async (input2) => safely(
+    async (input2) => safely2(
       () => emulator.perform(() => createProject(() => session.create({ ...input2, select: false }), input2.select))
     )
   );
@@ -61913,7 +61745,7 @@ function registerSessionTools(server, context) {
       }).strict(),
       annotations: createOnly
     },
-    async (input2) => safely(
+    async (input2) => safely2(
       () => emulator.perform(() => createProject(() => session.createBlank({ ...input2, select: false }), input2.select))
     )
   );
@@ -61925,9 +61757,9 @@ function registerSessionTools(server, context) {
       inputSchema: emptyInput,
       annotations: readOnly
     },
-    async () => safely(
+    async () => safely2(
       () => runRead(
-        (project, access4) => inspectProject(project.projectPath, { selectionGeneration: access4.selectionGeneration }, access4)
+        (project, access5) => inspectProject(project.projectPath, { selectionGeneration: access5.selectionGeneration }, access5)
       )
     )
   );
@@ -61955,9 +61787,9 @@ function registerSessionTools(server, context) {
       }).strict(),
       annotations: readOnly
     },
-    async (input2) => safely(
+    async (input2) => safely2(
       () => runRead(
-        (project, access4) => inventoryProjectNormalized(project.projectPath, input2, access4.selectionGeneration, access4)
+        (project, access5) => inventoryProjectNormalized(project.projectPath, input2, access5.selectionGeneration, access5)
       )
     )
   );
@@ -61969,16 +61801,16 @@ function registerSessionTools(server, context) {
       inputSchema: external_exports.object({ mode: external_exports.literal("strong") }).strict(),
       annotations: readOnly
     },
-    async () => safely(
-      () => runRead(async (_project, access4) => {
-        await access4.strongRefresh();
+    async () => safely2(
+      () => runRead(async (_project, access5) => {
+        await access5.strongRefresh();
         return {
-          revision: access4.revision,
-          revisionAlgorithm: access4.revisionAlgorithm,
-          selectionGeneration: access4.selectionGeneration,
-          indexGeneration: access4.indexGeneration,
-          semanticGeneration: access4.semanticGeneration,
-          indexStats: access4.stats()
+          revision: access5.revision,
+          revisionAlgorithm: access5.revisionAlgorithm,
+          selectionGeneration: access5.selectionGeneration,
+          indexGeneration: access5.indexGeneration,
+          semanticGeneration: access5.semanticGeneration,
+          indexStats: access5.stats()
         };
       })
     )
@@ -61987,7 +61819,7 @@ function registerSessionTools(server, context) {
 
 // src/assets/picture-reduce.js
 var import_pngjs9 = __toESM(require_png(), 1);
-import { mkdir as mkdir13, realpath as realpath23, rm as rm7 } from "node:fs/promises";
+import { mkdir as mkdir14, realpath as realpath23, rm as rm7 } from "node:fs/promises";
 import path61 from "node:path";
 
 // src/graphics/reduce.js
@@ -62400,8 +62232,8 @@ async function writeNew(files) {
     throw error62;
   }
 }
-async function reducePictureFile(projectRoot, input2, access4) {
-  const settings = (await paletteProject(projectRoot, access4)).settings;
+async function reducePictureFile(projectRoot, input2, access5) {
+  const settings = (await paletteProject(projectRoot, access5)).settings;
   const colorMode = projectColorMode(settings);
   const tileLimit = TILE_LIMITS[colorMode];
   if (tileLimit === void 0) {
@@ -62442,7 +62274,7 @@ async function reducePictureFile(projectRoot, input2, access4) {
     maxTiles,
     shown: settings.colorCorrection !== "none"
   });
-  await mkdir13(path61.dirname(outputPath), { recursive: true });
+  await mkdir14(path61.dirname(outputPath), { recursive: true });
   const confirmedOutput = await resolveProjectPath(projectRoot, outputPath, { allowRoot: false });
   const keptSource = confirmedOutput.replace(/\.png$/i, ".source.png");
   const png = new import_pngjs9.PNG({ width, height });
@@ -62625,7 +62457,7 @@ function boundedDialogueFit(analysis) {
     fitWarnings: analysis.diagnostics.slice(0, 8)
   };
 }
-async function prepareDialogueMutation(projectPath, text, options, target, access4) {
+async function prepareDialogueMutation(projectPath, text, options, target, access5) {
   const explicitlyRequested = options.validation !== void 0 || options.wrap !== void 0 || options.paginate !== void 0;
   let analysis;
   try {
@@ -62638,7 +62470,7 @@ async function prepareDialogueMutation(projectPath, text, options, target, acces
         ...options.paginate === void 0 ? {} : { paginate: options.paginate },
         includeSuggestion: true
       },
-      access4
+      access5
     );
   } catch (error62) {
     if (!explicitlyRequested && error62 instanceof GameStudioProjectError && error62.code === "FONT_NOT_FOUND") {
@@ -62657,7 +62489,7 @@ async function prepareDialogueMutation(projectPath, text, options, target, acces
   return { text: transformed ? analysis.suggestion?.text ?? text : text, analysis };
 }
 function registerEditingTools(server, context) {
-  const { safely, runRead, runMutation } = context;
+  const { safely: safely2, runRead, runMutation } = context;
   server.registerTool(
     "scene_create",
     {
@@ -62677,7 +62509,7 @@ function registerEditingTools(server, context) {
       }).strict(),
       annotations: createOnly
     },
-    async (input2) => safely(() => runMutation((project, access4) => createScene(project.projectPath, input2, access4)))
+    async (input2) => safely2(() => runMutation((project, access5) => createScene(project.projectPath, input2, access5)))
   );
   server.registerTool(
     "scene_update",
@@ -62697,7 +62529,7 @@ function registerEditingTools(server, context) {
       }).strict(),
       annotations: updateExisting
     },
-    async (input2) => safely(() => runMutation((project, access4) => updateScene(project.projectPath, input2, access4)))
+    async (input2) => safely2(() => runMutation((project, access5) => updateScene(project.projectPath, input2, access5)))
   );
   server.registerTool(
     "actor_create",
@@ -62718,8 +62550,8 @@ function registerEditingTools(server, context) {
       }).strict(),
       annotations: createOnly
     },
-    async ({ validation, wrap, paginate, ...input2 }) => safely(
-      () => runMutation(async (project, access4) => {
+    async ({ validation, wrap, paginate, ...input2 }) => safely2(
+      () => runMutation(async (project, access5) => {
         if (input2.dialogue === void 0) {
           if (validation !== void 0 || wrap !== void 0 || paginate !== void 0) {
             throw new GameStudioProjectError(
@@ -62727,14 +62559,14 @@ function registerEditingTools(server, context) {
               "Actor dialogue validation, wrapping, and pagination require authored dialogue text."
             );
           }
-          return createActor(project.projectPath, input2, access4);
+          return createActor(project.projectPath, input2, access5);
         }
         const prepared = await prepareDialogueMutation(
           project.projectPath,
           input2.dialogue,
           { validation, wrap, paginate },
           { sceneId: input2.sceneId },
-          access4
+          access5
         );
         const actorText = typeof prepared.text === "string" ? prepared.text : prepared.text[0];
         if (actorText === void 0) {
@@ -62743,7 +62575,7 @@ function registerEditingTools(server, context) {
             "Actor dialogue must include at least one authored page."
           );
         }
-        const created = await createActor(project.projectPath, { ...input2, dialogue: actorText }, access4);
+        const created = await createActor(project.projectPath, { ...input2, dialogue: actorText }, access5);
         if (Array.isArray(prepared.text)) {
           const updated = await updateDialogue(
             project.projectPath,
@@ -62752,7 +62584,7 @@ function registerEditingTools(server, context) {
               actorId: String(created.actor.id),
               text: prepared.text
             },
-            access4
+            access5
           );
           const script = Array.isArray(created.actor.script) ? created.actor.script : [];
           created.actor = {
@@ -62789,11 +62621,11 @@ function registerEditingTools(server, context) {
       }).strict(),
       annotations: updateExisting
     },
-    async ({ validation, wrap, paginate, ...input2 }) => safely(async () => {
+    async ({ validation, wrap, paginate, ...input2 }) => safely2(async () => {
       if (input2.actorId && input2.triggerId) {
         throw new Error("Specify either actorId or triggerId, not both.");
       }
-      return runMutation(async (project, access4) => {
+      return runMutation(async (project, access5) => {
         const prepared = await prepareDialogueMutation(
           project.projectPath,
           input2.text,
@@ -62805,9 +62637,9 @@ function registerEditingTools(server, context) {
             ...input2.eventId === void 0 ? {} : { eventId: input2.eventId },
             ...input2.scriptKey === void 0 ? {} : { scriptKey: input2.scriptKey }
           },
-          access4
+          access5
         );
-        const updated = await updateDialogue(project.projectPath, { ...input2, text: prepared.text }, access4);
+        const updated = await updateDialogue(project.projectPath, { ...input2, text: prepared.text }, access5);
         return prepared.analysis === void 0 ? updated : { ...updated, ...boundedDialogueFit(prepared.analysis) };
       });
     })
@@ -62845,19 +62677,19 @@ function registerEditingTools(server, context) {
       }).strict(),
       annotations: updateExisting
     },
-    async ({ settings, expectedRevision }) => safely(
-      () => runMutation(async (project, access4) => {
+    async ({ settings, expectedRevision }) => safely2(
+      () => runMutation(async (project, access5) => {
         if (expectedRevision !== void 0) {
-          await access4.strongRefresh();
-          if (access4.revision !== expectedRevision) {
+          await access5.strongRefresh();
+          if (access5.revision !== expectedRevision) {
             throw new GameStudioProjectError(
               "STALE_PROJECT_REVISION",
-              `Expected project revision ${expectedRevision}, but the current revision is ${access4.revision}`
+              `Expected project revision ${expectedRevision}, but the current revision is ${access5.revision}`
             );
           }
         }
         if (settings.defaultFontId !== void 0) {
-          const selectedFont = access4.asset({ assetId: settings.defaultFontId }).asset;
+          const selectedFont = access5.asset({ assetId: settings.defaultFontId }).asset;
           if (selectedFont?.type !== "font") {
             throw new GameStudioProjectError(
               "FONT_NOT_FOUND",
@@ -62865,8 +62697,8 @@ function registerEditingTools(server, context) {
             );
           }
         }
-        const result = await updateSettings(project.projectPath, settings, access4);
-        return { ...result, revision: access4.revision };
+        const result = await updateSettings(project.projectPath, settings, access5);
+        return { ...result, revision: access5.revision };
       })
     )
   );
@@ -62885,7 +62717,7 @@ function registerEditingTools(server, context) {
       }).strict(),
       annotations: readOnly
     },
-    async ({ assetPath, ...options }) => safely(() => runRead((project) => analyzeGraphics(project.projectRoot, assetPath, options)))
+    async ({ assetPath, ...options }) => safely2(() => runRead((project) => analyzeGraphics(project.projectRoot, assetPath, options)))
   );
   server.registerTool(
     "graphics_reduce",
@@ -62895,18 +62727,18 @@ function registerEditingTools(server, context) {
       inputSchema: graphicsSchemas.graphicsReduce,
       annotations: updateExisting
     },
-    async (input2) => safely(() => runMutation((project, access4) => reducePictureFile(project.projectRoot, input2, access4)))
+    async (input2) => safely2(() => runMutation((project, access5) => reducePictureFile(project.projectRoot, input2, access5)))
   );
 }
 
 // src/build/build.js
-import { lstat as lstat24, mkdir as mkdir16, mkdtemp as mkdtemp4, realpath as realpath27, rename as rename7, rm as rm10, stat as stat6 } from "node:fs/promises";
+import { lstat as lstat24, mkdir as mkdir17, mkdtemp as mkdtemp3, realpath as realpath27, rename as rename7, rm as rm10, stat as stat6 } from "node:fs/promises";
 import path66 from "node:path";
 import { detectDependencies, probeDependencies } from "../scripts/dependency-doctor.mjs";
 
 // src/build/build-debug-artifacts.js
 import path63 from "node:path";
-import { lstat as lstat21, realpath as realpath24, readFile as readFile15, mkdir as mkdir14, readdir as readdir11, mkdtemp as mkdtemp3, writeFile as writeFile2, rename as rename5, rm as rm8 } from "node:fs/promises";
+import { lstat as lstat21, realpath as realpath24, readFile as readFile15, mkdir as mkdir15, readdir as readdir11, mkdtemp as mkdtemp2, writeFile as writeFile2, rename as rename5, rm as rm8 } from "node:fs/promises";
 import { createHash as createHash29 } from "node:crypto";
 
 // src/debug/debug-symbols.js
@@ -63255,7 +63087,7 @@ async function secureInternalBuildFile(directory, filename2) {
 async function secureDebugArtifactDirectory(root, outputPath) {
   const directory = await resolveOutputWithinRoot(root, `${outputPath}.debug`);
   try {
-    await mkdir14(directory, { mode: 448 });
+    await mkdir15(directory, { mode: 448 });
   } catch (error62) {
     if (!(error62 instanceof Error) || !("code" in error62) || error62.code !== "EEXIST") throw error62;
   }
@@ -63332,7 +63164,7 @@ async function captureSameBuildDebugArtifacts(root, temporaryDirectory, outputPa
   const noiPath = path63.join(artifactDirectory, "symbols.noi");
   const globalsPath = path63.join(artifactDirectory, "globals.i");
   await Promise.all([assertSafeDebugArtifactDestination(noiPath), assertSafeDebugArtifactDestination(globalsPath)]);
-  const stagingDirectory = await mkdtemp3(path63.join(artifactDirectory, ".capture-"));
+  const stagingDirectory = await mkdtemp2(path63.join(artifactDirectory, ".capture-"));
   try {
     const stagedNoi = path63.join(stagingDirectory, "symbols.noi");
     const stagedGlobals = path63.join(stagingDirectory, "globals.i");
@@ -63375,7 +63207,7 @@ async function captureSameBuildDebugArtifacts(root, temporaryDirectory, outputPa
 
 // src/build/build-diagnostics.js
 import path64 from "node:path";
-import { mkdir as mkdir15, lstat as lstat22, realpath as realpath25, writeFile as writeFile3, rename as rename6, rm as rm9 } from "node:fs/promises";
+import { mkdir as mkdir16, lstat as lstat22, realpath as realpath25, writeFile as writeFile3, rename as rename6, rm as rm9 } from "node:fs/promises";
 var SUCCESS_STDOUT_TAIL_LINES = 20;
 var BUILD_LOG_DIRECTORY = path64.join("build", "logs");
 function readCommandFailure(error62) {
@@ -63434,10 +63266,11 @@ function successfulBuildOutput(stdout, stderr, logged) {
     stderr: stderr.split("\n").filter((line) => !GB_STUDIO_DEPRECATION.test(line.trim())).join("\n")
   };
 }
-async function writeBuildLog(root, outputPath, { command, args, exitCode, stdout, stderr }) {
+async function writeBuildLog(root, outputPath, { command, args, exitCode, stdout, stderr, stopped: stopped2 = [] }) {
   const text = [
     `$ ${[command, ...args].join(" ")}`,
     `exit code: ${exitCode ?? "none"}`,
+    ...stopped2.map((diagnostic) => `stopped: ${diagnostic.message}`),
     "",
     "[stdout]",
     stdout,
@@ -63448,7 +63281,7 @@ async function writeBuildLog(root, outputPath, { command, args, exitCode, stdout
   let staged;
   try {
     const directory = await resolveOutputWithinRoot(root, BUILD_LOG_DIRECTORY);
-    await mkdir15(directory, { recursive: true });
+    await mkdir16(directory, { recursive: true });
     const metadata2 = await lstat22(directory);
     if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePlatformPath(await realpath25(directory), directory)) {
       throw new Error(`the log folder must be a real project-local directory: ${directory}`);
@@ -63470,6 +63303,31 @@ var PROJECT_SOURCE_LOCATION = /(?:^|[\s'"(])((?:project|assets|plugins)[/\\][^\r
 var COMPILER_ERROR = /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined symbol|unresolved symbol|syntax error)(?:\s|$)/i;
 var C_COMPILER_ERROR = /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined (?:symbol|global)|unresolved symbol|syntax error)(?:\s|$)/i;
 var C_SOURCE_LOCATION = /(?:^|[\s'"(])((?:src|assets)[/\\][^\r\n'"():]*?\.(?:c|h|s|inc))(?:[:(](\d+))?/i;
+function stopDiagnostics({ cancelled, timedOut, outputLimit, cProject }) {
+  const stops2 = [];
+  if (cancelled)
+    stops2.push({
+      severity: "error",
+      code: "BUILD_CANCELLED",
+      message: "The build was cancelled.",
+      suggestedAction: "The cancelled attempt cannot authenticate new debug artifacts. Rerun the build when ready."
+    });
+  else if (timedOut)
+    stops2.push({
+      severity: "error",
+      code: "BUILD_TIMEOUT",
+      message: "The compiler exceeded the requested time limit.",
+      suggestedAction: "Inspect the retained compiler output, fix any reported source error, then retry with a bounded larger timeoutMs if needed."
+    });
+  if (outputLimit)
+    stops2.push({
+      severity: "error",
+      code: "BUILD_OUTPUT_LIMIT",
+      message: cProject ? "The compilers' output passed the build's 8 MiB limit, counted across every command; it was cut there and the build stopped." : "Compiler output exceeded its 8 MiB per-stream limit and was truncated.",
+      suggestedAction: "Inspect the retained output prefix and fix a repeatedly emitted compiler error or overly verbose project plugin before retrying."
+    });
+  return stops2;
+}
 function summarizeBuildDiagnostics(input2) {
   const maximum = 16;
   const errors = [];
@@ -63488,30 +63346,11 @@ function summarizeBuildDiagnostics(input2) {
     }
     kept.push({ ...diagnostic, message: message2 });
   };
-  if (input2.cancelled)
-    add({
-      severity: "error",
-      code: "BUILD_CANCELLED",
-      message: "The build was cancelled.",
-      suggestedAction: "The cancelled attempt cannot authenticate new debug artifacts. Rerun the build when ready."
-    });
-  else if (input2.timedOut)
-    add({
-      severity: "error",
-      code: "BUILD_TIMEOUT",
-      message: "The compiler exceeded the requested time limit.",
-      suggestedAction: "Inspect the retained compiler output, fix any reported source error, then retry with a bounded larger timeoutMs if needed."
-    });
+  const authoring = input2.authoring ?? [];
+  for (const diagnostic of [...stopDiagnostics(input2), ...input2.cProject ? authoring : []]) add(diagnostic);
   const authoredDeprecations = new Set(
-    (input2.authoring ?? []).filter((diagnostic) => diagnostic.code === "DEPRECATED_EVENT").map((diagnostic) => diagnostic.event)
+    authoring.filter((diagnostic) => diagnostic.code === "DEPRECATED_EVENT").map((diagnostic) => diagnostic.event)
   );
-  if (input2.outputLimit)
-    add({
-      severity: "error",
-      code: "BUILD_OUTPUT_LIMIT",
-      message: input2.cProject ? "The compilers' output passed the build's 8 MiB limit, counted across every command; it was cut there and the build stopped." : "Compiler output exceeded its 8 MiB per-stream limit and was truncated.",
-      suggestedAction: "Inspect the retained output prefix and fix a repeatedly emitted compiler error or overly verbose project plugin before retrying."
-    });
   const compileFailure = input2.builder === "gb-studio-cli" && !input2.success ? failedGbStudioEventCompile(input2.stderr) : void 0;
   const failureGuidance = compileFailure && deprecatedEventGuidance(compileFailure.event);
   const guidedEvent = failureGuidance ? compileFailure.event : void 0;
@@ -63611,7 +63450,7 @@ ${input2.stdout}`.split(/\r?\n/)) {
       } : {}
     });
   }
-  for (const diagnostic of input2.authoring ?? []) {
+  for (const diagnostic of input2.cProject ? [] : authoring) {
     if (!(diagnostic.code === "DEPRECATED_EVENT" && diagnostic.event === guidedEvent)) add(diagnostic);
   }
   if (!input2.success && errors.length === 0) {
@@ -63993,7 +63832,7 @@ async function buildRom(options) {
     romArguments = (rom) => [...colorFlags, "-o", rom, source];
     builder = "gbdk";
   }
-  await mkdir16(path66.dirname(outputPath), { recursive: true });
+  await mkdir17(path66.dirname(outputPath), { recursive: true });
   await resolveOutputWithinRoot(root, outputPath);
   try {
     const existing = await lstat24(outputPath);
@@ -64019,7 +63858,7 @@ async function buildRom(options) {
   const debugOptional = () => options.debugArtifactsOptional === true && options.signal?.aborted !== true;
   let stagingDirectory;
   try {
-    stagingDirectory = await mkdtemp4(path66.join(path66.dirname(outputPath), ".rom-build-"));
+    stagingDirectory = await mkdtemp3(path66.join(path66.dirname(outputPath), ".rom-build-"));
     const builtRom = path66.join(stagingDirectory, path66.basename(outputPath));
     const args = romArguments(builtRom);
     try {
@@ -64176,7 +64015,7 @@ async function buildRom(options) {
 
 // src/build/web-build.js
 import { createHash as createHash32, createHmac as createHmac2, timingSafeEqual as timingSafeEqual3 } from "node:crypto";
-import { mkdir as mkdir18, mkdtemp as mkdtemp6, realpath as realpath32, rename as rename8, rm as rm12, stat as stat9, writeFile as writeFile4 } from "node:fs/promises";
+import { mkdir as mkdir19, mkdtemp as mkdtemp5, realpath as realpath32, rename as rename8, rm as rm12, stat as stat9, writeFile as writeFile4 } from "node:fs/promises";
 import path72 from "node:path";
 
 // src/build/gb-studio-settings.js
@@ -64342,11 +64181,11 @@ async function findOfficialCli(projectRoot, runtime, configuredRoot) {
 }
 
 // src/build/web-build-signing.js
-import { randomBytes, createHash as createHash30 } from "node:crypto";
-import { lstat as lstat27, realpath as realpath29, mkdir as mkdir17, open as open21, link as link3, unlink as unlink6 } from "node:fs/promises";
+import { randomBytes as randomBytes2, createHash as createHash30 } from "node:crypto";
+import { lstat as lstat27, realpath as realpath29, mkdir as mkdir18, open as open21, link as link3, unlink as unlink6 } from "node:fs/promises";
 import path69 from "node:path";
 import { constants as constants9 } from "node:fs";
-var PROCESS_WEB_BUILD_ATTESTATION_KEY = randomBytes(32);
+var PROCESS_WEB_BUILD_ATTESTATION_KEY = randomBytes2(32);
 var TRUSTED_WEB_BUILD_KEYS = /* @__PURE__ */ new Map();
 async function trustedOwnedDirectory(directory, uid, privateDirectory) {
   try {
@@ -64384,7 +64223,7 @@ async function windowsSigningDirectory(toolchainRoot, projectRoot, runtime) {
     if (isInside2(projectRoot, current, runtime.platform)) return null;
     try {
       try {
-        await mkdir17(current, { mode: 448 });
+        await mkdir18(current, { mode: 448 });
       } catch (error62) {
         if (!isSystemError(error62, "EEXIST")) return null;
       }
@@ -64409,14 +64248,14 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
   try {
     if (!windows) {
       try {
-        await mkdir17(keyDirectory, { mode: 448 });
+        await mkdir18(keyDirectory, { mode: 448 });
       } catch (error62) {
         if (!isSystemError(error62, "EEXIST")) return null;
       }
       if (!await trustedOwnedDirectory(keyDirectory, uid, true)) return null;
     }
     if (!await exists4(keyPath)) {
-      const temporaryPath = path69.join(keyDirectory, `.attestation-${randomBytes(12).toString("hex")}`);
+      const temporaryPath = path69.join(keyDirectory, `.attestation-${randomBytes2(12).toString("hex")}`);
       let created;
       try {
         created = await open21(
@@ -64424,7 +64263,7 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
           constants9.O_WRONLY | constants9.O_CREAT | constants9.O_EXCL | (windows ? 0 : constants9.O_NOFOLLOW ?? 0),
           384
         );
-        await created.writeFile(randomBytes(32));
+        await created.writeFile(randomBytes2(32));
         await created.sync();
       } finally {
         await created?.close();
@@ -64629,7 +64468,7 @@ async function readCachedManifest(root, sourceRevision, attestationKey) {
 // src/build/web-build-output.js
 import path71 from "node:path";
 import os3 from "node:os";
-import { lstat as lstat29, realpath as realpath31, stat as stat8, mkdtemp as mkdtemp5, rm as rm11, readdir as readdir14 } from "node:fs/promises";
+import { lstat as lstat29, realpath as realpath31, stat as stat8, mkdtemp as mkdtemp4, rm as rm11, readdir as readdir14 } from "node:fs/promises";
 var BUILD_LOCKS = /* @__PURE__ */ new Map();
 var MAX_WINDOWS_PUBLISH_RETRIES = 6;
 async function trustedCompilerTemporaryParent(projectRoot, runtime) {
@@ -64646,6 +64485,7 @@ async function trustedCompilerTemporaryParent(projectRoot, runtime) {
       const canonical2 = await realpath31(provided);
       const identity6 = runtime.platform === "win32" ? canonical2.toLowerCase() : canonical2;
       if (inspected.has(identity6) || isInside2(projectRoot, canonical2, runtime.platform)) continue;
+      if (canonical2.includes("src")) continue;
       inspected.add(identity6);
       const metadata2 = await stat8(canonical2);
       if (!metadata2.isDirectory()) continue;
@@ -64663,7 +64503,7 @@ async function trustedCompilerTemporaryParent(projectRoot, runtime) {
 }
 async function createIsolatedCompilerDirectory(projectRoot, runtime, resources) {
   const parent = await trustedCompilerTemporaryParent(projectRoot, runtime);
-  const directory = await mkdtemp5(path71.join(parent, "gbs-web-"));
+  const directory = await makeHexDirectory(parent, "gbs-web-");
   resources.allocations.push({ kind: "temporary", path: directory, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
   resources.temporary = await resourceIdentity(directory);
   const metadata2 = await lstat29(directory);
@@ -64779,7 +64619,7 @@ async function replaceOutput(root, staged, output2, runtime, resources) {
   if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath31(output2), output2, runtime.platform)) {
     throw new Error("Refusing to replace a relocated or symbolic-link game web output.");
   }
-  const backup = await mkdtemp5(path71.join(path71.dirname(output2), ".web-previous-"));
+  const backup = await mkdtemp4(path71.join(path71.dirname(output2), ".web-previous-"));
   resources.allocations.push({ kind: "previous", path: backup, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
   resources.previous = await resourceIdentity(backup);
   await verifyResource(resources.previous);
@@ -64906,7 +64746,7 @@ async function rememberNativeRom(before, projectPath, rom, toolchainRoot) {
   const receipt = { version: 1, sourceRevision: before.revision, romPath, sha256: rom.sha256 };
   const key = await compilerBoundKey(await signingKey(before.root, official.toolchainRoot, runtime), official.cliPath);
   const signature = nativeRomSignature(key, receipt);
-  await mkdir18(path72.dirname(receiptPath), { recursive: true });
+  await mkdir19(path72.dirname(receiptPath), { recursive: true });
   const temporary = `${receiptPath}.${process.pid}-${Date.now()}`;
   await writeFile4(temporary, JSON.stringify({ ...receipt, signature }) + "\n", { flag: "wx", mode: 384 });
   await rename8(temporary, receiptPath);
@@ -65025,9 +64865,9 @@ async function buildWeb(options) {
         throw new Error(
           "No unchanged, verified web export is available. Cache-only preview will not compile or replace it."
         );
-      await mkdir18(path72.dirname(outputPath), { recursive: true });
+      await mkdir19(path72.dirname(outputPath), { recursive: true });
       await resolveExistingAncestor(root, path72.dirname(outputPath), runtime);
-      const staging = await mkdtemp6(path72.join(path72.dirname(outputPath), ".web-stage-"));
+      const staging = await mkdtemp5(path72.join(path72.dirname(outputPath), ".web-stage-"));
       resources.allocations.push({ kind: "staging", path: staging, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
       resources.staging = await resourceIdentity(staging);
       temporary = await createIsolatedCompilerDirectory(root, runtime, resources);
@@ -65464,7 +65304,7 @@ function registerWebTools(server, context) {
     configuredToolchain,
     toolResult,
     errorResult,
-    safely,
+    safely: safely2,
     selectedProject,
     runActivity,
     runArtifact,
@@ -65478,9 +65318,9 @@ function registerWebTools(server, context) {
       inputSchema: webBuildInput,
       annotations: updateExisting
     },
-    async (input2, extra) => safely(
-      () => runArtifact(async (project, access4) => {
-        if (input2.force === true) await access4.strongRefresh();
+    async (input2, extra) => safely2(
+      () => runArtifact(async (project, access5) => {
+        if (input2.force === true) await access5.strongRefresh();
         try {
           return await buildWeb({
             ...input2,
@@ -65505,8 +65345,8 @@ function registerWebTools(server, context) {
       inputSchema: webPreviewInput,
       annotations: updateExisting
     },
-    async (input2, extra) => safely(
-      () => runArtifact(async (project, access4) => {
+    async (input2, extra) => safely2(
+      () => runArtifact(async (project, access5) => {
         const recordingRead = ["recording_status", "stop_recording", "read_capture"].includes(input2.action ?? "");
         if (input2.action !== "start_recording" && (input2.recordingBinding !== void 0 || input2.recordingDurationMs !== void 0))
           throw new Error("Recording binding and duration apply only to start_recording.");
@@ -65549,7 +65389,7 @@ function registerWebTools(server, context) {
           throw new Error("View and state IDs only apply to saved-state commands.");
         if (input2.action === "recover" && input2.force)
           throw new Error("Preview recovery does not force a rebuild. Use open for an intentional rebuild.");
-        if (input2.force === true) await access4.strongRefresh();
+        if (input2.force === true) await access5.strongRefresh();
         let built;
         try {
           built = await buildWeb({
@@ -65702,7 +65542,7 @@ function registerWebTools(server, context) {
       inputSchema: emptyInput,
       annotations: closeSession
     },
-    async (_input, extra) => safely(async () => {
+    async (_input, extra) => safely2(async () => {
       if (extra._meta?.["hermretro/idle-only"] === true) {
         return {
           idleClosed: await webPreview.stopIfIdle(() => emulator.active || deviceCapture.busy || chromatic.busy)
@@ -65757,12 +65597,12 @@ async function prepareToolchain(packageRoot, components, options = {}) {
 }
 
 // src/build/c-build.js
-import { lstat as lstat31, mkdir as mkdir21, mkdtemp as mkdtemp7, readFile as readFile19, realpath as realpath34, rename as rename9, rm as rm13, writeFile as writeFile6 } from "node:fs/promises";
+import { lstat as lstat31, mkdir as mkdir22, mkdtemp as mkdtemp6, readFile as readFile19, realpath as realpath34, rename as rename9, rm as rm13, writeFile as writeFile6 } from "node:fs/promises";
 import path77 from "node:path";
 
 // src/build/c-sources.js
 import { createHash as createHash33 } from "node:crypto";
-import { lstat as lstat30, mkdir as mkdir19, readdir as readdir15, writeFile as writeFile5 } from "node:fs/promises";
+import { lstat as lstat30, mkdir as mkdir20, readdir as readdir15, writeFile as writeFile5 } from "node:fs/promises";
 import path74 from "node:path";
 var C_SOURCE_LIMITS = Object.freeze({
   files: 5e3,
@@ -65828,7 +65668,7 @@ async function stageCSources(root, staging, descriptor) {
       );
     }
     const destination = path74.join(staging, relative6);
-    await mkdir19(path74.dirname(destination), { recursive: true });
+    await mkdir20(path74.dirname(destination), { recursive: true });
     await writeFile5(destination, bytes2, { flag: "wx" });
     files.push({ path: name3, sha256: createHash33("sha256").update(bytes2).digest("hex") });
   }
@@ -65947,13 +65787,14 @@ async function cartridgeProblems(romPath, expected) {
 }
 
 // src/build/c-commands.js
-import { mkdir as mkdir20 } from "node:fs/promises";
+import { mkdir as mkdir21 } from "node:fs/promises";
 import path76 from "node:path";
 
 // src/build/c-dependencies.js
-import { readFile as readFile18, realpath as realpath33 } from "node:fs/promises";
+import { access as access4, constants as constants10, readFile as readFile18, realpath as realpath33, stat as stat10 } from "node:fs/promises";
 import path75 from "node:path";
-var DIRECTIVE = /(?:^|[\s:])\.(incbin|include)(?![\w$.])(.*)$/i;
+var LABEL = /^\s*(?:[A-Za-z_.$][\w.$]*|\d+\$)\s*::?/;
+var DIRECTIVE = /^\s*\.(incbin|include)(?![\w$.])(.*)$/i;
 var QUOTED = /^\s*"([^"]*)"/;
 var slashed2 = (relative6) => relative6.split(path75.sep).join("/");
 function dependencyFiles(text) {
@@ -65977,9 +65818,12 @@ function dependencyFiles(text) {
   return files;
 }
 function assemblerDirective(line) {
-  const match = DIRECTIVE.exec(line);
-  if (!match || line.slice(0, match.index).includes(";")) return void 0;
-  return { include: match[1].toLowerCase() === "include", operand: match[2].trim() };
+  let statement = line;
+  for (let label = LABEL.exec(statement); label; label = LABEL.exec(statement)) {
+    statement = statement.slice(label[0].length);
+  }
+  const match = DIRECTIVE.exec(statement);
+  return match ? { include: match[1].toLowerCase() === "include", operand: match[2].trim() } : void 0;
 }
 async function realOrResolved(file3) {
   try {
@@ -65998,16 +65842,34 @@ async function readIfPresent(file3, required3) {
   }
 }
 var allowed = (roots, file3) => isInside(roots.staging, file3) || isInside(roots.gbdk, file3);
-async function outsideDependency(roots, source, dependencies, compiled2) {
+async function outsideDependency(roots, source, dependencies, compiled2, halted) {
   const text = await readIfPresent(dependencies, compiled2);
   for (const file3 of text === void 0 ? [] : dependencyFiles(text)) {
+    const stop = halted();
+    if (stop) return { halted: stop };
     const real = await realOrResolved(path75.resolve(roots.staging, file3));
     if (!allowed(roots, real)) return { resourcePath: source, file: real };
   }
   return void 0;
 }
-async function outsideDirective(roots, file3, place, seen) {
+async function readable(file3) {
+  try {
+    await access4(file3, constants10.R_OK);
+    return true;
+  } catch (error62) {
+    if (["ENOENT", "ENOTDIR", "EACCES", "EPERM", "ELOOP"].includes(error62.code)) return false;
+    throw error62;
+  }
+}
+async function chosen(roots, named, search) {
+  const candidates = path75.isAbsolute(named) ? [named] : [roots.staging, ...search].map((base) => path75.resolve(base, named));
+  for (const candidate of candidates) if (await readable(candidate)) return realpath33(candidate);
+  return void 0;
+}
+async function outsideDirective(roots, file3, { search, include }, place, { seen, halted }) {
   if (seen.has(file3)) return void 0;
+  const stop = halted();
+  if (stop) return { halted: stop };
   seen.add(file3);
   const text = await readIfPresent(file3, false);
   for (const [index, line] of (text ?? "").split(/\r?\n/).entries()) {
@@ -66016,22 +65878,24 @@ async function outsideDirective(roots, file3, place, seen) {
     const where = place ?? { resourcePath: slashed2(path75.relative(roots.staging, file3)), line: index + 1 };
     const named = QUOTED.exec(directive.operand)?.[1];
     if (named === void 0) return { ...where, file: directive.operand, literal: false };
-    const bases = path75.isAbsolute(named) ? [named] : [roots.staging, path75.dirname(file3)].map((base) => path75.resolve(base, named));
-    if (!path75.isAbsolute(named) && bases.some((candidate) => !isInside(roots.staging, candidate)))
-      return { ...where, file: named };
-    for (const candidate of bases) {
-      const real = await realOrResolved(candidate);
-      if (!allowed(roots, real)) return { ...where, file: named };
-      const nested = directive.include && isInside(roots.staging, real) && await outsideDirective(roots, real, void 0, seen);
-      if (nested) return nested;
-    }
+    const real = await chosen(roots, named, search);
+    if (real === void 0) continue;
+    if (!allowed(roots, real)) return { ...where, file: named };
+    const nested = directive.include && isInside(roots.staging, real) && (await stat10(real)).isFile() && await outsideDirective(roots, real, { search: include, include }, void 0, { seen, halted });
+    if (nested) return nested;
   }
   return void 0;
 }
-async function readOutsideGame(roots, source, object6, compiled2) {
-  if (source.endsWith(".s")) return outsideDirective(roots, path75.join(roots.staging, source), void 0, /* @__PURE__ */ new Set());
+async function readOutsideGame(roots, source, object6, compiled2, halted) {
+  const walk = { seen: /* @__PURE__ */ new Set(), halted };
+  if (source.endsWith(".s")) {
+    const file3 = path75.join(roots.staging, source);
+    const include = [path75.join(roots.gbdk, "lib", "gb")];
+    return outsideDirective(roots, file3, { search: [path75.dirname(file3), ...include], include }, void 0, walk);
+  }
   const stem = path75.join(roots.staging, object6.replace(/\.o$/, ""));
-  return await outsideDependency(roots, source, `${stem}.d`, compiled2) ?? await outsideDirective(roots, `${stem}.asm`, { resourcePath: source }, /* @__PURE__ */ new Set());
+  const assembly = { search: [path75.dirname(stem)], include: [] };
+  return await outsideDependency(roots, source, `${stem}.d`, compiled2, halted) ?? await outsideDirective(roots, `${stem}.asm`, assembly, { resourcePath: source }, walk);
 }
 function outsideGameDiagnostic({ resourcePath, line, file: file3, literal: literal2 }) {
   const where = line === void 0 ? resourcePath : `${resourcePath}:${line}`;
@@ -66055,12 +65919,13 @@ function compilerEnvironment2(temporary) {
   for (const key of Object.keys(environment)) if (key.toUpperCase() === "GBDKDIR") delete environment[key];
   return environment;
 }
+var unstarted = (reason) => ({ ok: false, exitCode: null, stdout: "", stderr: "", ...reason });
 function commandRunner(lcc, staging, deadline, signal) {
   const environment = compilerEnvironment2(path76.join(staging, "tmp"));
   const outputBudget = { bytes: C_OUTPUT_BUDGET_BYTES };
   return async (args) => {
     const timeoutMs = Math.ceil(deadline - performance.now());
-    if (timeoutMs <= 0) return { ok: false, timedOut: true, exitCode: null, stdout: "", stderr: "" };
+    if (timeoutMs <= 0) return unstarted({ timedOut: true });
     try {
       const output2 = await runBuildCommand(lcc, args, { cwd: staging, timeoutMs, signal, environment, outputBudget });
       return { ok: true, exitCode: 0, ...output2 };
@@ -66079,14 +65944,16 @@ function commandRunner(lcc, staging, deadline, signal) {
 var stopped = (outcome) => outcome.cancelled || outcome.timedOut || outcome.outputLimit;
 async function compileAndLink({ lcc, roots, deadline, signal, sources, objects, linkArgs }) {
   const run = commandRunner(lcc, roots.staging, deadline, signal);
-  await mkdir20(path76.join(roots.staging, "tmp"));
+  const halted = () => signal?.aborted ? { cancelled: true } : performance.now() >= deadline ? { timedOut: true } : void 0;
+  await mkdir21(path76.join(roots.staging, "tmp"));
   const outcomes = [];
   for (const [index, source] of sources.entries()) {
-    await mkdir20(path76.dirname(path76.join(roots.staging, objects[index])), { recursive: true });
+    await mkdir21(path76.dirname(path76.join(roots.staging, objects[index])), { recursive: true });
     const outcome = await run(compileArguments(source, objects[index]));
     outcomes.push(outcome);
     if (stopped(outcome)) return { outcomes };
-    const outside = await readOutsideGame(roots, source, objects[index], outcome.ok);
+    const outside = await readOutsideGame(roots, source, objects[index], outcome.ok, halted);
+    if (outside?.halted) return { outcomes: [...outcomes, unstarted(outside.halted)] };
     if (outside) return { outcomes, outside };
   }
   if (outcomes.every((outcome) => outcome.ok)) outcomes.push(await run(linkArgs));
@@ -66095,10 +65962,11 @@ async function compileAndLink({ lcc, roots, deadline, signal, sources, objects, 
 function combined(outcomes) {
   const stop = outcomes.find(stopped);
   const error62 = outcomes.find((outcome) => !outcome.ok && !stopped(outcome));
+  const failed = error62 ?? stop;
   return {
     error: error62,
     stop,
-    exitCode: (error62 ?? stop)?.exitCode ?? 0,
+    exitCode: failed ? failed.exitCode : 0,
     stdout: outcomes.map((outcome) => outcome.stdout).filter(Boolean).join("\n"),
     stderr: [...outcomes.map((outcome) => outcome.stderr), ...outcomes.map((outcome) => outcome.cleanupWarning)].filter(Boolean).join("\n")
   };
@@ -66115,7 +65983,7 @@ async function outputWithinGame(root, requested = DEFAULT_OUTPUT) {
   if (path77.extname(output2).toLowerCase() !== ".gbc") {
     throw new GameStudioProjectError("INVALID_INPUT", "A game written in C builds a .gbc ROM inside the game.");
   }
-  await mkdir21(path77.dirname(output2), { recursive: true });
+  await mkdir22(path77.dirname(output2), { recursive: true });
   await resolveOutputWithinRoot(root, output2);
   try {
     if ((await lstat31(output2)).isSymbolicLink()) throw new Error(`ROM output must not be a symbolic link: ${output2}`);
@@ -66144,7 +66012,7 @@ async function findLcc(root, configuredRoot) {
 }
 async function commitBuild(staging, output2, sha2562) {
   const debug = path77.join(staging, "debug");
-  await mkdir21(debug);
+  await mkdir22(debug);
   for (const file3 of DEBUG_FILES) await rename9(path77.join(staging, "build", file3), path77.join(debug, file3));
   await writeFile6(path77.join(debug, "build.json"), `${JSON.stringify({ romSha256: sha2562 }, null, 2)}
 `);
@@ -66197,9 +66065,9 @@ async function buildCGame(project, options) {
   const startedAt = performance.now();
   const deadline = startedAt + timeoutMs;
   const build2 = await resolveOutputWithinRoot(root, "build");
-  await mkdir21(build2, { recursive: true });
+  await mkdir22(build2, { recursive: true });
   await resolveOutputWithinRoot(root, build2);
-  const staging = await realpath34(await mkdtemp7(path77.join(build2, ".c-build-")));
+  const staging = await realpath34(await mkdtemp6(path77.join(build2, ".c-build-")));
   try {
     const descriptor = path77.basename(project.projectPath);
     const files = await stageCSources(root, staging, descriptor);
@@ -66221,7 +66089,8 @@ async function buildCGame(project, options) {
     const checked = linked ? await cartridgeProblems(path77.join(staging, STAGED_ROM), expectedCartridge(settings)) : void 0;
     const cancelled = stop?.cancelled === true || signal?.aborted === true;
     const timedOut = stop?.timedOut === true || linked && performance.now() > deadline;
-    const refusals = [
+    const ended = [
+      ...stopDiagnostics({ cancelled, timedOut, outputLimit: stop?.outputLimit, cProject: true }),
       ...compiled2.outside ? [outsideGameDiagnostic(compiled2.outside)] : [],
       ...checked?.problems.length ? [
         {
@@ -66232,9 +66101,16 @@ async function buildCGame(project, options) {
         }
       ] : []
     ];
-    const success2 = linked && !cancelled && !timedOut && refusals.length === 0;
+    const success2 = linked && ended.length === 0;
     const rom = success2 ? { ...checked.rom, path: await commitBuild(staging, output2, checked.rom.sha256) } : null;
-    const log = await writeBuildLog(root, output2, { command: lcc, args: linkArgs, exitCode, stdout, stderr });
+    const log = await writeBuildLog(root, output2, {
+      command: lcc,
+      args: linkArgs,
+      exitCode,
+      stdout,
+      stderr,
+      stopped: ended
+    });
     return {
       result: {
         success: success2,
@@ -66252,10 +66128,7 @@ async function buildCGame(project, options) {
           stderr,
           success: success2,
           exitCode,
-          timedOut,
-          cancelled,
-          outputLimit: stop?.outputLimit,
-          authoring: refusals
+          authoring: ended
         }),
         durationMs: Math.round(performance.now() - startedAt),
         outputPath: output2,
@@ -66350,8 +66223,8 @@ function supportedValue(key, value) {
 }
 function webRomPath(name3, override, colorMode) {
   const strip = (value) => value.replace(/[:/\\?*|"><[\]#%&{}\b\0$!'@‘`“+^]/gu, "").replace(/\.$/u, "");
-  const chosen = strip(override).trim() ? override : name3.trim().toLocaleLowerCase().replace(/ +/gu, "-");
-  const stem = strip(chosen).replace(/\.(?:gbc?|pocket)$/iu, "").trim();
+  const chosen2 = strip(override).trim() ? override : name3.trim().toLocaleLowerCase().replace(/ +/gu, "-");
+  const stem = strip(chosen2).replace(/\.(?:gbc?|pocket)$/iu, "").trim();
   const safe = stem.replace(/-/gu, "") ? stem : "game";
   if (!/^[a-z0-9 _-][a-z0-9 _.()-]{0,199}$/iu.test(safe)) return null;
   return "rom/" + safe + (colorMode === "color" && !override.endsWith(".gb") ? ".gbc" : ".gb");
@@ -66439,7 +66312,7 @@ function registerBuildTools(server, context) {
     session,
     emulator,
     configuredToolchain,
-    safely,
+    safely: safely2,
     selectedProject,
     runActivity,
     runArtifact,
@@ -66461,12 +66334,12 @@ function registerBuildTools(server, context) {
       return runActivity(() => buildRom({ ...input2, projectRoot: emulator.authorizedRoot(), projectPath: void 0 }));
     }
     if ((await selectedProject()).format === "c") return buildSelectedCGame(input2, meta3);
-    return runArtifact(async (project, access4) => {
+    return runArtifact(async (project, access5) => {
       const projectPath = input2.projectPath ?? project.projectPath;
       const selected = path79.resolve(project.projectRoot, projectPath) === path79.resolve(project.projectPath);
       const before = selected ? await nativeRomRevision(project.projectRoot, project.projectPath).catch(() => null) : null;
-      if (selected) await access4.strongRefresh();
-      const inventory = selected ? await access4.legacyInventory() : await inventoryProject(await resolveProjectBuildInput(project.projectRoot, projectPath));
+      if (selected) await access5.strongRefresh();
+      const inventory = selected ? await access5.legacyInventory() : await inventoryProject(await resolveProjectBuildInput(project.projectRoot, projectPath));
       const duplicates = inventory.diagnostics.filter((diagnostic) => diagnostic.code === "DUPLICATE_SYMBOL");
       if (duplicates.length > 0)
         throw new GameStudioProjectError(
@@ -66509,9 +66382,9 @@ function registerBuildTools(server, context) {
       }
       const relative6 = path79.relative(project.projectRoot, result.outputPath).split(path79.sep).join("/");
       if (relative6.startsWith("project/") || relative6.startsWith("assets/"))
-        await access4.noteCommittedPaths([result.outputPath]);
+        await access5.noteCommittedPaths([result.outputPath]);
       if (result.success && result.debugArtifacts) emulator.rememberBuildSymbols(result.debugArtifacts);
-      const remembered = await emulator.rememberSourceBuild(result, project.projectPath, access4);
+      const remembered = await emulator.rememberSourceBuild(result, project.projectPath, access5);
       return detail === "full" ? remembered : compactBuildDebug(remembered);
     });
   }
@@ -66543,7 +66416,7 @@ function registerBuildTools(server, context) {
     },
     async (input2, extra) => {
       const meta3 = {};
-      const result = await safely(
+      const result = await safely2(
         () => emulator.perform((signal) => buildSelectedRom({ ...input2, signal }, meta3), extra.signal)
       );
       if (Object.keys(meta3).length > 0 && !result.isError) result._meta = { ...result._meta, ...meta3 };
@@ -66562,7 +66435,7 @@ function registerBuildTools(server, context) {
       }).strict(),
       annotations: readOnly
     },
-    async ({ romPath }) => safely(() => inspectRom(romPath, emulator.authorizedRoot()))
+    async ({ romPath }) => safely2(() => inspectRom(romPath, emulator.authorizedRoot()))
   );
   server.registerTool(
     "toolchain_prepare",
@@ -66575,7 +66448,7 @@ function registerBuildTools(server, context) {
       annotations: reachOutside
     },
     async ({ components }, extra) => {
-      const result = await safely(() => prepareToolchain(session.runtimeRoot, components, { signal: extra.signal }));
+      const result = await safely2(() => prepareToolchain(session.runtimeRoot, components, { signal: extra.signal }));
       if (result.structuredContent?.stage === "blocked") result.content[0].text = result.structuredContent.message;
       return result;
     }
@@ -66591,7 +66464,7 @@ function registerBuildTools(server, context) {
       }).strict(),
       annotations: readOnly
     },
-    async (input2, extra) => safely(
+    async (input2, extra) => safely2(
       () => doctor(session.workspaceRoot ?? session.runtimeRoot, {
         ...input2,
         runtimeRoot: session.runtimeRoot,
@@ -66805,7 +66678,7 @@ function lostSession(observation) {
   };
 }
 function registerEmulatorTools(server, context) {
-  const { emulator, toolResult, errorResult, safely } = context;
+  const { emulator, toolResult, errorResult, safely: safely2 } = context;
   server.registerTool(
     "emulator_run",
     {
@@ -66831,7 +66704,7 @@ function registerEmulatorTools(server, context) {
       }).strict(),
       annotations: replaceSession
     },
-    async ({ romPath, debugMode, ...options }, extra) => safely(() => emulator.perform((signal) => emulator.run(romPath, options, debugMode, signal), extra.signal))
+    async ({ romPath, debugMode, ...options }, extra) => safely2(() => emulator.perform((signal) => emulator.run(romPath, options, debugMode, signal), extra.signal))
   );
   server.registerTool(
     "emulator_replay",
@@ -67148,7 +67021,7 @@ function registerEmulatorTools(server, context) {
       inputSchema: emulatorSchemas.emulatorInspect,
       annotations: readOnly
     },
-    async (input2) => safely(
+    async (input2) => safely2(
       () => emulator.perform(async () => {
         let inspection;
         switch (input2.view) {
@@ -67186,7 +67059,7 @@ function registerEmulatorTools(server, context) {
       inputSchema: emptyInput,
       annotations: readOnly
     },
-    async () => safely(() => emulator.perform(() => emulator.service.audio()))
+    async () => safely2(() => emulator.perform(() => emulator.service.audio()))
   );
   server.registerTool(
     "emulator_status",
@@ -67196,7 +67069,7 @@ function registerEmulatorTools(server, context) {
       inputSchema: emptyInput,
       annotations: readOnly
     },
-    async () => safely(async () => ({
+    async () => safely2(async () => ({
       ...await emulator.service.status(),
       debugMode: emulator.debugMode
     }))
@@ -67209,7 +67082,7 @@ function registerEmulatorTools(server, context) {
       inputSchema: emptyInput,
       annotations: closeSession
     },
-    async () => safely(async () => {
+    async () => safely2(async () => {
       await emulator.close();
       return { closed: true };
     })
@@ -67239,7 +67112,7 @@ function registerEmulatorSmokeTools(server, context) {
 
 // src/tool-domains/playtest.js
 import { createHash as createHash34 } from "node:crypto";
-import { constants as constants10 } from "node:fs";
+import { constants as constants11 } from "node:fs";
 import { lstat as lstat33, open as open22, realpath as realpath35 } from "node:fs/promises";
 var recordingPrefixPinSchema = external_exports.object({
   eventCount: external_exports.number().int().min(1).max(MAX_EMULATOR_RECORDING_EVENTS),
@@ -67302,7 +67175,7 @@ async function reviewedImage(frame3, authorizedRoot) {
   if (!isPathWithinRoot(root, path98) || entry.isSymbolicLink() || !entry.isFile() || entry.size > 1024 * 1024) {
     throw new Error("Review images must be bounded regular files inside the authorized workspace.");
   }
-  const file3 = await open22(path98, constants10.O_RDONLY | (constants10.O_NOFOLLOW ?? 0) | (constants10.O_NONBLOCK ?? 0));
+  const file3 = await open22(path98, constants11.O_RDONLY | (constants11.O_NOFOLLOW ?? 0) | (constants11.O_NONBLOCK ?? 0));
   try {
     const before = await file3.stat();
     if (!before.isFile() || before.size > 1024 * 1024)
@@ -67340,7 +67213,7 @@ var sourceDebugQuerySchema = external_exports.object({
   )
 }).strict();
 function registerPlaytestTools(server, context) {
-  const { emulator: emulatorSession, safely } = context;
+  const { emulator: emulatorSession, safely: safely2 } = context;
   server.registerTool(
     "emulator_review",
     {
@@ -67422,7 +67295,7 @@ function registerPlaytestTools(server, context) {
       }).strict(),
       annotations: changeSession
     },
-    async (input2) => safely(
+    async (input2) => safely2(
       () => emulatorSession.performAuthorized(async () => {
         if (input2.action === "save") {
           if (input2.checkpointId !== void 0 || input2.recordingPath !== void 0)
@@ -67460,7 +67333,7 @@ function registerPlaytestTools(server, context) {
       }).strict(),
       annotations: changeSession
     },
-    async (input2) => safely(() => {
+    async (input2) => safely2(() => {
       if (input2.action === "access_diagnostic") {
         if (Object.keys(input2).some((key) => key !== "action"))
           throw new Error("Access diagnosis accepts only action; no recording is opened.");
@@ -67533,7 +67406,7 @@ function registerPlaytestTools(server, context) {
       }).strict(),
       annotations: changeSession
     },
-    async (input2) => safely(() => emulatorSession.performAuthorized(() => emulatorSession.service.clip(input2)))
+    async (input2) => safely2(() => emulatorSession.performAuthorized(() => emulatorSession.service.clip(input2)))
   );
   server.registerTool(
     "emulator_debug",
@@ -67543,7 +67416,7 @@ function registerPlaytestTools(server, context) {
       inputSchema: sourceDebugQuerySchema,
       annotations: readOnly
     },
-    async (input2) => safely(() => emulatorSession.performAuthorized(() => emulatorSession.inspectSource(input2)))
+    async (input2) => safely2(() => emulatorSession.performAuthorized(() => emulatorSession.inspectSource(input2)))
   );
 }
 
@@ -67557,12 +67430,12 @@ import { isDeepStrictEqual as isDeepStrictEqual2 } from "node:util";
 function primitiveMeaning(primitive) {
   return Object.fromEntries(Object.entries(primitive).filter(([key]) => key !== "name"));
 }
-async function compileRoom(projectPath, input2, operations, access4) {
+async function compileRoom(projectPath, input2, operations, access5) {
   const { value, ...transaction } = await applyPreparedProjectTransaction(
     projectPath,
     input2,
     async (snapshot) => {
-      const bound = await loadBoundRoom(snapshot, input2.recipePath, access4);
+      const bound = await loadBoundRoom(snapshot, input2.recipePath, access5);
       const policy = palettePolicy(snapshot, bound.scene);
       let pixels = bound.pixels;
       let room2;
@@ -67668,15 +67541,15 @@ async function compileRoom(projectPath, input2, operations, access4) {
         }
       };
     },
-    access4
+    access5
   );
   return { ...value, ...transaction };
 }
-async function compileTilemapIndexed(projectPath, rawInput, access4) {
+async function compileTilemapIndexed(projectPath, rawInput, access5) {
   const input2 = parse4(tilemapSchemas.compile, rawInput);
-  return compileRoom(projectPath, input2, [], access4);
+  return compileRoom(projectPath, input2, [], access5);
 }
-async function loadBoundRoom(snapshot, recipePath, access4, adoption) {
+async function loadBoundRoom(snapshot, recipePath, access5, adoption) {
   await ownedPath(snapshot.projectRoot, recipePath, "recipe");
   const recipeBytes = await readBytes(snapshot.projectRoot, recipePath, MAX_TILEMAP_JSON_BYTES);
   const rawRoom = parseJson(recipeBytes);
@@ -67711,12 +67584,12 @@ async function loadBoundRoom(snapshot, recipePath, access4, adoption) {
       "TILEMAP_SHARED_BACKGROUND",
       "This background is now shared; create an additive room version instead of repainting other scenes."
     );
-  if (!access4.coverage.complete)
+  if (!access5.coverage.complete)
     tilemapError(
       "TILEMAP_DEPENDENCY_UNCERTAIN",
       "The selected project's dependency coverage is incomplete; no native tilemap output was changed. Use world_dependencies and its coverageCursor for the actual reasons, including unresolved native references or an unsupported custom-event source, authored contract, or invocation. Successful compilation, retrying or adopt_binding cannot establish an unsupported custom-event contract. Atlas-only inspection remains available."
     );
-  const references = access4.structuralReferences({
+  const references = access5.structuralReferences({
     type: "asset",
     id: room2.backgroundId,
     resourcePath: background.asset.metadataPath
@@ -67757,7 +67630,7 @@ async function loadBoundRoom(snapshot, recipePath, access4, adoption) {
 }
 
 // src/tilemaps/tilemaps.js
-async function createTilemapAtlasIndexed(projectPath, rawInput, access4) {
+async function createTilemapAtlasIndexed(projectPath, rawInput, access5) {
   const input2 = parse4(tilemapSchemas.atlasCreate, rawInput);
   const { value, ...transaction } = await applyPreparedProjectTransaction(
     projectPath,
@@ -67794,11 +67667,11 @@ async function createTilemapAtlasIndexed(projectPath, rawInput, access4) {
         }
       };
     },
-    access4
+    access5
   );
   return { ...value, ...transaction };
 }
-async function createTilemapIndexed(projectPath, rawInput, access4) {
+async function createTilemapIndexed(projectPath, rawInput, access5) {
   const input2 = parse4(tilemapSchemas.create, rawInput);
   const { value, ...transaction } = await applyPreparedProjectTransaction(
     projectPath,
@@ -67934,16 +67807,16 @@ async function createTilemapIndexed(projectPath, rawInput, access4) {
         }
       };
     },
-    access4
+    access5
   );
   return { ...value, ...transaction };
 }
-async function adoptTilemapBinding(projectPath, input2, operation, access4) {
+async function adoptTilemapBinding(projectPath, input2, operation, access5) {
   const { value, ...transaction } = await applyPreparedProjectTransaction(
     projectPath,
     input2,
     async (snapshot) => {
-      const bound = await loadBoundRoom(snapshot, input2.recipePath, access4, operation);
+      const bound = await loadBoundRoom(snapshot, input2.recipePath, access5, operation);
       const sceneBytes = await readBytes(snapshot.projectRoot, bound.scene.resourcePath, MAX_TILEMAP_JSON_BYTES);
       const preimages = {
         recipeSha256: sha256Hex(bound.recipeBytes),
@@ -68004,11 +67877,11 @@ async function adoptTilemapBinding(projectPath, input2, operation, access4) {
         }
       };
     },
-    access4
+    access5
   );
   return { ...value, ...transaction };
 }
-async function editTilemapIndexed(projectPath, rawInput, access4) {
+async function editTilemapIndexed(projectPath, rawInput, access5) {
   const input2 = parse4(tilemapSchemas.edit, rawInput);
   if (input2.operations.some((operation) => operation.type === "adopt_binding")) {
     const operation = input2.operations[0];
@@ -68017,21 +67890,21 @@ async function editTilemapIndexed(projectPath, rawInput, access4) {
         "INVALID_TILEMAP_OPERATION",
         "Binding adoption must be the sole operation in its revision-bound batch."
       );
-    return adoptTilemapBinding(projectPath, input2, operation, access4);
+    return adoptTilemapBinding(projectPath, input2, operation, access5);
   }
-  return compileRoom(projectPath, input2, input2.operations, access4);
+  return compileRoom(projectPath, input2, input2.operations, access5);
 }
-async function inspectTilemapIndexed(projectPath, rawInput, access4) {
+async function inspectTilemapIndexed(projectPath, rawInput, access5) {
   const input2 = parse4(tilemapSchemas.inspect, rawInput);
   if (!input2.recipePath && !input2.atlasPath)
     tilemapError(
       "INVALID_TILEMAP_INPUT",
       "Inspect a recipePath or atlasPath; use both only for that recipe's bound atlas."
     );
-  await access4.strongRefresh();
-  const snapshot = await access4.snapshot();
+  await access5.strongRefresh();
+  const snapshot = await access5.snapshot();
   if (input2.atlasPath) {
-    const bound = input2.recipePath ? await loadBoundRoom(snapshot, input2.recipePath, access4) : void 0;
+    const bound = input2.recipePath ? await loadBoundRoom(snapshot, input2.recipePath, access5) : void 0;
     if (bound && bound.room.atlasPath !== input2.atlasPath)
       tilemapError("STALE_TILEMAP_ATLAS", "Requested atlas is not the selected recipe's bound atlas.");
     const { atlas, bytes: bytes2, pixels: pixels2 } = bound ? { atlas: bound.atlas, bytes: bound.atlasBytes, pixels: bound.pixels } : await readAtlas(snapshot.projectRoot, input2.atlasPath);
@@ -68057,7 +67930,7 @@ async function inspectTilemapIndexed(projectPath, rawInput, access4) {
       truncated: Math.max(atlas.tiles.length, atlas.primitives.length) > offset + limit
     };
   }
-  const { room: room2, pixels, recipeBytes } = await loadBoundRoom(snapshot, input2.recipePath, access4);
+  const { room: room2, pixels, recipeBytes } = await loadBoundRoom(snapshot, input2.recipePath, access5);
   const x = input2.x ?? 0, y = input2.y ?? 0, width = input2.width ?? Math.min(room2.width - x, 20), height = input2.height ?? Math.min(room2.height - y, 18);
   if (width < 1 || height < 1 || x + width > room2.width || y + height > room2.height || width * height > 1024)
     tilemapError("TILEMAP_INSPECTION_LIMIT", "Inspect a valid region of at most 1,024 room cells.");
@@ -68075,12 +67948,12 @@ async function inspectTilemapIndexed(projectPath, rawInput, access4) {
     nativeState: "verified-authored-source"
   };
 }
-async function withTilemapIndex(projectPath, access4, action) {
-  if (access4) {
+async function withTilemapIndex(projectPath, access5, action) {
+  if (access5) {
     const requested = path80.resolve(projectPath);
-    if (requested !== access4.projectPath && requested !== access4.projectRoot)
+    if (requested !== access5.projectPath && requested !== access5.projectRoot)
       tilemapError("STALE_PROJECT", "Indexed access belongs to another project.");
-    return action(access4);
+    return action(access5);
   }
   const index = new ProjectWorldIndex(projectPath);
   try {
@@ -68090,20 +67963,20 @@ async function withTilemapIndex(projectPath, access4, action) {
     index.dispose();
   }
 }
-async function createTilemapAtlas(projectPath, input2, access4) {
-  return withTilemapIndex(projectPath, access4, (index) => createTilemapAtlasIndexed(projectPath, input2, index));
+async function createTilemapAtlas(projectPath, input2, access5) {
+  return withTilemapIndex(projectPath, access5, (index) => createTilemapAtlasIndexed(projectPath, input2, index));
 }
-async function createTilemap(projectPath, input2, access4) {
-  return withTilemapIndex(projectPath, access4, (index) => createTilemapIndexed(projectPath, input2, index));
+async function createTilemap(projectPath, input2, access5) {
+  return withTilemapIndex(projectPath, access5, (index) => createTilemapIndexed(projectPath, input2, index));
 }
-async function editTilemap(projectPath, input2, access4) {
-  return withTilemapIndex(projectPath, access4, (index) => editTilemapIndexed(projectPath, input2, index));
+async function editTilemap(projectPath, input2, access5) {
+  return withTilemapIndex(projectPath, access5, (index) => editTilemapIndexed(projectPath, input2, index));
 }
-async function compileTilemap(projectPath, input2, access4) {
-  return withTilemapIndex(projectPath, access4, (index) => compileTilemapIndexed(projectPath, input2, index));
+async function compileTilemap(projectPath, input2, access5) {
+  return withTilemapIndex(projectPath, access5, (index) => compileTilemapIndexed(projectPath, input2, index));
 }
-async function inspectTilemap(projectPath, input2, access4) {
-  return withTilemapIndex(projectPath, access4, (index) => inspectTilemapIndexed(projectPath, input2, index));
+async function inspectTilemap(projectPath, input2, access5) {
+  return withTilemapIndex(projectPath, access5, (index) => inspectTilemapIndexed(projectPath, input2, index));
 }
 
 // src/tool-domains/tilemap.js
@@ -68117,7 +67990,7 @@ function registerTilemapTools(server, context) {
       annotations: createOnly
     },
     (input2) => context.safely(
-      () => context.runTransaction((project, access4) => createTilemapAtlas(project.projectPath, input2, access4))
+      () => context.runTransaction((project, access5) => createTilemapAtlas(project.projectPath, input2, access5))
     )
   );
   server.registerTool(
@@ -68129,7 +68002,7 @@ function registerTilemapTools(server, context) {
       annotations: updateExisting
     },
     (input2) => context.safely(
-      () => context.runTransaction((project, access4) => createTilemap(project.projectPath, input2, access4))
+      () => context.runTransaction((project, access5) => createTilemap(project.projectPath, input2, access5))
     )
   );
   server.registerTool(
@@ -68140,7 +68013,7 @@ function registerTilemapTools(server, context) {
       inputSchema: tilemapSchemas.inspect,
       annotations: readOnly
     },
-    (input2) => context.safely(() => context.runRead((project, access4) => inspectTilemap(project.projectPath, input2, access4)))
+    (input2) => context.safely(() => context.runRead((project, access5) => inspectTilemap(project.projectPath, input2, access5)))
   );
   server.registerTool(
     "tilemap_edit",
@@ -68151,7 +68024,7 @@ function registerTilemapTools(server, context) {
       annotations: updateExisting
     },
     (input2) => context.safely(
-      () => context.runTransaction((project, access4) => editTilemap(project.projectPath, input2, access4))
+      () => context.runTransaction((project, access5) => editTilemap(project.projectPath, input2, access5))
     )
   );
   server.registerTool(
@@ -68163,7 +68036,7 @@ function registerTilemapTools(server, context) {
       annotations: updateExisting
     },
     (input2) => context.safely(
-      () => context.runTransaction((project, access4) => compileTilemap(project.projectPath, input2, access4))
+      () => context.runTransaction((project, access5) => compileTilemap(project.projectPath, input2, access5))
     )
   );
 }
@@ -68172,8 +68045,8 @@ function registerTilemapTools(server, context) {
 import { randomUUID as randomUUID9 } from "node:crypto";
 
 // src/preview/web-preview-recording-journal.js
-import { constants as constants11 } from "node:fs";
-import { lstat as lstat34, mkdir as mkdir22, open as open23, opendir as opendir3, realpath as realpath36, rename as rename10, unlink as unlink7, link as link4 } from "node:fs/promises";
+import { constants as constants12 } from "node:fs";
+import { lstat as lstat34, mkdir as mkdir23, open as open23, opendir as opendir3, realpath as realpath36, rename as rename10, unlink as unlink7, link as link4 } from "node:fs/promises";
 import path81 from "node:path";
 import { randomUUID as randomUUID8 } from "node:crypto";
 
@@ -68414,7 +68287,7 @@ var RecordingJournal = class {
     if (await realpath36(root) !== root) throw new Error("Recording project must be a canonical directory.");
     for (const dir of [root, path81.dirname(this.directory), this.directory]) {
       if (create && dir !== root)
-        await mkdir22(dir, { mode: 448 }).catch((error62) => {
+        await mkdir23(dir, { mode: 448 }).catch((error62) => {
           if (error62.code !== "EEXIST") throw error62;
         });
       const s = await lstat34(dir);
@@ -68432,7 +68305,7 @@ var RecordingJournal = class {
     const before = await lstat34(file3);
     if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size > LIMIT || typeof process.getuid === "function" && before.uid !== process.getuid())
       throw new Error("Unsafe recording journal entry.");
-    const handle = await open23(file3, constants11.O_RDONLY | constants11.O_NOFOLLOW);
+    const handle = await open23(file3, constants12.O_RDONLY | constants12.O_NOFOLLOW);
     try {
       const actual = await handle.stat();
       if (actual.ino !== before.ino || actual.dev !== before.dev) throw new Error("Recording journal changed.");
@@ -68489,7 +68362,7 @@ var RecordingJournal = class {
     await this.directorySafe(true);
     const lock = await open23(
       path81.join(this.directory, "active.json"),
-      constants11.O_CREAT | constants11.O_EXCL | constants11.O_WRONLY | constants11.O_NOFOLLOW,
+      constants12.O_CREAT | constants12.O_EXCL | constants12.O_WRONLY | constants12.O_NOFOLLOW,
       384
     );
     try {
@@ -68514,7 +68387,7 @@ var RecordingJournal = class {
       const temporary = path81.join(this.directory, `${id3}.${randomUUID8()}.tmp`);
       const handle = await open23(
         temporary,
-        constants11.O_WRONLY | constants11.O_CREAT | constants11.O_EXCL | constants11.O_NOFOLLOW,
+        constants12.O_WRONLY | constants12.O_CREAT | constants12.O_EXCL | constants12.O_NOFOLLOW,
         384
       );
       try {
@@ -68536,10 +68409,10 @@ var RecordingJournal = class {
   }
   async syncDirectory() {
     if (process.platform === "win32") return;
-    const handle = await open23(this.directory, constants11.O_RDONLY | constants11.O_DIRECTORY | constants11.O_NOFOLLOW);
+    const handle = await open23(this.directory, constants12.O_RDONLY | constants12.O_DIRECTORY | constants12.O_NOFOLLOW);
     try {
-      const stat10 = await handle.stat();
-      if (stat10.ino !== this.pin?.ino || stat10.dev !== this.pin.dev)
+      const stat11 = await handle.stat();
+      if (stat11.ino !== this.pin?.ino || stat11.dev !== this.pin.dev)
         throw new Error("Recording journal directory changed.");
       await handle.sync();
     } finally {
@@ -69017,15 +68890,15 @@ var PreviewRecordingBroker = class {
 };
 
 // src/preview/web-preview.js
-import { randomBytes as randomBytes3 } from "node:crypto";
+import { randomBytes as randomBytes4 } from "node:crypto";
 import { lstat as lstat40, realpath as realpath42 } from "node:fs/promises";
 import { createServer } from "node:http";
 import path87 from "node:path";
 
 // src/preview/web-preview-captures.js
 import { createHash as createHash35, randomUUID as randomUUID10 } from "node:crypto";
-import { constants as constants12, openAsBlob } from "node:fs";
-import { link as link5, lstat as lstat35, mkdir as mkdir23, open as open24, realpath as realpath37, unlink as unlink8 } from "node:fs/promises";
+import { constants as constants13, openAsBlob } from "node:fs";
+import { link as link5, lstat as lstat35, mkdir as mkdir24, open as open24, realpath as realpath37, unlink as unlink8 } from "node:fs/promises";
 
 // src/preview/web-preview-capture-checks.js
 var import_pngjs12 = __toESM(require_png(), 1);
@@ -69210,8 +69083,8 @@ function isError(error62, code) {
 function sameVersion(a, b) {
   return sameFile(a, b) && a.size === b.size && a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs;
 }
-function owned2(stat10) {
-  return !process.getuid || stat10.uid === process.getuid();
+function owned2(stat11) {
+  return !process.getuid || stat11.uid === process.getuid();
 }
 var PreviewCaptureStore = class {
   root;
@@ -69452,7 +69325,7 @@ var PreviewCaptureStore = class {
         for (const file3 of files) this.filePins.set(file3.final, await this.namedFile(file3.final, file3.stat));
         await this.checkDirectories(directories);
         if (this.platform !== "win32") {
-          const parent = await open24(this.directory, constants12.O_RDONLY | constants12.O_DIRECTORY | constants12.O_NOFOLLOW);
+          const parent = await open24(this.directory, constants13.O_RDONLY | constants13.O_DIRECTORY | constants13.O_NOFOLLOW);
           try {
             if (!sameFile(await parent.stat(), directories.at(-1).stat)) unsafe();
             await parent.sync();
@@ -69607,21 +69480,21 @@ var PreviewCaptureStore = class {
       if (!isPathWithinRoot(this.root, filename2, this.platform)) unsafe();
       await this.checkDirectories(directories);
       const expected = this.directoryPins.get(filename2);
-      let stat10;
+      let stat11;
       try {
-        stat10 = await this.directoryStat(filename2, expected);
+        stat11 = await this.directoryStat(filename2, expected);
       } catch (error62) {
         if (!isError(error62, "ENOENT")) throw error62;
         if (expected) unsafe();
         if (filename2 === this.root) unsafe();
         if (!create) return null;
-        await mkdir23(filename2, { mode: 448 }).catch((error63) => {
+        await mkdir24(filename2, { mode: 448 }).catch((error63) => {
           if (!isError(error63, "EEXIST")) throw error63;
         });
-        stat10 = await this.directoryStat(filename2);
+        stat11 = await this.directoryStat(filename2);
       }
-      this.directoryPins.set(filename2, stat10);
-      directories.push({ path: filename2, stat: stat10 });
+      this.directoryPins.set(filename2, stat11);
+      directories.push({ path: filename2, stat: stat11 });
     }
     await this.checkDirectories(directories);
     return directories;
@@ -69638,7 +69511,7 @@ var PreviewCaptureStore = class {
     await this.checkDirectories(directories);
     file3.handle = await open24(
       file3.path,
-      constants12.O_WRONLY | constants12.O_CREAT | constants12.O_EXCL | (this.platform === "win32" ? 0 : constants12.O_NOFOLLOW),
+      constants13.O_WRONLY | constants13.O_CREAT | constants13.O_EXCL | (this.platform === "win32" ? 0 : constants13.O_NOFOLLOW),
       384
     );
     file3.stat = await file3.handle.stat();
@@ -69647,10 +69520,10 @@ var PreviewCaptureStore = class {
   }
   async finishTemporary(file3, size, directories) {
     await file3.handle.sync();
-    const stat10 = await file3.handle.stat();
+    const stat11 = await file3.handle.stat();
     const named = await this.namedFile(file3.path, file3.stat);
-    if (!sameVersion(stat10, named) || stat10.size !== size) unsafe();
-    file3.stat = stat10;
+    if (!sameVersion(stat11, named) || stat11.size !== size) unsafe();
+    file3.stat = stat11;
     await this.checkDirectories(directories);
   }
   async openVerified(filename2, limit, directories, retain) {
@@ -69660,7 +69533,7 @@ var PreviewCaptureStore = class {
     await this.checkDirectories(directories);
     const handle = await open24(
       filename2,
-      constants12.O_RDONLY | (this.platform === "win32" ? 0 : constants12.O_NOFOLLOW | constants12.O_NONBLOCK)
+      constants13.O_RDONLY | (this.platform === "win32" ? 0 : constants13.O_NOFOLLOW | constants13.O_NONBLOCK)
     );
     try {
       const before = await handle.stat();
@@ -70243,12 +70116,12 @@ function stateResponse(request, response, status, value) {
 
 // src/preview/web-preview-annotations.js
 import path84 from "node:path";
-import { createHash as createHash37, randomBytes as randomBytes2 } from "node:crypto";
+import { createHash as createHash37, randomBytes as randomBytes3 } from "node:crypto";
 
 // src/preview/web-preview-states.js
 import { randomUUID as randomUUID12 } from "node:crypto";
-import { constants as constants13 } from "node:fs";
-import { link as link6, lstat as lstat37, mkdir as mkdir24, open as open25, opendir as opendir4, realpath as realpath39, unlink as unlink9 } from "node:fs/promises";
+import { constants as constants14 } from "node:fs";
+import { link as link6, lstat as lstat37, mkdir as mkdir25, open as open25, opendir as opendir4, realpath as realpath39, unlink as unlink9 } from "node:fs/promises";
 
 // src/web-annotations/save-state.js
 var MAX_SAVE_STATE_BYTES = 1024 * 1024;
@@ -70527,18 +70400,18 @@ var PreviewStateStore = class {
     for (const filename2 of [this.paths.dirname(this.directory), this.directory]) {
       if (!isPathWithinRoot(this.root, filename2, this.platform)) unsafe2();
       await this.checkDirectories(result);
-      let stat10;
+      let stat11;
       try {
-        stat10 = await this.directoryStat(filename2);
+        stat11 = await this.directoryStat(filename2);
       } catch (error62) {
         if (!isError2(error62, "ENOENT")) throw error62;
         if (!create) return null;
-        await mkdir24(filename2, { mode: 448 }).catch((error63) => {
+        await mkdir25(filename2, { mode: 448 }).catch((error63) => {
           if (!isError2(error63, "EEXIST")) throw error63;
         });
-        stat10 = await this.directoryStat(filename2);
+        stat11 = await this.directoryStat(filename2);
       }
-      result.push({ path: filename2, stat: stat10 });
+      result.push({ path: filename2, stat: stat11 });
     }
     await this.checkDirectories(result);
     return result;
@@ -70592,10 +70465,10 @@ var PreviewStateStore = class {
     }
   }
   async namedFile(filename2, expected) {
-    const stat10 = await lstat37(filename2);
-    if (stat10.isSymbolicLink() || !stat10.isFile() || expected && !sameFile(stat10, expected) || !this.matches(await realpath39(filename2), filename2) || !isPathWithinRoot(this.directory, filename2, this.platform))
+    const stat11 = await lstat37(filename2);
+    if (stat11.isSymbolicLink() || !stat11.isFile() || expected && !sameFile(stat11, expected) || !this.matches(await realpath39(filename2), filename2) || !isPathWithinRoot(this.directory, filename2, this.platform))
       unsafe2();
-    return stat10;
+    return stat11;
   }
   async readState(id3, directories) {
     try {
@@ -70612,7 +70485,7 @@ var PreviewStateStore = class {
     await this.checkDirectories(directories);
     const handle = await open25(
       filename2,
-      constants13.O_RDONLY | (this.platform === "win32" ? 0 : constants13.O_NOFOLLOW | constants13.O_NONBLOCK)
+      constants14.O_RDONLY | (this.platform === "win32" ? 0 : constants14.O_NOFOLLOW | constants14.O_NONBLOCK)
     );
     let text;
     try {
@@ -70653,7 +70526,7 @@ var PreviewStateStore = class {
     await this.checkDirectories(directories);
     const handle = await open25(
       temporary,
-      constants13.O_WRONLY | constants13.O_CREAT | constants13.O_EXCL | (this.platform === "win32" ? 0 : constants13.O_NOFOLLOW),
+      constants14.O_WRONLY | constants14.O_CREAT | constants14.O_EXCL | (this.platform === "win32" ? 0 : constants14.O_NOFOLLOW),
       384
     );
     let owned5;
@@ -70682,7 +70555,7 @@ var PreviewStateStore = class {
       }
     }
     if (this.platform !== "win32") {
-      const parent = await open25(this.directory, constants13.O_RDONLY | constants13.O_DIRECTORY | constants13.O_NOFOLLOW);
+      const parent = await open25(this.directory, constants14.O_RDONLY | constants14.O_DIRECTORY | constants14.O_NOFOLLOW);
       try {
         if (!sameFile(await parent.stat(), directories.at(-1).stat)) unsafe2();
         await parent.sync();
@@ -71234,7 +71107,7 @@ var PreviewPlayerControl = class {
 
 // src/preview/browser-files.js
 import { open as open26, realpath as realpath40, lstat as lstat38 } from "node:fs/promises";
-import { constants as constants14 } from "node:fs";
+import { constants as constants15 } from "node:fs";
 import path83 from "node:path";
 var MAX_ANNOTATION_FILE_BYTES = 1024 * 1024;
 function readBrowserFiles(root, names, platform) {
@@ -71259,7 +71132,7 @@ async function readAnnotationFile(root, relative6, platform, maximum = MAX_ANNOT
   if (filename2 === null) throw new Error(`Annotation input must be a canonical regular file: ${relative6}`);
   const handle = await open26(
     filename2,
-    constants14.O_RDONLY | (platform === "win32" ? 0 : constants14.O_NOFOLLOW | constants14.O_NONBLOCK)
+    constants15.O_RDONLY | (platform === "win32" ? 0 : constants15.O_NOFOLLOW | constants15.O_NONBLOCK)
   );
   try {
     const before = await handle.stat();
@@ -71410,7 +71283,7 @@ async function prepareAnnotations(outputRoot, options, scripts, platform, flashE
     if (flashEnabled) {
       if (options.romSizeBytes !== rom.length)
         throw new Error("Device flashing requires the exact verified export size.");
-      context.flash = { generation: randomBytes2(16).toString("hex") };
+      context.flash = { generation: randomBytes3(16).toString("hex") };
       flash = {
         generation: context.flash.generation,
         projectRoot: path84.resolve(options.projectRoot),
@@ -71439,7 +71312,7 @@ async function prepareAnnotations(outputRoot, options, scripts, platform, flashE
       }
     });
     captureCartridgeType = rom[327];
-    context.captures = { generation: randomBytes2(16).toString("hex") };
+    context.captures = { generation: randomBytes3(16).toString("hex") };
     captures = {
       generation: context.captures.generation,
       store: new PreviewCaptureStore({
@@ -71909,7 +71782,7 @@ async function serveCaptures(request, response, active, relative6) {
 }
 
 // src/preview/web-preview-router.js
-import { constants as constants15 } from "node:fs";
+import { constants as constants16 } from "node:fs";
 import { open as open27, realpath as realpath41, lstat as lstat39 } from "node:fs/promises";
 import { pipeline as pipeline2 } from "node:stream/promises";
 function matchesCapability(received, expected) {
@@ -72049,8 +71922,8 @@ async function serveAsset(request, response, active) {
   }
   let handle;
   try {
-    const noFollow = active.platform === "win32" ? 0 : constants15.O_NOFOLLOW;
-    handle = await open27(assetPath, constants15.O_RDONLY | noFollow);
+    const noFollow = active.platform === "win32" ? 0 : constants16.O_NOFOLLOW;
+    handle = await open27(assetPath, constants16.O_RDONLY | noFollow);
     const metadata2 = await handle.stat();
     const openedPath = await realpath41(assetPath);
     const pathMetadata = await lstat39(openedPath);
@@ -72330,7 +72203,7 @@ var WebPreviewService = class {
       }
       await this.#stopActive();
       this.#assertOpen();
-      const capability = randomBytes3(CAPABILITY_BYTES).toString("hex");
+      const capability = randomBytes4(CAPABILITY_BYTES).toString("hex");
       let active;
       const server = createServer((request, response) => {
         void serveAsset(request, response, active).catch(() => reject(response, 500, "Internal server error"));
@@ -72350,7 +72223,7 @@ var WebPreviewService = class {
         port: address.port,
         outputRoot: root,
         reused: false,
-        listenerId: randomBytes3(16).toString("hex"),
+        listenerId: randomBytes4(16).toString("hex"),
         startedAt: (/* @__PURE__ */ new Date()).toISOString(),
         kind: "in-process-http",
         listening: true,
@@ -72554,7 +72427,7 @@ var WebPreviewService = class {
 };
 
 // src/device/native-device-capture.js
-import { randomBytes as randomBytes4, randomUUID as randomUUID18 } from "node:crypto";
+import { randomBytes as randomBytes5, randomUUID as randomUUID18 } from "node:crypto";
 import { createServer as createServer2 } from "node:http";
 import path95 from "node:path";
 
@@ -72731,7 +72604,7 @@ main{min-height:100svh;display:flex;flex-direction:column;justify-content:safe c
 // src/device-capture/native-helper.js
 import { spawn as spawn2 } from "node:child_process";
 import { createHash as createHash38, randomUUID as randomUUID15 } from "node:crypto";
-import { constants as constants16 } from "node:fs";
+import { constants as constants17 } from "node:fs";
 import { lstat as lstat41, open as open28, realpath as realpath43 } from "node:fs/promises";
 import os4 from "node:os";
 import path88 from "node:path";
@@ -72753,7 +72626,7 @@ async function verifyExecutable(filename2, expectedSha256) {
   const named = await lstat41(filename2);
   if (!named.isFile() || named.nlink !== 1 || named.size < 1 || named.size > 16 * 1024 * 1024 || !(named.mode & 73) || named.mode & 18)
     throw new Error("Native capture helper has unsafe permissions or size.");
-  const handle = await open28(filename2, constants16.O_RDONLY | constants16.O_NOFOLLOW);
+  const handle = await open28(filename2, constants17.O_RDONLY | constants17.O_NOFOLLOW);
   try {
     const before = await handle.stat(), digest3 = createHash38("sha256"), buffer = Buffer.alloc(65536);
     let offset = 0;
@@ -73163,7 +73036,7 @@ var NativeHelperProcess = class _NativeHelperProcess {
 
 // src/device-capture/native-files.js
 import { createHash as createHash39 } from "node:crypto";
-import { constants as constants17 } from "node:fs";
+import { constants as constants18 } from "node:fs";
 import { lstat as lstat42, open as open29, realpath as realpath44 } from "node:fs/promises";
 import path89 from "node:path";
 import os5 from "node:os";
@@ -73322,8 +73195,8 @@ function validateNativeJpeg(bytes2, expected) {
 function same(a, b) {
   return a.dev === b.dev && a.ino === b.ino && a.uid === b.uid;
 }
-function owner2(stat10) {
-  return process.getuid === void 0 || stat10.uid === process.getuid();
+function owner2(stat11) {
+  return process.getuid === void 0 || stat11.uid === process.getuid();
 }
 var NativeCaptureFiles = class _NativeCaptureFiles {
   directory;
@@ -73338,14 +73211,14 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
     const temporaryRoot = await realpath44(os5.tmpdir());
     if (path89.dirname(directory) !== temporaryRoot || !/^chromatic-native-capture-[A-Za-z0-9-]+$/.test(path89.basename(directory)))
       throw new Error("Native capture directory must be a generated session under the local temporary directory.");
-    const stat10 = await lstat42(directory);
-    if (!stat10.isDirectory() || !owner2(stat10) || (stat10.mode & 511) !== 448)
+    const stat11 = await lstat42(directory);
+    if (!stat11.isDirectory() || !owner2(stat11) || (stat11.mode & 511) !== 448)
       throw new Error("Native capture directory must be private and owned by this user.");
-    return new _NativeCaptureFiles(directory, stat10);
+    return new _NativeCaptureFiles(directory, stat11);
   }
   async checkDirectory() {
-    const stat10 = await lstat42(this.directory);
-    if (!same(stat10, this.identity) || !stat10.isDirectory() || (stat10.mode & 511) !== 448 || await realpath44(this.directory) !== this.directory)
+    const stat11 = await lstat42(this.directory);
+    if (!same(stat11, this.identity) || !stat11.isDirectory() || (stat11.mode & 511) !== 448 || await realpath44(this.directory) !== this.directory)
       throw new Error("Native capture directory changed.");
   }
   async verifiedFile(artifact) {
@@ -73359,7 +73232,7 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
     const named = await lstat42(filename2);
     if (!named.isFile() || named.nlink !== 1 || !owner2(named) || (named.mode & 511) !== 384 || named.size !== artifact.bytes)
       throw new Error("Native artifact is not a private regular file of the expected size.");
-    const handle = await open29(filename2, constants17.O_RDONLY | constants17.O_NOFOLLOW);
+    const handle = await open29(filename2, constants18.O_RDONLY | constants18.O_NOFOLLOW);
     try {
       const before = await handle.stat();
       if (!same(before, named) || before.size !== artifact.bytes)
@@ -73405,7 +73278,7 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
 async function readBoundedCaptureAsset(filename2, maximum) {
   if (await realpath44(filename2) !== path89.resolve(filename2))
     throw new Error("Capture assets must not use symbolic links.");
-  const file3 = await open29(filename2, constants17.O_RDONLY | constants17.O_NOFOLLOW);
+  const file3 = await open29(filename2, constants18.O_RDONLY | constants18.O_NOFOLLOW);
   try {
     const before = await file3.stat();
     if (!before.isFile() || before.size < 1 || before.size > maximum)
@@ -74098,22 +73971,22 @@ import path93 from "node:path";
 
 // src/device-capture/linux-helper.js
 import { createHash as createHash43, randomUUID as randomUUID17 } from "node:crypto";
-import { constants as constants20 } from "node:fs";
-import { lstat as lstat44, mkdtemp as mkdtemp8, open as open32, realpath as realpath46, unlink as unlink10 } from "node:fs/promises";
+import { constants as constants21 } from "node:fs";
+import { lstat as lstat44, mkdtemp as mkdtemp7, open as open32, realpath as realpath46, unlink as unlink10 } from "node:fs/promises";
 import os6 from "node:os";
 import path92 from "node:path";
 
 // src/device-capture/linux-device.js
 import { createHash as createHash40 } from "node:crypto";
-import { constants as constants18 } from "node:fs";
+import { constants as constants19 } from "node:fs";
 import { lstat as lstat43, open as open30, readdir as readdir16, realpath as realpath45 } from "node:fs/promises";
 import path90 from "node:path";
 var SYSFS = "/sys/class/video4linux";
-function identity4(stat10) {
-  return [stat10.dev, stat10.ino, stat10.rdev, stat10.uid, stat10.gid, stat10.mode, stat10.ctimeNs].join(":");
+function identity4(stat11) {
+  return [stat11.dev, stat11.ino, stat11.rdev, stat11.uid, stat11.gid, stat11.mode, stat11.ctimeNs].join(":");
 }
 async function attribute(filename2) {
-  const file3 = await open30(filename2, constants18.O_RDONLY | constants18.O_NOFOLLOW);
+  const file3 = await open30(filename2, constants19.O_RDONLY | constants19.O_NOFOLLOW);
   try {
     const before = await file3.stat();
     if (!before.isFile()) throw new Error("Linux camera metadata is not a regular sysfs attribute.");
@@ -74164,10 +74037,10 @@ async function describe3(name3) {
   if (!device) throw new Error("Linux video node has an invalid device number.");
   const major = BigInt(device[1]), minor = BigInt(device[2]);
   const rdev = (major & 0xfffn) << 8n | (major & ~0xfffn) << 32n | minor & 0xffn | (minor & ~0xffn) << 12n;
-  const filename2 = path90.join("/dev", name3), stat10 = await lstat43(filename2, { bigint: true });
-  if (!stat10.isCharacterDevice() || stat10.rdev !== rdev)
+  const filename2 = path90.join("/dev", name3), stat11 = await lstat43(filename2, { bigint: true });
+  if (!stat11.isCharacterDevice() || stat11.rdev !== rdev)
     throw new Error("Linux video device does not match its sysfs identity.");
-  return { name: name3, label, player: player2, filename: filename2, sysfs, usb, usbInstance: `${bus}:${deviceNumber}`, identity: identity4(stat10) };
+  return { name: name3, label, player: player2, filename: filename2, sysfs, usb, usbInstance: `${bus}:${deviceNumber}`, identity: identity4(stat11) };
 }
 async function scanChromaticVideoNodes() {
   let names;
@@ -74193,10 +74066,10 @@ async function openBoundLinuxVideo(node2) {
   const current = await describe3(node2.name);
   if (!current || current.identity !== node2.identity || current.sysfs !== node2.sysfs || current.usb !== node2.usb || current.usbInstance !== node2.usbInstance || current.label !== node2.label)
     throw new Error("The selected Linux Chromatic changed. Refresh the device list before connecting.");
-  const file3 = await open30(node2.filename, constants18.O_RDONLY | constants18.O_NOFOLLOW | constants18.O_NONBLOCK);
+  const file3 = await open30(node2.filename, constants19.O_RDONLY | constants19.O_NOFOLLOW | constants19.O_NONBLOCK);
   try {
-    const stat10 = await file3.stat({ bigint: true });
-    if (!stat10.isCharacterDevice() || identity4(stat10) !== node2.identity)
+    const stat11 = await file3.stat({ bigint: true });
+    if (!stat11.isCharacterDevice() || identity4(stat11) !== node2.identity)
       throw new Error("The selected Linux Chromatic changed while opening.");
     return file3;
   } catch (error62) {
@@ -74527,7 +74400,7 @@ var SCREENSHOT_ARGS = [
 
 // src/device-capture/linux-recording.js
 import { createHash as createHash42 } from "node:crypto";
-import { constants as constants19 } from "node:fs";
+import { constants as constants20 } from "node:fs";
 import { open as open31 } from "node:fs/promises";
 import path91 from "node:path";
 
@@ -74595,7 +74468,7 @@ var DURATION_GRACE_MS = 15e3;
 async function openRecording(directory, { id: id3, duration: duration4, started, deadline, expires }) {
   const basename3 = `capture-${id3}.webm`, file3 = await open31(
     path91.join(directory, basename3),
-    constants19.O_WRONLY | constants19.O_CREAT | constants19.O_EXCL | constants19.O_NOFOLLOW,
+    constants20.O_WRONLY | constants20.O_CREAT | constants20.O_EXCL | constants20.O_NOFOLLOW,
     384
   );
   return {
@@ -74740,7 +74613,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
   static async launch(options) {
     if (process.platform !== "linux") throw new Error("The Linux capture backend requires a Linux host.");
     await verifyExecutable(options.executable, options.sha256);
-    const directory = await mkdtemp8(path92.join(await realpath46(os6.tmpdir()), "chromatic-native-capture-"));
+    const directory = await mkdtemp7(path92.join(await realpath46(os6.tmpdir()), "chromatic-native-capture-"));
     await NativeCaptureFiles.create(directory);
     return new _LinuxNativeHelper(options.executable, directory, options.onEvent);
   }
@@ -75046,18 +74919,18 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
     const basename3 = `${png ? "snapshot" : "preview"}-${randomUUID17()}.${png ? "png" : "jpeg"}`;
     const file3 = await open32(
       path92.join(this.ready.sessionDir, basename3),
-      constants20.O_WRONLY | constants20.O_CREAT | constants20.O_EXCL | constants20.O_NOFOLLOW,
+      constants21.O_WRONLY | constants21.O_CREAT | constants21.O_EXCL | constants21.O_NOFOLLOW,
       384
     );
-    let stat10;
+    let stat11;
     try {
       await file3.writeFile(bytes2);
-      stat10 = await file3.stat();
+      stat11 = await file3.stat();
     } finally {
       await file3.close();
     }
     if (!png) {
-      this.previewFiles.push({ name: basename3, stat: stat10 });
+      this.previewFiles.push({ name: basename3, stat: stat11 });
       while (this.previewFiles.length > 2) {
         const old = this.previewFiles.shift(), filename2 = path92.join(this.ready.sessionDir, old.name), current = await lstat44(filename2);
         if (current.ino !== old.stat.ino || current.dev !== old.stat.dev || !current.isFile() || current.nlink !== 1)
@@ -76106,7 +75979,7 @@ var NativeDeviceCaptureService = class {
       a = {
         server,
         port: address.port,
-        token: randomBytes4(32).toString("hex"),
+        token: randomBytes5(32).toString("hex"),
         sessionId,
         generation,
         projectRoot,
@@ -76517,7 +76390,7 @@ function fail5(code, message2) {
 }
 
 // src/debug/source-debug-artifacts.js
-import { constants as constants21 } from "node:fs";
+import { constants as constants22 } from "node:fs";
 import { lstat as lstat45, open as open33, realpath as realpath47 } from "node:fs/promises";
 var SHA2567 = /^[a-f0-9]{64}$/;
 function samePath3(left, right) {
@@ -76538,7 +76411,7 @@ async function authenticatedFile(root, filename2, expectedHash) {
     }
     handle = await open33(
       filename2,
-      constants21.O_RDONLY | (process.platform === "win32" ? 0 : constants21.O_NOFOLLOW ?? 0)
+      constants22.O_RDONLY | (process.platform === "win32" ? 0 : constants22.O_NOFOLLOW ?? 0)
     );
     const opened = await handle.stat({ bigint: true });
     if (opened.dev !== metadata2.dev || opened.ino !== metadata2.ino || opened.size !== metadata2.size || opened.mtimeNs !== metadata2.mtimeNs || opened.ctimeNs !== metadata2.ctimeNs) {
@@ -76710,14 +76583,14 @@ var SourceDebugContext = class _SourceDebugContext {
   #limitations;
   #access;
   #live;
-  constructor(receipt, snapshot, manifest, unavailable, limitations, access4, live) {
+  constructor(receipt, snapshot, manifest, unavailable, limitations, access5, live) {
     this.#receipt = receipt;
     this.#snapshot = snapshot;
     this.#manifest = manifest;
     this.#variables = new Map((manifest.variables ?? []).map((variable2) => [variable2.variableId, variable2]));
     this.#unavailable = unavailable;
     this.#limitations = limitations;
-    this.#access = access4;
+    this.#access = access5;
     this.#live = live;
     this.projectPath = receipt.source.projectPath;
     this.identity = Object.freeze({
@@ -77289,14 +77162,14 @@ import { extname as extname3 } from "node:path";
 import { createHash as createHash46, randomUUID as randomUUID19 } from "node:crypto";
 import {
   closeSync as closeSync5,
-  constants as constants25,
+  constants as constants26,
   fstatSync as fstatSync5,
   lstatSync as lstatSync7,
   mkdirSync as mkdirSync2,
   openSync as openSync5,
   readdirSync as readdirSync6,
   readSync as readSync5,
-  realpathSync as realpathSync8,
+  realpathSync as realpathSync7,
   renameSync as renameSync2,
   unlinkSync as unlinkSync2,
   writeFileSync as writeFileSync2
@@ -77305,7 +77178,7 @@ import { dirname as dirname2, join as join4, relative as relative4, resolve as r
 
 // src/recording/recording-location.js
 import { createHash as createHash44 } from "node:crypto";
-import { closeSync as closeSync2, constants as constants22, fstatSync as fstatSync2, lstatSync as lstatSync4, openSync as openSync2, readSync as readSync2, readdirSync as readdirSync4, realpathSync as realpathSync6 } from "node:fs";
+import { closeSync as closeSync2, constants as constants23, fstatSync as fstatSync2, lstatSync as lstatSync4, openSync as openSync2, readSync as readSync2, readdirSync as readdirSync4, realpathSync as realpathSync5 } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 var MAX_BYTES2 = 512 * 1024 * 1024;
 var MAX_ENTRIES = 2e4;
@@ -77322,7 +77195,7 @@ function bytes(path98, maximum) {
   const before = lstatSync4(path98);
   owned3(before);
   if (!before.isFile() || before.nlink !== 1 || before.size > maximum) throw new Error("Invalid archive metadata file");
-  const fd = openSync2(path98, constants22.O_RDONLY | (constants22.O_NOFOLLOW ?? 0) | (constants22.O_NONBLOCK ?? 0));
+  const fd = openSync2(path98, constants23.O_RDONLY | (constants23.O_NOFOLLOW ?? 0) | (constants23.O_NONBLOCK ?? 0));
   try {
     if (!unchanged2(before, fstatSync2(fd))) throw new Error("Archive metadata identity changed");
     const out = Buffer.alloc(before.size + 1);
@@ -77340,7 +77213,7 @@ function bytes(path98, maximum) {
   }
 }
 function recordingInventory(root, resolvePath) {
-  if (resolvePath(root, { existing: true }) !== root || realpathSync6(root) !== root)
+  if (resolvePath(root, { existing: true }) !== root || realpathSync5(root) !== root)
     throw new Error("Archive root is redirected");
   const rows = [];
   let total = 0;
@@ -77358,7 +77231,7 @@ function recordingInventory(root, resolvePath) {
       if (!before.isFile() || before.nlink !== 1) throw new Error("Recording contains a linked or non-regular member");
       total += before.size;
       if (total > MAX_BYTES2) throw new Error("Recording archive byte limit exceeded");
-      const fd = openSync2(path98, constants22.O_RDONLY | (constants22.O_NOFOLLOW ?? 0) | (constants22.O_NONBLOCK ?? 0));
+      const fd = openSync2(path98, constants23.O_RDONLY | (constants23.O_NOFOLLOW ?? 0) | (constants23.O_NONBLOCK ?? 0));
       try {
         if (!unchanged2(before, fstatSync2(fd))) throw new Error("Recording member identity changed");
         const hash3 = createHash44("sha256");
@@ -77392,14 +77265,14 @@ function recordingArchiveOrigin(root, resolvePath) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u.test(basename(container)))
     throw new Error("Invalid archive container identity");
   const mappingPath = join(container, "mapping.json");
-  if (resolvePath(mappingPath, { existing: true }) !== mappingPath || realpathSync6(mappingPath) !== mappingPath)
+  if (resolvePath(mappingPath, { existing: true }) !== mappingPath || realpathSync5(mappingPath) !== mappingPath)
     throw new Error("Archive mapping is redirected");
   const raw2 = bytes(mappingPath, 4096);
   const value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(raw2));
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).sort().join() !== "archivePath,inventory,manifestSha256,originalPath,schemaVersion,sessionId" || value.schemaVersion !== 1 || value.archivePath !== root || typeof value.originalPath !== "string" || !isAbsolute(value.originalPath) || !/^[0-9a-f]{32}$/u.test(value.sessionId) || !/^[0-9a-f]{64}$/u.test(value.manifestSha256))
     throw new Error("Invalid archive mapping");
   const original = value.originalPath;
-  if (inside(archiveRoot, original) || inside(original, archiveRoot) || resolvePath(original, { existing: true }) !== original || realpathSync6(original) !== original)
+  if (inside(archiveRoot, original) || inside(original, archiveRoot) || resolvePath(original, { existing: true }) !== original || realpathSync5(original) !== original)
     throw new Error("Invalid original recording reference");
   const before = lstatSync4(original);
   owned3(before);
@@ -77424,11 +77297,11 @@ function recordingArchiveOrigin(root, resolvePath) {
 
 // src/recording/recording-archive.js
 import { createHash as createHash45 } from "node:crypto";
-import { closeSync as closeSync4, constants as constants24, fstatSync as fstatSync4, lstatSync as lstatSync6, openSync as openSync4, readSync as readSync4, realpathSync as realpathSync7 } from "node:fs";
+import { closeSync as closeSync4, constants as constants25, fstatSync as fstatSync4, lstatSync as lstatSync6, openSync as openSync4, readSync as readSync4, realpathSync as realpathSync6 } from "node:fs";
 import { isAbsolute as isAbsolute3, join as join3, relative as relative3, resolve, sep as sep3 } from "node:path";
 
 // src/recording/recording-common.js
-import { closeSync as closeSync3, constants as constants23, fstatSync as fstatSync3, lstatSync as lstatSync5, openSync as openSync3, readSync as readSync3, readdirSync as readdirSync5 } from "node:fs";
+import { closeSync as closeSync3, constants as constants24, fstatSync as fstatSync3, lstatSync as lstatSync5, openSync as openSync3, readSync as readSync3, readdirSync as readdirSync5 } from "node:fs";
 import { isAbsolute as isAbsolute2, join as join2, relative as relative2, sep as sep2 } from "node:path";
 var MAX_FRAMES = 3600;
 var MAX_RECORDING_BYTES = 512 * 1024 * 1024;
@@ -77596,7 +77469,7 @@ function boundedReadFile(path98, maximum, label = "Recording metadata") {
   const before = lstatSync5(path98);
   if (!before.isFile() || before.isSymbolicLink()) throw new Error(`${label} must be a regular file`);
   if (before.size > maximum) throw new Error(`${label} exceeds its byte limit`);
-  const fd = openSync3(path98, constants23.O_RDONLY | (constants23.O_NOFOLLOW ?? 0) | (constants23.O_NONBLOCK ?? 0));
+  const fd = openSync3(path98, constants24.O_RDONLY | (constants24.O_NOFOLLOW ?? 0) | (constants24.O_NONBLOCK ?? 0));
   try {
     const opened = fstatSync3(fd);
     if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino)
@@ -77631,12 +77504,12 @@ function directoryBytes(root) {
       throw new Error("Recording files and directories must not be symbolic links");
     for (const name3 of readdirSync5(directory)) {
       const path98 = join2(directory, name3);
-      const stat10 = lstatSync5(path98);
+      const stat11 = lstatSync5(path98);
       count3 += 1;
       if (count3 > MAX_RECORDING_EVENTS) throw new RecordingLimitError("Recording storage exceeds the supported limit");
-      if (stat10.isSymbolicLink()) throw new Error("Recording files and directories must not be symbolic links");
-      if (stat10.isDirectory()) walk(path98);
-      else if (stat10.isFile()) total += stat10.size;
+      if (stat11.isSymbolicLink()) throw new Error("Recording files and directories must not be symbolic links");
+      if (stat11.isDirectory()) walk(path98);
+      else if (stat11.isFile()) total += stat11.size;
       else throw new Error("Recording artifacts must be regular files");
       if (total > MAX_RECORDING_BYTES) throw new RecordingLimitError("Recording storage exceeds the supported limit");
     }
@@ -77702,7 +77575,7 @@ function requireBranch(branches, branchId) {
 }
 function guardDirectory(root, identity6, canonical2) {
   const current = lstatSync6(root);
-  if (current.isSymbolicLink() || !current.isDirectory() || !sameFile(identity6, current) || realpathSync7(root) !== canonical2) {
+  if (current.isSymbolicLink() || !current.isDirectory() || !sameFile(identity6, current) || realpathSync6(root) !== canonical2) {
     throw new Error("The recording directory changed while it was being read");
   }
 }
@@ -77759,7 +77632,7 @@ function verifyReadPrefix(descriptor, byteLength, expected) {
 }
 function readRecording(root, resolvePath) {
   const rootIdentity = lstatSync6(root);
-  const canonicalRoot = realpathSync7(root);
+  const canonicalRoot = realpathSync6(root);
   if (rootIdentity.isSymbolicLink() || !rootIdentity.isDirectory()) {
     throw new Error("The recording directory has no valid recording.json");
   }
@@ -77805,7 +77678,7 @@ function readRecording(root, resolvePath) {
   let totalFrames = 0;
   const eventHasher = createHash45("sha256");
   let eventBytes = 0;
-  const flags = constants24.O_RDONLY | (process.platform === "win32" ? 0 : constants24.O_NOFOLLOW ?? 0) | (constants24.O_NONBLOCK ?? 0);
+  const flags = constants25.O_RDONLY | (process.platform === "win32" ? 0 : constants25.O_NOFOLLOW ?? 0) | (constants25.O_NONBLOCK ?? 0);
   const descriptor = openSync4(eventPath, flags);
   try {
     const opened = fstatSync4(descriptor);
@@ -78045,7 +77918,7 @@ function file2(path98, maximum, expected) {
   if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size > maximum) {
     throw new Error("Unsafe or oversized recording maintenance file");
   }
-  const fd = openSync5(path98, constants25.O_RDONLY | (constants25.O_NOFOLLOW ?? 0) | (constants25.O_NONBLOCK ?? 0));
+  const fd = openSync5(path98, constants26.O_RDONLY | (constants26.O_NOFOLLOW ?? 0) | (constants26.O_NONBLOCK ?? 0));
   try {
     if (!same2(before, fstatSync5(fd))) throw new Error("Recording file identity changed");
     const buffer = Buffer.alloc(before.size + 1);
@@ -78111,7 +77984,7 @@ var RecordingMaintenance = class {
   #lastAcquisitionFailure;
   #savedLease;
   constructor(project) {
-    this.project = realpathSync8(project);
+    this.project = realpathSync7(project);
   }
   /** Observe only the fixed access metadata. Never acquires access, starts a worker, or reads a recording. */
   accessDiagnostic() {
@@ -78137,7 +78010,7 @@ var RecordingMaintenance = class {
     let stage = "authorized-root";
     const verifyDirectories = () => {
       for (const dir of directories) {
-        if (!same2(dir.stat, lstatSync7(dir.path)) || realpathSync8(dir.path) !== dir.path)
+        if (!same2(dir.stat, lstatSync7(dir.path)) || realpathSync7(dir.path) !== dir.path)
           throw new AccessSnapshotError("changed");
       }
     };
@@ -78156,7 +78029,7 @@ var RecordingMaintenance = class {
           verifyDirectories();
           return { ...common, lease: { status: "absent-observed", missing: label } };
         }
-        if (!st2.isDirectory() || st2.isSymbolicLink() || realpathSync8(path99) !== path99 || st2.uid !== process.getuid() || (st2.mode & 3602) !== 0)
+        if (!st2.isDirectory() || st2.isSymbolicLink() || realpathSync7(path99) !== path99 || st2.uid !== process.getuid() || (st2.mode & 3602) !== 0)
           throw new AccessSnapshotError("unsafe-path");
         directories.push({ path: path99, stat: st2 });
       }
@@ -78170,7 +78043,7 @@ var RecordingMaintenance = class {
         verifyDirectories();
         return { ...common, lease: { status: "absent-observed", missing: "lease-file" } };
       }
-      if (!st.isFile() || st.isSymbolicLink() || st.nlink !== 1 || st.uid !== process.getuid() || (st.mode & 4095) !== 384 || st.size > 4096 || realpathSync8(path98) !== path98)
+      if (!st.isFile() || st.isSymbolicLink() || st.nlink !== 1 || st.uid !== process.getuid() || (st.mode & 4095) !== 384 || st.size > 4096 || realpathSync7(path98) !== path98)
         throw new AccessSnapshotError("unsafe-file");
       const raw2 = file2(path98, 4096, st);
       if (!same2(st, lstatSync7(path98))) throw new AccessSnapshotError("changed");
@@ -78226,7 +78099,7 @@ var RecordingMaintenance = class {
       }
       const st = lstatSync7(part);
       owned4(st);
-      if (st.isSymbolicLink() || realpathSync8(part) !== part) throw new Error("Recording path is redirected");
+      if (st.isSymbolicLink() || realpathSync7(part) !== part) throw new Error("Recording path is redirected");
     }
     return path98;
   };
@@ -78608,7 +78481,7 @@ var RECORDING_METHODS = Object.freeze([
 ]);
 
 // src/emulator/emulator-recording-access.js
-import { appendFileSync, existsSync, lstatSync as lstatSync8, realpathSync as realpathSync9, statSync as statSync4 } from "node:fs";
+import { appendFileSync, existsSync, lstatSync as lstatSync8, realpathSync as realpathSync8, statSync as statSync4 } from "node:fs";
 import { resolve as resolve3 } from "node:path";
 var RecordingAccess = class {
   maintenance;
@@ -78695,7 +78568,7 @@ var RecordingAccess = class {
 };
 function appendWorkerFailure(root, message2) {
   try {
-    if (!existsSync(root) || realpathSync9(root) !== root || !statSync4(root).isDirectory()) return;
+    if (!existsSync(root) || realpathSync8(root) !== root || !statSync4(root).isDirectory()) return;
     const path98 = resolve3(root, "worker-failures.jsonl");
     if (existsSync(path98) && (lstatSync8(path98).isSymbolicLink() || statSync4(path98).size > 8192)) return;
     appendFileSync(path98, `${JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), message: message2.slice(0, 2e3) })}
@@ -78708,7 +78581,7 @@ function appendWorkerFailure(root, message2) {
 
 // src/emulator/emulator-paths.js
 import { randomUUID as randomUUID20 } from "node:crypto";
-import { existsSync as existsSync2, lstatSync as lstatSync10, realpathSync as realpathSync10, statSync as statSync5 } from "node:fs";
+import { existsSync as existsSync2, lstatSync as lstatSync10, realpathSync as realpathSync9, statSync as statSync5 } from "node:fs";
 import { dirname as dirname4, extname, relative as relative5, resolve as resolve5 } from "node:path";
 
 // src/emulator/emulator-validation.js
@@ -79015,7 +78888,7 @@ var EmulatorPaths = class {
     let resolvedPath;
     try {
       if (options.existing) {
-        resolvedPath = realpathSync10(candidate);
+        resolvedPath = realpathSync9(candidate);
         if (!statSync5(resolvedPath).isFile()) {
           throw new Error("not a regular file");
         }
@@ -79028,7 +78901,7 @@ var EmulatorPaths = class {
           }
           ancestor = parent;
         }
-        const resolvedAncestor = realpathSync10(ancestor);
+        const resolvedAncestor = realpathSync9(ancestor);
         resolvedPath = resolve5(resolvedAncestor, relative5(ancestor, candidate));
       }
     } catch (error62) {
@@ -79133,13 +79006,13 @@ var EmulatorPaths = class {
 };
 
 // src/emulator/emulator-runtime.js
-import { accessSync, constants as constants26, existsSync as existsSync3, realpathSync as realpathSync11, statSync as statSync6 } from "node:fs";
+import { accessSync, constants as constants27, existsSync as existsSync3, realpathSync as realpathSync10, statSync as statSync6 } from "node:fs";
 import { basename as basename2, dirname as dirname5, extname as extname2, isAbsolute as isAbsolute4, resolve as resolve6 } from "node:path";
 function emulatorProjectRoot(options) {
   let projectRoot;
   const configuredRoot = options.projectRoot ?? process.env.GB_STUDIO_PROJECT_ROOT ?? process.cwd();
   try {
-    projectRoot = realpathSync11(resolve6(configuredRoot));
+    projectRoot = realpathSync10(resolve6(configuredRoot));
     if (!statSync6(projectRoot).isDirectory()) {
       throw new Error("not a directory");
     }
@@ -79158,13 +79031,13 @@ function emulatorProcess(options, platform) {
   let toolchainRoot = packageRoot;
   if (configuredToolchain) {
     try {
-      toolchainRoot = realpathSync11(resolve6(configuredToolchain));
+      toolchainRoot = realpathSync10(resolve6(configuredToolchain));
       if (!statSync6(toolchainRoot).isDirectory()) {
         throw new Error("not a directory");
       }
       const localDirectory = resolve6(toolchainRoot, ".local");
       if (existsSync3(localDirectory)) {
-        const canonicalLocal = realpathSync11(localDirectory);
+        const canonicalLocal = realpathSync10(localDirectory);
         if (canonicalLocal !== localDirectory) {
           if (basename2(canonicalLocal) !== ".local" || !statSync6(canonicalLocal).isDirectory()) {
             throw new Error("invalid linked .local directory");
@@ -79199,7 +79072,7 @@ function assertRuntimeAvailable(workerPath, pythonPath, platform) {
     throw new EmulatorError(`The bundled emulator worker is missing: ${workerPath}`);
   }
   try {
-    accessSync(pythonPath, constants26.X_OK);
+    accessSync(pythonPath, constants27.X_OK);
   } catch (error62) {
     const setup = platform === "win32" ? "From a trusted compiled package, run powershell -NoProfile -File scripts/setup.ps1 doctor, then plan --components emulator with a separate owned --root. Apply requires explicit setup consent; binding prepared dependencies is a separate action. " : 'Prepare it with toolchain_prepare {"components":["emulator"]}; with a toolchain bound by hand, follow docs/setup.md (setup.mjs plan --components emulator). ';
     throw new EmulatorError(
@@ -79212,7 +79085,7 @@ function assertRuntimeAvailable(workerPath, pythonPath, platform) {
 // src/emulator/emulator-answers.js
 import { createHash as createHash48 } from "node:crypto";
 var import_pngjs13 = __toESM(require_png(), 1);
-import { openSync as openSync6, constants as constants27, fstatSync as fstatSync6, readSync as readSync6, closeSync as closeSync6 } from "node:fs";
+import { openSync as openSync6, constants as constants28, fstatSync as fstatSync6, readSync as readSync6, closeSync as closeSync6 } from "node:fs";
 function validateReplay(result) {
   const replay = result?.replay;
   if (replay === null || typeof replay !== "object" || !["matched", "diverged"].includes(replay.status) || replay.status === "diverged" !== (replay.divergence !== void 0) || !Number.isSafeInteger(replay.comparedFrames) || !Number.isSafeInteger(replay.replayedActions) || replay.replayedActions > replay.toActionIndex || !["every-frame", "partial", "retained-frames"].includes(replay.coverage) || typeof replay.deterministic !== "boolean" || typeof replay.source?.recordingPath !== "string" || !Number.isSafeInteger(replay.source.actionCount) || replay.toActionIndex > replay.source.actionCount) {
@@ -79309,7 +79182,7 @@ function validateObservation(paths, result, step) {
       const filename2 = paths.resolve(sample.path, { existing: true });
       const descriptor = openSync6(
         filename2,
-        constants27.O_RDONLY | (constants27.O_NOFOLLOW ?? 0) | (constants27.O_NONBLOCK ?? 0)
+        constants28.O_RDONLY | (constants28.O_NOFOLLOW ?? 0) | (constants28.O_NONBLOCK ?? 0)
       );
       try {
         const before = fstatSync6(descriptor);
@@ -80018,10 +79891,10 @@ var EmulatorSession = class {
     this.#buildSymbols.clear();
     this.#activeSourceDebug = void 0;
   }
-  async rememberSourceBuild(result, projectPath, access4) {
+  async rememberSourceBuild(result, projectPath, access5) {
     if (!result.success || result.debugArtifacts === void 0) return result;
     try {
-      const context = await createSourceDebugContext({ build: result, projectPath, access: access4 });
+      const context = await createSourceDebugContext({ build: result, projectPath, access: access5 });
       this.#sourceBuilds.delete(context.identity.romSha256);
       this.#sourceBuilds.set(context.identity.romSha256, context);
       while (this.#sourceBuilds.size > 8) this.#sourceBuilds.delete(this.#sourceBuilds.keys().next().value);
@@ -80087,7 +79960,7 @@ var EmulatorSession = class {
   async #open(romPath, debugMode, signal, open34) {
     await this.#ready();
     this.authorizedRoot();
-    let chosen = { context: void 0 };
+    let chosen2 = { context: void 0 };
     const running = await runWithSourceDebugState(
       this.#activeSourceDebug,
       (source) => {
@@ -80095,12 +79968,12 @@ var EmulatorSession = class {
       },
       {
         resolve: async () => {
-          chosen = debugMode === "rom" ? { context: void 0 } : debugMode === "source" ? { context: await this.#sourceContextForRom(romPath) } : await this.#automaticSourceContext(romPath);
-          return chosen.context;
+          chosen2 = debugMode === "rom" ? { context: void 0 } : debugMode === "source" ? { context: await this.#sourceContextForRom(romPath) } : await this.#automaticSourceContext(romPath);
+          return chosen2.context;
         },
         ...debugMode === void 0 ? {
           mismatched: (error62) => {
-            chosen = sourceDebugUnavailable(error62);
+            chosen2 = sourceDebugUnavailable(error62);
           }
         } : {},
         run: async () => {
@@ -80115,10 +79988,10 @@ var EmulatorSession = class {
         status: () => this.#service.status()
       }
     );
-    const fallback = chosen.unavailable?.code === "SOURCE_DEBUG_UNAVAILABLE" ? void 0 : chosen.unavailable;
+    const fallback = chosen2.unavailable?.code === "SOURCE_DEBUG_UNAVAILABLE" ? void 0 : chosen2.unavailable;
     return {
       ...running,
-      debugMode: chosen.context === void 0 ? "rom" : "source",
+      debugMode: chosen2.context === void 0 ? "rom" : "source",
       ...fallback ? { sourceDebug: fallback } : {}
     };
   }
@@ -80280,18 +80153,14 @@ function formatErrorResult(error62) {
     isError: true
   };
 }
-function createToolResults(redactPaths) {
-  const toolResult = (value) => redactPaths(formatToolResult(value));
-  const errorResult = (error62) => redactPaths(formatErrorResult(error62));
-  async function safely(action) {
-    try {
-      return toolResult(await action());
-    } catch (error62) {
-      return errorResult(error62);
-    }
+async function safely(action) {
+  try {
+    return formatToolResult(await action());
+  } catch (error62) {
+    return formatErrorResult(error62);
   }
-  return { toolResult, errorResult, safely };
 }
+var toolResults = { toolResult: formatToolResult, errorResult: formatErrorResult, safely };
 
 // src/entry.js
 var SERVER_NAME = "hermretro-engine";
@@ -80319,17 +80188,7 @@ function createGbStudioServer(options = {}) {
     isProjectBusy: () => deviceCapture.busy
   });
   const emulatorOptions = configuredToolchain === void 0 ? {} : { toolchainRoot: configuredToolchain };
-  const redactPaths = createMcpPathPrivacy({
-    visibility: process.env.GB_STUDIO_MCP_PATH_VISIBILITY,
-    workspaceRoot: () => session.workspaceRoot,
-    workspaceAliases: [options.workspaceRoot, process.env.GB_STUDIO_WORKSPACE_ROOT],
-    runtimeRoot: session.runtimeRoot,
-    toolchainRoot: configuredToolchain,
-    pythonPath: process.env.GB_STUDIO_PYTHON,
-    home: os7.homedir() || process.env.USERPROFILE || process.env.HOME,
-    homeAliases: [process.env.HOME, process.env.USERPROFILE]
-  });
-  const { toolResult, errorResult, safely } = createToolResults(redactPaths);
+  const { toolResult, errorResult, safely: safely2 } = toolResults;
   const emulator = new EmulatorSession({
     projectRoot: session.workspaceRoot ?? session.runtimeRoot,
     serviceOptions: emulatorOptions,
@@ -80402,11 +80261,11 @@ function createGbStudioServer(options = {}) {
   }
   async function performQueuedProjectOperation(action, authoredWrite) {
     return runRead(
-      (project, access4) => withProjectMutation(
+      (project, access5) => withProjectMutation(
         project.projectRoot,
         async () => {
-          await access4.ensureFresh();
-          return action(project, access4);
+          await access5.ensureFresh();
+          return action(project, access5);
         },
         { authoredWrite }
       )
@@ -80453,7 +80312,7 @@ function createGbStudioServer(options = {}) {
     deviceAssetsRoot: DEVICE_ASSETS,
     toolResult,
     errorResult,
-    safely,
+    safely: safely2,
     ready,
     selectedProject,
     selectProject,

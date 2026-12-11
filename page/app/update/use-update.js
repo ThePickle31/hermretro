@@ -1,5 +1,6 @@
 import { useMaintenance } from './maintenance.js'
 import { host, useEffect, useQuery, useQueryClient, useRef, useState } from '#sdk'
+import { remember, stored } from '#shared/storage.js'
 import { LINKS } from '#shared/ui/links.js'
 import { callBackend } from '#app/backend.js'
 import { ID, PLUGINS_HREF, STUDIO_PROFILE } from '#app/ids.js'
@@ -20,14 +21,6 @@ const installingSentence = verb => `The game tools are being installed. You can 
 // Hermes's update target it was known by; the card does not come back for either.
 const SEEN = 'updateLater'
 
-function stored(ctx, key) {
-  try {
-    return ctx.storage.get(key, null)
-  } catch {
-    return null
-  }
-}
-
 function pendingUpdate(ctx) {
   const pending = stored(ctx, UPDATE_PENDING)
 
@@ -42,14 +35,6 @@ function takeMarker(ctx) {
   }
 
   return marker && Date.now() - Number(marker.at ?? 0) < MARKER_FRESH_MS ? marker : null
-}
-
-function remember(ctx, key, value) {
-  try {
-    ctx.storage.set(key, value)
-  } catch {
-    // for this visit only
-  }
 }
 
 function queuedSentence(chats, installing) {

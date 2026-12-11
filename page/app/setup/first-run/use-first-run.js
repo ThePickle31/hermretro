@@ -2,7 +2,7 @@ import { host, useCallback, useEffect, useRef, useState, useValue } from '#sdk'
 import { busyChats } from '#app/update/flow.js'
 import { activeVisit, routeRevisions } from '#app/routing.js'
 import { RPC_FIRST_RUN, RPC_INSTALL } from '#app/rpc.js'
-import { readFirstRun, requestAt } from './route.js'
+import { readFirstRun, requestAt, restartNeeded } from './route.js'
 
 const terminal = new Set(['failed', 'cancelled', 'interrupted'])
 const RESTART = 'Restart Hermes to finish.'
@@ -28,6 +28,10 @@ export function useFirstRun() {
       }
     }
     return requestAt(binding, RPC_FIRST_RUN, { session, operation, snapshot: identity, ...args, action }, timeout)
+  }, [owner])
+  const stale = useCallback(async () => {
+    if (live.current?.owner !== owner) throw new Error('Reconnect to the current studio.')
+    return restartNeeded(live.current)
   }, [owner])
   const visited = useRef(null)
   const repaired = useRef(null)
@@ -146,7 +150,7 @@ export function useFirstRun() {
   const reopened = !snapshot && confirmed?.owner === owner && confirmed.revision === revision
   const state = current ? snapshot : reopened ? { data: confirmed.data, state: 'ready' } : opening
   const reconciling = !current && snapshot?.state === 'ready'
-  return { ...state, reconciling, state: gateway === 'open' || state.state === 'ready' ? state.state : 'offline', request, reload,
+  return { ...state, reconciling, state: gateway === 'open' || state.state === 'ready' ? state.state : 'offline', request, reload, restartNeeded: stale,
     binding: current ? live.current : null,
     adopt: () => requestAt(state.shown, RPC_FIRST_RUN, {
       action: 'adopt', session: state.data.session, snapshot: state.data.snapshot, adoptable: state.data.adoptable

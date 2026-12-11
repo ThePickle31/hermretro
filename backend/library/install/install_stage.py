@@ -28,6 +28,7 @@ from . import install_check, install_git
 from .. import layout
 from .install_locks import SwapError, changes_open
 from .install_source import Source
+from ..descriptors import of_winning_kind, project_entries
 from ..project import GAME_FILES
 
 TTL = 10 * 60
@@ -512,11 +513,11 @@ def _paths(folder: Path, rom):
             yield path
     if rom in layout.GAME_ROMS and install_check._regular(folder / rom):
         yield folder / rom
-    projects, sources = install_check.source_names(os.listdir(folder))
+    named = of_winning_kind(project_entries(folder)[0])
     for path in folder.iterdir():
-        if path.name in projects:
+        if path.name in named:
             yield path
-        elif path.name in sources:
+        elif path.name in layout.SOURCE_FOLDERS:
             yield path
             if path.is_dir():
                 for directory, folders, names in os.walk(path):

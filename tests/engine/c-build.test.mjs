@@ -8,9 +8,11 @@ import { LCC_FOLDER_MAX_BYTES, buildCGame } from "../../engine/src/build/c-build
 import { discoverProject } from "../../engine/src/project/project.js";
 import {
   DESCRIPTOR,
+  abortWhenCompiling,
   assertNoStaging,
   builtFiles,
   cGame,
+  commandsTake,
   compiledAndLinked,
   replaceFsPromise,
   sha256,
@@ -229,13 +231,11 @@ test("a cancelled build stops the compiler, reports it and replaces nothing", as
   await writeFile(path.join(game.root, "src/main.c"), "SLEEP 30000\n");
   await writeFile(path.join(game.root, "src/second.c"), "int second;\n");
   await writeFile(path.join(game.toolchainRoot, "calls.jsonl"), "");
-  const controller = new AbortController();
-  setTimeout(() => controller.abort(), 300);
-  const started = performance.now();
-  const { result } = await game.build({ signal: controller.signal });
-  assert.ok(performance.now() - started < 10_000, "the compiler was stopped");
-  assert.deepEqual([result.success, result.cancelled], [false, true]);
+  const { result } = await game.build({ signal: abortWhenCompiling(t, game, "src/main.c") });
+  assert.deepEqual([result.success, result.cancelled, result.exitCode], [false, true, null]);
+  assert.match(result.stderr, /The compiler was terminated by SIG/, "the running compile was stopped");
   assert.equal(result.diagnostics[0].code, "BUILD_CANCELLED");
+  assert.match(await readFile(result.logPath, "utf8"), /^exit code: none\nstopped: The build was cancelled\.$/m);
   const { compiled, linked } = compiledAndLinked(await game.calls());
   assert.deepEqual([compiled.includes("src/second.c"), linked], [false, undefined], "nothing runs after the cancel");
   assert.deepEqual(await builtFiles(game.root), before);
@@ -245,31 +245,32 @@ test("a cancelled build stops the compiler, reports it and replaces nothing", as
 test("a build cancelled before it starts runs no compiler", async (t) => {
   const game = await cGame(t);
   const { result } = await game.build({ signal: AbortSignal.abort() });
-  assert.deepEqual([result.success, result.cancelled], [false, true]);
+  assert.deepEqual([result.success, result.cancelled, result.exitCode], [false, true, null]);
   assert.deepEqual(await game.calls(), []);
   await assertNoStaging(game.root);
 });
 
 test("one time limit covers every command of the build, though each alone would fit in it", async (t) => {
-  const game = await cGame(t, {
-    "src/main.c": "SLEEP 700\n",
-    "src/second.c": "SLEEP 700\n",
-    "src/third.c": "int third;\n",
-  });
-  const { result } = await game.build({ timeoutMs: 1_000 });
-  assert.equal(result.success, false);
+  const game = await cGame(t, { "src/second.c": "int second;\n", "src/third.c": "int third;\n" });
+  commandsTake(t, game, 40_000);
+  const { result } = await game.build({ timeoutMs: 60_000 });
+  assert.deepEqual([result.success, result.exitCode], [false, null]);
   assert.equal(result.diagnostics[0].code, "BUILD_TIMEOUT");
   const { compiled, linked } = compiledAndLinked(await game.calls());
-  assert.deepEqual([compiled.includes("src/third.c"), linked], [false, undefined], "no command once time is up");
+  assert.deepEqual([compiled, linked], [["src/main.c", "src/second.c"], undefined], "no command once time is up");
+  assert.match(await readFile(result.logPath, "utf8"), /^exit code: none\nstopped: The compiler exceeded the requested time limit\.$/m);
   await assert.rejects(readFile(path.join(game.root, "build/game.gbc")), { code: "ENOENT" });
   await assertNoStaging(game.root);
 });
 
 test("a link that outlasts the time limit is a timeout too", async (t) => {
   const game = await cGame(t, { "src/main.c": "LINK_SLEEP 60000\n" });
-  const { result } = await game.build({ timeoutMs: 10_000 });
+  commandsTake(t, game, 59_000);
+  const { result } = await game.build({ timeoutMs: 60_000 });
   assert.equal(result.diagnostics[0].code, "BUILD_TIMEOUT");
-  assert.ok(compiledAndLinked(await game.calls()).linked);
+  assert.ok(compiledAndLinked(await game.calls()).linked, "the link was reached");
+  assert.equal(result.exitCode, null);
+  assert.match(result.stderr, /The compiler was terminated by SIG/, "the link was the command stopped");
   await assertNoStaging(game.root);
 });
 

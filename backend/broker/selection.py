@@ -211,9 +211,6 @@ class SelectionMixin:
     def _select_game(self, lane: Lane, engine: EngineProcess, bound: dict) -> None:
         root = os.path.realpath(bound["projectRoot"])
         project = library.game_project_file(Path(root))
-        if project is None:
-            choices = library.project_files(Path(root))
-            project = choices[0] if len(choices) == 1 else None
         descriptor = canonical_descriptor(root, str(project)) if project is not None else None
         if descriptor is None:
             raise Denied(

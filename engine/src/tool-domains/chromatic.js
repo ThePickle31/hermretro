@@ -58,7 +58,6 @@ export function registerChromaticTools(server, context) {
         ];
         result.isError = true;
       } else if (value.state === "failed") {
-        // Use the formatted response so its path/privacy policy applies here too.
         const error = result.structuredContent?.error;
         result.content = [
           {

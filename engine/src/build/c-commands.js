@@ -17,6 +17,8 @@ function compilerEnvironment(temporary) {
   return environment;
 }
 
+const unstarted = (reason) => ({ ok: false, exitCode: null, stdout: "", stderr: "", ...reason });
+
 /** Runs lcc in the staged copy within one deadline and one output budget for every command; the outcome of each,
  * never a throw. */
 function commandRunner(lcc, staging, deadline, signal) {
@@ -24,7 +26,7 @@ function commandRunner(lcc, staging, deadline, signal) {
   const outputBudget = { bytes: C_OUTPUT_BUDGET_BYTES };
   return async (args) => {
     const timeoutMs = Math.ceil(deadline - performance.now());
-    if (timeoutMs <= 0) return { ok: false, timedOut: true, exitCode: null, stdout: "", stderr: "" };
+    if (timeoutMs <= 0) return unstarted({ timedOut: true });
     try {
       const output = await runBuildCommand(lcc, args, { cwd: staging, timeoutMs, signal, environment, outputBudget });
       return { ok: true, exitCode: 0, ...output };
@@ -47,6 +49,8 @@ const stopped = (outcome) => outcome.cancelled || outcome.timedOut || outcome.ou
  * Stops at a cancel, the time limit, the output budget, or a file read from outside the game (`outside`). */
 export async function compileAndLink({ lcc, roots, deadline, signal, sources, objects, linkArgs }) {
   const run = commandRunner(lcc, roots.staging, deadline, signal);
+  const halted = () =>
+    signal?.aborted ? { cancelled: true } : performance.now() >= deadline ? { timedOut: true } : undefined;
   await mkdir(path.join(roots.staging, "tmp"));
   const outcomes = [];
   for (const [index, source] of sources.entries()) {
@@ -54,7 +58,8 @@ export async function compileAndLink({ lcc, roots, deadline, signal, sources, ob
     const outcome = await run(compileArguments(source, objects[index]));
     outcomes.push(outcome);
     if (stopped(outcome)) return { outcomes };
-    const outside = await readOutsideGame(roots, source, objects[index], outcome.ok);
+    const outside = await readOutsideGame(roots, source, objects[index], outcome.ok, halted);
+    if (outside?.halted) return { outcomes: [...outcomes, unstarted(outside.halted)] };
     if (outside) return { outcomes, outside };
   }
   if (outcomes.every((outcome) => outcome.ok)) outcomes.push(await run(linkArgs));
@@ -65,10 +70,11 @@ export async function compileAndLink({ lcc, roots, deadline, signal, sources, ob
 export function combined(outcomes) {
   const stop = outcomes.find(stopped);
   const error = outcomes.find((outcome) => !outcome.ok && !stopped(outcome));
+  const failed = error ?? stop;
   return {
     error,
     stop,
-    exitCode: (error ?? stop)?.exitCode ?? 0,
+    exitCode: failed ? failed.exitCode : 0,
     stdout: outcomes
       .map((outcome) => outcome.stdout)
       .filter(Boolean)

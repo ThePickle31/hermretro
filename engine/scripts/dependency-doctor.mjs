@@ -214,9 +214,15 @@ function nextStep(id, roots, platform = process.platform) {
     : ["cli", "gbdk"].includes(id)
       ? "build"
       : id;
-  const quote = (value) =>
-    "'" + (platform === "win32" ? value.replaceAll("'", "''") : value.replaceAll("'", "'\\''")) + "'";
-  return `Run ${platform === "win32" ? "& " : ""}${quote(process.execPath)} ${quote(path.join(roots.packageRoot, "scripts", "setup.mjs"))} plan --root ${quote(roots.setupRoot)} --components ${group}. Review the plan before apply; existing bound roots are inspection-only.`;
+  return `Run ${platform === "win32" ? "& " : ""}${quote(process.execPath, platform)} ${quote(path.join(roots.packageRoot, "scripts", "setup.mjs"), platform)} plan --root ${quote(roots.setupRoot, platform)} --components ${group}. Review the plan before apply; existing bound roots are inspection-only.`;
+}
+
+function quote(value, platform) {
+  return (
+    "'" +
+    (platform === "win32" ? value.replace(/['\u2018\u2019\u201a\u201b]/g, "$&$&") : value.replaceAll("'", "'\\''")) +
+    "'"
+  );
 }
 
 function component(id, roots, provenance, platform) {
@@ -486,7 +492,7 @@ async function detectCli(result, context) {
           packaged
             ? nextStep("cli", context.roots, context.platform)
             : context.platform === "win32"
-              ? `Run scripts/setup.ps1 from ${context.roots.packageRoot} again, without --use-existing: it compiles the CLI in ${cliRoot} again.`
+              ? `Compile the CLI in ${cliRoot} again, without --use-existing, from PowerShell: Set-Location -LiteralPath ${quote(context.roots.packageRoot, "win32")}; $env:GB_STUDIO_TOOLCHAIN_ROOT = ${quote(context.roots.toolchainRoot, "win32")}; & ${quote(process.execPath, "win32")} ${quote(path.join(context.roots.packageRoot, "scripts", "setup-compiler.mjs"), "win32")}`
               : `${nextStep("cli", context.roots, context.platform)} The engine keeps the CLI in ${cliRoot} until GB_STUDIO_TOOLCHAIN_ROOT names the toolchain folder that setup prepared.`,
         ];
       }

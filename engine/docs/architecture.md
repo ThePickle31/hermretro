@@ -124,10 +124,16 @@ published (`build/c-dependencies.js`): the preprocessor's dependency list
 (`-Wf-MD`, every file an `#include` reached, however its path was spelled), and
 every `.incbin` and `.include` in the assembly lcc assembled (the authored `.s`
 files, the `.asm` it generated, where `INCBIN` and inline `__asm` land, and the
-files of the copy they include), whose operand must be a path in quotes that
-stays in the copy or GBDK. A build that read anything else fails with
-`C_SOURCE_OUTSIDE_GAME` and replaces nothing. The compiler is still not confined
-by the operating system: it runs as the user and can open any file the user can.
+files of the copy they include), whose operand must be a path in quotes. Each is
+resolved as the assembler resolves it (from its working directory, the copy's
+root, then the assembled file's folder and its `-I` folder; a directive in an
+included file from the copy's root and the `-I` folder only, so it names another
+of the game's files by its path from the game's folder), and the file it
+would open must be in the copy or GBDK; a directive is a statement's own, after
+its labels, never text in a string or a comment. A build that read anything
+else fails with `C_SOURCE_OUTSIDE_GAME` and replaces nothing. The compiler is
+still not confined by the operating system: it runs as the user and can open any
+file the user can.
 An assembler macro that builds a directive's name out of pieces is not seen by
 the check, which reads directives as written; the check is honest provenance for
 a game written in good faith, and build consent remains what stands between an
@@ -167,13 +173,6 @@ and symlink defenses prevent unrelated files or unsafe cross-origin access.
 The existing server and URL are reused until explicitly closed, project
 selection changes, or the MCP server exits. Never substitute custom generated
 HTML or describe Binjgb browser gameplay as deterministic PyBoy evidence.
-
-`GB_STUDIO_MCP_PATH_VISIBILITY=workspace-only` optionally removes paths outside
-the authorized workspace from MCP responses, including trusted runtime,
-toolchain, Python-interpreter, and home-directory locations. Workspace paths
-needed to open project resources, ROMs, captures, and same-build artifacts
-remain available. This response-only privacy mode does not expand authorization
-or change direct in-process build and diagnostics APIs.
 
 `project_inspect` returns a compact revision, identity, selected settings, exact
 resource/health totals, and bounded diagnostic samples. `project_inventory`
