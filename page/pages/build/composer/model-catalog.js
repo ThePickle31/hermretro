@@ -1,26 +1,24 @@
+import { remember, stored } from '#shared/storage.js'
+
 const AGAIN_MS = 5_000
 const KEY = 'modelCatalogs'
 const GATEWAYS = 4
 const settled = new Map()
-let storage = null
+let page = null
 
 const listed = row => (Array.isArray(row?.models) ? row.models : [])
 const rows = answer => (Array.isArray(answer?.providers) ? answer.providers : [])
 const rowOf = (answer, row) => rows(answer).find(item => item?.slug === row.slug)
 
 export function keepCatalogs(ctx) {
-  storage = ctx?.storage ?? null
+  page = ctx ?? null
   settled.clear()
 }
 
 function saved() {
-  try {
-    const kept = storage?.get(KEY, null)
+  const kept = stored(page, KEY)
 
-    return Array.isArray(kept) ? kept.filter(Array.isArray) : []
-  } catch {
-    return []
-  }
+  return Array.isArray(kept) ? kept.filter(Array.isArray) : []
 }
 
 const settledOn = source => settled.get(source) ?? { providers: saved().find(([gateway]) => gateway === source)?.[1] }
@@ -52,11 +50,7 @@ function settle(source, answer) {
 
   settled.set(source, { providers })
 
-  try {
-    storage?.set(KEY, [...saved().filter(([gateway]) => gateway !== source).slice(1 - GATEWAYS), [source, providers]])
-  } catch {
-    // this visit only
-  }
+  remember(page, KEY, [...saved().filter(([gateway]) => gateway !== source).slice(1 - GATEWAYS), [source, providers]])
 }
 
 const keepModels = (last, answer) => (rows(answer).length ? { ...answer, providers: answer.providers.map(row => keepListed(rowOf(last, row), row)) } : answer)

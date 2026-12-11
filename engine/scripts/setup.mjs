@@ -311,6 +311,7 @@ export async function planSetup(options = {}) {
   const groups = (options.components ?? DEFAULT_COMPONENTS).filter((entry) => entry !== "runtime");
   if (groups.some((entry) => !GROUPS.includes(entry)) || new Set(groups).size !== groups.length)
     throw usageError("Invalid setup components.");
+  if (!groups.length) throw usageError("Choose build, emulator or desktop: the runtime needs no setup.");
   let rootIssue;
   let bindingIssue;
   try {

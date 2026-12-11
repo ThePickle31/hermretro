@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import subprocess
 import unittest
@@ -37,7 +38,8 @@ const answer = async () => {
     if (step === "worker_current") return { current: await compiler.cliWorkerCurrent(args.cli) };
     if (step === "doctor") {
       const { detectDependencies } = await load("dependency-doctor.mjs");
-      const report = await detectDependencies({ setupRoot: args.root, toolchainRoot: args.toolchain, tasks: ["projectBuild"] });
+      const { root: setupRoot, toolchain: toolchainRoot, platform, arch } = args;
+      const report = await detectDependencies({ setupRoot, toolchainRoot, platform, arch, tasks: ["projectBuild"] });
       return report.components.find((item) => item.id === "cli");
     }
   } catch (error) {
@@ -126,18 +128,21 @@ class SaveSignaturePatch(NodeScripts):
 class CompiledCli(NodeScripts):
     """A CLI setup compiled must carry the patch; one compiled before it is compiled again, never reused."""
 
-    def make_cli(self, worker: str, *, packaged: bool) -> tuple[Path, Path, Path]:
-        toolchain = self.tmp / "toolchain"
+    def make_cli(self, worker: str, *, packaged: bool, platform: str = "", arch: str = "") -> tuple[Path, Path, Path]:
+        toolchain = self.tmp / "Jo’s toolchain"
         cli = toolchain / ".local" / "vendor" / "gb-studio"
-        platform = {"darwin": "darwin", "linux": "linux"}[os.uname().sysname.lower()]
-        arch = {"x86_64": "x64", "amd64": "x64", "arm64": "arm64", "aarch64": "arm64"}[os.uname().machine.lower()]
+        platform = platform or {"darwin": "darwin", "linux": "linux"}[os.uname().sysname.lower()]
+        arch = (
+            arch or {"x86_64": "x64", "amd64": "x64", "arm64": "arm64", "aarch64": "arm64"}[os.uname().machine.lower()]
+        )
+        lcc = "lcc.exe" if platform == "win32" else "lcc"
         files = {
             "out/cli/gb-studio-cli.js": "// cli\n",
             "out/cli/buildWorker.js": worker,
             "package.json": json.dumps({"name": "gb-studio", "version": "4.3.2"}),
             "appData/engine/engine.json": "{}",
             "appData/engine/gbvm/include/vm.h": "// vm\n",
-            f"buildTools/{platform}-{arch}/gbdk/bin/lcc": "#!/bin/sh\n",
+            f"buildTools/{platform}-{arch}/gbdk/bin/{lcc}": "#!/bin/sh\n",
             f"buildTools/{platform}-{arch}/gbdk/include/gbdk/version.h": "#define __GBDK_VERSION 450\n",
             **({".codex-setup-source.json": "{}"} if packaged else {".git/HEAD": "ref: refs/heads/main\n"}),
         }
@@ -145,12 +150,13 @@ class CompiledCli(NodeScripts):
             path = cli / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
-        (cli / f"buildTools/{platform}-{arch}/gbdk/bin/lcc").chmod(0o755)
+        (cli / f"buildTools/{platform}-{arch}/gbdk/bin/{lcc}").chmod(0o755)
         return self.tmp, toolchain, cli / "out" / "cli" / "gb-studio-cli.js"
 
-    def doctor(self, worker: str, *, packaged: bool = True) -> dict:
-        root, toolchain, _cli = self.make_cli(worker, packaged=packaged)
-        return self.run_step(step="doctor", root=str(root), toolchain=str(toolchain))
+    def doctor(self, worker: str, *, packaged: bool = True, platform: str = "", arch: str = "") -> dict:
+        root, toolchain, _cli = self.make_cli(worker, packaged=packaged, platform=platform, arch=arch)
+        target = {"platform": platform, "arch": arch} if platform else {}
+        return self.run_step(step="doctor", root=str(root), toolchain=str(toolchain), **target)
 
     def test_a_cli_built_with_the_patch_is_ready(self):
         cli = self.doctor(f'eval("const input = [\\"{self.marker()}\\"];")\n')
@@ -168,6 +174,27 @@ class CompiledCli(NodeScripts):
         self.assertIn("setup.mjs' plan", cli["nextSteps"][0])
         self.assertIn(
             "until GB_STUDIO_TOOLCHAIN_ROOT names the toolchain folder that setup prepared.", cli["nextSteps"][0]
+        )
+
+    def test_a_standalone_windows_cli_built_without_it_ends_with_the_compiler_command(self):
+        cli = self.doctor("// old worker\n", packaged=False, platform="win32", arch="x64")
+        self.assertEqual(cli["status"], "incompatible", cli)
+        engine = ROOT / "engine"
+        quoted = [
+            "'" + re.sub("['\u2018\u2019\u201a\u201b]", lambda found: found[0] * 2, str(value)) + "'"
+            for value in (
+                engine,
+                self.tmp / "Jo\u2019s toolchain",
+                os.path.realpath(self.node),
+                engine / "scripts" / "setup-compiler.mjs",
+            )
+        ]
+        self.assertTrue(
+            cli["nextSteps"][0].endswith(
+                f"without --use-existing, from PowerShell: Set-Location -LiteralPath {quoted[0]}; "
+                f"$env:GB_STUDIO_TOOLCHAIN_ROOT = {quoted[1]}; & {quoted[2]} {quoted[3]}"
+            ),
+            cli["nextSteps"][0],
         )
 
     def test_reuse_needs_the_patched_worker(self):
