@@ -3,7 +3,7 @@ import { Button, jsx, jsxs, useMemo, useQuery } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK_COMPARE } from '#app/rpc.js'
 import { Working } from '#shared/ui/working.js'
-import { batchDate, batchTitle, count, DASH, METRICS } from './numbers.js'
+import { batchDate, batchTitle, count, DASH, MADE_IN, METRICS } from './numbers.js'
 import { runLabels, RunName } from './run-cart.js'
 
 const mean = values => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null)
@@ -14,19 +14,21 @@ export function modelRows(batches) {
 
   for (const batch of batches) {
     for (const run of batch.runs) {
-      const key = JSON.stringify([run.provider, run.model])
-      const row = rows.get(key) ?? { key, run: { ...run, folder: key }, all: [] }
+      const model = JSON.stringify([run.provider, run.model])
+      const key = JSON.stringify([run.provider, run.model, batch.kind])
+      const row = rows.get(key) ?? { key, kind: batch.kind, run: { ...run, folder: model }, all: [] }
 
       row.all.push(run)
       rows.set(key, row)
     }
   }
 
-  return [...rows.values()].map(({ key, run, all }) => {
+  return [...rows.values()].map(({ key, kind, run, all }) => {
     const done = all.filter(item => item.state === 'finished' && item.game?.made)
 
     return {
       key,
+      kind,
       run,
       runs: all.length,
       finished: all.filter(item => item.state === 'finished').length,
@@ -47,7 +49,7 @@ export function CompareView({ target, store, ids, catalog, marks, onBack }) {
   })
   const batches = read.data?.ok ? read.data.batches : null
   const rows = useMemo(() => modelRows(batches ?? []), [batches])
-  const labels = useMemo(() => runLabels(rows.map(row => row.run), catalog), [rows, catalog])
+  const labels = useMemo(() => runLabels([...new Map(rows.map(row => [row.run.folder, row.run])).values()], catalog), [rows, catalog])
   const problem = read.data?.error || read.error?.message
   const back = jsx('div', { className: 'cs-bm-top', children: jsx(Button, { onClick: onBack, size: 'sm', variant: 'ghost', children: '‹ All batches' }) }, 'top')
 
@@ -61,7 +63,7 @@ export function CompareView({ target, store, ids, catalog, marks, onBack }) {
       back,
       jsx('ul', {
         className: 'cs-bm-compared',
-        children: batches.map(batch => jsxs('li', { children: [jsx('b', { children: batchTitle(batch) }), jsx('span', { className: 'cs-bm-note', children: batchDate(batch) })] }, batch.id))
+        children: batches.map(batch => jsxs('li', { children: [jsx('b', { children: batchTitle(batch) }), jsx('span', { className: 'cs-bm-note', children: batchDate(batch) }), jsx('span', { className: 'cs-bm-note', children: MADE_IN[batch.kind] })] }, batch.id))
       }),
       jsx('div', {
         className: 'cs-bm-scroll',
@@ -77,10 +79,10 @@ export function CompareView({ target, store, ids, catalog, marks, onBack }) {
               children: rows.map(row =>
                 jsxs('tr', {
                   children: [
-                    jsx('th', { scope: 'row', children: jsx('div', { className: 'cs-bm-run-col', children: jsx(RunName, { catalog, label: labels.get(row.key), marks, run: row.run }) }) }),
+                    jsx('th', { scope: 'row', children: jsx('div', { className: 'cs-bm-run-col', children: [jsx(RunName, { catalog, label: labels.get(row.run.folder), marks, run: row.run }, 'name'), jsx('span', { className: 'cs-bm-note', children: MADE_IN[row.kind] }, 'kind')] }) }),
                     jsx('td', { children: `${count(row.finished)} of ${count(row.runs)}` }),
                     ...METRICS.map(metric =>
-                      jsx('td', { className: lowest(rows, metric.key) === row ? 'best' : '', children: row.values[metric.key] === null ? DASH : metric.show(row.values[metric.key]) }, metric.key)
+                      jsx('td', { className: lowest(rows.filter(other => other.kind === row.kind), metric.key) === row ? 'best' : '', children: row.values[metric.key] === null ? DASH : metric.show(row.values[metric.key]) }, metric.key)
                     ),
                     jsx('td', { children: row.rating === null ? DASH : `${row.rating.toFixed(1)} ★` })
                   ]

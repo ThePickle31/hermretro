@@ -234,8 +234,8 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
     with `call` answers that call whole.
   - One answer holds the messages from `from` (0 first) that fit in 256,000 characters, at least one, and `next`
     says where the next answer starts (null at the end): the page reads them in turn.
-- `benchmark_compare` answers two to eight batches as `benchmark_run` would; the page works out each model's
-  numbers across them.
+- `benchmark_compare` answers two to eight batches as `benchmark_run` would, each with `kind`, the kind it made its
+  games in (`kinds.made_in`); the page works out each model's numbers across the batches of one kind.
 - `benchmark_export` writes `export.json` into the batch's folder: the prompt, the settings and for each run its
   numbers and its game's kind, its tools, the rating and its steps (the batch read once). No transcript and no session id is in it, a
   result is exported field by field without the folders it names, and no text (a prompt, an error of Hermes) names

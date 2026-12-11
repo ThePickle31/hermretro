@@ -44,6 +44,8 @@ export function batchTitle(batch) {
   return batch.prompt?.name || (text.length > 48 ? `${text.slice(0, 47).trimEnd()}…` : text) || batch.id
 }
 
+export const MADE_IN = { gbdk: 'C', gbstudio: 'GB Studio' }
+
 export const batchDate = batch =>
   isNumber(batch.started) ? new Date(batch.started * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : batch.id
 

@@ -69,6 +69,7 @@ CAPABILITIES = (
 )
 ENDED = "ended normally"
 KIND = "game kind"
+MADE_IN = {"gbdk": "C", "gbstudio": "GB Studio"}
 NORMAL = "yes"
 MISSING = {"no session", "no such session"}
 
@@ -171,7 +172,7 @@ def game_table(name: str, columns: tuple[str, str], before: Report, after: Repor
     for label, holds in CAPABILITIES:
         cells.append([label, yes(holds(before)), yes(holds(after)), "worse" if label in flagged else ""])
     cells.append([ENDED, before.ended, after.ended, "worse" if ENDED in flagged else ""])
-    cells.append([KIND, before.kind or "none", after.kind or "none", ""])
+    cells.append([KIND, made_in(before.kind), made_in(after.kind), ""])
     widths = [max(len(row[column]) for row in cells) for column in range(len(cells[0]))]
     lines = ["  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)).rstrip() for row in cells]
     lines.append(f"sessions: {before.session} -> {after.session}")
@@ -181,13 +182,19 @@ def game_table(name: str, columns: tuple[str, str], before: Report, after: Repor
     return lines
 
 
+def made_in(kind: str | None) -> str:
+    return MADE_IN.get(kind, "none")
+
+
 def yes(holds: bool) -> str:
     return "yes" if holds else "no"
 
 
 def named(folder: Path) -> str:
-    commit = bench.run_record(folder).get("commit")
-    return f"{folder.name} ({commit[:7]})" if commit else folder.name
+    """A run recorded before runs named their kind made GB Studio games."""
+    record = bench.run_record(folder)
+    commit, kind = record.get("commit"), made_in("gbdk" if record.get("kind") == "gbdk" else "gbstudio")
+    return f"{folder.name} ({commit[:7]}) · {kind}" if commit else f"{folder.name} · {kind}"
 
 
 def compare(profile_home: Path, run: Path, against: Path) -> tuple[str, int]:
@@ -212,7 +219,9 @@ def compare(profile_home: Path, run: Path, against: Path) -> tuple[str, int]:
                 reasons[name].append(f"{side}: {reason}")
     for name in shared:
         if other_kinds(before[name], after[name]):
-            reasons[name].append(f"its game is {before[name].kind} in against and {after[name].kind} in run")
+            reasons[name].append(
+                f"its game is {made_in(before[name].kind)} in against and {made_in(after[name].kind)} in run"
+            )
     flagged = {name: [] if reasons[name] else judged(before[name], after[name]) for name in shared}
     for name in shared:
         lines += ["", *game_table(name, (against.name, run.name), before[name], after[name], flagged[name])]

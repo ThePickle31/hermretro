@@ -184,7 +184,10 @@ class CompareCommandTest(CliFixture):
         code, output, _ = self.compare("--run", str(after))
         self.assertEqual(code, 0)
         lines = output.splitlines()
-        self.assertEqual(lines[:2], ["run      20261125-094708 (094708a)", "against  20261125-023312 (023312a)"])
+        self.assertEqual(
+            lines[:2],
+            ["run      20261125-094708 (094708a) · GB Studio", "against  20261125-023312 (023312a) · GB Studio"],
+        )
         self.assertIn("2-bolt               20261125-023312  20261125-094708  change", lines)
         self.assertIn("wall time            10m00s           5m00s            -5m00s (-50%)", lines)
         self.assertIn("ended normally       yes              yes", lines)
@@ -277,13 +280,14 @@ class CompareCommandTest(CliFixture):
                 self.assertIn(message, error)
 
     def test_each_runs_game_kind_is_shown_and_games_of_one_kind_are_judged(self):
-        for kind in CREATED:
+        for kind, label in (("gbdk", "C"), ("gbstudio", "GB Studio")):
             with self.subTest(kind=kind):
-                against = self.make_run(f"{kind}-against", {"2-bolt": 300.0}, kinds={"2-bolt": kind})
-                after = self.make_run(f"{kind}-run", {"2-bolt": 3000.0}, kinds={"2-bolt": kind})
+                against = self.make_run(f"{kind}-against", {"2-bolt": 300.0}, kinds={"2-bolt": kind}, kind=kind)
+                after = self.make_run(f"{kind}-run", {"2-bolt": 3000.0}, kinds={"2-bolt": kind}, kind=kind)
                 code, output, _ = self.compare("--run", str(after), "--against", str(against))
                 self.assertEqual(code, 1)
-                self.assertRegex(output, f"\ngame kind +{kind} +{kind}\n")
+                self.assertEqual([line.rsplit(" · ", 1)[1] for line in output.splitlines()[:2]], [label, label])
+                self.assertRegex(output, f"\ngame kind +{label} +{label}\n")
                 self.assertIn("  2-bolt: wall time +45m00s (+900%)", output)
 
     def test_games_of_two_kinds_are_not_judged_as_the_models_difference(self):
@@ -292,9 +296,9 @@ class CompareCommandTest(CliFixture):
         after = self.make_run("mixed-run", {"2-bolt": 3000.0, "3-starling": 3000.0}, kinds=kinds)
         code, output, _ = self.compare("--run", str(after), "--against", str(against))
         self.assertEqual(code, 1)
-        self.assertRegex(output, "\ngame kind +gbstudio +gbdk\n")
-        self.assertIn("not judged: its game is gbstudio in against and gbdk in run", output)
-        self.assertRegex(output, "\ngame kind +none +gbdk\n")
+        self.assertRegex(output, "\ngame kind +GB Studio +C\n")
+        self.assertIn("not judged: its game is GB Studio in against and C in run", output)
+        self.assertRegex(output, "\ngame kind +none +C\n")
         self.assertTrue(
             output.endswith("clearly worse:\n  3-starling: wall time +45m00s (+900%)\nnot judged: 2-bolt\n")
         )
