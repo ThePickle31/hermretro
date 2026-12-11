@@ -20,7 +20,8 @@ from . import game_card, layout, licence, organization
 from .publish import publish_github
 from .freshness import source_digest
 from .layout import INSTALL_FILE, PENDING_FILE, PUBLISH_FILE
-from .project import GAME_FILES, PYTHON_CACHE, SAVE_LEFTOVERS, file_sha256, project_file
+from .descriptors import project_file, project_files
+from .project import GAME_FILES, PYTHON_CACHE, SAVE_LEFTOVERS, file_sha256
 
 VERSION_PARTS = ("major", "minor", "patch")
 # installed_digest's version, which an install record names.
@@ -254,7 +255,7 @@ def installed_digest(root: Path, *, mode: str) -> str:
     if mode == "game":
         rom = installed_rom_path(root) or layout.game_rom(root)
         found += [rom] if _regular(root / rom) else []
-    found += [path.name for path in root.glob("*.gbsproj") if _regular(path)]
+    found += [path.name for path in project_files(root) if _regular(path)]
     for folder in layout.SOURCE_FOLDERS:
         if (root / folder).is_symlink():
             continue

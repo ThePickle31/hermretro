@@ -24,6 +24,7 @@ from urllib.parse import unquote
 from .. import cartridge, game_card, layout, licence, pipeline, release
 from ..install import install_check, install_git
 from . import publish_scan
+from ..descriptors import is_project_name
 from ..project import file_sha256, project_file
 
 
@@ -119,7 +120,7 @@ def unused_assets(root: Path, names: list[str]) -> list[dict]:
     not in the game (an earlier version of a picture, say)."""
     root = Path(root)
     sidecars = [name for name in names if name.startswith("assets/") and name.endswith(".gbsres")]
-    users = [name for name in names if name.startswith(("project/", "plugins/")) or name.endswith(".gbsproj")]
+    users = [name for name in names if name.startswith(("project/", "plugins/")) or is_project_name(name)]
     if not sidecars:
         return []
     try:
