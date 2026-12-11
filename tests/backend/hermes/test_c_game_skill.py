@@ -87,6 +87,16 @@ class CGameSkillTest(unittest.TestCase):
             schema = {**schemas[name], "additionalProperties": False}
             self.assertIsNone(schema_problem(schema, json.loads(arguments), name), where)
 
+    def test_a_tool_call_whose_string_the_schema_pattern_refuses_is_a_problem(self):
+        schema = {tool.name: tool.schema for tool in declare.collect("backend", FEATURES).tools}[
+            "chromatic_emulator_inspect"
+        ]["parameters"]
+        self.assertIsNone(schema_problem(schema, {"view": "memory", "symbol": "score"}, "arguments"))
+        self.assertEqual(
+            schema_problem(schema, {"view": "memory", "symbol": "player.score"}, "arguments"),
+            "arguments.symbol does not match ^[A-Za-z_][A-Za-z0-9_]{0,99}$",
+        )
+
     def test_no_shell_command_shown_takes_a_path_placeholder(self):
         for page in PAGES:
             lines = list(fenced(text(page).splitlines()))
