@@ -53,7 +53,8 @@ has a name no other shares (`runLabels`: the short name, and for runs whose name
 provider's name, its own id and last the run's place, until no two are alike).
 
 **One run** (`run-view.js`, styled by `run.css.js`): a row across the top with its cartridge, its name, provider and
-state, and its numbers large (Time, Cost, Model calls, Tool calls, Mistakes, Builds; Mistakes red when not zero), what
+state, and its numbers large (Time, Cost, Model calls, Tool calls, Mistakes, Builds; Mistakes red when not zero; and
+Made with, the game's kind as the Games page names it, once a result names one), what
 Hermes said when it failed under that row, and under it its chat in a box that fills the height left of the pane (never
 under 160 px), with a narrow column beside it (under it in a pane narrower than 640 px): its tokens, its tools and its mistakes by tool (`errors` of `benchmark_timeline`). While it runs the
 numbers are the ones so far (`live` of `benchmark_run`, read again with the batch every two seconds; its row in

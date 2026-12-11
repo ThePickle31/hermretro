@@ -46,6 +46,8 @@ ENGINE_PATH = re.compile(
 )
 SOURCE_READERS = {"read_file", "search_files"}
 FINISH_CHECK = "F1"  # a test plan's check that plays the game to its end (backend/library/plan_checks.py)
+CREATORS = {"chromatic_project_create", "chromatic_project_create_blank"}
+C_PROJECT_FILE = "gbdk.json"
 
 
 def reads_source(arguments: dict) -> bool:
@@ -321,6 +323,7 @@ class Report:
     skill_pages: int = 0
     described: int = 0
     presented: bool = False
+    kind: str | None = None  # gbdk or gbstudio, by the project file of the game the chat made last
     last_build: str = "none"
     rom: str | None = None
     playtests: list[dict] = field(default_factory=list)
@@ -353,6 +356,15 @@ def error_code(tool: str, result: dict) -> str | None:
     if not (failed or result.get("success") is False or structured.get("success") is False):
         return None
     return result.get("code") or structured.get("code") or f"{tool} (no code)"
+
+
+def made_kind(tool: str, result: dict) -> str | None:
+    if tool not in CREATORS:
+        return None
+    made = decoded(result.get("structuredContent"), dict).get("projectPath")
+    if not isinstance(made, str):
+        return None
+    return "gbdk" if Path(made).name.lower() == C_PROJECT_FILE else "gbstudio"
 
 
 def report(
@@ -403,6 +415,8 @@ def report(
             built = decoded(decoded(result.get("structuredContent"), dict).get("rom"), dict).get("sha256")
             found.rom = found.rom if code else built
         found.presented |= tool == "chromatic_present_game" and not code
+        if not code:
+            found.kind = made_kind(tool, result) or found.kind
         if tool == "chromatic_playtest" and isinstance(result.get("checks"), list):
             found.playtests.append(result)
         # What came back, not what was asked: a refused or unchanged page, or an unknown or repeated name, returns none.
@@ -509,6 +523,7 @@ ROWS = (
     ("last playtest", lambda r: playtest(r.playtests[-1] if r.playtests else {})),
     ("final ROM checked", lambda r: r.checked()),
     ("presented", lambda r: "yes" if r.presented else "no"),
+    ("game kind", lambda r: r.kind or "none"),
     ("ended normally", lambda r: r.ended),
 )
 

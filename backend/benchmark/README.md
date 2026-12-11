@@ -102,8 +102,10 @@ part.
       is submitted.
     - `result.json`: `state`, `ended`, `seconds`, and from Hermes's receipt `outcome`, `ending`, `error`, the model
       and provider as served, `tokens`, `calls`, `cost { usd, status }`; `tools { name: count }` and `tool_errors`
-      counted from `events.jsonl`; `game { folder, title, rom }`. A value Hermes did not report is `null`, never
-      zero; `recorded: false` marks a run that ended without a receipt's result.
+      counted from `events.jsonl`; `game { folder, title, rom }`, the game found by the library's rule for a project
+      file of either kind (`library.game_project_file`: its `.gbsproj`, else its `gbdk.json`), and `kind` beside the
+      cost (`gbdk` for a game written in C, `gbstudio`, null when the run made none). A value Hermes did not report is
+      `null`, never zero; `recorded: false` marks a run that ended without a receipt's result.
     - `events.jsonl`: `{ at, id, tool, status, seconds }` per tool call (no arguments, no results).
     - `transcript.json`: `{ version, partial, messages }`, the turn's messages as Hermes's receipt has them,
       `partial: true` when Hermes compacted the chat; read by `benchmark_transcript`.
@@ -177,6 +179,9 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
   `watch` is the run's chat whenever it has one: the page reads its messages (`session.transcript`, which never
   attaches) and never opens it while it runs (`chat`, below). Recovery is the history's alone (the page asks it every two
   seconds while a batch runs), so one batch's results never wait on another batch's turn at Hermes.
+- A result's `kind` is answered as stored; a result recorded before results named it is a GB Studio game's
+  (`gbstudio`) when it names a game folder, and null when it names none (`results.game_kind`). Nothing stored is
+  rewritten.
 - `made` says the runner recorded a ROM as the run ended: a chat can finish without making a game, and the page
   counts only runs with one for its verdicts.
 - A run's game is offered (`playable`) only when it is **settled**: its result says it ended, no chat of it is in
@@ -220,14 +225,14 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 - `benchmark_compare` answers two to eight batches as `benchmark_run` would; the page works out each model's
   numbers across them.
 - `benchmark_export` writes `export.json` into the batch's folder: the prompt, the settings and for each run its
-  numbers, its tools, the rating and its steps (the batch read once). No transcript and no session id is in it, a
+  numbers and its game's kind, its tools, the rating and its steps (the batch read once). No transcript and no session id is in it, a
   result is exported field by field without the folders it names, and no text (a prompt, an error of Hermes) names
   a folder of this computer: the user's home folder and hermretro's are written as `~`, and of a path with folders
   (bare, in quotes with its spaces, or a `file:` URL) only the file's name stays (`…/hero.png`). A bare path with
   spaces and no quotes cannot be told from the words after it and is cut at the first space. So the file can be handed on. The batch's own records keep
   the prompt as typed.
-- `benchmark_keep` copies a settled run's game into the user's games (`library.keep_project`: a copy of plain files
-  only, held to an installed game's limits; the build record goes along with its paths moved, so the copy plays at
+- `benchmark_keep` copies a settled run's game of either kind into the user's games (`library.keep_project`: a copy
+  of plain files only, held to an installed game's limits, with the card's `kind` and `format` its project file says; the build record goes along with its paths moved, so the copy plays at
   once). The run keeps its own files and remembers the copy's library id in `kept.json`. The copy is named by its
   run in the library (`origin`: this store's place, never which reset it is since (`store.place_id`), the batch, the run;
   `library.kept_from`): `kept` is true while the
@@ -273,7 +278,10 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 ## Tests
 
 `tests/backend/benchmark/`: `test_store.py` (the files, the limits, the lock, links, unusable files, models, lineups and versions),
-`test_rpcs.py` (the flag and the answers, Run's validation), `test_batches.py` (a batch's files), `test_driver.py`
+`test_rpcs.py` (the flag and the answers, Run's validation), `test_kinds.py` (a run's game written in C and one made
+in GB Studio through its result, the page's reads, play, rating, steps, compare, export, keep and deletion, and an old
+batch's results with no kind), `test_kind_reach.py` (what a run's chat reaches, and the broker's selection of its game
+again after a restart, for either kind), `test_batches.py` (a batch's files), `test_driver.py`
 (driving and Stop with a stand-in for Hermes's gateway), `test_driver_recovery.py` (lost answers and
 recovery), `test_sessions.py` (what a run's chat reaches, in
 the registry, the broker, the engine call and the plugin's tools), `test_results.py` (what the page reads: one read

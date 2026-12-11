@@ -280,7 +280,7 @@ def result_of(
     ended = time.time() if ended is None else ended
     tools, mistakes = batches.tool_counts(batch_id, folder)
     game = batches.game_path(batch_id, folder)
-    project = library.project_file(game) if game.is_dir() else None
+    project = library.game_project_file(game) if game.is_dir() else None
     rom = game / library.canonical_rom(game) if project is not None else None
     return {
         "version": batches.VERSION,
@@ -302,6 +302,7 @@ def result_of(
         },
         "calls": _number(told.get("api_calls")),
         "cost": {"usd": _number(told.get("estimated_cost_usd")), "status": told.get("cost_status")},
+        "kind": _kind(game) if project is not None else None,
         "tools": tools,
         "tool_errors": mistakes,
         "game": {
@@ -310,6 +311,10 @@ def result_of(
             "rom": str(rom) if rom is not None and rom.is_file() else None,
         },
     }
+
+
+def _kind(game) -> str:
+    return "gbdk" if library.written_in_c(game) else "gbstudio"
 
 
 def _title(project) -> str:

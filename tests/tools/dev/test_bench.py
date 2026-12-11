@@ -567,10 +567,13 @@ class GamesTest(unittest.TestCase):
     def test_the_committed_games(self):
         prompts = bench.games([])
         self.assertEqual(
-            [prompt.stem for prompt in prompts], ["1-lantern", "2-bolt", "3-starling", "4-burrow", "5-tidepool"]
+            [prompt.stem for prompt in prompts],
+            ["1-lantern", "2-bolt", "3-starling", "4-burrow", "5-tidepool", "6-orchard"],
         )
         for prompt in prompts:
-            self.assertIn("Make a new Game Boy Color game", prompt.read_text(encoding="utf-8"))
+            text = prompt.read_text(encoding="utf-8")
+            self.assertIn("Make a new Game Boy Color game", text)
+            self.assertEqual("GB Studio" in text, prompt.stem == "6-orchard")
 
     def test_choosing_games_by_name(self):
         self.assertEqual([prompt.stem for prompt in bench.games(["bolt", "tide"])], ["2-bolt", "5-tidepool"])

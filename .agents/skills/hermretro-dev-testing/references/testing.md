@@ -281,7 +281,8 @@ is refused.
 ## The benchmark
 
 `python tools/dev bench run` measures what making a game costs. Every prompt in `tools/dev/bench_games/` (one game
-each) goes at the same time to its own one-shot chat in the `hermretro` profile (`hermes -p hermretro chat
+each; the first five leave the kind to the studio's rule, so they are made in C, and `6-orchard` asks for GB Studio by
+name) goes at the same time to its own one-shot chat in the `hermretro` profile (`hermes -p hermretro chat
 --query-file <prompt> --oneshot -Q --reasoning high`), on the checkout that profile loads (`python tools/dev live`).
 Each chat starts in the profile's own working folder (its `terminal.cwd`), as a studio chat does: started in a
 checkout, Hermes would read the checkout's contributor guide and git state into its system prompt. When that is not
@@ -320,7 +321,9 @@ the retained logs begin after the session started, as its first lines may have r
 commands and file reads into GB Studio's or the engine's source (apart), checkpoint restores, the skill pages and
 tool schemas returned (a refused or unchanged page, or an unknown or repeated name, returns none), the mean and peak context per
 model call, what the game could do at the end (the last build, the last `chromatic_playtest` run's checks, whether
-its final ROM was checked, whether it was presented), whether the chat ended with a final answer, and the tool errors
+its final ROM was checked, whether it was presented), the game's kind (`gbdk` or `gbstudio`, by the project file
+its last successful `chromatic_project_create` or `chromatic_project_create_blank` answered; `none` when it made
+none), whether the chat ended with a final answer, and the tool errors
 by code. The final ROM was checked when the playtests on the last good build's ROM (its SHA-256), each check by its latest
 result there (a run may replay only some), have none that failed or erred and its finish check `F1` (in any case) passed. Then where it went (`tools/dev/bench_usage.py`), an
 estimate: from each model call's usage in the profile's `logs/agent.log*` (`API call #n: ... in= out= cache= write=`),
@@ -367,7 +370,9 @@ made more than with how well, so they are shown, not judged. The thresholds are 
 differently from the next, so a game called worse is a session to read, not proof. A game either run cannot speak for
 is `not judged`, and with no game worse the exit is 2: the run was made in another profile home than the one read
 (`run.json`'s `home`, else its profile's name), its chat had not exited when the run was last recorded (the run is
-still going, or was stopped), or its session is not in the profile's `state.db`. It reads what `report` reads, the
+still going, or was stopped), its session is not in the profile's `state.db`, or the two runs made it as games of
+different kinds (one in C, the other in GB Studio: two ways of making it, not the model's difference; each game's
+table shows its kind in both). It reads what `report` reads, the
 same way. Its tests use fixture runs and a fixture database (`tests/tools/dev/test_bench_compare.py`).
 
 Run Bolt and Starling on each release candidate: `python tools/dev bench run bolt starling` (in the background) on
@@ -416,7 +421,11 @@ replayed onto, the sound hardware, the game card, the pipeline gate holding `chr
 `chromatic_build_report` naming the replay as its `finishRun`. A tool or gate that joins the pipeline joins it there, as a named step of its
 own (one `@step` function and its `GP` check) or in the step that uses it. A call that never reaches its tool (a
 broker denial, an adapter error, a block, an approval request, arguments the schema refuses) fails its step's check
-with the tool, code and error, and stops the steps after it.
+with the tool, code and error, and stops the steps after it. `benchmark_run.py` (in `author`) makes a benchmark
+run's game in C with no model, in a home and a broker of its own (the suite's broker reads the user's hermretro
+home): the run's chat creates it in the run's folder, the broker selects it for that chat by its `gbdk.json` and
+builds it, a new broker selects it again, and the run's result names its ROM and kind `gbdk`, so the page plays it
+and keeps it as a C game.
 
 Shared helpers are `tests/support.py`, imported as `from tests.support import ...`; a test reaches another test's
 helpers as `from tests.backend.<feature>.<module> import ...`. The unit tests run as `python -m unittest` from the

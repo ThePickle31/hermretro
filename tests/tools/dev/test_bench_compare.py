@@ -7,7 +7,7 @@ from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from tests.tools.dev.test_bench import PROMPT, CliFixture
+from tests.tools.dev.test_bench import PROMPT, SESSION, CliFixture, Fixture
 
 TOP = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
@@ -25,6 +25,13 @@ GOOD = bench.Report(
     compactions=1,
     ended="yes",
 )
+
+
+# What each creator answers in a chat's stored result, by the kind of game it made.
+CREATED = {
+    "gbdk": ("chromatic_project_create", {"structuredContent": {"projectPath": "/games/bolt/gbdk.json"}}),
+    "gbstudio": ("chromatic_project_create_blank", {"structuredContent": {"projectPath": "/games/bolt/Bolt.gbsproj"}}),
+}
 
 
 def report(**changed) -> bench.Report:
@@ -138,7 +145,9 @@ class CompareCommandTest(CliFixture):
         self.clock = 0.0
         self.before = self.make_run("20261125-023312", {"2-bolt": 600.0, "3-starling": 300.0})
 
-    def make_run(self, name: str, walls: dict[str, float], ended: str = "cli_close", **recorded) -> Path:
+    def make_run(
+        self, name: str, walls: dict[str, float], ended: str = "cli_close", kinds: dict | None = None, **recorded
+    ) -> Path:
         folder = self.home.parent / "runs" / name
         folder.mkdir(parents=True)
         record = {"started": self.clock, "profile": "hermretro", "home": str(self.home), "commit": f"{name[-6:]}abcdef"}
@@ -148,6 +157,8 @@ class CompareCommandTest(CliFixture):
             started = self.clock
             self.session(session, started=started, ended=started + wall, reason=ended, calls=10, cost=1.0)
             self.message("user", session=session, content=PROMPT)
+            if game in (kinds or {}):
+                self.tool(*CREATED[kinds[game]], session=session)
             self.message("assistant", session=session, content="Done.", finish_reason="stop")
             games[game] = {"prompt": PROMPT, "log": f"{game}.log", "session": session, "ended": started + wall}
             self.clock += 10000
@@ -265,8 +276,57 @@ class CompareCommandTest(CliFixture):
                 self.assertEqual((code, output), (1, ""))
                 self.assertIn(message, error)
 
+    def test_each_runs_game_kind_is_shown_and_games_of_one_kind_are_judged(self):
+        for kind in CREATED:
+            with self.subTest(kind=kind):
+                against = self.make_run(f"{kind}-against", {"2-bolt": 300.0}, kinds={"2-bolt": kind})
+                after = self.make_run(f"{kind}-run", {"2-bolt": 3000.0}, kinds={"2-bolt": kind})
+                code, output, _ = self.compare("--run", str(after), "--against", str(against))
+                self.assertEqual(code, 1)
+                self.assertRegex(output, f"\ngame kind +{kind} +{kind}\n")
+                self.assertIn("  2-bolt: wall time +45m00s (+900%)", output)
+
+    def test_games_of_two_kinds_are_not_judged_as_the_models_difference(self):
+        against = self.make_run("mixed-against", {"2-bolt": 300.0, "3-starling": 300.0}, kinds={"2-bolt": "gbstudio"})
+        kinds = {"2-bolt": "gbdk", "3-starling": "gbdk"}
+        after = self.make_run("mixed-run", {"2-bolt": 3000.0, "3-starling": 3000.0}, kinds=kinds)
+        code, output, _ = self.compare("--run", str(after), "--against", str(against))
+        self.assertEqual(code, 1)
+        self.assertRegex(output, "\ngame kind +gbstudio +gbdk\n")
+        self.assertIn("not judged: its game is gbstudio in against and gbdk in run", output)
+        self.assertRegex(output, "\ngame kind +none +gbdk\n")
+        self.assertTrue(output.endswith("clearly worse:\n  3-starling: wall time +45m00s (+900%)\nnot judged: 2-bolt\n"))
+
     def test_against_is_only_for_compare(self):
         error = io.StringIO()
         with redirect_stderr(error):
             self.assertEqual(self.cli.main(["bench", "report", "--against", str(self.before)]), 1)
         self.assertIn("--against is for bench compare", error.getvalue())
+
+
+class MadeKindTest(Fixture):
+    """The kind of the game a chat made is its last creation's, by the project file the creator answered."""
+
+    def kind(self) -> str | None:
+        with bench.snapshot(self.home / "state.db") as db:
+            return bench.report(db, SESSION, bench.Drops(Counter(), None), exited=1090.0).kind
+
+    def test_a_game_made_in_c_or_in_gb_studio(self):
+        self.session()
+        self.assertIsNone(self.kind())
+        self.assertEqual(bench.ROWS[-2][1](bench.Report(session=SESSION)), "none")
+        for kind, (tool, answer) in CREATED.items():
+            with self.subTest(kind=kind):
+                self.tool(tool, answer)
+                self.assertEqual(self.kind(), kind)
+        self.tool("chromatic_project_create", {"structuredContent": {"projectPath": "/games/x/GBDK.JSON"}})
+        self.assertEqual(self.kind(), "gbdk")
+
+    def test_a_creation_that_failed_or_named_no_project_leaves_the_kind(self):
+        self.session()
+        self.tool(*CREATED["gbstudio"])
+        failed = {"isError": True, "structuredContent": {"projectPath": "/games/x/gbdk.json", "code": "TAKEN"}}
+        self.tool("chromatic_project_create", failed)
+        self.tool("chromatic_project_create", {"structuredContent": {}})
+        self.tool("chromatic_rom_build", {"structuredContent": {"projectPath": "/games/x/gbdk.json"}})
+        self.assertEqual(self.kind(), "gbstudio")
