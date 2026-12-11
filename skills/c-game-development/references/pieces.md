@@ -29,8 +29,10 @@ acceleration and drag. The world may be up to 2047 pixels a side.
 `sprites.c`, `sprites.h`: once a frame, `sprites_begin(first)`, a `sprites_draw()` or `sprites_draw_flipped()` for
 each thing at its screen position, then `sprites_end()`, which hides the sprites from `first` on that were not used
 this frame. Draws metasprites written by hand, or a sheet `chromatic_graphics_to_c` made at the first tile and
-palette its `load_<name>` was given; skips one off the screen or past the 40. For an actor that is always there, the
-sheet's own `show_<name>` in slots below `first` does as well ([art](art.md#from-a-picture-to-the-screen)).
+palette its `load_<name>` was given (a banked sheet with `sprites_draw_banked()`, from any bank): frames that reach at
+most 16 pixels from their pivot (`chromatic_graphics_to_c`'s up to 32 × 32), skipping one off the screen or past the
+40. A larger frame, or an actor that is always there, is drawn by the sheet's own `show_<name>` in slots below
+`first` ([art](art.md#from-a-picture-to-the-screen)).
 
 ## Text and numbers
 

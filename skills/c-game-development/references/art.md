@@ -43,7 +43,8 @@ Several sheets share the screen at their own tiles, palettes and slots: the next
 plus its `tiles` (an even one for 8 × 16 sprites), its first palette this one's plus its `palettes` (eight in
 all), its first slot this one's plus its `objects` (40 in all). The sprite size is one setting for the whole
 screen: convert every sheet on it with the same `spriteMode`. The [sprites piece](pieces.md#sprites) draws a sheet
-loaded this way at its first tile and palette, for things that come and go, flip or leave the screen.
+loaded this way at its first tile and palette, for things that come and go, flip or leave the screen: frames up to
+32 × 32, a banked sheet with `sprites_draw_banked()`.
 
 `chromatic_graphics_to_c` refuses, saying why: more than 256 tiles, a background over 255 tiles on a side, a
 sprite frame of more than 40 objects, a sheet with nothing drawn, a name another picture made C under `src/`
