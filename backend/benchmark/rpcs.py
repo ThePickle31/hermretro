@@ -13,13 +13,20 @@ logger = host.logger
 
 
 def _handler(ctx, run):
+    return _switched_handler(ctx, lambda params, _switched: run(params))
+
+
+def _switched_handler(ctx, run):
+    """``run`` also takes the switches the guard read, so one read of the settings decides both."""
+
     def handler(params, **_kwargs):
         if not host.serves_studio(ctx):
             return {"ok": False, "code": "NOT_STUDIO", "error": "The benchmark runs in the hermretro profile only."}
-        if FLAG not in flags.enabled(ctx.get_config):
+        switched = flags.enabled(ctx.get_config)
+        if FLAG not in switched:
             return {"ok": False, "code": "FLAG_OFF", "error": "The benchmark is not turned on."}
         try:
-            return {"ok": True, **run(params if isinstance(params, dict) else {})}
+            return {"ok": True, **run(params if isinstance(params, dict) else {}, switched)}
         except store.StoreError as error:
             return {"ok": False, "code": error.code, "error": str(error)}
         except OSError as error:
@@ -257,7 +264,7 @@ def _export(params: dict) -> dict:
 
 @rpc("benchmark_run_start")
 def rpc_benchmark_run_start(ctx):
-    return _handler(ctx, lambda params: _start(params, library.started_kind(ctx)))
+    return _switched_handler(ctx, lambda params, switched: _start(params, library.started_kind(switched)))
 
 
 @rpc("benchmark_run_stop")

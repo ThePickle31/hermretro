@@ -86,6 +86,15 @@ class Switch(unittest.TestCase):
         self.settings["flag_custom_games"] = True
         self.assertMadeIn("gbdk", *self.start())
 
+    def test_one_read_of_the_settings_decides_the_benchmark_and_the_kind(self):
+        read = mock.Mock(side_effect=self.ctx.get_config)
+        self.ctx.get_config = read
+        self.settings["flag_custom_games"] = True
+        self.assertMadeIn("gbdk", *self.start())
+        keys = [call.args[0] for call in read.call_args_list]
+        self.assertEqual(keys.count("flag_custom_games"), 1)
+        self.assertEqual(len(keys), len(set(keys)))
+
     def test_the_environment_form_turns_it_on(self):
         with mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": "benchmark,custom_games"}):
             self.assertMadeIn("gbdk", *self.start())

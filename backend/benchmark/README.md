@@ -94,8 +94,8 @@ part.
   - `batch.json`: `{ version, id, request, started, ended, state, stop, prompt: { name, text }, effort, turns, kind,
     runs: [{ place, folder, provider, model, state }] }`. `kind` is what every run of the batch makes its game in:
     `gbdk` (C) when Custom games was on as `benchmark_run_start` was asked (`flag_custom_games`, or
-    `HERMRETRO_FLAGS=custom_games`; `library.started_kind`, as a New Game's start reads it), else `gbstudio`. It is
-    read once, then only from here (`kinds.made_in`): a batch recorded before batches named it is `gbstudio`. A batch is `running`, `finished`, `stopped` or
+    `HERMRETRO_FLAGS=custom_games`; `library.started_kind`, as a New Game's start reads it, from the same read of the
+    switches as the Benchmark's own), else `gbstudio`. It is read once, then only from here (`kinds.made_in`): a batch recorded before batches named it is `gbstudio`. A batch is `running`, `finished`, `stopped` or
     `interrupted`; a run `waiting`, `running`, `finished`, `incomplete`, `failed`, `stopped`, `not_run` or `interrupted`.
   - `export.json`: the batch written out for the owner (below), replaced by each export.
   - One folder per model, `NN-<slug>` (the place and at most 60 ASCII characters of the provider and model; the pair

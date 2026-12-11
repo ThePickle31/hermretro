@@ -13,7 +13,7 @@ from .install.install_stage import clear_cache as clear_install_reviews
 from .install.install_stage import start_cleanup as start_install_review_cleanup
 from .install.install_updates import FILES as UPDATE_FILES
 from .bindings import NEW_PROJECT, new_game_kind
-from .bindings import kind as started_kind
+from .bindings import kind_of as started_kind
 from .games import (
     PNG_MAGIC,
     SELECTORS,
