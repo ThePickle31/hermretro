@@ -24,13 +24,21 @@ EDIT_GAME = (
     "For a game brought in for editing or already presented, make the requested changes, build and playtest them, "
     "update the game card as needed, then " + PRESENT + " and call chromatic_build_report."
 )
+GAME_RULES_END = (
+    "Run helper code from a script file, not python -c or a heredoc. When no tool can do what the game needs, tell "
+    "the user what is missing. hermretro owns LICENSE, .hermretro/ and game.json's id, gameVersion and rom. Do not "
+    "create or change skills unless the user asks."
+)
 GAME_RULES = (
     "Read and change the game's .gbsres and .gbsproj files only through the chromatic_* tools, never yourself, and "
     "never open another game's project. Make art as PNG files and bring it and audio in with chromatic_asset_import; "
-    "never write under build/, and never build, export or playtest the game with other programs. Run helper "
-    "code from a script file, not python -c or a heredoc. When no tool can do what the game needs, tell the user what "
-    "is missing. hermretro owns LICENSE, .hermretro/ and game.json's id, gameVersion and rom. Do not create or "
-    "change skills unless the user asks."
+    "never write under build/, and never build, export or playtest the game with other programs. " + GAME_RULES_END
+)
+# A game written in C (its project file is gbdk.json): its source is the agent's own to write.
+C_GAME_RULES = (
+    "This game is written in C: write its source under src/ yourself (any data a source includes under assets/), "
+    "keep its settings in gbdk.json, and build it only with chromatic_rom_build; never open another game's project. "
+    "Never write under build/, and never compile, run or playtest the game with other programs. " + GAME_RULES_END
 )
 
 BUILD_REPORT_GUIDANCE = (

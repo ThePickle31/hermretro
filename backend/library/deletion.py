@@ -16,6 +16,7 @@ from ..system import trash
 from ..system.capture_lock import capture_changes
 from ..system.capture_staging import cancel_copies, directory_identity
 from . import delete_chats, delete_records, layout, ownership, play, release
+from .project import project_files
 from .install import install_previous, install_stage
 from .install.install_locks import games_lock
 from .install.install_swap import reserve
@@ -59,9 +60,9 @@ def paths_for(root: Path, part: str, slot: Path | None) -> list[Path]:
     if part == "everything":
         moved = [root]
     elif part == "game":
-        moved = [root / name for name in (*layout.GAME_ROMS, "build/web")]
+        moved = [root / name for name in (*layout.GAME_ROMS, *layout.DEBUG_FOLDERS, "build/web")]
     else:
-        moved = [*sorted(root.glob("*.gbsproj")), *(root / name for name in layout.SOURCE_FOLDERS)]
+        moved = [*project_files(root), *(root / name for name in layout.source_folders(root))]
     return [path for path in (*([slot] if slot else []), *moved) if os.path.lexists(path)]
 
 

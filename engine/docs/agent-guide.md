@@ -109,7 +109,7 @@ selected project root is also the authorized workspace.
 
 Begin with read-only `session_status`. To use an existing project when no
 workspace has been authorized, `project_select` must use its absolute
-`.gbsproj` path. That selection authorizes only the selected project's directory:
+project file's path. That selection authorizes only the selected project's directory:
 
 ```text
 session_status {}
@@ -146,12 +146,31 @@ the bundled starter directly additionally requires `allowStarter: true`.
 
 Within an authorized workspace, `project_create` remains confined to it;
 neither creation nor selection can broaden access to a sibling outside it.
-Relative creation requires an authorized workspace. `template: "starter"`, the
-only template, makes a minimal `Start` scene. Close an active emulator
+Relative creation requires an authorized workspace. `template: "starter"` makes
+a GB Studio project with a minimal `Start` scene; `template: "c"` makes a game
+written in C (below). Close an active emulator
 with `emulator_close` before selecting another project. `session_status` can report
 the selected project, authorized workspace, selection generation, and emulator
 state without granting further access. Selecting another project automatically
 closes its predecessor's browser preview and invalidates that preview URL.
+
+### Games written in C
+
+A folder's project file is its `.gbsproj` if it has one, else its top-level
+`gbdk.json` (either name compared in lower case): a folder with both is a GB
+Studio project, and naming its `gbdk.json` is refused. A project found through
+`gbdk.json` is a game written in C, whose `format` is `c`. Its `gbdk.json` holds
+`name`, `author`, `colorMode` (`"gbc-only"`, the default, or `"gbc"`) and
+`saveKiB` (`0`, the default, `8`, `32` or `128`); other keys are ignored. Its
+source is every `.c`, `.h` and `.s` under `src/`, and any file a source includes
+sits in `assets/`.
+
+A C game has no GB Studio data: the tools that read or change it (scenes,
+actors, scripts, settings, assets, tilemaps, graphics, the project inspection,
+inventory and refresh, the web export and preview) refuse it with `C_GAME` and
+build no project index. Selection, discovery, `session_status`, `rom_build`,
+`rom_inspect`, the emulator and playtest tools and the device tools work as
+for any project.
 
 ## Recover the failed step
 
@@ -345,6 +364,24 @@ rom_inspect {"romPath":"build/my-game.gbc"}
 resulting cartridge header. The separate `sourcePath` option instead compiles a
 standalone Game Boy C file with GBDK; that probe does not establish that the
 native `.gbsproj` compiles.
+
+For a selected game written in C, `rom_build` copies `gbdk.json`, `src/` and
+`assets/` (regular files only; no links; hidden names, `__pycache__`, `.bak` and
+`.new` skipped; at most 5000 files, 20 MB a file and 50 MB in all) into a folder
+under `build/`, compiles each `.c` and `.s` under the copy's `src/` with GBDK's
+`lcc` (`-Isrc`, from the copy), and links them once with autobanking, MBC5 (with
+`saveKiB` of battery RAM) and the color flag of `colorMode`. The flags are the
+engine's alone. Every source is compiled even after one fails, so one build
+reports each file's errors, located in `src/`. The ROM is checked as a
+cartridge (logo, both checksums, its size, the cartridge type, RAM size and color
+flag asked for) before anything is replaced; then `build/game.gbc.debug/`
+(`game.map`, `game.noi`, `game.sym`, and `build.json` with the ROM's SHA-256) is
+replaced, then the ROM, `build/game.gbc` unless `outputPath` names another
+`.gbc` in the game. A failed or cancelled build replaces nothing. Its
+`colorMode` comes from `gbdk.json` and its symbols are always kept, so
+`colorMode` and `captureDebugArtifacts` are refused; `timeoutMs` covers the whole
+build. The result's `_meta` holds `hermretro/build-sources`, the digest of the
+files it copied.
 
 Request authenticated same-build debugging artifacts only when required:
 

@@ -2,29 +2,29 @@
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
  "distribution_directory_name": "engine",
- "file_count": 429,
+ "file_count": 436,
  "symlink_count": 0,
- "total_bytes": 32959303,
+ "total_bytes": 33006138,
  "suffix_counts": {
-  ".js": 247,
+  ".js": 252,
   ".md": 60,
   ".gbsres": 42,
-  ".json": 21,
+  ".json": 22,
   ".png": 17,
   ".mjs": 13,
   ".txt": 8,
   "(none)": 7,
   ".yaml": 4,
   ".br": 2,
+  ".c": 2,
   ".gbsproj": 2,
   ".RUNTIME": 1,
-  ".c": 1,
   ".gbc": 1,
   ".ps1": 1,
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "070889132047a9d02663ad8a5952935afa145a0b54a510ff2cf2623b175dcd4f",
+ "aggregate_sha256": "3c8a3b35e04db0631ad07f8a3b1b3a1b3490c8e4bdeb47322608d85de9a19af9",
  "entries": [
   {
    "path": "LICENSE",
@@ -36,9 +36,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 18634,
+   "size": 18951,
    "mode": "0o644",
-   "sha256": "7abaeb4d28e65eff696354d85ae4a18c5aa9180ae7c7e66e6453a15fd0f218a0"
+   "sha256": "797aa4ceacc7be520c30703312602d9a920c52f26d556ac5201c0a69b93a9d5c"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -113,23 +113,23 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3342358,
+   "size": 3361771,
    "mode": "0o644",
-   "sha256": "4732caed529f7edc8dfaf051c8fefe3cda298dd9c395bc38ce4cd2854bf1fb1d"
+   "sha256": "83071cc72e4dba040a23454b2a86d9a75c035089283e29987f31943000d7117e"
   },
   {
    "path": "docs/agent-guide.md",
    "type": "file",
-   "size": 44895,
+   "size": 47206,
    "mode": "0o644",
-   "sha256": "8557c3b5bfd3ede2ec4f4571565a2260e94e767d64aa5e303732cb801a7415bd"
+   "sha256": "2103bda46595fc31d53e90be5abeba0869b7613258a4c93d4d1104b819511741"
   },
   {
    "path": "docs/architecture.md",
    "type": "file",
-   "size": 23218,
+   "size": 23976,
    "mode": "0o644",
-   "sha256": "d5796cf3b0d3342d5b13c60e801ca728d121cd039a982b296e6e46807e5c1e8d"
+   "sha256": "61df59bd8edb50b400b416682733c8da3383fd31cfd6d232fc97f09847173c75"
   },
   {
    "path": "docs/chromatic-device-testing.md",
@@ -207,6 +207,20 @@
    "size": 5059,
    "mode": "0o644",
    "sha256": "9819915fbc6c64a4fb246fe3152ca97d441a344586f46155bdd57fb451670afa"
+  },
+  {
+   "path": "examples/c/gbdk.json",
+   "type": "file",
+   "size": 85,
+   "mode": "0o644",
+   "sha256": "7ac8e667dfefc2ae818f05ff3f0868d66959ae2c494811f39e482956665e2481"
+  },
+  {
+   "path": "examples/c/src/main.c",
+   "type": "file",
+   "size": 2183,
+   "mode": "0o644",
+   "sha256": "3b4d41c2222fc7d3ea31b3f3a618eb6f745bd4244a398b1a2c2b35f80982aa55"
   },
   {
    "path": "examples/dogfood-signal-lost/LICENSE",
@@ -1471,9 +1485,9 @@
   {
    "path": "src/build/build-diagnostics.js",
    "type": "file",
-   "size": 13918,
+   "size": 14288,
    "mode": "0o644",
-   "sha256": "3ddc7c91225b2a5d338296f9665c13d438519be7a6a960d7f3ef4fd3fa2dfc00"
+   "sha256": "31b227f8f17ae7af87dce68e7fd0626ceaf61e756d246766cc308b1d315ee1dd"
   },
   {
    "path": "src/build/build-directories.js",
@@ -1502,6 +1516,34 @@
    "size": 13055,
    "mode": "0o644",
    "sha256": "a3314ead19e938390324cbd44545f1f98287046431e604b682ab52efeed81c1e"
+  },
+  {
+   "path": "src/build/c-build.js",
+   "type": "file",
+   "size": 10040,
+   "mode": "0o644",
+   "sha256": "ca63f59534a015f42295a223dd7090c2fc247609fc49441b7707eaf39dacfbf1"
+  },
+  {
+   "path": "src/build/c-cartridge.js",
+   "type": "file",
+   "size": 1812,
+   "mode": "0o644",
+   "sha256": "61c60f44ead3b5be061ea3616b0b8cf1eecfd9482fa3070cfc0ea2def77e68c6"
+  },
+  {
+   "path": "src/build/c-game-settings.js",
+   "type": "file",
+   "size": 2588,
+   "mode": "0o644",
+   "sha256": "891a8bbe300e30a8b902f2bc289a0d424553c08f6ba2b8656adaa1e5593c2c8d"
+  },
+  {
+   "path": "src/build/c-sources.js",
+   "type": "file",
+   "size": 3950,
+   "mode": "0o644",
+   "sha256": "d4cbf18baf3d24c945c76ed673b90120d3c8c4be1166ba169efff20e0178e049"
   },
   {
    "path": "src/build/compiler-selection.js",
@@ -2066,9 +2108,9 @@
   {
    "path": "src/entry.js",
    "type": "file",
-   "size": 10734,
+   "size": 10940,
    "mode": "0o644",
-   "sha256": "f29183d32f85df970b43cd84731e0aa7f7563e4c22272145c8f58cab218a438d"
+   "sha256": "103d5b24a8f08b24311259ce57eca618392f9ab281175a6167cf495f1b731d1d"
   },
   {
    "path": "src/events/event-catalog.js",
@@ -2372,6 +2414,13 @@
    "sha256": "e3605c68f4310a1611c053eac3635bfab7d092ef165b11da61af0c728051f9b1"
   },
   {
+   "path": "src/project/project-descriptor.js",
+   "type": "file",
+   "size": 1243,
+   "mode": "0o644",
+   "sha256": "e8c8a8e235d60518a33fa40012f932afeb7dcd548887e4907557a377acb8aa4c"
+  },
+  {
    "path": "src/project/project-error.js",
    "type": "file",
    "size": 249,
@@ -2416,9 +2465,9 @@
   {
    "path": "src/project/project-session.js",
    "type": "file",
-   "size": 21327,
+   "size": 21825,
    "mode": "0o644",
-   "sha256": "94f690deab8ba185bd965887f4209a44fbe011f32a624467b7ce14277c794cb8"
+   "sha256": "1558a2db739993d18a8f1877f240d96cb54ef076d42b2ab78689d367bf970b27"
   },
   {
    "path": "src/project/project-snapshot.js",
@@ -2437,9 +2486,9 @@
   {
    "path": "src/project/project.js",
    "type": "file",
-   "size": 7390,
+   "size": 7347,
    "mode": "0o644",
-   "sha256": "cc3e156bc9ba549781c39afec2e62cbf3d05d4ba9c3e9fef30da891e74ee0bbe"
+   "sha256": "363335592aa78b339950055ee726b47ddd1d6ccf620afa3a0e344b74f125e0f9"
   },
   {
    "path": "src/project/resource-codec.js",
@@ -2549,9 +2598,9 @@
   {
    "path": "src/tool-domains/build.js",
    "type": "file",
-   "size": 10793,
+   "size": 11768,
    "mode": "0o644",
-   "sha256": "7933865a769c1019461a36ccc08888cfa57f4a0a4d9806d4b2588ed142e04b27"
+   "sha256": "d9413d3e211659a19e9832432d1d5ba549f08ec7f3ec493241cc2c1df4be3b5d"
   },
   {
    "path": "src/tool-domains/chromatic.js",
@@ -2633,9 +2682,9 @@
   {
    "path": "src/tool-domains/session.js",
    "type": "file",
-   "size": 9111,
+   "size": 9240,
    "mode": "0o644",
-   "sha256": "2cf769e0fcb0153417a50876fe0f84f2f32041b89c9f4cd51e68568388d4a791"
+   "sha256": "1f0a709175a2c6e6921bc21ac6cf394cc6fecdbd5b726c522817fb80b41b4f51"
   },
   {
    "path": "src/tool-domains/tilemap.js",

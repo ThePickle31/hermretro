@@ -38,9 +38,22 @@ def canonical_descriptor(root: str | None, descriptor: str) -> str | None:
         resolved = os.path.realpath(descriptor, strict=True)
     except (OSError, ValueError):
         return None
-    if os.path.dirname(resolved) == root and resolved.lower().endswith(".gbsproj") and os.path.isfile(resolved):
+    if os.path.dirname(resolved) == root and os.path.isfile(resolved) and library.is_project_file(Path(resolved)):
         return resolved
     return None
+
+
+def take_build_meta(result: dict) -> tuple[dict | None, str | None]:
+    """What a ``rom_build`` result carries for the library alone, taken out of its ``_meta``: the direct player's
+    receipt and the digest of the sources a C build compiled."""
+    meta = result.get("_meta")
+    if not isinstance(meta, dict):
+        return None, None
+    receipt = meta.pop(library.DIRECT_PLAYER_RECEIPT, None)
+    sources = meta.pop(library.BUILD_SOURCES, None)
+    if not meta:
+        del result["_meta"]
+    return receipt, sources if isinstance(sources, str) else None
 
 
 def confirmed_selection(result: dict | None, root: str | None, descriptor: str | None) -> dict | None:
@@ -119,9 +132,10 @@ class Lane:
         arguments: dict | None = None,
         sources_before: str | None = None,
         direct_receipt: dict | None = None,
+        build_sources: str | None = None,
     ) -> None:
         """Keep a short, display-only record of one finished call; the observer also gets ``sources_before`` (a
-        build's source digest from before it started)."""
+        build's source digest from before it started) and ``build_sources`` (the digest a C build reported)."""
         structured = result.get("structuredContent")
         structured = structured if isinstance(structured, dict) else {}
         failed = bool(result.get("isError")) or structured.get("success") is False
@@ -164,7 +178,9 @@ class Lane:
             self.preview_url = None
         if self.observer is not None:
             try:
-                self.observer(self, tool, arguments or {}, structured, failed, sources_before, direct_receipt)
+                self.observer(
+                    self, tool, arguments or {}, structured, failed, sources_before, direct_receipt, build_sources
+                )
             except Exception:  # the library is bookkeeping; it must never fail a call
                 pass
 
