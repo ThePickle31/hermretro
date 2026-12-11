@@ -1,6 +1,7 @@
-import { Button, host, jsx, jsxs } from '#sdk'
+import { Button, jsx, jsxs } from '#sdk'
 import { RPC_BENCHMARK_EXPORT, RPC_BENCHMARK_RUN_START, RPC_BENCHMARK_RUN_STOP } from '#app/rpc.js'
 import { EFFORTS } from '#pages/build/index.js'
+import { revealOrCopy } from '#shared/ui/links.js'
 import { useNow } from '#shared/ui/time.js'
 import { Board } from './board.js'
 import { batchDate, batchTitle, duration, soFar, totals, usd, verdicts } from './numbers.js'
@@ -48,17 +49,6 @@ function Asked({ batch, runs }) {
   })
 }
 
-/** Its path is copied when the page runs on another computer than Hermes. */
-async function reveal(ctx, path) {
-  const shown = await ctx.os?.revealPath?.(path).catch(() => false)
-
-  if (!shown) {
-    const copied = await ctx.os?.writeClipboard?.(path).catch(() => false)
-
-    host.notify({ kind: 'info', message: copied ? 'The export is on the computer running Hermes. Its path is copied.' : path })
-  }
-}
-
 /** `again.requestFor(asked)` is the page's: the same start asked twice carries one id and makes one batch. */
 export function BatchView({ ctx, target, store, batch, labels, catalog, marks, arranged, back, onArrange, onBack, onDeleted, onPlay, onRun, refresh, reread, again }) {
   const change = useStoreChange({ call: target.call, store, reread })
@@ -80,7 +70,7 @@ export function BatchView({ ctx, target, store, batch, labels, catalog, marks, a
     const answer = await change.ask(RPC_BENCHMARK_EXPORT, { batch: batch.id })
 
     if (answer) {
-      await reveal(ctx, answer.path)
+      await revealOrCopy(ctx, answer.path, 'The export is on the computer running Hermes. Its path is copied.')
     }
   }
 

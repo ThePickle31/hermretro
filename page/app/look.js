@@ -1,4 +1,5 @@
 import { atom, useCallback, useValue } from '#sdk'
+import { stored } from '#shared/storage.js'
 
 const KEY = 'background'
 
@@ -9,18 +10,14 @@ export const LOOKS = [
 
 const LOOK = atom(null)
 
-function stored(ctx) {
-  try {
-    const id = ctx.storage.get(KEY, null)
+function storedLook(ctx) {
+  const id = stored(ctx, KEY)
 
-    return LOOKS.some(look => look.id === id) ? id : LOOKS[0].id
-  } catch {
-    return LOOKS[0].id
-  }
+  return LOOKS.some(look => look.id === id) ? id : LOOKS[0].id
 }
 
 export function useLook(ctx) {
-  const look = useValue(LOOK) ?? stored(ctx)
+  const look = useValue(LOOK) ?? storedLook(ctx)
 
   const choose = useCallback(id => {
     ctx.storage.set(KEY, id)

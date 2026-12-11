@@ -4,6 +4,7 @@ import { STUDIO_PROFILE } from '#app/ids.js'
 import { forgetDeletedStudio, routingVisit } from '#app/routing.js'
 import { RPC_RESET } from '#app/rpc.js'
 import { busyChats, busySentence, requestOn, runUpdate, UPDATE_MARKER, UPDATE_PENDING } from '#app/update/flow.js'
+import { remember, stored } from '#shared/storage.js'
 
 export const RESET_PARTS = [
   { id: 'games', label: 'Games' },
@@ -121,13 +122,9 @@ async function backendPart(target, part, more = {}) {
 }
 
 export function pendingReset(ctx) {
-  try {
-    const summary = ctx.storage.get(RESET_MARKER, null)
+  const summary = stored(ctx, RESET_MARKER)
 
-    return summary && typeof summary === 'object' ? summary : null
-  } catch {
-    return null
-  }
+  return summary && typeof summary === 'object' ? summary : null
 }
 
 export function forgetReset(ctx) {
@@ -137,22 +134,6 @@ export function forgetReset(ctx) {
 /** A mark from before marks named an install counts as this one. */
 function sameInstall(pending, install) {
   return !pending.profile || (pending.profile === install.profile && pending.connectionId === connectionOf(install))
-}
-
-function stored(ctx, key) {
-  try {
-    return ctx.storage.get(key, null)
-  } catch {
-    return null
-  }
-}
-
-function remember(ctx, key, value) {
-  try {
-    ctx.storage.set(key, value)
-  } catch {
-    // for this visit only
-  }
 }
 
 export async function runReset({ ctx, choices, here, ambient, target, studio, install, version, parts, onStep = () => {} }) {
