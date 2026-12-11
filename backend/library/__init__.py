@@ -36,7 +36,15 @@ from .pipeline import state as pipeline_state
 from .install.install_build import allowed as build_allowed
 from .install.install_build import record_test_build
 from .play import is_installed, no_shell_rom, plays_in_shell, rom_only_record, verified
-from .project import ROM_STEM, built_rom_sha256, canonical_rom, web_export_metadata
+from .project import (
+    BUILD_SOURCES,
+    ROM_STEM,
+    built_rom_sha256,
+    canonical_rom,
+    web_export_metadata,
+    written_in_c,
+)
+from .descriptors import game_project_file, is_project_file, is_project_name, project_files
 from .release import installed as install_record
 from .release import publish_preview
 
@@ -44,6 +52,7 @@ __all__ = [
     "COVER_FILE",
     "MAX_COVER_BYTES",
     "MAX_ROM_BYTES",
+    "BUILD_SOURCES",
     "cover_image",
     "GAME_ROMS",
     "PNG_MAGIC",
@@ -73,6 +82,7 @@ __all__ = [
     "folder_lock",
     "game_id",
     "game_identity",
+    "game_project_file",
     "game_version",
     "has_web_export",
     "install_record",
@@ -80,10 +90,13 @@ __all__ = [
     "kept_from",
     "install_review_bytes",
     "is_installed",
+    "is_project_file",
+    "is_project_name",
     "no_shell_rom",
     "plays_game_rom",
     "plays_in_shell",
     "project_file",
+    "project_files",
     "publish_preview",
     "read_json",
     "record_test_build",
@@ -94,6 +107,7 @@ __all__ = [
     "verified",
     "web_dir",
     "web_export_metadata",
+    "written_in_c",
 ]
 
 # What the library tells other features (backend/system/events.py); payloads are keyword arguments.

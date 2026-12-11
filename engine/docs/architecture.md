@@ -117,7 +117,8 @@ project index (`withSelectedProjectAccess`, which every GB Studio tool reaches)
 refuses a C project with `C_GAME` before building anything; `withSelectedProject`
 hands a tool the selected project alone, under the same transition guard, and
 the C build runs on it in the project's write queue, as do `graphics_reduce` and
-`graphics_to_c` on a C game (under the project write lock) and `graphics_analyze`.
+`graphics_to_c` on a C game (under the project write lock); `graphics_analyze` on
+a C game only reads, under that transition guard alone.
 
 A C build compiles a copy of the game's project file, `src/` and `assets/`, and
 its digest is of that copy. What the compiler read is checked before anything is

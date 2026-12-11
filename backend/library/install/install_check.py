@@ -12,11 +12,21 @@ from pathlib import Path
 
 from .. import cartridge, game_card, layout
 from ..game_cover import check_cover
-from ..project import GAME_FILES, canonical_rom
+from ..descriptors import (
+    C_PROJECT_FILE,
+    game_project_file,
+    of_winning_kind,
+    project_entries,
+    project_file,
+    project_files,
+)
+from ..project import GAME_FILES, canonical_rom, game_kind
 
 MAX_LISTED = 50
 MAX_TOTAL_BYTES = 50 * 1024 * 1024
 MAX_FILES = 5000
+# The card's format a game written in C has at least.
+C_FORMAT = layout.FIRST_FORMAT["gbdk"]
 
 
 def take_payload(
@@ -32,10 +42,11 @@ def take_payload(
     if rom not in layout.GAME_ROMS or not _regular(checkout / rom) or (checkout / "build").is_symlink():
         return None, [_finding("NO_ROM", str(rom or "game.json"), "game.json does not name a ROM the game has.")]
     taken = [name for name in GAME_FILES if _regular(checkout / name)] + [rom]
+    projects = [path.name for path in project_files(checkout)]
+    if (problem := _kind_problem(card, projects)) is not None:
+        return None, [problem]
     if mode != "game":
-        names = _entries(checkout)
-        projects = [name for name in names if name.endswith(".gbsproj")]
-        sources = [name for name in names if name in layout.SOURCE_FOLDERS]
+        sources = [name for name in _entries(checkout) if name in layout.source_folders(checkout)]
         problem = _project_problem(checkout, projects, sources, mode)
         if problem is not None:
             return None, [problem]
@@ -49,15 +60,42 @@ def take_payload(
     return mode, []
 
 
+def payload_kind(checkout: Path, card: dict) -> tuple[str | None, list[dict]]:
+    """``(kind, problems)`` of a fetched payload whose card was read: ``game_kind`` (its project file by the one rule,
+    else what its card says, else ``gbstudio``) once the card and the project file agree."""
+    problem = _kind_problem(card, [path.name for path in project_files(checkout)])
+    return (None, [problem]) if problem is not None else (game_kind(checkout) or "gbstudio", [])
+
+
+def _kind_problem(card: dict, projects: list[str]) -> dict | None:
+    """What the card says against the payload's project file: a ``gbdk.json`` is a game written in C, whose card says
+    ``kind`` ``gbdk`` and a format of at least ``C_FORMAT``; a ``.gbsproj`` is a GB Studio game, whose card does not
+    say ``gbdk``. A payload with neither keeps what its card says."""
+    if projects and projects[0].lower() == C_PROJECT_FILE:
+        if card.get("kind") != "gbdk":
+            return _finding(
+                "KIND", game_card.CARD_FILE, f'The game has a {projects[0]}, but game.json does not say kind "gbdk".'
+            )
+        if card.get("format", 1) < C_FORMAT:
+            return _finding("FORMAT", game_card.CARD_FILE, f"A game written in C has game.json format {C_FORMAT}.")
+    elif projects and card.get("kind") == "gbdk":
+        return _finding("KIND", game_card.CARD_FILE, 'The game has a .gbsproj, but game.json says kind "gbdk".')
+    return None
+
+
 def _project_problem(checkout: Path, projects: list[str], sources: list[str], mode: str | None) -> dict | None:
+    named = C_PROJECT_FILE if game_kind(checkout) == "gbdk" else ".gbsproj"
     if len(projects) > 1:
-        return _finding("PROJECTS", "", "The game has more than one .gbsproj; it must have one.")
-    if projects and not _regular(checkout / projects[0]):
-        return _finding("BAD_PROJECT", projects[0], f"{projects[0]} must be a file.")
+        return _finding("PROJECTS", "", f"The game has more than one {named}; it must have one.")
+    named, counted = project_entries(checkout)
+    malformed = [name for name in of_winning_kind(named) if name not in counted]
+    malformed += [name for name in projects if not _regular(checkout / name)]
+    if malformed:
+        return _finding("BAD_PROJECT", malformed[0], f"{malformed[0]} must be a file.")
     if not projects and mode == "game+source":
-        return _finding("NO_SOURCE", "", "The game has no source: it has no .gbsproj.")
+        return _finding("NO_SOURCE", "", f"The game has no source: it has no {named}.")
     if not projects and sources:
-        return _finding("SOURCE_WITHOUT_PROJECT", sources[0], "The game has source folders but no .gbsproj.")
+        return _finding("SOURCE_WITHOUT_PROJECT", sources[0], f"The game has source folders but no {named}.")
     return None
 
 
@@ -77,7 +115,8 @@ def check(game: Path, mode: str | None = None) -> dict:
     _walk(game, problems)
     card, card_problems = read_card(game)
     problems += card_problems
-    mode = mode or ("game+source" if any(name.endswith(".gbsproj") for name in _entries(game)) else "game")
+    descriptor = game_project_file(game)
+    mode = mode or ("game+source" if descriptor is not None else "game")
     rom_info = None
     if not card_problems:
         rom = card.get("rom")
@@ -91,8 +130,8 @@ def check(game: Path, mode: str | None = None) -> dict:
             problems.append(_finding("NO_COVER", game_card.COVER_FILE, "The game has no cover."))
         elif not (result := check_cover(cover))["ok"]:
             problems.append(_finding("COVER", game_card.COVER_FILE, result["problem"]))
-    if mode == "game+source" and not (game / "project").is_dir() and "scenes" not in _project_json(game):
-        problems.append(_finding("NO_SOURCE", "project", "The game's project/ folder is missing."))
+    if mode == "game+source" and (missing := _missing_source(game, descriptor)):
+        problems.append(_finding("NO_SOURCE", missing, f"The game's {missing}/ folder is missing."))
     plugins = game / "plugins"
     listed = (
         sorted(path.relative_to(game).as_posix() for path in plugins.rglob("*") if path.is_file())[:MAX_LISTED]
@@ -225,8 +264,16 @@ def _entries(folder: Path) -> list[str]:
         return []
 
 
+def _missing_source(game: Path, descriptor: Path | None) -> str | None:
+    """The source folder a game's project cannot do without, when it is missing: a C game's ``src``, a GB Studio
+    game's ``project`` (an older single-file ``.gbsproj`` holds its scenes itself)."""
+    if descriptor is not None and descriptor.name.lower() == C_PROJECT_FILE:
+        return None if (game / "src").is_dir() else "src"
+    return None if (game / "project").is_dir() or "scenes" in _project_json(game) else "project"
+
+
 def _project_json(folder: Path) -> dict:
-    descriptor = next((Path(folder) / name for name in _entries(folder) if name.endswith(".gbsproj")), None)
+    descriptor = project_file(Path(folder))
     if descriptor is None or not _regular(descriptor) or descriptor.stat().st_size > 16 * 1024 * 1024:
         return {}
     try:

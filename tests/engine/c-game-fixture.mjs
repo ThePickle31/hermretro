@@ -23,6 +23,8 @@ const STAND_IN = fileURLToPath(new URL("./lcc-stand-in.mjs", import.meta.url));
 const CONVERTER_STAND_IN = fileURLToPath(new URL("./png2asset-stand-in.mjs", import.meta.url));
 export const DESCRIPTOR = { name: "Test Game", author: "", colorMode: "gbc-only", saveKiB: 0 };
 export const MAIN = "void main(void) {}\n";
+/** The line graphics_to_c puts at the top of the .c and .h it makes as `name`. */
+export const MARK = (name) => `// Made by hermretro's graphics_to_c as ${name}.c and ${name}.h: converting again replaces both.\n`;
 
 const shellWord = (value) => `'${value.replaceAll("'", "'\\''")}'`;
 export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -158,6 +160,39 @@ export async function cStudio(t, name = "Art") {
     await writeFile(path.join(root, file), content);
   };
   return { root, call, attempt, write };
+}
+
+/** The game's src/main.c: GBDK's headers, `includes`, then `body` once with the display off, then a frame loop. */
+export function cMain(includes, body, loop = "") {
+  return [
+    "#include <gb/gb.h>",
+    "#include <gb/cgb.h>",
+    "#include <gb/metasprites.h>",
+    "#include <stdint.h>",
+    ...includes,
+    "void main(void) {",
+    "    DISPLAY_OFF;",
+    `    ${body}`,
+    "    SHOW_BKG; SHOW_SPRITES; DISPLAY_ON;",
+    `    for (;;) { vsync(); ${loop} }`,
+    "}",
+    "",
+  ].join("\n");
+}
+
+/** Builds the game, runs its ROM and gives the screen's pixels. */
+export async function shown(studio) {
+  const build = await studio.call("rom_build");
+  assert.equal(build.success, true, JSON.stringify(build.diagnostics));
+  await studio.call("emulator_run", { romPath: build.rom.path });
+  return screen(studio);
+}
+export async function screen(studio) {
+  const result = await studio.attempt("emulator_observe", { includeImages: true });
+  const image = result.content.find((item) => item.type === "image");
+  const png = PNG.sync.read(Buffer.from(image.data, "base64"));
+  assert.deepEqual([png.width, png.height], [160, 144]);
+  return png;
 }
 
 /** A PNG `width` by `height` whose pixel at (x, y) is `color(x, y)`, an [r, g, b, a]. */

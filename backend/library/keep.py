@@ -16,6 +16,7 @@ from ..system import paths
 from .install import install_check
 from . import layout
 from .games import Registry
+from .project import project_file
 from .install.install_locks import changes_open, games_lock, unique_folder
 
 MAX_DEPTH = 24
@@ -156,7 +157,7 @@ def keep_project(
             copy = stage / "game"
             copy.mkdir(mode=0o700)
             _copy_folder(source, copy, "", _Budget())
-            if layout.project_file(copy) is None:
+            if project_file(copy) is None:
                 raise KeepError("NO_PROJECT", "This run made no game project to keep.")
             for name in (*FOREIGN_RECORDS, ORIGIN_FILE):
                 (copy / layout.STATE_DIR / name).unlink(missing_ok=True)

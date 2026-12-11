@@ -1,6 +1,7 @@
-"""Building runs its author's code on this computer: GB Studio copies the project's own engine (``assets/engine/``) and
-plugins into the build and hands project settings to the compiler's shell, so nothing builds it until the user allows
-it. The user's own edits since do not undo that consent: what they add is theirs.
+"""Building a game someone else made trusts its source on this computer: GB Studio copies the project's own engine
+(``assets/engine/``) and plugins into the build and hands project settings to the compiler's shell, and a game written
+in C hands its source to a compiler that is not confined to it. So nothing builds an installed game of either kind
+until the user allows it. The user's own edits since do not undo that consent: what they add is theirs.
 """
 
 from __future__ import annotations
