@@ -873,7 +873,7 @@ unbind args   { action: "unbind", check, project? }
 run    args   { action?: "run", checks?: [id] (≤100), project? }
        result { ok: true, project, rom: { path, sha256 }, ranAt /* ms */,
                 counts: { passed, sampled, failed, error, stale, unbound }, checks: [CHECK], stale[], unbound[],
-                retired[], finishRun /* F1's recorded replay when it passed or failed, else null */,
+                unrecorded[], retired[], finishRun /* F1's recorded replay when it passed or failed, else null */,
                 endedSession?: { romSha256, frame, recording?: { recordingPath, sessionId, branchId, status } },
                 nextStep }
             | { ok: false, code: "NOT_RUN", error, nextStep }
@@ -902,9 +902,10 @@ and was stopped with outcome `passed`. `expect.frames` defaults to `match` witho
 `ignore`; `ignore` alone is refused. Binding again or unbinding drops the check's result; an unbind that drops a
 `failed` or `error` result on the current ROM names it (`cleared`) with a `nextStep` to report its true result.
 
-A run replays the bound open checks in plan order, F1 last, each with one `emulator_replay` `{ romPath, recordingPath,
-sessionId, branchId, toActionIndex?, onDivergence, expect, recording: false }` (`onDivergence: "stop"` for frames
-alone, `continue` when a scene or variables decide). The engine refuses a replay whose folder holds another attempt
+A check whose recording folder is no longer in the game (a kept game is copied without `artifacts/`) is not replayed
+and keeps its result: the run names it in `unrecorded`. A run replays the other bound open checks in plan order, F1
+last, each with one `emulator_replay` `{ romPath, recordingPath, sessionId, branchId, toActionIndex?, onDivergence,
+expect, recording: false }` (`onDivergence: "stop"` for frames alone, `continue` when a scene or variables decide). The engine refuses a replay whose folder holds another attempt
 than `sessionId` (an older build's recording of that attempt is fine), and judges `expect` in the same queued emulator
 operation (`verdict { outcome: passed|failed|needs-review, problems[], observed?, unreadable? }`: failed when `frames:
 match` and a frame differs, fewer actions than asked were played, or the scene, by name or symbol, or a variable,

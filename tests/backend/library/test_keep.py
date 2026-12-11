@@ -1,3 +1,4 @@
+import json
 import os
 import time
 import unittest
@@ -5,10 +6,11 @@ from pathlib import Path
 from unittest import mock
 
 from backend import library
+from backend.hermes import host as hermes_host
 from backend.library.install import install_check
-from backend.library import finish_run, freshness, keep, layout, pipeline, plan_checks, playtest
+from backend.library import finish_run, freshness, keep, layout, pipeline, plan_checks, playtest, playtest_tools
 from backend.system import paths
-from tests.backend.library.playtest_fakes import write_recording
+from tests.backend.library.playtest_fakes import FakeEngine, answer, write_recording
 from tests.support import isolated_home, make_game_folder
 
 
@@ -194,3 +196,13 @@ class KeepWithoutRecordings(unittest.TestCase):
         self.assertEqual(kept["rom"], {"path": str(root / "build" / "game.gbc"), "sha256": self.sha, "problem": None})
         self.assertEqual(kept["checks"], pipeline.state(self.source, self.build)["checks"])
         self.assertEqual(kept["checks"]["passed"], ["T1"])
+        missing = answer({"error": "recordingPath must name an existing recording directory"}, error=True)
+        engine = FakeEngine(emulator_replay=[missing])
+        library.Registry(paths.library_dir()).bind(entry["id"], "c1", hermes_host._profile_identity())
+        with mock.patch.object(
+            hermes_host, "engine_call", lambda tool, arguments, _kw: (engine(tool, arguments), None)
+        ):
+            ran = json.loads(playtest_tools.playtest_handler({}, session_id="s1", conversation_id="c1"))
+        self.assertEqual(pipeline.state(root, last)["checks"]["passed"], ["T1"])
+        self.assertEqual((ran["checks"], ran["unrecorded"], engine.calls), ([], ["T1"], []))
+        self.assertIn("T1. Play each again with recording:{} and bind the new recording", ran["nextStep"])
