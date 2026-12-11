@@ -56,9 +56,8 @@ uint8_t level_tile(uint8_t level, uint8_t x, uint8_t y) BANKED {
     return level_maps[level][y * LEVEL_WIDTH + x];
 }
 
-uint8_t level_count_tiles(uint8_t level, uint8_t tile) BANKED {
-    uint16_t i;
-    uint8_t count = 0;
+uint16_t level_count_tiles(uint8_t level, uint8_t tile) BANKED {
+    uint16_t i, count = 0;
     for (i = 0; i < LEVEL_WIDTH * LEVEL_HEIGHT; i++) {
         if (level_maps[level][i] == tile) count++;
     }

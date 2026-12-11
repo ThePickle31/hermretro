@@ -73,7 +73,7 @@ hermretro's own tests. Every header says how to use it.
 | Sprites | `sprites.c`, `sprites.h` | metasprites (multi-tile actors), flipped, unused sprites hidden |
 | Text and numbers | `hud.c`, `hud.h` | a font as tiles on the window layer |
 | Fades | `fade.c`, `fade.h` | every palette to black and back |
-| A map larger than the screen | `scroll.c`, `scroll.h` | a camera over a map up to 255 × 255 tiles |
+| A map larger than the screen | `scroll.c`, `scroll.h` | a camera over a map up to 255 tiles a side |
 | Banked data and code | `levels.c`, `levels.h`, `far.c`, `far.h` | data and a function in a bank the linker picks, read from anywhere |
 | Saves | `save.c`, `save.h` | battery RAM with a version and a check sum |
 | Sound | `sound.c`, `sound.h`, `tune.c`, `tune.h` | a frame-driven player for the four channels, a tune, two effects |

@@ -49,7 +49,8 @@ is still fading. Change palettes through it while it is in use.
 
 `scroll.c`, `scroll.h`: `scroll_map(bank, map, attributes, width, height)` draws the view at the map's top-left;
 `scroll_to(x, y)` once a frame moves the camera (kept inside the map) and draws the column or row that came into
-view. Maps up to 255 × 255 tiles, in any bank, their tiles and palettes loaded first: a background
+view. Maps up to 255 tiles a side, the map and its attributes in one bank (or in RAM); without attributes every
+cell takes palette 0. Their tiles and palettes are loaded first: a background
 `chromatic_graphics_to_c` made is loaded by its `use` and scrolled with its `_map`, `_map_attributes` and size, as
 the header shows. `scroll_x` and `scroll_y` are the camera, for drawing sprites at world position minus camera.
 

@@ -160,6 +160,70 @@ test("scroll: a banked map graphics_to_c made, larger than the screen and the ha
   await shows([0, 136]);
 });
 
+const PLAIN = [
+  [20, 20, 20],
+  [4, 8, 30],
+];
+const plainTile = (x, y) => (x + y * 3) % 2;
+
+test("scroll: a map without attributes after one with them shows every cell in palette 0, wherever the camera goes", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t);
+  await studio.write(
+    "assets/world.png",
+    pngOf(WORLD.width * 8, WORLD.height * 8, (x, y) => [...COLOURS[cell(x >> 3, y >> 3)].map((channel) => channel << 3), 255]),
+  );
+  const world = await studio.call("graphics_to_c", { sourcePath: "assets/world.png", outputPath: "src/world.c", kind: "background", banked: true });
+  assert.ok(world.palettes > 1);
+  await studio.writeAll({
+    ...(await pieces("input", "scroll")),
+    "src/main.c": harness({
+      includes: ["input.h", "scroll.h", "world.h"],
+      top: [
+        world.use,
+        "static const uint8_t plain_tiles[32] = {0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,",
+        "                                        0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF};",
+        `static const palette_color_t plain_colors[4] = {RGB(0, 0, 0), RGB(${PLAIN[0]}), RGB(${PLAIN[1]}), RGB(0, 0, 0)};`,
+        "uint8_t plain_map[40 * 40];",
+        "int16_t camera_x, camera_y;",
+        "uint16_t shown_x, shown_y;",
+        "uint8_t x, y;",
+      ].join("\n"),
+      setup: [
+        "for (y = 0; y < 40; y++) for (x = 0; x < 40; x++) plain_map[y * 40 + x] = (x + y * 3) & 1;",
+        "show_world(); scroll_map(BANK(world), world_map, world_map_attributes, world_WIDTH / world_TILE_W, world_HEIGHT / world_TILE_H); scroll_to(100, 60);",
+      ].join("\n"),
+      loop: [
+        "input_update();",
+        "if (input_pressed & J_A) {",
+        "    set_bkg_data(0, 2, plain_tiles);",
+        "    set_bkg_palette(0, 1, plain_colors);",
+        "    scroll_map(CURRENT_BANK, plain_map, 0, 40, 40);",
+        "    camera_x = camera_y = 0;",
+        "}",
+        "if (input_held & J_RIGHT) camera_x += 3;",
+        "if (input_held & J_DOWN) camera_y += 2;",
+        "if (input_held & (J_RIGHT | J_DOWN)) scroll_to(camera_x, camera_y);",
+        "shown_x = scroll_x; shown_y = scroll_y;",
+      ].join("\n"),
+    }),
+  });
+  await studio.run(await studio.build());
+  const shows = async (expected) => {
+    await studio.step([], 2);
+    const camera = [await studio.value("shown_x", 2), await studio.value("shown_y", 2)];
+    assert.deepEqual(camera, expected);
+    const result = differences(await studio.screen(), (x, y) => PLAIN[plainTile((camera[0] + x) >> 3, (camera[1] + y) >> 3)]);
+    assert.deepEqual(result, { count: 0, first: [] }, `the camera at ${camera}`);
+  };
+  await studio.step(["a"], 2);
+  await studio.step([], 10);
+  await shows([0, 0]);
+  await studio.step(["right", "down"], 60);
+  await shows([160, 120]);
+  await studio.step(["down"], 40);
+  await shows([160, 176]);
+});
+
 test("banks: autobanked data and a BANKED function, read from bank 0, the ROM past 32 KiB", { skip: MISSING }, async (t) => {
   const studio = await cStudio(t);
   const filler = ["one", "two", "three"].map(
@@ -172,11 +236,13 @@ test("banks: autobanked data and a BANKED function, read from bank 0, the ROM pa
     "src/filler_three.c": filler[2],
     "src/main.c": harness({
       includes: ["far.h", "levels.h"],
-      top: "uint8_t walls0, walls1, tile_a, far_value, bank_after, levels_bank;\nuint8_t copied[20];",
+      top: "uint16_t walls0, walls1, floor0, floor1;\nuint8_t tile_a, far_value, bank_after, levels_bank;\nuint8_t copied[20];",
       setup: [
         "levels_bank = BANK(levels);",
         "walls0 = level_count_tiles(0, 1);",
         "walls1 = level_count_tiles(1, 1);",
+        "floor0 = level_count_tiles(0, 0);",
+        "floor1 = level_count_tiles(1, 0);",
         "tile_a = level_tile(1, 10, 5);",
         "far_copy(copied, BANK(levels), &level_maps[0][20], 20);",
         "far_value = far_byte(BANK(levels), &level_maps[1][9 * LEVEL_WIDTH + 2]);",
@@ -187,10 +253,10 @@ test("banks: autobanked data and a BANKED function, read from bank 0, the ROM pa
   const build = await studio.build();
   assert.ok(build.rom.sizeBytes > 32768, `the ROM grew: ${build.rom.sizeBytes}`);
   await studio.run(build);
-  const values = await Promise.all(
-    ["walls0", "walls1", "tile_a", "far_value", "bank_after"].map((name) => studio.value(name)),
-  );
-  assert.deepEqual(values, [76, 82, 1, 0, 1]);
+  const counts = await Promise.all(["walls0", "walls1", "floor0", "floor1"].map((name) => studio.value(name, 2)));
+  assert.deepEqual(counts, [76, 82, 360 - 76, 360 - 82]);
+  const values = await Promise.all(["tile_a", "far_value", "bank_after"].map((name) => studio.value(name)));
+  assert.deepEqual(values, [1, 0, 1]);
   assert.ok((await studio.value("levels_bank")) >= 1);
   assert.deepEqual([...(await studio.bytes("copied", 20))], [1, ...Array(18).fill(0), 1]);
 });
