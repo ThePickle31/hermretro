@@ -7,6 +7,7 @@ import test from "node:test";
 import { cOutputDiagnostics } from "../../engine/src/build/c-diagnostics.js";
 import { C_OUTPUT_BUDGET_BYTES } from "../../engine/src/build/c-commands.js";
 import { mapAreas, mapDiagnostics, memoryDiagnostics } from "../../engine/src/build/c-memory.js";
+import { placedVariables } from "../../engine/src/build/c-placed.js";
 import { assertNoStaging, builtFiles, cGame, outsideFile } from "./c-game-fixture.mjs";
 
 const area = (name, address, size) =>
@@ -76,11 +77,46 @@ test("a variable placed by address in the 18 bytes below 0xE000 overfills work R
     const [ram, ...rest] = placed(address);
     assert.deepEqual([ram.code, ram.symbol, rest], ["WORK_RAM_OVERFLOW", "_edge", []]);
     assert.match(ram.message, new RegExp(`^_edge is placed at 0x${address.toString(16).toUpperCase()}, in the 18 bytes below 0xE000 that the stack takes`));
-    assert.match(ram.suggestedAction, /ends by 0xDFEE, or drop its __at/);
+    assert.match(ram.suggestedAction, /its last byte is at 0xDFED or below, or drop its __at/);
   }
   assert.deepEqual(placed(0xe000), []);
   const both = memoryDiagnostics(map({ end: 0x300, ram: 0xdfef - 0xc0a0, placed: [global(0xdff0, "_edge", "main")] }));
   assert.deepEqual(both.map(({ code, symbol }) => [code, symbol]), [["WORK_RAM_OVERFLOW", undefined], ["WORK_RAM_OVERFLOW", "_edge"]]);
+});
+
+test("the variables a C source places by address are read from sdcc's debug assembly and information, global, static and local", () => {
+  const assembly = [
+    "G$big$0_0$0 == 0xdfe0",
+    "_big\t=\t0xdfe0",
+    "Fk$st$0_0$0 == 0xc200",
+    "Lk.main$loc$1_0$2 == 0xc300",
+    "G$main$0$0 ==.",
+    "Fk$gone$0_0$0 == 0xc400",
+  ].join("\n");
+  const information = [
+    "M:k",
+    "S:G$big$0_0$0({32}DA32d,SC:U),E,0,0",
+    "S:Fk$st$0_0$0({4}DA4d,SC:U),E,0,0",
+    "S:Lk.main$loc$1_0$2({3}DA3d,SC:U),E,0,0",
+    "S:G$main$0_0$0({2}DF,SV:S),C,0,0",
+  ].join("\n");
+  assert.deepEqual(placedVariables(assembly, information), [
+    { name: "big", address: 0xdfe0, size: 32 },
+    { name: "st", address: 0xc200, size: 4 },
+    { name: "loc", address: 0xc300, size: 3 },
+  ]);
+});
+
+test("a variable placed by address below 0xDFEE that reaches into the stack's 18 bytes overfills work RAM, naming it and its range", () => {
+  const placed = (address, size) => memoryDiagnostics(map({ end: 0x300 }), [{ name: "big", address, size, resourcePath: "src/main.c" }]);
+  assert.deepEqual(placed(0xdfe0, 14), []);
+  assert.deepEqual(placed(0xbff0, 32), [], "one that does not start in work RAM is not the stack's");
+  const [ram, ...rest] = placed(0xdfe0, 32);
+  assert.deepEqual([ram.code, ram.symbol, ram.resourcePath, rest], ["WORK_RAM_OVERFLOW", "big", "src/main.c", []]);
+  assert.match(ram.message, /^big is placed from 0xDFE0 to 0xDFFF, reaching into the 18 bytes below 0xE000 that the stack takes/);
+  assert.match(ram.suggestedAction, /its last byte is at 0xDFED or below, or drop its __at/);
+  assert.equal(placed(0xdfe0, 15)[0].code, "WORK_RAM_OVERFLOW");
+  assert.deepEqual(placed(0xdfee, 1), [], "one that starts in the stack's room is the map's to name");
 });
 
 test("a map with no area table, or none of the fixed bank, cannot be checked and fails the build", async (t) => {
@@ -186,6 +222,31 @@ test("a warning in any file the build staged is listed with its file and line, a
       ["COMPILER_WARNING", "src/odd (dir)/x y.h", 1],
       ["COMPILER_WARNING", "src/levels.def", 4],
       ["COMPILER_WARNING", "assets/a.h", 2],
+    ],
+  );
+});
+
+test("an error in any file the build staged is located with its file and line, and one in GBDK's headers or not staged is not", async () => {
+  const read = await cOutputDiagnostics({
+    success: false,
+    staged: ["src/main.c", "src/data.txt", "src/odd (dir)/x y.h", "assets/level.def"],
+    stdout: [
+      "src/data.txt:1: syntax error: token -> ';' ; column 9",
+      "src/odd (dir)/x y.h:2:10: fatal error: missing.h: No such file or directory",
+      "src/sub/../../assets/level.def:3: error 20: Undefined identifier 'x'",
+      "/toolchain/.local/gbdk/include/gb/hardware.h:19: syntax error: token -> 'x' ; column 22",
+      "src/gone.txt:1: syntax error: not staged",
+    ].join("\n"),
+    stderr: "",
+  });
+  assert.deepEqual(
+    read.map(({ code, resourcePath, line }) => [code, resourcePath, line]),
+    [
+      ["COMPILER_ERROR", "src/data.txt", 1],
+      ["COMPILER_ERROR", "src/odd (dir)/x y.h", 2],
+      ["COMPILER_ERROR", "assets/level.def", 3],
+      ["COMPILER_ERROR", undefined, undefined],
+      ["COMPILER_ERROR", undefined, undefined],
     ],
   );
 });

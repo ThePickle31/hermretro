@@ -217,6 +217,30 @@ test("a variable placed by address ending by 0xDFEE builds and keeps its value a
   assert.deepEqual(await builtFiles(studio.root), built);
 });
 
+test("arrays placed by address that end by 0xDFEE build, and one that starts below it and reaches past fails naming it and its range", { skip: MISSING }, async (t) => {
+  const studio = await game(t);
+  const source = (size) =>
+    `${HEADERS}volatile uint8_t total;\nvolatile uint8_t __at(0xDFE0) cells[${size}];\n` +
+    `void main(void) { static uint8_t __at(0xC800) kept[${size}]; cells[1] = 7; kept[1] = cells[1]; for (;;) { vsync(); total = kept[1]; } }\n`;
+  const fits = await studio.build({ "src/main.c": source(14) });
+  assert.equal(fits.success, true, JSON.stringify(fits.diagnostics));
+  await plays(studio, fits, 7);
+  await studio.call("emulator_close");
+  const built = await builtFiles(studio.root);
+  const over = await studio.build({ "src/main.c": source(32) });
+  assert.deepEqual(
+    [over.success, errors(over).map(fields)],
+    [false, [{ code: "WORK_RAM_OVERFLOW", resourcePath: "src/main.c", symbol: "cells" }].map(fields)],
+  );
+  assert.match(errors(over)[0].message, /^cells is placed from 0xDFE0 to 0xDFFF, reaching into the 18 bytes below 0xE000 that the stack takes/);
+  assert.deepEqual(await builtFiles(studio.root), built);
+  const local = await studio.build({
+    "src/main.c": `${HEADERS}void main(void) { static uint8_t __at(0xDFE8) last[7]; last[0] = 1; for (;;) vsync(); }\n`,
+  });
+  assert.deepEqual(errors(local).map(fields), [{ code: "WORK_RAM_OVERFLOW", resourcePath: "src/main.c", symbol: "last" }].map(fields));
+  assert.match(errors(local)[0].message, /^last is placed from 0xDFE8 to 0xDFEE,/);
+});
+
 test("the smallest game's map lists the fixed bank's areas, and it builds", { skip: MISSING }, async (t) => {
   const studio = await game(t);
   const result = await studio.build({ "src/main.c": "void main(void) {}\n" });
