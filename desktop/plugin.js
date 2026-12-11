@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 74ed6413912e786b0de2aa5149d5cadf93a203e410728552dae53d1827166fc9
- * body: sha256 3fefa290595292005d2d70a1a22e08bdb360a834b63e8266a3ac5949fa12d9da
+ * sources: sha256 3eebb59ff5ce6634487db9bed9bff344606203638d9b1140175e5354e3232efe
+ * body: sha256 c6d26080a922c39c99f80281409023fe267fb868b54a88d67c14d6a9984f6358
  */
 var Fv=Object.defineProperty;var o=(e,t)=>Fv(e,"name",{value:t,configurable:!0});import{atom as me,Button as q,Codicon as z,CopyButton as ea,Dialog as Mt,DialogContent as Pt,DialogFooter as Tt,DialogHeader as mt,DialogTitle as ht,host as O,Input as ta,ListRow as af,MessageTextContent as qs,
 PALETTE_AREA as lf,randomUuid as $r,ROUTES_AREA as cf,SandboxedFrame as df,ScrollArea as pf,SegmentedControl as uf,SIDEBAR_NAV_AREA as ff,Tip as gt,useQuery as xe,useQueryClient as Re,useTheme as mf,useValue as ee}from"@hermes/plugin-sdk";
@@ -3726,7 +3726,7 @@ tter-spacing: .12em; padding: 7px 16px; text-transform: uppercase; white-space: 
 .cs-seg .live { background: var(--ui-green); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-green) 25%, transparent); height: 6px; width: 6px; }
 .cs-seg button[aria-current] .live { background: var(--ui-bg-editor); box-shadow: none; }
 .cs-top-start { align-items: center; display: flex; min-width: 0; }
-.cs-top-end { align-items: center; display: flex; gap: 8px; justify-content: flex-end; justify-self: end; }
+.cs-top-end { align-items: center; display: flex; gap: 8px; justify-content: flex-end; justify-self: end; margin-right: var(--window-controls-right, 0px); }
 .cs-pad { display: flex; flex: 1; flex-direction: column; gap: 28px; isolation: isolate; padding: 26px clamp(16px, 3.5cqi, 64px) 36px; position: relative; }
 .cs-bg { inset: 0; overflow: hidden; pointer-events: none; position: absolute; z-index: -1; }
 .cs-bg[hidden] { display: none !important; }
