@@ -487,8 +487,8 @@ Each public pending record has `storedId`, `name` (up to 120 characters or null)
 The `build` start reply includes `pending.storedId`, `pending.name`, and the registry's `pending.createdAt` before Desktop sends the first message.
 The start also records on the pending record the `kind` of game the conversation makes, read once from Custom games
 (`flag_custom_games`, or `HERMRETRO_FLAGS=custom_games`): `gbdk`, a game written in C, while it is on, else `gbstudio`;
-a record without one is `gbstudio`. Every later turn, and the broker, read the record, never the switch. A second
-start of the same conversation returns its record unchanged.
+a record without one is `gbstudio`. Every later turn, and the broker, read the record, never the switch. While the
+record is pending, a second start of the same conversation returns it unchanged, without reading the switch.
 `game_build_status` also returns `UNAVAILABLE` if an existing web export's ROM cannot be read.
 
 Desktop calls both readers with `summary: true`. The shelf summary supplies `imageVersion` (a version string or null) in

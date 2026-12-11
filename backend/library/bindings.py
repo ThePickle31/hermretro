@@ -122,7 +122,7 @@ def new_game_kind(pending: dict) -> str:
 
 
 def build_start(
-    registry, stored: str, profile: str | None, name: str | None, plan: bool, kind: str, *, max_pending: int
+    registry, stored: str, profile: str | None, name: str | None, plan: bool, kind, *, max_pending: int
 ) -> dict:
     if not isinstance(stored, str) or not stored or len(stored) > 256:
         raise BindingError("INVALID", "A stored session id is required.")
@@ -139,7 +139,7 @@ def build_start(
             "createdAt": time.time(),
             "name": _pending_name(name),
             "plan": plan is True,
-            "kind": kind,
+            "kind": kind(),
         }
         if plan is True:
             plan_stages.begin(record, profile)
