@@ -116,7 +116,7 @@ export function registerBuildTools(server, context) {
     {
       title: "Build an actual Game Boy ROM",
       description:
-        "Build the selected game: a GB Studio project with the official CLI, or a game written in C (gbdk.json) with GBDK, compiling every .c and .s under its src/ (its assets/ for any file a source includes) into build/game.gbc with its symbols beside it; or compile one standalone C file with sourcePath. Supply only one input path. A GB Studio build also captures the debug artifacts emulator_run uses for source debugging, so emulator_debug works on the ROM it returns; pass the returned outputPath to rom_inspect or emulator_run.",
+        "Build the selected game: a GB Studio project with the official CLI, or a game written in C (gbdk.json) with GBDK, compiling every .c and .s under its src/ (its assets/ for any file a source includes) into build/game.gbc with its symbols beside it; or compile one standalone C file with sourcePath. Supply only one input path. A C build that overfills a ROM bank or work RAM fails, replacing nothing, and its diagnostics name the cause, the compiler's warnings among them. A GB Studio build also captures the debug artifacts emulator_run uses for source debugging, so emulator_debug works on the ROM it returns; pass the returned outputPath to rom_inspect or emulator_run.",
       inputSchema: z
         .object({
           projectPath: boundedPath

@@ -194,7 +194,10 @@ test("a link failure is a failed build that replaces nothing", async (t) => {
   const { result } = await game.build();
   assert.equal(result.success, false);
   assert.match(result.stderr, /Undefined Global '_nope'/);
-  assert.equal(result.diagnostics[0].code, "COMPILER_ERROR");
+  assert.deepEqual(
+    result.diagnostics.map(({ code, symbol }) => ({ code, symbol })),
+    [{ code: "UNDEFINED_SYMBOL", symbol: "nope" }],
+  );
   assert.deepEqual(await builtFiles(game.root), before);
   await assertNoStaging(game.root);
 });

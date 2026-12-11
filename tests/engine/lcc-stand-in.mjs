@@ -9,6 +9,9 @@
 //   SPAM <bytes>       the compile prints that many bytes to its standard error
 //   SAY <line>         the compile prints that line to its standard error and goes on
 //   LINK_FAIL          the link fails on an undefined global
+//   LINK_SAY <line>    the link prints that line to its standard output and goes on
+//   LINK_STOP          the link fails after printing what it was told to
+//   MAP <line>         the link writes that line to its map
 //   BAD_LOGO, BAD_HEADER_CHECKSUM, BAD_GLOBAL_CHECKSUM, BAD_SIZE, BAD_TYPE, BAD_RAM, BAD_COLOR
 //                      the link writes a ROM that fails that cartridge check
 // Usage: lcc-stand-in.mjs <calls file> <lcc arguments>
@@ -81,6 +84,9 @@ if (args.includes("-c")) {
   const text = (await Promise.all(objects.map((object) => readFile(object, "utf8")))).join("\n");
   const sleep = /^LINK_SLEEP (\d+)$/m.exec(text);
   if (sleep) await delay(Number(sleep[1]));
+  const said = text.split("\n").filter((line) => line.startsWith("LINK_SAY "));
+  for (const line of said) process.stdout.write(`${line.slice(9)}\n`);
+  if (text.includes("LINK_STOP")) process.exit(1);
   if (text.includes("LINK_FAIL")) {
     process.stderr.write("\n?ASlink-Warning-Undefined Global '_nope' referenced by module 'main'\n");
     process.exit(1);
@@ -88,5 +94,7 @@ if (args.includes("-c")) {
   const base = output.slice(0, -path.extname(output).length);
   await writeFile(output, rom(text));
   for (const extension of ["map", "noi", "sym", "ihx"]) await writeFile(`${base}.${extension}`, `${extension}\n${text}`);
+  const map = text.split("\n").filter((line) => line.startsWith("MAP "));
+  await appendFile(`${base}.map`, map.map((line) => `\n${line.slice(4)}`).join(""));
   process.stderr.write(`Converted ${base}.noi to ${base}.sym.\n`);
 }
