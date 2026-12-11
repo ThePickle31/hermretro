@@ -96,7 +96,7 @@ The page's copy of these names, `RPC_<NAME>` from `page/app/rpc.js`, is generate
 fails when it is stale); the agent tool names it reacts to are in
 `page/app/tools.js`.
 
-### `first_run` — params `{ action?, snapshot?, session?, operation?, adoptable? }`
+### `first_run` — params `{ action?, snapshot?, session?, operation?, adoptable?, visit? }`
 
 `status` (default) reads local setup evidence and the download manifest. Its result includes
 `state`, `snapshot`, `installation`, `studio_route`, `session`, `operation`, `provider_decision` and `image_decision`.
@@ -104,7 +104,7 @@ The projection also includes `completed`, `admitted`, `profile_state`, `repair_p
 `maintain` accepts the session, snapshot and available revision on the verified studio route. It runs the Hermes unattended updater only when maintenance is enabled and the studio is idle.
 `welcome` requires an explicit `begin` with the displayed snapshot and session. `profile` publishes
 the session's studio. `install` and `retry_install` name both the session and operation. Inspect progress
-and cancel a known run through `install`. `skip_providers` records the decision for the owned studio.
+and cancel a known run through `install`.
 `verify` on the bound studio route probes project build and play before returning `ready`. A completed
 studio on another route reports `connect`. A failed probe persists `repair` across reloads, including
 for an incomplete studio. The caller can run `retry_install` after a finished install fails verification.
@@ -118,8 +118,18 @@ the toolchain throughout the probe. It returns `INSTALL_IN_PROGRESS` if a Deskto
 active, or `VERIFY_UNAVAILABLE` if the broker cannot supply a result. Both preserve the last known health. Replay `profile` for a session whose publication reports `recover`. A stale snapshot
 or operation requires another read.
 
-A completed studio can open provider settings with `manage_providers` on its bound studio route,
-passing its current session and snapshot. This explicitly switches a legacy studio to selective import.
+Every provider picker starts a visit with `manage_providers`, passing the session and snapshot: a first run's own
+pending step from the profile running setup, a completed studio on its bound studio route. It answers the status
+with `visit`, a new token that replaces any earlier one; `discover_providers`, `import_providers`,
+`provider_sign_in` and `skip_providers` take it as `visit` and answer `PROVIDERS_REOPENED` once it is no longer the
+current one, as does a browser sign-in whose visit was replaced or ended while the browser was open. A visit on a
+completed studio remembers the decision it replaced: status keeps reporting that decision, and maintenance and
+`verify` are not held by the visit. `skip_providers` ends the visit and restores that decision (`skipped` when there
+was none, as in a first run); a successful import ends it too. Opening a legacy studio's providers switches it to
+selective import. A completed studio whose step reads `pending` with no visit (one left open by an earlier release)
+reads as `skipped`. After a visit imports, an `import_providers` or `provider_sign_in` sent with that visit's token, the same sorted
+`sources` and the same `default_model` answers the same success, until the next `manage_providers` ends that
+acknowledgement; any other request with an ended token answers `PROVIDERS_REOPENED`.
 With a published studio and pending decision, `discover_providers` takes the session and returns
 `model_revision` and one row per provider. Each source exposes its opaque `id`, profile, authentication
 `kind` and locally known `models`. An unavailable private login or missing studio plugin has a reason.
@@ -271,9 +281,9 @@ answer (`shared: true`) or its error. `status` reports `profile: { name, is_stud
 installed, ours, conflict, claude_login } }`; `conflict` is a `hermretro` profile someone else made (finishing it is
 refused with `NAME_TAKEN`), so the page names it before any download. `claude_login` is null unless the finished
 studio profile uses the Claude Subscription DirectSDK provider, then `{ provider, signed_in, via }` with `via` one of
-`token` (`CLAUDE_CODE_OAUTH_TOKEN` in its .env), `folder` (its `claude_config_dir`) or null (none: v0.0.13's Setup
-page offers `studio_claude_sign_in`). `signed_in` is Claude Code's own answer (`claude auth status`, asked at most
-once a minute per login). While it is false v0.0.13's Setup wizard keeps the profile step open.
+`token` (`CLAUDE_CODE_OAUTH_TOKEN` in its .env), `folder` (its `claude_config_dir`) or null (none). `signed_in` is
+Claude Code's own answer (`claude auth status`, asked at most once a minute per login). While it is false the page's
+repair banner offers `studio_claude_sign_in` (`page/app/setup/repair-banner.js`).
 
 ### `studio_claude_sign_in` — no params
 
@@ -496,14 +506,23 @@ changed since is `CHANGED`); without one, the same game from another source is `
 has `replaced` (`{ id, deleted }`: the game it replaced and the chats deleted with it) and, when Delete left
 something, `warning`. Each failure is `{ ok: false, code, error }`, and the page shows `error` as it is.
 
-- **`game_inspect`**: `modes` is `{ game: REPORT, "game+source": REPORT | null }` (null without a `.gbsproj`), each
-  `REPORT` `{ ok, problems, size }`; `ok: false` (with `problems`) when the link holds no game this hermretro reads;
+- **`game_inspect`**: `modes` is `{ game: REPORT, "game+source": REPORT | null }` (null without an entry named like a
+  project file, `.gbsproj` or `gbdk.json`), each `REPORT` `{ ok, problems, size }`; `ok: false` (with `problems`)
+  when the link holds no game this hermretro reads;
   each `alreadyInstalled` holder is `{ root, id, title, sameSource, mode, ref, commit }`; `conflict`, for the same
   game from another source (else null), is `{ holder: { id, title, root }, changes: { game: CHANGES | null,
   "game+source": CHANGES | null }, rename: { title, taken } }`, `CHANGES` `{ deleted, replaced, added }` (paths in
   the game, a folder with a trailing `/`): what Overwrite would do in that mode; `rename`: the title Rename suggests
   (`Title (1)`, …) and the library's games (`{ id, title }`), whose titles it refuses. `containsCode`: the source has plugins
-  (listed in `plugins`) or its own engine.
+  (listed in `plugins`) or its own engine (a GB Studio game's: a game written in C has neither).
+- **What an install takes**: a payload's project file (the one rule, `descriptors.py`) and its card are read together
+  before anything is taken, in either mode. A `.gbsproj` is a GB Studio game (a `gbdk.json` beside it is not taken),
+  whose card must not say `kind` `gbdk`; a `gbdk.json` and no `.gbsproj` is a game written in C, whose card must say
+  `kind` `gbdk` (`KIND`) and `format` 2 or later (`FORMAT`); a card whose `format` is above `layout.FORMAT_VERSION` is
+  `NEWER_FORMAT`. With its source a GB Studio game takes its `.gbsproj`, `project/`, `assets/`, `plugins/` and `art/`,
+  a game written in C its `gbdk.json` under the name it has, `src/` (`NO_SOURCE` without it), `assets/` and `art/`; a
+  payload with neither project file installs alone and keeps its card's kind and format. A `build/<rom>.debug/`
+  folder is never taken.
 - **A job**: the RPC answers at once with its record, `JOB` = `{ id, kind, game, title, state, step, result?, error?,
   choices?, expect? }`: `kind` `install`, `update` or `go_back`; `game` the library id (an install's: the game id read,
   as it has no folder yet); `state` `running` (`step`: `fetching`, `checking`, `installing`), `needsChoice` (`choices`
@@ -513,7 +532,11 @@ something, `warning`. Each failure is `{ ok: false, code, error }`, and the page
   ended); with others it is `REQUEST_REUSED`. Each step and end is the gateway event `plugin.hermretro.job` (the
   record as its payload). Jobs live in memory: after a gateway restart `game_jobs` knows none.
 - **Codes a job ends with**: `SOURCE_MOVED` (the branch moved since it was read), `NOT_INSTALLABLE` (`problems`),
-  `NO_SOURCE`, `MODE_DIFFERS`, `ALREADY_HAVE`, `ANOTHER_GAME`, `CHANGED` (the game changed since the change was read or
+  `NO_SOURCE`, `MODE_DIFFERS`, `KIND_DIFFERS` (an update or a Go back to a version of the other kind, by the
+  installed version's `install.json` `kind` against the incoming version's: its project file and card for an update,
+  its `install.json` for a Go back; a game keeps its kind; refused before its source is required, a choice is asked
+  or any folder is swapped), `ALREADY_HAVE`,
+  `ANOTHER_GAME`, `CHANGED` (the game changed since the change was read or
   asked; nothing changed), `GAME_BUSY` (another change has it, a conversation has it open, or a reset runs),
   `NO_GAME` (the game was removed before Go back started), `RESTARTING`, `NO_PREVIOUS`, `MOVED` (Reinstall of a branch that moved: update it instead), `SWAP_FAILED` (nothing
   was changed; Keep both too when the edited copy's build history or image versions could not move with it), `RECOVERY_NEEDED` (`kept`: the folder that holds what the user may need, named in `error`),
@@ -762,8 +785,11 @@ game written in C it keeps the digest the engine reports of the files it compile
 which the broker takes off the result) instead.
 `freshness.source_files` defines the sources, bounded at 20000 files while listing: a GB Studio project's `.gbsproj`
 and every file under `project/`, `assets/` and `plugins/`; a game written in C exactly what its build reads, as the
-engine stages it: `gbdk.json` and every file under `src/` and `assets/` (hidden files and folders, `__pycache__`,
-`*.bak` and `*.new` aside), so the two digests agree; any other folder every file but the
+engine stages it (`c_sources.py`): its project file under the name it has on disk and every file under `src/` and
+`assets/` (hidden files and folders, `__pycache__`, `*.bak` and `*.new` aside), each seen with `lstat` and read through
+no link, so the two digests agree; where the engine refuses to build (a link or a special file anywhere it reads,
+more than 5000 files, a file over 20 MiB, over 50 MiB in all, checked before any file is read) it has no digest, and
+its ROM is held as `pipeline.UNBUILDABLE`; any other folder every file but the
 `project.NOT_SOURCE` folders (in any spelling on a volume that ignores case, `backend/system/host.py`
 `ignores_case`), the game files at the top and `*.md` notes; hidden files never count. A game without a test plan
 needs only the current ROM; the report holds a library game with no ROM too (a turn that built nothing gives
@@ -929,8 +955,10 @@ PENDING .hermretro/publish-pending.json { repo, repoId, branch, old, commit, tag
 Codes: `GH_MISSING`, `GH_SIGNED_OUT`, `GITHUB_UNAVAILABLE`; `NOT_READY` (several `problems`: readiness on the private
 copy, `UNREADABLE`, `FILE_TOO_LARGE`, `HARD_LINK`, `TOO_MANY`, `TOO_LARGE` (counting exactly the files the publish
 holds), `SOURCE_UNREADABLE` (a source a build reads that the publish cannot hold or read safely: a linked source
-folder or file, a hard link, a leftover too large, so the ROM cannot be held to the sources), `BAD_NAME`) or a single problem's own code (`NO_README`, `HOME_PATH`, `SECRET`, …); `NOT_YOURS`,
-`C_GAME` (a game written in C is not published yet), `NO_CHANGES`, `LICENSE_CONFLICT` (the game's own `LICENSE` does not state the licence being published, or its
+folder or file, a hard link, a leftover too large, so the ROM cannot be held to the sources; for a game written in C,
+a link or a special file anywhere in its project file, `src/`, `assets/` or `art/`, the sentence saying which and what
+to do), `BAD_NAME`) or a single problem's own code (`NO_README`, `HOME_PATH`, `SECRET`, …); `NOT_YOURS`,
+`NO_CHANGES`, `LICENSE_CONFLICT` (the game's own `LICENSE` does not state the licence being published, or its
 copyright line, CC0's waiver, names another holder than `copyright`);
 `REPO_MISSING`, `REPO_GONE`, `REPO_NOT_EMPTY` (any ref, tags too), `REPO_UNKNOWN`, `NO_ACCESS`, `OTHER_ACCOUNT` (not
 a repository of the signed-in account itself: an organization's or another account's), `REPO_PRIVATE`,
@@ -997,7 +1025,8 @@ built game as changed. Unknown keys are kept (later fields need no migration).
   remixOf? /* { id, version } of the game a remix came from */,
   format /* the folder's format: 1 for a GB Studio game, 2 (layout.FORMAT_VERSION) for a game written in C; a higher
             one is kept, and an install refuses one newer than FORMAT_VERSION */,
-  kind /* gbstudio or gbdk (written in C), what its project file says; an install refuses gbdk for now */,
+  kind /* gbstudio or gbdk (written in C), what its project file says; an install holds it to the payload's project
+          file */,
   license? /* MIT, CC-BY-4.0, CC-BY-SA-4.0, CC-BY-NC-4.0, CC0-1.0 or All-Rights-Reserved (licence.py) */,
   author? /* the licence's copyright holder, else "the authors of <title>" */,
   romSha256? /* the last successful build's ROM, what an install checks; absent until a build */,
@@ -1019,7 +1048,8 @@ built game as changed. Unknown keys are kept (later fields need no migration).
   the library's `lastBuild`): the layout's problems (incl. `FORMAT_NEWER`), `CARD`, `NO_LICENSE`, `NO_LICENSE_TEXT`,
   `NO_README` (no `README.md` of its own in the publish),
   `LICENSE_STALE` (the `LICENSE` hermretro wrote, or a made-here game's template one, is another licence), `NO_ROM`, `ROM_OLD` (`pipeline.rom_state`: not
-  the last build of the sources by their digest), `ROM_UNFIT` (not a ROM a Chromatic cartridge holds, `cartridge.py`),
+  the last build of the sources by their digest; for a game written in C, the digest its build reported of the
+  project file, `src/` and `assets/` it compiled, against those files in the publish's copy), `ROM_UNFIT` (not a ROM a Chromatic cartridge holds, `cartridge.py`),
   `ROM_SHA_STALE` (`romSha256` is not this ROM: build again), `NO_SOURCE`, the scan's blocking findings, and
   `INSTALL_<code>`: what an install of exactly the published files would refuse (`install_git.tree_problems`,
   `install_check.take_payload` and `check`). `publish_ready.scan(root, source=)` (`backend/library/publish/publish_scan.py`) → `{ blocking,
@@ -1028,8 +1058,8 @@ built game as changed. Unknown keys are kept (later fields need no migration).
   `TOO_LARGE` (over 50 MB in all), `TOO_MANY` (over 5000 files); the warnings `NOT_TEXT` (a file it could not read as
   text) and `PLUGIN_CODE` (the code under `plugins/`, `files`). Readiness adds two warnings of its own:
   `README_LINK` (a relative link in `README.md` to a file or folder the publish does not hold, such as `docs/`) and,
-  with the source, `UNUSED_ASSET` (an asset whose `.gbsres` ID no file under `project/`, `plugins/` or the `.gbsproj`
-  names).
+  for a GB Studio game with the source, `UNUSED_ASSET` (an asset whose `.gbsres` ID no file under `project/`,
+  `plugins/` or the `.gbsproj` names).
 
 - **Required to present:** title (1–60), tagline (8–90), description (40–400), 1–3 genres from `Action, Adventure,
   Arcade, Beat 'em up, Board game, Card game, Educational, Endless runner, Exploration, Farming, Fighting, Fishing,
@@ -1064,7 +1094,7 @@ One entry of the `games` RPC's `games[]` (`describe` in `backend/library/shelf.p
 |---|---|
 | id, title, displayTitle | The game's id, its project's title, and the card's title when set (else `title`) |
 | projectRoot, kind | The project folder; `gbstudio` (it has a `.gbsproj`) or `gbdk` (a game written in C, with its `gbdk.json`, or a folder with neither) |
-| state, error | `ready`, `changed` (sources newer than the ROM), `unbuilt`, `failed`, `romChanged` (a game without its source), or `unchecked` (a native build deferred by the Games catalog); `error` only when `failed` |
+| state, error | `ready`, `changed` (sources newer than the ROM; for a game written in C, its ROM not the recorded build of its sources as they stand, by digest, `pipeline.rom_state`), `unbuilt`, `failed`, `romChanged` (a game without its source), or `unchecked` (a native build deferred by the Games catalog); `error` only when `failed` |
 | rom | `{ path, sha256, size, builtAt }` of the game's ROM (`build/game.gbc` or `build/game.gb`, the newer); for a game last built before it had one, the last recorded build's ROM, else the newest in `build/`, else the web export's; or null. A game the bundled player plays has only `build/game.gb[c]`: null without them |
 | section | `downloaded` for a game installed from a link (it has `install`), else `mine` (a remix too) |
 | source | Whether it may have a chat (`ownership.chat_allowed`): false for a game without its source, installed so or kept from one, or an installed game whose source files are not there; then `chat` and `session` are null |

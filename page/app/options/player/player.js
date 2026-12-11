@@ -5,6 +5,7 @@ import { useGameImage } from '#app/game-image.js'
 import { ID } from '#app/ids.js'
 import { RPC_PLAYER, RPC_SKINS_FOLDER } from '#app/rpc.js'
 import { actionRow, choiceRow } from '#app/options/rows.js'
+import { revealOrCopy } from '#shared/ui/links.js'
 
 const VIEWS = [{ id: 'screen', label: 'Screen' }, { id: 'device', label: 'Chromatic' }]
 const PANEL = [{ id: true, label: 'Open' }, { id: false, label: 'Closed' }]
@@ -18,13 +19,7 @@ async function openSkinsFolder(ctx) {
     return
   }
 
-  const shown = await ctx.os?.revealPath?.(answer.path).catch(() => false)
-
-  if (!shown) {
-    const copied = await ctx.os?.writeClipboard?.(answer.path).catch(() => false)
-
-    host.notify({ kind: 'info', message: copied ? 'The skins folder is on the computer running Hermes. Its path is copied.' : answer.path })
-  }
+  await revealOrCopy(ctx, answer.path, 'The skins folder is on the computer running Hermes. Its path is copied.')
 }
 
 function SkinArt({ url, skin, screen }) {

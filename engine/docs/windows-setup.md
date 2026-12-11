@@ -25,8 +25,8 @@ Inspect the current bindings, then a dedicated target root:
 
 ```powershell
 $gbStudioSetupRoot = Join-Path $env:LOCALAPPDATA 'modretro-chromatic'
-powershell.exe -NoProfile -File "C:\path\to\plugin\scripts\setup.ps1" doctor --components build
-powershell.exe -NoProfile -File "C:\path\to\plugin\scripts\setup.ps1" plan --root $gbStudioSetupRoot --components build
+powershell.exe -NoProfile -File "C:\path\to\plugin\engine\scripts\setup.ps1" doctor --components build
+powershell.exe -NoProfile -File "C:\path\to\plugin\engine\scripts\setup.ps1" plan --root $gbStudioSetupRoot --components build
 ```
 
 The launcher checks a selected Node executable with `--version`. Without a
@@ -39,8 +39,8 @@ probes.
 Review versions, sources, components, and paths before explicitly applying:
 
 ```powershell
-powershell.exe -NoProfile -File "C:\path\to\plugin\scripts\setup.ps1" apply --root $gbStudioSetupRoot --components build --yes
-powershell.exe -NoProfile -File "C:\path\to\plugin\scripts\setup.ps1" doctor --root $gbStudioSetupRoot --components build --json
+powershell.exe -NoProfile -File "C:\path\to\plugin\engine\scripts\setup.ps1" apply --root $gbStudioSetupRoot --components build --yes
+powershell.exe -NoProfile -File "C:\path\to\plugin\engine\scripts\setup.ps1" doctor --root $gbStudioSetupRoot --components build --json
 ```
 
 The examples select `build`, for builds and browser export; this engine carries

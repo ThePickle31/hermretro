@@ -337,6 +337,21 @@ class Readiness(Base):
         self.assertEqual([item["path"] for item in unused], ["assets/backgrounds/night-one.png"])
         self.assertEqual(codes(self.ready(source=False)["warnings"]), [], "the game alone holds no assets")
 
+    def test_an_asset_only_an_upper_case_project_file_names_is_used(self):
+        project = self.root / "Ready Game.GBSPROJ"
+        (self.root / "ready-game.gbsproj").rename(project)
+        if project.name not in os.listdir(self.root):
+            self.skipTest("this filesystem does not keep the case of the names")
+        backgrounds = self.root / "assets" / "backgrounds"
+        backgrounds.mkdir(parents=True)
+        asset_id = "3e5f9d6a-bdbc-43e6-8c34-22f5bb5dea05"
+        (backgrounds / "title.png").write_bytes(b"png")
+        (backgrounds / "title.png.gbsres").write_text(json.dumps({"_resourceType": "background", "id": asset_id}))
+        project.write_text(json.dumps({"_resourceType": "project", "name": "Ready Game", "startBackground": asset_id}))
+        result = self.ready()
+        self.assertTrue(result["ok"], result["problems"])
+        self.assertNotIn("UNUSED_ASSET", codes(result["warnings"]))
+
     def test_a_linked_cover_is_what_an_install_would_refuse(self):
         self.ready()
         real = self.home.base / "cover.png"

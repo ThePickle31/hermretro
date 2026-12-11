@@ -16,7 +16,7 @@ from ..system import trash
 from ..system.capture_lock import capture_changes
 from ..system.capture_staging import cancel_copies, directory_identity
 from . import delete_chats, delete_records, layout, ownership, play, release
-from .project import project_files
+from .descriptors import project_files
 from .install import install_previous, install_stage
 from .install.install_locks import games_lock
 from .install.install_swap import reserve

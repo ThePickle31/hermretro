@@ -38,7 +38,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await render()
   first = { ...first, state: 'repair' }
 
-  const { doc, box, title, rows, row, tone, dialog, press, point, open, enter, studioTab } = studioMenu({ act, dom, click, settle })
+  const { doc, box, title, rows, row, note, tone, dialog, press, point, open, enter, studioTab } = studioMenu({ act, dom, click, settle })
   const sentActions = () => sent.map(params => params.action)
 
   await studioTab()
@@ -47,7 +47,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   })
   check('a repair found while the menu is open shows the game tools in the warning colour', () => {
     assert.deepEqual(rows(), [
-      'Auto update: On', 'Version: 9.9.9', 'Image generation: FAL', 'Game tools: Repair', 'Remove downloaded tools:', 'Factory reset:'
+      'Auto update: On', 'Version: 9.9.9', 'Model providers:', 'Image generation: FAL', 'Game tools: Repair', 'Remove downloaded tools:', 'Factory reset:'
     ])
     assert.equal(tone('Game tools'), 'warn')
     assert.equal(tone('Factory reset'), 'danger')
@@ -65,7 +65,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await enter('Game tools')
   check('Enter on Game tools runs the repair, and the tools read again are Ready in the good colour', () => {
     assert.equal(sentActions().at(-1), 'retry_install')
-    assert.equal(rows()[3], 'Game tools: Ready')
+    assert.equal(rows()[4], 'Game tools: Ready')
     assert.equal(tone('Game tools'), 'good')
   })
 
@@ -76,7 +76,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await click('Labs', doc.querySelector('.cs-opt-tabs'))
   await studioTab()
   check('a profile repair found while the menu is open adds the Studio profile row', () => {
-    assert.equal(rows()[4], 'Studio profile: Repair')
+    assert.equal(rows()[5], 'Studio profile: Repair')
     assert.equal(tone('Studio profile'), 'warn')
   })
   await enter('Studio profile')
@@ -161,6 +161,13 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await point('Games')
   await press('ArrowRight')
   check('the arrows change a part', () => assert.equal(rows()[0], 'Games: Delete'))
+  await point('Logs & captures')
+  await press('ArrowRight')
+  check('a part locked by another says why, and a kept part another takes says so', () => {
+    assert.equal(note('Build history'), 'Deleted with Games')
+    assert.equal(note('Logs & captures'), 'Game captures go with Games')
+    assert.equal(note('Toolchain & engine'), undefined)
+  })
   await point('Games')
   await press('ArrowRight')
   await enter('Delete everything')

@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import hashlib
 import os
+from collections import OrderedDict
 from pathlib import Path
+from threading import Lock
 
 from ..system.host import ignores_case
+from . import c_sources
 from .project import (
     GAME_FILES,
     NOT_SOURCE,
-    PYTHON_CACHE,
     _game_rom,
     _legacy_rom,
     _json,
@@ -21,6 +23,7 @@ from .project import (
     web_dir,
     web_rom,
 )
+from .shelf_reads import stamp
 
 # How many source files source_files lists before it stops (sources_newer_than then calls the ROM current). Its own
 # bound, not the snapshot cap (backend/history/snapshots.py MAX_FILES, which skips the copy): the two only happen to
@@ -30,6 +33,10 @@ MAX_SOURCE_FILES = 20000
 FRESH_SLACK_SECONDS = 2.0
 # The record the engine writes into each web export it makes (engine/src/build/web-build.js).
 WEB_MANIFEST = ".codex-web-build.json"
+# How many C games' source digests c_source_digest keeps for the Games shelf.
+MAX_CACHED_DIGESTS = 512
+_c_lock = Lock()
+_c_digests: OrderedDict[Path, tuple[bytes, str]] = OrderedDict()
 
 
 def web_export_time(root: Path) -> float | None:
@@ -103,10 +110,6 @@ def plays_game_rom(root: Path, web_export: dict | None = None) -> bool:
 
 # What a GB Studio web export is made from (the engine's own source fingerprint covers the same).
 EXPORT_SOURCES = ("project", "assets", "plugins")
-# What the engine stages for a C game's build (engine/src/build/c-sources.js).
-C_BUILD_SOURCES = ("gbdk.json", "src", "assets")
-# What a C game's build leaves out of what it stages, besides hidden names and Python's cache folders.
-C_SKIPPED_SUFFIXES = (".bak", ".new")
 # A folder of loose C sources' notes, anywhere in it: never compiled.
 NOTES_SUFFIX = ".md"
 
@@ -140,32 +143,46 @@ def source_files(root: Path) -> list[Path] | None:
 
 
 def c_build_files(root: Path) -> list[Path] | None:
-    """What a C game's build reads, by the engine's staging rules: ``gbdk.json``, then every file under ``src/`` and
-    ``assets/`` but hidden names, Python's cache folders and GB Studio's ``.bak`` and ``.new``, in the order of each
-    path's UTF-8 bytes."""
-    files = []
-    for top in (root / name for name in C_BUILD_SOURCES):
-        if not top.is_dir():
-            files.append(top)
-            continue
-        for directory, folders, names in os.walk(top):
-            folders[:] = [name for name in folders if not name.startswith(".") and name != PYTHON_CACHE]
-            files += [
-                Path(directory, name)
-                for name in names
-                if not name.startswith(".") and not name.endswith(C_SKIPPED_SUFFIXES)
-            ]
-            if len(files) > MAX_SOURCE_FILES:
-                return None
-    return sorted(files, key=lambda path: path.relative_to(root).as_posix())
+    """What a C game's build reads (``c_sources.entries``); None where its build is refused."""
+    try:
+        return [Path(root, relative) for relative, _path, _info in c_sources.entries(root)]
+    except (OSError, c_sources.Refused, RecursionError, UnicodeError):
+        return None
 
 
 def source_digest(root: Path) -> str | None:
     """A digest of what a build of the game reads (``source_files``), by path and content: a deleted or renamed file
-    changes it too; the card, the plans and the README do not. None past ``MAX_SOURCE_FILES``."""
+    changes it too; the card, the plans and the README do not. None past ``MAX_SOURCE_FILES``, and for a C game where
+    its build is refused (``c_source_digest``)."""
     root = Path(root)
+    if game_kind(root) == "gbdk":
+        return c_source_digest(root)
     files = source_files(root)
     return None if files is None else digest_of(root, files)
+
+
+def c_source_digest(root: Path, *, cached: bool = False) -> str | None:
+    """``source_digest`` of a C game, read as its build reads it (``c_sources``): None where that build is refused.
+    ``cached``, for the Games shelf: the digest last made of the same files is taken while every one keeps its stamp,
+    so a listing hashes a game's sources again only after they change."""
+    base = Path(os.path.realpath(root))
+    try:
+        found = c_sources.entries(base)
+        stamps = hashlib.sha256(repr([(relative, stamp(info)) for relative, _path, info in found]).encode()).digest()
+        known = cached and all(info.st_ino and info.st_ctime_ns for _relative, _path, info in found)
+        with _c_lock:
+            kept = _c_digests.get(base) if known else None
+        if kept is not None and kept[0] == stamps:
+            return kept[1]
+        value = digest_from([(relative, c_sources.sha256(path, info)) for relative, path, info in found])
+    except (OSError, c_sources.Refused, RecursionError, UnicodeError):
+        return None
+    with _c_lock:
+        _c_digests[base] = (stamps, value)
+        _c_digests.move_to_end(base)
+        if len(_c_digests) > MAX_CACHED_DIGESTS:
+            _c_digests.popitem(last=False)
+    return value
 
 
 def digest_of(root: Path, files: list[Path]) -> str:

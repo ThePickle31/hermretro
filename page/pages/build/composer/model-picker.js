@@ -11,6 +11,7 @@ import {
 } from '#sdk'
 import { applyBuildPick, cancelBuildPick, hasFastMode, modelChoice, pickBuildModel } from '#pages/build/chat/model-pick.js'
 import { AGENT } from '#app/ids.js'
+import { remember, stored } from '#shared/storage.js'
 import { effortLabel, modelName, providerMark, providerMarks } from './model-names.js'
 import { ProviderMark } from './provider-logo.js'
 import { useModelOptions } from './model-options.js'
@@ -47,13 +48,9 @@ function panelArea(node) {
 /** Starred models (`provider:model`), kept in the page's storage: Hermes's own starred list is not open to plugins. */
 export function useModelStars(ctx) {
   const [stars, setStars] = useState(() => {
-    try {
-      const saved = ctx?.storage?.get?.('buildModelStars', [])
+    const saved = stored(ctx, 'buildModelStars', [])
 
-      return new Set(Array.isArray(saved) ? saved : [])
-    } catch {
-      return new Set()
-    }
+    return new Set(Array.isArray(saved) ? saved : [])
   })
 
   const toggle = key => {
@@ -67,11 +64,7 @@ export function useModelStars(ctx) {
 
     setStars(next)
 
-    try {
-      ctx?.storage?.set?.('buildModelStars', [...next])
-    } catch {
-      // this visit only
-    }
+    remember(ctx, 'buildModelStars', [...next])
   }
 
   return [stars, toggle]
