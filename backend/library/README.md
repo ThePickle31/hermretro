@@ -7,9 +7,10 @@
   `plan_cards.py` checks each stage's card (the brief, the option pictures, the tuning) and reads the session
   for the page.
 - `thumbnails.py` reads title-screen thumbnails and decodes PNG uploads.
-- `project.py` handles game IDs, reads project titles, settings, the game's ROM and build files. `freshness.py` says
-  whether the playable copy is the current game (`export_freshness`; the sources, `source_files`, `source_digest`,
-  `sources_newer_than`).
+- `project.py` handles game IDs, reads project titles, settings, the game's ROM and build files. `descriptors.py` is
+  the one rule that names a game's project file. `freshness.py` says whether the playable copy is the current game
+  (`export_freshness`; the sources, `source_files`, `source_digest`, `sources_newer_than`); `c_sources.py` lists what
+  a C game's build reads, as the engine stages it.
 - `shelf.py` assembles shelf entries and the smaller game object used by the emulator.
 - `game_card.py` reads and writes `game.json`. `game_cover.py` validates `cover.png` (a byte-identical copy of a PNG
   under `assets/` is refused).
@@ -53,7 +54,7 @@
   current review stage and the build's tasks), `chromatic_game_publish` (in `publish/publish_tools.py`: check and
   push a publish to GitHub, below).
 - Hooks (`hooks.py`): `pre_llm_call` — tells a game's Build conversation which game it works on and the rules of its
-  kind (`workflow.KIND_RULES`, by `project.recorded_kind`), a New Game conversation how to start the kind its pending
+  kind (`workflow.KIND_RULES`, by `project.written_in_c`), a New Game conversation how to start the kind its pending
   record names (`bindings.NEW_PROJECT`), and a Plan first game's where its planning session is (it also notes the
   user's answer there); `pre_tool_call` — holds a Plan
   first game's tools while its session waits for the user, project creation until the brief is approved and
@@ -69,7 +70,7 @@
 
 ## Front door
 
-`backend.library`: `Registry`, `after_build`, `pipeline_state` (where a game stands, as present and the build report judge it; the benchmark's verdict on a run), `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `no_shell_rom`, `build_allowed`, `record_test_build`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `COVER_FILE`, `MAX_COVER_BYTES` and `cover_image` (bytes a caller read itself as a shelf cover's data URL), `MAX_ROM_BYTES`, `project_file`, the one rule for a game's project file of either kind (`game_project_file`, `project_files`, `is_project_file`, `is_project_name`, as the engine finds one: a `.gbsproj` in any case, else a `gbdk.json`), `written_in_c`, `BUILD_SOURCES` (the `_meta` key of the engine's digest of a C build's sources), `has_web_export`, `web_dir`, `web_export_metadata` (bounded legacy player records), `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, `NEW_PROJECT`, `new_game_kind` and `started_kind` (the kind a New Game or a benchmark batch makes, read from Custom games once as it starts, and its creator), and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes`, `clear_install_reviews` and `UPDATE_FILES` (the update cache's files). Studio startup calls `start_install_review_cleanup`. Standard library only (the broker and the player import it). `keep_project`, `kept_from` and `KeepError` (below, Keeping a game made elsewhere).
+`backend.library`: `Registry`, `after_build`, `pipeline_state` (where a game stands, as present and the build report judge it; the benchmark's verdict on a run), `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `no_shell_rom`, `build_allowed`, `record_test_build`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `COVER_FILE`, `MAX_COVER_BYTES` and `cover_image` (bytes a caller read itself as a shelf cover's data URL), `MAX_ROM_BYTES`, `project_file`, the one rule for a game's project file of either kind (`game_project_file`, `project_files`, `is_project_file`, `is_project_name`, `descriptors.py`, the engine's own: a `.gbsproj` in any letter case, else a top-level `gbdk.json`, a file or a link, never a folder; the broker selects one only where its real file is in the game's folder), `written_in_c`, `BUILD_SOURCES` (the `_meta` key of the engine's digest of a C build's sources), `has_web_export`, `web_dir`, `web_export_metadata` (bounded legacy player records), `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, `NEW_PROJECT`, `new_game_kind` and `started_kind` (`bindings.kind`: what a New Game or a benchmark batch makes, read from Custom games once as it starts), and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes`, `clear_install_reviews` and `UPDATE_FILES` (the update cache's files). Studio startup calls `start_install_review_cleanup`. Standard library only (the broker and the player import it). `keep_project`, `kept_from` and `KeepError` (below, Keeping a game made elsewhere).
 
 ## Tests
 
@@ -113,7 +114,7 @@ Read-only paths use `host.try_connect` to reach an already running broker. The t
   A game without its source (`ownership.chat_allowed`) gets no `session` and no `chat`: `bind` refuses it
   (`NO_SOURCE`), the claims and the chat link take nothing for it; a binding an earlier hermretro made stays, hidden.
 - `presentations`: the last 100 presentations, oldest first: `{gameId, t, note, title, sessionId, conversationId, profile, unfinished?}`.
-- `pending`: pending builds, the Build page's New Game conversations whose project does not exist yet, stored id → `{storedId, profile, createdAt, name, plan, kind, stages?}` (`kind`: `gbdk` when Custom games was on at the start, else `gbstudio`, as for a record without it; `bindings.started_kind`, which the benchmark's batch start reads too, and `bindings.new_game_kind`; `stages`: a Plan first conversation's planning session, which moves to the game its first project becomes; the newest `games.MAX_PENDING` are kept). Written by the `build` RPC's `start` (`Registry.build_start`) and removed by its `cancel` (`Registry.build_cancel`) or when the conversation's first project claims it (`claim_pending`).
+- `pending`: pending builds, the Build page's New Game conversations whose project does not exist yet, stored id → `{storedId, profile, createdAt, name, plan, kind, stages?}` (`kind`: `gbdk` when Custom games was on at the start, else `gbstudio`, as for a record without it; `bindings.kind` decides it, as it does a benchmark batch's, `bindings.new_game_kind` reads it; `stages`: a Plan first conversation's planning session, which moves to the game its first project becomes; the newest `games.MAX_PENDING` are kept). Written by the `build` RPC's `start` (`Registry.build_start`) and removed by its `cancel` (`Registry.build_cancel`) or when the conversation's first project claims it (`claim_pending`).
 
 `Registry.load()["games"]` holds raw entries, including games whose folders are gone. The registry key determines
 the game id used by the shelf, chat bindings, and thumbnails. The `games` RPC reads one snapshot for seeding,
@@ -136,7 +137,7 @@ validates the current cover and checks for copies from `assets/` on every call.
 
 Automatic capture fills a missing thumbnail once. Thumbnails are `<library>/thumbs/<id>.png`; the card is the project's own `game.json` and `cover.png` (`game_card.py`).
 
-Which title the user sees: the card's `title` (the project's `game.json`, set by `chromatic_game_info`; `game_card.scaffold` writes a starter card with the project's name), which the `games` RPC answers as `displayTitle` and the pages show (`game.displayTitle || game.title`). The registry's and the RPC's `title` is the project's own name (`project.project_title`: the `.gbsproj` name, else the web export's, else the stored title or folder name).
+Which title the user sees: the card's `title` (the project's `game.json`, set by `chromatic_game_info`; `game_card.scaffold` writes a starter card with the project's name), which the `games` RPC answers as `displayTitle` and the pages show (`game.displayTitle || game.title`). The registry's and the RPC's `title` is the project's own name (`project.project_title`: the project file's name, else the web export's, else the stored title or folder name; a C game's `gbdk.json` is read only as a regular file of the game, never through a link, of at most 20 MB, the engine's limit).
 
 ## The game's ROM
 
@@ -252,31 +253,34 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   could not be removed and excludes them from claims while they remain. A Games reset clears archives in the marked
   cache directory while preserving its other files.
 - **Install modes** (`install_check.take_payload(checkout, game, mode)`): only what the mode publishes is taken. The
-  payload's project file is found by the one rule (`install_check.source_names`: its `.gbsproj` files, else its
-  `gbdk.json` in any letter case, a game written in C) and read with its card first, in either mode: a `gbdk.json`
-  needs a card of `kind` `gbdk` (`KIND`) and `format` 2 or later (`FORMAT`), a `.gbsproj` a card that does not say
-  `gbdk` (`KIND`); a payload with neither keeps its card's kind and format. The game alone (`game`): the game files
-  and the ROM its `game.json` names, never a project file, so a broken project file cannot block it. With its source
-  (`game+source`, one regular project file, else `NO_SOURCE`): the project file and the source folders of its kind
-  too (`project/`, `assets/`, `plugins/`, `art/`, or a game written in C's `src/`, `assets/`, `art/`), hidden files
-  included. Without a mode (direct callers) it is the folder's own, and source folders without a project file are
-  refused (`SOURCE_WITHOUT_PROJECT`), as is a project file that is not a file (`BAD_PROJECT`) or more than one
-  (`PROJECTS`). Everything else (`build/web`, other build output, notes,
-  another machine's `.hermretro/`) is left behind and deleted: no fetched browser code is ever served, the playable
-  copy is made again here.
+  payload's project file (the one rule) is read with its card first, in either mode: a `gbdk.json` needs a card of
+  `kind` `gbdk` (`KIND`) and `format` 2 or later (`FORMAT`), a `.gbsproj` a card that does not say `gbdk` (`KIND`); a
+  payload with neither keeps its card's kind and format. The game alone (`game`): the game files and the ROM its
+  `game.json` names, never a project file, so a broken project file cannot block it. With its source (`game+source`,
+  one regular project file, else `NO_SOURCE`): the project file under the name it has and the source folders of its
+  kind too (`layout.source_folders`: `project/`, `assets/`, `plugins/`, `art/`, or a game written in C's `src/`,
+  `assets/`, `art/`), hidden files included. Without a mode (direct callers) it is the folder's own, and source
+  folders without a project file are refused (`SOURCE_WITHOUT_PROJECT`), as is more than one
+  (`PROJECTS`), and an entry named like a project file of the kind that wins (the `.gbsproj` names when there is one,
+  else `gbdk.json`; `descriptors.of_winning_kind`) that is not a regular file (`BAD_PROJECT`: a folder, which the one
+  rule does not count, or a project file that is a link). A folder named `gbdk.json` beside a `.gbsproj` plays no
+  part. The review archive keeps every entry of the winning kind's names, so its copy is checked the same way.
+  Everything else (`build/web`, other build output, notes, another machine's `.hermretro/`) is left behind and
+  deleted: no fetched browser code is ever served, the playable copy is made again here.
 - **The check** (`install_check.check(game, mode)`, `cartridge.inspect`): a `game.json` of at most 64 KB with a game
   id and a title, a `format` this hermretro reads (`layout.FORMAT_VERSION`; newer is `NEWER_FORMAT`), a ROM at
   `build/game.gb[c]` that a Chromatic cartridge can hold (32 KiB times a power of two up to 8 MiB, matching its
   header; the Nintendo logo and both checksums; a cartridge type GB Studio or GBDK writes, `cartridge.CARTRIDGE_TYPES`;
   `.gbc` only for a colour game), equal to the card's `romSha256`, which the game alone must have (`NO_ROM_SHA`), a
   usable cover (its size read from its header before it is decoded, and never decoded past what that size needs),
-  and the project's folder for a game with its source (`project/`, or a game written in C's `src/`). A game with its source installs either way, but is built
+  and the project's folder for a game with its source (`project/`, or a game written in C's `src/`). Its limits (5000
+  files, 20 MiB a file, 50 MB in all) are a C build's own, so a game written in C that installs is within them. A game with its source installs either way, but is built
   here only with the user's consent (`needsBuildConsent`; `plugins` lists its plugin files for them to see), see the
   test build below.
 - **`inspect(link)`** answers what the link holds (title, id, version, format, `author`, `licence`, cover, README,
   `containsCode`, `needsBuildConsent`, `plugins`, the games that already have its id with their library `id`,
   `mode`, `ref` and `commit`) with the exact `commit` and `source` (`{canonical, url, ref, subdir}`), and `modes`:
-  `{game: REPORT, "game+source": REPORT | null}` (null without a project file), each `REPORT` `{ok, problems, size}`
+  `{game: REPORT, "game+source": REPORT | null}` (null without an entry named like a project file), each `REPORT` `{ok, problems, size}`
   checked on a copy of that mode's payload, so a good ROM with a broken project still installs alone. `ok` false
   (with `problems`) when the link holds no game this hermretro reads. `conflict`, for the same game from another
   source: the game the user has (`holder`: `{id, title, root}`) and, for each mode that installs, what Overwrite would
@@ -305,13 +309,15 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   exclusively, all without waiting: a reset is refused (`GAME_BUSY`) while an install, update, go back, publish or
   update check runs, and none starts while it deletes the games.
 - **The record**, `.hermretro/install.json`: `{source: {canonical, url, ref, subdir}, commit, mode, rom: {path,
-  sha256, published}, fingerprint, fingerprintVersion, installedAt}` (`url` carries no credentials; `rom` is the ROM
-  the install checked, `published` whether the author's `game.json` named its SHA-256). `installed_digest` (the
+  sha256, published}, kind, fingerprint, fingerprintVersion, installedAt}` (`url` carries no credentials; `rom` is the
+  ROM the install checked, `published` whether the author's `game.json` named its SHA-256; `kind` the version's kind
+  as installed, `gbstudio` or `gbdk`, which a record without one is taken to be `gbstudio`). `installed_digest` (the
   `fingerprint`, version 3) covers the game files but a README and `.gitignore` nobody wrote (`layout.replaceable`),
   the `LICENSE` hermretro writes and `game.json`'s fields it writes itself (`layout.MANAGED_FIELDS`: `format`,
-  `romSha256`, `builtWith`), every file of the project and the source folders (hidden ones too), and for the game
-  alone its ROM; a game with its source rebuilds its ROM, so its ROM and build output never count as an edit, and a
-  game alone that gains a project counts.
+  `romSha256`, `builtWith`), every file of the project and the source folders (hidden ones too), a project file that
+  is a link by its link text (never followed), a C game's `src/` as its build lists it (`c_sources.entries`; a
+  refused walk counts as changed), and for the game alone its ROM; a game with its source rebuilds its ROM, so its
+  ROM and build output never count as an edit, and a game alone that gains a project counts.
 - **Ids.** The game id in `game.json` (32 hex digits, `layout.game_identity`) is the same on every machine and through
   every publish and install; the library's id (`game_id`, 12 hex digits of the folder's path) is this machine's, and
   changes when a folder moves (`Registry.move`).
@@ -352,13 +358,15 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 1. **The baseline**, read under a shared library path lock: the root, library id, game id, canonical source, branch,
    mode, commit and the edit check with its digest. The read leaves the installed game alone. Git runs after the
    path lock is released.
-2. **A choice**: a game edited since it was installed answers `needsChoice` at once, with `expect: {baseline,
-   source, commit}`: for the shelf's Update the tip `ls-remote` resolves, for a reviewed update (the link pasted
-   again) the source and commit the user read, never a fresh lookup. The choice's run installs exactly those
-   (`SOURCE_MOVED` otherwise); `keep_mine` changes nothing.
-3. **Staging**: the reviewed or fresh fetch and checks, in the recorded mode (a `game+source` install whose
-   repository dropped its source is `NO_SOURCE`, and stays as it is), into a `.install-*` folder. A same-source
-   install carries its prepared payload into the update and checks the tip again after taking the game id lock.
+2. **The fetch and the kind**: the reviewed or fresh fetch into a `.install-*` folder (a same-source install carries
+   its prepared payload into the update and checks the tip again after taking the game id lock). A source that now
+   holds another game is `ANOTHER_GAME`; an incoming version of the other kind is `KIND_DIFFERS`, before its source is
+   required or a choice is asked.
+3. **A choice**: a game edited since it was installed answers `needsChoice`, with `expect: {baseline, source,
+   commit}`: for the shelf's Update the tip it fetched, for a reviewed update (the link pasted again) the source and
+   commit the user read. The choice's run installs exactly those (`SOURCE_MOVED` otherwise); `keep_mine` changes
+   nothing and fetches nothing. Then the checks, in the recorded mode (a `game+source` install whose repository
+   dropped its source is `NO_SOURCE`, and stays as it is).
 4. **Reserving** (below): use the baseline's game id before reading the folder again. `GAME_BUSY` changes nothing.
 5. **Comparing**: the baseline read again under the reservation, and `expect`: any difference is `CHANGED` (a staged
    update cannot land on a copy whose mode, commit or source changed meanwhile, and of two updates staged together
@@ -370,8 +378,9 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 It keeps the user's local files (`docs/`, `captures/`, `save-states/`, `scratch/`, `build/`'s other files but the ROM,
 its symbols and `web/`, `.hermretro/`'s own files), merging folders, and keeps a file whose name the new version now uses beside
 it as `<name> (yours)` (`install_carry`). It drops the game's recorded build. A source that now holds another game is
-refused (`ANOTHER_GAME`), and so is a version of the other kind (`KIND_DIFFERS`: a game keeps its kind; a card
-that names none is a GB Studio game's), before anything moves. **Reinstall** (`repair=True`) puts a deleted ROM back: when the branch is still at the
+refused (`ANOTHER_GAME`), and so is a version of the other kind (`KIND_DIFFERS`: the installed version's recorded
+`kind`, whatever the user changed since, against the incoming version's, by its project file and its card: a game
+keeps its kind), before any folder is swapped. **Reinstall** (`repair=True`) puts a deleted ROM back: when the branch is still at the
 recorded commit it installs it again in the recorded mode (skipping the "unchanged" answer) and keeps no previous
 version. When the branch moved, Reinstall rechecks the selected installation under the game and path locks.
 If the installation still matches, it returns `MOVED` and records the tip so Update shows at once. If another
@@ -591,7 +600,11 @@ whether it is public) or `unknown` (a 403, a rate limit, a timeout: `status`, `r
   (`release.prepare_release`), then readiness runs on the copy with the library's `lastBuild` (scan, install checks,
   the ROM the last build of the game's sources, by the source digest the copy gave: the copied files' bytes and the
   leftovers read with the same no-follow reads, 50 MB of them at most; a linked source folder or file, a hard link,
-  or one too large or unreadable leaves it unknown, `SOURCE_UNREADABLE`), and a `LICENSE` hermretro does not write
+  or one too large or unreadable leaves it unknown, `SOURCE_UNREADABLE`; a game written in C's digest is of the
+  project file, `src/` and `assets/` in the copy, as its build stages them, and a link or a special file anywhere in
+  the game's project file, `src/`, `assets/` or `art/`, listed as its build lists them, `c_sources`, is
+  `SOURCE_UNREADABLE` with what to do, where a GB Studio game's publish leaves a link in `art/` out), and a `LICENSE`
+  hermretro does not write
   (the user's own, or the one a remix inherited) that does not state the licence, or whose copyright line (CC0: its
   waiver) names another holder than the one being published (`licence.holders`), is `LICENSE_CONFLICT`.
 - **The version** comes from the last publish record, never the card: the first is the card's `gameVersion`

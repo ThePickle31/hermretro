@@ -3,13 +3,13 @@
 #include <stdint.h>
 #include "sprites.h"
 
-/* How far past the screen's edge a pivot may be and its frame still show: half the widest frame (32 pixels). */
+/* How far past the screen's edge a pivot may be and its frame still show: how far a frame reaches from its pivot. */
 #define MARGIN 16
 
 uint8_t sprites_used;
 
-void sprites_begin(void) {
-    sprites_used = 0;
+void sprites_begin(uint8_t first) {
+    sprites_used = first;
 }
 
 /* Whether a frame with its pivot at x, y shows and still fits in the sprites left this frame. */
@@ -34,6 +34,18 @@ void sprites_draw_flipped(const metasprite_t *frame, uint8_t base_tile, uint8_t 
     sprites_used += move_metasprite_flipx(frame, base_tile, prop, sprites_used,
                                           (uint8_t)(x + DEVICE_SPRITE_PX_OFFSET_X),
                                           (uint8_t)(y + DEVICE_SPRITE_PX_OFFSET_Y));
+}
+
+void sprites_draw_banked(uint8_t bank, const metasprite_t *const *frames, uint16_t frame, uint8_t base_tile,
+                         uint8_t prop, int16_t x, int16_t y, uint8_t flipped) {
+    uint8_t caller = CURRENT_BANK;
+    SWITCH_ROM(bank);
+    if (flipped) {
+        sprites_draw_flipped(frames[frame], base_tile, prop, x, y);
+    } else {
+        sprites_draw(frames[frame], base_tile, prop, x, y);
+    }
+    SWITCH_ROM(caller);
 }
 
 /* A hidden sprite is moved off every line (y = 0), not just off the side, where it would still count on its lines. */

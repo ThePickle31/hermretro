@@ -22,7 +22,8 @@ static const uint8_t wave_shape[16] = {
 typedef struct {
     const uint8_t *start; /* the sound's first byte, its instrument */
     const uint8_t *at;    /* the next note, or 0 when nothing plays */
-    uint8_t left;         /* frames left of the current note */
+    uint8_t note;         /* the note sounding now */
+    uint8_t left;         /* frames left of it */
 } voice_t;
 
 static voice_t music[4];
@@ -80,16 +81,19 @@ static void begin(voice_t *voice, const uint8_t *sound) {
     voice->left = 0;
 }
 
-/* Advances a voice a frame: 1 while it plays. heard is 0 while an effect holds its channel. */
+/* Advances a voice a frame: 1 while it plays. heard is 0 while an effect holds its channel. A note started here has
+   no length of its own and sounds until it is stopped, so a sound's end silences its channel. */
 static uint8_t advance(voice_t *voice, uint8_t channel, uint8_t heard) {
     if (!voice->at) return 0;
     if (voice->left && --voice->left) return 1;
     if (*voice->at == SOUND_LOOP) voice->at = voice->start + 1;
     if (*voice->at == SOUND_END) {
         voice->at = 0;
+        if (heard) silence(channel);
         return 0;
     }
-    if (heard) play_note(channel, *voice->start, voice->at[0]);
+    voice->note = voice->at[0];
+    if (heard) play_note(channel, *voice->start, voice->note);
     voice->left = voice->at[1];
     voice->at += 2;
     return 1;
@@ -129,13 +133,12 @@ void sfx_play(uint8_t channel, const uint8_t *effect) {
 }
 
 void sound_update(void) {
-    uint8_t i, playing;
+    uint8_t i;
     for (i = 0; i < 4; i++) {
-        playing = effects[i].at != 0;
-        if (playing && !advance(&effects[i], i, 1)) {
-            silence(i);
-            playing = 0;
+        /* An effect that ends gives its channel back to the tune's note, partway through as it is. */
+        if (effects[i].at && !advance(&effects[i], i, 1) && music[i].left) {
+            play_note(i, *music[i].start, music[i].note);
         }
-        advance(&music[i], i, !playing);
+        advance(&music[i], i, !effects[i].at);
     }
 }

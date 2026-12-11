@@ -117,7 +117,8 @@ project index (`withSelectedProjectAccess`, which every GB Studio tool reaches)
 refuses a C project with `C_GAME` before building anything; `withSelectedProject`
 hands a tool the selected project alone, under the same transition guard, and
 the C build runs on it in the project's write queue, as do `graphics_reduce` and
-`graphics_to_c` on a C game (under the project write lock) and `graphics_analyze`.
+`graphics_to_c` on a C game (under the project write lock); `graphics_analyze` on
+a C game only reads, under that transition guard alone.
 
 A C build compiles a copy of the game's project file, `src/` and `assets/`, and
 its digest is of that copy. What the compiler read is checked before anything is
@@ -127,7 +128,9 @@ every `.incbin` and `.include` in the assembly lcc assembled (the authored `.s`
 files, the `.asm` it generated, where `INCBIN` and inline `__asm` land, and the
 files of the copy they include), whose operand must be a path in quotes. Each is
 resolved as the assembler resolves it (from its working directory, the copy's
-root, then the assembled file's folder and its `-I` folder), and the file it
+root, then the assembled file's folder and its `-I` folder; a directive in an
+included file from the copy's root and the `-I` folder only, so it names another
+of the game's files by its path from the game's folder), and the file it
 would open must be in the copy or GBDK; a directive is a statement's own, after
 its labels, never text in a string or a comment. A build that read anything
 else fails with `C_SOURCE_OUTSIDE_GAME` and replaces nothing. The compiler is

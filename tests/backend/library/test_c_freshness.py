@@ -82,9 +82,9 @@ class CSourceDigest(unittest.TestCase):
         (self.root / "src" / "a.s").rename(self.root / "src" / "b.s")
         self.assertNotEqual(freshness.source_digest(self.root), ENGINE_VECTOR)
 
-    def test_a_link_is_not_read(self):
+    def test_a_link_leaves_no_digest_as_the_engine_refuses_to_build(self):
         os.symlink(self.root / "src" / "a.s", self.root / "src" / "linked.s")
-        self.assertEqual(freshness.source_digest(self.root), ENGINE_VECTOR)
+        self.assertIsNone(freshness.source_digest(self.root))
 
 
 class CBuildRecord(unittest.TestCase):

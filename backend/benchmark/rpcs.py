@@ -257,7 +257,7 @@ def _export(params: dict) -> dict:
 
 @rpc("benchmark_run_start")
 def rpc_benchmark_run_start(ctx):
-    return _handler(ctx, lambda params: _start(params, library.started_kind(flags.enabled(ctx.get_config))))
+    return _handler(ctx, lambda params: _start(params, library.started_kind(ctx)))
 
 
 @rpc("benchmark_run_stop")

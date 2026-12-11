@@ -5,10 +5,10 @@ import json
 import shutil
 from pathlib import Path
 
-from backend.library import game_card, layout, ownership, project, release
+from backend.library import descriptors, game_card, layout, ownership, project, release
 from backend.library.install import install_previous, installs
 from tests.backend.library.install.test_installs import Base
-from tests.support import make_game_repo
+from tests.support import commit_all, make_game_repo
 
 
 def folder_bytes(root: Path) -> dict:
@@ -19,24 +19,26 @@ def folder_bytes(root: Path) -> dict:
     }
 
 
-class CUpdate(Base):
-    def c_game(self, **options):
-        repo, link = make_game_repo(self.repos, name="dot-run", c=True, **options)
-        root = Path(self.install(link)["root"])
-        return repo, root
+def reshape(folder: Path, kind: str, source: bool) -> None:
+    """``folder``'s game as one of ``kind``: its card's kind and format, with that kind's source or none."""
+    for path in [*folder.glob("*.gbsproj"), folder / "gbdk.json"]:
+        path.unlink(missing_ok=True)
+    for name in ("src", "project"):
+        shutil.rmtree(folder / name, ignore_errors=True)
+    card = {key: value for key, value in json.loads((folder / "game.json").read_text()).items() if key != "kind"}
+    card.update({"kind": "gbdk", "format": 2} if kind == "gbdk" else {"format": 1})
+    (folder / "game.json").write_text(json.dumps(card))
+    if source and kind == "gbdk":
+        (folder / "src").mkdir()
+        (folder / "src" / "main.c").write_text("void main(void) {}\n")
+        (folder / "gbdk.json").write_text("{}")
+    elif source:
+        (folder / "project").mkdir()
+        (folder / "project" / "scene.gbsres").write_text("{}")
+        (folder / "space-game.gbsproj").write_text(json.dumps({"name": "Space Game"}))
 
-    def as_gb_studio(self, repo):
-        """The next version in ``repo`` is a GB Studio game."""
-        (repo / "gbdk.json").unlink(missing_ok=True)
-        shutil.rmtree(repo / "src", ignore_errors=True)
-        (repo / "project").mkdir(exist_ok=True)
-        (repo / "project" / "scene.gbsres").write_text("{}")
-        (repo / "space-game.gbsproj").write_text(json.dumps({"name": "Space Game"}))
-        card = self.card(repo)
-        card.pop("kind")
-        card.pop("format")
-        (repo / "game.json").write_text(json.dumps(card))
 
+class Kept(Base):
     def assert_kept(self, root, step):
         before = folder_bytes(root)
         slot = install_previous.previous(root)
@@ -45,6 +47,13 @@ class CUpdate(Base):
         self.assertEqual(folder_bytes(root), before)
         self.assertEqual(install_previous.previous(root), slot)
         self.assertEqual([name for name in self.games.iterdir() if name.name.startswith(".install-")], [])
+
+
+class CUpdate(Kept):
+    def c_game(self, **options):
+        repo, link = make_game_repo(self.repos, name="dot-run", c=True, **options)
+        root = Path(self.install(link)["root"])
+        return repo, root
 
     def test_a_c_game_updates_to_its_next_version(self):
         repo, root = self.c_game(source=True)
@@ -61,24 +70,6 @@ class CUpdate(Base):
         slot = Path(install_previous.previous(root)["folder"])
         self.assertEqual((slot / "build" / "game.gbc.debug" / "game.noi").read_text(), "this computer's build")
 
-    def test_an_update_to_a_gb_studio_version_is_refused_before_anything_moves(self):
-        repo, root = self.c_game(source=True)
-        self.as_gb_studio(repo)
-        self.new_version(repo)
-        self.assert_kept(root, lambda: self.update(root))
-
-    def test_a_gb_studio_game_never_updates_to_a_c_version(self):
-        repo, link = make_game_repo(self.repos, name="space-game", source=True)
-        root = Path(self.install(link)["root"])
-        (repo / "space-game.gbsproj").unlink()
-        shutil.rmtree(repo / "project")
-        (repo / "gbdk.json").write_text("{}")
-        (repo / "src").mkdir()
-        (repo / "src" / "main.c").write_text("void main(void) {}\n")
-        self.write_card(repo, kind="gbdk", format=2)
-        self.new_version(repo)
-        self.assert_kept(root, lambda: self.update(root))
-
     def test_a_game_alone_keeps_the_kind_its_card_came_with(self):
         repo, root = self.c_game()
         card = self.card(repo)
@@ -86,17 +77,6 @@ class CUpdate(Base):
         (repo / "game.json").write_text(json.dumps({**card, "format": 1}))
         self.new_version(repo)
         self.assert_kept(root, lambda: self.update(root))
-
-    def test_go_back_to_a_version_of_the_other_kind_is_refused(self):
-        repo, root = self.c_game(source=True)
-        self.new_version(repo)
-        self.update(root)
-        slot = Path(install_previous.previous(root)["folder"])
-        self.as_gb_studio(slot)
-        self.assertIsNotNone(install_previous.previous(root))
-        slot_before = folder_bytes(slot)
-        self.assert_kept(root, lambda: installs.go_back(root, workers=self.workers, registry=self.registry))
-        self.assertEqual(folder_bytes(slot), slot_before)
 
     def test_go_back_of_a_c_game(self):
         repo, root = self.c_game(source=True)
@@ -127,15 +107,129 @@ class CUpdate(Base):
         self.assertIsNotNone(release.imported(remix))
         self.assertTrue(ownership.editable(remix))
         self.assertTrue(ownership.chat_allowed(remix))
-        self.assertTrue(project.is_project_file(remix / "gbdk.json"), "the broker selects it by its gbdk.json")
+        self.assertTrue(descriptors.is_project_file(remix / "gbdk.json"), "the broker selects it by its gbdk.json")
         self.assertEqual(self.registry.game_for_root(str(remix))["kind"], "gbdk")
         self.assertEqual(self.card(root)["gameVersion"], "0.2.0")
         self.assertEqual(project.game_kind(root), "gbdk")
 
-    def test_a_kind_mismatch_is_refused_whatever_the_user_chooses(self):
-        repo, root = self.c_game(source=True)
-        (root / "src" / "main.c").write_text("void main(void) { int mine; }\n")
-        self.as_gb_studio(repo)
+
+class KindFirst(Kept):
+    """Update and Go back compare the kinds before they need the incoming version's source or offer a choice: each
+    direction, the incoming version with its source and with its ROM alone, the installed game edited or not."""
+
+    CASES = [
+        (kind, source, edited) for kind in ("gbdk", "gbstudio") for source in (True, False) for edited in (False, True)
+    ]
+
+    def installed(self, index, kind):
+        name = f"kind-{index}"
+        repo, link = make_game_repo(
+            self.repos, name=name, source=True, c=kind == "gbdk", identifier=f"{index:02x}" * 16
+        )
+        return repo, Path(self.install(link)["root"])
+
+    def edit(self, root):
+        (root / "art").mkdir(exist_ok=True)
+        (root / "art" / "mine.png").write_bytes(b"mine")
+        self.assertIs(release.local_edits(root), True)
+
+    def test_an_update_to_the_other_kind_is_refused_before_source_or_a_choice(self):
+        for index, (kind, source, edited) in enumerate(self.CASES):
+            with self.subTest(installed=kind, source=source, edited=edited):
+                repo, root = self.installed(index + 1, kind)
+                if edited:
+                    self.edit(root)
+                reshape(repo, "gbstudio" if kind == "gbdk" else "gbdk", source)
+                self.new_version(repo)
+                self.assert_kept(root, lambda root=root: self.update(root))
+
+    def test_go_back_to_the_other_kind_is_refused_before_a_choice(self):
+        for index, (kind, source, edited) in enumerate(self.CASES):
+            with self.subTest(installed=kind, source=source, edited=edited):
+                repo, root = self.installed(index + 1, kind)
+                self.new_version(repo)
+                self.assertTrue(self.update(root)["changed"])
+                slot = Path(install_previous.previous(root)["folder"])
+                other = "gbstudio" if kind == "gbdk" else "gbdk"
+                reshape(slot, other, source)
+                layout.write_state(slot, layout.INSTALL_FILE, {**release.installed(slot), "kind": other})
+                self.assertIsNotNone(install_previous.previous(root))
+                if edited:
+                    self.edit(root)
+                slot_before = folder_bytes(slot)
+                self.assert_kept(
+                    root, lambda root=root: installs.go_back(root, workers=self.workers, registry=self.registry)
+                )
+                self.assertEqual(folder_bytes(slot), slot_before)
+
+    def test_the_install_record_decides_the_kind_of_a_game_the_user_added_source_to(self):
+        repo, link = make_game_repo(self.repos, name="alone")
+        root = Path(self.install(link)["root"])
+        (root / "gbdk.json").write_text("{}")
+        (root / "src").mkdir()
+        (root / "src" / "main.c").write_text("void main(void) {}\n")
+        self.assertEqual(project.game_kind(root), "gbdk")
+        reshape(repo, "gbdk", False)
         self.new_version(repo)
-        asked = self.update(root)
-        self.assert_kept(root, lambda: self.update(root, choice="keep_both", expect=asked["expect"]))
+        self.assert_kept(root, lambda: self.update(root))
+        reshape(repo, "gbstudio", False)
+        self.new_version(repo, version="0.3.0")
+        self.assertTrue(self.update(root)["needsChoice"])
+
+
+class LocalEdits(Base):
+    """An installed C game with its source, edited here in each place its source lives: an update and a Go back ask
+    before they replace it, and Keep both keeps the edit in the remix."""
+
+    EDITS = {
+        "gbdk.json": lambda root: (root / "gbdk.json").write_text(json.dumps({"name": "Mine", "saveKiB": 8})),
+        "src/": lambda root: (root / "src" / "mine.c").write_text("int mine;\n"),
+        "assets/": lambda root: (root / "assets" / "tiles.bin").write_bytes(b"mine"),
+        "art/": lambda root: (root / "art" / "hero.png").write_bytes(b"mine"),
+    }
+
+    def installed(self, name):
+        repo, link = make_game_repo(self.repos, name=name, source=True, c=True, identifier=f"{len(name):02x}" * 16)
+        for name in ("assets/tiles.bin", "art/hero.png"):
+            (repo / name).parent.mkdir()
+            (repo / name).write_bytes(b"theirs")
+        commit_all(repo, "assets and art")
+        root = Path(self.install(link)["root"])
+        self.assertIs(release.local_edits(root), False)
+        return repo, root
+
+    def test_an_update_asks_and_keep_both_keeps_the_edit(self):
+        for index, (place, edit) in enumerate(self.EDITS.items()):
+            with self.subTest(place):
+                repo, root = self.installed("u" * (index + 1))
+                edit(root)
+                mine = folder_bytes(root)
+                self.assertIs(release.local_edits(root), True)
+                self.new_version(repo)
+                asked = self.update(root)
+                self.assertEqual((asked["ok"], asked["needsChoice"]), (False, True))
+                self.assertEqual(folder_bytes(root), mine)
+                remix = Path(self.update(root, choice="keep_both", expect=asked["expect"])["remix"])
+                kept = folder_bytes(remix)
+                for name, data in mine.items():
+                    if name.startswith(place):
+                        self.assertEqual(kept[name], data, name)
+
+    def test_go_back_asks_and_keep_both_keeps_the_edit(self):
+        for index, (place, edit) in enumerate(self.EDITS.items()):
+            with self.subTest(place):
+                repo, root = self.installed("g" * (index + 1))
+                self.new_version(repo)
+                self.assertTrue(self.update(root)["changed"])
+                edit(root)
+                mine = folder_bytes(root)
+                asked = installs.go_back(root, workers=self.workers, registry=self.registry)
+                self.assertEqual((asked["ok"], asked["needsChoice"]), (False, True))
+                self.assertEqual(folder_bytes(root), mine)
+                done = installs.go_back(
+                    root, workers=self.workers, registry=self.registry, choice="keep_both", expect=asked["expect"]
+                )
+                kept = folder_bytes(Path(done["remix"]))
+                for name, data in mine.items():
+                    if name.startswith(place):
+                        self.assertEqual(kept[name], data, name)

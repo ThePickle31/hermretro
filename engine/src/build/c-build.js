@@ -16,12 +16,15 @@ import { expectedCartridge, linkArguments, readCGameSettings } from "./c-game-se
 import { cartridgeProblems } from "./c-cartridge.js";
 import { combined, compileAndLink } from "./c-commands.js";
 import { outsideGameDiagnostic } from "./c-dependencies.js";
+import { cOutputDiagnostics } from "./c-diagnostics.js";
+import { mapDiagnostics } from "./c-memory.js";
 
 const DEFAULT_OUTPUT = path.join("build", "game.gbc");
 const DEFAULT_TIMEOUT_MS = 120_000;
 // GBDK 4.5.0's lcc aborts with a buffer overflow when the folder it runs from is longer than this (measured).
 export const LCC_FOLDER_MAX_BYTES = 115;
 const STAGED_ROM = "build/game.gbc";
+const STAGED_MAP = "build/game.map";
 const DEBUG_FILES = ["game.map", "game.noi", "game.sym"];
 
 async function outputWithinGame(root, requested = DEFAULT_OUTPUT) {
@@ -140,11 +143,13 @@ export async function buildCGame(project, options) {
     const checked = linked
       ? await cartridgeProblems(path.join(staging, STAGED_ROM), expectedCartridge(settings))
       : undefined;
+    const overfilled = linked ? await mapDiagnostics(path.join(staging, STAGED_MAP)) : [];
     const cancelled = stop?.cancelled === true || signal?.aborted === true;
     const timedOut = stop?.timedOut === true || (linked && performance.now() > deadline);
     const ended = [
       ...stopDiagnostics({ cancelled, timedOut, outputLimit: stop?.outputLimit, cProject: true }),
       ...(compiled.outside ? [outsideGameDiagnostic(compiled.outside)] : []),
+      ...overfilled,
       ...(checked?.problems.length
         ? [
             {
@@ -184,7 +189,10 @@ export async function buildCGame(project, options) {
           stderr,
           success,
           exitCode,
-          authoring: ended,
+          authoring: [
+            ...ended,
+            ...cOutputDiagnostics({ stdout, stderr, success, staged: files.map((file) => file.path) }),
+          ],
         }),
         durationMs: Math.round(performance.now() - startedAt),
         outputPath: output,

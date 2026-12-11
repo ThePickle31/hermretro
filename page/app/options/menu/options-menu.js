@@ -10,12 +10,13 @@ function nextTab(tabs, id, dir) {
   return tabs[(index + dir + tabs.length) % tabs.length].id
 }
 
-function OptionsBody({ view, ctx, studio, bar, at, setAt, keys, onTab, onBack, onOpen, onRun }) {
+function OptionsBody({ view, ctx, studio, bar, at, setAt, keys, onTab, onBack, onOpen, onRun, onHover }) {
   const { rows: listed, beside, below, dialog, start = 0 } = view.useRows({ ctx, studio, back: onBack })
   const rows = listed.filter(Boolean).map((row, index) => {
     const run = row.screen ? () => onOpen(row.screen) : row.open
+    const change = row.change && (dir => { point(index); row.change(dir) })
 
-    return run ? { ...row, open: () => { point(index); run(); onRun() } } : row
+    return { ...row, change, open: run && (() => { point(index); run(); onRun() }) }
   })
   const here = onTab ? at : at == null ? start : Math.max(0, rows.findIndex(item => item.id === at))
   const row = rows[here]
@@ -47,7 +48,7 @@ function OptionsBody({ view, ctx, studio, bar, at, setAt, keys, onTab, onBack, o
         jsxs('div', {
           className: beside ? 'cs-opt-body aside' : 'cs-opt-body',
           role: onTab ? 'tabpanel' : undefined,
-          children: [jsx(OptionRows, { at: here, onPoint: point, rows }), beside && jsx('div', { className: 'cs-opt-aside', children: beside }), below]
+          children: [jsx(OptionRows, { at: here, onHover: (index, row) => { point(index); onHover(row) }, onPoint: point, rows }), beside && jsx('div', { className: 'cs-opt-aside', children: beside }), below]
         }),
         jsx('div', {
           className: 'cs-opt-foot',
@@ -131,6 +132,11 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
           }),
           ctx,
           keys,
+          onHover: row => {
+            const focused = box.current?.querySelector('button:focus')
+
+            if (focused && !row.contains(focused)) box.current.focus({ preventScroll: true })
+          },
           onRun: () => box.current?.focus?.({ preventScroll: true }),
           onOpen: next => setScreens(list => [...list, { ...next, at: null, key: Symbol(next.title) }]),
           studio

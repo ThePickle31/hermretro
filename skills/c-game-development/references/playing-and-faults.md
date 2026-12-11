@@ -12,8 +12,10 @@ power-on, the way a player would.
 - `chromatic_emulator_inspect {"view": "memory", "symbol": "lit", "length": 1}` reads one of the game's variables
   by its C name, with `value` for 1 or 2 bytes (unsigned, little-endian; a signed one is read as its two's
   complement). The variable is a global outside any function and not `static` (a `static` one has no symbol), in
-  work RAM: a `const`, a function or a banked symbol answers `SYMBOL_NOT_READABLE`. `SYMBOLS_DO_NOT_MATCH`: the
-  emulator is running another ROM than the last build; run `build/game.gbc` again.
+  work RAM: a `const`, a function or a banked symbol answers `SYMBOL_NOT_READABLE`, and so does one from `0xD000`
+  on while the game has a work RAM bank other than 1 selected, and one in cartridge RAM but in the cases
+  [saves](banks-and-saves.md#saves) gives. `SYMBOLS_DO_NOT_MATCH`: the emulator is running another ROM than the
+  last build; run `build/game.gbc` again.
 - `chromatic_emulator_inspect {"view": "oam", "visibleOnly": true}` lists the sprites: screen position, tile,
   attributes (`attributes & 0x20` is flipped), and with `includeScanlineSummary` the lines holding more than ten.
 - `chromatic_emulator_audio {}` reads the sound channels ([sound](sound.md#checking-it)).
@@ -27,9 +29,12 @@ by `sprites_end`).
 game written in C they answer `SOURCE_DEBUG_DISABLED` or `SOURCE_DEBUG_UNAVAILABLE`, and rebuilding does not
 change that. Read variables with `symbol` between steps instead.
 
-Record the runs that prove something (`"recording": {}` on `chromatic_emulator_run`), bind the checks they passed
-and run `chromatic_playtest {}` after each rebuild, as for any game
-([the test plan, replayed](../../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed)).
+When the game has a test plan, record the runs that prove its checks (`"recording": {}` on
+`chromatic_emulator_run`), bind each check to its recording and run `chromatic_playtest {}` after each rebuild
+([the test plan, replayed](../../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed)); without
+a plan it answers `NOT_RUN`. Bind a C game's checks without `expect`, so the replay must match the recording's
+frames: a `scene` or `variables` there is read only through GB Studio's source debugging, so the check comes back
+an error and presenting waits. Check a variable by hand with `chromatic_emulator_inspect` and `symbol`.
 
 ## What to play
 
@@ -46,8 +51,8 @@ After fixing a fault, rebuild and play the same inputs again on the new ROM.
 
 | Symptom | Look at |
 | --- | --- |
-| The build fails | `diagnostics` in order, then the end of `stdout`; fix the first error ([building](building.md#reading-the-result)) |
-| The build succeeds but SDCC warned | `stdout`'s `warning` lines: a constant that overflows its type, a comparison always true, a missing prototype are bugs |
+| The build fails | `diagnostics` in order, then `stdout` and `stderr`; fix the first error ([building](building.md#reading-the-result)) |
+| The build succeeds but SDCC warned | the `warning` lines in `stdout` and `stderr`: a constant that overflows its type, a comparison always true, a missing prototype are bugs |
 | A blank or white screen | `DISPLAY_ON` and `SHOW_BKG` after loading; palettes loaded with `set_bkg_palette` and `set_sprite_palette`; tiles loaded where the map's numbers point |
 | Garbled background | tile numbers against what was loaded where; background tiles 128–255 overwritten by sprite tiles; the attribute map's VRAM bank bit; `VBK_REG` left at 1 |
 | A sprite missing or wrong | `SHOW_SPRITES`, 8 × 8 or 8 × 16 mode, its tile, its palette bits, the (8, 16) offset added once; `chromatic_emulator_inspect` `"view": "oam"`; more than ten on its line |
@@ -56,4 +61,4 @@ After fixing a fault, rebuild and play the same inputs again on the new ROM.
 | A retry starts wrong | a variable the new run does not reset: read it with `symbol` at the start of the second run |
 | It slows down or flickers | too much work a frame: whole-map writes while playing, loops over every tile, many sprites on one line |
 | Garbage after a while | an array written past its end (a sprite or effect list), a counter that wraps its type |
-| The save is lost or wrong | `saveKiB` is 0; `ENABLE_RAM` before reading; the save's version, size or check sum |
+| The save is lost or wrong | `saveKiB` is 0; `ENABLE_RAM` before reading; the save's version, size or check sum; what `save_load` answered, read by name |

@@ -139,7 +139,7 @@ static void ending_screen(void) {
 }
 
 static void hide_sprites(void) {
-    sprites_begin();
+    sprites_begin(0);
     sprites_end();
 }
 
@@ -281,7 +281,7 @@ static void draw(void) {
     if (camera_x < 0) camera_x = 0;
     if (camera_x > GARDEN_WIDTH * 8 - DEVICE_SCREEN_PX_WIDTH) camera_x = GARDEN_WIDTH * 8 - DEVICE_SCREEN_PX_WIDTH;
     left = camera_x;
-    sprites_begin();
+    sprites_begin(0);
     if (!(safe_frames & 4)) {
         const metasprite_t *frame = spark_frames[(frame_count >> 3) & 1];
         if (facing_left) sprites_draw_flipped(frame, 0, 0, spark_centre_x() - left, spark_centre_y());

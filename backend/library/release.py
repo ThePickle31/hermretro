@@ -16,11 +16,12 @@ import os
 import time
 from pathlib import Path
 
-from . import game_card, layout, licence, organization
+from . import c_sources, game_card, layout, licence, organization
 from .publish import publish_github
 from .freshness import source_digest
 from .layout import INSTALL_FILE, PENDING_FILE, PUBLISH_FILE
-from .project import GAME_FILES, PYTHON_CACHE, SAVE_LEFTOVERS, file_sha256, game_project_file, project_files
+from .descriptors import game_project_file, project_files
+from .project import GAME_FILES, PYTHON_CACHE, SAVE_LEFTOVERS, file_sha256, game_kind, written_in_c
 
 VERSION_PARTS = ("major", "minor", "patch")
 # installed_digest's version, which an install record names.
@@ -30,9 +31,9 @@ INSTALL_MODES = ("game", "game+source")
 
 def files(root: Path, *, source: bool) -> list[str]:
     """Every file a publish holds, relative and sorted: the game files that exist and the game's ROM, and with
-    ``source`` its project file (``game_project_file``: a ``.gbsproj``, or a game written in C's ``gbdk.json``) and
-    every file under the source folders of its kind (``layout.source_folders``). Symbolic links, hidden files,
-    Python's cache folders and anything reached through a linked folder are never included."""
+    ``source`` its project file under the name it has (``game_project_file``: a ``.gbsproj``, or a game written in
+    C's ``gbdk.json``) and every file under the source folders of its kind (``layout.source_folders``). Symbolic links,
+    hidden files, Python's cache folders and anything reached through a linked folder are never included."""
     root = Path(root)
     found = [name for name in GAME_FILES if _regular(root / name)]
     rom = layout.game_rom(root)
@@ -199,8 +200,9 @@ def record_install(root: Path, *, source: dict, commit: str, mode: str, rom: dic
     """Record where an installed game came from (``install/installs.py``): ``source`` is ``Source.record()`` (``{canonical,
     url, ref, subdir}``, no credentials), ``commit`` the commit installed, ``mode`` ``game`` or ``game+source``,
     ``rom`` the ROM that was checked (``{path, sha256, published?}``, ``path`` relative to the game; ``published``
-    whether its author's ``game.json`` named that SHA-256) and ``fingerprint`` the ``installed_digest`` of the files as
-    installed (``fingerprintVersion``), which tells an untouched install from one edited since."""
+    whether its author's ``game.json`` named that SHA-256), ``kind`` the version's kind as installed (``gbstudio`` for a
+    card that names none) and ``fingerprint`` the ``installed_digest`` of the files as installed
+    (``fingerprintVersion``), which tells an untouched install from one edited since."""
     if mode not in INSTALL_MODES:
         raise ValueError(f"Not an install mode: {mode!r}.")
     checked = {"path": rom["path"], "sha256": rom["sha256"]}
@@ -211,6 +213,7 @@ def record_install(root: Path, *, source: dict, commit: str, mode: str, rom: dic
         "commit": commit,
         "mode": mode,
         "rom": checked,
+        "kind": game_kind(root) or "gbstudio",
         "fingerprint": installed_digest(root, mode=mode),
         "fingerprintVersion": FINGERPRINT_VERSION,
         "installedAt": time.time(),
@@ -244,9 +247,11 @@ def _install_record(root: Path, name: str) -> dict | None:
 def installed_digest(root: Path, *, mode: str) -> str:
     """What a user's edit of an installed game changes: its game files (but a README or ``.gitignore`` nobody wrote,
     ``layout.replaceable``, the ``LICENSE`` hermretro writes itself, which a newer hermretro may rewrite, and the
-    fields of ``game.json`` it records as it lays out and builds the game), its project files (``project_files``) and
-    every file of the source folders of its kind, hidden ones too, and for a game alone its ROM. A game with its source rebuilds its ROM from that source, so the ROM and every
-    other build output are left out: a build never counts as an edit. A game alone that gains a project counts."""
+    fields of ``game.json`` it records as it lays out and builds the game), every file of its project and source
+    folders, hidden ones too, a project file that is a link by its link text (never followed), a C game's ``src/`` as
+    its build lists it (``c_sources.entries``; a refused walk counts as changed), and for a game alone its ROM. A game
+    with its source rebuilds its ROM from that source, so the ROM and every other build output are left out: a build
+    never counts as an edit. A game alone that gains a project counts."""
     root = Path(root)
     found = [name for name in GAME_FILES if _regular(root / name)]
     found = [name for name in found if not (name in ("README.md", ".gitignore") and layout.replaceable(root / name))]
@@ -255,8 +260,10 @@ def installed_digest(root: Path, *, mode: str) -> str:
     if mode == "game":
         rom = installed_rom_path(root) or layout.game_rom(root)
         found += [rom] if _regular(root / rom) else []
-    found += [path.name for path in project_files(root) if _regular(path)]
-    for folder in layout.source_folders(root):
+    projects = project_files(root)
+    found += [path.name for path in projects if _regular(path)]
+    known = {path.name: "link\0" + os.readlink(path) for path in projects if path.is_symlink()}
+    for folder in layout.SOURCE_FOLDERS:
         if (root / folder).is_symlink():
             continue
         for directory, folders, names in os.walk(root / folder):
@@ -264,9 +271,17 @@ def installed_digest(root: Path, *, mode: str) -> str:
             found += [
                 Path(directory, name).relative_to(root).as_posix() for name in names if _regular(Path(directory, name))
             ]
+    if written_in_c(root):
+        try:
+            found += [relative for relative, _path, _info in c_sources.entries(root) if relative.startswith("src/")]
+        except (OSError, c_sources.Refused, RecursionError, UnicodeError):
+            known["src"] = "refused"
     digest = hashlib.sha256(f"hermretro\0installed\0v{FINGERPRINT_VERSION}\0".encode())
-    for relative in sorted(found):
-        content = _card_digest(root) if relative == game_card.CARD_FILE else file_sha256(root / relative)
+    for relative in sorted([*found, *known]):
+        if relative in known:
+            content = known[relative]
+        else:
+            content = _card_digest(root) if relative == game_card.CARD_FILE else file_sha256(root / relative)
         digest.update(relative.encode() + b"\0" + content.encode() + b"\0")
     return digest.hexdigest()
 

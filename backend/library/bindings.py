@@ -5,10 +5,10 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
+from ..system import flags
 from . import ownership, plan_stages, project
 
 MAX_FORMER = 32
-CUSTOM_GAMES = "custom_games"
 NO_SOURCE = "This game was installed without its source, so it has no chat."
 # How a New Game conversation creates its project, by the kind of game it makes.
 NEW_PROJECT = {
@@ -109,9 +109,10 @@ def binding_for(registry, profile: str | None, ids, snapshot: dict | None = None
     return kind, project.identified_game(identifier, entry) if kind == "game" else entry
 
 
-def started_kind(switches) -> str:
-    """What a game started now is made in: ``gbdk`` while Custom games is on, else ``gbstudio``."""
-    return "gbdk" if CUSTOM_GAMES in switches else "gbstudio"
+def kind(ctx) -> str:
+    """What a New Game started now makes: ``gbdk`` while Custom games is on (``ctx``: Hermes's plugin ctx, whose
+    settings ``flags.enabled`` reads, with ``HERMRETRO_FLAGS``), else ``gbstudio``."""
+    return "gbdk" if "custom_games" in flags.enabled(ctx.get_config) else "gbstudio"
 
 
 def new_game_kind(pending: dict) -> str:

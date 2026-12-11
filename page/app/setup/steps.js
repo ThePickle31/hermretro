@@ -1,4 +1,5 @@
 import { useState } from '#sdk'
+import { remember, stored } from '#shared/storage.js'
 
 function nodeState(node) {
   if (!node) {
@@ -30,23 +31,13 @@ const STEP_TITLES = {
 export const MANUAL_STEPS = { firmware: 'firmwareDone', devmode: 'devmodeDone' }
 
 export function useSetupMemory(ctx) {
-  const [memory, setMemory] = useState(() => {
-    try {
-      return { ...(ctx.storage.get('setup', {}) ?? {}) }
-    } catch {
-      return {}
-    }
-  })
+  const [memory, setMemory] = useState(() => ({ ...(stored(ctx, 'setup', {}) ?? {}) }))
 
   const update = patch =>
     setMemory(previous => {
       const next = { ...previous, ...patch }
 
-      try {
-        ctx.storage.set('setup', next)
-      } catch {
-        // not persisted; still applies for this visit
-      }
+      remember(ctx, 'setup', next)
 
       return next
     })

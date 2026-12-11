@@ -3,7 +3,8 @@ import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { cSymbolLocation, noiVariables } from "../../engine/src/debug/c-symbols.js";
+import { cSymbolLocation, noiVariables, readCSymbol } from "../../engine/src/debug/c-symbols.js";
+import { checkInspection } from "../../engine/src/emulator/emulator-validation.js";
 import { discoverProject } from "../../engine/src/project/project.js";
 import { DESCRIPTOR, cGame, engineServer } from "./c-game-fixture.mjs";
 import { copyStarter } from "./support.mjs";
@@ -111,6 +112,78 @@ test("a read by name is refused with why: another ROM, stale or missing symbols,
 
   const studio = await discoverProject(await copyStarter(t));
   await refusal(cSymbolLocation(studio, ROM, "frames", 2), "NOT_C_GAME", /emulator_debug/);
+});
+
+test("a variable in cartridge RAM is read only when the cartridge has one bank of RAM and the game has it enabled", async (t) => {
+  const { project } = await built(t);
+  const asked = [];
+  const emulator = (cartridgeRam) => ({
+    romDigest: ROM,
+    inspect: async (options) => {
+      asked.push(options.cartridgeRam);
+      const read = { view: "memory", region: options.region, offset: options.offset, length: options.length };
+      return { ...read, hex: "5a01".slice(0, options.length * 2), ...(options.cartridgeRam ? { cartridgeRam } : {}) };
+    },
+  });
+  await refusal(
+    readCSymbol(emulator({ kib: 0, enabled: false }), project, "saved", 1),
+    "SYMBOL_NOT_READABLE",
+    /saved is in cartridge RAM, and this cartridge has none: give gbdk\.json a saveKiB/,
+  );
+  await refusal(
+    readCSymbol(emulator({ kib: 8, enabled: false }), project, "saved", 1),
+    "SYMBOL_NOT_READABLE",
+    /reads 0xFF in every byte on this frame, as it does while the game has it disabled: the tool cannot tell that it is enabled/,
+  );
+  for (const [kib, banks] of [
+    [32, 4],
+    [128, 16],
+  ]) {
+    await refusal(
+      readCSymbol(emulator({ kib, enabled: true }), project, "saved", 1),
+      "SYMBOL_NOT_READABLE",
+      new RegExp(`has ${kib} KiB of it in ${banks} banks: its window at 0xa000 shows whichever bank the game has selected.*A variable in work RAM is \\(from 0xd000 on, on a frame where the game has work RAM bank 1 selected\\), and so is one in cartridge RAM with saveKiB 8, one bank\\.`),
+    );
+  }
+  const saved = await readCSymbol(emulator({ kib: 8, enabled: true }), project, "saved", 1);
+  assert.deepEqual([saved.symbol, saved.region, saved.value, "cartridgeRam" in saved], ["saved", "sram", 0x5a, false]);
+  assert.equal((await readCSymbol(emulator({ kib: 0, enabled: false }), project, "frames", 2)).value, 0x015a);
+  assert.deepEqual(asked, [true, true, true, true, true, undefined]);
+  const wram = { view: "memory", region: "wram", offset: 0, length: 1 };
+  assert.throws(() => checkInspection({ ...wram, cartridgeRam: true }), /cartridgeRam is true, with the sram region/);
+  assert.throws(() => checkInspection({ ...wram, region: "sram", cartridgeRam: 1 }), /cartridgeRam is true/);
+});
+
+test("a variable reaching work RAM's window at 0xd000 is read only while the game has bank 1 selected there", async (t) => {
+  const { project } = await built(t, { "game.noi": `${NOI}DEF _edge 0xCFFF\n` });
+  const asked = [];
+  const emulator = (workRamBank) => ({
+    romDigest: ROM,
+    inspect: async (options) => {
+      asked.push(options.workRamBank);
+      const read = { view: "memory", region: options.region, offset: options.offset, length: options.length };
+      return { ...read, hex: "5a01".slice(0, options.length * 2), ...(options.workRamBank ? { workRamBank } : {}) };
+    },
+  });
+  for (const [symbol, address] of [
+    ["stack_top", "0xdffe"],
+    ["edge", "0xcfff"],
+  ]) {
+    await refusal(
+      readCSymbol(emulator(2), project, symbol, 2),
+      "SYMBOL_NOT_READABLE",
+      new RegExp(`${symbol} \\(${address}\\) reaches work RAM's window at 0xd000, which shows bank 2 on this frame: GBDK places a variable there in bank 1.*bank 1 selected \\(SVBK, 0xff70, at 0 or 1\\)`),
+    );
+  }
+  const edge = await readCSymbol(emulator(1), project, "edge", 2);
+  assert.deepEqual([edge.value, "workRamBank" in edge], [0x015a, false]);
+  assert.equal((await readCSymbol(emulator(1), project, "stack_top", 2)).value, 0x015a);
+  assert.equal((await readCSymbol(emulator(2), project, "edge", 1)).value, 0x5a);
+  assert.equal((await readCSymbol(emulator(2), project, "small", 1)).value, 0x5a);
+  assert.deepEqual(asked, [true, true, true, true, undefined, undefined]);
+  const wram = { view: "memory", region: "wram", offset: 0, length: 1 };
+  assert.throws(() => checkInspection({ ...wram, region: "sram", workRamBank: true }), /workRamBank is true, with the wram region/);
+  assert.throws(() => checkInspection({ ...wram, workRamBank: 1 }), /workRamBank is true/);
 });
 
 test("emulator_inspect takes symbol with length alone, and needs a running build", async (t) => {

@@ -167,6 +167,15 @@ class NewGameKind(BrokerCase):
         self.refused("older", CREATORS["gbdk"][0], "gbstudio")
         self.made("older", CREATORS["gbstudio"][1], "gbstudio")
 
+    def test_a_chat_that_is_no_new_game_creates_either_kind_as_before(self):
+        for flags in ("", "custom_games"):
+            with mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": flags}):
+                for made_in, creators in CREATORS.items():
+                    for creator in creators:
+                        with self.subTest(flags=flags, creator=creator):
+                            self.chats += 1
+                            self.made(f"plain-{self.chats}", creator, made_in)
+
     def test_opening_a_project_is_refused_with_its_own_kinds_creator(self):
         loose = make_project(self.home.base / "elsewhere", "Loose")
         for made_in, on in SWITCH.items():

@@ -13,18 +13,27 @@ static const uint8_t *map_attributes;
 static uint8_t map_bank, map_width, map_height;
 static uint8_t drawn_column, drawn_row; /* the top-left tile of the view drawn last */
 
+/* A map without attributes draws each row with attribute 0 (palette 0, the tile from VRAM bank 0, no flips): a cell
+   keeps the last attribute written to it, another map's included. */
+static const uint8_t plain_row[VIEW_COLUMNS] = {0};
+
 static uint8_t smaller(uint8_t a, uint8_t b) {
     return a < b ? a : b;
 }
 
-/* set_bkg_submap takes map coordinates and writes each at the same place, modulo 32, in the hardware's ring. */
+/* set_bkg_submap takes map coordinates and writes each at the same place, modulo 32, in the hardware's ring;
+   set_bkg_attributes takes the ring's own and wraps past 31. */
 static void draw(uint8_t x, uint8_t y, uint8_t width, uint8_t height) {
-    uint8_t caller = CURRENT_BANK;
+    uint8_t caller = CURRENT_BANK, row;
     if (x >= map_width || y >= map_height) return;
     width = smaller(width, (uint8_t)(map_width - x));
     height = smaller(height, (uint8_t)(map_height - y));
     SWITCH_ROM(map_bank);
-    if (map_attributes) set_bkg_submap_attributes(x, y, width, height, map_attributes, map_width);
+    if (map_attributes) {
+        set_bkg_submap_attributes(x, y, width, height, map_attributes, map_width);
+    } else {
+        for (row = 0; row < height; row++) set_bkg_attributes(x & 31, (uint8_t)(y + row) & 31, width, 1, plain_row);
+    }
     set_bkg_submap(x, y, width, height, map_tiles, map_width);
     SWITCH_ROM(caller);
 }

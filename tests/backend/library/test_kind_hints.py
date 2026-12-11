@@ -74,6 +74,7 @@ class KindHints(unittest.TestCase):
         game_json.write_text(card)
         later = time.time() + 60
         source = next(path for path in (root / SOURCE[kind]).rglob("*") if path.is_file())
+        source.write_bytes(source.read_bytes() + b"\n")
         os.utime(source, (later, later))
         found["present, stale"] = self.present()
         shutil.rmtree(root / SOURCE[kind])

@@ -110,6 +110,14 @@ class CReady(unittest.TestCase):
             (self.root / name).write_text("changed")
         self.assertEqual(self.problems(), [])
 
+    def test_an_asset_with_a_gbsres_beside_it_is_never_called_unused(self):
+        (self.root / "assets" / "hero.h").write_text("const unsigned char hero[] = {0};\n")
+        (self.root / "assets" / "hero.h.gbsres").write_text(json.dumps({"id": "4e5f9d6a-bdbc-43e6-8c34-22f5bb5dea05"}))
+        (self.root / "src" / "main.c").write_text('#include "../assets/hero.h"\nvoid main(void) {}\n')
+        ready = self.readiness(last_build(self.root))
+        self.assertEqual(ready["problems"], [])
+        self.assertNotIn("UNUSED_ASSET", codes(ready["warnings"]))
+
     def test_an_unbuilt_c_game_is_not_ready(self):
         (self.root / "build" / "game.gbc").unlink()
         self.assertIn("NO_ROM", self.problems())

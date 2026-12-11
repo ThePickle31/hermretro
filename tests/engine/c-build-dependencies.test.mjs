@@ -1,13 +1,42 @@
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
+import { closeSync, constants, openSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
 import { assemblerDirective, dependencyFiles } from "../../engine/src/build/c-dependencies.js";
-import { assertNoStaging, builtFiles, cGame, compiledAndLinked, outsideFile } from "./c-game-fixture.mjs";
+import {
+  assertNoStaging,
+  builtFiles,
+  cGame,
+  compiledAndLinked,
+  outsideFile,
+  outsidePipe,
+  replaceFsPromise,
+} from "./c-game-fixture.mjs";
 
-/** A game built once, then with `files` written over it: the refusal of its second build, and that it kept the first. */
-async function refused(t, files) {
+const PROMPTLY_MS = 15_000;
+const NO_PIPES = process.platform === "win32" && "Windows has no named pipes that mkfifo makes";
+
+/** `build`, failed if it has not ended within PROMPTLY_MS; `pipe` is then opened for writing, which ends a wait to
+ * open it for reading. */
+function promptly(build, pipe) {
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      try {
+        if (pipe) closeSync(openSync(pipe, constants.O_WRONLY | constants.O_NONBLOCK));
+      } finally {
+        reject(new Error(`the build did not end within ${PROMPTLY_MS} ms`));
+      }
+    }, PROMPTLY_MS);
+  });
+  return Promise.race([build, late]).finally(() => clearTimeout(timer));
+}
+
+/** A game built once, then with `files` written over it and built with `options`: the failed result of that build,
+ * which ended promptly, and that it kept the first. */
+async function rebuilt(t, files, { options, pipe } = {}) {
   const game = await cGame(t);
   assert.equal((await game.build()).result.success, true);
   const before = await builtFiles(game.root);
@@ -15,14 +44,20 @@ async function refused(t, files) {
     await mkdir(path.dirname(path.join(game.root, file)), { recursive: true });
     await writeFile(path.join(game.root, file), text);
   }
-  const { result } = await game.build();
+  const { result } = await promptly(game.build(options), pipe);
   assert.deepEqual([result.success, result.rom], [false, null]);
   assert.deepEqual(await builtFiles(game.root), before, "the earlier ROM and debug folder are kept");
   await assertNoStaging(game.root);
+  return { game, result };
+}
+
+/** The refusal of a game's second build, with `files` written over it. */
+async function refused(t, files, pipe) {
+  const { game, result } = await rebuilt(t, files, { pipe });
   const refusal = result.diagnostics.find((diagnostic) => diagnostic.code === "C_SOURCE_OUTSIDE_GAME");
   assert.ok(refusal, JSON.stringify(result.diagnostics));
   assert.match(refusal.suggestedAction, /Copy the file into src\/ or assets\//);
-  return { game, refusal };
+  return { game, result, refusal };
 }
 
 const located = ({ resourcePath, line, file }) => ({ resourcePath, line, file });
@@ -140,3 +175,57 @@ test("a file an assembly source includes from the game is checked too, where it 
   });
   assert.deepEqual(located(refusal), { resourcePath: "src/inc/b.inc", line: 2, file });
 });
+
+for (const directive of [".incbin", ".include"]) {
+  for (const [how, named] of [["an absolute path", (pipe) => pipe], ["a relative path from its folder", climb]]) {
+    for (const [when, earlier, own] of [
+      ["", {}, ""],
+      [" after a compile error", { "src/a.c": "FAIL broken\n" }, ""],
+      [" when its own compile failed", {}, "FAIL broken\n"],
+    ]) {
+      test(`a ${directive} of a named pipe outside the game by ${how} is refused at once${when}`, { skip: NO_PIPES }, async (t) => {
+        const pipe = await outsidePipe(t);
+        const { result, refusal } = await refused(t, { ...earlier, "src/b.s": `${own}\t${directive} "${named(pipe)}"\n` }, pipe);
+        assert.deepEqual(located(refusal), { resourcePath: "src/b.s", line: own ? 2 : 1, file: named(pipe) });
+        const failed = result.diagnostics.filter((diagnostic) => diagnostic.code === "COMPILER_ERROR");
+        assert.deepEqual(failed.map((diagnostic) => diagnostic.resourcePath), [...Object.keys(earlier), ...(own ? ["src/b.s"] : [])]);
+      });
+    }
+  }
+}
+
+/** Calls `act` as the check of what a compile read starts reading the staged src/a.s. */
+function whenChecking(t, act) {
+  replaceFsPromise(t, "readFile", (original) => (file, ...rest) => {
+    if (String(file).includes(".c-build-") && String(file).endsWith(path.join("src", "a.s"))) act();
+    return original(file, ...rest);
+  });
+}
+
+for (const [stop, code, cancelled, options] of [
+  ["A cancel", "BUILD_CANCELLED", true, (t) => {
+    const controller = new AbortController();
+    whenChecking(t, () => controller.abort());
+    return { signal: controller.signal };
+  }],
+  ["The time limit", "BUILD_TIMEOUT", undefined, (t) => {
+    const now = performance.now.bind(performance);
+    let late = false;
+    t.mock.method(performance, "now", () => now() + (late ? 3_600_000 : 0));
+    whenChecking(t, () => {
+      late = true;
+    });
+    return { timeoutMs: 60_000 };
+  }],
+]) {
+  test(`${stop} while what a compile read is checked ends the build before the next file, as a stopped command`, { skip: NO_PIPES }, async (t) => {
+    const pipe = await outsidePipe(t);
+    const files = { "src/a.s": '\t.include "inc/b.inc"\n', "src/inc/b.inc": `\t.incbin "${pipe}"\n`, "src/z.c": "int z;\n" };
+    const { game, result } = await rebuilt(t, files, { options: options(t), pipe });
+    assert.deepEqual([result.cancelled, result.exitCode], [cancelled, null]);
+    assert.deepEqual(result.diagnostics.map((diagnostic) => diagnostic.code), [code]);
+    assert.ok((await readFile(result.logPath, "utf8")).includes(`\nstopped: ${result.diagnostics[0].message}\n`));
+    const { compiled, linked } = compiledAndLinked((await game.calls()).slice(2));
+    assert.deepEqual([compiled, linked], [["src/a.s"], undefined], "the first build's two calls, then nothing after the stop");
+  });
+}

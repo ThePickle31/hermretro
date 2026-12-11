@@ -13,11 +13,12 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
-from .. import game_card, layout, licence, release
+from .. import c_sources, game_card, layout, licence, release
 from ..install import install_check, install_locks
 from . import publish_ready
-from ..freshness import MAX_SOURCE_FILES, build_folders, digest_from, source_files
-from ..project import game_project_file
+from ..freshness import EXPORT_SOURCES, MAX_SOURCE_FILES, digest_from, source_files
+from ..descriptors import C_PROJECT_FILE, game_project_file, project_entries
+from ..project import written_in_c
 from .publish_scan import MAX_READ_BYTES, HardLink, hard_link, read
 
 RECORDS = (layout.IDENTITY_FILE, layout.LICENCE_FILE)
@@ -25,6 +26,10 @@ RECORDS = (layout.IDENTITY_FILE, layout.LICENCE_FILE)
 # the source digest.
 MAX_UNPUBLISHED_BYTES = install_check.MAX_TOTAL_BYTES
 MB = 1024 * 1024
+C_REFUSED = (
+    "A game written in C is built and published from regular files only: put the file itself in the game where a "
+    "link is, and delete anything that is not a regular file or folder."
+)
 LEFTOVERS = (
     "The build's files a publish leaves out (GB Studio's .bak and .new leftovers, Python's __pycache__ folders) are "
     "over {limit} MB to check against the last build. Delete them, then build again."
@@ -80,18 +85,21 @@ def snapshot(root: Path, copy: Path) -> tuple[list[dict], str | None]:
             read_sha[name] = hashlib.sha256(data).hexdigest()
         if problems:  # a file refused is never reopened for the digest
             return problems, None
-        return source_digest(root, read_sha)
+        return source_digest(root, copy, read_sha)
 
 
-def source_digest(root: Path, copied: dict[str, str]) -> tuple[list[dict], str | None]:
-    """``([], freshness.source_digest)`` of a game of either kind from the SHA-256 of the files ``snapshot`` copied
+def source_digest(root: Path, copy: Path, copied: dict[str, str]) -> tuple[list[dict], str | None]:
+    """``([], freshness.source_digest)`` of a GB Studio game from the SHA-256 of the files ``snapshot`` copied
     (``copied``, by their path in the game) and of the build's other sources, each read like them (``read``: no link
     followed, no hard link, within ``MAX_READ_BYTES``), ``MAX_UNPUBLISHED_BYTES`` in all. ``([SOURCE_UNREADABLE],
     None)`` when a source a build reads cannot be held by a publish or read that way (a linked folder or file, a hard
-    link, too large, unreadable) or there are too many; ``([], None)`` for a game with no project (``NO_SOURCE``)."""
+    link, too large, unreadable) or there are too many; ``([], None)`` for a game with no project (``NO_SOURCE``), but
+    one written in C whose ``gbdk.json`` its build refuses (``_c_project``). A game written in C: ``c_digest``."""
     root = Path(root)
     if game_project_file(root) is None:
-        return [], None
+        return _c_project(root), None
+    if written_in_c(root):
+        return c_digest(root, copy, copied)
     if linked := _linked_folder(root):
         why = f"{linked} is a link: a build reads the folder it points to, but a publish holds none of it."
         return [_unknown(linked, why + " Put that folder itself in the game.")], None
@@ -116,6 +124,30 @@ def source_digest(root: Path, copied: dict[str, str]) -> tuple[list[dict], str |
     return [], digest_from(hashes)
 
 
+def c_digest(root: Path, copy: Path, copied: dict[str, str]) -> tuple[list[dict], str | None]:
+    """A game written in C's digest of the source ``copy`` holds, as its build stages it (``c_sources``), from the
+    SHA-256 of the files ``snapshot`` copied: its ROM is held to exactly the source the publish carries. Its project
+    file, ``src/``, ``assets/`` and ``art/`` are first listed in the game as its build lists them: a link, a special
+    file or a limit passed anywhere there is ``SOURCE_UNREADABLE``, which says what."""
+    try:
+        for folders in (c_sources.FOLDERS, ("art",)):
+            c_sources.entries(root, folders)
+        held = c_sources.entries(copy)
+    except (OSError, c_sources.Refused, RecursionError, UnicodeError) as error:
+        return [_unknown("", f"{error} {C_REFUSED}")], None
+    return [], digest_from([(relative, copied[relative]) for relative, _path, _info in held])
+
+
+def _c_project(root: Path) -> list[dict]:
+    """For a game with no project file by the rule: ``SOURCE_UNREADABLE`` when its card says it is written in C and
+    the entry named like its ``gbdk.json`` is one its build refuses (a FIFO, say), under the name it has, never
+    opened."""
+    if not written_in_c(root):
+        return []
+    named = [name for name in project_entries(root)[0] if name.lower() == C_PROJECT_FILE]
+    return [_unknown(name, f"{name} is not a regular file. {C_REFUSED}") for name in named[:1]]
+
+
 def _read_source(root: Path, path: Path, relative: str) -> tuple[bytes | None, str | None]:
     """A source the publish leaves out, read like the copied ones: ``(its bytes, None)``, ``(None, why it cannot be
     held to the last build)``, or ``(None, None)`` when it is gone."""
@@ -137,9 +169,9 @@ def _read_source(root: Path, path: Path, relative: str) -> tuple[bytes | None, s
 
 
 def _linked_folder(root: Path) -> str | None:
-    """The first linked folder among the build's sources (``freshness.build_folders``, hidden ones aside), by its path
-    in the game: a build reads through it, a publish never does."""
-    for top in build_folders(root):
+    """The first linked folder among the build's sources (``freshness.EXPORT_SOURCES``, hidden ones aside), by its
+    path in the game: a build reads through it, a publish never does."""
+    for top in EXPORT_SOURCES:
         if (root / top).is_symlink():
             return f"{top}/"
         for directory, folders, _names in os.walk(root / top):

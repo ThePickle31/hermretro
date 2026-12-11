@@ -11,6 +11,17 @@ export function includesPalette(family, palette) {
   }
   return true;
 }
+/** One 8×16 sprite takes one palette for both its tiles: each tile is given its object's colours, top and bottom
+ * together, and the objects with more than `capacity` are returned. */
+export function shareObjectColors(tiles, capacity) {
+  const over = [];
+  for (const parts of Map.groupBy(tiles, (tile) => `${tile.tileX},${tile.tileY >> 1}`).values()) {
+    const colors = new Set(parts.flatMap((tile) => [...tile.colors]));
+    for (const tile of parts) tile.colors = colors;
+    if (colors.size > capacity) over.push({ tileX: parts[0].tileX, tileY: parts[0].tileY & ~1, count: colors.size });
+  }
+  return over;
+}
 // Drop duplicates and subsets first; supersets carry their subsets' constraints, so they go first, ties deterministic.
 function constrainedPalettes(tilePalettes, capacity) {
   const unique = Array.from(

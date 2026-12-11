@@ -35,7 +35,7 @@ studio, back })` is a hook and returns `{ rows, start?, beside?, below?, dialog?
 The foot's hints come from the rows: ↑↓ Move when there is somewhere to move (two places among the rows and a tab's
 tab bar), ←→ Change when a row changes, ↵ Open when a row runs or opens a screen, ↵ Choose when the rows are list
 items (or the first item's `verb`), and Esc Back always. Running or opening a row, by key, by a click on the row or by a click on its ▶, puts the
-cursor on it first.
+cursor on it first. Moving the mouse over a row points the cursor at it; a row the keys scroll under a still mouse is not pointed.
 
 The tabs: Game (the defaults for new games: Start with, the Model screen listing every signed-in model, effort,
 Fast, Playable copy), Player (the inline player's choices beside the skin's device art around the newest game's
@@ -47,6 +47,7 @@ set-up steps run), Studio (Auto update, the version, the Providers and Images sc
 
 One line in a tab's `rows`, from `#app/options/rows.js`. Every kind takes `gap: true` (a space above it) and
 `tone` (`good`, `warn` or `danger`), which colours its value; a list entry that is picked or not keeps ✓ and its own colours.
+Every kind also takes `note`, a short quiet line under its label that wraps when the menu is narrow (the Reset screen's reason a part is locked or goes anyway).
 
 | Helper | Shows | Notes |
 |---|---|---|
@@ -80,7 +81,7 @@ by itself (as the Model screen does after a choice); `back` closes only that scr
 
 ## Tests
 
-`tests/page/page-options-rows.test.mjs` reads the sources: the row kinds, the hints, the tones drawn and a dialog's keys. The others drive the built
+`tests/page/page-options-rows.test.mjs` reads the sources: the row kinds, the hints, the tones drawn, the mouse pointing a row and a dialog's keys. The others drive the built
 bundle (`node tools/bundle/bundle.mjs` first): `page-options.test.mjs` (the menu: keys, tabs, values, saving, the
 Player and Look tabs), `page-options-labs.test.mjs` (a Hermes setting's row: its value, the write, a refusal),
 `page-options-game.test.mjs` (the Game tab, the Model screen, New Game following them),
