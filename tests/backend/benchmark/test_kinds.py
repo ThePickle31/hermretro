@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from backend import library
-from backend.benchmark import batches, driver, removal, report, results, store
+from backend.benchmark import batches, driver, kinds, removal, report, results, store
 from backend.library import game_card, pipeline
 from backend.system import paths
 from tests.backend.benchmark.driving import DONE, OPUS, SOL
@@ -117,7 +117,9 @@ class EitherKind(unittest.TestCase):
                 kept = registry.get(results.keep(self.ids[kind], folder)["game"])
                 root = Path(kept["projectRoot"])
                 card = game_card.load(root)
-                self.assertIsNone(pipeline.rom_state(root, kept.get("lastBuild"))["problem"], "its ROM is its source's build")
+                self.assertIsNone(
+                    pipeline.rom_state(root, kept.get("lastBuild"))["problem"], "its ROM is its source's build"
+                )
                 self.assertEqual((card["kind"], card["format"]), (kind, {"gbdk": 2, "gbstudio": 1}[kind]))
                 self.assertEqual(library.game_project_file(root).name.lower().endswith(".gbsproj"), kind == "gbstudio")
                 self.assertEqual((root / "build" / "game.gbc").read_bytes(), ROM)
@@ -190,4 +192,4 @@ class OldBatch(unittest.TestCase):
         result = batches.read_run(self.id, self.made, batches.RESULT)
         for kind in ("rust", None, 2):
             with self.subTest(kind=kind):
-                self.assertIsNone(results.game_kind({**result, "kind": kind}))
+                self.assertIsNone(kinds.game_kind({**result, "kind": kind}))

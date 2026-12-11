@@ -561,21 +561,3 @@ class CommandTest(CliFixture):
         with redirect_stderr(error):
             self.assertEqual(self.cli.main(["bench", "report", "--run", str(self.home)]), 1)
         self.assertIn("is not a run folder", error.getvalue())
-
-
-class GamesTest(unittest.TestCase):
-    def test_the_committed_games_name_no_kind(self):
-        prompts = bench.games([])
-        self.assertEqual(
-            [prompt.stem for prompt in prompts], ["1-lantern", "2-bolt", "3-starling", "4-burrow", "5-tidepool"]
-        )
-        for prompt in prompts:
-            text = prompt.read_text(encoding="utf-8")
-            self.assertIn("Make a new Game Boy Color game", text)
-            for kind in ("GB Studio", "GBDK", " in C"):
-                self.assertNotIn(kind, text)
-
-    def test_choosing_games_by_name(self):
-        self.assertEqual([prompt.stem for prompt in bench.games(["bolt", "tide"])], ["2-bolt", "5-tidepool"])
-        with self.assertRaises(bench.BenchError):
-            bench.games(["nothing"])

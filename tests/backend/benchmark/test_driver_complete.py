@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 from backend import library
-from backend.benchmark import batches, driver
+from backend.benchmark import batches, driver, told
 from backend.hermes.workflow import ON_ITS_OWN
 from backend.library import plan_checks, playtest
 from backend.system import paths
@@ -29,7 +29,7 @@ class Incomplete(DriverCase):
 
     def test_the_instruction_follows_the_prompt_after_a_blank_line(self):
         batch = {"prompt": {"text": "Make a platformer.\n\n"}}
-        self.assertEqual(driver.sent(batch), "Make a platformer.\n\n" + ON_ITS_OWN)
+        self.assertEqual(told.sent(batch), "Make a platformer.\n\n" + ON_ITS_OWN)
         for words in ("do not ask questions or wait for approval", "title screen to the ending", "build report"):
             self.assertIn(words, ON_ITS_OWN)
 

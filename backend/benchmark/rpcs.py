@@ -163,10 +163,10 @@ def _start(params: dict, kind: str) -> dict:
             store.pairs(params["models"]),
             params["effort"],
             turns,
+            kind,
             _Gateway(),
             _announce,
             params.get("store"),
-            kind,
         )
     except driver.GatewayError as error:
         raise _unreachable(error) from error

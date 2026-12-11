@@ -9,13 +9,12 @@ from pathlib import Path
 
 from .. import library, player
 from ..system import paths
-from . import batches, removal, store
+from . import batches, kinds, removal, store
 
 BUILD_TOOL = "chromatic_rom_build"
 # The two names a game's ROM has (the project's colour mode picks one), and the smallest cartridge there is.
 ROMS = ("game.gbc", "game.gb")
 MIN_ROM_BYTES = 32 * 1024
-KINDS = ("gbdk", "gbstudio")
 
 
 STARS = range(1, 6)
@@ -59,14 +58,6 @@ def rom_name(result) -> str | None:
     recorded = game.get("rom") if isinstance(game, dict) else None
     name = os.path.basename(recorded) if isinstance(recorded, str) else None
     return name if name in ROMS else None
-
-
-def game_kind(result: dict) -> str | None:
-    """A result recorded before results named the kind is a GB Studio game's, when it made one."""
-    if "kind" in result:
-        return result["kind"] if result["kind"] in KINDS else None
-    game = result.get("game")
-    return "gbstudio" if isinstance(game, dict) and game.get("folder") else None
 
 
 def _unsettled() -> set[tuple[str, str]]:
@@ -150,7 +141,7 @@ def view(batch: str, usage: Callable[[str], dict | None] | None = None) -> dict:
         }
         if isinstance(result, dict):
             numbers = {key: value for key, value in result.items() if key != "game"}
-            run["result"] = _counted({**numbers, "kind": game_kind(result)})
+            run["result"] = _counted({**numbers, "kind": kinds.game_kind(result)})
     return body
 
 

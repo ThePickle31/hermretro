@@ -129,8 +129,7 @@ def _valid_batch(body) -> dict:
 
 
 def create(request: str, prompt: dict, models: list[dict], effort: str, turns: int, kind: str = "gbstudio") -> dict:
-    """The caller holds the run lock. ``kind``: what the batch's games are made in, read from the switch as it
-    starts."""
+    """The caller holds the run lock."""
     started = time.time()
     stamp = time.strftime("%Y-%m-%d_%H-%M-%S", time.localtime(started))
     with store.locked(change=True) as home:
@@ -180,11 +179,6 @@ def create(request: str, prompt: dict, models: list[dict], effort: str, turns: i
         finally:
             os.close(parent)
     return body
-
-
-def made_in(body: dict) -> str:
-    """A batch recorded before batches named their kind made its games in GB Studio."""
-    return "gbdk" if body.get("kind") == "gbdk" else "gbstudio"
 
 
 def _meta(fd: int) -> dict:
@@ -237,10 +231,7 @@ def detail(batch: str, *, files: bool = True) -> dict:
 
 def update(batch: str, change: Callable[[dict], None]) -> dict:
     with store.locked(change=True), _batch(batch) as fd:
-        body = store.read_json(fd, BATCH)
-        if body is store.ABSENT:
-            raise _unknown()
-        body = _valid_batch(body)
+        body = _meta(fd)
         change(body)
         store.write_json(fd, BATCH, body)
     return body

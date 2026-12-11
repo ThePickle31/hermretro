@@ -67,8 +67,9 @@ The rules `store.py` keeps:
 
 ## Batches
 
-`batches.py` keeps the files, `driver.py` runs a batch, `sessions.py` says what a run's chat may reach, `results.py`
-is what the page reads of one, `transcript.py` an ended run's stored turn, `removal.py` and `deletions.py` delete batches, and `reset.py` is the factory reset's
+`batches.py` keeps the files, `driver.py` runs a batch, `told.py` is what a run's chat is sent, `sessions.py` says
+what a run's chat may reach, `kinds.py` what a batch and a result say a game is made in, `results.py` is what the
+page reads of one, `transcript.py` an ended run's stored turn, `removal.py` and `deletions.py` delete batches, and `reset.py` is the factory reset's
 part.
 
 - `run.lock`: whoever drives a batch holds an exclusive `flock` on it from before the batch's folder is made until
@@ -94,7 +95,7 @@ part.
     runs: [{ place, folder, provider, model, state }] }`. `kind` is what every run of the batch makes its game in:
     `gbdk` (C) when Custom games was on as `benchmark_run_start` was asked (`flag_custom_games`, or
     `HERMRETRO_FLAGS=custom_games`; `library.started_kind`, as a New Game's start reads it), else `gbstudio`. It is
-    read once, then only from here (`batches.made_in`): a batch recorded before batches named it is `gbstudio`. A batch is `running`, `finished`, `stopped` or
+    read once, then only from here (`kinds.made_in`): a batch recorded before batches named it is `gbstudio`. A batch is `running`, `finished`, `stopped` or
     `interrupted`; a run `waiting`, `running`, `finished`, `incomplete`, `failed`, `stopped`, `not_run` or `interrupted`.
   - `export.json`: the batch written out for the owner (below), replaced by each export.
   - One folder per model, `NN-<slug>` (the place and at most 60 ASCII characters of the provider and model; the pair
@@ -102,7 +103,7 @@ part.
     - `prompt.txt`: the text submitted: the batch's prompt, a blank line, then `ON_ITS_OWN`
       (`backend/hermes/workflow.py`), which tells the model to make the whole game without asking (nobody answers).
       A `gbdk` batch's runs are then told to make it in C as a New Game chat is while Custom games is on
-      (`driver.kind_context`: its creator, `library.NEW_PROJECT`, and its rules, `KIND_RULES`); a `gbstudio` batch's
+      (`told.kind_context`: its creator, `library.NEW_PROJECT`, and its rules, `KIND_RULES`); a `gbstudio` batch's
       text ends at `ON_ITS_OWN`, as before kinds.
     - `run.json`: the pair, the effort and turn limit, `session`, `admission`, `started`; written before the prompt
       is submitted.
@@ -191,7 +192,7 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
   attaches) and never opens it while it runs (`chat`, below). Recovery is the history's alone (the page asks it every two
   seconds while a batch runs), so one batch's results never wait on another batch's turn at Hermes.
 - A result's `kind` is answered as stored; a result recorded before results named it is a GB Studio game's
-  (`gbstudio`) when it names a game folder, and null when it names none (`results.game_kind`). Nothing stored is
+  (`gbstudio`) when it names a game folder, and null when it names none (`kinds.game_kind`). Nothing stored is
   rewritten.
 - `made` says the runner recorded a ROM as the run ended: a chat can finish without making a game, and the page
   counts only runs with one for its verdicts.

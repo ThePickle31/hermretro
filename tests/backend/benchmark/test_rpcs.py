@@ -120,7 +120,7 @@ class RunRpcs(unittest.TestCase):
     def test_run_hands_the_driver_what_was_asked_and_the_default_turn_limit(self):
         answer = self.start()
         self.assertEqual((answer["ok"], answer["batch"]), (True, {"id": "b"}))
-        (request, prompt, models, effort, turns, _gateway, _announce, asked_of, kind) = self.started[0]
+        (request, prompt, models, effort, turns, kind, _gateway, _announce, asked_of) = self.started[0]
         self.assertEqual((request, prompt, models, effort, turns), ("a" * 16, *list(self.ASK.values())[1:], 300))
         self.assertEqual(asked_of, store.store_id())  # the driver refuses a store reset since, under its lock
         self.assertEqual(kind, "gbstudio")  # Custom games is off

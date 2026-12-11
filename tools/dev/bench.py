@@ -23,18 +23,14 @@ from typing import NamedTuple
 
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 
+import bench_chat
 import bench_usage
 import local_hermes as hermes
-from backend.benchmark.driver import kind_context
 from backend.system import paths
-from bench_sessions import BenchError, calls, decoded, family, snapshot, spent, tool_result, unique
+from bench_sessions import BenchError, calls, decoded, family, made_kind, snapshot, spent, tool_result, unique
 
 GAMES = Path(__file__).resolve().parent / "bench_games"
 RUNS = Path(__file__).resolve().parents[2] / "notes" / "bench"
-REASONING = "high"
-# The studio profile's working folder when its terminal.cwd names none (backend/setup/studio_profile.py): a studio chat
-# starts there, so Hermes reads no project's guide into its system prompt, as it would in a checkout.
-WORKSPACE = "workspace"
 BROKER_STATS = Path(__file__).resolve().parents[1] / "debug" / "broker_stats.py"
 # Sessions recorded before engine/src/ name engine/modretro-chromatic/; the prepared copy is
 # <hermretro home>/.cache/engine-<identity>/.
@@ -47,8 +43,6 @@ ENGINE_PATH = re.compile(
 )
 SOURCE_READERS = {"read_file", "search_files"}
 FINISH_CHECK = "F1"  # a test plan's check that plays the game to its end (backend/library/plan_checks.py)
-CREATORS = {"chromatic_project_create", "chromatic_project_create_blank"}
-C_PROJECT_FILE = "gbdk.json"
 
 
 def reads_source(arguments: dict) -> bool:
@@ -90,53 +84,6 @@ def games(names: list[str]) -> list[Path]:
     if not chosen:
         raise BenchError(f"no game matches {', '.join(names)} (games: {', '.join(p.stem for p in prompts)})")
     return chosen
-
-
-def command(prompt: Path, profile: str) -> list[str]:
-    return ["hermes", "-p", profile, "chat", "--query-file", str(prompt), "--oneshot", "-Q", "--reasoning", REASONING]
-
-
-def query(prompt: Path, kind: str, folder: Path) -> Path:
-    """A game made in C is told so after its prompt, as a benchmark batch's run is; a GB Studio game's prompt goes as
-    written."""
-    told = kind_context(kind)
-    if not told:
-        return prompt
-    sent = folder / prompt.name
-    sent.write_text(prompt.read_text(encoding="utf-8").rstrip() + "\n\n" + told + "\n", encoding="utf-8")
-    return sent
-
-
-def workspace(profile: str, home: Path, checkout: Path | None) -> tuple[Path, str | None]:
-    """Never inside the checkout, whose guide Hermes would put in every chat's system prompt."""
-    asked = subprocess.run(
-        ["hermes", "-p", profile, "config", "get", "terminal.cwd"], capture_output=True, text=True, check=False
-    )
-    configured = Path(asked.stdout.strip()).expanduser() if asked.returncode == 0 and asked.stdout.strip() else None
-    fallback = home / WORKSPACE
-    if configured is None or not configured.is_absolute():
-        return fallback, f"terminal.cwd is not set, so the chats start in {fallback}"
-    if not configured.is_dir():
-        return fallback, f"terminal.cwd {configured} is not a folder, so the chats start in {fallback}"
-    if checkout and (
-        configured.resolve().is_relative_to(checkout.resolve())
-        or repository(configured) in {repository(checkout)} - {None}
-    ):
-        return (
-            fallback,
-            f"terminal.cwd {configured} is inside a checkout of hermretro, so the chats start in {fallback}",
-        )
-    return configured, None
-
-
-def repository(folder: Path) -> Path | None:
-    asked = subprocess.run(
-        ["git", "-C", str(folder), "rev-parse", "--path-format=absolute", "--git-common-dir"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return Path(asked.stdout.strip()).resolve() if asked.returncode == 0 and asked.stdout.strip() else None
 
 
 def write_record(folder: Path, record: dict) -> None:
@@ -190,10 +137,9 @@ def no_other_copy_games(checkout: Path) -> None:
         )
 
 
-def run(
-    prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Path | None, kind: str = "gbstudio"
-) -> Path:
-    cwd, why = workspace(profile, home, checkout)
+def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Path | None, custom_games: bool) -> Path:
+    kind = "gbdk" if custom_games else "gbstudio"
+    cwd, why = bench_chat.workspace(profile, home, checkout)
     if why:
         print(why, flush=True)
     folder = runs / time.strftime("%Y%m%d-%H%M%S")
@@ -205,7 +151,7 @@ def run(
         "checkout": str(checkout) if checkout else None,
         "commit": commit_of(checkout),
         "cwd": str(cwd),
-        "reasoning": REASONING,
+        "reasoning": bench_chat.REASONING,
         "kind": kind,
         "games": {},
     }
@@ -216,10 +162,10 @@ def run(
     try:
         for prompt in prompts:
             log = folder / f"{prompt.stem}.log"
-            sent = query(prompt, kind, folder)
+            sent = bench_chat.query(prompt, kind, folder)
             with log.open("wb") as out:
                 child = subprocess.Popen(
-                    command(sent, profile),
+                    bench_chat.command(sent, profile),
                     cwd=cwd,
                     stdin=subprocess.DEVNULL,
                     stdout=out,
@@ -372,15 +318,6 @@ def error_code(tool: str, result: dict) -> str | None:
     if not (failed or result.get("success") is False or structured.get("success") is False):
         return None
     return result.get("code") or structured.get("code") or f"{tool} (no code)"
-
-
-def made_kind(tool: str, result: dict) -> str | None:
-    if tool not in CREATORS:
-        return None
-    made = decoded(result.get("structuredContent"), dict).get("projectPath")
-    if not isinstance(made, str):
-        return None
-    return "gbdk" if Path(made).name.lower() == C_PROJECT_FILE else "gbstudio"
 
 
 def report(

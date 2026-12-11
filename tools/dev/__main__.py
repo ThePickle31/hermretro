@@ -363,9 +363,7 @@ def cmd_bench(args) -> int:
     bench.current_gateway(root, hermes.STUDIO, TOP, lambda: reload_profiles(root, hermes.loading_profiles(root)))
     bench.no_other_copy_games(TOP)
     with bench.no_pictures(hermes.STUDIO):
-        folder = bench.run(
-            prompts, hermes.STUDIO, profile, bench.RUNS, TOP, "gbdk" if args.custom_games else "gbstudio"
-        )
+        folder = bench.run(prompts, hermes.STUDIO, profile, bench.RUNS, TOP, args.custom_games)
     try:
         print(bench.table(bench.reports(profile, folder)))
     except (bench.BenchError, sqlite3.Error) as error:
@@ -437,11 +435,7 @@ def parser() -> argparse.ArgumentParser:
         "--against",
         help="compare: this earlier run (default: the newest finished one before it with exactly its games)",
     )
-    benchmark.add_argument(
-        "--custom-games",
-        action="store_true",
-        help="run: each chat is told to make its game in C; the broker does not hold these chats to it",
-    )
+    benchmark.add_argument("--custom-games", action="store_true", help="run: ask each chat for a C game (not enforced)")
     benchmark.set_defaults(run=cmd_bench)
     return top
 

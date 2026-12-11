@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..system import paths
-from . import batches, store
+from . import batches, kinds, store
 
 # The engine tools that reach a physical Chromatic, as the broker classes them (backend/broker/broker.py HARDWARE).
 HARDWARE = frozenset({"device", "setup", "flash", "play", "device_capture"})
@@ -121,7 +121,7 @@ def made_in(ids) -> str | None:
     if session is None:
         return None
     try:
-        return batches.made_in(batches.record(session.batch))
+        return kinds.made_in(batches.record(session.batch))
     except store.StoreError:
         return None
 

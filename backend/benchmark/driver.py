@@ -19,9 +19,8 @@ import time
 import uuid
 from collections.abc import Callable
 from .. import library
-from ..hermes.workflow import KIND_RULES, ON_ITS_OWN
 from ..system import paths
-from . import batches, store
+from . import batches, kinds, store, told
 from .store import StoreError
 
 POLL_SECONDS = 2.0
@@ -36,17 +35,6 @@ DEFAULT_TURNS = 300
 MAX_TURNS = 2000
 
 logger = logging.getLogger(__name__)
-
-
-def kind_context(kind: str) -> str:
-    """What a run made in C is told, as a New Game chat is while Custom games is on; a GB Studio run is told nothing
-    more than before kinds."""
-    return "" if kind == "gbstudio" else f"Create its project with {library.NEW_PROJECT[kind]}. {KIND_RULES[kind]}"
-
-
-def sent(batch: dict) -> str:
-    told = " ".join(filter(None, (ON_ITS_OWN, kind_context(batches.made_in(batch)))))
-    return batch["prompt"]["text"].rstrip() + "\n\n" + told
 
 
 class GatewayError(Exception):
@@ -74,19 +62,10 @@ def find_request(request: str) -> dict | None:
 
 
 def start(
-    request: str,
-    prompt: dict,
-    models: list[dict],
-    effort: str,
-    turns: int,
-    gateway,
-    announce,
-    asked_of=None,
-    kind: str = "gbstudio",
+    request: str, prompt: dict, models: list[dict], effort: str, turns: int, kind: str, gateway, announce, asked_of=None
 ) -> dict:
     """The batch is driven in a copy of the caller's context, where Hermes keeps the profile. ``asked_of``: the store
-    id the caller read; under the run lock a store reset since is refused (``STORE_CHANGED``). ``kind``: what its games
-    are made in."""
+    id the caller read; under the run lock a store reset since is refused (``STORE_CHANGED``)."""
     again = find_request(request)
     if again is not None:
         return again
@@ -163,7 +142,7 @@ def _one_run(batch: dict, run: dict, gateway, announce, pause) -> str:
         "admission": None,
         "started": started,
     }
-    text = sent(batch)
+    text = told.sent(batch)
     batches.write_prompt(batch_id, folder, text)
     batches.write_run(batch_id, folder, batches.RUN, record)
     _set_run(batch_id, place, "running")
@@ -318,7 +297,7 @@ def result_of(
         },
         "calls": _number(told.get("api_calls")),
         "cost": {"usd": _number(told.get("estimated_cost_usd")), "status": told.get("cost_status")},
-        "kind": batches.made_in(batches.record(batch_id)) if project is not None else None,
+        "kind": kinds.made_in(batches.record(batch_id)) if project is not None else None,
         "tools": tools,
         "tool_errors": mistakes,
         "game": {
@@ -457,7 +436,7 @@ def recover_locked(gateway, pause=time.sleep) -> bool:
             if session and not admission and record.get("submission"):
                 # The driver went between making the session and hearing of the prompt: Hermes is asked whether
                 # it holds it, and nothing is submitted.
-                admission = _reconcile(gateway, record, sent(body), pause, lambda: False, patient=False)
+                admission = _reconcile(gateway, record, told.sent(body), pause, lambda: False, patient=False)
                 if admission:
                     batches.write_run(batch_id, folder, batches.RUN, {**record, "admission": admission})
                 else:  # looked for, not proven gone: its chat stays under this run's rules

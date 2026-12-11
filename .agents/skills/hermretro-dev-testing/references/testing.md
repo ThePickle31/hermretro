@@ -289,7 +289,7 @@ each, naming no kind) goes at the same time to its own one-shot chat in the `her
 chat --query-file <prompt> --oneshot -Q --reasoning high`), on the checkout that profile loads (`python tools/dev
 live`). The games are made in GB Studio, as before kinds; `run --custom-games` makes them in C, as the Labs switch
 Custom games does for New Game and the Benchmark page: each chat is sent its prompt, a blank line and what a C batch's
-run is told (`backend/benchmark/driver.py` `kind_context`), written beside its log, and `run.json` records `kind`.
+run is told (`backend/benchmark/told.py` `kind_context`), written beside its log, and `run.json` records `kind`.
 These chats are no batch's and no New Game's, so the broker holds them to no kind: the prompt alone asks for it.
 Each chat starts in the profile's own working folder (its `terminal.cwd`), as a studio chat does: started in a
 checkout, Hermes would read the checkout's contributor guide and git state into its system prompt. When that is not

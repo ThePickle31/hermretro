@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from backend import benchmark
-from backend.benchmark import batches, driver, rpcs, store
+from backend.benchmark import batches, driver, kinds, rpcs, store, told
 from backend.hermes.workflow import C_GAME_RULES, ON_ITS_OWN
 from tests.backend.benchmark.driving import DONE, OPUS, SENT, SOL, Gateway
 from tests.backend.benchmark.test_kinds import MAKERS
@@ -56,7 +56,7 @@ class Switch(unittest.TestCase):
             self.settings["flag_custom_games"] = self.flip
         batch = batches.read(batches.active()["batch"])
         run = next(run for run in batch["runs"] if run["state"] == "running")
-        MAKERS[batches.made_in(batch)](batches.game_path(batch["id"], run["folder"]).parent)
+        MAKERS[kinds.made_in(batch)](batches.game_path(batch["id"], run["folder"]).parent)
 
     def start(self, request="a" * 16) -> tuple[dict, Watching]:
         gateway = Watching([DONE], [DONE])
@@ -106,12 +106,12 @@ class Context(unittest.TestCase):
     def test_a_gb_studio_runs_context_is_what_it_was_before_kinds_and_names_no_c(self):
         for batch in ({"prompt": {"text": "Make a game."}}, {"prompt": {"text": "Make a game."}, "kind": "gbstudio"}):
             with self.subTest(batch=batch):
-                self.assertEqual(driver.sent(batch), SENT)
-                self.assertEqual(foreign("gbstudio", driver.sent(batch)), [])
-        self.assertEqual(driver.kind_context("gbstudio"), "")
+                self.assertEqual(told.sent(batch), SENT)
+                self.assertEqual(foreign("gbstudio", told.sent(batch)), [])
+        self.assertEqual(told.kind_context("gbstudio"), "")
 
     def test_a_c_runs_context_names_template_c_and_the_c_skill_and_no_gb_studio_creator(self):
-        sent = driver.sent({"prompt": {"text": "Make a game."}, "kind": "gbdk"})
+        sent = told.sent({"prompt": {"text": "Make a game."}, "kind": "gbdk"})
         self.assertEqual(sent, C_SENT)
         self.assertTrue(sent.startswith(SENT + " "))
         for words in ('chromatic_project_create, template "c"', "hermretro:c-game-development", C_GAME_RULES):
@@ -123,7 +123,7 @@ class Context(unittest.TestCase):
         for kind in ("rust", None, 2, "GBDK"):
             with self.subTest(kind=kind):
                 batch = {"prompt": {"text": "Make a game."}, "kind": kind}
-                self.assertEqual((batches.made_in(batch), driver.sent(batch)), ("gbstudio", SENT))
+                self.assertEqual((kinds.made_in(batch), told.sent(batch)), ("gbstudio", SENT))
 
 
 class OldBatch(unittest.TestCase):
@@ -139,7 +139,7 @@ class OldBatch(unittest.TestCase):
     def test_it_reads_as_gb_studio_everywhere(self):
         body = batches.read(self.id)
         self.assertNotIn("kind", batches.record(self.id))
-        self.assertEqual((batches.made_in(body), driver.sent(body)), ("gbstudio", SENT))
+        self.assertEqual((kinds.made_in(body), told.sent(body)), ("gbstudio", SENT))
         self.assertEqual(benchmark.made_in(["bench-chat"]), "gbstudio")
 
     def test_recovery_asks_hermes_for_the_text_it_was_sent(self):
