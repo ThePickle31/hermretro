@@ -3,7 +3,8 @@ import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { cSymbolLocation, noiVariables } from "../../engine/src/debug/c-symbols.js";
+import { cSymbolLocation, noiVariables, readCSymbol } from "../../engine/src/debug/c-symbols.js";
+import { checkInspection } from "../../engine/src/emulator/emulator-validation.js";
 import { discoverProject } from "../../engine/src/project/project.js";
 import { DESCRIPTOR, cGame, engineServer } from "./c-game-fixture.mjs";
 import { copyStarter } from "./support.mjs";
@@ -111,6 +112,36 @@ test("a read by name is refused with why: another ROM, stale or missing symbols,
 
   const studio = await discoverProject(await copyStarter(t));
   await refusal(cSymbolLocation(studio, ROM, "frames", 2), "NOT_C_GAME", /emulator_debug/);
+});
+
+test("a variable in cartridge RAM is read only when the cartridge has RAM and the game has it enabled", async (t) => {
+  const { project } = await built(t);
+  const asked = [];
+  const emulator = (cartridgeRam) => ({
+    romDigest: ROM,
+    inspect: async (options) => {
+      asked.push(options.cartridgeRam);
+      const read = { view: "memory", region: options.region, offset: options.offset, length: options.length };
+      return { ...read, hex: "5a01".slice(0, options.length * 2), ...(options.cartridgeRam ? { cartridgeRam } : {}) };
+    },
+  });
+  await refusal(
+    readCSymbol(emulator({ kib: 0, enabled: false }), project, "saved", 1),
+    "SYMBOL_NOT_READABLE",
+    /saved is in cartridge RAM, and this cartridge has none: give gbdk\.json a saveKiB/,
+  );
+  await refusal(
+    readCSymbol(emulator({ kib: 8, enabled: false }), project, "saved", 1),
+    "SYMBOL_NOT_READABLE",
+    /disabled on this frame: read it while the game has it enabled \(after ENABLE_RAM, before DISABLE_RAM\)/,
+  );
+  const saved = await readCSymbol(emulator({ kib: 8, enabled: true }), project, "saved", 1);
+  assert.deepEqual([saved.symbol, saved.region, saved.value, "cartridgeRam" in saved], ["saved", "sram", 0x5a, false]);
+  assert.equal((await readCSymbol(emulator({ kib: 0, enabled: false }), project, "frames", 2)).value, 0x015a);
+  assert.deepEqual(asked, [true, true, true, undefined]);
+  const wram = { view: "memory", region: "wram", offset: 0, length: 1 };
+  assert.throws(() => checkInspection({ ...wram, cartridgeRam: true }), /cartridgeRam is true, with the sram region/);
+  assert.throws(() => checkInspection({ ...wram, region: "sram", cartridgeRam: 1 }), /cartridgeRam is true/);
 });
 
 test("emulator_inspect takes symbol with length alone, and needs a running build", async (t) => {

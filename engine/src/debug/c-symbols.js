@@ -120,3 +120,35 @@ export async function cSymbolLocation(project, runningRomSha256, symbol, length)
   }
   return { region: region.region, offset: address - region.start, address: hex(address) };
 }
+
+/** Refuses a read of cartridge RAM the running cartridge has none of, or that the game has switched off. */
+function checkCartridgeRam(symbol, { kib, enabled }) {
+  if (kib === 0) {
+    throw refused(
+      "SYMBOL_NOT_READABLE",
+      `${symbol} is in cartridge RAM, and this cartridge has none: give gbdk.json a saveKiB, build, run, then read again.`,
+    );
+  }
+  if (!enabled) {
+    throw refused(
+      "SYMBOL_NOT_READABLE",
+      `${symbol} is in cartridge RAM, which the game has disabled on this frame: read it while the game has it enabled (after ENABLE_RAM, before DISABLE_RAM).`,
+    );
+  }
+}
+
+/** A C variable of the selected game, `length` bytes read by name from the build the emulator runs, and its value
+ * when it is 1 or 2 bytes. */
+export async function readCSymbol(emulator, project, symbol, length) {
+  const location = await cSymbolLocation(project, emulator.romDigest, symbol, length);
+  const cartridge = location.region === "sram";
+  const { cartridgeRam, ...read } = await emulator.inspect({
+    view: "memory",
+    region: location.region,
+    offset: location.offset,
+    length,
+    ...(cartridge ? { cartridgeRam: true } : {}),
+  });
+  if (cartridge) checkCartridgeRam(symbol, cartridgeRam);
+  return { ...read, symbol, ...(length <= 2 ? { value: Buffer.from(read.hex, "hex").readUIntLE(0, length) } : {}) };
+}

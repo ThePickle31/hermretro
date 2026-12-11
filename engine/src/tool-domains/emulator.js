@@ -7,7 +7,7 @@ import { changeSession, closeSession, readOnly, replaceSession } from "./annotat
 import { EmulatorError } from "../emulator/emulator-errors.js";
 import { MAX_EMULATOR_BRANCH_ID_LENGTH, MAX_EMULATOR_OUTCOME_REASON_LENGTH } from "../emulator/emulator-limits.js";
 import { utf16Prefix } from "../shared/values.js";
-import { cSymbolLocation } from "../debug/c-symbols.js";
+import { readCSymbol } from "../debug/c-symbols.js";
 
 // Two instances: the SDK writes a schema used twice in a tool as a $ref, and the pinned contract has each in full.
 const boundedPath = pathSchema();
@@ -80,9 +80,7 @@ export function registerEmulatorTools(server, context) {
     ) {
       throw new Error("A read by symbol is the memory view with symbol and length, and no region, offset or bank.");
     }
-    const location = await cSymbolLocation(await selectedProject(), emulator.service.romDigest, symbol, length);
-    const read = await emulator.service.inspect({ view, region: location.region, offset: location.offset, length });
-    return { ...read, symbol, ...(length <= 2 ? { value: Buffer.from(read.hex, "hex").readUIntLE(0, length) } : {}) };
+    return readCSymbol(emulator.service, await selectedProject(), symbol, length);
   }
   server.registerTool(
     "emulator_run",
