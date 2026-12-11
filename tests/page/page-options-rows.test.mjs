@@ -94,7 +94,8 @@ test('↑↓ Move shows only where there is somewhere to move: a second row, or 
 
   assert.deepEqual(labels([item]), ['↵ Choose', 'Esc Back'])
   assert.deepEqual(labels([]), ['Esc Back'])
-  assert.deepEqual(labels([], true), ['↑↓ Move', 'Esc Back'])
+  assert.deepEqual(labels([], true), ['Esc Back'])
+  assert.deepEqual(labels([item], true), ['↑↓ Move', '↵ Choose', 'Esc Back'])
 })
 
 const mount = async element => {

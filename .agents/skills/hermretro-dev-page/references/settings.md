@@ -28,9 +28,10 @@ studio, back })` is a hook and returns `{ rows, start?, beside?, below?, dialog?
 | `below` | an element shown under them (Look's background preview) |
 | `dialog` | an element shown over the box: a confirm or a form; the keys pressed inside it never reach the menu, so it handles its own Esc |
 
-The foot's hints come from the rows: ↑↓ Move when there is somewhere to move (a second row, or a tab's tab bar),
-←→ Change when a row changes, ↵ Open when a row runs or opens a screen, ↵ Choose when the rows are list items, and
-Esc Back always. A click on a row puts the cursor on it, then chooses an entry or opens a screen.
+The foot's hints come from the rows: ↑↓ Move when there is somewhere to move (two places among the rows and a tab's
+tab bar), ←→ Change when a row changes, ↵ Open when a row runs or opens a screen, ↵ Choose when the rows are list
+items, and Esc Back always. Running or opening a row, by key, by a click on the row or by a click on its ▶, puts the
+cursor on it first.
 
 The tabs: Game (the defaults for new games: Start with, the Model screen listing every signed-in model, effort,
 Fast, Playable copy), Player (the inline player's choices beside the skin's device art around the newest game's

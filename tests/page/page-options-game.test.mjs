@@ -61,6 +61,14 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.equal(current(), 'Model')
   })
   await press('ArrowUp')
+  await act(async () => { [...doc.querySelectorAll('.cs-opt-row')].find(row => row.querySelector('b').textContent === 'Model').querySelector('button').click() })
+  await settle()
+  await press('Escape')
+  check('a click on the Model row\'s ▶ also leaves the cursor on Model', () => {
+    assert.equal(title(), 'Options')
+    assert.equal(current(), 'Model')
+  })
+  await press('ArrowUp')
 
   await press('ArrowRight')
   check('Start with is saved, and the untouched New Game follows it', () => {

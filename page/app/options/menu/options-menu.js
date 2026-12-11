@@ -12,7 +12,11 @@ function nextTab(tabs, id, dir) {
 
 function OptionsBody({ view, ctx, studio, at, setAt, keys, onTab, onBack, onOpen }) {
   const { rows: listed, beside, below, dialog, start = 0 } = view.useRows({ ctx, studio, back: onBack })
-  const rows = listed.filter(Boolean).map(row => (row.screen ? { ...row, open: () => onOpen(row.screen) } : row))
+  const rows = listed.filter(Boolean).map((row, index) => {
+    const run = row.screen ? () => onOpen(row.screen) : row.open
+
+    return run ? { ...row, open: () => { point(index); run() } } : row
+  })
   const here = onTab ? at : at == null ? start : Math.max(0, rows.findIndex(item => item.id === at))
   const row = rows[here]
   const point = index => setAt(onTab ? index : rows[index]?.id)
@@ -80,7 +84,7 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
   }
 
   const body = screen
-    ? { at: screen.at, onBack: () => setScreens(screens.slice(0, -1)), setAt: next => setScreens([...screens.slice(0, -1), { ...screen, at: next }]), view: screen }
+    ? { at: screen.at, onBack: () => setScreens(list => list.slice(0, -1)), setAt: next => setScreens(list => [...list.slice(0, -1), { ...list.at(-1), at: next }]), view: screen }
     : { at, onBack: onClose, onTab: dir => switchTab(nextTab(tabs, tab, dir)), setAt, view: shown }
 
   const press = event => {
@@ -116,7 +120,7 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
             jsx('button', { 'aria-selected': item.id === tab, onClick: () => pick(item.id, 0), role: 'tab', type: 'button', children: item.label }, item.id)
           )
         }),
-        jsx(OptionsBody, { ...body, ctx, keys, onOpen: next => setScreens([...screens, { ...next, at: null }]), studio }, screen ? screens.map(item => item.title).join('/') : tab)
+        jsx(OptionsBody, { ...body, ctx, keys, onOpen: next => setScreens(list => [...list, { ...next, at: null }]), studio }, screen ? screens.map(item => item.title).join('/') : tab)
       ]
     })
   })

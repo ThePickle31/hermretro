@@ -1,7 +1,7 @@
 import { jsx, jsxs, useLayoutEffect, useRef } from '#sdk'
 
 const HINTS = [
-  ['↑↓', 'Move', (rows, tabs) => tabs || rows.length > 1],
+  ['↑↓', 'Move', (rows, tabs) => rows.length + (tabs ? 1 : 0) > 1],
   ['←→', 'Change', rows => rows.some(row => row.change)],
   ['↵', 'Open', rows => rows.some(row => row.open ?? row.screen)],
   ['↵', 'Choose', rows => rows.some(row => row.pick)],
