@@ -7,21 +7,22 @@ export const SHELL_CSS = `
 }
 
 .cs-refresh { border:0; background:transparent; color:var(--ui-text-secondary); cursor:pointer; padding:4px; }
-.cs-top { align-items: center; background: var(--ui-bg-editor); border-bottom: 1px solid var(--ui-stroke-tertiary); display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding: 14px clamp(16px, 3.5cqi, 64px); position: sticky; top: 0; z-index: 10; }
+.cs-top { align-items: center; background: var(--ui-bg-editor); border-bottom: 1px solid var(--ui-stroke-tertiary); display: grid; gap: 24px; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); padding: 14px clamp(16px, 3.5cqi, 64px); position: sticky; top: 0; z-index: 10; }
 .cs-brand { all: unset; color: var(--ui-text-primary); cursor: pointer; font: 700 18px/.9 ${DISPLAY}; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
 .cs-brand span { color: var(--ui-accent); }
 .cs-brand:hover span { text-decoration: underline; text-underline-offset: 4px; }
 .cs-brand:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 4px; }
-.cs-seg { box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); display: inline-flex; margin: 0 auto; }
+.cs-seg { box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); display: inline-flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .cs-seg button { align-items: center; appearance: none; background: transparent; border: 0; color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; font: 700 10.5px/1 ${MONO}; gap: 7px; letter-spacing: .12em; padding: 7px 16px; text-transform: uppercase; white-space: nowrap; }
 .cs-seg button + button { box-shadow: inset 1px 0 0 var(--ui-stroke-secondary); }
 .cs-seg button:hover { background: var(--ui-bg-quaternary); color: var(--ui-text-primary); }
-.cs-seg button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.cs-seg button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
 .cs-seg button[aria-current] { background: var(--ui-accent); box-shadow: none; color: var(--ui-bg-editor); }
+.cs-seg button[aria-current]:focus-visible { outline-color: var(--ui-bg-editor); }
 .cs-seg .live { background: var(--ui-green); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-green) 25%, transparent); height: 6px; width: 6px; }
 .cs-seg button[aria-current] .live { background: var(--ui-bg-editor); box-shadow: none; }
 .cs-top-start { align-items: center; display: flex; min-width: 0; }
-.cs-top-end { align-items: center; display: flex; gap: 8px; justify-content: flex-end; justify-self: end; }
+.cs-top-end { align-items: center; display: flex; gap: 8px; justify-content: flex-end; justify-self: end; margin-right: var(--window-controls-right, 0px); }
 .cs-pad { display: flex; flex: 1; flex-direction: column; gap: 28px; isolation: isolate; padding: 26px clamp(16px, 3.5cqi, 64px) 36px; position: relative; }
 .cs-bg { inset: 0; overflow: hidden; pointer-events: none; position: absolute; z-index: -1; }
 .cs-bg[hidden] { display: none !important; }

@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 cd82dc3290eb87a43a62eb7735fee38f1268bb7692a5b1797c7972d151d54357
- * body: sha256 508e4254a1f5851d1ea5540742b2366ced54964be356ec5a45c0401beabdf0dc
+ * sources: sha256 3770f932b329619fa56bc7e7e972da2808285bf2d943814079a11f0d2e3e7848
+ * body: sha256 4ae65986925154828b92bd62b40ce214dcb218f6e36d1f10ff490d75d8e7479f
  */
 var Yv=Object.defineProperty;var o=(e,t)=>Yv(e,"name",{value:t,configurable:!0});import{atom as he,Button as q,Codicon as z,CopyButton as ea,Dialog as Pt,DialogContent as Ot,DialogFooter as It,DialogHeader as xt,DialogTitle as yt,host as I,Input as ta,ListRow as cm,MessageTextContent as zs,
 PALETTE_AREA as dm,randomUuid as eo,ROUTES_AREA as pm,SandboxedFrame as um,ScrollArea as mm,SegmentedControl as fm,SIDEBAR_NAV_AREA as hm,Tip as At,useQuery as ye,useQueryClient as Te,useTheme as gm,useValue as $}from"@hermes/plugin-sdk";
@@ -3590,7 +3590,6 @@ makeWorld:o(i=>new Di(i),"makeWorld"),env:n,seed:1+Math.floor(Math.random()*1e6)
 /* Below 560px the player bar's buttons keep only their icons: each has a tooltip and an aria-label. */
 @container (max-width: 900px) {
   .cs-top { gap: 16px; }
-  .cs-seg { min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .cs-seg button { padding: 7px 11px; }
   .cs-top-end { width: auto; }
   .cs-top-end .cs-lbl { display: none; }
@@ -3601,7 +3600,6 @@ makeWorld:o(i=>new Di(i),"makeWorld"),env:n,seed:1+Math.floor(Math.random()*1e6)
 @container (max-width: 600px) {
   .cs-brand { display: none; }
   .cs-top { gap: 8px; grid-template-columns: auto minmax(0, 1fr) auto; padding-left: 12px; padding-right: 8px; }
-  .cs-seg { flex: 1 1 auto; margin: 0; }
   .cs-seg button { flex: 1 0 auto; gap: 5px; justify-content: center; letter-spacing: .06em; padding: 7px 8px; }
 }
 @container (max-width: 560px) {
@@ -3714,23 +3712,24 @@ ercase; }
 }
 
 .cs-refresh { border:0; background:transparent; color:var(--ui-text-secondary); cursor:pointer; padding:4px; }
-.cs-top { align-items: center; background: var(--ui-bg-editor); border-bottom: 1px solid var(--ui-stroke-tertiary); display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);\
- padding: 14px clamp(16px, 3.5cqi, 64px); position: sticky; top: 0; z-index: 10; }
+.cs-top { align-items: center; background: var(--ui-bg-editor); border-bottom: 1px solid var(--ui-stroke-tertiary); display: grid; gap: 24px; grid-template-columns: minmax(max-content, 1fr) auto minma\
+x(max-content, 1fr); padding: 14px clamp(16px, 3.5cqi, 64px); position: sticky; top: 0; z-index: 10; }
 .cs-brand { all: unset; color: var(--ui-text-primary); cursor: pointer; font: 700 18px/.9 ${Qe}; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
 .cs-brand span { color: var(--ui-accent); }
 .cs-brand:hover span { text-decoration: underline; text-underline-offset: 4px; }
 .cs-brand:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 4px; }
-.cs-seg { box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); display: inline-flex; margin: 0 auto; }
+.cs-seg { box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); display: inline-flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .cs-seg button { align-items: center; appearance: none; background: transparent; border: 0; color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; font: 700 10.5px/1 ${J}; gap: 7px; le\
 tter-spacing: .12em; padding: 7px 16px; text-transform: uppercase; white-space: nowrap; }
 .cs-seg button + button { box-shadow: inset 1px 0 0 var(--ui-stroke-secondary); }
 .cs-seg button:hover { background: var(--ui-bg-quaternary); color: var(--ui-text-primary); }
-.cs-seg button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.cs-seg button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
 .cs-seg button[aria-current] { background: var(--ui-accent); box-shadow: none; color: var(--ui-bg-editor); }
+.cs-seg button[aria-current]:focus-visible { outline-color: var(--ui-bg-editor); }
 .cs-seg .live { background: var(--ui-green); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-green) 25%, transparent); height: 6px; width: 6px; }
 .cs-seg button[aria-current] .live { background: var(--ui-bg-editor); box-shadow: none; }
 .cs-top-start { align-items: center; display: flex; min-width: 0; }
-.cs-top-end { align-items: center; display: flex; gap: 8px; justify-content: flex-end; justify-self: end; }
+.cs-top-end { align-items: center; display: flex; gap: 8px; justify-content: flex-end; justify-self: end; margin-right: var(--window-controls-right, 0px); }
 .cs-pad { display: flex; flex: 1; flex-direction: column; gap: 28px; isolation: isolate; padding: 26px clamp(16px, 3.5cqi, 64px) 36px; position: relative; }
 .cs-bg { inset: 0; overflow: hidden; pointer-events: none; position: absolute; z-index: -1; }
 .cs-bg[hidden] { display: none !important; }
@@ -4926,12 +4925,14 @@ ull",gamesProfile:E?.viaProfile??null,metadataScope:E?.key??null}}o(ev,"usePlaye
 cs-opt-gear-label",children:"Settings"})]})}o(tv,"SettingsButton");var nv={idle:["accent","Update ready"],updating:["accent","Updating"],review:["warn","Needs a look"],failed:["bad","Update failed"],restart:["warn","Restart to finish"],partial:["bad","Finish update"],
 done:["good","Updated"]};function rv({update:e}){if(!e.visible)return null;let{open:t,phase:n,setOpen:r}=e,[s,i]=nv[n]??nv.idle;return a("span",{className:"cs-upd",children:m("button",{"aria-expanded":t,
 "aria-haspopup":"dialog","aria-label":`hermretro: ${i}`,className:`cs-chip cs-upd-chip ${s}`,"data-phase":n,onClick:o(()=>r(!0),"onClick"),title:i,type:"button",children:[n==="updating"?a(z,{name:"loa\
-ding",size:11,spinning:!0}):a("i",{}),a("span",{className:"cs-lbl",children:i})]})})}o(rv,"UpdateChip");function ov({pages:e,nav:t,onGo:n,onRefresh:r,options:s,viaProfile:i=null,update:l=null}){let c=s.open?null:t.page;return m("header",{className:"cs-top",children:[m("div",{className:"cs-top-start",children:[
-m("button",{"aria-label":"hermretro: Build",className:"cs-brand",onClick:o(()=>n("build"),"onClick"),type:"button",children:["herm",a("span",{children:"retro"})]}),i?a(At,{label:`Showing the "${i}" pr\
-ofile, where hermretro is switched on.`,children:m("span",{"aria-label":`Showing the "${i}" profile, where hermretro is switched on.`,className:"cs-top-profile",children:[a(z,{name:"account",size:12}),
-i]})}):null]}),a("nav",{"aria-label":"Studio pages",className:"cs-seg",children:e.map(({id:d,label:p,Badge:u})=>m("button",{"aria-current":c===d?"page":void 0,onClick:o(()=>n(d),"onClick"),type:"butto\
-n",children:[p,u?a(u,{nav:t}):null]},d))}),m("div",{className:"cs-top-end",children:[a("button",{type:"button",className:"cs-refresh",title:"Check studio connection",onClick:r,children:m("span",{children:[
-a(z,{name:"refresh",size:14}),a("span",{className:"cs-sr",children:"Check studio connection"})]})}),l?a(rv,{update:l}):null,a(tv,{onToggle:s.toggle,open:s.open})]})]})}o(ov,"StudioNav");function sv({backend:e,status:t,gateway:n,onRefresh:r,refreshing:s}){let i=a("div",{className:"cs-actions",children:m(q,{disabled:s,onClick:r,size:"sm",variant:"default",children:[a(z,{name:"refresh",
+ding",size:11,spinning:!0}):a("i",{}),a("span",{className:"cs-lbl",children:i})]})})}o(rv,"UpdateChip");function ov({pages:e,nav:t,onGo:n,onRefresh:r,options:s,viaProfile:i=null,update:l=null}){let c=s.open?null:t.page,d=G(null);return D(()=>{let p=d.current?.querySelector("[aria-current]")?.getBoundingClientRect(),
+u=d.current?.getBoundingClientRect();p&&p.left<u.left?d.current.scrollLeft-=u.left-p.left:p&&p.right>u.right&&(d.current.scrollLeft+=p.right-u.right)},[c]),m("header",{className:"cs-top",children:[m("\
+div",{className:"cs-top-start",children:[m("button",{"aria-label":"hermretro: Build",className:"cs-brand",onClick:o(()=>n("build"),"onClick"),type:"button",children:["herm",a("span",{children:"retro"})]}),
+i?a(At,{label:`Showing the "${i}" profile, where hermretro is switched on.`,children:m("span",{"aria-label":`Showing the "${i}" profile, where hermretro is switched on.`,className:"cs-top-profile",children:[
+a(z,{name:"account",size:12}),i]})}):null]}),a("nav",{"aria-label":"Studio pages",className:"cs-seg",ref:d,children:e.map(({id:p,label:u,Badge:h})=>m("button",{"aria-current":c===p?"page":void 0,onClick:o(
+()=>n(p),"onClick"),type:"button",children:[u,h?a(h,{nav:t}):null]},p))}),m("div",{className:"cs-top-end",children:[a("button",{type:"button",className:"cs-refresh",title:"Check studio connection",onClick:r,
+children:m("span",{children:[a(z,{name:"refresh",size:14}),a("span",{className:"cs-sr",children:"Check studio connection"})]})}),l?a(rv,{update:l}):null,a(tv,{onToggle:s.toggle,open:s.open})]})]})}o(ov,
+"StudioNav");function sv({backend:e,status:t,gateway:n,onRefresh:r,refreshing:s}){let i=a("div",{className:"cs-actions",children:m(q,{disabled:s,onClick:r,size:"sm",variant:"default",children:[a(z,{name:"refresh",
 size:14,spinning:s}),"Refresh"]})}),l="Checking hermretro…",c=a(Ge,{children:"Asking the plugin for its status."});if(e==="offline")l="Waiting for Hermes",c=a(Ge,{children:`The connection to Hermes \
 is ${n||"idle"}. This page continues by itself.`});else if(e==="error")l="hermretro reported a problem",c=m("div",{className:"cs-content",children:[a("pre",{className:"cs-error",children:t.data?.error||
 "Unknown error"}),i]});else if(e==="failed")l="Could not read hermretro's status",c=m("div",{className:"cs-content",children:[a(ht,{children:"The plugin is on, but its status request failed. Press Ref\
