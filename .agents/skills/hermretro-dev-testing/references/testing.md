@@ -75,8 +75,9 @@ a capture service whose native helper is a stand-in (`native-capture-fixture.mjs
 for GBDK's `lcc` (`lcc-stand-in.mjs`, through `c-game-fixture.mjs`): it records each call and does what the real one
 would, steered by words in the sources. `c-game-real.test.mjs` uses the real GBDK and PyBoy of the toolchain
 `GB_STUDIO_TOOLCHAIN_ROOT` names and is skipped, saying so, without one, as in the fast checks; the acceptance run's
-stage CG1 (`tests/acceptance/c_games.py`, in its `author` part) runs it with the suite's toolchain. These tests are not
-engine files: adding one changes no manifest.
+stage CG1 (`tests/acceptance/c_games.py`, in its `author` part) runs it with the suite's toolchain and the engine's
+packages from `tools/engine/npm` (without them its fix line is `python tools/dev setup`). These tests are not engine
+files: adding one changes no manifest.
 
 ## Linting and formatting the Python
 
@@ -133,7 +134,8 @@ for the whole account), and waiting for one was most of a run's time.
   fork's patch comes from the change's own tools, so a fork's green run is the contributor's to read and never
   proof for the maintainer; `dev`'s run after the merge is. The patch is kept 30 days, as long as a failed job can
   be run again.
-- **Integration** (`integration.yml`): toolchain install (cached) and acceptance on Linux, for pull requests that
+- **Integration** (`integration.yml`): toolchain install (cached), the engine's pinned packages (`tools/engine/npm`,
+  for the engine test CG1 runs) and acceptance on Linux, for pull requests that
   touch the backend, engine, player or toolchain (`ENGINE` in `tools/ci/changes.py`), though not for one that
   changes only `plugin.yaml`'s `version:` line, and for every push to `dev`, whatever it changed. `ci.yml` runs
   the suite's three parts (`PARTS` in `tests/acceptance/broker_acceptance.py`: `author`, `repeat`, `play`) as three

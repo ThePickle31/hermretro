@@ -5,7 +5,15 @@ import path from "node:path";
 import test from "node:test";
 
 import { C_SOURCE_LIMITS, sourcesDigest } from "../../engine/src/build/c-sources.js";
-import { DESCRIPTOR, MAIN, assertNoStaging, cGame, compiledAndLinked, sha256 } from "./c-game-fixture.mjs";
+import {
+  DESCRIPTOR,
+  MAIN,
+  assertNoStaging,
+  cGame,
+  compiledAndLinked,
+  replaceFsPromise,
+  sha256,
+} from "./c-game-fixture.mjs";
 
 /** The digest of `files` (path in the game to its bytes), computed here by the library's own formula. */
 function expectedDigest(files) {
@@ -120,6 +128,22 @@ test("more bytes in all than a build's limit is refused", async (t) => {
   const game = await cGame(t, { "assets/a.bin": "", "assets/b.bin": "", "assets/c.bin": "" });
   for (const name of ["a", "b", "c"]) await truncate(path.join(game.root, `assets/${name}.bin`), C_SOURCE_LIMITS.fileBytes);
   await assert.rejects(game.build(), { code: "INVALID_C_SOURCES", message: /more than 52428800 bytes/ });
+  await assertNoStaging(game.root);
+});
+
+test("the limit in all counts the bytes copied: a file that grows after the scan counts at its copied size", async (t) => {
+  const game = await cGame(t, { "assets/a.bin": "", "assets/b.bin": "", "assets/c.bin": "" });
+  for (const name of ["a", "c"]) await truncate(path.join(game.root, `assets/${name}.bin`), C_SOURCE_LIMITS.fileBytes);
+  let grown = false;
+  replaceFsPromise(t, "mkdir", (mkdir) => async (folder, options) => {
+    if (!grown && folder.includes(`${path.sep}.c-build-`)) {
+      grown = true;
+      await truncate(path.join(game.root, "assets/b.bin"), C_SOURCE_LIMITS.fileBytes);
+    }
+    return mkdir(folder, options);
+  });
+  await assert.rejects(game.build(), { code: "INVALID_C_SOURCES", message: /more than 52428800 bytes/ });
+  assert.equal(grown, true);
   await assertNoStaging(game.root);
 });
 
