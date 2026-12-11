@@ -251,41 +251,7 @@ class Registry:
         return old_id, new_id
 
     def forget_chats(self, kept: set[str] | None = None) -> None:
-        """Games let go of conversations that are gone (the factory reset deleted the studio's chats): a Build
-        session, a chat link, a New Game conversation not yet claimed and a chat's kept kind, unless named in ``kept``
-        (the session ids still there; None: none are). A first plan still owed stays owed."""
-        if not self.path.exists():
-            return
-        kept = kept or set()
-        with self._locked():
-            data = self.load()
-            for entry in data["games"].values():
-                if not isinstance(entry, dict):
-                    continue
-                session, chat = entry.get("session"), entry.get("chat")
-                if isinstance(session, dict) and not (
-                    {session.get("storedId"), *bindings.session_aliases(session)} & kept
-                ):
-                    if session.get("plan") is True:
-                        entry.setdefault("initialPlan", True)
-                    del entry["session"]
-                if isinstance(chat, dict) and not ({chat.get("sessionId"), chat.get("conversationId")} & kept):
-                    del entry["chat"]
-                former = [
-                    item
-                    for item in bindings.former_sessions(entry)
-                    if {item.get("storedId"), *bindings.session_aliases(item)} & kept
-                ]
-                if former:
-                    entry["formerSessions"] = former
-                else:
-                    entry.pop("formerSessions", None)
-            data["pending"] = {stored: value for stored, value in (data.get("pending") or {}).items() if stored in kept}
-            if isinstance(data.get(bindings.CHAT_KINDS), dict):
-                data[bindings.CHAT_KINDS] = {
-                    stored: value for stored, value in data[bindings.CHAT_KINDS].items() if stored in kept
-                }
-            self._save(data)
+        bindings.forget_chats(self, kept)
 
     def _without_games(self) -> bytes | None:
         """The file once its games go: the kinds kept for studio chats, which outlive the games

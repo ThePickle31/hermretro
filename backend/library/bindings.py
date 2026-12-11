@@ -320,6 +320,36 @@ def claim_in(data: dict, identifier: str, profile: str | None, conversation_id, 
     return True
 
 
+def forget_chats(registry, kept: set[str] | None = None) -> None:
+    """Games let go of conversations that are gone (the factory reset deleted the studio's chats): a Build
+    session, a chat link, a New Game conversation not yet claimed and a chat's kept kind, unless named in ``kept``
+    (the session ids still there; None: none are). A first plan still owed stays owed."""
+    if not registry.path.exists():
+        return
+    kept = kept or set()
+    with registry._locked():
+        data = registry.load()
+        for entry in data["games"].values():
+            if not isinstance(entry, dict):
+                continue
+            session, chat = entry.get("session"), entry.get("chat")
+            if isinstance(session, dict) and not ({session.get("storedId"), *session_aliases(session)} & kept):
+                if session.get("plan") is True:
+                    entry.setdefault("initialPlan", True)
+                del entry["session"]
+            if isinstance(chat, dict) and not ({chat.get("sessionId"), chat.get("conversationId")} & kept):
+                del entry["chat"]
+            former = [item for item in former_sessions(entry) if {item.get("storedId"), *session_aliases(item)} & kept]
+            if former:
+                entry["formerSessions"] = former
+            else:
+                entry.pop("formerSessions", None)
+        data["pending"] = {stored: value for stored, value in (data.get("pending") or {}).items() if stored in kept}
+        if isinstance(data.get(CHAT_KINDS), dict):
+            data[CHAT_KINDS] = {stored: value for stored, value in data[CHAT_KINDS].items() if stored in kept}
+        registry._save(data)
+
+
 def note_alias(registry, profile: str | None, conversation_id: str, session_id: str) -> None:
     """Every record the chat has (its game's binding or New Game record, and its kept kind, which a Games reset keeps)
     finds it under both ids."""
