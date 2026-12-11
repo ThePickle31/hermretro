@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import subprocess
 import unittest
@@ -179,12 +180,19 @@ class CompiledCli(NodeScripts):
         cli = self.doctor("// old worker\n", packaged=False, platform="win32", arch="x64")
         self.assertEqual(cli["status"], "incompatible", cli)
         engine = ROOT / "engine"
-        toolchain = str(self.tmp / "Jo’s toolchain").replace("’", "’’")
+        quoted = [
+            "'" + re.sub("['\u2018\u2019\u201a\u201b]", lambda found: found[0] * 2, str(value)) + "'"
+            for value in (
+                engine,
+                self.tmp / "Jo\u2019s toolchain",
+                os.path.realpath(self.node),
+                engine / "scripts" / "setup-compiler.mjs",
+            )
+        ]
         self.assertTrue(
             cli["nextSteps"][0].endswith(
-                f"without --use-existing, from PowerShell: Set-Location -LiteralPath '{engine}'; "
-                f"$env:GB_STUDIO_TOOLCHAIN_ROOT = '{toolchain}'; "
-                f"& '{os.path.realpath(self.node)}' '{engine / 'scripts' / 'setup-compiler.mjs'}'"
+                f"without --use-existing, from PowerShell: Set-Location -LiteralPath {quoted[0]}; "
+                f"$env:GB_STUDIO_TOOLCHAIN_ROOT = {quoted[1]}; & {quoted[2]} {quoted[3]}"
             ),
             cli["nextSteps"][0],
         )
