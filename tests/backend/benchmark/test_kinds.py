@@ -148,8 +148,9 @@ class OldBatch(unittest.TestCase):
 
     def setUp(self):
         self.home = isolated_home(self).home
-        made = batches.create("a" * 16, {"name": None, "text": "Make a game."}, [OPUS, SOL], "high", 300)
+        made = batches.create("a" * 16, {"name": None, "text": "Make a game."}, [OPUS, SOL], "high", 300, "gbdk")
         self.id, (self.made, self.none) = made["id"], (run["folder"] for run in made["runs"])
+        batches.update(self.id, lambda body: body.pop("kind"))
         game = gb_studio_game(batches.game_path(self.id, self.made).parent)
         for folder, made_game in ((self.made, True), (self.none, False)):
             batches.write_run(
@@ -176,6 +177,7 @@ class OldBatch(unittest.TestCase):
         return {path: path.read_bytes() for path in self.files}
 
     def test_a_game_it_made_reads_as_gb_studio_and_a_run_without_one_as_none(self):
+        self.assertNotIn("kind", batches.record(self.id))
         before = self.stored()
         runs = results.view(self.id)["runs"]
         self.assertEqual([run["result"]["kind"] for run in runs], ["gbstudio", None])
