@@ -18,8 +18,9 @@ await runScenario(async ({ scenario, answered, complete, doctor, render, click, 
     if (action === 'begin') { state = 'installing'; decision = 'pending' }
     if (action === 'profile') profile = 'owned'
     if (action === 'install') { admitted = true; install = 'running'; return { ok: true, install: { state: install, run_id: 'run' } } }
-    if (action === 'discover_providers') return { ok: true, providers: sources }
-    if (action === 'import_providers') { assert.deepEqual(params.sources, ['Two']); decision = 'imported'; return { ok: true } }
+    if (action === 'manage_providers') return { ...project(), visit: 'v1' }
+    if (action === 'discover_providers') { assert.equal(params.visit, 'v1'); return { ok: true, providers: sources } }
+    if (action === 'import_providers') { assert.deepEqual([params.visit, params.sources], ['v1', ['Two']]); decision = 'imported'; return { ok: true } }
     if (action === 'verify') {
       state = 'ready'
       throw new Error('Verification acknowledgement lost')
@@ -55,6 +56,10 @@ await runScenario(async ({ scenario, answered, complete, doctor, render, click, 
   await arrivalTimer.fire()
   check('a lost verification reply recovers from passive status without repeating the probe', () => {
     assert.deepEqual(methods.slice(methods.indexOf('verify')), ['verify', 'status'])
+  })
+  check('the provider step opens its own visit, imports with it and skips nothing after', () => {
+    assert.equal(methods.filter(a => a === 'manage_providers').length, 1)
+    assert.ok(!methods.includes('skip_providers'))
   })
   check('ready shows the centered ceremony before opening Build', () => {
     shows('HermRetro is ready'); hides('Studio profile'); assert.equal(nav(), null)

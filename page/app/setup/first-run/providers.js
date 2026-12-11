@@ -1,56 +1,11 @@
 // Keys are provider IDs. Selecting a connection never changes the order of the inventory.
-import { jsx, jsxs, useEffect, useState } from '#sdk'
+import { jsx, jsxs, useState } from '#sdk'
 import { ProviderLogo } from './logo.js'
+import { importLabel, SOURCE_LABELS, useProviderPicker } from './use-provider-picker.js'
 
-const labels = { api_key: 'API key', token: 'API token', shared_oauth: 'Shared sign-in', sign_in: 'Browser sign-in', unavailable: 'Unavailable' }
-
-export function ProviderPicker({ request, onDone }) {
-  const [rows, setRows] = useState(null)
-  const [picked, setPicked] = useState({})
-  const [sources, setSources] = useState({})
-  const [revision, setRevision] = useState(null)
+export function ProviderPicker({ request, onDone, skipOnLeave }) {
   const [filter, setFilter] = useState('')
-  const [model, setModel] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [refresh, setRefresh] = useState(0)
-  const [login, setLogin] = useState(null)
-  useEffect(() => {
-    let current = true
-    setRows(null)
-    setPicked({})
-    setSources({})
-    setModel('')
-    setLogin(null)
-    setError('')
-    request('discover_providers').then(answer => {
-      if (current) { setRevision(answer.model_revision); setRows(answer.providers) }
-    }, reason => { if (current) setError(reason.message) })
-    return () => { current = false }
-  }, [request, refresh])
-  const sourceFor = row => row.sources.find(item => item.id === sources[row.provider]) ?? row.sources.find(item => item.kind !== 'unavailable') ?? row.sources[0]
-  const selected = (rows ?? []).filter(row => picked[row.provider]).map(sourceFor).filter(source => source.kind !== 'unavailable')
-  const opts = selected.flatMap(source => source.models.map(name => ({ source: source.id, model: name })))
-  const choice = opts.find(opt => JSON.stringify(opt) === model)
-  const perform = async action => {
-    setBusy(true)
-    setError('')
-    try {
-      if (action === 'skip_providers') {
-        await request(action)
-      } else {
-        await request(action, { source: login?.source, sources: selected.map(s => s.id),
-          default_model: choice ? { ...choice, revision } : null }, action === 'provider_sign_in' ? 315_000 : undefined)
-      }
-      onDone()
-    } catch (reason) {
-      setError(reason.message)
-      setLogin(reason.code === 'SIGN_IN_REQUIRED' ? reason : null)
-    } finally {
-      setBusy(false)
-    }
-  }
-  const revise = () => { setLogin(null); setError('') }
+  const { rows, picked, model, setModel, error, busy, login, sourceFor, selected, opts, choice, perform, toggle, pickSource, reload } = useProviderPicker({ request, onDone, skipOnLeave })
   const visible = (rows ?? []).filter(row => row.label.toLowerCase().includes(filter.trim().toLowerCase()))
   return jsxs('section', { className: 'cs-fr-providers', 'aria-label': 'Model providers', children: [
     jsxs('div', { className: 'cs-fr-list-head', children: [jsx('h2', { children: 'Model providers' }),
@@ -63,12 +18,12 @@ export function ProviderPicker({ request, onDone }) {
         jsx(ProviderLogo, { id: row.provider, label: row.label }),
         jsxs('div', { children: [jsx('strong', { children: row.label }), row.sources.length > 1
           ? jsx('select', { 'aria-label': `Source for ${row.label}`, disabled: busy, value: source.id,
-              onChange: e => { revise(); setSources({ ...sources, [row.provider]: e.target.value }) },
+              onChange: e => pickSource(row.provider, e.target.value),
               children: row.sources.map(s => jsx('option', { value: s.id, children: s.profile }, s.id)) })
           : jsx('small', { children: source.profile })] }),
-        jsx('small', { title: source.reason || undefined, children: labels[source.kind] }),
+        jsx('small', { title: source.reason || undefined, children: SOURCE_LABELS[source.kind] }),
         jsx('button', { type: 'button', disabled: busy || source.kind === 'unavailable', 'aria-label': `${active ? 'Remove' : 'Add'} ${row.label}`,
-          'aria-pressed': active, onClick: () => { revise(); setPicked({ ...picked, [row.provider]: !active }) },
+          'aria-pressed': active, onClick: () => toggle(row.provider),
           children: source.kind === 'unavailable' ? '–' : active ? '✓' : '+' })
       ] }, row.provider)
     }) }),
@@ -82,8 +37,8 @@ export function ProviderPicker({ request, onDone }) {
     jsxs('div', { className: 'cs-fr-actions', children: [
       login?.browser && jsx('button', { type: 'button', disabled: busy, onClick: () => void perform('provider_sign_in'), children: 'Sign in' }),
       rows && jsx('button', { type: 'button', className: 'cs-fr-primary', disabled: busy || (rows.length > 0 && !selected.length),
-        onClick: () => void perform('import_providers'), children: rows.length ? `Import ${selected.length || ''} provider${selected.length === 1 ? '' : 's'}` : 'Continue' }),
-      error && jsx('button', { type: 'button', disabled: busy, onClick: () => { revise(); setRefresh(n => n + 1) }, children: 'Refresh' }),
+        onClick: () => void perform('import_providers'), children: importLabel(rows, selected) }),
+      error && jsx('button', { type: 'button', disabled: busy, onClick: reload, children: 'Refresh' }),
       jsx('button', { type: 'button', disabled: busy, onClick: () => void perform('skip_providers'), children: 'Skip for now' })
     ] })
   ] })

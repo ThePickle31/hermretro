@@ -95,15 +95,17 @@ def _rollback(target, record):
     store.save(record)
 
 
-def abandon(target, params):
+def skip(target, params):
     with publication.profiles_directory(target) as (target, profiles):
         publication.lock_profiles(profiles)
         with store.locked():
             record = store.required(params.get("session"))
             _target(target, record)
-            if record["provider_decision"] != "pending":
-                raise inventory.changed()
+            store.check_visit(record, params)
             _rollback(target, record)
+            del record["provider_visit"]
+            record["provider_decision"] = record.pop("provider_before", "skipped")
+            store.save(record)
 
 
 def _apply(target, record, request_id, writes, model_revision):
@@ -194,6 +196,7 @@ def _choose(target, params, grant=None):
                 if action in ("import_providers", "provider_sign_in") and record.get("provider_request") == request_id:
                     return {"ok": True, "provider_decision": record["provider_decision"]}
                 raise inventory.changed()
+            store.check_visit(record, params)
             if not record.get("provider_salt"):
                 record["provider_salt"] = secrets.token_hex(32)
                 store.save(record)
@@ -239,9 +242,11 @@ def _choose(target, params, grant=None):
             _target(target, record)
             if record["provider_decision"] != "pending":
                 raise inventory.changed()
+            store.check_visit(record, params)
             _apply(target, record, request_id, writes, (default or {}).get("revision"))
             _target(target, record)
-            record.pop("provider_import", None)
+            for key in ("provider_import", "provider_visit", "provider_before"):
+                record.pop(key, None)
             record.update(provider_decision="imported" if rows else "empty", provider_request=request_id)
             store.save(record)
             return {"ok": True, "provider_decision": record["provider_decision"]}

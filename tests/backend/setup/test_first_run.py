@@ -49,6 +49,10 @@ class FirstRunFixture(StudioFixture):
             self.finish()  # Build and update repair honor the profile's provider policy too.
         return start
 
+    def skip_providers(self, args):
+        visit = self.rpc({"action": "manage_providers", **args})["visit"]
+        return self.rpc({"action": "skip_providers", "visit": visit, **args})
+
     def enable_verification(self):
         paths.setup_root().mkdir(parents=True, exist_ok=True)
         self.ctx.profile_name = "hermretro"
@@ -105,7 +109,7 @@ class FirstRun(FirstRunFixture):
         self.assertEqual(self.rpc({})["state"], "installing")
         args = {"session": start["session"], "snapshot": self.rpc({})["snapshot"]}
         self.assertEqual(self.rpc({"action": "verify", **args})["code"], "STUDIO_REQUIRED")
-        self.assertTrue(self.rpc({"action": "skip_providers", **args})["ok"])
+        self.assertTrue(self.skip_providers(args)["ok"])
         self.enable_verification()
         self.assertEqual(self.rpc({"action": "verify", **args})["code"], "IMAGE_PENDING")
         self.assertTrue(self.rpc({"action": "skip_image", **args})["ok"])
@@ -260,7 +264,7 @@ class FirstRun(FirstRunFixture):
         start = self.create_selected_studio()
         self.enable_verification()
         args = {"session": start["session"], "snapshot": self.rpc({})["snapshot"]}
-        self.assertTrue(self.rpc({"action": "skip_providers", **args})["ok"])
+        self.assertTrue(self.skip_providers(args)["ok"])
         self.assertTrue(self.rpc({"action": "skip_image", **args})["ok"])
         self.doctor.return_value["ready"]["play"] = False
         self.doctor.return_value["components"][-1]["status"] = "broken"

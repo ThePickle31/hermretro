@@ -9,7 +9,7 @@ from backend.setup import first_run, first_run_profile, first_run_store as store
 from tests.backend.setup.studio_fixture import StudioFixture, read_profile_env
 
 
-class ProviderImport(StudioFixture):
+class ProviderImportFixture(StudioFixture):
     def setUp(self):
         super().setUp()
         self.enterContext(mock.patch.object(studio_profile, "studio_dir", return_value=self.target))
@@ -23,6 +23,7 @@ class ProviderImport(StudioFixture):
             side_effect=lambda home, **kw: self.prepare_profile(home, description=kw["description"], soul=kw["soul"]),
         ):
             first_run_profile.create(self.home, self.target, self.session, run=self.run_command)
+        self.visit = self.open_providers()
         api.write_profile_config_key(self.target, "model", None)
         homes = {"default": self.root, "work": self.home, "hermretro": self.target}
         registry = [
@@ -70,8 +71,15 @@ class ProviderImport(StudioFixture):
         (home / ".env").write_text("".join(f"{key}={val}\n" for key, val in env.items()))
 
     def action(self, action, **params):
-        return self.rpc({"session": self.session, "action": action, **params})
+        return self.rpc({"session": self.session, "visit": self.visit, "action": action, **params})
 
+    def open_providers(self):
+        return self.rpc({"session": self.session, "action": "manage_providers", "snapshot": self.rpc({})["snapshot"]})[
+            "visit"
+        ]
+
+
+class ProviderImport(ProviderImportFixture):
     def test_only_found_grouped_and_confirmed_source_with_private_default(self):
         self.write_env(self.root, "FIRST_API_KEY", "private-personal")
         self.write_env(self.home, "FIRST_API_KEY", "private-work")

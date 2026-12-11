@@ -103,6 +103,16 @@ def required(session: str) -> dict:
     return current
 
 
+def provider_decision(record: dict) -> str:
+    return record.get("provider_before", record["provider_decision"])
+
+
+def check_visit(record: dict, params: dict) -> None:
+    visit = params.get("visit")
+    if not isinstance(visit, str) or visit != record.get("provider_visit"):
+        raise FirstRunError("PROVIDERS_REOPENED", "Model providers were opened again. Refresh to continue.")
+
+
 def incarnation(path: Path) -> list[int] | None:
     try:
         return file_identity.inode(path.lstat())
