@@ -14,6 +14,7 @@ from .install.install_stage import start_cleanup as start_install_review_cleanup
 from .install.install_updates import FILES as UPDATE_FILES
 from .bindings import NEW_PROJECT, new_game_kind
 from .games import (
+    MAX_SAVE_BYTES,
     PNG_MAGIC,
     SELECTORS,
     Registry,
@@ -53,6 +54,7 @@ __all__ = [
     "COVER_FILE",
     "MAX_COVER_BYTES",
     "MAX_ROM_BYTES",
+    "MAX_SAVE_BYTES",
     "NEW_PROJECT",
     "BUILD_SOURCES",
     "cover_image",

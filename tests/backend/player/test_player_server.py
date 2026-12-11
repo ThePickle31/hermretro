@@ -163,7 +163,11 @@ class PlayerServer(unittest.TestCase):
         self.assertLess(html.index("document.oai"), html.index('<meta charset'))
         self.assertGreater(html.index("document.oai"), head)
         # The shim keeps the handheld's finish in memory, under the player's key, the first skin by default.
-        self.assertIn(f'installStorage(params, "{skins.default_skin()}", "codex-gb-studio:device-color:v1")', html)
+        self.assertIn(
+            f'installStorage(params, "{skins.default_skin()}", "codex-gb-studio:device-color:v1", '
+            "document.currentScript.dataset.save)",
+            html,
+        )
         self.assertNotIn("__COLOR_KEY__", html)
         # The handheld fills the frame: sized by the frame's height (850:1440 device) and capped by its width,
         # instead of the engine's fixed 420 px.

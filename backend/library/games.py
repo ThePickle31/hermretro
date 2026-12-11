@@ -49,6 +49,8 @@ SELECTORS = frozenset({"project_select", "project_create", "project_create_blank
 MAX_PRESENTATIONS = 100
 MAX_PENDING = 50
 MAX_NOTE_CHARS = 300
+# The most cartridge RAM a header names: 16 banks of 8 KiB.
+MAX_SAVE_BYTES = 128 * 1024
 FIRST_CARDS_PER_SECTION = 4
 
 
@@ -89,6 +91,7 @@ class Registry:
         self.directory = Path(directory)
         self.path = self.directory / "games.json"
         self.thumbs = self.directory / "thumbs"
+        self.saves = self.directory / "saves"
 
     @contextmanager
     def _locked(self):
@@ -273,7 +276,7 @@ class Registry:
             self._save(data)
 
     def remove(self, identifier: str) -> dict | None:
-        """Its presentations and thumbnail go too. Returns the entry it had, or None when there was none. Safe to
+        """Its presentations, thumbnail and battery save go too. Returns the entry it had, or None when there was none. Safe to
         repeat."""
         with self._locked():
             data = self.load()
@@ -288,6 +291,7 @@ class Registry:
                 self._save(data)
         if valid_id(identifier):
             (self.thumbs / f"{identifier}.png").unlink(missing_ok=True)
+            (self.saves / f"{identifier}.sav").unlink(missing_ok=True)
         return entry if isinstance(entry, dict) else None
 
     def forget_game_chats(self, identifier: str) -> None:
@@ -365,6 +369,22 @@ class Registry:
 
     def thumb_path(self, identifier: str) -> Path:
         return self.thumbs / f"{identifier}.png"
+
+    def battery_save(self, identifier: str) -> bytes | None:
+        """The cartridge RAM the player last wrote for the game, outside its folder; None without one."""
+        if not valid_id(identifier):
+            return None
+        try:
+            with (self.saves / f"{identifier}.sav").open("rb") as handle:
+                data = handle.read(MAX_SAVE_BYTES + 1)
+        except OSError:
+            return None
+        return data if 0 < len(data) <= MAX_SAVE_BYTES else None
+
+    def keep_battery_save(self, identifier: str, data: bytes) -> None:
+        if not valid_id(identifier) or not 0 < len(data) <= MAX_SAVE_BYTES:
+            raise ValueError("Not a battery save.")
+        _atomic_write(self.saves / f"{identifier}.sav", data)
 
     def owning_game(self, path: str, *, snapshot: dict | None = None) -> dict | None:
         """The library game whose folder is, or most deeply holds, ``path`` (read as the engine reads it); None when

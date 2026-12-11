@@ -210,6 +210,12 @@ class Reset(unittest.TestCase):
         self.assertTrue((self.data / "snapshots").is_dir())
         self.assertTrue((self.cache / "toolchain").is_dir())
 
+    def test_games_also_drop_the_battery_saves(self):
+        library = self.places.home / "library"
+        write(library / "saves" / "aaaaaaaaaaaa.sav", 8)
+        self.assertTrue(reset.clear("games", self.data, [])["ok"])
+        self.assertEqual(list(library.iterdir()), [])
+
     def test_games_also_drop_the_update_cache(self):
         library = self.places.home / "library"
         for name in ("updates.json", "updates.lock", "updates.batch.lock"):

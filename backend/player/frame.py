@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 from functools import lru_cache
@@ -268,9 +269,13 @@ def _titled_document(html: str, title: str) -> str:
     return html.replace("<title>Hello Color</title>", f"<title>{shown}</title>", 1)
 
 
-def frame_document(build: dict, capture_generation: str | None, annotation_path: str) -> bytes:
+def frame_document(
+    build: dict, capture_generation: str | None, annotation_path: str, save: bytes | None = None
+) -> bytes:
     """``capture_generation`` is None for a guest: its context names no capture saver (the player's screenshots are
-    then browser downloads) and its shim offers nothing that asks Hermes (``data-guest``)."""
+    then browser downloads) and its shim offers nothing that asks Hermes (``data-guest``). ``save``, for a library
+    game, is its battery save (empty without one): the shim starts the player on it and keeps what the player
+    writes (``data-save``)."""
     html = (build["web"] / "index.html").read_text(encoding="utf-8")
     if build.get("direct") is not None:
         html = _direct_document(html, build["direct"])
@@ -286,7 +291,8 @@ def frame_document(build: dict, capture_generation: str | None, annotation_path:
         raise PlayerError("This web build does not use the official GB Studio browser player.")
     html = html[: player.start()] + engine_bootstrap(build["runtimeSha256"], annotation_path) + html[player.start() :]
     guest = capture_generation is None
-    shim = ("<script data-guest>" if guest else "<script>") + frame_shim() + "</script>\n"
+    kept = "" if save is None else f' data-save="{base64.b64encode(save).decode()}"'
+    shim = ("<script data-guest>" if guest else f"<script{kept}>") + frame_shim() + "</script>\n"
     head = re.search(r"<head\b[^>]*>", html, re.IGNORECASE)
     html = html[: head.end()] + "\n" + shim + html[head.end() :] if head else shim + html
     context = {

@@ -9,7 +9,7 @@ import { installStyles, setView } from './view.js'
 const params = new URLSearchParams(location.search)
 
 forwardLogs()
-installStorage(params, '__DEFAULT_COLOR__', '__COLOR_KEY__')
+installStorage(params, '__DEFAULT_COLOR__', '__COLOR_KEY__', document.currentScript.dataset.save)
 installFetch()
 setView(params.get('view') || 'full')
 installStyles()

@@ -3,8 +3,8 @@
  * Source: page/frame/. Rebuild: node tools/bundle/bundle.mjs
  * Inlined first in the player frame page by the player backend (backend/player/); imports nothing.
  * build: esbuild 0.28.2
- * sources: sha256 9b79b1bf2bb0414f8497df0dbbff071e58e2543ebfef12871c2e719987e3b802
- * body: sha256 f3dc33c2f43f693d96ab51456165f3984f022b5995def844a7323c0f874c73e8
+ * sources: sha256 6e1a5a400f3f14d79a2d3a40fec7d062c2b8033fc61633d2ea51c8b350270b4d
+ * body: sha256 b1047400811c457459ca6aac0757be636865f20dc7537572bfef8b8e14fe44c2
  */
 (() => {
   // page/shared/player/protocol.js
@@ -652,12 +652,16 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
     addEventListener("error", (event) => send("error", [`${event.message} @${event.lineno}`]));
     addEventListener("unhandledrejection", (event) => send("error", ["unhandled: ", event.reason]));
   }
-  function memoryStorage(seed = {}) {
+  var SAVE_KEY = "extram";
+  var KEEPALIVE_BYTES = 64 * 1024;
+  function memoryStorage(seed = {}, written = () => {
+  }) {
     const items = new Map(Object.entries(seed));
     return {
       getItem: (key) => items.has(String(key)) ? items.get(String(key)) : null,
       setItem: (key, value) => {
         items.set(String(key), String(value));
+        written(String(key), String(value));
       },
       removeItem: (key) => {
         items.delete(String(key));
@@ -669,10 +673,22 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
       }
     };
   }
-  function installStorage(params2, defaultColor, colorKey) {
+  function keepSave(key, value) {
+    const body = key === SAVE_KEY ? Uint8Array.from(JSON.parse(value)) : [];
+    if (body.length) {
+      fetch("./codex-save", { method: "POST", body, keepalive: body.length <= KEEPALIVE_BYTES }).catch(() => {
+      });
+    }
+  }
+  function installStorage(params2, defaultColor, colorKey, save) {
     const asked = params2.get("color") || "";
     const color = /^[a-z0-9-]{1,40}$/.test(asked) ? asked : defaultColor;
-    Object.defineProperty(window, "localStorage", { value: memoryStorage({ [colorKey]: color }), configurable: true });
+    const seed = { [colorKey]: color };
+    if (save) {
+      seed[SAVE_KEY] = JSON.stringify(Array.from(atob(save), (character) => character.charCodeAt(0)));
+    }
+    const local = save === void 0 ? memoryStorage(seed) : memoryStorage(seed, keepSave);
+    Object.defineProperty(window, "localStorage", { value: local, configurable: true });
     Object.defineProperty(window, "sessionStorage", { value: memoryStorage(), configurable: true });
   }
   function installFetch() {
@@ -691,7 +707,7 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
   // page/frame/index.js
   var params = new URLSearchParams(location.search);
   forwardLogs();
-  installStorage(params, "__DEFAULT_COLOR__", "__COLOR_KEY__");
+  installStorage(params, "__DEFAULT_COLOR__", "__COLOR_KEY__", document.currentScript.dataset.save);
   installFetch();
   setView(params.get("view") || "full");
   installStyles();

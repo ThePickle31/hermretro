@@ -28,8 +28,8 @@ CAPTURES = "captures"
 # The broker's own logs in its run folder (its socket, token and lock stay).
 LOGS = ("broker.stderr.log", "broker.stderr.log.1", "trace.jsonl", "trace.jsonl.1")
 # What the library folder holds of the games (a folder the user configured may hold more): the registry, the
-# thumbnails and the update cache. Its captures/ (the demo cartridge's) belong to Logs & captures.
-LIBRARY = ("games.json", "games.lock", "thumbs", *UPDATE_FILES)
+# thumbnails, the battery saves and the update cache. Its captures/ (the demo cartridge's) belong to Logs & captures.
+LIBRARY = ("games.json", "games.lock", "thumbs", "saves", *UPDATE_FILES)
 # Where Hermes keeps the plugin's settings: `settings`, and `config` (the older place it still reads a setting from).
 SETTINGS_KEYS = ("settings", "config")
 

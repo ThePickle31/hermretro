@@ -1,7 +1,8 @@
 // What the sandboxed frame lacks and the player expects: Web Storage, same-origin fetches and a way
 // to report its errors. The frame's origin is opaque (sandbox allow-scripts), so storage lives in
-// memory for this session and same-origin requests go out as CORS requests to the player server,
-// which answers them with Access-Control-Allow-Origin.
+// memory for this session, but for a library game's battery save, which the player server keeps,
+// and same-origin requests go out as CORS requests to the player server, which answers them with
+// Access-Control-Allow-Origin.
 import { FROM_FRAME } from '#shared/player/protocol.js'
 import { post, withoutToken } from './post.js'
 
@@ -37,13 +38,19 @@ export function forwardLogs() {
   addEventListener('unhandledrejection', event => send('error', ['unhandled: ', event.reason]))
 }
 
-function memoryStorage(seed = {}) {
+// GB Studio's player keeps the cartridge's RAM under this key, as a JSON array of its bytes.
+const SAVE_KEY = 'extram'
+// The most a browser sends after its document is gone.
+const KEEPALIVE_BYTES = 64 * 1024
+
+function memoryStorage(seed = {}, written = () => {}) {
   const items = new Map(Object.entries(seed))
 
   return {
     getItem: key => (items.has(String(key)) ? items.get(String(key)) : null),
     setItem: (key, value) => {
       items.set(String(key), String(value))
+      written(String(key), String(value))
     },
     removeItem: key => {
       items.delete(String(key))
@@ -56,11 +63,27 @@ function memoryStorage(seed = {}) {
   }
 }
 
-export function installStorage(params, defaultColor, colorKey) {
+function keepSave(key, value) {
+  const body = key === SAVE_KEY ? Uint8Array.from(JSON.parse(value)) : []
+
+  if (body.length) {
+    fetch('./codex-save', { method: 'POST', body, keepalive: body.length <= KEEPALIVE_BYTES }).catch(() => {})
+  }
+}
+
+/** `save`: a library game's battery save in base64 (empty without one), undefined for any other frame. */
+export function installStorage(params, defaultColor, colorKey, save) {
   const asked = params.get('color') || ''
   const color = /^[a-z0-9-]{1,40}$/.test(asked) ? asked : defaultColor
+  const seed = { [colorKey]: color }
 
-  Object.defineProperty(window, 'localStorage', { value: memoryStorage({ [colorKey]: color }), configurable: true })
+  if (save) {
+    seed[SAVE_KEY] = JSON.stringify(Array.from(atob(save), character => character.charCodeAt(0)))
+  }
+
+  const local = save === undefined ? memoryStorage(seed) : memoryStorage(seed, keepSave)
+
+  Object.defineProperty(window, 'localStorage', { value: local, configurable: true })
   Object.defineProperty(window, 'sessionStorage', { value: memoryStorage(), configurable: true })
 }
 
