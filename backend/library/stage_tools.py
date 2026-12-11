@@ -91,6 +91,12 @@ PLAN_REVIEW_TOOL = {
                 "type": "object",
                 "properties": {
                     "title": {"type": "string", "maxLength": 60},
+                    "madeIn": {
+                        "type": "string",
+                        "enum": list(plan_stages.MADE_IN),
+                        "description": "What the game is made in: C, unless the user asked for GB Studio. The "
+                        "brief shows it as its first line.",
+                    },
                     "summary": {
                         "type": "string",
                         "maxLength": 600,
@@ -132,7 +138,7 @@ PLAN_REVIEW_TOOL = {
                         },
                     },
                 },
-                "required": ["title", "summary", "plays", "controls"],
+                "required": ["title", "madeIn", "summary", "plays", "controls"],
                 "additionalProperties": False,
             },
             "options": {"type": "array", "maxItems": 12, "items": _OPTION},

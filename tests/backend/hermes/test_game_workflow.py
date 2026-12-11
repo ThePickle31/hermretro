@@ -61,7 +61,8 @@ class OneWorkflow(unittest.TestCase):
         section = workflow.SYSTEM_PROMPT_SECTION
         self.assertLessEqual(len(section), 2000)
         self.assertIn(workflow.GAME_STEPS, section)
-        self.assertIn(workflow.GAME_RULES, section)
+        self.assertIn(workflow.NEW_GAME_KIND, section)
+        self.assertIn(workflow.GAME_RULES_END, section)
 
     def test_the_prompt_section_says_the_game_is_presented_not_opened_by_itself(self):
         section = workflow.SYSTEM_PROMPT_SECTION
@@ -75,8 +76,8 @@ class OneWorkflow(unittest.TestCase):
             "build/",
             "other programs",
             "skills unless the user asks",
-            "Read and change the game's .gbsres and .gbsproj files only through the chromatic_* tools",
-            "never open another game's project",
+            "In a GB Studio game, read and change its .gbsres and .gbsproj files only through the chromatic_* tools",
+            "Never open another game's project",
             "script file, not python -c or a heredoc",
         ):
             self.assertIn(rule, workflow.GAME_RULES)
@@ -106,7 +107,7 @@ class OneWorkflow(unittest.TestCase):
     def test_a_quick_new_game_still_playtests_before_presenting(self):
         context = self.context("pending", {"name": "Robin", "plan": False})
         self.assertIn(workflow.DELIVER, context)
-        self.assertIn(workflow.GAME_RULES, context)
+        self.assertIn(workflow.C_GAME_RULES, context)
 
     def test_a_quick_new_game_agrees_a_list_and_builds_all_of_it(self):
         first = self.context("pending", {"name": "Robin", "plan": False})
@@ -179,7 +180,7 @@ class OneWorkflow(unittest.TestCase):
 
     def test_making_art_and_importing_it_and_audio_stays_allowed(self):
         self.assertIn(
-            "Make art as PNG files and bring it and audio in with chromatic_asset_import", workflow.GAME_RULES
+            "make art as PNG files and bring it and audio in with chromatic_asset_import", workflow.GAME_RULES
         )
 
     def test_a_build_says_to_playtest_and_fill_the_card_before_presenting(self):

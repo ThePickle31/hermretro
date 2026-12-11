@@ -16,6 +16,10 @@ sound and rules are the C you write, built by GBDK into a real Game Boy Color ca
 Nothing here says what the game should be. This skill says how the cartridge works, what the tools do with your
 source, and hands over pieces of C that are known to build and play: copy them, change them, or write your own.
 
+A new game is written in C unless the user asks for GB Studio, by name or for a project they can edit in the GB
+Studio editor. A game keeps its kind: when C hits a wall, fix the C, never by starting a GB Studio project instead;
+if you think GB Studio would suit the game better, tell the user and let them decide.
+
 A game written in C is a folder whose project file is `gbdk.json`. The GB Studio tools (scenes, actors, scripts,
 settings, assets, tilemaps, the browser export) answer it with `C_GAME`; everything else works on it.
 
@@ -54,8 +58,7 @@ links them with autobanking, an MBC5 cartridge, the battery RAM `saveKiB` asks f
    ([in hermretro](../game-development/SKILL.md#in-hermretro)).
 
 Putting the ROM on a Chromatic goes through [deployment](../deployment/SKILL.md). Publishing goes through
-`hermretro:hermretro-game-uploading`; while `chromatic_game_publish` answers `C_GAME`, a game written in C cannot be
-published yet: tell the user so.
+`hermretro:hermretro-game-uploading`, as for every game.
 
 ## Pieces of C
 

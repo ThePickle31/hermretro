@@ -5,7 +5,8 @@
 - Brief revision: 1
 - Status: proposed / approved / superseded
 - Approved by / date:
-- Native project (`.gbsproj` path):
+- Made in: C / GB Studio (GB Studio only when the user asked for it)
+- Project file (`gbdk.json`, or the `.gbsproj` path):
 - Current milestone: first build
 
 ## Concept

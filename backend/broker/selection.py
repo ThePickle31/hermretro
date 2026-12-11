@@ -115,8 +115,9 @@ class SelectionMixin:
             raise Denied(
                 "NEW_GAME_ONLY",
                 "This conversation is for a new game, so it opens no existing project. Create the new game's "
-                "project with chromatic_project_create or chromatic_project_create_blank. To work on an existing "
-                "game, tell the user to open it on the hermretro Build page. Nothing was changed.",
+                'project with chromatic_project_create, template "c" (chromatic_project_create_blank only when the '
+                "user asked for GB Studio). To work on an existing game, tell the user to open it on the hermretro "
+                "Build page. Nothing was changed.",
             )
         # The game itself, or the game whose folder holds it (a project inside a game's folder is that game's files).
         entry = self.games.owning_game(target) if target else None

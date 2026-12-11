@@ -1,6 +1,6 @@
 ---
 name: game-development
-description: "Every hermretro tool and how to use it: create or edit Game Boy or Game Boy Color games, their scenes, events, art, sound, builds and playtests."
+description: "Every hermretro tool and how to use it, and making a GB Studio game (only when the user asks for GB Studio): its scenes, events, art, sound, builds and playtests."
 version: 1.0.34
 license: MIT
 metadata:
@@ -12,11 +12,12 @@ metadata:
 # Game development tools
 
 Every hermretro tool, what it is for and how to use it. You decide what the game is and how it plays; this guide
-says which tool does each job, the order calls go in, and what a refusal means. Work in the creator's genuine
-`.gbsproj` / `.gbsres` project so the result stays editable in the game editor and builds to a real cartridge.
+says which tool does each job, the order calls go in, and what a refusal means.
 
-A game written in C (its project file is `gbdk.json`) is made with [its own skill](../c-game-development/SKILL.md),
-which says which of these tools work on it.
+A new game is written in C (its project file is `gbdk.json`) with [its own skill](../c-game-development/SKILL.md),
+which says which of these tools work on it. A game is made in GB Studio only when the user asks for GB Studio, by
+name or for a project they can edit in the GB Studio editor. In a GB Studio game, work in its genuine `.gbsproj` /
+`.gbsres` project so the result stays editable in the game editor and builds to a real cartridge.
 
 ## The tools, by job
 
@@ -111,7 +112,7 @@ Reuse the active preview URL or emulator/capture session for the same task. When
 
 ## Select the intended project
 
-A game's own conversation has its game selected for it. To start a game, use `chromatic_project_create` (the starter, the only template) or `chromatic_project_create_blank` (empty, with the `gameType` and `colorMode` you choose), with `select:true` when continuing in it and without `destinationPath`: it goes in the Studio's games folder, and the result's `projectRoot` is its root. Pass an absolute unused destination under an existing canonical parent only for a folder the user names. Never edit the source template. `chromatic_session_status {}` reports the selection; neither it nor discovery grants access. See [project selection](references/project-selection.md) for the authorization rules.
+A game's own conversation has its game selected for it. A new game is written in C: `chromatic_project_create` with template `c` ([making a game in C](../c-game-development/SKILL.md)). To start a GB Studio game, which only a user who asks for GB Studio gets, use `chromatic_project_create` with template `starter` or `chromatic_project_create_blank` (empty, with the `gameType` and `colorMode` you choose), with `select:true` when continuing in it and without `destinationPath`: it goes in the Studio's games folder, and the result's `projectRoot` is its root. Pass an absolute unused destination under an existing canonical parent only for a folder the user names. Never edit the source template. `chromatic_session_status {}` reports the selection; neither it nor discovery grants access. See [project selection](references/project-selection.md) for the authorization rules.
 
 ## Author native resources
 
