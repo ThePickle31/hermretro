@@ -1,8 +1,9 @@
 """A game written in C, built by the toolchain's real GBDK and played in its PyBoy, its pictures made C by its png2asset
 and its variables read by name, and the C skill's pieces and sample game built and played: the engine tests that need
 them (tests/engine/c-game-real.test.mjs, c-art-real.test.mjs, c-memory-real.test.mjs, c-picture-real.test.mjs,
-c-symbols-real.test.mjs, c-pieces-real.test.mjs, c-pieces-data-real.test.mjs, c-pieces-clip-real.test.mjs and
-c-sample-game-real.test.mjs), which the fast checks skip, run here with the suite's toolchain."""
+c-symbols-real.test.mjs, c-pieces-real.test.mjs, c-pieces-sprites-real.test.mjs, c-pieces-clip-real.test.mjs,
+c-pieces-map-real.test.mjs, c-pieces-data-real.test.mjs and c-sample-game-real.test.mjs), which the fast checks skip,
+run here with the suite's toolchain."""
 
 from __future__ import annotations
 
@@ -21,8 +22,10 @@ TESTS = [
     "tests/engine/c-picture-real.test.mjs",
     "tests/engine/c-symbols-real.test.mjs",
     "tests/engine/c-pieces-real.test.mjs",
-    "tests/engine/c-pieces-data-real.test.mjs",
+    "tests/engine/c-pieces-sprites-real.test.mjs",
     "tests/engine/c-pieces-clip-real.test.mjs",
+    "tests/engine/c-pieces-map-real.test.mjs",
+    "tests/engine/c-pieces-data-real.test.mjs",
     "tests/engine/c-sample-game-real.test.mjs",
 ]
 ENGINE_PACKAGES = ROOT / "tools" / "engine" / "npm" / "node_modules"

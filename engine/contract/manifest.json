@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 445,
  "symlink_count": 0,
- "total_bytes": 33126933,
+ "total_bytes": 33127497,
  "suffix_counts": {
   ".js": 261,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "ca004ef2ba91405f52519497e510610be508a4a42cd47bb59367f9d1044d3e0d",
+ "aggregate_sha256": "a3f45ed2173f38e3fbb659a7af3c7db91cc0c481ac81718f2f61c54705cc3359",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,9 +113,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3410966,
+   "size": 3411161,
    "mode": "0o644",
-   "sha256": "e343e1b18bc9f52fa3a1f1ff3f51d5caecbf5b4aa38bbfe77e8b7b28e6a47b69"
+   "sha256": "8ce4376a99e6022dc20be10f222db0f07fd8647dc13002598717d986da18d8c3"
   },
   {
    "path": "docs/agent-guide.md",
@@ -2220,9 +2220,9 @@
   {
    "path": "src/graphics/c-picture.js",
    "type": "file",
-   "size": 14425,
+   "size": 14794,
    "mode": "0o644",
-   "sha256": "d3fbd00d89bcdf53bf701a5c70277edbb8f27be44aca7e23df06fa223998fb18"
+   "sha256": "957d03576d50e619c446c591c1bb9b7c58a37e6c1d321a90cb6ca02b3b7e3699"
   },
   {
    "path": "src/graphics/contact-sheet.js",

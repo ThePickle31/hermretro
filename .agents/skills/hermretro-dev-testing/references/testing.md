@@ -79,8 +79,10 @@ without real data. `c-game-real.test.mjs`, `c-art-real.test.mjs`, `c-memory-real
 failures and warnings, at their edges), `c-picture-real.test.mjs` (`graphics_to_c`'s `use`, banked, wide and tall,
 from fixed-bank and banked code, and a sheet's frames in their OAM slots) and `c-symbols-real.test.mjs` (variables
 read by name) use the real GBDK, `png2asset` and PyBoy of the toolchain `GB_STUDIO_TOOLCHAIN_ROOT` names and are
-skipped, saying so, without one, as in the fast checks; so are `c-pieces-real.test.mjs`, `c-pieces-data-real.test.mjs`,
-`c-pieces-clip-real.test.mjs` (`sprites_clip` after a sheet's `show_<name>`) and `c-sample-game-real.test.mjs`, which
+skipped, saying so, without one, as in the fast checks; so are `c-pieces-real.test.mjs`, `c-pieces-sprites-real.test.mjs`
+(the sprites piece and a sheet's `load_<name>` and `show_<name>`), `c-pieces-clip-real.test.mjs` (`sprites_clip` after
+a sheet's `show_<name>`), `c-pieces-map-real.test.mjs` (pictures by their `use`, and the scroll piece),
+`c-pieces-data-real.test.mjs` and `c-sample-game-real.test.mjs`, which
 build each piece of the `c-game-development` skill and its sample game from the skill's own files and play them
 (`c-skill-support.mjs`; `pyboy-save-sessions.py` powers a ROM off and on to show a save survives, which the engine's
 emulator cannot), while `tests/backend/hermes/test_c_game_skill.py` checks the skill's text against them without a toolchain;

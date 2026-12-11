@@ -34,11 +34,14 @@ The result's `use` is C to paste into the game, and its `tiles`, `palettes` and 
   `void show_title(void);`.
 - **A sprite sheet:** two functions to define once in one file. `load_hero(first_tile, first_palette)` loads its
   `tiles` tiles and `palettes` palettes there and sets the sprite size: call it once, not every frame.
+  It loads nothing when they would pass the 256 tiles or the 8 palettes.
   `show_hero(frame, first, x, y)` draws a frame from OAM slot `first` at hardware coordinates (screen x + 8,
   y + 16) and hides the rest of the sheet's slots, `first` to `first + objects - 1`, so a smaller frame after a
   larger one leaves nothing behind; it draws nothing when `first + objects` passes 40. Banked, both are
   `NONBANKED` like `show_title()`. `x` and `y` are a byte each and wrap at 256 (an actor at screen x 256 lands on
-  0): for one that can leave the screen, the [sprites piece](pieces.md#sprites)'s `sprites_clip()` hides what wrapped.
+  0): for one that can leave the screen, keep its screen position signed (`int16_t`) and call the
+  [sprites piece](pieces.md#sprites)'s `sprites_clip()` after it, which hides what wrapped. A sheet not shown this
+  frame keeps its last frame in its slots: `hide_sprites_range(first, first + objects)` hides it.
 
 Several sheets share the screen at their own tiles, palettes and slots: the next sheet's first tile is this one's
 plus its `tiles` (an even one for 8 × 16 sprites), its first palette this one's plus its `palettes` (eight in
