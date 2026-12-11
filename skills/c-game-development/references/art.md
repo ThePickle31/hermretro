@@ -52,7 +52,7 @@ sprite frame of more than 40 objects, a sheet with nothing drawn, a name another
 already has (`OUTPUT_NAME_TAKEN`), a file there it did not make (`OUTPUT_EXISTS`), and an `outputPath` in a folder
 the build skips. A banked picture's tables all go in one bank of 16 KiB (an unbanked one's in bank 0, with the
 code): a map and its attributes take two bytes a cell, so a banked picture past about 8,000 cells converts but fails
-the build with `BankPack: ERROR! … is too large for bank size 16384` ([building](building.md#reading-the-result)).
+the build with `BANKED_FILE_TOO_LARGE` (an unbanked one with `ROM_BANK_OVERFLOW`; [building](building.md#reading-the-result)).
 Split a world that large into several pictures.
 
 ## Tiles written by hand

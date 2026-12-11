@@ -26,24 +26,24 @@ linked with `-autobank`: a file starting `#pragma bank 255` goes in whichever sw
 
 - `success` and `rom` (`path`, `sizeBytes`, `sha256`, the header read back). `chromatic_rom_inspect
   {"romPath": "build/game.gbc"}` reads the same header later.
-- `diagnostics`: one entry an error, with `code`, `message`, and for a compile error `resourcePath` and `line`
-  (`src/main.c`, 9). Every source is compiled even after one fails, so one build lists every file's errors.
+- `diagnostics`: errors first, then warnings, each with `code`, `message` and `suggestedAction`, saying what to do.
+  A compile error has `resourcePath` and `line` (`src/main.c`, 9); every source is compiled even after one fails, so
+  one build lists every file's errors.
+- `COMPILER_WARNING`: a warning in any of the game's files, with its file and line
+  (`src/main.c:2: warning 158: overflow in implicit constant conversion`). It never fails the build, but most
+  warnings are a bug.
+- A link that fails says why: `UNDEFINED_SYMBOL` (a declared function with no body, or a `.c` file left out of
+  `src/`) or `SYMBOL_DEFINED_TWICE`, each with its `symbol` as the linker spells it (`_later` for C's `later`);
+  `BANKED_FILE_TOO_LARGE`, the banked file that holds more than one bank's 16 KiB (split its data across files);
+  `ROM_OUT_OF_BANKS`.
+- `ROM_BANK_OVERFLOW` (its `bank`; 0 is the fixed bank, which holds every file without `#pragma bank`) and
+  `WORK_RAM_OVERFLOW` (the game's variables past `0xDFEE`: the stack starts at `0xE000` and grows down) fail the
+  build, saying by how many bytes. A variable placed by address (`__at`) must end by `0xDFEE` too, which the build
+  checks only for one placed in those last bytes. How deep the game's own calls take the stack below that is not
+  checked: keep `_DATA` in [the map](#the-map-and-the-symbols) clear of it.
+- `BUILD_FAILED`: a failure none of these explains; the line that matters is in `stdout` or `stderr`.
 - `stdout` and `stderr`: the compiler's and the linker's output, only `stdout`'s last lines when the build succeeded
-  (both whole at `logPath`). Warnings come in either and stay out of `diagnostics`, but for the two linker messages
-  below: `src/main.c:2: warning 158: overflow in implicit constant conversion`. Read both after every build: most warnings
-  are a bug.
-- An undefined function is a link error, a `COMPILER_ERROR` without a file or line:
-  `?ASlink-Warning-Undefined Global '_later' referenced by module 'main'` (a declared function with no body, or a
-  `.c` file left out of `src/`).
-- `BUILD_FAILED` with a generic message means the line that matters is in `stdout` or `stderr`, such as
-  `BankPack: ERROR! Area _CODE_, bank 255, size 17000 is too large for bank size 16384`: one banked file holds more
-  than a bank. Split its data across files.
-- A warning diagnostic `ROM_CAPACITY_EXCEEDED`, "Possible overflow from Bank 0 into Bank 1", comes with
-  `success: true`, but the ROM is broken: the code and data outside `#pragma bank 255` files no longer fit in bank
-  0's 16 KiB, and a banked file was written over them. Move data into banked files and build again.
-- Variables past work RAM's 8 KiB build without a word, and the game then writes over other memory. Read `_DATA`
-  in [the map](#the-map-and-the-symbols) after adding large arrays: it must end well below `0xE000`, where GBDK
-  starts the stack, which grows down.
+  (both whole at `logPath`).
 
 ## What it refuses
 
@@ -71,7 +71,7 @@ output is kept up to 8 MiB; past that the build stops and says `outputTruncated`
 with `read_file`. In `game.map`:
 
 - `_CODE   00000200 000023C0 = 9152. bytes` is bank 0's code and constant data; `_HOME`, `_INITIALIZER`,
-  `_GSINIT` and `_GSFINAL` follow it. Bank 0 is full when the last of them ends past `0x3FFF`.
+  `_GSINIT` and `_GSFINAL` follow it. Where the last of them ends is how much of bank 0, up to `0x4000`, is used.
 - `_CODE_1  00014000 000003BF = 959. bytes` is bank 1: an address's bank is the digits above its low 16 bits.
 - `00000001  ___bank_garden` is the bank `BANK(garden)` gives.
 - `_DATA   0000C0A0 0000073F = 1855. bytes` is the game's variables in work RAM (`0xC000`–`0xDFFF`, 8 KiB).
