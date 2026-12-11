@@ -29,6 +29,7 @@ from tests.acceptance import (
     audio,
     authoring,
     c_game_broker,
+    c_game_playtest,
     c_game_publish,
     c_games,
     custom_scene_types,
@@ -154,6 +155,7 @@ def author(suite, run):
     golden_path.check_golden_path(suite)
     c_games.check_c_build(suite)
     c_game_broker.check(suite, run.client_b)
+    c_game_playtest.check(suite)
     c_game_publish.check(suite, run.client_b)
     new_game_kind.check(suite)
 

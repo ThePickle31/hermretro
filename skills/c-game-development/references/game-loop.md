@@ -79,7 +79,8 @@ the sample game.
 
 Collision is against the world's tiles, not its pictures: a function says whether a tile column and row are solid,
 and the body moves along x, stops flush with a wall, then along y. A body faster than a tile a frame could pass a
-wall: the body piece caps speed at `BODY_MAX_SPEED` (8 pixels). The sample game steers its spark this way:
+wall: the body piece moves a body by the speed it is given, so keep that within `BODY_MAX_SPEED` (8 pixels). The
+sample game steers its spark this way:
 
 ```c
 static uint8_t solid(uint8_t tx, uint8_t ty) {

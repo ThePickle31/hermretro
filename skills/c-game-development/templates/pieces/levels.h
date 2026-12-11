@@ -14,6 +14,6 @@ extern const uint8_t level_maps[LEVEL_COUNT][LEVEL_WIDTH * LEVEL_HEIGHT];
 
 /* BANKED: a call switches to this function's bank and back, from any bank. */
 uint8_t level_tile(uint8_t level, uint8_t x, uint8_t y) BANKED;
-uint8_t level_count_tiles(uint8_t level, uint8_t tile) BANKED;
+uint16_t level_count_tiles(uint8_t level, uint8_t tile) BANKED;
 
 #endif

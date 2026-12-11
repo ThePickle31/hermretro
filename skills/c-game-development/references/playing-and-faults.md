@@ -29,9 +29,12 @@ by `sprites_end`).
 game written in C they answer `SOURCE_DEBUG_DISABLED` or `SOURCE_DEBUG_UNAVAILABLE`, and rebuilding does not
 change that. Read variables with `symbol` between steps instead.
 
-Record the runs that prove something (`"recording": {}` on `chromatic_emulator_run`), bind the checks they passed
-and run `chromatic_playtest {}` after each rebuild, as for any game
-([the test plan, replayed](../../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed)).
+When the game has a test plan, record the runs that prove its checks (`"recording": {}` on
+`chromatic_emulator_run`), bind each check to its recording and run `chromatic_playtest {}` after each rebuild
+([the test plan, replayed](../../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed)); without
+a plan it answers `NOT_RUN`. Bind a C game's checks without `expect`, so the replay must match the recording's
+frames: a `scene` or `variables` there is read only through GB Studio's source debugging, so the check comes back
+an error and presenting waits. Check a variable by hand with `chromatic_emulator_inspect` and `symbol`.
 
 ## What to play
 
@@ -48,8 +51,8 @@ After fixing a fault, rebuild and play the same inputs again on the new ROM.
 
 | Symptom | Look at |
 | --- | --- |
-| The build fails | `diagnostics` in order, then the end of `stdout`; fix the first error ([building](building.md#reading-the-result)) |
-| The build succeeds but SDCC warned | `stdout`'s `warning` lines: a constant that overflows its type, a comparison always true, a missing prototype are bugs |
+| The build fails | `diagnostics` in order, then `stdout` and `stderr`; fix the first error ([building](building.md#reading-the-result)) |
+| The build succeeds but SDCC warned | the `warning` lines in `stdout` and `stderr`: a constant that overflows its type, a comparison always true, a missing prototype are bugs |
 | A blank or white screen | `DISPLAY_ON` and `SHOW_BKG` after loading; palettes loaded with `set_bkg_palette` and `set_sprite_palette`; tiles loaded where the map's numbers point |
 | Garbled background | tile numbers against what was loaded where; background tiles 128–255 overwritten by sprite tiles; the attribute map's VRAM bank bit; `VBK_REG` left at 1 |
 | A sprite missing or wrong | `SHOW_SPRITES`, 8 × 8 or 8 × 16 mode, its tile, its palette bits, the (8, 16) offset added once; `chromatic_emulator_inspect` `"view": "oam"`; more than ten on its line |

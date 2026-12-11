@@ -7,7 +7,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { pngOf } from "./c-game-fixture.mjs";
-import { cStudio, colours, harness, int16, MISSING, pieces, pixel, TEMPLATES } from "./c-skill-support.mjs";
+import { cStudio, colours, harness, MISSING, pieces, pixel, TEMPLATES } from "./c-skill-support.mjs";
 
 if (MISSING) test(`the C skill's pieces: skipped, ${MISSING}`, { skip: MISSING }, () => {});
 
@@ -105,7 +105,7 @@ test("body: sub-pixel speed, and a box stopped flush on each side of a wall, the
   await studio.run(await studio.build());
   const player = async () => {
     const bytes = await studio.bytes("player", 10);
-    return { x: int16(bytes, 0) / 16, y: int16(bytes, 2) / 16, vx: int16(bytes, 4) };
+    return { x: bytes.readInt16LE(0) / 16, y: bytes.readInt16LE(2) / 16, vx: bytes.readInt16LE(4) };
   };
   await studio.step(["b", "right"], 3);
   assert.equal((await player()).vx, 12);
@@ -132,6 +132,38 @@ test("body: sub-pixel speed, and a box stopped flush on each side of a wall, the
   await studio.step([], 1);
   const free = await player();
   assert.ok(free.x > 8 && free.y < 128, `left the corner: ${JSON.stringify(free)}`);
+});
+
+test("body: at the far edge of a world of 255 tiles a side, at full speed, a box stops flush on both axes", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t);
+  await studio.writeAll({
+    ...(await pieces("body")),
+    "src/main.c": harness({
+      includes: ["body.h"],
+      top: [
+        "static uint8_t solid(uint8_t tx, uint8_t ty) { return tx >= 255 || ty >= 255; }",
+        "body_t dot, box;",
+        "uint8_t dot_hits, box_hits;",
+      ].join("\n"),
+      setup: [
+        "dot.x = dot.y = BODY_PX(2039) + 15; dot.w = dot.h = 1;",
+        "box.x = BODY_PX(2000); box.y = BODY_PX(1990); box.w = 8; box.h = 16;",
+      ].join("\n"),
+      loop: [
+        "dot.vx = dot.vy = box.vx = box.vy = BODY_MAX_SPEED;",
+        "dot_hits |= body_move(&dot, solid);",
+        "box_hits |= body_move(&box, solid);",
+      ].join("\n"),
+    }),
+  });
+  await studio.run(await studio.build());
+  await studio.step([], 20);
+  const at = async (name) => {
+    const bytes = await studio.bytes(name, 10);
+    return [bytes.readInt16LE(0) / 16, bytes.readInt16LE(2) / 16];
+  };
+  assert.deepEqual([await at("dot"), await studio.value("dot_hits")], [[2039, 2039], 2 | 8]);
+  assert.deepEqual([await at("box"), await studio.value("box_hits")], [[2032, 2024], 2 | 8]);
 });
 
 const HERO_COLOURS = [
@@ -170,11 +202,10 @@ test("sprites: two sheets at their own tiles, palettes and slots, a smaller fram
         hero.use,
         moth.use,
         "static const palette_color_t backdrop[4] = {RGB(8, 8, 8), RGB(8, 8, 8), RGB(8, 8, 8), RGB(8, 8, 8)};",
-        "uint8_t drawn;",
+        "uint8_t drawn, i;",
       ].join("\n"),
       setup: `set_bkg_palette(0, 1, backdrop); load_hero(0, 0); load_moth(${hero.tiles}, ${hero.palettes});`,
       loop: [
-        "uint8_t i;",
         "input_update();",
         "show_hero(input_held & J_A ? 1 : 0, 0, 40 + 8, 60 + 16);",
         `sprites_begin(${hero.objects});`,
@@ -221,6 +252,111 @@ test("sprites: two sheets at their own tiles, palettes and slots, a smaller fram
   assert.deepEqual((await studio.objects()).map((object) => object.index), [0, 1, 2, 3, 4, 5, 6, 7]);
   await studio.step(["select"], 2);
   assert.equal(await studio.value("drawn"), 40);
+});
+
+/** A banked file in a bank of its own (it holds 16,300 bytes), whose function draws the moth twice through
+ * sprites_draw_banked, the second mirrored, and records the bank it ran in. */
+const MOTH_CALLER = [
+  "#pragma bank 255",
+  "#include <gb/gb.h>",
+  "#include <stdint.h>",
+  '#include "sprites.h"',
+  '#include "moth.h"',
+  "BANKREF(caller)",
+  "const uint8_t caller_padding[16300] = {1};",
+  "uint8_t caller_bank;",
+  "void draw_moths(void) BANKED {",
+  "    caller_bank = CURRENT_BANK;",
+  "    sprites_draw_banked(BANK(moth), moth_metasprites, 0, 0, 0, 60, 60, 0);",
+  "    sprites_draw_banked(BANK(moth), moth_metasprites, 0, 0, 0, 100, 60, 1);",
+  "}",
+  "",
+].join("\n");
+
+test("sprites: a banked sheet in another bank than its caller, drawn from banked code, mirrored and not, and the caller's bank put back", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t);
+  await studio.write("assets/moth.png", MOTH);
+  const moth = await studio.call("graphics_to_c", { sourcePath: "assets/moth.png", outputPath: "src/moth.c", kind: "sprite", frameWidth: 16, frameHeight: 16, banked: true });
+  await studio.writeAll({
+    ...(await pieces("sprites")),
+    "src/caller.c": MOTH_CALLER,
+    "src/main.c": harness({
+      includes: ["sprites.h", "moth.h"],
+      top: [
+        moth.use,
+        "BANKREF_EXTERN(caller)",
+        "void draw_moths(void) BANKED;",
+        "static const palette_color_t backdrop[4] = {RGB(8, 8, 8), RGB(8, 8, 8), RGB(8, 8, 8), RGB(8, 8, 8)};",
+        "uint8_t moth_bank, bank_after;",
+      ].join("\n"),
+      setup: "set_bkg_palette(0, 1, backdrop); load_moth(0, 0); moth_bank = BANK(moth);",
+      loop: "sprites_begin(0); draw_moths(); sprites_end(); bank_after = CURRENT_BANK;",
+    }),
+  });
+  await studio.run(await studio.build());
+  await studio.step([], 2);
+  const [mothBank, callerBank] = [await studio.value("moth_bank"), await studio.value("caller_bank")];
+  assert.ok(mothBank >= 1 && callerBank >= 1 && mothBank !== callerBank, `the sheet in bank ${mothBank}, its caller in ${callerBank}`);
+  assert.equal(await studio.value("bank_after"), 1);
+  const objects = await studio.objects();
+  assert.deepEqual(objects.map((object) => object.index), [0, 1, 2, 3, 4, 5, 6, 7]);
+  assert.ok(objects.every((object) => object.tile < moth.tiles && (object.attributes & 7) === 0), JSON.stringify(objects));
+  assert.deepEqual(objects.map((object) => (object.attributes & 0x20) !== 0), [false, false, false, false, true, true, true, true]);
+  const screen = await studio.screen();
+  assert.deepEqual(colours(screen, 52, 52, 16, 16), new Set([...fiveBit(MOTH_COLOURS), BACKDROP]));
+  assert.deepEqual(colours(screen, 92, 52, 16, 16), new Set([...fiveBit(MOTH_COLOURS), BACKDROP]));
+});
+
+const BIG = [200, 24, 160, 255];
+/** Pivots for a 32 × 32 frame: each side of the screen with the frame's last pixel column or row on it, then a pixel
+ * further, where none of it is. */
+const EDGES = [
+  [-15, 72, [0, 72]],
+  [-16, 72],
+  [175, 72, [159, 72]],
+  [176, 72],
+  [80, -15, [80, 0]],
+  [80, -16],
+  [80, 159, [80, 143]],
+  [80, 160],
+];
+
+test("sprites: a 32 × 32 frame shows while any of it is on the screen and uses no sprites once none is, mirrored and not", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t);
+  await studio.write("assets/big.png", pngOf(32, 32, () => BIG));
+  const big = await studio.call("graphics_to_c", { sourcePath: "assets/big.png", outputPath: "src/big.c", kind: "sprite", frameWidth: 32, frameHeight: 32 });
+  await studio.writeAll({
+    ...(await pieces("input", "sprites")),
+    "src/main.c": harness({
+      includes: ["input.h", "sprites.h", "big.h"],
+      top: [
+        big.use,
+        `static const int16_t xs[${EDGES.length}] = {${EDGES.map(([x]) => x).join(", ")}};`,
+        `static const int16_t ys[${EDGES.length}] = {${EDGES.map(([, y]) => y).join(", ")}};`,
+        "uint8_t place, drawn;",
+      ].join("\n"),
+      setup: "load_big(0, 0);",
+      loop: [
+        "input_update();",
+        `if (input_pressed & J_A) place = (place + 1) % ${EDGES.length};`,
+        "sprites_begin(0);",
+        "if (input_held & J_B) sprites_draw_flipped(big_metasprites[0], 0, 0, xs[place], ys[place]);",
+        "else sprites_draw(big_metasprites[0], 0, 0, xs[place], ys[place]);",
+        "sprites_end();",
+        "drawn = sprites_used;",
+      ].join("\n"),
+    }),
+  });
+  await studio.run(await studio.build());
+  for (const held of [[], ["b"]]) {
+    for (const [x, y, shown] of EDGES) {
+      await studio.step(held, 2);
+      const where = `${held.join("")} (${x}, ${y})`;
+      assert.equal(await studio.value("drawn"), shown ? big.objects : 0, where);
+      if (shown) assert.deepEqual(pixel(await studio.screen(), ...shown), BIG.slice(0, 3).map((channel) => channel >> 3), where);
+      await studio.step([...held, "a"], 2);
+    }
+  }
 });
 
 /** The font's glyphs from hud.c, row bytes by the character each draws. */

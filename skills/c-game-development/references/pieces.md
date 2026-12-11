@@ -4,9 +4,8 @@ Each piece is in this skill's `templates/pieces/`: a `.c` to copy into the game'
 says how to call it. They share no hidden state and need no framework: take one, several or none, and change them
 as the game needs. hermretro's tests build each one with GBDK 4.5.0 and play it.
 
-Read one: `skill_view("hermretro:c-game-development", file_path="templates/pieces/sprites.h")`. Copy one with the
-`skill_dir` that loading the skill returned:
-`cp <skill_dir>/templates/pieces/sprites.c <skill_dir>/templates/pieces/sprites.h <game>/src/`.
+Read one with `skill_view("hermretro:c-game-development", file_path="templates/pieces/sprites.h")` and write what
+it shows into the game's `src/` with `write_file`.
 
 ## The frame loop and states
 
@@ -23,15 +22,18 @@ which every run starts from. Its play state only counts presses of A for ten sec
 
 `body.c`, `body.h`: a `body_t` box with position and speed in sixteenths of a pixel, `body_move(&body, solid)`
 moving it along x then y against your `solid(tx, ty)` tile test, returning the sides that hit; `approach()` for
-acceleration and drag. The world may be up to 2047 pixels a side.
+acceleration and drag. The world may be up to 255 tiles (2040 pixels) a side, its edge solid; keep speeds within
+`BODY_MAX_SPEED`.
 
 ## Sprites
 
 `sprites.c`, `sprites.h`: once a frame, `sprites_begin(first)`, a `sprites_draw()` or `sprites_draw_flipped()` for
 each thing at its screen position, then `sprites_end()`, which hides the sprites from `first` on that were not used
 this frame. Draws metasprites written by hand, or a sheet `chromatic_graphics_to_c` made at the first tile and
-palette its `load_<name>` was given; skips one off the screen or past the 40. For an actor that is always there, the
-sheet's own `show_<name>` in slots below `first` does as well ([art](art.md#from-a-picture-to-the-screen)).
+palette its `load_<name>` was given (a banked sheet with `sprites_draw_banked()`, from any bank): frames that reach at
+most 16 pixels from their pivot (`chromatic_graphics_to_c`'s up to 32 × 32), skipping one off the screen or past the
+40. A larger frame, or an actor that is always there, is drawn by the sheet's own `show_<name>` in slots below
+`first` ([art](art.md#from-a-picture-to-the-screen)).
 
 ## Text and numbers
 
@@ -50,7 +52,8 @@ is still fading. Change palettes through it while it is in use.
 
 `scroll.c`, `scroll.h`: `scroll_map(bank, map, attributes, width, height)` draws the view at the map's top-left;
 `scroll_to(x, y)` once a frame moves the camera (kept inside the map) and draws the column or row that came into
-view. Maps up to 255 × 255 tiles, in any bank, their tiles and palettes loaded first: a background
+view. Maps up to 255 tiles a side, the map and its attributes in one bank (or in RAM); without attributes every
+cell takes palette 0. Their tiles and palettes are loaded first: a background
 `chromatic_graphics_to_c` made is loaded by its `use` and scrolled with its `_map`, `_map_attributes` and size, as
 the header shows. `scroll_x` and `scroll_y` are the camera, for drawing sprites at world position minus camera.
 

@@ -45,13 +45,13 @@ digest of `gbdk.json`, `src/` and `assets/`: after any change there, build again
    a marker the D-pad moves, and A near the target turns it green.
 2. Write the game in `src/`, small and playable first: boot, input, one thing that moves, the mechanic, a way to
    win or lose and retry. Then grow it.
-3. `chromatic_rom_build {}`. Read `diagnostics` (each with the file and line) and the end of `stdout`, where the
-   compiler's warnings are; fix the first error and build again.
+3. `chromatic_rom_build {}`. Read `diagnostics` (each with the file and line), then `stdout` and `stderr` for the
+   compiler's warnings; fix the first error and build again.
 4. Play the exact ROM: `chromatic_emulator_run {"romPath": "build/game.gbc", "restart": true}`, then
    `chromatic_emulator_step` with buttons and frames, and look at the frames it returns.
 5. Read the game's own variables by name: `chromatic_emulator_inspect {"view": "memory", "symbol": "score", "length": 2}`.
-6. Record the runs that prove something, bind them to the test plan's checks and `chromatic_playtest {}` after
-   each rebuild ([playing and finding faults](references/playing-and-faults.md)).
+6. When the game has a test plan, record the runs that prove its checks, bind each to its recording's frames and run
+   `chromatic_playtest {}` after each rebuild ([playing and finding faults](references/playing-and-faults.md)).
 7. Fill the game card (`chromatic_game_info`, its cover drawn in `art/cover/`), write its `README.md`,
    `chromatic_present_game`, and end the turn with `chromatic_build_report`, as for every game
    ([in hermretro](../game-development/SKILL.md#in-hermretro)).
@@ -73,17 +73,15 @@ hermretro's own tests. Every header says how to use it.
 | Sprites | `sprites.c`, `sprites.h` | metasprites (multi-tile actors), flipped, unused sprites hidden |
 | Text and numbers | `hud.c`, `hud.h` | a font as tiles on the window layer |
 | Fades | `fade.c`, `fade.h` | every palette to black and back |
-| A map larger than the screen | `scroll.c`, `scroll.h` | a camera over a map up to 255 × 255 tiles |
+| A map larger than the screen | `scroll.c`, `scroll.h` | a camera over a map up to 255 tiles a side |
 | Banked data and code | `levels.c`, `levels.h`, `far.c`, `far.h` | data and a function in a bank the linker picks, read from anywhere |
 | Saves | `save.c`, `save.h` | battery RAM with a version and a check sum |
 | Sound | `sound.c`, `sound.h`, `tune.c`, `tune.h` | a frame-driven player for the four channels, a tune, two effects |
 | Randomness | `random.c`, `random.h` | numbers seeded from when the player pressed |
 
-Read one with `skill_view("hermretro:c-game-development", file_path="templates/pieces/body.h")`. Copy one into the
-game with the terminal, from the `skill_dir` that loading this skill returned: `cp <skill_dir>/templates/pieces/body.c
-<skill_dir>/templates/pieces/body.h <game>/src/`; or write what `skill_view` showed into `src/` with `write_file`.
-The build reads only the game's own folder, so a piece is used by copying it in. What each needs and how they fit
-together: [the pieces](references/pieces.md).
+Read one with `skill_view("hermretro:c-game-development", file_path="templates/pieces/body.c")` and write what it
+shows into the game's `src/` with `write_file`, its `.h` the same way. The build reads only the game's own folder, so
+a piece is used by copying it in. What each needs and how they fit together: [the pieces](references/pieces.md).
 
 `templates/game/` is a small complete game made only from the pieces, Glimmer Hedge: light the eight lanterns of a
 hedge maze before the moths take your three sparks. Copy `templates/game/` and [the pieces it

@@ -7,7 +7,8 @@
    A sound is a list of bytes: first the channel's instrument (for a pulse or noise channel its NRx2 volume envelope:
    bits 7-4 the starting volume, bit 3 up or down, bits 2-0 the speed, 0 for none; for the wave channel its NR32
    output level, 0x20 full, 0x40 half, 0x60 quarter), then pairs of a note and the frames it lasts, then SOUND_LOOP
-   or SOUND_END. Note 0 is a rest; on the noise channel a note is one of the NOISE_ kinds. */
+   to start again or SOUND_END to stop, which silences the channel. Note 0 is a rest; on the noise channel a note is
+   one of the NOISE_ kinds. */
 #define SOUND_REST 0
 #define SOUND_LOOP 0xFE
 #define SOUND_END 0xFF
@@ -84,7 +85,8 @@ void sound_init(void);
 void music_play(const uint8_t *const tracks[4]);
 void music_stop(void);
 
-/* Plays an effect on one channel; the tune's part on that channel is silent until the effect ends. */
+/* Plays an effect on one channel; the tune's part on that channel is silent until the effect ends, then sounds again
+   from where it is, partway through a note or not. */
 void sfx_play(uint8_t channel, const uint8_t *effect);
 
 /* Once a frame: starts each note when its time comes. */

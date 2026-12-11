@@ -28,13 +28,14 @@ linked with `-autobank`: a file starting `#pragma bank 255` goes in whichever sw
   {"romPath": "build/game.gbc"}` reads the same header later.
 - `diagnostics`: one entry an error, with `code`, `message`, and for a compile error `resourcePath` and `line`
   (`src/main.c`, 9). Every source is compiled even after one fails, so one build lists every file's errors.
-- `stdout`: the compiler's output, its last lines when the build succeeded (the whole of it is at `logPath`). SDCC's
-  warnings are only here, never in `diagnostics`: `src/main.c:2: warning 158: overflow in implicit constant
-  conversion`. Read them after every build: most are a bug.
+- `stdout` and `stderr`: the compiler's and the linker's output, only `stdout`'s last lines when the build succeeded
+  (both whole at `logPath`). Warnings come in either and stay out of `diagnostics`, but for the two linker messages
+  below: `src/main.c:2: warning 158: overflow in implicit constant conversion`. Read both after every build: most warnings
+  are a bug.
 - An undefined function is a link error, a `COMPILER_ERROR` without a file or line:
   `?ASlink-Warning-Undefined Global '_later' referenced by module 'main'` (a declared function with no body, or a
   `.c` file left out of `src/`).
-- `BUILD_FAILED` with a generic message means the line that matters is in `stdout`, such as
+- `BUILD_FAILED` with a generic message means the line that matters is in `stdout` or `stderr`, such as
   `BankPack: ERROR! Area _CODE_, bank 255, size 17000 is too large for bank size 16384`: one banked file holds more
   than a bank. Split its data across files.
 - A warning diagnostic `ROM_CAPACITY_EXCEEDED`, "Possible overflow from Bank 0 into Bank 1", comes with
@@ -55,7 +56,8 @@ Each refusal says what to do; none limits what the game may be.
 | `INVALID_C_SOURCES`, no `.c` or `.s` | `src/` holds no source | write `src/main.c` |
 | `INVALID_C_SOURCES`, a limit | more than 5000 files, one above 20 MB, or 50 MB in all | big data belongs in fewer, smaller files |
 | `INVALID_C_SETTINGS` | `gbdk.json` is not JSON, or a key has a value it cannot take | the four keys above, with those values |
-| `INVALID_INPUT` | `colorMode` or `captureDebugArtifacts` passed to the build, or an `outputPath` that is not a `.gbc` in the game | set the colour in `gbdk.json`; call `chromatic_rom_build {}` |
+| `INVALID_INPUT` | `colorMode` or `captureDebugArtifacts` passed to the build | set the colour in `gbdk.json`; call `chromatic_rom_build {}` |
+| `ROM_PATH` | an `outputPath` other than `build/game.gbc`, or a `projectPath` other than the game's own: every build writes the game's one ROM | call `chromatic_rom_build {}` |
 | `CARTRIDGE_CHECK_FAILED` | the linked ROM's header or checksums are wrong | nothing was replaced; read the log at `logPath` |
 | `TOOLCHAIN_UNAVAILABLE` | GBDK is not installed | `chromatic_toolchain_prepare`, as the [setup skill](../../setup/SKILL.md) says |
 
