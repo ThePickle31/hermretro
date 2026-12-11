@@ -48,9 +48,10 @@ loaded this way at its first tile and palette, for things that come and go, flip
 `chromatic_graphics_to_c` refuses, saying why: more than 256 tiles, a background over 255 tiles on a side, a
 sprite frame of more than 40 objects, a sheet with nothing drawn, a name another picture made C under `src/`
 already has (`OUTPUT_NAME_TAKEN`), a file there it did not make (`OUTPUT_EXISTS`), and an `outputPath` in a folder
-the build skips. All of a picture's tables go in one bank of 16 KiB: a map and its attributes take two bytes a
-cell, so a picture past about 8,000 cells converts but fails the build with `BankPack: ERROR! … is too large for
-bank size 16384` ([building](building.md#reading-the-result)). Split a world that large into several pictures.
+the build skips. A banked picture's tables all go in one bank of 16 KiB (an unbanked one's in bank 0, with the
+code): a map and its attributes take two bytes a cell, so a banked picture past about 8,000 cells converts but fails
+the build with `BankPack: ERROR! … is too large for bank size 16384` ([building](building.md#reading-the-result)).
+Split a world that large into several pictures.
 
 ## Tiles written by hand
 
