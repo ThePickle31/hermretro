@@ -119,6 +119,16 @@ class ChatKind(unittest.TestCase):
         self.assertEqual(list(self.kept()), ["plain"])
         self.assertEqual(self.turn("plain", on=False), IN_C)
 
+    def test_a_chat_that_made_a_game_and_compacted_keeps_its_kind_after_games_are_deleted(self):
+        self.assertIsNone(self.turn("plain", on=False))
+        _, root = make_library_game(self.home, "Bee Run")
+        host._registry().upsert(str(root), claim=(host._profile_identity(), "plain", ()))
+        registered_hook("post_compaction")(session_id="plain-next", old_session_id="plain", kind="summarize")
+        self.settings["flag_custom_games"] = True
+        self.assertTrue(reset.clear("games", self.home.data, [])["ok"])
+        self.assertIsNone(self.turn("plain-next"))
+        self.assertEqual(list(self.kept()), ["plain"])
+
     def test_deleting_chats_drops_the_kinds_of_the_chats_that_went(self):
         studio = self.home.base / "studio"
         studio.mkdir()

@@ -28,9 +28,9 @@ CAPTURES = "captures"
 # The broker's own logs in its run folder (its socket, token and lock stay).
 LOGS = ("broker.stderr.log", "broker.stderr.log.1", "trace.jsonl", "trace.jsonl.1")
 # What the library folder holds of the games (a folder the user configured may hold more): the thumbnails and the
-# update cache, and the registry, which keeps the kinds of the studio's chats (`_forget_games`). Its captures/ (the demo
-# cartridge's) belong to Logs & captures.
-LIBRARY = ("games.lock", "thumbs", *UPDATE_FILES)
+# update cache, and the registry, which keeps the kinds of the studio's chats (`_forget_games`; its lock stays, since a
+# chat's turn may hold it). Its captures/ (the demo cartridge's) belong to Logs & captures.
+LIBRARY = ("thumbs", *UPDATE_FILES)
 # Where Hermes keeps the plugin's settings: `settings`, and `config` (the older place it still reads a setting from).
 SETTINGS_KEYS = ("settings", "config")
 
@@ -158,13 +158,17 @@ def _forget_chats(kept: set[str] | None = None) -> None:
         Registry(paths.library_dir()).forget_chats(kept)
 
 
-def _forget_games() -> None:
-    """The library's own registry lets go of the games; one a link stands in for goes, never followed."""
-    for registry in _in_library("games.json"):
-        if registry.is_symlink():
-            _remove(registry)
-        else:
+def _forget_games() -> int:
+    """The library's own registry lets go of the games; one a link stands in for goes, never followed. Returns the
+    bytes that freed; raises OSError when it could not be deleted or rewritten."""
+    registry = _in_library("games.json")
+    before = _bytes(*registry)
+    for place in registry:
+        if place.is_symlink():
+            place.unlink()
+        elif place.exists():
             Registry(paths.library_dir()).forget_games()
+    return before - _bytes(*registry)
 
 
 def _session_ids() -> set[str]:
@@ -252,7 +256,7 @@ def plan(data: Path) -> dict:
         "ok": True,
         "parts": {
             "games": {
-                "bytes": _bytes(*_places("games", data)) + install_review_bytes(),
+                "bytes": _bytes(*_places("games", data), *_in_library("games.json")) + install_review_bytes(),
                 "count": len(_game_roots()),
             },
             # The Benchmark page's saved prompts and lineups and every batch with its games (zero when never used).
@@ -360,9 +364,13 @@ def clear(part: str, data: Path, homes: list[Path]) -> dict:
                     result = _clear_stages(part, data)
                 if not result["ok"]:
                     return result
-                _forget_games()
+                removed = result["removed_bytes"]
+                try:
+                    removed += _forget_games()
+                except OSError:
+                    return _partly_removed(_in_library("games.json"), removed, partly=removed > 0)
                 reviewed_bytes, left = clear_install_reviews()
-                removed = result["removed_bytes"] + reviewed_bytes
+                removed += reviewed_bytes
                 return (
                     _partly_removed(left, removed, partly=removed > 0) if left else {**result, "removed_bytes": removed}
                 )

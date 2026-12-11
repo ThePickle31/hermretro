@@ -321,21 +321,28 @@ def claim_in(data: dict, identifier: str, profile: str | None, conversation_id, 
 
 
 def note_alias(registry, profile: str | None, conversation_id: str, session_id: str) -> None:
+    """Every record the chat has (its game's binding or New Game record, and its kept kind, which a Games reset keeps)
+    finds it under both ids."""
     if not conversation_id or not session_id or conversation_id == session_id:
         return
     with registry._locked():
         data = registry.load()
         kind, _, found = _binding_in(data, profile, {conversation_id})
-        binding = found.get("session") if kind == "game" else found
-        if kind is None:  # a kept kind is kept under a session id: the conversation's id becomes an alias of it
-            binding = _kept_in(data, profile, {conversation_id, session_id})
-        if not isinstance(binding, dict):
-            return
-        known = {binding["storedId"], *session_aliases(binding)}
-        added = [value for value in (conversation_id, session_id) if value not in known]
-        if added:
-            binding["aliases"] = (session_aliases(binding) + added)[-16:]
+        records = [
+            found.get("session") if kind == "game" else found,
+            _kept_in(data, profile, {conversation_id, session_id}),
+        ]
+        added = [_aliased(record, (conversation_id, session_id)) for record in records if isinstance(record, dict)]
+        if any(added):
             registry._save(data)
+
+
+def _aliased(binding: dict, ids) -> bool:
+    known = {binding["storedId"], *session_aliases(binding)}
+    added = [value for value in ids if value not in known]
+    if added:
+        binding["aliases"] = (session_aliases(binding) + added)[-16:]
+    return bool(added)
 
 
 def bound_in(profile: str | None, ids):

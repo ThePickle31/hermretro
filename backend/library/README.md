@@ -58,7 +58,7 @@
   record names (`bindings.NEW_PROJECT`), any other studio chat the kind of game it makes (`make_chat_context`, below:
   C only, since the system prompt's rules are GB Studio's), and a Plan first game's where its planning session is (it
   also notes the user's answer there); `post_compaction` — a conversation that moved into a new session keeps its
-  game, New Game record or kept kind there (`note_alias`), before that session's first turn; `pre_tool_call` — holds a Plan
+  game or New Game record and its kept kind there (`note_alias`), before that session's first turn; `pre_tool_call` — holds a Plan
   first game's tools while its session waits for the user, project creation until the brief is approved and
   the build report until every stage is (`plan_stages.py`), and
   blocks Hermes's `write_file` and `patch` (`file_guard.py`) from writing into a game's `.hermretro/` (wherever a link
