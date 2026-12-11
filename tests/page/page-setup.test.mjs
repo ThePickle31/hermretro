@@ -14,10 +14,78 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
   const repair = () => dom.window.document.querySelector('.cs-repair')
   scenario.status = answered({ ...complete, engine: { ...complete.engine, verified: false } })
   await render()
-  check('an engine that fails its check asks for a repair', () => { assert.ok(repair()) })
+  scenario.navigations.length = 0
+  await click('Repair', repair())
+  check('an engine that fails its check asks for a repair in the plugin settings', () => {
+    assert.deepEqual(scenario.navigations, ['/settings?tab=plugins&agent=hermretro&profile=hermretro'])
+  })
   scenario.status = answered({ ...complete, engine: { ...complete.engine, verified: false }, restart_needed: true })
   await render()
   check('a gateway waiting for its restart does not judge the updated engine', () => { assert.ok(!repair()) })
+
+  const signIn = 'plugin.hermretro.studio_claude_sign_in'
+  const login = signed_in => ({ provider: 'claude-subscription-directsdk-experimental', signed_in, via: signed_in ? 'folder' : null })
+  const signedOut = { ...complete, profile: { ...complete.profile, studio: { ...complete.profile.studio, claude_login: login(false) } } }
+  scenario.status = answered(signedOut)
+  await render()
+  check('a studio with no Claude login offers the sign-in, not the profile settings', () => {
+    assert.match(repair()?.textContent ?? '', /Claude is not signed in/)
+    assert.equal(repair()?.querySelector('button')?.textContent, 'Sign in to Claude')
+  })
+  let finish
+  scenario.byMethod[signIn] = () => new Promise(resolve => { finish = resolve })
+  scenario.calls.length = 0; scenario.notices.length = 0; scenario.navigations.length = 0
+  await click('Sign in to Claude')
+  check('while the browser sign-in runs the banner waits, with the button off', () => {
+    assert.match(repair()?.textContent ?? '', /Waiting for the Claude sign-in/)
+    assert.equal(repair()?.querySelector('button')?.disabled, true)
+    assert.equal(scenario.timeoutByMethod[signIn], 660_000)
+    assert.equal(scenario.navigations.length, 0)
+  })
+  await act(async () => { finish({ ok: false, code: 'CLAUDE_NOT_FOUND', error: 'Claude Code is not installed, so there is nothing to sign in with.' }) })
+  await settle()
+  check('a failed sign-in says why and offers it again', () => {
+    assert.ok(scenario.notices.some(notice => notice.kind === 'error' && /Claude Code is not installed/.test(notice.message)))
+    assert.equal(repair()?.querySelector('button')?.disabled, false)
+  })
+  scenario.byMethod[signIn] = { ok: true, claude_login: { ...login(false), via: 'token' } }
+  scenario.notices.length = 0; scenario.invalidated.length = 0
+  await click('Sign in to Claude'); await settle()
+  check('a sign-in the studio token still overrides is an error, not a success', () => {
+    assert.ok(!scenario.notices.some(notice => notice.kind === 'success'))
+    assert.ok(scenario.notices.some(notice => notice.kind === 'error' && /CLAUDE_CODE_OAUTH_TOKEN/.test(notice.message)))
+    assert.equal(scenario.invalidated.length, 0)
+    assert.equal(repair()?.querySelector('button')?.disabled, false)
+  })
+
+  const reread = Promise.withResolvers()
+  let refetched = 0
+  const rereading = { ...answered(signedOut), refetch: () => { refetched++; return reread.promise } }
+  scenario.status = rereading
+  await render()
+  scenario.byMethod[signIn] = () => new Promise(resolve => { finish = resolve })
+  await click('Sign in to Claude')
+  scenario.status = notLoaded
+  await render()
+  scenario.status = rereading
+  await render()
+  check('a sign-in still running when the banner comes back keeps its button off', () => {
+    assert.match(repair()?.textContent ?? '', /Waiting for the Claude sign-in/)
+    assert.equal(repair()?.querySelector('button')?.disabled, true)
+  })
+  scenario.notices.length = 0
+  await act(async () => { finish({ ok: true, claude_login: login(true) }) })
+  await settle()
+  check('a finished sign-in is reported and keeps the button off until the status is read again', () => {
+    assert.ok(scenario.notices.some(notice => notice.kind === 'success' && /Signed in to Claude/.test(notice.message)))
+    assert.equal(refetched, 1)
+    assert.equal(repair()?.querySelector('button')?.disabled, true)
+  })
+  scenario.status = answered({ ...signedOut, profile: { ...complete.profile, studio: { ...complete.profile.studio, claude_login: login(true) } } })
+  await act(async () => { reread.resolve(scenario.status) })
+  await render()
+  check('the status read again shows a signed-in studio with no banner', () => { assert.ok(!repair()) })
+  delete scenario.byMethod[signIn]
 
   // Something breaks later: the page shows the backend explanation.
   scenario.status = notLoaded
