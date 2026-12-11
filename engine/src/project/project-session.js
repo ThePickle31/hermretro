@@ -1,10 +1,11 @@
-import { lstat, mkdir, readdir, realpath, stat } from "node:fs/promises";
+import { lstat, mkdir, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { discoverProject } from "./project.js";
 import { ProjectWorldIndex } from "../world/project-world-index.js";
 import { assertSafePlatformPath } from "../platform.js";
 import { ENGINE_ROOT } from "../engine-root.js";
 import { GameStudioProjectError } from "./project-error.js";
+import { descriptorsIn, isDescriptor } from "./project-descriptor.js";
 import {
   isWithin,
   assertWithin,
@@ -20,6 +21,7 @@ import {
 } from "./project-creation.js";
 export const BLANK_PROJECT_GAME_TYPES = ["TOPDOWN", "PLATFORM", "ADVENTURE", "SHMUP", "POINTNCLICK"];
 export const BLANK_PROJECT_COLOR_MODES = ["mono", "mixed", "color"];
+export const PROJECT_TEMPLATES = ["starter", "c"];
 export class ProjectSession {
   runtimeRoot;
   selectedProject;
@@ -52,7 +54,7 @@ export class ProjectSession {
     if (explicitWorkspace?.trim()) {
       this.#workspaceRoot = canonicalDirectory(explicitWorkspace, "The authorized workspace root");
     } else if (this.#configuredProject !== undefined) {
-      const projectDirectory = this.#configuredProject.toLowerCase().endsWith(".gbsproj")
+      const projectDirectory = isDescriptor(this.#configuredProject)
         ? path.dirname(path.resolve(this.#configuredProject))
         : this.#configuredProject;
       this.#workspaceRoot = canonicalDirectory(projectDirectory, "The configured project root");
@@ -87,7 +89,7 @@ export class ProjectSession {
     if (this.selectedProject === undefined) {
       throw new GameStudioProjectError(
         "PROJECT_SELECTION_REQUIRED",
-        "No native game project is selected. Call project_select with the intended .gbsproj path; use an absolute path if no workspace is configured. session_status shows the current selection.",
+        "No native game project is selected. Call project_select with the intended project file (.gbsproj, or gbdk.json for a game written in C); use an absolute path if no workspace is configured. session_status shows the current selection.",
       );
     }
     return this.selectedProject;
@@ -158,8 +160,8 @@ export class ProjectSession {
           "Choose a supported blank-project game type and native color mode.",
         );
       }
-      if (input.template !== "starter") {
-        throw new GameStudioProjectError("INVALID_INPUT", "Choose the starter template explicitly.");
+      if (!PROJECT_TEMPLATES.includes(input.template)) {
+        throw new GameStudioProjectError("INVALID_INPUT", "Choose the starter or c template explicitly.");
       }
       if (typeof input.name !== "string" || input.name.trim().length === 0) {
         throw new GameStudioProjectError("INVALID_INPUT", "The project name must be a non-empty string.");
@@ -280,6 +282,7 @@ export class ProjectSession {
     const release = this.beginActivity();
     try {
       const project = this.requireSelectedProject();
+      if (project.format === "c") throw cGameError(project.projectPath);
       const generation = this.selectionGeneration;
       const index = (this.#worldIndex ??= new ProjectWorldIndex(project.projectPath, generation, {
         ...(this.#toolchainRoot === undefined ? {} : { toolchainRoot: this.#toolchainRoot }),
@@ -296,6 +299,15 @@ export class ProjectSession {
         );
       }
       return await action(project, index);
+    } finally {
+      release();
+    }
+  }
+  /** The selected project alone, under the transition guard: no index is built. */
+  async withSelectedProject(action) {
+    const release = this.beginActivity();
+    try {
+      return await action(this.requireSelectedProject());
     } finally {
       release();
     }
@@ -323,17 +335,18 @@ export class ProjectSession {
   async #assertStarterAllowed(projectRoot, allowed) {
     if (this.#enclosesBundledExamples(projectRoot)) throw this.#bundledExamplesError(projectRoot);
     if (allowed) return;
-    try {
-      const starter = await realpath(path.join(this.runtimeRoot, "examples", "starter"));
-      if (starter === projectRoot) {
-        throw new GameStudioProjectError(
-          "STARTER_SELECTION_REQUIRES_OPT_IN",
-          "Selecting the bundled starter requires allowStarter: true.",
-          projectRoot,
-        );
+    for (const template of PROJECT_TEMPLATES) {
+      try {
+        if ((await realpath(path.join(this.runtimeRoot, "examples", template))) === projectRoot) {
+          throw new GameStudioProjectError(
+            "STARTER_SELECTION_REQUIRES_OPT_IN",
+            "Selecting a bundled template requires allowStarter: true.",
+            projectRoot,
+          );
+        }
+      } catch (error) {
+        if (!isMissing(error)) throw error;
       }
-    } catch (error) {
-      if (!isMissing(error)) throw error;
     }
   }
   #enclosesBundledExamples(candidate) {
@@ -363,10 +376,10 @@ export class ProjectSession {
     }
     const details = await stat(canonical);
     if (details.isDirectory()) return this.#discoverBounded(canonical, canonical);
-    if (!details.isFile() || !canonical.toLowerCase().endsWith(".gbsproj")) {
+    if (!details.isFile() || !isDescriptor(canonical)) {
       throw new GameStudioProjectError(
         "INVALID_INPUT",
-        "Select a project directory or an exact .gbsproj descriptor.",
+        "Select a project directory or an exact project file (.gbsproj or gbdk.json).",
         requested,
       );
     }
@@ -392,10 +405,10 @@ export class ProjectSession {
     const details = await stat(canonical);
     let descriptor;
     if (details.isFile()) {
-      if (!canonical.toLowerCase().endsWith(".gbsproj")) {
+      if (!isDescriptor(canonical)) {
         throw new GameStudioProjectError(
           "INVALID_INPUT",
-          `Project descriptors must use the .gbsproj extension: ${canonical}`,
+          `A project file is a .gbsproj or a gbdk.json: ${canonical}`,
           canonical,
         );
       }
@@ -403,17 +416,11 @@ export class ProjectSession {
     } else if (details.isDirectory()) {
       let directory = canonical;
       while (true) {
-        const entries = await readdir(directory, { withFileTypes: true });
-        const matches = entries
-          .filter(
-            (entry) => (entry.isFile() || entry.isSymbolicLink()) && entry.name.toLowerCase().endsWith(".gbsproj"),
-          )
-          .map((entry) => path.join(directory, entry.name))
-          .sort((left, right) => left.localeCompare(right));
+        const matches = await descriptorsIn(directory);
         if (matches.length > 1) {
           throw new GameStudioProjectError(
             "AMBIGUOUS_PROJECT",
-            `More than one .gbsproj file exists in ${directory}; select an explicit descriptor.`,
+            `More than one project file exists in ${directory}; select an explicit project file.`,
             directory,
           );
         }
@@ -430,7 +437,7 @@ export class ProjectSession {
     if (descriptor === undefined) {
       throw new GameStudioProjectError(
         "PROJECT_NOT_FOUND",
-        `No .gbsproj project was found within the authorized workspace for ${canonical}`,
+        `No project (.gbsproj or gbdk.json) was found within the authorized workspace for ${canonical}`,
         canonical,
       );
     }
@@ -442,7 +449,7 @@ export class ProjectSession {
   }
   #assertOutsideTemplates(destination) {
     for (const root of this.#bundleRoots) {
-      if (isWithin(path.join(root, "examples", "starter"), destination)) {
+      if (PROJECT_TEMPLATES.some((template) => isWithin(path.join(root, "examples", template), destination))) {
         throw new GameStudioProjectError(
           "INVALID_INPUT",
           "The project destination must not be inside a bundled template.",
@@ -554,4 +561,11 @@ export class ProjectSession {
     assertWithin(workspaceRoot, await realpath(parent));
     return destination;
   }
+}
+function cGameError(projectPath) {
+  return new GameStudioProjectError(
+    "C_GAME",
+    "This game is written in C, so it has no GB Studio data for this tool. Write its source under src/ and build it with rom_build.",
+    projectPath,
+  );
 }

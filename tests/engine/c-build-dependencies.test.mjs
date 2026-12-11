@@ -1,0 +1,142 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+
+import { assemblerDirective, dependencyFiles } from "../../engine/src/build/c-dependencies.js";
+import { assertNoStaging, builtFiles, cGame, compiledAndLinked, outsideFile } from "./c-game-fixture.mjs";
+
+/** A game built once, then with `files` written over it: the refusal of its second build, and that it kept the first. */
+async function refused(t, files) {
+  const game = await cGame(t);
+  assert.equal((await game.build()).result.success, true);
+  const before = await builtFiles(game.root);
+  for (const [file, text] of Object.entries(files)) {
+    await mkdir(path.dirname(path.join(game.root, file)), { recursive: true });
+    await writeFile(path.join(game.root, file), text);
+  }
+  const { result } = await game.build();
+  assert.deepEqual([result.success, result.rom], [false, null]);
+  assert.deepEqual(await builtFiles(game.root), before, "the earlier ROM and debug folder are kept");
+  await assertNoStaging(game.root);
+  const refusal = result.diagnostics.find((diagnostic) => diagnostic.code === "C_SOURCE_OUTSIDE_GAME");
+  assert.ok(refusal, JSON.stringify(result.diagnostics));
+  assert.match(refusal.suggestedAction, /Copy the file into src\/ or assets\//);
+  return { game, refusal };
+}
+
+const located = ({ resourcePath, line, file }) => ({ resourcePath, line, file });
+const climb = (file) => `../../../../${path.basename(path.dirname(file))}/${path.basename(file)}`;
+
+test("a dependency list is read as GCC writes it: continued lines, escaped spaces, # and $", () => {
+  assert.deepEqual(
+    dependencyFiles("build/obj/src/main.c.o: src/main.c \\\n /gbdk/include/gb/gb.h \\\n src/my\\ header.h src/\\#1.h src/$$x.h\n"),
+    ["src/main.c", "/gbdk/include/gb/gb.h", "src/my header.h", "src/#1.h", "src/$x.h"],
+  );
+});
+
+test("an assembler statement's .incbin or .include is found in any case, after the labels sdas takes", () => {
+  assert.deepEqual(assemblerDirective('\t.INCBIN "a.bin"'), { include: false, operand: '"a.bin"' });
+  assert.deepEqual(assemblerDirective('_tiles:: .IncLude "b.inc" ; why'), { include: true, operand: '"b.inc" ; why' });
+  assert.deepEqual(assemblerDirective("\t.incbin\t/a.bin/"), { include: false, operand: "/a.bin/" });
+  for (const line of ['a: b:: 1$: .include "c.inc"', 'a:.include"c.inc"', ' a.b$c : .include "c.inc"', '_9::\t.include "c.inc"']) {
+    assert.deepEqual(assemblerDirective(line), { include: true, operand: line.slice(line.indexOf('"')) }, line);
+  }
+});
+
+test("data, comments and lines sdas does not take as a statement are never an .incbin or .include", () => {
+  for (const line of [
+    '; .incbin "/etc/x"',
+    ';src/main.c:2: INCBIN(tiles, ".incbin")',
+    "\t.includes x",
+    "\tld a, #1",
+    '\t.ascii "Use .include for data"',
+    '_text:: .asciz ".incbin \\"/etc/x\\""',
+    '\t.db 1 ; see .incbin "/etc/x"',
+    'a .include "c.inc"',
+    '9a: .include "c.inc"',
+  ]) {
+    assert.equal(assemblerDirective(line), undefined, line);
+  }
+});
+
+test("what a compile reads inside the game and GBDK builds: src/ by any path, assets/, GBDK's headers", async (t) => {
+  const game = await cGame(t, {
+    "src/main.c": "READ src/levels/../common.h\nREAD src/my header.h\nASM \t.incbin \"assets/tiles.bin\"\n",
+    "src/common.h": "\n",
+    "src/my header.h": "\n",
+    "assets/tiles.bin": "\n",
+    "src/answer.s": '\t.include "global.s"\n\t.incbin "assets/tiles.bin"\n\t.include "inc/b.inc"\n; .incbin "/etc/x"\n',
+    "src/inc/b.inc": '\t.incbin "assets/tiles.bin"\n',
+    "src/audio/song.s": '\t.include "../common.inc"\n\t.incbin "wave.bin"\n\t.incbin "../audio/wave.bin"\n\t.ascii ".incbin /x/"\n',
+    "src/common.inc": '\t.incbin "assets/tiles.bin"\n',
+    "src/audio/wave.bin": "\n",
+  });
+  const header = path.join(game.toolchainRoot, ".local/gbdk/include/gb/gb.h");
+  await mkdir(path.dirname(header), { recursive: true });
+  await writeFile(header, "\n");
+  await writeFile(path.join(game.root, "src/main.c"), `READ ${header}\n`, { flag: "a" });
+  const { result } = await game.build();
+  assert.equal(result.success, true, JSON.stringify(result.diagnostics));
+});
+
+test("a C source that reads a file outside the game is refused, naming the source and the file", async (t) => {
+  const file = await outsideFile(t, "with space/secret #1.h");
+  const { game, refusal } = await refused(t, { "src/main.c": `READ ${file}\n`, "src/z.c": "int z;\n" });
+  assert.deepEqual(located(refusal), { resourcePath: "src/main.c", line: undefined, file });
+  assert.match(refusal.message, /^src\/main\.c reads .*secret #1\.h, which is outside the game/);
+  assert.equal(compiledAndLinked(await game.calls()).compiled.includes("src/z.c"), false, "no compile after it");
+});
+
+test("a C source that read a file outside the game is refused even when its compile failed", async (t) => {
+  const file = await outsideFile(t);
+  const { refusal } = await refused(t, { "src/main.c": `READ ${file}\nFAIL broken\n` });
+  assert.deepEqual(located(refusal), { resourcePath: "src/main.c", line: undefined, file });
+});
+
+test("an .incbin outside the game in the assembly a C source generates is refused, naming the C source", async (t) => {
+  const file = await outsideFile(t, "tiles.bin");
+  const { refusal } = await refused(t, { "src/main.c": `ASM \t.INCBIN "${file}"\n` });
+  assert.deepEqual(located(refusal), { resourcePath: "src/main.c", line: undefined, file });
+});
+
+for (const [name, text, line, named] of [
+  ["an absolute .incbin", (file) => `\t.module a\n\t.incbin "${file}"\n`, 2, (file) => file],
+  ["an absolute .include", (file) => `_a:: .Include "${file}"\n`, 1, (file) => file],
+  ["a relative .incbin that climbs out of its folder", (file) => `\t.incbin "${climb(file)}"\n`, 1, climb],
+]) {
+  test(`${name} in an assembly source is refused with its line`, async (t) => {
+    const file = await outsideFile(t);
+    const { refusal } = await refused(t, { "src/a.s": text(file) });
+    assert.deepEqual(located(refusal), { resourcePath: "src/a.s", line, file: named(file) });
+  });
+}
+
+for (const [name, outside] of [
+  ["a file", "OUTSIDE\n"],
+  ["a folder", undefined],
+]) {
+  test(`a relative operand is refused when ${name} the assembler would open first is outside the copy`, async (t) => {
+    const { refusal } = await refused(t, {
+      "src/audio/song.s": '\t.module song\n\t.include "../common.inc"\n',
+      "src/common.inc": "\n",
+      ...(outside === undefined ? { "build/common.inc/x": "\n" } : { "build/common.inc": outside }),
+    });
+    assert.deepEqual(located(refusal), { resourcePath: "src/audio/song.s", line: 2, file: "../common.inc" });
+  });
+}
+
+test("an .incbin whose operand is not a path in quotes is refused", async (t) => {
+  const { refusal } = await refused(t, { "src/a.s": "\t.incbin /etc/hostname/\n" });
+  assert.deepEqual(located(refusal), { resourcePath: "src/a.s", line: 1, file: "/etc/hostname/" });
+  assert.match(refusal.message, /not a path in quotes/);
+});
+
+test("a file an assembly source includes from the game is checked too, where it names the file", async (t) => {
+  const file = await outsideFile(t);
+  const { refusal } = await refused(t, {
+    "src/a.s": '\t.include "inc/b.inc"\n',
+    "src/inc/b.inc": `\t.db 1\n\t.incbin "${file}"\n`,
+  });
+  assert.deepEqual(located(refusal), { resourcePath: "src/inc/b.inc", line: 2, file });
+});
