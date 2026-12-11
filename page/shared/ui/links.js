@@ -1,4 +1,4 @@
-import { Button, Codicon, CopyButton, jsx, jsxs } from '#sdk'
+import { Button, Codicon, CopyButton, host, jsx, jsxs } from '#sdk'
 import { S } from '#shared/styles/tokens.js'
 
 export const LINKS = {
@@ -24,4 +24,14 @@ export function CommandLine({ command }) {
       jsx(CopyButton, { appearance: 'icon', label: 'Copy command', text: command })
     ]
   })
+}
+
+export async function revealOrCopy(ctx, path, copiedMessage) {
+  const shown = await ctx.os?.revealPath?.(path).catch(() => false)
+
+  if (!shown) {
+    const copied = await ctx.os?.writeClipboard?.(path).catch(() => false)
+
+    host.notify({ kind: 'info', message: copied ? copiedMessage : path })
+  }
 }

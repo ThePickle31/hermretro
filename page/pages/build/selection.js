@@ -1,4 +1,5 @@
 import { useEffect, useState } from '#sdk'
+import { remember, stored } from '#shared/storage.js'
 
 /** The shell owns the active selection across remounts. Storage remembers it for the next visit. */
 export function useBuildSelection(ctx, selection, select) {
@@ -6,11 +7,7 @@ export function useBuildSelection(ctx, selection, select) {
     if (selection !== null) {
       return selection
     }
-    try {
-      return ctx.storage.get('buildSelected', 'new') || 'new'
-    } catch {
-      return 'new'
-    }
+    return stored(ctx, 'buildSelected', 'new') || 'new'
   })
   const selected = selection ?? remembered
 
@@ -19,11 +16,7 @@ export function useBuildSelection(ctx, selection, select) {
       select(selected)
       return
     }
-    try {
-      ctx.storage.set('buildSelected', selection)
-    } catch {
-      // This visit only.
-    }
+    remember(ctx, 'buildSelected', selection)
   }, [ctx, select, selected, selection])
 
   return selected
