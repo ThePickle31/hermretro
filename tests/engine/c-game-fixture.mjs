@@ -124,6 +124,33 @@ export async function engineServer(t, projectPath, toolchainRoot) {
   return (name, input = {}) => client.callTool({ name, arguments: input });
 }
 
+/** A new C game made with project_create and selected: its folder, `call` (which fails the test on an error),
+ * `attempt` (which gives the result as it is) and `write` (a file in the game). */
+export async function cStudio(t, name = "Art") {
+  const { server, close } = createGbStudioServer();
+  const [serverSide, clientSide] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverSide);
+  const client = new Client({ name: "hermretro-engine-test", version: "1" });
+  await client.connect(clientSide);
+  t.after(async () => {
+    await client.close();
+    await close();
+  });
+  const attempt = (tool, input = {}) => client.callTool({ name: tool, arguments: input });
+  const call = async (tool, input = {}) => {
+    const result = await attempt(tool, input);
+    assert.notEqual(result.isError, true, `${tool}: ${result.content[0]?.text}`);
+    return result.structuredContent;
+  };
+  const root = path.join(await temporaryFolder(t, "hermretro-real-c-"), name);
+  await call("project_create", { name, template: "c", destinationPath: root, select: true });
+  const write = async (file, content) => {
+    await mkdir(path.dirname(path.join(root, file)), { recursive: true });
+    await writeFile(path.join(root, file), content);
+  };
+  return { root, call, attempt, write };
+}
+
 /** A PNG `width` by `height` whose pixel at (x, y) is `color(x, y)`, an [r, g, b, a]. */
 export function pngOf(width, height, color) {
   const png = new PNG({ width, height });
