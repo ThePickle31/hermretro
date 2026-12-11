@@ -13,12 +13,14 @@ from ...system import paths
 from .. import game_card, layout, release, shelf
 from . import install_build, install_check, install_git, install_stage
 from ..games import Registry
-from ..project import GAME_FILES
 from .install_locks import SwapError, changes_open
 from .install_source import Source, SourceError, resolve, within
 
 CHOICES = ("keep_mine", "take_theirs", "keep_both")
 MODES = release.INSTALL_MODES
+# The published files ``layout.ensure`` rewrites when installing: the card's managed fields, the ignore list's
+# ``/scratch/``. It only adds a missing changelog or licence and leaves the rest as published.
+REWRITTEN = (game_card.CARD_FILE, ".gitignore")
 
 
 class InstallError(Exception):
@@ -169,14 +171,14 @@ def copy(source: Path, target: Path) -> None:
 
 
 class Taken:
-    """``take_payload``'s move for an update: it copies the card files ``finish`` may rewrite and moves the rest with
-    ``move``; ``back`` moves those back, so the fetched folder is whole again for a question to keep."""
+    """``take_payload``'s move for an update: it copies the files ``finish`` may rewrite (``REWRITTEN``) and moves the
+    rest with ``move``; ``back`` moves those back, so the fetched folder is whole again for a question to keep."""
 
     def __init__(self, move):
         self.move, self.moved = move, []
 
     def __call__(self, source: Path, target: Path) -> None:
-        if source.name in GAME_FILES:
+        if source.name in REWRITTEN:
             copy(source, target)
             return
         self.move(source, target)

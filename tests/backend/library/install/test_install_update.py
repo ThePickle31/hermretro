@@ -1,6 +1,8 @@
+import fcntl
 import json
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from backend.library.install import (
@@ -16,7 +18,7 @@ from backend.library.install import (
 from backend.library import layout, release, shelf
 from backend.system import paths
 from tests.backend.library.install.test_installs import Base
-from tests.support import git, make_game_repo
+from tests.support import commit_all, git, make_game_repo
 
 
 class Choosing(Base):
@@ -74,19 +76,24 @@ class Choosing(Base):
         holder = threading.Thread(target=inspection)
         holder.start()
         held.wait(10)
-        real_restore = install_stage.restore
+        contended = []
 
-        def restore(*args, **kwargs):
-            threading.Timer(0.3, release_cache.set).start()
-            return real_restore(*args, **kwargs)
+        def flock(fd, operation):
+            try:
+                fcntl.flock(fd, operation)
+            except BlockingIOError:
+                contended.append(fd)
+                release_cache.set()
+                raise
 
+        cache_locks = SimpleNamespace(flock=flock, LOCK_EX=fcntl.LOCK_EX, LOCK_NB=fcntl.LOCK_NB)
         with (
-            mock.patch.object(install_stage, "restore", side_effect=restore),
+            mock.patch.object(install_stage, "fcntl", cache_locks),
             mock.patch.object(install_git, "fetch", wraps=install_git.fetch) as clone,
         ):
             done = self.update(root, choice="take_theirs", expect=asked["expect"])
         holder.join()
-        self.assertEqual((clone.call_count, done["commit"]), (0, tip))
+        self.assertEqual((len(contended), clone.call_count, done["commit"]), (1, 0, tip))
 
     def test_a_choice_without_an_exact_commit_is_refused(self):
         repo, _, root = self.edited()
@@ -164,12 +171,14 @@ class Racing(Base):
 
     def test_an_untouched_games_update_moves_its_payload_without_a_second_copy(self):
         repo, link = make_game_repo(self.repos, source=True)
+        (repo / "README.md").write_text("# Space Game\n")
+        commit_all(repo, "A README")
         root = Path(self.install(link)["root"])
         self.new_version(repo)
         real_replace, staged = install_swap.replace, []
 
         def replace(root, game, *args, **kwargs):
-            payload = ("game.gbc", "scene.gbsres")
+            payload = ("game.gbc", "scene.gbsres", "README.md")
             staged.extend(
                 sorted(path.relative_to(game.parent) for path in game.parent.rglob("*") if path.name in payload)
             )
@@ -177,7 +186,9 @@ class Racing(Base):
 
         with mock.patch.object(install_swap, "replace", side_effect=replace):
             self.update(root)
-        self.assertEqual(staged, [Path("game/build/game.gbc"), Path("game/project/scene.gbsres")])
+        self.assertEqual(
+            staged, [Path("game/README.md"), Path("game/build/game.gbc"), Path("game/project/scene.gbsres")]
+        )
 
 
 class HoldingOffReset(Base):
