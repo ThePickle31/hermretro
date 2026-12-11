@@ -218,7 +218,11 @@ function nextStep(id, roots, platform = process.platform) {
 }
 
 function quote(value, platform) {
-  return "'" + (platform === "win32" ? value.replaceAll("'", "''") : value.replaceAll("'", "'\\''")) + "'";
+  return (
+    "'" +
+    (platform === "win32" ? value.replace(/['\u2018\u2019\u201a\u201b]/g, "$&$&") : value.replaceAll("'", "'\\''")) +
+    "'"
+  );
 }
 
 function component(id, roots, provenance, platform) {
@@ -488,7 +492,7 @@ async function detectCli(result, context) {
           packaged
             ? nextStep("cli", context.roots, context.platform)
             : context.platform === "win32"
-              ? `Run $env:GB_STUDIO_TOOLCHAIN_ROOT = ${quote(context.roots.toolchainRoot, "win32")}; & ${quote(process.execPath, "win32")} ${quote(path.join(context.roots.packageRoot, "scripts", "setup-compiler.mjs"), "win32")}, without --use-existing: it compiles the CLI in ${cliRoot} again.`
+              ? `Compile the CLI in ${cliRoot} again, without --use-existing, from PowerShell: Set-Location -LiteralPath ${quote(context.roots.packageRoot, "win32")}; $env:GB_STUDIO_TOOLCHAIN_ROOT = ${quote(context.roots.toolchainRoot, "win32")}; & ${quote(process.execPath, "win32")} ${quote(path.join(context.roots.packageRoot, "scripts", "setup-compiler.mjs"), "win32")}`
               : `${nextStep("cli", context.roots, context.platform)} The engine keeps the CLI in ${cliRoot} until GB_STUDIO_TOOLCHAIN_ROOT names the toolchain folder that setup prepared.`,
         ];
       }

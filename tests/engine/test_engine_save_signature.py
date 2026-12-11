@@ -128,7 +128,7 @@ class CompiledCli(NodeScripts):
     """A CLI setup compiled must carry the patch; one compiled before it is compiled again, never reused."""
 
     def make_cli(self, worker: str, *, packaged: bool, platform: str = "", arch: str = "") -> tuple[Path, Path, Path]:
-        toolchain = self.tmp / "toolchain"
+        toolchain = self.tmp / "Jo’s toolchain"
         cli = toolchain / ".local" / "vendor" / "gb-studio"
         platform = platform or {"darwin": "darwin", "linux": "linux"}[os.uname().sysname.lower()]
         arch = (
@@ -175,13 +175,17 @@ class CompiledCli(NodeScripts):
             "until GB_STUDIO_TOOLCHAIN_ROOT names the toolchain folder that setup prepared.", cli["nextSteps"][0]
         )
 
-    def test_a_standalone_windows_cli_built_without_it_names_the_compiler_setup_its_toolchain_and_node(self):
+    def test_a_standalone_windows_cli_built_without_it_ends_with_the_compiler_command(self):
         cli = self.doctor("// old worker\n", packaged=False, platform="win32", arch="x64")
         self.assertEqual(cli["status"], "incompatible", cli)
-        compiler = ROOT / "engine" / "scripts" / "setup-compiler.mjs"
-        self.assertIn(
-            f"Run $env:GB_STUDIO_TOOLCHAIN_ROOT = '{self.tmp / 'toolchain'}'; "
-            f"& '{os.path.realpath(self.node)}' '{compiler}', without --use-existing:",
+        engine = ROOT / "engine"
+        toolchain = str(self.tmp / "Jo’s toolchain").replace("’", "’’")
+        self.assertTrue(
+            cli["nextSteps"][0].endswith(
+                f"without --use-existing, from PowerShell: Set-Location -LiteralPath '{engine}'; "
+                f"$env:GB_STUDIO_TOOLCHAIN_ROOT = '{toolchain}'; "
+                f"& '{os.path.realpath(self.node)}' '{engine / 'scripts' / 'setup-compiler.mjs'}'"
+            ),
             cli["nextSteps"][0],
         )
 
