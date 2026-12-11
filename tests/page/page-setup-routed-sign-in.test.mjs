@@ -30,6 +30,7 @@ await runScenario(async ({ act, answered, check, click, complete, doctor, dom, m
   statusReply = rediscovery.promise
   await click('Check studio connection')
   await settle()
+  check('while the studio connection is checked again the sign-in button is off', () => { assert.equal(button()?.disabled, true) })
   button()?.click()
   await settle()
   check('while the studio connection is checked again a sign-in goes nowhere', () => { assert.deepEqual(signIns, []) })

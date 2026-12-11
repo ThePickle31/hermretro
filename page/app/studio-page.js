@@ -244,7 +244,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const [optionsOpen, setOptionsOpen] = useState(false)
   const optionsFor = String(useValue(activeVisit).id)
   const reset = useReset(ctx)
-  const claudeSignIn = useClaudeSignIn({ canUseBackend, onSignedIn: refresh })
+  const claudeSignIn = useClaudeSignIn({ canUseBackend, ready: actionsReady, scope: metadataScope, onSignedIn: refresh })
   const deviceSoftware = useSendPrompt(ctx, DEVICE_CLI_PROMPT, studioChat(status.data?.doctorTarget?.route ?? null, canOpenPlayer))
   const [emu, setEmu] = useState(() => ({ id: pickedGame(ctx), reload: 0 }))
   const [emuOpened, setEmuOpened] = useState(false)

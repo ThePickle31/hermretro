@@ -1,4 +1,4 @@
-import { Button, Codicon, host, jsx, jsxs, useState } from '#sdk'
+import { Button, Codicon, host, jsx, jsxs, useLayoutEffect, useRef, useState } from '#sdk'
 import { callStudio, studioError } from '#app/backend.js'
 import { AGENT_SETTINGS_HREF } from '#app/ids.js'
 import { RPC_STUDIO_CLAUDE_SIGN_IN } from '#app/rpc.js'
@@ -18,12 +18,16 @@ function signInError(data) {
     : 'Claude is still not signed in.'
 }
 
-export function useClaudeSignIn({ canUseBackend, onSignedIn }) {
-  const [working, setWorking] = useState(false)
+export function useClaudeSignIn({ canUseBackend, ready, scope, onSignedIn }) {
+  const [pending, setPending] = useState([])
+  const shown = useRef(scope)
+  useLayoutEffect(() => { shown.current = scope }, [scope])
+  const working = pending.includes(scope)
 
   const signIn = async () => {
     if (!canUseBackend()) return
-    setWorking(true)
+    const studio = scope
+    setPending(current => [...current, studio])
 
     try {
       const data = await callStudio(RPC_STUDIO_CLAUDE_SIGN_IN, {}, SIGN_IN_TIMEOUT_MS)
@@ -32,16 +36,17 @@ export function useClaudeSignIn({ canUseBackend, onSignedIn }) {
         throw new Error(signInError(data))
       }
 
+      if (shown.current !== studio) return
       host.notify({ kind: 'success', message: 'Signed in to Claude' })
       await onSignedIn()
     } catch (error) {
-      host.notify({ kind: 'error', message: studioError(error, 'sign in to Claude') })
+      if (shown.current === studio) host.notify({ kind: 'error', message: studioError(error, 'sign in to Claude') })
     } finally {
-      setWorking(false)
+      setPending(current => current.filter(key => key !== studio))
     }
   }
 
-  return { working, signIn }
+  return { working, disabled: working || !ready, signIn }
 }
 
 function bannerParts(step, claude, signIn) {
@@ -54,7 +59,7 @@ function bannerParts(step, claude, signIn) {
 
   return {
     text: signIn.working ? 'Waiting for the Claude sign-in…' : `${STEP_SHORT[step.id]} needs attention: Claude is not signed in.`,
-    button: { disabled: signIn.working, onClick: () => void signIn.signIn(), children: 'Sign in to Claude' }
+    button: { disabled: signIn.disabled, onClick: () => void signIn.signIn(), children: 'Sign in to Claude' }
   }
 }
 
