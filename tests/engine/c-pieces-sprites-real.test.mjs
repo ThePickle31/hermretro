@@ -97,33 +97,54 @@ test("sprites: two sheets at their own tiles, palettes and slots, a smaller fram
   assert.equal(await studio.value("drawn"), 40);
 });
 
-/** Two 8 × 8 tiles in two palettes, one frame. */
-const PAIR = pngOf(16, 8, (x, y) => (x < 8 ? HERO_COLOURS[(x + y) % 3] : MOTH_COLOURS[(x * 2 + y) % 3]));
+const PAIR_COLOURS = [
+  [248, 120, 0, 255],
+  [0, 96, 248, 255],
+  [248, 248, 248, 255],
+];
+/** Two 8 × 8 tiles in two palettes, one frame, neither the moth's. */
+const PAIR = pngOf(16, 8, (x, y) => (x < 8 ? HERO_COLOURS[(x + y) % 3] : PAIR_COLOURS[(x * 2 + y) % 3]));
+/** One 8 × 8 tile. */
+const DOT = pngOf(8, 8, () => HERO_COLOURS[1]);
 
-test("sprites: load_<name> loads a sheet that ends at the last tile and palette, and one that would pass either loads nothing", { skip: MISSING }, async (t) => {
+test("sprites: load_<name> loads a sheet that ends at the last tile and palette, and one that would pass either, or start at a computed tile 256, loads nothing", { skip: MISSING }, async (t) => {
   const studio = await cStudio(t);
   await studio.write("assets/hero.png", HERO);
+  await studio.write("assets/moth.png", MOTH);
   await studio.write("assets/pair.png", PAIR);
-  const hero = await studio.call("graphics_to_c", { sourcePath: "assets/hero.png", outputPath: "src/hero.c", kind: "sprite", frameWidth: 16, frameHeight: 16 });
-  const pair = await studio.call("graphics_to_c", { sourcePath: "assets/pair.png", outputPath: "src/pair.c", kind: "sprite", frameWidth: 16, frameHeight: 8 });
-  assert.deepEqual([pair.tiles, pair.palettes, pair.objects], [2, 2, 2]);
+  await studio.write("assets/dot.png", DOT);
+  const convert = (name, frameWidth, frameHeight) =>
+    studio.call("graphics_to_c", { sourcePath: `assets/${name}.png`, outputPath: `src/${name}.c`, kind: "sprite", frameWidth, frameHeight });
+  const hero = await convert("hero", 16, 16);
+  const moth = await convert("moth", 16, 16);
+  const pair = await convert("pair", 16, 8);
+  const dot = await convert("dot", 8, 8);
+  assert.deepEqual([hero.palettes, pair.tiles, pair.palettes, pair.objects, dot.tiles], [1, 2, 2, 2, 1]);
+  const REJECTED = [
+    ["a", "load_pair(255, 1);", "past the last tile"],
+    ["select", `load_pair(${hero.tiles}, 7);`, "past the last palette"],
+    ["start", "load_pair(last_start + last_tiles, 1);", "at a computed tile 256"],
+    ["right", "load_dot(last_start + last_tiles, 1);", "of one tile at a computed tile 256"],
+  ];
   await studio.writeAll({
     ...(await pieces("input")),
     "src/main.c": harness({
-      includes: ["input.h", "hero.h", "pair.h"],
+      includes: ["input.h", "hero.h", "moth.h", "pair.h", "dot.h"],
       top: [
         hero.use,
+        moth.use,
         pair.use,
+        dot.use,
         "static const palette_color_t backdrop[4] = {RGB(8, 8, 8), RGB(8, 8, 8), RGB(8, 8, 8), RGB(8, 8, 8)};",
-        "uint8_t pair_shown;",
+        `uint8_t pair_shown, last_start = ${256 - pair.tiles}, last_tiles = ${pair.tiles};`,
       ].join("\n"),
-      setup: "set_bkg_palette(0, 1, backdrop); load_hero(0, 0);",
+      setup: `set_bkg_palette(0, 1, backdrop); load_hero(0, 0); load_moth(${hero.tiles}, ${hero.palettes});`,
       loop: [
         "input_update();",
-        "if (input_pressed & J_A) load_pair(255, 1);",
-        `if (input_pressed & J_SELECT) load_pair(${hero.tiles}, 7);`,
+        ...REJECTED.map(([button, call]) => `if (input_pressed & J_${button.toUpperCase()}) ${call}`),
         `if (input_pressed & J_B) { load_pair(${256 - pair.tiles}, ${8 - pair.palettes}); pair_shown = 1; }`,
         "show_hero(0, 0, 40 + 8, 60 + 16);",
+        "show_moth(0, 8, 40 + 8, 100 + 16);",
         "if (pair_shown) show_pair(0, 4, 100 + 8, 60 + 16);",
       ].join("\n"),
     }),
@@ -143,21 +164,26 @@ test("sprites: load_<name> loads a sheet that ends at the last tile and palette,
     const at = [...now].findIndex((digit, index) => digit !== tiles[index]);
     return at < 0 ? "none" : `0x${(0x8000 + (at >> 1)).toString(16)}`;
   };
-  assert.deepEqual(colours(await studio.screen(), 32, 52, 16, 16), fiveBit(HERO_COLOURS));
-  for (const [button, past] of [["a", "the last tile"], ["select", "the last palette"]]) {
+  const sheetsIntact = async (what) => {
+    const screen = await studio.screen();
+    assert.deepEqual(colours(screen, 32, 52, 16, 16), fiveBit(HERO_COLOURS), `${what}: the hero in palette 0`);
+    assert.deepEqual(colours(screen, 32, 92, 16, 16), new Set([...fiveBit(MOTH_COLOURS), BACKDROP]), `${what}: the moth in palette 1`);
+  };
+  await sheetsIntact("loaded");
+  for (const [button, , past] of REJECTED) {
     await studio.step([button], 1);
     await studio.step([], 2);
-    assert.equal(await firstChanged(), "none", `the first tile byte a sheet loaded past ${past} changes`);
-    assert.deepEqual(colours(await studio.screen(), 32, 52, 16, 16), fiveBit(HERO_COLOURS), `a sheet loaded past ${past} changes no palette`);
+    assert.equal(await firstChanged(), "none", `the first tile byte a sheet loaded ${past} changes`);
+    await sheetsIntact(`a sheet loaded ${past}`);
   }
   await studio.step(["b"], 1);
   await studio.step([], 2);
-  const shown = (await studio.objects()).filter((object) => object.index >= 4);
+  const shown = (await studio.objects()).filter((object) => object.index >= 4 && object.index < 8);
   assert.deepEqual(shown.map((object) => object.tile), [254, 255]);
   assert.deepEqual(shown.map((object) => object.attributes & 7).sort(), [6, 7]);
   const screen = await studio.screen();
-  assert.deepEqual(colours(screen, 92, 56, 16, 8), new Set([...fiveBit(HERO_COLOURS), ...fiveBit(MOTH_COLOURS)]));
-  assert.deepEqual(colours(screen, 32, 52, 16, 16), fiveBit(HERO_COLOURS));
+  assert.deepEqual(colours(screen, 92, 56, 16, 8), new Set([...fiveBit(HERO_COLOURS), ...fiveBit(PAIR_COLOURS)]));
+  await sheetsIntact("the pair loaded at the last tile and palette");
 });
 
 /** A banked file in a bank of its own (it holds 16,300 bytes), whose function draws the moth twice through

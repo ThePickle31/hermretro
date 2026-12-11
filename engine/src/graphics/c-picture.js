@@ -165,10 +165,9 @@ function useOf(name, input, calls) {
   return input.banked ? functionOf(name, input, `show_${name}(void)`, calls) : calls;
 }
 
-/** The test that a sheet's tiles and palettes fit from the first tile and palette given; a single tile always does. */
+/** The test that a sheet's tiles and palettes fit from the first tile and palette given. */
 function loadFits({ tiles, palettes }) {
-  const tileFits = tiles > 1 ? [`first_tile <= ${C_TILE_LIMIT - tiles}`] : [];
-  return [...tileFits, `first_palette <= ${MAX_PALETTES - palettes}`].join(" && ");
+  return `first_tile <= ${C_TILE_LIMIT - tiles} && first_palette <= ${MAX_PALETTES - palettes}`;
 }
 
 /** A sheet's load function, which puts its tiles and palettes at the first tile and palette the caller chooses and
@@ -182,7 +181,7 @@ function spriteUse(name, input, spriteMode, numbers) {
     functionOf(
       name,
       input,
-      `load_${name}(uint8_t first_tile, uint8_t first_palette)`,
+      `load_${name}(uint16_t first_tile, uint16_t first_palette)`,
       `if (${loadFits(numbers)}) { ${tile} = first_tile; ${palette} = first_palette; set_sprite_palette(first_palette, ${name}_PALETTE_COUNT, ${name}_palettes); set_sprite_data(first_tile, ${name}_TILE_COUNT, ${name}_tiles); SPRITES_${spriteMode}; }`,
     ),
     functionOf(

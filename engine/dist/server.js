@@ -63438,8 +63438,7 @@ function useOf(name3, input2, calls) {
   return input2.banked ? functionOf(name3, input2, `show_${name3}(void)`, calls) : calls;
 }
 function loadFits({ tiles, palettes }) {
-  const tileFits = tiles > 1 ? [`first_tile <= ${C_TILE_LIMIT - tiles}`] : [];
-  return [...tileFits, `first_palette <= ${MAX_PALETTES - palettes}`].join(" && ");
+  return `first_tile <= ${C_TILE_LIMIT - tiles} && first_palette <= ${MAX_PALETTES - palettes}`;
 }
 function spriteUse(name3, input2, spriteMode, numbers) {
   const [tile2, palette] = [`${name3}_first_tile`, `${name3}_first_palette`];
@@ -63449,7 +63448,7 @@ function spriteUse(name3, input2, spriteMode, numbers) {
     functionOf(
       name3,
       input2,
-      `load_${name3}(uint8_t first_tile, uint8_t first_palette)`,
+      `load_${name3}(uint16_t first_tile, uint16_t first_palette)`,
       `if (${loadFits(numbers)}) { ${tile2} = first_tile; ${palette} = first_palette; set_sprite_palette(first_palette, ${name3}_PALETTE_COUNT, ${name3}_palettes); set_sprite_data(first_tile, ${name3}_TILE_COUNT, ${name3}_tiles); SPRITES_${spriteMode}; }`
     ),
     functionOf(

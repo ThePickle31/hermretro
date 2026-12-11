@@ -29,18 +29,41 @@ function expected(frame, x, y) {
   return shown;
 }
 
-/** The C that moves the pivot: right a pixel a press, then start puts it above the screen and down moves it down. */
-const MOVES = [
-  "input_update();",
-  "if (input_pressed & J_RIGHT) x++;",
-  `if (input_pressed & J_START) { x = 80; y = -${FAR}; }`,
-  "if (input_pressed & J_DOWN) y++;",
-];
+/** The lines the pivot is swept along: a row at its `y` from FAR before the left edge to FAR past the right, a column
+ * at its `x` from FAR above the top to FAR below the bottom. */
+const ROW_AND_COLUMN = [{ y: 72 }, { x: 80 }];
+const along = (line) => ("y" in line ? ["right", (place) => [place, line.y]] : ["down", (place) => [line.x, place]]);
 
-/** Moves the pivot a pixel at a time from FAR before the left edge to FAR past the right at y 72, then from FAR above
- * the top to FAR below the bottom at x 80, checking the objects shown against `shownAt(x, y)` at each place. */
-async function sweep(studio, shownAt) {
-  const along = async (button, at) => {
+/** The C that moves the pivot: right or down a pixel a press, and start to the next line's start. */
+function pivot(lines) {
+  const starts = lines.map((line) => along(line)[1](-FAR));
+  return {
+    top: [
+      `static const int16_t xs[${starts.length}] = {${starts.map(([x]) => x).join(", ")}};`,
+      `static const int16_t ys[${starts.length}] = {${starts.map(([, y]) => y).join(", ")}};`,
+      `uint8_t line;`,
+      `int16_t x = ${starts[0][0]}, y = ${starts[0][1]};`,
+    ].join("\n"),
+    loop: [
+      "input_update();",
+      "if (input_pressed & J_START) { line++; x = xs[line]; y = ys[line]; }",
+      "if (input_pressed & J_RIGHT) x++;",
+      "if (input_pressed & J_DOWN) y++;",
+    ],
+  };
+}
+
+const MOVES = pivot(ROW_AND_COLUMN);
+
+/** Moves the pivot a pixel at a time along each line, checking the objects shown against `shownAt(x, y)` at each
+ * place. */
+async function sweep(studio, shownAt, lines = ROW_AND_COLUMN) {
+  for (const [index, line] of lines.entries()) {
+    if (index > 0) {
+      await studio.step(["start"], 1);
+      await studio.step([], 2);
+    }
+    const [button, at] = along(line);
     for (let place = -FAR; place <= FAR; place += 1) {
       const [x, y] = at(place);
       const objects = (await studio.objects()).map((object) => [object.index, object.x, object.y]);
@@ -48,11 +71,7 @@ async function sweep(studio, shownAt) {
       await studio.step([button], 1);
       await studio.step([], 2);
     }
-  };
-  await along("right", (place) => [place, 72]);
-  await studio.step(["start"], 1);
-  await studio.step([], 2);
-  await along("down", (place) => [80, place]);
+  }
 }
 
 for (const frame of FRAMES) {
@@ -64,9 +83,9 @@ for (const frame of FRAMES) {
       ...(await pieces("input", "sprites")),
       "src/main.c": harness({
         includes: ["input.h", "sprites.h", "actor.h"],
-        top: [actor.use, `int16_t x = -${FAR}, y = 72;`].join("\n"),
+        top: [actor.use, MOVES.top].join("\n"),
         setup: "load_actor(0, 0);",
-        loop: [...MOVES, `show_actor(0, ${frame.first}, x + 8, y + 16);`, `sprites_clip(${frame.first}, ${actor.objects}, x, y);`].join("\n"),
+        loop: [...MOVES.loop, `show_actor(0, ${frame.first}, x + 8, y + 16);`, `sprites_clip(${frame.first}, ${actor.objects}, x, y);`].join("\n"),
       }),
     });
     await studio.run(await studio.build());
@@ -106,9 +125,9 @@ test(`sprites: a banked sheet's show_<name> and sprites_clip, called from code i
     "src/caller.c": ACTOR_CALLER(actor.objects),
     "src/main.c": harness({
       includes: ["input.h", "actor.h"],
-      top: [actor.use, "void draw_actor(int16_t x, int16_t y) BANKED;", "uint8_t actor_bank;", `int16_t x = -${FAR}, y = 72;`].join("\n"),
+      top: [actor.use, "void draw_actor(int16_t x, int16_t y) BANKED;", "uint8_t actor_bank;", MOVES.top].join("\n"),
       setup: "load_actor(0, 0); actor_bank = BANK(actor);",
-      loop: [...MOVES, "draw_actor(x, y);"].join("\n"),
+      loop: [...MOVES.loop, "draw_actor(x, y);"].join("\n"),
     }),
   });
   await studio.run(await studio.build());
@@ -120,14 +139,15 @@ test(`sprites: a banked sheet's show_<name> and sprites_clip, called from code i
 });
 
 /** Three sheets in consecutive slots that fill all 40, each 150 pixels from the one before, right then up, past what a
- * byte reaches: a clip that read the next sheet's slots would misplace and hide them while they show. */
+ * byte reaches: a clip that read the next sheet's slots would misplace and hide them while they show. The pivot is
+ * swept along each sheet's own row and column, so every sheet crosses the screen both ways. */
 const SHEETS = [
   { name: "tall", width: 32, height: 40, first: 0, dx: 0, dy: 0, colour: [200, 24, 160, 255] },
   { name: "small", width: 16, height: 16, first: 20, dx: 150, dy: 0, colour: [24, 200, 160, 255] },
   { name: "wide", width: 128, height: 8, first: 24, dx: 150, dy: -150, colour: [160, 200, 24, 255] },
 ];
 
-test(`sprites: three sheets in consecutive slots that fill the 40, each shown at its own place and then each clipped, show each object where it truly is and each clip touches only its own sheet's slots, from ${FAR} pixels before each edge to ${FAR} past it`, { skip: MISSING }, async (t) => {
+test(`sprites: three sheets in consecutive slots that fill the 40, each shown at its own place and then each clipped, show each object where it truly is and each clip touches only its own sheet's slots, each sheet from ${FAR} pixels before each edge to ${FAR} past it`, { skip: MISSING }, async (t) => {
   const studio = await cStudio(t);
   const draws = [];
   for (const sheet of SHEETS) {
@@ -137,14 +157,19 @@ test(`sprites: three sheets in consecutive slots that fill the 40, each shown at
     draws.push({ ...sheet, use: converted.use, objects: converted.objects });
   }
   assert.equal(draws.at(-1).first + draws.at(-1).objects, 40);
+  const lines = [
+    ...[...new Set(SHEETS.map(({ dy }) => 72 - dy))].map((y) => ({ y })),
+    ...[...new Set(SHEETS.map(({ dx }) => 80 - dx))].map((x) => ({ x })),
+  ];
+  const moves = pivot(lines);
   await studio.writeAll({
     ...(await pieces("input", "sprites")),
     "src/main.c": harness({
       includes: ["input.h", "sprites.h", ...SHEETS.map((sheet) => `${sheet.name}.h`)],
-      top: [...draws.map((draw) => draw.use), `int16_t x = -${FAR}, y = 72;`].join("\n"),
+      top: [...draws.map((draw) => draw.use), moves.top].join("\n"),
       setup: draws.map((draw, index) => `load_${draw.name}(${index}, ${index});`).join(" "),
       loop: [
-        ...MOVES,
+        ...moves.loop,
         ...draws.map(({ name, first, dx, dy }) => `show_${name}(0, ${first}, x + ${dx + 8}, y + ${dy + 16});`),
         ...draws.map(({ first, objects, dx, dy }) => `sprites_clip(${first}, ${objects}, x + ${dx}, y + ${dy});`),
       ].join("\n"),
@@ -152,7 +177,7 @@ test(`sprites: three sheets in consecutive slots that fill the 40, each shown at
   });
   await studio.run(await studio.build());
   await studio.step([], 3);
-  await sweep(studio, (x, y) => draws.flatMap((draw) => expected({ ...draw, spriteMode: "8x8" }, x + draw.dx, y + draw.dy)));
+  await sweep(studio, (x, y) => draws.flatMap((draw) => expected({ ...draw, spriteMode: "8x8" }, x + draw.dx, y + draw.dy)), lines);
 });
 
 test("sprites: past the 40th slot, where show_<name> draws nothing, sprites_clip changes no byte of shadow_OAM or the RAM after it", { skip: MISSING }, async (t) => {

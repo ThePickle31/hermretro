@@ -72,7 +72,7 @@ every sheet on screen with the same `spriteMode`.
   default one frame of the whole sheet, `8x8` sprites). `banked: true` puts the data in a switchable bank for a game
   with many pictures; its `show_<name>` (and a sheet's `load_<name>`) sits in the fixed bank (`NONBANKED`), switches
   to the picture's bank and back to the caller's, so banked code can call it through a declaration (`void show_<name>(void);`, a sheet's
-  `void load_<name>(uint8_t first_tile, uint8_t first_palette);` and
+  `void load_<name>(uint16_t first_tile, uint16_t first_palette);` and
   `void show_<name>(uint16_t frame, uint8_t first, uint8_t x, uint8_t y);`). Define it in a file
   without `#pragma bank`: in a banked file GBDK may move that file's `const` data into the fixed bank. A background wider or taller than the hardware's 32 by 32 map
   (`mapWidth`, `mapHeight`) has its first 32 by 32 drawn; draw the rest in strips with `set_bkg_submap` as the camera
