@@ -1,10 +1,18 @@
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { PNG } from "pngjs";
 import { analyzeGraphicsImage, loadPng } from "./graphics.js";
-import { C_ANALYSIS, C_TILE_LIMIT, converterChannel } from "./c-limits.js";
-import { CHROMA_BLUE, CHROMA_GREEN, CHROMA_RED } from "./sprites.js";
-import { markOutput, outputFiles, posix, publishPair, refuseSharedName, replaceable } from "./c-picture-output.js";
+import { MAX_PALETTES } from "./graphics-palette-packing.js";
+import { C_ANALYSIS, C_TILE_LIMIT } from "./c-limits.js";
+import { indexedForConverter } from "./c-picture-indexed.js";
+import {
+  EARLIER_KEPT,
+  markOutput,
+  outputFiles,
+  posix,
+  publishPair,
+  refuseSharedName,
+  replaceable,
+} from "./c-picture-output.js";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { resolveProjectPath } from "../project/project-files.js";
 import { runtimeExecutablePaths } from "../platform.js";
@@ -15,6 +23,8 @@ import { readCommandFailure } from "../build/build-diagnostics.js";
 import { compilerEnvironment } from "../build/c-commands.js";
 
 const TIMEOUT_MS = 60_000;
+const MAP_SIDE = 32;
+const SUBMAP_SIDE = 255;
 const ADVICE = {
   BACKGROUND_TILE_COLOR_LIMIT:
     "Redraw those tiles in at most four colours, or for a painting or photo make the picture with graphics_reduce and convert its output.",
@@ -48,6 +58,12 @@ function shapeArguments(input, image) {
     if (input.frameWidth !== undefined || input.frameHeight !== undefined || input.spriteMode !== undefined) {
       throw pictureError("INVALID_INPUT", "frameWidth, frameHeight and spriteMode are for a sprite sheet.");
     }
+    if (image.width > SUBMAP_SIDE * 8 || image.height > SUBMAP_SIDE * 8) {
+      throw pictureError(
+        "PICTURE_DOES_NOT_FIT",
+        `A background is at most ${SUBMAP_SIDE} tiles (${SUBMAP_SIDE * 8} pixels) wide and tall, as far as set_bkg_submap reaches into a map; this one is ${image.width} × ${image.height} pixels. Split it into pictures of at most ${SUBMAP_SIDE * 8} pixels a side.`,
+      );
+    }
     return ["-map", "-use_map_attributes"];
   }
   const spriteMode = input.spriteMode ?? "8x8";
@@ -71,7 +87,14 @@ function shapeArguments(input, image) {
 
 /** png2asset's arguments: the engine's alone, from the tool's validated input. */
 export function converterArguments(name, input, image) {
-  return [`${name}.png`, ...shapeArguments(input, image), ...(input.banked ? ["-b", "255"] : []), "-o", `${name}.c`];
+  return [
+    `${name}.png`,
+    ...shapeArguments(input, image),
+    "-keep_palette_order",
+    ...(input.banked ? ["-b", "255"] : []),
+    "-o",
+    `${name}.c`,
+  ];
 }
 
 function doesNotFit(sourcePath, analysis) {
@@ -106,18 +129,19 @@ function converterStopped(sourcePath, error) {
   );
 }
 
-function headerNumbers(text, name) {
-  const define = (key) => Number(new RegExp(`^#define ${name}_${key} (\\d+)$`, "m").exec(text)?.[1]);
+/** The numbers png2asset's header gives, and from its source the most objects a frame takes. */
+function convertedNumbers(header, source, name) {
+  const define = (key) => Number(new RegExp(`^#define ${name}_${key} (\\d+)$`, "m").exec(header)?.[1]);
+  const frames = source.matchAll(new RegExp(`${name}_metasprite\\d+\\[\\] = \\{([^}]*)\\}`, "g"));
   return {
     tiles: define("TILE_COUNT"),
     palettes: define("PALETTE_COUNT"),
     width: define("WIDTH"),
     height: define("HEIGHT"),
-    frames: Number(new RegExp(`${name}_metasprites\\[(\\d+)\\]`).exec(text)?.[1]),
+    frames: Number(new RegExp(`${name}_metasprites\\[(\\d+)\\]`).exec(header)?.[1]),
+    objects: Math.max(0, ...[...frames].map(([, items]) => items.split("METASPR_ITEM").length - 1)),
   };
 }
-
-const MAP_SIDE = 32;
 
 /** The calls that draw a background's map: all of it, or as much as the hardware's 32 by 32 map holds. */
 function mapCalls(name, width, height) {
@@ -161,12 +185,13 @@ function described(name, input, numbers) {
     frameWidth: numbers.width,
     frameHeight: numbers.height,
     spriteMode,
+    objects: numbers.objects,
     symbols: { tiles: `${name}_tiles`, metasprites: `${name}_metasprites`, palettes: `${name}_palettes` },
     use: useOf(
       name,
       input,
-      "uint8_t frame, uint8_t x, uint8_t y",
-      `set_sprite_palette(0, ${name}_PALETTE_COUNT, ${name}_palettes); set_sprite_data(0, ${name}_TILE_COUNT, ${name}_tiles); SPRITES_${spriteMode}; move_metasprite_ex(${name}_metasprites[frame], 0, 0, 0, x, y);`,
+      "uint16_t frame, uint8_t first, uint8_t x, uint8_t y",
+      `set_sprite_palette(0, ${name}_PALETTE_COUNT, ${name}_palettes); set_sprite_data(0, ${name}_TILE_COUNT, ${name}_tiles); SPRITES_${spriteMode}; hide_sprites_range(first + move_metasprite_ex(${name}_metasprites[frame], 0, 0, first, x, y), first + ${numbers.objects});`,
     ),
   };
 }
@@ -178,21 +203,9 @@ async function stagingFolder(root) {
   return mkdtemp(path.join(build, ".c-art-"));
 }
 
-/** The picture as png2asset is to count its colours: each channel at the level the hardware keeps, and a sprite's
- * transparent green, which png2asset would count as a colour, fully transparent. */
-function atConverterLevels(image, kind) {
-  const png = new PNG({ width: image.width, height: image.height });
-  for (let offset = 0; offset < image.data.length; offset += 4) {
-    const [red, green, blue, alpha] = image.data.subarray(offset, offset + 4);
-    const clear = kind === "sprite" && red === CHROMA_RED && green === CHROMA_GREEN && blue === CHROMA_BLUE;
-    png.data.set([converterChannel(red), converterChannel(green), converterChannel(blue), clear ? 0 : alpha], offset);
-  }
-  return png;
-}
-
-/** Runs png2asset on a copy of the picture in the staging folder: the numbers its header gives. */
-async function convert(converter, staging, { name, image, kind, sourcePath, args, signal }) {
-  await writeFile(path.join(staging, `${name}.png`), PNG.sync.write(atConverterLevels(image, kind)));
+/** Runs png2asset on the picture in the palettes the analysis packed, in the staging folder: the numbers it gives. */
+async function convert(converter, staging, { name, image, kind, layout, sourcePath, args, signal }) {
+  await writeFile(path.join(staging, `${name}.png`), indexedForConverter(image, kind, layout));
   try {
     await runBuildCommand(converter, args, {
       cwd: staging,
@@ -205,11 +218,13 @@ async function convert(converter, staging, { name, image, kind, sourcePath, args
       ? converterStopped(sourcePath, error)
       : converterFailed(sourcePath, error);
   }
-  const header = await readFile(path.join(staging, `${name}.h`), "utf8").catch(() => undefined);
-  if (header === undefined || !(await exists(path.join(staging, `${name}.c`)))) {
+  const [header, source] = await Promise.all(
+    [".h", ".c"].map((extension) => readFile(path.join(staging, `${name}${extension}`), "utf8").catch(() => undefined)),
+  );
+  if (header === undefined || source === undefined) {
     throw converterFailed(sourcePath, new Error("it wrote no .c and .h."));
   }
-  return headerNumbers(header, name);
+  return convertedNumbers(header, source, name);
 }
 
 /** A PNG in a game written in C made into C source under its src/ with GBDK's png2asset. */
@@ -222,16 +237,33 @@ export async function pictureToC(projectRoot, input, { toolchainRoot, signal } =
     ...C_ANALYSIS,
     kind: input.kind,
     spriteMode: input.spriteMode ?? "8x8",
+    paletteLayout: true,
   });
   if (!analysis.valid) throw doesNotFit(sourcePath, analysis);
+  const layout = analysis.paletteLayout;
+  if (layout.families.length > MAX_PALETTES) {
+    throw pictureError(
+      "PICTURE_DOES_NOT_FIT",
+      `${sourcePath}'s tiles could not be fitted into ${MAX_PALETTES} palettes of four in the time the search has. ${ADVICE.PALETTE_FAMILY_LIMIT}`,
+      sourcePath,
+    );
+  }
   const replaced = [];
   for (const file of files) if (await replaceable(root, file, name)) replaced.push(posix(root, file));
   const converter = await findConverter(root, toolchainRoot);
   const staging = await stagingFolder(root);
   let numbers;
+  let keep = false;
   try {
     await refuseSharedName(root, files[0], name);
-    numbers = await convert(converter, staging, { name, image, kind: input.kind, sourcePath, args, signal });
+    numbers = await convert(converter, staging, { name, image, kind: input.kind, layout, sourcePath, args, signal });
+    if (numbers.tiles === 0) {
+      throw pictureError(
+        "PICTURE_EMPTY",
+        `${sourcePath} has nothing drawn: every pixel is transparent, so png2asset made no tiles. Draw the sheet, then convert it.`,
+        sourcePath,
+      );
+    }
     if (numbers.tiles > C_TILE_LIMIT) {
       throw pictureError(
         "PICTURE_DOES_NOT_FIT",
@@ -243,9 +275,12 @@ export async function pictureToC(projectRoot, input, { toolchainRoot, signal } =
     await mkdir(path.dirname(files[0]), { recursive: true });
     await resolveProjectPath(root, files[0], { allowRoot: false });
     if (signal?.aborted) throw converterStopped(sourcePath, { buildCancelled: true });
-    await publishPair(staging, files);
+    await publishPair(root, staging, files);
+  } catch (error) {
+    keep = error.code === EARLIER_KEPT;
+    throw error;
   } finally {
-    await rm(staging, { recursive: true, force: true }).catch(() => {});
+    if (!keep) await rm(staging, { recursive: true, force: true }).catch(() => {});
   }
   return {
     sourcePath,

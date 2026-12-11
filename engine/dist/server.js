@@ -7722,19 +7722,19 @@ var require_crc = __commonJS({
         crcTable[i] = currentCrc;
       }
     })();
-    var CrcCalculator = module.exports = function() {
+    var CrcCalculator2 = module.exports = function() {
       this._crc = -1;
     };
-    CrcCalculator.prototype.write = function(data) {
+    CrcCalculator2.prototype.write = function(data) {
       for (let i = 0; i < data.length; i++) {
         this._crc = crcTable[(this._crc ^ data[i]) & 255] ^ this._crc >>> 8;
       }
       return true;
     };
-    CrcCalculator.prototype.crc32 = function() {
+    CrcCalculator2.prototype.crc32 = function() {
       return this._crc ^ -1;
     };
-    CrcCalculator.crc32 = function(buf) {
+    CrcCalculator2.crc32 = function(buf) {
       let crc = -1;
       for (let i = 0; i < buf.length; i++) {
         crc = crcTable[(crc ^ buf[i]) & 255] ^ crc >>> 8;
@@ -7749,7 +7749,7 @@ var require_parser = __commonJS({
   "node_modules/pngjs/lib/parser.js"(exports, module) {
     "use strict";
     var constants29 = require_constants();
-    var CrcCalculator = require_crc();
+    var CrcCalculator2 = require_crc();
     var Parser = module.exports = function(options, dependencies) {
       this._options = options;
       options.checkCRC = options.checkCRC !== false;
@@ -7803,7 +7803,7 @@ var require_parser = __commonJS({
         this.error(new Error("Expected IHDR on beggining"));
         return;
       }
-      this._crc = new CrcCalculator();
+      this._crc = new CrcCalculator2();
       this._crc.write(Buffer.from(name3));
       if (this._chunks[type]) {
         return this._chunks[type](length);
@@ -8360,15 +8360,15 @@ var require_parser_async = __commonJS({
           });
           this._filter.on("complete", this._complete.bind(this));
           let filterWrite = this._filter.write.bind(this._filter);
-          this._inflate.on("data", function(chunk) {
+          this._inflate.on("data", function(chunk2) {
             if (!leftToInflate) {
               return;
             }
-            if (chunk.length > leftToInflate) {
-              chunk = chunk.slice(0, leftToInflate);
+            if (chunk2.length > leftToInflate) {
+              chunk2 = chunk2.slice(0, leftToInflate);
             }
-            leftToInflate -= chunk.length;
-            filterWrite(chunk);
+            leftToInflate -= chunk2.length;
+            filterWrite(chunk2);
           });
           this._inflate.on("end", this._filter.end.bind(this._filter));
         }
@@ -8893,12 +8893,12 @@ var require_sync_inflate = __commonJS({
       engine._handle.close();
       engine._handle = null;
     }
-    Inflate.prototype._processChunk = function(chunk, flushFlag, asyncCb) {
+    Inflate.prototype._processChunk = function(chunk2, flushFlag, asyncCb) {
       if (typeof asyncCb === "function") {
-        return zlib.Inflate._processChunk.call(this, chunk, flushFlag, asyncCb);
+        return zlib.Inflate._processChunk.call(this, chunk2, flushFlag, asyncCb);
       }
       let self = this;
-      let availInBefore = chunk && chunk.length;
+      let availInBefore = chunk2 && chunk2.length;
       let availOutBefore = this._chunkSize - this._offset;
       let leftToInflate = this._maxLength;
       let inOff = 0;
@@ -8944,7 +8944,7 @@ var require_sync_inflate = __commonJS({
       do {
         res = this._handle.writeSync(
           flushFlag,
-          chunk,
+          chunk2,
           // in
           inOff,
           // in_off
@@ -9221,7 +9221,7 @@ var require_png = __commonJS({
     var Parser = require_parser_async();
     var Packer = require_packer_async();
     var PNGSync = require_png_sync();
-    var PNG15 = exports.PNG = function(options) {
+    var PNG14 = exports.PNG = function(options) {
       Stream.call(this);
       options = options || {};
       this.width = options.width | 0;
@@ -9250,9 +9250,9 @@ var require_png = __commonJS({
       this._parser.on("close", this._handleClose.bind(this));
       this._packer.on("error", this.emit.bind(this, "error"));
     };
-    util2.inherits(PNG15, Stream);
-    PNG15.sync = PNGSync;
-    PNG15.prototype.pack = function() {
+    util2.inherits(PNG14, Stream);
+    PNG14.sync = PNGSync;
+    PNG14.prototype.pack = function() {
       if (!this.data || !this.data.length) {
         this.emit("error", "No data provided");
         return this;
@@ -9264,7 +9264,7 @@ var require_png = __commonJS({
       );
       return this;
     };
-    PNG15.prototype.parse = function(data, callback) {
+    PNG14.prototype.parse = function(data, callback) {
       if (callback) {
         let onParsed, onError;
         onParsed = function(parsedData) {
@@ -9282,27 +9282,27 @@ var require_png = __commonJS({
       this.end(data);
       return this;
     };
-    PNG15.prototype.write = function(data) {
+    PNG14.prototype.write = function(data) {
       this._parser.write(data);
       return true;
     };
-    PNG15.prototype.end = function(data) {
+    PNG14.prototype.end = function(data) {
       this._parser.end(data);
     };
-    PNG15.prototype._metadata = function(metadata2) {
+    PNG14.prototype._metadata = function(metadata2) {
       this.width = metadata2.width;
       this.height = metadata2.height;
       this.emit("metadata", metadata2);
     };
-    PNG15.prototype._gamma = function(gamma) {
+    PNG14.prototype._gamma = function(gamma) {
       this.gamma = gamma;
     };
-    PNG15.prototype._handleClose = function() {
+    PNG14.prototype._handleClose = function() {
       if (!this._parser.writable && !this._packer.readable) {
         this.emit("close");
       }
     };
-    PNG15.bitblt = function(src, dst, srcX, srcY, width, height, deltaX, deltaY) {
+    PNG14.bitblt = function(src, dst, srcX, srcY, width, height, deltaX, deltaY) {
       srcX |= 0;
       srcY |= 0;
       width |= 0;
@@ -9324,11 +9324,11 @@ var require_png = __commonJS({
         );
       }
     };
-    PNG15.prototype.bitblt = function(dst, srcX, srcY, width, height, deltaX, deltaY) {
-      PNG15.bitblt(this, dst, srcX, srcY, width, height, deltaX, deltaY);
+    PNG14.prototype.bitblt = function(dst, srcX, srcY, width, height, deltaX, deltaY) {
+      PNG14.bitblt(this, dst, srcX, srcY, width, height, deltaX, deltaY);
       return this;
     };
-    PNG15.adjustGamma = function(src) {
+    PNG14.adjustGamma = function(src) {
       if (src.gamma) {
         for (let y = 0; y < src.height; y++) {
           for (let x = 0; x < src.width; x++) {
@@ -9343,8 +9343,8 @@ var require_png = __commonJS({
         src.gamma = 0;
       }
     };
-    PNG15.prototype.adjustGamma = function() {
-      PNG15.adjustGamma(this);
+    PNG14.prototype.adjustGamma = function() {
+      PNG14.adjustGamma(this);
     };
   }
 });
@@ -38654,13 +38654,13 @@ var ReadBuffer = class {
   constructor(options) {
     this._maxBufferSize = options?.maxBufferSize ?? STDIO_DEFAULT_MAX_BUFFER_SIZE;
   }
-  append(chunk) {
-    const newSize = (this._buffer?.length ?? 0) + chunk.length;
+  append(chunk2) {
+    const newSize = (this._buffer?.length ?? 0) + chunk2.length;
     if (newSize > this._maxBufferSize) {
       this.clear();
       throw new Error(`ReadBuffer exceeded maximum size of ${this._maxBufferSize} bytes`);
     }
-    this._buffer = this._buffer ? Buffer.concat([this._buffer, chunk]) : chunk;
+    this._buffer = this._buffer ? Buffer.concat([this._buffer, chunk2]) : chunk2;
   }
   readMessage() {
     if (!this._buffer) {
@@ -38691,9 +38691,9 @@ var StdioServerTransport = class {
     this._stdin = _stdin;
     this._stdout = _stdout;
     this._started = false;
-    this._ondata = (chunk) => {
+    this._ondata = (chunk2) => {
       try {
-        this._readBuffer.append(chunk);
+        this._readBuffer.append(chunk2);
         this.processReadBuffer();
       } catch (error62) {
         this.onerror?.(error62);
@@ -53112,8 +53112,10 @@ function analyzeGraphicsImage(image, assetPath, options = {}) {
   );
   const paletteFamilies = packing.count ?? packing.upperBound;
   const familyIndices = packing.families.map((family) => familyShadeIndices(family, kind === "sprite"));
+  const tileFamilies = [];
   for (const tile2 of encodableTiles) {
     const familyIndex = packing.families.findIndex((family) => includesPalette(family, tile2.colors));
+    tileFamilies[tile2.tileY * tileWidth + tile2.tileX] = familyIndex;
     const indices = familyIndices[familyIndex] ?? /* @__PURE__ */ new Map();
     const pattern2 = encodedPattern(tile2.pixels, indices);
     const orientations = [
@@ -53216,7 +53218,8 @@ function analyzeGraphicsImage(image, assetPath, options = {}) {
       }
     },
     validationStatus: hasError ? "invalid" : packing.status === "indeterminate" ? "indeterminate" : "valid",
-    valid: !hasError
+    valid: !hasError,
+    ...options.paletteLayout ? { paletteLayout: { families: familyIndices, tiles: tileFamilies } } : {}
   };
 }
 
@@ -56960,9 +56963,9 @@ async function hashRegularFile(filename2, observation, signal) {
       throw new Error("Project source changed while its build identity was being collected; retry the build.");
     }
     const digest3 = createHash21("sha256");
-    for await (const chunk of descriptor.createReadStream({ autoClose: false })) {
+    for await (const chunk2 of descriptor.createReadStream({ autoClose: false })) {
       signal?.throwIfAborted();
-      digest3.update(chunk);
+      digest3.update(chunk2);
     }
     const after = await descriptor.stat({ bigint: true });
     if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size || before.mtimeNs !== after.mtimeNs || before.ctimeNs !== after.ctimeNs) {
@@ -62279,9 +62282,54 @@ var C_ANALYSIS = {
 };
 
 // src/graphics/c-picture.js
-var import_pngjs9 = __toESM(require_png(), 1);
 import { mkdir as mkdir17, mkdtemp as mkdtemp2, readFile as readFile17, realpath as realpath26, rm as rm9, writeFile as writeFile5 } from "node:fs/promises";
 import path68 from "node:path";
+
+// src/graphics/c-picture-indexed.js
+var import_crc = __toESM(require_crc(), 1);
+import { deflateSync } from "node:zlib";
+var ENTRIES = 4;
+var rgbOf = (hex5) => [1, 3, 5].map((start) => Number.parseInt(hex5.slice(start, start + 2), 16));
+function chunk(type, data) {
+  const typed = Buffer.concat([Buffer.from(type, "ascii"), data]);
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  const crc = Buffer.alloc(4);
+  crc.writeInt32BE(import_crc.default.crc32(typed));
+  return Buffer.concat([length, typed, crc]);
+}
+function paletteEntries(families, sprite) {
+  return (families.length > 0 ? families : [/* @__PURE__ */ new Map()]).flatMap((family) => {
+    const entries2 = Array.from({ length: ENTRIES }, (_, index) => [0, 0, 0, sprite && index === 0 ? 0 : 255]);
+    for (const [color, index] of family) entries2[index] = [...rgbOf(color), 255];
+    return entries2;
+  });
+}
+function indexedForConverter(image, kind, layout) {
+  const sprite = kind === "sprite";
+  const entries2 = paletteEntries(layout.families, sprite);
+  const rows = Buffer.alloc((image.width + 1) * image.height);
+  for (let y = 0; y < image.height; y += 1) {
+    for (let x = 0; x < image.width; x += 1) {
+      const family = Math.max(layout.tiles[(y >> 3) * (image.width >> 3) + (x >> 3)], 0);
+      const pixel2 = readPixel(image, x, y, sprite, converterChannel);
+      const index = pixel2.transparent ? 0 : layout.families[family].get(pixel2.quantized);
+      rows[y * (image.width + 1) + 1 + x] = family * ENTRIES + index;
+    }
+  }
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(image.width, 0);
+  header.writeUInt32BE(image.height, 4);
+  header.set([8, 3], 8);
+  return Buffer.concat([
+    PNG_SIGNATURE,
+    chunk("IHDR", header),
+    chunk("PLTE", Buffer.from(entries2.flatMap(([red, green, blue]) => [red, green, blue]))),
+    chunk("tRNS", Buffer.from(entries2.map((entry) => entry[3]))),
+    chunk("IDAT", deflateSync(rows)),
+    chunk("IEND", Buffer.alloc(0))
+  ]);
+}
 
 // src/graphics/c-picture-output.js
 import { lstat as lstat22, open as open21, readFile as readFile15, rename as rename5, rm as rm7, writeFile as writeFile3 } from "node:fs/promises";
@@ -62373,6 +62421,7 @@ function sourcesDigest(files) {
 var MARK = "// Made by hermretro's graphics_to_c as ";
 var BANNER = "//AUTOGENERATED FILE FROM png2asset\n";
 var IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+var EARLIER_KEPT = "EARLIER_SOURCE_KEPT";
 function outputError(code, message2, resourcePath) {
   return new GameStudioProjectError(code, message2, resourcePath);
 }
@@ -62438,9 +62487,9 @@ async function refuseSharedName(root, source, name3) {
   const own2 = await identity3(source);
   for (const { relative: relative6, name: found } of await cSourcePaths(root, ["src"])) {
     const file3 = path63.join(root, relative6);
-    if (path63.basename(file3) !== `${name3}.c` || own2 !== void 0 && await identity3(file3) === own2) continue;
-    const start = await opening(file3, Math.max(MARK.length, BANNER.length));
-    if (start.startsWith(MARK) || start.startsWith(BANNER)) {
+    if (path63.extname(file3) !== ".c" || own2 !== void 0 && await identity3(file3) === own2) continue;
+    const start = await opening(file3, Math.max(markOf(name3).length, BANNER.length));
+    if (start.startsWith(markOf(name3)) || path63.basename(file3) === `${name3}.c` && start.startsWith(BANNER)) {
       throw outputError(
         "OUTPUT_NAME_TAKEN",
         `${found} is already a picture made C named ${name3}, and both would define ${name3}_tiles and the rest: give this one another file name.`,
@@ -62455,7 +62504,7 @@ async function markOutput(staging, name3) {
     await writeFile3(staged, markOf(name3) + await readFile15(staged, "utf8"));
   }
 }
-async function publishPair(staging, files) {
+async function publishPair(root, staging, files) {
   const [source] = files;
   const earlier = path63.join(staging, ".earlier.c");
   const hadSource = await rename5(source, earlier).then(
@@ -62468,7 +62517,17 @@ async function publishPair(staging, files) {
   try {
     for (const file3 of files) await rename5(path63.join(staging, path63.basename(file3)), file3);
   } catch (error62) {
-    await (hadSource ? rename5(earlier, source) : rm7(source, { force: true }));
+    if (!hadSource) {
+      await rm7(source, { force: true });
+      throw error62;
+    }
+    await rename5(earlier, source).catch((restoring) => {
+      throw outputError(
+        EARLIER_KEPT,
+        `${posix(root, source)} could not be replaced (${error62.message}), nor the earlier one put back (${restoring.message}): the earlier one is kept at ${posix(root, earlier)}. Move it back to ${posix(root, source)}.`,
+        source
+      );
+    });
     throw error62;
   }
 }
@@ -62653,16 +62712,16 @@ async function runBuildCommand(command, args, options) {
       return warning;
     })();
   };
-  const collect = (stream, chunk) => {
+  const collect = (stream, chunk2) => {
     if (executionSettled) return;
     const used = stream === "stdout" ? stdoutBytes : stderrBytes;
     const remaining = Math.max(0, Math.min(maximum - used, options.outputBudget?.bytes ?? maximum));
-    const kept = Math.min(chunk.length, remaining);
-    if (kept > 0) (stream === "stdout" ? stdout : stderr).push(chunk.subarray(0, kept));
+    const kept = Math.min(chunk2.length, remaining);
+    if (kept > 0) (stream === "stdout" ? stdout : stderr).push(chunk2.subarray(0, kept));
     if (stream === "stdout") stdoutBytes += kept;
     else stderrBytes += kept;
     if (options.outputBudget) options.outputBudget.bytes -= kept;
-    if (chunk.length > remaining && !outputLimitReached) {
+    if (chunk2.length > remaining && !outputLimitReached) {
       outputLimitReached = true;
       processError ??= Object.assign(new Error(`Compiler ${stream} exceeded its bounded output limit.`), {
         code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER"
@@ -62670,8 +62729,8 @@ async function runBuildCommand(command, args, options) {
       stop("output-limit");
     }
   };
-  const onStdout = (chunk) => collect("stdout", chunk);
-  const onStderr = (chunk) => collect("stderr", chunk);
+  const onStdout = (chunk2) => collect("stdout", chunk2);
+  const onStderr = (chunk2) => collect("stderr", chunk2);
   const onError = (error62) => {
     processError ??= error62;
     if (evidence)
@@ -63263,6 +63322,8 @@ function combined(outcomes) {
 
 // src/graphics/c-picture.js
 var TIMEOUT_MS = 6e4;
+var MAP_SIDE = 32;
+var SUBMAP_SIDE = 255;
 var ADVICE = {
   BACKGROUND_TILE_COLOR_LIMIT: "Redraw those tiles in at most four colours, or for a painting or photo make the picture with graphics_reduce and convert its output.",
   SPRITE_TILE_COLOR_LIMIT: "Redraw those tiles in at most three colours and transparency.",
@@ -63291,6 +63352,12 @@ function shapeArguments(input2, image) {
     if (input2.frameWidth !== void 0 || input2.frameHeight !== void 0 || input2.spriteMode !== void 0) {
       throw pictureError("INVALID_INPUT", "frameWidth, frameHeight and spriteMode are for a sprite sheet.");
     }
+    if (image.width > SUBMAP_SIDE * 8 || image.height > SUBMAP_SIDE * 8) {
+      throw pictureError(
+        "PICTURE_DOES_NOT_FIT",
+        `A background is at most ${SUBMAP_SIDE} tiles (${SUBMAP_SIDE * 8} pixels) wide and tall, as far as set_bkg_submap reaches into a map; this one is ${image.width} \xD7 ${image.height} pixels. Split it into pictures of at most ${SUBMAP_SIDE * 8} pixels a side.`
+      );
+    }
     return ["-map", "-use_map_attributes"];
   }
   const spriteMode = input2.spriteMode ?? "8x8";
@@ -63312,7 +63379,14 @@ function shapeArguments(input2, image) {
   return [`-spr${spriteMode}`, "-sw", String(frameWidth), "-sh", String(frameHeight)];
 }
 function converterArguments(name3, input2, image) {
-  return [`${name3}.png`, ...shapeArguments(input2, image), ...input2.banked ? ["-b", "255"] : [], "-o", `${name3}.c`];
+  return [
+    `${name3}.png`,
+    ...shapeArguments(input2, image),
+    "-keep_palette_order",
+    ...input2.banked ? ["-b", "255"] : [],
+    "-o",
+    `${name3}.c`
+  ];
 }
 function doesNotFit(sourcePath, analysis) {
   const errors = analysis.violations.filter((violation) => violation.severity === "error");
@@ -63341,17 +63415,18 @@ function converterStopped(sourcePath, error62) {
     sourcePath
   );
 }
-function headerNumbers(text, name3) {
-  const define = (key) => Number(new RegExp(`^#define ${name3}_${key} (\\d+)$`, "m").exec(text)?.[1]);
+function convertedNumbers(header, source, name3) {
+  const define = (key) => Number(new RegExp(`^#define ${name3}_${key} (\\d+)$`, "m").exec(header)?.[1]);
+  const frames = source.matchAll(new RegExp(`${name3}_metasprite\\d+\\[\\] = \\{([^}]*)\\}`, "g"));
   return {
     tiles: define("TILE_COUNT"),
     palettes: define("PALETTE_COUNT"),
     width: define("WIDTH"),
     height: define("HEIGHT"),
-    frames: Number(new RegExp(`${name3}_metasprites\\[(\\d+)\\]`).exec(text)?.[1])
+    frames: Number(new RegExp(`${name3}_metasprites\\[(\\d+)\\]`).exec(header)?.[1]),
+    objects: Math.max(0, ...[...frames].map(([, items]) => items.split("METASPR_ITEM").length - 1))
   };
 }
-var MAP_SIDE = 32;
 function mapCalls(name3, width, height) {
   if (width <= MAP_SIDE && height <= MAP_SIDE) {
     return `set_bkg_attributes(0, 0, ${width}, ${height}, ${name3}_map_attributes); set_bkg_tiles(0, 0, ${width}, ${height}, ${name3}_map);`;
@@ -63389,12 +63464,13 @@ function described(name3, input2, numbers) {
     frameWidth: numbers.width,
     frameHeight: numbers.height,
     spriteMode,
+    objects: numbers.objects,
     symbols: { tiles: `${name3}_tiles`, metasprites: `${name3}_metasprites`, palettes: `${name3}_palettes` },
     use: useOf(
       name3,
       input2,
-      "uint8_t frame, uint8_t x, uint8_t y",
-      `set_sprite_palette(0, ${name3}_PALETTE_COUNT, ${name3}_palettes); set_sprite_data(0, ${name3}_TILE_COUNT, ${name3}_tiles); SPRITES_${spriteMode}; move_metasprite_ex(${name3}_metasprites[frame], 0, 0, 0, x, y);`
+      "uint16_t frame, uint8_t first, uint8_t x, uint8_t y",
+      `set_sprite_palette(0, ${name3}_PALETTE_COUNT, ${name3}_palettes); set_sprite_data(0, ${name3}_TILE_COUNT, ${name3}_tiles); SPRITES_${spriteMode}; hide_sprites_range(first + move_metasprite_ex(${name3}_metasprites[frame], 0, 0, first, x, y), first + ${numbers.objects});`
     )
   };
 }
@@ -63404,17 +63480,8 @@ async function stagingFolder(root) {
   await resolveOutputWithinRoot(root, build2);
   return mkdtemp2(path68.join(build2, ".c-art-"));
 }
-function atConverterLevels(image, kind) {
-  const png = new import_pngjs9.PNG({ width: image.width, height: image.height });
-  for (let offset = 0; offset < image.data.length; offset += 4) {
-    const [red, green, blue, alpha] = image.data.subarray(offset, offset + 4);
-    const clear = kind === "sprite" && red === CHROMA_RED && green === CHROMA_GREEN && blue === CHROMA_BLUE;
-    png.data.set([converterChannel(red), converterChannel(green), converterChannel(blue), clear ? 0 : alpha], offset);
-  }
-  return png;
-}
-async function convert(converter, staging, { name: name3, image, kind, sourcePath, args, signal }) {
-  await writeFile5(path68.join(staging, `${name3}.png`), import_pngjs9.PNG.sync.write(atConverterLevels(image, kind)));
+async function convert(converter, staging, { name: name3, image, kind, layout, sourcePath, args, signal }) {
+  await writeFile5(path68.join(staging, `${name3}.png`), indexedForConverter(image, kind, layout));
   try {
     await runBuildCommand(converter, args, {
       cwd: staging,
@@ -63425,11 +63492,13 @@ async function convert(converter, staging, { name: name3, image, kind, sourcePat
   } catch (error62) {
     throw error62.buildCancelled || error62.buildTimedOut ? converterStopped(sourcePath, error62) : converterFailed(sourcePath, error62);
   }
-  const header = await readFile17(path68.join(staging, `${name3}.h`), "utf8").catch(() => void 0);
-  if (header === void 0 || !await exists2(path68.join(staging, `${name3}.c`))) {
+  const [header, source] = await Promise.all(
+    [".h", ".c"].map((extension) => readFile17(path68.join(staging, `${name3}${extension}`), "utf8").catch(() => void 0))
+  );
+  if (header === void 0 || source === void 0) {
     throw converterFailed(sourcePath, new Error("it wrote no .c and .h."));
   }
-  return headerNumbers(header, name3);
+  return convertedNumbers(header, source, name3);
 }
 async function pictureToC(projectRoot, input2, { toolchainRoot, signal } = {}) {
   const root = await realpath26(projectRoot);
@@ -63439,17 +63508,34 @@ async function pictureToC(projectRoot, input2, { toolchainRoot, signal } = {}) {
   const analysis = analyzeGraphicsImage(image, sourcePath, {
     ...C_ANALYSIS,
     kind: input2.kind,
-    spriteMode: input2.spriteMode ?? "8x8"
+    spriteMode: input2.spriteMode ?? "8x8",
+    paletteLayout: true
   });
   if (!analysis.valid) throw doesNotFit(sourcePath, analysis);
+  const layout = analysis.paletteLayout;
+  if (layout.families.length > MAX_PALETTES) {
+    throw pictureError(
+      "PICTURE_DOES_NOT_FIT",
+      `${sourcePath}'s tiles could not be fitted into ${MAX_PALETTES} palettes of four in the time the search has. ${ADVICE.PALETTE_FAMILY_LIMIT}`,
+      sourcePath
+    );
+  }
   const replaced = [];
   for (const file3 of files) if (await replaceable(root, file3, name3)) replaced.push(posix(root, file3));
   const converter = await findConverter(root, toolchainRoot);
   const staging = await stagingFolder(root);
   let numbers;
+  let keep = false;
   try {
     await refuseSharedName(root, files[0], name3);
-    numbers = await convert(converter, staging, { name: name3, image, kind: input2.kind, sourcePath, args, signal });
+    numbers = await convert(converter, staging, { name: name3, image, kind: input2.kind, layout, sourcePath, args, signal });
+    if (numbers.tiles === 0) {
+      throw pictureError(
+        "PICTURE_EMPTY",
+        `${sourcePath} has nothing drawn: every pixel is transparent, so png2asset made no tiles. Draw the sheet, then convert it.`,
+        sourcePath
+      );
+    }
     if (numbers.tiles > C_TILE_LIMIT) {
       throw pictureError(
         "PICTURE_DOES_NOT_FIT",
@@ -63461,9 +63547,12 @@ async function pictureToC(projectRoot, input2, { toolchainRoot, signal } = {}) {
     await mkdir17(path68.dirname(files[0]), { recursive: true });
     await resolveProjectPath(root, files[0], { allowRoot: false });
     if (signal?.aborted) throw converterStopped(sourcePath, { buildCancelled: true });
-    await publishPair(staging, files);
+    await publishPair(root, staging, files);
+  } catch (error62) {
+    keep = error62.code === EARLIER_KEPT;
+    throw error62;
   } finally {
-    await rm9(staging, { recursive: true, force: true }).catch(() => {
+    if (!keep) await rm9(staging, { recursive: true, force: true }).catch(() => {
     });
   }
   return {
@@ -63480,7 +63569,7 @@ async function pictureToC(projectRoot, input2, { toolchainRoot, signal } = {}) {
 }
 
 // src/assets/picture-reduce.js
-var import_pngjs10 = __toESM(require_png(), 1);
+var import_pngjs9 = __toESM(require_png(), 1);
 import { mkdir as mkdir18, realpath as realpath27, rm as rm10 } from "node:fs/promises";
 import path69 from "node:path";
 
@@ -63960,11 +64049,11 @@ async function reduceToFile(projectRoot, input2, target) {
   await mkdir18(path69.dirname(outputPath), { recursive: true });
   const confirmedOutput = await resolveProjectPath(projectRoot, outputPath, { allowRoot: false });
   const keptSource = confirmedOutput.replace(/\.png$/i, ".source.png");
-  const png = new import_pngjs10.PNG({ width, height });
+  const png = new import_pngjs9.PNG({ width, height });
   png.data = reduced.image.data;
   await writeNew([
     ...source.content === void 0 ? [] : [[keptSource, source.content]],
-    [confirmedOutput, import_pngjs10.PNG.sync.write(png)]
+    [confirmedOutput, import_pngjs9.PNG.sync.write(png)]
   ]);
   return {
     outputPath: confirmedOutput,
@@ -64042,7 +64131,7 @@ function registerGraphicsTools(server, context) {
     "graphics_to_c",
     {
       title: "Make a picture into C for a game written in C",
-      description: "Convert a PNG in a game written in C into C source under its src/ with GBDK's png2asset: a background becomes tiles, a tile map, its CGB color attributes and palettes; a sprite sheet becomes tiles, metasprites (one a frame) and palettes. Writes <name>.c and <name>.h, whose symbols are named after the file; it replaces only its own earlier output of that name and refuses any other file. Every tile in at most four colors (a sprite's three and transparency), at most eight palettes and 256 tiles: a picture past them is refused with the tiles that are, and graphics_reduce redraws a painting to fit. A sprite's transparent pixels are fully transparent ones or GB Studio's transparent green, #65ff00. Returns the files, the counts, the map's size in tiles or the frames, the symbols and use, how to load them; a map wider or taller than the hardware's 32 by 32 has its first 32 by 32 drawn by use. Not for a GB Studio project.",
+      description: "Convert a PNG in a game written in C into C source under its src/ with GBDK's png2asset: a background becomes tiles, a tile map, its CGB color attributes and palettes; a sprite sheet becomes tiles, metasprites (one a frame) and palettes. Writes <name>.c and <name>.h, whose symbols are named after the file; it replaces only its own earlier output of that name and refuses any other file. Every tile in at most four colors (a sprite's three and transparency), at most eight palettes and 256 tiles, a background at most 255 tiles a side: a picture past them is refused with the tiles that are, and graphics_reduce redraws a painting to fit; a sheet with nothing drawn is refused. A sprite's transparent pixels are fully transparent ones or GB Studio's transparent green, #65ff00. Returns the files, the counts, the map's size in tiles or the frames and the most objects (OAM slots) a frame takes, the symbols and use, how to load them; a sprite's use draws a frame from a first OAM slot and hides the rest of the sheet's slots; a map wider or taller than the hardware's 32 by 32 has its first 32 by 32 drawn by use. Not for a GB Studio project.",
       inputSchema: graphicsSchemas.graphicsToC,
       annotations: updateExisting
     },
@@ -65110,7 +65199,7 @@ var MANIFEST_FILENAME = ".codex-web-build.json";
 var WASM_MAGIC = Buffer.from([0, 97, 115, 109]);
 async function hashFile(filePath2) {
   const digest3 = createHash32("sha256");
-  for await (const chunk of createReadStream(filePath2)) digest3.update(chunk);
+  for await (const chunk2 of createReadStream(filePath2)) digest3.update(chunk2);
   return digest3.digest("hex");
 }
 async function compilerBoundKey(attestationKey, cliPath) {
@@ -67113,6 +67202,7 @@ var REGIONS = [
   { region: "hram", name: "high RAM", start: 65408, end: 65534 }
 ];
 var SUGGESTIONS = 3;
+var CARTRIDGE_RAM_BANK_KIB = 8;
 function refused(code, message2, resourcePath) {
   return new GameStudioProjectError(code, message2, resourcePath);
 }
@@ -67215,10 +67305,16 @@ function checkCartridgeRam(symbol2, { kib, enabled }) {
       `${symbol2} is in cartridge RAM, and this cartridge has none: give gbdk.json a saveKiB, build, run, then read again.`
     );
   }
+  if (kib > CARTRIDGE_RAM_BANK_KIB) {
+    throw refused(
+      "SYMBOL_NOT_READABLE",
+      `${symbol2} is in cartridge RAM, and this cartridge has ${kib} KiB of it in ${kib / CARTRIDGE_RAM_BANK_KIB} banks: its window at 0xa000 shows whichever bank the game has selected, and the symbol does not say which bank holds ${symbol2}, so it is not read by name. A variable in work RAM is, and so is one in cartridge RAM with saveKiB 8, one bank.`
+    );
+  }
   if (!enabled) {
     throw refused(
       "SYMBOL_NOT_READABLE",
-      `${symbol2} is in cartridge RAM, which the game has disabled on this frame: read it while the game has it enabled (after ENABLE_RAM, before DISABLE_RAM).`
+      `${symbol2} is in cartridge RAM, whose window reads 0xFF in every byte on this frame, as it does while the game has it disabled: the tool cannot tell that it is enabled, so it is not read. It is read on a frame where the game has it enabled (after ENABLE_RAM, before DISABLE_RAM) and any byte of the window is not 0xFF.`
     );
   }
 }
@@ -68019,11 +68115,11 @@ function registerPlaytestTools(server, context) {
 }
 
 // src/tilemaps/tilemaps.js
-var import_pngjs12 = __toESM(require_png(), 1);
+var import_pngjs11 = __toESM(require_png(), 1);
 import path82 from "node:path";
 
 // src/tilemaps/tilemap-compile.js
-var import_pngjs11 = __toESM(require_png(), 1);
+var import_pngjs10 = __toESM(require_png(), 1);
 import { isDeepStrictEqual as isDeepStrictEqual2 } from "node:util";
 function primitiveMeaning(primitive) {
   return Object.fromEntries(Object.entries(primitive).filter(([key]) => key !== "name"));
@@ -68089,7 +68185,7 @@ async function compileRoom(projectPath, input2, operations, access5) {
       const difference = tilemapDiff(bound.room.cells, room2.cells, room2.width, pixels);
       const image = renderTilemap(room2, pixels);
       const analysis = sourceAnalysis(snapshot, bound.scene, room2, image);
-      const png = difference.pixelTiles === 0 ? bound.background.pngBytes : import_pngjs11.PNG.sync.write(image);
+      const png = difference.pixelTiles === 0 ? bound.background.pngBytes : import_pngjs10.PNG.sync.write(image);
       const paletteEdits = room2.cells.flatMap(
         (cell, index) => cell.paletteByte === bound.room.cells[index].paletteByte ? [] : [{ x: index % room2.width, y: Math.floor(index / room2.width), slot: cell.paletteByte }]
       );
@@ -68357,7 +68453,7 @@ async function createTilemapIndexed(projectPath, rawInput, access5) {
       validateRoomCells(room2, pixels);
       const image = renderTilemap(room2, pixels);
       const analysis = sourceAnalysis(snapshot, scene, room2, image);
-      const png = input2.base.type === "existing" ? existing.pngBytes : import_pngjs12.PNG.sync.write(image);
+      const png = input2.base.type === "existing" ? existing.pngBytes : import_pngjs11.PNG.sync.write(image);
       if (input2.base.type === "existing") metadata2.tileColors = existing.metadata.tileColors;
       else {
         const base = input2.base;
@@ -69499,7 +69595,7 @@ import { constants as constants13, openAsBlob } from "node:fs";
 import { link as link5, lstat as lstat36, mkdir as mkdir25, open as open25, realpath as realpath38, unlink as unlink8 } from "node:fs/promises";
 
 // src/preview/web-preview-capture-checks.js
-var import_pngjs13 = __toESM(require_png(), 1);
+var import_pngjs12 = __toESM(require_png(), 1);
 var MAX_PREVIEW_SCREENSHOT_BYTES = 8 * 1024 * 1024;
 var MAX_PREVIEW_VIDEO_BYTES = 128 * 1024 * 1024;
 var MAX_PREVIEW_CAPTURE_METADATA_BYTES = 2 * 1024 * 1024;
@@ -69630,7 +69726,7 @@ function validatePng(bytes2, metadata2) {
   }
   if (!ended) fail3("INVALID_MEDIA", "The PNG screenshot has no complete ending.");
   try {
-    import_pngjs13.PNG.sync.read(bytes2, { checkCRC: true });
+    import_pngjs12.PNG.sync.read(bytes2, { checkCRC: true });
   } catch {
     fail3("INVALID_MEDIA", "The PNG screenshot is incomplete or corrupt.");
   }
@@ -69859,15 +69955,15 @@ var PreviewCaptureStore = class {
       const reader = blob.stream().getReader();
       try {
         while (true) {
-          const { done, value: chunk } = await reader.read();
+          const { done, value: chunk2 } = await reader.read();
           if (done) break;
-          if (!(chunk instanceof Uint8Array) || written + chunk.byteLength > size || written + chunk.byteLength > type.limit)
+          if (!(chunk2 instanceof Uint8Array) || written + chunk2.byteLength > size || written + chunk2.byteLength > type.limit)
             fail3("TOO_LARGE", "Capture bytes exceeded their declared size.");
           if (prefix2.length < MAX_HEADER_BYTES)
-            prefix2 = Buffer.concat([prefix2, chunk.subarray(0, MAX_HEADER_BYTES - prefix2.length)]);
-          digest3.update(chunk);
-          await media.handle.writeFile(chunk);
-          written += chunk.byteLength;
+            prefix2 = Buffer.concat([prefix2, chunk2.subarray(0, MAX_HEADER_BYTES - prefix2.length)]);
+          digest3.update(chunk2);
+          await media.handle.writeFile(chunk2);
+          written += chunk2.byteLength;
         }
       } catch (error62) {
         await reader.cancel().catch(() => {
@@ -70143,11 +70239,11 @@ var PreviewCaptureStore = class {
         const { bytesRead } = await handle.read(buffer, 0, Math.min(buffer.length, named.size + 1 - total), total);
         if (!bytesRead) break;
         if (total + bytesRead > named.size) fail3("CORRUPT_FILE", "The capture changed size while being read.");
-        const chunk = buffer.subarray(0, bytesRead);
-        digest3.update(chunk);
+        const chunk2 = buffer.subarray(0, bytesRead);
+        digest3.update(chunk2);
         if (header.length < MAX_HEADER_BYTES)
-          header = Buffer.concat([header, chunk.subarray(0, MAX_HEADER_BYTES - header.length)]);
-        content?.set(chunk, total);
+          header = Buffer.concat([header, chunk2.subarray(0, MAX_HEADER_BYTES - header.length)]);
+        content?.set(chunk2, total);
         total += bytesRead;
       }
       if (total !== named.size || !sameVersion(before, await handle.stat()) || !sameVersion(before, await this.namedFile(filename2, before)))
@@ -72009,13 +72105,13 @@ async function serveDevice(request, response, active, relative6) {
   }
   const chunks = [];
   let size = 0;
-  for await (const chunk of request) {
-    size += chunk.length;
+  for await (const chunk2 of request) {
+    size += chunk2.length;
     if (size > Number(length) || size > maximum) {
       reject(response, 413, "Device request is too large");
       return;
     }
-    chunks.push(Buffer.from(chunk));
+    chunks.push(Buffer.from(chunk2));
   }
   if (size !== Number(length)) {
     reject(response, 400, "Incomplete device request");
@@ -72084,13 +72180,13 @@ async function servePlayer(request, response, active, relative6) {
   }
   const chunks = [];
   let size = 0;
-  for await (const chunk of request) {
-    size += chunk.length;
+  for await (const chunk2 of request) {
+    size += chunk2.length;
     if (size > Number(length) || size > maximum) {
       reject(response, 413, "Player-control response is too large");
       return;
     }
-    chunks.push(Buffer.from(chunk));
+    chunks.push(Buffer.from(chunk2));
   }
   if (size !== Number(length)) {
     reject(response, 400, "Incomplete player-control response");
@@ -72261,11 +72357,11 @@ async function serveCaptures(request, response, active, relative6) {
       try {
         async function* boundedBody() {
           let received = 0;
-          for await (const chunk of request) {
-            received += chunk.length;
+          for await (const chunk2 of request) {
+            received += chunk2.length;
             if (received > expected || received > MAX_CAPTURE_UPLOAD_BYTES)
               throw new Error("Capture upload exceeded its size limit.");
-            yield chunk;
+            yield chunk2;
           }
           if (received !== expected) throw new Error("The capture upload was incomplete.");
         }
@@ -73359,30 +73455,30 @@ var NativeHelperProcess = class _NativeHelperProcess {
             new NativeHelperError("Native capture output closed before becoming ready.", false, "NATIVE_OUTPUT_ENDED")
           );
       });
-      child.stderr.on("data", (chunk) => {
+      child.stderr.on("data", (chunk2) => {
         if (owner3) {
-          owner3.stderrBytes += chunk.length;
+          owner3.stderrBytes += chunk2.length;
           if (owner3.stderrBytes > MAX_STDERR)
             owner3.fail(
               new NativeHelperError("Native capture helper diagnostics exceeded their bound.", !!owner3.pending)
             );
         } else {
-          startupStderr += chunk.length;
+          startupStderr += chunk2.length;
           if (startupStderr > MAX_STDERR)
             fail6(new NativeHelperError("Native capture helper startup diagnostics exceeded their bound.", false));
         }
       });
-      child.stdout.on("data", (chunk) => {
+      child.stdout.on("data", (chunk2) => {
         if (owner3) {
-          owner3.consume(chunk);
+          owner3.consume(chunk2);
           return;
         }
         if (settled) return;
-        if (startup.length + chunk.length > MAX_LINE) {
+        if (startup.length + chunk2.length > MAX_LINE) {
           fail6(new NativeHelperError("Native capture startup response exceeded its bound.", false));
           return;
         }
-        startup = Buffer.concat([startup, chunk]);
+        startup = Buffer.concat([startup, chunk2]);
         const newline = startup.indexOf(10);
         if (newline < 0) return;
         try {
@@ -73467,13 +73563,13 @@ var NativeHelperProcess = class _NativeHelperProcess {
       );
     }
   }
-  consume(chunk) {
+  consume(chunk2) {
     if (this.terminal) return;
-    if (chunk.length > MAX_LINE || this.buffer.length + chunk.length > MAX_LINE * 2) {
+    if (chunk2.length > MAX_LINE || this.buffer.length + chunk2.length > MAX_LINE * 2) {
       this.fail(new NativeHelperError("Native capture output exceeded its bound.", !!this.pending));
       return;
     }
-    this.buffer = Buffer.concat([this.buffer, chunk]);
+    this.buffer = Buffer.concat([this.buffer, chunk2]);
     let newline;
     while ((newline = this.buffer.indexOf(10)) >= 0) {
       if (newline > MAX_LINE) {
@@ -73920,10 +74016,10 @@ async function readBody(req) {
     throw new HttpError(413, "A bounded Content-Length is required.");
   const chunks = [];
   let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
+  for await (const chunk2 of req) {
+    size += chunk2.length;
     if (size > Number(length)) throw new HttpError(413, "Request exceeds its bound.");
-    chunks.push(chunk);
+    chunks.push(chunk2);
   }
   if (size !== Number(length)) throw new HttpError(400, "Incomplete request.");
   try {
@@ -74700,16 +74796,16 @@ var LinuxFrameStream = class _LinuxFrameStream {
   constructor(receive) {
     this.receive = receive;
   }
-  pushBytes(chunk) {
-    if (this.ended || this.bytes.length + chunk.length > _LinuxFrameStream.maxUnmatchedBytes)
+  pushBytes(chunk2) {
+    if (this.ended || this.bytes.length + chunk2.length > _LinuxFrameStream.maxUnmatchedBytes)
       throw new Error("Linux preview bytes exceeded their unmatched-stream bound.");
-    this.bytes = Buffer.concat([this.bytes, chunk]);
+    this.bytes = Buffer.concat([this.bytes, chunk2]);
     this.drain();
   }
-  pushMetadata(chunk) {
-    if (this.ended || chunk.some((byte2) => byte2 > 127) || this.metadata.length + chunk.length > 64 * 1024)
+  pushMetadata(chunk2) {
+    if (this.ended || chunk2.some((byte2) => byte2 > 127) || this.metadata.length + chunk2.length > 64 * 1024)
       throw new Error("Linux preview frame metadata exceeded its bound or encoding.");
-    this.metadata += chunk.toString("ascii");
+    this.metadata += chunk2.toString("ascii");
     let end;
     while ((end = this.metadata.indexOf("\n")) !== -1) {
       const line = this.metadata.slice(0, end);
@@ -75013,10 +75109,10 @@ var LinuxPacketStats = class {
   firstPTS;
   lastPTS;
   lastDuration = 0;
-  push(chunk) {
-    if (chunk.length > 64 * 1024 || chunk.some((byte2) => byte2 > 127))
+  push(chunk2) {
+    if (chunk2.length > 64 * 1024 || chunk2.some((byte2) => byte2 > 127))
       throw new Error("Linux encoded-packet metadata exceeded its bound.");
-    this.pending += chunk.toString("ascii");
+    this.pending += chunk2.toString("ascii");
     let end;
     while ((end = this.pending.indexOf("\n")) >= 0) {
       const line = this.pending.slice(0, end);
@@ -75498,10 +75594,10 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
           SCREENSHOT_ARGS,
           "screenshot",
           {
-            1: (chunk) => {
-              length += chunk.length;
+            1: (chunk2) => {
+              length += chunk2.length;
               if (length > NATIVE_LIMITS.maxScreenshotBytes) throw new Error("PNG exceeds its byte limit.");
-              chunks.push(chunk);
+              chunks.push(chunk2);
             }
           },
           void 0,
@@ -78193,17 +78289,17 @@ function* journalLines(descriptor) {
   let fragments = [];
   let length = 0;
   for (; ; ) {
-    const chunk = Buffer.allocUnsafe(JOURNAL_CHUNK_BYTES);
-    const count3 = readSync4(descriptor, chunk, 0, chunk.length, null);
+    const chunk2 = Buffer.allocUnsafe(JOURNAL_CHUNK_BYTES);
+    const count3 = readSync4(descriptor, chunk2, 0, chunk2.length, null);
     if (count3 === 0) {
       if (length > 0) yield Buffer.concat(fragments, length);
       return;
     }
     let start = 0;
     while (start < count3) {
-      const newline = chunk.subarray(0, count3).indexOf(10, start);
+      const newline = chunk2.subarray(0, count3).indexOf(10, start);
       const end = newline === -1 ? count3 : newline + 1;
-      const part = chunk.subarray(start, end);
+      const part = chunk2.subarray(start, end);
       length += part.length;
       if (length > MAX_RECORDING_EVENT_BYTES) throw new Error("The recording has an incomplete or oversized event");
       fragments.push(part);
@@ -78218,12 +78314,12 @@ function* journalLines(descriptor) {
 }
 function verifyReadPrefix(descriptor, byteLength, expected) {
   const hash3 = createHash45("sha256");
-  const chunk = Buffer.allocUnsafe(JOURNAL_CHUNK_BYTES);
+  const chunk2 = Buffer.allocUnsafe(JOURNAL_CHUNK_BYTES);
   let position2 = 0;
   while (position2 < byteLength) {
-    const count3 = readSync4(descriptor, chunk, 0, Math.min(chunk.length, byteLength - position2), position2);
+    const count3 = readSync4(descriptor, chunk2, 0, Math.min(chunk2.length, byteLength - position2), position2);
     if (count3 === 0) throw new Error("The recording event source changed while it was being read");
-    hash3.update(chunk.subarray(0, count3));
+    hash3.update(chunk2.subarray(0, count3));
     position2 += count3;
   }
   if (hash3.digest("hex") !== expected) throw new Error("The recording event source changed while it was being read");
@@ -78935,8 +79031,8 @@ var EmulatorWorker = class {
     this.#responses = createInterface({ input: worker.stdout, crlfDelay: Infinity });
     this.#responses.on("line", (line) => this.#answer(line));
     worker.stderr.setEncoding("utf8");
-    worker.stderr.on("data", (chunk) => {
-      this.diagnostics.push(chunk.trim());
+    worker.stderr.on("data", (chunk2) => {
+      this.diagnostics.push(chunk2.trim());
       if (this.diagnostics.length > 8) {
         this.diagnostics.shift();
       }
@@ -79685,7 +79781,7 @@ function assertRuntimeAvailable(workerPath, pythonPath, platform) {
 
 // src/emulator/emulator-answers.js
 import { createHash as createHash48 } from "node:crypto";
-var import_pngjs14 = __toESM(require_png(), 1);
+var import_pngjs13 = __toESM(require_png(), 1);
 import { openSync as openSync6, constants as constants28, fstatSync as fstatSync6, readSync as readSync6, closeSync as closeSync6 } from "node:fs";
 function validateReplay(result) {
   const replay = result?.replay;
@@ -79775,7 +79871,7 @@ function validateObservation(paths, result, step) {
     if (bytes2.toString("base64") !== sample.pngBase64 || bytes2.length < 24 || bytes2.length > MAX_EMULATOR_SAMPLE_BYTES || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash48("sha256").update(bytes2).digest("hex") !== sample.sha256) {
       throw new EmulatorError("The stepped observation failed PNG dimension or SHA-256 verification");
     }
-    const decoded = import_pngjs14.PNG.sync.read(bytes2, { checkCRC: true });
+    const decoded = import_pngjs13.PNG.sync.read(bytes2, { checkCRC: true });
     if (createHash48("sha256").update(decoded.data).digest("hex") !== sample.rgbaSha256) {
       throw new EmulatorError("The stepped observation failed RGBA framebuffer verification");
     }

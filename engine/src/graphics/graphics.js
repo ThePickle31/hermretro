@@ -43,7 +43,7 @@ function checkedDimension(value, name) {
   }
   return value;
 }
-function readPixel(image, x, y, spriteChromaKey = false, channel = quantizeChannel) {
+export function readPixel(image, x, y, spriteChromaKey = false, channel = quantizeChannel) {
   if (x >= image.width || y >= image.height) {
     return {
       original: "#000000",
@@ -371,8 +371,10 @@ export function analyzeGraphicsImage(image, assetPath, options = {}) {
   );
   const paletteFamilies = packing.count ?? packing.upperBound;
   const familyIndices = packing.families.map((family) => familyShadeIndices(family, kind === "sprite"));
+  const tileFamilies = [];
   for (const tile of encodableTiles) {
     const familyIndex = packing.families.findIndex((family) => includesPalette(family, tile.colors));
+    tileFamilies[tile.tileY * tileWidth + tile.tileX] = familyIndex;
     const indices = familyIndices[familyIndex] ?? new Map();
     const pattern = encodedPattern(tile.pixels, indices);
     const orientations = [
@@ -493,5 +495,6 @@ export function analyzeGraphicsImage(image, assetPath, options = {}) {
     },
     validationStatus: hasError ? "invalid" : packing.status === "indeterminate" ? "indeterminate" : "valid",
     valid: !hasError,
+    ...(options.paletteLayout ? { paletteLayout: { families: familyIndices, tiles: tileFamilies } } : {}),
   };
 }

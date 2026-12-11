@@ -2,11 +2,11 @@
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
  "distribution_directory_name": "engine",
- "file_count": 442,
+ "file_count": 443,
  "symlink_count": 0,
- "total_bytes": 33077654,
+ "total_bytes": 33088832,
  "suffix_counts": {
-  ".js": 258,
+  ".js": 259,
   ".md": 60,
   ".gbsres": 42,
   ".json": 22,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "7cda6fb6e3ce9ced345458ac90dfce1ce468c2bf6e29a50db57dd6c13aa40ffc",
+ "aggregate_sha256": "f73695fd350bc637f58e543cc11656537eca336ecdf801f496607562a0ece7ed",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,16 +113,16 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3390911,
+   "size": 3395542,
    "mode": "0o644",
-   "sha256": "1c38801443e00243d7a9a2eac08d9c8fc73e98fbdcec19cde9b533464da34772"
+   "sha256": "de0096fe0656591344294552b1c5094c94ef6764481a059f7fe71fb9337a3f07"
   },
   {
    "path": "docs/agent-guide.md",
    "type": "file",
-   "size": 51867,
+   "size": 53184,
    "mode": "0o644",
-   "sha256": "6e272338cec3b85c00fe8f7d02f4a969df46356ced58c2efa7a32d79180562f2"
+   "sha256": "585701b48f12110d00286683692aa3674b581668ffb3db8b85a315ba2d3def08"
   },
   {
    "path": "docs/architecture.md",
@@ -1639,9 +1639,9 @@
   {
    "path": "src/debug/c-symbols.js",
    "type": "file",
-   "size": 6274,
+   "size": 6962,
    "mode": "0o644",
-   "sha256": "8cfd5b4d376667e5aabeec51a7f583b8c41b6b822ce59501fbc6331404e3233a"
+   "sha256": "140eed2b125526efbed85be23f954cabf112d9152ef22cd844bccd5e617b838e"
   },
   {
    "path": "src/debug/debug-symbols.js",
@@ -2190,18 +2190,25 @@
    "sha256": "6581fce593aa09851c7f97c0d2dff2293963335915408259bd653d6c19989476"
   },
   {
+   "path": "src/graphics/c-picture-indexed.js",
+   "type": "file",
+   "size": 2467,
+   "mode": "0o644",
+   "sha256": "36ef233b2da78830939307da2ab701057b2f058abdb1230663feb73a3d991109"
+  },
+  {
    "path": "src/graphics/c-picture-output.js",
    "type": "file",
-   "size": 4959,
+   "size": 5571,
    "mode": "0o644",
-   "sha256": "44ae8681284693e2e5fda2014ead265392f6f714d169ef37aaeb5e4b5cb6432a"
+   "sha256": "08b679e2b31b88667c21f6609cba5b6ba2bcf0697b3d9008be912cc5b32ca1bf"
   },
   {
    "path": "src/graphics/c-picture.js",
    "type": "file",
-   "size": 11992,
+   "size": 13028,
    "mode": "0o644",
-   "sha256": "e3fc894cbcb8772b054bdaced4e765c505f9c86a2947db23c03ee8ec579cab15"
+   "sha256": "fda08a2c1cff1bd0fa5201af3453568ae9762ea6fe3d149de824b0104afba135"
   },
   {
    "path": "src/graphics/contact-sheet.js",
@@ -2220,9 +2227,9 @@
   {
    "path": "src/graphics/graphics.js",
    "type": "file",
-   "size": 20255,
+   "size": 20465,
    "mode": "0o644",
-   "sha256": "9ffc2e3e68ef3636e26f6c9f33b0a2563904638e62e07809b90d0d5ae6b5bca0"
+   "sha256": "d2f006cf728ccf29cf61a0d40fd4e959b81267fd04c64e691383ca7bd096bc9f"
   },
   {
    "path": "src/graphics/native-sprite-metadata.js",
@@ -2682,9 +2689,9 @@
   {
    "path": "src/tool-domains/graphics.js",
    "type": "file",
-   "size": 5307,
+   "size": 5524,
    "mode": "0o644",
-   "sha256": "82934035a99e25296afe834b141acaeb639171abe7c92bd7c551cbe8ad71fdcf"
+   "sha256": "411c8db4f2d2b7a83d5ddf397c034942b994e8763cf4d1e9006e537136ef0648"
   },
   {
    "path": "src/tool-domains/playtest.js",
