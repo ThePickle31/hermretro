@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 6e0eadec9c3fe568945b7081b4e863e4ffcc78a81e2de784b642493575a43f6a
- * body: sha256 cf342d2e6dbda3c49f8fcdcf1b41e2ba7e602441d79fd51ede443f7cca0fe3f7
+ * sources: sha256 4308ed36f4f3f2b9c3d6692a94f09d62c0f25e63cf944d182343519bfdbd376e
+ * body: sha256 21aee31211e787ab8be2de897933d1b51b1f842dc185b943358576bb7de9c57b
  */
 var Fv=Object.defineProperty;var o=(e,t)=>Fv(e,"name",{value:t,configurable:!0});import{atom as me,Button as q,Codicon as z,CopyButton as ea,Dialog as Mt,DialogContent as Pt,DialogFooter as Tt,DialogHeader as mt,DialogTitle as ht,host as O,Input as ta,ListRow as af,MessageTextContent as qs,
 PALETTE_AREA as lf,randomUuid as $r,ROUTES_AREA as cf,SandboxedFrame as df,ScrollArea as pf,SegmentedControl as uf,SIDEBAR_NAV_AREA as ff,Tip as gt,useQuery as xe,useQueryClient as Re,useTheme as mf,useValue as ee}from"@hermes/plugin-sdk";
@@ -3650,7 +3650,8 @@ ky; top: 92px; width: calc(100% - 48px); }
 .cs-opt-row.pick { grid-template-columns: var(--cs-opt-mark) minmax(50%, 1fr) minmax(0, max-content); }
 .cs-opt-row > i { color: transparent; font-style: normal; }
 .cs-opt-row > b { color: var(--ui-text-secondary); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
-.cs-opt-row > b > small { color: var(--ui-text-tertiary); font: 700 10.5px/1 ${J}; letter-spacing: .12em; margin-left: 14px; }
+.cs-opt-row:has(> b > small) { height: auto; min-height: 41px; padding-block: 6px; }
+.cs-opt-row > b > small { color: var(--ui-text-tertiary); display: block; font: 700 10.5px/1.3 ${J}; letter-spacing: .12em; margin-top: 4px; white-space: normal; }
 .cs-opt-row > span { align-items: center; color: var(--ui-text-primary); display: inline-flex; gap: 14px; padding-left: 14px; }
 .cs-opt-row button { appearance: none; background: none; border: 0; color: var(--ui-text-quaternary, var(--ui-text-tertiary)); cursor: pointer; font: inherit; padding: 0; }
 .cs-opt-row > span.cs-opt-dim, .cs-opt-row > span.cs-opt-picked { display: block; overflow: hidden; text-overflow: ellipsis; }
@@ -3701,8 +3702,6 @@ ercase; }
   .cs-opt-body.aside { grid-template-columns: minmax(0, 1fr); }
   .cs-opt-row { --cs-opt-mark: 20px; font-size: 15px; }
   .cs-opt-row > span { gap: 8px; }
-  .cs-opt-row:has(> b > small) { height: auto; min-height: 41px; padding-block: 6px; }
-  .cs-opt-row > b > small { display: block; line-height: 1.3; margin: 4px 0 0; white-space: normal; }
 }
 `;var cA=`
 @media (prefers-reduced-motion:no-preference) {

@@ -24,7 +24,8 @@ export const OPTIONS_CSS = `
 .cs-opt-row.pick { grid-template-columns: var(--cs-opt-mark) minmax(50%, 1fr) minmax(0, max-content); }
 .cs-opt-row > i { color: transparent; font-style: normal; }
 .cs-opt-row > b { color: var(--ui-text-secondary); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
-.cs-opt-row > b > small { color: var(--ui-text-tertiary); font: 700 10.5px/1 ${MONO}; letter-spacing: .12em; margin-left: 14px; }
+.cs-opt-row:has(> b > small) { height: auto; min-height: 41px; padding-block: 6px; }
+.cs-opt-row > b > small { color: var(--ui-text-tertiary); display: block; font: 700 10.5px/1.3 ${MONO}; letter-spacing: .12em; margin-top: 4px; white-space: normal; }
 .cs-opt-row > span { align-items: center; color: var(--ui-text-primary); display: inline-flex; gap: 14px; padding-left: 14px; }
 .cs-opt-row button { appearance: none; background: none; border: 0; color: var(--ui-text-quaternary, var(--ui-text-tertiary)); cursor: pointer; font: inherit; padding: 0; }
 .cs-opt-row > span.cs-opt-dim, .cs-opt-row > span.cs-opt-picked { display: block; overflow: hidden; text-overflow: ellipsis; }
@@ -72,7 +73,5 @@ export const OPTIONS_CSS = `
   .cs-opt-body.aside { grid-template-columns: minmax(0, 1fr); }
   .cs-opt-row { --cs-opt-mark: 20px; font-size: 15px; }
   .cs-opt-row > span { gap: 8px; }
-  .cs-opt-row:has(> b > small) { height: auto; min-height: 41px; padding-block: 6px; }
-  .cs-opt-row > b > small { display: block; line-height: 1.3; margin: 4px 0 0; white-space: normal; }
 }
 `

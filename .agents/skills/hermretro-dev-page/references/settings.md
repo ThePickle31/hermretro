@@ -47,7 +47,7 @@ set-up steps run), Studio (Auto update, the version, the Providers and Images sc
 
 One line in a tab's `rows`, from `#app/options/rows.js`. Every kind takes `gap: true` (a space above it) and
 `tone` (`good`, `warn` or `danger`), which colours its value; a list entry that is picked or not keeps ✓ and its own colours.
-Every kind also takes `note`, one short quiet line beside its label (the Reset screen's reason a part is locked or goes anyway).
+Every kind also takes `note`, a short quiet line under its label that wraps when the menu is narrow (the Reset screen's reason a part is locked or goes anyway).
 
 | Helper | Shows | Notes |
 |---|---|---|
