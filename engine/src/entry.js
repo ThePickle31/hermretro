@@ -1,11 +1,9 @@
-import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { withProjectMutation } from "./authoring/scene-batch.js";
 import { ChromaticService } from "./device/chromatic.js";
-import { createMcpPathPrivacy } from "./mcp-path-privacy.js";
 import { ProjectSession } from "./project/project-session.js";
 import { registerProjectDomains } from "./tool-domains/register.js";
 import { registerChromaticTools } from "./tool-domains/chromatic.js";
@@ -21,7 +19,7 @@ import { WebPreviewService } from "./preview/web-preview.js";
 import { NativeDeviceCaptureService } from "./device/native-device-capture.js";
 import { enginePath } from "./engine-root.js";
 import { EmulatorSession } from "./emulator/emulator-session.js";
-import { createToolResults } from "./tool-domains/results.js";
+import { toolResults } from "./tool-domains/results.js";
 
 const SERVER_NAME = "hermretro-engine";
 const SERVER_TITLE = "hermretro engine";
@@ -52,17 +50,7 @@ function createGbStudioServer(options = {}) {
     isProjectBusy: () => deviceCapture.busy,
   });
   const emulatorOptions = configuredToolchain === undefined ? {} : { toolchainRoot: configuredToolchain };
-  const redactPaths = createMcpPathPrivacy({
-    visibility: process.env.GB_STUDIO_MCP_PATH_VISIBILITY,
-    workspaceRoot: () => session.workspaceRoot,
-    workspaceAliases: [options.workspaceRoot, process.env.GB_STUDIO_WORKSPACE_ROOT],
-    runtimeRoot: session.runtimeRoot,
-    toolchainRoot: configuredToolchain,
-    pythonPath: process.env.GB_STUDIO_PYTHON,
-    home: os.homedir() || process.env.USERPROFILE || process.env.HOME,
-    homeAliases: [process.env.HOME, process.env.USERPROFILE],
-  });
-  const { toolResult, errorResult, safely } = createToolResults(redactPaths);
+  const { toolResult, errorResult, safely } = toolResults;
   const emulator = new EmulatorSession({
     projectRoot: session.workspaceRoot ?? session.runtimeRoot,
     serviceOptions: emulatorOptions,

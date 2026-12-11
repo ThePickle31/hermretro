@@ -60,7 +60,7 @@ without Git Bash or WSL, then run doctor with the same root and components as
 the apply step:
 
 ```powershell
-powershell.exe -NoProfile -File "C:\path\to\plugin\scripts\setup.ps1" doctor --root $gbStudioSetupRoot --components build --json
+powershell.exe -NoProfile -File "C:\path\to\plugin\engine\scripts\setup.ps1" doctor --root $gbStudioSetupRoot --components build --json
 ```
 
 Verify that the diagnosed GBDK compiler is `lcc.exe`, the optional PyBoy
@@ -220,10 +220,6 @@ graph preserves opaque extension-defined script events while distinguishing
 effective runtime references from conservative structural preservation edges.
 Use `project_refresh {"mode":"strong"}` only when an authoritative complete
 verification is actually required.
-
-Set `GB_STUDIO_MCP_PATH_VISIBILITY=workspace-only` when MCP responses must hide
-trusted runtime, toolchain, Python, and unrelated host paths while preserving
-usable authorized project, cartridge, and capture paths.
 
 ## Report evidence precisely
 
