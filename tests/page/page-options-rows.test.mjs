@@ -196,3 +196,32 @@ test('keys pressed inside a dialog stay the dialog\'s: the menu neither moves, c
   assert.equal(node.querySelector('.cs-opt-tabs [aria-selected="true"]').textContent, 'Form')
   await unmount()
 })
+
+test('moving the mouse over a row points the cursor at it, the keys carry on from there, and a row merely entered under a still mouse is not pointed', async () => {
+  const tab = { id: 'form', label: 'Form', useRows: () => ({ rows: [infoRow({ id: 'a', label: 'A' }), infoRow({ id: 'b', label: 'B' }), infoRow({ id: 'c', label: 'C' })] }) }
+  const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [tab] }))
+  const rows = node.querySelectorAll('.cs-opt-row')
+  const pointer = async (row, type) => act(async () => { row.dispatchEvent(new dom.window.PointerEvent(type, { bubbles: true })) })
+  const on = () => node.querySelector('.cs-opt-row.on b').textContent
+
+  await pointer(rows[2], 'pointerover')
+  await pointer(rows[2], 'pointerenter')
+  assert.equal(on(), 'A')
+  await pointer(rows[1], 'pointermove')
+  assert.equal(on(), 'B')
+  await act(async () => { node.querySelector('.cs-opt-box').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })) })
+  assert.equal(on(), 'C')
+  await unmount()
+})
+
+test('moving the mouse over the row already pointed does not point it again', async () => {
+  const pointed = []
+  const rows = [infoRow({ id: 'a', label: 'A' }), infoRow({ id: 'b', label: 'B' })]
+  const { node, unmount } = await mount(jsx(OptionRows, { at: 1, onPoint: index => pointed.push(index), rows }))
+  const [first, second] = node.querySelectorAll('.cs-opt-row')
+
+  await act(async () => { second.dispatchEvent(new dom.window.PointerEvent('pointermove', { bubbles: true })) })
+  await act(async () => { first.dispatchEvent(new dom.window.PointerEvent('pointermove', { bubbles: true })) })
+  assert.deepEqual(pointed, [0])
+  await unmount()
+})

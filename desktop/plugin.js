@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 74ed6413912e786b0de2aa5149d5cadf93a203e410728552dae53d1827166fc9
- * body: sha256 3fefa290595292005d2d70a1a22e08bdb360a834b63e8266a3ac5949fa12d9da
+ * sources: sha256 f398f59fde624b72c9d870c01b6f5de0bc08182d9d2d759400c263129735ec63
+ * body: sha256 d8133e1f48c0ecc8266a126010aa7c93f69de94103ef875bde7129d320281cd5
  */
 var Fv=Object.defineProperty;var o=(e,t)=>Fv(e,"name",{value:t,configurable:!0});import{atom as me,Button as q,Codicon as z,CopyButton as ea,Dialog as Mt,DialogContent as Pt,DialogFooter as Tt,DialogHeader as mt,DialogTitle as ht,host as O,Input as ta,ListRow as af,MessageTextContent as qs,
 PALETTE_AREA as lf,randomUuid as $r,ROUTES_AREA as cf,SandboxedFrame as df,ScrollArea as pf,SegmentedControl as uf,SIDEBAR_NAV_AREA as ff,Tip as gt,useQuery as xe,useQueryClient as Re,useTheme as mf,useValue as ee}from"@hermes/plugin-sdk";
@@ -5021,8 +5021,8 @@ let n=o((r,s,i)=>a("button",{"aria-label":`${i} ${e.label}`,onClick:o(l=>{l.stop
 "Previous"),e.value,n(1,"▶︎","Next")]})}o(VN,"Value");function Av({rows:e,at:t,onPoint:n}){let r=G(null);return ge(()=>{let s=r.current,i=s?.querySelector(".on");i&&i.offsetTop<s.scrollTop?s.scrollTop=
 i.offsetTop:i&&i.offsetTop+i.offsetHeight>s.scrollTop+s.clientHeight&&(s.scrollTop=i.offsetTop+i.offsetHeight-s.clientHeight)},[t,e[t]?.note]),a("div",{className:"cs-opt-list",ref:r,role:"list",children:e.
 flatMap((s,i)=>[s.gap?a("div",{className:"cs-opt-gap"},`${s.id}-gap`):null,m("div",{"aria-current":i===t||void 0,className:["cs-opt-row",s.pick?"pick":"",i===t?"on":""].filter(Boolean).join(" "),onClick:o(
-()=>{n(i),s.pick?s.pick():s.screen&&s.open()},"onClick"),role:"listitem",title:s.title,children:[a("i",{children:"▶︎"}),m("b",{children:[s.label,s.note&&a("small",{children:s.note})]}),a(VN,{row:s})]},
-s.id)])})}o(Av,"OptionRows");var Mc=-1;function QN(e,t,n){let r=e.findIndex(s=>s.id===t);return e[(r+n+e.length)%e.length].id}o(QN,"nextTab");function XN({view:e,ctx:t,studio:n,bar:r,at:s,setAt:i,keys:l,onTab:c,onBack:d,onOpen:p,
+()=>{n(i),s.pick?s.pick():s.screen&&s.open()},"onClick"),onPointerMove:o(()=>i!==t&&n(i),"onPointerMove"),role:"listitem",title:s.title,children:[a("i",{children:"▶︎"}),m("b",{children:[s.label,s.
+note&&a("small",{children:s.note})]}),a(VN,{row:s})]},s.id)])})}o(Av,"OptionRows");var Mc=-1;function QN(e,t,n){let r=e.findIndex(s=>s.id===t);return e[(r+n+e.length)%e.length].id}o(QN,"nextTab");function XN({view:e,ctx:t,studio:n,bar:r,at:s,setAt:i,keys:l,onTab:c,onBack:d,onOpen:p,
 onRun:u}){let{rows:h,beside:f,below:g,dialog:b,start:A=0}=e.useRows({ctx:t,studio:n,back:d}),x=h.filter(Boolean).map((v,K)=>{let M=v.screen?()=>p(v.screen):v.open,C=v.change&&(B=>{E(K),v.change(B)});return{
 ...v,change:C,open:M&&(()=>{E(K),M(),u()})}}),w=c?s:s==null?A:Math.max(0,x.findIndex(v=>v.id===s)),y=x[w],E=o(v=>i(c?v:x[v]?.id),"point"),k=o(v=>Math.max(c?Mc:0,Math.min(x.length-1,w+v)),"next"),S=o(v=>k(
 v)!==w&&E(k(v)),"move");return l.current=(v,K)=>{if(v==="Escape")d();else if(v==="ArrowUp")S(-1);else if(v==="ArrowDown")S(1);else if(v==="ArrowLeft"||v==="ArrowRight"){let M=v==="ArrowLeft"?-1:1;w===
