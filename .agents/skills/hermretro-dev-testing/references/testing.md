@@ -74,7 +74,9 @@ reads, well formed and not, and a reviewed plugin event. The capture page's clie
 a capture service whose native helper is a stand-in (`native-capture-fixture.mjs`). A C game's build runs a stand-in
 for GBDK's `lcc` (`lcc-stand-in.mjs`, through `c-game-fixture.mjs`): it records each call and does what the real one
 would, steered by words in the sources; its picture tool runs a stand-in for `png2asset` (`png2asset-stand-in.mjs`),
-steered by the output's name. `c-game-real.test.mjs` and `c-art-real.test.mjs` use the real GBDK, `png2asset` and
+steered by the output's name. `c-game-real.test.mjs`, `c-art-real.test.mjs`, `c-picture-real.test.mjs`
+(`graphics_to_c`'s `use`, banked, wide and tall, from fixed-bank and banked code, and a sheet's frames in their OAM
+slots) and `c-symbols-real.test.mjs` (variables read by name) use the real GBDK, `png2asset` and
 PyBoy of the toolchain `GB_STUDIO_TOOLCHAIN_ROOT` names and are skipped, saying so, without one, as in the fast checks;
 so are `c-pieces-real.test.mjs`, `c-pieces-data-real.test.mjs` and `c-sample-game-real.test.mjs`, which build each
 piece of the `c-game-development` skill and its sample game from the skill's own files and play them

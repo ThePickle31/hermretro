@@ -15,13 +15,13 @@ const DIGEST_PREFIX = "hermretro\0export-sources\0v1\0";
 function invalidSources(message, resourcePath) {
   return new GameStudioProjectError("INVALID_C_SOURCES", message, resourcePath);
 }
-const skippedFolder = (name) => name.startsWith(".") || name === "__pycache__";
+export const skippedFolder = (name) => name.startsWith(".") || name === "__pycache__";
 const skippedFile = (name) => name.startsWith(".") || name.endsWith(".bak") || name.endsWith(".new");
 const byUtf8 = (left, right) => Buffer.compare(Buffer.from(left), Buffer.from(right));
 const slashed = (relative) => relative.split(path.sep).join("/");
 
-/** The game's paths a C build reads, from the game's folder: its project file, then src/ and assets/ as they stand. */
-async function sourcePaths(root, descriptor) {
+/** The paths a C build reads under `inputs`, from the game's folder, as they stand. */
+export async function cSourcePaths(root, inputs) {
   const found = [];
   const visit = async (relative) => {
     let details;
@@ -51,7 +51,7 @@ async function sourcePaths(root, descriptor) {
       throw invalidSources(`A C build reads at most ${C_SOURCE_LIMITS.files} files from gbdk.json, src/ and assets/.`);
     }
   };
-  for (const input of [descriptor, "src", "assets"]) await visit(input);
+  for (const input of inputs) await visit(input);
   return found;
 }
 
@@ -60,7 +60,7 @@ async function sourcePaths(root, descriptor) {
 export async function stageCSources(root, staging, descriptor) {
   const files = [];
   let total = 0;
-  for (const { relative, name, size } of await sourcePaths(root, descriptor)) {
+  for (const { relative, name, size } of await cSourcePaths(root, [descriptor, "src", "assets"])) {
     if (size > C_SOURCE_LIMITS.fileBytes) {
       throw invalidSources(
         `${name} is larger than ${C_SOURCE_LIMITS.fileBytes} bytes, a C build's limit for one file.`,

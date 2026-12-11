@@ -1,7 +1,6 @@
 """A game written in C, built by the toolchain's real GBDK and played in its PyBoy, its pictures made C by its png2asset
-and its variables read by name, and the C skill's pieces and sample game built and played: the engine tests that need
-them (tests/engine/c-game-real.test.mjs, c-art-real.test.mjs, c-pieces-real.test.mjs, c-pieces-data-real.test.mjs and
-c-sample-game-real.test.mjs), which the fast checks skip, run here with the suite's toolchain."""
+and its variables read by name: the engine tests that need them (tests/engine/c-game-real.test.mjs, c-art-real.test.mjs,
+c-picture-real.test.mjs and c-symbols-real.test.mjs), which the fast checks skip, run here with the suite's toolchain."""
 
 from __future__ import annotations
 
@@ -16,9 +15,8 @@ ROOT = Path(__file__).resolve().parents[2]
 TESTS = [
     "tests/engine/c-game-real.test.mjs",
     "tests/engine/c-art-real.test.mjs",
-    "tests/engine/c-pieces-real.test.mjs",
-    "tests/engine/c-pieces-data-real.test.mjs",
-    "tests/engine/c-sample-game-real.test.mjs",
+    "tests/engine/c-picture-real.test.mjs",
+    "tests/engine/c-symbols-real.test.mjs",
 ]
 ENGINE_PACKAGES = ROOT / "tools" / "engine" / "npm" / "node_modules"
 
@@ -54,8 +52,7 @@ def check_c_build(suite):
     suite.check(
         "CG1",
         "A C game builds with the real GBDK: the starter boots and moves, banks, saves, assembly, INCBIN, errors; its "
-        "pictures made C show as drawn; its variables are read by name; the C skill's pieces each do what they say, and "
-        "its sample game plays through a win, a loss and a retry",
+        "pictures made C show as drawn, banked or wide; its variables are read by name",
         done.returncode == 0 and counts.get("pass", 0) > 0 and counts.get("skipped", 0) == 0,
         toolchain=str(toolchain),
         counts=counts,

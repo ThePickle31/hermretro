@@ -119,7 +119,7 @@ export const graphicsSchemas = {
         .boolean()
         .optional()
         .describe(
-          "true puts the data in a switchable ROM bank: SWITCH_ROM(BANK(<name>)) before reading it. Default false: the fixed bank, 16 KiB shared with the code.",
+          "true puts the data in a switchable ROM bank, and use is then a function show_<name> in the fixed bank that switches to that bank and back, safe to call from banked code. Default false: the fixed bank, 16 KiB shared with the code.",
         ),
     })
     .strict(),
