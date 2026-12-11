@@ -36,8 +36,9 @@ export function useProviderPicker({ request, restartNeeded, onDone, ready = true
     setReopened(false)
     restartNeeded().then(stale => {
       if (stale) throw new Error(RESTART_TO_LOAD)
-      return request('manage_providers')
+      return current && request('manage_providers')
     }).then(answer => {
+      if (!answer) return
       if (!answer.visit) throw new Error(RESTART_TO_LOAD)
       if (!current) {
         if (skipOnLeave) leave(request, answer.visit)
@@ -61,6 +62,7 @@ export function useProviderPicker({ request, restartNeeded, onDone, ready = true
   const choice = opts.find(opt => JSON.stringify(opt) === model)
   const perform = async action => {
     const open = visit.current
+    if (!open) return
     setBusy(true)
     setError('')
     try {
@@ -70,7 +72,10 @@ export function useProviderPicker({ request, restartNeeded, onDone, ready = true
         await request(action, { visit: open, source: login?.source, sources: selected.map(s => s.id),
           default_model: choice ? { ...choice, revision } : null }, action === 'provider_sign_in' ? 315_000 : undefined)
       }
-      if (visit.current === open) visit.current = null
+      if (visit.current === open) {
+        visit.current = null
+        setOpened(false)
+      }
       onDone()
     } catch (reason) {
       setError(reason.message)

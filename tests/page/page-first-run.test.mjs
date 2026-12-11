@@ -5,12 +5,12 @@ import { runScenario } from './harness.mjs'
 await runScenario(async ({ scenario, answered, complete, doctor, render, click, check, shows, hides, nav, settle, holdTimers, act, dom }) => {
   let state = 'welcome', profile = 'missing', decision = null, admitted = false, install = 'idle'
   const methods = []
-  let opening = null, searchFails = true
+  let opening = null, searchFails = true, lag = 0
   scenario.status = answered(complete)
   scenario.doctor = answered(doctor([]))
   const project = () => ({ ok: true, state, studio_route: profile === 'owned', profile_state: profile, installation: 'installation',
     manifest: { bytes: 708000000, disk_bytes: 2300000000 }, completed: state === 'ready', admitted,
-    provider_decision: decision, session: state === 'welcome' ? null : 'session', snapshot: 'snapshot', operation: 'run' })
+    provider_decision: lag-- > 0 ? 'pending' : decision, session: state === 'welcome' ? null : 'session', snapshot: 'snapshot', operation: 'run' })
   const sources = ['One', 'Two', 'Three'].map(label => ({ label, provider: label, sources: [
     { id: label, profile: 'default', kind: 'api_key', models: [] }] }))
   scenario.byMethod['plugin.hermretro.status'] = { ok: true, restart_needed: false }
@@ -26,7 +26,7 @@ await runScenario(async ({ scenario, answered, complete, doctor, render, click, 
       if (searchFails) { searchFails = false; return { ok: false, code: 'INVENTORY_UNAVAILABLE', error: 'Hermes could not read the provider list.' } }
       return { ok: true, providers: sources }
     }
-    if (action === 'import_providers') { assert.deepEqual([params.visit, params.sources], ['v1', ['Two']]); decision = 'imported'; return { ok: true } }
+    if (action === 'import_providers') { assert.deepEqual([params.visit, params.sources], ['v1', ['Two']]); decision = 'imported'; lag = 1; return { ok: true } }
     if (action === 'verify') {
       state = 'ready'
       throw new Error('Verification acknowledgement lost')
@@ -71,6 +71,11 @@ await runScenario(async ({ scenario, answered, complete, doctor, render, click, 
   install = 'done'
   await click('Import 1 provider')
   await settle()
+  check('a picker whose visit has ended offers no more actions while setup reads its decision', () => {
+    assert.equal(skip().disabled, true)
+    assert.equal(methods.filter(a => a === 'skip_providers').length, 0)
+  })
+  await settle(1700)
   await arrivalTimer.fire()
   check('a lost verification reply recovers from passive status without repeating the probe', () => {
     assert.deepEqual(methods.slice(methods.indexOf('verify')), ['verify', 'status'])

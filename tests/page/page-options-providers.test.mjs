@@ -49,7 +49,10 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
       default: return first
     }
   }
-  scenario.byMethod['plugin.hermretro.status'] = () => ({ ok: true, restart_needed: backend.restart })
+  scenario.byMethod['plugin.hermretro.status'] = async () => {
+    await held.status?.promise
+    return { ok: true, restart_needed: backend.restart }
+  }
   scenario.requestProfileHook = async (route, method) => {
     if (method === 'plugin.hermretro.status') return { ok: true, plugin: { version: '9.9.9', installed_in: null }, profile: { is_studio: true } }
     throw new Error(`unexpected ${method}`)
@@ -223,4 +226,20 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await press('Escape')
   await settle(40)
   check('leaving it skips nothing', () => assert.equal(calls('skip_providers').length, skips))
+
+  backend.released = false
+  const checking = later()
+  held.status = checking
+  await open('Model providers')
+  await press('Escape')
+  await settle(40)
+  delete held.status
+  await open('Model providers')
+  const visit = backend.visit
+  checking.done()
+  await settle(60)
+  check('a picker left during its restart check opens no visit after the next one has', () => assert.equal(backend.visit, visit))
+  await press('Enter')
+  await enter('Import 1 provider')
+  check('so the open picker still imports', () => assert.equal(backend.imports.at(-1), visit))
 })

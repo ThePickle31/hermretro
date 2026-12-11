@@ -28,7 +28,7 @@ function modelRow(picker) {
 
 function actionRows(picker) {
   const { rows, selected, busy, login, error } = picker
-  const run = action => (busy ? null : () => void picker.perform(action))
+  const run = action => (busy || !picker.opened ? null : () => void picker.perform(action))
   const gap = !picker.opts.length
 
   return [

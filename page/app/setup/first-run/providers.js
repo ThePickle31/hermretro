@@ -35,8 +35,8 @@ export function ProviderPicker({ request, restartNeeded, onDone, skipOnLeave }) 
           value: JSON.stringify(opt), children: opt.model }, JSON.stringify(opt))) ] })] }),
     error && jsx('p', { role: 'alert', children: error }),
     jsxs('div', { className: 'cs-fr-actions', children: [
-      login?.browser && jsx('button', { type: 'button', disabled: busy, onClick: () => void perform('provider_sign_in'), children: 'Sign in' }),
-      rows && jsx('button', { type: 'button', className: 'cs-fr-primary', disabled: busy || (rows.length > 0 && !selected.length),
+      login?.browser && jsx('button', { type: 'button', disabled: busy || !opened, onClick: () => void perform('provider_sign_in'), children: 'Sign in' }),
+      rows && jsx('button', { type: 'button', className: 'cs-fr-primary', disabled: busy || !opened || (rows.length > 0 && !selected.length),
         onClick: () => void perform('import_providers'), children: importLabel(rows, selected) }),
       error && jsx('button', { type: 'button', disabled: busy, onClick: reload, children: 'Refresh' }),
       jsx('button', { type: 'button', disabled: busy || !opened, onClick: () => void perform('skip_providers'), children: 'Skip for now' })
