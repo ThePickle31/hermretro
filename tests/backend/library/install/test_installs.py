@@ -250,7 +250,9 @@ class Installing(Base):
         (repo / "space.gbsproj").mkdir()
         (repo / "space.gbsproj" / "x").write_text("x")
         commit_all(repo, "a folder named like a project")
-        self.assertIn("BAD_PROJECT", self.problems(link))
+        result = self.install(link)  # no project file by the one rule: the game alone, without that folder
+        self.assertEqual(result["mode"], "game")
+        self.assertFalse((Path(result["root"]) / "space.gbsproj").exists())
 
     def test_a_game_with_its_source_is_built_only_with_the_users_consent(self):
         repo, link = make_game_repo(self.repos, source=True)
