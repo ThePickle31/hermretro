@@ -67,7 +67,7 @@ await runScenario(async ({ scenario, answered, complete, doctor, render, click, 
     assert.ok(rows()[1] === second)
     assert.equal(second.querySelector('button').getAttribute('aria-pressed'), 'true')
   })
-  const arrivalTimer = holdTimers(4000)
+  const clock = holdTimers(1500)
   install = 'done'
   await click('Import 1 provider')
   await settle()
@@ -75,8 +75,9 @@ await runScenario(async ({ scenario, answered, complete, doctor, render, click, 
     assert.equal(skip().disabled, true)
     assert.equal(methods.filter(a => a === 'skip_providers').length, 0)
   })
-  await settle(1700)
-  await arrivalTimer.fire()
+  await clock.fire()
+  check('the next setup poll reads the import and sends the verification', () => assert.equal(methods.at(-1), 'verify'))
+  await clock.fire()
   check('a lost verification reply recovers from passive status without repeating the probe', () => {
     assert.deepEqual(methods.slice(methods.indexOf('verify')), ['verify', 'status'])
   })
@@ -88,7 +89,7 @@ await runScenario(async ({ scenario, answered, complete, doctor, render, click, 
     shows('HermRetro is ready'); hides('Studio profile'); assert.equal(nav(), null)
     assert.ok(dom.window.document.querySelector('[data-at-flat="arrival"]'))
   })
-  await arrivalTimer.fire()
+  await clock.fire()
   await settle()
   check('the celebration hands off to the real New Game composer', () => {
     assert.ok(nav())
