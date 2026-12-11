@@ -10,6 +10,7 @@ const REGIONS = [
   { region: "hram", name: "high RAM", start: 0xff80, end: 0xfffe },
 ];
 const SUGGESTIONS = 3;
+const CARTRIDGE_RAM_BANK_KIB = 8;
 
 function refused(code, message, resourcePath) {
   return new GameStudioProjectError(code, message, resourcePath);
@@ -121,7 +122,8 @@ export async function cSymbolLocation(project, runningRomSha256, symbol, length)
   return { region: region.region, offset: address - region.start, address: hex(address) };
 }
 
-/** Refuses a read of cartridge RAM the running cartridge has none of, or that the game has switched off. */
+/** Refuses a read of cartridge RAM the running cartridge has none of, whose bank the address does not name, or that
+ * reads as switched off. */
 function checkCartridgeRam(symbol, { kib, enabled }) {
   if (kib === 0) {
     throw refused(
@@ -129,10 +131,16 @@ function checkCartridgeRam(symbol, { kib, enabled }) {
       `${symbol} is in cartridge RAM, and this cartridge has none: give gbdk.json a saveKiB, build, run, then read again.`,
     );
   }
+  if (kib > CARTRIDGE_RAM_BANK_KIB) {
+    throw refused(
+      "SYMBOL_NOT_READABLE",
+      `${symbol} is in cartridge RAM, and this cartridge has ${kib} KiB of it in ${kib / CARTRIDGE_RAM_BANK_KIB} banks: its window at 0xa000 shows whichever bank the game has selected, and the symbol does not say which bank holds ${symbol}, so it is not read by name. A variable in work RAM is, and so is one in cartridge RAM with saveKiB 8, one bank.`,
+    );
+  }
   if (!enabled) {
     throw refused(
       "SYMBOL_NOT_READABLE",
-      `${symbol} is in cartridge RAM, which the game has disabled on this frame: read it while the game has it enabled (after ENABLE_RAM, before DISABLE_RAM).`,
+      `${symbol} is in cartridge RAM, whose window reads 0xFF in every byte on this frame, as it does while the game has it disabled: the tool cannot tell that it is enabled, so it is not read. It is read on a frame where the game has it enabled (after ENABLE_RAM, before DISABLE_RAM) and any byte of the window is not 0xFF.`,
     );
   }
 }
