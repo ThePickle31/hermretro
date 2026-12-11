@@ -446,18 +446,27 @@ file that a `.s` file includes, it looks from the copy's root and in GBDK only,
 so a directive there names another of the game's files by its path from the
 game's folder, such as `src/audio/notes.inc`. The compilers' output
 is kept up to 8 MiB for the whole build: past that the build stops and the
-result says `outputTruncated`. The linker's map is checked for what each part
-of memory holds: an area of the fixed bank reaching past `0x4000` (GBDK 4.5.0
-places an overfull fixed bank in bank 1's place with at most a warning, and the
-ROM works only until a bank is switched), a switchable bank holding more than
-16384 bytes, or a variable reaching past `0xE000` (where the stack starts)
-fails the build with `ROM_BANK_OVERFLOW` (its `bank`) or `WORK_RAM_OVERFLOW`,
-saying by how many bytes. A link that fails says why: `BANKED_FILE_TOO_LARGE`
-(the banked file one 16 KiB bank cannot hold), `UNDEFINED_SYMBOL` or
-`SYMBOL_DEFINED_TWICE` (its `symbol`); only a failure none of these explains is
+result says `outputTruncated`. The linker's map, read within that 8 MiB, is
+checked for what each part of memory holds: an area of the fixed bank reaching
+past `0x4000` (GBDK 4.5.0 places an overfull fixed bank in bank 1's place with
+at most a warning, and the ROM works only until a bank is switched), a
+switchable bank holding more than 16384 bytes, or a variable reaching past
+`0xDFEE` fails the build with `ROM_BANK_OVERFLOW` (its `bank`) or
+`WORK_RAM_OVERFLOW`, saying by how many bytes. The stack starts at `0xE000`
+(GBDK's `.STACK`) and grows down; GBDK's start-up and its vblank interrupt,
+taken during `vsync()`, write it down to `0xDFEE` in the smallest game
+(measured), so a game's own calls need more room than that. A link that fails
+says why:
+`BANKED_FILE_TOO_LARGE` (the banked file one 16 KiB bank cannot hold, a picture
+`graphics_to_c` made among them: a background's tables take 2 bytes a map tile
+and 16 a distinct tile), `ROM_OUT_OF_BANKS` (the banked files need more than the
+255 switchable banks GBDK's bank packer fills for this cartridge),
+`UNDEFINED_SYMBOL` or `SYMBOL_DEFINED_TWICE` (its `symbol`; the linker's line does
+not say whether the second definition is another of the game's files or GBDK's
+own, so the diagnostic says both); only a failure none of these explains is
 `BUILD_FAILED`, with the advice to run `toolchain_doctor`. A compiler warning
 in the game's files is a `COMPILER_WARNING` with its file and line and never
-fails the build; at most 16 errors and 16 warnings are listed, errors first.
+fails the build; at most 16 diagnostics are listed, errors first.
 The ROM is checked as a cartridge (logo, both
 checksums, its size, the cartridge type, RAM size and color flag asked for)
 before anything is replaced; then `build/game.gbc.debug/` (`game.map`,
