@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
-import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
@@ -13,6 +12,7 @@ import {
   cGame,
   commandsTake,
   compiledAndLinked,
+  outsideFile,
 } from "./c-game-fixture.mjs";
 
 const MiB = 1024 * 1024;
@@ -91,13 +91,6 @@ test("a deadline that passes after the link, during the cartridge check, fails t
 });
 
 const SEVENTEEN = Array.from({ length: 17 }, (_, index) => `e${String(index).padStart(2, "0")}`);
-
-async function outsideFile(t) {
-  const folder = await realpath(await mkdtemp(path.join(tmpdir(), "hermretro-outside-")));
-  t.after(() => rm(folder, { recursive: true, force: true }));
-  await writeFile(path.join(folder, "secret.h"), "\n");
-  return path.join(folder, "secret.h");
-}
 
 for (const [stop, code, last, run] of [
   ["a file read from outside the game", "C_SOURCE_OUTSIDE_GAME", async (t) => `READ ${await outsideFile(t)}\n`],

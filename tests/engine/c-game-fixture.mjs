@@ -24,6 +24,14 @@ async function temporaryFolder(t, prefix) {
   return folder;
 }
 
+/** A file outside any game, at `name` in a temporary folder. */
+export async function outsideFile(t, name = "secret.h") {
+  const file = path.join(await temporaryFolder(t, "hermretro-outside-"), name);
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, "OUTSIDE\n");
+  return file;
+}
+
 /** A toolchain at `<parent>/<folder>` whose `.local/gbdk/bin/lcc` runs the stand-in; `calls()` reads what it was run with. */
 export async function standInToolchain(t, folder = "toolchain") {
   const toolchainRoot = path.join(await temporaryFolder(t, "hermretro-lcc-"), folder);

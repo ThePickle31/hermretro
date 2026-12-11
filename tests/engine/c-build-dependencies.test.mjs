@@ -1,20 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
 import { assemblerDirective, dependencyFiles } from "../../engine/src/build/c-dependencies.js";
-import { assertNoStaging, builtFiles, cGame, compiledAndLinked } from "./c-game-fixture.mjs";
-
-async function outsideFile(t, name = "secret.h") {
-  const folder = await realpath(await mkdtemp(path.join(tmpdir(), "hermretro-outside-")));
-  t.after(() => rm(folder, { recursive: true, force: true }));
-  const file = path.join(folder, name);
-  await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, "OUTSIDE\n");
-  return file;
-}
+import { assertNoStaging, builtFiles, cGame, compiledAndLinked, outsideFile } from "./c-game-fixture.mjs";
 
 /** A game built once, then with `files` written over it: the refusal of its second build, and that it kept the first. */
 async function refused(t, files) {
