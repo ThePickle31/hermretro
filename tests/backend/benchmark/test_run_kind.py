@@ -9,11 +9,10 @@ from backend.benchmark import batches, driver, rpcs, store
 from backend.hermes.workflow import C_GAME_RULES, ON_ITS_OWN
 from tests.backend.benchmark.driving import DONE, OPUS, SENT, SOL, Gateway
 from tests.backend.benchmark.test_kinds import MAKERS
+from tests.backend.library.kind_words import foreign
 from tests.support import isolated_home
 
 C_SENT = SENT + ' Create its project with chromatic_project_create, template "c". ' + C_GAME_RULES
-C_WORDS = ("gbdk", 'template "c"', "c-game-development", "graphics_to_c")
-GB_STUDIO_CREATORS = ("chromatic_project_create_blank", 'template "starter"', "GB Studio")
 ASK = {
     "request": "a" * 16,
     "prompt": {"name": None, "text": "Make a game."},
@@ -108,8 +107,7 @@ class Context(unittest.TestCase):
         for batch in ({"prompt": {"text": "Make a game."}}, {"prompt": {"text": "Make a game."}, "kind": "gbstudio"}):
             with self.subTest(batch=batch):
                 self.assertEqual(driver.sent(batch), SENT)
-                for word in C_WORDS:
-                    self.assertNotIn(word, driver.sent(batch))
+                self.assertEqual(foreign("gbstudio", driver.sent(batch)), [])
         self.assertEqual(driver.kind_context("gbstudio"), "")
 
     def test_a_c_runs_context_names_template_c_and_the_c_skill_and_no_gb_studio_creator(self):
@@ -118,8 +116,7 @@ class Context(unittest.TestCase):
         self.assertTrue(sent.startswith(SENT + " "))
         for words in ('chromatic_project_create, template "c"', "hermretro:c-game-development", C_GAME_RULES):
             self.assertIn(words, sent)
-        for words in GB_STUDIO_CREATORS:
-            self.assertNotIn(words, sent)
+        self.assertEqual(foreign("gbdk", sent), [])
         self.assertIn("do not ask questions or wait for approval", ON_ITS_OWN)
 
     def test_a_kind_that_is_not_one_is_gb_studio(self):

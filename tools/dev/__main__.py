@@ -438,7 +438,9 @@ def parser() -> argparse.ArgumentParser:
         help="compare: this earlier run (default: the newest finished one before it with exactly its games)",
     )
     benchmark.add_argument(
-        "--custom-games", action="store_true", help="run: each game is made in C, as with the Labs switch on"
+        "--custom-games",
+        action="store_true",
+        help="run: each chat is told to make its game in C; the broker does not hold these chats to it",
     )
     benchmark.set_defaults(run=cmd_bench)
     return top

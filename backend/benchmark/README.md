@@ -19,8 +19,8 @@ profile, with everything about each run, and the game it made, in the batch's ow
 - Studio startup calls `rpcs.resume_deletions`, flag or not.
 - Front door (`__init__.py`, standard library only, so the broker imports it): `reset_places`, `reset_refusal`,
   `batches_paused` and `StoreError` (the factory reset's part), `session_of`, `destination`,
-  `selection_refusal`, `project_refusal`, `hardware_refusal`, `EMULATOR_ONLY`: what a run's chat may reach
-  (`sessions.py`).
+  `selection_refusal`, `project_refusal`, `hardware_refusal`, `EMULATOR_ONLY`: what a run's chat may reach, and
+  `made_in`: the kind its batch makes its game in (`sessions.py`).
 - Tools, events between features: none.
 
 ## Where it keeps things
@@ -166,7 +166,9 @@ A failed run does not end the batch. The turn limit is 300 unless the request sa
 - Selecting a project, or a plugin tool's `project`, is refused unless it is that `game/` (`BENCHMARK_GAME_ONLY`).
 - Creating a project of the other kind than its batch's is refused with a New Game chat's codes and sentences
   (`CUSTOM_GAMES_OFF` for C in a `gbstudio` batch, `MADE_IN_C` for GB Studio in a `gbdk` one): the broker asks
-  `benchmark.made_in`, which reads the batch's record, never the switch.
+  `benchmark.made_in`, which reads the batch's record, never the switch. The command-line benchmark's chats
+  (`python tools/dev bench run --custom-games`) are no batch's, so the broker holds them to no kind: only their prompt
+  asks for C.
 - The broker's hardware tools, `chromatic_game_publish` and the install of ModRetro's CLI
   (`chromatic_studio_device_cli`) are refused (`BENCHMARK_EMULATOR_ONLY`) before any approval.
 - Hermes's `image_generate` is blocked in a run's chat (`backend/hermes/image_generation.py`): a generated picture
