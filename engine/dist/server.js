@@ -28855,11 +28855,11 @@ function foldObjects(members2) {
     for (const key of object6.required ?? [])
       required3.add(key);
   }
-  const folded = { type: "object", properties };
+  const folded2 = { type: "object", properties };
   if (required3.size)
-    folded.required = [...required3];
+    folded2.required = [...required3];
   if (objects.every((object6) => object6.additionalProperties === false)) {
-    folded.additionalProperties = false;
+    folded2.additionalProperties = false;
   } else {
     const constraints = [];
     for (const object6 of objects) {
@@ -28868,11 +28868,11 @@ function foldObjects(members2) {
         constraints.push(constraint);
     }
     if (constraints.length === 1)
-      folded.additionalProperties = constraints[0];
+      folded2.additionalProperties = constraints[0];
     else if (constraints.length > 1)
-      folded.additionalProperties = { allOf: constraints };
+      folded2.additionalProperties = { allOf: constraints };
   }
-  return folded;
+  return folded2;
 }
 function foldIntersection(json3) {
   const allOf = json3.allOf;
@@ -28882,9 +28882,9 @@ function foldIntersection(json3) {
     if (key in json3)
       return;
   const unions = allOf.filter((m) => UNION_KEYS.some((k) => Array.isArray(m[k])));
-  let folded = null;
+  let folded2 = null;
   if (!unions.length) {
-    folded = foldObjects(allOf);
+    folded2 = foldObjects(allOf);
   } else {
     const union2 = unions[0];
     const keyword = UNION_KEYS.find((k) => Array.isArray(union2[k]));
@@ -28894,12 +28894,12 @@ function foldIntersection(json3) {
     const branches = union2[keyword].map((branch) => foldObjects([...rest, branch]));
     if (branches.some((b) => !b))
       return;
-    folded = { [keyword]: branches };
+    folded2 = { [keyword]: branches };
   }
-  if (!folded)
+  if (!folded2)
     return;
   delete json3.allOf;
-  assignProps(json3, folded);
+  assignProps(json3, folded2);
 }
 function finalize(ctx, schema2) {
   const root = ctx.seen.get(schema2);
@@ -51621,10 +51621,10 @@ async function onDiskSpelling(root, folder, destination) {
     if (entries2 === void 0 || !entries2.includes(part) && !await projectPathExists(root, path39.join(current, part))) {
       return path39.join(current, ...parts.slice(index));
     }
-    const folded = part.normalize("NFC").toLowerCase();
+    const folded2 = part.normalize("NFC").toLowerCase();
     current = path39.join(
       current,
-      entries2.includes(part) ? part : entries2.find((entry) => entry.normalize("NFC").toLowerCase() === folded) ?? part
+      entries2.includes(part) ? part : entries2.find((entry) => entry.normalize("NFC").toLowerCase() === folded2) ?? part
     );
   }
   return current;
@@ -66555,10 +66555,16 @@ function located(line) {
   const number4 = Number(match[2]);
   return { resourcePath, ...Number.isSafeInteger(number4) && number4 > 0 ? { line: number4 } : {} };
 }
-function warning(line, staged) {
+var folded = (name3) => name3.normalize("NFC").toLowerCase();
+async function stagedSpelling(reported, staged, onDisk) {
+  if (staged.includes(reported)) return reported;
+  const same3 = staged.find((name3) => folded(name3) === folded(reported));
+  return same3 && await onDisk(reported) ? same3 : void 0;
+}
+async function warning(line, staged, onDisk) {
   const match = WARNING.exec(line);
-  const resourcePath = match && path79.posix.normalize(match[1]);
-  return staged.includes(resourcePath) && {
+  const resourcePath = match && await stagedSpelling(path79.posix.normalize(match[1]), staged, onDisk);
+  return resourcePath && {
     severity: "warning",
     code: "COMPILER_WARNING",
     message: line,
@@ -66608,7 +66614,7 @@ function linkFailure(line) {
   }
   return void 0;
 }
-function lineDiagnostic(line, success2, staged) {
+async function lineDiagnostic(line, success2, staged, onDisk) {
   const severity = success2 ? "warning" : "error";
   if (CLEANUP_UNCONFIRMED.test(line)) {
     return {
@@ -66618,7 +66624,7 @@ function lineDiagnostic(line, success2, staged) {
       suggestedAction: "Inspect the reported compiler process before starting another build. No successful build or debug receipt is claimed."
     };
   }
-  const found = warning(line, staged);
+  const found = await warning(line, staged, onDisk);
   if (found) return found;
   const failure2 = linkFailure(line);
   if (failure2) return { severity, ...failure2 };
@@ -66632,9 +66638,10 @@ function lineDiagnostic(line, success2, staged) {
     ...where
   };
 }
-function cOutputDiagnostics({ stdout, stderr, success: success2, staged }) {
-  return `${stderr}
-${stdout}`.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => lineDiagnostic(line, success2, staged)).filter(Boolean);
+async function cOutputDiagnostics({ stdout, stderr, success: success2, staged, onDisk }) {
+  const lines = `${stderr}
+${stdout}`.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  return (await Promise.all(lines.map((line) => lineDiagnostic(line, success2, staged, onDisk)))).filter(Boolean);
 }
 
 // src/build/c-memory.js
@@ -66903,7 +66910,13 @@ async function buildCGame(project, options) {
           exitCode,
           authoring: [
             ...ended,
-            ...cOutputDiagnostics({ stdout, stderr, success: success2, staged: files.map((file3) => file3.path) })
+            ...await cOutputDiagnostics({
+              stdout,
+              stderr,
+              success: success2,
+              staged: files.map((file3) => file3.path),
+              onDisk: (name3) => exists2(path80.join(staging, name3))
+            })
           ]
         }),
         durationMs: Math.round(performance.now() - startedAt),
@@ -77486,11 +77499,11 @@ function boundedList(labels) {
 }
 function variablesNamed(authored, selector) {
   const variables = [...authored];
-  const folded = selector.toLowerCase();
+  const folded2 = selector.toLowerCase();
   const tiers = [
     (variable2) => variable2.symbol === selector,
     (variable2) => variable2.name === selector,
-    (variable2) => lowerCase(variable2.name) === folded || lowerCase(variable2.symbol) === folded,
+    (variable2) => lowerCase(variable2.name) === folded2 || lowerCase(variable2.symbol) === folded2,
     (variable2) => shortVariableSymbol(variable2.symbol) === shortVariableSymbol(selector)
   ];
   for (const matches2 of tiers) {

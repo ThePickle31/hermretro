@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 445,
  "symlink_count": 0,
- "total_bytes": 33124166,
+ "total_bytes": 33125823,
  "suffix_counts": {
   ".js": 261,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "95ad3e16a84c32e6973b0ebdf6b2b082a740a80206ceae4eb966d97b3929e58b",
+ "aggregate_sha256": "335fba04f17183d56127e242fb4311d0a1b7a778a5fb116be2fd8b83df5ff02f",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,16 +113,16 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3409864,
+   "size": 3410416,
    "mode": "0o644",
-   "sha256": "1c14b728e6986828dc80cf9332282af3edd7f8f75c129682a910301d5b6702bb"
+   "sha256": "11e32491a5c9c6fc33ec819a4584204992a6ed53d3a3366721eb5cad9e7dfe68"
   },
   {
    "path": "docs/agent-guide.md",
    "type": "file",
-   "size": 57385,
+   "size": 57720,
    "mode": "0o644",
-   "sha256": "868bb64bcc6409482422a75afd3d8e98b31bccee756a0081200501db23ca1cb5"
+   "sha256": "48d459bdc74a0302ef57dca44f8ca988af579a1166bf3c723b65a3eabad8c9f4"
   },
   {
    "path": "docs/architecture.md",
@@ -1520,9 +1520,9 @@
   {
    "path": "src/build/c-build.js",
    "type": "file",
-   "size": 8834,
+   "size": 8977,
    "mode": "0o644",
-   "sha256": "287a1f9fb65d5fc900bc75d4bfa5268257d1b8e212ed343134fe8c32b4f23ef4"
+   "sha256": "1473da445986830aeb91fb14863c94bb704cd70ca357754855a94b2560900b35"
   },
   {
    "path": "src/build/c-cartridge.js",
@@ -1548,9 +1548,9 @@
   {
    "path": "src/build/c-diagnostics.js",
    "type": "file",
-   "size": 5885,
+   "size": 6557,
    "mode": "0o644",
-   "sha256": "dfff0d63a74556c32f8ddc7ecff662466418be46701df80a1ee60f1a416c4f46"
+   "sha256": "f1af8354a3016d4fba822b7592c28a27d583eb11d0a18f968964737a9e6963e4"
   },
   {
    "path": "src/build/c-game-settings.js",
@@ -2521,9 +2521,9 @@
   {
    "path": "src/project/project-session.js",
    "type": "file",
-   "size": 21870,
+   "size": 21825,
    "mode": "0o644",
-   "sha256": "eb68fba0403dc3088bc81914c86ecd01525af016db7f8605cad996729bf6df6d"
+   "sha256": "1558a2db739993d18a8f1877f240d96cb54ef076d42b2ab78689d367bf970b27"
   },
   {
    "path": "src/project/project-snapshot.js",
