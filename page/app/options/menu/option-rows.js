@@ -4,12 +4,12 @@ const HINTS = [
   ['↑↓', 'Move', (rows, tabs) => rows.length + (tabs ? 1 : 0) > 1],
   ['←→', 'Change', rows => rows.some(row => row.change)],
   ['↵', 'Open', rows => rows.some(row => row.open ?? row.screen)],
-  ['↵', 'Choose', rows => rows.some(row => row.pick)],
+  ['↵', rows => rows.find(row => row.pick).verb, rows => rows.some(row => row.pick)],
   ['Esc', 'Back', () => true]
 ]
 
 export function footHints(rows, tabs = false) {
-  return HINTS.filter(([, , shows]) => shows(rows, tabs)).map(([key, label]) => [key, label])
+  return HINTS.filter(([, , shows]) => shows(rows, tabs)).map(([key, label]) => [key, typeof label === 'function' ? label(rows) : label])
 }
 
 function Value({ row }) {
@@ -25,7 +25,7 @@ function Value({ row }) {
       row.open()
     }
 
-    return jsxs('span', { className: tone, children: [row.value, jsx('button', { 'aria-label': row.value, onClick: open, type: 'button', children: '▶︎' })] })
+    return jsxs('span', { className: tone, children: [row.value, jsx('button', { 'aria-label': row.value || row.label, onClick: open, type: 'button', children: '▶︎' })] })
   }
 
   if (!row.change) {

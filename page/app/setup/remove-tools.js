@@ -4,7 +4,9 @@ import { formatBytes } from '#app/format.js'
 import { RPC_REMOVE_TOOLS } from '#app/rpc.js'
 import { isUpdating, UPDATING_MESSAGE, useUpdating } from '#app/update/lock.js'
 
-export function RemoveTools({ status, removeTools }) {
+export const REMOVE_TOOLS_QUESTION = 'Delete the downloaded tools? Your games stay. Building again needs a new install (about a minute).'
+
+export function useRemoveTools({ status, removeTools }) {
   const queryClient = useQueryClient()
   const [state, setState] = useState('idle') // idle · confirm · working
   const updating = useUpdating()
@@ -41,6 +43,12 @@ export function RemoveTools({ status, removeTools }) {
     }
   }
 
+  return { state, updating, ask: () => setState('confirm'), cancel: () => setState('idle'), remove: () => void remove() }
+}
+
+export function RemoveTools({ status, removeTools }) {
+  const { state, updating, ask, cancel, remove } = useRemoveTools({ status, removeTools })
+
   return jsxs('div', {
     className: 'cs-col',
     style: { gap: 8 },
@@ -49,15 +57,15 @@ export function RemoveTools({ status, removeTools }) {
         ? jsxs('div', {
             className: 'cs-actions',
             children: [
-              jsx('span', { children: 'Delete the downloaded tools? Your games stay. Building again needs a new install (about a minute).' }),
-              jsx(Button, { disabled: updating, onClick: () => void remove(), size: 'sm', variant: 'destructive', children: 'Remove' }),
-              jsx(Button, { onClick: () => setState('idle'), size: 'sm', variant: 'ghost', children: 'Cancel' })
+              jsx('span', { children: REMOVE_TOOLS_QUESTION }),
+              jsx(Button, { disabled: updating, onClick: remove, size: 'sm', variant: 'destructive', children: 'Remove' }),
+              jsx(Button, { onClick: cancel, size: 'sm', variant: 'ghost', children: 'Cancel' })
             ]
           })
         : jsx('div', {
             children: jsx(Button, {
               disabled: state === 'working' || updating,
-              onClick: () => setState('confirm'),
+              onClick: ask,
               size: 'sm',
               variant: 'ghost',
               children: state === 'working' ? 'Removing…' : 'Remove downloaded tools'

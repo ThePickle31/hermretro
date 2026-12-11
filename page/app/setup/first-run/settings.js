@@ -1,62 +1,26 @@
-import { Button, host, jsx, jsxs, useCallback, useEffect, useRef, useState, useValue } from '#sdk'
+import { Button, jsx, jsxs, useEffect, useState } from '#sdk'
 import { studioChat } from '#app/chat-insert.js'
-import { routingVisit } from '#app/routing.js'
-import { RPC_DOCTOR, RPC_FIRST_RUN, RPC_REMOVE_TOOLS, RPC_STATUS } from '#app/rpc.js'
 import { FirmwareBody, DevModeBody, DeviceSoftwareBody, HardwareBody } from '#app/setup/hardware-steps.js'
 import { RemoveTools } from '#app/setup/remove-tools.js'
 import { computeSteps, useSetupMemory } from '#app/setup/steps.js'
 import { ImagePicker } from './image.js'
 import { ProviderPicker } from './providers.js'
-import { bindingCurrent, readFirstRun, repairable, requestAt } from './route.js'
+import { bindingCurrent, repairable } from './route.js'
+import { useStudioSetup } from './use-studio-setup.js'
 import { BASE_CSS } from '#shared/styles/base.css.js'
 import { HARDWARE_STEPS_CSS } from '#app/setup/hardware-steps.css.js'
 import { FIRST_RUN_CSS } from './style.js'
 
 const hardware = { firmware: FirmwareBody, devmode: DevModeBody, devicecli: DeviceSoftwareBody, hardware: HardwareBody }
 export function SetupSettings({ ctx }) {
-  const [state, setState] = useState(null)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
   const [managing, setManaging] = useState(false)
   const [imaging, setImaging] = useState(false)
   const [memory, update] = useSetupMemory(ctx)
-  const connection = useValue(host.state.connectionId)
-  const profile = useValue(host.state.profile)
-  const binding = useRef(null)
-  const cycle = useRef(0)
-  const refresh = useCallback(async () => {
-    const visit = ++cycle.current
-    try {
-      const next = await readFirstRun(routingVisit())
-      let data, report
-      if (next.data.completed && next.data.studio_route) {
-        data = await requestAt(next, RPC_STATUS, { sync: false })
-        report = await requestAt(next, RPC_DOCTOR)
-      }
-      if (visit === cycle.current) {
-        binding.current = next
-        setState({ first: next.data, data, report })
-        setError('')
-      }
-    } catch (err) { if (visit === cycle.current) setError(err.message) }
-  }, [])
+  const { state, error, busy, binding, connection, profile, refresh, request, act, removeTools } = useStudioSetup()
   useEffect(() => {
-    binding.current = null
-    setState(null)
     setManaging(false)
     setImaging(false)
-    void refresh()
-    return () => { cycle.current++ }
-  }, [refresh, connection, profile])
-  const request = useCallback((action, extra = {}, timeout) => {
-    const current = binding.current
-    const { session, snapshot, operation } = current.data
-    return requestAt(current, RPC_FIRST_RUN, { session, snapshot, operation, ...extra, action }, timeout)
-  }, [])
-  const act = async fn => {
-    setBusy(true)
-    try { await fn(); await refresh() } catch (err) { setError(err.message) } finally { setBusy(false) }
-  }
+  }, [connection, profile])
   const studio = binding.current
   const chat = studio?.data.studio_route ? studioChat(studio.route, () => binding.current === studio && bindingCurrent(studio)) : undefined
   const status = { data: state?.data, refetch: refresh }
@@ -79,7 +43,7 @@ export function SetupSettings({ ctx }) {
         jsx(Button, { disabled: busy, onClick: () => void act(async () => { await request('manage_providers'); setManaging(true) }), children: 'Manage model providers' }),
       state.first.image_decision !== undefined && jsx('div', { children: imaging ? jsx(ImagePicker, { request, onDone: () => { setImaging(false); void refresh() }, onCancel: () => setImaging(false) }) :
         jsx(Button, { disabled: busy, onClick: () => setImaging(true), children: 'Manage image generation' }) }),
-      jsx(RemoveTools, { status, removeTools: () => requestAt(binding.current, RPC_REMOVE_TOOLS, {}, 120_000) }),
+      jsx(RemoveTools, { status, removeTools }),
       jsxs('details', { open: memory.hardwareWanted || undefined, children: [
         jsx('summary', { children: 'Set up my Chromatic' }),
         ...steps.filter(step => step.hardware).map(step => jsxs('section', { children: [
