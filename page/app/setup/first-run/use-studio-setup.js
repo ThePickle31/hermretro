@@ -47,9 +47,10 @@ export function useStudioSetup({ checks = true } = {}) {
   }
   const stale = useCallback(() => restartNeeded(binding.current), [])
   const removeTools = useCallback(() => requestAt(binding.current, RPC_REMOVE_TOOLS, {}, 120_000), [])
+  const read = useCallback((method, params, timeout) => requestAt(binding.current, method, params, timeout), [])
   const hold = () => {
     const held = binding.current
     return { request: sender(held), removeTools: () => requestAt(held, RPC_REMOVE_TOOLS, {}, 120_000) }
   }
-  return { state, error, busy, binding, connection, profile, refresh, request, act, removeTools, hold, restartNeeded: stale }
+  return { state, error, busy, binding, connection, profile, refresh, request, read, act, removeTools, hold, restartNeeded: stale }
 }

@@ -1,101 +1,56 @@
-// Each provider's official logo for the model picker. Every file is the company's own artwork, from the source
-// beside it (its site, brand or press kit, or official GitHub organisation), never redrawn or recoloured: an SVG is
-// the published file byte for byte; a PNG is the published image (or SVG) scaled to 36 px, twice the size the picker
-// draws it, where that is smaller than the SVG (the bundle has a size budget). OpenAI's files carry a wide empty
-// margin, trimmed so its mark is the size of the others (the tile gives it room). bundle.mjs turns each
-// import into a data URL. `dark` is the brand's own version for dark backgrounds (else the same file);
+// Each provider's official logo for the model picker. Every file is in art/providers/, the company's own artwork,
+// from the source beside its name here (its site, brand or press kit, or official GitHub organisation), never redrawn
+// or recoloured: an SVG is the published file byte for byte; a PNG is the published image (or SVG) scaled to 36 px,
+// twice the size the picker draws it, where that is smaller than the SVG. OpenAI's files carry a wide empty margin,
+// trimmed so its mark is the size of the others (the tile gives it room). The files are not in the bundle: the page
+// asks the backend for them (`page_art`, app/art.js). `dark` is the brand's own version for dark backgrounds (else
+// the same file);
 // `plate: 'dark'` puts a mark that has no version for dark backgrounds on a light plate in the dark theme (Novita,
 // Qwen's dark blue);
 // `plate: 'light'` puts one with none for light backgrounds on a dark plate in the light theme (StepFun's white disc).
 // A provider missing from PROVIDER_BRANDS (custom endpoints, Mixture of Agents, ones Hermes adds later) keeps its
-// letter mark.
+// letter mark, as every provider does until the files arrive.
 // Each mark belongs to its company and is used only to name its provider; hermretro's MIT licence does not cover
 // this artwork (see each source for its owner's terms).
-import nous from './nous.png'
-import nousDark from './nous-dark.png'
-import fireworks from './fireworks.svg'
-import openrouter from './openrouter.svg'
-import openrouterDark from './openrouter-dark.svg'
-import novita from './novita.svg'
-import lmstudio from './lmstudio.png'
-import anthropic from './anthropic.svg'
-import anthropicDark from './anthropic-dark.svg'
-import claude from './claude.png'
-import openai from './openai.png'
-import openaiDark from './openai-dark.png'
-import xai from './xai.svg'
-import xaiDark from './xai-dark.svg'
-import qwen from './qwen.svg'
-import alibabacloud from './alibabacloud.png'
-import xiaomimimo from './xiaomimimo.png'
-import tencentcloud from './tencentcloud.png'
-import nvidia from './nvidia.png'
-import huggingface from './huggingface.png'
-import gemini from './gemini.png'
-import vertexai from './vertexai.png'
-import deepseek from './deepseek.png'
-import zai from './zai.png'
-import kimi from './kimi.png'
-import kimiDark from './kimi-dark.png'
-import stepfun from './stepfun.svg'
-import minimax from './minimax.png'
-import ollama from './ollama.png'
-import arcee from './arcee.svg'
-import gmi from './gmi.png'
-import kilocode from './kilocode.svg'
-import opencode from './opencode.png'
-import opencodeDark from './opencode-dark.png'
-import bedrock from './bedrock.png'
-import azurefoundry from './azurefoundry.png'
-import vercel from './vercel.svg'
-import vercelDark from './vercel-dark.svg'
-import actual from './actual.png'
-import actualDark from './actual-dark.png'
-import commandcode from './commandcode.png'
-import deepinfra from './deepinfra.png'
-import meta from './meta.png'
-import nebius from './nebius.png'
-import ramp from './ramp.png'
-import upstage from './upstage.png'
 
 export const LOGOS = {
-  nous: { name: 'Nous Research', light: nous, dark: nousDark, source: 'https://nousresearch.com/ (its header badge, the girl\u2019s head only, as the owner asked: black, white on dark)' },
-  fireworks: { name: 'Fireworks AI', light: fireworks, dark: fireworks, source: 'https://fireworks.ai/icon.svg' },
-  openrouter: { name: 'OpenRouter', light: openrouter, dark: openrouterDark, source: 'https://openrouter.ai/brand' },
-  novita: { name: 'Novita AI', light: novita, dark: novita, plate: 'dark', source: 'https://novita.ai/logo/logo_small.svg' },
-  lmstudio: { name: 'LM Studio', light: lmstudio, dark: lmstudio, source: 'https://lmstudio.ai/brand' },
-  anthropic: { name: 'Anthropic', light: anthropic, dark: anthropicDark, source: 'https://www.anthropic.com/press-kit' },
-  claude: { name: 'Claude', light: claude, dark: claude, source: 'https://www.anthropic.com/press-kit' },
-  openai: { name: 'OpenAI', light: openai, dark: openaiDark, source: 'https://openai.com/brand/' },
-  xai: { name: 'xAI (Grok)', light: xai, dark: xaiDark, source: 'https://x.ai/legal/brand-guidelines' },
-  qwen: { name: 'Qwen', light: qwen, dark: qwen, plate: 'dark', source: 'https://github.com/QwenLM/qwen-code' },
-  alibabacloud: { name: 'Alibaba Cloud', light: alibabacloud, dark: alibabacloud, source: 'https://www.alibabacloud.com/' },
-  xiaomimimo: { name: 'Xiaomi MiMo', light: xiaomimimo, dark: xiaomimimo, source: 'https://platform.xiaomimimo.com/' },
-  tencentcloud: { name: 'Tencent Cloud', light: tencentcloud, dark: tencentcloud, source: 'https://cloud.tencent.com/' },
-  nvidia: { name: 'NVIDIA', light: nvidia, dark: nvidia, source: 'https://www.nvidia.com/' },
-  huggingface: { name: 'Hugging Face', light: huggingface, dark: huggingface, source: 'https://huggingface.co/brand' },
-  gemini: { name: 'Google AI Studio', light: gemini, dark: gemini, source: 'https://aistudio.google.com/' },
-  vertexai: { name: 'Google Cloud Vertex AI', light: vertexai, dark: vertexai, source: 'https://cloud.google.com/icons' },
-  deepseek: { name: 'DeepSeek', light: deepseek, dark: deepseek, source: 'https://github.com/deepseek-ai/awesome-deepseek-integration/tree/main/docs/_logo%20svg' },
-  zai: { name: 'Z.AI', light: zai, dark: zai, source: 'https://z.ai/' },
-  kimi: { name: 'Kimi (Moonshot AI)', light: kimi, dark: kimiDark, source: 'https://moonshotai.github.io/Branding-Guide/scenarios/04-k-only/' },
-  stepfun: { name: 'StepFun', light: stepfun, dark: stepfun, plate: 'light', source: 'https://www.stepfun.com/' },
-  minimax: { name: 'MiniMax', light: minimax, dark: minimax, source: 'https://agent.minimax.io/' },
-  ollama: { name: 'Ollama', light: ollama, dark: ollama, source: 'https://ollama.com/' },
-  arcee: { name: 'Arcee AI', light: arcee, dark: arcee, source: 'https://www.arcee.ai/' },
-  gmi: { name: 'GMI Cloud', light: gmi, dark: gmi, source: 'https://www.gmicloud.ai/' },
-  kilocode: { name: 'Kilo Code', light: kilocode, dark: kilocode, source: 'https://kilo.ai/' },
-  opencode: { name: 'OpenCode', light: opencode, dark: opencodeDark, source: 'https://opencode.ai/brand' },
-  bedrock: { name: 'Amazon Bedrock', light: bedrock, dark: bedrock, source: 'https://aws.amazon.com/architecture/icons/' },
-  azurefoundry: { name: 'Microsoft Foundry', light: azurefoundry, dark: azurefoundry, source: 'https://learn.microsoft.com/en-us/azure/architecture/icons/' },
-  vercel: { name: 'Vercel', light: vercel, dark: vercelDark, source: 'https://vercel.com/geist/brands' },
-  actual: { name: 'Actual', light: actual, dark: actualDark, source: 'https://actual.inc/favicon.svg' },
-  commandcode: { name: 'Command Code', light: commandcode, dark: commandcode, source: 'https://commandcode.ai/brand' },
-  deepinfra: { name: 'DeepInfra', light: deepinfra, dark: deepinfra, source: 'https://deepinfra.com/media-center' },
-  meta: { name: 'Meta', light: meta, dark: meta, source: 'https://dev.meta.ai/' },
-  nebius: { name: 'Nebius', light: nebius, dark: nebius, source: 'https://nebius.com/' },
-  ramp: { name: 'Ramp', light: ramp, dark: ramp, source: 'https://router.com/' },
-  upstage: { name: 'Upstage', light: upstage, dark: upstage, source: 'https://www.upstage.ai/resources/brand-resource-center' }
+  nous: { name: 'Nous Research', light: 'nous.png', dark: 'nous-dark.png', source: 'https://nousresearch.com/ (its header badge, the girl\u2019s head only, as the owner asked: black, white on dark)' },
+  fireworks: { name: 'Fireworks AI', light: 'fireworks.svg', dark: 'fireworks.svg', source: 'https://fireworks.ai/icon.svg' },
+  openrouter: { name: 'OpenRouter', light: 'openrouter.svg', dark: 'openrouter-dark.svg', source: 'https://openrouter.ai/brand' },
+  novita: { name: 'Novita AI', light: 'novita.svg', dark: 'novita.svg', plate: 'dark', source: 'https://novita.ai/logo/logo_small.svg' },
+  lmstudio: { name: 'LM Studio', light: 'lmstudio.png', dark: 'lmstudio.png', source: 'https://lmstudio.ai/brand' },
+  anthropic: { name: 'Anthropic', light: 'anthropic.svg', dark: 'anthropic-dark.svg', source: 'https://www.anthropic.com/press-kit' },
+  claude: { name: 'Claude', light: 'claude.png', dark: 'claude.png', source: 'https://www.anthropic.com/press-kit' },
+  openai: { name: 'OpenAI', light: 'openai.png', dark: 'openai-dark.png', source: 'https://openai.com/brand/' },
+  xai: { name: 'xAI (Grok)', light: 'xai.svg', dark: 'xai-dark.svg', source: 'https://x.ai/legal/brand-guidelines' },
+  qwen: { name: 'Qwen', light: 'qwen.svg', dark: 'qwen.svg', plate: 'dark', source: 'https://github.com/QwenLM/qwen-code' },
+  alibabacloud: { name: 'Alibaba Cloud', light: 'alibabacloud.png', dark: 'alibabacloud.png', source: 'https://www.alibabacloud.com/' },
+  xiaomimimo: { name: 'Xiaomi MiMo', light: 'xiaomimimo.png', dark: 'xiaomimimo.png', source: 'https://platform.xiaomimimo.com/' },
+  tencentcloud: { name: 'Tencent Cloud', light: 'tencentcloud.png', dark: 'tencentcloud.png', source: 'https://cloud.tencent.com/' },
+  nvidia: { name: 'NVIDIA', light: 'nvidia.png', dark: 'nvidia.png', source: 'https://www.nvidia.com/' },
+  huggingface: { name: 'Hugging Face', light: 'huggingface.png', dark: 'huggingface.png', source: 'https://huggingface.co/brand' },
+  gemini: { name: 'Google AI Studio', light: 'gemini.png', dark: 'gemini.png', source: 'https://aistudio.google.com/' },
+  vertexai: { name: 'Google Cloud Vertex AI', light: 'vertexai.png', dark: 'vertexai.png', source: 'https://cloud.google.com/icons' },
+  deepseek: { name: 'DeepSeek', light: 'deepseek.png', dark: 'deepseek.png', source: 'https://github.com/deepseek-ai/awesome-deepseek-integration/tree/main/docs/_logo%20svg' },
+  zai: { name: 'Z.AI', light: 'zai.png', dark: 'zai.png', source: 'https://z.ai/' },
+  kimi: { name: 'Kimi (Moonshot AI)', light: 'kimi.png', dark: 'kimi-dark.png', source: 'https://moonshotai.github.io/Branding-Guide/scenarios/04-k-only/' },
+  stepfun: { name: 'StepFun', light: 'stepfun.svg', dark: 'stepfun.svg', plate: 'light', source: 'https://www.stepfun.com/' },
+  minimax: { name: 'MiniMax', light: 'minimax.png', dark: 'minimax.png', source: 'https://agent.minimax.io/' },
+  ollama: { name: 'Ollama', light: 'ollama.png', dark: 'ollama.png', source: 'https://ollama.com/' },
+  arcee: { name: 'Arcee AI', light: 'arcee.svg', dark: 'arcee.svg', source: 'https://www.arcee.ai/' },
+  gmi: { name: 'GMI Cloud', light: 'gmi.png', dark: 'gmi.png', source: 'https://www.gmicloud.ai/' },
+  kilocode: { name: 'Kilo Code', light: 'kilocode.svg', dark: 'kilocode.svg', source: 'https://kilo.ai/' },
+  opencode: { name: 'OpenCode', light: 'opencode.png', dark: 'opencode-dark.png', source: 'https://opencode.ai/brand' },
+  bedrock: { name: 'Amazon Bedrock', light: 'bedrock.png', dark: 'bedrock.png', source: 'https://aws.amazon.com/architecture/icons/' },
+  azurefoundry: { name: 'Microsoft Foundry', light: 'azurefoundry.png', dark: 'azurefoundry.png', source: 'https://learn.microsoft.com/en-us/azure/architecture/icons/' },
+  vercel: { name: 'Vercel', light: 'vercel.svg', dark: 'vercel-dark.svg', source: 'https://vercel.com/geist/brands' },
+  actual: { name: 'Actual', light: 'actual.png', dark: 'actual-dark.png', source: 'https://actual.inc/favicon.svg' },
+  commandcode: { name: 'Command Code', light: 'commandcode.png', dark: 'commandcode.png', source: 'https://commandcode.ai/brand' },
+  deepinfra: { name: 'DeepInfra', light: 'deepinfra.png', dark: 'deepinfra.png', source: 'https://deepinfra.com/media-center' },
+  meta: { name: 'Meta', light: 'meta.png', dark: 'meta.png', source: 'https://dev.meta.ai/' },
+  nebius: { name: 'Nebius', light: 'nebius.png', dark: 'nebius.png', source: 'https://nebius.com/' },
+  ramp: { name: 'Ramp', light: 'ramp.png', dark: 'ramp.png', source: 'https://router.com/' },
+  upstage: { name: 'Upstage', light: 'upstage.png', dark: 'upstage.png', source: 'https://www.upstage.ai/resources/brand-resource-center' }
 }
 
 // Hermes provider slugs (hermes_cli.provider_catalog and the registry's aliases) by brand.
@@ -141,4 +96,4 @@ const PROVIDER_BRANDS = {
 
 const BRAND_OF = new Map(Object.entries(PROVIDER_BRANDS).flatMap(([brand, slugs]) => slugs.map(slug => [slug, brand])))
 
-export const providerLogo = slug => LOGOS[BRAND_OF.get(String(slug ?? '').toLowerCase())] ?? null
+export const providerBrand = slug => LOGOS[BRAND_OF.get(String(slug ?? '').toLowerCase())] ?? null
