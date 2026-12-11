@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 
 from . import layout, play, project
-from .project import project_file
+from .project import game_project_file
 
 
 def engine_path(path: str, base: str | None = None) -> Path:
@@ -76,17 +76,13 @@ def record_dirs(index: dict) -> list[Path]:
 
 
 def editable(root: Path) -> bool:
-    """Whether a game's files are edited at all: it has its source (a GB Studio project file or C sources), and is
-    not a game installed without its source (``.hermretro/install.json``'s ``mode`` ``game``)."""
+    """Whether a game's files are edited at all: it has its project file of either kind (a ``.gbsproj`` or a
+    ``gbdk.json``), and is not a game installed without its source (``.hermretro/install.json``'s ``mode``
+    ``game``)."""
     root = Path(root)
     if layout.state(root, layout.INSTALL_FILE).get("mode") == "game":
         return False
-    if project_file(root) is not None:
-        return True
-    try:
-        return any(root.glob("*.c")) or any(root.glob("src/**/*.c"))
-    except OSError:
-        return False
+    return game_project_file(root) is not None
 
 
 def chat_allowed(root: Path) -> bool:

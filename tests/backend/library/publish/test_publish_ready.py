@@ -69,13 +69,13 @@ class Base(unittest.TestCase):
 
 class Format(Base):
     def test_ensure_gives_a_game_its_format_and_never_lowers_a_newer_one(self):
-        self.assertEqual(game_card.load(self.root)["format"], layout.FORMAT_VERSION)
+        self.assertEqual(game_card.load(self.root)["format"], 1, "a GB Studio game is format 1")
         for wrong in ("one", True, 1.0, 0, None):
             game_card.set_fields(self.root, {"format": wrong})
             layout.ensure(self.root)
             stored = game_card.load(self.root)["format"]
             self.assertIs(type(stored), int, wrong)
-            self.assertEqual(stored, layout.FORMAT_VERSION, wrong)
+            self.assertEqual(stored, 1, wrong)
         game_card.set_fields(self.root, {"format": layout.FORMAT_VERSION + 1})
         layout.ensure(self.root)
         self.assertEqual(game_card.load(self.root)["format"], layout.FORMAT_VERSION + 1, "a newer one is kept")
@@ -138,8 +138,8 @@ class InstalledEdits(Base):
         source = {"canonical": "https://github.com/a/b"}
         release.record_install(self.root, source=source, commit="0" * 40, mode="game+source", rom=rom)
         self.build()
-        game_card.set_fields(self.root, {"format": layout.FORMAT_VERSION})
-        self.assertFalse(release.local_edits(self.root), "a build's romSha256 and builtWith, and the format")
+        game_card.set_fields(self.root, {"format": layout.FORMAT_VERSION, "kind": "gbdk"})
+        self.assertFalse(release.local_edits(self.root), "a build's romSha256 and builtWith, the format and kind")
         game_card.set_fields(self.root, {"license": "MIT"})
         layout.ensure(self.root)
         self.assertTrue(release.local_edits(self.root), "choosing a licence is the user's edit")

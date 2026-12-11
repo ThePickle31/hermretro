@@ -29,6 +29,7 @@ from .lane import (
     LaneMixin,
     canonical_hash,
     confirmed_selection,
+    take_build_meta,
 )
 from .lifecycle import LifecycleMixin, Notices
 from .operations_file import scene_apply_arguments
@@ -59,13 +60,13 @@ def _env_seconds(name: str, default: float) -> float:
 
 
 def game_rom_arguments(root: str, arguments: dict) -> dict:
-    """A project build writes the game's one ROM (``library.canonical_rom``) from the game's own ``.gbsproj``: its
-    ``outputPath`` is set here, and a build naming another ROM or another project file is refused, so ``build/``
-    never collects ROMs nobody knows to be the game."""
+    """A project build writes the game's one ROM (``library.canonical_rom``) from the game's own project file (its
+    ``.gbsproj`` or ``gbdk.json``): its ``outputPath`` is set here, and a build naming another ROM or another project
+    file is refused, so ``build/`` never collects ROMs nobody knows to be the game."""
     rom = library.canonical_rom(Path(root))
     if "sourcePath" in arguments:
         return standalone_rom_arguments(root, arguments)
-    descriptor = library.project_file(Path(root))
+    descriptor = library.game_project_file(Path(root))
     for key, wanted, retry in (
         ("outputPath", Path(root, rom), f"Every build of a hermretro game writes its one ROM, {rom}."),
         ("projectPath", descriptor, "A hermretro game builds only from its own project file."),
@@ -203,6 +204,7 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         failed: bool,
         sources_before=None,
         direct_receipt=None,
+        build_sources=None,
     ) -> None:
         if tool not in library.SELECTORS and tool not in ("rom_build", "web_preview"):
             return
@@ -218,6 +220,7 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
                 profile=lane.owner[0],
                 sources_before=sources_before,
                 direct_receipt=direct_receipt,
+                build_sources=build_sources,
             )
         except Exception as error:
             self.trace(event="library_record_failed", tool=tool, error=f"{type(error).__name__}: {error}"[:200])
@@ -466,15 +469,11 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
             and policy.get("live_player")
             and not delegated
             and "sourcePath" not in arguments
-            and not (lane.selected_root and library.is_installed(Path(lane.selected_root)))
+            and not (lane.selected_root and library.plays_in_shell(Path(lane.selected_root)))
             and not result.get("isError")
             and (result.get("structuredContent") or {}).get("success") is not False
         )
-        direct_receipt = None
-        if tool == "rom_build" and isinstance(meta := result.get("_meta"), dict):
-            direct_receipt = meta.pop(library.DIRECT_PLAYER_RECEIPT, None)
-            if not meta:
-                del result["_meta"]
+        direct_receipt, build_sources = take_build_meta(result) if tool == "rom_build" else (None, None)
         try:
             lane.remember(
                 tool,
@@ -484,6 +483,7 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
                 arguments,
                 sources_before,
                 direct_receipt if live_player else None,
+                build_sources,
             )
         except Exception as error:  # display bookkeeping must never fail a call
             self.trace(event="activity_record_failed", error=str(error)[:200])

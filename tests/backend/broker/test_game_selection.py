@@ -130,7 +130,7 @@ class AutoSelect(unittest.TestCase):
         lane = Lane((PROFILE, "st-frog"))
         engine = lane.engine = EngineStub(self.frog)
         outside = make_project(self.base, "Outside") / "outside.gbsproj"
-        with mock.patch.object(library, "project_file", return_value=outside):
+        with mock.patch.object(library, "game_project_file", return_value=outside):
             with self.assertRaises(Denied) as refused:
                 self.broker.select_bound_game(lane, engine)
         self.assertEqual(refused.exception.code, "PROJECT_RESELECT_REQUIRED")

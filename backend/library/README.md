@@ -67,7 +67,7 @@
 
 ## Front door
 
-`backend.library`: `Registry`, `after_build`, `pipeline_state` (where a game stands, as present and the build report judge it; the benchmark's verdict on a run), `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `no_shell_rom`, `build_allowed`, `record_test_build`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `COVER_FILE`, `MAX_COVER_BYTES` and `cover_image` (bytes a caller read itself as a shelf cover's data URL), `MAX_ROM_BYTES`, `project_file`, `has_web_export`, `web_dir`, `web_export_metadata` (bounded legacy player records), `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes`, `clear_install_reviews` and `UPDATE_FILES` (the update cache's files). Studio startup calls `start_install_review_cleanup`. Standard library only (the broker and the player import it). `keep_project`, `kept_from` and `KeepError` (below, Keeping a game made elsewhere).
+`backend.library`: `Registry`, `after_build`, `pipeline_state` (where a game stands, as present and the build report judge it; the benchmark's verdict on a run), `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `no_shell_rom`, `build_allowed`, `record_test_build`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `COVER_FILE`, `MAX_COVER_BYTES` and `cover_image` (bytes a caller read itself as a shelf cover's data URL), `MAX_ROM_BYTES`, `project_file`, the one rule for a game's project file of either kind (`game_project_file`, `project_files`, `is_project_file`, `is_project_name`, as the engine finds one: a `.gbsproj` in any case, else a `gbdk.json`), `written_in_c`, `BUILD_SOURCES` (the `_meta` key of the engine's digest of a C build's sources), `has_web_export`, `web_dir`, `web_export_metadata` (bounded legacy player records), `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes`, `clear_install_reviews` and `UPDATE_FILES` (the update cache's files). Studio startup calls `start_install_review_cleanup`. Standard library only (the broker and the player import it). `keep_project`, `kept_from` and `KeepError` (below, Keeping a game made elsewhere).
 
 ## Tests
 
@@ -82,11 +82,11 @@ Read-only paths use `host.try_connect` to reach an already running broker. The t
 
 - `version`: `1`.
 - `games`: game id (`game_id(root)`: the first 12 hex digits of SHA-1 over the real project path; `valid_id` accepts exactly that) → entry:
-  - `id`, `projectRoot` (the real path), `title` (the `.gbsproj` name, else the web export's, else the folder name), `kind` (`gbstudio` with a `.gbsproj`, else `gbdk`).
+  - `id`, `projectRoot` (the real path), `title` (the project file's `name`: the `.gbsproj`'s, or `gbdk.json`'s for a game written in C; else the web export's, else the folder name), `kind` (`gbstudio` with a `.gbsproj`, else `gbdk`: a game written in C, or a folder with neither).
   - `addedAt`: when the library first recorded the game. Never changes.
   - `updatedAt`: the last time the library recorded something about the game: the broker saw it created or selected (`project_create`, `project_create_blank`, `project_select`), built (`rom_build`) or exported (`web_preview` open), or `chromatic_present_game` showed it (`Registry.upsert` and `Registry.present`; each `games` RPC also adds projects the running broker has selected that the library lacks, setting it only for those). Binding a conversation, editing the game card or a thumbnail does not change it. The Games page lists games newest `updatedAt` first: this is what "recent" means. Nothing records when the user opened a game.
   - `chat`: `{conversationId, sessionId, profile}` of the chat that last selected, created (with `select`), built, exported or presented it (the seeded entries carry only `sessionId`).
-  - `lastBuild`: the last `rom_build` the broker saw: `{t, ok, rom (path or null), sha256 (or null), error (`games.ERROR_CHARS`, 240, characters at most, or null), sources?}` (`sources`: after a successful build, `freshness.source_digest` of the sources the broker took before it started, kept only when they are the same when it ends; `pipeline.rom_state` compares it with the current one and never passes a build without it).
+  - `lastBuild`: the last `rom_build` the broker saw: `{t, ok, rom (path or null), sha256 (or null), error (`games.ERROR_CHARS`, 240, characters at most, or null), sources?}` (`sources`: after a successful build, `freshness.source_digest` of the sources the broker took before it started, kept only when they are the same when it ends; for a game written in C, the digest the engine reports of the files it compiled, `BUILD_SOURCES`, which the broker takes off the result; `pipeline.rom_state` compares it with the current one and never passes a build without it).
     With the live-player preference on, a successful build using the supported stock GB Studio compiler also
     records a private `directPlayer` receipt when its effective settings are supported. It binds the selected
     descriptor, source revision, canonical output and ROM digest to its player config. A fresh direct build takes
@@ -160,8 +160,9 @@ source, and updated without being reshaped:
 - **game** (every publish): `game.json`, `cover.png`, `README.md`, `CHANGELOG.md`, `LICENSE`, `.gitignore`
   (`project.GAME_FILES`) and the ROM, `layout.game_rom(root)`: `project.canonical_rom(root)`, or for a game
   installed without its source the `build/game.gb[c]` its `game.json` names.
-- **source** (a publish with the source): the `.gbsproj`, `project/`, `assets/`, `plugins/`, `art/`.
-- **local** (never published): `build/` but the ROM, `docs/` (the agent's plans), `scratch/` (its helper scripts and
+- **source** (a publish with the source): the `.gbsproj`, `project/`, `assets/`, `plugins/`, `art/`; for a game
+  written in C, its `gbdk.json`, `src/`, `assets/`, `art/` (`layout.source_folders`).
+- **local** (never published): `build/` but the ROM (a C build's symbols beside it, `build/game.gb[c].debug/`, too), `docs/` (the agent's plans), `scratch/` (its helper scripts and
   working files), `captures/`, `save-states/`,
   `artifacts/`, `node_modules/`, `.hermretro/`, and anything else (`check` warns about an unknown top-level entry).
 
@@ -169,7 +170,8 @@ source, and updated without being reshaped:
 layout (`layout.needs_migration`) and after `chromatic_game_info` changes the card. It gives the game an id (32 hex digits, the same
 on every machine, unlike the library's path id) kept in `.hermretro/identity.json` and copied into `game.json`
 (`id`), `gameVersion` (`0.0.1` for a new game until a release raises it; a valid one is kept) and `rom` in `game.json` (`game_card.set_fields`; the card's
-own `version` is its schema), writes `CHANGELOG.md` and `.gitignore`, and restores an edited id. It rewrites only a
+own `version` is its schema), `kind` (`gbstudio` or `gbdk`, by the project file) and `format` (the card's own when it
+is at least its kind's first: 1 for a GB Studio game, 2, `layout.FORMAT_VERSION`, for a game written in C), writes `CHANGELOG.md` and `.gitignore`, and restores an edited id. It rewrites only a
 `.gitignore` whose first line says hermretro made it, adds `/scratch/` to one of the user's own that has no line for
 it, and never moves or deletes anything; for a game installed without its source it only keeps the author's id. The
 README is the agent's: hermretro never writes it, and one that still starts with the marker an older hermretro wrote,
@@ -259,7 +261,8 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   id and a title, a `format` this hermretro reads (`layout.FORMAT_VERSION`; newer is `NEWER_FORMAT`), a ROM at
   `build/game.gb[c]` that a Chromatic cartridge can hold (32 KiB times a power of two up to 8 MiB, matching its
   header; the Nintendo logo and both checksums; a cartridge type GB Studio or GBDK writes, `cartridge.CARTRIDGE_TYPES`;
-  `.gbc` only for a colour game), equal to the card's `romSha256`, which the game alone must have (`NO_ROM_SHA`), a
+  `.gbc` only for a colour game), not a game written in C (`C_GAME`: its card's `kind` `gbdk` or a `gbdk.json` at its
+  top; not available yet), equal to the card's `romSha256`, which the game alone must have (`NO_ROM_SHA`), a
   usable cover (its size read from its header before it is decoded, and never decoded past what that size needs),
   and the project's folder for a game with its source. A game with its source installs either way, but is built
   here only with the user's consent (`needsBuildConsent`; `plugins` lists its plugin files for them to see), see the
@@ -306,7 +309,8 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 - **Ids.** The game id in `game.json` (32 hex digits, `layout.game_identity`) is the same on every machine and through
   every publish and install; the library's id (`game_id`, 12 hex digits of the folder's path) is this machine's, and
   changes when a folder moves (`Registry.move`).
-- **Playing it** (`play.py`): an installed game always plays its ROM in the player's shell (the bundled GB Studio
+- **Playing it** (`play.py`): an installed game, and a game written in C (`plays_in_shell`), always plays its ROM in
+  the player's shell (the bundled GB Studio
   player the demo cartridge uses, `player/web`), with its source or without, never a web export: a web export is GB
   Studio's `index.html` with the project's settings in it, and GB Studio's custom HTML header setting lets a project
   put its author's script there, so even a copy built here from imported source could run that script. Every ROM the
@@ -356,8 +360,8 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
    `<Title> (edited)`, the user's own game with a new id (`layout.new_identity`, its changelog kept), which keeps its
    library entry (chat, session, builds) and, through `library.game_moved`, its build history and image versions.
 
-It keeps the user's local files (`docs/`, `captures/`, `save-states/`, `scratch/`, `build/`'s other files but the ROM
-and `web/`, `.hermretro/`'s own files), merging folders, and keeps a file whose name the new version now uses beside
+It keeps the user's local files (`docs/`, `captures/`, `save-states/`, `scratch/`, `build/`'s other files but the ROM,
+its symbols and `web/`, `.hermretro/`'s own files), merging folders, and keeps a file whose name the new version now uses beside
 it as `<name> (yours)` (`install_carry`). It drops the game's recorded build. A source that now holds another game is
 refused (`ANOTHER_GAME`). **Reinstall** (`repair=True`) puts a deleted ROM back: when the branch is still at the
 recorded commit it installs it again in the recorded mode (skipping the "unchanged" answer) and keeps no previous
@@ -613,13 +617,14 @@ whether it is public) or `unknown` (a 403, a rate limit, a timeout: `status`, `r
   (`finished` or `dropped`, its repository, version and link): a check that settles one answers only that, at once
   (no staging or readiness after it could lose it, and no next release is planned), and its `nextStep` reports that
   push. `NO_CHANGES` when nothing changed since
-  the last publish, `NOT_YOURS` for an installed game (remix it first).
+  the last publish, `NOT_YOURS` for an installed game (remix it first), `C_GAME` for a game written in C (not yet).
 
 ## Delete
 
 `game_delete` (`delete_rpcs.py`, the logic `deletion.py`): `plan` says what each choice would do, `delete` runs one as
 a job. A game of the user's own, or one downloaded alone, has one choice, everything; one downloaded with its source
-has Game (its ROM: `build/game.gb[c]` and `build/web`), Source (its `.gbsproj` and source folders; only with its
+has Game (its ROM: `build/game.gb[c]`, its symbols `build/game.gb[c].debug` and `build/web`), Source (its project
+file and source folders; only with its
 author's checksum, `rom.published`, and its checked ROM in place) and everything. Every choice also moves, first, the
 previous version an installed game keeps for Go back, while no other library game is a copy of it (the same game id):
 a copy's Delete leaves that, the update check's entry and the Chromatic records to the other. Everything goes to the
