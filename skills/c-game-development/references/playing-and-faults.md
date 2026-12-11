@@ -34,8 +34,8 @@ When the game has a test plan, record the runs that prove its checks (`"recordin
 `chromatic_emulator_run`), bind each check to its recording and run `chromatic_playtest {}` after each rebuild
 ([the test plan, replayed](../../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed)); without
 a plan it answers `NOT_RUN`. Bind a C game's checks without `expect`, so the replay must match the recording's
-frames: a `scene` or `variables` there is read only through GB Studio's source debugging, so the check comes back
-an error and presenting waits. Check a variable by hand with `chromatic_emulator_inspect` and `symbol`.
+frames: a `scene` or `variables` there is refused, since a replay reads them only in a GB Studio game. Check a
+variable by hand with `chromatic_emulator_inspect` and `symbol`.
 
 ## What to play
 
