@@ -14,8 +14,7 @@ async function trustedTemporaryParent(candidate, projectRoot) {
     // macOS links /tmp to /private/tmp; other redirected roots could put compiler output where an attacker controls it.
     if (requested.isSymbolicLink() && (process.platform === "win32" || absolute !== path.resolve("/tmp"))) return null;
     const canonical = await realpath(absolute);
-    // GB Studio's build puts each object file where the first `src` in its source's whole path is.
-    if (isInside(projectRoot, canonical) || canonical.includes("src")) return null;
+    if (isInside(projectRoot, canonical)) return null;
     const metadata = await lstat(canonical);
     if (metadata.isSymbolicLink() || !metadata.isDirectory()) return null;
     if (process.platform === "win32") {
@@ -46,7 +45,8 @@ async function selectTrustedTemporaryParent(projectRoot) {
     if (considered.has(deduplicated)) continue;
     considered.add(deduplicated);
     const trusted = await trustedTemporaryParent(absolute, projectRoot);
-    if (trusted !== null) return trusted;
+    // GB Studio's build puts each object file where the first `src` in its source's whole path is.
+    if (trusted !== null && !trusted.includes("src")) return trusted;
   }
   throw new Error("game compiler could not find a trusted temporary directory outside the selected project.");
 }

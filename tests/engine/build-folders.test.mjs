@@ -61,3 +61,13 @@ for (const [name, build] of Object.entries(builds)) {
     await remove();
   });
 }
+
+test("a GB Studio build folder an earlier engine made under a parent holding src is still removed", async (t) => {
+  const base = path.join(await realpath("/tmp"), `hr-${randomBytes(4).toString("hex")}`);
+  await mkdir(base, { mode: 0o700 });
+  t.after(() => rm(base, { recursive: true, force: true }));
+  const directory = path.join(base, "src", "gbs-aZ109x");
+  await mkdir(directory, { recursive: true, mode: 0o700 });
+  await removeIsolatedBuildDirectory(directory, path.join(base, "project"));
+  await assert.rejects(stat(directory), { code: "ENOENT" });
+});

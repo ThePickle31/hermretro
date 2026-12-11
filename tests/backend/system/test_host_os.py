@@ -3,17 +3,31 @@
 
 import importlib.util
 import os
+import secrets
+import shutil
 import socket
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
 
 from backend.system import host as host_os
 
 ROOT = Path(__file__).resolve().parents[3]
+
+
+@contextmanager
+def short_base():
+    """A short private folder in /tmp named in hex: a temp parent whose path holds `src` is refused."""
+    base = Path("/tmp").resolve() / f"hr-{secrets.token_hex(4)}"
+    base.mkdir(mode=0o700)
+    try:
+        yield base
+    finally:
+        shutil.rmtree(base)
 
 
 class HostOs(unittest.TestCase):
@@ -34,12 +48,11 @@ class HostOs(unittest.TestCase):
         self.assertEqual(pid, os.getpid())
 
     def test_a_short_trusted_temp_parent_needs_no_replacement(self):
-        with tempfile.TemporaryDirectory(prefix="hr-", dir="/tmp") as base:
-            self.assertIsNone(host_os.engine_tempdir({"TMPDIR": str(Path(base).resolve())}))
+        with short_base() as base:
+            self.assertIsNone(host_os.engine_tempdir({"TMPDIR": str(base)}))
 
     def test_a_short_symlink_to_a_deep_temp_parent_gets_a_private_replacement(self):
-        with tempfile.TemporaryDirectory(prefix="hr-", dir="/tmp") as base:
-            parent = Path(base).resolve()
+        with short_base() as parent:
             deep = parent / ("x" * 120)
             deep.mkdir()
             link = parent / "short"
@@ -59,8 +72,8 @@ class HostOs(unittest.TestCase):
             self.assertTrue(deep.is_dir())
 
     def test_a_temp_parent_whose_path_holds_src_gets_a_replacement_without_src(self):
-        with tempfile.TemporaryDirectory(prefix="hr-", dir="/tmp") as base:
-            inherited = Path(base).resolve() / "src"
+        with short_base() as base:
+            inherited = base / "src"
             inherited.mkdir(mode=0o700)
             self.assertTrue(host_os.engine_temp_ready({"TMPDIR": str(inherited)}))
             replacement = host_os.engine_tempdir({"TMPDIR": str(inherited)})
@@ -72,16 +85,33 @@ class HostOs(unittest.TestCase):
                 self.assertNotIn("src", directory)
             self.assertFalse(path.exists())
 
+    def test_a_fallback_whose_name_holds_src_is_removed_for_another(self):
+        real = tempfile.TemporaryDirectory
+        made = []
+
+        def make(**options):
+            made.append(real(suffix=None if made else "src", **options))
+            return made[-1]
+
+        with mock.patch.object(host_os.tempfile, "TemporaryDirectory", side_effect=make):
+            replacement = host_os.engine_tempdir({"TMPDIR": "/does-not-exist"})
+        assert replacement is not None
+        with replacement as directory:
+            self.assertIs(replacement, made[-1])
+            self.assertNotIn("src", directory)
+        self.assertGreater(len(made), 1)
+        self.assertFalse(Path(made[0].name).exists())
+
     def test_an_owner_only_folder_under_a_replaceable_ancestor_is_never_a_fallback(self):
         # Another user who can write the non-sticky ancestor could rename the private folder away and put their
         # own in its place after a worker was given its name.
-        with tempfile.TemporaryDirectory(prefix="hr-", dir="/tmp") as base:
-            shared = Path(base).resolve() / "shared"
+        with short_base() as base:
+            shared = base / "shared"
             shared.mkdir()
             shared.chmod(0o777)  # writable by everyone, no sticky bit
             leaf = shared / "run"
             leaf.mkdir(mode=0o700)
-            deep = Path(base).resolve() / ("x" * 120)
+            deep = base / ("x" * 120)
             deep.mkdir()
             self.assertEqual(leaf.stat().st_mode & 0o777, 0o700, "the leaf alone looks private")
             self.assertIsNone(host_os._short_temp_parent(str(leaf)))
@@ -101,8 +131,7 @@ class HostOs(unittest.TestCase):
                 host_os.engine_tempdir({"TMPDIR": "/does-not-exist"})
 
     def test_inherited_temp_does_not_keep_a_parent_or_alias_that_others_can_replace(self):
-        with tempfile.TemporaryDirectory(prefix="hr-", dir="/tmp") as base:
-            root = Path(base).resolve()
+        with short_base() as root:
             shared = root / "shared"
             shared.mkdir()
             shared.chmod(0o777)

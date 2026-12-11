@@ -57809,7 +57809,7 @@ async function trustedTemporaryParent(candidate, projectRoot) {
     const requested = await lstat20(absolute);
     if (requested.isSymbolicLink() && (process.platform === "win32" || absolute !== path52.resolve("/tmp"))) return null;
     const canonical2 = await realpath22(absolute);
-    if (isInside(projectRoot, canonical2) || canonical2.includes("src")) return null;
+    if (isInside(projectRoot, canonical2)) return null;
     const metadata2 = await lstat20(canonical2);
     if (metadata2.isSymbolicLink() || !metadata2.isDirectory()) return null;
     if (process.platform === "win32") {
@@ -57833,7 +57833,7 @@ async function selectTrustedTemporaryParent(projectRoot) {
     if (considered.has(deduplicated)) continue;
     considered.add(deduplicated);
     const trusted = await trustedTemporaryParent(absolute, projectRoot);
-    if (trusted !== null) return trusted;
+    if (trusted !== null && !trusted.includes("src")) return trusted;
   }
   throw new Error("game compiler could not find a trusted temporary directory outside the selected project.");
 }
