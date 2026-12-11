@@ -28,7 +28,7 @@ CASES = (
         "a folder named gbdk.json beside a .gbsproj",
         {"gbdk.json": FOLDER, "space.gbsproj": FILE},
         "space.gbsproj",
-        "BAD_PROJECT",
+        "game+source space.gbsproj",
     ),
     ("a folder named like a .gbsproj alone", {"example.gbsproj": FOLDER}, None, "BAD_PROJECT"),
     ("a folder named gbdk.json alone", {"gbdk.json": FOLDER}, None, "BAD_PROJECT"),

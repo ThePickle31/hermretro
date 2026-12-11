@@ -38,12 +38,15 @@ def project_entries(root: Path, *, max_entries: int | None = None) -> tuple[list
     return sorted(named), sorted(counted)
 
 
+def of_winning_kind(names: list[str]) -> list[str]:
+    """Of names that look like a project file, those of the kind that wins: the ``.gbsproj`` names, else the rest."""
+    return [name for name in names if name.lower().endswith(STUDIO_SUFFIX)] or names
+
+
 def project_files(root: Path, *, max_entries: int | None = None) -> list[Path]:
     """A folder's project files: its ``.gbsproj`` files, or with none its ``gbdk.json``. None past ``max_entries``
     entries."""
-    counted = project_entries(root, max_entries=max_entries)[1]
-    studio = [name for name in counted if name.lower().endswith(STUDIO_SUFFIX)]
-    return [Path(root, name) for name in studio or counted]
+    return [Path(root, name) for name in of_winning_kind(project_entries(root, max_entries=max_entries)[1])]
 
 
 def game_project_file(root: Path, *, max_entries: int | None = None) -> Path | None:

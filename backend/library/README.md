@@ -255,11 +255,12 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   `.gbsproj` cannot block it. With its source (`game+source`, one regular `.gbsproj`, else `NO_SOURCE`): the
   `.gbsproj` and the source folders too, hidden files included. Without a mode (direct callers) it is the folder's
   own, and source folders without a `.gbsproj` are refused (`SOURCE_WITHOUT_PROJECT`), as is more than one
-  (`PROJECTS`), and an entry named like a project file of either kind that is not a regular file (`BAD_PROJECT`: a
-  folder, which the one rule does not count, or a project file that is a link). The review archive keeps every entry
-  named like one, so its copy is checked the same way. Everything else (`build/web`, other build output, notes,
-  another machine's `.hermretro/`) is left behind and deleted: no fetched browser code is ever served, the playable
-  copy is made again here.
+  (`PROJECTS`), and an entry named like a project file of the kind that wins (the `.gbsproj` names when there is one,
+  else `gbdk.json`; `descriptors.of_winning_kind`) that is not a regular file (`BAD_PROJECT`: a folder, which the one
+  rule does not count, or a project file that is a link). A folder named `gbdk.json` beside a `.gbsproj` plays no
+  part. The review archive keeps every entry of the winning kind's names, so its copy is checked the same way.
+  Everything else (`build/web`, other build output, notes, another machine's `.hermretro/`) is left behind and
+  deleted: no fetched browser code is ever served, the playable copy is made again here.
 - **The check** (`install_check.check(game, mode)`, `cartridge.inspect`): a `game.json` of at most 64 KB with a game
   id and a title, a `format` this hermretro reads (`layout.FORMAT_VERSION`; newer is `NEWER_FORMAT`), a ROM at
   `build/game.gb[c]` that a Chromatic cartridge can hold (32 KiB times a power of two up to 8 MiB, matching its

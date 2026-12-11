@@ -12,7 +12,14 @@ from pathlib import Path
 
 from .. import cartridge, game_card, layout
 from ..game_cover import check_cover
-from ..descriptors import C_PROJECT_FILE, game_project_file, project_entries, project_file, project_files
+from ..descriptors import (
+    C_PROJECT_FILE,
+    game_project_file,
+    of_winning_kind,
+    project_entries,
+    project_file,
+    project_files,
+)
 from ..project import GAME_FILES, canonical_rom
 
 MAX_LISTED = 50
@@ -56,7 +63,7 @@ def _project_problem(checkout: Path, projects: list[str], sources: list[str], mo
     if len(projects) > 1:
         return _finding("PROJECTS", "", "The game has more than one .gbsproj; it must have one.")
     named, counted = project_entries(checkout)
-    malformed = [name for name in named if name not in counted]
+    malformed = [name for name in of_winning_kind(named) if name not in counted]
     malformed += [name for name in projects if not _regular(checkout / name)]
     if malformed:
         return _finding("BAD_PROJECT", malformed[0], f"{malformed[0]} must be a file.")
