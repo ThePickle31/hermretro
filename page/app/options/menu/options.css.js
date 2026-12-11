@@ -72,5 +72,7 @@ export const OPTIONS_CSS = `
   .cs-opt-body.aside { grid-template-columns: minmax(0, 1fr); }
   .cs-opt-row { --cs-opt-mark: 20px; font-size: 15px; }
   .cs-opt-row > span { gap: 8px; }
+  .cs-opt-row:has(> b > small) { height: auto; min-height: 41px; padding-block: 6px; }
+  .cs-opt-row > b > small { display: block; line-height: 1.3; margin: 4px 0 0; white-space: normal; }
 }
 `

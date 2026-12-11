@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 a7c8b9e17be6594050e9bbc3801ba410273188ee1f4fc443d4b7293d0c11ffde
- * body: sha256 e58b4347369d0b110725f0cce50b02c54f8ee9ec43de30b36996cc37192c23bf
+ * sources: sha256 6e0eadec9c3fe568945b7081b4e863e4ffcc78a81e2de784b642493575a43f6a
+ * body: sha256 cf342d2e6dbda3c49f8fcdcf1b41e2ba7e602441d79fd51ede443f7cca0fe3f7
  */
 var Fv=Object.defineProperty;var o=(e,t)=>Fv(e,"name",{value:t,configurable:!0});import{atom as me,Button as q,Codicon as z,CopyButton as ea,Dialog as Mt,DialogContent as Pt,DialogFooter as Tt,DialogHeader as mt,DialogTitle as ht,host as O,Input as ta,ListRow as af,MessageTextContent as qs,
 PALETTE_AREA as lf,randomUuid as $r,ROUTES_AREA as cf,SandboxedFrame as df,ScrollArea as pf,SegmentedControl as uf,SIDEBAR_NAV_AREA as ff,Tip as gt,useQuery as xe,useQueryClient as Re,useTheme as mf,useValue as ee}from"@hermes/plugin-sdk";
@@ -3701,6 +3701,8 @@ ercase; }
   .cs-opt-body.aside { grid-template-columns: minmax(0, 1fr); }
   .cs-opt-row { --cs-opt-mark: 20px; font-size: 15px; }
   .cs-opt-row > span { gap: 8px; }
+  .cs-opt-row:has(> b > small) { height: auto; min-height: 41px; padding-block: 6px; }
+  .cs-opt-row > b > small { display: block; line-height: 1.3; margin: 4px 0 0; white-space: normal; }
 }
 `;var cA=`
 @media (prefers-reduced-motion:no-preference) {
