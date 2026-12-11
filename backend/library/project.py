@@ -34,6 +34,8 @@ BUILD_SOURCES = "hermretro/build-sources"
 _MAX_WEB_CONFIG_BYTES = 64 * 1024
 # Match the engine's manifest reader. Capture publication verifies the earlier reads by stamp.
 _MAX_WEB_MANIFEST_BYTES = 128 * 1024 * 1024
+# The engine's limit on a file a C build reads, its gbdk.json among them (c_sources.MAX_FILE_BYTES).
+_MAX_C_PROJECT_BYTES = 20 * 1024 * 1024
 
 
 _hash_cache: dict[tuple, str] = {}
@@ -168,10 +170,20 @@ def _json(path: Path, *, required: bool = False) -> dict:
     return {}
 
 
+def _c_project_json(path: Path) -> dict:
+    """A C game's ``gbdk.json`` as the engine reads one: a file of the game, never through a link, within its limit."""
+    try:
+        text = shelf_reads.record_text(Path(os.path.realpath(path.parent), path.name), _MAX_C_PROJECT_BYTES)
+        value = json.loads(text or "{}")
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
 def project_title(root: Path, fallback: str | None = None) -> str:
     project = game_project_file(root)
     if project:
-        name = _json(project).get("name")
+        name = (_c_project_json(project) if project.name.lower() == C_PROJECT_FILE else _json(project)).get("name")
         if isinstance(name, str) and name.strip():
             return name.strip()[:200]
     exported = _json(web_dir(root) / "gbstudio.json").get("project")
