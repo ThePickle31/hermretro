@@ -10,21 +10,30 @@ function needsClaude(step, profile) {
   return step.id === 'profile' && Boolean(profile?.is_studio) && profile.studio?.claude_login?.signed_in === false
 }
 
-function useClaudeSignIn(onSignedIn) {
+function signInError(data) {
+  if (!data?.ok) return data?.error || 'The Claude sign-in did not finish.'
+
+  return data.claude_login?.via === 'token'
+    ? "Claude is still not signed in: the studio's CLAUDE_CODE_OAUTH_TOKEN is used first, and it does not work."
+    : 'Claude is still not signed in.'
+}
+
+export function useClaudeSignIn({ canUseBackend, onSignedIn }) {
   const [working, setWorking] = useState(false)
 
   const signIn = async () => {
+    if (!canUseBackend()) return
     setWorking(true)
 
     try {
       const data = await callStudio(RPC_STUDIO_CLAUDE_SIGN_IN, {}, SIGN_IN_TIMEOUT_MS)
 
-      if (!data?.ok) {
-        throw new Error(data?.error || 'The Claude sign-in did not finish.')
+      if (data?.claude_login?.signed_in !== true) {
+        throw new Error(signInError(data))
       }
 
       host.notify({ kind: 'success', message: 'Signed in to Claude' })
-      onSignedIn()
+      await onSignedIn()
     } catch (error) {
       host.notify({ kind: 'error', message: studioError(error, 'sign in to Claude') })
     } finally {
@@ -49,8 +58,7 @@ function bannerParts(step, claude, signIn) {
   }
 }
 
-export function RepairBanner({ step, profile, onSignedIn }) {
-  const signIn = useClaudeSignIn(onSignedIn)
+export function RepairBanner({ step, profile, signIn }) {
   const { text, button } = bannerParts(step, needsClaude(step, profile), signIn)
 
   return jsxs('div', {

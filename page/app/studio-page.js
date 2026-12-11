@@ -25,6 +25,7 @@ import {
   computeSteps,
   FirstRunScreen,
   RepairBanner,
+  useClaudeSignIn,
   useFirstRun,
   useInstall,
   useSetupMemory
@@ -243,6 +244,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const [optionsOpen, setOptionsOpen] = useState(false)
   const optionsFor = String(useValue(activeVisit).id)
   const reset = useReset(ctx)
+  const claudeSignIn = useClaudeSignIn({ canUseBackend, onSignedIn: refresh })
   const deviceSoftware = useSendPrompt(ctx, DEVICE_CLI_PROMPT, studioChat(status.data?.doctorTarget?.route ?? null, canOpenPlayer))
   const [emu, setEmu] = useState(() => ({ id: pickedGame(ctx), reload: 0 }))
   const [emuOpened, setEmuOpened] = useState(false)
@@ -456,7 +458,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
             children: [
               jsx(BackgroundLayer, { ctx }, 'background'),
               !gated && optionsOpen ? jsx(OptionsMenu, { ctx, onClose: () => setOptionsOpen(false), studio: { games: gameList, read: readMetadata, ready: actionsReady, scope: metadataScope, status: status.data, statusKey, steps, updateSetup: update, deviceSoftware, reset } }, optionsFor) : null,
-              broken ? jsx(RepairBanner, { step: broken, profile: status.data?.profile, onSignedIn: refresh }, 'repair') : null,
+              broken ? jsx(RepairBanner, { step: broken, profile: status.data?.profile, signIn: claudeSignIn }, 'repair') : null,
               body,
               gated ? null : stage,
               !gated && pad && canHandoff && selected && currentPage.BelowPlayer ? jsx(currentPage.BelowPlayer, { shell, canMovePlayer }, 'side') : null,

@@ -1,7 +1,7 @@
 export { createStudioProfileOnce } from './install/installer.js'
 export { useInstall } from './install/install-status.js'
 export { computeSteps, useSetupMemory } from './steps.js'
-export { RepairBanner } from './repair-banner.js'
+export { RepairBanner, useClaudeSignIn } from './repair-banner.js'
 export { FirstRunScreen } from './first-run/screen.js'
 export { useFirstRun } from './first-run/use-first-run.js'
 export { SetupSettings } from './first-run/settings.js'
