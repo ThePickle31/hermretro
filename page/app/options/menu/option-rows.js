@@ -45,7 +45,7 @@ function Value({ row }) {
   return jsxs('span', { className: tone, children: [step(-1, '◀︎', 'Previous'), row.value, step(1, '▶︎', 'Next')] })
 }
 
-export function OptionRows({ rows, at, onPoint, onHover }) {
+export function OptionRows({ rows, at, onPoint, onHover, onLeave }) {
   const list = useRef(null)
 
   useLayoutEffect(() => {
@@ -74,6 +74,7 @@ export function OptionRows({ rows, at, onPoint, onHover }) {
           else if (row.screen) row.open()
         },
         onPointerMove: event => event.pointerType === 'mouse' && index !== at && onHover(index, event.currentTarget),
+        onPointerLeave: event => event.pointerType === 'mouse' && index === at && onLeave(),
         role: 'listitem',
         title: row.title,
         children: [jsx('i', { children: '▶︎' }), jsxs('b', { children: [row.label, row.note && jsx('small', { children: row.note })] }), jsx(Value, { row })]

@@ -39,6 +39,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, check, ans
   await act(async () => { doc.querySelector('.cs-opt-gear').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   await press('ArrowDown')
   await press('ArrowDown')
+  await press('ArrowDown')
   await press('ArrowRight')
   check('the Effort row waits for the models too, and saves nothing meanwhile', () => {
     const row = [...doc.querySelectorAll('.cs-opt-row')].find(item => item.querySelector('b').textContent === 'Effort')

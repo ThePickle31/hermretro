@@ -48,12 +48,17 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await click('Player', doc.querySelector('.cs-opt-tabs'))
   check('the Player tab shows the inline player\'s choices', () => {
     assert.deepEqual(rows(), ['View: Screen', 'Skin: Nous Black', 'Scale: 2×', 'Playtest panel: Open', 'Your skins: Open folder'])
-    assert.equal(current(), 'View')
+    assert.equal(current(), null)
     assert.match(doc.querySelector('.cs-opt-shell').src, /\/t\/demo\/codex-annotations\/chromatic-hermes-midnight\.webp$/)
     assert.equal(doc.querySelector('.cs-opt-screen').src, 'data:image/png;base64,newest', 'the first game with a picture, newest first, is on its screen')
     assert.deepEqual([...doc.querySelectorAll('.cs-opt-foot span')].map(hint => hint.textContent), ['↑↓Move', '←→Change', '↵Open', 'EscBack'])
   })
 
+  assert.equal(await press('ArrowRight'), false, 'no key acts on a row not shown')
+  assert.equal(await press('Enter'), false)
+  assert.equal(scenario.storage.inlinePlayer.view, 'screen')
+  assert.equal(await press('ArrowDown'), true)
+  check('the first arrow shows the cursor where it was, without moving it', () => assert.equal(current(), 'View'))
   assert.equal(await press('ArrowRight'), true)
   await press('ArrowDown')
   await press('ArrowLeft')
@@ -103,6 +108,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   })
 
   await click('Player', doc.querySelector('.cs-opt-tabs'))
+  await press('ArrowDown')
   check('a click on a tab opens it at its first row', () => {
     assert.equal(shownTab(), 'Player')
     assert.equal(current(), 'View')

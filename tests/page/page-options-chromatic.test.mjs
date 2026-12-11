@@ -40,6 +40,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   scenario.queryData.set(otherKey, other)
   scenario.byMethod[SETTING] = { ok: true, settings: { hardware_enabled: true } }
   scenario.queryData.set(statusKey, { ...scenario.status.data, polled: true })
+  await press('ArrowDown')
   await press('ArrowRight')
   check('the hardware switch writes hardware_enabled into the newest status, counts the step at once and reads the status again', () => {
     assert.deepEqual(scenario.paramsByMethod[SETTING], { key: 'hardware_enabled', value: true })

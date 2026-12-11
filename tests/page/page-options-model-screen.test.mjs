@@ -56,6 +56,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, check, ans
   check('a saved Off shows for a model that can turn reasoning off', () => assert.ok(rows().includes('Effort: Off')))
 
   await press('ArrowDown')
+  await press('ArrowDown')
   await press('Enter')
   await press('ArrowUp')
   await press('ArrowUp')
@@ -112,6 +113,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, check, ans
   const tab = [...doc.querySelectorAll('.cs-opt-tabs button')].find(button => button.textContent === 'Game')
   tab.focus()
   await clickOn(tab)
+  await press('ArrowDown')
   await press('ArrowDown')
   await press('Enter')
   check('after a click on a tab, the arrows bring the focus back so Enter opens the row', () => assert.equal(title(), 'Options › Model'))

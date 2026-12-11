@@ -36,6 +36,9 @@ The foot's hints come from the rows: ↑↓ Move when there is somewhere to move
 tab bar), ←→ Change when a row changes, ↵ Open when a row runs or opens a screen, ↵ Choose when the rows are list
 items (or the first item's `verb`), and Esc Back always. Running or opening a row, by key, by a click on the row or by a click on its ▶, puts the
 cursor on it first. Moving the mouse over a row points the cursor at it; a row the keys scroll under a still mouse is not pointed.
+The cursor is remembered apart from whether it shows: it shows while the mouse is over its row or after a key the menu takes,
+goes the moment the mouse leaves that row, and the menu, a tab clicked and a screen a click opens start with nothing shown. While
+nothing shows, ↑ or ↓ shows the remembered row without moving, and Enter, ← and → are left alone; a touch leaving a row keeps it.
 
 The tabs: Game (the defaults for new games: Start with, the Model screen listing every signed-in model, effort,
 Fast, Playable copy), Player (the inline player's choices beside the skin's device art around the newest game's
