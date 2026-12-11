@@ -350,7 +350,10 @@ def make_game_folder(
     identifier: str = "ab" * 16,
     title: str = "Space Game",
     rom: bytes | None = None,
+    c: bool = False,
 ) -> Path:
+    """A game as its author published it; ``c``, a game written in C (its card's kind and format, and with ``source``
+    its ``gbdk.json`` and ``src/``)."""
     rom = make_rom() if rom is None else rom
     (root / "build").mkdir(parents=True, exist_ok=True)
     (root / "build" / "game.gbc").write_bytes(rom)
@@ -366,10 +369,15 @@ def make_game_folder(
         "gameVersion": "0.1.0",
         "rom": "build/game.gbc",
         "romSha256": hashlib.sha256(rom).hexdigest(),
+        **({"kind": "gbdk", "format": 2} if c else {}),
     }
     (root / "game.json").write_text(json.dumps(card, indent=2))
     (root / "CHANGELOG.md").write_text("# Changelog\n")
-    if source:
+    if source and c:
+        (root / "src").mkdir(exist_ok=True)
+        (root / "gbdk.json").write_text(json.dumps({**C_DESCRIPTOR, "name": title}))
+        (root / "src" / "main.c").write_text("void main(void) {}\n")
+    elif source:
         (root / "project").mkdir(exist_ok=True)
         (root / "space-game.gbsproj").write_text(json.dumps({"_resourceType": "project", "name": title}))
         (root / "project" / "scene.gbsres").write_text("{}")

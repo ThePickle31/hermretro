@@ -512,10 +512,11 @@ def _paths(folder: Path, rom):
             yield path
     if rom in layout.GAME_ROMS and install_check._regular(folder / rom):
         yield folder / rom
+    projects, sources = install_check.source_names(os.listdir(folder))
     for path in folder.iterdir():
-        if path.name.endswith(".gbsproj"):
+        if path.name in projects:
             yield path
-        elif path.name in layout.SOURCE_FOLDERS:
+        elif path.name in sources:
             yield path
             if path.is_dir():
                 for directory, folders, names in os.walk(path):

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ..system.host import ignores_case
 from .project import (
+    C_PROJECT_FILE,
     GAME_FILES,
     NOT_SOURCE,
     PYTHON_CACHE,
@@ -14,6 +15,7 @@ from .project import (
     _json,
     file_sha256,
     game_kind,
+    game_project_file,
     has_web_export,
     project_file,
     project_settings,
@@ -103,8 +105,8 @@ def plays_game_rom(root: Path, web_export: dict | None = None) -> bool:
 
 # What a GB Studio web export is made from (the engine's own source fingerprint covers the same).
 EXPORT_SOURCES = ("project", "assets", "plugins")
-# What the engine stages for a C game's build (engine/src/build/c-sources.js).
-C_BUILD_SOURCES = ("gbdk.json", "src", "assets")
+# The folders the engine stages for a C game's build, after its gbdk.json (engine/src/build/c-sources.js).
+C_BUILD_FOLDERS = ("src", "assets")
 # What a C game's build leaves out of what it stages, besides hidden names and Python's cache folders.
 C_SKIPPED_SUFFIXES = (".bak", ".new")
 # A folder of loose C sources' notes, anywhere in it: never compiled.
@@ -139,12 +141,18 @@ def source_files(root: Path) -> list[Path] | None:
     return files
 
 
+def build_folders(root: Path) -> tuple[str, ...]:
+    """The folders a build of the game reads, by its kind."""
+    return C_BUILD_FOLDERS if game_kind(root) == "gbdk" else EXPORT_SOURCES
+
+
 def c_build_files(root: Path) -> list[Path] | None:
-    """What a C game's build reads, by the engine's staging rules: ``gbdk.json``, then every file under ``src/`` and
-    ``assets/`` but hidden names, Python's cache folders and GB Studio's ``.bak`` and ``.new``, in the order of each
-    path's UTF-8 bytes."""
+    """What a C game's build reads, by the engine's staging rules: its ``gbdk.json`` under the name it has, then every
+    file under ``src/`` and ``assets/`` but hidden names, Python's cache folders and GB Studio's ``.bak`` and ``.new``,
+    in the order of each path's UTF-8 bytes."""
     files = []
-    for top in (root / name for name in C_BUILD_SOURCES):
+    project = game_project_file(root) or root / C_PROJECT_FILE
+    for top in (project, *(root / name for name in C_BUILD_FOLDERS)):
         if not top.is_dir():
             files.append(top)
             continue
