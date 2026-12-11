@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 436,
  "symlink_count": 0,
- "total_bytes": 33002588,
+ "total_bytes": 33005974,
  "suffix_counts": {
   ".js": 252,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "b810de41053f8e706de12ad59c1c11aa9c168323de7459dca704a8b48ab2dab7",
+ "aggregate_sha256": "d86ee18dbd60b809ef535f384b1fdc2dc09708f288ba96856dcc59b0248a7a7d",
  "entries": [
   {
    "path": "LICENSE",
@@ -36,9 +36,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 18634,
+   "size": 18951,
    "mode": "0o644",
-   "sha256": "7abaeb4d28e65eff696354d85ae4a18c5aa9180ae7c7e66e6453a15fd0f218a0"
+   "sha256": "797aa4ceacc7be520c30703312602d9a920c52f26d556ac5201c0a69b93a9d5c"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -120,16 +120,16 @@
   {
    "path": "docs/agent-guide.md",
    "type": "file",
-   "size": 44895,
+   "size": 47206,
    "mode": "0o644",
-   "sha256": "8557c3b5bfd3ede2ec4f4571565a2260e94e767d64aa5e303732cb801a7415bd"
+   "sha256": "2103bda46595fc31d53e90be5abeba0869b7613258a4c93d4d1104b819511741"
   },
   {
    "path": "docs/architecture.md",
    "type": "file",
-   "size": 23218,
+   "size": 23976,
    "mode": "0o644",
-   "sha256": "d5796cf3b0d3342d5b13c60e801ca728d121cd039a982b296e6e46807e5c1e8d"
+   "sha256": "61df59bd8edb50b400b416682733c8da3383fd31cfd6d232fc97f09847173c75"
   },
   {
    "path": "docs/chromatic-device-testing.md",

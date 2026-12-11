@@ -71,8 +71,12 @@ output is meant to show and only then. `crafted-project.mjs` makes the project t
 variables, reusable scripts, an actor prefab, scenes, actors and a trigger whose scripts use the events the script graph
 reads, well formed and not, and a reviewed plugin event. The capture page's client runs in jsdom
 (`native-client-browser.mjs`: jsdom comes from `tools/engine/npm/` too, with stand-ins for what it leaves out) against
-a capture service whose native helper is a stand-in (`native-capture-fixture.mjs`). These tests are not engine files:
-adding one changes no manifest.
+a capture service whose native helper is a stand-in (`native-capture-fixture.mjs`). A C game's build runs a stand-in
+for GBDK's `lcc` (`lcc-stand-in.mjs`, through `c-game-fixture.mjs`): it records each call and does what the real one
+would, steered by words in the sources. `c-game-real.test.mjs` uses the real GBDK and PyBoy of the toolchain
+`GB_STUDIO_TOOLCHAIN_ROOT` names and is skipped, saying so, without one, as in the fast checks; the acceptance run's
+stage CG1 (`tests/acceptance/c_games.py`, in its `author` part) runs it with the suite's toolchain. These tests are not
+engine files: adding one changes no manifest.
 
 ## Linting and formatting the Python
 
