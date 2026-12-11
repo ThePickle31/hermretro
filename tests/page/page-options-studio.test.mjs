@@ -38,7 +38,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await render()
   first = { ...first, state: 'repair' }
 
-  const { doc, box, title, rows, row, tone, dialog, press, point, open, enter, studioTab } = studioMenu({ act, dom, click, settle })
+  const { doc, box, title, rows, row, note, tone, dialog, press, point, open, enter, studioTab } = studioMenu({ act, dom, click, settle })
   const sentActions = () => sent.map(params => params.action)
 
   await studioTab()
@@ -161,6 +161,13 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await point('Games')
   await press('ArrowRight')
   check('the arrows change a part', () => assert.equal(rows()[0], 'Games: Delete'))
+  await point('Logs & captures')
+  await press('ArrowRight')
+  check('a part locked by another says why, and a kept part another takes says so', () => {
+    assert.equal(note('Build history'), 'Deleted with Games')
+    assert.equal(note('Logs & captures'), 'Game captures go with Games')
+    assert.equal(note('Toolchain & engine'), undefined)
+  })
   await point('Games')
   await press('ArrowRight')
   await enter('Delete everything')
