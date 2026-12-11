@@ -35,7 +35,8 @@ void sprites_end(void);
 /* After a sheet's show_<name>(frame, first, x + 8, y + 16), with x, y its pivot's signed screen position: show_<name>
    takes the hardware position in a byte, which wraps at 256 (a pivot at screen x 256 lands on x 0), so this hides each
    sprite in its slots, first to first + objects - 1, whose true place is off the screen. Call it the same frame for
-   anything that can leave the screen, a frame of any size graphics_to_c makes. */
+   anything that can leave the screen, a frame of any size graphics_to_c makes. Like show_<name>, it does nothing when
+   first + objects passes 40. */
 void sprites_clip(uint8_t first, uint8_t objects, int16_t x, int16_t y);
 
 #endif

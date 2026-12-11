@@ -59,6 +59,7 @@ void sprites_clip(uint8_t first, uint8_t objects, int16_t x, int16_t y) {
     volatile OAM_item_t *item = &shadow_OAM[first];
     uint8_t pivot_x = (uint8_t)(x + DEVICE_SPRITE_PX_OFFSET_X), pivot_y = (uint8_t)(y + DEVICE_SPRITE_PX_OFFSET_Y);
     int16_t sprite_x, sprite_y;
+    if (first + objects > MAX_HARDWARE_SPRITES) return;
     for (; objects; objects--, item++) {
         sprite_x = x + (int8_t)(item->x - pivot_x);
         sprite_y = y + (int8_t)(item->y - pivot_y);
