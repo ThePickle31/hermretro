@@ -163,12 +163,23 @@ class CGamePlay(unittest.TestCase):
                     self.assertEqual(shown["code"], "BUILD_FIRST")
 
     def test_a_c_game_whose_sources_a_build_refuses_says_so(self):
-        self.game()
-        (self.root / "src" / "outside").symlink_to(self.home.base)
-        self.assertEqual(self.listed()["state"], "changed")
-        refused = self.present()
-        self.assertEqual(refused["code"], "BUILD_FIRST")
-        self.assertIn(pipeline.UNBUILDABLE, refused["error"])
+        for name, refuse in (("linked", self.link_a_folder), ("project", self.link_the_project_file)):
+            with self.subTest(name):
+                self.game(name=name)
+                refuse(self.root)
+                listed = self.listed()
+                self.assertEqual((listed["kind"], listed["state"]), ("gbdk", "changed"))
+                refused = self.present()
+                self.assertEqual(refused["code"], "BUILD_FIRST")
+                self.assertIn(pipeline.UNBUILDABLE, refused["error"])
+
+    def link_a_folder(self, root):
+        (root / "src" / "outside").symlink_to(self.home.base)
+
+    def link_the_project_file(self, root):
+        moved = self.home.base / f"{root.name}.json"
+        (root / "gbdk.json").rename(moved)
+        (root / "gbdk.json").symlink_to(moved)
 
     def test_a_gb_studio_games_shelf_still_goes_by_file_times(self):
         identifier, root = make_library_game(self.home, "Studio")

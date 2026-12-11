@@ -76,11 +76,13 @@ class ProjectFileRule(unittest.TestCase):
         (root / "gbdk.json").mkdir()
         self.assertRule(root, [], None, None)
 
-    def test_a_link_is_no_project_file(self):
+    def test_a_link_counts_as_the_engine_counts_it(self):
         root = self.folder("real.json", "real.gbsproj.json")
         (root / "gbdk.json").symlink_to("real.json")
+        self.assertRule(root, ["gbdk.json"], "gbdk.json", "gbdk")
         (root / "alias.gbsproj").symlink_to("real.gbsproj.json")
-        self.assertRule(root, [], None, None)
+        self.assertRule(root, ["alias.gbsproj"], "alias.gbsproj", "gbstudio")
+        self.assertFalse(library.is_project_file(root / "real.gbsproj.json"), "what a link names is not one")
 
     def test_a_c_games_title_is_its_gbdk_json_name(self):
         root = make_c_game(self.base, "Dot Run")
