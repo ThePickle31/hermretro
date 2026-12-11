@@ -6,6 +6,7 @@ import { canvasImage, paintSheet, spriteAnimations, spriteFrameMs } from '#pages
 import { BUILD_CHATS } from '#pages/build/chat/store.js'
 import { turnParts } from '#pages/build/transcript/turns.js'
 import { baseName } from '#app/paths.js'
+import { revealOrCopy } from '#shared/ui/links.js'
 import { AssetDetails } from './asset-details.js'
 import { ChangeForm } from './change-form.js'
 import { artChecks } from './checks.js'
@@ -202,16 +203,6 @@ export function AssetViewer({ ctx, assets, index, onIndex, onClose, onSend, open
     return null
   }
 
-  const reveal = async () => {
-    const shown = await ctx.os?.revealPath?.(path).catch(() => false)
-
-    if (!shown) {
-      const copied = await ctx.os?.writeClipboard?.(path).catch(() => false)
-
-      host.notify({ kind: 'info', message: copied ? 'The file is on the computer running Hermes. Its path is copied.' : path })
-    }
-  }
-
   const copyImage = async () => {
     try {
       const blob = await (await fetch(loaded.dataUrl)).blob()
@@ -348,7 +339,7 @@ export function AssetViewer({ ctx, assets, index, onIndex, onClose, onSend, open
             jsx(VersionHistory, { path, version, working }),
             jsx('span', { className: 'cs-grow' }),
             assets.length > 1 ? jsx('span', { className: 'cs-faint cs-v-nav', children: `\u2190 \u2192 other pictures · ${index + 1} of ${assets.length}` }) : null,
-            jsxs(Button, { onClick: () => void reveal(), size: 'sm', variant: 'ghost', children: [jsx(Codicon, { name: 'folder-opened', size: 13 }), 'Show in folder'] }),
+            jsxs(Button, { onClick: () => void revealOrCopy(ctx, path, 'The file is on the computer running Hermes. Its path is copied.'), size: 'sm', variant: 'ghost', children: [jsx(Codicon, { name: 'folder-opened', size: 13 }), 'Show in folder'] }),
             loaded ? jsxs(Button, { onClick: () => void copyImage(), size: 'sm', variant: 'ghost', children: [jsx(Codicon, { name: 'copy', size: 13 }), 'Copy image'] }) : null
           ]
         })
