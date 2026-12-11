@@ -3,7 +3,7 @@ import path from 'node:path'
 
 // app/ modules that are the shell itself: pages never import them (they would import every page back).
 const SHELL = new Set(['studio-page.js', 'nav.js', 'not-running.js', 'registry.js', 'page-view.js', 'shell.css.js', 'background-layer.js'])
-const ALIAS = { '#sdk': 'page/sdk.js', '#app/': 'page/app/', '#pages/': 'page/pages/', '#shared/': 'page/shared/', '#frame/': 'page/frame/', '#backgrounds/': 'page/backgrounds/' }
+export const ALIAS = { '#sdk': 'page/sdk.js', '#app/': 'page/app/', '#pages/': 'page/pages/', '#shared/': 'page/shared/', '#frame/': 'page/frame/', '#backgrounds/': 'page/backgrounds/' }
 
 function target(file, spec) {
   for (const [alias, to] of Object.entries(ALIAS)) {
