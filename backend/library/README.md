@@ -57,7 +57,8 @@
   kind (`workflow.KIND_RULES`, by `project.written_in_c`), a New Game conversation how to start the kind its pending
   record names (`bindings.NEW_PROJECT`), any other studio chat the kind of game it makes (`make_chat_context`, below:
   C only, since the system prompt's rules are GB Studio's), and a Plan first game's where its planning session is (it
-  also notes the user's answer there); `pre_tool_call` — holds a Plan
+  also notes the user's answer there); `post_compaction` — a conversation that moved into a new session keeps its
+  game, New Game record or kept kind there (`note_alias`), before that session's first turn; `pre_tool_call` — holds a Plan
   first game's tools while its session waits for the user, project creation until the brief is approved and
   the build report until every stage is (`plan_stages.py`), and
   blocks Hermes's `write_file` and `patch` (`file_guard.py`) from writing into a game's `.hermretro/` (wherever a link
@@ -105,7 +106,8 @@ Read-only paths use `host.try_connect` to reach an already running broker. The t
     questions, sheet, cards, picked, tasks}` (`plan_stages.py`; the contract's "Planning session"), carried over from
     the pending record. Absent for a game started without one.
   - `session`: the game's Build conversation, `{storedId, profile, createdAt, aliases, plan?, edit?}` (`aliases`:
-    up to 16 later session ids of it, since compression rotates them, `plan`: true when it began with Plan first,
+    up to 16 later session ids of it, since compression rotates them (noted on each compaction and engine tool
+    call), `plan`: true when it began with Plan first,
     `edit`: true when Edit opened a game with no recorded New Game mode). Absent when the game has none.
   - `formerSessions`: the bindings it let go of (Stop editing, a replaced conversation), the newest 32, each
     `{storedId, profile, aliases, until}`; Delete deletes those chats too (`bindings.py`).

@@ -58,7 +58,7 @@ menu, Escape closes the right-click menu, then the library list, then the menu. 
 ### Binding (`games.json`)
 
 `games[id].session = {storedId, profile, createdAt, aliases}` (aliases: live session ids after
-compression rotates them, noted on each tool call) and `pending[storedId] = {storedId, profile, name,
+compression rotates them, noted on each compaction and engine tool call) and `pending[storedId] = {storedId, profile, name,
 plan, createdAt, aliases, stages?}` (`stages`: a Plan first conversation's planning session, which moves to its game; New Game conversations whose project does not exist yet; the newest `games.MAX_PENDING` are kept).
 The first project a pending conversation creates is bound to it (`observe` → `claim_pending`);
 selecting an existing game does not claim it. Unknown top-level keys in `games.json` are kept, since

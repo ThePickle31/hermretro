@@ -57,13 +57,26 @@ class ChatKind(unittest.TestCase):
                     self.assertEqual(self.turn(chat), first)
                     self.assertEqual(self.turn(f"new-{on}"), None if on else IN_C, "a new chat follows the switch")
 
-    def test_the_kept_kind_follows_the_conversation_into_its_next_session(self):
+    def test_the_kept_kind_follows_the_conversation_through_every_compaction_into_its_next_session(self):
+        compacted = registered_hook("post_compaction")
         self.turn("first-session", on=True)
-        registry = host._registry()
-        registry.note_alias(host._profile_identity(), "conversation", "first-session")
-        registry.note_alias(host._profile_identity(), "conversation", "after-compression")
-        self.assertEqual(self.turn("after-compression", on=False), IN_C)
+        compacted(session_id="second-session", old_session_id="first-session", kind="summarize")
+        self.assertEqual(self.turn("second-session", on=False), IN_C)
+        compacted(session_id="third-session", old_session_id="second-session", kind="summarize")
+        self.assertEqual(self.turn("third-session"), IN_C)
         self.assertEqual(list(self.kept()), ["first-session"])
+
+    def test_a_game_and_a_new_game_keep_their_context_through_a_compaction(self):
+        make_library_game(self.home, "Bee Run", chat="game-chat")
+        self.assertTrue(library_rpcs.rpc_build(self.ctx)({"action": "start", "stored": "new-game"})["ok"])
+        compacted = registered_hook("post_compaction")
+        for chat in ("game-chat", "new-game"):
+            with self.subTest(chat):
+                before = library_hooks.build_context(session_id=chat)["context"]
+                compacted(session_id=f"{chat}-next", old_session_id=chat, kind="summarize")
+                self.settings["flag_custom_games"] = True
+                self.assertEqual(self.hook(session_id=f"{chat}-next")["context"], before)
+        self.assertEqual(self.kept(), {})
 
     def test_a_game_and_a_new_game_keep_their_own_context_and_no_kind_is_kept_for_them(self):
         make_library_game(self.home, "Bee Run", chat="game-chat")

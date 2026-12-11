@@ -107,6 +107,16 @@ def make_chat_context(ctx):
     return chat_context
 
 
+@hook("post_compaction")
+def follow_rotation(session_id=None, old_session_id=None, **_kwargs):
+    """A compaction that moved the conversation into a new session: its game, New Game record or kept kind is found
+    under the new id too, before that session's first turn, whose hooks know only that id."""
+    try:
+        host._registry().note_alias(host._profile_identity(), str(old_session_id or ""), str(session_id or ""))
+    except Exception:
+        return None
+
+
 def _plan_guidance(pending: dict, made_in: str) -> str:
     stages = plan_stages.state(pending)
     current = plan_stages.open_stage(stages)
