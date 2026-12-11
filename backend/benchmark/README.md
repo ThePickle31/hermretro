@@ -168,8 +168,7 @@ A failed run does not end the batch. The turn limit is 300 unless the request sa
 - Creating a project of the other kind than its batch's is refused with a New Game chat's codes and sentences
   (`CUSTOM_GAMES_OFF` for C in a `gbstudio` batch, `MADE_IN_C` for GB Studio in a `gbdk` one): the broker asks
   `benchmark.made_in`, which reads the batch's record, never the switch. The command-line benchmark's chats
-  (`python tools/dev bench run --custom-games`) are no batch's, so the broker holds them to no kind: only their prompt
-  asks for C.
+  (`python tools/dev bench run`) are no batch's: the broker holds each to the kind kept for it, as any studio chat's.
 - The broker's hardware tools, `chromatic_game_publish` and the install of ModRetro's CLI
   (`chromatic_studio_device_cli`) are refused (`BENCHMARK_EMULATOR_ONLY`) before any approval.
 - Hermes's `image_generate` is blocked in a run's chat (`backend/hermes/image_generation.py`): a generated picture

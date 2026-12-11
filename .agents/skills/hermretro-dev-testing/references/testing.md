@@ -287,10 +287,10 @@ is refused.
 `python tools/dev bench run` measures what making a game costs. Every prompt in `tools/dev/bench_games/` (one game
 each, naming no kind) goes at the same time to its own one-shot chat in the `hermretro` profile (`hermes -p hermretro
 chat --query-file <prompt> --oneshot -Q --reasoning high`), on the checkout that profile loads (`python tools/dev
-live`). The games are made in GB Studio, as before kinds; `run --custom-games` makes them in C, as the Labs switch
-Custom games does for New Game and the Benchmark page: each chat is sent its prompt, a blank line and what a C batch's
-run is told (`backend/benchmark/told.py` `kind_context`), written beside its log, and `run.json` records `kind`.
-These chats are no batch's and no New Game's, so the broker holds them to no kind: the prompt alone asks for it.
+live`). Each prompt goes as written, and each chat makes its game in the kind the Labs switch Custom games names, as
+any studio chat with no game of its own does: its first turn keeps that kind for it, a C chat is told so, and the
+broker refuses it the other kind (`make_chat_context`, `backend/library/hooks.py`). `run` asks the gateway's `status`
+for the switch as it starts and `run.json` records that `kind`; to measure the other kind, turn the switch over first.
 Each chat starts in the profile's own working folder (its `terminal.cwd`), as a studio chat does: started in a
 checkout, Hermes would read the checkout's contributor guide and git state into its system prompt. When that is not
 set, not a folder or in a checkout of hermretro (any worktree of it), the chats start in `<profile home>/workspace` and `run` says why.

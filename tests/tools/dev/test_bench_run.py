@@ -20,7 +20,6 @@ sys.path.insert(0, str(TOP / "tools" / "dev"))
 
 import bench
 import bench_chat
-from backend.benchmark.told import kind_context
 
 _spec = importlib.util.spec_from_file_location("dev_cli", TOP / "tools" / "dev" / "__main__.py")
 cli = importlib.util.module_from_spec(_spec)
@@ -199,10 +198,11 @@ class NoPicturesTest(unittest.TestCase):
             self.fail("the run started")
 
 
-class CustomGamesOption(unittest.TestCase):
-    """`bench run --custom-games` makes every game in C; without it, in GB Studio; it is for run alone."""
+class StudioKind(unittest.TestCase):
+    """`bench run` makes its games in the kind Custom games names in the gateway, which keeps it for each of its chats
+    from their first turn."""
 
-    def run_gets(self, *arguments):
+    def run_gets(self, answer):
         top = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, top, ignore_errors=True)
         with (
@@ -211,25 +211,32 @@ class CustomGamesOption(unittest.TestCase):
             mock.patch.object(cli.bench, "current_gateway"),
             mock.patch.object(cli.bench, "no_other_copy_games"),
             mock.patch.object(cli.bench, "no_pictures"),
+            mock.patch.object(cli.bench.hermes, "plugin_rpc", side_effect=[answer]) as asked,
             mock.patch.object(cli.bench, "run", return_value=top) as run,
             mock.patch.object(cli.bench, "reports", return_value={}),
             redirect_stdout(io.StringIO()),
+            redirect_stderr(io.StringIO()) as error,
         ):
-            self.assertEqual(cli.main(["bench", "run", *arguments, "bolt"]), 0)
-        (prompts, *_where, custom_games) = run.call_args.args
+            code = cli.main(["bench", "run", "bolt"])
+        asked.assert_called_once_with("hermretro", "status", {"sync": False})
+        if code:
+            run.assert_not_called()
+            return error.getvalue()
+        (prompts, *_where, kind) = run.call_args.args
         self.assertEqual([prompt.stem for prompt in prompts], ["2-bolt"])
-        return custom_games
+        return kind
 
-    def test_run_makes_its_games_in_c_only_when_asked(self):
-        self.assertIs(self.run_gets(), False)
-        self.assertIs(self.run_gets("--custom-games"), True)
+    def test_run_makes_its_games_in_the_kind_the_gateways_switch_names(self):
+        self.assertEqual(self.run_gets({"flags": []}), "gbstudio")
+        self.assertEqual(self.run_gets({"flags": ["benchmark", "custom_games"]}), "gbdk")
 
-    def test_report_and_compare_refuse_it(self):
-        for verb in ("report", "compare"):
-            error = io.StringIO()
-            with self.subTest(verb=verb), redirect_stderr(error):
-                self.assertEqual(cli.main(["bench", verb, "--custom-games"]), 1)
-                self.assertIn("--custom-games is for bench run", error.getvalue())
+    def test_a_gateway_that_does_not_answer_starts_no_run(self):
+        said = self.run_gets(bench.hermes.GatewayError("the gateway did not answer"))
+        self.assertIn("the gateway did not answer: restart Hermes, then run again", said)
+
+    def test_no_option_asks_for_another_kind_than_the_switch(self):
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            cli.main(["bench", "run", "--custom-games"])
 
 
 class GamesTest(unittest.TestCase):
@@ -289,7 +296,7 @@ class RunTest(unittest.TestCase):
 
     def test_runs_every_game_at_once_and_records_each_session(self):
         with mock.patch("sys.stdout"):
-            folder = bench.run(self.prompts, "hermretro", self.folder / "home", self.folder / "runs", None, False)
+            folder = bench.run(self.prompts, "hermretro", self.folder / "home", self.folder / "runs", None, "gbstudio")
         record = json.loads((folder / "run.json").read_text(encoding="utf-8"))
         works, fails = record["games"]["1-works"], record["games"]["2-fails"]
         self.assertEqual((works["exit"], works["session"]), (0, "local-1-works"))
@@ -306,22 +313,17 @@ class RunTest(unittest.TestCase):
         self.assertEqual(record["cwd"], str(self.folder / "home" / "workspace"))
         self.assertIn("boom", (folder / "2-fails.log").read_text(encoding="utf-8"))
 
-    def test_with_custom_games_each_chat_is_told_to_make_its_game_in_c(self):
+    def test_each_chat_is_sent_its_prompt_as_written_and_the_run_records_the_kind_it_is_held_to(self):
         with mock.patch("sys.stdout"):
-            folder = bench.run(self.prompts, "hermretro", self.folder / "home", self.folder / "runs", None, True)
+            folder = bench.run(self.prompts, "hermretro", self.folder / "home", self.folder / "runs", None, "gbdk")
         record = json.loads((folder / "run.json").read_text(encoding="utf-8"))
         self.assertEqual(record["kind"], "gbdk")
+        self.assertEqual(list(folder.glob("*.txt")), [])
         for prompt in self.prompts:
             with self.subTest(prompt=prompt.stem):
-                sent = folder / prompt.name
-                told = f"Make {prompt.stem}.\n\n{kind_context('gbdk')}\n"
-                self.assertIn('Create its project with chromatic_project_create, template "c".', told)
-                self.assertEqual(
-                    (sent.read_text(encoding="utf-8"), record["games"][prompt.stem]["prompt"]), (told, told)
-                )
+                self.assertEqual(record["games"][prompt.stem]["prompt"], f"Make {prompt.stem}.\n")
                 log = (folder / f"{prompt.stem}.log").read_text(encoding="utf-8").splitlines()
-                self.assertEqual(log[0], f"-p hermretro chat --query-file {sent} --oneshot -Q --reasoning high")
-                self.assertEqual(prompt.read_text(encoding="utf-8"), f"Make {prompt.stem}.\n")
+                self.assertEqual(log[0], f"-p hermretro chat --query-file {prompt} --oneshot -Q --reasoning high")
 
     def test_the_chats_start_in_the_profiles_working_folder(self):
         home, checkout, games = self.folder / "home", self.folder / "checkout", self.folder / "games"
