@@ -27,8 +27,9 @@ linked with `-autobank`: a file starting `#pragma bank 255` goes in whichever sw
 - `success` and `rom` (`path`, `sizeBytes`, `sha256`, the header read back). `chromatic_rom_inspect
   {"romPath": "build/game.gbc"}` reads the same header later.
 - `diagnostics`: errors first, then warnings, each with `code`, `message` and `suggestedAction`, saying what to do.
-  A compile error has `resourcePath` and `line` (`src/main.c`, 9); every source is compiled even after one fails, so
-  one build lists every file's errors.
+  A compile error has `resourcePath` and `line` (`src/main.c`, 9); every source is compiled even after one fails.
+  `diagnostics` holds at most 16 (`diagnosticsTruncated` then true); the rest, and warnings from GBDK's own headers,
+  are in the log at `logPath`.
 - `COMPILER_WARNING`: a warning in any of the game's files, with its file and line
   (`src/main.c:2: warning 158: overflow in implicit constant conversion`). It never fails the build, but most
   warnings are a bug.

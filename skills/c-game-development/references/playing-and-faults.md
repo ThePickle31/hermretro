@@ -52,7 +52,7 @@ After fixing a fault, rebuild and play the same inputs again on the new ROM.
 | Symptom | Look at |
 | --- | --- |
 | The build fails | `diagnostics` in order, each saying what to do; fix the first error ([building](building.md#reading-the-result)) |
-| The build succeeds with warnings | its `COMPILER_WARNING`s, by file and line: a constant that overflows its type, a comparison always true, a missing prototype are bugs |
+| The build succeeds with warnings | its `COMPILER_WARNING`s, by file and line: a constant that overflows its type, a comparison always true, a missing prototype are bugs; past 16 (`diagnosticsTruncated`), and those from GBDK's own headers, in the log at `logPath` |
 | A blank or white screen | `DISPLAY_ON` and `SHOW_BKG` after loading; palettes loaded with `set_bkg_palette` and `set_sprite_palette`; tiles loaded where the map's numbers point |
 | Garbled background | tile numbers against what was loaded where; background tiles 128–255 overwritten by sprite tiles; the attribute map's VRAM bank bit; `VBK_REG` left at 1 |
 | A sprite missing or wrong | `SHOW_SPRITES`, 8 × 8 or 8 × 16 mode, its tile, its palette bits, the (8, 16) offset added once; `chromatic_emulator_inspect` `"view": "oam"`; more than ten on its line |
