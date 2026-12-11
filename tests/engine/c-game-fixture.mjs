@@ -23,6 +23,8 @@ const STAND_IN = fileURLToPath(new URL("./lcc-stand-in.mjs", import.meta.url));
 const CONVERTER_STAND_IN = fileURLToPath(new URL("./png2asset-stand-in.mjs", import.meta.url));
 export const DESCRIPTOR = { name: "Test Game", author: "", colorMode: "gbc-only", saveKiB: 0 };
 export const MAIN = "void main(void) {}\n";
+/** The line graphics_to_c puts at the top of the .c and .h it makes as `name`. */
+export const MARK = (name) => `// Made by hermretro's graphics_to_c as ${name}.c and ${name}.h: converting again replaces both.\n`;
 
 const shellWord = (value) => `'${value.replaceAll("'", "'\\''")}'`;
 export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
