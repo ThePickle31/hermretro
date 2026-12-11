@@ -84,7 +84,9 @@ MEMORY_REGIONS = {
     "wram": (0xC000, 0x2000),
     "oam": (0xFE00, 0xA0),
     "hram": (0xFF80, 0x7F),
+    "sram": (0xA000, 0x2000),
 }
+CARTRIDGE_RAM_KIB = {0: 0, 1: 2, 2: 8, 3: 32, 4: 128, 5: 64}
 
 
 def encoded(value: Any) -> bytes:
@@ -2675,6 +2677,12 @@ class EmulatorWorker:
         view = params.get("view")
         if region not in MEMORY_REGIONS or (view == "vram" and region != "vram"):
             raise ValueError("Memory inspection requires a named VRAM, WRAM, OAM, or HRAM region")
+        cartridge_ram = params.get("cartridgeRam")
+        if cartridge_ram is not None and (cartridge_ram is not True or region != "sram"):
+            raise ValueError("cartridgeRam is true, with the sram region")
+        work_ram_bank = params.get("workRamBank")
+        if work_ram_bank is not None and (work_ram_bank is not True or region != "wram"):
+            raise ValueError("workRamBank is true, with the wram region")
 
         offset = params.get("offset")
         length = params.get("length")
@@ -2726,7 +2734,20 @@ class EmulatorWorker:
         }
         if bank is not None:
             result["bank"] = bank
+        if cartridge_ram:
+            result["cartridgeRam"] = self.cartridge_ram(emulator)
+        if work_ram_bank:
+            result["workRamBank"] = (int(emulator.memory[0xFF70]) & 0b111 or 1) if self.cgb else 1
         return result
+
+    def cartridge_ram(self, emulator: Any) -> dict[str, Any]:
+        """The cartridge's RAM by its header, and whether the game has it enabled on this frame. PyBoy keeps the
+        mapper's enable flag to itself, and RAM switched off reads 0xFF in every byte of its window: a window of
+        nothing else reads as disabled, as an enabled bank holding nothing else would."""
+        rom = self.rom_bytes or b""
+        kib = CARTRIDGE_RAM_KIB.get(rom[0x149], 0) if len(rom) > 0x149 else 0
+        window = emulator.memory[0xA000:0xC000]
+        return {"kib": kib, "enabled": kib > 0 and any(value != 0xFF for value in window)}
 
     def inspect(self, params: dict[str, Any]) -> dict[str, Any]:
         view = params.get("view")

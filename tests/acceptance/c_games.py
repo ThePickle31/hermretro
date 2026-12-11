@@ -1,5 +1,6 @@
-"""A game written in C, built by the toolchain's real GBDK and played in its PyBoy: the engine test that needs them
-(tests/engine/c-game-real.test.mjs), which the fast checks skip, run here with the suite's toolchain."""
+"""A game written in C, built by the toolchain's real GBDK and played in its PyBoy, its pictures made C by its png2asset
+and its variables read by name: the engine tests that need them (tests/engine/c-game-real.test.mjs, c-art-real.test.mjs,
+c-picture-real.test.mjs and c-symbols-real.test.mjs), which the fast checks skip, run here with the suite's toolchain."""
 
 from __future__ import annotations
 
@@ -11,7 +12,12 @@ from pathlib import Path
 from backend.system import paths
 
 ROOT = Path(__file__).resolve().parents[2]
-TEST = "tests/engine/c-game-real.test.mjs"
+TESTS = [
+    "tests/engine/c-game-real.test.mjs",
+    "tests/engine/c-art-real.test.mjs",
+    "tests/engine/c-picture-real.test.mjs",
+    "tests/engine/c-symbols-real.test.mjs",
+]
 ENGINE_PACKAGES = ROOT / "tools" / "engine" / "npm" / "node_modules"
 
 
@@ -31,7 +37,7 @@ def check_c_build(suite):
         "--test",
         "--test-reporter=spec",
         "--test-timeout=300000",
-        TEST,
+        *TESTS,
     ]
     done = subprocess.run(
         command,
@@ -45,7 +51,8 @@ def check_c_build(suite):
     counts = {key: int(value) for key, value in re.findall(r"^ℹ (pass|fail|skipped) (\d+)$", output, re.M)}
     suite.check(
         "CG1",
-        "A C game builds with the real GBDK: the starter boots and moves, banks, saves, assembly, INCBIN, errors",
+        "A C game builds with the real GBDK: the starter boots and moves, banks, saves, assembly, INCBIN, errors; its "
+        "pictures made C show as drawn, banked or wide; its variables are read by name",
         done.returncode == 0 and counts.get("pass", 0) > 0 and counts.get("skipped", 0) == 0,
         toolchain=str(toolchain),
         counts=counts,
@@ -54,5 +61,5 @@ def check_c_build(suite):
         skipped=[line.strip() for line in output.splitlines() if "# SKIP" in line or "﹣" in line][:5],
         fix="python tools/dev setup (the engine's packages in tools/engine/npm are not installed)"
         if not ENGINE_PACKAGES.is_dir()
-        else f"GB_STUDIO_TOOLCHAIN_ROOT={toolchain} node --import ./tests/engine/register.mjs --test {TEST}",
+        else f"GB_STUDIO_TOOLCHAIN_ROOT={toolchain} node --import ./tests/engine/register.mjs --test {' '.join(TESTS)}",
     )

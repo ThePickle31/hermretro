@@ -9,6 +9,7 @@ import { registerProjectDomains } from "./tool-domains/register.js";
 import { registerChromaticTools } from "./tool-domains/chromatic.js";
 import { registerSessionTools } from "./tool-domains/session.js";
 import { registerEditingTools } from "./tool-domains/editing.js";
+import { registerGraphicsTools } from "./tool-domains/graphics.js";
 import { registerWebTools } from "./tool-domains/web.js";
 import { registerBuildTools } from "./tool-domains/build.js";
 import { registerEmulatorTools } from "./tool-domains/emulator.js";
@@ -32,6 +33,7 @@ const DEVICE_ASSETS = process.env.CHROMATIC_DEVICE_SKINS
 const TOOL_DOMAINS = [
   registerSessionTools,
   registerEditingTools,
+  registerGraphicsTools,
   registerWebTools,
   registerBuildTools,
   registerEmulatorTools,
@@ -121,6 +123,14 @@ function createGbStudioServer(options = {}) {
       withProjectMutation(project.projectRoot, () => action(project), { authoredWrite: false }),
     );
   }
+  async function runProjectRead(action) {
+    await readySelection();
+    return session.withSelectedProject(action);
+  }
+  async function runProjectMutation(action) {
+    await readySelection();
+    return session.withSelectedProject((project) => withProjectMutation(project.projectRoot, () => action(project)));
+  }
   async function runMutation(action) {
     return performQueuedProjectOperation(action, true);
   }
@@ -190,6 +200,8 @@ function createGbStudioServer(options = {}) {
     runMutation,
     runArtifact,
     runProjectArtifact,
+    runProjectRead,
+    runProjectMutation,
     runTransaction,
   };
   for (const register of TOOL_DOMAINS) register(server, context);

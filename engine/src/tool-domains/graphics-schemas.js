@@ -61,7 +61,9 @@ export const graphicsSchemas = {
         .describe(
           "Instead of sourcePath, a picture from outside the project: the PNG's bytes in base64, within the same limits. It is kept in the project as <outputPath without .png>.source.png.",
         ),
-      outputPath: boundedPath.describe("A new PNG in the project, outside assets/, project/ and build/."),
+      outputPath: boundedPath.describe(
+        "A new PNG in the project, outside assets/, project/ and build/ (in a game written in C, outside src/ and build/).",
+      ),
       width: z.number().int().min(160).max(2040).optional().describe("Pixels, a multiple of 8; default 160."),
       height: z.number().int().min(144).max(2040).optional().describe("Pixels, a multiple of 8; default 144."),
       palettes: z
@@ -70,14 +72,55 @@ export const graphicsSchemas = {
         .min(1)
         .max(8)
         .optional()
-        .describe("Default 7, which leaves the scene's eighth palette to text; 8 only for a scene that shows none."),
+        .describe(
+          "Default 7, which leaves the scene's eighth palette to text; 8 only for a scene that shows none. A game written in C defaults to 8.",
+        ),
       maxTiles: z
         .number()
         .int()
         .min(8)
         .max(384)
         .optional()
-        .describe("Different tiles kept; default the project's background budget (384 in color, 192 in mixed)."),
+        .describe(
+          "Different tiles kept; default the project's background budget (384 in color, 192 in mixed, 256 in a game written in C).",
+        ),
+    })
+    .strict(),
+  graphicsToC: z
+    .object({
+      sourcePath: boundedPath.describe("The picture: a PNG in the game, such as assets/title.png."),
+      outputPath: boundedPath.describe(
+        "A .c file under src/, such as src/art/title.c. Its .h goes beside it, and its name (letters, digits and _) names the symbols: title_tiles, title_map and the rest.",
+      ),
+      kind: z
+        .enum(["background", "sprite"])
+        .describe(
+          "background: a picture shown as tiles (a screen, a title, a level's backdrop); sprite: a sheet of frames for moving objects.",
+        ),
+      frameWidth: z
+        .number()
+        .int()
+        .min(8)
+        .max(128)
+        .optional()
+        .describe("sprite only: one frame's width in pixels, a multiple of 8; default the whole sheet."),
+      frameHeight: z
+        .number()
+        .int()
+        .min(8)
+        .max(128)
+        .optional()
+        .describe("sprite only: one frame's height in pixels, a multiple of 8 (16 for 8x16); default the whole sheet."),
+      spriteMode: z
+        .enum(["8x8", "8x16"])
+        .optional()
+        .describe("sprite only: the hardware sprite size the game sets (SPRITES_8x8 or SPRITES_8x16); default 8x8."),
+      banked: z
+        .boolean()
+        .optional()
+        .describe(
+          "true puts the data in a switchable ROM bank, and use is then a function show_<name> in the fixed bank that switches to that bank and back, safe to call from banked code. Default false: the fixed bank, 16 KiB shared with the code.",
+        ),
     })
     .strict(),
   sceneGraphicsAnalyze: z

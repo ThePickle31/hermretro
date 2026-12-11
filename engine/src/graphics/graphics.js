@@ -1,7 +1,7 @@
 import { open, realpath } from "node:fs/promises";
 import path from "node:path";
 import { PNG } from "pngjs";
-import { includesPalette, MAX_PALETTES, packTilePalettes } from "./graphics-palette-packing.js";
+import { includesPalette, MAX_PALETTES, packTilePalettes, shareObjectColors } from "./graphics-palette-packing.js";
 import { PNG_SIGNATURE } from "../shared/bytes.js";
 import { validatePngStream } from "../assets/png.js";
 const MAX_IMAGE_BYTES = 24 * 1024 * 1024;
@@ -43,7 +43,7 @@ function checkedDimension(value, name) {
   }
   return value;
 }
-function readPixel(image, x, y, spriteChromaKey = false) {
+export function readPixel(image, x, y, spriteChromaKey = false, channel = quantizeChannel) {
   if (x >= image.width || y >= image.height) {
     return {
       original: "#000000",
@@ -60,7 +60,7 @@ function readPixel(image, x, y, spriteChromaKey = false) {
   const chromaTransparent = spriteChromaKey && red === 0x65 && green === 0xff && blue === 0x00;
   return {
     original: asHex(red, green, blue),
-    quantized: asHex(quantizeChannel(red), quantizeChannel(green), quantizeChannel(blue)),
+    quantized: asHex(channel(red), channel(green), channel(blue)),
     transparent: alpha === 0 || chromaTransparent,
     partiallyTransparent: alpha > 0 && alpha < 255,
   };
@@ -94,14 +94,14 @@ function orientPixels(pixels, flipX, flipY) {
   }
   return oriented;
 }
-function inspectTile(image, tileX, tileY, spriteChromaKey) {
+function inspectTile(image, tileX, tileY, spriteChromaKey, channel) {
   const colors = new Set();
   const pixels = [];
   let partialAlpha = false;
   let transparentPixel = false;
   for (let y = 0; y < TILE_SIZE; y += 1) {
     for (let x = 0; x < TILE_SIZE; x += 1) {
-      const pixel = readPixel(image, tileX * TILE_SIZE + x, tileY * TILE_SIZE + y, spriteChromaKey);
+      const pixel = readPixel(image, tileX * TILE_SIZE + x, tileY * TILE_SIZE + y, spriteChromaKey, channel);
       partialAlpha ||= pixel.partiallyTransparent;
       transparentPixel ||= pixel.transparent;
       if (pixel.transparent) {
@@ -247,6 +247,7 @@ export function analyzeGraphicsImage(image, assetPath, options = {}) {
   const tileWidth = Math.ceil(image.width / TILE_SIZE);
   const tileHeight = Math.ceil(image.height / TILE_SIZE);
   const maxTileColors = kind === "sprite" ? 3 : 4;
+  const channel = options.channel ?? quantizeChannel;
   const violations = [];
   const violationCounts = new Map();
   const sampledViolationCounts = new Map();
@@ -256,7 +257,6 @@ export function analyzeGraphicsImage(image, assetPath, options = {}) {
   const flippedTilePatterns = new Set();
   const invariantTilePatterns = new Set();
   const orientedTiles = new Map();
-  const tilePalettes = [];
   const encodableTiles = [];
   const sourceColors = new Set();
   const quantizedColors = new Set();
@@ -293,7 +293,7 @@ export function analyzeGraphicsImage(image, assetPath, options = {}) {
   }
   for (let y = 0; y < image.height; y += 1) {
     for (let x = 0; x < image.width; x += 1) {
-      const pixel = readPixel(image, x, y, kind === "sprite");
+      const pixel = readPixel(image, x, y, kind === "sprite", channel);
       if (pixel.transparent) {
         continue;
       }
@@ -315,7 +315,7 @@ export function analyzeGraphicsImage(image, assetPath, options = {}) {
   }
   for (let tileY = 0; tileY < tileHeight; tileY += 1) {
     for (let tileX = 0; tileX < tileWidth; tileX += 1) {
-      const tile = inspectTile(image, tileX, tileY, kind === "sprite");
+      const tile = inspectTile(image, tileX, tileY, kind === "sprite", channel);
       invariantTilePatterns.add(tile.invariantPattern);
       const completeTile = (tileX + 1) * TILE_SIZE <= image.width && (tileY + 1) * TILE_SIZE <= image.height;
       let encodable = completeTile;
@@ -351,15 +351,30 @@ export function analyzeGraphicsImage(image, assetPath, options = {}) {
       }
       if (encodable) {
         encodableTiles.push({ ...tile, tileX, tileY });
-        tilePalettes.push(tile.colors);
       }
     }
   }
-  const packing = packTilePalettes(tilePalettes, maxTileColors);
+  if (kind === "sprite" && options.objectPalettes && options.spriteMode === "8x16") {
+    for (const { tileX, tileY, count } of shareObjectColors(encodableTiles, maxTileColors)) {
+      addViolation({
+        code: "SPRITE_TILE_COLOR_LIMIT",
+        message: `Tiles (${tileX}, ${tileY}) and (${tileX}, ${tileY + 1}), one 8×16 sprite with one palette, use ${count} opaque RGB555 colors; sprite tiles allow at most ${maxTileColors} plus transparency.`,
+        tileX,
+        tileY,
+        severity: "error",
+      });
+    }
+  }
+  const packing = packTilePalettes(
+    encodableTiles.map((tile) => tile.colors),
+    maxTileColors,
+  );
   const paletteFamilies = packing.count ?? packing.upperBound;
   const familyIndices = packing.families.map((family) => familyShadeIndices(family, kind === "sprite"));
+  const tileFamilies = [];
   for (const tile of encodableTiles) {
     const familyIndex = packing.families.findIndex((family) => includesPalette(family, tile.colors));
+    tileFamilies[tile.tileY * tileWidth + tile.tileX] = familyIndex;
     const indices = familyIndices[familyIndex] ?? new Map();
     const pattern = encodedPattern(tile.pixels, indices);
     const orientations = [
@@ -386,7 +401,7 @@ export function analyzeGraphicsImage(image, assetPath, options = {}) {
       : allowFlipDeduplication
         ? flippedTilePatterns.size
         : tilePatterns.size;
-  const tileLimit = colorMode === "color" ? 384 : 192;
+  const tileLimit = options.tileLimit ?? (colorMode === "color" ? 384 : 192);
   const totalTiles = tileWidth * tileHeight;
   const invalidTiles = totalTiles - encodableTiles.length;
   const tileMetricStatus = invalidTiles === 0 ? "exact" : encodableTiles.length === 0 ? "unknown" : "partial";
@@ -394,9 +409,11 @@ export function analyzeGraphicsImage(image, assetPath, options = {}) {
     addViolation({
       code: "TILE_BUDGET_EXCEEDED",
       message:
-        kind === "sprite"
-          ? `Sprite uses ${usedTiles} tiles as GB Studio compiles it (distinct ${options.spriteMode === "8x8" ? "8 × 8 tiles" : "8 × 16 pairs"} after flip deduplication), exceeding the ${tileLimit}-tile native ${colorMode} mode sprite budget.`
-          : `Image uses ${usedTiles} unique tiles, exceeding the ${tileLimit}-tile native ${colorMode} mode budget.`,
+        options.tileLimit !== undefined
+          ? `${kind === "sprite" ? "Sprite" : "Image"} uses ${usedTiles} different tiles, more than the ${tileLimit} a tile number can name.`
+          : kind === "sprite"
+            ? `Sprite uses ${usedTiles} tiles as GB Studio compiles it (distinct ${options.spriteMode === "8x8" ? "8 × 8 tiles" : "8 × 16 pairs"} after flip deduplication), exceeding the ${tileLimit}-tile native ${colorMode} mode sprite budget.`
+            : `Image uses ${usedTiles} unique tiles, exceeding the ${tileLimit}-tile native ${colorMode} mode budget.`,
       severity: "error",
     });
   }
@@ -478,5 +495,6 @@ export function analyzeGraphicsImage(image, assetPath, options = {}) {
     },
     validationStatus: hasError ? "invalid" : packing.status === "indeterminate" ? "indeterminate" : "valid",
     valid: !hasError,
+    ...(options.paletteLayout ? { paletteLayout: { families: familyIndices, tiles: tileFamilies } } : {}),
   };
 }
