@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from '#sdk'
 import { backgroundOf } from '#shared/ui/background.js'
 import { cleanImage, cleanMarks, cleanNote } from './frame-values.js'
+import { savers } from './live.js'
 import { CMD, FROM_FRAME, TO_FRAME } from './protocol.js'
 
 // Keys typed on the page (not inside the frame) still reach the game.
@@ -52,6 +53,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
   const sequence = useRef(0)
   const latest = useRef({})
   const armed = useRef(!scopeRef)
+  const keeps = useRef(false)
   // Keys sent down to the game, by key: their keyup always follows, so no key stays held in the game.
   const held = useRef(new Map())
 
@@ -93,6 +95,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
     setState(IDLE)
     setMarks([])
     held.current.clear()
+    keeps.current = false
 
     for (const resolve of replies.current.values()) {
       resolve()
@@ -153,8 +156,9 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
     }
 
     const handlers = {
-      [FROM_FRAME.LISTENING]: () => {
+      [FROM_FRAME.LISTENING]: data => {
         resetFrame()
+        keeps.current = data.saves === true
         syncVisibility()
         paint(false)
       },
@@ -166,6 +170,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
       },
       [FROM_FRAME.MARKS]: data => setMarks(cleanMarks(data.marks)),
       [FROM_FRAME.TAKEN]: data => answer(data.id, { image: cleanImage(data.image), marks: cleanMarks(data.marks) }),
+      [FROM_FRAME.FLUSHED]: data => answer(data.id, data.kept === true),
       [FROM_FRAME.NOTE]: data => void latest.current.onAnnotate?.(cleanNote(data)),
       [FROM_FRAME.LOG]: data => data.level === 'error' && console.warn('[Chromatic player]', String(data.text ?? '').slice(0, 500))
     }
@@ -242,6 +247,14 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
 
   // Leaving the page pauses the game and its sound; coming back resumes it (the frame stays loaded).
   useEffect(syncVisibility, [visible, frameKey])
+
+  useEffect(() => {
+    const save = () => (keeps.current ? { kept: ask(CMD.FLUSH, false), resume: () => send(CMD.RESUME) } : null)
+
+    savers.add(save)
+
+    return () => savers.delete(save)
+  }, [])
 
   const press = useCallback(action => send(CMD.PRESS, { action }), [])
   const snap = useCallback(() => ask(CMD.SNAP, ''), [])

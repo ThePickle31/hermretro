@@ -32,16 +32,17 @@ function hold(player) {
 }
 
 /** A visibility hold owns only the pause it caused. The official player's pause method enters
- *  rewind, so freeze its animation and audio the way the player toolbar does. */
+ *  rewind, so freeze its animation and audio the way the player toolbar does. Each `reason` (the
+ *  page's, the battery save's) holds the game until it lets go. */
 export function installPlaybackHold() {
-  let hostHeld = false
+  const reasons = new Set()
   let player = null
   let audioContext = null
   let release = null
   let suspendedBeforeInput = false
 
   const sync = () => {
-    if (!hostHeld && !document.hidden) {
+    if (!reasons.size && !document.hidden) {
       const resumed = release?.()
 
       release = null
@@ -81,8 +82,13 @@ export function installPlaybackHold() {
 
   document.addEventListener('visibilitychange', sync)
 
-  return held => {
-    hostHeld = held
+  return (reason, held) => {
+    if (held) {
+      reasons.add(reason)
+    } else {
+      reasons.delete(reason)
+    }
+
     sync()
   }
 }

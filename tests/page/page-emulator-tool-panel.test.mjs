@@ -5,7 +5,7 @@ import { gamesStudio } from './games-fixture.mjs'
 import { runScenario } from './harness.mjs'
 
 await runScenario(async helpers => {
-  const { act, answered, check, click, complete, dom, emit, host, mount, scenario, settle, tab } = helpers
+  const { act, answered, check, click, complete, dom, emit, frameAnswersWait, host, mount, scenario, settle, tab } = helpers
   const { games, studio } = await gamesStudio(helpers)
   const watchers = []
   globalThis.ResizeObserver = class {
@@ -59,7 +59,19 @@ await runScenario(async helpers => {
   await measure(0)
   await click('Bring it here')
   check('Bring it here moves the game back to the page', () => { assert.ok(pageFrame()); assert.ok(!sideFrame()) })
+  frameAnswersWait()
+  const keeping = pageFrame()
+  const flushes = []
+  const frameSays = data => act(async () => { dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: keeping.contentWindow, data })) })
+  keeping.contentWindow.postMessage = command => command.type === 'flush' && flushes.push(command.id)
+  globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window)
+  await frameSays({ cs: 'listening', saves: true })
+  delete globalThis.getComputedStyle
   await click('Open beside the chat')
+  check("Open beside the chat leaves the page once the game's battery save is kept", () => {
+    assert.deepEqual([scenario.navigations, flushes.length], [[], 1]); assert.ok(pageFrame() === keeping)
+  })
+  await frameSays({ cs: 'flushed', id: flushes[0], kept: true })
   check('Open beside the chat goes to the chat, and the game stays until the tab is on screen', () => {
     assert.deepEqual(scenario.navigations, ['/']); assert.ok(pageFrame())
   })

@@ -83,7 +83,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
   const routeConfirmed = canOpenPlayer()
   const requestsAllowed = useContext(PlayerRequestsAllowed) && routeConfirmed
   const { key: target, canUseBackend } = useContext(StudioPlayerTarget)
-  const player = usePlayerQuery({
+  const { player, opened } = usePlayerQuery({
     scope: 'build',
     id: game.id,
     reload,
@@ -102,7 +102,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
     onFrame(frame)
   }, [onFrame])
   const screenRef = useRef(null)
-  const frameKey = `${target}:${game.id}:${player.data?.buildId ?? player.data?.romSha256}:${reload}`
+  const frameKey = `${opened}:${player.data?.buildId ?? player.data?.romSha256}`
   // A new frame (rebuilt game, Refresh, or the game coming back from the tab beside the chat) starts over.
   const frameId = live && player.data?.url ? `${frameKey}:${player.data.url}` : null
   const pendingMarks = useRef([])

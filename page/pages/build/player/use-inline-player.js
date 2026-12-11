@@ -2,6 +2,7 @@ import { atom, useCallback, useEffect, useValue } from '#sdk'
 import { callStudioOnly, describeRequestError } from '#app/backend.js'
 import { RPC_PRESENTATIONS } from '#app/rpc.js'
 import { BUILD_PRESENTED, buildRuntime } from '#pages/build/chat/store.js'
+import { leaveLive } from '#shared/player/live.js'
 import { canPlayInBuild } from './play-card.js'
 
 function selectionState(startedChat = null, createdAt = undefined) {
@@ -33,12 +34,17 @@ export function createBuildPlayerVisit() {
   const state = atom(selectionState())
   const mountedGame = atom(null)
   let pending = null
-  const accept = selection => {
+  // Another game, a new one or closing the player takes the player's frame away: after its save.
+  const leave = change => leaveLive(`build:${mountedGame.get()}`, change)
+  const accept = (selection, then = () => {}) => {
     pending = null
-    state.set(selection)
+    leave(() => {
+      state.set(selection)
+      then()
+    })
   }
   return {
-    state, mountedGame, accept,
+    state, mountedGame, accept, leave,
     async choose(onSelect) {
       // A second choice or an accepted New Game supersedes an outstanding switch.
       const request = onSelect ? playerSelection() : null
@@ -46,15 +52,14 @@ export function createBuildPlayerVisit() {
       if (request) {
         const selection = await request
         if (pending === request) {
-          accept(selection)
-          onSelect()
+          accept(selection, onSelect)
         }
       }
     }
   }
 }
 
-export function useInlinePlayer({ state, mountedGame }, game, chat, visible) {
+export function useInlinePlayer({ state, mountedGame, leave }, game, chat, visible) {
   const gameId = game?.id
   const mounted = useValue(mountedGame)
   const onFrame = useCallback(frame => mountedGame.set(frame ? gameId : null), [mountedGame, gameId])
@@ -91,6 +96,6 @@ export function useInlinePlayer({ state, mountedGame }, game, chat, visible) {
     playerOpen,
     onFrame,
     onPlay: () => gameId && state.set({ ...state.get(), openFor: gameId }),
-    onClosePlayer: () => state.set({ ...state.get(), openFor: null, seen: BUILD_PRESENTED.get() })
+    onClosePlayer: () => leave(() => state.set({ ...state.get(), openFor: null, seen: BUILD_PRESENTED.get() }))
   }
 }

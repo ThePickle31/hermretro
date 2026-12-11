@@ -159,7 +159,7 @@ function SideEmulator({ ctx, initialGame, paneId }) {
   }, [presentation?.seq])
 
   const note = presentation?.note && noteHidden !== presentation.seq ? presentation.note : null
-  const player = usePlayerQuery({
+  const { player, opened } = usePlayerQuery({
     scope: 'side',
     id: gameId,
     reload,
@@ -171,7 +171,7 @@ function SideEmulator({ ctx, initialGame, paneId }) {
   const stageRef = useRef(null)
   const currentBuild = buildStatus.isError ? null : playableUpdate(buildStatus.data?.game, player.data)
   const rebuilt = Boolean(live && currentBuild && dismissed !== currentBuild)
-  const frameKey = live && player.data?.url ? `${gameId}:${reload}:${player.data.url}` : null
+  const frameKey = live && player.data?.url ? `${opened}:${player.data.url}` : null
   const bridge = usePlayerBridge({ ctx, frameKey, frameRef, onAnnotate: data => annotateGame(ctx, game, data), scopeRef, visible: live && shown })
   const hardwareOn = Boolean(buildStatus.data?.device?.hardwareEnabled)
 

@@ -27,10 +27,10 @@ PARTS = ("games", "benchmark", "history", "chats", "settings", "toolchain", "log
 CAPTURES = "captures"
 # The broker's own logs in its run folder (its socket, token and lock stay).
 LOGS = ("broker.stderr.log", "broker.stderr.log.1", "trace.jsonl", "trace.jsonl.1")
-# What the library folder holds of the games (a folder the user configured may hold more): the thumbnails and the
-# update cache, and the registry, which keeps the kinds of the studio's chats (`_forget_games`; its lock stays, since a
-# chat's turn may hold it). Its captures/ (the demo cartridge's) belong to Logs & captures.
-LIBRARY = ("thumbs", *UPDATE_FILES)
+# What the library folder holds of the games (a folder the user configured may hold more): the thumbnails, the
+# battery saves and the update cache, and the registry, which keeps the kinds of the studio's chats (`_forget_games`;
+# its lock stays, since a chat's turn may hold it). Its captures/ (the demo cartridge's) belong to Logs & captures.
+LIBRARY = ("thumbs", "saves", *UPDATE_FILES)
 # Where Hermes keeps the plugin's settings: `settings`, and `config` (the older place it still reads a setting from).
 SETTINGS_KEYS = ("settings", "config")
 
@@ -370,7 +370,7 @@ def clear(part: str, data: Path, homes: list[Path]) -> dict:
         # No install, update, go back, publish or update check runs while the games go, and none starts.
         try:
             with changes_paused():
-                with captures_paused():
+                with captures_paused(saves=True):
                     result = _clear_stages(part, data)
                 if not result["ok"]:
                     return result

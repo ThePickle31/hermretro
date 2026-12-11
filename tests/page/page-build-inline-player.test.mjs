@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 import { frogJumpMessages, frogPost, reportedRobinBuild, resumeConversation } from './frog-post-fixture.mjs'
 
-await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit, holdTimers, mount, page, scenario, settle, typeInto }) => {
+await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit, frameAnswersWait, holdTimers, mount, page, scenario, settle, typeInto }) => {
   const clock = holdTimers()
   const frog = frogPost({
     rom: { sha256: 'w1' },
@@ -397,7 +397,27 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   assert.ok(keptChip)
   scenario.status = timeout
   await controls.rerender()
+  frameAnswersWait()
+  const saving = playerFrame().contentWindow
+  const flushes = []
+  const frameSays = data => act(async () => { dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: saving, data })) })
+  const resumed = []
+  saving.postMessage = command => (command.type === 'flush' ? flushes.push(command.id) : command.type === 'resume' && resumed.push(command))
+  globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window)
+  await frameSays({ cs: 'listening', saves: true })
+  delete globalThis.getComputedStyle
   await act(async () => { ip().querySelector('.cs-ip-bar button[aria-label="Close the game"]').click() })
+  check('Close waits for the game\'s battery save to have its answer', () => {
+    assert.equal(flushes.length, 1)
+    assert.ok(ip(), 'the player stays until then')
+  })
+  await frameSays({ cs: 'flushed', id: flushes[0], kept: false })
+  check('a save that failed keeps the player, its game running, so Close can try again', () => {
+    assert.ok(ip(), 'the player stays')
+    assert.equal(resumed.length, 1)
+  })
+  await act(async () => { ip().querySelector('.cs-ip-bar button[aria-label="Close the game"]').click() })
+  await frameSays({ cs: 'flushed', id: flushes[1], kept: true })
   assert.ok(ip() === null, 'the inline player closed')
   assert.ok(composer() === keptComposer)
   scenario.status = healthy

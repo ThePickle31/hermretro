@@ -139,7 +139,16 @@ game whose web ROM cannot be read, with `web: null`, and `game_build_status` rep
 exists but its ROM cannot be read. Card display validation and image encoding share a cache based on the cover file's identity. Presentation
 validates the current cover and checks for copies from `assets/` on every call.
 
-Automatic capture fills a missing thumbnail once. Thumbnails are `<library>/thumbs/<id>.png`; the card is the project's own `game.json` and `cover.png` (`game_card.py`).
+Automatic capture fills a missing thumbnail once. Thumbnails are `<library>/thumbs/<id>.png`; a game's battery save
+from the player is `<library>/saves/<id>.sav` (`saves.py`: `battery_save`, `keep_battery_save`; at most
+`MAX_SAVE_BYTES`, 128 KiB), outside the game's folder so it is never published or installed with it. It follows the
+game's library entry: `Registry.move` (Keep both, and its undo) takes it to the new id, `Registry.remove` deletes it.
+Each name is reached from the library folder's descriptor without following a link, only a plain file with one name
+is read, the folder is `0700` and each save `0600`. A save's revision names the game's folder (its device and inode)
+and the bytes: a write names the revision it replaces and is published under `capture_changes` only while the save
+epoch (`save_epoch`, which only the Games reset advances) is the one it started in, so it never lands on another game
+that took the id, over a newer save, or after Delete or the Games reset; a write of the bytes already kept changes nothing. The card is the project's own `game.json` and
+`cover.png` (`game_card.py`).
 
 Which title the user sees: the card's `title` (the project's `game.json`, set by `chromatic_game_info`; `game_card.scaffold` writes a starter card with the project's name), which the `games` RPC answers as `displayTitle` and the pages show (`game.displayTitle || game.title`). The registry's and the RPC's `title` is the project's own name (`project.project_title`: the project file's name, else the web export's, else the stored title or folder name; a C game's `gbdk.json` is read only as a regular file of the game, never through a link, of at most 20 MB, the engine's limit).
 
