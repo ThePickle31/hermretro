@@ -48,7 +48,7 @@ function OptionsBody({ view, ctx, studio, bar, at, setAt, keys, onTab, onBack, o
         jsxs('div', {
           className: beside ? 'cs-opt-body aside' : 'cs-opt-body',
           role: onTab ? 'tabpanel' : undefined,
-          children: [jsx(OptionRows, { at: here, onHover: index => { point(index); onHover() }, onPoint: point, rows }), beside && jsx('div', { className: 'cs-opt-aside', children: beside }), below]
+          children: [jsx(OptionRows, { at: here, onHover: (index, row) => { point(index); onHover(row) }, onPoint: point, rows }), beside && jsx('div', { className: 'cs-opt-aside', children: beside }), below]
         }),
         jsx('div', {
           className: 'cs-opt-foot',
@@ -132,7 +132,11 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
           }),
           ctx,
           keys,
-          onHover: () => box.current?.querySelector('button:focus') && box.current.focus({ preventScroll: true }),
+          onHover: row => {
+            const focused = box.current?.querySelector('button:focus')
+
+            if (focused && !row.contains(focused)) box.current.focus({ preventScroll: true })
+          },
           onRun: () => box.current?.focus?.({ preventScroll: true }),
           onOpen: next => setScreens(list => [...list, { ...next, at: null, key: Symbol(next.title) }]),
           studio

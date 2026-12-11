@@ -250,6 +250,23 @@ test('Enter after a click on a row\'s arrow and a move of the mouse runs the hov
   await unmount()
 })
 
+test('a button keeps its focus when the mouse moves over its own row', async () => {
+  const tab = {
+    id: 'form',
+    label: 'Form',
+    useRows: () => ({ rows: [infoRow({ id: 'a', label: 'A' }), choiceRow({ id: 'size', label: 'Size', choices: SIZES, current: 1, choose: () => {} })] })
+  }
+  const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [tab] }))
+  const arrow = node.querySelector('button[aria-label="Next Size"]')
+
+  arrow.focus()
+  await hover(node.querySelectorAll('.cs-opt-row')[1])
+
+  assert.equal(node.querySelector('.cs-opt-row.on b').textContent, 'Size')
+  assert.ok(document.activeElement === arrow, 'the hovered row\'s own button keeps its focus')
+  await unmount()
+})
+
 test('a text field in the menu keeps its focus when the mouse moves over a row', async () => {
   const tab = { id: 'form', label: 'Form', useRows: () => ({ rows: [infoRow({ id: 'a', label: 'A' }), infoRow({ id: 'b', label: 'B' })], below: jsx('input', { 'aria-label': 'Key' }) }) }
   const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [tab] }))

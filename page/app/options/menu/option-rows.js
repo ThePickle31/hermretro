@@ -73,7 +73,7 @@ export function OptionRows({ rows, at, onPoint, onHover }) {
           if (row.pick) row.pick()
           else if (row.screen) row.open()
         },
-        onPointerMove: event => event.pointerType === 'mouse' && index !== at && onHover(index),
+        onPointerMove: event => event.pointerType === 'mouse' && index !== at && onHover(index, event.currentTarget),
         role: 'listitem',
         title: row.title,
         children: [jsx('i', { children: '▶︎' }), jsxs('b', { children: [row.label, row.note && jsx('small', { children: row.note })] }), jsx(Value, { row })]
