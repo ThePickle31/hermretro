@@ -1,7 +1,8 @@
 """The folder copied was written by a model, so nothing in it is trusted to say where a read goes: every folder and
 file is opened from its parent's descriptor without following a link, only plain files with one name are copied,
-and the whole is held to an installed game's limits. The copy is made in a staging folder of the games folder and
-moved into place whole; a keep that fails leaves nothing behind.
+and the whole is held to an installed game's limits. The agent's playtest recordings and other evidence
+(``artifacts/``) are left out: nothing a kept game plays or shows reads them. The copy is made in a staging folder of
+the games folder and moved into place whole; a keep that fails leaves nothing behind.
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ FOREIGN_RECORDS = (
 )
 # Where a kept game came from, as its keeper named it (``origin``): kept with the copy, never taken from the source.
 ORIGIN_FILE = "kept-from.json"
+LEFT_OUT = "artifacts"
 _FOLDER = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 _FILE = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 
@@ -83,6 +85,8 @@ def _copy_folder(folder: int, target: Path, shown: str, budget: _Budget, depth: 
     names = []
     with os.scandir(folder) as entries:  # counted as they are read: a folder past the limit is not listed whole
         for entry in entries:
+            if depth == 0 and entry.name == LEFT_OUT:
+                continue
             budget.entry()
             names.append(entry.name)
     for name in sorted(names):
