@@ -19,9 +19,8 @@ import time
 import uuid
 from collections.abc import Callable
 from .. import library
-from ..hermes.workflow import ON_ITS_OWN
 from ..system import paths
-from . import batches, store
+from . import batches, kinds, store, told
 from .store import StoreError
 
 POLL_SECONDS = 2.0
@@ -36,10 +35,6 @@ DEFAULT_TURNS = 300
 MAX_TURNS = 2000
 
 logger = logging.getLogger(__name__)
-
-
-def sent(prompt: dict) -> str:
-    return prompt["text"].rstrip() + "\n\n" + ON_ITS_OWN
 
 
 class GatewayError(Exception):
@@ -67,7 +62,7 @@ def find_request(request: str) -> dict | None:
 
 
 def start(
-    request: str, prompt: dict, models: list[dict], effort: str, turns: int, gateway, announce, asked_of=None
+    request: str, prompt: dict, models: list[dict], effort: str, turns: int, kind: str, gateway, announce, asked_of=None
 ) -> dict:
     """The batch is driven in a copy of the caller's context, where Hermes keeps the profile. ``asked_of``: the store
     id the caller read; under the run lock a store reset since is refused (``STORE_CHANGED``)."""
@@ -86,7 +81,7 @@ def start(
             return again
         if not recover_locked(gateway):  # an earlier batch's turn is not confirmed ended
             raise StoreError("BATCH_RUNNING", "A benchmark batch is already running.")
-        batch = batches.create(request, prompt, models, effort, turns)
+        batch = batches.create(request, prompt, models, effort, turns, kind)
         batches.set_active(batch["id"])
         context = contextvars.copy_context()
         thread = threading.Thread(
@@ -147,7 +142,7 @@ def _one_run(batch: dict, run: dict, gateway, announce, pause) -> str:
         "admission": None,
         "started": started,
     }
-    text = sent(batch["prompt"])
+    text = told.sent(batch)
     batches.write_prompt(batch_id, folder, text)
     batches.write_run(batch_id, folder, batches.RUN, record)
     _set_run(batch_id, place, "running")
@@ -280,7 +275,7 @@ def result_of(
     ended = time.time() if ended is None else ended
     tools, mistakes = batches.tool_counts(batch_id, folder)
     game = batches.game_path(batch_id, folder)
-    project = library.project_file(game) if game.is_dir() else None
+    project = _project(batch_id, folder)
     rom = game / library.canonical_rom(game) if project is not None else None
     return {
         "version": batches.VERSION,
@@ -302,19 +297,33 @@ def result_of(
         },
         "calls": _number(told.get("api_calls")),
         "cost": {"usd": _number(told.get("estimated_cost_usd")), "status": told.get("cost_status")},
+        "kind": kinds.made_in(batches.record(batch_id)) if project is not None else None,
         "tools": tools,
         "tool_errors": mistakes,
         "game": {
             "folder": str(game) if project is not None else None,
-            "title": _title(project) if project is not None else None,
+            "title": _title(batch_id, folder, project) if project is not None else None,
             "rom": str(rom) if rom is not None and rom.is_file() else None,
         },
     }
 
 
-def _title(project) -> str:
-    name = library.read_json(project).get("name")
-    return name.strip()[:200] if isinstance(name, str) and name.strip() else project.stem
+def _project(batch_id: str, folder: str):
+    """The run's game's project file, where neither it nor a folder of the run's is a link."""
+    game = batches.game_path(batch_id, folder)
+    if not batches.unlinked(batch_id, folder) or not game.is_dir():
+        return None
+    project = library.game_project_file(game)
+    return None if project is None or project.is_symlink() else project
+
+
+def _title(batch_id: str, folder: str, project) -> str:
+    """The name the run's own project file gives its game: the file is opened as the run's files are."""
+    handle = batches.open_game_file(batch_id, folder, project.name)
+    if handle is None:
+        return project.stem
+    with os.fdopen(handle, "rb") as reader:
+        return library.descriptor_name(reader.read(library.MAX_C_PROJECT_BYTES + 1)) or project.stem
 
 
 def _complete(batch_id: str, folder: str) -> bool:
@@ -440,7 +449,7 @@ def recover_locked(gateway, pause=time.sleep) -> bool:
             if session and not admission and record.get("submission"):
                 # The driver went between making the session and hearing of the prompt: Hermes is asked whether
                 # it holds it, and nothing is submitted.
-                admission = _reconcile(gateway, record, sent(body["prompt"]), pause, lambda: False, patient=False)
+                admission = _reconcile(gateway, record, told.sent(body), pause, lambda: False, patient=False)
                 if admission:
                     batches.write_run(batch_id, folder, batches.RUN, {**record, "admission": admission})
                 else:  # looked for, not proven gone: its chat stays under this run's rules

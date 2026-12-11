@@ -19,6 +19,8 @@ TOP = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 
 import bench
+import bench_chat
+from backend.benchmark.told import kind_context
 
 _spec = importlib.util.spec_from_file_location("dev_cli", TOP / "tools" / "dev" / "__main__.py")
 cli = importlib.util.module_from_spec(_spec)
@@ -197,6 +199,57 @@ class NoPicturesTest(unittest.TestCase):
             self.fail("the run started")
 
 
+class CustomGamesOption(unittest.TestCase):
+    """`bench run --custom-games` makes every game in C; without it, in GB Studio; it is for run alone."""
+
+    def run_gets(self, *arguments):
+        top = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, top, ignore_errors=True)
+        with (
+            mock.patch.object(cli.shutil, "which", return_value="/bin/tool"),
+            mock.patch.object(cli.hermes, "hermes_root", return_value=top),
+            mock.patch.object(cli.bench, "current_gateway"),
+            mock.patch.object(cli.bench, "no_other_copy_games"),
+            mock.patch.object(cli.bench, "no_pictures"),
+            mock.patch.object(cli.bench, "run", return_value=top) as run,
+            mock.patch.object(cli.bench, "reports", return_value={}),
+            redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(cli.main(["bench", "run", *arguments, "bolt"]), 0)
+        (prompts, *_where, custom_games) = run.call_args.args
+        self.assertEqual([prompt.stem for prompt in prompts], ["2-bolt"])
+        return custom_games
+
+    def test_run_makes_its_games_in_c_only_when_asked(self):
+        self.assertIs(self.run_gets(), False)
+        self.assertIs(self.run_gets("--custom-games"), True)
+
+    def test_report_and_compare_refuse_it(self):
+        for verb in ("report", "compare"):
+            error = io.StringIO()
+            with self.subTest(verb=verb), redirect_stderr(error):
+                self.assertEqual(cli.main(["bench", verb, "--custom-games"]), 1)
+                self.assertIn("--custom-games is for bench run", error.getvalue())
+
+
+class GamesTest(unittest.TestCase):
+    def test_the_committed_games_name_no_kind(self):
+        prompts = bench.games([])
+        self.assertEqual(
+            [prompt.stem for prompt in prompts], ["1-lantern", "2-bolt", "3-starling", "4-burrow", "5-tidepool"]
+        )
+        for prompt in prompts:
+            text = prompt.read_text(encoding="utf-8")
+            self.assertIn("Make a new Game Boy Color game", text)
+            for kind in ("GB Studio", "GBDK", " in C"):
+                self.assertNotIn(kind, text)
+
+    def test_choosing_games_by_name(self):
+        self.assertEqual([prompt.stem for prompt in bench.games(["bolt", "tide"])], ["2-bolt", "5-tidepool"])
+        with self.assertRaises(bench.BenchError):
+            bench.games(["nothing"])
+
+
 class RunTest(unittest.TestCase):
     """`run` with a stand-in `hermes` on PATH that prints its arguments and a session id, as a quiet chat does."""
 
@@ -236,12 +289,12 @@ class RunTest(unittest.TestCase):
 
     def test_runs_every_game_at_once_and_records_each_session(self):
         with mock.patch("sys.stdout"):
-            folder = bench.run(self.prompts, "hermretro", self.folder / "home", self.folder / "runs", None)
+            folder = bench.run(self.prompts, "hermretro", self.folder / "home", self.folder / "runs", None, False)
         record = json.loads((folder / "run.json").read_text(encoding="utf-8"))
         works, fails = record["games"]["1-works"], record["games"]["2-fails"]
         self.assertEqual((works["exit"], works["session"]), (0, "local-1-works"))
         self.assertEqual((fails["exit"], fails["session"]), (3, None))
-        self.assertEqual(works["prompt"], "Make 1-works.\n")
+        self.assertEqual((works["prompt"], record["kind"]), ("Make 1-works.\n", "gbstudio"))
         self.assertEqual(record["home"], str((self.folder / "home").resolve()))
         self.assertLessEqual(works["started"], works["ended"])
         log = (folder / "1-works.log").read_text(encoding="utf-8").splitlines()
@@ -253,14 +306,31 @@ class RunTest(unittest.TestCase):
         self.assertEqual(record["cwd"], str(self.folder / "home" / "workspace"))
         self.assertIn("boom", (folder / "2-fails.log").read_text(encoding="utf-8"))
 
+    def test_with_custom_games_each_chat_is_told_to_make_its_game_in_c(self):
+        with mock.patch("sys.stdout"):
+            folder = bench.run(self.prompts, "hermretro", self.folder / "home", self.folder / "runs", None, True)
+        record = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(record["kind"], "gbdk")
+        for prompt in self.prompts:
+            with self.subTest(prompt=prompt.stem):
+                sent = folder / prompt.name
+                told = f"Make {prompt.stem}.\n\n{kind_context('gbdk')}\n"
+                self.assertIn('Create its project with chromatic_project_create, template "c".', told)
+                self.assertEqual(
+                    (sent.read_text(encoding="utf-8"), record["games"][prompt.stem]["prompt"]), (told, told)
+                )
+                log = (folder / f"{prompt.stem}.log").read_text(encoding="utf-8").splitlines()
+                self.assertEqual(log[0], f"-p hermretro chat --query-file {sent} --oneshot -Q --reasoning high")
+                self.assertEqual(prompt.read_text(encoding="utf-8"), f"Make {prompt.stem}.\n")
+
     def test_the_chats_start_in_the_profiles_working_folder(self):
         home, checkout, games = self.folder / "home", self.folder / "checkout", self.folder / "games"
         (checkout / "notes").mkdir(parents=True)
         games.mkdir()
         with mock.patch.dict(os.environ, {"BENCH_CWD": str(games)}):
-            self.assertEqual(bench.workspace("hermretro", home, checkout), (games, None))
+            self.assertEqual(bench_chat.workspace("hermretro", home, checkout), (games, None))
         with mock.patch.dict(os.environ, {"BENCH_CWD": str(checkout / "notes")}):
-            cwd, why = bench.workspace("hermretro", home, checkout)
+            cwd, why = bench_chat.workspace("hermretro", home, checkout)
         self.assertEqual(
             (cwd, why),
             (
@@ -270,8 +340,8 @@ class RunTest(unittest.TestCase):
             ),
         )
         with mock.patch.dict(os.environ, {"BENCH_CWD": str(games / "gone")}):
-            self.assertIn("is not a folder", bench.workspace("hermretro", home, checkout)[1])
-        self.assertIn("is not set", bench.workspace("hermretro", home, checkout)[1])
+            self.assertIn("is not a folder", bench_chat.workspace("hermretro", home, checkout)[1])
+        self.assertIn("is not set", bench_chat.workspace("hermretro", home, checkout)[1])
 
     def test_another_worktree_of_the_checkout_is_the_checkout(self):
         main, worktree = self.folder / "main", self.folder / "worktree"
@@ -283,6 +353,6 @@ class RunTest(unittest.TestCase):
         ):
             subprocess.run(["git", "-C", str(main), *command], check=True, capture_output=True)
         with mock.patch.dict(os.environ, {"BENCH_CWD": str(main)}):
-            cwd, why = bench.workspace("hermretro", self.folder / "home", worktree)
+            cwd, why = bench_chat.workspace("hermretro", self.folder / "home", worktree)
         self.assertEqual(cwd, self.folder / "home" / "workspace")
         self.assertIn("inside a checkout of hermretro", why)

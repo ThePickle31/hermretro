@@ -11,6 +11,8 @@ from pathlib import Path
 SNAPSHOT_TRIES = 5
 SCREENSHOT = "[screenshot]"  # how Hermes stores a tool result whose frames went to the model as images
 MULTIPART = "\x00json:"  # ... or a result stored as its content parts
+CREATORS = {"chromatic_project_create", "chromatic_project_create_blank"}
+C_PROJECT_FILE = "gbdk.json"
 
 
 class BenchError(Exception):
@@ -175,3 +177,13 @@ def tool_result(content: str | None) -> dict:
         parts = [part for part in decoded(text.removeprefix(MULTIPART), list) if isinstance(part, dict)]
         text = next((part.get("text") or "" for part in parts if part.get("type") == "text"), "")
     return decoded(text.split(f"\n{SCREENSHOT}")[0], dict)
+
+
+def made_kind(tool: str, result: dict) -> str | None:
+    """``gbdk`` or ``gbstudio`` by the project file a creator's result names; None for any other call."""
+    if tool not in CREATORS:
+        return None
+    made = decoded(result.get("structuredContent"), dict).get("projectPath")
+    if not isinstance(made, str):
+        return None
+    return "gbdk" if Path(made).name.lower() == C_PROJECT_FILE else "gbstudio"
