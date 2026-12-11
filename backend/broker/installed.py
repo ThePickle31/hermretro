@@ -29,7 +29,7 @@ BROWSER_COPY = frozenset({"web_build", "web_preview"})
 # A test build's hold outlasts its longest engine call.
 BUILD_HOLD_SECONDS = DEFAULT_CALL_TIMEOUT + 300
 NOT_ALLOWED = (
-    "This game was installed with its source from someone else, and building it trusts its author's source on this "
+    "This game was installed with its source from someone else, and building it runs its author's code on this "
     "computer. The user has not allowed that for this version, so it plays the ROM it came with. Tell the user; do not "
     "build it. Nothing was changed."
 )
