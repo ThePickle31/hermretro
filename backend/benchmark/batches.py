@@ -128,7 +128,7 @@ def _valid_batch(body) -> dict:
     return body
 
 
-def create(request: str, prompt: dict, models: list[dict], effort: str, turns: int) -> dict:
+def create(request: str, prompt: dict, models: list[dict], effort: str, turns: int, kind: str = "gbstudio") -> dict:
     """The caller holds the run lock."""
     started = time.time()
     stamp = time.strftime("%Y-%m-%d_%H-%M-%S", time.localtime(started))
@@ -159,6 +159,7 @@ def create(request: str, prompt: dict, models: list[dict], effort: str, turns: i
                 "prompt": prompt,
                 "effort": effort,
                 "turns": turns,
+                "kind": kind,
                 "runs": [
                     {
                         "place": place,
@@ -230,10 +231,7 @@ def detail(batch: str, *, files: bool = True) -> dict:
 
 def update(batch: str, change: Callable[[dict], None]) -> dict:
     with store.locked(change=True), _batch(batch) as fd:
-        body = store.read_json(fd, BATCH)
-        if body is store.ABSENT:
-            raise _unknown()
-        body = _valid_batch(body)
+        body = _meta(fd)
         change(body)
         store.write_json(fd, BATCH, body)
     return body

@@ -2,7 +2,7 @@ import { formatBytes } from '#app/format.js'
 import { gameLabel } from '#app/game-prompts.js'
 import { ago } from '#shared/ui/time.js'
 
-const KIND_LABELS = { gbstudio: 'GB Studio', gbdk: 'GBDK' }
+export const KIND_LABELS = { gbstudio: 'GB Studio', gbdk: 'GBDK' }
 export const GAME_STATES = {
   ready: ['good', 'Ready'],
   changed: ['warn', 'Changed since last build'],
