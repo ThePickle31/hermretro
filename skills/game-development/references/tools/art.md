@@ -69,8 +69,11 @@ frames, the `symbols`, the `include` line and `use`, the GBDK calls that load it
   moves.
 - **Refusals:** `PICTURE_DOES_NOT_FIT`: tiles in more than four colours (a sprite's three and transparency), more than
   eight palettes, transparency in a background or more than 256 tiles; it names the tiles and what to do.
-  `OUTPUT_EXISTS`: the `.c` or `.h` is a file this tool did not make; choose another `outputPath`. `INVALID_OUTPUT`:
-  `outputPath` is a `.c` under `src/` named in letters, digits and `_`. `NOT_C_GAME`: a GB Studio project brings
+  An 8×16 sprite's two tiles share one palette, so together they hold three colours and transparency.
+  `OUTPUT_EXISTS`: the `.c` or `.h` is a file this tool did not make; choose another `outputPath`.
+  `OUTPUT_NAME_TAKEN`: another picture made C under `src/` has that file name, and both would define its symbols; name
+  this one differently. `INVALID_OUTPUT`: `outputPath` is a `.c` under `src/`, outside a folder the build skips (a
+  leading `.` or `__pycache__`), named in letters, digits and `_`. `NOT_C_GAME`: a GB Studio project brings
   pictures in with `chromatic_asset_import`. `CONVERTER_FAILED`: nothing was written; `chromatic_graphics_analyze`
   the picture. `CONVERSION_CANCELLED`, `CONVERSION_TIMEOUT`: png2asset was stopped and nothing was written; run it
   again.

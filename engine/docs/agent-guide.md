@@ -308,9 +308,16 @@ unknown fields, event branches, source assets, and neighboring authored files:
   attributes, palettes), `-spr8x8` or `-spr8x16` with `-sw`/`-sh` for a sprite
   sheet (metasprites, one a frame), and `-b 255` when `banked`. It checks the
   picture against those limits first (`png2asset` crashes with nothing said on
-  a tile of too many colors or too many palettes), refuses a map of more than
-  256 tiles, and moves `<name>.c` and `<name>.h` into `src/` only when all is
-  well. Its `use` loads the picture. For a banked one it is a function,
+  a tile of too many colors or too many palettes), counting a color as
+  `png2asset` keeps it, each channel's top five bits, and an 8×16 sprite's two
+  tiles as one palette; the copy `png2asset` reads holds each channel at that
+  level, so a picture that passes converts. It refuses a map of more than 256
+  tiles, an `outputPath` in a folder the build skips (a name with a leading `.`
+  or `__pycache__`), and, with `OUTPUT_NAME_TAKEN`, a name another picture made C
+  under `src/` already has (both would define the same symbols). It marks the
+  `.c` and `.h` with a first line of its own and moves them into `src/` as one
+  step, only when all is well: a cancel before then writes nothing, and a header
+  that cannot follow its source puts the earlier source back. Its `use` loads the picture. For a banked one it is a function,
   `show_<name>`, marked `NONBANKED` so that it sits in the fixed bank, which
   saves `CURRENT_BANK`, switches to the picture's bank and switches back, so
   banked code can call it through a declaration. It belongs in a file without
@@ -319,8 +326,9 @@ unknown fields, event branches, source assets, and neighboring authored files:
   than the hardware's 32 by 32 onto its own top-left, so for such a background
   `use` draws the first 32 by 32 with `set_bkg_submap` and says so; the rest is
   drawn in strips as the camera moves. `mapWidth` and `mapHeight` give the map
-  in tiles. It replaces only a file that is `png2asset`'s earlier output of the same
-  name; any other file there is refused with `OUTPUT_EXISTS`.
+  in tiles. It replaces only a file that carries its mark for the same name; any
+  other file there, a `png2asset` pair made by hand among them, is refused with
+  `OUTPUT_EXISTS`.
 - `dialogue_analyze`, `dialogue_update`, and `dialogue_preview` operate on
   native dialogue, the selected project font, and static text-box previews.
 - `settings_update` patches only requested project settings and rejects an
@@ -714,7 +722,11 @@ the emulator runs the ROM whose SHA-256 that folder's `build.json` names. The
 address must lie with all `length` bytes (1 to 256) in work RAM, high RAM or
 cartridge RAM (`0xA000`–`0xDFFF`, `0xFF80`–`0xFFFE`) and not in a switchable
 bank; a `length` of 1 or 2 also returns `value`, unsigned little-endian. A
-missing symbol is refused with the nearest names.
+missing symbol is refused with the nearest names. A variable in cartridge RAM is
+refused when the cartridge has none (its header's RAM size, from `saveKiB`) or
+the game has it disabled on that frame; PyBoy keeps the mapper's enable flag to
+itself, so RAM whose whole window reads `0xFF`, as disabled RAM does, counts as
+disabled.
 Source-mode `emulator_debug` requires an exact authenticated official build
 and unchanged source. Neither tool permits memory writes, cartridge/boot ROM
 dumps, arbitrary host files, or a shell.

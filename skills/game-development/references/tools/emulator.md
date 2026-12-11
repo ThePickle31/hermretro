@@ -77,7 +77,9 @@ advancing.
 - **Refusals:** "No emulator session is running": boot the ROM with `chromatic_emulator_run` first. "The requested
   byte range exceeds the region": `offset` plus `length` must stay inside the region. With `symbol`:
   `SYMBOLS_DO_NOT_MATCH`: build with `chromatic_rom_build` and run `build/game.gbc`; `SYMBOL_NOT_FOUND` names the
-  nearest; `SYMBOL_NOT_READABLE`: a banked symbol, a `const` or a function in ROM, or a read past its RAM.
+  nearest; `SYMBOL_NOT_READABLE`: a banked symbol, a `const` or a function in ROM, a read past its RAM, or a variable
+  in cartridge RAM the cartridge has none of (set `saveKiB`) or the game has disabled on this frame (read it while
+  the game has it enabled).
 - **Example:** `chromatic_emulator_inspect {"view": "oam", "visibleOnly": true, "includeScanlineSummary": true}`
 - **More:** [memory and live state](../emulator-playtesting.md#memory-and-live-state).
 
