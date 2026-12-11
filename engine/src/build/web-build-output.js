@@ -5,7 +5,7 @@ import { assertSafePlatformPath } from "../platform.js";
 import { lstat, realpath, stat, mkdtemp, rm, readdir } from "node:fs/promises";
 import { windowsPrivatePath } from "./web-build-signing.js";
 import { MAX_ARTIFACT_BYTES } from "./web-build-artifacts.js";
-import { isSystemError } from "../shared/files.js";
+import { isSystemError, makeHexDirectory } from "../shared/files.js";
 const BUILD_LOCKS = new Map();
 const MAX_WINDOWS_PUBLISH_RETRIES = 6;
 async function trustedCompilerTemporaryParent(projectRoot, runtime) {
@@ -26,6 +26,8 @@ async function trustedCompilerTemporaryParent(projectRoot, runtime) {
       const canonical = await realpath(provided);
       const identity = runtime.platform === "win32" ? canonical.toLowerCase() : canonical;
       if (inspected.has(identity) || isInside(projectRoot, canonical, runtime.platform)) continue;
+      // GB Studio's build puts each object file where the first `src` in its source's whole path is.
+      if (canonical.includes("src")) continue;
       inspected.add(identity);
       const metadata = await stat(canonical);
       if (!metadata.isDirectory()) continue;
@@ -45,7 +47,7 @@ async function trustedCompilerTemporaryParent(projectRoot, runtime) {
 }
 export async function createIsolatedCompilerDirectory(projectRoot, runtime, resources) {
   const parent = await trustedCompilerTemporaryParent(projectRoot, runtime);
-  const directory = await mkdtemp(path.join(parent, "gbs-web-"));
+  const directory = await makeHexDirectory(parent, "gbs-web-");
   resources.allocations.push({ kind: "temporary", path: directory, returnedAt: new Date().toISOString() });
   resources.temporary = await resourceIdentity(directory);
   // On a throw the caller independently closes both allocations and preserves the error.

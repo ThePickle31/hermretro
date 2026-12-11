@@ -1,9 +1,9 @@
 import { assertSafePlatformPath, verifyWindowsPrivatePath } from "../platform.js";
 import path from "node:path";
-import { lstat, realpath, mkdtemp, rm, readdir, readFile, mkdir, writeFile } from "node:fs/promises";
+import { lstat, realpath, rm, readdir, readFile, mkdir, writeFile } from "node:fs/promises";
 import { isInside, configuredEnvironmentValue, samePlatformPath, exists } from "./build-paths.js";
 import os from "node:os";
-import { isSystemError } from "../shared/files.js";
+import { isSystemError, makeHexDirectory } from "../shared/files.js";
 import { createHash, randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
 async function trustedTemporaryParent(candidate, projectRoot) {
@@ -45,14 +45,15 @@ async function selectTrustedTemporaryParent(projectRoot) {
     if (considered.has(deduplicated)) continue;
     considered.add(deduplicated);
     const trusted = await trustedTemporaryParent(absolute, projectRoot);
-    if (trusted !== null) return trusted;
+    // GB Studio's build puts each object file where the first `src` in its source's whole path is.
+    if (trusted !== null && !trusted.includes("src")) return trusted;
   }
   throw new Error("game compiler could not find a trusted temporary directory outside the selected project.");
 }
 export async function createIsolatedBuildDirectory(projectRoot) {
   // GBDK's linker silently fails on the long absolute paths of nested projects: build under a short trusted parent.
   const temporaryParent = await selectTrustedTemporaryParent(projectRoot);
-  const temporaryDirectory = await mkdtemp(path.join(temporaryParent, "gbs-"));
+  const temporaryDirectory = await makeHexDirectory(temporaryParent, "gbs-");
   try {
     const existing = await lstat(temporaryDirectory);
     if (
