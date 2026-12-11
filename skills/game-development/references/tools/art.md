@@ -55,13 +55,18 @@ within the tile budget. Returns the result's graphics analysis. The same picture
 Makes a PNG in a game written in C into C source with GBDK's `png2asset`: `<name>.c` and `<name>.h` under `src/`,
 named after the file. A background becomes tiles, a tile map, its colour attributes and palettes; a sprite sheet
 becomes tiles, metasprites (one a frame) and palettes. Returns the files, `tiles`, `palettes`, the map's size or the
-frames, the `symbols`, the `include` line and `use`, the GBDK calls that load it.
+frames, the `symbols`, the `include` line and `use`, the GBDK calls that load it (for a banked picture, a function
+`show_<name>` to define once in a file without `#pragma bank` and call from anywhere).
 
 - **Use it:** after drawing a picture (or fitting one with `chromatic_graphics_reduce`) and before writing the code
   that shows it; then `chromatic_rom_build`. Convert again after changing the picture: it replaces its own earlier
   output of that name. `frameWidth`, `frameHeight` and `spriteMode` are for a sprite sheet (frames in reading order;
   default one frame of the whole sheet, `8x8` sprites). `banked: true` puts the data in a switchable bank for a game
-  with many pictures: call `SWITCH_ROM(BANK(<name>))` before loading it.
+  with many pictures; its `show_<name>` sits in the fixed bank (`NONBANKED`), switches to the picture's bank and back
+  to the caller's, so banked code can call it through a declaration (`void show_<name>(void);`). Define it in a file
+  without `#pragma bank`: in a banked file GBDK may move that file's `const` data into the fixed bank. A background wider or taller than the hardware's 32 by 32 map
+  (`mapWidth`, `mapHeight`) has its first 32 by 32 drawn; draw the rest in strips with `set_bkg_submap` as the camera
+  moves.
 - **Refusals:** `PICTURE_DOES_NOT_FIT`: tiles in more than four colours (a sprite's three and transparency), more than
   eight palettes, transparency in a background or more than 256 tiles; it names the tiles and what to do.
   `OUTPUT_EXISTS`: the `.c` or `.h` is a file this tool did not make; choose another `outputPath`. `INVALID_OUTPUT`:

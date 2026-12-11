@@ -310,7 +310,16 @@ unknown fields, event branches, source assets, and neighboring authored files:
   picture against those limits first (`png2asset` crashes with nothing said on
   a tile of too many colors or too many palettes), refuses a map of more than
   256 tiles, and moves `<name>.c` and `<name>.h` into `src/` only when all is
-  well. It replaces only a file that is `png2asset`'s earlier output of the same
+  well. Its `use` loads the picture. For a banked one it is a function,
+  `show_<name>`, marked `NONBANKED` so that it sits in the fixed bank, which
+  saves `CURRENT_BANK`, switches to the picture's bank and switches back, so
+  banked code can call it through a declaration. It belongs in a file without
+  `#pragma bank`: GBDK 4.5.0 puts a banked file's `const` data in the fixed bank
+  when a `NONBANKED` function is defined after that data (measured). GBDK's `set_bkg_tiles` wraps a map wider or taller
+  than the hardware's 32 by 32 onto its own top-left, so for such a background
+  `use` draws the first 32 by 32 with `set_bkg_submap` and says so; the rest is
+  drawn in strips as the camera moves. `mapWidth` and `mapHeight` give the map
+  in tiles. It replaces only a file that is `png2asset`'s earlier output of the same
   name; any other file there is refused with `OUTPUT_EXISTS`.
 - `dialogue_analyze`, `dialogue_update`, and `dialogue_preview` operate on
   native dialogue, the selected project font, and static text-box previews.
@@ -398,7 +407,19 @@ own folder, so `.include "../common.inc"` in `src/audio/song.s` reads
 `src/common.inc` unless the game holds a `build/common.inc`, which it would read
 instead and which fails the build. The compilers' output
 is kept up to 8 MiB for the whole build: past that the build stops and the
-result says `outputTruncated`. The ROM is checked as a cartridge (logo, both
+result says `outputTruncated`. The linker's map is checked for what each part
+of memory holds: an area of the fixed bank reaching past `0x4000` (GBDK 4.5.0
+places an overfull fixed bank in bank 1's place with at most a warning, and the
+ROM works only until a bank is switched), a switchable bank holding more than
+16384 bytes, or a variable reaching past `0xE000` (where the stack starts)
+fails the build with `ROM_BANK_OVERFLOW` (its `bank`) or `WORK_RAM_OVERFLOW`,
+saying by how many bytes. A link that fails says why: `BANKED_FILE_TOO_LARGE`
+(the banked file one 16 KiB bank cannot hold), `UNDEFINED_SYMBOL` or
+`SYMBOL_DEFINED_TWICE` (its `symbol`); only a failure none of these explains is
+`BUILD_FAILED`, with the advice to run `toolchain_doctor`. A compiler warning
+in the game's files is a `COMPILER_WARNING` with its file and line and never
+fails the build; at most 16 errors and 16 warnings are listed, errors first.
+The ROM is checked as a cartridge (logo, both
 checksums, its size, the cartridge type, RAM size and color flag asked for)
 before anything is replaced; then `build/game.gbc.debug/` (`game.map`,
 `game.noi`, `game.sym`, and `build.json` with the ROM's SHA-256) is replaced,
@@ -407,8 +428,8 @@ game. A failed or cancelled build, or one whose ROM cannot be put in place,
 replaces nothing. Its `colorMode` comes from `gbdk.json` and its symbols are
 always kept, so `colorMode` and `captureDebugArtifacts` are refused; `timeoutMs`
 covers the whole build, the cartridge check included. What stopped a build (the
-time limit, a cancel, the output limit, a file read from outside the game, the
-cartridge check) is its first diagnostic, ahead of any compile error, and its
+time limit, a cancel, the output limit, a file read from outside the game, an
+overfilled bank or work RAM, the cartridge check) is its first diagnostic, ahead of any compile error, and its
 build log says it too; `exitCode` is the first failed command's, none for a
 stopped one, and 0 only when no command failed or stopped. The
 result's `_meta` holds `hermretro/build-sources`, the digest of the files it
@@ -702,7 +723,13 @@ the emulator runs the ROM whose SHA-256 that folder's `build.json` names. The
 address must lie with all `length` bytes (1 to 256) in work RAM, high RAM or
 cartridge RAM (`0xA000`–`0xDFFF`, `0xFF80`–`0xFFFE`) and not in a switchable
 bank; a `length` of 1 or 2 also returns `value`, unsigned little-endian. A
-missing symbol is refused with the nearest names.
+missing symbol is refused with the nearest names. A frame step ends after the
+game's `vsync()` returns, so a variable read by name can be caught partway
+through the game's frame: read it after a frame with no change of input, or
+read values the game finishes before it calls `vsync()`. GB Studio's source
+debugging (`debugMode:"source"`, `emulator_debug`, and `emulator_step`'s
+`until`, `watch` and `debug`) does not apply to a game written in C, and its
+refusals say so rather than asking for a rebuild.
 Source-mode `emulator_debug` requires an exact authenticated official build
 and unchanged source. Neither tool permits memory writes, cartridge/boot ROM
 dumps, arbitrary host files, or a shell.
