@@ -34,6 +34,7 @@ The result's `use` is C to paste into the game, and its `tiles`, `palettes` and 
   `void show_title(void);`.
 - **A sprite sheet:** two functions to define once in one file. `load_hero(first_tile, first_palette)` loads its
   `tiles` tiles and `palettes` palettes there and sets the sprite size: call it once, not every frame.
+  It loads nothing when they would pass the 256 tiles or the 8 palettes.
   `show_hero(frame, first, x, y)` draws a frame from OAM slot `first` at hardware coordinates (screen x + 8,
   y + 16) and hides the rest of the sheet's slots, `first` to `first + objects - 1`, so a smaller frame after a
   larger one leaves nothing behind; it draws nothing when `first + objects` passes 40. Banked, both are

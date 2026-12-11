@@ -97,6 +97,69 @@ test("sprites: two sheets at their own tiles, palettes and slots, a smaller fram
   assert.equal(await studio.value("drawn"), 40);
 });
 
+/** Two 8 × 8 tiles in two palettes, one frame. */
+const PAIR = pngOf(16, 8, (x, y) => (x < 8 ? HERO_COLOURS[(x + y) % 3] : MOTH_COLOURS[(x * 2 + y) % 3]));
+
+test("sprites: load_<name> loads a sheet that ends at the last tile and palette, and one that would pass either loads nothing", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t);
+  await studio.write("assets/hero.png", HERO);
+  await studio.write("assets/pair.png", PAIR);
+  const hero = await studio.call("graphics_to_c", { sourcePath: "assets/hero.png", outputPath: "src/hero.c", kind: "sprite", frameWidth: 16, frameHeight: 16 });
+  const pair = await studio.call("graphics_to_c", { sourcePath: "assets/pair.png", outputPath: "src/pair.c", kind: "sprite", frameWidth: 16, frameHeight: 8 });
+  assert.deepEqual([pair.tiles, pair.palettes, pair.objects], [2, 2, 2]);
+  await studio.writeAll({
+    ...(await pieces("input")),
+    "src/main.c": harness({
+      includes: ["input.h", "hero.h", "pair.h"],
+      top: [
+        hero.use,
+        pair.use,
+        "static const palette_color_t backdrop[4] = {RGB(8, 8, 8), RGB(8, 8, 8), RGB(8, 8, 8), RGB(8, 8, 8)};",
+        "uint8_t pair_shown;",
+      ].join("\n"),
+      setup: "set_bkg_palette(0, 1, backdrop); load_hero(0, 0);",
+      loop: [
+        "input_update();",
+        "if (input_pressed & J_A) load_pair(255, 1);",
+        `if (input_pressed & J_SELECT) load_pair(${hero.tiles}, 7);`,
+        `if (input_pressed & J_B) { load_pair(${256 - pair.tiles}, ${8 - pair.palettes}); pair_shown = 1; }`,
+        "show_hero(0, 0, 40 + 8, 60 + 16);",
+        "if (pair_shown) show_pair(0, 4, 100 + 8, 60 + 16);",
+      ].join("\n"),
+    }),
+  });
+  await studio.run(await studio.build());
+  await studio.step([], 2);
+  const vram = async () => {
+    const parts = [];
+    for (let offset = 0; offset < 0x1800; offset += 0x800) {
+      parts.push((await studio.call("emulator_inspect", { view: "vram", region: "vram", offset, length: 0x800 })).hex);
+    }
+    return parts.join("");
+  };
+  const tiles = await vram();
+  const firstChanged = async () => {
+    const now = await vram();
+    const at = [...now].findIndex((digit, index) => digit !== tiles[index]);
+    return at < 0 ? "none" : `0x${(0x8000 + (at >> 1)).toString(16)}`;
+  };
+  assert.deepEqual(colours(await studio.screen(), 32, 52, 16, 16), fiveBit(HERO_COLOURS));
+  for (const [button, past] of [["a", "the last tile"], ["select", "the last palette"]]) {
+    await studio.step([button], 1);
+    await studio.step([], 2);
+    assert.equal(await firstChanged(), "none", `the first tile byte a sheet loaded past ${past} changes`);
+    assert.deepEqual(colours(await studio.screen(), 32, 52, 16, 16), fiveBit(HERO_COLOURS), `a sheet loaded past ${past} changes no palette`);
+  }
+  await studio.step(["b"], 1);
+  await studio.step([], 2);
+  const shown = (await studio.objects()).filter((object) => object.index >= 4);
+  assert.deepEqual(shown.map((object) => object.tile), [254, 255]);
+  assert.deepEqual(shown.map((object) => object.attributes & 7).sort(), [6, 7]);
+  const screen = await studio.screen();
+  assert.deepEqual(colours(screen, 92, 56, 16, 8), new Set([...fiveBit(HERO_COLOURS), ...fiveBit(MOTH_COLOURS)]));
+  assert.deepEqual(colours(screen, 32, 52, 16, 16), fiveBit(HERO_COLOURS));
+});
+
 /** A banked file in a bank of its own (it holds 16,300 bytes), whose function draws the moth twice through
  * sprites_draw_banked, the second mirrored, and records the bank it ran in. */
 const MOTH_CALLER = [
