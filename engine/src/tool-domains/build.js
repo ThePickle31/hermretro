@@ -4,6 +4,7 @@ import { prepareToolchain } from "../build/toolchain-prepare.js";
 import { readPlatformEnvironmentVariable } from "../platform.js";
 import { inventoryProject } from "../project/project.js";
 import { resolveProjectBuildInput, doctor, buildRom } from "../build/build.js";
+import { buildCGame } from "../build/c-build.js";
 import { authoringWarnings, authoringScripts } from "../events/event-catalog.js";
 import { nativeRomRevision, rememberNativeRom } from "../build/web-build.js";
 import { GameStudioProjectError } from "../project/project-error.js";
@@ -24,12 +25,32 @@ function compactBuildDebug({ debugArtifacts, sourceDebug, ...result }) {
 }
 
 export function registerBuildTools(server, context) {
-  const { session, emulator, configuredToolchain, safely, runActivity, runArtifact } = context;
-  async function buildSelectedRom({ detail = "compact", ...input }, reportDirectPlayer) {
+  const {
+    session,
+    emulator,
+    configuredToolchain,
+    safely,
+    selectedProject,
+    runActivity,
+    runArtifact,
+    runProjectArtifact,
+  } = context;
+  function buildSelectedCGame(input, meta) {
+    return runProjectArtifact(async (project) => {
+      if (project.format !== "c") {
+        throw new GameStudioProjectError("PROJECT_BUSY", "The selected project changed while the build started.");
+      }
+      const { result, sourcesDigest } = await buildCGame(project, input);
+      if (result.success) meta["hermretro/build-sources"] = sourcesDigest;
+      return result;
+    });
+  }
+  async function buildSelectedRom({ detail = "compact", ...input }, meta) {
     if (input.sourcePath) {
       if (input.projectPath) throw new Error("Provide either projectPath or sourcePath, not both.");
       return runActivity(() => buildRom({ ...input, projectRoot: emulator.authorizedRoot(), projectPath: undefined }));
     }
+    if ((await selectedProject()).format === "c") return buildSelectedCGame(input, meta);
     return runArtifact(async (project, access) => {
       const projectPath = input.projectPath ?? project.projectPath;
       const selected = path.resolve(project.projectRoot, projectPath) === path.resolve(project.projectPath);
@@ -79,7 +100,7 @@ export function registerBuildTools(server, context) {
         ).catch(() => false);
         if (sameSources && direct) {
           const receipt = await directPlayerReceipt(direct, result, configuredToolchain).catch(() => null);
-          if (receipt) reportDirectPlayer(receipt);
+          if (receipt) meta["hermretro/direct-player"] = receipt;
         }
       }
       const relative = path.relative(project.projectRoot, result.outputPath).split(path.sep).join("/");
@@ -95,13 +116,13 @@ export function registerBuildTools(server, context) {
     {
       title: "Build an actual Game Boy ROM",
       description:
-        "Build the selected native game project with the official CLI by default, or compile standalone C with GBDK. Supply only one input path. A project build also captures the debug artifacts emulator_run uses for source debugging, so emulator_debug works on the ROM it returns; pass the returned outputPath to rom_inspect or emulator_run.",
+        "Build the selected game: a GB Studio project with the official CLI, or a game written in C (gbdk.json) with GBDK, compiling every .c and .s under its src/ (its assets/ for any file a source includes) into build/game.gbc with its symbols beside it; or compile one standalone C file with sourcePath. Supply only one input path. A GB Studio build also captures the debug artifacts emulator_run uses for source debugging, so emulator_debug works on the ROM it returns; pass the returned outputPath to rom_inspect or emulator_run.",
       inputSchema: z
         .object({
           projectPath: boundedPath
             .optional()
             .describe(
-              "Omit to build the selected .gbsproj. An override must stay within that project; do not combine with sourcePath.",
+              "Omit to build the selected project. A GB Studio override must stay within that project; a C game builds only its own gbdk.json. Do not combine with sourcePath.",
             ),
           sourcePath: boundedPath
             .optional()
@@ -111,15 +132,18 @@ export function registerBuildTools(server, context) {
           outputPath: boundedPath
             .optional()
             .describe(
-              "Optional .gb or .gbc output, relative to the selected project for native project builds or to the authorized workspace for standalone C.",
+              "Optional .gb or .gbc output, relative to the selected project for project builds (a .gbc for a C game, build/game.gbc by default) or to the authorized workspace for standalone C.",
             ),
-          colorMode: z.enum(["dmg", "gbc", "gbc-only"]).optional(),
+          colorMode: z
+            .enum(["dmg", "gbc", "gbc-only"])
+            .optional()
+            .describe("Not for a game written in C: its gbdk.json sets its color mode."),
           timeoutMs: z.number().int().min(1_000).max(600_000).optional(),
           captureDebugArtifacts: z
             .boolean()
             .optional()
             .describe(
-              "Project builds default to true: matching symbols (about 30 KB in build/<rom>.debug) for emulator_run's source debugging; false skips them. Not for standalone C builds.",
+              "GB Studio builds default to true: matching symbols (about 30 KB in build/<rom>.debug) for emulator_run's source debugging; false skips them. Not for C: a C game's build always keeps its symbols.",
             ),
           detail: z
             .enum(["compact", "full"])
@@ -132,17 +156,11 @@ export function registerBuildTools(server, context) {
       annotations: updateExisting,
     },
     async (input, extra) => {
-      let receipt;
+      const meta = {};
       const result = await safely(() =>
-        emulator.perform(
-          (signal) =>
-            buildSelectedRom({ ...input, signal }, (value) => {
-              receipt = value;
-            }),
-          extra.signal,
-        ),
+        emulator.perform((signal) => buildSelectedRom({ ...input, signal }, meta), extra.signal),
       );
-      if (receipt && !result.isError) result._meta = { ...result._meta, "hermretro/direct-player": receipt };
+      if (Object.keys(meta).length > 0 && !result.isError) result._meta = { ...result._meta, ...meta };
       return result;
     },
   );

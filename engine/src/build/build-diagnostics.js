@@ -112,6 +112,9 @@ export async function writeBuildLog(root, outputPath, { command, args, exitCode,
     };
   }
 }
+const PROJECT_SOURCE_LOCATION =
+  /(?:^|[\s'"(])((?:project|assets|plugins)[/\\][^\r\n'"()]*?\.(?:gbsres|png|c|h|s|js|ts))(?:[:(](\d+))?/i;
+const C_SOURCE_LOCATION = /(?:^|[\s'"(])((?:src|assets)[/\\][^\r\n'"():]*?\.(?:c|h|s|inc))(?:[:(](\d+))?/i;
 export function summarizeBuildDiagnostics(input) {
   const maximum = 16;
   const errors = [];
@@ -258,17 +261,18 @@ export function summarizeBuildDiagnostics(input) {
       suggestedAction =
         "Find the exact scene symbol in project_inventory and inspect its actors, triggers, and authored event references with world_dependencies.";
     } else if (
-      /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined symbol|unresolved symbol|syntax error)(?:\s|$)/i.test(line)
+      /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined (?:symbol|global)|unresolved symbol|syntax error)(?:\s|$)/i.test(
+        line,
+      )
     ) {
       code = "COMPILER_ERROR";
       suggestedAction =
-        "Inspect the named source or generated symbol and the surrounding retained compiler output; correct the authored event, asset, or project plugin, then rebuild.";
+        input.builder === "gbdk"
+          ? "Fix the named source file at that line (the retained compiler output has the rest), then rebuild."
+          : "Inspect the named source or generated symbol and the surrounding retained compiler output; correct the authored event, asset, or project plugin, then rebuild.";
     }
     if (!code) continue;
-    const location =
-      /(?:^|[\s'"(])((?:project|assets|plugins)[/\\][^\r\n'"()]*?\.(?:gbsres|png|c|h|s|js|ts))(?:[:(](\d+))?/i.exec(
-        line,
-      );
+    const location = (input.builder === "gbdk" ? C_SOURCE_LOCATION : PROJECT_SOURCE_LOCATION).exec(line);
     const resourcePath = location?.[1]?.replaceAll("\\", "/");
     const lineNumber = location?.[2] ? Number(location[2]) : undefined;
     add({
