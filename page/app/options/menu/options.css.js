@@ -24,6 +24,7 @@ export const OPTIONS_CSS = `
 .cs-opt-row.pick { grid-template-columns: var(--cs-opt-mark) minmax(50%, 1fr) minmax(0, max-content); }
 .cs-opt-row > i { color: transparent; font-style: normal; }
 .cs-opt-row > b { color: var(--ui-text-secondary); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.cs-opt-row > b > small { color: var(--ui-text-tertiary); font: 700 10.5px/1 ${MONO}; letter-spacing: .12em; margin-left: 14px; }
 .cs-opt-row > span { align-items: center; color: var(--ui-text-primary); display: inline-flex; gap: 14px; padding-left: 14px; }
 .cs-opt-row button { appearance: none; background: none; border: 0; color: var(--ui-text-quaternary, var(--ui-text-tertiary)); cursor: pointer; font: inherit; padding: 0; }
 .cs-opt-row > span.cs-opt-dim, .cs-opt-row > span.cs-opt-picked { display: block; overflow: hidden; text-overflow: ellipsis; }

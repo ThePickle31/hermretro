@@ -14,7 +14,13 @@ globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window) // th
 
 const { act, createElement } = await import('react')
 const { createRoot } = await import('react-dom/client')
-const { usePlayerBridge } = await import('../../page/shared/player/bridge.js')
+const { forwardsGameKey, usePlayerBridge } = await import('../../page/shared/player/bridge.js')
+
+test('the game keys typed on the page are forwarded, and Shift is left to the page', () => {
+  const forwarded = key => forwardsGameKey({ key, target: document.getElementById('root') })
+
+  assert.deepEqual(['ArrowUp', 'z', 'X', 'Enter', 'p', 'P', 'Shift'].filter(forwarded), ['ArrowUp', 'z', 'X', 'Enter', 'p', 'P'])
+})
 
 test('a new document in the same frame settles outstanding requests with their fallbacks', async t => {
   const root = createRoot(document.getElementById('root'))

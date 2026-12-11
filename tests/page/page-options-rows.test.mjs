@@ -52,20 +52,20 @@ test('toggleRow is On or Off and sets the other', () => {
 test('actionRow runs its action, and without one shows no ▶', () => {
   const run = () => {}
 
-  assert.deepEqual(actionRow({ id: 'skins', label: 'Your skins', value: 'Open folder', run }), { id: 'skins', label: 'Your skins', value: 'Open folder', gap: false, tone: undefined, open: run })
+  assert.deepEqual(actionRow({ id: 'skins', label: 'Your skins', value: 'Open folder', run }), { id: 'skins', label: 'Your skins', value: 'Open folder', gap: false, tone: undefined, note: undefined, open: run })
   assert.equal(actionRow({ id: 'skins', label: 'Your skins' }).open, null)
   assert.equal(actionRow({ id: 'skins', label: 'Your skins' }).value, '')
 })
 
-test('screenRow carries its screen, infoRow only its value, and every kind takes gap and tone', () => {
+test('screenRow carries its screen, infoRow only its value, and every kind takes gap, tone and note', () => {
   const screen = { title: 'Model', useRows: () => ({ rows: [] }) }
 
   assert.equal(screenRow({ id: 'model', label: 'Model', screen }).screen, screen)
-  assert.deepEqual(infoRow({ id: 'version', label: 'Version', value: '1.0' }), { id: 'version', label: 'Version', value: '1.0', gap: false, tone: undefined })
+  assert.deepEqual(infoRow({ id: 'version', label: 'Version', value: '1.0' }), { id: 'version', label: 'Version', value: '1.0', gap: false, tone: undefined, note: undefined })
   for (const make of [choiceRow, toggleRow, actionRow, screenRow, infoRow, itemRow]) {
-    const row = make({ id: 'x', label: 'X', choices: SIZES, current: 1, choose: () => {}, set: () => {}, gap: true, tone: 'warn' })
+    const row = make({ id: 'x', label: 'X', choices: SIZES, current: 1, choose: () => {}, set: () => {}, gap: true, tone: 'warn', note: 'Why' })
 
-    assert.deepEqual([row.gap, row.tone], [true, 'warn'], make.name)
+    assert.deepEqual([row.gap, row.tone, row.note], [true, 'warn', 'Why'], make.name)
   }
 })
 
@@ -136,6 +136,18 @@ test('a tone colours a choice, a plain value and an unpicked entry, and a picked
   const values = [...node.querySelectorAll('.cs-opt-row > span')].map(span => [span.className, span.textContent.replace(/[◀▶︎]/g, '')])
 
   assert.deepEqual(values, [['cs-opt-warn', 'Small'], ['cs-opt-good', '1.0'], ['cs-opt-danger', ''], ['cs-opt-good', 'Ready'], ['cs-opt-picked', '✓ A'], ['cs-opt-dim', 'B']])
+  await unmount()
+})
+
+test('a note shows beside its row\'s label, and a row without one shows none', async () => {
+  const rows = [
+    choiceRow({ id: 'size', label: 'Size', choices: SIZES, current: 1, choose: () => {}, note: 'Deleted with Games' }),
+    infoRow({ id: 'version', label: 'Version', value: '1.0' })
+  ]
+  const { node, unmount } = await mount(jsx(OptionRows, { at: 0, onPoint: () => {}, rows }))
+  const notes = [...node.querySelectorAll('.cs-opt-row > b')].map(label => label.querySelector('small')?.textContent)
+
+  assert.deepEqual(notes, ['Deleted with Games', undefined])
   await unmount()
 })
 

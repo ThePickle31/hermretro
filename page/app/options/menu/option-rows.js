@@ -75,7 +75,7 @@ export function OptionRows({ rows, at, onPoint }) {
         },
         role: 'listitem',
         title: row.title,
-        children: [jsx('i', { children: '▶︎' }), jsx('b', { children: row.label }), jsx(Value, { row })]
+        children: [jsx('i', { children: '▶︎' }), jsxs('b', { children: [row.label, row.note && jsx('small', { children: row.note })] }), jsx(Value, { row })]
       }, row.id)
     ])
   })
