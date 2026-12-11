@@ -12,11 +12,12 @@ from pathlib import Path
 
 from .. import cartridge, game_card, layout
 from ..game_cover import check_cover
-from ..project import GAME_FILES, canonical_rom
+from ..project import C_PROJECT_FILE, GAME_FILES, canonical_rom
 
 MAX_LISTED = 50
 MAX_TOTAL_BYTES = 50 * 1024 * 1024
 MAX_FILES = 5000
+C_GAME = "Installing a game written in C is not available yet."
 
 
 def take_payload(
@@ -32,8 +33,10 @@ def take_payload(
     if rom not in layout.GAME_ROMS or not _regular(checkout / rom) or (checkout / "build").is_symlink():
         return None, [_finding("NO_ROM", str(rom or "game.json"), "game.json does not name a ROM the game has.")]
     taken = [name for name in GAME_FILES if _regular(checkout / name)] + [rom]
+    names = _entries(checkout)
+    if any(name.lower() == C_PROJECT_FILE for name in names):
+        return None, [_finding("C_GAME", C_PROJECT_FILE, C_GAME)]
     if mode != "game":
-        names = _entries(checkout)
         projects = [name for name in names if name.endswith(".gbsproj")]
         sources = [name for name in names if name in layout.SOURCE_FOLDERS]
         problem = _project_problem(checkout, projects, sources, mode)
@@ -140,6 +143,8 @@ def parse_card(data: bytes) -> tuple[dict, list[dict]]:
     if not isinstance(card, dict):
         return {}, [_finding("CARD_UNREADABLE", game_card.CARD_FILE, "game.json must be a JSON object.")]
     problems = []
+    if card.get("kind") == "gbdk":
+        problems.append(_finding("C_GAME", game_card.CARD_FILE, C_GAME))
     form = card.get("format", 1)
     if type(form) is not int or form < 1:
         problems.append(_finding("FORMAT", game_card.CARD_FILE, "game.json has an unknown format."))
