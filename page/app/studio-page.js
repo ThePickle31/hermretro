@@ -141,7 +141,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
     running: studioActive,
     status
   })
-  const art = usePageArt(running ? callStudio : gated ? flow.read : null)
+  const art = usePageArt(running ? callStudio : null)
   const lastElsewhere = useRef(installElsewhere)
   const finishedAt = install.data?.install?.finished_at ?? null
   // One key per finished run, whether or not this page ever saw it running (a reload near its end).
