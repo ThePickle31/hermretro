@@ -14,7 +14,7 @@ const CLIMBS = '..' + '/'
 const RUNTIME = '<runtime>'
 
 // Dotfiles and editor leftovers (.orig, ~ backups) are not source, so they cannot make a clean checkout look stale.
-const SOURCE_FILE = /\.(js|png|svg|glyphs)$/
+const SOURCE_FILE = /\.(js|png|glyphs)$/
 
 export const lineCount = text => text.split('\n').length - (text.endsWith('\n') ? 1 : 0)
 

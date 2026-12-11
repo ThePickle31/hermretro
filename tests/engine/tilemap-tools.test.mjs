@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { cp, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
@@ -50,7 +50,7 @@ function atlasInput(atlasPath, expectedRevision, tileCount = WIDTH * HEIGHT) {
 
 /** The starter with its scene's background copied in as a tile source, selected on a server: how the tests call it. */
 async function studio(t) {
-  const project = await realpath(await copyStarter(t));
+  const project = await copyStarter(t);
   const root = path.dirname(project);
   await mkdir(path.join(root, "project/tilemaps"), { recursive: true });
   await cp(path.join(root, SCENE_BACKGROUND), path.join(root, SOURCE));

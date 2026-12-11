@@ -150,8 +150,10 @@ export function useFirstRun() {
   const reopened = !snapshot && confirmed?.owner === owner && confirmed.revision === revision
   const state = current ? snapshot : reopened ? { data: confirmed.data, state: 'ready' } : opening
   const reconciling = !current && snapshot?.state === 'ready'
+  const binding = current ? live.current : null
   return { ...state, reconciling, state: gateway === 'open' || state.state === 'ready' ? state.state : 'offline', request, reload, restartNeeded: stale,
-    binding: current ? live.current : null,
+    binding,
+    read: binding ? (method, params, timeout) => requestAt(binding, method, params, timeout) : null,
     adopt: () => requestAt(state.shown, RPC_FIRST_RUN, {
       action: 'adopt', session: state.data.session, snapshot: state.data.snapshot, adoptable: state.data.adoptable
     }),

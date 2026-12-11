@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 
+import { pageArt } from './art-fixture.mjs'
 import { runScenario } from './harness.mjs'
 
 await runScenario(async ({ act, dom, scenario, registrations, page, text, heading, click, tab, currentTab, mount, check, answered, status, doctor, installAnswer, complete }) => {
@@ -23,6 +24,7 @@ await runScenario(async ({ act, dom, scenario, registrations, page, text, headin
   const kept = scenario.storage
   scenario.storage = {}
   scenario.status = answered(status()); scenario.doctor = answered(doctor([]))
+  scenario['page-art'] = answered(pageArt())
   const fresh = await mount(page)
   check('a fresh user starts on Build', () => { assert.equal(currentTab(), 'Build') })
   scenario.games = answered({ games: [] })
