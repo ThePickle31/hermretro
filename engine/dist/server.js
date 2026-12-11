@@ -63149,6 +63149,13 @@ ${stderr}`.trim().slice(0, 600);
     sourcePath
   );
 }
+function converterStopped(sourcePath, error62) {
+  return pictureError(
+    error62.buildCancelled ? "CONVERSION_CANCELLED" : "CONVERSION_TIMEOUT",
+    `png2asset ${error62.buildCancelled ? "was cancelled" : `ran past its ${TIMEOUT_MS / 1e3} seconds`} converting ${sourcePath}. Nothing was written.`,
+    sourcePath
+  );
+}
 function headerNumbers(text, name3) {
   const define = (key) => Number(new RegExp(`^#define ${name3}_${key} (\\d+)$`, "m").exec(text)?.[1]);
   return {
@@ -63201,7 +63208,7 @@ async function convert(converter, staging, { name: name3, image, sourcePath, arg
       environment: compilerEnvironment(staging)
     });
   } catch (error62) {
-    throw converterFailed(sourcePath, error62);
+    throw error62.buildCancelled || error62.buildTimedOut ? converterStopped(sourcePath, error62) : converterFailed(sourcePath, error62);
   }
   const header = await readFile16(path65.join(staging, `${name3}.h`), "utf8").catch(() => void 0);
   if (header === void 0 || !await exists2(path65.join(staging, `${name3}.c`))) {
