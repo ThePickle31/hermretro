@@ -1,5 +1,6 @@
 // Kept until the game is started, so leaving the Build page or a reload never loses what the user wrote.
 import { atom, useValue } from '#sdk'
+import { remember } from '#shared/storage.js'
 
 // { idea, plan, rev }: rev changes on every change, so a start clears only the draft it sent.
 export const NEW_GAME_DRAFT = atom({ idea: '', plan: false, rev: 0 })
@@ -9,7 +10,7 @@ export const NEW_GAME_STARTING = atom(false)
 const KEY = 'buildNewGame'
 const START_KEY = 'buildStartWith'
 const START_PLAN = atom(false)
-let storage = null
+let page = null
 
 const clean = value => ({
   idea: typeof value?.idea === 'string' ? value.idea : '',
@@ -18,20 +19,16 @@ const clean = value => ({
 })
 
 function save(draft) {
-  try {
-    storage?.set(KEY, draft.idea || draft.plan !== START_PLAN.get() ? { idea: draft.idea, plan: draft.plan } : null)
-  } catch {
-    // this visit only
-  }
+  remember(page, KEY, draft.idea || draft.plan !== START_PLAN.get() ? { idea: draft.idea, plan: draft.plan } : null)
 }
 
 export function restoreNewGameDraft(ctx) {
-  storage = ctx?.storage ?? null
+  page = ctx ?? null
 
   try {
-    START_PLAN.set(storage?.get(START_KEY, null) === 'plan')
+    START_PLAN.set(page?.storage?.get(START_KEY, null) === 'plan')
 
-    const saved = storage?.get(KEY, null)
+    const saved = page?.storage?.get(KEY, null)
 
     NEW_GAME_DRAFT.set({ ...clean(saved && typeof saved === 'object' ? saved : { plan: START_PLAN.get() }), rev: NEW_GAME_DRAFT.get().rev })
   } catch {
@@ -57,12 +54,7 @@ export function clearNewGameDraft(rev) {
 export function useStartPlan() {
   const choose = plan => {
     START_PLAN.set(plan)
-
-    try {
-      storage?.set(START_KEY, plan ? 'plan' : 'build')
-    } catch {
-      // this visit only
-    }
+    remember(page, START_KEY, plan ? 'plan' : 'build')
 
     if (!NEW_GAME_DRAFT.get().idea) {
       editNewGameDraft({ plan })
