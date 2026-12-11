@@ -386,7 +386,7 @@ export function analyzeGraphicsImage(image, assetPath, options = {}) {
       : allowFlipDeduplication
         ? flippedTilePatterns.size
         : tilePatterns.size;
-  const tileLimit = colorMode === "color" ? 384 : 192;
+  const tileLimit = options.tileLimit ?? (colorMode === "color" ? 384 : 192);
   const totalTiles = tileWidth * tileHeight;
   const invalidTiles = totalTiles - encodableTiles.length;
   const tileMetricStatus = invalidTiles === 0 ? "exact" : encodableTiles.length === 0 ? "unknown" : "partial";
@@ -394,9 +394,11 @@ export function analyzeGraphicsImage(image, assetPath, options = {}) {
     addViolation({
       code: "TILE_BUDGET_EXCEEDED",
       message:
-        kind === "sprite"
-          ? `Sprite uses ${usedTiles} tiles as GB Studio compiles it (distinct ${options.spriteMode === "8x8" ? "8 × 8 tiles" : "8 × 16 pairs"} after flip deduplication), exceeding the ${tileLimit}-tile native ${colorMode} mode sprite budget.`
-          : `Image uses ${usedTiles} unique tiles, exceeding the ${tileLimit}-tile native ${colorMode} mode budget.`,
+        options.tileLimit !== undefined
+          ? `${kind === "sprite" ? "Sprite" : "Image"} uses ${usedTiles} different tiles, more than the ${tileLimit} a tile number can name.`
+          : kind === "sprite"
+            ? `Sprite uses ${usedTiles} tiles as GB Studio compiles it (distinct ${options.spriteMode === "8x8" ? "8 × 8 tiles" : "8 × 16 pairs"} after flip deduplication), exceeding the ${tileLimit}-tile native ${colorMode} mode sprite budget.`
+            : `Image uses ${usedTiles} unique tiles, exceeding the ${tileLimit}-tile native ${colorMode} mode budget.`,
       severity: "error",
     });
   }

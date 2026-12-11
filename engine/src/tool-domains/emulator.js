@@ -7,6 +7,7 @@ import { changeSession, closeSession, readOnly, replaceSession } from "./annotat
 import { EmulatorError } from "../emulator/emulator-errors.js";
 import { MAX_EMULATOR_BRANCH_ID_LENGTH, MAX_EMULATOR_OUTCOME_REASON_LENGTH } from "../emulator/emulator-limits.js";
 import { utf16Prefix } from "../shared/values.js";
+import { cSymbolLocation } from "../debug/c-symbols.js";
 
 // Two instances: the SDK writes a schema used twice in a tool as a $ref, and the pinned contract has each in full.
 const boundedPath = pathSchema();
@@ -68,7 +69,21 @@ function lostSession(observation) {
 }
 
 export function registerEmulatorTools(server, context) {
-  const { emulator, toolResult, errorResult, safely } = context;
+  const { emulator, toolResult, errorResult, safely, selectedProject } = context;
+  async function readSymbol({ view, symbol, region, offset, bank, length }) {
+    if (
+      view !== "memory" ||
+      region !== undefined ||
+      offset !== undefined ||
+      bank !== undefined ||
+      length === undefined
+    ) {
+      throw new Error("A read by symbol is the memory view with symbol and length, and no region, offset or bank.");
+    }
+    const location = await cSymbolLocation(await selectedProject(), emulator.service.romDigest, symbol, length);
+    const read = await emulator.service.inspect({ view, region: location.region, offset: location.offset, length });
+    return { ...read, symbol, ...(length <= 2 ? { value: Buffer.from(read.hex, "hex").readUIntLE(0, length) } : {}) };
+  }
   server.registerTool(
     "emulator_run",
     {
@@ -490,13 +505,14 @@ export function registerEmulatorTools(server, context) {
     {
       title: "Inspect bounded emulator state",
       description:
-        "Read hardware OAM or bounded memory (up to 2,048 bytes) without advancing frames. The memory and vram views require region, offset and length; vram accepts only region:'vram'. visibleOnly, limit and includeScanlineSummary apply only to the oam view. For variables, scene names, actor positions or dialogue state, use emulator_debug.",
+        "Read hardware OAM or bounded memory (up to 2,048 bytes) without advancing frames. The memory and vram views require region, offset and length; vram accepts only region:'vram'. visibleOnly, limit and includeScanlineSummary apply only to the oam view. In a game written in C, the memory view reads a variable by its C name with symbol and length. For a GB Studio game's variables, scene names, actor positions or dialogue state, use emulator_debug.",
       inputSchema: emulatorSchemas.emulatorInspect,
       annotations: readOnly,
     },
     async (input) =>
       safely(() =>
         emulator.perform(async () => {
+          if (input.symbol !== undefined) return readSymbol(input);
           let inspection;
           switch (input.view) {
             case "oam":

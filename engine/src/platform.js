@@ -59,6 +59,7 @@ export function runtimeExecutablePaths(root, platform = process.platform) {
       : [path.join(apps, "gb-studio-linux.AppImage"), path.join(apps, "gb-studio-linux-arm64.AppImage")];
   return {
     gbdkCompiler: path.join(root, ".local", "gbdk", "bin", windows ? "lcc.exe" : "lcc"),
+    gbdkAssetConverter: path.join(root, ".local", "gbdk", "bin", windows ? "png2asset.exe" : "png2asset"),
     emulatorPython: path.join(
       root,
       ".local",
