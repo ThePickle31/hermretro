@@ -5,7 +5,12 @@ import { isMissing } from "../project/project-creation.js";
 import { runtimeExecutablePaths } from "../platform.js";
 import { resolveToolchainRoot } from "./compiler-selection.js";
 import { exists, resolveExistingWithinRoot, resolveOutputWithinRoot } from "./build-paths.js";
-import { successfulBuildOutput, summarizeBuildDiagnostics, writeBuildLog } from "./build-diagnostics.js";
+import {
+  stopDiagnostics,
+  successfulBuildOutput,
+  summarizeBuildDiagnostics,
+  writeBuildLog,
+} from "./build-diagnostics.js";
 import { sourcesDigest, stageCSources } from "./c-sources.js";
 import { expectedCartridge, linkArguments, readCGameSettings } from "./c-game-settings.js";
 import { cartridgeProblems } from "./c-cartridge.js";
@@ -137,7 +142,8 @@ export async function buildCGame(project, options) {
       : undefined;
     const cancelled = stop?.cancelled === true || signal?.aborted === true;
     const timedOut = stop?.timedOut === true || (linked && performance.now() > deadline);
-    const refusals = [
+    const ended = [
+      ...stopDiagnostics({ cancelled, timedOut, outputLimit: stop?.outputLimit, cProject: true }),
       ...(compiled.outside ? [outsideGameDiagnostic(compiled.outside)] : []),
       ...(checked?.problems.length
         ? [
@@ -151,9 +157,16 @@ export async function buildCGame(project, options) {
           ]
         : []),
     ];
-    const success = linked && !cancelled && !timedOut && refusals.length === 0;
+    const success = linked && ended.length === 0;
     const rom = success ? { ...checked.rom, path: await commitBuild(staging, output, checked.rom.sha256) } : null;
-    const log = await writeBuildLog(root, output, { command: lcc, args: linkArgs, exitCode, stdout, stderr });
+    const log = await writeBuildLog(root, output, {
+      command: lcc,
+      args: linkArgs,
+      exitCode,
+      stdout,
+      stderr,
+      stopped: ended,
+    });
     return {
       result: {
         success,
@@ -171,10 +184,7 @@ export async function buildCGame(project, options) {
           stderr,
           success,
           exitCode,
-          timedOut,
-          cancelled,
-          outputLimit: stop?.outputLimit,
-          authoring: refusals,
+          authoring: ended,
         }),
         durationMs: Math.round(performance.now() - startedAt),
         outputPath: output,

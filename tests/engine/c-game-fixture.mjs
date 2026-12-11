@@ -1,6 +1,7 @@
 // A C game in a temporary folder, and a toolchain whose lcc is the stand-in (lcc-stand-in.mjs): no GBDK is needed.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFileSync, watch } from "node:fs";
 import fsPromises, { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
@@ -89,4 +90,33 @@ export function replaceFsPromise(t, name, make) {
     fsPromises[name] = original;
     syncBuiltinESMExports();
   });
+}
+
+const recorded = (game) => readFileSync(path.join(game.toolchainRoot, "calls.jsonl"), "utf8");
+
+/** Until the test ends, performance.now counts each command the stand-in starts from now on as taking `ms`, however
+ * long it really took: a build's time limit is spent by its commands, never by how fast this machine is. */
+export function commandsTake(t, game, ms) {
+  const real = performance.now.bind(performance);
+  const before = recorded(game).split("\n").length;
+  const start = real();
+  let [commands, since] = [0, start];
+  t.mock.method(performance, "now", () => {
+    const now = real();
+    const started = recorded(game).split("\n").length - before;
+    if (started !== commands) [commands, since] = [started, now];
+    return start + commands * ms + (now - since);
+  });
+}
+
+/** A signal that aborts as soon as the stand-in starts compiling `source`. */
+export function abortWhenCompiling(t, game, source) {
+  const controller = new AbortController();
+  const watcher = watch(path.join(game.toolchainRoot, "calls.jsonl"), (event) => {
+    if (event !== "change" || !recorded(game).includes(`"${source}"]`)) return;
+    controller.abort();
+    watcher.close();
+  });
+  t.after(() => watcher.close());
+  return controller.signal;
 }

@@ -65,10 +65,11 @@ export async function compileAndLink({ lcc, roots, deadline, signal, sources, ob
 export function combined(outcomes) {
   const stop = outcomes.find(stopped);
   const error = outcomes.find((outcome) => !outcome.ok && !stopped(outcome));
+  const failed = error ?? stop;
   return {
     error,
     stop,
-    exitCode: (error ?? stop)?.exitCode ?? 0,
+    exitCode: failed ? failed.exitCode : 0,
     stdout: outcomes
       .map((outcome) => outcome.stdout)
       .filter(Boolean)

@@ -7,6 +7,7 @@
 //   READ <path>        the compile lists that file as read in its dependency file, as the preprocessor would
 //   ASM <line>         the compile writes that line to the assembly it generates, beside the object
 //   SPAM <bytes>       the compile prints that many bytes to its standard error
+//   SAY <line>         the compile prints that line to its standard error and goes on
 //   LINK_FAIL          the link fails on an undefined global
 //   BAD_LOGO, BAD_HEADER_CHECKSUM, BAD_GLOBAL_CHECKSUM, BAD_SIZE, BAD_TYPE, BAD_RAM, BAD_COLOR
 //                      the link writes a ROM that fails that cartridge check
@@ -41,6 +42,7 @@ async function compile(text, source) {
     if (word === "SLEEP") await delay(Number(rest[0]));
     if (word === "EDIT") await appendFile(rest.join(" "), "\n// edited while building\n");
     if (word === "SPAM") await spam(Number(rest[0]));
+    if (word === "SAY") process.stderr.write(`${rest.join(" ")}\n`);
     if (word === "FAIL") {
       process.stderr.write(`${source}:${index + 1}: error 20: ${rest.join(" ")}\n`);
       process.exit(1);
