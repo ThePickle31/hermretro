@@ -5,8 +5,8 @@
  * Shows provider logos from art/providers/, asked of the backend and not embedded: each belongs to its company, is
  * used only to name its provider and is not covered by the MIT licence; its source is in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 687ac2a2b6ba91779dadb3dc7d30446ae4abaa0dc2d2648aa610b3af429827e5
- * body: sha256 24dc4f0acac54d5c659cb1b5f494624c22e816e4c7a72cb15bbe5d3e028fa195
+ * sources: sha256 122e4bf957e8d627b25a7456ddc31b5b20ebb7e0fc02e4f1a9909d5a70872f79
+ * body: sha256 fc297f586783ca88b9b5f00b9378351472a7f92acfdc08a28f7d098d8574c718
  */
 var s1=Object.defineProperty;var o=(e,t)=>s1(e,"name",{value:t,configurable:!0});import{atom as fe,Button as F,Codicon as L,CopyButton as ea,Dialog as Pt,DialogContent as _t,DialogFooter as It,DialogHeader as bt,DialogTitle as xt,host as I,Input as ta,ListRow as Du,MessageTextContent as js,
 PALETTE_AREA as Ou,randomUuid as Zr,ROUTES_AREA as Gu,SandboxedFrame as Fu,ScrollArea as Lu,SegmentedControl as ju,SIDEBAR_NAV_AREA as zu,Tip as yt,useQuery as be,useQueryClient as Te,useTheme as Uu,useValue as Z}from"@hermes/plugin-sdk";
@@ -3949,7 +3949,7 @@ g: 0; }
 .cs-bm-who .cs-bm-bar { margin-top: 4px; }
 .cs-bm-standing { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .cs-bm-standing .cs-bm-state { font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0; line-height: 1.4; text-transform: none; }
-.cs-bm-stats { display: flex; }
+.cs-bm-stats { display: flex; flex-wrap: wrap; row-gap: 12px; }
 .cs-bm-stats > div { border-left: 1px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; gap: 5px; min-width: 104px; padding: 2px 20px; }
 .cs-bm-stats b { color: var(--ui-text-primary); font: 600 24px/1 ${J}; letter-spacing: -.02em; }
 .cs-bm-stats small { color: var(--ui-text-tertiary); font-size: 11.5px; }
@@ -3990,7 +3990,7 @@ n; }
 .cs-bm-all { appearance: none; background: none; border: 0; color: var(--ui-accent); cursor: pointer; font: inherit; font-size: 11px; grid-column: 2; justify-self: start; padding: 2px 0 0; }
 @container (max-width: 1000px) {
   .cs-bm-hero { grid-template-columns: 78px minmax(0, 1fr); }
-  .cs-bm-stats { flex-wrap: wrap; grid-column: 1 / -1; row-gap: 12px; }
+  .cs-bm-stats { grid-column: 1 / -1; }
   .cs-bm-stats > div:first-child { border-left: 0; padding-left: 0; }
   .cs-bm-under { gap: 18px; grid-template-columns: minmax(0, 1fr) 168px; }
 }
