@@ -27,9 +27,11 @@ acceleration and drag. The world may be up to 2047 pixels a side.
 
 ## Sprites
 
-`sprites.c`, `sprites.h`: once a frame, `sprites_begin()`, a `sprites_draw()` or `sprites_draw_flipped()` for each
-thing at its screen position, then `sprites_end()`, which hides the sprites not used this frame. Draws metasprites
-from `chromatic_graphics_to_c` or written by hand; skips one off the screen or past the 40.
+`sprites.c`, `sprites.h`: once a frame, `sprites_begin(first)`, a `sprites_draw()` or `sprites_draw_flipped()` for
+each thing at its screen position, then `sprites_end()`, which hides the sprites from `first` on that were not used
+this frame. Draws metasprites written by hand, or a sheet `chromatic_graphics_to_c` made at the first tile and
+palette its `load_<name>` was given; skips one off the screen or past the 40. For an actor that is always there, the
+sheet's own `show_<name>` in slots below `first` does as well ([art](art.md#from-a-picture-to-the-screen)).
 
 ## Text and numbers
 
@@ -44,17 +46,13 @@ leave bank 0's 256 tiles to the game.
 `fade_in()` and `fade_out()` start a fade of 16 frames, `fade_update()` moves it on once a frame and says whether it
 is still fading. Change palettes through it while it is in use.
 
-## A picture
-
-`picture.c`, `picture.h`: `PICTURE_SHOW(title)` shows a background `chromatic_graphics_to_c` made, banked or not,
-from any bank: its tiles from tile 0, palettes from palette 0, the top-left 32 × 32 of its map. Up to 256 tiles.
-
 ## A map larger than the screen
 
 `scroll.c`, `scroll.h`: `scroll_map(bank, map, attributes, width, height)` draws the view at the map's top-left;
 `scroll_to(x, y)` once a frame moves the camera (kept inside the map) and draws the column or row that came into
-view. Maps up to 255 × 255 tiles, in any bank; their tiles loaded first. `scroll_x` and `scroll_y` are the camera,
-for drawing sprites at world position minus camera.
+view. Maps up to 255 × 255 tiles, in any bank, their tiles and palettes loaded first: a background
+`chromatic_graphics_to_c` made is loaded by its `use` and scrolled with its `_map`, `_map_attributes` and size, as
+the header shows. `scroll_x` and `scroll_y` are the camera, for drawing sprites at world position minus camera.
 
 ## Banked data and code
 
@@ -67,6 +65,7 @@ anywhere ([banks](banks-and-saves.md)).
 
 `save.c`, `save.h`: `save_load(&data, sizeof data)` answers 1 with the last save or 0 when there is none to trust;
 `save_store(&data, sizeof data)` writes it. Up to 255 bytes, in the cartridge RAM `saveKiB` asks for (8 or more).
+Check it by reading `data` and the answer by name ([saves](banks-and-saves.md#saves)).
 
 ## Sound
 

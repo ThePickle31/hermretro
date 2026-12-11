@@ -58,8 +58,6 @@ Reads the current scene, named variables, the player's and named actors' positio
 state with the buttons it accepts, running scripts and authored collision tiles, on a paused frame.
 
 - **Use it:** `collisions` is in tiles of the current scene.
-- **In a game written in C:** not available, whatever the build (`SOURCE_DEBUG_DISABLED`); read its variables with
-  `chromatic_emulator_inspect`'s `symbol`.
 - **Refusals:** `SOURCE_DEBUG_DISABLED`: the session runs in ROM mode; rebuild with `chromatic_rom_build` and run the
   ROM it returns. `SOURCE_DEBUG_STALE_SOURCE`: the sources changed after that build; rebuild. `SOURCE_DEBUG_VARIABLE_UNAVAILABLE`,
   `SOURCE_DEBUG_ACTOR_UNAVAILABLE`: no such name, or an ambiguous one; the message lists the real names or IDs.

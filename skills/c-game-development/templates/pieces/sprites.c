@@ -8,8 +8,8 @@
 
 uint8_t sprites_used;
 
-void sprites_begin(void) {
-    sprites_used = 0;
+void sprites_begin(uint8_t first) {
+    sprites_used = first;
 }
 
 /* Whether a frame with its pivot at x, y shows and still fits in the sprites left this frame. */

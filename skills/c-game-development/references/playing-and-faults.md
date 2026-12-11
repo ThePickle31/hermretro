@@ -12,8 +12,10 @@ power-on, the way a player would.
 - `chromatic_emulator_inspect {"view": "memory", "symbol": "lit", "length": 1}` reads one of the game's variables
   by its C name, with `value` for 1 or 2 bytes (unsigned, little-endian; a signed one is read as its two's
   complement). The variable is a global outside any function and not `static` (a `static` one has no symbol), in
-  work RAM: a `const`, a function or a banked symbol answers `SYMBOL_NOT_READABLE`. `SYMBOLS_DO_NOT_MATCH`: the
-  emulator is running another ROM than the last build; run `build/game.gbc` again.
+  work RAM: a `const`, a function or a banked symbol answers `SYMBOL_NOT_READABLE`, and so does one from `0xD000`
+  on while the game has a work RAM bank other than 1 selected, and one in cartridge RAM but in the cases
+  [saves](banks-and-saves.md#saves) gives. `SYMBOLS_DO_NOT_MATCH`: the emulator is running another ROM than the
+  last build; run `build/game.gbc` again.
 - `chromatic_emulator_inspect {"view": "oam", "visibleOnly": true}` lists the sprites: screen position, tile,
   attributes (`attributes & 0x20` is flipped), and with `includeScanlineSummary` the lines holding more than ten.
 - `chromatic_emulator_audio {}` reads the sound channels ([sound](sound.md#checking-it)).
@@ -56,4 +58,4 @@ After fixing a fault, rebuild and play the same inputs again on the new ROM.
 | A retry starts wrong | a variable the new run does not reset: read it with `symbol` at the start of the second run |
 | It slows down or flickers | too much work a frame: whole-map writes while playing, loops over every tile, many sprites on one line |
 | Garbage after a while | an array written past its end (a sprite or effect list), a counter that wraps its type |
-| The save is lost or wrong | `saveKiB` is 0; `ENABLE_RAM` before reading; the save's version, size or check sum |
+| The save is lost or wrong | `saveKiB` is 0; `ENABLE_RAM` before reading; the save's version, size or check sum; what `save_load` answered, read by name |
