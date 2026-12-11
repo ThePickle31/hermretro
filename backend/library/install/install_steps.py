@@ -13,6 +13,7 @@ from ...system import paths
 from .. import game_card, layout, release, shelf
 from . import install_build, install_check, install_git, install_stage
 from ..games import Registry
+from ..project import GAME_FILES
 from .install_locks import SwapError, changes_open
 from .install_source import Source, SourceError, resolve, within
 
@@ -139,10 +140,10 @@ def fetch(source: Source, workspace: Path, commit: str | None = None) -> Fetched
     return Fetched(folder, source, head, card, at)
 
 
-def reviewed(source: Source, workspace: Path, commit: str) -> Fetched | None:
+def reviewed(source: Source, workspace: Path, commit: str, *, wait: float = 0) -> Fetched | None:
     """The raw files an earlier fetch of ``commit`` kept (``install_stage``), verified and with their card checked
-    again, as that fetch saw them: no remote is read."""
-    kept = install_stage.restore(source, commit, workspace)
+    again, as that fetch saw them: no remote is read. ``wait``: seconds to wait for a busy cache."""
+    kept = install_stage.restore(source, commit, workspace, wait=wait)
     if kept is None:
         return None
     folder, at = kept
@@ -165,6 +166,25 @@ def copy(source: Path, target: Path) -> None:
         shutil.copytree(source, target, symlinks=True)
     else:
         shutil.copy2(source, target, follow_symlinks=False)
+
+
+class Taken:
+    """``take_payload``'s move for an update: it copies the card files ``finish`` may rewrite and moves the rest with
+    ``move``; ``back`` moves those back, so the fetched folder is whole again for a question to keep."""
+
+    def __init__(self, move):
+        self.move, self.moved = move, []
+
+    def __call__(self, source: Path, target: Path) -> None:
+        if source.name in GAME_FILES:
+            copy(source, target)
+            return
+        self.move(source, target)
+        self.moved.append((source, target))
+
+    def back(self) -> None:
+        for source, target in self.moved:
+            self.move(target, source)
 
 
 def payload_kind(folder: Path, card: dict) -> str:

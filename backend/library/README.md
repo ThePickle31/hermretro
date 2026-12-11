@@ -368,8 +368,9 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
    commit}`: for the shelf's Update the tip it fetched, for a reviewed update (the link pasted again) the source and
    commit the user read. Every question, including one an edit made during the fetch asks when comparing, keeps what
    it fetched in the review cache, and the choice's run installs exactly that commit (`BAD_COMMIT` when `expect` has
-   none), reading no remote, even when the branch has moved since; once the cache no longer holds it, the run fetches
-   that commit again (`SOURCE_MOVED` when the branch moved). `keep_mine` changes nothing and fetches nothing. Then the
+   none), reading no remote, even when the branch has moved since; both wait up to ten seconds for a cache another
+   inspection is using. Once the cache no longer holds it, the run fetches that commit again (`SOURCE_MOVED` when the
+   branch moved). `keep_mine` changes nothing and fetches nothing. Then the
    checks, in the recorded mode (a `game+source` install whose repository dropped its source is `NO_SOURCE`, and stays
    as it is).
 4. **Reserving** (below): use the baseline's game id before reading the folder again. `GAME_BUSY` changes nothing.

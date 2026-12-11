@@ -112,7 +112,11 @@ def update(
     try:
         # The same-source install already prepared these bytes before taking the game id lock.
         # Check the tip again after any wait for that lock, as a standalone update would.
-        reviewed = steps.reviewed(source, staging, commit) if fetched is None and expect is not None else None
+        reviewed = (
+            steps.reviewed(source, staging, commit, wait=install_stage.WAIT)
+            if fetched is None and expect is not None
+            else None
+        )
         incoming = fetched or reviewed or steps.fetch(source, staging, commit)
         head, card = incoming.commit, incoming.card
         at = steps.checked_tip(source, head)[1] if fetched is not None else incoming.at
@@ -144,13 +148,14 @@ def update(
             return steps.built(unchanged, workers)  # the same commit, now allowed: built once
         step("checking")
         game = staging / "game"
-        move = shutil.move if fetched is not None else os.rename
-        report = steps.payload(incoming.folder, game, base["mode"], move=steps.copy if choice is None else move)
+        taken = steps.Taken(shutil.move if fetched is not None else os.rename)
+        report = steps.payload(incoming.folder, game, base["mode"], move=taken)
         steps.finish(game, source, head, report, base["mode"], allow_build)
         step("installing")
         with _current(root, base), steps.entered(install_swap.hold(root, workers)), game_card.folder_lock(root):
             asked = _compare(root, registry, base, target)
             if asked is not None:
+                taken.back()
                 return _kept(asked, incoming, at)
             if base["edited"] and choice == "keep_both":
                 swapped = guard(lambda: install_swap.keep_both(root, registry, staged=game))
@@ -255,7 +260,9 @@ def _compare(root: Path, registry, base: dict, target: dict) -> dict | None:
 
 def _kept(asked: dict, incoming: steps.Fetched, at: float) -> dict:
     """The question, with the raw files its fetch brought kept for the choice's run (``install_stage``)."""
-    install_stage.remember(incoming.source, incoming.commit, incoming.folder, incoming.card, at)
+    install_stage.remember(
+        incoming.source, incoming.commit, incoming.folder, incoming.card, at, wait=install_stage.WAIT
+    )
     return asked
 
 
