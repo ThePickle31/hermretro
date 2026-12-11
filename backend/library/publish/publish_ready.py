@@ -8,7 +8,7 @@ checks an install of them runs (``installable``: ``install_git.tree_problems``, 
 ``install_check.check``), so a ready game is one others can install.
 
 Two warnings never block: a README link to a file the publish does not hold (``readme_links``), and an asset of a
-publish with the source that nothing in the project uses (``unused_assets``).
+GB Studio game's publish with the source that nothing in the project uses (``unused_assets``).
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from .. import cartridge, game_card, layout, licence, pipeline, release
 from ..install import install_check, install_git
 from . import publish_scan
 from ..descriptors import game_project_file, is_project_name
-from ..project import file_sha256
+from ..project import file_sha256, game_kind
 
 
 def readiness(root: Path, *, source: bool, last_build: dict | None = None, sources: str | None = None) -> dict:
@@ -115,10 +115,13 @@ def readme_links(root: Path, names: list[str]) -> list[dict]:
 
 
 def unused_assets(root: Path, names: list[str]) -> list[dict]:
-    """``UNUSED_ASSET`` for each asset among ``names`` (a publish with the source) whose ID no file of the project,
-    its plugins or its ``.gbsproj`` names: no scene, script or setting uses it, so it goes out with the source but is
-    not in the game (an earlier version of a picture, say)."""
+    """``UNUSED_ASSET`` for each asset among ``names`` (a GB Studio game's publish with the source) whose ID no file
+    of the project, its plugins or its ``.gbsproj`` names: no scene, script or setting uses it, so it goes out with the
+    source but is not in the game (an earlier version of a picture, say). A game written in C uses an asset by
+    including it from ``src/``, which no ID shows."""
     root = Path(root)
+    if game_kind(root) != "gbstudio":
+        return []
     sidecars = [name for name in names if name.startswith("assets/") and name.endswith(".gbsres")]
     users = [name for name in names if name.startswith(("project/", "plugins/")) or is_project_name(name)]
     if not sidecars:
