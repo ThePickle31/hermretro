@@ -1,8 +1,8 @@
 """A game written in C, built by the toolchain's real GBDK and played in its PyBoy, its pictures made C by its png2asset
 and its variables read by name, and the C skill's pieces and sample game built and played: the engine tests that need
-them (tests/engine/c-game-real.test.mjs, c-art-real.test.mjs, c-picture-real.test.mjs, c-symbols-real.test.mjs,
-c-pieces-real.test.mjs, c-pieces-data-real.test.mjs and c-sample-game-real.test.mjs), which the fast checks skip, run
-here with the suite's toolchain."""
+them (tests/engine/c-game-real.test.mjs, c-art-real.test.mjs, c-memory-real.test.mjs, c-picture-real.test.mjs,
+c-symbols-real.test.mjs, c-pieces-real.test.mjs, c-pieces-data-real.test.mjs and c-sample-game-real.test.mjs), which the
+fast checks skip, run here with the suite's toolchain."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TESTS = [
     "tests/engine/c-game-real.test.mjs",
     "tests/engine/c-art-real.test.mjs",
+    "tests/engine/c-memory-real.test.mjs",
     "tests/engine/c-picture-real.test.mjs",
     "tests/engine/c-symbols-real.test.mjs",
     "tests/engine/c-pieces-real.test.mjs",
@@ -56,9 +57,10 @@ def check_c_build(suite):
     counts = {key: int(value) for key, value in re.findall(r"^ℹ (pass|fail|skipped) (\d+)$", output, re.M)}
     suite.check(
         "CG1",
-        "A C game builds with the real GBDK: the starter boots and moves, banks, saves, assembly, INCBIN, errors; its "
-        "pictures made C show as drawn, banked or wide; its variables are read by name; the C skill's pieces each do what "
-        "they say, and its sample game plays through a win, a loss and a retry",
+        "A C game builds with the real GBDK: the starter boots and moves, banks, saves, assembly, INCBIN, errors; a "
+        "bank or work RAM overfilled fails and a link failure names its cause; its pictures made C show as drawn, "
+        "banked or wide; its variables are read by name; the C skill's pieces each do what they say, and its sample "
+        "game plays through a win, a loss and a retry",
         done.returncode == 0 and counts.get("pass", 0) > 0 and counts.get("skipped", 0) == 0,
         toolchain=str(toolchain),
         counts=counts,

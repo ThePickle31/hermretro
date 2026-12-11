@@ -3389,9 +3389,9 @@ var require_utils = __commonJS({
       let output2 = "";
       for (let i = 0; i < input2.length; i++) {
         if (input2[i] === "%" && i + 2 < input2.length) {
-          const hex5 = input2.slice(i + 1, i + 3);
-          if (isHexPair(hex5)) {
-            const normalizedHex = hex5.toUpperCase();
+          const hex6 = input2.slice(i + 1, i + 3);
+          if (isHexPair(hex6)) {
+            const normalizedHex = hex6.toUpperCase();
             const decoded = String.fromCharCode(parseInt(normalizedHex, 16));
             if (decodeUnreserved && isUnreserved(decoded)) {
               output2 += decoded;
@@ -3411,9 +3411,9 @@ var require_utils = __commonJS({
       for (let i = 0; i < input2.length; i++) {
         const ch = input2[i];
         if (ch === "%" && i + 2 < input2.length) {
-          const hex5 = input2.slice(i + 1, i + 3);
-          if (isHexPair(hex5)) {
-            const normalizedHex = hex5.toUpperCase();
+          const hex6 = input2.slice(i + 1, i + 3);
+          if (isHexPair(hex6)) {
+            const normalizedHex = hex6.toUpperCase();
             const decoded = String.fromCharCode(parseInt(normalizedHex, 16));
             if (decoded !== "." && isUnreserved(decoded)) {
               output2 += decoded;
@@ -3453,9 +3453,9 @@ var require_utils = __commonJS({
       for (let i = 0; i < input2.length; i++) {
         const ch = input2[i];
         if (ch === "%" && i + 2 < input2.length) {
-          const hex5 = input2.slice(i + 1, i + 3);
-          if (isHexPair(hex5)) {
-            output2 += "%" + hex5.toUpperCase();
+          const hex6 = input2.slice(i + 1, i + 3);
+          if (isHexPair(hex6)) {
+            output2 += "%" + hex6.toUpperCase();
             i += 2;
             continue;
           }
@@ -3491,9 +3491,9 @@ var require_utils = __commonJS({
       for (let i = 0; i < input2.length; i++) {
         const ch = input2[i];
         if (ch === "%" && i + 2 < input2.length) {
-          const hex5 = input2.slice(i + 1, i + 3);
-          if (isHexPair(hex5)) {
-            output2 += "%" + hex5.toUpperCase();
+          const hex6 = input2.slice(i + 1, i + 3);
+          if (isHexPair(hex6)) {
+            output2 += "%" + hex6.toUpperCase();
             i += 2;
             continue;
           }
@@ -3538,9 +3538,9 @@ var require_utils = __commonJS({
       for (let i = 0; i < input2.length; i++) {
         const ch = input2[i];
         if (ch === "%" && i + 2 < input2.length) {
-          const hex5 = input2.slice(i + 1, i + 3);
-          if (isHexPair(hex5)) {
-            const normalizedHex = hex5.toUpperCase();
+          const hex6 = input2.slice(i + 1, i + 3);
+          if (isHexPair(hex6)) {
+            const normalizedHex = hex6.toUpperCase();
             const decoded = String.fromCharCode(parseInt(normalizedHex, 16));
             if (isUnreserved(decoded)) {
               output2 += decoded;
@@ -3578,9 +3578,9 @@ var require_utils = __commonJS({
       let output2 = "";
       for (let i = 0; i < input2.length; i++) {
         if (input2[i] === "%" && i + 2 < input2.length) {
-          const hex5 = input2.slice(i + 1, i + 3);
-          if (isHexPair(hex5)) {
-            output2 += "%" + hex5.toUpperCase();
+          const hex6 = input2.slice(i + 1, i + 3);
+          if (isHexPair(hex6)) {
+            output2 += "%" + hex6.toUpperCase();
             i += 2;
             continue;
           }
@@ -14289,8 +14289,8 @@ function base64urlToUint8Array(base64url3) {
 function uint8ArrayToBase64url(bytes2) {
   return uint8ArrayToBase64(bytes2).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 }
-function hexToUint8Array(hex5) {
-  const cleanHex = hex5.replace(/^0x/, "");
+function hexToUint8Array(hex6) {
+  const cleanHex = hex6.replace(/^0x/, "");
   if (cleanHex.length % 2 !== 0) {
     throw new Error("Invalid hex string length");
   }
@@ -37775,8 +37775,8 @@ function validateToolName(name3) {
 function issueToolNameWarning(name3, warnings) {
   if (warnings.length > 0) {
     console.warn(`Tool name validation warning for "${name3}":`);
-    for (const warning of warnings) {
-      console.warn(`  - ${warning}`);
+    for (const warning2 of warnings) {
+      console.warn(`  - ${warning2}`);
     }
     console.warn("Tool registration will proceed, but this may cause compatibility issues.");
     console.warn("Consider updating the tool name to conform to the MCP tool naming standard.");
@@ -40412,8 +40412,8 @@ function stableId(...parts) {
   const bytes2 = createHash2("sha256").update(parts.join("\0")).digest();
   bytes2[6] = (bytes2[6] ?? 0) & 15 | 80;
   bytes2[8] = (bytes2[8] ?? 0) & 63 | 128;
-  const hex5 = bytes2.subarray(0, 16).toString("hex");
-  return `${hex5.slice(0, 8)}-${hex5.slice(8, 12)}-${hex5.slice(12, 16)}-${hex5.slice(16, 20)}-${hex5.slice(20, 32)}`;
+  const hex6 = bytes2.subarray(0, 16).toString("hex");
+  return `${hex6.slice(0, 8)}-${hex6.slice(8, 12)}-${hex6.slice(12, 16)}-${hex6.slice(16, 20)}-${hex6.slice(20, 32)}`;
 }
 function assertSafeObject(value, label, disallowImmutable = false) {
   for (const [key, child] of Object.entries(value)) {
@@ -43830,9 +43830,9 @@ async function inspectCollisions(projectPath, input2, access5) {
   };
 }
 async function editCollisions(projectPath, input2, access5) {
-  const located = await locateScene(projectPath, input2.sceneId, access5);
-  return withProjectResourceWriteLock(located.inventory.projectRoot, located.filename, async () => {
-    const selected = await loadSelectedScene(located);
+  const located2 = await locateScene(projectPath, input2.sceneId, access5);
+  return withProjectResourceWriteLock(located2.inventory.projectRoot, located2.filename, async () => {
+    const selected = await loadSelectedScene(located2);
     if (input2.expectedRevision !== void 0 && selected.revision !== input2.expectedRevision) {
       throw new GameStudioProjectError(
         "STALE_RESOURCE",
@@ -56649,8 +56649,8 @@ async function loadImage(root, resourcePath, expectedType) {
     );
   }
 }
-function colorFromHex(hex5) {
-  const normalized = hex5.replace(/^#/u, "");
+function colorFromHex(hex6) {
+  const normalized = hex6.replace(/^#/u, "");
   return [
     Number.parseInt(normalized.slice(0, 2), 16),
     Number.parseInt(normalized.slice(2, 4), 16),
@@ -58428,7 +58428,7 @@ function authoringWarnings(inventory, shared = {}) {
       });
   }
   function check2(place, event, args, entry, hidden) {
-    if (place.sceneType === "LOGO" && entry.warnings?.some((warning) => warning.sceneTypes?.includes("LOGO"))) {
+    if (place.sceneType === "LOGO" && entry.warnings?.some((warning2) => warning2.sceneTypes?.includes("LOGO"))) {
       warn(
         place,
         event,
@@ -58576,25 +58576,25 @@ function authoringWarnings(inventory, shared = {}) {
     });
   }
   const complete = budget >= 0 && !opaque2;
-  const overflows = [...found.values()].filter((warning) => warning.code === "TEXT_OVERFLOW");
+  const overflows2 = [...found.values()].filter((warning2) => warning2.code === "TEXT_OVERFLOW");
   const scenes = complete && !playerChanged ? (inventory.scenes ?? []).map((scene) => scene.id) : [];
   return {
     warnings: capAuthoringWarnings([
-      ...[...found.values()].filter((warning) => warning.code !== "TEXT_OVERFLOW"),
+      ...[...found.values()].filter((warning2) => warning2.code !== "TEXT_OVERFLOW"),
       ...timing.warnings
     ]),
-    textOverflows: complete && !fontChanged ? capAuthoringWarnings(overflows) : [],
+    textOverflows: complete && !fontChanged ? capAuthoringWarnings(overflows2) : [],
     untouchedPlayerScenes: new Set(scenes.filter((id3) => !placed.has(id3)))
   };
 }
 function capAuthoringWarnings(warnings) {
   const byCode = /* @__PURE__ */ new Map();
-  for (const warning of warnings) byCode.set(warning.code, [...byCode.get(warning.code) ?? [], warning]);
+  for (const warning2 of warnings) byCode.set(warning2.code, [...byCode.get(warning2.code) ?? [], warning2]);
   return [...byCode.values()].flatMap((same3) => {
     if (same3.length <= AUTHORING_WARNINGS_PER_CODE) return same3;
     const kept = same3.slice(0, AUTHORING_WARNINGS_PER_CODE - 1);
     const rest = same3.slice(kept.length);
-    const places = [...new Set(rest.map((warning) => warning.resourcePath))];
+    const places = [...new Set(rest.map((warning2) => warning2.resourcePath))];
     return [
       ...kept,
       {
@@ -62289,7 +62289,7 @@ import path68 from "node:path";
 var import_crc = __toESM(require_crc(), 1);
 import { deflateSync } from "node:zlib";
 var ENTRIES = 4;
-var rgbOf = (hex5) => [1, 3, 5].map((start) => Number.parseInt(hex5.slice(start, start + 2), 16));
+var rgbOf = (hex6) => [1, 3, 5].map((start) => Number.parseInt(hex6.slice(start, start + 2), 16));
 function chunk(type, data) {
   const typed = Buffer.concat([Buffer.from(type, "ascii"), data]);
   const length = Buffer.alloc(4);
@@ -62676,21 +62676,21 @@ async function runBuildCommand(command, args, options) {
     resolveExecution = resolve7;
     rejectExecution = reject2;
   });
-  const finishExecution = (exitCode, signal, warning) => {
+  const finishExecution = (exitCode, signal, warning2) => {
     if (executionSettled) return;
     executionSettled = true;
     const output2 = { stdout: Buffer.concat(stdout).toString("utf8"), stderr: Buffer.concat(stderr).toString("utf8") };
-    if (!warning && !processError && exitCode === 0 && signal === null) {
+    if (!warning2 && !processError && exitCode === 0 && signal === null) {
       resolveExecution(output2);
       return;
     }
     const failure2 = processError ?? Object.assign(
       new Error(
-        warning ? "The compiler did not complete its bounded shutdown." : `The compiler ${signal ? `was terminated by ${signal}` : `exited with status ${exitCode ?? "unknown"}`}.`
+        warning2 ? "The compiler did not complete its bounded shutdown." : `The compiler ${signal ? `was terminated by ${signal}` : `exited with status ${exitCode ?? "unknown"}`}.`
       ),
       { code: exitCode ?? void 0 }
     );
-    Object.assign(failure2, output2, warning ? { buildCleanupWarning: warning } : {});
+    Object.assign(failure2, output2, warning2 ? { buildCleanupWarning: warning2 } : {});
     rejectExecution(failure2);
   };
   const terminate = () => terminateBuildCommand(child, options.environment).catch(
@@ -62699,17 +62699,17 @@ async function runBuildCommand(command, args, options) {
   const stop = (requested) => {
     reason ??= requested;
     stopping ??= (async () => {
-      let warning = await terminate();
+      let warning2 = await terminate();
       if (!closed) await Promise.race([childClosed, delay2(100)]);
       if (!closed && !executionSettled) {
-        warning ??= `Compiler process cleanup could not be confirmed for process ${child.pid ?? "unknown"}; inherited output pipes remained open.`;
+        warning2 ??= `Compiler process cleanup could not be confirmed for process ${child.pid ?? "unknown"}; inherited output pipes remained open.`;
         forcedSettlement = true;
-        finishExecution(child.exitCode, child.signalCode, warning);
+        finishExecution(child.exitCode, child.signalCode, warning2);
         child.stdout.destroy();
         child.stderr.destroy();
         child.unref();
       }
-      return warning;
+      return warning2;
     })();
   };
   const collect = (stream, chunk2) => {
@@ -62780,12 +62780,12 @@ async function runBuildCommand(command, args, options) {
     );
   } catch (error62) {
     const failure2 = error62 instanceof Error ? error62 : new Error(String(error62));
-    const warning = await (stopping ?? terminate());
+    const warning2 = await (stopping ?? terminate());
     if (reason === "cancelled") failure2.buildCancelled = true;
     if (reason === "timeout") failure2.buildTimedOut = true;
     if (outputLimitReached) failure2.buildOutputLimit = true;
-    if (warning) failure2.buildCleanupWarning = warning;
-    if (evidence && warning) evidence.cleanupWarning = warning;
+    if (warning2) failure2.buildCleanupWarning = warning2;
+    if (evidence && warning2) evidence.cleanupWarning = warning2;
     throw failure2;
   } finally {
     if (evidence) {
@@ -62903,8 +62903,6 @@ async function writeBuildLog(root, outputPath, { command, args, exitCode, stdout
 }
 var PROJECT_SOURCE_LOCATION = /(?:^|[\s'"(])((?:project|assets|plugins)[/\\][^\r\n'"()]*?\.(?:gbsres|png|c|h|s|js|ts))(?:[:(](\d+))?/i;
 var COMPILER_ERROR = /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined symbol|unresolved symbol|syntax error)(?:\s|$)/i;
-var C_COMPILER_ERROR = /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined (?:symbol|global)|unresolved symbol|syntax error)(?:\s|$)/i;
-var C_SOURCE_LOCATION = /(?:^|[\s'"(])((?:src|assets)[/\\][^\r\n'"():]*?\.(?:c|h|s|inc))(?:[:(](\d+))?/i;
 function stopDiagnostics({ cancelled, timedOut, outputLimit, cProject }) {
   const stops2 = [];
   if (cancelled)
@@ -62967,7 +62965,7 @@ function summarizeBuildDiagnostics(input2) {
       suggestedAction: unavailableEventMessage(event, "The project") ?? `GB Studio stopped on ${event}: ${cause.replace(/\.$/, "")}. Fix that event in the script the message names (event_describe gives its args), then rebuild.${failureGuidance ? ` ${event} is deprecated: ${failureGuidance}` : ""}`
     });
   }
-  for (const raw2 of `${input2.stderr}
+  for (const raw2 of input2.cProject ? [] : `${input2.stderr}
 ${input2.stdout}`.split(/\r?\n/)) {
     const line = raw2.trim();
     if (!line) continue;
@@ -63030,17 +63028,14 @@ ${input2.stdout}`.split(/\r?\n/)) {
     } else if (/error in scene\s+['"]/i.test(line)) {
       code = "SCENE_COMPILATION_FAILED";
       suggestedAction = "Find the exact scene symbol in project_inventory and inspect its actors, triggers, and authored event references with world_dependencies.";
-    } else if ((input2.cProject ? C_COMPILER_ERROR : COMPILER_ERROR).test(line)) {
+    } else if (COMPILER_ERROR.test(line)) {
       code = "COMPILER_ERROR";
       suggestedAction = "Inspect the named source or generated symbol and the surrounding retained compiler output; correct the authored event, asset, or project plugin, then rebuild.";
     }
     if (!code) continue;
-    const location = (input2.cProject ? C_SOURCE_LOCATION : PROJECT_SOURCE_LOCATION).exec(line);
+    const location = PROJECT_SOURCE_LOCATION.exec(line);
     const resourcePath = location?.[1]?.replaceAll("\\", "/");
     const lineNumber = location?.[2] ? Number(location[2]) : void 0;
-    if (input2.cProject && code === "COMPILER_ERROR") {
-      suggestedAction = lineNumber === void 0 ? "Find the source the retained compiler output names for this symbol or file, fix it, then rebuild." : "Fix the named source file at that line (the retained compiler output has the rest), then rebuild.";
-    }
     add({
       severity: input2.success ? "warning" : "error",
       code,
@@ -66539,11 +66534,190 @@ async function cartridgeProblems(romPath, expected) {
   return { rom, problems };
 }
 
+// src/build/c-diagnostics.js
+var ERROR = /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined (?:symbol|global)|unresolved symbol|syntax error)(?:\s|$)/i;
+var SOURCE_LOCATION = /(?:^|[\s'"(])((?:src|assets)[/\\][^\r\n'"():]*?\.(?:c|h|s|inc))(?:[:(](\d+))?/i;
+var WARNING = /^((?:src|assets)[/\\][^\r\n'"():]*?\.(?:c|h|s|inc)):(\d+)(?::\d+)?: warning\b/i;
+var TOO_LARGE_FOR_BANK = /^BankPack: ERROR! Area \S+, bank \d+, size (\d+) is too large for bank size (\d+) \(file (?:build\/obj\/)?(.+?)(?:\.o)?\)$/;
+var OUT_OF_BANKS = /^BankPack: ERROR! Failed to assign bank for Area \S+, bank \d+, size (\d+)\. Out of banks!$/;
+var UNDEFINED = /^\?ASlink-Warning-Undefined Global '(.+)' referenced by module '(.+)'$/;
+var DUPLICATE = /^Multiple definition of (\S+)$/;
+var CLEANUP_UNCONFIRMED = /compiler process cleanup could not be confirmed/i;
+var cName = (symbol2) => symbol2.replace(/^_/, "");
+function located(line) {
+  const match = SOURCE_LOCATION.exec(line);
+  const resourcePath = match?.[1]?.replaceAll("\\", "/");
+  if (!resourcePath || resourcePath.length > 1024) return {};
+  const number4 = Number(match[2]);
+  return { resourcePath, ...Number.isSafeInteger(number4) && number4 > 0 ? { line: number4 } : {} };
+}
+function warning(line) {
+  const match = WARNING.exec(line);
+  return match && {
+    severity: "warning",
+    code: "COMPILER_WARNING",
+    message: line,
+    resourcePath: match[1].replaceAll("\\", "/"),
+    line: Number(match[2]),
+    suggestedAction: "The compiler went on, but this line may not do what it says (a value that does not fit its type, a function that returns nothing): check it."
+  };
+}
+function linkFailure(line) {
+  const tooLarge = TOO_LARGE_FOR_BANK.exec(line);
+  if (tooLarge) {
+    const [, size, bank, resourcePath] = tooLarge;
+    return {
+      code: "BANKED_FILE_TOO_LARGE",
+      message: `${resourcePath} is banked and holds ${size} bytes, more than one bank's ${bank}: everything in one banked file goes in one bank. Nothing was replaced.`,
+      resourcePath,
+      suggestedAction: `Make what ${resourcePath} holds fit in one bank, then rebuild: split hand-written data into several files, each starting with #pragma bank 255 and holding at most 16 KiB, and convert a picture again with graphics_to_c in pieces whose tables each fit in a bank (a background's take 2 bytes a map tile and 16 a distinct tile).`
+    };
+  }
+  const outOfBanks = OUT_OF_BANKS.exec(line);
+  if (outOfBanks) {
+    return {
+      code: "ROM_OUT_OF_BANKS",
+      message: `The game's banked files need more than the 255 switchable banks of 16 KiB that GBDK's bank packer fills for this cartridge: it had no bank left for an area of ${outOfBanks[1]} bytes. Nothing was replaced.`,
+      suggestedAction: "Make the game's banked data and code smaller (fewer or smaller pictures and tables), then rebuild."
+    };
+  }
+  const undefinedSymbol = UNDEFINED.exec(line);
+  if (undefinedSymbol) {
+    const [, symbol2, module] = undefinedSymbol;
+    return {
+      code: "UNDEFINED_SYMBOL",
+      message: `${cName(symbol2)} is used in module ${module} but defined in none of the files the build linked, the game's or GBDK's. Nothing was replaced.`,
+      symbol: cName(symbol2),
+      suggestedAction: `Define ${cName(symbol2)} once in a .c or .s file under src/, correct its name, or remove its use, then rebuild.`
+    };
+  }
+  const duplicate = DUPLICATE.exec(line);
+  if (duplicate) {
+    return {
+      code: "SYMBOL_DEFINED_TWICE",
+      message: `${cName(duplicate[1])} is defined more than once among the files the build linked: in more than one of the game's, or in one of them and in GBDK, which defines some names itself. Nothing was replaced.`,
+      symbol: cName(duplicate[1]),
+      suggestedAction: `If several of the game's files define ${cName(duplicate[1])}, keep one definition and declare it extern in the others (a shared header does it once), or make each file's own static; if only one does, GBDK has that name: rename the game's. Then rebuild.`
+    };
+  }
+  return void 0;
+}
+function lineDiagnostic(line, success2) {
+  const severity = success2 ? "warning" : "error";
+  if (CLEANUP_UNCONFIRMED.test(line)) {
+    return {
+      severity,
+      code: "BUILD_CLEANUP_UNCONFIRMED",
+      message: line,
+      suggestedAction: "Inspect the reported compiler process before starting another build. No successful build or debug receipt is claimed."
+    };
+  }
+  const found = warning(line);
+  if (found) return found;
+  const failure2 = linkFailure(line);
+  if (failure2) return { severity, ...failure2 };
+  if (!ERROR.test(line)) return void 0;
+  const where = located(line);
+  return {
+    severity,
+    code: "COMPILER_ERROR",
+    message: line,
+    suggestedAction: where.line === void 0 ? "Find the source the retained compiler output names for this symbol or file, fix it, then rebuild." : "Fix the named source file at that line (the retained compiler output has the rest), then rebuild.",
+    ...where
+  };
+}
+function cOutputDiagnostics({ stdout, stderr, success: success2 }) {
+  return `${stderr}
+${stdout}`.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => lineDiagnostic(line, success2)).filter(Boolean);
+}
+
+// src/build/c-memory.js
+var BANK_BYTES = 16384;
+var STACK = 57344;
+var STACK_FLOOR_BYTES = 18;
+var WORK_RAM = { start: 49152, end: STACK - STACK_FLOOR_BYTES };
+var AREA = /^(\S+)\s+([0-9A-F]{8})\s+([0-9A-F]{8})\s+=\s+\d+\. bytes \(([^)]*)\)$/i;
+var hex4 = (value) => `0x${value.toString(16).toUpperCase()}`;
+function mapAreas(text) {
+  return text.split(/\r?\n/).flatMap((line) => {
+    const match = AREA.exec(line.trim());
+    if (!match || match[4].split(",").includes("ABS")) return [];
+    const size = Number.parseInt(match[3], 16);
+    return size === 0 ? [] : [{ name: match[1], address: Number.parseInt(match[2], 16), size }];
+  });
+}
+function regionOf(address) {
+  const bank = Math.floor(address / 65536);
+  const offset = address % 65536;
+  if (bank === 0 && offset < 2 * BANK_BYTES) return { key: "fixed", start: 0, end: BANK_BYTES };
+  if (offset >= BANK_BYTES && offset < 2 * BANK_BYTES) {
+    return { key: `bank ${bank}`, bank, start: address - offset + BANK_BYTES, end: address - offset + 2 * BANK_BYTES };
+  }
+  if (bank === 0 && offset >= WORK_RAM.start && offset < STACK) return { key: "ram", ...WORK_RAM };
+  return void 0;
+}
+function overflows(areas) {
+  const reach = /* @__PURE__ */ new Map();
+  for (const { address, size } of areas) {
+    const region = regionOf(address);
+    if (!region) continue;
+    const end = Math.max(address + size, reach.get(region.key)?.reached ?? 0);
+    reach.set(region.key, { ...region, reached: end });
+  }
+  return [...reach.values()].filter((region) => region.reached > region.end).map(({ key, bank, start, end, reached }) => ({ key, bank, needed: reached - start, over: reached - end }));
+}
+function overflowDiagnostic({ key, bank, needed, over }) {
+  if (key === "fixed") {
+    return {
+      severity: "error",
+      code: "ROM_BANK_OVERFLOW",
+      bank: 0,
+      message: `The fixed bank (bank 0) needs ${needed} bytes, ${over} more than its ${BANK_BYTES}: it holds the code and data of every file without #pragma bank, and GBDK's own. Nothing was replaced.`,
+      suggestedAction: "Move data or code into banked files of at most 16 KiB each, then rebuild: start a hand-written one with #pragma bank 255 (large const arrays, or functions marked BANKED; fixed-bank code reads its data between SWITCH_ROM(BANK(name)) and switching back to the CURRENT_BANK it saved), and convert a picture again with graphics_to_c and banked: true, in pieces whose tables each fit in a bank (a background's take 2 bytes a map tile and 16 a distinct tile)."
+    };
+  }
+  if (key === "ram") {
+    return {
+      severity: "error",
+      code: "WORK_RAM_OVERFLOW",
+      message: `The game's variables need ${needed} bytes of work RAM from ${hex4(WORK_RAM.start)}, ${over} more than the ${WORK_RAM.end - WORK_RAM.start} below ${hex4(WORK_RAM.end)}: the stack starts at ${hex4(STACK)} and grows down, and GBDK's start-up and vblank interrupt alone take its top ${STACK_FLOOR_BYTES} bytes. Nothing was replaced.`,
+      suggestedAction: "Make tables that never change const (they stay in ROM), and make large arrays smaller or share one between uses, then rebuild."
+    };
+  }
+  return {
+    severity: "error",
+    code: "ROM_BANK_OVERFLOW",
+    bank,
+    message: `ROM bank ${bank} needs ${needed} bytes, ${over} more than its ${BANK_BYTES}: the files given #pragma bank ${bank} do not fit in it together. Nothing was replaced.`,
+    suggestedAction: `Give some of those files #pragma bank 255, so the build places each in a bank with room, then rebuild.`
+  };
+}
+function memoryDiagnostics(mapText) {
+  return overflows(mapAreas(mapText)).map(overflowDiagnostic);
+}
+async function mapDiagnostics(mapPath) {
+  let text;
+  try {
+    text = (await readRegularBytes(mapPath, C_OUTPUT_BUDGET_BYTES, "The linker's map")).toString("utf8");
+  } catch (error62) {
+    return [
+      {
+        severity: "error",
+        code: "BUILD_FAILED",
+        message: `What each bank and work RAM hold could not be checked: ${error62 instanceof Error ? error62.message : String(error62)}. Nothing was replaced.`,
+        suggestedAction: 'Read the build log; if the linker wrote no map, run toolchain_doctor with tasks:["cBuild"], then rebuild.'
+      }
+    ];
+  }
+  return memoryDiagnostics(text);
+}
+
 // src/build/c-build.js
 var DEFAULT_OUTPUT = path79.join("build", "game.gbc");
 var DEFAULT_TIMEOUT_MS3 = 12e4;
 var LCC_FOLDER_MAX_BYTES = 115;
 var STAGED_ROM = "build/game.gbc";
+var STAGED_MAP = "build/game.map";
 var DEBUG_FILES = ["game.map", "game.noi", "game.sym"];
 async function outputWithinGame(root, requested = DEFAULT_OUTPUT) {
   const output2 = await resolveOutputWithinRoot(root, requested);
@@ -66654,11 +66828,13 @@ async function buildCGame(project, options) {
     const { error: error62, stop, exitCode, stdout, stderr } = combined(compiled2.outcomes);
     const linked = !error62 && !stop && !compiled2.outside;
     const checked = linked ? await cartridgeProblems(path79.join(staging, STAGED_ROM), expectedCartridge(settings)) : void 0;
+    const overfilled = linked ? await mapDiagnostics(path79.join(staging, STAGED_MAP)) : [];
     const cancelled = stop?.cancelled === true || signal?.aborted === true;
     const timedOut = stop?.timedOut === true || linked && performance.now() > deadline;
     const ended = [
       ...stopDiagnostics({ cancelled, timedOut, outputLimit: stop?.outputLimit, cProject: true }),
       ...compiled2.outside ? [outsideGameDiagnostic(compiled2.outside)] : [],
+      ...overfilled,
       ...checked?.problems.length ? [
         {
           severity: "error",
@@ -66695,7 +66871,7 @@ async function buildCGame(project, options) {
           stderr,
           success: success2,
           exitCode,
-          authoring: ended
+          authoring: [...ended, ...cOutputDiagnostics({ stdout, stderr, success: success2 })]
         }),
         durationMs: Math.round(performance.now() - startedAt),
         outputPath: output2,
@@ -66959,7 +67135,7 @@ function registerBuildTools(server, context) {
     "rom_build",
     {
       title: "Build an actual Game Boy ROM",
-      description: "Build the selected game: a GB Studio project with the official CLI, or a game written in C (gbdk.json) with GBDK, compiling every .c and .s under its src/ (its assets/ for any file a source includes) into build/game.gbc with its symbols beside it; or compile one standalone C file with sourcePath. Supply only one input path. A GB Studio build also captures the debug artifacts emulator_run uses for source debugging, so emulator_debug works on the ROM it returns; pass the returned outputPath to rom_inspect or emulator_run.",
+      description: "Build the selected game: a GB Studio project with the official CLI, or a game written in C (gbdk.json) with GBDK, compiling every .c and .s under its src/ (its assets/ for any file a source includes) into build/game.gbc with its symbols beside it; or compile one standalone C file with sourcePath. Supply only one input path. A C build that overfills a ROM bank or work RAM fails, replacing nothing, and its diagnostics name the cause, the compiler's warnings among them. A GB Studio build also captures the debug artifacts emulator_run uses for source debugging, so emulator_debug works on the ROM it returns; pass the returned outputPath to rom_inspect or emulator_run.",
       inputSchema: external_exports.object({
         projectPath: boundedPath.optional().describe(
           "Omit to build the selected project. A GB Studio override must stay within that project; a C game builds only its own gbdk.json. Do not combine with sourcePath."
@@ -67230,7 +67406,7 @@ var WORK_RAM_BANK_OFFSET = 4096;
 function refused(code, message2, resourcePath) {
   return new GameStudioProjectError(code, message2, resourcePath);
 }
-var hex4 = (address) => `0x${address.toString(16).padStart(4, "0")}`;
+var hex5 = (address) => `0x${address.toString(16).padStart(4, "0")}`;
 async function debugFile(root, name3) {
   const file3 = await resolveProjectPath(root, `${DEBUG_FOLDER}/${name3}`, { mustExist: true }).catch((error62) => {
     if (error62?.code === "RESOURCE_NOT_FOUND") {
@@ -67304,23 +67480,23 @@ async function cSymbolLocation(project, runningRomSha256, symbol2, length) {
   if (address > 65535) {
     throw refused(
       "SYMBOL_NOT_READABLE",
-      `${symbol2} is in bank ${address >> 16} at ${hex4(address & 65535)}: a banked symbol cannot be read by name, since the read cannot choose its bank.`
+      `${symbol2} is in bank ${address >> 16} at ${hex5(address & 65535)}: a banked symbol cannot be read by name, since the read cannot choose its bank.`
     );
   }
   const region = REGIONS.find((candidate) => address >= candidate.start && address <= candidate.end);
   if (region === void 0) {
     throw refused(
       "SYMBOL_NOT_READABLE",
-      `${symbol2} is at ${hex4(address)}, outside work RAM, high RAM and cartridge RAM: a const or a function is in ROM, and only variables are read by name.`
+      `${symbol2} is at ${hex5(address)}, outside work RAM, high RAM and cartridge RAM: a const or a function is in ROM, and only variables are read by name.`
     );
   }
   if (address + length - 1 > region.end) {
     throw refused(
       "SYMBOL_NOT_READABLE",
-      `${length} bytes from ${symbol2} (${hex4(address)}) run past the end of ${region.name} at ${hex4(region.end)}.`
+      `${length} bytes from ${symbol2} (${hex5(address)}) run past the end of ${region.name} at ${hex5(region.end)}.`
     );
   }
-  return { region: region.region, offset: address - region.start, address: hex4(address) };
+  return { region: region.region, offset: address - region.start, address: hex5(address) };
 }
 function checkCartridgeRam(symbol2, { kib, enabled }) {
   if (kib === 0) {
@@ -80482,6 +80658,7 @@ async function runWithSourceDebugState(current, setContext, operation) {
     throw error62;
   }
 }
+var C_GAME_DEBUGGING = "This game is written in C: GB Studio's source debugging (debugMode:'source', emulator_debug, and emulator_step's until, watch and debug) does not apply to it, and no rebuild changes that. Read a variable by its C name with emulator_inspect {view:'memory', symbol, length}, step frames with emulator_step, and read it again.";
 function sourceDebugUnavailable(error62) {
   return { unavailable: { available: false, code: error62.code, reason: error62.message } };
 }
@@ -80661,7 +80838,7 @@ var EmulatorSession = class {
     const digest3 = this.#service.romSha256(romPath);
     const context = this.#sourceBuilds.get(digest3);
     if (context === void 0 || context.projectPath !== (await this.#selectedProject()).projectPath) {
-      throw new PlaytestError(
+      throw await this.#refusal(
         "SOURCE_DEBUG_UNAVAILABLE",
         "No build in this session captured debug artifacts for this ROM in the selected project. Rebuild it with rom_build (it captures them unless captureDebugArtifacts is false) and run the ROM it returns."
       );
@@ -80733,21 +80910,26 @@ var EmulatorSession = class {
     };
   }
   async inspectSource(input2, reads = this.#service) {
-    return this.#sourceDebug().inspect(reads, input2);
+    return (await this.#sourceDebug()).inspect(reads, input2);
   }
   async stepWatch(request) {
-    const context = this.#sourceDebug();
+    const context = await this.#sourceDebug();
     await context.assertCompatibleRom((await this.#service.status()).romSha256 ?? "");
     return compileStepWatch(request, context.watchSymbols());
   }
-  #sourceDebug() {
+  async #sourceDebug() {
     if (this.#activeSourceDebug === void 0) {
-      throw new PlaytestError(
+      throw await this.#refusal(
         "SOURCE_DEBUG_DISABLED",
         "This emulator session runs without source debugging. Rebuild with rom_build (it captures debug artifacts unless captureDebugArtifacts is false) and start the ROM it returns with emulator_run."
       );
     }
     return this.#activeSourceDebug;
+  }
+  /** A refusal of source debugging: `message`, or for a game written in C what works instead. */
+  async #refusal(code, message2) {
+    const project = await this.#selectedProject().catch(() => void 0);
+    return new PlaytestError(code, project?.format === "c" ? C_GAME_DEBUGGING : message2);
   }
   // A refusal is returned as data: the step has already run, so it is never an error to retry. A timeout fails only
   // the read, never the session.

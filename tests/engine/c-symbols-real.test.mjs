@@ -124,3 +124,21 @@ test("a C variable is read by name from the running build, each width, and refus
   await refusal({ symbol: "frames" }, "SYMBOLS_DO_NOT_MATCH", /running ROM \(\w+\) is not the build/);
   await studio.call("emulator_close");
 });
+
+test("a C game asking for source debugging is told it does not apply, and what does", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t, "Debug");
+  const build = await studio.call("rom_build");
+  const says = ({ code, error }, expected) => {
+    assert.equal(code, expected, error);
+    assert.match(error, /^This game is written in C: GB Studio's source debugging/);
+    assert.match(error, /no rebuild changes that\. Read a variable by its C name with emulator_inspect/);
+  };
+  const told = async (tool, input, code) => says((await studio.attempt(tool, input)).structuredContent, code);
+  await told("emulator_run", { romPath: build.rom.path, debugMode: "source" }, "SOURCE_DEBUG_UNAVAILABLE");
+  await studio.call("emulator_run", { romPath: build.rom.path });
+  await told("emulator_step", { buttons: [], frames: 2, until: [{ variable: "x", changes: true }] }, "SOURCE_DEBUG_DISABLED");
+  await told("emulator_step", { buttons: [], frames: 2, watch: { scene: true } }, "SOURCE_DEBUG_DISABLED");
+  await told("emulator_debug", {}, "SOURCE_DEBUG_DISABLED");
+  says((await studio.call("emulator_step", { buttons: [], frames: 2, debug: {} })).debug, "SOURCE_DEBUG_DISABLED");
+  await studio.call("emulator_close");
+});

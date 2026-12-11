@@ -117,9 +117,6 @@ const PROJECT_SOURCE_LOCATION =
   /(?:^|[\s'"(])((?:project|assets|plugins)[/\\][^\r\n'"()]*?\.(?:gbsres|png|c|h|s|js|ts))(?:[:(](\d+))?/i;
 const COMPILER_ERROR =
   /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined symbol|unresolved symbol|syntax error)(?:\s|$)/i;
-const C_COMPILER_ERROR =
-  /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined (?:symbol|global)|unresolved symbol|syntax error)(?:\s|$)/i;
-const C_SOURCE_LOCATION = /(?:^|[\s'"(])((?:src|assets)[/\\][^\r\n'"():]*?\.(?:c|h|s|inc))(?:[:(](\d+))?/i;
 /** What stopped a build early, the cancel or the time limit and then the output limit, as diagnostics. */
 export function stopDiagnostics({ cancelled, timedOut, outputLimit, cProject }) {
   const stops = [];
@@ -191,7 +188,7 @@ export function summarizeBuildDiagnostics(input) {
         `GB Studio stopped on ${event}: ${cause.replace(/\.$/, "")}. Fix that event in the script the message names (event_describe gives its args), then rebuild.${failureGuidance ? ` ${event} is deprecated: ${failureGuidance}` : ""}`,
     });
   }
-  for (const raw of `${input.stderr}\n${input.stdout}`.split(/\r?\n/)) {
+  for (const raw of input.cProject ? [] : `${input.stderr}\n${input.stdout}`.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
     const deprecated = GB_STUDIO_DEPRECATION.exec(line);
@@ -272,21 +269,15 @@ export function summarizeBuildDiagnostics(input) {
       code = "SCENE_COMPILATION_FAILED";
       suggestedAction =
         "Find the exact scene symbol in project_inventory and inspect its actors, triggers, and authored event references with world_dependencies.";
-    } else if ((input.cProject ? C_COMPILER_ERROR : COMPILER_ERROR).test(line)) {
+    } else if (COMPILER_ERROR.test(line)) {
       code = "COMPILER_ERROR";
       suggestedAction =
         "Inspect the named source or generated symbol and the surrounding retained compiler output; correct the authored event, asset, or project plugin, then rebuild.";
     }
     if (!code) continue;
-    const location = (input.cProject ? C_SOURCE_LOCATION : PROJECT_SOURCE_LOCATION).exec(line);
+    const location = PROJECT_SOURCE_LOCATION.exec(line);
     const resourcePath = location?.[1]?.replaceAll("\\", "/");
     const lineNumber = location?.[2] ? Number(location[2]) : undefined;
-    if (input.cProject && code === "COMPILER_ERROR") {
-      suggestedAction =
-        lineNumber === undefined
-          ? "Find the source the retained compiler output names for this symbol or file, fix it, then rebuild."
-          : "Fix the named source file at that line (the retained compiler output has the rest), then rebuild.";
-    }
     add({
       severity: input.success ? "warning" : "error",
       code,

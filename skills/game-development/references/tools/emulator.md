@@ -35,7 +35,8 @@ Holds exact button sets for exact native frames and returns real sampled frames.
   `chromatic_emulator_run` (`restart:true`) or continue with `chromatic_emulator_replay`. An error that confirms the
   inputs ran but lost the image: do not repeat the input; call `chromatic_emulator_observe`. `SOURCE_DEBUG_DISABLED`
   with `until` or `watch`: the session runs a ROM without its build's debug artifacts; boot the ROM the last
-  `chromatic_rom_build` returned. `SOURCE_DEBUG_INVALID_QUERY`: a scene no build scene is named; use one the error
+  `chromatic_rom_build` returned. In a game written in C, `until`, `watch` and `debug` never apply: step frames and
+  read variables with `chromatic_emulator_inspect`. `SOURCE_DEBUG_INVALID_QUERY`: a scene no build scene is named; use one the error
   lists. Nothing ran in either case.
 - **Example:** `chromatic_emulator_step {"inputs": [{"buttons": ["right"], "frames": 20, "sample": true}, {"buttons": [], "frames": 1}], "debug": {"variableNames": ["Keys"]}}`
 - **Example:** `chromatic_emulator_step {"inputs": [{"buttons": ["right"], "frames": 600}], "until": [{"scene": "changes"}, {"variable": "Lives", "below": 3}], "watch": {"variableNames": ["Score"]}}`
@@ -59,7 +60,7 @@ state with the buttons it accepts, running scripts and authored collision tiles,
 
 - **Use it:** `collisions` is in tiles of the current scene.
 - **Refusals:** `SOURCE_DEBUG_DISABLED`: the session runs in ROM mode; rebuild with `chromatic_rom_build` and run the
-  ROM it returns. `SOURCE_DEBUG_STALE_SOURCE`: the sources changed after that build; rebuild. `SOURCE_DEBUG_VARIABLE_UNAVAILABLE`,
+  ROM it returns. A game written in C has no such state to read: use `chromatic_emulator_inspect`. `SOURCE_DEBUG_STALE_SOURCE`: the sources changed after that build; rebuild. `SOURCE_DEBUG_VARIABLE_UNAVAILABLE`,
   `SOURCE_DEBUG_ACTOR_UNAVAILABLE`: no such name, or an ambiguous one; the message lists the real names or IDs.
   `SOURCE_DEBUG_COLLISIONS_UNAVAILABLE`: this scene has no authored collision grid.
 - **Example:** `chromatic_emulator_debug {"variableNames": ["has_oil"], "actors": ["Guard"]}`
@@ -73,7 +74,9 @@ advancing.
 
 - **Use it:** for sprite counts, flicker and the 10-sprites-per-line limit, or raw tile data. In a game written in C,
   `symbol` reads a variable by its C name (with `view: "memory"` and `length`, 1 to 256 bytes; a `length` of 1 or 2
-  also gives `value`) while the emulator runs the game's last build.
+  also gives `value`) while the emulator runs the game's last build. A step ends after the game's `vsync()` returns,
+  so a variable can be caught partway through the game's frame: read it after a frame with no change of input, or
+  read values the game finishes before it calls `vsync()`.
 - **Refusals:** "No emulator session is running": boot the ROM with `chromatic_emulator_run` first. "The requested
   byte range exceeds the region": `offset` plus `length` must stay inside the region. With `symbol`:
   `SYMBOLS_DO_NOT_MATCH`: build with `chromatic_rom_build` and run `build/game.gbc`; `SYMBOL_NOT_FOUND` names the
