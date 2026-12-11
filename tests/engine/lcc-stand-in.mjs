@@ -4,6 +4,10 @@
 //   SLEEP <ms>         the compile waits that long first
 //   LINK_SLEEP <ms>    the link waits that long first
 //   EDIT <path>        the compile appends a line to that file (a game's source edited while it builds)
+//   READ <path>        the compile lists that file as read in its dependency file, as the preprocessor would
+//   ASM <line>         the compile writes that line to the assembly it generates, beside the object
+//   SPAM <bytes>       the compile prints that many bytes to its standard error
+//   SAY <line>         the compile prints that line to its standard error and goes on
 //   LINK_FAIL          the link fails on an undefined global
 //   BAD_LOGO, BAD_HEADER_CHECKSUM, BAD_GLOBAL_CHECKSUM, BAD_SIZE, BAD_TYPE, BAD_RAM, BAD_COLOR
 //                      the link writes a ROM that fails that cartridge check
@@ -19,11 +23,26 @@ const [calls, ...args] = process.argv.slice(2);
 await appendFile(calls, `${JSON.stringify({ args, cwd: process.cwd() })}\n`);
 const output = args[args.indexOf("-o") + 1];
 
+const escaped = (file) => file.replaceAll("$", "$$$$").replaceAll("#", "\\#").replaceAll(" ", "\\ ");
+
+function spam(bytes) {
+  const line = `${"x".repeat(79)}\n`;
+  return new Promise((resolve) => process.stderr.write(line.repeat(Math.ceil(bytes / line.length)), resolve));
+}
+
 async function compile(text, source) {
-  for (const [index, line] of text.split("\n").entries()) {
-    const [word, ...rest] = line.trim().split(" ");
+  const stem = output.slice(0, -path.extname(output).length);
+  const lines = text.split("\n").map((line) => line.trim());
+  const read = lines.filter((line) => line.startsWith("READ ")).map((line) => line.slice(5));
+  await writeFile(`${stem}.d`, `${output}: ${[source, ...read].map(escaped).join(" \\\n ")}\n`);
+  const assembly = lines.filter((line) => line.startsWith("ASM ")).map((line) => line.slice(4));
+  if (assembly.length > 0) await writeFile(`${stem}.asm`, `${assembly.join("\n")}\n`);
+  for (const [index, line] of lines.entries()) {
+    const [word, ...rest] = line.split(" ");
     if (word === "SLEEP") await delay(Number(rest[0]));
     if (word === "EDIT") await appendFile(rest.join(" "), "\n// edited while building\n");
+    if (word === "SPAM") await spam(Number(rest[0]));
+    if (word === "SAY") process.stderr.write(`${rest.join(" ")}\n`);
     if (word === "FAIL") {
       process.stderr.write(`${source}:${index + 1}: error 20: ${rest.join(" ")}\n`);
       process.exit(1);

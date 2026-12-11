@@ -10,7 +10,8 @@ import {
   useQuery,
   useQueryClient,
   useRef,
-  useState
+  useState,
+  useValue
 } from '#sdk'
 import { ART_DATA } from '#shared/art/index.js'
 import { PlayerRouteConfirmed, studioError, studioPlayerRequest, useBackend } from './backend.js'
@@ -20,7 +21,7 @@ import { DEVICE_CLI_PROMPT } from './setup/hardware-steps.js'
 import { useGameImage } from './game-image.js'
 import { useGamesShelf } from './games-shelf.js'
 import { AGENT_SETTINGS_HREF, DEMO_ID, ID } from './ids.js'
-import { currentRouting } from './routing.js'
+import { activeVisit, currentRouting } from './routing.js'
 import { refreshStudio } from './studio-refresh.js'
 import {
   computeSteps,
@@ -52,6 +53,8 @@ import { pageById, visiblePages } from './registry.js'
 import { UpdateCard } from './update/update-card.js'
 import { UpdateDialog } from './update/update-dialog.js'
 import { usePluginUpdate } from './update/use-update.js'
+import { ResetRun } from './reset/reset-run.js'
+import { useReset } from './reset/use-reset.js'
 
 function pageVisit(page, visit, selection = null) {
   const build = page === 'build'
@@ -240,6 +243,8 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
     usePlayerContinuity({ backend, canOpenPlayer, status, page, buildPlayer })
   const onEmulator = page === 'emulator'
   const [optionsOpen, setOptionsOpen] = useState(false)
+  const optionsFor = String(useValue(activeVisit).id)
+  const reset = useReset(ctx)
   const deviceSoftware = useSendPrompt(ctx, DEVICE_CLI_PROMPT, studioChat(status.data?.doctorTarget?.route ?? null, canOpenPlayer))
   const [emu, setEmu] = useState(() => ({ id: pickedGame(ctx), reload: 0 }))
   const [emuOpened, setEmuOpened] = useState(false)
@@ -429,6 +434,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
         jsx(PageStyle, {}, 'style'),
         !gated && jsx(UpdateCard, { update: pluginUpdate }, 'update-card'),
         !gated && jsx(UpdateDialog, { update: pluginUpdate }, 'update-dialog'),
+        jsx(ResetRun, { reset }, 'reset-run'),
         gated ? null : jsx(
               StudioNav,
               {
@@ -451,7 +457,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
             className: ['cs-pad', pad, !gated && optionsOpen ? 'cs-opt-open' : null].filter(Boolean).join(' '),
             children: [
               jsx(BackgroundLayer, { ctx }, 'background'),
-              !gated && optionsOpen ? jsx(OptionsMenu, { ctx, onClose: () => setOptionsOpen(false), studio: { games: gameList, read: readMetadata, ready: actionsReady, scope: metadataScope, status: status.data, statusKey, steps, updateSetup: update, deviceSoftware } }, 'options') : null,
+              !gated && optionsOpen ? jsx(OptionsMenu, { ctx, onClose: () => setOptionsOpen(false), studio: { games: gameList, read: readMetadata, ready: actionsReady, scope: metadataScope, status: status.data, statusKey, steps, updateSetup: update, deviceSoftware, reset } }, optionsFor) : null,
               broken
                 ? jsxs(
                     'div',

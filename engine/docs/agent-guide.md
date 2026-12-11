@@ -365,23 +365,41 @@ resulting cartridge header. The separate `sourcePath` option instead compiles a
 standalone Game Boy C file with GBDK; that probe does not establish that the
 native `.gbsproj` compiles.
 
-For a selected game written in C, `rom_build` copies `gbdk.json`, `src/` and
-`assets/` (regular files only; no links; hidden names, `__pycache__`, `.bak` and
-`.new` skipped; at most 5000 files, 20 MB a file and 50 MB in all) into a folder
-under `build/`, compiles each `.c` and `.s` under the copy's `src/` with GBDK's
-`lcc` (`-Isrc`, from the copy), and links them once with autobanking, MBC5 (with
-`saveKiB` of battery RAM) and the color flag of `colorMode`. The flags are the
-engine's alone. Every source is compiled even after one fails, so one build
-reports each file's errors, located in `src/`. The ROM is checked as a
-cartridge (logo, both checksums, its size, the cartridge type, RAM size and color
-flag asked for) before anything is replaced; then `build/game.gbc.debug/`
-(`game.map`, `game.noi`, `game.sym`, and `build.json` with the ROM's SHA-256) is
-replaced, then the ROM, `build/game.gbc` unless `outputPath` names another
-`.gbc` in the game. A failed or cancelled build replaces nothing. Its
-`colorMode` comes from `gbdk.json` and its symbols are always kept, so
-`colorMode` and `captureDebugArtifacts` are refused; `timeoutMs` covers the whole
-build. The result's `_meta` holds `hermretro/build-sources`, the digest of the
-files it copied.
+For a selected game written in C, `rom_build` copies `gbdk.json` (by the name it
+has in the game), `src/` and `assets/` (regular files only; no links; hidden
+names, `__pycache__`, `.bak` and `.new` skipped; at most 5000 files, 20 MB a file
+and 50 MB in all) into a folder under `build/`, compiles each `.c` and `.s` under
+the copy's `src/` with GBDK's `lcc` (`-Isrc`, from the copy), and links them once
+with autobanking, MBC5 (with `saveKiB` of battery RAM) and the color flag of
+`colorMode`. The flags are the engine's alone. Every source is compiled even
+after one fails, so one build reports each file's errors, located in `src/`.
+Each compile is checked for what it read: an `#include`, an `INCBIN`, or an
+`.incbin` or `.include` in assembly (which must name its file by a path in
+quotes) that reaches a file outside the copy and GBDK fails the build with
+`C_SOURCE_OUTSIDE_GAME`, naming the source and the file. GBDK's assembler looks
+for a relative path in a `.s` file from the copy's root first, then from the
+file's own folder, then in GBDK, so `.include "../common.inc"` in
+`src/audio/song.s` reads `src/common.inc` unless the game holds a
+`build/common.inc`, which it would read instead and which fails the build. In a
+file that a `.s` file includes, it looks from the copy's root and in GBDK only,
+so a directive there names another of the game's files by its path from the
+game's folder, such as `src/audio/notes.inc`. The compilers' output
+is kept up to 8 MiB for the whole build: past that the build stops and the
+result says `outputTruncated`. The ROM is checked as a cartridge (logo, both
+checksums, its size, the cartridge type, RAM size and color flag asked for)
+before anything is replaced; then `build/game.gbc.debug/` (`game.map`,
+`game.noi`, `game.sym`, and `build.json` with the ROM's SHA-256) is replaced,
+then the ROM, `build/game.gbc` unless `outputPath` names another `.gbc` in the
+game. A failed or cancelled build, or one whose ROM cannot be put in place,
+replaces nothing. Its `colorMode` comes from `gbdk.json` and its symbols are
+always kept, so `colorMode` and `captureDebugArtifacts` are refused; `timeoutMs`
+covers the whole build, the cartridge check included. What stopped a build (the
+time limit, a cancel, the output limit, a file read from outside the game, the
+cartridge check) is its first diagnostic, ahead of any compile error, and its
+build log says it too; `exitCode` is the first failed command's, none for a
+stopped one, and 0 only when no command failed or stopped. The
+result's `_meta` holds `hermretro/build-sources`, the digest of the files it
+copied.
 
 Request authenticated same-build debugging artifacts only when required:
 
@@ -687,11 +705,6 @@ Keep all project edits, builds, captures, and emulator artifacts inside their
 explicitly authorized roots. Preserve authored scenes, events, assets, unknown
 fields, custom extensions, compatibility modes, and existing tracked ROMs.
 Never replace a tracked cartridge or change another project without permission.
-
-`GB_STUDIO_MCP_PATH_VISIBILITY=workspace-only` preserves usable authorized
-project, ROM, and capture paths while redacting unrelated developer-home,
-runtime, toolchain, and Python locations from tool responses. Redaction does
-not grant additional filesystem authority.
 
 Reinspect changed focused resources before reporting success. Build the actual
 project when compilation matters; repeat bounded emulator steps and inspect the

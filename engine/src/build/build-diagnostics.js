@@ -77,10 +77,11 @@ export function successfulBuildOutput(stdout, stderr, logged) {
       .join("\n"),
   };
 }
-export async function writeBuildLog(root, outputPath, { command, args, exitCode, stdout, stderr }) {
+export async function writeBuildLog(root, outputPath, { command, args, exitCode, stdout, stderr, stopped = [] }) {
   const text = [
     `$ ${[command, ...args].join(" ")}`,
     `exit code: ${exitCode ?? "none"}`,
+    ...stopped.map((diagnostic) => `stopped: ${diagnostic.message}`),
     "",
     "[stdout]",
     stdout,
@@ -114,7 +115,41 @@ export async function writeBuildLog(root, outputPath, { command, args, exitCode,
 }
 const PROJECT_SOURCE_LOCATION =
   /(?:^|[\s'"(])((?:project|assets|plugins)[/\\][^\r\n'"()]*?\.(?:gbsres|png|c|h|s|js|ts))(?:[:(](\d+))?/i;
+const COMPILER_ERROR =
+  /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined symbol|unresolved symbol|syntax error)(?:\s|$)/i;
+const C_COMPILER_ERROR =
+  /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined (?:symbol|global)|unresolved symbol|syntax error)(?:\s|$)/i;
 const C_SOURCE_LOCATION = /(?:^|[\s'"(])((?:src|assets)[/\\][^\r\n'"():]*?\.(?:c|h|s|inc))(?:[:(](\d+))?/i;
+/** What stopped a build early, the cancel or the time limit and then the output limit, as diagnostics. */
+export function stopDiagnostics({ cancelled, timedOut, outputLimit, cProject }) {
+  const stops = [];
+  if (cancelled)
+    stops.push({
+      severity: "error",
+      code: "BUILD_CANCELLED",
+      message: "The build was cancelled.",
+      suggestedAction: "The cancelled attempt cannot authenticate new debug artifacts. Rerun the build when ready.",
+    });
+  else if (timedOut)
+    stops.push({
+      severity: "error",
+      code: "BUILD_TIMEOUT",
+      message: "The compiler exceeded the requested time limit.",
+      suggestedAction:
+        "Inspect the retained compiler output, fix any reported source error, then retry with a bounded larger timeoutMs if needed.",
+    });
+  if (outputLimit)
+    stops.push({
+      severity: "error",
+      code: "BUILD_OUTPUT_LIMIT",
+      message: cProject
+        ? "The compilers' output passed the build's 8 MiB limit, counted across every command; it was cut there and the build stopped."
+        : "Compiler output exceeded its 8 MiB per-stream limit and was truncated.",
+      suggestedAction:
+        "Inspect the retained output prefix and fix a repeatedly emitted compiler error or overly verbose project plugin before retrying.",
+    });
+  return stops;
+}
 export function summarizeBuildDiagnostics(input) {
   const maximum = 16;
   const errors = [];
@@ -133,34 +168,11 @@ export function summarizeBuildDiagnostics(input) {
     }
     kept.push({ ...diagnostic, message });
   };
-  if (input.cancelled)
-    add({
-      severity: "error",
-      code: "BUILD_CANCELLED",
-      message: "The build was cancelled.",
-      suggestedAction: "The cancelled attempt cannot authenticate new debug artifacts. Rerun the build when ready.",
-    });
-  else if (input.timedOut)
-    add({
-      severity: "error",
-      code: "BUILD_TIMEOUT",
-      message: "The compiler exceeded the requested time limit.",
-      suggestedAction:
-        "Inspect the retained compiler output, fix any reported source error, then retry with a bounded larger timeoutMs if needed.",
-    });
+  const authoring = input.authoring ?? [];
+  for (const diagnostic of [...stopDiagnostics(input), ...(input.cProject ? authoring : [])]) add(diagnostic);
   const authoredDeprecations = new Set(
-    (input.authoring ?? [])
-      .filter((diagnostic) => diagnostic.code === "DEPRECATED_EVENT")
-      .map((diagnostic) => diagnostic.event),
+    authoring.filter((diagnostic) => diagnostic.code === "DEPRECATED_EVENT").map((diagnostic) => diagnostic.event),
   );
-  if (input.outputLimit)
-    add({
-      severity: "error",
-      code: "BUILD_OUTPUT_LIMIT",
-      message: "Compiler output exceeded its 8 MiB per-stream limit and was truncated.",
-      suggestedAction:
-        "Inspect the retained output prefix and fix a repeatedly emitted compiler error or overly verbose project plugin before retrying.",
-    });
   // That event once, with its replacement when GB Studio deprecates it (standing for its deprecation warning).
   const compileFailure =
     input.builder === "gb-studio-cli" && !input.success ? failedGbStudioEventCompile(input.stderr) : undefined;
@@ -260,21 +272,21 @@ export function summarizeBuildDiagnostics(input) {
       code = "SCENE_COMPILATION_FAILED";
       suggestedAction =
         "Find the exact scene symbol in project_inventory and inspect its actors, triggers, and authored event references with world_dependencies.";
-    } else if (
-      /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined (?:symbol|global)|unresolved symbol|syntax error)(?:\s|$)/i.test(
-        line,
-      )
-    ) {
+    } else if ((input.cProject ? C_COMPILER_ERROR : COMPILER_ERROR).test(line)) {
       code = "COMPILER_ERROR";
       suggestedAction =
-        input.builder === "gbdk"
-          ? "Fix the named source file at that line (the retained compiler output has the rest), then rebuild."
-          : "Inspect the named source or generated symbol and the surrounding retained compiler output; correct the authored event, asset, or project plugin, then rebuild.";
+        "Inspect the named source or generated symbol and the surrounding retained compiler output; correct the authored event, asset, or project plugin, then rebuild.";
     }
     if (!code) continue;
-    const location = (input.builder === "gbdk" ? C_SOURCE_LOCATION : PROJECT_SOURCE_LOCATION).exec(line);
+    const location = (input.cProject ? C_SOURCE_LOCATION : PROJECT_SOURCE_LOCATION).exec(line);
     const resourcePath = location?.[1]?.replaceAll("\\", "/");
     const lineNumber = location?.[2] ? Number(location[2]) : undefined;
+    if (input.cProject && code === "COMPILER_ERROR") {
+      suggestedAction =
+        lineNumber === undefined
+          ? "Find the source the retained compiler output names for this symbol or file, fix it, then rebuild."
+          : "Fix the named source file at that line (the retained compiler output has the rest), then rebuild.";
+    }
     add({
       severity: input.success ? "warning" : "error",
       code,
@@ -290,7 +302,7 @@ export function summarizeBuildDiagnostics(input) {
         : {}),
     });
   }
-  for (const diagnostic of input.authoring ?? []) {
+  for (const diagnostic of input.cProject ? [] : authoring) {
     if (!(diagnostic.code === "DEPRECATED_EVENT" && diagnostic.event === guidedEvent)) add(diagnostic);
   }
   if (!input.success && errors.length === 0) {
