@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 
+import { pageArt } from './art-fixture.mjs'
 import { runScenario } from './harness.mjs'
 import { frogPost, lamplight, resumeConversation } from './frog-post-fixture.mjs'
 
@@ -8,6 +9,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   const frog = frogPost({ session: { storedId: 'st-old' } })
   const lampGame = lamplight()
   buildScenario({ selected: lampGame.id })
+  scenario['page-art'] = answered(pageArt())
   scenario.games = answered({ games: [frog, lampGame], device: { hardwareEnabled: false, skipped: true } })
   scenario.byMethod['session.resume'] = resumeConversation()
   scenario.byMethod['prompt.submit'] = () => ({ ok: true })

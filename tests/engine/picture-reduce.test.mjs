@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { deflateSync } from "node:zlib";
@@ -123,7 +123,7 @@ test("a picture of another shape is cropped about its centre", () => {
 });
 
 async function project(t, settings = {}) {
-  const root = await realpath(path.dirname(await copyStarter(t)));
+  const root = path.dirname(await copyStarter(t));
   const file = path.join(root, "project/settings.gbsres");
   await writeFile(file, JSON.stringify({ ...JSON.parse(await readFile(file, "utf8")), ...settings }));
   const png = new PNG({ width: 400, height: 300 });

@@ -10,6 +10,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { staleReasons } from '../../../tools/bundle/bundle.mjs'
+import { pageArt } from '../art-fixture.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const out = path.resolve(process.argv[2] || path.join(os.tmpdir(), 'chromatic-page-preview'))
@@ -38,7 +39,8 @@ await esbuild.build({
   },
   nodePaths: [path.join(desktop, 'node_modules')],
   jsx: 'automatic',
-  define: { 'process.env.NODE_ENV': '"development"' },
+  // The pictures the backend's page_art answers, read from art/ now: the preview has no backend.
+  define: { 'process.env.NODE_ENV': '"development"', PAGE_ART: JSON.stringify(pageArt()) },
   logLevel: 'warning'
 })
 

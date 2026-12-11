@@ -47,6 +47,7 @@ export const RPC_NAMES = Object.freeze({
   game_updates: `plugin.${ID}.game_updates`,
   games: `plugin.${ID}.games`,
   install: `plugin.${ID}.install`,
+  page_art: `plugin.${ID}.page_art`,
   player: `plugin.${ID}.player`,
   plugin_setting: `plugin.${ID}.plugin_setting`,
   presentations: `plugin.${ID}.presentations`,
@@ -103,6 +104,7 @@ export const RPC_GAME_UPDATE = RPC_NAMES.game_update // backend/library/rpcs.py
 export const RPC_GAME_UPDATES = RPC_NAMES.game_updates // backend/library/rpcs.py
 export const RPC_GAMES = RPC_NAMES.games // backend/library/rpcs.py
 export const RPC_INSTALL = RPC_NAMES.install // backend/setup/rpcs.py
+export const RPC_PAGE_ART = RPC_NAMES.page_art // backend/setup/rpcs.py
 export const RPC_PLAYER = RPC_NAMES.player // backend/library/rpcs.py
 export const RPC_PLUGIN_SETTING = RPC_NAMES.plugin_setting // backend/setup/rpcs.py
 export const RPC_PRESENTATIONS = RPC_NAMES.presentations // backend/library/rpcs.py

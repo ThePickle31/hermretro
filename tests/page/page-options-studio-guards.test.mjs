@@ -54,7 +54,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await settle(60)
   await enter('Reset')
   await typeInto(dialog().querySelector('input'), 'reset')
-  await act(async () => { box().querySelector('button[aria-label="Next Games"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await act(async () => { box().querySelector('button[aria-label="Next Games"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })) })
   await settle()
   check('changing a part after typing reset clears the word', () => {
     assert.equal(rows()[0], 'Games: Delete')

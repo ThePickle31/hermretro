@@ -50,7 +50,7 @@ export function studioMenu({ act, dom, click, settle }) {
     tone: label => row(label).querySelector('span').className.replace('cs-opt-', ''),
     dialog: () => doc.querySelector('.cs-opt-dlg [role=dialog]'),
     open: async label => {
-      await act(async () => { row(label).dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+      await act(async () => { row(label).dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })) })
       await settle(40)
     },
     enter: async label => {

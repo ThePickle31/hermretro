@@ -352,6 +352,7 @@ preview.scenario.install = chosen.install ?? installed({ state: 'idle' })
 preview.scenario.player = chosen.player ?? { isPending: true }
 preview.scenario.captures = answered({ captures: [] })
 preview.scenario.models = answered(MODEL_OPTIONS)
+preview.scenario['page-art'] = answered(PAGE_ART)
 let setupState = chosen.first ?? 'ready'
 let decision = chosen.first ? 'pending' : 'legacy'
 let install = { ...(chosen.install?.data.install ?? { state: 'idle' }), run_id: 'preview' }

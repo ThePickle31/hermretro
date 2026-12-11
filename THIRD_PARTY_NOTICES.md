@@ -58,3 +58,7 @@ GBDK 4.5.0, PyBoy 2.7.0 (LGPL-3.0-only), Pillow, a managed Python and, optionall
 
 ModRetro and Chromatic are trademarks of their owner. hermretro is an independent plugin and is not made
 or endorsed by ModRetro, OpenAI or Nous Research.
+
+The provider logos in `art/providers/` belong to their companies and are used only to name each provider in the
+studio; the MIT licence does not cover them. Each one's source is beside its name in
+`page/shared/art/providers/index.js`.
