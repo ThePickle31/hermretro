@@ -9,6 +9,8 @@ from tests.support import isolated_home
 SENT = "Make a game.\n\n" + ON_ITS_OWN
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
 SOL = {"provider": "openai-codex", "model": "gpt-6.1-sol"}
+# One model, its effort, turn limit and kind: what a GB Studio batch of Opus alone is started with.
+SETTINGS = ([OPUS], "high", 300, "gbstudio")
 DONE = {
     "status": "terminal",
     "outcome": "completed",

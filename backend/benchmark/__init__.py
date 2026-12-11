@@ -1,6 +1,6 @@
-"""Front door: which chats are a running batch's and what they may reach (sessions.py), and for the factory reset
-``reset_places``, ``reset_refusal`` and ``batches_paused`` (``StoreError`` says why not). Standard library only
-(the broker imports it): rpcs.py, hooks.py and driver.py are never imported from here.
+"""Front door: which chats are a running batch's, what they may reach and what they make their game in (sessions.py),
+and for the factory reset ``reset_places``, ``reset_refusal`` and ``batches_paused`` (``StoreError`` says why not).
+Standard library only (the broker imports it): rpcs.py, hooks.py and driver.py are never imported from here.
 """
 
 from .reset import paused as batches_paused
@@ -9,6 +9,7 @@ from .sessions import (
     EMULATOR_ONLY,
     destination,
     hardware_refusal,
+    made_in,
     project_refusal,
     selection_refusal,
     session_of,
@@ -21,6 +22,7 @@ __all__ = [
     "batches_paused",
     "destination",
     "hardware_refusal",
+    "made_in",
     "project_refusal",
     "reset_places",
     "reset_refusal",

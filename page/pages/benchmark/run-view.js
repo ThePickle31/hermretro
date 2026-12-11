@@ -2,6 +2,7 @@ import { Button, jsx, jsxs, useQueryClient } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK_KEEP } from '#app/rpc.js'
 import { openInFullChat } from '#pages/build/index.js'
+import { KIND_LABELS } from '#pages/games/index.js'
 import { PlayButton } from './play-view.js'
 import { batchDate, batchTitle, compact, count, duration, usd } from './numbers.js'
 import { RunCart, RunName, RunState } from './run-cart.js'
@@ -46,7 +47,8 @@ function Facts({ numbers, seconds }) {
       jsx(Fact, { label: 'Model calls', value: count(numbers.calls) }),
       jsx(Fact, { label: 'Tool calls', value: count(numbers.tool_calls) }),
       jsx(Fact, { bad: numbers.tool_errors > 0, label: 'Mistakes', value: count(numbers.tool_errors) }),
-      jsx(Fact, { label: 'Builds', value: count(numbers.builds) })
+      jsx(Fact, { label: 'Builds', value: count(numbers.builds) }),
+      numbers.kind ? jsx(Fact, { label: 'Made with', value: KIND_LABELS[numbers.kind] }) : null
     ]
   })
 }

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .. import library, player
 from ..system import paths
-from . import batches, removal, store
+from . import batches, kinds, removal, store
 
 BUILD_TOOL = "chromatic_rom_build"
 # The two names a game's ROM has (the project's colour mode picks one), and the smallest cartridge there is.
@@ -140,7 +140,8 @@ def view(batch: str, usage: Callable[[str], dict | None] | None = None) -> dict:
             "playable": _playable(body["id"], run["folder"], result, unsettled),
         }
         if isinstance(result, dict):
-            run["result"] = _counted({key: value for key, value in result.items() if key != "game"})
+            numbers = {key: value for key, value in result.items() if key != "game"}
+            run["result"] = _counted({**numbers, "kind": kinds.game_kind(result)})
     return body
 
 
