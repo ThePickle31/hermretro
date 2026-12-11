@@ -1,9 +1,9 @@
 import { assertSafePlatformPath, verifyWindowsPrivatePath } from "../platform.js";
 import path from "node:path";
-import { lstat, realpath, mkdtemp, rm, readdir, readFile, mkdir, writeFile } from "node:fs/promises";
+import { lstat, realpath, rm, readdir, readFile, mkdir, writeFile } from "node:fs/promises";
 import { isInside, configuredEnvironmentValue, samePlatformPath, exists } from "./build-paths.js";
 import os from "node:os";
-import { isSystemError } from "../shared/files.js";
+import { isSystemError, makeHexDirectory } from "../shared/files.js";
 import { createHash, randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
 async function trustedTemporaryParent(candidate, projectRoot) {
@@ -14,7 +14,8 @@ async function trustedTemporaryParent(candidate, projectRoot) {
     // macOS links /tmp to /private/tmp; other redirected roots could put compiler output where an attacker controls it.
     if (requested.isSymbolicLink() && (process.platform === "win32" || absolute !== path.resolve("/tmp"))) return null;
     const canonical = await realpath(absolute);
-    if (isInside(projectRoot, canonical)) return null;
+    // GB Studio's build puts each object file where the first `src` in its source's whole path is.
+    if (isInside(projectRoot, canonical) || canonical.includes("src")) return null;
     const metadata = await lstat(canonical);
     if (metadata.isSymbolicLink() || !metadata.isDirectory()) return null;
     if (process.platform === "win32") {
@@ -52,7 +53,7 @@ async function selectTrustedTemporaryParent(projectRoot) {
 export async function createIsolatedBuildDirectory(projectRoot) {
   // GBDK's linker silently fails on the long absolute paths of nested projects: build under a short trusted parent.
   const temporaryParent = await selectTrustedTemporaryParent(projectRoot);
-  const temporaryDirectory = await mkdtemp(path.join(temporaryParent, "gbs-"));
+  const temporaryDirectory = await makeHexDirectory(temporaryParent, "gbs-");
   try {
     const existing = await lstat(temporaryDirectory);
     if (

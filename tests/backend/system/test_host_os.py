@@ -58,6 +58,20 @@ class HostOs(unittest.TestCase):
             self.assertTrue(link.is_symlink())
             self.assertTrue(deep.is_dir())
 
+    def test_a_temp_parent_whose_path_holds_src_gets_a_replacement_without_src(self):
+        with tempfile.TemporaryDirectory(prefix="hr-", dir="/tmp") as base:
+            inherited = Path(base).resolve() / "src"
+            inherited.mkdir(mode=0o700)
+            self.assertTrue(host_os.engine_temp_ready({"TMPDIR": str(inherited)}))
+            replacement = host_os.engine_tempdir({"TMPDIR": str(inherited)})
+            assert replacement is not None, "GB Studio would put every object file beside the first src"
+            with replacement as directory:
+                path = Path(directory)
+                self.assertEqual(path.parent, Path("/tmp").resolve())
+                self.assertTrue(path.name.startswith(f"hrt-{os.getpid()}-"))
+                self.assertNotIn("src", directory)
+            self.assertFalse(path.exists())
+
     def test_an_owner_only_folder_under_a_replaceable_ancestor_is_never_a_fallback(self):
         # Another user who can write the non-sticky ancestor could rename the private folder away and put their
         # own in its place after a worker was given its name.
