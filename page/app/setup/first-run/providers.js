@@ -1,9 +1,11 @@
 // Keys are provider IDs. Selecting a connection never changes the order of the inventory.
 import { jsx, jsxs, useState } from '#sdk'
+import { usePageArt } from '#app/art.js'
 import { ProviderLogo } from './logo.js'
 import { importLabel, SOURCE_LABELS, useProviderPicker } from './use-provider-picker.js'
 
-export function ProviderPicker({ request, restartNeeded, onDone, skipOnLeave }) {
+export function ProviderPicker({ request, read, restartNeeded, onDone, skipOnLeave }) {
+  usePageArt(read)
   const [filter, setFilter] = useState('')
   const { rows, picked, model, setModel, error, busy, login, sourceFor, selected, opts, choice, perform, toggle, pickSource, reload, opened } = useProviderPicker({ request, restartNeeded, onDone, skipOnLeave })
   const visible = (rows ?? []).filter(row => row.label.toLowerCase().includes(filter.trim().toLowerCase()))

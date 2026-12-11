@@ -37,7 +37,8 @@ The result's `use` is C to paste into the game, and its `tiles`, `palettes` and 
   `show_hero(frame, first, x, y)` draws a frame from OAM slot `first` at hardware coordinates (screen x + 8,
   y + 16) and hides the rest of the sheet's slots, `first` to `first + objects - 1`, so a smaller frame after a
   larger one leaves nothing behind; it draws nothing when `first + objects` passes 40. Banked, both are
-  `NONBANKED` like `show_title()`.
+  `NONBANKED` like `show_title()`. `x` and `y` are a byte each and wrap at 256 (an actor at screen x 256 lands on
+  0): for one that can leave the screen, the [sprites piece](pieces.md#sprites)'s `sprites_clip()` hides what wrapped.
 
 Several sheets share the screen at their own tiles, palettes and slots: the next sheet's first tile is this one's
 plus its `tiles` (an even one for 8 × 16 sprites), its first palette this one's plus its `palettes` (eight in
@@ -51,7 +52,7 @@ sprite frame of more than 40 objects, a sheet with nothing drawn, a name another
 already has (`OUTPUT_NAME_TAKEN`), a file there it did not make (`OUTPUT_EXISTS`), and an `outputPath` in a folder
 the build skips. A banked picture's tables all go in one bank of 16 KiB (an unbanked one's in bank 0, with the
 code): a map and its attributes take two bytes a cell, so a banked picture past about 8,000 cells converts but fails
-the build with `BankPack: ERROR! … is too large for bank size 16384` ([building](building.md#reading-the-result)).
+the build with `BANKED_FILE_TOO_LARGE` (an unbanked one with `ROM_BANK_OVERFLOW`; [building](building.md#reading-the-result)).
 Split a world that large into several pictures.
 
 ## Tiles written by hand

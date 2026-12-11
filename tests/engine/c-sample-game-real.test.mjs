@@ -74,3 +74,20 @@ test("the sample game, from its pieces, plays from power-on through a win, a los
   );
   assert.equal(await studio.value("record", 2), seconds, "the best time is kept");
 });
+
+test("the sample game with a byte halved by / 2 in place of >> 1 builds, with SDCC's warning 110 at its file and line", { skip: MISSING }, async (t) => {
+  const game = await sampleGame();
+  const main = game["src/main.c"].toString("utf8");
+  const halved = main.replace("(spark.w >> 1)", "(spark.w / 2)");
+  assert.notEqual(halved, main);
+  const line = halved.split("\n").findIndex((text) => text.includes("spark.w / 2")) + 1;
+  const studio = await cStudio(t);
+  await studio.writeAll({ ...(await pieces(...GAME_PIECES)), ...game, "src/main.c": halved });
+  const build = await studio.call("rom_build");
+  assert.equal(build.success, true);
+  assert.deepEqual(
+    build.diagnostics.map(({ severity, code, resourcePath, line }) => ({ severity, code, resourcePath, line })),
+    [{ severity: "warning", code: "COMPILER_WARNING", resourcePath: "src/main.c", line }],
+  );
+  assert.match(build.diagnostics[0].message, /warning 110/);
+});

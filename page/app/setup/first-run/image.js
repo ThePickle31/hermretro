@@ -1,12 +1,14 @@
 // One choice: the card is the studio's image provider, and a row under it takes its place.
 import { host, jsx, jsxs, useState } from '#sdk'
+import { usePageArt } from '#app/art.js'
 import { ACCOUNTS_HREF } from '#app/ids.js'
 import { Working } from '#shared/ui/working.js'
 import { ImageKeyForm } from './image-key-form.js'
 import { ProviderLogo } from './logo.js'
 import { pricedModel, readyImage as ready, useImagePicker } from './use-image-picker.js'
 
-export function ImagePicker({ request, onDone, onCancel }) {
+export function ImagePicker({ request, read, onDone, onCancel }) {
+  usePageArt(read)
   const [open, setOpen] = useState(false)
   const { rows, picked, setPicked, models, model, setModel, adding, setAdding, keys, setKeys, error, busy, run, saveKeys, chosen, others, reload } = useImagePicker({ request })
   const actions = row => ready(row) ? jsx('button', { type: 'button', disabled: busy, onClick: () => setPicked(row.id), children: 'Use' }) : jsxs('span', { children: [

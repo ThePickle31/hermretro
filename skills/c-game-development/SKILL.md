@@ -45,8 +45,10 @@ digest of `gbdk.json`, `src/` and `assets/`: after any change there, build again
    a marker the D-pad moves, and A near the target turns it green.
 2. Write the game in `src/`, small and playable first: boot, input, one thing that moves, the mechanic, a way to
    win or lose and retry. Then grow it.
-3. `chromatic_rom_build {}`. Read `diagnostics` (each with the file and line), then `stdout` and `stderr` for the
-   compiler's warnings; fix the first error and build again.
+3. `chromatic_rom_build {}`. Read `diagnostics`: each says what failed and what to do, with the file and line where
+   there is one, and the compiler's warnings come as `COMPILER_WARNING`. `diagnostics` holds at most 16
+   (`diagnosticsTruncated` then true); the rest, and warnings from GBDK's own headers, are in the log at `logPath`.
+   Fix the first error and build again.
 4. Play the exact ROM: `chromatic_emulator_run {"romPath": "build/game.gbc", "restart": true}`, then
    `chromatic_emulator_step` with buttons and frames, and look at the frames it returns.
 5. Read the game's own variables by name: `chromatic_emulator_inspect {"view": "memory", "symbol": "score", "length": 2}`.

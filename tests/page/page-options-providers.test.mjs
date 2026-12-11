@@ -76,6 +76,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.equal(calls('discover_providers').at(-1).visit, 'v1')
     assert.match(box().querySelector('.cs-opt-foot').textContent, /Add or remove/)
   })
+  await press('ArrowDown')
   await press('Enter')
   check('Enter adds a provider, shown Added with its source, and Import counts it', () => {
     assert.deepEqual(rows(), ['Anthropic: Added · Shared sign-in · default', 'OpenRouter: Browser sign-in · work', 'Default model: Choose a model', 'Import 1 provider:'])
@@ -116,6 +117,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.equal(title(), 'Options › Providers')
     assert.deepEqual(rows(), listed)
   })
+  await press('ArrowDown')
   await press('Enter')
   await enter('Import 1 provider')
   check('the reopened visit imports its own choice', () => assert.deepEqual(backend.imports, ['v1', 'v4']))
@@ -134,6 +136,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
 
   await open('Model providers')
   backend.visit = 'elsewhere'
+  await press('ArrowDown')
   await press('Enter')
   await enter('Import 1 provider')
   check('an import refused because Providers were opened again shows why and offers Refresh', () => {
@@ -167,16 +170,21 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
 
   held.import = later()
   await open('Model providers')
+  await press('ArrowDown')
   await press('Enter')
   await enter('Import 1 provider')
   await press('Escape')
   await open('Image generation')
+  await press('ArrowDown')
+  const lit = box().querySelector('.cs-opt-row.on b')?.textContent
   held.import.done()
   await settle(60)
-  check('an import whose reply comes after leaving stays imported and leaves the next screen open', () => {
+  check('an import whose reply comes after leaving stays imported and leaves the next screen open, its row still highlighted', () => {
     assert.deepEqual(backend.imports, ['v1', 'v4', 'v10'])
     assert.equal(calls('skip_providers').at(-1).visit, 'v10')
     assert.equal(title(), 'Options › Images')
+    assert.ok(lit)
+    assert.equal(box().querySelector('.cs-opt-row.on b')?.textContent, lit)
   })
   await press('Escape')
 
@@ -239,6 +247,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   checking.done()
   await settle(60)
   check('a picker left during its restart check opens no visit after the next one has', () => assert.equal(backend.visit, visit))
+  await press('ArrowDown')
   await press('Enter')
   await enter('Import 1 provider')
   check('so the open picker still imports', () => assert.equal(backend.imports.at(-1), visit))

@@ -86,8 +86,8 @@ const TARGETS = [
       'hermretro \u2014 Hermes Desktop half. GENERATED FILE, do not edit.',
       `Source: ${SOURCE}/ (one folder per page). Rebuild: node tools/bundle/bundle.mjs`,
       'Minified ESM (functions and classes keep their names); imports only @hermes/plugin-sdk, react and react/jsx-runtime.',
-      'Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its',
-      'provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.'
+      'Shows provider logos from art/providers/, asked of the backend and not embedded: each belongs to its company, is',
+      'used only to name its provider and is not covered by the MIT licence; its source is in page/shared/art/providers/index.js.'
     ],
     // keepNames, so a stack's frames are named as in the source. The line limit keeps lines short for the install
     // scanner, which reads line by line.
@@ -143,20 +143,15 @@ function toolchain() {
   return { esbuild: require('esbuild'), ts: require('typescript'), missing: null }
 }
 
-/** An SVG becomes its own text, percent-encoded where a URL or a quoted JS string needs it: smaller than base64, so
- *  the provider logos fit the bundle's size budget. */
-const svgText = text => text.replace(/[%#\n\r\t]|[^\x20-\x7e]/gu, encodeURIComponent)
 const artRows = text => text.match(new RegExp(`[^]{1,${ART_ROW}}`, 'g')) ?? []
 export const artDataUrl = {
   name: 'art-data-url',
   setup(build) {
-    build.onLoad({ filter: /\.(png|svg|glyphs)$/ }, async ({ path: file }) => {
+    build.onLoad({ filter: /\.(png|glyphs)$/ }, async ({ path: file }) => {
       const bytes = await readFile(file)
       const [prefix, payload] = file.endsWith('.glyphs')
         ? pixelFontDataUrl(bytes.toString('utf8')).split(/(?<=,)/)
-        : file.endsWith('.svg')
-          ? ['data:image/svg+xml,', svgText(bytes.toString('utf8'))]
-          : ['data:image/png;base64,', bytes.toString('base64')]
+        : ['data:image/png;base64,', bytes.toString('base64')]
       const rows = artRows(payload)
 
       return {

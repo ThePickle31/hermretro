@@ -26,11 +26,21 @@ function located(line) {
   return { resourcePath, ...(Number.isSafeInteger(number) && number > 0 ? { line: number } : {}) };
 }
 
-function warning(line, staged) {
+const folded = (name) => name.normalize("NFC").toLowerCase();
+
+/** The staged file the compiler names `reported`, as it was staged: on a disk that ignores letter case another
+ * spelling opens it, and `onDisk`, the staged copy's lookup, finds that spelling. */
+async function stagedSpelling(reported, staged, onDisk) {
+  if (staged.includes(reported)) return reported;
+  const same = staged.find((name) => folded(name) === folded(reported));
+  return same && (await onDisk(reported)) ? same : undefined;
+}
+
+async function warning(line, staged, onDisk) {
   const match = WARNING.exec(line);
-  const resourcePath = match && path.posix.normalize(match[1]);
+  const resourcePath = match && (await stagedSpelling(path.posix.normalize(match[1]), staged, onDisk));
   return (
-    staged.includes(resourcePath) && {
+    resourcePath && {
       severity: "warning",
       code: "COMPILER_WARNING",
       message: line,
@@ -85,7 +95,7 @@ function linkFailure(line) {
   return undefined;
 }
 
-function lineDiagnostic(line, success, staged) {
+async function lineDiagnostic(line, success, staged, onDisk) {
   const severity = success ? "warning" : "error";
   if (CLEANUP_UNCONFIRMED.test(line)) {
     return {
@@ -96,7 +106,7 @@ function lineDiagnostic(line, success, staged) {
         "Inspect the reported compiler process before starting another build. No successful build or debug receipt is claimed.",
     };
   }
-  const found = warning(line, staged);
+  const found = await warning(line, staged, onDisk);
   if (found) return found;
   const failure = linkFailure(line);
   if (failure) return { severity, ...failure };
@@ -115,12 +125,11 @@ function lineDiagnostic(line, success, staged) {
 }
 
 /** What a C build's commands printed, as diagnostics: errors, the link's refusals, and the compiler's warnings in the
- * game's files, the paths it staged (`staged`). */
-export function cOutputDiagnostics({ stdout, stderr, success, staged }) {
-  return `${stderr}\n${stdout}`
+ * game's files, the paths it staged (`staged`), which `onDisk` looks up in the staged copy. */
+export async function cOutputDiagnostics({ stdout, stderr, success, staged, onDisk }) {
+  const lines = `${stderr}\n${stdout}`
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => lineDiagnostic(line, success, staged))
     .filter(Boolean);
+  return (await Promise.all(lines.map((line) => lineDiagnostic(line, success, staged, onDisk)))).filter(Boolean);
 }

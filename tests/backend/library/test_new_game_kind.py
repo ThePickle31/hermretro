@@ -203,6 +203,23 @@ class SwitchOn(Context):
                 self.assertEqual(after, before)
                 self.assertEqual(next(iter(before.values())).count("chromatic_project_create, template"), int(on))
 
+    def test_a_second_start_of_the_conversation_keeps_its_kind_and_plan(self):
+        read = mock.Mock(side_effect=lambda key, default=None: self.settings.get(key, default))
+        build = library_rpcs.rpc_build(mock.Mock(get_config=read))
+        self.settings["flag_custom_games"] = True
+        first = build({"action": "start", "stored": "again", "name": "Lily Run", "plan": True})
+        before = hermes_host._registry().binding_for(hermes_host._profile_identity(), ["again"])[1]
+        self.settings["flag_custom_games"] = False
+        read.reset_mock()
+        second = build({"action": "start", "stored": "again", "name": "Bee Garden", "plan": False})
+        read.assert_not_called()
+        after = hermes_host._registry().binding_for(hermes_host._profile_identity(), ["again"])[1]
+        self.assertEqual(second, first)
+        self.assertEqual(after, before)
+        self.assertEqual((after["kind"], after["plan"]), ("gbdk", True))
+        self.assertIsNotNone(plan_stages.state(before))
+        self.assertEqual(plan_stages.state(after), plan_stages.state(before))
+
 
 class ExistingGame(Context):
     def setUp(self):
@@ -269,6 +286,23 @@ class ExistingGame(Context):
             self.assertIn(word, workflow.C_GAME_RULES)
         self.assertIn("A game keeps its kind: when it hits a wall, fix it in its own kind", workflow.C_GAME_RULES)
         self.assertNotIn("A game keeps its kind", workflow.GAME_RULES)
+
+    def test_the_c_rules_win_over_the_shared_guides_gb_studio_directions(self):
+        planning = (ROOT / "skills" / "game-planning" / "SKILL.md").read_text(encoding="utf-8")
+        for shared, tool in (
+            (workflow.SYSTEM_PROMPT_SECTION, "chromatic_asset_import"),
+            (planning, "chromatic_asset_import"),
+            (planning, "chromatic_graphics_preview_scene"),
+        ):
+            self.assertIn(tool, shared)
+        for words in (
+            "Where the system prompt or hermretro:game-planning direct otherwise for making, authoring or a review "
+            "stage, these rules win for this game",
+            "game-planning's documents and approval flow still hold",
+            "each review stage's work as its own instructions give it for this game",
+        ):
+            self.assertIn(words, workflow.C_GAME_RULES)
+            self.assertNotIn(words, workflow.SYSTEM_PROMPT_SECTION)
 
 
 class TrueNames(unittest.TestCase):

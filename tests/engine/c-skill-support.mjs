@@ -51,10 +51,11 @@ export async function cStudio(t, gbdk = {}) {
   studio.writeAll = async (files) => {
     for (const [file, content] of Object.entries(files)) await studio.write(file, content);
   };
-  /** Builds; the build must succeed with nothing said by the compiler but the symbol file's conversion. */
+  /** Builds; the build must succeed with no diagnostic and nothing said by the compiler but the symbol file's conversion. */
   studio.build = async () => {
     const build = await call("rom_build");
     assert.equal(build.success, true, JSON.stringify(build.diagnostics) + build.stdout + build.stderr);
+    assert.deepEqual(build.diagnostics, []);
     assert.doesNotMatch(`${build.stdout}\n${build.stderr}`, /warning|error/i);
     return build;
   };

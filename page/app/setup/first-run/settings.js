@@ -16,7 +16,7 @@ export function SetupSettings({ ctx }) {
   const [managing, setManaging] = useState(false)
   const [imaging, setImaging] = useState(false)
   const [memory, update] = useSetupMemory(ctx)
-  const { state, error, busy, binding, connection, profile, refresh, request, act, removeTools, restartNeeded } = useStudioSetup()
+  const { state, error, busy, binding, connection, profile, refresh, request, read, act, removeTools, restartNeeded } = useStudioSetup()
   useEffect(() => {
     setManaging(false)
     setImaging(false)
@@ -39,9 +39,9 @@ export function SetupSettings({ ctx }) {
     state?.first.state === 'repair' && jsx(Button, { disabled: busy, onClick: () => void act(() => request('retry_install')), children: 'Repair game tools' }),
     repairable(state?.first) && jsx(Button, { disabled: busy, onClick: () => void act(() => request('repair_profile', {}, 240_000)), children: 'Repair studio profile' }),
     state?.first.completed && state.first.studio_route && jsxs('div', { children: [
-      managing ? jsx(ProviderPicker, { request, restartNeeded, skipOnLeave: true, onDone: () => { setManaging(false); void refresh() } }) :
+      managing ? jsx(ProviderPicker, { request, read, restartNeeded, skipOnLeave: true, onDone: () => { setManaging(false); void refresh() } }) :
         jsx(Button, { disabled: busy, onClick: () => setManaging(true), children: 'Manage model providers' }),
-      state.first.image_decision !== undefined && jsx('div', { children: imaging ? jsx(ImagePicker, { request, onDone: () => { setImaging(false); void refresh() }, onCancel: () => setImaging(false) }) :
+      state.first.image_decision !== undefined && jsx('div', { children: imaging ? jsx(ImagePicker, { request, read, onDone: () => { setImaging(false); void refresh() }, onCancel: () => setImaging(false) }) :
         jsx(Button, { disabled: busy, onClick: () => setImaging(true), children: 'Manage image generation' }) }),
       jsx(RemoveTools, { status, removeTools }),
       jsxs('details', { open: memory.hardwareWanted || undefined, children: [

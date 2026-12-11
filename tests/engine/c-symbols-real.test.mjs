@@ -125,10 +125,10 @@ test("a C variable is read by name from the running build, each width, and refus
   await studio.call("emulator_close");
 });
 
-test("a frame step ends partway into the game's next update, and what each update writes last holds a whole one", { skip: MISSING }, async (t) => {
+test("after a frame step the game is in its next update: a changed count says one completed, and a copy taken at its completion holds that update's value", { skip: MISSING }, async (t) => {
   const studio = await cStudio(t, "Updates");
   const update = (work) =>
-    cMain(["volatile uint8_t started, finished, last;", "volatile uint16_t sink;"], "", `started++; for (uint16_t i = 0; i < ${work}; i++) sink++; last = started; finished++;`);
+    cMain(["volatile uint8_t level, copy, updates;", "volatile uint16_t sink;"], "", `level++; for (uint16_t i = 0; i < ${work}; i++) sink++; copy = level; updates++;`);
   const read = async (symbol) => (await studio.call("emulator_inspect", { view: "memory", symbol, length: 1 })).value;
   for (const [work, everyOther] of [
     [300, false],
@@ -136,15 +136,15 @@ test("a frame step ends partway into the game's next update, and what each updat
   ]) {
     await studio.write("src/main.c", update(work));
     await shown(studio);
-    const finished = [];
+    const counts = [await read("updates")];
     for (let step = 0; step < 8; step += 1) {
       await studio.call("emulator_step", { buttons: [], frames: 1 });
-      const [started, done, last] = [await read("started"), await read("finished"), await read("last")];
-      assert.equal(started, (done + 1) & 0xff, `${work}: the step ended after vsync() returned, in the next update`);
-      assert.equal(last, done, `${work}: written last, it holds the last finished update's`);
-      finished.push(done);
+      const [level, copy, updates] = [await read("level"), await read("copy"), await read("updates")];
+      assert.equal(level, (updates + 1) & 0xff, `${work}: the next update has already changed level`);
+      assert.equal(copy, updates, `${work}: the copy taken as the last update completed holds its level`);
+      counts.push(updates);
     }
-    const advanced = finished.slice(1).map((done, index) => (done - finished[index]) & 0xff);
+    const advanced = counts.slice(1).map((count, index) => (count - counts[index]) & 0xff);
     const alternates = advanced.every((step, index) => step <= 1 && step !== advanced[index + 1]);
     assert.ok(everyOther ? alternates : advanced.every((step) => step === 1), `${work}: ${advanced}`);
     await studio.call("emulator_close");

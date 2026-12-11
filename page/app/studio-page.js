@@ -13,7 +13,8 @@ import {
 } from '#sdk'
 import { ART_DATA } from '#shared/art/index.js'
 import { remember, stored } from '#shared/storage.js'
-import { PlayerRouteConfirmed, studioError, studioPlayerRequest, useBackend } from './backend.js'
+import { usePageArt } from './art.js'
+import { callStudio, PlayerRouteConfirmed, studioError, studioPlayerRequest, useBackend } from './backend.js'
 import { lendGo, studioChat } from './chat-insert.js'
 import { useSendPrompt } from './prompt-block.js'
 import { DEVICE_CLI_PROMPT } from './setup/hardware-steps.js'
@@ -140,6 +141,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
     running: studioActive,
     status
   })
+  const art = usePageArt(running ? callStudio : null)
   const lastElsewhere = useRef(installElsewhere)
   const finishedAt = install.data?.install?.finished_at ?? null
   // One key per finished run, whether or not this page ever saw it running (a reload near its end).
@@ -412,7 +414,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
       style: {
         visibility: flow.reconciling ? 'hidden' : undefined,
         '--cs-hermes': `url("${ART_DATA.hermes}")`,
-        '--cs-cart': `url("${ART_DATA.cart}")`
+        '--cs-cart': art ? `url("${art.cart}")` : undefined
       },
       children: [
         jsx(PageStyle, {}, 'style'),

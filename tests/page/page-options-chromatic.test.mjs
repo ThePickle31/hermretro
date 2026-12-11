@@ -40,6 +40,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   scenario.queryData.set(otherKey, other)
   scenario.byMethod[SETTING] = { ok: true, settings: { hardware_enabled: true } }
   scenario.queryData.set(statusKey, { ...scenario.status.data, polled: true })
+  await press('ArrowDown')
   await press('ArrowRight')
   check('the hardware switch writes hardware_enabled into the newest status, counts the step at once and reads the status again', () => {
     assert.deepEqual(scenario.paramsByMethod[SETTING], { key: 'hardware_enabled', value: true })
@@ -66,7 +67,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   host.composer.insertText = (...args) => new Promise(resolve => held.push(() => resolve(insert(...args))))
   const install = doc.querySelector('[aria-label="Install"]')
   install.focus()
-  await act(async () => { install.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await act(async () => { install.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })) })
   await settle()
   check('while its prompt is being sent, Device software has no ▶ and the focus is back on Options', () => {
     assert.equal(held.length, 1)

@@ -447,6 +447,22 @@ is kept for 10 minutes; a failure is not kept. Never raises.
 { ok: false, error }
 ```
 
+### `page_art` — no params
+
+The pictures the page asks for instead of carrying them in its bundle, read from `art/` in the plugin folder: the
+cartridge (`--cs-cart`) and every provider logo in `art/providers/`, keyed by file name as the brand table
+(`page/shared/art/providers/index.js`) names them. Only regular files are read, never through a link. The page asks
+once per session: a setup provider picker (first run's and plugin settings') through the verified setup binding it is
+shown with (`requestAt` with its route checks, no status discovery), and the studio page once the studio answers
+`status`, with `callStudio` (the backend already chosen: it never changes the route or looks for another profile);
+a setup screen without a picker asks nothing. Whichever asks first answers for the session; a failure, or an older backend without it, is kept for the session as no
+pictures, under a key outside `[ID]` so a refresh or an update does not ask again (`page/app/art.js`). Never raises.
+
+```
+{ ok: true, cart: "data:image/png;base64,…", logos: { "openai.png": "data:image/png;base64,…", "xai.svg": "data:image/svg+xml;base64,…" } }
+{ ok: false, code: "UNAVAILABLE", error }
+```
+
 ## Studio pages (desktop) and their RPCs
 
 The page at `/hermretro` has one segmented control over its pages (`PAGES` in `page/pages/index.js`): **Build** (one game,
@@ -487,7 +503,8 @@ Each public pending record has `storedId`, `name` (up to 120 characters or null)
 The `build` start reply includes `pending.storedId`, `pending.name`, and the registry's `pending.createdAt` before Desktop sends the first message.
 The start also records on the pending record the `kind` of game the conversation makes, read once from Custom games
 (`flag_custom_games`, or `HERMRETRO_FLAGS=custom_games`): `gbdk`, a game written in C, while it is on, else `gbstudio`;
-a record without one is `gbstudio`. Every later turn, and the broker, read the record, never the switch.
+a record without one is `gbstudio`. Every later turn, and the broker, read the record, never the switch. While the
+record is pending, a second start of the same conversation returns it unchanged, without reading the switch.
 `game_build_status` also returns `UNAVAILABLE` if an existing web export's ROM cannot be read.
 
 Desktop calls both readers with `summary: true`. The shelf summary supplies `imageVersion` (a version string or null) in

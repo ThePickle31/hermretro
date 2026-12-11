@@ -37,6 +37,8 @@ ENGINE_ROOT = PLUGIN_ROOT / "engine"
 
 # The engine reads its device art from here too.
 SKINS_DIR = PLUGIN_ROOT / "player" / "skins"
+# The pictures the page asks for (the page_art RPC) rather than carrying in its bundle.
+ART_DIR = PLUGIN_ROOT / "art"
 # The record of the engine, not part of it: the manifest and the prepared copy leave it out.
 ENGINE_PINS = ENGINE_ROOT / "contract"
 PINNED_TOOLS = ENGINE_PINS / "tools.json"

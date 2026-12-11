@@ -191,7 +191,13 @@ export async function buildCGame(project, options) {
           exitCode,
           authoring: [
             ...ended,
-            ...cOutputDiagnostics({ stdout, stderr, success, staged: files.map((file) => file.path) }),
+            ...(await cOutputDiagnostics({
+              stdout,
+              stderr,
+              success,
+              staged: files.map((file) => file.path),
+              onDisk: (name) => exists(path.join(staging, name)),
+            })),
           ],
         }),
         durationMs: Math.round(performance.now() - startedAt),

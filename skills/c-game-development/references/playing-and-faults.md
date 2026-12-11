@@ -20,14 +20,15 @@ power-on, the way a player would.
   attributes (`attributes & 0x20` is flipped), and with `includeScanlineSummary` the lines holding more than ten.
 - `chromatic_emulator_audio {}` reads the sound channels ([sound](sound.md#checking-it)).
 
-A step ends at the end of the vertical blank, a few lines after `vsync()` returned. A frame whose work runs past
-that is read partway through: a value the loop is still changing can be from before or after. Read state after a
-frame with nothing held, or keep a variable the loop sets at its very end (the sprites piece's `sprites_used` is set
-by `sprites_end`).
+A step ends where the emulator's frame ends, which knows nothing of `vsync()`: by then the game is some way into its
+next update, so a variable may already hold what that update gave it, or half of it. To read an update whole, have
+the game copy what matters, when the update completes, into the one of two copies it last left alone, then set a
+one-byte variable naming that copy, and read the copy it names without stepping in between.
 
-`chromatic_emulator_debug`, `debugMode: "source"` and a step's `until` or `watch` work only on GB Studio games: on a
-game written in C they answer `SOURCE_DEBUG_DISABLED` or `SOURCE_DEBUG_UNAVAILABLE`, and rebuilding does not
-change that. Read variables with `symbol` between steps instead.
+`chromatic_emulator_debug`, `debugMode: "source"` and a step's `until`, `watch` or `debug` work only on GB Studio
+games: on a game written in C their refusal says so, and rebuilding does not change that. A step's `until` and
+`watch` are refused before anything runs, its `debug` after the step's inputs have run, so the game has moved on.
+Read variables with `symbol` between steps instead.
 
 When the game has a test plan, record the runs that prove its checks (`"recording": {}` on
 `chromatic_emulator_run`), bind each check to its recording and run `chromatic_playtest {}` after each rebuild
@@ -51,13 +52,13 @@ After fixing a fault, rebuild and play the same inputs again on the new ROM.
 
 | Symptom | Look at |
 | --- | --- |
-| The build fails | `diagnostics` in order, then `stdout` and `stderr`; fix the first error ([building](building.md#reading-the-result)) |
-| The build succeeds but SDCC warned | the `warning` lines in `stdout` and `stderr`: a constant that overflows its type, a comparison always true, a missing prototype are bugs |
+| The build fails | `diagnostics` in order, each saying what to do; fix the first error ([building](building.md#reading-the-result)) |
+| The build succeeds with warnings | its `COMPILER_WARNING`s, by file and line: a constant that overflows its type, a comparison always true, a missing prototype are bugs; past 16 (`diagnosticsTruncated`), and those from GBDK's own headers, in the log at `logPath` |
 | A blank or white screen | `DISPLAY_ON` and `SHOW_BKG` after loading; palettes loaded with `set_bkg_palette` and `set_sprite_palette`; tiles loaded where the map's numbers point |
 | Garbled background | tile numbers against what was loaded where; background tiles 128–255 overwritten by sprite tiles; the attribute map's VRAM bank bit; `VBK_REG` left at 1 |
 | A sprite missing or wrong | `SHOW_SPRITES`, 8 × 8 or 8 × 16 mode, its tile, its palette bits, the (8, 16) offset added once; `chromatic_emulator_inspect` `"view": "oam"`; more than ten on its line |
 | Buttons repeat, stick or miss | a press read from held instead of edges; a press carried across a screen change (`input_clear`); input read twice a frame |
-| Only later levels or a bigger ROM fail | `game.map`: which bank holds the data, whether bank 0 overflowed; a pointer used while its bank is not mapped; `SWITCH_ROM` from banked code |
+| Only later levels or a bigger ROM fail | `game.map`: which bank holds the data; a pointer used while its bank is not mapped; `SWITCH_ROM` from banked code |
 | A retry starts wrong | a variable the new run does not reset: read it with `symbol` at the start of the second run |
 | It slows down or flickers | too much work a frame: whole-map writes while playing, loops over every tile, many sprites on one line |
 | Garbage after a while | an array written past its end (a sprite or effect list), a counter that wraps its type |

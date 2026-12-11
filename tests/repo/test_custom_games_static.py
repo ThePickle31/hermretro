@@ -10,6 +10,7 @@ from unittest import mock
 
 from backend.hermes import workflow
 from tests.backend.hermes.test_registration import Recorder, load_plugin, plugin_storage
+from tests.support import isolated_home
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = ("backend/hermes/workflow.py", "backend/hermes/prompt.py", "backend/setup/studio_profile.py")
@@ -32,6 +33,9 @@ def imported(rel: str) -> set[str]:
 
 
 class StaticInstructions(unittest.TestCase):
+    def setUp(self):
+        isolated_home(self)
+
     def test_the_section_and_the_soul_are_built_without_a_flag(self):
         for rel in STATIC:
             with self.subTest(rel):

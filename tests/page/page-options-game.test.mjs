@@ -47,7 +47,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   check('Game is the first tab: Start with, Model, Effort and Playable copy, with Hermes\'s default model shown but not saved', () => {
     assert.equal(doc.querySelector('.cs-opt-tabs [aria-selected="true"]').textContent, 'Game')
     assert.deepEqual(rows(), ['Start with: Build it', 'Model: Claude Opus 5.5', 'Effort: Default', 'Playable copy: Off'])
-    assert.equal(current(), 'Start with')
+    assert.equal(current(), null)
     assert.deepEqual(hints(), ['↑↓Move', '←→Change', '↵Open', 'EscBack'])
     assert.equal(scenario.storage.buildModel, undefined)
   })
@@ -61,7 +61,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.equal(current(), 'Model')
   })
   await press('ArrowUp')
-  await act(async () => { [...doc.querySelectorAll('.cs-opt-row')].find(row => row.querySelector('b').textContent === 'Model').querySelector('button').click() })
+  await act(async () => { [...doc.querySelectorAll('.cs-opt-row')].find(row => row.querySelector('b').textContent === 'Model').querySelector('button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })) })
   await settle()
   await press('Escape')
   check('a click on the Model row\'s ▶ also leaves the cursor on Model', () => {
@@ -138,11 +138,12 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.equal(scenario.storage.buildModel.fast, true)
   })
 
-  await act(async () => { menu().querySelector('button[aria-label="GPT-6.2 Sol"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await act(async () => { menu().querySelector('button[aria-label="GPT-6.2 Sol"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })) })
   await settle()
   check('a click on the model\'s arrow opens the screen too, with the picked model marked', () => {
     assert.equal(title(), 'Options › Model')
-    assert.equal(current(), 'GPT-6.2 Sol')
+    assert.equal(current(), null)
+    assert.ok(rows().includes('GPT-6.2 Sol: ✓ ChatGPT or Codex Subscription'))
   })
   await act(async () => { [...doc.querySelectorAll('.cs-opt-row')].find(row => row.textContent.includes('GPT-5 Mini')).dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   await settle()
@@ -163,6 +164,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await render()
 
   scenario.byMethod[SETTING] = { ok: true, settings: { live_player: true } }
+  await press('ArrowDown')
   await press('ArrowDown')
   await press('ArrowDown')
   await press('ArrowRight')

@@ -45,11 +45,13 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.equal(arrows(), 0)
   })
 
+  await press('ArrowDown')
   for (const saved of [false, true]) {
     withStatus({ ...OFF, flag_benchmark: saved, flags: ['benchmark'], env_flags: ['benchmark'] })
     await render()
     await press('ArrowRight')
     check(`a flag the environment turns on shows On and cannot be switched here, saved ${saved ? 'On' : 'Off'}`, () => {
+      assert.equal(doc.querySelector('.cs-opt-row.on b').textContent, 'Benchmark page')
       assert.deepEqual(rows(), ['Benchmark page: On', 'Custom games: Off'])
       assert.equal(arrows(), 2)
       assert.ok(!doc.querySelector('[aria-label="Next Benchmark page"]'), 'no arrow on the locked row')
@@ -65,6 +67,18 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
       assert.ok(!(SETTING in scenario.paramsByMethod))
     })
   }
+
+  withStatus({ ...OFF, flags: ['benchmark', 'custom_games'], env_flags: ['benchmark', 'custom_games'] })
+  await render()
+  await press('ArrowDown')
+  await press('ArrowRight')
+  check('with both switches locked there is nothing to change, and the arrow key on Custom games changes nothing', () => {
+    assert.equal(doc.querySelector('.cs-opt-row.on b').textContent, 'Custom games')
+    assert.deepEqual(rows(), ['Benchmark page: On', 'Custom games: On'])
+    assert.equal(arrows(), 0)
+    assert.deepEqual(hints(), ['↑↓Move', 'EscBack'])
+    assert.ok(!(SETTING in scenario.paramsByMethod))
+  })
 
   withStatus(OFF)
   await render()
@@ -94,7 +108,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   scenario.byMethod[SETTING] = { ok: true, settings: { ...SETTINGS, flag_benchmark: true } }
   const next = doc.querySelector('[aria-label="Next Benchmark page"]')
   next.focus()
-  await act(async () => { next.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await act(async () => { next.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })) })
   await settle()
   check('a click on its value writes the setting, shows the answer and asks for the status again', () => {
     assert.deepEqual(scenario.paramsByMethod[SETTING], { key: 'flag_benchmark', value: true })
