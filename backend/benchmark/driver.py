@@ -19,7 +19,7 @@ import time
 import uuid
 from collections.abc import Callable
 from .. import library
-from ..hermes.workflow import ON_ITS_OWN
+from ..hermes.workflow import KIND_RULES, ON_ITS_OWN
 from ..system import paths
 from . import batches, store
 from .store import StoreError
@@ -38,8 +38,15 @@ MAX_TURNS = 2000
 logger = logging.getLogger(__name__)
 
 
-def sent(prompt: dict) -> str:
-    return prompt["text"].rstrip() + "\n\n" + ON_ITS_OWN
+def kind_context(kind: str) -> str:
+    """What a run made in C is told, as a New Game chat is while Custom games is on; a GB Studio run is told nothing
+    more than before kinds."""
+    return "" if kind == "gbstudio" else f"Create its project with {library.NEW_PROJECT[kind]}. {KIND_RULES[kind]}"
+
+
+def sent(batch: dict) -> str:
+    told = " ".join(filter(None, (ON_ITS_OWN, kind_context(batches.made_in(batch)))))
+    return batch["prompt"]["text"].rstrip() + "\n\n" + told
 
 
 class GatewayError(Exception):
@@ -67,10 +74,19 @@ def find_request(request: str) -> dict | None:
 
 
 def start(
-    request: str, prompt: dict, models: list[dict], effort: str, turns: int, gateway, announce, asked_of=None
+    request: str,
+    prompt: dict,
+    models: list[dict],
+    effort: str,
+    turns: int,
+    gateway,
+    announce,
+    asked_of=None,
+    kind: str = "gbstudio",
 ) -> dict:
     """The batch is driven in a copy of the caller's context, where Hermes keeps the profile. ``asked_of``: the store
-    id the caller read; under the run lock a store reset since is refused (``STORE_CHANGED``)."""
+    id the caller read; under the run lock a store reset since is refused (``STORE_CHANGED``). ``kind``: what its games
+    are made in."""
     again = find_request(request)
     if again is not None:
         return again
@@ -86,7 +102,7 @@ def start(
             return again
         if not recover_locked(gateway):  # an earlier batch's turn is not confirmed ended
             raise StoreError("BATCH_RUNNING", "A benchmark batch is already running.")
-        batch = batches.create(request, prompt, models, effort, turns)
+        batch = batches.create(request, prompt, models, effort, turns, kind)
         batches.set_active(batch["id"])
         context = contextvars.copy_context()
         thread = threading.Thread(
@@ -147,7 +163,7 @@ def _one_run(batch: dict, run: dict, gateway, announce, pause) -> str:
         "admission": None,
         "started": started,
     }
-    text = sent(batch["prompt"])
+    text = sent(batch)
     batches.write_prompt(batch_id, folder, text)
     batches.write_run(batch_id, folder, batches.RUN, record)
     _set_run(batch_id, place, "running")
@@ -302,7 +318,7 @@ def result_of(
         },
         "calls": _number(told.get("api_calls")),
         "cost": {"usd": _number(told.get("estimated_cost_usd")), "status": told.get("cost_status")},
-        "kind": _kind(game) if project is not None else None,
+        "kind": batches.made_in(batches.record(batch_id)) if project is not None else None,
         "tools": tools,
         "tool_errors": mistakes,
         "game": {
@@ -311,10 +327,6 @@ def result_of(
             "rom": str(rom) if rom is not None and rom.is_file() else None,
         },
     }
-
-
-def _kind(game) -> str:
-    return "gbdk" if library.written_in_c(game) else "gbstudio"
 
 
 def _title(project) -> str:
@@ -445,7 +457,7 @@ def recover_locked(gateway, pause=time.sleep) -> bool:
             if session and not admission and record.get("submission"):
                 # The driver went between making the session and hearing of the prompt: Hermes is asked whether
                 # it holds it, and nothing is submitted.
-                admission = _reconcile(gateway, record, sent(body["prompt"]), pause, lambda: False, patient=False)
+                admission = _reconcile(gateway, record, sent(body), pause, lambda: False, patient=False)
                 if admission:
                     batches.write_run(batch_id, folder, batches.RUN, {**record, "admission": admission})
                 else:  # looked for, not proven gone: its chat stays under this run's rules

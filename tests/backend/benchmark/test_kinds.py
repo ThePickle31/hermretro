@@ -30,19 +30,23 @@ def gb_studio_game(parent: Path) -> Path:
 MAKERS = {"gbdk": c_game, "gbstudio": gb_studio_game}
 
 
+def batch_of(kind: str, request: str = "a" * 16, models=(OPUS,)) -> dict:
+    return batches.create(request, {"name": "Bolt", "text": "Make a game."}, list(models), "high", 300, kind)
+
+
 class EitherKind(unittest.TestCase):
-    """The batch's first run made a game in C, its second one in GB Studio, each found as the driver finds it."""
+    """A batch started with Custom games on made its game in C, one started with it off in GB Studio, each found as
+    the driver finds it."""
 
     def setUp(self):
         self.home = isolated_home(self).home
-        made = batches.create("a" * 16, {"name": "Bolt", "text": "Make a game."}, [OPUS, SOL], "high", 300)
-        self.id = made["id"]
-        self.folders = dict(zip(MAKERS, (run["folder"] for run in made["runs"]), strict=True))
-        for kind, folder in self.folders.items():
-            self.end(folder, MAKERS[kind])
+        self.ids, self.folders = {}, {}
+        for kind, request, model in zip(MAKERS, ("a" * 16, "b" * 16), (OPUS, SOL), strict=True):
+            made = batch_of(kind, request, (model,))
+            self.ids[kind], self.folders[kind] = made["id"], made["runs"][0]["folder"]
+            self.end(self.folders[kind], MAKERS[kind], made["id"])
 
     def end(self, folder, maker=None, batch=None):
-        batch = batch or self.id
         game = batches.game_path(batch, folder)
         if maker is not None:
             self.assertTrue(os.path.samefile(maker(game.parent), game))
@@ -52,13 +56,14 @@ class EitherKind(unittest.TestCase):
         batches.write_run(batch, folder, batches.RESULT, driver.result_of(batch, folder, 100.0, "finished", DONE))
 
     def run_of(self, kind) -> dict:
-        return next(run for run in results.view(self.id)["runs"] if run["folder"] == self.folders[kind])
+        return results.view(self.ids[kind])["runs"][0]
 
-    def test_the_result_names_the_game_by_its_project_file_of_either_kind(self):
+    def test_the_result_names_its_game_and_the_kind_its_batch_recorded(self):
         for kind, folder in self.folders.items():
             with self.subTest(kind=kind):
-                result = batches.read_run(self.id, folder, batches.RESULT)
-                game = batches.game_path(self.id, folder)
+                self.assertEqual(batches.record(self.ids[kind])["kind"], kind)
+                result = batches.read_run(self.ids[kind], folder, batches.RESULT)
+                game = batches.game_path(self.ids[kind], folder)
                 self.assertEqual(
                     (result["kind"], result["game"]),
                     (kind, {"folder": str(game), "title": "Game", "rom": str(game / "build" / "game.gbc")}),
@@ -66,13 +71,15 @@ class EitherKind(unittest.TestCase):
                 self.assertEqual(result["cost"], {"usd": 0.42, "status": "estimated"})
 
     def test_a_run_that_made_no_game_has_no_kind(self):
-        other = batches.create("b" * 16, {"name": None, "text": "Make a game."}, [OPUS], "high", 300)
-        folder = other["runs"][0]["folder"]
-        self.end(folder, batch=other["id"])
-        stored = batches.read_run(other["id"], folder, batches.RESULT)
-        self.assertEqual((stored["kind"], stored["game"]["folder"], stored["game"]["rom"]), (None, None, None))
-        run = results.view(other["id"])["runs"][0]
-        self.assertEqual((run["result"]["kind"], run["game"]["made"]), (None, False))
+        for kind in MAKERS:
+            with self.subTest(kind=kind):
+                other = batch_of(kind, "c" * 16 if kind == "gbdk" else "d" * 16)
+                folder = other["runs"][0]["folder"]
+                self.end(folder, batch=other["id"])
+                stored = batches.read_run(other["id"], folder, batches.RESULT)
+                self.assertEqual((stored["kind"], stored["game"]["folder"], stored["game"]["rom"]), (None, None, None))
+                run = results.view(other["id"])["runs"][0]
+                self.assertEqual((run["result"]["kind"], run["game"]["made"]), (None, False))
 
     def test_the_page_reads_plays_and_rates_each_kind_alike(self):
         for kind, folder in self.folders.items():
@@ -80,30 +87,31 @@ class EitherKind(unittest.TestCase):
                 run = self.run_of(kind)
                 self.assertEqual((run["result"]["kind"], run["result"]["builds"]), (kind, 1))
                 self.assertEqual(run["game"], {"title": "Game", "made": True, "playable": True})
-                self.assertTrue(results.cover(self.id, folder).startswith("data:image/png;base64,"))
-                played = results.play(self.id, folder)
+                batch = self.ids[kind]
+                self.assertTrue(results.cover(batch, folder).startswith("data:image/png;base64,"))
+                played = results.play(batch, folder)
                 self.assertEqual((played["romSha256"], played["title"]), (hashlib.sha256(ROM).hexdigest(), "Game"))
-                self.assertEqual(results.rate(self.id, folder, 3), {"rating": 3})
+                self.assertEqual(results.rate(batch, folder, 3), {"rating": 3})
                 self.assertEqual(self.run_of(kind)["rating"], 3)
                 self.assertEqual(
-                    report.timeline(self.id, folder)["steps"],
+                    report.timeline(batch, folder)["steps"],
                     [{"at": 4.0, "tool": "chromatic_rom_build", "calls": 1, "errors": 0, "seconds": 0.0}],
                 )
 
     def test_compare_and_export_carry_each_runs_kind(self):
-        other = batches.create("b" * 16, {"name": "Bolt", "text": "Make a game."}, [OPUS], "high", 300)
-        self.end(other["runs"][0]["folder"], c_game, other["id"])
-        compared = report.compare([self.id, other["id"]])["batches"]
+        compared = report.compare([self.ids["gbdk"], self.ids["gbstudio"]])["batches"]
         self.assertEqual(
-            [[run["result"]["kind"] for run in batch["runs"]] for batch in compared], [["gbdk", "gbstudio"], ["gbdk"]]
+            [[run["result"]["kind"] for run in batch["runs"]] for batch in compared], [["gbdk"], ["gbstudio"]]
         )
-        exported = json.loads(Path(report.export(self.id)["path"]).read_text())
-        self.assertEqual([run["result"]["kind"] for run in exported["runs"]], ["gbdk", "gbstudio"])
+        for kind, batch in self.ids.items():
+            with self.subTest(kind=kind):
+                exported = json.loads(Path(report.export(batch)["path"]).read_text())
+                self.assertEqual([run["result"]["kind"] for run in exported["runs"]], [kind])
 
     def test_each_kind_is_kept_as_a_game_of_its_kind(self):
         for kind, folder in self.folders.items():
             with self.subTest(kind=kind):
-                kept = results.keep(self.id, folder)["game"]
+                kept = results.keep(self.ids[kind], folder)["game"]
                 root = Path(library.Registry(paths.library_dir()).get(kept)["projectRoot"])
                 card = game_card.load(root)
                 self.assertEqual((card["kind"], card["format"]), (kind, {"gbdk": 2, "gbstudio": 1}[kind]))
@@ -111,18 +119,21 @@ class EitherKind(unittest.TestCase):
                 self.assertEqual((root / "build" / "game.gbc").read_bytes(), ROM)
                 self.assertTrue(self.run_of(kind)["kept"])
                 with self.assertRaises(store.StoreError) as again:
-                    results.keep(self.id, folder)
+                    results.keep(self.ids[kind], folder)
                 self.assertEqual(again.exception.code, "ALREADY_KEPT")
 
-    def test_a_batch_with_a_game_of_each_kind_is_deleted_whole(self):
+    def test_a_batch_of_each_kind_is_deleted_whole(self):
         hermes = Hermes(rows={f"s-{folder}": set() for folder in self.folders.values()})
-        batches.update(self.id, lambda body: body.update(state="finished"))
-        self.assertEqual(removal.begin([self.id], store.store_id(), hermes), [self.id])
+        for batch in self.ids.values():
+            batches.update(batch, lambda body: body.update(state="finished"))
+        ids = sorted(self.ids.values())
+        self.assertEqual(sorted(removal.begin(ids, store.store_id(), hermes)), ids)
         removal.resume(hermes, lambda _event: None)
         for thread in threading.enumerate():
             if thread.name == "hermretro-benchmark-delete":
                 thread.join(10)
-        self.assertFalse((self.home / "benchmark" / "batch" / self.id).exists())
+        for batch in ids:
+            self.assertFalse((self.home / "benchmark" / "batch" / batch).exists())
         self.assertEqual(sorted(hermes.deleted), sorted(f"s-{folder}" for folder in self.folders.values()))
 
 

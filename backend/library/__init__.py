@@ -12,7 +12,7 @@ from .install.install_stage import cache_bytes as install_review_bytes
 from .install.install_stage import clear_cache as clear_install_reviews
 from .install.install_stage import start_cleanup as start_install_review_cleanup
 from .install.install_updates import FILES as UPDATE_FILES
-from .bindings import NEW_PROJECT, new_game_kind
+from .bindings import NEW_PROJECT, new_game_kind, started_kind
 from .games import (
     PNG_MAGIC,
     SELECTORS,
@@ -105,6 +105,7 @@ __all__ = [
     "project_files",
     "publish_preview",
     "read_json",
+    "started_kind",
     "record_test_build",
     "rom_only_record",
     "source_digest",

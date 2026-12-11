@@ -8,6 +8,7 @@ from pathlib import Path
 from . import ownership, plan_stages, project
 
 MAX_FORMER = 32
+CUSTOM_GAMES = "custom_games"
 NO_SOURCE = "This game was installed without its source, so it has no chat."
 # How a New Game conversation creates its project, by the kind of game it makes.
 NEW_PROJECT = {
@@ -106,6 +107,11 @@ def binding_for(registry, profile: str | None, ids, snapshot: dict | None = None
         return None, None
     kind, identifier, entry = _binding_in(registry.load() if snapshot is None else snapshot, profile, wanted)
     return kind, project.identified_game(identifier, entry) if kind == "game" else entry
+
+
+def started_kind(switches) -> str:
+    """What a game started now is made in: ``gbdk`` while Custom games is on, else ``gbstudio``."""
+    return "gbdk" if CUSTOM_GAMES in switches else "gbstudio"
 
 
 def new_game_kind(pending: dict) -> str:

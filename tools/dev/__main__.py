@@ -336,6 +336,8 @@ def cmd_review(args) -> int:
 def cmd_bench(args) -> int:
     root = hermes.hermes_root()
     profile = root / "profiles" / hermes.STUDIO
+    if args.custom_games and args.verb != "run":
+        raise bench.BenchError("--custom-games is for bench run")
     if args.verb == "report":
         if args.games:
             raise bench.BenchError("bench report takes no games (--run FOLDER or --sessions ID ...)")
@@ -361,7 +363,9 @@ def cmd_bench(args) -> int:
     bench.current_gateway(root, hermes.STUDIO, TOP, lambda: reload_profiles(root, hermes.loading_profiles(root)))
     bench.no_other_copy_games(TOP)
     with bench.no_pictures(hermes.STUDIO):
-        folder = bench.run(prompts, hermes.STUDIO, profile, bench.RUNS, TOP)
+        folder = bench.run(
+            prompts, hermes.STUDIO, profile, bench.RUNS, TOP, "gbdk" if args.custom_games else "gbstudio"
+        )
     try:
         print(bench.table(bench.reports(profile, folder)))
     except (bench.BenchError, sqlite3.Error) as error:
@@ -432,6 +436,9 @@ def parser() -> argparse.ArgumentParser:
     benchmark.add_argument(
         "--against",
         help="compare: this earlier run (default: the newest finished one before it with exactly its games)",
+    )
+    benchmark.add_argument(
+        "--custom-games", action="store_true", help="run: each game is made in C, as with the Labs switch on"
     )
     benchmark.set_defaults(run=cmd_bench)
     return top

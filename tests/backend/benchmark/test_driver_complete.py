@@ -28,7 +28,8 @@ class Incomplete(DriverCase):
         self.assertIn("incomplete", batches.ENDED)
 
     def test_the_instruction_follows_the_prompt_after_a_blank_line(self):
-        self.assertEqual(driver.sent({"text": "Make a platformer.\n\n"}), "Make a platformer.\n\n" + ON_ITS_OWN)
+        batch = {"prompt": {"text": "Make a platformer.\n\n"}}
+        self.assertEqual(driver.sent(batch), "Make a platformer.\n\n" + ON_ITS_OWN)
         for words in ("do not ask questions or wait for approval", "title screen to the ending", "build report"):
             self.assertIn(words, ON_ITS_OWN)
 

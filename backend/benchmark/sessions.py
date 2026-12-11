@@ -114,6 +114,18 @@ def hardware_refusal(ids, tool: str) -> tuple[str, str] | None:
     return None
 
 
+def made_in(ids) -> str | None:
+    """The kind a run's chat makes its game in, as its batch recorded it; None for any other chat, or once its batch
+    is gone."""
+    session = session_of(ids)
+    if session is None:
+        return None
+    try:
+        return batches.made_in(batches.record(session.batch))
+    except store.StoreError:
+        return None
+
+
 def destination(ids) -> str | None:
     session = session_of(ids)
     return str(session.game) if session is not None else None

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .. import library
 from ..hermes import api as hermes_api
 from ..hermes import finite_chat, host
 from ..hermes.declare import rpc
@@ -137,7 +138,7 @@ def _unreachable(error: Exception) -> store.StoreError:
     return store.StoreError("HERMES_UNREACHABLE", "Hermes could not be reached to run the benchmark.")
 
 
-def _start(params: dict) -> dict:
+def _start(params: dict, kind: str) -> dict:
     store.same_store(params.get("store"))
     request, prompt = params.get("request"), params.get("prompt")
     turns = params.get("turns", driver.DEFAULT_TURNS)
@@ -165,6 +166,7 @@ def _start(params: dict) -> dict:
             _Gateway(),
             _announce,
             params.get("store"),
+            kind,
         )
     except driver.GatewayError as error:
         raise _unreachable(error) from error
@@ -255,7 +257,7 @@ def _export(params: dict) -> dict:
 
 @rpc("benchmark_run_start")
 def rpc_benchmark_run_start(ctx):
-    return _handler(ctx, _start)
+    return _handler(ctx, lambda params: _start(params, library.started_kind(flags.enabled(ctx.get_config))))
 
 
 @rpc("benchmark_run_stop")

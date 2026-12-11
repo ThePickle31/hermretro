@@ -16,7 +16,6 @@ from . import bindings, direct_play, game_card, jobs, ownership, plan_cards, pla
 from .thumbnails import read_thumbnail
 
 logger = host.logger
-CUSTOM_GAMES = "custom_games"
 
 
 def _games_dir_made():
@@ -532,7 +531,7 @@ def rpc_build(ctx):
         try:
             registry = host._registry()
             if action == "start":
-                kind = "gbdk" if CUSTOM_GAMES in flags.enabled(ctx.get_config) else "gbstudio"
+                kind = bindings.started_kind(flags.enabled(ctx.get_config))
                 record = registry.build_start(stored, here, params.get("name"), params.get("plan") is True, kind)
                 return {"ok": True, "pending": {key: record[key] for key in ("storedId", "name", "createdAt")}}
             if action == "bind":

@@ -3,8 +3,8 @@ import os
 import shutil
 from unittest import mock
 
-from backend import library
-from backend.benchmark import sessions
+from backend import benchmark, library
+from backend.benchmark import batches, sessions
 from backend.broker.broker import Denied, Lane
 from backend.hermes import host as hermes_host
 from backend.hermes import tool_args
@@ -18,13 +18,18 @@ RUN_CHAT = {"conversation_id": "bench-chat", "session_id": "bench-chat"}
 
 
 class Reach(SessionCase):
-    """What a run's chat may reach is the same whether its game is written in C or made in GB Studio."""
+    """What a run's chat may reach is the same whether its batch made its game in C or in GB Studio, or was recorded
+    before batches named a kind."""
 
     def each_kind(self):
-        for kind, maker in MAKERS.items():
-            with self.subTest(kind=kind):
+        for kind, recorded in (("gbdk", "gbdk"), ("gbstudio", "gbstudio"), ("gbstudio", None)):
+            with self.subTest(kind=kind, recorded=recorded):
+                batches.update(self.batch, lambda body, recorded=recorded: body.update(kind=recorded))
+                if recorded is None:
+                    batches.update(self.batch, lambda body: body.pop("kind"))
+                self.assertEqual(benchmark.made_in(["bench-chat"]), kind)
                 shutil.rmtree(self.game, ignore_errors=True)
-                self.assertTrue(os.path.samefile(maker(self.game.parent), self.game))
+                self.assertTrue(os.path.samefile(MAKERS[kind](self.game.parent), self.game))
                 yield kind, library.game_project_file(self.game)
 
     def test_a_new_broker_selects_the_runs_game_of_either_kind_again(self):

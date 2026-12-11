@@ -128,8 +128,9 @@ def _valid_batch(body) -> dict:
     return body
 
 
-def create(request: str, prompt: dict, models: list[dict], effort: str, turns: int) -> dict:
-    """The caller holds the run lock."""
+def create(request: str, prompt: dict, models: list[dict], effort: str, turns: int, kind: str = "gbstudio") -> dict:
+    """The caller holds the run lock. ``kind``: what the batch's games are made in, read from the switch as it
+    starts."""
     started = time.time()
     stamp = time.strftime("%Y-%m-%d_%H-%M-%S", time.localtime(started))
     with store.locked(change=True) as home:
@@ -159,6 +160,7 @@ def create(request: str, prompt: dict, models: list[dict], effort: str, turns: i
                 "prompt": prompt,
                 "effort": effort,
                 "turns": turns,
+                "kind": kind,
                 "runs": [
                     {
                         "place": place,
@@ -178,6 +180,11 @@ def create(request: str, prompt: dict, models: list[dict], effort: str, turns: i
         finally:
             os.close(parent)
     return body
+
+
+def made_in(body: dict) -> str:
+    """A batch recorded before batches named their kind made its games in GB Studio."""
+    return "gbdk" if body.get("kind") == "gbdk" else "gbstudio"
 
 
 def _meta(fd: int) -> dict:

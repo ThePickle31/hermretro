@@ -90,21 +90,27 @@ part.
   (8 MiB) is refused (`STORE_FULL`).
 - `batch/<YYYY-MM-DD_HH-MM-SS>/` (local time the batch started; `_2`, `_3` when taken): the name is the batch's id,
   the only form an RPC accepts.
-  - `batch.json`: `{ version, id, request, started, ended, state, stop, prompt: { name, text }, effort, turns,
-    runs: [{ place, folder, provider, model, state }] }`. A batch is `running`, `finished`, `stopped` or
+  - `batch.json`: `{ version, id, request, started, ended, state, stop, prompt: { name, text }, effort, turns, kind,
+    runs: [{ place, folder, provider, model, state }] }`. `kind` is what every run of the batch makes its game in:
+    `gbdk` (C) when Custom games was on as `benchmark_run_start` was asked (`flag_custom_games`, or
+    `HERMRETRO_FLAGS=custom_games`; `library.started_kind`, as a New Game's start reads it), else `gbstudio`. It is
+    read once, then only from here (`batches.made_in`): a batch recorded before batches named it is `gbstudio`. A batch is `running`, `finished`, `stopped` or
     `interrupted`; a run `waiting`, `running`, `finished`, `incomplete`, `failed`, `stopped`, `not_run` or `interrupted`.
   - `export.json`: the batch written out for the owner (below), replaced by each export.
   - One folder per model, `NN-<slug>` (the place and at most 60 ASCII characters of the provider and model; the pair
     itself is in the records):
     - `prompt.txt`: the text submitted: the batch's prompt, a blank line, then `ON_ITS_OWN`
       (`backend/hermes/workflow.py`), which tells the model to make the whole game without asking (nobody answers).
+      A `gbdk` batch's runs are then told to make it in C as a New Game chat is while Custom games is on
+      (`driver.kind_context`: its creator, `library.NEW_PROJECT`, and its rules, `KIND_RULES`); a `gbstudio` batch's
+      text ends at `ON_ITS_OWN`, as before kinds.
     - `run.json`: the pair, the effort and turn limit, `session`, `admission`, `started`; written before the prompt
       is submitted.
     - `result.json`: `state`, `ended`, `seconds`, and from Hermes's receipt `outcome`, `ending`, `error`, the model
       and provider as served, `tokens`, `calls`, `cost { usd, status }`; `tools { name: count }` and `tool_errors`
       counted from `events.jsonl`; `game { folder, title, rom }`, the game found by the library's rule for a project
       file of either kind (`library.game_project_file`: its `.gbsproj`, else its `gbdk.json`), and `kind` beside the
-      cost (`gbdk` for a game written in C, `gbstudio`, null when the run made none). A value Hermes did not report is
+      cost: the batch's kind when the run made a game, null when it made none. A value Hermes did not report is
       `null`, never zero; `recorded: false` marks a run that ended without a receipt's result.
     - `events.jsonl`: `{ at, id, tool, status, seconds }` per tool call (no arguments, no results).
     - `transcript.json`: `{ version, partial, messages }`, the turn's messages as Hermes's receipt has them,
@@ -158,6 +164,9 @@ A failed run does not end the batch. The turn limit is 300 unless the request sa
 
 - A new project goes to the run's `game/` whatever was asked, and a taken folder is not retried under another name.
 - Selecting a project, or a plugin tool's `project`, is refused unless it is that `game/` (`BENCHMARK_GAME_ONLY`).
+- Creating a project of the other kind than its batch's is refused with a New Game chat's codes and sentences
+  (`CUSTOM_GAMES_OFF` for C in a `gbstudio` batch, `MADE_IN_C` for GB Studio in a `gbdk` one): the broker asks
+  `benchmark.made_in`, which reads the batch's record, never the switch.
 - The broker's hardware tools, `chromatic_game_publish` and the install of ModRetro's CLI
   (`chromatic_studio_device_cli`) are refused (`BENCHMARK_EMULATOR_ONLY`) before any approval.
 - Hermes's `image_generate` is blocked in a run's chat (`backend/hermes/image_generation.py`): a generated picture
@@ -278,10 +287,12 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 ## Tests
 
 `tests/backend/benchmark/`: `test_store.py` (the files, the limits, the lock, links, unusable files, models, lineups and versions),
-`test_rpcs.py` (the flag and the answers, Run's validation), `test_kinds.py` (a run's game written in C and one made
-in GB Studio through its result, the page's reads, play, rating, steps, compare, export, keep and deletion, and an old
-batch's results with no kind), `test_kind_reach.py` (what a run's chat reaches, and the broker's selection of its game
-again after a restart, for either kind), `test_batches.py` (a batch's files), `test_driver.py`
+`test_rpcs.py` (the flag and the answers, Run's validation), `test_run_kind.py` (Custom games read once as a batch
+starts, through the run RPC and the real driver: on, off, its environment form, flipped while the batch runs; what a
+run's chat is sent for each kind; a batch from before kinds), `test_kinds.py` (a C batch's game and a GB Studio batch's
+through its result, the page's reads, play, rating, steps, compare, export, keep and deletion, and an old batch's
+results with no kind), `test_kind_reach.py` (what a run's chat reaches, and the broker's selection of its game again
+after a restart, for either kind and a batch from before kinds), `test_batches.py` (a batch's files), `test_driver.py`
 (driving and Stop with a stand-in for Hermes's gateway), `test_driver_recovery.py` (lost answers and
 recovery), `test_sessions.py` (what a run's chat reaches, in
 the registry, the broker, the engine call and the plugin's tools), `test_results.py` (what the page reads: one read

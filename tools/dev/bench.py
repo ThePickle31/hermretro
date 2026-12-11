@@ -25,6 +25,7 @@ sys.path.append(str(Path(__file__).resolve().parents[2]))
 
 import bench_usage
 import local_hermes as hermes
+from backend.benchmark.driver import kind_context
 from backend.system import paths
 from bench_sessions import BenchError, calls, decoded, family, snapshot, spent, tool_result, unique
 
@@ -93,6 +94,17 @@ def games(names: list[str]) -> list[Path]:
 
 def command(prompt: Path, profile: str) -> list[str]:
     return ["hermes", "-p", profile, "chat", "--query-file", str(prompt), "--oneshot", "-Q", "--reasoning", REASONING]
+
+
+def query(prompt: Path, kind: str, folder: Path) -> Path:
+    """A game made in C is told so after its prompt, as a benchmark batch's run is; a GB Studio game's prompt goes as
+    written."""
+    told = kind_context(kind)
+    if not told:
+        return prompt
+    sent = folder / prompt.name
+    sent.write_text(prompt.read_text(encoding="utf-8").rstrip() + "\n\n" + told + "\n", encoding="utf-8")
+    return sent
 
 
 def workspace(profile: str, home: Path, checkout: Path | None) -> tuple[Path, str | None]:
@@ -178,7 +190,9 @@ def no_other_copy_games(checkout: Path) -> None:
         )
 
 
-def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Path | None) -> Path:
+def run(
+    prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Path | None, kind: str = "gbstudio"
+) -> Path:
     cwd, why = workspace(profile, home, checkout)
     if why:
         print(why, flush=True)
@@ -192,6 +206,7 @@ def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Pat
         "commit": commit_of(checkout),
         "cwd": str(cwd),
         "reasoning": REASONING,
+        "kind": kind,
         "games": {},
     }
     cwd.mkdir(parents=True, exist_ok=True)
@@ -201,9 +216,10 @@ def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Pat
     try:
         for prompt in prompts:
             log = folder / f"{prompt.stem}.log"
+            sent = query(prompt, kind, folder)
             with log.open("wb") as out:
                 child = subprocess.Popen(
-                    command(prompt, profile),
+                    command(sent, profile),
                     cwd=cwd,
                     stdin=subprocess.DEVNULL,
                     stdout=out,
@@ -211,7 +227,7 @@ def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Pat
                 )
             children[prompt.stem] = child
             record["games"][prompt.stem] = {
-                "prompt": prompt.read_text(encoding="utf-8"),
+                "prompt": sent.read_text(encoding="utf-8"),
                 "log": log.name,
                 "pid": child.pid,
                 "started": time.time(),
