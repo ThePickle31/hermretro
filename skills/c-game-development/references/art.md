@@ -8,33 +8,49 @@ the [cartridge's limits](cartridge.md).
 
 1. `chromatic_graphics_analyze {"assetPath": "assets/title.png", "kind": "background"}` checks a PNG against the
    hardware: at most 256 distinct tiles (flips count as the same), four colours a tile, eight palettes, colours in
-   15 bits. It names each tile that breaks a limit. Leave out `colorMode` on a game written in C.
+   15 bits (each channel's top five bits: two colours that differ only below them are one). It names each tile
+   that breaks a limit. Leave out `colorMode` on a game written in C.
 2. `chromatic_graphics_reduce {"sourcePath": "scratch/title-painting.png", "outputPath": "assets/title.png"}`
    redraws a painted or generated picture to fit: 160 × 144 by default (`width` and `height` in multiples of 8 for
-   larger), within the tile and palette limits.
+   larger), within the tile and palette limits, written outside `src/` and `build/`.
 3. `chromatic_graphics_to_c {"sourcePath": "assets/title.png", "outputPath": "src/title.c", "kind": "background"}`
-   runs GBDK's `png2asset` and writes `src/title.c` and `src/title.h`. Convert again after changing the picture; it
-   replaces its own earlier output.
+   runs GBDK's `png2asset` and writes `src/title.c` and `src/title.h`. Convert again after changing the picture:
+   it replaces a pair it made itself, and nothing else.
 
 A background becomes `title_tiles` (`title_TILE_COUNT` of them), `title_palettes` (`title_PALETTE_COUNT`),
-`title_map` and `title_map_attributes` (one byte a cell each, `title_WIDTH / title_TILE_W` cells across). A sprite
-sheet (`"kind": "sprite"`, `frameWidth`, `frameHeight`, `spriteMode` `8x8` or `8x16`) becomes `<name>_tiles`,
+`title_map` and `title_map_attributes`, one byte a cell each, `mapWidth` by `mapHeight` cells. A sprite sheet
+(`"kind": "sprite"`, `frameWidth`, `frameHeight`, `spriteMode` `8x8` or `8x16`) becomes `<name>_tiles`,
 `<name>_palettes` and `<name>_metasprites[]`, one metasprite a frame in reading order, its pivot at the frame's
-centre.
+centre. A sprite's transparent pixels are the fully transparent ones and GB Studio's transparent green, `#65ff00`.
 
-The result's `use` is the shortest way to show it:
+The result's `use` is C to paste into the game, and its `tiles`, `palettes` and `objects` say what it takes:
 
-- For a background: `set_bkg_palette`, `set_bkg_data` from tile 0, `set_bkg_attributes` and `set_bkg_tiles` at the
-  map's top-left. It writes the whole map in one call, so it suits a map of at most 32 × 32 tiles; a larger one
-  goes through [the scroll piece](pieces.md#a-map-larger-than-the-screen).
-- For a sprite sheet: `set_sprite_palette`, `set_sprite_data` from tile 0, `SPRITES_8x8` and one
-  `move_metasprite_ex` at hardware coordinates (screen x + 8, y + 16).
-- With `banked: true` it starts with `SWITCH_ROM(BANK(name))` and leaves that bank mapped: call it from code in
-  bank 0, or use `PICTURE_SHOW(title)` from [the picture piece](pieces.md#a-picture), which works from anywhere and
-  puts the bank back.
+- **A background:** the calls that load its palettes from palette 0 and its tiles from tile 0, and draw its map at
+  the top-left. A map wider or taller than the hardware's 32 × 32 draws its first 32 × 32; [the scroll
+  piece](pieces.md#a-map-larger-than-the-screen) draws the rest as the camera moves.
+- **A banked background** (`banked: true`, for a game with many pictures): one function, `show_title()`, to define
+  once in a file without `#pragma bank` and call from anywhere. It sits in the fixed bank (`NONBANKED`), switches to
+  the picture's bank and back to its caller's, so banked code calls it through a declaration,
+  `void show_title(void);`.
+- **A sprite sheet:** two functions to define once in one file. `load_hero(first_tile, first_palette)` loads its
+  `tiles` tiles and `palettes` palettes there and sets the sprite size: call it once, not every frame.
+  `show_hero(frame, first, x, y)` draws a frame from OAM slot `first` at hardware coordinates (screen x + 8,
+  y + 16) and hides the rest of the sheet's slots, `first` to `first + objects - 1`, so a smaller frame after a
+  larger one leaves nothing behind; it draws nothing when `first + objects` passes 40. Banked, both are
+  `NONBANKED` like `show_title()`.
 
-Every picture's `use` loads from tile 0 and palette 0. When several share the screen, load each at its own first
-tile and palette (and add those to the tile numbers and palette bits), or give each screen its own.
+Several sheets share the screen at their own tiles, palettes and slots: the next sheet's first tile is this one's
+plus its `tiles` (an even one for 8 × 16 sprites), its first palette this one's plus its `palettes` (eight in
+all), its first slot this one's plus its `objects` (40 in all). The sprite size is one setting for the whole
+screen: convert every sheet on it with the same `spriteMode`. The [sprites piece](pieces.md#sprites) draws a sheet
+loaded this way at its first tile and palette, for things that come and go, flip or leave the screen.
+
+`chromatic_graphics_to_c` refuses, saying why: more than 256 tiles, a background over 255 tiles on a side, a
+sprite frame of more than 40 objects, a sheet with nothing drawn, a name another picture made C under `src/`
+already has (`OUTPUT_NAME_TAKEN`), a file there it did not make (`OUTPUT_EXISTS`), and an `outputPath` in a folder
+the build skips. All of a picture's tables go in one bank of 16 KiB: a map and its attributes take two bytes a
+cell, so a picture past about 8,000 cells converts but fails the build with `BankPack: ERROR! … is too large for
+bank size 16384` ([building](building.md#reading-the-result)). Split a world that large into several pictures.
 
 ## Tiles written by hand
 

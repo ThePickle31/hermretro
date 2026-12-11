@@ -53,12 +53,13 @@ uint8_t far_byte(uint8_t bank, const uint8_t *source) {
 ```
 
 - Never call `SWITCH_ROM` from code in a switchable bank: it unmaps the code that is running. Call a bank 0 helper
-  (`far_copy`, `far_byte`, `picture_show`) instead.
+  (`far_copy`, `far_byte`, a picture's `show_<name>`) instead.
 - A pointer is an address, not a bank: a pointer to banked data, or to a `BANKED` function, means nothing unless
   that bank is mapped when it is used. Pass the bank beside it.
-- `chromatic_graphics_to_c` with `banked: true` writes a `#pragma bank 255` file. The `use` it returns starts with
-  `SWITCH_ROM(BANK(name))` and does not switch back: run it from bank 0 code only, or show the picture with
-  `PICTURE_SHOW(name)` from [the picture piece](pieces.md#a-picture), which puts the caller's bank back.
+- `chromatic_graphics_to_c` with `banked: true` writes a `#pragma bank 255` file, and its `use` is such a helper:
+  `show_<name>` (a sheet's `load_<name>` too), `NONBANKED`, which switches to the picture's bank and back to the
+  caller's. Define it in a file without `#pragma bank`: in a banked file GBDK may move that file's `const` data
+  into bank 0 ([art](art.md#from-a-picture-to-the-screen)).
 
 ## Saves
 
@@ -89,3 +90,10 @@ void save_store(const void *data, uint8_t size) {
 Save when something worth keeping happens (a level cleared, a record), not every frame. In the emulator,
 every `chromatic_emulator_run` boot starts with no save on the cartridge: a save written and loaded again in one session can
 be checked there, but not one surviving the power going off. Say so when reporting a save.
+
+Check a save through the game's own copy of it in work RAM: the variables `save_load` filled and `save_store` was
+given, and the answer `save_load` gave, kept in a variable, each read by name (`chromatic_emulator_inspect` with
+`symbol`). That works with any `saveKiB`. The save piece writes cartridge RAM by address, so nothing there has a
+name. A variable a game places in cartridge RAM itself (`__at (0xA010) uint8_t kept;`) is read by name only with
+`saveKiB: 8` and on a frame while the game has the RAM enabled: otherwise `SYMBOL_NOT_READABLE` (with 32 or 128
+KiB, the name does not say which bank holds it).
