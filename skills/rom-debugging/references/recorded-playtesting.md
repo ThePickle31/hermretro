@@ -237,8 +237,11 @@ regression: play that check again with `recording:{}` and bind the new
 recording. Each check is one replay that judges itself in the same call, so
 nothing comes between; each replay ends the emulator session, and the last one
 stays open where it ended. When the run ended an attempt that was still being
-recorded, `endedSession` names it (it is kept, stopped). Nothing is kept when a
-build finished during the run or a call was refused: run it again.
+recorded, `endedSession` names it (it is kept, stopped). A check whose
+recording is no longer in the game is not replayed and keeps its result; the
+answer names it in `unrecorded`: play it again and bind the new recording.
+Nothing is kept when a build finished during the run or a call was refused:
+run it again.
 
 F1's replay is recorded (in `artifacts/playtest-runs/`, which keeps the newest
 four within the folder's budget, never a bound one) and stopped in the same
