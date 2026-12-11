@@ -80,7 +80,9 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
   const [{ screens, lit }, setStack] = useState({ screens: [], lit: false })
   const box = useRef(null)
   const keys = useRef(null)
-  const byMouse = useRef(false)
+  const clicked = useRef(false)
+  const pointing = useRef(false)
+  const pointerFocus = useRef(null)
   const shown = tabs.find(item => item.id === tab)
   const screen = screens.at(-1)
 
@@ -96,7 +98,7 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
   const setScreens = change => setStack(stack => ({ ...stack, screens: change(stack.screens) }))
 
   const turn = change => {
-    const shown = !byMouse.current
+    const shown = !clicked.current
 
     setStack(stack => {
       const next = change(stack.screens)
@@ -115,7 +117,13 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
     : { at, onBack: onClose, onTab: dir => switchTab(nextTab(tabs, tab, dir)), setAt, view: shown }
 
   const press = event => {
-    byMouse.current = false
+    clicked.current = false
+    pointing.current = false
+
+    if (!lit && (event.key === 'Enter' || event.key === ' ') && event.target.closest('.cs-opt-row')) {
+      event.preventDefault()
+      return
+    }
 
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
       return
@@ -137,8 +145,10 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
     children: jsxs('section', {
       'aria-label': 'Options',
       className: 'cs-opt-box',
-      onClickCapture: event => { byMouse.current = event.detail > 0 },
+      onClickCapture: event => { clicked.current = event.detail > 0 },
+      onFocus: event => { pointerFocus.current = pointing.current ? event.target : null },
       onKeyDown: press,
+      onPointerDown: () => { pointing.current = true },
       ref: box,
       tabIndex: -1,
       children: [
@@ -162,7 +172,9 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
             if (focused && !row.contains(focused)) box.current.focus({ preventScroll: true })
           },
           onLeave: row => {
-            if (byMouse.current && row.contains(row.ownerDocument.activeElement)) box.current.focus({ preventScroll: true })
+            const focused = row.ownerDocument.activeElement
+
+            if (focused === pointerFocus.current && row.contains(focused)) box.current.focus({ preventScroll: true })
           },
           onRun: () => box.current?.focus?.({ preventScroll: true }),
           onOpen: next => turn(list => [...list, { ...next, at: null, key: Symbol(next.title) }]),
