@@ -35,6 +35,9 @@ export async function runWithSourceDebugState(current, setContext, operation) {
   }
 }
 
+const C_GAME_DEBUGGING =
+  "This game is written in C: GB Studio's source debugging (debugMode:'source', emulator_debug, and emulator_step's until, watch and debug) does not apply to it, and no rebuild changes that. Read a variable by its C name with emulator_inspect {view:'memory', symbol, length} while the emulator runs the selected game's default build, build/game.gbc (rom_build without outputPath), step frames with emulator_step, and read it again.";
+
 function sourceDebugUnavailable(error) {
   return { unavailable: { available: false, code: error.code, reason: error.message } };
 }
@@ -232,7 +235,7 @@ export class EmulatorSession {
     const digest = this.#service.romSha256(romPath);
     const context = this.#sourceBuilds.get(digest);
     if (context === undefined || context.projectPath !== (await this.#selectedProject()).projectPath) {
-      throw new PlaytestError(
+      throw await this.#refusal(
         "SOURCE_DEBUG_UNAVAILABLE",
         "No build in this session captured debug artifacts for this ROM in the selected project. Rebuild it with rom_build (it captures them unless captureDebugArtifacts is false) and run the ROM it returns.",
       );
@@ -313,23 +316,29 @@ export class EmulatorSession {
   }
 
   async inspectSource(input, reads = this.#service) {
-    return this.#sourceDebug().inspect(reads, input);
+    return (await this.#sourceDebug()).inspect(reads, input);
   }
 
   async stepWatch(request) {
-    const context = this.#sourceDebug();
+    const context = await this.#sourceDebug();
     await context.assertCompatibleRom((await this.#service.status()).romSha256 ?? "");
     return compileStepWatch(request, context.watchSymbols());
   }
 
-  #sourceDebug() {
+  async #sourceDebug() {
     if (this.#activeSourceDebug === undefined) {
-      throw new PlaytestError(
+      throw await this.#refusal(
         "SOURCE_DEBUG_DISABLED",
         "This emulator session runs without source debugging. Rebuild with rom_build (it captures debug artifacts unless captureDebugArtifacts is false) and start the ROM it returns with emulator_run.",
       );
     }
     return this.#activeSourceDebug;
+  }
+
+  /** A refusal of source debugging: `message`, or for a game written in C what works instead. */
+  async #refusal(code, message) {
+    const project = await this.#selectedProject().catch(() => undefined);
+    return new PlaytestError(code, project?.format === "c" ? C_GAME_DEBUGGING : message);
   }
 
   // A refusal is returned as data: the step has already run, so it is never an error to retry. A timeout fails only

@@ -76,7 +76,9 @@ every sheet on screen with the same `spriteMode`.
   `void show_<name>(uint16_t frame, uint8_t first, uint8_t x, uint8_t y);`). Define it in a file
   without `#pragma bank`: in a banked file GBDK may move that file's `const` data into the fixed bank. A background wider or taller than the hardware's 32 by 32 map
   (`mapWidth`, `mapHeight`) has its first 32 by 32 drawn; draw the rest in strips with `set_bkg_submap` as the camera
-  moves.
+  moves. A picture's tables (a background's take 2 bytes a map tile and 16 a distinct tile) all go in one bank when
+  banked, in the fixed bank beside the game's other unbanked files when not; past 16 KiB its build fails with
+  `BANKED_FILE_TOO_LARGE` or `ROM_BANK_OVERFLOW`: convert it in pieces.
 - **Refusals:** `PICTURE_DOES_NOT_FIT`: tiles in more than four colours (a sprite's three and transparency), more than
   eight palettes, transparency in a background, more than 256 tiles, or a background over 255 tiles (2040 pixels) a
   side, as far as `set_bkg_submap` reaches (split it), or a sprite frame of more than 40 objects, one for each 8×8

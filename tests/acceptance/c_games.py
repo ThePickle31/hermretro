@@ -1,6 +1,7 @@
 """A game written in C, built by the toolchain's real GBDK and played in its PyBoy, its pictures made C by its png2asset
 and its variables read by name: the engine tests that need them (tests/engine/c-game-real.test.mjs, c-art-real.test.mjs,
-c-picture-real.test.mjs and c-symbols-real.test.mjs), which the fast checks skip, run here with the suite's toolchain."""
+c-memory-real.test.mjs, c-picture-real.test.mjs and c-symbols-real.test.mjs), which the fast checks skip, run here with the
+suite's toolchain."""
 
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TESTS = [
     "tests/engine/c-game-real.test.mjs",
     "tests/engine/c-art-real.test.mjs",
+    "tests/engine/c-memory-real.test.mjs",
     "tests/engine/c-picture-real.test.mjs",
     "tests/engine/c-symbols-real.test.mjs",
 ]
@@ -51,8 +53,9 @@ def check_c_build(suite):
     counts = {key: int(value) for key, value in re.findall(r"^ℹ (pass|fail|skipped) (\d+)$", output, re.M)}
     suite.check(
         "CG1",
-        "A C game builds with the real GBDK: the starter boots and moves, banks, saves, assembly, INCBIN, errors; its "
-        "pictures made C show as drawn, banked or wide; its variables are read by name",
+        "A C game builds with the real GBDK: the starter boots and moves, banks, saves, assembly, INCBIN, errors; a "
+        "bank or work RAM overfilled fails and a link failure names its cause; its pictures made C show as drawn, "
+        "banked or wide; its variables are read by name",
         done.returncode == 0 and counts.get("pass", 0) > 0 and counts.get("skipped", 0) == 0,
         toolchain=str(toolchain),
         counts=counts,

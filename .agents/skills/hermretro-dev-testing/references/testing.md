@@ -74,10 +74,12 @@ reads, well formed and not, and a reviewed plugin event. The capture page's clie
 a capture service whose native helper is a stand-in (`native-capture-fixture.mjs`). A C game's build runs a stand-in
 for GBDK's `lcc` (`lcc-stand-in.mjs`, through `c-game-fixture.mjs`): it records each call and does what the real one
 would, steered by words in the sources; its picture tool runs a stand-in for `png2asset` (`png2asset-stand-in.mjs`),
-steered by the output's name. `c-game-real.test.mjs`, `c-art-real.test.mjs`, `c-picture-real.test.mjs`
-(`graphics_to_c`'s `use`, banked, wide and tall, from fixed-bank and banked code, and a sheet's frames in their OAM
-slots) and `c-symbols-real.test.mjs` (variables read by name) use the real GBDK, `png2asset` and
-PyBoy of the toolchain `GB_STUDIO_TOOLCHAIN_ROOT` names and are skipped, saying so, without one, as in the fast checks;
+steered by the output's name; the stand-in's link writes the map lines a source names, so a test overfills a bank
+without real data. `c-game-real.test.mjs`, `c-art-real.test.mjs`, `c-memory-real.test.mjs` (banks, work RAM, link
+failures and warnings, at their edges), `c-picture-real.test.mjs` (`graphics_to_c`'s `use`, banked, wide and tall,
+from fixed-bank and banked code, and a sheet's frames in their OAM slots) and `c-symbols-real.test.mjs` (variables
+read by name) use the real GBDK, `png2asset` and PyBoy of the toolchain `GB_STUDIO_TOOLCHAIN_ROOT` names and are
+skipped, saying so, without one, as in the fast checks;
 the acceptance run's stage CG1 (`tests/acceptance/c_games.py`, in its `author` part) runs them with the suite's
 toolchain and the engine's packages from `tools/engine/npm` (without them its fix line is `python tools/dev setup`).
 These tests are not engine files: adding one changes no manifest.
