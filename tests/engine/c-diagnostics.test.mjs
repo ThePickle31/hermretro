@@ -11,11 +11,17 @@ import { assertNoStaging, builtFiles, cGame, outsideFile } from "./c-game-fixtur
 const area = (name, address, size) =>
   `${name.padEnd(36)}${address.toString(16).toUpperCase().padStart(8, "0")}    ${size.toString(16).toUpperCase().padStart(8, "0")} =  ${String(size).padStart(14)}. bytes (REL,CON)`;
 const HEADER = "_HEADER0                            00000000    00000001 =           1. bytes (ABS,CON)";
-/** GBDK 4.5.0's map of a game whose fixed bank reaches `end`, with `banked` bytes in bank 1 and `ram` in work RAM. */
-const map = ({ end = 0x5085, banked = 0, ram = 0x12 }) =>
+const global = (address, name, module = "") =>
+  `     ${address.toString(16).toUpperCase().padStart(8, "0")}  ${name.padEnd(32)}   ${module}`.trimEnd();
+/** GBDK 4.5.0's map of a game whose fixed bank reaches `end`, with `banked` bytes in bank 1, `ram` in work RAM and the
+ * `placed` globals in its absolute area. */
+const map = ({ end = 0x5085, banked = 0, ram = 0x12, placed = [] }) =>
   [
     ".  .ABS.                            00000000    00000000 =           0. bytes (ABS,CON)",
+    "      Value  Global                              Global Defined In Module",
+    ...placed,
     HEADER,
+    global(0x20, ".call_hl", "Runtime"),
     area("_CODE", 0x200, end - 0x200 - 0x4b),
     area("_HOME", end - 0x4b, 0x3e),
     area("_GSINIT", end - 0xd, 0xc),
@@ -61,6 +67,33 @@ test("variables up to 18 bytes below 0xE000, where the stack starts, fit, and on
   assert.match(ram.message, /need 8175 bytes of work RAM from 0xC000, 1 more than the 8174 below 0xDFEE: the stack starts at 0xE000/);
 });
 
+test("a variable placed by address in the 18 bytes below 0xE000 overfills work RAM, and one ending by 0xDFEE fits", () => {
+  const placed = (address, name = "_edge") =>
+    memoryDiagnostics(map({ end: 0x300, placed: [global(address, name, "main"), global(0xdfee, "s__HEAP_END")] }));
+  assert.deepEqual(placed(0xdfed), []);
+  for (const address of [0xdfee, 0xdfff]) {
+    const [ram, ...rest] = placed(address);
+    assert.deepEqual([ram.code, ram.symbol, rest], ["WORK_RAM_OVERFLOW", "_edge", []]);
+    assert.match(ram.message, new RegExp(`^_edge is placed at 0x${address.toString(16).toUpperCase()}, in the 18 bytes below 0xE000 that the stack takes`));
+    assert.match(ram.suggestedAction, /ends by 0xDFEE, or drop its __at/);
+  }
+  assert.deepEqual(placed(0xe000), []);
+  const both = memoryDiagnostics(map({ end: 0x300, ram: 0xdfef - 0xc0a0, placed: [global(0xdff0, "_edge", "main")] }));
+  assert.deepEqual(both.map(({ code, symbol }) => [code, symbol]), [["WORK_RAM_OVERFLOW", undefined], ["WORK_RAM_OVERFLOW", "_edge"]]);
+});
+
+test("a map with no area table, or none of the fixed bank, cannot be checked and fails the build", async (t) => {
+  const file = await outsideFile(t, "game.map");
+  for (const text of ["", "ASxxxx Linker V03.00/V05.40 + sdld,  page 1.\n", area("_CODE_1", 0x14000, 0x100), map({}).replace(/^_(CODE|HOME|GSINIT|GSFINAL) .*$/gm, "")]) {
+    await writeFile(file, text);
+    const [failed, ...rest] = await mapDiagnostics(file);
+    assert.deepEqual([failed.code, rest], ["BUILD_FAILED", []]);
+    assert.match(failed.message, /^What each bank and work RAM hold could not be checked: The linker's map lists no area of the fixed bank\. Nothing was replaced\.$/);
+  }
+  await writeFile(file, map({ end: 0x300 }));
+  assert.deepEqual(await mapDiagnostics(file), []);
+});
+
 test("a map larger than the build's output budget, or not a regular file, is not read and fails the build", async (t) => {
   const big = await outsideFile(t, "big.map");
   await writeFile(big, Buffer.alloc(C_OUTPUT_BUDGET_BYTES + 1, 0x20));
@@ -78,6 +111,7 @@ test("a map larger than the build's output budget, or not a regular file, is not
 test("what the compiler and linker print is read as the cause it is", () => {
   const read = cOutputDiagnostics({
     success: false,
+    staged: ["gbdk.json", "src/main.c", "src/levels/one.c", "src/big.c", "src/bad.c"],
     stderr: [
       "Multiple definition of _same",
       "?ASlink-Warning-Undefined Global '_nope' referenced by module 'main'",
@@ -95,8 +129,8 @@ test("what the compiler and linker print is read as the cause it is", () => {
   assert.deepEqual(
     read.map(({ severity, code, resourcePath, line, symbol }) => ({ severity, code, resourcePath, line, symbol })),
     [
-      { severity: "error", code: "SYMBOL_DEFINED_TWICE", resourcePath: undefined, line: undefined, symbol: "same" },
-      { severity: "error", code: "UNDEFINED_SYMBOL", resourcePath: undefined, line: undefined, symbol: "nope" },
+      { severity: "error", code: "SYMBOL_DEFINED_TWICE", resourcePath: undefined, line: undefined, symbol: "_same" },
+      { severity: "error", code: "UNDEFINED_SYMBOL", resourcePath: undefined, line: undefined, symbol: "_nope" },
       { severity: "error", code: "ROM_OUT_OF_BANKS", resourcePath: undefined, line: undefined, symbol: undefined },
       { severity: "warning", code: "COMPILER_WARNING", resourcePath: "src/main.c", line: 3, symbol: undefined },
       { severity: "warning", code: "COMPILER_WARNING", resourcePath: "src/levels/one.c", line: 6, symbol: undefined },
@@ -104,12 +138,55 @@ test("what the compiler and linker print is read as the cause it is", () => {
       { severity: "error", code: "COMPILER_ERROR", resourcePath: "src/bad.c", line: 2, symbol: undefined },
     ],
   );
-  assert.match(read[0].message, /^same is defined more than once among the files the build linked: in more than one of the game's, or in one of them and in GBDK/);
+  assert.match(read[0].message, /^_same is defined more than once among the files the build linked: in more than one of the game's, or in one of them and in GBDK/);
+  assert.match(read[0].suggestedAction, /^If several of the game's files define it \(as same in a \.c file or _same:: in a \.s file\), keep one definition/);
   assert.match(read[0].suggestedAction, /if only one does, GBDK has that name: rename the game's/);
+  assert.match(read[1].message, /^_nope is used in module main but defined in none of the files the build linked/);
+  assert.match(read[1].suggestedAction, /^Define it once under src\/, as nope in a \.c file or _nope:: in a \.s file, correct its name/);
   assert.match(read[2].message, /no bank left for an area of 9000 bytes/);
   assert.match(read[5].message, /^src\/big\.c is banked and holds 17000 bytes, more than one bank's 16384/);
   assert.match(read[5].suggestedAction, /^Make what src\/big\.c holds fit in one bank, then rebuild: split hand-written data .* and convert a picture again with graphics_to_c in pieces/);
   assert.ok(read.every((diagnostic) => !/toolchain_doctor/.test(diagnostic.suggestedAction)));
+});
+
+test("a symbol the linker spells without C's leading _, used by an assembly file without a module name, is named as spelled", () => {
+  const [undefinedSymbol, twice] = cOutputDiagnostics({
+    success: false,
+    staged: [],
+    stdout: "",
+    stderr: "?ASlink-Warning-Undefined Global 'table' referenced by module ''\nMultiple definition of __cpu",
+  });
+  assert.deepEqual([undefinedSymbol.code, undefinedSymbol.symbol, twice.code, twice.symbol], ["UNDEFINED_SYMBOL", "table", "SYMBOL_DEFINED_TWICE", "__cpu"]);
+  assert.match(undefinedSymbol.message, /^table is used in an assembly file but defined in none/);
+  assert.match(undefinedSymbol.suggestedAction, /^Define it once under src\/, as table:: in a \.s file, correct/);
+  assert.match(twice.suggestedAction, /\(as _cpu in a \.c file or __cpu:: in a \.s file\)/);
+});
+
+test("a warning in any file the build staged is listed with its file and line, and one in GBDK's headers is not", () => {
+  const staged = ["src/main.c", "src/levels.def", "src/odd (dir)/x y.h", "assets/a.h"];
+  const read = cOutputDiagnostics({
+    success: true,
+    staged,
+    stdout: "",
+    stderr: [
+      "In file included from src/main.c:3:",
+      "src/levels.def:3:2: warning: #warning look here",
+      "src/odd (dir)/x y.h:1:2: warning: #warning odd",
+      "src/sub/../levels.def:4:2: warning: #warning from a folder",
+      "src/../assets/a.h:2:2: warning: #warning in assets",
+      "/toolchain/.local/gbdk/include/gb/gb.h:880: warning: \"DISPLAY_ON\" redefined",
+      "src/gone.c:1: warning 158: not staged",
+    ].join("\n"),
+  });
+  assert.deepEqual(
+    read.map(({ code, resourcePath, line }) => [code, resourcePath, line]),
+    [
+      ["COMPILER_WARNING", "src/levels.def", 3],
+      ["COMPILER_WARNING", "src/odd (dir)/x y.h", 1],
+      ["COMPILER_WARNING", "src/levels.def", 4],
+      ["COMPILER_WARNING", "assets/a.h", 2],
+    ],
+  );
 });
 
 /** A built C game, then its `src/main.c` replaced by `main` and built again: the second result, and the built files
@@ -142,6 +219,7 @@ for (const [name, main, expected] of [
     [{ code: "BANKED_FILE_TOO_LARGE" }],
   ],
   ["a symbol defined twice", "LINK_SAY Multiple definition of _same\nLINK_STOP\n", [{ code: "SYMBOL_DEFINED_TWICE" }]],
+  ["a map without the fixed bank's area", "BARE_MAP\n", [{ code: "BUILD_FAILED" }]],
 ]) {
   test(`${name} fails the build with that cause alone and replaces nothing`, async (t) => {
     const { result, before, after } = await rebuilt(t, main);
@@ -178,6 +256,19 @@ test("a successful build lists its compiler warnings with their file and line", 
       line,
       message: `src/main.c:${line}: warning 158: overflow ${line - 1}`,
     })),
+  );
+});
+
+test("a build lists a warning in a file of the game it staged, and none in GBDK's headers", async (t) => {
+  const game = await cGame(t, {
+    "src/main.c": "SAY src/levels.def:2:2: warning: #warning here\nSAY /gbdk/include/gb/gb.h:880: warning: redefined\n",
+    "src/levels.def": "#warning here\n",
+  });
+  const { result } = await game.build();
+  assert.equal(result.success, true);
+  assert.deepEqual(
+    result.diagnostics.map(({ code, resourcePath, line }) => ({ code, resourcePath, line })),
+    [{ code: "COMPILER_WARNING", resourcePath: "src/levels.def", line: 2 }],
   );
 });
 

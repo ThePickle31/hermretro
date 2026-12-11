@@ -196,7 +196,7 @@ test("a link failure is a failed build that replaces nothing", async (t) => {
   assert.match(result.stderr, /Undefined Global '_nope'/);
   assert.deepEqual(
     result.diagnostics.map(({ code, symbol }) => ({ code, symbol })),
-    [{ code: "UNDEFINED_SYMBOL", symbol: "nope" }],
+    [{ code: "UNDEFINED_SYMBOL", symbol: "_nope" }],
   );
   assert.deepEqual(await builtFiles(game.root), before);
   await assertNoStaging(game.root);

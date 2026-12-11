@@ -125,6 +125,32 @@ test("a C variable is read by name from the running build, each width, and refus
   await studio.call("emulator_close");
 });
 
+test("a frame step ends partway into the game's next update, and what each update writes last holds a whole one", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t, "Updates");
+  const update = (work) =>
+    cMain(["volatile uint8_t started, finished, last;", "volatile uint16_t sink;"], "", `started++; for (uint16_t i = 0; i < ${work}; i++) sink++; last = started; finished++;`);
+  const read = async (symbol) => (await studio.call("emulator_inspect", { view: "memory", symbol, length: 1 })).value;
+  for (const [work, everyOther] of [
+    [300, false],
+    [900, true],
+  ]) {
+    await studio.write("src/main.c", update(work));
+    await shown(studio);
+    const finished = [];
+    for (let step = 0; step < 8; step += 1) {
+      await studio.call("emulator_step", { buttons: [], frames: 1 });
+      const [started, done, last] = [await read("started"), await read("finished"), await read("last")];
+      assert.equal(started, (done + 1) & 0xff, `${work}: the step ended after vsync() returned, in the next update`);
+      assert.equal(last, done, `${work}: written last, it holds the last finished update's`);
+      finished.push(done);
+    }
+    const advanced = finished.slice(1).map((done, index) => (done - finished[index]) & 0xff);
+    const alternates = advanced.every((step, index) => step <= 1 && step !== advanced[index + 1]);
+    assert.ok(everyOther ? alternates : advanced.every((step) => step === 1), `${work}: ${advanced}`);
+    await studio.call("emulator_close");
+  }
+});
+
 test("a C game asking for source debugging is told it does not apply, and what does", { skip: MISSING }, async (t) => {
   const studio = await cStudio(t, "Debug");
   const build = await studio.call("rom_build");
