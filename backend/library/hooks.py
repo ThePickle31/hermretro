@@ -43,7 +43,8 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
     if kind == "game":
         root = bound.get("projectRoot")
         title = bound.get("title") or Path(root or "").name
-        guidance = _game_guidance(bound, root, is_first_turn, plan_stages.own(bound, profile))
+        made_in = "gbdk" if root and written_in_c(Path(root)) else "gbstudio"
+        guidance = _game_guidance(bound, root, is_first_turn, plan_stages.own(bound, profile), made_in)
         return {
             "context": (
                 f"[hermretro] This is the Build conversation of the game \"{title}\" "
@@ -57,14 +58,15 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
                 + " "
                 + workflow.BUILD_REPORT_GUIDANCE
                 + " "
-                + (workflow.C_GAME_RULES if root and written_in_c(Path(root)) else workflow.GAME_RULES)
+                + workflow.KIND_RULES[made_in]
             )
         }
     if kind == "pending":
         name = bound.get("name")
         called = f" called \"{name}\"" if name else ""
+        made_in = bindings.new_game_kind(bound)
         if bound.get("plan") and plan_stages.state(bound):
-            start = ("; their message is the idea. " if is_first_turn else ". ") + _plan_guidance(bound)
+            start = ("; their message is the idea. " if is_first_turn else ". ") + _plan_guidance(bound, made_in)
         elif is_first_turn:
             start = "; their message is the idea. " + workflow.BUILD_START
         else:
@@ -73,25 +75,25 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
             "context": (
                 f"[hermretro] The user started a new Game Boy Color game{called} with New Game on the "
                 "hermretro Build page" + start + " Create exactly one new "
-                "project (chromatic_project_create or chromatic_project_create_blank): it becomes this "
-                "conversation's game. " + workflow.GAME_RULES
+                f"project ({bindings.NEW_PROJECT[made_in]}): it becomes this "
+                "conversation's game. " + workflow.KIND_RULES[made_in]
             )
         }
     return None
 
 
-def _plan_guidance(pending: dict) -> str:
+def _plan_guidance(pending: dict, made_in: str) -> str:
     stages = plan_stages.state(pending)
     current = plan_stages.open_stage(stages)
     if current in (None, "brief"):
         return workflow.PLAN_START if current else workflow.PLAN_PROJECT + workflow.PLAN_BUILD
-    return workflow.PLAN_PROJECT + workflow.stage_guidance(stages["approved"], current)
+    return workflow.PLAN_PROJECT + workflow.stage_guidance(stages["approved"], current, made_in)
 
 
-def _game_guidance(game: dict, root: str | None, first: bool, stages: dict | None) -> str:
+def _game_guidance(game: dict, root: str | None, first: bool, stages: dict | None, made_in: str) -> str:
     current = plan_stages.open_stage(stages)
     if current:
-        return workflow.stage_guidance(stages["approved"], current)
+        return workflow.stage_guidance(stages["approved"], current, made_in)
     if stages and stages["finishedAt"] and not stages["closed"] and not plan_stages.delivered(game, stages):
         return workflow.PLAN_BUILD
     presented = game.get("presented")

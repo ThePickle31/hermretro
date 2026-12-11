@@ -49,13 +49,13 @@ EXPECT = {
             "type": "string",
             "minLength": 1,
             "maxLength": playtest.MAX_NAME,
-            "description": "The scene's name where the inputs end.",
+            "description": "A GB Studio game's scene name where the inputs end.",
         },
         "variables": {
             "type": "object",
             "maxProperties": playtest.MAX_VARIABLES,
             "additionalProperties": {"type": "integer", "minimum": -32768, "maximum": 65535},
-            "description": "Variable names (or symbols) and their values where the inputs end.",
+            "description": "A GB Studio game's variable names (or symbols) and their values where the inputs end.",
         },
     },
 }
@@ -67,10 +67,10 @@ PLAYTEST_TOOL = {
         "recorded attempt that shows it passing: action 'bind' with check, the recording (its recordingPath or "
         "session id, from a fresh boot with recording:{}), toActionIndex (the recordingSpan's toActionIndex of the "
         "step where the check passed; required while the recording is still being made) and expect: frames 'match' "
-        "(the default: every frame as recorded) or a scene and variable values where the inputs end (read in source "
-        "debug mode, so frames may change). To bind several checks one recording passed, give bindings instead of "
-        "check and its fields: one item per check with its own branchId and toActionIndex (the recordingSpan's of "
-        "the step where it passed) and expect, all bound at once or none. F1 binds a whole run stopped with outcome "
+        "(the default: every frame as recorded) or, in a GB Studio game, a scene and variable values where the inputs "
+        "end (read in source debug mode, so frames may change). To bind several checks one recording passed, give "
+        "bindings instead of check and its fields: one item per check with its own branchId and toActionIndex (the "
+        "recordingSpan's of the step where it passed) and expect, all bound at once or none. F1 binds a whole run stopped with outcome "
         "passed. Binding again replaces the check's binding and its result. Action 'run' (the default) replays every "
         "bound check with chromatic_emulator_replay and answers passed, sampled (frames matched where the recording "
         "kept them), failed or error (it could not be judged) for each, with the first differing frame, the state "

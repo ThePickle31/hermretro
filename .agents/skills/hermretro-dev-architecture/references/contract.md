@@ -174,6 +174,7 @@ works.
   "live_player": true,
   "image_generation": true,
   "flag_benchmark": false,
+  "flag_custom_games": false,
   "flags": [],
   "env_flags": []
 }
@@ -202,7 +203,7 @@ administrator manages). `key` is a bool in `plugin.yaml`'s `config_schema` (`bac
 settings are the ones its tools read. Called with `callStudioOnly`.
 
 ```
-{ ok: true, settings: { auto_update, hardware_enabled, live_player, image_generation, flag_benchmark } }
+{ ok: true, settings: { auto_update, hardware_enabled, live_player, image_generation, flag_benchmark, flag_custom_games } }
 { ok: false, code: "NOT_STUDIO" | "UNKNOWN_SETTING" | "BAD_VALUE", error }
 { ok: false, code: "MANAGED", error }     // Hermes refused it: a managed install or an administrator's key
 { ok: false, code: "DENIED", error }      // the system refused it: no write permission on the profile's files
@@ -500,6 +501,10 @@ a job changes it (it is not removed).
 Each public pending record has `storedId`, `name` (up to 120 characters or null), `createdAt`
 (finite seconds or null), `exists`, and `stages` (as a game's `stages`, null unless it is a Plan first one).
 The `build` start reply includes `pending.storedId`, `pending.name`, and the registry's `pending.createdAt` before Desktop sends the first message.
+The start also records on the pending record the `kind` of game the conversation makes, read once from Custom games
+(`flag_custom_games`, or `HERMRETRO_FLAGS=custom_games`): `gbdk`, a game written in C, while it is on, else `gbstudio`;
+a record without one is `gbstudio`. Every later turn, and the broker, read the record, never the switch. While the
+record is pending, a second start of the same conversation returns it unchanged, without reading the switch.
 `game_build_status` also returns `UNAVAILABLE` if an existing web export's ROM cannot be read.
 
 Desktop calls both readers with `summary: true`. The shelf summary supplies `imageVersion` (a version string or null) in
@@ -627,7 +632,9 @@ Every plugin tool's failure is `{ ok: false, error, code, nextStep? }` (`tool_er
 `nextStep` says what the agent does about it, and `ADAPTER_ERROR` always has one. `chromatic_game_info`,
 `chromatic_present_game` and `chromatic_build_report` act on the chat's own game: a library game is acted on only
 from its own Build conversation. In a game's Build conversation a `project` naming another folder is refused with
-`ONE_GAME_PER_CONVERSATION`; in a New Game conversation, one naming an existing game with `NEW_GAME_ONLY`; from any
+`ONE_GAME_PER_CONVERSATION`; in a New Game conversation, one naming an existing game with `NEW_GAME_ONLY`, and a creator
+of the other kind than its pending record's with `CUSTOM_GAMES_OFF` (a C project for a `gbstudio` record) or
+`MADE_IN_C` (a GB Studio project for a `gbdk` one); from any
 other chat, a library game (named, or found through a chat link left after Stop editing) with `GAME_CHAT_ONLY`. A game
 with a Build conversation keeps it as its `chat` link whatever other chat touches it. An engine tool the broker cannot run answers
 `UNAVAILABLE` with a `nextStep`; when another copy of the plugin's broker still runs games, it says whether one is

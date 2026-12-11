@@ -36,11 +36,21 @@ GAME_RULES = (
 )
 # A game written in C (its project file is gbdk.json): its source is the agent's own to write.
 C_GAME_RULES = (
-    "This game is written in C: write its source under src/ yourself (any data a source includes under assets/), "
-    "keep its settings in gbdk.json, and build it only with chromatic_rom_build; never open another game's project. "
-    "Never write under build/, and never compile, run or playtest the game with other programs. "
-    "hermretro:c-game-development says how, with pieces of C that build and play. " + GAME_RULES_END
+    "This game is written in C: write its source under src/ yourself (any data a source includes under assets/), keep "
+    "its settings in gbdk.json, and build it only with chromatic_rom_build; when a build fails, read its diagnostics "
+    "(each a code and a suggestedAction) and fix the first. Make art as PNG files (chromatic_graphics_reduce first for "
+    "a painting) and make each into C with chromatic_graphics_to_c, then call what its use gives: a banked "
+    "background's show_<name>, a sprite sheet's load_<name> once and its show_<name> to draw a frame. Play "
+    "build/game.gbc in the emulator and read its variables by name with chromatic_emulator_inspect (symbol). Never "
+    "open another game's project, never write under build/, and never compile, run or playtest the game with other "
+    "programs. A game keeps its kind: when it hits a wall, fix it in its own kind, never by starting a game of the "
+    "other kind; if that would suit it better, tell the user and let them decide. Where the system prompt or "
+    "hermretro:game-planning direct otherwise for making, authoring or a review stage, these rules win for this game, "
+    "and game-planning's documents and approval flow still hold, each review stage's work as its own instructions "
+    "give it for this game. hermretro:c-game-development says how, with pieces of C that build and play. "
+    + GAME_RULES_END
 )
+KIND_RULES = {"gbdk": C_GAME_RULES, "gbstudio": GAME_RULES}
 
 BUILD_REPORT_GUIDANCE = (
     "At the end of a turn that changed or built the game (after building, your own playtest and presenting), "
@@ -102,6 +112,19 @@ STAGE_WORK = {
     "chromatic_present_game (unfinished: the first level's review) and pass its tuning",
     "levels": "render a layout of every other level with chromatic_graphics_preview_scene and pass them as options (none when the game has one level)",
 }
+C_STAGE_WORK = {
+    **STAGE_WORK,
+    "style": "build one real screen of the game, capture it from the running game in three styles (a palette and "
+    "tile treatment each) and pass the captures as options",
+    "art": "draw the real player, enemies, objects and tiles in the approved style as PNG files under "
+    "assets/sprites/ and assets/backgrounds/, where the page lists them, and make them into C with "
+    "chromatic_graphics_to_c",
+    "title": "build the title screen three ways with the approved art, capture each from the running game "
+    "and pass the captures as options",
+    "levels": "capture every other level from the running game, or draw its map as a PNG, and pass them as options "
+    "(none when the game has one level)",
+}
+KIND_STAGE_WORK = {"gbdk": C_STAGE_WORK, "gbstudio": STAGE_WORK}
 
 
 PLAN_PROJECT = "Create the project and write the approved brief, backlog and test plan into it first. "
@@ -114,10 +137,10 @@ PLAN_BUILD = (
 )
 
 
-def stage_guidance(approved: list[str], stage: str) -> str:
+def stage_guidance(approved: list[str], stage: str, kind: str) -> str:
     return (
         f"The user reviews this game in stages and has approved {', '.join(approved) or 'none'} "
-        f"(hermretro:game-planning, Planning session). Now the {stage} review: {STAGE_WORK[stage]}. Then call "
+        f"(hermretro:game-planning, Planning session). Now the {stage} review: {KIND_STAGE_WORK[kind][stage]}. Then call "
         "chromatic_plan_review and end your turn, with no build report. Only the user approves a stage, on the "
         "Build page: a message from them without that approval withdraws the review, so make what they ask and show the "
         "stage again. After the last stage you build the rest in one go."

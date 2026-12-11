@@ -43,6 +43,10 @@ config_schema:
     type: bool
     default: false
     label: Benchmark page
+  flag_custom_games:
+    type: bool
+    default: false
+    label: Custom games
 provides_hooks:
   - pre_tool_call
   - subagent_start

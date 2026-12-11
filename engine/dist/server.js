@@ -51205,7 +51205,7 @@ var ProjectSession = class {
 function cGameError(projectPath) {
   return new GameStudioProjectError(
     "C_GAME",
-    "This game is written in C, so it has no GB Studio data for this tool. Write its source under src/ and build it with rom_build.",
+    "This game is written in C, so it has no GB Studio data for this tool. Write its source under src/, make its pictures into C with graphics_to_c and build it with rom_build.",
     projectPath
   );
 }

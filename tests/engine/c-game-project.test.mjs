@@ -129,7 +129,7 @@ test("every way to GB Studio data refuses a C game with C_GAME, and no project i
     const result = await client.callTool({ name, arguments: input });
     assert.equal(result.isError, true, `${name} is refused`);
     assert.equal(result.structuredContent?.code, "C_GAME", `${name}: ${result.content[0]?.text}`);
-    assert.match(result.content[0].text, /written in C.*no GB Studio data.*src\/.*rom_build/s);
+    assert.match(result.content[0].text, /written in C.*no GB Studio data.*src\/.*graphics_to_c.*rom_build/s);
   }
   assert.equal((await call("session_status", { includeIndexStats: true })).indexStats, null);
   assert.deepEqual(await projectFiles(path.join(root, "gbdk.json")), before, "nothing was written");

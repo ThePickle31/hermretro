@@ -41,6 +41,7 @@ class PluginSetting(unittest.TestCase):
                 "live_player": True,
                 "image_generation": True,
                 "flag_benchmark": False,
+                "flag_custom_games": False,
             },
         )
 
@@ -58,6 +59,16 @@ class PluginSetting(unittest.TestCase):
             {**plugin_settings.DEFAULTS, "hardware_enabled": True, "flag_benchmark": True},
         )
         self.assertIn("benchmark", status["flags"])
+
+    def test_custom_games_is_switched_on_and_off_here(self):
+        self.enterContext(mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": ""}))
+        for value in (True, False):
+            with self.subTest(value=value):
+                answer = self.set({"key": "flag_custom_games", "value": value})
+                self.assertEqual(answer["settings"]["flag_custom_games"], value)
+                status = setup_rpcs.rpc_status(self.ctx)({"sync": False})
+                self.assertEqual("custom_games" in status["flags"], value)
+        self.assertEqual(self.ctx.written, [("flag_custom_games", True), ("flag_custom_games", False)])
 
     def test_another_key_is_refused(self):
         for key in ("claude_config_dir", "flags", "", None, ["live_player"], "plugins.entries.other.settings.x"):

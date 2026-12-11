@@ -38,6 +38,7 @@ from tests.acceptance import (
     events,
     golden_path,
     installed,
+    new_game_kind,
     ownership,
     playtest,
     projects,
@@ -156,6 +157,7 @@ def author(suite, run):
     c_game_broker.check(suite, run.client_b)
     c_game_playtest.check(suite)
     c_game_publish.check(suite, run.client_b)
+    new_game_kind.check(suite)
 
 
 def repeat(suite, run):
