@@ -27,7 +27,8 @@ export function studioMenu({ act, dom, click, settle }) {
   const doc = dom.window.document
   const box = () => doc.querySelector('.cs-opt-box')
   const rowNodes = () => [...doc.querySelectorAll('.cs-opt-row')]
-  const row = label => rowNodes().find(node => node.querySelector('b').textContent === label)
+  const labelOf = node => node.querySelector('b').firstChild.textContent
+  const row = label => rowNodes().find(node => labelOf(node) === label)
   const press = async (name, target = box(), extra = {}) => {
     await act(async () => { target.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...extra })) })
     await settle()
@@ -44,7 +45,8 @@ export function studioMenu({ act, dom, click, settle }) {
     press,
     point,
     title: () => box().querySelector('h2').textContent,
-    rows: () => rowNodes().map(node => `${node.querySelector('b').textContent}: ${node.querySelector('span').textContent.replace(/[◀▶︎]/g, '').replace(/\s+/g, ' ')}`.trim()),
+    rows: () => rowNodes().map(node => `${labelOf(node)}: ${node.querySelector('span').textContent.replace(/[◀▶︎]/g, '').replace(/\s+/g, ' ')}`.trim()),
+    note: label => row(label).querySelector('b small')?.textContent,
     tone: label => row(label).querySelector('span').className.replace('cs-opt-', ''),
     dialog: () => doc.querySelector('.cs-opt-dlg [role=dialog]'),
     open: async label => {
