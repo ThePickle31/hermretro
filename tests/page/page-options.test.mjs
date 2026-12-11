@@ -35,14 +35,18 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   assert.deepEqual(scenario.storage.inlinePlayer, { view: 'screen', scale: 2, finish: '', panel: true })
 
   await act(async () => { gear().dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
-  check('Settings opens Options on the Player tab, with the page out of the nav', () => {
+  check('Settings opens Options on the Game tab, with the page out of the nav', () => {
     assert.ok(menu())
     assert.equal(gear().getAttribute('aria-pressed'), 'true')
     assert.equal(doc.querySelector('.cs-opt h2').textContent, 'Options')
-    assert.deepEqual(tabs(), ['Player', 'Look', 'Labs'])
-    assert.equal(shownTab(), 'Player')
+    assert.deepEqual(tabs(), ['Game', 'Player', 'Look', 'Labs'])
+    assert.equal(shownTab(), 'Game')
     assert.ok(doc.querySelector('nav[aria-label="Studio pages"] [aria-current]') === null, 'no page current')
     assert.ok(doc.querySelector('.cs-pad').classList.contains('cs-opt-open'))
+  })
+
+  await click('Player', doc.querySelector('.cs-opt-tabs'))
+  check('the Player tab shows the inline player\'s choices', () => {
     assert.deepEqual(rows(), ['View: Screen', 'Skin: Nous Black', 'Scale: 2×', 'Playtest panel: Open', 'Your skins: Open folder'])
     assert.equal(current(), 'View')
     assert.match(doc.querySelector('.cs-opt-shell').src, /\/t\/demo\/codex-annotations\/chromatic-hermes-midnight\.webp$/)

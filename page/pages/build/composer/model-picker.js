@@ -9,11 +9,12 @@ import {
   useRef,
   useState
 } from '#sdk'
-import { applyBuildPick, cancelBuildPick, hasFastMode, pickBuildModel } from '#pages/build/chat/model-pick.js'
+import { applyBuildPick, cancelBuildPick, hasFastMode, modelChoice, pickBuildModel } from '#pages/build/chat/model-pick.js'
 import { AGENT } from '#app/ids.js'
 import { effortLabel, modelName, providerMark, providerMarks } from './model-names.js'
 import { ProviderMark } from './provider-logo.js'
 import { useModelOptions } from './model-options.js'
+import { effortReady, sessionProvider, signedInProviders } from './model-default.js'
 import { connectProvider, ModelList, ProviderRail, STARRED, starKey, useModelRows } from './model-list.js'
 import { EffortColumn, SpeedBar } from './model-settings.js'
 
@@ -76,19 +77,10 @@ export function useModelStars(ctx) {
   return [stars, toggle]
 }
 
-/** The row of a session's provider: its slug, else for a named endpoint's custom:<name> that row, else one of its
- *  display-name aliases, which two rows can share. */
-const sessionProvider = (providers, provider) =>
-  providers.find(item => item.slug === provider) ??
-  (provider?.startsWith('custom:')
-    ? (providers.find(item => item.is_user_defined && `custom:${item.slug}` === provider) ?? providers.find(item => item.aliases?.includes(provider)))
-    : null) ??
-  null
-
 /** `pending` is a change not yet confirmed by Hermes (held for the turn's end, or on its way): the panel shows it, so
  *  every next choice (Fast, an arrow key) is judged against the model and effort it will run on. `waiting` says it is
  *  held until the turn ends. */
-function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = null, options, onPick, onEffort, onFast, onConfirm, onCancelConfirm, disabled = false, up = true, draft = false }) {
+function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = null, options, onPick, onEffort, onFast, onConfirm, onCancelConfirm, disabled = false, effortLocked = false, up = true, draft = false }) {
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState(null)
   const [query, setQuery] = useState('')
@@ -96,7 +88,7 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
   const box = useRef(null)
   const search = useRef(null)
   const data = options?.data
-  const providers = useMemo(() => (Array.isArray(data?.providers) ? data.providers.filter(item => item?.authenticated && Array.isArray(item.models) && item.models.length) : []), [data])
+  const providers = useMemo(() => signedInProviders(data), [data])
   const fallback = draft ? null : data // The draft value is also used to create the session.
   const shown = { model: pending?.model ?? value?.model ?? fallback?.model ?? null, provider: pending?.provider ?? value?.provider ?? fallback?.provider ?? null, effort: pending?.effort ?? value?.effort ?? '', fast: pending?.fast ?? value?.fast ?? false }
   const marks = useMemo(() => providerMarks(providers), [providers])
@@ -202,7 +194,7 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
       // Leaving fast mode on would carry Hermes's priority tier to a model without the switch (Anthropic and
       // xAI read it as their own fast mode), so a model without it goes back to standard. That covers a Fast
       // still on its way (`shown` includes `pending`), which the model pick would otherwise inherit.
-      onPick({ model: row.model, provider: row.provider, ...(shown.fast && !hasFastMode(row.provider, row.caps) ? { fast: false } : {}) }, row)
+      onPick(modelChoice(shown.fast, row), row)
     }
   }
   const close = () => setOpen(false)
@@ -291,7 +283,7 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
                     stars,
                     withProvider: !needle && activeTab === STARRED
                   }),
-                  jsx(EffortColumn, { caps, disabled, narrow, onEffort, shown })
+                  jsx(EffortColumn, { caps, disabled: disabled || effortLocked, narrow, onEffort, shown })
                 ]
               }),
               jsx(SpeedBar, { disabled: disabled || Boolean(confirm), fast: shown.fast, held: waiting, narrow, onFast: on => onFast(on, { model: shown.model, provider: shown.provider }), onManage: connectProvider(close), speed })
@@ -329,6 +321,7 @@ export function DraftModelPicker({ ctx, pick, onPick, options, up = true, disabl
     ctx,
     draft: true,
     disabled,
+    effortLocked: !effortReady(pick, options),
     up,
     onEffort: effort => onPick({ ...pick, effort }),
     onFast: fast => onPick({ ...pick, fast }),
@@ -336,30 +329,4 @@ export function DraftModelPicker({ ctx, pick, onPick, options, up = true, disabl
     options,
     value: pick
   })
-}
-
-export function useDraftPick(ctx, needed) {
-  const options = useModelOptions(null, needed)
-  const [pick, setPick] = useState(() => {
-    try {
-      const saved = ctx.storage.get('buildModel', null)
-
-      return saved && typeof saved === 'object' ? saved : {}
-    } catch {
-      return {}
-    }
-  })
-
-  const update = next => {
-    setPick(next)
-
-    try {
-      ctx.storage.set('buildModel', next)
-    } catch {
-      // this visit only
-    }
-  }
-
-  const route = [pick, options.data].find(value => value?.model && value?.provider && value.provider !== 'auto')
-  return [{ ...pick, model: route?.model, provider: route?.provider }, update, options]
 }

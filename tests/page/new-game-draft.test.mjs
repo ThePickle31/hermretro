@@ -46,6 +46,19 @@ test('a start clears only the draft it sent: a newer idea written meanwhile stay
   assert.deepEqual(kept.buildNewGame, { idea: 'a second idea, written while the first one started', plan: false })
 })
 
+test('New Game opens with the saved Start with, and goes back to it after a start', () => {
+  const { kept, storage } = memory({ buildStartWith: 'plan' })
+
+  restoreNewGameDraft({ storage })
+  assert.equal(NEW_GAME_DRAFT.get().plan, true)
+  editNewGameDraft({ idea: 'a heron who fishes at night', plan: false })
+  clearNewGameDraft(NEW_GAME_DRAFT.get().rev)
+  assert.equal(NEW_GAME_DRAFT.get().plan, true)
+  assert.equal(kept.buildNewGame, null)
+
+  restoreNewGameDraft({ storage: memory({}).storage })
+})
+
 test('the provider notice shows only when Hermes listed providers and none is signed in with a model', () => {
   assert.equal(noProviderReady(undefined), false, 'unknown while loading')
   assert.equal(noProviderReady({}), false, 'an older Hermes without a provider list')
