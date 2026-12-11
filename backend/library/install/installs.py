@@ -68,7 +68,7 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
             "conflict": _conflict(holders, reviews, workspace, source, commit, card, registry),
         }
         if any(review is not None and review[0]["ok"] for review in reviews.values()):
-            install_stage.remember(source, commit, folder, card)
+            install_stage.remember(source, commit, folder, card, fetched.at)
         return found
 
 

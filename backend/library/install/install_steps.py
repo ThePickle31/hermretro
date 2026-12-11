@@ -109,10 +109,8 @@ def fetch(source: Source, workspace: Path, commit: str | None = None) -> Fetched
     A requested commit and any fresh clone must match that tip (``SOURCE_MOVED`` otherwise). An unsafe fresh tree
     stops everything before checkout (``NOT_INSTALLABLE``)."""
     seen, at = checked_tip(source, commit)
-    if commit is not None and (folder := install_stage.restore(source, commit, workspace)) is not None:
-        card, problems = install_check.read_card(folder)
-        if not problems:
-            return Fetched(folder, source, seen, card, at)
+    if commit is not None and (kept := reviewed(source, workspace, commit)) is not None:
+        return Fetched(kept.folder, source, seen, kept.card, at)
     checkout = workspace / "clone"
     head = guard(lambda: install_git.fetch(source, checkout))
     if head != seen:
@@ -134,6 +132,17 @@ def fetch(source: Source, workspace: Path, commit: str | None = None) -> Fetched
     if problems:
         raise InstallError("NOT_INSTALLABLE", "This game cannot be installed.", problems=problems, commit=head)
     return Fetched(folder, source, head, card, at)
+
+
+def reviewed(source: Source, workspace: Path, commit: str) -> Fetched | None:
+    """The raw files an earlier fetch of ``commit`` kept (``install_stage``), verified and with their card checked
+    again, as that fetch saw them: no remote is read."""
+    kept = install_stage.restore(source, commit, workspace)
+    if kept is None:
+        return None
+    folder, at = kept
+    card, problems = install_check.read_card(folder)
+    return None if problems else Fetched(folder, source, commit, card, at)
 
 
 def payload(folder: Path, game: Path, mode: str | None, *, move=os.rename) -> dict:

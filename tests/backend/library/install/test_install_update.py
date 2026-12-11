@@ -7,6 +7,7 @@ from backend.library.install import (
     install_git,
     install_locks,
     install_previous,
+    install_stage,
     install_steps,
     install_updates,
     installs,
@@ -29,8 +30,32 @@ class Choosing(Base):
         asked = self.update(root)
         self.assertEqual((asked["needsChoice"], asked["expect"]["commit"]), (True, tip))
         self.new_version(repo, "0.3.0", fill=3)  # the branch moves while the choice is open
+        install_updates.observe(root, install_updates.look(root, allow_local=True))  # and a check sees it
+        done = self.update(root, choice="take_theirs", expect=asked["expect"])
+        self.assertEqual((done["commit"], release.installed(root)["commit"]), (tip, tip))
+        self.assertEqual((root / "project" / "scene.gbsres").read_text(), "{}")
+        self.assertIs(install_updates.update_info(root)["available"], True)  # what the check saw stays newer
+
+    def test_an_edited_games_update_fetches_once(self):
+        repo, _, root = self.edited()
+        tip = self.new_version(repo)
+        with mock.patch.object(install_git, "fetch", wraps=install_git.fetch) as clone:
+            asked = self.update(root)
+            done = self.update(root, choice="keep_both", expect=asked["expect"])
+        self.assertEqual((clone.call_count, done["commit"]), (1, tip))
+        self.assertEqual((Path(done["remix"]) / "project" / "scene.gbsres").read_text(), '{"mine": true}')
+
+    def test_a_choice_whose_fetch_is_no_longer_kept_fetches_that_commit_or_says_the_source_moved(self):
+        repo, _, root = self.edited()
+        tip = self.new_version(repo)
+        asked = self.update(root)
+        install_stage.clear_cache()
+        self.new_version(repo, "0.3.0", fill=3)
         self.refused("SOURCE_MOVED", lambda: self.update(root, choice="take_theirs", expect=asked["expect"]))
         self.assertEqual((root / "project" / "scene.gbsres").read_text(), '{"mine": true}')
+        git(repo, "reset", "-q", "--hard", tip)
+        done = self.update(root, choice="take_theirs", expect=asked["expect"])
+        self.assertEqual((done["commit"], self.card(root)["gameVersion"]), (tip, "0.2.0"))
 
     def test_a_reviewed_update_is_bound_to_the_reviewed_source_and_commit(self):
         repo, _, root = self.edited()

@@ -1,4 +1,5 @@
-"""Short-lived raw payloads from inspected links. Only this gateway's memory can authorize a cache read.
+"""Short-lived raw payloads from inspected links and from updates that asked first. Only this gateway's memory can
+authorize a cache read.
 
 The disk holds uncompressed archives, each bounded by the checkout limits and named independently of its source.
 An ownership marker and directory lock protect publication, copying and eviction across gateways. A copy is checked in the install's
@@ -52,6 +53,7 @@ class Entry:
     digest: bytes
     expires: float
     owner: int
+    at: float
 
 
 _entries: dict[tuple[Path, Source, str], Entry] = {}
@@ -88,8 +90,9 @@ class _ArchiveOutput:
         self.stream.flush()
 
 
-def remember(source: Source, commit: str, folder: Path, card: dict) -> None:
-    """Keep the raw files that either install mode may see. A failure only leaves the original fetch path."""
+def remember(source: Source, commit: str, folder: Path, card: dict, at: float) -> None:
+    """Keep the raw files that either install mode may see, with ``at``, when the fetch saw that commit at the tip. A
+    failure only leaves the original fetch path."""
     root = paths.install_review_dir()
     name = f"{_identity(card['id'])}-{uuid.uuid4().hex}.zip"
     partial = name + ".part"
@@ -110,7 +113,7 @@ def remember(source: Source, commit: str, folder: Path, card: dict) -> None:
                 key = (root, source, commit)
                 with _inventory:
                     before = _entries.pop(key, None)
-                    _entries[key] = Entry(name, stamp, output.digest.digest(), time.monotonic() + TTL, os.getpid())
+                    _entries[key] = Entry(name, stamp, output.digest.digest(), time.monotonic() + TTL, os.getpid(), at)
                 if before is not None:
                     _unlink(directory, before.name)
                 _schedule(root, info.st_mtime + TTL)
@@ -121,8 +124,9 @@ def remember(source: Source, commit: str, folder: Path, card: dict) -> None:
         pass
 
 
-def restore(source: Source, commit: str, workspace: Path) -> Path | None:
-    """Copy a claimed archive, verify that copy, and unpack the raw files into the install's staging folder."""
+def restore(source: Source, commit: str, workspace: Path) -> tuple[Path, float] | None:
+    """Copy a claimed archive, verify that copy, and unpack the raw files into the install's staging folder: that
+    folder and the ``at`` it was kept with."""
     root = paths.install_review_dir()
     key = (root, source, commit)
     target = workspace / "review"
@@ -146,7 +150,7 @@ def restore(source: Source, commit: str, workspace: Path) -> Path | None:
     except (OSError, ValueError, zipfile.BadZipFile):
         shutil.rmtree(target, ignore_errors=True)
         return None
-    return target
+    return target, entry.at
 
 
 @contextmanager

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import game_card, layout, project, release
-from . import install_build, install_previous, install_swap, install_updates
+from . import install_build, install_previous, install_stage, install_swap, install_updates
 from .install_locks import id_lock, root_lock
 from .install_steps import CHOICES, InstallError, guard
 from . import install_steps as steps
@@ -82,7 +82,9 @@ def update(
     step=steps.quiet,
     fetched: steps.Fetched | None = None,
 ) -> dict:
-    """Consent to build (``allow_build``) is for the commit installed, so an update asks for it again."""
+    """Consent to build (``allow_build``) is for the commit installed, so an update asks for it again. The run after a
+    choice installs the commit asked about from what the question's fetch kept, reading no remote; once that is no
+    longer kept, it fetches that commit again."""
     root = Path(root)
     steps.check_params(choice=choice, commit=commit, mode=mode)
     registry = steps.registry_of(registry)
@@ -109,7 +111,8 @@ def update(
     try:
         # The same-source install already prepared these bytes before taking the game id lock.
         # Check the tip again after any wait for that lock, as a standalone update would.
-        incoming = fetched if fetched is not None else steps.fetch(source, staging, commit)
+        reviewed = steps.reviewed(source, staging, commit) if fetched is None and expect is not None else None
+        incoming = fetched or reviewed or steps.fetch(source, staging, commit)
         head, card = incoming.commit, incoming.card
         at = steps.checked_tip(source, head)[1] if fetched is not None else incoming.at
         seen = _seen(source, head, card, at)
@@ -119,6 +122,7 @@ def update(
             )
         _same_kind(_kind(record), steps.payload_kind(incoming.folder, card))
         if base["edited"] and choice is None:
+            install_stage.remember(source, head, incoming.folder, card, at)
             return _ask(root, {"baseline": base, "source": source.record(), "commit": head})
         if repair and head != base["commit"]:
             with _current(root, base) as current:
