@@ -47,6 +47,8 @@ _XUCRED = struct.Struct("=IIh2x16I")
 # GBDK 4.5 has a 128-byte install-prefix buffer. Leave room for GB Studio's generated build folder and
 # the relative path to the copied compiler. Check the real path: GB Studio resolves temporary parents itself.
 _ENGINE_TMP_MAX = 64
+# GB Studio's build puts each object file where the first `src` in its source's whole path is.
+_ENGINE_TMP_FORBIDDEN = b"src"
 # The only fallback parent: the system's own temp root (/private/tmp on macOS), never one named by the
 # environment, whose ancestors nobody here vouches for.
 SYSTEM_TEMP = "/tmp"
@@ -76,6 +78,7 @@ def _short_temp_parent(raw: str) -> Path | None:
         if (
             not stat.S_ISDIR(info.st_mode)
             or len(os.fsencode(path)) > _ENGINE_TMP_MAX
+            or _ENGINE_TMP_FORBIDDEN in os.fsencode(path)
             or not os.access(path, os.W_OK | os.X_OK)
         ):
             return None
@@ -103,14 +106,15 @@ def engine_tempdir(env: Mapping[str, str]) -> tempfile.TemporaryDirectory | None
         return None
     parent = _short_temp_parent(SYSTEM_TEMP)
     if parent is not None:
-        try:
-            directory = tempfile.TemporaryDirectory(
-                prefix=f"hrt-{os.getpid()}-", dir=parent, ignore_cleanup_errors=True
-            )
-        except OSError:
-            pass
-        else:
-            if len(os.fsencode(directory.name)) <= _ENGINE_TMP_MAX:
+        for _ in range(8):
+            try:
+                directory = tempfile.TemporaryDirectory(
+                    prefix=f"hrt-{os.getpid()}-", dir=parent, ignore_cleanup_errors=True
+                )
+            except OSError:
+                break
+            name = os.fsencode(directory.name)
+            if len(name) <= _ENGINE_TMP_MAX and _ENGINE_TMP_FORBIDDEN not in name:
                 return directory
             directory.cleanup()
     raise OSError(TEMP_UNAVAILABLE)

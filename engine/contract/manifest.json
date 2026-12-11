@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 443,
  "symlink_count": 0,
- "total_bytes": 33078949,
+ "total_bytes": 33080576,
  "suffix_counts": {
   ".js": 259,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "0649817886f8f657611cb70ceddec29b30ff57231755081ebc592ec06023c90d",
+ "aggregate_sha256": "08e8bfa1db0a3dc71bb690d37d52edeb048a19c937d99e8ebb6ba253d813dd7e",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,9 +113,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3392566,
+   "size": 3393220,
    "mode": "0o644",
-   "sha256": "aec3357826c4bf8173f223728c21c4bbd5b03baba7797c7dd7aecb4aba11c780"
+   "sha256": "0c2da4fe9f4f36bf771ad971f1a4db31e3b3088ae2412b6ef4784a2e5d76fd1b"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1492,9 +1492,9 @@
   {
    "path": "src/build/build-directories.js",
    "type": "file",
-   "size": 15458,
+   "size": 15593,
    "mode": "0o644",
-   "sha256": "948bb616d8edcbdadf5c96d57b1654931d1a0cdeb86d679bc3fa2c1c434ae50a"
+   "sha256": "33105b920f9053d298b8cacb63972275f7c91ac49a46666282690d23be24a49e"
   },
   {
    "path": "src/build/build-paths.js",
@@ -1625,9 +1625,9 @@
   {
    "path": "src/build/web-build-output.js",
    "type": "file",
-   "size": 10990,
+   "size": 11155,
    "mode": "0o644",
-   "sha256": "af167ff91e12ef1f632ddbcd5d291302f3d973f9fe513995ae1bcdba0d95f10c"
+   "sha256": "25304e4f4c9eed80f382fb5ec69dd73f388d361ad463b74c30fe8b489b32cfb2"
   },
   {
    "path": "src/build/web-build-paths.js",
@@ -2577,9 +2577,9 @@
   {
    "path": "src/shared/files.js",
    "type": "file",
-   "size": 245,
+   "size": 918,
    "mode": "0o644",
-   "sha256": "362a9967496ccbf0e7cd6b1d23bda199a938e76ee67883e8d2e8e1257cc4ffb8"
+   "sha256": "628ae9763f54416b2f1c5f6d2c897c40dbfa04d07af1e1491d52e9c6f2474d20"
   },
   {
    "path": "src/shared/values.js",
