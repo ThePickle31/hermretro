@@ -101,14 +101,14 @@ export const graphicsSchemas = {
         .number()
         .int()
         .min(8)
-        .max(4096)
+        .max(128)
         .optional()
         .describe("sprite only: one frame's width in pixels, a multiple of 8; default the whole sheet."),
       frameHeight: z
         .number()
         .int()
         .min(8)
-        .max(4096)
+        .max(128)
         .optional()
         .describe("sprite only: one frame's height in pixels, a multiple of 8 (16 for 8x16); default the whole sheet."),
       spriteMode: z
