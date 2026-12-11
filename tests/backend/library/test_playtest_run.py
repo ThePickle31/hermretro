@@ -1,4 +1,5 @@
 import json
+import shutil
 from pathlib import Path
 from unittest import mock
 
@@ -145,6 +146,27 @@ class Runs(PlaytestCase):
         self.assertIn("which no open check's binding has", playtest_run.run(self.root, None, self.save, ["F1"])[1])
         (self.root / "build" / "game.gbc").unlink()
         self.assertIn("has no ROM in build/", playtest_run.run(self.root, FakeEngine(), self.save)[1])
+
+    def test_a_check_whose_recording_is_gone_is_not_replayed_and_keeps_its_result(self):
+        present = self.recording()
+        gone = self.recording("session-2")
+        self.bind("T1")
+        self.bind("T2", recording="artifacts/playtests/session-2")
+        self.play(FakeEngine(emulator_replay=[replayed(), replayed()]))
+        shutil.rmtree(gone)
+        missing = answer({"error": "recordingPath must name an existing recording directory"}, error=True)
+        engine = FakeEngine(emulator_replay=[replayed("failed"), missing])
+        result = self.play(engine)
+        self.assertEqual([arguments["recordingPath"] for _tool, arguments in engine.calls], [str(present)])
+        self.assertEqual(([entry["id"] for entry in result["checks"]], result["unrecorded"]), (["T1"], ["T2"]))
+        self.assertIn("no longer in the game (their results stand): T2. Play each again", result["nextStep"])
+        self.assertIn("then run chromatic_playtest {} again and give that run's results", result["nextStep"])
+        self.assertNotIn("Give these results", result["nextStep"])
+        self.assertEqual(self.kept(), {"T1": "failed", "T2": "passed"})
+        shutil.rmtree(present)
+        engine = FakeEngine()
+        self.assertEqual(self.play(engine, only=["T1"])["unrecorded"], ["T1"])
+        self.assertEqual((engine.calls, self.kept()), ([], {"T1": "failed", "T2": "passed"}))
 
 
 class FinishRun(PlaytestCase):

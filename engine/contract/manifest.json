@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 446,
  "symlink_count": 0,
- "total_bytes": 33137476,
+ "total_bytes": 33138496,
  "suffix_counts": {
   ".js": 262,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "80929f7b2e2ed3c28c691abf5b3a802bde0051627062af7114430e0a08b2d7be",
+ "aggregate_sha256": "8e5c450bd824172da72abbb2a7c9a38ee85192b5ecaa3baa842e1fbff32cf25b",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,9 +113,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3414796,
+   "size": 3415301,
    "mode": "0o644",
-   "sha256": "34149ef99dfa2256723d0d26baf99b66e78a952239ba06f9ca83891f4ed5f9f7"
+   "sha256": "6dd304f805fbeafc8b3f22dfd2499bd88eb8ab6aa9f44532ea35fa77b6c6981a"
   },
   {
    "path": "docs/agent-guide.md",
@@ -2696,9 +2696,9 @@
   {
    "path": "src/tool-domains/emulator.js",
    "type": "file",
-   "size": 29496,
+   "size": 30011,
    "mode": "0o644",
-   "sha256": "58d9c73327de7acc23d69cbcd6dd6edb1b22db7d5b466ff25011f1083c9888ba"
+   "sha256": "6adaf33faf6e091c17737992bf41f0ac7369d82fa842a924b627c91b6c642970"
   },
   {
    "path": "src/tool-domains/graphics-schemas.js",
