@@ -34,6 +34,8 @@ test("the sources digest has the library's fixed value (backend/library/freshnes
   ];
   assert.equal(sourcesDigest(files), "e9717eb1afbbc696a58ebaf09a567e17b222f3f58e23c9de6826d1c74998f6dc");
   assert.equal(sourcesDigest([...files].reverse()), sourcesDigest(files), "in the order of each path's UTF-8 bytes");
+  const named = files.map((file) => (file.path === "gbdk.json" ? { ...file, path: "GBDK.JSON" } : file));
+  assert.equal(sourcesDigest(named), "1552b2182a6373e1744a7c4eb457d8254aa3618c86672067f18b17fefc566fae", "its real name");
 });
 
 test("a build stages gbdk.json, src/ and assets/ alone, skipping hidden names, __pycache__, .bak and .new", async (t) => {

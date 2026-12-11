@@ -18,8 +18,8 @@ from pathlib import Path
 
 from ..system.host import clone_file, ignores_case, supports_file_clone
 from .build_refs import build_history, public_snapshot, record_build
+from ..library import is_project_name
 from .restore_files import (
-    PROJECT_SUFFIX,
     Digest,
     DirectoryId,
     FileStamp,
@@ -86,8 +86,7 @@ def walk(root: Path, *, stored: bool = False, live: LiveTree | None = None) -> d
             not stored
             and prefix
             and any(
-                entry.name.lower().endswith(PROJECT_SUFFIX) and (stat.S_ISREG(mode) or stat.S_ISLNK(mode))
-                for entry, mode in entries
+                is_project_name(entry.name) and (stat.S_ISREG(mode) or stat.S_ISLNK(mode)) for entry, mode in entries
             )
         ):
             if live is not None:

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import shelf_reads
+from .descriptors import C_PROJECT_FILE, game_project_file, project_file
 
 # Folders under a project that hold build output, recordings, tooling or the agent's own files (docs/ its plans,
 # scratch/ its helper scripts), never game source.
@@ -26,10 +27,15 @@ SAVE_LEFTOVERS = (".bak", ".new")
 # The folder Python leaves beside a script it imported (an art script's helper): never part of a game.
 PYTHON_CACHE = "__pycache__"
 ROM_STEM = "build/game"
+KINDS = ("gbstudio", "gbdk")
+# Where a C game's rom_build result names the digest of the sources it compiled (``freshness.digest_from``).
+BUILD_SOURCES = "hermretro/build-sources"
 
 _MAX_WEB_CONFIG_BYTES = 64 * 1024
 # Match the engine's manifest reader. Capture publication verifies the earlier reads by stamp.
 _MAX_WEB_MANIFEST_BYTES = 128 * 1024 * 1024
+# The engine's limit on a file a C build reads, its gbdk.json among them (c_sources.MAX_FILE_BYTES).
+_MAX_C_PROJECT_BYTES = 20 * 1024 * 1024
 
 
 _hash_cache: dict[tuple, str] = {}
@@ -103,24 +109,29 @@ def timestamp(value, default=0.0):
         return default
 
 
-def project_file(root: Path, *, max_entries: int | None = None) -> Path | None:
-    first = None
-    try:
-        with os.scandir(root) as entries:
-            for index, entry in enumerate(entries):
-                if max_entries is not None and index >= max_entries:
-                    return None
-                if entry.name.endswith(".gbsproj") and (first is None or entry.name < first):
-                    first = entry.name
-    except OSError:
-        return None
-    return root / first if first is not None else None
+def game_kind(root: Path) -> str | None:
+    """``gbstudio`` or ``gbdk`` by the game's project file (``game_project_file``); for a game with neither, the
+    kind its ``game.json`` records; None when that says nothing either."""
+    found = game_project_file(Path(root))
+    if found is not None:
+        return "gbdk" if found.name.lower() == C_PROJECT_FILE else "gbstudio"
+    recorded = _json(Path(root) / "game.json").get("kind")
+    return recorded if recorded in KINDS else None
+
+
+def project_kind(root: Path) -> str:
+    """``game_kind``, and ``gbdk`` for a folder it knows nothing of."""
+    return game_kind(root) or "gbdk"
+
+
+def written_in_c(root: Path) -> bool:
+    return game_kind(root) == "gbdk"
 
 
 def game_build(root: Path, arguments: dict) -> bool:
     """Whether a ``rom_build`` with ``arguments`` builds the game at ``root``, not a standalone C experiment
-    (``sourcePath``) inside a GB Studio project."""
-    return not ("sourcePath" in arguments and project_file(Path(root)))
+    (``sourcePath``) inside a game of either kind."""
+    return not ("sourcePath" in arguments and game_project_file(Path(root)))
 
 
 def built_rom_sha256(structured: dict) -> str | None:
@@ -136,10 +147,6 @@ def build_cli(structured: dict) -> str | None:
     if structured.get("builder") != "gb-studio-cli" or not isinstance(args, list) or not args:
         return None
     return args[0] if isinstance(args[0], str) else None
-
-
-def project_kind(root: Path) -> str:
-    return "gbstudio" if project_file(root) else "gbdk"
 
 
 def _json(path: Path, *, required: bool = False) -> dict:
@@ -163,10 +170,20 @@ def _json(path: Path, *, required: bool = False) -> dict:
     return {}
 
 
+def _c_project_json(path: Path) -> dict:
+    """A C game's ``gbdk.json`` as the engine reads one: a file of the game, never through a link, within its limit."""
+    try:
+        text = shelf_reads.record_text(Path(os.path.realpath(path.parent), path.name), _MAX_C_PROJECT_BYTES)
+        value = json.loads(text or "{}")
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
 def project_title(root: Path, fallback: str | None = None) -> str:
-    project = project_file(root)
+    project = game_project_file(root)
     if project:
-        name = _json(project).get("name")
+        name = (_c_project_json(project) if project.name.lower() == C_PROJECT_FILE else _json(project)).get("name")
         if isinstance(name, str) and name.strip():
             return name.strip()[:200]
     exported = _json(web_dir(root) / "gbstudio.json").get("project")
