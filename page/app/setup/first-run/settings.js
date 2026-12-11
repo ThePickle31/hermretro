@@ -1,4 +1,5 @@
 import { Button, host, jsx, jsxs, useCallback, useEffect, useRef, useState, useValue } from '#sdk'
+import { studioChat } from '#app/chat-insert.js'
 import { routingVisit } from '#app/routing.js'
 import { RPC_DOCTOR, RPC_FIRST_RUN, RPC_REMOVE_TOOLS, RPC_STATUS } from '#app/rpc.js'
 import { FirmwareBody, DevModeBody, DeviceSoftwareBody, HardwareBody } from '#app/setup/hardware-steps.js'
@@ -57,10 +58,7 @@ export function SetupSettings({ ctx }) {
     try { await fn(); await refresh() } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
   const studio = binding.current
-  const chat = studio?.data.studio_route ? {
-    target: { profile: studio.route ? 'hermretro' : null, chatRoute: studio.route },
-    canUseBackend: () => binding.current === studio && bindingCurrent(studio)
-  } : undefined
+  const chat = studio?.data.studio_route ? studioChat(studio.route, () => binding.current === studio && bindingCurrent(studio)) : undefined
   const status = { data: state?.data, refetch: refresh }
   const doctor = { data: state?.report }
   const components = (state?.report?.components ?? []).filter(c => c.detected)

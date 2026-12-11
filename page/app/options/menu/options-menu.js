@@ -10,12 +10,12 @@ function nextTab(tabs, id, dir) {
   return tabs[(index + dir + tabs.length) % tabs.length].id
 }
 
-function OptionsBody({ view, ctx, studio, at, setAt, keys, onTab, onBack, onOpen }) {
+function OptionsBody({ view, ctx, studio, at, setAt, keys, onTab, onBack, onOpen, onRun }) {
   const { rows: listed, beside, below, dialog, start = 0 } = view.useRows({ ctx, studio, back: onBack })
   const rows = listed.filter(Boolean).map((row, index) => {
     const run = row.screen ? () => onOpen(row.screen) : row.open
 
-    return run ? { ...row, open: () => { point(index); run() } } : row
+    return run ? { ...row, open: () => { point(index); run(); onRun() } } : row
   })
   const here = onTab ? at : at == null ? start : Math.max(0, rows.findIndex(item => item.id === at))
   const row = rows[here]
@@ -120,7 +120,7 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
             jsx('button', { 'aria-selected': item.id === tab, onClick: () => pick(item.id, 0), role: 'tab', type: 'button', children: item.label }, item.id)
           )
         }),
-        jsx(OptionsBody, { ...body, ctx, keys, onOpen: next => setScreens(list => [...list, { ...next, at: null }]), studio }, screen ? screens.map(item => item.title).join('/') : tab)
+        jsx(OptionsBody, { ...body, ctx, keys, onRun: () => box.current?.focus?.({ preventScroll: true }), onOpen: next => setScreens(list => [...list, { ...next, at: null }]), studio }, screen ? screens.map(item => item.title).join('/') : tab)
       ]
     })
   })

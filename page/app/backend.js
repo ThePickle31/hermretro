@@ -287,8 +287,9 @@ export function useBackend({ fast, pollDoctor, enabled = true }) {
   const connected = gateway === 'open'
   const isCurrentGateway = () => owner === routingVisit()
 
+  const statusKey = [...STATUS_QUERY, sessionId ?? null, profile, connectionId]
   const status = useQuery({
-    queryKey: [...STATUS_QUERY, sessionId ?? null, profile, connectionId],
+    queryKey: statusKey,
     queryFn: query => fetchStatusForQuery(query, profile, connectionId),
     enabled: enabled && connected,
     // Cheap and passive. Poll quickly during setup so a finished step is noticed at once.
@@ -328,7 +329,7 @@ export function useBackend({ fast, pollDoctor, enabled = true }) {
     backend = 'ok'
   }
 
-  return { backend, canOpenPlayer, connected, doctor, gateway, isCurrentGateway, status }
+  return { backend, canOpenPlayer, connected, doctor, gateway, isCurrentGateway, status, statusKey }
 }
 
 /** No profile scan: a backend that predates an RPC answers -32601, which the pages report as "needs an update". */

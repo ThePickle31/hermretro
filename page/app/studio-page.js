@@ -14,7 +14,9 @@ import {
 } from '#sdk'
 import { ART_DATA } from '#shared/art/index.js'
 import { PlayerRouteConfirmed, studioError, studioPlayerRequest, useBackend } from './backend.js'
-import { lendGo } from './chat-insert.js'
+import { lendGo, studioChat } from './chat-insert.js'
+import { useSendPrompt } from './prompt-block.js'
+import { DEVICE_CLI_PROMPT } from './setup/hardware-steps.js'
 import { useGameImage } from './game-image.js'
 import { useGamesShelf } from './games-shelf.js'
 import { AGENT_SETTINGS_HREF, DEMO_ID, ID } from './ids.js'
@@ -96,7 +98,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const changeBuildPending = change => {
     changeBuildVisit(current => ({ ...current, buildPending: change(current.buildPending) }))
   }
-  const { backend, canOpenPlayer, doctor, gateway, isCurrentGateway, status } = backendState
+  const { backend, canOpenPlayer, doctor, gateway, isCurrentGateway, status, statusKey } = backendState
   const refreshing = status.isFetching || doctor.isFetching
 
   const running = backend === 'ok'
@@ -238,6 +240,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
     usePlayerContinuity({ backend, canOpenPlayer, status, page, buildPlayer })
   const onEmulator = page === 'emulator'
   const [optionsOpen, setOptionsOpen] = useState(false)
+  const deviceSoftware = useSendPrompt(ctx, DEVICE_CLI_PROMPT, studioChat(status.data?.doctorTarget?.route ?? null, canOpenPlayer))
   const [emu, setEmu] = useState(() => ({ id: pickedGame(ctx), reload: 0 }))
   const [emuOpened, setEmuOpened] = useState(false)
   const [dismissed, setDismissed] = useState(null)
@@ -448,7 +451,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
             className: ['cs-pad', pad, !gated && optionsOpen ? 'cs-opt-open' : null].filter(Boolean).join(' '),
             children: [
               jsx(BackgroundLayer, { ctx }, 'background'),
-              !gated && optionsOpen ? jsx(OptionsMenu, { ctx, onClose: () => setOptionsOpen(false), studio: { games: gameList, read: readMetadata, ready: actionsReady, scope: metadataScope, status: status.data } }, 'options') : null,
+              !gated && optionsOpen ? jsx(OptionsMenu, { ctx, onClose: () => setOptionsOpen(false), studio: { games: gameList, read: readMetadata, ready: actionsReady, scope: metadataScope, status: status.data, statusKey, steps, updateSetup: update, deviceSoftware } }, 'options') : null,
               broken
                 ? jsxs(
                     'div',

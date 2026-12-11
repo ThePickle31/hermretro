@@ -16,7 +16,7 @@ export const scenario = {
   events: {}, workspaces: [],
   // The query client's cache (setQueryData / getQueryData), keyed by JSON.stringify(queryKey), and the keys it was
   // asked to read again (invalidateQueries), in order.
-  queryData: new Map(), queryFns: new Map(), invalidated: [], reset: []
+  queryData: new Map(), queryFns: new Map(), written: new Map(), invalidated: [], reset: []
 }
 
 // Deliver a gateway event the way the app's tap does (contrib/events.ts): by type, then '*'.
@@ -122,8 +122,12 @@ const queryContext = queryKey => ({
   queryKey, client: { cancelQueries: async () => {} }, signal: new AbortController().signal
 })
 
+const cached = atom(0)
+
 export const useQuery = options => {
   const key = options.queryKey[1]
+
+  useValue(cached)
 
   scenario.queries.push({ key, queryKey: options.queryKey, enabled: options.enabled, staleTime: options.staleTime, refetchOnMount: options.refetchOnMount, refetchInterval: options.refetchInterval })
   scenario.fns[key] = (context = queryContext(options.queryKey)) => options.queryFn(context)
@@ -132,6 +136,9 @@ export const useQuery = options => {
   if (live) return live
 
   const answer = typeof scenario[key] === 'function' ? scenario[key](options.queryKey) : scenario[key]
+  const written = scenario.written.get(JSON.stringify(options.queryKey))
+
+  if (answer && written?.over === scenario[key]) return { ...answer, data: written.data }
 
   return answer ?? { isPending: true, isFetching: false, data: undefined }
 }
@@ -153,9 +160,12 @@ export const useQueryClient = () => scenario.queryClient ?? ({
   getQueryData: queryKey => scenario.queryData.get(JSON.stringify(queryKey)),
   setQueryData: (queryKey, value) => {
     const key = JSON.stringify(queryKey)
-    const next = typeof value === 'function' ? value(scenario.queryData.get(key)) : value
+    const latest = scenario.queryData.has(key) ? scenario.queryData.get(key) : scenario[queryKey[1]]?.data
+    const next = typeof value === 'function' ? value(latest) : value
 
     scenario.queryData.set(key, next)
+    scenario.written.set(key, { over: scenario[queryKey[1]], data: next })
+    cached.set(cached.get() + 1)
     return next
   }
 })

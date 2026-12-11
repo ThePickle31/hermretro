@@ -1,7 +1,7 @@
 // Prompts go into a chat's message box, never sent for the user.
 import { host } from '#sdk'
 import { emit } from './events.js'
-import { DEMO_ID, ROUTE } from './ids.js'
+import { DEMO_ID, ROUTE, STUDIO_PROFILE } from './ids.js'
 import { studioTarget } from './routing.js'
 
 let openPage = null
@@ -38,6 +38,10 @@ async function insertWhenMounted(ctx, target, text, canUseBackend) {
   }
 
   return false
+}
+
+export function studioChat(route, canUseBackend) {
+  return { target: { profile: route ? STUDIO_PROFILE : null, chatRoute: route }, canUseBackend }
 }
 
 const promptAdded = () => host.notify({ kind: 'success', message: 'Prompt added to the composer' })
