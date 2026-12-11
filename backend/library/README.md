@@ -515,7 +515,10 @@ run's game) becomes one of the user's own games. The caller hands over the folde
 through no link. The folder was written by a model, so the copy trusts nothing in it: every folder and file is
 opened from its parent's descriptor without following a link, only plain files with one name are copied (a link, a
 hard link, a pipe or a device is `NOT_PLAIN`), and the whole is held to an installed game's limits (`TOO_BIG`;
-`TOO_MANY`, which counts folders as well as files, as they are listed; `TOO_DEEP` past 24 folders). The copy is made in a staging folder of the games folder under
+`TOO_MANY`, which counts folders as well as files, as they are listed; `TOO_DEEP` past 24 folders). The agent's playtest
+recordings and other evidence (`artifacts/`, `LEFT_OUT`) are left out, neither read nor counted: nothing a kept game plays
+or shows reads them, and its playtest state reads as it did in the run. The copy is made in a staging folder of the
+games folder under
 `changes_open()` (never during a factory reset), must hold a project file (`NO_PROJECT`), loses any record of an
 install or a publish, gets what every game of the library has (`layout.ensure`) and is moved into place whole under
 a free folder name. The caller may name where the project came from (`origin`, kept with the copy as
