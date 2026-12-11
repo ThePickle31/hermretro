@@ -317,9 +317,8 @@ test("random: seeded by when start is pressed, the same press the same numbers, 
     ...(await pieces("input", "random")),
     "src/main.c": harness({
       includes: ["input.h", "random.h"],
-      top: "uint8_t seeded;\nuint8_t rolls[16];",
+      top: "uint8_t seeded, i;\nuint8_t rolls[16];",
       loop: [
-        "uint8_t i;",
         "input_update();",
         "if (!seeded) {",
         "    random_tick();",

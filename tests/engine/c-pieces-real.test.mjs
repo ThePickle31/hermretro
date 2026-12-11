@@ -7,7 +7,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { pngOf } from "./c-game-fixture.mjs";
-import { cStudio, colours, harness, int16, MISSING, pieces, pixel, TEMPLATES } from "./c-skill-support.mjs";
+import { cStudio, colours, harness, MISSING, pieces, pixel, TEMPLATES } from "./c-skill-support.mjs";
 
 if (MISSING) test(`the C skill's pieces: skipped, ${MISSING}`, { skip: MISSING }, () => {});
 
@@ -105,7 +105,7 @@ test("body: sub-pixel speed, and a box stopped flush on each side of a wall, the
   await studio.run(await studio.build());
   const player = async () => {
     const bytes = await studio.bytes("player", 10);
-    return { x: int16(bytes, 0) / 16, y: int16(bytes, 2) / 16, vx: int16(bytes, 4) };
+    return { x: bytes.readInt16LE(0) / 16, y: bytes.readInt16LE(2) / 16, vx: bytes.readInt16LE(4) };
   };
   await studio.step(["b", "right"], 3);
   assert.equal((await player()).vx, 12);
@@ -170,11 +170,10 @@ test("sprites: two sheets at their own tiles, palettes and slots, a smaller fram
         hero.use,
         moth.use,
         "static const palette_color_t backdrop[4] = {RGB(8, 8, 8), RGB(8, 8, 8), RGB(8, 8, 8), RGB(8, 8, 8)};",
-        "uint8_t drawn;",
+        "uint8_t drawn, i;",
       ].join("\n"),
       setup: `set_bkg_palette(0, 1, backdrop); load_hero(0, 0); load_moth(${hero.tiles}, ${hero.palettes});`,
       loop: [
-        "uint8_t i;",
         "input_update();",
         "show_hero(input_held & J_A ? 1 : 0, 0, 40 + 8, 60 + 16);",
         `sprites_begin(${hero.objects});`,
