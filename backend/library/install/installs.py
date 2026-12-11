@@ -10,7 +10,7 @@ from ...system import paths
 from .. import game_card, layout, licence, release
 from . import install_check, install_conflict, install_git, install_stage, install_update
 from . import install_steps as steps
-from ..descriptors import project_file
+from ..descriptors import project_entries
 from ..games import Registry
 from .install_conflict import Conflict
 from .install_locks import games_lock, id_lock
@@ -35,7 +35,7 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
             return {"ok": False, "source": source.record(), "commit": error.details.get("commit"), **error.details}
         folder, commit, card = fetched.folder, fetched.commit, fetched.card
         alone = _review(folder, workspace / "game", "game")
-        project = project_file(folder) is not None
+        project = bool(project_entries(folder)[0])
         with_source = _review(folder, workspace / "game+source", "game+source") if project else None
         reported = (with_source or alone)[1]
         plugins = with_source[1].get("plugins", []) if with_source else []

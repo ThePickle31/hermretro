@@ -250,7 +250,11 @@ class Installing(Base):
         (repo / "space.gbsproj").mkdir()
         (repo / "space.gbsproj" / "x").write_text("x")
         commit_all(repo, "a folder named like a project")
-        result = self.install(link)  # no project file by the one rule: the game alone, without that folder
+        self.assertIn("BAD_PROJECT", self.problems(link))
+        found = self.inspect(link)
+        self.assertIn("BAD_PROJECT", [problem["code"] for problem in found["modes"]["game+source"]["problems"]])
+        self.refused("NOT_INSTALLABLE", lambda: self.install(link, mode="game+source"))
+        result = self.install(link, mode="game")
         self.assertEqual(result["mode"], "game")
         self.assertFalse((Path(result["root"]) / "space.gbsproj").exists())
 

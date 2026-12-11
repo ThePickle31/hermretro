@@ -254,8 +254,10 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   game alone (`game`): the game files and the ROM its `game.json` names, never a project file, so a broken
   `.gbsproj` cannot block it. With its source (`game+source`, one regular `.gbsproj`, else `NO_SOURCE`): the
   `.gbsproj` and the source folders too, hidden files included. Without a mode (direct callers) it is the folder's
-  own, and source folders without a `.gbsproj` are refused (`SOURCE_WITHOUT_PROJECT`), as is a `.gbsproj` that is not
-  a file (`BAD_PROJECT`) or more than one (`PROJECTS`). Everything else (`build/web`, other build output, notes,
+  own, and source folders without a `.gbsproj` are refused (`SOURCE_WITHOUT_PROJECT`), as is more than one
+  (`PROJECTS`), and an entry named like a project file of either kind that is not a regular file (`BAD_PROJECT`: a
+  folder, which the one rule does not count, or a project file that is a link). The review archive keeps every entry
+  named like one, so its copy is checked the same way. Everything else (`build/web`, other build output, notes,
   another machine's `.hermretro/`) is left behind and deleted: no fetched browser code is ever served, the playable
   copy is made again here.
 - **The check** (`install_check.check(game, mode)`, `cartridge.inspect`): a `game.json` of at most 64 KB with a game
@@ -271,7 +273,7 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 - **`inspect(link)`** answers what the link holds (title, id, version, format, `author`, `licence`, cover, README,
   `containsCode`, `needsBuildConsent`, `plugins`, the games that already have its id with their library `id`,
   `mode`, `ref` and `commit`) with the exact `commit` and `source` (`{canonical, url, ref, subdir}`), and `modes`:
-  `{game: REPORT, "game+source": REPORT | null}` (null without a `.gbsproj`), each `REPORT` `{ok, problems, size}`
+  `{game: REPORT, "game+source": REPORT | null}` (null without an entry named like a project file), each `REPORT` `{ok, problems, size}`
   checked on a copy of that mode's payload, so a good ROM with a broken project still installs alone. `ok` false
   (with `problems`) when the link holds no game this hermretro reads. `conflict`, for the same game from another
   source: the game the user has (`holder`: `{id, title, root}`) and, for each mode that installs, what Overwrite would
