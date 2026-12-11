@@ -52,7 +52,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     check(`a flag the environment turns on shows On and cannot be switched here, saved ${saved ? 'On' : 'Off'}`, () => {
       assert.deepEqual(rows(), ['Benchmark page: On', 'Custom games: Off'])
       assert.equal(arrows(), 2)
-      assert.equal(doc.querySelector('[aria-label="Next Benchmark page"]'), null)
+      assert.ok(!doc.querySelector('[aria-label="Next Benchmark page"]'), 'no arrow on the locked row')
       assert.ok(!(SETTING in scenario.paramsByMethod))
     })
 
@@ -61,7 +61,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     check(`Custom games forced on by the environment is locked On too, saved ${saved ? 'On' : 'Off'}`, () => {
       assert.deepEqual(rows(), ['Benchmark page: Off', 'Custom games: On'])
       assert.equal(arrows(), 2)
-      assert.equal(doc.querySelector('[aria-label="Next Custom games"]'), null)
+      assert.ok(!doc.querySelector('[aria-label="Next Custom games"]'), 'no arrow on the locked row')
       assert.ok(!(SETTING in scenario.paramsByMethod))
     })
   }
