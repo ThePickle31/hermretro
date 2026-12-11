@@ -1,5 +1,6 @@
 """An update reads the game under the path lock, releases it before running git, and takes it again before changing the
-game it was read against.
+game it was read against. A game keeps its kind: an update or a Go back to a version of the other kind is refused
+before anything moves (``KIND_DIFFERS``).
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ from . import install_build, install_git, install_previous, install_swap, instal
 from .install_locks import id_lock, root_lock
 from .install_steps import CHOICES, InstallError, guard
 from . import install_steps as steps
+
+KINDS = {"gbstudio": "a GB Studio game", "gbdk": "a game written in C"}
 
 
 @dataclass(frozen=True)
@@ -139,6 +142,7 @@ def update(
         game = staging / "game"
         move = shutil.move if fetched is not None else os.rename
         report = steps.payload(incoming.folder, game, base["mode"], move=move)
+        _same_kind(root, game)
         steps.finish(game, source, head, report, base["mode"], allow_build)
         step("installing")
         with _current(root, base), steps.entered(install_swap.hold(root, workers)), game_card.folder_lock(root):
@@ -179,6 +183,7 @@ def go_back(
         kept = install_previous.previous(root)
         if kept is None:
             raise InstallError("NO_PREVIOUS", "There is no previous version of this game to go back to.")
+        _same_kind(root, Path(kept["folder"]))
         if expect is not None:
             _bound(expect, base, choice)
             if expect.get("previous") != kept["commit"]:
@@ -205,6 +210,16 @@ def go_back(
             swapped = guard(lambda: install_swap.restore(root, registry, build=build))
         record = release.installed(root)
         return {**steps.done(root, record["mode"], record.get("commit"), changed=True), **swapped}
+
+
+def _same_kind(root: Path, incoming: Path) -> None:
+    """A card that names no kind is a GB Studio game's, from before games recorded theirs."""
+    have, coming = (project.game_kind(folder) or "gbstudio" for folder in (root, incoming))
+    if have != coming:
+        raise InstallError(
+            "KIND_DIFFERS",
+            f"That version is {KINDS[coming]} and this one is {KINDS[have]}: a game keeps its kind. Nothing was changed.",
+        )
 
 
 def _bound(expect: dict, base: dict, choice: str | None) -> None:

@@ -34,7 +34,8 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
             return {"ok": False, "source": source.record(), "commit": error.details.get("commit"), **error.details}
         folder, commit, card = fetched.folder, fetched.commit, fetched.card
         alone = _review(folder, workspace / "game", "game")
-        project = any(name.endswith(".gbsproj") for name in os.listdir(folder))
+        projects = install_check.source_names(os.listdir(folder))[0]
+        project = bool(projects)
         with_source = _review(folder, workspace / "game+source", "game+source") if project else None
         reported = (with_source or alone)[1]
         plugins = with_source[1].get("plugins", []) if with_source else []
@@ -53,7 +54,8 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
             "licence": licence.chosen(card),
             "mode": "game+source" if project else "game",
             "modes": {"game": alone[0], "game+source": with_source[0] if with_source else None},
-            "containsCode": bool(plugins) or (project and (folder / "assets" / "engine").is_dir()),
+            "containsCode": bool(plugins)
+            or (project and not install_check.c_payload(projects) and (folder / "assets" / "engine").is_dir()),
             "rom": alone[1].get("rom") or reported.get("rom"),
             "cover": _cover_url(folder),
             "readme": _readme(folder),

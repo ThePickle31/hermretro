@@ -16,8 +16,8 @@ from pathlib import Path
 from .. import game_card, layout, licence, release
 from ..install import install_check, install_locks
 from . import publish_ready
-from ..freshness import EXPORT_SOURCES, MAX_SOURCE_FILES, digest_from, source_files
-from ..project import project_file
+from ..freshness import MAX_SOURCE_FILES, build_folders, digest_from, source_files
+from ..project import game_project_file
 from .publish_scan import MAX_READ_BYTES, HardLink, hard_link, read
 
 RECORDS = (layout.IDENTITY_FILE, layout.LICENCE_FILE)
@@ -84,13 +84,13 @@ def snapshot(root: Path, copy: Path) -> tuple[list[dict], str | None]:
 
 
 def source_digest(root: Path, copied: dict[str, str]) -> tuple[list[dict], str | None]:
-    """``([], freshness.source_digest)`` of a GB Studio game from the SHA-256 of the files ``snapshot`` copied
+    """``([], freshness.source_digest)`` of a game of either kind from the SHA-256 of the files ``snapshot`` copied
     (``copied``, by their path in the game) and of the build's other sources, each read like them (``read``: no link
     followed, no hard link, within ``MAX_READ_BYTES``), ``MAX_UNPUBLISHED_BYTES`` in all. ``([SOURCE_UNREADABLE],
     None)`` when a source a build reads cannot be held by a publish or read that way (a linked folder or file, a hard
     link, too large, unreadable) or there are too many; ``([], None)`` for a game with no project (``NO_SOURCE``)."""
     root = Path(root)
-    if project_file(root) is None:
+    if game_project_file(root) is None:
         return [], None
     if linked := _linked_folder(root):
         why = f"{linked} is a link: a build reads the folder it points to, but a publish holds none of it."
@@ -137,9 +137,9 @@ def _read_source(root: Path, path: Path, relative: str) -> tuple[bytes | None, s
 
 
 def _linked_folder(root: Path) -> str | None:
-    """The first linked folder among the build's sources (``freshness.EXPORT_SOURCES``, hidden ones aside), by its
-    path in the game: a build reads through it, a publish never does."""
-    for top in EXPORT_SOURCES:
+    """The first linked folder among the build's sources (``freshness.build_folders``, hidden ones aside), by its path
+    in the game: a build reads through it, a publish never does."""
+    for top in build_folders(root):
         if (root / top).is_symlink():
             return f"{top}/"
         for directory, folders, _names in os.walk(root / top):
