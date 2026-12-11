@@ -166,11 +166,14 @@ source is every `.c`, `.h` and `.s` under `src/`, and any file a source includes
 sits in `assets/`.
 
 A C game has no GB Studio data: the tools that read or change it (scenes,
-actors, scripts, settings, assets, tilemaps, graphics, the project inspection,
+actors, scripts, settings, assets, tilemaps, scene graphics, the project inspection,
 inventory and refresh, the web export and preview) refuse it with `C_GAME` and
 build no project index. Selection, discovery, `session_status`, `rom_build`,
 `rom_inspect`, the emulator and playtest tools and the device tools work as
 for any project.
+`graphics_analyze` and `graphics_reduce` work on its pictures with the
+hardware's limits, `graphics_to_c` makes a picture into C under `src/`, and
+`emulator_inspect` reads its variables by name (below).
 
 ## Recover the failed step
 
@@ -295,7 +298,20 @@ unknown fields, event branches, source assets, and neighboring authored files:
   budgets; `graphics_preview_scene` produces a static authored-art projection.
   `graphics_reduce` redraws a picture (a project PNG, or one given as its
   bytes) as a new background PNG within those limits, for import with
-  `background.autoColor`.
+  `background.autoColor`. On a game written in C both work with the
+  hardware's limits: 256 tiles (what one tile map names), raw 15-bit colors
+  with no color correction, 8 palettes by default, and no `colorMode`; a
+  reduced picture goes outside `src/` and `build/`.
+- `graphics_to_c`, for a game written in C only, runs GBDK's `png2asset` on a
+  copy of a PNG in the game, in a folder under `build/`, with the engine's own
+  arguments: `-map -use_map_attributes` for a background (tiles, map, CGB
+  attributes, palettes), `-spr8x8` or `-spr8x16` with `-sw`/`-sh` for a sprite
+  sheet (metasprites, one a frame), and `-b 255` when `banked`. It checks the
+  picture against those limits first (`png2asset` crashes with nothing said on
+  a tile of too many colors or too many palettes), refuses a map of more than
+  256 tiles, and moves `<name>.c` and `<name>.h` into `src/` only when all is
+  well. It replaces only a file that is `png2asset`'s earlier output of the same
+  name; any other file there is refused with `OUTPUT_EXISTS`.
 - `dialogue_analyze`, `dialogue_update`, and `dialogue_preview` operate on
   native dialogue, the selected project font, and static text-box previews.
 - `settings_update` patches only requested project settings and rejects an
@@ -664,7 +680,14 @@ adjacent cartridge saves. Close before switching projects; `emulator_close`
 also cancels outstanding emulator work and waits for cleanup.
 
 `emulator_inspect` provides bounded OAM or allowlisted VRAM, WRAM, OAM, and
-HRAM views: at most 40 objects or 256 bytes. It does not infer named variables.
+HRAM views: at most 40 objects or 256 bytes. It does not infer named variables,
+save in a game written in C: there `symbol` names a C variable, whose address
+comes from `build/game.gbc.debug/game.noi` (`DEF _<symbol> 0x...`) only while
+the emulator runs the ROM whose SHA-256 that folder's `build.json` names. The
+address must lie with all `length` bytes (1 to 256) in work RAM, high RAM or
+cartridge RAM (`0xA000`–`0xDFFF`, `0xFF80`–`0xFFFE`) and not in a switchable
+bank; a `length` of 1 or 2 also returns `value`, unsigned little-endian. A
+missing symbol is refused with the nearest names.
 Source-mode `emulator_debug` requires an exact authenticated official build
 and unchanged source. Neither tool permits memory writes, cartridge/boot ROM
 dumps, arbitrary host files, or a shell.

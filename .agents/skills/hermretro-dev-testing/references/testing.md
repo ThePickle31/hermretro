@@ -73,9 +73,11 @@ reads, well formed and not, and a reviewed plugin event. The capture page's clie
 (`native-client-browser.mjs`: jsdom comes from `tools/engine/npm/` too, with stand-ins for what it leaves out) against
 a capture service whose native helper is a stand-in (`native-capture-fixture.mjs`). A C game's build runs a stand-in
 for GBDK's `lcc` (`lcc-stand-in.mjs`, through `c-game-fixture.mjs`): it records each call and does what the real one
-would, steered by words in the sources. `c-game-real.test.mjs` uses the real GBDK and PyBoy of the toolchain
-`GB_STUDIO_TOOLCHAIN_ROOT` names and is skipped, saying so, without one, as in the fast checks; the acceptance run's
-stage CG1 (`tests/acceptance/c_games.py`, in its `author` part) runs it with the suite's toolchain. These tests are not
+would, steered by words in the sources; its picture tool runs a stand-in for `png2asset` (`png2asset-stand-in.mjs`),
+steered by the output's name. `c-game-real.test.mjs` and `c-art-real.test.mjs` use the real GBDK, `png2asset` and
+PyBoy of the toolchain `GB_STUDIO_TOOLCHAIN_ROOT` names and are skipped, saying so, without one, as in the fast checks;
+the acceptance run's stage CG1 (`tests/acceptance/c_games.py`, in its `author` part) runs them with the suite's
+toolchain. These tests are not
 engine files: adding one changes no manifest.
 
 ## Linting and formatting the Python
