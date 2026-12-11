@@ -173,6 +173,18 @@ class UiTest(unittest.TestCase):
             ],
         )
 
+    def test_words_after_a_double_dash_are_taken_as_written(self):
+        with mock.patch.object(cli.shutil, "which", return_value="/bin/node"):
+            self.assertEqual(cli.main(["ui", "--no-wait", "--", "say", "Explain", "--timeout", "90"]), 0)
+        studio_ui.run(parsed("run", "--into .box -- type hello --submit"))
+        self.assertEqual(
+            self.calls,
+            [
+                ("say", {"text": "Explain --timeout 90", "wait": False}),
+                ("type", {"text": "hello --submit", "target": ".box", "submit": False}),
+            ],
+        )
+
     def test_a_single_verb_still_makes_one_call(self):
         self.answers = {"url": {"url": "http://127.0.0.1:1/#/hermretro"}}
         studio_ui.run(parsed("url"))

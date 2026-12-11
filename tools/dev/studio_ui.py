@@ -55,7 +55,13 @@ def parsed(words: list[str]) -> argparse.Namespace:
     """Words and options in any order: Python 3.11's parse_args ends the words at the first option."""
     ui = argparse.ArgumentParser(prog="python tools/dev ui")
     arguments(ui, (*VERBS, "run"))
-    return ui.parse_intermixed_args(words, argparse.Namespace(command="ui", run=run))
+    return intermixed(ui, words, argparse.Namespace(command="ui", run=run))
+
+
+def intermixed(parser: argparse.ArgumentParser, words: list[str], namespace=None) -> argparse.Namespace:
+    """Words and options in any order, and every word after ``--`` as written: Python 3.11's intermixed parse reads
+    options again after ``--``."""
+    return (parser.parse_args if "--" in words else parser.parse_intermixed_args)(words, namespace)
 
 
 def request(args) -> tuple[str, dict]:
@@ -131,7 +137,7 @@ def requests(lines: list[str]) -> list[tuple[str, dict]]:
     calls = []
     for line in lines:
         try:
-            calls.append(request(step.parse_intermixed_args(shlex.split(line))))
+            calls.append(request(intermixed(step, shlex.split(line))))
         except (ValueError, studio.StudioError) as error:
             raise studio.StudioError(f"step {line!r}: {error}") from error
     return calls
