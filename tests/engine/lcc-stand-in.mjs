@@ -31,7 +31,7 @@ const RAM_CODES = { "-Wm-ya1": 0x02, "-Wm-ya4": 0x03, "-Wm-ya16": 0x04 };
 const FIXED_BANK_AREA = "_CODE                               00000200    00000001 =           1. bytes (REL,CON)";
 
 const [calls, ...args] = process.argv.slice(2);
-await appendFile(calls, `${JSON.stringify({ args, cwd: process.cwd() })}\n`);
+await appendFile(calls, `${JSON.stringify({ args, cwd: process.cwd(), pid: process.pid })}\n`);
 const output = args[args.indexOf("-o") + 1];
 
 const escaped = (file) => file.replaceAll("$", "$$$$").replaceAll("#", "\\#").replaceAll(" ", "\\ ");

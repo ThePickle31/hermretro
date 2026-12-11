@@ -126,8 +126,9 @@ published (`build/c-dependencies.js`): the preprocessor's dependency list
 (`-Wf-MD`, every file an `#include` reached, however its path was spelled; sdcc
 writes none when it stops before its preprocessor ends, as on a file that is not
 C, and then its preprocessor alone writes one, `-Wf-M -Wf-Wp-MG,-MF,…`, with the
-same include folders and defines: it ends on any file, and names a header it
-could not find as spelled, which is not taken for a read), and
+same include folders and defines and the source and `src/` by their absolute
+paths: it ends on any file, names each file it opened by its absolute path, and
+a header it could not find as spelled, which is not taken for a read), and
 every `.incbin` and `.include` in the assembly lcc assembled (the authored `.s`
 files, the `.asm` it generated, where `INCBIN` and inline `__asm` land, and the
 files of the copy they include), whose operand must be a path in quotes. Each is

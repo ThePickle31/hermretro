@@ -209,15 +209,17 @@ test("data and comments that mention .include and .incbin, in assembly and in C'
   assert.ok((await readFile(result.outputPath)).includes("Use .include for data"));
 });
 
-test("a source that includes a file from scratch/ fails to build, where it includes it", { skip: NO_GBDK }, async (t) => {
+test("a source that includes a file from scratch/ fails to build, where it includes it, even with a build/scratch/ of that name", { skip: NO_GBDK }, async (t) => {
   const folder = await temporaryFolder(t);
-  await mkdir(path.join(folder, "scratch"), { recursive: true });
-  await writeFile(path.join(folder, "scratch", "helper.h"), "#define HELPER 1\n");
-  const result = await built(folder, { "src/main.c": '#include "../scratch/helper.h"\nvoid main(void) {}\n' });
+  const result = await built(folder, {
+    "scratch/helper.h": "#define HELPER 1\n",
+    "build/scratch/helper.h": "#define HELPER 1\n",
+    "src/main.c": '#include "../scratch/helper.h"\nvoid main(void) {}\n',
+  });
   assert.equal(result.success, false);
   assert.deepEqual(
-    result.diagnostics.map(({ resourcePath, line }) => ({ resourcePath, line }))[0],
-    { resourcePath: "src/main.c", line: 1 },
+    result.diagnostics.map(({ code, resourcePath, line }) => ({ code, resourcePath, line }))[0],
+    { code: "COMPILER_ERROR", resourcePath: "src/main.c", line: 1 },
   );
   assert.match(`${result.stdout}\n${result.stderr}`, /scratch\/helper\.h: No such file/);
 });
@@ -256,7 +258,7 @@ test("an error a #line directive places in a file outside the game is reported, 
   );
 });
 
-test("a file outside the game included before an #error is refused", { skip: NO_GBDK }, async (t) => {
+test("a file outside the game included after an #error is refused", { skip: NO_GBDK }, async (t) => {
   const outside = path.join(await temporaryFolder(t), "notes.txt");
   await writeFile(outside, "secretwords\n");
   const result = await built(await temporaryFolder(t), {

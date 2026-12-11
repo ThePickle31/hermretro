@@ -78,7 +78,7 @@ export async function compileAndLink({ lcc, roots, deadline, signal, sources, ob
     const outcome = await run(compileArguments(source, object));
     if (stopped(outcome)) return { outcomes: [...outcomes, withheld(outcome, unchecked(source, outcome))] };
     const preprocess = async (dependencies) => {
-      const pass = await run(preprocessArguments(source, object, dependencies));
+      const pass = await run(preprocessArguments(roots.staging, source, object, dependencies));
       return stopped(pass) ? stopOf(pass) : undefined;
     };
     const checked = await readOutsideGame(roots, source, object, { preprocess, halted });

@@ -74,12 +74,13 @@ async function dependencyList(roots, stem, preprocess) {
   return generated === undefined ? { unlisted: true } : { text: generated, generated: true };
 }
 
-// A list from the preprocessor alone (`generated`) names a header it could not find as the source spells it: one not
-// there was not read.
+// A list from the preprocessor alone (`generated`) names each file it opened by its absolute path and a header it could
+// not find as the source spells it: a relative one, or one not there, was not read.
 async function outsideDependency(roots, source, { text, generated }, halted) {
   for (const file of dependencyFiles(text)) {
     const stop = halted();
     if (stop) return { halted: stop };
+    if (generated && !path.isAbsolute(file)) continue;
     const resolved = path.resolve(roots.staging, file);
     const real = (await realIfPresent(resolved)) ?? (generated ? undefined : resolved);
     if (real !== undefined && !allowed(roots, real)) return { resourcePath: source, file: real };

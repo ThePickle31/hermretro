@@ -133,10 +133,16 @@ test("a C source whose failed compile wrote no dependency list is refused for th
   const file = await outsideFile(t);
   const { game, refusal } = await refused(t, { "src/main.c": `QUOTE ${file}\n` });
   assert.deepEqual(located(refusal), { resourcePath: "src/main.c", line: undefined, file });
-  assert.deepEqual(
-    (await game.calls()).at(-1).args,
-    ["-Isrc", "-Wf-M", "-Wf-Wp-MG,-MF,build/preprocessed.d", "-c", "-o", "build/obj/src/main.c.o", "src/main.c"],
-  );
+  const { args, cwd } = (await game.calls()).at(-1);
+  assert.deepEqual(args, [
+    `-I${path.join(cwd, "src")}`,
+    "-Wf-M",
+    "-Wf-Wp-MG,-MF,build/preprocessed.d",
+    "-c",
+    "-o",
+    "build/obj/src/main.c.o",
+    path.join(cwd, "src/main.c"),
+  ]);
 });
 
 test("an error a failed compile locates in a file outside the game, as a #line names it, is returned, not refused", async (t) => {

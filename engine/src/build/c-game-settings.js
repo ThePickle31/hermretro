@@ -1,3 +1,4 @@
+import path from "node:path";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { isObject } from "../shared/values.js";
 
@@ -51,10 +52,11 @@ export function compileArguments(source, object) {
   return ["-Isrc", "-Wf-MD", "-c", "-o", object, source];
 }
 
-/** sdcc's preprocessor alone on `source`, writing the files it read to `dependencies`, a header it could not find as
- * the source spells it. */
-export function preprocessArguments(source, object, dependencies) {
-  return ["-Isrc", "-Wf-M", `-Wf-Wp-MG,-MF,${dependencies}`, "-c", "-o", object, source];
+/** sdcc's preprocessor alone on `source` in `staging`, writing the files it read to `dependencies`: each by its
+ * absolute path, as `source` and src/ are named by theirs, and a header it could not find as the source spells it. */
+export function preprocessArguments(staging, source, object, dependencies) {
+  const sources = path.join(staging, "src");
+  return [`-I${sources}`, "-Wf-M", `-Wf-Wp-MG,-MF,${dependencies}`, "-c", "-o", object, path.join(staging, source)];
 }
 
 /** A compile of `source` to `assembly` alone, with sdcc's debug information beside it. */

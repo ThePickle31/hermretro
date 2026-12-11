@@ -243,7 +243,10 @@ test("a cancelled build stops the compiler, reports it and replaces nothing", as
   );
   assert.equal(result.diagnostics[0].code, "BUILD_CANCELLED");
   assert.match(await readFile(result.logPath, "utf8"), /^exit code: none\nstopped: The build was cancelled\.$/m);
-  const { compiled, linked } = compiledAndLinked(await game.calls());
+  const calls = await game.calls();
+  const { pid } = calls.find((call) => call.args.at(-1) === "src/main.c");
+  assert.throws(() => process.kill(pid, 0), { code: "ESRCH" }, "the stopped compiler has exited");
+  const { compiled, linked } = compiledAndLinked(calls);
   assert.deepEqual([compiled.includes("src/second.c"), linked], [false, undefined], "nothing runs after the cancel");
   assert.deepEqual(await builtFiles(game.root), before);
   await assertNoStaging(game.root);

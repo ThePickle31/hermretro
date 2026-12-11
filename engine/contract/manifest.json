@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 446,
  "symlink_count": 0,
- "total_bytes": 33138496,
+ "total_bytes": 33139113,
  "suffix_counts": {
   ".js": 262,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "8e5c450bd824172da72abbb2a7c9a38ee85192b5ecaa3baa842e1fbff32cf25b",
+ "aggregate_sha256": "29f30711219e36ef2cec8e7d34584e538b73ba91d3df6e013036e9411c7fde70",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,9 +113,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3415301,
+   "size": 3415494,
    "mode": "0o644",
-   "sha256": "6dd304f805fbeafc8b3f22dfd2499bd88eb8ab6aa9f44532ea35fa77b6c6981a"
+   "sha256": "e678a33aed0702ec497f00ccecf3ae52e92ddb218eaf68039ac1b3e358c05258"
   },
   {
    "path": "docs/agent-guide.md",
@@ -127,9 +127,9 @@
   {
    "path": "docs/architecture.md",
    "type": "file",
-   "size": 26026,
+   "size": 26118,
    "mode": "0o644",
-   "sha256": "31b18e63807be13d89ab54f7fb20850295aa7b8da5087dfbf06a82a45d7c4504"
+   "sha256": "5fff2b99753f0f14c3faf162c647b58c3fde7a1fe387605f45736a7bd3a9ac43"
   },
   {
    "path": "docs/chromatic-device-testing.md",
@@ -1534,16 +1534,16 @@
   {
    "path": "src/build/c-commands.js",
    "type": "file",
-   "size": 5732,
+   "size": 5747,
    "mode": "0o644",
-   "sha256": "a8af1727de4e51ee408055b45648300aa4f4bd210bb733c96fe89d04ded01b7e"
+   "sha256": "b0d9d13007ab00f8102c3939044ca105a5abf1098b5be171a77e3c5966348643"
   },
   {
    "path": "src/build/c-dependencies.js",
    "type": "file",
-   "size": 7639,
+   "size": 7759,
    "mode": "0o644",
-   "sha256": "c40d2130010bf73d0dff6cc5f478a891c0772deb202369d83af8a899c1298e87"
+   "sha256": "23823e042d0db650d1b5afd4ad845f310025ed8d85613c4499f1ecb5e78930b9"
   },
   {
    "path": "src/build/c-diagnostics.js",
@@ -1555,9 +1555,9 @@
   {
    "path": "src/build/c-game-settings.js",
    "type": "file",
-   "size": 3114,
+   "size": 3311,
    "mode": "0o644",
-   "sha256": "5c30d413783a0838ee0e853e673e724adc604407b30102ea501c33a834d2395e"
+   "sha256": "a630668f959f22a649f0df7decf742d4917a748611a05e07e4904216d9777602"
   },
   {
    "path": "src/build/c-memory.js",
