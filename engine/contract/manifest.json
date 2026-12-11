@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 445,
  "symlink_count": 0,
- "total_bytes": 33118303,
+ "total_bytes": 33118393,
  "suffix_counts": {
   ".js": 261,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "f9dc451013e378b20c86f860a7ce4262a3a8b90a6e92627c2c7d614d5904c1fd",
+ "aggregate_sha256": "f3c61d2b53a838ef9f3579dec40fe4e7c338caf5b4bebc552e54e81831566e76",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,9 +113,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3407774,
+   "size": 3407819,
    "mode": "0o644",
-   "sha256": "2261029d56f24fc60adf9c919584178cc931701bb66d0e8ec9884a939ec62eae"
+   "sha256": "453ed3d9c6aa8459d3007b3d0bbca896ef50605ad36e6b85dce8f7d8f2908f6e"
   },
   {
    "path": "docs/agent-guide.md",
@@ -2521,9 +2521,9 @@
   {
    "path": "src/project/project-session.js",
    "type": "file",
-   "size": 21825,
+   "size": 21870,
    "mode": "0o644",
-   "sha256": "1558a2db739993d18a8f1877f240d96cb54ef076d42b2ab78689d367bf970b27"
+   "sha256": "eb68fba0403dc3088bc81914c86ecd01525af016db7f8605cad996729bf6df6d"
   },
   {
    "path": "src/project/project-snapshot.js",
