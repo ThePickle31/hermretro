@@ -122,8 +122,12 @@ const queryContext = queryKey => ({
   queryKey, client: { cancelQueries: async () => {} }, signal: new AbortController().signal
 })
 
+const cached = atom(0)
+
 export const useQuery = options => {
   const key = options.queryKey[1]
+
+  useValue(cached)
 
   scenario.queries.push({ key, queryKey: options.queryKey, enabled: options.enabled, staleTime: options.staleTime, refetchOnMount: options.refetchOnMount, refetchInterval: options.refetchInterval })
   scenario.fns[key] = (context = queryContext(options.queryKey)) => options.queryFn(context)
@@ -151,6 +155,12 @@ export const useQueryClient = () => scenario.queryClient ?? ({
   cancelQueries: async () => {},
   getQueryCache: () => ({ findAll: () => [] }),
   getQueryData: queryKey => scenario.queryData.get(JSON.stringify(queryKey)),
+  setQueriesData: ({ queryKey }, update) => {
+    const answer = scenario[queryKey[1]]
+
+    if (answer?.data !== undefined) scenario[queryKey[1]] = { ...answer, data: update(answer.data) }
+    cached.set(cached.get() + 1)
+  },
   setQueryData: (queryKey, value) => {
     const key = JSON.stringify(queryKey)
     const next = typeof value === 'function' ? value(scenario.queryData.get(key)) : value

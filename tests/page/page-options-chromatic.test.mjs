@@ -5,7 +5,7 @@ import { runScenario } from './harness.mjs'
 const SETTING = 'plugin.hermretro.plugin_setting'
 const PROMPT = "Install ModRetro's Chromatic device software for hermretro so I can use my physical Chromatic."
 
-await runScenario(async ({ act, dom, scenario, buildScenario, render, click, check, answered, cli, status, settle }) => {
+await runScenario(async ({ act, dom, scenario, buildScenario, render, click, check, answered, cli, status, settle, host }) => {
   buildScenario({ selected: 'new' })
   scenario.status = answered(status({ hardware_enabled: false }))
   scenario.storage.setup = { onboarded: true, firmwareDone: true, devmodeDone: true }
@@ -36,15 +36,11 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
 
   scenario.byMethod[SETTING] = { ok: true, settings: { hardware_enabled: true } }
   await press('ArrowRight')
-  check('the hardware switch writes hardware_enabled and reads the status again', () => {
+  check('the hardware switch writes hardware_enabled, counts the step at once and reads the status again', () => {
     assert.deepEqual(scenario.paramsByMethod[SETTING], { key: 'hardware_enabled', value: true })
-    assert.deepEqual(rows(), ['Hardware tools: On', 'Set up my Chromatic: 2 of 4'])
+    assert.deepEqual(rows(), ['Hardware tools: On', 'Set up my Chromatic: 3 of 4'])
     assert.deepEqual(scenario.invalidated.at(-1), ['hermretro', 'status'])
   })
-
-  scenario.status = answered(status({ hardware_enabled: true }))
-  await render()
-  check('the status read again counts the hardware step', () => assert.deepEqual(rows(), ['Hardware tools: On', 'Set up my Chromatic: 3 of 4']))
 
   await press('ArrowDown')
   await press('Enter')
@@ -56,10 +52,23 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.deepEqual(hints(), ['↑↓Move', '↵Open', 'EscBack'])
   })
 
+  const insert = host.composer.insertText
+  const held = []
+  host.composer.insertText = (...args) => new Promise(resolve => held.push(() => resolve(insert(...args))))
   await press('Enter')
+  await press('Enter')
+  check('while its prompt is being sent, Device software has no ▶ and a second Enter sends nothing', () => {
+    assert.equal(held.length, 1)
+    assert.ok(rows().includes('Device software: Install'))
+    assert.ok(doc.querySelector('[aria-label="Install"]') === null, 'no ▶ on Device software')
+  })
+
+  await act(async () => { held[0]() })
   await settle()
-  check('Device software sends the same install prompt the set-up steps do', () => {
-    assert.equal(scenario.inserted.at(-1)?.[1], PROMPT)
+  host.composer.insertText = insert
+  check('Device software sends the same install prompt the set-up steps do, then offers it again', () => {
+    assert.deepEqual(scenario.inserted, [[null, PROMPT]])
+    assert.ok(doc.querySelector('[aria-label="Install"]') !== null, 'the ▶ is back on Device software')
   })
 
   await press('ArrowUp')
@@ -85,15 +94,27 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await press('ArrowDown')
   await press('ArrowDown')
   await press('Enter')
-  check('Hardware tools flips the same switch', () => {
+  check('Hardware tools flips the same switch and shows the saved value at once', () => {
     assert.equal(current(), 'Hardware tools')
     assert.deepEqual(scenario.paramsByMethod[SETTING], { key: 'hardware_enabled', value: false })
+    assert.ok(rows().includes('Hardware tools: Off'))
+  })
+
+  await press('Escape')
+  check('the tab agrees with the switch flipped on the screen', () => {
+    assert.deepEqual(rows(), ['Hardware tools: Off', 'Set up my Chromatic: 2 of 4'])
   })
 
   scenario.status = answered(status({ hardware_enabled: true, deps: { toolchain_root: '/h/hermretro/.cache/toolchain', device_cli: cli('installed') } }))
   await render()
+  await press('Enter')
+  check('everything done: every step is done in the good colour', () => {
+    assert.deepEqual(rows(), ['Firmware: Done', 'Developer Mode: Done', 'Device software: Done', 'Hardware tools: On'])
+    assert.deepEqual(tones(), ['cs-opt-good', 'cs-opt-good', 'cs-opt-good', 'cs-opt-good'])
+  })
+
   await press('Escape')
-  check('everything done: the steps are green and the progress is 4 of 4 in the good colour', () => {
+  check('and the progress is 4 of 4 in the good colour', () => {
     assert.deepEqual(rows(), ['Hardware tools: On', 'Set up my Chromatic: 4 of 4'])
     assert.equal(tones()[1], 'cs-opt-good')
   })

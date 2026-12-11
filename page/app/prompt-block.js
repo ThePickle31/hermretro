@@ -1,10 +1,10 @@
 import { Button, Codicon, CopyButton, jsx, jsxs, useState } from '#sdk'
 import { sendPromptToChat } from './chat-insert.js'
 
-function PromptActions({ ctx, prompt, chat, primaryLabel = 'Use in chat', primaryVariant = 'secondary' }) {
+export function useSendPrompt(ctx, prompt, chat) {
   const [pending, setPending] = useState(false)
 
-  const run = async () => {
+  const send = async () => {
     if (pending) {
       return
     }
@@ -17,6 +17,12 @@ function PromptActions({ ctx, prompt, chat, primaryLabel = 'Use in chat', primar
       setPending(false)
     }
   }
+
+  return { pending, send }
+}
+
+function PromptActions({ ctx, prompt, chat, primaryLabel = 'Use in chat', primaryVariant = 'secondary' }) {
+  const { pending, send: run } = useSendPrompt(ctx, prompt, chat)
 
   return jsxs('div', {
     className: 'cs-actions',

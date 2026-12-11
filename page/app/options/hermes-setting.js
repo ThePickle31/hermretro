@@ -1,4 +1,4 @@
-import { host, useQueryClient, useState } from '#sdk'
+import { host, useQueryClient } from '#sdk'
 import { callStudioOnly, STATUS_QUERY, studioError } from '#app/backend.js'
 import { RPC_PLUGIN_SETTING } from '#app/rpc.js'
 import { infoRow, toggleRow } from './rows.js'
@@ -6,9 +6,7 @@ import { infoRow, toggleRow } from './rows.js'
 export function useHermesSetting({ studio, setting, label, forcedOn = false, gap }) {
   const { status } = studio
   const client = useQueryClient()
-  const [answer, setAnswer] = useState(null)
-  const settings = answer && answer.over === status ? answer.settings : status
-  const value = settings?.[setting]
+  const value = status?.[setting]
 
   const set = async next => {
     const saved = await callStudioOnly(RPC_PLUGIN_SETTING, { key: setting, value: next })
@@ -19,7 +17,7 @@ export function useHermesSetting({ studio, setting, label, forcedOn = false, gap
       return
     }
 
-    setAnswer({ over: status, settings: saved.settings })
+    client.setQueriesData({ queryKey: STATUS_QUERY }, data => (data === status ? { ...data, ...saved.settings } : data))
     void client.invalidateQueries({ queryKey: STATUS_QUERY })
   }
 
