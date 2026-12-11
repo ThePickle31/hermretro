@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
 import { PNG } from "pngjs";
 
-import { cGame, engineServer, pngOf } from "./c-game-fixture.mjs";
+import { DESCRIPTOR, cGame, engineServer, pngOf } from "./c-game-fixture.mjs";
 import { copyStarter } from "./support.mjs";
 
 const QUAD = [
@@ -116,4 +116,19 @@ test("graphics_reduce on a GB Studio project keeps its colour correction, budget
     "INVALID_REDUCE_PATH",
     /asset_import/,
   );
+});
+
+test("a game whose project file is GBDK.JSON is a C game to every picture tool", async (t) => {
+  const game = await cGame(t, { ...FILES, "gbdk.json": undefined, "GBDK.JSON": JSON.stringify(DESCRIPTOR) });
+  if (!(await readdir(game.root)).includes("GBDK.JSON")) {
+    return t.skip("this filesystem does not keep the case of GBDK.JSON");
+  }
+  const call = await engineServer(t, path.join(game.root, "GBDK.JSON"), game.toolchainRoot);
+  assert.equal(ok(await call("graphics_analyze", { assetPath: "assets/busy.png" })).tileBudget.limit, 256);
+  const reduced = ok(await call("graphics_reduce", { sourcePath: "assets/painting.png", outputPath: "art/title.png" }));
+  assert.equal(reduced.analysis.tileBudget.limit, 256);
+  const converted = ok(
+    await call("graphics_to_c", { sourcePath: "art/title.png", outputPath: "src/title.c", kind: "background" }),
+  );
+  assert.deepEqual(converted.files, ["src/title.c", "src/title.h"]);
 });

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, open, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, open, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { PNG } from "pngjs";
 import { analyzeGraphicsImage, loadPng } from "./graphics.js";
@@ -54,7 +54,7 @@ async function outputFiles(root, outputPath) {
       outputPath,
     );
   }
-  const source = await resolveProjectPath(root, outputPath, { allowRoot: false });
+  const source = path.join(await resolveProjectPath(root, path.dirname(outputPath)), path.basename(outputPath));
   if (posix(root, source).split("/")[0] !== "src") {
     throw pictureError("INVALID_OUTPUT", "outputPath must be under src/, where the build compiles it.", outputPath);
   }
@@ -69,22 +69,26 @@ async function outputFiles(root, outputPath) {
   return { name, files: [source, `${source.slice(0, -2)}.h`] };
 }
 
-/** Whether `file` is there to replace: only png2asset's own earlier output of this name is, and nothing else. */
-async function replaceable(root, file, name) {
-  let handle;
+async function startsWith(file, opening) {
+  const handle = await open(file, "r");
   try {
-    handle = await open(file, "r");
+    const { buffer, bytesRead } = await handle.read(Buffer.alloc(opening.length), 0, opening.length, 0);
+    return buffer.toString("utf8", 0, bytesRead) === opening;
+  } finally {
+    await handle.close();
+  }
+}
+
+/** Whether `file` is there to replace: only png2asset's own earlier output of this name is, never a link. */
+async function replaceable(root, file, name) {
+  let entry;
+  try {
+    entry = await lstat(file);
   } catch (error) {
     if (isMissing(error)) return false;
     throw error;
   }
-  try {
-    const opening = `${BANNER}${name}.png `;
-    const { buffer, bytesRead } = await handle.read(Buffer.alloc(opening.length), 0, opening.length, 0);
-    if (buffer.toString("utf8", 0, bytesRead) === opening) return true;
-  } finally {
-    await handle.close();
-  }
+  if (entry.isFile() && (await startsWith(file, `${BANNER}${name}.png `))) return true;
   throw pictureError(
     "OUTPUT_EXISTS",
     `${posix(root, file)} is there and is not this tool's earlier output for ${name}: choose another outputPath, or move that file first.`,

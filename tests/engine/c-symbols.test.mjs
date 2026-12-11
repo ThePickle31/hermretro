@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
 import { cSymbolLocation, noiVariables } from "../../engine/src/debug/c-symbols.js";
 import { discoverProject } from "../../engine/src/project/project.js";
-import { cGame, engineServer } from "./c-game-fixture.mjs";
+import { DESCRIPTOR, cGame, engineServer } from "./c-game-fixture.mjs";
 import { copyStarter } from "./support.mjs";
 
 const ROM = "a".repeat(64);
@@ -26,9 +26,10 @@ const NOI = [
   "",
 ].join("\n");
 
-/** A C game whose last build's debug folder holds `files` (build.json naming ROM and the game.noi above unless given). */
-async function built(t, files = {}) {
-  const game = await cGame(t);
+/** A C game holding `gameFiles` whose last build's debug folder holds `files` (build.json naming ROM and the game.noi
+ * above unless given). */
+async function built(t, files = {}, gameFiles = {}) {
+  const game = await cGame(t, gameFiles);
   const debug = path.join(game.root, "build/game.gbc.debug");
   await mkdir(debug, { recursive: true });
   const all = { "build.json": JSON.stringify({ romSha256: ROM }), "game.noi": NOI, ...files };
@@ -124,4 +125,15 @@ test("emulator_inspect takes symbol with length alone, and needs a running build
   const result = await inspect({});
   assert.equal(result.structuredContent.code, "EMULATOR_NOT_RUNNING");
   assert.equal((await inspect({ symbol: "not-a-name" })).isError, true);
+});
+
+test("a game whose project file is GBDK.JSON has its variables read by name", async (t) => {
+  const game = await built(t, {}, { "gbdk.json": undefined, "GBDK.JSON": JSON.stringify(DESCRIPTOR) });
+  if (!(await readdir(game.root)).includes("GBDK.JSON")) {
+    return t.skip("this filesystem does not keep the case of GBDK.JSON");
+  }
+  assert.equal((await cSymbolLocation(game.project, ROM, "frames", 2)).address, "0xc0b1");
+  const call = await engineServer(t, path.join(game.root, "GBDK.JSON"), game.toolchainRoot);
+  const result = await call("emulator_inspect", { view: "memory", symbol: "frames", length: 2 });
+  assert.equal(result.structuredContent.code, "EMULATOR_NOT_RUNNING");
 });
