@@ -28,7 +28,7 @@ class Adopt(test_first_run.FirstRunFixture):
     def verified_session_studio(self):
         start = self.create_selected_studio()
         args = {"session": start["session"], "snapshot": self.rpc({})["snapshot"]}
-        self.assertTrue(self.rpc({"action": "skip_providers", **args})["ok"])
+        self.assertTrue(self.skip_providers(args)["ok"])
         self.assertTrue(self.rpc({"action": "skip_image", **args})["ok"])
         self.enable_verification()
         self.assertEqual(self.rpc({"action": "verify", **args})["state"], "ready")

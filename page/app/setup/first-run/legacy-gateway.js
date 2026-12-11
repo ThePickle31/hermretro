@@ -5,7 +5,7 @@ import { RPC_INSTALL } from '#app/rpc.js'
 import { routeProfile } from '#app/routing.js'
 import { confirmedInstall, INSTALL_STATUS_UNKNOWN } from '#app/setup/install/install-status.js'
 import { busyChats, busySentence, runReload } from '#app/update/flow.js'
-import { bindingCurrent, requestAt } from './route.js'
+import { bindingCurrent, requestAt, RESTART_TO_LOAD } from './route.js'
 
 async function activate(binding) {
   const { status } = binding.data
@@ -14,7 +14,7 @@ async function activate(binding) {
     throw new Error('Reconnect the hermretro profile before loading the update.')
   }
   const route = binding.activationRoute
-  if (!route) throw new Error('Restart Hermes to load the updated plugin.')
+  if (!route) throw new Error(RESTART_TO_LOAD)
   const studio = { profile, route }
   const result = await runReload({ install: null, studio, busy: () => busyChats(studio),
     loadedNow: () => {
@@ -28,7 +28,7 @@ async function activate(binding) {
   })
   if (result.kind === 'busy') throw new Error(busySentence(result.chats, 'reload'))
   if (result.kind === 'failed') throw new Error(result.error)
-  if (result.kind === 'restart') throw new Error('Restart Hermes to load the updated plugin.')
+  if (result.kind === 'restart') throw new Error(RESTART_TO_LOAD)
 }
 
 export function LegacyGateway({ binding, reload }) {

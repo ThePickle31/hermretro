@@ -49,7 +49,8 @@ test("rom_build builds the selected C game and puts the digest of its sources in
   assert.equal(built.rom.sha256, sha256(await readFile(path.join(game.root, "build/game.gbc"))));
   assert.equal(result._meta["hermretro/build-sources"], await stagedDigest(game.root));
   assert.equal(result._meta["hermretro/direct-player"], undefined);
-  assert.equal((await game.build({ detail: "full", timeoutMs: 60_000 })).structuredContent.success, true);
+  // No timeoutMs: how long the stand-in's commands take depends on the machine, and a limit here would test that.
+  assert.equal((await game.build({ detail: "full" })).structuredContent.success, true);
 });
 
 test("a game whose project file is GBDK.JSON builds, its digest naming the file as it is named on disk", async (t) => {

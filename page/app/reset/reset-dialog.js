@@ -2,11 +2,13 @@ import { Button, Codicon, Dialog, DialogContent, DialogFooter, DialogHeader, Dia
 import { formatBytes } from '#app/format.js'
 import { RESET_PARTS } from './reset-steps.js'
 
-const CHOICES = [
+export const RESET_CHOICES = [
   { id: 'keep', label: 'Keep' },
   { id: 'delete', label: 'Delete' }
 ]
 const CONFIRM_WORD = 'reset'
+
+export const typedReset = reset => reset.typed.trim().toLowerCase() === CONFIRM_WORD
 
 function detail(id, parts) {
   const part = parts[id] ?? {}
@@ -46,7 +48,7 @@ function Choose({ reset }) {
                 'aria-label': label,
                 disabled: Boolean(reset.forced[id]),
                 onChange: value => reset.choose(id, value),
-                options: CHOICES,
+                options: RESET_CHOICES,
                 sizing: 'equal',
                 value: reset.choices[id]
               })
@@ -184,7 +186,7 @@ function footer(reset) {
       return [
         jsx(Button, { className: 'cs-rst-left', onClick: reset.back, size: 'sm', variant: 'outline', children: 'Back' }, 'back'),
         cancel,
-        jsx(Button, { disabled: reset.typed.trim().toLowerCase() !== CONFIRM_WORD, onClick: reset.run, size: 'sm', variant: 'destructive', children: 'Reset' }, 'go')
+        jsx(Button, { disabled: !typedReset(reset), onClick: reset.run, size: 'sm', variant: 'destructive', children: 'Reset' }, 'go')
       ]
     case 'running':
       return []

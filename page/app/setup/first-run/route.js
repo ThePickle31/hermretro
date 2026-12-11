@@ -5,6 +5,8 @@ import { STUDIO_PROFILE } from '#app/ids.js'
 import { routeProfile, routeStillPresent, routingVisit, routeRevisions } from '#app/routing.js'
 import { RPC_FIRST_RUN, RPC_STATUS } from '#app/rpc.js'
 
+export const RESTART_TO_LOAD = 'Restart Hermes to load the updated plugin.'
+
 export function requireAnswer(data) {
   if (data?.ok === true) return data
   throw Object.assign(new Error(data?.error || 'HermRetro could not confirm setup.'), {
@@ -32,6 +34,10 @@ async function readAt(binding, method, params = {}, timeout = 60_000) {
 
 export async function requestAt(binding, method, params, timeout) {
   return requireAnswer(await readAt(binding, method, params, timeout))
+}
+
+export async function restartNeeded(binding) {
+  return Boolean((await requestAt(binding, RPC_STATUS, { sync: false })).restart_needed)
 }
 
 export async function readFirstRun(owner) {
