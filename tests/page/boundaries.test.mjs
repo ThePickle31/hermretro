@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 
@@ -42,7 +42,8 @@ test('every top-level folder of page/ has a layer', { skip: !eslint }, () => {
 })
 
 test("the rule's aliases are the bundler's", () => {
-  const bare = entries => Object.fromEntries(Object.entries(entries).map(([alias, target]) => [alias.replace(/\/$/, ''), target.replace(/\/$/, '')]))
+  const folder = to => statSync(path.join(ROOT, to)).isDirectory()
+  const expected = Object.fromEntries(Object.entries(ALIASES).map(([alias, to]) => folder(to) ? [`${alias}/`, `${to}/`] : [alias, to]))
 
-  assert.deepEqual(bare(ALIAS), ALIASES, 'FIX: make ALIAS in tools/bundle/lint-rules.mjs match ALIASES in tools/bundle/bundle.mjs')
+  assert.deepEqual(ALIAS, expected, 'FIX: make ALIAS in tools/bundle/lint-rules.mjs match ALIASES in tools/bundle/bundle.mjs')
 })
