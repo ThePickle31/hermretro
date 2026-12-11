@@ -1,6 +1,13 @@
+import { readRegularBytes } from "./build-paths.js";
+import { C_OUTPUT_BUDGET_BYTES } from "./c-commands.js";
+
 const BANK_BYTES = 0x4000;
-const WORK_RAM = { start: 0xc000, end: 0xe000 };
+const STACK = 0xe000;
+// GBDK 4.5.0's start-up and its vblank interrupt, taken during vsync(), write the stack down to 0xDFEE (measured).
+const STACK_FLOOR_BYTES = 18;
+const WORK_RAM = { start: 0xc000, end: STACK - STACK_FLOOR_BYTES };
 const AREA = /^(\S+)\s+([0-9A-F]{8})\s+([0-9A-F]{8})\s+=\s+\d+\. bytes \(([^)]*)\)$/i;
+const hex = (value) => `0x${value.toString(16).toUpperCase()}`;
 
 /** The areas of a linker map that take space: name, address (its bank in the bits above 16) and size. */
 export function mapAreas(text) {
@@ -20,7 +27,7 @@ function regionOf(address) {
   if (offset >= BANK_BYTES && offset < 2 * BANK_BYTES) {
     return { key: `bank ${bank}`, bank, start: address - offset + BANK_BYTES, end: address - offset + 2 * BANK_BYTES };
   }
-  if (bank === 0 && offset >= WORK_RAM.start && offset < WORK_RAM.end) return { key: "ram", ...WORK_RAM };
+  if (bank === 0 && offset >= WORK_RAM.start && offset < STACK) return { key: "ram", ...WORK_RAM };
   return undefined;
 }
 
@@ -46,14 +53,14 @@ function overflowDiagnostic({ key, bank, needed, over }) {
       bank: 0,
       message: `The fixed bank (bank 0) needs ${needed} bytes, ${over} more than its ${BANK_BYTES}: it holds the code and data of every file without #pragma bank, and GBDK's own. Nothing was replaced.`,
       suggestedAction:
-        "Move data or code into banked files: start a file with #pragma bank 255 and move large const arrays (or functions marked BANKED) there, at most 16 KiB a file; code in the fixed bank reads banked data after SWITCH_ROM(BANK(name)). Then rebuild.",
+        "Move data or code into banked files of at most 16 KiB each, then rebuild: start a hand-written one with #pragma bank 255 (large const arrays, or functions marked BANKED; fixed-bank code reads its data between SWITCH_ROM(BANK(name)) and switching back to the CURRENT_BANK it saved), and convert a picture again with graphics_to_c and banked: true, in pieces whose tables each fit in a bank (a background's take 2 bytes a map tile and 16 a distinct tile).",
     };
   }
   if (key === "ram") {
     return {
       severity: "error",
       code: "WORK_RAM_OVERFLOW",
-      message: `The game's variables need ${needed} bytes of work RAM from 0xC000, ${over} more than the ${WORK_RAM.end - WORK_RAM.start} below 0xE000, where the stack starts. Nothing was replaced.`,
+      message: `The game's variables need ${needed} bytes of work RAM from ${hex(WORK_RAM.start)}, ${over} more than the ${WORK_RAM.end - WORK_RAM.start} below ${hex(WORK_RAM.end)}: the stack starts at ${hex(STACK)} and grows down, and GBDK's start-up and vblank interrupt alone take its top ${STACK_FLOOR_BYTES} bytes. Nothing was replaced.`,
       suggestedAction:
         "Make tables that never change const (they stay in ROM), and make large arrays smaller or share one between uses, then rebuild.",
     };
@@ -70,4 +77,24 @@ function overflowDiagnostic({ key, bank, needed, over }) {
 /** A diagnostic for each bank or work RAM a C build's linker map overfills. */
 export function memoryDiagnostics(mapText) {
   return overflows(mapAreas(mapText)).map(overflowDiagnostic);
+}
+
+/** What the linker's map at `mapPath` shows overfilled, read within the build's output budget; a map that cannot be
+ * read so is a failure of its own. */
+export async function mapDiagnostics(mapPath) {
+  let text;
+  try {
+    text = (await readRegularBytes(mapPath, C_OUTPUT_BUDGET_BYTES, "The linker's map")).toString("utf8");
+  } catch (error) {
+    return [
+      {
+        severity: "error",
+        code: "BUILD_FAILED",
+        message: `What each bank and work RAM hold could not be checked: ${error instanceof Error ? error.message : String(error)}. Nothing was replaced.`,
+        suggestedAction:
+          'Read the build log; if the linker wrote no map, run toolchain_doctor with tasks:["cBuild"], then rebuild.',
+      },
+    ];
+  }
+  return memoryDiagnostics(text);
 }

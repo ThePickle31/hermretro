@@ -70,6 +70,12 @@ async function fixedBankEnd(root) {
   return Math.max(...areas.filter(({ address }) => address < 0x8000).map(({ address, size }) => address + size));
 }
 
+/** The highest address the build's map shows the game's variables reach. */
+async function workRamEnd(root) {
+  const areas = mapAreas(await readFile(path.join(root, "build/game.gbc.debug/game.map"), "utf8"));
+  return Math.max(...areas.filter(({ address }) => address >= 0xc000 && address < 0xe000).map(({ address, size }) => address + size));
+}
+
 test("an unbanked array that overfills the fixed bank, beside a banked file or alone, fails and replaces nothing", { skip: MISSING }, async (t) => {
   const studio = await game(t);
   const fails = async (files) => {
@@ -125,7 +131,7 @@ test("a banked file of a whole bank builds, and one larger is named with what to
   assert.deepEqual([result.success, result.rom], [false, null]);
   assert.deepEqual(errors(result).map(fields), [{ code: "BANKED_FILE_TOO_LARGE", resourcePath: "src/big.c" }].map(fields));
   assert.match(errors(result)[0].message, /holds 17000 bytes, more than one bank's 16384/);
-  assert.match(errors(result)[0].suggestedAction, /^Split src\/big\.c into several files/);
+  assert.match(errors(result)[0].suggestedAction, /^Make what src\/big\.c holds fit in one bank, then rebuild: split hand-written data into several files/);
   assert.deepEqual(await builtFiles(studio.root), starter);
 });
 
@@ -144,6 +150,10 @@ test("an undefined symbol, a symbol defined twice and variables past work RAM ea
       { code: "SYMBOL_DEFINED_TWICE", symbol: "same" },
     ],
     [
+      { "src/main.c": `${HEADERS}uint8_t _cpu = 1;\nvoid main(void) { _cpu++; for (;;) vsync(); }\n`, "src/other.c": "\n" },
+      { code: "SYMBOL_DEFINED_TWICE", symbol: "_cpu" },
+    ],
+    [
       {
         "src/main.c": `${HEADERS}uint8_t cells[9000];\nvoid main(void) { cells[8999] = 1; for (;;) vsync(); }\n`,
         "src/other.c": "\n",
@@ -154,6 +164,7 @@ test("an undefined symbol, a symbol defined twice and variables past work RAM ea
     const result = await studio.build(files);
     assert.deepEqual([result.success, errors(result).map(fields)], [false, [fields(expected)]]);
     assert.doesNotMatch(errors(result)[0].suggestedAction, /toolchain_doctor/);
+    if (expected.symbol === "_cpu") assert.match(errors(result)[0].message, /or in one of them and in GBDK/);
     await studio.kept();
   }
   const fits = await studio.build({
@@ -161,6 +172,42 @@ test("an undefined symbol, a symbol defined twice and variables past work RAM ea
   });
   assert.equal(fits.success, true, JSON.stringify(fits.diagnostics));
   await plays(studio, fits, 5);
+});
+
+test("variables up to 18 bytes below the stack's 0xE000 build and keep their values as the game runs, and one byte more fails", { skip: MISSING }, async (t) => {
+  const studio = await game(t);
+  const source = (size) =>
+    `${HEADERS}volatile uint8_t total;\nuint8_t cells[${size}];\nuint8_t top[4] = { 1, 2, 3, 4 };\nvoid main(void) { cells[${size - 1}] = 9; total = top[3]; for (;;) vsync(); }\n`;
+  assert.equal((await studio.build({ "src/main.c": source(100) })).success, true);
+  const full = 100 + 0xdfee - (await workRamEnd(studio.root));
+  const filled = await studio.build({ "src/main.c": source(full) });
+  assert.equal(filled.success, true, JSON.stringify(filled.diagnostics));
+  assert.equal(await workRamEnd(studio.root), 0xdfee);
+  await plays(studio, filled, 4);
+  await studio.call("emulator_step", { buttons: [], frames: 30 });
+  assert.equal((await studio.call("emulator_inspect", { view: "memory", symbol: "top", length: 4 })).hex, "01020304");
+  await studio.call("emulator_close");
+  const built = await builtFiles(studio.root);
+  const over = await studio.build({ "src/main.c": source(full + 1) });
+  assert.deepEqual([over.success, errors(over).map(fields)], [false, [{ code: "WORK_RAM_OVERFLOW" }].map(fields)]);
+  assert.match(errors(over)[0].message, /need 8175 bytes of work RAM from 0xC000, 1 more than the 8174 below 0xDFEE: the stack starts at 0xE000/);
+  assert.deepEqual(await builtFiles(studio.root), built);
+});
+
+test("banked files that fill the 255 banks GBDK's bank packer gives build and play, and one more is out of banks", { skip: MISSING }, async (t) => {
+  const studio = await game(t);
+  const filler = (index) => [`src/fill/f${index}.s`, `.area _CODE_255\n_f${index}::\n.ds 8999\n.db ${index}\n`];
+  const filled = await studio.build({ "src/main.c": main(4), ...Object.fromEntries(Array.from({ length: 255 }, (_, index) => filler(index))) });
+  assert.equal(filled.success, true, JSON.stringify(filled.diagnostics));
+  assert.equal(filled.rom.sizeBytes, 256 * 16384);
+  await plays(studio, filled, 8);
+  await studio.call("emulator_close");
+  const built = await builtFiles(studio.root);
+  const over = await studio.build(Object.fromEntries([filler(255)]));
+  assert.deepEqual([over.success, errors(over).map(fields)], [false, [{ code: "ROM_OUT_OF_BANKS" }].map(fields)]);
+  assert.match(errors(over)[0].message, /more than the 255 switchable banks .* no bank left for an area of 9000 bytes/);
+  assert.doesNotMatch(errors(over)[0].suggestedAction, /toolchain_doctor/);
+  assert.deepEqual(await builtFiles(studio.root), built);
 });
 
 test("a compiler warning is listed with its file and line, and the ROM is built", { skip: MISSING }, async (t) => {

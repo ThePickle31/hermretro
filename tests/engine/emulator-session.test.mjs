@@ -99,8 +99,13 @@ test("the emulator is driven only on the root the session authorizes", async (t)
 });
 
 test("without a build's source context the session debugs the ROM only", async (t) => {
-  const { emulator } = await emulatorSession(t);
+  const { emulator, root } = await emulatorSession(t);
   assert.equal(emulator.debugMode, "rom");
+  await writeFile(path.join(root, "game.gbc"), Buffer.alloc(32 * 1024));
+  await assert.rejects(() => emulator.run(path.join(root, "game.gbc"), {}, "source"), {
+    code: "SOURCE_DEBUG_UNAVAILABLE",
+    message: /^No build in this session captured debug artifacts for this ROM in the selected project\. Rebuild it/,
+  });
   await assert.rejects(() => emulator.inspectSource({}), { code: "SOURCE_DEBUG_DISABLED" });
   // A step's debug read reports the refusal as data: the step has already run.
   const live = await emulator.stepLiveState({});

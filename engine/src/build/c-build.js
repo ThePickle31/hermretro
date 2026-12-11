@@ -17,7 +17,7 @@ import { cartridgeProblems } from "./c-cartridge.js";
 import { combined, compileAndLink } from "./c-commands.js";
 import { outsideGameDiagnostic } from "./c-dependencies.js";
 import { cOutputDiagnostics } from "./c-diagnostics.js";
-import { memoryDiagnostics } from "./c-memory.js";
+import { mapDiagnostics } from "./c-memory.js";
 
 const DEFAULT_OUTPUT = path.join("build", "game.gbc");
 const DEFAULT_TIMEOUT_MS = 120_000;
@@ -143,7 +143,7 @@ export async function buildCGame(project, options) {
     const checked = linked
       ? await cartridgeProblems(path.join(staging, STAGED_ROM), expectedCartridge(settings))
       : undefined;
-    const overfilled = linked ? memoryDiagnostics(await readFile(path.join(staging, STAGED_MAP), "utf8")) : [];
+    const overfilled = linked ? await mapDiagnostics(path.join(staging, STAGED_MAP)) : [];
     const cancelled = stop?.cancelled === true || signal?.aborted === true;
     const timedOut = stop?.timedOut === true || (linked && performance.now() > deadline);
     const ended = [

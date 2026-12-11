@@ -4,6 +4,7 @@ const SOURCE_LOCATION = /(?:^|[\s'"(])((?:src|assets)[/\\][^\r\n'"():]*?\.(?:c|h
 const WARNING = /^((?:src|assets)[/\\][^\r\n'"():]*?\.(?:c|h|s|inc)):(\d+)(?::\d+)?: warning\b/i;
 const TOO_LARGE_FOR_BANK =
   /^BankPack: ERROR! Area \S+, bank \d+, size (\d+) is too large for bank size (\d+) \(file (?:build\/obj\/)?(.+?)(?:\.o)?\)$/;
+const OUT_OF_BANKS = /^BankPack: ERROR! Failed to assign bank for Area \S+, bank \d+, size (\d+)\. Out of banks!$/;
 const UNDEFINED = /^\?ASlink-Warning-Undefined Global '(.+)' referenced by module '(.+)'$/;
 const DUPLICATE = /^Multiple definition of (\S+)$/;
 const CLEANUP_UNCONFIRMED = /compiler process cleanup could not be confirmed/i;
@@ -41,7 +42,16 @@ function linkFailure(line) {
       code: "BANKED_FILE_TOO_LARGE",
       message: `${resourcePath} is banked and holds ${size} bytes, more than one bank's ${bank}: everything in one banked file goes in one bank. Nothing was replaced.`,
       resourcePath,
-      suggestedAction: `Split ${resourcePath} into several files, each starting with #pragma bank 255 and holding at most 16 KiB, then rebuild.`,
+      suggestedAction: `Make what ${resourcePath} holds fit in one bank, then rebuild: split hand-written data into several files, each starting with #pragma bank 255 and holding at most 16 KiB, and convert a picture again with graphics_to_c in pieces whose tables each fit in a bank (a background's take 2 bytes a map tile and 16 a distinct tile).`,
+    };
+  }
+  const outOfBanks = OUT_OF_BANKS.exec(line);
+  if (outOfBanks) {
+    return {
+      code: "ROM_OUT_OF_BANKS",
+      message: `The game's banked files need more than the 255 switchable banks of 16 KiB that GBDK's bank packer fills for this cartridge: it had no bank left for an area of ${outOfBanks[1]} bytes. Nothing was replaced.`,
+      suggestedAction:
+        "Make the game's banked data and code smaller (fewer or smaller pictures and tables), then rebuild.",
     };
   }
   const undefinedSymbol = UNDEFINED.exec(line);
@@ -49,7 +59,7 @@ function linkFailure(line) {
     const [, symbol, module] = undefinedSymbol;
     return {
       code: "UNDEFINED_SYMBOL",
-      message: `${cName(symbol)} is used in module ${module} but defined in no file the build compiled. Nothing was replaced.`,
+      message: `${cName(symbol)} is used in module ${module} but defined in none of the files the build linked, the game's or GBDK's. Nothing was replaced.`,
       symbol: cName(symbol),
       suggestedAction: `Define ${cName(symbol)} once in a .c or .s file under src/, correct its name, or remove its use, then rebuild.`,
     };
@@ -58,9 +68,9 @@ function linkFailure(line) {
   if (duplicate) {
     return {
       code: "SYMBOL_DEFINED_TWICE",
-      message: `${cName(duplicate[1])} is defined in more than one file. Nothing was replaced.`,
+      message: `${cName(duplicate[1])} is defined more than once among the files the build linked: in more than one of the game's, or in one of them and in GBDK, which defines some names itself. Nothing was replaced.`,
       symbol: cName(duplicate[1]),
-      suggestedAction: `Keep one definition of ${cName(duplicate[1])}: declare it extern in the others (a shared header does it once), or make each file's own static, then rebuild.`,
+      suggestedAction: `If several of the game's files define ${cName(duplicate[1])}, keep one definition and declare it extern in the others (a shared header does it once), or make each file's own static; if only one does, GBDK has that name: rename the game's. Then rebuild.`,
     };
   }
   return undefined;

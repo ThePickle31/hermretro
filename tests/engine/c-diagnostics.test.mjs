@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { writeFile } from "node:fs/promises";
+import { symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
 import { cOutputDiagnostics } from "../../engine/src/build/c-diagnostics.js";
-import { mapAreas, memoryDiagnostics } from "../../engine/src/build/c-memory.js";
-import { assertNoStaging, builtFiles, cGame } from "./c-game-fixture.mjs";
+import { C_OUTPUT_BUDGET_BYTES } from "../../engine/src/build/c-commands.js";
+import { mapAreas, mapDiagnostics, memoryDiagnostics } from "../../engine/src/build/c-memory.js";
+import { assertNoStaging, builtFiles, cGame, outsideFile } from "./c-game-fixture.mjs";
 
 const area = (name, address, size) =>
   `${name.padEnd(36)}${address.toString(16).toUpperCase().padStart(8, "0")}    ${size.toString(16).toUpperCase().padStart(8, "0")} =  ${String(size).padStart(14)}. bytes (REL,CON)`;
@@ -53,11 +54,25 @@ test("the fixed bank spilling into bank 1's place, as GBDK 4.5.0 links it, is ov
   assert.match(fixed.message, /needs 20613 bytes, 4229 more than its 16384/);
 });
 
-test("variables past 0xE000 overfill work RAM, and up to it fit", () => {
-  assert.deepEqual(memoryDiagnostics(map({ end: 0x300, ram: 0xe000 - 0xc0a0 })), []);
-  const [ram] = memoryDiagnostics(map({ end: 0x300, ram: 0x2339 }));
+test("variables up to 18 bytes below 0xE000, where the stack starts, fit, and one byte more overfills work RAM", () => {
+  assert.deepEqual(memoryDiagnostics(map({ end: 0x300, ram: 0xdfee - 0xc0a0 })), []);
+  const [ram] = memoryDiagnostics(map({ end: 0x300, ram: 0xdfef - 0xc0a0 }));
   assert.equal(ram.code, "WORK_RAM_OVERFLOW");
-  assert.match(ram.message, /need 9177 bytes of work RAM from 0xC000, 985 more than the 8192 below 0xE000/);
+  assert.match(ram.message, /need 8175 bytes of work RAM from 0xC000, 1 more than the 8174 below 0xDFEE: the stack starts at 0xE000/);
+});
+
+test("a map larger than the build's output budget, or not a regular file, is not read and fails the build", async (t) => {
+  const big = await outsideFile(t, "big.map");
+  await writeFile(big, Buffer.alloc(C_OUTPUT_BUDGET_BYTES + 1, 0x20));
+  const linked = `${big}.link`;
+  await symlink(await outsideFile(t, "game.map"), linked);
+  for (const file of [big, linked]) {
+    const [failed, ...rest] = await mapDiagnostics(file);
+    assert.deepEqual([failed.code, rest], ["BUILD_FAILED", []]);
+    assert.match(failed.message, /^What each bank and work RAM hold could not be checked: The linker's map must be a real regular file no larger than 8388608 bytes/);
+  }
+  await writeFile(big, map({ end: 0x4001 }));
+  assert.deepEqual(codes(await mapDiagnostics(big)), [{ code: "ROM_BANK_OVERFLOW", bank: 0 }]);
 });
 
 test("what the compiler and linker print is read as the cause it is", () => {
@@ -66,6 +81,7 @@ test("what the compiler and linker print is read as the cause it is", () => {
     stderr: [
       "Multiple definition of _same",
       "?ASlink-Warning-Undefined Global '_nope' referenced by module 'main'",
+      "BankPack: ERROR! Failed to assign bank for Area _CODE_, bank 255, size 9000. Out of banks!",
     ].join("\n"),
     stdout: [
       "src/main.c:3:2: warning: #warning look here",
@@ -81,14 +97,18 @@ test("what the compiler and linker print is read as the cause it is", () => {
     [
       { severity: "error", code: "SYMBOL_DEFINED_TWICE", resourcePath: undefined, line: undefined, symbol: "same" },
       { severity: "error", code: "UNDEFINED_SYMBOL", resourcePath: undefined, line: undefined, symbol: "nope" },
+      { severity: "error", code: "ROM_OUT_OF_BANKS", resourcePath: undefined, line: undefined, symbol: undefined },
       { severity: "warning", code: "COMPILER_WARNING", resourcePath: "src/main.c", line: 3, symbol: undefined },
       { severity: "warning", code: "COMPILER_WARNING", resourcePath: "src/levels/one.c", line: 6, symbol: undefined },
       { severity: "error", code: "BANKED_FILE_TOO_LARGE", resourcePath: "src/big.c", line: undefined, symbol: undefined },
       { severity: "error", code: "COMPILER_ERROR", resourcePath: "src/bad.c", line: 2, symbol: undefined },
     ],
   );
-  assert.match(read[4].message, /^src\/big\.c is banked and holds 17000 bytes, more than one bank's 16384/);
-  assert.match(read[4].suggestedAction, /^Split src\/big\.c into several files/);
+  assert.match(read[0].message, /^same is defined more than once among the files the build linked: in more than one of the game's, or in one of them and in GBDK/);
+  assert.match(read[0].suggestedAction, /if only one does, GBDK has that name: rename the game's/);
+  assert.match(read[2].message, /no bank left for an area of 9000 bytes/);
+  assert.match(read[5].message, /^src\/big\.c is banked and holds 17000 bytes, more than one bank's 16384/);
+  assert.match(read[5].suggestedAction, /^Make what src\/big\.c holds fit in one bank, then rebuild: split hand-written data .* and convert a picture again with graphics_to_c in pieces/);
   assert.ok(read.every((diagnostic) => !/toolchain_doctor/.test(diagnostic.suggestedAction)));
 });
 
