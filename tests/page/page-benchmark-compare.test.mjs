@@ -60,12 +60,12 @@ await runScenario(async helpers => {
   await until('the batches are side by side', () => Boolean(document.querySelector('.cs-bm-models tbody tr')))
 
   check('each batch compared says the kind it made its games in', () => {
-    assert.deepEqual([...document.querySelectorAll('.cs-bm-compared li')].map(item => item.lastChild.textContent), ['C', 'GB Studio', 'GB Studio'])
+    assert.deepEqual([...document.querySelectorAll('.cs-bm-compared li')].map(item => item.lastChild.textContent), ['GBDK', 'GB Studio', 'GB Studio'])
   })
   check('a model has a row per kind, its numbers pooled over that kind\'s batches alone, each kind\'s best marked', () => {
     const rows = [...document.querySelectorAll('.cs-bm-models tbody tr')].map(row => [...row.children].map(cell => [cell.textContent, cell.classList.contains('best')]))
-    const named = rows.map(row => [row[0][0].startsWith('Claude Opus 5.5') ? 'Opus' : 'Sol', row[0][0].endsWith('GB Studio') ? 'GB Studio' : row[0][0].endsWith('C') ? 'C' : '?'])
-    assert.deepEqual(named, [['Opus', 'C'], ['Sol', 'C'], ['Opus', 'GB Studio'], ['Sol', 'GB Studio']])
+    const named = rows.map(row => [row[0][0].startsWith('Claude Opus 5.5') ? 'Opus' : 'Sol', row[0][0].endsWith('GB Studio') ? 'GB Studio' : row[0][0].endsWith('GBDK') ? 'GBDK' : '?'])
+    assert.deepEqual(named, [['Opus', 'GBDK'], ['Sol', 'GBDK'], ['Opus', 'GB Studio'], ['Sol', 'GB Studio']])
     assert.deepEqual(rows.map(row => row.slice(1, 4)), [
       [['1 of 1', false], ['10 min', false], ['$3.00', true]],
       [['1 of 1', false], ['5 min', true], ['$9.00', false]],

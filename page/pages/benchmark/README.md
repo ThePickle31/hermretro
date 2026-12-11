@@ -102,7 +102,7 @@ the run is settled. These sit under the run's name, with the stars beside its st
 buttons. What happened (`timeline.js`, `benchmark_timeline`, asked once per run, and shown only for a run with no
 chat) lists the run's tool calls as steps in the Build page's words (`stepWords`), with how often each was called and
 its mistakes. Compare (`compare-view.js`, `benchmark_compare`) lists the ticked batches (two to eight), each with
-the kind it made its games in (C or GB Studio), and is a row per provider, model and kind across them: how many of
+the kind it made its games in (GBDK or GB Studio, as the Games page names them), and is a row per provider, model and kind across them: how many of
 its runs finished, the mean of each number over those that finished with a game, the lowest among that kind's rows
 marked, and the mean of the ratings given. Delete (`delete-batches.js`,
 `benchmark_batch_delete`), in a batch and for the ticked batches, asks once in a dialog; the batches deleted leave

@@ -5,8 +5,8 @@
  * Shows provider logos from art/providers/, asked of the backend and not embedded: each belongs to its company, is
  * used only to name its provider and is not covered by the MIT licence; its source is in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 533444623a5dc8c8b42fab3b78b39a7a403468d12286924af7948c5e7b85509e
- * body: sha256 7f3e6741e5964ac98dac3dc46e87775088d209f434407094f961129cc98cf0cb
+ * sources: sha256 ac037b6d90cacc630f2828b9a9ba26157d6a793549efee4e5181c6e5a9e31aeb
+ * body: sha256 a911f6770a460160e32cd3b7e98d580e51b76568ae53048efd0759891f2d83a0
  */
 var i1=Object.defineProperty;var o=(e,t)=>i1(e,"name",{value:t,configurable:!0});import{atom as fe,Button as F,Codicon as L,CopyButton as ea,Dialog as Pt,DialogContent as _t,DialogFooter as It,DialogHeader as bt,DialogTitle as xt,host as I,Input as ta,ListRow as Ou,MessageTextContent as js,
 PALETTE_AREA as Gu,randomUuid as Zr,ROUTES_AREA as Fu,SandboxedFrame as Lu,ScrollArea as ju,SegmentedControl as zu,SIDEBAR_NAV_AREA as Uu,Tip as yt,useQuery as be,useQueryClient as Te,useTheme as $u,useValue as Z}from"@hermes/plugin-sdk";
@@ -3580,7 +3580,7 @@ the emulator tab beside the chat. Props: { ctx, game, hardwareOn }."}};var Li={w
 isFinite(e),"isNumber");function Co(e){if(!Yr(e))return"—";let t=Math.round(e/60);return e<60?`${Math.round(e)} s`:t<60?`${t} min`:`${Math.floor(t/60)} h ${String(t%60).padStart(2,"0")} min`}o(Co,"d\
 uration");var ji=o(e=>Yr(e)?`$${e.toFixed(2)}`:"—","usd"),gt=o(e=>Yr(e)?e.toLocaleString("en-US"):"—","count");function dc(e){return Yr(e)?e<1e4?gt(e):e<1e6?`${Math.round(e/1e3)}k`:`${(e/1e6).toFixed(
 1)}M`:"—"}o(dc,"compact");function Mt(e){let t=String(e.prompt?.text??"").trim().split(`
-`)[0];return e.prompt?.name||(t.length>48?`${t.slice(0,47).trimEnd()}…`:t)||e.id}o(Mt,"batchTitle");var ou={gbdk:"C",gbstudio:"GB Studio"},Fn=o(e=>Yr(e.started)?new Date(e.started*1e3).toLocaleString(
+`)[0];return e.prompt?.name||(t.length>48?`${t.slice(0,47).trimEnd()}…`:t)||e.id}o(Mt,"batchTitle");var ou={gbdk:"GBDK",gbstudio:"GB Studio"},Fn=o(e=>Yr(e.started)?new Date(e.started*1e3).toLocaleString(
 "en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):e.id,"batchDate"),Ot=[{key:"time",label:"Time",of:o(e=>e.result?.seconds,"of"),show:Co},{key:"cost",label:"Cost",of:o(e=>e.result?.
 cost?.usd,"of"),show:ji},{key:"tools",label:"Tool calls",of:o(e=>e.result?.tool_calls,"of"),show:gt},{key:"mistakes",label:"Mistakes",of:o(e=>e.result?.tool_errors,"of"),show:gt},{key:"builds",label:"\
 Builds",of:o(e=>e.result?.builds,"of"),show:gt}],Fi=o((e,t)=>Yr(e.of(t))?e.of(t):null,"reported"),ru=o(e=>e.state==="finished"&&e.game?.made?0:e.game?.made?1:2,"standing"),pc=o(e=>ru(e)===0,"isRanked");
