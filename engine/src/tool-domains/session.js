@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { utf16Max } from "../zod-validation.js";
 import { inspectProject } from "../project/project-snapshot.js";
-import { BLANK_PROJECT_GAME_TYPES, BLANK_PROJECT_COLOR_MODES } from "../project/project-session.js";
+import { BLANK_PROJECT_GAME_TYPES, BLANK_PROJECT_COLOR_MODES, PROJECT_TEMPLATES } from "../project/project-session.js";
 import { emptyInput, identifier } from "./schemas.js";
 import { changeSession, createOnly, readOnly } from "./annotations.js";
 import { boundedPath } from "./schemas.js";
@@ -84,12 +84,12 @@ export function registerSessionTools(server, context) {
     {
       title: "Create an editable native game project",
       description:
-        "Create an editable project from the bundled starter, which is never modified. With no workspace configured, use an absolute new destination under an existing canonical parent; otherwise stay within the workspace. Select only when requested.",
+        "Create an editable project from a bundled template, which is never modified: starter, a GB Studio game, or c, a game written in C (gbdk.json and src/main.c) that rom_build compiles. With no workspace configured, use an absolute new destination under an existing canonical parent; otherwise stay within the workspace. Select only when requested.",
       inputSchema: z
         .object({
           name: utf16Max(z.string().trim().min(1), 200),
           destinationPath: boundedPath,
-          template: z.enum(["starter"]),
+          template: z.enum(PROJECT_TEMPLATES),
           author: utf16Max(z.string().trim().min(1), 200).optional(),
           select: z.boolean().optional(),
         })
