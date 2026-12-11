@@ -7,12 +7,11 @@ import json
 import os
 import re
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.support import fake_profile_config
+from tests.support import fake_profile_config, isolated_home
 
 ROOT = Path(__file__).resolve().parents[3]
 DECLARED_TOOLS = re.findall(r"^  - (chromatic_\w+)$", (ROOT / "plugin.yaml").read_text(encoding="utf-8"), re.M)
@@ -75,9 +74,7 @@ class Registration(unittest.TestCase):
         cls.plugin = load_plugin()
 
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.profile_home = Path(tmp.name)
+        self.profile_home = isolated_home(self).base / "profile"
         patch = plugin_storage(self.plugin, self.profile_home)
         patch.start()
         self.addCleanup(patch.stop)
