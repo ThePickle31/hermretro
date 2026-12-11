@@ -275,7 +275,7 @@ def result_of(
     ended = time.time() if ended is None else ended
     tools, mistakes = batches.tool_counts(batch_id, folder)
     game = batches.game_path(batch_id, folder)
-    project = library.game_project_file(game) if game.is_dir() else None
+    project = _project(batch_id, folder)
     rom = game / library.canonical_rom(game) if project is not None else None
     return {
         "version": batches.VERSION,
@@ -308,9 +308,17 @@ def result_of(
     }
 
 
+def _project(batch_id: str, folder: str):
+    """The run's game's project file, where neither it nor a folder of the run's is a link."""
+    game = batches.game_path(batch_id, folder)
+    if not batches.unlinked(batch_id, folder) or not game.is_dir():
+        return None
+    project = library.game_project_file(game)
+    return None if project is None or project.is_symlink() else project
+
+
 def _title(project) -> str:
-    name = library.read_json(project).get("name")
-    return name.strip()[:200] if isinstance(name, str) and name.strip() else project.stem
+    return library.project_name(project) or project.stem
 
 
 def _complete(batch_id: str, folder: str) -> bool:

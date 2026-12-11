@@ -25,7 +25,6 @@ from .games import (
     valid_id,
     web_dir,
 )
-from .games import _json as read_json
 from .freshness import plays_game_rom, source_digest
 from .ownership import chat_allowed, engine_path
 from .layout import GAME_ROMS, game_identity, game_version
@@ -43,6 +42,7 @@ from .project import (
     ROM_STEM,
     built_rom_sha256,
     canonical_rom,
+    project_name,
     web_export_metadata,
     written_in_c,
 )
@@ -101,8 +101,8 @@ __all__ = [
     "plays_in_shell",
     "project_file",
     "project_files",
+    "project_name",
     "publish_preview",
-    "read_json",
     "record_test_build",
     "rom_only_record",
     "source_digest",

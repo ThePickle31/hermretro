@@ -193,3 +193,55 @@ class OldBatch(unittest.TestCase):
         for kind in ("rust", None, 2):
             with self.subTest(kind=kind):
                 self.assertIsNone(kinds.game_kind({**result, "kind": kind}))
+
+
+class Untrusted(unittest.TestCase):
+    """A run's game is read without following a link out of the run, and a C game's name within the engine's limit."""
+
+    def setUp(self):
+        self.home = isolated_home(self).home
+        self.outside = self.home / "outside"
+        self.outside.mkdir(parents=True)
+
+    def result(self, kind: str, request: str, place) -> dict:
+        made = batch_of(kind, request)
+        folder = made["runs"][0]["folder"]
+        place(batches.game_path(made["id"], folder))
+        return driver.result_of(made["id"], folder, 100.0, "finished", DONE)
+
+    def assertNoGame(self, result: dict):
+        self.assertEqual((result["kind"], result["game"]), (None, {"folder": None, "title": None, "rom": None}))
+
+    def test_a_game_folder_that_is_a_link_out_of_the_run_is_no_game(self):
+        for kind, request in zip(MAKERS, ("a" * 16, "b" * 16), strict=True):
+            with self.subTest(kind=kind):
+                elsewhere = MAKERS[kind](self.outside / kind)
+
+                def linked(game, to=elsewhere):
+                    game.parent.mkdir(parents=True)
+                    game.symlink_to(to)
+
+                self.assertNoGame(self.result(kind, request, linked))
+
+    def test_a_project_file_that_is_a_link_out_of_the_game_is_no_game_and_its_name_is_not_read(self):
+        secret = self.outside / "secret.json"
+        secret.write_text(json.dumps({"_resourceType": "project", "name": "Secret"}))
+        for kind, request, name in zip(MAKERS, ("a" * 16, "b" * 16), ("gbdk.json", "game.gbsproj"), strict=True):
+            with self.subTest(kind=kind):
+
+                def linked(game, kind=kind, name=name):
+                    MAKERS[kind](game.parent)
+                    (game / name).unlink()
+                    (game / name).symlink_to(secret)
+
+                result = self.result(kind, request, linked)
+                self.assertNoGame(result)
+                self.assertNotIn("Secret", json.dumps(result))
+
+    def test_an_oversized_c_project_file_is_not_read_for_its_name(self):
+        def oversized(game):
+            c_game(game.parent)
+            (game / "gbdk.json").write_text('{"name": "Huge"' + " " * (20 * 1024 * 1024) + "}")
+
+        result = self.result("gbdk", "a" * 16, oversized)
+        self.assertEqual((result["kind"], result["game"]["title"]), ("gbdk", "gbdk"))

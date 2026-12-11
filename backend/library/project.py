@@ -180,12 +180,17 @@ def _c_project_json(path: Path) -> dict:
     return value if isinstance(value, dict) else {}
 
 
+def project_name(project: Path) -> str | None:
+    """The name a game's project file gives it; a C game's ``gbdk.json`` read as the engine reads one."""
+    name = (_c_project_json(project) if project.name.lower() == C_PROJECT_FILE else _json(project)).get("name")
+    return name.strip()[:200] if isinstance(name, str) and name.strip() else None
+
+
 def project_title(root: Path, fallback: str | None = None) -> str:
     project = game_project_file(root)
-    if project:
-        name = (_c_project_json(project) if project.name.lower() == C_PROJECT_FILE else _json(project)).get("name")
-        if isinstance(name, str) and name.strip():
-            return name.strip()[:200]
+    name = project_name(project) if project else None
+    if name:
+        return name
     exported = _json(web_dir(root) / "gbstudio.json").get("project")
     name = exported.get("name") if isinstance(exported, dict) else None
     if isinstance(name, str) and name.strip():
