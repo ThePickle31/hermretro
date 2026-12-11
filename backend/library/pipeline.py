@@ -39,6 +39,10 @@ UNKNOWN_SOURCES = (
     "before hermretro kept that), so its ROM may not be the game as its sources stand."
 )
 CHANGED = "Game files changed after the last build, so the ROM is not the game as its sources stand."
+UNBUILDABLE = (
+    "The game's sources cannot be built as they stand (a link, a special file, or more than a build reads from its "
+    "gbdk.json, src/ and assets/: chromatic_rom_build names it), so the ROM is not the game as its sources stand."
+)
 
 
 def rom_state(root: Path, last_build: dict | None, sources: str | None = None) -> dict:
@@ -46,7 +50,8 @@ def rom_state(root: Path, last_build: dict | None, sources: str | None = None) -
     they stand (None when it is); a game without its source is its checked ROM (``play.verified``). Otherwise the
     library's record of the last build decides: none, a failed one, another ROM
     than it made, no record of its ROM or sources, or sources whose digest is not the one now (``sources``, else
-    computed). Only digests count: file times never pass a ROM."""
+    computed; for a game written in C, none where its build is refused). Only digests count: file times never pass a
+    ROM."""
     root = Path(root)
     if play.rom_only_record(root) is not None:
         found = play.verified(root)
@@ -66,8 +71,12 @@ def rom_state(root: Path, last_build: dict | None, sources: str | None = None) -
         problem = "The ROM in build/ is not the one the last chromatic_rom_build made."
     elif not isinstance(last.get("sha256"), str) or not isinstance(last.get("sources"), str):
         problem = UNKNOWN_SOURCES
-    elif (sources or freshness.source_digest(root)) != last["sources"]:
-        problem = CHANGED
+    else:
+        current = sources or freshness.source_digest(root)
+        if current is None and project.written_in_c(root):
+            problem = UNBUILDABLE
+        elif current != last["sources"]:
+            problem = CHANGED
     return {"path": str(rom), "sha256": sha256, "problem": problem}
 
 

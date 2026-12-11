@@ -9,10 +9,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from uuid import uuid4
 
+from ..library import is_project_name
+
 DirectoryId = tuple[int, int]
 FileStamp = tuple[int, int, int, int, int]
 Digest = tuple[int, str]
-PROJECT_SUFFIX = ".gbsproj"
 _CHUNK = 1024 * 1024
 _DIRECTORY_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY
 
@@ -83,9 +84,7 @@ def _check_project_marker(fd: int) -> None:
     try:
         with os.scandir(scan_fd) as entries:
             for entry in entries:
-                if entry.name.lower().endswith(PROJECT_SUFFIX) and (
-                    entry.is_file(follow_symlinks=False) or entry.is_symlink()
-                ):
+                if is_project_name(entry.name) and (entry.is_file(follow_symlinks=False) or entry.is_symlink()):
                     raise OSError("now part of another game")
     finally:
         os.close(scan_fd)

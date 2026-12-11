@@ -11,14 +11,28 @@ from stat import S_ISREG
 
 from ..system import paths
 from . import game_card, licence, organization, shelf_reads
-from .project import GAME_FILES, ROM_STEM, _json, canonical_rom, file_sha256, project_file, project_title
+from .project import (
+    C_PROJECT_FILE,
+    GAME_FILES,
+    ROM_STEM,
+    _json,
+    canonical_rom,
+    file_sha256,
+    game_kind,
+    game_project_file,
+    project_title,
+)
 
-# What a publish with the source adds: the folders below and the project's .gbsproj.
+# A GB Studio game's source: the folders below and its .gbsproj.
 SOURCE_FOLDERS = ("project", "assets", "plugins", "art")
+# A C game's source: the folders below and its gbdk.json.
+C_SOURCE_FOLDERS = ("src", "assets", "art")
 # Folders hermretro, the engine and the agent write that stay on this machine (docs/ holds the agent's plans,
 # scratch/ its helper scripts and working files).
 LOCAL_FOLDERS = ("build", "captures", "save-states", "artifacts", "node_modules", "docs", "scratch", ".hermretro")
 GAME_ROMS = (ROM_STEM + ".gbc", ROM_STEM + ".gb")
+# Each ROM's symbols, which belong to it alone (a C build writes them beside the ROM).
+DEBUG_FOLDERS = tuple(rom + ".debug" for rom in GAME_ROMS)
 
 STATE_DIR = game_card.RECORD_DIR
 IDENTITY_FILE = "identity.json"
@@ -34,9 +48,11 @@ LICENCE_FILE = "licence.json"  # every LICENSE ensure wrote: {sha256: [...]}, th
 MAX_LICENCE_RECORDS = 32
 FIRST_VERSION = "0.0.1"
 # The game folder's format (``game.json``'s ``format``): a game of a newer format is not installed by this hermretro.
-FORMAT_VERSION = 1
+# A GB Studio game is format 1, a C game format 2.
+FORMAT_VERSION = 2
+FIRST_FORMAT = {"gbstudio": 1, "gbdk": 2}
 # The fields of ``game.json`` hermretro itself writes as it lays out and builds a game: never the user's edit.
-MANAGED_FIELDS = ("format", "romSha256", "builtWith")
+MANAGED_FIELDS = ("format", "kind", "romSha256", "builtWith")
 VERSION_PATTERN = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 ID_PATTERN = re.compile(r"^[0-9a-f]{32}$")
 # The first line of every file ensure writes and may rewrite; a file without it is left as it is.
@@ -47,17 +63,22 @@ CHANGELOG_HEAD = "# Changelog\n"
 MARKERS = (f"<!-- {GENERATED} -->", f"# {GENERATED}")
 
 
+def source_folders(root: Path) -> tuple[str, ...]:
+    """The folders that hold a game's source, by its kind (``project.game_kind``)."""
+    return C_SOURCE_FOLDERS if game_kind(root) == "gbdk" else SOURCE_FOLDERS
+
+
 def kind_of(root: Path, name: str) -> str:
     """Anything unknown is local: it is never published."""
     if name in GAME_FILES:
         return "game"
-    if name in SOURCE_FOLDERS or (name.lower().endswith(".gbsproj") and Path(root, name) == project_file(Path(root))):
+    if name in source_folders(root) or Path(root, name) == game_project_file(Path(root)):
         return "source"
     return "local"
 
 
 def game_rom(root: Path) -> str:
-    if project_file(Path(root)) is None:
+    if game_project_file(Path(root)) is None:
         named = game_card.load(Path(root)).get("rom")
         if named in GAME_ROMS:
             return named
@@ -130,7 +151,8 @@ def new_identity(root: Path, *, fresh_changelog: bool = True) -> str:
 def needs_migration(root: Path) -> bool:
     card = game_card.load(root)
     identity = game_identity(root)
-    if project_file(root) is None:
+    kind = game_kind(root)
+    if game_project_file(root) is None:
         carried = card.get("id")
         return identity is None and isinstance(carried, str) and bool(ID_PATTERN.match(carried))
     if not card and (root / game_card.CARD_FILE).exists():
@@ -140,7 +162,8 @@ def needs_migration(root: Path) -> bool:
         identity is None
         or card.get("id") != identity
         or not (isinstance(version, str) and VERSION_PATTERN.match(version))
-        or card_format(card) is None
+        or card.get("format") != wanted_format(card, kind)
+        or card.get("kind") != kind
         or card.get("rom") != canonical_rom(root)
         or not (root / "CHANGELOG.md").exists()
         or _needs_ignore_migration(root)
@@ -170,7 +193,7 @@ def ensure(root: Path, *, installing: bool = False) -> list[str]:
     it wrote."""
     root = Path(root)
     card = game_card.load(root)
-    project = project_file(root) is not None
+    project = game_project_file(root) is not None
     if not project and not card:
         return []
     written = []
@@ -189,11 +212,13 @@ def ensure(root: Path, *, installing: bool = False) -> list[str]:
         return written
     if card:
         version = card.get("gameVersion")
+        kind = game_kind(root)
         wanted = {
             "id": identifier,
             "gameVersion": version if isinstance(version, str) and VERSION_PATTERN.match(version) else FIRST_VERSION,
             "rom": canonical_rom(root),
-            "format": card["format"] if card_format(card) is not None else FORMAT_VERSION,
+            "kind": kind,
+            "format": wanted_format(card, kind),
         }
         if any(not same(card.get(key), value) for key, value in wanted.items()):
             card = game_card.set_fields(root, wanted)
@@ -212,6 +237,13 @@ def ensure(root: Path, *, installing: bool = False) -> list[str]:
 def card_format(card: dict) -> int | None:
     value = card.get("format")
     return value if isinstance(value, int) and not isinstance(value, bool) and value >= 1 else None
+
+
+def wanted_format(card: dict, kind: str | None) -> int:
+    """The format a game of ``kind`` is laid out in: the card's own when it is at least the kind's first."""
+    first = FIRST_FORMAT.get(kind, 1)
+    known = card_format(card)
+    return known if known is not None and known >= first else first
 
 
 def same(stored, wanted) -> bool:
@@ -364,14 +396,13 @@ def check(root: Path) -> dict:
     root = Path(root)
     problems, warnings = [], []
     card = game_card.load(root)
-    descriptor = project_file(root)
+    descriptor = game_project_file(root)
     if descriptor is None and not card:
-        problems.append(_finding("NO_PROJECT", "", "The game has no .gbsproj project file."))
+        problems.append(_finding("NO_PROJECT", "", "The game has no project file (a .gbsproj or a gbdk.json)."))
     elif descriptor is None and not (root / game_rom(root)).is_file():
         problems.append(_finding("NO_ROM", game_rom(root), "The game has neither its project nor its ROM."))
-    # An older single-file .gbsproj holds its scenes itself, with no project/ folder.
-    elif descriptor is not None and not (root / "project").is_dir() and "scenes" not in _json(descriptor):
-        problems.append(_finding("NO_SOURCE", "project", "The game's project/ folder is missing."))
+    elif descriptor is not None and (missing := _missing_source(root, descriptor)):
+        problems.append(_finding("NO_SOURCE", missing, f"The game's {missing}/ folder is missing."))
     identifier = game_identity(root)
     if (root / game_card.CARD_FILE).exists() and not card:
         problems.append(_finding("CARD_UNREADABLE", game_card.CARD_FILE, "game.json cannot be read."))
@@ -400,6 +431,14 @@ def check(root: Path) -> dict:
     if descriptor is not None:
         warnings += organization.check(root)  # how its art/ is organized
     return {"ok": not problems, "problems": problems, "warnings": warnings}
+
+
+def _missing_source(root: Path, descriptor: Path) -> str | None:
+    """The source folder a game's project cannot do without, when it is missing: a C game's ``src``, a GB Studio
+    game's ``project`` (an older single-file ``.gbsproj`` holds its scenes itself)."""
+    if descriptor.name.lower() == C_PROJECT_FILE:
+        return None if (root / "src").is_dir() else "src"
+    return None if (root / "project").is_dir() or "scenes" in _json(descriptor) else "project"
 
 
 def _finding(code: str, path: str, message: str) -> dict:

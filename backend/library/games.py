@@ -423,9 +423,11 @@ class Registry:
         profile: str | None = None,
         sources_before: str | None = None,
         direct_receipt: dict | None = None,
+        build_sources: str | None = None,
     ) -> dict | None:
         """Record what one finished engine call means for the library. Called by the broker; ``sources_before`` is
-        a build's ``source_digest`` of the project taken before it started."""
+        a build's ``source_digest`` of the project taken before it started, ``build_sources`` the digest a C build
+        reported of exactly the files it compiled."""
         arguments = arguments if isinstance(arguments, dict) else {}
         structured = structured if isinstance(structured, dict) else {}
         chat = None
@@ -478,6 +480,8 @@ class Registry:
             if failed:
                 message = structured.get("error") or structured.get("message") or "The build failed."
                 build["error"] = (message if isinstance(message, str) else json.dumps(message))[:ERROR_CHARS]
+            elif build_sources is not None:
+                build["sources"] = build_sources  # what the compiler read, whatever changed since
             elif sources_before is not None and source_digest(Path(root)) == sources_before:
                 # What the ROM was built from (pipeline.rom_state). Left out when a file changed while it ran: the
                 # gate never pairs this ROM with sources the compiler may not have read.

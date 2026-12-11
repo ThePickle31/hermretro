@@ -251,6 +251,12 @@ class Installing(Base):
         (repo / "space.gbsproj" / "x").write_text("x")
         commit_all(repo, "a folder named like a project")
         self.assertIn("BAD_PROJECT", self.problems(link))
+        found = self.inspect(link)
+        self.assertIn("BAD_PROJECT", [problem["code"] for problem in found["modes"]["game+source"]["problems"]])
+        self.refused("NOT_INSTALLABLE", lambda: self.install(link, mode="game+source"))
+        result = self.install(link, mode="game")
+        self.assertEqual(result["mode"], "game")
+        self.assertFalse((Path(result["root"]) / "space.gbsproj").exists())
 
     def test_a_game_with_its_source_is_built_only_with_the_users_consent(self):
         repo, link = make_game_repo(self.repos, source=True)

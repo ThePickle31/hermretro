@@ -6,6 +6,7 @@ from pathlib import Path
 from ..hermes import host, workflow
 from ..hermes.declare import hook
 from . import bindings, file_guard, plan_stages
+from .project import written_in_c
 
 
 @hook("pre_tool_call")
@@ -56,7 +57,7 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
                 + " "
                 + workflow.BUILD_REPORT_GUIDANCE
                 + " "
-                + workflow.GAME_RULES
+                + (workflow.C_GAME_RULES if root and written_in_c(Path(root)) else workflow.GAME_RULES)
             )
         }
     if kind == "pending":

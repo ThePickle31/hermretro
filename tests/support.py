@@ -228,6 +228,23 @@ def make_project(base: Path, name="Space Game", web=True, built=True, card=True)
     return root
 
 
+C_DESCRIPTOR = {"name": "Dot Run", "author": "", "colorMode": "gbc-only", "saveKiB": 0}
+
+
+def make_c_game(base: Path, name="Dot Run", built=True) -> Path:
+    """A game written in C as ``project_create``'s template ``c`` makes it; ``built``, with the ROM and symbols its
+    build writes (a C game has no web export)."""
+    root = base / name.lower().replace(" ", "-")
+    (root / "src").mkdir(parents=True)
+    (root / "gbdk.json").write_text(json.dumps({**C_DESCRIPTOR, "name": name}))
+    (root / "src" / "main.c").write_text("void main(void) {}\n")
+    if built:
+        (root / "build" / "game.gbc.debug").mkdir(parents=True)
+        (root / "build" / "game.gbc").write_bytes(make_rom())
+        (root / "build" / "game.gbc.debug" / "game.noi").write_text("DEF _x 0xC000\n")
+    return root
+
+
 def recorded_build(root: Path, **fields) -> dict:
     """``lastBuild`` as the broker writes it."""
     rom = root / "build" / "game.gbc"
@@ -276,11 +293,14 @@ def make_library_game(
     card: bool = True,
     chat: str | None = None,
     recorded: bool = True,
+    c: bool = False,
 ) -> tuple[str, Path]:
-    """``chat`` binds the game to that conversation: a game's tools act on it only from its own conversation."""
+    """``chat`` binds the game to that conversation: a game's tools act on it only from its own conversation. ``c``
+    makes a game written in C (``make_c_game``)."""
     for folder in (paths.library_dir(), paths.games_dir()):
         assert Path(folder).is_relative_to(home.base), f"call isolated_home(self) first, unpatched: {folder}"
-    root = make_project(paths.games_dir(create=True), name, web=web, built=built, card=card)
+    games = paths.games_dir(create=True)
+    root = make_c_game(games, name, built=built) if c else make_project(games, name, web=web, built=built, card=card)
     entry = hermes_host._registry().upsert(str(root), build=recorded_build(root) if built and recorded else None)
     assert entry is not None and entry.get("id"), f"the library did not register {root}"
     if chat is not None:

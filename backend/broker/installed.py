@@ -16,7 +16,7 @@ import os
 from pathlib import Path
 
 from .. import library
-from .lane import DEFAULT_CALL_TIMEOUT, Denied, Lane, canonical_hash
+from .lane import DEFAULT_CALL_TIMEOUT, Denied, Lane, canonical_hash, take_build_meta
 
 # What a conversation of a game without its source may run, besides read-only tools and the hardware tools.
 ROM_ONLY_TOOLS = frozenset(
@@ -100,7 +100,7 @@ class InstalledMixin:
         if not isinstance(root, str) or not os.path.isabs(root):
             raise Denied("INVALID_ARGUMENTS", "test_build takes the game's absolute folder.")
         root = os.path.realpath(root)
-        project = library.project_file(Path(root))
+        project = library.game_project_file(Path(root))
         if self.games.game_for_root(root) is None or library.install_record(Path(root)) is None or project is None:
             raise Denied("NOT_INSTALLED_WITH_SOURCE", "test_build builds a library game installed with its source.")
         self._take_hold(root, seconds=BUILD_HOLD_SECONDS)  # GAME_BUSY while anything else has it
@@ -129,6 +129,7 @@ class InstalledMixin:
             )
         finally:
             engine.close()
+        _receipt, build_sources = take_build_meta(result)
         structured = result.get("structuredContent") if isinstance(result.get("structuredContent"), dict) else {}
         failed = bool(result.get("isError")) or structured.get("success") is False
         sha256 = None if failed else library.file_sha256(rom) if rom.is_file() else None
@@ -142,6 +143,7 @@ class InstalledMixin:
             lane_root=root,
             conversation_id=None,
             sources_before=sources,
+            build_sources=build_sources,
         )
         receipt = library.record_test_build(Path(root), sha256, commit)
         self.trace(event="install_test_build", root_name=os.path.basename(root), built=sha256 is not None)
