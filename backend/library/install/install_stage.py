@@ -514,10 +514,11 @@ def _paths(folder: Path, rom):
     if rom in layout.GAME_ROMS and install_check._regular(folder / rom):
         yield folder / rom
     named = of_winning_kind(project_entries(folder)[0])
+    sources = layout.source_folders(folder)
     for path in folder.iterdir():
         if path.name in named:
             yield path
-        elif path.name in layout.SOURCE_FOLDERS:
+        elif path.name in sources:
             yield path
             if path.is_dir():
                 for directory, folders, names in os.walk(path):

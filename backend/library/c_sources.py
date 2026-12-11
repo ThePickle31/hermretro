@@ -21,9 +21,9 @@ class Refused(Exception):
     pass
 
 
-def entries(root: Path) -> list[tuple[str, Path, os.stat_result]]:
-    """``(path in the game, path, lstat)`` of each file the build stages, in the order of each path's UTF-8 bytes. The
-    limits are checked before any file is opened."""
+def entries(root: Path, folders: tuple[str, ...] = FOLDERS) -> list[tuple[str, Path, os.stat_result]]:
+    """``(path in the game, path, lstat)`` of each file the build stages (its project file and ``folders``, listed by
+    the same rules), in the order of each path's UTF-8 bytes. The limits are checked before any file is opened."""
     base = Path(os.path.realpath(root))
     found = []
 
@@ -47,7 +47,7 @@ def entries(root: Path) -> list[tuple[str, Path, os.stat_result]]:
             raise Refused(f"More than {MAX_FILES} files.")
 
     descriptor = game_project_file(base)
-    for top in (descriptor.name if descriptor else C_PROJECT_FILE, *FOLDERS):
+    for top in (descriptor.name if descriptor else C_PROJECT_FILE, *folders):
         visit(top)
     total = 0
     for relative, _path, info in found:

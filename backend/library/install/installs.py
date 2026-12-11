@@ -12,6 +12,7 @@ from . import install_check, install_conflict, install_git, install_stage, insta
 from . import install_steps as steps
 from ..descriptors import project_entries
 from ..games import Registry
+from ..project import written_in_c
 from .install_conflict import Conflict
 from .install_locks import games_lock, id_lock
 from .install_source import Source
@@ -54,7 +55,8 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
             "licence": licence.chosen(card),
             "mode": "game+source" if project else "game",
             "modes": {"game": alone[0], "game+source": with_source[0] if with_source else None},
-            "containsCode": bool(plugins) or (project and (folder / "assets" / "engine").is_dir()),
+            "containsCode": bool(plugins)
+            or (project and not written_in_c(folder) and (folder / "assets" / "engine").is_dir()),
             "rom": alone[1].get("rom") or reported.get("rom"),
             "cover": _cover_url(folder),
             "readme": _readme(folder),
