@@ -15,7 +15,8 @@ const START_MS = 20_000
 // that message and the frame's load event reach this page in either order.
 const HEARD_MS = 3_000
 
-export const takePlayer = () => claimLive(SURFACE)
+/** The player is this view's once the player it replaces kept its save; `failed` runs when that save failed. */
+export const takePlayer = failed => claimLive(SURFACE, failed)
 
 export const PlayButton = ({ onClick }) =>
   jsxs(Button, { onClick, size: 'sm', variant: 'default', children: [jsx(Codicon, { name: 'play', size: 14 }), 'Play'] })

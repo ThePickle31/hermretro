@@ -90,7 +90,7 @@ function Views({ shell, target, state, reread, show, head }) {
 
   const played = playing && shown?.id === playing.batch ? shown.runs.find(item => item.folder === playing.run) : null
   const onPlay = folder => {
-    takePlayer()
+    takePlayer(() => setPlaying(null))
     setPlaying({ batch: shown.id, run: folder })
   }
 

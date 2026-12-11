@@ -29,20 +29,26 @@ await runScenario(async helpers => {
   await click('Play')
 
   const pageFrame = () => [...studio.node.querySelectorAll('.cs-rp-stage iframe')].find(frame => !frame.closest('.cs-bm-play')) ?? null
+  const sent = new Map()
   const flushes = new Map()
   const says = (frame, data) => act(async () => { dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: frame.contentWindow, data })) })
   const keepsSave = async frame => {
+    sent.set(frame, [])
     flushes.set(frame, [])
-    frame.contentWindow.postMessage = command => command.type === 'flush' && flushes.get(frame).push(command.id)
+    frame.contentWindow.postMessage = command => {
+      sent.get(frame).push(command.type)
+      if (command.type === 'flush') flushes.get(frame).push(command.id)
+    }
     globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window)
     await says(frame, { cs: 'listening', saves: true })
     delete globalThis.getComputedStyle
     return frame
   }
-  const kept = async frame => {
-    await says(frame, { cs: 'flushed', id: flushes.get(frame).at(-1), kept: true })
+  const kept = async (frame, value = true) => {
+    await says(frame, { cs: 'flushed', id: flushes.get(frame).at(-1), kept: value })
     await settle()
   }
+  const resumed = frame => sent.get(frame).filter(type => type === 'resume').length
   frameAnswersWait()
   const until = async (what, met) => {
     for (let turn = 0; turn < 100 && !met(); turn++) await settle()
@@ -64,11 +70,24 @@ await runScenario(async helpers => {
   await until('the batches are listed', () => Boolean(document.querySelector('.cs-bm-shelf button')))
   await click('Bolt Bounce', document.querySelector('.cs-bm-shelf'))
   await until('the batch is open', () => Boolean(document.querySelector('.cs-bm-batch')))
-  await click('Play', document.querySelector('.cs-bm-batch'))
   const benchmarkFrame = () => document.querySelector('.cs-bm-play .cs-rp-stage iframe')
+  await click('Play', document.querySelector('.cs-bm-batch'))
+  await click('‹ Bolt Bounce')
+  check('Back before the library player kept its save drops the claim, and that game runs on', () => {
+    assert.ok(!document.querySelector('.cs-bm-play')); assert.equal(resumed(second), 1)
+  })
+  await kept(second)
+  check('so its kept save hands the player to no closed view', () => assert.ok(pageFrame() === second))
+  await click('Play', document.querySelector('.cs-bm-batch'))
+  await kept(second, false)
+  check('a failed save returns Play to the batch, the library game running on', () => {
+    assert.ok(!document.querySelector('.cs-bm-play')); assert.ok(document.querySelector('.cs-bm-batch'))
+    assert.ok(pageFrame() === second); assert.equal(resumed(second), 2)
+  })
+  await click('Play', document.querySelector('.cs-bm-batch'))
   check("Benchmark Play opens its player, which takes the game once the library player's save is kept", () => {
     assert.ok(document.querySelector('.cs-bm-play'), 'the play view stays open')
-    assert.ok(pageFrame() === second); assert.ok(!benchmarkFrame()); assert.equal(flushes.get(second).length, 1)
+    assert.ok(pageFrame() === second); assert.ok(!benchmarkFrame()); assert.equal(flushes.get(second).length, 3)
   })
   await kept(second)
   await until('the benchmark game is in its frame', () => Boolean(benchmarkFrame()))

@@ -37,7 +37,7 @@ import { usePlayerBridge } from '#shared/player/bridge.js'
 import { annotateGame, askAboutGame } from './player/capture.js'
 import { readGameBuildStatus } from './player/build-status.js'
 import { useTitleScreen } from './player/title-screen.js'
-import { claimLive, releaseLive } from '#shared/player/live.js'
+import { claimLive, leaveLive, releaseLive } from '#shared/player/live.js'
 import { EMULATOR_GAME, pickedGame, useMountedGame, usePlayerContinuity } from './player/continuity.js'
 import { playableUpdate, PlayerAway, PlayerStage } from './player/stage.js'
 import { PlayerRequestsAllowed, StudioPlayerTarget, usePlayerQuery } from './player/query.js'
@@ -208,11 +208,20 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
       return // hidden by its flag: stay where we are
     }
 
-    setNavigation(current => (id === current.page && selection === null
-      ? current
-      : pageVisit(id, current.visit + 1, selection)))
+    const visitPage = () => {
+      setNavigation(current => (id === current.page && selection === null
+        ? current
+        : pageVisit(id, current.visit + 1, selection)))
 
-    remember(ctx, 'page', id)
+      remember(ctx, 'page', id)
+    }
+
+    // A new visit removes the Build player: after its save.
+    if (buildPlayer && (id !== requestedPage || selection !== null)) {
+      buildPlayer.leave(visitPage)
+    } else {
+      visitPage()
+    }
   }
   const goRef = useRef(go)
   goRef.current = go
@@ -326,10 +335,13 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
   const playing = playerVisible && bridge.frame.ready && !bridge.frame.paused
   const onFrameLoad = useTitleScreen({ ctx, frameKey, frameRef, gameId: thumbnailGame, playing, snap: bridge.snap, canUseBackend })
 
+  // The game played here changes once the frame running the last one kept its save.
   const play = id => {
-    seedPlay(id)
-    setEmu(current => ({ id, reload: current.reload + 1 }))
-    remember(ctx, EMULATOR_GAME, id)
+    leaveLive('page', () => {
+      seedPlay(id)
+      setEmu(current => ({ id, reload: current.reload + 1 }))
+      remember(ctx, EMULATOR_GAME, id)
+    })
     go('emulator')
   }
 
