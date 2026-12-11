@@ -1,6 +1,6 @@
-import { host, useCallback, useEffect, useRef, useState } from '#sdk'
+import { useEffect, useRef, useState } from '#sdk'
 import { actionRow, choiceRow, infoRow, itemRow } from '#app/options/rows.js'
-import { importLabel, sourceLabel, useProviderPicker } from '#app/setup/first-run/use-provider-picker.js'
+import { afterSkip, importLabel, skipProviders, sourceLabel, useProviderPicker } from '#app/setup/first-run/use-provider-picker.js'
 import { useStudioSetup } from '#app/setup/first-run/use-studio-setup.js'
 import { useNotifyError } from './notify-error.js'
 
@@ -45,12 +45,11 @@ function useProvidersRows({ back }) {
   const [attempt, setAttempt] = useState(0)
   const pending = useRef(false)
   const left = useRef(false)
-  const flight = useRef(null)
-  const send = useCallback((...args) => (flight.current = setup.request(...args)), [setup.request])
+  const managing = useRef(null)
   const first = setup.state?.first
   const live = Boolean(first?.completed && first.studio_route)
   const picker = useProviderPicker({
-    request: send,
+    request: setup.request,
     ready: managed,
     onDone: () => {
       pending.current = false
@@ -61,7 +60,8 @@ function useProvidersRows({ back }) {
   useEffect(() => {
     if (!live || managed) return
     void setup.act(async () => {
-      await send('manage_providers')
+      await afterSkip()
+      await (managing.current = setup.request('manage_providers'))
       pending.current = true
       setManaged(true)
     })
@@ -69,8 +69,10 @@ function useProvidersRows({ back }) {
 
   useEffect(() => () => {
     left.current = true
-    const settle = () => pending.current && setup.request('skip_providers').catch(error => host.notify({ kind: 'error', message: error.message }))
-    Promise.resolve(flight.current).then(settle, settle)
+    skipProviders(async () => {
+      await managing.current?.catch(() => {})
+      if (pending.current) await setup.request('skip_providers')
+    })
   }, [])
 
   useNotifyError(setup.error || picker.error)

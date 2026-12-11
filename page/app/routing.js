@@ -3,6 +3,7 @@ import { STUDIO_PROFILE } from './ids.js'
 import { RPC_STATUS } from './rpc.js'
 
 let visit
+let visits = 0
 let cancelStatus
 export const routeRevisions = atom(0)
 const knownRoutes = new Map()
@@ -40,11 +41,21 @@ export function routingVisit() {
       }
     }
 
-    visit = { connectionId, profile, key, stamp: Symbol(), discovery: newDiscovery(knownRoutes.get(key)) }
+    visit = { connectionId, profile, key, id: ++visits, stamp: Symbol(), discovery: newDiscovery(knownRoutes.get(key)) }
     if (previous) cancelStatus?.(previous)
   }
 
   return visit
+}
+
+// A→B→A can be batched into one React update. Subscribe to the visit identity itself.
+export const activeVisit = {
+  get: routingVisit,
+  listen(listener) {
+    const connection = host.state.connectionId?.listen?.(listener)
+    const profile = host.state.profile?.listen?.(listener)
+    return () => { connection?.(); profile?.() }
+  }
 }
 
 export function watchRouting(ctx, cancel) {

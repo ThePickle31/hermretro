@@ -3,7 +3,8 @@
 The header's Settings button opens OPTIONS over the page area: tabs along the top, rows under them, ↑↓ rows, ←→
 values (or tabs, from the tab bar above the first row), ↵ opens, Esc goes back. A tab or a screen only says which
 rows it shows; the menu draws them, moves the cursor, takes the keys and writes the hints in the foot. The studio page
-keys the menu by the app's connection and profile, so a switch drops every open screen, dialog and draft.
+keys the menu by the routing visit (`activeVisit` in `#app/routing.js`), so a connection or profile switch, even away and
+back at once, drops every open screen, dialog and draft.
 
 ## Layout
 
@@ -83,6 +84,6 @@ by itself (as the Model screen does after a choice); `back` closes only that scr
 bundle (`node tools/bundle/bundle.mjs` first): `page-options.test.mjs` (the menu: keys, tabs, values, saving, the
 Player and Look tabs), `page-options-labs.test.mjs` (a Hermes setting's row: its value, the write, a refusal),
 `page-options-game.test.mjs` (the Game tab, the Model screen, New Game following them),
-`page-options-chromatic.test.mjs` (the Chromatic tab, its progress, the Set up screen's states and actions), `page-options-studio.test.mjs` (the Studio tab, its repairs and removal, the Providers, Images and Reset screens and the typed reset), `page-options-studio-guards.test.mjs` (an inert menu behind a dialog, a changed reset plan, a reset outliving the menu, leaving Providers early, a connection switch), `page-options-studio-load.test.mjs` (failed searches, the image provider in use),
+`page-options-chromatic.test.mjs` (the Chromatic tab, its progress, the Set up screen's states and actions), `page-options-studio.test.mjs` (the Studio tab, its repairs and removal, the Providers, Images and Reset screens and the typed reset), `page-options-studio-guards.test.mjs` (an inert menu behind a dialog, a changed reset plan, a reset outliving the menu, leaving Providers early or mid sign-in, coming back to a studio left mid-visit, a connection switch), `page-options-studio-load.test.mjs` (failed searches, the image provider in use),
 `page-options-model-late.test.mjs` and `page-options-model-screen.test.mjs` (the Model screen's cursor, an effort the
 next model does not allow, clicks and focus). A new tab or screen gets its own `page-options-<name>.test.mjs`.

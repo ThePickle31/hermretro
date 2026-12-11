@@ -10,11 +10,22 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   const first = { ...scenario.firstRun, state: 'ready', image_decision: 'set', snapshot: 's1', operation: 'op1' }
   const sent = []
   const held = {}
+  const decisions = {}
   let resetGate = null
+  let signIn = 'ok'
   scenario.byMethod[FIRST_RUN] = async (params = {}) => {
-    if (params.action) sent.push(params.action)
+    const here = scenario.connectionId ?? 'local'
+    if (params.action) sent.push(here === 'local' ? params.action : `${here}:${params.action}`)
     if (held[params.action]) await held[params.action].promise
+    if (params.action === 'manage_providers') decisions[here] = 'pending'
+    if (params.action === 'skip_providers') decisions[here] = 'skipped'
     switch (params.action) {
+      case undefined: return { ...first, provider_decision: decisions[here] ?? 'legacy' }
+      case 'import_providers': throw Object.assign(new Error('Sign in first'), { code: 'SIGN_IN_REQUIRED', browser: true, source: 'o1' })
+      case 'provider_sign_in':
+        if (signIn !== 'ok') throw new Error(signIn)
+        decisions[here] = 'done'
+        return first
       case 'image_options': return { ok: true, selected: { provider: 'fal', model: 'klein' }, providers: IMAGES }
       case 'image_models': return { ok: true, default: 'klein', models: [{ id: 'klein', label: 'Default', price: '' }] }
       case 'discover_providers': return { ok: true, model_revision: 'r1', providers: PROVIDERS }
@@ -102,17 +113,59 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   held.import_providers.done()
   delete held.import_providers
   await settle(60)
-  check('an import that ends after leaving keeps the screen open since then', () => {
-    assert.equal(title(), 'Options › Images')
-    assert.ok(!sent.slice(sent.lastIndexOf('import_providers')).includes('skip_providers'), 'no skip after the import')
-  })
+  check('an import that ends after leaving keeps the screen open since then', () => assert.equal(title(), 'Options › Images'))
   await press('Escape')
+
+  const providerCalls = since => sent.slice(since).filter(action => action.includes('provider') && !action.includes(':'))
+  held.provider_sign_in = later()
+  signIn = 'The browser sign-in failed'
+  await open('Model providers')
+  await settle(40)
+  await press('Enter')
+  await enter('Import 1 provider')
+  await enter('Sign in')
+  held.skip_providers = later()
+  await press('Escape')
+  await open('Model providers')
+  await settle(60)
+  check('the next visit waits for the last one to be skipped', () => {
+    assert.deepEqual(providerCalls(sent.lastIndexOf('provider_sign_in')), ['provider_sign_in', 'skip_providers'])
+  })
+  held.skip_providers.done()
+  delete held.skip_providers
+  await settle(60)
+  held.provider_sign_in.done()
+  delete held.provider_sign_in
+  await settle(60)
+  check('leaving mid sign-in skips at once, and the next visit opens after that skip', () => {
+    assert.deepEqual(providerCalls(sent.lastIndexOf('provider_sign_in')), ['provider_sign_in', 'skip_providers', 'manage_providers', 'discover_providers'])
+  })
+  check('the old sign-in ending late leaves the new visit open', () => {
+    assert.equal(title(), 'Options › Providers')
+    assert.ok(rows().some(text => text.startsWith('Anthropic')), 'the providers are listed')
+    assert.equal(decisions.local, 'pending')
+  })
+
+  await act(async () => { scenario.connectionId = 'other' })
+  await settle(60)
+  await act(async () => { scenario.connectionId = null })
+  await settle(60)
+  const back = sent.length
+  await studioTab()
+  await settle(60)
+  check('coming back to a studio left mid-visit skips its provider step once', () => {
+    assert.deepEqual(providerCalls(back), ['skip_providers'])
+    assert.equal(decisions.local, 'skipped')
+  })
 
   await enter('Remove downloaded tools')
   const before = removals()
-  await act(async () => { scenario.connectionId = 'other' })
+  await act(async () => {
+    scenario.connectionId = 'other'
+    scenario.connectionId = null
+  })
   await settle(60)
-  check('switching the connection drops the question and removes nothing', () => {
+  check('switching the connection away and back at once drops the question and removes nothing', () => {
     assert.ok(!dialog(), 'no dialog')
     assert.equal(removals(), before)
   })

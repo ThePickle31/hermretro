@@ -144,11 +144,19 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.deepEqual({ action: sentActions().at(-1), provider, model }, { action: 'image_select', provider: 'fal', model: 'pro' })
     assert.equal(rows()[1], 'Model: Pro')
   })
-  await point('xAI')
+  await press('ArrowDown')
+  await press('ArrowDown')
   await press('ArrowRight')
-  check('a provider with a key or a sign-in switches between them with the arrows', () => assert.equal(rows()[3], 'xAI: Sign in'))
+  check('a provider with a key or a sign-in switches between them with the arrows', () => {
+    assert.equal(box().querySelector('.cs-opt-row.on b').textContent, 'xAI')
+    assert.equal(rows()[3], 'xAI: Sign in')
+    assert.ok(!dialog(), 'no dialog')
+  })
   await press('Enter')
-  check('Sign in opens Hermes accounts', () => assert.equal(scenario.navigations.at(-1), '/settings?tab=providers'))
+  check('Enter on Sign in opens Hermes accounts', () => {
+    assert.equal(scenario.navigations.at(-1), '/settings?tab=providers')
+    assert.ok(!dialog(), 'no key dialog')
+  })
   await enter('OpenAI')
   const key = () => dialog().querySelector('input[type=password]')
   check('Add key opens the existing key form', () => {

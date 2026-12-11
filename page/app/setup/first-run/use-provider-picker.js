@@ -1,6 +1,12 @@
-import { useEffect, useState } from '#sdk'
+import { host, useEffect, useState } from '#sdk'
 
 export const SOURCE_LABELS = { api_key: 'API key', token: 'API token', shared_oauth: 'Shared sign-in', sign_in: 'Browser sign-in', unavailable: 'Unavailable' }
+
+let skipped = Promise.resolve()
+
+export const afterSkip = () => skipped
+
+export const skipProviders = skip => (skipped = skipped.then(skip).catch(error => host.notify({ kind: 'error', message: error.message })))
 
 export const sourceLabel = source => `${SOURCE_LABELS[source.kind]} · ${source.profile}`
 

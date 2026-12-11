@@ -1,8 +1,9 @@
-import { jsx, useRef } from '#sdk'
+import { jsx, useEffect, useRef } from '#sdk'
 import { useHermesSetting } from '#app/options/hermes-setting.js'
 import { OptionsDialog } from '#app/options/menu/options-dialog.js'
 import { actionRow, infoRow, screenRow } from '#app/options/rows.js'
 import { repairable } from '#app/setup/first-run/route.js'
+import { afterSkip, skipProviders } from '#app/setup/first-run/use-provider-picker.js'
 import { useImageProvider } from '#app/setup/first-run/use-image-provider.js'
 import { useStudioSetup } from '#app/setup/first-run/use-studio-setup.js'
 import { REMOVE_TOOLS_QUESTION, useRemoveTools } from '#app/setup/remove-tools.js'
@@ -26,6 +27,7 @@ function RemoveDialog({ removal }) {
 function useStudioRows({ studio }) {
   const setup = useStudioSetup({ checks: false })
   const held = useRef(null)
+  const settled = useRef(false)
   const removal = useRemoveTools({ status: { refetch: setup.refresh }, removeTools: () => held.current.removeTools() })
   const first = setup.state?.first
   const live = Boolean(first?.completed && first.studio_route)
@@ -35,6 +37,13 @@ function useStudioRows({ studio }) {
   const run = (action, timeout) => () => !setup.busy && void setup.act(() => setup.request(action, {}, timeout))
 
   useNotifyError(setup.error)
+
+  useEffect(() => {
+    if (!live || first.provider_decision !== 'pending') return
+    if (settled.current) skipProviders(() => setup.request('skip_providers'))
+    else void afterSkip().then(setup.refresh)
+    settled.current = true
+  }, [setup.state])
 
   return {
     rows: [

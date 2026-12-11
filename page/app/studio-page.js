@@ -21,7 +21,7 @@ import { DEVICE_CLI_PROMPT } from './setup/hardware-steps.js'
 import { useGameImage } from './game-image.js'
 import { useGamesShelf } from './games-shelf.js'
 import { AGENT_SETTINGS_HREF, DEMO_ID, ID } from './ids.js'
-import { currentRouting } from './routing.js'
+import { activeVisit, currentRouting } from './routing.js'
 import { refreshStudio } from './studio-refresh.js'
 import {
   computeSteps,
@@ -243,7 +243,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
     usePlayerContinuity({ backend, canOpenPlayer, status, page, buildPlayer })
   const onEmulator = page === 'emulator'
   const [optionsOpen, setOptionsOpen] = useState(false)
-  const optionsFor = `${useValue(host.state.connectionId)}:${useValue(host.state.profile)}`
+  const optionsFor = String(useValue(activeVisit).id)
   const reset = useReset(ctx)
   const deviceSoftware = useSendPrompt(ctx, DEVICE_CLI_PROMPT, studioChat(status.data?.doctorTarget?.route ?? null, canOpenPlayer))
   const [emu, setEmu] = useState(() => ({ id: pickedGame(ctx), reload: 0 }))
