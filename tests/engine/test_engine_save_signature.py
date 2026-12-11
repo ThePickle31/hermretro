@@ -175,11 +175,13 @@ class CompiledCli(NodeScripts):
             "until GB_STUDIO_TOOLCHAIN_ROOT names the toolchain folder that setup prepared.", cli["nextSteps"][0]
         )
 
-    def test_a_standalone_windows_cli_built_without_it_names_the_compiler_setup_and_its_folder(self):
+    def test_a_standalone_windows_cli_built_without_it_names_the_compiler_setup_its_toolchain_and_node(self):
         cli = self.doctor("// old worker\n", packaged=False, platform="win32", arch="x64")
         self.assertEqual(cli["status"], "incompatible", cli)
+        compiler = ROOT / "engine" / "scripts" / "setup-compiler.mjs"
         self.assertIn(
-            f"Run node scripts/setup-compiler.mjs from {ROOT / 'engine'} again, without --use-existing:",
+            f"Run $env:GB_STUDIO_TOOLCHAIN_ROOT = '{self.tmp / 'toolchain'}'; "
+            f"& '{os.path.realpath(self.node)}' '{compiler}', without --use-existing:",
             cli["nextSteps"][0],
         )
 
