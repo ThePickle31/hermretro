@@ -78,8 +78,9 @@ advancing.
   which knows nothing of `vsync()`: by then `vsync()` has returned and the game is some way into its next update, or
   anywhere in one that takes more than a frame, so a variable may already hold what the next update gave it, or half
   of it. A count of updates the game adds to as each completes, seen to change, confirms an update completed, not
-  that what is read then is that update's: to read an update whole, have the game copy what matters into variables
-  it writes once, when the update completes, and read those.
+  that what is read then is that update's, and a step can end partway through a copy: to read an update whole, have
+  the game copy what matters, when the update completes, into the one of two copies it last left alone, then set a
+  one-byte variable naming that copy, and read the copy it names without stepping in between.
 - **Refusals:** "No emulator session is running": boot the ROM with `chromatic_emulator_run` first. "The requested
   byte range exceeds the region": `offset` plus `length` must stay inside the region. With `symbol`:
   `SYMBOLS_DO_NOT_MATCH`: build with `chromatic_rom_build` and run `build/game.gbc`; `SYMBOL_NOT_FOUND` names the

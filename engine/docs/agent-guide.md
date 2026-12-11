@@ -802,8 +802,10 @@ the game is some way into its next update, and one whose update takes more than
 a frame can be anywhere in it, so a variable may already hold what the next
 update gave it, or half of it. A count of updates the game adds to as each
 completes, seen to change, confirms an update completed, not that what is read
-then is that update's: to read an update whole, have the game copy what matters
-into variables it writes once, when the update completes, and read those. GB
+then is that update's, and a step can end partway through a copy: to read an
+update whole, have the game copy what matters, when the update completes, into
+the one of two copies it last left alone, then set a one-byte variable naming
+that copy, and read the copy it names without stepping in between. GB
 Studio's source debugging (`debugMode:"source"`, `emulator_debug`, and
 `emulator_step`'s `until`, `watch` and `debug`) does not apply to a game written
 in C, and its refusals say so rather than asking for a rebuild.
