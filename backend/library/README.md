@@ -7,9 +7,10 @@
   `plan_cards.py` checks each stage's card (the brief, the option pictures, the tuning) and reads the session
   for the page.
 - `thumbnails.py` reads title-screen thumbnails and decodes PNG uploads.
-- `project.py` handles game IDs, reads project titles, settings, the game's ROM and build files. `freshness.py` says
-  whether the playable copy is the current game (`export_freshness`; the sources, `source_files`, `source_digest`,
-  `sources_newer_than`).
+- `project.py` handles game IDs, reads project titles, settings, the game's ROM and build files. `descriptors.py` is
+  the one rule that names a game's project file. `freshness.py` says whether the playable copy is the current game
+  (`export_freshness`; the sources, `source_files`, `source_digest`, `sources_newer_than`); `c_sources.py` lists what
+  a C game's build reads, as the engine stages it.
 - `shelf.py` assembles shelf entries and the smaller game object used by the emulator.
 - `game_card.py` reads and writes `game.json`. `game_cover.py` validates `cover.png` (a byte-identical copy of a PNG
   under `assets/` is refused).
@@ -67,7 +68,7 @@
 
 ## Front door
 
-`backend.library`: `Registry`, `after_build`, `pipeline_state` (where a game stands, as present and the build report judge it; the benchmark's verdict on a run), `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `no_shell_rom`, `build_allowed`, `record_test_build`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `COVER_FILE`, `MAX_COVER_BYTES` and `cover_image` (bytes a caller read itself as a shelf cover's data URL), `MAX_ROM_BYTES`, `project_file`, the one rule for a game's project file of either kind (`game_project_file`, `project_files`, `is_project_file`, `is_project_name`, as the engine finds one: a `.gbsproj` in any case, else a `gbdk.json`), `written_in_c`, `BUILD_SOURCES` (the `_meta` key of the engine's digest of a C build's sources), `has_web_export`, `web_dir`, `web_export_metadata` (bounded legacy player records), `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes`, `clear_install_reviews` and `UPDATE_FILES` (the update cache's files). Studio startup calls `start_install_review_cleanup`. Standard library only (the broker and the player import it). `keep_project`, `kept_from` and `KeepError` (below, Keeping a game made elsewhere).
+`backend.library`: `Registry`, `after_build`, `pipeline_state` (where a game stands, as present and the build report judge it; the benchmark's verdict on a run), `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `no_shell_rom`, `build_allowed`, `record_test_build`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `COVER_FILE`, `MAX_COVER_BYTES` and `cover_image` (bytes a caller read itself as a shelf cover's data URL), `MAX_ROM_BYTES`, `project_file`, the one rule for a game's project file of either kind (`game_project_file`, `project_files`, `is_project_file`, `is_project_name`, `descriptors.py`, as the engine finds one: a `.gbsproj` in any letter case, else a top-level `gbdk.json`, regular files only), `written_in_c`, `BUILD_SOURCES` (the `_meta` key of the engine's digest of a C build's sources), `has_web_export`, `web_dir`, `web_export_metadata` (bounded legacy player records), `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes`, `clear_install_reviews` and `UPDATE_FILES` (the update cache's files). Studio startup calls `start_install_review_cleanup`. Standard library only (the broker and the player import it). `keep_project`, `kept_from` and `KeepError` (below, Keeping a game made elsewhere).
 
 ## Tests
 
@@ -261,8 +262,8 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   id and a title, a `format` this hermretro reads (`layout.FORMAT_VERSION`; newer is `NEWER_FORMAT`), a ROM at
   `build/game.gb[c]` that a Chromatic cartridge can hold (32 KiB times a power of two up to 8 MiB, matching its
   header; the Nintendo logo and both checksums; a cartridge type GB Studio or GBDK writes, `cartridge.CARTRIDGE_TYPES`;
-  `.gbc` only for a colour game), not a game written in C (`C_GAME`: its card's `kind` `gbdk` or a `gbdk.json` at its
-  top; not available yet), equal to the card's `romSha256`, which the game alone must have (`NO_ROM_SHA`), a
+  `.gbc` only for a colour game), not a game written in C (`C_GAME`: its card's `kind` `gbdk`, or a `gbdk.json` that is
+  its project file by the one rule, so a stray one beside a `.gbsproj` is a GB Studio game's; not available yet), equal to the card's `romSha256`, which the game alone must have (`NO_ROM_SHA`), a
   usable cover (its size read from its header before it is decoded, and never decoded past what that size needs),
   and the project's folder for a game with its source. A game with its source installs either way, but is built
   here only with the user's consent (`needsBuildConsent`; `plugins` lists its plugin files for them to see), see the

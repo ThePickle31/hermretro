@@ -772,8 +772,11 @@ game written in C it keeps the digest the engine reports of the files it compile
 which the broker takes off the result) instead.
 `freshness.source_files` defines the sources, bounded at 20000 files while listing: a GB Studio project's `.gbsproj`
 and every file under `project/`, `assets/` and `plugins/`; a game written in C exactly what its build reads, as the
-engine stages it: `gbdk.json` and every file under `src/` and `assets/` (hidden files and folders, `__pycache__`,
-`*.bak` and `*.new` aside), so the two digests agree; any other folder every file but the
+engine stages it (`c_sources.py`): its project file under the name it has on disk and every file under `src/` and
+`assets/` (hidden files and folders, `__pycache__`, `*.bak` and `*.new` aside), each seen with `lstat` and read through
+no link, so the two digests agree; where the engine refuses to build (a link or a special file anywhere it reads,
+more than 5000 files, a file over 20 MiB, over 50 MiB in all, checked before any file is read) it has no digest, and
+its ROM is held as `pipeline.UNBUILDABLE`; any other folder every file but the
 `project.NOT_SOURCE` folders (in any spelling on a volume that ignores case, `backend/system/host.py`
 `ignores_case`), the game files at the top and `*.md` notes; hidden files never count. A game without a test plan
 needs only the current ROM; the report holds a library game with no ROM too (a turn that built nothing gives
@@ -1074,7 +1077,7 @@ One entry of the `games` RPC's `games[]` (`describe` in `backend/library/shelf.p
 |---|---|
 | id, title, displayTitle | The game's id, its project's title, and the card's title when set (else `title`) |
 | projectRoot, kind | The project folder; `gbstudio` (it has a `.gbsproj`) or `gbdk` (a game written in C, with its `gbdk.json`, or a folder with neither) |
-| state, error | `ready`, `changed` (sources newer than the ROM), `unbuilt`, `failed`, `romChanged` (a game without its source), or `unchecked` (a native build deferred by the Games catalog); `error` only when `failed` |
+| state, error | `ready`, `changed` (sources newer than the ROM; for a game written in C, its ROM not the recorded build of its sources as they stand, by digest, `pipeline.rom_state`), `unbuilt`, `failed`, `romChanged` (a game without its source), or `unchecked` (a native build deferred by the Games catalog); `error` only when `failed` |
 | rom | `{ path, sha256, size, builtAt }` of the game's ROM (`build/game.gbc` or `build/game.gb`, the newer); for a game last built before it had one, the last recorded build's ROM, else the newest in `build/`, else the web export's; or null. A game the bundled player plays has only `build/game.gb[c]`: null without them |
 | section | `downloaded` for a game installed from a link (it has `install`), else `mine` (a remix too) |
 | source | Whether it may have a chat (`ownership.chat_allowed`): false for a game without its source, installed so or kept from one, or an installed game whose source files are not there; then `chat` and `session` are null |
