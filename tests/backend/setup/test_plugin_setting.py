@@ -61,6 +61,7 @@ class PluginSetting(unittest.TestCase):
         self.assertIn("benchmark", status["flags"])
 
     def test_custom_games_is_switched_on_and_off_here(self):
+        self.enterContext(mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": ""}))
         for value in (True, False):
             with self.subTest(value=value):
                 answer = self.set({"key": "flag_custom_games", "value": value})

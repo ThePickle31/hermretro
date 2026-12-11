@@ -4,8 +4,10 @@ or off), the context its first turn hears, and the calls that context names, mad
 the game is created from the C template, built and presented, and GB Studio's creator is refused; with it off GB
 Studio's creator makes a GB Studio game, exactly as before, and the C template is refused."""
 
+import os
 import re
 from pathlib import Path
+from unittest import mock
 
 from backend import library
 from backend.hermes import host
@@ -46,7 +48,8 @@ def first_turn(studio, name: str, custom_games: bool) -> str:
     """The New Game conversation as the page starts it with Custom games ``custom_games``, and the context of the turn
     that carries the user's idea."""
     studio.ctx.settings["flag_custom_games"] = custom_games
-    started = studio.ctx.rpcs["build"]({"action": "start", "stored": studio.chat["session_id"], "name": name})
+    with mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": ""}):
+        started = studio.ctx.rpcs["build"]({"action": "start", "stored": studio.chat["session_id"], "name": name})
     if not started.get("ok"):
         raise ToolFailure("build", started.get("code"), started.get("error"))
     return turn(studio, IDEA, first=True)
