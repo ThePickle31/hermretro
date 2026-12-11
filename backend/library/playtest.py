@@ -24,8 +24,8 @@ REVISED = ("id", "check", "recording", "sessionId", "branchId", "toActionIndex",
 # What one check of a bind names: the check, and where in the recording it passed and how it is judged.
 ITEM_FIELDS = ("check", "branchId", "toActionIndex", "expect")
 C_EXPECT = (
-    "A replay reads a scene or variables only in a GB Studio game: bind a C game's check without them, so the "
-    "recording's frames decide, and check a variable by hand with chromatic_emulator_inspect "
+    'A replay reads a scene or variables only in a GB Studio game: bind a C game\'s check with expect {"frames":"match"}, '
+    "so the recording's frames decide, and check a variable by hand with chromatic_emulator_inspect "
     '{"view":"memory","symbol":<its C name>,"length":<its bytes>}.'
 )
 
@@ -151,10 +151,10 @@ def _expectation(expect, problems: list[str], in_c: bool) -> dict:
     if not isinstance(expect, dict):
         problems.append("expect must be an object with frames, scene or variables.")
         return {}
-    problems += [f"expect has unknown field {key!r}." for key in sorted(set(expect) - {"frames", "scene", "variables"})]
     if in_c and (expect.get("scene") is not None or expect.get("variables") is not None):
         problems.append(C_EXPECT)
         return {}
+    problems += [f"expect has unknown field {key!r}." for key in sorted(set(expect) - {"frames", "scene", "variables"})]
     result: dict = {}
     scene = expect.get("scene")
     if scene is not None:

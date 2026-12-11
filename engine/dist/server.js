@@ -67613,7 +67613,7 @@ var replayExpectSchema = external_exports.object({
 }).strict();
 var initialFrameCount = external_exports.number().int().min(0).max(3600);
 var SOURCE_EXPECT_UNREADABLE = "The scene and variables are read only on a ROM rom_build built in this session: rebuild it and replay again.";
-var C_GAME_EXPECT_UNREADABLE = "This game is written in C: a replay reads no GB Studio scene or variables, and no rebuild changes that. Leave expect's scene and variables out so the frames decide, and read a variable by its C name with emulator_inspect {view:'memory', symbol, length}.";
+var C_GAME_EXPECT_UNREADABLE = "This game is written in C: a replay reads no GB Studio scene or variables, and no rebuild changes that. Replay with expect {frames:'match'} so the frames decide, and read a variable by its C name with emulator_inspect {view:'memory', symbol, length}.";
 function lostSession(observation) {
   const recorded = observation.recordingSpan !== void 0;
   return {

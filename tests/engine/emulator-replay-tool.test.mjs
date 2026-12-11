@@ -59,7 +59,7 @@ test("a reason within the bound is sent whole", async () => {
 test("a scene or variables unread in ROM debug mode name the rebuild for a GB Studio game, and a C game's real cause", async () => {
   for (const [format, unreadable] of [
     ["gbstudio", /^The scene and variables are read only on a ROM rom_build built in this session: rebuild it/],
-    ["c", /^This game is written in C: a replay reads no GB Studio scene or variables, and no rebuild changes that\. Leave expect's scene and variables out so the frames decide, and read a variable by its C name with emulator_inspect \{view:'memory', symbol, length\}\.$/],
+    ["c", /^This game is written in C: a replay reads no GB Studio scene or variables, and no rebuild changes that\. Replay with expect \{frames:'match'\} so the frames decide, and read a variable by its C name with emulator_inspect \{view:'memory', symbol, length\}\.$/],
   ]) {
     const { replay } = replayTool("Title", { debugMode: "rom", format });
     const result = await replay({ romPath: "game.gb", expect: { variables: { steps: 30 } }, includeImages: false });
