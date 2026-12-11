@@ -977,7 +977,7 @@
     {
       "name": "graphics_to_c",
       "title": "Make a picture into C for a game written in C",
-      "description": "Convert a PNG in a game written in C into C source under its src/ with GBDK's png2asset: a background becomes tiles, a tile map, its CGB color attributes and palettes; a sprite sheet becomes tiles, metasprites (one a frame) and palettes. Writes <name>.c and <name>.h, whose symbols are named after the file; it replaces only its own earlier output of that name and refuses any other file. Every tile in at most four colors (a sprite's three and transparency), at most eight palettes and 256 tiles: a picture past them is refused with the tiles that are, and graphics_reduce redraws a painting to fit. Returns the files, the counts, the symbols and how to load them. Not for a GB Studio project.",
+      "description": "Convert a PNG in a game written in C into C source under its src/ with GBDK's png2asset: a background becomes tiles, a tile map, its CGB color attributes and palettes; a sprite sheet becomes tiles, metasprites (one a frame) and palettes. Writes <name>.c and <name>.h, whose symbols are named after the file; it replaces only its own earlier output of that name and refuses any other file. Every tile in at most four colors (a sprite's three and transparency), at most eight palettes and 256 tiles: a picture past them is refused with the tiles that are, and graphics_reduce redraws a painting to fit. Returns the files, the counts, the map's size in tiles or the frames, the symbols and use, how to load them; a map wider or taller than the hardware's 32 by 32 has its first 32 by 32 drawn by use. Not for a GB Studio project.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -1023,7 +1023,7 @@
             ]
           },
           "banked": {
-            "description": "true puts the data in a switchable ROM bank: SWITCH_ROM(BANK(<name>)) before reading it. Default false: the fixed bank, 16 KiB shared with the code.",
+            "description": "true puts the data in a switchable ROM bank, and use is then a function show_<name> in the fixed bank that switches to that bank and back, safe to call from banked code. Default false: the fixed bank, 16 KiB shared with the code.",
             "type": "boolean"
           }
         },

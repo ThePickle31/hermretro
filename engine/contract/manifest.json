@@ -2,11 +2,11 @@
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
  "distribution_directory_name": "engine",
- "file_count": 441,
+ "file_count": 442,
  "symlink_count": 0,
- "total_bytes": 33059492,
+ "total_bytes": 33076547,
  "suffix_counts": {
-  ".js": 257,
+  ".js": 258,
   ".md": 60,
   ".gbsres": 42,
   ".json": 22,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "2a4009646a7180cb03303b9fb2ced1600cc6978ba9812c1f12a0f2c322076d7f",
+ "aggregate_sha256": "3c139dc9fdcb2f662b2db5a748d3cbe3a3d5f42f78c8b2170a3493e867e15b2b",
  "entries": [
   {
    "path": "LICENSE",
@@ -36,9 +36,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 19022,
+   "size": 19166,
    "mode": "0o644",
-   "sha256": "347d48eac03a8afa24b0d219fd353848e3428c2794e89f1f29410cd37fe0b071"
+   "sha256": "5536e94782a47d6708c1d75a64cd3c4b8329c9f954e1d67eac27dacaa7250ab4"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -113,23 +113,23 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3384287,
+   "size": 3390532,
    "mode": "0o644",
-   "sha256": "ed49a6add9ddad4510ae8a6e6430fe0d87e92d0ce1df92b44df0c9988f703f81"
+   "sha256": "e19f41fb37f44015214d060609be1c4ed13bd4842c889b1248a9462d972d950d"
   },
   {
    "path": "docs/agent-guide.md",
    "type": "file",
-   "size": 50019,
+   "size": 51684,
    "mode": "0o644",
-   "sha256": "ba0391eec44ecadfff93cff3d06518696cd9d31ac728d0fbc28a49516b86aa90"
+   "sha256": "96ea879c87882df05d0e18623b8d8503ea1c3df20c38010f428784215079344a"
   },
   {
    "path": "docs/architecture.md",
    "type": "file",
-   "size": 25342,
+   "size": 25397,
    "mode": "0o644",
-   "sha256": "7b283a343ffe1cd70129540dca24c066ed157ff168d79a8488b7c5b6209fb5b8"
+   "sha256": "2bd4eb328185ce895ce58b7ba1aa4a3bf1f7ed01ee75645256a786e1874a973a"
   },
   {
    "path": "docs/chromatic-device-testing.md",
@@ -1058,9 +1058,9 @@
   {
    "path": "scripts/dependency-doctor.mjs",
    "type": "file",
-   "size": 40003,
+   "size": 40174,
    "mode": "0o644",
-   "sha256": "dcb7ce43db7639f05888277c88d734b0737ea5cd48c630268dccef4f3c34463d"
+   "sha256": "b4071ad99c70350a1d4b6275ca7cac1faf3665253fa684dead135c59f19184f1"
   },
   {
    "path": "scripts/doctor.mjs",
@@ -1072,9 +1072,9 @@
   {
    "path": "scripts/emulator_worker.py",
    "type": "file",
-   "size": 169602,
+   "size": 170603,
    "mode": "0o755",
-   "sha256": "a8a2478c463ca2b727591d1b10a57612696d9e0c0bcaf308009477999a90cc29"
+   "sha256": "d295de4b237713196d9af4b4f54a24053abb151b42aad69c1d1dbb43334686ce"
   },
   {
    "path": "scripts/node-releases.tsv",
@@ -1555,9 +1555,9 @@
   {
    "path": "src/build/c-sources.js",
    "type": "file",
-   "size": 4060,
+   "size": 4036,
    "mode": "0o644",
-   "sha256": "200c4a02e15db5233c4dfaad05e3b6857882d6abe6c4cfba9f87acb583aefd5d"
+   "sha256": "5dd3673a9d09a83169b17e6a93fb7f2dfa5c234ba177301b8e43dc8089baa9e2"
   },
   {
    "path": "src/build/compiler-selection.js",
@@ -1639,9 +1639,9 @@
   {
    "path": "src/debug/c-symbols.js",
    "type": "file",
-   "size": 4930,
+   "size": 6274,
    "mode": "0o644",
-   "sha256": "77e779d343610d780949cabd8f0b61b32e4e110adec56085e0fa0d1446da68a0"
+   "sha256": "8cfd5b4d376667e5aabeec51a7f583b8c41b6b822ce59501fbc6331404e3233a"
   },
   {
    "path": "src/debug/debug-symbols.js",
@@ -2094,9 +2094,9 @@
   {
    "path": "src/emulator/emulator-validation.js",
    "type": "file",
-   "size": 15291,
+   "size": 15490,
    "mode": "0o644",
-   "sha256": "7f2adc3d4e82bd63e4b3d47aa84d369165d8142bece602fd1fe7b6d090029f03"
+   "sha256": "f35e0f8571b0c8e1756a4ee0182ed3b07b8f2a19f96bdb389ca51dd6e9ae5434"
   },
   {
    "path": "src/emulator/emulator-worker.js",
@@ -2185,16 +2185,23 @@
   {
    "path": "src/graphics/c-limits.js",
    "type": "file",
-   "size": 308,
+   "size": 688,
    "mode": "0o644",
-   "sha256": "47fb87a4c4ed2266f01558bb3519931934a980674047fc8d1f6a91108b1559ca"
+   "sha256": "6581fce593aa09851c7f97c0d2dff2293963335915408259bd653d6c19989476"
+  },
+  {
+   "path": "src/graphics/c-picture-output.js",
+   "type": "file",
+   "size": 4959,
+   "mode": "0o644",
+   "sha256": "44ae8681284693e2e5fda2014ead265392f6f714d169ef37aaeb5e4b5cb6432a"
   },
   {
    "path": "src/graphics/c-picture.js",
    "type": "file",
-   "size": 11810,
+   "size": 11547,
    "mode": "0o644",
-   "sha256": "bd9c631137c994b0925885a1f1b9cbf3178ece8d4df46528b2e1a69b5294ce0f"
+   "sha256": "e856d2c6d0977d2d15752a8b668afd4b6c56bc4a6b8195db14ddcdbee1ebf231"
   },
   {
    "path": "src/graphics/contact-sheet.js",
@@ -2206,16 +2213,16 @@
   {
    "path": "src/graphics/graphics-palette-packing.js",
    "type": "file",
-   "size": 5534,
+   "size": 6154,
    "mode": "0o644",
-   "sha256": "4f990a7c0b692c5c0aa022aecc42cb9bfac1c0083faf45ca10d734856b7bd049"
+   "sha256": "d5310664abb4e66204bd71205ac4bd50135609e2dc63052123db0ed4d5c1d93a"
   },
   {
    "path": "src/graphics/graphics.js",
    "type": "file",
-   "size": 19639,
+   "size": 20255,
    "mode": "0o644",
-   "sha256": "f2ceb1ea2f446a3da302c13916f033fe977a89532ada4206b10f50a353edc95e"
+   "sha256": "9ffc2e3e68ef3636e26f6c9f33b0a2563904638e62e07809b90d0d5ae6b5bca0"
   },
   {
    "path": "src/graphics/native-sprite-metadata.js",
@@ -2661,23 +2668,23 @@
   {
    "path": "src/tool-domains/emulator.js",
    "type": "file",
-   "size": 29766,
+   "size": 29496,
    "mode": "0o644",
-   "sha256": "2fc5af75a46facea07f0a249f914c4311f583b211dcfff4641aa3b8acd3e1a9c"
+   "sha256": "58d9c73327de7acc23d69cbcd6dd6edb1b22db7d5b466ff25011f1083c9888ba"
   },
   {
    "path": "src/tool-domains/graphics-schemas.js",
    "type": "file",
-   "size": 5586,
+   "size": 5667,
    "mode": "0o644",
-   "sha256": "baaa87d21db19207061afd72f94c551e963a4615291e374404a4571765c9560c"
+   "sha256": "47a9cb4a2efa17e32a9c28ff5eff4e5439259bea6e73e071c0390687ee35d2d2"
   },
   {
    "path": "src/tool-domains/graphics.js",
    "type": "file",
-   "size": 5075,
+   "size": 5207,
    "mode": "0o644",
-   "sha256": "1664507a660205bf284eff8d83c3a2a7d833d2573d763b606668c2821950d390"
+   "sha256": "c2f12cea0a0379a8a4ac1ebbb347b07e457dedfa3874532bbac3ff35ec19d619"
   },
   {
    "path": "src/tool-domains/playtest.js",
