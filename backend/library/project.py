@@ -124,11 +124,6 @@ def project_kind(root: Path) -> str:
     return game_kind(root) or "gbdk"
 
 
-def recorded_kind(root: Path) -> str:
-    """``game_kind``, and ``gbstudio`` for a game that says none: one from before games recorded their kind."""
-    return game_kind(root) or "gbstudio"
-
-
 def written_in_c(root: Path) -> bool:
     return game_kind(root) == "gbdk"
 

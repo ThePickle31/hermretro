@@ -54,7 +54,7 @@
   current review stage and the build's tasks), `chromatic_game_publish` (in `publish/publish_tools.py`: check and
   push a publish to GitHub, below).
 - Hooks (`hooks.py`): `pre_llm_call` — tells a game's Build conversation which game it works on and the rules of its
-  kind (`workflow.KIND_RULES`, by `project.recorded_kind`), a New Game conversation how to start the kind its pending
+  kind (`workflow.KIND_RULES`, by `project.written_in_c`), a New Game conversation how to start the kind its pending
   record names (`bindings.NEW_PROJECT`), and a Plan first game's where its planning session is (it also notes the
   user's answer there); `pre_tool_call` — holds a Plan
   first game's tools while its session waits for the user, project creation until the brief is approved and
@@ -114,7 +114,7 @@ Read-only paths use `host.try_connect` to reach an already running broker. The t
   A game without its source (`ownership.chat_allowed`) gets no `session` and no `chat`: `bind` refuses it
   (`NO_SOURCE`), the claims and the chat link take nothing for it; a binding an earlier hermretro made stays, hidden.
 - `presentations`: the last 100 presentations, oldest first: `{gameId, t, note, title, sessionId, conversationId, profile, unfinished?}`.
-- `pending`: pending builds, the Build page's New Game conversations whose project does not exist yet, stored id → `{storedId, profile, createdAt, name, plan, kind, stages?}` (`kind`: `gbdk` when Custom games was on at the start, else `gbstudio`, as for a record without it; `bindings.new_game_kind`; `stages`: a Plan first conversation's planning session, which moves to the game its first project becomes; the newest `games.MAX_PENDING` are kept). Written by the `build` RPC's `start` (`Registry.build_start`) and removed by its `cancel` (`Registry.build_cancel`) or when the conversation's first project claims it (`claim_pending`).
+- `pending`: pending builds, the Build page's New Game conversations whose project does not exist yet, stored id → `{storedId, profile, createdAt, name, plan, kind, stages?}` (`kind`: `gbdk` when Custom games was on at the start, else `gbstudio`, as for a record without it; `bindings.kind` decides it, `bindings.new_game_kind` reads it; `stages`: a Plan first conversation's planning session, which moves to the game its first project becomes; the newest `games.MAX_PENDING` are kept). Written by the `build` RPC's `start` (`Registry.build_start`) and removed by its `cancel` (`Registry.build_cancel`) or when the conversation's first project claims it (`claim_pending`).
 
 `Registry.load()["games"]` holds raw entries, including games whose folders are gone. The registry key determines
 the game id used by the shelf, chat bindings, and thumbnails. The `games` RPC reads one snapshot for seeding,

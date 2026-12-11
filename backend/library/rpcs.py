@@ -7,7 +7,7 @@ from pathlib import Path
 from .. import player as player_server
 from ..hermes import host
 from ..hermes.declare import rpc
-from ..system import flags, paths
+from ..system import paths
 from . import games as library
 from . import delete_rpcs as _delete_rpcs_mod
 from . import device_rpcs as _device_rpcs_mod
@@ -16,7 +16,6 @@ from . import bindings, direct_play, game_card, jobs, ownership, plan_cards, pla
 from .thumbnails import read_thumbnail
 
 logger = host.logger
-CUSTOM_GAMES = "custom_games"
 
 
 def _games_dir_made():
@@ -532,8 +531,7 @@ def rpc_build(ctx):
         try:
             registry = host._registry()
             if action == "start":
-                kind = "gbdk" if CUSTOM_GAMES in flags.enabled(ctx.get_config) else "gbstudio"
-                record = registry.build_start(stored, here, params.get("name"), params.get("plan") is True, kind)
+                record = registry.build_start(stored, here, params.get("name"), params.get("plan"), bindings.kind(ctx))
                 return {"ok": True, "pending": {key: record[key] for key in ("storedId", "name", "createdAt")}}
             if action == "bind":
                 entry = registry.bind(str(params.get("game") or ""), stored, here, replace=params.get("replace"))

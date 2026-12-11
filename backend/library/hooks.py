@@ -6,7 +6,7 @@ from pathlib import Path
 from ..hermes import host, workflow
 from ..hermes.declare import hook
 from . import bindings, file_guard, plan_stages
-from .project import recorded_kind
+from .project import written_in_c
 
 
 @hook("pre_tool_call")
@@ -43,7 +43,7 @@ def build_context(session_id=None, is_first_turn=False, **_kwargs):
     if kind == "game":
         root = bound.get("projectRoot")
         title = bound.get("title") or Path(root or "").name
-        made_in = recorded_kind(Path(root)) if root else "gbstudio"
+        made_in = "gbdk" if root and written_in_c(Path(root)) else "gbstudio"
         guidance = _game_guidance(bound, root, is_first_turn, plan_stages.own(bound, profile), made_in)
         return {
             "context": (
