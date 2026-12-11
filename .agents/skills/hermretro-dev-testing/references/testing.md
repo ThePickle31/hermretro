@@ -76,6 +76,10 @@ for GBDK's `lcc` (`lcc-stand-in.mjs`, through `c-game-fixture.mjs`): it records 
 would, steered by words in the sources; its picture tool runs a stand-in for `png2asset` (`png2asset-stand-in.mjs`),
 steered by the output's name. `c-game-real.test.mjs` and `c-art-real.test.mjs` use the real GBDK, `png2asset` and
 PyBoy of the toolchain `GB_STUDIO_TOOLCHAIN_ROOT` names and are skipped, saying so, without one, as in the fast checks;
+so are `c-pieces-real.test.mjs`, `c-pieces-data-real.test.mjs` and `c-sample-game-real.test.mjs`, which build each
+piece of the `c-game-development` skill and its sample game from the skill's own files and play them
+(`c-skill-support.mjs`; `pyboy-save-sessions.py` powers a ROM off and on to show a save survives, which the engine's
+emulator cannot), while `tests/backend/hermes/test_c_game_skill.py` checks the skill's text against them without a toolchain;
 the acceptance run's stage CG1 (`tests/acceptance/c_games.py`, in its `author` part) runs them with the suite's
 toolchain and the engine's packages from `tools/engine/npm` (without them its fix line is `python tools/dev setup`).
 These tests are not engine files: adding one changes no manifest.

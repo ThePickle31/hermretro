@@ -38,7 +38,8 @@ GAME_RULES = (
 C_GAME_RULES = (
     "This game is written in C: write its source under src/ yourself (any data a source includes under assets/), "
     "keep its settings in gbdk.json, and build it only with chromatic_rom_build; never open another game's project. "
-    "Never write under build/, and never compile, run or playtest the game with other programs. " + GAME_RULES_END
+    "Never write under build/, and never compile, run or playtest the game with other programs. "
+    "hermretro:c-game-development says how, with pieces of C that build and play. " + GAME_RULES_END
 )
 
 BUILD_REPORT_GUIDANCE = (
