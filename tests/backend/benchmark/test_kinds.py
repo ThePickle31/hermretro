@@ -255,6 +255,16 @@ class Untrusted(unittest.TestCase):
                 self.assertEqual(result["game"]["title"], Path(name).stem)
                 self.assertNotIn("Secret", json.dumps(result))
 
+    def test_a_name_that_is_not_text_gives_the_files_own_name(self):
+        for request, raw in (("a" * 16, b'{"name": "\xed\xa0\x80"}'), ("b" * 16, b'{"name": "\\ud800"}')):
+            with self.subTest(raw=raw):
+
+                def unpaired(game, raw=raw):
+                    c_game(game.parent)
+                    (game / "gbdk.json").write_bytes(raw)
+
+                self.assertEqual(self.result("gbdk", request, unpaired)["game"]["title"], "gbdk")
+
     def test_an_oversized_c_project_file_is_not_read_for_its_name(self):
         def oversized(game):
             c_game(game.parent)

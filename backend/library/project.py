@@ -182,13 +182,19 @@ def _c_project_json(path: Path) -> dict:
 
 def _name(value: dict) -> str | None:
     name = value.get("name")
-    return name.strip()[:200] if isinstance(name, str) and name.strip() else None
+    if not isinstance(name, str) or not name.strip():
+        return None
+    try:
+        name.encode("utf-8")
+    except UnicodeEncodeError:
+        return None
+    return name.strip()[:200]
 
 
 def descriptor_name(data: bytes) -> str | None:
     """The name a project file's bytes give the game: a JSON object within ``MAX_C_PROJECT_BYTES``, else None."""
     try:
-        value = json.loads(data) if len(data) <= MAX_C_PROJECT_BYTES else None
+        value = json.loads(data.decode("utf-8")) if len(data) <= MAX_C_PROJECT_BYTES else None
     except (ValueError, RecursionError):
         return None
     return _name(value) if isinstance(value, dict) else None
@@ -316,7 +322,9 @@ def canonical_rom(root: Path) -> str:
     """The game's one ROM, relative to its project: every build of the project writes it (the broker sets
     ``chromatic_rom_build``'s ``outputPath``). ``build/game.gb`` for a monochrome project (``colorMode`` ``mono``),
     else ``build/game.gbc``, always for a C game."""
-    mono = not written_in_c(root) and project_settings(root).get("colorMode") == "mono"
+    descriptor = game_project_file(Path(root))
+    c_game = descriptor is not None and descriptor.name.lower() == C_PROJECT_FILE
+    mono = not c_game and project_settings(root).get("colorMode") == "mono"
     return ROM_STEM + (".gb" if mono else ".gbc")
 
 

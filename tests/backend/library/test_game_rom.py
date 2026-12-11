@@ -4,6 +4,7 @@ project), and the library reads that file as the game, never another ROM left in
 import json
 import os
 import unittest
+from unittest import mock
 
 from backend.library import games, project
 from tests.support import isolated_home, make_project
@@ -35,6 +36,14 @@ class GameRom(unittest.TestCase):
             descriptor.unlink()
         self.color_mode("mono")
         self.assertEqual(project.canonical_rom(self.root), "build/game.gbc")
+
+    def test_a_game_without_a_project_file_names_its_rom_without_reading_its_card(self):
+        for descriptor in self.root.glob("*.gbsproj"):
+            descriptor.unlink()
+        (self.root / "game.json").write_text(json.dumps({"kind": "gbdk"}))
+        with mock.patch.object(project, "_json", wraps=project._json) as read:
+            self.assertEqual(project.canonical_rom(self.root), "build/game.gbc")
+        self.assertNotIn(self.root / "game.json", [call.args[0] for call in read.call_args_list])
 
     def test_a_newer_rom_left_in_build_is_not_the_game(self):
         stray = self.root / "build" / "playtest.gbc"

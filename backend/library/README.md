@@ -142,7 +142,7 @@ Which title the user sees: the card's `title` (the project's `game.json`, set by
 ## The game's ROM
 
 Every build of a project writes one ROM, `project.canonical_rom(root)` (front door `canonical_rom`): `build/game.gbc`,
-or `build/game.gb` when `project/settings.gbsres` says `colorMode: "mono"`. The broker sets `chromatic_rom_build`'s
+or for a GB Studio project `build/game.gb` when `project/settings.gbsres` says `colorMode: "mono"`. The broker sets `chromatic_rom_build`'s
 `outputPath` to it and refuses any other (`game_rom_arguments` in `backend/broker/broker.py`, code `ROM_PATH`); a
 standalone C build (`sourcePath`) is not a project build. The engine writes that ROM's bytes into the web export of the
 same sources, so `export_freshness` counts a copy that plays other bytes as stale, except in a
