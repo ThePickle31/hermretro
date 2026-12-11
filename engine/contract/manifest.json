@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 436,
  "symlink_count": 0,
- "total_bytes": 33005974,
+ "total_bytes": 33006138,
  "suffix_counts": {
   ".js": 252,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "d86ee18dbd60b809ef535f384b1fdc2dc09708f288ba96856dcc59b0248a7a7d",
+ "aggregate_sha256": "3c8a3b35e04db0631ad07f8a3b1b3a1b3490c8e4bdeb47322608d85de9a19af9",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,9 +113,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3361688,
+   "size": 3361771,
    "mode": "0o644",
-   "sha256": "46f04be5bb65e571bba740c692f8b7546bce13f42a2e5d46cb0f19f7c4271c5f"
+   "sha256": "83071cc72e4dba040a23454b2a86d9a75c035089283e29987f31943000d7117e"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1520,9 +1520,9 @@
   {
    "path": "src/build/c-build.js",
    "type": "file",
-   "size": 9959,
+   "size": 10040,
    "mode": "0o644",
-   "sha256": "febae954b6d2da9810c17fbdd11be71a261e46588c047c5d9c6735fe692ff88b"
+   "sha256": "ca63f59534a015f42295a223dd7090c2fc247609fc49441b7707eaf39dacfbf1"
   },
   {
    "path": "src/build/c-cartridge.js",

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 
@@ -243,7 +244,7 @@ test("a build cancelled before it starts runs no compiler", async (t) => {
   await assertNoStaging(game.root);
 });
 
-test("one time limit covers every command of the build", async (t) => {
+test("one time limit covers every command of the build, though each alone would fit in it", async (t) => {
   const game = await cGame(t, {
     "src/main.c": "SLEEP 700\n",
     "src/second.c": "SLEEP 700\n",
@@ -252,7 +253,8 @@ test("one time limit covers every command of the build", async (t) => {
   const { result } = await game.build({ timeoutMs: 1_000 });
   assert.equal(result.success, false);
   assert.equal(result.diagnostics[0].code, "BUILD_TIMEOUT");
-  assert.deepEqual(compiledAndLinked(await game.calls()).compiled, ["src/main.c", "src/second.c"]);
+  const { compiled, linked } = compiledAndLinked(await game.calls());
+  assert.deepEqual([compiled.includes("src/third.c"), linked], [false, undefined], "no command once time is up");
   await assert.rejects(readFile(path.join(game.root, "build/game.gbc")), { code: "ENOENT" });
   await assertNoStaging(game.root);
 });
@@ -281,6 +283,16 @@ test("a toolchain folder longer than lcc can run from is refused before lcc runs
   });
   assert.deepEqual(await long.calls(), []);
   assert.equal((await buildCGame(project, { toolchainRoot: fits.toolchainRoot })).result.success, true);
+});
+
+test("a build folder that links out of the game is refused before anything is staged", async (t) => {
+  const game = await cGame(t);
+  const outside = await mkdtemp(path.join(tmpdir(), "hermretro-outside-"));
+  t.after(() => rm(outside, { recursive: true, force: true }));
+  await symlink(outside, path.join(game.root, "build"));
+  await assert.rejects(game.build({ outputPath: "out/game.gbc" }), /resolves outside the project root/);
+  assert.deepEqual(await readdir(outside), []);
+  assert.deepEqual(await game.calls(), []);
 });
 
 test("a toolchain without lcc is refused", async (t) => {

@@ -66065,8 +66065,10 @@ async function buildCGame(project, options) {
   const output2 = await outputWithinGame(root, outputPath);
   const lcc = await findLcc(root, toolchainRoot);
   const startedAt = performance.now();
-  await mkdir20(path75.join(root, "build"), { recursive: true });
-  const staging = await mkdtemp7(path75.join(root, "build", ".c-build-"));
+  const build2 = await resolveOutputWithinRoot(root, "build");
+  await mkdir20(build2, { recursive: true });
+  await resolveOutputWithinRoot(root, build2);
+  const staging = await mkdtemp7(path75.join(build2, ".c-build-"));
   try {
     const files = await stageCSources(root, staging);
     const settings = readCGameSettings(await readFile18(path75.join(staging, "gbdk.json")));

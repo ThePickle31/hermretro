@@ -154,8 +154,10 @@ export async function buildCGame(project, options) {
   const output = await outputWithinGame(root, outputPath);
   const lcc = await findLcc(root, toolchainRoot);
   const startedAt = performance.now();
-  await mkdir(path.join(root, "build"), { recursive: true });
-  const staging = await mkdtemp(path.join(root, "build", ".c-build-"));
+  const build = await resolveOutputWithinRoot(root, "build");
+  await mkdir(build, { recursive: true });
+  await resolveOutputWithinRoot(root, build);
+  const staging = await mkdtemp(path.join(build, ".c-build-"));
   try {
     const files = await stageCSources(root, staging);
     const settings = readCGameSettings(await readFile(path.join(staging, "gbdk.json")));
