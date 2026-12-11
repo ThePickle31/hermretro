@@ -1,8 +1,8 @@
 """A game written in C through a studio chat's test plan, on the real engine and compiler: a check bound to a C
-variable cannot be judged on replay, so presenting waits; bound to the recording's frames, as the C skill says, it
-passes and the game is presented."""
+variable is refused at binding, since no replay can read one, and a replay asked to read one says so; bound to the
+recording's frames, as the C skill says, it passes and the game is presented."""
 
-from backend.library import plan_checks
+from backend.library import plan_checks, playtest
 from tests.acceptance.studio import Stopped, step, studio_chat
 from tests.support import complete_card
 
@@ -37,9 +37,7 @@ void main(void) {
 }
 """
 ROUTE = [{"buttons": ["right"], "frames": 30}, {"buttons": [], "frames": 10}]
-UNREADABLE = (
-    "The scene and variables are read only on a ROM rom_build built in this session: rebuild it and replay again."
-)
+UNREADABLE = "This game is written in C: a replay reads no GB Studio scene or variables, and no rebuild changes that."
 
 
 def check(suite):
@@ -55,7 +53,8 @@ def check(suite):
 
 
 def record(studio, root):
-    """The game made, its plan and source written, built, and the route recorded from power-on, stopped passed."""
+    """The game made, its plan and source written, built, and the route recorded from power-on, stopped passed:
+    ``(the ROM, the recording)``."""
     studio.engine(
         "chromatic_project_create", {"name": "Dot", "template": "c", "destinationPath": str(root), "select": True}
     )
@@ -68,7 +67,7 @@ def record(studio, root):
     )
     studio.engine("chromatic_emulator_step", {"inputs": ROUTE})
     studio.engine("chromatic_emulator_recording", {"action": "stop", "outcome": "passed"})
-    return (booted.get("recording") or {}).get("recordingPath")
+    return built.get("outputPath"), (booted.get("recording") or {}).get("recordingPath")
 
 
 def bind(studio, recording, check_id, **fields):
@@ -77,25 +76,31 @@ def bind(studio, recording, check_id, **fields):
 
 @step(
     "CT1",
-    "A C game's check bound to a variable's value is taken, but its replay cannot read the variable (that needs GB "
-    "Studio's source debugging), so chromatic_playtest calls it an error and presenting waits",
+    "A C game's check bound to a variable's value is refused before any replay, saying to bind its frames and read "
+    "the variable by symbol; a replay asked to read the variable says a C game has none to read, not to rebuild",
 )
 def by_variable(check, studio, root):
-    recording = record(studio, root)
-    bound = [bind(studio, recording, "T1", expect={"variables": {"steps": 30}}), bind(studio, recording, "F1")]
-    ran = studio.call("chromatic_playtest")
-    t1 = next((entry for entry in ran.get("checks") or [] if entry.get("id") == "T1"), {})
-    held = studio.call("chromatic_present_game", {"note": "Hold right."})
-    unjudged = ((held.get("pipeline") or {}).get("checks") or {}).get("error")
+    rom, recording = record(studio, root)
+    refused = bind(studio, recording, "T1", expect={"variables": {"steps": 30}})
+    replayed = studio.engine(
+        "chromatic_emulator_replay",
+        {
+            "romPath": rom,
+            "recordingPath": recording,
+            "recording": False,
+            "includeImages": False,
+            "expect": {"variables": {"steps": 30}},
+        },
+    )
+    verdict = replayed.get("verdict") or {}
     check(
-        all(answer.get("ok") is True for answer in bound)
-        and t1.get("result") == "error"
-        and t1.get("problems") == [UNREADABLE]
-        and held.get("code") == "PLAYTEST_FIRST"
-        and unjudged == ["T1"],
-        bound=[answer.get("problems") or answer.get("error") for answer in bound],
-        t1=[t1.get("result"), t1.get("problems")],
-        held=[held.get("code") or held.get("ok"), unjudged],
+        refused.get("code") == "INVALID_BINDING"
+        and refused.get("problems") == [playtest.C_EXPECT]
+        and studio.call("chromatic_playtest").get("unbound") == ["T1", "F1"]
+        and verdict.get("outcome") == "needs-review"
+        and (verdict.get("unreadable") or "").startswith(UNREADABLE),
+        refused=refused.get("problems") or refused.get("ok"),
+        verdict=[verdict.get("outcome"), verdict.get("unreadable")] if verdict else replayed.get("error"),
     )
     return recording
 
@@ -106,16 +111,16 @@ def by_variable(check, studio, root):
     "game is presented",
 )
 def by_frames(check, studio, root, recording):
-    bound = bind(studio, recording, "T1")
+    bound = [bind(studio, recording, "T1"), bind(studio, recording, "F1")]
     ran = studio.call("chromatic_playtest")
     complete_card(root)
     shown = studio.call("chromatic_present_game", {"note": "Hold right."})
     check(
-        bound.get("ok") is True
+        all(answer.get("ok") is True for answer in bound)
         and ran.get("counts") == {"passed": 2, "sampled": 0, "failed": 0, "error": 0, "stale": 0, "unbound": 0}
         and shown.get("ok") is True
         and "unfinished" not in shown,
-        bound=bound.get("problems") or bound.get("error"),
+        bound=[answer.get("problems") or answer.get("error") for answer in bound],
         ran=ran.get("error") or ran.get("counts"),
         shown=shown.get("error") or shown.get("code"),
     )

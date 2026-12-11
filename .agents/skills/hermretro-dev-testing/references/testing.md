@@ -354,7 +354,8 @@ fixture database (`tests/tools/dev/test_bench.py`) and, for `run`, a stand-in ga
 
 `python tools/dev bench compare` sets a run (`--run <folder>`, default the newest) beside an earlier one
 (`--against <folder>`, default the newest finished run that started before it in the same folder, by `run.json`'s
-start, and made exactly its games): for each game both made, every measure of the report in each run and its
+start, and made exactly its games), each named with the kind its games were asked in (`C` or `GB Studio`; a run
+from before `run.json` recorded `kind` is `GB Studio`): for each game both made, every measure of the report in each run and its
 change, both sessions and the error codes whose count changed, then the games that got clearly worse. With no such
 run it says so; name one with `--against`. A named run of other games is compared too, with `workload differs`: the
 games of a run share the machine and the subscription, so another set changes every chat's time and errors. It exits
@@ -379,7 +380,7 @@ is `not judged`, and with no game worse the exit is 2: the run was made in anoth
 (`run.json`'s `home`, else its profile's name), its chat had not exited when the run was last recorded (the run is
 still going, or was stopped), its session is not in the profile's `state.db`, or the two runs made it as games of
 different kinds (one in C, the other in GB Studio: two ways of making it, not the model's difference; each game's
-table shows its kind in both). It reads what `report` reads, the
+table shows its kind in both, `C`, `GB Studio` or `none`). It reads what `report` reads, the
 same way. Its tests use fixture runs and a fixture database (`tests/tools/dev/test_bench_compare.py`).
 
 Run Bolt and Starling on each release candidate: `python tools/dev bench run bolt starling` (in the background) on

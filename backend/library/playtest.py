@@ -10,7 +10,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from . import finish_run, game_card, layout, plan_checks
+from . import finish_run, game_card, layout, plan_checks, project
 
 STATE_FILE = "playtest.json"
 FRAMES = ("match", "ignore")
@@ -23,6 +23,11 @@ RESULTS = ("passed", "sampled", "failed", "error")
 REVISED = ("id", "check", "recording", "sessionId", "branchId", "toActionIndex", "expect", "boundAt")
 # What one check of a bind names: the check, and where in the recording it passed and how it is judged.
 ITEM_FIELDS = ("check", "branchId", "toActionIndex", "expect")
+C_EXPECT = (
+    'A replay reads a scene or variables only in a GB Studio game: bind a C game\'s check with expect {"frames":"match"}, '
+    "so the recording's frames decide, and check a variable by hand with chromatic_emulator_inspect "
+    '{"view":"memory","symbol":<its C name>,"length":<its bytes>}.'
+)
 
 
 def engine_answer(response: dict) -> tuple[dict | None, dict, str | None]:
@@ -138,12 +143,16 @@ def verify(root: Path, plan: plan_checks.Plan, rom_sha256: str, shown: dict[str,
     _change(root, lambda state: state["verified"].update(entries))
 
 
-def _expectation(expect, problems: list[str]) -> dict:
-    """``expect`` checked, with ``frames`` filled in: ``match`` unless a scene or variables decide instead."""
+def _expectation(expect, problems: list[str], in_c: bool) -> dict:
+    """``expect`` checked, with ``frames`` filled in: ``match`` unless a scene or variables decide instead. A game
+    written in C (``in_c``) has neither for a replay to read."""
     if expect is None:
         expect = {}
     if not isinstance(expect, dict):
         problems.append("expect must be an object with frames, scene or variables.")
+        return {}
+    if in_c and (expect.get("scene") is not None or expect.get("variables") is not None):
+        problems.append(C_EXPECT)
         return {}
     problems += [f"expect has unknown field {key!r}." for key in sorted(set(expect) - {"frames", "scene", "variables"})]
     result: dict = {}
@@ -230,9 +239,9 @@ def bind_many(
     folder, manifest, why = finish_run.find_recording(Path(root), recording.strip(), "recording")
     if why:
         return [], [*problems, why]
-    drafts = []
+    drafts, in_c = [], project.written_in_c(root)
     for item, identifier in zip(items, identifiers, strict=True):
-        draft, found = _draft(plan, identifier, item, manifest, recording.strip())
+        draft, found = _draft(plan, identifier, item, manifest, recording.strip(), in_c)
         drafts.append(draft)
         problems += [_named(item, problem, named) for problem in found]
     if problems:
@@ -292,9 +301,11 @@ def _named(item, problem: str, named: bool) -> str:
     return f"{check.strip()}: {problem}" if named and isinstance(check, str) and check.strip() else problem
 
 
-def _draft(plan: plan_checks.Plan, identifier: str | None, item, manifest: dict, recording: str) -> tuple[dict, list]:
+def _draft(
+    plan: plan_checks.Plan, identifier: str | None, item, manifest: dict, recording: str, in_c: bool
+) -> tuple[dict, list]:
     """What binding ``item``'s check (``identifier``) to the recording ``manifest`` holds of its own: ``(the draft,
-    problems)``. Its branch stays None until the recording's own is known."""
+    problems)``; ``in_c`` as ``_expectation``. Its branch stays None until the recording's own is known."""
     item = item if isinstance(item, dict) else {}
     problems = [f"a binding has unknown field {name!r}." for name in sorted(set(item) - set(ITEM_FIELDS))]
     to_action_index = item.get("toActionIndex")
@@ -312,7 +323,7 @@ def _draft(plan: plan_checks.Plan, identifier: str | None, item, manifest: dict,
         "check": None if identifier is None else definition(plan, plan_checks.check_key(identifier)),
         "branchId": item.get("branchId"),
         "toActionIndex": to_action_index,
-        "expect": _expectation(item.get("expect"), problems),
+        "expect": _expectation(item.get("expect"), problems, in_c),
     }
     return draft, problems
 

@@ -195,9 +195,15 @@ def _run_one(root: Path, call: Call, save: Save, rom: Path, binding: dict, recor
     return entry, account
 
 
+def _recorded(root: Path, binding: dict) -> bool:
+    """Whether the recording ``binding`` names is still in the game."""
+    return (Path(root).resolve() / binding["recording"]).is_dir()
+
+
 def run(root: Path, call: Call, save: Save, only: list[str] | None = None) -> tuple[dict | None, str | None]:
-    """Replay every bound open check (or the ``only`` ones) on the game's ROM as it is now and keep the results:
-    ``(the answer, None)``, or ``(None, why nothing was kept)``."""
+    """Replay every bound open check (or the ``only`` ones) whose recording is still in the game on the game's ROM as
+    it is now and keep the results: ``(the answer, None)``, or ``(None, why nothing was kept)``. A check whose
+    recording is gone keeps the result it has."""
     root = Path(root)
     plan = plan_checks.read_plan(root)
     if plan is None:
@@ -220,6 +226,8 @@ def run(root: Path, call: Call, save: Save, only: list[str] | None = None) -> tu
         if missing:
             return None, f"checks names {', '.join(missing)}, which no open check's binding has: bind them first."
         keys = [key for key in keys if key in wanted]
+    unrecorded = [state["bindings"][key]["id"] for key in keys if not _recorded(root, state["bindings"][key])]
+    keys = [key for key in keys if state["bindings"][key]["id"] not in unrecorded]
     finish = plan_checks.check_key(plan_checks.FINISH_CHECK)
     keys.sort(key=lambda key: key == finish)  # its replay is recorded once the others ran
     ran = []
@@ -258,6 +266,7 @@ def run(root: Path, call: Call, save: Save, only: list[str] | None = None) -> tu
         "checks": entries,
         "stale": cover["stale"],
         "unbound": cover["unbound"],
+        "unrecorded": unrecorded,
         "retired": cover["retired"],
         "finishRun": (finished.get("evidence") or {}).get("recordingPath"),
         **({"endedSession": ended} if ended else {}),
@@ -307,13 +316,20 @@ def next_step(answer: dict) -> str:
             "yourself on this ROM and give the recording that shows it as that check's evidence in "
             "chromatic_build_report."
         )
+    if answer["unrecorded"]:
+        steps.append(
+            "Not replayed, their recordings are no longer in the game (their results stand): "
+            f"{', '.join(answer['unrecorded'])}. Play each again with recording:{{}}, bind the new recording with "
+            'chromatic_playtest {"action":"bind"}, then run chromatic_playtest {} again and give that run\'s results '
+            "in chromatic_build_report."
+        )
     waiting = answer["stale"] + answer["unbound"]
     if waiting:
         steps.append(
             f"Not bound: {', '.join(waiting)}. Play each from a fresh boot with recording:{{}} and bind it with "
             'chromatic_playtest {"action":"bind"} once it passes.'
         )
-    if not answer["checks"]:
+    if not answer["checks"] or answer["unrecorded"]:
         return " ".join(steps)
     report = "Give these results in chromatic_build_report's checks (a bound check's result there must agree with them)"
     if answer.get("finishRun"):
