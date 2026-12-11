@@ -162,7 +162,9 @@ class OldBatch(unittest.TestCase):
         before = self.stored()
         runs = results.view(self.id)["runs"]
         self.assertEqual([run["result"]["kind"] for run in runs], ["gbstudio", None])
-        compared = report.compare([self.id, batches.create("b" * 16, {"name": None, "text": "Make a game."}, [OPUS], "high", 300)["id"]])
+        compared = report.compare(
+            [self.id, batches.create("b" * 16, {"name": None, "text": "Make a game."}, [OPUS], "high", 300)["id"]]
+        )
         self.assertEqual([run["result"]["kind"] for run in compared["batches"][0]["runs"]], ["gbstudio", None])
         exported = json.loads(Path(report.export(self.id)["path"]).read_text())
         self.assertEqual([run["result"]["kind"] for run in exported["runs"]], ["gbstudio", None])

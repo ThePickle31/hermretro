@@ -50,7 +50,11 @@ class Reach(SessionCase):
 
         for _kind, descriptor in self.each_kind():
             self.assertEqual(
-                (refusal("bench-chat", descriptor), refusal("bench-chat", self.frog), refusal("plain-chat", descriptor)),
+                (
+                    refusal("bench-chat", descriptor),
+                    refusal("bench-chat", self.frog),
+                    refusal("plain-chat", descriptor),
+                ),
                 (None, "BENCHMARK_GAME_ONLY", "BENCHMARK_GAME"),
             )
             self.assertEqual(tool_args.tool_project("chromatic_game_info", {}, RUN_CHAT), (str(self.game), None))

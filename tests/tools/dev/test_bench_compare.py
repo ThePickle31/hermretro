@@ -295,7 +295,9 @@ class CompareCommandTest(CliFixture):
         self.assertRegex(output, "\ngame kind +gbstudio +gbdk\n")
         self.assertIn("not judged: its game is gbstudio in against and gbdk in run", output)
         self.assertRegex(output, "\ngame kind +none +gbdk\n")
-        self.assertTrue(output.endswith("clearly worse:\n  3-starling: wall time +45m00s (+900%)\nnot judged: 2-bolt\n"))
+        self.assertTrue(
+            output.endswith("clearly worse:\n  3-starling: wall time +45m00s (+900%)\nnot judged: 2-bolt\n")
+        )
 
     def test_against_is_only_for_compare(self):
         error = io.StringIO()
