@@ -6,7 +6,7 @@ license: MIT
 metadata:
   hermes:
     tags: [chromatic, modretro, game-boy, gb-studio, authoring]
-    related_skills: [hermretro:game-planning, hermretro:pixel-art, hermretro:rom-debugging, hermretro:deployment, hermretro:setup]
+    related_skills: [hermretro:game-planning, hermretro:c-game-development, hermretro:pixel-art, hermretro:rom-debugging, hermretro:deployment, hermretro:setup]
 ---
 
 # Game development tools
@@ -14,6 +14,9 @@ metadata:
 Every hermretro tool, what it is for and how to use it. You decide what the game is and how it plays; this guide
 says which tool does each job, the order calls go in, and what a refusal means. Work in the creator's genuine
 `.gbsproj` / `.gbsres` project so the result stays editable in the game editor and builds to a real cartridge.
+
+A game written in C (its project file is `gbdk.json`) is made with [its own skill](../c-game-development/SKILL.md),
+which says which of these tools work on it.
 
 ## The tools, by job
 

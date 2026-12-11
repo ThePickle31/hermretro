@@ -69,6 +69,7 @@ frames, the `symbols`, the `include` line and `use`, the GBDK calls that load it
   pictures in with `chromatic_asset_import`. `CONVERTER_FAILED`: nothing was written; `chromatic_graphics_analyze`
   the picture.
 - **Example:** `chromatic_graphics_to_c {"sourcePath": "assets/hero.png", "outputPath": "src/art/hero.c", "kind": "sprite", "frameWidth": 16, "frameHeight": 16}`
+- **More:** [art in a game written in C](../../../c-game-development/references/art.md).
 
 ## `chromatic_asset_import`
 

@@ -58,6 +58,8 @@ Reads the current scene, named variables, the player's and named actors' positio
 state with the buttons it accepts, running scripts and authored collision tiles, on a paused frame.
 
 - **Use it:** `collisions` is in tiles of the current scene.
+- **In a game written in C:** not available, whatever the build (`SOURCE_DEBUG_DISABLED`); read its variables with
+  `chromatic_emulator_inspect`'s `symbol`.
 - **Refusals:** `SOURCE_DEBUG_DISABLED`: the session runs in ROM mode; rebuild with `chromatic_rom_build` and run the
   ROM it returns. `SOURCE_DEBUG_STALE_SOURCE`: the sources changed after that build; rebuild. `SOURCE_DEBUG_VARIABLE_UNAVAILABLE`,
   `SOURCE_DEBUG_ACTOR_UNAVAILABLE`: no such name, or an ambiguous one; the message lists the real names or IDs.
@@ -79,7 +81,8 @@ advancing.
   `SYMBOLS_DO_NOT_MATCH`: build with `chromatic_rom_build` and run `build/game.gbc`; `SYMBOL_NOT_FOUND` names the
   nearest; `SYMBOL_NOT_READABLE`: a banked symbol, a `const` or a function in ROM, or a read past its RAM.
 - **Example:** `chromatic_emulator_inspect {"view": "oam", "visibleOnly": true, "includeScanlineSummary": true}`
-- **More:** [memory and live state](../emulator-playtesting.md#memory-and-live-state).
+- **More:** [memory and live state](../emulator-playtesting.md#memory-and-live-state),
+  [playing a game written in C](../../../c-game-development/references/playing-and-faults.md).
 
 ## `chromatic_emulator_audio`
 
