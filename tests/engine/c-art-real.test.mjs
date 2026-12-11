@@ -94,7 +94,7 @@ test("a background and a sprite sheet made C show on the screen in the colours t
     banked: true,
   });
   assert.deepEqual([title.palettes, title.mapWidth, title.mapHeight, hero.frames, hero.palettes], [6, 20, 18, 2, 1]);
-  await studio.write("src/main.c", cMain([title.include, hero.include, hero.use], `${title.use} show_hero(1, 0, 80, 72);`));
+  await studio.write("src/main.c", cMain([title.include, hero.include, hero.use], `${title.use} load_hero(0, 0); show_hero(1, 0, 80, 72);`));
   const png = await shown(studio);
   const opaque = (data, offset) => data[offset + 3] === 255;
   const expected = await backgroundWithSprite(studio, "assets/title.png", "assets/hero.png", 16, opaque);
@@ -146,7 +146,7 @@ test("a sprite's opaque tiles keep every colour on the screen, and a sheet with 
     frameHeight: 8,
     banked: true,
   });
-  await studio.write("src/main.c", cMain([title.include, dots.include, dots.use], `${title.use} show_dots(0, 0, 40, 40); show_dots(1, 1, 100, 90);`));
+  await studio.write("src/main.c", cMain([title.include, dots.include, dots.use], `${title.use} load_dots(0, 0); show_dots(0, 0, 40, 40); show_dots(1, 1, 100, 90);`));
   const png = await shown(studio);
   const objects = (await studio.call("emulator_inspect", { view: "oam", visibleOnly: true })).objects;
   assert.deepEqual(objects.map((object) => object.index), [0, 1]);
@@ -173,8 +173,7 @@ test("a sprite drawn on the transparent green converts, and the green shows the 
   const title = await studio.call("graphics_to_c", { sourcePath: "assets/title.png", outputPath: "src/title.c", kind: "background" });
   const hero = await studio.call("graphics_to_c", { sourcePath: "assets/hero.png", outputPath: "src/hero.c", kind: "sprite" });
   assert.equal(hero.palettes, 1);
-  const show = hero.use.replace("[frame]", "[0]").replaceAll("first", "0").replace(", x, y)", ", 80, 72)");
-  await studio.write("src/main.c", cMain([title.include, hero.include], `${title.use} ${show}`));
+  await studio.write("src/main.c", cMain([title.include, hero.include, hero.use], `${title.use} load_hero(0, 0); show_hero(0, 0, 80, 72);`));
   const png = await shown(studio);
   const drawn = (data, offset) => !KEY.every((channel, index) => data[offset + index] === channel);
   const expected = await backgroundWithSprite(studio, "assets/title.png", "assets/hero.png", 0, drawn);
@@ -246,8 +245,7 @@ test("an 8×16 sprite sheet made C shows on the screen as drawn, one object a sp
     spriteMode: "8x16",
   });
   assert.deepEqual([tall.frames, tall.spriteMode, tall.palettes], [2, "8x16", 1]);
-  const show = tall.use.replace("[frame]", "[1]").replaceAll("first", "0").replace(", x, y)", ", 80, 72)");
-  await studio.write("src/main.c", cMain([tall.include], show));
+  await studio.write("src/main.c", cMain([tall.include, tall.use], "load_tall(0, 0); show_tall(1, 0, 80, 72);"));
   const png = await shown(studio);
   const objects = (await studio.call("emulator_inspect", { view: "oam", visibleOnly: true })).objects;
   assert.equal(objects.length, 1, JSON.stringify(objects));

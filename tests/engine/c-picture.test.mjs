@@ -96,7 +96,7 @@ test("a background becomes tiles, a map, its attributes and palettes: png2asset'
   assert.deepEqual(await readdir(path.join(game.root, "build")), [], "the staging folder is removed");
 });
 
-test("a sprite sheet's frame size, sprite size and bank reach png2asset, and nothing else does; use draws a frame from a first slot and hides the rest of the sheet's", async (t) => {
+test("a sprite sheet's frame size, sprite size and bank reach png2asset, and nothing else does; use loads a sheet at a first tile and palette and draws a frame from a first slot, hiding the rest of the sheet's", async (t) => {
   const game = await studio(t, { "assets/hero.png.meta": "-keep_palette_order" });
   const whole = converted(await game.toC(HERO));
   const framed = converted(
@@ -117,7 +117,11 @@ test("a sprite sheet's frame size, sprite size and bank reach png2asset, and not
   );
   assert.equal(
     whole.use,
-    "set_sprite_palette(0, hero_PALETTE_COUNT, hero_palettes); set_sprite_data(0, hero_TILE_COUNT, hero_tiles); SPRITES_8x8; hide_sprites_range(first + move_metasprite_ex(hero_metasprites[frame], 0, 0, first, x, y), first + 1);",
+    [
+      "static uint8_t hero_first_tile, hero_first_palette;",
+      "void load_hero(uint8_t first_tile, uint8_t first_palette) { hero_first_tile = first_tile; hero_first_palette = first_palette; set_sprite_palette(first_palette, hero_PALETTE_COUNT, hero_palettes); set_sprite_data(first_tile, hero_TILE_COUNT, hero_tiles); SPRITES_8x8; }",
+      "void show_hero(uint16_t frame, uint8_t first, uint8_t x, uint8_t y) { if (first <= 39) hide_sprites_range(first + move_metasprite_ex(hero_metasprites[frame], hero_first_tile, hero_first_palette, first, x, y), first + 1); }",
+    ].join("\n"),
   );
   assert.deepEqual(whole.symbols, { tiles: "hero_tiles", metasprites: "hero_metasprites", palettes: "hero_palettes" });
   assert.deepEqual(
@@ -126,7 +130,11 @@ test("a sprite sheet's frame size, sprite size and bank reach png2asset, and not
   );
   assert.equal(
     framed.use,
-    "void show_hero2(uint16_t frame, uint8_t first, uint8_t x, uint8_t y) NONBANKED { uint8_t saved = CURRENT_BANK; SWITCH_ROM(BANK(hero2)); set_sprite_palette(0, hero2_PALETTE_COUNT, hero2_palettes); set_sprite_data(0, hero2_TILE_COUNT, hero2_tiles); SPRITES_8x16; hide_sprites_range(first + move_metasprite_ex(hero2_metasprites[frame], 0, 0, first, x, y), first + 2); SWITCH_ROM(saved); }",
+    [
+      "static uint8_t hero2_first_tile, hero2_first_palette;",
+      "void load_hero2(uint8_t first_tile, uint8_t first_palette) NONBANKED { uint8_t saved = CURRENT_BANK; SWITCH_ROM(BANK(hero2)); hero2_first_tile = first_tile; hero2_first_palette = first_palette; set_sprite_palette(first_palette, hero2_PALETTE_COUNT, hero2_palettes); set_sprite_data(first_tile, hero2_TILE_COUNT, hero2_tiles); SPRITES_8x16; SWITCH_ROM(saved); }",
+      "void show_hero2(uint16_t frame, uint8_t first, uint8_t x, uint8_t y) NONBANKED { uint8_t saved = CURRENT_BANK; SWITCH_ROM(BANK(hero2)); if (first <= 38) hide_sprites_range(first + move_metasprite_ex(hero2_metasprites[frame], hero2_first_tile, hero2_first_palette, first, x, y), first + 2); SWITCH_ROM(saved); }",
+    ].join("\n"),
   );
   assert.equal(
     banked.use,
@@ -181,6 +189,21 @@ test("a sheet with nothing drawn, where png2asset makes no tiles, is refused and
     /assets\/hero\.png has nothing drawn: every pixel is transparent, so png2asset made no tiles/,
   );
   await assertNothingWritten(game);
+});
+
+test("a sheet whose largest frame takes more than the hardware's 40 objects is refused, saying how many; 40 converts", async (t) => {
+  const game = await studio(t, { "assets/many.png": pngOf(8 * 41, 8, () => QUAD[1]) });
+  const many = { ...HERO, sourcePath: "assets/many.png", frameWidth: 8, frameHeight: 8 };
+  refused(
+    await game.toC({ ...many, outputPath: "src/art/many.c" }),
+    "PICTURE_DOES_NOT_FIT",
+    /assets\/many\.png's largest frame takes 41 objects, more than the 40 the hardware has: each 8x8 piece .* Draw smaller frames/,
+  );
+  await assertNothingWritten(game);
+  await writeFile(path.join(game.root, "assets/many.png"), pngOf(8 * 40, 8, () => QUAD[1]));
+  const fits = converted(await game.toC({ ...many, outputPath: "src/art/many.c" }));
+  assert.equal(fits.objects, 40);
+  assert.match(fits.use, /if \(first <= 0\) hide_sprites_range/);
 });
 
 test("a regenerate replaces its own output, and nothing it did not make is written over", async (t) => {

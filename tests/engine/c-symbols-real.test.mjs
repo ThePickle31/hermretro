@@ -42,6 +42,32 @@ test("a variable in cartridge RAM is refused while the cartridge has none, the g
   await studio.call("emulator_close");
 });
 
+test("a variable in work RAM's window at 0xd000 is read while the game has bank 1 selected, and refused while it has another", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t, "Banks");
+  const banking = (body) => cMain(["__at(0xCFFF) volatile uint8_t edge[2];", "__at(0xD010) volatile uint8_t marker;", "volatile uint8_t lives = 7;"], body);
+  const read = (symbol, length = 1) => studio.attempt("emulator_inspect", { view: "memory", symbol, length });
+  await studio.write("src/main.c", banking("edge[0] = 5; SVBK_REG = 2; marker = 0x22; SVBK_REG = 1; marker = 0x11; SVBK_REG = 0;"));
+  await shown(studio);
+  assert.equal((await read("marker")).structuredContent.value, 0x11, "bank 0 in SVBK selects bank 1");
+  assert.equal((await read("edge", 2)).isError, undefined);
+  await studio.write("src/main.c", banking("edge[0] = 5; SVBK_REG = 1; marker = 0x11; SVBK_REG = 2; marker = 0x22;"));
+  await shown(studio);
+  for (const [symbol, length, address] of [
+    ["marker", 1, "0xd010"],
+    ["edge", 2, "0xcfff"],
+  ]) {
+    const refused = (await read(symbol, length)).structuredContent;
+    assert.equal(refused.code, "SYMBOL_NOT_READABLE", refused.error);
+    assert.equal(refused.value, undefined);
+    assert.match(refused.error, new RegExp(`${symbol} \\(${address}\\) reaches work RAM's window at 0xd000, which shows bank 2 on this frame`));
+  }
+  assert.equal((await read("edge")).structuredContent.value, 5);
+  assert.equal((await read("lives")).structuredContent.value, 7);
+  const held = await studio.call("emulator_inspect", { view: "memory", region: "wram", bank: 1, offset: 0x10, length: 1 });
+  assert.equal(held.hex, "11", "bank 1 still holds the value the name was given");
+  await studio.call("emulator_close");
+});
+
 const COUNTER = [
   cMain(
     ['#include "far.h"', "volatile uint16_t frames;", "volatile uint8_t lives = 3;", "volatile uint32_t big;", "uint8_t buffer[300];", "const uint8_t table[4] = {1, 2, 3, 4};", "__at(0xA010) uint8_t saved;"],
