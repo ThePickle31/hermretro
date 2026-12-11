@@ -9,6 +9,7 @@ import { analyzeGraphicsImage } from "../../engine/src/graphics/graphics.js";
 import { cGame, engineServer, pngOf } from "./c-game-fixture.mjs";
 
 const CLEAR = [0, 0, 0, 0];
+const KEY = [0x65, 0xff, 0x00, 255];
 const [A, B, C, D, E, F] = [
   [255, 0, 0, 255],
   [0, 255, 0, 255],
@@ -21,6 +22,8 @@ const [A, B, C, D, E, F] = [
 const reds = (values) => pngOf(8, 8, (x) => [values[x % values.length], 0, 0, 255]);
 const FINDING = reds([7, 8, 24, 40, 56]);
 const BOUNDARY = reds([4, 5, 24, 40, 56]);
+/** One 8 × 8 tile in three colours on the transparent green. */
+const KEYED = pngOf(8, 8, (x, y) => (x < 2 ? KEY : [A, B, C][(x + y) % 3]));
 /** One 8 × 16 sprite: three colours on top, three others below. */
 const TALL = pngOf(8, 16, (x, y) => (x === 0 ? CLEAR : (y < 8 ? [A, B, C] : [D, E, F])[x % 3]));
 /** Three 8 × 16 sprites: the first's two halves fit two others' palettes apart, and need one of their own together. */
@@ -91,4 +94,18 @@ test("an 8×16 sprite in a C game holds one palette for both its tiles; as 8×8 
   assert.match(tall.structuredContent.error, /one 8×16 sprite with one palette, use 6 .*three colours and transparency/);
   const apart = await toC({ sourcePath: "assets/tall.png", outputPath: "src/apart.c", kind: "sprite" });
   assert.notEqual(apart.isError, true, apart.content[0].text);
+});
+
+test("a sprite's transparent green reaches png2asset fully transparent; in a background it is the colour it is", async (t) => {
+  const game = await cGame(t, { "assets/keyed.png": KEYED });
+  const call = await engineServer(t, path.join(game.root, "gbdk.json"), game.toolchainRoot);
+  for (const kind of ["sprite", "background"]) {
+    const made = await call("graphics_to_c", { sourcePath: "assets/keyed.png", outputPath: `src/${kind}.c`, kind });
+    assert.notEqual(made.isError, true, made.content[0].text);
+  }
+  const alphas = (await game.conversions()).map((conversion) =>
+    [...PNG.sync.read(Buffer.from(conversion.png, "base64")).data.filter((_, offset) => offset % 4 === 3)],
+  );
+  assert.deepEqual(alphas, [Array.from({ length: 64 }, (_, pixel) => (pixel % 8 < 2 ? 0 : 255)), Array(64).fill(255)]);
+  assert.ok(analysis(KEYED, { ...C_ANALYSIS, kind: "background" }).rgb555Colors.includes("#63ff00"));
 });

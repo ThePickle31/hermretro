@@ -71,6 +71,23 @@ function differences(screen, expected) {
   }
   return { count: found.length, first: found.slice(0, 5) };
 }
+/** The screen as it should be: `background`, and over it, at the visible objects' top-left, the 16 × 16 frame at
+ * `frameX` in `sheet` where `shows` says its pixel shows. */
+async function backgroundWithSprite(studio, background, sheet, frameX, shows) {
+  const objects = (await studio.call("emulator_inspect", { view: "oam", visibleOnly: true })).objects;
+  const left = Math.min(...objects.map((object) => object.x));
+  const top = Math.min(...objects.map((object) => object.y));
+  const picture = PNG.sync.read(await readFile(path.join(studio.root, background)));
+  const frames = PNG.sync.read(await readFile(path.join(studio.root, sheet)));
+  return (x, y) => {
+    const [spriteX, spriteY] = [x - left, y - top];
+    if (spriteX >= 0 && spriteX < 16 && spriteY >= 0 && spriteY < 16) {
+      const offset = (spriteY * frames.width + frameX + spriteX) * 4;
+      if (shows(frames.data, offset)) return [frames.data, offset];
+    }
+    return [picture.data, (y * 160 + x) * 4];
+  };
+}
 
 const PALETTES = Array.from({ length: 6 }, (_, p) => [
   [255, 255, 255, 255],
@@ -113,20 +130,29 @@ test("a background and a sprite sheet made C show on the screen in the colours t
   assert.deepEqual([title.palettes, title.mapWidth, title.mapHeight, hero.frames, hero.palettes], [6, 20, 18, 2, 1]);
   await studio.write("src/main.c", main([title.include, hero.include, hero.use], `${title.use} show_hero(1, 80, 72);`));
   const png = await shown(studio);
-  const objects = (await studio.call("emulator_inspect", { view: "oam", visibleOnly: true })).objects;
-  const left = Math.min(...objects.map((object) => object.x));
-  const top = Math.min(...objects.map((object) => object.y));
-  const picture = PNG.sync.read(await readFile(path.join(studio.root, "assets/title.png")));
-  const frames = PNG.sync.read(await readFile(path.join(studio.root, "assets/hero.png")));
-  const result = differences(png, (x, y) => {
-    const [frameX, frameY] = [x - left, y - top];
-    if (frameX >= 0 && frameX < 16 && frameY >= 0 && frameY < 16) {
-      const offset = (frameY * 32 + 16 + frameX) * 4;
-      if (frames.data[offset + 3] === 255) return [frames.data, offset];
-    }
-    return [picture.data, (y * 160 + x) * 4];
-  });
-  assert.deepEqual(result, { count: 0, first: [] });
+  const opaque = (data, offset) => data[offset + 3] === 255;
+  const expected = await backgroundWithSprite(studio, "assets/title.png", "assets/hero.png", 16, opaque);
+  assert.deepEqual(differences(png, expected), { count: 0, first: [] });
+  await studio.call("emulator_close");
+});
+
+const KEY = [0x65, 0xff, 0x00, 255];
+/** One frame of 16 × 16 in three colours on the transparent green. */
+const keyedSheet = () => pngOf(16, 16, (x, y) => (x < 3 || y < 2 ? KEY : SPRITE[(x + y) % 3]));
+
+test("a sprite drawn on the transparent green converts, and the green shows the background behind it", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t, "Keyed");
+  await studio.write("assets/title.png", background());
+  await studio.write("assets/hero.png", keyedSheet());
+  const title = await studio.call("graphics_to_c", { sourcePath: "assets/title.png", outputPath: "src/title.c", kind: "background" });
+  const hero = await studio.call("graphics_to_c", { sourcePath: "assets/hero.png", outputPath: "src/hero.c", kind: "sprite" });
+  assert.equal(hero.palettes, 1);
+  const show = hero.use.replace("[frame]", "[0]").replace(", x, y)", ", 80, 72)");
+  await studio.write("src/main.c", main([title.include, hero.include], `${title.use} ${show}`));
+  const png = await shown(studio);
+  const drawn = (data, offset) => !KEY.every((channel, index) => data[offset + index] === channel);
+  const expected = await backgroundWithSprite(studio, "assets/title.png", "assets/hero.png", 0, drawn);
+  assert.deepEqual(differences(png, expected), { count: 0, first: [] });
   await studio.call("emulator_close");
 });
 

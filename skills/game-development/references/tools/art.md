@@ -69,7 +69,8 @@ frames, the `symbols`, the `include` line and `use`, the GBDK calls that load it
   moves.
 - **Refusals:** `PICTURE_DOES_NOT_FIT`: tiles in more than four colours (a sprite's three and transparency), more than
   eight palettes, transparency in a background or more than 256 tiles; it names the tiles and what to do.
-  An 8×16 sprite's two tiles share one palette, so together they hold three colours and transparency.
+  An 8×16 sprite's two tiles share one palette, so together they hold three colours and transparency. A sprite's
+  transparent pixels are fully transparent ones or GB Studio's transparent green, `#65ff00`.
   `OUTPUT_EXISTS`: the `.c` or `.h` is a file this tool did not make; choose another `outputPath`.
   `OUTPUT_NAME_TAKEN`: another picture made C under `src/` has that file name, and both would define its symbols; name
   this one differently. `INVALID_OUTPUT`: `outputPath` is a `.c` under `src/`, outside a folder the build skips (a

@@ -63404,15 +63404,17 @@ async function stagingFolder(root) {
   await resolveOutputWithinRoot(root, build2);
   return mkdtemp2(path68.join(build2, ".c-art-"));
 }
-function atConverterLevels(image) {
+function atConverterLevels(image, kind) {
   const png = new import_pngjs9.PNG({ width: image.width, height: image.height });
-  for (const [offset, value] of image.data.entries()) {
-    png.data[offset] = offset % 4 === 3 ? value : converterChannel(value);
+  for (let offset = 0; offset < image.data.length; offset += 4) {
+    const [red, green, blue, alpha] = image.data.subarray(offset, offset + 4);
+    const clear = kind === "sprite" && red === CHROMA_RED && green === CHROMA_GREEN && blue === CHROMA_BLUE;
+    png.data.set([converterChannel(red), converterChannel(green), converterChannel(blue), clear ? 0 : alpha], offset);
   }
   return png;
 }
-async function convert(converter, staging, { name: name3, image, sourcePath, args, signal }) {
-  await writeFile5(path68.join(staging, `${name3}.png`), import_pngjs9.PNG.sync.write(atConverterLevels(image)));
+async function convert(converter, staging, { name: name3, image, kind, sourcePath, args, signal }) {
+  await writeFile5(path68.join(staging, `${name3}.png`), import_pngjs9.PNG.sync.write(atConverterLevels(image, kind)));
   try {
     await runBuildCommand(converter, args, {
       cwd: staging,
@@ -63447,7 +63449,7 @@ async function pictureToC(projectRoot, input2, { toolchainRoot, signal } = {}) {
   let numbers;
   try {
     await refuseSharedName(root, files[0], name3);
-    numbers = await convert(converter, staging, { name: name3, image, sourcePath, args, signal });
+    numbers = await convert(converter, staging, { name: name3, image, kind: input2.kind, sourcePath, args, signal });
     if (numbers.tiles > C_TILE_LIMIT) {
       throw pictureError(
         "PICTURE_DOES_NOT_FIT",
@@ -64040,7 +64042,7 @@ function registerGraphicsTools(server, context) {
     "graphics_to_c",
     {
       title: "Make a picture into C for a game written in C",
-      description: "Convert a PNG in a game written in C into C source under its src/ with GBDK's png2asset: a background becomes tiles, a tile map, its CGB color attributes and palettes; a sprite sheet becomes tiles, metasprites (one a frame) and palettes. Writes <name>.c and <name>.h, whose symbols are named after the file; it replaces only its own earlier output of that name and refuses any other file. Every tile in at most four colors (a sprite's three and transparency), at most eight palettes and 256 tiles: a picture past them is refused with the tiles that are, and graphics_reduce redraws a painting to fit. Returns the files, the counts, the map's size in tiles or the frames, the symbols and use, how to load them; a map wider or taller than the hardware's 32 by 32 has its first 32 by 32 drawn by use. Not for a GB Studio project.",
+      description: "Convert a PNG in a game written in C into C source under its src/ with GBDK's png2asset: a background becomes tiles, a tile map, its CGB color attributes and palettes; a sprite sheet becomes tiles, metasprites (one a frame) and palettes. Writes <name>.c and <name>.h, whose symbols are named after the file; it replaces only its own earlier output of that name and refuses any other file. Every tile in at most four colors (a sprite's three and transparency), at most eight palettes and 256 tiles: a picture past them is refused with the tiles that are, and graphics_reduce redraws a painting to fit. A sprite's transparent pixels are fully transparent ones or GB Studio's transparent green, #65ff00. Returns the files, the counts, the map's size in tiles or the frames, the symbols and use, how to load them; a map wider or taller than the hardware's 32 by 32 has its first 32 by 32 drawn by use. Not for a GB Studio project.",
       inputSchema: graphicsSchemas.graphicsToC,
       annotations: updateExisting
     },

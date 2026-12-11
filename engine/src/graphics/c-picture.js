@@ -3,6 +3,7 @@ import path from "node:path";
 import { PNG } from "pngjs";
 import { analyzeGraphicsImage, loadPng } from "./graphics.js";
 import { C_ANALYSIS, C_TILE_LIMIT, converterChannel } from "./c-limits.js";
+import { CHROMA_BLUE, CHROMA_GREEN, CHROMA_RED } from "./sprites.js";
 import { markOutput, outputFiles, posix, publishPair, refuseSharedName, replaceable } from "./c-picture-output.js";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { resolveProjectPath } from "../project/project-files.js";
@@ -177,18 +178,21 @@ async function stagingFolder(root) {
   return mkdtemp(path.join(build, ".c-art-"));
 }
 
-/** The picture as png2asset is to count its colours: each channel at the level the hardware keeps. */
-function atConverterLevels(image) {
+/** The picture as png2asset is to count its colours: each channel at the level the hardware keeps, and a sprite's
+ * transparent green, which png2asset would count as a colour, fully transparent. */
+function atConverterLevels(image, kind) {
   const png = new PNG({ width: image.width, height: image.height });
-  for (const [offset, value] of image.data.entries()) {
-    png.data[offset] = offset % 4 === 3 ? value : converterChannel(value);
+  for (let offset = 0; offset < image.data.length; offset += 4) {
+    const [red, green, blue, alpha] = image.data.subarray(offset, offset + 4);
+    const clear = kind === "sprite" && red === CHROMA_RED && green === CHROMA_GREEN && blue === CHROMA_BLUE;
+    png.data.set([converterChannel(red), converterChannel(green), converterChannel(blue), clear ? 0 : alpha], offset);
   }
   return png;
 }
 
 /** Runs png2asset on a copy of the picture in the staging folder: the numbers its header gives. */
-async function convert(converter, staging, { name, image, sourcePath, args, signal }) {
-  await writeFile(path.join(staging, `${name}.png`), PNG.sync.write(atConverterLevels(image)));
+async function convert(converter, staging, { name, image, kind, sourcePath, args, signal }) {
+  await writeFile(path.join(staging, `${name}.png`), PNG.sync.write(atConverterLevels(image, kind)));
   try {
     await runBuildCommand(converter, args, {
       cwd: staging,
@@ -227,7 +231,7 @@ export async function pictureToC(projectRoot, input, { toolchainRoot, signal } =
   let numbers;
   try {
     await refuseSharedName(root, files[0], name);
-    numbers = await convert(converter, staging, { name, image, sourcePath, args, signal });
+    numbers = await convert(converter, staging, { name, image, kind: input.kind, sourcePath, args, signal });
     if (numbers.tiles > C_TILE_LIMIT) {
       throw pictureError(
         "PICTURE_DOES_NOT_FIT",

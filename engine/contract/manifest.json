@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 442,
  "symlink_count": 0,
- "total_bytes": 33076547,
+ "total_bytes": 33077654,
  "suffix_counts": {
   ".js": 258,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "3c139dc9fdcb2f662b2db5a748d3cbe3a3d5f42f78c8b2170a3493e867e15b2b",
+ "aggregate_sha256": "7cda6fb6e3ce9ced345458ac90dfce1ce468c2bf6e29a50db57dd6c13aa40ffc",
  "entries": [
   {
    "path": "LICENSE",
@@ -113,16 +113,16 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3390532,
+   "size": 3390911,
    "mode": "0o644",
-   "sha256": "e19f41fb37f44015214d060609be1c4ed13bd4842c889b1248a9462d972d950d"
+   "sha256": "1c38801443e00243d7a9a2eac08d9c8fc73e98fbdcec19cde9b533464da34772"
   },
   {
    "path": "docs/agent-guide.md",
    "type": "file",
-   "size": 51684,
+   "size": 51867,
    "mode": "0o644",
-   "sha256": "96ea879c87882df05d0e18623b8d8503ea1c3df20c38010f428784215079344a"
+   "sha256": "6e272338cec3b85c00fe8f7d02f4a969df46356ced58c2efa7a32d79180562f2"
   },
   {
    "path": "docs/architecture.md",
@@ -2199,9 +2199,9 @@
   {
    "path": "src/graphics/c-picture.js",
    "type": "file",
-   "size": 11547,
+   "size": 11992,
    "mode": "0o644",
-   "sha256": "e856d2c6d0977d2d15752a8b668afd4b6c56bc4a6b8195db14ddcdbee1ebf231"
+   "sha256": "e3fc894cbcb8772b054bdaced4e765c505f9c86a2947db23c03ee8ec579cab15"
   },
   {
    "path": "src/graphics/contact-sheet.js",
@@ -2682,9 +2682,9 @@
   {
    "path": "src/tool-domains/graphics.js",
    "type": "file",
-   "size": 5207,
+   "size": 5307,
    "mode": "0o644",
-   "sha256": "c2f12cea0a0379a8a4ac1ebbb347b07e457dedfa3874532bbac3ff35ec19d619"
+   "sha256": "82934035a99e25296afe834b141acaeb639171abe7c92bd7c551cbe8ad71fdcf"
   },
   {
    "path": "src/tool-domains/playtest.js",

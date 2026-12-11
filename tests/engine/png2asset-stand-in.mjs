@@ -1,5 +1,5 @@
-// Stands in for GBDK's png2asset in graphics_to_c's tests: records each call, then writes the .c and .h the real one
-// would, as far as the tool reads them. The output's name steers it:
+// Stands in for GBDK's png2asset in graphics_to_c's tests: records each call and the PNG it was given, then writes
+// the .c and .h the real one would, as far as the tool reads them. The output's name steers it:
 //   crash_*    stops on a segmentation fault, as the real one does on a tile it cannot hold
 //   silent_*   ends well and writes nothing, as the real one does when it cannot write its files
 //   wide_*     says its picture made 300 tiles
@@ -8,7 +8,8 @@
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 
 const [calls, ...args] = process.argv.slice(2);
-await appendFile(calls, `${JSON.stringify({ args, cwd: process.cwd() })}\n`);
+const png = await readFile(args[0]);
+await appendFile(calls, `${JSON.stringify({ args, cwd: process.cwd(), png: png.toString("base64") })}\n`);
 const output = args[args.indexOf("-o") + 1];
 const name = output.slice(0, -2);
 const option = (flag) => Number(args[args.indexOf(flag) + 1]);
@@ -16,7 +17,6 @@ const option = (flag) => Number(args[args.indexOf(flag) + 1]);
 if (name.startsWith("crash_")) process.kill(process.pid, "SIGSEGV");
 if (name.startsWith("slow_")) setInterval(() => {}, 60_000);
 else if (!name.startsWith("silent_")) {
-  const png = await readFile(args[0]);
   const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
   const map = args.includes("-map");
   const [frameWidth, frameHeight] = map ? [width, height] : [option("-sw"), option("-sh")];

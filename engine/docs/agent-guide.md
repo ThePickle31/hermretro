@@ -311,7 +311,9 @@ unknown fields, event branches, source assets, and neighboring authored files:
   a tile of too many colors or too many palettes), counting a color as
   `png2asset` keeps it, each channel's top five bits, and an 8×16 sprite's two
   tiles as one palette; the copy `png2asset` reads holds each channel at that
-  level, so a picture that passes converts. It refuses a map of more than 256
+  level, so a picture that passes converts. A sprite's transparent pixels are
+  fully transparent ones or GB Studio's transparent green (`#65ff00`), which the
+  copy holds fully transparent, since `png2asset` knows only alpha. It refuses a map of more than 256
   tiles, an `outputPath` in a folder the build skips (a name with a leading `.`
   or `__pycache__`), and, with `OUTPUT_NAME_TAKEN`, a name another picture made C
   under `src/` already has (both would define the same symbols). It marks the
