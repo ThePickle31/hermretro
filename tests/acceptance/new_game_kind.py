@@ -9,6 +9,7 @@ from pathlib import Path
 
 from backend import library
 from backend.hermes import host
+from backend.library.project import game_kind
 from backend.system import paths
 from tests.acceptance.studio import Stopped, step, studio_chat
 from tests.support import encode_png
@@ -28,14 +29,18 @@ CARD = {
 
 
 def check(suite):
-    for chat, idea, script in ((C_CHAT, C_IDEA, make_in_c), (GB_STUDIO_CHAT, GB_STUDIO_IDEA, make_in_gb_studio)):
-        with studio_chat(suite, chat) as studio:
-            try:
-                script(suite, studio, idea)
-            except Stopped:
-                pass
-            finally:
-                studio.call("chromatic_emulator_close")
+    in_chat(suite, C_CHAT, lambda studio: build_and_present(suite, studio, make_in_c(suite, studio, C_IDEA)))
+    in_chat(suite, GB_STUDIO_CHAT, lambda studio: make_in_gb_studio(suite, studio, GB_STUDIO_IDEA))
+
+
+def in_chat(suite, chat: dict, script) -> None:
+    with studio_chat(suite, chat) as studio:
+        try:
+            script(studio)
+        except Stopped:
+            pass
+        finally:
+            studio.call("chromatic_emulator_close")
 
 
 def first_turn(studio, idea: str, name: str) -> str:
@@ -83,7 +88,8 @@ def make_in_c(check, studio, idea):
         and skill_exists(skill)
         and "chromatic_project_create_blank" not in context
         and not made.get("isError")
-        and library.game_kind(root) == "gbdk"
+        and bool(root)
+        and game_kind(Path(root)) == "gbdk"
         and (entry or {}).get("chat", {}).get("conversationId") == C_CHAT["conversation_id"]
         and "In a game written in C, write its source under src/ yourself" in later
         and "chromatic_rom_build" in later,
@@ -92,7 +98,9 @@ def make_in_c(check, studio, idea):
         skill=skill,
         made=made.get("error") or root,
     )
-    build_and_present(studio, root)
+    if not root:
+        raise Stopped("NK1")
+    return root
 
 
 @step(
@@ -136,7 +144,8 @@ def make_in_gb_studio(check, studio, idea):
         and skill_exists(skill)
         and "If the user asks for GB Studio" in context
         and not made.get("isError")
-        and library.game_kind(root) == "gbstudio"
+        and bool(root)
+        and game_kind(Path(root)) == "gbstudio"
         and "In a GB Studio game, read and change its .gbsres and .gbsproj files" in later
         and "gbdk.json" not in later,
         creator=creator,
