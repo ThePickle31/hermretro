@@ -19,7 +19,7 @@ const { StudioNav } = await import('#app/nav.js')
 const PAGES = [{ id: 'build', label: 'Build' }, { id: 'games', label: 'Games' }, { id: 'emulator', label: 'Emulator' }]
 const SPANS = { 'Studio pages': [0, 200], Build: [0, 90], Games: [90, 180], Emulator: [180, 290] }
 
-test('a page change scrolls only the tab strip, so the current page\'s tab is in view', async () => {
+test('a page change scrolls the tab strip so the current page\'s tab is in view', async () => {
   dom.window.HTMLElement.prototype.getBoundingClientRect = function () {
     const [left, right] = SPANS[this.getAttribute('aria-label') ?? this.textContent] ?? [0, 0]
     const shift = this.matches('nav') ? 0 : this.closest('nav').scrollLeft
