@@ -4,7 +4,7 @@
  "distribution_directory_name": "engine",
  "file_count": 446,
  "symlink_count": 0,
- "total_bytes": 33139113,
+ "total_bytes": 33139126,
  "suffix_counts": {
   ".js": 262,
   ".md": 60,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "29f30711219e36ef2cec8e7d34584e538b73ba91d3df6e013036e9411c7fde70",
+ "aggregate_sha256": "6f88476d34d68db38f9648d1776f8d5796cf0d470832d8cea875d0937edd6ab0",
  "entries": [
   {
    "path": "LICENSE",
@@ -120,9 +120,9 @@
   {
    "path": "docs/agent-guide.md",
    "type": "file",
-   "size": 57862,
+   "size": 57875,
    "mode": "0o644",
-   "sha256": "5342842c36c9422ebba7041b5d08c6f08256b30cbcfc542d9e9056b9f5b9db38"
+   "sha256": "c0f90548edeeb9a9788a6378699bc58ec10b33bb1eb32eb6452c207162cb9461"
   },
   {
    "path": "docs/architecture.md",

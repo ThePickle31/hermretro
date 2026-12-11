@@ -458,7 +458,7 @@ a switchable bank holding more than 16384 bytes, or variables reaching past
 `WORK_RAM_OVERFLOW`, saying by how many bytes. A variable given its address
 (`__at`) is not placed by the linker: one at `0xDFEE` to `0xDFFF` fails the build
 with `WORK_RAM_OVERFLOW` naming it (its `symbol`) and its address, and one in C
-that starts below `0xDFEE` and reaches past it fails the same way naming its
+that starts in work RAM below `0xDFEE` and reaches `0xDFEE` fails the same way naming its
 range and file (`resourcePath`); its size is read from a second compile of that
 file with sdcc's `--debug`. A map that cannot be read, or that lists no area
 of the fixed bank (every real build's does), fails the build with
