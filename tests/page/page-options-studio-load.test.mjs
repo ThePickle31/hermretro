@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
-import { FIRST_RUN, IMAGES, PROVIDERS, SETTINGS, studioMenu } from './options-studio-fixture.mjs'
+import { FIRST_RUN, IMAGES, SETTINGS, studioMenu } from './options-studio-fixture.mjs'
 
 await runScenario(async ({ act, dom, scenario, buildScenario, render, click, check, answered, complete, settle, typeInto }) => {
   buildScenario({ selected: 'new' })
@@ -9,7 +9,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
 
   const first = { ...scenario.firstRun, state: 'ready', image_decision: 'set', snapshot: 's1', operation: 'op1' }
   const sent = []
-  const failing = new Set(['discover_providers', 'image_options'])
+  const failing = new Set(['image_options'])
   let saved = { provider: null, model: null }
   let images = IMAGES
   scenario.byMethod[FIRST_RUN] = (params = {}) => {
@@ -24,7 +24,6 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
       case 'image_key':
         images = IMAGES.map(row => (row.id === 'openai' ? { ...row, status: 'ready' } : row))
         return { ok: true, providers: images }
-      case 'discover_providers': return { ok: true, model_revision: 'r1', providers: PROVIDERS }
       default: return first
     }
   }
@@ -34,18 +33,6 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   const { title, rows, dialog, press, open, enter, studioTab } = studioMenu({ act, dom, click, settle })
 
   await studioTab()
-  await open('Model providers')
-  await settle(40)
-  check('a failed provider search offers Refresh, even with the tool checks failing', () => {
-    assert.equal(title(), 'Options › Providers')
-    assert.deepEqual(rows(), ['Refresh:'])
-  })
-  failing.delete('discover_providers')
-  await enter('Refresh')
-  await settle(40)
-  check('Refresh searches again and lists the providers', () => assert.deepEqual(rows().slice(0, 2), ['Anthropic: Shared sign-in · default', 'OpenRouter: Browser sign-in · default']))
-  await press('Escape')
-
   await open('Image generation')
   await settle(40)
   check('a failed image provider search offers Refresh', () => assert.deepEqual(rows(), ['Refresh:']))

@@ -1,15 +1,13 @@
-import { jsx, useEffect, useRef } from '#sdk'
+import { jsx, useRef } from '#sdk'
 import { useHermesSetting } from '#app/options/hermes-setting.js'
 import { OptionsDialog } from '#app/options/menu/options-dialog.js'
 import { actionRow, infoRow, screenRow } from '#app/options/rows.js'
 import { repairable } from '#app/setup/first-run/route.js'
-import { afterSkip, skipProviders } from '#app/setup/first-run/use-provider-picker.js'
 import { useImageProvider } from '#app/setup/first-run/use-image-provider.js'
 import { useStudioSetup } from '#app/setup/first-run/use-studio-setup.js'
 import { REMOVE_TOOLS_QUESTION, useRemoveTools } from '#app/setup/remove-tools.js'
 import { IMAGES_SCREEN } from './images-screen.js'
 import { useNotifyError } from './notify-error.js'
-import { PROVIDERS_SCREEN } from './providers-screen.js'
 import { RESET_SCREEN } from './reset-screen.js'
 
 function RemoveDialog({ removal }) {
@@ -27,7 +25,6 @@ function RemoveDialog({ removal }) {
 function useStudioRows({ studio }) {
   const setup = useStudioSetup({ checks: false })
   const held = useRef(null)
-  const settled = useRef(false)
   const removal = useRemoveTools({ status: { refetch: setup.refresh }, removeTools: () => held.current.removeTools() })
   const first = setup.state?.first
   const live = Boolean(first?.completed && first.studio_route)
@@ -38,19 +35,11 @@ function useStudioRows({ studio }) {
 
   useNotifyError(setup.error)
 
-  useEffect(() => {
-    if (!live || first.provider_decision !== 'pending') return
-    if (settled.current) skipProviders(() => setup.request('skip_providers'))
-    else void afterSkip().then(setup.refresh)
-    settled.current = true
-  }, [setup.state])
-
   return {
     rows: [
       useHermesSetting({ studio, setting: 'auto_update', label: 'Auto update' }),
       infoRow({ id: 'version', label: 'Version', value: studio.status?.plugin?.version ?? '' }),
-      live && screenRow({ id: 'providers', label: 'Model providers', gap: true, screen: PROVIDERS_SCREEN }),
-      images && screenRow({ id: 'images', label: 'Image generation', value: imageProvider, screen: IMAGES_SCREEN }),
+      images && screenRow({ id: 'images', label: 'Image generation', value: imageProvider, gap: true, screen: IMAGES_SCREEN }),
       actionRow({
         id: 'tools',
         label: 'Game tools',

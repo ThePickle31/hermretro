@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
-import { FIRST_RUN, IMAGES, PLAN, PROVIDERS, SETTINGS, STUDIO, studioMenu } from './options-studio-fixture.mjs'
+import { FIRST_RUN, IMAGES, PLAN, SETTINGS, STUDIO, studioMenu } from './options-studio-fixture.mjs'
 
 const SETTING = 'plugin.hermretro.plugin_setting'
 
@@ -21,7 +21,6 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
       case 'image_key':
         images = IMAGES.map(row => (row.id === 'openai' ? { ...row, status: 'ready' } : row))
         return { ok: true, providers: images }
-      case 'discover_providers': return { ok: true, model_revision: 'r1', providers: PROVIDERS }
       case 'retry_install':
         first = { ...first, state: 'ready' }
         return first
@@ -48,7 +47,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   })
   check('a repair found while the menu is open shows the game tools in the warning colour', () => {
     assert.deepEqual(rows(), [
-      'Auto update: On', 'Version: 9.9.9', 'Model providers:', 'Image generation: FAL', 'Game tools: Repair', 'Remove downloaded tools:', 'Factory reset:'
+      'Auto update: On', 'Version: 9.9.9', 'Image generation: FAL', 'Game tools: Repair', 'Remove downloaded tools:', 'Factory reset:'
     ])
     assert.equal(tone('Game tools'), 'warn')
     assert.equal(tone('Factory reset'), 'danger')
@@ -66,7 +65,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await enter('Game tools')
   check('Enter on Game tools runs the repair, and the tools read again are Ready in the good colour', () => {
     assert.equal(sentActions().at(-1), 'retry_install')
-    assert.equal(rows()[4], 'Game tools: Ready')
+    assert.equal(rows()[3], 'Game tools: Ready')
     assert.equal(tone('Game tools'), 'good')
   })
 
@@ -77,7 +76,7 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   await click('Labs', doc.querySelector('.cs-opt-tabs'))
   await studioTab()
   check('a profile repair found while the menu is open adds the Studio profile row', () => {
-    assert.equal(rows()[5], 'Studio profile: Repair')
+    assert.equal(rows()[4], 'Studio profile: Repair')
     assert.equal(tone('Studio profile'), 'warn')
   })
   await enter('Studio profile')
@@ -104,32 +103,6 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.ok(scenario.calls.some(call => call[1] === 'plugin.hermretro.remove_tools'))
     assert.equal(scenario.notices.at(-1).kind, 'success')
     assert.ok(!dialog(), 'no dialog')
-  })
-
-  await open('Model providers')
-  check('Model providers opens its screen, asks to manage providers and lists them with their sign-in and profile', () => {
-    assert.equal(title(), 'Options › Providers')
-    assert.ok(sentActions().includes('manage_providers'))
-    assert.deepEqual(rows(), ['Anthropic: Shared sign-in · default', 'OpenRouter: Browser sign-in · default', 'Import providers:'])
-    assert.match(box().querySelector('.cs-opt-foot').textContent, /Add or remove/)
-  })
-  await press('Enter')
-  check('Enter adds a provider and Import counts it', () => {
-    assert.deepEqual(rows(), ['Anthropic: Added · Shared sign-in · default', 'OpenRouter: Browser sign-in · default', 'Default model: Choose a model', 'Import 1 provider:'])
-    assert.equal(tone('Anthropic'), 'good')
-  })
-  await enter('Import 1 provider')
-  check('Import runs the existing import with the added source, and goes back', () => {
-    const imported = sent.find(params => params.action === 'import_providers')
-    assert.deepEqual(imported.sources, ['a1'])
-    assert.equal(title(), 'Options')
-    assert.ok(!sentActions().includes('skip_providers'))
-  })
-  await open('Model providers')
-  await press('Escape')
-  check('leaving without an import skips, as Skip for now does', () => {
-    assert.equal(title(), 'Options')
-    assert.ok(sentActions().slice(sentActions().lastIndexOf('manage_providers')).includes('skip_providers'))
   })
 
   await open('Image generation')

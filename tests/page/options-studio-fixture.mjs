@@ -7,10 +7,6 @@ export const IMAGES = [
   { id: 'openai', label: 'OpenAI', status: 'needs_key', keys: ['OPENAI_API_KEY'] },
   { id: 'xai', label: 'xAI', status: 'needs_sign_in', keys: ['XAI_API_KEY'] }
 ]
-export const PROVIDERS = [
-  { provider: 'anthropic', label: 'Anthropic', sources: [{ id: 'a1', kind: 'shared_oauth', profile: 'default', models: ['claude-opus'] }] },
-  { provider: 'openrouter', label: 'OpenRouter', sources: [{ id: 'o1', kind: 'sign_in', profile: 'default', models: ['auto'] }] }
-]
 export const PLAN = {
   ok: true,
   parts: { games: { bytes: 1e6, count: 2 }, history: { bytes: 1e6 }, chats: { count: 1 }, profile: { ours: true }, settings: {}, toolchain: { bytes: 1e9, custom: false }, logs: { bytes: 1e6 } }
