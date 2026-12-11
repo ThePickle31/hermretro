@@ -68,7 +68,7 @@ that passed it, and replays every bound check on the game's ROM as it is now, ea
   wait for it (`PLAYTEST_FIRST`).
 - **Refusals:** `INVALID_BINDING`: nothing was bound; fix every item in `problems` (an unknown check, a recording
   still being made without `toActionIndex`, an F1 run not stopped `passed` or with a checkpoint restore, a bad
-  `expect`). `NOT_RUN`: nothing was kept (no test plan, no
+  `expect`, a scene or variables in a C game). `NOT_RUN`: nothing was kept (no test plan, no
   ROM in `build/`, a named check unbound or changed in the plan, a refused replay, a build finished during the run);
   do what `error` says and run again. `PARENT_ONLY`: only the main conversation binds or runs checks. `NO_PROJECT`:
   select or create the game first.

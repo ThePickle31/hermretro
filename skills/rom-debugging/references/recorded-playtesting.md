@@ -211,7 +211,8 @@ chromatic_playtest {"action":"bind","check":"T5","recording":"<recordingSpan.ses
   name) or `variables` (names or symbols and values), those decide instead and
   the frames may change, so a check survives art and layout edits; they are
   read where the inputs end, which needs the ROM `chromatic_rom_build` made in
-  this chat from the current source of a GB Studio game (a C game binds frames).
+  this chat from the current source of a GB Studio game (a C game binds frames:
+  a scene or variables there are refused).
 - Binding a check again replaces its binding and its result;
   `{"action":"unbind","check":"T3"}` removes both. When a check's words change
   in the plan, its binding is `stale` and is not replayed: play the check again
@@ -236,8 +237,11 @@ regression: play that check again with `recording:{}` and bind the new
 recording. Each check is one replay that judges itself in the same call, so
 nothing comes between; each replay ends the emulator session, and the last one
 stays open where it ended. When the run ended an attempt that was still being
-recorded, `endedSession` names it (it is kept, stopped). Nothing is kept when a
-build finished during the run or a call was refused: run it again.
+recorded, `endedSession` names it (it is kept, stopped). A check whose
+recording is no longer in the game is not replayed and keeps its result; the
+answer names it in `unrecorded`: play it again and bind the new recording.
+Nothing is kept when a build finished during the run or a call was refused:
+run it again.
 
 F1's replay is recorded (in `artifacts/playtest-runs/`, which keeps the newest
 four within the folder's budget, never a bound one) and stopped in the same
