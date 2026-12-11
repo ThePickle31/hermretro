@@ -448,7 +448,7 @@ function StudioContents({ ctx, backendState, setPolling, flow }) {
             className: ['cs-pad', pad, !gated && optionsOpen ? 'cs-opt-open' : null].filter(Boolean).join(' '),
             children: [
               jsx(BackgroundLayer, { ctx }, 'background'),
-              !gated && optionsOpen ? jsx(OptionsMenu, { ctx, onClose: () => setOptionsOpen(false), studio: { games: gameList, read: readMetadata, ready: actionsReady, scope: metadataScope, status: status.data } }, 'options') : null,
+              !gated && optionsOpen ? jsx(OptionsMenu, { ctx, onClose: () => setOptionsOpen(false), studio: { games: gameList, read: readMetadata, ready: actionsReady, scope: metadataScope, status: status.data, steps, updateSetup: update } }, 'options') : null,
               broken
                 ? jsxs(
                     'div',

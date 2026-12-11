@@ -14,6 +14,7 @@ page/app/options/
   hermes-setting.js   useHermesSetting: a toggle row for one of hermretro's plugin settings in Hermes
   tabs.js             the tab list, one line per tab
   game/               game.js (GAME_TAB), model-screen.js (MODEL_SCREEN)
+  chromatic/          chromatic.js (CHROMATIC_TAB), setup-screen.js (SETUP_SCREEN)
   player/ look/ labs/ one file each: player.js, look.js, labs.js
 ```
 
@@ -23,7 +24,7 @@ studio, back })` is a hook and returns `{ rows, start?, beside?, below?, dialog?
 | Key | What it is |
 |---|---|
 | `rows` | the rows, top to bottom; a falsy entry is dropped, so write `cond && screenRow(...)` |
-| `start` | the row the cursor starts on (a screen; default the first) |
+| `start` | the row the cursor starts on (a screen; default the first); it places the cursor until the first move, or until a row is run or opened |
 | `beside` | an element shown to the right of the rows (Player's device art) |
 | `below` | an element shown under them (Look's background preview) |
 | `dialog` | an element shown over the box: a confirm or a form; the keys pressed inside it never reach the menu, so it handles its own Esc |
@@ -35,7 +36,9 @@ cursor on it first.
 
 The tabs: Game (the defaults for new games: Start with, the Model screen listing every signed-in model, effort,
 Fast, Playable copy), Player (the inline player's choices beside the skin's device art around the newest game's
-picture), Look (the background, previewed below) and Labs (the Benchmark page's switch).
+picture), Look (the background, previewed below), Chromatic (the hardware tools switch and Set up my Chromatic, whose
+Set up screen lists the hardware steps from `#app/setup/steps.js` with their states, each running the action the
+set-up steps run) and Labs (the Benchmark page's switch).
 
 ## Add a setting
 
@@ -78,5 +81,6 @@ by itself (as the Model screen does after a choice).
 bundle (`node tools/bundle/bundle.mjs` first): `page-options.test.mjs` (the menu: keys, tabs, values, saving, the
 Player and Look tabs), `page-options-labs.test.mjs` (a Hermes setting's row: its value, the write, a refusal),
 `page-options-game.test.mjs` (the Game tab, the Model screen, New Game following them),
+`page-options-chromatic.test.mjs` (the Chromatic tab, its progress, the Set up screen's states and actions),
 `page-options-model-late.test.mjs` and `page-options-model-screen.test.mjs` (the Model screen's cursor, an effort the
 next model does not allow, clicks and focus). A new tab or screen gets its own `page-options-<name>.test.mjs`.

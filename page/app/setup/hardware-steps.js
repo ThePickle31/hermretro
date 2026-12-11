@@ -6,7 +6,7 @@ import { PromptBlock } from '#app/prompt-block.js'
 import { Facts, Lede, Small } from '#shared/ui/text.js'
 import { MANUAL_STEPS } from './steps.js'
 
-const DEVICE_CLI_PROMPT = "Install ModRetro's Chromatic device software for hermretro so I can use my physical Chromatic."
+export const DEVICE_CLI_PROMPT = "Install ModRetro's Chromatic device software for hermretro so I can use my physical Chromatic."
 
 /** Steps done in ModRetro's own app: the user says when they are done. */
 function Confirm({ step, update }) {
