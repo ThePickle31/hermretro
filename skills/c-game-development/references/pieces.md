@@ -4,9 +4,8 @@ Each piece is in this skill's `templates/pieces/`: a `.c` to copy into the game'
 says how to call it. They share no hidden state and need no framework: take one, several or none, and change them
 as the game needs. hermretro's tests build each one with GBDK 4.5.0 and play it.
 
-Read one: `skill_view("hermretro:c-game-development", file_path="templates/pieces/sprites.h")`. Copy one with the
-`skill_dir` that loading the skill returned:
-`cp <skill_dir>/templates/pieces/sprites.c <skill_dir>/templates/pieces/sprites.h <game>/src/`.
+Read one with `skill_view("hermretro:c-game-development", file_path="templates/pieces/sprites.h")` and write what
+it shows into the game's `src/` with `write_file`.
 
 ## The frame loop and states
 

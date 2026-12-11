@@ -79,11 +79,9 @@ hermretro's own tests. Every header says how to use it.
 | Sound | `sound.c`, `sound.h`, `tune.c`, `tune.h` | a frame-driven player for the four channels, a tune, two effects |
 | Randomness | `random.c`, `random.h` | numbers seeded from when the player pressed |
 
-Read one with `skill_view("hermretro:c-game-development", file_path="templates/pieces/body.h")`. Copy one into the
-game with the terminal, from the `skill_dir` that loading this skill returned: `cp <skill_dir>/templates/pieces/body.c
-<skill_dir>/templates/pieces/body.h <game>/src/`; or write what `skill_view` showed into `src/` with `write_file`.
-The build reads only the game's own folder, so a piece is used by copying it in. What each needs and how they fit
-together: [the pieces](references/pieces.md).
+Read one with `skill_view("hermretro:c-game-development", file_path="templates/pieces/body.c")` and write what it
+shows into the game's `src/` with `write_file`, its `.h` the same way. The build reads only the game's own folder, so
+a piece is used by copying it in. What each needs and how they fit together: [the pieces](references/pieces.md).
 
 `templates/game/` is a small complete game made only from the pieces, Glimmer Hedge: light the eight lanterns of a
 hedge maze before the moths take your three sparks. Copy `templates/game/` and [the pieces it

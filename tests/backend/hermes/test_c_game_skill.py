@@ -13,6 +13,7 @@ from tests.backend.hermes.test_skills import ROOT, SKILLS, fenced
 SKILL = SKILLS / "c-game-development"
 TEMPLATES = SKILL / "templates"
 PAGES = [SKILL / "SKILL.md", *sorted((SKILL / "references").glob("*.md"))]
+SHELL = re.compile(r"\s*(?:\$\s*)?(?:cp|mv|rm|ln|cat|ls|cd|mkdir|rsync|tar|find|chmod|sh|bash|python3?|node|git)\s")
 
 
 def text(path: Path) -> str:
@@ -85,6 +86,14 @@ class CGameSkillTest(unittest.TestCase):
                 self.assertIn(key, properties, where)
                 if "enum" in properties[key]:
                     self.assertIn(value, properties[key]["enum"], where)
+
+    def test_no_shell_command_shown_takes_a_path_placeholder(self):
+        for page in PAGES:
+            lines = list(fenced(text(page).splitlines()))
+            shown = [line for line, inside in lines if inside]
+            shown += re.findall(r"`([^`]+)`", "\n".join(line for line, inside in lines if not inside))
+            commands = [code for code in shown if SHELL.match(code) and re.search(r"<[^<>\s]+>", code)]
+            self.assertEqual(commands, [], page.name)
 
     def test_the_game_skills_send_a_c_game_here(self):
         guide = text(SKILLS / "game-development" / "SKILL.md")
