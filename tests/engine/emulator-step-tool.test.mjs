@@ -5,7 +5,7 @@ import test from "node:test";
 import { PNG } from "pngjs";
 
 const { registerEmulatorTools } = await import("../../engine/src/tool-domains/emulator.js");
-const { createToolResults } = await import("../../engine/src/tool-domains/results.js");
+const { toolResults } = await import("../../engine/src/tool-domains/results.js");
 
 const SPAN = {
   recordingPath: "/game/artifacts/playtests/session-1",
@@ -53,7 +53,7 @@ function stepTool(span = SPAN) {
   };
   registerEmulatorTools(
     { registerTool: (name, _config, handler) => handlers.set(name, handler) },
-    { emulator, ...createToolResults((value) => value) },
+    { emulator, ...toolResults },
   );
   return (input) =>
     handlers.get("emulator_step")(
