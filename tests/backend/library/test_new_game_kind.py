@@ -203,6 +203,20 @@ class SwitchOn(Context):
                 self.assertEqual(after, before)
                 self.assertEqual(next(iter(before.values())).count("chromatic_project_create, template"), int(on))
 
+    def test_a_second_start_of_the_conversation_keeps_its_kind_and_plan(self):
+        build = library_rpcs.rpc_build(mock.Mock(get_config=lambda key, default=None: self.settings.get(key, default)))
+        self.settings["flag_custom_games"] = True
+        first = build({"action": "start", "stored": "again", "name": "Lily Run", "plan": True})
+        before = hermes_host._registry().binding_for(hermes_host._profile_identity(), ["again"])[1]
+        self.settings["flag_custom_games"] = False
+        second = build({"action": "start", "stored": "again", "name": "Bee Garden", "plan": False})
+        after = hermes_host._registry().binding_for(hermes_host._profile_identity(), ["again"])[1]
+        self.assertEqual(second, first)
+        self.assertEqual(after, before)
+        self.assertEqual((after["kind"], after["plan"]), ("gbdk", True))
+        self.assertIsNotNone(plan_stages.state(before))
+        self.assertEqual(plan_stages.state(after), plan_stages.state(before))
+
 
 class ExistingGame(Context):
     def setUp(self):

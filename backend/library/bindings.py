@@ -128,9 +128,11 @@ def build_start(
         raise BindingError("INVALID", "A stored session id is required.")
     with registry._locked():
         data = registry.load()
-        bound, _, _ = _binding_in(data, profile, {stored})
+        bound, _, existing = _binding_in(data, profile, {stored})
         if bound == "game":
             raise BindingError("BOUND", "This conversation already belongs to a game.")
+        if bound == "pending":
+            return existing
         record = {
             "storedId": stored,
             "profile": profile,
