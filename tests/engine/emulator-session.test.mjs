@@ -116,7 +116,7 @@ test("without a build's source context the session debugs the ROM only", async (
 test("a game written in C is told GB Studio's source debugging does not apply to it, and what does", async (t) => {
   const { emulator, root } = await emulatorSession(t, undefined, "gbdk.json");
   await writeFile(path.join(root, "game.gbc"), Buffer.alloc(32 * 1024));
-  const told = { message: /^This game is written in C: GB Studio's source debugging .* no rebuild changes that\. Read a variable by its C name with emulator_inspect/ };
+  const told = { message: /^This game is written in C: GB Studio's source debugging .* no rebuild changes that\. Read a variable by its C name with emulator_inspect .* while the emulator runs the selected game's default build, build\/game\.gbc \(rom_build without outputPath\)/ };
   await assert.rejects(() => emulator.run(path.join(root, "game.gbc"), {}, "source"), { code: "SOURCE_DEBUG_UNAVAILABLE", ...told });
   await assert.rejects(() => emulator.inspectSource({}), { code: "SOURCE_DEBUG_DISABLED", ...told });
   await assert.rejects(() => emulator.stepWatch({ until: {} }), { code: "SOURCE_DEBUG_DISABLED", ...told });

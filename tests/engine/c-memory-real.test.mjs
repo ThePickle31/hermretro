@@ -140,18 +140,18 @@ test("an undefined symbol, a symbol defined twice and variables past work RAM ea
   for (const [files, expected] of [
     [
       { "src/main.c": `${HEADERS}extern void nope(void);\nvoid main(void) { nope(); for (;;) vsync(); }\n` },
-      { code: "UNDEFINED_SYMBOL", symbol: "nope" },
+      { code: "UNDEFINED_SYMBOL", symbol: "_nope" },
     ],
     [
       {
         "src/main.c": `${HEADERS}uint8_t same = 1;\nvoid main(void) { same++; for (;;) vsync(); }\n`,
         "src/other.c": `${HEADERS}uint8_t same = 2;\n`,
       },
-      { code: "SYMBOL_DEFINED_TWICE", symbol: "same" },
+      { code: "SYMBOL_DEFINED_TWICE", symbol: "_same" },
     ],
     [
       { "src/main.c": `${HEADERS}uint8_t _cpu = 1;\nvoid main(void) { _cpu++; for (;;) vsync(); }\n`, "src/other.c": "\n" },
-      { code: "SYMBOL_DEFINED_TWICE", symbol: "_cpu" },
+      { code: "SYMBOL_DEFINED_TWICE", symbol: "__cpu" },
     ],
     [
       {
@@ -164,7 +164,7 @@ test("an undefined symbol, a symbol defined twice and variables past work RAM ea
     const result = await studio.build(files);
     assert.deepEqual([result.success, errors(result).map(fields)], [false, [fields(expected)]]);
     assert.doesNotMatch(errors(result)[0].suggestedAction, /toolchain_doctor/);
-    if (expected.symbol === "_cpu") assert.match(errors(result)[0].message, /or in one of them and in GBDK/);
+    if (expected.symbol === "__cpu") assert.match(errors(result)[0].message, /or in one of them and in GBDK/);
     await studio.kept();
   }
   const fits = await studio.build({
@@ -172,6 +172,56 @@ test("an undefined symbol, a symbol defined twice and variables past work RAM ea
   });
   assert.equal(fits.success, true, JSON.stringify(fits.diagnostics));
   await plays(studio, fits, 5);
+});
+
+test("a symbol an assembly file leaves undefined or defines twice is named as the linker spells it, and following the advice builds", { skip: MISSING }, async (t) => {
+  const studio = await game(t);
+  const label = (name) => `.area _DATA\n${name}\n.ds 1\n`;
+  const fails = async (files, expected, said) => {
+    const result = await studio.build(files);
+    assert.deepEqual([result.success, errors(result).map(fields)], [false, [fields(expected)]]);
+    for (const [key, pattern] of Object.entries(said)) assert.match(errors(result)[0][key], pattern);
+    await studio.kept();
+  };
+  const main = `${HEADERS}extern uint8_t asm_answer;\nvolatile uint8_t total;\nvoid main(void) { asm_answer = 6; total = asm_answer; for (;;) vsync(); }\n`;
+  await fails({ "src/main.c": main, "src/answer.s": label("asm_answer::") }, { code: "UNDEFINED_SYMBOL", symbol: "_asm_answer" }, {
+    message: /^_asm_answer is used in module main but defined in none/,
+    suggestedAction: /as asm_answer in a \.c file or _asm_answer:: in a \.s file/,
+  });
+  await fails({ "src/answer.s": `${label("_asm_answer::")}.area _CODE\n_use::\ncall _missing_fn\nret\n` }, { code: "UNDEFINED_SYMBOL", symbol: "_missing_fn" }, {
+    message: /^_missing_fn is used in an assembly file but defined in none/,
+  });
+  await fails({ "src/answer.s": label("_asm_answer::"), "src/again.s": label("_asm_answer::") }, { code: "SYMBOL_DEFINED_TWICE", symbol: "_asm_answer" }, {
+    message: /^_asm_answer is defined more than once/,
+    suggestedAction: /\(as asm_answer in a \.c file or _asm_answer:: in a \.s file\).* a label with one colon in a \.s file/,
+  });
+  const fixed = await studio.build({ "src/again.s": label("_asm_answer:") });
+  assert.equal(fixed.success, true, JSON.stringify(fixed.diagnostics));
+  await plays(studio, fixed, 6);
+});
+
+test("a variable placed by address ending by 0xDFEE builds and keeps its value as the game runs, and one at 0xDFEE fails naming it", { skip: MISSING }, async (t) => {
+  const studio = await game(t);
+  const source = (address) =>
+    `${HEADERS}volatile uint8_t total;\nvolatile uint8_t __at(${address}) edge;\nvoid main(void) { edge = 9; for (;;) { vsync(); total = edge; } }\n`;
+  const fits = await studio.build({ "src/main.c": source("0xDFED") });
+  assert.equal(fits.success, true, JSON.stringify(fits.diagnostics));
+  await plays(studio, fits, 9);
+  await studio.call("emulator_step", { buttons: [], frames: 30 });
+  assert.equal((await studio.call("emulator_inspect", { view: "memory", symbol: "edge", length: 1 })).value, 9);
+  await studio.call("emulator_close");
+  const built = await builtFiles(studio.root);
+  const over = await studio.build({ "src/main.c": source("0xDFEE") });
+  assert.deepEqual([over.success, errors(over).map(fields)], [false, [{ code: "WORK_RAM_OVERFLOW", symbol: "_edge" }].map(fields)]);
+  assert.match(errors(over)[0].message, /^_edge is placed at 0xDFEE, in the 18 bytes below 0xE000 that the stack takes/);
+  assert.deepEqual(await builtFiles(studio.root), built);
+});
+
+test("the smallest game's map lists the fixed bank's areas, and it builds", { skip: MISSING }, async (t) => {
+  const studio = await game(t);
+  const result = await studio.build({ "src/main.c": "void main(void) {}\n" });
+  assert.equal(result.success, true, JSON.stringify(result.diagnostics));
+  assert.ok((await fixedBankEnd(studio.root)) > 0x200);
 });
 
 test("variables up to 18 bytes below the stack's 0xE000 build and keep their values as the game runs, and one byte more fails", { skip: MISSING }, async (t) => {
@@ -210,16 +260,23 @@ test("banked files that fill the 255 banks GBDK's bank packer gives build and pl
   assert.deepEqual(await builtFiles(studio.root), built);
 });
 
-test("a compiler warning is listed with its file and line, and the ROM is built", { skip: MISSING }, async (t) => {
+test("a compiler warning in any of the game's files is listed with its file and line, none of GBDK's, and the ROM is built", { skip: MISSING }, async (t) => {
   const studio = await game(t);
   const result = await studio.build({
-    "src/main.c": `${HEADERS}volatile uint8_t total;\nvoid main(void) {\n  uint8_t x = 300;\n  total = x;\n  for (;;) vsync();\n}\n`,
+    "src/main.c": `#define DISPLAY_ON 1\n${HEADERS}#include "levels.def"\n#include "odd (dir)/x y.h"\nvolatile uint8_t total;\nvoid main(void) {\n  uint8_t x = 300;\n  total = x;\n  for (;;) vsync();\n}\n`,
+    "src/levels.def": "\n#warning in a level\n",
+    "src/odd (dir)/x y.h": "#warning in an odd path\n",
   });
   assert.equal(result.success, true);
+  assert.match(`${result.stdout}\n${result.stderr}`, /gb\.h:\d+: warning: "DISPLAY_ON" redefined/);
   assert.deepEqual(
     result.diagnostics.map(({ severity, code, resourcePath, line }) => ({ severity, code, resourcePath, line })),
-    [{ severity: "warning", code: "COMPILER_WARNING", resourcePath: "src/main.c", line: 5 }],
+    [
+      { severity: "warning", code: "COMPILER_WARNING", resourcePath: "src/levels.def", line: 2 },
+      { severity: "warning", code: "COMPILER_WARNING", resourcePath: "src/odd (dir)/x y.h", line: 1 },
+      { severity: "warning", code: "COMPILER_WARNING", resourcePath: "src/main.c", line: 8 },
+    ],
   );
-  assert.match(result.diagnostics[0].message, /warning 158: overflow in implicit constant conversion/);
+  assert.match(result.diagnostics[2].message, /warning 158: overflow in implicit constant conversion/);
   await plays(studio, result, 300 & 0xff);
 });

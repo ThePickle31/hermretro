@@ -22,10 +22,12 @@ artifacts that source debugging needs. Builds open nothing for the user.
   `ROM_CAPACITY_EXCEEDED`, `COMPILER_ERROR`, `BUILD_FAILED`, and a `suggestedAction`) and the kept `logPath`.
   `DEPRECATED_EVENT` is a warning: the ROM is fine. A game written in C fails, replacing nothing, with
   `ROM_BANK_OVERFLOW` (its `bank`: 0, the fixed bank, takes every file without `#pragma bank`) or `WORK_RAM_OVERFLOW`
-  (variables end by `0xDFEE`: the stack takes the rest), by how many bytes, `BANKED_FILE_TOO_LARGE` (one banked file,
-  a converted picture's among them, holds at most 16 KiB; split it, or convert the picture in pieces),
-  `ROM_OUT_OF_BANKS` (more banked data than 255 banks hold), `UNDEFINED_SYMBOL` or `SYMBOL_DEFINED_TWICE`; its
-  `COMPILER_WARNING`s (file and line) never fail it. `DUPLICATE_SYMBOL`: two resources share a symbol; rename one.
+  (the variables the linker places end by `0xDFEE`: the stack takes the rest), by how many bytes; a variable given its
+  address with `__at` fails with `WORK_RAM_OVERFLOW` only at `0xDFEE` to `0xDFFF`, as the build does not know its size,
+  so make it end by `0xDFEE`. It also fails with `BANKED_FILE_TOO_LARGE` (one banked file, a converted picture's among them, holds at
+  most 16 KiB; split it, or convert the picture in pieces), `ROM_OUT_OF_BANKS` (more banked data than 255 banks hold),
+  `UNDEFINED_SYMBOL` or `SYMBOL_DEFINED_TWICE` (its `symbol` as the linker spells it, with `_` before a C name); its
+  `COMPILER_WARNING`s (file and line, in any of the game's files) never fail it. `DUPLICATE_SYMBOL`: two resources share a symbol; rename one.
   `ROM_PATH`: you passed another `outputPath` or project file; call again without it. `PROJECT_WRITER_BUSY`:
   another conversation is editing or building this game; wait. `BUILD_NOT_ALLOWED`: an installed game whose user has
   not allowed building it; tell the user, do not build.
