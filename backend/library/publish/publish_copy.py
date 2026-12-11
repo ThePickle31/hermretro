@@ -17,7 +17,7 @@ from .. import c_sources, game_card, layout, licence, release
 from ..install import install_check, install_locks
 from . import publish_ready
 from ..freshness import EXPORT_SOURCES, MAX_SOURCE_FILES, digest_from, source_files
-from ..descriptors import game_project_file
+from ..descriptors import C_PROJECT_FILE, game_project_file
 from ..project import written_in_c
 from .publish_scan import MAX_READ_BYTES, HardLink, hard_link, read
 
@@ -93,11 +93,11 @@ def source_digest(root: Path, copy: Path, copied: dict[str, str]) -> tuple[list[
     (``copied``, by their path in the game) and of the build's other sources, each read like them (``read``: no link
     followed, no hard link, within ``MAX_READ_BYTES``), ``MAX_UNPUBLISHED_BYTES`` in all. ``([SOURCE_UNREADABLE],
     None)`` when a source a build reads cannot be held by a publish or read that way (a linked folder or file, a hard
-    link, too large, unreadable) or there are too many; ``([], None)`` for a game with no project (``NO_SOURCE``). A
-    game written in C: ``c_digest``."""
+    link, too large, unreadable) or there are too many; ``([], None)`` for a game with no project (``NO_SOURCE``), but
+    one written in C whose ``gbdk.json`` its build refuses (``_c_project``). A game written in C: ``c_digest``."""
     root = Path(root)
     if game_project_file(root) is None:
-        return [], None
+        return _c_project(root), None
     if written_in_c(root):
         return c_digest(root, copy, copied)
     if linked := _linked_folder(root):
@@ -136,6 +136,17 @@ def c_digest(root: Path, copy: Path, copied: dict[str, str]) -> tuple[list[dict]
     except (OSError, c_sources.Refused, RecursionError, UnicodeError) as error:
         return [_unknown("", f"{error} {C_REFUSED}")], None
     return [], digest_from([(relative, copied[relative]) for relative, _path, _info in held])
+
+
+def _c_project(root: Path) -> list[dict]:
+    """For a game with no project file by the rule: ``SOURCE_UNREADABLE`` when its card says it is written in C and
+    its ``gbdk.json`` is there but is what its build refuses (a FIFO, say), seen as the build sees it, never opened."""
+    try:
+        if written_in_c(root):
+            c_sources.entries(root, ())
+    except (OSError, c_sources.Refused) as error:
+        return [_unknown(C_PROJECT_FILE, f"{error} {C_REFUSED}")]
+    return []
 
 
 def _read_source(root: Path, path: Path, relative: str) -> tuple[bytes | None, str | None]:

@@ -119,6 +119,24 @@ class Refused(unittest.TestCase):
                 self.assertNotIn(str(fifo), opened.paths)
                 fifo.unlink()
 
+    def test_a_fifo_for_gbdk_json_is_never_opened_and_is_not_missing_source(self):
+        (self.root / "gbdk.json").unlink()
+        fifo = self.root / "gbdk.json"
+        os.mkfifo(fifo)
+        answers = []
+        walk = threading.Thread(target=lambda: answers.append(self.snapshot()), daemon=True)
+        walk.start()
+        walk.join(30)
+        if walk.is_alive():
+            os.close(os.open(fifo, os.O_WRONLY | os.O_NONBLOCK))
+            self.fail("the publish opened the FIFO")
+        [(problems, digest, opened)] = answers
+        self.assertEqual(([item["code"] for item in problems], digest), (["SOURCE_UNREADABLE"], None))
+        self.assertEqual(problems[0]["path"], "gbdk.json")
+        self.assertIn("gbdk.json is a link or not a regular file", problems[0]["message"])
+        self.assertIn(publish_copy.C_REFUSED, problems[0]["message"])
+        self.assertNotIn(str(fifo), opened.paths)
+
     def test_a_file_past_the_builds_limit_is_refused(self):
         big = write(self.root, "assets/big.bin", b"")
         os.truncate(big, c_sources.MAX_FILE_BYTES + 1)
