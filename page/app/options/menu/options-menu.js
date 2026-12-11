@@ -10,7 +10,7 @@ function nextTab(tabs, id, dir) {
   return tabs[(index + dir + tabs.length) % tabs.length].id
 }
 
-function OptionsBody({ view, ctx, studio, bar, at, setAt, keys, onTab, onBack, onOpen, onRun }) {
+function OptionsBody({ view, ctx, studio, bar, at, setAt, keys, onTab, onBack, onOpen, onRun, onHover }) {
   const { rows: listed, beside, below, dialog, start = 0 } = view.useRows({ ctx, studio, back: onBack })
   const rows = listed.filter(Boolean).map((row, index) => {
     const run = row.screen ? () => onOpen(row.screen) : row.open
@@ -48,7 +48,7 @@ function OptionsBody({ view, ctx, studio, bar, at, setAt, keys, onTab, onBack, o
         jsxs('div', {
           className: beside ? 'cs-opt-body aside' : 'cs-opt-body',
           role: onTab ? 'tabpanel' : undefined,
-          children: [jsx(OptionRows, { at: here, onPoint: point, rows }), beside && jsx('div', { className: 'cs-opt-aside', children: beside }), below]
+          children: [jsx(OptionRows, { at: here, onHover: index => { point(index); onHover() }, onPoint: point, rows }), beside && jsx('div', { className: 'cs-opt-aside', children: beside }), below]
         }),
         jsx('div', {
           className: 'cs-opt-foot',
@@ -132,6 +132,7 @@ export function OptionsMenu({ ctx, studio, onClose, tabs = OPTION_TABS }) {
           }),
           ctx,
           keys,
+          onHover: () => box.current?.querySelector('button:focus') && box.current.focus({ preventScroll: true }),
           onRun: () => box.current?.focus?.({ preventScroll: true }),
           onOpen: next => setScreens(list => [...list, { ...next, at: null, key: Symbol(next.title) }]),
           studio
