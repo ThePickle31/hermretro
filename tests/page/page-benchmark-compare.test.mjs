@@ -64,8 +64,10 @@ await runScenario(async helpers => {
   })
   check('a model has a row per kind, its numbers pooled over that kind\'s batches alone, each kind\'s best marked', () => {
     const rows = [...document.querySelectorAll('.cs-bm-models tbody tr')].map(row => [...row.children].map(cell => [cell.textContent, cell.classList.contains('best')]))
-    const named = rows.map(row => [row[0][0].startsWith('Claude Opus 5.5') ? 'Opus' : 'Sol', row[0][0].endsWith('GB Studio') ? 'GB Studio' : row[0][0].endsWith('GBDK') ? 'GBDK' : '?'])
-    assert.deepEqual(named, [['Opus', 'GBDK'], ['Sol', 'GBDK'], ['Opus', 'GB Studio'], ['Sol', 'GB Studio']])
+    const named = [...document.querySelectorAll('.cs-bm-models tbody tr')].map(row => [row.querySelector('.cs-bm-model').textContent, row.querySelector('th .cs-bm-run-col > .cs-bm-note').textContent])
+    assert.deepEqual(named.map(([, kind]) => kind), ['GBDK', 'GBDK', 'GB Studio', 'GB Studio'])
+    assert.deepEqual(named.map(([name]) => name), [named[0][0], named[1][0], named[0][0], named[1][0]])
+    assert.ok(named[0][0].startsWith('Claude Opus 5.5') && named[1][0] && named[1][0] !== named[0][0])
     assert.deepEqual(rows.map(row => row.slice(1, 4)), [
       [['1 of 1', false], ['10 min', false], ['$3.00', true]],
       [['1 of 1', false], ['5 min', true], ['$9.00', false]],

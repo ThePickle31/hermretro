@@ -47,7 +47,7 @@ export function CompareView({ target, store, ids, catalog, marks, onBack }) {
     refetchOnWindowFocus: false,
     retry: 1
   })
-  const batches = read.data?.ok ? read.data.batches : null
+  const batches = useMemo(() => (read.data?.ok ? read.data.batches.map(batch => ({ ...batch, kind: batch.kind ?? 'gbstudio' })) : null), [read.data])
   const rows = useMemo(() => modelRows(batches ?? []), [batches])
   const labels = useMemo(() => runLabels([...new Map(rows.map(row => [row.run.folder, row.run])).values()], catalog), [rows, catalog])
   const problem = read.data?.error || read.error?.message

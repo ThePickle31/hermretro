@@ -5,8 +5,8 @@
  * Shows provider logos from art/providers/, asked of the backend and not embedded: each belongs to its company, is
  * used only to name its provider and is not covered by the MIT licence; its source is in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 ac037b6d90cacc630f2828b9a9ba26157d6a793549efee4e5181c6e5a9e31aeb
- * body: sha256 a911f6770a460160e32cd3b7e98d580e51b76568ae53048efd0759891f2d83a0
+ * sources: sha256 ef9eb668c144941b3d12ab4d5f9e7a50c05361b35ef0017dbd7d5eeb0bc944e6
+ * body: sha256 c6057693b113441fbc7f608e8c87c1015d86969bd50c244a43b475b681c027bd
  */
 var i1=Object.defineProperty;var o=(e,t)=>i1(e,"name",{value:t,configurable:!0});import{atom as fe,Button as F,Codicon as L,CopyButton as ea,Dialog as Pt,DialogContent as _t,DialogFooter as It,DialogHeader as bt,DialogTitle as xt,host as I,Input as ta,ListRow as Ou,MessageTextContent as js,
 PALETTE_AREA as Gu,randomUuid as Zr,ROUTES_AREA as Fu,SandboxedFrame as Lu,ScrollArea as ju,SegmentedControl as zu,SIDEBAR_NAV_AREA as Uu,Tip as yt,useQuery as be,useQueryClient as Te,useTheme as $u,useValue as Z}from"@hermes/plugin-sdk";
@@ -3674,14 +3674,15 @@ stringify([r.provider,r.model]),i=JSON.stringify([r.provider,r.model,n.kind]),l=
 run:s,all:i})=>{let l=i.filter(c=>c.state==="finished"&&c.game?.made);return{key:n,kind:r,run:s,runs:i.length,finished:i.filter(c=>c.state==="finished").length,values:Object.fromEntries(Ot.map(c=>[c.key,
 sw(l.map(c.of).filter(iw))])),rating:sw(i.map(c=>c.rating).filter(iw))}})}o(NK,"modelRows");var CK=o((e,t)=>e.filter(n=>n.values[t]!==null).reduce((n,r)=>n&&n.values[t]<=r.values[t]?n:r,null),"lowest");
 function aw({target:e,store:t,ids:n,catalog:r,marks:s,onBack:i}){let l=be({queryKey:[U,"benchmarkCompare",e.key,t,...n],queryFn:o(()=>e.call(Xu,{store:t,batches:n}),"queryFn"),refetchOnWindowFocus:!1,
-retry:1}),c=l.data?.ok?l.data.batches:null,d=le(()=>NK(c??[]),[c]),p=le(()=>mc([...new Map(d.map(m=>[m.run.folder,m.run])).values()],r),[d,r]),u=l.data?.error||l.error?.message,h=a("div",{className:"c\
-s-bm-top",children:a(F,{onClick:i,size:"sm",variant:"ghost",children:"‹ All batches"})},"top");return c?f("div",{className:"cs-bm-batch",children:[h,a("ul",{className:"cs-bm-compared",children:c.map(
-m=>f("li",{children:[a("b",{children:Mt(m)}),a("span",{className:"cs-bm-note",children:Fn(m)}),a("span",{className:"cs-bm-note",children:ou[m.kind]})]},m.id))}),a("div",{className:"cs-bm-scroll",children:f(
-"table",{className:"cs-bm-tools cs-bm-models",children:[a("thead",{children:f("tr",{children:[a("td",{}),a("th",{scope:"col",children:"Finished"}),...Ot.map(m=>a("th",{scope:"col",children:m.label},m.
-key)),a("th",{scope:"col",children:"Your rating"})]})}),a("tbody",{children:d.map(m=>f("tr",{children:[a("th",{scope:"row",children:a("div",{className:"cs-bm-run-col",children:[a(Ps,{catalog:r,label:p.
-get(m.run.folder),marks:s,run:m.run},"name"),a("span",{className:"cs-bm-note",children:ou[m.kind]},"kind")]})}),a("td",{children:`${gt(m.finished)} of ${gt(m.runs)}`}),...Ot.map(g=>a("td",{className:CK(
-d.filter(b=>b.kind===m.kind),g.key)===m?"best":"",children:m.values[g.key]===null?"—":g.show(m.values[g.key])},g.key)),a("td",{children:m.rating===null?"—":`${m.rating.toFixed(1)} ★`})]},m.key))})]})})]}):
-[h,u?a("p",{className:"cs-bm-note",role:"alert",children:u},"note"):a(Ge,{quiet:!0,children:"Reading the batches…"},"wait")]}o(aw,"CompareView");var BK=[],lw=o((e,t)=>e.map((n,r)=>a(Jt,{featuredPaths:BK,item:n,onOpenAsset:null,root:null},`${t}${r}`)),"said");function cw({items:e,running:t}){let n=nr(e);return n.flatMap((r,s)=>{let i=po(r,null),
+retry:1}),c=le(()=>l.data?.ok?l.data.batches.map(m=>({...m,kind:m.kind??"gbstudio"})):null,[l.data]),d=le(()=>NK(c??[]),[c]),p=le(()=>mc([...new Map(d.map(m=>[m.run.folder,m.run])).values()],r),[d,r]),
+u=l.data?.error||l.error?.message,h=a("div",{className:"cs-bm-top",children:a(F,{onClick:i,size:"sm",variant:"ghost",children:"‹ All batches"})},"top");return c?f("div",{className:"cs-bm-batch",children:[
+h,a("ul",{className:"cs-bm-compared",children:c.map(m=>f("li",{children:[a("b",{children:Mt(m)}),a("span",{className:"cs-bm-note",children:Fn(m)}),a("span",{className:"cs-bm-note",children:ou[m.kind]})]},
+m.id))}),a("div",{className:"cs-bm-scroll",children:f("table",{className:"cs-bm-tools cs-bm-models",children:[a("thead",{children:f("tr",{children:[a("td",{}),a("th",{scope:"col",children:"Finished"}),
+...Ot.map(m=>a("th",{scope:"col",children:m.label},m.key)),a("th",{scope:"col",children:"Your rating"})]})}),a("tbody",{children:d.map(m=>f("tr",{children:[a("th",{scope:"row",children:a("div",{className:"\
+cs-bm-run-col",children:[a(Ps,{catalog:r,label:p.get(m.run.folder),marks:s,run:m.run},"name"),a("span",{className:"cs-bm-note",children:ou[m.kind]},"kind")]})}),a("td",{children:`${gt(m.finished)} of ${gt(
+m.runs)}`}),...Ot.map(g=>a("td",{className:CK(d.filter(b=>b.kind===m.kind),g.key)===m?"best":"",children:m.values[g.key]===null?"—":g.show(m.values[g.key])},g.key)),a("td",{children:m.rating===null?
+"—":`${m.rating.toFixed(1)} ★`})]},m.key))})]})})]}):[h,u?a("p",{className:"cs-bm-note",role:"alert",children:u},"note"):a(Ge,{quiet:!0,children:"Reading the batches…"},"wait")]}o(aw,"CompareVie\
+w");var BK=[],lw=o((e,t)=>e.map((n,r)=>a(Jt,{featuredPaths:BK,item:n,onOpenAsset:null,root:null},`${t}${r}`)),"said");function cw({items:e,running:t}){let n=nr(e);return n.flatMap((r,s)=>{let i=po(r,null),
 l=t&&s===n.length-1;return[...lw(i.intro,`i${r.key}`),i.entries.length||l?a(vi,{endedAt:i.end?.at??null,live:l,onOpenAsset:null,parts:i,root:null,startedAt:r.user?.at??i.end?.startedAt??null,status:i.
 end?.status??null},`w${r.key}`):null,...lw(i.outro,`o${r.key}`)]})}o(cw,"SimpleChat");var RK=6,MK=600,TK=/("(?:[^"\\]|\\.)*"|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/,cu=o(e=>e<10?`${e.toFixed(1)} s`:Co(e),"stepSeconds");function PK(e,t){return!t||!Object.keys(t).length?
 null:e==="terminal"&&typeof t.command=="string"&&Object.keys(t).length===1?{text:`$ ${t.command}`,json:!1}:{text:JSON.stringify(t,null,2),json:!0}}o(PK,"sentCode");function _K(e){let t=dn(e);return t?

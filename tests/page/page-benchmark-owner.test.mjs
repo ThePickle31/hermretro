@@ -143,7 +143,7 @@ await runScenario(async helpers => {
     assert.equal(rows[0][0][0].startsWith('Claude Opus 5.5'), true)
     assert.deepEqual(rows[0].slice(1), [['3 of 3', false], ['25 min', true], ['$11.00', false], ['40', true], ['3', false], ['2', true], ['5.0 ★', false]])
     assert.deepEqual(rows[1].slice(1), [['1 of 2', false], ['40 min', false], ['$8.00', true], ['40', false], ['0', true], ['2', false], ['—', false]])
-    assert.equal(document.querySelectorAll('.cs-bm-compared li').length, 3)
+    assert.deepEqual([...document.querySelectorAll('.cs-bm-compared li')].map(item => item.lastChild.textContent), ['GB Studio', 'GB Studio', 'GB Studio'])
   })
   await act(async () => emit({ type: 'plugin.hermretro.benchmark', payload: { batches: [third.id], deleted: true } }))
   await until('back at the list', () => Boolean(list()))
