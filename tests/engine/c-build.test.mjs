@@ -221,6 +221,7 @@ test("a cancelled build stops the compiler, reports it and replaces nothing", as
   const before = await builtFiles(game.root);
   await writeFile(path.join(game.root, "src/main.c"), "SLEEP 30000\n");
   await writeFile(path.join(game.root, "src/second.c"), "int second;\n");
+  await writeFile(path.join(game.toolchainRoot, "calls.jsonl"), "");
   const controller = new AbortController();
   setTimeout(() => controller.abort(), 300);
   const started = performance.now();
@@ -228,7 +229,8 @@ test("a cancelled build stops the compiler, reports it and replaces nothing", as
   assert.ok(performance.now() - started < 10_000, "the compiler was stopped");
   assert.deepEqual([result.success, result.cancelled], [false, true]);
   assert.equal(result.diagnostics[0].code, "BUILD_CANCELLED");
-  assert.equal(compiledAndLinked(await game.calls()).compiled.length, 2, "no compile after the cancel");
+  const { compiled, linked } = compiledAndLinked(await game.calls());
+  assert.deepEqual([compiled.includes("src/second.c"), linked], [false, undefined], "nothing runs after the cancel");
   assert.deepEqual(await builtFiles(game.root), before);
   await assertNoStaging(game.root);
 });
