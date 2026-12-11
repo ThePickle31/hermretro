@@ -119,11 +119,16 @@ const key = async (node, name) => {
   await act(async () => { node.querySelector('.cs-opt-box').dispatchEvent(event) })
   return event.defaultPrevented
 }
-const activate = async (target, name) => {
-  const event = new dom.window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, shiftKey: name === 'Shift' })
+const fire = async (target, type, name) => {
+  const event = new dom.window.KeyboardEvent(type, { key: name, bubbles: true, cancelable: true, shiftKey: name === 'Shift' })
   await act(async () => { target.dispatchEvent(event) })
-  if (!event.defaultPrevented && target.tagName === 'BUTTON' && (name === 'Enter' || name === ' ')) await act(async () => target.click())
   return event.defaultPrevented
+}
+const activate = async (target, name) => {
+  const held = await fire(target, 'keydown', name)
+  const released = name === ' ' && await fire(target, 'keyup', name)
+  if (!held && !released && target.tagName === 'BUTTON' && (name === 'Enter' || name === ' ')) await act(async () => target.click())
+  return held || released
 }
 const mouseClick = async button => {
   await act(async () => { button.dispatchEvent(new dom.window.PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })) })
@@ -297,7 +302,7 @@ test('Enter and Space on a button the keys focused do nothing while its row is h
 
 const startRows = chosen => ({ id: 'form', label: 'Form', useRows: () => ({ rows: [choiceRow({ id: 'start', label: 'Start with', choices: SIZES, current: 1, choose: id => chosen.push(id) }), actionRow({ id: 'model', label: 'Model', value: 'Model', run: () => {} })] }) })
 
-test('Space released after the mouse took the highlight off its row changes nothing', async () => {
+test('Space released after the mouse took the highlight off its row is cancelled', async () => {
   const chosen = []
   const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [startRows(chosen)] }))
   const arrow = node.querySelector('button[aria-label="Next Start with"]')
@@ -306,14 +311,13 @@ test('Space released after the mouse took the highlight off its row changes noth
   await key(node, 'Tab')
   arrow.focus()
   await hover(row)
-  await act(async () => { arrow.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })) })
+  const held = await fire(arrow, 'keydown', ' ')
   await leave(row, null)
-  await act(async () => arrow.click())
-  assert.deepEqual(chosen, [])
+  assert.deepEqual([held, await fire(arrow, 'keyup', ' ')], [false, true])
   await unmount()
 })
 
-test('Enter on a button the keys focused in a row other than the hovered one changes nothing', async () => {
+test('Enter on a button the keys focused in a row other than the hovered one is cancelled', async () => {
   const chosen = []
   const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [startRows(chosen)] }))
   const arrow = node.querySelector('button[aria-label="Next Start with"]')
@@ -321,8 +325,17 @@ test('Enter on a button the keys focused in a row other than the hovered one cha
   await hover(node.querySelectorAll('.cs-opt-row')[1])
   await key(node, 'Tab')
   arrow.focus()
-  await activate(arrow, 'Enter')
+  assert.equal(await activate(arrow, 'Enter'), true)
   assert.deepEqual([chosen, lit(node)], [[], ['Model']])
+  await unmount()
+})
+
+test('a click with no mouse behind it, as assistive tools send, acts on a row whose highlight is hidden', async () => {
+  const chosen = []
+  const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => {}, tabs: [startRows(chosen)] }))
+
+  await act(async () => node.querySelector('button[aria-label="Next Start with"]').click())
+  assert.deepEqual([chosen, lit(node)], [[2], ['Start with']])
   await unmount()
 })
 
@@ -350,7 +363,6 @@ test('a screen opener\'s ▶ opens its screen highlighted when Enter clicks it, 
     return shown
   }
 
-  await key(node, 'ArrowDown')
   assert.deepEqual([await opened(0), await opened(1)], [['X'], []])
   await unmount()
 })

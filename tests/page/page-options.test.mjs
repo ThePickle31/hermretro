@@ -130,9 +130,9 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   doc.body.appendChild(outside)
   const enterOutside = await keyOn(outside, { key: 'Enter' })
   outside.remove()
-  check('Enter on a focused button stays the button\'s, and Shift or focus outside leave keys alone', () => {
+  check('Enter on a focused button never runs the cursor\'s row, and Shift or focus outside leave keys alone', () => {
     assert.equal(current(), 'Your skins')
-    assert.equal(enterOnButton, false)
+    assert.equal(enterOnButton, true, 'a button on a row the cursor is not on takes no Enter')
     assert.equal(shiftArrow, false)
     assert.equal(enterOutside, false)
     assert.equal(folderAsks(), asked, 'the skins folder was not asked for again')

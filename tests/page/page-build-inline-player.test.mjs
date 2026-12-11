@@ -245,7 +245,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   const options = async change => {
     await act(async () => { controls.node.querySelector('.cs-opt-gear').click() })
     await act(async () => { [...controls.node.querySelectorAll('.cs-opt-tabs button')].find(tab => tab.textContent === 'Player').click() })
-    await act(async () => { controls.node.querySelector(`.cs-opt-box [aria-label="${change} Playtest panel"]`).dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })) })
+    await act(async () => { controls.node.querySelector(`.cs-opt-box [aria-label="${change} Playtest panel"]`).click() })
     await act(async () => { controls.node.querySelector('.cs-opt-box').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
   }
   const panelButton = () => ip().querySelector('.cs-ip-bar button[aria-label="Play-test panel"]')
@@ -266,7 +266,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   const pickSkin = async () => {
     await act(async () => { controls.node.querySelector('.cs-opt-gear').click() })
     await act(async () => { [...controls.node.querySelectorAll('.cs-opt-tabs button')].find(tab => tab.textContent === 'Player').click() })
-    await act(async () => { controls.node.querySelector('.cs-opt-box [aria-label="Next Skin"]').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 1 })) })
+    await act(async () => { controls.node.querySelector('.cs-opt-box [aria-label="Next Skin"]').click() })
     await act(async () => { controls.node.querySelector('.cs-opt-box').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
   }
   const firstPlayer = scenario.player
