@@ -10,7 +10,7 @@ bank at `0x4000`–`0x7FFF`. MBC5 chooses which of up to 512 banks of 16 KiB fil
 - A file that starts with `#pragma bank 255` goes in a switchable bank the linker chooses (autobanking): big data
   (maps, pictures, text, tunes) and code used in one place. One such file holds at most 16 KiB.
 - Start with everything in bank 0. When `_CODE` in the map grows towards 16 KiB, move data into banked files
-  ([the map](building.md#the-map-and-the-symbols)).
+  ([the map](building.md#the-map-and-the-symbols)); past it the build fails with `ROM_BANK_OVERFLOW`, `bank` 0.
 
 `BANKREF(name)` in a banked file records which bank it went in; `BANKREF_EXTERN(name)` in its header lets any file
 ask `BANK(name)` for that number. From [levels.c](../templates/pieces/levels.c):
