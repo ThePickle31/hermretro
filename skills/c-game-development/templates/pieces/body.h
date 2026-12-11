@@ -13,9 +13,11 @@
 #define BODY_HIT_UP 4
 #define BODY_HIT_DOWN 8
 
+/* The world is at most 255 tiles (2040 pixels) a side, with solid() answering 1 past it: a position there plus a step
+   of BODY_MAX_SPEED still fits in an int16_t. */
 typedef struct {
-    int16_t x, y;   /* the box's top-left corner in the world, never negative: at most 2047 pixels */
-    int16_t vx, vy; /* movement each frame, within -BODY_MAX_SPEED to BODY_MAX_SPEED */
+    int16_t x, y;   /* the box's top-left corner in the world, never negative */
+    int16_t vx, vy; /* movement each frame, kept by the caller within -BODY_MAX_SPEED to BODY_MAX_SPEED */
     uint8_t w, h;   /* the box in pixels */
 } body_t;
 

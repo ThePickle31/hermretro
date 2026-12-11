@@ -22,7 +22,8 @@ which every run starts from. Its play state only counts presses of A for ten sec
 
 `body.c`, `body.h`: a `body_t` box with position and speed in sixteenths of a pixel, `body_move(&body, solid)`
 moving it along x then y against your `solid(tx, ty)` tile test, returning the sides that hit; `approach()` for
-acceleration and drag. The world may be up to 2047 pixels a side.
+acceleration and drag. The world may be up to 255 tiles (2040 pixels) a side, its edge solid; keep speeds within
+`BODY_MAX_SPEED`.
 
 ## Sprites
 

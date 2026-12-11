@@ -134,6 +134,38 @@ test("body: sub-pixel speed, and a box stopped flush on each side of a wall, the
   assert.ok(free.x > 8 && free.y < 128, `left the corner: ${JSON.stringify(free)}`);
 });
 
+test("body: at the far edge of a world of 255 tiles a side, at full speed, a box stops flush on both axes", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t);
+  await studio.writeAll({
+    ...(await pieces("body")),
+    "src/main.c": harness({
+      includes: ["body.h"],
+      top: [
+        "static uint8_t solid(uint8_t tx, uint8_t ty) { return tx >= 255 || ty >= 255; }",
+        "body_t dot, box;",
+        "uint8_t dot_hits, box_hits;",
+      ].join("\n"),
+      setup: [
+        "dot.x = dot.y = BODY_PX(2039) + 15; dot.w = dot.h = 1;",
+        "box.x = BODY_PX(2000); box.y = BODY_PX(1990); box.w = 8; box.h = 16;",
+      ].join("\n"),
+      loop: [
+        "dot.vx = dot.vy = box.vx = box.vy = BODY_MAX_SPEED;",
+        "dot_hits |= body_move(&dot, solid);",
+        "box_hits |= body_move(&box, solid);",
+      ].join("\n"),
+    }),
+  });
+  await studio.run(await studio.build());
+  await studio.step([], 20);
+  const at = async (name) => {
+    const bytes = await studio.bytes(name, 10);
+    return [bytes.readInt16LE(0) / 16, bytes.readInt16LE(2) / 16];
+  };
+  assert.deepEqual([await at("dot"), await studio.value("dot_hits")], [[2039, 2039], 2 | 8]);
+  assert.deepEqual([await at("box"), await studio.value("box_hits")], [[2032, 2024], 2 | 8]);
+});
+
 const HERO_COLOURS = [
   [248, 216, 0, 255],
   [200, 0, 40, 255],
