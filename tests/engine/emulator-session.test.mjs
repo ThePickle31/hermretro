@@ -1,13 +1,13 @@
 // No ROM runs here: the PyBoy worker is never started.
 import assert from "node:assert/strict";
-import { mkdtemp, realpath, rm } from "node:fs/promises";
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 
 import { EmulatorSession } from "../../engine/src/emulator/emulator-session.js";
 
-async function emulatorSession(t, authorized = (root) => root) {
+async function emulatorSession(t, authorized = (root) => root, projectFile = "project.gbsproj") {
   const root = await realpath(await mkdtemp(path.join(tmpdir(), "hermretro-emulator-session-")));
   t.after(() => rm(root, { recursive: true, force: true }));
   const session = { authorizedOperationRoot: (projectRoot = root) => authorized(projectRoot) };
@@ -16,7 +16,11 @@ async function emulatorSession(t, authorized = (root) => root) {
     serviceOptions: {},
     session,
     ready: async () => undefined,
-    selectedProject: async () => ({ projectRoot: root, projectPath: path.join(root, "project.gbsproj") }),
+    selectedProject: async () => ({
+      projectRoot: root,
+      projectPath: path.join(root, projectFile),
+      format: projectFile === "gbdk.json" ? "c" : "distributed",
+    }),
     errorResult: (error) => ({ structuredContent: { error: error.message, code: error.code } }),
   });
   t.after(() => emulator.close());
@@ -102,4 +106,16 @@ test("without a build's source context the session debugs the ROM only", async (
   const live = await emulator.stepLiveState({});
   assert.equal(live.code, "SOURCE_DEBUG_DISABLED");
   assert.match(live.error, /runs without source debugging/);
+});
+
+test("a game written in C is told GB Studio's source debugging does not apply to it, and what does", async (t) => {
+  const { emulator, root } = await emulatorSession(t, undefined, "gbdk.json");
+  await writeFile(path.join(root, "game.gbc"), Buffer.alloc(32 * 1024));
+  const told = { message: /^This game is written in C: GB Studio's source debugging .* no rebuild changes that\. Read a variable by its C name with emulator_inspect/ };
+  await assert.rejects(() => emulator.run(path.join(root, "game.gbc"), {}, "source"), { code: "SOURCE_DEBUG_UNAVAILABLE", ...told });
+  await assert.rejects(() => emulator.inspectSource({}), { code: "SOURCE_DEBUG_DISABLED", ...told });
+  await assert.rejects(() => emulator.stepWatch({ until: {} }), { code: "SOURCE_DEBUG_DISABLED", ...told });
+  const live = await emulator.stepLiveState({});
+  assert.equal(live.code, "SOURCE_DEBUG_DISABLED");
+  assert.match(live.error, told.message);
 });
