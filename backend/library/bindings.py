@@ -9,6 +9,7 @@ from ..system import flags
 from . import ownership, plan_stages, project
 
 MAX_FORMER = 32
+CHAT_KINDS = "chatKinds"
 NO_SOURCE = "This game was installed without its source, so it has no chat."
 # How a New Game conversation creates its project, by the kind of game it makes.
 NEW_PROJECT = {
@@ -144,16 +145,44 @@ def build_start(
         if plan is True:
             plan_stages.begin(record, profile)
         data["pending"][stored] = record
-        # Keep the newest few: an abandoned New Game should not linger forever.
-        records = [
-            (key, project.timestamp(item.get("createdAt")))
-            for key, item in data["pending"].items()
-            if isinstance(item, dict)
-        ]
-        for key, _ in sorted(records, key=lambda item: item[1])[:-max_pending]:
-            del data["pending"][key]
+        _keep_newest(data["pending"], max_pending)  # an abandoned New Game should not linger forever
         registry._save(data)
         return record
+
+
+def _keep_newest(records: dict, most: int) -> None:
+    dated = [(key, project.timestamp(item.get("createdAt"))) for key, item in records.items() if isinstance(item, dict)]
+    for key, _ in sorted(dated, key=lambda item: item[1])[:-most]:
+        del records[key]
+
+
+def chat_kind(registry, profile: str | None, stored: str, kind, *, max_kept: int) -> str | None:
+    """What a chat with no game and no New Game record makes: the kind ``kind()`` names the first time it is asked,
+    kept for that chat in ``chatKinds``. None for a chat that has a game or a New Game record."""
+    with registry._locked():
+        data = registry.load()
+        if _binding_in(data, profile, {stored})[0] is not None:
+            return None
+        record = _kept_in(data, profile, {stored})
+        if record is None:
+            record = {"storedId": stored, "profile": profile, "createdAt": time.time(), "kind": kind(), "aliases": []}
+            kept = data.setdefault(CHAT_KINDS, {})
+            kept[stored] = record
+            _keep_newest(kept, max_kept)
+            registry._save(data)
+        return new_game_kind(record)
+
+
+def kept_kind(registry, profile: str | None, ids) -> str | None:
+    """The kind ``chat_kind`` kept for a chat, None when it kept none."""
+    record = _kept_in(registry.load(), profile, {value for value in ids if isinstance(value, str) and value})
+    return new_game_kind(record) if record else None
+
+
+def _kept_in(data: dict, profile: str | None, wanted: set) -> dict | None:
+    kept = data.get(CHAT_KINDS)
+    records = kept.values() if isinstance(kept, dict) else ()
+    return next((record for record in records if _session_matches(record, profile, wanted)), None)
 
 
 def build_cancel(registry, stored: str, profile: str | None) -> bool:
@@ -292,10 +321,15 @@ def note_alias(registry, profile: str | None, conversation_id: str, session_id: 
         data = registry.load()
         kind, _, found = _binding_in(data, profile, {conversation_id})
         binding = found.get("session") if kind == "game" else found
-        if not isinstance(binding, dict) or session_id in session_aliases(binding):
+        if kind is None:  # a kept kind is kept under a session id: the conversation's id becomes an alias of it
+            binding = _kept_in(data, profile, {conversation_id, session_id})
+        if not isinstance(binding, dict):
             return
-        binding["aliases"] = (session_aliases(binding) + [session_id])[-16:]
-        registry._save(data)
+        known = {binding["storedId"], *session_aliases(binding)}
+        added = [value for value in (conversation_id, session_id) if value not in known]
+        if added:
+            binding["aliases"] = (session_aliases(binding) + added)[-16:]
+            registry._save(data)
 
 
 def bound_in(profile: str | None, ids):

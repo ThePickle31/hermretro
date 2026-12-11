@@ -48,6 +48,7 @@ VERSION = 1
 SELECTORS = frozenset({"project_select", "project_create", "project_create_blank"})
 MAX_PRESENTATIONS = 100
 MAX_PENDING = 50
+MAX_CHAT_KINDS = 50
 MAX_NOTE_CHARS = 300
 FIRST_CARDS_PER_SECTION = 4
 
@@ -241,8 +242,8 @@ class Registry:
 
     def forget_chats(self, kept: set[str] | None = None) -> None:
         """Games let go of conversations that are gone (the factory reset deleted the studio's chats): a Build
-        session, a chat link and a New Game conversation not yet claimed, unless named in ``kept`` (the session ids
-        still there; None: none are). A first plan still owed stays owed."""
+        session, a chat link, a New Game conversation not yet claimed and a chat's kept kind, unless named in ``kept``
+        (the session ids still there; None: none are). A first plan still owed stays owed."""
         if not self.path.exists():
             return
         kept = kept or set()
@@ -270,6 +271,10 @@ class Registry:
                 else:
                     entry.pop("formerSessions", None)
             data["pending"] = {stored: value for stored, value in (data.get("pending") or {}).items() if stored in kept}
+            if isinstance(data.get(bindings.CHAT_KINDS), dict):
+                data[bindings.CHAT_KINDS] = {
+                    stored: value for stored, value in data[bindings.CHAT_KINDS].items() if stored in kept
+                }
             self._save(data)
 
     def remove(self, identifier: str) -> dict | None:
@@ -384,6 +389,12 @@ class Registry:
 
     def build_start(self, stored: str, profile: str | None, name=None, plan=False, kind=lambda: "gbstudio") -> dict:
         return bindings.build_start(self, stored, profile, name, plan, kind, max_pending=MAX_PENDING)
+
+    def chat_kind(self, profile: str | None, stored: str, kind) -> str | None:
+        return bindings.chat_kind(self, profile, stored, kind, max_kept=MAX_CHAT_KINDS)
+
+    def kept_kind(self, profile: str | None, ids) -> str | None:
+        return bindings.kept_kind(self, profile, ids)
 
     def build_cancel(self, stored: str, profile: str | None) -> bool:
         return bindings.build_cancel(self, stored, profile)
