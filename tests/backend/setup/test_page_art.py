@@ -1,6 +1,8 @@
 import base64
+import os
 import re
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -57,17 +59,33 @@ class PageArt(unittest.TestCase):
 
         self.assertEqual(sorted(answer["logos"]), ["openai.png"])
 
-    def test_a_linked_cartridge_or_logo_folder_answers_unavailable(self):
-        for linked in ("cart-hermretro.png", "providers"):
+    def test_a_linked_cartridge_logo_folder_or_art_folder_answers_unavailable(self):
+        for linked in ("cart-hermretro.png", "providers", "."):
             with self.subTest(linked), tempfile.TemporaryDirectory() as tmp:
                 art = self.art_copy(tmp)
-                target = Path(tmp) / f"real-{linked}"
-                (art / linked).rename(target)
-                (art / linked).symlink_to(target)
+                link = (art / linked).resolve()
+                target = Path(tmp) / f"real-{link.name}"
+                link.rename(target)
+                link.symlink_to(target)
                 with mock.patch.object(paths, "ART_DIR", art):
                     answer = ask()
 
                 self.assertEqual((answer["ok"], answer["code"]), (False, "UNAVAILABLE"))
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "no FIFOs here")
+    def test_a_fifo_cartridge_answers_unavailable_without_waiting_for_a_writer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            art = self.art_copy(tmp)
+            (art / "cart-hermretro.png").unlink()
+            os.mkfifo(art / "cart-hermretro.png")
+            answers = []
+            with mock.patch.object(paths, "ART_DIR", art):
+                reader = threading.Thread(target=lambda: answers.append(ask()), daemon=True)
+                reader.start()
+                reader.join(timeout=10)
+
+        self.assertFalse(reader.is_alive(), "the reader waits for a writer")
+        self.assertEqual((answers[0]["ok"], answers[0]["code"]), (False, "UNAVAILABLE"))
 
     def test_missing_pictures_answer_unavailable(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(paths, "ART_DIR", Path(tmp)):
