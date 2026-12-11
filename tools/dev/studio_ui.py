@@ -51,6 +51,13 @@ def arguments(ui: argparse.ArgumentParser, verbs: tuple[str, ...]) -> None:
     ui.add_argument("--timeout", type=int, help="say, wait, idle: give up after this many seconds")
 
 
+def parsed(words: list[str]) -> argparse.Namespace:
+    """Words and options in any order: Python 3.11's parse_args ends the words at the first option."""
+    ui = argparse.ArgumentParser(prog="python tools/dev ui")
+    arguments(ui, (*VERBS, "run"))
+    return ui.parse_intermixed_args(words, argparse.Namespace(command="ui", run=run))
+
+
 def request(args) -> tuple[str, dict]:
     """The browser call a parsed `ui` command stands for."""
     rest, verb = args.args, args.verb
@@ -124,7 +131,7 @@ def requests(lines: list[str]) -> list[tuple[str, dict]]:
     calls = []
     for line in lines:
         try:
-            calls.append(request(step.parse_args(shlex.split(line))))
+            calls.append(request(step.parse_intermixed_args(shlex.split(line))))
         except (ValueError, studio.StudioError) as error:
             raise studio.StudioError(f"step {line!r}: {error}") from error
     return calls
