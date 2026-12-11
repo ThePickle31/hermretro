@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -108,8 +109,8 @@ test("a map larger than the build's output budget, or not a regular file, is not
   assert.deepEqual(codes(await mapDiagnostics(big)), [{ code: "ROM_BANK_OVERFLOW", bank: 0 }]);
 });
 
-test("what the compiler and linker print is read as the cause it is", () => {
-  const read = cOutputDiagnostics({
+test("what the compiler and linker print is read as the cause it is", async () => {
+  const read = await cOutputDiagnostics({
     success: false,
     staged: ["gbdk.json", "src/main.c", "src/levels/one.c", "src/big.c", "src/bad.c"],
     stderr: [
@@ -149,8 +150,8 @@ test("what the compiler and linker print is read as the cause it is", () => {
   assert.ok(read.every((diagnostic) => !/toolchain_doctor/.test(diagnostic.suggestedAction)));
 });
 
-test("a symbol the linker spells without C's leading _, used by an assembly file without a module name, is named as spelled", () => {
-  const [undefinedSymbol, twice] = cOutputDiagnostics({
+test("a symbol the linker spells without C's leading _, used by an assembly file without a module name, is named as spelled", async () => {
+  const [undefinedSymbol, twice] = await cOutputDiagnostics({
     success: false,
     staged: [],
     stdout: "",
@@ -162,9 +163,9 @@ test("a symbol the linker spells without C's leading _, used by an assembly file
   assert.match(twice.suggestedAction, /\(as _cpu in a \.c file or __cpu:: in a \.s file\)/);
 });
 
-test("a warning in any file the build staged is listed with its file and line, and one in GBDK's headers is not", () => {
+test("a warning in any file the build staged is listed with its file and line, and one in GBDK's headers is not", async () => {
   const staged = ["src/main.c", "src/levels.def", "src/odd (dir)/x y.h", "assets/a.h"];
-  const read = cOutputDiagnostics({
+  const read = await cOutputDiagnostics({
     success: true,
     staged,
     stdout: "",
@@ -187,6 +188,23 @@ test("a warning in any file the build staged is listed with its file and line, a
       ["COMPILER_WARNING", "assets/a.h", 2],
     ],
   );
+});
+
+test("a warning in a staged file the compiler spells otherwise is listed by its staged spelling where the disk ignores letter case, and not where it keeps case apart", async () => {
+  const staged = ["src/main.c", "src/levels.h"];
+  const folded = (name) => name.toLowerCase();
+  const read = async (onDisk) =>
+    (
+      await cOutputDiagnostics({
+        success: true,
+        staged,
+        onDisk,
+        stdout: "",
+        stderr: "src/Levels.h:3:2: warning: #warning check this level\nsrc/Gone.h:1:2: warning: #warning not staged",
+      })
+    ).map(({ code, resourcePath, line }) => [code, resourcePath, line]);
+  assert.deepEqual(await read(async (name) => staged.some((file) => folded(file) === folded(name))), [["COMPILER_WARNING", "src/levels.h", 3]]);
+  assert.deepEqual(await read(async (name) => staged.includes(name)), []);
 });
 
 /** A built C game, then its `src/main.c` replaced by `main` and built again: the second result, and the built files
@@ -269,6 +287,20 @@ test("a build lists a warning in a file of the game it staged, and none in GBDK'
   assert.deepEqual(
     result.diagnostics.map(({ code, resourcePath, line }) => ({ code, resourcePath, line })),
     [{ code: "COMPILER_WARNING", resourcePath: "src/levels.def", line: 2 }],
+  );
+});
+
+test("a build lists a warning in a staged header named in other letter case by the game's spelling where the disk ignores case", async (t) => {
+  const game = await cGame(t, {
+    "src/main.c": "SAY src/Levels.h:2:2: warning: #warning here\n",
+    "src/levels.h": "#warning here\n",
+  });
+  if (!existsSync(path.join(game.root, "src/Levels.h"))) return t.skip("this disk keeps letter case apart");
+  const { result } = await game.build();
+  assert.equal(result.success, true);
+  assert.deepEqual(
+    result.diagnostics.map(({ code, resourcePath, line }) => ({ code, resourcePath, line })),
+    [{ code: "COMPILER_WARNING", resourcePath: "src/levels.h", line: 2 }],
   );
 });
 
