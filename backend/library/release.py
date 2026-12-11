@@ -16,12 +16,12 @@ import os
 import time
 from pathlib import Path
 
-from . import game_card, layout, licence, organization
+from . import c_sources, game_card, layout, licence, organization
 from .publish import publish_github
 from .freshness import source_digest
 from .layout import INSTALL_FILE, PENDING_FILE, PUBLISH_FILE
 from .descriptors import project_file, project_files
-from .project import GAME_FILES, PYTHON_CACHE, SAVE_LEFTOVERS, file_sha256
+from .project import GAME_FILES, PYTHON_CACHE, SAVE_LEFTOVERS, file_sha256, written_in_c
 
 VERSION_PARTS = ("major", "minor", "patch")
 # installed_digest's version, which an install record names.
@@ -245,8 +245,10 @@ def installed_digest(root: Path, *, mode: str) -> str:
     """What a user's edit of an installed game changes: its game files (but a README or ``.gitignore`` nobody wrote,
     ``layout.replaceable``, the ``LICENSE`` hermretro writes itself, which a newer hermretro may rewrite, and the
     fields of ``game.json`` it records as it lays out and builds the game), every file of its project and source
-    folders, hidden ones too, and for a game alone its ROM. A game with its source rebuilds its ROM from that source, so the ROM and every
-    other build output are left out: a build never counts as an edit. A game alone that gains a project counts."""
+    folders, hidden ones too, a project file that is a link by its link text (never followed), a C game's ``src/`` as
+    its build lists it (``c_sources.entries``; a refused walk counts as changed), and for a game alone its ROM. A game
+    with its source rebuilds its ROM from that source, so the ROM and every other build output are left out: a build
+    never counts as an edit. A game alone that gains a project counts."""
     root = Path(root)
     found = [name for name in GAME_FILES if _regular(root / name)]
     found = [name for name in found if not (name in ("README.md", ".gitignore") and layout.replaceable(root / name))]
@@ -255,7 +257,9 @@ def installed_digest(root: Path, *, mode: str) -> str:
     if mode == "game":
         rom = installed_rom_path(root) or layout.game_rom(root)
         found += [rom] if _regular(root / rom) else []
-    found += [path.name for path in project_files(root) if _regular(path)]
+    projects = project_files(root)
+    found += [path.name for path in projects if _regular(path)]
+    known = {path.name: "link\0" + os.readlink(path) for path in projects if path.is_symlink()}
     for folder in layout.SOURCE_FOLDERS:
         if (root / folder).is_symlink():
             continue
@@ -264,9 +268,17 @@ def installed_digest(root: Path, *, mode: str) -> str:
             found += [
                 Path(directory, name).relative_to(root).as_posix() for name in names if _regular(Path(directory, name))
             ]
+    if written_in_c(root):
+        try:
+            found += [relative for relative, _path, _info in c_sources.entries(root) if relative.startswith("src/")]
+        except (OSError, c_sources.Refused, RecursionError, UnicodeError):
+            known["src"] = "refused"
     digest = hashlib.sha256(f"hermretro\0installed\0v{FINGERPRINT_VERSION}\0".encode())
-    for relative in sorted(found):
-        content = _card_digest(root) if relative == game_card.CARD_FILE else file_sha256(root / relative)
+    for relative in sorted([*found, *known]):
+        if relative in known:
+            content = known[relative]
+        else:
+            content = _card_digest(root) if relative == game_card.CARD_FILE else file_sha256(root / relative)
         digest.update(relative.encode() + b"\0" + content.encode() + b"\0")
     return digest.hexdigest()
 

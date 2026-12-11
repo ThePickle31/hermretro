@@ -307,9 +307,10 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   the install checked, `published` whether the author's `game.json` named its SHA-256). `installed_digest` (the
   `fingerprint`, version 3) covers the game files but a README and `.gitignore` nobody wrote (`layout.replaceable`),
   the `LICENSE` hermretro writes and `game.json`'s fields it writes itself (`layout.MANAGED_FIELDS`: `format`,
-  `romSha256`, `builtWith`), every file of the project and the source folders (hidden ones too), and for the game
-  alone its ROM; a game with its source rebuilds its ROM, so its ROM and build output never count as an edit, and a
-  game alone that gains a project counts.
+  `romSha256`, `builtWith`), every file of the project and the source folders (hidden ones too), a project file that
+  is a link by its link text (never followed), a C game's `src/` as its build lists it (`c_sources.entries`; a
+  refused walk counts as changed), and for the game alone its ROM; a game with its source rebuilds its ROM, so its
+  ROM and build output never count as an edit, and a game alone that gains a project counts.
 - **Ids.** The game id in `game.json` (32 hex digits, `layout.game_identity`) is the same on every machine and through
   every publish and install; the library's id (`game_id`, 12 hex digits of the folder's path) is this machine's, and
   changes when a folder moves (`Registry.move`).
