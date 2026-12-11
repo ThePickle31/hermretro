@@ -486,7 +486,7 @@ async function detectCli(result, context) {
           packaged
             ? nextStep("cli", context.roots, context.platform)
             : context.platform === "win32"
-              ? `Run scripts/setup.ps1 from ${context.roots.packageRoot} again, without --use-existing: it compiles the CLI in ${cliRoot} again.`
+              ? `Run node scripts/setup-compiler.mjs from ${context.roots.packageRoot} again, without --use-existing: it compiles the CLI in ${cliRoot} again.`
               : `${nextStep("cli", context.roots, context.platform)} The engine keeps the CLI in ${cliRoot} until GB_STUDIO_TOOLCHAIN_ROOT names the toolchain folder that setup prepared.`,
         ];
       }
