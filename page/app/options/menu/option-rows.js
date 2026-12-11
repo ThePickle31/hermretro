@@ -1,17 +1,23 @@
 import { jsx, jsxs, useLayoutEffect, useRef } from '#sdk'
 
-const HINTS = [['↑↓', 'Move'], ['←→', 'Change', row => row.change], ['↵', 'Open', row => row.open ?? row.screen], ['↵', 'Choose', row => row.pick], ['Esc', 'Back']]
+const HINTS = [
+  ['↑↓', 'Move', (rows, tabs) => tabs || rows.length > 1],
+  ['←→', 'Change', rows => rows.some(row => row.change)],
+  ['↵', 'Open', rows => rows.some(row => row.open ?? row.screen)],
+  ['↵', 'Choose', rows => rows.some(row => row.pick)],
+  ['Esc', 'Back', () => true]
+]
 
-export function footHints(rows) {
-  return HINTS.filter(([, , shows]) => !shows || rows.some(shows)).map(([key, label]) => [key, label])
+export function footHints(rows, tabs = false) {
+  return HINTS.filter(([, , shows]) => shows(rows, tabs)).map(([key, label]) => [key, label])
 }
 
 function Value({ row }) {
-  if (row.pick) {
+  const tone = row.tone ? `cs-opt-${row.tone}` : undefined
+
+  if (row.pick && typeof row.picked === 'boolean') {
     return jsx('span', { className: row.picked ? 'cs-opt-picked' : 'cs-opt-dim', children: row.picked ? `✓ ${row.value}` : row.value })
   }
-
-  const tone = row.tone ? `cs-opt-${row.tone}` : undefined
 
   if (row.open) {
     const open = event => {
@@ -36,7 +42,7 @@ function Value({ row }) {
     children: mark
   })
 
-  return jsxs('span', { children: [step(-1, '◀︎', 'Previous'), row.value, step(1, '▶︎', 'Next')] })
+  return jsxs('span', { className: tone, children: [step(-1, '◀︎', 'Previous'), row.value, step(1, '▶︎', 'Next')] })
 }
 
 export function OptionRows({ rows, at, onPoint }) {
@@ -62,7 +68,11 @@ export function OptionRows({ rows, at, onPoint }) {
       jsxs('div', {
         'aria-current': index === at || undefined,
         className: ['cs-opt-row', row.pick ? 'pick' : '', index === at ? 'on' : ''].filter(Boolean).join(' '),
-        onClick: () => (row.pick ?? (row.screen ? row.open : null) ?? (() => onPoint(index)))(),
+        onClick: () => {
+          onPoint(index)
+          if (row.pick) row.pick()
+          else if (row.screen) row.open()
+        },
         role: 'listitem',
         title: row.title,
         children: [jsx('i', { children: '▶︎' }), jsx('b', { children: row.label }), jsx(Value, { row })]

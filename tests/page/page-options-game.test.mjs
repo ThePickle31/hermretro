@@ -52,6 +52,16 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.equal(scenario.storage.buildModel, undefined)
   })
 
+  await act(async () => { [...doc.querySelectorAll('.cs-opt-row b')].find(label => label.textContent === 'Model').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await settle()
+  check('a click on the Model row opens its screen', () => assert.equal(title(), 'Options › Model'))
+  await press('Escape')
+  check('and Esc comes back to the row that was clicked', () => {
+    assert.equal(title(), 'Options')
+    assert.equal(current(), 'Model')
+  })
+  await press('ArrowUp')
+
   await press('ArrowRight')
   check('Start with is saved, and the untouched New Game follows it', () => {
     assert.equal(scenario.storage.buildStartWith, 'plan')

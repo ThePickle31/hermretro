@@ -26,10 +26,11 @@ studio, back })` is a hook and returns `{ rows, start?, beside?, below?, dialog?
 | `start` | the row the cursor starts on (a screen; default the first) |
 | `beside` | an element shown to the right of the rows (Player's device art) |
 | `below` | an element shown under them (Look's background preview) |
-| `dialog` | an element shown over the box: a confirm or a form, which takes its own keys |
+| `dialog` | an element shown over the box: a confirm or a form; the keys pressed inside it never reach the menu, so it handles its own Esc |
 
-The foot's hints come from the rows: ↑↓ Move and Esc Back always, ←→ Change when a row changes, ↵ Open when a row
-runs or opens a screen, ↵ Choose when the rows are list items.
+The foot's hints come from the rows: ↑↓ Move when there is somewhere to move (a second row, or a tab's tab bar),
+←→ Change when a row changes, ↵ Open when a row runs or opens a screen, ↵ Choose when the rows are list items, and
+Esc Back always. A click on a row puts the cursor on it, then chooses an entry or opens a screen.
 
 The tabs: Game (the defaults for new games: Start with, the Model screen listing every signed-in model, effort,
 Fast, Playable copy), Player (the inline player's choices beside the skin's device art around the newest game's
@@ -37,17 +38,17 @@ picture), Look (the background, previewed below) and Labs (the Benchmark page's 
 
 ## Add a setting
 
-One line in a tab's `rows`, from `#app/options/rows.js`. Every kind takes `gap: true` (a space above it); the kinds
-whose value is plain text also take `tone` (`good`, `warn` or `danger`).
+One line in a tab's `rows`, from `#app/options/rows.js`. Every kind takes `gap: true` (a space above it) and
+`tone` (`good`, `warn` or `danger`), which colours its value; a list entry that is picked or not keeps ✓ and its own colours.
 
 | Helper | Shows | Notes |
 |---|---|---|
 | `choiceRow({ id, label, choices, current, choose, locked })` | ◀ value ▶ | `choices` are `{ id, label }`; `choose(id)`; `locked` shows the value with no arrows |
 | `toggleRow({ id, label, on, set, locked })` | ◀ On/Off ▶ | `set(boolean)` |
-| `actionRow({ id, label, value, run })` | value ▶ | ↵ or a click runs `run`; a null `run` shows no ▶ |
+| `actionRow({ id, label, value, run })` | value ▶ | ↵ or a click on its ▶ runs `run`; a null `run` shows no ▶ |
 | `screenRow({ id, label, value, screen })` | value ▶ | ↵ or a click opens `screen` |
 | `infoRow({ id, label, value })` | value | read-only |
-| `itemRow({ id, label, value, picked, choose })` | ✓ value | an entry of a list screen, chosen with ↵ or a click |
+| `itemRow({ id, label, value, picked, choose })` | ✓ value | an entry of a list screen, chosen with ↵ or a click; a `picked` that is not a boolean shows the value plain, in its `tone` |
 
 ## Add a tab
 
@@ -72,7 +73,7 @@ by itself (as the Model screen does after a choice).
 
 ## Tests
 
-`tests/page/page-options-rows.test.mjs` reads the sources: the row kinds and the hints. The others drive the built
+`tests/page/page-options-rows.test.mjs` reads the sources: the row kinds, the hints, the tones drawn and a dialog's keys. The others drive the built
 bundle (`node tools/bundle/bundle.mjs` first): `page-options.test.mjs` (the menu: keys, tabs, values, saving, the
 Player and Look tabs), `page-options-labs.test.mjs` (a Hermes setting's row: its value, the write, a refusal),
 `page-options-game.test.mjs` (the Game tab, the Model screen, New Game following them),

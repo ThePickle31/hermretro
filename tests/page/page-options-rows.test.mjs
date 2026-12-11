@@ -4,11 +4,22 @@ import { registerAliases } from './aliases.mjs'
 
 registerAliases()
 
+const { JSDOM } = await import('jsdom')
+const dom = new JSDOM('<!doctype html><div id="root"></div>')
+
+globalThis.window = dom.window
+globalThis.document = dom.window.document
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+const { act } = await import('react')
+const { createRoot } = await import('react-dom/client')
+const { jsx } = await import('react/jsx-runtime')
 const { actionRow, choiceRow, infoRow, itemRow, screenRow, toggleRow } = await import('#app/options/rows.js')
-const { footHints } = await import('#app/options/menu/option-rows.js')
+const { footHints, OptionRows } = await import('#app/options/menu/option-rows.js')
+const { OptionsMenu } = await import('#app/options/menu/options-menu.js')
 
 const SIZES = [{ id: 1, label: 'Small' }, { id: 2, label: 'Medium' }, { id: 3, label: 'Large' }]
-const labels = rows => footHints(rows).map(([key, label]) => `${key} ${label}`)
+const labels = (rows, tabs) => footHints(rows, tabs).map(([key, label]) => `${key} ${label}`)
 
 test('choiceRow shows the current choice and its arrows step through the choices, wrapping round', () => {
   const chosen = []
@@ -73,9 +84,69 @@ test('the hints name only what the rows shown do, in a fixed order', () => {
   const item = itemRow({ id: 'm', label: 'M', value: 'A', picked: false, choose: () => {} })
 
   assert.deepEqual(labels([screen, choice]), ['↑↓ Move', '←→ Change', '↵ Open', 'Esc Back'])
-  assert.deepEqual(labels([choice]), ['↑↓ Move', '←→ Change', 'Esc Back'])
-  assert.deepEqual(labels([action]), ['↑↓ Move', '↵ Open', 'Esc Back'])
-  assert.deepEqual(labels([item]), ['↑↓ Move', '↵ Choose', 'Esc Back'])
+  assert.deepEqual(labels([choice], true), ['↑↓ Move', '←→ Change', 'Esc Back'])
+  assert.deepEqual(labels([action, item]), ['↑↓ Move', '↵ Open', '↵ Choose', 'Esc Back'])
   assert.deepEqual(labels([locked, infoRow({ id: 'v', label: 'V' }), actionRow({ id: 'r', label: 'R' })]), ['↑↓ Move', 'Esc Back'])
-  assert.deepEqual(labels([]), ['↑↓ Move', 'Esc Back'])
+})
+
+test('↑↓ Move shows only where there is somewhere to move: a second row, or the tab bar above a tab', () => {
+  const item = itemRow({ id: 'm', label: 'M', value: 'A', picked: false, choose: () => {} })
+
+  assert.deepEqual(labels([item]), ['↵ Choose', 'Esc Back'])
+  assert.deepEqual(labels([]), ['Esc Back'])
+  assert.deepEqual(labels([], true), ['↑↓ Move', 'Esc Back'])
+})
+
+const mount = async element => {
+  const node = document.createElement('div')
+  const root = createRoot(node)
+
+  document.body.append(node)
+  await act(async () => root.render(element))
+
+  return { node, unmount: () => act(async () => root.unmount()) }
+}
+
+test('a tone colours a choice, a plain value and an unpicked entry, and a picked entry keeps its ✓', async () => {
+  const rows = [
+    choiceRow({ id: 'size', label: 'Size', choices: SIZES, current: 1, choose: () => {}, tone: 'warn' }),
+    infoRow({ id: 'version', label: 'Version', value: '1.0', tone: 'good' }),
+    actionRow({ id: 'reset', label: 'Reset', run: () => {}, tone: 'danger' }),
+    { ...itemRow({ id: 'p', label: 'P', value: 'Ready', choose: () => {}, tone: 'good' }), picked: undefined },
+    itemRow({ id: 'm', label: 'M', value: 'A', picked: true, choose: () => {}, tone: 'warn' }),
+    itemRow({ id: 'n', label: 'N', value: 'B', picked: false, choose: () => {} })
+  ]
+  const { node, unmount } = await mount(jsx(OptionRows, { at: 0, onPoint: () => {}, rows }))
+  const values = [...node.querySelectorAll('.cs-opt-row > span')].map(span => [span.className, span.textContent.replace(/[◀▶︎]/g, '')])
+
+  assert.deepEqual(values, [['cs-opt-warn', 'Small'], ['cs-opt-good', '1.0'], ['cs-opt-danger', ''], ['cs-opt-good', 'Ready'], ['cs-opt-picked', '✓ A'], ['cs-opt-dim', 'B']])
+  await unmount()
+})
+
+test('keys pressed inside a dialog stay the dialog\'s: the menu neither moves, changes nor closes', async () => {
+  const chosen = []
+  let closed = 0
+  const tab = {
+    id: 'form',
+    label: 'Form',
+    useRows: () => ({
+      rows: [choiceRow({ id: 'size', label: 'Size', choices: SIZES, current: 1, choose: id => chosen.push(id) }), infoRow({ id: 'v', label: 'V' })],
+      dialog: jsx('input', { 'aria-label': 'Key' })
+    })
+  }
+  const { node, unmount } = await mount(jsx(OptionsMenu, { ctx: {}, studio: {}, onClose: () => { closed += 1 }, tabs: [tab, { ...tab, id: 'other', label: 'Other' }] }))
+  const input = node.querySelector('.cs-opt-dlg-slot input')
+  const press = async key => {
+    const event = new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    await act(async () => { input.dispatchEvent(event) })
+    return event.defaultPrevented
+  }
+
+  input.focus()
+  const taken = [await press('ArrowRight'), await press('ArrowLeft'), await press('ArrowDown'), await press('Escape')]
+
+  assert.deepEqual(taken, [false, false, false, false])
+  assert.deepEqual([chosen, closed, node.querySelector('.cs-opt-row.on b')?.textContent], [[], 0, 'Size'])
+  assert.equal(node.querySelector('.cs-opt-tabs [aria-selected="true"]').textContent, 'Form')
+  await unmount()
 })
