@@ -119,6 +119,21 @@ hands a tool the selected project alone, under the same transition guard, and
 the C build runs on it in the project's write queue, as do `graphics_reduce` and
 `graphics_to_c` on a C game (under the project write lock) and `graphics_analyze`.
 
+A C build compiles a copy of the game's project file, `src/` and `assets/`, and
+its digest is of that copy. What the compiler read is checked before anything is
+published (`build/c-dependencies.js`): the preprocessor's dependency list
+(`-Wf-MD`, every file an `#include` reached, however its path was spelled), and
+every `.incbin` and `.include` in the assembly lcc assembled (the authored `.s`
+files, the `.asm` it generated, where `INCBIN` and inline `__asm` land, and the
+files of the copy they include), whose operand must be a path in quotes that
+stays in the copy or GBDK. A build that read anything else fails with
+`C_SOURCE_OUTSIDE_GAME` and replaces nothing. The compiler is still not confined
+by the operating system: it runs as the user and can open any file the user can.
+An assembler macro that builds a directive's name out of pieces is not seen by
+the check, which reads directives as written; the check is honest provenance for
+a game written in good faith, and build consent remains what stands between an
+installed game and the user's files.
+
 `project_discover` is read-only and never changes selection. Selecting a
 bundled template (`starter`, `c`) requires `allowStarter: true`; switching during an active build
 returns `PROJECT_BUSY`, and switching during an active emulator session returns

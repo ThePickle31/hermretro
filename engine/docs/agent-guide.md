@@ -381,23 +381,31 @@ resulting cartridge header. The separate `sourcePath` option instead compiles a
 standalone Game Boy C file with GBDK; that probe does not establish that the
 native `.gbsproj` compiles.
 
-For a selected game written in C, `rom_build` copies `gbdk.json`, `src/` and
-`assets/` (regular files only; no links; hidden names, `__pycache__`, `.bak` and
-`.new` skipped; at most 5000 files, 20 MB a file and 50 MB in all) into a folder
-under `build/`, compiles each `.c` and `.s` under the copy's `src/` with GBDK's
-`lcc` (`-Isrc`, from the copy), and links them once with autobanking, MBC5 (with
-`saveKiB` of battery RAM) and the color flag of `colorMode`. The flags are the
-engine's alone. Every source is compiled even after one fails, so one build
-reports each file's errors, located in `src/`. The ROM is checked as a
-cartridge (logo, both checksums, its size, the cartridge type, RAM size and color
-flag asked for) before anything is replaced; then `build/game.gbc.debug/`
-(`game.map`, `game.noi`, `game.sym`, and `build.json` with the ROM's SHA-256) is
-replaced, then the ROM, `build/game.gbc` unless `outputPath` names another
-`.gbc` in the game. A failed or cancelled build replaces nothing. Its
-`colorMode` comes from `gbdk.json` and its symbols are always kept, so
-`colorMode` and `captureDebugArtifacts` are refused; `timeoutMs` covers the whole
-build. The result's `_meta` holds `hermretro/build-sources`, the digest of the
-files it copied.
+For a selected game written in C, `rom_build` copies `gbdk.json` (by the name it
+has in the game), `src/` and `assets/` (regular files only; no links; hidden
+names, `__pycache__`, `.bak` and `.new` skipped; at most 5000 files, 20 MB a file
+and 50 MB in all) into a folder under `build/`, compiles each `.c` and `.s` under
+the copy's `src/` with GBDK's `lcc` (`-Isrc`, from the copy), and links them once
+with autobanking, MBC5 (with `saveKiB` of battery RAM) and the color flag of
+`colorMode`. The flags are the engine's alone. Every source is compiled even
+after one fails, so one build reports each file's errors, located in `src/`.
+Each compile is checked for what it read: an `#include`, an `INCBIN`, or an
+`.incbin` or `.include` in assembly (which must name its file by a path in
+quotes) that reaches a file outside the copy and GBDK fails the build with
+`C_SOURCE_OUTSIDE_GAME`, naming the source and the file. The compilers' output
+is kept up to 8 MiB for the whole build: past that the build stops and the
+result says `outputTruncated`. The ROM is checked as a cartridge (logo, both
+checksums, its size, the cartridge type, RAM size and color flag asked for)
+before anything is replaced; then `build/game.gbc.debug/` (`game.map`,
+`game.noi`, `game.sym`, and `build.json` with the ROM's SHA-256) is replaced,
+then the ROM, `build/game.gbc` unless `outputPath` names another `.gbc` in the
+game. A failed or cancelled build, or one whose ROM cannot be put in place,
+replaces nothing. Its `colorMode` comes from `gbdk.json` and its symbols are
+always kept, so `colorMode` and `captureDebugArtifacts` are refused; `timeoutMs`
+covers the whole build, the cartridge check included, and a build stopped by it,
+a cancel or the output limit says so beside any compile error it met first. The
+result's `_meta` holds `hermretro/build-sources`, the digest of the files it
+copied.
 
 Request authenticated same-build debugging artifacts only when required:
 

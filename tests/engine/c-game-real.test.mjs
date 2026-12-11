@@ -2,9 +2,10 @@
 // engine's emulator (PyBoy) from that toolchain. Skipped, saying so, without one: the fast checks skip it, and the
 // acceptance check runs it with its toolchain (tests/acceptance/c_games.py). By hand:
 //   GB_STUDIO_TOOLCHAIN_ROOT=<setup root>/toolchain node --import ./tests/engine/register.mjs --test tests/engine/c-game-real.test.mjs
+// (the setup root is the one backend/system/paths.py setup_root names; its toolchain is the child folder toolchain/)
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +19,7 @@ import { buildCGame } from "../../engine/src/build/c-build.js";
 import { createGbStudioServer } from "../../engine/src/entry.js";
 import { runtimeExecutablePaths } from "../../engine/src/platform.js";
 import { discoverProject } from "../../engine/src/project/project.js";
+import { builtFiles } from "./c-game-fixture.mjs";
 
 const TEMPLATE = fileURLToPath(new URL("../../engine/examples/c/", import.meta.url));
 const TOOLCHAIN = process.env.GB_STUDIO_TOOLCHAIN_ROOT;
@@ -133,13 +135,13 @@ for (const [saveKiB, ramSizeCode] of [
   });
 }
 
-test("an assembly file and an INCBIN of a file in assets/ are built into the ROM", { skip: NO_GBDK }, async (t) => {
+test("an assembly file including GBDK's global.s and an INCBIN of a file in assets/ are built into the ROM", { skip: NO_GBDK }, async (t) => {
   const tiles = Buffer.from(Array.from({ length: 512 }, (_, index) => (index * 37 + 11) & 0xff));
   const folder = await temporaryFolder(t);
   await mkdir(path.join(folder, "assets"), { recursive: true });
   await writeFile(path.join(folder, "assets", "tiles.bin"), tiles);
   const result = await built(folder, {
-    "src/answer.s": "\t.module answer\n\t.area _CODE\n_asm_answer::\n\tld a, #42\n\tret\n",
+    "src/answer.s": '\t.include "global.s"\n\t.module answer\n\t.area _CODE\n_asm_answer::\n\tld a, #42\n\tret\n',
     "src/main.c": [
       "#include <gb/gb.h>",
       "#include <stdint.h>",
@@ -188,3 +190,84 @@ test("a game in a long folder with a space in its path builds", { skip: NO_GBDK 
   assert.equal(result.success, true, result.stderr);
   assert.equal(result.rom.valid, true);
 });
+
+test("headers in src/ and its sub-folders build, however a source reaches them", { skip: NO_GBDK }, async (t) => {
+  const result = await built(await temporaryFolder(t), {
+    "src/common.h": "#define LEVELS 2\n",
+    "src/levels/level.h": '#include "../common.h"\nextern const unsigned char level_count;\n',
+    "src/levels/one.c": '#include "../common.h"\n#include "level.h"\nconst unsigned char level_count = LEVELS;\n',
+    "src/main.c": '#include <gb/gb.h>\n#include "levels/level.h"\nvolatile unsigned char n;\nvoid main(void) { n = level_count; for (;;) vsync(); }\n',
+  });
+  assert.equal(result.success, true, JSON.stringify(result.diagnostics));
+});
+
+const SECRET = "HERMRETRO-OUTSIDE-7F3A";
+const MAIN = "#include <gb/gb.h>\nvoid main(void) { for (;;) vsync(); }\n";
+
+/** Every file under `folder` but `except` that holds `text`. */
+async function holding(folder, text, except) {
+  const found = [];
+  for (const entry of await readdir(folder, { recursive: true, withFileTypes: true })) {
+    const file = path.join(entry.parentPath, entry.name);
+    if (entry.isFile() && file !== except && (await readFile(file)).includes(text)) found.push(file);
+  }
+  return found;
+}
+
+for (const [name, outside, files, where] of [
+  [
+    "an absolute #include of a file outside the game",
+    ["secret.h", `#define SECRET "${SECRET}"\n`],
+    (file) => ({ "src/main.c": `#include "${file}"\nconst char secret[] = SECRET;\n${MAIN}` }),
+    { resourcePath: "src/main.c" },
+  ],
+  [
+    "a #include that climbs out of the game's copy with ../",
+    ["scratch/secret.h", `#define SECRET "${SECRET}"\n`],
+    () => ({ "src/main.c": `#include "../../../scratch/secret.h"\nconst char secret[] = SECRET;\n${MAIN}` }),
+    { resourcePath: "src/main.c" },
+  ],
+  [
+    "a #include whose path a macro builds",
+    ["secret.h", `#define SECRET "${SECRET}"\n`],
+    (file) => ({ "src/main.c": `#define LEAK "${file}"\n#include LEAK\nconst char secret[] = SECRET;\n${MAIN}` }),
+    { resourcePath: "src/main.c" },
+  ],
+  [
+    "an absolute INCBIN",
+    ["secret.bin", SECRET],
+    (file) => ({ "src/main.c": `#include <gbdk/incbin.h>\nINCBIN(secret, "${file}")\n${MAIN}` }),
+    { resourcePath: "src/main.c" },
+  ],
+  [
+    "an absolute .incbin in an assembly source",
+    ["secret.bin", SECRET],
+    (file) => ({ "src/leak.s": `\t.module leak\n\t.area _CODE\n_leak::\n\t.incbin "${file}"\n` }),
+    { resourcePath: "src/leak.s", line: 4 },
+  ],
+  [
+    "an absolute .include in an assembly source",
+    ["secret.inc", `\t.ascii "${SECRET}"\n`],
+    (file) => ({ "src/leak.s": `\t.module leak\n\t.area _CODE\n_leak::\n\t.include "${file}"\n` }),
+    { resourcePath: "src/leak.s", line: 4 },
+  ],
+]) {
+  test(`${name} fails the build, keeps the earlier ROM and leaves its bytes nowhere in the game`, { skip: NO_GBDK }, async (t) => {
+    const parent = await temporaryFolder(t);
+    const folder = path.join(parent, "game");
+    assert.equal((await built(folder)).success, true);
+    const before = await builtFiles(folder);
+    const secret = path.join(outside[0].startsWith("scratch/") ? folder : parent, outside[0]);
+    await mkdir(path.dirname(secret), { recursive: true });
+    await writeFile(secret, outside[1]);
+    for (const [file, text] of Object.entries(files(secret))) await writeFile(path.join(folder, file), text);
+    const result = (await buildCGame(await discoverProject(folder), { toolchainRoot: TOOLCHAIN })).result;
+    assert.deepEqual([result.success, result.rom], [false, null]);
+    const refusal = result.diagnostics.find((diagnostic) => diagnostic.code === "C_SOURCE_OUTSIDE_GAME");
+    assert.ok(refusal, JSON.stringify(result.diagnostics));
+    assert.deepEqual({ resourcePath: refusal.resourcePath, line: refusal.line }, { line: undefined, ...where });
+    assert.equal(await realpath(refusal.file).catch(() => refusal.file), await realpath(secret));
+    assert.deepEqual(await builtFiles(folder), before);
+    assert.deepEqual(await holding(folder, SECRET, secret), []);
+  });
+}

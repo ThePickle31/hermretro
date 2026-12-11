@@ -114,6 +114,10 @@ export async function writeBuildLog(root, outputPath, { command, args, exitCode,
 }
 const PROJECT_SOURCE_LOCATION =
   /(?:^|[\s'"(])((?:project|assets|plugins)[/\\][^\r\n'"()]*?\.(?:gbsres|png|c|h|s|js|ts))(?:[:(](\d+))?/i;
+const COMPILER_ERROR =
+  /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined symbol|unresolved symbol|syntax error)(?:\s|$)/i;
+const C_COMPILER_ERROR =
+  /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined (?:symbol|global)|unresolved symbol|syntax error)(?:\s|$)/i;
 const C_SOURCE_LOCATION = /(?:^|[\s'"(])((?:src|assets)[/\\][^\r\n'"():]*?\.(?:c|h|s|inc))(?:[:(](\d+))?/i;
 export function summarizeBuildDiagnostics(input) {
   const maximum = 16;
@@ -157,7 +161,9 @@ export function summarizeBuildDiagnostics(input) {
     add({
       severity: "error",
       code: "BUILD_OUTPUT_LIMIT",
-      message: "Compiler output exceeded its 8 MiB per-stream limit and was truncated.",
+      message: input.cProject
+        ? "The compilers' output passed the build's 8 MiB limit, counted across every command; it was cut there and the build stopped."
+        : "Compiler output exceeded its 8 MiB per-stream limit and was truncated.",
       suggestedAction:
         "Inspect the retained output prefix and fix a repeatedly emitted compiler error or overly verbose project plugin before retrying.",
     });
@@ -260,21 +266,21 @@ export function summarizeBuildDiagnostics(input) {
       code = "SCENE_COMPILATION_FAILED";
       suggestedAction =
         "Find the exact scene symbol in project_inventory and inspect its actors, triggers, and authored event references with world_dependencies.";
-    } else if (
-      /\b(?:fatal error|error(?:\s+\d+)?\s*[:#]|undefined (?:symbol|global)|unresolved symbol|syntax error)(?:\s|$)/i.test(
-        line,
-      )
-    ) {
+    } else if ((input.cProject ? C_COMPILER_ERROR : COMPILER_ERROR).test(line)) {
       code = "COMPILER_ERROR";
       suggestedAction =
-        input.builder === "gbdk"
-          ? "Fix the named source file at that line (the retained compiler output has the rest), then rebuild."
-          : "Inspect the named source or generated symbol and the surrounding retained compiler output; correct the authored event, asset, or project plugin, then rebuild.";
+        "Inspect the named source or generated symbol and the surrounding retained compiler output; correct the authored event, asset, or project plugin, then rebuild.";
     }
     if (!code) continue;
-    const location = (input.builder === "gbdk" ? C_SOURCE_LOCATION : PROJECT_SOURCE_LOCATION).exec(line);
+    const location = (input.cProject ? C_SOURCE_LOCATION : PROJECT_SOURCE_LOCATION).exec(line);
     const resourcePath = location?.[1]?.replaceAll("\\", "/");
     const lineNumber = location?.[2] ? Number(location[2]) : undefined;
+    if (input.cProject && code === "COMPILER_ERROR") {
+      suggestedAction =
+        lineNumber === undefined
+          ? "Find the source the retained compiler output names for this symbol or file, fix it, then rebuild."
+          : "Fix the named source file at that line (the retained compiler output has the rest), then rebuild.";
+    }
     add({
       severity: input.success ? "warning" : "error",
       code,

@@ -2,11 +2,11 @@
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
  "distribution_directory_name": "engine",
- "file_count": 440,
+ "file_count": 442,
  "symlink_count": 0,
- "total_bytes": 33054748,
+ "total_bytes": 33070741,
  "suffix_counts": {
-  ".js": 256,
+  ".js": 258,
   ".md": 60,
   ".gbsres": 42,
   ".json": 22,
@@ -24,7 +24,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "0d0ee00119e591c7f9f01834e3054a5910cbc7b9de3908b26b3486f928b9bb99",
+ "aggregate_sha256": "3dfbf0fab8ba9d728e1970b670f7713efdca7b1aa94dfef013ad3e45cd8d50e6",
  "entries": [
   {
    "path": "LICENSE",
@@ -36,9 +36,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 18951,
+   "size": 19080,
    "mode": "0o644",
-   "sha256": "797aa4ceacc7be520c30703312602d9a920c52f26d556ac5201c0a69b93a9d5c"
+   "sha256": "c7535e4009738d1428f11976a84333bf9bb533c0be0cceb8462a390565a849a8"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -113,23 +113,23 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3383724,
+   "size": 3390162,
    "mode": "0o644",
-   "sha256": "ed92c465b2cd02c1034763d7edd72cf8620793dd34e3d91927a4a7b3ea925e19"
+   "sha256": "f0fa6a0bbd6a50fe6dcf2a4d5a185f5405cadd2341d901b3b4db684f6bb6b4c9"
   },
   {
    "path": "docs/agent-guide.md",
    "type": "file",
-   "size": 48941,
+   "size": 49560,
    "mode": "0o644",
-   "sha256": "29c9880147dd6a42268640822cd0a40ffe66972f410b0e6d32422d7c1744049d"
+   "sha256": "8e30340caaa9cebe9cf82875a4043247456ee9a6330df625cb3a27dcdd4b8292"
   },
   {
    "path": "docs/architecture.md",
    "type": "file",
-   "size": 24306,
+   "size": 25367,
    "mode": "0o644",
-   "sha256": "b39021b90444e5d8e00e5e43e399e8ca09f9979b8e429b80e9305e961c9a94d4"
+   "sha256": "703e490513634b10390d171daf996afee9d39c5485671c385cd701c2f9267a2b"
   },
   {
    "path": "docs/chromatic-device-testing.md",
@@ -1471,9 +1471,9 @@
   {
    "path": "src/build/build-command.js",
    "type": "file",
-   "size": 10962,
+   "size": 11062,
    "mode": "0o644",
-   "sha256": "f1ed6641c9fc20af6456eba54dde2e5eccd1deffdee753cbfccc1d57f5b32304"
+   "sha256": "986c2140fb7adbfd484a75e04fb2c7f22360a8a00572879f293441aae0c8a2da"
   },
   {
    "path": "src/build/build-debug-artifacts.js",
@@ -1485,9 +1485,9 @@
   {
    "path": "src/build/build-diagnostics.js",
    "type": "file",
-   "size": 14288,
+   "size": 14812,
    "mode": "0o644",
-   "sha256": "31b227f8f17ae7af87dce68e7fd0626ceaf61e756d246766cc308b1d315ee1dd"
+   "sha256": "ac5c5a18ef00eba6de912220aff23e78b8e094811c8512789fe68c024d189a0d"
   },
   {
    "path": "src/build/build-directories.js",
@@ -1520,9 +1520,9 @@
   {
    "path": "src/build/c-build.js",
    "type": "file",
-   "size": 10047,
+   "size": 8383,
    "mode": "0o644",
-   "sha256": "ae017e3d838b2245c82c41409e394aee04d446efd64edcc406e03677c8b62fe1"
+   "sha256": "582ef33ca3dc01d48f7a574abe77290fa4d7cc73c4d8bdd5e14ccd2200dc9f5a"
   },
   {
    "path": "src/build/c-cartridge.js",
@@ -1532,18 +1532,32 @@
    "sha256": "61c60f44ead3b5be061ea3616b0b8cf1eecfd9482fa3070cfc0ea2def77e68c6"
   },
   {
+   "path": "src/build/c-commands.js",
+   "type": "file",
+   "size": 3607,
+   "mode": "0o644",
+   "sha256": "077ea6cf8e2dfae4320f1ce6275cbdd56e7854afc76840465bf2a3a3373e2013"
+  },
+  {
+   "path": "src/build/c-dependencies.js",
+   "type": "file",
+   "size": 5056,
+   "mode": "0o644",
+   "sha256": "ca28d493db52f54c44ce68d9d0c81e3e589a3f842696802bed58b66a961b2d2c"
+  },
+  {
    "path": "src/build/c-game-settings.js",
    "type": "file",
-   "size": 2588,
+   "size": 2598,
    "mode": "0o644",
-   "sha256": "891a8bbe300e30a8b902f2bc289a0d424553c08f6ba2b8656adaa1e5593c2c8d"
+   "sha256": "4881eb62e81e8642dd817ac6a3f78efbb1881f39c74823fb1b75d0a4744f133a"
   },
   {
    "path": "src/build/c-sources.js",
    "type": "file",
-   "size": 3950,
+   "size": 4060,
    "mode": "0o644",
-   "sha256": "d4cbf18baf3d24c945c76ed673b90120d3c8c4be1166ba169efff20e0178e049"
+   "sha256": "200c4a02e15db5233c4dfaad05e3b6857882d6abe6c4cfba9f87acb583aefd5d"
   },
   {
    "path": "src/build/compiler-selection.js",
@@ -2178,9 +2192,9 @@
   {
    "path": "src/graphics/c-picture.js",
    "type": "file",
-   "size": 11245,
+   "size": 11248,
    "mode": "0o644",
-   "sha256": "441d5f3f82695f7df78f9c98aa0536aefcd1e4022cc0f8cfdfa639561baa0092"
+   "sha256": "0b33ec578c082fb0f41c8b501a4cb3486409743a80cb220128df6b07481c47c2"
   },
   {
    "path": "src/graphics/contact-sheet.js",

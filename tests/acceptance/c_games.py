@@ -13,11 +13,27 @@ from backend.system import paths
 
 ROOT = Path(__file__).resolve().parents[2]
 TESTS = ["tests/engine/c-game-real.test.mjs", "tests/engine/c-art-real.test.mjs"]
+ENGINE_PACKAGES = ROOT / "tools" / "engine" / "npm" / "node_modules"
+
+
+def first_error(output: str) -> list[str]:
+    """The first error the run printed, as its first lines: a failed assertion, or a test file that would not load."""
+    lines = output.splitlines()
+    start = next((index for index, line in enumerate(lines) if re.match(r"\s*\w*Error\b", line)), len(lines))
+    return [line.strip() for line in lines[start : start + 5]]
 
 
 def check_c_build(suite):
     toolchain = paths.setup_root() / "toolchain"
-    command = [suite.node, "--import", "./tests/engine/register.mjs", "--test", "--test-timeout=300000", *TESTS]
+    command = [
+        suite.node,
+        "--import",
+        "./tests/engine/register.mjs",
+        "--test",
+        "--test-reporter=spec",
+        "--test-timeout=300000",
+        *TESTS,
+    ]
     done = subprocess.run(
         command,
         cwd=ROOT,
@@ -36,6 +52,9 @@ def check_c_build(suite):
         toolchain=str(toolchain),
         counts=counts,
         failed=[line.strip() for line in output.splitlines() if line.lstrip().startswith("✖")][:20],
+        error=first_error(output),
         skipped=[line.strip() for line in output.splitlines() if "# SKIP" in line or "﹣" in line][:5],
-        fix=f"GB_STUDIO_TOOLCHAIN_ROOT={toolchain} node --import ./tests/engine/register.mjs --test {' '.join(TESTS)}",
+        fix="python tools/dev setup (the engine's packages in tools/engine/npm are not installed)"
+        if not ENGINE_PACKAGES.is_dir()
+        else f"GB_STUDIO_TOOLCHAIN_ROOT={toolchain} node --import ./tests/engine/register.mjs --test {' '.join(TESTS)}",
     )

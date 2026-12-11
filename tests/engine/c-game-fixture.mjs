@@ -2,7 +2,8 @@
 // png2asset-stand-in.mjs): no GBDK is needed.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import fsPromises, { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -121,4 +122,15 @@ export function pngOf(width, height, color) {
     for (let x = 0; x < width; x += 1) png.data.set(color(x, y), (y * width + x) * 4);
   }
   return PNG.sync.write(png);
+}
+
+/** Replaces `node:fs/promises`'s `name`, in every module that imports it, with `make(original)` until the test ends. */
+export function replaceFsPromise(t, name, make) {
+  const original = fsPromises[name];
+  fsPromises[name] = make(original);
+  syncBuiltinESMExports();
+  t.after(() => {
+    fsPromises[name] = original;
+    syncBuiltinESMExports();
+  });
 }

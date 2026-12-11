@@ -48,7 +48,7 @@ export function readCGameSettings(bytes) {
 }
 
 export function compileArguments(source, object) {
-  return ["-Isrc", "-c", "-o", object, source];
+  return ["-Isrc", "-Wf-MD", "-c", "-o", object, source];
 }
 
 export function linkArguments(settings, objects, rom) {

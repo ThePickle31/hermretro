@@ -197,10 +197,12 @@ export async function runBuildCommand(command, args, options) {
   const collect = (stream, chunk) => {
     if (executionSettled) return;
     const used = stream === "stdout" ? stdoutBytes : stderrBytes;
-    const remaining = Math.max(0, maximum - used);
-    if (remaining > 0) (stream === "stdout" ? stdout : stderr).push(chunk.subarray(0, remaining));
-    if (stream === "stdout") stdoutBytes += Math.min(chunk.length, remaining);
-    else stderrBytes += Math.min(chunk.length, remaining);
+    const remaining = Math.max(0, Math.min(maximum - used, options.outputBudget?.bytes ?? maximum));
+    const kept = Math.min(chunk.length, remaining);
+    if (kept > 0) (stream === "stdout" ? stdout : stderr).push(chunk.subarray(0, kept));
+    if (stream === "stdout") stdoutBytes += kept;
+    else stderrBytes += kept;
+    if (options.outputBudget) options.outputBudget.bytes -= kept;
     if (chunk.length > remaining && !outputLimitReached) {
       outputLimitReached = true;
       processError ??= Object.assign(new Error(`Compiler ${stream} exceeded its bounded output limit.`), {

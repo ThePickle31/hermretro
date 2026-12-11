@@ -12,6 +12,7 @@ import {
   builtFiles,
   cGame,
   compiledAndLinked,
+  replaceFsPromise,
   sha256,
   standInToolchain,
 } from "./c-game-fixture.mjs";
@@ -37,7 +38,7 @@ for (const [colorMode, colorFlag, flagByte] of [
       assert.deepEqual(
         calls.map((call) => call.args),
         [
-          ["-Isrc", "-c", "-o", "build/obj/src/main.c.o", "src/main.c"],
+          ["-Isrc", "-Wf-MD", "-c", "-o", "build/obj/src/main.c.o", "src/main.c"],
           [
             ...BASE_LINK,
             colorFlag,
@@ -125,13 +126,18 @@ test("a successful build commits the debug folder with build.json naming the ROM
   assert.equal(result.exitCode, 0);
 });
 
-test("the debug folder is replaced before the ROM: a ROM that cannot be replaced leaves the new symbols only", async (t) => {
+test("a ROM that cannot be replaced leaves the previous ROM and its debug folder byte for byte", async (t) => {
   const game = await cGame(t);
-  await mkdir(path.join(game.root, "build/game.gbc/in-the-way"), { recursive: true });
-  await assert.rejects(game.build());
-  const recorded = JSON.parse(await readFile(path.join(game.root, "build/game.gbc.debug/build.json"), "utf8"));
-  assert.match(recorded.romSha256, /^[0-9a-f]{64}$/);
-  assert.deepEqual(await readdir(path.join(game.root, "build/game.gbc")), ["in-the-way"]);
+  assert.equal((await game.build()).result.success, true);
+  const before = await builtFiles(game.root);
+  await writeFile(path.join(game.root, "src/main.c"), "int changed;\n");
+  const rom = path.join(game.root, "build/game.gbc");
+  replaceFsPromise(t, "rename", (rename) => async (from, to) => {
+    if (to === rom) throw Object.assign(new Error("EBUSY: the ROM is held"), { code: "EBUSY" });
+    return rename(from, to);
+  });
+  await assert.rejects(game.build(), /the ROM is held/);
+  assert.deepEqual(await builtFiles(game.root), before);
   await assertNoStaging(game.root);
 });
 
@@ -260,8 +266,8 @@ test("one time limit covers every command of the build, though each alone would 
 });
 
 test("a link that outlasts the time limit is a timeout too", async (t) => {
-  const game = await cGame(t, { "src/main.c": "LINK_SLEEP 30000\n" });
-  const { result } = await game.build({ timeoutMs: 1_000 });
+  const game = await cGame(t, { "src/main.c": "LINK_SLEEP 60000\n" });
+  const { result } = await game.build({ timeoutMs: 10_000 });
   assert.equal(result.diagnostics[0].code, "BUILD_TIMEOUT");
   assert.ok(compiledAndLinked(await game.calls()).linked);
   await assertNoStaging(game.root);
