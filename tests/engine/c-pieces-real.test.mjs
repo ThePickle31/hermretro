@@ -134,59 +134,91 @@ test("body: sub-pixel speed, and a box stopped flush on each side of a wall, the
   assert.ok(free.x > 8 && free.y < 128, `left the corner: ${JSON.stringify(free)}`);
 });
 
-/** Two 16 × 16 frames in three colours with a transparent column at the left of each. */
-const SHEET = pngOf(32, 16, (x, y) =>
-  x % 16 === 0 ? [0, 0, 0, 0] : [[255, 220, 0, 255], [200, 0, 40, 255], [20, 20, 90, 255]][((x % 16) + y + (x >> 4)) % 3],
-);
+const HERO_COLOURS = [
+  [248, 216, 0, 255],
+  [200, 0, 40, 255],
+  [24, 24, 88, 255],
+];
+const MOTH_COLOURS = [
+  [16, 232, 104, 255],
+  [0, 160, 200, 255],
+  [120, 32, 160, 255],
+];
+const fiveBit = (colours) => new Set(colours.map((colour) => colour.slice(0, 3).map((channel) => channel >> 3).join(",")));
+const BACKDROP = "8,8,8";
 
-test("sprites: an animated actor of four sprites, mirrored, off screen, hidden and held to the 40", { skip: MISSING }, async (t) => {
+/** Frame 0 is a full 16 × 16 of four objects; frame 1 only its top-left 8 × 8, one object. */
+const HERO = pngOf(32, 16, (x, y) => (x >= 16 && (x >= 24 || y >= 8) ? [0, 0, 0, 0] : HERO_COLOURS[(x + y) % 3]));
+/** One 16 × 16 frame with a transparent column at its left. */
+const MOTH = pngOf(16, 16, (x, y) => (x === 0 ? [0, 0, 0, 0] : MOTH_COLOURS[(x * 2 + y) % 3]));
+
+test("sprites: two sheets at their own tiles, palettes and slots, a smaller frame after a larger one, and many things mirrored, off screen, hidden and held to the 40", { skip: MISSING }, async (t) => {
   const studio = await cStudio(t);
-  await studio.write("assets/hero.png", SHEET);
-  const hero = await studio.call("graphics_to_c", {
-    sourcePath: "assets/hero.png",
-    outputPath: "src/hero.c",
-    kind: "sprite",
-    frameWidth: 16,
-    frameHeight: 16,
-  });
+  await studio.write("assets/hero.png", HERO);
+  await studio.write("assets/moth.png", MOTH);
+  const convert = (name) =>
+    studio.call("graphics_to_c", { sourcePath: `assets/${name}.png`, outputPath: `src/${name}.c`, kind: "sprite", frameWidth: 16, frameHeight: 16 });
+  const hero = await convert("hero");
+  const moth = await convert("moth");
+  assert.deepEqual([hero.frames, hero.objects, moth.objects], [2, 4, 4]);
+  const draw = (call, x, y = 60) => `${call}(moth_metasprites[0], ${hero.tiles}, ${hero.palettes}, ${x}, ${y});`;
   await studio.writeAll({
     ...(await pieces("input", "sprites")),
     "src/main.c": harness({
-      includes: ["input.h", "sprites.h", "hero.h"],
-      top: "uint8_t frame_count, actor_frame, drawn;",
-      setup: "set_sprite_palette(0, hero_PALETTE_COUNT, hero_palettes); set_sprite_data(0, hero_TILE_COUNT, hero_tiles); SPRITES_8x8;",
+      includes: ["input.h", "sprites.h", "hero.h", "moth.h"],
+      top: [
+        hero.use,
+        moth.use,
+        "static const palette_color_t backdrop[4] = {RGB(8, 8, 8), RGB(8, 8, 8), RGB(8, 8, 8), RGB(8, 8, 8)};",
+        "uint8_t drawn;",
+      ].join("\n"),
+      setup: `set_bkg_palette(0, 1, backdrop); load_hero(0, 0); load_moth(${hero.tiles}, ${hero.palettes});`,
       loop: [
         "uint8_t i;",
         "input_update();",
-        "actor_frame = (++frame_count >> 3) & 1;",
-        "sprites_begin();",
-        "sprites_draw(hero_metasprites[actor_frame], 0, 0, 40, 60);",
-        "if (!(input_held & J_B)) sprites_draw_flipped(hero_metasprites[actor_frame], 0, 0, 100, 60);",
-        "sprites_draw(hero_metasprites[0], 0, 0, -40, 60);",
-        "if (input_held & J_SELECT) for (i = 0; i < 12; i++) sprites_draw(hero_metasprites[0], 0, 0, 12 * i + 8, 120);",
+        "show_hero(input_held & J_A ? 1 : 0, 0, 40 + 8, 60 + 16);",
+        `sprites_begin(${hero.objects});`,
+        draw("sprites_draw", 100),
+        `if (!(input_held & J_B)) ${draw("sprites_draw_flipped", 130)}`,
+        draw("sprites_draw", -40),
+        `if (input_held & J_SELECT) for (i = 0; i < 12; i++) ${draw("sprites_draw", "12 * i + 8", 120)}`,
         "sprites_end();",
         "drawn = sprites_used;",
       ].join("\n"),
     }),
   });
-  assert.equal(hero.frames, 2);
   await studio.run(await studio.build());
+  await studio.step([], 2);
+
   const objects = await studio.objects();
-  assert.equal(objects.length, 8);
-  const first = objects.filter((object) => object.index < 4);
+  assert.deepEqual(objects.map((object) => object.index), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  const heroObjects = objects.filter((object) => object.index < 4);
+  const mothObjects = objects.filter((object) => object.index >= 4);
   assert.deepEqual(
-    [Math.min(...first.map((object) => object.x)), Math.min(...first.map((object) => object.y))],
+    [Math.min(...heroObjects.map((object) => object.x)), Math.min(...heroObjects.map((object) => object.y))],
     [32, 52],
     "the pivot is the frame's centre",
   );
-  const flipped = objects.filter((object) => object.index >= 4);
-  assert.ok(flipped.every((object) => (object.attributes & 0x20) !== 0), JSON.stringify(flipped[0]));
-  const tiles = async () => (await studio.objects()).filter((object) => object.index < 4).map((object) => object.tile);
-  const before = await tiles();
-  await studio.step([], 8);
-  assert.notDeepEqual(await tiles(), before, "the actor's frame changed");
+  assert.ok(heroObjects.every((object) => object.tile < hero.tiles && (object.attributes & 7) === 0), JSON.stringify(heroObjects));
+  assert.ok(
+    mothObjects.every((object) => object.tile >= hero.tiles && object.tile < hero.tiles + moth.tiles && (object.attributes & 7) === hero.palettes),
+    JSON.stringify(mothObjects),
+  );
+  assert.ok(mothObjects.filter((object) => object.index >= 8).every((object) => (object.attributes & 0x20) !== 0), "the second moth is mirrored");
+  const screen = await studio.screen();
+  assert.deepEqual(colours(screen, 32, 52, 16, 16), fiveBit(HERO_COLOURS), "the hero in its own colours");
+  assert.deepEqual(colours(screen, 92, 52, 16, 16), new Set([...fiveBit(MOTH_COLOURS), BACKDROP]), "the moth in its own colours");
+
+  await studio.step(["a"], 4);
+  assert.deepEqual((await studio.objects()).filter((object) => object.index < 4).map((object) => object.index), [0]);
+  const smaller = await studio.screen();
+  assert.deepEqual(colours(smaller, 40, 52, 8, 16), new Set([BACKDROP]), "nothing is left of the larger frame");
+  assert.deepEqual(colours(smaller, 32, 60, 8, 8), new Set([BACKDROP]));
+  await studio.step([], 2);
+  assert.equal((await studio.objects()).filter((object) => object.index < 4).length, 4);
+
   await studio.step(["b"], 2);
-  assert.deepEqual((await studio.objects()).map((object) => object.index), [0, 1, 2, 3]);
+  assert.deepEqual((await studio.objects()).map((object) => object.index), [0, 1, 2, 3, 4, 5, 6, 7]);
   await studio.step(["select"], 2);
   assert.equal(await studio.value("drawn"), 40);
 });

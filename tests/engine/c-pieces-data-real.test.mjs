@@ -1,5 +1,6 @@
-// The C skill's pieces for pictures, scrolling, banks, saves, sound and randomness, each copied into a game as the agent
-// copies it, built by the real GBDK and played in the engine's emulator (PyBoy). A save is carried across two power-ons
+// Pictures shown by graphics_to_c's own use, as the C skill's art page says, and the skill's pieces for scrolling, banks,
+// saves, sound and randomness, each copied into a game as the agent copies it, built by the real GBDK and played in the
+// engine's emulator (PyBoy). A save is carried across two power-ons
 // by PyBoy itself (tests/engine/pyboy-save-sessions.py): the engine's emulator boots every session without one.
 // Skipped, saying so, without the toolchain GB_STUDIO_TOOLCHAIN_ROOT names; the acceptance stage CG1 runs it.
 import assert from "node:assert/strict";
@@ -12,7 +13,7 @@ import test from "node:test";
 import { PNG } from "pngjs";
 
 import { pngOf } from "./c-game-fixture.mjs";
-import { cStudio, harness, MISSING, pieces, pixel, tools } from "./c-skill-support.mjs";
+import { cStudio, harness, MISSING, pieces, pixel, TEMPLATES, tools } from "./c-skill-support.mjs";
 
 if (MISSING) test(`the C skill's data pieces: skipped, ${MISSING}`, { skip: MISSING }, () => {});
 
@@ -45,36 +46,51 @@ const MANY = (x, y) => {
   return PALETTES[0][py === 7 && px === 0 ? 3 : 2];
 };
 
-for (const [name, draw, expectTiles] of [
-  ["a picture in six palettes, banked", PAINTED, undefined],
-  ["a picture of all 256 tiles", MANY, 256],
-]) {
-  test(`picture: ${name}, shown as drawn, the caller's bank put back`, { skip: MISSING }, async (t) => {
-    const studio = await cStudio(t);
-    await studio.write("assets/title.png", pngOf(160, 144, draw));
-    const title = await studio.call("graphics_to_c", {
-      sourcePath: "assets/title.png",
-      outputPath: "src/title.c",
-      kind: "background",
-      banked: true,
-    });
-    if (expectTiles) assert.equal(title.tiles, expectTiles);
-    await studio.writeAll({
-      ...(await pieces("picture")),
-      "src/main.c": harness({
-        includes: ["picture.h", "title.h"],
-        top: "uint8_t bank_after, title_bank;",
-        setup: "title_bank = BANK(title); PICTURE_SHOW(title); bank_after = CURRENT_BANK;",
-      }),
-    });
-    await studio.run(await studio.build());
-    assert.deepEqual(differences(await studio.screen(), (x, y) => fivebit(draw(x, y))), { count: 0, first: [] });
-    assert.equal(await studio.value("bank_after"), 1);
-    assert.ok((await studio.value("title_bank")) >= 1, "the picture is in a switchable bank");
-  });
-}
+/** A banked file of its own, in another bank than the picture's (it holds 15.5 KiB), that shows the picture through
+ * the declaration the page gives and records the bank it is in after the call. */
+const SCREEN = [
+  "#pragma bank 255",
+  "#include <gb/gb.h>",
+  "#include <stdint.h>",
+  "BANKREF(screen)",
+  "const uint8_t screen_padding[15872] = {1};",
+  "void show_title(void);",
+  "extern uint8_t bank_in_screen;",
+  "void open_title(void) BANKED { show_title(); bank_in_screen = CURRENT_BANK; }",
+  "",
+].join("\n");
 
-const WORLD = { width: 64, height: 24 };
+test("picture: the use graphics_to_c returns for a banked picture in six palettes, called from banked code, shows it as drawn and puts the caller's bank back", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t);
+  await studio.write("assets/title.png", pngOf(160, 144, PAINTED));
+  const title = await studio.call("graphics_to_c", { sourcePath: "assets/title.png", outputPath: "src/title.c", kind: "background", banked: true });
+  await studio.writeAll({
+    "src/screen.c": SCREEN,
+    "src/main.c": harness({
+      includes: ["title.h"],
+      top: [title.use, "BANKREF_EXTERN(screen)", "void open_title(void) BANKED;", "uint8_t bank_in_screen, screen_bank, title_bank, bank_after;"].join("\n"),
+      setup: "screen_bank = BANK(screen); title_bank = BANK(title); open_title(); bank_after = CURRENT_BANK;",
+    }),
+  });
+  await studio.run(await studio.build());
+  assert.deepEqual(differences(await studio.screen(), (x, y) => fivebit(PAINTED(x, y))), { count: 0, first: [] });
+  const [screenBank, titleBank] = [await studio.value("screen_bank"), await studio.value("title_bank")];
+  assert.ok(titleBank >= 1 && screenBank >= 1 && titleBank !== screenBank, `the picture in bank ${titleBank}, its caller in ${screenBank}`);
+  assert.equal(await studio.value("bank_in_screen"), screenBank);
+  assert.equal(await studio.value("bank_after"), 1);
+});
+
+test("picture: the use graphics_to_c returns for a picture of all 256 tiles in the fixed bank shows it as drawn", { skip: MISSING }, async (t) => {
+  const studio = await cStudio(t);
+  await studio.write("assets/title.png", pngOf(160, 144, MANY));
+  const title = await studio.call("graphics_to_c", { sourcePath: "assets/title.png", outputPath: "src/title.c", kind: "background" });
+  assert.equal(title.tiles, 256);
+  await studio.write("src/main.c", harness({ includes: ["title.h"], setup: title.use }));
+  await studio.run(await studio.build());
+  assert.deepEqual(differences(await studio.screen(), (x, y) => fivebit(MANY(x, y))), { count: 0, first: [] });
+});
+
+const WORLD = { width: 64, height: 40 };
 const COLOURS = [
   [31, 31, 31],
   [24, 8, 4],
@@ -87,33 +103,21 @@ const COLOURS = [
 ];
 const cell = (x, y) => (x * 3 + y * 5 + ((x * y) >> 2)) % 8;
 
-test("scroll: a map larger than the screen follows the camera in every direction and stops at its edges", { skip: MISSING }, async (t) => {
+test("scroll: a banked map graphics_to_c made, larger than the screen and the hardware's map, follows the camera in every direction and stops at its edges", { skip: MISSING }, async (t) => {
   const studio = await cStudio(t);
-  const cells = Array.from({ length: WORLD.width * WORLD.height }, (_, i) => cell(i % WORLD.width, Math.floor(i / WORLD.width)));
-  const rgb = ([r, g, b]) => `RGB(${r}, ${g}, ${b})`;
+  await studio.write(
+    "assets/world.png",
+    pngOf(WORLD.width * 8, WORLD.height * 8, (x, y) => [...COLOURS[cell(x >> 3, y >> 3)].map((channel) => channel << 3), 255]),
+  );
+  const world = await studio.call("graphics_to_c", { sourcePath: "assets/world.png", outputPath: "src/world.c", kind: "background", banked: true });
+  assert.deepEqual([world.mapWidth, world.mapHeight], [WORLD.width, WORLD.height]);
+  const scrollMap = /scroll_map\(BANK\(world\)[^;]*;/.exec(await readFile(path.join(TEMPLATES, "pieces", "scroll.h"), "utf8"))[0];
   await studio.writeAll({
     ...(await pieces("input", "scroll")),
-    "src/world.c": [
-      "#pragma bank 255",
-      "#include <gb/gb.h>",
-      "#include <stdint.h>",
-      "BANKREF(world)",
-      `const uint8_t world_map[] = {${cells.map((v) => v % 4).join(",")}};`,
-      `const uint8_t world_attributes[] = {${cells.map((v) => v >> 2).join(",")}};`,
-      "",
-    ].join("\n"),
     "src/main.c": harness({
-      includes: ["input.h", "scroll.h"],
-      top: [
-        "BANKREF_EXTERN(world)",
-        "extern const uint8_t world_map[], world_attributes[];",
-        "static const uint8_t solid[64] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0xFF,0,0xFF,0,0xFF,0,0xFF,0,0xFF,0,0xFF,0,0xFF,0,0xFF,0,",
-        "  0,0xFF,0,0xFF,0,0xFF,0,0xFF,0,0xFF,0,0xFF,0,0xFF,0,0xFF, 0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF};",
-        `static const palette_color_t colors[8] = {${COLOURS.map(rgb).join(", ")}};`,
-        "int16_t camera_x, camera_y;",
-        "uint16_t shown_x, shown_y;",
-      ].join("\n"),
-      setup: `set_bkg_data(0, 4, solid); set_bkg_palette(0, 2, colors); scroll_map(BANK(world), world_map, world_attributes, ${WORLD.width}, ${WORLD.height});`,
+      includes: ["input.h", "scroll.h", "world.h"],
+      top: [world.use, "int16_t camera_x, camera_y;", "uint16_t shown_x, shown_y;"].join("\n"),
+      setup: `show_world(); ${scrollMap}`,
       loop: [
         "input_update();",
         "if (input_held & J_RIGHT) camera_x += 3;",
@@ -143,13 +147,17 @@ test("scroll: a map larger than the screen follows the camera in every direction
   await studio.step(["down", "right"], 13);
   await shows([159, 26]);
   await studio.step(["down"], 40);
-  await shows([159, 48]);
+  await shows([159, 106]);
   await studio.step(["right"], 100);
-  await shows([352, 48]);
+  await shows([352, 106]);
   await studio.step(["left", "up"], 20);
-  await shows([292, 8]);
+  await shows([292, 66]);
   await studio.step(["left"], 200);
-  await shows([0, 8]);
+  await shows([0, 66]);
+  await studio.step(["down"], 100);
+  await shows([0, 176]);
+  await studio.step(["up"], 20);
+  await shows([0, 136]);
 });
 
 test("banks: autobanked data and a BANKED function, read from bank 0, the ROM past 32 KiB", { skip: MISSING }, async (t) => {
@@ -209,43 +217,49 @@ function powerOns(rom, folder, symbols, presses) {
   return JSON.parse(done.stdout.trim().split("\n").at(-1));
 }
 
-test("save: nothing on a new cartridge, kept across a power-off, refused after the version changes", { skip: MISSING }, async (t) => {
-  const studio = await cStudio(t, { saveKiB: 8 });
-  await studio.writeAll({ ...(await pieces("input", "save")), "src/main.c": SAVE_GAME });
-  const build = await studio.build();
-  assert.deepEqual([build.rom.cartridgeType, build.rom.ramSizeCode], [0x1b, 0x02]);
-  await studio.run(build);
-  const progress = async () => [...(await studio.bytes("progress", 3))];
-  assert.deepEqual([await studio.value("loaded"), await progress()], [0, [0, 0, 0]]);
-  for (let n = 0; n < 2; n += 1) {
-    await studio.step(["a"], 2);
+for (const [saveKiB, ramSizeCode] of [
+  [8, 0x02],
+  [32, 0x03],
+  [128, 0x04],
+]) {
+  test(`save: with saveKiB ${saveKiB}, nothing on a new cartridge, kept across a power-off, refused after the version changes, checked by name`, { skip: MISSING }, async (t) => {
+    const studio = await cStudio(t, { saveKiB });
+    await studio.writeAll({ ...(await pieces("input", "save")), "src/main.c": SAVE_GAME });
+    const build = await studio.build();
+    assert.deepEqual([build.rom.cartridgeType, build.rom.ramSizeCode], [0x1b, ramSizeCode]);
+    await studio.run(build);
+    const progress = async () => [...(await studio.bytes("progress", 3))];
+    assert.deepEqual([await studio.value("loaded"), await progress()], [0, [0, 0, 0]]);
+    for (let n = 0; n < 2; n += 1) {
+      await studio.step(["a"], 2);
+      await studio.step([], 2);
+    }
+    await studio.step(["b"], 2);
     await studio.step([], 2);
-  }
-  await studio.step(["b"], 2);
-  await studio.step([], 2);
-  assert.deepEqual([await studio.value("loaded"), await progress()], [1, [10, 0, 2]]);
-  await studio.call("emulator_close");
+    assert.deepEqual([await studio.value("loaded"), await progress()], [1, [10, 0, 2]]);
+    await studio.call("emulator_close");
 
-  const symbols = Object.fromEntries(
-    [...(await readFile(path.join(studio.root, "build/game.gbc.debug/game.noi"), "utf8")).matchAll(/^DEF _(progress|loaded) (0x[0-9A-F]+)$/gim)].map(
-      ([, name, address]) => [name, address],
-    ),
-  );
-  const folder = path.join(studio.root, "scratch");
-  await studio.write("scratch/.keep", "");
-  const rom = path.join(folder, "game.gbc");
-  await copyFile(build.rom.path, rom);
-  assert.deepEqual(powerOns(rom, folder, symbols, ["a", "a", "a"]), [
-    { loaded: 0, progress: [15, 0, 3] },
-    { loaded: 1, progress: [15, 0, 3] },
-  ]);
-  await studio.write("src/save.h", (await readFile(path.join(studio.root, "src/save.h"), "utf8")).replace("#define SAVE_VERSION 1", "#define SAVE_VERSION 2"));
-  await copyFile((await studio.build()).rom.path, rom);
-  assert.deepEqual(powerOns(rom, folder, symbols, []), [
-    { loaded: 0, progress: [0, 0, 0] },
-    { loaded: 0, progress: [0, 0, 0] },
-  ]);
-});
+    const symbols = Object.fromEntries(
+      [...(await readFile(path.join(studio.root, "build/game.gbc.debug/game.noi"), "utf8")).matchAll(/^DEF _(progress|loaded) (0x[0-9A-F]+)$/gim)].map(
+        ([, name, address]) => [name, address],
+      ),
+    );
+    const folder = path.join(studio.root, "scratch");
+    await studio.write("scratch/.keep", "");
+    const rom = path.join(folder, "game.gbc");
+    await copyFile(build.rom.path, rom);
+    assert.deepEqual(powerOns(rom, folder, symbols, ["a", "a", "a"]), [
+      { loaded: 0, progress: [15, 0, 3] },
+      { loaded: 1, progress: [15, 0, 3] },
+    ]);
+    await studio.write("src/save.h", (await readFile(path.join(studio.root, "src/save.h"), "utf8")).replace("#define SAVE_VERSION 1", "#define SAVE_VERSION 2"));
+    await copyFile((await studio.build()).rom.path, rom);
+    assert.deepEqual(powerOns(rom, folder, symbols, []), [
+      { loaded: 0, progress: [0, 0, 0] },
+      { loaded: 0, progress: [0, 0, 0] },
+    ]);
+  });
+}
 
 /** The sound registers NR10 to NR52 as the emulator read them, and which channels it called active. */
 async function heard(studio) {
