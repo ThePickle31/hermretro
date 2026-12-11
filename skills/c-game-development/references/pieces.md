@@ -33,7 +33,9 @@ this frame. Draws metasprites written by hand, or a sheet `chromatic_graphics_to
 palette its `load_<name>` was given (a banked sheet with `sprites_draw_banked()`, from any bank): frames that reach at
 most 16 pixels from their pivot (`chromatic_graphics_to_c`'s up to 32 × 32), skipping one off the screen or past the
 40. A larger frame, or an actor that is always there, is drawn by the sheet's own `show_<name>` in slots below
-`first` ([art](art.md#from-a-picture-to-the-screen)).
+`first` ([art](art.md#from-a-picture-to-the-screen)). It takes the hardware position in a byte, which wraps at 256: for
+one that can leave the screen, pass it `x + 8, y + 16` from the signed screen position, then `sprites_clip(first,
+objects, x, y)` the same frame, which hides each of its sprites that is not truly on the screen.
 
 ## Text and numbers
 

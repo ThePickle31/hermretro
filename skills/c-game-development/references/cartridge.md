@@ -82,4 +82,6 @@ void sprites_draw(const metasprite_t *frame, uint8_t base_tile, uint8_t prop, in
 ```
 
 A metasprite's position is its pivot: for the frames `chromatic_graphics_to_c` makes, the centre of the frame.
-On a scrolling map, a thing's screen position is its world position minus the camera's.
+On a scrolling map, a thing's screen position is its world position minus the camera's. A hardware coordinate is a
+byte, so a thing at screen x 256 would show at 0: decide what is on the screen from the signed screen position, as
+`sprites_draw()` does and, after a sheet's `show_<name>`, `sprites_clip()`.

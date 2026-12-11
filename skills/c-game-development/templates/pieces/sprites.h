@@ -8,7 +8,7 @@
 /* The hardware has 40 sprites and shows at most 10 on one line. Each frame: sprites_begin(first), one sprites_draw()
    for each thing on screen, then sprites_end(), which hides the sprites from first to 39 that the frame did not use.
    The sprites below first are left alone: 0 gives the piece all 40, and a sheet drawn by graphics_to_c's own
-   show_<name> in slots below first keeps them. */
+   show_<name> in slots below first keeps them (with sprites_clip() when it can leave the screen). */
 extern uint8_t sprites_used;
 
 void sprites_begin(uint8_t first);
@@ -31,5 +31,11 @@ void sprites_draw_banked(uint8_t bank, const metasprite_t *const *frames, uint16
                          uint8_t prop, int16_t x, int16_t y, uint8_t flipped);
 
 void sprites_end(void);
+
+/* After a sheet's show_<name>(frame, first, x + 8, y + 16), with x, y its pivot's signed screen position: show_<name>
+   takes the hardware position in a byte, which wraps at 256 (a pivot at screen x 256 lands on x 0), so this hides each
+   sprite in its slots, first to first + objects - 1, whose true place is off the screen. Call it the same frame for
+   anything that can leave the screen, a frame of any size graphics_to_c makes. */
+void sprites_clip(uint8_t first, uint8_t objects, int16_t x, int16_t y);
 
 #endif

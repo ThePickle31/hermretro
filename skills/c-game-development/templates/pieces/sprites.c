@@ -52,3 +52,19 @@ void sprites_draw_banked(uint8_t bank, const metasprite_t *const *frames, uint16
 void sprites_end(void) {
     hide_sprites_range(sprites_used, MAX_HARDWARE_SPRITES);
 }
+
+/* A sprite is at most 64 pixels from its pivot (graphics_to_c's frames are at most 128 x 128), so the byte between its
+   hardware position and its pivot's is its true offset. */
+void sprites_clip(uint8_t first, uint8_t objects, int16_t x, int16_t y) {
+    volatile OAM_item_t *item = &shadow_OAM[first];
+    uint8_t pivot_x = (uint8_t)(x + DEVICE_SPRITE_PX_OFFSET_X), pivot_y = (uint8_t)(y + DEVICE_SPRITE_PX_OFFSET_Y);
+    int16_t sprite_x, sprite_y;
+    for (; objects; objects--, item++) {
+        sprite_x = x + (int8_t)(item->x - pivot_x);
+        sprite_y = y + (int8_t)(item->y - pivot_y);
+        if (sprite_x <= -8 || sprite_x >= DEVICE_SCREEN_PX_WIDTH || sprite_y <= -16 ||
+            sprite_y >= DEVICE_SCREEN_PX_HEIGHT) {
+            item->y = 0;
+        }
+    }
+}
