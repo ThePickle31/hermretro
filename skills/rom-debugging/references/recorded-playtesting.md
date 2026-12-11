@@ -211,7 +211,8 @@ chromatic_playtest {"action":"bind","check":"T5","recording":"<recordingSpan.ses
   name) or `variables` (names or symbols and values), those decide instead and
   the frames may change, so a check survives art and layout edits; they are
   read where the inputs end, which needs the ROM `chromatic_rom_build` made in
-  this chat from the current source of a GB Studio game (a C game binds frames).
+  this chat from the current source of a GB Studio game (a C game binds frames:
+  a scene or variables there are refused).
 - Binding a check again replaces its binding and its result;
   `{"action":"unbind","check":"T3"}` removes both. When a check's words change
   in the plan, its binding is `stale` and is not replayed: play the check again

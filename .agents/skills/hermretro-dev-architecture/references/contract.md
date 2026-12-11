@@ -899,7 +899,9 @@ the project (`finish_run.find_recording`: its manifest and journal agree), the b
 the engine (`emulator_recording {action: "status"}`), since its `recording.json` lists only the branches it started
 with. F1 (`plan_checks.FINISH_CHECK`) binds only a whole run (no `toActionIndex`) that ended, restored no checkpoint
 and was stopped with outcome `passed`. `expect.frames` defaults to `match` without `scene` or `variables`, else
-`ignore`; `ignore` alone is refused. Binding again or unbinding drops the check's result; an unbind that drops a
+`ignore`; `ignore` alone is refused, and so is a `scene` or `variables` in a game written in C
+(`project.written_in_c`), which no replay can read (`playtest.C_EXPECT` says to bind frames and read a variable by
+`symbol`). Binding again or unbinding drops the check's result; an unbind that drops a
 `failed` or `error` result on the current ROM names it (`cleared`) with a `nextStep` to report its true result.
 
 A run replays the bound open checks in plan order, F1 last, each with one `emulator_replay` `{ romPath, recordingPath,
@@ -908,7 +910,8 @@ alone, `continue` when a scene or variables decide). The engine refuses a replay
 than `sessionId` (an older build's recording of that attempt is fine), and judges `expect` in the same queued emulator
 operation (`verdict { outcome: passed|failed|needs-review, problems[], observed?, unreadable? }`: failed when `frames:
 match` and a frame differs, fewer actions than asked were played, or the scene, by name or symbol, or a variable,
-signed or unsigned, is another; needs-review when they could not be read, as in ROM debug mode). A check is `passed`,
+signed or unsigned, is another; needs-review when they could not be read, as in ROM debug mode, where `unreadable` says to rebuild, or for a C game
+says it has none). A check is `passed`,
 or `sampled` when `frames: match` and the replay's `coverage` is not `every-frame` (only the frames the recording kept
 were compared); `failed`; or `error` for needs-review, a replay the engine refused, or the engine replaying another
 session. F1's replay is recorded in `artifacts/playtest-runs/<id>-<time>/` with `maxBytes` twice what its source used
