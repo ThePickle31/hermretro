@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 8d9cd4e3be2045990585d3d8cfec1f3994ea424589e4944491b2754cb7aa6c7b
- * body: sha256 4494c08ec5b748471cf8f3a248d0a47caa10f39d5e5343ea65872e851a2d34f6
+ * sources: sha256 b789b1a82ba2478fa8baa1fa7c6fff6c8ecc73ec4e6b438ea75f6de61efebf79
+ * body: sha256 ca1452087bac38e9e323a82522089c79e6d39d4afa4d453451a6bb2e59427120
  */
 var Fv=Object.defineProperty;var o=(e,t)=>Fv(e,"name",{value:t,configurable:!0});import{atom as me,Button as q,Codicon as z,CopyButton as ea,Dialog as Mt,DialogContent as Pt,DialogFooter as Tt,DialogHeader as mt,DialogTitle as ht,host as O,Input as ta,ListRow as af,MessageTextContent as qs,
 PALETTE_AREA as lf,randomUuid as $r,ROUTES_AREA as cf,SandboxedFrame as df,ScrollArea as pf,SegmentedControl as uf,SIDEBAR_NAV_AREA as ff,Tip as gt,useQuery as xe,useQueryClient as Re,useTheme as mf,useValue as ee}from"@hermes/plugin-sdk";
@@ -475,30 +475,31 @@ ipt"],script_transition:["Linking two scenes","Linked two scenes"],event_describ
 "Writing music","Wrote music"],asset_update:["Updating the art","Updated the art"],asset_delete:["Removing art","Removed art"],sprite_edit:["Tuning a sprite","Tuned a sprite"],sprite_inspect:["Looking\
  at a sprite","Looked at a sprite"],sprite_preview:["Previewing a sprite","Previewed a sprite"],sprite_contact_sheet:["Laying out the animation","Laid out the animation"],palette_create:["Making a pal\
 ette","Made a palette"],palette_update:["Changing a palette","Changed a palette"],palette_assign:["Colouring the scene","Coloured the scene"],palette_paint:["Painting colours","Painted colours"],palette_inspect:[
-"Looking at the palettes","Looked at the palettes"],graphics_analyze:["Checking the graphics limits","Checked the graphics limits"],graphics_reduce:["Fitting a picture","Fitted a picture"],graphics_analyze_scene:[
-"Checking the scene’s graphics","Checked the scene’s graphics"],graphics_preview_scene:["Rendering the scene","Rendered the scene"],collision_edit:["Drawing walls","Drew walls"],collision_inspect:[
-"Checking walls","Checked walls"],variable_set:["Setting a variable","Set a variable"],variable_inspect:["Reading a variable","Read a variable"],variable_delete:["Removing a variable","Removed a varia\
-ble"],settings_update:["Changing game settings","Changed game settings"],engine_field_update:["Tuning the engine","Tuned the engine"],engine_field_inspect:["Reading engine settings","Read engine setti\
-ngs"],tilemap_atlas_create:["Making a tile set","Made a tile set"],tilemap_create:["Building the map","Built the map"],tilemap_edit:["Editing the map","Edited the map"],tilemap_compile:["Compiling the\
- map","Compiled the map"],tilemap_inspect:["Checking the map","Checked the map"],world_dependencies:["Tracing how scenes connect","Traced how scenes connect"],rom_build:["Building the game","Built the\
- game"],rom_inspect:["Checking the ROM","Checked the ROM"],web_build:["Building the playable copy","Built the playable copy"],web_preview:["Getting the player ready","Got the player ready"],web_preview_close:[
-"Closing the player","Closed the player"],present_game:["Handing you the game","Handed you the game"],emulator_run:["Starting the emulator","Started the emulator"],emulator_replay:["Replaying the play\
-test","Replayed the playtest"],emulator_step:["Playing the game","Played the game"],emulator_observe:["Looking at the screen","Looked at the screen"],emulator_inspect:["Reading the game’s memory","R\
-ead the game’s memory"],emulator_audio:["Checking game audio","Checked game audio"],emulator_debug:["Checking the game state","Checked the game state"],emulator_checkpoint:["Saving a checkpoint","Sa\
-ved a checkpoint"],emulator_clip:["Recording a clip","Recorded a clip"],emulator_review:["Reviewing the playtest","Reviewed the playtest"],emulator_recording:["Saving the recording","Saved the recordi\
-ng"],emulator_status:["Checking the emulator","Checked the emulator"],emulator_close:["Closing the emulator","Closed the emulator"],toolchain_prepare:["Installing the toolchain","Installed the toolcha\
-in"],toolchain_doctor:["Checking the toolchain","Checked the toolchain"],studio_device_cli:["Setting up the Chromatic tools","Set up the Chromatic tools"],game_info:["Writing the game card","Wrote the\
- game card"],playtest:["Running the test plan","Ran the test plan"],game_publish:["Working with GitHub","Worked with GitHub"],device:["Checking the Chromatic","Checked the Chromatic"],device_capture:[
-"Opening the Chromatic feed","Opened the Chromatic feed"],play:["Streaming to the Chromatic","Streamed to the Chromatic"],flash:["Writing the cartridge","Wrote the cartridge"],setup:["Setting up the C\
-hromatic","Set up the Chromatic"],skill_view:o(e=>[`Reading the ${Kh(e)} guide`,`Read the ${Kh(e)} guide`],"skill_view"),terminal:["Running a command","Ran a command"],execute_code:["Running some code",
-"Ran some code"],write_file:Gd("Writing","Wrote"),patch:Gd("Editing","Edited"),read_file:Gd("Reading","Read"),search_files:["Searching the files","Searched the files"],vision_analyze:o(e=>{let t=bt(e?.
-image_url)||"an image";return[`Looking at ${t}`,`Looked at ${t}`]},"vision_analyze"),web_search:["Searching the web","Searched the web"],web_extract:["Reading a web page","Read a web page"],browser_exec:[
-"Using the browser","Used the browser"],delegate_task:["Handing a task to a helper","A helper finished a task"],image_generate:["Generating an image","Generated an image"],desktop_preview:["Opening a \
-preview","Opened a preview"],clarify:o(e=>{let t=Array.isArray(e?.questions)?e.questions.length:1;return["Asking you",`Asked you ${t===1?"a question":`${t} questions`}`]},"clarify")},La=new Set(["tool\
-_describe","tool_search","todo","memory","skill_manage","skills_list","session_search","tool_call","session_status","build_report","plan_ask","plan_review","plan_progress"]),qd=new Set(["rom_build","w\
-eb_build","web_preview","present_game"]),tt=o(e=>String(e??"").replace(/^chromatic_/,""),"shortTool");function nt(e){let t=tt(e.name),n=H1[t],r=typeof n=="function"?n(e.args??{}):n;if(e.state==="unkno\
-wn")return[r?.[0]??"Building","Build outcome unknown"];if(r)return r;let s=t.replace(/[_.]/g," ");return[`Using ${s}`,`Used ${s}`]}o(nt,"stepWords");function Nh(e){if(e.state==="failed"&&e.info?.error)
-return e.info.error;if(e.progress?.message)return e.progress.message;if(tt(e.name)==="terminal"&&e.args?.command)return e.args.command.split(`
+"Looking at the palettes","Looked at the palettes"],graphics_analyze:["Checking the graphics limits","Checked the graphics limits"],graphics_reduce:["Fitting a picture","Fitted a picture"],graphics_to_c:[
+"Making a picture into C","Made a picture into C"],graphics_analyze_scene:["Checking the scene’s graphics","Checked the scene’s graphics"],graphics_preview_scene:["Rendering the scene","Rendered t\
+he scene"],collision_edit:["Drawing walls","Drew walls"],collision_inspect:["Checking walls","Checked walls"],variable_set:["Setting a variable","Set a variable"],variable_inspect:["Reading a variable",
+"Read a variable"],variable_delete:["Removing a variable","Removed a variable"],settings_update:["Changing game settings","Changed game settings"],engine_field_update:["Tuning the engine","Tuned the e\
+ngine"],engine_field_inspect:["Reading engine settings","Read engine settings"],tilemap_atlas_create:["Making a tile set","Made a tile set"],tilemap_create:["Building the map","Built the map"],tilemap_edit:[
+"Editing the map","Edited the map"],tilemap_compile:["Compiling the map","Compiled the map"],tilemap_inspect:["Checking the map","Checked the map"],world_dependencies:["Tracing how scenes connect","Tr\
+aced how scenes connect"],rom_build:["Building the game","Built the game"],rom_inspect:["Checking the ROM","Checked the ROM"],web_build:["Building the playable copy","Built the playable copy"],web_preview:[
+"Getting the player ready","Got the player ready"],web_preview_close:["Closing the player","Closed the player"],present_game:["Handing you the game","Handed you the game"],emulator_run:["Starting the \
+emulator","Started the emulator"],emulator_replay:["Replaying the playtest","Replayed the playtest"],emulator_step:["Playing the game","Played the game"],emulator_observe:["Looking at the screen","Loo\
+ked at the screen"],emulator_inspect:["Reading the game’s memory","Read the game’s memory"],emulator_audio:["Checking game audio","Checked game audio"],emulator_debug:["Checking the game state","C\
+hecked the game state"],emulator_checkpoint:["Saving a checkpoint","Saved a checkpoint"],emulator_clip:["Recording a clip","Recorded a clip"],emulator_review:["Reviewing the playtest","Reviewed the pl\
+aytest"],emulator_recording:["Saving the recording","Saved the recording"],emulator_status:["Checking the emulator","Checked the emulator"],emulator_close:["Closing the emulator","Closed the emulator"],
+toolchain_prepare:["Installing the toolchain","Installed the toolchain"],toolchain_doctor:["Checking the toolchain","Checked the toolchain"],studio_device_cli:["Setting up the Chromatic tools","Set up\
+ the Chromatic tools"],game_info:["Writing the game card","Wrote the game card"],playtest:["Running the test plan","Ran the test plan"],game_publish:["Working with GitHub","Worked with GitHub"],device:[
+"Checking the Chromatic","Checked the Chromatic"],device_capture:["Opening the Chromatic feed","Opened the Chromatic feed"],play:["Streaming to the Chromatic","Streamed to the Chromatic"],flash:["Writ\
+ing the cartridge","Wrote the cartridge"],setup:["Setting up the Chromatic","Set up the Chromatic"],skill_view:o(e=>[`Reading the ${Kh(e)} guide`,`Read the ${Kh(e)} guide`],"skill_view"),terminal:["Ru\
+nning a command","Ran a command"],execute_code:["Running some code","Ran some code"],write_file:Gd("Writing","Wrote"),patch:Gd("Editing","Edited"),read_file:Gd("Reading","Read"),search_files:["Searchi\
+ng the files","Searched the files"],vision_analyze:o(e=>{let t=bt(e?.image_url)||"an image";return[`Looking at ${t}`,`Looked at ${t}`]},"vision_analyze"),web_search:["Searching the web","Searched the \
+web"],web_extract:["Reading a web page","Read a web page"],browser_exec:["Using the browser","Used the browser"],delegate_task:["Handing a task to a helper","A helper finished a task"],image_generate:[
+"Generating an image","Generated an image"],desktop_preview:["Opening a preview","Opened a preview"],clarify:o(e=>{let t=Array.isArray(e?.questions)?e.questions.length:1;return["Asking you",`Asked you\
+ ${t===1?"a question":`${t} questions`}`]},"clarify")},La=new Set(["tool_describe","tool_search","todo","memory","skill_manage","skills_list","session_search","tool_call","session_status","build_repor\
+t","plan_ask","plan_review","plan_progress"]),qd=new Set(["rom_build","web_build","web_preview","present_game"]),tt=o(e=>String(e??"").replace(/^chromatic_/,""),"shortTool");function nt(e){let t=tt(e.
+name),n=H1[t],r=typeof n=="function"?n(e.args??{}):n;if(e.state==="unknown")return[r?.[0]??"Building","Build outcome unknown"];if(r)return r;let s=t.replace(/[_.]/g," ");return[`Using ${s}`,`Used ${s}`]}
+o(nt,"stepWords");function Nh(e){if(e.state==="failed"&&e.info?.error)return e.info.error;if(e.progress?.message)return e.progress.message;if(tt(e.name)==="terminal"&&e.args?.command)return e.args.command.
+split(`
 `)[0];let t=e.summary??e.preview??"";return typeof t=="string"?t:""}o(Nh,"stepDetail");function Ch(e,t){return typeof e!="string"||!/\.(png|gif|jpe?g|webp)$/i.test(e)?null:Vo(e)?e.replace(/^file:\/\//,
 ""):Qo(t,e)}o(Ch,"imagePath");function Bh(e,t){return e.state!=="done"||!tt(e.name).startsWith("emulator_")?[]:(e.info?.images??[]).map(n=>Ch(n,t)).filter(n=>n&&Jn(n)==="Playtest frame")}o(Bh,"capture\
 dFrames");function Rh(e,t){let n=[],r=o(s=>{let i=Ch(s,t);i&&!n.includes(i)&&n.push(i)},"add");r(e.image);for(let s of e.info?.images??[])r(s);r(e.args?.image_url),r(e.info?.assetPath??e.args?.assetPath);

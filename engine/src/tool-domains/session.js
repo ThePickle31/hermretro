@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { utf16Max } from "../zod-validation.js";
 import { inspectProject } from "../project/project-snapshot.js";
-import { BLANK_PROJECT_GAME_TYPES, BLANK_PROJECT_COLOR_MODES } from "../project/project-session.js";
+import { BLANK_PROJECT_GAME_TYPES, BLANK_PROJECT_COLOR_MODES, PROJECT_TEMPLATES } from "../project/project-session.js";
 import { emptyInput, identifier } from "./schemas.js";
 import { changeSession, createOnly, readOnly } from "./annotations.js";
 import { boundedPath } from "./schemas.js";
@@ -84,12 +84,12 @@ export function registerSessionTools(server, context) {
     {
       title: "Create an editable native game project",
       description:
-        "Create an editable project from the bundled starter, which is never modified. With no workspace configured, use an absolute new destination under an existing canonical parent; otherwise stay within the workspace. Select only when requested.",
+        "Create an editable project from a bundled template, which is never modified: c, a game written in C (gbdk.json and src/main.c) that rom_build compiles, the template for a new game; or starter, a GB Studio game, when the user asks for GB Studio. With no workspace configured, use an absolute new destination under an existing canonical parent; otherwise stay within the workspace. Select only when requested.",
       inputSchema: z
         .object({
           name: utf16Max(z.string().trim().min(1), 200),
           destinationPath: boundedPath,
-          template: z.enum(["starter"]),
+          template: z.enum(PROJECT_TEMPLATES),
           author: utf16Max(z.string().trim().min(1), 200).optional(),
           select: z.boolean().optional(),
         })
@@ -106,7 +106,7 @@ export function registerSessionTools(server, context) {
     {
       title: "Create a blank game project",
       description:
-        "Create a new editable project with one empty Start scene and original minimal resources, without sample quests, actors or triggers. Configure its native game type and color mode; defaults are TOPDOWN and color. The destination must be new: use an absolute path under an existing parent when no workspace is configured, otherwise stay within the authorized workspace. Select only when requested. No compiler or emulator is required.",
+        "Create a new editable GB Studio project, for a user who asks for GB Studio (a new game is otherwise written in C: project_create with template c), with one empty Start scene and original minimal resources, without sample quests, actors or triggers. Configure its native game type and color mode; defaults are TOPDOWN and color. The destination must be new: use an absolute path under an existing parent when no workspace is configured, otherwise stay within the authorized workspace. Select only when requested. No compiler or emulator is required.",
       inputSchema: z
         .object({
           name: utf16Max(z.string().trim().min(1), 200),

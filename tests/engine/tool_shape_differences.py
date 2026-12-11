@@ -43,6 +43,7 @@ OWN = {
     "emulator_clip.maxFrames": "a clip's length, at most 600 frames; elsewhere a recording's cap",
     "graphics_reduce.width": "a picture's width in pixels, a screen's at least; elsewhere tiles",
     "graphics_reduce.height": "a picture's height in pixels, a screen's at least; elsewhere tiles",
+    "emulator_inspect.symbol": "a C variable's name in a game written in C, not a GB Studio variable's symbol",
 }
 
 # Why: the fields of one name that share a meaning of their own; they are compared only with each other.
@@ -116,6 +117,7 @@ NARROWER = {
     "dialogue_update.text": "stores at most 10,000 characters a text; dialogue_analyze and dialogue_preview read 20,000",
     "tilemap_atlas_create.primitives[].width": "a primitive is at most 32 tiles wide",
     "tilemap_atlas_create.primitives[].height": "a primitive is at most 32 tiles high",
+    "graphics_to_c.kind": "only pictures become C: a background or a sprite sheet",
 }
 
 # Path: why the field accepts more than the others of its name and meaning (it accepts all each of them does).
@@ -130,4 +132,5 @@ WIDER = {
     "scene_apply.operations[].height": "one height for every operation, to 4096; triggers are kept inside the scene",
     "emulator_debug.collisions.width": "a read of at most 256 tiles, one row of them too; it must fit inside the scene",
     "emulator_debug.collisions.height": "a read of at most 256 tiles, one column of them too; it must fit inside the scene",
+    "graphics_to_c.frameHeight": "a C game's 8 x 8 sprites make a frame 8 high; GB Studio's sprites are 8 x 16",
 }

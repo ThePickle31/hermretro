@@ -24,8 +24,9 @@ RECORDS = (
     layout.SLOT_FILE,
     play.KEPT_ROM_FILE,
 )
-# build/ entries a change never carries: the game's ROM comes with the new version and web/ is made again from it.
-_FRESH_BUILD = frozenset({*(name.rsplit("/", 1)[1] for name in layout.GAME_ROMS), "web"})
+# build/ entries a change never carries: the game's ROM comes with the new version, with its symbols when it has
+# them, and web/ is made again from it.
+_FRESH_BUILD = frozenset({*(name.rsplit("/", 1)[1] for name in (*layout.GAME_ROMS, *layout.DEBUG_FOLDERS)), "web"})
 
 
 def carry(old: Path, new: Path, moved: list, kept: list) -> None:

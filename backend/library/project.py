@@ -26,6 +26,11 @@ SAVE_LEFTOVERS = (".bak", ".new")
 # The folder Python leaves beside a script it imported (an art script's helper): never part of a game.
 PYTHON_CACHE = "__pycache__"
 ROM_STEM = "build/game"
+# A game written in C: its project file, what the .gbsproj is to a GB Studio game.
+C_PROJECT_FILE = "gbdk.json"
+KINDS = ("gbstudio", "gbdk")
+# Where a C game's rom_build result names the digest of the sources it compiled (``freshness.digest_from``).
+BUILD_SOURCES = "hermretro/build-sources"
 
 _MAX_WEB_CONFIG_BYTES = 64 * 1024
 # Match the engine's manifest reader. Capture publication verifies the earlier reads by stamp.
@@ -117,10 +122,75 @@ def project_file(root: Path, *, max_entries: int | None = None) -> Path | None:
     return root / first if first is not None else None
 
 
+def is_project_name(name: str) -> bool:
+    """Whether a file named ``name`` is a project file of either kind: a ``.gbsproj`` or a ``gbdk.json``, in any
+    letter case, as the engine compares them (``engine/src/project/project-descriptor.js``)."""
+    lower = name.lower()
+    return lower.endswith(".gbsproj") or lower == C_PROJECT_FILE
+
+
+def project_files(root: Path) -> list[Path]:
+    """A folder's project files by the engine's rule: its ``.gbsproj`` files, or with none its ``gbdk.json`` (files
+    or links, by name)."""
+    try:
+        with os.scandir(root) as entries:
+            names = [entry.name for entry in entries if is_project_name(entry.name) and _file_or_link(entry)]
+    except OSError:
+        return []
+    studio = [name for name in names if name.lower().endswith(".gbsproj")]
+    return [Path(root, name) for name in sorted(studio or names)]
+
+
+def is_project_file(path: Path) -> bool:
+    """Whether ``path`` is one of its folder's project files (``project_files``), its name's letter case aside: a
+    ``gbdk.json`` beside a ``.gbsproj`` is not."""
+    return path.name.lower() in {found.name.lower() for found in project_files(path.parent)}
+
+
+def _file_or_link(entry: os.DirEntry) -> bool:
+    try:
+        return entry.is_file() or entry.is_symlink()
+    except OSError:
+        return False
+
+
+def game_project_file(root: Path) -> Path | None:
+    """The game's project file of either kind: its ``.gbsproj`` (``project_file``), else its top-level
+    ``gbdk.json``."""
+    found = project_file(Path(root))
+    if found is not None:
+        return found
+    return next((path for path in project_files(Path(root)) if path.name.lower() == C_PROJECT_FILE), None)
+
+
+def game_kind(root: Path) -> str | None:
+    """``gbstudio`` or ``gbdk`` by the game's project file (``game_project_file``); for a game with neither, the
+    kind its ``game.json`` records; None when that says nothing either."""
+    found = game_project_file(Path(root))
+    if found is not None:
+        return "gbdk" if found.name.lower() == C_PROJECT_FILE else "gbstudio"
+    recorded = _json(Path(root) / "game.json").get("kind")
+    return recorded if recorded in KINDS else None
+
+
+def project_kind(root: Path) -> str:
+    """``game_kind``, and ``gbdk`` for a folder it knows nothing of."""
+    return game_kind(root) or "gbdk"
+
+
+def recorded_kind(root: Path) -> str:
+    """``game_kind``, and ``gbstudio`` for a game that says none: one from before games recorded their kind."""
+    return game_kind(root) or "gbstudio"
+
+
+def written_in_c(root: Path) -> bool:
+    return game_kind(root) == "gbdk"
+
+
 def game_build(root: Path, arguments: dict) -> bool:
     """Whether a ``rom_build`` with ``arguments`` builds the game at ``root``, not a standalone C experiment
-    (``sourcePath``) inside a GB Studio project."""
-    return not ("sourcePath" in arguments and project_file(Path(root)))
+    (``sourcePath``) inside a game of either kind."""
+    return not ("sourcePath" in arguments and game_project_file(Path(root)))
 
 
 def built_rom_sha256(structured: dict) -> str | None:
@@ -136,10 +206,6 @@ def build_cli(structured: dict) -> str | None:
     if structured.get("builder") != "gb-studio-cli" or not isinstance(args, list) or not args:
         return None
     return args[0] if isinstance(args[0], str) else None
-
-
-def project_kind(root: Path) -> str:
-    return "gbstudio" if project_file(root) else "gbdk"
 
 
 def _json(path: Path, *, required: bool = False) -> dict:
@@ -164,7 +230,7 @@ def _json(path: Path, *, required: bool = False) -> dict:
 
 
 def project_title(root: Path, fallback: str | None = None) -> str:
-    project = project_file(root)
+    project = game_project_file(root)
     if project:
         name = _json(project).get("name")
         if isinstance(name, str) and name.strip():

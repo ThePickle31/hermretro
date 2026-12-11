@@ -10,7 +10,7 @@
       "name": "hermretro-engine",
       "title": "hermretro engine"
     },
-    "instructions": "Use project_create_blank for a blank game or project_create for a sample. Select the project before editing. In Hermes, show a successful playable build to the user early with chromatic_present_game (the hermretro emulator beside the chat); if the user cannot see that emulator, open studio.playerUrl from its result with desktop_preview, never web_preview URLs. Defer updates that could interrupt human play, saves or recordings; resolve unknown outcomes first. Do not arbitrarily reload or autoplay. Continue gameplay headlessly with public PyBoy emulator_run on the intended exact ROM, then emulator_step and emulator_observe; use emulator_review for retained evidence. Browser access is not a prerequisite for gameplay checks. If PyBoy is missing, follow the setup skill for the emulator component within existing authorization. Keep denials and uncertain actions scoped; never replay them. Native gameplay does not verify browser UI, annotations or physical capture. Use device_capture to watch physical play beside the chat in Hermes Desktop; emulator controls cannot drive hardware. Inspect the exact ROM before an approved device action. Close only temporary sessions you own when no longer needed, preserving user play and recordings."
+    "instructions": "Use project_create with template c for a new game, a game written in C; project_create_blank, or project_create with template starter, only for a GB Studio game the user asked for. Select the project before editing. In Hermes, show a successful playable build to the user early with chromatic_present_game (the hermretro emulator beside the chat); if the user cannot see that emulator, open studio.playerUrl from its result with desktop_preview, never web_preview URLs. Defer updates that could interrupt human play, saves or recordings; resolve unknown outcomes first. Do not arbitrarily reload or autoplay. Continue gameplay headlessly with public PyBoy emulator_run on the intended exact ROM, then emulator_step and emulator_observe; use emulator_review for retained evidence. Browser access is not a prerequisite for gameplay checks. If PyBoy is missing, follow the setup skill for the emulator component within existing authorization. Keep denials and uncertain actions scoped; never replay them. Native gameplay does not verify browser UI, annotations or physical capture. Use device_capture to watch physical play beside the chat in Hermes Desktop; emulator controls cannot drive hardware. Inspect the exact ROM before an approved device action. Close only temporary sessions you own when no longer needed, preserving user play and recordings."
   },
   "tools": [
     {
@@ -98,7 +98,7 @@
     {
       "name": "project_create",
       "title": "Create an editable native game project",
-      "description": "Create an editable project from the bundled starter, which is never modified. With no workspace configured, use an absolute new destination under an existing canonical parent; otherwise stay within the workspace. Select only when requested.",
+      "description": "Create an editable project from a bundled template, which is never modified: c, a game written in C (gbdk.json and src/main.c) that rom_build compiles, the template for a new game; or starter, a GB Studio game, when the user asks for GB Studio. With no workspace configured, use an absolute new destination under an existing canonical parent; otherwise stay within the workspace. Select only when requested.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -116,7 +116,8 @@
           "template": {
             "type": "string",
             "enum": [
-              "starter"
+              "starter",
+              "c"
             ]
           },
           "author": {
@@ -148,7 +149,7 @@
     {
       "name": "project_create_blank",
       "title": "Create a blank game project",
-      "description": "Create a new editable project with one empty Start scene and original minimal resources, without sample quests, actors or triggers. Configure its native game type and color mode; defaults are TOPDOWN and color. The destination must be new: use an absolute path under an existing parent when no workspace is configured, otherwise stay within the authorized workspace. Select only when requested. No compiler or emulator is required.",
+      "description": "Create a new editable GB Studio project, for a user who asks for GB Studio (a new game is otherwise written in C: project_create with template c), with one empty Start scene and original minimal resources, without sample quests, actors or triggers. Configure its native game type and color mode; defaults are TOPDOWN and color. The destination must be new: use an absolute path under an existing parent when no workspace is configured, otherwise stay within the authorized workspace. Select only when requested. No compiler or emulator is required.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -853,7 +854,7 @@
     {
       "name": "graphics_analyze",
       "title": "Analyze Game Boy pixel art",
-      "description": "Inspect a real project PNG for dimensions, distinct/flipped tiles, 15-bit GBC colors, palette families, quantization, viewport usage, hardware budgets, and precise violations.",
+      "description": "Inspect a real project PNG for dimensions, distinct/flipped tiles, 15-bit GBC colors, palette families, quantization, viewport usage, hardware budgets, and precise violations. In a game written in C the budget is the hardware's: 256 tiles, what one tile map names (sprites counted as 8 x 8 tiles), flips allowed, colours raw 15-bit, and colorMode does not apply.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -911,7 +912,7 @@
     {
       "name": "graphics_reduce",
       "title": "Fit a picture to the Game Boy Color",
-      "description": "Redraw a picture (a painting, a photo, a large drawing) as a new PNG that imports as a background with automatic palettes: cropped to the target's shape and scaled, every 8 x 8 tile in at most four colors, palettes as GB Studio groups them, and the tile budget met by redrawing the tiles cheapest to lose as their nearest neighbors. Nothing is written over. Returns the import's analysis of the result. The same picture always gives the same result. Not for sprites, and not for a monochrome project.",
+      "description": "Redraw a picture (a painting, a photo, a large drawing) as a new PNG that imports as a background with automatic palettes: cropped to the target's shape and scaled, every 8 x 8 tile in at most four colors, palettes as GB Studio groups them, and the tile budget met by redrawing the tiles cheapest to lose as their nearest neighbors. Nothing is written over. Returns the import's analysis of the result. The same picture always gives the same result. Not for sprites, and not for a monochrome project. In a game written in C: raw 15-bit colors (no color correction), 8 palettes by default, at most 256 tiles (what one tile map names), the output outside src/ and build/; make its C with graphics_to_c.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -931,7 +932,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 4096,
-            "description": "A new PNG in the project, outside assets/, project/ and build/."
+            "description": "A new PNG in the project, outside assets/, project/ and build/ (in a game written in C, outside src/ and build/)."
           },
           "width": {
             "description": "Pixels, a multiple of 8; default 160.",
@@ -946,13 +947,13 @@
             "maximum": 2040
           },
           "palettes": {
-            "description": "Default 7, which leaves the scene's eighth palette to text; 8 only for a scene that shows none.",
+            "description": "Default 7, which leaves the scene's eighth palette to text; 8 only for a scene that shows none. A game written in C defaults to 8.",
             "type": "integer",
             "minimum": 1,
             "maximum": 8
           },
           "maxTiles": {
-            "description": "Different tiles kept; default the project's background budget (384 in color, 192 in mixed).",
+            "description": "Different tiles kept; default the project's background budget (384 in color, 192 in mixed, 256 in a game written in C).",
             "type": "integer",
             "minimum": 8,
             "maximum": 384
@@ -960,6 +961,76 @@
         },
         "required": [
           "outputPath"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "graphics_to_c",
+      "title": "Make a picture into C for a game written in C",
+      "description": "Convert a PNG in a game written in C into C source under its src/ with GBDK's png2asset: a background becomes tiles, a tile map, its CGB color attributes and palettes; a sprite sheet becomes tiles, metasprites (one a frame) and palettes. Writes <name>.c and <name>.h, whose symbols are named after the file; it replaces only its own earlier output of that name and refuses any other file. Every tile in at most four colors (a sprite's three and transparency), at most eight palettes and 256 tiles: a picture past them is refused with the tiles that are, and graphics_reduce redraws a painting to fit. Returns the files, the counts, the symbols and how to load them. Not for a GB Studio project.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "sourcePath": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "description": "The picture: a PNG in the game, such as assets/title.png."
+          },
+          "outputPath": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "description": "A .c file under src/, such as src/art/title.c. Its .h goes beside it, and its name (letters, digits and _) names the symbols: title_tiles, title_map and the rest."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "background",
+              "sprite"
+            ],
+            "description": "background: a picture shown as tiles (a screen, a title, a level's backdrop); sprite: a sheet of frames for moving objects."
+          },
+          "frameWidth": {
+            "description": "sprite only: one frame's width in pixels, a multiple of 8; default the whole sheet.",
+            "type": "integer",
+            "minimum": 8,
+            "maximum": 128
+          },
+          "frameHeight": {
+            "description": "sprite only: one frame's height in pixels, a multiple of 8 (16 for 8x16); default the whole sheet.",
+            "type": "integer",
+            "minimum": 8,
+            "maximum": 128
+          },
+          "spriteMode": {
+            "description": "sprite only: the hardware sprite size the game sets (SPRITES_8x8 or SPRITES_8x16); default 8x8.",
+            "type": "string",
+            "enum": [
+              "8x8",
+              "8x16"
+            ]
+          },
+          "banked": {
+            "description": "true puts the data in a switchable ROM bank: SWITCH_ROM(BANK(<name>)) before reading it. Default false: the fixed bank, 16 KiB shared with the code.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sourcePath",
+          "outputPath",
+          "kind"
         ],
         "additionalProperties": false
       },
@@ -1360,13 +1431,13 @@
     {
       "name": "rom_build",
       "title": "Build an actual Game Boy ROM",
-      "description": "Build the selected native game project with the official CLI by default, or compile standalone C with GBDK. Supply only one input path. A project build also captures the debug artifacts emulator_run uses for source debugging, so emulator_debug works on the ROM it returns; pass the returned outputPath to rom_inspect or emulator_run.",
+      "description": "Build the selected game: a GB Studio project with the official CLI, or a game written in C (gbdk.json) with GBDK, compiling every .c and .s under its src/ (its assets/ for any file a source includes) into build/game.gbc with its symbols beside it; or compile one standalone C file with sourcePath. Supply only one input path. A GB Studio build also captures the debug artifacts emulator_run uses for source debugging, so emulator_debug works on the ROM it returns; pass the returned outputPath to rom_inspect or emulator_run.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
           "projectPath": {
-            "description": "Omit to build the selected .gbsproj. An override must stay within that project; do not combine with sourcePath.",
+            "description": "Omit to build the selected project. A GB Studio override must stay within that project; a C game builds only its own gbdk.json. Do not combine with sourcePath.",
             "type": "string",
             "minLength": 1,
             "maxLength": 4096
@@ -1378,12 +1449,13 @@
             "maxLength": 4096
           },
           "outputPath": {
-            "description": "Optional .gb or .gbc output, relative to the selected project for native project builds or to the authorized workspace for standalone C.",
+            "description": "Optional .gb or .gbc output, relative to the selected project for project builds (a .gbc for a C game, build/game.gbc by default) or to the authorized workspace for standalone C.",
             "type": "string",
             "minLength": 1,
             "maxLength": 4096
           },
           "colorMode": {
+            "description": "Not for a game written in C: its gbdk.json sets its color mode.",
             "type": "string",
             "enum": [
               "dmg",
@@ -1397,7 +1469,7 @@
             "maximum": 600000
           },
           "captureDebugArtifacts": {
-            "description": "Project builds default to true: matching symbols (about 30 KB in build/<rom>.debug) for emulator_run's source debugging; false skips them. Not for standalone C builds.",
+            "description": "GB Studio builds default to true: matching symbols (about 30 KB in build/<rom>.debug) for emulator_run's source debugging; false skips them. Not for C: a C game's build always keeps its symbols.",
             "type": "boolean"
           },
           "detail": {
@@ -2118,7 +2190,7 @@
     {
       "name": "emulator_inspect",
       "title": "Inspect bounded emulator state",
-      "description": "Read hardware OAM or bounded memory (up to 2,048 bytes) without advancing frames. The memory and vram views require region, offset and length; vram accepts only region:'vram'. visibleOnly, limit and includeScanlineSummary apply only to the oam view. For variables, scene names, actor positions or dialogue state, use emulator_debug.",
+      "description": "Read hardware OAM or bounded memory (up to 2,048 bytes) without advancing frames. The memory and vram views require region, offset and length; vram accepts only region:'vram'. visibleOnly, limit and includeScanlineSummary apply only to the oam view. In a game written in C, the memory view reads a variable by its C name with symbol and length. For a GB Studio game's variables, scene names, actor positions or dialogue state, use emulator_debug.",
       "inputSchema": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -2173,6 +2245,11 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 7
+          },
+          "symbol": {
+            "description": "memory only, a game written in C: the C variable of this name, in place of region, offset and bank, while the emulator runs the selected game's last build. length is 1 to 256 bytes, and 1 or 2 also gives value (unsigned, little-endian). Work RAM, high RAM or cartridge RAM only, not a banked symbol.",
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,99}$"
           }
         },
         "required": [

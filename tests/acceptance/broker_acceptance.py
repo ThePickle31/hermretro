@@ -28,12 +28,16 @@ from tests.acceptance import (
     art_reduce,
     audio,
     authoring,
+    c_game_broker,
+    c_game_publish,
+    c_games,
     custom_scene_types,
     debugging,
     edge_warnings,
     events,
     golden_path,
     installed,
+    new_game_kind,
     ownership,
     playtest,
     projects,
@@ -148,6 +152,10 @@ def author(suite, run):
     events.check_events(suite, run.client_b)
     custom_scene_types.check(suite, run.client_b)
     golden_path.check_golden_path(suite)
+    c_games.check_c_build(suite)
+    c_game_broker.check(suite, run.client_b)
+    c_game_publish.check(suite, run.client_b)
+    new_game_kind.check(suite)
 
 
 def repeat(suite, run):

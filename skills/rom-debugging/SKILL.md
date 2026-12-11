@@ -240,6 +240,7 @@ only.
     both exist.
   - A game installed from a link without its source, or the copy of one kept through an update: the cartridge its
     install checked (its `build/game.gbc` or `build/game.gb`); the emulator refuses another path for it.
+  - A game written in C: its `build/game.gbc`, the `outputPath` its build returns; Desktop plays that ROM.
   - An authored game when the build's result says `player.mode: "direct"`: the `outputPath` returned by that
     build. Desktop plays this exact cartridge with GB Studio's stock browser runtime.
   - An authored game using the web export: once the export is ready, use `build/web/<rom>`, where `rom` comes

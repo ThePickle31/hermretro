@@ -1,0 +1,42 @@
+#include <gb/gb.h>
+#include <gb/metasprites.h>
+#include <stdint.h>
+#include "sprites.h"
+
+/* How far past the screen's edge a pivot may be and its frame still show: half the widest frame (32 pixels). */
+#define MARGIN 16
+
+uint8_t sprites_used;
+
+void sprites_begin(void) {
+    sprites_used = 0;
+}
+
+/* Whether a frame with its pivot at x, y shows and still fits in the sprites left this frame. */
+static uint8_t fits(const metasprite_t *frame, int16_t x, int16_t y) {
+    uint8_t count = 0;
+    if (x <= -MARGIN || x >= DEVICE_SCREEN_PX_WIDTH + MARGIN || y <= -MARGIN || y >= DEVICE_SCREEN_PX_HEIGHT + MARGIN) {
+        return 0;
+    }
+    while (frame[count].dy != metasprite_end) count++;
+    return sprites_used + count <= MAX_HARDWARE_SPRITES;
+}
+
+/* move_metasprite_ex takes the hardware's sprite coordinates: the screen's top-left pixel is (8, 16). */
+void sprites_draw(const metasprite_t *frame, uint8_t base_tile, uint8_t prop, int16_t x, int16_t y) {
+    if (!fits(frame, x, y)) return;
+    sprites_used += move_metasprite_ex(frame, base_tile, prop, sprites_used, (uint8_t)(x + DEVICE_SPRITE_PX_OFFSET_X),
+                                       (uint8_t)(y + DEVICE_SPRITE_PX_OFFSET_Y));
+}
+
+void sprites_draw_flipped(const metasprite_t *frame, uint8_t base_tile, uint8_t prop, int16_t x, int16_t y) {
+    if (!fits(frame, x, y)) return;
+    sprites_used += move_metasprite_flipx(frame, base_tile, prop, sprites_used,
+                                          (uint8_t)(x + DEVICE_SPRITE_PX_OFFSET_X),
+                                          (uint8_t)(y + DEVICE_SPRITE_PX_OFFSET_Y));
+}
+
+/* A hidden sprite is moved off every line (y = 0), not just off the side, where it would still count on its lines. */
+void sprites_end(void) {
+    hide_sprites_range(sprites_used, MAX_HARDWARE_SPRITES);
+}

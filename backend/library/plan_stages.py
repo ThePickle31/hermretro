@@ -7,6 +7,9 @@ PICKED = ("style", "title", "cover")
 BUTTONS = ("D-pad", "Up", "Down", "Left", "Right", "A", "B", "Start", "Select")
 WRITERS = ("user", "agent", "open")
 TASK_STATES = ("done", "now", "next")
+# What a planned game is made in, as its brief says it and as the library names the kind.
+MADE_IN = {"C": "gbdk", "GB Studio": "gbstudio"}
+MADE_IN_ROW = "Made in"
 
 _AUTHORING = (
     "asset_import",
@@ -14,6 +17,7 @@ _AUTHORING = (
     "asset_delete",
     "sprite_edit",
     "graphics_reduce",
+    "graphics_to_c",
     "palette_create",
     "palette_update",
     "palette_assign",
@@ -275,12 +279,22 @@ def brief_card(value) -> dict:
     title, summary = text(value.get("title"), 60), text(value.get("summary"), 600)
     plays = _strings(value.get("plays"), 8, 200)
     controls = rows(value.get("controls") or [], 10, {"action": 40, "button": BUTTONS}, "brief.controls")
-    if not title or not summary or not plays or not controls:
-        raise StageError("INVALID", "brief needs a title, a summary, plays (line by line) and controls.")
+    made_in = value.get("madeIn")
+    if not title or not summary or not plays or not controls or made_in not in MADE_IN:
+        raise StageError("INVALID", "brief needs a title, a summary, plays (line by line), controls and madeIn.")
+    details = rows(value.get("details") or [], 12, {"name": 30, "text": 300}, "brief.details")
     return {
         "title": title,
         "summary": summary,
         "plays": plays,
         "controls": controls,
-        "details": rows(value.get("details") or [], 12, {"name": 30, "text": 300}, "brief.details"),
+        "details": [{"name": MADE_IN_ROW, "text": made_in}, *(row for row in details if row["name"] != MADE_IN_ROW)],
     }
+
+
+def planned_kind(bound) -> str | None:
+    """The kind of game the brief the user saw names (``gbdk`` or ``gbstudio``), or None before there is one."""
+    plan = state(bound)
+    details = (plan["cards"].get("brief") or {}).get("details") if plan else None
+    first = details[0] if isinstance(details, list) and details and isinstance(details[0], dict) else {}
+    return MADE_IN.get(first.get("text")) if first.get("name") == MADE_IN_ROW else None

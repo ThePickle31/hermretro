@@ -24,6 +24,8 @@ artifacts that source debugging needs. Builds open nothing for the user.
   `ROM_PATH`: you passed another `outputPath` or project file; call again without it. `PROJECT_WRITER_BUSY`:
   another conversation is editing or building this game; wait. `BUILD_NOT_ALLOWED`: an installed game whose user has
   not allowed building it; tell the user, do not build.
+- **In a game written in C:** it compiles `src/` with GBDK, its settings from `gbdk.json`
+  ([building a game written in C](../../../c-game-development/references/building.md)).
 - **Example:** `chromatic_rom_build {}`
 - **More:** [building](../building.md), [extensions and builds](../extensions-and-build.md),
   [build and choose the right evidence](../../../rom-debugging/SKILL.md#build-and-choose-the-right-evidence).

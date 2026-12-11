@@ -13,12 +13,16 @@ from . import report_tools, stage_tools
 from . import games as library
 from . import direct_play
 from .tool_args import tool_error, tool_project
+from .project import recorded_kind
 
 logger = host.logger  # one logger for the Hermes side of the backend
 
 # Shared helpers (the data folder, the profile, the library, the broker client) stay in backend.hermes.host and are
 # looked up there at call time, so one patch of host.<name> reaches every module.
 
+
+# What a game of each kind cannot be shown without, for the LAYOUT refusal.
+LAYOUT_PARTS = {"gbdk": "the game's gbdk.json, its src/ folder", "gbstudio": "the game's .gbsproj, its project/ folder"}
 
 PRESENT_TOOL = {
     "name": "chromatic_present_game",
@@ -114,7 +118,7 @@ def present_game_handler(args: dict, **kwargs) -> str:
             return tool_error(
                 "The game folder is not in the game layout: " + " ".join(item["message"] for item in problems),
                 "LAYOUT",
-                "Restore what is missing (the game's .gbsproj, its project/ folder and a readable game.json), then "
+                f"Restore what is missing ({LAYOUT_PARTS[recorded_kind(Path(root))]} and a readable game.json), then "
                 "call chromatic_present_game again. Never edit the id in game.json or anything in .hermretro/.",
             )
         card = game_card.status(Path(root), strict=True)

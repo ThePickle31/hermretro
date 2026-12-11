@@ -20,11 +20,15 @@ approved by the user, that the build and test work follows.
 
 ## Rules
 
-- **Plans never replace native sources.** The `.gbsproj` / `.gbsres` project
-  stays the source of truth for the game. Planning documents describe intent
-  and acceptance; they are not game data.
-- **Approve before building.** Do not create scenes, actors, assets or scripts
-  for the plan until the user has approved the brief. Record the approval
+- **Plans never replace the game's sources.** A C game's `src/` and
+  `gbdk.json`, or a GB Studio game's `.gbsproj` / `.gbsres` project, stay the
+  source of truth for the game. Planning documents describe intent and
+  acceptance; they are not game data.
+- **The plan says what the game is made in.** C, unless the user asks for GB
+  Studio, by name or for a project they can edit in the GB Studio editor. When
+  their words name GB Studio without asking for it, plan it in C and say so.
+- **Approve before building.** Do not write the game's source, art, scenes or
+  scripts for the plan until the user has approved the brief. Record the approval
   (who, when, brief revision) in the brief.
 - **Write scope changes down.** Any change to scope, controls, core loop, or an
   acceptance check is written into `DECISIONS.md` and the brief's revision is
@@ -66,16 +70,18 @@ approved by the user, that the build and test work follows.
    game, a run nobody will answer), read the request, ask in the chat only
    what it leaves open and decide the rest yourself.
 2. **Find the project folder.** Planning docs live in the game's project folder
-   under `docs/game/`. If the project does not exist yet, create it first (load
-   `hermretro:game-development`; without `destinationPath`,
-   `chromatic_project_create` puts it in the Studio's games folder); in a
+   under `docs/game/`. If the project does not exist yet, create it first in
+   the kind the brief names: in C with `chromatic_project_create`, template
+   `c` (load `hermretro:c-game-development`), or in GB Studio as
+   `hermretro:game-development` says; without `destinationPath`,
+   `chromatic_project_create` puts it in the Studio's games folder; in a
    planning session, only once the user has approved the brief. A
    Hermes conversation stays bound to one project root, so plan in the same
    chat you will build in. These files are outside `project/` and `assets/`,
    so writing them does not change the engine's project revision.
 3. **Write the documents** from the [templates](#templates), filling what you
    know and marking unknowns as open questions:
-   - `docs/game/GAME-BRIEF.md`: concept and its 1 to 3 categories (whether the
+   - `docs/game/GAME-BRIEF.md`: what it is made in, concept and its 1 to 3 categories (whether the
      user named them, which an approval of your suggestion is not), controls, core loop, world/rooms,
      characters, art direction and palette intent, audio intent, scope and
      explicit out-of-scope, hardware budget assumptions, milestones, approval.
@@ -103,12 +109,14 @@ approved by the user, that the build and test work follows.
    for every room and every placed hazard, and write what it finds into the
    brief's Solvability table and the test plan.
 4. **Review with the user.** Summarize the brief in a few lines, list open
-   questions, and ask for approval. Do not author scenes, art or scripts, or
-   build, on silence: until approval the project holds only its starter and
+   questions, and ask for approval. Do not write source, art, scenes or
+   scripts, or build, on silence: until approval the project holds only its starter and
    these documents. In a planning session the user approved the brief on its
    card before the project existed: record that approval in the brief and go
    on to the next stage.
-5. **Hand off.** Once approved, load `hermretro:game-development` and build every
+5. **Hand off.** Once approved, load the skill for the game's kind
+   (`hermretro:c-game-development`, or `hermretro:game-development` for a GB
+   Studio game) and build every
    in-scope item in one go: a build along the way is a checkpoint, not a
    hand-off. Run `TEST-PLAN.md` checks with `hermretro:rom-debugging` and
    record results against the exact ROM SHA-256; bind the checks each
@@ -171,13 +179,13 @@ your turn with no build report.
 
 | Stage | What you make | What the call passes |
 |---|---|---|
-| `brief` | The brief, from the idea and the answers | `brief`: `title`, `summary` (what will be built, 2-3 sentences), `plays` (how the game plays, a line each), `controls` (each `{action, button}`, the button one of D-pad, Up, Down, Left, Right, A, B, Start, Select; the page adds the keyboard keys), `details` (each `{name, text}`: every level, how it is won, what is left out) |
-| `style` | One real scene of the game, built with the engine's tools and captured from the running game in three styles (a palette and tile treatment each) | `options`: the captures |
-| `art` | The real player, enemies, objects and tiles in the approved style, imported with `chromatic_asset_import` | Nothing: the page lists the project's assets, and the user can leave a note on any of them |
-| `title` | The title scene built three ways with the approved art, each captured from the running game | `options`: the captures |
+| `brief` | The brief, from the idea and the answers | `brief`: `title`, `madeIn` (`C`, or `GB Studio` when the user asked for it; the brief's first line), `summary` (what will be built, 2-3 sentences), `plays` (how the game plays, a line each), `controls` (each `{action, button}`, the button one of D-pad, Up, Down, Left, Right, A, B, Start, Select; the page adds the keyboard keys), `details` (each `{name, text}`: every level, how it is won, what is left out) |
+| `style` | One real screen of the game, built and captured from the running game in three styles (a palette and tile treatment each) | `options`: the captures |
+| `art` | The real player, enemies, objects and tiles in the approved style: in a C game PNG files under `assets/sprites/` and `assets/backgrounds/` made into C with `chromatic_graphics_to_c`, in a GB Studio game imported with `chromatic_asset_import` | Nothing: the page lists the project's assets, and the user can leave a note on any of them |
+| `title` | The title screen built three ways with the approved art, each captured from the running game | `options`: the captures |
 | `cover` | Three covers: 160x144 opaque PNG files of 3 to 32 colours, unlike the title screen | `options`: the covers. Set the approved one with `chromatic_game_info` |
 | `level` | The first level, complete: final art, controls, hazards, its way out. Build it, play it yourself and show it with `chromatic_present_game` (`unfinished`: "the first level's review") | `tuning`: the numbers that set its feel (speed, clock, counts), each `{name, value}` |
-| `levels` | A layout of every other level, rendered with `chromatic_graphics_preview_scene` | `options`: one picture per level; an empty list when the game has one level |
+| `levels` | A layout of every other level: in a C game captured from the running game or drawn from its map as a PNG, in a GB Studio game rendered with `chromatic_graphics_preview_scene` | `options`: one picture per level; an empty list when the game has one level |
 
 Each option is `{name, note, image}`: `note` one line on what sets it apart,
 `image` a PNG of up to 512 KB that is a file in the project or the frame file
@@ -242,7 +250,8 @@ Check each item on paper while planning, then on the built ROM:
   walking speed) are in the game-development skill's
   [platformer scenes](../game-development/references/platformer.md); if the
   project changes the jump's engine fields, measure it once on a build and
-  write the numbers in the brief. Leave a human margin: a required jump
+  write the numbers in the brief. A C game's jump is the C written for it:
+  measure it once on a build too. Leave a human margin: a required jump
   should not need the longest jump at full speed. A landing higher than the
   take-off shortens the jump, since the player lands on it on the way down: a
   ledge near the top of the jump is reached only from close in. A landing
@@ -283,4 +292,6 @@ Copy and fill these; keep their revision and status fields.
 Open them with
 `skill_view("hermretro:game-planning", file_path="templates/<file>")`.
 
-Next: load `hermretro:game-development` to build the approved first build.
+Next: load the skill for the game's kind (`hermretro:c-game-development`, or
+`hermretro:game-development` for a GB Studio game) to build the approved first
+build.

@@ -8,7 +8,8 @@ projects. hermretro runs it as a local MCP server behind its `chromatic_*` tools
 
 - GB Studio remains the visual editor and owns its normal project format.
 - Game projects remain ordinary user-owned directories containing `.gbsproj`,
-  `.gbsres`, PNG, music, and engine-plugin files.
+  `.gbsres`, PNG, music, and engine-plugin files; a game written in C is one
+  with a `gbdk.json` and its source under `src/`.
 - hermretro provides focused skills and runs the engine as an auditable local MCP server.
 - GBDK and the official GB Studio CLI compile real Game Boy and Game Boy Color
   ROMs. A filename or mock web preview is not evidence of hardware compatibility.
@@ -110,8 +111,35 @@ startup; create and select calls never expand an existing boundary. Never infer
 authority from the plugin cache, runtime checkout, toolchain installation,
 user home directory, or starter.
 
-`project_discover` is read-only and never changes selection. Selecting the
-bundled starter requires `allowStarter: true`; switching during an active build
+A folder's project file is its `.gbsproj` if it has one, else its top-level
+`gbdk.json`; a project found through `gbdk.json` has the format `c`. The
+project index (`withSelectedProjectAccess`, which every GB Studio tool reaches)
+refuses a C project with `C_GAME` before building anything; `withSelectedProject`
+hands a tool the selected project alone, under the same transition guard, and
+the C build runs on it in the project's write queue, as do `graphics_reduce` and
+`graphics_to_c` on a C game (under the project write lock) and `graphics_analyze`.
+
+A C build compiles a copy of the game's project file, `src/` and `assets/`, and
+its digest is of that copy. What the compiler read is checked before anything is
+published (`build/c-dependencies.js`): the preprocessor's dependency list
+(`-Wf-MD`, every file an `#include` reached, however its path was spelled), and
+every `.incbin` and `.include` in the assembly lcc assembled (the authored `.s`
+files, the `.asm` it generated, where `INCBIN` and inline `__asm` land, and the
+files of the copy they include), whose operand must be a path in quotes. Each is
+resolved as the assembler resolves it (from its working directory, the copy's
+root, then the assembled file's folder and its `-I` folder), and the file it
+would open must be in the copy or GBDK; a directive is a statement's own, after
+its labels, never text in a string or a comment. A build that read anything
+else fails with `C_SOURCE_OUTSIDE_GAME` and replaces nothing. The compiler is
+still not confined by the operating system: it runs as the user and can open any
+file the user can.
+An assembler macro that builds a directive's name out of pieces is not seen by
+the check, which reads directives as written; the check is honest provenance for
+a game written in good faith, and build consent remains what stands between an
+installed game and the user's files.
+
+`project_discover` is read-only and never changes selection. Selecting a
+bundled template (`starter`, `c`) requires `allowStarter: true`; switching during an active build
 returns `PROJECT_BUSY`, and switching during an active emulator session returns
 `EMULATOR_ACTIVE` until the caller explicitly closes it. `project_create`
 uses exclusive no-clobber creation, clones real editable starter resources
@@ -316,7 +344,10 @@ low-level regression coverage is development-only. See
 
 `emulator_inspect` exposes bounded, read-only target-side observations: at most
 40 actual OAM entries or at most 256 bytes from an allowlisted VRAM, WRAM, OAM,
-or HRAM region with validated bank selection. It cannot read cartridge ROM,
+or HRAM region with validated bank selection, or, in a game written in C, from a
+variable named by `symbol` in work RAM, high RAM or cartridge RAM, resolved from
+the selected game's `game.noi` only while the running ROM's SHA-256 is the one
+its `build.json` names. It cannot read cartridge ROM,
 boot ROM, host memory/files, arbitrary I/O, or write emulated memory. High-level
 game-state views are not inferred in ROM-only mode; authored global variable
 names do not imply verified runtime memory addresses. The separate
@@ -348,7 +379,10 @@ and compiler `globals.i` from the same successful official project build. Their
 SHA-256 digests and the matching ROM digest are returned together; missing,
 malformed, ambiguous, or mismatched evidence is never silently replaced with
 artifacts from another build. Direct C-source compiler probes cannot request
-these project-build artifacts. Capturing symbols alone does not enable source
+these project-build artifacts. A game written in C always keeps its linker map,
+`.noi` and `.sym` in `build/game.gbc.debug/` with a `build.json` naming the ROM's
+SHA-256, replaced before the ROM and only by a build whose ROM passed its
+cartridge check. Capturing symbols alone does not enable source
 debugging: the caller must explicitly choose source mode for the matching ROM.
 Missing, unused, ambiguous, optimized-out, or unsupported source data remains
 unavailable rather than being reconstructed from guessed addresses.

@@ -6,12 +6,16 @@ from pathlib import Path
 
 from ..system.host import ignores_case
 from .project import (
+    C_PROJECT_FILE,
     GAME_FILES,
     NOT_SOURCE,
+    PYTHON_CACHE,
     _game_rom,
     _legacy_rom,
     _json,
     file_sha256,
+    game_kind,
+    game_project_file,
     has_web_export,
     project_file,
     project_settings,
@@ -101,12 +105,18 @@ def plays_game_rom(root: Path, web_export: dict | None = None) -> bool:
 
 # What a GB Studio web export is made from (the engine's own source fingerprint covers the same).
 EXPORT_SOURCES = ("project", "assets", "plugins")
-# A C game's notes, anywhere in it: never compiled.
+# The folders the engine stages for a C game's build, after its gbdk.json (engine/src/build/c-sources.js).
+C_BUILD_FOLDERS = ("src", "assets")
+# What a C game's build leaves out of what it stages, besides hidden names and Python's cache folders.
+C_SKIPPED_SUFFIXES = (".bak", ".new")
+# A folder of loose C sources' notes, anywhere in it: never compiled.
 NOTES_SUFFIX = ".md"
 
 
 def source_files(root: Path) -> list[Path] | None:
     root = Path(root)
+    if game_kind(root) == "gbdk":
+        return c_build_files(root)
     descriptor = project_file(root)
     files = [descriptor] if descriptor is not None else []
     tops = [root / folder for folder in EXPORT_SOURCES] if descriptor is not None else [root]
@@ -129,6 +139,33 @@ def source_files(root: Path) -> list[Path] | None:
                 if len(files) > MAX_SOURCE_FILES:
                     return None
     return files
+
+
+def build_folders(root: Path) -> tuple[str, ...]:
+    """The folders a build of the game reads, by its kind."""
+    return C_BUILD_FOLDERS if game_kind(root) == "gbdk" else EXPORT_SOURCES
+
+
+def c_build_files(root: Path) -> list[Path] | None:
+    """What a C game's build reads, by the engine's staging rules: its ``gbdk.json`` under the name it has, then every
+    file under ``src/`` and ``assets/`` but hidden names, Python's cache folders and GB Studio's ``.bak`` and ``.new``,
+    in the order of each path's UTF-8 bytes."""
+    files = []
+    project = game_project_file(root) or root / C_PROJECT_FILE
+    for top in (project, *(root / name for name in C_BUILD_FOLDERS)):
+        if not top.is_dir():
+            files.append(top)
+            continue
+        for directory, folders, names in os.walk(top):
+            folders[:] = [name for name in folders if not name.startswith(".") and name != PYTHON_CACHE]
+            files += [
+                Path(directory, name)
+                for name in names
+                if not name.startswith(".") and not name.endswith(C_SKIPPED_SUFFIXES)
+            ]
+            if len(files) > MAX_SOURCE_FILES:
+                return None
+    return sorted(files, key=lambda path: path.relative_to(root).as_posix())
 
 
 def source_digest(root: Path) -> str | None:

@@ -16,6 +16,7 @@ PROFILE = "/profiles/studio"
 CHAT = "st-plan"
 BRIEF = {
     "title": "Night Shift",
+    "madeIn": "C",
     "summary": "A delivery race through a city at night.",
     "plays": ["Steer between lanes.", "Throw packages at lit doorways."],
     "controls": [{"action": "Steer", "button": "D-pad"}, {"action": "Throw", "button": "A"}],

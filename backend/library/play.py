@@ -1,6 +1,7 @@
 """A game installed from a link always plays its ROM in the shell, never a web export, with its source or without: GB
 Studio's custom HTML header setting lets a project put its author's script in its ``index.html``, so a copy built here
-from imported source could still run that author's JavaScript in the player.
+from imported source could still run that author's JavaScript in the player. A game written in C has no web export at
+all: it plays its ROM in the shell too.
 
 Every ROM the shell plays is read once (``verified``: a regular file in the game's folder, reached through no link, at
 most a cartridge's size) and those very bytes are hashed and served.
@@ -15,7 +16,7 @@ from pathlib import Path
 
 from . import freshness, layout, release
 from .cartridge import MAX_ROM_BYTES
-from .project import ROM_STEM
+from .project import ROM_STEM, written_in_c
 
 KEPT_ROM_FILE = "kept-rom.json"
 # An installed game with its source is shown again after a build: it has no web copy to make.
@@ -47,8 +48,9 @@ def rom_only_record(root: Path) -> dict | None:
 
 
 def plays_in_shell(root: Path) -> bool:
-    """Whether the player plays this game's ROM in the shell: a game installed from a link, or kept from one."""
-    return is_installed(root) or rom_only_record(root) is not None
+    """Whether the player plays this game's ROM in the shell: a game installed from a link, or kept from one, and a
+    game written in C."""
+    return is_installed(root) or rom_only_record(root) is not None or written_in_c(root)
 
 
 def keep_rom(root: Path, record: dict) -> None:

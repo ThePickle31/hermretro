@@ -109,7 +109,7 @@ selected project root is also the authorized workspace.
 
 Begin with read-only `session_status`. To use an existing project when no
 workspace has been authorized, `project_select` must use its absolute
-`.gbsproj` path. That selection authorizes only the selected project's directory:
+project file's path. That selection authorizes only the selected project's directory:
 
 ```text
 session_status {}
@@ -146,12 +146,34 @@ the bundled starter directly additionally requires `allowStarter: true`.
 
 Within an authorized workspace, `project_create` remains confined to it;
 neither creation nor selection can broaden access to a sibling outside it.
-Relative creation requires an authorized workspace. `template: "starter"`, the
-only template, makes a minimal `Start` scene. Close an active emulator
+Relative creation requires an authorized workspace. `template: "starter"` makes
+a GB Studio project with a minimal `Start` scene; `template: "c"` makes a game
+written in C (below). Close an active emulator
 with `emulator_close` before selecting another project. `session_status` can report
 the selected project, authorized workspace, selection generation, and emulator
 state without granting further access. Selecting another project automatically
 closes its predecessor's browser preview and invalidates that preview URL.
+
+### Games written in C
+
+A folder's project file is its `.gbsproj` if it has one, else its top-level
+`gbdk.json` (either name compared in lower case): a folder with both is a GB
+Studio project, and naming its `gbdk.json` is refused. A project found through
+`gbdk.json` is a game written in C, whose `format` is `c`. Its `gbdk.json` holds
+`name`, `author`, `colorMode` (`"gbc-only"`, the default, or `"gbc"`) and
+`saveKiB` (`0`, the default, `8`, `32` or `128`); other keys are ignored. Its
+source is every `.c`, `.h` and `.s` under `src/`, and any file a source includes
+sits in `assets/`.
+
+A C game has no GB Studio data: the tools that read or change it (scenes,
+actors, scripts, settings, assets, tilemaps, scene graphics, the project inspection,
+inventory and refresh, the web export and preview) refuse it with `C_GAME` and
+build no project index. Selection, discovery, `session_status`, `rom_build`,
+`rom_inspect`, the emulator and playtest tools and the device tools work as
+for any project.
+`graphics_analyze` and `graphics_reduce` work on its pictures with the
+hardware's limits, `graphics_to_c` makes a picture into C under `src/`, and
+`emulator_inspect` reads its variables by name (below).
 
 ## Recover the failed step
 
@@ -276,7 +298,20 @@ unknown fields, event branches, source assets, and neighboring authored files:
   budgets; `graphics_preview_scene` produces a static authored-art projection.
   `graphics_reduce` redraws a picture (a project PNG, or one given as its
   bytes) as a new background PNG within those limits, for import with
-  `background.autoColor`.
+  `background.autoColor`. On a game written in C both work with the
+  hardware's limits: 256 tiles (what one tile map names), raw 15-bit colors
+  with no color correction, 8 palettes by default, and no `colorMode`; a
+  reduced picture goes outside `src/` and `build/`.
+- `graphics_to_c`, for a game written in C only, runs GBDK's `png2asset` on a
+  copy of a PNG in the game, in a folder under `build/`, with the engine's own
+  arguments: `-map -use_map_attributes` for a background (tiles, map, CGB
+  attributes, palettes), `-spr8x8` or `-spr8x16` with `-sw`/`-sh` for a sprite
+  sheet (metasprites, one a frame), and `-b 255` when `banked`. It checks the
+  picture against those limits first (`png2asset` crashes with nothing said on
+  a tile of too many colors or too many palettes), refuses a map of more than
+  256 tiles, and moves `<name>.c` and `<name>.h` into `src/` only when all is
+  well. It replaces only a file that is `png2asset`'s earlier output of the same
+  name; any other file there is refused with `OUTPUT_EXISTS`.
 - `dialogue_analyze`, `dialogue_update`, and `dialogue_preview` operate on
   native dialogue, the selected project font, and static text-box previews.
 - `settings_update` patches only requested project settings and rejects an
@@ -345,6 +380,39 @@ rom_inspect {"romPath":"build/my-game.gbc"}
 resulting cartridge header. The separate `sourcePath` option instead compiles a
 standalone Game Boy C file with GBDK; that probe does not establish that the
 native `.gbsproj` compiles.
+
+For a selected game written in C, `rom_build` copies `gbdk.json` (by the name it
+has in the game), `src/` and `assets/` (regular files only; no links; hidden
+names, `__pycache__`, `.bak` and `.new` skipped; at most 5000 files, 20 MB a file
+and 50 MB in all) into a folder under `build/`, compiles each `.c` and `.s` under
+the copy's `src/` with GBDK's `lcc` (`-Isrc`, from the copy), and links them once
+with autobanking, MBC5 (with `saveKiB` of battery RAM) and the color flag of
+`colorMode`. The flags are the engine's alone. Every source is compiled even
+after one fails, so one build reports each file's errors, located in `src/`.
+Each compile is checked for what it read: an `#include`, an `INCBIN`, or an
+`.incbin` or `.include` in assembly (which must name its file by a path in
+quotes) that reaches a file outside the copy and GBDK fails the build with
+`C_SOURCE_OUTSIDE_GAME`, naming the source and the file. GBDK's assembler looks
+for a relative path from the copy's root first, then from the assembled file's
+own folder, so `.include "../common.inc"` in `src/audio/song.s` reads
+`src/common.inc` unless the game holds a `build/common.inc`, which it would read
+instead and which fails the build. The compilers' output
+is kept up to 8 MiB for the whole build: past that the build stops and the
+result says `outputTruncated`. The ROM is checked as a cartridge (logo, both
+checksums, its size, the cartridge type, RAM size and color flag asked for)
+before anything is replaced; then `build/game.gbc.debug/` (`game.map`,
+`game.noi`, `game.sym`, and `build.json` with the ROM's SHA-256) is replaced,
+then the ROM, `build/game.gbc` unless `outputPath` names another `.gbc` in the
+game. A failed or cancelled build, or one whose ROM cannot be put in place,
+replaces nothing. Its `colorMode` comes from `gbdk.json` and its symbols are
+always kept, so `colorMode` and `captureDebugArtifacts` are refused; `timeoutMs`
+covers the whole build, the cartridge check included. What stopped a build (the
+time limit, a cancel, the output limit, a file read from outside the game, the
+cartridge check) is its first diagnostic, ahead of any compile error, and its
+build log says it too; `exitCode` is the first failed command's, none for a
+stopped one, and 0 only when no command failed or stopped. The
+result's `_meta` holds `hermretro/build-sources`, the digest of the files it
+copied.
 
 Request authenticated same-build debugging artifacts only when required:
 
@@ -627,7 +695,14 @@ adjacent cartridge saves. Close before switching projects; `emulator_close`
 also cancels outstanding emulator work and waits for cleanup.
 
 `emulator_inspect` provides bounded OAM or allowlisted VRAM, WRAM, OAM, and
-HRAM views: at most 40 objects or 256 bytes. It does not infer named variables.
+HRAM views: at most 40 objects or 256 bytes. It does not infer named variables,
+save in a game written in C: there `symbol` names a C variable, whose address
+comes from `build/game.gbc.debug/game.noi` (`DEF _<symbol> 0x...`) only while
+the emulator runs the ROM whose SHA-256 that folder's `build.json` names. The
+address must lie with all `length` bytes (1 to 256) in work RAM, high RAM or
+cartridge RAM (`0xA000`–`0xDFFF`, `0xFF80`–`0xFFFE`) and not in a switchable
+bank; a `length` of 1 or 2 also returns `value`, unsigned little-endian. A
+missing symbol is refused with the nearest names.
 Source-mode `emulator_debug` requires an exact authenticated official build
 and unchanged source. Neither tool permits memory writes, cartridge/boot ROM
 dumps, arbitrary host files, or a shell.

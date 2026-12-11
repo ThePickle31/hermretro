@@ -12,18 +12,6 @@ from .engine import EngineError, EngineProcess
 from .lane import WRITE_PATH_KEYS, Denied, Lane, _same_folder, canonical_descriptor, confirmed_selection
 
 
-def _descriptors_in(root: Path) -> list[Path]:
-    """Match the engine's case-insensitive descriptor extension and directory-entry types."""
-    try:
-        return [
-            entry
-            for entry in root.iterdir()
-            if entry.name.lower().endswith(".gbsproj") and (entry.is_file() or entry.is_symlink())
-        ]
-    except OSError:
-        return []
-
-
 class SelectionMixin:
     def _selection_target(self, lane: Lane, tool: str, arguments: dict) -> str | None:
         """The project root a selector would work on: the selected project, or the new folder, resolved as the engine
@@ -43,17 +31,15 @@ class SelectionMixin:
 
     def _project_holding(self, target: str) -> str | None:
         """The game folder ``target`` would be made inside: a library game's existing folder above it, or a folder
-        above it holding a GB Studio project (one another chat is making right now is not in the library yet).
+        above it holding a project file of either kind (one another chat is making right now is not in the library
+        yet).
         ``target`` itself is the engine's to refuse: it only makes a project in a new folder."""
         game = self.games.owning_game(str(Path(target).parent))
         if game is not None:
             return os.path.realpath(game["projectRoot"])
         for folder in Path(target).parents:
-            try:
-                if any(folder.glob("*.gbsproj")):
-                    return str(folder)
-            except OSError:
-                continue
+            if library.project_files(folder):
+                return str(folder)
         return None
 
     def resolve_explicit_descriptor(self, lane: Lane, arguments: dict) -> str:
@@ -63,13 +49,17 @@ class SelectionMixin:
             if isinstance(requested, str) and (path := requested.strip()) and not path.startswith("~"):
                 candidate = library.engine_path(path, lane.selected_root)
                 if candidate.is_dir():
-                    choices = _descriptors_in(candidate)
+                    choices = library.project_files(candidate)
                     candidate = choices[0] if len(choices) == 1 else candidate
                 if descriptor := canonical_descriptor(str(candidate.parent), str(candidate)):
                     return descriptor
         except (OSError, ValueError):
             pass  # resolve failures must not reach the worker
-        raise Denied("PROJECT_RESELECT_REQUIRED", "Use chromatic_project_select with the exact .gbsproj file.")
+        raise Denied(
+            "PROJECT_RESELECT_REQUIRED",
+            "Use chromatic_project_select with the exact project file (the .gbsproj, or gbdk.json for a game written "
+            "in C).",
+        )
 
     def guard_selection(self, owner: tuple[str, str], lane: Lane, tool: str, arguments: dict) -> None:
         """A library game is opened and edited only from its own conversation: a game's conversation works on that game
@@ -125,8 +115,9 @@ class SelectionMixin:
             raise Denied(
                 "NEW_GAME_ONLY",
                 "This conversation is for a new game, so it opens no existing project. Create the new game's "
-                "project with chromatic_project_create or chromatic_project_create_blank. To work on an existing "
-                "game, tell the user to open it on the hermretro Build page. Nothing was changed.",
+                'project with chromatic_project_create, template "c" (chromatic_project_create_blank only when the '
+                "user asked for GB Studio). To work on an existing game, tell the user to open it on the hermretro "
+                "Build page. Nothing was changed.",
             )
         # The game itself, or the game whose folder holds it (a project inside a game's folder is that game's files).
         entry = self.games.owning_game(target) if target else None
@@ -202,7 +193,7 @@ class SelectionMixin:
         if kind != "game":
             # A benchmark run's game is in no library: its chat is still that game's (a new broker selects it again).
             run = benchmark.session_of([lane.owner[1], *lane.sessions_seen])
-            if run is not None and library.project_file(run.game) is not None:
+            if run is not None and library.game_project_file(run.game) is not None:
                 kind, bound = "game", {"projectRoot": str(run.game)}
         if kind != "game" or not os.path.isdir(bound.get("projectRoot") or "") or lane.rom_workspace:
             return  # (a game without its source has no project: its worker's workspace is its folder)
@@ -220,9 +211,9 @@ class SelectionMixin:
 
     def _select_game(self, lane: Lane, engine: EngineProcess, bound: dict) -> None:
         root = os.path.realpath(bound["projectRoot"])
-        project = library.project_file(Path(root))
+        project = library.game_project_file(Path(root))
         if project is None:
-            choices = _descriptors_in(Path(root))
+            choices = library.project_files(Path(root))
             project = choices[0] if len(choices) == 1 else None
         descriptor = canonical_descriptor(root, str(project)) if project is not None else None
         if descriptor is None:

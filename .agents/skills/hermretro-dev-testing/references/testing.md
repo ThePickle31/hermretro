@@ -71,8 +71,18 @@ output is meant to show and only then. `crafted-project.mjs` makes the project t
 variables, reusable scripts, an actor prefab, scenes, actors and a trigger whose scripts use the events the script graph
 reads, well formed and not, and a reviewed plugin event. The capture page's client runs in jsdom
 (`native-client-browser.mjs`: jsdom comes from `tools/engine/npm/` too, with stand-ins for what it leaves out) against
-a capture service whose native helper is a stand-in (`native-capture-fixture.mjs`). These tests are not engine files:
-adding one changes no manifest.
+a capture service whose native helper is a stand-in (`native-capture-fixture.mjs`). A C game's build runs a stand-in
+for GBDK's `lcc` (`lcc-stand-in.mjs`, through `c-game-fixture.mjs`): it records each call and does what the real one
+would, steered by words in the sources; its picture tool runs a stand-in for `png2asset` (`png2asset-stand-in.mjs`),
+steered by the output's name. `c-game-real.test.mjs` and `c-art-real.test.mjs` use the real GBDK, `png2asset` and
+PyBoy of the toolchain `GB_STUDIO_TOOLCHAIN_ROOT` names and are skipped, saying so, without one, as in the fast checks;
+so are `c-pieces-real.test.mjs`, `c-pieces-data-real.test.mjs` and `c-sample-game-real.test.mjs`, which build each
+piece of the `c-game-development` skill and its sample game from the skill's own files and play them
+(`c-skill-support.mjs`; `pyboy-save-sessions.py` powers a ROM off and on to show a save survives, which the engine's
+emulator cannot), while `tests/backend/hermes/test_c_game_skill.py` checks the skill's text against them without a toolchain;
+the acceptance run's stage CG1 (`tests/acceptance/c_games.py`, in its `author` part) runs them with the suite's
+toolchain and the engine's packages from `tools/engine/npm` (without them its fix line is `python tools/dev setup`).
+These tests are not engine files: adding one changes no manifest.
 
 ## Linting and formatting the Python
 
@@ -129,7 +139,8 @@ for the whole account), and waiting for one was most of a run's time.
   fork's patch comes from the change's own tools, so a fork's green run is the contributor's to read and never
   proof for the maintainer; `dev`'s run after the merge is. The patch is kept 30 days, as long as a failed job can
   be run again.
-- **Integration** (`integration.yml`): toolchain install (cached) and acceptance on Linux, for pull requests that
+- **Integration** (`integration.yml`): toolchain install (cached), the engine's pinned packages (`tools/engine/npm`,
+  for the engine test CG1 runs) and acceptance on Linux, for pull requests that
   touch the backend, engine, player or toolchain (`ENGINE` in `tools/ci/changes.py`), though not for one that
   changes only `plugin.yaml`'s `version:` line, and for every push to `dev`, whatever it changed. `ci.yml` runs
   the suite's three parts (`PARTS` in `tests/acceptance/broker_acceptance.py`: `author`, `repeat`, `play`) as three

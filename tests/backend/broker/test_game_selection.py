@@ -87,7 +87,10 @@ class Guards(unittest.TestCase):
         for target in (self.comet, self.frog, loose):
             refused = self.denied("st-new", "project_select", {"projectPath": str(target)})
             self.assertEqual(refused.code, "NEW_GAME_ONLY")
-            self.assertIn("chromatic_project_create", str(refused))
+            said = str(refused)
+            self.assertIn('chromatic_project_create, template "c"', said)
+            self.assertLess(said.index('template "c"'), said.index("chromatic_project_create_blank only when"))
+            self.assertIn("asked for GB Studio", said)
 
 
 class AutoSelect(unittest.TestCase):
@@ -130,7 +133,7 @@ class AutoSelect(unittest.TestCase):
         lane = Lane((PROFILE, "st-frog"))
         engine = lane.engine = EngineStub(self.frog)
         outside = make_project(self.base, "Outside") / "outside.gbsproj"
-        with mock.patch.object(library, "project_file", return_value=outside):
+        with mock.patch.object(library, "game_project_file", return_value=outside):
             with self.assertRaises(Denied) as refused:
                 self.broker.select_bound_game(lane, engine)
         self.assertEqual(refused.exception.code, "PROJECT_RESELECT_REQUIRED")

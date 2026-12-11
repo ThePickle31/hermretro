@@ -149,6 +149,7 @@ export function importAnalysis(image, assetPath, kind, context) {
     kind,
     colorMode: context.colorMode,
     spriteMode: context.spriteMode,
+    tileLimit: context.tileLimit,
   });
   return {
     status: analysis.validationStatus,

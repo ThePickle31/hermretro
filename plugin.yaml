@@ -76,6 +76,7 @@ provides_tools:
   - chromatic_settings_update
   - chromatic_graphics_analyze
   - chromatic_graphics_reduce
+  - chromatic_graphics_to_c
   - chromatic_web_build
   - chromatic_web_preview
   - chromatic_device_capture

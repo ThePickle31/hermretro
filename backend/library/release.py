@@ -20,7 +20,7 @@ from . import game_card, layout, licence, organization
 from .publish import publish_github
 from .freshness import source_digest
 from .layout import INSTALL_FILE, PENDING_FILE, PUBLISH_FILE
-from .project import GAME_FILES, PYTHON_CACHE, SAVE_LEFTOVERS, file_sha256, project_file
+from .project import GAME_FILES, PYTHON_CACHE, SAVE_LEFTOVERS, file_sha256, game_project_file, project_files
 
 VERSION_PARTS = ("major", "minor", "patch")
 # installed_digest's version, which an install record names.
@@ -30,18 +30,19 @@ INSTALL_MODES = ("game", "game+source")
 
 def files(root: Path, *, source: bool) -> list[str]:
     """Every file a publish holds, relative and sorted: the game files that exist and the game's ROM, and with
-    ``source`` the ``.gbsproj`` and every file under the source folders. Symbolic links, hidden files, Python's
-    cache folders and anything reached through a linked folder are never included."""
+    ``source`` its project file (``game_project_file``: a ``.gbsproj``, or a game written in C's ``gbdk.json``) and
+    every file under the source folders of its kind (``layout.source_folders``). Symbolic links, hidden files,
+    Python's cache folders and anything reached through a linked folder are never included."""
     root = Path(root)
     found = [name for name in GAME_FILES if _regular(root / name)]
     rom = layout.game_rom(root)
     if _regular(root / rom) and not (root / "build").is_symlink():
         found.append(rom)
     if source:
-        descriptor = project_file(root)
+        descriptor = game_project_file(root)
         if descriptor is not None and _regular(descriptor):
             found.append(descriptor.name)
-        for folder in layout.SOURCE_FOLDERS:
+        for folder in layout.source_folders(root):
             if (root / folder).is_symlink():
                 continue
             for directory, folders, names in os.walk(root / folder):
@@ -243,8 +244,8 @@ def _install_record(root: Path, name: str) -> dict | None:
 def installed_digest(root: Path, *, mode: str) -> str:
     """What a user's edit of an installed game changes: its game files (but a README or ``.gitignore`` nobody wrote,
     ``layout.replaceable``, the ``LICENSE`` hermretro writes itself, which a newer hermretro may rewrite, and the
-    fields of ``game.json`` it records as it lays out and builds the game), every file of its project and source
-    folders, hidden ones too, and for a game alone its ROM. A game with its source rebuilds its ROM from that source, so the ROM and every
+    fields of ``game.json`` it records as it lays out and builds the game), its project files (``project_files``) and
+    every file of the source folders of its kind, hidden ones too, and for a game alone its ROM. A game with its source rebuilds its ROM from that source, so the ROM and every
     other build output are left out: a build never counts as an edit. A game alone that gains a project counts."""
     root = Path(root)
     found = [name for name in GAME_FILES if _regular(root / name)]
@@ -254,8 +255,8 @@ def installed_digest(root: Path, *, mode: str) -> str:
     if mode == "game":
         rom = installed_rom_path(root) or layout.game_rom(root)
         found += [rom] if _regular(root / rom) else []
-    found += [path.name for path in root.glob("*.gbsproj") if _regular(path)]
-    for folder in layout.SOURCE_FOLDERS:
+    found += [path.name for path in project_files(root) if _regular(path)]
+    for folder in layout.source_folders(root):
         if (root / folder).is_symlink():
             continue
         for directory, folders, names in os.walk(root / folder):
