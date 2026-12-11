@@ -38,6 +38,37 @@ class PageArt(unittest.TestCase):
             kind = "image/svg+xml" if name.endswith(".svg") else "image/png"
             self.assertEqual(decoded(logos[name], kind), (paths.ART_DIR / "providers" / name).read_bytes(), name)
 
+    def art_copy(self, tmp: str) -> Path:
+        art = Path(tmp) / "art"
+        (art / "providers").mkdir(parents=True)
+        (art / "cart-hermretro.png").write_bytes(b"cart")
+        (art / "providers" / "openai.png").write_bytes(b"logo")
+        secret = Path(tmp) / "secret.svg"
+        secret.write_bytes(b"secret")
+        return art
+
+    def test_a_linked_logo_is_left_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            art = self.art_copy(tmp)
+            (art / "providers" / "leak.svg").symlink_to(Path(tmp) / "secret.svg")
+            (art / "providers" / "folder.png").mkdir()
+            with mock.patch.object(paths, "ART_DIR", art):
+                answer = ask()
+
+        self.assertEqual(sorted(answer["logos"]), ["openai.png"])
+
+    def test_a_linked_cartridge_or_logo_folder_answers_unavailable(self):
+        for linked in ("cart-hermretro.png", "providers"):
+            with self.subTest(linked), tempfile.TemporaryDirectory() as tmp:
+                art = self.art_copy(tmp)
+                target = Path(tmp) / f"real-{linked}"
+                (art / linked).rename(target)
+                (art / linked).symlink_to(target)
+                with mock.patch.object(paths, "ART_DIR", art):
+                    answer = ask()
+
+                self.assertEqual((answer["ok"], answer["code"]), (False, "UNAVAILABLE"))
+
     def test_missing_pictures_answer_unavailable(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(paths, "ART_DIR", Path(tmp)):
             answer = ask()
