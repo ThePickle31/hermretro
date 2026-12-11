@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 3dce856f4ae5e9729144352f86e12aae2ff1d00cd64344878ac5adee828b9ed8
- * body: sha256 e0af80cbecb50387816cb9cf23193703fb943b7fa9257cca52a72a52a89def24
+ * sources: sha256 e41fc87610b02e8eb0b98b3bf74239c0a816a30d862d689f72735e48514e6f37
+ * body: sha256 80ccabc92a1a9035edba59b29d78c21a9ce78af64af47aba860daaf8e44ecb4a
  */
 var Wv=Object.defineProperty;var o=(e,t)=>Wv(e,"name",{value:t,configurable:!0});import{atom as he,Button as q,Codicon as z,CopyButton as ea,Dialog as Pt,DialogContent as Ot,DialogFooter as It,DialogHeader as bt,DialogTitle as xt,host as I,Input as ta,ListRow as im,MessageTextContent as zs,
 PALETTE_AREA as am,randomUuid as eo,ROUTES_AREA as lm,SandboxedFrame as cm,ScrollArea as dm,SegmentedControl as pm,SIDEBAR_NAV_AREA as um,Tip as yt,useQuery as ye,useQueryClient as Te,useTheme as mm,useValue as $}from"@hermes/plugin-sdk";
@@ -3582,7 +3582,6 @@ makeWorld:o(i=>new Ui(i),"makeWorld"),env:n,seed:1+Math.floor(Math.random()*1e6)
 /* Below 560px the player bar's buttons keep only their icons: each has a tooltip and an aria-label. */
 @container (max-width: 900px) {
   .cs-top { gap: 16px; }
-  .cs-seg { min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .cs-seg button { padding: 7px 11px; }
   .cs-top-end { width: auto; }
   .cs-top-end .cs-lbl { display: none; }
@@ -3593,7 +3592,6 @@ makeWorld:o(i=>new Ui(i),"makeWorld"),env:n,seed:1+Math.floor(Math.random()*1e6)
 @container (max-width: 600px) {
   .cs-brand { display: none; }
   .cs-top { gap: 8px; grid-template-columns: auto minmax(0, 1fr) auto; padding-left: 12px; padding-right: 8px; }
-  .cs-seg { flex: 1 1 auto; margin: 0; }
   .cs-seg button { flex: 1 0 auto; gap: 5px; justify-content: center; letter-spacing: .06em; padding: 7px 8px; }
 }
 @container (max-width: 560px) {
@@ -3706,23 +3704,23 @@ ercase; }
 }
 
 .cs-refresh { border:0; background:transparent; color:var(--ui-text-secondary); cursor:pointer; padding:4px; }
-.cs-top { align-items: center; background: var(--ui-bg-editor); border-bottom: 1px solid var(--ui-stroke-tertiary); display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);\
- padding: 14px clamp(16px, 3.5cqi, 64px); position: sticky; top: 0; z-index: 10; }
+.cs-top { align-items: center; background: var(--ui-bg-editor); border-bottom: 1px solid var(--ui-stroke-tertiary); display: grid; gap: 24px; grid-template-columns: minmax(max-content, 1fr) auto minma\
+x(max-content, 1fr); padding: 14px clamp(16px, 3.5cqi, 64px); position: sticky; top: 0; z-index: 10; }
 .cs-brand { all: unset; color: var(--ui-text-primary); cursor: pointer; font: 700 18px/.9 ${Ve}; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
 .cs-brand span { color: var(--ui-accent); }
 .cs-brand:hover span { text-decoration: underline; text-underline-offset: 4px; }
 .cs-brand:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 4px; }
-.cs-seg { box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); display: inline-flex; margin: 0 auto; }
+.cs-seg { box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); display: inline-flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .cs-seg button { align-items: center; appearance: none; background: transparent; border: 0; color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; font: 700 10.5px/1 ${J}; gap: 7px; le\
 tter-spacing: .12em; padding: 7px 16px; text-transform: uppercase; white-space: nowrap; }
 .cs-seg button + button { box-shadow: inset 1px 0 0 var(--ui-stroke-secondary); }
 .cs-seg button:hover { background: var(--ui-bg-quaternary); color: var(--ui-text-primary); }
-.cs-seg button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.cs-seg button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: -2px; }
 .cs-seg button[aria-current] { background: var(--ui-accent); box-shadow: none; color: var(--ui-bg-editor); }
 .cs-seg .live { background: var(--ui-green); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-green) 25%, transparent); height: 6px; width: 6px; }
 .cs-seg button[aria-current] .live { background: var(--ui-bg-editor); box-shadow: none; }
 .cs-top-start { align-items: center; display: flex; min-width: 0; }
-.cs-top-end { align-items: center; display: flex; gap: 8px; justify-content: flex-end; justify-self: end; }
+.cs-top-end { align-items: center; display: flex; gap: 8px; justify-content: flex-end; justify-self: end; margin-right: var(--window-controls-right, 0px); }
 .cs-pad { display: flex; flex: 1; flex-direction: column; gap: 28px; isolation: isolate; padding: 26px clamp(16px, 3.5cqi, 64px) 36px; position: relative; }
 .cs-bg { inset: 0; overflow: hidden; pointer-events: none; position: absolute; z-index: -1; }
 .cs-bg[hidden] { display: none !important; }
