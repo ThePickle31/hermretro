@@ -111,8 +111,7 @@ test("a background and a sprite sheet made C show on the screen in the colours t
     banked: true,
   });
   assert.deepEqual([title.palettes, title.mapWidth, title.mapHeight, hero.frames, hero.palettes], [6, 20, 18, 2, 1]);
-  const place = (use) => use.replace("[frame]", "[1]").replace(", x, y)", ", 80, 72)");
-  await studio.write("src/main.c", main([title.include, hero.include], `${place(title.use)} ${place(hero.use)}`));
+  await studio.write("src/main.c", main([title.include, hero.include, hero.use], `${title.use} show_hero(1, 80, 72);`));
   const png = await shown(studio);
   const objects = (await studio.call("emulator_inspect", { view: "oam", visibleOnly: true })).objects;
   const left = Math.min(...objects.map((object) => object.x));
@@ -170,7 +169,7 @@ test("a painting fitted with graphics_reduce, made C and built shows as it was r
     banked: true,
   });
   assert.ok(title.palettes <= 8 && title.tiles <= 256, JSON.stringify(title));
-  await studio.write("src/main.c", main([title.include], title.use));
+  await studio.write("src/main.c", main([title.include, title.use], "show_title();"));
   const png = await shown(studio);
   const picture = PNG.sync.read(await readFile(path.join(studio.root, "assets/title.png")));
   assert.deepEqual(
