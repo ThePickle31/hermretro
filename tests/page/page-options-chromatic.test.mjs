@@ -34,10 +34,16 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
     assert.deepEqual(hints(), ['↑↓Move', '←→Change', '↵Open', 'EscBack'])
   })
 
+  const statusKey = JSON.stringify(scenario.queries.findLast(query => query.key === 'status').queryKey)
+  const otherKey = JSON.stringify(['hermretro', 'status', 'another-chat', 'default', 'elsewhere'])
+  const other = { ok: true, hardware_enabled: false }
+  scenario.queryData.set(otherKey, other)
   scenario.byMethod[SETTING] = { ok: true, settings: { hardware_enabled: true } }
   await press('ArrowRight')
   check('the hardware switch writes hardware_enabled, counts the step at once and reads the status again', () => {
     assert.deepEqual(scenario.paramsByMethod[SETTING], { key: 'hardware_enabled', value: true })
+    assert.equal(scenario.queryData.get(statusKey).hardware_enabled, true)
+    assert.ok(scenario.queryData.get(otherKey) === other, 'another status entry is left as it was')
     assert.deepEqual(rows(), ['Hardware tools: On', 'Set up my Chromatic: 3 of 4'])
     assert.deepEqual(scenario.invalidated.at(-1), ['hermretro', 'status'])
   })
@@ -55,12 +61,24 @@ await runScenario(async ({ act, dom, scenario, buildScenario, render, click, che
   const insert = host.composer.insertText
   const held = []
   host.composer.insertText = (...args) => new Promise(resolve => held.push(() => resolve(insert(...args))))
-  await press('Enter')
-  await press('Enter')
-  check('while its prompt is being sent, Device software has no ▶ and a second Enter sends nothing', () => {
+  const install = doc.querySelector('[aria-label="Install"]')
+  install.focus()
+  await act(async () => { install.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
+  await settle()
+  check('while its prompt is being sent, Device software has no ▶ and the focus is back on Options', () => {
     assert.equal(held.length, 1)
     assert.ok(rows().includes('Device software: Install'))
     assert.ok(doc.querySelector('[aria-label="Install"]') === null, 'no ▶ on Device software')
+    assert.ok(doc.activeElement === doc.querySelector('.cs-opt-box'), 'focus on the Options box')
+  })
+
+  await press('Escape')
+  await press('Enter')
+  await press('Enter')
+  check('leaving and reopening Set up keeps the send in flight: Enter sends nothing more', () => {
+    assert.equal(title(), 'Options › Set up')
+    assert.equal(current(), 'Device software')
+    assert.equal(held.length, 1)
   })
 
   await act(async () => { held[0]() })

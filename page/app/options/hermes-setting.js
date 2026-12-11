@@ -4,7 +4,7 @@ import { RPC_PLUGIN_SETTING } from '#app/rpc.js'
 import { infoRow, toggleRow } from './rows.js'
 
 export function useHermesSetting({ studio, setting, label, forcedOn = false, gap }) {
-  const { status } = studio
+  const { status, statusKey } = studio
   const client = useQueryClient()
   const value = status?.[setting]
 
@@ -17,7 +17,7 @@ export function useHermesSetting({ studio, setting, label, forcedOn = false, gap
       return
     }
 
-    client.setQueriesData({ queryKey: STATUS_QUERY }, data => (data === status ? { ...data, ...saved.settings } : data))
+    client.setQueryData(statusKey, { ...status, ...saved.settings })
     void client.invalidateQueries({ queryKey: STATUS_QUERY })
   }
 

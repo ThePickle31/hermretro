@@ -1,7 +1,5 @@
 import { useHermesSetting } from '#app/options/hermes-setting.js'
 import { actionRow } from '#app/options/rows.js'
-import { useSendPrompt } from '#app/prompt-block.js'
-import { DEVICE_CLI_PROMPT } from '#app/setup/hardware-steps.js'
 import { MANUAL_STEPS, STEP_SHORT } from '#app/setup/steps.js'
 
 function shown(step) {
@@ -20,11 +18,10 @@ function action({ step, update, hardware, prompt }) {
   return hardware.change ? () => hardware.change(1) : null
 }
 
-function useSetupRows({ ctx, studio }) {
+function useSetupRows({ studio }) {
   const hardware = useHermesSetting({ studio, setting: 'hardware_enabled', label: STEP_SHORT.hardware })
-  const prompt = useSendPrompt(ctx, DEVICE_CLI_PROMPT, studio.chat)
   const steps = studio.steps.filter(step => step.hardware)
-  const rows = steps.map(step => actionRow({ id: step.id, label: STEP_SHORT[step.id], ...shown(step), run: action({ step, update: studio.updateSetup, hardware, prompt }) }))
+  const rows = steps.map(step => actionRow({ id: step.id, label: STEP_SHORT[step.id], ...shown(step), run: action({ step, update: studio.updateSetup, hardware, prompt: studio.deviceSoftware }) }))
 
   return { rows, start: Math.max(0, steps.findIndex(step => !step.complete)) }
 }

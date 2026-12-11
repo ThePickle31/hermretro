@@ -16,7 +16,7 @@ export const scenario = {
   events: {}, workspaces: [],
   // The query client's cache (setQueryData / getQueryData), keyed by JSON.stringify(queryKey), and the keys it was
   // asked to read again (invalidateQueries), in order.
-  queryData: new Map(), queryFns: new Map(), invalidated: [], reset: []
+  queryData: new Map(), queryFns: new Map(), written: new Map(), invalidated: [], reset: []
 }
 
 // Deliver a gateway event the way the app's tap does (contrib/events.ts): by type, then '*'.
@@ -136,6 +136,9 @@ export const useQuery = options => {
   if (live) return live
 
   const answer = typeof scenario[key] === 'function' ? scenario[key](options.queryKey) : scenario[key]
+  const written = scenario.written.get(JSON.stringify(options.queryKey))
+
+  if (answer && written?.over === scenario[key]) return { ...answer, data: written.data }
 
   return answer ?? { isPending: true, isFetching: false, data: undefined }
 }
@@ -155,17 +158,13 @@ export const useQueryClient = () => scenario.queryClient ?? ({
   cancelQueries: async () => {},
   getQueryCache: () => ({ findAll: () => [] }),
   getQueryData: queryKey => scenario.queryData.get(JSON.stringify(queryKey)),
-  setQueriesData: ({ queryKey }, update) => {
-    const answer = scenario[queryKey[1]]
-
-    if (answer?.data !== undefined) scenario[queryKey[1]] = { ...answer, data: update(answer.data) }
-    cached.set(cached.get() + 1)
-  },
   setQueryData: (queryKey, value) => {
     const key = JSON.stringify(queryKey)
     const next = typeof value === 'function' ? value(scenario.queryData.get(key)) : value
 
     scenario.queryData.set(key, next)
+    scenario.written.set(key, { over: scenario[queryKey[1]], data: next })
+    cached.set(cached.get() + 1)
     return next
   }
 })
